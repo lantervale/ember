@@ -26,21 +26,24 @@ func animationTimes[T any](list func(x *ctx) *[]T) timed[T] {
 	return timed[T]{list: list, inherit: inherit}
 }
 
-// lateProp is d met with its language l, in the table's shape, settled late on
-// the element where its value is read through variables, as described.lateProp
-// is.
-func (d timed[T]) lateProp(l language[[]T]) prop {
+// engine is d as the table holds it, as described.engine is.
+func (d timed[T]) engine() engineProp {
 	place := func(x *ctx, entries []T) {
 		*d.list(x) = entries
 	}
-	p := prop{
+
+	return engineProp{
 		inherit: d.inherit,
 		anim:    anim{kind: still},
-		read:    l.readAny(),
 		place:   placing(place),
+		settle:  settlesTo[[]T],
 	}
+}
 
-	return withLate(p, l.read)
+// lateProp is d met with its language l, in the table's shape, as
+// described.lateProp is.
+func (d timed[T]) lateProp(l language[[]T]) prop {
+	return prop{engineProp: d.engine(), languageProp: l.prop()}
 }
 
 // timesProps are the longhands of transition and animation.

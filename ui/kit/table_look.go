@@ -149,11 +149,11 @@ func tableTitlesLook() []rule {
 			"border-left: 1px solid var(--window-edge)",
 		),
 		// The titles stay above the rows as they scroll, as the old ember/ui's do.
-		on(well.Descendant(selector.Tag("thead")).Descendant(title),
-			"position: sticky",
-			"top: 0",
-			"z-index: 1",
-			"background-color: #1f1b18",
+		typed(well.Descendant(selector.Tag("thead")).Descendant(title),
+			style.Position(style.PositionSticky),
+			style.Top(style.Px(0)),
+			style.ZIndex(1),
+			style.BackgroundColor(style.Hex("#1f1b18")),
 		),
 	}
 }

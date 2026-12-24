@@ -29,31 +29,26 @@ type describedColour struct {
 	anim    anim
 }
 
-// prop is d met with its language l, in the table's shape, as described.prop
-// is: what read gives is resolved and stored whether it read or not, the
-// grammar's check keeping a value that reads as nothing from the table. A
-// declaration reads once, at parse, and each element places what it read.
-func (d describedColour) prop(l language[specifiedColour]) prop {
+// engine is d as the table holds it, as described.engine is.
+func (d describedColour) engine() engineProp {
 	place := func(x *ctx, s specifiedColour) {
 		d.store(x.c, d.resolve(x, s))
 	}
 
-	return prop{
+	return engineProp{
 		inherit: d.inherit,
 		anim:    d.anim,
-		read:    l.readAny(),
 		place:   placing(place),
-		write:   l.writeAny(),
+		settle:  settlesTo[specifiedColour],
 	}
 }
 
-// lateProp is prop for a colour longhand whose value read through
-// variables the element settles as a late value (late.go), as
-// described.lateProp is: the colour read then resolves light-dark() and
-// the system colours in the element's scheme itself, so a late value
-// settles as a value read at parse does.
+// lateProp is d met with its language l, in the table's shape, as
+// described.lateProp is: the colour read resolves light-dark() and the system
+// colours in the element's scheme itself, so a late value settles as a value
+// read at parse does.
 func (d describedColour) lateProp(l language[specifiedColour]) prop {
-	return withLate(d.prop(l), l.read)
+	return prop{engineProp: d.engine(), languageProp: l.prop()}
 }
 
 // resolveColour works s out on the element: currentcolor stands for cur,

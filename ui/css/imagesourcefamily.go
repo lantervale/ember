@@ -166,7 +166,7 @@ func sliceProp(get func(*computed.Computed) *computed.Image) prop {
 		to, from := get(dst), get(src)
 		to.Slice, to.Fill = from.Slice, from.Fill
 	}
-	moving := filled(get, prop{anim: imageSlices.on(sides)}).anim
+	moving := filled(get, imageSlices.on(sides))
 
 	return describedFlagged[specifiedImageSlice, specifiedImageSlice]{
 		resolve: resolve, store: store, inherit: inherit, anim: moving,

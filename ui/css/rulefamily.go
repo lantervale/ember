@@ -1,8 +1,6 @@
 package css
 
 import (
-	"fmt"
-
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
@@ -82,7 +80,7 @@ func ruleWidthList(
 	first func(*computed.Computed) *float32,
 	list func(*computed.Computed) *computed.RuleList[float32],
 ) prop {
-	head := onElement(first, one(readWidth), (*ctx).resolveWidth, widths)
+	head := describedOn(first, (*ctx).resolveWidth, widths).engine()
 
 	return movingRuleList(head, list, first, readWidth, (*ctx).resolveWidth, widths)
 }
@@ -95,7 +93,7 @@ func ruleColourList(
 	first func(*computed.Computed) *color.Color,
 	list func(*computed.Computed) *computed.RuleList[color.Color],
 ) prop {
-	head := describedCurrentColor(f, first).prop(colourLanguage(false))
+	head := describedCurrentColor(f, first).engine()
 
 	return movingRuleList(head, list, first, readColourValue(false), (*ctx).resolveRuleColour, colors)
 }
@@ -106,7 +104,7 @@ func ruleColourList(
 // resolved by resolveEach, which transitions and animations move by how.
 // Two lists of one value each move as first does.
 func movingRuleList[S any, T comparable](
-	first prop,
+	first engineProp,
 	list func(*computed.Computed) *computed.RuleList[T],
 	firstOf func(*computed.Computed) *T,
 	readEach func(c Component) (S, bool),
@@ -158,23 +156,25 @@ func movingRuleList[S any, T comparable](
 		first.inherit(dst, src)
 		*list(dst) = *list(src)
 	}
-	readList := func(v []Component) (values.RuleList[S], bool) {
-		return readRuleList(v, readEach)
-	}
-	read := func(v []Component) (any, bool) {
-		return readList(v)
-	}
-	place := func(x *ctx, s any) {
-		specified, ours := s.(values.RuleList[S])
-		if !ours {
-			panic(fmt.Sprintf("css: a %T placed on a gap rule list", s))
-		}
+	place := func(x *ctx, specified values.RuleList[S]) {
 		first.place(x, specified.First)
 		*list(x.c) = resolveRuleList(x, specified, resolveEach)
 	}
-	p := prop{inherit: inherit, anim: moves, read: read, place: place}
+	readList := func(v []Component) (values.RuleList[S], bool) {
+		return readRuleList(v, readEach)
+	}
+	language := reads(readList).prop()
+	language.write = nil
 
-	return withLate(p, readList)
+	return prop{
+		engineProp: engineProp{
+			inherit: inherit,
+			anim:    moves,
+			place:   placing(place),
+			settle:  settlesTo[values.RuleList[S]],
+		},
+		languageProp: language,
+	}
 }
 
 // wholeList is l, or the list of first alone where l is empty.

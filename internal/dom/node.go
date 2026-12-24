@@ -35,11 +35,33 @@ type Node struct {
 	pipe     Pipeline
 	// gen is set on a generated node (NewGenerated).
 	gen Pseudo
+	// exactNames is set where the case of the element's attributes' names
+	// counts (ExactNames).
+	exactNames bool
 }
 
-// NewElement is an element of tag with no attributes or children.
+// NewElement is an element of tag with no attributes or children; an svg
+// keeps the case of its attributes' names (viewBox).
 func NewElement(tag Tag) *Node {
-	return &Node{tag: tag, state: Empty, pipe: Pipeline{Dirty: DirtyStyle}}
+	return &Node{tag: tag, state: Empty, pipe: Pipeline{Dirty: DirtyStyle}, exactNames: tag == Svg}
+}
+
+// ExactNames reports whether the case of the element's attributes' names
+// counts: attr() in a style looks for the name as written, where on an
+// HTML element it looks for the lowercase one. It does on an element that
+// is not HTML (svg by itself; MathML and the rest as the program says) and
+// on every element of an XML document.
+func (n *Node) ExactNames() bool { return n.exactNames }
+
+// SetExactNames says whether the case of the element's attributes' names
+// counts (ExactNames); attr() may then answer otherwise, so the style is
+// marked.
+func (n *Node) SetExactNames(exact bool) {
+	if n.exactNames == exact {
+		return
+	}
+	n.exactNames = exact
+	n.mark(DirtyStyle)
 }
 
 // NewNamedElement is an element of a tag ui has none for, as a page's
