@@ -1,12 +1,21 @@
 package main
 
-import "github.com/lantervale/ember/tools/rewrite/internal/move"
+import (
+	"slices"
+
+	"github.com/lantervale/ember/tools/rewrite/internal/move"
+)
 
 const ember = "github.com/lantervale/ember/"
 
 // rules are the mechanical changes of "ember without CSS" (ember#867), in
 // the order its phases ask for them. The names are those of decision 0299.
 func rules() []move.Rule {
+	return slices.Concat(folders(), names())
+}
+
+// folders are the rules that move a whole folder.
+func folders() []move.Rule {
 	return []move.Rule{
 		{
 			Name:  "computed",
@@ -50,6 +59,12 @@ func rules() []move.Rule {
 			From:  ember + "ui/kit",
 			To:    ember + "kit",
 		},
+	}
+}
+
+// names are the rules that move names from one package to another.
+func names() []move.Rule {
+	return []move.Rule{
 		{
 			Name:  "text",
 			About: "what takes or gives CSS text leaves ui for css: ui.Style is css.Style, n.SetStyle(s) is css.SetStyle(n, s)",
