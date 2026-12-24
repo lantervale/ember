@@ -66,8 +66,8 @@ func filesOf() map[cut.Home]string {
 			baselines borderimage bordershape boxshadow calcsize calcsizemoving clip clipmargin clipmask
 			clippath clipref colorlayers colors colourread columnwrap computedmath container
 			containintrinsic containment content contentvisibility contrastcolor cornershape
-			cornershorthands counterlonghand counterstyle crossfade cssom cursor declaration declared decode
-			decoration deferredcolour discretemoving emphasis expand fadesource families features filtertext
+			cornershorthands counterstyle crossfade cssom cursor declaration declared decode
+			decoration deferredcolour discretemoving emphasis expand families features filtertext
 			flexmoving flexwrap fontface fontmoving fontpalette fontshorthand fontsizeadjust fontstretch
 			fontstyle fontsynthesis fontvariations fontweight function gapmoving gaprules gradient
 			gradientmethod grammar gridareas gridlanes hyphenation imagefunction import individualtransforms
@@ -86,24 +86,29 @@ func filesOf() map[cut.Home]string {
 			readshapecommands typedtext contentdeclared gridtemplatedeclared
 			imagedeclared textdeclared imagetext readcontent readposition readtext refusedvalue
 			readlayers readtimes layerstext timestext
-			definitions customproperties language latemaker reader typedhints urlmodifiers`,
+			definitions customproperties language reader typedhints urlmodifiers parsescope
+			pseudoselector languageprop languageprops
+			applydeclaration elementunits imagelanguage lateshorthand layerslanguage readborders
+			readimagerepeat readrest`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
 			alignfamily ancestors animations cascade colourexpr colourfamily compute conditionreader
 			containerstate controlparts counters counterstyleset cycles described elementfamily firsts
 			fontfacerules generated gradientdraw interpolate keyframesrules keywordfamily lengthfamily
 			linebreak logical measures mediarules pathdata pathshape plainfamily positiontry properties
-			resolveelement resolvelength rotate3d runningtransitions scope scripted scrollbar sheetchange
+			resolveelement resolvelength rotate3d runningtransitions scripted scrollbar sheetchange
 			stylecache transform3d transitionevents transitions unmatrix varscache
 			displayfamily flagged namesfamily resolvefilter resolveshadow resolvetracks resolvetransform
-			scrollbarfamily snapfamily stillkeyword whitespacefamily imagefamily bordersides imagesourcefamily
+			scrollbarfamily snapfamily whitespacefamily imagefamily bordersides imagesourcefamily
 			answers custommove customvalue familyvalues shapevalues registeredmove valuelength
-			rulefamily resolveshape colourvalue imagevalue contentfamily
+			engineprop engineprops restyler restylereach elementcontext finishstyle inspection
+			agentsheets layered attributenamed
+			borderimagefamily rulefamily resolveshape colourvalue imagevalue contentfamily
 			gridtemplatefamily positionfamily textfamily cornerfamily layersfamily
 			restfamily timesfamily inheritedcustoms`,
 		typed:  `property sheet sheetof`,
 		medium: `sizes`,
-		markup: `default hints`,
+		markup: `default`,
 	}
 }
 
