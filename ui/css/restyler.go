@@ -639,7 +639,7 @@ func (r *restyler) overKeyframe(casc *cascaded) {
 			continue
 		}
 		for _, name := range longhandsOf(d.Name()) {
-			name = casc.flow.place(name, d)
+			name = casc.flow.Place(name, d)
 			if w := casc.longhands[orderIndex[name]]; w == nil || !w.Important() {
 				casc.longhands[orderIndex[name]] = d
 			}

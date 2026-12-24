@@ -24,7 +24,7 @@ func mirror(s computed.AreaSpan) computed.AreaSpan {
 // wordOnPage is w with its inline or block axis the physical one f gives it.
 func wordOnPage(w areaWord, f flow) areaWord {
 	switch {
-	case w.Axis == inlineArea && !f.mode.Vertical(), w.Axis == blockArea && f.mode.Vertical():
+	case w.Axis == inlineArea && !f.Mode.Vertical(), w.Axis == blockArea && f.Mode.Vertical():
 		w.Axis = xAxis
 	case w.Axis == inlineArea, w.Axis == blockArea:
 		w.Axis = yAxis
@@ -39,14 +39,14 @@ func spanOn(w areaWord, a areaAxis, f flow) computed.AreaSpan {
 	if !w.Logical {
 		return w.Span
 	}
-	reversed := f.rtl
+	reversed := f.RTL
 	switch {
-	case a == xAxis && f.mode.Vertical():
-		reversed = f.mode.BlockFromRight()
-	case a == yAxis && !f.mode.Vertical():
+	case a == xAxis && f.Mode.Vertical():
+		reversed = f.Mode.BlockFromRight()
+	case a == yAxis && !f.Mode.Vertical():
 		reversed = false
 	case a == yAxis:
-		reversed = f.rtl != f.mode.Upward()
+		reversed = f.RTL != f.Mode.Upward()
 	}
 	if reversed {
 		return mirror(w.Span)
@@ -179,7 +179,7 @@ func areaOn(s specifiedArea, f flow) computed.PositionArea {
 	switch {
 	case first.Axis == anyAxis && second.Axis == anyAxis:
 		block := yAxis
-		if f.mode.Vertical() {
+		if f.Mode.Vertical() {
 			block = xAxis
 		}
 		set(block, first)

@@ -201,7 +201,7 @@ func (x *ctx) fontDeclared(casc cascaded) fontDeclarations {
 // keyOf is the longhand d gives name the value of: the other side's
 // when d is of an inline side and the element's direction rtl.
 func (x *ctx) keyOf(name string, d *Declaration) string {
-	return x.flow.key(name, d)
+	return x.flow.Key(name, d)
 }
 
 // inherit gives a longhand its parent's value; the root's is its initial

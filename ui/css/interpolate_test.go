@@ -12,7 +12,7 @@ import (
 )
 
 func TestEveryLonghandDeclaresHowItAnimates(t *testing.T) {
-	for name := range properties {
+	for name := range knownProperties {
 		p, ok := bothHalves[name]
 		switch {
 		case !ok:

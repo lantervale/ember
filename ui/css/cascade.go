@@ -321,8 +321,8 @@ func newIndex(s *rules.Sheet) any {
 		}
 		x.indexScope(&r.Rule, ri)
 		for _, d := range r.Declarations() {
-			p, ok := properties[d.Name()]
-			if ok && p.inherited || !d.MayInherit() {
+			p, ok := knownProperties[d.Name()]
+			if ok && p.Inherited || !d.MayInherit() {
 				continue
 			}
 			x.inheritFrom(d.Name())
@@ -340,7 +340,7 @@ func (x *index) inheritFrom(name string) {
 	switch {
 	case strings.HasPrefix(name, "--"):
 	case long:
-		if !properties[name].inherited && !slices.Contains(x.inherited, name) {
+		if !knownProperties[name].Inherited && !slices.Contains(x.inherited, name) {
 			x.inherited = append(x.inherited, name)
 		}
 	case shorthands[name] != nil:
@@ -655,7 +655,7 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 		m.at = make([]int, len(order))
 	}
 	m.custom = m.custom[:0]
-	f := flow{mode: writingModeIn(list, parent.Mode), rtl: directionIn(list, parent.Dir) == computed.RTL}
+	f := flow{Mode: writingModeIn(list, parent.Mode), RTL: directionIn(list, parent.Dir) == computed.RTL}
 	reverts := false
 	for k, a := range list {
 		d := a.decl
@@ -666,14 +666,14 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 		reverts = reverts || d.Keyword().RollsBack()
 		if long, ok := shorthands[d.Name()]; ok {
 			for _, l := range long {
-				l = f.place(l, d)
+				l = f.Place(l, d)
 				if pseudo == "" || takesProperty(pseudo, l) {
 					m.long[orderIndex[l]], m.at[orderIndex[l]] = d, k
 				}
 			}
 			continue
 		}
-		name := f.place(d.Name(), d)
+		name := f.Place(d.Name(), d)
 		if pseudo == "" || takesProperty(pseudo, name) {
 			m.long[orderIndex[name]], m.at[orderIndex[name]] = d, k
 		}

@@ -67,7 +67,7 @@ func sideReadingAsLike(longhands []string, written map[string][]Component, longh
 var sideless = func() map[string]string {
 	sides := strings.NewReplacer("top", "", "right", "", "bottom", "", "left", "")
 	names := map[string]string{}
-	for name := range properties {
+	for name := range knownProperties {
 		ofSide := sides.Replace(name)
 		if ofSide != name {
 			names[name] = ofSide

@@ -85,7 +85,7 @@ func (c *styleCache) keyOf(parent *computed.Computed, tag dom.Tag, casc cascaded
 	for _, d := range casc.custom {
 		writeWord(&h, uint64(uintptr(unsafe.Pointer(d))))
 	}
-	writeWord(&h, uint64(casc.flow.mode)<<1|boolWord(casc.flow.rtl))
+	writeWord(&h, uint64(casc.flow.Mode)<<1|boolWord(casc.flow.RTL))
 
 	return cacheKey{parent: parent, tag: tag, hash: h.Sum64()}
 }
