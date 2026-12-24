@@ -1,6 +1,8 @@
 package agent
 
 import (
+	"fmt"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/values"
@@ -9,10 +11,25 @@ import (
 
 // The settings of the default look ui/style has no function for.
 
-// gray is CSS's colour of that name.
+// gray and green are CSS's colours of those names.
 //
-//nolint:gochecknoglobals // a constant of a struct type
-var gray = style.Hex("#808080")
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	gray  = named("gray")
+	green = named("green")
+)
+
+// named is CSS's colour of that name, which a copy of an element writes by it.
+func named(name string) style.AnyColor {
+	rgb, known := values.NamedColour(name)
+	if !known {
+		panic("agent: no colour is named " + name)
+	}
+	colour := style.Hex(fmt.Sprintf("#%06x", rgb))
+	colour.Name = name
+
+	return colour
+}
 
 // displayTable is the box of a table.
 //
@@ -214,7 +231,10 @@ func expression(colour style.AnyColor) values.Expr {
 		return colour.Expr
 	}
 
-	return values.Plain{C: colour.Plain}
+	return values.Plain{
+		Name: colour.Name,
+		C:    colour.Plain,
+	}
 }
 
 // appearance is whether a control draws a look of its own.
