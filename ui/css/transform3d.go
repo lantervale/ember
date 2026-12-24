@@ -1,8 +1,8 @@
+//ember:token-free
 package css
 
 import (
 	"math"
-	"strings"
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
@@ -20,27 +20,6 @@ const (
 	fnPerspective = "perspective"
 	fnMatrix3D    = "matrix3d"
 )
-
-// transformArg is what the argument at place i of the transform function
-// name takes.
-func transformArg(name string, i int) term {
-	switch {
-	case name == fnTranslateZ, name == fnTranslate3D && i == 2:
-		return length
-	case strings.HasPrefix(name, "translate"):
-		return lengthPercent
-	case strings.HasPrefix(name, "scale"):
-		return dimTerm(allowNumber | allowPercent | noLength)
-	case name == fnMatrix, name == fnMatrix3D, name == fnRotate3D && i < 3:
-		return dimTerm(allowNumber | noLength)
-	case name == fnPerspective:
-		return either(words(kwNone), dimTerm(nonNegative))
-	}
-	return func(c Component) error {
-		_, err := angle(c)
-		return err
-	}
-}
 
 // lerpTurn is t of the way between two rotate3d()s: their angle about a
 // shared axis, z for none, and the shortest way between two axes.
