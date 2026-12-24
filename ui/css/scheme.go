@@ -5,59 +5,8 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
-
-// systemColors are CSS's system colours and the deprecated ones that
-// stand for them, in the light and the dark scheme, as Chrome resolves
-// them (TestChromeResolvesSystemColoursInEachScheme), Highlight,
-// SelectedItem and their texts as on macOS, where each system has its
-// own: 0xRRGGBBAA.
-//
-//nolint:gochecknoglobals,goconst // the system colours' table
-var systemColors = map[string][2]uint32{
-	"canvas":              {0xffffffff, 0x121212ff},
-	"canvastext":          {0x000000ff, 0xffffffff},
-	"field":               {0xffffffff, 0x3b3b3bff},
-	"fieldtext":           {0x000000ff, 0xffffffff},
-	"buttonface":          {0xefefefff, 0x6b6b6bff},
-	"buttontext":          {0x000000ff, 0xffffffff},
-	"buttonborder":        {0x000000ff, 0xffffffff},
-	"linktext":            {0x0000eeff, 0x9e9effff},
-	"visitedtext":         {0x551a8bff, 0xd0adf0ff},
-	"activetext":          {0xff0000ff, 0xff0000ff},
-	"graytext":            {0x808080ff, 0x808080ff},
-	"highlight":           {0x80bcfe99, 0xb3d7ffcc},
-	"highlighttext":       {0x000000ff, 0x000000ff},
-	"mark":                {0xffff00ff, 0xffff00ff},
-	"marktext":            {0x000000ff, 0x000000ff},
-	"selecteditem":        {0xb3d7ffff, 0x99c8ffff},
-	"selecteditemtext":    {0x000000ff, 0x3b3b3bff},
-	"accentcolor":         {0x0075ffff, 0x0075ffff},
-	"accentcolortext":     {0xffffffff, 0xffffffff},
-	"activeborder":        {0x000000ff, 0xffffffff},
-	"activecaption":       {0xffffffff, 0x121212ff},
-	"appworkspace":        {0xffffffff, 0x121212ff},
-	"background":          {0xffffffff, 0x121212ff},
-	"buttonhighlight":     {0xefefefff, 0x6b6b6bff},
-	"buttonshadow":        {0xefefefff, 0x6b6b6bff},
-	"captiontext":         {0x000000ff, 0xffffffff},
-	"inactiveborder":      {0x000000ff, 0xffffffff},
-	"inactivecaption":     {0xffffffff, 0x121212ff},
-	"inactivecaptiontext": {0x808080ff, 0x808080ff},
-	"infobackground":      {0xffffffff, 0x121212ff},
-	"infotext":            {0x000000ff, 0xffffffff},
-	"menu":                {0xffffffff, 0x121212ff},
-	"menutext":            {0x000000ff, 0xffffffff},
-	"scrollbar":           {0xffffffff, 0x121212ff},
-	"threeddarkshadow":    {0x000000ff, 0xffffffff},
-	"threedface":          {0xefefefff, 0x6b6b6bff},
-	"threedhighlight":     {0x000000ff, 0xffffffff},
-	"threedlightshadow":   {0x000000ff, 0xffffffff},
-	"threedshadow":        {0x000000ff, 0xffffffff},
-	"window":              {0xffffffff, 0x121212ff},
-	"windowframe":         {0x000000ff, 0xffffffff},
-	"windowtext":          {0x000000ff, 0xffffffff},
-}
 
 // systemColor is the system colour c names in the dark scheme or the
 // light one, false when c names none.
@@ -65,16 +14,15 @@ func systemColor(c Component, dark bool) (Color, bool) {
 	if c.Kind != Ident {
 		return Color{}, false
 	}
-	v, ok := systemColors[strings.ToLower(c.Text)]
-	if !ok {
+	named, known := values.SystemColour(strings.ToLower(c.Text))
+	if !known {
 		return Color{}, false
 	}
-	rgba := v[0]
 	if dark {
-		rgba = v[1]
+		return named.Dark, true
 	}
-	ch := func(shift uint) float64 { return float64(rgba>>shift&0xff) / 255 }
-	return Color{R: ch(24), G: ch(16), B: ch(8), A: ch(0)}, true
+
+	return named.Light, true
 }
 
 // lightDark splits light-dark()'s arguments into its two colours.
