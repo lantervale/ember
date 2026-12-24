@@ -1,7 +1,11 @@
 //ember:token-free
 package css
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/lantervale/ember/internal/conditions"
+)
 
 // definitions are a sheet's @property rules and its @function rules, in
 // order: its Definitions.
@@ -69,29 +73,30 @@ func definitionsWithin[T any](given []definition[T], outer []int, base int) []de
 	return moved
 }
 
-// holds reports whether the media query lists d stands under in s all hold
-// for m.
-func (d *definition[T]) holds(s *Sheet, m Media) bool {
-	return !slices.ContainsFunc(d.media, func(at int) bool { return !matches(s.Media[at], m) })
+// holds reports whether the media query lists d stands under in s all hold,
+// holding saying which lists hold for the medium.
+func (d *definition[T]) holds(s *Sheet, holding func(*conditions.List) bool) bool {
+	return !slices.ContainsFunc(d.media, func(at int) bool { return !holding(s.Media[at]) })
 }
 
 // definitionsOn says, rule by rule, which definitions of sheets put under
-// media query lists stand for m; nil when none is under any.
-func definitionsOn(sheets []*Sheet, m Media) []bool {
+// media query lists stand, holds saying which lists hold for the medium; nil
+// when none is under any.
+func definitionsOn(sheets []*Sheet, holds func(*conditions.List) bool) []bool {
 	var on []bool
 	for _, s := range sheets {
 		given := definitionsOf(s)
-		on = appendHolding(on, given.properties, s, m)
-		on = appendHolding(on, given.functions, s, m)
+		on = appendHolding(on, given.properties, s, holds)
+		on = appendHolding(on, given.functions, s, holds)
 	}
 
 	return on
 }
 
-func appendHolding[T any](on []bool, given []definition[T], s *Sheet, m Media) []bool {
+func appendHolding[T any](on []bool, given []definition[T], s *Sheet, holds func(*conditions.List) bool) []bool {
 	for i := range given {
 		if len(given[i].media) > 0 {
-			on = append(on, given[i].holds(s, m))
+			on = append(on, given[i].holds(s, holds))
 		}
 	}
 

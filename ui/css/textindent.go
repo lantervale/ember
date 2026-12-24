@@ -75,7 +75,7 @@ func textIndentForm(v []Component) string {
 	if err != nil {
 		return specified("", v)
 	}
-	length := specified("", []Component{indent.length})
+	length := specifiedText(propTextIndent, []Component{indent.length})
 
 	return length + indentWords(indent.hanging, indent.eachLine)
 }
