@@ -32,9 +32,9 @@ func textInputLook() []rule {
 		),
 		// A read-only field keeps a dimmed border and shows no caret; a disabled one is greyed as a
 		// disabled button.
-		on(field.Attr(selector.Attr("readonly")),
-			"border-color: rgba(173, 151, 115, 0.45)",
-			"caret-color: transparent",
+		typed(field.Attr(selector.Attr("readonly")),
+			style.BorderColor(style.RGBA(173, 151, 115, 0.45)),
+			style.CaretColor(style.Transparent),
 		),
 		on(field.Disabled(),
 			"border-color: rgba(173, 151, 115, 0.45)",
