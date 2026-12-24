@@ -36,7 +36,8 @@ const (
 // to it, or accumulated, as animation-composition has them, and reports
 // false where they don't add up: b's then replaces a's. current is the
 // CurrentColorFields bit of a colour that may be currentColor. text writes
-// its value as getComputedStyle reads it while it moves (moving.go).
+// its value as getComputedStyle reads it while it moves, as the language
+// says it (movingWriter, moving.go).
 type anim struct {
 	kind    animKind
 	lerp    func(dst, a, b *computed.Computed, t float32) bool
@@ -78,11 +79,10 @@ func flips[T any]() interp[T] { return interp[T]{} }
 // on is h for the field get reads.
 func (h interp[T]) on(get func(*computed.Computed) *T) anim {
 	if h.lerp == nil {
-		return anim{kind: discrete, text: textOf(get)}
+		return anim{kind: discrete}
 	}
 	return anim{
 		kind: interpolated,
-		text: textOf(get),
 		lerp: func(dst, a, b *computed.Computed, t float32) bool {
 			v, ok := h.lerp(*get(a), *get(b), t)
 			if ok {

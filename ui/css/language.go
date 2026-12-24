@@ -15,6 +15,11 @@ import (
 type language[Specified any] struct {
 	read  func(v []Component) (Specified, bool)
 	write func(s Specified) string
+	// moving writes the computed value, behind an interface, as
+	// getComputedStyle reads it while a transition or an animation moves the
+	// longhand (moving.go); nil where the value's type says how
+	// (movingByType) or a writer registered by name does (movingText).
+	moving func(value any) string
 }
 
 // reads is the language of a longhand whose values read reads, written by
@@ -26,6 +31,14 @@ func reads[Specified any](read func(v []Component) (Specified, bool)) language[S
 // writtenAs is l with write for the text of its values.
 func (l language[Specified]) writtenAs(write func(s Specified) string) language[Specified] {
 	l.write = write
+
+	return l
+}
+
+// movingAs is l with write for the text of its computed value while it
+// moves.
+func (l language[Specified]) movingAs(write func(value any) string) language[Specified] {
+	l.moving = write
 
 	return l
 }
@@ -134,5 +147,29 @@ func keywords[T comparable](m map[string]T) language[T] {
 		return value, ok
 	}
 
-	return reads(one(read)).writtenAs(keywordWriter(m))
+	return reads(one(read)).writtenAs(keywordWriter(m)).movingAs(keywordMoving(m))
+}
+
+// keywordMoving writes a keyword longhand's computed value while an
+// animation or a transition moves it: the one keyword of m its value is,
+// "" where none or several are, the declared value then read.
+func keywordMoving[T comparable](m map[string]T) func(value any) string {
+	return func(value any) string {
+		ours, isOurs := value.(T)
+		if !isOurs {
+			return ""
+		}
+		found := ""
+		for word, v := range m {
+			if v != ours {
+				continue
+			}
+			if found != "" {
+				return ""
+			}
+			found = word
+		}
+
+		return found
+	}
 }
