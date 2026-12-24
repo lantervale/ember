@@ -7,11 +7,7 @@ import (
 )
 
 const (
-	propOffsetPath     = "offset-path"
-	propOffsetPosition = "offset-position"
-	propOffsetAnchor   = "offset-anchor"
-	propOffsetRotate   = "offset-rotate"
-	kwReverse          = "reverse"
+	kwReverse = "reverse"
 )
 
 var (

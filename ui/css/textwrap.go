@@ -7,14 +7,9 @@ import (
 )
 
 const (
-	shortWhiteSpace  = "white-space"
-	propCollapse     = "white-space-collapse"
-	propTextWrapMode = "text-wrap-mode"
-	propBoxTrim      = "text-box-trim"
-	propBoxEdge      = "text-box-edge"
-	kwText           = "text"
-	kwAlphabetic     = "alphabetic"
-	kwWrap           = "wrap"
+	kwText       = "text"
+	kwAlphabetic = "alphabetic"
+	kwWrap       = "wrap"
 	// kwCollapseSpaces is white-space-collapse's collapse.
 	kwCollapseSpaces = "collapse"
 	kwBreakSpaces    = "break-spaces"

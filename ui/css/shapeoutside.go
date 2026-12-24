@@ -5,8 +5,7 @@ import (
 )
 
 const (
-	propShapeOutside = "shape-outside"
-	kwMarginBox      = "margin-box"
+	kwMarginBox = "margin-box"
 )
 
 var (

@@ -7,8 +7,6 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-const propInitialLetter = "initial-letter"
-
 // checkInitialLetter takes normal, or a size of one line or more, then
 // the line it sinks to, or drop or raise.
 func checkInitialLetter(v []Component) error {

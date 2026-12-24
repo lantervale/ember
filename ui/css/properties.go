@@ -464,9 +464,6 @@ var outside = map[string]string{
 	"zoom":            "zoom is not supported; use transform: scale()",
 }
 
-// shortGap is gap, the shorthand of row-gap and column-gap.
-const shortGap = "gap"
-
 // oldNames are the names of outside a browser's sheet reads as the plain property they
 // were renamed to, as Chrome does.
 //

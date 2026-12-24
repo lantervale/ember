@@ -77,13 +77,6 @@ func pairText(v []string) string {
 	return v[0] + " " + v[1]
 }
 
-const (
-	shortScrollPadding = "scroll-padding"
-	shortScrollMargin  = "scroll-margin"
-	shortOverflow      = "overflow"
-	shortOverscroll    = "overscroll-behavior"
-)
-
 var _ = func() bool {
 	for _, name := range []string{shortMargin, shortPadding, kwInset, shortScrollPadding, shortScrollMargin,
 		shortBorderWidth, shortBorderStyle, propBorderColor} {

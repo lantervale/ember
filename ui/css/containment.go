@@ -8,7 +8,6 @@ import (
 )
 
 const (
-	propContain   = "contain"
 	kwStrict      = "strict"
 	kwInlineSize  = "inline-size"
 	kwLayout      = "layout"

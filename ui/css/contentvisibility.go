@@ -4,8 +4,7 @@ package css
 import "github.com/lantervale/ember/internal/computed"
 
 const (
-	propContentVisibility = "content-visibility"
-	kwVisible             = "visible"
+	kwVisible = "visible"
 )
 
 //nolint:gochecknoglobals // content-visibility's keywords

@@ -4,18 +4,7 @@ package css
 import "github.com/lantervale/ember/internal/computed"
 
 const (
-	kwScroll                 = "scroll"
-	propBackgroundSize       = "background-size"
-	propBackgroundRepeat     = "background-repeat"
-	propBackgroundAttachment = "background-attachment"
-	propBackgroundOrigin     = "background-origin"
-	propBackgroundClip       = "background-clip"
-	propBackgroundBlend      = "background-blend-mode"
-	propMaskSize             = "mask-size"
-	propMaskRepeat           = "mask-repeat"
-	propMaskOrigin           = "mask-origin"
-	propMaskClip             = "mask-clip"
-	propMaskMode             = "mask-mode"
+	kwScroll = "scroll"
 )
 
 func (x *ctx) resolveLayerSize(s specifiedLayerSize) computed.BackgroundSize {

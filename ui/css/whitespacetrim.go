@@ -9,9 +9,8 @@ import (
 )
 
 const (
-	propWhiteSpaceTrim = "white-space-trim"
-	kwNoWrap           = "nowrap"
-	kwPreserve         = "preserve"
+	kwNoWrap   = "nowrap"
+	kwPreserve = "preserve"
 )
 
 var (

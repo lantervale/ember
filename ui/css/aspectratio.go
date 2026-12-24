@@ -7,8 +7,6 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-const propAspectRatio = "aspect-ratio"
-
 // ratioParts are the ratio of an aspect-ratio and whether auto is in it:
 // auto, a ratio, or both in either order, a ratio being a number or two
 // numbers on either side of a slash, none of them negative.

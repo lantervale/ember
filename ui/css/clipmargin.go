@@ -7,8 +7,6 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-const propClipMargin = "overflow-clip-margin"
-
 //nolint:gochecknoglobals // overflow-clip-margin's boxes
 var clipBoxes = map[string]computed.ClipBox{
 	kwPaddingBox: computed.ClipFromPadding,
