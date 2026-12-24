@@ -7,7 +7,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/internal/agent"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -88,7 +88,7 @@ func TestAnUnchangedDocumentKeepsItsBoxes(t *testing.T) {
 }
 
 func TestImagesComeFromTheEngineAndTheSheetsFiles(t *testing.T) {
-	png := css.DefaultImages()["ember:select-arrow"]
+	png := agent.Pictures()["ember:select-arrow"]
 	d := NewDocument(Stylesheet(fstest.MapFS{"ui/a.css": {Data: []byte("")}, "ui/img/x.png": {Data: png}}, "ui/a.css"))
 	assert.NotNil(t, d.image("ember:select-arrow"))
 	assert.NotNil(t, d.image("ui/img/x.png"))
