@@ -97,33 +97,52 @@ type reading struct {
 }
 
 // substitute replaces every var() in v, and the other functions the
-// cascade replaces as it does (substitutes).
+// cascade replaces as it does (substitutes); false where one is invalid, or
+// where the value gets longer than maxValueText.
 func (r reader) substitute(v []Component) ([]Component, bool) {
 	if !hasVar(v) {
 		return v, true
 	}
+
+	out, _, ok := r.substituteAfter(v, 0)
+
+	return out, ok
+}
+
+// substituteAfter is substitute of v, a part of a value that is written
+// characters long before it, and how long the value is with v.
+func (r reader) substituteAfter(v []Component, written int) ([]Component, int, bool) {
+	if !hasVar(v) {
+		return v, written + writtenLength(v), true
+	}
+
 	out := make([]Component, 0, len(v))
 	for _, c := range v {
 		if val, ok, replaced := r.replaced(c); replaced {
-			if !ok {
-				return nil, false
+			written += writtenLength(val)
+			if !ok || written > maxValueText {
+				return nil, written, false
 			}
 			out = append(out, val...)
 			continue
 		}
-		switch {
-		case len(c.Args) > 0:
-			args, ok := r.substitute(c.Args)
-			if !ok {
-				return nil, false
-			}
-			c.Args = args
+
+		if len(c.Args) == 0 {
+			written += componentLength(c)
 			out = append(out, c)
-		default:
-			out = append(out, c)
+			continue
 		}
+
+		args, longer, ok := r.substituteAfter(c.Args, written+len(c.Text)+bracketsLength)
+		if !ok {
+			return nil, longer, false
+		}
+		written = longer
+		c.Args = args
+		out = append(out, c)
 	}
-	return out, true
+
+	return out, written, true
 }
 
 // replaced is what c stands for when it is a function substitute
