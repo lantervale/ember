@@ -150,27 +150,24 @@ func replacedValue(el style.Element, c Component) ([]Component, bool) {
 		// envValue refuses it before it looks the name up
 		return nil, false
 	}
-	var value []Component
-	var answered, ours bool
+	var kept answer
 	switch {
 	case isFn(c, "var") && strings.HasPrefix(name, "--"):
-		value, answered, ours = customOf(el, name)
+		kept = customOf(el, name)
 	case isFn(c, "env"):
-		var kept any
-		kept, answered = el.Environment(name)
-		value, ours = kept.([]Component)
+		kept = environmentOf(el, name)
 	default:
 		return nil, false
 	}
-	if answered {
-		if !ours {
+	if kept.has {
+		if !kept.ours {
 			return nil, false
 		}
-		if isFn(c, "var") && readsElement(value) {
-			return replaceSiblings(el, taintedWhole(value)), true
+		if isFn(c, "var") && readsElement(kept.value) {
+			return replaceSiblings(el, taintedWhole(kept.value)), true
 		}
 
-		return taintedWhole(value), true
+		return taintedWhole(kept.value), true
 	}
 	if len(rest) == 0 || rest[0].Kind != Comma {
 		return nil, false
@@ -185,18 +182,33 @@ type customReader interface {
 	customValue(name string) ([]Component, bool)
 }
 
-// customOf is the custom property name on el, whether it is set, and whether
-// it is kept as this language keeps one.
-func customOf(el style.Element, name string) (value []Component, answered, ours bool) {
+// answer is what an element answers for a name: whether it has one, and its
+// value where it is kept as this language keeps one (ours).
+type answer struct {
+	value []Component
+	has   bool
+	ours  bool
+}
+
+// customOf is el's answer for the custom property name.
+func customOf(el style.Element, name string) answer {
 	if own, reads := el.(customReader); reads {
-		value, answered = own.customValue(name)
-		return value, answered, true
+		value, has := own.customValue(name)
+		return answer{value: value, has: has, ours: true}
 	}
 
-	kept, answered := el.Custom(name)
-	value, ours = kept.([]Component)
+	kept, has := el.Custom(name)
+	value, ours := kept.([]Component)
 
-	return value, answered, ours
+	return answer{value: value, has: has, ours: ours}
+}
+
+// environmentOf is el's answer for the environment variable name.
+func environmentOf(el style.Element, name string) answer {
+	kept, has := el.Environment(name)
+	value, ours := kept.([]Component)
+
+	return answer{value: value, has: has, ours: ours}
 }
 
 // attrArgs are the parts of attr() c: the attribute's name, the kind its
