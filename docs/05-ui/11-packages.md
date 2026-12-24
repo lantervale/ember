@@ -2,7 +2,7 @@
 
 Which package does what, and who imports which. The first table is true on `main` today. What the plan [ember#867](https://github.com/lantervale/ember/issues/867) changes is **planned**, and each package under that heading says how far it is. The plan's target layout is [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md); the behaviours of its phase 7 have their own, [decision 0300](../99-decisions/0300-an-element-is-given-its-behaviour-a-tag-only-asks-for-one.md).
 
-Where the plan stands, from its pull requests on `main` `d39a1d2c` (24 December, 07:30):
+Where the plan stands, from its pull requests on `main` `cb19300d` (24 December, 07:36):
 
 - **Done:** phase 0 (the guard), phase 1 (the loose pieces), phase 2 (the computed style is `computed`, now in `ember/internal`, and `ui/style` exists), phase 3 (each longhand read once, resolved, stored: all 328 longhands have a reader that turns their value into a typed one at parse, counted by css-values on `main`), phase 5 (late values: all 328 longhands have a typed late form on `main`, #1042 and #1044), and phase 7 (the [ten behaviours](12-behaviours.md) on any element, and the attributes a tag gives, which live in `ui/internal/agent`: `ui/css/hints.go` is gone, #1085 and #1091).
   - What phase 3 holds: the specified colour (`values.ColourValue`) and the specified image (`values.Image`, with its gradients, stops, fades and positions) live in `ember/internal/values`, `ui/css` keeping aliases of them; an image's computed text is written from its typed tree; the transition and animation longhands (times, easings, lists) are read into typed lists, and an easing is a computed value, `computed.Easing`; a specified length is 56 bytes.
@@ -47,7 +47,7 @@ A program that draws an interface imports `ui`, and `ui` imports `ui/css`: every
 
 ## Planned
 
-The last column is the state of each, from its pull requests on `main` `d39a1d2c`: **on main**, **open** (a pull request is open, and its number is given) or **not started**.
+The last column is the state of each, from its pull requests on `main` `cb19300d`: **on main**, **open** (a pull request is open, and its number is given) or **not started**.
 
 | Package | What it will be | Imports | State |
 |---|---|---|---|

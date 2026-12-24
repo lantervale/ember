@@ -1,6 +1,6 @@
 # What holds ui/css together
 
-Status: **measured** ([ember#888](https://github.com/lantervale/ember/issues/888), part of [ember#867](https://github.com/lantervale/ember/issues/867)), on ember main `d39a1d2c`, with the selectors moved out ([ember#892](https://github.com/lantervale/ember/issues/892)), and light's main beside it, 24 December 2026. The tables are facts of that day; the homes are those of [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md).
+Status: **measured** ([ember#888](https://github.com/lantervale/ember/issues/888), part of [ember#867](https://github.com/lantervale/ember/issues/867)), on ember main `cb19300d`, with the selectors moved out ([ember#892](https://github.com/lantervale/ember/issues/892)), and light's main beside it, 24 December 2026. The tables are facts of that day; the homes are those of [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md).
 
 `tools/cssmap` reads the syntax and the types of `ui/css`, tests apart, and writes every table of this page. **doc-writer runs it, with each update of the diagrams. No other pull request changes this page**, which may be behind `main` until then: nothing compares the two.
 
@@ -67,8 +67,8 @@ Each time a declaration names one of another home. A constant is left out here a
 | `css` | `ui/selector` | yes | 14 | `Selector` |
 | `ui/style` | `ember/internal` | yes | 5 | `ctx`, `ctx.reader`, `initialStyle`, `measures`, `takesDeclared` |
 | `css` | `ui/media` | yes | 3 | `MediaQueries`, `Sizes`, `sourceSize` |
-| `ui/style` | `ui/selector` | yes | 2 | `Selector` |
 | `ui/media` | `ember/internal` | yes | 2 | `matches`, `viewportSubject` |
+| `ui/style` | `ui/selector` | yes | 2 | `Selector` |
 
 <!-- end -->
 
