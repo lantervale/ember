@@ -2,7 +2,6 @@ package ui
 
 import (
 	"github.com/lantervale/ember/internal/rules"
-	"github.com/lantervale/ember/ui/css"
 )
 
 // PreparedSheet is a stylesheet read ahead of the Document that takes it:
@@ -31,7 +30,7 @@ func PrepareSheet(text string, opts ...SheetOption) *PreparedSheet {
 	p := &PreparedSheet{text: text, src: src}
 	key := sheetKey{text: text, from: src.from, browser: src.browser}
 	p.whole, p.warns = parsedSheets.read(key, func() (*rules.Sheet, []rules.Warning) {
-		return css.Parse(sheetName, text, p.parsing()...)
+		return rules.CurrentReader().Sheet(sheetName, text, p.reading())
 	})
 
 	return p
@@ -42,17 +41,9 @@ func PrepareSheet(text string, opts ...SheetOption) *PreparedSheet {
 // browser's.
 func AsBrowser() SheetOption { return func(s *sheetSource) { s.browser = true } }
 
-// parsing are the css options the prepared sheet is read with.
-func (p *PreparedSheet) parsing() []css.ParseOption {
-	var opts []css.ParseOption
-	if p.src.from != "" {
-		opts = append(opts, css.From(p.src.from))
-	}
-	if p.src.browser {
-		opts = append(opts, css.Browser())
-	}
-
-	return opts
+// reading is how the prepared sheet's text is read.
+func (p *PreparedSheet) reading() rules.Reading {
+	return rules.Reading{From: p.src.from, Browser: p.src.browser}
 }
 
 // Text is the text the sheet was read from.

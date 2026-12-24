@@ -2,7 +2,7 @@ package ui
 
 import (
 	"github.com/lantervale/ember/internal/cascade"
-	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/style"
 )
 
@@ -29,4 +29,4 @@ func Defaults(sets ...style.Stylesheet) DocumentOption {
 
 // DefaultSheets are the sets Defaults gave the Document as the cascade reads
 // them, in order, without the sheet the engine starts from.
-func (d *Document) DefaultSheets() []*css.Sheet { return d.trans.Defaults() }
+func (d *Document) DefaultSheets() []*rules.Sheet { return d.trans.Defaults() }

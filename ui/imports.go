@@ -9,7 +9,6 @@ import (
 	"sync"
 
 	"github.com/lantervale/ember/internal/rules"
-	"github.com/lantervale/ember/ui/css"
 )
 
 // SheetFetcher gets the stylesheet an @import names, as the importing
@@ -19,7 +18,7 @@ import (
 // sheets at a time, so it may take as long as it needs and must be safe
 // to call from several goroutines. sheet is the address of the sheet
 // that imports it, "" when it says none: what a request for it gives as
-// its referrer. Its bytes are decoded as css.Decode says, so a fetcher
+// its referrer. Its bytes are decoded as CSS says, so a fetcher
 // that got a charset with them gives them back as UTF-8 behind a byte
 // order mark.
 type SheetFetcher func(url, sheet string) ([]byte, error)
@@ -75,21 +74,22 @@ type importedSheet struct {
 // encoding of their own. chain are the addresses s is imported through,
 // its own last, and from is its own, "" for none.
 func (d *Document) imported(s *rules.Sheet, fsys fs.FS, chain []string, from, encoding string) *rules.Sheet {
-	imps := css.Imports(s)
-	if len(imps) == 0 {
+	reader := rules.CurrentReader()
+	addresses := reader.Imported(s)
+	if len(addresses) == 0 {
 		return s
 	}
-	got := make([]*rules.Sheet, len(imps))
-	for i, imp := range imps {
-		if slices.Contains(chain, imp.URL) {
-			d.warn(fmt.Errorf("ui: @import %s: a sheet that imports itself", imp.URL))
+	got := make([]*rules.Sheet, len(addresses))
+	for i, address := range addresses {
+		if slices.Contains(chain, address) {
+			d.warn(fmt.Errorf("ui: @import %s: a sheet that imports itself", address))
 			continue
 		}
-		if in := d.importedSheet(imp.URL, fsys, from, encoding); in != nil {
-			got[i] = d.imported(in, fsys, append(slices.Clip(chain), imp.URL), imp.URL, d.pageSheets.encodings[imp.URL])
+		if in := d.importedSheet(address, fsys, from, encoding); in != nil {
+			got[i] = d.imported(in, fsys, append(slices.Clip(chain), address), address, d.pageSheets.encodings[address])
 		}
 	}
-	return css.WithImports(s, got)
+	return reader.WithImports(s, got)
 }
 
 // importedSheet is the sheet at address, read once, decoded in
@@ -115,9 +115,10 @@ func (d *Document) importedSheet(address string, fsys fs.FS, from, encoding stri
 		}
 	}
 	if inline {
-		text, read := css.Decode(data, encoding)
+		reader := rules.CurrentReader()
+		text, read := reader.Decoded(data, encoding)
 		d.decodedIn(address, read)
-		s, warns := css.Parse(address, text, d.importParsing(address)...)
+		s, warns := reader.Sheet(address, text, d.importReading(address))
 		for _, w := range warns {
 			d.warn(w)
 		}
@@ -141,13 +142,15 @@ func (d *Document) decodedIn(address, encoding string) {
 	p.encodings[address] = encoding
 }
 
-// importParsing are the css options a sheet imported from address is
-// read with: from its address when it is one.
-func (d *Document) importParsing(address string) []css.ParseOption {
+// importReading is how a sheet imported from address is read: from its
+// address when it is one.
+func (d *Document) importReading(address string) rules.Reading {
+	how := rules.Reading{Browser: d.browserSheets}
 	if at, err := url.Parse(address); err == nil && at.Scheme != "" && at.Scheme != "data" {
-		return d.parsing(css.From(address))
+		how.From = address
 	}
-	return d.parsing()
+
+	return how
 }
 
 // fetchSheet asks the fetcher for the sheet at address off the frame,
@@ -157,7 +160,7 @@ func (d *Document) fetchSheet(address, from, encoding string) {
 	if p.slots == nil {
 		p.slots = make(chan struct{}, sheetFetchesAtOnce)
 	}
-	fetch, opts := p.fetch, d.importParsing(address)
+	fetch, how, reader := p.fetch, d.importReading(address), rules.CurrentReader()
 	p.loading++
 	p.Add(1)
 	go func() {
@@ -170,8 +173,8 @@ func (d *Document) fetchSheet(address, from, encoding string) {
 			got.err = err
 		} else {
 			var text string
-			text, got.encoding = css.Decode(data, encoding)
-			got.sheet, got.warns = css.Parse(address, text, opts...)
+			text, got.encoding = reader.Decoded(data, encoding)
+			got.sheet, got.warns = reader.Sheet(address, text, how)
 		}
 		p.mu.Lock()
 		p.landed = append(p.landed, got)
