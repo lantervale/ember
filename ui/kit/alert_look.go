@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // alertLook draws a window-coloured box with a soft dark glow, an icon, a centred title and
 // message, buttons below.
@@ -28,8 +31,8 @@ func alertLook() []rule {
 			"text-align: center",
 		),
 		// Author rules outrank the user-agent's: a closed alert is hidden here too.
-		on(alert.Not(selector.Any().Attr(selector.Attr("open"))),
-			"display: none",
+		typed(alert.Not(selector.Any().Attr(selector.Attr("open"))),
+			style.Display(style.DisplayNone),
 		),
 		on(selector.Class("kit-alert-icon"),
 			"width: 40px",
@@ -45,16 +48,16 @@ func alertLook() []rule {
 			"margin: 0",
 			"overflow-wrap: anywhere",
 		).also(alert.Child(selector.Class("kit-alert-message"))),
-		on(selector.Class("kit-alert-buttons"),
-			"display: flex",
-			"justify-content: space-between",
-			"gap: 8px",
-			"width: 100%",
-			"margin-top: 8px",
+		typed(selector.Class("kit-alert-buttons"),
+			style.Display(style.DisplayFlex),
+			style.JustifyContent(style.AlignSpaceBetween),
+			style.Gap(style.Px(8)),
+			style.Width(style.Percent(100)),
+			style.MarginTop(style.Px(8)),
 		),
-		on(selector.Class("kit-alert-buttons-left"),
-			"display: flex",
-			"gap: 8px",
+		typed(selector.Class("kit-alert-buttons-left"),
+			style.Display(style.DisplayFlex),
+			style.Gap(style.Px(8)),
 		).also(selector.Class("kit-alert-buttons-right")),
 	}
 }

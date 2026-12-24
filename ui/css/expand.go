@@ -210,13 +210,16 @@ func expandBox(long []string, v []Component, out map[string][]Component) error {
 		if isSlash(c) {
 			return fmt.Errorf("elliptical corners are not supported")
 		}
-		if err := checks[long[0]]([]Component{c}); err != nil {
+	}
+	for i := range v {
+		if err := checks[long[0]](v[i : i+1 : i+1]); err != nil {
 			return err
 		}
 	}
 	pick := [4][4]int{{0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}}[len(v)-1]
 	for i, l := range long {
-		out[l] = []Component{v[pick[i]]}
+		at := pick[i]
+		out[l] = v[at : at+1 : at+1]
 	}
 	return nil
 }
@@ -227,11 +230,12 @@ func expandPair(long []string, v []Component, out map[string][]Component) error 
 		return fmt.Errorf("expected 1 or 2 values, found %d", len(v))
 	}
 	for i, l := range long {
-		c := v[min(i, len(v)-1)]
-		if err := checks[l]([]Component{c}); err != nil {
+		at := min(i, len(v)-1)
+		share := v[at : at+1 : at+1]
+		if err := checks[l](share); err != nil {
 			return err
 		}
-		out[l] = []Component{c}
+		out[l] = share
 	}
 	return nil
 }
@@ -243,14 +247,15 @@ func expandAnyOrder(long []string, v []Component, out map[string][]Component) er
 		return fmt.Errorf("expected 1 to %d values, found %d", len(long), len(v))
 	}
 next:
-	for _, c := range v {
+	for i := range v {
+		share := v[i : i+1 : i+1]
 		for _, l := range long {
-			if _, taken := out[l]; !taken && checks[l]([]Component{c}) == nil {
-				out[l] = []Component{c}
+			if _, taken := out[l]; !taken && checks[l](share) == nil {
+				out[l] = share
 				continue next
 			}
 		}
-		return fmt.Errorf("%q fits none of %s", c.String(), strings.Join(long, ", "))
+		return fmt.Errorf("%q fits none of %s", v[i].String(), strings.Join(long, ", "))
 	}
 	return nil
 }

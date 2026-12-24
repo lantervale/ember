@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"path"
 	"strings"
+	"sync"
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
@@ -71,6 +72,11 @@ func looks() []componentLook {
 	}
 }
 
+// lookText is look, written once for every Document that takes Theme.
+//
+//nolint:gochecknoglobals // made once, never changed
+var lookText = sync.OnceValue(look)
+
 // look is kit's rules as one CSS text.
 func look() string {
 	var b strings.Builder
@@ -86,7 +92,7 @@ func look() string {
 // themeFS is one sheet, ember.css, holding kit's look, and the pictures it
 // names, under images/.
 func themeFS() fs.FS {
-	files := fstest.MapFS{"ember.css": {Data: []byte(look())}}
+	files := fstest.MapFS{"ember.css": {Data: []byte(lookText())}}
 	entries, err := fs.ReadDir(pictures, "images")
 	if err != nil {
 		panic(err)

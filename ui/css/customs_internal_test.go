@@ -321,8 +321,8 @@ func TestElementsHoldingOneMapShareTheirSubstitutedValues(t *testing.T) {
 		t.Errorf("the reading item's height is %v, want 28px", styleOf(read).Size.Height)
 	}
 	// a, b and read hold one map and the other item its own: a's padding
-	// and width are kept, and the other's, the width as a late value
-	// settled (late.go); the reading item's height, which reads attr(), is
+	// and width are kept, and the other's, as late values settled (late.go,
+	// lateshorthand.go); the reading item's height, which reads attr(), is
 	// not. The padding shorthand is asked once a longhand, so a finds its
 	// own three times after the first, b and read four times each and the
 	// width once each, the other item its padding three times.
@@ -335,8 +335,8 @@ func TestElementsHoldingOneMapShareTheirSubstitutedValues(t *testing.T) {
 			settled++
 		}
 	}
-	if settled != 2 {
-		t.Errorf("%d of them settled late values, want 2 (the widths)", settled)
+	if settled != 4 {
+		t.Errorf("%d of them settled late values, want 4", settled)
 	}
 	if tr.vars.subs.hits != 16 {
 		t.Errorf("%d substituted values found, want 16", tr.vars.subs.hits)
