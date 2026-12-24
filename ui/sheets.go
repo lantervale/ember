@@ -304,7 +304,7 @@ func (d *Document) take() {
 // values compute as its syntax's type, which transitions and animations
 // interpolate, and it inherits only as def says. A name registered so
 // before, or an invalid definition, is an error.
-func (d *Document) DefineProperty(def css.PropertyDefinition) error {
+func (d *Document) RegisterProperty(def css.PropertyDefinition) error {
 	if err := css.DefineProperty(d.trans, def); err != nil {
 		return err
 	}
