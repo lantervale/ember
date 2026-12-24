@@ -41,6 +41,27 @@ var appearances = func() map[string]computed.Appearance {
 	return m
 }()
 
+//nolint:gochecknoglobals,goconst // lookup table
+var resizes = map[string]computed.Resize{
+	"none":       computed.ResizeNone,
+	kwBoth:       computed.ResizeBoth,
+	"horizontal": computed.ResizeHorizontal,
+	"vertical":   computed.ResizeVertical,
+	"block":      computed.ResizeBlock,
+	"inline":     computed.ResizeInline,
+	// Chrome computes auto as both, on any box
+	"auto": computed.ResizeBoth,
+}
+
+// resizeDeclared writes a resize as declared: both, not the auto that is the same.
+func resizeDeclared(resize computed.Resize) string {
+	if resize == computed.ResizeBoth {
+		return kwBoth
+	}
+
+	return keywordWriter(resizes)(resize)
+}
+
 //nolint:gochecknoglobals // lookup table
 var verticalAligns = map[string]computed.VerticalAlign{
 	kwBaseline: computed.AlignBaselineText, kwSub: computed.AlignSub, kwSuper: computed.AlignSuper,

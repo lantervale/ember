@@ -153,3 +153,81 @@ type OverflowWrapValue interface {
 func OverflowWrap[V OverflowWrapValue](value V) Declaration {
 	return declare[OverflowWrapKind]("overflow-wrap", value)
 }
+
+// LineHeightKind is what LineHeight takes: how tall a line of text is.
+type LineHeightKind = values.LineHeight
+
+// LineHeightNormal is the height the font asks for.
+//
+//nolint:gochecknoglobals // a constant of a struct type
+var LineHeightNormal = LineHeightKind{Kind: values.LineHeightNormal}
+
+// LineHeightTimes is times the font size of each element, from 0: what an element
+// holds counts it again on its own.
+func LineHeightTimes(times float64) LineHeightKind {
+	return LineHeightKind{
+		Kind:   values.LineHeightFactor,
+		Factor: float32(times),
+	}
+}
+
+// LineHeightOf is a length, or a percentage of the font size, from 0: what an
+// element holds inherits its pixels.
+func LineHeightOf(size Size) LineHeightKind {
+	return LineHeightKind{
+		Kind:   values.LineHeightLength,
+		Length: size,
+	}
+}
+
+// LineHeightValue is what LineHeight is given: a LineHeightKind, a keyword of the
+// cascade, or a late value.
+type LineHeightValue interface {
+	LineHeightKind | Keyword | *Late[LineHeightKind]
+}
+
+// LineHeight is how tall an element's lines of text are, which what it holds
+// inherits.
+func LineHeight[V LineHeightValue](value V) Declaration {
+	return declare[LineHeightKind]("line-height", value)
+}
+
+// LetterSpacing is the room added after each character, taken away below 0, Auto
+// for none: a length, or a percentage of a space's width. What an element holds
+// inherits it.
+func LetterSpacing[V SizeValue](value V) Declaration {
+	return declare[Size]("letter-spacing", value)
+}
+
+// TextTransformKind is what TextTransform takes: how the letters of a text are
+// drawn, the text itself unchanged.
+type TextTransformKind = computed.TextTransform
+
+// The ways to draw letters.
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	TextTransformNone      = TextTransformKind{}
+	TextTransformUppercase = TextTransformKind{Case: computed.Uppercase}
+	TextTransformLowercase = TextTransformKind{Case: computed.Lowercase}
+	// TextTransformCapitalize is a capital at the start of each word.
+	TextTransformCapitalize = TextTransformKind{Case: computed.Capitalize}
+	// TextTransformFullWidth is narrow characters in their wide forms.
+	TextTransformFullWidth = TextTransformKind{FullWidth: true}
+	// TextTransformFullSizeKana is small kana at full size.
+	TextTransformFullSizeKana = TextTransformKind{FullSizeKana: true}
+	// TextTransformMathAuto is a letter alone in its text as its mathematical italic.
+	TextTransformMathAuto = TextTransformKind{Case: computed.MathAuto}
+)
+
+// TextTransformValue is what TextTransform is given: a TextTransformKind, a keyword
+// of the cascade, or a late value.
+type TextTransformValue interface {
+	TextTransformKind | Keyword | *Late[TextTransformKind]
+}
+
+// TextTransform is how the letters of an element are drawn, which what it holds
+// inherits.
+func TextTransform[V TextTransformValue](value V) Declaration {
+	return declare[TextTransformKind]("text-transform", value)
+}

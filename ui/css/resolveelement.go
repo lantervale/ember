@@ -285,7 +285,7 @@ func (x *ctx) resolveClear(side values.ClearSide) computed.Clear {
 		kwNone:  computed.ClearNone,
 		kwLeft:  computed.ClearLeft,
 		kwRight: computed.ClearRight,
-		"both":  computed.ClearBoth,
+		kwBoth:  computed.ClearBoth,
 	}
 
 	return sidedWord(x, string(side), sides, computed.ClearLeft, computed.ClearRight)

@@ -10,7 +10,7 @@ button, input, select, textarea {
   letter-spacing: normal; word-spacing: normal; text-transform: none; text-shadow: none;
 }
 button, input, select, textarea { font: 13.333333px Arial; }
-textarea { font-family: monospace; resize: auto; }
+textarea { font-family: monospace; resize: both; }
 input { white-space: inherit; }
 input[type="button"], input[type="submit"], input[type="reset"], select { white-space: pre; }
 select:-ember-listbox, option { white-space: nowrap; }

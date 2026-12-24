@@ -55,7 +55,9 @@ var sizeUses = map[string]sizeUse{
 	"max-height": {none: true, sizing: true},
 	"flex-basis": {auto: true, sizing: true},
 
-	"font-size": {},
+	"font-size":      {},
+	"line-height":    {},
+	"letter-spacing": {auto: true, negative: true},
 
 	"vertical-align": {negative: true},
 
@@ -208,6 +210,10 @@ func refuses(d *rules.Declaration) bool {
 		return value.Kind == values.WeightNumber && (value.Number < minWeight || value.Number > maxWeight)
 	case values.Dim:
 		return flexFactors[d.Name()] && !countsFromZero(value)
+	case computed.TextTransform:
+		return value.Case == computed.MathAuto && (value.FullWidth || value.FullSizeKana)
+	case []values.Track:
+		return len(value) == 0 || slices.ContainsFunc(value, refusedTrack)
 	case values.Template:
 		return slices.ContainsFunc(value.Tracks, refusedTracks)
 	case values.GridLine:
@@ -232,12 +238,17 @@ func refusedTracks(entry values.TrackRepeat) bool {
 			return true
 		}
 
-		if flexible(track.Min) && !sameShare(track.Min, track.Max) {
-			return true
-		}
-
-		return !boundsATrack(track.Min) || !boundsATrack(track.Max)
+		return refusedTrack(track)
 	})
+}
+
+// refusedTrack reports whether track is no size of a grid's row or column.
+func refusedTrack(track values.Track) bool {
+	if flexible(track.Min) && !sameShare(track.Min, track.Max) {
+		return true
+	}
+
+	return !boundsATrack(track.Min) || !boundsATrack(track.Max)
 }
 
 // boundsATrack reports whether size is one a grid's track is held to.
@@ -290,6 +301,11 @@ func refusesSize(property string, specified any) bool {
 	switch value := specified.(type) {
 	case values.Size:
 		return !use.takes(value)
+	case values.LineHeight:
+		negative := value.Kind == values.LineHeightFactor && value.Factor < 0
+		refusedLength := value.Kind == values.LineHeightLength && !use.takes(value.Length)
+
+		return negative || refusedLength
 	case values.FontSize:
 		return value.Kind == values.FontSizeLength && !use.takes(value.Length)
 	case values.Vertical:
