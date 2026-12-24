@@ -55,6 +55,8 @@ var sizeUses = map[string]sizeUse{
 
 	"font-size": {},
 
+	"vertical-align": {negative: true},
+
 	"top":    {auto: true, negative: true},
 	"right":  {auto: true, negative: true},
 	"bottom": {auto: true, negative: true},
@@ -180,6 +182,10 @@ func refusedText(d *Declaration) string {
 		if slices.Contains(refusedAligns[d.Name()], value.Position()) {
 			return alignText(value)
 		}
+	case computed.ColorScheme:
+		if value == computed.SchemeOnly {
+			return colorSchemeDeclared(value)
+		}
 	case []string:
 		unnamed := len(value) == 0 || slices.Contains(value, "")
 		if d.Name() == propFontFamily && unnamed {
@@ -220,6 +226,10 @@ func refusedSizeText(property string, specified any) string {
 	case values.FontSize:
 		if value.Kind == values.FontSizeLength && !use.takes(value.Length) {
 			return sizeDeclared(value.Length)
+		}
+	case values.Vertical:
+		if value.Align == computed.AlignLength && !use.takes(value.Shift) {
+			return sizeDeclared(value.Shift)
 		}
 	case values.Width:
 		if !value.Named && !use.takes(value.Length) {
