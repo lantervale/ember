@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/counterstyles"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/selectors"
 )
 
@@ -637,10 +638,10 @@ func (r *restyler) overKeyframe(casc *cascaded) {
 			}
 			continue
 		}
-		for _, name := range longhandsOf(d.Name()) {
+		for _, name := range properties.Longhands(d.Name()) {
 			name = casc.flow.Place(name, d)
-			if w := casc.longhands[orderIndex[name]]; w == nil || !w.Important() {
-				casc.longhands[orderIndex[name]] = d
+			if w := casc.longhands[properties.Index[name]]; w == nil || !w.Important() {
+				casc.longhands[properties.Index[name]] = d
 			}
 		}
 	}
@@ -662,7 +663,7 @@ func (r *restyler) selection(x *ctx, n *dom.Node) {
 	if r.pm.declared("text-shadow") {
 		x.c.SelectionShadows, x.c.HasSelectionShadows = sel.TextShadows, true
 	}
-	if slices.ContainsFunc(shorthands[shortDecoration], r.pm.declared) {
+	if slices.ContainsFunc(properties.Shorthands[shortDecoration], r.pm.declared) {
 		x.c.SelectionDecoration, x.c.HasSelectionDecoration = sel.TextDecoration, true
 	}
 	width, colour := r.pm.declared("-webkit-text-stroke-width"), r.pm.declared("-webkit-text-stroke-color")

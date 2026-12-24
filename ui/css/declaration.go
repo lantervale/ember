@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 )
 
@@ -194,12 +195,12 @@ func withoutImportant(value []Component) ([]Component, bool) {
 // standPhysically names a logical property by the physical one it is in
 // horizontal left-to-right lines, and keeps the name it was written with.
 func (d *draft) standPhysically() {
-	physical, isLogical := logical[d.name]
+	physical, isLogical := properties.Logical[d.name]
 	if isLogical {
 		d.logical, d.name = d.name, physical
 	}
 
-	d.flow = isLogical || flowShorthands[d.name]
+	d.flow = isLogical || properties.FlowShorthands[d.name]
 }
 
 // declaration is d as the cascade reads it, of a sheet at origin: a shorthand's
@@ -218,7 +219,7 @@ func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
 	}
 
 	kept := &source{value: d.value}
-	_, shorthand := shorthands[d.name]
+	_, shorthand := properties.Shorthands[d.name]
 	switch {
 	case late:
 		parts.Late = d.lateOnce()
@@ -237,7 +238,7 @@ func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
 // lateOnce is the late value of the longhand or the shorthand d names; nil for a
 // custom property, and for a name that has no reader.
 func (d *draft) lateOnce() any {
-	if _, shorthand := shorthands[d.name]; shorthand {
+	if _, shorthand := properties.Shorthands[d.name]; shorthand {
 		return lateShorthand(d.name, d.writtenName(), d.value)
 	}
 

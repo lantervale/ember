@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
 )
@@ -256,7 +257,7 @@ func rulesOf(t *testing.T, sheet *Sheet) []sameRule {
 // is the longhand's first value, which a shorthand in CSS gives those it leaves out.
 func addSettings(t *testing.T, settings map[string]setting, d *Declaration) {
 	t.Helper()
-	for _, name := range longhandsOf(d.Name()) {
+	for _, name := range properties.Longhands(d.Name()) {
 		given := setting{keyword: d.Keyword(), flow: d.Flow(), important: d.Important()}
 		initial, known := initialsRead()[name]
 		switch {

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 )
 
@@ -41,7 +42,7 @@ func (p *parser) positionTry(t Token) {
 		switch {
 		case d.Important():
 			p.warnf(d.Pos(), "!important in @position-try drops %s, as in Chrome", d.Name())
-		case !slices.ContainsFunc(longhandsOf(d.Name()), func(l string) bool { return tryLonghands[l] }):
+		case !slices.ContainsFunc(properties.Longhands(d.Name()), func(l string) bool { return tryLonghands[l] }):
 			p.warnf(d.Pos(), "@position-try can't set %s", d.Name())
 		default:
 			kept = append(kept, d)
@@ -110,12 +111,12 @@ func (languageTryTurner) turned(on elementRead, long []*Declaration, flips []com
 // pair's place, their values turned, as a try tactic flips them.
 func (x *readBack) flipped(long []*Declaration, flip computed.Flip) []*Declaration {
 	out := slices.Clone(long)
-	area := orderIndex["position-area"]
+	area := properties.Index["position-area"]
 	if d := long[area]; d != nil {
 		out[area] = x.turned("position-area", "position-area", d, flip)
 	}
 	for _, pair := range flipPairs[flip] {
-		a, b := orderIndex[pair[0]], orderIndex[pair[1]]
+		a, b := properties.Index[pair[0]], properties.Index[pair[1]]
 		out[a], out[b] = x.turned(pair[1], pair[0], long[b], flip), x.turned(pair[0], pair[1], long[a], flip)
 	}
 	return out

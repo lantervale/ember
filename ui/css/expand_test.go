@@ -3,6 +3,8 @@ package css //nolint:testpackage // tests the unexported shorthand expansion
 import (
 	"strings"
 	"testing"
+
+	"github.com/lantervale/ember/internal/properties"
 )
 
 func expanded(t *testing.T, name, src string) map[string]string {
@@ -104,8 +106,8 @@ func TestExpand(t *testing.T) {
 				t.Errorf("%s: %s: %s = %q, want %q", c.name, c.src, k, got[k], want)
 			}
 		}
-		if len(got) != len(shorthands[c.name]) {
-			t.Errorf("%s: %s: %d longhands, want %d", c.name, c.src, len(got), len(shorthands[c.name]))
+		if len(got) != len(properties.Shorthands[c.name]) {
+			t.Errorf("%s: %s: %d longhands, want %d", c.name, c.src, len(got), len(properties.Shorthands[c.name]))
 		}
 	}
 }

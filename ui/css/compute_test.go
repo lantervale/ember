@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 func sheet(t *testing.T, src string) *Sheet {
@@ -1093,21 +1094,21 @@ func TestAnImgsWidthAndHeightAttributesSizeItWithoutAnySheet(t *testing.T) {
 }
 
 func TestEveryLonghandIsAppliedFromItsOwnTables(t *testing.T) {
-	if len(longhands) != len(order) {
-		t.Fatalf("%d longhands for %d in order", len(longhands), len(order))
+	if len(longhands) != len(properties.Order) {
+		t.Fatalf("%d longhands for %d in order", len(longhands), len(properties.Order))
 	}
 	same := func(a, b any) bool { return reflect.ValueOf(a).Pointer() == reflect.ValueOf(b).Pointer() }
 	for i, l := range longhands {
-		name := order[i]
+		name := properties.Order[i]
 		p, known := engineProps[name]
 		switch {
 		case l.name != name:
 			t.Fatalf("longhand %d is %s, not %s", i, l.name, name)
 		case !known || !same(p.place, l.prop.place) || !same(p.inherit, l.prop.inherit):
 			t.Errorf("%s is not set and inherited as its property", name)
-		case l.inherited != knownProperties[name].Inherited:
+		case l.inherited != properties.Known[name].Inherited:
 			t.Errorf("%s inherited: %v", name, l.inherited)
-		case l.current != (knownProperties[name].Initial == kwCurrentColor):
+		case l.current != (properties.Known[name].Initial == kwCurrentColor):
 			t.Errorf("%s starts as currentcolor: %v", name, l.current)
 		}
 	}
