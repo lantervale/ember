@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -17,7 +18,7 @@ import (
 func Defaults(sets ...style.Stylesheet) DocumentOption {
 	return later(func(d *Document) {
 		for _, set := range sets {
-			sheet, warns := css.Prepare(set)
+			sheet, warns := cascade.Prepare(set)
 			for _, w := range warns {
 				d.warns = append(d.warns, w)
 			}

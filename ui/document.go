@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/caches"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/draw"
@@ -113,7 +114,7 @@ type Document struct {
 	pageFonts pageFonts
 	// pageSheets are the sheets its @import rules name (FetchSheets).
 	pageSheets pageSheets
-	trans      *css.Transitions
+	trans      *cascade.Transitions
 	// registered are the custom properties RegisterProperty registered.
 	registered []css.PropertyDefinition
 	emoji      *twod.EmojiSet
@@ -215,7 +216,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 		body:        dom.NewElement(dom.Body),
 		fonts:       fonts.Builtin(),
 		cacheList:   &caches.Registry{},
-		trans:       css.NewTransitions(),
+		trans:       cascade.NewTransitions(),
 		clock:       -1,
 		wheel:       1,
 		initialFont: initialFont,

@@ -9,15 +9,16 @@ import (
 	"strings"
 	"sync"
 
+	"golang.org/x/image/font/sfnt"
+
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/fontfaces"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/internal/woff"
-	"golang.org/x/image/font/sfnt"
 )
 
 // FontFetcher gets the font file an @font-face's src names, as it is
@@ -213,7 +214,7 @@ func (d *Document) takeFontFaces() {
 			parsed = append(parsed, s.sheet())
 		}
 	}
-	ranks := css.FontFaceRanks(parsed)
+	ranks := cascade.FontFaceRanks(parsed)
 
 	type ranked struct {
 		face *fonts.Face

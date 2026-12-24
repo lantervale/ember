@@ -1,14 +1,14 @@
 package ui
 
 import (
-	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/ui/style"
 )
 
 // ScriptAnimation is an animation a program runs on an element, after its
 // CSS animations. Its time is the program's: it shows the moment Seek
 // puts it at, and nothing else moves it.
-type ScriptAnimation = css.Scripted
+type ScriptAnimation = cascade.Scripted
 
 // Animate runs frames on n with timing, as element.animate() does, the
 // keyframes and the timing typed (style.Frame, style.Timing). It has no
@@ -20,7 +20,7 @@ func (d *Document) Animate(n *Node, frames []style.Keyframe, timing style.Timing
 
 // RunningTransition is a transition of an element's longhand as scripts
 // list it: its times in seconds.
-type RunningTransition = css.RunningTransition
+type RunningTransition = cascade.RunningTransition
 
 // TransitionsOf are n's transitions not yet over, by their longhand's
 // name, as getAnimations() lists them.
