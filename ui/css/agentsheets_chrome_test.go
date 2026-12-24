@@ -3,11 +3,9 @@
 package css_test
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
@@ -36,24 +34,7 @@ func TestChromeDeclaresTheDefaultLookAsWritten(t *testing.T) {
 			}
 			asked[text] = true
 
-			assert.Equal(t, declared.Value, setInChrome(t, session, declared), text)
+			assert.Equal(t, declared.Value, session.Written(declared.Name, declared.Value), text)
 		}
 	}
-}
-
-// setInChrome is what a style in Chrome gives for the property once it is set to
-// the declared value, "" where Chrome refuses it.
-func setInChrome(t *testing.T, session *chrome.Session, declared css.Declared) string {
-	t.Helper()
-	arguments, err := json.Marshal([]string{declared.Name, declared.Value})
-	require.NoError(t, err)
-
-	var written string
-	session.Eval(`(([name, value]) => {
-		const style = document.createElement("div").style;
-		style.setProperty(name, value);
-		return style.getPropertyValue(name);
-	})(`+string(arguments)+`)`, &written)
-
-	return written
 }
