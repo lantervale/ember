@@ -39,7 +39,7 @@ func imageLayersProp(get func(*computed.Computed) *[]computed.Image, l imageLang
 		how:   flips[[]computed.Image](),
 	}
 
-	return d.lateProp(l.layers)
+	return d.lateProp(l.layers())
 }
 
 // resolveImage works an image out on the element, the reading of its
