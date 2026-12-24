@@ -35,17 +35,19 @@ type ScriptTiming struct {
 	Composite       string
 }
 
-// TypedKeyframes reads a script's keyframes from their text.
+// TypedKeyframes reads a script's keyframes from their text. An easing or
+// a composite the text does not read, "" among them, leaves the keyframe
+// to the animation's own.
 func TypedKeyframes(given []ScriptKeyframe) []style.Keyframe {
 	frames := make([]style.Keyframe, 0, len(given))
 	for _, g := range given {
 		decls, _ := ParseInline(g.Declarations)
 		frame := style.Frame(g.Offset, decls...)
-		if g.Easing != "" {
-			frame = frame.Eased(easingOf(g.Easing))
+		if easing, ok := readEasingText(g.Easing); ok {
+			frame = frame.Eased(easing)
 		}
-		if g.Composite != "" {
-			frame = frame.Composed(compositeNamed(g.Composite))
+		if composite, ok := readCompositeText(g.Composite); ok {
+			frame = frame.Composed(composite)
 		}
 		frames = append(frames, frame)
 	}
@@ -182,11 +184,18 @@ func fillOf(name string) computed.AnimationFill {
 }
 
 func compositeNamed(name string) computed.Composite {
-	switch name {
-	case "add":
-		return computed.ComposeAdd
-	case "accumulate":
-		return computed.ComposeAccumulate
+	composite, _ := readCompositeText(name)
+
+	return composite
+}
+
+// readCompositeText reads the animation-composition text writes, false for
+// none or one that is not read.
+func readCompositeText(text string) (computed.Composite, bool) {
+	written := items(componentsOf(text))
+	if len(written) != 1 || !isWord(written[0], "replace", "add", "accumulate") {
+		return computed.ComposeReplace, false
 	}
-	return computed.ComposeReplace
+
+	return compositeOf(written[0]), true
 }

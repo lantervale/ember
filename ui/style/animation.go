@@ -126,15 +126,18 @@ func (k Keyframe) Composite() (Composite, bool) {
 }
 
 // Timing is how a program's animation runs, as Web Animations' timing:
-// times in seconds, Iterations possibly infinite, the direction of its
-// iterations, what its element shows outside them, the easing its whole
-// iteration's progress goes through and how its keyframes combine by
-// default. Its zero value runs nothing: no duration, one iteration.
+// times in seconds, the iterations the program sets (none by itself,
+// which runs nothing whatever the duration; +Inf for ever), the
+// direction of its iterations, what its element shows outside them, the
+// easing its whole iteration's progress goes through and how its
+// keyframes combine by default.
 type Timing struct {
 	Duration, Delay float32
 	Iterations      float32
 	Direction       AnimationDirection
 	Fill            AnimationFill
-	Easing          Easing
-	Composite       Composite
+	// Easing is Ease by itself, where element.animate() starts from
+	// linear: a program that wants linear says so.
+	Easing    Easing
+	Composite Composite
 }
