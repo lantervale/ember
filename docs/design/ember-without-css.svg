@@ -264,12 +264,12 @@
 <text class="small quiet" x="40" y="1472">what must hold before any file moves</text>
 <rect class="done" x="48" y="1488" width="14" height="14" rx="7"/>
 <text class="small ink" x="82" y="1499">The look is all in Go: the default look’s 183 rules, none of them parsed</text>
-<rect class="going" x="48" y="1514" width="14" height="14" rx="7"/>
+<rect class="done" x="48" y="1514" width="14" height="14" rx="7"/>
 <text class="small ink" x="82" y="1525">The contract of decision 0301: six plugs and 38 names</text>
 <rect class="going" x="48" y="1540" width="14" height="14" rx="7"/>
 <text class="small ink" x="82" y="1551">Names of the engine outside the contract: 2 left</text>
-<rect class="going" x="48" y="1566" width="14" height="14" rx="7"/>
-<text class="small ink" x="82" y="1577">The test files of both halves, cut in two: 73 to place</text>
+<rect class="done" x="48" y="1566" width="14" height="14" rx="7"/>
+<text class="small ink" x="82" y="1577">The test files of both halves: 73 reworked, none exported for a test</text>
 <rect class="card" x="24" y="1602" width="712" height="356" rx="8"/>
 <text class="name ink" x="40" y="1626">2  The engine half leaves ui/css</text>
 <text class="small quiet" x="40" y="1644">eight steps, S1 to S8 of engine-core’s plan on #867; each says what it freezes while it is up</text>
@@ -317,7 +317,7 @@
 <line class="rule" x1="40" x2="720" y1="2114" y2="2114"/>
 <text class="small quiet" x="40" y="2130">Apart, not the cut</text>
 <rect class="todo" x="48" y="2140" width="14" height="14" rx="7"/>
-<text class="small ink" x="82" y="2151">The kit’s 126 text rules (stay CSS text)</text>
+<text class="small ink" x="82" y="2151">The kit’s 126 text rules (wait for Merlin’s word on a typed variable)</text>
 <rect class="todo" x="48" y="2166" width="14" height="14" rx="7"/>
 <text class="small ink" x="82" y="2177">The html and kit moves</text>
 </g>
