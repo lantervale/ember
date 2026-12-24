@@ -1,4 +1,5 @@
 package ui
 
-// Every Document starts from the default look, which plugs itself into the engine.
-import _ "github.com/lantervale/ember/ui/internal/defaultlook"
+import (
+	_ "github.com/lantervale/ember/ui/internal/defaultlook" // plugs in the look every Document starts from
+)
