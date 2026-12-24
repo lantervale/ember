@@ -35,17 +35,17 @@ func TestReadingAnElementsPropertiesSetsItsCascadeUpOnce(t *testing.T) {
 
 	before := tr.inspected
 	for _, name := range []string{"overflow-x", "position", "margin-left", "display", "transform", "direction"} {
-		Inspect(tr).ComputedValue(p, name)
+		Inspect(tr.Element(p)).ComputedValue(name)
 	}
 	assert.LessOrEqual(t, tr.inspected-before, 3, "six reads set the cascade up once for p and its ancestors, "+
 		"what direction inherits from")
 	before = tr.inspected
 	for _, name := range []string{"overflow-y", "z-index", "margin-right", "contain", "will-change", "color"} {
-		Inspect(tr).ComputedValue(p, name)
+		Inspect(tr.Element(p)).ComputedValue(name)
 	}
 	assert.Equal(t, 0, tr.inspected-before, "six more set nothing up again")
 
-	value, _ := Inspect(tr).ComputedValue(p, "margin-left")
+	value, _ := Inspect(tr.Element(p)).ComputedValue("margin-left")
 	assert.Equal(t, "8px", value)
 }
 
@@ -65,7 +65,7 @@ p.go { animation: k 10s linear }`)}
 	tr.Compute(root, sheets)
 
 	read := func(name string) string {
-		v, _ := Inspect(tr).ComputedValue(p, name)
+		v, _ := Inspect(tr.Element(p)).ComputedValue(name)
 		return v
 	}
 	assert.Equal(t, "visible", read("overflow-x"))
@@ -100,7 +100,7 @@ func TestAComputedValueReadAgainFollowsItsContainer(t *testing.T) {
 	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	read := func() string {
-		v, _ := Inspect(tr).ComputedValue(p, "z-index")
+		v, _ := Inspect(tr.Element(p)).ComputedValue("z-index")
 		return v
 	}
 	requery(tr, root, sheets, boxes{box: {200, 100}})

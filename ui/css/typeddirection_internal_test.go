@@ -40,7 +40,7 @@ func TestALogicalPropertyFollowsADirectionWrittenInGo(t *testing.T) {
 			tr := NewTransitions()
 			tr.Compute(page(paragraph), []*Sheet{sheet})
 
-			margin, _ := Inspect(tr).ComputedValue(paragraph, test.side)
+			margin, _ := Inspect(tr.Element(paragraph)).ComputedValue(test.side)
 
 			assert.Equal(t, "40px", margin)
 		})
@@ -87,7 +87,7 @@ p { margin: 0; `+property+`: `+keyword+`; margin-inline-start: 40px; }`)})
 				if parents {
 					side = given.side
 				}
-				margin, _ := Inspect(tr).ComputedValue(paragraph, side)
+				margin, _ := Inspect(tr.Element(paragraph)).ComputedValue(side)
 
 				assert.Equal(t, "40px", margin, side)
 			})

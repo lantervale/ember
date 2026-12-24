@@ -102,7 +102,7 @@ func imageStyleUnder(t *testing.T, name, sheet string, tokens bool) (*computed.C
 	div.Append(el(dom.Div, "a"), p, el(dom.Div, "b"))
 	tr := NewTransitions()
 	tr.Compute(page(div), []*Sheet{sh})
-	written, _ := Inspect(tr).ComputedValue(p, name)
+	written, _ := Inspect(tr.Element(p)).ComputedValue(name)
 
 	return styleOf(p), written
 }
