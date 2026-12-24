@@ -26,16 +26,26 @@ var checked struct {
 // would be taken for the pinned one's.
 func checkedBrowser() string {
 	exe := browser()
+	if refused := checkOnce(exe); refused {
+		os.Exit(1)
+	}
+
+	return exe
+}
+
+// checkOnce says what the Chrome at exe is, the first time it is asked, and reports
+// whether it is refused.
+func checkOnce(exe string) bool {
 	checked.Lock()
 	defer checked.Unlock()
 	if checked.paths[exe] {
-		return exe
+		return false
 	}
 
 	line, refused := verdict(exe, os.Getenv(otherEnv))
 	fmt.Fprintln(os.Stderr, line)
 	if refused {
-		os.Exit(1)
+		return true
 	}
 
 	if checked.paths == nil {
@@ -43,7 +53,7 @@ func checkedBrowser() string {
 	}
 	checked.paths[exe] = true
 
-	return exe
+	return false
 }
 
 // verdict is what to say of the Chrome at exe, and whether it is refused, other

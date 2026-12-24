@@ -59,7 +59,7 @@ func TestAnotherChromeEndsTheTestProgram(t *testing.T) {
 		require.NoError(t, err)
 		fake := filepath.Join(t.TempDir(), "chrome")
 		script := "#!/bin/sh\necho '" + olderChrome + "'\n"
-		require.NoError(t, os.WriteFile(fake, []byte(script), 0o700)) //nolint:gosec // a browser has to be executable
+		require.NoError(t, os.WriteFile(fake, []byte(script), 0o700))
 
 		child := exec.CommandContext(t.Context(), self, "-test.run=^TestAnotherChromeEndsTheTestProgram$")
 		child.Env = append(os.Environ(), "EMBER_CHECKED_CHILD=1", "EMBER_CHROME="+fake, otherEnv+"="+other)
