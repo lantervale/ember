@@ -84,6 +84,8 @@ func listDeclared(specified any) string {
 // stacking, by its type; "" for one no writer says.
 func boxValueDeclared(specified any) string {
 	switch value := specified.(type) {
+	case specifiedBorderStyle:
+		return borderStyleDeclared(value)
 	case specifiedBorderSpacing:
 		return borderSpacingDeclared(value)
 	case specifiedZIndex:
@@ -613,6 +615,15 @@ func trackDeclared(t specifiedTrack) string {
 	default:
 		return "minmax(" + lower + ", " + upper + ")"
 	}
+}
+
+// borderStyleDeclared is the word of a border's style.
+func borderStyleDeclared(s specifiedBorderStyle) string {
+	if s.Hidden {
+		return kwHidden
+	}
+
+	return ruleStyleNames[s.Style]
 }
 
 // borderSpacingDeclared is a border-spacing: one length where both axes share
