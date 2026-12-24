@@ -1,6 +1,10 @@
 package css
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"sync"
+
+	"github.com/lantervale/ember/internal/computed"
+)
 
 // How the language works out the custom properties an element declares. The
 // engine does the rest (ctx.customs): what the element starts from, what it
@@ -115,3 +119,46 @@ func (r reader) customKeyword(name string, v []Component, ok bool) ([]Component,
 	}
 	return nil, false
 }
+
+// customValue is the computed value css keeps of v, the value of the
+// custom property d declares: its text. When v is d's value as written
+// (no var() to substitute, no registration), it is worked out once and
+// kept on d, which every element matched by the rule reads.
+func customValue(d *Declaration, v []Component) any {
+	src := sourceOf(d)
+	asWritten := len(v) > 0 && len(src.value) == len(v) && &v[0] == &src.value[0]
+	if !asWritten {
+		return join(v)
+	}
+	if !src.hasComputed {
+		src.computed, src.hasComputed = join(v), true
+	}
+	return src.computed
+}
+
+// parsedVar is an inherited custom property's text as components. The
+// same few texts come back for every element, so they are parsed once;
+// the components are shared and never changed.
+func parsedVar(text string) []Component {
+	varsMu.Lock()
+	defer varsMu.Unlock()
+	if v, ok := varsParsed[text]; ok {
+		return v
+	}
+	v := componentsOf(text)
+	if len(varsParsed) >= maxParsedVars {
+		clear(varsParsed)
+	}
+	varsParsed[text] = v
+	return v
+}
+
+// maxParsedVars bounds parsedVar's cache, which a page writing ever new
+// values into style attributes would otherwise grow.
+const maxParsedVars = 4096
+
+//nolint:gochecknoglobals // the var() parse cache every Document shares
+var (
+	varsMu     sync.Mutex
+	varsParsed = map[string][]Component{}
+)

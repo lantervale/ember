@@ -183,6 +183,7 @@ func (x *ctx) turned(from, to string, d *Declaration, flip computed.Flip) *Decla
 	}
 	words := flipWords[flip]
 	vals := turnWords(items(v), words, flip)
+	specified, read := readLonghand(to, vals)
 	turned := rules.NewDeclaration(rules.Parts{
 		Name:       to,
 		Important:  d.Important(),
@@ -190,6 +191,8 @@ func (x *ctx) turned(from, to string, d *Declaration, flip computed.Flip) *Decla
 		Origin:     d.Origin(),
 		Keyword:    keywordOf(vals),
 		MayInherit: namesInherit(vals),
+		Specified:  specified,
+		Read:       read,
 		Source:     &source{value: v, vals: vals},
 	})
 

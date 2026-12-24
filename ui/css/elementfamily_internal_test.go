@@ -8,7 +8,6 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -103,7 +102,7 @@ outline-offset: 1em; object-position: right 1em bottom 10%; fit-tolerance: 2em`
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {
 		decl := &fresh.Rules[0].Declarations()[i]
-		*decl = rules.NewDeclaration(rules.Parts{Name: decl.Name(), Source: decl.Source()})
+		*decl = readOnTheElement(decl)
 	}
 	p := el(dom.P, "p")
 	root := page(p)

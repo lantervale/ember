@@ -1,38 +1,10 @@
+//ember:token-free
 package css
 
 import (
-	"sync"
-
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/style"
-)
-
-// parsedVar is an inherited custom property's text as components. The
-// same few texts come back for every element, so they are parsed once;
-// the components are shared and never changed.
-func parsedVar(text string) []Component {
-	varsMu.Lock()
-	defer varsMu.Unlock()
-	if v, ok := varsParsed[text]; ok {
-		return v
-	}
-	v := componentsOf(text)
-	if len(varsParsed) >= maxParsedVars {
-		clear(varsParsed)
-	}
-	varsParsed[text] = v
-	return v
-}
-
-// maxParsedVars bounds parsedVar's cache, which a page writing ever new
-// values into style attributes would otherwise grow.
-const maxParsedVars = 4096
-
-//nolint:gochecknoglobals // the var() parse cache every Document shares
-var (
-	varsMu     sync.Mutex
-	varsParsed = map[string][]Component{}
 )
 
 // customs sets the element's custom properties: the parent's, the
@@ -105,91 +77,55 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 		return
 	}
 	x.base = d.Origin()
-	if x.placed(l, d) {
-		return
-	}
-	if keyword := d.Keyword(); keyword != rules.NoKeyword && d.Source() == nil {
-		x.applyValue(l, keyword.String(), nil)
-		return
-	}
-	v, ok := x.valueOf(name, d)
-	if ok {
-		v = items(v)
-		ok = len(v) > 0 && !x.reading.cyclic[name]
-	}
-	kw := ""
-	if ok {
-		kw = globalKeyword(v)
-	}
-	if ok && kw == "" && hasVar(sourceOf(d).value) {
-		if chk := checks[name]; chk != nil && chk(v) != nil {
-			ok = false
-		}
-	}
-	if !ok {
-		kw = kwUnset
-	}
-	x.applyValue(l, kw, v)
+	x.place(l, d)
 }
 
-// applyValue is applyAs for what l's declaration gives it: a color given a
-// keyword notes whether it is inherited, which a value says itself, as it is
-// stored.
-func (x *ctx) applyValue(l *longhand, kw string, v []Component) {
-	x.applyAs(l, kw, v)
-	if l.name == propColor && kw != "" {
-		x.c.ColorInherited = kw == kwInherit || kw == kwUnset
-	}
-}
-
-// applyAs computes a longhand as the keyword of the cascade kw says, or
-// from its value v when kw is none.
-func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
-	switch kw {
-	case kwInherit:
+// applyKeyword computes l as keyword of the cascade says: the parent's value,
+// or the initial one. A color notes whether it is inherited, which a value says
+// itself, as it is stored.
+func (x *ctx) applyKeyword(l *longhand, keyword rules.Keyword) {
+	inherits := keyword == style.Inherit || keyword == style.Unset && l.inherited
+	if inherits {
 		x.inherit(l)
-	case kwInitial:
+	} else {
 		x.reset(l)
-	case kwUnset:
-		if l.inherited {
-			x.inherit(l)
-		} else {
-			x.reset(l)
-		}
-	default:
-		x.placeRead(l, v)
+	}
+	if l.name == propColor {
+		x.c.ColorInherited = inherits
 	}
 }
 
-// placed computes l from what its declaration d holds besides tokens, and
-// reports whether it did: the specified value d read at parse, placed; or
-// d's late value, settled on the element, then placed, or applied as the
-// keyword of the cascade it settled to, or unset where it is invalid here.
-// A longhand in a cycle is left to the token path, which unsets it.
-func (x *ctx) placed(l *longhand, d *Declaration) bool {
-	p := l.prop
+// place computes l from its declaration d: the keyword of the cascade d is, the
+// value read of it, or what its late value settles to on the element. A longhand
+// in a cycle is unset, as is a value that is invalid here.
+func (x *ctx) place(l *longhand, d *Declaration) {
 	if x.reading.cyclic[l.name] {
-		return false
+		x.applyKeyword(l, style.Unset)
+		return
 	}
 	if specified, read := d.SpecifiedFor(x.keyOf(l.name, d)); read {
-		p.place(x, specified)
-		return true
+		l.prop.place(x, specified)
+		return
+	}
+	if keyword := d.Keyword(); keyword != rules.NoKeyword {
+		x.applyKeyword(l, keyword)
+		return
 	}
 	late := d.Late()
 	if late == nil {
-		return false
+		x.applyKeyword(l, style.Unset)
+		return
 	}
+
 	settled := x.settledFor(l, d, late)
 	switch {
 	case !settled.ok:
-		x.applyValue(l, kwUnset, nil)
+		x.applyKeyword(l, style.Unset)
 	case settled.keyword != rules.NoKeyword:
-		x.applyValue(l, settled.keyword.String(), nil)
+		x.applyKeyword(l, settled.keyword)
 	default:
-		p.place(x, settled.specified)
+		l.prop.place(x, settled.specified)
 	}
-
-	return true
 }
 
 // settledFor is what d's late value settles to for l on the element: d's own
@@ -240,72 +176,6 @@ func (x *ctx) fontDeclared(casc cascaded) fontDeclarations {
 	}
 }
 
-// customValue is the computed value css keeps of v, the value of the
-// custom property d declares: its text. When v is d's value as written
-// (no var() to substitute, no registration), it is worked out once and
-// kept on d, which every element matched by the rule reads.
-func customValue(d *Declaration, v []Component) any {
-	src := sourceOf(d)
-	asWritten := len(v) > 0 && len(src.value) == len(v) && &v[0] == &src.value[0]
-	if !asWritten {
-		return join(v)
-	}
-	if !src.hasComputed {
-		src.computed, src.hasComputed = join(v), true
-	}
-	return src.computed
-}
-
-// valueOf is the value d gives the longhand name, its var()s substituted;
-// false when they leave none.
-func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
-	if d.Source() == nil {
-		return x.valueInGo(name, d)
-	}
-
-	key := x.keyOf(name, d)
-	src := sourceOf(d)
-	switch {
-	case src.longhands != nil:
-		return src.longhands[key], true
-	case d.Name() != key:
-		long := x.expandedOf(d)
-		return long[key], long != nil
-	case src.vals != nil:
-		return src.vals, true
-	default:
-		x.reading.inContent = name == kwContent
-		v, ok, _ := x.substituted(d)
-		x.reading.inContent = false
-		if urlTainted(v, false) {
-			return nil, false
-		}
-		return x.reader().elementMath(v, name), ok
-	}
-}
-
-// valueInGo is valueOf for a declaration written in Go: the tokens its value is
-// written as, a late one's once the element settled it.
-func (x *ctx) valueInGo(name string, d *Declaration) ([]Component, bool) {
-	late := d.Late()
-	if late == nil {
-		value := writtenValue(d)
-
-		return value, len(value) > 0
-	}
-
-	settled := x.settledFor(&longhands[orderIndex[name]], d, late)
-	if !settled.ok {
-		return nil, false
-	}
-	text := settled.keyword.String()
-	if settled.keyword == rules.NoKeyword {
-		text = specifiedInGo(d.Name(), settled.specified)
-	}
-
-	return componentsOf(text), text != ""
-}
-
 // keyOf is the longhand d gives name the value of: the other side's
 // when d is of an inline side and the element's direction rtl.
 func (x *ctx) keyOf(name string, d *Declaration) string {
@@ -331,17 +201,4 @@ func (x *ctx) reset(l *longhand) {
 	default:
 		l.prop.inherit(x.c, x.env.initialStyle())
 	}
-}
-
-// fromStyle is the value v gives the longhand name, written from the
-// style it computes to, or as declared where its writer cannot write it.
-func (x *ctx) fromStyle(name string, v []Component) string {
-	i := orderIndex[name]
-	x.placeRead(&longhands[i], v)
-	write := movingText[name]
-	text := write(x.c)
-	if text == "" {
-		return x.written(v)
-	}
-	return text
 }

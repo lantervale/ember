@@ -61,7 +61,7 @@ func logicalStyle(t *testing.T, declared string, tokens bool) *computed.Computed
 		_, shorthand := shorthands[d.Name()]
 		require.True(t, read || shorthand || d.Late() != nil, "%s has no typed value", declarationText(d))
 		if tokens {
-			*d = tokensAlone(d)
+			*d = readOnTheElement(d)
 		}
 	}
 
@@ -71,15 +71,4 @@ func logicalStyle(t *testing.T, declared string, tokens bool) *computed.Computed
 	Compute(page(outer), []*Sheet{sheet})
 
 	return styleOf(inner)
-}
-
-func tokensAlone(d *Declaration) Declaration {
-	return rules.NewDeclaration(rules.Parts{
-		Name:       d.Name(),
-		Logical:    d.WrittenName(),
-		Flow:       d.Flow(),
-		Origin:     d.Origin(),
-		MayInherit: d.MayInherit(),
-		Source:     d.Source(),
-	})
 }

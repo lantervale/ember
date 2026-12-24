@@ -75,7 +75,7 @@ func askingStyle(t *testing.T, declared string, tokens bool) *computed.Computed 
 		d := &last.Declarations()[i]
 		require.NotNil(t, d.Late(), declared)
 		if tokens {
-			*d = tokensAlone(d)
+			*d = readOnTheElement(d)
 		}
 	}
 

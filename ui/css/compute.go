@@ -93,14 +93,6 @@ func initialOnElement(l longhand) any {
 //nolint:gochecknoglobals // a fixed value every element shares
 var currentColor = []Component{word(kwCurrentColor)}
 
-// placeRead computes l from the tokens of a value, for one
-// read on each element: it takes what they read as whether they read or not,
-// since the grammar's check keeps a value that reads as nothing from the table.
-func (x *ctx) placeRead(l *longhand, v []Component) {
-	specified, _ := longhandLanguages[l.at].read(v)
-	l.prop.place(x, specified)
-}
-
 // longhandLanguages are the language's halves of longhands, in their order.
 //
 //nolint:gochecknoglobals // derived from the properties

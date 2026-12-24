@@ -8,7 +8,6 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/internal/rules"
 )
 
 // A colour declaration reads once, at parse: a colour, currentcolor, auto
@@ -96,7 +95,7 @@ accent-color: auto; caret-color: currentcolor; background-color: light-dark(whit
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {
 		d := &fresh.Rules[0].Declarations()[i]
-		*d = rules.NewDeclaration(rules.Parts{Name: d.Name(), Source: d.Source()})
+		*d = readOnTheElement(d)
 	}
 	p := el(dom.P, "p")
 	root := page(p)
