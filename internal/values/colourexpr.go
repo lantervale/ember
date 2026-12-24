@@ -63,8 +63,12 @@ func (Current) Eval(e Env) Colour {
 
 func (Current) Fixed() bool { return false }
 
-// System is a system colour, in the light scheme and in the dark one.
-type System struct{ Light, Dark Color }
+// System is a system colour, in the light scheme and in the dark one, under the
+// name it was asked by: several names are of one colour.
+type System struct {
+	Name        string
+	Light, Dark Color
+}
 
 func (s System) Eval(e Env) Colour {
 	c := s.Light

@@ -11,10 +11,7 @@ import (
 // systemColor is the system colour c names in the dark scheme or the
 // light one, false when c names none.
 func systemColor(c Component, dark bool) (Color, bool) {
-	if c.Kind != Ident {
-		return Color{}, false
-	}
-	named, known := values.SystemColour(strings.ToLower(c.Text))
+	named, known := systemColourOf(c)
 	if !known {
 		return Color{}, false
 	}
@@ -23,6 +20,15 @@ func systemColor(c Component, dark bool) (Color, bool) {
 	}
 
 	return named.Light, true
+}
+
+// systemColourOf is the system colour c names, false when c names none.
+func systemColourOf(c Component) (values.System, bool) {
+	if c.Kind != Ident {
+		return values.System{}, false
+	}
+
+	return values.SystemColour(strings.ToLower(c.Text))
 }
 
 // lightDark splits light-dark()'s arguments into its two colours.

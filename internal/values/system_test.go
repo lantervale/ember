@@ -17,21 +17,13 @@ func TestASystemColourHasAColourInEachScheme(t *testing.T) {
 	assert.InDelta(t, 18.0/255, canvas.Dark.R, 1e-9)
 }
 
-func TestASystemColourIsNamedByTheFirstOfThoseAlike(t *testing.T) {
-	names := map[string]string{
-		"canvas":     "canvas",
-		"canvastext": "canvastext",
-		"window":     "canvas",
-		"windowtext": "canvastext",
-		"threedface": "buttonface",
-		"linktext":   "linktext",
-	}
-	for name, want := range names {
+func TestASystemColourKeepsItsNameAmongThoseAlike(t *testing.T) {
+	names := []string{"canvastext", "windowtext", "highlighttext", "marktext", "buttonface", "threedface"}
+	for _, name := range names {
 		colour, _ := values.SystemColour(name)
 
-		assert.Equal(t, want, colour.Name(), name)
+		assert.Equal(t, name, colour.Name)
 	}
-	assert.Empty(t, values.System{}.Name())
 }
 
 func TestNoSystemColourHasAnotherName(t *testing.T) {

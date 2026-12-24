@@ -86,7 +86,6 @@ func TestEveryElementDeclaresWhatTheSheetDoes(t *testing.T) {
 		"input":    "background has no shorthand writer",
 		"select":   "background has no shorthand writer",
 		"textarea": "background has no shorthand writer",
-		"mark":     "background has no shorthand writer",
 	}
 	inGo := browserAgent()
 	inText := parsed(t, lookText(t, "default.css")+lookText(t, "browser.css"))
@@ -105,12 +104,11 @@ func TestEveryElementDeclaresWhatTheSheetDoes(t *testing.T) {
 	}
 }
 
-// coloursOfGo is declared with the colours a rule in Go holds by their value, or
-// under the name CSS has for them now, written so.
+// coloursOfGo is declared with the colours a rule in Go holds by their value
+// written so.
 func coloursOfGo(declared []Declared) []Declared {
 	inGo := map[string]string{
-		"gray":       "rgb(128, 128, 128)",
-		"threedface": "buttonface",
+		"gray": "rgb(128, 128, 128)",
 	}
 
 	written := slices.Clone(declared)

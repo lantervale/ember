@@ -246,7 +246,7 @@ func colourExprText(e colourExpr) string {
 	case currentExpr:
 		return kwCurrentColor
 	case systemExpr:
-		return e.Name()
+		return e.Name
 	case lightDarkExpr:
 		light, dark := colourExprText(e.Light), colourExprText(e.Dark)
 		if light == "" || dark == "" {

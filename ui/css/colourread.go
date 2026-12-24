@@ -32,9 +32,8 @@ func exprOf(c Component, inner bool) (colourExpr, error) {
 	if c.Kind == Function {
 		return readColourFunction(c)
 	}
-	if light, ok := systemColor(c, false); ok {
-		dark, _ := systemColor(c, true)
-		return systemExpr{Light: light, Dark: dark}, nil
+	if named, ok := systemColourOf(c); ok {
+		return named, nil
 	}
 
 	plain, err := plainColourOf(c)
