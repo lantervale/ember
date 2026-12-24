@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/values"
 )
 
 func TestACornerShapeIsAKeywordOrASuperellipseReadThenResolved(t *testing.T) {
@@ -17,7 +18,7 @@ func TestACornerShapeIsAKeywordOrASuperellipseReadThenResolved(t *testing.T) {
 
 	s, ok := readCornerShape(component(t, "corner-top-left-shape: Squircle"))
 	require.True(t, ok)
-	assert.Equal(t, specifiedCornerShape{Exponent: 2, Plain: true}, s)
+	assert.Equal(t, values.CornerShape{Exponent: 2, Plain: true}, s)
 	assert.InDelta(t, 2, x.resolveCornerShape(s), 1e-6)
 	s, _ = readCornerShape(component(t, "corner-top-left-shape: notch"))
 	assert.True(t, math.IsInf(float64(x.resolveCornerShape(s)), -1))

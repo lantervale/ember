@@ -13,28 +13,28 @@ import (
 // resolveelement.go.
 
 // readThickness reads from-font or a length.
-func readThickness(c Component) (specifiedThickness, bool) {
+func readThickness(c Component) (values.Thickness, bool) {
 	if isWord(c, "from-font") {
-		return specifiedThickness{FromFont: true}, true
+		return values.Thickness{FromFont: true}, true
 	}
 	length, ok := readLength(c)
 
-	return specifiedThickness{Length: length}, ok
+	return values.Thickness{Length: length}, ok
 }
 
 // readWidth reads a width keyword or a length.
-func readWidth(c Component) (specifiedWidth, bool) {
+func readWidth(c Component) (values.Width, bool) {
 	switch {
 	case isWord(c, kwThin):
-		return specifiedWidth{Named: true, Pixels: 1}, true
+		return values.Width{Named: true, Pixels: 1}, true
 	case isWord(c, "medium"):
-		return specifiedWidth{Named: true, Pixels: 3}, true
+		return values.Width{Named: true, Pixels: 3}, true
 	case isWord(c, kwThick):
-		return specifiedWidth{Named: true, Pixels: 5}, true
+		return values.Width{Named: true, Pixels: 5}, true
 	}
 	length, ok := readLength(c)
 
-	return specifiedWidth{Length: length}, ok
+	return values.Width{Length: length}, ok
 }
 
 // specifiedCorner is a corner's radii as declared: one length for a round
@@ -59,13 +59,13 @@ func readCorner(v []Component) (specifiedCorner, bool) {
 }
 
 // readTabSize reads a number, math of numbers included, or a length.
-func readTabSize(c Component) (specifiedTabSize, bool) {
+func readTabSize(c Component) (values.TabSize, bool) {
 	if d, err := parseDim(c); err == nil && d.Type() == typeNumber {
-		return specifiedTabSize{Spaces: true, Count: d}, true
+		return values.TabSize{Spaces: true, Count: d}, true
 	}
 	length, ok := readLength(c)
 
-	return specifiedTabSize{Length: length}, ok
+	return values.TabSize{Length: length}, ok
 }
 
 // readPosition reads one to four values of a position.
@@ -81,32 +81,32 @@ func readPosition(v []Component) (specifiedPosition, bool) {
 }
 
 // readTolerance reads normal, infinite or a length.
-func readTolerance(c Component) (specifiedTolerance, bool) {
+func readTolerance(c Component) (values.Tolerance, bool) {
 	switch {
 	case isWord(c, kwNormal):
-		return specifiedTolerance{Normal: true}, true
+		return values.Tolerance{Normal: true}, true
 	case isWord(c, kwInfinite):
-		return specifiedTolerance{Infinite: true}, true
+		return values.Tolerance{Infinite: true}, true
 	}
 	length, ok := readLength(c)
 
-	return specifiedTolerance{Length: length}, ok
+	return values.Tolerance{Length: length}, ok
 }
 
 // readLineHeight reads normal, a number, a math function or a length.
-func readLineHeight(c Component) (specifiedLineHeight, bool) {
+func readLineHeight(c Component) (values.LineHeight, bool) {
 	switch {
 	case isWord(c, "normal"):
-		return specifiedLineHeight{Kind: lineHeightNormal}, true
+		return values.LineHeight{Kind: values.LineHeightNormal}, true
 	case c.Kind == Number:
-		return specifiedLineHeight{Kind: lineHeightFactor, Factor: float32(c.Num)}, true
+		return values.LineHeight{Kind: values.LineHeightFactor, Factor: float32(c.Num)}, true
 	case c.Kind == Function:
 		d, err := parseDim(c)
-		return specifiedLineHeight{Kind: lineHeightMath, Math: d}, err == nil
+		return values.LineHeight{Kind: values.LineHeightMath, Math: d}, err == nil
 	}
 	length, ok := readLength(c)
 
-	return specifiedLineHeight{Kind: lineHeightLength, Length: length}, ok
+	return values.LineHeight{Kind: values.LineHeightLength, Length: length}, ok
 }
 
 // readNumber reads a number, math of numbers included, as its Dim waiting
@@ -119,74 +119,74 @@ func readNumber(c Component) (Dim, bool) {
 
 // readStretch reads a math function, a keyword or a percentage; anything
 // else is normal.
-func readStretch(c Component) (specifiedStretch, bool) {
+func readStretch(c Component) (values.Stretch, bool) {
 	if c.Kind == Function {
 		d, err := parseDim(c)
-		return specifiedStretch{Kind: stretchMath, Math: d}, err == nil
+		return values.Stretch{Kind: values.StretchMath, Math: d}, err == nil
 	}
 	if w, ok := fontStretch(c); ok {
-		return specifiedStretch{Kind: stretchPercent, Percent: w}, true
+		return values.Stretch{Kind: values.StretchPercent, Percent: w}, true
 	}
 
-	return specifiedStretch{Kind: stretchPercent, Percent: 100}, true
+	return values.Stretch{Kind: values.StretchPercent, Percent: 100}, true
 }
 
 // readWeight reads a keyword, a math function or a number.
-func readWeight(c Component) (specifiedWeight, bool) {
+func readWeight(c Component) (values.Weight, bool) {
 	switch {
 	case isWord(c, "normal"):
-		return specifiedWeight{Kind: weightNormal}, true
+		return values.Weight{Kind: values.WeightNormal}, true
 	case isWord(c, "bold"):
-		return specifiedWeight{Kind: weightBold}, true
+		return values.Weight{Kind: values.WeightBold}, true
 	case isWord(c, "bolder"):
-		return specifiedWeight{Kind: weightBolder}, true
+		return values.Weight{Kind: values.WeightBolder}, true
 	case isWord(c, "lighter"):
-		return specifiedWeight{Kind: weightLighter}, true
+		return values.Weight{Kind: values.WeightLighter}, true
 	case c.Kind == Function:
 		d, err := parseDim(c)
-		return specifiedWeight{Kind: weightMath, Math: d}, err == nil
+		return values.Weight{Kind: values.WeightMath, Math: d}, err == nil
 	}
 
-	return specifiedWeight{Number: float32(math.Round(c.Num))}, true
+	return values.Weight{Number: float32(math.Round(c.Num))}, true
 }
 
 // readWhole reads a number or math of numbers.
-func readWhole(c Component) (specifiedWhole, bool) {
+func readWhole(c Component) (values.Whole, bool) {
 	if c.Kind == Number {
-		return specifiedWhole{Plain: true, Num: c.Num}, true
+		return values.Whole{Plain: true, Num: c.Num}, true
 	}
 	d, err := parseDim(c)
 
-	return specifiedWhole{Math: d}, err == nil
+	return values.Whole{Math: d}, err == nil
 }
 
 // readCount reads auto or a whole number.
-func readCount(c Component) (specifiedCount, bool) {
+func readCount(c Component) (values.Count, bool) {
 	if isWord(c, kwAuto) {
-		return specifiedCount{Auto: true}, true
+		return values.Count{Auto: true}, true
 	}
 	whole, ok := readWhole(c)
 
-	return specifiedCount{Whole: whole}, ok
+	return values.Count{Whole: whole}, ok
 }
 
 // readLines reads no-limit or a whole number.
-func readLines(c Component) (specifiedLines, bool) {
+func readLines(c Component) (values.Lines, bool) {
 	if isWord(c, kwNoLimit) {
-		return specifiedLines{NoLimit: true}, true
+		return values.Lines{NoLimit: true}, true
 	}
 	whole, ok := readWhole(c)
 
-	return specifiedLines{Whole: whole}, ok
+	return values.Lines{Whole: whole}, ok
 }
 
 // readGridLine reads a grid line's words and number.
-func readGridLine(v []Component) (specifiedGridLine, bool) {
+func readGridLine(v []Component) (values.GridLine, bool) {
 	if len(v) == 0 {
-		return specifiedGridLine{}, false
+		return values.GridLine{}, false
 	}
 
-	var g specifiedGridLine
+	var g values.GridLine
 	for _, c := range v {
 		switch {
 		case isWord(c, kwAuto):
@@ -199,7 +199,7 @@ func readGridLine(v []Component) (specifiedGridLine, bool) {
 			var ok bool
 			g.N, ok = readWhole(c)
 			if !ok {
-				return specifiedGridLine{}, false
+				return values.GridLine{}, false
 			}
 		}
 	}
@@ -208,26 +208,26 @@ func readGridLine(v []Component) (specifiedGridLine, bool) {
 }
 
 // readBaselineShift reads a word or a length.
-func readBaselineShift(c Component) (specifiedBaselineShift, bool) {
+func readBaselineShift(c Component) (values.BaselineShift, bool) {
 	if c.Kind == Ident {
-		return specifiedBaselineShift{Word: strings.ToLower(c.Text)}, true
+		return values.BaselineShift{Word: strings.ToLower(c.Text)}, true
 	}
 	length, ok := readLength(c)
 
-	return specifiedBaselineShift{Length: length}, ok
+	return values.BaselineShift{Length: length}, ok
 }
 
 // readSizeAdjust reads none, or an optional metric then from-font or a
 // number.
-func readSizeAdjust(v []Component) (specifiedSizeAdjust, bool) {
+func readSizeAdjust(v []Component) (values.SizeAdjust, bool) {
 	if len(v) == 0 {
-		return specifiedSizeAdjust{}, false
+		return values.SizeAdjust{}, false
 	}
 	if isWord(v[0], kwNone) {
-		return specifiedSizeAdjust{None: true}, true
+		return values.SizeAdjust{None: true}, true
 	}
 
-	var s specifiedSizeAdjust
+	var s values.SizeAdjust
 	if len(v) == 2 {
 		s.Metric = fontMetrics[lowerWord(v[0])]
 		v = v[1:]
@@ -243,19 +243,19 @@ func readSizeAdjust(v []Component) (specifiedSizeAdjust, bool) {
 }
 
 // readEmphasis reads a string, none or the marks.
-func readEmphasis(v []Component) (specifiedEmphasis, bool) {
+func readEmphasis(v []Component) (values.Emphasis, bool) {
 	if len(v) == 0 {
-		return specifiedEmphasis{}, false
+		return values.Emphasis{}, false
 	}
 	if v[0].Kind == String {
-		return specifiedEmphasis{Text: cssString(v[0].Text), Quoted: true}, true
+		return values.Emphasis{Text: cssString(v[0].Text), Quoted: true}, true
 	}
 	if isWord(v[0], kwNone) {
-		return specifiedEmphasis{None: true}, true
+		return values.Emphasis{None: true}, true
 	}
 	marks, _ := readEmphasisStyle(v)
 
-	return specifiedEmphasis{Marks: marks}, true
+	return values.Emphasis{Marks: marks}, true
 }
 
 // readWord reads a keyword as its lowercase text.
@@ -275,12 +275,12 @@ func readSide[Side ~string](c Component) (Side, bool) {
 func sideDeclared[Side ~string](side Side) string { return string(side) }
 
 // readHyphenChars reads one to three limits.
-func readHyphenChars(v []Component) (specifiedHyphenChars, bool) {
+func readHyphenChars(v []Component) (values.HyphenChars, bool) {
 	if len(v) == 0 || len(v) > 3 {
-		return specifiedHyphenChars{}, false
+		return values.HyphenChars{}, false
 	}
 
-	chars := specifiedHyphenChars{Count: len(v)}
+	chars := values.HyphenChars{Count: len(v)}
 	for i, c := range v {
 		if isWord(c, kwAuto) {
 			chars.Auto[i] = true
@@ -288,7 +288,7 @@ func readHyphenChars(v []Component) (specifiedHyphenChars, bool) {
 		}
 		limit, ok := readWhole(c)
 		if !ok {
-			return specifiedHyphenChars{}, false
+			return values.HyphenChars{}, false
 		}
 		chars.Limits[i] = limit
 	}
@@ -297,23 +297,23 @@ func readHyphenChars(v []Component) (specifiedHyphenChars, bool) {
 }
 
 // readFontSize reads a keyword, smaller, larger or a length-percentage.
-func readFontSize(c Component) (specifiedFontSize, bool) {
+func readFontSize(c Component) (values.FontSize, bool) {
 	if c.Kind == Ident {
 		switch w := strings.ToLower(c.Text); w {
 		case "smaller":
-			return specifiedFontSize{Kind: fontSizeSmaller}, true
+			return values.FontSize{Kind: values.FontSizeSmaller}, true
 		case "larger":
-			return specifiedFontSize{Kind: fontSizeLarger}, true
+			return values.FontSize{Kind: values.FontSizeLarger}, true
 		default:
 			i := slices.Index(fontKeywords, w)
 			if i < 0 {
-				return specifiedFontSize{}, false
+				return values.FontSize{}, false
 			}
-			return specifiedFontSize{Kind: fontSizeKeyword, Keyword: int8(i + 1)}, true //nolint:gosec // one of eight
+			return values.FontSize{Kind: values.FontSizeKeyword, Keyword: int8(i + 1)}, true //nolint:gosec // one of eight
 		}
 	}
 	l, ok := readLength(c)
 	absolute := c.Kind == Dimension && !fontRelative(strings.ToLower(c.Unit))
 
-	return specifiedFontSize{Kind: fontSizeLength, Length: l, AbsoluteUnit: absolute}, ok
+	return values.FontSize{Kind: values.FontSizeLength, Length: l, AbsoluteUnit: absolute}, ok
 }

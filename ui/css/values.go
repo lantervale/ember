@@ -65,68 +65,6 @@ const (
 //nolint:gochecknoglobals // lookup table
 var relativeUnits = values.RelativeUnits
 
-// The values the element, rest, corner, border and rule families read are
-// values' (ember#867 step 6): the same types under the names this package
-// knew them by.
-type (
-	specifiedThickness       = values.Thickness
-	specifiedWidth           = values.Width
-	specifiedTabSize         = values.TabSize
-	specifiedTolerance       = values.Tolerance
-	specifiedLineHeight      = values.LineHeight
-	specifiedStretch         = values.Stretch
-	specifiedWeight          = values.Weight
-	specifiedWhole           = values.Whole
-	specifiedCount           = values.Count
-	specifiedLines           = values.Lines
-	specifiedGridLine        = values.GridLine
-	specifiedBaselineShift   = values.BaselineShift
-	specifiedSizeAdjust      = values.SizeAdjust
-	emphasisMarks            = values.EmphasisMarks
-	specifiedEmphasis        = values.Emphasis
-	specifiedHyphenChars     = values.HyphenChars
-	specifiedFontSize        = values.FontSize
-	specifiedContainerType   = values.ContainerType
-	specifiedIntrinsicSize   = values.IntrinsicSize
-	specifiedClipping        = values.Clipping
-	specifiedScrollbarColour = values.ScrollbarColour
-	specifiedOrigin          = values.Origin
-	specifiedVisibility      = values.Visibility
-	specifiedZIndex          = values.ZIndex
-	specifiedBorderSpacing   = values.BorderSpacing
-	specifiedCornerShape     = values.CornerShape
-	specifiedBorderStyle     = values.BorderStyle
-	specifiedRuleInset       = values.RuleInset
-)
-
-// The gap rules' lists, generic over the value read, are values' too.
-type (
-	specifiedRuleList[S any]  = values.RuleList[S]
-	specifiedRuleEntry[S any] = values.RuleEntry[S]
-)
-
-const (
-	lineHeightNormal = values.LineHeightNormal
-	lineHeightFactor = values.LineHeightFactor
-	lineHeightMath   = values.LineHeightMath
-	lineHeightLength = values.LineHeightLength
-
-	stretchPercent = values.StretchPercent
-	stretchMath    = values.StretchMath
-
-	weightNumber  = values.WeightNumber
-	weightNormal  = values.WeightNormal
-	weightBold    = values.WeightBold
-	weightBolder  = values.WeightBolder
-	weightLighter = values.WeightLighter
-	weightMath    = values.WeightMath
-
-	fontSizeLength  = values.FontSizeLength
-	fontSizeKeyword = values.FontSizeKeyword
-	fontSizeSmaller = values.FontSizeSmaller
-	fontSizeLarger  = values.FontSizeLarger
-)
-
 // addDims is d plus o, or minus o for sign -1, in calc()'s words when
 // their types can't be added.
 func addDims(d, o Dim, sign float64) (Dim, error) {
