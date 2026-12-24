@@ -25,9 +25,14 @@ const pairSteps = 16
 // written their colours as written, one a stop, mixed unclipped. With no
 // method, legacy colours blend in sRGB and stops are left as they are;
 // others mix in Oklab, CSS's default for them.
-func mixedStops(stops []computed.Stop, written []colour, method *interpolation, legacy bool) []computed.Stop {
+func mixedStops(
+	stops []computed.Stop,
+	written []values.Colour,
+	method *values.Interpolation,
+	legacy bool,
+) []computed.Stop {
 	if method == nil && !legacy {
-		method = &interpolation{Space: fnOklab}
+		method = &values.Interpolation{Space: fnOklab}
 	}
 	sp, ok := methodSpace(method)
 	if !ok || len(stops) < 2 {
@@ -50,12 +55,12 @@ func mixedStops(stops []computed.Stop, written []colour, method *interpolation, 
 // a hue method.
 type stopMixer struct {
 	placed  []computed.Stop
-	written []colour
+	written []values.Colour
 	sp      space
 	hue     int
 }
 
-// at is the colour t of the way from stop i to stop j, mixed in the space.
+// at is the values.Colour t of the way from stop i to stop j, mixed in the space.
 func (m stopMixer) at(i, j int, t float32) computed.Stop {
 	a := m.placed[i]
 	b := m.placed[j]
@@ -140,7 +145,7 @@ func scalar(at computed.Length) float32 {
 
 // methodSpace is the space a method mixes in, false for none and for
 // sRGB, which the GPU's own blend is.
-func methodSpace(method *interpolation) (space, bool) {
+func methodSpace(method *values.Interpolation) (space, bool) {
 	if method == nil {
 		return 0, false
 	}
@@ -213,15 +218,15 @@ func percentLength(p float32) computed.Length {
 	return computed.Length{Kind: computed.Fixed, Percent: p, IsPercent: true}
 }
 
-// colourOfLinear is c, a colour of ember's, as a colour in sRGB.
-func colourOfLinear(c color.Color) colour {
+// colourOfLinear is c, a values.Colour of ember's, as a values.Colour in sRGB.
+func colourOfLinear(c color.Color) values.Colour {
 	encoded := c.SRGB()
 	channels := [3]float64{float64(encoded[0]), float64(encoded[1]), float64(encoded[2])}
-	return colour{Space: spaceSRGB, Ch: channels, Alpha: float64(c.A)}
+	return values.Colour{Space: spaceSRGB, Ch: channels, Alpha: float64(c.A)}
 }
 
-// linearOf is c as a colour of ember's.
-func linearOf(c colour) color.Color {
+// linearOf is c as a values.Colour of ember's.
+func linearOf(c values.Colour) color.Color {
 	s := c.SRGB()
 	encoded := [3]float32{float32(s.R), float32(s.G), float32(s.B)}
 	out := color.FromSRGB(encoded)
