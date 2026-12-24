@@ -59,7 +59,7 @@ func (t *Transitions) shorthandValue(n *dom.Node, name string) (string, bool) {
 		f := flowOf(dom.Data(n).Style)
 		long = make([]string, len(shorthands[name]))
 		for i, l := range shorthands[name] {
-			long[i] = f.physical(l)
+			long[i] = f.Physical(l)
 		}
 	}
 

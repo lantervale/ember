@@ -366,7 +366,7 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 		s := t.probe(n, decls)
 		for _, d := range decls {
 			for _, name := range longhandsOf(d.Name()) {
-				name = flowOf(s).place(name, &d)
+				name = flowOf(s).Place(name, &d)
 				an.add(name, key{at: f.At(), easing: fe, s: s, op: op})
 			}
 		}
@@ -380,13 +380,6 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 			tr.keys = append(tr.keys, key{at: 1, easing: defaultEasing, s: base, op: implicit})
 		}
 	}
-}
-
-func longhandsOf(name string) []string {
-	if long, ok := shorthands[name]; ok {
-		return long
-	}
-	return []string{name}
 }
 
 // add puts k on the track of the longhand name, over a key of the same

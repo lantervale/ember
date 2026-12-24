@@ -283,7 +283,7 @@ func (r reader) elementMath(v []Component, prop string) []Component {
 	copy(out, v)
 	at := 0
 	r.rewriteMath(out, prop, &at)
-	if _, known := properties[prop]; known && hasRandom(v) && validate(prop, items(out)) != nil {
+	if _, known := knownProperties[prop]; known && hasRandom(v) && validate(prop, items(out)) != nil {
 		// a grammar of integers takes a number worked out in calc()
 		copy(out, v)
 		at = 0

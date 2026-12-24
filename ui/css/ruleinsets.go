@@ -130,7 +130,7 @@ func ruleInsetText(in computed.RuleInset) string {
 // insetLonghands are the inset longhands of the column and the row
 // rules, with the field each is held in.
 //
-//nolint:gochecknoglobals,goconst // the inset longhands' fields
+//nolint:gochecknoglobals // the inset longhands' fields
 var insetLonghands = map[string]func(*computed.Computed) *computed.RuleInset{
 	"column-rule-inset-cap-start": func(c *computed.Computed) *computed.RuleInset {
 		return &c.ColumnRuleInsets.CapStart

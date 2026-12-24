@@ -65,7 +65,7 @@ func (r *restyler) tries(x *ctx, c *computed.Computed, casc cascaded, root bool)
 			for i := range decls {
 				d := &decls[i]
 				for _, name := range longhandsOf(d.Name()) {
-					name = casc.flow.place(name, d)
+					name = casc.flow.Place(name, d)
 					if w := long[orderIndex[name]]; w == nil || !w.Important() {
 						long[orderIndex[name]] = d
 					}

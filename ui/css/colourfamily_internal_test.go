@@ -163,7 +163,7 @@ func TestAnInitialValueOfTheElementComputesAsItsWordDoes(t *testing.T) {
 		if l.initial == nil {
 			continue
 		}
-		initial := componentsOf(properties[l.name].initial)
+		initial := componentsOf(knownProperties[l.name].Initial)
 		byWord := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 16, rem: 16}
 		byValue := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 16, rem: 16}
 		byWord.c.Color, byValue.c.Color = hex("#abc"), hex("#abc")
