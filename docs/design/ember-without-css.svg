@@ -41,7 +41,7 @@
 <defs><marker id="pkg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect class="bg" width="760" height="1320"/>
 <text class="ink" x="24" y="28" font-size="15" font-weight="600">After the move, html and css sit beside the engine and nothing below imports them</text>
-<text class="small quiet" x="24" y="46">Below, each box is marked by its pull requests, on main c2159123, 24 December, 06:31</text>
+<text class="small quiet" x="24" y="46">Below, each box is marked by its pull requests, on main d39a1d2c, 24 December, 07:30</text>
 <text class="name quiet" x="24" y="64">The plan, phase by phase</text>
 <rect class="done" x="24.0" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="57.0" y="90" text-anchor="middle">0</text>
@@ -91,7 +91,7 @@
 <text class="name ink" x="273" y="178" text-anchor="middle">ui</text>
 <rect class="warn" x="24" y="228" width="498" height="60" rx="8"/>
 <text class="name ink" x="273" y="252" text-anchor="middle">ui/css</text>
-<text class="small ink" x="273" y="272" text-anchor="middle">language + style engine + animation engine, 53,000 lines</text>
+<text class="small ink" x="273" y="272" text-anchor="middle">language + style engine + animation engine, 54,000 lines</text>
 <rect class="plain" x="24" y="320" width="498" height="44" rx="8"/>
 <text class="name ink" x="273" y="346" text-anchor="middle">ember/internal: dom, computed style</text>
 <text class="small quiet" x="546" y="246" text-anchor="start">Every program that draws</text>
@@ -99,7 +99,7 @@
 <text class="small quiet" x="546" y="278" text-anchor="start">parser, the game included.</text>
 <text class="small quiet" x="546" y="318" text-anchor="start">First WPT run since the split,</text>
 <text class="small quiet" x="546" y="334" text-anchor="start">24 Dec: css/ +426 subtests,</text>
-<text class="small quiet" x="546" y="350" text-anchor="start">no loss; reftests 7,321 of 7,321,</text>
+<text class="small quiet" x="546" y="350" text-anchor="start">no loss; reftests 7,322 of 7,322,</text>
 <text class="small quiet" x="546" y="366" text-anchor="start">outside css/ equal.</text>
 <line class="rule" x1="24" x2="736" y1="388" y2="388"/>
 <text class="name quiet" x="24" y="416">After</text>
@@ -156,7 +156,7 @@
 <text class="small ink" x="327" y="738" text-anchor="middle">Rules</text>
 <rect class="done" x="364" y="722" width="64" height="24" rx="12"/>
 <text class="small ink" x="396" y="738" text-anchor="middle">Sheets</text>
-<rect class="todo" x="436" y="722" width="92" height="24" rx="12"/>
+<rect class="going" x="436" y="722" width="92" height="24" rx="12"/>
 <text class="small ink" x="482" y="738" text-anchor="middle">Keyframes</text>
 <rect class="todo" x="536" y="722" width="96" height="24" rx="12"/>
 <text class="small ink" x="584" y="738" text-anchor="middle">Transitions</text>
