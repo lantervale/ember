@@ -32,6 +32,56 @@ var sideNames = func() map[string][]string {
 // each with its longhands in order.
 func SideShorthands() map[string][]string { return sideNames }
 
+// Declared is one property as a rule or a style attribute declares it,
+// its value written as Chrome writes a declaration block's text: keywords
+// in lower case, a length of 0 as 0px, a hex or functional colour as
+// rgb(), commas and spaces as Chrome puts them. A shorthand of sides
+// stands as its longhands, so that a block folds them back as Chrome
+// does (decision 0224).
+type Declared struct {
+	Name, Value string
+	Important   bool
+	// Percent is set on a value that is one percentage, which a copy
+	// writes as the element's computed value.
+	Percent bool
+}
+
+// DeclaredOf folds list, declarations as the cascade orders them, the
+// weakest first (Transitions.Declared), into the block Chrome's copy
+// writes in a style attribute: each property once, where its first
+// declaration puts it, with the value of the last; a shorthand of sides
+// as its sides; a custom property left out.
+func DeclaredOf(list []*Declaration) []Declared {
+	var out []Declared
+	for _, d := range list {
+		out = declare(out, d)
+	}
+
+	return out
+}
+
+// declare sets the longhands of d in list, in place where list has one,
+// else after it.
+func declare(list []Declared, d *Declaration) []Declared {
+	if strings.HasPrefix(d.Name(), "--") {
+		return list
+	}
+	for _, p := range declaredSides(d) {
+		p.Important = d.Important()
+		i := 0
+		for i < len(list) && list[i].Name != p.Name {
+			i++
+		}
+		if i == len(list) {
+			list = append(list, p)
+		} else {
+			list[i] = p
+		}
+	}
+
+	return list
+}
+
 // declaredSides is d as Declared longhands: a shorthand of sides cut into its
 // sides, anything else whole.
 func declaredSides(d *Declaration) []Declared {

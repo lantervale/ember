@@ -4,7 +4,6 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/styletext"
-	"github.com/lantervale/ember/ui/css"
 )
 
 // wrappingStyle is the text styles e shows its text in, as the language
@@ -54,14 +53,5 @@ func (d *Document) declared(n *Node) styletext.Declared {
 	}
 	rules, inline := d.trans.Declared(n)
 
-	return styletext.Declared{Rules: declarationsOf(rules), Inline: declarationsOf(inline)}
-}
-
-func declarationsOf(list []css.Declared) []styletext.Declaration {
-	out := make([]styletext.Declaration, len(list))
-	for i, x := range list {
-		out[i] = styletext.Declaration{Name: x.Name, Value: x.Value, Important: x.Important, Percent: x.Percent}
-	}
-
-	return out
+	return styletext.Declared{Rules: rules, Inline: inline}
 }
