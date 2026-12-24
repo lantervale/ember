@@ -96,11 +96,10 @@ func (ins Inspector) cascaded(n *dom.Node, names []string) map[string]cascadedVa
 	defer selectors.EndPass()
 
 	set := ins.t.setUp(n)
-	x, c := set.x, set.c.Clone()
-	x.c = c
-	out, inherited := valuesOf(&x, set.casc, names)
+	on := set.read()
+	out, inherited := valuesOf(on, set, names)
 	ins.inherit(set.above, inherited, out)
-	inlinifiedFixed(out, x.c)
+	inlinifiedFixed(out, on.style())
 	ins.moved(n, names, out)
 	if inTopLayer(n) {
 		topLayerFixed(out)
@@ -130,7 +129,7 @@ func (ins Inspector) pseudoCascaded(n *dom.Node, pseudo string, names []string) 
 	defer selectors.EndPass()
 
 	set := ins.t.pseudoSetUp(n, pseudo)
-	out, inherited := valuesOf(&set.x, set.casc, names)
+	out, inherited := valuesOf(set.read(), set, names)
 	ins.inherit(n, inherited, out)
 	if pseudo == kwMarker {
 		for name, text := range markerFixed {
@@ -152,7 +151,7 @@ func (ins Inspector) inherit(above *dom.Node, names []string, out map[string]cas
 	case len(names) == 0:
 	case above == nil:
 		for _, name := range names {
-			out[name] = cascadedValue{text: ins.t.env.initialText(name)}
+			out[name] = cascadedValue{text: initialTextOn(ins.t.env.ownInitial(), name)}
 			if isAlignLonghand(name) {
 				out[name] = cascadedValue{text: alignComputed(knownProperties[name].Initial)}
 			}
@@ -186,19 +185,19 @@ func (ins Inspector) movingValue(n *dom.Node, name string) (string, bool) {
 	}
 	write := movingText[name]
 	if write == nil {
-		write = func(c *computed.Computed) string { return writtenMoving(place, c) }
+		write = func(c *computed.Computed) string { return writtenMoving(name, c) }
 	}
 	text := write(shownOf(n))
 	return text, text != ""
 }
 
-// writtenMoving is the value c holds of the longhand at place as
+// writtenMoving is the value c holds of the longhand name as
 // getComputedStyle writes it while the longhand moves, "" for one with no text.
-func writtenMoving(place int, c *computed.Computed) string {
-	value := longhands[place].prop.value
-	if value == nil {
+func writtenMoving(name string, c *computed.Computed) string {
+	value, kept := heldValue(name, c)
+	if !kept {
 		return ""
 	}
 
-	return longhandLanguages[place].moving(value(c))
+	return longhandLanguages[orderIndex[name]].moving(value)
 }

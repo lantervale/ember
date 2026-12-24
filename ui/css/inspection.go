@@ -120,6 +120,18 @@ type setUp struct {
 	above *dom.Node
 }
 
+// read is the element to read values back on, whose style is a copy: a read places
+// values in it.
+func (s *setUp) read() elementRead {
+	x := s.x
+	x.c = s.c.Clone()
+
+	return readOf(&x)
+}
+
+// declaration is the one that gives the longhand name, nil for none.
+func (s *setUp) declaration(name string) *Declaration { return s.casc.longhands[orderIndex[name]] }
+
 // setUp is n's, set up again once the tree or what t holds changed.
 func (t *Transitions) setUp(n *dom.Node) *setUp {
 	if at := [2]uint64{dom.Changes(), t.changes}; at != t.setUpAt || t.setUps == nil {

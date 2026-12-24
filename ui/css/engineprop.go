@@ -71,3 +71,11 @@ func settlesTo[Specified any](x *ctx, late any) (any, rules.Keyword, bool) {
 		return settled.Specified, rules.NoKeyword, true
 	}
 }
+
+// takesPart reports whether the longhand name takes part in animations; a name
+// with no entry does.
+func takesPart(name string) bool {
+	p, known := engineProps[name]
+
+	return !known || p.anim.kind != still
+}

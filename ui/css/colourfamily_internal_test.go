@@ -168,7 +168,7 @@ func TestAnInitialValueOfTheElementComputesAsItsWordDoes(t *testing.T) {
 		byValue := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 16, rem: 16}
 		byWord.c.Color, byValue.c.Color = hex("#abc"), hex("#abc")
 
-		readBackOn(byWord).placeRead(l, initial)
+		readBackOn(readOf(byWord)).placeRead(l.name, initial)
 		l.prop.place(byValue, l.initial)
 
 		assert.Equal(t, byWord.c, byValue.c, l.name)
