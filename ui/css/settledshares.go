@@ -16,7 +16,7 @@ type shares []any
 // settledShare is what the late value of the shorthand d gives its longhand
 // name on the element: the share to place, or what the whole value settled to
 // when that is a keyword of the cascade or nothing.
-func (x *ctx) settledShare(name string, d *Declaration, late *rules.Late[shares]) lateEntry {
+func (x *ctx) settledShare(name string, d *rules.Declaration, late *rules.Late[shares]) lateEntry {
 	whole := x.settledShares(d, late)
 	if !whole.ok || whole.keyword != rules.NoKeyword {
 		return whole
@@ -33,7 +33,7 @@ func (x *ctx) settledShare(name string, d *Declaration, late *rules.Late[shares]
 // settledShares is the shorthand d's late value settled on the element, once
 // for all its longhands: one the element shares follows its custom properties
 // when they change, and one of its own is kept beside it (ownShares).
-func (x *ctx) settledShares(d *Declaration, late *rules.Late[shares]) lateEntry {
+func (x *ctx) settledShares(d *rules.Declaration, late *rules.Late[shares]) lateEntry {
 	if own, done := x.ownShares[d]; done {
 		return own
 	}
@@ -43,7 +43,7 @@ func (x *ctx) settledShares(d *Declaration, late *rules.Late[shares]) lateEntry 
 		return settled
 	}
 	if x.ownShares == nil {
-		x.ownShares = map[*Declaration]lateEntry{}
+		x.ownShares = map[*rules.Declaration]lateEntry{}
 	}
 	x.ownShares[d] = settled
 

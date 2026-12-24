@@ -49,7 +49,7 @@ func (x *ctx) resolveFontStyle(s values.FontStyle) computedFontStyle {
 		}
 	}
 
-	angle := clampf(float32(x.resolveAngle(*s.Angle)), -slantLimit, slantLimit)
+	angle := clampf(float32(x.resolveAngle(*s.Angle)), -computed.SlantLimit, computed.SlantLimit)
 	if angle == 0 {
 		return computedFontStyle{}
 	}

@@ -1,7 +1,10 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
+)
 
 // dropCap lays st, a ::first-letter's style of an initial-letter, out as
 // Chrome does in its block of style block: a float at the line's start
@@ -10,7 +13,7 @@ import "github.com/lantervale/ember/internal/computed"
 // its content box trimmed to its capitals' height. It reads the fonts'
 // capitals, so a font landing styles it again.
 func (r *restyler) dropCap(st, block *computed.Computed, letter string) {
-	r.env.used |= 1 << unitCap
+	r.env.used |= 1 << values.UnitCap
 	st.OwnText()
 	para := r.env.fontUnits(block.Font)
 	lh := para.Line

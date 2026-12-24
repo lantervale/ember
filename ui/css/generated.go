@@ -27,7 +27,7 @@ func (r *restyler) generate(n *dom.Node, data *dom.Pipeline, rem float32) {
 	r.keep(n, data, &data.Before, dom.Before, before)
 	after := r.pseudoBox(r.after && shows, n, data.Style, rem, "after")
 	r.keep(n, data, &data.After, dom.After, after)
-	r.markerOf(n, data, data, rem, kwMarker)
+	r.markerOf(n, data, data, rem, computed.WordMarker)
 	if g := data.Before; g != nil {
 		r.markerOf(n, dom.Data(g), data, rem, selectors.BeforeMarker)
 	}
@@ -82,7 +82,7 @@ func (r *restyler) backdrop(n *dom.Node, data *dom.Pipeline, rem float32) {
 // none. It inherits from n and is in the top layer, where a static or
 // relative position computes to absolute, as CSS Positioned Layout says.
 func (r *restyler) backdropStyle(n *dom.Node, parent *computed.Computed, rem float32) *computed.Computed {
-	casc := r.pm.cascadeFor(r.pm.matchedFor(n, r.sheets, nil, kwBackdrop), kwBackdrop, parent)
+	casc := r.pm.cascadeFor(r.pm.matchedFor(n, r.sheets, nil, computed.WordBackdrop), computed.WordBackdrop, parent)
 	r.overKeyframe(&casc)
 	c := r.blank(parent)
 	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, overlay: r.overlay,
@@ -110,13 +110,13 @@ func (r *restyler) backdropStyle(n *dom.Node, parent *computed.Computed, rem flo
 	}
 	c.Display = computed.Block
 	c.Content = computed.Content{}
-	c.Overlay = kwAuto
+	c.Overlay = computed.WordAuto
 	return c
 }
 
 // inTopLayer reports whether n is in the top layer: a modal dialog or an
 // open popover.
-func inTopLayer(n *dom.Node) bool { return overlayOf(n) == kwAuto }
+func inTopLayer(n *dom.Node) bool { return overlayOf(n) == computed.WordAuto }
 
 // generated is the style of n's ::before or ::after, nil when its
 // content makes no box.
@@ -233,14 +233,14 @@ func (r *restyler) keep(n *dom.Node, data *dom.Pipeline, slot **dom.Node, p dom.
 // n's pipeline, flagged for layout with the item's when they change.
 func (r *restyler) markerOf(n *dom.Node, data, origin *dom.Pipeline, rem float32, name string) {
 	var st, made *computed.Computed
-	if (r.marker || name != kwMarker) && data.Style.ListItem && r.may(n, name) {
+	if (r.marker || name != computed.WordMarker) && data.Style.ListItem && r.may(n, name) {
 		x := r.takeCtx(ctx{c: data.Style, em: data.Style.Font.Size, rem: rem, env: r.env, sized: true, lined: true})
 		into := r.take()
 		st, _ = x.pseudo(r.pm, n, r.sheets, name, into)
 		r.dropCtx()
 		made = into
 	}
-	if name == kwMarker {
+	if name == computed.WordMarker {
 		st = r.markerTransit(n, data, st)
 	}
 	if !data.Marker.Equal(st) {

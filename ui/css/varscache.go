@@ -7,6 +7,7 @@ import (
 	"unsafe"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // varsCache shares the custom properties of the elements that set the
@@ -35,7 +36,7 @@ type varsKey struct {
 }
 
 type varsEntry struct {
-	decls   []*Declaration
+	decls   []*rules.Declaration
 	customs computed.Customs
 }
 
@@ -47,7 +48,7 @@ const varsCap = 4096
 //nolint:gochecknoglobals // swapped by tests
 var varsCacheOff = false
 
-func (c *varsCache) keyOf(inherited computed.Customs, decls []*Declaration) varsKey {
+func (c *varsCache) keyOf(inherited computed.Customs, decls []*rules.Declaration) varsKey {
 	if c.entries == nil {
 		c.entries = map[varsKey][]*varsEntry{}
 		c.seed = maphash.MakeSeed()
@@ -64,7 +65,7 @@ func (c *varsCache) keyOf(inherited computed.Customs, decls []*Declaration) vars
 }
 
 // find is the entry of key made for decls, nil without one.
-func (c *varsCache) find(key varsKey, decls []*Declaration) *varsEntry {
+func (c *varsCache) find(key varsKey, decls []*rules.Declaration) *varsEntry {
 	for _, e := range c.entries[key] {
 		if sameDecls(e.decls, decls) {
 			c.hits++
@@ -74,7 +75,7 @@ func (c *varsCache) find(key varsKey, decls []*Declaration) *varsEntry {
 	return nil
 }
 
-func sameDecls(a, b []*Declaration) bool {
+func sameDecls(a, b []*rules.Declaration) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -87,11 +88,11 @@ func sameDecls(a, b []*Declaration) bool {
 }
 
 // store keeps customs as what decls give under key's inherited ones.
-func (c *varsCache) store(key varsKey, decls []*Declaration, customs computed.Customs) {
+func (c *varsCache) store(key varsKey, decls []*rules.Declaration, customs computed.Customs) {
 	if c.count >= varsCap {
 		c.clear()
 	}
-	e := &varsEntry{decls: append([]*Declaration(nil), decls...), customs: customs}
+	e := &varsEntry{decls: append([]*rules.Declaration(nil), decls...), customs: customs}
 
 	c.entries[key] = append(c.entries[key], e)
 	c.count++
@@ -107,7 +108,7 @@ func (c *varsCache) clear() {
 // element are the same on every element setting them under the same
 // inherited ones: none is registered (its units are the element's), and
 // the element's animations set none.
-func (x *ctx) sharable(decls []*Declaration) bool {
+func (x *ctx) sharable(decls []*rules.Declaration) bool {
 	if x.varsCache == nil || varsCacheOff {
 		return false
 	}
@@ -126,7 +127,7 @@ func (x *ctx) sharable(decls []*Declaration) bool {
 
 // sharedVars is the custom properties of an element setting decls under
 // x's inherited ones, when they were kept.
-func (x *ctx) sharedVars(decls []*Declaration) (*varsEntry, bool) {
+func (x *ctx) sharedVars(decls []*rules.Declaration) (*varsEntry, bool) {
 	if !x.sharable(decls) {
 		return nil, false
 	}
@@ -138,7 +139,7 @@ func (x *ctx) sharedVars(decls []*Declaration) (*varsEntry, bool) {
 
 // keepVars keeps the customs x worked out for decls, unless a value read
 // the element itself (perNode).
-func (x *ctx) keepVars(decls []*Declaration, perNodeBefore bool, customs computed.Customs) {
+func (x *ctx) keepVars(decls []*rules.Declaration, perNodeBefore bool, customs computed.Customs) {
 	if !x.varsKeyed || x.perNode && !perNodeBefore {
 		return
 	}

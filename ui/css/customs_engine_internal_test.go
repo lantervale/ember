@@ -18,7 +18,7 @@ type typedCustoms struct{}
 
 func (typedCustoms) declared(
 	on answers,
-	decls []*Declaration,
+	decls []*rules.Declaration,
 	_ fontDeclarations,
 	inherited computed.Customs,
 ) (computed.Customs, fontReads) {

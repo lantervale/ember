@@ -43,7 +43,7 @@ func checkSlant(c Component) error {
 		return nil
 	}
 	degrees := d.Resolve(0)
-	if degrees < -slantLimit || degrees > slantLimit {
+	if degrees < -computed.SlantLimit || degrees > computed.SlantLimit {
 		return errFontStyle
 	}
 

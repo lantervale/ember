@@ -30,8 +30,6 @@ var (
 	typeFlex    = values.Flex
 )
 
-type relUnit = values.RelUnit
-
 const (
 	unitEx    = values.UnitEx
 	unitCh    = values.UnitCh

@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // found is one declaration that applies, with the rule it is from.
@@ -25,7 +26,7 @@ type found struct {
 type inspection struct {
 	t      *Transitions
 	m      matcher
-	inline []Declaration
+	inline []rules.Declaration
 }
 
 // ready reports whether n is an element the last Compute styled.
@@ -133,7 +134,7 @@ func (s *inspectedElement) read() elementRead {
 }
 
 // declaration is the one that gives the longhand name, nil for none.
-func (s *inspectedElement) declaration(name string) *Declaration {
+func (s *inspectedElement) declaration(name string) *rules.Declaration {
 	return s.casc.longhands[properties.Index[name]]
 }
 
@@ -250,11 +251,11 @@ func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *inspectedElemen
 // it. The declarations are the sheets' own: read them before the next
 // change of a sheet, never write them, never keep them. Both are nil for
 // a text node and for an element not yet styled.
-func (t *Transitions) Declared(n *dom.Node) ([]*Declaration, []*Declaration) {
+func (t *Transitions) Declared(n *dom.Node) ([]*rules.Declaration, []*rules.Declaration) {
 	if !t.ready(n) {
 		return nil, nil
 	}
-	var rules, inline []*Declaration
+	var rules, inline []*rules.Declaration
 	for _, f := range t.inspect(n).found(n) {
 		switch {
 		case f.hint:

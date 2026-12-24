@@ -350,7 +350,7 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 	defaultEasing := an.Easing.Func()
 	an.tracks = an.tracks[:0]
 	for _, f := range frames {
-		var decls []Declaration
+		var decls []rules.Declaration
 		fe, op := defaultEasing, end(an.Composite)
 		for _, d := range f.Declarations() {
 			switch d.Name() {
@@ -410,12 +410,12 @@ func (an *animation) add(name string, k key) {
 
 // probe is n's style with decls over its cascade, under its !important
 // declarations, as an animation's are; its own style with none.
-func (t *Transitions) probe(n *dom.Node, decls []Declaration) *computed.Computed {
+func (t *Transitions) probe(n *dom.Node, decls []rules.Declaration) *computed.Computed {
 	return t.probeIn(n, decls, t.off)
 }
 
 // probeIn is probe with the rules off sets off left out.
-func (t *Transitions) probeIn(n *dom.Node, decls []Declaration, off [][]bool) *computed.Computed {
+func (t *Transitions) probeIn(n *dom.Node, decls []rules.Declaration, off [][]bool) *computed.Computed {
 	t.km.off, t.kpm.off, t.km.ranks, t.kpm.ranks, t.km.env, t.kpm.env = off, off, t.ranks, t.ranks, &t.env, &t.env
 	r := restyler{
 		sheets:   t.all,

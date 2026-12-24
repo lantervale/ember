@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // The sizes of font-size's keywords, Font.Keyword counting from 1: a browser's
@@ -17,7 +18,7 @@ var (
 )
 
 // units are what d's relative units stand for on the element.
-func (x *ctx) units(d *Dim) *Units {
+func (x *ctx) units(d *values.Dim) *values.Units {
 	u := &x.u
 	u.Em, u.Rem = float64(x.em), float64(x.rem)
 	u.Random = x
@@ -27,11 +28,11 @@ func (x *ctx) units(d *Dim) *Units {
 	if x.env != nil {
 		x.env.used |= d.RelMask()
 	}
-	if x.env != nil && d.RelMask()&viewportUnits != 0 {
+	if x.env != nil && d.RelMask()&values.ViewportUnits != 0 {
 		x.env.readViewport(x.node)
 		x.perNode = true
 	}
-	for i := range relUnits {
+	for i := range values.RelUnits {
 		if d.RelMask()&(1<<i) != 0 {
 			u.Rel[i] = float64(x.unit(i))
 		}
@@ -43,37 +44,38 @@ func (x *ctx) units(d *Dim) *Units {
 // the element's own, or its parent's while its font-size is being read
 // (lh its parent's line height while its line-height is), a root unit in
 // the root's, a viewport unit in the viewport.
-func (x *ctx) unit(u relUnit) float32 {
-	if u >= unitCqw {
+func (x *ctx) unit(u values.RelUnit) float32 {
+	if u >= values.UnitCqw {
 		x.perNode = true
 		return x.env.containerUnit(x.node, x.self, u) / 100
 	}
-	if u >= unitVw {
+	if u >= values.UnitVw {
 		w, h := x.env.viewport()
-		return [...]float32{w, h, min(w, h), max(w, h)}[u-unitVw] / 100
+		return [...]float32{w, h, min(w, h), max(w, h)}[u-values.UnitVw] / 100
 	}
 	st, sized, lined := x.c, x.sized, x.lined
-	if u >= unitRex {
-		u -= unitRex
+	if u >= values.UnitRex {
+		u -= values.UnitRex
 		if root := x.env.rootStyle(); root != nil && !x.root {
 			st, sized, lined = root, true, true
 		}
 	}
-	if !sized || u == unitLh && !lined {
+	if !sized || u == values.UnitLh && !lined {
 		st = x.parent
 	}
 	in := x.env.fontUnits(st.Font)
 	switch u {
-	case unitEx:
+	case values.UnitEx:
 		return in.Ex
-	case unitCh:
+	case values.UnitCh:
 		return in.Ch
-	case unitCap:
+	case values.UnitCap:
 		return in.Cap
-	case unitIc:
+	case values.UnitIc:
 		return in.Ic
-	case unitLh, unitRex, unitRch, unitRcap, unitRic, unitRlh, unitVw, unitVh, unitVmin, unitVmax, unitCqw, unitCqh,
-		unitCqmin, unitCqmax, relUnits:
+	case values.UnitLh, values.UnitRex, values.UnitRch, values.UnitRcap, values.UnitRic, values.UnitRlh, values.UnitVw,
+		values.UnitVh, values.UnitVmin, values.UnitVmax, values.UnitCqw, values.UnitCqh,
+		values.UnitCqmin, values.UnitCqmax, values.RelUnits:
 	}
 	switch lh := st.LineHeight; {
 	case lh.Normal:
@@ -87,10 +89,10 @@ func (x *ctx) unit(u relUnit) float32 {
 
 // Absolute is absolute for the colour tree, which works a channel's math out in
 // the element's units (values.ElementUnits).
-func (x *ctx) Absolute(d Dim) Dim { return x.absolute(d) }
+func (x *ctx) Absolute(d values.Dim) values.Dim { return x.absolute(d) }
 
 // absolute is d with the element's font-relative units worked out.
-func (x *ctx) absolute(d Dim) Dim {
+func (x *ctx) absolute(d values.Dim) values.Dim {
 	return d.Absolute(x.units(&d))
 }
 

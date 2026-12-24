@@ -37,7 +37,7 @@ var longhands = func() []longhand {
 			name:      name,
 			prop:      engineProps[name],
 			inherited: p.Inherited,
-			current:   p.Initial == kwCurrentColor,
+			current:   p.Initial == computed.WordCurrentColor,
 		}
 		out[i].initial = initialOnElement(out[i])
 	}

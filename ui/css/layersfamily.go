@@ -6,10 +6,6 @@ import (
 	"github.com/lantervale/ember/internal/values"
 )
 
-const (
-	kwScroll = "scroll"
-)
-
 func (x *ctx) resolveLayerSize(s values.LayerSize) computed.BackgroundSize {
 	if s.Scale != computed.ScaleNone {
 		return computed.BackgroundSize{Scale: s.Scale}

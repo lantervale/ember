@@ -3,6 +3,7 @@ package css
 
 import (
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -86,8 +87,8 @@ func transitionList(s *values.Transitions) []computed.Transition {
 	properties := s.Properties
 	switch {
 	case properties == nil:
-		properties = []string{kwAll}
-	case len(properties) == 1 && properties[0] == kwNone:
+		properties = []string{computed.WordAll}
+	case len(properties) == 1 && properties[0] == computed.WordNone:
 		return nil
 	}
 
@@ -132,7 +133,7 @@ func animationList(s *values.Animations) []computed.Animation {
 
 // keyframeEasing is the easing d, a keyframe's animation-timing-function,
 // gives the interval the keyframe begins: ease where it is not one easing.
-func keyframeEasing(d *Declaration) computed.Easing {
+func keyframeEasing(d *rules.Declaration) computed.Easing {
 	specified, _ := d.Specified()
 	easings, _ := specified.([]computed.Easing)
 	if len(easings) != 1 {
@@ -144,7 +145,7 @@ func keyframeEasing(d *Declaration) computed.Easing {
 
 // keyframeComposite is how d, a keyframe's animation-composition, has the
 // keyframe's values combine: the first it lists, replace where it lists none.
-func keyframeComposite(d *Declaration) computed.Composite {
+func keyframeComposite(d *rules.Declaration) computed.Composite {
 	specified, _ := d.Specified()
 	composites, _ := specified.([]computed.Composite)
 

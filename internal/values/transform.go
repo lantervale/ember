@@ -30,3 +30,28 @@ type Scaling struct {
 	None bool
 	Nums []Dim
 }
+
+// The names of the transform functions a TransformOp holds.
+const (
+	TransformTranslate   = "translate"
+	TransformTranslateX  = "translatex"
+	TransformTranslateY  = "translatey"
+	TransformScale       = "scale"
+	TransformScaleX      = "scalex"
+	TransformScaleY      = "scaley"
+	TransformRotate      = "rotate"
+	TransformSkew        = "skew"
+	TransformSkewX       = "skewx"
+	TransformSkewY       = "skewy"
+	TransformMatrix      = "matrix"
+	TransformTranslateZ  = "translatez"
+	TransformTranslate3D = "translate3d"
+	TransformScaleZ      = "scalez"
+	TransformScale3D     = "scale3d"
+	TransformRotateX     = "rotatex"
+	TransformRotateY     = "rotatey"
+	TransformRotateZ     = "rotatez"
+	TransformRotate3D    = "rotate3d"
+	TransformPerspective = "perspective"
+	TransformMatrix3D    = "matrix3d"
+)

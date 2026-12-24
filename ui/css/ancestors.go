@@ -119,7 +119,7 @@ func (a *ancestors) mayHave(hs []uint32) bool {
 // ancestors: those of the compounds it reaches from its subject through
 // child and descendant combinators alone, each of which must be one of
 // them.
-func ancestorHashes(sel Selector) []uint32 {
+func ancestorHashes(sel selectors.Selector) []uint32 {
 	var out []uint32
 	for i := len(sel.Compounds()) - 2; i >= 0; i-- {
 		if k := sel.Combinators()[i]; k != selectors.Child && k != selectors.Descendant {

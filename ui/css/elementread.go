@@ -4,6 +4,7 @@ package css
 import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -23,7 +24,7 @@ func (e elementRead) style() *computed.Computed { return e.on.c }
 
 // units is the element's own answer, asked here without the interface: through it
 // each length measured would be an allocation.
-func (e elementRead) units(d *Dim) *Units { return e.on.units(d) }
+func (e elementRead) units(d *values.Dim) *values.Units { return e.on.units(d) }
 
 // place computes the longhand name of the element's style from specified.
 func (e elementRead) place(name string, specified any) {
@@ -32,10 +33,10 @@ func (e elementRead) place(name string, specified any) {
 
 // longhandOf is the longhand d stands for where it gives name: the physical side
 // of a logical one, as the element's text flows.
-func (e elementRead) longhandOf(name string, d *Declaration) string { return e.on.keyOf(name, d) }
+func (e elementRead) longhandOf(name string, d *rules.Declaration) string { return e.on.keyOf(name, d) }
 
 // settledLate is what late, d's late value, settles to for the longhand name.
-func (e elementRead) settledLate(name string, d *Declaration, late any) lateEntry {
+func (e elementRead) settledLate(name string, d *rules.Declaration, late any) lateEntry {
 	return e.on.settledFor(&longhands[properties.Index[name]], d, late)
 }
 

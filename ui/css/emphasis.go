@@ -11,8 +11,8 @@ import (
 
 const (
 	kwFilled = "filled"
-	kwOpen   = "open"
-	kwSesame = "sesame"
+	kwOpen   = computed.WordOpen
+	kwSesame = computed.WordSesame
 	kwOver   = "over"
 	kwUnder  = "under"
 )

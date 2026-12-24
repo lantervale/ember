@@ -103,8 +103,6 @@ type computedOrigin struct {
 	z  float32
 }
 
-const kwCollapse = "collapse"
-
 // resolveOrigin is s on the element.
 func (x *ctx) resolveOrigin(s values.Origin) computedOrigin {
 	o := computedOrigin{at: computed.Size[computed.Length]{Width: x.resolveLength(s.X), Height: x.resolveLength(s.Y)}}

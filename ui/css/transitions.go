@@ -16,6 +16,7 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // Transitions runs CSS transitions: Compute starts them where a style
@@ -314,7 +315,7 @@ func (t *Transitions) MeasureInk(ink func(f computed.Font, text string, o comput
 // the whole tree.
 func (t *Transitions) FontsChanged() bool {
 	t.touch()
-	if t.env.used&fontUnits == 0 {
+	if t.env.used&values.FontUnits == 0 {
 		return false
 	}
 	t.restyleWhole(WholeFonts)
@@ -1053,7 +1054,7 @@ func clamp01f(v float32) float32 { return min(max(v, 0), 1) }
 func transitionFor(list []computed.Transition, name string, f properties.Flow) (computed.Transition, bool) {
 	for i := len(list) - 1; i >= 0; i-- {
 		p := properties.Physical(list[i].Property, f)
-		if p == name || p == kwAll || slices.Contains(properties.Shorthands[p], name) {
+		if p == name || p == computed.WordAll || slices.Contains(properties.Shorthands[p], name) {
 			return list[i], list[i].Duration+list[i].Delay > 0
 		}
 	}

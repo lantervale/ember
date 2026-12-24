@@ -11,12 +11,8 @@ import (
 // How the longhands of a text move: its slant, its indent, the size its font is
 // adjusted to and the limits of its hyphens.
 
-const (
-	// obliqueAngle is the slant of oblique given no angle, in degrees.
-	obliqueAngle = 14
-	// slantLimit is the furthest an oblique slants, either way.
-	slantLimit = 90
-)
+// obliqueAngle is the slant of oblique given no angle, in degrees.
+const obliqueAngle = 14
 
 // slantMoves is how font-style moves: a slant moves and adds by its angle,
 // normal standing at 0deg, and italic flips.
@@ -60,7 +56,7 @@ func slantAngles(a, b *computed.Computed) (float32, float32, bool) {
 // setSlant gives dst a slant of angle degrees, within the limit, normal
 // at 0.
 func setSlant(dst *computed.Computed, angle float32) {
-	angle = clampf(angle, -slantLimit, slantLimit)
+	angle = clampf(angle, -computed.SlantLimit, computed.SlantLimit)
 	if angle == 0 {
 		dst.Font.Italic, dst.Font.Slant = false, computed.FontSlant{}
 		return
@@ -271,7 +267,7 @@ func roundPercent(pct float64) float64 {
 // paletteWord is a computed palette as palette-mix() names it.
 func paletteWord(palette string) string {
 	if palette == "" {
-		return kwNormal
+		return computed.WordNormal
 	}
 
 	return palette

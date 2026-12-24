@@ -22,7 +22,7 @@ type ctx struct {
 	// env is what the units of a font and of the viewport are measured
 	// against, and u those of the length being read.
 	env *measures
-	u   Units
+	u   values.Units
 	// sized and lined are set once the element's font-size and its
 	// line-height are known: until then the units of the font and lh read
 	// the parent's. root is set for the root, whose root units are its own.
@@ -45,7 +45,7 @@ type ctx struct {
 	// base is where the sheet the declaration being applied came from is.
 	base *rules.Origin
 	// ownShares are its shorthands' late values settled (settledShares).
-	ownShares map[*Declaration]lateEntry
+	ownShares map[*rules.Declaration]lateEntry
 	// overlay is the restyler's: scrollbars keep no gutter.
 	overlay bool
 	// late is what the element noted of the questions a late value asked
@@ -347,7 +347,7 @@ func (x *ctx) pseudo(m *matcher, n *dom.Node, sheets []*Sheet, name string,
 	into *computed.Computed) (*computed.Computed,
 	bool) {
 	casc := m.cascadeFor(m.matchedFor(n, sheets, nil, name), name, x.c)
-	if !slices.ContainsFunc(casc.longhands, func(d *Declaration) bool { return d != nil }) && len(casc.custom) == 0 {
+	if !slices.ContainsFunc(casc.longhands, func(d *rules.Declaration) bool { return d != nil }) && len(casc.custom) == 0 {
 		return nil, false
 	}
 	into = computed.Ensure(into)

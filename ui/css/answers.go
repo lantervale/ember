@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // answers are what a reader asks of the element: what a late value asks
@@ -32,7 +33,7 @@ type answers interface {
 	// dark reports whether the element's colours are those of a dark scheme.
 	dark() bool
 	// units are what the units of d stand for on the element.
-	units(d *Dim) *Units
+	units(d *values.Dim) *values.Units
 	// mediumMatches reports whether one of queries holds on the medium.
 	mediumMatches(queries *conditions.List) bool
 	// path tells the element from the others of its document, for a

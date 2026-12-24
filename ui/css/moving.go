@@ -40,7 +40,7 @@ const (
 // calls it in the declaration of a blank variable, which runs before the
 // package is used:
 //
-//	var _ = writes(propClipPath, clipPathText, always)
+//	var _ = writes(computed.PropClipPath, clipPathText, always)
 //
 //nolint:unparam // the result lets a blank variable's declaration call it
 func writes(name string, write func(s *computed.Computed) string, how writeHow) bool {

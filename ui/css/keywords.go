@@ -1,26 +1,32 @@
 //ember:token-free
 package css
 
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/values"
+)
+
 // The keywords and functions the computation reads
 // outside its tables.
 const (
 	kwAnd           = "and"
-	kwNone          = "none"
+	kwNone          = computed.WordNone
 	kwUnset         = "unset"
-	kwCurrentColor  = "currentcolor"
+	kwCurrentColor  = computed.WordCurrentColor
 	kwFlex          = "flex"
 	kwContainer     = "container"
-	kwLeft          = "left"
-	kwRight         = "right"
-	kwTop           = "top"
-	kwBottom        = "bottom"
+	kwLeft          = computed.WordLeft
+	kwRight         = computed.WordRight
+	kwTop           = computed.WordTop
+	kwBottom        = computed.WordBottom
 	kwCenter        = "center"
 	kwInset         = "inset"
 	kwRect          = "rect"
 	kwStart         = "start"
 	kwEnd           = "end"
-	kwAll           = "all"
-	kwBoth          = "both"
+	kwAll           = computed.WordAll
+	kwBoth          = computed.WordBoth
 	kwBorder        = "border"
 	kwHidden        = "hidden"
 	kwSolid         = "solid"
@@ -33,7 +39,7 @@ const (
 	kwStretch       = "stretch"
 	kwJustify       = "justify"
 	kwContent       = "content"
-	kwAuto          = "auto"
+	kwAuto          = computed.WordAuto
 	kwMiddle        = "middle"
 	kwInherit       = "inherit"
 	kwInitial       = "initial"
@@ -67,18 +73,20 @@ const (
 	fnCubicBezier   = "cubic-bezier"
 	fnSteps         = "steps"
 	kwPaused        = "paused"
-	kwNormal        = "normal"
+	kwNormal        = computed.WordNormal
 	zeroPx          = "0px"
 	kwAllowDiscrete = "allow-discrete"
-	kwCircle        = "circle"
+	kwCircle        = computed.WordCircle
 	kwEllipse       = "ellipse"
 	kwDisc          = "disc"
 	kwSquare        = "square"
-	kwDecimal       = "decimal"
+	kwDecimal       = computed.WordDecimal
 	kwFixed         = "fixed"
 	kwKey           = "key"
-	kwMarker        = "marker"
-	kwBackdrop      = "backdrop"
+	kwMarker        = computed.WordMarker
+	kwBackdrop      = computed.WordBackdrop
+	kwScroll        = computed.WordScroll
+	kwCollapse      = computed.WordCollapse
 	kwStatic        = "static"
 	kwSelection     = "selection"
 	kwBorderBox     = "border-box"
@@ -94,17 +102,27 @@ const (
 	fnHSLA   = "hsla"
 	fnHWB    = "hwb"
 
-	fnTranslate  = "translate"
-	fnTranslateX = "translatex"
-	fnTranslateY = "translatey"
-	fnScale      = "scale"
-	fnScaleX     = "scalex"
-	fnScaleY     = "scaley"
-	fnRotate     = "rotate"
-	fnSkew       = "skew"
-	fnSkewX      = "skewx"
-	fnSkewY      = "skewy"
-	fnMatrix     = "matrix"
+	fnTranslate   = values.TransformTranslate
+	fnTranslateX  = values.TransformTranslateX
+	fnTranslateY  = values.TransformTranslateY
+	fnScale       = values.TransformScale
+	fnScaleX      = values.TransformScaleX
+	fnScaleY      = values.TransformScaleY
+	fnRotate      = values.TransformRotate
+	fnSkew        = values.TransformSkew
+	fnSkewX       = values.TransformSkewX
+	fnSkewY       = values.TransformSkewY
+	fnMatrix      = values.TransformMatrix
+	fnTranslateZ  = values.TransformTranslateZ
+	fnTranslate3D = values.TransformTranslate3D
+	fnScaleZ      = values.TransformScaleZ
+	fnScale3D     = values.TransformScale3D
+	fnRotateX     = values.TransformRotateX
+	fnRotateY     = values.TransformRotateY
+	fnRotateZ     = values.TransformRotateZ
+	fnRotate3D    = values.TransformRotate3D
+	fnPerspective = values.TransformPerspective
+	fnMatrix3D    = values.TransformMatrix3D
 
 	kwNumber    = "number"
 	atKeyframes = "keyframes"
@@ -114,3 +132,6 @@ const (
 
 	classAnyLink = "any-link"
 )
+
+// anonymous begins the name a layer without one goes by.
+const anonymous = rules.AnonymousLayer

@@ -93,7 +93,7 @@ func reachOf(s *Sheet) reach {
 // subject's tag, else the nearest tag above or before it. An id or a
 // class anywhere narrows more than a tag: .menu a keys .menu, not every
 // link.
-func (r *reach) keyed(sel Selector) bool {
+func (r *reach) keyed(sel selectors.Selector) bool {
 	if sel.PseudoElement() == "slotted" || sel.PseudoElement() == "part" ||
 		slices.ContainsFunc(sel.Compounds(), func(c selectors.Compound) bool { return selectors.Nests(&c) }) {
 		return false

@@ -17,7 +17,7 @@ func specifiedRelative(name string, c Component) (string, bool) {
 		return "", false
 	}
 	fn := strings.ToLower(c.Text)
-	sp, ok := functionSpaces[fn]
+	sp, ok := values.FunctionSpaces[fn]
 	if !ok && fn != fnColor {
 		return "", false
 	}
@@ -31,7 +31,7 @@ func specifiedRelative(name string, c Component) (string, bool) {
 	parts := []string{"from", specifiedComponent(name, toks[1])}
 	toks = toks[2:]
 	if fn == fnColor {
-		sp = predefinedSpaces[strings.ToLower(toks[0].Text)]
+		sp = values.PredefinedSpaces[strings.ToLower(toks[0].Text)]
 		parts = append(parts, values.SpaceNames[sp])
 		toks = toks[1:]
 	} else if spaceFunctions[sp] != "" {

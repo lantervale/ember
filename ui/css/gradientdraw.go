@@ -32,7 +32,7 @@ func mixedStops(
 	legacy bool,
 ) []computed.Stop {
 	if method == nil && !legacy {
-		method = &values.Interpolation{Space: fnOklab}
+		method = &values.Interpolation{Space: values.SpaceOklab}
 	}
 	sp, ok := methodSpace(method)
 	if !ok || len(stops) < 2 {
@@ -149,10 +149,10 @@ func methodSpace(method *values.Interpolation) (values.Space, bool) {
 	if method == nil {
 		return 0, false
 	}
-	if sp, ok := predefinedSpaces[method.Space]; ok {
+	if sp, ok := values.PredefinedSpaces[method.Space]; ok {
 		return sp, sp != values.SRGB
 	}
-	sp, ok := functionSpaces[method.Space]
+	sp, ok := values.FunctionSpaces[method.Space]
 	return sp, ok
 }
 
