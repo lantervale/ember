@@ -67,6 +67,9 @@ type reading struct {
 	wrapNumbers bool
 	// frames are the custom functions being called, the innermost last.
 	frames []*frame
+	// entering are the custom functions a default is being worked out
+	// for, before they are called, the innermost last.
+	entering []*functionEntry
 	// inContent is set while content's value is substituted, whose attr()
 	// of a name alone content reads itself.
 	inContent bool
