@@ -177,17 +177,40 @@ func (r *reader) name(n ast.Node) string {
 	return filepath.Base(r.files.Position(n.Pos()).Filename)
 }
 
-// names reports whether n names one of wanted.
+// names reports whether n names one of wanted, types of the package: a method
+// called by such a name is another's, as encoding/xml's Decoder.Token.
 func names(n ast.Node, wanted []string) bool {
 	found := false
+	methods := map[*ast.Ident]bool{}
 	ast.Inspect(n, func(n ast.Node) bool {
-		if id, ok := n.(*ast.Ident); ok && slices.Contains(wanted, id.Name) {
+		if method := calledMethod(n); method != nil {
+			methods[method] = true
+		}
+
+		id, isName := n.(*ast.Ident)
+		if isName && !methods[id] && slices.Contains(wanted, id.Name) {
 			found = true
 		}
+
 		return !found
 	})
 
 	return found
+}
+
+// calledMethod is the name n calls on a value or a package, nil where n is no such
+// call.
+func calledMethod(n ast.Node) *ast.Ident {
+	call, isCall := n.(*ast.CallExpr)
+	if !isCall {
+		return nil
+	}
+	on, isSelector := call.Fun.(*ast.SelectorExpr)
+	if !isSelector {
+		return nil
+	}
+
+	return on.Sel
 }
 
 // declare notes the declarations of f.
