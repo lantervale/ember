@@ -36,3 +36,37 @@ svg { content: attr(viewBox) }`))
 	viewBox, _ := css.ComputedValue(doc, drawing, "content")
 	assert.Equal(t, `"0 0 10 10"`, viewBox, "an SVG attribute keeps its case: as written first")
 }
+
+// On an HTML element attr() looks for the lowercase name and nothing else
+// (WPT attr-case-sensitivity-002); where the element says the case of its
+// names counts (MathML, an XML document), for the name as written.
+func TestAnAttrOnAnHTMLElementLooksForTheLowercaseNameOnly(t *testing.T) {
+	t.Parallel()
+	doc := ui.NewDocument(css.CSS(`div::before { content: attr(RESULT, "none") }`))
+	html := ui.Div(ui.Attr("RESULT", "FAIL"))
+	exact := ui.Div(ui.Attr("RESULT", "PASS"), ui.ExactNames())
+	doc.Body().Append(html, exact)
+
+	doc.Layout(geom.V2(400, 300))
+
+	content, _ := css.ComputedPseudoValue(doc, html, "before", "content")
+	assert.Equal(t, `"none"`, content, "the capitals are not result")
+	content, _ = css.ComputedPseudoValue(doc, exact, "before", "content")
+	assert.Equal(t, `"PASS"`, content)
+	assert.True(t, exact.ExactNames())
+	assert.False(t, html.ExactNames())
+}
+
+func TestSayingTheCaseCountsRestylesTheElement(t *testing.T) {
+	t.Parallel()
+	doc := ui.NewDocument(css.CSS(`div::before { content: attr(RESULT, "none") }`))
+	div := ui.Div(ui.Attr("RESULT", "PASS"))
+	doc.Body().Append(div)
+	doc.Layout(geom.V2(400, 300))
+
+	div.SetExactNames(true)
+	doc.Layout(geom.V2(400, 300))
+
+	content, _ := css.ComputedPseudoValue(doc, div, "before", "content")
+	assert.Equal(t, `"PASS"`, content)
+}
