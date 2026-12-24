@@ -43,7 +43,7 @@ func TestTheShadowListsReadOnceAtParse(t *testing.T) {
 		d := declaration(t, text)
 		value, read := d.Specified()
 		require.True(t, read, text)
-		list := specifiedAs[[]specifiedShadow](t, value)
+		list := specifiedAs[[]values.Shadow](t, value)
 		require.Len(t, list, 1, text)
 		assert.Equal(t, values.ColourWritten, list[0].Colour.Kind, "a colour of the scheme waits for the element")
 	}

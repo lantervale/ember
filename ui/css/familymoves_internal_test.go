@@ -86,21 +86,21 @@ func TestContentReadsAnAttributeAndIsThenTheElementsOwn(t *testing.T) {
 	t.Parallel()
 	node := dom.NewNamedElement("div")
 	node.SetAttr("data-x", "seen")
-	shown := func(part specifiedContentPart) (string, bool) {
+	shown := func(part values.ContentPart) (string, bool) {
 		x := &ctx{c: computed.Blank(), node: node}
-		content := x.resolveContent(specifiedContent{
+		content := x.resolveContent(values.Content{
 			Kind:  computed.ContentItems,
-			Parts: []specifiedContentPart{part},
+			Parts: []values.ContentPart{part},
 		})
 
 		return content.Items[0].Text, x.perNode
 	}
 
-	text, own := shown(specifiedContentPart{Said: computed.ContentItem{Kind: computed.ContentString, Text: "a"}})
+	text, own := shown(values.ContentPart{Said: computed.ContentItem{Kind: computed.ContentString, Text: "a"}})
 	assert.Equal(t, "a", text)
 	assert.False(t, own, "a style that asks nothing is shared")
 
-	text, own = shown(specifiedContentPart{Kind: contentAttribute, Attribute: "data-x"})
+	text, own = shown(values.ContentPart{Kind: values.ContentAttribute, Attribute: "data-x"})
 	assert.Equal(t, "seen", text)
 	assert.True(t, own)
 }

@@ -7,13 +7,13 @@ import (
 )
 
 // layerSizesDeclared are the layers of background-size or mask-size.
-func layerSizesDeclared(sizes []specifiedLayerSize) string {
+func layerSizesDeclared(sizes []values.LayerSize) string {
 	return layersText(len(sizes), func(i int) string {
 		return layerSizeDeclared(sizes[i])
 	})
 }
 
-func layerSizeDeclared(s specifiedLayerSize) string {
+func layerSizeDeclared(s values.LayerSize) string {
 	switch s.Scale {
 	case computed.ScaleCover:
 		return kwCover
@@ -29,10 +29,10 @@ func layerSizeDeclared(s specifiedLayerSize) string {
 // the word of the axis's end (right, bottom): each an offset, after its end
 // where it is from there, the middle center: beside an offset from an end, Chrome
 // takes no percentage (right 6px 50%).
-func axisPositionsDeclared(end string) func(layers []specifiedAxisPosition) string {
-	middle := specifiedAxisPosition{Offset: values.NewSize(computed.Fixed, values.Pct(50))}
+func axisPositionsDeclared(end string) func(layers []values.AxisPosition) string {
+	middle := values.AxisPosition{Offset: values.NewSize(computed.Fixed, values.Pct(50))}
 
-	return func(layers []specifiedAxisPosition) string {
+	return func(layers []values.AxisPosition) string {
 		return layersText(len(layers), func(i int) string {
 			if layers[i] == middle {
 				return kwCenter

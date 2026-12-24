@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // ctx is one element's computation.
@@ -27,8 +28,8 @@ type ctx struct {
 	sized, lined, root bool
 	// inherited are the custom properties the element starts from.
 	inherited computed.Customs
-	trans     specifiedTransitions
-	anims     specifiedAnimations
+	trans     values.Transitions
+	anims     values.Animations
 	// over is what the element's animations set on its style; transit is
 	// the restyler's, for moving, which runs transitions when transits is
 	// set.
@@ -410,5 +411,5 @@ func (x *ctx) animations() {
 //
 //nolint:gochecknoglobals // worked out once
 var initialTransitions = sync.OnceValue(func() []computed.Transition {
-	return transitionList(&specifiedTransitions{})
+	return transitionList(&values.Transitions{})
 })

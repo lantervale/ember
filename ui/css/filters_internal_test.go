@@ -49,7 +49,7 @@ func TestTheFilterListsReadOnceAtParse(t *testing.T) {
 		d := declaration(t, text)
 		value, read := d.Specified()
 		require.True(t, read, text)
-		list := specifiedAs[[]specifiedFilter](t, value)
+		list := specifiedAs[[]values.Filter](t, value)
 		assert.NotEmpty(t, list, text)
 	}
 }

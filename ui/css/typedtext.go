@@ -64,11 +64,11 @@ func listDeclared(specified any) string {
 	switch value := specified.(type) {
 	case []computed.Easing:
 		return easingsDeclared(value)
-	case []specifiedTrack:
+	case []values.Track:
 		return tracksDeclared(value)
-	case []specifiedShadow:
+	case []values.Shadow:
 		return shadowsDeclared(value)
-	case []specifiedLayerSize:
+	case []values.LayerSize:
 		return layerSizesDeclared(value)
 	case []computed.BackgroundRepeat:
 		return tilingsDeclared(value)
@@ -487,7 +487,7 @@ func toleranceDeclared(s values.Tolerance) string {
 }
 
 // shadowsDeclared are the shadows of text-shadow or box-shadow, none for none.
-func shadowsDeclared(shadows []specifiedShadow) string {
+func shadowsDeclared(shadows []values.Shadow) string {
 	if len(shadows) == 0 {
 		return kwNone
 	}
@@ -505,7 +505,7 @@ func shadowsDeclared(shadows []specifiedShadow) string {
 
 // shadowDeclared is one shadow as Chrome orders it: its colour, unsaid when it is
 // currentcolor, its lengths, then inset.
-func shadowDeclared(s specifiedShadow) string {
+func shadowDeclared(s values.Shadow) string {
 	var parts []string
 	if s.Colour.Kind != values.ColourCurrent {
 		colour := colourDeclared(s.Colour)
@@ -582,7 +582,7 @@ func colorSchemeDeclared(s computed.ColorScheme) string {
 }
 
 // tracksDeclared are the sizes of grid tracks, side by side.
-func tracksDeclared(tracks []specifiedTrack) string {
+func tracksDeclared(tracks []values.Track) string {
 	written := make([]string, len(tracks))
 	for i, track := range tracks {
 		written[i] = trackDeclared(track)
@@ -595,7 +595,7 @@ func tracksDeclared(tracks []specifiedTrack) string {
 }
 
 // trackDeclared is one track's size, a minmax() where its bounds differ.
-func trackDeclared(t specifiedTrack) string {
+func trackDeclared(t values.Track) string {
 	lower, upper := sizeDeclared(t.Min), sizeDeclared(t.Max)
 	switch {
 	case lower == "" || upper == "":

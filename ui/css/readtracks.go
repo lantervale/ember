@@ -4,30 +4,31 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // readTrack reads one track size.
-func readTrack(c Component) specifiedTrack {
+func readTrack(c Component) values.Track {
 	if c.Kind == Function && strings.EqualFold(c.Text, "minmax") {
 		args := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
 		lower, _ := readLength(args[0][0])
 		upper, _ := readLength(args[1][0])
 
-		return specifiedTrack{Min: lower, Max: upper}
+		return values.Track{Min: lower, Max: upper}
 	}
 	l, _ := readLength(c)
 
-	return specifiedTrack{Min: l, Max: l}
+	return values.Track{Min: l, Max: l}
 }
 
 // readAutoTracks reads grid-auto-columns or grid-auto-rows: one track
 // size or more.
-func readAutoTracks(v []Component) ([]specifiedTrack, bool) {
+func readAutoTracks(v []Component) ([]values.Track, bool) {
 	if len(v) == 0 {
 		return nil, false
 	}
 
-	out := make([]specifiedTrack, len(v))
+	out := make([]values.Track, len(v))
 	for i, c := range v {
 		out[i] = readTrack(c)
 	}
@@ -37,12 +38,12 @@ func readAutoTracks(v []Component) ([]specifiedTrack, bool) {
 
 // readTrackList reads a track list: none, or track sizes, repeat()s and
 // line names.
-func readTrackList(v []Component) []specifiedTrackRepeat {
+func readTrackList(v []Component) []values.TrackRepeat {
 	if isWord(v[0], kwNone) {
 		return nil
 	}
 
-	var out []specifiedTrackRepeat
+	var out []values.TrackRepeat
 	var before []string
 	for _, c := range v {
 		switch {
@@ -50,7 +51,7 @@ func readTrackList(v []Component) []specifiedTrackRepeat {
 			before = lineNames(c)
 			continue
 		case c.Kind != Function || !strings.EqualFold(c.Text, kwRepeat):
-			out = append(out, specifiedTrackRepeat{Count: 1, Tracks: []specifiedTrack{readTrack(c)}, Before: before})
+			out = append(out, values.TrackRepeat{Count: 1, Tracks: []values.Track{readTrack(c)}, Before: before})
 			before = nil
 			continue
 		}
@@ -64,9 +65,9 @@ func readTrackList(v []Component) []specifiedTrackRepeat {
 
 // readRepeat reads one repeat(): its count, and its tracks with the line
 // names round them.
-func readRepeat(c Component, before []string) specifiedTrackRepeat {
+func readRepeat(c Component, before []string) values.TrackRepeat {
 	args := items(c.Args)
-	r := specifiedTrackRepeat{Count: int(args[0].Num), Repeated: true, Before: before}
+	r := values.TrackRepeat{Count: int(args[0].Num), Repeated: true, Before: before}
 	switch {
 	case isWord(args[0], "auto-fill"):
 		r.Count = computed.AutoFill
@@ -93,15 +94,15 @@ func readRepeat(c Component, before []string) specifiedTrackRepeat {
 }
 
 // readTemplate reads grid-template-columns or -rows.
-func readTemplate(v []Component) (specifiedTemplate, bool) {
+func readTemplate(v []Component) (values.Template, bool) {
 	if len(v) == 0 {
-		return specifiedTemplate{}, false
+		return values.Template{}, false
 	}
 	if isWord(v[0], kwSubgrid) {
-		return specifiedTemplate{Subgrid: true, Lines: subgridNames(v[1:])}, true
+		return values.Template{Subgrid: true, Lines: subgridNames(v[1:])}, true
 	}
 
-	return specifiedTemplate{Tracks: readTrackList(v)}, true
+	return values.Template{Tracks: readTrackList(v)}, true
 }
 
 // subgridNames are a subgrid's names of its lines, an entry a bracket or a
@@ -149,29 +150,29 @@ func numberMaths(c Component) bool {
 // readImageWidths reads one to four image widths into the four sides, as
 // the margins' shorthand assigns them; a math function of numbers is a
 // number of border widths, as a bare number is.
-func readImageWidths(v []Component) ([4]specifiedImageWidth, bool) {
+func readImageWidths(v []Component) ([4]values.ImageWidth, bool) {
 	if len(v) == 0 || len(v) > 4 {
-		return [4]specifiedImageWidth{}, false
+		return [4]values.ImageWidth{}, false
 	}
 
-	w := make([]specifiedImageWidth, 0, len(v))
+	w := make([]values.ImageWidth, 0, len(v))
 	for _, c := range v {
 		switch {
 		case isWord(c, "auto"):
-			w = append(w, specifiedImageWidth{Auto: true})
+			w = append(w, values.ImageWidth{Auto: true})
 		case c.Kind == Number:
-			w = append(w, specifiedImageWidth{Times: true, Value: float32(c.Num)})
+			w = append(w, values.ImageWidth{Times: true, Value: float32(c.Num)})
 		case c.Kind == Percentage:
-			w = append(w, specifiedImageWidth{Pct: true, Value: float32(c.Num)})
+			w = append(w, values.ImageWidth{Pct: true, Value: float32(c.Num)})
 		case numberMaths(c):
 			d, _ := parseDim(c)
-			w = append(w, specifiedImageWidth{Times: true, Math: &d})
+			w = append(w, values.ImageWidth{Times: true, Math: &d})
 		default:
 			l, _ := readLength(c)
-			w = append(w, specifiedImageWidth{Length: l})
+			w = append(w, values.ImageWidth{Length: l})
 		}
 	}
 	pick := [4][4]int{{0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}}[len(w)-1]
 
-	return [4]specifiedImageWidth{w[pick[0]], w[pick[1]], w[pick[2]], w[pick[3]]}, true
+	return [4]values.ImageWidth{w[pick[0]], w[pick[1]], w[pick[2]], w[pick[3]]}, true
 }

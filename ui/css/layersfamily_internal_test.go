@@ -227,7 +227,7 @@ func TestALayersEndEdgeIsReadWithNothingOfTheElement(t *testing.T) {
 	read, ok := readAxisPosition(items(componentsOf("right 2em")))
 	require.True(t, ok)
 
-	assert.Equal(t, specifiedAxisPosition{
+	assert.Equal(t, values.AxisPosition{
 		Offset:  values.NewSize(computed.Fixed, values.Ems(2)),
 		FromEnd: true,
 	}, read)
