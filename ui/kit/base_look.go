@@ -50,10 +50,10 @@ func baseLook() []rule {
 			"border-color: var(--accent-color)",
 			"color: var(--window-color)",
 		),
-		on(toggle,
-			"border: 0",
-			"background-color: #3a332c",
-			"color: #f4ede4",
+		typed(toggle,
+			style.Border(style.Px(0), style.BorderNone, style.CurrentColor),
+			style.BackgroundColor(style.Hex("#3a332c")),
+			style.Color(style.Hex("#f4ede4")),
 		),
 		on(toggle.Checked(),
 			"background-color: var(--accent-color)",
@@ -71,6 +71,6 @@ func baseLook() []rule {
 
 		// Controls sharing a row are one height (kit's TestKitPagesLineUp checks it); a control, or a
 		// row of them, keeping its own height carries class "own-height".
-		on(selector.Class("own-height")),
+		typed(selector.Class("own-height")),
 	}
 }
