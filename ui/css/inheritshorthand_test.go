@@ -14,10 +14,10 @@ button, .row { font: inherit }
 	tr := NewTransitions()
 	tr.Compute(root, sheets)
 
-	was := tr.computed
+	was := tr.Restyled()
 	menu.SetAttr("class", "menu open")
 	tr.Compute(root, sheets)
-	if got := tr.computed - was; got != 1 {
+	if got := tr.Restyled() - was; got != 1 {
 		t.Errorf("a background under font: inherit restyled %d elements, want the menu alone", got)
 	}
 

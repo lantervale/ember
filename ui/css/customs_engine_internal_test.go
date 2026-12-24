@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/selector"
@@ -16,17 +17,28 @@ import (
 type typedCustoms struct{}
 
 func (typedCustoms) declared(
-	_ answers,
+	on answers,
 	decls []*Declaration,
 	_ fontDeclarations,
 	inherited computed.Customs,
 ) (computed.Customs, fontReads) {
 	edit := inherited.Edit(len(decls))
 	for _, d := range decls {
-		edit.Set(d.Name(), computed.Custom{Value: d.Source()})
+		value := d.Source()
+		if own, reads := value.(ownValue); reads {
+			on.alone()
+			value = own.value
+		}
+		edit.Set(d.Name(), computed.Custom{Value: value})
 	}
 
 	return edit.Customs(), fontReads{}
+}
+
+// ownValue is a custom property's value that reads the element it is on, as
+// attr() does: the worker says so, and the element holds a map of its own.
+type ownValue struct {
+	value any
 }
 
 // withTypedCustoms has the customs worked out by typedCustoms for the test.
@@ -156,4 +168,41 @@ func TestTypedCustomsAreReadByTheLateValues(t *testing.T) {
 	tr.Compute(root, sheets)
 
 	srgbNear(t, "the item's border after the change, the new tone", styleOf(item).BorderColor.Top, [4]float32{0, 1, 0, 1})
+}
+
+// Elements setting the same custom properties under one parent hold one map,
+// found once for the second; one whose value reads the element holds its own.
+func TestElementsSettingTheSameCustomPropertiesHoldOneMap(t *testing.T) {
+	withTypedCustoms(t)
+	item := func(classes ...string) *dom.Node {
+		n := with(el(dom.Li, "", append([]string{"item"}, classes...)...), dom.NewText("x"))
+		n.SetAttr("lang", "en")
+
+		return n
+	}
+	a, b, read := item(), item(), item("read")
+	list := with(el(dom.Ul, "list"), a, b, read)
+	root := page(list)
+	sheet, _ := SheetOf("customs",
+		style.Rule(selector.ID("list"), custom("--base", style.Px(4))),
+		style.Rule(selector.Class("item"), custom("--step", style.Px(8))),
+		style.Rule(selector.Class("read"), custom("--n", ownValue{value: 7})),
+	)
+	tr := NewTransitions()
+	tr.BrowserSheets()
+	tr.SetMedia(conditions.Media{Width: 1280, Height: 800, Resolution: 1})
+	tr.Compute(root, []*rules.Sheet{sheet})
+
+	if styleOf(a).Customs.Identity() != styleOf(b).Customs.Identity() {
+		t.Error("the two items alike hold two maps")
+	}
+	if styleOf(read).Customs.Identity() == styleOf(a).Customs.Identity() {
+		t.Error("the item reading itself shares a map")
+	}
+	if held, _ := styleOf(read).Customs.Get("--n"); held.Value != any(7) {
+		t.Errorf("the reading item's --n is %v, want 7", held.Value)
+	}
+	if tr.vars.hits != 1 {
+		t.Errorf("%d maps shared, want 1", tr.vars.hits)
+	}
 }

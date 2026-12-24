@@ -5,6 +5,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func registering(t *testing.T, text string) *Sheet {
@@ -52,10 +55,10 @@ func TestRegisteringBeforeAnySheetKeepsTheDefinition(t *testing.T) {
 	t.Parallel()
 	tr := NewTransitions()
 
-	require.NoError(t, DefineProperty(tr, PropertyDefinition{Name: "--gap", Syntax: "<length>", Initial: "0px"}))
-	assert.Nil(t, tr.env.props, "no sheets yet, no registry")
-
+	require.NoError(t, DefineProperty(tr, PropertyDefinition{Name: "--gap", Syntax: "<length>", Initial: "3px"}))
 	tr.SetSheets(nil)
-	require.NotNil(t, tr.env.props)
-	assert.True(t, tr.env.props.registered("--gap"))
+	box := el(dom.Div, "box")
+	tr.Compute(page(box), []*Sheet{sheet(t, `#box { width: var(--gap) }`)})
+
+	assert.Equal(t, computed.Px(3), styleOf(box).Size.Width, "the definition's initial value is read")
 }

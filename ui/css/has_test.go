@@ -329,10 +329,10 @@ func TestAChangeHasReadsRestylesOnlyItsAnchors(t *testing.T) {
 		sheets := []*Sheet{sheet(t, c.src)}
 		tr.Compute(root, sheets)
 		for _, on := range []bool{true, false} {
-			was := tr.computed
+			was := tr.Restyled()
 			item.SetState(dom.Hover, on)
 			tr.Compute(root, sheets)
-			if got := tr.computed - was; got != c.want {
+			if got := tr.Restyled() - was; got != c.want {
 				t.Errorf("%s, hover %v: %d elements restyled, want %d", c.name, on, got, c.want)
 			}
 		}

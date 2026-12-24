@@ -222,8 +222,9 @@ func TestSharedSubstitutedValuesComputeWhatAFreshRestyleDoes(t *testing.T) {
 
 // Elements setting the same custom properties under one parent hold one
 // map; one whose value reads the element (attr()) or a registered
-// property holds its own.
-func TestElementsSettingTheSameCustomPropertiesHoldOneMap(t *testing.T) {
+// property holds its own (that the map is found once is the engine's
+// TestElementsSettingTheSameCustomPropertiesHoldOneMap on typed customs).
+func TestElementsSettingTheSameCustomPropertiesHoldTheirMaps(t *testing.T) {
 	item := func(classes ...string) *dom.Node {
 		return with(el(dom.Li, "", append([]string{"item"}, classes...)...), dom.NewText("x"))
 	}
@@ -235,7 +236,7 @@ func TestElementsSettingTheSameCustomPropertiesHoldOneMap(t *testing.T) {
 	for _, n := range []*dom.Node{a, b, read, registered} {
 		n.SetAttr("lang", "en")
 	}
-	_, tr := cachedPage(t, `
+	cachedPage(t, `
 @property --size {
 	syntax: "<length>";
 	inherits: false;
@@ -276,9 +277,6 @@ func TestElementsSettingTheSameCustomPropertiesHoldOneMap(t *testing.T) {
 			customTextOf(styleOf(a), "--step"),
 			customTextOf(styleOf(read), "--n"),
 			customTextOf(styleOf(registered), "--size"))
-	}
-	if tr.vars.hits != 1 {
-		t.Errorf("%d maps shared, want 1", tr.vars.hits)
 	}
 }
 
