@@ -33,7 +33,7 @@ The files are those of `ui/css` today. At the cut the engine's go to a package u
 
 **Reading a value back**, for the inspector or a tactic, goes through one type, `elementRead` (#1174). It places a value in the element's style and gives the result. The engine's working context stays private.
 
-**The contract is these 38 names of the engine, and no other.** A test compares them with what the language names in the code: one more is a widening of the border and is agreed here first, one that is gone leaves the table. A method is written after its type; the methods of an interface count with it.
+**The contract is these 38 names of the engine, and no other.** A test holds the list of `tools/cssmap` to this table, and `go run ./tools/cssmap -contract` counts what else the language names of the engine, which must reach zero before the cut. One name more is a widening of the border and is agreed here first; one that is gone leaves the table. A method is written after its type; the methods of an interface count with it.
 
 | Group | Names the language uses | For |
 | --- | --- | --- |
