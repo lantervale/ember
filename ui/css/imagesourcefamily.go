@@ -15,16 +15,15 @@ type sourceImage struct {
 	inherit func(dst, src *computed.Computed)
 }
 
-// lateProp is d met with its language l, in the table's shape: the image
-// worked out, its text written as l says, settled late on the element where
-// its value is read through variables.
-func (d sourceImage) lateProp(l imageLanguage) prop {
+// engine is d as the table holds it: the image worked out, its text written by
+// text, the language's.
+func (d sourceImage) engine(text imageText) engineProp {
 	each := func(x *ctx, s specifiedImage) computed.Image {
 		if d.schemed {
 			s = x.schemed(s)
 		}
 		img := d.resolve(x, s)
-		img.Text = l.text(x, s)
+		img.Text = text(x, s)
 
 		return img
 	}
@@ -34,14 +33,14 @@ func (d sourceImage) lateProp(l imageLanguage) prop {
 		store:   d.store,
 		inherit: d.inherit,
 		anim:    anim{kind: discrete},
-	}.lateProp(l.image)
+	}.engine()
 }
 
 // borderImageSourceProp is border-image-source: a picture by its address,
 // or a gradient, kept as a background image's is, read in the element's
 // scheme. A border image is cut from a picture: an image() of a colour is
 // the composed picture of that colour, by its address.
-func borderImageSourceProp() prop {
+func borderImageSourceProp() engineProp {
 	get := func(c *computed.Computed) *computed.Image { return &c.OwnRare().BorderImage }
 	resolve := func(x *ctx, s specifiedImage) computed.Image {
 		img := x.resolveImage(s)
@@ -60,12 +59,12 @@ func borderImageSourceProp() prop {
 	}
 
 	return sourceImage{schemed: true, resolve: resolve, store: store, inherit: inherit}.
-		lateProp(imagesRead(reads(readSourceImage)))
+		engine((*ctx).imageTextOf)
 }
 
 // maskBorderSourceProp is mask-border-source: the image's address and its
 // text, the image as written, never in the element's scheme.
-func maskBorderSourceProp() prop {
+func maskBorderSourceProp() engineProp {
 	get := func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBorder.Image }
 	resolve := func(x *ctx, s specifiedImage) computed.Image {
 		return computed.Image{Source: x.sourceAddress(s)}
@@ -79,14 +78,14 @@ func maskBorderSourceProp() prop {
 	}
 
 	return sourceImage{resolve: resolve, store: store, inherit: inherit}.
-		lateProp(imagesRead(reads(readSourceAsWritten)))
+		engine((*ctx).imageTextOf)
 }
 
 // maskBoxSourceProp is -webkit-mask-box-image-source: a picture's address.
-func maskBoxSourceProp() prop {
+func maskBoxSourceProp() engineProp {
 	get := func(c *computed.Computed) *string { return &c.OwnRare().MaskBoxImage.Image.Source }
 
-	return onElement(get, readSourceAsWritten, (*ctx).sourceAddress, flips[string]())
+	return describedOn(get, (*ctx).sourceAddress, flips[string]()).engine()
 }
 
 // listImage is list-style-image computed: the marker's picture by its
@@ -98,7 +97,7 @@ type listImage struct {
 
 // listStyleImageProp is list-style-image: none, a gradient the marker
 // shows, or a picture by its address.
-func listStyleImageProp() prop {
+func listStyleImageProp() engineProp {
 	resolve := func(x *ctx, s specifiedImage) listImage {
 		switch s.Kind {
 		case imgNone:
@@ -119,7 +118,7 @@ func listStyleImageProp() prop {
 
 	return describedFlagged[specifiedImage, listImage]{
 		resolve: resolve, store: store, inherit: inherit, anim: anim{kind: discrete},
-	}.lateProp(reads(readSourceAsWritten))
+	}.engine()
 }
 
 // sourceAddress is an image as an address for the places that keep one: a
@@ -155,7 +154,7 @@ func (x *ctx) imageFunctionAddress(fn *specifiedImageFn) string {
 // sliceProp is a slice longhand, border-image-slice's or a mask border's:
 // its sides and its fill, stored in the image get reads, moving side by
 // side while the fill holds, flipping with it.
-func sliceProp(get func(*computed.Computed) *computed.Image) prop {
+func sliceProp(get func(*computed.Computed) *computed.Image) engineProp {
 	sides := func(c *computed.Computed) *computed.Sides[computed.ImageSlice] { return &get(c).Slice }
 	resolve := func(_ *ctx, s specifiedImageSlice) specifiedImageSlice { return s }
 	store := func(c *computed.Computed, s specifiedImageSlice) {
@@ -166,21 +165,21 @@ func sliceProp(get func(*computed.Computed) *computed.Image) prop {
 		to, from := get(dst), get(src)
 		to.Slice, to.Fill = from.Slice, from.Fill
 	}
-	moving := filled(get, prop{anim: imageSlices.on(sides)}).anim
+	moving := filled(get, imageSlices.on(sides))
 
 	return describedFlagged[specifiedImageSlice, specifiedImageSlice]{
 		resolve: resolve, store: store, inherit: inherit, anim: moving,
-	}.lateProp(reads(readImageSlice))
+	}.engine()
 }
 
-func borderImageSliceProp() prop {
+func borderImageSliceProp() engineProp {
 	return sliceProp(func(c *computed.Computed) *computed.Image { return &c.OwnRare().BorderImage })
 }
 
-func maskBorderSliceProp() prop {
+func maskBorderSliceProp() engineProp {
 	return sliceProp(func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBorder.Image })
 }
 
-func maskBoxSliceProp() prop {
+func maskBoxSliceProp() engineProp {
 	return sliceProp(func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBoxImage.Image })
 }

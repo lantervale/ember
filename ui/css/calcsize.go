@@ -209,12 +209,8 @@ func lerpSizes(a, b computed.Length, t float32, keywords bool) (computed.Length,
 
 // sizeProp is a size longhand that interpolates through calc-size(), a
 // keyword as the interpolate-size of the style it moves to allows.
-func sizeProp(get func(*computed.Computed) *computed.Length) prop {
-	return sizeAnimated(lengthField(get, sizeLength), get)
-}
-
-// sizeAnimated has p, a size longhand get reads, interpolate through calc-size().
-func sizeAnimated(p prop, get func(*computed.Computed) *computed.Length) prop {
+func sizeProp(get func(*computed.Computed) *computed.Length) engineProp {
+	p := describedLength(get, sizeLength).engine()
 	p.anim.lerp = func(dst, a, b *computed.Computed, t float32) bool {
 		v, ok := lerpSizes(*get(a), *get(b), t, b.KeywordSizes)
 		if ok {
@@ -229,6 +225,7 @@ func sizeAnimated(p prop, get func(*computed.Computed) *computed.Length) prop {
 		}
 		return ok
 	}
+
 	return p
 }
 

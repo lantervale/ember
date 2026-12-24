@@ -87,7 +87,7 @@ func typedValueText(d *Declaration) string {
 	}
 
 	specified, read := d.Specified()
-	write := props[d.Name()].write
+	write := languageProps[d.Name()].write
 	if !read || write == nil {
 		return ""
 	}
@@ -222,15 +222,24 @@ func (d *draft) lateOnce() any {
 		return nil
 	}
 	if _, shorthand := shorthands[d.name]; shorthand {
-		return lateShorthand(d.name, d.value)
+		return lateShorthand(d.name, d.writtenName(), d.value)
 	}
 
-	entry, described := props[d.name]
+	entry, described := languageProps[d.name]
 	if !described || entry.late == nil || d.flow {
 		return nil
 	}
 
-	return entry.late(d.name, d.value)
+	return entry.late(d.name, d.writtenName(), d.value)
+}
+
+// writtenName is the property's name as written, a logical one's too.
+func (d *draft) writtenName() string {
+	if d.logical != "" {
+		return d.logical
+	}
+
+	return d.name
 }
 
 // readOnce is what the described longhand d names reads of vals, when nothing
@@ -290,7 +299,7 @@ func readShare(name string, share []Component) (any, bool) {
 // readLonghand is what the longhand name reads of vals, given without
 // whitespace; false for a keyword of the cascade and for no value.
 func readLonghand(name string, vals []Component) (any, bool) {
-	entry, described := props[name]
+	entry, described := languageProps[name]
 	if !described || entry.read == nil {
 		return nil, false
 	}

@@ -24,7 +24,7 @@ func TestALonghandOfTheElementIsReadThenResolvedOnIt(t *testing.T) {
 	assert.InDelta(t, 10, x.resolveLength(value).Px, 1e-6, "its em waiting for the element")
 	assert.Equal(t, computed.Spacing{Px: 10}, d.resolve(x, value), "resolved in the element's font size")
 
-	p := onElement(spacing, one(readLength), (*ctx).resolveSpacing, textSpacings)
+	p := met(d.engine(), reads(one(readLength)).prop())
 	p.readAndPlace(x, []Component{component(t, "letter-spacing: 0.5em")})
 	assert.Equal(t, computed.Spacing{Px: 10}, x.c.LetterSpacing, "the table's entry is the described one")
 	assert.True(t, p.anim.moves(), "a spacing interpolates")

@@ -24,7 +24,7 @@ func TestALonghandsLanguageReadsAndWritesWhatTheEngineResolves(t *testing.T) {
 	assert.Equal(t, computed.BorderBox, value)
 	assert.Equal(t, "border-box", l.write(value), "written as its word")
 
-	p := d.lateProp(l)
+	p := met(d.engine(), l.prop())
 	x := &ctx{c: computed.Blank()}
 	p.place(x, value)
 	assert.Equal(t, computed.BorderBox, x.c.BoxSizing, "placed through the engine's half")
@@ -64,7 +64,7 @@ func TestSettingFromTokensIsReadingThenPlacing(t *testing.T) {
 		store:   func(c *computed.Computed) *int { return &c.ZIndex },
 		how:     flips[int](),
 	}
-	p := e.prop(reads(read))
+	p := met(e.engine(), reads(read).prop())
 
 	set := &ctx{c: computed.Blank()}
 	p.readAndPlace(set, []Component{{}, {}, {}})
@@ -93,16 +93,17 @@ func TestAMovingValueIsWrittenByTheLanguage(t *testing.T) {
 		return decimal(float32(n) * 10)
 	})
 	x.c.ZIndex = 3
-	assert.Equal(t, "30", counted.prop(tens).anim.text(x.c), "written as its language says")
-	assert.Nil(t, counted.prop(reads(read)).anim.text, "an int alone says nothing")
+	assert.Equal(t, "30", met(counted.engine(), tens.prop()).writtenMoving(x.c), "written as its language says")
+	assert.Empty(t, met(counted.engine(), reads(read).prop()).writtenMoving(x.c), "an int alone says nothing")
 
 	width := func(c *computed.Computed) *computed.Length { return &c.Size.Width }
 	x.c.Size.Width = computed.Length{Kind: computed.Fixed, Px: 12}
-	assert.Equal(t, "12px", describedLength(width, sizeLength).prop(lengthLanguage()).anim.text(x.c),
+	assert.Equal(t, "12px", met(describedLength(width, sizeLength).engine(), lengthLanguage().prop()).writtenMoving(x.c),
 		"a length is written as one by its type")
 
 	words := map[string]computed.BoxSizing{"border-box": computed.BorderBox, "content-box": computed.ContentBox}
 	sizing := func(c *computed.Computed) *computed.BoxSizing { return &c.BoxSizing }
 	x.c.BoxSizing = computed.ContentBox
-	assert.Equal(t, "content-box", keyword(sizing, words).anim.text(x.c), "a keyword as its one word")
+	keyword := met(describedKeyword(sizing).engine(), keywords(words).prop())
+	assert.Equal(t, "content-box", keyword.writtenMoving(x.c), "a keyword as its one word")
 }

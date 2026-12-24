@@ -1282,6 +1282,27 @@ var transformArity = map[string][2]int{
 	fnPerspective: {1, 1}, fnMatrix3D: {16, 16},
 }
 
+// transformArg is what the argument at place i of the transform function
+// name takes.
+func transformArg(name string, i int) term {
+	switch {
+	case name == fnTranslateZ, name == fnTranslate3D && i == 2:
+		return length
+	case strings.HasPrefix(name, "translate"):
+		return lengthPercent
+	case strings.HasPrefix(name, "scale"):
+		return dimTerm(allowNumber | allowPercent | noLength)
+	case name == fnMatrix, name == fnMatrix3D, name == fnRotate3D && i < 3:
+		return dimTerm(allowNumber | noLength)
+	case name == fnPerspective:
+		return either(words(kwNone), dimTerm(nonNegative))
+	}
+	return func(c Component) error {
+		_, err := angle(c)
+		return err
+	}
+}
+
 func checkTransform(v []Component) error {
 	if len(v) == 1 && isWord(v[0], kwNone) {
 		return nil

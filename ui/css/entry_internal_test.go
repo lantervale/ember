@@ -76,7 +76,7 @@ func TestAReadLengthResolvesOnTheElement(t *testing.T) {
 }
 
 func TestWidthIsReadThenResolvedAndStored(t *testing.T) {
-	p := props["width"]
+	p := bothHalves["width"]
 	x := &ctx{c: computed.Blank(), em: 10}
 
 	p.readAndPlace(x, []Component{component(t, "width: 3em")})
@@ -101,7 +101,7 @@ func TestADescribedLonghandStoresWhatItReadAsTheTableDid(t *testing.T) {
 		store:   func(c *computed.Computed) *int { return &c.ZIndex },
 		how:     flips[int](),
 	}
-	p := e.prop(reads(read))
+	p := met(e.engine(), reads(read).prop())
 	x := &ctx{c: computed.Blank()}
 	x.c.ZIndex = 7
 

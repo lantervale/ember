@@ -154,7 +154,7 @@ func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 			x.reset(l)
 		}
 	default:
-		l.prop.readAndPlace(x, v)
+		x.placeRead(l, v)
 	}
 }
 
@@ -308,7 +308,7 @@ func (x *ctx) reset(l *longhand) {
 // style it computes to, or as declared where its writer cannot write it.
 func (x *ctx) fromStyle(name string, v []Component) string {
 	i := orderIndex[name]
-	longhands[i].prop.readAndPlace(x, v)
+	x.placeRead(&longhands[i], v)
 	write := movingText[name]
 	text := write(x.c)
 	if text == "" {

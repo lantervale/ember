@@ -14,7 +14,7 @@ func TestASizeInterpolatesByTheInterpolateSizeOfTheStyleItMovesTo(t *testing.T) 
 	keywords.Size.Width = computed.Length{Kind: computed.Auto}
 	numeric := computed.Blank()
 	numeric.Size.Width = computed.Px(50)
-	lerp := props["width"].anim.lerp
+	lerp := bothHalves["width"].anim.lerp
 
 	dst := computed.Blank()
 	assert.False(t, lerp(dst, keywords, numeric, 0.5), "to a style of numeric-only, auto flips")

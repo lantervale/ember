@@ -26,54 +26,39 @@ func animationTimes[T any](list func(x *ctx) *[]T) timed[T] {
 	return timed[T]{list: list, inherit: inherit}
 }
 
-// lateProp is d met with its language l, in the table's shape, settled late on
-// the element where its value is read through variables, as described.lateProp
-// is.
-func (d timed[T]) lateProp(l language[[]T]) prop {
+// engine is d as the table holds it, as described.engine is.
+func (d timed[T]) engine() engineProp {
 	place := func(x *ctx, entries []T) {
 		*d.list(x) = entries
 	}
-	p := prop{
+
+	return engineProp{
 		inherit: d.inherit,
 		anim:    anim{kind: still},
-		read:    l.readAny(),
 		place:   placing(place),
+		settle:  settlesTo[[]T],
 	}
-
-	return withLate(p, l.read)
 }
 
 // timesProps are the longhands of transition and animation.
-func timesProps() map[string]prop {
-	return map[string]prop{
-		propTransitionProperty: transitionTimes(func(x *ctx) *[]string { return &x.trans.Properties }).
-			lateProp(entriesOf(readTransitionTarget)),
-		propTransitionDuration: transitionTimes(func(x *ctx) *[]float32 { return &x.trans.Durations }).
-			lateProp(entriesOf(readTime)),
-		propTransitionTiming: transitionTimes(func(x *ctx) *[]computed.Easing { return &x.trans.Easings }).
-			lateProp(entriesOf(readEasing)),
-		propTransitionDelay: transitionTimes(func(x *ctx) *[]float32 { return &x.trans.Delays }).
-			lateProp(entriesOf(readTime)),
-		propTransitionBehavior: transitionTimes(func(x *ctx) *[]bool { return &x.trans.Discrete }).
-			lateProp(entriesOf(readDiscrete)),
-		propAnimationName: animationTimes(func(x *ctx) *[]specifiedAnimationName { return &x.anims.Names }).
-			lateProp(entriesOf(readAnimationName)),
-		propAnimationDuration: animationTimes(func(x *ctx) *[]float32 { return &x.anims.Durations }).
-			lateProp(entriesOf(readTime)),
-		propAnimationTiming: animationTimes(func(x *ctx) *[]computed.Easing { return &x.anims.Easings }).
-			lateProp(entriesOf(readEasing)),
-		propAnimationDelay: animationTimes(func(x *ctx) *[]float32 { return &x.anims.Delays }).
-			lateProp(entriesOf(readTime)),
-		propAnimationCount: animationTimes(func(x *ctx) *[]float32 { return &x.anims.Iterations }).
-			lateProp(entriesOf(readIterations)),
-		propAnimationDir: animationTimes(func(x *ctx) *[]computed.AnimationDirection { return &x.anims.Directions }).
-			lateProp(entriesOf(readPlayDirection)),
-		propAnimationFill: animationTimes(func(x *ctx) *[]computed.AnimationFill { return &x.anims.Fills }).
-			lateProp(entriesOf(readFill)),
-		propAnimationPlay: animationTimes(func(x *ctx) *[]bool { return &x.anims.Paused }).
-			lateProp(entriesOf(readPaused)),
-		propAnimationComposition: animationTimes(func(x *ctx) *[]computed.Composite { return &x.anims.Composites }).
-			lateProp(entriesOf(readComposite)),
+func timesProps() map[string]engineProp {
+	return map[string]engineProp{
+		propTransitionProperty: transitionTimes(func(x *ctx) *[]string { return &x.trans.Properties }).engine(),
+		propTransitionDuration: transitionTimes(func(x *ctx) *[]float32 { return &x.trans.Durations }).engine(),
+		propTransitionTiming:   transitionTimes(func(x *ctx) *[]computed.Easing { return &x.trans.Easings }).engine(),
+		propTransitionDelay:    transitionTimes(func(x *ctx) *[]float32 { return &x.trans.Delays }).engine(),
+		propTransitionBehavior: transitionTimes(func(x *ctx) *[]bool { return &x.trans.Discrete }).engine(),
+		propAnimationName:      animationTimes(func(x *ctx) *[]specifiedAnimationName { return &x.anims.Names }).engine(),
+		propAnimationDuration:  animationTimes(func(x *ctx) *[]float32 { return &x.anims.Durations }).engine(),
+		propAnimationTiming:    animationTimes(func(x *ctx) *[]computed.Easing { return &x.anims.Easings }).engine(),
+		propAnimationDelay:     animationTimes(func(x *ctx) *[]float32 { return &x.anims.Delays }).engine(),
+		propAnimationCount:     animationTimes(func(x *ctx) *[]float32 { return &x.anims.Iterations }).engine(),
+		propAnimationDir: animationTimes(func(x *ctx) *[]computed.AnimationDirection {
+			return &x.anims.Directions
+		}).engine(),
+		propAnimationFill:        animationTimes(func(x *ctx) *[]computed.AnimationFill { return &x.anims.Fills }).engine(),
+		propAnimationPlay:        animationTimes(func(x *ctx) *[]bool { return &x.anims.Paused }).engine(),
+		propAnimationComposition: animationTimes(func(x *ctx) *[]computed.Composite { return &x.anims.Composites }).engine(),
 	}
 }
 

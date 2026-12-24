@@ -3,24 +3,10 @@ package css
 
 import (
 	"slices"
-	"sync"
 
 	"github.com/lantervale/ember/internal/counterstyles"
 	"github.com/lantervale/ember/internal/rules"
 )
-
-//nolint:gochecknoglobals // the predefined styles, read once
-var predefinedOnce = sync.OnceValue(func() *counterstyles.Set {
-	s, _ := Parse(predefinedSheet, predefinedStyles)
-	rules := make([]*counterstyles.Rule, len(s.CounterStyles))
-	for i, cs := range s.CounterStyles {
-		rules[i] = cs.Rule
-	}
-
-	return counterstyles.NewSet(nil, rules...)
-})
-
-func predefined() *counterstyles.Set { return predefinedOnce() }
 
 // counterStylesOn says, rule by rule, which @counter-style rules of
 // sheets stand in @media rules that hold for m; nil when none stands in
@@ -50,10 +36,10 @@ func authorStyles(sheets []*Sheet, m Media) *counterstyles.Set {
 		}
 	}
 	if len(rules) == 0 {
-		return predefined()
+		return counterstyles.Predefined()
 	}
 
-	return counterstyles.NewSet(predefined(), rules...)
+	return counterstyles.NewSet(counterstyles.Predefined(), rules...)
 }
 
 func counterStyleHolds(s *Sheet, cs rules.SheetCounterStyle, m Media) bool {

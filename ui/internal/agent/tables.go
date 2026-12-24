@@ -257,7 +257,7 @@ func frameOf(value string) (sides, bool) {
 // borderWidth is a border attribute in pixels: the whole number it starts with, 1
 // without one.
 func borderWidth(value string) float64 {
-	width, given := LeadingInteger(value)
+	width, given := leadingInteger(value)
 	if !given {
 		return 1
 	}

@@ -4,6 +4,7 @@ import (
 	"maps"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/counterstyles"
 )
 
 // What the chrome suite (package css_test) asks Chrome about.
@@ -116,7 +117,7 @@ func ClipCSS(c computed.ClipRect) string { return clipRectValue(c) }
 
 // Represent is n written in the predefined counter style name, or in
 // its fallback.
-func Represent(name string, n int) string { return predefined().Represent(name, n) }
+func Represent(name string, n int) string { return counterstyles.Predefined().Represent(name, n) }
 
 // SelectorText is s as CSSOM writes it.
 func SelectorText(s Selector) string { return selectorWritten(s) }

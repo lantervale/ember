@@ -50,7 +50,7 @@ func TestTheNamingLonghandsAreReadThenResolvedAndStored(t *testing.T) {
 
 	x := &ctx{c: computed.Blank()}
 	assert.Equal(t, marks, quotes.resolve(x, marks), "the value is its own computed value")
-	p := quotesProp()
+	p := bothHalves["quotes"]
 	p.readAndPlace(x, namesValue(t, "quotes: none"))
 	assert.True(t, x.c.QuotesNone, "the table's entry is the described one")
 	assert.Nil(t, x.c.Quotes)
@@ -86,7 +86,7 @@ func TestANamingValuePlacedIsTheValueSet(t *testing.T) {
 		}
 	}
 	for name, values := range forms {
-		p := props[name]
+		p := bothHalves[name]
 		assert.Equal(t, discrete, p.anim.kind, name)
 		for _, value := range values {
 			v := namesValue(t, name+": "+value)

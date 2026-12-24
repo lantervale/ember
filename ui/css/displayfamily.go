@@ -21,11 +21,6 @@ func describedDisplay() describedFlagged[values.Display, values.Display] {
 	}
 }
 
-// displayProp is display's entry of the table, the described one.
-func displayProp() prop {
-	return describedDisplay().lateProp(reads(one(readDisplay)))
-}
-
 // storeDisplay writes d into the seven fields of c.
 func storeDisplay(c *computed.Computed, d values.Display) {
 	parts := d.Parts()

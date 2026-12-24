@@ -15,7 +15,7 @@ import (
 
 // lengthLonghands are the length longhands of the table beside width, the
 // sides, the gaps and the sizes among them: every one built with
-// lengthField, which TestTheLengthLonghandsAreThese holds.
+// lengthLanguage, which TestTheLengthLonghandsAreThese holds.
 //
 //nolint:gochecknoglobals // a test corpus
 var lengthLonghands = []string{
@@ -29,14 +29,14 @@ var lengthLonghands = []string{
 	"height", "min-width", "min-height", "max-width", "max-height", "flex-basis",
 }
 
-// elementLengths are the lengths of the element (onElement over readLength,
+// elementLengths are the lengths of the element (describedOn over readLength,
 // lateelement_internal_test.go) whose late value is a width's kind too.
 //
 //nolint:gochecknoglobals // a test corpus
 var elementLengths = []string{"letter-spacing", "word-spacing", "outline-offset"}
 
 // The longhands of the table whose late value is a width's kind are the
-// length longhands, lengthField's, width itself, and the three lengths of
+// length longhands, lengthLanguage's, width itself, and the three lengths of
 // the element read as one length.
 func TestTheLengthLonghandsAreThese(t *testing.T) {
 	t.Parallel()
@@ -44,11 +44,11 @@ func TestTheLengthLonghandsAreThese(t *testing.T) {
 	widthDecl := declaration(t, "width: var(--w)")
 	width := widthDecl.Late()
 	var found []string
-	for name, p := range props {
+	for name, p := range bothHalves {
 		if p.late == nil || name == "width" {
 			continue
 		}
-		if reflect.TypeOf(p.late(name, nil)) == reflect.TypeOf(width) {
+		if reflect.TypeOf(p.late(name, name, nil)) == reflect.TypeOf(width) {
 			found = append(found, name)
 		}
 	}

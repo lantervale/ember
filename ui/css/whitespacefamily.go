@@ -31,26 +31,6 @@ func describedWrapMode() describedFlagged[bool, bool] {
 	}
 }
 
-// collapseProp is white-space-collapse's entry of the table, the described one.
-func collapseProp() prop {
-	return inWords(
-		describedCollapse().lateProp(reads(one(readCollapse))),
-		"collapse",
-		"preserve",
-		"preserve-breaks",
-		"break-spaces",
-	)
-}
-
-// textWrapModeProp is text-wrap-mode's entry of the table, the described one.
-func textWrapModeProp() prop {
-	return inWords(
-		describedWrapMode().lateProp(reads(one(readWrapMode))),
-		"wrap",
-		"nowrap",
-	)
-}
-
 func storeCollapse(c *computed.Computed, collapse computed.Collapse) {
 	c.WhiteSpace = computed.WhiteSpaceOf(collapse, c.WhiteSpace.Wraps())
 }

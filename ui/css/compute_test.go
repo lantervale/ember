@@ -1102,7 +1102,7 @@ func TestEveryLonghandIsAppliedFromItsOwnTables(t *testing.T) {
 	same := func(a, b any) bool { return reflect.ValueOf(a).Pointer() == reflect.ValueOf(b).Pointer() }
 	for i, l := range longhands {
 		name := order[i]
-		p, known := props[name]
+		p, known := engineProps[name]
 		switch {
 		case l.name != name:
 			t.Fatalf("longhand %d is %s, not %s", i, l.name, name)

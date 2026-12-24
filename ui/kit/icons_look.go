@@ -9,10 +9,10 @@ func iconLook() []rule {
 	icon := selector.Class("kit-icon")
 
 	return []rule{
-		on(icon,
-			"white-space: nowrap",
-			"font-style: normal",
-			"font-weight: normal",
+		typed(icon,
+			style.WhiteSpace(style.WhiteSpaceNoWrap),
+			style.FontStyle(style.FontStyleNormal),
+			style.FontWeight(style.WeightNormal),
 		),
 		typed(icon.Class("kit-before"),
 			style.MarginRight(style.Em(0.3)),

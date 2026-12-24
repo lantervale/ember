@@ -36,7 +36,7 @@ func TestDescribedReadsEveryWordTheGrammarAccepts(t *testing.T) {
 
 	grammars := 0
 	for name, chk := range checks {
-		p, described := props[name]
+		p, described := bothHalves[name]
 		if !described || p.read == nil {
 			continue
 		}

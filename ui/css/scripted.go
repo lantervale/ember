@@ -7,13 +7,14 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // ScriptKeyframe is a keyframe of an animation a script gives an element,
-// as Web Animations' element.animate() takes it: its offset from 0 to 1,
-// the easing of the interval it begins and how its values combine with
-// what is under them ("" for the animation's own), and its declarations
-// as a style attribute writes them.
+// as Web Animations' element.animate() takes it in text: its offset from 0
+// to 1, the easing of the interval it begins and how its values combine
+// with what is under them ("" for the animation's own), and its
+// declarations as a style attribute writes them. TypedKeyframes reads it.
 type ScriptKeyframe struct {
 	Offset       float32
 	Easing       string
@@ -22,16 +23,49 @@ type ScriptKeyframe struct {
 }
 
 // ScriptTiming is how a script's animation runs, as Web Animations'
-// timing: times in seconds, Iterations possibly infinite, Direction and
-// Fill as animation-direction and animation-fill-mode write them, Easing
-// what the whole iteration's progress goes through, Composite how its
-// keyframes combine by default.
+// timing in text: times in seconds, Iterations possibly infinite,
+// Direction and Fill as animation-direction and animation-fill-mode write
+// them, Easing what the whole iteration's progress goes through, Composite
+// how its keyframes combine by default. TypedTiming reads it.
 type ScriptTiming struct {
 	Duration, Delay float32
 	Iterations      float32
 	Direction, Fill string
 	Easing          string
 	Composite       string
+}
+
+// TypedKeyframes reads a script's keyframes from their text. An easing or
+// a composite the text does not read, "" among them, leaves the keyframe
+// to the animation's own.
+func TypedKeyframes(given []ScriptKeyframe) []style.Keyframe {
+	frames := make([]style.Keyframe, 0, len(given))
+	for _, g := range given {
+		decls, _ := ParseInline(g.Declarations)
+		frame := style.Frame(g.Offset, decls...)
+		if easing, ok := readEasingText(g.Easing); ok {
+			frame = frame.Eased(easing)
+		}
+		if composite, ok := readCompositeText(g.Composite); ok {
+			frame = frame.Composed(composite)
+		}
+		frames = append(frames, frame)
+	}
+
+	return frames
+}
+
+// TypedTiming reads a script's timing from its text.
+func TypedTiming(t ScriptTiming) style.Timing {
+	return style.Timing{
+		Duration:   t.Duration,
+		Delay:      t.Delay,
+		Iterations: t.Iterations,
+		Direction:  playDirection(t.Direction),
+		Fill:       fillOf(t.Fill),
+		Easing:     easingOf(t.Easing),
+		Composite:  compositeNamed(t.Composite),
+	}
 }
 
 // Scripted is an animation a script runs on an element. Its time is the
@@ -44,7 +78,7 @@ type Scripted struct {
 
 // Animate runs frames on n with timing, after n's CSS animations and the
 // script animations it already runs. It has no effect until Seek.
-func (t *Transitions) Animate(n *dom.Node, frames []ScriptKeyframe, timing ScriptTiming) *Scripted {
+func (t *Transitions) Animate(n *dom.Node, frames []style.Keyframe, timing style.Timing) *Scripted {
 	t.touch()
 	run := rules.NewKeyframes("", scriptFrames(frames))
 	an := &animation{
@@ -53,13 +87,13 @@ func (t *Transitions) Animate(n *dom.Node, frames []ScriptKeyframe, timing Scrip
 			Delay:      timing.Delay,
 			Easing:     computed.Easing{Kind: computed.Linear},
 			Iterations: timing.Iterations,
-			Direction:  playDirection(timing.Direction),
-			Fill:       fillOf(timing.Fill),
+			Direction:  timing.Direction,
+			Fill:       timing.Fill,
 			Paused:     true,
-			Composite:  compositeNamed(timing.Composite),
+			Composite:  timing.Composite,
 		},
 		frames:   &run,
-		effect:   easingOf(timing.Easing).Func(),
+		effect:   timing.Easing.Func(),
 		scripted: true,
 		off:      true,
 	}
@@ -101,24 +135,28 @@ func (s *Scripted) Remove() {
 }
 
 // scriptFrames are a script's keyframes as an @keyframes rule's, their
-// easing and composite as the declarations a keyframe of a rule sets
+// own easing and composite as the declarations a keyframe of a rule sets
 // them with.
-func scriptFrames(given []ScriptKeyframe) []rules.Keyframe {
+func scriptFrames(given []style.Keyframe) []rules.Keyframe {
 	frames := make([]rules.Keyframe, 0, len(given))
 	for _, g := range given {
-		decls, _ := ParseInline(g.Declarations)
-		if g.Easing != "" {
-			timing, _ := ParseInline("animation-timing-function: " + g.Easing)
-			decls = append(decls, timing...)
+		decls := slices.Clone(g.Declarations)
+		if easing, eased := g.Easing(); eased {
+			decls = append(decls, typedDeclaration(propAnimationTiming, []computed.Easing{easing}))
 		}
-		if g.Composite != "" {
-			composition, _ := ParseInline("animation-composition: " + g.Composite)
-			decls = append(decls, composition...)
+		if composite, composed := g.Composite(); composed {
+			decls = append(decls, typedDeclaration(propAnimationComposition, []computed.Composite{composite}))
 		}
 		frames = append(frames, rules.NewKeyframe(g.Offset, decls))
 	}
 
 	return frames
+}
+
+// typedDeclaration is the declaration of name read to specified, as the
+// language reads one.
+func typedDeclaration(name string, specified any) Declaration {
+	return rules.NewDeclaration(rules.Parts{Name: name, Specified: specified, Read: true})
 }
 
 func playDirection(name string) computed.AnimationDirection {
@@ -146,11 +184,18 @@ func fillOf(name string) computed.AnimationFill {
 }
 
 func compositeNamed(name string) computed.Composite {
-	switch name {
-	case "add":
-		return computed.ComposeAdd
-	case "accumulate":
-		return computed.ComposeAccumulate
+	composite, _ := readCompositeText(name)
+
+	return composite
+}
+
+// readCompositeText reads the animation-composition text writes, false for
+// none or one that is not read.
+func readCompositeText(text string) (computed.Composite, bool) {
+	written := items(componentsOf(text))
+	if len(written) != 1 || !isWord(written[0], "replace", "add", "accumulate") {
+		return computed.ComposeReplace, false
 	}
-	return computed.ComposeReplace
+
+	return compositeOf(written[0]), true
 }

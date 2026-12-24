@@ -6,6 +6,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/internal/counterstyles"
 )
 
 func TestCounterStyleRulesAreReadDescriptorByDescriptor(t *testing.T) {
@@ -99,7 +101,7 @@ func TestComplexPredefinedStylesWriteByTheirAlgorithm(t *testing.T) {
 		{"ethiopic-numeric", 0, "0"},
 		{"cjk-decimal", 2025, "二〇二五"},
 	} {
-		assert.Equal(t, c.want, predefined().Represent(c.name, c.n), "%s %d", c.name, c.n)
+		assert.Equal(t, c.want, counterstyles.Predefined().Represent(c.name, c.n), "%s %d", c.name, c.n)
 	}
 }
 
@@ -114,12 +116,12 @@ func TestSymbolsMakesAnAnonymousCounterStyle(t *testing.T) {
 	name, err := ref(`SYMBOLS(Cyclic '*' "+")`)
 	require.NoError(t, err)
 	assert.Equal(t, `symbols(cyclic "*" "+")`, name, "written as getComputedStyle writes it")
-	assert.Equal(t, "+", predefined().Represent(name, 4))
-	assert.Equal(t, "+ ", predefined().Marker(name, 4), "no prefix, a space after")
+	assert.Equal(t, "+", counterstyles.Predefined().Represent(name, 4))
+	assert.Equal(t, "+ ", counterstyles.Predefined().Marker(name, 4), "no prefix, a space after")
 	name, err = ref(`symbols("*")`)
 	require.NoError(t, err)
-	assert.Equal(t, "**", predefined().Represent(name, 2), "symbolic when no system is given")
-	assert.Equal(t, "-1", predefined().Represent(name, -1), "decimal where it can't write")
+	assert.Equal(t, "**", counterstyles.Predefined().Represent(name, 2), "symbolic when no system is given")
+	assert.Equal(t, "-1", counterstyles.Predefined().Represent(name, -1), "decimal where it can't write")
 	for _, bad := range []string{`symbols(alphabetic "x")`, `symbols()`, `symbols(cyclic x)`, `symbols(url(a.png))`,
 		`symbols(extends "a")`} {
 		_, err = ref(bad)

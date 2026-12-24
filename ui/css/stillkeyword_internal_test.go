@@ -14,7 +14,7 @@ import (
 func TestAStillKeywordIsDescribedAndStandsStill(t *testing.T) {
 	t.Parallel()
 	dir := func(c *computed.Computed) *computed.Direction { return &c.Dir }
-	p := stillKeyword(dir, directions)
+	p := met(describedKeyword(dir).engine().still(), keywords(directions).prop())
 	assert.Equal(t, still, p.anim.kind)
 	assert.NotNil(t, p.read, "a declaration reads it once, at parse")
 
@@ -27,7 +27,7 @@ func TestAStillKeywordIsDescribedAndStandsStill(t *testing.T) {
 
 	for name, table := range map[string]int{"direction": len(directions), "writing-mode": len(writingModes),
 		"unicode-bidi": len(unicodeBidis)} {
-		entry := props[name]
+		entry := bothHalves[name]
 		assert.Equal(t, still, entry.anim.kind, name)
 		assert.Positive(t, table, name)
 	}
@@ -49,7 +49,7 @@ func TestAStillKeywordPlacedIsTheKeywordSet(t *testing.T) {
 	}
 	kept := func(c *computed.Computed) [3]uint8 { return [3]uint8{uint8(c.Dir), uint8(c.Mode), uint8(c.Bidi)} }
 	for name, values := range words {
-		p := props[name]
+		p := bothHalves[name]
 		for _, value := range values {
 			v := []Component{word(value)}
 			set := &ctx{c: computed.Blank()}

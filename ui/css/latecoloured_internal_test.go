@@ -28,7 +28,7 @@ func TestAColourLonghandReadThroughVariablesIsLateAtParse(t *testing.T) {
 	t.Parallel()
 
 	for _, name := range colouredLonghands {
-		require.NotNil(t, props[name].late, name)
+		require.NotNil(t, bothHalves[name].late, name)
 		d := declaration(t, name+": var(--c)")
 		assert.NotNil(t, d.Late(), name)
 		_, read := d.Specified()

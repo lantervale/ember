@@ -20,11 +20,9 @@ func TestAnImageLayersTextIsWrittenByItsLanguage(t *testing.T) {
 	assert.Empty(t, x.resolveImage(s).Text, "the engine alone")
 
 	get := func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages }
-	own := imageLanguage{
-		image: reads(readImage),
-		text:  func(_ *ctx, s specifiedImage) string { return "written: " + s.Address },
-	}
-	p := imageLayersProp(get, own)
+	own := func(_ *ctx, s specifiedImage) string { return "written: " + s.Address }
+	images := layersOf(readImage).language().prop()
+	p := met(imageLayersProp(get, own), images)
 	value, ok := p.read(items(componentsOf("url(a.png), url(b.png)")))
 	require.True(t, ok)
 	p.place(x, value)
@@ -32,7 +30,7 @@ func TestAnImageLayersTextIsWrittenByItsLanguage(t *testing.T) {
 	assert.Equal(t, "written: a.png", x.c.BackgroundImages[0].Text)
 	assert.Equal(t, "written: b.png", x.c.BackgroundImages[1].Text)
 
-	p = imageLayersProp(get, imageLayersLanguage())
+	p = met(imageLayersProp(get, (*ctx).imageTextOf), images)
 	value, ok = p.read(items(componentsOf("linear-gradient(light-dark(red, blue), Canvas)")))
 	require.True(t, ok)
 	p.place(x, value)

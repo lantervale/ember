@@ -1,0 +1,33 @@
+package css_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
+
+// A sheet drops from Go what CSS has no such value for, and says so.
+func TestASheetDropsAPlaceOnALineAndASchemeThatAreNone(t *testing.T) {
+	t.Parallel()
+
+	for said, declaration := range map[string]style.Declaration{
+		"vertical-align does not take none":        style.VerticalAlign(style.RaisedBy(style.NoLimit)),
+		"vertical-align does not take auto":        style.VerticalAlign(style.RaisedBy(style.Auto)),
+		"vertical-align does not take min-content": style.VerticalAlign(style.RaisedBy(style.MinContent)),
+		"color-scheme does not take only":          style.ColorScheme(style.ColorSchemeOnly),
+	} {
+		t.Run(said, func(t *testing.T) {
+			t.Parallel()
+			sheet, warns := css.SheetOf("sheet", style.Rule(selector.Any(), declaration))
+
+			require.Len(t, warns, 1)
+			assert.Equal(t, said, warns[0].Msg)
+			assert.Empty(t, sheet.Rules[0].Declarations())
+		})
+	}
+}

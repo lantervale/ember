@@ -10,7 +10,7 @@ func TestAScriptAnimationShowsWhereItIsSeekedTo(t *testing.T) {
 	}
 	timing := ScriptTiming{Duration: 100, Iterations: 1, Fill: "forwards", Easing: "linear"}
 
-	fade := tr.Animate(d, frames, timing)
+	fade := tr.Animate(d, TypedKeyframes(frames), TypedTiming(timing))
 	tr.Compute(root, sheets)
 	opacityAt(t, "no effect before a seek", d, 0.8)
 
@@ -41,7 +41,7 @@ func TestAScriptAnimationEasesItsProgressFromTheElementsOwnValue(t *testing.T) {
 	frames := []ScriptKeyframe{{Offset: 1, Declarations: "opacity: 1"}}
 	timing := ScriptTiming{Duration: 100, Iterations: 1, Fill: "forwards", Easing: "cubic-bezier(0, 0.8, 1, 0.8)"}
 
-	rise := tr.Animate(d, frames, timing)
+	rise := tr.Animate(d, TypedKeyframes(frames), TypedTiming(timing))
 	rise.Seek(50, true)
 	tr.Compute(root, sheets)
 
@@ -60,8 +60,8 @@ func TestScriptAnimationsComposeOverWhatIsUnder(t *testing.T) {
 		{Offset: 1, Composite: "add", Declarations: "opacity: 0.1"},
 	}
 
-	tr.Animate(d, first, timing).Seek(50, true)
-	tr.Animate(d, added, timing).Seek(50, true)
+	tr.Animate(d, TypedKeyframes(first), TypedTiming(timing)).Seek(50, true)
+	tr.Animate(d, TypedKeyframes(added), TypedTiming(timing)).Seek(50, true)
 	tr.Compute(root, sheets)
 
 	opacityAt(t, "the second added to the first", d, 0.5)
