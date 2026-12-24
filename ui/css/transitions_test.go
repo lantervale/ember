@@ -438,8 +438,8 @@ func TestABorderImageFromInitialIsNoneUntilHalfway(t *testing.T) {
 	tr.Compute(root, sheets)
 	tr.Step(0.2)
 
-	border, borderMoving := tr.movingValue(b, "border-image-source")
-	mask, maskMoving := tr.movingValue(b, propMaskBorderSource)
+	border, borderMoving := Inspect(tr.Element(b)).movingValue("border-image-source")
+	mask, maskMoving := Inspect(tr.Element(b)).movingValue(propMaskBorderSource)
 
 	if !borderMoving || border != "none" {
 		t.Errorf("border-image-source before halfway: %q, %v; want none, moving", border, borderMoving)
@@ -458,8 +458,8 @@ func TestABackgroundImageFromInitialIsNoneUntilHalfway(t *testing.T) {
 	tr.Compute(root, sheets)
 	tr.Step(0.2)
 
-	background, backgroundMoving := tr.movingValue(b, propBackgroundImage)
-	mask, maskMoving := tr.movingValue(b, propMaskImage)
+	background, backgroundMoving := Inspect(tr.Element(b)).movingValue(propBackgroundImage)
+	mask, maskMoving := Inspect(tr.Element(b)).movingValue(propMaskImage)
 
 	if !backgroundMoving || background != "none" {
 		t.Errorf("background-image before halfway: %q, %v; want none, moving", background, backgroundMoving)

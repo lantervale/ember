@@ -62,7 +62,7 @@ func TestAColourWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 	tests := map[string]string{
 		"currentcolor": "currentcolor",
 		"auto":         "auto",
-		"red":          "rgb(255, 0, 0)",
+		"red":          "red",
 		"#12345678": "color(srgb 0.07058823529411765 0.20392156862745098 " +
 			"0.33725490196078434 / 0.47058823529411764)",
 		"rgba(16, 16, 16, 0.3)":      "rgba(16, 16, 16, 0.3)",
@@ -73,8 +73,8 @@ func TestAColourWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 		"color(display-p3 1 0 0)":    "color(display-p3 1 0 0)",
 		"ButtonFace":                 "buttonface",
 		"light-dark(#767676, Field)": "light-dark(rgb(118, 118, 118), field)",
-		"light-dark(black, light-dark(currentcolor, white))": "light-dark(rgb(0, 0, 0), " +
-			"light-dark(currentcolor, rgb(255, 255, 255)))",
+		"light-dark(black, light-dark(currentcolor, white))": "light-dark(black, " +
+			"light-dark(currentcolor, white))",
 	}
 
 	for source, want := range tests {
@@ -126,7 +126,7 @@ func TestAValueIsWrittenByItsType(t *testing.T) {
 	tests := map[string]string{
 		"text-shadow: none":    "none",
 		"text-shadow: 1px 2em": "1px 2em",
-		"box-shadow: red 1px 2px 3px 4px inset, 0 0 currentcolor": "inset 1px 2px 3px 4px rgb(255, 0, 0), 0px 0px",
+		"box-shadow: red 1px 2px 3px 4px inset, 0 0 currentcolor": "red 1px 2px 3px 4px inset, 0px 0px",
 		"align-items: first baseline":                             "baseline",
 		"align-self: safe self-end":                               "safe self-end",
 		"justify-self: left":                                      "left",

@@ -8,7 +8,37 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/ui/style"
 )
+
+// answers are what a reader asks of the element: what a late value asks
+// (style.Element), and what the token path asks besides.
+type answers interface {
+	style.Element
+	// alone says the value being settled is the element's own, whatever the
+	// rest of what is asked.
+	alone()
+	// settledCustom is the custom property name as the element stands: its
+	// own once they are worked out, those it starts from until then.
+	settledCustom(name string) (computed.Custom, bool)
+	// parentCustom is the custom property name of the element's parent.
+	parentCustom(name string) (computed.Custom, bool)
+	// isRoot reports whether the element is the root, whose root units are
+	// its own.
+	isRoot() bool
+	// registered are the custom properties and functions the page defines, nil
+	// for none: the language's own (registryIn).
+	registered() registeredProperties
+	// dark reports whether the element's colours are those of a dark scheme.
+	dark() bool
+	// units are what the units of d stand for on the element.
+	units(d *Dim) *Units
+	// mediumMatches reports whether one of queries holds on the medium.
+	mediumMatches(queries *conditions.List) bool
+	// path tells the element from the others of its document, for a
+	// random() of its own.
+	path() string
+}
 
 // What the element answers its reader (answers), besides what it answers a
 // late value (late.go).
@@ -28,13 +58,7 @@ func (x *ctx) isRoot() bool { return x.root }
 
 func (x *ctx) dark() bool { return x.c.Dark }
 
-func (x *ctx) registration(name string) *registration {
-	return registryIn(x.env.props).get(name)
-}
-
-func (x *ctx) function(name string) *customFunction {
-	return registryIn(x.env.props).function(name)
-}
+func (x *ctx) registered() registeredProperties { return x.env.props }
 
 // mediumMatches notes the medium was read, so a change of it styles again
 // what asked.

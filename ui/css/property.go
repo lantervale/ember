@@ -202,8 +202,8 @@ func register(def PropertyDefinition) (*registration, error) {
 		if hasVar(init) || dependent(init) {
 			return nil, fmt.Errorf("the initial value %q depends on the element", strings.TrimSpace(def.Initial))
 		}
-		x := &ctx{c: initialStyle0, parent: initialStyle0, env: &measures{}, sized: true, lined: true}
-		v, ok := readerOn(x).typed(syn, init)
+		blank := blankElement()
+		v, ok := readerOn(blank).typed(syn, init)
 		if !ok {
 			return nil, fmt.Errorf("the initial value %q is no %s", strings.TrimSpace(def.Initial), syn)
 		}
@@ -217,9 +217,6 @@ func register(def PropertyDefinition) (*registration, error) {
 	r.written += " }"
 	return r, nil
 }
-
-//nolint:gochecknoglobals // a blank style the initial values compute on
-var initialStyle0 = initialStyle()
 
 // dependent reports whether v has a unit the element measures: those of
 // its font, of the viewport, or of a container.
@@ -683,9 +680,9 @@ func readTyped(s syntax, text string) (int, []typedValue, bool) {
 		return 0, nil, false
 	}
 	v := trim(componentsOf(text))
-	x := &ctx{c: initialStyle0, parent: initialStyle0, env: &measures{}, sized: true, lined: true}
+	blank := blankElement()
 	for i, p := range s.parts {
-		if _, ok := readerOn(x).typedPart(p, v); !ok {
+		if _, ok := readerOn(blank).typedPart(p, v); !ok {
 			continue
 		}
 		if !p.kind.interpolable() {

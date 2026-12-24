@@ -96,7 +96,7 @@ func movingRuleList[S any, T comparable](
 ) engineProp {
 	lists := ruleLists(how)
 	whole := func(c *computed.Computed) computed.RuleList[T] {
-		return wholeList(*list(c), *firstOf(c))
+		return list(c).Or(*firstOf(c))
 	}
 	put := func(dst *computed.Computed, l computed.RuleList[T]) {
 		*list(dst) = l
@@ -150,14 +150,6 @@ func movingRuleList[S any, T comparable](
 		place:   placing(place),
 		settle:  settlesTo[values.RuleList[S]],
 	}
-}
-
-// wholeList is l, or the list of first alone where l is empty.
-func wholeList[T comparable](l computed.RuleList[T], first T) computed.RuleList[T] {
-	if l.Empty() {
-		return computed.RuleList[T]{Leading: []T{first}}
-	}
-	return l
 }
 
 // appendRule is l with value after its last: before or after its auto

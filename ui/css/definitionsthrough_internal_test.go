@@ -29,8 +29,8 @@ func sizesUnder(media Media, sheet *Sheet) (*Transitions, func() [2]string) {
 	tr.SetMedia(media)
 	size := func() [2]string {
 		tr.Compute(root, []*Sheet{sheet})
-		width, _ := tr.ComputedValue(n, "width")
-		height, _ := tr.ComputedValue(n, "height")
+		width, _ := Inspect(tr.Element(n)).ComputedValue("width")
+		height, _ := Inspect(tr.Element(n)).ComputedValue("height")
 
 		return [2]string{width, height}
 	}

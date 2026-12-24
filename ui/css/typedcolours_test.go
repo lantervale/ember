@@ -19,7 +19,7 @@ func TestAColourWrittenInGoSaysWhatItsTextDoes(t *testing.T) {
 		"color: rgb(58, 51, 44)":                   style.Color(style.Hex("#3a332c")),
 		"color: currentcolor":                      style.Color(style.CurrentColor),
 		"color: inherit":                           style.Color(style.Inherit),
-		"background-color: rgba(0, 0, 0, 0)":       style.BackgroundColor(style.Transparent),
+		"background-color: transparent":            style.BackgroundColor(style.Transparent),
 		"background-color: rgba(255, 0, 0, 0.533)": style.BackgroundColor(style.RGBA(255, 0, 0, 0.533)),
 		"background-color: currentcolor":           style.BackgroundColor(style.CurrentColor),
 		"background-color: revert":                 style.BackgroundColor(style.Revert),

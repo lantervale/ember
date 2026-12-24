@@ -14,7 +14,7 @@ import (
 // stores beside the image it works out: the one place where a longhand's engine
 // half calls the language (the ruling on ember#867; written on demand after the
 // cut, ember#1058).
-type imageText func(el imageElement, s specifiedImage) string
+type imageText func(el imageElement, s values.Image) string
 
 // imageElement is what the writer of an image's text asks of the element: its
 // units for a length or an angle, its colour for currentcolor, its scheme and

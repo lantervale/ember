@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // The engine works an image out with no text of its own: the text is the
@@ -20,7 +21,7 @@ func TestAnImageLayersTextIsWrittenByItsLanguage(t *testing.T) {
 	assert.Empty(t, x.resolveImage(s).Text, "the engine alone")
 
 	get := func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages }
-	own := func(_ imageElement, s specifiedImage) string { return "written: " + s.Address }
+	own := func(_ imageElement, s values.Image) string { return "written: " + s.Address }
 	images := layersOf(readImage).language().prop()
 	p := met(imageLayersProp(get, own), images)
 	value, ok := p.read(items(componentsOf("url(a.png), url(b.png)")))

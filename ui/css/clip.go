@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // checkClip takes auto or rect() of four edges, each a length or auto,
@@ -17,7 +17,7 @@ func checkClip(v []Component) error {
 }
 
 // readClipRectValue reads a clip value as its described entry does.
-func readClipRectValue(v []Component) (specifiedClipRect, bool) {
+func readClipRectValue(v []Component) (values.ClipRect, bool) {
 	r, err := readClipRect(v)
 
 	return r, err == nil
@@ -43,23 +43,4 @@ func rectEdges(args []Component) ([]Component, error) {
 		return nil, fmt.Errorf("expected 4 values, found %d", len(edges))
 	}
 	return edges, nil
-}
-
-// clipRects interpolates two rect()s edge by edge where both have their
-// auto edges on the same sides, as Chrome does; any other two flip.
-//
-//nolint:gochecknoglobals // an interpolation, fixed
-var clipRects = interp[computed.ClipRect]{
-	lerp: func(a, b computed.ClipRect, t float32) (computed.ClipRect, bool) {
-		if !a.Set || !b.Set || a.Auto != b.Auto {
-			return a, false
-		}
-		out := b
-		out.Edges = computed.Sides[float32]{
-			Top: lerpf(a.Edges.Top, b.Edges.Top, t), Right: lerpf(a.Edges.Right, b.Edges.Right, t),
-			Bottom: lerpf(a.Edges.Bottom, b.Edges.Bottom, t), Left: lerpf(a.Edges.Left, b.Edges.Left, t),
-		}
-		return out, true
-	},
-	equal: same[computed.ClipRect],
 }

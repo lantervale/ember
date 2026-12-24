@@ -147,16 +147,6 @@ func commasBetweenItems(toks []Component) bool {
 	return true
 }
 
-// hueMethods are color-mix()'s ways round the hue circle.
-//
-//nolint:gochecknoglobals // lookup table
-var hueMethods = [...]string{
-	values.HueShorter:    "shorter",
-	values.HueLonger:     "longer",
-	values.HueIncreasing: "increasing",
-	values.HueDecreasing: "decreasing",
-}
-
 // mixMethod reads color-mix()'s interpolation method: in, a colour space
 // and, for a polar one, a hue interpolation method.
 func mixMethod(head []Component) (space, int, error) {
@@ -175,11 +165,11 @@ func mixMethod(head []Component) (space, int, error) {
 		return sp, 0, nil
 	}
 	probe := colour{Space: sp}
-	if len(head) != 4 || probe.Polar() < 0 || !isWord(head[3], "hue") || !isWord(head[2], hueMethods[:]...) {
+	if len(head) != 4 || probe.Polar() < 0 || !isWord(head[3], "hue") || !isWord(head[2], values.HueMethodNames[:]...) {
 		return 0, 0, fmt.Errorf("color-mix(): %q is no hue interpolation of %s", join(head), name)
 	}
 	method := 0
-	for i, m := range hueMethods {
+	for i, m := range values.HueMethodNames {
 		if isWord(head[2], m) {
 			method = i
 		}
@@ -211,14 +201,6 @@ func mixPercent(c Component) (float64, error) {
 	return min(max(v, 0), 100), nil
 }
 
-//nolint:gochecknoglobals // color()'s spaces by their canonical names
-var colorSpaceNames = [...]string{
-	spaceSRGB: "srgb", spaceSRGBLinear: "srgb-linear", spaceDisplayP3: "display-p3",
-	spaceDisplayP3Linear: "display-p3-linear",
-	spaceA98:             "a98-rgb",
-	spaceProPhoto:        "prophoto-rgb", spaceRec2020: "rec2020", spaceXYZD50: "xyz-d50", spaceXYZD65: "xyz-d65",
-}
-
 // computed writes c as its space's function does a computed colour: its
 // channels as numbers, none where missing, its alpha only when it is not
 // 1. A space of color() is written in color().
@@ -227,7 +209,7 @@ func computedColourText(c colour) string {
 	fn := spaceFunctions[c.Space]
 	if fn == "" {
 		fn = fnColor
-		parts = append(parts, colorSpaceNames[c.Space])
+		parts = append(parts, values.SpaceNames[c.Space])
 	}
 	for i, v := range c.Ch {
 		parts = append(parts, computedChannel(v, c.Missing[i]))

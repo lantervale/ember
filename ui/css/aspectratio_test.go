@@ -30,7 +30,7 @@ func TestAspectRatioComputesToARatio(t *testing.T) {
 	} {
 		tr, _, d, _ := animationPage(t, "div { aspect-ratio: "+c.value+" }")
 
-		got, _ := tr.ComputedValue(d, "aspect-ratio")
+		got, _ := Inspect(tr.Element(d)).ComputedValue("aspect-ratio")
 
 		assert.Equal(t, c.want, got, c.value)
 		assert.Equal(t, c.ratio, styleOf(d).AspectRatio, c.value)
@@ -49,7 +49,7 @@ func TestAspectRatioInterpolatesByItsLogarithm(t *testing.T) {
 			` } to { aspect-ratio: `+c.to+` } }
 div { animation: k 2s linear -1s paused }`)
 
-		got, _ := tr.ComputedValue(d, "aspect-ratio")
+		got, _ := Inspect(tr.Element(d)).ComputedValue("aspect-ratio")
 
 		assert.Equal(t, c.want, got, "%s to %s", c.from, c.to)
 	}

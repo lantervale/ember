@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/selectors"
 )
 
@@ -136,9 +137,9 @@ func pseudoElementAt(cs []Component) (string, int, *SelectorError) {
 	}
 	last := cs[n-1]
 	name := strings.ToLower(last.Text)
-	pe, known := pseudoElements[name]
+	pe, known := properties.PseudoElements[name]
 	two := n >= 3 && cs[n-3].Kind == Colon
-	if !two && (!known || !pe.legacy || last.Kind != Ident) {
+	if !two && (!known || !pe.Legacy || last.Kind != Ident) {
 		return "", 0, nil
 	}
 	colons := 2
@@ -150,11 +151,11 @@ func pseudoElementAt(cs []Component) (string, int, *SelectorError) {
 		return "", 0, selErr(last, "the vendor-prefixed pseudo-element ::%s is not supported", name)
 	case !known:
 		return "", 0, selErr(last, "unknown pseudo-element ::%s", name)
-	case pe.status == pseudoRefused:
-		return "", 0, selErr(last, "%s", pe.why)
-	case last.Kind == Function && pe.form == formName:
+	case pe.Status == properties.PseudoRefused:
+		return "", 0, selErr(last, "%s", pe.Why)
+	case last.Kind == Function && pe.Form == properties.FormName:
 		return "", 0, selErr(last, "::%s takes no ( )", name)
-	case last.Kind == Ident && pe.form == formFunction:
+	case last.Kind == Ident && pe.Form == properties.FormFunction:
 		return "", 0, selErr(last, "::%s takes an argument in ( )", name)
 	case last.Kind == Function && len(trim(last.Args)) == 0:
 		return "", 0, selErr(last, "::%s() is empty", name)
@@ -164,4 +165,23 @@ func pseudoElementAt(cs []Component) (string, int, *SelectorError) {
 		return strings.ToLower(cs[n-4].Text) + "::marker", 6, nil
 	}
 	return name, colons, nil
+}
+
+// scrollbarPart reports whether name is a part of a scrollbar, which
+// takes the pseudo-classes of partStates.
+func scrollbarPart(name string) bool {
+	return strings.HasPrefix(name, selectors.Scrollbar) || name == selectors.Resizer
+}
+
+// controlPart reports whether name is a part of a range, a progress or a
+// meter, which takes :hover and :active.
+func controlPart(name string) bool {
+	switch name {
+	case selectors.ProgressInner, selectors.ProgressBar, selectors.ProgressValue,
+		selectors.SliderContainer, selectors.SliderTrack, selectors.SliderThumb,
+		selectors.MeterInner, selectors.MeterBar,
+		selectors.MeterOptimum, selectors.MeterSuboptimum, selectors.MeterEvenLessGood:
+		return true
+	}
+	return false
 }

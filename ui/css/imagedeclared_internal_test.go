@@ -8,6 +8,8 @@ import (
 
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
+
+	"github.com/lantervale/ember/internal/values"
 )
 
 // A picture given from Go is written as a declaration's text where it can
@@ -15,7 +17,7 @@ import (
 func TestAPictureWrittenInGoHasItsDeclarationText(t *testing.T) {
 	t.Parallel()
 	a, b := style.Picture("a.png"), style.Picture(`b "c".png`)
-	gradient := specifiedImage{Kind: imgGradient, Gradient: &specifiedGradient{}}
+	noStop := values.Image{Kind: values.ImageGradient, Gradient: &values.Gradient{}}
 
 	for _, c := range []struct {
 		want string
@@ -25,7 +27,7 @@ func TestAPictureWrittenInGoHasItsDeclarationText(t *testing.T) {
 		{`url("a.png"), none, url("b \"c\".png")`, style.MaskImage(style.Layers(a, style.NoImage, b))},
 		{`none`, style.BorderImageSource(style.NoImage)},
 		{`url("b \"c\".png")`, style.ListStyleImage(b)},
-		{``, style.BackgroundImage(gradient)},
+		{``, style.BackgroundImage(noStop)},
 		{`none`, style.MaskImage(style.Layers())},
 		{`url("a\a b\d c\c d.svg")`, style.BackgroundImage(style.Picture("a\nb\rc\fd.svg"))},
 	} {
@@ -36,5 +38,30 @@ func TestAPictureWrittenInGoHasItsDeclarationText(t *testing.T) {
 		require.Len(t, decls, 1)
 
 		assert.Equal(t, c.want, typedValueText(&decls[0]), c.d.Name())
+	}
+}
+
+func TestALinearGradientWrittenFromItsValueReadsAsTheSame(t *testing.T) {
+	t.Parallel()
+	tests := map[string]string{
+		"linear-gradient(red, currentcolor)": "linear-gradient(red, currentcolor)",
+		"linear-gradient(to bottom, #ddd, #eee 20%, #ddd)": "linear-gradient(rgb(221, 221, 221), " +
+			"rgb(238, 238, 238) 20%, rgb(221, 221, 221))",
+		"linear-gradient(to left, red 0, red 12px)": "linear-gradient(to left, red 0px, red 12px)",
+		"linear-gradient(45deg, red, red)":          "",
+		"linear-gradient(to top left, red, red)":    "",
+		"linear-gradient(red, 20%, red)":            "",
+		"radial-gradient(red, red)":                 "",
+	}
+
+	for source, want := range tests {
+		t.Run(source, func(t *testing.T) {
+			t.Parallel()
+			image := languageProps["background-image"]
+			value, ok := image.read(componentsOf(source))
+			require.True(t, ok)
+
+			assert.Equal(t, want, image.write(value))
+		})
 	}
 }

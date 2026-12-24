@@ -45,7 +45,11 @@ type UnitsFunc func(Dim) Dim
 func (f UnitsFunc) Absolute(d Dim) Dim { return f(d) }
 
 // Plain is a colour that needs nothing of the element.
-type Plain struct{ C Colour }
+type Plain struct {
+	// Name is the CSS name the colour was given by, "" for none.
+	Name string
+	C    Colour
+}
 
 func (p Plain) Eval(Env) Colour { return p.C }
 func (Plain) Fixed() bool       { return true }
@@ -63,8 +67,12 @@ func (Current) Eval(e Env) Colour {
 
 func (Current) Fixed() bool { return false }
 
-// System is a system colour, in the light scheme and in the dark one.
-type System struct{ Light, Dark Color }
+// System is a system colour, in the light scheme and in the dark one, under the
+// name it was asked by: several names are of one colour.
+type System struct {
+	Name        string
+	Light, Dark Color
+}
 
 func (s System) Eval(e Env) Colour {
 	c := s.Light

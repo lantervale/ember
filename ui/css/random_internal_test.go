@@ -90,7 +90,7 @@ func TestARandomIsWrittenWithItsKey(t *testing.T) {
 func randomScale(t *testing.T, value string) string {
 	t.Helper()
 	tr, _, d, _ := animationPage(t, `div { scale: `+value+` }`)
-	got, ok := tr.ComputedValue(d, "scale")
+	got, ok := Inspect(tr.Element(d)).ComputedValue("scale")
 	require.True(t, ok, value)
 	return got
 }
@@ -135,7 +135,7 @@ func TestARandomIsSharedAsItsKeySays(t *testing.T) {
 	tr := NewTransitions()
 	tr.Compute(page(a, b), []*Sheet{s})
 	of := func(n *dom.Node, prop string) string {
-		v, ok := tr.ComputedValue(n, prop)
+		v, ok := Inspect(tr.Element(n)).ComputedValue(prop)
 		require.True(t, ok, prop)
 		return v
 	}
@@ -168,7 +168,7 @@ func TestARandomComputesInsideAnyValue(t *testing.T) {
 		{"z-index", "random(fixed 0.5, 0, 3)", "2"},
 	} {
 		tr, _, d, _ := animationPage(t, `div { `+c.name+`: `+c.src+` }`)
-		got, ok := tr.ComputedValue(d, c.name)
+		got, ok := Inspect(tr.Element(d)).ComputedValue(c.name)
 		require.True(t, ok, c.src)
 		assert.Equal(t, c.want, got, "%s: %s", c.name, c.src)
 	}
@@ -180,7 +180,7 @@ func TestARandomInARegisteredPropertyAndAnAlias(t *testing.T) {
 	tr, _, d, _ := animationPage(t, `@property --n { syntax: "<number>"; inherits: false; initial-value: 0; }
 @property --m { syntax: "<number>"; inherits: false; initial-value: 0; }
 div { --n: random(300, 100); --m: random(0, 300000); z-index: random(0, 300000) }`)
-	n, _ := tr.ComputedValue(d, "--n")
+	n, _ := Inspect(tr.Element(d)).ComputedValue("--n")
 	assert.Equal(t, "300", n)
 
 	decls, _ := ParseInline("-webkit-animation-delay: random(10s, 30s)", Browser())
@@ -203,9 +203,9 @@ func TestARandomInATypedFunctionResultIsTheFunctions(t *testing.T) {
 @function --f() returns <number> { result: random(property-index-scoped, 1, 1e9); }
 @function --g() returns <number> { result: random(property-index-scoped, 1, 1e9); }
 div { --a: --f(); --b: --f(); --c: --g(); }`)
-	a, _ := tr.ComputedValue(d, "--a")
-	b, _ := tr.ComputedValue(d, "--b")
-	c, _ := tr.ComputedValue(d, "--c")
+	a, _ := Inspect(tr.Element(d)).ComputedValue("--a")
+	b, _ := Inspect(tr.Element(d)).ComputedValue("--b")
+	c, _ := Inspect(tr.Element(d)).ComputedValue("--c")
 	assert.Equal(t, a, b, "one function in two properties")
 	assert.NotEqual(t, a, c, "two functions")
 }
@@ -222,15 +222,15 @@ func TestARandomOfPercentagesComputesAsChrome(t *testing.T) {
 		{"translate", "calc(2 * random(10%, 30%))", "calc(2 * random(fixed 0.", ", 10%, 30%))"},
 	} {
 		tr, _, d, _ := animationPage(t, `div { `+c.name+`: `+c.src+` }`)
-		got, _ := tr.ComputedValue(d, c.name)
+		got, _ := Inspect(tr.Element(d)).ComputedValue(c.name)
 		assert.True(t, strings.HasPrefix(got, c.prefix) && strings.HasSuffix(got, c.suffix), "%s: %s gives %s",
 			c.name, c.src, got)
 	}
 	tr, _, d, _ := animationPage(t, `@property --p { syntax: "<percentage>"; inherits: false; initial-value: 3%; }
 div { --p: random(30%, 10%); width: random(2em, 1em) }`)
-	got, _ := tr.ComputedValue(d, "--p")
+	got, _ := Inspect(tr.Element(d)).ComputedValue("--p")
 	assert.Equal(t, "30%", got)
-	got, _ = tr.ComputedValue(d, "width")
+	got, _ = Inspect(tr.Element(d)).ComputedValue("width")
 	assert.Equal(t, "32px", got)
 }
 
@@ -246,9 +246,9 @@ div { scale: attr(data-a type(<number>)) random(property-index-scoped, 1, 300000
 	a.SetAttr("data-a", "random(property-index-scoped, 1, 300000)")
 	tr := NewTransitions()
 	tr.Compute(page(a), []*Sheet{s})
-	scale, _ := tr.ComputedValue(a, "scale")
-	early, _ := tr.ComputedValue(a, "--a")
-	late, _ := tr.ComputedValue(a, "--b")
+	scale, _ := Inspect(tr.Element(a)).ComputedValue("scale")
+	early, _ := Inspect(tr.Element(a)).ComputedValue("--a")
+	late, _ := Inspect(tr.Element(a)).ComputedValue("--b")
 	assert.Equal(t, early+" "+late, scale)
 }
 
@@ -264,7 +264,7 @@ func TestARandomInAFunctionCallIsTheCallsOrTheFunctions(t *testing.T) {
 @function --e() returns <number> { result: random(element-scoped, 1, 1e9); }
 @function --l(--x <number>) { --x: random(property-index-scoped, 1, 1e9); result: var(--x); }
 div { --a: --e(); --b: --e(); --c: --l(1); --d: --l(2); }`)
-	of := func(p string) string { v, _ := tr.ComputedValue(d, p); return v }
+	of := func(p string) string { v, _ := Inspect(tr.Element(d)).ComputedValue(p); return v }
 	assert.NotEqual(t, of("--a"), of("--b"), "two calls, two elements")
 	assert.Equal(t, of("--c"), of("--d"), "a typed local, the function's")
 }
@@ -277,8 +277,8 @@ func TestARandomInAnIfConditionIsWorkedOut(t *testing.T) {
   --u: if(style(random(1, 10) < random(11, 30)): true; else: false;);
   --s: if(style(random(property-scoped, 0, 1) = random(property-scoped, 0, 1)): same; else: other;);
 }`)
-	u, _ := tr.ComputedValue(d, "--u")
-	s, _ := tr.ComputedValue(d, "--s")
+	u, _ := Inspect(tr.Element(d)).ComputedValue("--u")
+	s, _ := Inspect(tr.Element(d)).ComputedValue("--s")
 	assert.Equal(t, "true", u)
 	assert.Equal(t, "same", s)
 }
@@ -286,7 +286,7 @@ func TestARandomInAnIfConditionIsWorkedOut(t *testing.T) {
 // A random() of percentages in a colour is worked out.
 func TestARandomOfPercentagesInAColourIsWorkedOut(t *testing.T) {
 	tr, _, d, _ := animationPage(t, `div { background-color: rgb(225, 215, 0, random(30%, 10%)); }`)
-	got, _ := tr.ComputedValue(d, "background-color")
+	got, _ := Inspect(tr.Element(d)).ComputedValue("background-color")
 	assert.Equal(t, "#e1d7004d", got) // rgba(225, 215, 0, 0.3)
 }
 
@@ -295,7 +295,7 @@ func TestARandomOfPercentagesInAColourIsWorkedOut(t *testing.T) {
 func TestARandomNumberStandsWhereTheGrammarTakesIt(t *testing.T) {
 	tr, _, d, _ := animationPage(t, `div { font-variation-settings: "wght" random(fixed 0.5, 100, 101);
   animation-iteration-count: random(fixed 0.5, 1, 2); z-index: random(fixed 0.5, 1, 2) }`)
-	of := func(p string) string { v, _ := tr.ComputedValue(d, p); return v }
+	of := func(p string) string { v, _ := Inspect(tr.Element(d)).ComputedValue(p); return v }
 	assert.Equal(t, `"wght" 100.5`, of("font-variation-settings"))
 	assert.Equal(t, "1.5", of("animation-iteration-count"))
 	assert.Equal(t, "2", of("z-index"))

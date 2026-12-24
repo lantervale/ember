@@ -3,8 +3,6 @@ package css
 
 import (
 	"strings"
-
-	"github.com/lantervale/ember/internal/dom"
 )
 
 // shorthandText writes a shorthand's value as getComputedStyle reads it,
@@ -45,10 +43,10 @@ func writesDeclaredShorthand(name string, write func(values []string) string) {
 	declaredShorthandText[name] = write
 }
 
-// shorthandValue is the shorthand name of n written from its longhands'
+// shorthandValue is the shorthand name of the element written from its longhands'
 // computed values, false for a shorthand without a writer. A shorthand of
-// logical sides reads the physical longhands n's flow puts them on.
-func (t *Transitions) shorthandValue(n *dom.Node, name string) (string, bool) {
+// logical sides reads the physical longhands the element's flow puts them on.
+func (ins Inspector) shorthandValue(name string) (string, bool) {
 	write, ok := shorthandText[name]
 	if !ok {
 		return "", false
@@ -56,17 +54,17 @@ func (t *Transitions) shorthandValue(n *dom.Node, name string) (string, bool) {
 
 	long := shorthands[name]
 	if flowShorthands[name] {
-		f := flowOf(dom.Data(n).Style)
+		f := flowOf(ins.of.style())
 		long = make([]string, len(shorthands[name]))
-		for i, l := range shorthands[name] {
-			long[i] = f.Physical(l)
+		for place, l := range shorthands[name] {
+			long[place] = f.Physical(l)
 		}
 	}
 
-	values := t.cascaded(n, long)
+	values := ins.cascaded(long)
 	texts := make([]string, len(long))
-	for i, l := range long {
-		texts[i] = values[l].text
+	for place, l := range long {
+		texts[place] = values[l].text
 	}
 	return write(texts), true
 }

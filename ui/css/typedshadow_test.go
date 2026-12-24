@@ -20,12 +20,12 @@ func TestAShadowWrittenInGoSaysWhatItsTextDoes(t *testing.T) {
 
 	saysAsWritten(t, map[string]style.Declaration{
 		"text-shadow: none":                           style.TextShadow(style.NoShadow),
-		"text-shadow: 1px 1.5px rgba(0, 0, 0, 0.5)":   style.TextShadow(drop),
+		"text-shadow: rgba(0, 0, 0, 0.5) 1px 1.5px":   style.TextShadow(drop),
 		"text-shadow: inherit":                        style.TextShadow(style.Inherit),
 		"box-shadow: none":                            style.BoxShadow(style.NoShadow),
-		"box-shadow: 0px 0px 24px rgba(0, 0, 0, 0.5)": style.BoxShadow(glow),
-		"box-shadow: inset 0px 0px 0px 3px":           style.BoxShadow(ring),
-		"box-shadow: 1px 1.5px rgba(0, 0, 0, 0.5), 0px 0px 24px rgba(0, 0, 0, 0.5)": style.BoxShadow(
+		"box-shadow: rgba(0, 0, 0, 0.5) 0px 0px 24px": style.BoxShadow(glow),
+		"box-shadow: 0px 0px 0px 3px inset":           style.BoxShadow(ring),
+		"box-shadow: rgba(0, 0, 0, 0.5) 1px 1.5px, rgba(0, 0, 0, 0.5) 0px 0px 24px": style.BoxShadow(
 			[]style.Shadow{drop, glow},
 		),
 	})
@@ -36,16 +36,16 @@ func TestASheetDropsAShadowItsPropertyDoesNotTake(t *testing.T) {
 	dark := style.RGB(0, 0, 0)
 
 	for said, shadow := range map[string]style.Declaration{
-		"text-shadow does not take inset 0px 0px rgb(0, 0, 0)": style.TextShadow(
+		"text-shadow does not take rgb(0, 0, 0) 0px 0px inset": style.TextShadow(
 			style.Shadow{Color: dark, Inset: true},
 		),
-		"text-shadow does not take 0px 0px 0px 2px rgb(0, 0, 0)": style.TextShadow(
+		"text-shadow does not take rgb(0, 0, 0) 0px 0px 0px 2px": style.TextShadow(
 			style.Shadow{Spread: style.Px(2), Color: dark},
 		),
-		"box-shadow does not take 10% 0px rgb(0, 0, 0)": style.BoxShadow(
+		"box-shadow does not take rgb(0, 0, 0) 10% 0px": style.BoxShadow(
 			style.Shadow{X: style.Percent(10), Color: dark},
 		),
-		"box-shadow does not take 0px 0px min-content rgb(0, 0, 0)": style.BoxShadow(
+		"box-shadow does not take rgb(0, 0, 0) 0px 0px min-content": style.BoxShadow(
 			style.Shadow{Blur: style.MinContent, Color: dark},
 		),
 	} {

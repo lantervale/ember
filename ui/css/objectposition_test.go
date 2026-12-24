@@ -17,7 +17,7 @@ func TestObjectPositionComputesToOffsetsFromTheStart(t *testing.T) {
 	} {
 		tr, _, d, _ := animationPage(t, "div { object-position: "+c.value+" }")
 
-		got, _ := tr.ComputedValue(d, "object-position")
+		got, _ := Inspect(tr.Element(d)).ComputedValue("object-position")
 
 		assert.Equal(t, c.want, got, c.value)
 	}
@@ -27,7 +27,7 @@ func TestObjectPositionReadsAsItMoves(t *testing.T) {
 	tr, _, d, _ := animationPage(t, `@keyframes k { from { object-position: 0% 0% } to { object-position: right 40% } }
 div { animation: k 2s linear -1s paused }`)
 
-	got, _ := tr.ComputedValue(d, "object-position")
+	got, _ := Inspect(tr.Element(d)).ComputedValue("object-position")
 
 	assert.Equal(t, "50% 20%", got)
 }
@@ -41,7 +41,7 @@ func TestPositionsAddUp(t *testing.T) {
 		tr, _, d, _ := animationPage(t, "@keyframes k { from { "+c.name+": "+c.from+" } to { "+c.name+": "+c.to+
 			" } }\ndiv { "+c.name+": "+c.under+"; animation: k 2s linear -1s paused; animation-composition: add }")
 
-		got, _ := tr.ComputedValue(d, c.name)
+		got, _ := Inspect(tr.Element(d)).ComputedValue(c.name)
 
 		assert.Equal(t, c.want, got, c.name+" "+c.under)
 	}

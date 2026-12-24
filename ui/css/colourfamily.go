@@ -49,7 +49,7 @@ func (d describedColour) engine() engineProp {
 func (x *ctx) resolveColour(s specifiedColour, cur color.Color) computedColour {
 	switch s.Kind {
 	case colourPlain:
-		return computedColour{c: linearOf(s.Plain)}
+		return computedColour{c: s.Plain.Linear()}
 	case colourCurrent:
 		return computedColour{c: cur, current: true}
 	case colourAuto:
@@ -65,7 +65,7 @@ func (x *ctx) resolveColour(s specifiedColour, cur color.Color) computedColour {
 
 	env := colourEnv{Cur: sRGBOf(cur), HasCur: true, Units: x, Dark: x.c.Dark}
 
-	return computedColour{c: linearOf(s.Expr.Eval(env))}
+	return computedColour{c: s.Expr.Eval(env).Linear()}
 }
 
 // sideOfScheme is the expression e stands for in a scheme: the side of

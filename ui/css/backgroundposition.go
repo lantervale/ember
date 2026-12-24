@@ -20,21 +20,11 @@ const (
 func isXSide(c Component) bool { return isXEdge(c) || isWord(c, kwXStart, kwXEnd) }
 func isYSide(c Component) bool { return isYEdge(c) || isWord(c, kwYStart, kwYEnd) }
 
-// xStart and yStart are a layer of one axis's positions at that axis's
-// start, 0%, the other axis left unset as each layer of the list leaves
-// it: what a list moves from where it has no layer, as from initial.
-//
-//nolint:gochecknoglobals // values, fixed
-var (
-	xStart = computed.BackgroundPosition{X: computed.TopLeft.X}
-	yStart = computed.BackgroundPosition{Y: computed.TopLeft.Y}
-)
-
 // axisText is one layer's offset along an axis as getComputedStyle writes
 // it: from the axis's start, an offset from its end made one, so that
 // right 10px reads calc(100% - 10px).
 func axisText(at computed.Length, fromEnd bool) string {
-	return lengthValue(fromStart(at, fromEnd))
+	return lengthValue(at.FromStart(fromEnd))
 }
 
 // layersText is each of n layers written by write, a comma apart.

@@ -195,7 +195,7 @@ type functionEntry struct {
 // the arguments given, in the element's context; false when no function
 // of its name is defined, it calls itself, or its result is invalid.
 func (r reader) call(c Component) ([]Component, bool) {
-	f := r.on.function(c.Text)
+	f := registryIn(r.on.registered()).function(c.Text)
 	if f == nil || len(r.frames)+len(r.entering) >= maxCallDepth {
 		return nil, false
 	}

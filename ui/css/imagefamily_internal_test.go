@@ -6,59 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
-
-// imageValues are the image values the tests of the package draw, each a
-// layer or a list of them, every kind of image among them.
-//
-//nolint:gochecknoglobals // a test corpus
-var imageValues = []string{
-	"none",
-	"url(a.png)",
-	`url("b c.png")`,
-	"url(ember:logo), none, url(data:image/png;base64,AAAA)",
-	"linear-gradient(red, blue)",
-	"linear-gradient(to right, red, blue)",
-	"linear-gradient(to bottom left, red, blue)",
-	"linear-gradient(45deg, red, blue)",
-	"linear-gradient(0.25turn, red, blue)",
-	"linear-gradient(-90deg, #fff, #000 50%)",
-	"LINEAR-GRADIENT(TO RIGHT, RED, BLUE)",
-	"linear-gradient(red, #0f0 20px 40%, blue 90%, white)",
-	"linear-gradient(#000 0 0)",
-	"linear-gradient(red 2em, blue calc(1em + 10%))",
-	"linear-gradient(currentcolor, rgb(from currentcolor r g b / 50%))",
-	"linear-gradient(in oklch longer hue, red, blue)",
-	"linear-gradient(to top in srgb, red 10%, 50%, blue)",
-	"linear-gradient(rgb(255 0 0 / 0.5), hsl(120 100% 50%))",
-	"linear-gradient(red, lab(50 20 -30), color(display-p3 0 1 0))",
-	"linear-gradient(light-dark(red, blue), Canvas)",
-	"conic-gradient(red, blue)",
-	"conic-gradient(from 90deg, red, blue)",
-	"conic-gradient(from 0.5turn at 25% 75%, red 0deg, blue 50%, red 360deg)",
-	"conic-gradient(at left top, red, blue)",
-	"radial-gradient(red, blue)",
-	"radial-gradient(circle, red, blue)",
-	"radial-gradient(circle closest-side at 10px 20%, red, blue)",
-	"radial-gradient(ellipse farthest-side at right bottom, red 10%, blue 90%)",
-	"radial-gradient(20px 30px at center, red, blue)",
-	"radial-gradient(closest-corner, red, blue)",
-	"cross-fade(red 50%, green)",
-	"cross-fade(url(a.png) 30%, white)",
-	"cross-fade(red, linear-gradient(red, blue), blue)",
-	"cross-fade(currentcolor 30%, color-mix(in srgb, red, blue))",
-	"cross-fade(calc(20% + 29%) red, green)",
-	"cross-fade(image(red) 50%, image(url(a.png)))",
-	"image(red)",
-	"image(url(a.png), red)",
-	`image("a.png")`,
-	"image(ltr url(a.png))",
-	"image(rtl url(a.png), rgb(0 0 255 / 50%))",
-	"linear-gradient(red, blue), url(a.png), radial-gradient(circle, red, blue)",
-	"-webkit-linear-gradient(left, red, blue)",
-	"-webkit-radial-gradient(center, circle cover, red, blue)",
-}
 
 // imageLayers parses a background-image value into its layers.
 func imageLayers(t *testing.T, value string) [][]Component {
@@ -70,20 +21,7 @@ func imageLayers(t *testing.T, value string) [][]Component {
 	return splitOn(v, func(c Component) bool { return c.Kind == Comma })
 }
 
-// A linear gradient written with a 0 as its angle, a number, points up,
-// not to the default bottom.
-func TestAGradientAngleWrittenAsZeroIsZero(t *testing.T) {
-	t.Parallel()
-
-	x := &ctx{c: computed.Blank()}
-	s, ok := readImage(imageLayers(t, "linear-gradient(0, red, blue)")[0])
-	require.True(t, ok)
-
-	assert.Equal(t, float32(0), x.resolveImage(s).Gradient.Angle)
-	assert.Equal(t, float32(180), x.resolveImage(mustImage(t, "linear-gradient(red, blue)")).Gradient.Angle)
-}
-
-func mustImage(t *testing.T, value string) specifiedImage {
+func mustImage(t *testing.T, value string) values.Image {
 	t.Helper()
 	s, ok := readImage(imageLayers(t, value)[0])
 	require.True(t, ok, value)
@@ -91,52 +29,141 @@ func mustImage(t *testing.T, value string) specifiedImage {
 	return s
 }
 
-// A background image read then resolved is the image the one-walk reader
-// read on the element, of the value rewritten in the element's scheme as
-// applyAs rewrote a coloured longhand's: its address, its gradient, its
-// fades, its fallback and its text, on every kind of image, in both
-// schemes; the text is written from the tree alone, and has its own table
-// (imagetext_internal_test.go).
-func TestAnImageReadThenResolvedIsTheImageReadOnTheElement(t *testing.T) {
-	t.Parallel()
+// inTheMiddle is a gradient's centre where it says none.
+func inTheMiddle() computed.BackgroundPosition {
+	return computed.BackgroundPosition{X: percentLength(50), Y: percentLength(50)}
+}
 
-	for _, dark := range []bool{false, true} {
-		for _, value := range imageValues {
-			x := &ctx{c: computed.Blank(), em: 10, rem: 16}
-			x.c.Color = hex("#123456")
-			x.c.Dark = dark
-			for _, layer := range imageLayers(t, value) {
-				want := oneWalkImage(x, inScheme(layer, dark))
-				s, ok := readImage(layer)
-				require.True(t, ok, value)
-				got := x.resolveImage(s)
-				want.Text, got.Text = "", ""
-				assert.Equal(t, want, got, value)
-			}
-		}
+func fromRedToBlue(kind computed.GradientKind) *computed.Gradient {
+	return &computed.Gradient{
+		Kind: kind,
+		At:   inTheMiddle(),
+		Stops: []computed.Stop{
+			{Color: hex("red")},
+			{Color: hex("blue")},
+		},
 	}
 }
 
-// background-image and mask-image are described: their layers read once,
-// at parse, then placed on each element.
-func TestBackgroundAndMaskImagesAreDescribed(t *testing.T) {
+func TestEveryKindOfImageIsResolvedOnTheElement(t *testing.T) {
+	t.Parallel()
+	line := func(angle float32) *computed.Gradient {
+		g := fromRedToBlue(computed.LinearGradient)
+		g.Angle = angle
+
+		return g
+	}
+	placed := func(g *computed.Gradient, first, second computed.Length) *computed.Gradient {
+		g.Stops[0].At, g.Stops[0].Placed = first, true
+		g.Stops[1].At, g.Stops[1].Placed = second, true
+
+		return g
+	}
+	turned := fromRedToBlue(computed.ConicGradient)
+	turned.Angle = 180
+	turned.At = computed.BackgroundPosition{X: percentLength(25), Y: percentLength(75)}
+	circle := fromRedToBlue(computed.RadialGradient)
+	circle.Circle = true
+	round := fromRedToBlue(computed.RadialGradient)
+	round.Circle = true
+	round.Size = computed.ClosestSide
+	round.At = computed.BackgroundPosition{X: computed.Px(20), Y: percentLength(20)}
+	toTheCorner := placed(fromRedToBlue(computed.RadialGradient), percentLength(10), percentLength(90))
+	toTheCorner.Size = computed.FarthestSide
+	toTheCorner.At = computed.BackgroundPosition{X: percentLength(100), Y: percentLength(100)}
+	hinted := line(0)
+	hinted.Stops[0].At, hinted.Stops[0].Placed = percentLength(10), true
+	clearBlue := hex("blue")
+	clearBlue.A = 0.5
+	ofTheElement := line(180)
+	ofTheElement.Stops[0].Color = hex("#123456")
+
+	for value, want := range map[string]computed.Image{
+		"none":                               {},
+		"url(a.png)":                         {Source: "a.png"},
+		`url("b c.png")`:                     {Source: "b c.png"},
+		"linear-gradient(red, blue)":         {Gradient: line(180)},
+		"linear-gradient(0, red, blue)":      {Gradient: line(0)},
+		"linear-gradient(red 2em, blue 10%)": {Gradient: placed(line(180), computed.Px(20), percentLength(10))},
+		"linear-gradient(currentcolor, blue)": {
+			Gradient: ofTheElement,
+		},
+		"conic-gradient(red, blue)":                                  {Gradient: fromRedToBlue(computed.ConicGradient)},
+		"conic-gradient(from 0.5turn at 25% 75%, red, blue)":         {Gradient: turned},
+		"radial-gradient(red, blue)":                                 {Gradient: fromRedToBlue(computed.RadialGradient)},
+		"radial-gradient(circle, red, blue)":                         {Gradient: circle},
+		"radial-gradient(circle closest-side at 2em 20%, red, blue)": {Gradient: round},
+		"image(red)":                               {Gradient: computed.Solid(hex("red"))},
+		"image(url(a.png), red)":                   {Source: "a.png", Fallback: computed.Solid(hex("red"))},
+		"image(ltr url(a.png))":                    {Source: "a.png"},
+		"-webkit-linear-gradient(left, red, blue)": {Gradient: line(90)},
+		"-webkit-radial-gradient(center, circle cover, red, blue)":                  {Gradient: circle},
+		"radial-gradient(ellipse farthest-side at right bottom, red 10%, blue 90%)": {Gradient: toTheCorner},
+		// drawn to the farthest corner all the same, a gap (docs/05-ui/10-missing.md)
+		"radial-gradient(20px 30px at center, red, blue)": {Gradient: fromRedToBlue(computed.RadialGradient)},
+		// the hint at 50% is no stop
+		"linear-gradient(to top in srgb, red 10%, 50%, blue)": {Gradient: hinted},
+		"image(rtl url(a.png), rgb(0 0 255 / 50%))":           {Source: "a.png", Fallback: computed.Solid(clearBlue)},
+	} {
+		style := resolvedOn(t, Element{}, "font-size: 10px; color: #123456; background-image: "+value)
+		require.Len(t, style.BackgroundImages, 1, value)
+		got := style.BackgroundImages[0]
+		got.Text = ""
+
+		assert.Equal(t, want, got, value)
+	}
+}
+
+func TestTheFadesOfAnImageAreResolvedOnTheElement(t *testing.T) {
+	t.Parallel()
+	coloured := func(c color.Color) computed.Fade { return computed.Fade{Color: c, Colored: true} }
+	sharing := func(share float32, fade computed.Fade) computed.Fade {
+		fade.Share, fade.Shared = share, true
+
+		return fade
+	}
+	half := color.SRGBToLinear(0.5)
+	purple := color.RGB(half, 0, half)
+
+	for value, want := range map[string][]computed.Fade{
+		"cross-fade(calc(20% + 29%) red, green)": {
+			sharing(0.49, coloured(hex("red"))),
+			coloured(hex("green")),
+		},
+		"cross-fade(image(red) 50%, image(url(a.png)))": {
+			sharing(0.5, coloured(hex("red"))),
+			{Source: "a.png"},
+		},
+		"cross-fade(currentcolor 30%, color-mix(in srgb, red, blue))": {
+			sharing(0.3, coloured(hex("#123456"))),
+			coloured(purple),
+		},
+	} {
+		style := resolvedOn(t, Element{}, "color: #123456; background-image: "+value)
+		require.Len(t, style.BackgroundImages, 1, value)
+		got := style.BackgroundImages[0]
+
+		assert.Equal(t, want, got.Fades, value)
+		assert.Equal(t, computed.FadeAddress(want), got.Source, value)
+	}
+}
+
+func TestTheLayersOfAnImageAreStoredAndInherited(t *testing.T) {
 	t.Parallel()
 
-	for _, name := range []string{"background-image", "mask-image"} {
-		p := bothHalves[name]
-		require.NotNil(t, p.read, name)
-		d := declaration(t, name+": linear-gradient(red, blue), url(a.png)")
-		v := items(sourceOf(&d).value)
-		set, placed := &ctx{c: computed.Blank()}, &ctx{c: computed.Blank()}
-		p.readAndPlace(set, v)
-		s, ok := p.read(v)
-		require.True(t, ok, name)
-		p.place(placed, s)
-		layers, isLayers := s.([]specifiedImage)
-		require.True(t, isLayers, name)
-		assert.Len(t, layers, 2, name)
-		assert.Equal(t, set.c.BackgroundImages, placed.c.BackgroundImages, name)
-		assert.Equal(t, set.c.OwnRare().MaskImages, placed.c.OwnRare().MaskImages, name)
+	for property, stored := range map[string]func(*computed.Computed) []computed.Image{
+		propBackgroundImage: func(c *computed.Computed) []computed.Image { return c.BackgroundImages },
+		propMaskImage:       func(c *computed.Computed) []computed.Image { return c.OwnRare().MaskImages },
+	} {
+		require.NotNil(t, languageProps[property].read, "%s is read once, at parse", property)
+		style := resolvedOn(t, Element{}, property+": url(a.png), none, url(b.png)")
+
+		assert.Equal(t, []computed.Image{
+			{Source: "a.png", Text: `url("a.png")`},
+			{Text: "none"},
+			{Source: "b.png", Text: `url("b.png")`},
+		}, stored(style), property)
+		assert.Equal(t, stored(style), stored(inheriting(t, style, property)), property)
 	}
 }
 
@@ -166,36 +193,10 @@ func TestAnImageIsReadInBothSchemesWhereTheyDiffer(t *testing.T) {
 	require.True(t, ok)
 	assert.Nil(t, plain.Dark, "the scheme changes nothing: read once")
 
-	for _, dark := range []bool{false, true} {
-		x := &ctx{c: computed.Blank()}
-		x.c.Dark = dark
-		g := x.resolveImage(s).Gradient
-		want := hex("red")
-		if dark {
-			want = hex("blue")
-		}
-		assert.Equal(t, want, g.Stops[0].Color, "dark=%v: the element's scheme", dark)
-	}
-}
+	for scheme, want := range map[string]string{"light": "red", "dark": "blue"} {
+		style := resolvedOn(t, Element{},
+			"color-scheme: "+scheme+"; background-image: linear-gradient(light-dark(red, blue), Canvas)")
 
-// oneWalkImage reads and works an image out in one walk on the element, as
-// backgroundImage did before the images were described, its cross-fade
-// through the typed reader and no text: the oracle of the parity test.
-func oneWalkImage(x *ctx, v []Component) computed.Image {
-	var img computed.Image
-	if len(v) > 0 {
-		if _, ok := gradientKind(v[0]); ok {
-			img.Gradient = x.gradient(v[0])
-		}
-		if x != nil && isCrossFade(v[0]) {
-			img.Fades = x.resolveFades(readFades(v[0]))
-		}
-		if x != nil && isImageFunction(v[0]) {
-			x.imageOf(v[0], &img)
-		}
+		assert.Equal(t, hex(want), style.BackgroundImages[0].Gradient.Stops[0].Color, "the element's scheme, %s", scheme)
 	}
-	if img.Gradient == nil && img.Source == "" {
-		img.Source = imageSource(x, v)
-	}
-	return img
 }

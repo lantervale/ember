@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // viewBoxKinds are the functions object-view-box takes, by name.
@@ -23,7 +24,7 @@ func checkObjectViewBox(v []Component) error {
 }
 
 // readViewBoxValue reads an object-view-box value as its described entry does.
-func readViewBoxValue(v []Component) (specifiedViewBox, bool) {
+func readViewBoxValue(v []Component) (values.ViewBox, bool) {
 	b, err := readViewBox(v)
 
 	return b, err == nil
@@ -74,46 +75,4 @@ func viewBoxArgs(b computed.ObjectViewBox) string {
 	}
 
 	return strings.Join(words, " ")
-}
-
-// viewBoxes interpolates two view boxes of the same function, rect()'s
-// auto edges alike, value by value, and adds them so; any other two flip.
-//
-//nolint:gochecknoglobals // an interpolation, fixed
-var viewBoxes = interp[computed.ObjectViewBox]{
-	lerp: func(a, b computed.ObjectViewBox, t float32) (computed.ObjectViewBox, bool) {
-		if !viewBoxesAlike(a, b) {
-			return a, false
-		}
-		out := b
-		for i := range out.Values {
-			l, ok := lerpLength(a.Values[i], b.Values[i], t, i >= 2 && b.Kind == computed.ViewBoxXywh)
-			if !ok {
-				return a, false
-			}
-			out.Values[i] = l
-		}
-		return out, true
-	},
-	equal: func(a, b computed.ObjectViewBox) bool { return a == b },
-	add: func(a, b computed.ObjectViewBox, _ bool) (computed.ObjectViewBox, bool) {
-		if !viewBoxesAlike(a, b) {
-			return b, false
-		}
-		sum := b
-		for i := range sum.Values {
-			l, ok := addLength(a.Values[i], b.Values[i])
-			if !ok {
-				return b, false
-			}
-			sum.Values[i] = l
-		}
-		return sum, true
-	},
-}
-
-// viewBoxesAlike reports two view boxes that move one into the other:
-// the same function other than none, their auto edges the same.
-func viewBoxesAlike(a, b computed.ObjectViewBox) bool {
-	return a.Kind == b.Kind && a.Kind != computed.ViewBoxNone && a.Auto == b.Auto
 }

@@ -7,6 +7,15 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
+// The sizes of font-size's keywords, Font.Keyword counting from 1: a browser's
+// for text in its default monospace font (decision 0259) and for the rest.
+//
+//nolint:gochecknoglobals // lookup tables
+var (
+	fontSizes      = [...]float32{9, 10, 13, 16, 18, 24, 32, 48}
+	monospaceSizes = [...]float32{9, 10, 12, 13, 16, 20, 26, 39}
+)
+
 // units are what d's relative units stand for on the element.
 func (x *ctx) units(d *Dim) *Units {
 	u := &x.u

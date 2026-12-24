@@ -25,6 +25,8 @@ const (
 	languageOldHome = "ui/css"
 	kitFolder       = "kit"
 	kitOldHome      = "ui/kit"
+	sharedNames     = "internal/properties"
+	homesFile       = "tools/cssmap/homes.go"
 )
 
 // enginePackages are the packages that left ui/internal: those the language
@@ -43,7 +45,8 @@ var enginePackages = []string{ //nolint:gochecknoglobals // the guarded list
 }
 
 // languageReaches are the internal packages the language may import: the
-// engine's, and blend, since a blend mode is a value the language names.
+// engine's, what CSS says of its properties by name, and blend, since a blend mode
+// is a value the language names.
 var languageReaches = []string{ //nolint:gochecknoglobals // the guarded list
 	"outline",
 	"computed",
@@ -53,13 +56,19 @@ var languageReaches = []string{ //nolint:gochecknoglobals // the guarded list
 	"conditions",
 	"selectors",
 	"rules",
+	"properties",
 	"blend",
 	"styletext",
 }
 
-// languageExceptions are the files of the language that import another internal
-// package, and which. The list is empty, and stays so.
-var languageExceptions = []string{} //nolint:gochecknoglobals // the guarded list
+// sharedNamesReach are the internal packages properties may import, each of which
+// the language may import itself: what both halves read of the properties by name
+// is no way round the list above.
+var sharedNamesReach = []string{ //nolint:gochecknoglobals // the guarded list
+	"computed",
+	"selectors",
+	"rules",
+}
 
 // sourceFile is what the guards read of a Go file: where it is, what it imports
 // of ember, both from the module's root, and whether it is marked token-free.
@@ -67,6 +76,9 @@ type sourceFile struct {
 	path      string
 	imports   []string
 	tokenFree bool
+	// language is set for a file whose home is the language in homesFile, whatever
+	// it names today.
+	language bool
 }
 
 func TestTheEngineImportsNothingAboveIt(t *testing.T) {
@@ -94,12 +106,24 @@ func TestEachEnginePackageIsInTheEnginesHome(t *testing.T) {
 }
 
 func TestTheLanguageReachesOnlyTheListedEnginePackages(t *testing.T) {
-	var found []string
 	for _, f := range sourceFiles(t) {
-		found = append(found, importsTheLanguageMayNot(f)...)
+		for _, imported := range importsTheLanguageMayNot(f) {
+			t.Errorf("%s: an internal package the language may not import", imported)
+		}
 	}
+}
 
-	compareExceptions(t, "languageExceptions", found, languageExceptions)
+func TestTheSharedNamesReachNothingTheLanguageMayNot(t *testing.T) {
+	for _, f := range sourceFiles(t) {
+		for _, imported := range importsTheSharedNamesMayNot(f) {
+			t.Errorf("%s: the language would reach it through properties", imported)
+		}
+	}
+	for _, name := range sharedNamesReach {
+		if !slices.Contains(languageReaches, name) {
+			t.Errorf("properties may import %s, which the language may not", name)
+		}
+	}
 }
 
 func TestTheKitIsWrittenWithPublicNames(t *testing.T) {
@@ -153,6 +177,8 @@ func TestWhatTheLanguageGuardRefuses(t *testing.T) {
 		{"a listed package from the language's new home", "css/a.go", "", "internal/rules", nil},
 		{"a public package", "css/a.go", "", "ui/style", nil},
 		{"dom from the engine's half of ui/css", "ui/css/a.go", marked, "internal/dom", nil},
+		{"dom from a token-free file whose home is the language", "ui/css/shorthandtext.go", marked, "internal/dom",
+			[]string{"shorthandtext.go: dom"}},
 		{"dom from ui", "ui/a.go", "", "internal/dom", nil},
 	}
 	for _, c := range cases {
@@ -160,6 +186,33 @@ func TestWhatTheLanguageGuardRefuses(t *testing.T) {
 			f := sourceImporting(t, c.path, c.mark, c.imported)
 
 			got := importsTheLanguageMayNot(f)
+
+			if !slices.Equal(got, c.want) {
+				t.Errorf("%v, want %v", got, c.want)
+			}
+		})
+	}
+}
+
+func TestWhatTheSharedNamesGuardRefuses(t *testing.T) {
+	cases := []struct {
+		name, path, imported string
+		want                 []string
+	}{
+		{"dom", "internal/properties/a.go", "internal/dom", []string{"a.go: internal/dom"}},
+		{"ui/css", "internal/properties/a.go", "ui/css", []string{"a.go: ui/css"}},
+		{"the language", "internal/properties/a.go", "css", []string{"a.go: css"}},
+		{"a public package", "internal/properties/a.go", "ui/style", []string{"a.go: ui/style"}},
+		{"what the language may import and it does not need", "internal/properties/a.go", "internal/values",
+			[]string{"a.go: internal/values"}},
+		{"a listed package", "internal/properties/a.go", "internal/rules", nil},
+		{"dom from another engine package", "internal/rules/a.go", "internal/dom", nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			f := sourceImporting(t, c.path, "", c.imported)
+
+			got := importsTheSharedNamesMayNot(f)
 
 			if !slices.Equal(got, c.want) {
 				t.Errorf("%v, want %v", got, c.want)
@@ -212,10 +265,11 @@ func importsAboveTheEngine(f sourceFile) []string {
 
 // importsTheLanguageMayNot are the internal packages a file of the language
 // imports off languageReaches, each as its exception is written. A token-free
-// file of ui/css is the engine's.
+// file of ui/css is the engine's, unless its home is the language.
 func importsTheLanguageMayNot(f sourceFile) []string {
 	folder := path.Dir(f.path)
-	if folder != languageFolder && (folder != languageOldHome || f.tokenFree) {
+	enginesHalf := f.tokenFree && !f.language
+	if folder != languageFolder && (folder != languageOldHome || enginesHalf) {
 		return nil
 	}
 
@@ -223,6 +277,24 @@ func importsTheLanguageMayNot(f sourceFile) []string {
 	for _, name := range internalImports(f) {
 		if !slices.Contains(languageReaches, name) {
 			past = append(past, exception(f, name))
+		}
+	}
+
+	return past
+}
+
+// importsTheSharedNamesMayNot are the packages of ember a file of properties
+// imports off sharedNamesReach, each after the file's name.
+func importsTheSharedNamesMayNot(f sourceFile) []string {
+	if path.Dir(f.path) != sharedNames {
+		return nil
+	}
+
+	var past []string
+	for _, imported := range f.imports {
+		name, engines := strings.CutPrefix(imported, engineHome)
+		if !engines || !slices.Contains(sharedNamesReach, name) {
+			past = append(past, exception(f, imported))
 		}
 	}
 
@@ -265,27 +337,12 @@ func exception(f sourceFile, imported string) string {
 	return path.Base(f.path) + ": " + imported
 }
 
-// compareExceptions fails for an import that is not listed, and for a listed one
-// that is gone, so that the list stays the measure.
-func compareExceptions(t *testing.T, list string, found, listed []string) {
-	t.Helper()
-	for _, one := range found {
-		if !slices.Contains(listed, one) {
-			t.Errorf("%s: an internal package this file may not import", one)
-		}
-	}
-	for _, one := range listed {
-		if !slices.Contains(found, one) {
-			t.Errorf("%s: no longer imported, take it off %s", one, list)
-		}
-	}
-}
-
 // sourceFiles reads every Go file of the module but the tests, whatever its
 // build tags.
 func sourceFiles(t *testing.T) []sourceFile {
 	t.Helper()
 	var sources []sourceFile
+	homes := languageHomes(t)
 	files := token.NewFileSet()
 	err := filepath.WalkDir(".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -302,7 +359,9 @@ func sourceFiles(t *testing.T) []sourceFile {
 		if err != nil {
 			return err
 		}
-		sources = append(sources, sourceOf(filepath.ToSlash(name), f))
+		source := sourceOf(filepath.ToSlash(name), f)
+		source.language = homes[source.path]
+		sources = append(sources, source)
 
 		return nil
 	})
@@ -311,6 +370,50 @@ func sourceFiles(t *testing.T) []sourceFile {
 	}
 
 	return sources
+}
+
+// languageHomes are the files of ui/css whose home is the language, by their paths:
+// those filesOf lists for it in homesFile.
+func languageHomes(t *testing.T) map[string]bool {
+	t.Helper()
+	f, err := parser.ParseFile(token.NewFileSet(), homesFile, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	homes := map[string]bool{}
+	ast.Inspect(f, func(n ast.Node) bool {
+		declared, isFunc := n.(*ast.FuncDecl)
+		if isFunc {
+			return declared.Name.Name == "filesOf"
+		}
+		for _, name := range languageRow(n) {
+			homes[languageOldHome+"/"+name+".go"] = true
+		}
+
+		return true
+	})
+	if len(homes) == 0 {
+		t.Fatalf("%s lists no file for the language", homesFile)
+	}
+
+	return homes
+}
+
+// languageRow are the names n lists for the language, none where n is not its row.
+func languageRow(n ast.Node) []string {
+	row, isRow := n.(*ast.KeyValueExpr)
+	if !isRow {
+		return nil
+	}
+	home, isName := row.Key.(*ast.Ident)
+	names, isText := row.Value.(*ast.BasicLit)
+	if !isName || !isText || home.Name != "language" {
+		return nil
+	}
+	list, _ := strconv.Unquote(names.Value)
+
+	return strings.Fields(list)
 }
 
 func sourceOf(name string, f *ast.File) sourceFile {
@@ -334,5 +437,8 @@ func sourceImporting(t *testing.T, name, mark, imported string) sourceFile {
 		t.Fatal(err)
 	}
 
-	return sourceOf(name, f)
+	source := sourceOf(name, f)
+	source.language = languageHomes(t)[name]
+
+	return source
 }

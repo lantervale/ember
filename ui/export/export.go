@@ -23,6 +23,7 @@ import (
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/internal/agent"
 	"github.com/lantervale/ember/ui/internal/assets"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/internal/srcset"
@@ -457,13 +458,29 @@ func marks(n *dom.Node, write func(name, value string)) {
 // agentSheet is ui's user agent sheet for d as the page holds it, its own
 // pseudo-classes as the attributes export writes.
 func agentSheet(d *ui.Document) string {
-	agent := strings.ReplaceAll(css.Default(), ":"+nativeClass, ownLookOn) + listTypes
+	look := lookText(agent.RootFamily(), agent.Default())
+	sheet := strings.ReplaceAll(look, ":"+nativeClass, ownLookOn) + listTypes
 	if d.BrowserSheets() {
-		agent += css.BrowserDefault()
+		sheet += lookText(agent.BrowserDefault())
 	} else {
-		agent += generatedBoxes
+		sheet += generatedBoxes
 	}
-	return strings.ReplaceAll(agent, ":"+listBoxClass, listBoxOn)
+
+	return strings.ReplaceAll(sheet, ":"+listBoxClass, listBoxOn)
+}
+
+// lookText is runs of the default look as CSS, in their order.
+func lookText(runs ...[]agent.Part) string {
+	var written strings.Builder
+	for _, part := range slices.Concat(runs...) {
+		text, err := css.RulesText(part.Media, part.Rules)
+		if err != nil {
+			panic(fmt.Sprint("export: the default look: ", err))
+		}
+		written.WriteString(text)
+	}
+
+	return written.String()
 }
 
 // listBoxClass is the user agent's pseudo-class of a select shown as a

@@ -3,7 +3,6 @@ package css
 
 import (
 	"reflect"
-	"strconv"
 	"unique"
 
 	"github.com/lantervale/ember/internal/computed"
@@ -114,9 +113,4 @@ func lengthPercentValue(px, percent float32, isPercent bool) string {
 
 // decimal writes v as Chrome writes a computed number: six significant
 // digits, an exponent past them, and no negative zero.
-func decimal(v float32) string {
-	if v == 0 {
-		v = 0
-	}
-	return strconv.FormatFloat(float64(v), 'g', 6, 64)
-}
+func decimal(v float32) string { return computed.Decimal(v) }

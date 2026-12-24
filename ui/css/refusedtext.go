@@ -55,7 +55,7 @@ func refusedSizeText(property string, specified any) string {
 		return layerSizesDeclared(value)
 	case []specifiedAxisPosition:
 		return axisPositionsDeclared(endWordOf(property))(value)
-	case specifiedPosition:
+	case values.Position:
 		return positionDeclared(value)
 	default:
 		return ""

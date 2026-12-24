@@ -16,7 +16,7 @@ func TestARandomValueReadsAsTheNumberItComputesTo(t *testing.T) {
 	} {
 		tr, _, d, _ := animationPage(t, `div { `+c.name+`: `+c.value+` }`)
 
-		got, ok := tr.ComputedValue(d, c.name)
+		got, ok := Inspect(tr.Element(d)).ComputedValue(c.name)
 
 		require.True(t, ok, c.name)
 		n, err := strconv.ParseFloat(strings.TrimSuffix(got, "deg"), 64)

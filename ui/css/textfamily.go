@@ -63,7 +63,7 @@ func (x *ctx) resolveFontStyle(s specifiedFontStyle) computedFontStyle {
 // describedSynthesis is the longhand name of font-synthesis, which sets its own
 // bits of the font's Synthesis and leaves the others.
 func describedSynthesis(name string) describedFlagged[computed.FontSynthesis, computed.FontSynthesis] {
-	own := synthesisBits(name)
+	own := computed.SynthesisBits(name)
 
 	store := func(c *computed.Computed, bits computed.FontSynthesis) {
 		c.Font.Synthesis = c.Font.Synthesis&^own | bits

@@ -9,28 +9,19 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-// A longhand's language reads a value with nothing of the element and writes
-// it back; the engine's half resolves and stores it; the table's entry holds
-// both, met once.
-func TestALonghandsLanguageReadsAndWritesWhatTheEngineResolves(t *testing.T) {
+func TestAKeywordIsReadInAnyCaseAndWrittenAsItsWord(t *testing.T) {
 	t.Parallel()
 	words := map[string]computed.BoxSizing{"border-box": computed.BorderBox, "content-box": computed.ContentBox}
 	l := keywords(words)
-	sizing := func(c *computed.Computed) *computed.BoxSizing { return &c.BoxSizing }
-	d := describedKeyword(sizing)
 
 	value, ok := l.read([]Component{word("Border-Box")})
 	require.True(t, ok)
 	assert.Equal(t, computed.BorderBox, value)
-	assert.Equal(t, "border-box", l.write(value), "written as its word")
+	assert.Equal(t, "border-box", l.write(value))
 
-	p := met(d.engine(), l.prop())
-	x := &ctx{c: computed.Blank()}
-	p.place(x, value)
-	assert.Equal(t, computed.BorderBox, x.c.BoxSizing, "placed through the engine's half")
-	assert.Equal(t, "border-box", p.write(value), "the table writes through the language's")
-	require.NotNil(t, p.late)
-	require.NotNil(t, p.settle)
+	p := l.prop()
+	assert.Equal(t, "border-box", p.write(value), "the table writes as the language")
+	assert.NotNil(t, p.late)
 }
 
 // The table's write is held to its read: a text that does not read back as
@@ -54,56 +45,35 @@ func TestATableEntryWritesOnlyWhatReadsBackAsItself(t *testing.T) {
 	assert.Equal(t, "", reads(read).writtenAs(func(int) string { return "" }).writeAny()(4), "a value with no text")
 }
 
-// A value read then placed is what the table set from the tokens, so the
-// shape before the split and the typed path compute alike.
-func TestSettingFromTokensIsReadingThenPlacing(t *testing.T) {
+func TestTheTableReadsAsTheLanguageDoes(t *testing.T) {
 	t.Parallel()
 	read := func(v []Component) (int, bool) { return len(v), len(v) > 1 }
-	e := described[int, int]{
-		resolve: func(_ *ctx, n int) int { return n * 10 },
-		store:   func(c *computed.Computed) *int { return &c.ZIndex },
-		how:     flips[int](),
-	}
-	p := met(e.engine(), reads(read).prop())
+	p := reads(read).prop()
 
-	set := &ctx{c: computed.Blank()}
-	p.readAndPlace(set, []Component{{}, {}, {}})
+	value, ok := p.read([]Component{{}, {}, {}})
+	assert.True(t, ok)
+	assert.Equal(t, 3, value)
 
-	placed := &ctx{c: computed.Blank()}
-	value, _ := p.read([]Component{{}, {}, {}})
-	p.place(placed, value)
-
-	assert.Equal(t, 30, set.c.ZIndex)
-	assert.Equal(t, set.c.ZIndex, placed.c.ZIndex)
-	assert.PanicsWithValue(t, "css: a string placed on a longhand reading int", func() { p.place(placed, "3") })
+	value, ok = p.read([]Component{{}})
+	assert.False(t, ok)
+	assert.Equal(t, 1, value, "what reads as nothing keeps its value, which the engine places all the same")
 }
 
 // A value is written while it moves by its language, or by its type where
-// the type alone says how; the engine writes no text of its own.
+// the type alone says how.
 func TestAMovingValueIsWrittenByTheLanguage(t *testing.T) {
 	t.Parallel()
-	x := &ctx{c: computed.Blank()}
-
-	zIndex := func(c *computed.Computed) *int { return &c.ZIndex }
-	counted := described[int, int]{resolve: func(_ *ctx, n int) int { return n }, store: zIndex, how: flips[int]()}
 	read := func(v []Component) (int, bool) { return len(v), true }
 	tens := reads(read).movingAs(func(value any) string {
 		n, _ := value.(int)
 
 		return decimal(float32(n) * 10)
 	})
-	x.c.ZIndex = 3
-	assert.Equal(t, "30", met(counted.engine(), tens.prop()).writtenMoving(x.c), "written as its language says")
-	assert.Empty(t, met(counted.engine(), reads(read).prop()).writtenMoving(x.c), "an int alone says nothing")
+	assert.Equal(t, "30", tens.prop().moving(3), "written as its language says")
+	assert.Empty(t, reads(read).prop().moving(3), "an int alone says nothing")
 
-	width := func(c *computed.Computed) *computed.Length { return &c.Size.Width }
-	x.c.Size.Width = computed.Length{Kind: computed.Fixed, Px: 12}
-	assert.Equal(t, "12px", met(describedLength(width, sizeLength).engine(), lengthLanguage().prop()).writtenMoving(x.c),
-		"a length is written as one by its type")
+	assert.Equal(t, "12px", lengthLanguage().prop().moving(computed.Px(12)), "a length is written as one by its type")
 
 	words := map[string]computed.BoxSizing{"border-box": computed.BorderBox, "content-box": computed.ContentBox}
-	sizing := func(c *computed.Computed) *computed.BoxSizing { return &c.BoxSizing }
-	x.c.BoxSizing = computed.ContentBox
-	keyword := met(describedKeyword(sizing).engine(), keywords(words).prop())
-	assert.Equal(t, "content-box", keyword.writtenMoving(x.c), "a keyword as its one word")
+	assert.Equal(t, "content-box", keywords(words).prop().moving(computed.ContentBox), "a keyword as its one word")
 }

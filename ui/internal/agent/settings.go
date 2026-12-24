@@ -1,6 +1,8 @@
 package agent
 
 import (
+	"fmt"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/values"
@@ -9,10 +11,27 @@ import (
 
 // The settings of the default look ui/style has no function for.
 
-// gray is CSS's colour of that name.
+// The look's colours that CSS has a name for.
 //
-//nolint:gochecknoglobals // a constant of a struct type
-var gray = style.Hex("#808080")
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	black = named("black")
+	gray  = named("gray")
+	green = named("green")
+	white = named("white")
+)
+
+// named is CSS's colour of that name, which a copy of an element writes by it.
+func named(name string) style.AnyColor {
+	rgb, known := values.NamedColour(name)
+	if !known {
+		panic("agent: no colour is named " + name)
+	}
+	colour := style.Hex(fmt.Sprintf("#%06x", rgb))
+	colour.Name = name
+
+	return colour
+}
 
 // displayTable is the box of a table.
 //
@@ -123,8 +142,8 @@ func textIndent(room style.Size) style.Declaration {
 	return said("text-indent", values.Indent{Length: room})
 }
 
-func userSelect(kind computed.UserSelect) style.Declaration {
-	return said("user-select", kind)
+func unselectable() style.Declaration {
+	return said("user-select", computed.SelectNone)
 }
 
 // noPointer leaves the pointer to what is under the element.
@@ -173,6 +192,34 @@ func noBackground() style.Group {
 	return group
 }
 
+// shine is a gauge's bar, lit near its top and dark along its middle.
+func shine(edge, light, middle string) style.Group {
+	stop := func(colour string, percent float64) values.Stop {
+		return values.Stop{
+			Colour: style.Hex(colour),
+			At:     style.Percent(percent),
+			Placed: true,
+		}
+	}
+	downward := values.Gradient{
+		Kind:   computed.LinearGradient,
+		Legacy: true,
+		Stops: []values.Stop{
+			{Colour: style.Hex(edge)},
+			stop(light, 20),
+			stop(middle, 45),
+			stop(middle, 55),
+			{Colour: style.Hex(edge)},
+		},
+	}
+	picture := style.Image{
+		Kind:     values.ImageGradient,
+		Gradient: &downward,
+	}
+
+	return append(noBackground(), style.BackgroundImage(picture))
+}
+
 // withinTheView is the whole of the view but for a dialog's border and padding.
 func withinTheView() style.Size {
 	all := values.Pct(100)
@@ -195,6 +242,41 @@ func system(name string) style.AnyColor {
 	}
 }
 
+// minBlockSize is the least height of a box whose lines are horizontal.
+func minBlockSize(least style.Size) style.Declaration {
+	return flowing("min-block-size", "min-height", least)
+}
+
+// font is a text of the size in the family, plain in everything else of its font.
+func font(size style.Size, family string) style.Group {
+	group := style.Group{
+		style.FontSize(size),
+		style.FontFamily(family),
+		style.FontWeight(style.WeightNormal),
+		said("font-stretch", values.Stretch{
+			Kind:    values.StretchPercent,
+			Percent: 100,
+		}),
+	}
+	for _, name := range []string{
+		"font-style",
+		"line-height",
+		"font-variant-caps",
+		"font-variant-ligatures",
+		"font-variant-numeric",
+		"font-variant-east-asian",
+		"font-variant-alternates",
+		"font-variant-position",
+		"font-feature-settings",
+		"font-kerning",
+		"font-optical-sizing",
+	} {
+		group = append(group, keyword(name, style.Initial))
+	}
+
+	return group
+}
+
 // lightDark is light in the light scheme and dark in the dark one, by the scheme
 // the element is in.
 func lightDark(light, dark style.AnyColor) style.AnyColor {
@@ -214,7 +296,10 @@ func expression(colour style.AnyColor) values.Expr {
 		return colour.Expr
 	}
 
-	return values.Plain{C: colour.Plain}
+	return values.Plain{
+		Name: colour.Name,
+		C:    colour.Plain,
+	}
 }
 
 // appearance is whether a control draws a look of its own.

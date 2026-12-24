@@ -17,33 +17,43 @@ import (
 // and a list without flip halfway.
 
 var (
-	_ = writes(propColumnRuleWidth, ruleWidthsText(columnRuleWidths, columnRuleWidth, columnRuleStyle), whileMoving)
-	_ = writes(propRowRuleWidth, ruleWidthsText(rowRuleWidths, rowRuleWidth, rowRuleStyle), whileMoving)
-	_ = writes("column-rule-color", ruleListText(columnRuleColors, columnRuleColor, colourText), whileMoving)
-	_ = writes("row-rule-color", ruleListText(rowRuleColors, rowRuleColor, colourText), whileMoving)
+	_ = writes(
+		propColumnRuleWidth,
+		ruleWidthsText(
+			computed.ColumnRuleWidths,
+			computed.ColumnRuleWidth,
+			computed.ColumnRuleStyle,
+		),
+		whileMoving,
+	)
+	_ = writes(
+		propRowRuleWidth,
+		ruleWidthsText(
+			computed.RowRuleWidths,
+			computed.RowRuleWidth,
+			computed.RowRuleStyle,
+		),
+		whileMoving,
+	)
+	_ = writes(
+		propColumnRuleColor,
+		ruleListText(
+			computed.ColumnRuleColors,
+			computed.ColumnRuleColor,
+			colourText,
+		),
+		whileMoving,
+	)
+	_ = writes(
+		propRowRuleColor,
+		ruleListText(
+			computed.RowRuleColors,
+			computed.RowRuleColor,
+			colourText,
+		),
+		whileMoving,
+	)
 )
-
-func columnRuleWidths(c *computed.Computed) *computed.RuleList[float32] { return &c.ColumnRuleWidths }
-
-func rowRuleWidths(c *computed.Computed) *computed.RuleList[float32] { return &c.RowRuleWidths }
-
-func columnRuleColors(c *computed.Computed) *computed.RuleList[color.Color] {
-	return &c.ColumnRuleColors
-}
-
-func rowRuleColors(c *computed.Computed) *computed.RuleList[color.Color] { return &c.RowRuleColors }
-
-func columnRuleWidth(c *computed.Computed) *float32 { return &c.ColumnRuleWidth }
-
-func rowRuleWidth(c *computed.Computed) *float32 { return &c.RowRuleWidth }
-
-func columnRuleColor(c *computed.Computed) *color.Color { return &c.ColumnRuleColor }
-
-func rowRuleColor(c *computed.Computed) *color.Color { return &c.RowRuleColor }
-
-func columnRuleStyle(c *computed.Computed) computed.BorderStyle { return c.ColumnRuleStyle }
-
-func rowRuleStyle(c *computed.Computed) computed.BorderStyle { return c.RowRuleStyle }
 
 func widthText(w float32) string { return decimal(w) + "px" }
 
@@ -51,8 +61,8 @@ func widthText(w float32) string { return decimal(w) + "px" }
 // towards zero to a whole point, a width under one point one, as on a
 // display of a pixel a point.
 func snappedWidthText(w float32) string {
-	var points *measures
-	snapped := points.snap(w, true)
+	snapped := snappedTo(1, w, true)
+
 	return widthText(snapped)
 }
 
@@ -87,7 +97,7 @@ func ruleListText[T comparable](
 	write func(T) string,
 ) func(s *computed.Computed) string {
 	return func(s *computed.Computed) string {
-		l := wholeList(*list(s), *firstOf(s))
+		l := list(s).Or(*firstOf(s))
 		parts := writtenEach(l.Leading, write)
 		if len(l.Auto) > 0 {
 			auto := writtenEach(l.Auto, write)

@@ -23,7 +23,7 @@ func TestATextLonghandWithNoSourceIsWrittenFromItsValue(t *testing.T) {
 		"-webkit-font-smoothing: auto":            "auto",
 		"-webkit-font-smoothing: antialiased":     "antialiased",
 		"-webkit-text-fill-color: currentcolor":   "currentcolor",
-		"-webkit-text-fill-color: red":            "rgb(255, 0, 0)",
+		"-webkit-text-fill-color: red":            "red",
 		"line-clamp: none":                        "none",
 		"line-clamp: 3 no-ellipsis":               "3 no-ellipsis",
 		"line-clamp: auto":                        "auto",

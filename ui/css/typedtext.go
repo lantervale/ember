@@ -29,7 +29,7 @@ func valueDeclared(specified any) string {
 		return thicknessDeclared(value)
 	case specifiedCorner:
 		return cornerDeclared(value)
-	case specifiedPosition:
+	case values.Position:
 		return positionDeclared(value)
 	case values.LineHeight:
 		return lineHeightDeclared(value)
@@ -51,7 +51,7 @@ func valueDeclared(specified any) string {
 		return tabSizeDeclared(value)
 	case values.Tolerance:
 		return toleranceDeclared(value)
-	case specifiedImage:
+	case values.Image:
 		return imageDeclared(value)
 	default:
 		return listDeclared(specified)
@@ -72,7 +72,7 @@ func listDeclared(specified any) string {
 		return layerSizesDeclared(value)
 	case []computed.BackgroundRepeat:
 		return tilingsDeclared(value)
-	case []specifiedImage:
+	case []values.Image:
 		return imagesDeclared(value)
 	default:
 		return boxValueDeclared(specified)
@@ -226,7 +226,7 @@ func calcSizeDeclared(c *specifiedCalcSize) string {
 func colourDeclared(s specifiedColour) string {
 	switch s.Kind {
 	case colourPlain:
-		return plainColourText(s.Plain)
+		return namedColourText(s.Name, s.Plain)
 	case colourCurrent:
 		return kwCurrentColor
 	case colourAuto:
@@ -242,11 +242,11 @@ func colourDeclared(s specifiedColour) string {
 func colourExprText(e colourExpr) string {
 	switch e := e.(type) {
 	case plainExpr:
-		return plainColourText(e.C)
+		return namedColourText(e.Name, e.C)
 	case currentExpr:
 		return kwCurrentColor
 	case systemExpr:
-		return e.Name()
+		return e.Name
 	case lightDarkExpr:
 		light, dark := colourExprText(e.Light), colourExprText(e.Dark)
 		if light == "" || dark == "" {
@@ -257,6 +257,15 @@ func colourExprText(e colourExpr) string {
 	default:
 		return ""
 	}
+}
+
+// namedColourText is c by its name, or as plainColourText with none.
+func namedColourText(name string, c colour) string {
+	if name != "" {
+		return name
+	}
+
+	return plainColourText(c)
 }
 
 // plainColourText is c in rgb() when that says it whole, else in the function
@@ -272,7 +281,7 @@ func plainColourText(c colour) string {
 	fn := spaceFunctions[c.Space]
 	if fn == "" {
 		fn = fnColor
-		parts = append(parts, colorSpaceNames[c.Space])
+		parts = append(parts, values.SpaceNames[c.Space])
 	}
 	for i, channel := range c.Ch {
 		text := exactChannel(channel, c.Missing[i])
@@ -387,7 +396,7 @@ func cornerDeclared(s specifiedCorner) string {
 
 // positionDeclared is a position's two offsets, each after its side where one is
 // from the right or the bottom.
-func positionDeclared(s specifiedPosition) string {
+func positionDeclared(s values.Position) string {
 	x, y := sizeDeclared(s.X), sizeDeclared(s.Y)
 	if x == "" || y == "" {
 		return ""
@@ -494,13 +503,18 @@ func shadowsDeclared(shadows []specifiedShadow) string {
 	return strings.Join(written, ", ")
 }
 
-// shadowDeclared is one shadow: inset, its lengths, then its colour, which goes
-// unsaid when it is currentcolor.
+// shadowDeclared is one shadow as Chrome orders it: its colour, unsaid when it is
+// currentcolor, its lengths, then inset.
 func shadowDeclared(s specifiedShadow) string {
 	var parts []string
-	if s.Inset {
-		parts = append(parts, kwInset)
+	if s.Colour.Kind != colourCurrent {
+		colour := colourDeclared(s.Colour)
+		if colour == "" {
+			return ""
+		}
+		parts = append(parts, colour)
 	}
+
 	for _, length := range s.Lengths {
 		text := sizeDeclared(length)
 		if text == "" {
@@ -509,14 +523,9 @@ func shadowDeclared(s specifiedShadow) string {
 		parts = append(parts, text)
 	}
 
-	if s.Colour.Kind == colourCurrent {
-		return strings.Join(parts, " ")
+	if s.Inset {
+		parts = append(parts, kwInset)
 	}
-	colour := colourDeclared(s.Colour)
-	if colour == "" {
-		return ""
-	}
-	parts = append(parts, colour)
 
 	return strings.Join(parts, " ")
 }

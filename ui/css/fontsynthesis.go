@@ -44,19 +44,9 @@ var (
 	_ = writesShorthand(shortSynthesis, fontSynthesisText)
 )
 
-// synthesisBits are the bits of style.FontSynthesis the longhand name
-// sets.
-func synthesisBits(name string) computed.FontSynthesis {
-	var bits computed.FontSynthesis
-	for _, b := range synthesisWords[name] {
-		bits |= b
-	}
-	return bits
-}
-
 // synthesisText writes the longhand name from the style: its one word.
 func synthesisText(name string) func(s *computed.Computed) string {
-	bits := synthesisBits(name)
+	bits := computed.SynthesisBits(name)
 	return func(s *computed.Computed) string {
 		value := s.Font.Synthesis & bits
 		for word, b := range synthesisWords[name] {

@@ -95,8 +95,8 @@ func readShapeAngle(a Component) (Dim, error) {
 // readShape reads a clip-path value, given without whitespace: none, a
 // basic shape, a reference box, or a shape and a box in either order, or
 // a url() to an SVG clipPath.
-func readShape(v []Component) (specifiedShape, error) {
-	var s specifiedShape
+func readShape(v []Component) (values.Shape, error) {
+	var s values.Shape
 	if len(v) == 1 && isWord(v[0], kwNone) {
 		return s, nil
 	}
@@ -130,7 +130,7 @@ func readShape(v []Component) (specifiedShape, error) {
 }
 
 // readBasicShape reads one basic shape function into s.
-func readBasicShape(s *specifiedShape, f Component) error {
+func readBasicShape(s *values.Shape, f Component) error {
 	args := items(f.Args)
 	switch strings.ToLower(f.Text) {
 	case kwInset:
@@ -164,7 +164,7 @@ func readBasicShape(s *specifiedShape, f Component) error {
 
 // readRounded splits off args' round and reads its corners into s, zero
 // corners without it.
-func readRounded(s *specifiedShape, args []Component) ([]Component, error) {
+func readRounded(s *values.Shape, args []Component) ([]Component, error) {
 	for i, a := range args {
 		if !isWord(a, "round") {
 			continue
@@ -232,7 +232,7 @@ func readShapeSides(v []Component, t term) ([4]specifiedLength, error) {
 	return out, nil
 }
 
-func readInset(s *specifiedShape, args []Component) error {
+func readInset(s *values.Shape, args []Component) error {
 	args, err := readRounded(s, args)
 	if err != nil {
 		return err
@@ -243,7 +243,7 @@ func readInset(s *specifiedShape, args []Component) error {
 }
 
 // readXywh reads x, y, a width and a height, as the inset that leaves them.
-func readXywh(s *specifiedShape, args []Component) error {
+func readXywh(s *values.Shape, args []Component) error {
 	args, err := readRounded(s, args)
 	if err != nil {
 		return err
@@ -269,7 +269,7 @@ func readXywh(s *specifiedShape, args []Component) error {
 // readRect reads the top, right, bottom and left edges from the box's
 // top-left, auto standing for the box's own, as the inset that leaves
 // them.
-func readRect(s *specifiedShape, args []Component) error {
+func readRect(s *values.Shape, args []Component) error {
 	args, err := readRounded(s, args)
 	if err != nil {
 		return err
@@ -297,7 +297,7 @@ func readRect(s *specifiedShape, args []Component) error {
 
 // readEllipse reads a circle's radius or an ellipse's two, and the centre
 // after at, the box's middle without it.
-func readEllipse(s *specifiedShape, args []Component, radii int) error {
+func readEllipse(s *values.Shape, args []Component, radii int) error {
 	at := len(args)
 	for i, a := range args {
 		if isWord(a, "at") {
@@ -321,15 +321,15 @@ func readEllipse(s *specifiedShape, args []Component, radii int) error {
 	for i, a := range given {
 		switch {
 		case isWord(a, kwClosestSide):
-			s.Radius[i] = specifiedRadius{Side: computed.RadiusClosest}
+			s.Radius[i] = values.Radius{Side: computed.RadiusClosest}
 		case isWord(a, kwFarthestSide):
-			s.Radius[i] = specifiedRadius{Side: computed.RadiusFarthest}
+			s.Radius[i] = values.Radius{Side: computed.RadiusFarthest}
 		default:
 			l, err := readShapeLength(a, sizeLP)
 			if err != nil {
 				return err
 			}
-			s.Radius[i] = specifiedRadius{Side: computed.RadiusLength, Length: l}
+			s.Radius[i] = values.Radius{Side: computed.RadiusLength, Length: l}
 		}
 	}
 
@@ -337,7 +337,7 @@ func readEllipse(s *specifiedShape, args []Component, radii int) error {
 }
 
 // readFillRule reads parts' leading nonzero or evenodd, if any, into s.
-func readFillRule(s *specifiedShape, parts [][]Component) [][]Component {
+func readFillRule(s *values.Shape, parts [][]Component) [][]Component {
 	if len(parts[0]) == 1 && isWord(parts[0][0], "nonzero", "evenodd") {
 		s.EvenOdd = isWord(parts[0][0], "evenodd")
 		return parts[1:]
@@ -346,7 +346,7 @@ func readFillRule(s *specifiedShape, parts [][]Component) [][]Component {
 	return parts
 }
 
-func readPolygon(s *specifiedShape, args []Component) error {
+func readPolygon(s *values.Shape, args []Component) error {
 	if len(args) == 0 {
 		return errors.New("a polygon needs a point")
 	}
@@ -383,7 +383,7 @@ func readPolygon(s *specifiedShape, args []Component) error {
 
 // readPolygonRound reads a polygon's first part's round and its length,
 // at its end after any fill rule, and returns what is left of the part.
-func readPolygonRound(s *specifiedShape, part []Component) ([]Component, error) {
+func readPolygonRound(s *values.Shape, part []Component) ([]Component, error) {
 	at := -1
 	for i, word := range part {
 		if isWord(word, "round") {
@@ -412,7 +412,7 @@ func readPolygonRound(s *specifiedShape, part []Component) ([]Component, error) 
 	return part[:at], nil
 }
 
-func readPath(s *specifiedShape, args []Component) error {
+func readPath(s *values.Shape, args []Component) error {
 	if len(args) == 0 {
 		return errors.New("a path needs its data")
 	}
@@ -432,8 +432,8 @@ func readPath(s *specifiedShape, args []Component) error {
 // readShapeOutside reads a shape-outside value: none, a basic shape, a box,
 // a shape and a box in either order, or an image, which is none, the
 // picture's own shape to stand for it once floats wrap round it.
-func readShapeOutside(v []Component) (specifiedShape, error) {
-	var s specifiedShape
+func readShapeOutside(v []Component) (values.Shape, error) {
+	var s values.Shape
 	if len(v) == 1 && isWord(v[0], kwNone) {
 		return s, nil
 	}
@@ -457,7 +457,7 @@ func readShapeOutside(v []Component) (specifiedShape, error) {
 
 // readOutsidePart reads one part of shape-outside: a float box, or a basic
 // shape, path() and shape() among them as Chrome has it.
-func readOutsidePart(s *specifiedShape, part Component) error {
+func readOutsidePart(s *values.Shape, part Component) error {
 	switch {
 	case part.Kind == Ident && s.Box == computed.ShapeBoxUnset:
 		box, ok := floatBoxes[strings.ToLower(part.Text)]
@@ -479,8 +479,8 @@ func readOutsidePart(s *specifiedShape, part Component) error {
 
 // readBorderShape reads none, or one or two shapes each followed by its
 // box or not.
-func readBorderShape(v []Component) (specifiedBorderShape, error) {
-	var b specifiedBorderShape
+func readBorderShape(v []Component) (values.BorderShape, error) {
+	var b values.BorderShape
 	if len(v) == 1 && isWord(v[0], kwNone) {
 		b.None = true
 		return b, nil
@@ -517,9 +517,9 @@ func readBorderShape(v []Component) (specifiedBorderShape, error) {
 
 // readShapeHalf reads a basic shape and its box, unset where it is
 // fallback, the box a shape of its place takes when none is written.
-func readShapeHalf(half []Component, fallback computed.ShapeBox) (specifiedShape, error) {
+func readShapeHalf(half []Component, fallback computed.ShapeBox) (values.Shape, error) {
 	if len(half) > 2 {
-		return specifiedShape{}, errors.New("a border-shape's shape takes one box")
+		return values.Shape{}, errors.New("a border-shape's shape takes one box")
 	}
 	shape, err := readShape(half[:1])
 	if err != nil {
@@ -543,8 +543,8 @@ func readShapeHalf(half []Component, fallback computed.ShapeBox) (specifiedShape
 }
 
 // readViewBox reads an object-view-box value, given without whitespace.
-func readViewBox(v []Component) (specifiedViewBox, error) {
-	var b specifiedViewBox
+func readViewBox(v []Component) (values.ViewBox, error) {
+	var b values.ViewBox
 	if len(v) != 1 {
 		return b, errors.New("object-view-box takes none or one of inset(), rect() and xywh()")
 	}
@@ -569,14 +569,14 @@ func readViewBox(v []Component) (specifiedViewBox, error) {
 	case computed.ViewBoxNone:
 	}
 	if err != nil {
-		return specifiedViewBox{}, fmt.Errorf("object-view-box: %s(): %w", strings.ToLower(f.Text), err)
+		return values.ViewBox{}, fmt.Errorf("object-view-box: %s(): %w", strings.ToLower(f.Text), err)
 	}
 
 	return b, nil
 }
 
 // readRectEdges reads rect()'s four edges, each a length or auto.
-func readRectEdges(b *specifiedViewBox, args []Component) error {
+func readRectEdges(b *values.ViewBox, args []Component) error {
 	if len(args) != 4 {
 		return fmt.Errorf("expected 4 values, found %d", len(args))
 	}
@@ -597,7 +597,7 @@ func readRectEdges(b *specifiedViewBox, args []Component) error {
 
 // readXywhValues reads xywh()'s x, y, width and height, the sides never
 // negative.
-func readXywhValues(b *specifiedViewBox, args []Component) error {
+func readXywhValues(b *values.ViewBox, args []Component) error {
 	if len(args) != 4 {
 		return fmt.Errorf("expected 4 values, found %d", len(args))
 	}
@@ -614,4 +614,16 @@ func readXywhValues(b *specifiedViewBox, args []Component) error {
 	}
 
 	return nil
+}
+
+// urlText is the address a url() or src() component holds.
+func urlText(u Component) string {
+	if u.Kind == URL {
+		return u.Text
+	}
+	args := items(u.Args)
+	if len(args) == 0 {
+		return ""
+	}
+	return args[0].Text
 }

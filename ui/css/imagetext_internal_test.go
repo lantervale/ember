@@ -429,7 +429,7 @@ func TestAHintIsWrittenAndIsNoStop(t *testing.T) {
 	t.Parallel()
 
 	n, tr := imageUnder(t, "background-image", "linear-gradient(in oklch, red, 30%, oklch(0.5 0.1 30))", "light")
-	text, _ := tr.ComputedValue(n, "background-image")
+	text, _ := Inspect(tr.Element(n)).ComputedValue("background-image")
 	assert.Equal(t, "linear-gradient(in oklch, #ff0000, 30%, oklch(0.5 0.1 30))", text)
 	plain, _ := imageUnder(t, "background-image", "linear-gradient(in oklch, red, oklch(0.5 0.1 30))", "light")
 	assert.Equal(t, styleOf(plain).BackgroundImages[0].Gradient, styleOf(n).BackgroundImages[0].Gradient)
@@ -441,7 +441,7 @@ func TestARadialGradientsExplicitSizeIsWritten(t *testing.T) {
 	t.Parallel()
 
 	n, tr := imageUnder(t, "background-image", "radial-gradient(1em 2em at 1em 2em, red, blue)", "light")
-	text, _ := tr.ComputedValue(n, "background-image")
+	text, _ := Inspect(tr.Element(n)).ComputedValue("background-image")
 	assert.Equal(t, "radial-gradient(16px 32px at 16px 32px, #ff0000, #0000ff)", text)
 }
 
@@ -465,7 +465,7 @@ func TestFadesDifferingByAngleAloneAreTwoPictures(t *testing.T) {
 func imageTextUnder(t *testing.T, name, value, scheme string) string {
 	t.Helper()
 	n, tr := imageUnder(t, name, value, scheme)
-	text, _ := tr.ComputedValue(n, name)
+	text, _ := Inspect(tr.Element(n)).ComputedValue(name)
 
 	return text
 }

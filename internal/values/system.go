@@ -68,6 +68,7 @@ var systemColoursByName = func() map[string]System {
 	byName := make(map[string]System, len(systemColours))
 	for _, named := range systemColours {
 		byName[named.name] = System{
+			Name:  named.name,
 			Light: channels(named.light),
 			Dark:  channels(named.dark),
 		}
@@ -75,18 +76,6 @@ var systemColoursByName = func() map[string]System {
 
 	return byName
 }()
-
-// Name is the name of s, of those that are the same colour the first CSS has; ""
-// for the colour of no name.
-func (s System) Name() string {
-	for _, named := range systemColours {
-		if systemColoursByName[named.name] == s {
-			return named.name
-		}
-	}
-
-	return ""
-}
 
 func channels(rgba uint32) Color {
 	channel := func(shift uint) float64 {

@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 import (
@@ -5,10 +6,8 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
-
-//nolint:gochecknoglobals // a fixed value every element shares
-var canvasText = []Component{word("canvastext")}
 
 // longhand is one of order's longhands with what every element's
 // computation reads of it, looked up once: how it is set and inherited,
@@ -47,32 +46,38 @@ var longhands = func() []longhand {
 // initialOnElement is the initial value l reads, for a longhand whose initial
 // value the element decides; nil for the others.
 func initialOnElement(l longhand) any {
-	word := currentColor
 	switch {
 	case l.name == propColor:
-		word = canvasText
+		return canvasText()
 	case !l.current:
 		return nil
+	case l.name == propColumnRuleColor, l.name == propRowRuleColor:
+		return values.RuleList[values.ColourValue]{
+			First: currentColour,
+			Entries: []values.RuleEntry[values.ColourValue]{
+				{Values: []values.ColourValue{currentColour}},
+			},
+		}
 	}
-	specified, _ := languageProps[l.name].read(word)
 
-	return specified
+	return currentColour
 }
 
 //nolint:gochecknoglobals // a fixed value every element shares
-var currentColor = []Component{word(kwCurrentColor)}
+var currentColour = values.ColourValue{Kind: values.ColourCurrent}
 
-// longhandLanguages are the language's halves of longhands, in their order.
-//
-//nolint:gochecknoglobals // derived from the properties
-var longhandLanguages = func() []languageProp {
-	out := make([]languageProp, len(order))
-	for i, name := range order {
-		out[i] = languageProps[name]
+// canvasText is the system colour text is in, black or white by the element's
+// scheme.
+func canvasText() values.ColourValue {
+	return values.ColourValue{
+		Kind: values.ColourWritten,
+		Expr: values.System{
+			Name:  "canvastext",
+			Light: values.Color{A: 1},
+			Dark:  values.Color{R: 1, G: 1, B: 1, A: 1},
+		},
 	}
-
-	return out
-}()
+}
 
 // currentColorMoving is how a colour that may be currentColor, marked by
 // f, moves: interpolated, two currentColors equal.
@@ -202,16 +207,4 @@ func withFill(
 		get(dst).Fill = fill
 		return true
 	}
-}
-
-func sideOf[T any](s *computed.Sides[T], i int) *T {
-	switch i {
-	case 0:
-		return &s.Top
-	case 1:
-		return &s.Right
-	case 2:
-		return &s.Bottom
-	}
-	return &s.Left
 }
