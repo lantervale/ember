@@ -19,86 +19,73 @@ func namesValue(t *testing.T, declaration string) []Component {
 	return items(sourceOf(&decls[0]).value)
 }
 
-func TestTheNamingLonghandsAreReadThenResolvedAndStored(t *testing.T) {
+func TestTheNamingLonghandsAreReadByTheirWordsAlone(t *testing.T) {
 	t.Parallel()
-	quotes := describedQuotes()
 	_, ok := readQuotes(nil)
 	assert.False(t, ok, "a value of no component reads as nothing")
-	marks, ok := readQuotes(namesValue(t, `quotes: "«" "»" "‹" "›"`))
-	assert.True(t, ok)
-	assert.Equal(t, computedQuotes{marks: []string{"«", "»", "‹", "›"}}, marks, "read with nothing of the element")
-	none, _ := readQuotes(namesValue(t, "quotes: none"))
-	assert.Equal(t, computedQuotes{none: true}, none)
-	auto, _ := readQuotes(namesValue(t, "quotes: auto"))
-	assert.Equal(t, computedQuotes{}, auto, "auto is the language's own")
 
-	hyphen, _ := readHyphenateCharacter(namesValue(t, `hyphenate-character: "-"`)[0])
-	assert.Equal(t, computedHyphenChar{chosen: true, char: "-"}, hyphen)
-	hyphenAuto, _ := readHyphenateCharacter(word("auto"))
-	assert.Equal(t, computedHyphenChar{}, hyphenAuto)
-
-	names, _ := readAnchorNames(namesValue(t, "anchor-name: --a, --b"))
-	assert.Equal(t, []string{"--a", "--b"}, names)
-	noNames, _ := readAnchorNames(namesValue(t, "anchor-name: none"))
-	assert.Nil(t, noNames)
-	scope, _ := readAnchorScope(namesValue(t, "anchor-scope: --a"))
-	assert.Equal(t, computedAnchorScope{scope: computed.ScopeNames, names: []string{"--a"}}, scope)
-	all, _ := readAnchorScope(namesValue(t, "anchor-scope: all"))
-	assert.Equal(t, computedAnchorScope{scope: computed.ScopeAll}, all)
-	named, _ := readPositionAnchor(namesValue(t, "position-anchor: --a")[0])
-	assert.Equal(t, computedPositionAnchor{anchor: computed.AnchorNamed, name: "--a"}, named)
-
-	x := &ctx{c: computed.Blank()}
-	assert.Equal(t, marks, quotes.resolve(x, marks), "the value is its own computed value")
-	p := bothHalves["quotes"]
-	p.readAndPlace(x, namesValue(t, "quotes: none"))
-	assert.True(t, x.c.QuotesNone, "the table's entry is the described one")
-	assert.Nil(t, x.c.Quotes)
-	assert.NotNil(t, p.read, "a declaration reads it once, at parse")
-	child := computed.Blank()
-	p.inherit(child, x.c)
-	assert.True(t, child.QuotesNone, "inherited whole")
+	for _, name := range []string{
+		"quotes", "hyphenate-character", "anchor-name", "anchor-scope", "position-anchor",
+	} {
+		assert.NotNil(t, languageProps[name].read, "%s is read once, at parse", name)
+	}
 }
 
-// What the table's entries read at parse and place on the element is what
-// their set gives, for the forms the five grammars take.
-func TestANamingValuePlacedIsTheValueSet(t *testing.T) {
+func TestTheNamingLonghandsAreStoredAndInheritedWhole(t *testing.T) {
 	t.Parallel()
-	forms := map[string][]string{
-		"quotes":              {"none", "auto", `"a" "b"`, `"a" "b" "c" "d"`},
-		"hyphenate-character": {"auto", `"-"`, `"‐"`},
-		"anchor-name":         {"none", "--a", "--a, --b"},
-		"anchor-scope":        {"none", "all", "--a", "--a, --b"},
-		"position-anchor":     {"auto", "none", "--a"},
-	}
 	type kept struct {
-		quotes     []string
-		quotesNone bool
-		hyphen     computedHyphenChar
-		anchoring  computed.Anchoring
+		quotes       []string
+		quotesNone   bool
+		hyphenChosen bool
+		hyphen       string
+		anchoring    computed.Anchoring
 	}
 	keptOf := func(c *computed.Computed) kept {
 		return kept{
-			quotes:     c.Quotes,
-			quotesNone: c.QuotesNone,
-			hyphen:     computedHyphenChar{chosen: c.HyphenChosen, char: c.HyphenChar},
-			anchoring:  c.Anchoring,
+			quotes:       c.Quotes,
+			quotesNone:   c.QuotesNone,
+			hyphenChosen: c.HyphenChosen,
+			hyphen:       c.HyphenChar,
+			anchoring:    c.Anchoring,
 		}
 	}
-	for name, values := range forms {
-		p := bothHalves[name]
-		assert.Equal(t, discrete, p.anim.kind, name)
-		for _, value := range values {
-			v := namesValue(t, name+": "+value)
-			set := &ctx{c: computed.Blank()}
-			p.readAndPlace(set, v)
 
-			s, ok := p.read(v)
-			require.True(t, ok, "%s: %s", name, value)
-			placed := &ctx{c: computed.Blank()}
-			p.place(placed, s)
+	for property, forms := range map[string]map[string]kept{
+		"quotes": {
+			"none":            {quotesNone: true},
+			"auto":            {},
+			`"«" "»" "‹" "›"`: {quotes: []string{"«", "»", "‹", "›"}},
+		},
+		"hyphenate-character": {
+			"auto": {},
+			`"-"`:  {hyphenChosen: true, hyphen: "-"},
+		},
+		"anchor-name": {
+			"none":     {},
+			"--a":      {anchoring: computed.Anchoring{Names: []string{"--a"}}},
+			"--a, --b": {anchoring: computed.Anchoring{Names: []string{"--a", "--b"}}},
+		},
+		"anchor-scope": {
+			"none": {},
+			"all":  {anchoring: computed.Anchoring{Scope: computed.ScopeAll}},
+			"--a, --b": {anchoring: computed.Anchoring{
+				Scope:      computed.ScopeNames,
+				ScopeNames: []string{"--a", "--b"},
+			}},
+		},
+		"position-anchor": {
+			"normal": {},
+			"auto":   {anchoring: computed.Anchoring{Anchor: computed.AnchorAuto}},
+			"none":   {anchoring: computed.Anchoring{Anchor: computed.AnchorNone}},
+			"--a":    {anchoring: computed.Anchoring{Anchor: computed.AnchorNamed, AnchorName: "--a"}},
+		},
+	} {
+		for value, want := range forms {
+			want.anchoring.Visibility = computed.AnchorsVisible
+			style := resolvedOn(t, Element{}, property+": "+value)
 
-			assert.Equal(t, keptOf(set.c), keptOf(placed.c), "%s: %s", name, value)
+			assert.Equal(t, want, keptOf(style), "%s: %s", property, value)
+			assert.Equal(t, want, keptOf(inheriting(t, style, property)), "%s: %s, inherited", property, value)
 		}
 	}
 }

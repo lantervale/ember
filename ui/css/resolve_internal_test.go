@@ -25,6 +25,13 @@ func resolvedOn(t *testing.T, on Element, text string) *computed.Computed {
 	return Resolve(on, declarations...)
 }
 
+// inheriting is the style of a child of parent that inherits property.
+func inheriting(t *testing.T, parent *computed.Computed, property string) *computed.Computed {
+	t.Helper()
+
+	return resolvedOn(t, Element{Parent: parent}, property+": inherit")
+}
+
 func TestResolveGivesTheStyleOfAPage(t *testing.T) {
 	t.Parallel()
 

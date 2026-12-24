@@ -29,7 +29,7 @@ func TestAnInvalidPropertyRuleIsDropped(t *testing.T) {
 func TestTheLastPropertyRuleOfANameWins(t *testing.T) {
 	s := sheet(t, `@property --a { syntax: "<length>"; inherits: false; initial-value: 1px; }
 @property --a { syntax: "<number>"; inherits: true; initial-value: 2; }`)
-	g := newRegistry([]*Sheet{s}, nil, Media{})
+	g := newRegistry([]*Sheet{s}, nil, holdsFor(Media{}))
 	if r := g.get("--a"); r == nil || r.initial != "2" || !r.inherits {
 		t.Fatalf("--a registered as %+v, want the second rule", r)
 	}
@@ -92,16 +92,16 @@ func TestRegisteredValuesInterpolate(t *testing.T) {
 	}
 }
 
-func TestRegisterPropertyRefusesTwiceAndInvalid(t *testing.T) {
+func TestDefinePropertyRefusesTwiceAndInvalid(t *testing.T) {
 	tr := NewTransitions()
 	def := PropertyDefinition{Name: "--a", Syntax: "<number>", Initial: "1"}
-	if err := tr.RegisterProperty(def); err != nil {
+	if err := DefineProperty(tr, def); err != nil {
 		t.Fatal(err)
 	}
-	if tr.RegisterProperty(def) == nil {
+	if DefineProperty(tr, def) == nil {
 		t.Error("a second registration of --a is an error")
 	}
-	if tr.RegisterProperty(PropertyDefinition{Name: "--b", Syntax: "<number>", Initial: "x"}) == nil {
+	if DefineProperty(tr, PropertyDefinition{Name: "--b", Syntax: "<number>", Initial: "x"}) == nil {
 		t.Error("an initial value the syntax refuses is an error")
 	}
 }

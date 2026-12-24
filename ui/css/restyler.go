@@ -21,7 +21,7 @@ import (
 // answered for its own, through Transitions.
 func Compute(root *dom.Node, sheets []*Sheet) []Warning {
 	all := append([]*Sheet{userAgent()}, sheets...)
-	env := &measures{props: newRegistry(all, nil, Media{})}
+	env := &measures{props: registrarPlug.registry(all, nil, holdsFor(Media{}))}
 	m := &matcher{defaults: 1, off: mediaOff(all, Media{}), ranks: layerRanks(all), env: env}
 	pm := &matcher{defaults: 1, off: m.off, ranks: m.ranks, env: env}
 	r := restyler{sheets: all, hintings: hintingsOf(all), m: m, pm: pm, computed: new(int), env: env}

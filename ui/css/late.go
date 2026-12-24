@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -15,9 +16,9 @@ import (
 // for it: what comes back is a specified value it places, a keyword of the
 // cascade, or false, the property then unset. Today a width read through
 // variables, the environment, the element's attributes and its place among
-// its siblings is late this way; the other late functions stay on the token
-// path, and so does an attr() typed by a syntax, type(<…>), whose check
-// reads the scheme and the medium through the context.
+// its siblings is late this way; a custom function, an if() and an attr() typed
+// by a syntax, type(<…>), ask more, and the element lends its whole reader for
+// them (latewhole.go).
 
 // settlesLate reports whether the late functions of v, at any depth, are
 // those a late value replaces: var(), env(), an attr() without type(),
@@ -62,6 +63,10 @@ func lateOf[Specified any](
 	v []Component,
 	read func([]Component) (Specified, bool),
 ) *style.Late[Specified] {
+	if !settlesLate(v) {
+		return lateWhole(name, written, v, read)
+	}
+
 	grammar := checks[name]
 	settle := func(el style.Element) (style.Value[Specified], bool) {
 		var none style.Value[Specified]
@@ -193,10 +198,10 @@ func replacedValue(el style.Element, c Component) ([]Component, bool) {
 	return replaceVariables(el, trim(rest[1:]))
 }
 
-// customReader is an element that gives a custom property as the language's own
-// type: Custom answers the same behind an interface, which allocates each time.
+// customReader is an element that gives a custom property in its own type: Custom
+// answers the same behind an interface, which allocates each time.
 type customReader interface {
-	customValue(name string) ([]Component, bool)
+	settledCustom(name string) (computed.Custom, bool)
 }
 
 // answer is what an element answers for a name: whether it has one, and its
@@ -210,12 +215,16 @@ type answer struct {
 // customOf is el's answer for the custom property name.
 func customOf(el style.Element, name string) answer {
 	if own, reads := el.(customReader); reads {
-		value, has := own.customValue(name)
-		return answer{value: value, has: has, ours: true}
+		custom, set := own.settledCustom(name)
+		if !set {
+			return answer{}
+		}
+
+		return answer{value: settledTokens(custom), has: true, ours: true}
 	}
 
 	kept, has := el.Custom(name)
-	value, ours := kept.([]Component)
+	value, ours := tokensKept(kept)
 
 	return answer{value: value, has: has, ours: ours}
 }
@@ -223,9 +232,26 @@ func customOf(el style.Element, name string) answer {
 // environmentOf is el's answer for the environment variable name.
 func environmentOf(el style.Element, name string) answer {
 	kept, has := el.Environment(name)
-	value, ours := kept.([]Component)
+	value, ours := tokensKept(kept)
 
 	return answer{value: value, has: has, ours: ours}
+}
+
+// tokensKept is what an element answers for a name, as tokens: a custom property,
+// or a number of pixels of the environment; false for what this language keeps no
+// value as.
+func tokensKept(kept any) ([]Component, bool) {
+	switch kept := kept.(type) {
+	case computed.Custom:
+		return settledTokens(kept), true
+	case float32:
+		text := strconv.FormatFloat(float64(kept), 'f', -1, 32) + "px"
+		return parsedVar(text), true
+	case []Component:
+		return kept, true
+	}
+
+	return nil, false
 }
 
 // attrArgs are the parts of attr() c: the attribute's name, the kind its
@@ -349,104 +375,4 @@ func siblingValue(el style.Element, c Component) []Component {
 	number.Tainted = c.Tainted
 
 	return []Component{number}
-}
-
-// lateAsks is what the element noted of the questions a late value asked
-// while it was settled: unshared when an answer was not the custom
-// properties' (the environment, an attribute, the place among the
-// siblings), so the value is kept for no other element.
-type lateAsks struct {
-	unshared bool
-}
-
-// Custom is style.Element's: the custom property name on the element, as the
-// language keeps it ([]Component behind the interface), false where it is not
-// set or in a cycle. In the model the custom properties are the one question
-// a late value asks, and the map that holds them is the record of it: a
-// settled value is shared by the elements whose map it is (settled), and a
-// property set later gives the element another map. A value that holds
-// random() is read as any other: its key is kept in the maths, and the
-// element gives the number where the value is resolved (RandomNumber).
-func (x *ctx) Custom(name string) (any, bool) {
-	value, ok := x.customValue(name)
-	if !ok {
-		return nil, false
-	}
-
-	return value, true
-}
-
-// customValue is customReader's: what Custom answers, in its own type.
-func (x *ctx) customValue(name string) ([]Component, bool) {
-	return x.reader().lookup(name)
-}
-
-// Environment is style.Element's: the environment variable name, as the
-// language keeps it, false where the environment defines no such name. Its
-// answer is the document's, not the custom properties': noted (lateAsks),
-// so the settled value is kept for no other element, as a substituted one
-// that read the environment was not.
-func (x *ctx) Environment(name string) (any, bool) {
-	x.late.unshared = true
-	pixels, ok := x.env.variable(name)
-	if !ok {
-		return nil, false
-	}
-	text := strconv.FormatFloat(float64(pixels), 'f', -1, 32) + "px"
-
-	return parsedVar(text), true
-}
-
-// Attribute is style.Element's: the element's attribute name as written,
-// else its lowercase one (attributeNamed), false where it has neither. The answer is the element's own: noted as
-// unshared (lateAsks), and the whole style as the element's (perNode), so
-// the style cache holds it for no other element, as attrValue did.
-func (x *ctx) Attribute(name string) (string, bool) {
-	if x.node == nil {
-		return "", false
-	}
-	x.perNode = true
-	x.late.unshared = true
-
-	return attributeNamed(x.node, name)
-}
-
-// SiblingPlace is style.Element's: the element's place among its parent's
-// elements, from 1, and how many they are (siblings). The answer is the
-// element's own: noted as unshared (lateAsks) and the whole style as the
-// element's (perNode), as rewriteMath noted it.
-func (x *ctx) SiblingPlace() (int, int) {
-	x.perNode = true
-	x.late.unshared = true
-
-	return siblings(x.node)
-}
-
-// settled is d's late value settled on the element by settle, and whether it is
-// kept for the elements whose custom properties are the same map, as the
-// substituted values are (subCache). It is the element's own when the cache is
-// off, or when an answer was not the custom properties' (lateAsks.unshared).
-func (x *ctx) settled(
-	settle func(x *ctx, late any) (any, rules.Keyword, bool),
-	d *Declaration,
-	late any,
-) (lateEntry, bool) {
-	key, keyed := x.subKeyOf(d)
-	if keyed {
-		if kept, found := x.varsCache.subs.findSettled(key); found {
-			return kept, true
-		}
-	}
-
-	x.late = lateAsks{}
-	specified, keyword, ok := settle(x, late)
-	shared := keyed && !x.late.unshared
-	x.late = lateAsks{}
-
-	settled := lateEntry{specified: specified, keyword: keyword, ok: ok}
-	if shared {
-		x.varsCache.subs.storeSettled(key, settled)
-	}
-
-	return settled, shared
 }

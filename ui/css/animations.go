@@ -501,7 +501,7 @@ func (t *Transitions) customOverride(name string, a, b *computed.Computed, e flo
 		from, fromOK = customB.Value, okB
 	}
 	if okA && okB {
-		from, _ = t.env.props.motion(name)(customA.Value, customB.Value, e, a, b)
+		from, _ = t.customMotion(name)(customA.Value, customB.Value, e, a, b)
 	}
 	return override{index: -1, custom: name, value: from, unset: !fromOK, tainted: customA.Tainted || customB.Tainted}
 }

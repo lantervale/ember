@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/ui/style"
 )
@@ -13,6 +14,8 @@ func TestASpecifiedValueIsWrittenAsChromeWritesIt(t *testing.T) {
 	for _, c := range []struct{ name, src, want string }{
 		{"margin-inline", "0", "0px"},
 		{"line-height", "0", "0"},
+		{"text-indent", "0", "0px"},
+		{"text-indent", "each-line 0", "0px each-line"},
 		{"border-image-width", "0", "0"},
 		{"border-image-width", "0 1 2px", "0 1 2px"},
 		{"mask-border-width", "0", "0"},
@@ -130,4 +133,134 @@ func TestOwnTextWritesEachDeclarationWhereItWasWritten(t *testing.T) {
 func TestADeclarationWrittenInGoIsDeclaredWithItsText(t *testing.T) {
 	left := style.Left(style.Px(90))
 	assert.Equal(t, []Declared{{Name: "left", Value: "90px"}}, declaredSides(&left))
+}
+
+// A copy writes a shorthand where a block holds all its longhands, as Chrome's
+// serialisation does, whoever declared them: the default look written in Go gives
+// text-decoration as its four longhands.
+func TestACompleteSetOfLonghandsIsDeclaredAsItsShorthand(t *testing.T) {
+	t.Parallel()
+
+	four := "text-decoration-line: underline; text-decoration-style: solid; " +
+		"text-decoration-color: currentcolor; text-decoration-thickness: auto"
+	assert.Equal(t, []Declared{{Name: "text-decoration", Value: "underline"}}, declaredOfText(t, four))
+
+	dotted := "text-decoration-line: underline; text-decoration-style: dotted; " +
+		"text-decoration-color: red; text-decoration-thickness: 2px"
+	assert.Equal(t, []Declared{{Name: "text-decoration", Value: "underline 2px dotted red"}}, declaredOfText(t, dotted))
+
+	important := "text-decoration-line: underline !important; text-decoration-style: solid !important; " +
+		"text-decoration-color: currentcolor !important; text-decoration-thickness: auto !important"
+	assert.Equal(t, []Declared{{Name: "text-decoration", Value: "underline", Important: true}},
+		declaredOfText(t, important))
+}
+
+func TestASetMissingALonghandStaysAsItIs(t *testing.T) {
+	t.Parallel()
+
+	three := "text-decoration-line: underline; text-decoration-style: solid; text-decoration-color: currentcolor"
+	assert.Equal(t, []Declared{
+		{Name: "text-decoration-line", Value: "underline"},
+		{Name: "text-decoration-style", Value: "solid"},
+		{Name: "text-decoration-color", Value: "currentcolor"},
+	}, declaredOfText(t, three))
+
+	mixed := "text-decoration-line: underline !important; text-decoration-style: solid; " +
+		"text-decoration-color: currentcolor; text-decoration-thickness: auto"
+	assert.Len(t, declaredOfText(t, mixed), 4, "one longhand at another importance")
+}
+
+// A shorthand declared after the longhands sets all of them, where the first
+// of them stood: the page's text-decoration: none over the look's underline
+// leaves none, before what came between.
+func TestAShorthandAfterItsLonghandsReplacesThem(t *testing.T) {
+	t.Parallel()
+
+	over := "text-decoration-line: underline; text-decoration-style: solid; color: red; " +
+		"text-decoration-color: currentcolor; text-decoration-thickness: auto; text-decoration: none"
+	assert.Equal(t, []Declared{
+		{Name: "text-decoration", Value: "none"},
+		{Name: "color", Value: "red"},
+	}, declaredOfText(t, over))
+}
+
+// A page's margin or padding declared again keeps its place: the sides replace
+// each other one by one, as before the fold.
+func TestAMarginDeclaredAgainKeepsItsPlace(t *testing.T) {
+	t.Parallel()
+
+	again := "margin: 1em 0; color: red; margin: 2px"
+	assert.Equal(t, []Declared{
+		{Name: "margin-top", Value: "2px"},
+		{Name: "margin-right", Value: "2px"},
+		{Name: "margin-bottom", Value: "2px"},
+		{Name: "margin-left", Value: "2px"},
+		{Name: "color", Value: "red"},
+	}, declaredOfText(t, again))
+}
+
+// A flow-relative shorthand neither takes out a physical side it does not set
+// nor is what two physical sides fold into: in vertical lines it names other
+// sides.
+func TestAFlowRelativeShorthandLeavesThePhysicalSidesAlone(t *testing.T) {
+	t.Parallel()
+
+	block := "margin-top: 5px; margin-block: 1em"
+	assert.Equal(t, []Declared{
+		{Name: "margin-top", Value: "5px"},
+		{Name: "margin-block-start", Value: "1em"},
+		{Name: "margin-block-end", Value: "1em"},
+	}, declaredOfText(t, block))
+
+	sides := "scroll-margin-left: 1px; scroll-margin-right: 1px"
+	assert.Equal(t, []Declared{
+		{Name: "scroll-margin-left", Value: "1px"},
+		{Name: "scroll-margin-right", Value: "1px"},
+	}, declaredOfText(t, sides))
+}
+
+func TestTextDecorationIsWrittenAsChromeSerialisesTheShorthand(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		line, drawn, colour, thickness, want string
+	}{
+		{"underline", "solid", "currentcolor", "auto", "underline"},
+		{"none", "solid", "currentcolor", "auto", "none"},
+		{"line-through", "solid", "currentcolor", "auto", "line-through"},
+		{"underline", "dotted", "currentcolor", "auto", "underline dotted"},
+		{"underline", "solid", "red", "auto", "underline red"},
+		{"underline overline", "wavy", "rgb(0, 0, 238)", "3px", "underline overline 3px wavy rgb(0, 0, 238)"},
+	} {
+		got := textDecorationText([]string{c.line, c.drawn, c.colour, c.thickness})
+		assert.Equal(t, c.want, got)
+	}
+}
+
+// declaredOfText is the block a copy writes of the declarations text, as a rule
+// of the cascade gives them.
+func declaredOfText(t *testing.T, text string) []Declared {
+	t.Helper()
+
+	declarations, warnings := ParseInline(text)
+	require.Empty(t, warnings)
+	list := make([]*Declaration, len(declarations))
+	for i := range declarations {
+		list[i] = &declarations[i]
+	}
+
+	return DeclaredOf(list)
+}
+
+// A longhand a shorthand written in Go resets is declared as initial: it stands
+// for its initial value in the fold.
+func TestAnInitialLonghandFoldsAsItsInitialValue(t *testing.T) {
+	t.Parallel()
+
+	reset := "white-space-collapse: preserve; text-wrap-mode: nowrap; white-space-trim: initial"
+	assert.Equal(t, []Declared{{Name: "white-space", Value: "pre"}}, declaredOfText(t, reset))
+
+	allInitial := "text-decoration-line: initial; text-decoration-style: initial; " +
+		"text-decoration-color: initial; text-decoration-thickness: initial"
+	assert.Equal(t, []Declared{{Name: "text-decoration", Value: "initial"}}, declaredOfText(t, allInitial))
 }

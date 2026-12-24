@@ -10,7 +10,6 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/internal/rules"
 )
 
 // lengthLonghands are the length longhands of the table beside width, the
@@ -57,8 +56,8 @@ func TestTheLengthLonghandsAreThese(t *testing.T) {
 	assert.ElementsMatch(t, expected, found)
 }
 
-// Every length longhand read through variables settles late, as width does;
-// a logical side keeps the token path, which turns it to the physical one.
+// Every length longhand read through variables settles late, as width does, a
+// logical side too, which the cascade turns to the physical one.
 func TestALengthLonghandReadThroughVariablesIsLateAtParse(t *testing.T) {
 	t.Parallel()
 
@@ -79,7 +78,7 @@ func TestALengthLonghandReadThroughVariablesIsLateAtParse(t *testing.T) {
 		"height: --twice(var(--l))",
 	} {
 		d := declaration(t, text)
-		assert.Nil(t, d.Late(), text)
+		assert.NotNil(t, d.Late(), text)
 	}
 }
 
@@ -121,7 +120,7 @@ func lengthStyleUnder(t *testing.T, sheet string, tokens bool) *computed.Compute
 				if d.Late() == nil {
 					continue
 				}
-				*d = rules.NewDeclaration(rules.Parts{Name: d.Name(), Source: d.Source(), Origin: d.Origin()})
+				*d = readOnTheElement(d)
 			}
 		}
 	}

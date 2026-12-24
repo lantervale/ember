@@ -155,21 +155,23 @@ func (b block) fold(long []string, important bool) (string, bool) {
 // merged over what its rules declare, a percentage written as the
 // computed value; its float left out unless kept.
 func (htmlText) CopiedStyle(c styletext.Copied) string {
+	own := folded(c.Own)
+
 	var mine block
 	if c.Wraps {
 		mine = blockOf(c.Wrapping).clone()
 		for _, name := range chromeDefaults(c.Element) {
 			mine.remove(name)
 		}
-		for _, name := range ownStyle(c.Own, c.Parent) {
+		for _, name := range ownStyle(own, folded(c.Parent)) {
 			mine.remove(name)
 		}
 	}
-	for _, x := range c.Own.Inline {
+	for _, x := range own.inline {
 		mine.set(fromDeclared(x))
 	}
-	out := make(block, 0, len(c.Own.Rules)+len(mine))
-	for _, x := range c.Own.Rules {
+	out := make(block, 0, len(own.rules)+len(mine))
+	for _, x := range own.rules {
 		out.set(fromDeclared(x))
 	}
 	for _, x := range mine {
@@ -212,17 +214,31 @@ func blockOf(wrapping any) block {
 	return b
 }
 
-func fromDeclared(x styletext.Declaration) decl {
+func fromDeclared(x css.Declared) decl {
 	return decl{name: x.Name, value: x.Value, important: x.Important, percent: x.Percent}
+}
+
+// foldedDeclared is what an element's rules, then its style attribute,
+// declare, each folded as a copy writes a style attribute (css.DeclaredOf).
+type foldedDeclared struct {
+	rules, inline []css.Declared
+}
+
+// folded is d, its two lists folded.
+func folded(d styletext.Declared) foldedDeclared {
+	return foldedDeclared{
+		rules:  css.DeclaredOf(d.Rules),
+		inline: css.DeclaredOf(d.Inline),
+	}
 }
 
 // ownStyle is the properties an element's rules and style attribute set
 // to other than its parent's do, which Chrome takes out of the wrapping
 // styles.
-func ownStyle(own, parent styletext.Declared) []string {
-	values := func(d styletext.Declared) map[string]string {
+func ownStyle(own, parent foldedDeclared) []string {
+	values := func(d foldedDeclared) map[string]string {
 		out := map[string]string{}
-		for _, x := range append(slices.Clone(d.Rules), d.Inline...) {
+		for _, x := range append(slices.Clone(d.rules), d.inline...) {
 			out[x.Name] = x.Value
 		}
 		return out

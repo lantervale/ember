@@ -68,7 +68,7 @@ func TestACopyTakesTheValuesOfARuleWrittenInGo(t *testing.T) {
 	declared, _ := tr.Declared(paragraph)
 
 	values := map[string]string{}
-	for _, d := range declared {
+	for _, d := range DeclaredOf(declared) {
 		values[d.Name] = d.Value
 	}
 	assert.Equal(t, "2em", values["font-size"])

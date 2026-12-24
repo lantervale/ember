@@ -9,7 +9,6 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/internal/rules"
 )
 
 // imageLonghands are the described image longhands: the layered ones, the
@@ -94,7 +93,7 @@ func imageStyleUnder(t *testing.T, name, sheet string, tokens bool) (*computed.C
 				if d.Late() == nil {
 					continue
 				}
-				*d = rules.NewDeclaration(rules.Parts{Name: d.Name(), Source: d.Source(), Origin: d.Origin()})
+				*d = readOnTheElement(d)
 			}
 		}
 	}
