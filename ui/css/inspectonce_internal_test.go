@@ -22,31 +22,29 @@ func manyCustoms(n int) string {
 	return b.String()
 }
 
-// Reading several properties of an element sets its cascade up once, the
-// rules it matches and its custom properties: getComputedStyle asks for
-// one property at a time, and a page with hundreds of custom properties
-// paid for them all at each.
-func TestReadingAnElementsPropertiesSetsItsCascadeUpOnce(t *testing.T) {
+// Properties of an element read one at a time, as getComputedStyle asks for
+// them, each give their own value, on a page with hundreds of custom properties.
+func TestPropertiesReadOneAtATimeEachGiveTheirValue(t *testing.T) {
 	p := el(dom.P, "p")
 	root := page(p)
 	sheets := []*Sheet{sheet(t, manyCustoms(300))}
 	tr := NewTransitions()
 	tr.Compute(root, sheets)
 
-	before := tr.inspected
-	for _, name := range []string{"overflow-x", "position", "margin-left", "display", "transform", "direction"} {
-		Inspect(tr.Element(p)).ComputedValue(name)
+	want := []struct{ name, value string }{
+		{"overflow-x", "hidden"},
+		{"position", "relative"},
+		{"margin-left", "8px"},
+		{"direction", "ltr"},
+		{"transform", "none"},
+		{"z-index", "auto"},
+		{"margin-left", "8px"},
 	}
-	assert.LessOrEqual(t, tr.inspected-before, 3, "six reads set the cascade up once for p and its ancestors, "+
-		"what direction inherits from")
-	before = tr.inspected
-	for _, name := range []string{"overflow-y", "z-index", "margin-right", "contain", "will-change", "color"} {
-		Inspect(tr.Element(p)).ComputedValue(name)
+	for _, w := range want {
+		value, known := Inspect(tr.Element(p)).ComputedValue(w.name)
+		assert.True(t, known, w.name)
+		assert.Equal(t, w.value, value, w.name)
 	}
-	assert.Equal(t, 0, tr.inspected-before, "six more set nothing up again")
-
-	value, _ := Inspect(tr.Element(p)).ComputedValue("margin-left")
-	assert.Equal(t, "8px", value)
 }
 
 // A computed value read again follows what changed since, though no

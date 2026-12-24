@@ -81,16 +81,17 @@ func TestThePinnedChromeIsToldByItsExecutable(t *testing.T) {
 		"Google Chrome 158.0.8127.37":          false,
 	} {
 		t.Setenv("EMBER_FAKE_CHROME", "version:"+said)
-		got, askErr := isPinned(self)
+		name, got, askErr := told(self)
 		require.NoError(t, askErr)
 		assert.Equal(t, want, got, said)
+		assert.Equal(t, said, name)
 	}
 
 	dir := t.TempDir()
 	exe := filepath.Join(dir, "chrome.exe")
 	require.NoError(t, os.WriteFile(exe, nil, 0o600))
 	require.NoError(t, os.Mkdir(filepath.Join(dir, v), 0o750))
-	got, err := isPinned(exe)
+	_, got, err := told(exe)
 	require.NoError(t, err)
 	assert.True(t, got, "Windows' chrome.exe beside its version's folder")
 }
