@@ -238,7 +238,7 @@ func importsTheLanguageMayNot(f sourceFile) []string {
 }
 
 // importsTheKitMayNot are the internal packages a file of the kit imports, each
-// as its exception is written.
+// after the file's name.
 func importsTheKitMayNot(f sourceFile) []string {
 	folder := path.Dir(f.path)
 	if folder != kitFolder && folder != kitOldHome {
