@@ -397,18 +397,25 @@ func init() { registrarPlug = propertyRegistrar{} }
 // at the next Compute. A name registered so before, or a definition whose
 // syntax or initial value is invalid, is an error.
 func DefineProperty(t *Transitions, def PropertyDefinition) error {
-	defined, _ := t.defined.([]*registration)
-	if slices.ContainsFunc(defined, func(r *registration) bool { return r.name == def.Name }) {
-		return fmt.Errorf("css: %s is already registered", def.Name)
+	return t.redefine(func(defined any) (any, error) {
+		return withRegistered(defined, def)
+	})
+}
+
+// withRegistered is defined, what the page's scripts registered so far, with
+// def registered too.
+func withRegistered(defined any, def PropertyDefinition) (any, error) {
+	list, _ := defined.([]*registration)
+	taken := slices.ContainsFunc(list, func(r *registration) bool { return r.name == def.Name })
+	if taken {
+		return nil, fmt.Errorf("css: %s is already registered", def.Name)
 	}
 	r, err := register(def)
 	if err != nil {
-		return fmt.Errorf("css: %s: %w", def.Name, err)
+		return nil, fmt.Errorf("css: %s: %w", def.Name, err)
 	}
 
-	t.redefine(append(slices.Clone(defined), r))
-
-	return nil
+	return append(slices.Clone(list), r), nil
 }
 
 // typed is v computed as the first part of s it matches, written as
