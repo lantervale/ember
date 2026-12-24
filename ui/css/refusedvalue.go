@@ -78,6 +78,8 @@ var sizeUses = map[string]sizeUse{
 	"border-bottom-width": {lengthOnly: true},
 	"border-left-width":   {lengthOnly: true},
 	"border-spacing":      {lengthOnly: true},
+	"outline-width":       {lengthOnly: true},
+	"outline-offset":      {lengthOnly: true, negative: true},
 }
 
 // The numbers font-weight takes.

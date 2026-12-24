@@ -178,6 +178,8 @@ func TestASheetDropsASizeItsPropertyDoesNotTake(t *testing.T) {
 		"border-bottom-width":        style.BorderBottomWidth[style.Size],
 		"border-left-width":          style.BorderLeftWidth[style.Size],
 		"border-spacing":             style.BorderSpacing[style.Size],
+		"outline-width":              style.OutlineWidth[style.Size],
+		"outline-offset":             style.OutlineOffset[style.Size],
 	}
 	gaps := map[string]bool{"row-gap": true, "column-gap": true}
 
