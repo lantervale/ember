@@ -5,7 +5,8 @@ import "github.com/lantervale/ember/internal/computed"
 // AppearanceKind is what Appearance takes: whose look a control has.
 type AppearanceKind = computed.Appearance
 
-// The looks of a control. The ones that name a control stand for AppearanceAuto.
+// The looks of a control. The ones that name a control stand for AppearanceAuto,
+// but for AppearanceSliderVertical.
 const (
 	// AppearanceNone leaves a control to its rules alone.
 	AppearanceNone = computed.AppearanceNone
@@ -20,6 +21,7 @@ const (
 	AppearanceProgressBar    = computed.AppearanceProgressBar
 	AppearanceRadio          = computed.AppearanceRadio
 	AppearanceSearchfield    = computed.AppearanceSearchfield
+	// AppearanceSliderVertical is AppearanceAuto, a range running upwards.
 	AppearanceSliderVertical = computed.AppearanceSliderVertical
 	AppearanceTextarea       = computed.AppearanceTextarea
 	AppearanceTextfield      = computed.AppearanceTextfield
