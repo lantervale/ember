@@ -184,12 +184,22 @@ type frame struct {
 	resolving map[string]bool
 }
 
+// functionEntry is a custom function whose defaults are being worked out: cyclic
+// once one of them calls it, straight or through another function.
+type functionEntry struct {
+	fn     *customFunction
+	cyclic bool
+}
+
 // call is what the custom function call c stands for: its result for
 // the arguments given, in the element's context; false when no function
 // of its name is defined, it calls itself, or its result is invalid.
 func (r reader) call(c Component) ([]Component, bool) {
 	f := r.on.function(c.Text)
-	if f == nil || len(r.frames) >= maxCallDepth {
+	if f == nil || len(r.frames)+len(r.entering) >= maxCallDepth {
+		return nil, false
+	}
+	if r.enteredAgain(f) {
 		return nil, false
 	}
 	for _, fr := range r.frames {
@@ -210,12 +220,8 @@ func (r reader) call(c Component) ([]Component, bool) {
 	r.invocation = outer + "/" + r.randomProp + "#" + strconv.Itoa(r.calls)
 	defer func() { r.invocation = outer }()
 	fr := &frame{fn: f, vals: map[string][]Component{}, locals: map[string][]Component{}, resolving: map[string]bool{}}
-	for i, prm := range f.params {
-		var arg []Component
-		if i < len(args) {
-			arg = trim(args[i])
-		}
-		fr.vals[prm.name] = r.argument(f.name, prm, arg, i < len(args))
+	if !r.readArguments(fr, args) {
+		return nil, false
 	}
 	var result []Component
 	hasResult := false
@@ -250,6 +256,39 @@ func (r reader) call(c Component) ([]Component, bool) {
 		return parsedVar(text), true
 	}
 	return v, true
+}
+
+// enteredAgain reports whether f is called while its own defaults are
+// worked out, and marks it cyclic then.
+func (r reader) enteredAgain(f *customFunction) bool {
+	for _, e := range r.entering {
+		if e.fn == f {
+			e.cyclic = true
+			return true
+		}
+	}
+
+	return false
+}
+
+// readArguments gives fr the value of each parameter of its function, for
+// args or by default; false when a default calls the function, which makes
+// the whole call invalid. An argument given is the caller's, so a call of
+// the same function in it is no cycle.
+func (r reader) readArguments(fr *frame, args [][]Component) bool {
+	entered := &functionEntry{fn: fr.fn}
+	for i, prm := range fr.fn.params {
+		if i < len(args) {
+			fr.vals[prm.name] = r.argument(fr.fn.name, prm, trim(args[i]), true)
+			continue
+		}
+
+		r.entering = append(r.entering, entered)
+		fr.vals[prm.name] = r.argument(fr.fn.name, prm, nil, false)
+		r.entering = r.entering[:len(r.entering)-1]
+	}
+
+	return !entered.cyclic
 }
 
 // holds reports whether every query list of media holds.
