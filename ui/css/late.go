@@ -366,11 +366,15 @@ func (x *ctx) SiblingPlace() (int, int) {
 	return siblings(x.node)
 }
 
-// settled is d's late value settled on the element (prop.settle), kept for
+// settled is d's late value settled on the element by settle, kept for
 // the elements whose custom properties are the same map as the substituted
 // values are (subCache); settled on each element when the cache is off, or
 // when an answer was not the custom properties' (lateAsks.unshared).
-func (x *ctx) settled(p prop, d *Declaration, late any) (any, rules.Keyword, bool) {
+func (x *ctx) settled(
+	settle func(x *ctx, late any) (any, rules.Keyword, bool),
+	d *Declaration,
+	late any,
+) (any, rules.Keyword, bool) {
 	key, keyed := x.subKeyOf(d)
 	if keyed {
 		if e, found := x.varsCache.subs.findSettled(key); found {
@@ -378,7 +382,7 @@ func (x *ctx) settled(p prop, d *Declaration, late any) (any, rules.Keyword, boo
 		}
 	}
 	x.late = lateAsks{}
-	specified, keyword, ok := p.settle(x, late)
+	specified, keyword, ok := settle(x, late)
 	asked := x.late
 	x.late = lateAsks{}
 	if keyed && !asked.unshared {

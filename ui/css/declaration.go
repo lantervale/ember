@@ -213,15 +213,19 @@ func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
 	return rules.NewDeclaration(parts)
 }
 
-// lateOnce is the late value of the described longhand d names, when the
-// element settles its value through variables and the environment alone
-// (late.go); nil where the longhand keeps the token path.
+// lateOnce is the late value of the longhand or the shorthand d names, when a
+// late value replaces every late function of its value (late.go); nil where the
+// declaration keeps the token path.
 func (d *draft) lateOnce() any {
-	entry, described := props[d.name]
-	if !described || entry.late == nil || d.flow {
+	if !settlesLate(d.value) {
 		return nil
 	}
-	if !settlesLate(d.value) {
+	if _, shorthand := shorthands[d.name]; shorthand {
+		return lateShorthand(d.name, d.value)
+	}
+
+	entry, described := props[d.name]
+	if !described || entry.late == nil || d.flow {
 		return nil
 	}
 
@@ -241,9 +245,9 @@ func (d *draft) readOnce(vals []Component) (any, bool) {
 // readLonghands is what each longhand of a shorthand reads of its share of the
 // value, those left out whose share is a keyword of the cascade or reads as
 // nothing.
-func readLonghands(shares map[string][]Component) map[string]any {
-	specified := make(map[string]any, len(shares))
-	for name, share := range shares {
+func readLonghands(written map[string][]Component) shares {
+	specified := make(shares, len(written))
+	for name, share := range written {
 		value, read := readLonghand(name, items(share))
 		if read {
 			specified[name] = value
