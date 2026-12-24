@@ -13,9 +13,9 @@ import (
 
 func TestFontSizeIsReadThenResolvedWithItsFlags(t *testing.T) {
 	cases := map[string]specifiedFontSize{
-		"font-size: Large":   {kind: fontSizeKeyword, keyword: 5},
-		"font-size: smaller": {kind: fontSizeSmaller},
-		"font-size: larger":  {kind: fontSizeLarger},
+		"font-size: Large":   {Kind: fontSizeKeyword, Keyword: 5},
+		"font-size: smaller": {Kind: fontSizeSmaller},
+		"font-size: larger":  {Kind: fontSizeLarger},
 	}
 	for text, want := range cases {
 		got, ok := readFontSize(component(t, text))
@@ -23,9 +23,9 @@ func TestFontSizeIsReadThenResolvedWithItsFlags(t *testing.T) {
 		assert.Equal(t, want, got, text)
 	}
 	px, _ := readFontSize(component(t, "font-size: 12px"))
-	assert.True(t, px.absoluteUnit, "a pixel size is absolute")
+	assert.True(t, px.AbsoluteUnit, "a pixel size is absolute")
 	em, _ := readFontSize(component(t, "font-size: 1.5em"))
-	assert.False(t, em.absoluteUnit, "an em follows the font")
+	assert.False(t, em.AbsoluteUnit, "an em follows the font")
 	_, ok := readFontSize(component(t, "font-size: 50%"))
 	assert.True(t, ok)
 

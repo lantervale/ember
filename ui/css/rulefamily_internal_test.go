@@ -17,7 +17,7 @@ func TestAGapRuleListIsReadThenResolvedValueByValue(t *testing.T) {
 
 	s, ok := readRuleList(items(componentsOf("thin, repeat(2, 4px, 1em), repeat(auto, 2px), 3px")), readWidth)
 	require.True(t, ok)
-	assert.Equal(t, specifiedWidth{named: true, pixels: 1}, s.first, "the first value, by firstRuleValue")
+	assert.Equal(t, specifiedWidth{Named: true, Pixels: 1}, s.first, "the first value, by firstRuleValue")
 	require.Len(t, s.entries, 4)
 	assert.True(t, s.entries[2].auto)
 	l := resolveRuleList(x, s, (*ctx).resolveWidth)
@@ -26,7 +26,7 @@ func TestAGapRuleListIsReadThenResolvedValueByValue(t *testing.T) {
 
 	s, ok = readRuleList(items(componentsOf("repeat(calc(1 + 1), 5px)")), readWidth)
 	require.True(t, ok)
-	assert.Equal(t, specifiedWidth{length: lengthOf(t, "5px")}, s.first, "the first value inside a repeat()")
+	assert.Equal(t, specifiedWidth{Length: lengthOf(t, "5px")}, s.first, "the first value inside a repeat()")
 	assert.Equal(t, computed.RuleList[float32]{Leading: []float32{5, 5}}, resolveRuleList(x, s, (*ctx).resolveWidth),
 		"a count worked out")
 
@@ -44,7 +44,7 @@ func TestARuleInsetReadsOverlapJoinOrALength(t *testing.T) {
 
 	s, ok := readRuleInset(component(t, "column-rule-inset-cap-start: Overlap-Join"))
 	require.True(t, ok)
-	assert.Equal(t, specifiedRuleInset{overlapJoin: true}, s)
+	assert.Equal(t, specifiedRuleInset{OverlapJoin: true}, s)
 	assert.Equal(t, computed.RuleInset{OverlapJoin: true}, x.resolveRuleInset(s))
 
 	s, ok = readRuleInset(component(t, "column-rule-inset-cap-start: 2em"))
