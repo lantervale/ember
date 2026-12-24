@@ -111,7 +111,7 @@ func (t *Transitions) inspect(n *dom.Node) *inspection {
 		p := parser{toks: Tokenize(src), browser: t.browser}
 		in.inline, _ = p.inline()
 	}
-	in.m.hints = hints(n)
+	in.m.hints = appendHints(nil, n, t.hintings, nil)
 	if st := dom.Data(n).Style; st != nil && n.Tag() == dom.Select {
 		in.m.baseSelect = st.Appearance == computed.AppearanceBaseSelect
 	}
