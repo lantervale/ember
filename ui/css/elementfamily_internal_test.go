@@ -11,32 +11,44 @@ import (
 	"github.com/lantervale/ember/internal/values"
 )
 
-func TestALonghandOfTheElementIsReadThenResolvedOnIt(t *testing.T) {
-	spacing := func(c *computed.Computed) *computed.Spacing { return &c.LetterSpacing }
-	d := describedOn(spacing, (*ctx).resolveSpacing, textSpacings)
-
+func TestASpacingIsReadThenResolvedOnTheElement(t *testing.T) {
+	t.Parallel()
 	value, ok := one(readLength)([]Component{component(t, "letter-spacing: 0.5em")})
 	assert.True(t, ok)
-	assert.Equal(t, computed.Fixed, value.Kind(), "read as a length, with nothing of the element")
+	assert.Equal(t, computed.Fixed, value.Kind(), "read as a length")
+	assert.InDelta(t, 0.5, value.Em(), 0, "its em waiting for the element")
 
-	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 20, rem: 16}
-	assert.InDelta(t, 10, x.resolveLength(value).Px, 1e-6, "its em waiting for the element")
-	assert.Equal(t, computed.Spacing{Px: 10}, d.resolve(x, value), "resolved in the element's font size")
+	style := resolvedOn(t, Element{}, "font-size: 20px; letter-spacing: 0.5em")
+	assert.Equal(t, computed.Spacing{Px: 10}, style.LetterSpacing)
+	assert.Equal(t, computed.Spacing{Px: 10}, inheriting(t, style, "letter-spacing").LetterSpacing)
 
-	p := met(d.engine(), reads(one(readLength)).prop())
-	p.readAndPlace(x, []Component{component(t, "letter-spacing: 0.5em")})
-	assert.Equal(t, computed.Spacing{Px: 10}, x.c.LetterSpacing, "the table's entry is the described one")
-	assert.True(t, p.anim.moves(), "a spacing interpolates")
+	bounded := resolvedOn(t, Element{}, "font-size: 20px; letter-spacing: max(1px, 50%)")
+	assert.Equal(t, computed.Spacing{Px: 10}, bounded.LetterSpacing, "a percentage in a function is of the font's size")
+}
+
+func TestAnOffsetIsResolvedOnTheElement(t *testing.T) {
+	t.Parallel()
+
+	style := resolvedOn(t, Element{Root: 16}, "outline-offset: 2rem; object-position: right 10px bottom")
+
+	assert.InDelta(t, 32, style.OutlineOffset, 0)
+	assert.True(t, style.ObjectPosition.FromRight)
+	assert.False(t, style.ObjectPosition.FromBottom)
+	assert.InDelta(t, 10, style.ObjectPosition.X.Px, 0)
+	assert.InDelta(t, 100, style.ObjectPosition.Y.Percent, 0)
 }
 
 // The longhands of the element read at parse, each in its own type, the
 // element left for resolve.
 func TestTheLonghandsOfTheElementReadOnceAtParse(t *testing.T) {
-	x := &ctx{c: computed.Blank(), em: 10, rem: 16}
 	cases := map[string]func(t *testing.T, s any){
 		"word-spacing: calc(1em + 2px)": func(t *testing.T, s any) {
 			t.Helper()
-			assert.False(t, x.resolveLength(specifiedAs[specifiedLength](t, s)).IsPercent, "a calc() of lengths")
+			spacing := specifiedAs[specifiedLength](t, s)
+			assert.InDelta(t, 1, spacing.Em(), 0)
+			assert.InDelta(t, 2, spacing.Px(), 0)
+			_, isPercent := spacing.Percent()
+			assert.False(t, isPercent, "a calc() of lengths")
 		},
 		"text-decoration-thickness: from-font": func(t *testing.T, s any) {
 			t.Helper()
@@ -49,8 +61,9 @@ func TestTheLonghandsOfTheElementReadOnceAtParse(t *testing.T) {
 		"border-top-left-radius: 2px 50%": func(t *testing.T, s any) {
 			t.Helper()
 			corner := specifiedAs[specifiedCorner](t, s)
-			assert.InDelta(t, 2, x.resolveLength(corner[0]).Px, 1e-6)
-			assert.InDelta(t, 50, x.resolveLength(corner[1]).Percent, 1e-6)
+			assert.InDelta(t, 2, corner[0].Px(), 0)
+			height, _ := corner[1].Percent()
+			assert.InDelta(t, 50, height, 0)
 		},
 		"tab-size: 4": func(t *testing.T, s any) {
 			t.Helper()
@@ -61,8 +74,9 @@ func TestTheLonghandsOfTheElementReadOnceAtParse(t *testing.T) {
 			pos := specifiedAs[specifiedPosition](t, s)
 			assert.True(t, pos.Right, "the offset is from the right")
 			assert.False(t, pos.Bottom, "bottom alone is the bottom edge, 100% from the top")
-			assert.InDelta(t, 10, x.resolveLength(pos.X).Px, 1e-6)
-			assert.InDelta(t, 100, x.resolveLength(pos.Y).Percent, 1e-6)
+			assert.InDelta(t, 10, pos.X.Px(), 0)
+			fromTop, _ := pos.Y.Percent()
+			assert.InDelta(t, 100, fromTop, 0)
 		},
 		"fit-tolerance: infinite": func(t *testing.T, s any) {
 			t.Helper()
@@ -78,7 +92,7 @@ func TestTheLonghandsOfTheElementReadOnceAtParse(t *testing.T) {
 		},
 		"outline-offset: 2rem": func(t *testing.T, s any) {
 			t.Helper()
-			assert.InDelta(t, 32, x.resolveLength(specifiedAs[specifiedLength](t, s)).Px, 1e-6, "2rem at a 16px root")
+			assert.InDelta(t, 2, specifiedAs[specifiedLength](t, s).Rem(), 0, "the root's font waits too")
 		},
 	}
 	for text, check := range cases {
