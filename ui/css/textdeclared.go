@@ -3,6 +3,7 @@ package css
 
 import (
 	"strconv"
+	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
 )
@@ -65,6 +66,23 @@ func edgeWord(words map[string]computed.TextEdge, edge computed.TextEdge) string
 	}
 
 	return ""
+}
+
+// decorationLineDeclared is the lines of a text, in the order CSS lists them.
+func decorationLineDeclared(lines computed.DecorationLine) string {
+	if lines == 0 {
+		return kwNone
+	}
+
+	var words []string
+	for _, line := range []computed.DecorationLine{computed.Underline, computed.Overline, computed.LineThrough} {
+		if lines&line == 0 {
+			continue
+		}
+		words = append(words, keywordWriter(decorationLines)(line))
+	}
+
+	return strings.Join(words, " ")
 }
 
 // indentDeclared is text-indent's length, then its keywords.

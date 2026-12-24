@@ -154,10 +154,11 @@ func textDecoration(lines computed.DecorationLine, drawn computed.DecorationStyl
 
 // noBackground is an element with nothing drawn behind its content.
 func noBackground() style.Group {
-	var group style.Group
+	group := style.Group{
+		style.BackgroundImage(style.NoImage),
+	}
 	for _, name := range []string{
 		"background-color",
-		"background-image",
 		"background-repeat",
 		"background-position-x",
 		"background-position-y",
