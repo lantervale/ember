@@ -9,23 +9,6 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 )
 
-// specifiedOffsetPath is offset-path as declared: a ray and its box, or a
-// basic shape in its box, as computed.OffsetPath holds them once resolved.
-type specifiedOffsetPath struct {
-	shape specifiedShape
-	ray   specifiedRay
-	isRay bool
-}
-
-// specifiedRay is ray() as declared: its angle, size, contain and start.
-type specifiedRay struct {
-	deg     Dim
-	size    computed.RaySize
-	contain bool
-	at      [2]specifiedLength
-	atSet   bool
-}
-
 // readOffsetPath reads none, a ray() and a box in either order, or what
 // clip-path takes but a url(), which is refused.
 func readOffsetPath(v []Component) (specifiedOffsetPath, error) {
@@ -47,16 +30,16 @@ func readOffsetPath(v []Component) (specifiedOffsetPath, error) {
 		if err != nil {
 			return p, fmt.Errorf("offset-path: %w", err)
 		}
-		p.shape = shape
+		p.Shape = shape
 
 		return p, nil
 	}
-	p.isRay = true
+	p.IsRay = true
 	ray, err := readRay(items(v[rayAt].Args))
 	if err != nil {
 		return p, fmt.Errorf("offset-path: ray(): %w", err)
 	}
-	p.ray = ray
+	p.Ray = ray
 	rest := append(append([]Component{}, v[:rayAt]...), v[rayAt+1:]...)
 	switch {
 	case len(rest) > 1:
@@ -67,7 +50,7 @@ func readOffsetPath(v []Component) (specifiedOffsetPath, error) {
 			return p, fmt.Errorf("offset-path: unknown box %q", rest[0].String())
 		}
 		if box != computed.ShapeBorderBox {
-			p.shape.box = box
+			p.Shape.Box = box
 		}
 	}
 
@@ -80,7 +63,7 @@ func readRay(args []Component) (specifiedRay, error) {
 	var ray specifiedRay
 	var rest []Component
 	for i := 0; i < len(args); i++ {
-		if !isWord(args[i], "at") || ray.atSet {
+		if !isWord(args[i], "at") || ray.AtSet {
 			rest = append(rest, args[i])
 			continue
 		}
@@ -92,7 +75,7 @@ func readRay(args []Component) (specifiedRay, error) {
 		if err != nil {
 			return ray, err
 		}
-		ray.at, ray.atSet = start, true
+		ray.At, ray.AtSet = start, true
 		i = end - 1
 	}
 	angled, sized := false, false
@@ -100,15 +83,15 @@ func readRay(args []Component) (specifiedRay, error) {
 		size, isSize := raySizes[strings.ToLower(a.Text)]
 		switch {
 		case a.Kind == Ident && isSize && !sized:
-			ray.size, sized = size, true
-		case isWord(a, "contain") && !ray.contain:
-			ray.contain = true
+			ray.Size, sized = size, true
+		case isWord(a, "contain") && !ray.Contain:
+			ray.Contain = true
 		case !angled:
 			deg, err := readShapeAngle(a)
 			if err != nil {
 				return ray, err
 			}
-			ray.deg, angled = deg, true
+			ray.Deg, angled = deg, true
 		default:
 			return ray, fmt.Errorf("unexpected %q", a.String())
 		}
@@ -120,13 +103,6 @@ func readRay(args []Component) (specifiedRay, error) {
 	return ray, nil
 }
 
-// specifiedOffsetPlace is offset-position or offset-anchor as declared:
-// auto, normal, or a position.
-type specifiedOffsetPlace struct {
-	kind computed.PlaceKind
-	at   [2]specifiedLength
-}
-
 // readOffsetPlace reads auto, normal or a position.
 func readOffsetPlace(v []Component) (specifiedOffsetPlace, bool) {
 	if len(v) == 0 {
@@ -134,21 +110,13 @@ func readOffsetPlace(v []Component) (specifiedOffsetPlace, bool) {
 	}
 	switch {
 	case isWord(v[0], kwAuto):
-		return specifiedOffsetPlace{kind: computed.PlaceAuto}, true
+		return specifiedOffsetPlace{Kind: computed.PlaceAuto}, true
 	case isWord(v[0], kwNormal):
-		return specifiedOffsetPlace{kind: computed.PlaceNormal}, true
+		return specifiedOffsetPlace{Kind: computed.PlaceNormal}, true
 	}
 	at, err := readPlace(v)
 
-	return specifiedOffsetPlace{kind: computed.PlaceAt, at: at}, err == nil
-}
-
-// specifiedOffsetRotation is offset-rotate as declared: auto or reverse,
-// an angle, or both.
-type specifiedOffsetRotation struct {
-	auto    bool
-	reverse bool
-	deg     Dim
+	return specifiedOffsetPlace{Kind: computed.PlaceAt, At: at}, err == nil
 }
 
 // readOffsetRotate reads auto or reverse, an angle, or both in either
@@ -163,29 +131,21 @@ func readOffsetRotate(v []Component) (specifiedOffsetRotation, error) {
 		switch {
 		case isWord(c, kwAuto, kwReverse) && !keyword:
 			keyword = true
-			r.auto = true
-			r.reverse = isWord(c, kwReverse)
+			r.Auto = true
+			r.Reverse = isWord(c, kwReverse)
 		case !angled:
 			deg, err := readShapeAngle(c)
 			if err != nil {
 				return r, err
 			}
 			angled = true
-			r.deg = deg
+			r.Deg = deg
 		default:
 			return r, fmt.Errorf("offset-rotate: unexpected %q", c.String())
 		}
 	}
 
 	return r, nil
-}
-
-// specifiedClipRect is clip as declared: auto, or rect()'s four edges,
-// each a length or auto.
-type specifiedClipRect struct {
-	set   bool
-	edges [4]specifiedLength
-	auto  [4]bool
 }
 
 // readClipRect reads a clip value: auto or rect().
@@ -201,16 +161,16 @@ func readClipRect(v []Component) (specifiedClipRect, error) {
 	if err != nil {
 		return r, fmt.Errorf("clip: rect(): %w", err)
 	}
-	r.set = true
+	r.Set = true
 	for i, e := range edges {
 		if isWord(e, "auto") {
-			r.auto[i] = true
+			r.Auto[i] = true
 			continue
 		}
 		if err = length(e); err != nil {
 			return r, fmt.Errorf("clip: rect(): %w", err)
 		}
-		r.edges[i], _ = readLength(e)
+		r.Edges[i], _ = readLength(e)
 	}
 
 	return r, nil
