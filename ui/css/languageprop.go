@@ -13,8 +13,9 @@ type languageProp struct {
 	// text; nil for a longhand that writes none.
 	write func(specified any) string
 	// late is the late value of a declaration read through variables, made at
-	// parse (late.go).
-	late func(name string, v []Component) any
+	// parse (late.go); written is the name in the declaration, a logical one's
+	// too.
+	late func(name, written string, v []Component) any
 	// moving is a computed value (engineProp.value) as getComputedStyle writes
 	// it while the longhand moves; "" for one it cannot write.
 	moving func(value any) string
@@ -31,9 +32,9 @@ func (l language[Specified]) prop() languageProp {
 }
 
 // lateAny makes the late value of v, read through variables, for the longhand
-// name.
-func (l language[Specified]) lateAny(name string, v []Component) any {
-	return lateOf(name, v, l.read)
+// name, which the declaration names as written.
+func (l language[Specified]) lateAny(name, written string, v []Component) any {
+	return lateOf(name, written, v, l.read)
 }
 
 // movingAny is moving, or the writer of the value's type where l has none

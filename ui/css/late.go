@@ -54,9 +54,11 @@ func replacesLate(c Component) bool {
 // read through variables and the environment: on an element, the var() and
 // env() of v are replaced by what the element answers, the result is held to
 // the property's grammar as a substituted value is, then read with the
-// property's own read.
+// property's own read. A random() a variable brings in is keyed to written, the
+// property's name in the declaration, as one written there is at parse; one that
+// read keeps no maths for is read as the number it draws.
 func lateOf[Specified any](
-	name string,
+	name, written string,
 	v []Component,
 	read func([]Component) (Specified, bool),
 ) *style.Late[Specified] {
@@ -77,19 +79,33 @@ func lateOf[Specified any](
 		if urlTainted(substituted, false) {
 			return none, false
 		}
-		substituted = keyedRandoms(name, substituted)
-		if grammar != nil && grammar(substituted) != nil {
-			return none, false
+		random := hasRandom(substituted)
+		if random {
+			substituted = drawnRandoms(el, name, written, v, substituted)
 		}
-		specified, ok := read(substituted)
-		if !ok {
-			return none, false
+		specified, ok := readBy(grammar, read, substituted)
+		if !ok && random {
+			specified, ok = readBy(grammar, read, literalRandoms(substituted))
 		}
 
-		return style.Value[Specified]{Specified: specified}, true
+		return style.Value[Specified]{Specified: specified}, ok
 	}
 
 	return &style.Late[Specified]{For: settle}
+}
+
+// readBy is what read gives of v, false where grammar refuses it.
+func readBy[Specified any](
+	grammar func([]Component) error,
+	read func([]Component) (Specified, bool),
+	v []Component,
+) (Specified, bool) {
+	if grammar != nil && grammar(v) != nil {
+		var none Specified
+		return none, false
+	}
+
+	return read(v)
 }
 
 // replaceVariables is v with each var(), env(), attr() and sibling function
