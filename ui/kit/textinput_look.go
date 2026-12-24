@@ -45,11 +45,11 @@ func textInputLook() []rule {
 			"outline: 2px solid var(--accent-color)",
 			"outline-offset: 0",
 		),
-		on(search,
-			"padding-left: 25px",
-			"background-image: url(images/magnifier.png)",
-			"background-repeat: no-repeat",
-			"background-position: left 6px center",
+		typed(search,
+			style.PaddingLeft(style.Px(25)),
+			style.BackgroundImage(style.Picture("images/magnifier.png")),
+			style.BackgroundRepeat(style.NoRepeat),
+			style.BackgroundPosition(style.FromStart(style.Px(6)), style.Centered),
 		),
 		// The search field's clear button: a muted disc with an × in the window colour, at the
 		// field's right.
