@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // The words of a background's and a mask's layers.
@@ -51,32 +52,32 @@ var (
 )
 
 // readLayerSize reads a layer of background-size or mask-size.
-func readLayerSize(v []Component) (specifiedLayerSize, bool) {
+func readLayerSize(v []Component) (values.LayerSize, bool) {
 	v = items(v)
 	switch {
 	case len(v) == 0:
-		return specifiedLayerSize{}, false
+		return values.LayerSize{}, false
 	case isWord(v[0], kwCover):
-		return specifiedLayerSize{Scale: computed.ScaleCover}, true
+		return values.LayerSize{Scale: computed.ScaleCover}, true
 	case isWord(v[0], kwContain):
-		return specifiedLayerSize{Scale: computed.ScaleContain}, true
+		return values.LayerSize{Scale: computed.ScaleContain}, true
 	}
 
 	width, ok := readLength(v[0])
 	if len(v) == 1 {
-		return specifiedLayerSize{Width: width}, ok
+		return values.LayerSize{Width: width}, ok
 	}
 	height, heightOK := readLength(v[1])
 
-	return specifiedLayerSize{Width: width, Height: height}, ok && heightOK
+	return values.LayerSize{Width: width, Height: height}, ok && heightOK
 }
 
 // readAxisPosition reads a layer's position along one axis: an edge, an end
 // edge and an offset from it, or an offset from the start.
-func readAxisPosition(v []Component) (specifiedAxisPosition, bool) {
+func readAxisPosition(v []Component) (values.AxisPosition, bool) {
 	v = items(v)
 	if len(v) == 0 {
-		return specifiedAxisPosition{}, false
+		return values.AxisPosition{}, false
 	}
 
 	offset, fromEnd := v[0], false
@@ -92,7 +93,7 @@ func readAxisPosition(v []Component) (specifiedAxisPosition, bool) {
 	}
 	read, ok := readLength(offset)
 
-	return specifiedAxisPosition{Offset: read, FromEnd: fromEnd}, ok
+	return values.AxisPosition{Offset: read, FromEnd: fromEnd}, ok
 }
 
 // readTiling reads a layer of background-repeat or mask-repeat: how the

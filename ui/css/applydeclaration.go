@@ -3,6 +3,7 @@ package css
 
 import (
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -193,8 +194,8 @@ func (x *ctx) fontDeclared(casc cascaded) fontDeclarations {
 	}
 
 	return fontDeclarations{
-		size:       casc.longhands[orderIndex[propFontSize]],
-		lineHeight: casc.longhands[orderIndex[propLineHeight]],
+		size:       casc.longhands[properties.Index[propFontSize]],
+		lineHeight: casc.longhands[properties.Index[propLineHeight]],
 	}
 }
 

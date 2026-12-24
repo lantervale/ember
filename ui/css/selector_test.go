@@ -1,4 +1,4 @@
-package css //nolint:testpackage // holds the unexported el helper the other tests use
+package css //nolint:testpackage // reads the package's selectors
 
 import (
 	"errors"
@@ -7,20 +7,6 @@ import (
 
 	"github.com/lantervale/ember/internal/dom"
 )
-
-func el(tag dom.Tag, id string, classes ...string) *dom.Node {
-	n := dom.NewElement(tag)
-	n.SetID(id)
-	for _, c := range classes {
-		n.AddClass(c)
-	}
-	return n
-}
-
-func with(n *dom.Node, kids ...*dom.Node) *dom.Node {
-	n.Append(kids...)
-	return n
-}
 
 func mustSelector(t *testing.T, src string) Selector {
 	t.Helper()

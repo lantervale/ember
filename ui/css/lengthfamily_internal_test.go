@@ -28,7 +28,7 @@ func TestALengthIsResolvedOnTheElementAndInherited(t *testing.T) {
 		"auto":             {},
 		"2em":              computed.Px(20),
 		"3vw":              computed.Px(12),
-		"10%":              percentLength(10),
+		"10%":              pct(10),
 		"calc(1em - 12px)": computed.Px(-2),
 	} {
 		on := Element{Media: Media{Width: 400, Height: 300}}

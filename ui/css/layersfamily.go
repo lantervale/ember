@@ -1,13 +1,16 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
+)
 
 const (
 	kwScroll = "scroll"
 )
 
-func (x *ctx) resolveLayerSize(s specifiedLayerSize) computed.BackgroundSize {
+func (x *ctx) resolveLayerSize(s values.LayerSize) computed.BackgroundSize {
 	if s.Scale != computed.ScaleNone {
 		return computed.BackgroundSize{Scale: s.Scale}
 	}
@@ -18,14 +21,14 @@ func (x *ctx) resolveLayerSize(s specifiedLayerSize) computed.BackgroundSize {
 	}
 }
 
-func (x *ctx) resolveAlongX(s specifiedAxisPosition) computed.BackgroundPosition {
+func (x *ctx) resolveAlongX(s values.AxisPosition) computed.BackgroundPosition {
 	return computed.BackgroundPosition{
 		X:         x.resolveLength(s.Offset),
 		FromRight: s.FromEnd,
 	}
 }
 
-func (x *ctx) resolveAlongY(s specifiedAxisPosition) computed.BackgroundPosition {
+func (x *ctx) resolveAlongY(s values.AxisPosition) computed.BackgroundPosition {
 	return computed.BackgroundPosition{
 		Y:          x.resolveLength(s.Offset),
 		FromBottom: s.FromEnd,
@@ -56,8 +59,8 @@ func yLayers(get func(*computed.Computed) *[]computed.BackgroundPosition) positi
 // sizeLayered and positionLayers are the engine's halves of a background's or
 // a mask's layer sizes, and of their positions along one axis.
 type (
-	sizeLayered    = layered[specifiedLayerSize, computed.BackgroundSize]
-	positionLayers = layered[specifiedAxisPosition, computed.BackgroundPosition]
+	sizeLayered    = layered[values.LayerSize, computed.BackgroundSize]
+	positionLayers = layered[values.AxisPosition, computed.BackgroundPosition]
 )
 
 // layerProps are the longhands of a background's and a mask's layers, but for

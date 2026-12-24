@@ -2,6 +2,8 @@ package css
 
 import (
 	"strings"
+
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // Longhand is a property a declaration sets, named as a page's script
@@ -54,7 +56,7 @@ func SpecifiedOf(d Declaration) string {
 // A shorthand holding var() stands alone, as its longhands are known
 // only once it is substituted.
 func DeclaredLonghands(d Declaration) []Longhand {
-	long, ok := shorthands[d.Name()]
+	long, ok := properties.Shorthands[d.Name()]
 	if !ok || hasVar(sourceOf(&d).value) {
 		return []Longhand{{Name: d.WrittenName(), Value: SpecifiedOf(d)}}
 	}
@@ -99,14 +101,14 @@ func longhandValue(d *Declaration, name, physical string) string {
 // LonghandsOf's order.
 func ShorthandOf(property string, values []string) string {
 	physical := property
-	if as, ok := logical[property]; ok {
+	if as, ok := properties.Logical[property]; ok {
 		physical = as
 	}
 	write, ok := declaredShorthandText[physical]
 	if !ok {
 		write, ok = shorthandText[physical]
 	}
-	if !ok || len(values) != len(shorthands[physical]) {
+	if !ok || len(values) != len(properties.Shorthands[physical]) {
 		return ""
 	}
 	if wide, held := sharedWideKeyword(values); held {
@@ -142,14 +144,14 @@ func sharedWideKeyword(values []string) (string, bool) {
 // a property CSS does not have.
 func LonghandsOf(property string) []string {
 	physical := property
-	if as, ok := logical[property]; ok {
+	if as, ok := properties.Logical[property]; ok {
 		physical = as
 	}
-	long, ok := shorthands[physical]
+	long, ok := properties.Shorthands[physical]
 	if !ok {
 		return nil
 	}
-	flow := physical != property || flowShorthands[property]
+	flow := physical != property || properties.FlowShorthands[property]
 	if !flow {
 		return long
 	}
@@ -167,8 +169,8 @@ func LonghandsOf(property string) []string {
 //
 //nolint:gochecknoglobals // a fixed table
 var logicalNames = func() map[string]string {
-	m := make(map[string]string, len(logical))
-	for name, physical := range logical {
+	m := make(map[string]string, len(properties.Logical))
+	for name, physical := range properties.Logical {
 		m[physical] = name
 	}
 

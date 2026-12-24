@@ -8,7 +8,7 @@ import (
 )
 
 // readFilters reads a list of filter functions, or none.
-func readFilters(v []Component) ([]specifiedFilter, bool) {
+func readFilters(v []Component) ([]values.Filter, bool) {
 	if len(v) == 0 {
 		return nil, false
 	}
@@ -16,7 +16,7 @@ func readFilters(v []Component) ([]specifiedFilter, bool) {
 		return nil, true
 	}
 
-	out := make([]specifiedFilter, 0, len(v))
+	out := make([]values.Filter, 0, len(v))
 	for _, c := range v {
 		out = append(out, readFilter(c))
 	}
@@ -25,12 +25,12 @@ func readFilters(v []Component) ([]specifiedFilter, bool) {
 }
 
 // readFilter reads one filter function with nothing of the element.
-func readFilter(c Component) specifiedFilter {
+func readFilter(c Component) values.Filter {
 	if ref, ok := filterURL(c); ok {
-		return specifiedFilter{Kind: computed.FilterURL, Ref: strings.TrimPrefix(ref, "#")}
+		return values.Filter{Kind: computed.FilterURL, Ref: strings.TrimPrefix(ref, "#")}
 	}
 
-	f := specifiedFilter{Kind: filterKinds[strings.ToLower(c.Text)]}
+	f := values.Filter{Kind: filterKinds[strings.ToLower(c.Text)]}
 	args := items(c.Args)
 	switch f.Kind {
 	case computed.DropShadow:

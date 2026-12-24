@@ -1,18 +1,23 @@
-package css //nolint:testpackage // tests the unexported interpolations
+package css //nolint:testpackage // reads shown styles off dom with the package's test helpers
 
 import (
+	"strings"
 	"testing"
 
-	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/dom"
+	"github.com/stretchr/testify/assert"
 )
 
-func clipOf(t *testing.T, value string) computed.ClipPath {
+// addedClip is the clip-path of an element whose animation adds over to its own under.
+func addedClip(t *testing.T, under, over string) string {
 	t.Helper()
-	d := el(dom.Div, "d")
-	d.SetStyle("clip-path: " + value)
-	Compute(page(d), nil)
-	return styleOf(d).ClipPath
+	sheet := `
+		@keyframes add { from { clip-path: OVER } to { clip-path: OVER } }
+		div { clip-path: UNDER; animation: add 1s linear; animation-composition: add }
+	`
+	tr, _, d, _ := animationPage(t, strings.NewReplacer("UNDER", under, "OVER", over).Replace(sheet))
+	tr.Step(0.5)
+
+	return ClipPathCSS(shown(d).ClipPath)
 }
 
 func TestShapesAlikeAddUpValueByValue(t *testing.T) {
@@ -21,37 +26,10 @@ func TestShapesAlikeAddUpValueByValue(t *testing.T) {
 		{"inset(1px 2px round 10px)", "inset(3px round 5px)", "inset(4px 5px round 15px)"},
 		{"polygon(evenodd, 10px 20px)", "polygon(evenodd, 30px 40px)", "polygon(evenodd, 40px 60px)"},
 	} {
-		sum, ok := addClip(clipOf(t, tc[0]), clipOf(t, tc[1]), false)
-
-		if got := ClipPathCSS(sum); !ok || got != tc[2] {
-			t.Errorf("%s + %s: %q %v, want %q", tc[0], tc[1], got, ok, tc[2])
-		}
+		assert.Equal(t, tc[2], addedClip(t, tc[0], tc[1]), "%s + %s", tc[0], tc[1])
 	}
 }
 
-func TestShapesOfTwoKindsDoNotAddUp(t *testing.T) {
-	under := clipOf(t, "circle(10px)")
-	over := clipOf(t, "inset(5px)")
-
-	got, ok := addClip(under, over, false)
-
-	if ok || ClipPathCSS(got) != "inset(5px)" {
-		t.Errorf("%q %v, want the shape added to replace the other", ClipPathCSS(got), ok)
-	}
-}
-
-func TestBorderImageWidthsAndSlicesAddUpSideBySide(t *testing.T) {
-	widths := imageWidths.add
-	slices := imageSlices.add
-	w := computed.ImageWidth{Kind: computed.WidthTimes, V: 1}
-	s := computed.ImageSlice{V: 10}
-
-	wSum, wOK := widths(computed.Sides[computed.ImageWidth]{Top: w, Right: w, Bottom: w, Left: w},
-		computed.Sides[computed.ImageWidth]{Top: w, Right: w, Bottom: w, Left: w}, false)
-	sSum, sOK := slices(computed.Sides[computed.ImageSlice]{Top: s, Right: s, Bottom: s, Left: s},
-		computed.Sides[computed.ImageSlice]{Top: s, Right: s, Bottom: s, Left: s}, false)
-
-	if !wOK || wSum.Top.V != 2 || !sOK || sSum.Left.V != 20 {
-		t.Errorf("widths %+v %v, slices %+v %v", wSum, wOK, sSum, sOK)
-	}
+func TestAShapeAddedToOneOfAnotherKindReplacesIt(t *testing.T) {
+	assert.Equal(t, "inset(5px)", addedClip(t, "circle(10px)", "inset(5px)"))
 }

@@ -2,6 +2,7 @@ package css
 
 import (
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // linear is the colour c, currentcolor in it standing for cur.
@@ -10,16 +11,16 @@ func linear(c Component, cur color.Color) color.Color {
 }
 
 // linearWith is linear, a channel's math worked out in units when given.
-func linearWith(c Component, cur color.Color, units elementUnits) color.Color {
+func linearWith(c Component, cur color.Color, units values.ElementUnits) color.Color {
 	var s Color
 	if c.Kind == Function {
-		in := sRGBOf(cur)
+		in := values.SRGBOf(cur)
 		s, _ = colourIn(c, &in, units)
 	} else {
 		s, _ = parseColor(c)
 	}
 
-	return colour{Ch: [3]float64{s.R, s.G, s.B}, Alpha: s.A}.Linear()
+	return values.Colour{Ch: [3]float64{s.R, s.G, s.B}, Alpha: s.A}.Linear()
 }
 
 // fontRelative reports whether a length in unit measures the parent's font.

@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -61,14 +62,14 @@ func valuesOf(on elementRead, set *inspectedElement, names []string) (map[string
 		d := set.declaration(name)
 		v, kw := x.declaredValue(name, d)
 		switch {
-		case kw == kwInherit, kw == kwUnset && knownProperties[name].Inherited:
+		case kw == kwInherit, kw == kwUnset && properties.Known[name].Inherited:
 			inherited = append(inherited, name)
 		case borderSides[name] != nil:
 			width := borderSides[name](c)
 			out[name] = cascadedValue{text: pixels(float64(width)), declared: kw == ""}
 		case kw != "" && isAlignLonghand(name):
-			out[name] = cascadedValue{text: alignComputed(knownProperties[name].Initial)}
-		case kw != "" && colored[name] && knownProperties[name].Initial == kwCurrentColor:
+			out[name] = cascadedValue{text: alignComputed(properties.Known[name].Initial)}
+		case kw != "" && colored[name] && properties.Known[name].Initial == kwCurrentColor:
 			out[name] = cascadedValue{text: elementColour(c)}
 		case kw != "":
 			out[name] = cascadedValue{text: initialTextOn(set.ownInitial(), name)}
@@ -218,8 +219,8 @@ func mixedColour(c Component) (Component, bool) {
 	if err != nil {
 		return Component{}, false
 	}
-	if col.Space == spaceHSL || col.Space == spaceHWB {
-		col = col.To(spaceSRGB)
+	if col.Space == values.HSL || col.Space == values.HWB {
+		col = col.To(values.SRGB)
 	}
 	mixed := Component{Token: Token{Kind: Ident, Text: computedColourText(col)}}
 	return mixed, true
@@ -372,7 +373,7 @@ func initialTextOn(own *computed.Computed, name string) string {
 // initialText is the longhand name's initial value as getComputedStyle
 // writes it.
 func initialText(name string) string {
-	initial := knownProperties[name].Initial
+	initial := properties.Known[name].Initial
 	if initial == "0" && takesLength(name) {
 		return zeroPx
 	}
@@ -395,7 +396,7 @@ var borderSides = func() map[string]func(*computed.Computed) float32 {
 		func(c *computed.Computed) float32 { return c.Border.Left },
 	}
 	out := map[string]func(*computed.Computed) float32{}
-	for i, name := range shorthands["border-width"] {
+	for i, name := range properties.Shorthands["border-width"] {
 		out[name] = sides[i]
 	}
 	return out

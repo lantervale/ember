@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 func slice(v float32, fill bool) *computed.Computed {
@@ -19,7 +20,7 @@ func slice(v float32, fill bool) *computed.Computed {
 }
 
 func TestASliceOfOneFillMovesKeepingIt(t *testing.T) {
-	p := longhands[orderIndex[propMaskBorderSlice]].prop
+	p := longhands[properties.Index[propMaskBorderSlice]].prop
 	dst := computed.Blank()
 
 	ok := p.anim.lerp(dst, slice(0, true), slice(40, true), 0.5)
@@ -30,7 +31,7 @@ func TestASliceOfOneFillMovesKeepingIt(t *testing.T) {
 }
 
 func TestSlicesOfTwoFillsFlip(t *testing.T) {
-	p := longhands[orderIndex[propMaskBorderSlice]].prop
+	p := longhands[properties.Index[propMaskBorderSlice]].prop
 	dst := computed.Blank()
 
 	ok := p.anim.lerp(dst, slice(0, true), slice(40, false), 0.5)

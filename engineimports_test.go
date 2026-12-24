@@ -76,6 +76,8 @@ type sourceFile struct {
 	path      string
 	imports   []string
 	tokenFree bool
+	// program is set for a file of a package main.
+	program bool
 	// language is set for a file whose home is the language in homesFile, whatever
 	// it names today.
 	language bool
@@ -417,7 +419,11 @@ func languageRow(n ast.Node) []string {
 }
 
 func sourceOf(name string, f *ast.File) sourceFile {
-	source := sourceFile{path: name, tokenFree: hasTokenFreeMark(f)}
+	source := sourceFile{
+		path:      name,
+		tokenFree: hasTokenFreeMark(f),
+		program:   f.Name.Name == "main",
+	}
 	for _, spec := range f.Imports {
 		imported, _ := strconv.Unquote(spec.Path.Value)
 		if rest, ours := strings.CutPrefix(imported, emberModule); ours {

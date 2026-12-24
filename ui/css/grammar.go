@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // items drops whitespace between components; commas and '/' stay. A
@@ -774,8 +775,8 @@ func transitionTarget(c Component) error {
 		return nil
 	}
 	name := strings.ToLower(c.Text)
-	name = physical(name, flow{})
-	if _, long := knownProperties[name]; c.Kind == Ident && (long || shorthands[name] != nil) {
+	name = properties.Physical(name, properties.Flow{})
+	if _, long := properties.Known[name]; c.Kind == Ident && (long || properties.Shorthands[name] != nil) {
 		return nil
 	}
 	return fmt.Errorf("transition-property: unknown property %q", c.String())

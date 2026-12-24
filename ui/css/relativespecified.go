@@ -37,7 +37,7 @@ func specifiedRelative(name string, c Component) (string, bool) {
 	} else if spaceFunctions[sp] != "" {
 		fn = spaceFunctions[sp]
 	}
-	if sp == spaceSRGB && fn != fnColor {
+	if sp == values.SRGB && fn != fnColor {
 		fn = fnRGB
 	}
 	scope := mathScope{channels: map[string]bool{kwAlpha: true}}

@@ -3,6 +3,9 @@ package css
 import (
 	"strconv"
 	"strings"
+
+	"github.com/lantervale/ember/internal/properties"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // substitutes reports whether c is a function the cascade replaces on
@@ -283,7 +286,7 @@ func (r reader) elementMath(v []Component, prop string) []Component {
 	copy(out, v)
 	at := 0
 	r.rewriteMath(out, prop, &at)
-	if _, known := knownProperties[prop]; known && hasRandom(v) && validate(prop, items(out)) != nil {
+	if _, known := properties.Known[prop]; known && hasRandom(v) && validate(prop, items(out)) != nil {
 		// a grammar of integers takes a number worked out in calc()
 		copy(out, v)
 		at = 0
@@ -357,9 +360,9 @@ func (r reader) randomKey(args []Component, prop string, at int) []Component {
 		return args
 	}
 	if element {
-		key = elementKey(key, r.on) + r.invocation
+		key = values.ElementKey(key, r.on.path()) + r.invocation
 	}
-	base := randomBase(key)
+	base := values.RandomBase(key)
 
 	return withKey(fixedKey(base), parts)
 }

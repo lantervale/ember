@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // Without the language no value is turned, so a fallback with a tactic is no
@@ -13,7 +14,7 @@ import (
 func TestNoTacticIsAppliedWithoutTheLanguage(t *testing.T) {
 	t.Parallel()
 	long := make([]*Declaration, len(longhands))
-	long[orderIndex["top"]] = &Declaration{}
+	long[properties.Index["top"]] = &Declaration{}
 
 	same, turned := noTryTurner{}.turned(readOf(&ctx{}), long, nil)
 	assert.True(t, turned)

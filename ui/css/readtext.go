@@ -12,22 +12,22 @@ import (
 // nothing.
 
 // readFontStyle reads font-style's value.
-func readFontStyle(v []Component) (specifiedFontStyle, bool) {
+func readFontStyle(v []Component) (values.FontStyle, bool) {
 	given := items(v)
 	switch {
 	case len(given) == 0:
-		return specifiedFontStyle{}, false
+		return values.FontStyle{}, false
 	case isWord(given[0], kwNormal):
-		return specifiedFontStyle{}, true
+		return values.FontStyle{}, true
 	case isWord(given[0], kwItalic):
-		return specifiedFontStyle{Italic: true}, true
+		return values.FontStyle{Italic: true}, true
 	case len(given) == 1:
-		return specifiedFontStyle{Oblique: true}, true
+		return values.FontStyle{Oblique: true}, true
 	}
 
 	angle := readAngle(given[1])
 
-	return specifiedFontStyle{Oblique: true, Angle: &angle}, true
+	return values.FontStyle{Oblique: true, Angle: &angle}, true
 }
 
 // readSynthesis reads the longhand name of font-synthesis: the bits its word
@@ -103,14 +103,14 @@ func readTextBoxEdge(v []Component) computed.TextBoxEdge {
 }
 
 // readIndent reads text-indent's value.
-func readIndent(v []Component) (specifiedIndent, bool) {
+func readIndent(v []Component) (values.Indent, bool) {
 	written, err := readTextIndent(v)
 	if err != nil {
-		return specifiedIndent{}, false
+		return values.Indent{}, false
 	}
 	length, ok := readLength(written.length)
 
-	return specifiedIndent{
+	return values.Indent{
 		Length:   length,
 		Hanging:  written.hanging,
 		EachLine: written.eachLine,
@@ -118,13 +118,13 @@ func readIndent(v []Component) (specifiedIndent, bool) {
 }
 
 // readVerticalAlign reads vertical-align's value.
-func readVerticalAlign(c Component) (specifiedVertical, bool) {
+func readVerticalAlign(c Component) (values.Vertical, bool) {
 	if c.Kind == Ident {
 		align, ok := verticalAligns[strings.ToLower(c.Text)]
 
-		return specifiedVertical{Align: align}, ok
+		return values.Vertical{Align: align}, ok
 	}
 	shift, ok := readLength(c)
 
-	return specifiedVertical{Align: computed.AlignLength, Shift: shift}, ok
+	return values.Vertical{Align: computed.AlignLength, Shift: shift}, ok
 }

@@ -41,7 +41,7 @@ func textDecorationText(v []string) string {
 }
 
 // fontStyleDeclared is font-style as a declaration says it.
-func fontStyleDeclared(s specifiedFontStyle) string {
+func fontStyleDeclared(s values.FontStyle) string {
 	switch {
 	case s.Italic:
 		return kwItalic
@@ -115,7 +115,7 @@ func decorationLineDeclared(lines computed.DecorationLine) string {
 }
 
 // indentDeclared is text-indent's length, then its keywords.
-func indentDeclared(s specifiedIndent) string {
+func indentDeclared(s values.Indent) string {
 	length := sizeDeclared(s.Length)
 	if length == "" {
 		return ""
@@ -125,7 +125,7 @@ func indentDeclared(s specifiedIndent) string {
 }
 
 // verticalAlignDeclared is vertical-align's keyword, or its length.
-func verticalAlignDeclared(s specifiedVertical) string {
+func verticalAlignDeclared(s values.Vertical) string {
 	if s.Align == computed.AlignLength {
 		return sizeDeclared(s.Shift)
 	}
