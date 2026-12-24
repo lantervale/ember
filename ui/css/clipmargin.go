@@ -81,12 +81,6 @@ func specifiedClipMargin(v []Component) string {
 	return clipMarginWords(boxWord, lengthText, zero)
 }
 
-func clipMarginProp() engineProp {
-	get := func(c *computed.Computed) *computed.ClipMargin { return &c.ClipMargin }
-
-	return describedOn(get, (*ctx).resolveClipMargin, flips[computed.ClipMargin]()).engine()
-}
-
 // clipMarginText is overflow-clip-margin as getComputedStyle writes it.
 func clipMarginText(s *computed.Computed) string {
 	margin := s.ClipMargin
