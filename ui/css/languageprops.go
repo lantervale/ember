@@ -485,16 +485,16 @@ func layerLanguages() map[string]languageProp {
 		propBackgroundOrigin:     layersOf(readWordOf(layerOrigins)).language().prop(),
 		propBackgroundClip:       layersOf(readWordOf(layerClips)).language().prop(),
 		propBackgroundBlend:      layersOf(readWordOf(blendModes)).language().prop(),
-		propBackgroundPositionX:  layersOf(readAxisPosition).language().prop(),
-		propBackgroundPositionY:  layersOf(readAxisPosition).language().prop(),
+		propBackgroundPositionX:  layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwRight)).language().prop(),
+		propBackgroundPositionY:  layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwBottom)).language().prop(),
 		propMaskSize:             layersOf(readLayerSize).language().prop(),
 		propMaskRepeat:           layersOf(readTiling).language().prop(),
 		propMaskOrigin:           layersOf(readWordOf(maskBoxes)).language().prop(),
 		propMaskClip:             layersOf(readWordOf(maskBoxes)).language().prop(),
 		propMaskMode:             layersOf(readWordOf(maskModes)).language().prop(),
 		propMaskComposite:        layersOf(readWordOf(maskComposites)).language().prop(),
-		propMaskPositionX:        layersOf(readAxisPosition).language().prop(),
-		propMaskPositionY:        layersOf(readAxisPosition).language().prop(),
+		propMaskPositionX:        layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwRight)).language().prop(),
+		propMaskPositionY:        layersOf(readAxisPosition).writtenAs(axisPositionsDeclared(kwBottom)).language().prop(),
 	}
 }
 

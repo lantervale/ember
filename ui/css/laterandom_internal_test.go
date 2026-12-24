@@ -1,6 +1,7 @@
 package css
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -60,6 +61,108 @@ func TestALateRandomKeyedToTheElementIsTheElementsOwn(t *testing.T) {
 	assert.NotEqual(t, sizes["a"].width, sizes["a"].height, "no key: one property's from another's")
 	assert.Equal(t, sizes["c"].width, sizes["c"].height, "element-scoped: shared by the element's properties")
 	assert.NotEqual(t, sizes["c"].width, sizes["d"].width, "element-scoped: not by another element")
+}
+
+// A random() without a key draws the same number written in the declaration and
+// brought in by a variable, under the property's name as written, and it is the
+// number the computed value says.
+func TestALateRandomWithoutAKeyIsKeyedAsOneWrittenInPlace(t *testing.T) {
+	t.Parallel()
+
+	for _, property := range []string{
+		"width", "inline-size", "text-indent", "padding", "margin-inline", "grid-template-columns", "column-rule-width",
+	} {
+		t.Run(property, func(t *testing.T) {
+			t.Parallel()
+			written := randomUnder(t, property, property+": random(1px, 500px)")
+			brought := randomUnder(t, property, "--v: random(1px, 500px); "+property+": var(--v)")
+			fallenBack := randomUnder(t, property, property+": var(--none, random(1px, 500px))")
+
+			assert.Equal(t, written, brought, "through a variable")
+			assert.Equal(t, written, fallenBack, "through a fallback")
+		})
+	}
+}
+
+// A longhand that keeps no maths reads the number a random() draws on the element:
+// a time, a count, an easing, a colour, lines and a track's repetitions.
+func TestALateRandomIsDrawnWhereNoMathsAreKept(t *testing.T) {
+	t.Parallel()
+	sheet, warns := Parse("random.css", `
+		@keyframes go { to { left: 9px } }
+		#a, #b {
+			--count: random(1, 500);
+			animation: go;
+			animation-duration: random(1s, 500s);
+			animation-iteration-count: var(--count);
+			animation-timing-function: steps(random(2, 5, 1));
+			column-rule-color: rgb(random(100, 200) 0 0);
+			line-clamp: random(2, 5, 1);
+			grid-template-columns: repeat(random(2, 5, 1), 10px);
+		}
+	`)
+	require.Empty(t, warns)
+	a, b := el(dom.Div, "a"), el(dom.Div, "b")
+	Compute(page(a, b), []*Sheet{sheet})
+
+	style, other := styleOf(a), styleOf(b)
+	require.Len(t, style.Animations, 1)
+	require.Len(t, other.Animations, 1)
+	animation := style.Animations[0]
+	assert.InDelta(t, 250, animation.Duration, 249)
+	assert.InDelta(t, 250, animation.Iterations, 249)
+	assert.InDelta(t, 3.5, animation.Easing.Steps, 1.5)
+	assert.NotZero(t, style.ColumnRuleColor.R)
+	assert.InDelta(t, 3.5, style.LineClamp, 1.5)
+	assert.InDelta(t, 3.5, style.Columns[0].Count*len(style.Columns), 1.5)
+	assert.NotEqual(t, animation.Duration, other.Animations[0].Duration, "each element draws its own")
+}
+
+// The number a random() draws is written with its unit once.
+func TestADrawnDimensionIsWrittenWithOneUnit(t *testing.T) {
+	t.Parallel()
+
+	for declaration, want := range map[string]string{
+		"width: round(random(fixed 0.5, 1px, 4px), 1px)": "round(2.5px, 1px)",
+		"animation-delay: random(fixed 0.5, 1s, 4s)":     "2.5s",
+	} {
+		property, _, _ := strings.Cut(declaration, ":")
+		assert.Equal(t, want, randomUnder(t, property, declaration).said, declaration)
+	}
+}
+
+// randomDrawn is what a declaration of a random() gives an element: its styles,
+// and what the inspector says of the property.
+type randomDrawn struct {
+	size    computed.Size[computed.Length]
+	indent  computed.Length
+	padding computed.Sides[computed.Length]
+	margin  computed.Sides[computed.Length]
+	grid    *computed.Grid
+	rule    float32
+	said    string
+}
+
+func randomUnder(t *testing.T, property, declarations string) randomDrawn {
+	t.Helper()
+	sheet, warns := Parse("random.css", "#x { "+declarations+" }")
+	require.Empty(t, warns)
+	n := el(dom.Div, "x")
+	transitions := NewTransitions()
+	transitions.Compute(page(n), []*Sheet{sheet})
+
+	style := styleOf(n)
+	said, _ := transitions.ComputedValue(n, property)
+
+	return randomDrawn{
+		size:    style.Size,
+		indent:  style.TextIndent,
+		padding: style.Padding,
+		margin:  style.Margin,
+		grid:    style.Grid,
+		rule:    style.ColumnRuleWidth,
+		said:    said,
+	}
 }
 
 // The bounds of a late random() are worked out in the element's units

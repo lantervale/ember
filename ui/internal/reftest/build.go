@@ -140,6 +140,9 @@ func (b builder) element(n *html.Node) *ui.Node {
 	if build, ok := elements[n.Data]; ok {
 		e = build()
 	}
+	if b.xml() {
+		e.SetExactNames(true)
+	}
 	b.attributes(n, e)
 	b.children(n, e)
 	return e

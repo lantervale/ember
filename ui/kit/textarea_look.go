@@ -38,9 +38,9 @@ func textAreaLook() []rule {
 		),
 		// A read-only field keeps a dimmed border and shows no caret; a disabled one is greyed as a
 		// disabled button.
-		on(area.Attr(selector.Attr("readonly")),
-			"border-color: rgba(173, 151, 115, 0.45)",
-			"caret-color: transparent",
+		typed(area.Attr(selector.Attr("readonly")),
+			style.BorderColor(style.RGBA(173, 151, 115, 0.45)),
+			style.CaretColor(style.Transparent),
 		),
 		on(area.Disabled(),
 			"border-color: rgba(173, 151, 115, 0.45)",

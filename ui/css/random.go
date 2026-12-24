@@ -416,6 +416,12 @@ func (r reader) randomLiteral(c Component, wrap bool) (Component, bool) {
 			}
 		}
 	}
+
+	return literalRandom(parts, wrap)
+}
+
+// literalRandom is a random() of the arguments parts, as randomLiteral gives it.
+func literalRandom(parts [][]Component, wrap bool) (Component, bool) {
 	d, err := parseRandom(parts)
 	if err != nil {
 		return Component{}, false
@@ -445,7 +451,7 @@ func (r reader) randomLiteral(c Component, wrap bool) (Component, bool) {
 		return Component{}, false
 	}
 	return Component{Token: Token{Kind: Dimension, Num: v, Unit: unit,
-		Text: strconv.FormatFloat(v, 'g', -1, 64) + unit}}, true
+		Text: strconv.FormatFloat(v, 'g', -1, 64)}}, true
 }
 
 // percentLiterals is v with each random() left for a percentage, one of

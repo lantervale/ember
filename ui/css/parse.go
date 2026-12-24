@@ -1103,11 +1103,7 @@ func (p *parser) keyRandoms(d *draft) bool {
 		p.warnf(d.value[0].Pos, "%s: %v", d.name, err)
 		return false
 	}
-	keyed := d.name
-	if d.logical != "" {
-		keyed = d.logical
-	}
-	d.value = keyRandoms(d.value, keyed)
+	d.value = keyRandoms(d.value, d.writtenName())
 	if !randomFits(d.name, d.value) {
 		p.warnf(d.value[0].Pos, "%s takes no random() of this type", d.name)
 		return false

@@ -49,7 +49,7 @@ func TestWhatALonghandReadsIsWhatItPlacesAndSettles(t *testing.T) {
 		x := &ctx{c: computed.Blank(), parent: computed.Blank(), env: &measures{}}
 
 		assert.NotPanics(t, func() { p.place(x, specified) }, "%s places what it reads", name)
-		assert.NotPanics(t, func() { p.settle(x, p.late(name, initial)) }, "%s settles what it reads late", name)
+		assert.NotPanics(t, func() { p.settle(x, p.late(name, name, initial)) }, "%s settles what it reads late", name)
 		agreeing++
 	}
 	t.Logf("%d of %d longhands", agreeing, len(bothHalves))
