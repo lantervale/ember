@@ -4,6 +4,7 @@ package css
 import (
 	"strings"
 
+	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
 )
@@ -28,6 +29,24 @@ func RuleText(rule rules.Rule) (string, error) {
 	}
 
 	return strings.Join(names, ", ") + " { " + strings.Join(written, "") + "}", nil
+}
+
+// RulesText is all, rules written in Go, as CSS, each on a line of its own, inside
+// media when it is not nil; an error is that of the first rule without a text.
+func RulesText(media *conditions.List, all []rules.Rule) (string, error) {
+	var written strings.Builder
+	for _, rule := range all {
+		text, err := RuleText(rule)
+		if err != nil {
+			return "", err
+		}
+		written.WriteString(text + "\n")
+	}
+	if media == nil {
+		return written.String(), nil
+	}
+
+	return "@media " + media.Written() + " {\n" + written.String() + "}\n", nil
 }
 
 // lookWritten is the class of a look, after a selector; "" for any look.

@@ -70,13 +70,6 @@ var sharedNamesReach = []string{ //nolint:gochecknoglobals // the guarded list
 	"rules",
 }
 
-// languageExceptions are the files of the language that import another internal
-// package, and which. The list only shrinks: it is empty at the cut.
-var languageExceptions = []string{ //nolint:gochecknoglobals // the guarded list
-	// The default look as text, which leaves with the look for html.
-	"agenttext.go: agent",
-}
-
 // sourceFile is what the guards read of a Go file: where it is, what it imports
 // of ember, both from the module's root, and whether it is marked token-free.
 type sourceFile struct {
@@ -113,12 +106,11 @@ func TestEachEnginePackageIsInTheEnginesHome(t *testing.T) {
 }
 
 func TestTheLanguageReachesOnlyTheListedEnginePackages(t *testing.T) {
-	var found []string
 	for _, f := range sourceFiles(t) {
-		found = append(found, importsTheLanguageMayNot(f)...)
+		for _, imported := range importsTheLanguageMayNot(f) {
+			t.Errorf("%s: an internal package the language may not import", imported)
+		}
 	}
-
-	compareExceptions(t, "languageExceptions", found, languageExceptions)
 }
 
 func TestTheSharedNamesReachNothingTheLanguageMayNot(t *testing.T) {
@@ -343,22 +335,6 @@ func internalImports(f sourceFile) []string {
 
 func exception(f sourceFile, imported string) string {
 	return path.Base(f.path) + ": " + imported
-}
-
-// compareExceptions fails for an import that is not listed, and for a listed one
-// that is gone, so that the list stays the measure.
-func compareExceptions(t *testing.T, list string, found, listed []string) {
-	t.Helper()
-	for _, one := range found {
-		if !slices.Contains(listed, one) {
-			t.Errorf("%s: an internal package this file may not import", one)
-		}
-	}
-	for _, one := range listed {
-		if !slices.Contains(found, one) {
-			t.Errorf("%s: no longer imported, take it off %s", one, list)
-		}
-	}
 }
 
 // sourceFiles reads every Go file of the module but the tests, whatever its
