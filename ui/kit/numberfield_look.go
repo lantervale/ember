@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // numberFieldLook draws a narrow text input, without Chrome's spin buttons.
 func numberFieldLook() []rule {
@@ -20,8 +23,8 @@ func numberFieldLook() []rule {
 		on(field.Placeholder(),
 			"color: var(--muted-color)",
 		),
-		on(field.Hover(),
-			"border-color: #cdb58f",
+		typed(field.Hover(),
+			style.BorderColor(style.Hex("#cdb58f")),
 		),
 		on(field.Focus(),
 			"border-color: var(--accent-color)",
