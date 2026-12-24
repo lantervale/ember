@@ -65,37 +65,26 @@ func (r *conditionReader) Number(v conditions.Unread) float64 {
 	switch v := v.(type) {
 	case *values.Dim:
 		return v.Absolute(r.lengthUnits()).Resolve(0)
-	case *writtenRatio:
-		return v.at(r)
+	case *conditions.WrittenRatio:
+		return r.ratioAt(v)
 	}
 
 	return math.NaN()
 }
 
-// Compare answers v, a style() query that compares values.
+// Compare answers v, a style() query that compares values, for the custom
+// properties of r's subject and what its lengths stand for.
 func (r *conditionReader) Compare(v conditions.Unread) bool {
-	q, ok := v.(*rangeQuery)
+	q, ok := v.(conditions.Compares)
 
-	return ok && q.holds(r.rangeSide)
+	return ok && q.Holds(r.vars, r.lengthUnits())
 }
 
-// measuredLength is d as a condition holds it.
-func measuredLength(d values.Dim) conditions.Value {
-	return conditions.Measured(&d, d.RelMask()&values.ViewportUnits != 0)
-}
-
-// writtenRatio is a ratio, one number over another.
-type writtenRatio struct{ over, under values.Dim }
-
-func (w writtenRatio) value() conditions.Value {
-	return conditions.Measured(&w, (w.over.RelMask()|w.under.RelMask())&values.ViewportUnits != 0)
-}
-
-// at is w for r's subject. One over 0 is infinite, 0 over 0 too, as Chrome
-// has it.
-func (w *writtenRatio) at(r *conditionReader) float64 {
-	over := r.ratioNumber(w.over)
-	under := r.ratioNumber(w.under)
+// ratioAt is w for r's subject. One over 0 is infinite, 0 over 0 too, as
+// Chrome has it.
+func (r *conditionReader) ratioAt(w *conditions.WrittenRatio) float64 {
+	over := r.ratioNumber(w.Over)
+	under := r.ratioNumber(w.Under)
 	if under == 0 {
 		return math.Inf(1)
 	}
