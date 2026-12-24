@@ -10,39 +10,6 @@ import (
 	"github.com/lantervale/ember/ui/internal/values"
 )
 
-// specifiedShape is a basic shape in a reference box as declared, as
-// computed.ClipPath holds it once resolved: its lengths are the element's
-// to work out, the rest as read.
-type specifiedShape struct {
-	shape computed.ShapeKind
-	box   computed.ShapeBox
-	// inset and round are inset()'s sides and corners, and those of
-	// xywh() and rect(), which are read as the inset that leaves them.
-	inset [4]specifiedLength
-	round [4][2]specifiedLength
-	// radius and at are circle()'s and ellipse()'s; at is the centre,
-	// written when atSet.
-	radius [2]specifiedRadius
-	at     [2]specifiedLength
-	atSet  bool
-	// points are polygon()'s, rounded by polygonRound.
-	points       [][2]specifiedLength
-	polygonRound specifiedLength
-	// path is path()'s data, ref the address of a url().
-	path    string
-	ref     string
-	evenOdd bool
-	// start and commands are shape()'s.
-	start    [2]specifiedLength
-	commands []specifiedCommand
-}
-
-// specifiedRadius is one radius of a circle() or an ellipse() as declared.
-type specifiedRadius struct {
-	side   computed.RadiusSide
-	length specifiedLength
-}
-
 // readShapeLength reads a length of a shape, checked against its term.
 func readShapeLength(c Component, t term) (specifiedLength, error) {
 	if err := t(c); err != nil {
@@ -138,16 +105,16 @@ func readShape(v []Component) (specifiedShape, error) {
 	}
 	for _, part := range v {
 		switch {
-		case part.Kind == Ident && s.box == computed.ShapeBoxUnset:
+		case part.Kind == Ident && s.Box == computed.ShapeBoxUnset:
 			b, ok := shapeBoxes[strings.ToLower(part.Text)]
 			if !ok {
 				return s, fmt.Errorf("clip-path: unknown box %q", part.Text)
 			}
-			s.box = b
+			s.Box = b
 		case urlTerm(part) == nil && len(v) == 1:
-			s.ref = urlText(part)
+			s.Ref = urlText(part)
 			return s, nil
-		case part.Kind == Function && s.shape == computed.ShapeNone:
+		case part.Kind == Function && s.Shape == computed.ShapeNone:
 			if err := readBasicShape(&s, part); err != nil {
 				return s, fmt.Errorf("clip-path: %s(): %w", strings.ToLower(part.Text), err)
 			}
@@ -155,8 +122,8 @@ func readShape(v []Component) (specifiedShape, error) {
 			return s, fmt.Errorf("clip-path: unexpected %q", part.String())
 		}
 	}
-	if s.box == computed.ShapeBorderBox && s.shape != computed.ShapeNone {
-		s.box = computed.ShapeBoxUnset
+	if s.Box == computed.ShapeBorderBox && s.Shape != computed.ShapeNone {
+		s.Box = computed.ShapeBoxUnset
 	}
 
 	return s, nil
@@ -167,28 +134,28 @@ func readBasicShape(s *specifiedShape, f Component) error {
 	args := items(f.Args)
 	switch strings.ToLower(f.Text) {
 	case kwInset:
-		s.shape = computed.ShapeInset
+		s.Shape = computed.ShapeInset
 		return readInset(s, args)
 	case "xywh":
-		s.shape = computed.ShapeInset
+		s.Shape = computed.ShapeInset
 		return readXywh(s, args)
 	case kwRect:
-		s.shape = computed.ShapeInset
+		s.Shape = computed.ShapeInset
 		return readRect(s, args)
 	case kwCircle:
-		s.shape = computed.ShapeCircle
+		s.Shape = computed.ShapeCircle
 		return readEllipse(s, args, 1)
 	case kwEllipse:
-		s.shape = computed.ShapeEllipse
+		s.Shape = computed.ShapeEllipse
 		return readEllipse(s, args, 2)
 	case fnPolygon:
-		s.shape = computed.ShapePolygon
+		s.Shape = computed.ShapePolygon
 		return readPolygon(s, args)
 	case fnPath:
-		s.shape = computed.ShapePath
+		s.Shape = computed.ShapePath
 		return readPath(s, args)
 	case "shape":
-		s.shape = computed.ShapeShape
+		s.Shape = computed.ShapeShape
 		return readShapeFunction(s, args)
 	}
 
@@ -203,13 +170,13 @@ func readRounded(s *specifiedShape, args []Component) ([]Component, error) {
 			continue
 		}
 		radii, err := readRadii(args[i+1:])
-		s.round = radii
+		s.Round = radii
 
 		return args[:i], err
 	}
 	zero := values.NewSize(computed.Fixed, values.Pixels(0))
-	for i := range s.round {
-		s.round[i] = [2]specifiedLength{zero, zero}
+	for i := range s.Round {
+		s.Round[i] = [2]specifiedLength{zero, zero}
 	}
 
 	return args, nil
@@ -270,7 +237,7 @@ func readInset(s *specifiedShape, args []Component) error {
 	if err != nil {
 		return err
 	}
-	s.inset, err = readShapeSides(args, lengthPercent)
+	s.Inset, err = readShapeSides(args, lengthPercent)
 
 	return err
 }
@@ -294,7 +261,7 @@ func readXywh(s *specifiedShape, args []Component) error {
 			return err
 		}
 	}
-	s.inset = [4]specifiedLength{ls[1], restOf(ls[0], ls[2]), restOf(ls[1], ls[3]), ls[0]}
+	s.Inset = [4]specifiedLength{ls[1], restOf(ls[0], ls[2]), restOf(ls[1], ls[3]), ls[0]}
 
 	return nil
 }
@@ -323,7 +290,7 @@ func readRect(s *specifiedShape, args []Component) error {
 			return err
 		}
 	}
-	s.inset = [4]specifiedLength{ls[0], restOf(ls[1]), restOf(ls[2]), ls[3]}
+	s.Inset = [4]specifiedLength{ls[0], restOf(ls[1]), restOf(ls[2]), ls[3]}
 
 	return nil
 }
@@ -343,9 +310,9 @@ func readEllipse(s *specifiedShape, args []Component, radii int) error {
 		if err != nil {
 			return err
 		}
-		s.at, s.atSet = centre, true
+		s.At, s.AtSet = centre, true
 	} else {
-		s.at = [2]specifiedLength{specifiedPercent(50), specifiedPercent(50)}
+		s.At = [2]specifiedLength{specifiedPercent(50), specifiedPercent(50)}
 	}
 	given := args[:at]
 	if len(given) != 0 && len(given) != radii {
@@ -354,15 +321,15 @@ func readEllipse(s *specifiedShape, args []Component, radii int) error {
 	for i, a := range given {
 		switch {
 		case isWord(a, kwClosestSide):
-			s.radius[i] = specifiedRadius{side: computed.RadiusClosest}
+			s.Radius[i] = specifiedRadius{Side: computed.RadiusClosest}
 		case isWord(a, kwFarthestSide):
-			s.radius[i] = specifiedRadius{side: computed.RadiusFarthest}
+			s.Radius[i] = specifiedRadius{Side: computed.RadiusFarthest}
 		default:
 			l, err := readShapeLength(a, sizeLP)
 			if err != nil {
 				return err
 			}
-			s.radius[i] = specifiedRadius{side: computed.RadiusLength, length: l}
+			s.Radius[i] = specifiedRadius{Side: computed.RadiusLength, Length: l}
 		}
 	}
 
@@ -372,7 +339,7 @@ func readEllipse(s *specifiedShape, args []Component, radii int) error {
 // readFillRule reads parts' leading nonzero or evenodd, if any, into s.
 func readFillRule(s *specifiedShape, parts [][]Component) [][]Component {
 	if len(parts[0]) == 1 && isWord(parts[0][0], "nonzero", "evenodd") {
-		s.evenOdd = isWord(parts[0][0], "evenodd")
+		s.EvenOdd = isWord(parts[0][0], "evenodd")
 		return parts[1:]
 	}
 
@@ -408,7 +375,7 @@ func readPolygon(s *specifiedShape, args []Component) error {
 		if err != nil {
 			return err
 		}
-		s.points = append(s.points, [2]specifiedLength{x, y})
+		s.Points = append(s.Points, [2]specifiedLength{x, y})
 	}
 
 	return nil
@@ -440,7 +407,7 @@ func readPolygonRound(s *specifiedShape, part []Component) ([]Component, error) 
 	if err != nil {
 		return nil, err
 	}
-	s.polygonRound = radius
+	s.PolygonRound = radius
 
 	return part[:at], nil
 }
@@ -457,7 +424,7 @@ func readPath(s *specifiedShape, args []Component) error {
 	if !ok {
 		return errors.New("bad path data")
 	}
-	s.path = d
+	s.Path = d
 
 	return nil
 }
@@ -481,8 +448,8 @@ func readShapeOutside(v []Component) (specifiedShape, error) {
 			return s, err
 		}
 	}
-	if s.box == computed.ShapeMarginBox && s.shape != computed.ShapeNone {
-		s.box = computed.ShapeBoxUnset
+	if s.Box == computed.ShapeMarginBox && s.Shape != computed.ShapeNone {
+		s.Box = computed.ShapeBoxUnset
 	}
 
 	return s, nil
@@ -492,14 +459,14 @@ func readShapeOutside(v []Component) (specifiedShape, error) {
 // shape, path() and shape() among them as Chrome has it.
 func readOutsidePart(s *specifiedShape, part Component) error {
 	switch {
-	case part.Kind == Ident && s.box == computed.ShapeBoxUnset:
+	case part.Kind == Ident && s.Box == computed.ShapeBoxUnset:
 		box, ok := floatBoxes[strings.ToLower(part.Text)]
 		if !ok {
 			return fmt.Errorf("shape-outside: unknown box %q", part.Text)
 		}
-		s.box = box
+		s.Box = box
 		return nil
-	case part.Kind == Function && s.shape == computed.ShapeNone:
+	case part.Kind == Function && s.Shape == computed.ShapeNone:
 		err := readBasicShape(s, part)
 		if err != nil {
 			return fmt.Errorf("shape-outside: %s(): %w", strings.ToLower(part.Text), err)
@@ -510,21 +477,12 @@ func readOutsidePart(s *specifiedShape, part Component) error {
 	return fmt.Errorf("shape-outside: unexpected %q", part.String())
 }
 
-// specifiedBorderShape is border-shape as declared: none, or an outer
-// shape and an inner one, each with its box.
-type specifiedBorderShape struct {
-	outer    specifiedShape
-	inner    specifiedShape
-	hasInner bool
-	none     bool
-}
-
 // readBorderShape reads none, or one or two shapes each followed by its
 // box or not.
 func readBorderShape(v []Component) (specifiedBorderShape, error) {
 	var b specifiedBorderShape
 	if len(v) == 1 && isWord(v[0], kwNone) {
-		b.none = true
+		b.None = true
 		return b, nil
 	}
 	var halves [][]Component
@@ -545,13 +503,13 @@ func readBorderShape(v []Component) (specifiedBorderShape, error) {
 	if err != nil {
 		return b, err
 	}
-	b.outer = outer
+	b.Outer = outer
 	if len(halves) == 2 {
 		inner, innerErr := readShapeHalf(halves[1], computed.ShapePaddingBox)
 		if innerErr != nil {
 			return b, innerErr
 		}
-		b.inner, b.hasInner = inner, true
+		b.Inner, b.HasInner = inner, true
 	}
 
 	return b, nil
@@ -567,7 +525,7 @@ func readShapeHalf(half []Component, fallback computed.ShapeBox) (specifiedShape
 	if err != nil {
 		return shape, err
 	}
-	if shape.shape == computed.ShapeNone {
+	if shape.Shape == computed.ShapeNone {
 		return shape, errors.New("expected a basic shape")
 	}
 	if len(half) == 2 {
@@ -575,21 +533,13 @@ func readShapeHalf(half []Component, fallback computed.ShapeBox) (specifiedShape
 		if half[1].Kind != Ident || !ok {
 			return shape, errors.New("expected a box after a border-shape's shape")
 		}
-		shape.box = box
+		shape.Box = box
 	}
-	if shape.box == fallback {
-		shape.box = computed.ShapeBoxUnset
+	if shape.Box == fallback {
+		shape.Box = computed.ShapeBoxUnset
 	}
 
 	return shape, nil
-}
-
-// specifiedViewBox is object-view-box as declared: none, or inset(),
-// rect() or xywh(), its four values, auto among rect()'s.
-type specifiedViewBox struct {
-	kind   computed.ViewBoxKind
-	values [4]specifiedLength
-	auto   [4]bool
 }
 
 // readViewBox reads an object-view-box value, given without whitespace.
@@ -606,12 +556,12 @@ func readViewBox(v []Component) (specifiedViewBox, error) {
 	if f.Kind != Function || !ok {
 		return b, fmt.Errorf("object-view-box: unexpected %q", f.String())
 	}
-	b.kind = kind
+	b.Kind = kind
 	args := items(f.Args)
 	var err error
 	switch kind {
 	case computed.ViewBoxInset:
-		b.values, err = readShapeSides(args, lengthPercent)
+		b.Values, err = readShapeSides(args, lengthPercent)
 	case computed.ViewBoxRect:
 		err = readRectEdges(&b, args)
 	case computed.ViewBoxXywh:
@@ -632,14 +582,14 @@ func readRectEdges(b *specifiedViewBox, args []Component) error {
 	}
 	for i, a := range args {
 		if isWord(a, kwAuto) {
-			b.auto[i] = true
+			b.Auto[i] = true
 			continue
 		}
 		l, err := readShapeLength(a, lengthPercent)
 		if err != nil {
 			return err
 		}
-		b.values[i] = l
+		b.Values[i] = l
 	}
 
 	return nil
@@ -660,7 +610,7 @@ func readXywhValues(b *specifiedViewBox, args []Component) error {
 		if err != nil {
 			return err
 		}
-		b.values[i] = l
+		b.Values[i] = l
 	}
 
 	return nil
