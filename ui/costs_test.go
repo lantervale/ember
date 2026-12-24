@@ -14,9 +14,9 @@ import (
 
 	"github.com/lantervale/ember"
 	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/world"
 )
 
@@ -191,7 +191,7 @@ func TestAFrameNamesTheRestylesOfTheWholePageByTheirCause(t *testing.T) {
 
 	embercss.AddSheet(doc, "@font-face { font-family: Own; src: url(own.ttf) } p { color: green }")
 	w.RunFrames(1)
-	assert.Equal(t, []string{css.WholeSheets}, doc.Costs().WholeRestyles,
+	assert.Equal(t, []string{cascade.WholeSheets}, doc.Costs().WholeRestyles,
 		"a sheet with a @font-face reaches further than its keys: the page restyles whole")
 
 	w.RunFrames(1)
