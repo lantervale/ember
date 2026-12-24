@@ -1,37 +1,10 @@
+//ember:token-free
 package css
 
-import (
-	"math"
-	"strings"
-)
-
-// readCornerShape reads a corner's shape: a keyword, or superellipse() of a
-// number, a math function of numbers, infinity or -infinity; false for
-// another word.
-func readCornerShape(c Component) (specifiedCornerShape, bool) {
-	if c.Kind == Ident {
-		exponent, ok := cornerShapeKeywords[strings.ToLower(c.Text)]
-
-		return specifiedCornerShape{Exponent: exponent, Plain: true}, ok
-	}
-	args := items(c.Args)
-	if len(args) == 0 {
-		return specifiedCornerShape{}, false
-	}
-	arg := args[0]
-	switch {
-	case isWord(arg, kwInfinity):
-		return specifiedCornerShape{Exponent: float32(math.Inf(1)), Plain: true}, true
-	case isWord(arg, "-"+kwInfinity):
-		return specifiedCornerShape{Exponent: float32(math.Inf(-1)), Plain: true}, true
-	}
-	maths, ok := readNumber(arg)
-
-	return specifiedCornerShape{Maths: maths}, ok
-}
+import "github.com/lantervale/ember/internal/values"
 
 // resolveCornerShape is the exponent of s on the element.
-func (x *ctx) resolveCornerShape(s specifiedCornerShape) float32 {
+func (x *ctx) resolveCornerShape(s values.CornerShape) float32 {
 	if s.Plain {
 		return s.Exponent
 	}
