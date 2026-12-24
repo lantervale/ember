@@ -258,30 +258,30 @@ func turnText(el imageElement, d *Dim) string {
 // colour of another space in its own function; a mix in its space, or in
 // color(srgb) when mixed in sRGB, hsl or hwb; a relative colour of a
 // legacy syntax in color(srgb); currentcolor the element's colour.
-func colourTextOf(el imageElement, s specifiedColour) string {
+func colourTextOf(el imageElement, s values.ColourValue) string {
 	switch s.Kind {
-	case colourCurrent:
-		return hexOf(sRGBOf(el.CurrentColor()))
-	case colourPlain:
+	case values.ColourCurrent:
+		return hexOf(values.SRGBOf(el.CurrentColor()))
+	case values.ColourPlain:
 		return imageColourText(s.Plain, s.Modern)
-	case colourAuto:
+	case values.ColourAuto:
 		return ""
-	case colourWritten:
+	case values.ColourWritten:
 	}
 	if s.Expr == nil {
 		return ""
 	}
 	dark := el.Dark()
-	env := colourEnv{Cur: sRGBOf(el.CurrentColor()), HasCur: true, Units: el, Dark: dark}
-	expr := sideOfScheme(s.Expr, dark)
+	env := values.Env{Cur: values.SRGBOf(el.CurrentColor()), HasCur: true, Units: el, Dark: dark}
+	expr := values.SideOfScheme(s.Expr, dark)
 	switch e := expr.(type) {
-	case contrastExpr, currentExpr, systemExpr:
+	case values.Contrast, values.Current, values.System:
 		return hexOf(e.Eval(env).SRGB())
-	case mixExpr:
+	case values.Mix:
 		return imageColourText(e.Eval(env), true)
-	case functionExpr:
+	case values.Function:
 		return functionColourText(e, e.Eval(env))
-	case plainExpr:
+	case values.Plain:
 		// The side of a light-dark() that the scheme picked, read as it was
 		// written there: a legacy syntax, as a rule.
 		return imageColourText(e.C, false)
@@ -293,8 +293,8 @@ func colourTextOf(el imageElement, s specifiedColour) string {
 // functionColourText is a colour function worked out on the element: a
 // legacy syntax in color(srgb), or in its own function where a channel is
 // missing; another space in its own function.
-func functionColourText(e functionExpr, c colour) string {
-	if e.Space == spaceSRGB || e.Space == spaceHSL || e.Space == spaceHWB {
+func functionColourText(e values.Function, c values.Colour) string {
+	if e.Space == values.SRGB || e.Space == values.HSL || e.Space == values.HWB {
 		return legacyComputedText(c)
 	}
 
@@ -305,14 +305,14 @@ func functionColourText(e functionExpr, c colour) string {
 // in hexadecimal, unless a channel is missing; one written in a modern
 // form, or of another space, in its own function, a mix in hsl or hwb in
 // color(srgb).
-func imageColourText(c colour, modern bool) string {
-	legacy := c.Space == spaceSRGB || c.Space == spaceHSL || c.Space == spaceHWB
+func imageColourText(c values.Colour, modern bool) string {
+	legacy := c.Space == values.SRGB || c.Space == values.HSL || c.Space == values.HWB
 	missing := c.Missing[0] || c.Missing[1] || c.Missing[2] || c.Missing[3]
 	if legacy && !missing && !modern {
 		return hexOf(c.SRGB())
 	}
-	if c.Space == spaceHSL || c.Space == spaceHWB {
-		c = c.To(spaceSRGB)
+	if c.Space == values.HSL || c.Space == values.HWB {
+		c = c.To(values.SRGB)
 	}
 
 	return computedColourText(c)

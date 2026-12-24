@@ -13,13 +13,13 @@ func TestAPlainColourIsDeclaredUnderTheNameItHas(t *testing.T) {
 	half := 128.0 / values.RGBScale
 	grey := values.Colour{Ch: [3]float64{half, half, half}, Alpha: 1}
 
-	named := specifiedColour{
-		Kind:  colourPlain,
+	named := values.ColourValue{
+		Kind:  values.ColourPlain,
 		Plain: grey,
 		Name:  "gray",
 	}
-	unnamed := specifiedColour{
-		Kind:  colourPlain,
+	unnamed := values.ColourValue{
+		Kind:  values.ColourPlain,
 		Plain: grey,
 	}
 

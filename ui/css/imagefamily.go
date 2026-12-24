@@ -13,14 +13,14 @@ import (
 func backgroundImageProp() engineProp {
 	get := func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages }
 
-	return imageLayersProp(get, imageTextOf)
+	return imageLayersProp(get, writtenImage)
 }
 
 // maskImageProp is mask-image: its layers described.
 func maskImageProp() engineProp {
 	get := func(c *computed.Computed) *[]computed.Image { return &c.OwnRare().MaskImages }
 
-	return imageLayersProp(get, imageTextOf)
+	return imageLayersProp(get, writtenImage)
 }
 
 // imageLayersProp is background-image or mask-image: each layer an
@@ -102,32 +102,32 @@ func (x *ctx) resolveImageFunction(fn *values.ImageFn, img *computed.Image) {
 // the element's, a function worked out in its units, in the light scheme
 // whatever the element's, and through its sRGB encoding, which rounds it
 // as drawing did.
-func (x *ctx) drawnColour(s specifiedColour) color.Color {
-	if s.Kind == colourCurrent {
+func (x *ctx) drawnColour(s values.ColourValue) color.Color {
+	if s.Kind == values.ColourCurrent {
 		return x.c.Color
 	}
-	env := colourEnv{Cur: sRGBOf(x.c.Color), HasCur: true, Units: x}
+	env := values.Env{Cur: values.SRGBOf(x.c.Color), HasCur: true, Units: x}
 	encoded := x.writtenColour(s, env).SRGB()
 
-	return colour{Ch: [3]float64{encoded.R, encoded.G, encoded.B}, Alpha: encoded.A}.Linear()
+	return values.Colour{Ch: [3]float64{encoded.R, encoded.G, encoded.B}, Alpha: encoded.A}.Linear()
 }
 
 // writtenColour is s as written, worked out in env in its own space and
 // unclipped, for mixing; currentcolor is the element's colour.
-func (x *ctx) writtenColour(s specifiedColour, env colourEnv) colour {
+func (x *ctx) writtenColour(s values.ColourValue, env values.Env) values.Colour {
 	switch s.Kind {
-	case colourPlain:
+	case values.ColourPlain:
 		return s.Plain
-	case colourCurrent:
+	case values.ColourCurrent:
 		return colourOfLinear(x.c.Color)
-	case colourWritten:
+	case values.ColourWritten:
 		if s.Expr != nil {
 			return s.Expr.Eval(env)
 		}
-	case colourAuto:
+	case values.ColourAuto:
 	}
 
-	return colour{}
+	return values.Colour{}
 }
 
 // resolveGradient works a gradient out on the element: a linear one's
@@ -152,8 +152,8 @@ func (x *ctx) resolveGradient(s *values.Gradient) *computed.Gradient {
 		g.At = x.resolvePosition(*s.At)
 	}
 	g.Stops = make([]computed.Stop, 0, len(s.Stops))
-	written := make([]colour, 0, len(s.Stops))
-	mixing := colourEnv{Cur: sRGBOf(x.c.Color), HasCur: true}
+	written := make([]values.Colour, 0, len(s.Stops))
+	mixing := values.Env{Cur: values.SRGBOf(x.c.Color), HasCur: true}
 	for _, stop := range s.Stops {
 		if stop.Hint {
 			continue

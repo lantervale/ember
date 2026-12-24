@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -28,9 +29,9 @@ type longhand struct {
 //
 //nolint:gochecknoglobals // derived from the properties
 var longhands = func() []longhand {
-	out := make([]longhand, len(order))
-	for i, name := range order {
-		p := knownProperties[name]
+	out := make([]longhand, len(properties.Order))
+	for i, name := range properties.Order {
+		p := properties.Known[name]
 		out[i] = longhand{
 			at:        i,
 			name:      name,

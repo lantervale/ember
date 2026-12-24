@@ -3,6 +3,8 @@ package css
 import (
 	"errors"
 	"strings"
+
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // The corner shorthands (CSS Borders 4): corner, a corner's and a side's,
@@ -162,7 +164,7 @@ func cornerSpecified(name string) func(v []Component) string {
 		if err != nil {
 			return spelled(items(v))
 		}
-		names := shorthands[name]
+		names := properties.Shorthands[name]
 		parts := make([]string, len(names))
 		for i, l := range names {
 			parts[i] = specified(l, long[l])

@@ -6,13 +6,14 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // The text of grid-template-columns and -rows from their value alone, "" for one
 // it cannot say.
 
 // templateDeclared is a template as a declaration says it.
-func templateDeclared(s specifiedTemplate) string {
+func templateDeclared(s values.Template) string {
 	if s.Subgrid {
 		return subgridDeclared(s.Lines)
 	}
@@ -40,7 +41,7 @@ func templateDeclared(s specifiedTemplate) string {
 
 // trackRepeatDeclared is one track, or a repeat() of them with the names of its
 // lines.
-func trackRepeatDeclared(entry specifiedTrackRepeat) string {
+func trackRepeatDeclared(entry values.TrackRepeat) string {
 	if !entry.Repeated {
 		return tracksDeclared(entry.Tracks)
 	}

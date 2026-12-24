@@ -62,7 +62,7 @@ func measureRetained(tb testing.TB, root *dom.Node, sheets []*Sheet) retainedMea
 
 	m := retainedMeasure{holders: map[*computed.Computed]int{}, initialGroup: map[string]int{},
 		varsMaps: map[uintptr]int{}}
-	first := initialStyle()
+	first := Resolve(Element{})
 	root.Walk(func(n *dom.Node) bool {
 		if n.IsText() {
 			return true
@@ -87,7 +87,7 @@ func measureRetained(tb testing.TB, root *dom.Node, sheets []*Sheet) retainedMea
 }
 
 // hold counts s as held once more; the first time, reads what it owns
-// against first, the initial style.
+// against first, the style of an element that declares nothing.
 func (m *retainedMeasure) hold(s *computed.Computed, first *computed.Computed) {
 	if s == nil {
 		return

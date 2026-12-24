@@ -65,7 +65,7 @@ type importedSheet struct {
 	url      string
 	sheet    *rules.Sheet
 	encoding string
-	warns    []css.Warning
+	warns    []rules.Warning
 	err      error
 }
 

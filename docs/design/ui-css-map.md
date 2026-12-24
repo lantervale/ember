@@ -1,6 +1,6 @@
 # What holds ui/css together
 
-Status: **measured** ([ember#888](https://github.com/lantervale/ember/issues/888), part of [ember#867](https://github.com/lantervale/ember/issues/867)), on ember main `1bf2806e`, with the selectors moved out ([ember#892](https://github.com/lantervale/ember/issues/892)), and light's main beside it, 24 December 2026. The tables are facts of that day; the homes are those of [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md).
+Status: **measured** ([ember#888](https://github.com/lantervale/ember/issues/888), part of [ember#867](https://github.com/lantervale/ember/issues/867)), on ember main `29fbb45a`, with the selectors moved out ([ember#892](https://github.com/lantervale/ember/issues/892)), and light's main beside it, 24 December 2026. The tables are facts of that day; the homes are those of [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md).
 
 `tools/cssmap` reads the syntax and the types of `ui/css`, tests apart, and writes every table of this page. **doc-writer runs it, with each update of the diagrams. No other pull request changes this page**, which may be behind `main` until then: nothing compares the two.
 
@@ -27,11 +27,11 @@ Token-free is the guard's list (`withoutcss_test.go`). Of the others, *readers* 
 
 | Home | Files | Lines | Token-free | Readers | Engine, token leak | Both |
 |---|---|---|---|---|---|---|
-| `css` | 205 | 33896 | 64 | 113 | 0 | 28 |
-| `ember/internal` | 108 | 19030 | 106 | 2 | 0 | 0 |
-| `ui/style` | 2 | 846 | 1 | 0 | 0 | 1 |
+| `css` | 207 | 34923 | 63 | 116 | 0 | 28 |
+| `ember/internal` | 101 | 18737 | 101 | 0 | 0 | 0 |
+| `ui/style` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `ui/selector` | 0 | 0 | 0 | 0 | 0 | 0 |
-| `ui/media` | 1 | 102 | 0 | 1 | 0 | 0 |
+| `ui/media` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `ui/font` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `html` | 0 | 0 | 0 | 0 | 0 | 0 |
 
@@ -55,17 +55,12 @@ Each time a declaration names one of another home. A constant is left out here a
 
 | From | To | 0299 allows it | Times | What is named, the most first |
 |---|---|---|---|---|
-| `css` | `ember/internal` | no | 283 | `shorthands`, `knownProperties`, `colourExpr`, `specifiedImage`, `Warning`, `specifiedGradient`, `specifiedColour`, `logical` and 89 more |
-| `ember/internal` | `ui/style` | no | 78 | `Declaration`, `Sheet` |
-| `ember/internal` | `css` | no | 52 | `Dim`, `Media`, `Units`, `imageTextOf`, `colour`, `reader`, `imageText`, `readBack` and 22 more |
-| `ui/style` | `css` | no | 27 | `Color`, `customFunction`, `rgbText`, `Dim`, `Tokenize`, `clamp01`, `componentsOf`, `definition.holds` and 15 more |
+| `ember/internal` | `ui/style` | no | 74 | `Declaration`, `Sheet` |
+| `css` | `ember/internal` | no | 65 | `answers`, `StyledElement.styled`, `elementRead`, `elementRead.units`, `StyledElement.style`, `elementRead.style`, `fontDeclarations`, `StyledElement` and 30 more |
+| `ember/internal` | `css` | no | 24 | `Dim`, `Media`, `Units`, `imageTextOf`, `imageText`, `functionSpaces`, `predefinedSpaces`, `relUnit` and 1 more |
 | `ember/internal` | `ui/selector` | no | 8 | `Selector`, `Specificity` |
-| `ui/media` | `css` | no | 3 | `Media`, `Dim` |
-| `css` | `ui/style` | yes | 114 | `Declaration`, `Sheet`, `cssWide`, `syntax`, `parseSyntax`, `registration`, `registry`, `registry.get` and 13 more |
+| `css` | `ui/style` | yes | 78 | `Declaration`, `Sheet`, `PropertyDefinition` |
 | `css` | `ui/selector` | yes | 13 | `Selector` |
-| `ui/style` | `ember/internal` | yes | 6 | `registeredProperties`, `Transitions`, `Transitions.redefine`, `blankElement`, `registrarPlug` |
-| `css` | `ui/media` | yes | 3 | `MediaQueries`, `Sizes`, `sourceSize` |
-| `ui/media` | `ember/internal` | yes | 2 | `matches`, `viewportSubject` |
 
 <!-- end -->
 
@@ -77,19 +72,18 @@ Each time a declaration names one of another home. A constant is left out here a
 
 | File | Lines | Goes to | Holds | Leaves it | What stops the rest |
 |---|---|---|---|---|---|
-| `agentsheets` | 115 | `ember/internal` | token-free |  | → `css`: parse; → `ui/style`: sheet |
-| `agenttext` | 35 | `css` | token-free |  | imports `agent` |
-| `align` | 200 | `css` | readers |  | → `ember/internal`: propertytables; imports `computed` |
+| `agentsheets` | 121 | `ember/internal` | token-free |  | → `ui/style`: sheet |
+| `align` | 201 | `css` | readers |  | imports `computed`, `properties` |
 | `alignfamily` | 22 | `ember/internal` | token-free |  |  |
 | `ancestors` | 143 | `ember/internal` | token-free |  | → `ui/selector`: selector |
 | `anchor` | 99 | `css` | readers |  | imports `computed`, `values` |
 | `anchorarea` | 222 | `css` | readers |  |  |
 | `anchormoving` | 170 | `css` | both |  | imports `computed` |
-| `anchorprops` | 167 | `css` | readers |  | → `ember/internal`: familyvalues; imports `computed`, `values` |
-| `animations` | 664 | `ember/internal` | token-free |  | → `ui/style`: declaration |
+| `anchorprops` | 168 | `css` | readers |  | imports `computed`, `values` |
+| `animations` | 665 | `ember/internal` | token-free |  | → `ui/style`: declaration |
 | `anplusb` | 98 | `css` | readers |  |  |
 | `answers` | 110 | `ember/internal` | token-free |  | → `css`: values |
-| `applydeclaration` | 226 | `ember/internal` | token-free |  | → `ui/style`: declaration |
+| `applydeclaration` | 227 | `ember/internal` | token-free |  | → `ui/style`: declaration |
 | `aspectratio` | 62 | `css` | both |  | imports `computed` |
 | `attributenamed` | 22 | `ember/internal` | token-free |  |  |
 | `backgrounddeclared` | 155 | `css` | token-free |  |  |
@@ -98,55 +92,51 @@ Each time a declaration names one of another home. A constant is left out here a
 | `borderimage` | 25 | `css` | token-free |  | imports `computed` |
 | `borderimagefamily` | 73 | `ember/internal` | token-free |  |  |
 | `bordershape` | 70 | `css` | both |  | imports `computed`, `values` |
-| `bordershorthand` | 73 | `css` | token-free |  | → `ember/internal`: propertytables; imports `properties` |
+| `bordershorthand` | 77 | `css` | token-free |  | imports `properties` |
 | `bordersides` | 50 | `ember/internal` | token-free |  |  |
 | `boxshadow` | 32 | `css` | token-free |  | imports `computed` |
 | `calcsize` | 153 | `css` | readers |  | imports `computed`, `values` |
 | `calcsizemoving` | 36 | `css` | token-free |  | imports `computed` |
-| `cascade` | 969 | `ember/internal` | token-free |  | → `ui/selector`: selector |
+| `cascade` | 970 | `ember/internal` | token-free |  | → `ui/selector`: selector |
 | `clip` | 46 | `css` | readers |  | imports `values` |
 | `clipmargin` | 96 | `css` | both |  | imports `computed` |
 | `clipmask` | 85 | `css` | token-free |  | imports `computed` |
 | `clippath` | 209 | `css` | both |  | imports `computed`, `values` |
-| `clipref` | 151 | `css` | readers |  |  |
 | `colorlayers` | 33 | `css` | readers |  | imports `blend` |
-| `colors` | 335 | `css` | readers |  | → `ember/internal`: colourexpr; imports `values` |
-| `colourexpr` | 33 | `ember/internal` | token-free |  |  |
-| `colourfamily` | 180 | `ember/internal` | token-free |  | → `css`: values |
-| `colourread` | 535 | `css` | readers |  | → `ember/internal`: colourexpr, colourvalue; imports `values` |
-| `colourvalue` | 19 | `ember/internal` | token-free |  |  |
+| `colors` | 304 | `css` | readers |  | imports `values` |
+| `colourfamily` | 158 | `ember/internal` | token-free |  |  |
+| `colourread` | 535 | `css` | readers |  | imports `values` |
 | `columnwrap` | 21 | `css` | token-free |  | imports `computed` |
-| `compute` | 210 | `ember/internal` | token-free |  |  |
+| `compute` | 211 | `ember/internal` | token-free |  |  |
 | `computedmath` | 214 | `css` | both |  | → `ember/internal`: elementread; imports `computed`, `values` |
-| `computedvalue` | 204 | `css` | token-free |  | → `ember/internal`: elementread, inspection, propertytables; imports `computed`, `dom`, `properties`, `selectors` |
+| `computedvalue` | 204 | `css` | token-free |  | → `ember/internal`: elementread, inspection, styledelement; imports `computed`, `properties`, `selectors` |
 | `conditionreader` | 107 | `ember/internal` | token-free |  |  |
 | `container` | 124 | `css` | readers |  | imports `conditions`, `values` |
 | `containerstate` | 240 | `ember/internal` | token-free |  |  |
 | `containintrinsic` | 88 | `css` | both |  | imports `computed` |
 | `containment` | 129 | `css` | both |  | imports `computed` |
 | `content` | 164 | `css` | readers |  | imports `computed` |
-| `contentdeclared` | 112 | `css` | token-free |  | → `ember/internal`: familyvalues; imports `computed`, `values` |
+| `contentdeclared` | 112 | `css` | token-free |  | imports `computed`, `values` |
 | `contentfamily` | 129 | `ember/internal` | token-free |  |  |
 | `contentvisibility` | 27 | `css` | token-free |  | imports `computed` |
 | `contrastcolor` | 26 | `css` | readers |  |  |
 | `controlparts` | 151 | `ember/internal` | token-free |  |  |
 | `cornerfamily` | 65 | `ember/internal` | token-free |  |  |
 | `cornershape` | 142 | `css` | both |  | imports `computed`, `values` |
-| `cornershorthands` | 231 | `css` | readers |  | → `ember/internal`: propertytables |
+| `cornershorthands` | 233 | `css` | readers |  | imports `properties` |
 | `counters` | 394 | `ember/internal` | token-free |  |  |
 | `counterstyle` | 327 | `css` | readers |  | imports `computed`, `counterstyles`, `rules`, `values` |
 | `counterstyleset` | 47 | `ember/internal` | token-free |  | → `css`: media; → `ui/style`: sheet |
 | `crossfade` | 86 | `css` | readers |  | imports `values` |
-| `cssom` | 176 | `css` | readers |  | → `ember/internal`: propertytables; imports `rules` |
+| `cssom` | 178 | `css` | readers |  | imports `properties`, `rules` |
 | `cursor` | 99 | `css` | readers |  |  |
-| `custommove` | 11 | `ember/internal` | token-free |  |  |
-| `customproperties` | 188 | `css` | readers |  | → `ember/internal`: answers, applydeclaration, customsplug, cycles; imports `computed`, `rules` |
+| `customproperties` | 188 | `css` | readers |  | → `ember/internal`: answers, applydeclaration, customsplug; imports `computed`, `rules` |
 | `customsplug` | 40 | `ember/internal` | token-free |  | → `ui/style`: declaration |
 | `customvalue` | 15 | `css` | token-free |  |  |
-| `cycles` | 85 | `ember/internal` | readers | 3 of 6 | methods of `reader`; → `css`: declaration, grammar, reader; → `ui/style`: declaration |
-| `declaration` | 317 | `css` | readers | 1 of 24 | → `ember/internal`: propertytables; imports `rules` |
-| `declared` | 587 | `css` | readers |  | → `ember/internal`: propertytables; imports `computed`, `properties`, `rules`, `selectors`, `values` |
-| `declaredtokens` | 115 | `css` | readers |  | → `ember/internal`: elementread, propertytables; imports `rules` |
+| `cycles` | 85 | `css` | readers |  | → `ember/internal`: customsplug |
+| `declaration` | 318 | `css` | readers | 1 of 24 | imports `properties`, `rules` |
+| `declared` | 613 | `css` | readers |  | imports `computed`, `properties`, `rules`, `selectors`, `values` |
+| `declaredtokens` | 118 | `css` | readers |  | → `ember/internal`: elementread; imports `properties`, `rules` |
 | `decode` | 81 | `css` | token-free |  |  |
 | `decoration` | 137 | `css` | readers |  | imports `computed` |
 | `deferredcolour` | 333 | `css` | readers |  | imports `computed`, `values` |
@@ -156,18 +146,17 @@ Each time a declaration names one of another home. A constant is left out here a
 | `displayfamily` | 71 | `ember/internal` | token-free |  |  |
 | `drawndecorations` | 75 | `ember/internal` | token-free |  |  |
 | `dropcap` | 74 | `ember/internal` | token-free |  |  |
-| `elementasked` | 74 | `ember/internal` | token-free |  |  |
-| `elementcontext` | 414 | `ember/internal` | token-free |  | → `css`: values; → `ui/style`: declaration, sheet |
+| `elementasked` | 76 | `ember/internal` | token-free |  |  |
+| `elementcontext` | 416 | `ember/internal` | token-free |  | → `css`: values; → `ui/style`: declaration, sheet |
 | `elementfamily` | 18 | `ember/internal` | token-free |  |  |
 | `elementmeasure` | 153 | `ember/internal` | token-free |  | → `css`: values |
-| `elementread` | 71 | `ember/internal` | token-free |  | → `css`: values; → `ui/style`: declaration |
-| `elementunits` | 35 | `css` | readers |  | → `ember/internal`: colourexpr, colourfamily, gradientdraw; imports `values` |
+| `elementread` | 72 | `ember/internal` | token-free |  | → `css`: values; → `ui/style`: declaration |
+| `elementunits` | 36 | `css` | readers |  | imports `values` |
 | `emphasis` | 142 | `css` | both |  | imports `computed`, `values` |
 | `engineprop` | 81 | `ember/internal` | token-free |  |  |
 | `engineprops` | 801 | `ember/internal` | token-free |  |  |
-| `expand` | 910 | `css` | readers |  | → `ember/internal`: propertytables; imports `properties` |
+| `expand` | 912 | `css` | readers |  | imports `properties` |
 | `families` | 33 | `css` | readers |  | imports `computed` |
-| `familyvalues` | 48 | `ember/internal` | token-free |  |  |
 | `features` | 54 | `css` | readers |  | imports `computed`, `fontfaces` |
 | `filtertext` | 76 | `css` | token-free |  | imports `computed` |
 | `finishstyle` | 288 | `ember/internal` | token-free |  |  |
@@ -186,60 +175,59 @@ Each time a declaration names one of another home. A constant is left out here a
 | `fontsynthesis` | 127 | `css` | both |  | imports `computed` |
 | `fontvariations` | 25 | `css` | token-free |  | imports `computed` |
 | `fontweight` | 12 | `css` | token-free |  | imports `computed` |
-| `function` | 386 | `css` | readers |  | methods of `registry`; imports `conditions` |
+| `function` | 386 | `css` | readers |  | imports `conditions` |
 | `gapmoving` | 28 | `css` | token-free |  | imports `computed` |
 | `gaprules` | 234 | `css` | readers |  | imports `computed` |
-| `generated` | 407 | `ember/internal` | token-free |  |  |
+| `generated` | 408 | `ember/internal` | token-free |  |  |
 | `gradient` | 284 | `css` | readers |  | imports `computed`, `values` |
-| `gradientdraw` | 235 | `ember/internal` | token-free |  | → `css`: colors |
-| `gradientmethod` | 205 | `css` | readers |  | → `ember/internal`: imagevalue; imports `computed`, `values` |
-| `grammar` | 1673 | `css` | readers |  | → `ember/internal`: propertytables; imports `computed`, `values` |
+| `gradientdraw` | 226 | `ember/internal` | token-free |  | → `css`: colors |
+| `gradientmethod` | 209 | `css` | readers |  | imports `computed`, `values` |
+| `grammar` | 1674 | `css` | readers |  | imports `computed`, `properties`, `values` |
 | `gridareas` | 273 | `css` | readers |  | imports `computed` |
 | `gridlanes` | 93 | `css` | both |  | imports `computed` |
-| `gridtemplatedeclared` | 101 | `css` | token-free |  | → `ember/internal`: familyvalues; imports `computed`, `values` |
-| `gridtemplatefamily` | 90 | `ember/internal` | token-free |  |  |
+| `gridtemplatedeclared` | 102 | `css` | token-free |  | imports `computed`, `values` |
+| `gridtemplatefamily` | 93 | `ember/internal` | token-free |  |  |
 | `hyphenation` | 77 | `css` | both |  | imports `computed` |
-| `imagedeclared` | 35 | `css` | token-free |  | → `ember/internal`: imagevalue; imports `values` |
+| `imagedeclared` | 93 | `css` | token-free |  | imports `computed`, `values` |
 | `imageelement` | 20 | `ember/internal` | token-free |  |  |
-| `imagefamily` | 224 | `ember/internal` | token-free |  | → `css`: colors, imagelanguage, imagetext |
+| `imagefamily` | 225 | `ember/internal` | token-free |  | → `css`: imagelanguage, imagetext |
 | `imagefunction` | 110 | `css` | readers |  |  |
-| `imagelanguage` | 32 | `css` | token-free |  | → `ember/internal`: imagevalue; imports `computed`, `rules`, `values` |
-| `imagesourcefamily` | 185 | `ember/internal` | token-free |  | → `css`: imagelanguage, imagetext |
-| `imagetext` | 361 | `css` | token-free |  | → `ember/internal`: colourexpr, colourfamily, colourvalue, imagevalue; imports `computed`, `rules`, `values` |
-| `imagevalue` | 28 | `ember/internal` | token-free |  |  |
+| `imagelanguage` | 32 | `css` | token-free |  | imports `computed`, `rules`, `values` |
+| `imagesourcefamily` | 189 | `ember/internal` | token-free |  | → `css`: imagelanguage, imagetext |
+| `imagetext` | 362 | `css` | token-free |  | imports `computed`, `rules`, `values` |
 | `import` | 266 | `css` | readers |  | imports `rules` |
 | `individualtransforms` | 80 | `css` | token-free |  | imports `computed` |
-| `inheritedcustoms` | 37 | `css` | token-free |  | methods of `registry`; imports `computed` |
+| `inheritedcustoms` | 37 | `css` | token-free |  | imports `computed` |
 | `initialletter` | 42 | `css` | readers |  | imports `computed` |
-| `inspect` | 495 | `css` | both |  | → `ember/internal`: elementread, inspection, propertytables; imports `computed`, `properties`, `values` |
-| `inspection` | 310 | `ember/internal` | token-free |  | → `ui/style`: declaration, sheet |
+| `inspect` | 496 | `css` | both |  | → `ember/internal`: elementread, inspection; imports `computed`, `properties`, `values` |
+| `inspection` | 289 | `ember/internal` | token-free |  | → `ui/style`: declaration, sheet |
 | `interactivity` | 18 | `css` | token-free |  | imports `computed` |
 | `interpolate` | 1076 | `ember/internal` | token-free |  |  |
 | `interpolateshapes` | 167 | `ember/internal` | token-free |  |  |
 | `interpolatesizes` | 155 | `ember/internal` | token-free |  |  |
 | `interpolatetext` | 278 | `ember/internal` | token-free |  |  |
-| `join` | 253 | `css` | readers |  | → `ember/internal`: warning; imports `conditions`, `rules` |
+| `join` | 253 | `css` | readers |  | imports `conditions`, `rules` |
 | `justification` | 34 | `css` | both |  | imports `computed` |
 | `keywordfamily` | 16 | `ember/internal` | token-free |  |  |
 | `keywords` | 116 | `css` | token-free |  |  |
 | `language` | 174 | `css` | readers |  |  |
 | `languageprop` | 55 | `css` | readers |  |  |
-| `languageprops` | 637 | `css` | readers |  | → `ember/internal`: propertytables; imports `computed`, `values` |
+| `languageprops` | 638 | `css` | readers |  | imports `computed`, `properties`, `values` |
 | `late` | 378 | `css` | readers |  | imports `computed`, `rules` |
-| `laterandom` | 110 | `css` | readers |  | → `ember/internal`: randomnumber; imports `values` |
-| `lateshorthand` | 78 | `css` | readers |  | → `ember/internal`: propertytables, settledshares |
+| `laterandom` | 110 | `css` | readers |  | imports `values` |
+| `lateshorthand` | 79 | `css` | readers |  | → `ember/internal`: settledshares; imports `properties` |
 | `latewhole` | 53 | `css` | readers |  | → `ember/internal`: answers; imports `rules` |
 | `layered` | 43 | `ember/internal` | token-free |  |  |
-| `layersfamily` | 127 | `ember/internal` | token-free |  |  |
+| `layersfamily` | 130 | `ember/internal` | token-free |  |  |
 | `layerslanguage` | 50 | `css` | readers |  |  |
-| `layerstext` | 68 | `css` | token-free |  | → `ember/internal`: familyvalues; imports `computed`, `values` |
+| `layerstext` | 77 | `css` | token-free |  | imports `computed`, `values` |
 | `legacygradient` | 128 | `css` | readers |  |  |
 | `lengthfamily` | 19 | `ember/internal` | token-free |  | → `css`: readlength |
 | `linebreak` | 42 | `ember/internal` | token-free |  |  |
 | `maskborder` | 122 | `css` | token-free |  | imports `computed` |
-| `matched` | 171 | `css` | token-free |  | → `ember/internal`: inspection, propertytables, transitions; imports `conditions`, `dom`, `rules` |
-| `math` | 439 | `css` | both |  | imports `computed`, `values` |
-| `measures` | 200 | `ember/internal` | token-free |  |  |
+| `matched` | 177 | `css` | token-free |  | → `ember/internal`: inspection, styledelement; imports `conditions`, `properties`, `rules` |
+| `math` | 439 | `css` | readers |  | imports `computed`, `values` |
+| `measures` | 191 | `ember/internal` | token-free |  |  |
 | `media` | 494 | `css` | readers |  | imports `conditions`, `values` |
 | `mediarules` | 57 | `ember/internal` | token-free |  |  |
 | `motion` | 149 | `css` | both |  | imports `computed`, `values` |
@@ -253,121 +241,121 @@ Each time a declaration names one of another home. A constant is left out here a
 | `objectviewbox` | 78 | `css` | both |  | imports `computed`, `values` |
 | `opticalsizing` | 14 | `css` | token-free |  | imports `computed` |
 | `origins` | 36 | `css` | token-free |  | imports `computed` |
+| `outlineshorthand` | 23 | `css` | token-free |  | imports `properties` |
 | `overlay` | 14 | `css` | token-free |  | imports `computed` |
 | `palettemix` | 262 | `css` | both |  | imports `computed`, `values` |
-| `parse` | 1145 | `css` | readers |  | → `ember/internal`: engineprop, propertytables, sheetof, styleattribute, warning; imports `conditions`, `fontfaces`, `rules`, `selectors` |
+| `parse` | 1149 | `css` | readers |  | → `ember/internal`: engineprop, styleattribute; imports `conditions`, `fontfaces`, `properties`, `rules`, `selectors` |
 | `parsescope` | 79 | `css` | readers |  | imports `rules`, `selectors` |
 | `pathdata` | 77 | `ember/internal` | token-free |  |  |
 | `pathshape` | 137 | `ember/internal` | token-free |  |  |
 | `plainfamily` | 14 | `ember/internal` | token-free |  |  |
-| `positionfamily` | 213 | `ember/internal` | token-free |  |  |
-| `positiontry` | 182 | `ember/internal` | readers | 3 of 12 | methods of `readBack`; → `css`: declaration, declaredtokens, grammar, positiontry; → `ui/style`: declaration |
-| `properties` | 51 | `css` | token-free |  | → `ember/internal`: propertytables |
-| `property` | 835 | `ui/style` | both | 11 of 42 | methods of `reader`; → `css`: definitions, expand, function, grammar, parse, property, reader, token, values |
+| `positionfamily` | 217 | `ember/internal` | token-free |  |  |
+| `positiontry` | 183 | `css` | readers |  | → `ember/internal`: elementread, tryfallbacks; imports `computed`, `properties`, `rules` |
+| `properties` | 53 | `css` | token-free |  | imports `properties` |
+| `property` | 835 | `css` | both | 1 of 42 | → `ember/internal`: elementread, registered, transitions; imports `computed`, `conditions`, `values` |
 | `propertynames` | 206 | `ember/internal` | token-free |  |  |
-| `propertytables` | 29 | `ember/internal` | token-free |  |  |
-| `pseudo` | 215 | `css` | token-free | 3 of 19 | imports `selectors` |
-| `pseudoselector` | 167 | `css` | readers |  | imports `selectors` |
-| `radius` | 128 | `css` | readers |  | → `ember/internal`: propertytables |
+| `pseudoselector` | 187 | `css` | readers |  | imports `properties`, `selectors` |
+| `radius` | 130 | `css` | readers |  | imports `properties` |
 | `random` | 554 | `css` | readers |  | → `ember/internal`: elementread; imports `selectors`, `values` |
-| `randomnumber` | 25 | `ember/internal` | token-free |  |  |
 | `readalign` | 42 | `css` | readers |  | imports `computed` |
 | `readborders` | 17 | `css` | readers |  | imports `values` |
-| `readcontent` | 129 | `css` | readers |  | → `ember/internal`: familyvalues; imports `computed`, `values` |
+| `readcontent` | 129 | `css` | readers |  | imports `computed`, `values` |
 | `readdisplay` | 65 | `css` | readers |  | imports `computed`, `values` |
-| `readelement` | 319 | `css` | readers |  | → `ember/internal`: imagevalue; imports `values` |
+| `readelement` | 319 | `css` | readers |  | imports `values` |
 | `reader` | 200 | `css` | readers |  | → `ember/internal`: answers |
-| `readfilter` | 69 | `css` | readers |  | → `ember/internal`: familyvalues; imports `computed`, `values` |
-| `readimage` | 270 | `css` | readers |  | → `ember/internal`: imagevalue; imports `computed`, `values` |
+| `readfilter` | 69 | `css` | readers |  | imports `computed`, `values` |
+| `readimage` | 275 | `css` | readers |  | imports `computed`, `values` |
 | `readimagerepeat` | 24 | `css` | readers |  | imports `computed` |
-| `readimageslice` | 48 | `css` | readers |  | → `ember/internal`: familyvalues, imagevalue; imports `computed`, `values` |
-| `readlayers` | 135 | `css` | readers |  | → `ember/internal`: familyvalues; imports `computed`, `values` |
+| `readimageslice` | 52 | `css` | readers |  | imports `computed`, `values` |
+| `readlayers` | 136 | `css` | readers |  | imports `computed`, `values` |
 | `readlength` | 83 | `css` | readers |  | imports `computed`, `values` |
 | `readnames` | 77 | `css` | readers |  | imports `computed`, `values` |
 | `readoffsets` | 178 | `css` | readers |  | imports `computed`, `values` |
-| `readposition` | 139 | `css` | readers |  | → `ember/internal`: familyvalues; imports `computed`, `values` |
+| `readposition` | 140 | `css` | readers |  | imports `computed`, `values` |
 | `readrest` | 173 | `css` | readers |  | imports `computed`, `values` |
 | `readscrollbar` | 32 | `css` | readers |  | imports `values` |
-| `readshadow` | 48 | `css` | readers |  | → `ember/internal`: colourvalue, familyvalues; imports `values` |
-| `readshape` | 617 | `css` | readers |  | imports `computed`, `outline`, `values` |
+| `readshadow` | 50 | `css` | readers |  | imports `values` |
+| `readshape` | 629 | `css` | readers |  | imports `computed`, `outline`, `values` |
 | `readshapecommands` | 259 | `css` | readers |  | imports `computed`, `values` |
 | `readsnap` | 45 | `css` | readers |  | imports `computed`, `values` |
-| `readtext` | 130 | `css` | readers |  | → `ember/internal`: familyvalues; imports `computed`, `values` |
-| `readtimes` | 193 | `css` | readers |  | → `ember/internal`: familyvalues; imports `computed`, `values` |
-| `readtracks` | 177 | `css` | readers |  | → `ember/internal`: familyvalues; imports `computed`, `values` |
-| `readtransform` | 88 | `css` | readers |  | → `ember/internal`: familyvalues; imports `values` |
+| `readtext` | 130 | `css` | readers |  | imports `computed`, `values` |
+| `readtimes` | 194 | `css` | readers |  | imports `computed`, `values` |
+| `readtracks` | 178 | `css` | readers |  | imports `computed`, `values` |
+| `readtransform` | 92 | `css` | readers |  | imports `values` |
 | `readwhitespace` | 29 | `css` | readers |  | imports `computed` |
-| `refusedtext` | 73 | `css` | token-free |  | → `ember/internal`: familyvalues, imagevalue; imports `computed`, `rules`, `values` |
+| `refusedtext` | 73 | `css` | token-free |  | imports `computed`, `rules`, `values` |
 | `refusedvalue` | 348 | `ember/internal` | token-free |  |  |
 | `registered` | 92 | `ember/internal` | token-free |  |  |
-| `registeredmove` | 25 | `css` | token-free |  | methods of `registry`; → `ember/internal`: custommove; imports `computed` |
+| `registeredmove` | 25 | `css` | token-free |  | imports `computed` |
 | `relativespecified` | 72 | `css` | readers |  | imports `values` |
 | `resolve` | 65 | `ember/internal` | token-free |  |  |
 | `resolveelement` | 386 | `ember/internal` | token-free |  |  |
 | `resolvefilter` | 63 | `ember/internal` | token-free |  |  |
 | `resolvelength` | 91 | `ember/internal` | token-free |  |  |
-| `resolveshadow` | 45 | `ember/internal` | token-free |  |  |
-| `resolveshape` | 223 | `ember/internal` | token-free |  | → `css`: clipref, readlength |
-| `resolvetracks` | 81 | `ember/internal` | token-free |  |  |
+| `resolveshadow` | 46 | `ember/internal` | token-free |  |  |
+| `resolveshape` | 223 | `ember/internal` | token-free |  |  |
+| `resolvetracks` | 84 | `ember/internal` | token-free |  |  |
 | `resolvetransform` | 176 | `ember/internal` | token-free |  |  |
 | `restfamily` | 293 | `ember/internal` | token-free |  |  |
-| `restyler` | 681 | `ember/internal` | token-free |  | → `css`: media; → `ui/style`: declaration, sheet |
+| `restyler` | 683 | `ember/internal` | token-free |  | → `css`: media; → `ui/style`: declaration, sheet |
 | `restylereach` | 280 | `ember/internal` | token-free |  | → `ui/style`: sheet |
 | `rotate3d` | 143 | `ember/internal` | token-free |  |  |
 | `rulefamily` | 255 | `ember/internal` | token-free |  |  |
 | `ruleinsets` | 140 | `css` | both |  | imports `computed` |
-| `rulelists` | 168 | `css` | both |  | → `ember/internal`: measures; imports `computed`, `values` |
-| `ruletext` | 44 | `css` | token-free |  | imports `rules`, `selectors` |
-| `runningtransitions` | 68 | `ember/internal` | token-free |  |  |
+| `rulelists` | 168 | `css` | both |  | imports `computed`, `values` |
+| `ruletext` | 63 | `css` | token-free |  | imports `conditions`, `rules`, `selectors` |
+| `runningtransitions` | 69 | `ember/internal` | token-free |  |  |
 | `scheme` | 158 | `css` | readers |  | imports `computed`, `values` |
 | `scripted` | 102 | `ember/internal` | token-free |  | → `ui/style`: declaration |
 | `scripttext` | 106 | `css` | token-free |  | imports `computed` |
 | `scrollbar` | 204 | `ember/internal` | token-free |  | → `ui/style`: declaration |
 | `scrollbarfamily` | 53 | `ember/internal` | token-free |  |  |
 | `scrollstate` | 75 | `css` | readers |  | imports `conditions` |
-| `selector` | 852 | `css` | readers | 2 of 46 | imports `rules`, `selectors` |
-| `settledshares` | 51 | `ember/internal` | token-free |  | → `ui/style`: declaration |
+| `selector` | 853 | `css` | readers | 2 of 46 | imports `properties`, `rules`, `selectors` |
+| `settledshares` | 52 | `ember/internal` | token-free |  | → `ui/style`: declaration |
 | `shapefunc` | 131 | `css` | token-free |  | imports `computed` |
 | `shapemoving` | 187 | `ember/internal` | token-free |  |  |
 | `shapeoutside` | 55 | `css` | both |  | imports `computed`, `values` |
 | `shapespecified` | 278 | `css` | readers |  |  |
 | `shapingfeatures` | 105 | `ember/internal` | token-free |  |  |
-| `sheet` | 11 | `ui/style` | token-free |  |  |
+| `sheet` | 11 | `ember/internal` | token-free | 1 of 2 |  |
 | `sheetchange` | 239 | `ember/internal` | token-free |  | → `ui/style`: sheet; → `ui/selector`: selector |
-| `sheetof` | 97 | `ember/internal` | token-free |  |  |
+| `sheetof` | 58 | `ember/internal` | token-free |  |  |
 | `sheettext` | 318 | `css` | token-free |  | imports `conditions`, `rules` |
-| `shorthandtext` | 109 | `css` | token-free |  | → `ember/internal`: propertytables; imports `dom`, `properties` |
-| `shorthandtext_grid` | 250 | `css` | token-free |  | → `ember/internal`: propertytables |
-| `sizes` | 102 | `ui/media` | readers | 3 of 8 | → `css`: media, values |
+| `shorthandtext` | 109 | `css` | token-free |  | → `ember/internal`: styledelement; imports `properties` |
+| `shorthandtext_grid` | 252 | `css` | token-free |  | imports `properties` |
+| `sizes` | 102 | `css` | readers |  | → `ember/internal`: conditionreader; imports `conditions`, `values` |
 | `sizetext` | 32 | `css` | token-free |  | imports `computed` |
 | `snap` | 19 | `css` | token-free |  | imports `computed` |
 | `snapfamily` | 86 | `ember/internal` | token-free |  |  |
 | `spacingmoving` | 30 | `css` | token-free |  | imports `computed` |
-| `specified_align` | 49 | `css` | readers |  | → `ember/internal`: propertytables |
+| `specified_align` | 53 | `css` | readers |  | imports `properties` |
 | `specified_anchor` | 35 | `css` | readers |  |  |
 | `specified_fonts` | 4 | `css` | token-free |  |  |
-| `specified_gaprules` | 94 | `css` | readers |  | → `ember/internal`: propertytables |
-| `specified_gridflex` | 262 | `css` | readers |  | → `ember/internal`: propertytables |
+| `specified_gaprules` | 98 | `css` | readers |  | imports `properties` |
+| `specified_gridflex` | 264 | `css` | readers |  | imports `properties` |
 | `specified_gridtemplate` | 128 | `css` | readers |  |  |
-| `specifiedcolours` | 123 | `css` | readers |  | imports `values` |
+| `specifiedcolours` | 125 | `css` | readers |  | imports `values` |
 | `specifiedmath` | 642 | `css` | readers |  | imports `computed` |
 | `specifiedmix` | 107 | `css` | readers |  |  |
-| `styleattribute` | 17 | `ember/internal` | token-free |  | → `ui/style`: declaration |
-| `stylecache` | 330 | `ember/internal` | token-free |  |  |
+| `styleattribute` | 19 | `ember/internal` | token-free |  | → `ui/style`: declaration |
+| `stylecache` | 331 | `ember/internal` | token-free |  |  |
+| `styledelement` | 59 | `ember/internal` | token-free |  |  |
 | `stylerange` | 229 | `css` | readers |  | imports `computed`, `values` |
 | `subcache` | 96 | `ember/internal` | token-free |  | → `ui/style`: declaration |
-| `substitute` | 408 | `css` | readers |  | → `ember/internal`: propertytables, randomnumber |
+| `substitute` | 411 | `css` | readers |  | imports `properties`, `values` |
+| `svgclippath` | 174 | `ember/internal` | token-free |  |  |
 | `symbols` | 82 | `css` | readers |  | imports `computed`, `counterstyles` |
 | `systemfonts` | 68 | `css` | readers |  |  |
 | `taint` | 92 | `css` | readers |  |  |
-| `textdeclared` | 134 | `css` | token-free |  | → `ember/internal`: familyvalues; imports `computed`, `values` |
+| `textdeclared` | 134 | `css` | token-free |  | imports `computed`, `values` |
 | `textfamily` | 279 | `ember/internal` | token-free |  |  |
 | `textindent` | 91 | `css` | both |  | imports `computed` |
 | `textmoving` | 40 | `css` | token-free |  | imports `computed` |
 | `textshadow` | 24 | `css` | token-free |  | imports `computed` |
 | `texttransform` | 84 | `css` | both |  | imports `computed` |
 | `textwrap` | 92 | `css` | readers |  | imports `computed` |
-| `timesfamily` | 145 | `ember/internal` | token-free |  | → `ui/style`: declaration |
+| `timesfamily` | 148 | `ember/internal` | token-free |  | → `ui/style`: declaration |
 | `timestext` | 61 | `css` | token-free |  | imports `computed` |
 | `token` | 514 | `css` | readers |  | imports `rules` |
 | `toplayer` | 45 | `ember/internal` | token-free |  |  |
@@ -375,10 +363,10 @@ Each time a declaration names one of another home. A constant is left out here a
 | `transform3d` | 123 | `ember/internal` | token-free |  |  |
 | `transformlist` | 64 | `css` | token-free |  | imports `computed` |
 | `transitionevents` | 82 | `ember/internal` | token-free |  |  |
-| `transitions` | 1287 | `ember/internal` | token-free |  |  |
-| `tryfallbacks` | 93 | `ember/internal` | token-free |  | → `ui/style`: declaration |
+| `transitions` | 1288 | `ember/internal` | token-free |  |  |
+| `tryfallbacks` | 94 | `ember/internal` | token-free |  | → `ui/style`: declaration |
 | `typedhints` | 200 | `ember/internal` | token-free |  | → `ui/style`: declaration, sheet |
-| `typedtext` | 680 | `css` | token-free |  | → `ember/internal`: colourexpr, colourvalue, familyvalues, imagevalue; imports `computed`, `values` |
+| `typedtext` | 680 | `css` | token-free |  | imports `computed`, `values` |
 | `unmatrix` | 242 | `ember/internal` | token-free |  |  |
 | `urlmodifiers` | 86 | `css` | readers |  |  |
 | `urlparam` | 100 | `css` | readers |  |  |
@@ -386,8 +374,7 @@ Each time a declaration names one of another home. A constant is left out here a
 | `values` | 347 | `css` | readers |  | imports `computed`, `values` |
 | `variant` | 154 | `css` | readers |  | imports `computed` |
 | `varscache` | 146 | `ember/internal` | token-free |  | → `ui/style`: declaration |
-| `vendors` | 395 | `css` | readers |  |  |
-| `warning` | 24 | `ember/internal` | token-free |  |  |
+| `vendors` | 404 | `css` | readers |  | imports `properties` |
 | `webkitmask` | 201 | `css` | readers |  | imports `computed` |
 | `whitespacefamily` | 85 | `ember/internal` | token-free |  |  |
 | `whitespacetrim` | 180 | `css` | both |  | imports `computed` |
@@ -436,14 +423,12 @@ A method goes with its type and is not listed. The game uses none.
 | `AnimationStart` | `ember/internal` | `ui` |
 | `Author` | `css` | `css`, `light/internal/devtools/inspector` |
 | `Browser` | `css` | `css`, `light/internal/dom`, `ui` |
-| `BrowserDefault` | `css` | `ui/export` |
 | `Declaration` | `ui/style` | `css` |
 | `Declared` | `css` | `css` |
 | `DeclaredLonghands` | `css` | `css` |
 | `DeclaredOf` | `css` | `css` |
 | `Decode` | `css` | `ui`, `ui/internal/reftest` |
-| `Default` | `css` | `ui/export` |
-| `DefineProperty` | `ui/style` | `ui` |
+| `DefineProperty` | `css` | `ui` |
 | `FontFaceRanks` | `ember/internal` | `ui` |
 | `FontFamily` | `css` | `css` |
 | `From` | `css` | `ui` |
@@ -458,7 +443,7 @@ A method goes with its type and is not listed. The game uses none.
 | `Match` | `css` | `css`, `light/internal/devtools/inspector`, `ui` |
 | `MatchedDeclaration` | `css` | `css` |
 | `Media` | `css` | `css`, `ui`, `ui/internal/chrome` |
-| `MediaQueries` | `ui/media` | `css` |
+| `MediaQueries` | `css` | `css` |
 | `NewTransitions` | `ember/internal` | `ui` |
 | `Origin` | `css` | `css` |
 | `OwnText` | `css` | `ui/export` |
@@ -476,6 +461,7 @@ A method goes with its type and is not listed. The game uses none.
 | `RefusedText` | `css` | `css` |
 | `RuleText` | `css` | `ui/internal/sheettest`, `ui/kit` |
 | `RuleWritten` | `css` | `ui` |
+| `RulesText` | `css` | `ui/export` |
 | `RunningTransition` | `ember/internal` | `ui` |
 | `ScriptKeyframe` | `css` | `css` |
 | `ScriptTiming` | `css` | `css` |
@@ -494,10 +480,10 @@ A method goes with its type and is not listed. The game uses none.
 | `Transitions` | `ember/internal` | `ui` |
 | `TypedKeyframes` | `css` | `css` |
 | `TypedTiming` | `css` | `css` |
-| `Warning` | `ember/internal` | `css`, `ui` |
+| `Warning` | `css` | `css` |
 | `WithImports` | `css` | `ui` |
 
-Named by nobody outside `ui/css`, tests apart: `AnimationEvent`, `AnimationEventKind`, `AtKeyword`, `BadString`, `BadURL`, `CDC`, `CDO`, `Colon`, `Color`, `Comma`, `Component`, `Compute`, `Delim`, `Dim`, `Dimension`, `EOF`, `Element`, `Function`, `Hash`, `Ident`, `Import`, `Inspector`, `Kind`, `LBrace`, `LBracket`, `LParen`, `Number`, `Percentage`, `Pos`, `RBrace`, `RBracket`, `RParen`, `Resolve`, `RuleSource`, `SelectorError`, `Semicolon`, `SheetOf`, `Sizes`, `Specificity`, `Specified`, `String`, `Token`, `Tokenize`, `TransitionEvent`, `TransitionEventKind`, `URL`, `Units`, `Whitespace`, `WholeCounterStyles`, `WholeFocus`, `WholeFonts`, `WholeMedia`, `WholeMediaRead`, `WholePreferences`, `WholeProperty`, `WholeScale`, `WholeSheets`, `WholeTitleBar`, `WholeUnsaid`, `WholeViewport`.
+Named by nobody outside `ui/css`, tests apart: `AnimationEvent`, `AnimationEventKind`, `AtKeyword`, `BadString`, `BadURL`, `CDC`, `CDO`, `Colon`, `Color`, `Comma`, `Component`, `Compute`, `Delim`, `Dim`, `Dimension`, `EOF`, `Element`, `Function`, `Hash`, `Ident`, `Import`, `Inspector`, `Kind`, `LBrace`, `LBracket`, `LParen`, `Number`, `Percentage`, `Pos`, `RBrace`, `RBracket`, `RParen`, `Resolve`, `RuleSource`, `SelectorError`, `Semicolon`, `SheetOf`, `Sizes`, `Specificity`, `Specified`, `String`, `StyledElement`, `Token`, `Tokenize`, `TransitionEvent`, `TransitionEventKind`, `URL`, `Units`, `Whitespace`, `WholeCounterStyles`, `WholeFocus`, `WholeFonts`, `WholeMedia`, `WholeMediaRead`, `WholePreferences`, `WholeProperty`, `WholeScale`, `WholeSheets`, `WholeTitleBar`, `WholeUnsaid`, `WholeViewport`.
 
 <!-- end -->
 
@@ -507,7 +493,7 @@ All they hold goes to one home that may take it, and so does all they name.
 
 <!-- cssmap: ready -->
 
-`attributenamed.go`, `colourexpr.go`, `colourvalue.go`, `custommove.go`, `customvalue.go`, `decode.go`, `familyvalues.go`, `imagevalue.go`, `keywords.go`, `pathshape.go`, `propertynames.go`, `propertytables.go`, `randomnumber.go`, `refusedvalue.go`, `shapingfeatures.go`, `sheet.go`, `warning.go`
+`attributenamed.go`, `customvalue.go`, `decode.go`, `keywords.go`, `pathshape.go`, `propertynames.go`, `refusedvalue.go`, `shapingfeatures.go`, `sheetof.go`, `svgclippath.go`
 
 <!-- end -->
 
@@ -519,8 +505,6 @@ A knot is a group of declarations that name each other in a circle, a type and i
 
 | Declarations | Files | Homes | Types to part from their methods, and the largest knot then left |
 |---|---|---|---|
-| 222 | `colourread`, `container`, `counterstyle`, `customproperties`, `cycles`, `declaration`, `definitions`, `expand` and 31 more | `css` 210, `ember/internal` 3, `ui/style` 9 | `parser` 107, `reader` 72, `language` 51, `draft` 46 |
-| 18 | `computedmath`, `declaredtokens`, `inspect`, `positiontry`, `random` | `css` 16, `ember/internal` 2 | `readBack` 2 |
 
 <!-- end -->
 
@@ -530,7 +514,7 @@ The files that reach each other, whatever their homes:
 
 | Files | Which |
 |---|---|
-| 252 | `agentsheets`, `align`, `alignfamily`, `ancestors`, `anchor`, `anchorarea`, `anchormoving`, `anchorprops` and 244 more |
+| 251 | `align`, `alignfamily`, `ancestors`, `anchor`, `anchorarea`, `anchormoving`, `anchorprops`, `animations` and 243 more |
 
 <!-- end -->
 
@@ -542,11 +526,11 @@ Once the crossings above are gone, these are the files of each home that still n
 
 | Home | Files that go together | Files that go alone |
 |---|---|---|
-| `css` | **153**: align, anchor, anchorarea, anchorprops, anplusb, aspectratio, backgroundposition, bordershape, calcsize, clip, clipmargin, clippath, clipref, colorlayers, colors, colourread, computedmath, computedvalue, container, containintrinsic, containment, content, contentdeclared, contrastcolor, cornershape, cornershorthands, counterstyle, crossfade, cssom, cursor, customproperties, declaration, declared, declaredtokens, decoration, deferredcolour, definitions, discretemoving, elementunits, emphasis, expand, families, features, flexwrap, fontface, fontpalette, fontsizeadjust, fontstyle, fontsynthesis, function, gaprules, gradient, gradientmethod, grammar, gridareas, gridlanes, gridtemplatedeclared, hyphenation, imagedeclared, imagefunction, imagetext, import, initialletter, inspect, join, justification, language, languageprop, languageprops, late, laterandom, lateshorthand, latewhole, layerslanguage, layerstext, legacygradient, matched, math, media, motion, movingcolours, nesting, objectviewbox, palettemix, parse, parsescope, pseudoselector, radius, random, readalign, readborders, readcontent, readdisplay, readelement, reader, readfilter, readimage, readimagerepeat, readimageslice, readlayers, readlength, readnames, readoffsets, readposition, readrest, readscrollbar, readshadow, readshape, readshapecommands, readsnap, readtext, readtimes, readtracks, readtransform, readwhitespace, relativespecified, ruleinsets, rulelists, ruletext, scheme, scrollstate, selector, shapefunc, shapeoutside, sheettext, shorthandtext, shorthandtext_grid, specified_anchor, specified_gridflex, specifiedcolours, specifiedmath, specifiedmix, stylerange, substitute, symbols, systemfonts, taint, textdeclared, textindent, textmoving, texttransform, textwrap, timestext, typedtext, urlmodifiers, urlparam, valuelength, values, variant, vendors, webkitmask, whitespacetrim, words | agenttext, anchormoving, backgrounddeclared, baselines, borderimage, bordershorthand, boxshadow, calcsizemoving, clipmask, columnwrap, contentvisibility, customvalue, decode, filtertext, flexmoving, fontmoving, fontshorthand, fontstretch, fontvariations, fontweight, gapmoving, imagelanguage, individualtransforms, inheritedcustoms, interactivity, keywords, maskborder, moving, movingborders, movingimages, movingoutline, opticalsizing, origins, overlay, properties, pseudo, refusedtext, registeredmove, scripttext, shapespecified, sizetext, snap, spacingmoving, specified_align, specified_fonts, specified_gaprules, specified_gridtemplate, textshadow, token, tracksmoving, transformlist, zindexmoving |
-| `ember/internal` | **87**: alignfamily, animations, answers, applydeclaration, borderimagefamily, bordersides, cascade, colourfamily, compute, conditionreader, containerstate, contentfamily, controlparts, cornerfamily, counters, counterstyleset, customsplug, described, displayfamily, drawndecorations, dropcap, elementasked, elementcontext, elementfamily, elementmeasure, elementread, engineprop, engineprops, finishstyle, firsts, flagged, generated, gradientdraw, gridtemplatefamily, imageelement, imagefamily, imagesourcefamily, inspection, interpolate, interpolateshapes, interpolatesizes, interpolatetext, keywordfamily, layered, layersfamily, lengthfamily, linebreak, measures, mediarules, namesfamily, pathdata, plainfamily, positionfamily, registered, resolveelement, resolvefilter, resolvelength, resolveshadow, resolveshape, resolvetracks, resolvetransform, restfamily, restyler, restylereach, rotate3d, rulefamily, runningtransitions, scripted, scrollbar, scrollbarfamily, settledshares, shapemoving, sheetchange, snapfamily, stylecache, subcache, textfamily, timesfamily, toplayer, transform3d, transitionevents, transitions, tryfallbacks, typedhints, unmatrix, varscache, whitespacefamily | agentsheets, ancestors, attributenamed, colourexpr, colourvalue, custommove, cycles, familyvalues, fontfacerules, imagevalue, pathshape, positiontry, propertynames, propertytables, randomnumber, refusedvalue, resolve, shapingfeatures, sheetof, styleattribute, warning |
-| `ui/style` |  | property, sheet |
+| `css` | **157**: align, anchor, anchorarea, anchorprops, anplusb, aspectratio, backgroundposition, bordershape, calcsize, clip, clipmargin, clippath, colorlayers, colors, colourread, computedmath, computedvalue, container, containintrinsic, containment, content, contentdeclared, contrastcolor, cornershape, cornershorthands, counterstyle, crossfade, cssom, cursor, customproperties, cycles, declaration, declared, declaredtokens, decoration, deferredcolour, definitions, discretemoving, elementunits, emphasis, expand, families, features, flexwrap, fontface, fontpalette, fontsizeadjust, fontstyle, fontsynthesis, function, gaprules, gradient, gradientmethod, grammar, gridareas, gridlanes, gridtemplatedeclared, hyphenation, imagedeclared, imagefunction, imagetext, import, inheritedcustoms, initialletter, inspect, join, justification, language, languageprop, languageprops, late, laterandom, lateshorthand, latewhole, layerslanguage, layerstext, legacygradient, matched, math, media, motion, movingcolours, nesting, objectviewbox, palettemix, parse, parsescope, positiontry, property, pseudoselector, radius, random, readalign, readborders, readcontent, readdisplay, readelement, reader, readfilter, readimage, readimagerepeat, readimageslice, readlayers, readlength, readnames, readoffsets, readposition, readrest, readscrollbar, readshadow, readshape, readshapecommands, readsnap, readtext, readtimes, readtracks, readtransform, readwhitespace, registeredmove, relativespecified, ruleinsets, rulelists, ruletext, scheme, scrollstate, selector, shapefunc, shapeoutside, sheettext, shorthandtext, shorthandtext_grid, specified_anchor, specified_gridflex, specifiedcolours, specifiedmath, specifiedmix, stylerange, substitute, symbols, systemfonts, taint, textdeclared, textindent, textmoving, texttransform, textwrap, timestext, typedtext, urlmodifiers, urlparam, valuelength, values, variant, vendors, webkitmask, whitespacetrim, words | anchormoving, backgrounddeclared, baselines, borderimage, bordershorthand, boxshadow, calcsizemoving, clipmask, columnwrap, contentvisibility, customvalue, decode, filtertext, flexmoving, fontmoving, fontshorthand, fontstretch, fontvariations, fontweight, gapmoving, imagelanguage, individualtransforms, interactivity, keywords, maskborder, moving, movingborders, movingimages, movingoutline, opticalsizing, origins, outlineshorthand, overlay, properties, refusedtext, scripttext, shapespecified, sizes, sizetext, snap, spacingmoving, specified_align, specified_fonts, specified_gaprules, specified_gridtemplate, textshadow, token, tracksmoving, transformlist, zindexmoving |
+| `ember/internal` | **88**: alignfamily, animations, answers, applydeclaration, borderimagefamily, bordersides, cascade, colourfamily, compute, conditionreader, containerstate, contentfamily, controlparts, cornerfamily, counters, counterstyleset, customsplug, described, displayfamily, drawndecorations, dropcap, elementasked, elementcontext, elementfamily, elementmeasure, elementread, engineprop, engineprops, finishstyle, firsts, flagged, generated, gradientdraw, gridtemplatefamily, imageelement, imagefamily, imagesourcefamily, inspection, interpolate, interpolateshapes, interpolatesizes, interpolatetext, keywordfamily, layered, layersfamily, lengthfamily, linebreak, measures, mediarules, namesfamily, pathdata, plainfamily, positionfamily, registered, resolveelement, resolvefilter, resolvelength, resolveshadow, resolveshape, resolvetracks, resolvetransform, restfamily, restyler, restylereach, rotate3d, rulefamily, runningtransitions, scripted, scrollbar, scrollbarfamily, settledshares, shapemoving, sheetchange, snapfamily, stylecache, styledelement, subcache, textfamily, timesfamily, toplayer, transform3d, transitionevents, transitions, tryfallbacks, typedhints, unmatrix, varscache, whitespacefamily | agentsheets, ancestors, attributenamed, fontfacerules, pathshape, propertynames, refusedvalue, resolve, shapingfeatures, sheet, sheetof, styleattribute, svgclippath |
+| `ui/style` |  |  |
 | `ui/selector` |  |  |
-| `ui/media` |  | sizes |
+| `ui/media` |  |  |
 | `ui/font` |  |  |
 | `html` |  |  |
 

@@ -1,7 +1,10 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
+)
 
 // timed is the engine's half of a longhand of comma-separated entries that is
 // one part of a list of the computed style: list is where the element keeps
@@ -48,7 +51,7 @@ func timesProps() map[string]engineProp {
 		propTransitionTiming:   transitionTimes(func(x *ctx) *[]computed.Easing { return &x.trans.Easings }).engine(),
 		propTransitionDelay:    transitionTimes(func(x *ctx) *[]float32 { return &x.trans.Delays }).engine(),
 		propTransitionBehavior: transitionTimes(func(x *ctx) *[]bool { return &x.trans.Discrete }).engine(),
-		propAnimationName:      animationTimes(func(x *ctx) *[]specifiedAnimationName { return &x.anims.Names }).engine(),
+		propAnimationName:      animationTimes(func(x *ctx) *[]values.AnimationName { return &x.anims.Names }).engine(),
 		propAnimationDuration:  animationTimes(func(x *ctx) *[]float32 { return &x.anims.Durations }).engine(),
 		propAnimationTiming:    animationTimes(func(x *ctx) *[]computed.Easing { return &x.anims.Easings }).engine(),
 		propAnimationDelay:     animationTimes(func(x *ctx) *[]float32 { return &x.anims.Delays }).engine(),
@@ -75,7 +78,7 @@ func entryAt[T any](list []T, index int, initial T) T {
 // transitionList is the transition list of an element that sets s: an entry
 // for each property, the other lists repeated or cut to their number; none for
 // transition-property: none.
-func transitionList(s *specifiedTransitions) []computed.Transition {
+func transitionList(s *values.Transitions) []computed.Transition {
 	properties := s.Properties
 	switch {
 	case properties == nil:
@@ -100,7 +103,7 @@ func transitionList(s *specifiedTransitions) []computed.Transition {
 
 // animationList is the animation list of an element that sets s: an entry for
 // each name but none, the other lists repeated or cut to the names' number.
-func animationList(s *specifiedAnimations) []computed.Animation {
+func animationList(s *values.Animations) []computed.Animation {
 	var out []computed.Animation
 	for i, given := range s.Names {
 		if given.None {

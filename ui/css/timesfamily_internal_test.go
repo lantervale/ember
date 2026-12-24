@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // readAtParse is what a declaration reads at parse, with nothing of an element.
@@ -50,7 +51,7 @@ func TestTheTransitionAndAnimationLonghandsAreReadAtParse(t *testing.T) {
 			computed.ComposeAccumulate,
 			computed.ComposeReplace,
 		},
-		`animation-name: spin, none, "none", "two words"`: []specifiedAnimationName{
+		`animation-name: spin, none, "none", "two words"`: []values.AnimationName{
 			{Name: "spin"},
 			{None: true},
 			{Name: "none"},

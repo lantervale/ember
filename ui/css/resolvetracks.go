@@ -1,15 +1,18 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
+)
 
 // resolveTrack is one track size on the element.
-func (x *ctx) resolveTrack(s specifiedTrack) computed.Track {
+func (x *ctx) resolveTrack(s values.Track) computed.Track {
 	return computed.Track{Min: x.resolveLength(s.Min), Max: x.resolveLength(s.Max)}
 }
 
 // resolveAutoTracks is grid-auto-columns or grid-auto-rows on the element.
-func (x *ctx) resolveAutoTracks(list []specifiedTrack) []computed.Track {
+func (x *ctx) resolveAutoTracks(list []values.Track) []computed.Track {
 	out := make([]computed.Track, len(list))
 	for i, s := range list {
 		out[i] = x.resolveTrack(s)
@@ -20,7 +23,7 @@ func (x *ctx) resolveAutoTracks(list []specifiedTrack) []computed.Track {
 
 // resolveTrackList is a track list on the element: each entry's tracks
 // resolved, its count and line names as read.
-func (x *ctx) resolveTrackList(list []specifiedTrackRepeat) []computed.TrackRepeat {
+func (x *ctx) resolveTrackList(list []values.TrackRepeat) []computed.TrackRepeat {
 	if list == nil {
 		return nil
 	}
@@ -40,7 +43,7 @@ func (x *ctx) resolveTrackList(list []specifiedTrackRepeat) []computed.TrackRepe
 
 // resolveImageWidths is a border or mask image's four widths on the
 // element: a length in pixels, a percentage, or both mixed.
-func (x *ctx) resolveImageWidths(s [4]specifiedImageWidth) computed.Sides[computed.ImageWidth] {
+func (x *ctx) resolveImageWidths(s [4]values.ImageWidth) computed.Sides[computed.ImageWidth] {
 	return computed.Sides[computed.ImageWidth]{
 		Top:    x.resolveImageWidth(s[0]),
 		Right:  x.resolveImageWidth(s[1]),
@@ -57,7 +60,7 @@ func boundedTimes(n float32) float32 {
 }
 
 // resolveImageWidth is one image width on the element.
-func (x *ctx) resolveImageWidth(s specifiedImageWidth) computed.ImageWidth {
+func (x *ctx) resolveImageWidth(s values.ImageWidth) computed.ImageWidth {
 	switch {
 	case s.Auto:
 		return computed.ImageWidth{Kind: computed.WidthAuto}

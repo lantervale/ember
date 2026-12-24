@@ -4,6 +4,7 @@ package css
 import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // computedColour is a colour longhand's computed value: the colour, and
@@ -23,7 +24,7 @@ type computedColour struct {
 // CurrentColorFields, or three with auto's flag; inherit copies them from
 // the parent, and anim is how the longhand moves.
 type describedColour struct {
-	resolve func(x *ctx, s specifiedColour) computedColour
+	resolve func(x *ctx, s values.ColourValue) computedColour
 	store   func(c *computed.Computed, v computedColour)
 	inherit func(dst, src *computed.Computed)
 	anim    anim
@@ -31,7 +32,7 @@ type describedColour struct {
 
 // engine is d as the table holds it, as described.engine is.
 func (d describedColour) engine() engineProp {
-	place := func(x *ctx, s specifiedColour) {
+	place := func(x *ctx, s values.ColourValue) {
 		d.store(x.c, d.resolve(x, s))
 	}
 
@@ -39,63 +40,40 @@ func (d describedColour) engine() engineProp {
 		inherit: d.inherit,
 		anim:    d.anim,
 		place:   placing(place),
-		settle:  settlesTo[specifiedColour],
+		settle:  settlesTo[values.ColourValue],
 	}
 }
 
 // resolveColour works s out on the element: currentcolor stands for cur,
 // in a colour function too, a colour that waits for the element is
 // worked out in its used scheme and its units.
-func (x *ctx) resolveColour(s specifiedColour, cur color.Color) computedColour {
+func (x *ctx) resolveColour(s values.ColourValue, cur color.Color) computedColour {
 	switch s.Kind {
-	case colourPlain:
+	case values.ColourPlain:
 		return computedColour{c: s.Plain.Linear()}
-	case colourCurrent:
+	case values.ColourCurrent:
 		return computedColour{c: cur, current: true}
-	case colourAuto:
+	case values.ColourAuto:
 		return computedColour{auto: true}
-	case colourWritten:
+	case values.ColourWritten:
 	}
 	if s.Expr == nil {
 		return computedColour{}
 	}
-	if _, isCurrent := sideOfScheme(s.Expr, x.c.Dark).(currentExpr); isCurrent {
+	if _, isCurrent := values.SideOfScheme(s.Expr, x.c.Dark).(values.Current); isCurrent {
 		return computedColour{c: cur, current: true}
 	}
 
-	env := colourEnv{Cur: sRGBOf(cur), HasCur: true, Units: x, Dark: x.c.Dark}
+	env := values.Env{Cur: values.SRGBOf(cur), HasCur: true, Units: x, Dark: x.c.Dark}
 
 	return computedColour{c: s.Expr.Eval(env).Linear()}
-}
-
-// sideOfScheme is the expression e stands for in a scheme: the side of
-// light-dark() that scheme picks, through nested ones; e itself otherwise.
-func sideOfScheme(e colourExpr, dark bool) colourExpr {
-	for {
-		pair, isPair := e.(lightDarkExpr)
-		if !isPair {
-			return e
-		}
-		e = pair.Light
-		if dark {
-			e = pair.Dark
-		}
-	}
-}
-
-// sRGBOf is c, a linear colour, as the sRGB colour the colour functions
-// read currentcolor as.
-func sRGBOf(c color.Color) Color {
-	in := c.SRGB()
-
-	return Color{R: float64(in[0]), G: float64(in[1]), B: float64(in[2]), A: float64(c.A)}
 }
 
 // describedColor is a colour longhand stored in the field get reads,
 // currentcolor standing for the element's colour, moving as how says.
 func describedColor(get func(*computed.Computed) *color.Color, how interp[color.Color]) describedColour {
 	return describedColour{
-		resolve: func(x *ctx, s specifiedColour) computedColour {
+		resolve: func(x *ctx, s values.ColourValue) computedColour {
 			return x.resolveColour(s, x.c.Color)
 		},
 		store: func(c *computed.Computed, v computedColour) {
@@ -136,7 +114,7 @@ func describedAutoColor(
 	get func(*computed.Computed) (*color.Color, *bool),
 ) describedColour {
 	return describedColour{
-		resolve: func(x *ctx, s specifiedColour) computedColour {
+		resolve: func(x *ctx, s values.ColourValue) computedColour {
 			return x.resolveColour(s, x.c.Color)
 		},
 		store: func(c *computed.Computed, v computedColour) {
@@ -167,7 +145,7 @@ func describedAutoColor(
 func describedTextColor() describedColour {
 	get := func(c *computed.Computed) *color.Color { return &c.Color }
 	d := describedColor(get, colors)
-	d.resolve = func(x *ctx, s specifiedColour) computedColour {
+	d.resolve = func(x *ctx, s values.ColourValue) computedColour {
 		return x.resolveColour(s, x.parent.Color)
 	}
 	d.store = func(c *computed.Computed, v computedColour) {

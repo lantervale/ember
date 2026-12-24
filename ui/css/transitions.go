@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/counterstyles"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 )
 
@@ -358,7 +359,7 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 // Compute restyles root as css.Compute does, starting a transition for
 // each changed property its new style's transitions cover.
 // Nothing is done while root and its tree are clean.
-func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []Warning {
+func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.Warning {
 	t.touch()
 	t.root = root
 	dirty := dom.DirtyStyle | dom.DirtyTree | dom.DirtyState | dom.DirtyDescendant
@@ -714,7 +715,7 @@ func (t *Transitions) vanishes(n *dom.Node, a *nodeAnim, next *computed.Computed
 	if next.Display != computed.DisplayNone {
 		return false
 	}
-	tr, ok := transitionFor(next.Transitions, "display", flowOf(next))
+	tr, ok := transitionFor(next.Transitions, "display", properties.FlowOf(next))
 	if ok && tr.Discrete {
 		return false
 	}
@@ -749,7 +750,7 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 		if a != nil {
 			r = a.customs[name]
 		}
-		tr, ok := transitionFor(next.Transitions, name, flow{})
+		tr, ok := transitionFor(next.Transitions, name, properties.Flow{})
 		toCustom, toOK := next.Customs.Get(name)
 		to, toTainted := toCustom.Value, toCustom.Tainted
 		switch {
@@ -826,7 +827,7 @@ func (t *Transitions) after(n *dom.Node) *computed.Computed {
 func (t *Transitions) retarget(i int, r *run, shown, next *computed.Computed, to **computed.Computed) (*run, bool) {
 	l := &longhands[i]
 	an := &l.prop.anim
-	tr, ok := transitionFor(next.Transitions, l.name, flowOf(next))
+	tr, ok := transitionFor(next.Transitions, l.name, properties.FlowOf(next))
 	switch {
 	case r == nil && (!ok || an.kind == discrete && !tr.Discrete):
 		return nil, true
@@ -1054,10 +1055,10 @@ func clamp01f(v float32) float32 { return min(max(v, 0), 1) }
 // transitionFor finds the transition the list gives property name: the
 // last entry naming it, a shorthand of it or all, a logical name the
 // physical one it stands for, on the right under rtl.
-func transitionFor(list []computed.Transition, name string, f flow) (computed.Transition, bool) {
+func transitionFor(list []computed.Transition, name string, f properties.Flow) (computed.Transition, bool) {
 	for i := len(list) - 1; i >= 0; i-- {
-		p := physical(list[i].Property, f)
-		if p == name || p == kwAll || slices.Contains(shorthands[p], name) {
+		p := properties.Physical(list[i].Property, f)
+		if p == name || p == kwAll || slices.Contains(properties.Shorthands[p], name) {
 			return list[i], list[i].Duration+list[i].Delay > 0
 		}
 	}
@@ -1067,9 +1068,9 @@ func transitionFor(list []computed.Transition, name string, f flow) (computed.Tr
 //nolint:gochecknoglobals // derived from the longhands
 var (
 	// colorIndex is color's place in longhands.
-	colorIndex = orderIndex["color"]
+	colorIndex = properties.Index["color"]
 	// displayIndex is display's.
-	displayIndex = orderIndex[propDisplay]
+	displayIndex = properties.Index[propDisplay]
 	// moving are the places in longhands of those that transition, in
 	// their order: the discrete ones under allow-discrete.
 	moving = func() []int {
@@ -1259,7 +1260,7 @@ func (t *Transitions) MovesOnlyBy(n *dom.Node, name string) bool {
 	if anims := t.anims[n]; anims != nil && (len(anims.list) > 0 || len(anims.scripted) > 0) {
 		return false
 	}
-	i, known := orderIndex[name]
+	i, known := properties.Index[name]
 	if !known {
 		return false
 	}

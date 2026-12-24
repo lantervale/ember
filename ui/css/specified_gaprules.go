@@ -1,6 +1,10 @@
 package css
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/internal/properties"
+)
 
 // The specified forms of the gap rule shorthands, as Chrome serializes
 // them: each rule its width, style and colour in that order, but for
@@ -11,7 +15,7 @@ var _ = func() bool {
 	for _, name := range []string{shortColumnRule, shortRowRule, shortRule} {
 		specifiedForm(name, gapRuleSpecified)
 	}
-	for name := range shorthands {
+	for name := range properties.Shorthands {
 		if strings.Contains(name, "rule-inset") {
 			specifiedForm(name, ruleInsetSpecified(name))
 		}

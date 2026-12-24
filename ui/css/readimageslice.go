@@ -10,8 +10,8 @@ const kwFill = "fill"
 
 // readImageSlice reads a slice longhand: one to four numbers or
 // percentages, side by side as the sides go, and fill first or last.
-func readImageSlice(v []Component) (specifiedImageSlice, bool) {
-	var s specifiedImageSlice
+func readImageSlice(v []Component) (values.ImageSlice, bool) {
+	var s values.ImageSlice
 	var n []computed.ImageSlice
 	for _, c := range v {
 		if isWord(c, kwFill) {
@@ -21,7 +21,7 @@ func readImageSlice(v []Component) (specifiedImageSlice, bool) {
 		n = append(n, computed.ImageSlice{V: float32(c.Num), Pct: c.Kind == Percentage})
 	}
 	if len(n) == 0 || len(n) > 4 {
-		return specifiedImageSlice{}, false
+		return values.ImageSlice{}, false
 	}
 	pick := [4][4]int{{0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}}[len(n)-1]
 	s.Sides = computed.Sides[computed.ImageSlice]{Top: n[pick[0]], Right: n[pick[1]], Bottom: n[pick[2]], Left: n[pick[3]]}

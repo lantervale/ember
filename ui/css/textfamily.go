@@ -20,8 +20,8 @@ type computedFontStyle struct {
 	slant  computed.FontSlant
 }
 
-func describedFontStyle() describedFlagged[specifiedFontStyle, computedFontStyle] {
-	return describedFlagged[specifiedFontStyle, computedFontStyle]{
+func describedFontStyle() describedFlagged[values.FontStyle, computedFontStyle] {
+	return describedFlagged[values.FontStyle, computedFontStyle]{
 		resolve: (*ctx).resolveFontStyle,
 		store: func(c *computed.Computed, s computedFontStyle) {
 			c.Font.Italic = s.italic
@@ -36,7 +36,7 @@ func describedFontStyle() describedFlagged[specifiedFontStyle, computedFontStyle
 }
 
 // resolveFontStyle is font-style on the element. An oblique of 0deg is normal.
-func (x *ctx) resolveFontStyle(s specifiedFontStyle) computedFontStyle {
+func (x *ctx) resolveFontStyle(s values.FontStyle) computedFontStyle {
 	switch {
 	case s.Italic:
 		return computedFontStyle{italic: true}
@@ -106,10 +106,10 @@ type computedFill struct {
 
 // describedTextFill is -webkit-text-fill-color: a colour, or currentColor, which
 // leaves the glyphs to color, as the element's own, inherited or not.
-func describedTextFill() describedFlagged[specifiedColour, computedFill] {
-	return describedFlagged[specifiedColour, computedFill]{
-		resolve: func(x *ctx, s specifiedColour) computedFill {
-			if s.Kind == colourCurrent {
+func describedTextFill() describedFlagged[values.ColourValue, computedFill] {
+	return describedFlagged[values.ColourValue, computedFill]{
+		resolve: func(x *ctx, s values.ColourValue) computedFill {
+			if s.Kind == values.ColourCurrent {
 				return computedFill{}
 			}
 
@@ -186,9 +186,9 @@ type computedIndent struct {
 	hanging, eachLine bool
 }
 
-func describedIndent() describedFlagged[specifiedIndent, computedIndent] {
-	return describedFlagged[specifiedIndent, computedIndent]{
-		resolve: func(x *ctx, s specifiedIndent) computedIndent {
+func describedIndent() describedFlagged[values.Indent, computedIndent] {
+	return describedFlagged[values.Indent, computedIndent]{
+		resolve: func(x *ctx, s values.Indent) computedIndent {
 			return computedIndent{
 				length:   x.resolveLength(s.Length),
 				hanging:  s.Hanging,
@@ -216,9 +216,9 @@ type computedVertical struct {
 	shift computed.Length
 }
 
-func describedVerticalAlign() describedFlagged[specifiedVertical, computedVertical] {
-	return describedFlagged[specifiedVertical, computedVertical]{
-		resolve: func(x *ctx, s specifiedVertical) computedVertical {
+func describedVerticalAlign() describedFlagged[values.Vertical, computedVertical] {
+	return describedFlagged[values.Vertical, computedVertical]{
+		resolve: func(x *ctx, s values.Vertical) computedVertical {
 			if s.Align != computed.AlignLength {
 				return computedVertical{align: s.Align}
 			}

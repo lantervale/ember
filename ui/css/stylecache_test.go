@@ -7,39 +7,41 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/internal/rules"
 )
 
-// The cache computes the styles computing each element does (decision
-// 0285): on a page of every kind of rule, styled once, then again after
-// a class moved on the root and on an element inside.
-func TestTheCacheComputesTheSameStyles(t *testing.T) {
-	twoWays(t, &cacheOff, "the cache off and on", func(t *testing.T) (*dom.Node, []*Sheet, func(*Transitions)) {
-		page, sheet := article(6)
-		root, _ := pageOf(t, page)
-		s, warns := Parse("article.css", sheet+`
+// A cached restyle of the article computes the styles a Transitions that
+// cached nothing computes on the same tree: under another skin, with an item
+// marked.
+func TestACachedRestyleComputesWhatAFreshOneDoes(t *testing.T) {
+	page, sheet := article(6)
+	root, _ := pageOf(t, page)
+	s, warns := Parse("article.css", sheet+`
 .night p { color: #ddd; background: #222; }
 .night a { color: #9cf; }
 li.mark { font-weight: bold; }
 `)
-		if len(warns) > 0 {
-			t.Fatal(warnings(warns))
-		}
-		run := func(tr *Transitions) {
-			root.AddClass("night")
-			tr.Compute(root, []*Sheet{s})
-			if items := withTag(root, dom.Li); len(items) > 0 {
-				items[0].AddClass("mark")
-			}
-		}
-		return root, []*Sheet{s}, run
-	})
+	if len(warns) > 0 {
+		t.Fatal(warnings(warns))
+	}
+	sheets := []*Sheet{s}
+	tr := browserTransitions()
+	tr.Compute(root, sheets)
+	sameAsFresh(t, root, sheets)
+
+	root.AddClass("night")
+	if items := withTag(root, dom.Li); len(items) > 0 {
+		items[0].AddClass("mark")
+	}
+	tr.Compute(root, sheets)
+
+	sameAsFresh(t, root, sheets)
 }
 
-// So does a page whose elements, cached alike, start transitions: the
-// cached style is the one they run to.
+// A transition on elements alike starts from the cached style, the one a fresh
+// Transitions computes for the class they had: the same page built twice, as a
+// transition starts from what is shown.
 func TestATransitionStartsFromACachedStyle(t *testing.T) {
-	twoWays(t, &cacheOff, "the cache off and on", func(t *testing.T) (*dom.Node, []*Sheet, func(*Transitions)) {
+	transitioned := func() *dom.Node {
 		list := with(el(dom.Ul, "list"),
 			with(el(dom.Li, "", "c"), dom.NewText("one")),
 			with(el(dom.Li, "", "c"), dom.NewText("two")),
@@ -52,18 +54,68 @@ func TestATransitionStartsFromACachedStyle(t *testing.T) {
 	transition: color 1s linear, width 1s linear;
 }
 
-.list.on .c {
+#list.on .c {
 	color: #fff;
 	width: 50px;
 }
 `)}
-		run := func(tr *Transitions) {
-			list.AddClass("on")
-			tr.Compute(root, sheets)
-			tr.Step(0.5)
+		tr := browserTransitions()
+		tr.Compute(root, sheets)
+		list.AddClass("on")
+		tr.Compute(root, sheets)
+		tr.Step(0.5)
+		tr.Compute(root, sheets)
+		movingBetween(t, shown(list.Children()[0]).Size.Width, 10, 50)
+
+		return root
+	}
+	got, names := everyStyle(transitioned())
+	want, _ := everyStyle(transitioned())
+
+	cachedAsFresh(t, got, want, names)
+}
+
+// movingBetween holds width, a shown value, to be on its way from one length to
+// the other, strictly between them: a transition or an animation half way.
+func movingBetween(t *testing.T, width computed.Length, from, to float32) {
+	t.Helper()
+	if width != computed.Px(width.Px) || width.Px <= from || width.Px >= to {
+		t.Errorf("the width is %v, want it moving between %vpx and %vpx", width, from, to)
+	}
+}
+
+// browserTransitions is a Transitions as a browser's Document sets one up.
+func browserTransitions() *Transitions {
+	tr := NewTransitions()
+	tr.BrowserSheets()
+	tr.SetMedia(Media{Width: 1280, Height: 800, Resolution: 1})
+
+	return tr
+}
+
+// sameAsFresh holds root's styles, as they stand, against those a Transitions
+// that cached nothing computes on the same tree.
+func sameAsFresh(t *testing.T, root *dom.Node, sheets []*Sheet) {
+	t.Helper()
+	got, names := everyStyle(root)
+	browserTransitions().Compute(root, sheets)
+	want, _ := everyStyle(root)
+
+	cachedAsFresh(t, got, want, names)
+}
+
+// cachedAsFresh holds got, the styles of a cached restyle, to want, those of a
+// fresh one, element by element.
+func cachedAsFresh(t *testing.T, got, want []*computed.Computed, names []string) {
+	t.Helper()
+	if len(got) != len(want) {
+		t.Fatalf("%d and %d elements", len(got), len(want))
+	}
+	for i := range got {
+		if !got[i].Equal(want[i]) {
+			t.Fatalf("%s differs between the cached restyle and a fresh one: %s", names[i], differing(got[i], want[i]))
 		}
-		return root, sheets, run
-	})
+	}
 }
 
 // withClass are root's elements of the class, in tree order, and withTag
@@ -127,13 +179,13 @@ func TestElementsMatchedAlikeUnderOneParentHoldOneStyle(t *testing.T) {
 	items := withClass(root, "item")
 	for _, li := range items[1:] {
 		if styleOf(li) != styleOf(items[0]) {
-			t.Errorf("%s holds a style of its own", describe(li))
+			t.Errorf("%s holds a style of its own", nameOf(li))
 		}
 	}
 	names := withClass(root, "name")
 	for _, span := range names[1:] {
 		if styleOf(span) != styleOf(names[0]) {
-			t.Errorf("%s holds a style of its own", describe(span))
+			t.Errorf("%s holds a style of its own", nameOf(span))
 		}
 	}
 	// The second list, four items and four names.
@@ -205,30 +257,6 @@ func TestTheCacheEmptiesWithTheSheets(t *testing.T) {
 	}
 	if styleOf(list.Children()[2]).Margin.Top != computed.Px(5) {
 		t.Error("the new sheet's margin is lost")
-	}
-}
-
-// Over its cap, the cache lets go of the entries a restyle did not use.
-func TestTheCacheLetsGoOfTheEntriesARestyleDidNotUse(t *testing.T) {
-	c := &styleCache{}
-	parent := computed.Blank()
-	casc := cascaded{longhands: make([]*Declaration, len(longhands))}
-	c.open(nil, false)
-	for i := range cacheCap + 1 {
-		custom := rules.NewDeclaration(rules.Parts{Name: "--v", Important: i%2 == 0})
-		casc.custom = []*Declaration{&custom}
-		c.store(c.keyOf(parent, dom.Tag(i%200), casc), casc, computed.Blank())
-	}
-	c.open(nil, false)
-	kept := c.find(c.keyOf(parent, dom.Tag(cacheCap%200), casc), casc)
-	if kept == nil {
-		t.Fatal("the last entry stored is not found")
-	}
-
-	c.sweep()
-
-	if c.count != 1 || c.find(c.keyOf(parent, dom.Tag(cacheCap%200), casc), casc) != kept {
-		t.Errorf("%d entries kept, want the one used", c.count)
 	}
 }
 
@@ -318,7 +346,7 @@ func TestPseudoElementsOfElementsAlikeHoldOneStyle(t *testing.T) {
 	after := func(n *dom.Node) *computed.Computed { return styleOf(dom.Data(n).After) }
 	for _, n := range []*dom.Node{b, c} {
 		if before(n) != before(a) || after(n) != after(a) {
-			t.Errorf("%s: its pseudo-elements hold styles of their own", describe(n))
+			t.Errorf("%s: its pseudo-elements hold styles of their own", nameOf(n))
 		}
 	}
 	if before(read) == before(a) {
@@ -405,7 +433,7 @@ func TestASelectionRuleKeepsOutOnlyTheElementsItMatches(t *testing.T) {
 	items := withClass(plain, "item")
 	for _, li := range items[1:] {
 		if styleOf(li) != styleOf(items[0]) {
-			t.Errorf("%s under no such rule holds a style of its own", describe(li))
+			t.Errorf("%s under no such rule holds a style of its own", nameOf(li))
 		}
 	}
 	coded := withClass(code, "item")

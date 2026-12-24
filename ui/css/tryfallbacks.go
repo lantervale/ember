@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 )
 
@@ -64,10 +65,10 @@ func (r *restyler) tries(x *ctx, c *computed.Computed, casc cascaded, root bool)
 			decls := rule.Declarations()
 			for i := range decls {
 				d := &decls[i]
-				for _, name := range longhandsOf(d.Name()) {
+				for _, name := range properties.Longhands(d.Name()) {
 					name = casc.flow.Place(name, d)
-					if w := long[orderIndex[name]]; w == nil || !w.Important() {
-						long[orderIndex[name]] = d
+					if w := long[properties.Index[name]]; w == nil || !w.Important() {
+						long[properties.Index[name]] = d
 					}
 				}
 			}

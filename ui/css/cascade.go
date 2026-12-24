@@ -322,7 +322,7 @@ func newIndex(s *rules.Sheet) any {
 		}
 		x.indexScope(&r.Rule, ri)
 		for _, d := range r.Declarations() {
-			p, ok := knownProperties[d.Name()]
+			p, ok := properties.Known[d.Name()]
 			if ok && p.Inherited || !d.MayInherit() {
 				continue
 			}
@@ -341,11 +341,11 @@ func (x *index) inheritFrom(name string) {
 	switch {
 	case strings.HasPrefix(name, "--"):
 	case long:
-		if !knownProperties[name].Inherited && !slices.Contains(x.inherited, name) {
+		if !properties.Known[name].Inherited && !slices.Contains(x.inherited, name) {
 			x.inherited = append(x.inherited, name)
 		}
-	case shorthands[name] != nil:
-		for _, long := range shorthands[name] {
+	case properties.Shorthands[name] != nil:
+		for _, long := range properties.Shorthands[name] {
 			x.inheritFrom(long)
 		}
 	default:
@@ -636,7 +636,7 @@ type cascaded struct {
 	custom    []*rules.Declaration
 	// flow is the element's writing-mode and direction: its logical
 	// declarations stand for the physical longhands they give.
-	flow flow
+	flow properties.Flow
 }
 
 // cascade puts each longhand's winner at its place in order, under a
@@ -649,14 +649,14 @@ func (m *matcher) cascade(list []applied, parent *computed.Computed) cascaded {
 // declarations of the properties it doesn't take.
 func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Computed) cascaded {
 	if m.long == nil {
-		m.long = make([]*rules.Declaration, len(order))
+		m.long = make([]*rules.Declaration, len(properties.Order))
 	}
 	clear(m.long)
 	if m.at == nil {
-		m.at = make([]int, len(order))
+		m.at = make([]int, len(properties.Order))
 	}
 	m.custom = m.custom[:0]
-	f := flow{Mode: writingModeIn(list, parent.Mode), RTL: directionIn(list, parent.Dir) == computed.RTL}
+	f := properties.Flow{Mode: writingModeIn(list, parent.Mode), RTL: directionIn(list, parent.Dir) == computed.RTL}
 	reverts := false
 	for k, a := range list {
 		d := a.decl
@@ -665,24 +665,24 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 			continue
 		}
 		reverts = reverts || d.Keyword().RollsBack()
-		if long, ok := shorthands[d.Name()]; ok {
+		if long, ok := properties.Shorthands[d.Name()]; ok {
 			for _, l := range long {
 				l = f.Place(l, d)
 				if pseudo == "" || properties.TakesProperty(pseudo, l) {
-					m.long[orderIndex[l]], m.at[orderIndex[l]] = d, k
+					m.long[properties.Index[l]], m.at[properties.Index[l]] = d, k
 				}
 			}
 			continue
 		}
 		name := f.Place(d.Name(), d)
 		if pseudo == "" || properties.TakesProperty(pseudo, name) {
-			m.long[orderIndex[name]], m.at[orderIndex[name]] = d, k
+			m.long[properties.Index[name]], m.at[properties.Index[name]] = d, k
 		}
 	}
 	if reverts {
 		for i, d := range m.long {
 			if d != nil && d.Keyword().RollsBack() {
-				m.long[i] = rolledBack(list, m.at[i], order[i])
+				m.long[i] = rolledBack(list, m.at[i], properties.Order[i])
 			}
 		}
 	}
@@ -759,12 +759,12 @@ func survives(a, b applied) bool {
 }
 
 func setsLonghand(d *rules.Declaration, name string) bool {
-	return d.Name() == name || slices.Contains(shorthands[d.Name()], name)
+	return d.Name() == name || slices.Contains(properties.Shorthands[d.Name()], name)
 }
 
 // declared reports whether the last cascade has a declaration of the
 // longhand name.
-func (m *matcher) declared(name string) bool { return m.long[orderIndex[name]] != nil }
+func (m *matcher) declared(name string) bool { return m.long[properties.Index[name]] != nil }
 
 // layerRanks gives the cascade layers of sheets their depths, sheet by
 // sheet in the order of Sheet.layers: 1 for the layer that wins over the

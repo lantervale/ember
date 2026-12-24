@@ -50,7 +50,7 @@ func TestAListLonghandReadThroughVariablesIsLateAtParse(t *testing.T) {
 	t.Parallel()
 
 	for name, values := range listLonghands {
-		require.NotNil(t, bothHalves[name].late, name)
+		require.NotNil(t, languageProps[name].late, name)
 		d := declaration(t, name+": var(--l)")
 		assert.NotNil(t, d.Late(), name)
 		_, read := d.Specified()

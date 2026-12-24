@@ -3,6 +3,7 @@ package css
 import (
 	"strings"
 
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/ui/style"
 )
 
@@ -10,7 +11,7 @@ import (
 // through variables: on an element, v is substituted as a longhand's is
 // (lateOf), split between the longhands, and each reads its share.
 func lateShorthand(name, written string, v []Component) *style.Late[shares] {
-	longhands := shorthands[name]
+	longhands := properties.Shorthands[name]
 	read := func(substituted []Component) (shares, bool) {
 		written, err := expand(name, substituted)
 		if err != nil {
@@ -67,7 +68,7 @@ func sideReadingAsLike(longhands []string, written map[string][]Component, longh
 var sideless = func() map[string]string {
 	sides := strings.NewReplacer("top", "", "right", "", "bottom", "", "left", "")
 	names := map[string]string{}
-	for name := range knownProperties {
+	for name := range properties.Known {
 		ofSide := sides.Replace(name)
 		if ofSide != name {
 			names[name] = ofSide

@@ -1,6 +1,9 @@
 package css
 
-import "github.com/lantervale/ember/internal/rules"
+import (
+	"github.com/lantervale/ember/internal/properties"
+	"github.com/lantervale/ember/internal/rules"
+)
 
 // readBack is an element whose declarations are read back as the tokens of their
 // values: the inspector writes them, and a try tactic turns them. No style is
@@ -110,6 +113,6 @@ func (x *readBack) fromStyle(name string, v []Component) string {
 // read on each element: it takes what they read as whether they read or not,
 // since the grammar's check keeps a value that reads as nothing from the table.
 func (x *readBack) placeRead(name string, v []Component) {
-	specified, _ := longhandLanguages[orderIndex[name]].read(v)
+	specified, _ := longhandLanguages[properties.Index[name]].read(v)
 	x.place(name, specified)
 }

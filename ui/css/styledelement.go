@@ -4,6 +4,7 @@ package css
 import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // StyledElement is an element as the last Compute of a Transitions styled it: what
@@ -49,7 +50,7 @@ func (e StyledElement) inspectedPseudo(pseudo string) *inspectedElement {
 // movingStyle is the style it shows while a transition or an animation of it moves
 // the longhand name, false while none does.
 func (e StyledElement) movingStyle(name string) (*computed.Computed, bool) {
-	place, known := orderIndex[name]
+	place, known := properties.Index[name]
 	if !known || !e.t.moving(e.n, place) {
 		return nil, false
 	}
