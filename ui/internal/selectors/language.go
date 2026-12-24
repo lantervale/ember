@@ -3,7 +3,7 @@ package selectors
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // Language is e's language: the lang attribute of e or of the nearest

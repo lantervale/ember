@@ -1,6 +1,6 @@
 package conditions
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // Axes are the axes a container answers size queries on, or those a
 // condition's size features read.

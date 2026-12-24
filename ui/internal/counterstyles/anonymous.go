@@ -4,7 +4,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // AnonymousPrefix begins the name of every style kept by KeepAnonymous, and of

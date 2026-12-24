@@ -1,8 +1,8 @@
 package layout
 
 import (
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // flowAmong has the lines of n take the room the floats of ctx leave them, at the width

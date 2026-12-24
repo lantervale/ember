@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // resolveTrack is one track size on the element.
 func (x *ctx) resolveTrack(s specifiedTrack) computed.Track {

@@ -6,10 +6,10 @@ import (
 	"github.com/rivo/uniseg"
 
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/emojinames"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // A text field with a data-shortcodes attribute, an ember extension as

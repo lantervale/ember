@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // The two halves of WhiteSpace, white-space-collapse and text-wrap-mode,
 // described in three parts: each read as its half (readwhitespace.go),

@@ -3,7 +3,7 @@ package css //nolint:testpackage // reads the restyle count
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // sameStyles reports the first element of a whose style differs from the

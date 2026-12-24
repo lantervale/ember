@@ -3,7 +3,7 @@ package css //nolint:testpackage // benchmarks with the package's unexported tes
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 const cardRules = `

@@ -3,7 +3,7 @@ package css //nolint:testpackage // reads the restyle count
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // rowsPage is a page of a list of n rows, each a div holding two spans.

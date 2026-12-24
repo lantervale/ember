@@ -3,7 +3,7 @@
 // text.
 package counterstyles
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 const decimal = "decimal"
 

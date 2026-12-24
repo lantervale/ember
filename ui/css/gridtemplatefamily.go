@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // computedTemplate is grid-template-columns or -rows as the computed style
 // keeps it: its tracks, or a subgrid's line names, and whether it is a subgrid.

@@ -1,6 +1,6 @@
 package selectors
 
-import "github.com/lantervale/ember/ui/internal/dom"
+import "github.com/lantervale/ember/internal/dom"
 
 // Compound is a compound selector: a type (TextTag for any) with ids,
 // classes, attributes and pseudo-classes, all of which must match.

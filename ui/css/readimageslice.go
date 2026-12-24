@@ -1,6 +1,6 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 const kwFill = "fill"
 

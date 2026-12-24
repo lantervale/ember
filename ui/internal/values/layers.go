@@ -1,6 +1,6 @@
 package values
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // LayerSize is a layer of background-size or mask-size as declared: cover,
 // contain, or a width and a height, auto where it says nothing.

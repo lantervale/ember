@@ -12,7 +12,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // Dim is a length, percentage, number, angle or flex value as a sum of
