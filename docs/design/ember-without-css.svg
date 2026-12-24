@@ -316,8 +316,8 @@
 <text class="small ink" x="82" y="2095">The game’s rename, beside the cut</text>
 <line class="rule" x1="40" x2="720" y1="2114" y2="2114"/>
 <text class="small quiet" x="40" y="2130">Apart, not the cut</text>
-<rect class="todo" x="48" y="2140" width="14" height="14" rx="7"/>
-<text class="small ink" x="82" y="2151">The kit’s 126 text rules (wait for Merlin’s word on a typed variable)</text>
+<rect class="yes" x="48" y="2140" width="14" height="14" rx="7"/>
+<text class="small ink" x="82" y="2151">The kit’s 126 text rules (wait for Merlin’s word on a typed variable and a typed sum)</text>
 <rect class="todo" x="48" y="2166" width="14" height="14" rx="7"/>
 <text class="small ink" x="82" y="2177">The html and kit moves</text>
 </g>
