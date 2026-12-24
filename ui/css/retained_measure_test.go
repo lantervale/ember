@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/testpages"
 )
 
 // retainedMeasure is what a page's elements keep for their styles once a
@@ -185,8 +186,8 @@ func (m retainedMeasure) report(b *testing.B) {
 // BenchmarkRetainedArticle measures what the article page keeps for its
 // styles; its metrics, not its time, are the point.
 func BenchmarkRetainedArticle(b *testing.B) {
-	page, sheet := article(60)
-	root, _ := pageOf(b, page)
+	page, sheet := testpages.Article(60)
+	root, _ := testpages.Built(b, page)
 	s, warns := Parse("article.css", sheet)
 	if len(warns) > 0 {
 		b.Fatal(warnings(warns))

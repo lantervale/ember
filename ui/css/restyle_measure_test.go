@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
+	"github.com/lantervale/ember/internal/testpages"
 )
 
 // styleMeasure is what a page's elements ask of a restyle (decision
@@ -178,8 +179,8 @@ func (m styleMeasure) report(b *testing.B) {
 // BenchmarkMeasureArticle measures what the article page's elements ask
 // of a restyle; its metrics, not its time, are the point.
 func BenchmarkMeasureArticle(b *testing.B) {
-	page, sheet := article(60)
-	root, _ := pageOf(b, page)
+	page, sheet := testpages.Article(60)
+	root, _ := testpages.Built(b, page)
 	s, warns := Parse("article.css", sheet)
 	if len(warns) > 0 {
 		b.Fatal(warnings(warns))

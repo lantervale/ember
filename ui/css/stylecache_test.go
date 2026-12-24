@@ -7,14 +7,15 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/testpages"
 )
 
 // A cached restyle of the article computes the styles a Transitions that
 // cached nothing computes on the same tree: under another skin, with an item
 // marked.
 func TestACachedRestyleComputesWhatAFreshOneDoes(t *testing.T) {
-	page, sheet := article(6)
-	root, _ := pageOf(t, page)
+	page, sheet := testpages.Article(6)
+	root, _ := testpages.Built(t, page)
 	s, warns := Parse("article.css", sheet+`
 .night p { color: #ddd; background: #222; }
 .night a { color: #9cf; }
