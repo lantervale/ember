@@ -70,10 +70,9 @@ func ruleStyle(get func(*computed.Computed) *computed.BorderStyle) prop {
 		return styles.read([]Component{firstRuleValue(v)})
 	}
 
-	p := describedKeyword(get).lateProp(reads(readFirst).writtenAs(styles.write))
-	p.anim.text = keywordText(get, borderStyles)
+	first := reads(readFirst).writtenAs(styles.write).movingAs(styles.moving)
 
-	return p
+	return describedKeyword(get).lateProp(first)
 }
 
 // ruleWidthList is a gap rule's width longhand: its first value described as
