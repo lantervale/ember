@@ -50,3 +50,8 @@ type SizeValue interface {
 func Width[V SizeValue](value V) Declaration {
 	return declare[Size]("width", value)
 }
+
+// Height is Width down the page.
+func Height[V SizeValue](value V) Declaration {
+	return declare[Size]("height", value)
+}
