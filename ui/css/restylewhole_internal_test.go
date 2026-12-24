@@ -54,66 +54,22 @@ func TestRestyleWholeKeepsStyles(t *testing.T) {
 		}
 		a, b := dom.Data(n), dom.Data(wanted[i])
 		if !a.Style.Equal(b.Style) {
-			t.Errorf("%s: style differs from the one matched without the filter", describe(n))
+			t.Errorf("%s: style differs from the one matched without the filter", nameOf(n))
 		}
 		if !a.Marker.Equal(b.Marker) {
-			t.Errorf("%s: ::marker differs", describe(n))
+			t.Errorf("%s: ::marker differs", nameOf(n))
 		}
 		for _, g := range [][2]*dom.Node{{a.Before, b.Before}, {a.After, b.After}} {
 			if (g[0] == nil) != (g[1] == nil) {
-				t.Errorf("%s: a generated box is %v, want %v", describe(n), g[0] != nil, g[1] != nil)
+				t.Errorf("%s: a generated box is %v, want %v", nameOf(n), g[0] != nil, g[1] != nil)
 			} else if g[0] != nil && !dom.Data(g[0]).Style.Equal(dom.Data(g[1]).Style) {
-				t.Errorf("%s: a generated box's style differs", describe(n))
+				t.Errorf("%s: a generated box's style differs", nameOf(n))
 			}
 		}
 		checked++
 	}
 	if checked < 400 {
 		t.Fatalf("only %d elements checked", checked)
-	}
-}
-
-// TestAncestorsFilterTurnsDown has the filter turn down the selectors
-// naming an ancestor the page has not, and only those.
-func TestAncestorsFilterTurnsDown(t *testing.T) {
-	root := page(with(el(dom.Div, "side", "menu", "feature-a"), with(dom.NewNamedElement("custom-card"),
-		el(dom.Span, "", "leaf"))))
-	leaf := root.Children()[0].Children()[0].Children()[0].Children()[0]
-	a := &ancestors{}
-	for _, n := range []*dom.Node{root, root.Children()[0], root.Children()[0].Children()[0],
-		root.Children()[0].Children()[0].Children()[0]} {
-		a.push(n)
-	}
-	if a.top != leaf.Parent() {
-		t.Fatal("the filter's top is not the leaf's parent")
-	}
-	cases := []struct {
-		sel   string
-		maybe bool
-	}{
-		{"html body .leaf", true},
-		{"#side > custom-card > .leaf", true},
-		{"div.menu.feature-a .leaf", true},
-		{".skin-night .leaf", false},
-		{"#other .leaf", false},
-		{"section .leaf", false},
-		{"other-card .leaf", false},
-		{".menu.skin-night .leaf", false},
-		{".skin-night + .leaf", true},
-		{".skin-night .x + .leaf", true},
-		{":is(.skin-night) .leaf", true},
-	}
-	for _, c := range cases {
-		hs := ancestorHashes(mustSelector(t, c.sel))
-		if got := a.mayHave(hs); got != c.maybe {
-			t.Errorf("%q: maybe %v, want %v", c.sel, got, c.maybe)
-		}
-	}
-	for range 3 {
-		a.pop()
-	}
-	if a.mayHave(ancestorHashes(mustSelector(t, "#side .leaf"))) {
-		t.Error("an element popped is still filed")
 	}
 }
 

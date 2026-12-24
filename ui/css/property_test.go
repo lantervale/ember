@@ -28,16 +28,15 @@ func TestAnInvalidPropertyRuleIsDropped(t *testing.T) {
 	}
 }
 
-// holdsForMedium says which media query lists hold for m, asked as a sheet's
-// @media rule is.
-func holdsForMedium(m Media) func(*conditions.List) bool {
-	return func(l *conditions.List) bool { return (MediaQueries{list: l}).Hold(m) }
+// holdsNoMedium reports whether a media list holds with no medium at all.
+func holdsNoMedium(l *conditions.List) bool {
+	return (MediaQueries{list: l}).Hold(Media{})
 }
 
 func TestTheLastPropertyRuleOfANameWins(t *testing.T) {
 	s := sheet(t, `@property --a { syntax: "<length>"; inherits: false; initial-value: 1px; }
 @property --a { syntax: "<number>"; inherits: true; initial-value: 2; }`)
-	g := newRegistry([]*Sheet{s}, nil, holdsForMedium(Media{}))
+	g := newRegistry([]*Sheet{s}, nil, holdsNoMedium)
 	if r := g.get("--a"); r == nil || r.initial != "2" || !r.inherits {
 		t.Fatalf("--a registered as %+v, want the second rule", r)
 	}

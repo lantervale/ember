@@ -127,13 +127,13 @@ func TestElementsMatchedAlikeUnderOneParentHoldOneStyle(t *testing.T) {
 	items := withClass(root, "item")
 	for _, li := range items[1:] {
 		if styleOf(li) != styleOf(items[0]) {
-			t.Errorf("%s holds a style of its own", describe(li))
+			t.Errorf("%s holds a style of its own", nameOf(li))
 		}
 	}
 	names := withClass(root, "name")
 	for _, span := range names[1:] {
 		if styleOf(span) != styleOf(names[0]) {
-			t.Errorf("%s holds a style of its own", describe(span))
+			t.Errorf("%s holds a style of its own", nameOf(span))
 		}
 	}
 	// The second list, four items and four names.
@@ -318,7 +318,7 @@ func TestPseudoElementsOfElementsAlikeHoldOneStyle(t *testing.T) {
 	after := func(n *dom.Node) *computed.Computed { return styleOf(dom.Data(n).After) }
 	for _, n := range []*dom.Node{b, c} {
 		if before(n) != before(a) || after(n) != after(a) {
-			t.Errorf("%s: its pseudo-elements hold styles of their own", describe(n))
+			t.Errorf("%s: its pseudo-elements hold styles of their own", nameOf(n))
 		}
 	}
 	if before(read) == before(a) {
@@ -405,7 +405,7 @@ func TestASelectionRuleKeepsOutOnlyTheElementsItMatches(t *testing.T) {
 	items := withClass(plain, "item")
 	for _, li := range items[1:] {
 		if styleOf(li) != styleOf(items[0]) {
-			t.Errorf("%s under no such rule holds a style of its own", describe(li))
+			t.Errorf("%s under no such rule holds a style of its own", nameOf(li))
 		}
 	}
 	coded := withClass(code, "item")

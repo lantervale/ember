@@ -47,13 +47,13 @@ func TestACustomPropertyWrittenPlainKeepsItsTextOnTheDeclaration(t *testing.T) {
 	}
 	for _, n := range []*dom.Node{one, two} {
 		if v := customTextOf(styleOf(n), "--x"); v != "1px solid red" {
-			t.Errorf("%s: --x is %q", describe(n), v)
+			t.Errorf("%s: --x is %q", nameOf(n), v)
 		}
 		if v := customTextOf(styleOf(n), "--y"); v != "1px solid red" {
-			t.Errorf("%s: --y is %q", describe(n), v)
+			t.Errorf("%s: --y is %q", nameOf(n), v)
 		}
 		if styleOf(n).BorderWidth.Top != 1 || styleOf(n).BorderColor.Top != hex("#f00") {
-			t.Errorf("%s: the border does not read the custom properties", describe(n))
+			t.Errorf("%s: the border does not read the custom properties", nameOf(n))
 		}
 	}
 }
@@ -78,7 +78,7 @@ func TestAStyleAttributeIsParsedOnceForItsText(t *testing.T) {
 	}
 	for _, n := range []*dom.Node{one, two} {
 		if styleOf(n).Color != hex("#0f0") {
-			t.Errorf("%s: the style attribute is not read", describe(n))
+			t.Errorf("%s: the style attribute is not read", nameOf(n))
 		}
 	}
 
@@ -311,7 +311,7 @@ func TestElementsHoldingOneMapShareTheirSubstitutedValues(t *testing.T) {
 	for _, n := range []*dom.Node{a, b, read} {
 		pad, width := styleOf(n).Padding, styleOf(n).Size.Width
 		if pad.Top != computed.Px(4) || pad.Left != computed.Px(1) || width != computed.Px(4) {
-			t.Errorf("%s: padding %v, width %v", describe(n), pad, width)
+			t.Errorf("%s: padding %v, width %v", nameOf(n), pad, width)
 		}
 	}
 	if styleOf(other).Padding.Top != computed.Px(6) || styleOf(other).Size.Width != computed.Px(6) {

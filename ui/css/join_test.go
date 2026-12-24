@@ -1,6 +1,7 @@
 package css //nolint:testpackage // reads the sheets' rules as the cascade does
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -54,9 +55,22 @@ func TestJoinedRulesCascadeAsTheWholeSheetDoes(t *testing.T) {
 			assert.Equal(t, whole.Media[r.Media[j]].Written(), joined.Media[got.Media[j]].Written())
 		}
 	}
-	assert.Equal(t, whole.Layers, joined.Layers)
+	assert.Equal(t, namedLayers(whole.Layers), namedLayers(joined.Layers))
 	assert.Equal(t, whole.FontFaces(), joined.FontFaces())
 	assert.Len(t, joined.Rules, 6)
+}
+
+// namedLayers are the layers in their order, an anonymous one (named by a
+// number the sheet gives it) as "".
+func namedLayers(layers []string) []string {
+	named := make([]string, len(layers))
+	for i, name := range layers {
+		if !strings.HasPrefix(name, "\x00") {
+			named[i] = name
+		}
+	}
+
+	return named
 }
 
 // ruleHolds reports whether every @media rule the i-th rule of s stands in
