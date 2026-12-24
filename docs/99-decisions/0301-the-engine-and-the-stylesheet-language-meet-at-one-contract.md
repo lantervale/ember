@@ -19,7 +19,7 @@ Decision 0299 has the engine style an element without the CSS language. Four thi
 | `registrar` | `property.go` | the sheets, the medium or a script's definitions change (`transitions.go`, `registered.go`, `restyler.go`) | no property is registered | on `main` |
 | `styleReader` | `parse.go` | an element with a `style` attribute is styled or inspected (`restyler.go`, `inspection.go`) | the attribute says nothing | #1159 |
 | `tryTurner` | `positiontry.go` | the fallback positions of an element are worked out (`tryfallbacks.go`) | a fallback that turns its values is left out | on `main` |
-| `imageWriter` | `imagetext.go` | an image is computed | no text is kept | engine-render's, to come |
+| `imageWriter` | `imagelanguage.go` | an image is computed (`imagefamily.go`, `imagesourcefamily.go`) | no text is kept | #1198 |
 
 A fallback position (`position-try-fallbacks`) says where a box goes when it does not fit, and a tactic in it, such as `flip-block`, turns the box's values round: `top` becomes `bottom`.
 
@@ -32,6 +32,20 @@ The files are those of `ui/css` today. At the cut the engine's go to a package u
 **The language asks an element through questions** (`answers`, and `imageElement` for an image): its units, its scheme, a custom property, an attribute, its place among its siblings. The element notes what was asked, so a style that read an answer of its own is shared with no other element.
 
 **Reading a value back**, for the inspector or a tactic, goes through one type, `elementRead` (#1174). It places a value in the element's style and gives the result. The engine's working context stays private.
+
+**The contract is these 38 names of the engine, and no other.** A test compares them with what the language names in the code: one more is a widening of the border and is agreed here first, one that is gone leaves the table. A method is written after its type; the methods of an interface count with it.
+
+| Group | Names the language uses | For |
+| --- | --- | --- |
+| The plugs (5) | `customsWorkerPlug`, `registrarPlug`, `styleReaderPlug`, `tryTurnerPlug`, `imageWriterPlug` | set the language's own |
+| What the plugs exchange (4) | `fontDeclarations`, `fontReads`, `registeredProperties`, `shares` | the font a custom property reads, the registered properties, a late shorthand's parts |
+| The questions (2) | `answers`, `imageElement` | what a value asks of its element |
+| The read of a value (10) | `elementRead` and its `style`, `units`, `place`, `longhandOf`, `settledLate`, `lineCount`, `snappedWidth`; `blankElement`, `heldValue` | place a value and read what it computed to |
+| A styled element (7) | `StyledElement` and its `styled`, `style`, `applying`, `inspected`, `inspectedPseudo`, `movingStyle` | what the inspector is handed in place of a node |
+| Its inspection (7) | `inspectedElement` and its `read`, `declaration`, `inheritsFrom`, `ownInitial`, `inTopLayer`; `found` | the cascade of that element, worked out again |
+| The style engine (3) | `Transitions` and its `redefine`; `takesPart` | what a script registers, and whether a longhand takes part in animations |
+
+These are the names of today. At the cut they are exported from a package under `ember/internal`. Types and functions of the packages the language may import (0299) are not listed: they are plain values, not a border.
 
 None of these names is part of ember's public API.
 
