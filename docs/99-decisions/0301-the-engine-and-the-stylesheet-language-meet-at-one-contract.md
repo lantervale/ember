@@ -11,7 +11,7 @@ Decision 0299 has the engine style an element without the CSS language. Some of 
 
 ## Decision
 
-- **The language imports the engine, never the reverse.** Where the engine needs the language, it declares a small interface with an answer of its own that does nothing, and the language plugs itself in as the program starts. There are four:
+- **The language imports the engine, never the reverse.** Where the engine needs the language, it declares a small interface with an answer of its own that does nothing, and the language plugs itself in as the program starts. There are five:
 
 | Plug | What the engine asks | Without the language |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ Decision 0299 has the engine style an element without the CSS language. Some of 
 | registered properties | what the page's `@property` rules and scripts define | none is |
 | style attribute | the declarations its text holds | it says nothing |
 | try tactics | the declarations of an element, turned | a fallback with a tactic is left out |
+| image text | an image as the inspector writes it | none is kept |
 
 - **The language asks an element through questions**: its units, its scheme, a custom property, an attribute, its place among its siblings. The element notes what was asked, so a style that read an answer of its own is shared with no other element.
 - **Reading a value back** (the inspector, a try tactic) goes through one type, the read of an element. It places a value in a copy of the style and gives the result. The engine's working context stays private to it.
