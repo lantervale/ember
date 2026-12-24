@@ -2,20 +2,10 @@
 package css
 
 import (
-	_ "embed"
 	"sync"
 
 	"github.com/lantervale/ember/ui/internal/agent"
 )
-
-//go:embed images/select-arrow.png
-var selectArrow []byte
-
-// DefaultImages are the images Default names, by url: "ember:select-arrow", the select's
-// chevron (a 10×6 PNG).
-func DefaultImages() map[string][]byte {
-	return map[string][]byte{"ember:select-arrow": selectArrow}
-}
 
 // Default is the user-agent sheet: what every element looks like before
 // the game's sheets. Export writes the same text into every page, so

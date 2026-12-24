@@ -22,6 +22,7 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/internal/agent"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
@@ -816,7 +817,7 @@ func image(src string) string {
 	if src == "" {
 		return "none"
 	}
-	if b, ok := css.DefaultImages()[src]; ok {
+	if b, ok := agent.Pictures()[src]; ok {
 		return `url("data:image/png;base64,` + base64.StdEncoding.EncodeToString(b) + `")`
 	}
 	return `url(` + src + `)`

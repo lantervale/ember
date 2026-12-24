@@ -15,7 +15,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/internal/agent"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -90,7 +90,7 @@ func TestControlsAreWrittenAsTheyAreNow(t *testing.T) {
 }
 
 func TestImagesTravelInThePageAsDataURLs(t *testing.T) {
-	png := css.DefaultImages()["ember:select-arrow"]
+	png := agent.Pictures()["ember:select-arrow"]
 	fsys := fstest.MapFS{
 		"ui/tool.css":      {Data: []byte(".panel { background-image: url(img/panel.png); }")},
 		"ui/img/panel.png": {Data: png},
@@ -147,7 +147,7 @@ func TestTheTargetTheFocusWithinAndTheLanguageTravelForChrome(t *testing.T) {
 }
 
 func TestAnImgSourceTravelsAsADataURL(t *testing.T) {
-	png := css.DefaultImages()["ember:select-arrow"]
+	png := agent.Pictures()["ember:select-arrow"]
 	d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"s.css": {Data: []byte("")}, "tile.png": {Data: png}}, "s.css"))
 	d.Body().Append(ui.Img(ui.Attr("src", "tile.png")), ui.Img(ui.Attr("src", "missing.png")))
 	got := written(t, d)
@@ -156,7 +156,7 @@ func TestAnImgSourceTravelsAsADataURL(t *testing.T) {
 }
 
 func TestTheCandidatesOfASrcsetTravelAsDataURLs(t *testing.T) {
-	png := css.DefaultImages()["ember:select-arrow"]
+	png := agent.Pictures()["ember:select-arrow"]
 	d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"s.css": {Data: []byte("")}, "tile.png": {Data: png}}, "s.css"))
 	d.Body().Append(ui.Picture(
 		ui.Source(ui.Attr("srcset", "tile.png 2x, missing.png"), ui.Attr("media", "(min-width: 1px)")),
