@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
+	"github.com/lantervale/ember/internal/values"
 	"github.com/lantervale/ember/ui/style"
 )
 
@@ -1901,29 +1902,7 @@ func (p prop) painted() prop {
 }
 
 func keyword[T comparable](get func(*computed.Computed) *T, m map[string]T) prop {
-	p := describedKeyword(get).lateProp(keywords(m))
-	p.anim.text = keywordText(get, m)
-	return p
-}
-
-// keywordText writes a keyword longhand while an animation or a
-// transition moves it: the one keyword of m its value is, "" where none
-// or several are, the declared value then read.
-func keywordText[T comparable](get func(*computed.Computed) *T, m map[string]T) func(s *computed.Computed) string {
-	return func(s *computed.Computed) string {
-		value := *get(s)
-		found := ""
-		for word, v := range m {
-			if v != value {
-				continue
-			}
-			if found != "" {
-				return ""
-			}
-			found = word
-		}
-		return found
-	}
+	return describedKeyword(get).lateProp(keywords(m))
 }
 
 // lengthField is a length longhand of the table, settled late on the element
@@ -1940,13 +1919,13 @@ func gapField(get func(*computed.Computed) *computed.Length) prop {
 // colorField is a colour longhand of the table, settled late on the element
 // where its value is read through variables (late.go), as width is.
 func colorField(get func(*computed.Computed) *color.Color, how interp[color.Color]) prop {
-	return describedColor(get, how).lateProp()
+	return describedColor(get, how).lateProp(colourLanguage(false))
 }
 
 // currentField is a colour that may be currentColor, marked by f: two
 // currentColors are the same value, whatever colour each stands for.
 func currentField(f computed.CurrentColorFields, get func(*computed.Computed) *color.Color) prop {
-	return describedCurrentColor(f, get).lateProp()
+	return describedCurrentColor(f, get).lateProp(colourLanguage(false))
 }
 
 // currentColorMoving is how a colour that may be currentColor, marked by
@@ -2192,8 +2171,15 @@ var props = func() map[string]prop {
 		"display": displayProp(),
 		propInitialLetter: plain(func(c *computed.Computed) *computed.InitialLetter { return &c.InitialLetter },
 			initialLetterOf, flips[computed.InitialLetter]()),
-		"float": onElement(func(c *computed.Computed) *computed.Float { return &c.Float },
-			one(readWord), (*ctx).resolveFloat, flips[computed.Float]()),
+		"float": writtenBy(
+			onElement(
+				func(c *computed.Computed) *computed.Float { return &c.Float },
+				one(readSide[values.FloatSide]),
+				(*ctx).resolveFloat,
+				flips[computed.Float](),
+			),
+			sideDeclared[values.FloatSide],
+		),
 		"direction":     stillKeyword(func(c *computed.Computed) *computed.Direction { return &c.Dir }, directions),
 		propWritingMode: stillKeyword(func(c *computed.Computed) *computed.WritingMode { return &c.Mode }, writingModes),
 		"text-orientation": keyword(func(c *computed.Computed) *computed.TextOrientation { return &c.Orientation },
@@ -2203,8 +2189,15 @@ var props = func() map[string]prop {
 			map[string]bool{"none": false, "all": true}),
 		"unicode-bidi":   stillKeyword(func(c *computed.Computed) *computed.UnicodeBidi { return &c.Bidi }, unicodeBidis),
 		"vertical-align": writtenBy(describedVerticalAlign().lateProp(reads(one(readVerticalAlign))), verticalAlignDeclared),
-		"clear": onElement(func(c *computed.Computed) *computed.Clear { return &c.Clear },
-			one(readWord), (*ctx).resolveClear, flips[computed.Clear]()),
+		"clear": writtenBy(
+			onElement(
+				func(c *computed.Computed) *computed.Clear { return &c.Clear },
+				one(readSide[values.ClearSide]),
+				(*ctx).resolveClear,
+				flips[computed.Clear](),
+			),
+			sideDeclared[values.ClearSide],
+		),
 		"container-type": describedContainerType().lateProp(reads(readContainerType)),
 		"container-name": plain(func(c *computed.Computed) *[]string { return &c.ContainerNames },
 			func(v []Component) []string {
@@ -2423,7 +2416,7 @@ var props = func() map[string]prop {
 				one(readLength), (*ctx).resolveSpacing, textSpacings),
 			spacingDeclared,
 		),
-		"color": describedTextColor().lateProp(),
+		"color": describedTextColor().lateProp(colourLanguage(false)),
 		propColorScheme: plain(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
 			colorScheme, flips[computed.ColorScheme]()),
 		"-webkit-font-smoothing": inWords(
@@ -2630,45 +2623,6 @@ var props = func() map[string]prop {
 		"object-fit": keyword(func(c *computed.Computed) *computed.ObjectFit { return &c.ObjectFit },
 			map[string]computed.ObjectFit{kwFill: computed.FitFill, "contain": computed.FitContain, "cover": computed.FitCover,
 				"none": computed.FitNone, "scale-down": computed.FitScaleDown}),
-		"border-image-source": borderImageSourceProp(),
-		"border-image-slice":  borderImageSliceProp(),
-		"border-image-width": onElement(
-			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().BorderImageWidth },
-			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
-		"border-image-repeat": plain(
-			func(c *computed.Computed) *[2]computed.ImageRepeat { return &c.OwnRare().BorderImageRepeat },
-			imageRepeatsOf, flips[[2]computed.ImageRepeat](),
-		),
-		propMaskBoxSource: maskBoxSourceProp(),
-		propMaskBoxSlice:  maskBoxSliceProp(),
-		propMaskBoxWidth: onElement(
-			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] {
-				return &c.OwnRare().MaskBoxImage.Width
-			},
-			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
-		propMaskBoxOutset: onElement(
-			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] {
-				return &c.OwnRare().MaskBoxImage.Outset
-			},
-			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
-		propMaskBoxRepeat: plain(func(c *computed.Computed) *[2]computed.ImageRepeat {
-			return &c.OwnRare().MaskBoxImage.Repeat
-		},
-			imageRepeatsOf, flips[[2]computed.ImageRepeat]()),
-		propMaskBorderSource: maskBorderSourceProp(),
-		propMaskBorderSlice:  maskBorderSliceProp(),
-		propMaskBorderWidth: onElement(
-			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().MaskBorder.Width },
-			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
-		propMaskBorderOutset: onElement(
-			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().MaskBorder.Outset },
-			readImageWidths, (*ctx).resolveImageWidths, imageWidths),
-		propMaskBorderRepeat: plain(func(c *computed.Computed) *[2]computed.ImageRepeat {
-			return &c.OwnRare().MaskBorder.Repeat
-		},
-			imageRepeatsOf, flips[[2]computed.ImageRepeat]()),
-		propMaskBorderMode: keyword(func(c *computed.Computed) *bool { return &c.OwnRare().MaskBorderLuminance },
-			map[string]bool{kwAlpha: false, kwLuminance: true}),
 		"box-shadow": onElement(func(c *computed.Computed) *[]computed.Shadow { return &c.Shadows },
 			readShadows, (*ctx).resolveShadows, shadows).painted(),
 		propOutlineWidth: onElement(func(c *computed.Computed) *float32 { return &c.OutlineWidth },
@@ -2737,9 +2691,7 @@ var props = func() map[string]prop {
 		m["border-"+side+"-color"] = currentField(computed.BorderTopCurrent<<i,
 			func(c *computed.Computed) *color.Color { return sideOf(&c.BorderColor, i) }).painted()
 	}
-	m[propBorderImageOutset] = onElement(
-		func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().BorderImageOutset },
-		readImageWidths, (*ctx).resolveImageWidths, imageWidths)
+	maps.Copy(m, borderImageProps())
 	maps.Copy(m, contentProps())
 	maps.Copy(m, anchorProps())
 	maps.Copy(m, layerProps())
@@ -2803,7 +2755,7 @@ func scrollbarColor() prop {
 // the element's own color, each inherited as the keyword; currentColor
 // interpolates, auto doesn't.
 func autoColor(f computed.CurrentColorFields, get func(*computed.Computed) (*color.Color, *bool)) prop {
-	return describedAutoColor(f, get).lateProp()
+	return describedAutoColor(f, get).lateProp(colourLanguage(true))
 }
 
 // autoColorMoving is how a colour that may be auto or currentColor, marked
@@ -2873,27 +2825,6 @@ func withFill(
 		get(dst).Fill = fill
 		return true
 	}
-}
-
-// imageRepeatsOf is a border image's repeat across and down.
-func imageRepeatsOf(v []Component) [2]computed.ImageRepeat {
-	of := func(c Component) computed.ImageRepeat {
-		switch {
-		case isWord(c, kwRepeat):
-			return computed.RepeatTile
-		case isWord(c, "round"):
-			return computed.RepeatRound
-		case isWord(c, "space"):
-			return computed.RepeatSpace
-		}
-		return computed.RepeatStretch
-	}
-	across := of(v[0])
-	down := across
-	if len(v) > 1 {
-		down = of(v[1])
-	}
-	return [2]computed.ImageRepeat{across, down}
 }
 
 func sideOf[T any](s *computed.Sides[T], i int) *T {

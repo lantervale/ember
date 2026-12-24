@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/internal/agent"
 )
 
@@ -17,25 +18,41 @@ func TestATypedHintDeclaresWhatItsAttributeSays(t *testing.T) {
 		attribute, value string
 		want             []string
 	}{
-		"a cell's colour":               {dom.Td, "bgcolor", "RED", []string{"background-color: rgb(255, 0, 0)"}},
-		"a colour of three digits":      {dom.Table, "bgcolor", "fff", []string{"background-color: rgb(15, 15, 15)"}},
-		"no colour":                     {dom.Tr, "bgcolor", " ", nil},
-		"a transparent one":             {dom.Tr, "bgcolor", "transparent", nil},
-		"a picture":                     {dom.Body, "background", " a b.png ", []string{`background-image: url("a b.png")`}},
-		"a picture of a quoted name":    {dom.Th, "background", `a".png`, []string{`background-image: url("a\".png")`}},
-		"no picture":                    {dom.Th, "background", " ", nil},
-		"the text of the page":          {dom.Body, "text", "navy", []string{"color: rgb(0, 0, 128)"}},
-		"the text of a font":            {dom.Font, "color", "#0a0", []string{"color: rgb(0, 170, 0)"}},
-		"a picture's width":             {dom.Img, "width", "0", []string{"width: 0px"}},
-		"room beside a picture":         {dom.Img, "hspace", "4", []string{"margin-left: 4px", "margin-right: 4px"}},
-		"room above and below it":       {dom.Img, "vspace", "10%", []string{"margin-top: 10%", "margin-bottom: 10%"}},
-		"a frame's height":              {dom.Iframe, "height", "150px", []string{"height: 150px"}},
-		"a drawing's width":             {dom.Svg, "width", "2em", []string{"width: 2em"}},
-		"a cell's width":                {dom.Td, "width", "12.5%", []string{"width: 12.5%"}},
-		"a cell's width of 0":           {dom.Td, "width", "0", nil},
-		"a row's height":                {dom.Tr, "height", "20", []string{"height: 20px"}},
-		"a row group's height":          {dom.Tbody, "height", "20", nil},
-		"a line of no pixel":            {dom.Hr, "width", "0", []string{"width: 1px"}},
+		"a cell's colour":              {dom.Td, "bgcolor", "RED", []string{"background-color: rgb(255, 0, 0)"}},
+		"a colour of three digits":     {dom.Table, "bgcolor", "fff", []string{"background-color: rgb(15, 15, 15)"}},
+		"no colour":                    {dom.Tr, "bgcolor", " ", nil},
+		"a transparent one":            {dom.Tr, "bgcolor", "transparent", nil},
+		"a picture":                    {dom.Body, "background", " a b.png ", []string{`background-image: url("a b.png")`}},
+		"a picture of a quoted name":   {dom.Th, "background", `a".png`, []string{`background-image: url("a\".png")`}},
+		"no picture":                   {dom.Th, "background", " ", nil},
+		"the text of the page":         {dom.Body, "text", "navy", []string{"color: rgb(0, 0, 128)"}},
+		"the text of a font":           {dom.Font, "color", "#0a0", []string{"color: rgb(0, 170, 0)"}},
+		"a picture's width":            {dom.Img, "width", "0", []string{"width: 0px"}},
+		"room beside a picture":        {dom.Img, "hspace", "4", []string{"margin-left: 4px", "margin-right: 4px"}},
+		"room above and below it":      {dom.Img, "vspace", "10%", []string{"margin-top: 10%", "margin-bottom: 10%"}},
+		"a frame's height":             {dom.Iframe, "height", "150px", []string{"height: 150px"}},
+		"a drawing's width":            {dom.Svg, "width", "2em", []string{"width: 2em"}},
+		"a cell's width":               {dom.Td, "width", "12.5%", []string{"width: 12.5%"}},
+		"a cell's width of 0":          {dom.Td, "width", "0", nil},
+		"a row's height":               {dom.Tr, "height", "20", []string{"height: 20px"}},
+		"a row group's height":         {dom.Tbody, "height", "20", nil},
+		"a line of no pixel":           {dom.Hr, "width", "0", []string{"width: 1px"}},
+		"a block's lines":              {dom.P, "align", " Center ", []string{"text-align: -webkit-center"}},
+		"a cell's lines":               {dom.Td, "align", "justify", []string{"text-align: justify"}},
+		"an element ember has no name": {dom.Unknown, "align", "right", []string{"text-align: -webkit-right"}},
+		"no alignment":                 {dom.Div, "align", "char", nil},
+		"a cell's place":               {dom.Td, "valign", "TOP", []string{"vertical-align: top"}},
+		"a cell that does not wrap": {dom.Th, "nowrap", "", []string{
+			"white-space-collapse: collapse", "text-wrap-mode: nowrap", "white-space-trim: none",
+		}},
+		"a floated picture":             {dom.Img, "align", "left", []string{"float: left", "vertical-align: top"}},
+		"a picture on its line":         {dom.Img, "align", "middle", []string{"vertical-align: -webkit-baseline-middle"}},
+		"a floated frame":               {dom.Iframe, "align", "right", []string{"float: right", "vertical-align: top"}},
+		"a centred table":               {dom.Table, "align", "center", []string{"margin-left: auto", "margin-right: auto"}},
+		"a floated table":               {dom.Table, "align", "right", []string{"float: right"}},
+		"a line at the left":            {dom.Hr, "align", "left", []string{"margin-left: 0px", "margin-right: auto"}},
+		"a line of no side":             {dom.Hr, "align", "", []string{"margin-left: auto", "margin-right: auto"}},
+		"a break below floats":          {dom.Br, "clear", "all", []string{"clear: both"}},
 		"on an element that has none":   {dom.Div, "bgcolor", "red", nil},
 		"the text of another than body": {dom.Td, "text", "red", nil},
 	}
@@ -85,7 +102,7 @@ func TestEveryTypedHintNamesElementsThatExist(t *testing.T) {
 		assert.NotEmpty(t, hint.Elements, hint.Attribute)
 		for _, name := range hint.Elements {
 			_, known := dom.TagNamed(name)
-			assert.True(t, known, "%s on %s", hint.Attribute, name)
+			assert.True(t, known || name == rules.OtherElements, "%s on %s", hint.Attribute, name)
 		}
 	}
 }

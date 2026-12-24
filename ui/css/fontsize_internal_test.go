@@ -9,13 +9,14 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/values"
 )
 
 func TestFontSizeIsReadThenResolvedWithItsFlags(t *testing.T) {
-	cases := map[string]specifiedFontSize{
-		"font-size: Large":   {Kind: fontSizeKeyword, Keyword: 5},
-		"font-size: smaller": {Kind: fontSizeSmaller},
-		"font-size: larger":  {Kind: fontSizeLarger},
+	cases := map[string]values.FontSize{
+		"font-size: Large":   {Kind: values.FontSizeKeyword, Keyword: 5},
+		"font-size: smaller": {Kind: values.FontSizeSmaller},
+		"font-size: larger":  {Kind: values.FontSizeLarger},
 	}
 	for text, want := range cases {
 		got, ok := readFontSize(component(t, text))

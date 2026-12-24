@@ -22,21 +22,21 @@ func valueDeclared(specified any) string {
 		return sizeDeclared(value)
 	case specifiedColour:
 		return colourDeclared(value)
-	case specifiedFontSize:
+	case values.FontSize:
 		return fontSizeDeclared(value)
-	case specifiedWidth:
+	case values.Width:
 		return widthDeclared(value)
-	case specifiedThickness:
+	case values.Thickness:
 		return thicknessDeclared(value)
 	case specifiedCorner:
 		return cornerDeclared(value)
 	case specifiedPosition:
 		return positionDeclared(value)
-	case specifiedLineHeight:
+	case values.LineHeight:
 		return lineHeightDeclared(value)
-	case specifiedStretch:
+	case values.Stretch:
 		return stretchDeclared(value)
-	case specifiedWeight:
+	case values.Weight:
 		return weightDeclared(value)
 	case Dim:
 		return numberDeclared(value)
@@ -48,9 +48,9 @@ func valueDeclared(specified any) string {
 		return displayDeclared(value)
 	case computed.Align:
 		return alignText(value)
-	case specifiedTabSize:
+	case values.TabSize:
 		return tabSizeDeclared(value)
-	case specifiedTolerance:
+	case values.Tolerance:
 		return toleranceDeclared(value)
 	case specifiedImage:
 		return imageDeclared(value)
@@ -84,13 +84,13 @@ func listDeclared(specified any) string {
 // stacking, by its type; "" for one no writer says.
 func boxValueDeclared(specified any) string {
 	switch value := specified.(type) {
-	case specifiedBorderStyle:
+	case values.BorderStyle:
 		return borderStyleDeclared(value)
-	case specifiedBorderSpacing:
+	case values.BorderSpacing:
 		return borderSpacingDeclared(value)
-	case specifiedZIndex:
+	case values.ZIndex:
 		return zIndexDeclared(value)
-	case specifiedVisibility:
+	case values.Visibility:
 		return visibilityDeclared(value)
 	default:
 		return ""
@@ -343,7 +343,7 @@ func familyWritten(name string) string {
 }
 
 // widthDeclared is a border's width, one named by its word.
-func widthDeclared(s specifiedWidth) string {
+func widthDeclared(s values.Width) string {
 	if !s.Named {
 		return sizeDeclared(s.Length)
 	}
@@ -369,21 +369,21 @@ func spacingDeclared(s specifiedLength) string {
 	return sizeDeclared(s)
 }
 
-func fontSizeDeclared(s specifiedFontSize) string {
+func fontSizeDeclared(s values.FontSize) string {
 	switch s.Kind {
-	case fontSizeSmaller:
+	case values.FontSizeSmaller:
 		return "smaller"
-	case fontSizeLarger:
+	case values.FontSizeLarger:
 		return "larger"
-	case fontSizeKeyword:
+	case values.FontSizeKeyword:
 		return fontKeywords[s.Keyword-1]
-	case fontSizeLength:
+	case values.FontSizeLength:
 	}
 
 	return sizeDeclared(s.Length)
 }
 
-func thicknessDeclared(s specifiedThickness) string {
+func thicknessDeclared(s values.Thickness) string {
 	if s.FromFont {
 		return kwFromFont
 	}
@@ -426,22 +426,22 @@ func positionDeclared(s specifiedPosition) string {
 	return fromX + " " + x + " " + fromY + " " + y
 }
 
-func lineHeightDeclared(s specifiedLineHeight) string {
+func lineHeightDeclared(s values.LineHeight) string {
 	switch s.Kind {
-	case lineHeightNormal:
+	case values.LineHeightNormal:
 		return kwNormal
-	case lineHeightFactor:
+	case values.LineHeightFactor:
 		return strconv.FormatFloat(float64(s.Factor), 'f', -1, 32)
-	case lineHeightMath:
+	case values.LineHeightMath:
 		return fnCalc + "(" + exactMaths.text(s.Math) + ")"
-	case lineHeightLength:
+	case values.LineHeightLength:
 	}
 
 	return sizeDeclared(s.Length)
 }
 
 // tabSizeDeclared is a number of spaces, or a length.
-func tabSizeDeclared(s specifiedTabSize) string {
+func tabSizeDeclared(s values.TabSize) string {
 	if !s.Spaces {
 		return sizeDeclared(s.Length)
 	}
@@ -459,33 +459,33 @@ func numberDeclared(d Dim) string {
 }
 
 // stretchDeclared is font-stretch, a word as the percentage it stands for.
-func stretchDeclared(s specifiedStretch) string {
-	if s.Kind == stretchMath {
+func stretchDeclared(s values.Stretch) string {
+	if s.Kind == values.StretchMath {
 		return fnCalc + "(" + exactMaths.text(s.Math) + ")"
 	}
 
 	return strconv.FormatFloat(float64(s.Percent), 'f', -1, 32) + "%"
 }
 
-func weightDeclared(s specifiedWeight) string {
+func weightDeclared(s values.Weight) string {
 	switch s.Kind {
-	case weightNormal:
+	case values.WeightNormal:
 		return kwNormal
-	case weightBold:
+	case values.WeightBold:
 		return "bold"
-	case weightBolder:
+	case values.WeightBolder:
 		return "bolder"
-	case weightLighter:
+	case values.WeightLighter:
 		return "lighter"
-	case weightMath:
+	case values.WeightMath:
 		return fnCalc + "(" + exactMaths.text(s.Math) + ")"
-	case weightNumber:
+	case values.WeightNumber:
 	}
 
 	return strconv.FormatFloat(float64(s.Number), 'f', -1, 32)
 }
 
-func toleranceDeclared(s specifiedTolerance) string {
+func toleranceDeclared(s values.Tolerance) string {
 	switch {
 	case s.Normal:
 		return kwNormal
@@ -618,7 +618,7 @@ func trackDeclared(t specifiedTrack) string {
 }
 
 // borderStyleDeclared is the word of a border's style.
-func borderStyleDeclared(s specifiedBorderStyle) string {
+func borderStyleDeclared(s values.BorderStyle) string {
 	if s.Hidden {
 		return kwHidden
 	}
@@ -628,7 +628,7 @@ func borderStyleDeclared(s specifiedBorderStyle) string {
 
 // borderSpacingDeclared is a border-spacing: one length where both axes share
 // it, else the horizontal then the vertical.
-func borderSpacingDeclared(s specifiedBorderSpacing) string {
+func borderSpacingDeclared(s values.BorderSpacing) string {
 	horizontal, vertical := sizeDeclared(s[0]), sizeDeclared(s[1])
 	switch {
 	case horizontal == "" || vertical == "":
@@ -641,7 +641,7 @@ func borderSpacingDeclared(s specifiedBorderSpacing) string {
 }
 
 // zIndexDeclared is a z-index: auto, or its whole number as written.
-func zIndexDeclared(s specifiedZIndex) string {
+func zIndexDeclared(s values.ZIndex) string {
 	switch {
 	case s.Auto:
 		return kwAuto
@@ -653,7 +653,7 @@ func zIndexDeclared(s specifiedZIndex) string {
 }
 
 // visibilityDeclared is a visibility's word.
-func visibilityDeclared(s specifiedVisibility) string {
+func visibilityDeclared(s values.Visibility) string {
 	switch {
 	case s.Visible:
 		return kwVisible

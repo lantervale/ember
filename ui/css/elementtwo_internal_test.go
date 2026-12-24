@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/values"
 )
 
 func TestTheWholeNumbersAndWordsOfTheElementAreReadThenResolved(t *testing.T) {
@@ -16,10 +17,10 @@ func TestTheWholeNumbersAndWordsOfTheElementAreReadThenResolved(t *testing.T) {
 
 	w, ok := readWhole(component(t, "order: 3"))
 	require.True(t, ok)
-	assert.Equal(t, specifiedWhole{Plain: true, Num: 3}, w, "a number as written")
+	assert.Equal(t, values.Whole{Plain: true, Num: 3}, w, "a number as written")
 	w, _ = readWhole(component(t, "order: calc(2.5 * 1)"))
 	assert.Equal(t, 3, x.resolveWhole(w), "math rounded, halves up")
-	assert.Equal(t, 1, x.resolveAtLeastOne(specifiedWhole{Plain: true, Num: -4}))
+	assert.Equal(t, 1, x.resolveAtLeastOne(values.Whole{Plain: true, Num: -4}))
 
 	c, _ := readCount(component(t, "column-count: auto"))
 	assert.Equal(t, 0, x.resolveCount(c), "auto is 0 columns")
@@ -45,8 +46,8 @@ func TestTheWholeNumbersAndWordsOfTheElementAreReadThenResolved(t *testing.T) {
 	assert.Equal(t, "open sesame", x.resolveEmphasis(e), "sesame in vertical text")
 
 	x.c.Dir = computed.RTL
-	word, _ := readWord(component(t, "float: Inline-Start"))
-	assert.Equal(t, computed.FloatRight, x.resolveFloat(word), "inline-start in rtl is the right")
+	side, _ := readSide[values.FloatSide](component(t, "float: Inline-Start"))
+	assert.Equal(t, computed.FloatRight, x.resolveFloat(side), "inline-start in rtl is the right")
 	assert.Equal(t, computed.ClearLeft, x.resolveClear("inline-end"))
 }
 

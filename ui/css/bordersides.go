@@ -1,34 +1,26 @@
+//ember:token-free
 package css
 
 import (
-	"strings"
-
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
-// readBorderStyle reads a border-*-style: the style its word names, false for
-// a word that is none.
-func readBorderStyle(c Component) (specifiedBorderStyle, bool) {
-	style, ok := borderStyles[strings.ToLower(c.Text)]
-
-	return specifiedBorderStyle{Style: style, Hidden: isWord(c, kwHidden)}, ok
-}
-
 // resolveBorderStyle is s as computed: a keyword needs nothing of the element.
-func (*ctx) resolveBorderStyle(s specifiedBorderStyle) specifiedBorderStyle {
+func (*ctx) resolveBorderStyle(s values.BorderStyle) values.BorderStyle {
 	return s
 }
 
 // describedBorderStyle is the border style of one side, a flagged family: the
 // style and its hidden mark stored side by side, inherited together, flipping
 // halfway when animated, as the entry did.
-func describedBorderStyle(side int) describedFlagged[specifiedBorderStyle, specifiedBorderStyle] {
+func describedBorderStyle(side int) describedFlagged[values.BorderStyle, values.BorderStyle] {
 	style := func(c *computed.Computed) *computed.BorderStyle { return sideOf(&c.BorderStyle, side) }
 	hidden := func(c *computed.Computed) *bool { return sideOf(&c.BorderHidden, side) }
 
-	return describedFlagged[specifiedBorderStyle, specifiedBorderStyle]{
+	return describedFlagged[values.BorderStyle, values.BorderStyle]{
 		resolve: (*ctx).resolveBorderStyle,
-		store: func(c *computed.Computed, v specifiedBorderStyle) {
+		store: func(c *computed.Computed, v values.BorderStyle) {
 			*style(c) = v.Style
 			*hidden(c) = v.Hidden
 		},
