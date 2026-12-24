@@ -41,7 +41,7 @@ func borderText(values []string) string {
 func sideText(values []string) string {
 	var said []string
 	for i, longhand := range shorthands["border-top"] {
-		if values[i] != properties[longhand].initial {
+		if values[i] != knownProperties[longhand].Initial {
 			said = append(said, values[i])
 		}
 	}
@@ -64,7 +64,7 @@ func sharedValue(values []string) (string, bool) {
 // values.
 func withoutPicture(values []string) bool {
 	for i, longhand := range shorthands[shortBorderImage] {
-		if values[i] != properties[longhand].initial {
+		if values[i] != knownProperties[longhand].Initial {
 			return false
 		}
 	}
