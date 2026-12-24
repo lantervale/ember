@@ -39,6 +39,12 @@ func folders() []move.Rule {
 		engineFolder("selectors"),
 		engineFolder("rules"),
 		{
+			Name:  "html",
+			About: "the folder ui/internal/agent, the elements' default look, is html",
+			From:  ember + "ui/internal/agent",
+			To:    ember + "html",
+		},
+		{
 			Name:  "css",
 			About: "the folder ui/css is css",
 			From:  ember + "ui/css",
