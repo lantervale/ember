@@ -2,7 +2,6 @@
 package css
 
 import (
-	"fmt"
 	"iter"
 	"maps"
 	"math"
@@ -106,8 +105,9 @@ type Transitions struct {
 	probed  int
 	// scratch is where a transition's ends are tried for interpolating.
 	scratch *computed.Computed
-	// defined are the custom properties RegisterProperty registered.
-	defined []*registration
+	// defined is what the page's scripts registered (RegisterProperty), the
+	// language's list, kept as redefine is given it.
+	defined any
 }
 
 // nodeAnim is one element's running transitions and the style it shows.
@@ -215,9 +215,9 @@ func (t *Transitions) SetMedia(m conditions.Media) bool {
 		t.stylesOn, t.styles = on, nil
 		t.restyleWhole(WholeCounterStyles)
 	}
-	if on := definitionsOn(t.all, m); !slices.Equal(on, t.definedOn) {
+	if on := registrarPlug.on(t.all, m); !slices.Equal(on, t.definedOn) {
 		t.definedOn = on
-		t.env.props = newRegistry(t.all, t.defined, m)
+		t.env.props = registrarPlug.registry(t.all, t.defined, m)
 		t.rekey = true
 		t.restyleWhole(WholeProperty)
 	}
@@ -351,30 +351,8 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 	t.off, t.ranks, t.queries = mediaOff(t.all, t.media), layerRanks(t.all), containerQueries(t.all)
 	t.starts = startingRules(t.all)
 	t.startOff = rulesOff(t.all, t.media, true)
-	t.definedOn = definitionsOn(t.all, t.media)
-	t.env.props = newRegistry(t.all, t.defined, t.media)
-}
-
-// RegisterProperty registers a custom property as CSS.registerProperty
-// does, over any @property rule of its name: the whole tree is styled
-// again at the next Compute. A name registered so before, or a
-// definition whose syntax or initial value is invalid, is an error.
-func (t *Transitions) RegisterProperty(def PropertyDefinition) error {
-	t.touch()
-	if slices.ContainsFunc(t.defined, func(r *registration) bool { return r.name == def.Name }) {
-		return fmt.Errorf("css: %s is already registered", def.Name)
-	}
-	r, err := register(def)
-	if err != nil {
-		return fmt.Errorf("css: %s: %w", def.Name, err)
-	}
-	t.defined = append(t.defined, r)
-	if t.all != nil {
-		t.env.props = newRegistry(t.all, t.defined, t.media)
-		t.rekey = true
-		t.restyleWhole(WholeProperty)
-	}
-	return nil
+	t.definedOn = registrarPlug.on(t.all, t.media)
+	t.env.props = registrarPlug.registry(t.all, t.defined, t.media)
 }
 
 // Compute restyles root as css.Compute does, starting a transition for
@@ -787,8 +765,8 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 			from, fromOK, fromTainted = o.value, !o.unset, o.tainted
 		}
 		moves := false
-		if fromOK && toOK && t.env.props.get(name) != nil {
-			_, moves = t.env.props.motion(name)(from, to, 0.5, old, next)
+		if fromOK && toOK {
+			_, moves = t.customMotion(name)(from, to, 0.5, old, next)
 		}
 		if !ok || !moves && !tr.Discrete {
 			if a != nil {
