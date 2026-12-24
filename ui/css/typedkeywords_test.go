@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
@@ -35,8 +36,29 @@ func saysAsWritten(t *testing.T, typed map[string]style.Declaration) {
 			said, err := css.RuleText(style.Rule(selector.Any(), declaration))
 			require.NoError(t, err)
 			assert.Equal(t, "* { "+text+"; }", said)
+
+			inGo, _ := css.SheetOf("item", style.Rule(selector.Tag("p"), declaration))
+			inText, _ := css.Parse("item", "p { "+text+"; }")
+			name := declaration.Name()
+			assert.Equal(t, computedUnder(inText, name), computedUnder(inGo, name))
 		})
 	}
+}
+
+// computedUnder is what a page's script reads of the property name on a paragraph
+// under sheet.
+func computedUnder(sheet *css.Sheet, name string) string {
+	paragraph := dom.NewElement(dom.P)
+	body := dom.NewElement(dom.Body)
+	body.Append(paragraph)
+	root := dom.NewElement(dom.HTML)
+	root.Append(body)
+
+	transitions := css.NewTransitions()
+	transitions.Compute(root, []*css.Sheet{sheet})
+	value, _ := transitions.ComputedValue(paragraph, name)
+
+	return value
 }
 
 func TestADisplayWrittenInGoSaysWhatItsTextDoes(t *testing.T) {

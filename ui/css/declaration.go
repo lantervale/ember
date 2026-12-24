@@ -87,13 +87,33 @@ func typedValueText(d *Declaration) string {
 	}
 
 	specified, read := d.Specified()
-	write := languageProps[d.Name()].write
-	if !read || write == nil {
+	if !read {
+		return ""
+	}
+
+	return specifiedInGo(d.Name(), specified)
+}
+
+// writtenValue is the value of d as tokens: as it was written, or those of its
+// text for one written in Go, none where that has no text.
+func writtenValue(d *Declaration) []Component {
+	if d.Source() != nil {
+		return sourceOf(d).value
+	}
+
+	return componentsOf(typedValueText(d))
+}
+
+// specifiedInGo is specified, a value of the longhand name, as CSS; "" for one
+// with no text.
+func specifiedInGo(name string, specified any) string {
+	write := languageProps[name].write
+	if write == nil {
 		return ""
 	}
 
 	text := write(specified)
-	if text == "" || !accepts(d.Name(), text) {
+	if text == "" || !accepts(name, text) {
 		return ""
 	}
 
