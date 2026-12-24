@@ -35,7 +35,7 @@ func SideShorthands() map[string][]string { return sideNames }
 // declaredSides is d as Declared longhands: a shorthand of sides cut into its
 // sides, anything else whole.
 func declaredSides(d *Declaration) []Declared {
-	name, value := d.WrittenName(), writtenComponents(d)
+	name, value := d.WrittenName(), writtenValue(d)
 	values := topLevel(value)
 	long, ok := sideNames[name]
 	if !ok || hasVar(value) || len(values) == 0 || len(values) > len(long) {
@@ -57,22 +57,6 @@ func declaredSides(d *Declaration) []Declared {
 		out[i] = declared(name, pick(i))
 	}
 	return out
-}
-
-// writtenComponents is the value of d as it was written, or as its text would
-// be for one written in Go.
-func writtenComponents(d *Declaration) []Component {
-	if d.Source() != nil {
-		return sourceOf(d).value
-	}
-
-	p := parser{toks: Tokenize(typedValueText(d))}
-	var value []Component
-	for p.peek().Kind != EOF {
-		value = append(value, p.component())
-	}
-
-	return value
 }
 
 // topLevel splits a value at its top-level white space.
