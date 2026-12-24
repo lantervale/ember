@@ -1,7 +1,10 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/conditions"
+import (
+	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/ui/internal/conditions"
+)
 
 // What the element answers its reader (answers), besides what it answers a
 // late value (late.go).
@@ -11,6 +14,16 @@ import "github.com/lantervale/ember/ui/internal/conditions"
 func (x *ctx) reader() reader {
 	return reader{reading: &x.reading, on: x}
 }
+
+func (x *ctx) settledCustom(name string) (computed.Custom, bool) {
+	return x.c.Customs.Get(name)
+}
+
+func (x *ctx) parentCustom(name string) (computed.Custom, bool) {
+	return x.parent.Customs.Get(name)
+}
+
+func (x *ctx) isRoot() bool { return x.root }
 
 func (x *ctx) registration(name string) *registration {
 	return x.env.props.get(name)

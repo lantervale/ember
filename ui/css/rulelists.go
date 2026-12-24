@@ -142,8 +142,11 @@ func movingRuleList[S any, T comparable](
 		first.inherit(dst, src)
 		*list(dst) = *list(src)
 	}
-	read := func(v []Component) (any, bool) {
+	readList := func(v []Component) (specifiedRuleList[S], bool) {
 		return readRuleList(v, readEach)
+	}
+	read := func(v []Component) (any, bool) {
+		return readList(v)
 	}
 	place := func(x *ctx, s any) {
 		specified, ours := s.(specifiedRuleList[S])
@@ -153,8 +156,9 @@ func movingRuleList[S any, T comparable](
 		first.place(x, specified.first)
 		*list(x.c) = resolveRuleList(x, specified, resolveEach)
 	}
+	p := prop{set: set, inherit: inherit, anim: moves, read: read, place: place}
 
-	return prop{set: set, inherit: inherit, anim: moves, read: read, place: place}
+	return withLate(p, readList)
 }
 
 // wholeList is l, or the list of first alone where l is empty.

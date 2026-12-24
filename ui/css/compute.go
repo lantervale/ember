@@ -542,21 +542,10 @@ type ctx struct {
 	// line-height are known: until then the units of the font and lh read
 	// the parent's. root is set for the root, whose root units are its own.
 	sized, lined, root bool
-	// fontRead is set once a registered custom property read a unit of
-	// the element's font, lineRead once one read lh.
-	fontRead, lineRead bool
-	vars               map[string][]Component
 	// inherited are the custom properties the element starts from.
 	inherited computed.Customs
-	resolving map[string]bool
-	// stack are the custom properties being resolved, the innermost last,
-	// after font-size or line-height while their var()s are; cyclic are
-	// those found in a cycle, which compute as invalid.
-	stack  []string
-	cyclic map[string]bool
-	raw    map[string]*Declaration
-	trans  specifiedTransitions
-	anims  specifiedAnimations
+	trans     specifiedTransitions
+	anims     specifiedAnimations
 	// over is what the element's animations set on its style; transit is
 	// the restyler's, for moving, which runs transitions when transits is
 	// set.
@@ -1035,7 +1024,7 @@ func (x *ctx) cascaded(casc cascaded, root bool) {
 // height when one read lh, so that unit is the element's own, as in
 // Chrome.
 func (x *ctx) fontFirst(casc cascaded, root bool) {
-	if !x.fontRead || x.sized {
+	if !x.reading.fontRead || x.sized {
 		return
 	}
 	x.c.OwnText()
@@ -1051,7 +1040,7 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 	saved, savedLine := x.c.Font, x.c.LineHeight
 	x.c.Font = c.Font
 	x.customs(casc)
-	if x.lineRead {
+	if x.reading.lineRead {
 		y = *x
 		y.c = c
 		i := orderIndex[propLineHeight]
@@ -1060,7 +1049,7 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 		x.customs(casc)
 	}
 	x.c.Font, x.c.LineHeight = saved, savedLine
-	x.em, x.sized, x.lined, x.fontRead, x.lineRead = x.parent.Font.Size, false, false, false, false
+	x.em, x.sized, x.lined, x.reading.fontRead, x.reading.lineRead = x.parent.Font.Size, false, false, false, false
 	if root {
 		x.rem = initial.Font.Size
 	}
@@ -1295,10 +1284,10 @@ func (x *ctx) customs(casc cascaded) {
 	decls := casc.custom
 	x.inherited = x.env.props.inheritedCustoms(x.parent.Customs, x.root)
 	x.c.Customs = x.inherited
-	x.cyclic, x.varsKeyed = nil, false
+	x.varsKeyed = false
+	x.reader().forgetCustoms()
 	if shared, ok := x.sharedVars(decls); ok {
 		x.c.Customs = shared.customs
-		x.raw, x.vars = nil, nil
 	} else if len(decls) > 0 {
 		x.ownVars(casc, decls)
 	}
@@ -1317,76 +1306,11 @@ func (x *ctx) customs(casc cascaded) {
 		} else {
 			edit.Set(o.custom, computed.Custom{Value: o.value, Tainted: o.tainted})
 		}
-		if x.vars != nil {
-			x.vars[o.custom] = nil
-			if !o.unset {
-				x.vars[o.custom] = taintOf(parsedVar(customValueText(o.value)), o.tainted)
-			}
-		}
+		x.reader().overrideCustom(o)
 	}
 	if edited {
 		x.c.Customs = edit.Customs()
 	}
-}
-
-func (x *ctx) lookup(name string) ([]Component, bool) {
-	if v, ok := x.vars[name]; ok {
-		return v, v != nil
-	}
-	d, own := x.raw[name]
-	if !own {
-		if custom, ok := x.c.Customs.Get(name); ok {
-			return taintOf(parsedVar(customValueText(custom.Value)), custom.Tainted), true
-		}
-		return nil, false
-	}
-	if x.resolving[name] {
-		x.cycle(name)
-		return nil, false
-	}
-	x.resolving[name] = true
-	x.stack = append(x.stack, name)
-	prop, calls, at := x.reading.randomProp, x.reading.calls, x.reading.randomAt
-	x.reading.randomProp, x.reading.calls, x.reading.randomAt = name, 0, 0
-	v, ok := x.reader().substitute(sourceOf(d).value)
-	x.reading.randomProp, x.reading.calls, x.reading.randomAt = prop, calls, at
-	r := x.env.props.get(name)
-	if ok && r != nil && len(x.stack) > 1 {
-		x.unitCycle(v)
-	}
-	x.stack = x.stack[:len(x.stack)-1]
-	x.resolving[name] = false
-	if x.cyclic[name] {
-		v, ok = nil, false
-	}
-	if r != nil {
-		var text string
-		var taint bool
-		if ok {
-			v = percentLiterals(x.reader().elementMath(v, name), false)
-		}
-		text, ok, taint = x.registered(r, v, ok)
-		v = nil
-		if ok {
-			v = taintOf(parsedVar(text), taint)
-		}
-	} else if !ok || globalKeyword(v) != "" {
-		v, ok = x.customKeyword(name, v, ok)
-	}
-	x.vars[name] = v
-	return v, ok
-}
-
-// customKeyword handles inherit, initial and unset on a custom property,
-// and an invalid value, which is the guaranteed-invalid value.
-func (x *ctx) customKeyword(name string, v []Component, ok bool) ([]Component, bool) {
-	if !ok || globalKeyword(v) == kwInitial {
-		return nil, false
-	}
-	if custom, has := x.parent.Customs.Get(name); has {
-		return taintOf(parsedVar(customValueText(custom.Value)), custom.Tainted), true
-	}
-	return nil, false
 }
 
 // apply computes one longhand from its winning declaration, or from
@@ -1427,7 +1351,7 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 	v, ok := x.valueOf(name, d)
 	if ok {
 		v = items(v)
-		ok = len(v) > 0 && !x.cyclic[name]
+		ok = len(v) > 0 && !x.reading.cyclic[name]
 	}
 	kw := ""
 	if ok {
@@ -1483,7 +1407,7 @@ func (x *ctx) applyAs(l *longhand, kw string, v []Component) {
 // A longhand in a cycle is left to the token path, which unsets it.
 func (x *ctx) placed(l *longhand, d *Declaration) bool {
 	p := l.prop
-	if x.cyclic[l.name] {
+	if x.reading.cyclic[l.name] {
 		return false
 	}
 	if specified, read := d.Specified(); read {
@@ -1520,31 +1444,26 @@ func (x *ctx) unsetInherited(name string) {
 	}
 }
 
-// ownVars works out the custom properties decls set on the element over
-// the inherited ones, into a map of the element's own, kept for the
-// elements alike (keepVars).
+// ownVars works out the custom properties decls set on the element over the
+// inherited ones, kept for the elements alike (keepVars).
 func (x *ctx) ownVars(casc cascaded, decls []*Declaration) {
 	perNodeBefore := x.perNode
-	x.raw = map[string]*Declaration{}
-	for _, d := range decls {
-		x.raw[d.Name()] = d
-	}
-	x.vars = map[string][]Component{}
-	x.resolving = map[string]bool{}
-	x.stack = x.stack[:0]
-	x.unitCycles(casc)
-	own := x.inherited.Edit(len(decls))
-	for name, d := range x.raw {
-		v, ok := x.lookup(name)
-		if !ok {
-			own.Unset(name)
-			continue
-		}
-		own.Set(name, computed.Custom{Value: customValue(d, v), Tainted: anyTainted(v)})
-	}
-	customs := own.Customs()
+	customs := x.reader().declaredCustoms(decls, x.fontDeclared(casc), x.inherited)
 	x.c.Customs = customs
 	x.keepVars(decls, perNodeBefore, customs)
+}
+
+// fontDeclared are the element's font-size and line-height, for the cycles a
+// registered custom property makes with them: none where none is registered.
+func (x *ctx) fontDeclared(casc cascaded) fontDeclarations {
+	if x.env.props == nil {
+		return fontDeclarations{}
+	}
+
+	return fontDeclarations{
+		size:       casc.longhands[orderIndex[propFontSize]],
+		lineHeight: casc.longhands[orderIndex[propLineHeight]],
+	}
 }
 
 // customValue is the computed value css keeps of v, the value of the
@@ -1964,7 +1883,7 @@ func (p prop) painted() prop {
 }
 
 func keyword[T comparable](get func(*computed.Computed) *T, m map[string]T) prop {
-	p := describedKeyword(get, m).prop()
+	p := describedKeyword(get, m).lateProp()
 	p.anim.text = keywordText(get, m)
 	return p
 }
@@ -2284,10 +2203,10 @@ var props = func() map[string]prop {
 		"text-combine-upright": keyword(func(c *computed.Computed) *bool { return &c.Combine },
 			map[string]bool{"none": false, "all": true}),
 		"unicode-bidi":   stillKeyword(func(c *computed.Computed) *computed.UnicodeBidi { return &c.Bidi }, unicodeBidis),
-		"vertical-align": writtenBy(describedVerticalAlign().prop(), verticalAlignDeclared),
+		"vertical-align": writtenBy(describedVerticalAlign().lateProp(), verticalAlignDeclared),
 		"clear": onElement(func(c *computed.Computed) *computed.Clear { return &c.Clear },
 			one(readWord), (*ctx).resolveClear, flips[computed.Clear]()),
-		"container-type": describedContainerType().prop(),
+		"container-type": describedContainerType().lateProp(),
 		"container-name": plain(func(c *computed.Computed) *[]string { return &c.ContainerNames },
 			func(v []Component) []string {
 				if isWord(v[0], kwNone) {
@@ -2316,7 +2235,7 @@ var props = func() map[string]prop {
 		propAspectRatio: aspectRatioProp(),
 		"overflow-x":    keyword(func(c *computed.Computed) *computed.Overflow { return &c.Overflow.Width }, overflows),
 		"overflow-y":    keyword(func(c *computed.Computed) *computed.Overflow { return &c.Overflow.Height }, overflows),
-		propZIndex:      describedZIndex().prop(),
+		propZIndex:      describedZIndex().lateProp(),
 
 		"flex-direction": keyword(func(c *computed.Computed) *computed.FlexDirection { return &c.OwnFlex().Direction },
 			map[string]computed.FlexDirection{"row": computed.Row, "row-reverse": computed.RowReverse,
@@ -2378,7 +2297,7 @@ var props = func() map[string]prop {
 			func(v []Component) bool { return isWord(v[0], "avoid", "avoid-column") }, flips[bool]()),
 		"break-before": keyword(func(c *computed.Computed) *computed.Break { return &c.BreakBefore }, breaks),
 		"break-after":  keyword(func(c *computed.Computed) *computed.Break { return &c.BreakAfter }, breaks),
-		"line-clamp":   writtenBy(describedLineClamp().prop(), lineClampDeclared),
+		"line-clamp":   writtenBy(describedLineClamp().lateProp(), lineClampDeclared),
 		"-webkit-line-clamp": plain(func(c *computed.Computed) *int { return &c.WebkitLineClamp }, clampOf,
 			flips[int]()),
 		"-webkit-box-orient": plain(func(c *computed.Computed) *bool { return &c.BoxVertical },
@@ -2459,15 +2378,15 @@ var props = func() map[string]prop {
 			one(readFontSize), (*ctx).resolveFontSize, numbers(0, math.MaxFloat32)),
 		"font-weight": onElement(func(c *computed.Computed) *float32 { return &c.Font.Weight },
 			one(readWeight), (*ctx).resolveWeight, weights),
-		propFontStyle: writtenBy(describedFontStyle().prop(), fontStyleDeclared),
+		propFontStyle: writtenBy(describedFontStyle().lateProp(), fontStyleDeclared),
 		propFontPalette: plain(func(c *computed.Computed) *string { return &c.Font.Palette }, paletteOf,
 			palettesMoving),
 		"font-stretch": onElement(func(c *computed.Computed) *float32 { return &c.Font.Stretch },
 			one(readStretch), (*ctx).resolveStretch, numbers(0, math.MaxFloat32)),
-		propSynthWeight:    inWords(describedSynthesis(propSynthWeight).prop(), kwAuto, kwNone, kwObliqueOnly),
-		propSynthStyle:     inWords(describedSynthesis(propSynthStyle).prop(), kwAuto, kwNone, kwObliqueOnly),
-		propSynthSmallCaps: inWords(describedSynthesis(propSynthSmallCaps).prop(), kwAuto, kwNone, kwObliqueOnly),
-		propSynthPosition:  inWords(describedSynthesis(propSynthPosition).prop(), kwAuto, kwNone, kwObliqueOnly),
+		propSynthWeight:    inWords(describedSynthesis(propSynthWeight).lateProp(), kwAuto, kwNone, kwObliqueOnly),
+		propSynthStyle:     inWords(describedSynthesis(propSynthStyle).lateProp(), kwAuto, kwNone, kwObliqueOnly),
+		propSynthSmallCaps: inWords(describedSynthesis(propSynthSmallCaps).lateProp(), kwAuto, kwNone, kwObliqueOnly),
+		propSynthPosition:  inWords(describedSynthesis(propSynthPosition).lateProp(), kwAuto, kwNone, kwObliqueOnly),
 		propFontVariations: plain(func(c *computed.Computed) *[]computed.FontVariation { return &c.Font.Variations },
 			func(v []Component) []computed.FontVariation {
 				out, _ := fontVariations(v)
@@ -2511,7 +2430,7 @@ var props = func() map[string]prop {
 		propColorScheme: plain(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
 			colorScheme, flips[computed.ColorScheme]()),
 		"-webkit-font-smoothing": inWords(
-			describedSmoothing().prop(),
+			describedSmoothing().lateProp(),
 			kwAuto,
 			kwNone,
 			"antialiased",
@@ -2543,7 +2462,7 @@ var props = func() map[string]prop {
 				"right":  computed.Right,
 				"center": computed.Center, "justify": computed.Justify, "-webkit-left": computed.BlockLeft,
 				"-webkit-right": computed.BlockRight, "-webkit-center": computed.BlockCenter}),
-		"text-indent": writtenBy(describedIndent().prop(), indentDeclared),
+		"text-indent": writtenBy(describedIndent().lateProp(), indentDeclared),
 		"caption-side": keyword(func(c *computed.Computed) *computed.CaptionSide { return &c.CaptionSide },
 			map[string]computed.CaptionSide{"top": computed.CaptionTop, "bottom": computed.CaptionBottom}),
 		"empty-cells": plain(func(c *computed.Computed) *bool { return &c.EmptyCellsHide },
@@ -2555,7 +2474,7 @@ var props = func() map[string]prop {
 		"border-spacing": onElement(func(c *computed.Computed) *[2]float32 { return &c.BorderSpacing },
 			readBorderSpacing, (*ctx).resolveBorderSpacing, spacings),
 		"overflow-wrap": inWords(
-			describedOverflowWrap().prop(),
+			describedOverflowWrap().lateProp(),
 			kwNormal,
 			"break-word",
 			"anywhere",
@@ -2586,7 +2505,7 @@ var props = func() map[string]prop {
 			func(v []Component) bool { return isWord(v[0], "inside") }, flips[bool]()),
 		propListStyleType: listStyleTypeProp(),
 
-		"visibility": describedVisibility().prop(),
+		"visibility": describedVisibility().lateProp(),
 		"pointer-events": inWords(
 			plain(
 				func(c *computed.Computed) *bool { return &c.PointerNone },
@@ -2692,7 +2611,7 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) (*color.Color, *bool) { return &c.CaretColor, &c.CaretAuto },
 		),
 
-		"-webkit-text-fill-color": describedTextFill().prop(),
+		"-webkit-text-fill-color": describedTextFill().lateProp(),
 
 		"object-position": onElement(func(c *computed.Computed) *computed.BackgroundPosition { return &c.ObjectPosition },
 			readPosition, (*ctx).resolvePosition, positions),
@@ -2762,7 +2681,7 @@ var props = func() map[string]prop {
 			map[string]bool{"auto": false, "isolate": true}),
 		"backface-visibility": keyword(func(c *computed.Computed) *bool { return &c.BackfaceHidden },
 			map[string]bool{"visible": false, "hidden": true}),
-		"transform-origin": describedOrigin().prop(),
+		"transform-origin": describedOrigin().lateProp(),
 		"perspective":      lengthField(func(c *computed.Computed) *computed.Length { return &c.Perspective }, sizeLength),
 		"perspective-origin": onElement(
 			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.PerspectiveOrigin },
@@ -2867,7 +2786,7 @@ func followFilterColor(filters []computed.Filter, c color.Color) []computed.Filt
 // scrollbarColor is scrollbar-color: the thumb's colour and the track's,
 // or none set for auto. It changes at once, as Chrome's discrete one.
 func scrollbarColor() prop {
-	return describedScrollbarColour().prop()
+	return describedScrollbarColour().lateProp()
 }
 
 // autoColor is a colour whose auto and currentColor, marked by f, follow
