@@ -21,7 +21,7 @@ func describedTimes[T any](
 		return readEntries(v, read)
 	}
 
-	return prop{
+	p := prop{
 		set: func(x *ctx, v []Component) {
 			*list(x), _ = readAll(v)
 		},
@@ -39,6 +39,8 @@ func describedTimes[T any](
 			*list(x) = entries
 		},
 	}
+
+	return withLate(p, readAll)
 }
 
 // readEntries reads a comma-separated list of entries of one component, each
