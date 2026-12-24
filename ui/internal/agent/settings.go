@@ -230,6 +230,36 @@ func minBlockSize(least style.Size) style.Declaration {
 	return flowing("min-block-size", "min-height", least)
 }
 
+// font is a text of the size in the family, plain in everything else of its font.
+func font(size style.Size, family string) style.Group {
+	group := style.Group{
+		style.FontSize(size),
+		style.FontFamily(family),
+		style.FontWeight(style.WeightNormal),
+		said("font-stretch", values.Stretch{
+			Kind:    values.StretchPercent,
+			Percent: 100,
+		}),
+	}
+	for _, name := range []string{
+		"font-style",
+		"line-height",
+		"font-variant-caps",
+		"font-variant-ligatures",
+		"font-variant-numeric",
+		"font-variant-east-asian",
+		"font-variant-alternates",
+		"font-variant-position",
+		"font-feature-settings",
+		"font-kerning",
+		"font-optical-sizing",
+	} {
+		group = append(group, keyword(name, style.Initial))
+	}
+
+	return group
+}
+
 // lightDark is light in the light scheme and dark in the dark one, by the scheme
 // the element is in.
 func lightDark(light, dark style.AnyColor) style.AnyColor {
