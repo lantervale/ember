@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // refusedAligns are the alignments each property of a rule written in Go does
@@ -152,8 +153,8 @@ func refusedText(d *Declaration) string {
 		if known && !use.takes(value) {
 			return sizeDeclared(value)
 		}
-	case specifiedFontSize:
-		if value.Kind == fontSizeLength && !sizeUses[d.Name()].takes(value.Length) {
+	case values.FontSize:
+		if value.Kind == values.FontSizeLength && !sizeUses[d.Name()].takes(value.Length) {
 			return sizeDeclared(value.Length)
 		}
 	case Dim:
