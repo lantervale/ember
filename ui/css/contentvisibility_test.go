@@ -19,7 +19,7 @@ func TestContentVisibilityComputesToItsKeyword(t *testing.T) {
 	} {
 		tr, _, d, _ := animationPage(t, "div { content-visibility: "+c.value+" }")
 
-		got, _ := tr.ComputedValue(d, propContentVisibility)
+		got, _ := Inspect(tr).ComputedValue(d, propContentVisibility)
 
 		assert.Equal(t, c.want, styleOf(d).ContentVisibility, c.value)
 		assert.Equal(t, c.value == "Hidden", got == "hidden", c.value)

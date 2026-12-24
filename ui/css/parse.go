@@ -140,6 +140,18 @@ func ParseInline(src string, opts ...ParseOption) ([]Declaration, []Warning) {
 	return p.inline()
 }
 
+// languageStyleReader reads a style attribute from its tokens.
+type languageStyleReader struct{}
+
+//nolint:gochecknoinits // the language plugs itself in
+func init() { styleReaderPlug = languageStyleReader{} }
+
+func (languageStyleReader) declared(text string, browser bool) ([]Declaration, []Warning) {
+	p := parser{toks: Tokenize(text), browser: browser}
+
+	return p.inline()
+}
+
 func (p *parser) inline() ([]Declaration, []Warning) {
 	var block []Component
 	for p.peek().Kind != EOF {

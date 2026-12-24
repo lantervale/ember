@@ -33,13 +33,13 @@ func TestAPropertyAskedOfOneElementIsAPassOfItsOwn(t *testing.T) {
 
 	searched := selectors.Searched()
 	evaluated := selectors.Evaluated()
-	color, ok := tr.ComputedValue(subject, "color")
+	color, ok := Inspect(tr).ComputedValue(subject, "color")
 	require.True(t, ok)
 	assert.Equal(t, "#00f", color)
 	assert.Equal(t, 1, selectors.Evaluated()-evaluated, "has() answered once for its one rule")
 	assert.Equal(t, searched, selectors.Searched(), "the siblings' places were looked for one by one")
 
-	before, ok := tr.PseudoValue(subject, "before", "color")
+	before, ok := Inspect(tr).PseudoValue(subject, "before", "color")
 	require.True(t, ok)
 	assert.Equal(t, "#f00", before)
 	assert.Equal(t, searched, selectors.Searched(), "the places were looked for one by one for the pseudo-element")
