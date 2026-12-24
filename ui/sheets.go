@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // Sheet is one stylesheet of a Document, there to be changed while the

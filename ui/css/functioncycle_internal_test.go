@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // A custom function whose parameter's default calls it, straight or through

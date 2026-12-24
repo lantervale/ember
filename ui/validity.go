@@ -12,8 +12,8 @@ import (
 
 	"golang.org/x/net/idna"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pattern"
 )
 

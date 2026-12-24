@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // SheetFetcher gets the stylesheet an @import names, as the importing

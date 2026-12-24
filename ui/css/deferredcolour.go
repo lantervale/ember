@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // legacySpaces are the legacy colour functions' spaces by name.

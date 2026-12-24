@@ -3,7 +3,7 @@ package css
 import (
 	"fmt"
 
-	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/style"
 )
 

@@ -7,9 +7,9 @@ import (
 	"testing"
 
 	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // TestMathFunctionsComputeAsInChrome compares the values math functions

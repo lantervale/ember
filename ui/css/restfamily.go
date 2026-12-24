@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // The last entries of the table described (ember#882, step 8): a container

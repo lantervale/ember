@@ -3,8 +3,8 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/conditions"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/ui/style"
 )
 

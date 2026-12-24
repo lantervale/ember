@@ -1,12 +1,21 @@
 package main
 
-import "github.com/lantervale/ember/tools/rewrite/internal/move"
+import (
+	"slices"
+
+	"github.com/lantervale/ember/tools/rewrite/internal/move"
+)
 
 const ember = "github.com/lantervale/ember/"
 
 // rules are the mechanical changes of "ember without CSS" (ember#867), in
 // the order its phases ask for them. The names are those of decision 0299.
 func rules() []move.Rule {
+	return slices.Concat(folders(), names())
+}
+
+// folders are the rules that move a whole folder.
+func folders() []move.Rule {
 	return []move.Rule{
 		{
 			Name:  "computed",
@@ -14,18 +23,21 @@ func rules() []move.Rule {
 			From:  ember + "ui/internal/style",
 			To:    ember + "ui/internal/computed",
 		},
+		engineFolder("outline"),
+		engineFolder("orient"),
 		{
-			Name:  "outline",
-			About: "the folder ui/internal/outline is internal/outline",
-			From:  ember + "ui/internal/outline",
-			To:    ember + "internal/outline",
+			Name:  "computed-internal",
+			About: "the folder ui/internal/computed is internal/computed",
+			From:  ember + "ui/internal/computed",
+			To:    ember + "internal/computed",
 		},
-		{
-			Name:  "orient",
-			About: "the folder ui/internal/orient is internal/orient",
-			From:  ember + "ui/internal/orient",
-			To:    ember + "internal/orient",
-		},
+		engineFolder("dom"),
+		engineFolder("values"),
+		engineFolder("counterstyles"),
+		engineFolder("fontfaces"),
+		engineFolder("conditions"),
+		engineFolder("selectors"),
+		engineFolder("rules"),
 		{
 			Name:  "css",
 			About: "the folder ui/css is css",
@@ -38,6 +50,23 @@ func rules() []move.Rule {
 			From:  ember + "ui/kit",
 			To:    ember + "kit",
 		},
+	}
+}
+
+// engineFolder is the rule that moves the engine's package name from
+// ui/internal to ember/internal.
+func engineFolder(name string) move.Rule {
+	return move.Rule{
+		Name:  name,
+		About: "the folder ui/internal/" + name + " is internal/" + name,
+		From:  ember + "ui/internal/" + name,
+		To:    ember + "internal/" + name,
+	}
+}
+
+// names are the rules that move names from one package to another.
+func names() []move.Rule {
+	return []move.Rule{
 		{
 			Name:  "text",
 			About: "what takes or gives CSS text leaves ui for css: ui.Style is css.Style, n.SetStyle(s) is css.SetStyle(n, s)",

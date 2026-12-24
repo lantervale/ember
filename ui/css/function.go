@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/conditions"
+	"github.com/lantervale/ember/internal/conditions"
 )
 
 // customFunction is an @function rule: its parameters, the type its

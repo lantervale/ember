@@ -1,6 +1,6 @@
 package selector
 
-import "github.com/lantervale/ember/ui/internal/selectors"
+import "github.com/lantervale/ember/internal/selectors"
 
 // Subject is what a selector designates: the elements of a Selector, or a
 // PseudoElement of each.

@@ -3,7 +3,7 @@ package css //nolint:testpackage // reads the unexported An+B reader and writer
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/internal/selectors"
 )
 
 func TestAnPlusBIsReadAsCSSSyntaxHasIt(t *testing.T) {

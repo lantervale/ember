@@ -3,7 +3,7 @@ package css //nolint:testpackage // reads computed styles off dom
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestAPropertyInACycleComputesAsInvalid(t *testing.T) {

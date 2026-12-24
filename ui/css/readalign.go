@@ -1,6 +1,6 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // The readers of the alignment longhands: a checked value's words as the
 // alignment they name, with nothing of the element. A value of no component

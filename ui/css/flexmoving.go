@@ -4,7 +4,7 @@ package css
 import (
 	"strconv"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // The numbers of flex items and multi-column containers, written from

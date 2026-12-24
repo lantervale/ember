@@ -3,7 +3,7 @@ package css
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // inheritedChanged reads what children inherit: the text group, the

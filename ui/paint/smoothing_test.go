@@ -3,8 +3,8 @@ package paint //nolint:testpackage // white-box: builds box trees by hand
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

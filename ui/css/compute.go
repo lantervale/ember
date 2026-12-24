@@ -9,11 +9,11 @@ import (
 	"sync"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/counterstyles"
-	"github.com/lantervale/ember/ui/internal/dom"
-	"github.com/lantervale/ember/ui/internal/rules"
-	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/counterstyles"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/selectors"
 	"github.com/lantervale/ember/ui/style"
 )
 
@@ -1421,14 +1421,14 @@ func (x *ctx) placed(l *longhand, d *Declaration) bool {
 	if late == nil {
 		return false
 	}
-	specified, keyword, ok := x.settledFor(l, d, late)
+	settled := x.settledFor(l, d, late)
 	switch {
-	case !ok:
+	case !settled.ok:
 		x.applyValue(l, kwUnset, nil)
-	case keyword != rules.NoKeyword:
-		x.applyValue(l, keyword.String(), nil)
+	case settled.keyword != rules.NoKeyword:
+		x.applyValue(l, settled.keyword.String(), nil)
 	default:
-		p.place(x, specified)
+		p.place(x, settled.specified)
 	}
 
 	return true
@@ -1436,13 +1436,15 @@ func (x *ctx) placed(l *longhand, d *Declaration) bool {
 
 // settledFor is what d's late value settles to for l on the element: d's own
 // value, or l's share of it when d is a shorthand.
-func (x *ctx) settledFor(l *longhand, d *Declaration, late any) (any, rules.Keyword, bool) {
+func (x *ctx) settledFor(l *longhand, d *Declaration, late any) lateEntry {
 	ofShorthand, shorthand := late.(*style.Late[shares])
 	if shorthand {
 		return x.settledShare(x.keyOf(l.name, d), d, ofShorthand)
 	}
 
-	return x.settled(l.prop.settle, d, late)
+	settled, _ := x.settled(l.prop.settle, d, late)
+
+	return settled
 }
 
 // unsetInherited is apply for an inherited longhand no declaration sets:

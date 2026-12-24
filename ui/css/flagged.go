@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // describedFlagged is the engine's half of a longhand whose computed value is
 // several fields of the computed style, a value and the flags its word sets

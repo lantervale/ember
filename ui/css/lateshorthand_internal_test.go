@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestAShorthandReadThroughAVariableIsLate(t *testing.T) {
@@ -39,7 +39,7 @@ func TestALateShorthandComputesAsItsTextDoes(t *testing.T) {
 		"font: var(--font)":                                 "font: italic 20px/2 serif",
 		"padding: calc(var(--one) * 3) attr(data-side px)":  "padding: 3px 7px",
 		"padding: calc(sibling-index() * 1px)":              "padding: 1px",
-		"margin: 5px; margin: var(--keyword)":               "margin: inherit",
+		"margin: 5px; margin: var(--missing, inherit)":      "margin: inherit",
 		"margin: 5px; margin: var(--missing)":               "margin: 0",
 		"margin: 5px; margin: var(--wrong)":                 "margin: 0",
 		"animation: var(--missing, slide) 2s; color: green": "animation: slide 2s; color: green",
@@ -59,7 +59,6 @@ func shorthandStyle(t *testing.T, declarations string) *computed.Computed {
 			--two: 1px 2em;
 			--edge: 3px dashed currentcolor;
 			--font: italic 20px/2 serif;
-			--keyword: inherit;
 			--wrong: solid;
 		}
 		#styled { `+declarations+` }

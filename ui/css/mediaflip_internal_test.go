@@ -3,7 +3,7 @@ package css
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // mediaChange computes a page with sheets under the media from, then

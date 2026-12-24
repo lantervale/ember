@@ -3,7 +3,7 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/style"
 )
 
@@ -366,28 +366,31 @@ func (x *ctx) SiblingPlace() (int, int) {
 	return siblings(x.node)
 }
 
-// settled is d's late value settled on the element by settle, kept for
-// the elements whose custom properties are the same map as the substituted
-// values are (subCache); settled on each element when the cache is off, or
-// when an answer was not the custom properties' (lateAsks.unshared).
+// settled is d's late value settled on the element by settle, and whether it is
+// kept for the elements whose custom properties are the same map, as the
+// substituted values are (subCache). It is the element's own when the cache is
+// off, or when an answer was not the custom properties' (lateAsks.unshared).
 func (x *ctx) settled(
 	settle func(x *ctx, late any) (any, rules.Keyword, bool),
 	d *Declaration,
 	late any,
-) (any, rules.Keyword, bool) {
+) (lateEntry, bool) {
 	key, keyed := x.subKeyOf(d)
 	if keyed {
-		if e, found := x.varsCache.subs.findSettled(key); found {
-			return e.specified, e.keyword, e.ok
+		if kept, found := x.varsCache.subs.findSettled(key); found {
+			return kept, true
 		}
 	}
+
 	x.late = lateAsks{}
 	specified, keyword, ok := settle(x, late)
-	asked := x.late
+	shared := keyed && !x.late.unshared
 	x.late = lateAsks{}
-	if keyed && !asked.unshared {
-		x.varsCache.subs.storeSettled(key, lateEntry{specified: specified, keyword: keyword, ok: ok})
+
+	settled := lateEntry{specified: specified, keyword: keyword, ok: ok}
+	if shared {
+		x.varsCache.subs.storeSettled(key, settled)
 	}
 
-	return specified, keyword, ok
+	return settled, shared
 }

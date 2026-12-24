@@ -9,9 +9,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/counterstyles"
-	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/counterstyles"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // predefinedStyles are the counter styles CSS Counter Styles predefines,

@@ -3,7 +3,7 @@ package css //nolint:testpackage // tests the unexported writer
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 func TestAKeywordIsWrittenAsTheOneWordOfItsValue(t *testing.T) {

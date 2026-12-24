@@ -9,10 +9,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/conditions"
-	"github.com/lantervale/ember/ui/internal/fontfaces"
-	"github.com/lantervale/ember/ui/internal/rules"
-	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/fontfaces"
+	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/selectors"
 )
 
 // Component is a component value: a token, or a function or a block with

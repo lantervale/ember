@@ -1,6 +1,6 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // How the language works out the custom properties an element declares. The
 // engine does the rest (ctx.customs): what the element starts from, what it

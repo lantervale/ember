@@ -1,14 +1,14 @@
 package css
 
 import (
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/values"
 
 	"fmt"
 	"math"
 	"strconv"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/internal/selectors"
 )
 
 // random() is read as Chrome 158 reads it (CSS Values 5): an optional

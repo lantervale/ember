@@ -3,7 +3,7 @@ package fonts //nolint:testpackage // tests unexported internals
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/stretchr/testify/assert"
 )
 
