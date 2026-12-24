@@ -64,6 +64,7 @@ func TestBorderImageSourceIsDescribed(t *testing.T) {
 			s, ok := readImageAsWritten(schemed)
 			require.True(t, ok, value)
 			want := x.resolveImage(s)
+			want.Text = x.imageTextOf(s)
 			if isImageFunction(v[0]) {
 				want.Source, want.Gradient = x.imageFunctionSource(schemed[0]), nil
 			}

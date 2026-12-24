@@ -12,31 +12,41 @@ import (
 func backgroundImageProp() prop {
 	get := func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages }
 
-	return imageLayered(get).lateProp(layersOf(readImage))
+	return imageLayersProp(get, imageLayersLanguage())
 }
 
 // maskImageProp is mask-image: its layers described.
 func maskImageProp() prop {
 	get := func(c *computed.Computed) *[]computed.Image { return &c.OwnRare().MaskImages }
 
-	return imageLayered(get).lateProp(layersOf(readImage))
+	return imageLayersProp(get, imageLayersLanguage())
 }
 
-// imageLayered is the engine's half of background-image or mask-image: each
-// layer an image worked out on the element, the list flipping halfway.
-func imageLayered(get func(*computed.Computed) *[]computed.Image) layered[specifiedImage, computed.Image] {
-	return layered[specifiedImage, computed.Image]{
-		each:  (*ctx).resolveImage,
+// imageLayersProp is background-image or mask-image: the engine's half met
+// with its language l, each layer an image worked out on the element in its
+// scheme, its text written as l says, the list flipping halfway.
+func imageLayersProp(get func(*computed.Computed) *[]computed.Image, l imageLanguage) prop {
+	each := func(x *ctx, s specifiedImage) computed.Image {
+		s = x.schemed(s)
+		img := x.resolveImage(s)
+		img.Text = l.text(x, s)
+
+		return img
+	}
+	d := layered[specifiedImage, computed.Image]{
+		each:  each,
 		store: get,
 		how:   flips[[]computed.Image](),
 	}
+
+	return d.lateProp(l.layers)
 }
 
 // resolveImage works an image out on the element, the reading of its
 // scheme (specifiedImage.dark): a url()'s address joined to its sheet's, a
 // gradient's geometry and stops, a cross-fade()'s pictures and its address
-// made of them, an image()'s picture and colour; and its text as
-// getComputedStyle writes it.
+// made of them, an image()'s picture and colour; its text is the
+// language's to write (imageLanguage).
 func (x *ctx) resolveImage(s specifiedImage) computed.Image {
 	s = x.schemed(s)
 	var img computed.Image
@@ -52,7 +62,6 @@ func (x *ctx) resolveImage(s specifiedImage) computed.Image {
 	case imgFunction:
 		x.resolveImageFunction(s.Function, &img)
 	}
-	img.Text = x.imageTextOf(s)
 
 	return img
 }
