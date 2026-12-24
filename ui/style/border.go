@@ -196,15 +196,27 @@ func evenSpacing(size Size) values.BorderSpacing {
 }
 
 // Border is the border of the four sides in one call: its thickness, how it is drawn
-// and its colour. It takes the place of a border's picture (BorderImageSource), as
-// CSS's border does.
+// and its colour. It takes the place of a border's picture (BorderImageSource) and
+// of how it is cut and laid out, as CSS's border does.
 func Border[W BorderWidthValue, S BorderStyleValue, C ColorValue](width W, kind S, colour C) Group {
 	return slices.Concat(
 		BorderWidth(width),
 		BorderStyle(kind),
 		BorderColor(colour),
-		Group{BorderImageSource(NoImage)},
+		noBorderImage(),
 	)
+}
+
+// noBorderImage is a border without a picture, and what says how a picture is cut
+// and laid out as it is at first.
+func noBorderImage() Group {
+	return Group{
+		BorderImageSource(NoImage),
+		declare[values.ImageSlice]("border-image-slice", Initial),
+		declare[[4]values.ImageWidth]("border-image-width", Initial),
+		declare[[4]values.ImageWidth]("border-image-outset", Initial),
+		declare[[2]computed.ImageRepeat]("border-image-repeat", Initial),
+	}
 }
 
 // BorderTop is Border on the top side alone, which leaves a border's picture.
