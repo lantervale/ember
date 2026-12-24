@@ -351,13 +351,13 @@ p { opacity: 0.5; }
 		{600, 500, "#300", "#400", false},
 		{400, 800, "#100", "", true},
 	} {
-		before := tr.computed
+		before := tr.Restyled()
 		colour, placeholder, changed := at(c.w, c.h)
 		if colour != c.colour || placeholder != c.placeholder || changed != c.changed {
 			t.Errorf("%g by %g: colour %s, placeholder %q, changed %v; want %s, %q, %v", c.w, c.h, colour, placeholder,
 				changed, c.colour, c.placeholder, c.changed)
 		}
-		if restyled := tr.computed - before; !c.changed && c.w != 500 && restyled != 0 {
+		if restyled := tr.Restyled() - before; !c.changed && c.w != 500 && restyled != 0 {
 			t.Errorf("%g by %g crosses no boundary and restyled %d elements", c.w, c.h, restyled)
 		}
 		if styleOf(p).Opacity != 0.5 {

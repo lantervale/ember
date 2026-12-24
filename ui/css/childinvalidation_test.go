@@ -56,10 +56,10 @@ func TestAChildAddedRestylesWhatSiblingCombinatorsCanReachAndStylesAsWhole(t *te
 		root, list := rowsPage(rows)
 		tr := NewTransitions()
 		tr.Compute(root, sheets)
-		was := tr.computed
+		was := tr.Restyled()
 		insertAt(list, newRow("row mark"), c.at)
 		tr.Compute(root, sheets)
-		if got := tr.computed - was; got != c.want {
+		if got := tr.Restyled() - was; got != c.want {
 			t.Errorf("%s: %d elements restyled, want %d", c.name, got, c.want)
 		}
 		whole, wholeList := rowsPage(rows)
