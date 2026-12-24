@@ -5,10 +5,11 @@ import (
 	"math"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // resolveFilters is a list of filter functions on the element.
-func (x *ctx) resolveFilters(list []specifiedFilter) []computed.Filter {
+func (x *ctx) resolveFilters(list []values.Filter) []computed.Filter {
 	if list == nil {
 		return nil
 	}
@@ -24,7 +25,7 @@ func (x *ctx) resolveFilters(list []specifiedFilter) []computed.Filter {
 // resolveFilter is one filter function on the element: its amount worked
 // out in its kind's shape, 1 when none is written, blur, hue-rotate and
 // url() 0.
-func (x *ctx) resolveFilter(s specifiedFilter) computed.Filter {
+func (x *ctx) resolveFilter(s values.Filter) computed.Filter {
 	f := computed.Filter{Kind: s.Kind, Amount: 1, Ref: s.Ref}
 	switch s.Kind {
 	case computed.Blur:
@@ -57,6 +58,6 @@ func (x *ctx) resolveFilter(s specifiedFilter) computed.Filter {
 }
 
 // resolveAngle is an angle in degrees on the element, its math worked out.
-func (x *ctx) resolveAngle(d Dim) float64 {
+func (x *ctx) resolveAngle(d values.Dim) float64 {
 	return float64(computed.Finite(d.Absolute(x.units(&d)).Resolve(0), math.MaxFloat32))
 }

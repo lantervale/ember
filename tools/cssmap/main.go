@@ -6,6 +6,11 @@
 //
 // It is run from ember's folder. Without -w it prints the page. With it,
 // it is doc-writer's to run: a pull request never carries the page.
+//
+//	go run ./tools/cssmap -tests
+//
+// prints instead which half of the package each test file belongs to: the
+// language's, the engine's, or both.
 package main
 
 import (
@@ -38,6 +43,7 @@ func run(args []string, out, complaints io.Writer) error {
 	flags := flag.NewFlagSet("cssmap", flag.ContinueOnError)
 	write := flags.Bool("w", false, "write the page; without it, print it")
 	others := flags.String("users", "", "other modules that use ui/css, as name=folder, apart by commas")
+	halves := flags.Bool("tests", false, "print which half of the package each test file belongs to, and nothing else")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -49,6 +55,10 @@ func run(args []string, out, complaints io.Writer) error {
 	if _, err = io.WriteString(complaints, warnings(study)); err != nil {
 		return err
 	}
+	if *halves {
+		return printHalves(study, out, complaints)
+	}
+
 	users, err := usersOf(*others)
 	if err != nil {
 		return err
