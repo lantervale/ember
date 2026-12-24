@@ -46,7 +46,7 @@ func TestTheContractListsEachNameOnce(t *testing.T) {
 func TestWhatTheLanguageTakesIsToldApartFromTheContract(t *testing.T) {
 	question := &cut.Decl{Name: "elementRead", File: "elementread.go"}
 	table := &cut.Decl{Name: "shorthands", File: "propertytables.go"}
-	word := &cut.Decl{Name: "kwNone", File: "keywords.go", Constant: true}
+	word := &cut.Decl{Name: "spaceSRGB", File: "colors.go", Constant: true}
 	reader := &cut.Decl{
 		Name:  "readWidth",
 		File:  "readwidth.go",
@@ -65,7 +65,7 @@ func TestWhatTheLanguageTakesIsToldApartFromTheContract(t *testing.T) {
 		Files: map[string]cut.Home{
 			"elementread.go":    engine,
 			"propertytables.go": engine,
-			"keywords.go":       language,
+			"colors.go":         engine,
 			"readwidth.go":      language,
 			"widthtext.go":      language,
 		},
@@ -81,6 +81,7 @@ func TestWhatTheLanguageTakesIsToldApartFromTheContract(t *testing.T) {
 
 	assert.Contains(t, text, "| The contract of 0301 | 1 | 1 | `elementRead` |\n")
 	assert.Contains(t, text, "| **To reach zero before the cut** | 1 | 2 | `shorthands` |\n")
+	assert.Contains(t, text, "Constants are left out, as in the crossings table: 1, named 1 times.\n")
 	assert.Contains(t, text, "`propertytables`: `shorthands` (2)")
 	assert.Contains(t, text, "Of the contract, declared nowhere in `ui/css` today: `imageWriterPlug`.")
 }

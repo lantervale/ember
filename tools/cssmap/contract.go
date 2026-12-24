@@ -39,16 +39,11 @@ type taken struct {
 func takenOfEngine(s *cut.Study, contract []string) ([]taken, []taken) {
 	var agreed, rest []taken
 	uses := map[*cut.Decl]int{}
-	for _, d := range s.Decls {
-		if s.Plan.Of(d) != s.Plan.Language {
+	for n := range namedOfEngine(s) {
+		if n.Constant {
 			continue
 		}
-		for _, n := range d.Names {
-			if n.Constant || s.Plan.Of(n) != engine {
-				continue
-			}
-			uses[n]++
-		}
+		uses[n]++
 	}
 
 	for n, times := range uses {
@@ -63,6 +58,42 @@ func takenOfEngine(s *cut.Study, contract []string) ([]taken, []taken) {
 	mostUsedFirst(rest)
 
 	return agreed, rest
+}
+
+// namedOfEngine yields each time a declaration of the language names one of
+// the engine, the unplaced left out.
+func namedOfEngine(s *cut.Study) func(yield func(*cut.Decl) bool) {
+	return func(yield func(*cut.Decl) bool) {
+		for _, d := range s.Decls {
+			if s.Plan.Of(d) != s.Plan.Language {
+				continue
+			}
+			for _, n := range d.Names {
+				if s.Plan.Of(n) != engine {
+					continue
+				}
+				if !yield(n) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// constantsOfEngine are the constants of the engine the language names, and how
+// many times: left out of the rows, each home having its own copy.
+func constantsOfEngine(s *cut.Study) (int, int) {
+	names := map[*cut.Decl]bool{}
+	uses := 0
+	for n := range namedOfEngine(s) {
+		if !n.Constant {
+			continue
+		}
+		names[n] = true
+		uses++
+	}
+
+	return len(names), uses
 }
 
 func mostUsedFirst(names []taken) {
@@ -89,11 +120,12 @@ func contractText(s *cut.Study, contract []string) string {
 	row(b, "The contract of 0301", strconv.Itoa(len(agreed)), strconv.Itoa(sumUses(agreed)), some(namesOf(agreed)))
 	row(b, "**To reach zero before the cut**", strconv.Itoa(len(rest)), strconv.Itoa(sumUses(rest)), some(namesOf(rest)))
 
-	b.WriteString("\n")
+	constants, times := constantsOfEngine(s)
+	fmt.Fprintf(b, "\nConstants are left out, as in the crossings table: %d, named %d times.\n", constants, times)
 	if len(rest) == 0 {
-		b.WriteString("Nothing is left to move.\n")
+		b.WriteString("\nNothing is left to move.\n")
 	} else {
-		b.WriteString("To move, by declaring file: " + byFile(rest) + ".\n")
+		b.WriteString("\nTo move, by declaring file: " + byFile(rest) + ".\n")
 	}
 	if undeclared := notDeclared(s, contract); len(undeclared) > 0 {
 		b.WriteString("\nOf the contract, declared nowhere in `ui/css` today: " + code(undeclared) + ".\n")
