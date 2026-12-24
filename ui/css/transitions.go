@@ -340,7 +340,7 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 	t.rekey = true
 	t.given = slices.Clone(sheets)
 	ownFamily := t.env.initial != nil
-	look := defaultLook(t.browser, ownFamily)
+	look := defaultLookPlug(t.browser, ownFamily)
 	t.all = slices.Concat([]*rules.Sheet{look}, t.defaults, sheets)
 	t.hintings = hintingsOf(t.all)
 	t.styles, t.stylesOn = nil, counterStylesOn(t.all, t.media)
