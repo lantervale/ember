@@ -7,18 +7,19 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // conditionReader works out the lengths, ratios and comparisons conditions
 // hold, for the viewport of medium, or for the container of when it has one.
 type conditionReader struct {
-	medium *Media
+	medium *conditions.Media
 	of     *dom.Node
 	env    *measures
 	vars   computed.Customs
 	// units are what lengths stand for there, worked out the first time a
 	// length is read.
-	units *Units
+	units *values.Units
 }
 
 // asked is a subject and its reader, in one allocation: a restyle makes one
@@ -28,7 +29,7 @@ type asked struct {
 	reader  conditionReader
 }
 
-func viewportSubject(m Media) *conditions.Subject {
+func viewportSubject(m conditions.Media) *conditions.Subject {
 	a := &asked{reader: conditionReader{medium: &m}}
 	a.subject = conditions.Viewport(m, &a.reader)
 
@@ -43,15 +44,15 @@ func (m *measures) containerSubject(container *dom.Node, st *computed.Computed) 
 }
 
 // matches reports whether one of l's queries holds for m.
-func matches(l *conditions.List, m Media) bool {
+func matches(l *conditions.List, m conditions.Media) bool {
 	return conditions.Matches(l, viewportSubject(m))
 }
 
-func (r *conditionReader) lengthUnits() *Units {
+func (r *conditionReader) lengthUnits() *values.Units {
 	switch {
 	case r.units != nil:
 	case r.of == nil:
-		r.units = initialUnits(*r.medium)
+		r.units = conditions.InitialUnits(*r.medium)
 	default:
 		r.units = r.env.unitsAt(r.of)
 	}
@@ -62,7 +63,7 @@ func (r *conditionReader) lengthUnits() *Units {
 // Number is v, a length or a ratio.
 func (r *conditionReader) Number(v conditions.Unread) float64 {
 	switch v := v.(type) {
-	case *Dim:
+	case *values.Dim:
 		return v.Absolute(r.lengthUnits()).Resolve(0)
 	case *writtenRatio:
 		return v.at(r)
@@ -79,15 +80,15 @@ func (r *conditionReader) Compare(v conditions.Unread) bool {
 }
 
 // measuredLength is d as a condition holds it.
-func measuredLength(d Dim) conditions.Value {
-	return conditions.Measured(&d, d.RelMask()&viewportUnits != 0)
+func measuredLength(d values.Dim) conditions.Value {
+	return conditions.Measured(&d, d.RelMask()&values.ViewportUnits != 0)
 }
 
 // writtenRatio is a ratio, one number over another.
-type writtenRatio struct{ over, under Dim }
+type writtenRatio struct{ over, under values.Dim }
 
 func (w writtenRatio) value() conditions.Value {
-	return conditions.Measured(&w, (w.over.RelMask()|w.under.RelMask())&viewportUnits != 0)
+	return conditions.Measured(&w, (w.over.RelMask()|w.under.RelMask())&values.ViewportUnits != 0)
 }
 
 // at is w for r's subject. One over 0 is infinite, 0 over 0 too, as Chrome
@@ -104,7 +105,7 @@ func (w *writtenRatio) at(r *conditionReader) float64 {
 
 // ratioNumber is d, a number of a ratio: a calc() below 0, or that is no
 // number, is 0.
-func (r *conditionReader) ratioNumber(d Dim) float64 {
+func (r *conditionReader) ratioNumber(d values.Dim) float64 {
 	n := d.Num
 	if d.HasTerms() {
 		n = d.Absolute(r.lengthUnits()).Resolve(0)
