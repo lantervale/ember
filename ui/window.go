@@ -2,15 +2,16 @@ package ui
 
 import (
 	"strconv"
-	"strings"
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // A window is a dialog drawn in the game window holding a bar, an element
@@ -209,7 +210,7 @@ func (d *Document) raise(w *Node) {
 	}
 	d.raisedZ++
 	d.raised = w
-	setDeclaration(w, "z-index", strconv.Itoa(d.raisedZ))
+	rules.SetStyled(w, style.ZIndex(d.raisedZ))
 }
 
 // dragWindow follows the pointer at with the held window.
@@ -243,12 +244,12 @@ func (d *Document) dragWindow(g *windowDrag, at geom.Vec2) {
 		size := geom.V2(g.start.W, g.start.H)
 		if g.mode != resizeBottom {
 			w := max(g.start.W+delta.X-inset.X, st.MinSize.Width.Px)
-			setDeclaration(g.win, "width", px(w))
+			rules.SetStyled(g.win, style.Width(sizeOf(w)))
 			size.X = w + inset.X
 		}
 		if g.mode != resizeRight {
 			h := max(g.start.H+delta.Y-inset.Y, st.MinSize.Height.Px)
-			setDeclaration(g.win, "height", px(h))
+			rules.SetStyled(g.win, style.Height(sizeOf(h)))
 			size.Y = h + inset.Y
 		}
 		g.to = size
@@ -260,34 +261,17 @@ func (d *Document) place(w *Node, x, y float32) {
 	if !has(w, "data-placed") {
 		w.SetAttr("data-placed", "")
 	}
-	setDeclaration(w, "left", px(x))
-	setDeclaration(w, "top", px(y))
+	styleAt(w, x, y)
 }
 
 func px(v float32) string { return strconv.FormatFloat(float64(v), 'f', -1, 32) + "px" }
 
-// setDeclaration sets property to value in n's style attribute, keeping the rest, as a
-// script's style.setProperty: in place of its first declaration, else at the end.
-func setDeclaration(n *Node, property, value string) {
-	var kept []string
-	set := false
-	for _, decl := range splitDeclarations(n.Style()) {
-		k, _, ok := strings.Cut(decl, ":")
-		switch {
-		case !ok:
-		case !strings.EqualFold(strings.TrimSpace(k), property):
-			kept = append(kept, strings.TrimSpace(decl))
-		case !set:
-			kept, set = append(kept, property+": "+value), true
-		}
-	}
-	if !set {
-		kept = append(kept, property+": "+value)
-	}
-	if s := strings.Join(kept, "; "); s != n.Style() {
-		n.SetStyle(s)
-	}
+// styleAt puts n's left and top at x and y.
+func styleAt(n *Node, x, y float32) {
+	rules.SetStyled(n, style.Left(sizeOf(x)), style.Top(sizeOf(y)))
 }
+
+func sizeOf(pixels float32) style.Size { return style.Px(float64(pixels)) }
 
 // edgeCursor shows a resize shape while a window resizes or over its edges, reporting
 // whether it did.
@@ -318,10 +302,10 @@ func (d *Document) PlaceWindow(w *Node, at geom.Vec2) { d.place(w, at.X, at.Y) }
 // side of 0 is left as it is.
 func (d *Document) SizeWindow(w *Node, size geom.Vec2) {
 	if size.X > 0 {
-		setDeclaration(w, "width", px(size.X))
+		rules.SetStyled(w, style.Width(sizeOf(size.X)))
 	}
 	if size.Y > 0 {
-		setDeclaration(w, "height", px(size.Y))
+		rules.SetStyled(w, style.Height(sizeOf(size.Y)))
 	}
 }
 

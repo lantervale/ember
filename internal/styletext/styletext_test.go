@@ -23,6 +23,8 @@ func (fixed) CopiedStyle(styletext.Copied) string { return "" }
 
 func (fixed) WrappedTextStyle(any) string { return "" }
 
+func (fixed) Redeclared(text, _, _ string) (string, bool) { return text, true }
+
 // Not parallel: the one language of the process is replaced and put back.
 func TestWithoutALanguageHTMLHasNoCSS(t *testing.T) {
 	t.Cleanup(func() { styletext.Plug(nil) })
@@ -34,6 +36,8 @@ func TestWithoutALanguageHTMLHasNoCSS(t *testing.T) {
 	assert.Nil(t, none.WrappingStyle(nil, color.Color{}), "a copy writes no style")
 	assert.Empty(t, none.CopiedStyle(styletext.Copied{Wraps: true, KeepFloat: true}))
 	assert.Empty(t, none.WrappedTextStyle(nil))
+	_, written := none.Redeclared("", "width", "1px")
+	assert.False(t, written, "no one reads a style attribute")
 
 	styletext.Plug(fixed{width: 7})
 	assert.InDelta(t, 7, styletext.Current().SlotWidth("", m, -1), 0)

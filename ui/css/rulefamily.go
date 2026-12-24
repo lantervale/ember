@@ -235,3 +235,29 @@ func pairCycled[T any](a, b []T, combine func(p, q T) (T, bool)) ([]T, bool) {
 	}
 	return out, true
 }
+
+// ruleInsetField is one inset longhand, read from the field get finds.
+func ruleInsetField(get func(*computed.Computed) *computed.RuleInset) engineProp {
+	return describedOn(get, (*ctx).resolveRuleInset, insets).engine()
+}
+
+// insets interpolate as lengths; overlap-join flips halfway.
+//
+//nolint:gochecknoglobals // an interpolation, fixed
+var insets = interp[computed.RuleInset]{
+	lerp: func(a, b computed.RuleInset, t float32) (computed.RuleInset, bool) {
+		if a.OverlapJoin || b.OverlapJoin {
+			return a, false
+		}
+		l, ok := anyLength.lerp(a.Length, b.Length, t)
+		return computed.RuleInset{Length: l}, ok
+	},
+	equal: same[computed.RuleInset],
+	add: func(a, b computed.RuleInset, accumulate bool) (computed.RuleInset, bool) {
+		if a.OverlapJoin || b.OverlapJoin {
+			return a, false
+		}
+		l, ok := anyLength.add(a.Length, b.Length, accumulate)
+		return computed.RuleInset{Length: l}, ok
+	},
+}

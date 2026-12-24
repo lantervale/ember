@@ -137,17 +137,6 @@ func currentColorMoving(f computed.CurrentColorFields, get func(*computed.Comput
 	}
 }
 
-//nolint:gochecknoglobals // lookup tables
-var (
-	directions   = map[string]computed.Direction{"ltr": computed.LTR, "rtl": computed.RTL}
-	writingModes = map[string]computed.WritingMode{"horizontal-tb": computed.HorizontalTB,
-		"vertical-rl": computed.VerticalRL,
-		"vertical-lr": computed.VerticalLR, "sideways-rl": computed.SidewaysRL, "sideways-lr": computed.SidewaysLR,
-		"lr": computed.HorizontalTB, "lr-tb": computed.HorizontalTB, "rl": computed.HorizontalTB,
-		"rl-tb": computed.HorizontalTB,
-		"tb":    computed.VerticalRL, "tb-rl": computed.VerticalRL}
-)
-
 // sidedWord is the keyword word of m, inline-start and inline-end the left or
 // the right side as the element's direction has them.
 func sidedWord[T any](x *ctx, word string, m map[string]T, left, right T) T {

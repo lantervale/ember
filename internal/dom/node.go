@@ -342,11 +342,28 @@ func (n *Node) RemoveAttr(name string) {
 	}
 }
 
+// SetStyle replaces the text of the style attribute. It wins over the typed
+// declarations (SetStyled) written before it on a property both give, even
+// when the text is the one it had.
 func (n *Node) SetStyle(css string) {
-	if n.style != css {
-		n.style = css
-		n.mark(DirtyStyle)
+	overTyped := n.pipe.BeforeText < n.pipe.StyledCount
+	if n.style == css && !overTyped {
+		return
 	}
+
+	n.style = css
+	n.pipe.BeforeText = n.pipe.StyledCount
+	n.mark(DirtyStyle)
+}
+
+// SetStyled replaces the count declarations n is given typed, beside its style
+// attribute's text, which was written after the first beforeText of them; nil
+// for none. Package rules makes them and reads them back.
+func (n *Node) SetStyled(declarations any, count, beforeText int) {
+	n.pipe.Styled = declarations
+	n.pipe.StyledCount = int32(count)     //nolint:gosec // one a property at most
+	n.pipe.BeforeText = int32(beforeText) //nolint:gosec // at most count
+	n.mark(DirtyStyle)
 }
 
 func (n *Node) AddClass(c string) {

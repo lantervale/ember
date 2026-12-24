@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/ui/style"
 )
 
 func TestASpecifiedValueIsWrittenAsChromeWritesIt(t *testing.T) {
@@ -113,4 +115,19 @@ func TestAURLParamIsWrittenAsChromeWritesIt(t *testing.T) {
 	}
 	_, warns := ParseInline(`background-image: url("icon.svg" param(--c <notatype>: green))`, Browser())
 	assert.NotEmpty(t, warns, "an unknown type")
+}
+
+func TestOwnTextWritesEachDeclarationWhereItWasWritten(t *testing.T) {
+	left, top := style.Left(style.Px(90)), style.Top(style.Px(40))
+	lefts, tops := []*Declaration{&left}, []*Declaration{&top}
+
+	assert.Equal(t, "left: 10px; left: 90px", OwnText(nil, "left: 10px;", lefts))
+	assert.Equal(t, "left: 90px; left: 10px; top: 40px", OwnText(lefts, "left: 10px", tops))
+	assert.Equal(t, "left: 90px", OwnText(nil, "", lefts))
+	assert.Equal(t, "left: 10px", OwnText(nil, "left: 10px", nil))
+}
+
+func TestADeclarationWrittenInGoIsDeclaredWithItsText(t *testing.T) {
+	left := style.Left(style.Px(90))
+	assert.Equal(t, []Declared{{Name: "left", Value: "90px"}}, declaredSides(&left))
 }
