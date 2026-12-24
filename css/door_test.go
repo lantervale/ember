@@ -1,13 +1,17 @@
 package css_test
 
 import (
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -34,6 +38,52 @@ func TestTheDoorReadsWhatUIReads(t *testing.T) {
 	padding, known := css.ComputedValue(doc, item, "padding-left")
 	assert.True(t, known)
 	assert.Equal(t, "7px", padding)
+}
+
+func TestTheDoorReadsAMovingValueAsUIDoes(t *testing.T) {
+	t.Parallel()
+	animated, changing := ui.Div(ui.Class("animated")), ui.Div(ui.Class("changing"))
+	doc := ui.NewDocument(css.CSS(`
+div { width: 10px }
+.changing { transition: width 1000ms linear }
+.wide { width: 50px }`))
+	doc.Body().Append(animated, changing)
+	win := platform.NewWindow(platform.Size(400, 300))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(1)
+
+	frames := []css.ScriptKeyframe{
+		{Offset: 0, Declarations: "width: 0px"},
+		{Offset: 1, Declarations: "width: 200px"},
+	}
+	timing := css.ScriptTiming{Duration: 100, Iterations: 1, Fill: "forwards", Easing: "linear"}
+	css.Animate(doc, animated, frames, timing).Seek(25, true)
+	changing.AddClass("wide")
+	w.RunFrames(1)
+	require.True(t, doc.SeekTransition(changing, "width", 0.5))
+	w.RunFrames(1)
+
+	assert.Equal(t, "50px", width(t, doc, animated))
+	between, err := strconv.ParseFloat(strings.TrimSuffix(width(t, doc, changing), "px"), 64)
+	require.NoError(t, err)
+	assert.InDelta(t, 30, between, 2)
+	assertReadAlike(t, doc, animated, changing)
+}
+
+func TestTheDoorReadsARegisteredPropertyAsUIDoes(t *testing.T) {
+	t.Parallel()
+	item := ui.Div()
+	doc := ui.NewDocument(css.CSS(`div { --size: calc(1px + 2px) }`))
+	doc.Body().Append(item)
+	size := css.PropertyDefinition{Name: "--size", Syntax: "<length>", Initial: "0px"}
+	require.NoError(t, css.RegisterProperty(doc, size))
+
+	computed, known := css.ComputedValue(doc, item, "--size")
+
+	assert.True(t, known)
+	assert.Equal(t, "3px", computed)
+	assertReadAlike(t, doc, item)
 }
 
 func assertReadAlike(t *testing.T, doc *ui.Document, elements ...*ui.Node) {
