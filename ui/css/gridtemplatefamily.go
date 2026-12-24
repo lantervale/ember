@@ -41,7 +41,7 @@ func templateTracks(field templateField) prop {
 		anim:    templateMoves(field),
 	}
 
-	return writtenBy(template.prop(), templateDeclared)
+	return writtenBy(template.lateProp(), templateDeclared)
 }
 
 // resolveTemplate is a template on the element: a subgrid's line names need

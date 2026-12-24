@@ -5,8 +5,6 @@ import (
 	"reflect"
 
 	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/rules"
-	"github.com/lantervale/ember/ui/style"
 )
 
 // described is a longhand described once, in three parts (decision 0299, phase
@@ -98,27 +96,7 @@ func checkedWriter[Specified any](
 // longhand's own specified type, and settle opens it on the element, giving
 // what read gives, or the keyword of the cascade it settled to.
 func (d described[Specified, Computed]) lateProp() prop {
-	p := d.prop()
-	p.late = func(name string, v []Component) any {
-		return lateOf(name, v, d.read)
-	}
-	p.settle = func(x *ctx, late any) (any, rules.Keyword, bool) {
-		ours, isOurs := late.(*style.Late[Specified])
-		if !isOurs {
-			panic(fmt.Sprintf("css: a %T settled on a longhand reading %T", late, *new(Specified)))
-		}
-		settled, ok := ours.For(x)
-		switch {
-		case !ok:
-			return nil, rules.NoKeyword, false
-		case settled.Keyword != rules.NoKeyword:
-			return nil, settled.Keyword, true
-		default:
-			return settled.Specified, rules.NoKeyword, true
-		}
-	}
-
-	return p
+	return withLate(d.prop(), d.read)
 }
 
 // one reads a value of one component with read; a value of none reads as

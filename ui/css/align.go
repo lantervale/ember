@@ -106,18 +106,18 @@ func alignOf(v []Component) computed.Align {
 
 // justifyContentField is justify-content, described (describedAlign).
 func justifyContentField(get func(*computed.Computed) *computed.Align) prop {
-	return describedAlign(get, readJustifyContent).prop()
+	return describedAlign(get, readJustifyContent).lateProp()
 }
 
 // alignField is align-content, described (describedAlign).
 func alignField(get func(*computed.Computed) *computed.Align) prop {
-	return describedAlign(get, readAlign).prop()
+	return describedAlign(get, readAlign).lateProp()
 }
 
 // selfAlignField is a self-alignment longhand, align-items, align-self,
 // justify-items or justify-self, described (describedAlign).
 func selfAlignField(get func(*computed.Computed) *computed.Align) prop {
-	return describedAlign(get, readSelfAlign).prop()
+	return describedAlign(get, readSelfAlign).lateProp()
 }
 
 // selfAlignOf is the alignment a self-alignment value computes to: self-start,

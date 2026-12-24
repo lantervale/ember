@@ -5,58 +5,65 @@ import (
 	"strings"
 )
 
+// fontDeclarations are what an element's font-size and line-height win by, nil
+// for none: a unit of its font waits for them.
+type fontDeclarations struct {
+	size, lineHeight *Declaration
+}
+
 // unitCycles resolves the custom properties the element's font-size and
 // line-height read before the rest, as Chrome does, so that a registered
 // one reading a unit of the font, or lh, in what reads it is found in a
 // cycle with it.
-func (x *ctx) unitCycles(casc cascaded) {
-	if x.env.props == nil {
+func (r reader) unitCycles(font fontDeclarations) {
+	r.readUnder(propFontSize, font.size)
+	r.readUnder(propLineHeight, font.lineHeight)
+}
+
+// readUnder resolves what d, the declaration the longhand name wins by, reads,
+// with name among the properties being resolved.
+func (r reader) readUnder(name string, d *Declaration) {
+	if d == nil || !hasVar(sourceOf(d).value) {
 		return
 	}
-	for _, name := range [...]string{propFontSize, propLineHeight} {
-		d := casc.longhands[orderIndex[name]]
-		if d == nil || !hasVar(sourceOf(d).value) {
-			continue
-		}
-		x.stack = append(x.stack, name)
-		x.reader().substitute(sourceOf(d).value)
-		x.stack = x.stack[:len(x.stack)-1]
-	}
+	r.stack = append(r.stack, name)
+	r.substitute(sourceOf(d).value)
+	r.stack = r.stack[:len(r.stack)-1]
 }
 
 // unitCycle finds the cycle a registered custom property of value v
 // makes with font-size when v reads a unit of the font, and with
 // line-height when it reads lh, should that property be resolving it.
-func (x *ctx) unitCycle(v []Component) {
-	font, line := fontUnitsIn(v, x.root)
+func (r reader) unitCycle(v []Component) {
+	font, line := fontUnitsIn(v, r.on.isRoot())
 	if font {
-		x.cycle(propFontSize)
+		r.cycle(propFontSize)
 	}
 	if line {
-		x.cycle(propLineHeight)
+		r.cycle(propLineHeight)
 	}
 }
 
 // cycle marks name and every property resolving above it as in a cycle
 // when name is resolving.
-func (x *ctx) cycle(name string) {
-	i := slices.Index(x.stack, name)
+func (r reader) cycle(name string) {
+	i := slices.Index(r.stack, name)
 	if i < 0 {
 		return
 	}
-	if x.cyclic == nil {
-		x.cyclic = map[string]bool{}
+	if r.cyclic == nil {
+		r.cyclic = map[string]bool{}
 	}
-	for _, n := range x.stack[i:] {
-		x.cyclic[n] = true
+	for _, n := range r.stack[i:] {
+		r.cyclic[n] = true
 	}
 }
 
 // readFont notes what v reads of the element's font, for fontFirst.
-func (x *ctx) readFont(v []Component) {
-	font, line := fontUnitsIn(v, x.root)
-	x.fontRead = x.fontRead || font
-	x.lineRead = x.lineRead || line
+func (r reader) readFont(v []Component) {
+	font, line := fontUnitsIn(v, r.on.isRoot())
+	r.fontRead = r.fontRead || font
+	r.lineRead = r.lineRead || line
 }
 
 // fontUnitsIn reports whether v has a unit of the element's font, lh

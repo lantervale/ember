@@ -3,6 +3,7 @@ package css
 import (
 	"strings"
 
+	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/conditions"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -23,9 +24,14 @@ type reader struct {
 // (style.Element), and what the token path asks besides.
 type answers interface {
 	style.Element
-	// lookup is the custom property name on the element, as Custom gives
-	// it, false where it is not set or in a cycle.
-	lookup(name string) ([]Component, bool)
+	// settledCustom is the custom property name as the element stands: its
+	// own once they are worked out, those it starts from until then.
+	settledCustom(name string) (computed.Custom, bool)
+	// parentCustom is the custom property name of the element's parent.
+	parentCustom(name string) (computed.Custom, bool)
+	// isRoot reports whether the element is the root, whose root units are
+	// its own.
+	isRoot() bool
 	// registration is what @property says of name, nil for nothing.
 	registration(name string) *registration
 	// function is the custom function name, nil when none is defined.
@@ -35,8 +41,6 @@ type answers interface {
 	typed(s syntax, v []Component) (string, bool)
 	// units are what the units of d stand for on the element.
 	units(d *Dim) *Units
-	// readFont notes the units of the element's font v holds.
-	readFont(v []Component)
 	// mediumMatches reports whether one of queries holds on the medium.
 	mediumMatches(queries *conditions.List) bool
 	// path tells the element from the others of its document, for a
@@ -74,6 +78,20 @@ type reading struct {
 	// the element's custom properties (env(), if(), attr(), a custom
 	// function): its result is the element's own (substituted).
 	beyondVars bool
+	// raw are the custom properties the element declares, and vars those
+	// worked out so far, nil for an invalid one (customproperties.go).
+	raw  map[string]*Declaration
+	vars map[string][]Component
+	// resolving are the custom properties being resolved, and stack the
+	// same, the innermost last, after font-size or line-height while their
+	// var()s are; cyclic are those found in a cycle, which compute as
+	// invalid.
+	resolving map[string]bool
+	stack     []string
+	cyclic    map[string]bool
+	// fontRead is set once a registered custom property read a unit of
+	// the element's font, lineRead once one read lh.
+	fontRead, lineRead bool
 }
 
 // substitute replaces every var() in v, and the other functions the
@@ -156,7 +174,7 @@ func (r reader) varValue(c Component) ([]Component, bool) {
 	}
 	val, ok, found := r.frameVar(args[0].Text)
 	if !found {
-		val, ok = r.on.lookup(args[0].Text)
+		val, ok = r.lookup(args[0].Text)
 	}
 	if ok {
 		return taintedWhole(val), true

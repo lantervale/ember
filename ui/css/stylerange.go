@@ -179,7 +179,7 @@ func substituted(v []Component, lookup func(string) ([]Component, bool), top boo
 
 // rangeSide reads a side of an if() style query on the element.
 func (r reader) rangeSide(side []Component) (Dim, bool) {
-	v, ok := withCustomProperties(side, r.on.lookup)
+	v, ok := withCustomProperties(side, r.lookup)
 	if !ok {
 		return Dim{}, false
 	}
