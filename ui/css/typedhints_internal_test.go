@@ -235,7 +235,7 @@ func TestTheHintsOfALaterSheetComeAfter(t *testing.T) {
 
 // A keyframe is worked out with the element's hints.
 func TestAKeyframesEmIsTheFontSizeTheElementsAttributeHints(t *testing.T) {
-	font := attrs(el(dom.Font, "d"), "size", "7")
+	font := attrs(el(dom.Font, "", "d"), "size", "7")
 	root := page(font)
 	sheets := []*Sheet{sheet(t, `
 .d { display: block; animation: grow 1s linear paused; animation-delay: -0.5s; }
