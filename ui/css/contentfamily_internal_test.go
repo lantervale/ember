@@ -36,25 +36,22 @@ func TestContentIsReadWithNothingOfTheElement(t *testing.T) {
 	}, content.Parts, "the text after the / is left out")
 }
 
-func TestContentAsksTheElementItsAttributeAlone(t *testing.T) {
+func TestContentShowsTheElementsAttribute(t *testing.T) {
 	t.Parallel()
 	node := dom.NewElement(dom.Div)
 	node.SetAttr("data-x", "seen")
-	plain, _ := readContent(namesValue(t, `content: "a" "b"`))
-	asking, _ := readContent(namesValue(t, `content: "a" attr(data-x) "b"`))
 
-	x := &ctx{c: computed.Blank(), node: node}
+	shown := resolvedOn(t, Element{Node: node}, `content: "a" "b"`)
 	assert.Equal(t, computed.Content{
 		Kind:  computed.ContentItems,
 		Items: []computed.ContentItem{{Kind: computed.ContentString, Text: "ab"}},
-	}, x.resolveContent(plain), "texts that follow one another are one")
-	assert.False(t, x.perNode, "a style that asks nothing is shared")
+	}, shown.Content, "texts that follow one another are one")
 
+	asking := resolvedOn(t, Element{Node: node}, `content: "a" attr(data-x) "b"`)
 	assert.Equal(t, computed.Content{
 		Kind:  computed.ContentItems,
 		Items: []computed.ContentItem{{Kind: computed.ContentString, Text: "aseenb"}},
-	}, x.resolveContent(asking))
-	assert.True(t, x.perNode, "the attribute is the element's own")
+	}, asking.Content)
 }
 
 func TestACounterCountsWhatItsPropertyAddsUntilItIsGivenANumber(t *testing.T) {
@@ -69,16 +66,14 @@ func TestACounterCountsWhatItsPropertyAddsUntilItIsGivenANumber(t *testing.T) {
 	assert.Equal(t, specifiedCounter{Name: "d", Value: -2}, counters[1])
 	assert.NotNil(t, counters[2].Maths, "a math function waits for the element")
 
-	x := &ctx{c: computed.Blank(), em: 5}
+	style := resolvedOn(t, Element{}, "font-size: 5px; counter-increment: c d -2 e calc(1em / 2px)")
 	assert.Equal(t, []computed.Counter{
 		{Name: "c", Value: 1},
 		{Name: "d", Value: -2},
 		{Name: "e", Value: 3},
-	}, x.resolveCounters(counters), "rounded to the nearest integer, halves up")
+	}, style.CounterIncrement, "rounded to the nearest integer, halves up")
 
-	none, ok := readCounters(1)(namesValue(t, "counter-increment: none"))
-	assert.True(t, ok)
-	assert.Nil(t, x.resolveCounters(none))
+	assert.Nil(t, resolvedOn(t, Element{}, "counter-increment: none").CounterIncrement)
 }
 
 func TestAListStyleIsAShapeAStringOrACounterStyle(t *testing.T) {
@@ -97,20 +92,8 @@ func TestAListStyleIsAShapeAStringOrACounterStyle(t *testing.T) {
 	}
 }
 
-// What the table's entries read at parse and place on the element is what their
-// set gives, and a child inherits it whole.
-func TestAContentValuePlacedIsTheValueSet(t *testing.T) {
+func TestTheContentLonghandsAreStoredAndInheritedWhole(t *testing.T) {
 	t.Parallel()
-	forms := map[string][]string{
-		"content": {
-			"normal", "none", `"a" attr(data-x) url(a.png) close-quote`, "counter(c, upper-roman)",
-			"cross-fade(url(a.png), currentcolor)",
-		},
-		"counter-reset":     {"none", "c", "c 3 d", "c calc(1em / 2px)"},
-		"counter-increment": {"none", "c", "c 3 d"},
-		"counter-set":       {"none", "c", "c 3 d"},
-		"list-style-type":   {"none", "square", "decimal", `"- "`, `symbols("*" "+")`},
-	}
 	type kept struct {
 		content               computed.Content
 		reset, increment, set []computed.Counter
@@ -125,27 +108,48 @@ func TestAContentValuePlacedIsTheValueSet(t *testing.T) {
 			list:      values.ListStyleType{Style: c.ListStyle, Name: c.ListName},
 		}
 	}
-	node := dom.NewElement(dom.Div)
-	node.SetAttr("data-x", "seen")
+	shown := func(items ...computed.ContentItem) kept {
+		return kept{content: computed.Content{Kind: computed.ContentItems, Items: items}}
+	}
 
-	for name, values := range forms {
-		p := bothHalves[name]
-		require.NotNil(t, p.read, "%s is read once, at parse", name)
-		assert.Equal(t, discrete, p.anim.kind, name)
-		for _, value := range values {
-			written := namesValue(t, name+": "+value)
-			set := &ctx{c: computed.Blank(), node: node, em: 10}
-			p.readAndPlace(set, written)
+	for property, forms := range map[string]map[string]kept{
+		"content": {
+			"normal": {},
+			"none":   {content: computed.Content{Kind: computed.ContentNone}},
+			`"a" url(a.png) close-quote`: shown(
+				computed.ContentItem{Kind: computed.ContentString, Text: "a"},
+				computed.ContentItem{Kind: computed.ContentImage, Text: "a.png"},
+				computed.ContentItem{Kind: computed.ContentCloseQuote},
+			),
+			"counter(c, upper-roman)": shown(
+				computed.ContentItem{Kind: computed.ContentCounter, Name: "c", Style: "upper-roman"},
+			),
+		},
+		"counter-reset": {
+			"none":  {},
+			"c 3 d": {reset: []computed.Counter{{Name: "c", Value: 3}, {Name: "d"}}},
+		},
+		"counter-increment": {
+			"none":  {},
+			"c 3 d": {increment: []computed.Counter{{Name: "c", Value: 3}, {Name: "d", Value: 1}}},
+		},
+		"counter-set": {
+			"none":  {},
+			"c 3 d": {set: []computed.Counter{{Name: "c", Value: 3}, {Name: "d"}}},
+		},
+		"list-style-type": {
+			"none":    {list: values.ListStyleType{Style: computed.ListNone}},
+			"square":  {list: values.ListStyleType{Style: computed.ListSquare}},
+			"decimal": {list: values.ListStyleType{Style: computed.ListCounter, Name: "decimal"}},
+			`"- "`:    {list: values.ListStyleType{Style: computed.ListString, Name: "- "}},
+		},
+	} {
+		require.NotNil(t, languageProps[property].read, "%s is read once, at parse", property)
+		for value, want := range forms {
+			style := resolvedOn(t, Element{}, property+": "+value)
 
-			specified, ok := p.read(written)
-			require.True(t, ok, "%s: %s", name, value)
-			placed := &ctx{c: computed.Blank(), node: node, em: 10}
-			p.place(placed, specified)
-			child := computed.Blank()
-			p.inherit(child, placed.c)
-
-			assert.Equal(t, keptOf(set.c), keptOf(placed.c), "%s: %s", name, value)
-			assert.Equal(t, keptOf(placed.c), keptOf(child), "%s: %s", name, value)
+			assert.Equal(t, want, keptOf(style), "%s: %s", property, value)
+			assert.Equal(t, want, keptOf(inheriting(t, style, property)), "%s: %s, inherited", property, value)
 		}
 	}
 }

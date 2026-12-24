@@ -39,7 +39,7 @@ func TestLayersMetAreReadThenPlaced(t *testing.T) {
 	p := met(sizeLayers(get).engine(), layersOf(readLayerSize).language().prop())
 	tokens := items(componentsOf("cover, 2em auto, 50%"))
 
-	placed := layersContext()
+	placed := &ctx{c: initialStyle(), em: 10}
 	value, ok := p.read(tokens)
 	require.True(t, ok)
 	p.place(placed, value)
@@ -64,7 +64,7 @@ func TestStillLayersAreStoredAsRead(t *testing.T) {
 	get := func(c *computed.Computed) *[]computed.MaskMode { return &c.OwnRare().MaskModes }
 	p := met(stillLayers(get).engine(), layersOf(readWordOf(maskModes)).language().prop())
 
-	x := layersContext()
+	x := &ctx{c: initialStyle()}
 	value, ok := p.read(items(componentsOf("alpha, LUMINANCE")))
 	require.True(t, ok)
 	p.place(x, value)

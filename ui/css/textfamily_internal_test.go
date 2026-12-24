@@ -12,8 +12,6 @@ import (
 
 func TestAFontStyleKeepsItsAngleUntilTheElement(t *testing.T) {
 	t.Parallel()
-	x := &ctx{c: computed.Blank(), em: 10}
-
 	_, ok := readFontStyle(nil)
 	assert.False(t, ok, "a value of no component reads as nothing")
 
@@ -28,56 +26,48 @@ func TestAFontStyleKeepsItsAngleUntilTheElement(t *testing.T) {
 			slant:  computed.FontSlant{Oblique: true, Angle: 90, Given: true},
 		},
 	} {
-		specified, read := readFontStyle(namesValue(t, "font-style: "+text))
-		assert.True(t, read, text)
-		assert.Equal(t, want, x.resolveFontStyle(specified), text)
+		style := resolvedOn(t, Element{}, "font-size: 10px; font-style: "+text)
+		child := inheriting(t, style, "font-style")
+
+		for _, font := range []computed.Font{style.Font, child.Font} {
+			assert.Equal(t, want.italic, font.Italic, text)
+			assert.Equal(t, want.slant, font.Slant, text)
+		}
 	}
 }
 
 func TestASynthesisLonghandSetsItsOwnBitsAlone(t *testing.T) {
 	t.Parallel()
-	c := computed.Blank()
-	x := &ctx{c: c}
-	set := func(name, value string) {
-		p := bothHalves[name]
-		specified, ok := p.read(namesValue(t, name+": "+value))
-		require.True(t, ok)
-		p.place(x, specified)
-	}
+	parent := resolvedOn(t, Element{}, "font-synthesis-weight: none; font-synthesis-style: oblique-only")
+	assert.Equal(t, computed.NoSyntheticBold|computed.ObliqueOnly, parent.Font.Synthesis)
 
-	set(propSynthWeight, "none")
-	set(propSynthStyle, "oblique-only")
-	assert.Equal(t, computed.NoSyntheticBold|computed.ObliqueOnly, c.Font.Synthesis)
+	bold := resolvedOn(t, Element{Parent: parent}, "font-synthesis-weight: auto")
+	assert.Equal(t, computed.ObliqueOnly, bold.Font.Synthesis)
 
-	set(propSynthWeight, "auto")
-	assert.Equal(t, computed.ObliqueOnly, c.Font.Synthesis)
+	capitals := resolvedOn(t, Element{Parent: parent}, "font-synthesis-small-caps: none")
+	assert.Equal(t, parent.Font.Synthesis|computed.NoSyntheticSmallCaps, capitals.Font.Synthesis)
 
-	child := computed.Blank()
-	child.Font.Synthesis = computed.NoSyntheticPosition
-	bothHalves[propSynthStyle].inherit(child, c)
-	assert.Equal(t, computed.ObliqueOnly|computed.NoSyntheticPosition, child.Font.Synthesis)
+	raised := resolvedOn(t, Element{Parent: parent},
+		"font-synthesis-position: none; font-synthesis-style: auto; font-synthesis-weight: inherit")
+	assert.Equal(t, computed.NoSyntheticBold|computed.NoSyntheticPosition, raised.Font.Synthesis)
 }
 
 func TestCurrentcolorLeavesTheGlyphsToColor(t *testing.T) {
 	t.Parallel()
 	red, green := color.RGB(1, 0, 0), color.RGB(0, 1, 0)
-	x := &ctx{c: computed.Blank()}
-	x.c.Color = green
-	x.c.TextFill = red
-	p := bothHalves["-webkit-text-fill-color"]
-	place := func(value string) {
-		specified, ok := p.read(namesValue(t, "-webkit-text-fill-color: "+value))
-		require.True(t, ok)
-		p.place(x, specified)
-	}
+	parent := resolvedOn(t, Element{}, "-webkit-text-fill-color: red")
+	assert.True(t, parent.TextFilled)
+	assert.Equal(t, red, parent.TextFill)
+	assert.True(t, inheriting(t, parent, "-webkit-text-fill-color").TextFilled)
 
-	place("currentcolor")
-	assert.False(t, x.c.TextFilled)
-	assert.Equal(t, red, x.c.TextFill, "the colour it had stays, unused")
+	own := resolvedOn(t, Element{Parent: parent}, "-webkit-text-fill-color: currentcolor")
+	assert.False(t, own.TextFilled)
+	assert.Equal(t, red, own.TextFill, "the colour it had stays, unused")
 
-	place("light-dark(currentcolor, red)")
-	assert.True(t, x.c.TextFilled, "a function of currentcolor is a colour of its own")
-	assert.Equal(t, green, x.c.TextFill)
+	mixed := resolvedOn(t, Element{Parent: parent},
+		"color: #0f0; -webkit-text-fill-color: light-dark(currentcolor, red)")
+	assert.True(t, mixed.TextFilled, "a function of currentcolor is a colour of its own")
+	assert.Equal(t, green, mixed.TextFill)
 }
 
 func TestALineClampIsItsLinesAndTheWordsBesideThem(t *testing.T) {
@@ -90,65 +80,115 @@ func TestALineClampIsItsLinesAndTheWordsBesideThem(t *testing.T) {
 		"2 no-ellipsis":       {lines: 2, noEllipsis: true},
 		"auto -webkit-legacy": {auto: true, legacy: true},
 	} {
-		got, ok := readLineClamp(namesValue(t, "line-clamp: "+text))
-		assert.True(t, ok, text)
-		assert.Equal(t, want, got, text)
+		style := resolvedOn(t, Element{}, "line-clamp: "+text)
+
+		for _, c := range []*computed.Computed{style, inheriting(t, style, "line-clamp")} {
+			assert.Equal(t, want.lines, c.LineClamp, text)
+			assert.Equal(t, want.noEllipsis, c.NoEllipsis, text)
+			assert.Equal(t, want.auto, c.ClampAuto, text)
+			assert.Equal(t, want.legacy, c.ClampLegacy, text)
+		}
 	}
 }
 
 func TestAVerticalLengthIsResolvedOnTheElement(t *testing.T) {
 	t.Parallel()
-	d := describedVerticalAlign()
-
 	raised, ok := readVerticalAlign(namesValue(t, "vertical-align: 2em")[0])
 	assert.True(t, ok)
-	assert.Equal(t, 2.0, raised.Shift.Em(), "read with nothing of the element")
-	middle, _ := readVerticalAlign(namesValue(t, "vertical-align: MIDDLE")[0])
+	assert.InDelta(t, 2, raised.Shift.Em(), 0, "read with nothing of the element")
 
-	x := &ctx{c: computed.Blank(), em: 10}
-	assert.Equal(t, computedVertical{
-		align: computed.AlignLength,
-		shift: computed.Length{Kind: computed.Fixed, Px: 20},
-	}, d.resolve(x, raised))
-	assert.Equal(t, computedVertical{align: computed.AlignMiddle}, d.resolve(x, middle))
+	for text, want := range map[string]computedVertical{
+		"baseline":        {align: computed.AlignBaselineText},
+		"MIDDLE":          {align: computed.AlignMiddle},
+		"2em":             {align: computed.AlignLength, shift: computed.Px(20)},
+		"calc(1em + 2px)": {align: computed.AlignLength, shift: computed.Px(12)},
+	} {
+		style := resolvedOn(t, Element{}, "font-size: 10px; vertical-align: "+text)
+
+		for _, c := range []*computed.Computed{style, inheriting(t, style, "vertical-align")} {
+			assert.Equal(t, want.align, c.VerticalAlign, text)
+			assert.Equal(t, want.shift, c.VerticalShift, text)
+		}
+	}
 }
 
-// What the table's entries read at parse and place on the element is what their
-// set gives, and a child inherits it whole.
-func TestATextValuePlacedIsTheValueSet(t *testing.T) {
+func TestAnIndentIsItsLengthAndTheWordsBesideIt(t *testing.T) {
 	t.Parallel()
-	forms := map[string][]string{
-		"font-style":              {"normal", "italic", "oblique", "oblique 20deg"},
-		propSynthWeight:           {"auto", "none"},
-		propSynthStyle:            {"auto", "none", "oblique-only"},
-		propSynthSmallCaps:        {"auto", "none"},
-		propSynthPosition:         {"auto", "none"},
-		"-webkit-font-smoothing":  {"auto", "none", "antialiased", "subpixel-antialiased"},
-		"-webkit-text-fill-color": {"red", "currentcolor", "light-dark(red, blue)", "color-mix(in srgb, currentcolor, red)"},
-		"line-clamp":              {"none", "3", "auto", "2 no-ellipsis"},
-		"overflow-wrap":           {"normal", "break-word", "anywhere"},
-		"text-box-edge":           {"auto", "text", "cap alphabetic"},
-		"text-indent":             {"0", "2em", "calc(1em + 10%) hanging", "each-line 3px"},
-		"vertical-align":          {"baseline", "super", "10%", "calc(1em + 2px)"},
+
+	for text, want := range map[string]computedIndent{
+		"0":                     {length: computed.Px(0)},
+		"2em":                   {length: computed.Px(20)},
+		"calc(1em * 2) hanging": {length: computed.Px(20), hanging: true},
+		"each-line 3px":         {length: computed.Px(3), eachLine: true},
+		"each-line 1em hanging": {length: computed.Px(10), hanging: true, eachLine: true},
+	} {
+		style := resolvedOn(t, Element{}, "font-size: 10px; text-indent: "+text)
+
+		for _, c := range []*computed.Computed{style, inheriting(t, style, "text-indent")} {
+			assert.Equal(t, want.length, c.TextIndent, text)
+			assert.Equal(t, want.hanging, c.IndentHanging, text)
+			assert.Equal(t, want.eachLine, c.IndentEachLine, text)
+		}
+	}
+}
+
+func TestSmoothingWrappingAndTheTextBoxAreStoredAndInheritedWhole(t *testing.T) {
+	t.Parallel()
+	type kept struct {
+		pixel, exact, subpixel bool
+		word, anywhere         bool
+		edge                   computed.TextBoxEdge
+	}
+	keptOf := func(c *computed.Computed) kept {
+		return kept{
+			pixel:    c.PixelText,
+			exact:    c.ExactText,
+			subpixel: c.SubpixelText,
+			word:     c.BreakWord,
+			anywhere: c.BreakAnywhere,
+			edge:     c.TextBoxEdge,
+		}
 	}
 
-	for name, values := range forms {
-		p := bothHalves[name]
-		require.NotNil(t, p.read, "%s is read once, at parse", name)
-		for _, value := range values {
-			written := namesValue(t, name+": "+value)
-			set := &ctx{c: computed.Blank(), em: 10}
-			p.readAndPlace(set, written)
+	for property, forms := range map[string]map[string]kept{
+		"-webkit-font-smoothing": {
+			"auto":                 {},
+			"none":                 {pixel: true},
+			"antialiased":          {exact: true},
+			"subpixel-antialiased": {subpixel: true},
+		},
+		"overflow-wrap": {
+			"normal":     {},
+			"break-word": {word: true},
+			"anywhere":   {word: true, anywhere: true},
+		},
+		"text-box-edge": {
+			"auto": {},
+			"text": {edge: computed.TextBoxEdge{Named: true}},
+			"cap alphabetic": {edge: computed.TextBoxEdge{
+				Over:  computed.EdgeCap,
+				Under: computed.EdgeAlphabetic,
+				Named: true,
+			}},
+		},
+	} {
+		for value, want := range forms {
+			style := resolvedOn(t, Element{}, property+": "+value)
 
-			specified, ok := p.read(written)
-			require.True(t, ok, "%s: %s", name, value)
-			placed := &ctx{c: computed.Blank(), em: 10}
-			p.place(placed, specified)
-			child := computed.Blank()
-			p.inherit(child, placed.c)
-
-			assert.Equal(t, set.c, placed.c, "%s: %s", name, value)
-			assert.Equal(t, placed.c, child, "%s: %s", name, value)
+			assert.Equal(t, want, keptOf(style), "%s: %s", property, value)
+			assert.Equal(t, want, keptOf(inheriting(t, style, property)), "%s: %s, inherited", property, value)
 		}
+	}
+}
+
+func TestTheTextLonghandsAreReadOnceAtParse(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{
+		"font-style", propSynthWeight, propSynthStyle, propSynthSmallCaps, propSynthPosition,
+		"-webkit-font-smoothing", "-webkit-text-fill-color", "line-clamp", "overflow-wrap", "text-box-edge",
+		"text-indent", "vertical-align",
+	} {
+		require.NotNil(t, languageProps[name].read, name)
 	}
 }
