@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/selectors"
 )
 
@@ -500,7 +501,7 @@ func parsePseudo(cs []Component) (selectors.PseudoClass, int, *SelectorError) {
 	case Colon:
 		if len(cs) > 2 && (cs[2].Kind == Ident || cs[2].Kind == Function) {
 			name := asciiLower(cs[2].Text)
-			if _, ok := pseudoElements[name]; ok {
+			if _, ok := properties.PseudoElements[name]; ok {
 				why := "::%s must end its selector: nothing may follow a pseudo-element"
 				return selectors.PseudoClass{}, 0, selErr(t, why, name)
 			}
@@ -521,7 +522,7 @@ func parsePseudo(cs []Component) (selectors.PseudoClass, int, *SelectorError) {
 // pseudoClass reads the pseudo-class a name after ':' is.
 func pseudoClass(t Component) (selectors.PseudoClass, int, *SelectorError) {
 	name := asciiLower(t.Text)
-	if pseudoElements[name].legacy {
+	if properties.PseudoElements[name].Legacy {
 		return selectors.PseudoClass{}, 0, selErr(t, ":%s must end its selector: nothing may follow a pseudo-element", name)
 	}
 	if st, ok := selectors.StateNamed(name); ok {
