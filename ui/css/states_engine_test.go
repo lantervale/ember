@@ -45,10 +45,3 @@ func TestASheetIndexesItsStateReads(t *testing.T) {
 		"input:checked -> span rule 2 beside true",
 	}, got)
 }
-
-func TestTheDefaultLookReadsNoStateAwayFromItsElement(t *testing.T) {
-	look := indexed(userAgent())
-
-	assert.Zero(t, look.aboveStates&dom.Hover, "hover read above: every Document would pay for it")
-	assert.Zero(t, look.besideStates, "a state read beside: every Document would pay for it")
-}

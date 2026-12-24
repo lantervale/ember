@@ -12,13 +12,15 @@ import (
 )
 
 func TestADocumentWithoutPseudoElementRulesLooksForNone(t *testing.T) {
-	red := style.Rule(selector.Tag("p"), style.Color(style.Hex("#f00")))
-	made, warns := SheetOf("t", red)
+	red := style.Color(style.Hex("#f00"))
+	quoted := style.Rule(selector.Tag("q").Before(), red)
+	plain := style.Rule(selector.Tag("p"), red)
+	made, warns := SheetOf("t", quoted, plain)
 	require.Empty(t, warns)
 	p := with(el(dom.P, ""), dom.NewText("x"))
 	root := page(p)
 	r := restyler{
-		sheets:   []*Sheet{userAgent(), made},
+		sheets:   []*Sheet{made},
 		m:        &matcher{},
 		pm:       &matcher{},
 		computed: new(int),
@@ -27,7 +29,7 @@ func TestADocumentWithoutPseudoElementRulesLooksForNone(t *testing.T) {
 	r.run(root, false)
 
 	for _, pseudo := range []string{"before", "after", "marker", "selection"} {
-		assert.False(t, r.may(p, pseudo), "only a q is in a bucket of the user agent's ::before")
+		assert.False(t, r.may(p, pseudo), "only a q is in a bucket of ::before")
 	}
 	assert.False(t, dom.Data(root).Counts, "nothing counts in a tree without list numbers, counters or quotes")
 }

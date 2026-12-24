@@ -51,7 +51,7 @@ func TestInheritedChangedReadsALonghandASheetInherits(t *testing.T) {
 	sheet, warns := SheetOf("t", inheriting)
 	require.Empty(t, warns)
 
-	r := &restyler{sheets: []*Sheet{userAgent(), sheet}}
+	r := &restyler{sheets: []*Sheet{sheet}}
 	a := initialStyle()
 	b := a.Clone()
 	b.BorderWidth.Top = 7
