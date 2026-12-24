@@ -60,36 +60,13 @@ func (x *ctx) resolveColour(s values.ColourValue, cur color.Color) computedColou
 	if s.Expr == nil {
 		return computedColour{}
 	}
-	if _, isCurrent := sideOfScheme(s.Expr, x.c.Dark).(values.Current); isCurrent {
+	if _, isCurrent := values.SideOfScheme(s.Expr, x.c.Dark).(values.Current); isCurrent {
 		return computedColour{c: cur, current: true}
 	}
 
-	env := values.Env{Cur: sRGBOf(cur), HasCur: true, Units: x, Dark: x.c.Dark}
+	env := values.Env{Cur: values.SRGBOf(cur), HasCur: true, Units: x, Dark: x.c.Dark}
 
 	return computedColour{c: s.Expr.Eval(env).Linear()}
-}
-
-// sideOfScheme is the expression e stands for in a scheme: the side of
-// light-dark() that scheme picks, through nested ones; e itself otherwise.
-func sideOfScheme(e values.Expr, dark bool) values.Expr {
-	for {
-		pair, isPair := e.(values.LightDark)
-		if !isPair {
-			return e
-		}
-		e = pair.Light
-		if dark {
-			e = pair.Dark
-		}
-	}
-}
-
-// sRGBOf is c, a linear colour, as the sRGB colour the colour functions
-// read currentcolor as.
-func sRGBOf(c color.Color) Color {
-	in := c.SRGB()
-
-	return Color{R: float64(in[0]), G: float64(in[1]), B: float64(in[2]), A: float64(c.A)}
 }
 
 // describedColor is a colour longhand stored in the field get reads,

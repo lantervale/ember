@@ -4,6 +4,8 @@ package css
 import (
 	"fmt"
 	"strings"
+
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // outside names properties a browser knows that the subset leaves out,
@@ -35,10 +37,10 @@ func checkProperty(name string) string {
 	if strings.HasPrefix(name, "--") {
 		return ""
 	}
-	if _, ok := knownProperties[name]; ok {
+	if _, ok := properties.Known[name]; ok {
 		return ""
 	}
-	if _, ok := shorthands[name]; ok {
+	if _, ok := properties.Shorthands[name]; ok {
 		return ""
 	}
 	if why, ok := outside[name]; ok {

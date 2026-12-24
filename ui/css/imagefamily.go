@@ -106,7 +106,7 @@ func (x *ctx) drawnColour(s values.ColourValue) color.Color {
 	if s.Kind == values.ColourCurrent {
 		return x.c.Color
 	}
-	env := values.Env{Cur: sRGBOf(x.c.Color), HasCur: true, Units: x}
+	env := values.Env{Cur: values.SRGBOf(x.c.Color), HasCur: true, Units: x}
 	encoded := x.writtenColour(s, env).SRGB()
 
 	return values.Colour{Ch: [3]float64{encoded.R, encoded.G, encoded.B}, Alpha: encoded.A}.Linear()
@@ -153,7 +153,7 @@ func (x *ctx) resolveGradient(s *values.Gradient) *computed.Gradient {
 	}
 	g.Stops = make([]computed.Stop, 0, len(s.Stops))
 	written := make([]values.Colour, 0, len(s.Stops))
-	mixing := values.Env{Cur: sRGBOf(x.c.Color), HasCur: true}
+	mixing := values.Env{Cur: values.SRGBOf(x.c.Color), HasCur: true}
 	for _, stop := range s.Stops {
 		if stop.Hint {
 			continue

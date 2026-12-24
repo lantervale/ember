@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
 )
@@ -49,7 +50,7 @@ type cacheKey struct {
 type cacheEntry struct {
 	set    []setDecl
 	custom []*rules.Declaration
-	flow   flow
+	flow   properties.Flow
 	style  *computed.Computed
 	gen    int
 }

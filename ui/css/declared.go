@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/selectors"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -19,13 +20,13 @@ import (
 var sideNames = func() map[string][]string {
 	out := map[string][]string{}
 	for _, name := range []string{shortMargin, shortPadding, kwInset} {
-		out[name] = shorthands[name]
+		out[name] = properties.Shorthands[name]
 		for _, axis := range []string{"-block", "-inline"} {
 			out[name+axis] = []string{name + axis + "-start", name + axis + "-end"}
 		}
 	}
 	for _, name := range []string{shortBorderWidth, shortBorderStyle, propBorderColor} {
-		out[name] = shorthands[name]
+		out[name] = properties.Shorthands[name]
 	}
 	return out
 }()
@@ -93,7 +94,7 @@ func foldedShorthands(list []Declared) []Declared {
 // unless all are, which the shorthand is then; false where one is missing, at
 // another importance or the shorthand cannot be written from them.
 func foldedValue(list []Declared, short string, important bool) (string, bool) {
-	long := shorthands[short]
+	long := properties.Shorthands[short]
 	values := make([]string, len(long))
 	for i, name := range long {
 		at := indexDeclared(list, name)
@@ -105,7 +106,7 @@ func foldedValue(list []Declared, short string, important bool) (string, bool) {
 	if slices.Contains(values, kwInitial) && !allInitial(values) {
 		for i, name := range long {
 			if values[i] == kwInitial {
-				values[i] = knownProperties[name].Initial
+				values[i] = properties.Known[name].Initial
 			}
 		}
 	}
@@ -117,7 +118,7 @@ func foldedValue(list []Declared, short string, important bool) (string, bool) {
 // onePercentage reports whether value, the shorthand short written from the
 // longhands list holds, is the percentage each of them is.
 func onePercentage(list []Declared, short, value string) bool {
-	percentages := !slices.ContainsFunc(shorthands[short], func(name string) bool {
+	percentages := !slices.ContainsFunc(properties.Shorthands[short], func(name string) bool {
 		return !list[indexDeclared(list, name)].Percent
 	})
 
@@ -129,7 +130,7 @@ func onePercentage(list []Declared, short, value string) bool {
 func withoutLonghands(list []Declared, short string, keep int) []Declared {
 	out := make([]Declared, 0, len(list))
 	for i, d := range list {
-		if i != keep && slices.Contains(shorthands[short], d.Name) {
+		if i != keep && slices.Contains(properties.Shorthands[short], d.Name) {
 			continue
 		}
 		out = append(out, d)
@@ -155,8 +156,8 @@ func indexDeclared(list []Declared, name string) int {
 //nolint:gochecknoglobals // a lookup table built once from the shorthands' table
 var shorthandsHolding = sync.OnceValue(func() map[string][]string {
 	holding := map[string][]string{}
-	for short, long := range shorthands {
-		if _, sides := sideNames[short]; sides || flowShorthands[short] {
+	for short, long := range properties.Shorthands {
+		if _, sides := sideNames[short]; sides || properties.FlowShorthands[short] {
 			continue
 		}
 		_, declared := declaredShorthandText[short]
@@ -170,7 +171,7 @@ var shorthandsHolding = sync.OnceValue(func() map[string][]string {
 	}
 	for _, shorts := range holding {
 		slices.SortFunc(shorts, func(a, b string) int {
-			if n := len(shorthands[b]) - len(shorthands[a]); n != 0 {
+			if n := len(properties.Shorthands[b]) - len(properties.Shorthands[a]); n != 0 {
 				return n
 			}
 
@@ -217,7 +218,7 @@ func wholeShorthand(name string) ([]string, bool) {
 	if _, sides := sideNames[name]; sides {
 		return nil, false
 	}
-	long, short := shorthands[name]
+	long, short := properties.Shorthands[name]
 
 	return long, short
 }

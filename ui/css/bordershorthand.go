@@ -1,14 +1,18 @@
 //ember:token-free
 package css
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/internal/properties"
+)
 
 // sidesOfABorder is how many sides a border has.
 const sidesOfABorder = 4
 
 var _ = func() bool {
 	writesDeclaredShorthand("border", borderText)
-	for _, width := range shorthands[shortBorderWidth] {
+	for _, width := range properties.Shorthands[shortBorderWidth] {
 		side := strings.TrimSuffix(width, "-width")
 		writesDeclaredShorthand(side, sideText)
 	}
@@ -40,8 +44,8 @@ func borderText(values []string) string {
 // each left out at its initial value: "" where all three are, as Chrome has it.
 func sideText(values []string) string {
 	var said []string
-	for i, longhand := range shorthands["border-top"] {
-		if values[i] != knownProperties[longhand].Initial {
+	for i, longhand := range properties.Shorthands["border-top"] {
+		if values[i] != properties.Known[longhand].Initial {
 			said = append(said, values[i])
 		}
 	}
@@ -63,8 +67,8 @@ func sharedValue(values []string) (string, bool) {
 // withoutPicture reports whether the longhands of border-image have their initial
 // values.
 func withoutPicture(values []string) bool {
-	for i, longhand := range shorthands[shortBorderImage] {
-		if values[i] != knownProperties[longhand].Initial {
+	for i, longhand := range properties.Shorthands[shortBorderImage] {
+		if values[i] != properties.Known[longhand].Initial {
 			return false
 		}
 	}

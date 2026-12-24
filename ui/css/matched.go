@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 )
 
@@ -95,7 +96,7 @@ func (ins Inspector) Matched() []Match {
 	list := ins.of.applying()
 	winner := map[string]*Declaration{}
 	for _, f := range list {
-		for _, name := range longhandsOf(f.decl.Name()) {
+		for _, name := range properties.Longhands(f.decl.Name()) {
 			winner[name] = f.decl
 		}
 	}
@@ -119,7 +120,7 @@ func (ins Inspector) Matched() []Match {
 		d := f.decl
 		m.Declarations = append(m.Declarations, MatchedDeclaration{
 			Name: d.Name(), Value: declaredValue(d), Important: d.Important(), Pos: d.Pos(),
-			Overridden: !slices.ContainsFunc(longhandsOf(d.Name()), func(name string) bool { return winner[name] == d }),
+			Overridden: !winsAny(winner, d),
 		})
 	}
 	for at := range out {
@@ -131,6 +132,12 @@ func (ins Inspector) Matched() []Match {
 		})
 	}
 	return out
+}
+
+// winsAny reports whether d gives one of its longhands its value, winner being the
+// declaration that gives each.
+func winsAny(winner map[string]*Declaration, d *Declaration) bool {
+	return slices.ContainsFunc(properties.Longhands(d.Name()), func(name string) bool { return winner[name] == d })
 }
 
 // matchOf is the Match f's declaration is of, without its declarations.

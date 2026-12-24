@@ -4,14 +4,16 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/lantervale/ember/internal/properties"
 )
 
 func word(s string) Component { return Component{Token: Token{Kind: Ident, Text: s}} }
 
 //nolint:gochecknoglobals // derived from the properties
 var initials = func() map[string][]Component {
-	m := make(map[string][]Component, len(knownProperties))
-	for name, p := range knownProperties {
+	m := make(map[string][]Component, len(properties.Known))
+	for name, p := range properties.Known {
 		m[name] = items(componentsOf(p.Initial))
 	}
 	return m
@@ -36,7 +38,7 @@ func validate(name string, value []Component) error {
 	if globalKeyword(v) != "" {
 		return nil
 	}
-	if _, ok := shorthands[name]; ok {
+	if _, ok := properties.Shorthands[name]; ok {
 		_, err := expand(name, v)
 		return err
 	}
@@ -51,7 +53,7 @@ func validate(name string, value []Component) error {
 //
 //nolint:funlen,cyclop,gocyclo // one case a shorthand
 func expand(name string, v []Component) (map[string][]Component, error) {
-	long := shorthands[name]
+	long := properties.Shorthands[name]
 	out := make(map[string][]Component, len(long))
 	if k := globalKeyword(v); k != "" {
 		for _, l := range long {
@@ -167,7 +169,7 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 // expandBorder gives the four sides one side's width, style and colour,
 // and the border image its initial values.
 func expandBorder(long []string, v []Component, out map[string][]Component) error {
-	side := shorthands["border-top"]
+	side := properties.Shorthands["border-top"]
 	one := map[string][]Component{}
 	if err := expandAnyOrder(side, v, one); err != nil {
 		return err
@@ -447,7 +449,7 @@ func expandBorderImage(name string, long []string, v []Component, out map[string
 }
 
 func expandTransition(v []Component, out map[string][]Component) error {
-	long := shorthands["transition"]
+	long := properties.Shorthands["transition"]
 	lists := make(map[string][]Component, len(long))
 	for n, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
 		if len(part) == 0 {
@@ -550,7 +552,7 @@ func expandListStyle(v []Component, out map[string][]Component) error {
 // identifier that is a keyword of a longhand not yet given is that
 // longhand's, as CSS has it, so the name is the one left over.
 func expandAnimation(v []Component, out map[string][]Component) error {
-	long := shorthands[shortAnimation]
+	long := properties.Shorthands[shortAnimation]
 	lists := make(map[string][]Component, len(long))
 	for n, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
 		if len(part) == 0 {
@@ -642,7 +644,7 @@ func expandBackground(v []Component, out map[string][]Component) error {
 			}
 			out["background-color"] = c
 		}
-		for _, name := range shorthands[shortBackground][1:] {
+		for _, name := range properties.Shorthands[shortBackground][1:] {
 			value, ok := layer[name]
 			if !ok {
 				value = initialValue(name)
@@ -753,7 +755,7 @@ func expandMask(v []Component, out map[string][]Component) error {
 		if err := maskLayer(l, layer); err != nil {
 			return err
 		}
-		for _, name := range shorthands[shortMask] {
+		for _, name := range properties.Shorthands[shortMask] {
 			value, ok := layer[name]
 			if !ok {
 				value = initialValue(name)

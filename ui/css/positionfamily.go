@@ -3,6 +3,7 @@ package css
 
 import (
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -15,7 +16,7 @@ func mirror(s computed.AreaSpan) computed.AreaSpan {
 }
 
 // wordOnPage is w with its inline or block axis the physical one f gives it.
-func wordOnPage(w values.AreaWord, f flow) values.AreaWord {
+func wordOnPage(w values.AreaWord, f properties.Flow) values.AreaWord {
 	switch {
 	case w.Axis == values.AreaInlineAxis && !f.Mode.Vertical(), w.Axis == values.AreaBlockAxis && f.Mode.Vertical():
 		w.Axis = values.AreaXAxis
@@ -28,7 +29,7 @@ func wordOnPage(w values.AreaWord, f flow) values.AreaWord {
 // spanOn is the span w gives physical axis a, counted from a's start in f
 // when w is logical: the right under rtl or in vertical-rl, the bottom in
 // sideways-lr or under rtl in vertical lines.
-func spanOn(w values.AreaWord, a values.AreaAxis, f flow) computed.AreaSpan {
+func spanOn(w values.AreaWord, a values.AreaAxis, f properties.Flow) computed.AreaSpan {
 	if !w.Logical {
 		return w.Span
 	}
@@ -140,7 +141,7 @@ func (x *ctx) resolveFallbacks(tries []values.Try) []computed.PositionTry {
 // areaOn is the area s on an element of flow f: one keyword of an axis alone
 // spans the whole other axis, one of either axis stands for both, and two of
 // either axis are the block axis's then the inline axis's.
-func areaOn(s values.Area, f flow) computed.PositionArea {
+func areaOn(s values.Area, f properties.Flow) computed.PositionArea {
 	if s.Count == 0 {
 		return computed.PositionArea{}
 	}

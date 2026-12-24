@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // A block that sets background's nine longhands reads back as the shorthand
@@ -14,7 +16,7 @@ func TestABackgroundDeclaredByItsLonghandsReadsAsChromesShorthand(t *testing.T) 
 	t.Parallel()
 	initial := func(over map[string]string) []string {
 		values := []string{"transparent", "none", "repeat", "0%", "0%", "auto", "scroll", "padding-box", "border-box"}
-		for i, name := range shorthands[shortBackground] {
+		for i, name := range properties.Shorthands[shortBackground] {
 			if v, ok := over[name]; ok {
 				values[i] = v
 			}

@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/selectors"
 )
 
@@ -99,7 +100,7 @@ func (r *restyler) backdropStyle(n *dom.Node, parent *computed.Computed, rem flo
 		r.spare = c
 		return nil
 	}
-	if r.browser && casc.longhands[orderIndex["box-sizing"]] == nil {
+	if r.browser && casc.longhands[properties.Index["box-sizing"]] == nil {
 		c.BoxSizing = computed.ContentBox
 	}
 	switch c.Position {
@@ -133,7 +134,7 @@ func (r *restyler) pseudoBox(on bool, n *dom.Node, parent *computed.Computed, re
 
 func (r *restyler) generated(n *dom.Node, parent *computed.Computed, rem float32, name string) *computed.Computed {
 	casc := r.pm.cascadeFor(r.pm.matchedFor(n, r.sheets, nil, name), name, parent)
-	if casc.longhands[orderIndex["content"]] == nil {
+	if casc.longhands[properties.Index["content"]] == nil {
 		return nil
 	}
 	r.overKeyframe(&casc)
@@ -156,7 +157,7 @@ func (r *restyler) generated(n *dom.Node, parent *computed.Computed, rem float32
 		return s
 	}
 	x.cascaded(casc, false)
-	if r.browser && casc.longhands[orderIndex["box-sizing"]] == nil {
+	if r.browser && casc.longhands[properties.Index["box-sizing"]] == nil {
 		// The browser sheet's * rule, which sizes elements by their content,
 		// matches no pseudo-element: CSS's initial value does it here.
 		c.BoxSizing = computed.ContentBox
