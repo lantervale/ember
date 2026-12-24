@@ -263,3 +263,47 @@ func hoverOver(win *platform.Window, n *Node) {
 	b := n.Box()
 	win.Input().SetMouse(geom.V2(b.X+b.W/2, b.Y+b.H/2))
 }
+
+// longPlainPage is a page of plain paragraphs over several bands of 256
+// points, each with a link, scrolled to its middle: a flow with no stacking
+// context, cut into slabs. It returns the link in view and the paragraphs.
+func longPlainPage(t *testing.T) (*Document, *Node, *platform.Window, *world.World) {
+	t.Helper()
+	doc := NewDocument(ScrollingViewport(), CSS(`body { margin: 0 } p { margin: 0; height: 50px }
+		a { color: #246 } a:hover { color: #c33 }`))
+	var middle *Node
+	for i := range 60 {
+		link := A(Text("a link"))
+		if i == 30 {
+			middle = link
+		}
+		doc.Body().Append(P(Text("paragraph "), link))
+	}
+	win := platform.NewWindow(platform.Size(300, 200))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	win.Input().SetMouse(geom.V2(290, 190))
+	w.RunFrames(2)
+	ScrollTo(doc, doc.HTML(), geom.V2(0, 1400))
+	w.RunFrames(3)
+
+	return doc, middle, win, w
+}
+
+func TestAHoverInALongPlainFlowDrawsAgainItsSlabAlone(t *testing.T) {
+	doc, link, win, w := longPlainPage(t)
+	before, rebuilt := repaintsIn(w), rebuiltIn(w)
+	whole := len(draw.FrontFor(w, win).Flat().Vertices)
+
+	hoverOver(win, link)
+	w.RunFrames(1)
+
+	assert.Equal(t, before, repaintsIn(w), "no whole paint")
+	assert.Equal(t, rebuilt+1, rebuiltIn(w), "the slab round the link drawn again, the rest replayed")
+	assert.True(t, doc.replay.replayedLast)
+	front := draw.FrontFor(w, win)
+	assert.NotEmpty(t, front.Refs, "the other slabs by reference")
+	assert.NotEmpty(t, front.Vertices, "the slab drawn")
+	assert.Less(t, len(front.Vertices), whole/2, "a band of 256 of a paint three screens of 200 tall")
+	assert.Equal(t, whole, len(front.Flat().Vertices), "the frame shows what a whole paint would")
+}
