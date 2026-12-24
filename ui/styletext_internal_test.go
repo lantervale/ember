@@ -51,7 +51,7 @@ func TestWithoutTheLanguageACopyWritesNoStyle(t *testing.T) {
 	plugged := styletext.Current()
 	t.Cleanup(func() { styletext.Plug(plugged) })
 
-	copy := func() string {
+	copied := func() string {
 		hot := Span(Class("hot"), Text("hot"))
 		p := P(Text("plain "), hot, Text(" end"))
 		d := NewDocument(CSS("body { user-select: text } .hot { color: red }"))
@@ -62,9 +62,9 @@ func TestWithoutTheLanguageACopyWritesNoStyle(t *testing.T) {
 		return d.SelectionHTML()
 	}
 
-	assert.Contains(t, copy(), `<span style="`, "with the language: the paragraph's text styles round its own text")
+	assert.Contains(t, copied(), `<span style="`, "with the language: the paragraph's text styles round its own text")
 
 	styletext.Plug(nil)
-	got := copy()
+	got := copied()
 	assert.Equal(t, `ain <span class="hot">ho</span>`, got, "without: no style attribute, no span round the text")
 }
