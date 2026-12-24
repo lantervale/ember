@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // hintLook shows a hint's keyboard text, or the text of the device the nearest
@@ -13,11 +14,11 @@ func hintLook() []rule {
 	anyDevice := selector.Any().Attr(selector.Attr("data-input-device"))
 
 	byDefault := []rule{
-		on(hint.Child(selector.Tag("span")),
-			"display: none",
+		typed(hint.Child(selector.Tag("span")),
+			style.Display(style.DisplayNone),
 		),
-		on(hint.Child(selector.Class("kit-hint-keyboard")),
-			"display: inline",
+		typed(hint.Child(selector.Class("kit-hint-keyboard")),
+			style.Display(style.DisplayInline),
 		),
 	}
 
@@ -31,16 +32,28 @@ func hintLook() []rule {
 		own := hinted.Child(selector.Class("kit-hint-" + name))
 
 		inHTML = append(inHTML,
-			on(device.Descendant(keyboard), "display: none"),
-			on(device.Descendant(own), "display: inline"),
+			typed(device.Descendant(keyboard),
+				style.Display(style.DisplayNone),
+			),
+			typed(device.Descendant(own),
+				style.Display(style.DisplayInline),
+			),
 		)
 		inPanel = append(inPanel,
-			on(anyDevice.Descendant(anyDevice).Descendant(own), "display: none"),
-			on(anyDevice.Descendant(anyDevice).Descendant(keyboard), "display: inline"),
+			typed(anyDevice.Descendant(anyDevice).Descendant(own),
+				style.Display(style.DisplayNone),
+			),
+			typed(anyDevice.Descendant(anyDevice).Descendant(keyboard),
+				style.Display(style.DisplayInline),
+			),
 		)
 		inPanelOfDevice = append(inPanelOfDevice,
-			on(anyDevice.Descendant(device).Descendant(keyboard), "display: none"),
-			on(anyDevice.Descendant(device).Descendant(own), "display: inline"),
+			typed(anyDevice.Descendant(device).Descendant(keyboard),
+				style.Display(style.DisplayNone),
+			),
+			typed(anyDevice.Descendant(device).Descendant(own),
+				style.Display(style.DisplayInline),
+			),
 		)
 	}
 

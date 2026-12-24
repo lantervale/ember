@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // sidebarLook draws 13px places under muted capital titles, hovered faintly, the chosen one a
 // brown band.
@@ -25,8 +28,8 @@ func sidebarLook() []rule {
 			"outline: 2px solid var(--accent-color)",
 			"outline-offset: -2px",
 		),
-		on(sidebar.Class("kit-places"),
-			"background-color: #221e1b",
+		typed(sidebar.Class("kit-places"),
+			style.BackgroundColor(style.Hex("#221e1b")),
 		),
 		on(section,
 			"display: flex",
@@ -39,8 +42,8 @@ func sidebarLook() []rule {
 			"letter-spacing: 1px",
 			"text-transform: uppercase",
 		),
-		on(section.Not(selector.Any().FirstChild()).Child(title),
-			"padding-top: 14px",
+		typed(section.Not(selector.Any().FirstChild()).Child(title),
+			style.PaddingTop(style.Px(14)),
 		),
 		on(item,
 			"display: flex",
@@ -51,12 +54,12 @@ func sidebarLook() []rule {
 			"white-space: nowrap",
 			"cursor: pointer",
 		),
-		on(item.Hover(),
-			"background-color: rgba(255, 255, 255, 0.05)",
+		typed(item.Hover(),
+			style.BackgroundColor(style.RGBA(255, 255, 255, 0.05)),
 		),
-		on(item.Attr(selector.Attr("aria-selected").Equals("true")),
-			"background-color: #4a3826",
-			"color: #fff",
+		typed(item.Attr(selector.Attr("aria-selected").Equals("true")),
+			style.BackgroundColor(style.Hex("#4a3826")),
+			style.Color(style.Hex("#fff")),
 		),
 		on(item.Attr(selector.Attr("aria-disabled").Equals("true")),
 			"color: var(--muted-color)",
