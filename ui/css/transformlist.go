@@ -18,7 +18,7 @@ func transformText(s *computed.Computed) string {
 	if len(s.Transform) == 0 {
 		return kwNone
 	}
-	m, ok := listMatrix(s.Transform)
+	m, ok := computed.ListMatrix(s.Transform)
 	if !ok {
 		return ""
 	}
@@ -32,7 +32,7 @@ func TransformAt(s *computed.Computed, size geom.Vec2) string {
 	if len(s.Transform) == 0 {
 		return kwNone
 	}
-	m, _ := listMatrixAt(s.Transform, size, true)
+	m, _ := computed.ListMatrixAt(s.Transform, size, true)
 	return matrixText(m)
 }
 

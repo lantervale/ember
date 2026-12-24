@@ -46,7 +46,7 @@ var (
 
 // synthesisText writes the longhand name from the style: its one word.
 func synthesisText(name string) func(s *computed.Computed) string {
-	bits := synthesisBits(name)
+	bits := computed.SynthesisBits(name)
 	return func(s *computed.Computed) string {
 		value := s.Font.Synthesis & bits
 		for word, b := range synthesisWords[name] {

@@ -159,7 +159,7 @@ func (x *ctx) finishText() {
 func (x *ctx) snapWidths() {
 	c := x.c
 	for i := range 4 {
-		w := sideOf(&c.BorderWidth, i)
+		w := c.BorderWidth.Side(i)
 		*w = x.env.snap(*w, true)
 	}
 	c.OutlineWidth = x.env.snap(c.OutlineWidth, true)

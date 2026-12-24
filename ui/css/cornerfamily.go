@@ -19,23 +19,12 @@ func (x *ctx) resolveCornerShape(s values.CornerShape) float32 {
 
 // cornerShapeProps are the four corners' longhands, described.
 func cornerShapeProps() map[string]engineProp {
-	m := make(map[string]engineProp, len(cornerShapeLonghands))
-	for name, get := range cornerShapeLonghands {
+	m := make(map[string]engineProp, len(computed.CornerShapeLonghands))
+	for name, get := range computed.CornerShapeLonghands {
 		m[name] = describedOn(get, (*ctx).resolveCornerShape, cornerShapes).engine()
 	}
 
 	return m
-}
-
-// cornerShapeLonghands are the four corners' longhands, in corner-shape's
-// order, by the field each sets.
-//
-//nolint:gochecknoglobals // the corners' table
-var cornerShapeLonghands = map[string]func(c *computed.Computed) *float32{
-	"corner-top-left-shape":     func(c *computed.Computed) *float32 { return &c.CornerShapes.TopLeft },
-	"corner-top-right-shape":    func(c *computed.Computed) *float32 { return &c.CornerShapes.TopRight },
-	"corner-bottom-right-shape": func(c *computed.Computed) *float32 { return &c.CornerShapes.BottomRight },
-	"corner-bottom-left-shape":  func(c *computed.Computed) *float32 { return &c.CornerShapes.BottomLeft },
 }
 
 // cornerShapes interpolates two corners' shapes by their half corners.

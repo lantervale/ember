@@ -38,7 +38,7 @@ var cornerShapeSides = []string{
 }
 
 var _ = func() bool {
-	for name, get := range cornerShapeLonghands {
+	for name, get := range computed.CornerShapeLonghands {
 		writes(name, cornerShapeText(get), always)
 	}
 	specifiedForm("corner-shape", cornerShapesSpecified("corner-shape", fourSidesText))

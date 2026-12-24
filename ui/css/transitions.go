@@ -1195,7 +1195,7 @@ func lerpOp(a, b computed.TransformOp, t float32) computed.TransformOp {
 // toMatrix multiplies a list into one matrix(a, b, c, d, e, f), false
 // when a translation has a percentage.
 func toMatrix(ops []computed.TransformOp) ([6]float32, bool) {
-	m, ok := listMatrix(ops)
+	m, ok := computed.ListMatrix(ops)
 	if !ok {
 		return [6]float32{}, false
 	}

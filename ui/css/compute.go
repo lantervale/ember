@@ -208,15 +208,3 @@ func withFill(
 		return true
 	}
 }
-
-func sideOf[T any](s *computed.Sides[T], i int) *T {
-	switch i {
-	case 0:
-		return &s.Top
-	case 1:
-		return &s.Right
-	case 2:
-		return &s.Bottom
-	}
-	return &s.Left
-}
