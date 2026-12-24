@@ -13,9 +13,9 @@ import (
 
 func TestALonghandOfTheElementIsReadThenResolvedOnIt(t *testing.T) {
 	spacing := func(c *computed.Computed) *computed.Spacing { return &c.LetterSpacing }
-	d := describedOn(spacing, one(readLength), (*ctx).resolveSpacing, textSpacings)
+	d := describedOn(spacing, (*ctx).resolveSpacing, textSpacings)
 
-	value, ok := d.read([]Component{component(t, "letter-spacing: 0.5em")})
+	value, ok := one(readLength)([]Component{component(t, "letter-spacing: 0.5em")})
 	assert.True(t, ok)
 	assert.Equal(t, computed.Fixed, value.Kind(), "read as a length, with nothing of the element")
 

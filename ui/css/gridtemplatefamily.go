@@ -34,14 +34,13 @@ func templateTracks(field templateField) prop {
 	}
 
 	template := describedFlagged[specifiedTemplate, computedTemplate]{
-		read:    readTemplate,
 		resolve: (*ctx).resolveTemplate,
 		store:   field.store,
 		inherit: inherit,
 		anim:    templateMoves(field),
 	}
 
-	return writtenBy(template.lateProp(), templateDeclared)
+	return writtenBy(template.lateProp(reads(readTemplate)), templateDeclared)
 }
 
 // resolveTemplate is a template on the element: a subgrid's line names need

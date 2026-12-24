@@ -27,7 +27,6 @@ func describedBorderStyle(side int) describedFlagged[specifiedBorderStyle, speci
 	hidden := func(c *computed.Computed) *bool { return sideOf(&c.BorderHidden, side) }
 
 	return describedFlagged[specifiedBorderStyle, specifiedBorderStyle]{
-		read:    one(readBorderStyle),
 		resolve: (*ctx).resolveBorderStyle,
 		store: func(c *computed.Computed, v specifiedBorderStyle) {
 			*style(c) = v.Style
@@ -51,7 +50,7 @@ func borderSideProps(side int, name string) map[string]prop {
 		(*ctx).resolveWidth,
 		widths,
 	)
-	style := describedBorderStyle(side).lateProp()
+	style := describedBorderStyle(side).lateProp(reads(one(readBorderStyle)))
 
 	return map[string]prop{
 		"border-" + name + "-width": width,

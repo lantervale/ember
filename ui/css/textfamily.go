@@ -21,7 +21,6 @@ type computedFontStyle struct {
 
 func describedFontStyle() describedFlagged[specifiedFontStyle, computedFontStyle] {
 	return describedFlagged[specifiedFontStyle, computedFontStyle]{
-		read:    readFontStyle,
 		resolve: (*ctx).resolveFontStyle,
 		store: func(c *computed.Computed, s computedFontStyle) {
 			c.Font.Italic = s.italic
@@ -73,12 +72,19 @@ func describedSynthesis(name string) describedFlagged[computed.FontSynthesis, co
 	}
 
 	return describedFlagged[computed.FontSynthesis, computed.FontSynthesis]{
-		read:    one(readSynthesis(name)),
 		resolve: asItIs[computed.FontSynthesis],
 		store:   store,
 		inherit: inherit,
 		anim:    anim{kind: discrete},
 	}
+}
+
+// synthesisProp is the font-synthesis-* longhand name in the table's shape:
+// described, settled late, and written as the first of its words.
+func synthesisProp(name string) prop {
+	p := describedSynthesis(name).lateProp(reads(one(readSynthesis(name))))
+
+	return inWords(p, kwAuto, kwNone, kwObliqueOnly)
 }
 
 // computedSmoothing is -webkit-font-smoothing computed: at most one of the
@@ -89,7 +95,6 @@ type computedSmoothing struct {
 
 func describedSmoothing() describedFlagged[computedSmoothing, computedSmoothing] {
 	return describedFlagged[computedSmoothing, computedSmoothing]{
-		read:    one(readFontSmoothing),
 		resolve: asItIs[computedSmoothing],
 		store: func(c *computed.Computed, s computedSmoothing) {
 			c.PixelText = s.pixel
@@ -116,7 +121,6 @@ type computedFill struct {
 // leaves the glyphs to color, as the element's own, inherited or not.
 func describedTextFill() describedFlagged[specifiedColour, computedFill] {
 	return describedFlagged[specifiedColour, computedFill]{
-		read: one(readColourValue(false)),
 		resolve: func(x *ctx, s specifiedColour) computedFill {
 			if s.Kind == colourCurrent {
 				return computedFill{}
@@ -166,7 +170,6 @@ type computedClamp struct {
 
 func describedLineClamp() describedFlagged[computedClamp, computedClamp] {
 	return describedFlagged[computedClamp, computedClamp]{
-		read:    readLineClamp,
 		resolve: asItIs[computedClamp],
 		store: func(c *computed.Computed, clamp computedClamp) {
 			c.LineClamp = clamp.lines
@@ -192,7 +195,6 @@ type computedWrap struct {
 
 func describedOverflowWrap() describedFlagged[computedWrap, computedWrap] {
 	return describedFlagged[computedWrap, computedWrap]{
-		read:    one(readOverflowWrap),
 		resolve: asItIs[computedWrap],
 		store: func(c *computed.Computed, wrap computedWrap) {
 			c.BreakWord = wrap.breakWord
@@ -214,7 +216,6 @@ type computedIndent struct {
 
 func describedIndent() describedFlagged[specifiedIndent, computedIndent] {
 	return describedFlagged[specifiedIndent, computedIndent]{
-		read: readIndent,
 		resolve: func(x *ctx, s specifiedIndent) computedIndent {
 			return computedIndent{
 				length:   x.resolveLength(s.Length),
@@ -245,7 +246,6 @@ type computedVertical struct {
 
 func describedVerticalAlign() describedFlagged[specifiedVertical, computedVertical] {
 	return describedFlagged[specifiedVertical, computedVertical]{
-		read: one(readVerticalAlign),
 		resolve: func(x *ctx, s specifiedVertical) computedVertical {
 			if s.Align != computed.AlignLength {
 				return computedVertical{align: s.Align}

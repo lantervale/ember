@@ -75,3 +75,9 @@ func readCalcSize(c Component) (specifiedLength, bool) {
 
 	return values.NewCalcSize(s), true
 }
+
+// lengthLanguage is the language of a longhand of one length-percentage or sizing
+// keyword: read as a specified length, written by its type.
+func lengthLanguage() language[specifiedLength] {
+	return reads(one(readLength))
+}

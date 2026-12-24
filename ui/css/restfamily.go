@@ -35,7 +35,6 @@ func readContainerType(v []Component) (specifiedContainerType, bool) {
 // scroll-state stored and inherited together, still when animated.
 func describedContainerType() describedFlagged[specifiedContainerType, specifiedContainerType] {
 	return describedFlagged[specifiedContainerType, specifiedContainerType]{
-		read:    readContainerType,
 		resolve: func(_ *ctx, s specifiedContainerType) specifiedContainerType { return s },
 		store: func(c *computed.Computed, v specifiedContainerType) {
 			c.ContainerType, c.ContainerScrollState = v.Kind, v.ScrollState
@@ -157,7 +156,6 @@ func (x *ctx) resolveScrollbarPart(s specifiedColour) color.Color {
 // two colours stored and inherited together, flipping halfway when animated.
 func describedScrollbarColour() describedFlagged[specifiedScrollbarColour, computedScrollbarColour] {
 	return describedFlagged[specifiedScrollbarColour, computedScrollbarColour]{
-		read:    readScrollbarColour,
 		resolve: (*ctx).resolveScrollbarColour,
 		store: func(c *computed.Computed, v computedScrollbarColour) {
 			c.ScrollbarColored, c.ScrollbarThumb, c.ScrollbarTrack = v.coloured, v.thumb, v.track
@@ -247,7 +245,6 @@ func describedOrigin() describedFlagged[specifiedOrigin, computedOrigin] {
 	get := func(c *computed.Computed) *computed.Size[computed.Length] { return &c.TransformOrigin }
 
 	return describedFlagged[specifiedOrigin, computedOrigin]{
-		read:    readOrigin,
 		resolve: (*ctx).resolveOrigin,
 		store: func(c *computed.Computed, v computedOrigin) {
 			c.TransformOrigin, c.TransformOriginZ = v.at, v.z
@@ -271,7 +268,6 @@ func readVisibility(c Component) (specifiedVisibility, bool) {
 // visibility does.
 func describedVisibility() describedFlagged[specifiedVisibility, specifiedVisibility] {
 	return describedFlagged[specifiedVisibility, specifiedVisibility]{
-		read:    one(readVisibility),
 		resolve: func(_ *ctx, s specifiedVisibility) specifiedVisibility { return s },
 		store: func(c *computed.Computed, v specifiedVisibility) {
 			c.Visible, c.Collapse = v.Visible, v.Collapse
@@ -313,7 +309,6 @@ func (x *ctx) resolveZIndex(s specifiedZIndex) computedZIndex {
 // at either end flips.
 func describedZIndex() describedFlagged[specifiedZIndex, computedZIndex] {
 	return describedFlagged[specifiedZIndex, computedZIndex]{
-		read:    one(readZIndex),
 		resolve: (*ctx).resolveZIndex,
 		store: func(c *computed.Computed, v computedZIndex) {
 			c.ZAuto, c.ZIndex = v.auto, v.n

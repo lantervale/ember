@@ -40,7 +40,6 @@ func describedQuotes() describedFlagged[computedQuotes, computedQuotes] {
 	resolve := func(_ *ctx, q computedQuotes) computedQuotes { return q }
 
 	return describedFlagged[computedQuotes, computedQuotes]{
-		read:    readQuotes,
 		resolve: resolve,
 		store:   storeQuotes,
 		inherit: inheritQuotes,
@@ -52,7 +51,6 @@ func describedHyphenateCharacter() describedFlagged[computedHyphenChar, computed
 	resolve := func(_ *ctx, h computedHyphenChar) computedHyphenChar { return h }
 
 	return describedFlagged[computedHyphenChar, computedHyphenChar]{
-		read:    one(readHyphenateCharacter),
 		resolve: resolve,
 		store:   storeHyphenChar,
 		inherit: inheritHyphenChar,
@@ -64,7 +62,6 @@ func describedAnchorNames() describedFlagged[[]string, []string] {
 	resolve := func(_ *ctx, names []string) []string { return names }
 
 	return describedFlagged[[]string, []string]{
-		read:    readAnchorNames,
 		resolve: resolve,
 		store:   storeAnchorNames,
 		inherit: inheritAnchorNames,
@@ -76,7 +73,6 @@ func describedAnchorScope() describedFlagged[computedAnchorScope, computedAnchor
 	resolve := func(_ *ctx, s computedAnchorScope) computedAnchorScope { return s }
 
 	return describedFlagged[computedAnchorScope, computedAnchorScope]{
-		read:    readAnchorScope,
 		resolve: resolve,
 		store:   storeAnchorScope,
 		inherit: inheritAnchorScope,
@@ -88,7 +84,6 @@ func describedPositionAnchor() describedFlagged[computedPositionAnchor, computed
 	resolve := func(_ *ctx, a computedPositionAnchor) computedPositionAnchor { return a }
 
 	return describedFlagged[computedPositionAnchor, computedPositionAnchor]{
-		read:    one(readPositionAnchor),
 		resolve: resolve,
 		store:   storePositionAnchor,
 		inherit: inheritPositionAnchor,
@@ -98,11 +93,15 @@ func describedPositionAnchor() describedFlagged[computedPositionAnchor, computed
 
 // The entries of the table, the described ones.
 
-func quotesProp() prop             { return describedQuotes().lateProp() }
-func hyphenateCharacterProp() prop { return describedHyphenateCharacter().lateProp() }
-func anchorNameProp() prop         { return describedAnchorNames().lateProp() }
-func anchorScopeProp() prop        { return describedAnchorScope().lateProp() }
-func positionAnchorProp() prop     { return describedPositionAnchor().lateProp() }
+func quotesProp() prop { return describedQuotes().lateProp(reads(readQuotes)) }
+func hyphenateCharacterProp() prop {
+	return describedHyphenateCharacter().lateProp(reads(one(readHyphenateCharacter)))
+}
+func anchorNameProp() prop  { return describedAnchorNames().lateProp(reads(readAnchorNames)) }
+func anchorScopeProp() prop { return describedAnchorScope().lateProp(reads(readAnchorScope)) }
+func positionAnchorProp() prop {
+	return describedPositionAnchor().lateProp(reads(one(readPositionAnchor)))
+}
 
 func storeQuotes(c *computed.Computed, q computedQuotes) {
 	c.Quotes = q.marks

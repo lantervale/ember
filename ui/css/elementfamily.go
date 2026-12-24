@@ -10,11 +10,10 @@ import "github.com/lantervale/ember/ui/internal/computed"
 // resolves in resolveelement.go.
 func describedOn[Specified, Computed any](
 	get func(*computed.Computed) *Computed,
-	read func(v []Component) (Specified, bool),
 	resolve func(x *ctx, s Specified) Computed,
 	how interp[Computed],
 ) described[Specified, Computed] {
-	return described[Specified, Computed]{read: read, resolve: resolve, store: get, how: how}
+	return described[Specified, Computed]{resolve: resolve, store: get, how: how}
 }
 
 // onElement is a described longhand of the element in the table's shape,
@@ -26,5 +25,5 @@ func onElement[Specified, Computed any](
 	resolve func(x *ctx, s Specified) Computed,
 	how interp[Computed],
 ) prop {
-	return describedOn(get, read, resolve, how).lateProp()
+	return describedOn(get, resolve, how).lateProp(reads(read))
 }

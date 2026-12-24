@@ -95,13 +95,13 @@ func TestWidthIsReadThenResolvedAndStored(t *testing.T) {
 }
 
 func TestADescribedLonghandStoresWhatItReadAsTheTableDid(t *testing.T) {
+	read := func(v []Component) (int, bool) { return len(v), len(v) > 1 }
 	e := described[int, int]{
-		read:    func(v []Component) (int, bool) { return len(v), len(v) > 1 },
 		resolve: func(_ *ctx, n int) int { return n * 10 },
 		store:   func(c *computed.Computed) *int { return &c.ZIndex },
 		how:     flips[int](),
 	}
-	p := e.prop()
+	p := e.prop(reads(read))
 	x := &ctx{c: computed.Blank()}
 	x.c.ZIndex = 7
 

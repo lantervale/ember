@@ -13,7 +13,6 @@ func describedCollapse() describedFlagged[computed.Collapse, computed.Collapse] 
 	resolve := func(_ *ctx, c computed.Collapse) computed.Collapse { return c }
 
 	return describedFlagged[computed.Collapse, computed.Collapse]{
-		read:    one(readCollapse),
 		resolve: resolve,
 		store:   storeCollapse,
 		inherit: inheritCollapse,
@@ -25,7 +24,6 @@ func describedWrapMode() describedFlagged[bool, bool] {
 	resolve := func(_ *ctx, wraps bool) bool { return wraps }
 
 	return describedFlagged[bool, bool]{
-		read:    one(readWrapMode),
 		resolve: resolve,
 		store:   storeWrapMode,
 		inherit: inheritWrapMode,
@@ -35,12 +33,12 @@ func describedWrapMode() describedFlagged[bool, bool] {
 
 // collapseProp is white-space-collapse's entry of the table, the described one.
 func collapseProp() prop {
-	return describedCollapse().lateProp()
+	return describedCollapse().lateProp(reads(one(readCollapse)))
 }
 
 // textWrapModeProp is text-wrap-mode's entry of the table, the described one.
 func textWrapModeProp() prop {
-	return describedWrapMode().lateProp()
+	return describedWrapMode().lateProp(reads(one(readWrapMode)))
 }
 
 func storeCollapse(c *computed.Computed, collapse computed.Collapse) {

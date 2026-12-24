@@ -22,12 +22,12 @@ func alignValue(t *testing.T, declaration string) []Component {
 func TestEveryAlignmentLonghandIsReadThenResolvedAndStored(t *testing.T) {
 	t.Parallel()
 	alignItems := func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignItems }
-	d := describedAlign(alignItems, readSelfAlign)
+	d := describedAlign(alignItems)
 
-	_, ok := d.read(nil)
+	_, ok := readSelfAlign(nil)
 	assert.False(t, ok, "a value of no component reads as nothing")
 
-	s, ok := d.read(alignValue(t, "align-items: safe self-start"))
+	s, ok := readSelfAlign(alignValue(t, "align-items: safe self-start"))
 	assert.True(t, ok)
 	assert.Equal(t, computed.AlignStart|computed.AlignSafe|computed.AlignOwnSide, s,
 		"read with nothing of the element")

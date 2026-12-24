@@ -11,13 +11,13 @@ import (
 func TestEveryKeywordLonghandIsReadThenResolvedAndStored(t *testing.T) {
 	sizing := func(c *computed.Computed) *computed.BoxSizing { return &c.BoxSizing }
 	words := map[string]computed.BoxSizing{"border-box": computed.BorderBox, "content-box": computed.ContentBox}
-	d := describedKeyword(sizing, words)
+	l := keywords(words)
 
-	value, ok := d.read([]Component{component(t, "box-sizing: Border-Box")})
+	value, ok := l.read([]Component{component(t, "box-sizing: Border-Box")})
 	assert.True(t, ok)
 	assert.Equal(t, computed.BorderBox, value, "read whatever the case, with nothing of the element")
 
-	value, ok = d.read([]Component{{Token: Token{Kind: Ident, Text: "padding-box"}}})
+	value, ok = l.read([]Component{{Token: Token{Kind: Ident, Text: "padding-box"}}})
 	assert.False(t, ok, "a word the longhand has not")
 	assert.Equal(t, computed.BoxSizing(0), value, "is its zero value, stored as the table did")
 

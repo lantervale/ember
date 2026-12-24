@@ -80,10 +80,10 @@ func colourText(c color.Color) string {
 }
 
 // movingRuleList is the longhand of a gap rule list: first, the described
-// prop of its first value, the one a rule is drawn with, and the whole
-// list, read value by value by readEach and resolved by resolveEach, which
-// transitions and animations move by how. Two lists of one value each move
-// as first does.
+// prop of its first value, the one a rule is drawn with, placed from the
+// list read, and the whole list, read value by value by readEach and
+// resolved by resolveEach, which transitions and animations move by how.
+// Two lists of one value each move as first does.
 func movingRuleList[S any, T comparable](
 	first prop,
 	list func(*computed.Computed) *computed.RuleList[T],
@@ -134,8 +134,8 @@ func movingRuleList[S any, T comparable](
 	}
 
 	set := func(x *ctx, v []Component) {
-		first.set(x, v)
 		s, _ := readRuleList(v, readEach)
+		first.place(x, s.First)
 		*list(x.c) = resolveRuleList(x, s, resolveEach)
 	}
 	inherit := func(dst, src *computed.Computed) {
@@ -153,7 +153,7 @@ func movingRuleList[S any, T comparable](
 		if !ours {
 			panic(fmt.Sprintf("css: a %T placed on a gap rule list", s))
 		}
-		first.place(x, specified.first)
+		first.place(x, specified.First)
 		*list(x.c) = resolveRuleList(x, specified, resolveEach)
 	}
 	p := prop{set: set, inherit: inherit, anim: moves, read: read, place: place}

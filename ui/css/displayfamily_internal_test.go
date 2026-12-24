@@ -27,7 +27,7 @@ func TestDisplayIsReadThenResolvedAndStored(t *testing.T) {
 	t.Parallel()
 	d := describedDisplay()
 
-	_, ok := d.read(nil)
+	_, ok := one(readDisplay)(nil)
 	assert.False(t, ok, "a value of no component reads as nothing")
 	_, ok = readDisplay(word("ruby-base"))
 	assert.False(t, ok, "a word that is no display reads as nothing")

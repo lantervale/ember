@@ -24,7 +24,6 @@ func describedSnapType() describedFlagged[computedSnapType, computedSnapType] {
 	resolve := func(_ *ctx, s computedSnapType) computedSnapType { return s }
 
 	return describedFlagged[computedSnapType, computedSnapType]{
-		read:    readSnapType,
 		resolve: resolve,
 		store:   storeSnapType,
 		inherit: inheritSnapType,
@@ -39,7 +38,6 @@ func describedSnapAlign() describedFlagged[computedSnapAlign, computedSnapAlign]
 	resolve := func(_ *ctx, a computedSnapAlign) computedSnapAlign { return a }
 
 	return describedFlagged[computedSnapAlign, computedSnapAlign]{
-		read:    readSnapAlign,
 		resolve: resolve,
 		store:   storeSnapAlign,
 		inherit: inheritSnapAlign,
@@ -49,12 +47,12 @@ func describedSnapAlign() describedFlagged[computedSnapAlign, computedSnapAlign]
 
 // snapTypeProp is scroll-snap-type's entry of the table, the described one.
 func snapTypeProp() prop {
-	return describedSnapType().lateProp()
+	return describedSnapType().lateProp(reads(readSnapType))
 }
 
 // snapAlignProp is scroll-snap-align's entry of the table, the described one.
 func snapAlignProp() prop {
-	return describedSnapAlign().lateProp()
+	return describedSnapAlign().lateProp(reads(readSnapAlign))
 }
 
 func storeSnapType(c *computed.Computed, s computedSnapType) {
