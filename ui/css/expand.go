@@ -391,6 +391,9 @@ func expandImageSlice(long []string, v []Component, i int, out map[string][]Comp
 			j++
 		}
 		if j > i {
+			if err := checks[l](v[i:j]); err != nil {
+				return i, err
+			}
 			out[l] = v[i:j]
 		} else if k == 1 || j >= len(v) || !isSlash(v[j]) {
 			return i, fmt.Errorf("expected %s after '/'", [...]string{"a width", "an outset"}[k])
