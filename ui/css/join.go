@@ -197,3 +197,44 @@ func mediaAsked(name, media string, sheets []*Sheet) (*conditions.List, []Warnin
 
 	return asked.Media[0], warns
 }
+
+// facesIn are faces put in another sheet, whose layers places has each
+// of theirs at, within for those in no layer of theirs: that sheet's
+// layer an import puts them in, 0 for none.
+func facesIn(faces []rules.SheetFontFace, places []int, within int) []rules.SheetFontFace {
+	out := make([]rules.SheetFontFace, 0, len(faces))
+	for _, f := range faces {
+		if f.Layer > 0 {
+			f.Layer = places[f.Layer-1]
+		} else {
+			f.Layer = within
+		}
+		out = append(out, f)
+	}
+
+	return out
+}
+
+// placeIn is the place places gives layer at, 0 for none.
+func placeIn(places []int, at int) int {
+	if at <= 0 {
+		return 0
+	}
+
+	return places[at-1]
+}
+
+// keyframesWithin is ks in a sheet that holds their media query lists
+// base places further on, each inside the lists outer too.
+func keyframesWithin(ks []rules.SheetKeyframes, outer []int, base int) []rules.SheetKeyframes {
+	out := make([]rules.SheetKeyframes, len(ks))
+	for i, k := range ks {
+		k.Media = append(slices.Clone(outer), k.Media...)
+		for j := len(outer); j < len(k.Media); j++ {
+			k.Media[j] += base
+		}
+		out[i] = k
+	}
+
+	return out
+}
