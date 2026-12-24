@@ -850,9 +850,7 @@ func (r *restyler) hintsOf(list []*Declaration, n *dom.Node) []*Declaration {
 		return append(list, hints(n)...)
 	}
 
-	list = appendTypedHints(list, n, &r.inlines.hints)
-
-	return appendDeclarations(list, writtenHints(n, r.inlines))
+	return appendTypedHints(list, n, &r.inlines.hints)
 }
 
 // inlineCache keeps the declarations of style attributes by their text, and

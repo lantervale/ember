@@ -5,6 +5,7 @@ import (
 	"math"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // contentProp is content: its parts in their order, flipping halfway.
@@ -92,26 +93,19 @@ func (x *ctx) resolveCounters(s []specifiedCounter) []computed.Counter {
 	return counters
 }
 
-// computedListStyle is list-style-type as the computed style keeps it: the
-// marker's kind, and the string or the counter style's name beside it.
-type computedListStyle struct {
-	style computed.ListStyle
-	name  string
-}
-
 // listStyleTypeProp is list-style-type, needing nothing of the element.
 func listStyleTypeProp() prop {
-	resolve := func(_ *ctx, s computedListStyle) computedListStyle { return s }
-	store := func(c *computed.Computed, s computedListStyle) {
-		c.ListStyle = s.style
-		c.ListName = s.name
+	resolve := func(_ *ctx, s values.ListStyleType) values.ListStyleType { return s }
+	store := func(c *computed.Computed, s values.ListStyleType) {
+		c.ListStyle = s.Style
+		c.ListName = s.Name
 	}
 	inherit := func(dst, src *computed.Computed) {
 		dst.ListStyle = src.ListStyle
 		dst.ListName = src.ListName
 	}
 
-	listStyle := describedFlagged[computedListStyle, computedListStyle]{
+	listStyle := describedFlagged[values.ListStyleType, values.ListStyleType]{
 		resolve: resolve,
 		store:   store,
 		inherit: inherit,

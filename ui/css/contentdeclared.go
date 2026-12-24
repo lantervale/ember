@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // The texts of content, the counter properties and list-style-type, from their
@@ -87,15 +88,15 @@ func countersDeclared(counters []specifiedCounter) string {
 
 // listStyleTypeDeclared is a marker's string, its shape's word, or its counter
 // style's name.
-func listStyleTypeDeclared(s computedListStyle) string {
-	if s.style == computed.ListString {
-		return cssString(s.name)
+func listStyleTypeDeclared(s values.ListStyleType) string {
+	if s.Style == computed.ListString {
+		return cssString(s.Name)
 	}
-	if s.style == computed.ListCounter {
-		return s.name
+	if s.Style == computed.ListCounter {
+		return s.Name
 	}
 
-	return firstWordOf(listStyles, s.style)
+	return firstWordOf(listStyles, s.Style)
 }
 
 // firstWordOf is the word of words that stands for value, the first in the alphabet

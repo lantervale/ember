@@ -433,3 +433,8 @@ func modernColorFunction(fn string) bool {
 	}
 	return false
 }
+
+// cssString is s as a CSS string.
+func cssString(s string) string {
+	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\a `).Replace(s) + `"`
+}

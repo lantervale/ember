@@ -89,6 +89,12 @@ func (h placedHint) readOn(carrier *dom.Node) (hintKey, bool) {
 	return key, key.count > 0
 }
 
+// hints are the declarations an element's presentational attributes stand for, as
+// HTML maps them and Chrome reads them (agent.Hints).
+func hints(n *dom.Node) []*Declaration {
+	return appendTypedHints(nil, n, nil)
+}
+
 // appendTypedHints adds to list the declarations n's attributes stand for by
 // their typed hints, kept in kept unless it is nil.
 func appendTypedHints(list []*Declaration, n *dom.Node, kept *keptHints) []*Declaration {

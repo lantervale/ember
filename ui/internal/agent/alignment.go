@@ -11,6 +11,7 @@ import (
 
 const (
 	leftWord   = "left"
+	noneWord   = "none"
 	rightWord  = "right"
 	centerWord = "center"
 	middleWord = "middle"
@@ -151,7 +152,7 @@ func clearedOf(value string) []rules.Declaration {
 		"both":    style.ClearBoth,
 		leftWord:  style.ClearLeft,
 		rightWord: style.ClearRight,
-		"none":    style.ClearNone,
+		noneWord:  style.ClearNone,
 	}
 
 	side, known := sides[wordOf(value)]
