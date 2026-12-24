@@ -10,16 +10,6 @@ import (
 	"github.com/lantervale/ember/internal/values"
 )
 
-func mapKeys(m map[int]ranked) func(yield func(int) bool) {
-	return func(yield func(int) bool) {
-		for k := range m {
-			if !yield(k) {
-				return
-			}
-		}
-	}
-}
-
 // inlinifiedFixed writes the display of a box a ruby inlinified, c its
 // style, as it computes there: block as inline-block, flex, grid and
 // table as their inline forms.

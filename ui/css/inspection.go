@@ -2,6 +2,7 @@
 package css
 
 import (
+	"maps"
 	"slices"
 
 	"github.com/lantervale/ember/internal/computed"
@@ -76,7 +77,7 @@ func (in *inspection) found(n *dom.Node) []found {
 		}
 		m.try(s, x.byTag[n.Tag()], n, off)
 		m.try(s, x.any, n, off)
-		for _, r := range slices.Sorted(mapKeys(m.best)) {
+		for _, r := range slices.Sorted(maps.Keys(m.best)) {
 			var layer int32
 			if l := s.Rules[r].Layer; l > 0 && m.ranks != nil {
 				layer = m.ranks[si][l-1]

@@ -156,7 +156,7 @@ func (r reader) styleQuery(args []Component) (bool, bool) {
 	name := args[0].Text
 	own, has := r.named(name)
 	r.noteTaint(own)
-	registered := r.on.registration(name)
+	registered := registryIn(r.on.registered()).get(name)
 	rest := trim(args[1:])
 	if len(rest) == 0 {
 		if registered != nil {
