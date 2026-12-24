@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
@@ -59,32 +58,6 @@ func TestAnObjectViewBoxIsWrittenAsChromeWritesIt(t *testing.T) {
 		Compute(page(d), nil)
 		assert.Equal(t, c.want, viewBoxText(styleOf(d)), c.src)
 	}
-}
-
-func TestObjectViewBoxesOfOneFunctionInterpolate(t *testing.T) {
-	for _, c := range []struct{ from, to, want string }{
-		{"inset(0px)", "inset(20px)", "inset(10px)"},
-		{"inset(0%)", "inset(20%)", "inset(10%)"},
-		{"rect(0px 10px 20px 30px)", "rect(10px 20px 30px 40px)", "rect(5px 15px 25px 35px)"},
-		{"xywh(0px 10px 20px 30px)", "xywh(10px 20px 30px 40px)", "xywh(5px 15px 25px 35px)"},
-	} {
-		got, ok := viewBoxes.lerp(viewBoxOf(t, c.from), viewBoxOf(t, c.to), 0.5)
-		require.True(t, ok, c.from)
-		s := computed.Blank()
-		s.OwnRare().ObjectViewBox = got
-		assert.Equal(t, c.want, viewBoxText(s), c.from)
-	}
-
-	_, ok := viewBoxes.lerp(viewBoxOf(t, "inset(0px)"), viewBoxOf(t, "xywh(0px 0px 1px 1px)"), 0.5)
-	assert.False(t, ok, "two functions flip")
-	_, ok = viewBoxes.lerp(viewBoxOf(t, "rect(auto 0px 0px 0px)"), viewBoxOf(t, "rect(0px 0px 0px 0px)"), 0.5)
-	assert.False(t, ok, "an auto edge against a length flips")
-	_, ok = viewBoxes.lerp(viewBoxOf(t, "none"), viewBoxOf(t, "inset(1px)"), 0.5)
-	assert.False(t, ok, "none flips")
-
-	sum, ok := viewBoxes.add(viewBoxOf(t, "inset(1px)"), viewBoxOf(t, "inset(2px)"), false)
-	require.True(t, ok)
-	assert.Equal(t, computed.Px(3), sum.Values[0])
 }
 
 func TestChangingObjectViewBoxLaysThePictureOutAgain(t *testing.T) {

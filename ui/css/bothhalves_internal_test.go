@@ -18,8 +18,3 @@ var bothHalves = func() map[string]longhandHalves {
 
 	return out
 }()
-
-// met is a longhand of its own, its engine's half and its language's.
-func met(engine engineProp, language languageProp) longhandHalves {
-	return longhandHalves{engine, language}
-}

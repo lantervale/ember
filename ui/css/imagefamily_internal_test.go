@@ -31,7 +31,7 @@ func mustImage(t *testing.T, value string) values.Image {
 
 // inTheMiddle is a gradient's centre where it says none.
 func inTheMiddle() computed.BackgroundPosition {
-	return computed.BackgroundPosition{X: percentLength(50), Y: percentLength(50)}
+	return computed.BackgroundPosition{X: pct(50), Y: pct(50)}
 }
 
 func fromRedToBlue(kind computed.GradientKind) *computed.Gradient {
@@ -61,18 +61,18 @@ func TestEveryKindOfImageIsResolvedOnTheElement(t *testing.T) {
 	}
 	turned := fromRedToBlue(computed.ConicGradient)
 	turned.Angle = 180
-	turned.At = computed.BackgroundPosition{X: percentLength(25), Y: percentLength(75)}
+	turned.At = computed.BackgroundPosition{X: pct(25), Y: pct(75)}
 	circle := fromRedToBlue(computed.RadialGradient)
 	circle.Circle = true
 	round := fromRedToBlue(computed.RadialGradient)
 	round.Circle = true
 	round.Size = computed.ClosestSide
-	round.At = computed.BackgroundPosition{X: computed.Px(20), Y: percentLength(20)}
-	toTheCorner := placed(fromRedToBlue(computed.RadialGradient), percentLength(10), percentLength(90))
+	round.At = computed.BackgroundPosition{X: computed.Px(20), Y: pct(20)}
+	toTheCorner := placed(fromRedToBlue(computed.RadialGradient), pct(10), pct(90))
 	toTheCorner.Size = computed.FarthestSide
-	toTheCorner.At = computed.BackgroundPosition{X: percentLength(100), Y: percentLength(100)}
+	toTheCorner.At = computed.BackgroundPosition{X: pct(100), Y: pct(100)}
 	hinted := line(0)
-	hinted.Stops[0].At, hinted.Stops[0].Placed = percentLength(10), true
+	hinted.Stops[0].At, hinted.Stops[0].Placed = pct(10), true
 	clearBlue := hex("blue")
 	clearBlue.A = 0.5
 	ofTheElement := line(180)
@@ -84,7 +84,7 @@ func TestEveryKindOfImageIsResolvedOnTheElement(t *testing.T) {
 		`url("b c.png")`:                     {Source: "b c.png"},
 		"linear-gradient(red, blue)":         {Gradient: line(180)},
 		"linear-gradient(0, red, blue)":      {Gradient: line(0)},
-		"linear-gradient(red 2em, blue 10%)": {Gradient: placed(line(180), computed.Px(20), percentLength(10))},
+		"linear-gradient(red 2em, blue 10%)": {Gradient: placed(line(180), computed.Px(20), pct(10))},
 		"linear-gradient(currentcolor, blue)": {
 			Gradient: ofTheElement,
 		},
