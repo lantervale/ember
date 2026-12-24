@@ -3,6 +3,7 @@ package css
 
 import (
 	"math"
+	"slices"
 
 	"github.com/lantervale/ember/internal/computed"
 )
@@ -166,4 +167,112 @@ var hyphenLinesMoving = interp[computed.HyphenLines]{
 // interpolated integer.
 func roundInt(v float32) int {
 	return int(math.Floor(float64(v) + 0.5))
+}
+
+// baselineShiftMoving moves a length as lengths do, and adds lengths;
+// a keyword flips.
+//
+//nolint:gochecknoglobals // an interpolation, fixed
+var baselineShiftMoving = interp[computed.BaselineShift]{
+	lerp: func(a, b computed.BaselineShift, t float32) (computed.BaselineShift, bool) {
+		if a.Word != "" || b.Word != "" {
+			return a, false
+		}
+		moved, ok := anyLength.lerp(a.Length, b.Length, t)
+
+		return computed.BaselineShift{Length: moved}, ok
+	},
+	equal: same[computed.BaselineShift],
+	add: func(a, b computed.BaselineShift, accumulate bool) (computed.BaselineShift, bool) {
+		if a.Word != "" || b.Word != "" {
+			return a, false
+		}
+		sum, ok := anyLength.add(a.Length, b.Length, accumulate)
+
+		return computed.BaselineShift{Length: sum}, ok
+	},
+}
+
+// fontVariationsMoving moves each axis's value as a number when both ends
+// set the same axes; other ends flip. Adding sums the axes of ends that
+// set the same ones; otherwise the added end replaces the one beneath.
+//
+//nolint:gochecknoglobals // an interpolation, fixed
+var fontVariationsMoving = interp[[]computed.FontVariation]{
+	lerp: func(a, b []computed.FontVariation, t float32) ([]computed.FontVariation, bool) {
+		return axesWise(a, b, func(x, y float32) float32 { return lerpf(x, y, t) })
+	},
+	equal: slices.Equal[[]computed.FontVariation],
+	add: func(under, over []computed.FontVariation, _ bool) ([]computed.FontVariation, bool) {
+		sum, ok := axesWise(under, over, func(x, y float32) float32 { return x + y })
+		if !ok {
+			return over, true
+		}
+
+		return sum, true
+	},
+}
+
+// axesWise combines the values of a and b axis by axis, when both set
+// the same axes, sorted by tag as they compute.
+func axesWise(a, b []computed.FontVariation, combine func(x, y float32) float32) ([]computed.FontVariation, bool) {
+	if len(a) == 0 || len(a) != len(b) {
+		return nil, false
+	}
+	out := make([]computed.FontVariation, len(a))
+	for i := range a {
+		if a[i].Tag != b[i].Tag {
+			return nil, false
+		}
+		value := computed.Finite(float64(combine(a[i].Value, b[i].Value)), math.MaxFloat32)
+		out[i] = computed.FontVariation{Tag: a[i].Tag, Value: value}
+	}
+
+	return out, true
+}
+
+// palettesMoving moves one palette into another through a palette-mix()
+// of the two in oklab; past either end it is that end's palette.
+//
+//nolint:gochecknoglobals // an interpolation, fixed
+var palettesMoving = interp[string]{
+	lerp: func(a, b string, t float32) (string, bool) {
+		switch {
+		case t <= 0:
+			return a, true
+		case t >= 1:
+			return b, true
+		}
+
+		return mixedPalettes(a, b, roundPercent(float64(t)*100)), true
+	},
+	equal: same[string],
+}
+
+// mixedPalettes is the palette-mix() of a and b with toB percent of b, as a
+// computed font-palette holds it: two halves go unsaid.
+func mixedPalettes(a, b string, toB float64) string {
+	a, b = paletteWord(a), paletteWord(b)
+	if float32(toB) == 50 {
+		return "palette-mix(" + a + ", " + b + ")"
+	}
+	ofA := computed.Decimal(float32(100 - toB))
+	ofB := computed.Decimal(float32(toB))
+
+	return "palette-mix(" + a + " " + ofA + "%, " + b + " " + ofB + "%)"
+}
+
+// roundPercent is a percentage to the thousandth, the float32 noise of
+// a progress taken off.
+func roundPercent(pct float64) float64 {
+	return math.Round(pct*1000) / 1000
+}
+
+// paletteWord is a computed palette as palette-mix() names it.
+func paletteWord(palette string) string {
+	if palette == "" {
+		return kwNormal
+	}
+
+	return palette
 }
