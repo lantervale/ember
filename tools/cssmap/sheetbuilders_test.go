@@ -27,11 +27,6 @@ var builderFiles = []string{ //nolint:gochecknoglobals // the guarded list
 	"warning.go",
 }
 
-// readsTheLookStillInText is the one declaration that calls the parser: the rules
-// of the default look whose values are not typed yet are read as text. It goes
-// with the last of them.
-const readsTheLookStillInText = "agentPart"
-
 func TestTheSheetsOfAProgramWithoutCSSAreBuiltWithoutTheLanguage(t *testing.T) {
 	t.Parallel()
 	pkg, err := cut.Load(filepath.FromSlash("../../"+folder), importPath, marks())
@@ -48,7 +43,7 @@ func TestTheSheetsOfAProgramWithoutCSSAreBuiltWithoutTheLanguage(t *testing.T) {
 	}
 	slices.Sort(files)
 	assert.Equal(t, builderFiles, slices.Compact(files))
-	assert.Equal(t, []string{readsTheLookStillInText}, parsing, "what calls the parser")
+	assert.Empty(t, parsing, "what calls the parser")
 }
 
 // reachedFrom are the declarations of pkg that those called names need, themselves
