@@ -37,10 +37,9 @@ type answers interface {
 	// isRoot reports whether the element is the root, whose root units are
 	// its own.
 	isRoot() bool
-	// registration is what @property says of name, nil for nothing.
-	registration(name string) *registration
-	// function is the custom function name, nil when none is defined.
-	function(name string) *customFunction
+	// registered are the custom properties and functions the page defines, nil
+	// for none: the language's own (registryIn).
+	registered() registeredProperties
 	// dark reports whether the element's colours are those of a dark scheme.
 	dark() bool
 	// units are what the units of d stand for on the element.

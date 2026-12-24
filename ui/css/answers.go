@@ -28,13 +28,7 @@ func (x *ctx) isRoot() bool { return x.root }
 
 func (x *ctx) dark() bool { return x.c.Dark }
 
-func (x *ctx) registration(name string) *registration {
-	return registryIn(x.env.props).get(name)
-}
-
-func (x *ctx) function(name string) *customFunction {
-	return registryIn(x.env.props).function(name)
-}
+func (x *ctx) registered() registeredProperties { return x.env.props }
 
 // mediumMatches notes the medium was read, so a change of it styles again
 // what asked.

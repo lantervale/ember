@@ -19,8 +19,8 @@ import (
 var (
 	_ = writes(propColumnRuleWidth, ruleWidthsText(columnRuleWidths, columnRuleWidth, columnRuleStyle), whileMoving)
 	_ = writes(propRowRuleWidth, ruleWidthsText(rowRuleWidths, rowRuleWidth, rowRuleStyle), whileMoving)
-	_ = writes("column-rule-color", ruleListText(columnRuleColors, columnRuleColor, colourText), whileMoving)
-	_ = writes("row-rule-color", ruleListText(rowRuleColors, rowRuleColor, colourText), whileMoving)
+	_ = writes(propColumnRuleColor, ruleListText(columnRuleColors, columnRuleColor, colourText), whileMoving)
+	_ = writes(propRowRuleColor, ruleListText(rowRuleColors, rowRuleColor, colourText), whileMoving)
 )
 
 func columnRuleWidths(c *computed.Computed) *computed.RuleList[float32] { return &c.ColumnRuleWidths }

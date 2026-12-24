@@ -179,7 +179,7 @@ func (f fontReads) inCycle(name string) bool {
 // inherited ones, kept for the elements alike (keepVars).
 func (x *ctx) ownVars(casc cascaded, decls []*Declaration) {
 	perNodeBefore := x.perNode
-	customs, font := declaredCustoms(x, decls, x.fontDeclared(casc), x.inherited)
+	customs, font := customsWorkerPlug.declared(x, decls, x.fontDeclared(casc), x.inherited)
 	x.font = x.font.with(font)
 	x.c.Customs = customs
 	x.keepVars(decls, perNodeBefore, customs)

@@ -46,6 +46,7 @@ const (
 	propColor                   = computed.PropColor
 	propColorScheme             = computed.PropColorScheme
 	propColumnCount             = computed.PropColumnCount
+	propColumnRuleColor         = computed.PropColumnRuleColor
 	propColumnRuleWidth         = computed.PropColumnRuleWidth
 	propContain                 = computed.PropContain
 	propContainIntrinsicHeight  = computed.PropContainIntrinsicHeight
@@ -119,6 +120,7 @@ const (
 	propPosition                = computed.PropPosition
 	propPositionArea            = computed.PropPositionArea
 	propPositionTry             = computed.PropPositionTry
+	propRowRuleColor            = computed.PropRowRuleColor
 	propRowRuleWidth            = computed.PropRowRuleWidth
 	propRubyPosition            = computed.PropRubyPosition
 	propScrollBehavior          = computed.PropScrollBehavior
