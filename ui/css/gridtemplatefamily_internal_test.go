@@ -57,7 +57,7 @@ func TestATemplatePlacedIsTheTemplateSet(t *testing.T) {
 		for _, value := range values {
 			written := namesValue(t, name+": "+value)
 			set := &ctx{c: computed.Blank(), em: 10}
-			p.set(set, written)
+			p.readAndPlace(set, written)
 
 			specified, ok := p.read(written)
 			require.True(t, ok, "%s: %s", name, value)
@@ -77,7 +77,7 @@ func TestASubgridFlipsWhereTracksInterpolate(t *testing.T) {
 	p := props["grid-template-columns"]
 	styled := func(value string) *computed.Computed {
 		x := &ctx{c: computed.Blank(), em: 10}
-		p.set(x, namesValue(t, "grid-template-columns: "+value))
+		p.readAndPlace(x, namesValue(t, "grid-template-columns: "+value))
 
 		return x.c
 	}

@@ -579,7 +579,7 @@ func valuesOf(x *ctx, casc cascaded, names []string) (map[string]cascadedValue, 
 			out[name] = cascadedValue{text: pixels(float64(c.Font.Size)), declared: true}
 		case name == propOutlineWidth:
 			// snapped to device pixels as a border's, a width under one to one
-			longhands[orderIndex[name]].prop.set(x, v)
+			longhands[orderIndex[name]].prop.readAndPlace(x, v)
 			out[name] = cascadedValue{text: pixels(float64(x.env.snap(c.OutlineWidth, true))), declared: true}
 		case name == propFlexWrap:
 			out[name] = cascadedValue{text: flexWrapText[flexWrapOf(v)], declared: true}

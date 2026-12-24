@@ -36,7 +36,7 @@ func TestEveryAlignmentLonghandIsReadThenResolvedAndStored(t *testing.T) {
 	assert.Equal(t, s, d.resolve(x, s), "an alignment is its own computed value")
 
 	p := selfAlignField(alignItems)
-	p.set(x, alignValue(t, "align-items: last baseline"))
+	p.readAndPlace(x, alignValue(t, "align-items: last baseline"))
 	assert.Equal(t, computed.AlignLastBaseline, x.c.OwnFlex().AlignItems, "the table's entry is the described one")
 	assert.False(t, p.anim.moves(), "it flips")
 	assert.NotNil(t, p.read, "a declaration reads it once, at parse")
@@ -59,7 +59,7 @@ func TestAnAlignmentPlacedIsTheAlignmentSet(t *testing.T) {
 		for _, value := range values {
 			v := alignValue(t, name+": "+value)
 			set := &ctx{c: computed.Blank()}
-			p.set(set, v)
+			p.readAndPlace(set, v)
 
 			s, ok := p.read(v)
 			require.True(t, ok, "%s: %s", name, value)
