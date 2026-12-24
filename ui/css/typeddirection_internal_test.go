@@ -54,3 +54,43 @@ func inGo(name string, value any) rules.Declaration {
 		Read:      true,
 	})
 }
+
+// A keyword of the cascade, or a var(), leaves a logical property on the side the
+// parent's direction and writing mode give it; initial puts it back on the first.
+func TestALogicalPropertyFollowsTheParentUnderAKeyword(t *testing.T) {
+	properties := map[string]struct {
+		parent string
+		side   string
+	}{
+		"direction":    {"rtl", "margin-right"},
+		"writing-mode": {"vertical-rl", "margin-top"},
+	}
+	keywords := map[string]bool{
+		"inherit":     true,
+		"unset":       true,
+		"revert":      true,
+		"var(--none)": true,
+		"initial":     false,
+	}
+
+	for property, given := range properties {
+		for keyword, parents := range keywords {
+			t.Run(property+": "+keyword, func(t *testing.T) {
+				paragraph := el(dom.P, "")
+				parent := with(el(dom.Div, ""), paragraph)
+				tr := NewTransitions()
+				tr.Compute(page(parent), []*Sheet{sheet(t, `
+div { `+property+`: `+given.parent+`; }
+p { margin: 0; `+property+`: `+keyword+`; margin-inline-start: 40px; }`)})
+
+				side := "margin-left"
+				if parents {
+					side = given.side
+				}
+				margin, _ := tr.ComputedValue(paragraph, side)
+
+				assert.Equal(t, "40px", margin, side)
+			})
+		}
+	}
+}

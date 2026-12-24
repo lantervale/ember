@@ -215,3 +215,25 @@ func TestEveryDisplayIsWrittenAsItsOwnWord(t *testing.T) {
 		assert.Equal(t, name, displayDeclared(display))
 	}
 }
+
+func TestTheLinesOfATextWrittenFromTheirValueReadAsTheSame(t *testing.T) {
+	t.Parallel()
+	tests := map[string]string{
+		"none":                            "none",
+		"underline":                       "underline",
+		"line-through":                    "line-through",
+		"overline underline":              "underline overline",
+		"line-through underline overline": "underline overline line-through",
+	}
+
+	for source, want := range tests {
+		t.Run(source, func(t *testing.T) {
+			t.Parallel()
+			lines := decorationLine(componentsOf(source))
+
+			text := languageProps["text-decoration-line"].write(lines)
+
+			assert.Equal(t, want, text)
+		})
+	}
+}

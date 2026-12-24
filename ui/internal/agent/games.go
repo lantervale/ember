@@ -1,6 +1,8 @@
 package agent
 
 import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -17,12 +19,12 @@ func rootFamily() []rule {
 // rootLook sizes every element by its border, and the text of the page.
 func rootLook() []rule {
 	return []rule{
-		on(selector.Any(),
-			"box-sizing: border-box",
+		given(selector.Any(),
+			style.BoxSizing(style.BorderBox),
 		),
-		on(selector.Tag("html"),
-			"font-size: 16px",
-			"line-height: normal",
+		given(selector.Tag("html"),
+			style.FontSize(style.Px(16)),
+			lineHeight(values.LineHeight{}),
 		),
 	}
 }
@@ -30,9 +32,9 @@ func rootLook() []rule {
 // screen keeps a press on a game's screen from selecting its text (decision 0090).
 func screen() []rule {
 	return []rule{
-		on(selector.Tag("html"),
-			"margin: 0",
-			"user-select: none",
+		given(selector.Tag("html"),
+			style.Margin(style.Px(0)),
+			userSelect(computed.SelectNone),
 		),
 	}
 }
@@ -40,9 +42,9 @@ func screen() []rule {
 // code is written in Go Mono, smaller than the text round it.
 func code() []rule {
 	return []rule{
-		onEach(tags("code", "kbd", "samp", "pre"),
-			`font-family: "Go Mono", monospace`,
-			"font-size: 0.8125em",
+		givenEach(tags("code", "kbd", "samp", "pre"),
+			style.FontFamily([]string{"Go Mono", "monospace"}),
+			style.FontSize(style.Em(0.8125)),
 		),
 	}
 }
@@ -50,21 +52,21 @@ func code() []rule {
 // fieldsOfTheirParent has a control write as the text round it, with no box of its own.
 func fieldsOfTheirParent() []rule {
 	return []rule{
-		onEach(tags("button", "input", "select", "textarea"),
-			"margin: 0",
-			"padding: 0",
-			"border: 0",
-			"background: none",
-			"font-family: inherit",
-			"font-size: inherit",
-			"font-weight: inherit",
-			"font-style: inherit",
-			"color: inherit",
-			"line-height: inherit",
-			"letter-spacing: inherit",
-			"word-spacing: inherit",
-			"text-align: inherit",
-			"text-indent: 0",
+		givenEach(tags("button", "input", "select", "textarea"),
+			style.Margin(style.Px(0)),
+			style.Padding(style.Px(0)),
+			style.Border(style.Px(0), style.BorderNone, style.CurrentColor),
+			noBackground(),
+			style.FontFamily(style.Inherit),
+			style.FontSize(style.Inherit),
+			style.FontWeight(style.Inherit),
+			style.FontStyle(style.Inherit),
+			style.Color(style.Inherit),
+			inherited("line-height"),
+			inherited("letter-spacing"),
+			inherited("word-spacing"),
+			style.TextAlign(style.Inherit),
+			textIndent(style.Px(0)),
 		),
 	}
 }
@@ -72,9 +74,9 @@ func fieldsOfTheirParent() []rule {
 // focusRing shows where the keyboard is.
 func focusRing() []rule {
 	return []rule{
-		on(selector.Any().FocusVisible(),
-			"outline: 2px solid #0075ff",
-			"outline-offset: 1px",
+		given(selector.Any().FocusVisible(),
+			style.Outline(style.Px(2), style.OutlineSolid, style.Hex("#0075ff")),
+			style.OutlineOffset(style.Px(1)),
 		),
 	}
 }
