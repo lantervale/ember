@@ -19,7 +19,7 @@ func valueDeclared(specified any) string {
 	switch value := specified.(type) {
 	case specifiedLength:
 		return sizeDeclared(value)
-	case specifiedColour:
+	case values.ColourValue:
 		return colourDeclared(value)
 	case values.FontSize:
 		return fontSizeDeclared(value)
@@ -223,15 +223,15 @@ func calcSizeDeclared(c *specifiedCalcSize) string {
 }
 
 // colourDeclared is s as a declaration says it.
-func colourDeclared(s specifiedColour) string {
+func colourDeclared(s values.ColourValue) string {
 	switch s.Kind {
-	case colourPlain:
+	case values.ColourPlain:
 		return namedColourText(s.Name, s.Plain)
-	case colourCurrent:
+	case values.ColourCurrent:
 		return kwCurrentColor
-	case colourAuto:
+	case values.ColourAuto:
 		return kwAuto
-	case colourWritten:
+	case values.ColourWritten:
 	}
 
 	return colourExprText(s.Expr)
@@ -239,15 +239,15 @@ func colourDeclared(s specifiedColour) string {
 
 // colourExprText is e, a colour that waits for the element, as a declaration
 // says it: a system colour, light-dark() and currentcolor, "" for the others.
-func colourExprText(e colourExpr) string {
+func colourExprText(e values.Expr) string {
 	switch e := e.(type) {
-	case plainExpr:
+	case values.Plain:
 		return namedColourText(e.Name, e.C)
-	case currentExpr:
+	case values.Current:
 		return kwCurrentColor
-	case systemExpr:
+	case values.System:
 		return e.Name
-	case lightDarkExpr:
+	case values.LightDark:
 		light, dark := colourExprText(e.Light), colourExprText(e.Dark)
 		if light == "" || dark == "" {
 			return ""
@@ -260,7 +260,7 @@ func colourExprText(e colourExpr) string {
 }
 
 // namedColourText is c by its name, or as plainColourText with none.
-func namedColourText(name string, c colour) string {
+func namedColourText(name string, c values.Colour) string {
 	if name != "" {
 		return name
 	}
@@ -270,7 +270,7 @@ func namedColourText(name string, c colour) string {
 
 // plainColourText is c in rgb() when that says it whole, else in the function
 // of its space with every digit.
-func plainColourText(c colour) string {
+func plainColourText(c values.Colour) string {
 	short := rgbText(c.SRGB())
 	read, err := colourParser{}.read(componentsOf(short)[0])
 	if err == nil && read == c {
@@ -285,7 +285,7 @@ func plainColourText(c colour) string {
 	}
 	for i, channel := range c.Ch {
 		text := exactChannel(channel, c.Missing[i])
-		if percented := (c.Space == spaceHSL || c.Space == spaceHWB) && i > 0; percented && !c.Missing[i] {
+		if percented := (c.Space == values.HSL || c.Space == values.HWB) && i > 0; percented && !c.Missing[i] {
 			text += "%"
 		}
 		parts = append(parts, text)
@@ -507,7 +507,7 @@ func shadowsDeclared(shadows []specifiedShadow) string {
 // currentcolor, its lengths, then inset.
 func shadowDeclared(s specifiedShadow) string {
 	var parts []string
-	if s.Colour.Kind != colourCurrent {
+	if s.Colour.Kind != values.ColourCurrent {
 		colour := colourDeclared(s.Colour)
 		if colour == "" {
 			return ""

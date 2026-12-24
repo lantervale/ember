@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/values"
 )
 
 func TestAFilterListIsReadThenResolvedOnTheElement(t *testing.T) {
@@ -22,7 +23,7 @@ func TestAFilterListIsReadThenResolvedOnTheElement(t *testing.T) {
 	assert.True(t, list[2].Given)
 	assert.False(t, list[3].Given, "brightness() with nothing written")
 	assert.Equal(t, computed.DropShadow, list[4].Kind)
-	assert.Equal(t, colourPlain, list[4].Shadow.Colour.Kind)
+	assert.Equal(t, values.ColourPlain, list[4].Shadow.Colour.Kind)
 	assert.Equal(t, computed.FilterURL, list[5].Kind)
 	assert.Equal(t, "soft", list[5].Ref)
 

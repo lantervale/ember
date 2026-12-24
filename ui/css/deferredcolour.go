@@ -13,8 +13,8 @@ import (
 // legacySpaces are the legacy colour functions' spaces by name.
 //
 //nolint:gochecknoglobals // lookup table
-var legacySpaces = map[string]space{
-	fnRGB: spaceSRGB, fnRGBA: spaceSRGB, fnHSL: spaceHSL, fnHSLA: spaceHSL, fnHWB: spaceHWB,
+var legacySpaces = map[string]values.Space{
+	fnRGB: values.SRGB, fnRGBA: values.SRGB, fnHSL: values.HSL, fnHSLA: values.HSL, fnHWB: values.HWB,
 }
 
 // specifiedDeferred writes c, an rgb(), hsl() or hwb() colour whose
@@ -95,8 +95,8 @@ func legacyArgs(toks []Component) ([]Component, *Component, bool) {
 	return toks, alpha, true
 }
 
-func legacyName(sp space) string {
-	if sp == spaceSRGB {
+func legacyName(sp values.Space) string {
+	if sp == values.SRGB {
 		return fnRGB
 	}
 	return spaceFunctions[sp]
@@ -105,7 +105,7 @@ func legacyName(sp space) string {
 // deferredChannel writes channel i of a colour in sp: its math as calc()
 // where it waits for the element, else the number the function reads,
 // rgb()'s 0-255 and hsl()'s saturation held in their range.
-func deferredChannel(c Component, sp space, i int) (string, bool, bool) {
+func deferredChannel(c Component, sp values.Space, i int) (string, bool, bool) {
 	d, ok := channelDim(c)
 	if !ok {
 		return "", false, false
@@ -117,14 +117,14 @@ func deferredChannel(c Component, sp space, i int) (string, bool, bool) {
 	if d.Type() == typePercent {
 		v = d.Resolve(100)
 	}
-	hue := sp != spaceSRGB && i == 0
+	hue := sp != values.SRGB && i == 0
 	switch {
 	case hue:
-	case sp == spaceSRGB && d.Type() == typePercent:
+	case sp == values.SRGB && d.Type() == typePercent:
 		v = min(max(v*255/100, 0), 255)
-	case sp == spaceSRGB:
+	case sp == values.SRGB:
 		v = min(max(v, 0), 255)
-	case sp == spaceHSL && i == 1:
+	case sp == values.HSL && i == 1:
 		v = max(v, 0)
 	}
 	return computedChannel(v, false), false, true
