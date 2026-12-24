@@ -71,6 +71,6 @@ func baseLook() []rule {
 
 		// Controls sharing a row are one height (kit's TestKitPagesLineUp checks it); a control, or a
 		// row of them, keeping its own height carries class "own-height".
-		on(selector.Class("own-height")),
+		typed(selector.Class("own-height")),
 	}
 }
