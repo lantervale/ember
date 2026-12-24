@@ -623,3 +623,15 @@ func ruleListLanguage[S any](each func(c Component) (S, bool)) language[values.R
 
 	return reads(readList).writtenAs(noText)
 }
+
+// longhandLanguages are the language's halves of longhands, in their order.
+//
+//nolint:gochecknoglobals // derived from the properties
+var longhandLanguages = func() []languageProp {
+	out := make([]languageProp, len(order))
+	for i, name := range order {
+		out[i] = languageProps[name]
+	}
+
+	return out
+}()
