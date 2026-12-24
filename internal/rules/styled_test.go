@@ -44,6 +44,9 @@ func TestSettingsAnElementHasAlreadyChangeNothing(t *testing.T) {
 	rules.SetStyled(n, setting("left", 10))
 	assert.Zero(t, dom.Data(n).Dirty)
 
+	rules.SetStyled(n)
+	assert.Zero(t, dom.Data(n).Dirty, "nothing given")
+
 	rules.SetStyled(n, setting("left", 11))
 	assert.Equal(t, dom.DirtyStyle, dom.Data(n).Dirty)
 }

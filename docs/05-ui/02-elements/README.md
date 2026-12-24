@@ -40,7 +40,7 @@ A node changed by these calls is restyled at the next frame, and only what chang
 | Call | Changes |
 |---|---|
 | `n.Append(children…)`, `n.Remove(child)` | the tree |
-| `n.SetText(s)`, `n.SetAttr(name, v)`, `n.RemoveAttr(name)`, `n.AddClass(c)`, `n.RemoveClass(c)`, `css.SetStyle(n, text)` | a node |
+| `n.SetText(s)`, `n.SetAttr(name, v)`, `n.RemoveAttr(name)`, `n.AddClass(c)`, `n.RemoveClass(c)`, `css.SetStyle(n, text)`, `ui.SetStyled(n, style.Width(style.Px(120)))` | a node |
 | `doc.SetValue(n, v)`, `doc.Value(n)`, `doc.SetChecked(n, on)`, `doc.Checked(n)`, `doc.SetSelected(n, i)`, `doc.Selected(n)` | a control's value, without events |
 | `doc.Show(n)`, `doc.ShowModal(n)`, `doc.Close(n, value)` | a dialog |
 | `doc.SetOpen(n, on)` | a details, without events |
