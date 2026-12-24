@@ -1,7 +1,7 @@
 package css
 
 import (
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/values"
 
 	"fmt"
 	"strings"

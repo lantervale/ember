@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/internal/selectors"
 )
 
 //nolint:gochecknoglobals,goconst // lookup tables and grammar terms, built once

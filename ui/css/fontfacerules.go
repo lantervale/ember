@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/rules"
+import "github.com/lantervale/ember/internal/rules"
 
 // facesIn are faces put in another sheet, whose layers places has each
 // of theirs at, within for those in no layer of theirs: that sheet's
