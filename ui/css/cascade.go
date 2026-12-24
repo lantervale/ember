@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
 )
@@ -667,14 +668,14 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 		if long, ok := shorthands[d.Name()]; ok {
 			for _, l := range long {
 				l = f.Place(l, d)
-				if pseudo == "" || takesProperty(pseudo, l) {
+				if pseudo == "" || properties.TakesProperty(pseudo, l) {
 					m.long[orderIndex[l]], m.at[orderIndex[l]] = d, k
 				}
 			}
 			continue
 		}
 		name := f.Place(d.Name(), d)
-		if pseudo == "" || takesProperty(pseudo, name) {
+		if pseudo == "" || properties.TakesProperty(pseudo, name) {
 			m.long[orderIndex[name]], m.at[orderIndex[name]] = d, k
 		}
 	}

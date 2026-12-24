@@ -3,6 +3,8 @@ package css
 import (
 	"slices"
 	"strings"
+
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // treatment is what a sheet read as a browser's (Browser) gets for a
@@ -178,7 +180,7 @@ var webkit = vendor{
 	elements: map[string]string{"input-placeholder": "placeholder"},
 	// Chrome takes any ::-webkit- name as a pseudo-element, most of them
 	// parts of its own controls, which ui draws its own way; the parts ui
-	// styles too are in pseudoElements under their prefixed names.
+	// styles too are in properties.PseudoElements under their prefixed names.
 	otherElements: unmatched,
 	classes:       map[string]string{"any-link": "any-link"},
 	never:         []string{"autofill", "drag", "full-page-media", "full-screen", "full-screen-ancestor"},
@@ -392,4 +394,11 @@ func (v *vendor) feature(rest string) (string, bool) {
 		return as, true
 	}
 	return "", slices.Contains(v.ownFeatures, rest)
+}
+
+// ownPart reports whether name is a vendor's pseudo-element ui styles
+// under that name, as written: a part of Chrome's scrollbars.
+func ownPart(name string) bool {
+	pe, ok := properties.PseudoElements[name]
+	return ok && pe.Status == 0 && strings.HasPrefix(name, "-")
 }

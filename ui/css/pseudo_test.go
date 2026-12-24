@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 func txt(s string) *dom.Node { return dom.NewText(s) }
@@ -59,16 +60,16 @@ func TestPseudoElementSelectors(t *testing.T) {
 }
 
 func TestEveryPseudoElementOfTheTableParsesOrSaysWhy(t *testing.T) {
-	for name, pe := range pseudoElements {
+	for name, pe := range properties.PseudoElements {
 		src := "div::" + name
-		if pe.form == formFunction {
+		if pe.Form == properties.FormFunction {
 			src += "(x)"
 		}
 		_, err := ParseSelectors(src)
 		switch {
-		case pe.status == pseudoRefused && (err == nil || err.Error() != "1:6: "+pe.why):
+		case pe.Status == properties.PseudoRefused && (err == nil || err.Error() != "1:6: "+pe.Why):
 			t.Errorf("%s: %v, want its reason", src, err)
-		case pe.status != pseudoRefused && err != nil:
+		case pe.Status != properties.PseudoRefused && err != nil:
 			t.Errorf("%s: %v", src, err)
 		}
 	}

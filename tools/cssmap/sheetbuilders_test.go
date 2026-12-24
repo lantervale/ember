@@ -19,8 +19,6 @@ var sheetBuilders = []string{"SheetOf", "Prepare", "agentSheet"} //nolint:gochec
 // which each half of the package can have its own copy of.
 var builderFiles = []string{ //nolint:gochecknoglobals // the guarded list
 	"agentsheets.go",
-	"propertytables.go",
-	"pseudo.go",
 	"refusedvalue.go",
 	"sheet.go",
 	"sheetof.go",
