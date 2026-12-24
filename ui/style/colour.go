@@ -4,6 +4,7 @@ import (
 	"math"
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -88,4 +89,36 @@ func BackgroundColor[V ColorValue](value V) Declaration {
 // of a slider or of a progress bar. Initial leaves it to the control.
 func AccentColor[V ColorValue](value V) Declaration {
 	return declare[AnyColor]("accent-color", value)
+}
+
+// CaretColor is the colour of the bar that marks where a text is typed. Initial
+// leaves it to the text's colour.
+func CaretColor[V ColorValue](value V) Declaration {
+	return declare[AnyColor]("caret-color", value)
+}
+
+// ColorSchemeSet is what ColorScheme takes: the schemes an element can be drawn in,
+// joined with |.
+type ColorSchemeSet = computed.ColorScheme
+
+// The schemes of an element.
+const (
+	// ColorSchemeNormal is the light one, and says nothing of the element.
+	ColorSchemeNormal ColorSchemeSet = 0
+	ColorSchemeLight                 = computed.SchemeLight
+	ColorSchemeDark                  = computed.SchemeDark
+	// ColorSchemeOnly, joined to another, keeps the person's setting from changing it.
+	ColorSchemeOnly = computed.SchemeOnly
+)
+
+// ColorSchemeValue is what ColorScheme is given: a ColorSchemeSet, a keyword of the
+// cascade, or a late value.
+type ColorSchemeValue interface {
+	ColorSchemeSet | Keyword | *Late[ColorSchemeSet]
+}
+
+// ColorScheme is which schemes an element's own parts, such as its scrollbars and
+// its controls, can be drawn in: the one the Document prefers where it has both.
+func ColorScheme[V ColorSchemeValue](value V) Declaration {
+	return declare[ColorSchemeSet]("color-scheme", value)
 }

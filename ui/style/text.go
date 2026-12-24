@@ -80,3 +80,76 @@ type FontWeightValue interface {
 func FontWeight[V FontWeightValue](value V) Declaration {
 	return declare[FontWeightKind]("font-weight", value)
 }
+
+// FontStyleKind is what FontStyle takes: whether a text leans.
+type FontStyleKind = values.FontStyle
+
+// The styles of a font.
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	FontStyleNormal = FontStyleKind{}
+	// FontStyleItalic is the family's italic, drawn apart from its upright.
+	FontStyleItalic = FontStyleKind{Italic: true}
+	// FontStyleOblique is the upright, slanted.
+	FontStyleOblique = FontStyleKind{Oblique: true}
+)
+
+// FontStyleValue is what FontStyle is given: a FontStyleKind, a keyword of the
+// cascade, or a late value.
+type FontStyleValue interface {
+	FontStyleKind | Keyword | *Late[FontStyleKind]
+}
+
+// FontStyle is whether an element's text leans, which what it holds inherits.
+func FontStyle[V FontStyleValue](value V) Declaration {
+	return declare[FontStyleKind]("font-style", value)
+}
+
+// TextOverflowKind is what TextOverflow takes: how a cut line of text ends.
+type TextOverflowKind = bool
+
+// The ends of a cut line: at the edge, or on an ellipsis.
+const (
+	TextClip     TextOverflowKind = false
+	TextEllipsis TextOverflowKind = true
+)
+
+// TextOverflowValue is what TextOverflow is given: a TextOverflowKind, a keyword of
+// the cascade, or a late value.
+type TextOverflowValue interface {
+	TextOverflowKind | Keyword | *Late[TextOverflowKind]
+}
+
+// TextOverflow is how a line ends that its element cuts, one whose Overflow is not
+// OverflowVisible.
+func TextOverflow[V TextOverflowValue](value V) Declaration {
+	return declare[TextOverflowKind]("text-overflow", value)
+}
+
+// OverflowWrapKind is what OverflowWrap takes: whether a word too long for its line
+// is cut.
+type OverflowWrapKind = values.OverflowWrap
+
+// The ways of a word too long for its line.
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	// OverflowWrapNormal lets it out of the line.
+	OverflowWrapNormal = OverflowWrapKind{}
+	// OverflowWrapBreakWord cuts it.
+	OverflowWrapBreakWord = OverflowWrapKind{BreakWord: true}
+	// OverflowWrapAnywhere cuts it, and MinContent counts the cuts.
+	OverflowWrapAnywhere = OverflowWrapKind{BreakWord: true, Anywhere: true}
+)
+
+// OverflowWrapValue is what OverflowWrap is given: an OverflowWrapKind, a keyword of
+// the cascade, or a late value.
+type OverflowWrapValue interface {
+	OverflowWrapKind | Keyword | *Late[OverflowWrapKind]
+}
+
+// OverflowWrap is whether a word too long for its line is cut.
+func OverflowWrap[V OverflowWrapValue](value V) Declaration {
+	return declare[OverflowWrapKind]("overflow-wrap", value)
+}
