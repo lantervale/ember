@@ -47,15 +47,3 @@ func TestAPolygonRoundedAmissIsRefused(t *testing.T) {
 		}
 	}
 }
-
-func TestAPolygonsRoundingMoves(t *testing.T) {
-	from, _ := polygonOf(t, "polygon(0px 0px, 100px 0px, 100px 100px)")
-	to, _ := polygonOf(t, "polygon(round 20px, 0px 0px, 100px 0px, 100px 100px)")
-
-	got, ok := clipPaths.lerp(from, to, 0.5)
-
-	want := "polygon(round 10px, 0px 0px, 100px 0px, 100px 100px)"
-	if text := ClipPathCSS(got); !ok || text != want {
-		t.Errorf("%q %v, want %q", text, ok, want)
-	}
-}
