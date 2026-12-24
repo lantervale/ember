@@ -1,6 +1,6 @@
 package ui
 
-import "github.com/lantervale/ember/ui/internal/dom"
+import "github.com/lantervale/ember/internal/dom"
 
 // Behaviour is what an element does, read back with Node.Behaviour: given
 // by an argument such as Press, or asked for by its tag, as a button's

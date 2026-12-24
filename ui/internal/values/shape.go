@@ -1,6 +1,6 @@
 package values
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // Shape is a basic shape in a reference box as declared, as
 // computed.ClipPath holds it once resolved: its lengths are the element's

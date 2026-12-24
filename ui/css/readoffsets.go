@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // readOffsetPath reads none, a ray() and a box in either order, or what

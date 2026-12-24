@@ -4,8 +4,8 @@ import (
 	"strconv"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // TableColumn is a Table's column: a th reading title. ColumnWidth,

@@ -3,7 +3,7 @@ package layout
 import (
 	"slices"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // gridLines is one axis of a grid's explicit grid: its track count, and the lines from zero

@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/dom"
+import "github.com/lantervale/ember/internal/dom"
 
 // TransitionEventKind is what a TransitionEvent reports, as the DOM's
 // transitionrun, transitionstart, transitionend and transitioncancel.

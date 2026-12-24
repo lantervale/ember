@@ -3,8 +3,8 @@ package paint
 import (
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // pictureNamer is a surface that names the pictures begun on it, as

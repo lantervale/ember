@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 const propAspectRatio = "aspect-ratio"

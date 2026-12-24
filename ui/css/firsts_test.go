@@ -3,7 +3,7 @@ package css //nolint:testpackage // reads the first letters' nodes off dom
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestAFirstLetterTakesThePunctuationRoundIt(t *testing.T) {

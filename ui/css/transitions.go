@@ -11,10 +11,10 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/ease"
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/conditions"
 	"github.com/lantervale/ember/ui/internal/counterstyles"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/rules"
 )
 

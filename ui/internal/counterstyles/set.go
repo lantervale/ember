@@ -3,7 +3,7 @@ package counterstyles
 import (
 	"slices"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // Set is the counter styles some rules define over those of another set, each

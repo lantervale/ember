@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // describedAlign is an alignment longhand described in three parts: its language
 // the alignment its words name (readalign.go: align-content's, the

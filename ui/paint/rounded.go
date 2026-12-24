@@ -8,8 +8,8 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/outline"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // ringBand is a stretch of a rounded border between two curves, each the

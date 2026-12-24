@@ -5,10 +5,10 @@ import (
 	"strings"
 
 	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/emojinames"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // RichText is a Label whose text reads [b]…[/b],

@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // computedSnapType is scroll-snap-type as the computed style keeps it, in
 // two fields: the axes a scroller snaps on, none for none, and whether it
