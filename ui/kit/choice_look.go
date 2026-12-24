@@ -72,9 +72,9 @@ func choiceLook() []rule {
 		typed(filling,
 			style.Display(style.DisplayFlex),
 		),
-		on(filling.Child(item),
-			"flex: 1 1 0",
-			"white-space: nowrap",
+		typed(filling.Child(item),
+			style.Flex(1, 1, style.Px(0)),
+			style.WhiteSpace(style.WhiteSpaceNoWrap),
 		),
 	}
 }

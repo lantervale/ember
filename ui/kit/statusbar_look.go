@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // statusBarLook draws a muted 12px line, cut at its end, an accent dot at its right while
 // something is unsaved.
@@ -8,11 +11,11 @@ func statusBarLook() []rule {
 	bar := selector.Class("kit-status-bar")
 
 	return []rule{
-		on(bar,
-			"display: flex",
-			"align-items: center",
-			"gap: 8px",
-			"min-width: 0",
+		typed(bar,
+			style.Display(style.DisplayFlex),
+			style.AlignItems(style.AlignCenter),
+			style.Gap(style.Px(8)),
+			style.MinWidth(style.Px(0)),
 		),
 		on(bar.Child(selector.Class("kit-status")),
 			"flex: 1",
