@@ -7,15 +7,19 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 func TestOnlyADefaultSheetsRuleIsTheAgents(t *testing.T) {
 	t.Parallel()
 	root, target := dom.NewElement(dom.Div), dom.NewElement(dom.P)
 	root.Append(target)
-	sheet, _ := Parse("page.css", "p { color: red }")
+	red := style.Rule(selector.Tag("p"), style.Color(style.Hex("#f00")))
+	sheet, _ := SheetOf("page", red)
 	tr := &Transitions{}
-	tr.Compute(root, []*Sheet{sheet})
+	tr.Compute(root, []*rules.Sheet{sheet})
 
 	var agents, authors int
 	for _, f := range tr.Element(target).applying() {

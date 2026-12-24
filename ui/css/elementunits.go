@@ -14,7 +14,7 @@ func linear(c Component, cur color.Color) color.Color {
 func linearWith(c Component, cur color.Color, units values.ElementUnits) color.Color {
 	var s Color
 	if c.Kind == Function {
-		in := sRGBOf(cur)
+		in := values.SRGBOf(cur)
 		s, _ = colourIn(c, &in, units)
 	} else {
 		s, _ = parseColor(c)

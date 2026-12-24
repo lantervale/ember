@@ -85,25 +85,23 @@ func filesOf() map[cut.Home]string {
 			parsescope pseudoselector languageprop languageprops elementunits imagelanguage lateshorthand layerslanguage
 			readborders readimagerepeat readrest valuelength words declaredtokens refusedtext ruletext
 			latewhole backgrounddeclared bordershorthand computedvalue matched scripttext customvalue inheritedcustoms
-			properties registeredmove outlineshorthand cycles positiontry property`,
+			properties registeredmove outlineshorthand cycles positiontry property sizes`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
-			alignfamily ancestors animations cascade colourexpr colourfamily compute conditionreader containerstate
+			alignfamily ancestors animations cascade colourfamily compute conditionreader containerstate
 			controlparts counters counterstyleset described elementfamily firsts fontfacerules generated
 			gradientdraw interpolate keywordfamily lengthfamily linebreak measures mediarules pathdata pathshape
 			plainfamily resolveelement resolvelength rotate3d runningtransitions scripted scrollbar
 			sheetchange stylecache transform3d transitionevents transitions unmatrix varscache displayfamily flagged
 			namesfamily resolvefilter resolveshadow resolvetracks resolvetransform scrollbarfamily snapfamily
-			whitespacefamily imagefamily bordersides imagesourcefamily answers custommove familyvalues
+			whitespacefamily imagefamily bordersides imagesourcefamily answers
 			engineprop engineprops restyler restylereach elementcontext finishstyle inspection propertynames resolve
 			shapemoving toplayer agentsheets layered attributenamed borderimagefamily rulefamily resolveshape
-			colourvalue contentfamily gridtemplatefamily positionfamily textfamily cornerfamily layersfamily
+			contentfamily gridtemplatefamily positionfamily textfamily cornerfamily layersfamily
 			restfamily timesfamily applydeclaration refusedvalue sheetof subcache drawndecorations elementasked
-			elementmeasure imageelement randomnumber registered warning customsplug dropcap elementread
-			interpolateshapes interpolatesizes interpolatetext propertytables settledshares shapingfeatures
-			styleattribute tryfallbacks typedhints styledelement svgclippath`,
-		typed:  `sheet`,
-		medium: `sizes`,
+			elementmeasure imageelement registered customsplug dropcap elementread
+			interpolateshapes interpolatesizes interpolatetext settledshares shapingfeatures
+			styleattribute tryfallbacks typedhints styledelement svgclippath sheet`,
 	}
 }
 

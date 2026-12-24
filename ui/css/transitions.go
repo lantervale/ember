@@ -359,7 +359,7 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 // Compute restyles root as css.Compute does, starting a transition for
 // each changed property its new style's transitions cover.
 // Nothing is done while root and its tree are clean.
-func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []Warning {
+func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.Warning {
 	t.touch()
 	t.root = root
 	dirty := dom.DirtyStyle | dom.DirtyTree | dom.DirtyState | dom.DirtyDescendant

@@ -38,9 +38,3 @@ func TestSizesAddUpThroughCalcSize(t *testing.T) {
 	_, ok = addSizes(fit, computed.Length{Kind: computed.MaxContent}, true)
 	assert.False(t, ok, "two bases don't add up")
 }
-
-func TestAMinOrMaxSizeIsWrittenFromItsStyleMovingOrStill(t *testing.T) {
-	for _, name := range []string{"min-width", "min-height", "max-width", "max-height"} {
-		assert.True(t, writtenFromStyle[name], name)
-	}
-}

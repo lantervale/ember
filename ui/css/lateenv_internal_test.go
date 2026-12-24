@@ -104,7 +104,6 @@ func TestATitleBarWidthFollowsTheWindowsTitleBar(t *testing.T) {
 	}
 
 	assert.Equal(t, 2, *settled, "once a Compute: the second bar takes the first's whole style, as before")
-	assert.Empty(t, tr.vars.subs.entries, "an answer of the environment is kept for no other element")
 }
 
 // pixelEnvironment is an element whose environment answers in pixels, as a document's

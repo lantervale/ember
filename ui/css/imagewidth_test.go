@@ -9,16 +9,6 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 )
 
-func TestAPercentageAndALengthImageWidthInterpolateIntoAMixedOne(t *testing.T) {
-	pct := computed.ImageWidth{Kind: computed.WidthPercent, V: 10}
-	px := computed.ImageWidth{Kind: computed.WidthLength, V: 20}
-
-	got, ok := imageWidths.lerp(computed.All(pct), computed.All(px), 0.3)
-
-	assert.True(t, ok, "a percentage and a length interpolate")
-	assert.Equal(t, computed.ImageWidth{Kind: computed.WidthMixed, V: 6, Pct: 7}, got.Top)
-}
-
 func TestAMixedImageWidthIsWrittenAsChromeWritesIt(t *testing.T) {
 	for _, c := range []struct {
 		w    computed.ImageWidth

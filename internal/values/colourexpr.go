@@ -335,3 +335,18 @@ func allFixed(parts []Expr) bool {
 
 	return true
 }
+
+// SideOfScheme is the expression e stands for in a scheme: the side of
+// light-dark() that scheme picks, through nested ones; e itself otherwise.
+func SideOfScheme(e Expr, dark bool) Expr {
+	for {
+		pair, isPair := e.(LightDark)
+		if !isPair {
+			return e
+		}
+		e = pair.Light
+		if dark {
+			e = pair.Dark
+		}
+	}
+}
