@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
 )
 
@@ -33,7 +34,7 @@ type styleCache struct {
 	hits int
 	seed maphash.Seed
 	// sheets are the ones the entries were computed under.
-	sheets []*Sheet
+	sheets []*rules.Sheet
 }
 
 // cacheKey is the parent's style, the element's tag and a hash of the
@@ -177,7 +178,7 @@ func (c *styleCache) store(key cacheKey, casc cascaded, s *computed.Computed) *c
 // number. Those of other sheets go, and every one when the restyle is of
 // the whole tree (stale): the sheets' registered properties, the media
 // or the fonts the styles were computed under changed.
-func (c *styleCache) open(sheets []*Sheet, stale bool) bool {
+func (c *styleCache) open(sheets []*rules.Sheet, stale bool) bool {
 	emptied := stale || !slices.Equal(c.sheets, sheets)
 	if emptied {
 		c.clear()

@@ -11,7 +11,7 @@ import (
 // with maths in the element's, its math functions worked out but those over a
 // percentage, kept as a Calc; and a calc-size() as its multiple of the basis's
 // size plus the rest.
-func (x *ctx) resolveLength(s specifiedLength) computed.Length {
+func (x *ctx) resolveLength(s values.Size) computed.Length {
 	if s.Sized() != nil {
 		return x.resolveCalcSize(s.Sized())
 	}
@@ -40,7 +40,7 @@ func (x *ctx) resolveLength(s specifiedLength) computed.Length {
 
 // resolveCommonLength is a sum of pixels, ems, rems and a percentage on the
 // element, as Absolute then Resolve of its maths give it.
-func (x *ctx) resolveCommonLength(s specifiedLength) computed.Length {
+func (x *ctx) resolveCommonLength(s values.Size) computed.Length {
 	px := s.Px()
 	if s.Em() != 0 || s.Rem() != 0 {
 		px += s.Em()*float64(x.em) + s.Rem()*float64(x.rem)
