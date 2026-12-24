@@ -100,7 +100,7 @@ func foldedValue(list []Declared, short string, important bool) (string, bool) {
 	if slices.Contains(values, kwInitial) && !allInitial(values) {
 		for i, name := range long {
 			if values[i] == kwInitial {
-				values[i] = properties[name].initial
+				values[i] = knownProperties[name].Initial
 			}
 		}
 	}
