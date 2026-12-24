@@ -46,6 +46,8 @@ type File struct {
 type Decl struct {
 	// Name is the declared name, a method's behind its type's: "Sheet.Text".
 	Name string
+	// Also are the other names one line or one iota block declares with it.
+	Also []string
 	File string
 	// Token is whether it names a token type.
 	Token bool
@@ -289,6 +291,9 @@ func (r *reader) add(name string, node ast.Node, on *ast.Ident, declares ...*ast
 		Constant: r.constants(declares),
 	}
 	for _, id := range declares {
+		if on == nil && id.Name != name && id.Name != "_" {
+			d.Also = append(d.Also, id.Name)
+		}
 		if o := r.info.Defs[id]; o != nil {
 			r.of[o] = d
 		}

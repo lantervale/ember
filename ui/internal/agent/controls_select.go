@@ -12,7 +12,7 @@ func selects() []rule {
 	return []rule{
 		on(choice,
 			"padding-right: 20px",
-			"background-image: url(ember:select-arrow)",
+			"background-image: url("+selectArrowAddress+")",
 			"background-repeat: no-repeat",
 			"background-position: right 6px center",
 		).while(nativeLook),

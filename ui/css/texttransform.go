@@ -7,10 +7,9 @@ import (
 )
 
 const (
-	propTextTransform = "text-transform"
-	kwFullWidth       = "full-width"
-	kwFullSizeKana    = "full-size-kana"
-	kwMathAuto        = "math-auto"
+	kwFullWidth    = "full-width"
+	kwFullSizeKana = "full-size-kana"
+	kwMathAuto     = "math-auto"
 )
 
 var (
