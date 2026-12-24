@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 import (
@@ -49,19 +50,6 @@ func writes(name string, write func(s *computed.Computed) string, how writeHow) 
 		writtenFromStyle[name] = true
 	}
 	return true
-}
-
-// fromStyle is the value v gives the longhand name, written from the
-// style it computes to, or as declared where its writer cannot write it.
-func (x *ctx) fromStyle(name string, v []Component) string {
-	i := orderIndex[name]
-	longhands[i].prop.readAndPlace(x, v)
-	write := movingText[name]
-	text := write(x.c)
-	if text == "" {
-		return x.written(v)
-	}
-	return text
 }
 
 // movingByType writes a computed value while its longhand moves, by its

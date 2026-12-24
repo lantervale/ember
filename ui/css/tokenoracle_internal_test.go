@@ -164,7 +164,7 @@ func (x *ctx) imageFunctionSource(c Component) string {
 		return x.imageAddress(fn)
 	}
 	fade := computed.Fade{Color: x.color(*fn.colour), Colored: true}
-	return FadeSource([]computed.Fade{fade})
+	return computed.FadeAddress([]computed.Fade{fade})
 }
 
 // imageSource is an image's url as the token path kept it: a cross-fade's
@@ -172,7 +172,7 @@ func (x *ctx) imageFunctionSource(c Component) string {
 // the sheet's origin.
 func imageSource(x *ctx, v []Component) string {
 	if x != nil && isCrossFade(v[0]) {
-		return FadeSource(x.resolveFades(readFades(v[0])))
+		return computed.FadeAddress(x.resolveFades(readFades(v[0])))
 	}
 	if x != nil && isImageFunction(v[0]) {
 		return x.imageFunctionSource(v[0])

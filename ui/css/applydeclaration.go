@@ -210,7 +210,7 @@ func (x *ctx) unsetInherited(name string) {
 	switch name {
 	case propFontSize:
 		x.monospaced()
-	case "color":
+	case propColor:
 		x.c.ColorInherited = true
 	}
 }
@@ -302,4 +302,17 @@ func (x *ctx) reset(l *longhand) {
 	default:
 		l.prop.inherit(x.c, x.env.initialStyle())
 	}
+}
+
+// fromStyle is the value v gives the longhand name, written from the
+// style it computes to, or as declared where its writer cannot write it.
+func (x *ctx) fromStyle(name string, v []Component) string {
+	i := orderIndex[name]
+	longhands[i].prop.readAndPlace(x, v)
+	write := movingText[name]
+	text := write(x.c)
+	if text == "" {
+		return x.written(v)
+	}
+	return text
 }
