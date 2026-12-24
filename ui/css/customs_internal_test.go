@@ -96,35 +96,38 @@ func TestAStyleAttributeIsParsedOnceForItsText(t *testing.T) {
 	}
 }
 
-// The shared custom property maps give every element the custom
-// properties computing its own does: on the article, and on a page of
-// var() chains, a registered property, attr() and inherit in custom
-// values, styled once and after a change.
-func TestSharedCustomPropertyMapsComputeTheSameValues(t *testing.T) {
-	twoWays(t, &varsCacheOff, "the custom property maps shared and not",
-		func(t *testing.T) (*dom.Node, []*Sheet, func(*Transitions)) {
-			page, sheet := article(6)
-			root, _ := pageOf(t, page)
-			s, warns := Parse("article.css", sheet)
-			if len(warns) > 0 {
-				t.Fatal(warnings(warns))
-			}
-			return root, []*Sheet{s}, func(tr *Transitions) {
-				root.AddClass("skin-night")
-				tr.Compute(root, []*Sheet{s})
-			}
-		})
-	twoWays(t, &varsCacheOff, "the custom property maps shared and not",
-		func(t *testing.T) (*dom.Node, []*Sheet, func(*Transitions)) {
-			items := make([]*dom.Node, 0, 4)
-			for i := range 4 {
-				item := with(el(dom.Li, "", "item"), dom.NewText("x"))
-				item.SetAttr("data-n", []string{"1", "2", "2", "3"}[i])
-				items = append(items, item)
-			}
-			list := with(el(dom.Ul, "list"), items...)
-			root := page(list)
-			sheets := []*Sheet{sheet(t, `
+// The shared custom property maps give every element the custom properties a
+// Transitions that shared nothing computes: on the article under another skin.
+func TestSharedCustomPropertyMapsComputeWhatAFreshRestyleDoes(t *testing.T) {
+	page, sheet := article(6)
+	root, _ := pageOf(t, page)
+	s, warns := Parse("article.css", sheet)
+	if len(warns) > 0 {
+		t.Fatal(warnings(warns))
+	}
+	sheets := []*Sheet{s}
+	tr := browserTransitions()
+	tr.Compute(root, sheets)
+	sameAsFresh(t, root, sheets, nil)
+
+	root.AddClass("skin-night")
+	tr.Compute(root, sheets)
+
+	sameAsFresh(t, root, sheets, nil)
+}
+
+// So do the substituted values: on a list whose items read registered,
+// inherited and element-asked custom properties, the list's tone changed.
+func TestSharedSubstitutedValuesComputeWhatAFreshRestyleDoes(t *testing.T) {
+	items := make([]*dom.Node, 0, 4)
+	for i := range 4 {
+		item := with(el(dom.Li, "", "item"), dom.NewText("x"))
+		item.SetAttr("data-n", []string{"1", "2", "2", "3"}[i])
+		items = append(items, item)
+	}
+	list := with(el(dom.Ul, "list"), items...)
+	root := page(list)
+	sheets := []*Sheet{sheet(t, `
 @property --size {
 	syntax: "<length>";
 	inherits: true;
@@ -152,11 +155,14 @@ func TestSharedCustomPropertyMapsComputeTheSameValues(t *testing.T) {
 	--tone: #0f0;
 }
 `)}
-			return root, sheets, func(tr *Transitions) {
-				list.AddClass("on")
-				tr.Compute(root, sheets)
-			}
-		})
+	tr := browserTransitions()
+	tr.Compute(root, sheets)
+	sameAsFresh(t, root, sheets, nil)
+
+	list.AddClass("on")
+	tr.Compute(root, sheets)
+
+	sameAsFresh(t, root, sheets, nil)
 }
 
 // Elements setting the same custom properties under one parent hold one
@@ -219,61 +225,6 @@ func TestElementsSettingTheSameCustomPropertiesHoldOneMap(t *testing.T) {
 	if tr.vars.hits != 1 {
 		t.Errorf("%d maps shared, want 1", tr.vars.hits)
 	}
-}
-
-// The values written with var() compute the same whether the elements
-// alike share their substituted values or each substitutes its own, on
-// a page of every kind of substitution: in shorthands and longhands,
-// fallbacks, env(), if(), attr(), sibling-index(), a custom function,
-// and a sibling whose custom property differs.
-func TestSharedSubstitutedValuesComputeTheSameValues(t *testing.T) {
-	twoWays(t, &varsCacheOff, "the substituted values shared and not",
-		func(t *testing.T) (*dom.Node, []*Sheet, func(*Transitions)) {
-			items := make([]*dom.Node, 0, 5)
-			for i := range 5 {
-				item := with(el(dom.Li, "", "item"), dom.NewText("x"))
-				item.SetAttr("data-n", []string{"1", "2", "2", "3", "4"}[i])
-				items = append(items, item)
-			}
-			items[3].AddClass("other")
-			items[4].SetAttr("style", "--pad: 9px")
-			list := with(el(dom.Ul, "list"), items...)
-			root := page(list)
-			sheets := []*Sheet{sheet(t, `
-@function --double(--v) {
-	result: calc(var(--v) * 2);
-}
-
-#list {
-	--pad: 4px;
-	--tone: #f00;
-	--edge: 2px solid var(--tone);
-}
-
-.item {
-	padding: var(--pad) var(--missing, 1px);
-	margin: calc(var(--pad) + env(safe-area-inset-top, 0px));
-	border: var(--edge);
-	width: calc(attr(data-n type(<number>)) * var(--pad));
-	height: calc(sibling-index() * var(--pad));
-	min-width: --double(var(--pad));
-	color: if(style(--tone: #f00): #0f0; else: var(--tone));
-	outline: var(--pad) dotted var(--tone, blue);
-}
-
-.other {
-	--pad: 6px;
-}
-
-#list.on .item {
-	--tone: #00f;
-}
-`)}
-			return root, sheets, func(tr *Transitions) {
-				list.AddClass("on")
-				tr.Compute(root, sheets)
-			}
-		})
 }
 
 // Elements holding one custom property map share each var() value

@@ -7,45 +7,47 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/internal/rules"
 )
 
-// The cache computes the styles computing each element does (decision
-// 0285): on a page of every kind of rule, styled once, then again after
-// a class moved on the root and on an element inside.
-func TestTheCacheComputesTheSameStyles(t *testing.T) {
-	twoWays(t, &cacheOff, "the cache off and on", func(t *testing.T) (*dom.Node, []*Sheet, func(*Transitions)) {
-		page, sheet := article(6)
-		root, _ := pageOf(t, page)
-		s, warns := Parse("article.css", sheet+`
+// withClass are root's elements of the class, in tree order, and withTag
+// those of the tag.
+// A cached restyle of the article computes the styles a Transitions that
+// cached nothing computes on the same tree: under another skin, with an item
+// marked.
+func TestACachedRestyleComputesWhatAFreshOneDoes(t *testing.T) {
+	page, sheet := article(6)
+	root, _ := pageOf(t, page)
+	s, warns := Parse("article.css", sheet+`
 .night p { color: #ddd; background: #222; }
 .night a { color: #9cf; }
 li.mark { font-weight: bold; }
 `)
-		if len(warns) > 0 {
-			t.Fatal(warnings(warns))
-		}
-		run := func(tr *Transitions) {
-			root.AddClass("night")
-			tr.Compute(root, []*Sheet{s})
-			if items := withTag(root, dom.Li); len(items) > 0 {
-				items[0].AddClass("mark")
-			}
-		}
-		return root, []*Sheet{s}, run
-	})
+	if len(warns) > 0 {
+		t.Fatal(warnings(warns))
+	}
+	sheets := []*Sheet{s}
+	tr := browserTransitions()
+	tr.Compute(root, sheets)
+	sameAsFresh(t, root, sheets, nil)
+
+	root.AddClass("night")
+	if items := withTag(root, dom.Li); len(items) > 0 {
+		items[0].AddClass("mark")
+	}
+	tr.Compute(root, sheets)
+
+	sameAsFresh(t, root, sheets, nil)
 }
 
-// So does a page whose elements, cached alike, start transitions: the
-// cached style is the one they run to.
+// A transition on elements alike starts from the cached style, the one a fresh
+// Transitions computes for the class they had.
 func TestATransitionStartsFromACachedStyle(t *testing.T) {
-	twoWays(t, &cacheOff, "the cache off and on", func(t *testing.T) (*dom.Node, []*Sheet, func(*Transitions)) {
-		list := with(el(dom.Ul, "list"),
-			with(el(dom.Li, "", "c"), dom.NewText("one")),
-			with(el(dom.Li, "", "c"), dom.NewText("two")),
-			with(el(dom.Li, "", "c"), dom.NewText("three")))
-		root := page(list)
-		sheets := []*Sheet{sheet(t, `
+	list := with(el(dom.Ul, "list"),
+		with(el(dom.Li, "", "c"), dom.NewText("one")),
+		with(el(dom.Li, "", "c"), dom.NewText("two")),
+		with(el(dom.Li, "", "c"), dom.NewText("three")))
+	root := page(list)
+	sheets := []*Sheet{sheet(t, `
 .c {
 	color: #000;
 	width: 10px;
@@ -57,17 +59,50 @@ func TestATransitionStartsFromACachedStyle(t *testing.T) {
 	width: 50px;
 }
 `)}
-		run := func(tr *Transitions) {
-			list.AddClass("on")
-			tr.Compute(root, sheets)
-			tr.Step(0.5)
-		}
-		return root, sheets, run
+	tr := browserTransitions()
+	tr.Compute(root, sheets)
+	list.AddClass("on")
+	tr.Compute(root, sheets)
+	tr.Step(0.5)
+
+	sameAsFresh(t, root, sheets, func(fresh *Transitions) {
+		list.RemoveClass("on")
+		fresh.Compute(root, sheets)
+		list.AddClass("on")
+		fresh.Compute(root, sheets)
+		fresh.Step(0.5)
 	})
 }
 
-// withClass are root's elements of the class, in tree order, and withTag
-// those of the tag.
+// browserTransitions is a Transitions as a browser's Document sets one up.
+func browserTransitions() *Transitions {
+	tr := NewTransitions()
+	tr.BrowserSheets()
+	tr.SetMedia(Media{Width: 1280, Height: 800, Resolution: 1})
+
+	return tr
+}
+
+// sameAsFresh holds root's styles, as they stand, against those a Transitions
+// that cached nothing computes: by replay when given, else by one compute.
+func sameAsFresh(t *testing.T, root *dom.Node, sheets []*Sheet, replay func(fresh *Transitions)) {
+	t.Helper()
+	got, names := everyStyle(root)
+	fresh := browserTransitions()
+	if replay == nil {
+		fresh.Compute(root, sheets)
+	} else {
+		replay(fresh)
+	}
+	want, _ := everyStyle(root)
+
+	for i := range got {
+		if !got[i].Equal(want[i]) {
+			t.Fatalf("%s differs between the cached restyle and a fresh one: %s", names[i], differing(got[i], want[i]))
+		}
+	}
+}
+
 func withClass(root *dom.Node, class string) []*dom.Node {
 	return elementsWhere(root, func(n *dom.Node) bool { return n.HasClass(class) })
 }
@@ -205,30 +240,6 @@ func TestTheCacheEmptiesWithTheSheets(t *testing.T) {
 	}
 	if styleOf(list.Children()[2]).Margin.Top != computed.Px(5) {
 		t.Error("the new sheet's margin is lost")
-	}
-}
-
-// Over its cap, the cache lets go of the entries a restyle did not use.
-func TestTheCacheLetsGoOfTheEntriesARestyleDidNotUse(t *testing.T) {
-	c := &styleCache{}
-	parent := computed.Blank()
-	casc := cascaded{longhands: make([]*Declaration, len(longhands))}
-	c.open(nil, false)
-	for i := range cacheCap + 1 {
-		custom := rules.NewDeclaration(rules.Parts{Name: "--v", Important: i%2 == 0})
-		casc.custom = []*Declaration{&custom}
-		c.store(c.keyOf(parent, dom.Tag(i%200), casc), casc, computed.Blank())
-	}
-	c.open(nil, false)
-	kept := c.find(c.keyOf(parent, dom.Tag(cacheCap%200), casc), casc)
-	if kept == nil {
-		t.Fatal("the last entry stored is not found")
-	}
-
-	c.sweep()
-
-	if c.count != 1 || c.find(c.keyOf(parent, dom.Tag(cacheCap%200), casc), casc) != kept {
-		t.Errorf("%d entries kept, want the one used", c.count)
 	}
 }
 

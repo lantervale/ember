@@ -143,16 +143,6 @@ func TestThePageOfDesignTokensIsOne(t *testing.T) {
 	assert.Len(t, widths, 400, "each bar is as wide as its own token says")
 }
 
-// BenchmarkRestyleTokens computes every element of a page of design tokens
-// that all hold the same ones. The style cache is off: it would answer
-// nearly all of them, and leave no var() to measure.
-func BenchmarkRestyleTokens(b *testing.B) {
-	cacheOff = true
-	b.Cleanup(func() { cacheOff = false })
-	root, sheets := tokens(b, false)
-	restyleWhole(b, root, sheets)
-}
-
 // BenchmarkRestyleOwnTokens restyles the same page when each card sets a
 // token of its own, so no card shares a value or a style with another.
 func BenchmarkRestyleOwnTokens(b *testing.B) {
