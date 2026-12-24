@@ -22,8 +22,9 @@ func drawnRandoms(el style.Element, name, written string, v, substituted []Compo
 // part of (element-scoped, or none, which is the element's, the
 // property's and the place's) is the number draw gives it, or is kept as
 // key "…" without draw, which the maths keep (parseKeyedRandom) and the
-// element answers where the value is resolved (RandomNumber). A random() keyed to its place counts the functions as
-// rewriteMath does, at any depth, in order.
+// element answers where the value is resolved (RandomNumber). A random()
+// keyed to its place counts the functions as rewriteMath does, at any
+// depth, in order.
 func keyedRandoms(prop string, v []Component, draw func(key string) float64) []Component {
 	if !hasRandom(v) {
 		return v
