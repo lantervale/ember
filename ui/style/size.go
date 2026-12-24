@@ -23,6 +23,8 @@ var (
 	FitContent = values.NewSize(computed.FitContent, Dim{})
 	// Stretch fills the room there is, margins aside.
 	Stretch = values.NewSize(computed.Stretch, Dim{})
+	// NoLimit is no maximum: MaxWidth and MaxHeight alone take it.
+	NoLimit = values.NewSize(computed.None, Dim{})
 )
 
 // Px is n pixels.
@@ -64,4 +66,15 @@ func MinWidth[V SizeValue](value V) Declaration {
 // MinHeight is MinWidth down the page.
 func MinHeight[V SizeValue](value V) Declaration {
 	return declare[Size]("min-height", value)
+}
+
+// MaxWidth is the width an element is never wider than, MinWidth aside; NoLimit
+// unless given.
+func MaxWidth[V SizeValue](value V) Declaration {
+	return declare[Size]("max-width", value)
+}
+
+// MaxHeight is MaxWidth down the page.
+func MaxHeight[V SizeValue](value V) Declaration {
+	return declare[Size]("max-height", value)
 }

@@ -29,6 +29,8 @@ func TestALateColourOrSizeWrittenInGoIsSettledOnTheElement(t *testing.T) {
 	bold := style.WeightBold
 	cast := []style.Shadow{{Blur: wide, Color: red}}
 	pre := style.WhiteSpacePre
+	faint := values.Num(0.5)
+	raised := style.ZIndexPlace{N: values.Whole{Plain: true, Num: 3}}
 	item := selector.Class("item")
 
 	for name, c := range map[string]struct {
@@ -49,6 +51,10 @@ func TestALateColourOrSizeWrittenInGoIsSettledOnTheElement(t *testing.T) {
 		"white-space":      {style.WhiteSpace(settledTo(pre)), style.WhiteSpace(pre)},
 		"box-shadow":       {style.BoxShadow(settledTo(cast)), style.BoxShadow(cast)},
 		"border-radius":    {style.BorderRadius(settledTo(wide)), style.BorderRadius(wide)},
+		"max-width":        {style.MaxWidth(settledTo(wide)), style.MaxWidth(wide)},
+		"caret-color":      {style.CaretColor(settledTo(red)), style.CaretColor(red)},
+		"opacity":          {style.Opacity(settledTo(faint)), style.Opacity(0.5)},
+		"z-index":          {style.ZIndex(settledTo(raised)), style.ZIndex(3)},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

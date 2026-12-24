@@ -133,6 +133,7 @@ const (
 	propWidth                = "width"
 	propHeight               = "height"
 	propFontSize             = "font-size"
+	propColor                = "color"
 	propLineHeight           = "line-height"
 	propCaps                 = "font-variant-caps"
 	shortStroke              = "-webkit-text-stroke"

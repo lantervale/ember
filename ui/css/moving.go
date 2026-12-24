@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 import (
@@ -6,7 +7,6 @@ import (
 	"unique"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/dom"
 )
 
 // movingText writes a longhand's value as getComputedStyle reads it while
@@ -52,19 +52,6 @@ func writes(name string, write func(s *computed.Computed) string, how writeHow) 
 	return true
 }
 
-// fromStyle is the value v gives the longhand name, written from the
-// style it computes to, or as declared where its writer cannot write it.
-func (x *ctx) fromStyle(name string, v []Component) string {
-	i := orderIndex[name]
-	longhands[i].prop.readAndPlace(x, v)
-	write := movingText[name]
-	text := write(x.c)
-	if text == "" {
-		return x.written(v)
-	}
-	return text
-}
-
 // movingByType writes a computed value while its longhand moves, by its
 // type, where the type alone says how: a length as getComputedStyle writes
 // one.
@@ -75,50 +62,6 @@ var movingByType = map[reflect.Type]func(value any) string{
 		l, _ := value.(computed.Length)
 		return lengthValue(l)
 	},
-}
-
-// moved writes into out the value of each of names a transition or an
-// animation of n moves.
-func (t *Transitions) moved(n *dom.Node, names []string, out map[string]cascadedValue) {
-	for _, name := range names {
-		text, ok := t.movingValue(n, name)
-		if ok {
-			out[name] = cascadedValue{text: text, declared: true}
-		}
-	}
-}
-
-// movingValue is the value of the longhand name on n while a transition
-// or an animation moves it, false while none does or it cannot be
-// written.
-func (t *Transitions) movingValue(n *dom.Node, name string) (string, bool) {
-	i, ok := orderIndex[name]
-	if !ok || !t.moving(n, i) {
-		return "", false
-	}
-	write := movingText[name]
-	if write == nil {
-		write = longhands[i].prop.anim.text
-	}
-	if write == nil {
-		return "", false
-	}
-	shown := dom.Data(n).Shown
-	if shown == nil {
-		shown = dom.Data(n).Style
-	}
-	text := write(shown)
-	return text, text != ""
-}
-
-// moving reports whether a transition or an animation of n moves the
-// longhand at place i of longhands.
-func (t *Transitions) moving(n *dom.Node, i int) bool {
-	if t.animated(n, i) {
-		return true
-	}
-	a := t.nodes[n]
-	return a != nil && a.runs[i] != nil
 }
 
 // lengthValue is l as getComputedStyle writes it, "" for a math

@@ -6,31 +6,14 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/styletext"
-	"github.com/lantervale/ember/ui/css"
 )
-
-// testStyleText is the language plugged into ui's own tests, until the cut
-// makes ember/css do it for them: the readers of ui/css.
-type testStyleText struct{}
-
-//nolint:gochecknoinits // plugs the language in for the test binary, as css does for a program
-func init() {
-	styletext.Plug(testStyleText{})
-}
-
-func (testStyleText) SlotWidth(sizes string, m conditions.Media, auto float32) float32 {
-	return css.ParseSizes(sizes).Width(m, auto)
-}
-
-func (testStyleText) MediaHolds(media string, m conditions.Media) bool {
-	return css.ParseMediaQueries(media).Hold(m)
-}
 
 // Without the language an img's sizes and a source's media are ignored, as
 // HTML without CSS: the slot is the viewport's width and every source's
-// media holds. Not parallel: it takes the language out and puts it back.
+// media holds. The language is the one css plugs in at its init, which
+// the test binary has as ui's external tests import css. Not parallel:
+// it takes the language out and puts it back.
 func TestWithoutTheLanguageSizesAndMediaAreIgnored(t *testing.T) {
 	plugged := styletext.Current()
 	t.Cleanup(func() { styletext.Plug(plugged) })
@@ -59,4 +42,29 @@ func TestWithoutTheLanguageSizesAndMediaAreIgnored(t *testing.T) {
 	assert.Equal(t, "p400.png", src, "without: the slot is the viewport, 400px")
 	src, _ = shownAs(t, sourced)
 	assert.Equal(t, "p400.png", src, "without: the source's media holds")
+}
+
+// Without the language a copy writes no style attribute, and no empty
+// span round a text beside the highest node. Not parallel: it takes the
+// language out and puts it back.
+func TestWithoutTheLanguageACopyWritesNoStyle(t *testing.T) {
+	plugged := styletext.Current()
+	t.Cleanup(func() { styletext.Plug(plugged) })
+
+	copied := func() string {
+		hot := Span(Class("hot"), Text("hot"))
+		p := P(Text("plain "), hot, Text(" end"))
+		d := NewDocument(CSS("body { user-select: text } .hot { color: red }"))
+		d.Body().Append(p)
+		d.Layout(geom.V2(400, 300))
+		d.Select(Position{Node: p.Children()[0], Offset: 2}, Position{Node: hot.Children()[0], Offset: 2})
+
+		return d.SelectionHTML()
+	}
+
+	assert.Contains(t, copied(), `<span style="`, "with the language: the paragraph's text styles round its own text")
+
+	styletext.Plug(nil)
+	got := copied()
+	assert.Equal(t, `ain <span class="hot">ho</span>`, got, "without: no style attribute, no span round the text")
 }
