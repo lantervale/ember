@@ -35,6 +35,51 @@ func TestTheContractIsTheRecords(t *testing.T) {
 	}
 }
 
+func TestTheEngineDeclaresTheContract(t *testing.T) {
+	engines, err := cut.Load(filepath.FromSlash("../../internal/cascade"), enginePath, cut.Marks{})
+	require.NoError(t, err)
+
+	declared := map[string]bool{}
+	for _, d := range engines.Decls {
+		declared[d.Name] = true
+	}
+	for _, name := range contract() {
+		assert.True(t, declared[name], "%s is declared nowhere in the engine", name)
+	}
+}
+
+// What the language takes of the engine widens only with the record.
+func TestTheLanguageTakesTheContractAlone(t *testing.T) {
+	pkg, err := cut.Load(filepath.FromSlash("../../"+folder), importPath, marks())
+	require.NoError(t, err)
+
+	agreed, rest := takenOfEngine(cut.NewStudy(pkg, plan()), contract())
+
+	assert.NotEmpty(t, agreed)
+	assert.Empty(t, rest, "names of the engine that 0301 does not list")
+}
+
+func TestWhatIsTakenOfTheEnginesPackageCounts(t *testing.T) {
+	reader := &cut.Decl{
+		Name:  "readWidth",
+		File:  "readwidth.go",
+		Token: true,
+		Taken: []cut.Taken{
+			{Name: "Answers.Units", File: "answers.go"},
+			{Name: "Compute", File: "restyler.go"},
+		},
+	}
+	study := cut.NewStudy(&cut.Package{Decls: []*cut.Decl{reader}}, &cut.Plan{
+		Files:    map[string]cut.Home{"readwidth.go": language},
+		Language: language,
+	})
+
+	agreed, rest := takenOfEngine(study, []string{"Answers"})
+
+	assert.Equal(t, []taken{{Name: "Answers.Units", File: "answers.go", Uses: 1}}, agreed)
+	assert.Equal(t, []taken{{Name: "Compute", File: "restyler.go", Uses: 1}}, rest)
+}
+
 func TestTheContractListsEachNameOnce(t *testing.T) {
 	seen := map[string]bool{}
 	for _, name := range contract() {
@@ -83,7 +128,6 @@ func TestWhatTheLanguageTakesIsToldApartFromTheContract(t *testing.T) {
 	assert.Contains(t, text, "| **To reach zero before the cut** | 1 | 2 | `shorthands` |\n")
 	assert.Contains(t, text, "Constants are left out, as in the crossings table: 1, named 1 times.\n")
 	assert.Contains(t, text, "`propertytables`: `shorthands` (2)")
-	assert.Contains(t, text, "Of the contract, declared nowhere in `ui/css` today: `imageWriterPlug`.")
 }
 
 func TestWithNothingLeftTheTableSaysSo(t *testing.T) {

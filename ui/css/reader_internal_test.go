@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
 )
@@ -19,22 +20,22 @@ type answered struct {
 	night      bool
 }
 
-func (answered) alone() {}
+func (answered) Alone() {}
 
-func (a answered) settledCustom(name string) (computed.Custom, bool) {
+func (a answered) SettledCustom(name string) (computed.Custom, bool) {
 	text, set := a.customs[name]
 
 	return computed.Custom{Value: text}, set
 }
 
-func (a answered) parentCustom(name string) (computed.Custom, bool) {
-	return a.settledCustom(name)
+func (a answered) ParentCustom(name string) (computed.Custom, bool) {
+	return a.SettledCustom(name)
 }
 
-func (a answered) isRoot() bool { return false }
+func (a answered) IsRoot() bool { return false }
 
 func (a answered) Custom(name string) (any, bool) {
-	custom, set := a.settledCustom(name)
+	custom, set := a.SettledCustom(name)
 
 	return parsedVar(customValueText(custom.Value)), set
 }
@@ -55,15 +56,15 @@ func (a answered) Attribute(name string) (string, bool) {
 
 func (a answered) SiblingPlace() (int, int) { return 2, 5 }
 
-func (a answered) registered() registeredProperties { return nil }
+func (a answered) Registered() cascade.RegisteredProperties { return nil }
 
-func (a answered) dark() bool { return a.night }
+func (a answered) Dark() bool { return a.night }
 
-func (a answered) units(*Dim) *Units { return &Units{Em: 10, Rem: 16} }
+func (a answered) Units(*Dim) *Units { return &Units{Em: 10, Rem: 16} }
 
-func (a answered) mediumMatches(*conditions.List) bool { return a.wide }
+func (a answered) MediumMatches(*conditions.List) bool { return a.wide }
 
-func (a answered) path() string { return "path" }
+func (a answered) Path() string { return "path" }
 
 func TestAReaderNeedsOnlyTheAnswersOfItsElement(t *testing.T) {
 	t.Parallel()

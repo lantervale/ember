@@ -22,6 +22,8 @@ func marks() cut.Marks {
 	return cut.Marks{
 		Tokens: []string{"Token", "Component"},
 		Engine: []string{"Computed", "Node", "ctx", "measures", "restyler", "Transitions"},
+
+		EnginePath: enginePath,
 	}
 }
 
@@ -87,21 +89,7 @@ func filesOf() map[cut.Home]string {
 			latewhole backgrounddeclared bordershorthand computedvalue matched scripttext customvalue inheritedcustoms
 			properties registeredmove outlineshorthand cycles positiontry property sizes customtokens`,
 		// Matching, cascade, resolve and store, animations, value maths.
-		engine: `
-			alignfamily ancestors animations cascade colourfamily compute containerstate
-			controlparts counters counterstyleset described elementfamily firsts fontfacerules generated
-			gradientdraw interpolate keywordfamily lengthfamily linebreak measures mediarules pathdata pathshape
-			plainfamily resolveelement resolvelength rotate3d runningtransitions scripted scrollbar
-			sheetchange stylecache transform3d transitionevents transitions unmatrix varscache displayfamily flagged
-			namesfamily resolvefilter resolveshadow resolvetracks resolvetransform scrollbarfamily snapfamily
-			whitespacefamily imagefamily bordersides imagesourcefamily answers
-			engineprop engineprops restyler restylereach elementcontext finishstyle inspection resolve
-			shapemoving toplayer agentsheets layered attributenamed borderimagefamily rulefamily resolveshape
-			contentfamily gridtemplatefamily positionfamily textfamily cornerfamily layersfamily
-			restfamily timesfamily applydeclaration refusedvalue sheetof subcache drawndecorations elementasked
-			elementmeasure imageelement registered customsplug dropcap elementread
-			interpolateshapes interpolatesizes interpolatetext settledshares shapingfeatures
-			styleattribute tryfallbacks typedhints styledelement svgclippath sheet imagewriter defaultlook initialstyle`,
+		engine: `agentsheets engine sheet`,
 	}
 }
 
@@ -109,9 +97,7 @@ func filesOf() map[cut.Home]string {
 // file's.
 func declsOf() map[cut.Home]string {
 	return map[cut.Home]string{
-		language: `ParseMediaQueries`,
-		// The properties a pseudo-element takes go with the property table.
-		engine:    `takesProperty takesDeclared tableName`,
+		language:  `ParseMediaQueries`,
 		selectors: `Selector Specificity`,
 		typed: `
 			Declaration Rule Sheet

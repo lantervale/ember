@@ -27,8 +27,8 @@ func TestAFlipGivesTheNearerEndWithItsCurrentColour(t *testing.T) {
 	from, to := computed.Initial().Clone(), computed.Initial().Clone()
 	to.Color = hex("#00f")
 
-	early, movesEarly := g.motion("--c")("auto", "currentcolor", 0.25, from, to)
-	late, movesLate := g.motion("--c")("auto", "currentcolor", 0.75, from, to)
+	early, movesEarly := g.Motion("--c")("auto", "currentcolor", 0.25, from, to)
+	late, movesLate := g.Motion("--c")("auto", "currentcolor", 0.75, from, to)
 
 	assert.False(t, movesEarly)
 	assert.Equal(t, "auto", early)
@@ -40,7 +40,7 @@ func TestAnUnregisteredPropertyFlipsHalfway(t *testing.T) {
 	g := registryOf(t)
 	s := computed.Initial()
 
-	v, moves := g.motion("--x")("1px", "3px", 0.5, s, s)
+	v, moves := g.Motion("--x")("1px", "3px", 0.5, s, s)
 
 	assert.False(t, moves)
 	assert.Equal(t, "3px", v)
@@ -50,7 +50,7 @@ func TestARegisteredLengthMovesBetweenItsEnds(t *testing.T) {
 	g := registryOf(t, PropertyDefinition{Name: "--l", Syntax: "<length>", Initial: "0px"})
 	s := computed.Initial()
 
-	v, moves := g.motion("--l")("10px", "20px", 0.5, s, s)
+	v, moves := g.Motion("--l")("10px", "20px", 0.5, s, s)
 
 	assert.True(t, moves)
 	assert.Equal(t, "15px", v)

@@ -6,25 +6,26 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
 // customsDeclared are the custom properties of an element that declares written
 // over the parent's, worked out with no context: only answers.
-func customsDeclared(t *testing.T, written string, parent map[string]string) (computed.Customs, fontReads) {
+func customsDeclared(t *testing.T, written string, parent map[string]string) (computed.Customs, cascade.FontReads) {
 	t.Helper()
 
 	declarations, warnings := ParseInline(written)
 	require.Empty(t, warnings)
 	var customs []*Declaration
-	var font fontDeclarations
+	var font cascade.FontDeclarations
 	for i := range declarations {
 		d := &declarations[i]
 		switch d.Name() {
 		case computed.PropFontSize:
-			font.size = d
+			font.Size = d
 		case computed.PropLineHeight:
-			font.lineHeight = d
+			font.LineHeight = d
 		default:
 			customs = append(customs, d)
 		}
@@ -93,5 +94,5 @@ func TestACycleTakesWhatReadsItAwayButItsFallback(t *testing.T) {
 	kept, set := customs.Get("--d")
 	assert.True(t, set, "it reads the cycle and is not in it")
 	assert.Equal(t, "3px", customValueText(kept.Value))
-	assert.Equal(t, fontReads{}, font, "the font is in no cycle")
+	assert.Equal(t, cascade.FontReads{}, font, "the font is in no cycle")
 }

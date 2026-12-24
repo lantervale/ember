@@ -127,7 +127,7 @@ func (r reader) test(c Component) (bool, bool) {
 		if feature(items(q)) {
 			q = []Component{{Token: Token{Kind: LParen}, Args: q}}
 		}
-		return r.on.mediumMatches(p.list(q)), true
+		return r.on.MediumMatches(p.list(q)), true
 	case atSupports:
 		args := trim(c.Args)
 		if len(args) == 1 && args[0].Kind == Function {
@@ -160,7 +160,7 @@ func (r reader) styleQuery(args []Component) (bool, bool) {
 	name := args[0].Text
 	own, has := r.named(name)
 	r.noteTaint(own)
-	registered := registryIn(r.on.registered()).get(name)
+	registered := registryIn(r.on.Registered()).get(name)
 	rest := trim(args[1:])
 	if len(rest) == 0 {
 		if registered != nil {
@@ -361,7 +361,7 @@ func (r reader) randomKey(args []Component, prop string, at int) []Component {
 		return args
 	}
 	if element {
-		key = values.ElementKey(key, r.on.path()) + r.invocation
+		key = values.ElementKey(key, r.on.Path()) + r.invocation
 	}
 	base := values.RandomBase(key)
 

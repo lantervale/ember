@@ -440,8 +440,6 @@ func borderImageLanguages() map[string]languageProp {
 }
 
 // contentLanguages are the longhands of content, the counters and quotes.
-//
-//nolint:goconst // the longhands' table
 func contentLanguages() map[string]languageProp {
 	return map[string]languageProp{
 		"content":           reads(readContent).writtenAs(contentDeclared).prop(),
@@ -517,8 +515,6 @@ func snapLanguages() map[string]languageProp {
 
 // textWrapLanguages are the longhands of white-space, text-wrap, text-box and the text
 // longhands beside them.
-//
-//nolint:goconst // the longhands' table
 func textWrapLanguages() map[string]languageProp {
 	return map[string]languageProp{
 		computed.PropCollapse: reads(one(readCollapse)).inWords(

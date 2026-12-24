@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/internal/agent"
 )
@@ -32,7 +33,7 @@ var (
 
 //nolint:gochecknoinits // the default look is asked through a plug (decision 0299)
 func init() {
-	defaultLookPlug = agentLook
+	cascade.DefaultLookPlug = agentLook
 }
 
 // agentLook is the default look of ui/internal/agent.
@@ -76,7 +77,7 @@ func agentSheet(runs ...[]agent.Part) *Sheet {
 
 // agentPart is the sheet of part alone, its rules in its @media.
 func agentPart(part agent.Part) (*Sheet, []rules.Warning) {
-	sheet, warns := SheetOf(agentName, part.Rules...)
+	sheet, warns := cascade.SheetOf(agentName, part.Rules...)
 	if part.Media != nil {
 		sheet.Media = append(sheet.Media, part.Media)
 		for i := range sheet.Rules {

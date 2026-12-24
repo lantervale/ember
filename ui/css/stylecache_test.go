@@ -72,15 +72,6 @@ func TestATransitionStartsFromACachedStyle(t *testing.T) {
 	}
 }
 
-// movingBetween holds width, a shown value, to be on its way from one length to
-// the other, strictly between them: a transition or an animation half way.
-func movingBetween(t *testing.T, width computed.Length, from, to float32) {
-	t.Helper()
-	if width != computed.Px(width.Px) || width.Px <= from || width.Px >= to {
-		t.Errorf("the width is %v, want it moving between %vpx and %vpx", width, from, to)
-	}
-}
-
 // browserTransitions is a Transitions as a browser's Document sets one up.
 func browserTransitions() *Transitions {
 	tr := NewTransitions()

@@ -3,6 +3,7 @@ package css
 import (
 	"strings"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 )
@@ -10,9 +11,9 @@ import (
 // lateShorthand is the late value of the shorthand name whose value v is read
 // through variables: on an element, v is substituted as a longhand's is
 // (lateOf), split between the longhands, and each reads its share.
-func lateShorthand(name, written string, v []Component) *rules.Late[shares] {
+func lateShorthand(name, written string, v []Component) *rules.Late[cascade.Shares] {
 	longhands := properties.Shorthands[name]
-	read := func(substituted []Component) (shares, bool) {
+	read := func(substituted []Component) (cascade.Shares, bool) {
 		written, err := expand(name, substituted)
 		if err != nil {
 			return nil, false
@@ -26,8 +27,8 @@ func lateShorthand(name, written string, v []Component) *rules.Late[shares] {
 
 // readShares is what each of a shorthand's longhands reads of its share. Sides
 // given one value, as margin gives its four, read it once.
-func readShares(longhands []string, written map[string][]Component) shares {
-	specified := make(shares, len(longhands))
+func readShares(longhands []string, written map[string][]Component) cascade.Shares {
+	specified := make(cascade.Shares, len(longhands))
 	for i, longhand := range longhands {
 		share := written[longhand]
 		alike := sideReadingAsLike(longhands[:i], written, longhand)

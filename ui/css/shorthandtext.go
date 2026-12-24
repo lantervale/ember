@@ -57,7 +57,7 @@ func (ins Inspector) shorthandValue(name string) (string, bool) {
 
 	long := properties.Shorthands[name]
 	if properties.FlowShorthands[name] {
-		f := properties.FlowOf(ins.of.style())
+		f := properties.FlowOf(ins.of.Style())
 		long = make([]string, len(properties.Shorthands[name]))
 		for place, l := range properties.Shorthands[name] {
 			long[place] = f.Physical(l)

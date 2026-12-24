@@ -44,6 +44,7 @@ var enginePackages = []string{ //nolint:gochecknoglobals // the guarded list
 	"conditions",
 	"selectors",
 	"rules",
+	"cascade",
 }
 
 // languageReaches are the internal packages the language may import: the
@@ -58,6 +59,7 @@ var languageReaches = []string{ //nolint:gochecknoglobals // the guarded list
 	"conditions",
 	"selectors",
 	"rules",
+	"cascade",
 	"properties",
 	"blend",
 	"styletext",

@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -11,9 +12,9 @@ import (
 // line-height read before the rest, as Chrome does, so that a registered
 // one reading a unit of the font, or lh, in what reads it is found in a
 // cycle with it.
-func (r reader) unitCycles(font fontDeclarations) {
-	r.readUnder(computed.PropFontSize, font.size)
-	r.readUnder(computed.PropLineHeight, font.lineHeight)
+func (r reader) unitCycles(font cascade.FontDeclarations) {
+	r.readUnder(computed.PropFontSize, font.Size)
+	r.readUnder(computed.PropLineHeight, font.LineHeight)
 }
 
 // readUnder resolves what d, the declaration the longhand name wins by, reads,
@@ -31,7 +32,7 @@ func (r reader) readUnder(name string, d *Declaration) {
 // makes with font-size when v reads a unit of the font, and with
 // line-height when it reads lh, should that property be resolving it.
 func (r reader) unitCycle(v []Component) {
-	font, line := fontUnitsIn(v, r.on.isRoot())
+	font, line := fontUnitsIn(v, r.on.IsRoot())
 	if font {
 		r.cycle(computed.PropFontSize)
 	}
@@ -57,7 +58,7 @@ func (r reader) cycle(name string) {
 
 // readFont notes what v reads of the element's font, for fontFirst.
 func (r reader) readFont(v []Component) {
-	font, line := fontUnitsIn(v, r.on.isRoot())
+	font, line := fontUnitsIn(v, r.on.IsRoot())
 	r.fontRead = r.fontRead || font
 	r.lineRead = r.lineRead || line
 }

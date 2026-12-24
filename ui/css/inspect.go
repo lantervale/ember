@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/values"
@@ -53,13 +54,17 @@ var markerFixed = map[string]string{computed.PropTextIndent: zeroPx, computed.Pr
 
 // valuesOf is the value of each of names that the declarations of set give
 // the style on computes, and the names of those that inherit instead.
-func valuesOf(on elementRead, set *inspectedElement, names []string) (map[string]cascadedValue, []string) {
+func valuesOf(
+	on cascade.ElementRead,
+	set *cascade.InspectedElement,
+	names []string,
+) (map[string]cascadedValue, []string) {
 	x := readBackOn(on)
-	c := x.style()
+	c := x.Style()
 	out := make(map[string]cascadedValue, len(names))
 	var inherited []string
 	for _, name := range names {
-		d := set.declaration(name)
+		d := set.Declaration(name)
 		v, kw := x.declaredValue(name, d)
 		switch {
 		case kw == kwInherit, kw == kwUnset && properties.Known[name].Inherited:
@@ -72,18 +77,18 @@ func valuesOf(on elementRead, set *inspectedElement, names []string) (map[string
 		case kw != "" && colored[name] && properties.Known[name].Initial == kwCurrentColor:
 			out[name] = cascadedValue{text: elementColour(c)}
 		case kw != "":
-			out[name] = cascadedValue{text: initialTextOn(set.ownInitial(), name)}
+			out[name] = cascadedValue{text: initialTextOn(set.OwnInitial(), name)}
 		case name == computed.PropFontSize:
 			out[name] = cascadedValue{text: pixels(float64(c.Font.Size)), declared: true}
 		case name == computed.PropOutlineWidth:
 			// snapped to device pixels as a border's, a width under one to one
 			x.placeRead(name, v)
-			out[name] = cascadedValue{text: pixels(float64(x.snappedWidth(c.OutlineWidth))), declared: true}
+			out[name] = cascadedValue{text: pixels(float64(x.SnappedWidth(c.OutlineWidth))), declared: true}
 		case name == computed.PropFlexWrap:
 			out[name] = cascadedValue{text: flexWrapText[flexWrapOf(v)], declared: true}
 		case name == computed.PropFlexLineCount:
 			count, _ := readWhole(v[0])
-			out[name] = cascadedValue{text: strconv.Itoa(x.lineCount(count)), declared: true}
+			out[name] = cascadedValue{text: strconv.Itoa(x.LineCount(count)), declared: true}
 		case percentRandom(v) && !colored[name]:
 			// a random() left for a percentage, as Chrome keeps it
 			out[name] = cascadedValue{text: x.randomComputedText(v), declared: true}
@@ -468,7 +473,7 @@ func (x *readBack) resolvedWidth(name string, c Component) Component {
 	if err != nil || d.Type() != typeLength || d.HasPercent() {
 		return c
 	}
-	px := max(d.Absolute(x.units(&d)).Px, 0)
+	px := max(d.Absolute(x.Units(&d)).Px, 0)
 
 	return Component{Token: Token{Kind: Dimension, Text: decimal(float32(px)), Num: px, Unit: "px"}}
 }
@@ -482,7 +487,7 @@ func (x *readBack) written(v []Component) string {
 		}
 		if c.Kind == Dimension {
 			if d, err := parseDim(c); err == nil && !d.IsFlex() {
-				b.WriteString(pixels(d.Absolute(x.units(&d)).Px))
+				b.WriteString(pixels(d.Absolute(x.Units(&d)).Px))
 				continue
 			}
 		}

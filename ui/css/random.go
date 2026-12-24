@@ -410,7 +410,7 @@ func (r reader) randomLiteral(c Component, wrap bool) (Component, bool) {
 		// lengths in em, rem or the viewport's units worked out, so
 		// that their order is known
 		if a, err := parseCalc(parts[i]); err == nil && a.Type() == typeLength {
-			a = a.Absolute(r.on.units(&a))
+			a = a.Absolute(r.on.Units(&a))
 			if px, known := a.Constant(); known {
 				parts[i] = []Component{{Token: Token{Kind: Dimension, Num: px, Unit: "px"}}}
 			}
@@ -548,7 +548,7 @@ func (x *readBack) randomText(c Component) string {
 			out = append(out, asWritten(trim(p)))
 			continue
 		}
-		out = append(out, argText(d.Absolute(x.units(&d)), "px"))
+		out = append(out, argText(d.Absolute(x.Units(&d)), "px"))
 	}
 	return "random(" + strings.Join(out, ", ") + ")"
 }

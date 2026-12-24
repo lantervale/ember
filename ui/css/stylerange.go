@@ -201,7 +201,7 @@ func (r reader) rangeSide(side []Component) (Dim, bool) {
 	if err != nil {
 		return Dim{}, false
 	}
-	return sideDim(v, r.on.units(&d))
+	return sideDim(v, r.on.Units(&d))
 }
 
 // Holds answers q on a container, for its custom properties vars and what its

@@ -3,7 +3,6 @@ package css
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/testpages"
 )
@@ -56,44 +55,6 @@ func TestACustomPropertyWrittenPlainKeepsItsTextOnTheDeclaration(t *testing.T) {
 		if styleOf(n).BorderWidth.Top != 1 || styleOf(n).BorderColor.Top != hex("#f00") {
 			t.Errorf("%s: the border does not read the custom properties", nameOf(n))
 		}
-	}
-}
-
-// A style attribute's text is parsed once for every element and restyle
-// that carries it; its warnings are each element's, every time.
-func TestAStyleAttributeIsParsedOnceForItsText(t *testing.T) {
-	one := with(el(dom.Div, "one"), dom.NewText("one"))
-	two := with(el(dom.Div, "two"), dom.NewText("two"))
-	for _, n := range []*dom.Node{one, two} {
-		n.SetAttr("style", "color: #0f0; bogus: 1")
-	}
-	root := page(one, two)
-	tr := NewTransitions()
-	warns := tr.Compute(root, nil)
-
-	if got := len(tr.inlines.parsed); got != 1 {
-		t.Errorf("%d texts parsed, want 1", got)
-	}
-	if len(warns) != 2 {
-		t.Errorf("%d warnings, want one for each element", len(warns))
-	}
-	for _, n := range []*dom.Node{one, two} {
-		if styleOf(n).Color != hex("#0f0") {
-			t.Errorf("%s: the style attribute is not read", nameOf(n))
-		}
-	}
-
-	two.SetAttr("style", "color: #00f")
-	warns = tr.Compute(root, nil)
-
-	if got := len(tr.inlines.parsed); got != 2 {
-		t.Errorf("%d texts parsed after a change, want 2", got)
-	}
-	if len(warns) != 0 {
-		t.Errorf("%d warnings for the one element restyled, want none", len(warns))
-	}
-	if styleOf(two).Color != hex("#00f") || styleOf(one).Color != hex("#0f0") {
-		t.Error("the changed attribute is not read, or the other's is lost")
 	}
 }
 
@@ -286,63 +247,5 @@ func TestElementsSettingTheSameCustomPropertiesHoldTheirMaps(t *testing.T) {
 			customTextOf(styleOf(a), "--step"),
 			customTextOf(styleOf(read), "--n"),
 			customTextOf(styleOf(registered), "--size"))
-	}
-}
-
-// Elements holding one custom property map share each var() value
-// substituted for them, shorthands expanded once; one whose value reads
-// the element (attr()) or whose map differs substitutes its own.
-func TestElementsHoldingOneMapShareTheirSubstitutedValues(t *testing.T) {
-	item := func(classes ...string) *dom.Node {
-		return with(el(dom.Li, "", append([]string{"item"}, classes...)...), dom.NewText("x"))
-	}
-	a, b, read, other := item(), item(), item("read"), item("other")
-	read.SetAttr("data-n", "7")
-	list := with(el(dom.Ul, "list"), a, b, read, other)
-	for _, n := range []*dom.Node{a, b, read, other} {
-		n.SetAttr("lang", "en")
-	}
-	_, tr := cachedPage(t, `
-#list {
-	--pad: 4px;
-}
-
-.item {
-	padding: var(--pad) 1px;
-	width: var(--pad);
-}
-
-.read {
-	height: calc(attr(data-n type(<number>)) * var(--pad));
-}
-
-.other {
-	--pad: 6px;
-}
-`, list)
-
-	for _, n := range []*dom.Node{a, b, read} {
-		pad, width := styleOf(n).Padding, styleOf(n).Size.Width
-		if pad.Top != computed.Px(4) || pad.Left != computed.Px(1) || width != computed.Px(4) {
-			t.Errorf("%s: padding %v, width %v", nameOf(n), pad, width)
-		}
-	}
-	if styleOf(other).Padding.Top != computed.Px(6) || styleOf(other).Size.Width != computed.Px(6) {
-		t.Errorf("the other item: padding %v, width %v", styleOf(other).Padding, styleOf(other).Size.Width)
-	}
-	if styleOf(read).Size.Height != computed.Px(28) {
-		t.Errorf("the reading item's height is %v, want 28px", styleOf(read).Size.Height)
-	}
-	// a, b and read hold one map and the other item its own: a's padding
-	// and width are kept, and the other's, as late values settled (late.go,
-	// lateshorthand.go); the reading item's height, which reads attr(), is
-	// not. The padding shorthand is asked once a longhand, so a finds its
-	// own three times after the first, b and read four times each and the
-	// width once each, the other item its padding three times.
-	if len(tr.vars.subs.entries) != 4 {
-		t.Errorf("%d values kept, want 4", len(tr.vars.subs.entries))
-	}
-	if tr.vars.subs.hits != 16 {
-		t.Errorf("%d substituted values found, want 16", tr.vars.subs.hits)
 	}
 }

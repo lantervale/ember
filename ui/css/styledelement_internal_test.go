@@ -17,10 +17,10 @@ func TestOnlyAStyledElementIsHandedToAReader(t *testing.T) {
 	before := tr.Element(root)
 	tr.Compute(root, nil)
 
-	assert.False(t, before.styled(), "Compute has not styled it")
-	assert.True(t, tr.Element(root).styled())
-	assert.False(t, tr.Element(text).styled(), "a text node")
-	assert.False(t, tr.Element(nil).styled())
+	assert.False(t, before.Styled(), "Compute has not styled it")
+	assert.True(t, tr.Element(root).Styled())
+	assert.False(t, tr.Element(text).Styled(), "a text node")
+	assert.False(t, tr.Element(nil).Styled())
 }
 
 func TestNoElementHasNoValues(t *testing.T) {

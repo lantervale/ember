@@ -3,12 +3,12 @@ package css
 
 import "github.com/lantervale/ember/internal/computed"
 
-// inheritedCustoms is what an element's custom properties start from: its
+// InheritedCustoms is what an element's custom properties start from: its
 // parent's, the registered ones that don't inherit at their initial
 // values and untainted, or, for the root, every registered one's initial
 // value. The parent's own are given back as they are, so the elements
 // under one parent share them.
-func (g *registry) inheritedCustoms(parent computed.Customs, root bool) computed.Customs {
+func (g *registry) InheritedCustoms(parent computed.Customs, root bool) computed.Customs {
 	if root {
 		return g.initials
 	}

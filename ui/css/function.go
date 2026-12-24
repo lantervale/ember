@@ -195,7 +195,7 @@ type functionEntry struct {
 // the arguments given, in the element's context; false when no function
 // of its name is defined, it calls itself, or its result is invalid.
 func (r reader) call(c Component) ([]Component, bool) {
-	f := registryIn(r.on.registered()).function(c.Text)
+	f := registryIn(r.on.Registered()).function(c.Text)
 	if f == nil || len(r.frames)+len(r.entering) >= maxCallDepth {
 		return nil, false
 	}
@@ -294,7 +294,7 @@ func (r reader) readArguments(fr *frame, args [][]Component) bool {
 // holds reports whether every query list of media holds.
 func (r reader) holds(media []*conditions.List) bool {
 	for _, m := range media {
-		if !r.on.mediumMatches(m) {
+		if !r.on.MediumMatches(m) {
 			return false
 		}
 	}

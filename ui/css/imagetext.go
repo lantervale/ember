@@ -5,6 +5,7 @@ import (
 	"math"
 	"strings"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -22,7 +23,7 @@ const (
 )
 
 // imageTextOf is s as getComputedStyle writes it.
-func imageTextOf(el imageElement, s values.Image) string {
+func imageTextOf(el cascade.ImageElement, s values.Image) string {
 	switch s.Kind {
 	case values.ImageNone:
 		return kwNone
@@ -58,7 +59,7 @@ var cssStringEscapes = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\a `, "\
 
 // gradientTextOf is a gradient's text: its own words, the interpolation
 // method with its default left out, then its stops and hints.
-func gradientTextOf(el imageElement, g *values.Gradient) string {
+func gradientTextOf(el cascade.ImageElement, g *values.Gradient) string {
 	if g == nil {
 		return ""
 	}
@@ -90,7 +91,7 @@ var gradientNames = [...]string{
 // gradientWords are a gradient's own words before its stops: a linear
 // one's angle or side, a conic one's from angle, a radial one's shape and
 // size, then the centre; each left out where it is the default.
-func gradientWords(el imageElement, g *values.Gradient) []string {
+func gradientWords(el cascade.ImageElement, g *values.Gradient) []string {
 	var words []string
 	switch g.Kind {
 	case computed.LinearGradient:
@@ -116,7 +117,7 @@ func gradientWords(el imageElement, g *values.Gradient) []string {
 // linearDirection is a linear gradient's direction: its angle in degrees,
 // or "to" its side or corner, the corner's horizontal word first; nothing
 // for the default, to bottom.
-func linearDirection(el imageElement, g *values.Gradient) []string {
+func linearDirection(el cascade.ImageElement, g *values.Gradient) []string {
 	switch {
 	case g.Angled:
 		deg := gradientAngle(el, g)
@@ -159,7 +160,7 @@ func verticalWord(side int8) string {
 
 // gradientAngle is a gradient's written angle in degrees on the element, 0
 // for a bare number.
-func gradientAngle(el imageElement, g *values.Gradient) float64 {
+func gradientAngle(el cascade.ImageElement, g *values.Gradient) float64 {
 	if g.Angle == nil {
 		return 0
 	}
@@ -168,14 +169,14 @@ func gradientAngle(el imageElement, g *values.Gradient) float64 {
 }
 
 // angleOf is an angle in degrees on the element, held finite.
-func angleOf(el imageElement, d Dim) float64 {
+func angleOf(el cascade.ImageElement, d Dim) float64 {
 	return float64(computed.Finite(el.Absolute(d).Resolve(0), math.MaxFloat32))
 }
 
 // radialShape is a radial gradient's shape and size: its explicit sizes
 // alone, which say the shape; else circle where it is one and its size
 // keyword but the default, farthest-corner.
-func radialShape(el imageElement, g *values.Gradient) []string {
+func radialShape(el cascade.ImageElement, g *values.Gradient) []string {
 	if len(g.Sizes) > 0 {
 		sizes := make([]string, len(g.Sizes))
 		for i, size := range g.Sizes {
@@ -203,7 +204,7 @@ func radialShape(el imageElement, g *values.Gradient) []string {
 
 // centreText is a gradient's centre from the box's top-left, "" for the
 // middle, the default.
-func centreText(el imageElement, at values.Position) string {
+func centreText(el cascade.ImageElement, at values.Position) string {
 	px := el.Length(at.X).FromStart(at.Right)
 	py := el.Length(at.Y).FromStart(at.Bottom)
 	if isMiddle(px) && isMiddle(py) {
@@ -220,7 +221,7 @@ func isMiddle(l computed.Length) bool {
 // stopTextOf is a colour stop's text, its colour then its position, or a
 // hint's position alone; a conic gradient's positions are angles in
 // degrees or percentages of a turn.
-func stopTextOf(el imageElement, kind computed.GradientKind, stop values.Stop) string {
+func stopTextOf(el cascade.ImageElement, kind computed.GradientKind, stop values.Stop) string {
 	var position string
 	switch {
 	case !stop.Placed:
@@ -242,7 +243,7 @@ func stopTextOf(el imageElement, kind computed.GradientKind, stop values.Stop) s
 
 // turnText is a conic gradient's position: a percentage as written, an
 // angle in degrees.
-func turnText(el imageElement, d *Dim) string {
+func turnText(el cascade.ImageElement, d *Dim) string {
 	if d == nil {
 		return ""
 	}
@@ -258,7 +259,7 @@ func turnText(el imageElement, d *Dim) string {
 // colour of another space in its own function; a mix in its space, or in
 // color(srgb) when mixed in sRGB, hsl or hwb; a relative colour of a
 // legacy syntax in color(srgb); currentcolor the element's colour.
-func colourTextOf(el imageElement, s values.ColourValue) string {
+func colourTextOf(el cascade.ImageElement, s values.ColourValue) string {
 	switch s.Kind {
 	case values.ColourCurrent:
 		return hexOf(values.SRGBOf(el.CurrentColor()))
@@ -325,7 +326,7 @@ func hexOf(c Color) string {
 
 // fadesTextOf is a cross-fade()'s text: each picture and, where written,
 // its share, held to the whole.
-func fadesTextOf(el imageElement, fades []values.Fade) string {
+func fadesTextOf(el cascade.ImageElement, fades []values.Fade) string {
 	parts := make([]string, 0, len(fades))
 	for _, fade := range fades {
 		text := imageTextOf(el, fade.Picture)
@@ -342,7 +343,7 @@ func fadesTextOf(el imageElement, fades []values.Fade) string {
 
 // imageFunctionTextOf is an image()'s text: its tag before its picture's
 // address, resolved against the sheet's, then its colour.
-func imageFunctionTextOf(el imageElement, fn *values.ImageFn) string {
+func imageFunctionTextOf(el cascade.ImageElement, fn *values.ImageFn) string {
 	if fn == nil {
 		return ""
 	}

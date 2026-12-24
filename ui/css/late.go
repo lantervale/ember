@@ -200,7 +200,7 @@ func replacedValue(el rules.Element, c Component) ([]Component, bool) {
 // customReader is an element that gives a custom property in its own type: Custom
 // answers the same behind an interface, which allocates each time.
 type customReader interface {
-	settledCustom(name string) (computed.Custom, bool)
+	SettledCustom(name string) (computed.Custom, bool)
 }
 
 // answer is what an element answers for a name: whether it has one, and its
@@ -214,7 +214,7 @@ type answer struct {
 // customOf is el's answer for the custom property name.
 func customOf(el rules.Element, name string) answer {
 	if own, reads := el.(customReader); reads {
-		custom, set := own.settledCustom(name)
+		custom, set := own.SettledCustom(name)
 		if !set {
 			return answer{}
 		}
