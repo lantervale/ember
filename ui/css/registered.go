@@ -29,11 +29,17 @@ type registeredProperties interface {
 // (registrarPlug); at the cut it goes with styletext.Language.
 type registrar interface {
 	// on says, rule by rule, which definitions under media query lists
-	// stand for m: a change of it changes the registry.
-	on(sheets []*rules.Sheet, m conditions.Media) []bool
+	// stand, holds saying which lists hold for the medium: a change of it
+	// changes the registry.
+	on(sheets []*rules.Sheet, holds func(*conditions.List) bool) []bool
 	// registry is the custom properties registered by the sheets' rules
-	// standing for m and by defined; nil when none is.
-	registry(sheets []*rules.Sheet, defined any, m conditions.Media) registeredProperties
+	// standing and by defined; nil when none is.
+	registry(sheets []*rules.Sheet, defined any, holds func(*conditions.List) bool) registeredProperties
+}
+
+// holdsFor says which media query lists hold for m.
+func holdsFor(m conditions.Media) func(*conditions.List) bool {
+	return func(l *conditions.List) bool { return matches(l, m) }
 }
 
 //nolint:gochecknoglobals // set once at init by the language, as styletext.Plug
@@ -43,9 +49,9 @@ var registrarPlug registrar = noRegistrar{}
 // plugs in.
 type noRegistrar struct{}
 
-func (noRegistrar) on([]*rules.Sheet, conditions.Media) []bool { return nil }
+func (noRegistrar) on([]*rules.Sheet, func(*conditions.List) bool) []bool { return nil }
 
-func (noRegistrar) registry([]*rules.Sheet, any, conditions.Media) registeredProperties {
+func (noRegistrar) registry([]*rules.Sheet, any, func(*conditions.List) bool) registeredProperties {
 	return nil
 }
 
@@ -80,7 +86,7 @@ func (t *Transitions) redefine(defined any) {
 		return
 	}
 
-	t.env.props = registrarPlug.registry(t.all, t.defined, t.media)
+	t.env.props = registrarPlug.registry(t.all, t.defined, holdsFor(t.media))
 	t.rekey = true
 	t.restyleWhole(WholeProperty)
 }

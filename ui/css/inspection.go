@@ -280,7 +280,7 @@ func (t *Transitions) match(f found) Match {
 //
 //nolint:gochecknoglobals // derived from the properties
 var longhandNames = slices.Sorted(func(yield func(string) bool) {
-	for name := range properties {
+	for name := range knownProperties {
 		if !yield(name) {
 			return
 		}
@@ -341,7 +341,7 @@ func (t *Transitions) ComputedValue(n *dom.Node, name string) (string, bool) {
 		f := flowOf(dom.Data(n).Style)
 		name = physical(name, f)
 	}
-	if _, ok := properties[name]; !ok {
+	if _, ok := knownProperties[name]; !ok {
 		return "", false
 	}
 	return t.cascaded(n, []string{name})[name].text, true
@@ -453,7 +453,7 @@ func (t *Transitions) PseudoValue(n *dom.Node, pseudo, name string) (string, boo
 		return "", false
 	}
 	name = plainName(name)
-	if _, ok := properties[name]; !ok {
+	if _, ok := knownProperties[name]; !ok {
 		return "", false
 	}
 	return t.pseudoCascaded(n, pseudo, []string{name})[name].text, true
@@ -509,7 +509,7 @@ func (t *Transitions) inherit(above *dom.Node, names []string, out map[string]ca
 		for _, name := range names {
 			out[name] = cascadedValue{text: t.env.initialText(name)}
 			if isAlignLonghand(name) {
-				out[name] = cascadedValue{text: alignComputed(properties[name].initial)}
+				out[name] = cascadedValue{text: alignComputed(knownProperties[name].Initial)}
 			}
 		}
 	default:

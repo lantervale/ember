@@ -775,7 +775,7 @@ func transitionTarget(c Component) error {
 	}
 	name := strings.ToLower(c.Text)
 	name = physical(name, flow{})
-	if _, long := properties[name]; c.Kind == Ident && (long || shorthands[name] != nil) {
+	if _, long := knownProperties[name]; c.Kind == Ident && (long || shorthands[name] != nil) {
 		return nil
 	}
 	return fmt.Errorf("transition-property: unknown property %q", c.String())

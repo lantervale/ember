@@ -28,7 +28,7 @@ func TestTheseLonghandsFlipHalfway(t *testing.T) {
 	t.Parallel()
 
 	for _, name := range []string{
-		"align-content", "align-items", "align-self", "anchor-name", "anchor-scope", "content",
+		"align-content", "align-items", "align-self", "anchor-name", "anchor-scope", "box-sizing", "content",
 		"counter-increment", "counter-reset", "counter-set", "display", "hyphenate-character", "justify-content",
 		"justify-items", "justify-self", "list-style-type", "overlay", "position-anchor", "position-area",
 		"position-try-fallbacks", "position-try-order", "position-visibility", "quotes", "scroll-snap-align",
@@ -44,6 +44,20 @@ func TestAnOverlayIsTheElementsOwn(t *testing.T) {
 
 	assert.Empty(t, x.resolveOverlay("auto"), "it is not in the top layer")
 	assert.True(t, x.perNode, "the style is this element's alone")
+}
+
+func TestTheWaysTextRunsStandStill(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"direction", "writing-mode", "unicode-bidi"} {
+		assert.Equal(t, still, engineProps[name].anim.kind, name)
+	}
+}
+
+func TestALengthMoves(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, engineProps["margin-top"].anim.moves())
 }
 
 func TestContentReadsAnAttributeAndIsThenTheElementsOwn(t *testing.T) {

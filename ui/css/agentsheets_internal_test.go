@@ -3,6 +3,7 @@ package css
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -81,15 +82,11 @@ func TestEveryElementsComputedValuesAreThoseOfTheSheet(t *testing.T) {
 // listed with what keeps them so; one that comes to agree must leave the list.
 func TestEveryElementDeclaresWhatTheSheetDoes(t *testing.T) {
 	stillApart := map[string]string{
-		"button":   "the fold joins the later background-color to background",
-		"input":    "the fold joins the later background-color to background; text-indent 0 is written 0px",
-		"select":   "the fold joins the later background-color to background; text-indent 0 is written 0px",
-		"textarea": "the fold joins the later background-color to background; text-indent 0 is written 0px",
-		"dialog":   "border has no shorthand writer",
-		"mark":     "MarkText is named highlighttext, the first of the system colours alike",
-		"fieldset": "border has no shorthand writer",
-		"iframe":   "border has no shorthand writer",
-		"hr":       "border has no shorthand writer",
+		"button":   "the fold's text side keeps background: none whole beside the later background-color (ember#1171)",
+		"input":    "the fold's text side keeps background: none whole beside the later background-color (ember#1171)",
+		"select":   "the fold's text side keeps background: none whole beside the later background-color (ember#1171)",
+		"textarea": "the fold's text side keeps background: none whole beside the later background-color (ember#1171)",
+		"mark":     "the typed MarkText is named highlighttext, the first of the system colours alike",
 	}
 	inGo := browserAgent()
 	inText := parsed(t, lookText(t, "default.css")+lookText(t, "browser.css"))
@@ -103,9 +100,31 @@ func TestEveryElementDeclaresWhatTheSheetDoes(t *testing.T) {
 
 				return
 			}
-			assert.Equal(t, text, inGo)
+			assert.Equal(t, coloursOfGo(text), inGo)
 		})
 	}
+}
+
+// coloursOfGo is declared with the colours a rule in Go holds by their value, or
+// under the name CSS has for them now, written so.
+func coloursOfGo(declared []Declared) []Declared {
+	inGo := map[string]string{
+		"gray":       "rgb(128, 128, 128)",
+		"threedface": "buttonface",
+	}
+
+	written := slices.Clone(declared)
+	for i, one := range written {
+		words := strings.Split(one.Value, " ")
+		for at, word := range words {
+			if colour, renamed := inGo[word]; renamed {
+				words[at] = colour
+			}
+		}
+		written[i].Value = strings.Join(words, " ")
+	}
+
+	return written
 }
 
 // lookDeclared are what the rules of the default look agent declare for an element

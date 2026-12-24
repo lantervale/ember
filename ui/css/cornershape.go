@@ -24,7 +24,7 @@ const (
 // cornerShapeLonghands are the four corners' longhands, in corner-shape's
 // order, by the field each sets.
 //
-//nolint:gochecknoglobals,goconst // the corners' table
+//nolint:gochecknoglobals // the corners' table
 var cornerShapeLonghands = map[string]func(c *computed.Computed) *float32{
 	"corner-top-left-shape":     func(c *computed.Computed) *float32 { return &c.CornerShapes.TopLeft },
 	"corner-top-right-shape":    func(c *computed.Computed) *float32 { return &c.CornerShapes.TopRight },

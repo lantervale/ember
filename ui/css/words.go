@@ -98,7 +98,7 @@ var unicodeBidis = map[string]computed.UnicodeBidi{"normal": computed.BidiNormal
 // and their sizes: a browser's for text in its default monospace font
 // (decision 0259) and for the rest.
 //
-//nolint:gochecknoglobals,goconst // lookup tables
+//nolint:gochecknoglobals // lookup tables
 var (
 	fontKeywords   = []string{"xx-small", "x-small", "small", "medium", "large", "x-large", "xx-large", "xxx-large"}
 	fontSizes      = [...]float32{9, 10, 13, 16, 18, 24, 32, 48}

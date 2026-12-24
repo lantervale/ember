@@ -71,14 +71,14 @@ func valuesOf(on *ctx, casc cascaded, names []string) (map[string]cascadedValue,
 		d := casc.longhands[orderIndex[name]]
 		v, kw := x.declaredValue(name, d)
 		switch {
-		case kw == kwInherit, kw == kwUnset && properties[name].inherited:
+		case kw == kwInherit, kw == kwUnset && knownProperties[name].Inherited:
 			inherited = append(inherited, name)
 		case borderSides[name] != nil:
 			width := borderSides[name](c)
 			out[name] = cascadedValue{text: pixels(float64(width)), declared: kw == ""}
 		case kw != "" && isAlignLonghand(name):
-			out[name] = cascadedValue{text: alignComputed(properties[name].initial)}
-		case kw != "" && colored[name] && properties[name].initial == kwCurrentColor:
+			out[name] = cascadedValue{text: alignComputed(knownProperties[name].Initial)}
+		case kw != "" && colored[name] && knownProperties[name].Initial == kwCurrentColor:
 			out[name] = cascadedValue{text: elementColour(c)}
 		case kw != "":
 			out[name] = cascadedValue{text: x.env.initialText(name)}
@@ -384,7 +384,7 @@ func (m *measures) initialText(name string) string {
 // initialText is the longhand name's initial value as getComputedStyle
 // writes it.
 func initialText(name string) string {
-	initial := properties[name].initial
+	initial := knownProperties[name].Initial
 	if initial == "0" && takesLength(name) {
 		return zeroPx
 	}

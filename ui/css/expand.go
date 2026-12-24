@@ -10,9 +10,9 @@ func word(s string) Component { return Component{Token: Token{Kind: Ident, Text:
 
 //nolint:gochecknoglobals // derived from the properties
 var initials = func() map[string][]Component {
-	m := make(map[string][]Component, len(properties))
-	for name, p := range properties {
-		m[name] = items(componentsOf(p.initial))
+	m := make(map[string][]Component, len(knownProperties))
+	for name, p := range knownProperties {
+		m[name] = items(componentsOf(p.Initial))
 	}
 	return m
 }()
