@@ -601,10 +601,7 @@ func (t *Transitions) movingValue(n *dom.Node, name string) (string, bool) {
 	}
 	write := movingText[name]
 	if write == nil {
-		write = longhands[i].prop.anim.text
-	}
-	if write == nil {
-		return "", false
+		write = longhands[i].prop.writtenMoving
 	}
 	shown := dom.Data(n).Shown
 	if shown == nil {

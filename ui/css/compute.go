@@ -8,7 +8,6 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -118,25 +117,21 @@ func clampOf(v []Component) int {
 	return 0
 }
 
-// prop is how one longhand is set from its value, copied when inherited,
-// and animated.
+// prop is one longhand of the table: the engine's half and the language's, which
+// meet nowhere else.
 type prop struct {
-	inherit func(dst, src *computed.Computed)
-	anim    anim
-	// read is the specified value v reads as, behind an interface, and
-	// whether it read; place resolves and stores a value read.
-	read  func(v []Component) (any, bool)
-	place func(x *ctx, s any)
-	// write is a specified value as a declaration says it, "" for one with no
-	// text; nil for a longhand that writes none.
-	write func(specified any) string
-	// late is the late value of a declaration read through variables, made
-	// at parse (late.go), and settle what it settles to on the element: the
-	// specified value to place, or the keyword of the cascade; false where
-	// it is invalid there. Both are nil until the longhand settles late
-	// values itself (lateProp).
-	late   func(name string, v []Component) any
-	settle func(x *ctx, late any) (any, rules.Keyword, bool)
+	engineProp
+	languageProp
+}
+
+// writtenMoving is the value c holds as getComputedStyle writes it while the
+// longhand moves, "" for one with no text.
+func (p prop) writtenMoving(c *computed.Computed) string {
+	if p.value == nil {
+		return ""
+	}
+
+	return p.moving(p.value(c))
 }
 
 // expansions are the longhands a shorthand's text gave, by the shorthand.
@@ -152,7 +147,8 @@ func (p prop) readAndPlace(x *ctx, v []Component) {
 
 // painted has p interpolate in Shown alone.
 func (p prop) painted() prop {
-	p.anim.kind = painted
+	p.engineProp = p.engineProp.painted()
+
 	return p
 }
 
@@ -934,18 +930,22 @@ func autoColorMoving(f computed.CurrentColorFields, get func(*computed.Computed)
 	}
 }
 
-// filled is p, how the slices of get's image move, with the fill word beside
+// filled is moves, how the slices of get's image move, with the fill word beside
 // them, which flips with them.
-func filled(get func(*computed.Computed) *computed.Image, p prop) prop {
-	p.anim.lerp = withFill(get, p.anim.lerp)
-	if p.anim.add != nil {
-		add := p.anim.add
-		p.anim.add = func(dst, a, b *computed.Computed, accumulate bool) bool {
-			keep := func(dst, a, b *computed.Computed, _ float32) bool { return add(dst, a, b, accumulate) }
-			return withFill(get, keep)(dst, a, b, 0)
-		}
+func filled(get func(*computed.Computed) *computed.Image, moves anim) anim {
+	add := moves.add
+	moves.lerp = withFill(get, moves.lerp)
+	if add == nil {
+		return moves
 	}
-	return p
+
+	moves.add = func(dst, a, b *computed.Computed, accumulate bool) bool {
+		keep := func(dst, a, b *computed.Computed, _ float32) bool { return add(dst, a, b, accumulate) }
+
+		return withFill(get, keep)(dst, a, b, 0)
+	}
+
+	return moves
 }
 
 // withFill is lerp for a slice that is fill or not: two of one fill
