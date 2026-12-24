@@ -13,7 +13,7 @@ type readBack struct {
 }
 
 func readBackOn(x *ctx) *readBack {
-	return &readBack{ctx: x, expanded: map[*Declaration]map[string][]Component{}}
+	return &readBack{ctx: x}
 }
 
 // valueOf is the value d gives the longhand name, its var()s substituted;
@@ -63,6 +63,9 @@ func (x *readBack) expandedOf(d *Declaration) map[string][]Component {
 	v, ok := x.substituted(d.Name(), d)
 	if ok {
 		long, _ = expand(d.Name(), items(v))
+	}
+	if x.expanded == nil {
+		x.expanded = map[*Declaration]map[string][]Component{}
 	}
 	x.expanded[d] = long
 
