@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/values"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
@@ -24,6 +25,7 @@ func TestALateColourOrSizeWrittenInGoIsSettledOnTheElement(t *testing.T) {
 	t.Parallel()
 	red := style.RGB(255, 0, 0)
 	wide := style.Px(6)
+	two := values.Num(2)
 	item := selector.Class("item")
 
 	for name, c := range map[string]struct {
@@ -34,6 +36,10 @@ func TestALateColourOrSizeWrittenInGoIsSettledOnTheElement(t *testing.T) {
 		"padding":          {style.Padding(settledTo(wide)), style.Padding(wide)},
 		"margin":           {style.Margin(settledTo(wide)), style.Margin(wide)},
 		"gap":              {style.Gap(settledTo(wide)), style.Gap(wide)},
+		"min-width":        {style.MinWidth(settledTo(wide)), style.MinWidth(wide)},
+		"inset":            {style.Inset(settledTo(wide)), style.Inset(wide)},
+		"font-size":        {style.FontSize(settledTo(wide)), style.FontSize(wide)},
+		"flex-grow":        {style.FlexGrow(settledTo(two)), style.FlexGrow(2)},
 		"border-radius":    {style.BorderRadius(settledTo(wide)), style.BorderRadius(wide)},
 	} {
 		t.Run(name, func(t *testing.T) {
