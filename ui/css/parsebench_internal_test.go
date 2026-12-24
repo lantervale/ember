@@ -1,6 +1,10 @@
 package css
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/lantervale/ember/internal/testpages"
+)
 
 // BenchmarkParseArticle parses the article's sheet, whose values are
 // nearly all plain: what a declaration keeps of its reading weighs here.
