@@ -7,11 +7,12 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/outline"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // resolveShape is a basic shape in its reference box on the element: each
 // length worked out, a url() followed to the page's SVG clipPath.
-func (x *ctx) resolveShape(s specifiedShape) computed.ClipPath {
+func (x *ctx) resolveShape(s values.Shape) computed.ClipPath {
 	if s.Ref != "" {
 		return x.resolveReference(s.Ref)
 	}
@@ -63,7 +64,7 @@ func (x *ctx) resolvePoint(p [2]specifiedLength) [2]computed.Length {
 }
 
 // resolveCommand is one command of shape() on the element.
-func (x *ctx) resolveCommand(s specifiedCommand) computed.ShapeCommand {
+func (x *ctx) resolveCommand(s values.Command) computed.ShapeCommand {
 	cmd := computed.ShapeCommand{
 		Op:       s.Op,
 		By:       s.By,
@@ -139,7 +140,7 @@ func clipPathMarkup(n *dom.Node, id string) (string, bool) {
 }
 
 // resolveBorderShape is border-shape on the element: its shapes resolved.
-func (x *ctx) resolveBorderShape(s specifiedBorderShape) computed.BorderShape {
+func (x *ctx) resolveBorderShape(s values.BorderShape) computed.BorderShape {
 	if s.None {
 		return computed.BorderShape{}
 	}
@@ -153,7 +154,7 @@ func (x *ctx) resolveBorderShape(s specifiedBorderShape) computed.BorderShape {
 
 // resolveViewBox is object-view-box on the element: its four values
 // resolved, the auto edges kept.
-func (x *ctx) resolveViewBox(s specifiedViewBox) computed.ObjectViewBox {
+func (x *ctx) resolveViewBox(s values.ViewBox) computed.ObjectViewBox {
 	b := computed.ObjectViewBox{Kind: s.Kind, Auto: s.Auto}
 	for i, v := range s.Values {
 		b.Values[i] = x.resolveLength(v)
@@ -164,7 +165,7 @@ func (x *ctx) resolveViewBox(s specifiedViewBox) computed.ObjectViewBox {
 
 // resolveOffsetPath is offset-path on the element: its ray's angle and
 // start, or its shape, resolved.
-func (x *ctx) resolveOffsetPath(s specifiedOffsetPath) computed.OffsetPath {
+func (x *ctx) resolveOffsetPath(s values.OffsetPath) computed.OffsetPath {
 	p := computed.OffsetPath{IsRay: s.IsRay}
 	if !s.IsRay {
 		p.Shape = x.resolveShape(s.Shape)
@@ -185,7 +186,7 @@ func (x *ctx) resolveOffsetPath(s specifiedOffsetPath) computed.OffsetPath {
 }
 
 // resolveOffsetPlace is offset-position or offset-anchor on the element.
-func (x *ctx) resolveOffsetPlace(s specifiedOffsetPlace) computed.OffsetPlace {
+func (x *ctx) resolveOffsetPlace(s values.OffsetPlace) computed.OffsetPlace {
 	p := computed.OffsetPlace{Kind: s.Kind}
 	if s.Kind == computed.PlaceAt {
 		p.At = x.resolvePoint(s.At)
@@ -196,7 +197,7 @@ func (x *ctx) resolveOffsetPlace(s specifiedOffsetPlace) computed.OffsetPlace {
 
 // resolveOffsetRotate is offset-rotate on the element: its angle in
 // degrees, reverse 180 more.
-func (x *ctx) resolveOffsetRotate(s specifiedOffsetRotation) computed.OffsetRotation {
+func (x *ctx) resolveOffsetRotate(s values.OffsetRotation) computed.OffsetRotation {
 	r := computed.OffsetRotation{Auto: s.Auto, Deg: float32(x.resolveAngle(s.Deg))}
 	if s.Reverse {
 		r.Deg += 180
@@ -207,7 +208,7 @@ func (x *ctx) resolveOffsetRotate(s specifiedOffsetRotation) computed.OffsetRota
 
 // resolveClipRect is clip on the element: each edge in pixels, the auto
 // ones kept.
-func (x *ctx) resolveClipRect(s specifiedClipRect) computed.ClipRect {
+func (x *ctx) resolveClipRect(s values.ClipRect) computed.ClipRect {
 	r := computed.ClipRect{Set: s.Set}
 	edges := [4]float32{}
 	for i, e := range s.Edges {
