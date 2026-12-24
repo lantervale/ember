@@ -13,42 +13,36 @@ import (
 )
 
 func TestTheWholeNumbersAndWordsOfTheElementAreReadThenResolved(t *testing.T) {
-	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
-
 	w, ok := readWhole(component(t, "order: 3"))
 	require.True(t, ok)
 	assert.Equal(t, values.Whole{Plain: true, Num: 3}, w, "a number as written")
-	w, _ = readWhole(component(t, "order: calc(2.5 * 1)"))
-	assert.Equal(t, 3, x.resolveWhole(w), "math rounded, halves up")
-	assert.Equal(t, 1, x.resolveAtLeastOne(values.Whole{Plain: true, Num: -4}))
 
-	c, _ := readCount(component(t, "column-count: auto"))
-	assert.Equal(t, 0, x.resolveCount(c), "auto is 0 columns")
+	order := resolvedOn(t, Element{}, "order: calc(2.5 * 1)")
+	assert.Equal(t, 3, order.OwnFlex().Order, "math rounded, halves up")
+	assert.Equal(t, 1, resolvedOn(t, Element{}, "orphans: calc(-4)").Orphans, "at least one")
+	assert.Equal(t, 0, resolvedOn(t, Element{}, "column-count: auto").ColumnCount, "auto is 0 columns")
 
-	g, _ := readGridLine(items(componentsOf("span main 2")))
-	assert.Equal(t, computed.GridLine{Name: "main", Span: 2}, x.resolveGridLine(g))
-	g, _ = readGridLine(items(componentsOf("auto")))
-	assert.Equal(t, computed.GridLine{}, x.resolveGridLine(g))
+	grid := resolvedOn(t, Element{}, "grid-column: span main 2 / auto").OwnGrid()
+	assert.Equal(t, computed.GridLine{Name: "main", Span: 2}, grid.Column[0])
+	assert.Equal(t, computed.GridLine{}, grid.Column[1])
 
-	b, _ := readBaselineShift(component(t, "baseline-shift: 1em"))
-	assert.InDelta(t, 10, x.resolveBaselineShift(b).Length.Px, 1e-6)
-	b, _ = readBaselineShift(component(t, "baseline-shift: Sub"))
-	assert.Equal(t, computed.BaselineShift{Word: "sub"}, x.resolveBaselineShift(b))
+	raised := resolvedOn(t, Element{}, "font-size: 10px; baseline-shift: 1em")
+	assert.InDelta(t, 10, raised.Baseline.Shift.Length.Px, 1e-6)
+	sub := resolvedOn(t, Element{}, "baseline-shift: Sub")
+	assert.Equal(t, computed.BaselineShift{Word: "sub"}, sub.Baseline.Shift)
 
-	a, _ := readSizeAdjust(items(componentsOf("cap-height 0.5")))
-	assert.Equal(t, computed.FontSizeAdjust{Set: true, Metric: computed.CapHeight, Value: 0.5}, x.resolveSizeAdjust(a))
-	a, _ = readSizeAdjust(items(componentsOf("none")))
-	assert.Equal(t, computed.FontSizeAdjust{}, x.resolveSizeAdjust(a))
+	adjusted := resolvedOn(t, Element{}, "font-size-adjust: cap-height 0.5")
+	assert.Equal(t, computed.FontSizeAdjust{Set: true, Metric: computed.CapHeight, Value: 0.5}, adjusted.SizeAdjust)
+	assert.Equal(t, computed.FontSizeAdjust{}, resolvedOn(t, Element{}, "font-size-adjust: none").SizeAdjust)
 
-	e, _ := readEmphasis(items(componentsOf("open")))
-	assert.Equal(t, "open circle", x.resolveEmphasis(e), "circle in horizontal text")
-	x.c.Mode = computed.VerticalRL
-	assert.Equal(t, "open sesame", x.resolveEmphasis(e), "sesame in vertical text")
+	across := resolvedOn(t, Element{}, "text-emphasis-style: open")
+	assert.Equal(t, "open circle", across.EmphasisStyle, "circle in horizontal text")
+	down := resolvedOn(t, Element{}, "text-emphasis-style: open; writing-mode: vertical-rl")
+	assert.Equal(t, "open sesame", down.EmphasisStyle, "sesame in vertical text")
 
-	x.c.Dir = computed.RTL
-	side, _ := readSide[values.FloatSide](component(t, "float: Inline-Start"))
-	assert.Equal(t, computed.FloatRight, x.resolveFloat(side), "inline-start in rtl is the right")
-	assert.Equal(t, computed.ClearLeft, x.resolveClear("inline-end"))
+	rtl := resolvedOn(t, Element{}, "float: Inline-Start; clear: inline-end; direction: rtl")
+	assert.Equal(t, computed.FloatRight, rtl.Float, "inline-start in rtl is the right")
+	assert.Equal(t, computed.ClearLeft, rtl.Clear)
 }
 
 func TestTheSecondBatchOfTheElementReadsOnceAtParse(t *testing.T) {
@@ -71,7 +65,7 @@ func TestPlacingTheSecondBatchOfTheElementComputesAsReadingDoes(t *testing.T) {
 	decls := `direction: rtl; font-size: 20px; order: calc(1 + 1); orphans: 2; column-count: calc(0.4 * 2);
 hyphenate-limit-lines: 3; grid-column-start: span 2; grid-row-end: side 3; opacity: 2; outline-width: medium;
 baseline-shift: 1em; font-size-adjust: 0.6; text-emphasis-style: open; float: inline-start; clear: inline-end`
-	placed := computedOf(t, decls)
+	placed := resolvedOn(t, Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {
