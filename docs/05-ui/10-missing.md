@@ -237,7 +237,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a scaled picture's tile seams, the gaps of `background-repeat: space` | each tile keeps its own edge, where Chrome blends across: about a pixel row; a gap of a fraction of a pixel is a whole pixel or none, where Chrome blends it |
 | a `border-image-slice` of `100%` without `fill` | the picture drawn whole over the border box, where Chrome draws its corners alone |
 | a gradient as `border-image-source` | kept and read back, the border drawn as without a border image: only a picture's `url()` is cut in nine |
-| `image(light-dark(…))` inside a `cross-fade()` given to `mask-border-source`, in the dark scheme | the light side's colour, where a gradient beside it takes the dark side's |
+| `image(light-dark(…))` given to `mask-border-source`, alone or inside a `cross-fade()`, in the dark scheme | the light side's colour; alone, it is written back as the dark side's, and in a `cross-fade()` a gradient beside it takes the dark side's |
 | `currentcolor` in a gradient, a `cross-fade()` or an `image()` that a child takes by `inherit` | the parent's colour, drawn and written in the child's `getComputedStyle` text, where Chrome gives the child its own colour |
 | a gradient as `mask-border-source` | its first word taken for the picture's address, joined to the sheet's; read back as written |
 | a gradient in a `cross-fade()` anywhere but a background | left out of the picture composed on the CPU (a border image, a mask, `content`, a list marker), with a warning; a background draws it on the GPU |
