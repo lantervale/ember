@@ -7,16 +7,6 @@ import "github.com/lantervale/ember/internal/computed"
 // position-area and the fallbacks keep their keywords until the element, whose
 // writing mode and direction say which side each one is.
 
-//nolint:gochecknoglobals // the span each track keyword stands for
-var (
-	startTrack  = computed.AreaSpan{From: 0, To: 0}
-	centerTrack = computed.AreaSpan{From: 1, To: 1}
-	endTrack    = computed.AreaSpan{From: 2, To: 2}
-	spanStart   = computed.AreaSpan{From: 0, To: 1}
-	spanEnd     = computed.AreaSpan{From: 1, To: 2}
-	spanAll     = computed.AreaSpan{From: 0, To: 2}
-)
-
 func mirror(s computed.AreaSpan) computed.AreaSpan {
 	return computed.AreaSpan{From: 2 - s.To, To: 2 - s.From}
 }
@@ -170,7 +160,7 @@ func areaOn(s specifiedArea, f flow) computed.PositionArea {
 			return area
 		}
 		set(first.Axis, first)
-		set(otherAxis(first.Axis), areaWord{Span: spanAll})
+		set(otherAxis(first.Axis), areaWord{Span: computed.SpanAll})
 
 		return area
 	}

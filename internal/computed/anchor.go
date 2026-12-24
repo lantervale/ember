@@ -130,6 +130,18 @@ type AreaSpan struct {
 	From, To uint8
 }
 
+// The spans a position-area word names on one axis: a track alone, or two.
+//
+//nolint:gochecknoglobals // the six spans of the grid, fixed
+var (
+	StartTrack  = AreaSpan{From: 0, To: 0}
+	CenterTrack = AreaSpan{From: 1, To: 1}
+	EndTrack    = AreaSpan{From: 2, To: 2}
+	SpanStart   = AreaSpan{From: 0, To: 1}
+	SpanEnd     = AreaSpan{From: 1, To: 2}
+	SpanAll     = AreaSpan{From: 0, To: 2}
+)
+
 // PositionArea is position-area: the region of the grid the default
 // anchor cuts the containing block into that the element is placed in,
 // Set when it is not none. X and Y are the physical spans, from left and
