@@ -3,82 +3,77 @@ package css
 
 import "github.com/lantervale/ember/internal/computed"
 
+// timed is the engine's half of a longhand of comma-separated entries that is
+// one part of a list of the computed style: list is where the element keeps
+// them until the longhands beside it are known, and inherit copies the whole
+// list of the computed style. It never moves.
+type timed[T any] struct {
+	list    func(x *ctx) *[]T
+	inherit func(dst, src *computed.Computed)
+}
+
+// transitionTimes is a part of the element's transitions.
+func transitionTimes[T any](list func(x *ctx) *[]T) timed[T] {
+	inherit := func(dst, src *computed.Computed) { dst.Transitions = src.Transitions }
+
+	return timed[T]{list: list, inherit: inherit}
+}
+
+// animationTimes is a part of the element's animations.
+func animationTimes[T any](list func(x *ctx) *[]T) timed[T] {
+	inherit := func(dst, src *computed.Computed) { dst.Animations = src.Animations }
+
+	return timed[T]{list: list, inherit: inherit}
+}
+
+// lateProp is d met with its language l, in the table's shape, settled late on
+// the element where its value is read through variables, as described.lateProp
+// is.
+func (d timed[T]) lateProp(l language[[]T]) prop {
+	place := func(x *ctx, entries []T) {
+		*d.list(x) = entries
+	}
+	p := prop{
+		inherit: d.inherit,
+		anim:    anim{kind: still},
+		read:    l.readAny(),
+		place:   placing(place),
+	}
+
+	return withLate(p, l.read)
+}
+
 // timesProps are the longhands of transition and animation.
 func timesProps() map[string]prop {
-	transitions := func(dst, src *computed.Computed) { dst.Transitions = src.Transitions }
-	animations := func(dst, src *computed.Computed) { dst.Animations = src.Animations }
-
 	return map[string]prop{
-		propTransitionProperty: describedTimes(
-			readTransitionTarget,
-			func(x *ctx) *[]string { return &x.trans.Properties },
-			transitions,
-		),
-		propTransitionDuration: describedTimes(
-			readTime,
-			func(x *ctx) *[]float32 { return &x.trans.Durations },
-			transitions,
-		),
-		propTransitionTiming: describedTimes(
-			readEasing,
-			func(x *ctx) *[]computed.Easing { return &x.trans.Easings },
-			transitions,
-		),
-		propTransitionDelay: describedTimes(
-			readTime,
-			func(x *ctx) *[]float32 { return &x.trans.Delays },
-			transitions,
-		),
-		propTransitionBehavior: describedTimes(
-			readDiscrete,
-			func(x *ctx) *[]bool { return &x.trans.Discrete },
-			transitions,
-		),
-		propAnimationName: describedTimes(
-			readAnimationName,
-			func(x *ctx) *[]specifiedAnimationName { return &x.anims.Names },
-			animations,
-		),
-		propAnimationDuration: describedTimes(
-			readTime,
-			func(x *ctx) *[]float32 { return &x.anims.Durations },
-			animations,
-		),
-		propAnimationTiming: describedTimes(
-			readEasing,
-			func(x *ctx) *[]computed.Easing { return &x.anims.Easings },
-			animations,
-		),
-		propAnimationDelay: describedTimes(
-			readTime,
-			func(x *ctx) *[]float32 { return &x.anims.Delays },
-			animations,
-		),
-		propAnimationCount: describedTimes(
-			readIterations,
-			func(x *ctx) *[]float32 { return &x.anims.Iterations },
-			animations,
-		),
-		propAnimationDir: describedTimes(
-			readPlayDirection,
-			func(x *ctx) *[]computed.AnimationDirection { return &x.anims.Directions },
-			animations,
-		),
-		propAnimationFill: describedTimes(
-			readFill,
-			func(x *ctx) *[]computed.AnimationFill { return &x.anims.Fills },
-			animations,
-		),
-		propAnimationPlay: describedTimes(
-			readPaused,
-			func(x *ctx) *[]bool { return &x.anims.Paused },
-			animations,
-		),
-		propAnimationComposition: describedTimes(
-			readComposite,
-			func(x *ctx) *[]computed.Composite { return &x.anims.Composites },
-			animations,
-		),
+		propTransitionProperty: transitionTimes(func(x *ctx) *[]string { return &x.trans.Properties }).
+			lateProp(entriesOf(readTransitionTarget)),
+		propTransitionDuration: transitionTimes(func(x *ctx) *[]float32 { return &x.trans.Durations }).
+			lateProp(entriesOf(readTime)),
+		propTransitionTiming: transitionTimes(func(x *ctx) *[]computed.Easing { return &x.trans.Easings }).
+			lateProp(entriesOf(readEasing)),
+		propTransitionDelay: transitionTimes(func(x *ctx) *[]float32 { return &x.trans.Delays }).
+			lateProp(entriesOf(readTime)),
+		propTransitionBehavior: transitionTimes(func(x *ctx) *[]bool { return &x.trans.Discrete }).
+			lateProp(entriesOf(readDiscrete)),
+		propAnimationName: animationTimes(func(x *ctx) *[]specifiedAnimationName { return &x.anims.Names }).
+			lateProp(entriesOf(readAnimationName)),
+		propAnimationDuration: animationTimes(func(x *ctx) *[]float32 { return &x.anims.Durations }).
+			lateProp(entriesOf(readTime)),
+		propAnimationTiming: animationTimes(func(x *ctx) *[]computed.Easing { return &x.anims.Easings }).
+			lateProp(entriesOf(readEasing)),
+		propAnimationDelay: animationTimes(func(x *ctx) *[]float32 { return &x.anims.Delays }).
+			lateProp(entriesOf(readTime)),
+		propAnimationCount: animationTimes(func(x *ctx) *[]float32 { return &x.anims.Iterations }).
+			lateProp(entriesOf(readIterations)),
+		propAnimationDir: animationTimes(func(x *ctx) *[]computed.AnimationDirection { return &x.anims.Directions }).
+			lateProp(entriesOf(readPlayDirection)),
+		propAnimationFill: animationTimes(func(x *ctx) *[]computed.AnimationFill { return &x.anims.Fills }).
+			lateProp(entriesOf(readFill)),
+		propAnimationPlay: animationTimes(func(x *ctx) *[]bool { return &x.anims.Paused }).
+			lateProp(entriesOf(readPaused)),
+		propAnimationComposition: animationTimes(func(x *ctx) *[]computed.Composite { return &x.anims.Composites }).
+			lateProp(entriesOf(readComposite)),
 	}
 }
 

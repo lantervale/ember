@@ -1,8 +1,8 @@
+//ember:token-free
 package css
 
 import (
 	"math"
-	"strings"
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
@@ -14,29 +14,12 @@ import (
 // origin with its depth, visibility, z-index and the border spacing. The
 // words of aspect-ratio, contain and the scroll flags are plain.
 
-// readContainerType reads container-type's words, in any order.
-func readContainerType(v []Component) (specifiedContainerType, bool) {
-	var s specifiedContainerType
-	for _, c := range v {
-		switch {
-		case isWord(c, "size"):
-			s.Kind = computed.ContainerSize
-		case isWord(c, kwInlineSize):
-			s.Kind = computed.ContainerInlineSize
-		case isWord(c, kwScrollState):
-			s.ScrollState = true
-		}
-	}
-
-	return s, len(v) > 0
-}
-
 // describedContainerType is container-type, a flagged family: its kind and its
 // scroll-state stored and inherited together, still when animated.
-func describedContainerType() describedFlagged[specifiedContainerType, specifiedContainerType] {
-	return describedFlagged[specifiedContainerType, specifiedContainerType]{
-		resolve: func(_ *ctx, s specifiedContainerType) specifiedContainerType { return s },
-		store: func(c *computed.Computed, v specifiedContainerType) {
+func describedContainerType() describedFlagged[values.ContainerType, values.ContainerType] {
+	return describedFlagged[values.ContainerType, values.ContainerType]{
+		resolve: func(_ *ctx, s values.ContainerType) values.ContainerType { return s },
+		store: func(c *computed.Computed, v values.ContainerType) {
 			c.ContainerType, c.ContainerScrollState = v.Kind, v.ScrollState
 		},
 		inherit: func(dst, src *computed.Computed) {
@@ -46,29 +29,8 @@ func describedContainerType() describedFlagged[specifiedContainerType, specified
 	}
 }
 
-// readIntrinsicSize reads auto, then none or a length.
-func readIntrinsicSize(v []Component) (specifiedIntrinsicSize, bool) {
-	var s specifiedIntrinsicSize
-	if len(v) > 0 && isWord(v[0], kwAuto) {
-		s.Auto = true
-		v = v[1:]
-	}
-	if len(v) == 0 {
-		return s, false
-	}
-	if isWord(v[0], kwNone) {
-		s.None = true
-
-		return s, true
-	}
-	length, ok := readLength(v[0])
-	s.Length = length
-
-	return s, ok
-}
-
 // resolveIntrinsicSize is s on the element.
-func (x *ctx) resolveIntrinsicSize(s specifiedIntrinsicSize) computed.IntrinsicSize {
+func (x *ctx) resolveIntrinsicSize(s values.IntrinsicSize) computed.IntrinsicSize {
 	size := computed.IntrinsicSize{Auto: s.Auto}
 	if s.None {
 		return size
@@ -79,29 +41,8 @@ func (x *ctx) resolveIntrinsicSize(s specifiedIntrinsicSize) computed.IntrinsicS
 	return size
 }
 
-// readClipMargin reads the box and the length of an overflow-clip-margin.
-func readClipMargin(v []Component) (specifiedClipping, bool) {
-	box, length, err := clipMarginParts(v)
-	if err != nil {
-		return specifiedClipping{}, false
-	}
-	var s specifiedClipping
-	if box != nil {
-		s.Box = clipBoxes[strings.ToLower(box.Text)]
-	}
-	if length == nil {
-		return s, true
-	}
-	s.Length, s.Sized = readLength(*length)
-	if !s.Sized {
-		return s, false
-	}
-
-	return s, true
-}
-
 // resolveClipMargin is s on the element.
-func (x *ctx) resolveClipMargin(s specifiedClipping) computed.ClipMargin {
+func (x *ctx) resolveClipMargin(s values.Clipping) computed.ClipMargin {
 	margin := computed.ClipMargin{Box: s.Box}
 	if s.Sized {
 		margin.Px = x.resolveLength(s.Length).Px
@@ -117,21 +58,9 @@ type computedScrollbarColour struct {
 	thumb, track color.Color
 }
 
-// readScrollbarColour reads auto, or two colours.
-func readScrollbarColour(v []Component) (specifiedScrollbarColour, bool) {
-	if len(v) != 2 {
-		return specifiedScrollbarColour{}, len(v) == 1
-	}
-	read := readColourValue(false)
-	thumb, okThumb := read(v[0])
-	track, okTrack := read(v[1])
-
-	return specifiedScrollbarColour{Coloured: true, Thumb: thumb, Track: track}, okThumb && okTrack
-}
-
 // resolveScrollbarColour is s on the element. A bare currentcolor computes
 // as the transparent black it did before the split (docs/05-ui/10-missing.md).
-func (x *ctx) resolveScrollbarColour(s specifiedScrollbarColour) computedScrollbarColour {
+func (x *ctx) resolveScrollbarColour(s values.ScrollbarColour) computedScrollbarColour {
 	if !s.Coloured {
 		return computedScrollbarColour{}
 	}
@@ -154,8 +83,8 @@ func (x *ctx) resolveScrollbarPart(s specifiedColour) color.Color {
 
 // describedScrollbarColour is scrollbar-color, a flagged family: its flag and
 // two colours stored and inherited together, flipping halfway when animated.
-func describedScrollbarColour() describedFlagged[specifiedScrollbarColour, computedScrollbarColour] {
-	return describedFlagged[specifiedScrollbarColour, computedScrollbarColour]{
+func describedScrollbarColour() describedFlagged[values.ScrollbarColour, computedScrollbarColour] {
+	return describedFlagged[values.ScrollbarColour, computedScrollbarColour]{
 		resolve: (*ctx).resolveScrollbarColour,
 		store: func(c *computed.Computed, v computedScrollbarColour) {
 			c.ScrollbarColored, c.ScrollbarThumb, c.ScrollbarTrack = v.coloured, v.thumb, v.track
@@ -179,57 +108,8 @@ const kwCollapse = "collapse"
 //nolint:gochecknoglobals // the edges' percentages
 var originEdges = map[string]float64{kwLeft: 0, kwTop: 0, kwCenter: 50, kwRight: 100, kwBottom: 100}
 
-// originEdge is one value of an origin: an edge word as its percentage,
-// else a length.
-func originEdge(c Component) (specifiedLength, bool) {
-	if c.Kind == Ident {
-		percent, ok := originEdges[strings.ToLower(c.Text)]
-
-		return values.NewSize(computed.Fixed, values.Pct(percent)), ok
-	}
-
-	return readLength(c)
-}
-
-// readOrigin reads one or two values of an origin, a y edge first or an x
-// edge second turned round, then its depth.
-func readOrigin(v []Component) (specifiedOrigin, bool) {
-	v = items(v)
-	half := values.NewSize(computed.Fixed, values.Pct(50))
-	s := specifiedOrigin{X: half, Y: half}
-	switch len(v) {
-	case 0:
-		return s, false
-	case 1:
-		at, ok := originEdge(v[0])
-		if isWord(v[0], kwTop, kwBottom) {
-			s.Y = at
-		} else {
-			s.X = at
-		}
-
-		return s, ok
-	}
-
-	first, second := v[0], v[1]
-	if isWord(first, kwTop, kwBottom) || isWord(second, kwLeft, kwRight) {
-		first, second = second, first
-	}
-	var okX, okY bool
-	s.X, okX = originEdge(first)
-	s.Y, okY = originEdge(second)
-	if len(v) < 3 {
-		return s, okX && okY
-	}
-	var okZ bool
-	s.Z, okZ = readLength(v[2])
-	s.Depth = true
-
-	return s, okX && okY && okZ
-}
-
 // resolveOrigin is s on the element.
-func (x *ctx) resolveOrigin(s specifiedOrigin) computedOrigin {
+func (x *ctx) resolveOrigin(s values.Origin) computedOrigin {
 	o := computedOrigin{at: computed.Size[computed.Length]{Width: x.resolveLength(s.X), Height: x.resolveLength(s.Y)}}
 	if s.Depth {
 		o.z = x.resolveLength(s.Z).Px
@@ -241,10 +121,10 @@ func (x *ctx) resolveOrigin(s specifiedOrigin) computedOrigin {
 // describedOrigin is transform-origin, a flagged family: the origin and its
 // depth stored and inherited together, moving as a pair of lengths and a
 // depth (withDepthMoving).
-func describedOrigin() describedFlagged[specifiedOrigin, computedOrigin] {
+func describedOrigin() describedFlagged[values.Origin, computedOrigin] {
 	get := func(c *computed.Computed) *computed.Size[computed.Length] { return &c.TransformOrigin }
 
-	return describedFlagged[specifiedOrigin, computedOrigin]{
+	return describedFlagged[values.Origin, computedOrigin]{
 		resolve: (*ctx).resolveOrigin,
 		store: func(c *computed.Computed, v computedOrigin) {
 			c.TransformOrigin, c.TransformOriginZ = v.at, v.z
@@ -256,20 +136,13 @@ func describedOrigin() describedFlagged[specifiedOrigin, computedOrigin] {
 	}
 }
 
-// readVisibility reads visibility's word.
-func readVisibility(c Component) (specifiedVisibility, bool) {
-	s := specifiedVisibility{Visible: isWord(c, kwVisible), Collapse: isWord(c, kwCollapse)}
-
-	return s, s.Visible || s.Collapse || isWord(c, kwHidden)
-}
-
 // describedVisibility is visibility, a flagged family: whether the element
 // shows and whether it collapses, stored and inherited together, moving as
 // visibility does.
-func describedVisibility() describedFlagged[specifiedVisibility, specifiedVisibility] {
-	return describedFlagged[specifiedVisibility, specifiedVisibility]{
-		resolve: func(_ *ctx, s specifiedVisibility) specifiedVisibility { return s },
-		store: func(c *computed.Computed, v specifiedVisibility) {
+func describedVisibility() describedFlagged[values.Visibility, values.Visibility] {
+	return describedFlagged[values.Visibility, values.Visibility]{
+		resolve: func(_ *ctx, s values.Visibility) values.Visibility { return s },
+		store: func(c *computed.Computed, v values.Visibility) {
 			c.Visible, c.Collapse = v.Visible, v.Collapse
 		},
 		inherit: func(dst, src *computed.Computed) {
@@ -285,18 +158,8 @@ type computedZIndex struct {
 	n    int
 }
 
-// readZIndex reads auto or a whole number.
-func readZIndex(c Component) (specifiedZIndex, bool) {
-	if isWord(c, kwAuto) {
-		return specifiedZIndex{Auto: true}, true
-	}
-	n, ok := readWhole(c)
-
-	return specifiedZIndex{N: n}, ok
-}
-
 // resolveZIndex is s on the element, its math rounded.
-func (x *ctx) resolveZIndex(s specifiedZIndex) computedZIndex {
+func (x *ctx) resolveZIndex(s values.ZIndex) computedZIndex {
 	if s.Auto {
 		return computedZIndex{auto: true}
 	}
@@ -307,8 +170,8 @@ func (x *ctx) resolveZIndex(s specifiedZIndex) computedZIndex {
 // describedZIndex is z-index, a flagged family: the number and whether it is
 // auto stored and inherited together; two numbers move as integers, auto
 // at either end flips.
-func describedZIndex() describedFlagged[specifiedZIndex, computedZIndex] {
-	return describedFlagged[specifiedZIndex, computedZIndex]{
+func describedZIndex() describedFlagged[values.ZIndex, computedZIndex] {
+	return describedFlagged[values.ZIndex, computedZIndex]{
 		resolve: (*ctx).resolveZIndex,
 		store: func(c *computed.Computed, v computedZIndex) {
 			c.ZAuto, c.ZIndex = v.auto, v.n
@@ -332,29 +195,7 @@ func describedZIndex() describedFlagged[specifiedZIndex, computedZIndex] {
 	}
 }
 
-// readBorderSpacing reads one or two lengths.
-func readBorderSpacing(v []Component) (specifiedBorderSpacing, bool) {
-	v = items(v)
-	if len(v) == 0 {
-		return specifiedBorderSpacing{}, false
-	}
-	horizontal, ok := readLength(v[0])
-	s := specifiedBorderSpacing{horizontal, horizontal}
-	if len(v) < 2 {
-		return s, ok
-	}
-	var okVertical bool
-	s[1], okVertical = readLength(v[1])
-
-	return s, ok && okVertical
-}
-
 // resolveBorderSpacing is s on the element, in pixels.
-func (x *ctx) resolveBorderSpacing(s specifiedBorderSpacing) [2]float32 {
+func (x *ctx) resolveBorderSpacing(s values.BorderSpacing) [2]float32 {
 	return [2]float32{x.resolveLength(s[0]).Px, x.resolveLength(s[1]).Px}
-}
-
-// alwaysWord reads whether a flag's one word is the one given.
-func alwaysWord(word string) func(v []Component) bool {
-	return func(v []Component) bool { return isWord(v[0], word) }
 }

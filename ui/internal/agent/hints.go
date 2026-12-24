@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/lantervale/ember/internal/rules"
@@ -10,18 +11,24 @@ import (
 const (
 	widthAttribute  = "width"
 	heightAttribute = "height"
+	alignAttribute  = "align"
 )
 
 // Hints are the attributes that style their element, for html's defaults as the
 // groups forHTML are. Their order counts: of two that set one property, the later
 // wins.
 func Hints() []rules.Hint {
-	filled := []string{"body", "table", "thead", "tbody", "tfoot", "tr", "td", "th", "col", "colgroup"}
-	tables := []string{"table", "td", "th"}
+	groups := []string{"thead", "tbody", "tfoot", "tr"}
 	columns := []string{"col", "colgroup"}
+	cells := []string{"td", "th"}
+	rows := slices.Concat(groups, columns, cells)
+	table := []string{"table"}
+	tables := slices.Concat(table, cells)
+	filled := slices.Concat([]string{"body"}, tables, groups, columns)
 	pictures := []string{"img"}
 	frames := []string{"iframe"}
 	drawings := []string{"svg"}
+	blocks := []string{"div", "p", "h1", "h2", "h3", "h4", "h5", "h6", rules.OtherElements}
 
 	width, height := style.Width[style.Size], style.Height[style.Size]
 	left, right := style.MarginLeft[style.Size], style.MarginRight[style.Size]
@@ -45,6 +52,15 @@ func Hints() []rules.Hint {
 		{Elements: columns, Attribute: widthAttribute, Declares: sized(tableDimension, width)},
 		{Elements: []string{"tr"}, Attribute: heightAttribute, Declares: sized(tableDimension, height)},
 		{Elements: []string{"hr"}, Attribute: widthAttribute, Declares: sized(lineWidth, width)},
+		{Elements: pictures, Attribute: alignAttribute, Declares: pictureAlignOf},
+		{Elements: frames, Attribute: alignAttribute, Declares: pictureAlignOf},
+		{Elements: table, Attribute: alignAttribute, Declares: tableAlignOf},
+		{Elements: rows, Attribute: alignAttribute, Declares: linesOf},
+		{Elements: rows, Attribute: "valign", Declares: cellPlaceOf},
+		{Elements: cells, Attribute: "nowrap", Declares: unwrapped},
+		{Elements: blocks, Attribute: alignAttribute, Declares: linesOf},
+		{Elements: []string{"hr"}, Attribute: alignAttribute, Declares: lineAlignOf},
+		{Elements: []string{"br"}, Attribute: "clear", Declares: clearedOf},
 	}
 }
 

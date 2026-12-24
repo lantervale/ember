@@ -9,25 +9,26 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/values"
 )
 
 func TestABorderStyleReadsItsWordAndTheHiddenMark(t *testing.T) {
 	s, ok := readBorderStyle(component(t, "border-top-style: Hidden"))
 	require.True(t, ok)
-	assert.Equal(t, specifiedBorderStyle{Style: computed.BorderNone, Hidden: true}, s)
+	assert.Equal(t, values.BorderStyle{Style: computed.BorderNone, Hidden: true}, s)
 	s, ok = readBorderStyle(component(t, "border-top-style: solid"))
 	require.True(t, ok)
-	assert.Equal(t, specifiedBorderStyle{Style: computed.BorderSolid}, s)
+	assert.Equal(t, values.BorderStyle{Style: computed.BorderSolid}, s)
 	_, ok = readBorderStyle(items(componentsOf("wavy"))[0])
 	assert.False(t, ok)
 
 	x := &ctx{c: computed.Blank(), parent: computed.Blank()}
 	bottom := describedBorderStyle(2)
-	bottom.store(x.c, bottom.resolve(x, specifiedBorderStyle{Hidden: true}))
+	bottom.store(x.c, bottom.resolve(x, values.BorderStyle{Hidden: true}))
 	assert.Equal(t, computed.BorderNone, x.c.BorderStyle.Bottom)
 	assert.True(t, x.c.BorderHidden.Bottom, "the side's mark stored beside the style")
 	assert.False(t, x.c.BorderHidden.Top)
-	bottom.store(x.c, bottom.resolve(x, specifiedBorderStyle{Style: computed.BorderDouble}))
+	bottom.store(x.c, bottom.resolve(x, values.BorderStyle{Style: computed.BorderDouble}))
 	assert.Equal(t, computed.BorderDouble, x.c.BorderStyle.Bottom)
 	assert.False(t, x.c.BorderHidden.Bottom, "cleared by a later style")
 }
