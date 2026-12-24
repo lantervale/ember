@@ -2479,8 +2479,15 @@ var props = func() map[string]prop {
 			map[string]computed.CaptionSide{"top": computed.CaptionTop, "bottom": computed.CaptionBottom}),
 		"empty-cells": plain(func(c *computed.Computed) *bool { return &c.EmptyCellsHide },
 			func(v []Component) bool { return isWord(v[0], "hide") }, flips[bool]()),
-		"border-collapse": plain(func(c *computed.Computed) *bool { return &c.BorderCollapse },
-			func(v []Component) bool { return isWord(v[0], "collapse") }, flips[bool]()),
+		"border-collapse": inWords(
+			plain(
+				func(c *computed.Computed) *bool { return &c.BorderCollapse },
+				alwaysWord("collapse"),
+				flips[bool](),
+			),
+			"collapse",
+			"separate",
+		),
 		"table-layout": keyword(func(c *computed.Computed) *computed.TableLayout { return &c.TableLayout },
 			map[string]computed.TableLayout{"auto": computed.TableAuto, "fixed": computed.TableFixed}),
 		"border-spacing": onElement(func(c *computed.Computed) *[2]float32 { return &c.BorderSpacing },
@@ -3251,7 +3258,7 @@ func (r *restyler) readAbove(changed []string) bool {
 				return true
 			}
 		}
-		if hintedBelow[k] {
+		if hintedBelow()[k] || handedDown[k] {
 			return true
 		}
 	}
