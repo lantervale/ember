@@ -345,7 +345,7 @@ func (d *Document) image(url string) *twod.Texture {
 	if t, ok := d.images[url]; ok {
 		return t
 	}
-	if fades, ok := css.ParseFades(url); ok {
+	if fades, ok := computed.FadesAt(url); ok {
 		return d.composed(url, fades)
 	}
 	var tex *twod.Texture

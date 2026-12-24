@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -445,7 +446,7 @@ func TestARadialGradientsExplicitSizeIsWritten(t *testing.T) {
 }
 
 // Two gradients of a cross-fade() that differ by their angle alone are two
-// pictures: each is named by its text in the cross-fade's address.
+// pictures, with two addresses; the same gradient has the one.
 func TestFadesDifferingByAngleAloneAreTwoPictures(t *testing.T) {
 	t.Parallel()
 
@@ -453,9 +454,10 @@ func TestFadesDifferingByAngleAloneAreTwoPictures(t *testing.T) {
 		"cross-fade(linear-gradient(30deg, red, blue), linear-gradient(60deg, red, blue))", "light")
 	fades := styleOf(n).BackgroundImages[0].Fades
 	require.Len(t, fades, 2)
-	assert.Equal(t, "linear-gradient(30deg, #ff0000, #0000ff)", fades[0].Text)
-	assert.Equal(t, "linear-gradient(60deg, #ff0000, #0000ff)", fades[1].Text)
-	assert.NotEqual(t, fades[0].Text, fades[1].Text)
+	assert.Equal(t, float32(30), fades[0].Gradient.Angle)
+	assert.Equal(t, float32(60), fades[1].Gradient.Angle)
+	assert.NotEqual(t, computed.FadeAddress(fades[:1]), computed.FadeAddress(fades[1:]))
+	assert.Equal(t, computed.FadeAddress(fades[:1]), computed.FadeAddress(fades[:1]), "the same picture, the same address")
 }
 
 // imageTextUnder is the text getComputedStyle writes for value as name on a

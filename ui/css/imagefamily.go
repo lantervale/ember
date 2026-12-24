@@ -58,7 +58,7 @@ func (x *ctx) resolveImage(s specifiedImage) computed.Image {
 		img.Gradient = x.resolveGradient(s.Gradient)
 	case imgFade:
 		img.Fades = x.resolveFades(s.Fades)
-		img.Source = FadeSource(img.Fades)
+		img.Source = computed.FadeAddress(img.Fades)
 	case imgFunction:
 		x.resolveImageFunction(s.Function, &img)
 	}
@@ -200,8 +200,8 @@ func (x *ctx) resolveFades(fades []specifiedFade) []computed.Fade {
 }
 
 // resolveFadePicture works one picture of a cross-fade() out: an image()
-// by its picture or its colour, a gradient with its text, a url() by its
-// address, a colour.
+// by its picture or its colour, a gradient, a url() by its address, a
+// colour.
 func (x *ctx) resolveFadePicture(s specifiedImage) computed.Fade {
 	switch s.Kind {
 	case imgFunction:
@@ -214,7 +214,7 @@ func (x *ctx) resolveFadePicture(s specifiedImage) computed.Fade {
 			return computed.Fade{Color: img.Gradient.Stops[0].Color, Colored: true}
 		}
 	case imgGradient:
-		return computed.Fade{Gradient: x.resolveGradient(s.Gradient), Text: x.gradientTextOf(s.Gradient)}
+		return computed.Fade{Gradient: x.resolveGradient(s.Gradient)}
 	case imgAddress:
 		return computed.Fade{Source: x.base.Resolve(s.Address)}
 	case imgNone, imgFade, imgColour:

@@ -81,8 +81,8 @@ func TestACrossFadeShareOfMathOnTheElementResolvesThere(t *testing.T) {
 func TestACrossFadeIsItsOwnAddressAndReadsBack(t *testing.T) {
 	img := imageOf(t, "cross-fade(30% url(a.png), white, 50% linear-gradient(red, blue))")
 
-	assert.Equal(t, `cross-fade(url("a.png") 30%, #ffffff, linear-gradient(#ff0000, #0000ff) 50%)`, img.Source)
-	fades, ok := ParseFades(img.Source)
+	assert.True(t, computed.IsFadeAddress(img.Source), img.Source)
+	fades, ok := computed.FadesAt(img.Source)
 	assert.True(t, ok)
 	assert.Len(t, fades, 3)
 	assert.Equal(t, "a.png", fades[0].Source)
@@ -98,8 +98,8 @@ func TestAListMarkerAndABorderImageTakeACrossFade(t *testing.T) {
 
 	s := styleOf(d)
 
-	assert.True(t, IsFadeSource(s.ListImage), s.ListImage)
-	assert.True(t, IsFadeSource(s.BorderImage.Source), s.BorderImage.Source)
+	assert.True(t, computed.IsFadeAddress(s.ListImage), s.ListImage)
+	assert.True(t, computed.IsFadeAddress(s.BorderImage.Source), s.BorderImage.Source)
 }
 
 func TestACrossFadeRefusesAPlainShareOutsideTheWhole(t *testing.T) {
