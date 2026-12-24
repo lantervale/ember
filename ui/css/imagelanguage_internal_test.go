@@ -21,8 +21,8 @@ func TestAnImageLayersTextIsWrittenByItsLanguage(t *testing.T) {
 
 	get := func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages }
 	own := imageLanguage{
-		layers: layersOf(readImage),
-		text:   func(_ *ctx, s specifiedImage) string { return "written: " + s.Address },
+		image: reads(readImage),
+		text:  func(_ *ctx, s specifiedImage) string { return "written: " + s.Address },
 	}
 	p := imageLayersProp(get, own)
 	value, ok := p.read(items(componentsOf("url(a.png), url(b.png)")))
