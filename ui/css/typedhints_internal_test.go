@@ -232,3 +232,17 @@ func TestTheHintsOfALaterSheetComeAfter(t *testing.T) {
 	assert.Len(t, hintings, 2, "a sheet of no hint is left out")
 	assert.Equal(t, []string{"width: 10px", "width: 20px"}, got, "one attribute read by two hints, each kept as its own")
 }
+
+// A keyframe is worked out with the element's hints.
+func TestAKeyframesEmIsTheFontSizeTheElementsAttributeHints(t *testing.T) {
+	font := attrs(el(dom.Font, "d"), "size", "7")
+	root := page(font)
+	sheets := []*Sheet{sheet(t, `
+.d { display: block; animation: grow 1s linear paused; animation-delay: -0.5s; }
+@keyframes grow { from { text-indent: 2em; } to { text-indent: 2em; } }`)}
+	NewTransitions().Compute(root, sheets)
+
+	size := shown(font).Font.Size
+	assert.Greater(t, size, float32(40), "size=7 is xxx-large")
+	assert.InDelta(t, 2*size, shown(font).TextIndent.Px, 0.01)
+}
