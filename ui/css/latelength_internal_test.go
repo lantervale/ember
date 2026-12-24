@@ -43,7 +43,7 @@ func TestTheLengthLonghandsAreThese(t *testing.T) {
 	widthDecl := declaration(t, "width: var(--w)")
 	width := widthDecl.Late()
 	var found []string
-	for name, p := range bothHalves {
+	for name, p := range languageProps {
 		if p.late == nil || name == "width" {
 			continue
 		}

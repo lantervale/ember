@@ -85,7 +85,7 @@ func TestAKeywordLonghandReadThroughVariablesIsLateAtParse(t *testing.T) {
 	t.Parallel()
 
 	for name, words := range keywordLonghands {
-		require.NotNil(t, bothHalves[name].late, name)
+		require.NotNil(t, languageProps[name].late, name)
 		d := declaration(t, name+": var(--k)")
 		assert.NotNil(t, d.Late(), name)
 		_, read := d.Specified()

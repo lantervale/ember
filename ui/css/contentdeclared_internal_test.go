@@ -28,7 +28,7 @@ func TestAContentWithNoSourceIsWrittenFromItsValue(t *testing.T) {
 		`list-style-type: "- "`:                     `"- "`,
 	} {
 		name, _, _ := strings.Cut(text, ":")
-		p := bothHalves[name]
+		p := languageProps[name]
 		specified, ok := p.read(namesValue(t, text))
 		require.True(t, ok, text)
 

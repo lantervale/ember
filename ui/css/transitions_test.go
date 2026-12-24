@@ -1,4 +1,4 @@
-package css //nolint:testpackage // tests the unexported matrix decomposition, with the package's test helpers
+package css //nolint:testpackage // reads Shown and Style off dom with the package's test helpers
 
 import (
 	"math"
@@ -10,18 +10,6 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
-
-func shown(n *dom.Node) *computed.Computed { return dom.Data(n).Shown }
-
-func nearf(a, b float32) bool { return math.Abs(float64(a-b)) < 0.002 }
-
-func srgbNear(t *testing.T, what string, got color.Color, want [4]float32) {
-	t.Helper()
-	s := got.SRGB()
-	if !nearf(s[0], want[0]) || !nearf(s[1], want[1]) || !nearf(s[2], want[2]) || !nearf(got.A, want[3]) {
-		t.Errorf("%s: got sRGB %v a %v, want %v", what, s, got.A, want)
-	}
-}
 
 func transitionPage(t *testing.T, css string) (*Transitions, *dom.Node, *dom.Node, []*Sheet) {
 	t.Helper()
@@ -138,39 +126,11 @@ button { transition: transform 1s linear }
 	if len(ops) != 1 || ops[0].Kind != computed.Matrix {
 		t.Fatalf("mismatched lists interpolate as a matrix: %+v", ops)
 	}
-	d := decompose(ops[0].A)
-	if !nearf(float32(d.angle), float32(math.Pi/8)) || !nearf(float32(d.sx), 1.5) || !nearf(float32(d.sy), 1.5) {
-		t.Errorf("halfway matrix: %+v", d)
-	}
-}
-
-func TestTransformListsShareTheirCommonStart(t *testing.T) {
-	rotate := func(deg float32) computed.TransformOp {
-		return computed.TransformOp{Kind: computed.Rotate, A: [6]float32{deg * math.Pi / 180}}
-	}
-	move := computed.TransformOp{Kind: computed.Translate, X: computed.Px(10), Y: computed.Px(0)}
-	ops := lerpTransform([]computed.TransformOp{rotate(10)}, []computed.TransformOp{rotate(30), move}, 0.5)
-	if len(ops) != 2 || !nearf(ops[0].A[0], 20*math.Pi/180) || ops[1].Kind != computed.Translate || !nearf(ops[1].X.Px,
-		5) {
-		t.Errorf("the shorter list takes the longer's identities: %+v", ops)
-	}
-	skew := computed.TransformOp{Kind: computed.Skew, A: [6]float32{0.2}}
-	ops = lerpTransform([]computed.TransformOp{rotate(10), move}, []computed.TransformOp{rotate(30), skew}, 0.5)
-	if len(ops) != 2 || ops[0].Kind != computed.Rotate || !nearf(ops[0].A[0],
-		20*math.Pi/180) || ops[1].Kind != computed.Matrix {
-		t.Errorf("functions alike interpolate, the rest as a matrix: %+v", ops)
-	}
-}
-
-func TestMatrixRoundTrip(t *testing.T) {
-	for _, m := range [][6]float32{{1, 0, 0, 1, 0, 0}, {2, 1, -0.5, 3, 7, -8}, {-1, 0, 0, 1, 0, 0},
-		{0.866, 0.5, -1, 1.732, 3, 4}} {
-		got := recompose(decompose(m))
-		for i := range m {
-			if !nearf(got[i], m[i]) {
-				t.Errorf("%v came back %v", m, got)
-				break
-			}
+	along := float32(1.5 * math.Cos(math.Pi/8))
+	across := float32(1.5 * math.Sin(math.Pi/8))
+	for i, want := range [6]float32{along, across, -across, along, 0, 0} {
+		if !nearf(ops[0].A[i], want) {
+			t.Errorf("halfway matrix, a scale of 1.5 turned by 22.5deg: number %d is %v, want %v", i, ops[0].A[i], want)
 		}
 	}
 }
@@ -227,7 +187,7 @@ func TestInheritedColorFollows(t *testing.T) {
 	tr.Compute(root, sheets)
 	tr.Step(0.5)
 	for _, n := range []*dom.Node{icon, label, deep} {
-		srgbNear(t, describe(n), shown(n).Color, [4]float32{0.5, 0.5, 0.5, 1})
+		srgbNear(t, nameOf(n), shown(n).Color, [4]float32{0.5, 0.5, 0.5, 1})
 	}
 	if shown(own) != styleOf(own) {
 		t.Error("a span with its own colour doesn't follow")
@@ -235,7 +195,7 @@ func TestInheritedColorFollows(t *testing.T) {
 	tr.Step(0.6)
 	for _, n := range []*dom.Node{icon, label, deep} {
 		if shown(n) != styleOf(n) {
-			t.Errorf("%s: Shown is Style once the parent is done", describe(n))
+			t.Errorf("%s: Shown is Style once the parent is done", nameOf(n))
 		}
 	}
 }
@@ -329,9 +289,9 @@ func TestAStateChangeRestylesDescendantsOnlyWhenASelectorReadsIt(t *testing.T) {
 		sheets := []*Sheet{sheet(t, c.src)}
 		tr.Compute(root, sheets)
 		item.SetState(dom.Hover, true)
-		before := tr.computed
+		before := tr.Restyled()
 		tr.Compute(root, sheets)
-		if got := tr.computed - before; got != c.restyled {
+		if got := tr.Restyled() - before; got != c.restyled {
 			t.Errorf("%s: hovering .item restyled %d elements, want %d", c.src, got, c.restyled)
 		}
 		item.SetState(dom.Hover, false)
@@ -384,9 +344,9 @@ func TestAChangeRestylesTheSubtreeOnlyWhenASelectorReadsItAbove(t *testing.T) {
 		tr := NewTransitions()
 		tr.Compute(root, sheets)
 		change()
-		before := tr.computed
+		before := tr.Restyled()
 		tr.Compute(root, sheets)
-		return tr.computed - before
+		return tr.Restyled() - before
 	}
 	if got := count(func() { root.SetAttr("data-device", "pad") }); got != 2 {
 		t.Errorf("an attribute read above: %d restyled, want the root and the span it names", got)

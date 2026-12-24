@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/rules"
 )
 
 func TestAnEasingWrittenFromItsValueReadsAsTheSame(t *testing.T) {
@@ -66,43 +65,31 @@ func TestATextThatIsNotOneEasingIsEase(t *testing.T) {
 	}
 }
 
-func TestAKeyframesEasingAndCompositionComeFromTheirValues(t *testing.T) {
+func TestAKeyframesEasingAndCompositionAreReadAtParse(t *testing.T) {
 	t.Parallel()
-	tests := map[string]struct {
-		easing    computed.Easing
-		composite computed.Composite
-	}{
-		"animation-timing-function: steps(2)":         {easing: computed.Easing{Kind: computed.Stepped, Steps: 2}},
-		"animation-timing-function: linear, ease-in":  {},
-		"animation-timing-function: var(--e, linear)": {},
-		"animation-timing-function: inherit":          {},
-		"animation-composition: add":                  {composite: computed.ComposeAdd},
-		"animation-composition: accumulate, replace":  {composite: computed.ComposeAccumulate},
-		"animation-composition: var(--c, add)":        {},
-		"animation-composition: inherit":              {},
-	}
-
-	for source, want := range tests {
-		t.Run(source, func(t *testing.T) {
-			t.Parallel()
-			declarations, warnings := ParseInline(source)
-			require.Empty(t, warnings)
-
-			assert.Equal(t, want.easing, keyframeEasing(&declarations[0]))
-			assert.Equal(t, want.composite, keyframeComposite(&declarations[0]))
-		})
-	}
-}
-
-// TestAKeyframeWrittenInGoGivesItsEasing has no text to read the easing from.
-func TestAKeyframeWrittenInGoGivesItsEasing(t *testing.T) {
-	t.Parallel()
+	steps := computed.Easing{Kind: computed.Stepped, Steps: 2}
 	linear := computed.Easing{Kind: computed.Linear}
-	declaration := rules.NewDeclaration(rules.Parts{
-		Name:      propAnimationTiming,
-		Specified: []computed.Easing{linear},
-		Read:      true,
-	})
+	easeIn := computed.Easing{Kind: computed.EaseIn}
 
-	assert.Equal(t, linear, keyframeEasing(&declaration))
+	for source, want := range map[string]any{
+		"animation-timing-function: steps(2)":         []computed.Easing{steps},
+		"animation-timing-function: linear, ease-in":  []computed.Easing{linear, easeIn},
+		"animation-timing-function: var(--e, linear)": nil,
+		"animation-timing-function: inherit":          nil,
+		"animation-composition: add":                  []computed.Composite{computed.ComposeAdd},
+		"animation-composition: accumulate, replace": []computed.Composite{
+			computed.ComposeAccumulate,
+			computed.ComposeReplace,
+		},
+		"animation-composition: var(--c, add)": nil,
+		"animation-composition: inherit":       nil,
+	} {
+		declarations, warnings := ParseInline(source)
+		require.Empty(t, warnings, source)
+
+		specified, read := declarations[0].Specified()
+
+		assert.Equal(t, want, specified, source)
+		assert.Equal(t, want != nil, read, source)
+	}
 }

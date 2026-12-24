@@ -61,9 +61,9 @@ func TestALengthMoves(t *testing.T) {
 		assert.True(t, engineProps[name].anim.moves(), name)
 	}
 
-	from := resolvedOn(t, Element{}, "width: 30px")
-	to := resolvedOn(t, Element{}, "width: 50px")
-	halfway := computed.Blank()
+	from, to, halfway := computed.Blank(), computed.Blank(), computed.Blank()
+	from.Size.Width = computed.Px(30)
+	to.Size.Width = computed.Px(50)
 	assert.True(t, engineProps["width"].anim.lerp(halfway, from, to, 0.5))
 	assert.Equal(t, computed.Px(40), halfway.Size.Width)
 }
@@ -127,10 +127,20 @@ func TestADisplayMovingKeepsTheBox(t *testing.T) {
 func TestASubgridFlipsWhereTracksInterpolate(t *testing.T) {
 	t.Parallel()
 	moves := engineProps["grid-template-columns"].anim
-	styled := func(value string) *computed.Computed {
-		return resolvedOn(t, Element{}, "grid-template-columns: "+value)
+	column := func(width float32) *computed.Computed {
+		c := computed.Blank()
+		track := computed.Track{Min: computed.Px(width), Max: computed.Px(width)}
+		c.OwnGrid().Columns = []computed.TrackRepeat{{Count: 1, Tracks: []computed.Track{track}}}
+
+		return c
 	}
-	narrow, wide, subgrid := styled("10px"), styled("30px"), styled("subgrid")
+	subgridded := func() *computed.Computed {
+		c := computed.Blank()
+		c.OwnGrid().Subgrid.Width = true
+
+		return c
+	}
+	narrow, wide, subgrid := column(10), column(30), subgridded()
 	moving := computed.Blank()
 
 	assert.True(t, moves.lerp(moving, narrow, wide, 0.5))
@@ -139,6 +149,6 @@ func TestASubgridFlipsWhereTracksInterpolate(t *testing.T) {
 	assert.False(t, moves.lerp(moving, subgrid, subgrid, 0.5), "two subgrids do not interpolate either")
 	assert.False(t, moves.add(moving, subgrid, wide, false))
 	assert.False(t, moves.add(moving, subgrid, subgrid, false))
-	assert.True(t, moves.equal(subgrid, styled("subgrid")))
-	assert.False(t, moves.equal(subgrid, styled("none")))
+	assert.True(t, moves.equal(subgrid, subgridded()))
+	assert.False(t, moves.equal(subgrid, computed.Blank()))
 }

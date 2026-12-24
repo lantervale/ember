@@ -37,12 +37,16 @@ func TestATemplateIsReadWithNothingOfTheElement(t *testing.T) {
 
 func TestATemplateIsResolvedOnTheElementAndInheritedWhole(t *testing.T) {
 	t.Parallel()
-	fields := map[string]templateField{
-		"grid-template-columns": func(c *computed.Computed) (*[]computed.TrackRepeat, *bool) {
-			return &c.OwnGrid().Columns, &c.OwnGrid().Subgrid.Width
+	type template struct {
+		tracks  []computed.TrackRepeat
+		subgrid bool
+	}
+	templates := map[string]func(c *computed.Computed) template{
+		"grid-template-columns": func(c *computed.Computed) template {
+			return template{tracks: c.Columns, subgrid: c.Subgrid.Width}
 		},
-		"grid-template-rows": func(c *computed.Computed) (*[]computed.TrackRepeat, *bool) {
-			return &c.OwnGrid().Rows, &c.OwnGrid().Subgrid.Height
+		"grid-template-rows": func(c *computed.Computed) template {
+			return template{tracks: c.Rows, subgrid: c.Subgrid.Height}
 		},
 	}
 	once := func(least, most computed.Length) computed.TrackRepeat {
@@ -54,11 +58,11 @@ func TestATemplateIsResolvedOnTheElementAndInheritedWhole(t *testing.T) {
 	share := computed.Length{Kind: computed.Fr, Px: 1}
 	twoEm := computed.Px(20)
 
-	forms := map[string]computedTemplate{
+	forms := map[string]template{
 		"none":    {},
 		"1fr 2em": {tracks: []computed.TrackRepeat{once(share, share), once(twoEm, twoEm)}},
 		"minmax(10%, 3em) auto": {tracks: []computed.TrackRepeat{
-			once(percentLength(10), computed.Px(30)),
+			once(pct(10), computed.Px(30)),
 			once(computed.Length{}, computed.Length{}),
 		}},
 		"[a] repeat(auto-fill, [b] 2em) [c]": {tracks: []computed.TrackRepeat{{
@@ -79,13 +83,13 @@ func TestATemplateIsResolvedOnTheElementAndInheritedWhole(t *testing.T) {
 		},
 	}
 
-	for name, field := range fields {
+	for name, of := range templates {
 		require.NotNil(t, languageProps[name].read, "%s is read once, at parse", name)
 		for value, want := range forms {
 			style := resolvedOn(t, Element{}, "font-size: 10px; "+name+": "+value)
 
-			assert.Equal(t, want, field.of(style), "%s: %s", name, value)
-			assert.Equal(t, want, field.of(inheriting(t, style, name)), "%s: %s, inherited", name, value)
+			assert.Equal(t, want, of(style), "%s: %s", name, value)
+			assert.Equal(t, want, of(inheriting(t, style, name)), "%s: %s, inherited", name, value)
 		}
 	}
 }
