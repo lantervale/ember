@@ -169,8 +169,8 @@ func refusedText(d *Declaration) string {
 		if value.Kind == values.FontSizeLength && !sizeUses[d.Name()].takes(value.Length) {
 			return sizeDeclared(value.Length)
 		}
-	case specifiedWeight:
-		if value.Kind == weightNumber && (value.Number < minWeight || value.Number > maxWeight) {
+	case values.Weight:
+		if value.Kind == values.WeightNumber && (value.Number < minWeight || value.Number > maxWeight) {
 			return weightDeclared(value)
 		}
 	case Dim:
