@@ -451,7 +451,7 @@ func literalRandom(parts [][]Component, wrap bool) (Component, bool) {
 		return Component{}, false
 	}
 	return Component{Token: Token{Kind: Dimension, Num: v, Unit: unit,
-		Text: strconv.FormatFloat(v, 'g', -1, 64) + unit}}, true
+		Text: strconv.FormatFloat(v, 'g', -1, 64)}}, true
 }
 
 // percentLiterals is v with each random() left for a percentage, one of

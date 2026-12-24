@@ -1,6 +1,7 @@
 package css
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -113,8 +114,21 @@ func TestALateRandomIsDrawnWhereNoMathsAreKept(t *testing.T) {
 	assert.InDelta(t, 3.5, animation.Easing.Steps, 1.5)
 	assert.NotZero(t, style.ColumnRuleColor.R)
 	assert.InDelta(t, 3.5, style.LineClamp, 1.5)
-	assert.InDelta(t, 3.5, style.Grid.Columns[0].Count*len(style.Grid.Columns), 1.5)
+	assert.InDelta(t, 3.5, style.Columns[0].Count*len(style.Columns), 1.5)
 	assert.NotEqual(t, animation.Duration, other.Animations[0].Duration, "each element draws its own")
+}
+
+// The number a random() draws is written with its unit once.
+func TestADrawnDimensionIsWrittenWithOneUnit(t *testing.T) {
+	t.Parallel()
+
+	for declaration, want := range map[string]string{
+		"width: round(random(fixed 0.5, 1px, 4px), 1px)": "round(2.5px, 1px)",
+		"animation-delay: random(fixed 0.5, 1s, 4s)":     "2.5s",
+	} {
+		property, _, _ := strings.Cut(declaration, ":")
+		assert.Equal(t, want, randomUnder(t, property, declaration).said, declaration)
+	}
 }
 
 // randomDrawn is what a declaration of a random() gives an element: its styles,
