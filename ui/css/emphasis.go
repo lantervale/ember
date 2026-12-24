@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 const (
@@ -37,23 +38,23 @@ var (
 )
 
 // readEmphasisStyle reads filled or open, and a shape, either first.
-func readEmphasisStyle(v []Component) (emphasisMarks, error) {
-	var marks emphasisMarks
+func readEmphasisStyle(v []Component) (values.EmphasisMarks, error) {
+	var marks values.EmphasisMarks
 	for _, c := range v {
 		word := lowerWord(c)
 		switch {
 		case c.Kind != Ident:
-			return emphasisMarks{}, errEmphasisStyle
+			return values.EmphasisMarks{}, errEmphasisStyle
 		case (word == kwFilled || word == kwOpen) && marks.Fill == "":
 			marks.Fill = word
 		case slices.Contains(emphasisShapes, word) && marks.Shape == "":
 			marks.Shape = word
 		default:
-			return emphasisMarks{}, errEmphasisStyle
+			return values.EmphasisMarks{}, errEmphasisStyle
 		}
 	}
 	if len(v) == 0 {
-		return emphasisMarks{}, errEmphasisStyle
+		return values.EmphasisMarks{}, errEmphasisStyle
 	}
 
 	return marks, nil
