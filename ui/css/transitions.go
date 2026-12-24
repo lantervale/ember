@@ -47,7 +47,7 @@ type Transitions struct {
 	// values (cascaded), and setUps keeps them, for as long as neither
 	// the tree nor what t holds changes (changes, touch).
 	inspected int
-	setUps    map[*dom.Node]*setUp
+	setUps    map[*dom.Node]*inspectedElement
 	setUpAt   [2]uint64
 	changes   uint64
 	overlay   bool
