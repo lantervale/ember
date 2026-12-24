@@ -25,7 +25,7 @@ func imageAt(t *testing.T, property, to string, at float64) string {
 		{Offset: 0, Declarations: property + ": url(a.png)"},
 		{Offset: 1, Declarations: property + ": " + to},
 	}
-	timing := ui.Timing{Duration: 100, Iterations: 1, Fill: "both", Easing: "linear"}
+	timing := css.ScriptTiming{Duration: 100, Iterations: 1, Fill: "both", Easing: "linear"}
 
 	animation := css.Animate(doc, card, frames, timing)
 	animation.Seek(at, true)

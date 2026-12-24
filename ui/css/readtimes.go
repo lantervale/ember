@@ -100,15 +100,23 @@ func readEasing(c Component) (computed.Easing, bool) {
 	return stepped, true
 }
 
-// easingOf is the timing function text writes, ease where it writes none.
+// easingOf is the timing function text writes, ease where it writes none
+// or one that is not read.
 func easingOf(text string) computed.Easing {
-	written := items(componentsOf(text))
-	if len(written) != 1 {
-		return computed.Easing{}
-	}
-	easing, _ := readEasing(written[0])
+	easing, _ := readEasingText(text)
 
 	return easing
+}
+
+// readEasingText reads the timing function text writes, false for none or
+// one that is not read.
+func readEasingText(text string) (computed.Easing, bool) {
+	written := items(componentsOf(text))
+	if len(written) != 1 {
+		return computed.Easing{}, false
+	}
+
+	return readEasing(written[0])
 }
 
 // readTransitionTarget reads what one entry of transition-property names, a

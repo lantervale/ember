@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/lantervale/ember/world"
 	"github.com/stretchr/testify/assert"
 )
@@ -153,11 +154,11 @@ func fading(t testing.TB) (*platform.Window, *world.World) {
 	w := ember.New().AddEntities(win)
 	win.Input().SetMouse(geom.V2(390, 290))
 	w.RunFrames(2)
-	frames := []Keyframe{
-		{Offset: 0, Declarations: "opacity: 0.8"},
-		{Offset: 1, Declarations: "opacity: 0"},
+	frames := []style.Keyframe{
+		style.Frame(0, style.Opacity(0.8)),
+		style.Frame(1, style.Opacity(0)),
 	}
-	anim := doc.Animate(sq, frames, Timing{Duration: 1, Iterations: 1})
+	anim := doc.Animate(sq, frames, style.Timing{Duration: 1, Iterations: 1})
 	for i := range 4 {
 		anim.Seek(float64(i)/60, true)
 		w.RunFrames(1)
