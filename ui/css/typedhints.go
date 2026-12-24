@@ -120,9 +120,11 @@ func hintCarrier(from rules.HintCarrier, n *dom.Node) *dom.Node {
 		return dom.DimensionSource(n)
 	case rules.TableAttributes:
 		return tableOf(n)
-	default:
+	case rules.OwnAttributes:
 		return n
 	}
+
+	return n
 }
 
 // tableOf is the table a cell, a row, a row group, a column or a column group
