@@ -6,8 +6,6 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-const propObjectViewBox = "object-view-box"
-
 // viewBoxKinds are the functions object-view-box takes, by name.
 //
 //nolint:gochecknoglobals // lookup table

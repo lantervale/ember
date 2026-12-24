@@ -6,12 +6,6 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-const (
-	propContainIntrinsicWidth  = "contain-intrinsic-width"
-	propContainIntrinsicHeight = "contain-intrinsic-height"
-	shortContainIntrinsic      = "contain-intrinsic-size"
-)
-
 //nolint:gochecknoglobals // a grammar term, built once
 var intrinsicLength = dimTerm(nonNegative)
 

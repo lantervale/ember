@@ -1,18 +1,16 @@
 package ui
 
 import (
-	"fmt"
-	"strconv"
-	"strings"
-
-	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/inputfeed"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/textedit"
+	"github.com/lantervale/ember/internal/values"
 	"github.com/lantervale/ember/ui/control"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // A press inside the selection drags its text, as Chrome (decision 0222):
@@ -182,8 +180,7 @@ func (d *Document) textDragPointer(in *input.State, at geom.Vec2) bool {
 		d.showGhost()
 	}
 	if g.ghost != nil {
-		setStyleVar(g.ghost, "left", px(at.X-g.grab.X))
-		setStyleVar(g.ghost, "top", px(at.Y-g.grab.Y))
+		styleAt(g.ghost, at.X-g.grab.X, at.Y-g.grab.Y)
 	}
 	g.over, g.overAt = nil, 0
 	for _, n := range d.hovered {
@@ -272,11 +269,9 @@ func (d *Document) showGhost() {
 	b := Div(Class("ember-drag-image"), Attr("aria-hidden", "true"))
 	b.SetText(g.text)
 	if st := dom.Data(src).Style; st != nil {
-		setStyleVar(b, "font", fontShorthand(st.Font))
-		setStyleVar(b, "color", rgba(st.Color))
+		rules.SetStyled(b, inkOf(st)...)
 	}
-	setStyleVar(b, "left", px(g.from.X-g.grab.X))
-	setStyleVar(b, "top", px(g.from.Y-g.grab.Y))
+	styleAt(b, g.from.X-g.grab.X, g.from.Y-g.grab.Y)
 	g.ghost = b
 	d.html.Append(b)
 }
@@ -360,38 +355,32 @@ func smartDelete(r []rune, from, end int) (int, int) {
 	return from, end
 }
 
-// fontShorthand is f as the font shorthand writes it.
-func fontShorthand(f computed.Font) string {
-	var b strings.Builder
-	if f.Italic {
-		b.WriteString("italic ")
+// inkOf is the font and the colour st draws text in, as settings.
+func inkOf(st *computed.Computed) []rules.Setting {
+	font := st.Font
+	slant := style.FontStyleNormal
+	if font.Italic {
+		slant = style.FontStyleItalic
 	}
-	fmt.Fprintf(&b, "%g %s", f.Weight, px(f.Size))
-	for i, entry := range f.Family {
-		sep := ", "
-		if i == 0 {
-			sep = " "
-		}
-		family, quoted := computed.FamilyName(entry)
-		if quoted || !genericFamily(family) {
-			family = strconv.Quote(family)
-		}
-		b.WriteString(sep + family)
+	weight := style.FontWeightKind{
+		Kind:   values.WeightNumber,
+		Number: font.Weight,
 	}
-	return b.String()
-}
 
-// rgba is c as CSS writes it.
-func rgba(c color.Color) string {
-	v := c.SRGB()
-	return fmt.Sprintf("rgb(%g %g %g / %g)", v[0]*255, v[1]*255, v[2]*255, c.A)
-}
-
-func genericFamily(name string) bool {
-	switch name {
-	case "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui", "math", "emoji", "fangsong",
-		"ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded":
-		return true
+	channels := st.Color.SRGB()
+	ink := style.AnyColor{
+		Kind: values.ColourPlain,
+		Plain: values.Colour{
+			Ch:    [3]float64{float64(channels[0]), float64(channels[1]), float64(channels[2])},
+			Alpha: float64(st.Color.A),
+		},
 	}
-	return false
+
+	return []rules.Setting{
+		style.FontFamily(font.Family),
+		style.FontSize(sizeOf(font.Size)),
+		style.FontWeight(weight),
+		style.FontStyle(slant),
+		style.Color(ink),
+	}
 }

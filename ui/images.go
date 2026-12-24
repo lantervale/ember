@@ -16,18 +16,14 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/internal/agent"
 	"github.com/lantervale/ember/ui/internal/animated"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/exif"
 )
 
-// imageBytes is the file url names: one of the default sheet's pictures,
-// else a path in the stylesheets' file systems, the last added first.
+// imageBytes is the file url names, a path in the stylesheets' file systems,
+// the last added first.
 func (d *Document) imageBytes(url string) ([]byte, bool) {
-	if b, ok := agent.Pictures()[url]; ok {
-		return b, true
-	}
 	for i := len(d.files) - 1; i >= 0; i-- {
 		if b, err := fs.ReadFile(d.files[i], url); err == nil {
 			return b, true

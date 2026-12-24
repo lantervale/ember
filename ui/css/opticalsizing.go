@@ -3,8 +3,6 @@ package css
 
 import "github.com/lantervale/ember/internal/computed"
 
-const propOpticalSizing = "font-optical-sizing"
-
 var _ = writes(propOpticalSizing, opticalSizingText, always)
 
 func opticalSizingText(s *computed.Computed) string {

@@ -32,6 +32,10 @@ type Language interface {
 	// WrappedTextStyle is the style of the span a copy puts round a text
 	// standing beside the highest node written: wrapping, shown inline.
 	WrappedTextStyle(wrapping any) string
+	// Redeclared is the text of a style attribute with property set to
+	// value, as a script's style.setProperty: in place of its first
+	// declaration, else at the end; false where no language reads the text.
+	Redeclared(text, property, value string) (string, bool)
 }
 
 // Copied is an element a copy writes the style attribute of: the element,
@@ -97,4 +101,8 @@ func (none) CopiedStyle(Copied) string {
 
 func (none) WrappedTextStyle(any) string {
 	return ""
+}
+
+func (none) Redeclared(string, string, string) (string, bool) {
+	return "", false
 }

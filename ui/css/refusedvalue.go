@@ -365,7 +365,6 @@ func refusedShadow(property string) func(specifiedShadow) bool {
 }
 
 const (
-	propTextShadow = "text-shadow"
 	// textShadowLengths is how many distances a text's shadow has at most:
 	// across, down and its blur.
 	textShadowLengths = 3

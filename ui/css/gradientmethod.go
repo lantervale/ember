@@ -14,11 +14,6 @@ var (
 	_ = specifiedForm(propMaskImage, specifiedImages)
 )
 
-const (
-	propBackgroundImage = "background-image"
-	propMaskImage       = "mask-image"
-)
-
 // isRectangularSpace and isPolarSpace report what space name a gradient
 // interpolates in, color-mix()'s own: the polar ones take a hue method.
 func isRectangularSpace(name string) bool {

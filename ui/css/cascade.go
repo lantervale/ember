@@ -436,6 +436,8 @@ type matcher struct {
 	// an img's width and height: the author's, under every rule of the
 	// sheets.
 	hints []*Declaration
+	// own is the list of matchedFor of what the element alone is given.
+	own []*Declaration
 	// part is the state of the scrollbar part being matched: a selector
 	// asking for states it is not in holds nothing.
 	part selectors.PartState
@@ -460,9 +462,6 @@ func (m *matcher) matched(e *dom.Node, sheets []*Sheet, inline []Declaration) []
 // matchedFor is matched for the element's pseudo-element pseudo ("" for the element
 // itself); a pseudo-element takes no inline declarations.
 func (m *matcher) matchedFor(e *dom.Node, sheets []*Sheet, inline []Declaration, pseudo string) []applied {
-	if pseudo != "" {
-		inline = nil
-	}
 	if m.best == nil {
 		m.best = map[int]ranked{}
 	}
@@ -515,10 +514,12 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*Sheet, inline []Declaration,
 			}
 		}
 	}
-	for i := range inline {
-		d := &inline[i]
-		m.out = append(m.out, applied{decl: d, level: levelOf(false, d.Important()), inline: true, order: order})
-		order++
+	if pseudo == "" {
+		m.own = appendOwn(m.own[:0], e, inline)
+		for _, d := range m.own {
+			m.out = append(m.out, applied{decl: d, level: levelOf(false, d.Important()), inline: true, order: order})
+			order++
+		}
 	}
 	slices.SortStableFunc(m.out, func(a, b applied) int {
 		switch {
@@ -530,6 +531,26 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*Sheet, inline []Declaration,
 		return 0
 	})
 	return m.out
+}
+
+// appendOwn adds to list the declarations n alone is given, those of its style
+// attribute (text) and the typed ones (rules.Styled), the block written last
+// after the other.
+func appendOwn(list []*Declaration, n *dom.Node, text []Declaration) []*Declaration {
+	typed := rules.Styled(n)
+	textLast := dom.Data(n).TextLast
+
+	if textLast {
+		list = append(list, typed...)
+	}
+	for i := range text {
+		list = append(list, &text[i])
+	}
+	if !textLast {
+		list = append(list, typed...)
+	}
+
+	return list
 }
 
 // try keeps, for each rule of s with a selector among es matching e, its

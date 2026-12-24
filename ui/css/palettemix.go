@@ -11,9 +11,8 @@ import (
 )
 
 const (
-	propFontPalette = "font-palette"
-	fnPaletteMix    = "palette-mix"
-	nameXYZD65      = "xyz-d65"
+	fnPaletteMix = "palette-mix"
+	nameXYZD65   = "xyz-d65"
 )
 
 var (

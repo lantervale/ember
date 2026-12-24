@@ -8,17 +8,7 @@ import (
 )
 
 const (
-	propSnapType             = "scroll-snap-type"
-	propSnapAlign            = "scroll-snap-align"
-	propSnapStop             = "scroll-snap-stop"
-	propScrollBehavior       = "scroll-behavior"
-	propOverscrollX          = "overscroll-behavior-x"
-	propOverscrollY          = "overscroll-behavior-y"
-	shortScrollPaddingInline = "scroll-padding-inline"
-	shortScrollMarginInline  = "scroll-margin-inline"
-	shortScrollPaddingBlock  = "scroll-padding-block"
-	shortScrollMarginBlock   = "scroll-margin-block"
-	kwContain                = "contain"
+	kwContain = "contain"
 )
 
 //nolint:gochecknoglobals // lookup tables

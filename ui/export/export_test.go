@@ -12,12 +12,12 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/agent"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func written(t *testing.T, d *ui.Document, opts ...Option) string {
@@ -37,6 +37,16 @@ func TestWritesTheTreeWithItsAttributes(t *testing.T) {
 		`<body><div id="a" class="x y" style="width: 10px"><p>1 &lt; 2 &amp; &#34;q&#34;</p>`+
 			`<input type="text" value="v"></div></body>`)
 	assert.NotContains(t, got, "</input>")
+}
+
+func TestAPlacedWindowKeepsItsPlaceInThePage(t *testing.T) {
+	d := ui.NewDocument()
+	w := ui.Dialog(embercss.Style("color: red; left: 1px"))
+	d.Body().Append(w)
+
+	d.PlaceWindow(w, geom.V2(90, 40))
+
+	assert.Contains(t, written(t, d), `style="color: red; left: 1px; left: 90px; top: 40px"`)
 }
 
 func TestACarriageReturnIsWrittenAsAReference(t *testing.T) {
@@ -89,8 +99,22 @@ func TestControlsAreWrittenAsTheyAreNow(t *testing.T) {
 	assert.Contains(t, got, `<select><option>rectangle</option><option selected="">ellipse</option></select>`)
 }
 
+// selectArrowBase64 is the select's arrow as its default rule carries it, a
+// 10×6 PNG in base64; the tests use the same picture for their own files.
+const selectArrowBase64 = "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAGCAYAAAD68A/GAAAANElEQVR42mMIDQ39D8VJQMyAhp" +
+	"Ng8gxICtEVJyHLYQhA+RhiWHVjs4UBl1XoTsHpeHTPAQD28V0F+1IY0AAAAABJRU5ErkJggg=="
+
+// selectArrow is the arrow's PNG.
+func selectArrow(t *testing.T) []byte {
+	t.Helper()
+	png, err := base64.StdEncoding.DecodeString(selectArrowBase64)
+	require.NoError(t, err)
+
+	return png
+}
+
 func TestImagesTravelInThePageAsDataURLs(t *testing.T) {
-	png := agent.Pictures()["ember:select-arrow"]
+	png := selectArrow(t)
 	fsys := fstest.MapFS{
 		"ui/tool.css":      {Data: []byte(".panel { background-image: url(img/panel.png); }")},
 		"ui/img/panel.png": {Data: png},
@@ -100,8 +124,7 @@ func TestImagesTravelInThePageAsDataURLs(t *testing.T) {
 	got := written(t, d)
 	data := "url(data:image/png;base64," + base64.StdEncoding.EncodeToString(png) + ")"
 	assert.Contains(t, got, ".panel { background-image: "+data)
-	assert.Contains(t, got, "background-image: "+data, "the select's arrow")
-	assert.NotContains(t, got, "url(ember:")
+	assert.Contains(t, got, "data:image/png;base64,"+selectArrowBase64, "the select's arrow, as its rule carries it")
 	assert.Empty(t, d.Warnings())
 }
 
@@ -147,7 +170,7 @@ func TestTheTargetTheFocusWithinAndTheLanguageTravelForChrome(t *testing.T) {
 }
 
 func TestAnImgSourceTravelsAsADataURL(t *testing.T) {
-	png := agent.Pictures()["ember:select-arrow"]
+	png := selectArrow(t)
 	d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"s.css": {Data: []byte("")}, "tile.png": {Data: png}}, "s.css"))
 	d.Body().Append(ui.Img(ui.Attr("src", "tile.png")), ui.Img(ui.Attr("src", "missing.png")))
 	got := written(t, d)
@@ -156,7 +179,7 @@ func TestAnImgSourceTravelsAsADataURL(t *testing.T) {
 }
 
 func TestTheCandidatesOfASrcsetTravelAsDataURLs(t *testing.T) {
-	png := agent.Pictures()["ember:select-arrow"]
+	png := selectArrow(t)
 	d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"s.css": {Data: []byte("")}, "tile.png": {Data: png}}, "s.css"))
 	d.Body().Append(ui.Picture(
 		ui.Source(ui.Attr("srcset", "tile.png 2x, missing.png"), ui.Attr("media", "(min-width: 1px)")),

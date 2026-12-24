@@ -7,14 +7,11 @@ import (
 )
 
 const (
-	shortBackgroundPosition = "background-position"
-	propBackgroundPositionX = "background-position-x"
-	propBackgroundPositionY = "background-position-y"
-	kwXStart                = "x-start"
-	kwXEnd                  = "x-end"
-	kwYStart                = "y-start"
-	kwYEnd                  = "y-end"
-	kwCover                 = "cover"
+	kwXStart = "x-start"
+	kwXEnd   = "x-end"
+	kwYStart = "y-start"
+	kwYEnd   = "y-end"
+	kwCover  = "cover"
 )
 
 // isXSide and isYSide are the edges of background-position-x and -y:

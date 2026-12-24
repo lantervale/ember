@@ -1,6 +1,11 @@
 package css
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
+)
 
 // rangeQuery is a style() query that compares values, as if() and
 // @container read it: two or three sides, an operator between each pair,
@@ -199,18 +204,26 @@ func (r reader) rangeSide(side []Component) (Dim, bool) {
 	return sideDim(v, r.on.units(&d))
 }
 
-// rangeSide reads a side of a container's style query on the container.
-func (r *conditionReader) rangeSide(side []Component) (Dim, bool) {
+// Holds answers q on a container, for its custom properties vars and what its
+// lengths stand for, units: each side with its custom properties replaced,
+// read as one value.
+func (q *rangeQuery) Holds(vars computed.Customs, units *values.Units) bool {
 	lookup := func(name string) ([]Component, bool) {
-		v, ok := r.vars.Get(name)
+		v, ok := vars.Get(name)
 		if !ok {
 			return nil, false
 		}
+
 		return componentsOf(customValueText(v.Value)), true
 	}
-	v, ok := withCustomProperties(side, lookup)
-	if !ok {
-		return Dim{}, false
+	side := func(side []Component) (Dim, bool) {
+		v, ok := withCustomProperties(side, lookup)
+		if !ok {
+			return Dim{}, false
+		}
+
+		return sideDim(v, units)
 	}
-	return sideDim(v, r.lengthUnits())
+
+	return q.holds(side)
 }
