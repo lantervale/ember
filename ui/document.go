@@ -12,13 +12,13 @@ import (
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/assets"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/fonts"
@@ -116,7 +116,7 @@ type Document struct {
 	pageSheets pageSheets
 	trans      *cascade.Transitions
 	// registered are the custom properties RegisterProperty registered.
-	registered []css.PropertyDefinition
+	registered registeredProperties
 	emoji      *twod.EmojiSet
 	// clock is the World's real time at the last Draw, -1 before it.
 	clock float32
@@ -267,14 +267,6 @@ func BrowserSheets() DocumentOption {
 // browser does.
 func (d *Document) BrowserSheets() bool { return d.browserSheets }
 
-// parsing are the css options the Document reads a sheet with.
-func (d *Document) parsing(opts ...css.ParseOption) []css.ParseOption {
-	if d.browserSheets {
-		opts = append(opts, css.Browser())
-	}
-	return opts
-}
-
 // OverlayScrollbars draws every scrollbar of the Document over the
 // content it scrolls, in no room of its own, as macOS and phones draw
 // theirs: a box that scrolls keeps its whole width for its content,
@@ -320,17 +312,19 @@ func (d *Document) ScrollingViewport() bool { return d.scrollingViewport }
 // Warnings.
 func Stylesheet(fsys fs.FS, name string) DocumentOption {
 	return later(func(d *Document) {
-		s, warns, err := css.Load(fsys, name, d.parsing()...)
+		data, err := fs.ReadFile(fsys, name)
 		if err != nil {
-			d.warns = append(d.warns, err)
+			d.warns = append(d.warns, fmt.Errorf("css: %w", err))
 			return
 		}
+
+		reader := rules.CurrentReader()
+		text, encoding := reader.Decoded(data, "")
+		s, warns := reader.Sheet(name, text, rules.Reading{Browser: d.browserSheets})
 		for _, w := range warns {
 			d.warns = append(d.warns, w)
 		}
 		d.addFontFaces(s.FontFaces(), fsys)
-		data, _ := fs.ReadFile(fsys, name)
-		text, encoding := css.Decode(data, "")
 		d.authored = append(d.authored, &Sheet{doc: d, whole: s, src: text, name: name, fsys: fsys,
 			encoding: encoding})
 		d.resheet = true
@@ -385,11 +379,8 @@ func CSS(text string, opts ...SheetOption) DocumentOption {
 		o(&src)
 	}
 	return later(func(d *Document) {
-		var parse []css.ParseOption
-		if src.from != "" {
-			parse = append(parse, css.From(src.from))
-		}
-		s, warns := css.Parse(sheetName, text, d.parsing(parse...)...)
+		how := rules.Reading{From: src.from, Browser: d.browserSheets}
+		s, warns := rules.CurrentReader().Sheet(sheetName, text, how)
 		for _, w := range warns {
 			d.warns = append(d.warns, w)
 		}
@@ -416,7 +407,7 @@ func (d *Document) ByID(id string) *Node {
 // Sheets are the document's stylesheets as the cascade reads them, in
 // order, after css.Default: those not disabled, one changed since the
 // Document was made as it now stands.
-func (d *Document) Sheets() []*css.Sheet {
+func (d *Document) Sheets() []*rules.Sheet {
 	d.take()
 	return d.sheets
 }
@@ -726,7 +717,7 @@ func init() {
 	}
 	assets.Tree = func(d any) *box.Tree { return docOf(d).tree }
 	assets.Viewport = func(d any) geom.Vec2 { return docOf(d).laidAt }
-	assets.Medium = func(d any) css.Media { return docOf(d).medium() }
+	assets.Medium = func(d any) conditions.Media { return docOf(d).medium() }
 	assets.Path = func(doc any, n *dom.Node) string {
 		leaf := docOf(doc).leaf(n)
 		if leaf == "" {
@@ -1063,7 +1054,7 @@ func (d *Document) reanchored(size geom.Vec2) bool {
 // a placement leaves as it was; any other move paints again, and one
 // that brings new pictures or a scroll-driven query into view lays the
 // page out again.
-func (d *Document) refresh(size geom.Vec2, media css.Media) {
+func (d *Document) refresh(size geom.Vec2, media conditions.Media) {
 	moved, _ := layout.Refresh(d.tree, d.html)
 	viewportScrolled, scrollerMoved, shifted := layout.Settle(d.tree)
 	moved = moved || d.scrolled || viewportScrolled || len(shifted) > 0

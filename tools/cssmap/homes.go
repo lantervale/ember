@@ -87,7 +87,8 @@ func filesOf() map[cut.Home]string {
 			parsescope pseudoselector languageprop languageprops elementunits imagelanguage lateshorthand layerslanguage
 			readborders readimagerepeat readrest valuelength words declaredtokens refusedtext ruletext
 			latewhole backgrounddeclared bordershorthand computedvalue matched scripttext customvalue inheritedcustoms
-			properties registeredmove outlineshorthand cycles positiontry property sizes customtokens`,
+			properties registeredmove outlineshorthand cycles positiontry property sizes customtokens
+			sheetreader`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `engine sheet`,
 	}

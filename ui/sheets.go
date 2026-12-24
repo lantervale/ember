@@ -9,7 +9,6 @@ import (
 
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
-	"github.com/lantervale/ember/ui/css"
 )
 
 // Sheet is one stylesheet of a Document, there to be changed while the
@@ -116,7 +115,7 @@ func (s *Sheet) Replace(text string) {
 	}
 	key := sheetKey{text: text, from: s.from, browser: s.doc.browserSheets}
 	whole, warns := parsedSheets.read(key, func() (*rules.Sheet, []rules.Warning) {
-		return css.Parse(s.name, text, s.parsing()...)
+		return rules.CurrentReader().Sheet(s.name, text, s.reading())
 	})
 	s.take(whole, warns, text)
 }
@@ -163,8 +162,9 @@ func (s *Sheet) Text() string {
 func (s *Sheet) Rules() []string {
 	s.byRule()
 	out := make([]string, len(s.rules))
+	reader := rules.CurrentReader()
 	for i, r := range s.rules {
-		out[i] = css.RuleWritten(r)
+		out[i] = reader.Written(r)
 	}
 	return out
 }
@@ -176,7 +176,7 @@ func (s *Sheet) Rule(i int) string {
 	if i < 0 || i >= len(s.rules) {
 		return ""
 	}
-	return css.RuleWritten(s.rules[i])
+	return rules.CurrentReader().Written(s.rules[i])
 }
 
 // ErrNoRule is the error of InsertRule and DeleteRule for a place that
@@ -197,12 +197,13 @@ func (s *Sheet) InsertRule(i int, text string) error {
 	if i < 0 || i > len(s.rules) {
 		return fmt.Errorf("%w: %d of %d", ErrNoRule, i, len(s.rules))
 	}
-	parts, warns := css.ParseRules(s.name, text, s.parsing()...)
+	reader := rules.CurrentReader()
+	parts, warns := reader.Rules(s.name, text, s.reading())
 	if trimmed := strings.TrimSpace(text); len(parts) != 1 || !strings.HasSuffix(trimmed, "}") &&
 		(!strings.HasPrefix(trimmed, "@") || !strings.HasSuffix(trimmed, ";")) {
 		return fmt.Errorf("ui: %q is not one rule", text)
 	}
-	if css.Refused(parts[0]) {
+	if reader.Refused(parts[0]) {
 		return fmt.Errorf("ui: the selector of %q is none", text)
 	}
 	for _, w := range warns {
@@ -231,21 +232,21 @@ func (s *Sheet) byRule() {
 	if s.split {
 		return
 	}
-	parts, _ := css.ParseRules(s.name, s.src, s.parsing()...)
-	s.rules = slices.DeleteFunc(parts, css.Refused)
+	reader := rules.CurrentReader()
+	parts, _ := reader.Rules(s.name, s.src, s.reading())
+	s.rules = slices.DeleteFunc(parts, reader.Refused)
 	s.split, s.whole = true, nil
 	s.read = nil
 }
 
-func (s *Sheet) parsing() []css.ParseOption {
-	var opts []css.ParseOption
-	if s.from != "" {
-		opts = append(opts, css.From(s.from))
-	}
+// reading is how the sheet's text is read.
+func (s *Sheet) reading() rules.Reading {
+	how := rules.Reading{From: s.from}
 	if s.doc != nil {
-		opts = s.doc.parsing(opts...)
+		how.Browser = s.doc.browserSheets
 	}
-	return opts
+
+	return how
 }
 
 // changed has the Document take its sheets again at the next frame.
@@ -268,7 +269,7 @@ func (s *Sheet) sheet() *rules.Sheet {
 			parts = []*rules.Sheet{s.whole}
 		}
 		var warns []rules.Warning
-		read, warns = css.Join(s.name, s.media, parts)
+		read, warns = rules.CurrentReader().Joined(s.name, s.media, parts)
 		for _, w := range warns {
 			s.doc.warn(w)
 		}
@@ -298,21 +299,3 @@ func (d *Document) take() {
 	d.takeFontFaces()
 	dom.Data(d.html).Dirty |= dom.DirtyStyle
 }
-
-// RegisterProperty registers a custom property as a page's
-// CSS.registerProperty does, over any @property rule of its name: its
-// values compute as its syntax's type, which transitions and animations
-// interpolate, and it inherits only as def says. A name registered so
-// before, or an invalid definition, is an error.
-func (d *Document) RegisterProperty(def css.PropertyDefinition) error {
-	if err := css.DefineProperty(d.trans, def); err != nil {
-		return err
-	}
-	d.registered = append(d.registered, def)
-	dom.Data(d.html).Dirty |= dom.DirtyStyle
-	return nil
-}
-
-// RegisteredProperties are the custom properties RegisterProperty
-// registered, in order.
-func (d *Document) RegisteredProperties() []css.PropertyDefinition { return slices.Clone(d.registered) }

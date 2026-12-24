@@ -4,8 +4,8 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/platform"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
 )
@@ -236,12 +236,12 @@ var initialFont = computed.Font{Family: []string{"sans-serif"}, Size: 16, Weight
 // medium is what the Document answers the media features that aren't
 // its viewport's with. The pointer is its window's, the outermost
 // Document's, and so is whether that window is inactive.
-func (d *Document) medium() css.Media {
+func (d *Document) medium() conditions.Media {
 	top := d
 	for top.framed != nil {
 		top = top.framed.host
 	}
-	m := css.Media{Dark: d.ColorScheme() == platform.AppearanceDark, ReducedMotion: d.ReducedMotion(),
+	m := conditions.Media{Dark: d.ColorScheme() == platform.AppearanceDark, ReducedMotion: d.ReducedMotion(),
 		ForcedColors: d.ForcedColors(), Touch: top.touch, TouchOnly: d.TouchOnly(), Font: d.fontUnits(d.initialFont),
 		Inactive: top.inactive}
 	if c := d.Contrast(); c != ContrastNoPreference {
