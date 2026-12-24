@@ -156,16 +156,16 @@ var engineProps = func() map[string]engineProp {
 			func(c *computed.Computed) *bool { return &c.ColumnSpanAll },
 			flips[bool](),
 		).engine(),
-		propColumnRuleWidth: ruleWidthList(columnRuleWidth, columnRuleWidths),
+		propColumnRuleWidth: ruleWidthList(computed.ColumnRuleWidth, computed.ColumnRuleWidths),
 		"column-rule-style": describedKeyword(
 			func(c *computed.Computed) *computed.BorderStyle { return &c.ColumnRuleStyle },
 		).engine(),
-		propColumnRuleColor: ruleColourList(computed.ColumnRuleCurrent, columnRuleColor, columnRuleColors),
-		propRowRuleWidth:    ruleWidthList(rowRuleWidth, rowRuleWidths),
+		propColumnRuleColor: ruleColourList(computed.ColumnRuleCurrent, computed.ColumnRuleColor, computed.ColumnRuleColors),
+		propRowRuleWidth:    ruleWidthList(computed.RowRuleWidth, computed.RowRuleWidths),
 		"row-rule-style": describedKeyword(
 			func(c *computed.Computed) *computed.BorderStyle { return &c.RowRuleStyle },
 		).engine(),
-		propRowRuleColor: ruleColourList(computed.RowRuleCurrent, rowRuleColor, rowRuleColors),
+		propRowRuleColor: ruleColourList(computed.RowRuleCurrent, computed.RowRuleColor, computed.RowRuleColors),
 		"column-rule-break": describedKeyword(
 			func(c *computed.Computed) *computed.RuleBreak { return &c.ColumnRuleBreak },
 		).engine(),
@@ -755,7 +755,7 @@ var engineProps = func() map[string]engineProp {
 	for i, side := range []string{"top", "right", "bottom", "left"} {
 		maps.Copy(m, borderSideProps(i, side))
 		m["border-"+side+"-color"] = describedCurrentColor(computed.BorderTopCurrent<<i,
-			func(c *computed.Computed) *color.Color { return sideOf(&c.BorderColor, i) }).engine().painted()
+			func(c *computed.Computed) *color.Color { return c.BorderColor.Side(i) }).engine().painted()
 	}
 	maps.Copy(m, borderImageProps())
 	maps.Copy(m, contentProps())
@@ -771,7 +771,7 @@ var engineProps = func() map[string]engineProp {
 	maps.Copy(m, snapProps())
 	maps.Copy(m, textWrapProps())
 	maps.Copy(m, timesProps())
-	for name, get := range insetLonghands {
+	for name, get := range computed.RuleInsetLonghands {
 		m[name] = ruleInsetField(get)
 	}
 	maps.Copy(m, cornerShapeProps())

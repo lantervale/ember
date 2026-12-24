@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+
+	"github.com/lantervale/ember/internal/values"
 )
 
 // checkClip takes auto or rect() of four edges, each a length or auto,
@@ -15,7 +17,7 @@ func checkClip(v []Component) error {
 }
 
 // readClipRectValue reads a clip value as its described entry does.
-func readClipRectValue(v []Component) (specifiedClipRect, bool) {
+func readClipRectValue(v []Component) (values.ClipRect, bool) {
 	r, err := readClipRect(v)
 
 	return r, err == nil

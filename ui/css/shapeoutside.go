@@ -2,6 +2,7 @@ package css
 
 import (
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 const (
@@ -29,7 +30,7 @@ func checkShapeOutside(v []Component) error {
 }
 
 // readShapeOutsideValue reads a shape-outside value as its described entry does.
-func readShapeOutsideValue(v []Component) (specifiedShape, bool) {
+func readShapeOutsideValue(v []Component) (values.Shape, bool) {
 	s, err := readShapeOutside(v)
 
 	return s, err == nil

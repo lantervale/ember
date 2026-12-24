@@ -21,7 +21,7 @@ import (
 // node and for an element not yet styled.
 func (d *Document) MatchedRules(n *Node) []css.Match {
 	d.take()
-	return css.Inspect(d.trans).Matched(n)
+	return css.Inspect(d.trans.Element(n)).Matched()
 }
 
 // ComputedStyle is every property of the element n after the cascade,
@@ -36,7 +36,7 @@ func (d *Document) MatchedRules(n *Node) []css.Match {
 // property, is seen at once, as a browser's getComputedStyle sees it.
 func (d *Document) ComputedStyle(n *Node) []css.Property {
 	d.restyleFor(n)
-	props := css.Inspect(d.trans).Computed(n)
+	props := css.Inspect(d.trans.Element(n)).Computed()
 	for i, p := range props {
 		if v, ok := d.resolvedValue(n, p.Name); ok {
 			props[i].Value = v
@@ -61,7 +61,7 @@ func (d *Document) ComputedValue(n *Node, name string) (string, bool) {
 	if v, ok := d.resolvedValue(n, name); ok {
 		return v, true
 	}
-	return css.Inspect(d.trans).ComputedValue(n, name)
+	return css.Inspect(d.trans.Element(n)).ComputedValue(name)
 }
 
 // ComputedValueBeforeLayout is ComputedValue as the cascade computes it,
@@ -70,7 +70,7 @@ func (d *Document) ComputedValue(n *Node, name string) (string, bool) {
 // percentage, as Typed OM's computedStyleMap reads them.
 func (d *Document) ComputedValueBeforeLayout(n *Node, name string) (string, bool) {
 	d.restyleFor(n)
-	return css.Inspect(d.trans).ComputedValue(n, name)
+	return css.Inspect(d.trans.Element(n)).ComputedValue(name)
 }
 
 // resolvedValue is the property name of n as layout resolves it, false
@@ -128,7 +128,7 @@ func (d *Document) resolvedTransform(n *Node) (string, bool) {
 // pseudo-element ui does not know, a shorthand and a custom property.
 func (d *Document) ComputedPseudoValue(n *Node, pseudo, name string) (string, bool) {
 	d.restyleFor(n)
-	return css.Inspect(d.trans).PseudoValue(n, pseudo, name)
+	return css.Inspect(d.trans.Element(n)).PseudoValue(pseudo, name)
 }
 
 // resolvedTracks is the used value of a laid out grid container's columns or rows; false

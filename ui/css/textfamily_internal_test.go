@@ -64,6 +64,9 @@ func TestCurrentcolorLeavesTheGlyphsToColor(t *testing.T) {
 	assert.False(t, own.TextFilled)
 	assert.Equal(t, red, own.TextFill, "the colour it had stays, unused")
 
+	unset := resolvedOn(t, Element{Parent: parent}, "-webkit-text-fill-color: initial")
+	assert.False(t, unset.TextFilled, "its initial value is currentcolor")
+
 	mixed := resolvedOn(t, Element{Parent: parent},
 		"color: #0f0; -webkit-text-fill-color: light-dark(currentcolor, red)")
 	assert.True(t, mixed.TextFilled, "a function of currentcolor is a colour of its own")

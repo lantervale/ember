@@ -6,11 +6,12 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // readShapeFunction reads shape()'s arguments into s: from a position,
 // then its commands, all split by commas.
-func readShapeFunction(s *specifiedShape, args []Component) error {
+func readShapeFunction(s *values.Shape, args []Component) error {
 	parts := splitOn(args, func(c Component) bool { return c.Kind == Comma })
 	if len(parts) < 2 {
 		return errors.New("shape() needs a start and a command")
@@ -41,8 +42,8 @@ func readShapeFunction(s *specifiedShape, args []Component) error {
 
 // readShapeCommand reads one command of shape(): its name, to or by,
 // where it goes, then what the command takes after it.
-func readShapeCommand(v []Component) (specifiedCommand, error) {
-	var cmd specifiedCommand
+func readShapeCommand(v []Component) (values.Command, error) {
+	var cmd values.Command
 	if len(v) == 0 {
 		return cmd, errors.New("an empty shape command")
 	}
@@ -106,7 +107,7 @@ func readShapePoint(v []Component, by bool) ([2]specifiedLength, error) {
 
 // readLineTarget reads where an hline or a vline goes: a length, or to an
 // edge of the box by its keyword.
-func readLineTarget(cmd *specifiedCommand, v []Component) error {
+func readLineTarget(cmd *values.Command, v []Component) error {
 	if len(v) != 1 {
 		return errors.New("a line along an axis takes one length")
 	}
@@ -127,7 +128,7 @@ func readLineTarget(cmd *specifiedCommand, v []Component) error {
 
 // readCurve reads a curve's or a smooth's end, then its control points
 // after with, split by a slash.
-func readCurve(cmd *specifiedCommand, v []Component) error {
+func readCurve(cmd *values.Command, v []Component) error {
 	end := len(v)
 	for i, c := range v {
 		if isWord(c, "with") {
@@ -170,8 +171,8 @@ func readCurve(cmd *specifiedCommand, v []Component) error {
 // origin, or a position from the box's top-left; the command's own
 // anchor, start for one by an offset and origin for one to a point, is
 // its default.
-func readShapeControl(v []Component, by bool) (specifiedControl, error) {
-	var control specifiedControl
+func readShapeControl(v []Component, by bool) (values.Control, error) {
+	var control values.Control
 	ownAnchor := computed.ControlFromOrigin
 	if by {
 		ownAnchor = computed.ControlFromStart
@@ -201,7 +202,7 @@ func readShapeControl(v []Component, by bool) (specifiedControl, error) {
 
 // readArc reads an arc's end, then after of its radii and, in any order,
 // its direction, its size and its rotation.
-func readArc(cmd *specifiedCommand, v []Component) error {
+func readArc(cmd *values.Command, v []Component) error {
 	of := -1
 	for i, c := range v {
 		if isWord(c, "of") {
@@ -233,7 +234,7 @@ func readArc(cmd *specifiedCommand, v []Component) error {
 	return readArcFlags(cmd, rest[radii:])
 }
 
-func readArcFlags(cmd *specifiedCommand, v []Component) error {
+func readArcFlags(cmd *values.Command, v []Component) error {
 	turned, sized, rotated := false, false, false
 	for i := 0; i < len(v); i++ {
 		c := v[i]

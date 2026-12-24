@@ -503,13 +503,18 @@ func shadowsDeclared(shadows []specifiedShadow) string {
 	return strings.Join(written, ", ")
 }
 
-// shadowDeclared is one shadow: inset, its lengths, then its colour, which goes
-// unsaid when it is currentcolor.
+// shadowDeclared is one shadow as Chrome orders it: its colour, unsaid when it is
+// currentcolor, its lengths, then inset.
 func shadowDeclared(s specifiedShadow) string {
 	var parts []string
-	if s.Inset {
-		parts = append(parts, kwInset)
+	if s.Colour.Kind != colourCurrent {
+		colour := colourDeclared(s.Colour)
+		if colour == "" {
+			return ""
+		}
+		parts = append(parts, colour)
 	}
+
 	for _, length := range s.Lengths {
 		text := sizeDeclared(length)
 		if text == "" {
@@ -518,14 +523,9 @@ func shadowDeclared(s specifiedShadow) string {
 		parts = append(parts, text)
 	}
 
-	if s.Colour.Kind == colourCurrent {
-		return strings.Join(parts, " ")
+	if s.Inset {
+		parts = append(parts, kwInset)
 	}
-	colour := colourDeclared(s.Colour)
-	if colour == "" {
-		return ""
-	}
-	parts = append(parts, colour)
 
 	return strings.Join(parts, " ")
 }

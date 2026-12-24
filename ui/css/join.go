@@ -238,3 +238,16 @@ func keyframesWithin(ks []rules.SheetKeyframes, outer []int, base int) []rules.S
 
 	return out
 }
+
+// counterStylesWithin is keyframesWithin for @counter-style rules.
+func counterStylesWithin(styles []rules.SheetCounterStyle, outer []int, base int) []rules.SheetCounterStyle {
+	out := make([]rules.SheetCounterStyle, len(styles))
+	for i, r := range styles {
+		r.Media = append(slices.Clone(outer), r.Media...)
+		for j := len(outer); j < len(r.Media); j++ {
+			r.Media[j] += base
+		}
+		out[i] = r
+	}
+	return out
+}

@@ -18,7 +18,7 @@ func TestBackgroundPositionComputesByAxis(t *testing.T) {
 	} {
 		tr, _, d, _ := animationPage(t, "div { "+c.css+" }")
 
-		got, _ := Inspect(tr).ComputedValue(d, c.name)
+		got, _ := Inspect(tr.Element(d)).ComputedValue(c.name)
 
 		assert.Equal(t, c.want, got, c.css)
 	}
@@ -37,7 +37,7 @@ func TestBackgroundSizeComputesToBothSides(t *testing.T) {
 	} {
 		tr, _, d, _ := animationPage(t, "div { background-size: "+c.value+" }")
 
-		got, _ := Inspect(tr).ComputedValue(d, "background-size")
+		got, _ := Inspect(tr.Element(d)).ComputedValue("background-size")
 
 		assert.Equal(t, c.want, got, c.value)
 	}
@@ -48,7 +48,7 @@ func TestBackgroundPositionXInterpolatesToAnEdge(t *testing.T) {
 	from { background-position-x: 0% } to { background-position-x: right } }
 div { animation: k 2s linear -1s paused }`)
 
-	got, _ := Inspect(tr).ComputedValue(d, propBackgroundPositionX)
+	got, _ := Inspect(tr.Element(d)).ComputedValue(propBackgroundPositionX)
 
 	assert.Equal(t, "50%", got)
 }

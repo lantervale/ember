@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/internal/agent"
 )
 
@@ -21,14 +22,25 @@ func BrowserDefault() string { return agentText(agent.BrowserDefault()) }
 func agentText(runs ...[]agent.Part) string {
 	var b strings.Builder
 	for _, part := range slices.Concat(runs...) {
-		b.WriteString(part.Text)
-		for _, r := range part.Rules {
-			text, err := RuleText(r)
-			if err != nil {
-				panic(fmt.Sprint("css: the user-agent sheet: ", err))
-			}
-			b.WriteString(text + "\n")
+		text := rulesText(part.Rules)
+		if part.Media != nil {
+			text = "@media " + part.Media.Written() + " {\n" + text + "}\n"
 		}
+		b.WriteString(text)
+	}
+
+	return b.String()
+}
+
+// rulesText is rules as CSS, each on a line of its own.
+func rulesText(all []rules.Rule) string {
+	var b strings.Builder
+	for _, r := range all {
+		text, err := RuleText(r)
+		if err != nil {
+			panic(fmt.Sprint("css: the user-agent sheet: ", err))
+		}
+		b.WriteString(text + "\n")
 	}
 
 	return b.String()

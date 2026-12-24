@@ -34,9 +34,7 @@ func TestATemplateIsReadWithNothingOfTheElement(t *testing.T) {
 	}, subgrid)
 }
 
-// What the table's entries read at parse and place on the element is what their
-// set gives, and a child inherits it whole.
-func TestATemplatePlacedIsTheTemplateSet(t *testing.T) {
+func TestATemplateIsResolvedOnTheElementAndInheritedWhole(t *testing.T) {
 	t.Parallel()
 	fields := map[string]templateField{
 		"grid-template-columns": func(c *computed.Computed) (*[]computed.TrackRepeat, *bool) {
@@ -46,48 +44,47 @@ func TestATemplatePlacedIsTheTemplateSet(t *testing.T) {
 			return &c.OwnGrid().Rows, &c.OwnGrid().Subgrid.Height
 		},
 	}
-	values := []string{
-		"none", "1fr 2em", "minmax(10%, 3em) auto", "[a] repeat(auto-fill, [b] 2em) [c]", "subgrid",
-		"subgrid [a b] [c]",
+	once := func(least, most computed.Length) computed.TrackRepeat {
+		return computed.TrackRepeat{
+			Count:  1,
+			Tracks: []computed.Track{{Min: least, Max: most}},
+		}
+	}
+	share := computed.Length{Kind: computed.Fr, Px: 1}
+	twoEm := computed.Px(20)
+
+	forms := map[string]computedTemplate{
+		"none":    {},
+		"1fr 2em": {tracks: []computed.TrackRepeat{once(share, share), once(twoEm, twoEm)}},
+		"minmax(10%, 3em) auto": {tracks: []computed.TrackRepeat{
+			once(percentLength(10), computed.Px(30)),
+			once(computed.Length{}, computed.Length{}),
+		}},
+		"[a] repeat(auto-fill, [b] 2em) [c]": {tracks: []computed.TrackRepeat{{
+			Count:    computed.AutoFill,
+			Repeated: true,
+			Tracks:   []computed.Track{{Min: twoEm, Max: twoEm}},
+			Names:    [][]string{{"b"}, nil},
+			Before:   []string{"a"},
+			After:    []string{"c"},
+		}}},
+		"subgrid": {subgrid: true},
+		"subgrid [a b] [c]": {
+			subgrid: true,
+			tracks: []computed.TrackRepeat{
+				{Count: 1, Names: [][]string{{"a", "b"}}},
+				{Count: 1, Names: [][]string{{"c"}}},
+			},
+		},
 	}
 
 	for name, field := range fields {
-		p := bothHalves[name]
-		require.NotNil(t, p.read, "%s is read once, at parse", name)
-		for _, value := range values {
-			written := namesValue(t, name+": "+value)
-			set := &ctx{c: computed.Blank(), em: 10}
-			p.readAndPlace(set, written)
+		require.NotNil(t, languageProps[name].read, "%s is read once, at parse", name)
+		for value, want := range forms {
+			style := resolvedOn(t, Element{}, "font-size: 10px; "+name+": "+value)
 
-			specified, ok := p.read(written)
-			require.True(t, ok, "%s: %s", name, value)
-			placed := &ctx{c: computed.Blank(), em: 10}
-			p.place(placed, specified)
-			child := computed.Blank()
-			p.inherit(child, placed.c)
-
-			assert.Equal(t, field.of(set.c), field.of(placed.c), "%s: %s", name, value)
-			assert.Equal(t, field.of(placed.c), field.of(child), "%s: %s", name, value)
+			assert.Equal(t, want, field.of(style), "%s: %s", name, value)
+			assert.Equal(t, want, field.of(inheriting(t, style, name)), "%s: %s, inherited", name, value)
 		}
 	}
-}
-
-func TestASubgridFlipsWhereTracksInterpolate(t *testing.T) {
-	t.Parallel()
-	p := bothHalves["grid-template-columns"]
-	styled := func(value string) *computed.Computed {
-		x := &ctx{c: computed.Blank(), em: 10}
-		p.readAndPlace(x, namesValue(t, "grid-template-columns: "+value))
-
-		return x.c
-	}
-	narrow, wide, subgrid := styled("10px"), styled("30px"), styled("subgrid")
-	moving := computed.Blank()
-
-	assert.True(t, p.anim.lerp(moving, narrow, wide, 0.5))
-	assert.Equal(t, float32(20), moving.OwnGrid().Columns[0].Tracks[0].Min.Px)
-	assert.False(t, p.anim.lerp(moving, narrow, subgrid, 0.5))
-	assert.False(t, p.anim.add(moving, subgrid, wide, false))
-	assert.True(t, p.anim.equal(subgrid, styled("subgrid")))
-	assert.False(t, p.anim.equal(subgrid, styled("none")))
 }

@@ -1,7 +1,5 @@
 package css
 
-import "github.com/lantervale/ember/internal/computed"
-
 // longhandHalves is a longhand's two halves together, as a declaration's text
 // goes through both.
 type longhandHalves struct {
@@ -24,17 +22,4 @@ var bothHalves = func() map[string]longhandHalves {
 // met is a longhand of its own, its engine's half and its language's.
 func met(engine engineProp, language languageProp) longhandHalves {
 	return longhandHalves{engine, language}
-}
-
-func (p longhandHalves) readAndPlace(x *ctx, v []Component) {
-	specified, _ := p.read(v)
-	p.place(x, specified)
-}
-
-func (p longhandHalves) writtenMoving(c *computed.Computed) string {
-	if p.value == nil {
-		return ""
-	}
-
-	return p.moving(p.value(c))
 }

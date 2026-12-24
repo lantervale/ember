@@ -126,7 +126,7 @@ func TestAValueIsWrittenByItsType(t *testing.T) {
 	tests := map[string]string{
 		"text-shadow: none":    "none",
 		"text-shadow: 1px 2em": "1px 2em",
-		"box-shadow: red 1px 2px 3px 4px inset, 0 0 currentcolor": "inset 1px 2px 3px 4px red, 0px 0px",
+		"box-shadow: red 1px 2px 3px 4px inset, 0 0 currentcolor": "red 1px 2px 3px 4px inset, 0px 0px",
 		"align-items: first baseline":                             "baseline",
 		"align-self: safe self-end":                               "safe self-end",
 		"justify-self: left":                                      "left",

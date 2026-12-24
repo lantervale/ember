@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 const (
@@ -32,7 +33,7 @@ func checkOffsetPath(v []Component) error {
 }
 
 // readOffsetPathValue reads an offset-path value as its described entry does.
-func readOffsetPathValue(v []Component) (specifiedOffsetPath, bool) {
+func readOffsetPathValue(v []Component) (values.OffsetPath, bool) {
 	p, err := readOffsetPath(v)
 
 	return p, err == nil
@@ -78,7 +79,7 @@ func checkOffsetRotate(v []Component) error {
 }
 
 // readOffsetRotateValue reads an offset-rotate value as its described entry does.
-func readOffsetRotateValue(v []Component) (specifiedOffsetRotation, bool) {
+func readOffsetRotateValue(v []Component) (values.OffsetRotation, bool) {
 	r, err := readOffsetRotate(v)
 
 	return r, err == nil

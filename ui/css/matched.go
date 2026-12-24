@@ -5,18 +5,17 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 )
 
-// Inspector reads back what the last Compute of a Transitions gave an element, as
-// CSS text: what devtools shows and getComputedStyle answers.
+// Inspector reads back what the last Compute gave an element, as CSS text: what
+// devtools shows and getComputedStyle answers.
 type Inspector struct {
-	t *Transitions
+	of StyledElement
 }
 
-// Inspect is the Inspector of t.
-func Inspect(t *Transitions) Inspector { return Inspector{t: t} }
+// Inspect is the Inspector of the element e.
+func Inspect(e StyledElement) Inspector { return Inspector{of: e} }
 
 // Origin is where the declarations of a Match come from.
 type Origin uint8
@@ -85,18 +84,15 @@ type Property struct {
 	Declared bool
 }
 
-// Matched is what applies to the element n as the last Compute found
+// Matched is what applies to the element as the last Compute found
 // it, the strongest first: each rule of the sheets one of whose
 // selectors matches it and whose @media rules hold, its style attribute
 // and its presentational attributes, with the declarations a stronger
 // one overrides marked. A rule's place is its strongest declaration's.
-// It is empty for a text node and for an element Compute has not styled.
+// It is empty for no element.
 // Rules of pseudo-elements are left out.
-func (ins Inspector) Matched(n *dom.Node) []Match {
-	if !ins.t.ready(n) {
-		return nil
-	}
-	list := ins.t.inspect(n).found(n)
+func (ins Inspector) Matched() []Match {
+	list := ins.of.applying()
 	winner := map[string]*Declaration{}
 	for _, f := range list {
 		for _, name := range longhandsOf(f.decl.Name()) {
@@ -116,7 +112,7 @@ func (ins Inspector) Matched(n *dom.Node) []Match {
 			continue
 		}
 		at[k] = len(out)
-		out = append(out, ins.match(f))
+		out = append(out, matchOf(f))
 	}
 	for _, f := range list {
 		m := &out[at[key{f.sheet, f.rule, f.inline, f.hint}]]
@@ -137,8 +133,8 @@ func (ins Inspector) Matched(n *dom.Node) []Match {
 	return out
 }
 
-// match is the Match f's declaration is of, without its declarations.
-func (ins Inspector) match(f found) Match {
+// matchOf is the Match f's declaration is of, without its declarations.
+func matchOf(f found) Match {
 	switch {
 	case f.inline:
 		return Match{Origin: Inline}
@@ -150,7 +146,7 @@ func (ins Inspector) match(f found) Match {
 	if r.In != nil {
 		m.Sheet = r.In
 	}
-	if slices.Contains(ins.t.all[:ins.t.defaultCount()], s) {
+	if f.agent {
 		m.Origin = Agent
 	}
 	written := make([]string, len(r.Selectors()))

@@ -81,6 +81,9 @@ func readScrollbarColour(v []Component) (values.ScrollbarColour, bool) {
 	return values.ScrollbarColour{Coloured: true, Thumb: thumb, Track: track}, okThumb && okTrack
 }
 
+//nolint:gochecknoglobals // the edges' percentages
+var originEdges = map[string]float64{kwLeft: 0, kwTop: 0, kwCenter: 50, kwRight: 100, kwBottom: 100}
+
 // originEdge is one value of an origin: an edge word as its percentage,
 // else a length.
 func originEdge(c Component) (specifiedLength, bool) {

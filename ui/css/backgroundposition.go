@@ -24,7 +24,7 @@ func isYSide(c Component) bool { return isYEdge(c) || isWord(c, kwYStart, kwYEnd
 // it: from the axis's start, an offset from its end made one, so that
 // right 10px reads calc(100% - 10px).
 func axisText(at computed.Length, fromEnd bool) string {
-	return lengthValue(fromStart(at, fromEnd))
+	return lengthValue(at.FromStart(fromEnd))
 }
 
 // layersText is each of n layers written by write, a comma apart.
