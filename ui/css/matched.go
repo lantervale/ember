@@ -93,10 +93,7 @@ type Property struct {
 // It is empty for a text node and for an element Compute has not styled.
 // Rules of pseudo-elements are left out.
 func (ins Inspector) Matched(n *dom.Node) []Match {
-	if !ins.t.ready(n) {
-		return nil
-	}
-	list := ins.t.inspect(n).found(n)
+	list := ins.t.applying(n)
 	winner := map[string]*Declaration{}
 	for _, f := range list {
 		for _, name := range longhandsOf(f.decl.Name()) {
@@ -116,7 +113,7 @@ func (ins Inspector) Matched(n *dom.Node) []Match {
 			continue
 		}
 		at[k] = len(out)
-		out = append(out, ins.match(f))
+		out = append(out, matchOf(f))
 	}
 	for _, f := range list {
 		m := &out[at[key{f.sheet, f.rule, f.inline, f.hint}]]
@@ -137,8 +134,8 @@ func (ins Inspector) Matched(n *dom.Node) []Match {
 	return out
 }
 
-// match is the Match f's declaration is of, without its declarations.
-func (ins Inspector) match(f found) Match {
+// matchOf is the Match f's declaration is of, without its declarations.
+func matchOf(f found) Match {
 	switch {
 	case f.inline:
 		return Match{Origin: Inline}
@@ -150,7 +147,7 @@ func (ins Inspector) match(f found) Match {
 	if r.In != nil {
 		m.Sheet = r.In
 	}
-	if slices.Contains(ins.t.all[:ins.t.defaultCount()], s) {
+	if f.agent {
 		m.Origin = Agent
 	}
 	written := make([]string, len(r.Selectors()))

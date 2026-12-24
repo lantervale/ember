@@ -11,9 +11,9 @@ import (
 	"github.com/lantervale/ember/internal/values"
 )
 
-func TestReadingAnElementLeavesItsSetUpAsItWas(t *testing.T) {
+func TestReadingAnElementLeavesItsInspectionAsItWas(t *testing.T) {
 	t.Parallel()
-	set := &setUp{c: computed.Blank()}
+	set := &inspectedElement{c: computed.Blank()}
 	before := set.c.Clone()
 
 	on := set.read()
@@ -36,5 +36,4 @@ func TestAnElementReadAnswersAsTheElement(t *testing.T) {
 	assert.Equal(t, "Dusk", title)
 	assert.InDelta(t, 1.5, on.snappedWidth(1.7), 0)
 	assert.InDelta(t, 0.5, on.snappedWidth(0.1), 0, "never under a device pixel")
-	assert.Nil(t, on.ownInitial())
 }

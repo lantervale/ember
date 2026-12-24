@@ -52,7 +52,7 @@ var markerFixed = map[string]string{propTextIndent: zeroPx, propTextAlign: kwSta
 
 // valuesOf is the value of each of names that the declarations of set give
 // the style on computes, and the names of those that inherit instead.
-func valuesOf(on elementRead, set *setUp, names []string) (map[string]cascadedValue, []string) {
+func valuesOf(on elementRead, set *inspectedElement, names []string) (map[string]cascadedValue, []string) {
 	x := readBackOn(on)
 	c := x.style()
 	out := make(map[string]cascadedValue, len(names))
@@ -71,7 +71,7 @@ func valuesOf(on elementRead, set *setUp, names []string) (map[string]cascadedVa
 		case kw != "" && colored[name] && knownProperties[name].Initial == kwCurrentColor:
 			out[name] = cascadedValue{text: elementColour(c)}
 		case kw != "":
-			out[name] = cascadedValue{text: initialTextOn(x.ownInitial(), name)}
+			out[name] = cascadedValue{text: initialTextOn(set.ownInitial(), name)}
 		case name == propFontSize:
 			out[name] = cascadedValue{text: pixels(float64(c.Font.Size)), declared: true}
 		case name == propOutlineWidth:
