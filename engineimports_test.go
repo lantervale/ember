@@ -59,14 +59,10 @@ var languageReaches = []string{ //nolint:gochecknoglobals // the guarded list
 // languageExceptions are the files of the language that import another internal
 // package, and which. The list only shrinks, and is empty at the cut.
 var languageExceptions = []string{ //nolint:gochecknoglobals // the guarded list
-	"clipref.go: dom",
 	"compute.go: dom",
-	"content.go: dom",
 	"declared.go: dom",
 	"inspect.go: dom",
-	"measures.go: dom",
 	"moving.go: dom",
-	"substitute.go: dom",
 }
 
 // sourceFile is what the guards read of a Go file: where it is, what it imports
