@@ -23,8 +23,3 @@ var bothHalves = func() map[string]longhandHalves {
 func met(engine engineProp, language languageProp) longhandHalves {
 	return longhandHalves{engine, language}
 }
-
-func (p longhandHalves) readAndPlace(x *ctx, v []Component) {
-	specified, _ := p.read(v)
-	p.place(x, specified)
-}
