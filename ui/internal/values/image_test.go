@@ -18,6 +18,7 @@ func TestTheZeroImageIsNone(t *testing.T) {
 
 	assert.Equal(t, values.ImageNone, zero.Kind)
 	assert.Empty(t, zero.Address)
+	assert.Nil(t, zero.Modifiers)
 	assert.Nil(t, zero.Gradient)
 	assert.Nil(t, zero.Fades)
 	assert.Nil(t, zero.Function)

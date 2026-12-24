@@ -25,7 +25,7 @@ func (x *ctx) imageTextOf(s specifiedImage) string {
 	case imgNone:
 		return kwNone
 	case imgAddress:
-		return "url(" + cssQuoted(s.Address) + ")"
+		return modifiedURLText(s.Address, s.Modifiers)
 	case imgColour:
 		return x.colourTextOf(s.Colour)
 	case imgGradient:
@@ -341,7 +341,7 @@ func (x *ctx) imageFunctionTextOf(fn *specifiedImageFn) string {
 	}
 	parts := make([]string, 0, 2)
 	if fn.HasSrc {
-		picture := "url(" + cssQuoted(x.base.Resolve(fn.Address)) + ")"
+		picture := modifiedURLText(x.base.Resolve(fn.Address), fn.Modifiers)
 		if fn.Tag != "" {
 			picture = fn.Tag + " " + picture
 		}
