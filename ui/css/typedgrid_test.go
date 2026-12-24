@@ -56,6 +56,8 @@ func TestASheetDropsTheTracksATextDoesNotTake(t *testing.T) {
 	negative := style.TrackOf(style.Px(-4))
 
 	for text, tracks := range map[string]style.TrackList{
+		"repeat(-1, 9px)":                     style.Repeat(-1, nine),
+		"repeat(-2, 9px)":                     style.Repeat(-2, nine),
 		"repeat(0, 1fr)":                      style.Repeat(0, share),
 		"repeat(2, )":                         style.Repeat(2),
 		"-1fr":                                style.Tracks(style.Fr(-1)),

@@ -27,7 +27,8 @@ func TrackOf(size Size) Track {
 	}
 }
 
-// MinMax is a track no smaller than smallest, that grows as largest does.
+// MinMax is a track no smaller than smallest, that grows as largest does. Of a
+// largest that is itself a MinMax, its largest alone counts.
 func MinMax(smallest Size, largest Track) Track {
 	return Track{
 		Min: smallest,
@@ -44,8 +45,12 @@ type TrackList = values.Template
 //nolint:gochecknoglobals // a constant of a struct type
 var NoTracks = TrackList{}
 
-// Tracks are tracks side by side.
+// Tracks are tracks side by side, NoTracks for none.
 func Tracks(tracks ...Track) TrackList {
+	if len(tracks) == 0 {
+		return NoTracks
+	}
+
 	entries := make([]values.TrackRepeat, len(tracks))
 	for i, track := range tracks {
 		entries[i] = values.TrackRepeat{
@@ -59,24 +64,31 @@ func Tracks(tracks ...Track) TrackList {
 
 // Repeat is tracks, count times over, from 1.
 func Repeat(count int, tracks ...Track) TrackList {
-	repeated := values.TrackRepeat{
+	// A count below 0 is one of the engine's marks, AutoFill's or AutoFit's.
+	times := max(count, 0)
+
+	return repeated(times, tracks)
+}
+
+func repeated(count int, tracks []Track) TrackList {
+	entry := values.TrackRepeat{
 		Count:    count,
 		Repeated: true,
 		Tracks:   tracks,
 	}
 
-	return TrackList{Tracks: []values.TrackRepeat{repeated}}
+	return TrackList{Tracks: []values.TrackRepeat{entry}}
 }
 
 // AutoFill is tracks as many times as the grid has room for. An Fr goes in a MinMax
 // whose smallest is a length or a percentage, for the grid to count them.
 func AutoFill(tracks ...Track) TrackList {
-	return Repeat(computed.AutoFill, tracks...)
+	return repeated(computed.AutoFill, tracks)
 }
 
 // AutoFit is AutoFill, the tracks with no item closed.
 func AutoFit(tracks ...Track) TrackList {
-	return Repeat(computed.AutoFit, tracks...)
+	return repeated(computed.AutoFit, tracks)
 }
 
 // TrackListValue is what GridTemplateColumns is given: a TrackList, a keyword of the
