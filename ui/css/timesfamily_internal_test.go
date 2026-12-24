@@ -51,10 +51,10 @@ func TestTheTransitionAndAnimationLonghandsAreReadAtParse(t *testing.T) {
 			computed.ComposeReplace,
 		},
 		`animation-name: spin, none, "none", "two words"`: []specifiedAnimationName{
-			{name: "spin"},
-			{none: true},
-			{name: "none"},
-			{name: "two words"},
+			{Name: "spin"},
+			{None: true},
+			{Name: "none"},
+			{Name: "two words"},
 		},
 	} {
 		assert.Equal(t, want, readAtParse(t, declaration), declaration)
@@ -80,9 +80,9 @@ func TestATimeOnlyTheElementKnowsIsNotReadAtParse(t *testing.T) {
 func TestShorterListsRepeatToReachTheNamesAndUnsetOnesAreInitial(t *testing.T) {
 	t.Parallel()
 	animations := animationList(&specifiedAnimations{
-		names:      []specifiedAnimationName{{name: "a"}, {none: true}, {name: "b"}, {name: "c"}},
-		durations:  []float32{1, 2, -3},
-		composites: []computed.Composite{computed.ComposeAdd, computed.ComposeReplace},
+		Names:      []specifiedAnimationName{{Name: "a"}, {None: true}, {Name: "b"}, {Name: "c"}},
+		Durations:  []float32{1, 2, -3},
+		Composites: []computed.Composite{computed.ComposeAdd, computed.ComposeReplace},
 	})
 
 	assert.Equal(t, []computed.Animation{
@@ -92,8 +92,8 @@ func TestShorterListsRepeatToReachTheNamesAndUnsetOnesAreInitial(t *testing.T) {
 	}, animations)
 
 	transitions := transitionList(&specifiedTransitions{
-		properties: []string{"opacity", "width"},
-		discrete:   []bool{true},
+		Properties: []string{"opacity", "width"},
+		Discrete:   []bool{true},
 	})
 
 	assert.Equal(t, []computed.Transition{
@@ -105,7 +105,7 @@ func TestShorterListsRepeatToReachTheNamesAndUnsetOnesAreInitial(t *testing.T) {
 func TestNoPropertyAloneIsNoTransition(t *testing.T) {
 	t.Parallel()
 
-	assert.Nil(t, transitionList(&specifiedTransitions{properties: []string{"none"}, durations: []float32{1}}))
+	assert.Nil(t, transitionList(&specifiedTransitions{Properties: []string{"none"}, Durations: []float32{1}}))
 	assert.Equal(t,
 		[]computed.Transition{{Property: "all"}},
 		transitionList(&specifiedTransitions{}),
@@ -124,7 +124,7 @@ func TestAPlacedListIsTheListSetFromItsTokens(t *testing.T) {
 		longhand.place(placed, readAtParse(t, declaration))
 
 		assert.Equal(t, set.anims, placed.anims, declaration)
-		assert.NotEmpty(t, placed.anims.durations, declaration)
+		assert.NotEmpty(t, placed.anims.Durations, declaration)
 	}
 
 	assert.Panics(t, func() { props[propAnimationDuration].place(&ctx{}, "1s") }, "a value of another type")

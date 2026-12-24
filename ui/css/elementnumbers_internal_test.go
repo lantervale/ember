@@ -39,23 +39,23 @@ func TestTheNumbersOfTheElementReadOnceAtParse(t *testing.T) {
 		},
 		"font-stretch: condensed": func(t *testing.T, s any) {
 			t.Helper()
-			assert.Equal(t, specifiedStretch{kind: stretchPercent, percent: 75}, s)
+			assert.Equal(t, specifiedStretch{Kind: stretchPercent, Percent: 75}, s)
 		},
 		"font-stretch: calc(50% * 2)": func(t *testing.T, s any) {
 			t.Helper()
-			assert.Equal(t, stretchMath, specifiedAs[specifiedStretch](t, s).kind)
+			assert.Equal(t, stretchMath, specifiedAs[specifiedStretch](t, s).Kind)
 		},
 		"font-weight: bolder": func(t *testing.T, s any) {
 			t.Helper()
-			assert.Equal(t, specifiedWeight{kind: weightBolder}, s)
+			assert.Equal(t, specifiedWeight{Kind: weightBolder}, s)
 		},
 		"font-weight: 650.4": func(t *testing.T, s any) {
 			t.Helper()
-			assert.Equal(t, specifiedWeight{number: 650}, s, "rounded")
+			assert.Equal(t, specifiedWeight{Number: 650}, s, "rounded")
 		},
 		"font-weight: calc(300 + 1000)": func(t *testing.T, s any) {
 			t.Helper()
-			assert.Equal(t, weightMath, specifiedAs[specifiedWeight](t, s).kind)
+			assert.Equal(t, weightMath, specifiedAs[specifiedWeight](t, s).Kind)
 		},
 	}
 	for text, check := range cases {

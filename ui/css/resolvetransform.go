@@ -26,17 +26,17 @@ func (x *ctx) resolveTransforms(list []specifiedTransformOp) []computed.Transfor
 // lengths in the element's units, its angles in radians, its numbers
 // worked out.
 func (x *ctx) resolveTransformOp(s specifiedTransformOp) computed.TransformOp {
-	a := s.args
+	a := s.Args
 	length := func(i int) computed.Length { return x.resolveLength(values.NewSize(computed.Fixed, a[i])) }
 	num := func(i int) float32 { return x.resolveNumber(a[i]) }
 	rad := func(i int) float32 { return float32(x.resolveAngle(a[i]) * math.Pi / 180) }
 
 	var op computed.TransformOp
-	switch s.name {
+	switch s.Name {
 	case fnTranslate, fnTranslateX, fnTranslateY:
 		op.Kind = computed.Translate
 		op.X, op.Y = computed.Px(0), computed.Px(0)
-		if s.name == fnTranslateY {
+		if s.Name == fnTranslateY {
 			op.Y = length(0)
 		} else {
 			op.X = length(0)
@@ -47,7 +47,7 @@ func (x *ctx) resolveTransformOp(s specifiedTransformOp) computed.TransformOp {
 	case fnScale, fnScaleX, fnScaleY:
 		op.Kind = computed.ScaleOp
 		op.A[0], op.A[1] = 1, 1
-		switch s.name {
+		switch s.Name {
 		case fnScaleX:
 			op.A[0] = num(0)
 		case fnScaleY:
@@ -63,7 +63,7 @@ func (x *ctx) resolveTransformOp(s specifiedTransformOp) computed.TransformOp {
 		op.A[0] = rad(0)
 	case fnSkew, fnSkewX, fnSkewY:
 		op.Kind = computed.Skew
-		switch s.name {
+		switch s.Name {
 		case fnSkewY:
 			op.A[1] = rad(0)
 		default:
@@ -74,7 +74,7 @@ func (x *ctx) resolveTransformOp(s specifiedTransformOp) computed.TransformOp {
 		}
 	case fnMatrix:
 		op.Kind = computed.Matrix
-		copy(op.A[:], s.raw)
+		copy(op.A[:], s.Raw)
 	default:
 		return x.resolveTransformOp3D(s)
 	}
@@ -85,13 +85,13 @@ func (x *ctx) resolveTransformOp(s specifiedTransformOp) computed.TransformOp {
 // resolveTransformOp3D is the transform function that moves the box out
 // of the page, on the element.
 func (x *ctx) resolveTransformOp3D(s specifiedTransformOp) computed.TransformOp {
-	a := s.args
+	a := s.Args
 	length := func(i int) computed.Length { return x.resolveLength(values.NewSize(computed.Fixed, a[i])) }
 	num := func(i int) float32 { return x.resolveNumber(a[i]) }
 	rad := func(i int) float32 { return float32(x.resolveAngle(a[i]) * math.Pi / 180) }
 
 	op := computed.TransformOp{X: computed.Px(0), Y: computed.Px(0)}
-	switch s.name {
+	switch s.Name {
 	case fnTranslateZ:
 		op.Kind = computed.Translate
 		op.Depth = length(0).Px
@@ -111,19 +111,19 @@ func (x *ctx) resolveTransformOp3D(s specifiedTransformOp) computed.TransformOp 
 	case fnRotateX, fnRotateY, fnRotateZ:
 		op.Kind = computed.Rotate
 		op.A[0] = rad(0)
-		op.Axis = namedAxes[s.name[len(s.name)-1:]]
+		op.Axis = namedAxes[s.Name[len(s.Name)-1:]]
 	case fnRotate3D:
 		op.Kind = computed.Rotate
 		op.Axis = [3]float32{num(0), num(1), num(2)}
 		op.A[0] = rad(3)
 	case fnPerspective:
 		op.Kind = computed.Perspective
-		if !s.none {
+		if !s.None {
 			op.A[0] = length(0).Px
 		}
 	case fnMatrix3D:
 		op.Kind = computed.Matrix3D
-		copy(op.M[:], s.raw)
+		copy(op.M[:], s.Raw)
 	}
 
 	return op
@@ -132,16 +132,16 @@ func (x *ctx) resolveTransformOp3D(s specifiedTransformOp) computed.TransformOp 
 // resolveTranslation is translate on the element: its lengths of the
 // border box, the third in pixels.
 func (x *ctx) resolveTranslation(s specifiedTranslation) computed.Translation {
-	if s.none {
+	if s.None {
 		return computed.Translation{}
 	}
 
-	t := computed.Translation{X: x.resolveLength(s.lengths[0]), Y: computed.Px(0), Set: true}
-	if len(s.lengths) > 1 {
-		t.Y = x.resolveLength(s.lengths[1])
+	t := computed.Translation{X: x.resolveLength(s.Lengths[0]), Y: computed.Px(0), Set: true}
+	if len(s.Lengths) > 1 {
+		t.Y = x.resolveLength(s.Lengths[1])
 	}
-	if len(s.lengths) > 2 {
-		t.Z = x.resolveLength(s.lengths[2]).Px
+	if len(s.Lengths) > 2 {
+		t.Z = x.resolveLength(s.Lengths[2]).Px
 	}
 
 	return t
@@ -149,27 +149,27 @@ func (x *ctx) resolveTranslation(s specifiedTranslation) computed.Translation {
 
 // resolveRotation is rotate on the element: its angle in degrees.
 func (x *ctx) resolveRotation(s specifiedRotation) computed.Rotation {
-	if s.none {
+	if s.None {
 		return computed.Rotation{}
 	}
 
-	return computed.Rotation{Deg: float32(x.resolveAngle(s.deg)), Axis: s.axis, Set: true}
+	return computed.Rotation{Deg: float32(x.resolveAngle(s.Deg)), Axis: s.Axis, Set: true}
 }
 
 // resolveScaling is scale on the element: its numbers worked out, one for
 // both axes, the third 1 when none is written.
 func (x *ctx) resolveScaling(s specifiedScaling) computed.Scaling {
-	if s.none {
+	if s.None {
 		return computed.Scaling{}
 	}
 
-	out := computed.Scaling{X: x.resolveNumber(s.nums[0]), Z: 1, Set: true}
+	out := computed.Scaling{X: x.resolveNumber(s.Nums[0]), Z: 1, Set: true}
 	out.Y = out.X
-	if len(s.nums) > 1 {
-		out.Y = x.resolveNumber(s.nums[1])
+	if len(s.Nums) > 1 {
+		out.Y = x.resolveNumber(s.Nums[1])
 	}
-	if len(s.nums) > 2 {
-		out.Z = x.resolveNumber(s.nums[2])
+	if len(s.Nums) > 2 {
+		out.Z = x.resolveNumber(s.Nums[2])
 	}
 
 	return out

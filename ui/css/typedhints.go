@@ -17,11 +17,11 @@ type placedHint struct {
 	place int
 }
 
-// hintsByTag are the typed hints of each element, in their order.
+// hintsByTag are the typed hints of each element by its tag, in their order.
 //
 //nolint:gochecknoglobals // made once a program
-var hintsByTag = sync.OnceValue(func() map[dom.Tag][]placedHint {
-	byTag := make(map[dom.Tag][]placedHint)
+var hintsByTag = sync.OnceValue(func() [][]placedHint {
+	byTag := make([][]placedHint, dom.Unknown+1)
 	for place, hint := range agent.Hints() {
 		for _, name := range hint.Elements {
 			tag, _ := dom.TagNamed(name)
@@ -68,12 +68,12 @@ func (k *keptHints) of(hint placedHint, value string) []Declaration {
 // appendTypedHints adds to list the declarations n's attributes stand for by
 // their typed hints, kept in kept unless it is nil.
 func appendTypedHints(list []*Declaration, n *dom.Node, kept *keptHints) []*Declaration {
-	if len(n.Attrs()) == 0 {
-		return list
-	}
-
 	for _, hint := range hintsByTag()[n.Tag()] {
-		value, written := n.Attr(hint.Attribute)
+		carrier := n
+		if hint.OfSource {
+			carrier = dom.DimensionSource(n)
+		}
+		value, written := carrier.Attr(hint.Attribute)
 		if !written {
 			continue
 		}

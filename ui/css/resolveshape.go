@@ -11,44 +11,44 @@ import (
 // resolveShape is a basic shape in its reference box on the element: each
 // length worked out, a url() followed to the page's SVG clipPath.
 func (x *ctx) resolveShape(s specifiedShape) computed.ClipPath {
-	if s.ref != "" {
-		return x.resolveReference(s.ref)
+	if s.Ref != "" {
+		return x.resolveReference(s.Ref)
 	}
 
 	c := computed.ClipPath{
-		Shape:   s.shape,
-		Box:     s.box,
-		AtSet:   s.atSet,
-		Path:    s.path,
-		EvenOdd: s.evenOdd,
+		Shape:   s.Shape,
+		Box:     s.Box,
+		AtSet:   s.AtSet,
+		Path:    s.Path,
+		EvenOdd: s.EvenOdd,
 	}
 	c.Inset = computed.Sides[computed.Length]{
-		Top:    x.resolveLength(s.inset[0]),
-		Right:  x.resolveLength(s.inset[1]),
-		Bottom: x.resolveLength(s.inset[2]),
-		Left:   x.resolveLength(s.inset[3]),
+		Top:    x.resolveLength(s.Inset[0]),
+		Right:  x.resolveLength(s.Inset[1]),
+		Bottom: x.resolveLength(s.Inset[2]),
+		Left:   x.resolveLength(s.Inset[3]),
 	}
 	c.Round = computed.Corners[computed.Size[computed.Length]]{
-		TopLeft:     x.resolveCorner(s.round[0]),
-		TopRight:    x.resolveCorner(s.round[1]),
-		BottomRight: x.resolveCorner(s.round[2]),
-		BottomLeft:  x.resolveCorner(s.round[3]),
+		TopLeft:     x.resolveCorner(s.Round[0]),
+		TopRight:    x.resolveCorner(s.Round[1]),
+		BottomRight: x.resolveCorner(s.Round[2]),
+		BottomLeft:  x.resolveCorner(s.Round[3]),
 	}
-	for i, r := range s.radius {
-		c.Radius[i] = computed.ShapeRadius{Side: r.side, Length: x.resolveLength(r.length)}
+	for i, r := range s.Radius {
+		c.Radius[i] = computed.ShapeRadius{Side: r.Side, Length: x.resolveLength(r.Length)}
 	}
-	c.At = x.resolvePoint(s.at)
-	if len(s.points) > 0 {
-		c.Points = make([][2]computed.Length, len(s.points))
-		for i, p := range s.points {
+	c.At = x.resolvePoint(s.At)
+	if len(s.Points) > 0 {
+		c.Points = make([][2]computed.Length, len(s.Points))
+		for i, p := range s.Points {
 			c.Points[i] = x.resolvePoint(p)
 		}
 	}
-	c.PolygonRound = x.resolveLength(s.polygonRound)
-	c.Start = x.resolvePoint(s.start)
-	if len(s.commands) > 0 {
-		c.Commands = make([]computed.ShapeCommand, len(s.commands))
-		for i, cmd := range s.commands {
+	c.PolygonRound = x.resolveLength(s.PolygonRound)
+	c.Start = x.resolvePoint(s.Start)
+	if len(s.Commands) > 0 {
+		c.Commands = make([]computed.ShapeCommand, len(s.Commands))
+		for i, cmd := range s.Commands {
 			c.Commands[i] = x.resolveCommand(cmd)
 		}
 	}
@@ -64,17 +64,17 @@ func (x *ctx) resolvePoint(p [2]specifiedLength) [2]computed.Length {
 // resolveCommand is one command of shape() on the element.
 func (x *ctx) resolveCommand(s specifiedCommand) computed.ShapeCommand {
 	cmd := computed.ShapeCommand{
-		Op:       s.op,
-		By:       s.by,
-		To:       x.resolvePoint(s.to),
-		Controls: s.controls,
-		Radius:   x.resolvePoint(s.radius),
-		Rotate:   float32(x.resolveAngle(s.rotate)),
-		CW:       s.cw,
-		Large:    s.large,
+		Op:       s.Op,
+		By:       s.By,
+		To:       x.resolvePoint(s.To),
+		Controls: s.Controls,
+		Radius:   x.resolvePoint(s.Radius),
+		Rotate:   float32(x.resolveAngle(s.Rotate)),
+		CW:       s.Cw,
+		Large:    s.Large,
 	}
-	for i, control := range s.control {
-		cmd.Control[i] = computed.ShapeControl{At: x.resolvePoint(control.at), From: control.from}
+	for i, control := range s.Control {
+		cmd.Control[i] = computed.ShapeControl{At: x.resolvePoint(control.At), From: control.From}
 	}
 
 	return cmd
@@ -113,12 +113,12 @@ func (x *ctx) resolveReference(address string) computed.ClipPath {
 
 // resolveBorderShape is border-shape on the element: its shapes resolved.
 func (x *ctx) resolveBorderShape(s specifiedBorderShape) computed.BorderShape {
-	if s.none {
+	if s.None {
 		return computed.BorderShape{}
 	}
-	b := computed.BorderShape{Outer: x.resolveShape(s.outer), HasInner: s.hasInner}
-	if s.hasInner {
-		b.Inner = x.resolveShape(s.inner)
+	b := computed.BorderShape{Outer: x.resolveShape(s.Outer), HasInner: s.HasInner}
+	if s.HasInner {
+		b.Inner = x.resolveShape(s.Inner)
 	}
 
 	return b
@@ -127,8 +127,8 @@ func (x *ctx) resolveBorderShape(s specifiedBorderShape) computed.BorderShape {
 // resolveViewBox is object-view-box on the element: its four values
 // resolved, the auto edges kept.
 func (x *ctx) resolveViewBox(s specifiedViewBox) computed.ObjectViewBox {
-	b := computed.ObjectViewBox{Kind: s.kind, Auto: s.auto}
-	for i, v := range s.values {
+	b := computed.ObjectViewBox{Kind: s.Kind, Auto: s.Auto}
+	for i, v := range s.Values {
 		b.Values[i] = x.resolveLength(v)
 	}
 
@@ -138,20 +138,20 @@ func (x *ctx) resolveViewBox(s specifiedViewBox) computed.ObjectViewBox {
 // resolveOffsetPath is offset-path on the element: its ray's angle and
 // start, or its shape, resolved.
 func (x *ctx) resolveOffsetPath(s specifiedOffsetPath) computed.OffsetPath {
-	p := computed.OffsetPath{IsRay: s.isRay}
-	if !s.isRay {
-		p.Shape = x.resolveShape(s.shape)
+	p := computed.OffsetPath{IsRay: s.IsRay}
+	if !s.IsRay {
+		p.Shape = x.resolveShape(s.Shape)
 		return p
 	}
-	p.Shape.Box = s.shape.box
+	p.Shape.Box = s.Shape.Box
 	p.Ray = computed.Ray{
-		Deg:     float32(x.resolveAngle(s.ray.deg)),
-		Size:    s.ray.size,
-		Contain: s.ray.contain,
-		AtSet:   s.ray.atSet,
+		Deg:     float32(x.resolveAngle(s.Ray.Deg)),
+		Size:    s.Ray.Size,
+		Contain: s.Ray.Contain,
+		AtSet:   s.Ray.AtSet,
 	}
-	if s.ray.atSet {
-		p.Ray.At = x.resolvePoint(s.ray.at)
+	if s.Ray.AtSet {
+		p.Ray.At = x.resolvePoint(s.Ray.At)
 	}
 
 	return p
@@ -159,9 +159,9 @@ func (x *ctx) resolveOffsetPath(s specifiedOffsetPath) computed.OffsetPath {
 
 // resolveOffsetPlace is offset-position or offset-anchor on the element.
 func (x *ctx) resolveOffsetPlace(s specifiedOffsetPlace) computed.OffsetPlace {
-	p := computed.OffsetPlace{Kind: s.kind}
-	if s.kind == computed.PlaceAt {
-		p.At = x.resolvePoint(s.at)
+	p := computed.OffsetPlace{Kind: s.Kind}
+	if s.Kind == computed.PlaceAt {
+		p.At = x.resolvePoint(s.At)
 	}
 
 	return p
@@ -170,8 +170,8 @@ func (x *ctx) resolveOffsetPlace(s specifiedOffsetPlace) computed.OffsetPlace {
 // resolveOffsetRotate is offset-rotate on the element: its angle in
 // degrees, reverse 180 more.
 func (x *ctx) resolveOffsetRotate(s specifiedOffsetRotation) computed.OffsetRotation {
-	r := computed.OffsetRotation{Auto: s.auto, Deg: float32(x.resolveAngle(s.deg))}
-	if s.reverse {
+	r := computed.OffsetRotation{Auto: s.Auto, Deg: float32(x.resolveAngle(s.Deg))}
+	if s.Reverse {
 		r.Deg += 180
 	}
 
@@ -181,15 +181,15 @@ func (x *ctx) resolveOffsetRotate(s specifiedOffsetRotation) computed.OffsetRota
 // resolveClipRect is clip on the element: each edge in pixels, the auto
 // ones kept.
 func (x *ctx) resolveClipRect(s specifiedClipRect) computed.ClipRect {
-	r := computed.ClipRect{Set: s.set}
+	r := computed.ClipRect{Set: s.Set}
 	edges := [4]float32{}
-	for i, e := range s.edges {
-		if !s.auto[i] {
+	for i, e := range s.Edges {
+		if !s.Auto[i] {
 			edges[i] = x.resolveLength(e).At(0)
 		}
 	}
 	r.Edges = computed.Sides[float32]{Top: edges[0], Right: edges[1], Bottom: edges[2], Left: edges[3]}
-	r.Auto = computed.Sides[bool]{Top: s.auto[0], Right: s.auto[1], Bottom: s.auto[2], Left: s.auto[3]}
+	r.Auto = computed.Sides[bool]{Top: s.Auto[0], Right: s.Auto[1], Bottom: s.Auto[2], Left: s.Auto[3]}
 
 	return r
 }

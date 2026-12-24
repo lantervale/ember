@@ -16,6 +16,7 @@ type answered struct {
 	customs    map[string]string
 	attributes map[string]string
 	wide       bool
+	night      bool
 }
 
 func (a answered) settledCustom(name string) (computed.Custom, bool) {
@@ -56,9 +57,9 @@ func (a answered) registration(string) *registration { return nil }
 
 func (a answered) function(string) *customFunction { return nil }
 
-func (a answered) typed(syntax, []Component) (string, bool) { return "", false }
+func (a answered) dark() bool { return a.night }
 
-func (a answered) units(*Dim) *Units { return &Units{} }
+func (a answered) units(*Dim) *Units { return &Units{Em: 10, Rem: 16} }
 
 func (a answered) mediumMatches(*conditions.List) bool { return a.wide }
 
@@ -119,4 +120,36 @@ func TestAReaderCountsTheElementsAmongItsSiblings(t *testing.T) {
 	require.Len(t, numbers, 2)
 	assert.InDelta(t, 2, numbers[0].Num, 0)
 	assert.InDelta(t, 5, numbers[1].Num, 0)
+}
+
+func TestAReaderComputesATypedValue(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]struct {
+		syntax, written, want string
+		night                 bool
+	}{
+		"a length of the font":    {syntax: "<length>", written: "2em", want: "20px"},
+		"a sum of lengths":        {syntax: "<length>", written: "calc(1em + 1px)", want: "11px"},
+		"a list":                  {syntax: "<length>#", written: "1px, 1em", want: "1px, 10px"},
+		"an angle":                {syntax: "<angle>", written: "0.5turn", want: "180deg"},
+		"a rounded integer":       {syntax: "<integer>", written: "calc(2.6)", want: "3"},
+		"a colour of the day":     {syntax: "<color>", written: "light-dark(red, blue)", want: "rgb(255, 0, 0)"},
+		"a colour of the night":   {syntax: "<color>", written: "light-dark(red, blue)", want: "rgb(0, 0, 255)", night: true},
+		"a value of another type": {syntax: "<length>", written: "red"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			wanted, err := parseSyntax(tc.syntax)
+			require.NoError(t, err)
+			read := reader{reading: &reading{}, on: answered{night: tc.night}}
+
+			got, ok := read.typed(wanted, componentsOf(tc.written))
+
+			assert.Equal(t, tc.want != "", ok)
+			assert.Equal(t, tc.want, got)
+		})
+	}
 }

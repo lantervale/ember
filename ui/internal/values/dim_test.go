@@ -1,6 +1,7 @@
 package values_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -194,4 +195,34 @@ func TestAValueIsReadInTheUnitOfItsType(t *testing.T) {
 	assert.InDelta(t, 30, pct, 1e-9)
 	_, ok = sum(t, values.Pct(30), values.Pixels(1)).ConstantPct()
 	assert.False(t, ok)
+}
+
+func TestASumHoldingAChannelIsWorkedOutBeforeAnInfiniteFactor(t *testing.T) {
+	t.Parallel()
+
+	infinite := values.Num(math.Inf(1))
+	toTheChannel, ok := values.Num(50).Add(values.ChannelName("l"), -1)
+	require.True(t, ok)
+	product := func(a, b values.Dim, divide bool) values.Dim {
+		d, multiplied := a.Multiply(b, divide)
+		require.True(t, multiplied)
+
+		return d
+	}
+	nested := values.Node(computed.CalcMin, values.Number, toTheChannel, values.Num(40))
+	fromNested, ok := nested.Add(values.Num(5), -1)
+	require.True(t, ok)
+
+	for name, d := range map[string]values.Dim{
+		"times infinity":             product(toTheChannel, infinite, false),
+		"infinity times":             product(infinite, toTheChannel, false),
+		"divided by 0":               product(toTheChannel, values.Num(0), true),
+		"a function of it, infinite": product(fromNested, infinite, false),
+	} {
+		above := d.Bind(map[string]float64{"l": 30}).Resolve(0)
+		assert.True(t, math.IsInf(above, 1), "%s, the sum above 0: %v", name, above)
+
+		below := d.Bind(map[string]float64{"l": 60}).Resolve(0)
+		assert.True(t, math.IsInf(below, -1), "%s, the sum below 0: %v", name, below)
+	}
 }

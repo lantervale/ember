@@ -6,20 +6,12 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 )
 
-// specifiedBorderStyle is a border-*-style as declared: the style, and
-// whether its word was hidden, which draws as none but wins where a table
-// collapses its borders.
-type specifiedBorderStyle struct {
-	style  computed.BorderStyle
-	hidden bool
-}
-
 // readBorderStyle reads a border-*-style: the style its word names, false for
 // a word that is none.
 func readBorderStyle(c Component) (specifiedBorderStyle, bool) {
 	style, ok := borderStyles[strings.ToLower(c.Text)]
 
-	return specifiedBorderStyle{style: style, hidden: isWord(c, kwHidden)}, ok
+	return specifiedBorderStyle{Style: style, Hidden: isWord(c, kwHidden)}, ok
 }
 
 // resolveBorderStyle is s as computed: a keyword needs nothing of the element.
@@ -38,8 +30,8 @@ func describedBorderStyle(side int) describedFlagged[specifiedBorderStyle, speci
 		read:    one(readBorderStyle),
 		resolve: (*ctx).resolveBorderStyle,
 		store: func(c *computed.Computed, v specifiedBorderStyle) {
-			*style(c) = v.style
-			*hidden(c) = v.hidden
+			*style(c) = v.Style
+			*hidden(c) = v.Hidden
 		},
 		inherit: func(dst, src *computed.Computed) {
 			*style(dst) = *style(src)

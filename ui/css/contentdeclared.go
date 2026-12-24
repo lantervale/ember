@@ -16,7 +16,7 @@ import (
 
 // contentDeclared is content as a declaration says it.
 func contentDeclared(s specifiedContent) string {
-	switch s.kind {
+	switch s.Kind {
 	case computed.ContentNormal:
 		return kwNormal
 	case computed.ContentNone:
@@ -24,8 +24,8 @@ func contentDeclared(s specifiedContent) string {
 	case computed.ContentItems:
 	}
 
-	written := make([]string, len(s.parts))
-	for i, part := range s.parts {
+	written := make([]string, len(s.Parts))
+	for i, part := range s.Parts {
 		written[i] = contentPartDeclared(part)
 		if written[i] == "" {
 			return ""
@@ -37,15 +37,15 @@ func contentDeclared(s specifiedContent) string {
 
 // contentPartDeclared is one part of content.
 func contentPartDeclared(part specifiedContentPart) string {
-	switch part.kind {
+	switch part.Kind {
 	case contentAttribute:
-		return "attr(" + part.attribute + ")"
+		return "attr(" + part.Attribute + ")"
 	case contentPicture:
 		return ""
 	case contentSaid:
 	}
 
-	item := part.said
+	item := part.Said
 	if word := firstWordOf(quoteWords, item.Kind); word != "" {
 		return word
 	}
@@ -72,14 +72,14 @@ func countersDeclared(counters []specifiedCounter) string {
 
 	written := make([]string, len(counters))
 	for i, counter := range counters {
-		number := strconv.Itoa(counter.value)
-		if counter.maths != nil {
-			number = numberDeclared(*counter.maths)
+		number := strconv.Itoa(counter.Value)
+		if counter.Maths != nil {
+			number = numberDeclared(*counter.Maths)
 		}
 		if number == "" {
 			return ""
 		}
-		written[i] = counter.name + " " + number
+		written[i] = counter.Name + " " + number
 	}
 
 	return strings.Join(written, " ")

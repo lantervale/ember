@@ -25,29 +25,29 @@ func (x *ctx) resolveFilters(list []specifiedFilter) []computed.Filter {
 // out in its kind's shape, 1 when none is written, blur, hue-rotate and
 // url() 0.
 func (x *ctx) resolveFilter(s specifiedFilter) computed.Filter {
-	f := computed.Filter{Kind: s.kind, Amount: 1, Ref: s.ref}
-	switch s.kind {
+	f := computed.Filter{Kind: s.Kind, Amount: 1, Ref: s.Ref}
+	switch s.Kind {
 	case computed.Blur:
 		f.Amount = 0
-		if s.given {
-			f.Amount = x.resolveLength(s.length).Px
+		if s.Given {
+			f.Amount = x.resolveLength(s.Length).Px
 		}
 	case computed.HueRotate:
 		f.Amount = 0
-		if s.given {
-			f.Amount = float32(x.resolveAngle(s.amount))
+		if s.Given {
+			f.Amount = float32(x.resolveAngle(s.Amount))
 		}
 	case computed.DropShadow:
 		f.Amount = 0
-		f.Shadow = x.resolveShadow(s.shadow)
+		f.Shadow = x.resolveShadow(s.Shadow)
 		f.Shadow.Spread = 0
 	case computed.Grayscale, computed.Invert, computed.OpacityFilter, computed.Sepia:
-		if s.given {
-			f.Amount = min(x.resolveNumber(s.amount), 1)
+		if s.Given {
+			f.Amount = min(x.resolveNumber(s.Amount), 1)
 		}
 	case computed.Brightness, computed.Contrast, computed.Saturate:
-		if s.given {
-			f.Amount = x.resolveNumber(s.amount)
+		if s.Given {
+			f.Amount = x.resolveNumber(s.Amount)
 		}
 	case computed.FilterURL:
 		f.Amount = 0

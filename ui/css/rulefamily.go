@@ -21,13 +21,6 @@ type specifiedRuleEntry[S any] struct {
 	times  Dim
 }
 
-// specifiedRuleInset is a gap rule's inset as declared: overlap-join, or a
-// length.
-type specifiedRuleInset struct {
-	overlapJoin bool
-	length      specifiedLength
-}
-
 // readRuleList reads a gap rule's list, each value by each; false where a
 // value does not read. An entry that is not one value, or a repeat() that
 // does not split, is left out, as the grammar's check never passes one.
@@ -114,20 +107,20 @@ func (x *ctx) resolveRuleColour(s specifiedColour) color.Color {
 // readRuleInset reads a gap rule's inset: overlap-join, else a length.
 func readRuleInset(c Component) (specifiedRuleInset, bool) {
 	if isWord(c, kwOverlapJoin) {
-		return specifiedRuleInset{overlapJoin: true}, true
+		return specifiedRuleInset{OverlapJoin: true}, true
 	}
 	length, ok := readLength(c)
 
-	return specifiedRuleInset{length: length}, ok
+	return specifiedRuleInset{Length: length}, ok
 }
 
 // resolveRuleInset is s on the element.
 func (x *ctx) resolveRuleInset(s specifiedRuleInset) computed.RuleInset {
-	if s.overlapJoin {
+	if s.OverlapJoin {
 		return computed.RuleInset{OverlapJoin: true}
 	}
 
-	return computed.RuleInset{Length: x.resolveLength(s.length)}
+	return computed.RuleInset{Length: x.resolveLength(s.Length)}
 }
 
 // ruleWidthList is a gap rule's width longhand: its first value described as

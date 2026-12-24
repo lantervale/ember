@@ -72,18 +72,38 @@ func (d Dim) Multiply(o Dim, divide bool) (Dim, bool) {
 		sign, op = -1, computed.CalcDiv
 	}
 	typ := d.typ.Times(o.typ, sign)
-	ov, oc := o.Constant()
-	switch {
-	case oc && o.typ == Number && divide:
-		return d.Scale(1 / ov), true
-	case oc && o.typ == Number:
-		return d.Scale(ov), true
+	if factor, ok := o.factor(divide); ok && d.scalesBy(factor) {
+		return d.Scale(factor), true
 	}
-	if dv, dc := d.Constant(); dc && d.typ == Number && !divide {
-		return o.Scale(dv), true
+	if factor, ok := d.factor(false); ok && !divide && o.scalesBy(factor) {
+		return o.Scale(factor), true
 	}
 
 	return Node(op, typ, d, o), true
+}
+
+// factor is what multiplying by d scales a value by, or dividing by it;
+// false where d is no number known yet.
+func (d Dim) factor(divide bool) (float64, bool) {
+	v, known := d.Constant()
+	if !known || d.typ != Number {
+		return 0, false
+	}
+	if divide {
+		return 1 / v, true
+	}
+
+	return v, true
+}
+
+// scalesBy reports whether each part of d may be scaled by f alone. An
+// infinite f over a sum with a channel's name in it may not: the parts
+// would be infinities of both signs, NaN once the channel is bound, where
+// the sum has a sign of its own.
+func (d Dim) scalesBy(f float64) bool {
+	finite := !math.IsInf(f, 0) && !math.IsNaN(f)
+
+	return finite || !d.waitsForChannel()
 }
 
 // Node is op over args, of type typ: worked out at once when every

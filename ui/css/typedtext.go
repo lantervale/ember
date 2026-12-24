@@ -342,11 +342,11 @@ func familyWritten(name string) string {
 
 // widthDeclared is a border's width, one named by its word.
 func widthDeclared(s specifiedWidth) string {
-	if !s.named {
-		return sizeDeclared(s.length)
+	if !s.Named {
+		return sizeDeclared(s.Length)
 	}
 
-	switch s.pixels {
+	switch s.Pixels {
 	case 1:
 		return kwThin
 	case 3:
@@ -368,25 +368,25 @@ func spacingDeclared(s specifiedLength) string {
 }
 
 func fontSizeDeclared(s specifiedFontSize) string {
-	switch s.kind {
+	switch s.Kind {
 	case fontSizeSmaller:
 		return "smaller"
 	case fontSizeLarger:
 		return "larger"
 	case fontSizeKeyword:
-		return fontKeywords[s.keyword-1]
+		return fontKeywords[s.Keyword-1]
 	case fontSizeLength:
 	}
 
-	return sizeDeclared(s.length)
+	return sizeDeclared(s.Length)
 }
 
 func thicknessDeclared(s specifiedThickness) string {
-	if s.fromFont {
+	if s.FromFont {
 		return kwFromFont
 	}
 
-	return sizeDeclared(s.length)
+	return sizeDeclared(s.Length)
 }
 
 // cornerDeclared is a corner's radii, one for a round corner.
@@ -425,26 +425,26 @@ func positionDeclared(s specifiedPosition) string {
 }
 
 func lineHeightDeclared(s specifiedLineHeight) string {
-	switch s.kind {
+	switch s.Kind {
 	case lineHeightNormal:
 		return kwNormal
 	case lineHeightFactor:
-		return strconv.FormatFloat(float64(s.factor), 'f', -1, 32)
+		return strconv.FormatFloat(float64(s.Factor), 'f', -1, 32)
 	case lineHeightMath:
-		return fnCalc + "(" + exactMaths.text(s.math) + ")"
+		return fnCalc + "(" + exactMaths.text(s.Math) + ")"
 	case lineHeightLength:
 	}
 
-	return sizeDeclared(s.length)
+	return sizeDeclared(s.Length)
 }
 
 // tabSizeDeclared is a number of spaces, or a length.
 func tabSizeDeclared(s specifiedTabSize) string {
-	if !s.spaces {
-		return sizeDeclared(s.length)
+	if !s.Spaces {
+		return sizeDeclared(s.Length)
 	}
 
-	return numberDeclared(s.count)
+	return numberDeclared(s.Count)
 }
 
 // numberDeclared is the number d, or the calculation that gives one.
@@ -458,15 +458,15 @@ func numberDeclared(d Dim) string {
 
 // stretchDeclared is font-stretch, a word as the percentage it stands for.
 func stretchDeclared(s specifiedStretch) string {
-	if s.kind == stretchMath {
-		return fnCalc + "(" + exactMaths.text(s.math) + ")"
+	if s.Kind == stretchMath {
+		return fnCalc + "(" + exactMaths.text(s.Math) + ")"
 	}
 
-	return strconv.FormatFloat(float64(s.percent), 'f', -1, 32) + "%"
+	return strconv.FormatFloat(float64(s.Percent), 'f', -1, 32) + "%"
 }
 
 func weightDeclared(s specifiedWeight) string {
-	switch s.kind {
+	switch s.Kind {
 	case weightNormal:
 		return kwNormal
 	case weightBold:
@@ -476,21 +476,21 @@ func weightDeclared(s specifiedWeight) string {
 	case weightLighter:
 		return "lighter"
 	case weightMath:
-		return fnCalc + "(" + exactMaths.text(s.math) + ")"
+		return fnCalc + "(" + exactMaths.text(s.Math) + ")"
 	case weightNumber:
 	}
 
-	return strconv.FormatFloat(float64(s.number), 'f', -1, 32)
+	return strconv.FormatFloat(float64(s.Number), 'f', -1, 32)
 }
 
 func toleranceDeclared(s specifiedTolerance) string {
 	switch {
-	case s.normal:
+	case s.Normal:
 		return kwNormal
-	case s.infinite:
+	case s.Infinite:
 		return kwInfinite
 	default:
-		return sizeDeclared(s.length)
+		return sizeDeclared(s.Length)
 	}
 }
 
@@ -515,10 +515,10 @@ func shadowsDeclared(shadows []specifiedShadow) string {
 // unsaid when it is currentcolor.
 func shadowDeclared(s specifiedShadow) string {
 	var parts []string
-	if s.inset {
+	if s.Inset {
 		parts = append(parts, kwInset)
 	}
-	for _, length := range s.lengths {
+	for _, length := range s.Lengths {
 		text := sizeDeclared(length)
 		if text == "" {
 			return ""
@@ -526,10 +526,10 @@ func shadowDeclared(s specifiedShadow) string {
 		parts = append(parts, text)
 	}
 
-	if s.colour.Kind == colourCurrent {
+	if s.Colour.Kind == colourCurrent {
 		return strings.Join(parts, " ")
 	}
-	colour := colourDeclared(s.colour)
+	colour := colourDeclared(s.Colour)
 	if colour == "" {
 		return ""
 	}
@@ -604,7 +604,7 @@ func tracksDeclared(tracks []specifiedTrack) string {
 
 // trackDeclared is one track's size, a minmax() where its bounds differ.
 func trackDeclared(t specifiedTrack) string {
-	lower, upper := sizeDeclared(t.min), sizeDeclared(t.max)
+	lower, upper := sizeDeclared(t.Min), sizeDeclared(t.Max)
 	switch {
 	case lower == "" || upper == "":
 		return ""
@@ -632,21 +632,21 @@ func borderSpacingDeclared(s specifiedBorderSpacing) string {
 // zIndexDeclared is a z-index: auto, or its whole number as written.
 func zIndexDeclared(s specifiedZIndex) string {
 	switch {
-	case s.auto:
+	case s.Auto:
 		return kwAuto
-	case s.n.plain:
-		return exactNumber(s.n.num)
+	case s.N.Plain:
+		return exactNumber(s.N.Num)
 	default:
-		return numberDeclared(s.n.math)
+		return numberDeclared(s.N.Math)
 	}
 }
 
 // visibilityDeclared is a visibility's word.
 func visibilityDeclared(s specifiedVisibility) string {
 	switch {
-	case s.visible:
+	case s.Visible:
 		return kwVisible
-	case s.collapse:
+	case s.Collapse:
 		return kwCollapse
 	default:
 		return kwHidden
