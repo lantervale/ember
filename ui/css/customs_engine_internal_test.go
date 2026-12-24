@@ -26,7 +26,7 @@ func (typedCustoms) declared(
 	for _, d := range decls {
 		value := d.Source()
 		if own, reads := value.(ownValue); reads {
-			on.alone()
+			on.path()
 			value = own.value
 		}
 		edit.Set(d.Name(), computed.Custom{Value: value})
@@ -36,7 +36,8 @@ func (typedCustoms) declared(
 }
 
 // ownValue is a custom property's value that reads the element it is on, as
-// attr() does: the worker says so, and the element holds a map of its own.
+// attr() does: the worker asks the element's path, which marks the style as the
+// element's own, and the element holds a map of its own.
 type ownValue struct {
 	value any
 }
@@ -171,7 +172,8 @@ func TestTypedCustomsAreReadByTheLateValues(t *testing.T) {
 }
 
 // Elements setting the same custom properties under one parent hold one map,
-// found once for the second; one whose value reads the element holds its own.
+// found once for the second; each one whose value reads the element holds its
+// own.
 func TestElementsSettingTheSameCustomPropertiesHoldOneMap(t *testing.T) {
 	withTypedCustoms(t)
 	item := func(classes ...string) *dom.Node {
@@ -180,8 +182,8 @@ func TestElementsSettingTheSameCustomPropertiesHoldOneMap(t *testing.T) {
 
 		return n
 	}
-	a, b, read := item(), item(), item("read")
-	list := with(el(dom.Ul, "list"), a, b, read)
+	a, b, read, alsoRead := item(), item(), item("read"), item("read")
+	list := with(el(dom.Ul, "list"), a, b, read, alsoRead)
 	root := page(list)
 	sheet, _ := SheetOf("customs",
 		style.Rule(selector.ID("list"), custom("--base", style.Px(4))),
@@ -198,6 +200,9 @@ func TestElementsSettingTheSameCustomPropertiesHoldOneMap(t *testing.T) {
 	}
 	if styleOf(read).Customs.Identity() == styleOf(a).Customs.Identity() {
 		t.Error("the item reading itself shares a map")
+	}
+	if styleOf(read).Customs.Identity() == styleOf(alsoRead).Customs.Identity() {
+		t.Error("two items reading themselves share a map")
 	}
 	if held, _ := styleOf(read).Customs.Get("--n"); held.Value != any(7) {
 		t.Errorf("the reading item's --n is %v, want 7", held.Value)
