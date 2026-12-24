@@ -64,7 +64,7 @@ func TestSettingFromTokensIsReadingThenPlacing(t *testing.T) {
 		store:   func(c *computed.Computed) *int { return &c.ZIndex },
 		how:     flips[int](),
 	}
-	p := e.prop(reads(read))
+	p := e.lateProp(reads(read))
 
 	set := &ctx{c: computed.Blank()}
 	p.readAndPlace(set, []Component{{}, {}, {}})
@@ -93,16 +93,16 @@ func TestAMovingValueIsWrittenByTheLanguage(t *testing.T) {
 		return decimal(float32(n) * 10)
 	})
 	x.c.ZIndex = 3
-	assert.Equal(t, "30", counted.prop(tens).anim.text(x.c), "written as its language says")
-	assert.Nil(t, counted.prop(reads(read)).anim.text, "an int alone says nothing")
+	assert.Equal(t, "30", counted.lateProp(tens).writtenMoving(x.c), "written as its language says")
+	assert.Empty(t, counted.lateProp(reads(read)).writtenMoving(x.c), "an int alone says nothing")
 
 	width := func(c *computed.Computed) *computed.Length { return &c.Size.Width }
 	x.c.Size.Width = computed.Length{Kind: computed.Fixed, Px: 12}
-	assert.Equal(t, "12px", describedLength(width, sizeLength).prop(lengthLanguage()).anim.text(x.c),
+	assert.Equal(t, "12px", describedLength(width, sizeLength).lateProp(lengthLanguage()).writtenMoving(x.c),
 		"a length is written as one by its type")
 
 	words := map[string]computed.BoxSizing{"border-box": computed.BorderBox, "content-box": computed.ContentBox}
 	sizing := func(c *computed.Computed) *computed.BoxSizing { return &c.BoxSizing }
 	x.c.BoxSizing = computed.ContentBox
-	assert.Equal(t, "content-box", keyword(sizing, words).anim.text(x.c), "a keyword as its one word")
+	assert.Equal(t, "content-box", keyword(sizing, words).writtenMoving(x.c), "a keyword as its one word")
 }
