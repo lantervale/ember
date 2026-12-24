@@ -15,7 +15,8 @@ func TestAnAlphaIsHeldBetweenClearAndOpaque(t *testing.T) {
 	assert.Equal(t, style.RGB(1, 2, 3), style.RGBA(1, 2, 3, 7))
 	assert.Equal(t, style.RGBA(1, 2, 3, 0), style.RGBA(1, 2, 3, -1))
 	assert.Equal(t, style.RGBA(1, 2, 3, 0), style.RGBA(1, 2, 3, math.NaN()))
-	assert.Equal(t, style.Transparent, style.RGBA(0, 0, 0, 0))
+	assert.Equal(t, style.Transparent.Plain, style.RGBA(0, 0, 0, 0).Plain)
+	assert.Equal(t, style.Transparent.Kind, style.RGBA(0, 0, 0, 0).Kind)
 }
 
 func TestAHexThatIsNoColourPanics(t *testing.T) {

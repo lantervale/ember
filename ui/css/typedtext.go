@@ -226,7 +226,7 @@ func calcSizeDeclared(c *specifiedCalcSize) string {
 func colourDeclared(s specifiedColour) string {
 	switch s.Kind {
 	case colourPlain:
-		return plainColourText(s.Plain)
+		return namedColourText(s.Name, s.Plain)
 	case colourCurrent:
 		return kwCurrentColor
 	case colourAuto:
@@ -242,11 +242,11 @@ func colourDeclared(s specifiedColour) string {
 func colourExprText(e colourExpr) string {
 	switch e := e.(type) {
 	case plainExpr:
-		return plainColourText(e.C)
+		return namedColourText(e.Name, e.C)
 	case currentExpr:
 		return kwCurrentColor
 	case systemExpr:
-		return e.Name()
+		return e.Name
 	case lightDarkExpr:
 		light, dark := colourExprText(e.Light), colourExprText(e.Dark)
 		if light == "" || dark == "" {
@@ -257,6 +257,15 @@ func colourExprText(e colourExpr) string {
 	default:
 		return ""
 	}
+}
+
+// namedColourText is c by its name, or as plainColourText with none.
+func namedColourText(name string, c colour) string {
+	if name != "" {
+		return name
+	}
+
+	return plainColourText(c)
 }
 
 // plainColourText is c in rgb() when that says it whole, else in the function
