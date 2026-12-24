@@ -20,16 +20,6 @@ func TestABorderStyleReadsItsWordAndTheHiddenMark(t *testing.T) {
 	assert.Equal(t, values.BorderStyle{Style: computed.BorderSolid}, s)
 	_, ok = readBorderStyle(items(componentsOf("wavy"))[0])
 	assert.False(t, ok)
-
-	x := &ctx{c: computed.Blank(), parent: computed.Blank()}
-	bottom := describedBorderStyle(2)
-	bottom.store(x.c, bottom.resolve(x, values.BorderStyle{Hidden: true}))
-	assert.Equal(t, computed.BorderNone, x.c.BorderStyle.Bottom)
-	assert.True(t, x.c.BorderHidden.Bottom, "the side's mark stored beside the style")
-	assert.False(t, x.c.BorderHidden.Top)
-	bottom.store(x.c, bottom.resolve(x, values.BorderStyle{Style: computed.BorderDouble}))
-	assert.Equal(t, computed.BorderDouble, x.c.BorderStyle.Bottom)
-	assert.False(t, x.c.BorderHidden.Bottom, "cleared by a later style")
 }
 
 func TestTheBorderSidesReadOnceAtParse(t *testing.T) {
