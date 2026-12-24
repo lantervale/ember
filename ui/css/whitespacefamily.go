@@ -55,22 +55,22 @@ func inheritWrapMode(dst, src *computed.Computed) {
 //nolint:goconst // the longhands' table
 func textWrapProps() map[string]engineProp {
 	return map[string]engineProp{
-		propCollapse:     describedCollapse().engine(),
-		propTextWrapMode: describedWrapMode().engine(),
+		computed.PropCollapse:     describedCollapse().engine(),
+		computed.PropTextWrapMode: describedWrapMode().engine(),
 		"text-wrap-style": describedKeyword(
 			func(c *computed.Computed) *computed.WrapStyle { return &c.WrapStyle },
 		).engine(),
 		"hyphens": describedKeyword(
 			func(c *computed.Computed) *computed.Hyphens { return &c.Hyphens },
 		).engine(),
-		propRubyPosition: describedKeyword(
+		computed.PropRubyPosition: describedKeyword(
 			func(c *computed.Computed) *computed.RubyPosition { return &c.RubyPosition },
 		).engine(),
 		"hyphenate-character": describedHyphenateCharacter().engine(),
-		propBoxTrim: describedKeyword(
+		computed.PropBoxTrim: describedKeyword(
 			func(c *computed.Computed) *computed.TextBoxTrim { return &c.TextBoxTrim },
 		).engine(),
-		propBoxEdge: describedPlain(
+		computed.PropBoxEdge: describedPlain(
 			func(c *computed.Computed) *computed.TextBoxEdge { return &c.TextBoxEdge },
 			flips[computed.TextBoxEdge](),
 		).engine(),

@@ -694,7 +694,7 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 func writingModeIn(list []applied, mode computed.WritingMode) computed.WritingMode {
 	for i := len(list) - 1; i >= 0; i-- {
 		d := list[i].decl
-		if d.Name() != propWritingMode {
+		if d.Name() != computed.PropWritingMode {
 			continue
 		}
 		if d.Keyword() == rules.Initial {
@@ -714,7 +714,7 @@ func writingModeIn(list []applied, mode computed.WritingMode) computed.WritingMo
 func directionIn(list []applied, dir computed.Direction) computed.Direction {
 	for i := len(list) - 1; i >= 0; i-- {
 		d := list[i].decl
-		if d.Name() != propDirection {
+		if d.Name() != computed.PropDirection {
 			continue
 		}
 		if d.Keyword() == rules.Initial {

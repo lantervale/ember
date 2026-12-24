@@ -12,8 +12,8 @@ const (
 )
 
 var (
-	_ = writes(propTextIndent, textIndentText, always)
-	_ = specifiedForm(propTextIndent, textIndentForm)
+	_ = writes(computed.PropTextIndent, textIndentText, always)
+	_ = specifiedForm(computed.PropTextIndent, textIndentForm)
 )
 
 var errTextIndent = errors.New("text-indent takes a length or a percentage, then hanging and each-line, each once")
@@ -75,7 +75,7 @@ func textIndentForm(v []Component) string {
 	if err != nil {
 		return specified("", v)
 	}
-	length := specifiedText(propTextIndent, []Component{indent.length})
+	length := specifiedText(computed.PropTextIndent, []Component{indent.length})
 
 	return length + indentWords(indent.hanging, indent.eachLine)
 }

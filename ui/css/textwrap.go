@@ -63,7 +63,7 @@ func expandTextBox(v []Component, out map[string][]Component) error {
 	}
 	trim := -1
 	for i, c := range v {
-		if checks[propBoxTrim]([]Component{c}) == nil {
+		if checks[computed.PropBoxTrim]([]Component{c}) == nil {
 			trim = i
 			break
 		}
@@ -72,13 +72,13 @@ func expandTextBox(v []Component, out map[string][]Component) error {
 	switch trim {
 	case -1:
 		edge = v
-		out[propBoxTrim] = []Component{word("trim-both")}
+		out[computed.PropBoxTrim] = []Component{word("trim-both")}
 	case 0:
 		edge = v[1:]
-		out[propBoxTrim] = v[:1]
+		out[computed.PropBoxTrim] = v[:1]
 	case len(v) - 1:
 		edge = v[:trim]
-		out[propBoxTrim] = v[trim:]
+		out[computed.PropBoxTrim] = v[trim:]
 	default:
 		return fmt.Errorf("text-box takes its trim before or after its edges")
 	}
@@ -86,7 +86,7 @@ func expandTextBox(v []Component, out map[string][]Component) error {
 		if err := checkTextBoxEdge(edge); err != nil {
 			return err
 		}
-		out[propBoxEdge] = edge
+		out[computed.PropBoxEdge] = edge
 	}
 	return nil
 }

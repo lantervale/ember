@@ -9,9 +9,9 @@ import (
 
 var (
 	_ = writes("clip", clipText, always)
-	_ = writes(propMaskPositionX, maskPositionXText, always)
-	_ = writes(propMaskPositionY, maskPositionYText, always)
-	_ = writesShorthand(propMaskPosition, maskPositionText)
+	_ = writes(computed.PropMaskPositionX, maskPositionXText, always)
+	_ = writes(computed.PropMaskPositionY, maskPositionYText, always)
+	_ = writesShorthand(computed.PropMaskPosition, maskPositionText)
 )
 
 func clipText(s *computed.Computed) string { return clipRectValue(s.Clip) }

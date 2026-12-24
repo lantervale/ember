@@ -12,8 +12,8 @@ const (
 )
 
 var (
-	_ = writes(propFontStyle, fontStyleText, always)
-	_ = specifiedForm(propFontStyle, fontStyleForm)
+	_ = writes(computed.PropFontStyle, fontStyleText, always)
+	_ = specifiedForm(computed.PropFontStyle, fontStyleForm)
 )
 
 var errFontStyle = errors.New("expected normal, italic, or oblique with an angle of -90deg to 90deg or none")

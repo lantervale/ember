@@ -3,6 +3,7 @@ package css
 import (
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 )
 
@@ -12,7 +13,7 @@ import (
 // insets it sets, the four of a side once where they are the same.
 
 var _ = func() bool {
-	for _, name := range []string{shortColumnRule, shortRowRule, shortRule} {
+	for _, name := range []string{computed.ShortColumnRule, computed.ShortRowRule, computed.ShortRule} {
 		specifiedForm(name, gapRuleSpecified)
 	}
 	for name := range properties.Shorthands {

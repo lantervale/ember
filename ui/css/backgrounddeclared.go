@@ -1,12 +1,16 @@
 //ember:token-free
 package css
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
+)
 
 const kwTransparent = "transparent"
 
 var _ = func() bool {
-	writesDeclaredShorthand(shortBackground, backgroundDeclaredText)
+	writesDeclaredShorthand(computed.ShortBackground, backgroundDeclaredText)
 
 	return true
 }()

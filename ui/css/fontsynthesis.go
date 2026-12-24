@@ -19,10 +19,10 @@ const (
 //
 //nolint:gochecknoglobals // a lookup table
 var synthesisLonghands = []struct{ name, word string }{
-	{propSynthWeight, "weight"},
-	{propSynthStyle, fnStyle},
-	{propSynthSmallCaps, kwSmallCaps},
-	{propSynthPosition, kwPosition},
+	{computed.PropSynthWeight, "weight"},
+	{computed.PropSynthStyle, fnStyle},
+	{computed.PropSynthSmallCaps, kwSmallCaps},
+	{computed.PropSynthPosition, kwPosition},
 }
 
 // synthesisWords are each longhand's words and the bits of
@@ -30,18 +30,18 @@ var synthesisLonghands = []struct{ name, word string }{
 //
 //nolint:gochecknoglobals // a lookup table
 var synthesisWords = map[string]map[string]computed.FontSynthesis{
-	propSynthWeight:    {kwAuto: 0, kwNone: computed.NoSyntheticBold},
-	propSynthStyle:     {kwAuto: 0, kwNone: computed.NoSyntheticItalic, kwObliqueOnly: computed.ObliqueOnly},
-	propSynthSmallCaps: {kwAuto: 0, kwNone: computed.NoSyntheticSmallCaps},
-	propSynthPosition:  {kwAuto: 0, kwNone: computed.NoSyntheticPosition},
+	computed.PropSynthWeight:    {kwAuto: 0, kwNone: computed.NoSyntheticBold},
+	computed.PropSynthStyle:     {kwAuto: 0, kwNone: computed.NoSyntheticItalic, kwObliqueOnly: computed.ObliqueOnly},
+	computed.PropSynthSmallCaps: {kwAuto: 0, kwNone: computed.NoSyntheticSmallCaps},
+	computed.PropSynthPosition:  {kwAuto: 0, kwNone: computed.NoSyntheticPosition},
 }
 
 var (
-	_ = writes(propSynthWeight, synthesisText(propSynthWeight), always)
-	_ = writes(propSynthStyle, synthesisText(propSynthStyle), always)
-	_ = writes(propSynthSmallCaps, synthesisText(propSynthSmallCaps), always)
-	_ = writes(propSynthPosition, synthesisText(propSynthPosition), always)
-	_ = writesShorthand(shortSynthesis, fontSynthesisText)
+	_ = writes(computed.PropSynthWeight, synthesisText(computed.PropSynthWeight), always)
+	_ = writes(computed.PropSynthStyle, synthesisText(computed.PropSynthStyle), always)
+	_ = writes(computed.PropSynthSmallCaps, synthesisText(computed.PropSynthSmallCaps), always)
+	_ = writes(computed.PropSynthPosition, synthesisText(computed.PropSynthPosition), always)
+	_ = writesShorthand(computed.ShortSynthesis, fontSynthesisText)
 )
 
 // synthesisText writes the longhand name from the style: its one word.
@@ -87,7 +87,7 @@ func checkSynthesisLonghand(name string) func(v []Component) error {
 				return nil
 			}
 		}
-		if name == propSynthStyle {
+		if name == computed.PropSynthStyle {
 			return fmt.Errorf("%s: expected auto, none or oblique-only", name)
 		}
 		return fmt.Errorf("%s: expected auto or none", name)

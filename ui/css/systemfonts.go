@@ -2,9 +2,11 @@ package css
 
 import (
 	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
 )
 
-var _ = writesShorthand(shortVariant, fontVariantText)
+var _ = writesShorthand(computed.ShortVariant, fontVariantText)
 
 // systemSize is the size of most of the system fonts.
 const systemSize = "13px"
@@ -25,8 +27,8 @@ var systemFontSizes = map[string]string{
 
 // expandSystemFont sets the font longhands a system font stands for.
 func expandSystemFont(size string, out map[string][]Component) {
-	out[propFontSize] = componentsOf(size)
-	out[propFontFamily] = []Component{word("system-ui")}
+	out[computed.PropFontSize] = componentsOf(size)
+	out[computed.PropFontFamily] = []Component{word("system-ui")}
 }
 
 // systemFontForm is a specified system font: its keyword, in lower case.

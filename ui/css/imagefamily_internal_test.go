@@ -152,8 +152,8 @@ func TestTheLayersOfAnImageAreStoredAndInherited(t *testing.T) {
 	t.Parallel()
 
 	for property, stored := range map[string]func(*computed.Computed) []computed.Image{
-		propBackgroundImage: func(c *computed.Computed) []computed.Image { return c.BackgroundImages },
-		propMaskImage:       func(c *computed.Computed) []computed.Image { return c.OwnRare().MaskImages },
+		computed.PropBackgroundImage: func(c *computed.Computed) []computed.Image { return c.BackgroundImages },
+		computed.PropMaskImage:       func(c *computed.Computed) []computed.Image { return c.OwnRare().MaskImages },
 	} {
 		require.NotNil(t, languageProps[property].read, "%s is read once, at parse", property)
 		style := resolvedOn(t, Element{}, property+": url(a.png), none, url(b.png)")

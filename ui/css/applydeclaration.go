@@ -59,7 +59,7 @@ func (x *ctx) apply(l *longhand, d *rules.Declaration) {
 	if l.inherited {
 		x.c.OwnText()
 	}
-	if name == propFontSize {
+	if name == computed.PropFontSize {
 		x.c.Font.Keyword, x.c.Font.Absolute = x.parent.Font.Keyword, x.parent.Font.Absolute
 		if x.root {
 			x.c.Font.Keyword, x.c.Font.Absolute = initial.Font.Keyword, initial.Font.Absolute
@@ -69,7 +69,7 @@ func (x *ctx) apply(l *longhand, d *rules.Declaration) {
 	if d == nil {
 		if l.inherited {
 			x.inherit(l)
-			x.c.ColorInherited = x.c.ColorInherited || name == propColor
+			x.c.ColorInherited = x.c.ColorInherited || name == computed.PropColor
 		} else {
 			x.reset(l)
 		}
@@ -89,7 +89,7 @@ func (x *ctx) applyKeyword(l *longhand, keyword rules.Keyword) {
 	} else {
 		x.reset(l)
 	}
-	if l.name == propColor {
+	if l.name == computed.PropColor {
 		x.c.ColorInherited = inherits
 	}
 }
@@ -146,9 +146,9 @@ func (x *ctx) settledFor(l *longhand, d *rules.Declaration, late any) lateEntry 
 // monospace (monospaced), and color notes it is inherited.
 func (x *ctx) unsetInherited(name string) {
 	switch name {
-	case propFontSize:
+	case computed.PropFontSize:
 		x.monospaced()
-	case propColor:
+	case computed.PropColor:
 		x.c.ColorInherited = true
 	}
 }
@@ -172,7 +172,7 @@ func (f fontReads) with(more fontReads) fontReads {
 }
 
 func (f fontReads) inCycle(name string) bool {
-	return f.sizeCycle && name == propFontSize || f.lineCycle && name == propLineHeight
+	return f.sizeCycle && name == computed.PropFontSize || f.lineCycle && name == computed.PropLineHeight
 }
 
 // ownVars works out the custom properties decls set on the element over the
@@ -193,8 +193,8 @@ func (x *ctx) fontDeclared(casc cascaded) fontDeclarations {
 	}
 
 	return fontDeclarations{
-		size:       casc.longhands[properties.Index[propFontSize]],
-		lineHeight: casc.longhands[properties.Index[propLineHeight]],
+		size:       casc.longhands[properties.Index[computed.PropFontSize]],
+		lineHeight: casc.longhands[properties.Index[computed.PropLineHeight]],
 	}
 }
 

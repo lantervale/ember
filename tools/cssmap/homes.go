@@ -95,7 +95,7 @@ func filesOf() map[cut.Home]string {
 			sheetchange stylecache transform3d transitionevents transitions unmatrix varscache displayfamily flagged
 			namesfamily resolvefilter resolveshadow resolvetracks resolvetransform scrollbarfamily snapfamily
 			whitespacefamily imagefamily bordersides imagesourcefamily answers
-			engineprop engineprops restyler restylereach elementcontext finishstyle inspection propertynames resolve
+			engineprop engineprops restyler restylereach elementcontext finishstyle inspection resolve
 			shapemoving toplayer agentsheets layered attributenamed borderimagefamily rulefamily resolveshape
 			contentfamily gridtemplatefamily positionfamily textfamily cornerfamily layersfamily
 			restfamily timesfamily applydeclaration refusedvalue sheetof subcache drawndecorations elementasked

@@ -7,7 +7,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-var _ = writes(propFontVariations, fontVariationsText, always)
+var _ = writes(computed.PropFontVariations, fontVariationsText, always)
 
 // fontVariationsText is font-variation-settings as getComputedStyle
 // writes it.

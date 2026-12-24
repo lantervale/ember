@@ -17,7 +17,7 @@ func TestReadingAnElementLeavesItsInspectionAsItWas(t *testing.T) {
 	before := set.c.Clone()
 
 	on := set.read()
-	on.place(propOutlineWidth, values.Width{Named: true, Pixels: 3})
+	on.place(computed.PropOutlineWidth, values.Width{Named: true, Pixels: 3})
 
 	assert.InDelta(t, 3, on.style().OutlineWidth, 0)
 	assert.Equal(t, before, set.c)

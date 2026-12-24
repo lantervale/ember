@@ -170,7 +170,7 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 	x.c.OwnText()
 	y, c := *x, x.c.Clone()
 	y.c = c
-	for i := range longhands[:properties.Index[propFontSize]+1] {
+	for i := range longhands[:properties.Index[computed.PropFontSize]+1] {
 		y.apply(&longhands[i], casc.longhands[i])
 	}
 	x.em, x.sized = c.Font.Size, true
@@ -183,7 +183,7 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 	if x.font.line {
 		y = *x
 		y.c = c
-		i := properties.Index[propLineHeight]
+		i := properties.Index[computed.PropLineHeight]
 		y.apply(&longhands[i], casc.longhands[i])
 		x.c.LineHeight, x.lined = c.LineHeight, true
 		x.customs(casc)
@@ -207,7 +207,7 @@ func (x *ctx) transitioning(casc cascaded) bool {
 //nolint:gochecknoglobals // derived from the properties
 var transitionLonghands = func() []int {
 	var out []int
-	for _, name := range properties.Shorthands[shortTransition] {
+	for _, name := range properties.Shorthands[computed.ShortTransition] {
 		out = append(out, properties.Index[name])
 	}
 	return out
@@ -271,14 +271,14 @@ func (x *ctx) applyLeading(i int, casc cascaded, root bool, over []override) {
 		}
 	}
 	switch l.name {
-	case propFontSize:
+	case computed.PropFontSize:
 		x.em, x.sized = x.c.Font.Size, true
 		if root {
 			x.rem = x.c.Font.Size
 		}
-	case propLineHeight:
+	case computed.PropLineHeight:
 		x.lined = true
-	case propColorScheme:
+	case computed.PropColorScheme:
 		if dark := x.c.ColorScheme.Dark(x.env.dark); dark != x.c.Dark {
 			x.c.OwnText()
 			x.c.Dark = dark
@@ -364,9 +364,9 @@ func (x *ctx) pseudo(m *matcher, n *dom.Node, sheets []*Sheet, name string,
 			px.apply(l, d)
 		}
 		switch l.name {
-		case propFontSize:
+		case computed.PropFontSize:
 			px.em, px.sized = ps.Font.Size, true
-		case propLineHeight:
+		case computed.PropLineHeight:
 			px.lined = true
 		}
 	}

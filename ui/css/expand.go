@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 )
 
@@ -63,43 +64,47 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 	}
 	var err error
 	switch name {
-	case "margin", "padding", kwInset, "border-width", "border-style", propBorderColor,
+	case "margin", "padding", kwInset, "border-width", "border-style", computed.PropBorderColor,
 		"scroll-padding", "scroll-margin", "corner-shape":
 		err = expandBox(long, v, out)
-	case shortBorderRadius:
+	case computed.ShortBorderRadius:
 		err = expandRadius(long, v, out)
 	case "place-items", "place-content", "place-self":
 		err = expandPlace(long, v, out)
-	case shortGap, "overflow", shortMarginInline, shortMarginBlock,
-		shortPaddingInline, shortPaddingBlock, shortInsetInline, shortInsetBlock, "border-inline-width",
+	case computed.ShortGap, "overflow", computed.ShortMarginInline, computed.ShortMarginBlock,
+		computed.ShortPaddingInline, computed.ShortPaddingBlock, computed.ShortInsetInline, computed.ShortInsetBlock,
+		"border-inline-width",
 		"border-inline-style", "border-inline-color", "border-block-width", "border-block-style", "border-block-color",
-		shortScrollPaddingInline, shortScrollPaddingBlock, shortScrollMarginInline, shortScrollMarginBlock,
-		"overscroll-behavior", shortCornerTopShape, shortCornerRightShape, shortCornerBottomShape, shortCornerLeftShape,
-		shortCornerBlockStartShape, shortCornerBlockEndShape, shortCornerInlineStartShape, shortCornerInlineEndShape:
+		computed.ShortScrollPaddingInline, computed.ShortScrollPaddingBlock, computed.ShortScrollMarginInline,
+		computed.ShortScrollMarginBlock,
+		"overscroll-behavior", computed.ShortCornerTopShape, computed.ShortCornerRightShape, computed.ShortCornerBottomShape,
+		computed.ShortCornerLeftShape,
+		computed.ShortCornerBlockStartShape, computed.ShortCornerBlockEndShape, computed.ShortCornerInlineStartShape,
+		computed.ShortCornerInlineEndShape:
 		err = expandPair(long, v, out)
 	case kwFlex:
 		err = expandFlex(v, out)
 	case "flex-flow":
 		err = expandFlexFlow(v, out)
-	case propPositionTry:
+	case computed.PropPositionTry:
 		err = expandPositionTry(v, out)
-	case shortContainIntrinsic:
+	case computed.ShortContainIntrinsic:
 		err = expandContainIntrinsic(v, out)
 	case "grid-column", "grid-row":
 		err = expandGridLines(long, v, out)
 	case "grid-area":
 		err = expandGridArea(long, v, out)
-	case shortGrid:
+	case computed.ShortGrid:
 		err = expandGrid(long, v, out)
 	case "grid-template":
 		err = expandGridTemplate(v, out)
-	case "border-top", "border-right", "border-bottom", "border-left", "outline", shortStroke:
+	case "border-top", "border-right", "border-bottom", "border-left", "outline", computed.ShortStroke:
 		err = expandAnyOrder(long, v, out)
-	case shortColumnRule:
+	case computed.ShortColumnRule:
 		err = expandGapRule([]string{columnSide}, v, out)
-	case shortRowRule:
+	case computed.ShortRowRule:
 		err = expandGapRule([]string{rowSide}, v, out)
-	case shortRule:
+	case computed.ShortRule:
 		err = expandGapRule([]string{columnSide, rowSide}, v, out)
 	case "rule-width", "rule-style", "rule-color", "rule-break", "rule-visibility-items":
 		err = expandRuleSides(long, v, out)
@@ -110,11 +115,11 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 		"row-rule-inset-start", "row-rule-inset-end", "rule-inset", "rule-inset-cap", "rule-inset-junction",
 		"rule-inset-start", "rule-inset-end":
 		err = expandRuleInset(name, long, v, out)
-	case shortWhiteSpace:
+	case computed.ShortWhiteSpace:
 		err = expandWhiteSpace(v, out)
-	case shortEmphasis:
+	case computed.ShortEmphasis:
 		err = expandEmphasis(v, out)
-	case shortSynthesis:
+	case computed.ShortSynthesis:
 		err = expandFontSynthesis(v, out)
 	case "text-wrap":
 		err = expandAnyOrder(long, v, out)
@@ -122,29 +127,29 @@ func expand(name string, v []Component) (map[string][]Component, error) {
 		err = expandTextBox(v, out)
 	case kwContainer:
 		err = expandContainer(v, out)
-	case shortBackground:
+	case computed.ShortBackground:
 		err = expandBackground(v, out)
-	case shortBackgroundPosition:
-		err = expandPositionAxes(v, out, checkPosition, propBackgroundPositionX, propBackgroundPositionY)
-	case propMaskPosition:
+	case computed.ShortBackgroundPosition:
+		err = expandPositionAxes(v, out, checkPosition, computed.PropBackgroundPositionX, computed.PropBackgroundPositionY)
+	case computed.PropMaskPosition:
 		err = expandMaskPosition(v, out)
-	case shortMask:
+	case computed.ShortMask:
 		err = expandMask(v, out)
 	case kwBorder:
 		err = expandBorder(long, v, out)
 	case "border-inline", "border-block":
 		err = expandSides(long, v, out)
-	case shortBorderImage, shortMaskBox:
+	case computed.ShortBorderImage, computed.ShortMaskBox:
 		err = expandBorderImage(name, long, v, out)
-	case shortTransition:
+	case computed.ShortTransition:
 		err = expandTransition(v, out)
-	case shortAnimation:
+	case computed.ShortAnimation:
 		err = expandAnimation(v, out)
-	case shortDecoration:
+	case computed.ShortDecoration:
 		err = expandTextDecoration(v, out)
-	case shortFont:
+	case computed.ShortFont:
 		err = expandFont(v, out)
-	case shortVariant:
+	case computed.ShortVariant:
 		err = expandVariant(v, out)
 	case "list-style":
 		err = expandListStyle(v, out)
@@ -285,8 +290,8 @@ func expandColumns(v []Component, out map[string][]Component) error {
 		one := []Component{c}
 		switch {
 		case isWord(c, "auto"):
-		case out[propColumnCount] == nil && checks[propColumnCount](one) == nil:
-			out[propColumnCount] = one
+		case out[computed.PropColumnCount] == nil && checks[computed.PropColumnCount](one) == nil:
+			out[computed.PropColumnCount] = one
 		case out["column-width"] == nil && checks["column-width"](one) == nil:
 			out["column-width"] = one
 		default:
@@ -439,7 +444,7 @@ func expandBorderImage(name string, long []string, v []Component, out map[string
 			return fmt.Errorf("bad %s part %q", name, c.String())
 		}
 	}
-	if name == shortMaskBox && out[slice] != nil && !slices.ContainsFunc(out[slice], func(c Component) bool {
+	if name == computed.ShortMaskBox && out[slice] != nil && !slices.ContainsFunc(out[slice], func(c Component) bool {
 		return isWord(c, kwFill)
 	}) {
 		// Chrome's shorthand always fills the middle.
@@ -472,8 +477,8 @@ func expandTransition(v []Component, out map[string][]Component) error {
 				default:
 					return fmt.Errorf("a transition has at most two times")
 				}
-			case isWord(c, kwNormal, kwAllowDiscrete) && one[propTransitionBehavior].Kind == EOF:
-				one[propTransitionBehavior] = c
+			case isWord(c, kwNormal, kwAllowDiscrete) && one[computed.PropTransitionBehavior].Kind == EOF:
+				one[computed.PropTransitionBehavior] = c
 			case c.Kind == Ident && one["transition-property"].Kind == EOF:
 				if !isWord(c, kwAll, kwNone) {
 					if err := transitionTarget(c); err != nil {
@@ -543,7 +548,7 @@ func expandListStyle(v []Component, out map[string][]Component) error {
 	if position == nil {
 		position = []Component{{Token: Token{Kind: Ident, Text: kwOutside}}}
 	}
-	out[propListStyleType], out["list-style-image"], out["list-style-position"] = typ, image, position
+	out[computed.PropListStyleType], out["list-style-image"], out["list-style-position"] = typ, image, position
 	return nil
 }
 
@@ -552,7 +557,7 @@ func expandListStyle(v []Component, out map[string][]Component) error {
 // identifier that is a keyword of a longhand not yet given is that
 // longhand's, as CSS has it, so the name is the one left over.
 func expandAnimation(v []Component, out map[string][]Component) error {
-	long := properties.Shorthands[shortAnimation]
+	long := properties.Shorthands[computed.ShortAnimation]
 	lists := make(map[string][]Component, len(long))
 	for n, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
 		if len(part) == 0 {
@@ -589,35 +594,35 @@ func animationPart(c Component, free func(string) bool) (string, error) {
 	switch {
 	case c.Kind != Ident && timeTerm(false)(c) == nil:
 		switch {
-		case free(propAnimationDuration):
+		case free(computed.PropAnimationDuration):
 			if timeTerm(true)(c) != nil {
 				return "", fmt.Errorf("a duration can't be negative")
 			}
-			return propAnimationDuration, nil
-		case free(propAnimationDelay):
-			return propAnimationDelay, nil
+			return computed.PropAnimationDuration, nil
+		case free(computed.PropAnimationDelay):
+			return computed.PropAnimationDelay, nil
 		}
 		return "", fmt.Errorf("an animation has at most two times")
-	case c.Kind == Number && free(propAnimationCount):
-		return propAnimationCount, iterationCount(c)
-	case timingFunction(c) == nil && free(propAnimationTiming):
-		return propAnimationTiming, nil
+	case c.Kind == Number && free(computed.PropAnimationCount):
+		return computed.PropAnimationCount, iterationCount(c)
+	case timingFunction(c) == nil && free(computed.PropAnimationTiming):
+		return computed.PropAnimationTiming, nil
 	}
 	for _, k := range []struct {
 		name  string
 		words []string
 	}{
-		{propAnimationCount, []string{kwInfinite}},
-		{propAnimationDir, animationDirections},
-		{propAnimationFill, animationFills},
-		{propAnimationPlay, []string{kwRunning, kwPaused}},
+		{computed.PropAnimationCount, []string{kwInfinite}},
+		{computed.PropAnimationDir, animationDirections},
+		{computed.PropAnimationFill, animationFills},
+		{computed.PropAnimationPlay, []string{kwRunning, kwPaused}},
 	} {
 		if isWord(c, k.words...) && free(k.name) {
 			return k.name, nil
 		}
 	}
-	if free(propAnimationName) && (isWord(c, kwNone) || keyframesName(c) == nil) {
-		return propAnimationName, nil
+	if free(computed.PropAnimationName) && (isWord(c, kwNone) || keyframesName(c) == nil) {
+		return computed.PropAnimationName, nil
 	}
 	return "", fmt.Errorf("bad animation part %q", c.String())
 }
@@ -644,7 +649,7 @@ func expandBackground(v []Component, out map[string][]Component) error {
 			}
 			out["background-color"] = c
 		}
-		for _, name := range properties.Shorthands[shortBackground][1:] {
+		for _, name := range properties.Shorthands[computed.ShortBackground][1:] {
 			value, ok := layer[name]
 			if !ok {
 				value = initialValue(name)
@@ -666,7 +671,7 @@ func backgroundLayer(v []Component, out map[string][]Component) error {
 		one := []Component{c}
 		switch {
 		case isSlash(c):
-			if posEnd != i || out[propBackgroundSize] != nil {
+			if posEnd != i || out[computed.PropBackgroundSize] != nil {
 				return fmt.Errorf("background: a size follows a position, as in center / cover")
 			}
 			n := 0
@@ -676,23 +681,23 @@ func backgroundLayer(v []Component, out map[string][]Component) error {
 			if n == 0 {
 				return fmt.Errorf("background: expected a size after /")
 			}
-			out[propBackgroundSize] = v[i+1 : i+1+n]
+			out[computed.PropBackgroundSize] = v[i+1 : i+1+n]
 			i += n
 		case out["background-color"] == nil && colorTerm(c) == nil:
 			out["background-color"] = one
 		case out["background-image"] == nil && (isWord(c, kwNone) || imageTerm(c) == nil):
 			out["background-image"] = one
-		case out[propBackgroundRepeat] == nil && checkTiling(one) == nil:
-			out[propBackgroundRepeat] = one
+		case out[computed.PropBackgroundRepeat] == nil && checkTiling(one) == nil:
+			out[computed.PropBackgroundRepeat] = one
 			if i+1 < len(v) && checkTiling(v[i:i+2]) == nil {
-				out[propBackgroundRepeat] = v[i : i+2]
+				out[computed.PropBackgroundRepeat] = v[i : i+2]
 				i++
 			}
-		case out[propBackgroundAttachment] == nil && checks[propBackgroundAttachment](one) == nil:
-			out[propBackgroundAttachment] = one
+		case out[computed.PropBackgroundAttachment] == nil && checks[computed.PropBackgroundAttachment](one) == nil:
+			out[computed.PropBackgroundAttachment] = one
 		case len(boxes) < 3 && (backgroundBox(c) == nil || isWord(c, "text")):
 			boxes = append(boxes, c)
-		case out[propBackgroundSize] != nil && posEnd >= 0:
+		case out[computed.PropBackgroundSize] != nil && posEnd >= 0:
 			return fmt.Errorf("background: %s after the size", c.String())
 		case posEnd >= 0 && posEnd != i:
 			return fmt.Errorf("background: %s is not part of a background", c.String())
@@ -705,7 +710,7 @@ func backgroundLayer(v []Component, out map[string][]Component) error {
 			return err
 		}
 		x, y := positionAxes(pos)
-		out[propBackgroundPositionX], out[propBackgroundPositionY] = x, y
+		out[computed.PropBackgroundPositionX], out[computed.PropBackgroundPositionY] = x, y
 	}
 	return backgroundBoxes(boxes, out)
 }
@@ -731,12 +736,12 @@ func backgroundBoxes(all []Component, out map[string][]Component) error {
 	case text != nil && len(boxes) > 1:
 		return fmt.Errorf("background: text after two boxes")
 	case text != nil:
-		out[propBackgroundClip] = text
+		out[computed.PropBackgroundClip] = text
 		if len(boxes) > 0 {
-			out[propBackgroundOrigin] = boxes
+			out[computed.PropBackgroundOrigin] = boxes
 		}
 	case len(boxes) > 0:
-		out[propBackgroundOrigin], out[propBackgroundClip] = boxes[:1], boxes[len(boxes)-1:]
+		out[computed.PropBackgroundOrigin], out[computed.PropBackgroundClip] = boxes[:1], boxes[len(boxes)-1:]
 	}
 	return nil
 }
@@ -755,7 +760,7 @@ func expandMask(v []Component, out map[string][]Component) error {
 		if err := maskLayer(l, layer); err != nil {
 			return err
 		}
-		for _, name := range properties.Shorthands[shortMask] {
+		for _, name := range properties.Shorthands[computed.ShortMask] {
 			value, ok := layer[name]
 			if !ok {
 				value = initialValue(name)
@@ -777,7 +782,7 @@ func maskLayer(v []Component, out map[string][]Component) error {
 		one := []Component{c}
 		switch {
 		case isSlash(c):
-			if posEnd != i || out[propMaskSize] != nil {
+			if posEnd != i || out[computed.PropMaskSize] != nil {
 				return fmt.Errorf("mask: a size follows a position, as in center / contain")
 			}
 			n := 0
@@ -787,23 +792,23 @@ func maskLayer(v []Component, out map[string][]Component) error {
 			if n == 0 {
 				return fmt.Errorf("mask: expected a size after /")
 			}
-			out[propMaskSize] = v[i+1 : i+1+n]
+			out[computed.PropMaskSize] = v[i+1 : i+1+n]
 			i += n
 		case out["mask-image"] == nil && (isWord(c, kwNone) || imageTerm(c) == nil):
 			out["mask-image"] = one
-		case out[propMaskRepeat] == nil && checkTiling(one) == nil:
-			out[propMaskRepeat] = one
+		case out[computed.PropMaskRepeat] == nil && checkTiling(one) == nil:
+			out[computed.PropMaskRepeat] = one
 			if i+1 < len(v) && checkTiling(v[i:i+2]) == nil {
-				out[propMaskRepeat] = v[i : i+2]
+				out[computed.PropMaskRepeat] = v[i : i+2]
 				i++
 			}
 		case out["mask-composite"] == nil && checks["mask-composite"](one) == nil:
 			out["mask-composite"] = one
-		case out[propMaskMode] == nil && checks[propMaskMode](one) == nil:
-			out[propMaskMode] = one
+		case out[computed.PropMaskMode] == nil && checks[computed.PropMaskMode](one) == nil:
+			out[computed.PropMaskMode] = one
 		case len(boxes) < 2 && maskBox(c) == nil, len(boxes) < 2 && isWord(c, "no-clip"):
 			boxes = append(boxes, c)
-		case out[propMaskSize] != nil && posEnd >= 0:
+		case out[computed.PropMaskSize] != nil && posEnd >= 0:
 			return fmt.Errorf("mask: %s after the size", c.String())
 		case posEnd >= 0 && posEnd != i:
 			return fmt.Errorf("mask: %s is not part of a mask", c.String())
@@ -815,7 +820,7 @@ func maskLayer(v []Component, out map[string][]Component) error {
 		if err := checkMaskPosition(pos); err != nil {
 			return err
 		}
-		out[propMaskPositionX], out[propMaskPositionY] = positionAxes(pos)
+		out[computed.PropMaskPositionX], out[computed.PropMaskPositionY] = positionAxes(pos)
 	}
 	return maskOriginAndClip(boxes, out)
 }
@@ -829,9 +834,9 @@ func maskOriginAndClip(boxes []Component, out map[string][]Component) error {
 		if len(boxes) > 1 {
 			return fmt.Errorf("mask: no-clip is the clip alone")
 		}
-		out[propMaskClip] = boxes
+		out[computed.PropMaskClip] = boxes
 	default:
-		out[propMaskOrigin], out[propMaskClip] = boxes[:1], boxes[len(boxes)-1:]
+		out[computed.PropMaskOrigin], out[computed.PropMaskClip] = boxes[:1], boxes[len(boxes)-1:]
 	}
 	return nil
 }
@@ -851,8 +856,8 @@ func expandFont(v []Component, out map[string][]Component) error {
 		one := []Component{v[i]}
 		switch {
 		case isWord(v[i], "normal"):
-		case out[propCaps] == nil && isWord(v[i], "small-caps"):
-			out[propCaps] = one
+		case out[computed.PropCaps] == nil && isWord(v[i], "small-caps"):
+			out[computed.PropCaps] = one
 		case isWord(v[i], "small-caps"):
 			return fmt.Errorf("font: %s is not supported", v[i].String())
 		case out["font-stretch"] == nil && checks["font-stretch-word"](one) == nil:

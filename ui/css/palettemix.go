@@ -15,8 +15,8 @@ const (
 )
 
 var (
-	_ = specifiedForm(propFontPalette, fontPaletteForm)
-	_ = writes(propFontPalette, fontPaletteText, always)
+	_ = specifiedForm(computed.PropFontPalette, fontPaletteForm)
+	_ = writes(computed.PropFontPalette, fontPaletteText, always)
 )
 
 // paletteMix is a palette-mix(): the colour space its palettes mix in,

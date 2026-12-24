@@ -1,6 +1,10 @@
 package css
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
+)
 
 // The specified forms of grid-template and grid, as Chrome serializes
 // them from the longhands they set: none for no rows, columns nor areas,
@@ -10,7 +14,7 @@ import "strings"
 
 var _ = func() bool {
 	specifiedForm("grid-template", gridTemplateSpecified)
-	specifiedForm(shortGrid, gridSpecified)
+	specifiedForm(computed.ShortGrid, gridSpecified)
 	return true
 }()
 
@@ -29,7 +33,7 @@ func gridSpecified(v []Component) string {
 	if globalKeyword(v) != "" {
 		return spelledLower(v)
 	}
-	long, err := expand(shortGrid, items(v))
+	long, err := expand(computed.ShortGrid, items(v))
 	if err != nil {
 		return spelled(items(v))
 	}
@@ -46,9 +50,9 @@ func gridSpecified(v []Component) string {
 // columns, or the areas' strings each with its row's height and the
 // names of its lines, then the columns.
 func templateText(long map[string][]Component) string {
-	rows := tracksSpecified(long[propTemplateRows])
-	columns := tracksSpecified(long[propTemplateColumns])
-	areas, err := areaRows(items(long[propTemplateAreas]))
+	rows := tracksSpecified(long[computed.PropTemplateRows])
+	columns := tracksSpecified(long[computed.PropTemplateColumns])
+	areas, err := areaRows(items(long[computed.PropTemplateAreas]))
 	if err != nil {
 		if rows == kwNone && columns == kwNone {
 			return kwNone
@@ -56,7 +60,7 @@ func templateText(long map[string][]Component) string {
 		return rows + " / " + columns
 	}
 
-	text := areaRowsText(long[propTemplateRows], areas)
+	text := areaRowsText(long[computed.PropTemplateRows], areas)
 	if columns == kwNone {
 		return text
 	}
@@ -90,11 +94,11 @@ func areaRowsText(tracks []Component, areas [][]string) string {
 // implicit sizes after it but for auto; "" where the longhands in long
 // hold more than that form can say.
 func autoFlowText(long map[string][]Component, flow, autoRows, autoColumns string) string {
-	if _, err := areaRows(items(long[propTemplateAreas])); err == nil {
+	if _, err := areaRows(items(long[computed.PropTemplateAreas])); err == nil {
 		return ""
 	}
-	rows := tracksSpecified(long[propTemplateRows])
-	columns := tracksSpecified(long[propTemplateColumns])
+	rows := tracksSpecified(long[computed.PropTemplateRows])
+	columns := tracksSpecified(long[computed.PropTemplateColumns])
 	dense := strings.HasSuffix(flow, "dense")
 	if strings.HasPrefix(flow, kwColumn) {
 		if columns != kwNone || autoRows != kwAuto {

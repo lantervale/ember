@@ -16,10 +16,10 @@ func TestContainTakesNoneAKeywordOrEachContainmentOnce(t *testing.T) {
 		"paint content", "size inline-size", "inline-size inline-size"}
 
 	for _, v := range valid {
-		assert.NoError(t, validate(propContain, componentsOf(v)), v)
+		assert.NoError(t, validate(computed.PropContain, componentsOf(v)), v)
 	}
 	for _, v := range invalid {
-		assert.Error(t, validate(propContain, componentsOf(v)), v)
+		assert.Error(t, validate(computed.PropContain, componentsOf(v)), v)
 	}
 }
 
@@ -33,7 +33,7 @@ func TestContainIsSpecifiedInItsCanonicalOrder(t *testing.T) {
 		{"layout paint style size", "size layout style paint"},
 		{"layout inline-size", "inline-size layout"},
 	} {
-		assert.Equal(t, c.want, specified(propContain, componentsOf(c.src)), c.src)
+		assert.Equal(t, c.want, specified(computed.PropContain, componentsOf(c.src)), c.src)
 	}
 }
 
@@ -52,7 +52,7 @@ func TestContainComputesToItsShortestKeywords(t *testing.T) {
 	} {
 		tr, _, d, _ := animationPage(t, "div { contain: "+c.src+" }")
 
-		got, _ := Inspect(tr.Element(d)).ComputedValue(propContain)
+		got, _ := Inspect(tr.Element(d)).ComputedValue(computed.PropContain)
 
 		assert.Equal(t, c.want, got, c.src)
 		assert.Equal(t, c.set, styleOf(d).Contain, c.src)

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 )
 
@@ -27,7 +28,7 @@ var outside = map[string]string{
 //nolint:gochecknoglobals,goconst // lookup table
 var oldNames = map[string]string{
 	"word-wrap":       "overflow-wrap",
-	"grid-gap":        shortGap,
+	"grid-gap":        computed.ShortGap,
 	"grid-row-gap":    "row-gap",
 	"grid-column-gap": "column-gap",
 }

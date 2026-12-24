@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/fontfaces"
 	"github.com/lantervale/ember/internal/properties"
@@ -568,7 +569,7 @@ func (p *parser) atRule(t Token, in scope) {
 		p.scope(t, in)
 	case name == "counter-style":
 		p.counterStyle(t, in)
-	case name == propPositionTry:
+	case name == computed.PropPositionTry:
 		p.positionTry(t)
 	case name == "property":
 		p.propertyRule(t)
@@ -755,7 +756,7 @@ func (p *parser) keyframe(sel, block []Component) []rules.Keyframe {
 // animates reports whether a keyframe may set the property name: one of
 // its longhands takes part in animations.
 func animates(name string) bool {
-	if name == propAnimationTiming || name == propAnimationComposition {
+	if name == computed.PropAnimationTiming || name == computed.PropAnimationComposition {
 		return true
 	}
 	if strings.HasPrefix(name, "--") {
@@ -1061,7 +1062,7 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 	d.standPhysically()
 	if d.name == "page-break-inside" {
 		// the old name, its auto and avoid break-inside's too
-		d.name = propBreakInside
+		d.name = computed.PropBreakInside
 	}
 	if p.browser && !custom {
 		foreign = vendorValues(d.value)

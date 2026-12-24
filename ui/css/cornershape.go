@@ -33,8 +33,10 @@ var cornerShapeKeywords = map[string]float32{
 //
 //nolint:gochecknoglobals // the shorthands' table
 var cornerShapeSides = []string{
-	shortCornerTopShape, shortCornerRightShape, shortCornerBottomShape, shortCornerLeftShape,
-	shortCornerBlockStartShape, shortCornerBlockEndShape, shortCornerInlineStartShape, shortCornerInlineEndShape,
+	computed.ShortCornerTopShape, computed.ShortCornerRightShape, computed.ShortCornerBottomShape,
+	computed.ShortCornerLeftShape,
+	computed.ShortCornerBlockStartShape, computed.ShortCornerBlockEndShape, computed.ShortCornerInlineStartShape,
+	computed.ShortCornerInlineEndShape,
 }
 
 var _ = func() bool {

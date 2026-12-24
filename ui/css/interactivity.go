@@ -3,7 +3,7 @@ package css
 
 import "github.com/lantervale/ember/internal/computed"
 
-var _ = writes(propInteractivity, interactivityText, always)
+var _ = writes(computed.PropInteractivity, interactivityText, always)
 
 //nolint:gochecknoglobals // the keywords of interactivity
 var interactivityWords = []string{kwAuto, "inert"}

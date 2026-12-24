@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/fontfaces"
 )
 
@@ -98,7 +99,7 @@ func (p *parser) fontPaletteValues(t Token) {
 
 func (p *parser) paletteDescriptor(v *fontfaces.Palette, desc string, raw []Component) bool {
 	switch desc {
-	case propFontFamily:
+	case computed.PropFontFamily:
 		var families []string
 		for _, fam := range splitOn(raw, func(c Component) bool { return c.Kind == Comma }) {
 			name := familyName(items(trim(fam)))

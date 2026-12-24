@@ -14,11 +14,11 @@ const (
 )
 
 var (
-	_ = writes(propMaskBorderSlice, maskBorderSliceText, always)
-	_ = writes(propMaskBorderWidth, maskBorderWidthText, always)
-	_ = writes(propMaskBorderOutset, maskBorderOutsetText, always)
-	_ = writes(propMaskBorderRepeat, maskBorderRepeatText, always)
-	_ = writes(propMaskBorderMode, maskBorderModeText, always)
+	_ = writes(computed.PropMaskBorderSlice, maskBorderSliceText, always)
+	_ = writes(computed.PropMaskBorderWidth, maskBorderWidthText, always)
+	_ = writes(computed.PropMaskBorderOutset, maskBorderOutsetText, always)
+	_ = writes(computed.PropMaskBorderRepeat, maskBorderRepeatText, always)
+	_ = writes(computed.PropMaskBorderMode, maskBorderModeText, always)
 )
 
 func maskBorderSliceText(s *computed.Computed) string { return imageSliceText(s.MaskBorder.Image) }

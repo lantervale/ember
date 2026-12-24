@@ -90,10 +90,10 @@ func expandFlexFlow(v []Component, out map[string][]Component) error {
 	if len(wrap) == 0 {
 		return nil
 	}
-	if err := checks[propFlexWrap](wrap); err != nil {
+	if err := checks[computed.PropFlexWrap](wrap); err != nil {
 		return err
 	}
-	out[propFlexWrap] = wrap
+	out[computed.PropFlexWrap] = wrap
 	return nil
 }
 

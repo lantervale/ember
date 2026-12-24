@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -294,7 +295,7 @@ func (r reader) elementMath(v []Component, prop string) []Component {
 		r.rewriteMath(out, prop, &at)
 		r.wrapNumbers = false
 	}
-	if colored[prop] || prop == propFontPalette {
+	if colored[prop] || prop == computed.PropFontPalette {
 		// a colour's percentages are worked out
 		return percentLiterals(out, true)
 	}

@@ -3,7 +3,7 @@ package css
 
 import "github.com/lantervale/ember/internal/computed"
 
-var _ = writes(propOverlay, overlayText, always)
+var _ = writes(computed.PropOverlay, overlayText, always)
 
 // overlayText is overlay as getComputedStyle writes it.
 func overlayText(s *computed.Computed) string {

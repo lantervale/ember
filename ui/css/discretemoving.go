@@ -14,13 +14,13 @@ import (
 // value they show, not the one declared.
 
 var (
-	_ = writes(propAlignItems, alignedBy(alignItemsOf), whileMoving)
+	_ = writes(computed.PropAlignItems, alignedBy(alignItemsOf), whileMoving)
 	_ = writes("align-self", alignedBy(alignSelfOf), whileMoving)
 	_ = writes("align-content", alignedBy(alignContentOf), whileMoving)
 	_ = writes("justify-items", alignedBy(justifyItemsOf), whileMoving)
 	_ = writes("justify-self", alignedBy(justifySelfOf), whileMoving)
 	_ = writes("flex-direction", flexDirectionText, whileMoving)
-	_ = writes(propFlexWrap, flexWrapOfStyle, whileMoving)
+	_ = writes(computed.PropFlexWrap, flexWrapOfStyle, whileMoving)
 	_ = writes("column-fill", columnFillText, whileMoving)
 	_ = writes("column-span", columnSpanText, whileMoving)
 	_ = writes("column-rule-style", columnRuleStyleText, whileMoving)

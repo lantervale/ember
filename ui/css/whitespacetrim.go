@@ -14,10 +14,11 @@ const (
 )
 
 var (
-	_ = writes(propWhiteSpaceTrim, func(s *computed.Computed) string { return trimText(s.WhiteSpaceTrim) }, always)
-	_ = writesShorthand(shortWhiteSpace, whiteSpaceText)
-	_ = specifiedForm(shortWhiteSpace, whiteSpaceForm)
-	_ = specifiedForm(propWhiteSpaceTrim, trimForm)
+	_ = writes(computed.PropWhiteSpaceTrim, func(s *computed.Computed) string { return trimText(s.WhiteSpaceTrim) },
+		always)
+	_ = writesShorthand(computed.ShortWhiteSpace, whiteSpaceText)
+	_ = specifiedForm(computed.ShortWhiteSpace, whiteSpaceForm)
+	_ = specifiedForm(computed.PropWhiteSpaceTrim, trimForm)
 )
 
 //nolint:gochecknoglobals // white-space-trim's keywords, in its grammar's order
@@ -104,9 +105,9 @@ func expandWhiteSpace(v []Component, out map[string][]Component) error {
 	given := items(v)
 	if len(given) == 1 && given[0].Kind == Ident {
 		if ws, ok := whiteSpaces[lowerWord(given[0])]; ok {
-			out[propCollapse] = []Component{word(collapseWord(ws.Collapse()))}
-			out[propTextWrapMode] = []Component{word(map[bool]string{true: kwWrap, false: kwNoWrap}[ws.Wraps()])}
-			out[propWhiteSpaceTrim] = []Component{word(kwNone)}
+			out[computed.PropCollapse] = []Component{word(collapseWord(ws.Collapse()))}
+			out[computed.PropTextWrapMode] = []Component{word(map[bool]string{true: kwWrap, false: kwNoWrap}[ws.Wraps()])}
+			out[computed.PropWhiteSpaceTrim] = []Component{word(kwNone)}
 			return nil
 		}
 	}
@@ -124,13 +125,13 @@ func expandWhiteSpace(v []Component, out map[string][]Component) error {
 		if _, err := trimOf(trim); err != nil {
 			return err
 		}
-		out[propWhiteSpaceTrim] = trim
+		out[computed.PropWhiteSpaceTrim] = trim
 	}
 	if len(rest) == 0 {
 		return nil
 	}
 
-	return expandAnyOrder([]string{propCollapse, propTextWrapMode}, rest, out)
+	return expandAnyOrder([]string{computed.PropCollapse, computed.PropTextWrapMode}, rest, out)
 }
 
 // whiteSpaceText is white-space as Chrome writes it from its longhands:
@@ -167,14 +168,14 @@ func whiteSpaceForm(v []Component) string {
 	}
 
 	collapse := kwCollapseSpaces
-	if c, ok := out[propCollapse]; ok {
+	if c, ok := out[computed.PropCollapse]; ok {
 		collapse = lowerWord(c[0])
 	}
 	mode := kwWrap
-	if m, ok := out[propTextWrapMode]; ok {
+	if m, ok := out[computed.PropTextWrapMode]; ok {
 		mode = lowerWord(m[0])
 	}
-	trim := trimForm(out[propWhiteSpaceTrim])
+	trim := trimForm(out[computed.PropWhiteSpaceTrim])
 
 	return whiteSpaceText([]string{collapse, mode, trim})
 }

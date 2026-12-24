@@ -10,61 +10,61 @@ import "github.com/lantervale/ember/internal/computed"
 // (borderimage.go, maskborder.go).
 func borderImageProps() map[string]engineProp {
 	return map[string]engineProp{
-		propBorderImageSource: borderImageSourceProp(),
-		propBorderImageSlice:  borderImageSliceProp(),
-		propBorderImageWidth: describedOn(
+		computed.PropBorderImageSource: borderImageSourceProp(),
+		computed.PropBorderImageSlice:  borderImageSliceProp(),
+		computed.PropBorderImageWidth: describedOn(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().BorderImageWidth },
 			(*ctx).resolveImageWidths,
 			imageWidths,
 		).engine(),
-		propBorderImageRepeat: describedPlain(
+		computed.PropBorderImageRepeat: describedPlain(
 			func(c *computed.Computed) *[2]computed.ImageRepeat { return &c.OwnRare().BorderImageRepeat },
 			flips[[2]computed.ImageRepeat](),
 		).engine(),
-		propMaskBoxSource: maskBoxSourceProp(),
-		propMaskBoxSlice:  maskBoxSliceProp(),
-		propMaskBoxWidth: describedOn(
+		computed.PropMaskBoxSource: maskBoxSourceProp(),
+		computed.PropMaskBoxSlice:  maskBoxSliceProp(),
+		computed.PropMaskBoxWidth: describedOn(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] {
 				return &c.OwnRare().MaskBoxImage.Width
 			},
 			(*ctx).resolveImageWidths,
 			imageWidths,
 		).engine(),
-		propMaskBoxOutset: describedOn(
+		computed.PropMaskBoxOutset: describedOn(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] {
 				return &c.OwnRare().MaskBoxImage.Outset
 			},
 			(*ctx).resolveImageWidths,
 			imageWidths,
 		).engine(),
-		propMaskBoxRepeat: describedPlain(
+		computed.PropMaskBoxRepeat: describedPlain(
 			func(c *computed.Computed) *[2]computed.ImageRepeat {
 				return &c.OwnRare().MaskBoxImage.Repeat
 			},
 			flips[[2]computed.ImageRepeat](),
 		).engine(),
-		propMaskBorderSource: maskBorderSourceProp(),
-		propMaskBorderSlice:  maskBorderSliceProp(),
-		propMaskBorderWidth: describedOn(
+		computed.PropMaskBorderSource: maskBorderSourceProp(),
+		computed.PropMaskBorderSlice:  maskBorderSliceProp(),
+		computed.PropMaskBorderWidth: describedOn(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().MaskBorder.Width },
 			(*ctx).resolveImageWidths,
 			imageWidths,
 		).engine(),
-		propMaskBorderOutset: describedOn(
+		computed.PropMaskBorderOutset: describedOn(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().MaskBorder.Outset },
 			(*ctx).resolveImageWidths,
 			imageWidths,
 		).engine(),
-		propMaskBorderRepeat: describedPlain(
+		computed.PropMaskBorderRepeat: describedPlain(
 			func(c *computed.Computed) *[2]computed.ImageRepeat {
 				return &c.OwnRare().MaskBorder.Repeat
 			},
 			flips[[2]computed.ImageRepeat](),
 		).engine(),
-		propMaskBorderMode: describedKeyword(
+		computed.PropMaskBorderMode: describedKeyword(
 			func(c *computed.Computed) *bool { return &c.OwnRare().MaskBorderLuminance },
 		).engine(),
-		propBorderImageOutset: describedOn(
+		computed.PropBorderImageOutset: describedOn(
 			func(c *computed.Computed) *computed.Sides[computed.ImageWidth] { return &c.OwnRare().BorderImageOutset },
 			(*ctx).resolveImageWidths,
 			imageWidths,

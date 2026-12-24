@@ -11,8 +11,8 @@ import (
 )
 
 var (
-	_ = specifiedForm(propBackgroundImage, specifiedImages)
-	_ = specifiedForm(propMaskImage, specifiedImages)
+	_ = specifiedForm(computed.PropBackgroundImage, specifiedImages)
+	_ = specifiedForm(computed.PropMaskImage, specifiedImages)
 )
 
 // isRectangularSpace and isPolarSpace report what space name a gradient
@@ -138,7 +138,7 @@ func specifiedImages(v []Component) string {
 func specifiedImageWords(v []Component) string {
 	words := make([]string, len(v))
 	for i, c := range v {
-		words[i] = specifiedComponent(propBackgroundImage, c)
+		words[i] = specifiedComponent(computed.PropBackgroundImage, c)
 	}
 	return strings.Join(words, " ")
 }

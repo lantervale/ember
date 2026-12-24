@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 )
 
@@ -15,7 +16,7 @@ import (
 // row of grid-template-areas its cells one space apart.
 
 var _ = func() bool {
-	specifiedForm(shortGap, gapSpecified(shortGap))
+	specifiedForm(computed.ShortGap, gapSpecified(computed.ShortGap))
 	specifiedForm("grid-gap", gapSpecified("grid-gap"))
 	specifiedForm(kwFlex, flexSpecified)
 	specifiedForm("flex-flow", flexFlowSpecified)

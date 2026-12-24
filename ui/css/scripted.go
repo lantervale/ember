@@ -83,10 +83,10 @@ func scriptFrames(given []rules.ProgramKeyframe) []rules.Keyframe {
 	for _, g := range given {
 		decls := slices.Clone(g.Declarations)
 		if easing, eased := g.Easing(); eased {
-			decls = append(decls, typedDeclaration(propAnimationTiming, []computed.Easing{easing}))
+			decls = append(decls, typedDeclaration(computed.PropAnimationTiming, []computed.Easing{easing}))
 		}
 		if composite, composed := g.Composite(); composed {
-			decls = append(decls, typedDeclaration(propAnimationComposition, []computed.Composite{composite}))
+			decls = append(decls, typedDeclaration(computed.PropAnimationComposition, []computed.Composite{composite}))
 		}
 		frames = append(frames, rules.NewKeyframe(g.Offset, decls))
 	}

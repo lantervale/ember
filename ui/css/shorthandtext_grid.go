@@ -4,6 +4,7 @@ package css
 import (
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 )
 
@@ -13,15 +14,15 @@ import (
 // cannot be said as one.
 
 var _ = func() bool {
-	writesShorthand(shortGap, pairText)
+	writesShorthand(computed.ShortGap, pairText)
 	writesShorthand(kwFlex, flexText)
 	writesShorthand("columns", columnsText)
 	writesShorthand("grid-row", gridLineText)
 	writesShorthand("grid-column", gridLineText)
 	writesShorthand("grid-area", gridAreaText)
-	writesShorthand(shortColumnRule, gapRuleText)
-	writesShorthand(shortRowRule, gapRuleText)
-	writesShorthand(shortRule, bothSidesText(gapRuleText))
+	writesShorthand(computed.ShortColumnRule, gapRuleText)
+	writesShorthand(computed.ShortRowRule, gapRuleText)
+	writesShorthand(computed.ShortRule, bothSidesText(gapRuleText))
 	for name, long := range properties.Shorthands {
 		write := familyText(name, len(long))
 		if write != nil {

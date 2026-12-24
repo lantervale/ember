@@ -16,7 +16,7 @@ import (
 var engineProps = func() map[string]engineProp {
 	m := map[string]engineProp{
 		"display": describedDisplay().engine(),
-		propInitialLetter: describedPlain(
+		computed.PropInitialLetter: describedPlain(
 			func(c *computed.Computed) *computed.InitialLetter { return &c.InitialLetter },
 			flips[computed.InitialLetter](),
 		).engine(),
@@ -28,7 +28,7 @@ var engineProps = func() map[string]engineProp {
 		"direction": describedKeyword(
 			func(c *computed.Computed) *computed.Direction { return &c.Dir },
 		).engine().still(),
-		propWritingMode: describedKeyword(
+		computed.PropWritingMode: describedKeyword(
 			func(c *computed.Computed) *computed.WritingMode { return &c.Mode },
 		).engine().still(),
 		"text-orientation": describedKeyword(
@@ -61,7 +61,7 @@ var engineProps = func() map[string]engineProp {
 		"min-height": sizeProp(func(c *computed.Computed) *computed.Length { return &c.MinSize.Height }),
 		"max-width":  sizeProp(func(c *computed.Computed) *computed.Length { return &c.MaxSize.Width }),
 		"max-height": sizeProp(func(c *computed.Computed) *computed.Length { return &c.MaxSize.Height }),
-		propAspectRatio: describedPlain(
+		computed.PropAspectRatio: describedPlain(
 			func(c *computed.Computed) *computed.Ratio { return &c.AspectRatio },
 			ratios,
 		).engine(),
@@ -71,16 +71,16 @@ var engineProps = func() map[string]engineProp {
 		"overflow-y": describedKeyword(
 			func(c *computed.Computed) *computed.Overflow { return &c.Overflow.Height },
 		).engine(),
-		propZIndex: describedZIndex().engine(),
+		computed.PropZIndex: describedZIndex().engine(),
 
 		"flex-direction": describedKeyword(
 			func(c *computed.Computed) *computed.FlexDirection { return &c.OwnFlex().Direction },
 		).engine(),
-		propFlexWrap: describedPlain(
+		computed.PropFlexWrap: describedPlain(
 			func(c *computed.Computed) *computed.FlexWrap { return &c.OwnFlex().Wrap },
 			flips[computed.FlexWrap](),
 		).engine(),
-		propFlexLineCount: describedOn(
+		computed.PropFlexLineCount: describedOn(
 			func(c *computed.Computed) *int { return &c.OwnFlex().LineCount },
 			(*ctx).resolveLineCount,
 			integers(1),
@@ -108,7 +108,7 @@ var engineProps = func() map[string]engineProp {
 			},
 			sizeLength,
 		).engine(),
-		propAlignItems: describedAlign(
+		computed.PropAlignItems: describedAlign(
 			func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignItems },
 		).engine(),
 		"align-self": describedAlign(
@@ -117,7 +117,7 @@ var engineProps = func() map[string]engineProp {
 		"align-content": describedAlign(
 			func(c *computed.Computed) *computed.Align { return &c.OwnFlex().AlignContent },
 		).engine(),
-		propJustifyContent: describedAlign(func(c *computed.Computed) *computed.Align {
+		computed.PropJustifyContent: describedAlign(func(c *computed.Computed) *computed.Align {
 			return &c.OwnFlex().JustifyContent
 		}).engine(),
 		"justify-items": describedAlign(
@@ -126,13 +126,13 @@ var engineProps = func() map[string]engineProp {
 		"justify-self": describedAlign(
 			func(c *computed.Computed) *computed.Align { return &c.OwnFlex().JustifySelf },
 		).engine(),
-		propOrder: describedOn(
+		computed.PropOrder: describedOn(
 			func(c *computed.Computed) *int { return &c.OwnFlex().Order },
 			(*ctx).resolveWhole,
 			integers(math.MinInt),
 		).engine(),
 
-		propColumnCount: describedOn(
+		computed.PropColumnCount: describedOn(
 			func(c *computed.Computed) *int { return &c.ColumnCount },
 			(*ctx).resolveCount,
 			counts,
@@ -156,16 +156,17 @@ var engineProps = func() map[string]engineProp {
 			func(c *computed.Computed) *bool { return &c.ColumnSpanAll },
 			flips[bool](),
 		).engine(),
-		propColumnRuleWidth: ruleWidthList(computed.ColumnRuleWidth, computed.ColumnRuleWidths),
+		computed.PropColumnRuleWidth: ruleWidthList(computed.ColumnRuleWidth, computed.ColumnRuleWidths),
 		"column-rule-style": describedKeyword(
 			func(c *computed.Computed) *computed.BorderStyle { return &c.ColumnRuleStyle },
 		).engine(),
-		propColumnRuleColor: ruleColourList(computed.ColumnRuleCurrent, computed.ColumnRuleColor, computed.ColumnRuleColors),
-		propRowRuleWidth:    ruleWidthList(computed.RowRuleWidth, computed.RowRuleWidths),
+		computed.PropColumnRuleColor: ruleColourList(computed.ColumnRuleCurrent, computed.ColumnRuleColor,
+			computed.ColumnRuleColors),
+		computed.PropRowRuleWidth: ruleWidthList(computed.RowRuleWidth, computed.RowRuleWidths),
 		"row-rule-style": describedKeyword(
 			func(c *computed.Computed) *computed.BorderStyle { return &c.RowRuleStyle },
 		).engine(),
-		propRowRuleColor: ruleColourList(computed.RowRuleCurrent, computed.RowRuleColor, computed.RowRuleColors),
+		computed.PropRowRuleColor: ruleColourList(computed.RowRuleCurrent, computed.RowRuleColor, computed.RowRuleColors),
 		"column-rule-break": describedKeyword(
 			func(c *computed.Computed) *computed.RuleBreak { return &c.ColumnRuleBreak },
 		).engine(),
@@ -220,12 +221,12 @@ var engineProps = func() map[string]engineProp {
 			func(c *computed.Computed) *int { return &c.BoxOrdinal },
 			integers(1),
 		).engine(),
-		propOrphans: describedOn(
+		computed.PropOrphans: describedOn(
 			func(c *computed.Computed) *int { return &c.Orphans },
 			(*ctx).resolveAtLeastOne,
 			integers(1),
 		).engine(),
-		propWidows: describedOn(
+		computed.PropWidows: describedOn(
 			func(c *computed.Computed) *int { return &c.Widows },
 			(*ctx).resolveAtLeastOne,
 			integers(1),
@@ -303,8 +304,8 @@ var engineProps = func() map[string]engineProp {
 			(*ctx).resolveWeight,
 			weights,
 		).engine(),
-		propFontStyle: describedFontStyle().engine(),
-		propFontPalette: describedPlain(
+		computed.PropFontStyle: describedFontStyle().engine(),
+		computed.PropFontPalette: describedPlain(
 			func(c *computed.Computed) *string { return &c.Font.Palette },
 			palettesMoving,
 		).engine(),
@@ -313,11 +314,11 @@ var engineProps = func() map[string]engineProp {
 			(*ctx).resolveStretch,
 			numbers(0, math.MaxFloat32),
 		).engine(),
-		propSynthWeight:    describedSynthesis(propSynthWeight).engine(),
-		propSynthStyle:     describedSynthesis(propSynthStyle).engine(),
-		propSynthSmallCaps: describedSynthesis(propSynthSmallCaps).engine(),
-		propSynthPosition:  describedSynthesis(propSynthPosition).engine(),
-		propFontVariations: describedPlain(
+		computed.PropSynthWeight:    describedSynthesis(computed.PropSynthWeight).engine(),
+		computed.PropSynthStyle:     describedSynthesis(computed.PropSynthStyle).engine(),
+		computed.PropSynthSmallCaps: describedSynthesis(computed.PropSynthSmallCaps).engine(),
+		computed.PropSynthPosition:  describedSynthesis(computed.PropSynthPosition).engine(),
+		computed.PropFontVariations: describedPlain(
 			func(c *computed.Computed) *[]computed.FontVariation { return &c.Font.Variations },
 			fontVariationsMoving,
 		).engine(),
@@ -326,46 +327,46 @@ var engineProps = func() map[string]engineProp {
 			(*ctx).resolveLineHeight,
 			lineHeights,
 		).engine(),
-		propCaps: describedKeyword(func(c *computed.Computed) *computed.FontCaps { return &c.Font.Caps }).engine(),
-		propLigatures: describedPlain(
+		computed.PropCaps: describedKeyword(func(c *computed.Computed) *computed.FontCaps { return &c.Font.Caps }).engine(),
+		computed.PropLigatures: describedPlain(
 			func(c *computed.Computed) *string { return &c.FontVariant.Ligatures },
 			flips[string](),
 		).engine(),
-		propNumeric: describedPlain(
+		computed.PropNumeric: describedPlain(
 			func(c *computed.Computed) *string { return &c.FontVariant.Numeric },
 			flips[string](),
 		).engine(),
-		propEastAsian: describedPlain(
+		computed.PropEastAsian: describedPlain(
 			func(c *computed.Computed) *string { return &c.FontVariant.EastAsian },
 			flips[string](),
 		).engine(),
-		propAlternates: describedPlain(
+		computed.PropAlternates: describedPlain(
 			func(c *computed.Computed) *string { return &c.FontVariant.Alternates },
 			flips[string](),
 		).engine(),
-		propPosition: describedPlain(
+		computed.PropPosition: describedPlain(
 			func(c *computed.Computed) *string { return &c.FontVariant.Position },
 			flips[string](),
 		).engine(),
-		propFeatures: describedPlain(
+		computed.PropFeatures: describedPlain(
 			func(c *computed.Computed) *string { return &c.FeatureSettings },
 			flips[string](),
 		).engine(),
-		propOpticalSizing: describedKeyword(func(c *computed.Computed) *bool { return &c.NoOpticalSizing }).engine(),
-		propKerning: describedKeyword(
+		computed.PropOpticalSizing: describedKeyword(func(c *computed.Computed) *bool { return &c.NoOpticalSizing }).engine(),
+		computed.PropKerning: describedKeyword(
 			func(c *computed.Computed) *computed.FontKerning { return &c.Kerning },
 		).engine(),
-		propFontSizeAdjust: describedOn(
+		computed.PropFontSizeAdjust: describedOn(
 			func(c *computed.Computed) *computed.FontSizeAdjust { return &c.SizeAdjust },
 			(*ctx).resolveSizeAdjust,
 			sizeAdjusts,
 		).engine(),
-		propHyphenateChars: describedOn(
+		computed.PropHyphenateChars: describedOn(
 			func(c *computed.Computed) *computed.HyphenChars { return &c.Hyphenation.Chars },
 			(*ctx).resolveHyphenChars,
 			hyphenCharsMoving,
 		).engine(),
-		propHyphenateLines: describedOn(
+		computed.PropHyphenateLines: describedOn(
 			func(c *computed.Computed) *computed.HyphenLines { return &c.Hyphenation.Lines },
 			(*ctx).resolveLines,
 			hyphenLinesMoving,
@@ -381,7 +382,7 @@ var engineProps = func() map[string]engineProp {
 			textSpacings,
 		).engine(),
 		"color": describedTextColor().engine(),
-		propColorScheme: describedPlain(
+		computed.PropColorScheme: describedPlain(
 			func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
 			flips[computed.ColorScheme](),
 		).engine(),
@@ -389,41 +390,41 @@ var engineProps = func() map[string]engineProp {
 		"text-rendering": describedKeyword(
 			func(c *computed.Computed) *computed.TextRendering { return &c.TextRendering },
 		).engine(),
-		propTextTransform: describedPlain(
+		computed.PropTextTransform: describedPlain(
 			func(c *computed.Computed) *computed.TextTransform { return &c.TextTransform },
 			flips[computed.TextTransform](),
 		).engine(),
-		propTextAlignLast: describedPlain(
+		computed.PropTextAlignLast: describedPlain(
 			func(c *computed.Computed) *string { return &c.AlignLast },
 			flips[string](),
 		).engine(),
-		propTextJustify: describedPlain(
+		computed.PropTextJustify: describedPlain(
 			func(c *computed.Computed) *string { return &c.Justify },
 			flips[string](),
 		).engine(),
-		propInteractivity: describedPlain(
+		computed.PropInteractivity: describedPlain(
 			func(c *computed.Computed) *string { return &c.Interactivity },
 			flips[string](),
 		).engine(),
-		propOverlay: describedOn(overlayValue, (*ctx).resolveOverlay, flips[string]()).engine(),
-		propAlignmentBaseline: describedPlain(
+		computed.PropOverlay: describedOn(overlayValue, (*ctx).resolveOverlay, flips[string]()).engine(),
+		computed.PropAlignmentBaseline: describedPlain(
 			func(c *computed.Computed) *string { return &c.Baseline.Alignment },
 			flips[string](),
 		).engine(),
-		propDominantBaseline: describedPlain(
+		computed.PropDominantBaseline: describedPlain(
 			func(c *computed.Computed) *string { return &c.DominantBaseline },
 			flips[string](),
 		).engine(),
-		propBaselineSource: describedPlain(
+		computed.PropBaselineSource: describedPlain(
 			func(c *computed.Computed) *string { return &c.Baseline.Source },
 			flips[string](),
 		).engine(),
-		propBaselineShift: describedOn(
+		computed.PropBaselineShift: describedOn(
 			func(c *computed.Computed) *computed.BaselineShift { return &c.Baseline.Shift },
 			(*ctx).resolveBaselineShift,
 			baselineShiftMoving,
 		).engine(),
-		propWhiteSpaceTrim: describedPlain(
+		computed.PropWhiteSpaceTrim: describedPlain(
 			func(c *computed.Computed) *string { return &c.WhiteSpaceTrim },
 			flips[string](),
 		).engine(),
@@ -477,7 +478,7 @@ var engineProps = func() map[string]engineProp {
 			func(c *computed.Computed) *bool { return &c.ListInside },
 			flips[bool](),
 		).engine(),
-		propListStyleType: describedListStyleType().engine(),
+		computed.PropListStyleType: describedListStyleType().engine(),
 
 		"visibility": describedVisibility().engine(),
 		"pointer-events": describedPlain(
@@ -587,16 +588,16 @@ var engineProps = func() map[string]engineProp {
 			computed.DecorationCurrent,
 			func(c *computed.Computed) *color.Color { return &c.TextDecoration.Color },
 		).engine(),
-		propEmphasisColor: describedCurrentColor(
+		computed.PropEmphasisColor: describedCurrentColor(
 			computed.EmphasisCurrent,
 			func(c *computed.Computed) *color.Color { return &c.EmphasisColor },
 		).engine(),
-		propEmphasisStyle: describedOn(
+		computed.PropEmphasisStyle: describedOn(
 			func(c *computed.Computed) *string { return &c.EmphasisStyle },
 			(*ctx).resolveEmphasis,
 			flips[string](),
 		).engine(),
-		propEmphasisPosition: describedPlain(
+		computed.PropEmphasisPosition: describedPlain(
 			func(c *computed.Computed) *string { return &c.EmphasisPosition },
 			flips[string](),
 		).engine(),
@@ -648,7 +649,7 @@ var engineProps = func() map[string]engineProp {
 			(*ctx).resolveShadows,
 			shadows,
 		).engine().painted(),
-		propOutlineWidth: describedOn(
+		computed.PropOutlineWidth: describedOn(
 			func(c *computed.Computed) *float32 { return &c.OutlineWidth },
 			(*ctx).resolveWidth,
 			widths,
@@ -665,7 +666,7 @@ var engineProps = func() map[string]engineProp {
 			(*ctx).resolvePixels,
 			numbers(-math.MaxFloat32, math.MaxFloat32),
 		).engine(),
-		propOpacity: describedOn(
+		computed.PropOpacity: describedOn(
 			func(c *computed.Computed) *float32 { return &c.Opacity },
 			(*ctx).resolveFraction,
 			numbers(0, 1),
@@ -761,12 +762,12 @@ var engineProps = func() map[string]engineProp {
 	maps.Copy(m, contentProps())
 	maps.Copy(m, anchorProps())
 	maps.Copy(m, layerProps())
-	m[propContain] = describedPlain(
+	m[computed.PropContain] = describedPlain(
 		func(c *computed.Computed) *computed.Containment { return &c.Contain },
 		flips[computed.Containment](),
 	).engine()
-	m[propClipMargin] = clipMarginProp()
-	m[propContentVisibility] = contentVisibilityProp()
+	m[computed.PropClipMargin] = clipMarginProp()
+	m[computed.PropContentVisibility] = contentVisibilityProp()
 	maps.Copy(m, containIntrinsicProps())
 	maps.Copy(m, snapProps())
 	maps.Copy(m, textWrapProps())

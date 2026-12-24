@@ -63,53 +63,53 @@ type (
 // their images.
 func layerProps() map[string]engineProp {
 	return map[string]engineProp{
-		propBackgroundSize: sizeLayers(func(c *computed.Computed) *[]computed.BackgroundSize {
+		computed.PropBackgroundSize: sizeLayers(func(c *computed.Computed) *[]computed.BackgroundSize {
 			return &c.BackgroundSizes
 		}).engine(),
-		propBackgroundRepeat: stillLayers(func(c *computed.Computed) *[]computed.BackgroundRepeat {
+		computed.PropBackgroundRepeat: stillLayers(func(c *computed.Computed) *[]computed.BackgroundRepeat {
 			return &c.BackgroundRepeats
 		}).engine(),
-		propBackgroundAttachment: stillLayers(func(c *computed.Computed) *[]computed.BackgroundAttachment {
+		computed.PropBackgroundAttachment: stillLayers(func(c *computed.Computed) *[]computed.BackgroundAttachment {
 			return &c.BackgroundAttachments
 		}).engine(),
-		propBackgroundOrigin: stillLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
+		computed.PropBackgroundOrigin: stillLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
 			return &c.BackgroundOrigins
 		}).engine(),
-		propBackgroundClip: stillLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
+		computed.PropBackgroundClip: stillLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
 			return &c.BackgroundClips
 		}).engine(),
-		propBackgroundBlend: stillLayers(func(c *computed.Computed) *[]computed.BlendMode {
+		computed.PropBackgroundBlend: stillLayers(func(c *computed.Computed) *[]computed.BlendMode {
 			return &c.BackgroundBlends
 		}).engine(),
-		propBackgroundPositionX: xLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
+		computed.PropBackgroundPositionX: xLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.BackgroundPositionsX
 		}).engine(),
-		propBackgroundPositionY: yLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
+		computed.PropBackgroundPositionY: yLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.BackgroundPositionsY
 		}).engine(),
 
-		propMaskSize: sizeLayers(func(c *computed.Computed) *[]computed.BackgroundSize {
+		computed.PropMaskSize: sizeLayers(func(c *computed.Computed) *[]computed.BackgroundSize {
 			return &c.OwnRare().MaskSizes
 		}).engine(),
-		propMaskRepeat: stillLayers(func(c *computed.Computed) *[]computed.BackgroundRepeat {
+		computed.PropMaskRepeat: stillLayers(func(c *computed.Computed) *[]computed.BackgroundRepeat {
 			return &c.OwnRare().MaskRepeats
 		}).engine(),
-		propMaskOrigin: stillLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
+		computed.PropMaskOrigin: stillLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
 			return &c.OwnRare().MaskOrigins
 		}).engine(),
-		propMaskClip: stillLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
+		computed.PropMaskClip: stillLayers(func(c *computed.Computed) *[]computed.BackgroundBox {
 			return &c.OwnRare().MaskClips
 		}).engine(),
-		propMaskMode: stillLayers(func(c *computed.Computed) *[]computed.MaskMode {
+		computed.PropMaskMode: stillLayers(func(c *computed.Computed) *[]computed.MaskMode {
 			return &c.OwnRare().MaskModes
 		}).engine(),
-		propMaskComposite: stillLayers(func(c *computed.Computed) *[]computed.MaskComposite {
+		computed.PropMaskComposite: stillLayers(func(c *computed.Computed) *[]computed.MaskComposite {
 			return &c.OwnRare().MaskComposites
 		}).engine(),
-		propMaskPositionX: xLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
+		computed.PropMaskPositionX: xLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.OwnRare().MaskPositionsX
 		}).engine(),
-		propMaskPositionY: yLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
+		computed.PropMaskPositionY: yLayers(func(c *computed.Computed) *[]computed.BackgroundPosition {
 			return &c.OwnRare().MaskPositionsY
 		}).engine(),
 	}

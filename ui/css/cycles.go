@@ -3,6 +3,8 @@ package css
 import (
 	"slices"
 	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // unitCycles resolves the custom properties the element's font-size and
@@ -10,8 +12,8 @@ import (
 // one reading a unit of the font, or lh, in what reads it is found in a
 // cycle with it.
 func (r reader) unitCycles(font fontDeclarations) {
-	r.readUnder(propFontSize, font.size)
-	r.readUnder(propLineHeight, font.lineHeight)
+	r.readUnder(computed.PropFontSize, font.size)
+	r.readUnder(computed.PropLineHeight, font.lineHeight)
 }
 
 // readUnder resolves what d, the declaration the longhand name wins by, reads,
@@ -31,10 +33,10 @@ func (r reader) readUnder(name string, d *Declaration) {
 func (r reader) unitCycle(v []Component) {
 	font, line := fontUnitsIn(v, r.on.isRoot())
 	if font {
-		r.cycle(propFontSize)
+		r.cycle(computed.PropFontSize)
 	}
 	if line {
-		r.cycle(propLineHeight)
+		r.cycle(computed.PropLineHeight)
 	}
 }
 

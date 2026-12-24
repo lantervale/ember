@@ -15,8 +15,8 @@ func TestTheScrollSnapLonghandsAreReadByTheirWordsAlone(t *testing.T) {
 	_, ok = readSnapAlign(nil)
 	assert.False(t, ok)
 
-	assert.NotNil(t, languageProps[propSnapType].read, "a declaration reads it once, at parse")
-	assert.NotNil(t, languageProps[propSnapAlign].read)
+	assert.NotNil(t, languageProps[computed.PropSnapType].read, "a declaration reads it once, at parse")
+	assert.NotNil(t, languageProps[computed.PropSnapAlign].read)
 }
 
 func TestTheScrollSnapLonghandsAreStoredAndInheritedWhole(t *testing.T) {
@@ -31,7 +31,7 @@ func TestTheScrollSnapLonghandsAreStoredAndInheritedWhole(t *testing.T) {
 	}
 
 	for property, forms := range map[string]map[string]computed.Snap{
-		propSnapType: {
+		computed.PropSnapType: {
 			"none":           {},
 			"x":              {Type: computed.SnapX},
 			"y":              {Type: computed.SnapY},
@@ -42,7 +42,7 @@ func TestTheScrollSnapLonghandsAreStoredAndInheritedWhole(t *testing.T) {
 			"x mandatory":    {Type: computed.SnapX, Mandatory: true},
 			"both mandatory": {Type: computed.SnapX | computed.SnapY, Mandatory: true},
 		},
-		propSnapAlign: {
+		computed.PropSnapAlign: {
 			"none":         {},
 			"start":        {AlignY: computed.SnapStart, AlignX: computed.SnapStart},
 			"start center": {AlignY: computed.SnapStart, AlignX: computed.SnapCenter},

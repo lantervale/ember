@@ -12,10 +12,10 @@ const (
 )
 
 var (
-	_ = writes(propOffsetPath, offsetPathText, always)
-	_ = writes(propOffsetPosition, offsetPositionText, always)
-	_ = writes(propOffsetAnchor, offsetAnchorText, always)
-	_ = writes(propOffsetRotate, offsetRotateText, always)
+	_ = writes(computed.PropOffsetPath, offsetPathText, always)
+	_ = writes(computed.PropOffsetPosition, offsetPositionText, always)
+	_ = writes(computed.PropOffsetAnchor, offsetAnchorText, always)
+	_ = writes(computed.PropOffsetRotate, offsetRotateText, always)
 )
 
 //nolint:gochecknoglobals // lookup table

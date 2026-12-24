@@ -15,18 +15,18 @@ import (
 // style, as it computes there: block as inline-block, flex, grid and
 // table as their inline forms.
 func inlinifiedFixed(out map[string]cascadedValue, c *computed.Computed) {
-	v, asked := out[propDisplay]
+	v, asked := out[computed.PropDisplay]
 	if !asked {
 		return
 	}
 	inline := map[string]computed.Display{
-		kwBlock:   computed.InlineBlock,
-		kwFlex:    computed.InlineFlex,
-		shortGrid: computed.InlineGrid,
-		"table":   computed.InlineBlock,
+		kwBlock:            computed.InlineBlock,
+		kwFlex:             computed.InlineFlex,
+		computed.ShortGrid: computed.InlineGrid,
+		"table":            computed.InlineBlock,
 	}
 	if d, ok := inline[v.text]; ok && c.Display == d {
-		out[propDisplay] = cascadedValue{text: "inline-" + v.text, declared: v.declared}
+		out[computed.PropDisplay] = cascadedValue{text: "inline-" + v.text, declared: v.declared}
 	}
 }
 
@@ -34,8 +34,8 @@ func inlinifiedFixed(out map[string]cascadedValue, c *computed.Computed) {
 // layer, or of a ::backdrop, as they compute there: display: contents as
 // block, a static, relative or sticky position as absolute.
 func topLayerFixed(out map[string]cascadedValue) {
-	if v, asked := out[propDisplay]; asked && v.text == "contents" {
-		out[propDisplay] = cascadedValue{text: kwBlock}
+	if v, asked := out[computed.PropDisplay]; asked && v.text == "contents" {
+		out[computed.PropDisplay] = cascadedValue{text: kwBlock}
 	}
 	if v, asked := out["position"]; asked {
 		switch v.text {
@@ -49,7 +49,7 @@ func topLayerFixed(out map[string]cascadedValue) {
 // item's: Chrome neither inherits them nor lets a rule set them.
 //
 //nolint:gochecknoglobals // lookup table
-var markerFixed = map[string]string{propTextIndent: zeroPx, propTextAlign: kwStart}
+var markerFixed = map[string]string{computed.PropTextIndent: zeroPx, computed.PropTextAlign: kwStart}
 
 // valuesOf is the value of each of names that the declarations of set give
 // the style on computes, and the names of those that inherit instead.
@@ -73,15 +73,15 @@ func valuesOf(on elementRead, set *inspectedElement, names []string) (map[string
 			out[name] = cascadedValue{text: elementColour(c)}
 		case kw != "":
 			out[name] = cascadedValue{text: initialTextOn(set.ownInitial(), name)}
-		case name == propFontSize:
+		case name == computed.PropFontSize:
 			out[name] = cascadedValue{text: pixels(float64(c.Font.Size)), declared: true}
-		case name == propOutlineWidth:
+		case name == computed.PropOutlineWidth:
 			// snapped to device pixels as a border's, a width under one to one
 			x.placeRead(name, v)
 			out[name] = cascadedValue{text: pixels(float64(x.snappedWidth(c.OutlineWidth))), declared: true}
-		case name == propFlexWrap:
+		case name == computed.PropFlexWrap:
 			out[name] = cascadedValue{text: flexWrapText[flexWrapOf(v)], declared: true}
-		case name == propFlexLineCount:
+		case name == computed.PropFlexLineCount:
 			count, _ := readWhole(v[0])
 			out[name] = cascadedValue{text: strconv.Itoa(x.lineCount(count)), declared: true}
 		case percentRandom(v) && !colored[name]:
@@ -318,10 +318,10 @@ func hexDigits(col Color) string {
 // computedText is v, the value of the property name, as getComputedStyle
 // writes it.
 func (x *readBack) computedText(name string, v []Component) string {
-	if name == propPositionArea {
+	if name == computed.PropPositionArea {
 		return areaText(v, true)
 	}
-	if name == propTemplateAreas {
+	if name == computed.PropTemplateAreas {
 		return areasSpecified(v)
 	}
 	if len(v) == 1 && v[0].Kind == Ident {
@@ -332,7 +332,7 @@ func (x *readBack) computedText(name string, v []Component) string {
 	if name == kwContent {
 		v = x.attrStrings(v)
 	}
-	if name == propColumnRuleWidth || name == propRowRuleWidth {
+	if name == computed.PropColumnRuleWidth || name == computed.PropRowRuleWidth {
 		return x.writtenWidths(name, v)
 	}
 	if len(v) == 1 {
@@ -363,7 +363,7 @@ func (x *readBack) attrStrings(v []Component) []Component {
 // initialTextOn is initialText with the font-family of own, the initial style
 // the Document gave itself, nil for none.
 func initialTextOn(own *computed.Computed, name string) string {
-	if name == propFontFamily && own != nil {
+	if name == computed.PropFontFamily && own != nil {
 		return FontFamily(own.Font.Family)
 	}
 
@@ -410,12 +410,14 @@ var widthKeywords = map[string]string{kwThin: "1px", kwMedium: "3px", kwThick: "
 // ruleWidths are the line widths besides a border's.
 //
 //nolint:gochecknoglobals // lookup table
-var ruleWidths = map[string]bool{propOutlineWidth: true, propColumnRuleWidth: true, propRowRuleWidth: true}
+var ruleWidths = map[string]bool{computed.PropOutlineWidth: true, computed.PropColumnRuleWidth: true,
+	computed.PropRowRuleWidth: true}
 
 // keywordWidth is the length a width keyword word computes to for the
 // line width longhand name, false for another word or longhand.
 func keywordWidth(name, word string) (string, bool) {
-	border := strings.HasPrefix(name, "border-") && strings.HasSuffix(name, "-width") && name != propBorderImageWidth
+	border := strings.HasPrefix(name, "border-") && strings.HasSuffix(name, "-width") &&
+		name != computed.PropBorderImageWidth
 	if !border && !ruleWidths[name] {
 		return "", false
 	}

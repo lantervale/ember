@@ -56,7 +56,7 @@ func checkMaskComposite(c Component) error {
 // as the four it stands for, and -webkit-mask refuses no-clip, as Chrome
 // does.
 func webkitMask(rest string, value []Component) ([]Component, error) {
-	if rest == propMaskComposite {
+	if rest == computed.PropMaskComposite {
 		for i := range value {
 			if c := &value[i]; c.Kind == Ident {
 				if as, ok := legacyCompositeWords[strings.ToLower(c.Text)]; ok {
@@ -65,7 +65,7 @@ func webkitMask(rest string, value []Component) ([]Component, error) {
 			}
 		}
 	}
-	if rest != shortMask && rest != propMaskPosition {
+	if rest != computed.ShortMask && rest != computed.PropMaskPosition {
 		return value, nil
 	}
 	var out []Component
@@ -73,14 +73,14 @@ func webkitMask(rest string, value []Component) ([]Component, error) {
 		if i > 0 {
 			out = append(out, Component{Token: Token{Kind: Comma, Text: ","}})
 		}
-		if rest == shortMask {
+		if rest == computed.ShortMask {
 			for _, c := range layer {
 				if isWord(c, "no-clip") {
 					return nil, fmt.Errorf("-webkit-mask takes no no-clip")
 				}
 			}
 		}
-		start, end := positionRun(layer, rest != shortMask)
+		start, end := positionRun(layer, rest != computed.ShortMask)
 		if end-start == 3 {
 			four := fourValues(layer[start:end])
 			layer = append(append(append([]Component{}, layer[:start]...), four...), layer[end:]...)
@@ -160,7 +160,7 @@ func checkMaskAxis(edge func(Component) bool) func([]Component) error {
 
 // expandMaskPosition splits mask-position's layers by axis.
 func expandMaskPosition(v []Component, out map[string][]Component) error {
-	return expandPositionAxes(v, out, checkMaskPosition, propMaskPositionX, propMaskPositionY)
+	return expandPositionAxes(v, out, checkMaskPosition, computed.PropMaskPositionX, computed.PropMaskPositionY)
 }
 
 // expandPositionAxes splits the layers of a position shorthand, each
