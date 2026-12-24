@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -83,38 +84,133 @@ func TestASystemColourUnderForcedColoursIsItsSchemes(t *testing.T) {
 	assert.Equal(t, hex("#121212"), styleOf(d).Background)
 }
 
-// Placing what a colour declaration read computes as reading it on the
-// element did: the colour, its currentcolor bit and auto's flag.
-func TestPlacingAColourReadComputesAsReadingDoes(t *testing.T) {
+// markedColour is a colour that keeps, on the style, whether it is the
+// element's own: its field of CurrentColor.
+type markedColour struct {
+	mark   computed.CurrentColorFields
+	stored func(*computed.Computed) color.Color
+}
+
+func markedColours() map[string]markedColour {
+	return map[string]markedColour{
+		"border-top-color": {
+			mark:   computed.BorderTopCurrent,
+			stored: func(c *computed.Computed) color.Color { return c.BorderColor.Top },
+		},
+		"border-right-color": {
+			mark:   computed.BorderRightCurrent,
+			stored: func(c *computed.Computed) color.Color { return c.BorderColor.Right },
+		},
+		"border-bottom-color": {
+			mark:   computed.BorderBottomCurrent,
+			stored: func(c *computed.Computed) color.Color { return c.BorderColor.Bottom },
+		},
+		"border-left-color": {
+			mark:   computed.BorderLeftCurrent,
+			stored: func(c *computed.Computed) color.Color { return c.BorderColor.Left },
+		},
+		"outline-color": {
+			mark:   computed.OutlineCurrent,
+			stored: func(c *computed.Computed) color.Color { return c.OutlineColor },
+		},
+		"text-decoration-color": {
+			mark:   computed.DecorationCurrent,
+			stored: func(c *computed.Computed) color.Color { return c.TextDecoration.Color },
+		},
+		"text-emphasis-color": {
+			mark:   computed.EmphasisCurrent,
+			stored: func(c *computed.Computed) color.Color { return c.EmphasisColor },
+		},
+		"column-rule-color": {
+			mark:   computed.ColumnRuleCurrent,
+			stored: func(c *computed.Computed) color.Color { return c.ColumnRuleColor },
+		},
+		"row-rule-color": {
+			mark:   computed.RowRuleCurrent,
+			stored: func(c *computed.Computed) color.Color { return c.RowRuleColor },
+		},
+		"-webkit-text-stroke-color": {
+			mark:   computed.StrokeCurrent,
+			stored: func(c *computed.Computed) color.Color { return c.TextStroke.Color },
+		},
+	}
+}
+
+func TestAColourKeepsWhetherItIsTheElements(t *testing.T) {
 	t.Parallel()
 
-	decls := `color: rgb(from #663399 r g b / 0.5); border-top-color: currentcolor; outline-color: #f00;
-accent-color: auto; caret-color: currentcolor; background-color: light-dark(white, black)`
-	placed := computedOf(t, decls)
+	for name, colour := range markedColours() {
+		style := resolvedOn(t, Element{}, "color: #abc; "+name+": red")
+		assert.Equal(t, hex("red"), colour.stored(style), name)
+		assert.Zero(t, style.CurrentColor&colour.mark, "%s: a colour of its own", name)
+		assert.Equal(t, hex("red"), colour.stored(inheriting(t, style, name)), "%s, inherited", name)
 
-	fresh := sheet(t, "p { "+decls+" }")
-	for i := range fresh.Rules[0].Declarations() {
-		d := &fresh.Rules[0].Declarations()[i]
-		*d = readOnTheElement(d)
+		for _, value := range []string{"currentcolor", "light-dark(currentcolor, red)", "initial"} {
+			own := resolvedOn(t, Element{Parent: style}, "color: #abc; "+name+": "+value)
+
+			assert.Equal(t, hex("#abc"), colour.stored(own), "%s: %s", name, value)
+			assert.NotZero(t, own.CurrentColor&colour.mark, "%s: %s", name, value)
+
+			child := inheriting(t, own, name)
+			assert.NotZero(t, child.CurrentColor&colour.mark, "%s: %s, inherited", name, value)
+		}
 	}
-	p := el(dom.P, "p")
-	root := page(p)
-	tr := NewTransitions()
-	tr.SetMedia(Media{Width: 400, Height: 300})
-	tr.Compute(root, []*Sheet{fresh})
-	read := styleOf(p)
+}
 
-	assert.Equal(t, read.Color, placed.Color)
-	assert.Equal(t, read.BorderColor.Top, placed.BorderColor.Top)
-	assert.Equal(t, read.OutlineColor, placed.OutlineColor)
-	assert.Equal(t, read.CurrentColor, placed.CurrentColor)
-	assert.Equal(t, read.AccentAuto, placed.AccentAuto)
-	assert.Equal(t, read.CaretColor, placed.CaretColor)
-	assert.Equal(t, read.Background, placed.Background)
-	assert.True(t, placed.CurrentColor&computed.BorderTopCurrent != 0, "the border's currentcolor bit")
-	assert.True(t, placed.CurrentColor&computed.CaretCurrent != 0, "the caret's currentcolor bit")
-	assert.True(t, placed.CurrentColor&computed.OutlineCurrent == 0, "the outline is a colour")
-	assert.True(t, placed.AccentAuto)
+func TestAColourThatMayBeAutoKeepsItsFlag(t *testing.T) {
+	t.Parallel()
+	auto := resolvedOn(t, Element{}, "accent-color: auto; caret-color: auto")
+	assert.True(t, auto.AccentAuto)
+	assert.True(t, auto.CaretAuto)
+	assert.True(t, inheriting(t, auto, "accent-color").AccentAuto)
+
+	own := resolvedOn(t, Element{Parent: auto}, "color: #abc; accent-color: red; caret-color: currentcolor")
+	assert.False(t, own.AccentAuto)
+	assert.False(t, own.CaretAuto)
+	assert.Equal(t, hex("red"), own.AccentColor)
+	assert.Equal(t, hex("#abc"), own.CaretColor)
+	assert.Zero(t, own.CurrentColor&computed.AccentCurrent)
+	assert.NotZero(t, own.CurrentColor&computed.CaretCurrent)
+
+	child := resolvedOn(t, Element{Parent: own}, "accent-color: auto; accent-color: inherit")
+	assert.False(t, child.AccentAuto)
+	assert.Equal(t, hex("red"), child.AccentColor)
+
+	backToAuto := resolvedOn(t, Element{Parent: own}, "caret-color: auto")
+	assert.True(t, backToAuto.CaretAuto)
+	assert.Zero(t, backToAuto.CurrentColor&computed.CaretCurrent, "auto is no colour of the element")
+}
+
+func TestAWrittenColourIsWorkedOutOnTheElement(t *testing.T) {
+	t.Parallel()
+	style := resolvedOn(t, Element{},
+		"color: rgb(from #663399 r g b / 0.5); background-color: light-dark(white, black)")
+	half := hex("#639")
+	half.A = 0.5
+	assert.Equal(t, half, style.Color)
+	assert.Equal(t, hex("white"), style.Background)
+
+	dark := resolvedOn(t, Element{}, "color-scheme: dark; background-color: light-dark(white, black)")
+	assert.Equal(t, hex("black"), dark.Background)
+	assert.Equal(t, hex("black"), inheriting(t, dark, "background-color").Background)
+}
+
+// color's currentcolor is the parent's colour, and its initial value the
+// scheme's.
+func TestColorOfTheElementIsItsParents(t *testing.T) {
+	t.Parallel()
+	parent := resolvedOn(t, Element{}, "color: red")
+
+	own := resolvedOn(t, Element{Parent: parent}, "color: currentcolor")
+	assert.Equal(t, hex("red"), own.Color)
+	assert.True(t, own.ColorInherited)
+
+	light := resolvedOn(t, Element{Parent: parent}, "color: initial")
+	assert.Equal(t, hex("black"), light.Color)
+	assert.False(t, light.ColorInherited)
+
+	dark := resolvedOn(t, Element{Parent: parent}, "color-scheme: dark; color: initial")
+	assert.Equal(t, hex("white"), dark.Color)
 }
 
 // color placed from what it read notes whether it is the parent's colour,
@@ -151,28 +247,4 @@ func TestCurrentColorInsideLightDarkKeepsItsMark(t *testing.T) {
 
 		assert.Equal(t, hex("#00f"), styleOf(inner).BorderColor.Top, "dark %v: the child's own colour", dark)
 	}
-}
-
-// An initial value the element decides, placed from what was read once, computes
-// as its word does on the element: currentcolor, and color's canvastext.
-func TestAnInitialValueOfTheElementComputesAsItsWordDoes(t *testing.T) {
-	t.Parallel()
-	placed := 0
-	for i := range longhands {
-		l := &longhands[i]
-		if l.initial == nil {
-			continue
-		}
-		initial := componentsOf(knownProperties[l.name].Initial)
-		byWord := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 16, rem: 16}
-		byValue := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 16, rem: 16}
-		byWord.c.Color, byValue.c.Color = hex("#abc"), hex("#abc")
-
-		readBackOn(readOf(byWord)).placeRead(l.name, initial)
-		l.prop.place(byValue, l.initial)
-
-		assert.Equal(t, byWord.c, byValue.c, l.name)
-		placed++
-	}
-	assert.Greater(t, placed, 5, "the described colour longhands with a currentcolor initial")
 }
