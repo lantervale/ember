@@ -28,8 +28,8 @@ func TestTheCacheComputesTheSameStyles(t *testing.T) {
 	})
 }
 
-// So does a page whose elements, cached alike, are animated: the cached style
-// is the one each animation starts from.
+// So does a page whose elements, cached alike, are animated by a script and
+// sought half way: the cached style is the one each animation starts from.
 func TestAnAnimationStartsFromACachedStyle(t *testing.T) {
 	twoWays(t, &cacheOff, "the cache off and on", func(*testing.T) (*dom.Node, []*rules.Sheet, func(*Transitions)) {
 		list := with(el(dom.Ul, "list"),
@@ -47,14 +47,14 @@ func TestAnAnimationStartsFromACachedStyle(t *testing.T) {
 			list.AddClass("on")
 			tr.Compute(root, sheets)
 			for _, item := range withClass(root, "c") {
-				tr.Animate(item, []style.Keyframe{
+				run := tr.Animate(item, []style.Keyframe{
 					style.Frame(0, style.Color(style.Hex("#000")), style.Width(style.Px(10))),
 					style.Frame(1, style.Color(style.Hex("#fff")), style.Width(style.Px(50))),
-				}, style.Timing{Duration: 1})
+				}, style.Timing{Duration: 1000, Iterations: 1})
+				run.Seek(500, true)
 			}
 			tr.Compute(root, sheets)
-			tr.Step(0.5)
-			movingBetween(t, styleOf(list.Children()[0]).Size.Width, 10, 50)
+			movingBetween(t, shown(list.Children()[0]).Size.Width, 10, 50)
 		}
 
 		return root, sheets, run

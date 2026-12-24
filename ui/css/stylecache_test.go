@@ -26,7 +26,7 @@ li.mark { font-weight: bold; }
 	sheets := []*Sheet{s}
 	tr := browserTransitions()
 	tr.Compute(root, sheets)
-	sameAsFresh(t, root, sheets, nil)
+	sameAsFresh(t, root, sheets)
 
 	root.AddClass("night")
 	if items := withTag(root, dom.Li); len(items) > 0 {
@@ -34,18 +34,20 @@ li.mark { font-weight: bold; }
 	}
 	tr.Compute(root, sheets)
 
-	sameAsFresh(t, root, sheets, nil)
+	sameAsFresh(t, root, sheets)
 }
 
 // A transition on elements alike starts from the cached style, the one a fresh
-// Transitions computes for the class they had.
+// Transitions computes for the class they had: the same page built twice, as a
+// transition starts from what is shown.
 func TestATransitionStartsFromACachedStyle(t *testing.T) {
-	list := with(el(dom.Ul, "list"),
-		with(el(dom.Li, "", "c"), dom.NewText("one")),
-		with(el(dom.Li, "", "c"), dom.NewText("two")),
-		with(el(dom.Li, "", "c"), dom.NewText("three")))
-	root := page(list)
-	sheets := []*Sheet{sheet(t, `
+	transitioned := func() *dom.Node {
+		list := with(el(dom.Ul, "list"),
+			with(el(dom.Li, "", "c"), dom.NewText("one")),
+			with(el(dom.Li, "", "c"), dom.NewText("two")),
+			with(el(dom.Li, "", "c"), dom.NewText("three")))
+		root := page(list)
+		sheets := []*Sheet{sheet(t, `
 .c {
 	color: #000;
 	width: 10px;
@@ -57,24 +59,24 @@ func TestATransitionStartsFromACachedStyle(t *testing.T) {
 	width: 50px;
 }
 `)}
-	tr := browserTransitions()
-	tr.Compute(root, sheets)
-	list.AddClass("on")
-	tr.Compute(root, sheets)
-	tr.Step(0.5)
-	movingBetween(t, styleOf(list.Children()[0]).Size.Width, 10, 50)
-
-	sameAsFresh(t, root, sheets, func(fresh *Transitions) {
-		list.RemoveClass("on")
-		fresh.Compute(root, sheets)
+		tr := browserTransitions()
+		tr.Compute(root, sheets)
 		list.AddClass("on")
-		fresh.Compute(root, sheets)
-		fresh.Step(0.5)
-	})
+		tr.Compute(root, sheets)
+		tr.Step(0.5)
+		tr.Compute(root, sheets)
+		movingBetween(t, shown(list.Children()[0]).Size.Width, 10, 50)
+
+		return root
+	}
+	got, names := everyStyle(transitioned())
+	want, _ := everyStyle(transitioned())
+
+	cachedAsFresh(t, got, want, names)
 }
 
-// movingBetween holds width to be on its way from one length to the other,
-// strictly between them: a transition or an animation half way.
+// movingBetween holds width, a shown value, to be on its way from one length to
+// the other, strictly between them: a transition or an animation half way.
 func movingBetween(t *testing.T, width computed.Length, from, to float32) {
 	t.Helper()
 	if width != computed.Px(width.Px) || width.Px <= from || width.Px >= to {
@@ -92,18 +94,23 @@ func browserTransitions() *Transitions {
 }
 
 // sameAsFresh holds root's styles, as they stand, against those a Transitions
-// that cached nothing computes: by replay when given, else by one compute.
-func sameAsFresh(t *testing.T, root *dom.Node, sheets []*Sheet, replay func(fresh *Transitions)) {
+// that cached nothing computes on the same tree.
+func sameAsFresh(t *testing.T, root *dom.Node, sheets []*Sheet) {
 	t.Helper()
 	got, names := everyStyle(root)
-	fresh := browserTransitions()
-	if replay == nil {
-		fresh.Compute(root, sheets)
-	} else {
-		replay(fresh)
-	}
+	browserTransitions().Compute(root, sheets)
 	want, _ := everyStyle(root)
 
+	cachedAsFresh(t, got, want, names)
+}
+
+// cachedAsFresh holds got, the styles of a cached restyle, to want, those of a
+// fresh one, element by element.
+func cachedAsFresh(t *testing.T, got, want []*computed.Computed, names []string) {
+	t.Helper()
+	if len(got) != len(want) {
+		t.Fatalf("%d and %d elements", len(got), len(want))
+	}
 	for i := range got {
 		if !got[i].Equal(want[i]) {
 			t.Fatalf("%s differs between the cached restyle and a fresh one: %s", names[i], differing(got[i], want[i]))

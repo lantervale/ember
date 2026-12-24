@@ -108,12 +108,12 @@ func TestSharedCustomPropertyMapsComputeWhatAFreshRestyleDoes(t *testing.T) {
 	sheets := []*Sheet{s}
 	tr := browserTransitions()
 	tr.Compute(root, sheets)
-	sameAsFresh(t, root, sheets, nil)
+	sameAsFresh(t, root, sheets)
 
 	root.AddClass("skin-night")
 	tr.Compute(root, sheets)
 
-	sameAsFresh(t, root, sheets, nil)
+	sameAsFresh(t, root, sheets)
 }
 
 // So do the registered, inherited and element-asked custom properties of a list
@@ -157,12 +157,12 @@ func TestSharedCustomPropertyMapsOfAListComputeWhatAFreshRestyleDoes(t *testing.
 `)}
 	tr := browserTransitions()
 	tr.Compute(root, sheets)
-	sameAsFresh(t, root, sheets, nil)
+	sameAsFresh(t, root, sheets)
 
 	list.AddClass("on")
 	tr.Compute(root, sheets)
 
-	sameAsFresh(t, root, sheets, nil)
+	sameAsFresh(t, root, sheets)
 }
 
 // So do the substituted values, shared or each item's own, on a page of every
@@ -212,12 +212,12 @@ func TestSharedSubstitutedValuesComputeWhatAFreshRestyleDoes(t *testing.T) {
 `)}
 	tr := browserTransitions()
 	tr.Compute(root, sheets)
-	sameAsFresh(t, root, sheets, nil)
+	sameAsFresh(t, root, sheets)
 
 	list.AddClass("on")
 	tr.Compute(root, sheets)
 
-	sameAsFresh(t, root, sheets, nil)
+	sameAsFresh(t, root, sheets)
 }
 
 // Elements setting the same custom properties under one parent hold one
