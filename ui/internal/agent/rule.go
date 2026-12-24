@@ -54,8 +54,19 @@ func (r rule) typed() (style.Ruleset, bool) {
 	if r.settings == nil {
 		return style.Ruleset{}, false
 	}
+	if r.media != "" {
+		panic("agent: a rule in Go has no @media yet: " + r.media)
+	}
 
-	return style.Rule(r.subjects[0], r.settings...).Also(r.subjects[1:]...), true
+	inGo := style.Rule(r.subjects[0], r.settings...).Also(r.subjects[1:]...)
+	switch r.condition {
+	case nativeLook:
+		return inGo.While(style.NativeLook), true
+	case baseSelectLook:
+		return inGo.While(style.BaseSelectLook), true
+	default:
+		return inGo, true
+	}
 }
 
 // while is r for the elements of the look alone.
