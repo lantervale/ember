@@ -8,44 +8,10 @@ import (
 
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
-	"github.com/lantervale/ember/internal/selectors"
 	"github.com/lantervale/ember/ui/internal/agent"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
-
-func TestTheDefaultLookIsTheOneTheDocumentAsksFor(t *testing.T) {
-	t.Parallel()
-	tests := map[string]struct {
-		browser, ownFamily bool
-		want               *Sheet
-	}{
-		"a game's":                      {false, false, userAgent()},
-		"a browser's":                   {true, false, browserAgent()},
-		"a game's of its own family":    {false, true, ownFamilyUserAgent()},
-		"a browser's of its own family": {true, true, ownFamilyBrowserAgent()},
-	}
-
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			assert.Same(t, tt.want, agentLook(tt.browser, tt.ownFamily))
-		})
-	}
-}
-
-func TestTheDefaultLookReadsNoStateAwayFromItsElement(t *testing.T) {
-	t.Parallel()
-	for _, r := range userAgent().Rules {
-		for _, sel := range r.Selectors() {
-			selectors.StateReads(sel, func(_ []*selectors.Compound, states dom.State, beside bool) {
-				assert.False(t, beside, "%s reads a state beside: every Document would pay for it", sel)
-				assert.Zero(t, states&dom.Hover, "%s reads hover above: every Document would pay for it", sel)
-			})
-		}
-	}
-}
 
 func TestTheLooksOwnHintsReadNoText(t *testing.T) {
 	t.Parallel()

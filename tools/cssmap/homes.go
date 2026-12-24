@@ -90,7 +90,7 @@ func filesOf() map[cut.Home]string {
 			properties registeredmove outlineshorthand cycles positiontry property sizes customtokens
 			sheetreader`,
 		// Matching, cascade, resolve and store, animations, value maths.
-		engine: `agentsheets engine sheet`,
+		engine: `engine sheet`,
 	}
 }
 

@@ -13,12 +13,11 @@ import (
 
 // sheetBuilders are what a program without CSS builds its sheets with: its own
 // rules (ui.Defaults), then the look it starts from.
-var sheetBuilders = []string{"SheetOf", "Prepare", "agentSheet"} //nolint:gochecknoglobals // a fixed list
+var sheetBuilders = []string{"SheetOf", "Prepare"} //nolint:gochecknoglobals // a fixed list
 
 // builderFiles are the files of ui/css those take anything from but constants,
 // which each half of the package can have its own copy of.
 var builderFiles = []string{ //nolint:gochecknoglobals // the guarded list
-	"agentsheets.go",
 	"engine.go",
 	"sheet.go",
 }
