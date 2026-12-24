@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
+	"github.com/lantervale/ember/internal/values"
 	"github.com/lantervale/ember/ui/style"
 )
 
@@ -2169,8 +2170,15 @@ var props = func() map[string]prop {
 		"display": displayProp(),
 		propInitialLetter: plain(func(c *computed.Computed) *computed.InitialLetter { return &c.InitialLetter },
 			initialLetterOf, flips[computed.InitialLetter]()),
-		"float": onElement(func(c *computed.Computed) *computed.Float { return &c.Float },
-			one(readWord), (*ctx).resolveFloat, flips[computed.Float]()),
+		"float": writtenBy(
+			onElement(
+				func(c *computed.Computed) *computed.Float { return &c.Float },
+				one(readSide[values.FloatSide]),
+				(*ctx).resolveFloat,
+				flips[computed.Float](),
+			),
+			sideDeclared[values.FloatSide],
+		),
 		"direction":     stillKeyword(func(c *computed.Computed) *computed.Direction { return &c.Dir }, directions),
 		propWritingMode: stillKeyword(func(c *computed.Computed) *computed.WritingMode { return &c.Mode }, writingModes),
 		"text-orientation": keyword(func(c *computed.Computed) *computed.TextOrientation { return &c.Orientation },
@@ -2180,8 +2188,15 @@ var props = func() map[string]prop {
 			map[string]bool{"none": false, "all": true}),
 		"unicode-bidi":   stillKeyword(func(c *computed.Computed) *computed.UnicodeBidi { return &c.Bidi }, unicodeBidis),
 		"vertical-align": writtenBy(describedVerticalAlign().lateProp(reads(one(readVerticalAlign))), verticalAlignDeclared),
-		"clear": onElement(func(c *computed.Computed) *computed.Clear { return &c.Clear },
-			one(readWord), (*ctx).resolveClear, flips[computed.Clear]()),
+		"clear": writtenBy(
+			onElement(
+				func(c *computed.Computed) *computed.Clear { return &c.Clear },
+				one(readSide[values.ClearSide]),
+				(*ctx).resolveClear,
+				flips[computed.Clear](),
+			),
+			sideDeclared[values.ClearSide],
+		),
 		"container-type": describedContainerType().lateProp(reads(readContainerType)),
 		"container-name": plain(func(c *computed.Computed) *[]string { return &c.ContainerNames },
 			func(v []Component) []string {
