@@ -3,6 +3,7 @@
 package css_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -14,14 +15,30 @@ import (
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
+// notInChrome are the values CSS has and Chrome 158 refuses: ember draws them.
+//
+//nolint:gochecknoglobals // a test's table
+var notInChrome = []string{
+	"text-transform: full-width",
+	"text-transform: full-size-kana",
+	"text-transform: uppercase full-width",
+	"appearance: slider-vertical",
+}
+
 // Chrome takes what these properties are given in Go, writes it back the same, and
-// takes none of the values a sheet drops.
+// takes none of the values a sheet drops. A value of notInChrome that it takes one
+// day fails here, for its line to go.
 func TestChromeTakesAControlATableAndALineOfTextWrittenInGo(t *testing.T) {
 	server, _ := chrome.Serve(t, ui.NewDocument(), nil, 0)
 	session := chrome.Open(t, server.URL, geom.V2(200, 200), 1)
 
 	for text := range controlDeclarations() {
 		name, value := nameAndValue(t, text)
+		if slices.Contains(notInChrome, text) {
+			assert.False(t, session.Takes(name, value), text)
+			continue
+		}
+
 		assert.Equal(t, value, session.Written(name, value), text)
 	}
 
@@ -31,19 +48,24 @@ func TestChromeTakesAControlATableAndALineOfTextWrittenInGo(t *testing.T) {
 	}
 }
 
-// A script reads both of a textarea no rule names, as of one told auto or both.
+// A script reads both of a textarea no rule names, as of one told auto or both. The
+// textareas stand in an empty frame: the page round it is ember's, whose sheet gives
+// them no resize.
 func TestChromeComputesTheResizeOfATextareaAsBoth(t *testing.T) {
 	server, _ := chrome.Serve(t, ui.NewDocument(), nil, 0)
 	session := chrome.Open(t, server.URL, geom.V2(200, 200), 1)
 
 	var computed map[string]string
 	session.Eval(`(() => {
+	const frame = document.createElement("iframe");
+	document.body.append(frame);
+	const page = frame.contentDocument;
 	const read = {};
 	for (const declared of ["", "auto", "both"]) {
-		const area = document.createElement("textarea");
+		const area = page.createElement("textarea");
 		area.style.resize = declared;
-		document.body.append(area);
-		read[declared] = getComputedStyle(area).resize;
+		page.body.append(area);
+		read[declared] = frame.contentWindow.getComputedStyle(area).resize;
 	}
 	return read;
 })()`, &computed)
