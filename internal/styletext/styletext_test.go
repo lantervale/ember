@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/styletext"
 )
 
@@ -25,6 +26,8 @@ func (fixed) WrappedTextStyle(any) string { return "" }
 
 func (fixed) Redeclared(text, _, _ string) (string, bool) { return text, true }
 
+func (fixed) RefusedText(*rules.Declaration) string { return "7px" }
+
 // Not parallel: the one language of the process is replaced and put back.
 func TestWithoutALanguageHTMLHasNoCSS(t *testing.T) {
 	t.Cleanup(func() { styletext.Plug(nil) })
@@ -38,6 +41,7 @@ func TestWithoutALanguageHTMLHasNoCSS(t *testing.T) {
 	assert.Empty(t, none.WrappedTextStyle(nil))
 	_, written := none.Redeclared("", "width", "1px")
 	assert.False(t, written, "no one reads a style attribute")
+	assert.Empty(t, none.RefusedText(nil), "a warning does not name the value")
 
 	styletext.Plug(fixed{width: 7})
 	assert.InDelta(t, 7, styletext.Current().SlotWidth("", m, -1), 0)
