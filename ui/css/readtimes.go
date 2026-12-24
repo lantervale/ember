@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // entriesOf is the language of a longhand of comma-separated entries, each
@@ -135,12 +136,12 @@ func readDiscrete(c Component) (bool, bool) {
 	return isWord(c, kwAllowDiscrete), true
 }
 
-func readAnimationName(c Component) (specifiedAnimationName, bool) {
+func readAnimationName(c Component) (values.AnimationName, bool) {
 	if isWord(c, kwNone) {
-		return specifiedAnimationName{None: true}, true
+		return values.AnimationName{None: true}, true
 	}
 
-	return specifiedAnimationName{Name: c.Text}, true
+	return values.AnimationName{Name: c.Text}, true
 }
 
 // readIterations reads one iteration count, +Inf for infinite.

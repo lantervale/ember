@@ -9,8 +9,8 @@ import (
 )
 
 // describedContent is content: its parts in their order, flipping halfway.
-func describedContent() described[specifiedContent, computed.Content] {
-	return described[specifiedContent, computed.Content]{
+func describedContent() described[values.Content, computed.Content] {
+	return described[values.Content, computed.Content]{
 		resolve: (*ctx).resolveContent,
 		store:   func(c *computed.Computed) *computed.Content { return &c.Content },
 		how:     flips[computed.Content](),
@@ -19,7 +19,7 @@ func describedContent() described[specifiedContent, computed.Content] {
 
 // resolveContent is content on the element: its attributes' text, its pictures'
 // addresses, and the texts that follow one another as one.
-func (x *ctx) resolveContent(s specifiedContent) computed.Content {
+func (x *ctx) resolveContent(s values.Content) computed.Content {
 	content := computed.Content{Kind: s.Kind}
 	for _, part := range s.Parts {
 		item, shown := x.resolveContentPart(part)
@@ -40,9 +40,9 @@ func (x *ctx) resolveContent(s specifiedContent) computed.Content {
 
 // resolveContentPart is a part of content on the element, false for an
 // attribute where there is no element to ask.
-func (x *ctx) resolveContentPart(part specifiedContentPart) (computed.ContentItem, bool) {
+func (x *ctx) resolveContentPart(part values.ContentPart) (computed.ContentItem, bool) {
 	switch part.Kind {
-	case contentAttribute:
+	case values.ContentAttribute:
 		if x.node == nil {
 			return computed.ContentItem{}, false
 		}
@@ -50,11 +50,11 @@ func (x *ctx) resolveContentPart(part specifiedContentPart) (computed.ContentIte
 		text, _ := attributeNamed(x.node, part.Attribute)
 
 		return computed.ContentItem{Kind: computed.ContentString, Text: text}, true
-	case contentPicture:
+	case values.ContentPicture:
 		address := x.sourceAddress(part.Picture)
 
 		return computed.ContentItem{Kind: computed.ContentImage, Text: address}, true
-	case contentSaid:
+	case values.ContentSaid:
 	}
 
 	return part.Said, true
@@ -64,8 +64,8 @@ func (x *ctx) resolveContentPart(part specifiedContentPart) (computed.ContentIte
 // flipping halfway.
 func describedCounters(
 	get func(*computed.Computed) *[]computed.Counter,
-) described[[]specifiedCounter, []computed.Counter] {
-	return described[[]specifiedCounter, []computed.Counter]{
+) described[[]values.Counter, []computed.Counter] {
+	return described[[]values.Counter, []computed.Counter]{
 		resolve: (*ctx).resolveCounters,
 		store:   get,
 		how:     flips[[]computed.Counter](),
@@ -74,7 +74,7 @@ func describedCounters(
 
 // resolveCounters is a counter property's list on the element, a math function
 // rounded to the nearest integer, halves up.
-func (x *ctx) resolveCounters(s []specifiedCounter) []computed.Counter {
+func (x *ctx) resolveCounters(s []values.Counter) []computed.Counter {
 	if len(s) == 0 {
 		return nil
 	}

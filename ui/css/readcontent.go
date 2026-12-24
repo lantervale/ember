@@ -12,17 +12,17 @@ import (
 // nothing.
 
 // readContent reads content's value.
-func readContent(v []Component) (specifiedContent, bool) {
+func readContent(v []Component) (values.Content, bool) {
 	switch {
 	case len(v) == 0:
-		return specifiedContent{}, false
+		return values.Content{}, false
 	case len(v) == 1 && isWord(v[0], kwNormal):
-		return specifiedContent{}, true
+		return values.Content{}, true
 	case len(v) == 1 && isWord(v[0], kwNone):
-		return specifiedContent{Kind: computed.ContentNone}, true
+		return values.Content{Kind: computed.ContentNone}, true
 	}
 
-	content := specifiedContent{Kind: computed.ContentItems}
+	content := values.Content{Kind: computed.ContentItems}
 	for _, c := range v {
 		if isSlash(c) {
 			break
@@ -34,9 +34,9 @@ func readContent(v []Component) (specifiedContent, bool) {
 }
 
 // readContentPart reads one part of content.
-func readContentPart(c Component) specifiedContentPart {
-	said := func(item computed.ContentItem) specifiedContentPart {
-		return specifiedContentPart{Said: item}
+func readContentPart(c Component) values.ContentPart {
+	said := func(item computed.ContentItem) values.ContentPart {
+		return values.ContentPart{Said: item}
 	}
 
 	switch {
@@ -46,10 +46,10 @@ func readContentPart(c Component) specifiedContentPart {
 		return said(computed.ContentItem{Kind: quoteWords[strings.ToLower(c.Text)]})
 	case c.Kind == URL || strings.EqualFold(c.Text, "url") || isCrossFade(c):
 		picture, _ := readSourceAsWritten([]Component{c})
-		return specifiedContentPart{Kind: contentPicture, Picture: picture}
+		return values.ContentPart{Kind: values.ContentPicture, Picture: picture}
 	case strings.EqualFold(c.Text, "attr"):
 		name := items(c.Args)[0].Text
-		return specifiedContentPart{Kind: contentAttribute, Attribute: strings.ToLower(name)}
+		return values.ContentPart{Kind: values.ContentAttribute, Attribute: strings.ToLower(name)}
 	default:
 		return said(readContentCounter(c))
 	}
@@ -78,8 +78,8 @@ func readContentCounter(c Component) computed.ContentItem {
 
 // readCounters reads a counter property's list, whose names without a number
 // have missing; none is an empty list.
-func readCounters(missing int) func(v []Component) ([]specifiedCounter, bool) {
-	return func(v []Component) ([]specifiedCounter, bool) {
+func readCounters(missing int) func(v []Component) ([]values.Counter, bool) {
+	return func(v []Component) ([]values.Counter, bool) {
 		if len(v) == 0 {
 			return nil, false
 		}
@@ -87,10 +87,10 @@ func readCounters(missing int) func(v []Component) ([]specifiedCounter, bool) {
 			return nil, true
 		}
 
-		var counters []specifiedCounter
+		var counters []values.Counter
 		for _, c := range v {
 			if c.Kind == Ident {
-				counters = append(counters, specifiedCounter{Name: c.Text, Value: missing})
+				counters = append(counters, values.Counter{Name: c.Text, Value: missing})
 				continue
 			}
 			if len(counters) > 0 {
@@ -103,7 +103,7 @@ func readCounters(missing int) func(v []Component) ([]specifiedCounter, bool) {
 }
 
 // readCounterValue reads the number c into counter.
-func readCounterValue(c Component, counter *specifiedCounter) {
+func readCounterValue(c Component, counter *values.Counter) {
 	if c.Kind == Number {
 		counter.Value = int(c.Num)
 		return

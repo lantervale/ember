@@ -20,7 +20,7 @@ func RefusedText(d *rules.Declaration) string {
 		return colorSchemeDeclared(value)
 	case []string:
 		return `""`
-	case []specifiedShadow:
+	case []values.Shadow:
 		return shadowsDeclared(value)
 	case values.Weight:
 		return weightDeclared(value)
@@ -51,9 +51,9 @@ func refusedSizeText(property string, specified any) string {
 		return borderSpacingDeclared(value)
 	case specifiedCorner:
 		return cornerDeclared(value)
-	case []specifiedLayerSize:
+	case []values.LayerSize:
 		return layerSizesDeclared(value)
-	case []specifiedAxisPosition:
+	case []values.AxisPosition:
 		return axisPositionsDeclared(endWordOf(property))(value)
 	case values.Position:
 		return positionDeclared(value)

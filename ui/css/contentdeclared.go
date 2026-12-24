@@ -16,7 +16,7 @@ import (
 // images' own.
 
 // contentDeclared is content as a declaration says it.
-func contentDeclared(s specifiedContent) string {
+func contentDeclared(s values.Content) string {
 	switch s.Kind {
 	case computed.ContentNormal:
 		return kwNormal
@@ -37,13 +37,13 @@ func contentDeclared(s specifiedContent) string {
 }
 
 // contentPartDeclared is one part of content.
-func contentPartDeclared(part specifiedContentPart) string {
+func contentPartDeclared(part values.ContentPart) string {
 	switch part.Kind {
-	case contentAttribute:
+	case values.ContentAttribute:
 		return "attr(" + part.Attribute + ")"
-	case contentPicture:
+	case values.ContentPicture:
 		return ""
-	case contentSaid:
+	case values.ContentSaid:
 	}
 
 	item := part.Said
@@ -66,7 +66,7 @@ func contentPartDeclared(part specifiedContentPart) string {
 }
 
 // countersDeclared are the counters of a counter property, each with its number.
-func countersDeclared(counters []specifiedCounter) string {
+func countersDeclared(counters []values.Counter) string {
 	if len(counters) == 0 {
 		return kwNone
 	}

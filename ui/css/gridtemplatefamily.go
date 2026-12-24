@@ -1,7 +1,10 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
+)
 
 // computedTemplate is grid-template-columns or -rows as the computed style
 // keeps it: its tracks, or a subgrid's line names, and whether it is a subgrid.
@@ -28,12 +31,12 @@ func (f templateField) store(c *computed.Computed, template computedTemplate) {
 
 // describedTemplate is grid-template-columns or -rows: two track lists interpolate
 // and add up as trackLists, a subgrid flips.
-func describedTemplate(field templateField) describedFlagged[specifiedTemplate, computedTemplate] {
+func describedTemplate(field templateField) describedFlagged[values.Template, computedTemplate] {
 	inherit := func(dst, src *computed.Computed) {
 		field.store(dst, field.of(src))
 	}
 
-	return describedFlagged[specifiedTemplate, computedTemplate]{
+	return describedFlagged[values.Template, computedTemplate]{
 		resolve: (*ctx).resolveTemplate,
 		store:   field.store,
 		inherit: inherit,
@@ -43,7 +46,7 @@ func describedTemplate(field templateField) describedFlagged[specifiedTemplate, 
 
 // resolveTemplate is a template on the element: a subgrid's line names need
 // nothing of it.
-func (x *ctx) resolveTemplate(s specifiedTemplate) computedTemplate {
+func (x *ctx) resolveTemplate(s values.Template) computedTemplate {
 	if s.Subgrid {
 		return computedTemplate{tracks: s.Lines, subgrid: true}
 	}

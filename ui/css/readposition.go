@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // The readers of the longhands that place an element by its anchor: their
@@ -13,12 +14,12 @@ import (
 // reads as nothing.
 
 // readPositionArea reads position-area's value: none, or its keywords.
-func readPositionArea(v []Component) (specifiedArea, bool) {
+func readPositionArea(v []Component) (values.Area, bool) {
 	if len(v) == 0 {
-		return specifiedArea{}, false
+		return values.Area{}, false
 	}
 	if isWord(v[0], kwNone) {
-		return specifiedArea{}, true
+		return values.Area{}, true
 	}
 	area, err := areaWords(v)
 
@@ -27,13 +28,13 @@ func readPositionArea(v []Component) (specifiedArea, bool) {
 
 // areaWords reads the one or two keywords of a position-area, or says why they
 // make none.
-func areaWords(v []Component) (specifiedArea, error) {
+func areaWords(v []Component) (values.Area, error) {
 	words, _, err := areaKeywords(v)
 	if err != nil {
-		return specifiedArea{}, err
+		return values.Area{}, err
 	}
 
-	area := specifiedArea{Count: len(words)}
+	area := values.Area{Count: len(words)}
 	for i, word := range words {
 		area.Words[i], _ = areaWordOf(word)
 	}
@@ -43,7 +44,7 @@ func areaWords(v []Component) (specifiedArea, error) {
 
 // readTryFallbacks reads position-try-fallbacks' value: none, or its fallbacks
 // in order.
-func readTryFallbacks(v []Component) ([]specifiedTry, bool) {
+func readTryFallbacks(v []Component) ([]values.Try, bool) {
 	if len(v) == 0 {
 		return nil, false
 	}
@@ -56,10 +57,10 @@ func readTryFallbacks(v []Component) ([]specifiedTry, bool) {
 }
 
 // fallbacksOf reads the fallbacks between commas, or says which is none.
-func fallbacksOf(v []Component) ([]specifiedTry, error) {
+func fallbacksOf(v []Component) ([]values.Try, error) {
 	parts := splitOn(v, func(c Component) bool { return c.Kind == Comma })
 
-	var tries []specifiedTry
+	var tries []values.Try
 	for _, part := range parts {
 		try, err := fallbackOf(part)
 		if err != nil {
@@ -73,9 +74,9 @@ func fallbacksOf(v []Component) ([]specifiedTry, error) {
 
 // fallbackOf reads one fallback: an @position-try name and flips in any order,
 // or a position-area.
-func fallbackOf(part []Component) (specifiedTry, error) {
+func fallbackOf(part []Component) (values.Try, error) {
 	if len(part) == 0 {
-		return specifiedTry{}, fmt.Errorf("position-try-fallbacks has an empty fallback")
+		return values.Try{}, fmt.Errorf("position-try-fallbacks has an empty fallback")
 	}
 	if tactics, ok := tacticsOf(part); ok {
 		return tactics, nil
@@ -83,16 +84,16 @@ func fallbackOf(part []Component) (specifiedTry, error) {
 
 	area, err := areaWords(part)
 	if err != nil {
-		return specifiedTry{}, fmt.Errorf("position-try-fallbacks: %q is no fallback", join(part))
+		return values.Try{}, fmt.Errorf("position-try-fallbacks: %q is no fallback", join(part))
 	}
 
-	return specifiedTry{Area: area}, nil
+	return values.Try{Area: area}, nil
 }
 
 // tacticsOf reads a name and flips, each at most once; false when part holds
 // anything else.
-func tacticsOf(part []Component) (specifiedTry, bool) {
-	var try specifiedTry
+func tacticsOf(part []Component) (values.Try, bool) {
+	var try values.Try
 	for _, c := range part {
 		flip, flips := tryFlips[strings.ToLower(c.Text)]
 		switch {
@@ -101,7 +102,7 @@ func tacticsOf(part []Component) (specifiedTry, bool) {
 		case dashed(c) && try.Name == "":
 			try.Name = c.Text
 		default:
-			return specifiedTry{}, false
+			return values.Try{}, false
 		}
 	}
 

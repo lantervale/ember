@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // dashed reports whether c is a dashed ident, an anchor or try name.
@@ -93,29 +94,29 @@ var tryOrders = []string{kwNormal, kwMostWidth, kwMostHeight, "most-block-size",
 // areaWordOf is the keyword w of a position-area.
 //
 //nolint:goconst // the area keywords
-func areaWordOf(w string) (areaWord, bool) {
+func areaWordOf(w string) (values.AreaWord, bool) {
 	w = strings.ToLower(w)
 	switch w {
 	case "center":
-		return areaWord{Span: computed.CenterTrack, Axis: anyAxis}, true
+		return values.AreaWord{Span: computed.CenterTrack, Axis: values.AreaAnyAxis}, true
 	case "span-all":
-		return areaWord{Span: computed.SpanAll, Axis: anyAxis}, true
+		return values.AreaWord{Span: computed.SpanAll, Axis: values.AreaAnyAxis}, true
 	case "left":
-		return areaWord{Span: computed.StartTrack, Axis: xAxis}, true
+		return values.AreaWord{Span: computed.StartTrack, Axis: values.AreaXAxis}, true
 	case "right":
-		return areaWord{Span: computed.EndTrack, Axis: xAxis}, true
+		return values.AreaWord{Span: computed.EndTrack, Axis: values.AreaXAxis}, true
 	case "span-left":
-		return areaWord{Span: computed.SpanStart, Axis: xAxis}, true
+		return values.AreaWord{Span: computed.SpanStart, Axis: values.AreaXAxis}, true
 	case "span-right":
-		return areaWord{Span: computed.SpanEnd, Axis: xAxis}, true
+		return values.AreaWord{Span: computed.SpanEnd, Axis: values.AreaXAxis}, true
 	case "top":
-		return areaWord{Span: computed.StartTrack, Axis: yAxis}, true
+		return values.AreaWord{Span: computed.StartTrack, Axis: values.AreaYAxis}, true
 	case "bottom":
-		return areaWord{Span: computed.EndTrack, Axis: yAxis}, true
+		return values.AreaWord{Span: computed.EndTrack, Axis: values.AreaYAxis}, true
 	case "span-top":
-		return areaWord{Span: computed.SpanStart, Axis: yAxis}, true
+		return values.AreaWord{Span: computed.SpanStart, Axis: values.AreaYAxis}, true
 	case "span-bottom":
-		return areaWord{Span: computed.SpanEnd, Axis: yAxis}, true
+		return values.AreaWord{Span: computed.SpanEnd, Axis: values.AreaYAxis}, true
 	}
 	span := computed.StartTrack
 	var rest string
@@ -133,21 +134,21 @@ func areaWordOf(w string) (areaWord, bool) {
 			span = computed.SpanEnd
 		}
 	default:
-		return areaWord{}, false
+		return values.AreaWord{}, false
 	}
 	switch rest {
 	case "":
-		return areaWord{Span: span, Axis: anyAxis, Logical: true}, true
+		return values.AreaWord{Span: span, Axis: values.AreaAnyAxis, Logical: true}, true
 	case "x-", "self-x-":
-		return areaWord{Span: span, Axis: xAxis, Logical: true}, true
+		return values.AreaWord{Span: span, Axis: values.AreaXAxis, Logical: true}, true
 	case "y-", "self-y-":
-		return areaWord{Span: span, Axis: yAxis, Logical: true}, true
+		return values.AreaWord{Span: span, Axis: values.AreaYAxis, Logical: true}, true
 	case "inline-", "self-inline-":
-		return areaWord{Span: span, Axis: inlineArea, Logical: true}, true
+		return values.AreaWord{Span: span, Axis: values.AreaInlineAxis, Logical: true}, true
 	case "block-", "self-block-":
-		return areaWord{Span: span, Axis: blockArea, Logical: true}, true
+		return values.AreaWord{Span: span, Axis: values.AreaBlockAxis, Logical: true}, true
 	}
-	return areaWord{}, false
+	return values.AreaWord{}, false
 }
 
 //nolint:gochecknoglobals // the try tactics
