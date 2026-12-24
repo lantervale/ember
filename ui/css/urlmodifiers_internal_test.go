@@ -66,6 +66,18 @@ func TestAURLsRequestModifiersAreWrittenInOrder(t *testing.T) {
 	}
 }
 
+// A modifier written as a plain word, which css-values allows, is kept
+// as written after the named ones, as the token path kept it.
+func TestAURLsPlainWordModifierIsKept(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, `url("a.png" foo)`, imageTextUnder(t, "background-image", `url("a.png" foo)`, "light"))
+	assert.Equal(t,
+		`url("a.png" cross-origin(anonymous) foo)`,
+		imageTextUnder(t, "background-image", `url("a.png" foo cross-origin(anonymous))`, "light"),
+	)
+}
+
 // A url() inside cross-fade() or image() keeps its modifiers too, and the
 // image longhands write the one text.
 func TestAURLsModifiersAreKeptInsideAnotherImage(t *testing.T) {

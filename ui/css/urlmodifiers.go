@@ -16,7 +16,7 @@ const (
 // modifiersOf is the request modifiers the url() c holds after its
 // address, each as the computed text writes it: cross-origin(), then
 // integrity(), then referrer-policy(), whatever order they were written
-// in, then any other modifier in its place.
+// in, then any other modifier, a function or a plain word, in its place.
 func modifiersOf(c Component) []string {
 	if c.Kind != Function {
 		return nil
@@ -28,7 +28,7 @@ func modifiersOf(c Component) []string {
 
 	var modifiers []Component
 	for _, arg := range args[1:] {
-		if arg.Kind == Function {
+		if arg.Kind == Function || arg.Kind == Ident {
 			modifiers = append(modifiers, arg)
 		}
 	}
@@ -59,10 +59,13 @@ func modifierRank(c Component) int {
 	return 3
 }
 
-// modifierText is the modifier c as the computed text writes it: its
-// name in lowercase round its argument, a string quoted, the rest as
-// written.
+// modifierText is the modifier c as the computed text writes it: a word
+// as written; a function's name in lowercase round its argument, a string
+// quoted, the rest as written.
 func modifierText(c Component) string {
+	if c.Kind == Ident {
+		return c.Text
+	}
 	args := items(c.Args)
 	inner := asWritten(trimSpace(c.Args))
 	if len(args) == 1 && args[0].Kind == String {
