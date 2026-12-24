@@ -438,6 +438,8 @@ type matcher struct {
 	// an img's width and height: the author's, under every rule of the
 	// sheets.
 	hints []*rules.Declaration
+	// own is the list of matchedFor of what the element alone is given.
+	own []*rules.Declaration
 	// part is the state of the scrollbar part being matched: a selector
 	// asking for states it is not in holds nothing.
 	part selectors.PartState
@@ -462,9 +464,6 @@ func (m *matcher) matched(e *dom.Node, sheets []*rules.Sheet, inline []rules.Dec
 // matchedFor is matched for the element's pseudo-element pseudo ("" for the element
 // itself); a pseudo-element takes no inline declarations.
 func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.Declaration, pseudo string) []applied {
-	if pseudo != "" {
-		inline = nil
-	}
 	if m.best == nil {
 		m.best = map[int]ranked{}
 	}
@@ -517,10 +516,12 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 			}
 		}
 	}
-	for i := range inline {
-		d := &inline[i]
-		m.out = append(m.out, applied{decl: d, level: levelOf(false, d.Important()), inline: true, order: order})
-		order++
+	if pseudo == "" {
+		m.own = appendOwn(m.own[:0], e, inline)
+		for _, d := range m.own {
+			m.out = append(m.out, applied{decl: d, level: levelOf(false, d.Important()), inline: true, order: order})
+			order++
+		}
 	}
 	slices.SortStableFunc(m.out, func(a, b applied) int {
 		switch {
@@ -532,6 +533,20 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 		return 0
 	})
 	return m.out
+}
+
+// appendOwn adds to list the declarations n alone is given, in the order they
+// were written: those of its style attribute (text) among the typed ones
+// (rules.Styled).
+func appendOwn(list []*rules.Declaration, n *dom.Node, text []rules.Declaration) []*rules.Declaration {
+	before, after := rules.Styled(n)
+
+	list = append(list, before...)
+	for i := range text {
+		list = append(list, &text[i])
+	}
+
+	return append(list, after...)
 }
 
 // try keeps, for each rule of s with a selector among es matching e, its
@@ -684,10 +699,9 @@ func writingModeIn(list []applied, mode computed.WritingMode) computed.WritingMo
 		if d.Keyword() == rules.Initial {
 			return computed.HorizontalTB
 		}
-		if vals := sourceOf(d).vals; len(vals) == 1 {
-			if v, ok := writingModes[strings.ToLower(vals[0].Text)]; ok {
-				return v
-			}
+		specified, _ := d.Specified()
+		if given, read := specified.(computed.WritingMode); read {
+			return given
 		}
 		return mode
 	}
@@ -705,10 +719,9 @@ func directionIn(list []applied, dir computed.Direction) computed.Direction {
 		if d.Keyword() == rules.Initial {
 			return computed.LTR
 		}
-		if vals := sourceOf(d).vals; len(vals) == 1 {
-			if v, ok := directions[strings.ToLower(vals[0].Text)]; ok {
-				return v
-			}
+		specified, _ := d.Specified()
+		if given, read := specified.(computed.Direction); read {
+			return given
 		}
 		return dir
 	}

@@ -72,6 +72,26 @@ func TestAPressInsideTheSelectionDragsItsTextIntoAField(t *testing.T) {
 	assert.Greater(t, ghost.W, float32(0))
 }
 
+func TestTheImageOfADraggedTextTakesNoLineHeightOrCapitalsOfThePage(t *testing.T) {
+	ui.SetPlatform(t, textedit.Others)
+	sizeUnder := func(page string) geom.Vec2 {
+		p := ui.P(ui.Text("The quick brown fox"))
+		l := selectableDoc(t, dragSheet+page, p)
+		l.selectQuick(p)
+		at := l.at(t, p, 6)
+		l.dragFrom(at, 0, at.Add(geom.V2(5, 0)))
+		image := l.doc.TextDragImage()
+		require.NotNil(t, image)
+
+		return geom.V2(image.Box().W, image.Box().H)
+	}
+
+	plain := sizeUnder("")
+	require.Positive(t, plain.Y)
+
+	assert.Equal(t, plain, sizeUnder("html { line-height: 3; font-variant-caps: small-caps }"))
+}
+
 func TestATextDragLetGoOutsideAFieldDoesNothing(t *testing.T) {
 	ui.SetPlatform(t, textedit.Others)
 	p := ui.P(ui.Text("The quick brown fox"))

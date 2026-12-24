@@ -96,8 +96,7 @@ func (d *Document) showTitle(text string) {
 	b := Div(Class("ember-title-tip"), Attr("aria-hidden", "true"))
 	b.SetText(text)
 	tt.box, tt.shownAt, tt.pointer, tt.placed = b, d.clock, d.pointerAt, false
-	setStyleVar(b, "left", px(d.pointerAt.X+titleOffsetX))
-	setStyleVar(b, "top", px(d.pointerAt.Y+titleOffsetY))
+	styleAt(b, d.pointerAt.X+titleOffsetX, d.pointerAt.Y+titleOffsetY)
 	d.html.Append(b)
 }
 
@@ -138,7 +137,6 @@ func (d *Document) placeTitle() bool {
 	if x == r.X && y == r.Y {
 		return false
 	}
-	setStyleVar(tt.box, "left", px(x))
-	setStyleVar(tt.box, "top", px(y))
+	styleAt(tt.box, x, y)
 	return true
 }

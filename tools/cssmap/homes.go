@@ -89,7 +89,7 @@ func filesOf() map[cut.Home]string {
 			definitions customproperties language reader typedhints urlmodifiers parsescope
 			pseudoselector languageprop languageprops
 			applydeclaration elementunits imagelanguage lateshorthand layerslanguage readborders
-			readimagerepeat readrest`,
+			readimagerepeat readrest valuelength sheetof words`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
 			alignfamily ancestors animations cascade colourexpr colourfamily compute conditionreader
@@ -100,15 +100,14 @@ func filesOf() map[cut.Home]string {
 			stylecache transform3d transitionevents transitions unmatrix varscache
 			displayfamily flagged namesfamily resolvefilter resolveshadow resolvetracks resolvetransform
 			scrollbarfamily snapfamily whitespacefamily imagefamily bordersides imagesourcefamily
-			answers custommove customvalue familyvalues shapevalues registeredmove valuelength
+			answers custommove customvalue familyvalues shapevalues registeredmove
 			engineprop engineprops restyler restylereach elementcontext finishstyle inspection
-			agentsheets layered attributenamed
+			propertynames resolve shapemoving toplayer agentsheets layered attributenamed
 			borderimagefamily rulefamily resolveshape colourvalue imagevalue contentfamily
 			gridtemplatefamily positionfamily textfamily cornerfamily layersfamily
 			restfamily timesfamily inheritedcustoms`,
-		typed:  `property sheet sheetof`,
+		typed:  `property sheet`,
 		medium: `sizes`,
-		markup: `default`,
 	}
 }
 

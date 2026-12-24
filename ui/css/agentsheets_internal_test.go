@@ -3,11 +3,13 @@ package css
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
 )
@@ -60,12 +62,54 @@ func TestTheDefaultLookIsThatOfItsSheet(t *testing.T) {
 	}
 }
 
+// Every element of the default look has the computed values of the CSS, as a page's
+// script reads them.
+func TestEveryElementsComputedValuesAreThoseOfTheSheet(t *testing.T) {
+	inGo := browserAgent()
+	inText := parsed(t, lookText(t, "default.css")+lookText(t, "browser.css"))
+	inText.Hints = inGo.Hints
+
+	for tag := dom.HTML; tag.String() != ""; tag++ {
+		t.Run(tag.String(), func(t *testing.T) {
+			assert.Equal(t, lookComputed(inText, tag), lookComputed(inGo, tag))
+		})
+	}
+}
+
+// lookComputed are the computed values of an element of the tag, open and right to
+// left, under the default look agent. The font Go stands without its quotes, which a
+// family written in Go has only where its name needs them.
+func lookComputed(agent *Sheet, tag dom.Tag) map[string]string {
+	was := browserAgent
+	browserAgent = func() *Sheet { return agent }
+	defer func() { browserAgent = was }()
+
+	element := attrs(dom.NewElement(tag), "dir", "rtl", "open", "")
+	root := page(element)
+	tr := NewTransitions()
+	tr.BrowserSheets()
+	tr.Compute(root, nil)
+
+	computed := map[string]string{}
+	for _, property := range tr.Computed(element) {
+		computed[property.Name] = strings.ReplaceAll(property.Value, `"Go"`, "Go")
+	}
+
+	return computed
+}
+
 func writtenLook(t *testing.T, file string) []sameRule {
+	t.Helper()
+
+	return rulesOf(t, parsed(t, lookText(t, file)))
+}
+
+func lookText(t *testing.T, file string) string {
 	t.Helper()
 	text, err := os.ReadFile(filepath.Join("..", "internal", "agent", "testdata", file))
 	require.NoError(t, err)
 
-	return rulesOf(t, parsed(t, string(text)))
+	return string(text)
 }
 
 func parsed(t *testing.T, text string) *Sheet {
@@ -98,12 +142,17 @@ func rulesOf(t *testing.T, sheet *Sheet) []sameRule {
 	return all
 }
 
-// addSettings adds what d gives each longhand it sets, over what it had.
+// addSettings adds what d gives each longhand it sets, over what it had: initial
+// is the longhand's first value, which a shorthand in CSS gives those it leaves out.
 func addSettings(t *testing.T, settings map[string]setting, d *Declaration) {
 	t.Helper()
 	for _, name := range longhandsOf(d.Name()) {
 		given := setting{keyword: d.Keyword(), flow: d.Flow(), important: d.Important()}
-		if given.keyword == rules.NoKeyword {
+		initial, known := initialsRead()[name]
+		switch {
+		case given.keyword == rules.Initial && known:
+			given.keyword, given.value = rules.NoKeyword, initial
+		case given.keyword == rules.NoKeyword:
 			given.value = valueFor(t, d, name)
 		}
 		settings[name] = given

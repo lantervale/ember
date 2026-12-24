@@ -41,7 +41,7 @@
 <defs><marker id="pkg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect class="bg" width="760" height="1320"/>
 <text class="ink" x="24" y="28" font-size="15" font-weight="600">After the move, html and css sit beside the engine and nothing below imports them</text>
-<text class="small quiet" x="24" y="46">Below, each box is marked by its pull requests, on main cb19300d, 24 December, 07:36</text>
+<text class="small quiet" x="24" y="46">Below, each box is marked by its pull requests, on main def1a0ad, 24 December, 09:04</text>
 <text class="name quiet" x="24" y="64">The plan, phase by phase</text>
 <rect class="done" x="24.0" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="57.0" y="90" text-anchor="middle">0</text>
@@ -201,16 +201,18 @@
 <path class="edge" d="M380 1064V1096" marker-end="url(#pkg-arrow)"/>
 <rect class="done" x="24" y="1096" width="712" height="124" rx="8"/>
 <text class="name ink" x="380" y="1118" text-anchor="middle">ember/internal</text>
-<rect class="done" x="192" y="1130" width="84" height="24" rx="12"/>
-<text class="small ink" x="234" y="1146" text-anchor="middle">computed</text>
-<rect class="done" x="284" y="1130" width="52" height="24" rx="12"/>
-<text class="small ink" x="310" y="1146" text-anchor="middle">dom</text>
-<rect class="done" x="344" y="1130" width="66" height="24" rx="12"/>
-<text class="small ink" x="377" y="1146" text-anchor="middle">values</text>
-<rect class="done" x="418" y="1130" width="58" height="24" rx="12"/>
-<text class="small ink" x="447" y="1146" text-anchor="middle">rules</text>
-<rect class="done" x="484" y="1130" width="84" height="24" rx="12"/>
-<text class="small ink" x="526" y="1146" text-anchor="middle">selectors</text>
+<rect class="done" x="146" y="1130" width="84" height="24" rx="12"/>
+<text class="small ink" x="188" y="1146" text-anchor="middle">computed</text>
+<rect class="done" x="238" y="1130" width="52" height="24" rx="12"/>
+<text class="small ink" x="264" y="1146" text-anchor="middle">dom</text>
+<rect class="done" x="298" y="1130" width="66" height="24" rx="12"/>
+<text class="small ink" x="331" y="1146" text-anchor="middle">values</text>
+<rect class="done" x="372" y="1130" width="58" height="24" rx="12"/>
+<text class="small ink" x="401" y="1146" text-anchor="middle">rules</text>
+<rect class="done" x="438" y="1130" width="84" height="24" rx="12"/>
+<text class="small ink" x="480" y="1146" text-anchor="middle">selectors</text>
+<rect class="done" x="530" y="1130" width="84" height="24" rx="12"/>
+<text class="small ink" x="572" y="1146" text-anchor="middle">styletext</text>
 <rect class="done" x="157" y="1162" width="92" height="24" rx="12"/>
 <text class="small ink" x="203" y="1178" text-anchor="middle">conditions</text>
 <rect class="done" x="257" y="1162" width="108" height="24" rx="12"/>

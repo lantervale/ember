@@ -165,6 +165,12 @@ type Pipeline struct {
 	Root bool
 	// Handlers are the node's callbacks (decision 0057), kept by ui.
 	Handlers any
+	// Styled is the declarations the node is given typed, StyledCount of
+	// them in the order they were written, kept by package rules. The first
+	// BeforeText of them were written before the style attribute's text,
+	// which wins over them; the others win over it.
+	Styled                  any
+	StyledCount, BeforeText int32
 	// Follow is the entity the node follows on screen, kept by ui.
 	Follow any
 	// Edit is the edit a menu item makes to the text field the menus took

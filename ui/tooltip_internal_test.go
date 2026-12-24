@@ -19,7 +19,7 @@ body { margin: 0; }
 .anchor:hover > .tip { display: block; }
 .tip[data-side="left"] { left: auto; right: 100%; margin-left: 0; margin-right: 8px; }
 .tip[data-side="above"] { top: auto; bottom: 100%; margin-top: 0; margin-bottom: 8px; }
-.tip[data-clamp] { left: var(--tip-x); top: var(--tip-y); right: auto; bottom: auto; margin: 0; }
+.tip[data-clamp] { right: auto; bottom: auto; margin: 0; }
 `
 
 func tipView() geom.Vec2 { return geom.V2(400, 300) }

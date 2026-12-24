@@ -378,3 +378,30 @@ func modernColorFunction(fn string) bool {
 func cssString(s string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\a `).Replace(s) + `"`
 }
+
+// OwnText is what an element alone declares as the text of one style attribute:
+// the typed declarations written before its attribute's text, that text, then
+// the typed ones written after it. A typed value with no text is left out.
+func OwnText(before []*Declaration, attribute string, after []*Declaration) string {
+	blocks := declarationsWritten(before)
+
+	attribute = strings.TrimSuffix(strings.TrimSpace(attribute), ";")
+	if attribute != "" {
+		blocks = append(blocks, attribute)
+	}
+	blocks = append(blocks, declarationsWritten(after)...)
+
+	return strings.Join(blocks, "; ")
+}
+
+func declarationsWritten(list []*Declaration) []string {
+	var texts []string
+	for _, d := range list {
+		text, err := declarationWritten(d)
+		if err == nil {
+			texts = append(texts, text)
+		}
+	}
+
+	return texts
+}

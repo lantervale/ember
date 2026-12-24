@@ -129,17 +129,6 @@ func currentColorMoving(f computed.CurrentColorFields, get func(*computed.Comput
 	}
 }
 
-//nolint:gochecknoglobals // lookup tables
-var (
-	directions   = map[string]computed.Direction{"ltr": computed.LTR, "rtl": computed.RTL}
-	writingModes = map[string]computed.WritingMode{"horizontal-tb": computed.HorizontalTB,
-		"vertical-rl": computed.VerticalRL,
-		"vertical-lr": computed.VerticalLR, "sideways-rl": computed.SidewaysRL, "sideways-lr": computed.SidewaysLR,
-		"lr": computed.HorizontalTB, "lr-tb": computed.HorizontalTB, "rl": computed.HorizontalTB,
-		"rl-tb": computed.HorizontalTB,
-		"tb":    computed.VerticalRL, "tb-rl": computed.VerticalRL}
-)
-
 // followColor gives the shadows given as currentColor the element's colour c, in a copy
 // when one changes: inherited shadows are the parent's slice.
 func followColor(shadows []computed.Shadow, c color.Color) []computed.Shadow {

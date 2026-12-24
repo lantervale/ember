@@ -11,11 +11,7 @@ import (
 )
 
 func TestABasicShapeIsReadThenResolvedOnTheElement(t *testing.T) {
-	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
-
-	s, err := readShape(items(componentsOf("xywh(1em 2em 50% 10px round 5px) padding-box")))
-	require.NoError(t, err)
-	c := x.resolveShape(s)
+	c := rareOn(t, "clip-path: xywh(1em 2em 50% 10px round 5px) padding-box").ClipPath
 	assert.Equal(t, computed.ShapeInset, c.Shape)
 	assert.Equal(t, computed.ShapePaddingBox, c.Box)
 	assert.InDelta(t, 20, c.Inset.Top.Px, 1e-6, "y, the em on the element")
@@ -25,32 +21,26 @@ func TestABasicShapeIsReadThenResolvedOnTheElement(t *testing.T) {
 	assert.InDelta(t, 100, c.Inset.Bottom.Percent, 1e-6)
 	assert.InDelta(t, 5, c.Round.TopLeft.Width.Px, 1e-6)
 
-	s, err = readShape(items(componentsOf("circle(farthest-side at right 1em bottom 0)")))
-	require.NoError(t, err)
-	c = x.resolveShape(s)
+	c = rareOn(t, "clip-path: circle(farthest-side at right 1em bottom 0)").ClipPath
 	assert.Equal(t, computed.RadiusFarthest, c.Radius[0].Side)
 	assert.True(t, c.AtSet)
 	assert.InDelta(t, -10, c.At[0].Px, 1e-6, "from the right")
 	assert.InDelta(t, 100, c.At[0].Percent, 1e-6)
 	assert.InDelta(t, 100, c.At[1].Percent, 1e-6)
 
-	s, err = readShape(items(componentsOf("polygon(evenodd, 0 0, 1em 100%)")))
-	require.NoError(t, err)
-	c = x.resolveShape(s)
+	c = rareOn(t, "clip-path: polygon(evenodd, 0 0, 1em 100%)").ClipPath
 	assert.True(t, c.EvenOdd)
 	require.Len(t, c.Points, 2)
 	assert.InDelta(t, 10, c.Points[1][0].Px, 1e-6)
 
-	s, err = readShape(items(componentsOf("shape(from 1em 0, hline to right, arc by 1em 1em of 50% rotate 1turn)")))
-	require.NoError(t, err)
-	c = x.resolveShape(s)
+	c = rareOn(t, "clip-path: shape(from 1em 0, hline to right, arc by 1em 1em of 50% rotate 1turn)").ClipPath
 	assert.InDelta(t, 10, c.Start[0].Px, 1e-6)
 	require.Len(t, c.Commands, 2)
 	assert.InDelta(t, 100, c.Commands[0].To[0].Percent, 1e-6, "an edge by its keyword")
 	assert.InDelta(t, 360, c.Commands[1].Rotate, 1e-3, "the angle in degrees")
 	assert.InDelta(t, 50, c.Commands[1].Radius[1].Percent, 1e-6, "one radius for both")
 
-	_, err = readShape(items(componentsOf("inset(1px) url(#a)")))
+	_, err := readShape(items(componentsOf("inset(1px) url(#a)")))
 	assert.Error(t, err)
 
 	outside, err := readShapeOutside(items(componentsOf("path('M 0 0 H 10 V 10 Z') margin-box")))
@@ -63,11 +53,7 @@ func TestABasicShapeIsReadThenResolvedOnTheElement(t *testing.T) {
 }
 
 func TestTheOffsetsAndTheClipAreReadThenResolved(t *testing.T) {
-	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
-
-	p, err := readOffsetPath(items(componentsOf("ray(0.5turn closest-side contain at 1em 50%) content-box")))
-	require.NoError(t, err)
-	path := x.resolveOffsetPath(p)
+	path := rareOn(t, "offset-path: ray(0.5turn closest-side contain at 1em 50%) content-box").OffsetPath
 	assert.True(t, path.IsRay)
 	assert.InDelta(t, 180, path.Ray.Deg, 1e-3)
 	assert.Equal(t, computed.RayClosestSide, path.Ray.Size)
@@ -75,38 +61,37 @@ func TestTheOffsetsAndTheClipAreReadThenResolved(t *testing.T) {
 	assert.InDelta(t, 10, path.Ray.At[0].Px, 1e-6)
 	assert.Equal(t, computed.ShapeContentBox, path.Shape.Box)
 
-	r, err := readOffsetRotate(items(componentsOf("reverse 90deg")))
-	require.NoError(t, err)
-	rot := x.resolveOffsetRotate(r)
+	rot := rareOn(t, "offset-rotate: reverse 90deg").OffsetRotate
 	assert.True(t, rot.Auto)
 	assert.InDelta(t, 270, rot.Deg, 1e-6, "reverse is auto 180 more")
 
-	place, ok := readOffsetPlace(items(componentsOf("left 1em top 20%")))
-	require.True(t, ok)
-	assert.Equal(t, computed.PlaceAt, x.resolveOffsetPlace(place).Kind)
-	assert.InDelta(t, 10, x.resolveOffsetPlace(place).At[0].Px, 1e-6)
+	place := rareOn(t, "offset-anchor: left 1em top 20%").OffsetAnchor
+	assert.Equal(t, computed.PlaceAt, place.Kind)
+	assert.InDelta(t, 10, place.At[0].Px, 1e-6)
 
-	clip, err := readClipRect(items(componentsOf("rect(1em auto 3em 4px)")))
-	require.NoError(t, err)
-	rect := x.resolveClipRect(clip)
+	rect := rareOn(t, "clip: rect(1em auto 3em 4px)").Clip
 	assert.True(t, rect.Set)
 	assert.InDelta(t, 10, rect.Edges.Top, 1e-6)
 	assert.True(t, rect.Auto.Right)
 	assert.InDelta(t, 30, rect.Edges.Bottom, 1e-6)
 
-	box, err := readViewBox(items(componentsOf("rect(auto 1em auto 2em)")))
-	require.NoError(t, err)
-	view := x.resolveViewBox(box)
+	view := rareOn(t, "object-view-box: rect(auto 1em auto 2em)").ObjectViewBox
 	assert.Equal(t, computed.ViewBoxRect, view.Kind)
 	assert.True(t, view.Auto[0])
 	assert.InDelta(t, 10, view.Values[1].Px, 1e-6)
 
-	b, err := readBorderShape(items(componentsOf("inset(1em) inset(2em) content-box")))
-	require.NoError(t, err)
-	border := x.resolveBorderShape(b)
+	border := rareOn(t, "border-shape: inset(1em) inset(2em) content-box").BorderShape
 	assert.True(t, border.HasInner)
 	assert.InDelta(t, 10, border.Outer.Inset.Top.Px, 1e-6)
 	assert.Equal(t, computed.ShapeContentBox, border.Inner.Box)
+}
+
+// rareOn is what an element of a 10px font that declares text holds of the
+// properties few elements set.
+func rareOn(t *testing.T, text string) *computed.Rare {
+	t.Helper()
+
+	return resolvedOn(t, Element{}, "font-size: 10px; "+text).OwnRare()
 }
 
 func TestTheShapesReadOnceAtParse(t *testing.T) {
@@ -129,7 +114,7 @@ func TestPlacingTheShapesComputesAsReadingDoes(t *testing.T) {
 	decls := `font-size: 20px; clip-path: inset(1em round 10%); shape-outside: circle(1em at left 1em top 50%);
 offset-path: shape(from 1em 1em, line to 100% 100%); offset-rotate: reverse 1rad; offset-anchor: right 1em bottom 2em;
 clip: rect(1em 2em 3em 4em); object-view-box: inset(1em); border-shape: inset(1em) inset(2em)`
-	placed := computedOf(t, decls)
+	placed := resolvedOn(t, Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {

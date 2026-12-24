@@ -199,3 +199,50 @@ func describedZIndex() describedFlagged[values.ZIndex, computedZIndex] {
 func (x *ctx) resolveBorderSpacing(s values.BorderSpacing) [2]float32 {
 	return [2]float32{x.resolveLength(s[0]).Px, x.resolveLength(s[1]).Px}
 }
+
+// overflow-clip-margin and contain-intrinsic-size, the engine rows their
+// readers' files held.
+
+// clipMarginProp is overflow-clip-margin's engine row: its clip box and
+// margin resolved on the element, a flip between two.
+func clipMarginProp() engineProp {
+	get := func(c *computed.Computed) *computed.ClipMargin { return &c.ClipMargin }
+
+	return describedOn(get, (*ctx).resolveClipMargin, flips[computed.ClipMargin]()).engine()
+}
+
+// intrinsicSizes interpolates two lengths both auto or both not; any
+// other pair flips halfway.
+//
+//nolint:gochecknoglobals // an interpolation, fixed
+var intrinsicSizes = interp[computed.IntrinsicSize]{
+	lerp: func(a, b computed.IntrinsicSize, t float32) (computed.IntrinsicSize, bool) {
+		if !a.Fixed || !b.Fixed || a.Auto != b.Auto {
+			return a, false
+		}
+		mixed := a
+		mixed.Px = max(lerpf(a.Px, b.Px, t), 0)
+		return mixed, true
+	},
+	equal: same[computed.IntrinsicSize],
+	add: func(a, b computed.IntrinsicSize, _ bool) (computed.IntrinsicSize, bool) {
+		if !a.Fixed || !b.Fixed || a.Auto != b.Auto {
+			return a, false
+		}
+		sum := a
+		sum.Px += b.Px
+		return sum, true
+	},
+}
+
+// containIntrinsicProps are contain-intrinsic-size's two engine rows, one
+// an axis, interpolated as intrinsicSizes.
+func containIntrinsicProps() map[string]engineProp {
+	width := func(c *computed.Computed) *computed.IntrinsicSize { return &c.ContainIntrinsic.Width }
+	height := func(c *computed.Computed) *computed.IntrinsicSize { return &c.ContainIntrinsic.Height }
+
+	return map[string]engineProp{
+		propContainIntrinsicWidth:  describedOn(width, (*ctx).resolveIntrinsicSize, intrinsicSizes).engine(),
+		propContainIntrinsicHeight: describedOn(height, (*ctx).resolveIntrinsicSize, intrinsicSizes).engine(),
+	}
+}

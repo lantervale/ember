@@ -64,40 +64,6 @@ func expandContainIntrinsic(v []Component, out map[string][]Component) error {
 	return nil
 }
 
-// intrinsicSizes interpolates two lengths both auto or both not; any
-// other pair flips halfway.
-//
-//nolint:gochecknoglobals // an interpolation, fixed
-var intrinsicSizes = interp[computed.IntrinsicSize]{
-	lerp: func(a, b computed.IntrinsicSize, t float32) (computed.IntrinsicSize, bool) {
-		if !a.Fixed || !b.Fixed || a.Auto != b.Auto {
-			return a, false
-		}
-		mixed := a
-		mixed.Px = max(lerpf(a.Px, b.Px, t), 0)
-		return mixed, true
-	},
-	equal: same[computed.IntrinsicSize],
-	add: func(a, b computed.IntrinsicSize, _ bool) (computed.IntrinsicSize, bool) {
-		if !a.Fixed || !b.Fixed || a.Auto != b.Auto {
-			return a, false
-		}
-		sum := a
-		sum.Px += b.Px
-		return sum, true
-	},
-}
-
-func containIntrinsicProps() map[string]engineProp {
-	width := func(c *computed.Computed) *computed.IntrinsicSize { return &c.ContainIntrinsic.Width }
-	height := func(c *computed.Computed) *computed.IntrinsicSize { return &c.ContainIntrinsic.Height }
-
-	return map[string]engineProp{
-		propContainIntrinsicWidth:  describedOn(width, (*ctx).resolveIntrinsicSize, intrinsicSizes).engine(),
-		propContainIntrinsicHeight: describedOn(height, (*ctx).resolveIntrinsicSize, intrinsicSizes).engine(),
-	}
-}
-
 // intrinsicSizeText is one axis of contain-intrinsic-size as
 // getComputedStyle writes it.
 func intrinsicSizeText(s computed.IntrinsicSize) string {

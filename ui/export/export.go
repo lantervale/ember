@@ -20,6 +20,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/assets"
@@ -296,7 +297,8 @@ func popoverAttrs(d *ui.Document, n *dom.Node, write func(name, value string)) {
 // liveStyle is n's style attribute with what its control shows now: a
 // switch's thumb, a bar's fill, a placeholder's colour.
 func liveStyle(d *ui.Document, n *dom.Node) string {
-	style, _ := n.Attr("style")
+	before, after := rules.Styled(n)
+	style := css.OwnText(before, n.Style(), after)
 	if thumb := switchThumb(d, n); thumb != "" {
 		style = strings.TrimPrefix(strings.TrimSpace(style+"; "+thumb), "; ")
 	}

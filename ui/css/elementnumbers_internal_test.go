@@ -6,21 +6,17 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/values"
 )
 
 func TestANumberOfTheElementIsReadThenResolvedOnIt(t *testing.T) {
-	grow := func(c *computed.Computed) *float32 { return &c.OwnFlex().Grow }
-	d := describedOn(grow, (*ctx).resolveNumber, numbers(0, 1e9))
-
 	value, ok := one(readNumber)([]Component{component(t, "flex-grow: calc(1 + 2)")})
 	assert.True(t, ok)
 	assert.Equal(t, typeNumber, value.Type(), "read as a number, with nothing of the element")
 
-	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 16, rem: 16}
-	assert.InDelta(t, 3, d.resolve(x, value), 1e-6, "its math worked out")
+	grown := resolvedOn(t, Element{}, "flex-grow: calc(1 + 2)")
+	assert.InDelta(t, 3, grown.OwnFlex().Grow, 1e-6, "its math worked out")
 
 	_, ok = one(readNumber)([]Component{{Token: Token{Kind: Ident, Text: "auto"}}})
 	assert.False(t, ok, "a word is no number")
@@ -73,7 +69,7 @@ func TestPlacingANumberOfTheElementComputesAsReadingDoes(t *testing.T) {
 
 	decls := `flex-grow: calc(1 + 1); flex-shrink: 0.5; -webkit-box-flex: 3; shape-image-threshold: 1.5;
 font-stretch: calc(50% * 3); font-weight: bolder`
-	placed := computedOf(t, decls)
+	placed := resolvedOn(t, Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {
