@@ -4,6 +4,7 @@ package css
 import (
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 )
 
@@ -12,7 +13,7 @@ const sidesOfABorder = 4
 
 var _ = func() bool {
 	writesDeclaredShorthand("border", borderText)
-	for _, width := range properties.Shorthands[shortBorderWidth] {
+	for _, width := range properties.Shorthands[computed.ShortBorderWidth] {
 		side := strings.TrimSuffix(width, "-width")
 		writesDeclaredShorthand(side, sideText)
 	}
@@ -67,7 +68,7 @@ func sharedValue(values []string) (string, bool) {
 // withoutPicture reports whether the longhands of border-image have their initial
 // values.
 func withoutPicture(values []string) bool {
-	for i, longhand := range properties.Shorthands[shortBorderImage] {
+	for i, longhand := range properties.Shorthands[computed.ShortBorderImage] {
 		if values[i] != properties.Known[longhand].Initial {
 			return false
 		}

@@ -13,15 +13,15 @@ import (
 //
 //nolint:gochecknoglobals // a grammar table
 var variantGroups = map[string][][]string{
-	propLigatures: {{"common-ligatures", "no-common-ligatures"},
+	computed.PropLigatures: {{"common-ligatures", "no-common-ligatures"},
 		{"discretionary-ligatures", "no-discretionary-ligatures"}, {"historical-ligatures", "no-historical-ligatures"},
 		{"contextual", "no-contextual"}},
-	propNumeric: {{"lining-nums", "oldstyle-nums"}, {"proportional-nums", "tabular-nums"},
+	computed.PropNumeric: {{"lining-nums", "oldstyle-nums"}, {"proportional-nums", "tabular-nums"},
 		{"diagonal-fractions", "stacked-fractions"}, {"ordinal"}, {"slashed-zero"}},
-	propEastAsian: {{"jis78", "jis83", "jis90", "jis04", "simplified", "traditional"},
+	computed.PropEastAsian: {{"jis78", "jis83", "jis90", "jis04", "simplified", "traditional"},
 		{"full-width", "proportional-width"}, {"ruby"}},
-	propAlternates: {{"historical-forms"}},
-	propPosition:   {{kwSub, kwSuper}},
+	computed.PropAlternates: {{"historical-forms"}},
+	computed.PropPosition:   {{kwSub, kwSuper}},
 }
 
 // capsWords are font-variant-caps' keywords.
@@ -48,7 +48,7 @@ func variantGroup(name, word string) int {
 // normal, none for the ligatures, or keywords of distinct groups.
 func checkVariant(name string) check {
 	return func(v []Component) error {
-		if len(v) == 1 && (isWord(v[0], kwNormal) || name == propLigatures && isWord(v[0], kwNone)) {
+		if len(v) == 1 && (isWord(v[0], kwNormal) || name == computed.PropLigatures && isWord(v[0], kwNone)) {
 			return nil
 		}
 		var seen []int
@@ -103,7 +103,7 @@ func expandVariant(v []Component, out map[string][]Component) error {
 			out[l] = []Component{word(kwNormal)}
 		}
 		if isWord(v[0], kwNone) {
-			out[propLigatures] = v
+			out[computed.PropLigatures] = v
 		}
 		return nil
 	}
@@ -112,10 +112,10 @@ func expandVariant(v []Component, out map[string][]Component) error {
 		switch {
 		case c.Kind != Ident:
 		case capsWords[strings.ToLower(c.Text)] != computed.NormalCaps:
-			if out[propCaps] != nil {
+			if out[computed.PropCaps] != nil {
 				return fmt.Errorf("font-variant: %q is a second capitals keyword", c.String())
 			}
-			into = propCaps
+			into = computed.PropCaps
 		default:
 			for _, l := range computed.VariantLonghands {
 				if variantGroup(l, c.Text) >= 0 {

@@ -108,8 +108,8 @@ func objectPositionText(s *computed.Computed) string {
 
 var (
 	_ = writes("object-position", objectPositionText, always)
-	_ = writes(propBackgroundPositionX, backgroundPositionXText, always)
-	_ = writes(propBackgroundPositionY, backgroundPositionYText, always)
-	_ = writes(propBackgroundSize, backgroundSizeText, always)
-	_ = writesShorthand(shortBackgroundPosition, backgroundPositionText)
+	_ = writes(computed.PropBackgroundPositionX, backgroundPositionXText, always)
+	_ = writes(computed.PropBackgroundPositionY, backgroundPositionYText, always)
+	_ = writes(computed.PropBackgroundSize, backgroundSizeText, always)
+	_ = writesShorthand(computed.ShortBackgroundPosition, backgroundPositionText)
 )

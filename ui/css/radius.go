@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 )
 
@@ -12,9 +13,9 @@ import (
 // written as few as say them, as Chrome writes them.
 
 var _ = func() bool {
-	specifiedForm(shortBorderRadius, radiiSpecified)
-	writesShorthand(shortBorderRadius, radiiText)
-	for _, name := range properties.Shorthands[shortBorderRadius] {
+	specifiedForm(computed.ShortBorderRadius, radiiSpecified)
+	writesShorthand(computed.ShortBorderRadius, radiiText)
+	for _, name := range properties.Shorthands[computed.ShortBorderRadius] {
 		specifiedForm(name, cornerRadiusSpecified)
 	}
 	for logical, physical := range properties.Logical {
@@ -73,7 +74,7 @@ func cornerRadiusSpecified(v []Component) string {
 	parts := items(v)
 	words := make([]string, len(parts))
 	for i, c := range parts {
-		words[i] = specifiedComponent(shortBorderRadius, c)
+		words[i] = specifiedComponent(computed.ShortBorderRadius, c)
 	}
 	if len(words) == 2 && words[0] == words[1] {
 		return words[0]
@@ -85,7 +86,7 @@ func radiiSpecified(v []Component) string {
 	if globalKeyword(v) != "" {
 		return strings.ToLower(spelled(items(v)))
 	}
-	parts, ok := longhandsSpecified(shortBorderRadius, v)
+	parts, ok := longhandsSpecified(computed.ShortBorderRadius, v)
 	if !ok {
 		return spelled(items(v))
 	}

@@ -10,10 +10,10 @@ import "github.com/lantervale/ember/internal/computed"
 // its style, moving or still, as mask-border's is (maskborder.go), and so
 // is border-image-outset, lengths and numbers only.
 var (
-	_ = writes(propBorderImageSlice, borderImageSliceText, always)
-	_ = writes(propBorderImageWidth, borderImageWidthText, whileMoving)
-	_ = writes(propBorderImageRepeat, borderImageRepeatText, always)
-	_ = writes(propBorderImageOutset, borderImageOutsetText, always)
+	_ = writes(computed.PropBorderImageSlice, borderImageSliceText, always)
+	_ = writes(computed.PropBorderImageWidth, borderImageWidthText, whileMoving)
+	_ = writes(computed.PropBorderImageRepeat, borderImageRepeatText, always)
+	_ = writes(computed.PropBorderImageOutset, borderImageOutsetText, always)
 )
 
 func borderImageSliceText(s *computed.Computed) string { return imageSliceText(s.BorderImage) }

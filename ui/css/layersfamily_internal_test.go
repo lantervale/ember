@@ -54,7 +54,7 @@ func TestEverySizeOfALayerIsResolvedOnTheElement(t *testing.T) {
 				cover,
 			},
 		},
-	}.check(t, propBackgroundSize)
+	}.check(t, computed.PropBackgroundSize)
 
 	layerForms[computed.BackgroundSize]{
 		stored: func(c *computed.Computed) []computed.BackgroundSize { return c.OwnRare().MaskSizes },
@@ -62,7 +62,7 @@ func TestEverySizeOfALayerIsResolvedOnTheElement(t *testing.T) {
 			"auto":           {{}},
 			"cover, 1em 20%": {cover, {Width: computed.Px(10), Height: pct(20)}},
 		},
-	}.check(t, propMaskSize)
+	}.check(t, computed.PropMaskSize)
 }
 
 func TestEveryPositionOfALayerKeepsItsEdge(t *testing.T) {
@@ -92,7 +92,7 @@ func TestEveryPositionOfALayerKeepsItsEdge(t *testing.T) {
 			"right 10px, 2em": {fromRight(computed.Px(10)), fromLeft(computed.Px(20))},
 			"calc(50% - 1em)": {fromLeft(halfLessOneEm)},
 		},
-	}.check(t, propBackgroundPositionX)
+	}.check(t, computed.PropBackgroundPositionX)
 
 	layerForms[computed.BackgroundPosition]{
 		stored: func(c *computed.Computed) []computed.BackgroundPosition { return c.BackgroundPositionsY },
@@ -103,7 +103,7 @@ func TestEveryPositionOfALayerKeepsItsEdge(t *testing.T) {
 			"y-start":    {fromTop(pct(0))},
 			"10%, y-end": {fromTop(pct(10)), fromTop(pct(100))},
 		},
-	}.check(t, propBackgroundPositionY)
+	}.check(t, computed.PropBackgroundPositionY)
 
 	layerForms[computed.BackgroundPosition]{
 		stored: func(c *computed.Computed) []computed.BackgroundPosition { return c.OwnRare().MaskPositionsX },
@@ -111,7 +111,7 @@ func TestEveryPositionOfALayerKeepsItsEdge(t *testing.T) {
 			"center":         {fromLeft(pct(50))},
 			"right 1em, 10%": {fromRight(computed.Px(10)), fromLeft(pct(10))},
 		},
-	}.check(t, propMaskPositionX)
+	}.check(t, computed.PropMaskPositionX)
 
 	layerForms[computed.BackgroundPosition]{
 		stored: func(c *computed.Computed) []computed.BackgroundPosition { return c.OwnRare().MaskPositionsY },
@@ -119,7 +119,7 @@ func TestEveryPositionOfALayerKeepsItsEdge(t *testing.T) {
 			"bottom":          {fromTop(pct(100))},
 			"top 1em, center": {fromTop(computed.Px(10)), fromTop(pct(50))},
 		},
-	}.check(t, propMaskPositionY)
+	}.check(t, computed.PropMaskPositionY)
 }
 
 func TestEveryTilingOfALayerIsStoredAsRead(t *testing.T) {
@@ -135,7 +135,7 @@ func TestEveryTilingOfALayerIsStoredAsRead(t *testing.T) {
 			"REPEAT-Y":               {alongY},
 			"space round, no-repeat": {{X: computed.TileSpace, Y: computed.TileRound}, computed.NoRepeat},
 		},
-	}.check(t, propBackgroundRepeat)
+	}.check(t, computed.PropBackgroundRepeat)
 
 	layerForms[computed.BackgroundRepeat]{
 		stored: func(c *computed.Computed) []computed.BackgroundRepeat { return c.OwnRare().MaskRepeats },
@@ -143,7 +143,7 @@ func TestEveryTilingOfALayerIsStoredAsRead(t *testing.T) {
 			"repeat":                {{}},
 			"round space, repeat-x": {{X: computed.TileRound, Y: computed.TileSpace}, alongX},
 		},
-	}.check(t, propMaskRepeat)
+	}.check(t, computed.PropMaskRepeat)
 }
 
 func TestEveryBoxOfALayerIsStoredAsRead(t *testing.T) {
@@ -155,7 +155,7 @@ func TestEveryBoxOfALayerIsStoredAsRead(t *testing.T) {
 			"padding-box":             {computed.InitialBox},
 			"border-box, CONTENT-BOX": {computed.UnderBorder, computed.UnderContent},
 		},
-	}.check(t, propBackgroundOrigin)
+	}.check(t, computed.PropBackgroundOrigin)
 
 	layerForms[computed.BackgroundBox]{
 		stored: func(c *computed.Computed) []computed.BackgroundBox { return c.BackgroundClips },
@@ -163,7 +163,7 @@ func TestEveryBoxOfALayerIsStoredAsRead(t *testing.T) {
 			"border-box":                     {computed.InitialBox},
 			"text, padding-box, content-box": {computed.UnderText, computed.UnderPadding, computed.UnderContent},
 		},
-	}.check(t, propBackgroundClip)
+	}.check(t, computed.PropBackgroundClip)
 
 	layerForms[computed.BackgroundBox]{
 		stored: func(c *computed.Computed) []computed.BackgroundBox { return c.OwnRare().MaskOrigins },
@@ -171,7 +171,7 @@ func TestEveryBoxOfALayerIsStoredAsRead(t *testing.T) {
 			"border-box":                     {computed.InitialBox},
 			"fill-box, stroke-box, view-box": {computed.FillBox, computed.StrokeBox, computed.ViewBox},
 		},
-	}.check(t, propMaskOrigin)
+	}.check(t, computed.PropMaskOrigin)
 
 	layerForms[computed.BackgroundBox]{
 		stored: func(c *computed.Computed) []computed.BackgroundBox { return c.OwnRare().MaskClips },
@@ -179,7 +179,7 @@ func TestEveryBoxOfALayerIsStoredAsRead(t *testing.T) {
 			"no-clip":                  {computed.NoClip},
 			"padding-box, content-box": {computed.UnderPadding, computed.UnderContent},
 		},
-	}.check(t, propMaskClip)
+	}.check(t, computed.PropMaskClip)
 }
 
 func TestEveryOtherWordOfALayerIsStoredAsRead(t *testing.T) {
@@ -191,7 +191,7 @@ func TestEveryOtherWordOfALayerIsStoredAsRead(t *testing.T) {
 			"scroll":       {computed.AttachScroll},
 			"FIXED, local": {computed.AttachFixed, computed.AttachLocal},
 		},
-	}.check(t, propBackgroundAttachment)
+	}.check(t, computed.PropBackgroundAttachment)
 
 	layerForms[computed.BlendMode]{
 		stored: func(c *computed.Computed) []computed.BlendMode { return c.BackgroundBlends },
@@ -199,7 +199,7 @@ func TestEveryOtherWordOfALayerIsStoredAsRead(t *testing.T) {
 			"normal":           {computed.BlendNormal},
 			"MULTIPLY, screen": {computed.BlendMultiply, computed.BlendScreen},
 		},
-	}.check(t, propBackgroundBlend)
+	}.check(t, computed.PropBackgroundBlend)
 
 	layerForms[computed.MaskMode]{
 		stored: func(c *computed.Computed) []computed.MaskMode { return c.OwnRare().MaskModes },
@@ -207,7 +207,7 @@ func TestEveryOtherWordOfALayerIsStoredAsRead(t *testing.T) {
 			"match-source":     {computed.MaskMatchSource},
 			"alpha, LUMINANCE": {computed.MaskAlpha, computed.MaskLuminance},
 		},
-	}.check(t, propMaskMode)
+	}.check(t, computed.PropMaskMode)
 
 	layerForms[computed.MaskComposite]{
 		stored: func(c *computed.Computed) []computed.MaskComposite { return c.OwnRare().MaskComposites },
@@ -219,7 +219,7 @@ func TestEveryOtherWordOfALayerIsStoredAsRead(t *testing.T) {
 				computed.CompositeExclude,
 			},
 		},
-	}.check(t, propMaskComposite)
+	}.check(t, computed.PropMaskComposite)
 }
 
 func TestALayersEndEdgeIsReadWithNothingOfTheElement(t *testing.T) {
@@ -235,10 +235,10 @@ func TestALayersEndEdgeIsReadWithNothingOfTheElement(t *testing.T) {
 
 func TestALayerThatIsNoneOfItsWordsReadsAsNothing(t *testing.T) {
 	for name, text := range map[string]string{
-		propBackgroundSize:       "",
-		propBackgroundRepeat:     "repeat nope",
-		propBackgroundAttachment: "fixed, nope",
-		propMaskMode:             "",
+		computed.PropBackgroundSize:       "",
+		computed.PropBackgroundRepeat:     "repeat nope",
+		computed.PropBackgroundAttachment: "fixed, nope",
+		computed.PropMaskMode:             "",
 	} {
 		_, ok := layerLanguages()[name].read(items(componentsOf(text)))
 

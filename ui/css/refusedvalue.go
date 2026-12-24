@@ -16,10 +16,10 @@ import (
 //
 //nolint:gochecknoglobals,goconst // lookup table
 var refusedAligns = map[string][]computed.Align{
-	propAlignItems: {
+	computed.PropAlignItems: {
 		computed.AlignAuto, computed.AlignSpaceBetween, computed.AlignSpaceAround, computed.AlignSpaceEvenly,
 	},
-	propJustifyContent: {
+	computed.PropJustifyContent: {
 		computed.AlignAuto, computed.AlignBaseline, computed.AlignLastBaseline,
 	},
 	"align-self": {
@@ -203,7 +203,7 @@ func refuses(d *rules.Declaration) bool {
 	case []string:
 		unnamed := len(value) == 0 || slices.Contains(value, "")
 
-		return d.Name() == propFontFamily && unnamed
+		return d.Name() == computed.PropFontFamily && unnamed
 	case []values.Shadow:
 		return slices.ContainsFunc(value, refusedShadow(d.Name()))
 	case values.Weight:
@@ -346,7 +346,7 @@ func refusedShadow(property string) func(values.Shadow) bool {
 		}
 		spreads := len(shadow.Lengths) > textShadowLengths
 
-		return property == propTextShadow && (shadow.Inset || spreads)
+		return property == computed.PropTextShadow && (shadow.Inset || spreads)
 	}
 }
 

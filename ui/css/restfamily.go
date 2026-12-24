@@ -239,8 +239,8 @@ func containIntrinsicProps() map[string]engineProp {
 	height := func(c *computed.Computed) *computed.IntrinsicSize { return &c.ContainIntrinsic.Height }
 
 	return map[string]engineProp{
-		propContainIntrinsicWidth:  describedOn(width, (*ctx).resolveIntrinsicSize, intrinsicSizes).engine(),
-		propContainIntrinsicHeight: describedOn(height, (*ctx).resolveIntrinsicSize, intrinsicSizes).engine(),
+		computed.PropContainIntrinsicWidth:  describedOn(width, (*ctx).resolveIntrinsicSize, intrinsicSizes).engine(),
+		computed.PropContainIntrinsicHeight: describedOn(height, (*ctx).resolveIntrinsicSize, intrinsicSizes).engine(),
 	}
 }
 

@@ -6,10 +6,10 @@ import (
 )
 
 var (
-	_ = writes(propAlignmentBaseline, func(s *computed.Computed) string { return s.Baseline.Alignment }, always)
-	_ = writes(propDominantBaseline, func(s *computed.Computed) string { return s.DominantBaseline }, always)
-	_ = writes(propBaselineSource, func(s *computed.Computed) string { return s.Baseline.Source }, always)
-	_ = writes(propBaselineShift, baselineShiftText, always)
+	_ = writes(computed.PropAlignmentBaseline, func(s *computed.Computed) string { return s.Baseline.Alignment }, always)
+	_ = writes(computed.PropDominantBaseline, func(s *computed.Computed) string { return s.DominantBaseline }, always)
+	_ = writes(computed.PropBaselineSource, func(s *computed.Computed) string { return s.Baseline.Source }, always)
+	_ = writes(computed.PropBaselineShift, baselineShiftText, always)
 )
 
 //nolint:gochecknoglobals // the keywords of the baseline properties

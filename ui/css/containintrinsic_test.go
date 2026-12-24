@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/internal/computed"
 )
 
 func TestContainIntrinsicSizeTakesNoneALengthOrAutoWithEither(t *testing.T) {
@@ -82,7 +84,7 @@ func TestContainIntrinsicSizeIsReadWholeFromItsLonghands(t *testing.T) {
 	} {
 		tr, _, d, _ := animationPage(t, "div { "+c.css+" }")
 
-		got, _ := Inspect(tr.Element(d)).ComputedValue(shortContainIntrinsic)
+		got, _ := Inspect(tr.Element(d)).ComputedValue(computed.ShortContainIntrinsic)
 
 		assert.Equal(t, c.want, got, c.css)
 	}

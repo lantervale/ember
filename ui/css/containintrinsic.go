@@ -59,8 +59,8 @@ func expandContainIntrinsic(v []Component, out map[string][]Component) error {
 		return err
 	}
 
-	out[propContainIntrinsicWidth] = width
-	out[propContainIntrinsicHeight] = height
+	out[computed.PropContainIntrinsicWidth] = width
+	out[computed.PropContainIntrinsicHeight] = height
 	return nil
 }
 
@@ -77,12 +77,12 @@ func intrinsicSizeText(s computed.IntrinsicSize) string {
 	return value
 }
 
-var _ = writes(propContainIntrinsicWidth, func(s *computed.Computed) string {
+var _ = writes(computed.PropContainIntrinsicWidth, func(s *computed.Computed) string {
 	return intrinsicSizeText(s.ContainIntrinsic.Width)
 }, always)
 
-var _ = writes(propContainIntrinsicHeight, func(s *computed.Computed) string {
+var _ = writes(computed.PropContainIntrinsicHeight, func(s *computed.Computed) string {
 	return intrinsicSizeText(s.ContainIntrinsic.Height)
 }, always)
 
-var _ = writesShorthand(shortContainIntrinsic, pairText)
+var _ = writesShorthand(computed.ShortContainIntrinsic, pairText)

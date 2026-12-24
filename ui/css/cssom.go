@@ -3,6 +3,7 @@ package css
 import (
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 )
 
@@ -83,7 +84,7 @@ func longhandValue(d *Declaration, name, physical string) string {
 	if len(given) == 1 && given[0].Kind == Ident && cssWide(given[0].Text) {
 		return strings.ToLower(given[0].Text)
 	}
-	if d.Name() == shortFont {
+	if d.Name() == computed.ShortFont {
 		if _, system := systemFontForm(given); system {
 			return ""
 		}

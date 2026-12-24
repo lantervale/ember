@@ -39,7 +39,7 @@ func readClipPath(v []Component) (values.Shape, bool) {
 	return s, err == nil
 }
 
-var _ = writes(propClipPath, clipPathText, always)
+var _ = writes(computed.PropClipPath, clipPathText, always)
 
 func clipPathText(s *computed.Computed) string { return clipPathValue(s.ClipPath) }
 

@@ -40,25 +40,25 @@ func TestTheWidthsOutsetsAndRepeatsOfAnImageAreResolvedOnTheElement(t *testing.T
 		drawn                 func(*computed.Rare) drawn
 	}{
 		{
-			width:  propBorderImageWidth,
-			outset: propBorderImageOutset,
-			repeat: propBorderImageRepeat,
+			width:  computed.PropBorderImageWidth,
+			outset: computed.PropBorderImageOutset,
+			repeat: computed.PropBorderImageRepeat,
 			drawn: func(r *computed.Rare) drawn {
 				return drawn{width: r.BorderImageWidth, outset: r.BorderImageOutset, repeat: r.BorderImageRepeat}
 			},
 		},
 		{
-			width:  propMaskBorderWidth,
-			outset: propMaskBorderOutset,
-			repeat: propMaskBorderRepeat,
+			width:  computed.PropMaskBorderWidth,
+			outset: computed.PropMaskBorderOutset,
+			repeat: computed.PropMaskBorderRepeat,
 			drawn: func(r *computed.Rare) drawn {
 				return drawn{width: r.MaskBorder.Width, outset: r.MaskBorder.Outset, repeat: r.MaskBorder.Repeat}
 			},
 		},
 		{
-			width:  propMaskBoxWidth,
-			outset: propMaskBoxOutset,
-			repeat: propMaskBoxRepeat,
+			width:  computed.PropMaskBoxWidth,
+			outset: computed.PropMaskBoxOutset,
+			repeat: computed.PropMaskBoxRepeat,
 			drawn: func(r *computed.Rare) drawn {
 				return drawn{width: r.MaskBoxImage.Width, outset: r.MaskBoxImage.Outset, repeat: r.MaskBoxImage.Repeat}
 			},
@@ -104,10 +104,13 @@ func TestTheBorderImageLonghandsAreReadOnceAtParse(t *testing.T) {
 	t.Parallel()
 
 	for _, name := range []string{
-		propBorderImageSource, propBorderImageSlice, propBorderImageWidth, propBorderImageOutset, propBorderImageRepeat,
-		propMaskBoxSource, propMaskBoxSlice, propMaskBoxWidth, propMaskBoxOutset, propMaskBoxRepeat,
-		propMaskBorderSource, propMaskBorderSlice, propMaskBorderWidth, propMaskBorderOutset, propMaskBorderRepeat,
-		propMaskBorderMode,
+		computed.PropBorderImageSource, computed.PropBorderImageSlice, computed.PropBorderImageWidth,
+		computed.PropBorderImageOutset, computed.PropBorderImageRepeat,
+		computed.PropMaskBoxSource, computed.PropMaskBoxSlice, computed.PropMaskBoxWidth, computed.PropMaskBoxOutset,
+		computed.PropMaskBoxRepeat,
+		computed.PropMaskBorderSource, computed.PropMaskBorderSlice, computed.PropMaskBorderWidth,
+		computed.PropMaskBorderOutset, computed.PropMaskBorderRepeat,
+		computed.PropMaskBorderMode,
 	} {
 		assert.NotNil(t, languageProps[name].read, name)
 	}

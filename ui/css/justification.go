@@ -7,8 +7,8 @@ import (
 )
 
 var (
-	_ = writes(propTextAlignLast, func(s *computed.Computed) string { return s.AlignLast }, always)
-	_ = writes(propTextJustify, func(s *computed.Computed) string { return s.Justify }, always)
+	_ = writes(computed.PropTextAlignLast, func(s *computed.Computed) string { return s.AlignLast }, always)
+	_ = writes(computed.PropTextJustify, func(s *computed.Computed) string { return s.Justify }, always)
 )
 
 //nolint:gochecknoglobals // the keywords of text-align-last and text-justify

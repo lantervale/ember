@@ -75,7 +75,7 @@ func specifiedClipMargin(v []Component) string {
 	lengthText := ""
 	zero := false
 	if length != nil {
-		lengthText = specifiedComponent(propClipMargin, *length)
+		lengthText = specifiedComponent(computed.PropClipMargin, *length)
 		zero = (length.Kind == Number || length.Kind == Dimension) && length.Num == 0
 	}
 	return clipMarginWords(boxWord, lengthText, zero)
@@ -93,4 +93,4 @@ func clipMarginText(s *computed.Computed) string {
 	return clipMarginWords(boxWord, pixels(float64(margin.Px)), margin.Px == 0)
 }
 
-var _ = writes(propClipMargin, clipMarginText, always)
+var _ = writes(computed.PropClipMargin, clipMarginText, always)

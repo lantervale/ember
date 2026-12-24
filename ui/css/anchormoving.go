@@ -167,4 +167,4 @@ func positionAreaText(s *computed.Computed) string {
 	return x + " " + y
 }
 
-var _ = writes(propPositionArea, positionAreaText, whileMoving)
+var _ = writes(computed.PropPositionArea, positionAreaText, whileMoving)

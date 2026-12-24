@@ -109,9 +109,9 @@ func (m *measures) variable(name string) (float32, bool) {
 		return a.X, true
 	case "y":
 		return a.Y, true
-	case propWidth:
+	case computed.PropWidth:
 		return a.Width, true
-	case propHeight:
+	case computed.PropHeight:
 		return a.Height, true
 	}
 

@@ -20,7 +20,7 @@ func slice(v float32, fill bool) *computed.Computed {
 }
 
 func TestASliceOfOneFillMovesKeepingIt(t *testing.T) {
-	p := longhands[properties.Index[propMaskBorderSlice]].prop
+	p := longhands[properties.Index[computed.PropMaskBorderSlice]].prop
 	dst := computed.Blank()
 
 	ok := p.anim.lerp(dst, slice(0, true), slice(40, true), 0.5)
@@ -31,7 +31,7 @@ func TestASliceOfOneFillMovesKeepingIt(t *testing.T) {
 }
 
 func TestSlicesOfTwoFillsFlip(t *testing.T) {
-	p := longhands[properties.Index[propMaskBorderSlice]].prop
+	p := longhands[properties.Index[computed.PropMaskBorderSlice]].prop
 	dst := computed.Blank()
 
 	ok := p.anim.lerp(dst, slice(0, true), slice(40, false), 0.5)

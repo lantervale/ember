@@ -116,11 +116,11 @@ func expandTextDecoration(v []Component, out map[string][]Component) error {
 		case isWord(c, "wavy"):
 			return decorationStyle(c)
 		case decorationStyle(c) == nil:
-			name = propTextDecorationStyle
+			name = computed.PropTextDecorationStyle
 		case decorationThickness(c) == nil:
-			name = propTextDecorationThickness
+			name = computed.PropTextDecorationThickness
 		case colorTerm(c) == nil:
-			name = propTextDecorationColor
+			name = computed.PropTextDecorationColor
 		default:
 			return fmt.Errorf("%q is no line, style, colour or thickness of a text-decoration", c.String())
 		}

@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/selector"
@@ -48,7 +49,7 @@ func TestAStillLonghandShowsNoMovingStyle(t *testing.T) {
 	tr := &Transitions{}
 	tr.Compute(root, nil)
 
-	_, moves := tr.Element(root).movingStyle(propOpacity)
+	_, moves := tr.Element(root).movingStyle(computed.PropOpacity)
 	_, known := tr.Element(root).movingStyle("no-such-property")
 
 	assert.False(t, moves)

@@ -8,10 +8,11 @@ import (
 )
 
 var (
-	_ = writes(propBackgroundImage, func(s *computed.Computed) string { return imagesText(s.BackgroundImages) }, always)
-	_ = writes(propMaskImage, func(s *computed.Computed) string { return imagesText(s.MaskImages) }, always)
+	_ = writes(computed.PropBackgroundImage, func(s *computed.Computed) string { return imagesText(s.BackgroundImages) },
+		always)
+	_ = writes(computed.PropMaskImage, func(s *computed.Computed) string { return imagesText(s.MaskImages) }, always)
 	_ = writes("border-image-source", func(s *computed.Computed) string { return s.BorderImage.Text }, always)
-	_ = writes(propMaskBorderSource, func(s *computed.Computed) string { return s.MaskBorder.Image.Text }, always)
+	_ = writes(computed.PropMaskBorderSource, func(s *computed.Computed) string { return s.MaskBorder.Image.Text }, always)
 )
 
 // imagesText is background-image's or mask-image's layers as their

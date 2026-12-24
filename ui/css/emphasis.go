@@ -18,11 +18,12 @@ const (
 )
 
 var (
-	_ = writes(propEmphasisStyle, func(s *computed.Computed) string { return s.EmphasisStyle }, always)
-	_ = writes(propEmphasisPosition, func(s *computed.Computed) string { return s.EmphasisPosition }, always)
-	_ = writes(propEmphasisColor, colourOf(func(s *computed.Computed) color.Color { return s.EmphasisColor }), always)
-	_ = specifiedForm(propEmphasisPosition, emphasisPositionForm)
-	_ = writesShorthand(shortEmphasis, func(v []string) string { return v[0] + " " + v[1] })
+	_ = writes(computed.PropEmphasisStyle, func(s *computed.Computed) string { return s.EmphasisStyle }, always)
+	_ = writes(computed.PropEmphasisPosition, func(s *computed.Computed) string { return s.EmphasisPosition }, always)
+	_ = writes(computed.PropEmphasisColor, colourOf(func(s *computed.Computed) color.Color { return s.EmphasisColor }),
+		always)
+	_ = specifiedForm(computed.PropEmphasisPosition, emphasisPositionForm)
+	_ = writesShorthand(computed.ShortEmphasis, func(v []string) string { return v[0] + " " + v[1] })
 )
 
 //nolint:gochecknoglobals // text-emphasis-style's shapes
@@ -124,8 +125,8 @@ func emphasisPositionForm(v []Component) string {
 func expandEmphasis(v []Component, out map[string][]Component) error {
 	var marks []Component
 	for _, c := range items(v) {
-		if _, taken := out[propEmphasisColor]; !taken && colorTerm(c) == nil {
-			out[propEmphasisColor] = []Component{c}
+		if _, taken := out[computed.PropEmphasisColor]; !taken && colorTerm(c) == nil {
+			out[computed.PropEmphasisColor] = []Component{c}
 			continue
 		}
 		marks = append(marks, c)
@@ -136,7 +137,7 @@ func expandEmphasis(v []Component, out map[string][]Component) error {
 	if err := checkEmphasisStyle(marks); err != nil {
 		return err
 	}
-	out[propEmphasisStyle] = marks
+	out[computed.PropEmphasisStyle] = marks
 
 	return nil
 }

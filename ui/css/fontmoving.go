@@ -6,10 +6,10 @@ import (
 )
 
 var (
-	_ = writes(propFontSize, fontSizeText, whileMoving)
-	_ = writes(propLineHeight, lineHeightText, whileMoving)
-	_ = writes(propFontFamily, fontFamilyText, whileMoving)
-	_ = writes(propCaps, fontCapsText, whileMoving)
+	_ = writes(computed.PropFontSize, fontSizeText, whileMoving)
+	_ = writes(computed.PropLineHeight, lineHeightText, whileMoving)
+	_ = writes(computed.PropFontFamily, fontFamilyText, whileMoving)
+	_ = writes(computed.PropCaps, fontCapsText, whileMoving)
 )
 
 func fontSizeText(s *computed.Computed) string {

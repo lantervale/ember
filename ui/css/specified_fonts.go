@@ -1,4 +1,6 @@
 //ember:token-free
 package css
 
-var _ = specifiedForm(propFontFamily, familyList)
+import "github.com/lantervale/ember/internal/computed"
+
+var _ = specifiedForm(computed.PropFontFamily, familyList)

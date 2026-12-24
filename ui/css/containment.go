@@ -126,4 +126,4 @@ func containedBy(v []Component) computed.Containment {
 	return contained
 }
 
-var _ = writes(propContain, func(s *computed.Computed) string { return containText(s.Contain, true) }, always)
+var _ = writes(computed.PropContain, func(s *computed.Computed) string { return containText(s.Contain, true) }, always)

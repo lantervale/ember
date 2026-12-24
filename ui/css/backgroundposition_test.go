@@ -4,17 +4,19 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/internal/computed"
 )
 
 func TestBackgroundPositionComputesByAxis(t *testing.T) {
 	for _, c := range []struct{ css, name, want string }{
-		{"background-position: right 10px top", propBackgroundPositionX, "calc(100% - 10px)"},
-		{"background-position: right 10px top", propBackgroundPositionY, "0%"},
-		{"background-position: center, left 5px bottom", shortBackgroundPosition, "50% 50%, 5px 100%"},
-		{"background-position-x: 10px, right; background-position-y: 20px", shortBackgroundPosition,
+		{"background-position: right 10px top", computed.PropBackgroundPositionX, "calc(100% - 10px)"},
+		{"background-position: right 10px top", computed.PropBackgroundPositionY, "0%"},
+		{"background-position: center, left 5px bottom", computed.ShortBackgroundPosition, "50% 50%, 5px 100%"},
+		{"background-position-x: 10px, right; background-position-y: 20px", computed.ShortBackgroundPosition,
 			"10px 20px, 100% 20px"},
-		{"background: url(a.png) 30% 4px", shortBackgroundPosition, "30% 4px"},
-		{"background-position-x: left -20%", propBackgroundPositionX, "-20%"},
+		{"background: url(a.png) 30% 4px", computed.ShortBackgroundPosition, "30% 4px"},
+		{"background-position-x: left -20%", computed.PropBackgroundPositionX, "-20%"},
 	} {
 		tr, _, d, _ := animationPage(t, "div { "+c.css+" }")
 
@@ -22,9 +24,9 @@ func TestBackgroundPositionComputesByAxis(t *testing.T) {
 
 		assert.Equal(t, c.want, got, c.css)
 	}
-	assert.NoError(t, validate(propBackgroundPositionX, componentsOf("x-start, x-end 4px")))
-	assert.Error(t, validate(propBackgroundPositionX, componentsOf("top")))
-	assert.Error(t, validate(propBackgroundPositionY, componentsOf("10px 20px")))
+	assert.NoError(t, validate(computed.PropBackgroundPositionX, componentsOf("x-start, x-end 4px")))
+	assert.Error(t, validate(computed.PropBackgroundPositionX, componentsOf("top")))
+	assert.Error(t, validate(computed.PropBackgroundPositionY, componentsOf("10px 20px")))
 }
 
 func TestBackgroundSizeComputesToBothSides(t *testing.T) {
@@ -48,7 +50,7 @@ func TestBackgroundPositionXInterpolatesToAnEdge(t *testing.T) {
 	from { background-position-x: 0% } to { background-position-x: right } }
 div { animation: k 2s linear -1s paused }`)
 
-	got, _ := Inspect(tr.Element(d)).ComputedValue(propBackgroundPositionX)
+	got, _ := Inspect(tr.Element(d)).ComputedValue(computed.PropBackgroundPositionX)
 
 	assert.Equal(t, "50%", got)
 }

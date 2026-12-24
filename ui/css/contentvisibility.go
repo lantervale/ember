@@ -24,4 +24,4 @@ func contentVisibilityText(s *computed.Computed) string {
 	return ""
 }
 
-var _ = writes(propContentVisibility, contentVisibilityText, always)
+var _ = writes(computed.PropContentVisibility, contentVisibilityText, always)
