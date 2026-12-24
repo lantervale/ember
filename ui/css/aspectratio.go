@@ -2,7 +2,6 @@ package css
 
 import (
 	"fmt"
-	"math"
 
 	"github.com/lantervale/ember/internal/computed"
 )
@@ -38,27 +37,6 @@ func ratioParts(v []Component) (computed.Ratio, error) {
 func checkAspectRatio(v []Component) error {
 	_, err := ratioParts(v)
 	return err
-}
-
-// degenerate reports a ratio with a side of 0, or auto alone.
-func degenerate(r computed.Ratio) bool { return r.W == 0 || r.H == 0 }
-
-// ratios interpolates aspect-ratio by the logarithm of its value, as
-// Chrome does: two ratios, both after auto or neither, neither
-// degenerate; any other pair flips halfway. Ratios do not add.
-//
-//nolint:gochecknoglobals // an interpolation, fixed
-var ratios = interp[computed.Ratio]{
-	lerp: func(a, b computed.Ratio, t float32) (computed.Ratio, bool) {
-		if a.Auto != b.Auto || degenerate(a) || degenerate(b) {
-			return a, false
-		}
-		from := math.Log(float64(a.Value()))
-		to := math.Log(float64(b.Value()))
-		mixed := math.Exp(from + (to-from)*float64(t))
-		return computed.Ratio{W: float32(mixed), H: 1, Auto: a.Auto}, true
-	},
-	equal: same[computed.Ratio],
 }
 
 // ratioOf is the ratio v says.

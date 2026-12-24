@@ -160,12 +160,12 @@ var engineProps = func() map[string]engineProp {
 		"column-rule-style": describedKeyword(
 			func(c *computed.Computed) *computed.BorderStyle { return &c.ColumnRuleStyle },
 		).engine(),
-		"column-rule-color": ruleColourList(computed.ColumnRuleCurrent, columnRuleColor, columnRuleColors),
+		propColumnRuleColor: ruleColourList(computed.ColumnRuleCurrent, columnRuleColor, columnRuleColors),
 		propRowRuleWidth:    ruleWidthList(rowRuleWidth, rowRuleWidths),
 		"row-rule-style": describedKeyword(
 			func(c *computed.Computed) *computed.BorderStyle { return &c.RowRuleStyle },
 		).engine(),
-		"row-rule-color": ruleColourList(computed.RowRuleCurrent, rowRuleColor, rowRuleColors),
+		propRowRuleColor: ruleColourList(computed.RowRuleCurrent, rowRuleColor, rowRuleColors),
 		"column-rule-break": describedKeyword(
 			func(c *computed.Computed) *computed.RuleBreak { return &c.ColumnRuleBreak },
 		).engine(),

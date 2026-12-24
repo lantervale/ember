@@ -209,6 +209,6 @@ button.go { --w: url("data:,harmless") }`)}
 	tr.Compute(root, sheets)
 
 	assert.Equal(t, 0, images(b), "the first half shows the tainted start")
-	text, _ := tr.ComputedValue(b, "background-image")
+	text, _ := Inspect(tr).ComputedValue(b, "background-image")
 	assert.Equal(t, "none", text, "and reads so")
 }

@@ -68,10 +68,10 @@ func pathNumber(command string, place int, x, y, t float32) string {
 	const arcArguments = 7
 	isFlag := command == "A" && (place%arcArguments == 3 || place%arcArguments == 4)
 	if !isFlag {
-		return decimal(lerpf(x, y, t))
+		return computed.Decimal(lerpf(x, y, t))
 	}
 	if t < 0.5 {
-		return decimal(x)
+		return computed.Decimal(x)
 	}
-	return decimal(y)
+	return computed.Decimal(y)
 }

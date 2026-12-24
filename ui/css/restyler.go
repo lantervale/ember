@@ -547,8 +547,7 @@ func (r *restyler) inlineOf(n *dom.Node) []Declaration {
 		}
 	}
 	if decls == nil && warns == nil {
-		p := parser{toks: Tokenize(src), browser: r.browser}
-		decls, warns = p.inline()
+		decls, warns = styleReaderPlug.declared(src, r.browser)
 		if r.inlines != nil {
 			r.inlines.keep(src, decls, warns)
 		}

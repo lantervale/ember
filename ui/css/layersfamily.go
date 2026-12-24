@@ -115,3 +115,13 @@ func layerProps() map[string]engineProp {
 		}).engine(),
 	}
 }
+
+// xStart and yStart are a layer of one axis's positions at that axis's
+// start, 0%, the other axis left unset as each layer of the list leaves
+// it: what a list moves from where it has no layer, as from initial.
+//
+//nolint:gochecknoglobals // values, fixed
+var (
+	xStart = computed.BackgroundPosition{X: computed.TopLeft.X}
+	yStart = computed.BackgroundPosition{Y: computed.TopLeft.Y}
+)

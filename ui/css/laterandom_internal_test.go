@@ -152,7 +152,7 @@ func randomUnder(t *testing.T, property, declarations string) randomDrawn {
 	transitions.Compute(page(n), []*Sheet{sheet})
 
 	style := styleOf(n)
-	said, _ := transitions.ComputedValue(n, property)
+	said, _ := Inspect(transitions).ComputedValue(n, property)
 
 	return randomDrawn{
 		size:    style.Size,

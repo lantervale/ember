@@ -55,9 +55,7 @@ func (a answered) Attribute(name string) (string, bool) {
 
 func (a answered) SiblingPlace() (int, int) { return 2, 5 }
 
-func (a answered) registration(string) *registration { return nil }
-
-func (a answered) function(string) *customFunction { return nil }
+func (a answered) registered() registeredProperties { return nil }
 
 func (a answered) dark() bool { return a.night }
 

@@ -92,10 +92,10 @@ var languageProps = func() map[string]languageProp {
 		"column-span":                  plainly(func(v []Component) bool { return isWord(v[0], kwAll) }).prop(),
 		propColumnRuleWidth:            ruleListLanguage(readWidth).prop(),
 		"column-rule-style":            ruleStyleLanguage().prop(),
-		"column-rule-color":            ruleListLanguage(readColourValue(false)).prop(),
+		propColumnRuleColor:            ruleListLanguage(readColourValue(false)).prop(),
 		propRowRuleWidth:               ruleListLanguage(readWidth).prop(),
 		"row-rule-style":               ruleStyleLanguage().prop(),
-		"row-rule-color":               ruleListLanguage(readColourValue(false)).prop(),
+		propRowRuleColor:               ruleListLanguage(readColourValue(false)).prop(),
 		"column-rule-break":            keywords(ruleBreaks).prop(),
 		"row-rule-break":               keywords(ruleBreaks).prop(),
 		"column-rule-visibility-items": keywords(ruleItems).prop(),
@@ -623,3 +623,15 @@ func ruleListLanguage[S any](each func(c Component) (S, bool)) language[values.R
 
 	return reads(readList).writtenAs(noText)
 }
+
+// longhandLanguages are the language's halves of longhands, in their order.
+//
+//nolint:gochecknoglobals // derived from the properties
+var longhandLanguages = func() []languageProp {
+	out := make([]languageProp, len(order))
+	for i, name := range order {
+		out[i] = languageProps[name]
+	}
+
+	return out
+}()

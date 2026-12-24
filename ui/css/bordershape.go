@@ -39,50 +39,6 @@ func readBorderShapeValue(v []Component) (specifiedBorderShape, bool) {
 	return b, err == nil
 }
 
-// borderShapes interpolates two border-shapes shape by shape, as clip-path
-// moves its shapes, one without an inner shape taking its outer one.
-//
-//nolint:gochecknoglobals // an interpolation, fixed
-var borderShapes = interp[computed.BorderShape]{
-	lerp: func(a, b computed.BorderShape, t float32) (computed.BorderShape, bool) {
-		if a.None() || b.None() {
-			return a, false
-		}
-		a, b = boxedLike(a, b), boxedLike(b, a)
-		outer, outerOK := clipPaths.lerp(a.Outer, b.Outer, t)
-		inner, innerOK := clipPaths.lerp(innerShape(a), innerShape(b), t)
-		out := computed.BorderShape{Outer: outer, Inner: inner, HasInner: a.HasInner || b.HasInner}
-		return out, outerOK && innerOK
-	},
-	equal: func(a, b computed.BorderShape) bool { return a.Equal(&b) },
-}
-
-// boxedLike is a, a lone shape written without its box taking the boxes
-// of other's two shapes, as Chrome moves one toward the other.
-func boxedLike(a, other computed.BorderShape) computed.BorderShape {
-	if a.HasInner || !other.HasInner || a.Outer.Box != computed.ShapeBoxUnset {
-		return a
-	}
-	a.Inner = a.Outer
-	a.Outer.Box = other.Outer.Box
-	a.Inner.Box = other.Inner.Box
-	a.HasInner = true
-	return a
-}
-
-// innerShape is b's inner shape, or its outer one in the inner's place:
-// the border box written where it was the outer's unwritten box.
-func innerShape(b computed.BorderShape) computed.ClipPath {
-	if b.HasInner {
-		return b.Inner
-	}
-	inner := b.Outer
-	if inner.Box == computed.ShapeBoxUnset {
-		inner.Box = computed.ShapeBorderBox
-	}
-	return inner
-}
-
 // borderShapeText is border-shape as computed: none, or its shapes, each
 // with its box where it is not its place's own.
 func borderShapeText(s *computed.Computed) string {

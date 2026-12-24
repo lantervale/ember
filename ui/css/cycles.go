@@ -5,12 +5,6 @@ import (
 	"strings"
 )
 
-// fontDeclarations are what an element's font-size and line-height win by, nil
-// for none: a unit of its font waits for them.
-type fontDeclarations struct {
-	size, lineHeight *Declaration
-}
-
 // unitCycles resolves the custom properties the element's font-size and
 // line-height read before the rest, as Chrome does, so that a registered
 // one reading a unit of the font, or lh, in what reads it is found in a

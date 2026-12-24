@@ -246,3 +246,51 @@ func containIntrinsicProps() map[string]engineProp {
 		propContainIntrinsicHeight: describedOn(height, (*ctx).resolveIntrinsicSize, intrinsicSizes).engine(),
 	}
 }
+
+// withDepthMoving has a, how transform-origin's x and y move, also move the
+// origin's z with them.
+func withDepthMoving(a anim) anim {
+	lerp, equal := a.lerp, a.equal
+	a.lerp = func(dst, b, c *computed.Computed, t float32) bool {
+		ok := lerp(dst, b, c, t)
+		dst.TransformOriginZ = lerpf(b.TransformOriginZ, c.TransformOriginZ, t)
+
+		return ok
+	}
+	a.equal = func(b, c *computed.Computed) bool {
+		return equal(b, c) && b.TransformOriginZ == c.TransformOriginZ
+	}
+
+	return a
+}
+
+// contentVisibilityProp is content-visibility, which animates discretely:
+// a transition runs on it only with transition-behavior: allow-discrete.
+func contentVisibilityProp() engineProp {
+	get := func(c *computed.Computed) *computed.ContentVisibility { return &c.ContentVisibility }
+	how := interp[computed.ContentVisibility]{lerp: lerpContentVisibility, equal: same[computed.ContentVisibility]}
+
+	p := describedKeyword(get).engine()
+	p.anim = how.on(get)
+	p.anim.kind = discrete
+	return p
+}
+
+// lerpContentVisibility moves between hidden and another value as
+// visibility does, the other value shown strictly between the two ends;
+// two values neither of them hidden flip halfway.
+func lerpContentVisibility(a, b computed.ContentVisibility, t float32) (computed.ContentVisibility, bool) {
+	switch {
+	case a == b:
+		return a, true
+	case a != computed.ContentHidden && b != computed.ContentHidden:
+		return a, false
+	case t <= 0:
+		return a, true
+	case t >= 1:
+		return b, true
+	case a == computed.ContentHidden:
+		return b, true
+	}
+	return a, true
+}
