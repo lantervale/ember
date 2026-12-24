@@ -104,8 +104,11 @@ func (k *keptHints) of(key hintKey) []Declaration {
 	return declared
 }
 
+// hintCap is how many hints the cache keeps before it starts over.
+const hintCap = 4096
+
 func (k *keptHints) keep(key hintKey, declared []Declaration) {
-	if k.declared == nil || len(k.declared) >= inlineCap {
+	if k.declared == nil || len(k.declared) >= hintCap {
 		k.declared = map[hintKey][]Declaration{}
 	}
 	k.declared[key] = declared

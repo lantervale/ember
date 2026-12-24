@@ -28,9 +28,7 @@ func TestSizesInterpolateThroughCalcSize(t *testing.T) {
 }
 
 func TestCalcSizeComputes(t *testing.T) {
-	sheet, warns := Parse("t.css", `p { height: calc-size(calc-size(auto, size + 10px), size * 0.5 + 4px) }`)
-	assert.Empty(t, warns)
-	v := sourceOf(&sheet.Rules[0].Declarations()[0]).value
-	x := &ctx{c: computed.Blank()}
-	assert.Equal(t, computed.Length{Kind: computed.Auto, Sized: true, Scale: 0.5, Px: 9}, x.length(items(v)[0]))
+	style := resolvedOn(t, Element{}, "height: calc-size(calc-size(auto, size + 10px), size * 0.5 + 4px)")
+
+	assert.Equal(t, computed.Length{Kind: computed.Auto, Sized: true, Scale: 0.5, Px: 9}, style.Size.Height)
 }
