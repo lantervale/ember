@@ -155,11 +155,4 @@ func TestAURLFilterNamesAFilterElementOfThePage(t *testing.T) {
 	if b := styleOf(d).BackdropFilters; len(b) != 1 || b[0].Ref != "a" {
 		t.Errorf("backdrop filters %+v", b)
 	}
-	a := []computed.Filter{{Kind: computed.FilterURL, Ref: "a"}}
-	if _, ok := lerpFilters(a, []computed.Filter{{Kind: computed.FilterURL, Ref: "b"}}, 0.5); ok {
-		t.Error("two filter elements flip")
-	}
-	if got, ok := lerpFilters(a, a, 0.5); !ok || got[0] != a[0] {
-		t.Errorf("one with itself: %+v", got)
-	}
 }

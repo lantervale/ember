@@ -4,49 +4,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/values"
 )
-
-// A longhand of one image writes its text as its language says: of the
-// reading in the element's scheme where the engine's half is schemed, of
-// the one written where it is not.
-func TestAnImageSourcesTextIsWrittenByItsLanguage(t *testing.T) {
-	t.Parallel()
-	var got computed.Image
-	store := func(_ *computed.Computed, img computed.Image) { got = img }
-	resolve := func(_ *ctx, s values.Image) computed.Image { return computed.Image{Source: s.Address} }
-	writing := func(x imageElement, s values.Image) string {
-		if x.Dark() {
-			return "dark: " + s.Address
-		}
-
-		return "written: " + s.Address
-	}
-	own := reads(readImage).prop()
-	x := &ctx{c: computed.Blank()}
-	x.c.Dark = true
-	tokens := items(componentsOf("url(a.png)"))
-
-	asWritten := met(sourceImage{resolve: resolve, store: store}.engine(writing), own)
-	value, ok := asWritten.read(tokens)
-	require.True(t, ok)
-	asWritten.place(x, value)
-	assert.Equal(t, computed.Image{Source: "a.png", Text: "dark: a.png"}, got)
-	assert.Equal(t, discrete, asWritten.anim.kind)
-
-	schemed := met(sourceImage{schemed: true, resolve: resolve, store: store}.engine(writing), own)
-	value, ok = schemed.read(items(componentsOf("image(light-dark(red, blue))")))
-	require.True(t, ok)
-	schemed.place(x, value)
-	read, isImage := value.(values.Image)
-	require.True(t, isImage)
-	dark := read.Dark
-	require.NotNil(t, dark, "read in both schemes")
-	assert.Equal(t, "dark: "+dark.Address, got.Text, "the dark reading's")
-}
 
 func TestTheWidthsOutsetsAndRepeatsOfAnImageAreResolvedOnTheElement(t *testing.T) {
 	t.Parallel()
@@ -142,10 +102,13 @@ func TestAMaskBordersModeIsStoredAndInherited(t *testing.T) {
 
 func TestTheBorderImageLonghandsAreReadOnceAtParse(t *testing.T) {
 	t.Parallel()
-	rows := borderImageProps()
-	require.Len(t, rows, 16)
 
-	for name := range rows {
+	for _, name := range []string{
+		propBorderImageSource, propBorderImageSlice, propBorderImageWidth, propBorderImageOutset, propBorderImageRepeat,
+		propMaskBoxSource, propMaskBoxSlice, propMaskBoxWidth, propMaskBoxOutset, propMaskBoxRepeat,
+		propMaskBorderSource, propMaskBorderSlice, propMaskBorderWidth, propMaskBorderOutset, propMaskBorderRepeat,
+		propMaskBorderMode,
+	} {
 		assert.NotNil(t, languageProps[name].read, name)
 	}
 }

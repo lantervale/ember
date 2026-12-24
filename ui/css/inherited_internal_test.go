@@ -3,7 +3,12 @@ package css
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // inheritedChanged reads what children inherit: the text group, the
@@ -19,7 +24,7 @@ func TestInheritedChangedReadsWhatChildrenInherit(t *testing.T) {
 		t.Error("a margin and an opacity are not inherited")
 	}
 	b = a.Clone()
-	b.Color = hex("#f00")
+	b.Color = color.Color{R: 1, A: 1}
 	if !r.inheritedChanged(a, b) {
 		t.Error("the colour is inherited")
 	}
@@ -42,7 +47,11 @@ func TestInheritedChangedReadsWhatChildrenInherit(t *testing.T) {
 
 // A longhand a sheet sets to inherit counts as inherited.
 func TestInheritedChangedReadsALonghandASheetInherits(t *testing.T) {
-	r := &restyler{sheets: []*Sheet{userAgent(), sheet(t, `.x { border-top-width: inherit; }`)}}
+	inheriting := style.Rule(selector.Class("x"), style.BorderTopWidth(style.Inherit))
+	sheet, warns := SheetOf("t", inheriting)
+	require.Empty(t, warns)
+
+	r := &restyler{sheets: []*Sheet{userAgent(), sheet}}
 	a := initialStyle()
 	b := a.Clone()
 	b.BorderWidth.Top = 7

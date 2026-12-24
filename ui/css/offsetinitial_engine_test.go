@@ -12,8 +12,8 @@ func TestTheInitialOffsetDistanceMovesToALength(t *testing.T) {
 
 	got, ok := lerpLength(start.OffsetDistance, to, 0.3, false)
 
-	if !ok || lengthValue(got) != "6px" {
-		t.Errorf("%q %v, want 6px", lengthValue(got), ok)
+	if !ok || got != computed.Px(6) {
+		t.Errorf("%v %v, want 6px", got, ok)
 	}
 }
 

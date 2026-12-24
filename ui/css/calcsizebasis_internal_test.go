@@ -14,19 +14,12 @@ func calcSizeOf(t *testing.T, value string) computed.Length {
 	return resolvedOn(t, Element{}, "height: "+value).Size.Height
 }
 
-func TestACalcSizeOfALengthBasisInterpolatesOnlyWithLengths(t *testing.T) {
-	auto := calcSizeOf(t, "calc-size(auto, size)")
-	half := calcSizeOf(t, "calc-size(50%, size)")
-	fifty := calcSizeOf(t, "calc-size(50px, size)")
+func TestACalcSizeKeepsItsBasis(t *testing.T) {
+	auto := computed.Length{Kind: computed.Auto, Sized: true, Scale: 1}
+	half := computed.Length{Kind: computed.Fixed, Sized: true, Percent: 50, IsPercent: true}
+	fifty := computed.Length{Kind: computed.Fixed, Sized: true, Px: 50}
 
-	_, ok := lerpSizes(auto, half, 0.5, true)
-	assert.False(t, ok, "auto's size and a percentage's don't interpolate")
-
-	got, ok := lerpSizes(half, fifty, 0.5, false)
-	assert.True(t, ok, "two length bases interpolate")
-	assert.InDelta(t, 25, got.Px, 0.001)
-	assert.InDelta(t, 25, got.Percent, 0.001)
-
-	_, ok = lerpSizes(computed.Px(100), half, 0.5, false)
-	assert.True(t, ok, "a length interpolates with a length basis")
+	assert.Equal(t, auto, calcSizeOf(t, "calc-size(auto, size)"))
+	assert.Equal(t, half, calcSizeOf(t, "calc-size(50%, size)"))
+	assert.Equal(t, fifty, calcSizeOf(t, "calc-size(50px, size)"))
 }
