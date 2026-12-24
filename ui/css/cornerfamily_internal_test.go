@@ -17,7 +17,7 @@ func TestACornerShapeIsAKeywordOrASuperellipseReadThenResolved(t *testing.T) {
 
 	s, ok := readCornerShape(component(t, "corner-top-left-shape: Squircle"))
 	require.True(t, ok)
-	assert.Equal(t, specifiedCornerShape{exponent: 2, plain: true}, s)
+	assert.Equal(t, specifiedCornerShape{Exponent: 2, Plain: true}, s)
 	assert.InDelta(t, 2, x.resolveCornerShape(s), 1e-6)
 	s, _ = readCornerShape(component(t, "corner-top-left-shape: notch"))
 	assert.True(t, math.IsInf(float64(x.resolveCornerShape(s)), -1))
@@ -30,7 +30,7 @@ func TestACornerShapeIsAKeywordOrASuperellipseReadThenResolved(t *testing.T) {
 
 	s, ok = readCornerShape(component(t, "corner-top-left-shape: superellipse(calc(1 + 0.5))"))
 	require.True(t, ok)
-	assert.False(t, s.plain, "math waits for the element")
+	assert.False(t, s.Plain, "math waits for the element")
 	assert.InDelta(t, 1.5, x.resolveCornerShape(s), 1e-6)
 	s, _ = readCornerShape(component(t, "corner-top-left-shape: superellipse(-3)"))
 	assert.InDelta(t, -3, x.resolveCornerShape(s), 1e-6)

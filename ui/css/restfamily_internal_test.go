@@ -17,7 +17,7 @@ func TestTheLastEntriesAreReadThenResolved(t *testing.T) {
 
 	ct, ok := readContainerType(items(componentsOf("inline-size scroll-state")))
 	require.True(t, ok)
-	assert.Equal(t, specifiedContainerType{kind: computed.ContainerInlineSize, scrollState: true}, ct)
+	assert.Equal(t, specifiedContainerType{Kind: computed.ContainerInlineSize, ScrollState: true}, ct)
 
 	is, ok := readIntrinsicSize(items(componentsOf("auto 2em")))
 	require.True(t, ok)
@@ -53,7 +53,7 @@ func TestTheLastEntriesAreReadThenResolved(t *testing.T) {
 
 	vis, ok := readVisibility(component(t, "visibility: Collapse"))
 	require.True(t, ok)
-	assert.Equal(t, specifiedVisibility{collapse: true}, vis)
+	assert.Equal(t, specifiedVisibility{Collapse: true}, vis)
 	_, ok = readVisibility(items(componentsOf("shown"))[0])
 	assert.False(t, ok)
 

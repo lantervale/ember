@@ -16,10 +16,10 @@ func TestTheWholeNumbersAndWordsOfTheElementAreReadThenResolved(t *testing.T) {
 
 	w, ok := readWhole(component(t, "order: 3"))
 	require.True(t, ok)
-	assert.Equal(t, specifiedWhole{plain: true, num: 3}, w, "a number as written")
+	assert.Equal(t, specifiedWhole{Plain: true, Num: 3}, w, "a number as written")
 	w, _ = readWhole(component(t, "order: calc(2.5 * 1)"))
 	assert.Equal(t, 3, x.resolveWhole(w), "math rounded, halves up")
-	assert.Equal(t, 1, x.resolveAtLeastOne(specifiedWhole{plain: true, num: -4}))
+	assert.Equal(t, 1, x.resolveAtLeastOne(specifiedWhole{Plain: true, Num: -4}))
 
 	c, _ := readCount(component(t, "column-count: auto"))
 	assert.Equal(t, 0, x.resolveCount(c), "auto is 0 columns")
