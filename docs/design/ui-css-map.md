@@ -14,7 +14,7 @@ The home of each file is a table by hand, `tools/cssmap/homes.go`: a file is lis
 
 - **The engine has left.** Since S6 the style engine and the animation engine are `ember/internal/cascade`, 100 files, each under its old name. `ui/css` is the language: the tables below measure what is left of it, and its `engine.go` passes 35 names of the engine on until the cut, so that light and the game compile unchanged.
 - **The language names the engine through one contract.** Decision 0301 lists 38 names (51 as the tool counts them, an interface's methods included), a test holds the list to the record, and a second one fails when the language names anything else of the engine. The section *What the language takes of the engine* counts them.
-- **The language imports what it shares.** `css` is outside `ui`, so it cannot see `ui/internal`; it sees `ember/internal`, where the twelve packages the engine and the language share now live, and most of its files import `ember/internal/computed` for the computed style.
+- **The language imports what it shares.** `css` is outside `ui`, so it cannot see `ui/internal`; it sees `ember/internal`, where the thirteen packages the engine and the language share now live, and most of its files import `ember/internal/computed` for the computed style.
 - **The selectors have left, and so have the rules.** Their types and their matching are in `ember/internal/selectors` and `ember/internal/rules`; `ui/css` keeps their parser and their CSSOM text.
 
 ## The files by home

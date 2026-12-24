@@ -244,7 +244,7 @@
 <rect class="done" x="632" y="1280" width="78" height="24" rx="12"/>
 <text class="small ink" x="671" y="1296" text-anchor="middle">styletext</text>
 <text class="small quiet" x="380" y="1318" text-anchor="middle">six plugs: five set by the language, the default look handed over by ui; styletext beside them;</text>
-<text class="small quiet" x="380" y="1334" text-anchor="middle">each has an answer of its own that does nothing (decision 0301, a contract of 51 names)</text>
+<text class="small quiet" x="380" y="1334" text-anchor="middle">each has an answer of its own that does nothing (decision 0301, a contract of 38 names, 51 as the tool counts them)</text>
 <text class="small quiet" x="592" y="508" text-anchor="end">css.Style(text)</text>
 <text class="small quiet" x="692" y="656" text-anchor="end">reads text into typed values</text>
 <g id="cut-part">
@@ -264,7 +264,7 @@
 <rect class="done" x="48" y="1488" width="14" height="14" rx="7"/>
 <text class="small ink" x="82" y="1499">The look is all in Go: the default look’s 183 rules, none of them parsed</text>
 <rect class="done" x="48" y="1514" width="14" height="14" rx="7"/>
-<text class="small ink" x="82" y="1525">The contract of decision 0301: six plugs and 51 names, held by a test</text>
+<text class="small ink" x="82" y="1525">The contract of decision 0301: six plugs and 38 names, held by a test</text>
 <rect class="done" x="48" y="1540" width="14" height="14" rx="7"/>
 <text class="small ink" x="82" y="1551">Names of the engine outside the contract: none left</text>
 <rect class="done" x="48" y="1566" width="14" height="14" rx="7"/>
