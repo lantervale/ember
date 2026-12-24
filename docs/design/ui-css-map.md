@@ -27,9 +27,9 @@ Token-free is the guard's list (`withoutcss_test.go`). Of the others, *readers* 
 
 | Home | Files | Lines | Token-free | Readers | Engine, token leak | Both |
 |---|---|---|---|---|---|---|
-| `css` | 205 | 33931 | 63 | 115 | 0 | 27 |
+| `css` | 206 | 34766 | 63 | 115 | 0 | 28 |
 | `ember/internal` | 107 | 18948 | 107 | 0 | 0 | 0 |
-| `ui/style` | 2 | 846 | 1 | 0 | 0 | 1 |
+| `ui/style` | 1 | 11 | 1 | 0 | 0 | 0 |
 | `ui/selector` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `ui/media` | 1 | 102 | 0 | 1 | 0 | 0 |
 | `ui/font` | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -55,15 +55,13 @@ Each time a declaration names one of another home. A constant is left out here a
 
 | From | To | 0299 allows it | Times | What is named, the most first |
 |---|---|---|---|---|
-| `css` | `ember/internal` | no | 255 | `shorthands`, `knownProperties`, `colourExpr`, `Warning`, `specifiedColour`, `logical`, `specifiedShadow`, `specifiedTrack` and 80 more |
+| `css` | `ember/internal` | no | 261 | `shorthands`, `knownProperties`, `colourExpr`, `Warning`, `specifiedColour`, `logical`, `specifiedShadow`, `specifiedTrack` and 84 more |
 | `ember/internal` | `ui/style` | no | 74 | `Declaration`, `Sheet` |
 | `ember/internal` | `css` | no | 30 | `Dim`, `Media`, `Units`, `imageTextOf`, `colour`, `imageText`, `space`, `Color` and 4 more |
-| `ui/style` | `css` | no | 27 | `Color`, `customFunction`, `rgbText`, `Dim`, `Tokenize`, `clamp01`, `componentsOf`, `definition.holds` and 15 more |
 | `ember/internal` | `ui/selector` | no | 8 | `Selector`, `Specificity` |
 | `ui/media` | `css` | no | 3 | `Media`, `Dim` |
-| `css` | `ui/style` | yes | 118 | `Declaration`, `Sheet`, `cssWide`, `syntax`, `parseSyntax`, `registration`, `registry`, `registry.get` and 13 more |
+| `css` | `ui/style` | yes | 77 | `Declaration`, `Sheet`, `PropertyDefinition` |
 | `css` | `ui/selector` | yes | 13 | `Selector` |
-| `ui/style` | `ember/internal` | yes | 6 | `registeredProperties`, `Transitions`, `Transitions.redefine`, `blankElement`, `registrarPlug` |
 | `css` | `ui/media` | yes | 3 | `MediaQueries`, `Sizes`, `sourceSize` |
 | `ui/media` | `ember/internal` | yes | 2 | `matches`, `viewportSubject` |
 
@@ -184,7 +182,7 @@ Each time a declaration names one of another home. A constant is left out here a
 | `fontsynthesis` | 127 | `css` | both |  | imports `computed` |
 | `fontvariations` | 25 | `css` | token-free |  | imports `computed` |
 | `fontweight` | 12 | `css` | token-free |  | imports `computed` |
-| `function` | 386 | `css` | readers |  | methods of `registry`; imports `conditions` |
+| `function` | 386 | `css` | readers |  | imports `conditions` |
 | `gapmoving` | 28 | `css` | token-free |  | imports `computed` |
 | `gaprules` | 234 | `css` | readers |  | imports `computed` |
 | `generated` | 407 | `ember/internal` | token-free |  |  |
@@ -206,7 +204,7 @@ Each time a declaration names one of another home. A constant is left out here a
 | `imagetext` | 362 | `css` | token-free |  | → `ember/internal`: colourexpr, colourfamily, colourvalue; imports `computed`, `rules`, `values` |
 | `import` | 266 | `css` | readers |  | imports `rules` |
 | `individualtransforms` | 80 | `css` | token-free |  | imports `computed` |
-| `inheritedcustoms` | 37 | `css` | token-free |  | methods of `registry`; imports `computed` |
+| `inheritedcustoms` | 37 | `css` | token-free |  | imports `computed` |
 | `initialletter` | 42 | `css` | readers |  | imports `computed` |
 | `inspect` | 495 | `css` | both |  | → `ember/internal`: elementread, inspection, propertytables; imports `computed`, `properties`, `values` |
 | `inspection` | 288 | `ember/internal` | token-free |  | → `ui/style`: declaration, sheet |
@@ -261,7 +259,7 @@ Each time a declaration names one of another home. A constant is left out here a
 | `positionfamily` | 213 | `ember/internal` | token-free |  |  |
 | `positiontry` | 182 | `css` | readers |  | → `ember/internal`: elementread, propertytables, tryfallbacks; imports `computed`, `rules` |
 | `properties` | 51 | `css` | token-free |  | → `ember/internal`: propertytables |
-| `property` | 835 | `ui/style` | both | 11 of 42 | methods of `reader`; → `css`: definitions, expand, function, grammar, parse, property, reader, token, values |
+| `property` | 835 | `css` | both | 1 of 42 | → `ember/internal`: elementread, registered, transitions; imports `computed`, `conditions`, `values` |
 | `propertynames` | 206 | `ember/internal` | token-free |  |  |
 | `propertytables` | 29 | `ember/internal` | token-free |  |  |
 | `pseudoselector` | 187 | `css` | readers |  | imports `properties`, `selectors` |
@@ -297,7 +295,7 @@ Each time a declaration names one of another home. A constant is left out here a
 | `refusedtext` | 73 | `css` | token-free |  | → `ember/internal`: familyvalues; imports `computed`, `rules`, `values` |
 | `refusedvalue` | 348 | `ember/internal` | token-free |  |  |
 | `registered` | 92 | `ember/internal` | token-free |  |  |
-| `registeredmove` | 25 | `css` | token-free |  | methods of `registry`; → `ember/internal`: custommove; imports `computed` |
+| `registeredmove` | 25 | `css` | token-free |  | → `ember/internal`: custommove; imports `computed` |
 | `relativespecified` | 72 | `css` | readers |  | imports `values` |
 | `resolve` | 65 | `ember/internal` | token-free |  |  |
 | `resolveelement` | 386 | `ember/internal` | token-free |  |  |
@@ -440,7 +438,7 @@ A method goes with its type and is not listed. The game uses none.
 | `DeclaredLonghands` | `css` | `css` |
 | `DeclaredOf` | `css` | `css` |
 | `Decode` | `css` | `ui`, `ui/internal/reftest` |
-| `DefineProperty` | `ui/style` | `ui` |
+| `DefineProperty` | `css` | `ui` |
 | `FontFaceRanks` | `ember/internal` | `ui` |
 | `FontFamily` | `css` | `css` |
 | `From` | `css` | `ui` |
@@ -517,7 +515,6 @@ A knot is a group of declarations that name each other in a circle, a type and i
 
 | Declarations | Files | Homes | Types to part from their methods, and the largest knot then left |
 |---|---|---|---|
-| 226 | `colourread`, `container`, `counterstyle`, `customproperties`, `cycles`, `declaration`, `definitions`, `expand` and 32 more | `css` 217, `ui/style` 9 | `parser` 107, `reader` 72, `language` 51, `draft` 46 |
 
 <!-- end -->
 
@@ -539,9 +536,9 @@ Once the crossings above are gone, these are the files of each home that still n
 
 | Home | Files that go together | Files that go alone |
 |---|---|---|
-| `css` | **154**: align, anchor, anchorarea, anchorprops, anplusb, aspectratio, backgroundposition, bordershape, calcsize, clip, clipmargin, clippath, colorlayers, colors, colourread, computedmath, computedvalue, container, containintrinsic, containment, content, contentdeclared, contrastcolor, cornershape, cornershorthands, counterstyle, crossfade, cssom, cursor, customproperties, cycles, declaration, declared, declaredtokens, decoration, deferredcolour, definitions, discretemoving, elementunits, emphasis, expand, families, features, flexwrap, fontface, fontpalette, fontsizeadjust, fontstyle, fontsynthesis, function, gaprules, gradient, gradientmethod, grammar, gridareas, gridlanes, gridtemplatedeclared, hyphenation, imagedeclared, imagefunction, imagetext, import, initialletter, inspect, join, justification, language, languageprop, languageprops, late, laterandom, lateshorthand, latewhole, layerslanguage, layerstext, legacygradient, matched, math, media, motion, movingcolours, nesting, objectviewbox, palettemix, parse, parsescope, positiontry, pseudoselector, radius, random, readalign, readborders, readcontent, readdisplay, readelement, reader, readfilter, readimage, readimagerepeat, readimageslice, readlayers, readlength, readnames, readoffsets, readposition, readrest, readscrollbar, readshadow, readshape, readshapecommands, readsnap, readtext, readtimes, readtracks, readtransform, readwhitespace, relativespecified, ruleinsets, rulelists, ruletext, scheme, scrollstate, selector, shapefunc, shapeoutside, sheettext, shorthandtext, shorthandtext_grid, specified_anchor, specified_gridflex, specifiedcolours, specifiedmath, specifiedmix, stylerange, substitute, symbols, systemfonts, taint, textdeclared, textindent, textmoving, texttransform, textwrap, timestext, typedtext, urlmodifiers, urlparam, valuelength, values, variant, vendors, webkitmask, whitespacetrim, words | anchormoving, backgrounddeclared, baselines, borderimage, bordershorthand, boxshadow, calcsizemoving, clipmask, columnwrap, contentvisibility, customvalue, decode, filtertext, flexmoving, fontmoving, fontshorthand, fontstretch, fontvariations, fontweight, gapmoving, imagelanguage, individualtransforms, inheritedcustoms, interactivity, keywords, maskborder, moving, movingborders, movingimages, movingoutline, opticalsizing, origins, outlineshorthand, overlay, properties, refusedtext, registeredmove, scripttext, shapespecified, sizetext, snap, spacingmoving, specified_align, specified_fonts, specified_gaprules, specified_gridtemplate, textshadow, token, tracksmoving, transformlist, zindexmoving |
+| `css` | **157**: align, anchor, anchorarea, anchorprops, anplusb, aspectratio, backgroundposition, bordershape, calcsize, clip, clipmargin, clippath, colorlayers, colors, colourread, computedmath, computedvalue, container, containintrinsic, containment, content, contentdeclared, contrastcolor, cornershape, cornershorthands, counterstyle, crossfade, cssom, cursor, customproperties, cycles, declaration, declared, declaredtokens, decoration, deferredcolour, definitions, discretemoving, elementunits, emphasis, expand, families, features, flexwrap, fontface, fontpalette, fontsizeadjust, fontstyle, fontsynthesis, function, gaprules, gradient, gradientmethod, grammar, gridareas, gridlanes, gridtemplatedeclared, hyphenation, imagedeclared, imagefunction, imagetext, import, inheritedcustoms, initialletter, inspect, join, justification, language, languageprop, languageprops, late, laterandom, lateshorthand, latewhole, layerslanguage, layerstext, legacygradient, matched, math, media, motion, movingcolours, nesting, objectviewbox, palettemix, parse, parsescope, positiontry, property, pseudoselector, radius, random, readalign, readborders, readcontent, readdisplay, readelement, reader, readfilter, readimage, readimagerepeat, readimageslice, readlayers, readlength, readnames, readoffsets, readposition, readrest, readscrollbar, readshadow, readshape, readshapecommands, readsnap, readtext, readtimes, readtracks, readtransform, readwhitespace, registeredmove, relativespecified, ruleinsets, rulelists, ruletext, scheme, scrollstate, selector, shapefunc, shapeoutside, sheettext, shorthandtext, shorthandtext_grid, specified_anchor, specified_gridflex, specifiedcolours, specifiedmath, specifiedmix, stylerange, substitute, symbols, systemfonts, taint, textdeclared, textindent, textmoving, texttransform, textwrap, timestext, typedtext, urlmodifiers, urlparam, valuelength, values, variant, vendors, webkitmask, whitespacetrim, words | anchormoving, backgrounddeclared, baselines, borderimage, bordershorthand, boxshadow, calcsizemoving, clipmask, columnwrap, contentvisibility, customvalue, decode, filtertext, flexmoving, fontmoving, fontshorthand, fontstretch, fontvariations, fontweight, gapmoving, imagelanguage, individualtransforms, interactivity, keywords, maskborder, moving, movingborders, movingimages, movingoutline, opticalsizing, origins, outlineshorthand, overlay, properties, refusedtext, scripttext, shapespecified, sizetext, snap, spacingmoving, specified_align, specified_fonts, specified_gaprules, specified_gridtemplate, textshadow, token, tracksmoving, transformlist, zindexmoving |
 | `ember/internal` | **88**: alignfamily, animations, answers, applydeclaration, borderimagefamily, bordersides, cascade, colourfamily, compute, conditionreader, containerstate, contentfamily, controlparts, cornerfamily, counters, counterstyleset, customsplug, described, displayfamily, drawndecorations, dropcap, elementasked, elementcontext, elementfamily, elementmeasure, elementread, engineprop, engineprops, finishstyle, firsts, flagged, generated, gradientdraw, gridtemplatefamily, imageelement, imagefamily, imagesourcefamily, inspection, interpolate, interpolateshapes, interpolatesizes, interpolatetext, keywordfamily, layered, layersfamily, lengthfamily, linebreak, measures, mediarules, namesfamily, pathdata, plainfamily, positionfamily, registered, resolveelement, resolvefilter, resolvelength, resolveshadow, resolveshape, resolvetracks, resolvetransform, restfamily, restyler, restylereach, rotate3d, rulefamily, runningtransitions, scripted, scrollbar, scrollbarfamily, settledshares, shapemoving, sheetchange, snapfamily, stylecache, styledelement, subcache, textfamily, timesfamily, toplayer, transform3d, transitionevents, transitions, tryfallbacks, typedhints, unmatrix, varscache, whitespacefamily | agentsheets, ancestors, attributenamed, colourexpr, colourvalue, custommove, familyvalues, fontfacerules, pathshape, propertynames, propertytables, randomnumber, refusedvalue, resolve, shapingfeatures, sheetof, styleattribute, svgclippath, warning |
-| `ui/style` |  | property, sheet |
+| `ui/style` |  | sheet |
 | `ui/selector` |  |  |
 | `ui/media` |  | sizes |
 | `ui/font` |  |  |

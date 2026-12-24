@@ -85,7 +85,7 @@ func filesOf() map[cut.Home]string {
 			parsescope pseudoselector languageprop languageprops elementunits imagelanguage lateshorthand layerslanguage
 			readborders readimagerepeat readrest valuelength words declaredtokens refusedtext ruletext
 			latewhole backgrounddeclared bordershorthand computedvalue matched scripttext customvalue inheritedcustoms
-			properties registeredmove outlineshorthand cycles positiontry`,
+			properties registeredmove outlineshorthand cycles positiontry property`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
 			alignfamily ancestors animations cascade colourexpr colourfamily compute conditionreader containerstate
@@ -102,7 +102,7 @@ func filesOf() map[cut.Home]string {
 			elementmeasure imageelement randomnumber registered warning customsplug dropcap elementread
 			interpolateshapes interpolatesizes interpolatetext propertytables settledshares shapingfeatures
 			styleattribute tryfallbacks typedhints styledelement svgclippath`,
-		typed:  `property sheet`,
+		typed:  `sheet`,
 		medium: `sizes`,
 	}
 }
