@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // formLook draws muted labels right-aligned in the first column, fields stretched across the
 // second, 10px apart.
@@ -16,11 +19,11 @@ func formLook() []rule {
 			"gap: 10px",
 			"align-items: center",
 		),
-		on(selector.Class("kit-form-row"),
-			"display: contents",
+		typed(selector.Class("kit-form-row"),
+			style.Display(style.DisplayContents),
 		),
-		on(form.Descendant(selector.Class("kit-form-label")),
-			"text-align: right",
+		typed(form.Descendant(selector.Class("kit-form-label")),
+			style.TextAlign(style.TextAlignRight),
 		),
 		on(form.Descendant(field),
 			"width: auto",

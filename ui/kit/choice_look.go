@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // choiceLook draws cells on the dark button box, the selected one hovered-coloured, ringed in
 // the accent.
@@ -51,8 +54,8 @@ func choiceLook() []rule {
 			"outline: 2px solid var(--accent-color)",
 			"outline-offset: 1px",
 		),
-		on(segmented,
-			"gap: 0",
+		typed(segmented,
+			style.Gap(style.Px(0)),
 		),
 		on(segmented.Child(item),
 			"border-color: transparent",
@@ -60,14 +63,14 @@ func choiceLook() []rule {
 		on(segmented.Child(chosen),
 			"border-color: var(--accent-color)",
 		),
-		on(item,
-			"cursor: pointer",
+		typed(item,
+			style.Cursor(style.CursorPointer),
 		),
-		on(item.Disabled(),
-			"cursor: default",
+		typed(item.Disabled(),
+			style.Cursor(style.CursorDefault),
 		),
-		on(filling,
-			"display: flex",
+		typed(filling,
+			style.Display(style.DisplayFlex),
 		),
 		on(filling.Child(item),
 			"flex: 1 1 0",
