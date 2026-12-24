@@ -226,7 +226,7 @@
 <rect class="done" x="565" y="1162" width="84" height="24" rx="12"/>
 <text class="small ink" x="607" y="1178" text-anchor="middle">properties</text>
 <text class="small quiet" x="380" y="1208" text-anchor="middle">ui and css import it, no program can</text>
-<rect class="card" x="24" y="1244" width="712" height="96" rx="8"/>
+<rect class="card" x="24" y="1244" width="712" height="104" rx="8"/>
 <text class="name ink" x="380" y="1268" text-anchor="middle">The border between the engine and the language</text>
 <rect class="done" x="76" y="1280" width="112" height="24" rx="12"/>
 <text class="small ink" x="132" y="1296" text-anchor="middle">customsWorker</text>
@@ -240,7 +240,8 @@
 <text class="small ink" x="542" y="1296" text-anchor="middle">imageWriter</text>
 <rect class="done" x="600" y="1280" width="84" height="24" rx="12"/>
 <text class="small ink" x="642" y="1296" text-anchor="middle">styletext</text>
-<text class="small quiet" x="380" y="1326" text-anchor="middle">five plugs the language sets, with styletext beside them; each has an answer of its own that does nothing (decision 0301, open in #1176)</text>
+<text class="small quiet" x="380" y="1318" text-anchor="middle">five plugs the language sets, with styletext beside them;</text>
+<text class="small quiet" x="380" y="1334" text-anchor="middle">each has an answer of its own that does nothing (decision 0301, open in #1176)</text>
 <text class="small quiet" x="592" y="508" text-anchor="end">css.Style(text)</text>
 <text class="small quiet" x="692" y="656" text-anchor="end">reads text into typed values</text>
 </g>
