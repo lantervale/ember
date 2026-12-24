@@ -58,6 +58,10 @@ func settingsOf(t *testing.T, d style.Declaration) []setting {
 		longhands = []string{d.Name()}
 	}
 
+	if d.Keyword() == style.Initial {
+		return firstSettings(t, d)
+	}
+
 	settings := make([]setting, 0, len(longhands))
 	for _, name := range longhands {
 		value, read := d.SpecifiedFor(name)
@@ -68,6 +72,23 @@ func settingsOf(t *testing.T, d style.Declaration) []setting {
 	}
 
 	return settings
+}
+
+// firstSettings is what d sets, the initial value of a property of a border's
+// picture, which a border's text writes out.
+func firstSettings(t *testing.T, d style.Declaration) []setting {
+	t.Helper()
+	border, warns := css.ParseInline("border: 0")
+	require.Empty(t, warns)
+
+	for _, written := range border {
+		value, read := written.SpecifiedFor(d.Name())
+		if read {
+			return []setting{{property: d.Name(), value: value}}
+		}
+	}
+
+	return []setting{writtenSetting(t, d)}
 }
 
 // writtenSetting is d with its value as its text says it.

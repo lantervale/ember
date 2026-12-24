@@ -101,7 +101,7 @@ func TestADescribedLonghandStoresWhatItReadAsTheTableDid(t *testing.T) {
 		store:   func(c *computed.Computed) *int { return &c.ZIndex },
 		how:     flips[int](),
 	}
-	p := e.prop(reads(read))
+	p := e.lateProp(reads(read))
 	x := &ctx{c: computed.Blank()}
 	x.c.ZIndex = 7
 

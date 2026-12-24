@@ -11,7 +11,7 @@ import (
 // back into the text a declaration says it by, "" for one it cannot say, nil
 // for a longhand whose values are written by their type (valueDeclared). The
 // engine's half, described, resolves and stores what read gives; the two
-// meet in the table under the longhand's name (described.prop).
+// meet in the table under the longhand's name (prop).
 type language[Specified any] struct {
 	read  func(v []Component) (Specified, bool)
 	write func(s Specified) string

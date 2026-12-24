@@ -200,13 +200,13 @@ func fileDialogGlyphsLook() []rule {
 	viewGlyph := selector.Class("kit-view-glyph")
 
 	return []rule{
-		on(glyph,
-			"position: relative",
-			"flex: none",
-			"width: 0.8em",
-			"height: 1em",
-			"border: 1.5px solid #8fa8d8",
-			"border-radius: 2px",
+		typed(glyph,
+			style.Position(style.PositionRelative),
+			style.Flex(0, 0, style.Auto),
+			style.Width(style.Em(0.8)),
+			style.Height(style.Em(1)),
+			style.Border(style.Px(1.5), style.BorderSolid, style.Hex("#8fa8d8")),
+			style.BorderRadius(style.Px(2)),
 		),
 		typed(line,
 			style.Position(style.PositionAbsolute),

@@ -35,16 +35,13 @@ const (
 // compares the two values. add writes into dst a's value with b's added
 // to it, or accumulated, as animation-composition has them, and reports
 // false where they don't add up: b's then replaces a's. current is the
-// CurrentColorFields bit of a colour that may be currentColor. text writes
-// its value as getComputedStyle reads it while it moves, as the language
-// says it (movingWriter, moving.go).
+// CurrentColorFields bit of a colour that may be currentColor.
 type anim struct {
 	kind    animKind
 	lerp    func(dst, a, b *computed.Computed, t float32) bool
 	equal   func(a, b *computed.Computed) bool
 	add     func(dst, a, b *computed.Computed, accumulate bool) bool
 	current computed.CurrentColorFields
-	text    func(s *computed.Computed) string
 }
 
 // moves reports whether the longhand interpolates.
@@ -53,7 +50,7 @@ func (a anim) moves() bool { return a.kind == interpolated || a.kind == painted 
 // blend writes into dst the longhand's value at t between a's and b's:
 // interpolated where they interpolate, else a's before halfway and b's
 // from there on.
-func (p *prop) blend(dst, a, b *computed.Computed, t float32) {
+func (p *engineProp) blend(dst, a, b *computed.Computed, t float32) {
 	if p.anim.lerp != nil && p.anim.lerp(dst, a, b, t) {
 		return
 	}
