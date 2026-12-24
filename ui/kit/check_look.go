@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // checkLook has the text set a check's baseline, so a check lines up with text
 // and buttons beside it; the box stays centred.
@@ -54,11 +57,11 @@ func checkLook() []rule {
 			"border-color: var(--border-color)",
 		),
 
-		on(check,
-			"cursor: pointer",
+		typed(check,
+			style.Cursor(style.CursorPointer),
 		).also(check.Child(anyBox)),
-		on(disabled,
-			"cursor: default",
+		typed(disabled,
+			style.Cursor(style.CursorDefault),
 		).also(disabled.Child(anyBox)),
 	}
 }

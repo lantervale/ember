@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // menuLook draws a dark box, items hovered in the hover colour with the accent text.
 func menuLook() []rule {
@@ -27,8 +30,8 @@ func menuLook() []rule {
 			"white-space: nowrap",
 		),
 		// Author rules outrank the user-agent's: a closed menu is hidden here too.
-		on(menu.Not(selector.Any().Attr(selector.Attr("open"))),
-			"display: none",
+		typed(menu.Not(selector.Any().Attr(selector.Attr("open"))),
+			style.Display(style.DisplayNone),
 		),
 		on(item,
 			"position: relative",
@@ -47,8 +50,8 @@ func menuLook() []rule {
 		on(item.Attr(selector.Attr("aria-checked").Equals("false")).Child(selector.Class("kit-menu-check")),
 			"visibility: hidden",
 		),
-		on(menu.Class("kit-checks").Child(item.Not(selector.Any().Attr(selector.Attr("aria-checked")))),
-			"padding-left: 46px",
+		typed(menu.Class("kit-checks").Child(item.Not(selector.Any().Attr(selector.Attr("aria-checked")))),
+			style.PaddingLeft(style.Px(46)),
 		),
 		on(item.Child(selector.Class("kit-shortcut")),
 			"color: var(--muted-color)",
@@ -71,11 +74,11 @@ func menuLook() []rule {
 			"top: -5px",
 			"left: 100%",
 		),
-		on(menu.Child(selector.Class("kit-separator")),
-			"margin: 4px 2px",
+		typed(menu.Child(selector.Class("kit-separator")),
+			style.MarginXY(style.Px(2), style.Px(4)),
 		),
-		on(selector.Class("kit-menu-button"),
-			"position: relative",
+		typed(selector.Class("kit-menu-button"),
+			style.Position(style.PositionRelative),
 		),
 	}
 }

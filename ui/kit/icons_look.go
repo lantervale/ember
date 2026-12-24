@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 func iconLook() []rule {
 	icon := selector.Class("kit-icon")
@@ -11,8 +14,8 @@ func iconLook() []rule {
 			"font-style: normal",
 			"font-weight: normal",
 		),
-		on(icon.Class("kit-before"),
-			"margin-right: 0.3em",
+		typed(icon.Class("kit-before"),
+			style.MarginRight(style.Em(0.3)),
 		),
 	}
 }
