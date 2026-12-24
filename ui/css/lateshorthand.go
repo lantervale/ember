@@ -1,25 +1,34 @@
 package css
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/style"
 )
 
 // shares is what each longhand of a shorthand reads of its share of the value,
-// by the longhand's name and in its own type.
-type shares map[string]any
+// in its own type and in the order shorthands lists them; nil for one that
+// reads nothing.
+type shares []any
 
 // lateShorthand is the late value of the shorthand name whose value v is read
 // through variables: on an element, v is substituted as a longhand's is
 // (lateOf), split between the longhands, and each reads its share.
 func lateShorthand(name string, v []Component) *style.Late[shares] {
+	longhands := shorthands[name]
 	read := func(substituted []Component) (shares, bool) {
 		written, err := expand(name, substituted)
 		if err != nil {
 			return nil, false
 		}
 
-		return readLonghands(written), true
+		specified := make(shares, len(longhands))
+		for i, longhand := range longhands {
+			specified[i], _ = readLonghand(longhand, items(written[longhand]))
+		}
+
+		return specified, true
 	}
 
 	return lateOf(name, v, read)
@@ -33,10 +42,13 @@ func (x *ctx) settledShare(name string, d *Declaration, late *style.Late[shares]
 	if !whole.ok || whole.keyword != rules.NoKeyword {
 		return whole
 	}
-	byName, _ := whole.specified.(shares)
-	share, read := byName[name]
+	specified, _ := whole.specified.(shares)
+	place := slices.Index(shorthands[d.Name()], name)
+	if place < 0 {
+		return lateEntry{}
+	}
 
-	return lateEntry{specified: share, ok: read}
+	return lateEntry{specified: specified[place], ok: specified[place] != nil}
 }
 
 // settledShares is the shorthand d's late value settled on the element, once

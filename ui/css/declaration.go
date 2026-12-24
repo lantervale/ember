@@ -245,8 +245,8 @@ func (d *draft) readOnce(vals []Component) (any, bool) {
 // readLonghands is what each longhand of a shorthand reads of its share of the
 // value, those left out whose share is a keyword of the cascade or reads as
 // nothing.
-func readLonghands(written map[string][]Component) shares {
-	specified := make(shares, len(written))
+func readLonghands(written map[string][]Component) map[string]any {
+	specified := make(map[string]any, len(written))
 	for name, share := range written {
 		value, read := readLonghand(name, items(share))
 		if read {
