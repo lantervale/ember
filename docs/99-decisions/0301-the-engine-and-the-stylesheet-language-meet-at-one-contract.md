@@ -16,9 +16,9 @@ Decision 0299 has the engine style an element without the CSS language. Four thi
 | Plug | Set by the language in | Called by the engine when | Without the language | Pull request |
 | --- | --- | --- | --- | --- |
 | `customsWorker` | `customproperties.go` | an element's declarations are applied (`applydeclaration.go`) | it has the custom properties it inherits | #1165 |
-| `registrar` | `property.go` | the sheets, the medium or a script's definitions change (`transitions.go`, `registered.go`, `restyler.go`) | no property is registered | on `main` |
+| `registrar` | `property.go` | the sheets, the medium or a script's definitions change (`transitions.go`, `registered.go`, `restyler.go`), or a declaration is worked out by itself (`resolve.go`) | no property is registered | #1138 |
 | `styleReader` | `parse.go` | an element with a `style` attribute is styled or inspected (`restyler.go`, `inspection.go`) | the attribute says nothing | #1159 |
-| `tryTurner` | `positiontry.go` | the fallback positions of an element are worked out (`tryfallbacks.go`) | a fallback that turns its values is left out | on `main` |
+| `tryTurner` | `positiontry.go` | the fallback positions of an element are worked out (`tryfallbacks.go`) | a fallback that turns its values is left out | #1152 |
 | `imageWriter` | `imagelanguage.go` | an image is computed (`imagefamily.go`, `imagesourcefamily.go`) | no text is kept | #1198 |
 
 A fallback position (`position-try-fallbacks`) says where a box goes when it does not fit, and a tactic in it, such as `flip-block`, turns the box's values round: `top` becomes `bottom`.
