@@ -3,6 +3,7 @@ package ui
 import (
 	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/ui/css"
+	_ "github.com/lantervale/ember/ui/internal/defaultlook" // plugs in what every Document starts from
 	"github.com/lantervale/ember/ui/style"
 )
 

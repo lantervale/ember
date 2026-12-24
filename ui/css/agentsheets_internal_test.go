@@ -9,10 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
+	"github.com/lantervale/ember/ui/internal/defaultlook"
 )
 
 // setting is what a rule gives one longhand.
@@ -43,10 +45,10 @@ func TestTheDefaultLookIsThatOfItsSheet(t *testing.T) {
 		sheet *Sheet
 		want  []sameRule
 	}{
-		"a game's":                         {userAgent(), plain},
-		"a browser's":                      {browserAgent(), both},
-		"a game's of its own family":       {ownFamilyAgent(false), plain[family:]},
-		"a browser's of its own family":    {ownFamilyAgent(true), both[family:]},
+		"a game's":                         {defaultlook.Of(false, false), plain},
+		"a browser's":                      {defaultlook.Of(true, false), both},
+		"a game's of its own family":       {defaultlook.Of(false, true), plain[family:]},
+		"a browser's of its own family":    {defaultlook.Of(true, true), both[family:]},
 		"a game's, written and read again": {parsed(t, Default()), plain},
 		"the browser's part, read again":   {parsed(t, BrowserDefault()), browser},
 	}
@@ -66,7 +68,7 @@ func TestTheDefaultLookIsThatOfItsSheet(t *testing.T) {
 // Every element of the default look has the computed values of the CSS, as a page's
 // script reads them.
 func TestEveryElementsComputedValuesAreThoseOfTheSheet(t *testing.T) {
-	inGo := browserAgent()
+	inGo := defaultlook.Of(true, false)
 	inText := parsed(t, lookText(t, "default.css")+lookText(t, "browser.css"))
 	inText.Hints = inGo.Hints
 
@@ -88,7 +90,7 @@ func TestEveryElementDeclaresWhatTheSheetDoes(t *testing.T) {
 		"select":   "the fold's text side keeps background: none whole beside the later background-color (ember#1171)",
 		"textarea": "the fold's text side keeps background: none whole beside the later background-color (ember#1171)",
 	}
-	inGo := browserAgent()
+	inGo := defaultlook.Of(true, false)
 	inText := parsed(t, lookText(t, "default.css")+lookText(t, "browser.css"))
 	inText.Hints = inGo.Hints
 
@@ -119,7 +121,7 @@ func TestEveryRuleDeclaresWhatTheSheetDoes(t *testing.T) {
 		{Name: "user-select", Value: "auto"}:                        "initial",
 	}
 
-	inGo := browserAgent()
+	inGo := defaultlook.Of(true, false)
 	inText := parsed(t, lookText(t, "default.css")+lookText(t, "browser.css"))
 	require.Len(t, inGo.Rules, len(inText.Rules))
 
@@ -196,9 +198,9 @@ func lookComputed(agent *Sheet, tag dom.Tag) map[string]string {
 // underTheLook is an element of the tag, open and right to left, in a page styled by
 // the default look agent, and the styles of that page.
 func underTheLook(agent *Sheet, tag dom.Tag) (*dom.Node, *Transitions) {
-	was := browserAgent
-	browserAgent = func() *Sheet { return agent }
-	defer func() { browserAgent = was }()
+	was := cascade.DefaultLookPlug
+	cascade.DefaultLookPlug = func(_, _ bool) *Sheet { return agent }
+	defer func() { cascade.DefaultLookPlug = was }()
 
 	element := attrs(dom.NewElement(tag), "dir", "rtl", "open", "")
 	root := page(element)

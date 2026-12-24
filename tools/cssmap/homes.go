@@ -89,7 +89,7 @@ func filesOf() map[cut.Home]string {
 			latewhole backgrounddeclared bordershorthand computedvalue matched scripttext customvalue inheritedcustoms
 			properties registeredmove outlineshorthand cycles positiontry property sizes customtokens`,
 		// Matching, cascade, resolve and store, animations, value maths.
-		engine: `agentsheets engine sheet`,
+		engine: `engine sheet`,
 	}
 }
 
