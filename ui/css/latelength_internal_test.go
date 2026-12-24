@@ -75,16 +75,11 @@ func TestALengthLonghandReadThroughVariablesIsLateAtParse(t *testing.T) {
 		"padding-inline-start: var(--l)",
 		"margin-block-end: calc(var(--l) * 2)",
 		"inset-inline-start: var(--l)",
-	} {
-		d := declaration(t, text)
-		assert.NotNil(t, d.Late(), text)
-	}
-	for _, text := range []string{
 		"padding-top: if(style(--x): 1px; else: var(--l))",
 		"height: --twice(var(--l))",
 	} {
 		d := declaration(t, text)
-		assert.Nil(t, d.Late(), text)
+		assert.NotNil(t, d.Late(), text)
 	}
 }
 

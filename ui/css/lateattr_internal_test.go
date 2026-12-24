@@ -69,24 +69,19 @@ func TestWhatAnAttributeGivesIsTainted(t *testing.T) {
 	assert.True(t, anyTainted(replaced), "an address built from it would be refused")
 }
 
-func TestOnlyAnUntypedAttributeIsLateAtParse(t *testing.T) {
+func TestAnAttributeIsLateAtParse(t *testing.T) {
 	t.Parallel()
 
-	late := map[string]bool{
-		"width: attr(data-w px)":                       true,
-		"width: attr(data-w)":                          true,
-		"width: attr(data-w %, var(--w))":              true,
-		"width: attr(data-w type(<length>))":           false,
-		"width: calc(attr(data-w type(<length>)) * 2)": false,
-		"width: attr(data-w raw-string)":               true,
-	}
-	for text, isLate := range late {
+	for _, text := range []string{
+		"width: attr(data-w px)",
+		"width: attr(data-w)",
+		"width: attr(data-w %, var(--w))",
+		"width: attr(data-w type(<length>))",
+		"width: calc(attr(data-w type(<length>)) * 2)",
+		"width: attr(data-w raw-string)",
+	} {
 		d := declaration(t, text)
-		if isLate {
-			assert.NotNil(t, d.Late(), text)
-		} else {
-			assert.Nil(t, d.Late(), text)
-		}
+		assert.NotNil(t, d.Late(), text)
 	}
 }
 

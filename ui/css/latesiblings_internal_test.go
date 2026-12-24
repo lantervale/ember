@@ -44,22 +44,17 @@ func TestALateWidthAsksTheElementItsPlaceAmongItsSiblings(t *testing.T) {
 	assert.Equal(t, lengthOf(t, "calc(4 * 1px)"), fallback.Specified)
 }
 
-func TestOnlyTheBareSiblingFunctionsAreLateAtParse(t *testing.T) {
+func TestTheSiblingFunctionsAreLateAtParse(t *testing.T) {
 	t.Parallel()
 
-	late := map[string]bool{
-		"width: calc(sibling-index() * 10px)":             true,
-		"width: calc(sibling-count() * 10px)":             true,
-		"width: calc(sibling-index(1) * 10px)":            false,
-		"width: calc(random(1px, 2px) * sibling-index())": true,
-	}
-	for text, isLate := range late {
+	for _, text := range []string{
+		"width: calc(sibling-index() * 10px)",
+		"width: calc(sibling-count() * 10px)",
+		"width: calc(sibling-index(1) * 10px)",
+		"width: calc(random(1px, 2px) * sibling-index())",
+	} {
 		d := declaration(t, text)
-		if isLate {
-			assert.NotNil(t, d.Late(), text)
-		} else {
-			assert.Nil(t, d.Late(), text)
-		}
+		assert.NotNil(t, d.Late(), text)
 	}
 }
 

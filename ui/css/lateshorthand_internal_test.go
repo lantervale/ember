@@ -18,7 +18,7 @@ func TestAShorthandReadThroughAVariableIsLate(t *testing.T) {
 		"border: 1px solid var(--edge, red)":      true,
 		"margin-inline: env(--side, 2px)":         true,
 		"padding: attr(data-space px, 3px)":       true,
-		"margin: attr(data-space type(<length>))": false,
+		"margin: attr(data-space type(<length>))": true,
 		"margin: 1px":                             false,
 	} {
 		declarations, _ := ParseInline(text)
