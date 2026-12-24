@@ -33,7 +33,7 @@ func lerpTurn(a, b computed.TransformOp, t float32) computed.TransformOp {
 func turnOfOp(op computed.TransformOp) computed.Rotation {
 	axis := op.Axis
 	if axis == ([3]float32{}) {
-		axis = namedAxes["z"]
+		axis, _ = computed.AxisOf("z")
 	}
 	deg := op.A[0] * 180 / math.Pi
 	return computed.Rotation{Deg: deg, Axis: axis, Set: true}
