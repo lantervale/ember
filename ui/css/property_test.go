@@ -84,7 +84,9 @@ func TestRegisteredValuesInterpolate(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := r.interpolate(c.a, c.b, 0.25); got != c.want {
+		g := &registry{props: map[string]*registration{r.name: r}}
+		got, _ := g.motion(r.name)(c.a, c.b, 0.25, initialStyle0, initialStyle0)
+		if got != c.want {
 			t.Errorf("%s from %s to %s at 25%% = %q, want %q", c.syntax, c.a, c.b, got, c.want)
 		}
 	}

@@ -333,7 +333,7 @@ func newRegistry(sheets []*Sheet, defined []*registration, m Media) *registry {
 	if g == nil {
 		return nil
 	}
-	initials := map[string]string{}
+	initials := map[string]any{}
 	for _, r := range g.props {
 		if !r.unset {
 			initials[r.name] = r.initial
@@ -583,26 +583,26 @@ func cssNum(v float64) string {
 // its var()s substituted: inherit, initial and unset as CSS-wide
 // keywords, and a value its syntax refuses unset; false for the
 // guaranteed-invalid value.
-func (x *ctx) registered(r *registration, v []Component, ok bool) (string, bool, bool) {
+func (r reader) registered(registered *registration, v []Component, ok bool) (string, bool, bool) {
 	kw := kwUnset
 	if ok {
 		kw = globalKeyword(v)
 	}
 	if kw == "" {
-		x.readFont(v)
-		if out, typed := x.typed(r.syntax, v); typed && !urlTainted(v, false) {
+		r.readFont(v)
+		if out, typed := r.on.typed(registered.syntax, v); typed && !urlTainted(v, false) {
 			return out, true, anyTainted(v)
 		}
 		kw = kwUnset
 	}
-	if kw == kwUnset && r.inherits || kw == kwInherit {
-		if x.root {
-			return r.initial, !r.unset, false
+	if kw == kwUnset && registered.inherits || kw == kwInherit {
+		if r.on.isRoot() {
+			return registered.initial, !registered.unset, false
 		}
-		out, has := x.parent.Customs.Get(r.name)
-		return out.Text, has, out.Tainted
+		out, has := r.on.parentCustom(registered.name)
+		return customValueText(out.Value), has, out.Tainted
 	}
-	return r.initial, !r.unset, false
+	return registered.initial, !registered.unset, false
 }
 
 // typedValue is one item of a computed value read for interpolating.
@@ -705,27 +705,6 @@ func (r *registration) current(v string, s *computed.Computed) string {
 	}
 	rgb := s.Color.SRGB()
 	return rgbText(Color{R: float64(rgb[0]), G: float64(rgb[1]), B: float64(rgb[2]), A: float64(s.Color.A)})
-}
-
-// moves reports whether r interpolates between a and b, two of its
-// computed values, where they would otherwise flip.
-func (r *registration) moves(a, b string) bool {
-	_, ok := r.lerp(a, b, 0.5)
-	return ok
-}
-
-// interpolate is the value of r t of the way from a to b, two of its
-// computed values: item by item where both are the same part of its
-// syntax, of a type that moves, with as many items; flipping halfway
-// otherwise.
-func (r *registration) interpolate(a, b string, t float32) string {
-	if v, ok := r.lerp(a, b, t); ok {
-		return v
-	}
-	if t < 0.5 {
-		return a
-	}
-	return b
 }
 
 // lerp is interpolate where a and b move, false where they flip.

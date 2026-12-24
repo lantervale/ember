@@ -1,10 +1,17 @@
-//ember:token-free
-package css
+package values
 
-// named is CSS's named colours, as 0xRRGGBB.
+// NamedColour is the colour CSS and HTML name name, in lower case, as 0xRRGGBB;
+// false for a name that is none.
+func NamedColour(name string) (uint32, bool) {
+	colour, known := namedColours[name]
+
+	return colour, known
+}
+
+// namedColours are the named colours, as 0xRRGGBB.
 //
 //nolint:gochecknoglobals // the named colours' table
-var named = map[string]uint32{
+var namedColours = map[string]uint32{
 	"aliceblue":            0xf0f8ff,
 	"antiquewhite":         0xfaebd7,
 	"aqua":                 0x00ffff,

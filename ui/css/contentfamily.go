@@ -16,7 +16,7 @@ func contentProp() prop {
 		how:     flips[computed.Content](),
 	}
 
-	return writtenBy(content.prop(), contentDeclared)
+	return writtenBy(content.lateProp(), contentDeclared)
 }
 
 // resolveContent is content on the element: its attributes' text, its pictures'
@@ -72,7 +72,7 @@ func countersProp(get func(*computed.Computed) *[]computed.Counter, missing int)
 		how:     flips[[]computed.Counter](),
 	}
 
-	return writtenBy(counters.prop(), countersDeclared)
+	return writtenBy(counters.lateProp(), countersDeclared)
 }
 
 // resolveCounters is a counter property's list on the element, a math function
@@ -121,5 +121,5 @@ func listStyleTypeProp() prop {
 		anim:    anim{kind: discrete},
 	}
 
-	return writtenBy(listStyle.prop(), listStyleTypeDeclared)
+	return writtenBy(listStyle.lateProp(), listStyleTypeDeclared)
 }

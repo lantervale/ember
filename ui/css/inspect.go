@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // Origin is where the declarations of a Match come from.
@@ -131,8 +132,8 @@ func (in *inspection) found(n *dom.Node) []found {
 		order++
 	}
 	m := &in.m
-	for i := range m.hints {
-		add(found{applied: applied{decl: &m.hints[i], level: authorNormal, layer: hintLayer}, hint: true, rule: -1})
+	for _, hint := range m.hints {
+		add(found{applied: applied{decl: hint, level: authorNormal, layer: hintLayer}, hint: true, rule: -1})
 	}
 	for si, s := range in.t.all {
 		x := &indexed(s).buckets
@@ -238,7 +239,7 @@ func (t *Transitions) Matched(n *dom.Node) []Match {
 		m := &out[at[key{f.sheet, f.rule, f.inline, f.hint}]]
 		d := f.decl
 		m.Declarations = append(m.Declarations, MatchedDeclaration{
-			Name: d.Name(), Value: join(sourceOf(d).value), Important: d.Important(), Pos: d.Pos(),
+			Name: d.Name(), Value: declaredValue(d), Important: d.Important(), Pos: d.Pos(),
 			Overridden: !slices.ContainsFunc(sets(d), func(name string) bool { return winner[name] == d }),
 		})
 	}
@@ -315,7 +316,7 @@ func (t *Transitions) Computed(n *dom.Node) []Property {
 	customs := dom.Data(n).Style.Customs
 	for _, name := range slices.Sorted(customs.Names()) {
 		custom, _ := customs.Get(name)
-		out = append(out, Property{Name: name, Value: custom.Text, Declared: true})
+		out = append(out, Property{Name: name, Value: customValueText(custom.Value), Declared: true})
 	}
 	return out
 }
@@ -344,7 +345,7 @@ func (t *Transitions) ComputedValue(n *dom.Node, name string) (string, bool) {
 	}
 	if strings.HasPrefix(name, "--") {
 		v, ok := dom.Data(n).Style.Customs.Get(name)
-		return v.Text, ok
+		return customValueText(v.Value), ok
 	}
 	if _, ok := shorthandText[name]; ok {
 		return t.shorthandValue(n, name)
@@ -447,7 +448,7 @@ func shownCustoms(c, shown *computed.Computed) []override {
 		if ok && have == value {
 			continue
 		}
-		over = append(over, override{index: -1, custom: name, text: value.Text, tainted: value.Tainted})
+		over = append(over, override{index: -1, custom: name, value: value.Value, tainted: value.Tainted})
 	}
 	for name := range c.Customs.Names() {
 		if _, ok := shown.Customs.Get(name); !ok {
@@ -810,7 +811,7 @@ func isNamedColour(name string) bool {
 	if lower == "transparent" {
 		return true
 	}
-	_, ok := named[lower]
+	_, ok := values.NamedColour(lower)
 	return ok
 }
 

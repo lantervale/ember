@@ -22,44 +22,44 @@ func TestTheZeroCustomsHoldNothing(t *testing.T) {
 	assert.Zero(t, none.Identity())
 	assert.Empty(t, slices.Collect(none.Names()))
 	assert.True(t, none.Equal(computed.Customs{}))
-	assert.True(t, none.Equal(computed.NewCustoms(map[string]string{}, nil)), "none, nil or not")
+	assert.True(t, none.Equal(computed.NewCustoms(map[string]any{}, nil)), "none, nil or not")
 }
 
 func TestACustomIsReadWithItsTaint(t *testing.T) {
 	t.Parallel()
-	c := computed.NewCustoms(map[string]string{"--a": "1", "--b": "2"}, map[string]bool{"--b": true})
+	c := computed.NewCustoms(map[string]any{"--a": "1", "--b": "2"}, map[string]bool{"--b": true})
 
 	a, hasA := c.Get("--a")
 	b, hasB := c.Get("--b")
 	_, hasC := c.Get("--c")
 
 	assert.True(t, hasA)
-	assert.Equal(t, computed.Custom{Text: "1"}, a)
+	assert.Equal(t, computed.Custom{Value: "1"}, a)
 	assert.True(t, hasB)
-	assert.Equal(t, computed.Custom{Text: "2", Tainted: true}, b)
+	assert.Equal(t, computed.Custom{Value: "2", Tainted: true}, b)
 	assert.False(t, hasC)
 	assert.Equal(t, 2, c.Len())
 	assert.ElementsMatch(t, []string{"--a", "--b"}, slices.Collect(c.Names()))
 	assert.Equal(t,
-		map[string]computed.Custom{"--a": {Text: "1"}, "--b": {Text: "2", Tainted: true}},
+		map[string]computed.Custom{"--a": {Value: "1"}, "--b": {Value: "2", Tainted: true}},
 		maps.Collect(c.All()))
 }
 
 func TestEditingLeavesTheCustomsAsTheyWere(t *testing.T) {
 	t.Parallel()
-	c := computed.NewCustoms(map[string]string{"--a": "1", "--b": "2"}, map[string]bool{"--b": true})
+	c := computed.NewCustoms(map[string]any{"--a": "1", "--b": "2"}, map[string]bool{"--b": true})
 
 	e := c.Edit(1)
-	e.Set("--c", computed.Custom{Text: "3", Tainted: true})
-	e.Set("--b", computed.Custom{Text: "20"})
+	e.Set("--c", computed.Custom{Value: "3", Tainted: true})
+	e.Set("--b", computed.Custom{Value: "20"})
 	e.Unset("--a")
 	changed := e.Customs()
 
 	assert.Equal(t,
-		map[string]computed.Custom{"--a": {Text: "1"}, "--b": {Text: "2", Tainted: true}},
+		map[string]computed.Custom{"--a": {Value: "1"}, "--b": {Value: "2", Tainted: true}},
 		maps.Collect(c.All()))
 	assert.Equal(t,
-		map[string]computed.Custom{"--b": {Text: "20"}, "--c": {Text: "3", Tainted: true}},
+		map[string]computed.Custom{"--b": {Value: "20"}, "--c": {Value: "3", Tainted: true}},
 		maps.Collect(changed.All()))
 	assert.NotEqual(t, c.Identity(), changed.Identity())
 	assert.False(t, c.Equal(changed))
@@ -69,12 +69,12 @@ func TestWithAndWithoutAreCopies(t *testing.T) {
 	t.Parallel()
 	var none computed.Customs
 
-	one := none.With("--a", computed.Custom{Text: "1", Tainted: true})
+	one := none.With("--a", computed.Custom{Value: "1", Tainted: true})
 	back := one.Without("--a")
 
 	a, has := one.Get("--a")
 	require.True(t, has)
-	assert.Equal(t, computed.Custom{Text: "1", Tainted: true}, a)
+	assert.Equal(t, computed.Custom{Value: "1", Tainted: true}, a)
 	assert.Zero(t, back.Len())
 	assert.True(t, back.Equal(none), "no name and no taint, as none has")
 	assert.False(t, one.Equal(none))
@@ -82,11 +82,11 @@ func TestWithAndWithoutAreCopies(t *testing.T) {
 
 func TestTheIdentityTellsSharedCustomsFromEqualOnes(t *testing.T) {
 	t.Parallel()
-	a := computed.NewCustoms(map[string]string{"--a": "1"}, nil)
+	a := computed.NewCustoms(map[string]any{"--a": "1"}, nil)
 	shared := a
-	same := computed.NewCustoms(map[string]string{"--a": "1"}, nil)
-	tainted := computed.NewCustoms(map[string]string{"--a": "1"}, map[string]bool{"--a": true})
-	other := computed.NewCustoms(map[string]string{"--a": "2"}, nil)
+	same := computed.NewCustoms(map[string]any{"--a": "1"}, nil)
+	tainted := computed.NewCustoms(map[string]any{"--a": "1"}, map[string]bool{"--a": true})
+	other := computed.NewCustoms(map[string]any{"--a": "2"}, nil)
 
 	assert.Equal(t, a.Identity(), shared.Identity())
 	assert.NotEqual(t, a.Identity(), same.Identity())

@@ -20,10 +20,11 @@ type source struct {
 	// without whitespace, when it has no var().
 	longhands map[string][]Component
 	vals      []Component
-	// text is a custom property's value as a computed value's text, once
-	// an element took it as it is written (customText).
-	text   string
-	texted bool
+	// computed is a custom property's value as the computed value css
+	// keeps, its text, once an element took it as it is written
+	// (customValue).
+	computed    any
+	hasComputed bool
 }
 
 // unwritten is the source of a declaration the language did not write.
@@ -54,10 +55,7 @@ func declarationText(d *Declaration) string {
 // declarationWritten is declarationText, with an error for a declaration written
 // in Go whose value has no text.
 func declarationWritten(d *Declaration) (string, error) {
-	value := join(sourceOf(d).value)
-	if d.Source() == nil {
-		value = typedValueText(d)
-	}
+	value := declaredValue(d)
 	if value == "" && d.Source() == nil {
 		return "", fmt.Errorf("css: the value of %s has no text", d.WrittenName())
 	}
@@ -68,6 +66,16 @@ func declarationWritten(d *Declaration) (string, error) {
 	}
 
 	return text, nil
+}
+
+// declaredValue is the value of d as it was written, or from what it is for one
+// written in Go, "" where that has no text.
+func declaredValue(d *Declaration) string {
+	if d.Source() == nil {
+		return typedValueText(d)
+	}
+
+	return join(sourceOf(d).value)
 }
 
 // typedValueText is the value of d from what it is, not from its tokens; "" for
