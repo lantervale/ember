@@ -778,7 +778,7 @@ func layerRanks(sheets []*rules.Sheet) [][]int32 {
 	}
 	var tree map[string]*node
 	name := func(si int, full string) string {
-		return strings.ReplaceAll(full, anonymous, fmt.Sprint(anonymous, si, ":"))
+		return strings.ReplaceAll(full, rules.AnonymousLayer, fmt.Sprint(rules.AnonymousLayer, si, ":"))
 	}
 	for si, s := range sheets {
 		for _, full := range s.Layers {

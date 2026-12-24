@@ -8,6 +8,9 @@ import (
 	"github.com/lantervale/ember/internal/fontfaces"
 )
 
+// AnonymousLayer begins the name a cascade layer without one goes by.
+const AnonymousLayer = "\x00"
+
 // Sheet is a stylesheet as the cascade reads it. What it keeps of its text
 // stands in Source: nothing of it styles an element.
 type Sheet struct {

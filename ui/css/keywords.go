@@ -3,6 +3,7 @@ package css
 
 import (
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -84,6 +85,8 @@ const (
 	kwKey           = "key"
 	kwMarker        = computed.WordMarker
 	kwBackdrop      = computed.WordBackdrop
+	kwScroll        = computed.WordScroll
+	kwCollapse      = computed.WordCollapse
 	kwStatic        = "static"
 	kwSelection     = "selection"
 	kwBorderBox     = "border-box"
@@ -99,17 +102,27 @@ const (
 	fnHSLA   = "hsla"
 	fnHWB    = "hwb"
 
-	fnTranslate  = values.TransformTranslate
-	fnTranslateX = values.TransformTranslateX
-	fnTranslateY = values.TransformTranslateY
-	fnScale      = values.TransformScale
-	fnScaleX     = values.TransformScaleX
-	fnScaleY     = values.TransformScaleY
-	fnRotate     = values.TransformRotate
-	fnSkew       = values.TransformSkew
-	fnSkewX      = values.TransformSkewX
-	fnSkewY      = values.TransformSkewY
-	fnMatrix     = values.TransformMatrix
+	fnTranslate   = values.TransformTranslate
+	fnTranslateX  = values.TransformTranslateX
+	fnTranslateY  = values.TransformTranslateY
+	fnScale       = values.TransformScale
+	fnScaleX      = values.TransformScaleX
+	fnScaleY      = values.TransformScaleY
+	fnRotate      = values.TransformRotate
+	fnSkew        = values.TransformSkew
+	fnSkewX       = values.TransformSkewX
+	fnSkewY       = values.TransformSkewY
+	fnMatrix      = values.TransformMatrix
+	fnTranslateZ  = values.TransformTranslateZ
+	fnTranslate3D = values.TransformTranslate3D
+	fnScaleZ      = values.TransformScaleZ
+	fnScale3D     = values.TransformScale3D
+	fnRotateX     = values.TransformRotateX
+	fnRotateY     = values.TransformRotateY
+	fnRotateZ     = values.TransformRotateZ
+	fnRotate3D    = values.TransformRotate3D
+	fnPerspective = values.TransformPerspective
+	fnMatrix3D    = values.TransformMatrix3D
 
 	kwNumber    = "number"
 	atKeyframes = "keyframes"
@@ -119,3 +132,6 @@ const (
 
 	classAnyLink = "any-link"
 )
+
+// anonymous begins the name a layer without one goes by.
+const anonymous = rules.AnonymousLayer

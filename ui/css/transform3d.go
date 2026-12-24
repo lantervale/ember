@@ -8,19 +8,6 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-const (
-	fnTranslateZ  = "translatez"
-	fnTranslate3D = "translate3d"
-	fnScaleZ      = "scalez"
-	fnScale3D     = "scale3d"
-	fnRotateX     = "rotatex"
-	fnRotateY     = "rotatey"
-	fnRotateZ     = "rotatez"
-	fnRotate3D    = "rotate3d"
-	fnPerspective = "perspective"
-	fnMatrix3D    = "matrix3d"
-)
-
 // lerpTurn is t of the way between two rotate3d()s: their angle about a
 // shared axis, z for none, and the shortest way between two axes.
 func lerpTurn(a, b computed.TransformOp, t float32) computed.TransformOp {

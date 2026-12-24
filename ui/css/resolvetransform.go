@@ -92,36 +92,36 @@ func (x *ctx) resolveTransformOp3D(s values.TransformOp) computed.TransformOp {
 
 	op := computed.TransformOp{X: computed.Px(0), Y: computed.Px(0)}
 	switch s.Name {
-	case fnTranslateZ:
+	case values.TransformTranslateZ:
 		op.Kind = computed.Translate
 		op.Depth = length(0).Px
-	case fnTranslate3D:
+	case values.TransformTranslate3D:
 		op.Kind = computed.Translate
 		op.X = length(0)
 		op.Y = length(1)
 		op.Depth = length(2).Px
-	case fnScaleZ:
+	case values.TransformScaleZ:
 		op.Kind = computed.ScaleOp
 		op.A[0], op.A[1] = 1, 1
 		op.Depth = num(0) - 1
-	case fnScale3D:
+	case values.TransformScale3D:
 		op.Kind = computed.ScaleOp
 		op.A[0], op.A[1] = num(0), num(1)
 		op.Depth = num(2) - 1
-	case fnRotateX, fnRotateY, fnRotateZ:
+	case values.TransformRotateX, values.TransformRotateY, values.TransformRotateZ:
 		op.Kind = computed.Rotate
 		op.A[0] = rad(0)
 		op.Axis, _ = computed.AxisOf(s.Name[len(s.Name)-1:])
-	case fnRotate3D:
+	case values.TransformRotate3D:
 		op.Kind = computed.Rotate
 		op.Axis = [3]float32{num(0), num(1), num(2)}
 		op.A[0] = rad(3)
-	case fnPerspective:
+	case values.TransformPerspective:
 		op.Kind = computed.Perspective
 		if !s.None {
 			op.A[0] = length(0).Px
 		}
-	case fnMatrix3D:
+	case values.TransformMatrix3D:
 		op.Kind = computed.Matrix3D
 		copy(op.M[:], s.Raw)
 	}
