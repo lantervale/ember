@@ -5,7 +5,6 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
-	"github.com/lantervale/ember/ui/style"
 )
 
 // customs sets the element's custom properties: the parent's, the
@@ -84,7 +83,7 @@ func (x *ctx) apply(l *longhand, d *Declaration) {
 // or the initial one. A color notes whether it is inherited, which a value says
 // itself, as it is stored.
 func (x *ctx) applyKeyword(l *longhand, keyword rules.Keyword) {
-	inherits := keyword == style.Inherit || keyword == style.Unset && l.inherited
+	inherits := keyword == rules.Inherit || keyword == rules.Unset && l.inherited
 	if inherits {
 		x.inherit(l)
 	} else {
@@ -100,7 +99,7 @@ func (x *ctx) applyKeyword(l *longhand, keyword rules.Keyword) {
 // in a cycle is unset, as is a value that is invalid here.
 func (x *ctx) place(l *longhand, d *Declaration) {
 	if x.font.inCycle(l.name) {
-		x.applyKeyword(l, style.Unset)
+		x.applyKeyword(l, rules.Unset)
 		return
 	}
 	if specified, read := d.SpecifiedFor(x.keyOf(l.name, d)); read {
@@ -113,14 +112,14 @@ func (x *ctx) place(l *longhand, d *Declaration) {
 	}
 	late := d.Late()
 	if late == nil {
-		x.applyKeyword(l, style.Unset)
+		x.applyKeyword(l, rules.Unset)
 		return
 	}
 
 	settled := x.settledFor(l, d, late)
 	switch {
 	case !settled.ok:
-		x.applyKeyword(l, style.Unset)
+		x.applyKeyword(l, rules.Unset)
 	case settled.keyword != rules.NoKeyword:
 		x.applyKeyword(l, settled.keyword)
 	default:
@@ -131,7 +130,7 @@ func (x *ctx) place(l *longhand, d *Declaration) {
 // settledFor is what d's late value settles to for l on the element: d's own
 // value, or l's share of it when d is a shorthand.
 func (x *ctx) settledFor(l *longhand, d *Declaration, late any) lateEntry {
-	ofShorthand, shorthand := late.(*style.Late[shares])
+	ofShorthand, shorthand := late.(*rules.Late[shares])
 	if shorthand {
 		return x.settledShare(x.keyOf(l.name, d), d, ofShorthand)
 	}

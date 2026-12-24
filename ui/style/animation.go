@@ -1,6 +1,9 @@
 package style
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/rules"
+)
 
 // Easing is how a progress runs from 0 to 1: a named curve, a cubic Bézier
 // (Bezier) or steps (Steps). Its zero value is Ease.
@@ -82,47 +85,11 @@ const (
 // its declarations, with the easing of the interval it begins and how its
 // values combine with what is under them where it says so (Eased,
 // Composed), the animation's own otherwise.
-type Keyframe struct {
-	Offset       float32
-	Declarations []Declaration
-	easing       Easing
-	eased        bool
-	composite    Composite
-	composed     bool
-}
+type Keyframe = rules.ProgramKeyframe
 
 // Frame is the keyframe of declarations at the offset, from 0 to 1.
 func Frame(offset float32, declarations ...Declaration) Keyframe {
 	return Keyframe{Offset: offset, Declarations: declarations}
-}
-
-// Eased is the keyframe with the easing of the interval it begins.
-func (k Keyframe) Eased(easing Easing) Keyframe {
-	k.easing = easing
-	k.eased = true
-
-	return k
-}
-
-// Composed is the keyframe with the way its values combine with what is
-// under them.
-func (k Keyframe) Composed(composite Composite) Keyframe {
-	k.composite = composite
-	k.composed = true
-
-	return k
-}
-
-// Easing is the easing of the interval the keyframe begins, false for the
-// animation's own.
-func (k Keyframe) Easing() (Easing, bool) {
-	return k.easing, k.eased
-}
-
-// Composite is how the keyframe's values combine with what is under them,
-// false for the animation's own.
-func (k Keyframe) Composite() (Composite, bool) {
-	return k.composite, k.composed
 }
 
 // Timing is how a program's animation runs, as Web Animations' timing:
@@ -131,13 +98,4 @@ func (k Keyframe) Composite() (Composite, bool) {
 // direction of its iterations, what its element shows outside them, the
 // easing its whole iteration's progress goes through and how its
 // keyframes combine by default.
-type Timing struct {
-	Duration, Delay float32
-	Iterations      float32
-	Direction       AnimationDirection
-	Fill            AnimationFill
-	// Easing is Ease by itself, where element.animate() starts from
-	// linear: a program that wants linear says so.
-	Easing    Easing
-	Composite Composite
-}
+type Timing = rules.Timing

@@ -6,12 +6,11 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/rules"
-	"github.com/lantervale/ember/ui/style"
 )
 
 // A late value is one only an element can settle (decision 0299, phase 5): a
 // declaration read through var(), env(), attr() or the sibling functions
-// keeps, beside its tokens, a style.Late of the property's own type, made
+// keeps, beside its tokens, a rules.Late of the property's own type, made
 // once at parse. The engine calls it on each element and handles no token
 // for it: what comes back is a specified value it places, a keyword of the
 // cascade, or false, the property then unset. Today a width read through
@@ -62,14 +61,14 @@ func lateOf[Specified any](
 	name, written string,
 	v []Component,
 	read func([]Component) (Specified, bool),
-) *style.Late[Specified] {
+) *rules.Late[Specified] {
 	if !settlesLate(v) {
 		return lateWhole(name, written, v, read)
 	}
 
 	grammar := checks[name]
-	settle := func(el style.Element) (style.Value[Specified], bool) {
-		var none style.Value[Specified]
+	settle := func(el rules.Element) (rules.Value[Specified], bool) {
+		var none rules.Value[Specified]
 		substituted, ok := replaceVariables(el, v)
 		if !ok {
 			return none, false
@@ -79,7 +78,7 @@ func lateOf[Specified any](
 			return none, false
 		}
 		if keyword := globalKeyword(substituted); keyword != "" {
-			return style.Value[Specified]{Keyword: rules.KeywordNamed(keyword)}, true
+			return rules.Value[Specified]{Keyword: rules.KeywordNamed(keyword)}, true
 		}
 		if urlTainted(substituted, false) {
 			return none, false
@@ -93,10 +92,10 @@ func lateOf[Specified any](
 			specified, ok = readBy(grammar, read, literalRandoms(substituted))
 		}
 
-		return style.Value[Specified]{Specified: specified}, ok
+		return rules.Value[Specified]{Specified: specified}, ok
 	}
 
-	return &style.Late[Specified]{For: settle}
+	return &rules.Late[Specified]{For: settle}
 }
 
 // readBy is what read gives of v, false where grammar refuses it.
@@ -117,7 +116,7 @@ func readBy[Specified any](
 // replaced by what it stands for on el, at any depth; false where one stands
 // for nothing. A value that is one such function is what it stands for,
 // nothing copied.
-func replaceVariables(el style.Element, v []Component) ([]Component, bool) {
+func replaceVariables(el rules.Element, v []Component) ([]Component, bool) {
 	if !hasVar(v) {
 		return v, true
 	}
@@ -155,7 +154,7 @@ func replaceVariables(el style.Element, v []Component) ([]Component, bool) {
 // (replaceSiblings);
 // else the fallback with its own functions replaced; false when it has
 // neither.
-func replacedValue(el style.Element, c Component) ([]Component, bool) {
+func replacedValue(el rules.Element, c Component) ([]Component, bool) {
 	switch {
 	case isFn(c, "attr"):
 		return attributeValue(el, c)
@@ -213,7 +212,7 @@ type answer struct {
 }
 
 // customOf is el's answer for the custom property name.
-func customOf(el style.Element, name string) answer {
+func customOf(el rules.Element, name string) answer {
 	if own, reads := el.(customReader); reads {
 		custom, set := own.settledCustom(name)
 		if !set {
@@ -230,7 +229,7 @@ func customOf(el style.Element, name string) answer {
 }
 
 // environmentOf is el's answer for the environment variable name.
-func environmentOf(el style.Element, name string) answer {
+func environmentOf(el rules.Element, name string) answer {
 	kept, has := el.Environment(name)
 	value, ours := tokensKept(kept)
 
@@ -284,7 +283,7 @@ func attrArgs(c Component) (string, Component, []Component, bool) {
 // number the kind names; else the fallback, with its own functions
 // replaced; else the empty string where a string was asked. What an
 // attribute gives is tainted, so no address is built from it.
-func attributeValue(el style.Element, c Component) ([]Component, bool) {
+func attributeValue(el rules.Element, c Component) ([]Component, bool) {
 	name, kind, fallback, ok := attrArgs(c)
 	if !ok {
 		return nil, false
@@ -346,7 +345,7 @@ func attributeIn(text string, kind Component) ([]Component, bool) {
 // with each bare sibling function replaced by what it stands for on el, at
 // any depth; nothing else of it is replaced, as the token path works out the
 // element maths of a substituted value alone (elementMath).
-func replaceSiblings(el style.Element, v []Component) []Component {
+func replaceSiblings(el rules.Element, v []Component) []Component {
 	out := make([]Component, 0, len(v))
 	for _, c := range v {
 		switch {
@@ -365,7 +364,7 @@ func replaceSiblings(el style.Element, v []Component) []Component {
 
 // siblingValue is the number sibling-index() or sibling-count() c stands
 // for on el, tainted as c is.
-func siblingValue(el style.Element, c Component) []Component {
+func siblingValue(el rules.Element, c Component) []Component {
 	index, count := el.SiblingPlace()
 	n := index
 	if isFn(c, fnSiblingCount) {

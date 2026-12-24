@@ -6,7 +6,6 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/rules"
-	"github.com/lantervale/ember/ui/style"
 )
 
 // engineProp is the engine's half of a longhand, as the table holds it: how a
@@ -57,7 +56,7 @@ func placing[Specified any](place func(x *ctx, s Specified)) func(x *ctx, specif
 // settlesTo opens a late value of a Specified on the element: the value it
 // settles to, or the keyword of the cascade; false where it is invalid.
 func settlesTo[Specified any](x *ctx, late any) (any, rules.Keyword, bool) {
-	ours, isOurs := late.(*style.Late[Specified])
+	ours, isOurs := late.(*rules.Late[Specified])
 	if !isOurs {
 		panic(fmt.Sprintf("css: a %T settled on a longhand reading %T", late, *new(Specified)))
 	}
