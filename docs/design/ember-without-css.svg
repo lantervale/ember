@@ -41,7 +41,7 @@
 <defs><marker id="pkg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect class="bg" width="760" height="1320"/>
 <text class="ink" x="24" y="28" font-size="15" font-weight="600">After the move, html and css sit beside the engine and nothing below imports them</text>
-<text class="small quiet" x="24" y="46">Below, each box is marked by its pull requests, on main 8377d327, 24 December, 02:56</text>
+<text class="small quiet" x="24" y="46">Below, each box is marked by its pull requests, on main c2159123, 24 December, 06:31</text>
 <text class="name quiet" x="24" y="64">The plan, phase by phase</text>
 <rect class="done" x="24.0" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="57.0" y="90" text-anchor="middle">0</text>
@@ -91,7 +91,7 @@
 <text class="name ink" x="273" y="178" text-anchor="middle">ui</text>
 <rect class="warn" x="24" y="228" width="498" height="60" rx="8"/>
 <text class="name ink" x="273" y="252" text-anchor="middle">ui/css</text>
-<text class="small ink" x="273" y="272" text-anchor="middle">language + style engine + animation engine, 48,000 lines</text>
+<text class="small ink" x="273" y="272" text-anchor="middle">language + style engine + animation engine, 53,000 lines</text>
 <rect class="plain" x="24" y="320" width="498" height="44" rx="8"/>
 <text class="name ink" x="273" y="346" text-anchor="middle">ember/internal: dom, computed style</text>
 <text class="small quiet" x="546" y="246" text-anchor="start">Every program that draws</text>
