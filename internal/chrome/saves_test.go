@@ -91,7 +91,7 @@ func TestAGzippedBuildRunsAsServed(t *testing.T) {
 	srv := servePackage(t, "./internal/chrome/testdata/saves")
 	b, err := chrome.Launch(320, 200, 1)
 	if err != nil {
-		t.Skipf("no Chrome to drive: %v", err)
+		t.Fatalf("no Chrome to drive: %v", err)
 	}
 	defer b.Close()
 	if err = b.Navigate(srv.URL + "/index.html?wasm=main.wasm.gz"); err != nil {
@@ -110,7 +110,7 @@ func TestSavesStayInTheBrowserAcrossVisits(t *testing.T) {
 	srv := servePackage(t, "./internal/chrome/testdata/saves")
 	b, err := chrome.Launch(320, 200, 1)
 	if err != nil {
-		t.Skipf("no Chrome to drive: %v", err)
+		t.Fatalf("no Chrome to drive: %v", err)
 	}
 	defer b.Close()
 	for want := 1; want <= 2; want++ {
@@ -133,7 +133,7 @@ func TestAPanicShowsOverThePage(t *testing.T) {
 	srv := servePackage(t, "./internal/chrome/testdata/saves")
 	b, err := chrome.Launch(320, 200, 1)
 	if err != nil {
-		t.Skipf("no Chrome to drive: %v", err)
+		t.Fatalf("no Chrome to drive: %v", err)
 	}
 	defer b.Close()
 	if err = b.Navigate(srv.URL + "/index.html?EMBER_PANIC=1"); err != nil {

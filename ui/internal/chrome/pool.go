@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	browser "github.com/lantervale/ember/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/shard"
 )
 
@@ -69,7 +70,7 @@ var errNoSlot = errors.New("chrome: every Chrome slot is taken")
 // seeming to hang. The browser is checked first: a refused one waits for no slot
 // and leaves no folder behind.
 func lockChrome() (func(), error) {
-	_ = checkedBrowser()
+	_ = browser.Checked()
 
 	return takeSlot(true)
 }
