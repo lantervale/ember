@@ -286,7 +286,7 @@ func fileDialogOwnWindowLook() []rule {
 			style.MaxWidth(style.NoLimit),
 			style.MaxHeight(style.NoLimit),
 			style.Margin(style.Px(0)),
-			style.Border(style.Px(0), style.BorderNone, style.CurrentColor),
+			style.Border(style.BorderMedium, style.BorderNone, style.CurrentColor),
 			style.BorderRadius(style.Px(0)),
 			style.BoxShadow(style.NoShadow),
 		),
