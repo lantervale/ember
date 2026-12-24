@@ -53,6 +53,8 @@ var resizes = map[string]computed.Resize{
 	"auto": computed.ResizeBoth,
 }
 
+var _ = writes("resize", func(s *computed.Computed) string { return resizeDeclared(s.Resize) }, always)
+
 // resizeDeclared writes a resize as declared: both, not the auto that is the same.
 func resizeDeclared(resize computed.Resize) string {
 	if resize == computed.ResizeBoth {

@@ -3,7 +3,11 @@ package css_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/style"
 )
 
@@ -131,5 +135,24 @@ func TestEveryAppearanceHasAName(t *testing.T) {
 		if _, tried := declarations["appearance: "+name]; !tried {
 			t.Errorf("no typed appearance is held to %q", name)
 		}
+	}
+}
+
+// Chrome computes them so (TestChromeComputesTheResizeOfATextareaAsBoth).
+func TestAResizeIsReadAsItIsWrittenAndAutoAsBoth(t *testing.T) {
+	t.Parallel()
+
+	for declared, want := range map[string]string{
+		"none":       "none",
+		"auto":       "both",
+		"both":       "both",
+		"horizontal": "horizontal",
+		"block":      "block",
+		"inherit":    "none",
+	} {
+		sheet, warns := css.Parse("item", "p { resize: "+declared+"; }")
+
+		require.Empty(t, warns)
+		assert.Equal(t, want, computedUnder(sheet, "resize"), declared)
 	}
 }
