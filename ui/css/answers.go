@@ -25,6 +25,8 @@ func (x *ctx) parentCustom(name string) (computed.Custom, bool) {
 
 func (x *ctx) isRoot() bool { return x.root }
 
+func (x *ctx) dark() bool { return x.c.Dark }
+
 func (x *ctx) registration(name string) *registration {
 	return x.env.props.get(name)
 }

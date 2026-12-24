@@ -243,7 +243,7 @@ func (r reader) call(c Component) ([]Component, bool) {
 		r.readFont(v)
 		// a typed result works out its random()s, keyed to the function
 		v = r.elementMath(v, f.name+" result")
-		text, typed := r.on.typed(f.returns, v)
+		text, typed := r.typed(f.returns, v)
 		if !typed {
 			return nil, false
 		}
@@ -285,7 +285,7 @@ func (r reader) argument(fn string, prm funcParam, arg []Component, given bool) 
 	r.readFont(v)
 	// a typed parameter works out its random()s, keyed to the function
 	v = r.elementMath(v, fn+" "+prm.name)
-	text, typed := r.on.typed(prm.syntax, v)
+	text, typed := r.typed(prm.syntax, v)
 	if !typed {
 		return nil
 	}
@@ -329,7 +329,7 @@ func (r reader) typedLocal(fn *customFunction, name string, v []Component) ([]Co
 			continue
 		}
 		v = r.elementMath(v, fn.name+" "+name)
-		text, typed := r.on.typed(prm.syntax, v)
+		text, typed := r.typed(prm.syntax, v)
 		if !typed {
 			return nil, false
 		}
