@@ -24,11 +24,11 @@ func separatorLook() []rule {
 		),
 		// An hr doesn't stretch across a flex line, in Chrome as in ui: a vertical one is a line
 		// tall.
-		on(vertical,
-			"width: 1px",
-			"height: 1em",
-			"margin: 0 4px",
-			"flex-shrink: 0",
+		typed(vertical,
+			style.Width(style.Px(1)),
+			style.Height(style.Em(1)),
+			style.MarginXY(style.Px(4), style.Px(0)),
+			style.FlexShrink(0),
 		),
 		typed(vertical.Class("kit-divider"),
 			style.Margin(style.Px(0)),

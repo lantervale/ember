@@ -83,9 +83,9 @@ func tableRowsLook() []rule {
 	selected := row.Attr(selector.Attr("aria-selected").Equals("true"))
 
 	return []rule{
-		on(well.Descendant(cell),
-			"padding: 4px 8px",
-			"white-space: nowrap",
+		typed(well.Descendant(cell),
+			style.PaddingXY(style.Px(8), style.Px(4)),
+			style.WhiteSpace(style.WhiteSpaceNoWrap),
 		),
 		typed(well.Descendant(title.Class("kit-right")),
 			style.TextAlign(style.TextAlignRight),

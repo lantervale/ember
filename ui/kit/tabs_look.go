@@ -13,10 +13,10 @@ func tabsLook() []rule {
 	item := selector.Class("kit-choice-item")
 
 	return []rule{
-		on(selector.Class("kit-tabs"),
-			"display: flex",
-			"flex-direction: column",
-			"gap: 16px",
+		typed(selector.Class("kit-tabs"),
+			style.Display(style.DisplayFlex),
+			style.FlexDirection(style.FlexColumn),
+			style.Gap(style.Px(16)),
 		),
 		typed(selector.Class("kit-tab-bar-row"),
 			style.Display(style.DisplayFlex),
