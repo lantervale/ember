@@ -11,6 +11,11 @@
 //
 // prints instead which half of the package each test file belongs to: the
 // language's, the engine's, or both.
+//
+//	go run ./tools/cssmap -contract
+//
+// prints instead what the language takes of the engine: the names of
+// decision 0301's contract, and those that must reach zero before the cut.
 package main
 
 import (
@@ -44,6 +49,7 @@ func run(args []string, out, complaints io.Writer) error {
 	write := flags.Bool("w", false, "write the page; without it, print it")
 	others := flags.String("users", "", "other modules that use ui/css, as name=folder, apart by commas")
 	halves := flags.Bool("tests", false, "print which half of the package each test file belongs to, and nothing else")
+	border := flags.Bool("contract", false, "print what the language takes of the engine, the contract apart")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -57,6 +63,11 @@ func run(args []string, out, complaints io.Writer) error {
 	}
 	if *halves {
 		return printHalves(study, out, complaints)
+	}
+	if *border {
+		_, err = io.WriteString(out, contractTable(study))
+
+		return err
 	}
 
 	users, err := usersOf(*others)

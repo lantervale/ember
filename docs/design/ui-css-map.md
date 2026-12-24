@@ -69,6 +69,23 @@ Each time a declaration names one of another home. A constant is left out here a
 
 <!-- end -->
 
+## What the language takes of the engine
+
+The names of the engine that the language's declarations use, constants left out as above. Decision 0301 keeps some after the cut, the contract between the two halves: the questions a value asks of its element, one element read back, the plugs and what they answer. The list is `tools/cssmap/contract.go`, held to the record by a test, so a name joins it only with the record. The second row is the one that must reach zero before the cut; `go run ./tools/cssmap -contract` prints this table alone.
+
+<!-- cssmap: contract -->
+
+| Names of the engine the language uses | Names | Uses | The most used first |
+|---|---|---|---|
+| The contract of 0301 | 24 | 41 | `answers`, `elementRead.units`, `elementRead`, `elementRead.style`, `fontDeclarations`, `fontReads`, `inspectedElement`, `inspectedElement.ownInitial` and 16 more |
+| **To reach zero before the cut** | 59 | 200 | `shorthands`, `knownProperties`, `colourExpr`, `Warning`, `specifiedColour`, `logical`, `specifiedShadow`, `specifiedTrack` and 51 more |
+
+To move, by declaring file: `propertytables`: `shorthands` (35), `knownProperties` (14), `logical` (6), `flowShorthands` (4), `longhandsOf` (3), `flowOf` (2), `orderIndex` (2), `physical` (2), `flow` (1), `order` (1); `familyvalues`: `specifiedShadow` (6), `specifiedTrack` (6), `specifiedLayerSize` (5), `specifiedTry` (4), `specifiedAxisPosition` (3), `specifiedCounter` (3), `specifiedTrackRepeat` (3), `specifiedArea` (2), `specifiedContent` (2), `specifiedContentPart` (2), `specifiedFilter` (2), `specifiedFontStyle` (2), `specifiedIndent` (2), `specifiedTemplate` (2), `specifiedTransformOp` (2), `specifiedVertical` (2), `areaWord` (1), `specifiedAnimationName` (1), `specifiedImageSlice` (1), `specifiedImageWidth` (1), `specifiedRotation` (1), `specifiedScaling` (1), `specifiedTranslation` (1); `colourexpr`: `colourExpr` (13), `functionExpr` (5), `plainExpr` (5), `colourEnv` (3), `currentExpr` (3), `elementUnits` (3), `channelExpr` (2), `contrastExpr` (2), `lightDarkExpr` (2), `mixExpr` (2), `systemExpr` (2), `alphaExpr` (1), `layersExpr` (1); `warning`: `Warning` (10); `colourvalue`: `specifiedColour` (7); `colourfamily`: `sRGBOf` (2), `sideOfScheme` (1); `cycles`: `reader.cycle` (2), `reader.unitCycles` (1); `randomnumber`: `randomBase` (2), `elementKey` (1); `sheetof`: `notTaken` (1), `takenBy` (1); `custommove`: `customMove` (1); `measures`: `snappedTo` (1); `positiontry`: `tryLonghands` (1).
+
+Of the contract, declared nowhere in `ui/css` today: `imageWriterPlug`.
+
+<!-- end -->
+
 ## Each file
 
 *Leaves it* counts the declarations that go to another home than the file's: those that hold a token in a file of the engine, and the few 0299 names. *What stops the rest* tells, for those that stay, the types whose methods would part from them, the files they name in a home theirs may not import, and the internal packages a home outside `ui` cannot.

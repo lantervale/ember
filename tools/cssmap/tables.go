@@ -18,6 +18,7 @@ func tables(s *cut.Study, users map[string][]string) map[string]string {
 		"homes":    homesTable(s),
 		"unplaced": unplacedTable(s),
 		"edges":    edgesTable(s),
+		"contract": contractTable(s),
 		"files":    filesTable(s),
 		"rows":     rowsTable(s),
 		"flags":    flagsTable(s),
