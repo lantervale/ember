@@ -59,11 +59,14 @@ func TestATableSaysItsOwnBorder(t *testing.T) {
 		attributes []string
 		want       map[string]string
 	}{
-		"no border":                {nil, map[string]string{}},
-		"a border with no width":   {[]string{"border", ""}, together(fourSides("width", "1px"), outset)},
-		"a border of 0":            {[]string{"border", "0"}, fourSides("width", "0px")},
-		"a wide one":               {[]string{"border", "12px"}, together(fourSides("width", "12px"), outset)},
-		"a coloured one":           {[]string{"border", "2", "bordercolor", "red"}, together(fourSides("width", "2px"), solid, red)},
+		"no border":              {nil, map[string]string{}},
+		"a border with no width": {[]string{"border", ""}, together(fourSides("width", "1px"), outset)},
+		"a border of 0":          {[]string{"border", "0"}, fourSides("width", "0px")},
+		"a wide one":             {[]string{"border", "12px"}, together(fourSides("width", "12px"), outset)},
+		"a coloured one": {
+			[]string{"border", "2", "bordercolor", "red"},
+			together(fourSides("width", "2px"), solid, red),
+		},
 		"one of no colour":         {[]string{"border", "2", "bordercolor", ""}, together(fourSides("width", "2px"), solid)},
 		"a frame":                  {[]string{"frame", "ABOVE"}, together(fourSides("width", "1px"), above)},
 		"a frame of no word":       {[]string{"frame", "round"}, map[string]string{}},
@@ -108,10 +111,13 @@ func TestATableSaysTheBordersOfItsCells(t *testing.T) {
 		attributes []string
 		want       map[string]string
 	}{
-		"no border":             {nil, map[string]string{}},
-		"a border":              {[]string{"border", ""}, together(thin, fourSides("style", "inset"), inherited)},
-		"a border of 0":         {[]string{"border", "0"}, map[string]string{}},
-		"a coloured one":        {[]string{"border", "9", "bordercolor", "x"}, together(thin, fourSides("style", "solid"), inherited)},
+		"no border":     {nil, map[string]string{}},
+		"a border":      {[]string{"border", ""}, together(thin, fourSides("style", "inset"), inherited)},
+		"a border of 0": {[]string{"border", "0"}, map[string]string{}},
+		"a coloured one": {
+			[]string{"border", "9", "bordercolor", "x"},
+			together(thin, fourSides("style", "solid"), inherited),
+		},
 		"rules everywhere":      {[]string{"rules", "all"}, together(thin, fourSides("style", "solid"), inherited)},
 		"rules between rows":    {[]string{"rules", "rows", "border", "1"}, together(rows, inherited)},
 		"rules between columns": {[]string{"rules", "cols"}, together(columns, inherited)},
