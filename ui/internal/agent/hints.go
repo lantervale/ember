@@ -18,7 +18,8 @@ const (
 // groups forHTML are. Their order counts: of two that set one property, the later
 // wins.
 func Hints() []rules.Hint {
-	groups := []string{"thead", "tbody", "tfoot", "tr"}
+	rowGroups := []string{"thead", "tbody", "tfoot"}
+	groups := slices.Concat(rowGroups, []string{"tr"})
 	columns := []string{"col", "colgroup"}
 	cells := []string{"td", "th"}
 	rows := slices.Concat(groups, columns, cells)
@@ -35,33 +36,73 @@ func Hints() []rules.Hint {
 	above, below := style.MarginTop[style.Size], style.MarginBottom[style.Size]
 
 	return []rules.Hint{
-		{Elements: filled, Attribute: "bgcolor", Declares: backgroundOf},
-		{Elements: filled, Attribute: "background", Declares: pictureOf},
-		{Elements: []string{"body"}, Attribute: "text", Declares: textColourOf},
-		{Elements: []string{"font"}, Attribute: "color", Declares: textColourOf},
-		{Elements: pictures, Attribute: widthAttribute, OfSource: true, Declares: sized(dimension, width)},
-		{Elements: pictures, Attribute: heightAttribute, OfSource: true, Declares: sized(dimension, height)},
-		{Elements: pictures, Attribute: "hspace", Declares: sized(dimension, left, right)},
-		{Elements: pictures, Attribute: "vspace", Declares: sized(dimension, above, below)},
-		{Elements: frames, Attribute: widthAttribute, Declares: sized(dimension, width)},
-		{Elements: frames, Attribute: heightAttribute, Declares: sized(dimension, height)},
-		{Elements: drawings, Attribute: widthAttribute, Declares: sized(svgLength, width)},
-		{Elements: drawings, Attribute: heightAttribute, Declares: sized(svgLength, height)},
-		{Elements: tables, Attribute: widthAttribute, Declares: sized(tableDimension, width)},
-		{Elements: tables, Attribute: heightAttribute, Declares: sized(tableDimension, height)},
-		{Elements: columns, Attribute: widthAttribute, Declares: sized(tableDimension, width)},
-		{Elements: []string{"tr"}, Attribute: heightAttribute, Declares: sized(tableDimension, height)},
-		{Elements: []string{"hr"}, Attribute: widthAttribute, Declares: sized(lineWidth, width)},
-		{Elements: pictures, Attribute: alignAttribute, Declares: pictureAlignOf},
-		{Elements: frames, Attribute: alignAttribute, Declares: pictureAlignOf},
-		{Elements: table, Attribute: alignAttribute, Declares: tableAlignOf},
-		{Elements: rows, Attribute: alignAttribute, Declares: linesOf},
-		{Elements: rows, Attribute: "valign", Declares: cellPlaceOf},
-		{Elements: cells, Attribute: "nowrap", Declares: unwrapped},
-		{Elements: blocks, Attribute: alignAttribute, Declares: linesOf},
-		{Elements: []string{"hr"}, Attribute: alignAttribute, Declares: lineAlignOf},
-		{Elements: []string{"br"}, Attribute: "clear", Declares: clearedOf},
+		valued(filled, "bgcolor", backgroundOf),
+		valued(filled, "background", pictureOf),
+		valued([]string{"body"}, "text", textColourOf),
+		valued([]string{"font"}, "color", textColourOf),
+		ofSource(valued(pictures, widthAttribute, sized(dimension, width))),
+		ofSource(valued(pictures, heightAttribute, sized(dimension, height))),
+		valued(pictures, "hspace", sized(dimension, left, right)),
+		valued(pictures, "vspace", sized(dimension, above, below)),
+		valued(frames, widthAttribute, sized(dimension, width)),
+		valued(frames, heightAttribute, sized(dimension, height)),
+		valued(drawings, widthAttribute, sized(svgLength, width)),
+		valued(drawings, heightAttribute, sized(svgLength, height)),
+		valued(tables, widthAttribute, sized(tableDimension, width)),
+		valued(tables, heightAttribute, sized(tableDimension, height)),
+		valued(columns, widthAttribute, sized(tableDimension, width)),
+		valued([]string{"tr"}, heightAttribute, sized(tableDimension, height)),
+		valued([]string{"hr"}, widthAttribute, sized(lineWidth, width)),
+		valued(pictures, alignAttribute, pictureAlignOf),
+		valued(frames, alignAttribute, pictureAlignOf),
+		valued(table, alignAttribute, tableAlignOf),
+		valued(rows, alignAttribute, linesOf),
+		valued(rows, "valign", cellPlaceOf),
+		valued(cells, "nowrap", unwrapped),
+		valued(blocks, alignAttribute, linesOf),
+		valued([]string{"hr"}, alignAttribute, lineAlignOf),
+		valued([]string{"br"}, "clear", clearedOf),
+		valued(table, "cellspacing", cellSpacingOf),
+		{
+			Elements:   table,
+			Attributes: []string{borderAttribute, borderColorAttribute, frameAttribute, rulesAttribute},
+			Declares:   tableBordersOf,
+		},
+		ofTable(valued(rowGroups, rulesAttribute, rowGroupLinesOf)),
+		ofTable(valued([]string{"colgroup"}, rulesAttribute, columnGroupLinesOf)),
+		ofTable(valued(cells, "cellpadding", cellPaddingOf)),
+		{
+			Elements:   cells,
+			From:       rules.TableAttributes,
+			Attributes: []string{borderAttribute, borderColorAttribute, rulesAttribute},
+			Declares:   cellBordersOf,
+		},
 	}
+}
+
+// valued is the hint of one attribute, by its value alone.
+func valued(elements []string, attribute string, declares func(value string) []rules.Declaration) rules.Hint {
+	return rules.Hint{
+		Elements:   elements,
+		Attributes: []string{attribute},
+		Declares: func(written []rules.Attribute) []rules.Declaration {
+			return declares(written[0].Value)
+		},
+	}
+}
+
+// ofSource is hint read from the source element a picture chose.
+func ofSource(hint rules.Hint) rules.Hint {
+	hint.From = rules.SourceAttributes
+
+	return hint
+}
+
+// ofTable is hint read from the table its elements are in.
+func ofTable(hint rules.Hint) rules.Hint {
+	hint.From = rules.TableAttributes
+
+	return hint
 }
 
 func backgroundOf(value string) []rules.Declaration {

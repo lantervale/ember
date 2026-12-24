@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -61,8 +62,8 @@ func TestAnImageOfAColourGoesWhereverAnImageGoes(t *testing.T) {
 
 	s := styleOf(d)
 
-	assert.True(t, IsFadeSource(s.ListImage), s.ListImage)
-	assert.True(t, IsFadeSource(s.BorderImage.Source), s.BorderImage.Source)
+	assert.True(t, computed.IsFadeAddress(s.ListImage), s.ListImage)
+	assert.True(t, computed.IsFadeAddress(s.BorderImage.Source), s.BorderImage.Source)
 	require.Len(t, s.BackgroundLayer(0).Image.Fades, 2)
 	assert.True(t, s.BackgroundLayer(0).Image.Fades[0].Colored, "image(green) in a cross-fade is its colour")
 }

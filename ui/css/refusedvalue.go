@@ -35,6 +35,8 @@ type sizeUse struct {
 	// sizing is the other sizing keywords, and calc-size().
 	sizing   bool
 	negative bool
+	// lengthOnly refuses a percentage.
+	lengthOnly bool
 }
 
 // sizeUses are the properties of a rule written in Go that take a size.
@@ -71,6 +73,12 @@ var sizeUses = map[string]sizeUse{
 	"border-top-right-radius":    {},
 	"border-bottom-right-radius": {},
 	"border-bottom-left-radius":  {},
+
+	"border-top-width":    {lengthOnly: true},
+	"border-right-width":  {lengthOnly: true},
+	"border-bottom-width": {lengthOnly: true},
+	"border-left-width":   {lengthOnly: true},
+	"border-spacing":      {lengthOnly: true},
 }
 
 // The numbers font-weight takes.
@@ -89,7 +97,11 @@ var flexFactors = map[string]bool{
 
 // takes reports whether the property takes size.
 func (u sizeUse) takes(size specifiedLength) bool {
+	_, percent := size.Percent()
+
 	switch {
+	case percent && u.lengthOnly:
+		return false
 	case size.Sized() != nil:
 		return u.sizing
 	case size.Kind() == computed.Auto:
@@ -169,6 +181,12 @@ func refusedText(d *Declaration) string {
 		if value.Kind == values.FontSizeLength && !sizeUses[d.Name()].takes(value.Length) {
 			return sizeDeclared(value.Length)
 		}
+	case []specifiedShadow:
+		if !slices.ContainsFunc(value, refusedShadow(d.Name())) {
+			return ""
+		}
+
+		return shadowsDeclared(value)
 	case values.Weight:
 		if value.Kind == values.WeightNumber && (value.Number < minWeight || value.Number > maxWeight) {
 			return weightDeclared(value)
@@ -176,6 +194,17 @@ func refusedText(d *Declaration) string {
 	case Dim:
 		if flexFactors[d.Name()] && !countsFromZero(value) {
 			return numberDeclared(value)
+		}
+	case values.Width:
+		use, known := sizeUses[d.Name()]
+		if known && !value.Named && !use.takes(value.Length) {
+			return widthDeclared(value)
+		}
+	case values.BorderSpacing:
+		use := sizeUses[d.Name()]
+		taken := use.takes(value[0]) && use.takes(value[1])
+		if !taken {
+			return borderSpacingDeclared(value)
 		}
 	case specifiedCorner:
 		use, known := sizeUses[d.Name()]
@@ -192,4 +221,31 @@ func refusedText(d *Declaration) string {
 // passes, as the parser lets it: its sign is only known there.
 func countsFromZero(number Dim) bool {
 	return number.HasTerms() || number.Value() >= 0
+}
+
+// refusedShadow reports whether the property does not take a shadow: one whose
+// distances are not all lengths or, for a text, one inset or with a spread.
+func refusedShadow(property string) func(specifiedShadow) bool {
+	return func(shadow specifiedShadow) bool {
+		if slices.ContainsFunc(shadow.Lengths, notALength) {
+			return true
+		}
+		spreads := len(shadow.Lengths) > textShadowLengths
+
+		return property == propTextShadow && (shadow.Inset || spreads)
+	}
+}
+
+const (
+	propTextShadow = "text-shadow"
+	// textShadowLengths is how many distances a text's shadow has at most:
+	// across, down and its blur.
+	textShadowLengths = 3
+)
+
+// notALength reports whether size is a keyword or a percentage, or holds one.
+func notALength(size specifiedLength) bool {
+	_, percent := size.Percent()
+
+	return percent || size.Keyword() || size.Sized() != nil || size.Kind() == computed.Auto
 }

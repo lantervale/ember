@@ -4,21 +4,18 @@ import "github.com/lantervale/ember/color"
 
 // Fade is one picture of a cross-fade(): a picture by its address, a
 // gradient or a colour, and its share of the whole, 0 to 1, Shared when
-// written.
+// written. The composed picture of a list of them is named by FadeAddress.
 type Fade struct {
 	Source   string
 	Gradient *Gradient
-	// Text is a gradient's, as computed, which names it in the
-	// cross-fade's own address.
-	Text    string
-	Color   color.Color
-	Colored bool
-	Share   float32
-	Shared  bool
+	Color    color.Color
+	Colored  bool
+	Share    float32
+	Shared   bool
 }
 
 func (f *Fade) equal(o *Fade) bool {
-	return f.Source == o.Source && f.Gradient.equal(o.Gradient) && f.Text == o.Text && f.Color == o.Color &&
+	return f.Source == o.Source && f.Gradient.equal(o.Gradient) && f.Color == o.Color &&
 		f.Colored == o.Colored && f.Share == o.Share && f.Shared == o.Shared
 }
 

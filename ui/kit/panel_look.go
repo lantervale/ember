@@ -32,8 +32,12 @@ func panelLook() []rule {
 			"background-color: var(--hover-color)",
 			"border: 2px solid var(--accent-color)",
 		),
-		on(panel.Class("kit-glow"),
-			"box-shadow: 0 0 12px 4px rgba(0, 0, 0, 0.45)",
+		typed(panel.Class("kit-glow"),
+			style.BoxShadow(style.Shadow{
+				Blur:   style.Px(12),
+				Spread: style.Px(4),
+				Color:  style.RGBA(0, 0, 0, 0.45),
+			}),
 		),
 
 		on(card,
