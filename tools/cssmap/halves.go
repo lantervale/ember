@@ -31,7 +31,8 @@ func printHalves(s *cut.Study, out, complaints io.Writer) error {
 		return err
 	}
 	if tests.Unread > 0 {
-		if _, err = fmt.Fprintf(complaints, "warning: the type checker refused %d things of the tests\n", tests.Unread); err != nil {
+		_, err = fmt.Fprintf(complaints, "warning: the type checker refused %d things of the tests\n", tests.Unread)
+		if err != nil {
 			return err
 		}
 	}
@@ -48,7 +49,7 @@ func halvesText(files []cut.TestFile) string {
 		of := slices.DeleteFunc(slices.Clone(files), func(f cut.TestFile) bool { return f.Half != told.half })
 		tests := 0
 		for i := range of {
-			tests += of[i].Count()
+			tests += len(of[i].Halves)
 		}
 		row(counts, string(told.half), strconv.Itoa(len(of)), strconv.Itoa(tests))
 
@@ -102,7 +103,7 @@ func bothTable(files []cut.TestFile) string {
 	b := table("File", "Tests of both", "What they name of the engine")
 	for i := range files {
 		f := &files[i]
-		tests := fmt.Sprintf("%d of %d", f.Tests[cut.OfBoth], f.Count())
+		tests := fmt.Sprintf("%d of %d", f.Count(cut.OfBoth), len(f.Halves))
 		row(b, "`"+strings.TrimSuffix(f.Name, "_test.go")+"`", tests, some(f.Private))
 	}
 

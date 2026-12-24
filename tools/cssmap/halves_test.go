@@ -10,17 +10,21 @@ import (
 
 func TestTheHalvesOfTheTestsAreTold(t *testing.T) {
 	files := []cut.TestFile{
-		{Name: "parse_test.go", Half: cut.OfLanguage, Tests: map[cut.Half]int{cut.OfLanguage: 3}},
+		{
+			Name:   "parse_test.go",
+			Half:   cut.OfLanguage,
+			Halves: []cut.Half{cut.OfLanguage, cut.OfLanguage, cut.OfLanguage},
+		},
 		{
 			Name:    "align_internal_test.go",
 			Half:    cut.OfBoth,
-			Tests:   map[cut.Half]int{cut.OfBoth: 2, cut.OfLanguage: 1},
+			Halves:  []cut.Half{cut.OfBoth, cut.OfLanguage, cut.OfBoth},
 			Private: []string{"ctx", "describe"},
 		},
 		{
 			Name:    "size_internal_test.go",
 			Half:    cut.OfBoth,
-			Tests:   map[cut.Half]int{cut.OfBoth: 1},
+			Halves:  []cut.Half{cut.OfBoth},
 			Private: []string{"ctx"},
 		},
 	}

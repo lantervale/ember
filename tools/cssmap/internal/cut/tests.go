@@ -44,17 +44,16 @@ func LoadTests(dir, importPath string, pkg *Package) (*Tests, error) {
 			r.decls[name] = d
 		}
 	}
-	inside, outside, err := r.parse(dir)
-	if err != nil {
+	if err := r.parse(dir); err != nil {
 		return nil, err
 	}
 
 	r.importer = importer.ForCompiler(r.files, "source", nil)
 	r.path = importPath
-	r.pkg = r.check(importPath, inside)
-	r.check(importPath+"_test", outside)
+	r.pkg = r.check(importPath, r.inside)
+	r.check(importPath+"_test", r.outside)
 
-	for _, f := range slices.Concat(inside, outside) {
+	for _, f := range slices.Concat(r.inside, r.outside) {
 		r.cutUp(f)
 	}
 	for _, p := range r.pieces {
@@ -71,6 +70,8 @@ type testReader struct {
 	files    *token.FileSet
 	info     *types.Info
 	importer types.Importer
+	// inside is the package with the tests inside it, outside the tests outside.
+	inside, outside []*ast.File
 	// path is where pkg is, the package with the tests inside it.
 	path string
 	pkg  *types.Package
@@ -91,29 +92,28 @@ type piece struct {
 	node ast.Node
 }
 
-// parse gives the package with the tests inside it, and the tests outside it.
-func (r *testReader) parse(dir string) (inside, outside []*ast.File, err error) {
+func (r *testReader) parse(dir string) error {
 	paths, err := filepath.Glob(filepath.Join(dir, "*.go"))
 	if err != nil {
-		return nil, nil, err
+		return err
 	}
 
 	for _, path := range paths {
 		f, wrong := parser.ParseFile(r.files, path, nil, parser.SkipObjectResolution)
 		if wrong != nil {
-			return nil, nil, wrong
+			return wrong
 		}
 		if strings.HasSuffix(path, "_test.go") {
 			r.read.Files = append(r.read.Files, filepath.Base(path))
 		}
 		if strings.HasSuffix(f.Name.Name, "_test") {
-			outside = append(outside, f)
+			r.outside = append(r.outside, f)
 			continue
 		}
-		inside = append(inside, f)
+		r.inside = append(r.inside, f)
 	}
 
-	return inside, outside, nil
+	return nil
 }
 
 // check types files and goes on past what it refuses: the tests of every system
@@ -154,7 +154,11 @@ func (r *testReader) cutUp(f *ast.File) {
 			r.note(p, function.Name)
 			continue
 		}
-		for _, s := range d.(*ast.GenDecl).Specs { //nolint:forcetypeassert // the one other kind there is
+		general, ok := d.(*ast.GenDecl)
+		if !ok {
+			continue
+		}
+		for _, s := range general.Specs {
 			switch s := s.(type) {
 			case *ast.TypeSpec:
 				r.note(&piece{file: file, node: s}, s.Name)

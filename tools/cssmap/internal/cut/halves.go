@@ -29,18 +29,20 @@ const (
 type TestFile struct {
 	Name string
 	Half Half
-	// Tests counts its tests by half.
-	Tests map[Half]int
+	// Halves are those of its tests, in their order.
+	Halves []Half
 	// Language and Private are what its tests of both halves name: of the
 	// language, and of what the rest keeps private.
 	Language, Private []string
 }
 
-// Count is how many tests f holds.
-func (f *TestFile) Count() int {
+// Count is how many of its tests are of half.
+func (f *TestFile) Count(half Half) int {
 	count := 0
-	for _, n := range f.Tests {
-		count += n
+	for _, h := range f.Halves {
+		if h == half {
+			count++
+		}
 	}
 
 	return count
@@ -48,11 +50,11 @@ func (f *TestFile) Count() int {
 
 // Half is the one t can live in.
 func (s *Study) Half(t *Test) Half {
-	language, private := s.sides(t)
+	named := s.sides(t)
 	switch {
-	case len(language) > 0 && len(private) > 0:
+	case len(named.language) > 0 && len(named.private) > 0:
 		return OfBoth
-	case len(language) > 0:
+	case len(named.language) > 0:
 		return OfLanguage
 	case slices.ContainsFunc(t.Names, func(d *Decl) bool { return !d.Constant }):
 		return OfEngine
@@ -61,20 +63,26 @@ func (s *Study) Half(t *Test) Half {
 	}
 }
 
-// sides are what t names of the language, and what it names that the rest keeps
-// private. Each half can have its own constants.
-func (s *Study) sides(t *Test) (language, private []string) {
+// sides are the names a test makes the two halves meet by: those of the
+// language, and those the rest keeps private.
+type sides struct {
+	language, private []string
+}
+
+// sides are those of t. Each half can have its own constants.
+func (s *Study) sides(t *Test) sides {
+	var named sides
 	for _, d := range t.Names {
 		switch {
 		case d.Constant:
 		case s.Plan.Of(d) == s.Plan.Language:
-			language = append(language, d.Name)
+			named.language = append(named.language, d.Name)
 		case !exported(d):
-			private = append(private, d.Name)
+			named.private = append(named.private, d.Name)
 		}
 	}
 
-	return language, private
+	return named
 }
 
 // exported reports whether another package can name d.
@@ -99,35 +107,35 @@ func (s *Study) TestFiles(tests *Tests) []TestFile {
 }
 
 func (s *Study) testFile(name string, tests *Tests) TestFile {
-	f := TestFile{Name: name, Tests: map[Half]int{}}
+	f := TestFile{Name: name}
 	for i := range tests.All {
 		t := &tests.All[i]
 		if t.File != name {
 			continue
 		}
 		half := s.Half(t)
-		f.Tests[half]++
+		f.Halves = append(f.Halves, half)
 		if half == OfBoth {
-			language, private := s.sides(t)
-			f.Language = union(f.Language, language)
-			f.Private = union(f.Private, private)
+			named := s.sides(t)
+			f.Language = union(f.Language, named.language)
+			f.Private = union(f.Private, named.private)
 		}
 	}
-	f.Half = halfOf(f.Tests)
+	f.Half = halfOf(&f)
 
 	return f
 }
 
-// halfOf is the half of a file with these tests.
-func halfOf(tests map[Half]int) Half {
+// halfOf is the half of f, by those of its tests.
+func halfOf(f *TestFile) Half {
 	switch {
-	case tests[OfBoth] > 0:
+	case f.Count(OfBoth) > 0:
 		return OfBoth
-	case tests[OfEngine] > 0 && tests[OfLanguage] > 0:
+	case f.Count(OfEngine) > 0 && f.Count(OfLanguage) > 0:
 		return OfParts
-	case tests[OfEngine] > 0:
+	case f.Count(OfEngine) > 0:
 		return OfEngine
-	case tests[OfLanguage] > 0:
+	case f.Count(OfLanguage) > 0:
 		return OfLanguage
 	default:
 		return OfEither

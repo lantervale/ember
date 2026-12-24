@@ -53,8 +53,8 @@ func TestAFileIsOfTheHalvesOfItsTests(t *testing.T) {
 
 	both := files["halves_test.go"]
 	assert.Equal(t, cut.OfBoth, both.Half)
-	assert.Equal(t, 7, both.Count())
-	assert.Equal(t, 1, both.Tests[cut.OfBoth])
+	assert.Len(t, both.Halves, 7)
+	assert.Equal(t, 1, both.Count(cut.OfBoth))
 	assert.Equal(t, []string{"ctx"}, both.Private)
 	assert.Contains(t, both.Language, "Token")
 	assert.NotContains(t, both.Language, "kwAuto", "each half can have its own constants")
