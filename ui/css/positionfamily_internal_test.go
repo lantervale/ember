@@ -7,27 +7,23 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestAnAreaIsPlacedByTheElementsFlow(t *testing.T) {
 	t.Parallel()
-	area, ok := readPositionArea(namesValue(t, "position-area: start end"))
-	require.True(t, ok)
 
-	horizontal := &ctx{c: computed.Blank()}
-	assert.Equal(t, computed.PositionArea{Set: true, X: endTrack, Y: startTrack}, horizontal.resolveArea(area))
-
-	mirrored := &ctx{c: computed.Blank(), flow: flow{rtl: true}}
-	assert.Equal(t, computed.PositionArea{Set: true, X: startTrack, Y: startTrack}, mirrored.resolveArea(area))
-
-	vertical := &ctx{c: computed.Blank(), flow: flow{mode: computed.VerticalLR}}
-	assert.Equal(t, computed.PositionArea{Set: true, X: startTrack, Y: endTrack}, vertical.resolveArea(area))
+	for flow, want := range map[string]computed.PositionArea{
+		"direction: ltr":            {Set: true, X: endTrack, Y: startTrack},
+		"direction: rtl":            {Set: true, X: startTrack, Y: startTrack},
+		"writing-mode: vertical-lr": {Set: true, X: startTrack, Y: endTrack},
+	} {
+		style := resolvedOn(t, Element{}, "position-area: start end; "+flow)
+		assert.Equal(t, want, style.Anchoring.Area, flow)
+	}
 }
 
 func TestAnAreaOfOneAxisSpansTheOther(t *testing.T) {
 	t.Parallel()
-	x := &ctx{c: computed.Blank()}
 
 	for text, want := range map[string]computed.PositionArea{
 		"none":        {},
@@ -35,10 +31,10 @@ func TestAnAreaOfOneAxisSpansTheOther(t *testing.T) {
 		"center":      {Set: true, X: centerTrack, Y: centerTrack},
 		"top left":    {Set: true, X: startTrack, Y: startTrack},
 		"center left": {Set: true, X: startTrack, Y: centerTrack},
+		"span-left":   {Set: true, X: spanStart, Y: spanAll},
 	} {
-		area, ok := readPositionArea(namesValue(t, "position-area: "+text))
-		require.True(t, ok, text)
-		assert.Equal(t, want, x.resolveArea(area), text)
+		style := resolvedOn(t, Element{}, "position-area: "+text)
+		assert.Equal(t, want, style.Anchoring.Area, text)
 	}
 
 	_, ok := readPositionArea(nil)
@@ -47,59 +43,61 @@ func TestAnAreaOfOneAxisSpansTheOther(t *testing.T) {
 
 func TestAFallbackIsTacticsOrAnArea(t *testing.T) {
 	t.Parallel()
-	tries, ok := readTryFallbacks(namesValue(t, "position-try-fallbacks: flip-block --below flip-inline, end"))
-	require.True(t, ok)
 
-	x := &ctx{c: computed.Blank(), flow: flow{rtl: true}}
+	style := resolvedOn(t, Element{},
+		"direction: rtl; position-try-fallbacks: flip-block --below flip-inline, end")
 	assert.Equal(t, []computed.PositionTry{
 		{Name: "--below", Flips: []computed.Flip{computed.FlipBlock, computed.FlipInline}},
 		{Area: computed.PositionArea{Set: true, X: startTrack, Y: endTrack}},
-	}, x.resolveFallbacks(tries))
+	}, style.Anchoring.Fallbacks)
+	assert.Nil(t, resolvedOn(t, Element{}, "position-try-fallbacks: none").Anchoring.Fallbacks)
 
-	_, err := fallbacksOf(namesValue(t, "position-try-fallbacks: flip-block")[:0])
+	_, err := fallbacksOf(nil)
 	require.Error(t, err)
 }
 
-func TestAnOverlayIsWhatTheTopLayerSays(t *testing.T) {
+func TestThePositionLonghandsAreStoredAndInheritedWhole(t *testing.T) {
 	t.Parallel()
-	node := dom.NewNamedElement("div")
-	x := &ctx{c: computed.Blank(), node: node}
+	area := computed.PositionArea{Set: true, X: endTrack, Y: startTrack}
 
-	assert.Empty(t, x.resolveOverlay(kwAuto), "a page's own overlay is lost")
-	assert.True(t, x.perNode, "the style is this element's alone")
-	assert.Empty(t, (&ctx{c: computed.Blank()}).resolveOverlay(kwAuto))
-}
+	for property, forms := range map[string]map[string]computed.Anchoring{
+		"position-area": {
+			"none":      {},
+			"start end": {Area: area},
+		},
+		"position-try-fallbacks": {
+			"none": {},
+			"--a flip-block, start end": {Fallbacks: []computed.PositionTry{
+				{Name: "--a", Flips: []computed.Flip{computed.FlipBlock}},
+				{Area: area},
+			}},
+		},
+		"position-try-order": {
+			"normal":          {},
+			"most-width":      {Order: computed.TryMostWidth},
+			"most-block-size": {Order: computed.TryMostHeight},
+		},
+		"position-visibility": {
+			"always":                   {},
+			"anchor-valid no-overflow": {Visibility: computed.AnchorValid | computed.NoOverflow},
+			"anchor-visible":           {Visibility: computed.AnchorsVisible},
+		},
+	} {
+		require.NotNil(t, languageProps[property].read, "%s is read once, at parse", property)
+		for value, want := range forms {
+			if property != "position-visibility" {
+				want.Visibility = computed.AnchorsVisible
+			}
+			style := resolvedOn(t, Element{}, property+": "+value)
 
-// What the table's entries read at parse and place on the element is what their
-// set gives, and a child inherits it whole.
-func TestAPositionPlacedIsTheValueSet(t *testing.T) {
-	t.Parallel()
-	forms := map[string][]string{
-		"position-area":          {"none", "start end", "span-left", "block-start inline-end"},
-		"position-try-fallbacks": {"none", "flip-block, --a flip-x", "top left, end"},
-		"position-try-order":     {"normal", "most-width", "most-block-size"},
-		"position-visibility":    {"always", "anchor-valid no-overflow", "anchor-visible"},
-		"overlay":                {"none", "auto"},
-	}
-
-	for name, values := range forms {
-		p := bothHalves[name]
-		require.NotNil(t, p.read, "%s is read once, at parse", name)
-		for _, value := range values {
-			written := namesValue(t, name+": "+value)
-			inFlow := flow{rtl: true}
-			set := &ctx{c: computed.Blank(), flow: inFlow}
-			p.readAndPlace(set, written)
-
-			specified, ok := p.read(written)
-			require.True(t, ok, "%s: %s", name, value)
-			placed := &ctx{c: computed.Blank(), flow: inFlow}
-			p.place(placed, specified)
-			child := computed.Blank()
-			p.inherit(child, placed.c)
-
-			assert.Equal(t, set.c, placed.c, "%s: %s", name, value)
-			assert.Equal(t, placed.c, child, "%s: %s", name, value)
+			assert.Equal(t, want, style.Anchoring, "%s: %s", property, value)
+			assert.Equal(t, want, inheriting(t, style, property).Anchoring, "%s: %s, inherited", property, value)
 		}
 	}
+}
+
+func TestAPagesOwnOverlayIsLost(t *testing.T) {
+	t.Parallel()
+
+	assert.Empty(t, resolvedOn(t, Element{}, "overlay: auto").Overlay)
 }
