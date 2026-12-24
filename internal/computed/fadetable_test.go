@@ -19,7 +19,6 @@ func fadeOfRed(share float32) Fade {
 // pictures back; pictures that differ by one field give another.
 func TestACrossFadesAddressNamesItsPicturesOnce(t *testing.T) {
 	t.Parallel()
-	t.Cleanup(func() { fades = fadeTable{entries: map[uint64][]*fadeEntry{}} })
 	list := []Fade{{Source: "a.png"}, fadeOfRed(0.5)}
 
 	address := FadeAddress(list)
@@ -43,7 +42,6 @@ func TestACrossFadesAddressNamesItsPicturesOnce(t *testing.T) {
 // are two pictures; a gradient and none are too.
 func TestGradientsOfACrossFadeAreToldApart(t *testing.T) {
 	t.Parallel()
-	t.Cleanup(func() { fades = fadeTable{entries: map[uint64][]*fadeEntry{}} })
 	gradient := func(angle float32, stops ...Stop) *Gradient {
 		return &Gradient{Kind: LinearGradient, Angle: angle, Stops: stops}
 	}
