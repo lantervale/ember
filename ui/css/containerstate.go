@@ -55,8 +55,11 @@ func (m *measures) unitsAt(a *dom.Node) *values.Units {
 			line = lh.Px
 		}
 		at := values.RelUnit(i) * values.UnitRex
-		u.Rel[at+values.UnitEx], u.Rel[at+values.UnitCh], u.Rel[at+values.UnitCap] = float64(in.Ex), float64(in.Ch), float64(in.Cap)
-		u.Rel[at+values.UnitIc], u.Rel[at+values.UnitLh] = float64(in.Ic), float64(line)
+		u.Rel[at+values.UnitEx] = float64(in.Ex)
+		u.Rel[at+values.UnitCh] = float64(in.Ch)
+		u.Rel[at+values.UnitCap] = float64(in.Cap)
+		u.Rel[at+values.UnitIc] = float64(in.Ic)
+		u.Rel[at+values.UnitLh] = float64(line)
 	}
 	w, h := m.viewport()
 	u.Rel[values.UnitVw], u.Rel[values.UnitVh] = float64(w)/100, float64(h)/100
