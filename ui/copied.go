@@ -28,18 +28,22 @@ func (d *Document) wrappingStyle(e *Node) any {
 }
 
 // copied is e as the language writes its style attribute for a copy:
-// its computed style, what its rules and style attribute declare and
-// what its parent's do.
+// its computed style, what its rules and style attribute declare and,
+// where e wraps, what its parent's do (each a cascade off the frame).
 func (d *Document) copied(e *Node, wrapping any, wraps, keepFloat bool) styletext.Copied {
-	return styletext.Copied{
+	c := styletext.Copied{
 		Element:   e,
 		Style:     dom.Data(e).Style,
 		Own:       d.declared(e),
-		Parent:    d.declared(e.Parent()),
 		Wrapping:  wrapping,
 		Wraps:     wraps,
 		KeepFloat: keepFloat,
 	}
+	if wraps {
+		c.Parent = d.declared(e.Parent())
+	}
+
+	return c
 }
 
 // declared is what n's rules and style attribute declare, none for no

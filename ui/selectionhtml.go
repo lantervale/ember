@@ -231,9 +231,12 @@ func (s *serializer) text(n *Node) {
 		to = s.end.Offset
 	}
 	shown := s.d.renderedText(n, from, to)
-	wrapped := s.wraps(n)
+	st := ""
+	if s.wraps(n) {
+		st = styletext.Current().WrappedTextStyle(s.wrapping)
+	}
+	wrapped := st != ""
 	if wrapped {
-		st := styletext.Current().WrappedTextStyle(s.wrapping)
 		s.out.WriteString(`<span style="` + escapeHTML(st, true) + `">`)
 	}
 	text := escapeHTML(shown, false)

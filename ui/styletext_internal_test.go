@@ -43,3 +43,28 @@ func TestWithoutTheLanguageSizesAndMediaAreIgnored(t *testing.T) {
 	src, _ = shownAs(t, sourced)
 	assert.Equal(t, "p400.png", src, "without: the source's media holds")
 }
+
+// Without the language a copy writes no style attribute, and no empty
+// span round a text beside the highest node. Not parallel: it takes the
+// language out and puts it back.
+func TestWithoutTheLanguageACopyWritesNoStyle(t *testing.T) {
+	plugged := styletext.Current()
+	t.Cleanup(func() { styletext.Plug(plugged) })
+
+	copy := func() string {
+		hot := Span(Class("hot"), Text("hot"))
+		p := P(Text("plain "), hot, Text(" end"))
+		d := NewDocument(CSS("body { user-select: text } .hot { color: red }"))
+		d.Body().Append(p)
+		d.Layout(geom.V2(400, 300))
+		d.Select(Position{Node: p.Children()[0], Offset: 2}, Position{Node: hot.Children()[0], Offset: 2})
+
+		return d.SelectionHTML()
+	}
+
+	assert.Contains(t, copy(), `<span style="`, "with the language: the paragraph's text styles round its own text")
+
+	styletext.Plug(nil)
+	got := copy()
+	assert.Equal(t, `ain <span class="hot">ho</span>`, got, "without: no style attribute, no span round the text")
+}
