@@ -29,3 +29,8 @@ func TestExportedOfBoth(t *testing.T) {
 func TestConstants(t *testing.T) { _ = []any{propDepth, kwAuto, Moving} }
 
 func TestSecondName(t *testing.T) { _ = ranked }
+
+func TestAPrivateField(t *testing.T) {
+	_ = Computed{}.shared
+	_ = Token{}
+}

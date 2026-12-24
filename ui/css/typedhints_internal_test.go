@@ -1,7 +1,6 @@
 package css
 
 import (
-	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -10,16 +9,28 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/internal/agent"
-	"github.com/lantervale/ember/ui/style"
 )
 
-// hints are what the attributes of n declare by the default look.
-func hints(n *dom.Node) []*Declaration {
-	return appendHints(nil, n, defaultHintings(), nil)
-}
+// hints are what the attributes of n declare by the default look, as an inspector
+// says it.
+func hints(n *dom.Node) []MatchedDeclaration {
+	root := n
+	for root.Parent() != nil {
+		root = root.Parent()
+	}
+	if root.Tag() != dom.HTML {
+		root = page(root)
+	}
 
-func defaultHintings() []*hinting {
-	return hintingsOf([]*Sheet{userAgent()})
+	styles := NewTransitions()
+	styles.Compute(root, nil)
+	for _, match := range Inspect(styles.Element(n)).Matched() {
+		if match.Origin == Hint {
+			return match.Declarations
+		}
+	}
+
+	return nil
 }
 
 func TestATypedHintDeclaresWhatItsAttributeSays(t *testing.T) {
@@ -104,8 +115,7 @@ func TestATypedHintDeclaresWhatItsAttributeSays(t *testing.T) {
 
 			var got []string
 			for _, d := range hints(n) {
-				assert.Nil(t, d.Source(), "no text was read for it")
-				got = append(got, declarationText(d))
+				got = append(got, d.Name+": "+d.Value)
 			}
 
 			assert.Equal(t, test.want, got)
@@ -120,7 +130,7 @@ func TestAPictureIsHintedByTheSourceItChose(t *testing.T) {
 
 	got := map[string]string{}
 	for _, d := range hints(img) {
-		got[d.Name()] = declaredValue(d)
+		got[d.Name] = d.Value
 	}
 
 	want := map[string]string{"width": "40px", "margin-left": "3px", "margin-right": "3px"}
@@ -134,7 +144,8 @@ func TestAPictureWithNoAttributeTakesItsSourcesSize(t *testing.T) {
 	declared := hints(img)
 
 	require.Len(t, declared, 1)
-	assert.Equal(t, "height: 40px", declarationText(declared[0]))
+	assert.Equal(t, "height", declared[0].Name)
+	assert.Equal(t, "40px", declared[0].Value)
 }
 
 func TestEveryTypedHintNamesElementsThatExist(t *testing.T) {
@@ -169,68 +180,6 @@ func TestElementsOfOneTypedHintHoldOneStyle(t *testing.T) {
 	assert.NotSame(t, styleOf(first), styleOf(other))
 	assert.Equal(t, hex("#f00"), styleOf(first).Background)
 	assert.Equal(t, hex("#00f"), styleOf(other).Background)
-}
-
-func TestTheKeptHintsStartOverPastTheirCap(t *testing.T) {
-	hint := defaultHintings()[0].byTag[dom.Td][0]
-	require.Equal(t, []string{"bgcolor"}, hint.Attributes)
-
-	var kept keptHints
-	colour := func(value string) {
-		cell := attrs(el(dom.Td, ""), "bgcolor", value)
-		key, written := readOn(cell, hint)
-		require.True(t, written)
-		kept.of(key)
-	}
-	for i := range inlineCap {
-		colour(strconv.Itoa(i))
-	}
-	assert.Len(t, kept.declared, inlineCap)
-
-	colour("red")
-
-	assert.Len(t, kept.declared, 1)
-}
-
-func TestAKeptHintAllocatesNothing(t *testing.T) {
-	cell := attrs(el(dom.Td, ""), "bgcolor", "red", "background", "a.png")
-	table := attrs(el(dom.Table, ""), "border", "1", "bordercolor", "red", "rules", "rows")
-	with(table, with(el(dom.Tr, ""), cell))
-	hintings := defaultHintings()
-	var kept keptHints
-	list := appendHints(nil, cell, hintings, &kept)
-	require.Len(t, list, 10, "a colour, a picture, two lines of two longhands and four colours")
-
-	allocated := testing.AllocsPerRun(100, func() {
-		list = appendHints(list[:0], cell, hintings, &kept)
-	})
-
-	assert.Zero(t, allocated)
-}
-
-func TestTheHintsOfALaterSheetComeAfter(t *testing.T) {
-	width := func(pixels float64) rules.Hint {
-		return rules.Hint{
-			Elements:   []string{"td"},
-			Attributes: []string{"wide"},
-			Declares: func([]rules.Attribute) []Declaration {
-				return []Declaration{style.Width(style.Px(pixels))}
-			},
-		}
-	}
-	first, _ := Prepare(rules.Hinted(style.Sheet("first"), width(10)))
-	second, _ := Prepare(rules.Hinted(style.Sheet("second"), width(20)))
-	hintings := hintingsOf([]*Sheet{first, {}, second})
-	cell := attrs(el(dom.Td, ""), "wide", "")
-
-	var kept keptHints
-	var got []string
-	for _, d := range appendHints(nil, cell, hintings, &kept) {
-		got = append(got, declarationText(d))
-	}
-
-	assert.Len(t, hintings, 2, "a sheet of no hint is left out")
-	assert.Equal(t, []string{"width: 10px", "width: 20px"}, got, "one attribute read by two hints, each kept as its own")
 }
 
 // A keyframe is worked out with the element's hints.

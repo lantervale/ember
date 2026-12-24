@@ -11,6 +11,12 @@ import (
 // composed is the address of a picture made of fades.
 func composed(fades ...computed.Fade) string { return computed.FadeAddress(fades) }
 
+// marker is what a list marker's image computes to: an address or a gradient.
+type marker struct {
+	address  string
+	gradient *computed.Gradient
+}
+
 func TestABorderImagesSourceKeepsItsGradientAndText(t *testing.T) {
 	t.Parallel()
 	gradient := fromRedToBlue(computed.LinearGradient)
@@ -87,7 +93,7 @@ func TestAListMarkersImageIsAGradientOrAnAddress(t *testing.T) {
 	half := computed.Fade{Color: hex("red"), Colored: true, Share: 0.5, Shared: true}
 	rest := computed.Fade{Color: hex("blue"), Colored: true}
 
-	for value, want := range map[string]listImage{
+	for value, want := range map[string]marker{
 		"none":                       {},
 		"url(a.png)":                 {address: "a.png"},
 		"linear-gradient(red, blue)": {gradient: gradient},
