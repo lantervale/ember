@@ -227,26 +227,22 @@ func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
 		parts.Longhands = readLonghands(kept.longhands)
 	default:
 		kept.vals = items(d.value)
-		parts.Specified, parts.Read = d.readOnce(kept.vals)
+		parts.Specified, parts.Read = readLonghand(d.name, kept.vals)
 	}
 	parts.Source = kept
 
 	return rules.NewDeclaration(parts)
 }
 
-// lateOnce is the late value of the longhand or the shorthand d names, when a
-// late value replaces every late function of its value (late.go); nil where the
-// declaration keeps the token path.
+// lateOnce is the late value of the longhand or the shorthand d names; nil for a
+// custom property, and for a name that has no reader.
 func (d *draft) lateOnce() any {
-	if !settlesLate(d.value) {
-		return nil
-	}
 	if _, shorthand := shorthands[d.name]; shorthand {
 		return lateShorthand(d.name, d.writtenName(), d.value)
 	}
 
 	entry, described := languageProps[d.name]
-	if !described || entry.late == nil || d.flow {
+	if !described || entry.late == nil {
 		return nil
 	}
 
@@ -260,16 +256,6 @@ func (d *draft) writtenName() string {
 	}
 
 	return d.name
-}
-
-// readOnce is what the described longhand d names reads of vals, when nothing
-// of the element can change the reading.
-func (d *draft) readOnce(vals []Component) (any, bool) {
-	if d.flow {
-		return nil, false
-	}
-
-	return readLonghand(d.name, vals)
 }
 
 // readLonghands is what each longhand of a shorthand reads of its share of the

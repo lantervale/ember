@@ -1105,9 +1105,9 @@ func TestEveryLonghandIsAppliedFromItsOwnTables(t *testing.T) {
 			t.Fatalf("longhand %d is %s, not %s", i, l.name, name)
 		case !known || !same(p.place, l.prop.place) || !same(p.inherit, l.prop.inherit):
 			t.Errorf("%s is not set and inherited as its property", name)
-		case l.inherited != properties[name].inherited:
+		case l.inherited != knownProperties[name].Inherited:
 			t.Errorf("%s inherited: %v", name, l.inherited)
-		case l.current != (properties[name].initial == kwCurrentColor):
+		case l.current != (knownProperties[name].Initial == kwCurrentColor):
 			t.Errorf("%s starts as currentcolor: %v", name, l.current)
 		}
 	}

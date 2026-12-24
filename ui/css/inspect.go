@@ -61,8 +61,9 @@ func topLayerFixed(out map[string]cascadedValue) {
 var markerFixed = map[string]string{propTextIndent: zeroPx, propTextAlign: kwStart}
 
 // valuesOf is the value of each of names that casc's declarations give
-// the style x computes, and the names of those that inherit instead.
-func valuesOf(x *ctx, casc cascaded, names []string) (map[string]cascadedValue, []string) {
+// the style on computes, and the names of those that inherit instead.
+func valuesOf(on *ctx, casc cascaded, names []string) (map[string]cascadedValue, []string) {
+	x := readBackOn(on)
 	c := x.c
 	out := make(map[string]cascadedValue, len(names))
 	var inherited []string
@@ -70,14 +71,14 @@ func valuesOf(x *ctx, casc cascaded, names []string) (map[string]cascadedValue, 
 		d := casc.longhands[orderIndex[name]]
 		v, kw := x.declaredValue(name, d)
 		switch {
-		case kw == kwInherit, kw == kwUnset && properties[name].inherited:
+		case kw == kwInherit, kw == kwUnset && knownProperties[name].Inherited:
 			inherited = append(inherited, name)
 		case borderSides[name] != nil:
 			width := borderSides[name](c)
 			out[name] = cascadedValue{text: pixels(float64(width)), declared: kw == ""}
 		case kw != "" && isAlignLonghand(name):
-			out[name] = cascadedValue{text: alignComputed(properties[name].initial)}
-		case kw != "" && colored[name] && properties[name].initial == kwCurrentColor:
+			out[name] = cascadedValue{text: alignComputed(knownProperties[name].Initial)}
+		case kw != "" && colored[name] && knownProperties[name].Initial == kwCurrentColor:
 			out[name] = cascadedValue{text: elementColour(c)}
 		case kw != "":
 			out[name] = cascadedValue{text: x.env.initialText(name)}
@@ -117,7 +118,7 @@ func valuesOf(x *ctx, casc cascaded, names []string) (map[string]cascadedValue, 
 // declaredValue is the value d gives the longhand name, as ctx.apply
 // reads it, or the global keyword that stands in its place: unset for
 // no declaration and for a value that cannot be read.
-func (x *ctx) declaredValue(name string, d *Declaration) ([]Component, string) {
+func (x *readBack) declaredValue(name string, d *Declaration) ([]Component, string) {
 	if d == nil {
 		return nil, kwUnset
 	}
@@ -325,7 +326,7 @@ func hexDigits(col Color) string {
 
 // computedText is v, the value of the property name, as getComputedStyle
 // writes it.
-func (x *ctx) computedText(name string, v []Component) string {
+func (x *readBack) computedText(name string, v []Component) string {
 	if name == propPositionArea {
 		return areaText(v, true)
 	}
@@ -354,7 +355,7 @@ func (x *ctx) computedText(name string, v []Component) string {
 // attrStrings is content's value v with each attr() of a name alone,
 // which content reads itself as it is generated, written as the string
 // of the element's attribute, as Chrome's computed value has it.
-func (x *ctx) attrStrings(v []Component) []Component {
+func (x *readBack) attrStrings(v []Component) []Component {
 	if x.node == nil {
 		return v
 	}
@@ -383,7 +384,7 @@ func (m *measures) initialText(name string) string {
 // initialText is the longhand name's initial value as getComputedStyle
 // writes it.
 func initialText(name string) string {
-	initial := properties[name].initial
+	initial := knownProperties[name].Initial
 	if initial == "0" && takesLength(name) {
 		return zeroPx
 	}
@@ -446,7 +447,7 @@ func zeroAsLength(name string, v []Component) []Component {
 // writtenWidths is written for the longhand name's list of widths, as a
 // gap rule's: a keyword or a calculation of lengths in it is its px as
 // well, never under 0, inside a repeat() too, as Chrome computes it.
-func (x *ctx) writtenWidths(name string, v []Component) string {
+func (x *readBack) writtenWidths(name string, v []Component) string {
 	resolved := make([]Component, len(v))
 	for i, c := range v {
 		resolved[i] = x.resolvedWidth(name, c)
@@ -457,7 +458,7 @@ func (x *ctx) writtenWidths(name string, v []Component) string {
 
 // resolvedWidth is c with a keyword or a calculation of lengths worked out
 // to its px, never under 0, itself or in its repeat().
-func (x *ctx) resolvedWidth(name string, c Component) Component {
+func (x *readBack) resolvedWidth(name string, c Component) Component {
 	if c.Kind == Ident {
 		if width, ok := keywordWidth(name, c.Text); ok {
 			c.Text = width
@@ -482,7 +483,7 @@ func (x *ctx) resolvedWidth(name string, c Component) Component {
 }
 
 // written is v as CSS, its lengths in px.
-func (x *ctx) written(v []Component) string {
+func (x *readBack) written(v []Component) string {
 	var b strings.Builder
 	for i, c := range v {
 		if i > 0 && c.Kind != Comma {

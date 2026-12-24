@@ -8,7 +8,6 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/internal/rules"
 )
 
 // A plain longhand read through variables settles late, as width does.
@@ -23,8 +22,8 @@ func TestAPlainLonghandReadThroughVariablesIsLateAtParse(t *testing.T) {
 		"column-span: attr(data-span)":                 true,
 		"-webkit-box-ordinal-group: sibling-index()":   true,
 		"cursor: pointer":                              false,
-		"cursor: if(style(--x): grab; else: var(--c))": false,
-		"text-overflow: --tail(var(--t))":              false,
+		"cursor: if(style(--x): grab; else: var(--c))": true,
+		"text-overflow: --tail(var(--t))":              true,
 	}
 	for text, isLate := range late {
 		d := declaration(t, text)
@@ -90,7 +89,7 @@ func plainStyleUnder(t *testing.T, sheet string, tokens bool) *computed.Computed
 				if d.Late() == nil {
 					continue
 				}
-				*d = rules.NewDeclaration(rules.Parts{Name: d.Name(), Source: d.Source(), Origin: d.Origin()})
+				*d = readOnTheElement(d)
 			}
 		}
 	}

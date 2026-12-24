@@ -69,24 +69,19 @@ func TestWhatAnAttributeGivesIsTainted(t *testing.T) {
 	assert.True(t, anyTainted(replaced), "an address built from it would be refused")
 }
 
-func TestOnlyAnUntypedAttributeIsLateAtParse(t *testing.T) {
+func TestAnAttributeIsLateAtParse(t *testing.T) {
 	t.Parallel()
 
-	late := map[string]bool{
-		"width: attr(data-w px)":                       true,
-		"width: attr(data-w)":                          true,
-		"width: attr(data-w %, var(--w))":              true,
-		"width: attr(data-w type(<length>))":           false,
-		"width: calc(attr(data-w type(<length>)) * 2)": false,
-		"width: attr(data-w raw-string)":               true,
-	}
-	for text, isLate := range late {
+	for _, text := range []string{
+		"width: attr(data-w px)",
+		"width: attr(data-w)",
+		"width: attr(data-w %, var(--w))",
+		"width: attr(data-w type(<length>))",
+		"width: calc(attr(data-w type(<length>)) * 2)",
+		"width: attr(data-w raw-string)",
+	} {
 		d := declaration(t, text)
-		if isLate {
-			assert.NotNil(t, d.Late(), text)
-		} else {
-			assert.Nil(t, d.Late(), text)
-		}
+		assert.NotNil(t, d.Late(), text)
 	}
 }
 
@@ -150,9 +145,7 @@ func TestAnAttributeWidthIsTheElementsOwn(t *testing.T) {
 	assert.Equal(t, float32(10), styleOf(a).Size.Width.Px)
 	assert.Equal(t, float32(20), styleOf(b).Size.Width.Px, "alike but for the attribute: no style shared")
 	assert.Equal(t, 2, *settled, "settled on each element")
-	for _, e := range tr.vars.subs.entries {
-		assert.False(t, e.isSettled, "an attribute's answer is kept for no other element")
-	}
+	assert.Empty(t, tr.vars.subs.entries, "an attribute's answer is kept for no other element")
 
 	b.SetAttr("data-w", "30")
 	tr.Compute(root, []*Sheet{sh})

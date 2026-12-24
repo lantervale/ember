@@ -2,6 +2,7 @@ package css
 
 import (
 	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/styletext"
 	"github.com/lantervale/ember/ui/css"
 )
@@ -22,4 +23,8 @@ func (htmlText) SlotWidth(sizes string, m conditions.Media, auto float32) float3
 
 func (htmlText) MediaHolds(media string, m conditions.Media) bool {
 	return css.ParseMediaQueries(media).Hold(m)
+}
+
+func (htmlText) RefusedText(d *rules.Declaration) string {
+	return css.RefusedText(d)
 }

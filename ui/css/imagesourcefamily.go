@@ -59,7 +59,7 @@ func borderImageSourceProp() engineProp {
 	}
 
 	return sourceImage{schemed: true, resolve: resolve, store: store, inherit: inherit}.
-		engine((*ctx).imageTextOf)
+		engine(imageTextOf)
 }
 
 // maskBorderSourceProp is mask-border-source: the image's address and its
@@ -78,7 +78,7 @@ func maskBorderSourceProp() engineProp {
 	}
 
 	return sourceImage{resolve: resolve, store: store, inherit: inherit}.
-		engine((*ctx).imageTextOf)
+		engine(imageTextOf)
 }
 
 // maskBoxSourceProp is -webkit-mask-box-image-source: a picture's address.

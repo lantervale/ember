@@ -1,0 +1,103 @@
+package css
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/values"
+)
+
+// displayOf is the seven fields of c display sets, as one.
+func displayOf(c *computed.Computed) values.Display {
+	return values.NewDisplay(values.DisplayParts{
+		Type:      c.Display,
+		ListItem:  c.ListItem,
+		FlowRoot:  c.FlowRoot,
+		Table:     c.Table,
+		TablePart: c.TablePart,
+		Ruby:      c.Ruby,
+		WebkitBox: c.WebkitBox,
+	})
+}
+
+// What names, places or shows an element whole has no value between two.
+func TestTheseLonghandsFlipHalfway(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{
+		"align-content", "align-items", "align-self", "anchor-name", "anchor-scope", "box-sizing", "content",
+		"counter-increment", "counter-reset", "counter-set", "display", "hyphenate-character", "justify-content",
+		"justify-items", "justify-self", "list-style-type", "overlay", "position-anchor", "position-area",
+		"position-try-fallbacks", "position-try-order", "position-visibility", "quotes", "scroll-snap-align",
+		"scroll-snap-type", "scrollbar-gutter", "scrollbar-width", "text-wrap-mode", "white-space-collapse",
+	} {
+		assert.Equal(t, discrete, engineProps[name].anim.kind, name)
+	}
+}
+
+func TestAnOverlayIsTheElementsOwn(t *testing.T) {
+	t.Parallel()
+	x := &ctx{c: computed.Blank(), node: dom.NewNamedElement("div")}
+
+	assert.Empty(t, x.resolveOverlay("auto"), "it is not in the top layer")
+	assert.True(t, x.perNode, "the style is this element's alone")
+}
+
+func TestTheWaysTextRunsStandStill(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"direction", "writing-mode", "unicode-bidi"} {
+		assert.Equal(t, still, engineProps[name].anim.kind, name)
+	}
+}
+
+func TestALengthMoves(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, engineProps["margin-top"].anim.moves())
+}
+
+func TestContentReadsAnAttributeAndIsThenTheElementsOwn(t *testing.T) {
+	t.Parallel()
+	node := dom.NewNamedElement("div")
+	node.SetAttr("data-x", "seen")
+	shown := func(part specifiedContentPart) (string, bool) {
+		x := &ctx{c: computed.Blank(), node: node}
+		content := x.resolveContent(specifiedContent{
+			Kind:  computed.ContentItems,
+			Parts: []specifiedContentPart{part},
+		})
+
+		return content.Items[0].Text, x.perNode
+	}
+
+	text, own := shown(specifiedContentPart{Said: computed.ContentItem{Kind: computed.ContentString, Text: "a"}})
+	assert.Equal(t, "a", text)
+	assert.False(t, own, "a style that asks nothing is shared")
+
+	text, own = shown(specifiedContentPart{Kind: contentAttribute, Attribute: "data-x"})
+	assert.Equal(t, "seen", text)
+	assert.True(t, own)
+}
+
+// A display that moves keeps the element's box to the end: from none the
+// box shows all along, to none it shows until the end.
+func TestADisplayMovingKeepsTheBox(t *testing.T) {
+	t.Parallel()
+	none, block := computed.Blank(), computed.Blank()
+	none.Display = computed.DisplayNone
+	block.Display, block.FlowRoot = computed.Block, true
+	p := engineProps["display"]
+	assert.Equal(t, discrete, p.anim.kind)
+
+	dst := computed.Blank()
+	p.anim.lerp(dst, none, block, 0.1)
+	assert.Equal(t, displayOf(block), displayOf(dst), "from none, the box is there from the start")
+	p.anim.lerp(dst, block, none, 0.9)
+	assert.Equal(t, displayOf(block), displayOf(dst), "to none, the box stays to the end")
+	p.anim.lerp(dst, block, none, 1)
+	assert.Equal(t, displayOf(none), displayOf(dst))
+}

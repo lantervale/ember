@@ -8,7 +8,6 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/internal/rules"
 )
 
 func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
@@ -62,7 +61,7 @@ text-shadow: 0.5em 1px 2px, 1px 1px light-dark(#100, #200); box-shadow: inset 0 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {
 		decl := &fresh.Rules[0].Declarations()[i]
-		*decl = rules.NewDeclaration(rules.Parts{Name: decl.Name(), Source: decl.Source()})
+		*decl = readOnTheElement(decl)
 	}
 	p := el(dom.P, "p")
 	root := page(p)

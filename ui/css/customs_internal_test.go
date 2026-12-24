@@ -329,15 +329,6 @@ func TestElementsHoldingOneMapShareTheirSubstitutedValues(t *testing.T) {
 	if len(tr.vars.subs.entries) != 4 {
 		t.Errorf("%d values kept, want 4", len(tr.vars.subs.entries))
 	}
-	settled := 0
-	for _, e := range tr.vars.subs.entries {
-		if e.isSettled {
-			settled++
-		}
-	}
-	if settled != 4 {
-		t.Errorf("%d of them settled late values, want 4", settled)
-	}
 	if tr.vars.subs.hits != 16 {
 		t.Errorf("%d substituted values found, want 16", tr.vars.subs.hits)
 	}

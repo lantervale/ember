@@ -10,7 +10,6 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/internal/rules"
 )
 
 // elementLonghands are the longhands of the element built with describedOn
@@ -56,12 +55,17 @@ func TestALonghandOfTheElementReadThroughVariablesIsLateAtParse(t *testing.T) {
 	for _, text := range []string{
 		"opacity: 0.5",
 		"transform: rotate(10deg)",
+	} {
+		d := declaration(t, text)
+		assert.Nil(t, d.Late(), text)
+	}
+	for _, text := range []string{
 		"line-height: calc(attr(data-l type(<number>)) * 2)",
 		"opacity: --half(var(--v))",
 		"rotate: if(style(--x): 10deg; else: var(--v))",
 	} {
 		d := declaration(t, text)
-		assert.Nil(t, d.Late(), text)
+		assert.NotNil(t, d.Late(), text)
 	}
 }
 
@@ -142,7 +146,7 @@ func elementStyleUnder(t *testing.T, sheet string, tokens bool) *computed.Comput
 				if d.Late() == nil {
 					continue
 				}
-				*d = rules.NewDeclaration(rules.Parts{Name: d.Name(), Source: d.Source(), Origin: d.Origin()})
+				*d = readOnTheElement(d)
 			}
 		}
 	}

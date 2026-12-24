@@ -3,9 +3,10 @@ package css
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/styletext"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -110,7 +111,7 @@ var flexFactors = map[string]bool{
 }
 
 // takes reports whether the property takes size.
-func (u sizeUse) takes(size specifiedLength) bool {
+func (u sizeUse) takes(size values.Size) bool {
 	_, percent := size.Percent()
 
 	switch {
@@ -131,7 +132,7 @@ func (u sizeUse) takes(size specifiedLength) bool {
 
 // belowZero reports whether size is one length or percentage below 0. A sum may
 // come to more on an element, and is held to 0 there, as CSS does.
-func belowZero(size specifiedLength) bool {
+func belowZero(size values.Size) bool {
 	if size.Maths() != nil {
 		return false
 	}
@@ -154,19 +155,18 @@ func belowZero(size specifiedLength) bool {
 
 // withoutRefused is decls without those whose property does not take their value,
 // and what to say of each.
-func withoutRefused(decls []Declaration) ([]Declaration, []refusedValue) {
-	var kept []Declaration
+func withoutRefused(decls []rules.Declaration) ([]rules.Declaration, []refusedValue) {
+	var kept []rules.Declaration
 	var refused []refusedValue
 	for _, d := range decls {
-		value := refusedText(&d)
-		if value == "" {
+		if !refuses(&d) {
 			kept = append(kept, d)
 			continue
 		}
 
 		refused = append(refused, refusedValue{
 			declaration: d,
-			said:        d.Name() + " does not take " + value,
+			said:        refusal(&d),
 		})
 	}
 
@@ -175,53 +175,46 @@ func withoutRefused(decls []Declaration) ([]Declaration, []refusedValue) {
 
 // refusedValue is a declaration dropped for its value, and the warning of it.
 type refusedValue struct {
-	declaration Declaration
+	declaration rules.Declaration
 	said        string
 }
 
-// refusedText is the value of d as a text says it when d's property does not
-// take it, else "".
-func refusedText(d *Declaration) string {
+// refusal says that d's property does not take its value: the value in the words of
+// the language, where there is one.
+func refusal(d *rules.Declaration) string {
+	value := styletext.Current().RefusedText(d)
+	if value == "" {
+		value = "the value it is given"
+	}
+
+	return d.Name() + " does not take " + value
+}
+
+// refuses reports whether d's property does not take its value.
+func refuses(d *rules.Declaration) bool {
 	specified, _ := d.Specified()
 	switch value := specified.(type) {
 	case computed.Align:
-		if slices.Contains(refusedAligns[d.Name()], value.Position()) {
-			return alignText(value)
-		}
+		return slices.Contains(refusedAligns[d.Name()], value.Position())
 	case computed.ColorScheme:
-		if value == computed.SchemeOnly {
-			return colorSchemeDeclared(value)
-		}
+		return value == computed.SchemeOnly
 	case []string:
 		unnamed := len(value) == 0 || slices.Contains(value, "")
-		if d.Name() == propFontFamily && unnamed {
-			return `""`
-		}
-	case []specifiedShadow:
-		if slices.ContainsFunc(value, refusedShadow(d.Name())) {
-			return shadowsDeclared(value)
-		}
-	case values.Weight:
-		if value.Kind == values.WeightNumber && (value.Number < minWeight || value.Number > maxWeight) {
-			return weightDeclared(value)
-		}
-	case Dim:
-		if flexFactors[d.Name()] && !countsFromZero(value) {
-			return numberDeclared(value)
-		}
-	case values.Template:
-		if slices.ContainsFunc(value.Tracks, refusedTracks) {
-			return templateDeclared(value)
-		}
-	case values.GridLine:
-		if refusedLine(value) {
-			return gridLineDeclared(value)
-		}
-	default:
-		return refusedSizeText(d.Name(), specified)
-	}
 
-	return ""
+		return d.Name() == propFontFamily && unnamed
+	case []values.Shadow:
+		return slices.ContainsFunc(value, refusedShadow(d.Name()))
+	case values.Weight:
+		return value.Kind == values.WeightNumber && (value.Number < minWeight || value.Number > maxWeight)
+	case values.Dim:
+		return flexFactors[d.Name()] && !countsFromZero(value)
+	case values.Template:
+		return slices.ContainsFunc(value.Tracks, refusedTracks)
+	case values.GridLine:
+		return refusedLine(value)
+	default:
+		return refusesSize(d.Name(), specified)
+	}
 }
 
 // refusedTracks reports whether a grid's template refuses an entry: one with no
@@ -239,8 +232,7 @@ func refusedTracks(entry values.TrackRepeat) bool {
 			return true
 		}
 
-		oneSize := sizeDeclared(track.Min) == sizeDeclared(track.Max)
-		if flexible(track.Min) && !oneSize {
+		if flexible(track.Min) && !sameShare(track.Min, track.Max) {
 			return true
 		}
 
@@ -249,7 +241,7 @@ func refusedTracks(entry values.TrackRepeat) bool {
 }
 
 // boundsATrack reports whether size is one a grid's track is held to.
-func boundsATrack(size specifiedLength) bool {
+func boundsATrack(size values.Size) bool {
 	intrinsic := []computed.LengthKind{computed.Auto, computed.MinContent, computed.MaxContent}
 
 	switch {
@@ -263,13 +255,18 @@ func boundsATrack(size specifiedLength) bool {
 }
 
 // fixedLength reports whether size is a length or a percentage.
-func fixedLength(size specifiedLength) bool {
+func fixedLength(size values.Size) bool {
 	return size.Kind() == computed.Fixed && !flexible(size)
 }
 
 // flexible reports whether size is a share of the room left.
-func flexible(size specifiedLength) bool {
+func flexible(size values.Size) bool {
 	return size.Maths() != nil && size.Maths().IsFlex()
+}
+
+// sameShare reports whether b is the share of the room left that a is.
+func sameShare(a, b values.Size) bool {
+	return flexible(b) && a.Maths().Fr == b.Maths().Fr
 }
 
 // refusedLine reports a grid line by a number there is no line of: 0, or a span
@@ -282,79 +279,52 @@ func refusedLine(line values.GridLine) bool {
 	return line.N.Num == 0 || line.Span && line.N.Num < 0
 }
 
-// refusedSizeText is specified, a value made of sizes, as a text says it when the
-// property does not take one of them, else "".
-func refusedSizeText(property string, specified any) string {
+// refusesSize reports whether the property does not take one of the sizes specified
+// is made of.
+func refusesSize(property string, specified any) bool {
 	use, known := sizeUses[property]
 	if !known {
-		return ""
+		return false
 	}
 
 	switch value := specified.(type) {
-	case specifiedLength:
-		if !use.takes(value) {
-			return sizeDeclared(value)
-		}
+	case values.Size:
+		return !use.takes(value)
 	case values.FontSize:
-		if value.Kind == values.FontSizeLength && !use.takes(value.Length) {
-			return sizeDeclared(value.Length)
-		}
+		return value.Kind == values.FontSizeLength && !use.takes(value.Length)
 	case values.Vertical:
-		if value.Align == computed.AlignLength && !use.takes(value.Shift) {
-			return sizeDeclared(value.Shift)
-		}
+		return value.Align == computed.AlignLength && !use.takes(value.Shift)
 	case values.Width:
-		if !value.Named && !use.takes(value.Length) {
-			return widthDeclared(value)
-		}
+		return !value.Named && !use.takes(value.Length)
 	case values.BorderSpacing:
-		if !use.takes(value[0]) || !use.takes(value[1]) {
-			return borderSpacingDeclared(value)
-		}
-	case specifiedCorner:
-		if !use.takes(value[0]) || !use.takes(value[1]) {
-			return cornerDeclared(value)
-		}
-	case []specifiedLayerSize:
-		refused := func(s specifiedLayerSize) bool {
+		return !use.takes(value[0]) || !use.takes(value[1])
+	case values.Corner:
+		return !use.takes(value[0]) || !use.takes(value[1])
+	case []values.LayerSize:
+		refused := func(s values.LayerSize) bool {
 			return s.Scale == computed.ScaleNone && (!use.takes(s.Width) || !use.takes(s.Height))
 		}
-		if slices.ContainsFunc(value, refused) {
-			return layerSizesDeclared(value)
-		}
-	case []specifiedAxisPosition:
-		if slices.ContainsFunc(value, func(p specifiedAxisPosition) bool { return !use.takes(p.Offset) }) {
-			return axisPositionsDeclared(endWordOf(property))(value)
-		}
-	case specifiedPosition:
-		if !use.takes(value.X) || !use.takes(value.Y) {
-			return positionDeclared(value)
-		}
+
+		return slices.ContainsFunc(value, refused)
+	case []values.AxisPosition:
+		return slices.ContainsFunc(value, func(p values.AxisPosition) bool { return !use.takes(p.Offset) })
+	case values.Position:
+		return !use.takes(value.X) || !use.takes(value.Y)
 	}
 
-	return ""
-}
-
-// endWordOf is the word of the end of the axis a position longhand places
-// along: bottom for one along y, right otherwise.
-func endWordOf(property string) string {
-	if strings.HasSuffix(property, "-y") {
-		return kwBottom
-	}
-
-	return kwRight
+	return false
 }
 
 // countsFromZero reports whether number is 0 or more. A sum left to the element
 // passes, as the parser lets it: its sign is only known there.
-func countsFromZero(number Dim) bool {
+func countsFromZero(number values.Dim) bool {
 	return number.HasTerms() || number.Value() >= 0
 }
 
 // refusedShadow reports whether the property does not take a shadow: one whose
 // distances are not all lengths or, for a text, one inset or with a spread.
-func refusedShadow(property string) func(specifiedShadow) bool {
-	return func(shadow specifiedShadow) bool {
+func refusedShadow(property string) func(values.Shadow) bool {
+	return func(shadow values.Shadow) bool {
 		if slices.ContainsFunc(shadow.Lengths, notALength) {
 			return true
 		}
@@ -371,7 +341,7 @@ const (
 )
 
 // notALength reports whether size is a keyword or a percentage, or holds one.
-func notALength(size specifiedLength) bool {
+func notALength(size values.Size) bool {
 	_, percent := size.Percent()
 
 	return percent || size.Keyword() || size.Sized() != nil || size.Kind() == computed.Auto

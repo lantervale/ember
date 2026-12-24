@@ -13,11 +13,8 @@ import (
 // What the element answers its reader (answers), besides what it answers a
 // late value (late.go).
 
-// reader is what reads a declaration on x, as x stands now: made for each
-// reading, never kept.
-func (x *ctx) reader() reader {
-	return reader{reading: &x.reading, on: x}
-}
+// alone has the value being settled kept for no other element.
+func (x *ctx) alone() { x.late.unshared = true }
 
 func (x *ctx) settledCustom(name string) (computed.Custom, bool) {
 	return x.c.Customs.Get(name)
@@ -32,11 +29,11 @@ func (x *ctx) isRoot() bool { return x.root }
 func (x *ctx) dark() bool { return x.c.Dark }
 
 func (x *ctx) registration(name string) *registration {
-	return x.env.props.get(name)
+	return registryIn(x.env.props).get(name)
 }
 
 func (x *ctx) function(name string) *customFunction {
-	return x.env.props.function(name)
+	return registryIn(x.env.props).function(name)
 }
 
 // mediumMatches notes the medium was read, so a change of it styles again

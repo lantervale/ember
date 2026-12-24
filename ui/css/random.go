@@ -506,7 +506,7 @@ func percentRandom(v []Component) bool {
 // randomComputedText writes v, a value holding a random() left for a
 // percentage, as Chrome's computed value: random(fixed n, ...), n its
 // key's number and its arguments computed, in the rest of the value.
-func (x *ctx) randomComputedText(v []Component) string {
+func (x *readBack) randomComputedText(v []Component) string {
 	var b strings.Builder
 	for i, c := range items(v) {
 		if i > 0 && c.Kind != Comma {
@@ -529,7 +529,7 @@ func (x *ctx) randomComputedText(v []Component) string {
 }
 
 // randomText writes random() c, keyed fixed, as Chrome's computed value.
-func (x *ctx) randomText(c Component) string {
+func (x *readBack) randomText(c Component) string {
 	parts := splitOn(c.Args, func(c Component) bool { return c.Kind == Comma })
 	out := make([]string, 0, len(parts))
 	for i, p := range parts {

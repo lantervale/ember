@@ -8,23 +8,37 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-func TestEveryKeywordLonghandIsReadThenResolvedAndStored(t *testing.T) {
-	sizing := func(c *computed.Computed) *computed.BoxSizing { return &c.BoxSizing }
-	words := map[string]computed.BoxSizing{"border-box": computed.BorderBox, "content-box": computed.ContentBox}
+func TestAKeywordIsReadWhateverItsCase(t *testing.T) {
+	t.Parallel()
+	words := map[string]computed.BoxSizing{
+		"border-box":  computed.BorderBox,
+		"content-box": computed.ContentBox,
+	}
 	l := keywords(words)
 
 	value, ok := l.read([]Component{component(t, "box-sizing: Border-Box")})
 	assert.True(t, ok)
-	assert.Equal(t, computed.BorderBox, value, "read whatever the case, with nothing of the element")
+	assert.Equal(t, computed.BorderBox, value, "with nothing of the element")
 
-	value, ok = l.read([]Component{{Token: Token{Kind: Ident, Text: "padding-box"}}})
+	value, ok = l.read([]Component{word("padding-box")})
 	assert.False(t, ok, "a word the longhand has not")
-	assert.Equal(t, computed.BoxSizing(0), value, "is its zero value, stored as the table did")
+	assert.Equal(t, computed.BoxSizing(0), value)
+}
 
-	x := &ctx{c: computed.Blank()}
-	p := met(describedKeyword(sizing).engine(), keywords(words).prop())
-	p.readAndPlace(x, []Component{component(t, "box-sizing: border-box")})
-	assert.Equal(t, computed.BorderBox, x.c.BoxSizing, "the table's entry is the described one")
-	assert.False(t, p.anim.moves(), "a keyword flips halfway")
-	assert.Equal(t, "border-box", p.writtenMoving(x.c), "and is written back as its word")
+func TestAKeywordIsStoredInheritedAndWrittenAsItsWord(t *testing.T) {
+	t.Parallel()
+	sizing := languageProps["box-sizing"]
+	assert.NotNil(t, sizing.read, "read once, at parse")
+
+	for text, want := range map[string]computed.BoxSizing{
+		"border-box":  computed.BorderBox,
+		"content-box": computed.ContentBox,
+	} {
+		style := resolvedOn(t, Element{}, "box-sizing: "+text)
+
+		assert.Equal(t, want, style.BoxSizing, text)
+		assert.Equal(t, want, inheriting(t, style, "box-sizing").BoxSizing, text)
+		assert.Equal(t, text, sizing.write(want), "in a declaration")
+		assert.Equal(t, text, sizing.moving(want), "while it moves")
+	}
 }

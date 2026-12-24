@@ -7,16 +7,6 @@ import "github.com/lantervale/ember/internal/computed"
 // position-area and the fallbacks keep their keywords until the element, whose
 // writing mode and direction say which side each one is.
 
-//nolint:gochecknoglobals // the span each track keyword stands for
-var (
-	startTrack  = computed.AreaSpan{From: 0, To: 0}
-	centerTrack = computed.AreaSpan{From: 1, To: 1}
-	endTrack    = computed.AreaSpan{From: 2, To: 2}
-	spanStart   = computed.AreaSpan{From: 0, To: 1}
-	spanEnd     = computed.AreaSpan{From: 1, To: 2}
-	spanAll     = computed.AreaSpan{From: 0, To: 2}
-)
-
 func mirror(s computed.AreaSpan) computed.AreaSpan {
 	return computed.AreaSpan{From: 2 - s.To, To: 2 - s.From}
 }
@@ -24,7 +14,7 @@ func mirror(s computed.AreaSpan) computed.AreaSpan {
 // wordOnPage is w with its inline or block axis the physical one f gives it.
 func wordOnPage(w areaWord, f flow) areaWord {
 	switch {
-	case w.Axis == inlineArea && !f.mode.Vertical(), w.Axis == blockArea && f.mode.Vertical():
+	case w.Axis == inlineArea && !f.Mode.Vertical(), w.Axis == blockArea && f.Mode.Vertical():
 		w.Axis = xAxis
 	case w.Axis == inlineArea, w.Axis == blockArea:
 		w.Axis = yAxis
@@ -39,14 +29,14 @@ func spanOn(w areaWord, a areaAxis, f flow) computed.AreaSpan {
 	if !w.Logical {
 		return w.Span
 	}
-	reversed := f.rtl
+	reversed := f.RTL
 	switch {
-	case a == xAxis && f.mode.Vertical():
-		reversed = f.mode.BlockFromRight()
-	case a == yAxis && !f.mode.Vertical():
+	case a == xAxis && f.Mode.Vertical():
+		reversed = f.Mode.BlockFromRight()
+	case a == yAxis && !f.Mode.Vertical():
 		reversed = false
 	case a == yAxis:
-		reversed = f.rtl != f.mode.Upward()
+		reversed = f.RTL != f.Mode.Upward()
 	}
 	if reversed {
 		return mirror(w.Span)
@@ -170,7 +160,7 @@ func areaOn(s specifiedArea, f flow) computed.PositionArea {
 			return area
 		}
 		set(first.Axis, first)
-		set(otherAxis(first.Axis), areaWord{Span: spanAll})
+		set(otherAxis(first.Axis), areaWord{Span: computed.SpanAll})
 
 		return area
 	}
@@ -179,7 +169,7 @@ func areaOn(s specifiedArea, f flow) computed.PositionArea {
 	switch {
 	case first.Axis == anyAxis && second.Axis == anyAxis:
 		block := yAxis
-		if f.mode.Vertical() {
+		if f.Mode.Vertical() {
 			block = xAxis
 		}
 		set(block, first)
@@ -205,4 +195,19 @@ func otherAxis(a areaAxis) areaAxis {
 	}
 
 	return xAxis
+}
+
+// anchorProps are the anchor positioning properties' engine rows.
+//
+//nolint:goconst // the anchor properties' table
+func anchorProps() map[string]engineProp {
+	return map[string]engineProp{
+		"anchor-name":            describedAnchorNames().engine(),
+		"anchor-scope":           describedAnchorScope().engine(),
+		"position-anchor":        describedPositionAnchor().engine(),
+		propPositionArea:         describedPositionArea().engine(),
+		"position-try-fallbacks": describedTryFallbacks().engine(),
+		"position-try-order":     describedTryOrder().engine(),
+		"position-visibility":    describedPositionVisibility().engine(),
+	}
 }

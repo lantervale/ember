@@ -123,8 +123,8 @@ func textIndent(room style.Size) style.Declaration {
 	return said("text-indent", values.Indent{Length: room})
 }
 
-func userSelect(kind computed.UserSelect) style.Declaration {
-	return said("user-select", kind)
+func unselectable() style.Declaration {
+	return said("user-select", computed.SelectNone)
 }
 
 // noPointer leaves the pointer to what is under the element.

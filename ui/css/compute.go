@@ -7,39 +7,8 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-// leading are the longhands the others read, in the order they are
-// applied before them: writing-mode and direction, the sides the logical
-// ones stand on, color-scheme, which resolves the colours, the
-// font's family, style and weight, which its own units measure, then
-// font-size (em), line-height (lh) and color (currentcolor).
-//
-//nolint:gochecknoglobals,goconst // a fixed list
-var leading = []string{
-	propWritingMode, propDirection, propColorScheme, "font-family", "font-style", "font-weight", "font-stretch",
-	propFontSize, "line-height", "color",
-}
-
 //nolint:gochecknoglobals // a fixed value every element shares
 var canvasText = []Component{word("canvastext")}
-
-// order puts the leading longhands first, then the rest.
-//
-//nolint:gochecknoglobals // derived from the properties
-var order, orderIndex = func() ([]string, map[string]int) {
-	names := make([]string, 0, len(properties))
-	for n := range properties {
-		if !slices.Contains(leading, n) {
-			names = append(names, n)
-		}
-	}
-	slices.Sort(names)
-	names = append(slices.Clone(leading), names...)
-	index := make(map[string]int, len(names))
-	for i, n := range names {
-		index[n] = i
-	}
-	return names, index
-}()
 
 // longhand is one of order's longhands with what every element's
 // computation reads of it, looked up once: how it is set and inherited,
@@ -62,13 +31,13 @@ type longhand struct {
 var longhands = func() []longhand {
 	out := make([]longhand, len(order))
 	for i, name := range order {
-		p := properties[name]
+		p := knownProperties[name]
 		out[i] = longhand{
 			at:        i,
 			name:      name,
 			prop:      engineProps[name],
-			inherited: p.inherited,
-			current:   p.initial == kwCurrentColor,
+			inherited: p.Inherited,
+			current:   p.Initial == kwCurrentColor,
 		}
 		out[i].initial = initialOnElement(out[i])
 	}
@@ -93,14 +62,6 @@ func initialOnElement(l longhand) any {
 //nolint:gochecknoglobals // a fixed value every element shares
 var currentColor = []Component{word(kwCurrentColor)}
 
-// placeRead computes l from the tokens of a value, for one
-// read on each element: it takes what they read as whether they read or not,
-// since the grammar's check keeps a value that reads as nothing from the table.
-func (x *ctx) placeRead(l *longhand, v []Component) {
-	specified, _ := longhandLanguages[l.at].read(v)
-	l.prop.place(x, specified)
-}
-
 // longhandLanguages are the language's halves of longhands, in their order.
 //
 //nolint:gochecknoglobals // derived from the properties
@@ -112,9 +73,6 @@ var longhandLanguages = func() []languageProp {
 
 	return out
 }()
-
-// expansions are the longhands a shorthand's text gave, by the shorthand.
-type expansions map[*Declaration]map[string][]Component
 
 // currentColorMoving is how a colour that may be currentColor, marked by
 // f, moves: interpolated, two currentColors equal.
@@ -135,24 +93,6 @@ func currentColorMoving(f computed.CurrentColorFields, get func(*computed.Comput
 			return true
 		},
 	}
-}
-
-// sidedWord is the keyword word of m, inline-start and inline-end the left or
-// the right side as the element's direction has them.
-func sidedWord[T any](x *ctx, word string, m map[string]T, left, right T) T {
-	switch word {
-	case "inline-start":
-		if x.c.Dir == computed.RTL {
-			return right
-		}
-		return left
-	case "inline-end":
-		if x.c.Dir == computed.RTL {
-			return left
-		}
-		return right
-	}
-	return m[word]
 }
 
 // followColor gives the shadows given as currentColor the element's colour c, in a copy

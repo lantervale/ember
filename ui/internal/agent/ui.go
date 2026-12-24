@@ -3,7 +3,6 @@ package agent
 import (
 	"math"
 
-	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -45,7 +44,7 @@ func drawnByUI() []rule {
 				Blur:  style.Px(6),
 				Color: style.RGBA(0, 0, 0, 0.2),
 			}),
-			userSelect(computed.SelectNone),
+			unselectable(),
 		),
 		given(selector.Class("ember-drag-image"),
 			style.Position(style.PositionFixed),
@@ -56,7 +55,7 @@ func drawnByUI() []rule {
 			style.Overflow(style.OverflowHidden),
 			style.WhiteSpace(style.WhiteSpacePre),
 			style.Opacity(0.75),
-			userSelect(computed.SelectNone),
+			unselectable(),
 		),
 		given(handle,
 			style.Position(style.PositionFixed),
@@ -64,7 +63,7 @@ func drawnByUI() []rule {
 			style.Width(style.Px(20)),
 			style.Height(style.Px(20)),
 			style.BackgroundColor(style.Hex("#1a73e8")),
-			userSelect(computed.SelectNone),
+			unselectable(),
 			style.BorderRadius(style.Percent(50)),
 			style.BorderTopRightRadius(style.Px(0)),
 		),

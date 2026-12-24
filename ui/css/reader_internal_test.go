@@ -19,6 +19,8 @@ type answered struct {
 	night      bool
 }
 
+func (answered) alone() {}
+
 func (a answered) settledCustom(name string) (computed.Custom, bool) {
 	text, set := a.customs[name]
 
@@ -77,8 +79,6 @@ func TestAReaderNeedsOnlyTheAnswersOfItsElement(t *testing.T) {
 		written string
 		want    string
 		invalid bool
-		// own is set where the value is not the custom properties' alone
-		own bool
 	}{
 		"no function":            {written: "3px", want: "3px"},
 		"a custom property":      {written: "var(--size)", want: "4px"},
@@ -86,23 +86,21 @@ func TestAReaderNeedsOnlyTheAnswersOfItsElement(t *testing.T) {
 		"a fallback":             {written: "var(--none, 9px)", want: "9px"},
 		"a fallback of its own":  {written: "var(--none, var(--size))", want: "4px"},
 		"nothing to stand for":   {written: "var(--none)", invalid: true},
-		"the environment":        {written: "env(gap)", want: "7px", own: true},
-		"an attribute":           {written: "attr(data-size px)", want: "12px", own: true},
-		"a missing attribute":    {written: "attr(data-none px, 1px)", want: "1px", own: true},
-		"a condition on a style": {written: "if(style(--on: yes): 1px; else: 2px)", want: "1px", own: true},
-		"another condition":      {written: "if(style(--on: no): 1px; else: 2px)", want: "2px", own: true},
-		"a condition on a page":  {written: "if(media(width > 1px): 1px; else: 2px)", want: "1px", own: true},
-		"an unknown function":    {written: "--none()", invalid: true, own: true},
+		"the environment":        {written: "env(gap)", want: "7px"},
+		"an attribute":           {written: "attr(data-size px)", want: "12px"},
+		"a missing attribute":    {written: "attr(data-none px, 1px)", want: "1px"},
+		"a condition on a style": {written: "if(style(--on: yes): 1px; else: 2px)", want: "1px"},
+		"another condition":      {written: "if(style(--on: no): 1px; else: 2px)", want: "2px"},
+		"a condition on a page":  {written: "if(media(width > 1px): 1px; else: 2px)", want: "1px"},
+		"an unknown function":    {written: "--none()", invalid: true},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			at := &reading{}
-			got, ok := reader{reading: at, on: on}.substitute(componentsOf(tc.written))
+			got, ok := readerOn(on).substitute(componentsOf(tc.written))
 
 			assert.Equal(t, !tc.invalid, ok)
-			assert.Equal(t, tc.own, at.beyondVars)
 			if ok {
 				assert.Equal(t, tc.want, join(trim(got)))
 			}
@@ -113,7 +111,7 @@ func TestAReaderNeedsOnlyTheAnswersOfItsElement(t *testing.T) {
 func TestAReaderCountsTheElementsAmongItsSiblings(t *testing.T) {
 	t.Parallel()
 
-	read := reader{reading: &reading{}, on: answered{}}
+	read := readerOn(answered{})
 	got := read.elementMath(componentsOf("sibling-index() sibling-count()"), propWidth)
 
 	numbers := items(got)
@@ -144,7 +142,7 @@ func TestAReaderComputesATypedValue(t *testing.T) {
 
 			wanted, err := parseSyntax(tc.syntax)
 			require.NoError(t, err)
-			read := reader{reading: &reading{}, on: answered{night: tc.night}}
+			read := readerOn(answered{night: tc.night})
 
 			got, ok := read.typed(wanted, componentsOf(tc.written))
 

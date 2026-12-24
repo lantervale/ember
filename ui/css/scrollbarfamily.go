@@ -1,31 +1,18 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/internal/computed"
-
-// computedScrollbarWidth is scrollbar-width as the computed style keeps it,
-// in two flags: none, no gutter and no bars, and thin. The zero value is
-// auto.
-type computedScrollbarWidth struct {
-	none bool
-	thin bool
-}
-
-// computedGutter is scrollbar-gutter as the computed style keeps it, in two
-// flags: stable, the vertical bar's room kept whether it shows, and
-// both-edges beside it. The zero value is auto.
-type computedGutter struct {
-	stable    bool
-	bothEdges bool
-}
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
+)
 
 // describedScrollbarWidth is scrollbar-width described in three parts: read
 // as its two flags (readScrollbarWidth), resolved as it is, stored in the
 // two fields, inherited whole, discrete when it moves.
-func describedScrollbarWidth() describedFlagged[computedScrollbarWidth, computedScrollbarWidth] {
-	resolve := func(_ *ctx, w computedScrollbarWidth) computedScrollbarWidth { return w }
+func describedScrollbarWidth() describedFlagged[values.ScrollbarWidth, values.ScrollbarWidth] {
+	resolve := func(_ *ctx, w values.ScrollbarWidth) values.ScrollbarWidth { return w }
 
-	return describedFlagged[computedScrollbarWidth, computedScrollbarWidth]{
+	return describedFlagged[values.ScrollbarWidth, values.ScrollbarWidth]{
 		resolve: resolve,
 		store:   storeScrollbarWidth,
 		inherit: inheritScrollbarWidth,
@@ -36,10 +23,10 @@ func describedScrollbarWidth() describedFlagged[computedScrollbarWidth, computed
 // describedScrollbarGutter is scrollbar-gutter described in three parts: read
 // as its two flags (readScrollbarGutter), resolved as it is, stored in the
 // two fields, inherited whole, discrete when it moves.
-func describedScrollbarGutter() describedFlagged[computedGutter, computedGutter] {
-	resolve := func(_ *ctx, g computedGutter) computedGutter { return g }
+func describedScrollbarGutter() describedFlagged[values.Gutter, values.Gutter] {
+	resolve := func(_ *ctx, g values.Gutter) values.Gutter { return g }
 
-	return describedFlagged[computedGutter, computedGutter]{
+	return describedFlagged[values.Gutter, values.Gutter]{
 		resolve: resolve,
 		store:   storeGutter,
 		inherit: inheritGutter,
@@ -47,18 +34,18 @@ func describedScrollbarGutter() describedFlagged[computedGutter, computedGutter]
 	}
 }
 
-func storeScrollbarWidth(c *computed.Computed, w computedScrollbarWidth) {
-	c.ScrollbarNone = w.none
-	c.ScrollbarThin = w.thin
+func storeScrollbarWidth(c *computed.Computed, w values.ScrollbarWidth) {
+	c.ScrollbarNone = w.None
+	c.ScrollbarThin = w.Thin
 }
 
 func inheritScrollbarWidth(dst, src *computed.Computed) {
 	dst.ScrollbarNone, dst.ScrollbarThin = src.ScrollbarNone, src.ScrollbarThin
 }
 
-func storeGutter(c *computed.Computed, g computedGutter) {
-	c.GutterStable = g.stable
-	c.GutterBothEdges = g.bothEdges
+func storeGutter(c *computed.Computed, g values.Gutter) {
+	c.GutterStable = g.Stable
+	c.GutterBothEdges = g.BothEdges
 }
 
 func inheritGutter(dst, src *computed.Computed) {

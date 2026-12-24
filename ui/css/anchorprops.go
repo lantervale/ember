@@ -97,27 +97,27 @@ func areaWordOf(w string) (areaWord, bool) {
 	w = strings.ToLower(w)
 	switch w {
 	case "center":
-		return areaWord{Span: centerTrack, Axis: anyAxis}, true
+		return areaWord{Span: computed.CenterTrack, Axis: anyAxis}, true
 	case "span-all":
-		return areaWord{Span: spanAll, Axis: anyAxis}, true
+		return areaWord{Span: computed.SpanAll, Axis: anyAxis}, true
 	case "left":
-		return areaWord{Span: startTrack, Axis: xAxis}, true
+		return areaWord{Span: computed.StartTrack, Axis: xAxis}, true
 	case "right":
-		return areaWord{Span: endTrack, Axis: xAxis}, true
+		return areaWord{Span: computed.EndTrack, Axis: xAxis}, true
 	case "span-left":
-		return areaWord{Span: spanStart, Axis: xAxis}, true
+		return areaWord{Span: computed.SpanStart, Axis: xAxis}, true
 	case "span-right":
-		return areaWord{Span: spanEnd, Axis: xAxis}, true
+		return areaWord{Span: computed.SpanEnd, Axis: xAxis}, true
 	case "top":
-		return areaWord{Span: startTrack, Axis: yAxis}, true
+		return areaWord{Span: computed.StartTrack, Axis: yAxis}, true
 	case "bottom":
-		return areaWord{Span: endTrack, Axis: yAxis}, true
+		return areaWord{Span: computed.EndTrack, Axis: yAxis}, true
 	case "span-top":
-		return areaWord{Span: spanStart, Axis: yAxis}, true
+		return areaWord{Span: computed.SpanStart, Axis: yAxis}, true
 	case "span-bottom":
-		return areaWord{Span: spanEnd, Axis: yAxis}, true
+		return areaWord{Span: computed.SpanEnd, Axis: yAxis}, true
 	}
-	span := startTrack
+	span := computed.StartTrack
 	var rest string
 	plain, spans := strings.CutPrefix(w, "span-")
 	plain = strings.TrimPrefix(plain, "self-")
@@ -125,12 +125,12 @@ func areaWordOf(w string) (areaWord, bool) {
 	case strings.HasSuffix(plain, "start"):
 		rest = strings.TrimSuffix(plain, "start")
 		if spans {
-			span = spanStart
+			span = computed.SpanStart
 		}
 	case strings.HasSuffix(plain, "end"):
-		rest, span = strings.TrimSuffix(plain, "end"), endTrack
+		rest, span = strings.TrimSuffix(plain, "end"), computed.EndTrack
 		if spans {
-			span = spanEnd
+			span = computed.SpanEnd
 		}
 	default:
 		return areaWord{}, false
@@ -164,17 +164,4 @@ func dashedNames(v []Component) []string {
 		}
 	}
 	return names
-}
-
-//nolint:goconst // the anchor properties' table
-func anchorProps() map[string]engineProp {
-	return map[string]engineProp{
-		"anchor-name":            describedAnchorNames().engine(),
-		"anchor-scope":           describedAnchorScope().engine(),
-		"position-anchor":        describedPositionAnchor().engine(),
-		propPositionArea:         describedPositionArea().engine(),
-		"position-try-fallbacks": describedTryFallbacks().engine(),
-		"position-try-order":     describedTryOrder().engine(),
-		"position-visibility":    describedPositionVisibility().engine(),
-	}
 }

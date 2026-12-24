@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
 )
 
 // PropertyDefinition registers a custom property, as an @property rule
@@ -202,7 +203,7 @@ func register(def PropertyDefinition) (*registration, error) {
 			return nil, fmt.Errorf("the initial value %q depends on the element", strings.TrimSpace(def.Initial))
 		}
 		x := &ctx{c: initialStyle0, parent: initialStyle0, env: &measures{}, sized: true, lined: true}
-		v, ok := x.reader().typed(syn, init)
+		v, ok := readerOn(x).typed(syn, init)
 		if !ok {
 			return nil, fmt.Errorf("the initial value %q is no %s", strings.TrimSpace(def.Initial), syn)
 		}
@@ -300,9 +301,10 @@ func (p *parser) propertyRule(t Token) {
 }
 
 // newRegistry is the custom properties defined registers and those the
-// sheets' @property rules standing for m do, the last rule of a name
-// winning, a definition over any rule.
-func newRegistry(sheets []*Sheet, defined []*registration, m Media) *registry {
+// sheets' @property rules standing do, holds saying which media query lists
+// hold for the medium, the last rule of a name winning, a definition over any
+// rule.
+func newRegistry(sheets []*Sheet, defined []*registration, holds func(*conditions.List) bool) *registry {
 	var g *registry
 	made := func() {
 		if g == nil {
@@ -316,12 +318,12 @@ func newRegistry(sheets []*Sheet, defined []*registration, m Media) *registry {
 	for _, s := range sheets {
 		given := definitionsOf(s)
 		for _, d := range given.properties {
-			if d.holds(s, m) {
+			if d.holds(s, holds) {
 				add(d.rule)
 			}
 		}
 		for _, d := range given.functions {
-			if d.holds(s, m) {
+			if d.holds(s, holds) {
 				made()
 				g.functions[d.rule.name] = d.rule
 			}
@@ -353,6 +355,63 @@ func (g *registry) get(name string) *registration {
 		return nil
 	}
 	return g.props[name]
+}
+
+// registered reports whether name has a registration.
+func (g *registry) registered(name string) bool { return g.get(name) != nil }
+
+// registryIn is the registry the engine holds (registeredProperties), nil
+// while nothing is registered.
+func registryIn(props registeredProperties) *registry {
+	g, _ := props.(*registry)
+
+	return g
+}
+
+// propertyRegistrar is the language's reading of what a page registers
+// (definitions): the @property rules of its sheets, and the
+// PropertyDefinitions its scripts gave DefineProperty.
+type propertyRegistrar struct{}
+
+func (propertyRegistrar) on(sheets []*Sheet, holds func(*conditions.List) bool) []bool {
+	return definitionsOn(sheets, holds)
+}
+
+func (propertyRegistrar) registry(
+	sheets []*Sheet,
+	defined any,
+	holds func(*conditions.List) bool,
+) registeredProperties {
+	scripted, _ := defined.([]*registration)
+	g := newRegistry(sheets, scripted, holds)
+	if g == nil {
+		return nil
+	}
+
+	return g
+}
+
+//nolint:gochecknoinits // the language plugs itself in, as css does for styletext
+func init() { registrarPlug = propertyRegistrar{} }
+
+// DefineProperty registers a custom property on t as CSS.registerProperty
+// does (the Document.RegisterProperty of a page, css.RegisterProperty after the
+// cut, calls it), over any @property rule of its name: the whole tree is styled again
+// at the next Compute. A name registered so before, or a definition whose
+// syntax or initial value is invalid, is an error.
+func DefineProperty(t *Transitions, def PropertyDefinition) error {
+	defined, _ := t.defined.([]*registration)
+	if slices.ContainsFunc(defined, func(r *registration) bool { return r.name == def.Name }) {
+		return fmt.Errorf("css: %s is already registered", def.Name)
+	}
+	r, err := register(def)
+	if err != nil {
+		return fmt.Errorf("css: %s: %w", def.Name, err)
+	}
+
+	t.redefine(append(slices.Clone(defined), r))
+
+	return nil
 }
 
 // typed is v computed as the first part of s it matches, written as
@@ -626,7 +685,7 @@ func readTyped(s syntax, text string) (int, []typedValue, bool) {
 	v := trim(componentsOf(text))
 	x := &ctx{c: initialStyle0, parent: initialStyle0, env: &measures{}, sized: true, lined: true}
 	for i, p := range s.parts {
-		if _, ok := x.reader().typedPart(p, v); !ok {
+		if _, ok := readerOn(x).typedPart(p, v); !ok {
 			continue
 		}
 		if !p.kind.interpolable() {

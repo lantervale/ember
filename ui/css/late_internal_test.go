@@ -120,8 +120,8 @@ func TestAVariableInsideCalcSettlesThroughIt(t *testing.T) {
 	assert.Equal(t, lengthOf(t, "calc(3px * 2)"), settled.Specified)
 }
 
-// A described longhand whose value holds the late functions alone is late
-// at parse; a logical side, a custom function or if() keep the token path.
+// A described longhand whose value only the element can settle is late at
+// parse, a logical side too.
 func TestWhichDeclarationsReadThroughVariablesAreLateAtParse(t *testing.T) {
 	t.Parallel()
 
@@ -129,16 +129,16 @@ func TestWhichDeclarationsReadThroughVariablesAreLateAtParse(t *testing.T) {
 		"width: var(--w)":                              true,
 		"width: calc(1px + var(--w))":                  true,
 		"width: var(--w, var(--v))":                    true,
-		"width: calc(attr(data-w type(<length>)) * 2)": false,
+		"width: calc(attr(data-w type(<length>)) * 2)": true,
 		"width: calc(sibling-index() * 10px)":          true,
 		"width: calc(env(safe-area-inset-left) + 1px)": true,
 		"width: env(titlebar-area-width, var(--w))":    true,
 		"width: var(--w) random(--k, 1px, 2px)":        true,
-		"width: --double(var(--w))":                    false,
-		"width: if(style(--x): 1px; else: var(--w))":   false,
-		"inline-size: var(--w)":                        false,
+		"width: --double(var(--w))":                    true,
+		"width: if(style(--x): 1px; else: var(--w))":   true,
+		"inline-size: var(--w)":                        true,
 		"padding-left: var(--p)":                       true,
-		"padding-inline-start: var(--p)":               false,
+		"padding-inline-start: var(--p)":               true,
 		"width: 2em":                                   false,
 	}
 	for text, isLate := range late {
@@ -296,12 +296,6 @@ func TestAVariableHoldingElementMathsSettlesLate(t *testing.T) {
 	assert.Equal(t, computed.Fixed, styleOf(random).Size.Width.Kind, "a random width is a length")
 	assert.NotZero(t, styleOf(random).Size.Width.Px)
 	assert.LessOrEqual(t, *settled, 4, "asked once an element at most")
-	shared := 0
-	for _, e := range tr.vars.subs.entries {
-		if e.isSettled {
-			shared++
-		}
-	}
-	assert.LessOrEqual(t, shared, 1,
+	assert.LessOrEqual(t, len(tr.vars.subs.entries), 1,
 		"the siblings' place is kept for no one; the random's key may be, its number is drawn on each element")
 }

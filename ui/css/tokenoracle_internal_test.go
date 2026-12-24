@@ -4,6 +4,7 @@ import (
 	"math"
 	"strings"
 
+	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -204,4 +205,25 @@ func (x *ctx) angle(c Component) float64 {
 func (x *ctx) position(v []Component) computed.BackgroundPosition {
 	p, _ := parsePosition(v)
 	return computed.BackgroundPosition{X: x.length(p.x), Y: x.length(p.y), FromRight: p.right, FromBottom: p.bot}
+}
+
+// length is c, a length-percentage or a sizing keyword, on the element: read
+// with nothing of it, then resolved in its units.
+func (x *ctx) length(c Component) computed.Length {
+	s, _ := readLength(c)
+
+	return x.resolveLength(s)
+}
+
+func (x *ctx) color(c Component) color.Color {
+	if isWord(c, kwCurrentColor) {
+		return x.c.Color
+	}
+	return x.linear(c, x.c.Color)
+}
+
+// linear is the colour c on the element, currentcolor in it standing for
+// cur, a channel's math worked out with the element's units.
+func (x *ctx) linear(c Component, cur color.Color) color.Color {
+	return linearWith(c, cur, x)
 }

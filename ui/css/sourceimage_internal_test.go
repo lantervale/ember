@@ -17,8 +17,8 @@ func TestAnImageSourcesTextIsWrittenByItsLanguage(t *testing.T) {
 	var got computed.Image
 	store := func(_ *computed.Computed, img computed.Image) { got = img }
 	resolve := func(_ *ctx, s specifiedImage) computed.Image { return computed.Image{Source: s.Address} }
-	writing := func(x *ctx, s specifiedImage) string {
-		if x.c.Dark {
+	writing := func(x imageElement, s specifiedImage) string {
+		if x.Dark() {
 			return "dark: " + s.Address
 		}
 

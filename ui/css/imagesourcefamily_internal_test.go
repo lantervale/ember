@@ -64,7 +64,7 @@ func TestBorderImageSourceIsDescribed(t *testing.T) {
 			s, ok := readImageAsWritten(schemed)
 			require.True(t, ok, value)
 			want := x.resolveImage(s)
-			want.Text = x.imageTextOf(s)
+			want.Text = imageTextOf(x, s)
 			if isImageFunction(v[0]) {
 				want.Source, want.Gradient = x.imageFunctionSource(schemed[0]), nil
 			}
@@ -127,7 +127,7 @@ func TestMaskBorderSourceIsDescribed(t *testing.T) {
 		p.place(placed, read)
 		readImage, isImage := read.(specifiedImage)
 		require.True(t, isImage, value)
-		wantSource, wantText := imageSource(x, v), x.imageTextOf(readImage)
+		wantSource, wantText := imageSource(x, v), imageTextOf(x, readImage)
 
 		for _, c := range []*computed.Computed{set.c, placed.c} {
 			assert.Equal(t, wantSource, c.MaskBorder.Image.Source, value)

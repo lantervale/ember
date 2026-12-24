@@ -10,9 +10,9 @@ func word(s string) Component { return Component{Token: Token{Kind: Ident, Text:
 
 //nolint:gochecknoglobals // derived from the properties
 var initials = func() map[string][]Component {
-	m := make(map[string][]Component, len(properties))
-	for name, p := range properties {
-		m[name] = items(componentsOf(p.initial))
+	m := make(map[string][]Component, len(knownProperties))
+	for name, p := range knownProperties {
+		m[name] = items(componentsOf(p.Initial))
 	}
 	return m
 }()
@@ -391,6 +391,9 @@ func expandImageSlice(long []string, v []Component, i int, out map[string][]Comp
 			j++
 		}
 		if j > i {
+			if err := checks[l](v[i:j]); err != nil {
+				return i, err
+			}
 			out[l] = v[i:j]
 		} else if k == 1 || j >= len(v) || !isSlash(v[j]) {
 			return i, fmt.Errorf("expected %s after '/'", [...]string{"a width", "an outset"}[k])
