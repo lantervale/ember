@@ -23,7 +23,7 @@ func Column(args ...ui.Arg) *ui.Node {
 }
 
 // Gap keeps px points between a row's, column's or grid's children, the old ember/ui's Gap.
-// Gap and Padding add to the style attribute, so they go after a ui.Style, which
+// Gap and Padding add to the style attribute, so they go after a css.Style, which
 // replaces it.
 func Gap(px float32) ui.Arg { return declare("gap", px) }
 

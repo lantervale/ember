@@ -63,7 +63,10 @@ func TestAnyRuleWinsOverAPresentationalAttribute(t *testing.T) {
 	cell := attrs(el(dom.Td, "c"), "width", "100", "align", "center", "nowrap", "")
 	table := attrs(with(el(dom.Table, "t"), with(dom.NewElement(dom.Tbody), with(dom.NewElement(dom.Tr), cell))),
 		"cellpadding", "6")
-	cascade.Compute(page(table), []*Sheet{sheet(t, `td { width: 40px; text-align: left; white-space: normal; padding: 2px }`)})
+	cascade.Compute(
+		page(table),
+		[]*Sheet{sheet(t, `td { width: 40px; text-align: left; white-space: normal; padding: 2px }`)},
+	)
 	s := styleOf(cell)
 	if s.Size.Width != computed.Px(40) || s.TextAlign != computed.Left || s.WhiteSpace != computed.Normal ||
 		s.Padding.Top != computed.Px(2) {

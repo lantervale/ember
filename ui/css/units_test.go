@@ -80,8 +80,8 @@ func TestUnitsOfTheFontInItsOwnSizeAndLineHeightReadTheParents(t *testing.T) {
 func TestUnitsOfTheFontWithoutFontsFallBackOnTheFontSize(t *testing.T) {
 	box := el(dom.Div, "box")
 	root := page(box)
-	cascade.Compute(root, []*Sheet{sheet(t, `#box { font-size: 20px; width: 1ex; height: 1ch; min-width: 1cap; min-height: 1ic;
-max-width: 1lh; }`)})
+	cascade.Compute(root, []*Sheet{sheet(t, `#box { font-size: 20px; width: 1ex; height: 1ch; min-width: 1cap;
+min-height: 1ic; max-width: 1lh; }`)})
 	s := styleOf(box)
 	assert.Equal(t, computed.Px(10), s.Size.Width)
 	assert.Equal(t, computed.Px(10), s.Size.Height)

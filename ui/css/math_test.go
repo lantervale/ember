@@ -195,7 +195,10 @@ background-image: linear-gradient(red min(50%, 30px), blue), conic-gradient(red 
 func TestAPercentageInALineHeightsSignIsOfTheFontSize(t *testing.T) {
 	box := el(dom.Div, "box")
 	root := page(box)
-	cascade.Compute(root, []*Sheet{sheet(t, `#box { font-size: 10px; line-height: calc(20px + 10px * sign(1% - 0.5px)) }`)})
+	cascade.Compute(
+		root,
+		[]*Sheet{sheet(t, `#box { font-size: 10px; line-height: calc(20px + 10px * sign(1% - 0.5px)) }`)},
+	)
 
 	s := styleOf(box)
 

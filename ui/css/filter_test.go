@@ -147,7 +147,10 @@ div { animation: f 1s linear }`)
 
 func TestAURLFilterNamesAFilterElementOfThePage(t *testing.T) {
 	d := el(dom.Div, "d")
-	cascade.Compute(page(d), []*Sheet{sheet(t, `#d { filter: url(#soft) blur(2px) url("#glow"); backdrop-filter: url(#a) }`)})
+	cascade.Compute(
+		page(d),
+		[]*Sheet{sheet(t, `#d { filter: url(#soft) blur(2px) url("#glow"); backdrop-filter: url(#a) }`)},
+	)
 	f := styleOf(d).Filters
 	if len(f) != 3 || f[0] != (computed.Filter{Kind: computed.FilterURL, Ref: "soft"}) || f[1].Kind != computed.Blur ||
 		f[2].Ref != "glow" {

@@ -90,7 +90,10 @@ func TestEmptyCellsInheritsAndCollapseIsAVisibilityThatHides(t *testing.T) {
 	}
 	td = el(dom.Td, "td")
 	table = with(el(dom.Table, "table"), with(el(dom.Tbody, "b"), with(el(dom.Tr, "r"), td)))
-	cascade.Compute(page(table), []*Sheet{sheet(t, `#table { empty-cells: hide } #td { empty-cells: show; visibility: hidden }`)})
+	cascade.Compute(
+		page(table),
+		[]*Sheet{sheet(t, `#table { empty-cells: hide } #td { empty-cells: show; visibility: hidden }`)},
+	)
 	assert.False(t, styleOf(td).EmptyCellsHide)
 	assert.False(t, styleOf(td).Visible)
 	assert.False(t, styleOf(td).Collapse, "hidden is no collapse")

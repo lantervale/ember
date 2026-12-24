@@ -44,7 +44,11 @@ func TestTheThirdBatchOfTheElementIsReadThenResolved(t *testing.T) {
 	assert.Equal(t, got.Limits[1], got.Limits[2], "the third copies the second")
 	assert.Equal(t, 1, got.Count, "auto after the first is unsaid")
 
-	origin := resolvedOn(t, cascade.Element{}, "font-size: 10px; perspective-origin: right 1em bottom 0px").PerspectiveOrigin
+	origin := resolvedOn(
+		t,
+		cascade.Element{},
+		"font-size: 10px; perspective-origin: right 1em bottom 0px",
+	).PerspectiveOrigin
 	assert.InDelta(t, -10, origin.Width.Px, 1e-6, "from the right: the rest of 100%")
 	assert.InDelta(t, 100, origin.Width.Percent, 1e-6)
 	assert.InDelta(t, 100, origin.Height.Percent, 1e-6)

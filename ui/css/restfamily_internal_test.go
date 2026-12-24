@@ -18,7 +18,11 @@ func TestTheLastEntriesAreReadThenResolved(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, values.ContainerType{Kind: computed.ContainerInlineSize, ScrollState: true}, ct)
 
-	sized := resolvedOn(t, cascade.Element{}, "font-size: 10px; contain-intrinsic-width: auto 2em; contain-intrinsic-height: none")
+	sized := resolvedOn(
+		t,
+		cascade.Element{},
+		"font-size: 10px; contain-intrinsic-width: auto 2em; contain-intrinsic-height: none",
+	)
 	assert.Equal(t, computed.IntrinsicSize{Auto: true, Fixed: true, Px: 20}, sized.ContainIntrinsic.Width)
 	assert.Equal(t, computed.IntrinsicSize{}, sized.ContainIntrinsic.Height)
 

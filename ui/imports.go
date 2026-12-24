@@ -23,7 +23,7 @@ import (
 // order mark.
 type SheetFetcher func(url, sheet string) ([]byte, error)
 
-// FetchSheets has fetch get the sheets the Document's @import rules
+// fetchSheets has fetch get the sheets the Document's @import rules
 // name, as a browser follows them: each in its place, as if its rules
 // stood where the @import is, under its media query list and, for a
 // sheet read as a browser's, in its layer() and only where its
@@ -127,7 +127,7 @@ func (d *Document) importedSheet(address string, fsys fs.FS, from, encoding stri
 		return s
 	}
 	if p.fetch == nil {
-		d.warn(fmt.Errorf("ui: @import %s is not followed; fetch it with FetchSheets", address))
+		d.warn(fmt.Errorf("ui: @import %s is not followed; fetch it with css.FetchSheets", address))
 		return nil
 	}
 	d.fetchSheet(address, from, encoding)

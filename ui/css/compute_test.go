@@ -397,7 +397,10 @@ func TestFontFaces(t *testing.T) {
 
 func TestScrollbarWidth(t *testing.T) {
 	a, b, c := el(dom.Div, "a"), el(dom.Div, "b"), el(dom.Div, "c")
-	cascade.Compute(page(a, b, c), []*Sheet{sheet(t, `#a { overflow: auto } #b { overflow-y: scroll } #c { overflow: hidden }`)})
+	cascade.Compute(
+		page(a, b, c),
+		[]*Sheet{sheet(t, `#a { overflow: auto } #b { overflow-y: scroll } #c { overflow: hidden }`)},
+	)
 	if styleOf(a).ScrollbarWidth != 15 || styleOf(b).ScrollbarWidth != 15 || styleOf(c).ScrollbarWidth != 0 {
 		t.Errorf("%v %v %v", styleOf(a).ScrollbarWidth, styleOf(b).ScrollbarWidth, styleOf(c).ScrollbarWidth)
 	}
@@ -819,7 +822,10 @@ func TestUserSelectReadsChromesValues(t *testing.T) {
 
 func TestListItemIsBlockWithAMarkerFlag(t *testing.T) {
 	a, b := el(dom.Summary, "a"), el(dom.Summary, "b")
-	cascade.Compute(page(with(el(dom.Details, ""), a), with(el(dom.Details, ""), b)), []*Sheet{sheet(t, `#b { display: block }`)})
+	cascade.Compute(
+		page(with(el(dom.Details, ""), a), with(el(dom.Details, ""), b)),
+		[]*Sheet{sheet(t, `#b { display: block }`)},
+	)
 	if s := styleOf(a); s.Display != computed.Block || !s.ListItem {
 		t.Errorf("UA summary: %v %v", s.Display, s.ListItem)
 	}

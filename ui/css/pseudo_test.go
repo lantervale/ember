@@ -317,7 +317,10 @@ func TestListItemsCountOnTheListItemCounter(t *testing.T) {
 	a, b, c, d = li("a"), li("b"), li("c"), li("d")
 	b.SetAttr("style", "display: none")
 	root = page(with(el(dom.Ol, ""), a, b, with(el(dom.Div, ""), c), d))
-	cascade.Compute(root, []*Sheet{sheet(t, `ol { counter-reset: list-item 4; } div > li { counter-increment: list-item 10; }`)})
+	cascade.Compute(
+		root,
+		[]*Sheet{sheet(t, `ol { counter-reset: list-item 4; } div > li { counter-increment: list-item 10; }`)},
+	)
 	same("the author's own list-item properties", ordinals(a, c, d), 1, 11, 12)
 }
 

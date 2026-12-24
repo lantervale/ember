@@ -12,7 +12,7 @@ func TestASheetReadTwiceIsParsedOnceByAnyDocument(t *testing.T) {
 	first := prepareSheet(text, AsBrowser())
 	second := prepareSheet(text, AsBrowser())
 	d := NewDocument(BrowserSheets())
-	s := d.addSheet(text)
+	s := addSheet(d, text)
 
 	if first.whole != second.whole {
 		t.Error("two sheets prepared from one text are two parses")

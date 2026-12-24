@@ -33,7 +33,11 @@ func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
 	want := computed.Shadow{X: 10, Y: 2, Color: hex("#123"), CurrentColor: true}
 	assert.Equal(t, want, style.TextShadows[0], "1em of 10px, the element's colour")
 
-	mixed := resolvedOn(t, cascade.Element{}, "color: #123; box-shadow: 1px 1px color-mix(in srgb, currentcolor, currentcolor)")
+	mixed := resolvedOn(
+		t,
+		cascade.Element{},
+		"color: #123; box-shadow: 1px 1px color-mix(in srgb, currentcolor, currentcolor)",
+	)
 	require.Len(t, mixed.Shadows, 1)
 	assert.InDelta(t, hex("#123").B, mixed.Shadows[0].Color.B, 1e-3, "mixed from the element's colour, not its parent's")
 }

@@ -153,7 +153,7 @@ func TestWithoutAFetcherAnImportIsAWarning(t *testing.T) {
 	assert.InDelta(t, 100, box.Box().W, 0.01)
 	assert.Zero(t, d.SheetsLoading())
 	require.Len(t, d.Warnings(), 1)
-	assert.EqualError(t, d.Warnings()[0], `ui: @import a.css is not followed; fetch it with FetchSheets`)
+	assert.EqualError(t, d.Warnings()[0], `ui: @import a.css is not followed; fetch it with css.FetchSheets`)
 }
 
 func TestAnImportedSheetIsDecodedAsCSSSyntaxSays(t *testing.T) {
