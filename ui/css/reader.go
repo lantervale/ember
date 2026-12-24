@@ -12,18 +12,23 @@ import (
 // answer, var(), env(), attr(), if(), a custom function and the maths that
 // read the element, by what they stand for. It is the language's half of
 // computing a style (decision 0299): it reads tokens and asks the element,
-// through answers, for all the rest. The context makes one each time it
-// reads (ctx.reader), as it is copied and its reader would answer for the
-// one it was copied from.
+// through answers, for all the rest. One is made for each reading (readerOn).
 type reader struct {
 	*reading
 	on answers
 }
 
+// readerOn is a reader of one value, or of an element's custom properties, that
+// asks on.
+func readerOn(on answers) reader { return reader{reading: &reading{}, on: on} }
+
 // answers are what a reader asks of the element: what a late value asks
 // (style.Element), and what the token path asks besides.
 type answers interface {
 	style.Element
+	// alone says the value being settled is the element's own, whatever the
+	// rest of what is asked.
+	alone()
 	// settledCustom is the custom property name as the element stands: its
 	// own once they are worked out, those it starts from until then.
 	settledCustom(name string) (computed.Custom, bool)
@@ -76,10 +81,6 @@ type reading struct {
 	// readTainted is set while an if() is answered once one of its
 	// conditions read a tainted value (taint.go).
 	readTainted bool
-	// beyondVars is set while a substitution reads something else than
-	// the element's custom properties (env(), if(), attr(), a custom
-	// function): its result is the element's own (substituted).
-	beyondVars bool
 	// raw are the custom properties the element declares, and vars those
 	// worked out so far, nil for an invalid one (customproperties.go).
 	raw  map[string]*Declaration
@@ -158,32 +159,17 @@ func (r reader) replaced(c Component) ([]Component, bool, bool) {
 	case strings.EqualFold(c.Text, "var"):
 		val, ok = r.varValue(c)
 	case strings.EqualFold(c.Text, "env"):
-		r.beyondVars = true
 		val, ok = r.envValue(c)
 	case strings.EqualFold(c.Text, "if"):
-		r.beyondVars = true
 		val, ok = r.ifValue(c)
 	case strings.EqualFold(c.Text, "attr") && (!r.inContent || len(trim(c.Args)) != 1):
-		r.beyondVars = true
 		val, ok = r.attrValue(c)
 	case strings.HasPrefix(c.Text, "--"):
-		r.beyondVars = true
 		val, ok = r.call(c)
 	default:
 		return nil, false, false
 	}
 	return val, ok, true
-}
-
-// environment is the environment variable name, false where there is none.
-func (r reader) environment(name string) ([]Component, bool) {
-	kept, defined := r.on.Environment(name)
-	if !defined {
-		return nil, false
-	}
-	value, ours := kept.([]Component)
-
-	return value, ours
 }
 
 // varValue is what var() c stands for: the custom property of the
@@ -193,10 +179,7 @@ func (r reader) varValue(c Component) ([]Component, bool) {
 	if len(args) == 0 || args[0].Kind != Ident || !strings.HasPrefix(args[0].Text, "--") {
 		return nil, false
 	}
-	val, ok, found := r.frameVar(args[0].Text)
-	if !found {
-		val, ok = r.lookup(args[0].Text)
-	}
+	val, ok := r.named(args[0].Text)
 	if ok {
 		return taintedWhole(val), true
 	}
@@ -205,6 +188,17 @@ func (r reader) varValue(c Component) ([]Component, bool) {
 		return nil, false
 	}
 	return r.substitute(trim(rest[1:]))
+}
+
+// named is the custom property name where the reader stands: that of the custom
+// functions being called, else the element's.
+func (r reader) named(name string) ([]Component, bool) {
+	value, ok, found := r.frameVar(name)
+	if found {
+		return value, ok
+	}
+
+	return r.lookup(name)
 }
 
 // envValue is what env() c stands for: its variable, else its fallback,
@@ -218,8 +212,8 @@ func (r reader) envValue(c Component) ([]Component, bool) {
 	if len(rest) > 0 && rest[0].Kind != Comma {
 		return nil, false
 	}
-	if val, ok := r.environment(args[0].Text); ok {
-		return val, true
+	if kept := environmentOf(r.on, args[0].Text); kept.ours {
+		return kept.value, true
 	}
 	if len(rest) == 0 {
 		return nil, false

@@ -10,66 +10,220 @@ import (
 	"github.com/lantervale/ember/internal/values"
 )
 
-// layerValues are values of each longhand of a background's and a mask's
-// layers, but for their images.
-//
-//nolint:gochecknoglobals // a test corpus
-var layerValues = map[string][]string{
-	propBackgroundSize: {
-		"auto", "cover", "CONTAIN", "10px", "50% auto", "auto 2em", "calc(10% + 1em) 3vw, cover", "min(10%, 5px) 0",
-	},
-	propBackgroundRepeat:     {"repeat", "repeat-x", "REPEAT-Y", "space round, no-repeat"},
-	propBackgroundAttachment: {"scroll", "FIXED, local"},
-	propBackgroundOrigin:     {"padding-box", "border-box, CONTENT-BOX"},
-	propBackgroundClip:       {"border-box", "text, padding-box, content-box"},
-	propBackgroundBlend:      {"normal", "MULTIPLY, screen"},
-	propBackgroundPositionX:  {"left", "center", "RIGHT", "x-end 10%", "right 10px, 2em", "calc(50% - 1em)"},
-	propBackgroundPositionY:  {"top", "center", "bottom 1em", "y-start", "10%, y-end"},
-	propMaskSize:             {"auto", "cover, 10px 20%"},
-	propMaskRepeat:           {"repeat", "round space, repeat-x"},
-	propMaskOrigin:           {"border-box", "fill-box, stroke-box, view-box"},
-	propMaskClip:             {"no-clip", "padding-box, content-box"},
-	propMaskMode:             {"match-source", "alpha, LUMINANCE"},
-	propMaskComposite:        {"add", "subtract, intersect, exclude"},
-	propMaskPositionX:        {"left", "right 1em, 10%"},
-	propMaskPositionY:        {"bottom", "top 1em, center"},
+// layerForms are the values one longhand is given and the list each must be.
+type layerForms[T any] struct {
+	stored func(*computed.Computed) []T
+	forms  map[string][]T
 }
 
-func layersContext() *ctx {
-	return &ctx{
-		c:      initialStyle(),
-		parent: initialStyle(),
-		env:    &measures{width: 400, height: 300},
-		em:     10,
-		rem:    16,
-		sized:  true,
-		lined:  true,
+func (l layerForms[T]) check(t *testing.T, property string) {
+	t.Helper()
+	require.NotNil(t, languageProps[property].read, "%s is read once, at parse", property)
+
+	on := Element{Media: Media{Width: 400, Height: 300}}
+	for value, want := range l.forms {
+		style := resolvedOn(t, on, "font-size: 10px; "+property+": "+value)
+
+		assert.Equal(t, want, l.stored(style), "%s: %s", property, value)
+		assert.Equal(t, want, l.stored(inheriting(t, style, property)), "%s: %s, inherited", property, value)
 	}
 }
 
-func TestLayersPlacedFromTheirValueAreThoseSetFromTheirText(t *testing.T) {
-	require.Len(t, layerValues, len(layerProps()), "every longhand has values here")
-
-	for name, texts := range layerValues {
-		for _, text := range texts {
-			t.Run(name+": "+text, func(t *testing.T) {
-				longhand := bothHalves[name]
-				tokens := items(componentsOf(text))
-				fromText, fromValue := layersContext(), layersContext()
-
-				longhand.readAndPlace(fromText, tokens)
-				value, ok := longhand.read(tokens)
-				require.True(t, ok)
-				longhand.place(fromValue, value)
-
-				assert.Equal(t, fromText.c, fromValue.c)
-				assert.NotEqual(t, layersContext().c, fromValue.c, "the list is stored")
-			})
-		}
+func TestEverySizeOfALayerIsResolvedOnTheElement(t *testing.T) {
+	t.Parallel()
+	cover := computed.BackgroundSize{Scale: computed.ScaleCover}
+	contain := computed.BackgroundSize{Scale: computed.ScaleContain}
+	tenAndOneEm := computed.Length{
+		Kind:      computed.Fixed,
+		Px:        10,
+		Percent:   10,
+		IsPercent: true,
 	}
+
+	layerForms[computed.BackgroundSize]{
+		stored: func(c *computed.Computed) []computed.BackgroundSize { return c.BackgroundSizes },
+		forms: map[string][]computed.BackgroundSize{
+			"auto":     {{}},
+			"cover":    {cover},
+			"CONTAIN":  {contain},
+			"10px":     {{Width: computed.Px(10)}},
+			"50% auto": {{Width: percentLength(50)}},
+			"auto 2em": {{Height: computed.Px(20)}},
+			"calc(10% + 1em) 3vw, cover": {
+				{Width: tenAndOneEm, Height: computed.Px(12)},
+				cover,
+			},
+		},
+	}.check(t, propBackgroundSize)
+
+	layerForms[computed.BackgroundSize]{
+		stored: func(c *computed.Computed) []computed.BackgroundSize { return c.OwnRare().MaskSizes },
+		forms: map[string][]computed.BackgroundSize{
+			"auto":           {{}},
+			"cover, 1em 20%": {cover, {Width: computed.Px(10), Height: percentLength(20)}},
+		},
+	}.check(t, propMaskSize)
 }
 
-func TestALayersEndEdgeKeepsItsOffset(t *testing.T) {
+func TestEveryPositionOfALayerKeepsItsEdge(t *testing.T) {
+	t.Parallel()
+	fromLeft := func(x computed.Length) computed.BackgroundPosition { return computed.BackgroundPosition{X: x} }
+	fromRight := func(x computed.Length) computed.BackgroundPosition {
+		return computed.BackgroundPosition{X: x, FromRight: true}
+	}
+	fromTop := func(y computed.Length) computed.BackgroundPosition { return computed.BackgroundPosition{Y: y} }
+	fromBottom := func(y computed.Length) computed.BackgroundPosition {
+		return computed.BackgroundPosition{Y: y, FromBottom: true}
+	}
+	halfLessOneEm := computed.Length{
+		Kind:      computed.Fixed,
+		Px:        -10,
+		Percent:   50,
+		IsPercent: true,
+	}
+
+	layerForms[computed.BackgroundPosition]{
+		stored: func(c *computed.Computed) []computed.BackgroundPosition { return c.BackgroundPositionsX },
+		forms: map[string][]computed.BackgroundPosition{
+			"left":            {fromLeft(percentLength(0))},
+			"center":          {fromLeft(percentLength(50))},
+			"RIGHT":           {fromLeft(percentLength(100))},
+			"x-end 10%":       {fromRight(percentLength(10))},
+			"right 10px, 2em": {fromRight(computed.Px(10)), fromLeft(computed.Px(20))},
+			"calc(50% - 1em)": {fromLeft(halfLessOneEm)},
+		},
+	}.check(t, propBackgroundPositionX)
+
+	layerForms[computed.BackgroundPosition]{
+		stored: func(c *computed.Computed) []computed.BackgroundPosition { return c.BackgroundPositionsY },
+		forms: map[string][]computed.BackgroundPosition{
+			"top":        {fromTop(percentLength(0))},
+			"center":     {fromTop(percentLength(50))},
+			"bottom 1em": {fromBottom(computed.Px(10))},
+			"y-start":    {fromTop(percentLength(0))},
+			"10%, y-end": {fromTop(percentLength(10)), fromTop(percentLength(100))},
+		},
+	}.check(t, propBackgroundPositionY)
+
+	layerForms[computed.BackgroundPosition]{
+		stored: func(c *computed.Computed) []computed.BackgroundPosition { return c.OwnRare().MaskPositionsX },
+		forms: map[string][]computed.BackgroundPosition{
+			"center":         {fromLeft(percentLength(50))},
+			"right 1em, 10%": {fromRight(computed.Px(10)), fromLeft(percentLength(10))},
+		},
+	}.check(t, propMaskPositionX)
+
+	layerForms[computed.BackgroundPosition]{
+		stored: func(c *computed.Computed) []computed.BackgroundPosition { return c.OwnRare().MaskPositionsY },
+		forms: map[string][]computed.BackgroundPosition{
+			"bottom":          {fromTop(percentLength(100))},
+			"top 1em, center": {fromTop(computed.Px(10)), fromTop(percentLength(50))},
+		},
+	}.check(t, propMaskPositionY)
+}
+
+func TestEveryTilingOfALayerIsStoredAsRead(t *testing.T) {
+	t.Parallel()
+	alongX := computed.BackgroundRepeat{X: computed.TileRepeat, Y: computed.TileNoRepeat}
+	alongY := computed.BackgroundRepeat{X: computed.TileNoRepeat, Y: computed.TileRepeat}
+
+	layerForms[computed.BackgroundRepeat]{
+		stored: func(c *computed.Computed) []computed.BackgroundRepeat { return c.BackgroundRepeats },
+		forms: map[string][]computed.BackgroundRepeat{
+			"repeat":                 {{}},
+			"repeat-x":               {alongX},
+			"REPEAT-Y":               {alongY},
+			"space round, no-repeat": {{X: computed.TileSpace, Y: computed.TileRound}, computed.NoRepeat},
+		},
+	}.check(t, propBackgroundRepeat)
+
+	layerForms[computed.BackgroundRepeat]{
+		stored: func(c *computed.Computed) []computed.BackgroundRepeat { return c.OwnRare().MaskRepeats },
+		forms: map[string][]computed.BackgroundRepeat{
+			"repeat":                {{}},
+			"round space, repeat-x": {{X: computed.TileRound, Y: computed.TileSpace}, alongX},
+		},
+	}.check(t, propMaskRepeat)
+}
+
+func TestEveryBoxOfALayerIsStoredAsRead(t *testing.T) {
+	t.Parallel()
+
+	layerForms[computed.BackgroundBox]{
+		stored: func(c *computed.Computed) []computed.BackgroundBox { return c.BackgroundOrigins },
+		forms: map[string][]computed.BackgroundBox{
+			"padding-box":             {computed.InitialBox},
+			"border-box, CONTENT-BOX": {computed.UnderBorder, computed.UnderContent},
+		},
+	}.check(t, propBackgroundOrigin)
+
+	layerForms[computed.BackgroundBox]{
+		stored: func(c *computed.Computed) []computed.BackgroundBox { return c.BackgroundClips },
+		forms: map[string][]computed.BackgroundBox{
+			"border-box":                     {computed.InitialBox},
+			"text, padding-box, content-box": {computed.UnderText, computed.UnderPadding, computed.UnderContent},
+		},
+	}.check(t, propBackgroundClip)
+
+	layerForms[computed.BackgroundBox]{
+		stored: func(c *computed.Computed) []computed.BackgroundBox { return c.OwnRare().MaskOrigins },
+		forms: map[string][]computed.BackgroundBox{
+			"border-box":                     {computed.InitialBox},
+			"fill-box, stroke-box, view-box": {computed.FillBox, computed.StrokeBox, computed.ViewBox},
+		},
+	}.check(t, propMaskOrigin)
+
+	layerForms[computed.BackgroundBox]{
+		stored: func(c *computed.Computed) []computed.BackgroundBox { return c.OwnRare().MaskClips },
+		forms: map[string][]computed.BackgroundBox{
+			"no-clip":                  {computed.NoClip},
+			"padding-box, content-box": {computed.UnderPadding, computed.UnderContent},
+		},
+	}.check(t, propMaskClip)
+}
+
+func TestEveryOtherWordOfALayerIsStoredAsRead(t *testing.T) {
+	t.Parallel()
+
+	layerForms[computed.BackgroundAttachment]{
+		stored: func(c *computed.Computed) []computed.BackgroundAttachment { return c.BackgroundAttachments },
+		forms: map[string][]computed.BackgroundAttachment{
+			"scroll":       {computed.AttachScroll},
+			"FIXED, local": {computed.AttachFixed, computed.AttachLocal},
+		},
+	}.check(t, propBackgroundAttachment)
+
+	layerForms[computed.BlendMode]{
+		stored: func(c *computed.Computed) []computed.BlendMode { return c.BackgroundBlends },
+		forms: map[string][]computed.BlendMode{
+			"normal":           {computed.BlendNormal},
+			"MULTIPLY, screen": {computed.BlendMultiply, computed.BlendScreen},
+		},
+	}.check(t, propBackgroundBlend)
+
+	layerForms[computed.MaskMode]{
+		stored: func(c *computed.Computed) []computed.MaskMode { return c.OwnRare().MaskModes },
+		forms: map[string][]computed.MaskMode{
+			"match-source":     {computed.MaskMatchSource},
+			"alpha, LUMINANCE": {computed.MaskAlpha, computed.MaskLuminance},
+		},
+	}.check(t, propMaskMode)
+
+	layerForms[computed.MaskComposite]{
+		stored: func(c *computed.Computed) []computed.MaskComposite { return c.OwnRare().MaskComposites },
+		forms: map[string][]computed.MaskComposite{
+			"add": {computed.CompositeAdd},
+			"subtract, intersect, exclude": {
+				computed.CompositeSubtract,
+				computed.CompositeIntersect,
+				computed.CompositeExclude,
+			},
+		},
+	}.check(t, propMaskComposite)
+}
+
+func TestALayersEndEdgeIsReadWithNothingOfTheElement(t *testing.T) {
+	t.Parallel()
 	read, ok := readAxisPosition(items(componentsOf("right 2em")))
 	require.True(t, ok)
 
@@ -77,8 +231,6 @@ func TestALayersEndEdgeKeepsItsOffset(t *testing.T) {
 		Offset:  values.NewSize(computed.Fixed, values.Ems(2)),
 		FromEnd: true,
 	}, read)
-	assert.Equal(t, computed.BackgroundPosition{X: computed.Px(20), FromRight: true}, layersContext().resolveAlongX(read))
-	assert.Equal(t, computed.BackgroundPosition{Y: computed.Px(20), FromBottom: true}, layersContext().resolveAlongY(read))
 }
 
 func TestALayerThatIsNoneOfItsWordsReadsAsNothing(t *testing.T) {

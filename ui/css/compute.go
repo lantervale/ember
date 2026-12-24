@@ -105,9 +105,6 @@ var longhandLanguages = func() []languageProp {
 	return out
 }()
 
-// expansions are the longhands a shorthand's text gave, by the shorthand.
-type expansions map[*Declaration]map[string][]Component
-
 // currentColorMoving is how a colour that may be currentColor, marked by
 // f, moves: interpolated, two currentColors equal.
 func currentColorMoving(f computed.CurrentColorFields, get func(*computed.Computed) *color.Color) anim {
@@ -127,24 +124,6 @@ func currentColorMoving(f computed.CurrentColorFields, get func(*computed.Comput
 			return true
 		},
 	}
-}
-
-// sidedWord is the keyword word of m, inline-start and inline-end the left or
-// the right side as the element's direction has them.
-func sidedWord[T any](x *ctx, word string, m map[string]T, left, right T) T {
-	switch word {
-	case "inline-start":
-		if x.c.Dir == computed.RTL {
-			return right
-		}
-		return left
-	case "inline-end":
-		if x.c.Dir == computed.RTL {
-			return left
-		}
-		return right
-	}
-	return m[word]
 }
 
 // followColor gives the shadows given as currentColor the element's colour c, in a copy

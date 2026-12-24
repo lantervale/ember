@@ -52,24 +52,6 @@ func lowerWord(c Component) string {
 	return strings.ToLower(c.Text)
 }
 
-// fontRatio is metric over the size of the element's font.
-func (x *ctx) fontRatio(metric computed.FontMetric) float32 {
-	size := x.c.Font.Size
-	if size <= 0 {
-		return 0
-	}
-	units := x.env.fontUnits(x.c.Font)
-	measure := map[computed.FontMetric]float32{
-		computed.ExHeight:  units.Ex,
-		computed.CapHeight: units.Cap,
-		computed.ChWidth:   units.Ch,
-		computed.IcWidth:   units.Ic,
-		computed.IcHeight:  units.Ic,
-	}[metric]
-
-	return measure / size
-}
-
 // sizeAdjusts interpolate and add the numbers of one metric; none, or
 // two metrics, flip.
 //

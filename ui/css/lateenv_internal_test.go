@@ -104,9 +104,7 @@ func TestATitleBarWidthFollowsTheWindowsTitleBar(t *testing.T) {
 	}
 
 	assert.Equal(t, 2, *settled, "once a Compute: the second bar takes the first's whole style, as before")
-	for _, e := range tr.vars.subs.entries {
-		assert.False(t, e.isSettled, "an answer of the environment is kept for no other element")
-	}
+	assert.Empty(t, tr.vars.subs.entries, "an answer of the environment is kept for no other element")
 }
 
 // What the environment answers is a number; the reader gets it as the text of
@@ -126,11 +124,10 @@ func TestTheEnvironmentAnswersALengthOfItsVariables(t *testing.T) {
 		"Safe-Area-Inset-Top":    "",
 		"viewport-segment-width": "",
 	} {
-		value, defined := x.Environment(name)
+		answered := environmentOf(x, name)
 
-		tokens, _ := value.([]Component)
-		assert.Equal(t, want, join(tokens), name)
-		assert.Equal(t, want != "", defined, name)
+		assert.Equal(t, want, join(answered.value), name)
+		assert.Equal(t, want != "", answered.has, name)
 	}
 }
 

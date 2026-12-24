@@ -366,3 +366,21 @@ func (x *ctx) resolveFontSize(s values.FontSize) float32 {
 
 	return l.Px + l.Percent*x.parent.Font.Size/100
 }
+
+// sidedWord is the keyword word of m, inline-start and inline-end the left or
+// the right side as the element's direction has them.
+func sidedWord[T any](x *ctx, word string, m map[string]T, left, right T) T {
+	switch word {
+	case "inline-start":
+		if x.c.Dir == computed.RTL {
+			return right
+		}
+		return left
+	case "inline-end":
+		if x.c.Dir == computed.RTL {
+			return left
+		}
+		return right
+	}
+	return m[word]
+}

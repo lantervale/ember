@@ -203,7 +203,7 @@ func register(def PropertyDefinition) (*registration, error) {
 			return nil, fmt.Errorf("the initial value %q depends on the element", strings.TrimSpace(def.Initial))
 		}
 		x := &ctx{c: initialStyle0, parent: initialStyle0, env: &measures{}, sized: true, lined: true}
-		v, ok := x.reader().typed(syn, init)
+		v, ok := readerOn(x).typed(syn, init)
 		if !ok {
 			return nil, fmt.Errorf("the initial value %q is no %s", strings.TrimSpace(def.Initial), syn)
 		}
@@ -685,7 +685,7 @@ func readTyped(s syntax, text string) (int, []typedValue, bool) {
 	v := trim(componentsOf(text))
 	x := &ctx{c: initialStyle0, parent: initialStyle0, env: &measures{}, sized: true, lined: true}
 	for i, p := range s.parts {
-		if _, ok := x.reader().typedPart(p, v); !ok {
+		if _, ok := readerOn(x).typedPart(p, v); !ok {
 			continue
 		}
 		if !p.kind.interpolable() {

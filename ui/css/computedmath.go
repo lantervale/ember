@@ -13,7 +13,7 @@ import (
 // a value worked out to a number, a length or a percentage sum, the
 // functions that wait for a percentage kept with their arguments worked
 // out. false where c is no math function this writes.
-func (x *ctx) mathValueText(name string, c Component) (string, bool) {
+func (x *readBack) mathValueText(name string, c Component) (string, bool) {
 	if c.Kind != Function || !computedMath(c.Text) {
 		return "", false
 	}

@@ -1,0 +1,24 @@
+package css
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/internal/computed"
+)
+
+// Without the language no value is turned, so a fallback with a tactic is no
+// fallback, and one without is its declarations as they are.
+func TestNoTacticIsAppliedWithoutTheLanguage(t *testing.T) {
+	t.Parallel()
+	long := make([]*Declaration, len(longhands))
+	long[orderIndex["top"]] = &Declaration{}
+
+	same, turned := noTryTurner{}.turned(&ctx{}, long, nil)
+	assert.True(t, turned)
+	assert.Equal(t, long, same)
+
+	_, turned = noTryTurner{}.turned(&ctx{}, long, []computed.Flip{computed.FlipBlock})
+	assert.False(t, turned)
+}
