@@ -71,3 +71,26 @@ func shorthandStyle(t *testing.T, declarations string) *computed.Computed {
 
 	return styleOf(styled).Clone()
 }
+
+func TestTheLonghandsOfASideReadAlike(t *testing.T) {
+	t.Parallel()
+	values := []string{"0", "2px", "1em 3px", "50%", "auto", "thin", "dashed", "red", "currentcolor", "round"}
+	first := map[string]string{}
+
+	for longhand, ofSide := range sideless {
+		other, known := first[ofSide]
+		if !known {
+			first[ofSide] = longhand
+			continue
+		}
+		for _, value := range values {
+			written := items(componentsOf(value))
+			here, reads := readLonghand(longhand, written)
+			there, readsThere := readLonghand(other, written)
+
+			assert.Equal(t, readsThere, reads, "%s and %s: %s", other, longhand, value)
+			assert.Equal(t, there, here, "%s and %s: %s", other, longhand, value)
+		}
+	}
+	assert.Greater(t, len(sideless), len(first), "the sides are grouped")
+}

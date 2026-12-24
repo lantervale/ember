@@ -150,18 +150,19 @@ func replacedValue(el style.Element, c Component) ([]Component, bool) {
 		// envValue refuses it before it looks the name up
 		return nil, false
 	}
-	var kept any
-	var answered bool
+	var value []Component
+	var answered, ours bool
 	switch {
 	case isFn(c, "var") && strings.HasPrefix(name, "--"):
-		kept, answered = el.Custom(name)
+		value, answered, ours = customOf(el, name)
 	case isFn(c, "env"):
+		var kept any
 		kept, answered = el.Environment(name)
+		value, ours = kept.([]Component)
 	default:
 		return nil, false
 	}
 	if answered {
-		value, ours := kept.([]Component)
 		if !ours {
 			return nil, false
 		}
@@ -176,6 +177,26 @@ func replacedValue(el style.Element, c Component) ([]Component, bool) {
 	}
 
 	return replaceVariables(el, trim(rest[1:]))
+}
+
+// customReader is an element that gives a custom property as the language's own
+// type: Custom answers the same behind an interface, which allocates each time.
+type customReader interface {
+	customValue(name string) ([]Component, bool)
+}
+
+// customOf is the custom property name on el, whether it is set, and whether
+// it is kept as this language keeps one.
+func customOf(el style.Element, name string) (value []Component, answered, ours bool) {
+	if own, reads := el.(customReader); reads {
+		value, answered = own.customValue(name)
+		return value, answered, true
+	}
+
+	kept, answered := el.Custom(name)
+	value, ours = kept.([]Component)
+
+	return value, answered, ours
 }
 
 // attrArgs are the parts of attr() c: the attribute's name, the kind its
@@ -318,12 +339,17 @@ type lateAsks struct {
 // random() is read as any other: its key is kept in the maths, and the
 // element gives the number where the value is resolved (RandomNumber).
 func (x *ctx) Custom(name string) (any, bool) {
-	value, ok := x.reader().lookup(name)
+	value, ok := x.customValue(name)
 	if !ok {
 		return nil, false
 	}
 
 	return value, true
+}
+
+// customValue is customReader's: what Custom answers, in its own type.
+func (x *ctx) customValue(name string) ([]Component, bool) {
+	return x.reader().lookup(name)
 }
 
 // Environment is style.Element's: the environment variable name, as the
