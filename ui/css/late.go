@@ -56,7 +56,7 @@ func replacesLate(c Component) bool {
 // the property's grammar as a substituted value is, then read with the
 // property's own read.
 func lateOf[Specified any](
-	name string,
+	name, written string,
 	v []Component,
 	read func([]Component) (Specified, bool),
 ) *style.Late[Specified] {
@@ -76,6 +76,9 @@ func lateOf[Specified any](
 		}
 		if urlTainted(substituted, false) {
 			return none, false
+		}
+		if hasRandom(substituted) && !onlyRandom(v) {
+			substituted = keyRandoms(substituted, written)
 		}
 		substituted = keyedRandoms(name, substituted)
 		if grammar != nil && grammar(substituted) != nil {

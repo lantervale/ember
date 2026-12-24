@@ -14,8 +14,8 @@ import (
 // keyword of the cascade it settled to. The three described makers and
 // the lists use it.
 func withLate[Specified any](p prop, read func(v []Component) (Specified, bool)) prop {
-	p.late = func(name string, v []Component) any {
-		return lateOf(name, v, read)
+	p.late = func(name, written string, v []Component) any {
+		return lateOf(name, written, v, read)
 	}
 	p.settle = settlesTo[Specified]
 

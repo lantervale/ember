@@ -135,7 +135,7 @@ type prop struct {
 	// specified value to place, or the keyword of the cascade; false where
 	// it is invalid there. Both are nil until the longhand settles late
 	// values itself (lateProp).
-	late   func(name string, v []Component) any
+	late   func(name, written string, v []Component) any
 	settle func(x *ctx, late any) (any, rules.Keyword, bool)
 }
 

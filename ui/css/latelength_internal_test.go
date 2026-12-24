@@ -48,7 +48,7 @@ func TestTheLengthLonghandsAreThese(t *testing.T) {
 		if p.late == nil || name == "width" {
 			continue
 		}
-		if reflect.TypeOf(p.late(name, nil)) == reflect.TypeOf(width) {
+		if reflect.TypeOf(p.late(name, name, nil)) == reflect.TypeOf(width) {
 			found = append(found, name)
 		}
 	}

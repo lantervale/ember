@@ -16,7 +16,7 @@ type shares []any
 // lateShorthand is the late value of the shorthand name whose value v is read
 // through variables: on an element, v is substituted as a longhand's is
 // (lateOf), split between the longhands, and each reads its share.
-func lateShorthand(name string, v []Component) *style.Late[shares] {
+func lateShorthand(name, written string, v []Component) *style.Late[shares] {
 	longhands := shorthands[name]
 	read := func(substituted []Component) (shares, bool) {
 		written, err := expand(name, substituted)
@@ -27,7 +27,7 @@ func lateShorthand(name string, v []Component) *style.Late[shares] {
 		return readShares(longhands, written), true
 	}
 
-	return lateOf(name, v, read)
+	return lateOf(name, written, v, read)
 }
 
 // readShares is what each of a shorthand's longhands reads of its share. Sides

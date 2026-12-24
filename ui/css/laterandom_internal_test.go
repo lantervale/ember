@@ -62,6 +62,61 @@ func TestALateRandomKeyedToTheElementIsTheElementsOwn(t *testing.T) {
 	assert.NotEqual(t, sizes["c"].width, sizes["d"].width, "element-scoped: not by another element")
 }
 
+// A random() without a key draws the same number written in the declaration and
+// brought in by a variable, under the property's name as written, and it is the
+// number the computed value says.
+func TestALateRandomWithoutAKeyIsKeyedAsOneWrittenInPlace(t *testing.T) {
+	t.Parallel()
+
+	for _, property := range []string{
+		"width", "inline-size", "text-indent", "padding", "margin-inline", "grid-template-columns", "column-rule-width",
+	} {
+		t.Run(property, func(t *testing.T) {
+			t.Parallel()
+			written := randomUnder(t, property, property+": random(1px, 500px)")
+			brought := randomUnder(t, property, "--v: random(1px, 500px); "+property+": var(--v)")
+			fallenBack := randomUnder(t, property, property+": var(--none, random(1px, 500px))")
+
+			assert.Equal(t, written, brought, "through a variable")
+			assert.Equal(t, written, fallenBack, "through a fallback")
+		})
+	}
+}
+
+// randomDrawn is what a declaration of a random() gives an element: its styles,
+// and what the inspector says of the property.
+type randomDrawn struct {
+	size    computed.Size[computed.Length]
+	indent  computed.Length
+	padding computed.Sides[computed.Length]
+	margin  computed.Sides[computed.Length]
+	grid    *computed.Grid
+	rule    float32
+	said    string
+}
+
+func randomUnder(t *testing.T, property, declarations string) randomDrawn {
+	t.Helper()
+	sheet, warns := Parse("random.css", "#x { "+declarations+" }")
+	require.Empty(t, warns)
+	n := el(dom.Div, "x")
+	transitions := NewTransitions()
+	transitions.Compute(page(n), []*Sheet{sheet})
+
+	style := styleOf(n)
+	said, _ := transitions.ComputedValue(n, property)
+
+	return randomDrawn{
+		size:    style.Size,
+		indent:  style.TextIndent,
+		padding: style.Padding,
+		margin:  style.Margin,
+		grid:    style.Grid,
+		rule:    style.ColumnRuleWidth,
+		said:    said,
+	}
+}
+
 // The bounds of a late random() are worked out in the element's units
 // before their order is known: 2em to 1em is 2em, the minimum.
 func TestALateRandomOfRelativeBoundsIsDrawnInTheElementsUnits(t *testing.T) {
