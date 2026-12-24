@@ -4,6 +4,8 @@ package css
 import (
 	"fmt"
 	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // property is one longhand of the subset: whether it inherits and its
@@ -439,7 +441,7 @@ var shorthands = map[string][]string{
 	"font": {"font-style", "font-weight", "font-stretch", "font-size", "line-height", "font-family", propCaps,
 		propLigatures, propNumeric, propEastAsian, propAlternates, propPosition, propFeatures, propKerning,
 		propOpticalSizing},
-	shortVariant: variantLonghands,
+	shortVariant: computed.VariantLonghands,
 	"transition": {"transition-property", "transition-duration", "transition-timing-function", "transition-delay",
 		"transition-behavior"},
 	"animation": {"animation-duration", "animation-timing-function", "animation-delay", "animation-iteration-count",
