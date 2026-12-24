@@ -31,15 +31,29 @@ func TestChromeTakesAControlATableAndALineOfTextWrittenInGo(t *testing.T) {
 	}
 }
 
-// A textarea's resize: auto computes both, the word ResizeBoth is written by.
+// A script reads both of a textarea no rule names, as of one told auto or both.
 func TestChromeComputesTheResizeOfATextareaAsBoth(t *testing.T) {
 	server, _ := chrome.Serve(t, ui.NewDocument(), nil, 0)
 	session := chrome.Open(t, server.URL, geom.V2(200, 200), 1)
 
-	var resize string
-	session.Eval(`getComputedStyle(document.body.appendChild(document.createElement("textarea"))).resize`, &resize)
+	var computed map[string]string
+	session.Eval(`(() => {
+	const read = {};
+	for (const declared of ["", "auto", "both"]) {
+		const area = document.createElement("textarea");
+		area.style.resize = declared;
+		document.body.append(area);
+		read[declared] = getComputedStyle(area).resize;
+	}
+	return read;
+})()`, &computed)
 
-	assert.Equal(t, "both", resize)
+	t.Logf("getComputedStyle(textarea).resize by what is declared: %v", computed)
+	assert.Equal(t, map[string]string{
+		"":     "both",
+		"auto": "both",
+		"both": "both",
+	}, computed)
 }
 
 func nameAndValue(t *testing.T, text string) (string, string) {
