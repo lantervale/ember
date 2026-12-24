@@ -78,18 +78,18 @@ func filesOf() map[cut.Home]string {
 			shapefunc shapeoutside shapespecified sheettext shorthandtext shorthandtext_grid sizetext snap
 			spacingmoving specified_align specified_anchor specified_fonts specified_gaprules
 			specified_gridflex specified_gridtemplate specifiedcolours specifiedmath specifiedmix stylerange
-			subcache substitute symbols systemfonts taint textindent textmoving textshadow texttransform
+			substitute symbols systemfonts taint textindent textmoving textshadow texttransform
 			textwrap token tracksmoving transformlist urlparam values variant vendors webkitmask
 			whitespacetrim zindexmoving
 			laterandom readdisplay readfilter readnames readscrollbar readshadow readsnap readtracks
 			readtransform readwhitespace readimage readimageslice readoffsets readshape
 			readshapecommands typedtext contentdeclared gridtemplatedeclared
-			imagedeclared textdeclared imagetext readcontent readposition readtext refusedvalue
+			imagedeclared textdeclared imagetext readcontent readposition readtext
 			readlayers readtimes layerstext timestext
 			definitions customproperties language reader typedhints urlmodifiers parsescope
 			pseudoselector languageprop languageprops
-			applydeclaration elementunits imagelanguage lateshorthand layerslanguage readborders
-			readimagerepeat readrest valuelength sheetof words`,
+			elementunits imagelanguage lateshorthand layerslanguage readborders readimagerepeat readrest
+			valuelength words agenttext declaredtokens refusedtext ruletext latewhole`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
 			alignfamily ancestors animations cascade colourexpr colourfamily compute conditionreader
@@ -105,7 +105,8 @@ func filesOf() map[cut.Home]string {
 			propertynames resolve shapemoving toplayer agentsheets layered attributenamed
 			borderimagefamily rulefamily resolveshape colourvalue imagevalue contentfamily
 			gridtemplatefamily positionfamily textfamily cornerfamily layersfamily
-			restfamily timesfamily inheritedcustoms`,
+			restfamily timesfamily inheritedcustoms applydeclaration refusedvalue sheetof subcache
+			drawndecorations elementasked elementmeasure imageelement randomnumber registered warning`,
 		typed:  `property sheet`,
 		medium: `sizes`,
 	}

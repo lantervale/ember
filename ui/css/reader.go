@@ -179,10 +179,7 @@ func (r reader) varValue(c Component) ([]Component, bool) {
 	if len(args) == 0 || args[0].Kind != Ident || !strings.HasPrefix(args[0].Text, "--") {
 		return nil, false
 	}
-	val, ok, found := r.frameVar(args[0].Text)
-	if !found {
-		val, ok = r.lookup(args[0].Text)
-	}
+	val, ok := r.named(args[0].Text)
 	if ok {
 		return taintedWhole(val), true
 	}
@@ -191,6 +188,17 @@ func (r reader) varValue(c Component) ([]Component, bool) {
 		return nil, false
 	}
 	return r.substitute(trim(rest[1:]))
+}
+
+// named is the custom property name where the reader stands: that of the custom
+// functions being called, else the element's.
+func (r reader) named(name string) ([]Component, bool) {
+	value, ok, found := r.frameVar(name)
+	if found {
+		return value, ok
+	}
+
+	return r.lookup(name)
 }
 
 // envValue is what env() c stands for: its variable, else its fallback,
