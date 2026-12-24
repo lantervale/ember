@@ -52,71 +52,6 @@ func (p *parser) positionTry(t Token) {
 	p.sheet.PositionTries = append(p.sheet.PositionTries, rule)
 }
 
-// positionTryNamed is the last @position-try rule named name.
-func (r *restyler) positionTryNamed(name string) *rules.PositionTry {
-	var found *rules.PositionTry
-	for _, s := range r.sheets {
-		for i := range s.PositionTries {
-			if s.PositionTries[i].Name() == name {
-				found = &s.PositionTries[i]
-			}
-		}
-	}
-	return found
-}
-
-// tries works out the style each of c's position-try-fallbacks gives the
-// element: casc with the @position-try rule's declarations over those
-// no !important one beats, then flipped as its tactics say, or c with
-// the position-area it names. A fallback naming no rule is left out.
-func (r *restyler) tries(x *ctx, c *computed.Computed, casc cascaded, root bool) {
-	if len(c.Anchoring.Fallbacks) == 0 || !outOfFlow(c.Position) {
-		return
-	}
-	var out []*computed.Computed
-	for _, f := range c.Anchoring.Fallbacks {
-		if f.Area.Set {
-			t := c.Clone()
-			t.Anchoring.Area, t.Anchoring.Tries = f.Area, nil
-			out = append(out, t)
-			continue
-		}
-		long := slices.Clone(casc.longhands)
-		if f.Name != "" {
-			rule := r.positionTryNamed(f.Name)
-			if rule == nil {
-				continue
-			}
-			decls := rule.Declarations()
-			for i := range decls {
-				d := &decls[i]
-				for _, name := range longhandsOf(d.Name()) {
-					name = casc.flow.place(name, d)
-					if w := long[orderIndex[name]]; w == nil || !w.Important() {
-						long[orderIndex[name]] = d
-					}
-				}
-			}
-		}
-		y := *x
-		t := computed.Starting(initial, x.parent)
-		y.c = t
-		y.transit, y.over = nil, nil
-		y.customs(casc)
-		for _, flip := range f.Flips {
-			long = y.flipped(long, flip)
-		}
-		y.cascaded(cascaded{longhands: long, custom: casc.custom, flow: casc.flow}, root)
-		t.Anchoring.Tries = nil
-		out = append(out, t)
-	}
-	c.Anchoring.Tries = out
-}
-
-func outOfFlow(p computed.Position) bool {
-	return p == computed.Absolute || p == computed.FixedPosition
-}
-
 // flipPairs are the longhands a try tactic swaps.
 //
 //nolint:gochecknoglobals // the tactics' swaps
@@ -156,9 +91,24 @@ func swaps(ws ...string) map[string]string {
 	return m
 }
 
+// languageTryTurner turns the tokens of the values.
+type languageTryTurner struct{}
+
+//nolint:gochecknoinits // the language plugs itself in
+func init() { tryTurnerPlug = languageTryTurner{} }
+
+func (languageTryTurner) turned(x *ctx, long []*Declaration, flips []computed.Flip) ([]*Declaration, bool) {
+	element := readBackOn(x)
+	for _, flip := range flips {
+		long = element.flipped(long, flip)
+	}
+
+	return long, true
+}
+
 // flipped is long with the declarations flip swaps moved to their
 // pair's place, their values turned, as a try tactic flips them.
-func (x *ctx) flipped(long []*Declaration, flip computed.Flip) []*Declaration {
+func (x *readBack) flipped(long []*Declaration, flip computed.Flip) []*Declaration {
 	out := slices.Clone(long)
 	area := orderIndex["position-area"]
 	if d := long[area]; d != nil {
@@ -173,7 +123,7 @@ func (x *ctx) flipped(long []*Declaration, flip computed.Flip) []*Declaration {
 
 // turned is d's value for the longhand from as a declaration of to, its
 // keywords turned by flip; nil for nil.
-func (x *ctx) turned(from, to string, d *Declaration, flip computed.Flip) *Declaration {
+func (x *readBack) turned(from, to string, d *Declaration, flip computed.Flip) *Declaration {
 	if d == nil {
 		return nil
 	}

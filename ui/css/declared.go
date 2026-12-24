@@ -1,8 +1,10 @@
 package css
 
 import (
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/selectors"
@@ -57,29 +59,157 @@ func DeclaredOf(list []*Declaration) []Declared {
 		out = declare(out, d)
 	}
 
-	return out
+	return foldedShorthands(out)
 }
 
-// declare sets the longhands of d in list, in place where list has one,
-// else after it.
-func declare(list []Declared, d *Declaration) []Declared {
-	if strings.HasPrefix(d.Name(), "--") {
-		return list
-	}
-	for _, p := range declaredSides(d) {
-		p.Important = d.Important()
-		i := 0
-		for i < len(list) && list[i].Name != p.Name {
-			i++
-		}
-		if i == len(list) {
-			list = append(list, p)
-		} else {
-			list[i] = p
+// foldedShorthands is list with every complete set of a shorthand's longhands, at
+// one importance, written as the shorthand where the first of them stood, as
+// Chrome's serialisation of a declaration block folds them: a shorthand ui
+// writes, the sides' ones apart, which the block of a copy folds itself.
+func foldedShorthands(list []Declared) []Declared {
+	for i := 0; i < len(list); i++ {
+		for _, short := range shorthandsHolding()[list[i].Name] {
+			value, held := foldedValue(list, short, list[i].Important)
+			if !held {
+				continue
+			}
+			list[i] = Declared{Name: short, Value: value, Important: list[i].Important}
+			list = withoutLonghands(list, short, i)
+
+			break
 		}
 	}
 
 	return list
+}
+
+// foldedValue is the shorthand short written from the longhands list holds, all
+// of them at the importance, one set to initial standing for its initial value
+// unless all are, which the shorthand is then; false where one is missing, at
+// another importance or the shorthand cannot be written from them.
+func foldedValue(list []Declared, short string, important bool) (string, bool) {
+	long := shorthands[short]
+	values := make([]string, len(long))
+	for i, name := range long {
+		at := indexDeclared(list, name)
+		if at < 0 || list[at].Important != important {
+			return "", false
+		}
+		values[i] = list[at].Value
+	}
+	if slices.Contains(values, kwInitial) && !allInitial(values) {
+		for i, name := range long {
+			if values[i] == kwInitial {
+				values[i] = properties[name].initial
+			}
+		}
+	}
+	value := ShorthandOf(short, values)
+
+	return value, value != ""
+}
+
+// withoutLonghands is list without the longhands of short, the entry at keep
+// apart.
+func withoutLonghands(list []Declared, short string, keep int) []Declared {
+	out := make([]Declared, 0, len(list))
+	for i, d := range list {
+		if i != keep && slices.Contains(shorthands[short], d.Name) {
+			continue
+		}
+		out = append(out, d)
+	}
+
+	return out
+}
+
+// allInitial reports whether every value is initial: the shorthand is, then.
+func allInitial(values []string) bool {
+	return !slices.ContainsFunc(values, func(v string) bool { return v != kwInitial })
+}
+
+func indexDeclared(list []Declared, name string) int {
+	return slices.IndexFunc(list, func(d Declared) bool { return d.Name == name })
+}
+
+// shorthandsHolding are the shorthands a Declared list folds the longhand name
+// into, the one of the most longhands first: those ui writes, the sides' apart,
+// and the flow-relative ones, whose longhands here are physical sides that in
+// vertical lines they do not name.
+//
+//nolint:gochecknoglobals // a lookup table built once from the shorthands' table
+var shorthandsHolding = sync.OnceValue(func() map[string][]string {
+	holding := map[string][]string{}
+	for short, long := range shorthands {
+		if _, sides := sideNames[short]; sides || flowShorthands[short] {
+			continue
+		}
+		_, declared := declaredShorthandText[short]
+		_, computed := shorthandText[short]
+		if !declared && !computed {
+			continue
+		}
+		for _, name := range long {
+			holding[name] = append(holding[name], short)
+		}
+	}
+	for _, shorts := range holding {
+		slices.SortFunc(shorts, func(a, b string) int {
+			if n := len(shorthands[b]) - len(shorthands[a]); n != 0 {
+				return n
+			}
+
+			return strings.Compare(a, b)
+		})
+	}
+
+	return holding
+})
+
+// declare sets the longhands of d in list, in place where list has one,
+// else after it; a shorthand takes out the longhands of its own that list holds,
+// which it sets whole, and stands where the first of them stood.
+func declare(list []Declared, d *Declaration) []Declared {
+	if strings.HasPrefix(d.Name(), "--") {
+		return list
+	}
+	at := -1
+	if long, whole := wholeShorthand(d.WrittenName()); whole {
+		at = firstOf(list, long)
+		list = slices.DeleteFunc(list, func(p Declared) bool { return slices.Contains(long, p.Name) })
+	}
+	for _, p := range declaredSides(d) {
+		p.Important = d.Important()
+		i := indexDeclared(list, p.Name)
+		switch {
+		case i >= 0:
+			list[i] = p
+		case at >= 0:
+			list = slices.Insert(list, at, p)
+			at++
+		default:
+			list = append(list, p)
+		}
+	}
+
+	return list
+}
+
+// wholeShorthand is the longhands of name where it is a shorthand that sets
+// them all at once, the sides' ones apart: those are cut into their sides,
+// which replace each other one by one.
+func wholeShorthand(name string) ([]string, bool) {
+	if _, sides := sideNames[name]; sides {
+		return nil, false
+	}
+	long, short := shorthands[name]
+
+	return long, short
+}
+
+// firstOf is the place in list of the first of names, -1 with none.
+func firstOf(list []Declared, names []string) int {
+	return slices.IndexFunc(list, func(d Declared) bool { return slices.Contains(names, d.Name) })
 }
 
 // declaredSides is d as Declared longhands: a shorthand of sides cut into its

@@ -92,8 +92,9 @@ func longhandValue(d *Declaration, name, physical string) string {
 
 // ShorthandOf is the shorthand property written from its longhands'
 // values, as a script reads a shorthand whose longhands a style sets one
-// by one: a CSS-wide keyword they all hold, none where one holds such a
-// keyword alone, else as the shorthand's writer writes them; "" where
+// by one, and as a copy folds them: a CSS-wide keyword they all hold, none
+// where one holds such a keyword alone, else as the shorthand's declared
+// writer writes them, the computed one's where it has no other; "" where
 // they make no shorthand, or ui cannot write one. The values come in
 // LonghandsOf's order.
 func ShorthandOf(property string, values []string) string {
@@ -101,7 +102,10 @@ func ShorthandOf(property string, values []string) string {
 	if as, ok := logical[property]; ok {
 		physical = as
 	}
-	write, ok := shorthandText[physical]
+	write, ok := declaredShorthandText[physical]
+	if !ok {
+		write, ok = shorthandText[physical]
+	}
 	if !ok || len(values) != len(shorthands[physical]) {
 		return ""
 	}
