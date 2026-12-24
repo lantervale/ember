@@ -25,12 +25,16 @@ const (
 // type at the seam between the language and a picture given from Go, as
 // ColourValue is for a colour.
 type Image struct {
-	Kind     ImageKind
-	Address  string
-	Gradient *Gradient
-	Fades    []Fade
-	Function *ImageFn
-	Colour   ColourValue
+	Kind    ImageKind
+	Address string
+	// Modifiers are a url()'s request modifiers after its address, each as
+	// the computed text writes it, cross-origin() before integrity() before
+	// referrer-policy(), the rest as written.
+	Modifiers []string
+	Gradient  *Gradient
+	Fades     []Fade
+	Function  *ImageFn
+	Colour    ColourValue
 	// Dark is the image read in the dark scheme, where light-dark() or a
 	// system colour makes it another; nil where the scheme changes nothing.
 	Dark *Image
@@ -83,13 +87,15 @@ type Fade struct {
 }
 
 // ImageFn is image() read: its direction tag, its picture's address
-// as written and its colour, each where it is.
+// as written with its url()'s request modifiers, and its colour, each
+// where it is.
 type ImageFn struct {
-	Tag     string
-	Address string
-	Colour  ColourValue
-	HasSrc  bool
-	HasFill bool
+	Tag       string
+	Address   string
+	Modifiers []string
+	Colour    ColourValue
+	HasSrc    bool
+	HasFill   bool
 }
 
 // Interpolation is a gradient's colour interpolation method: its space,
