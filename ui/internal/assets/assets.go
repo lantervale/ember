@@ -9,8 +9,8 @@ import (
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
-// Of is a ui.Document's image by url, as css resolves it: a scheme url
-// such as ember:select-arrow, or a path in its stylesheets' file systems.
+// Of is a ui.Document's image by url, as css resolves it: a data: address,
+// or a path in its stylesheets' file systems.
 var Of func(doc any, url string) ([]byte, bool) //nolint:gochecknoglobals // a hook ui sets
 
 // MediaType is the media type of a picture's bytes, the file name's: a
