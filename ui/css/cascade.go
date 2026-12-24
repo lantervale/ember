@@ -684,10 +684,9 @@ func writingModeIn(list []applied, mode computed.WritingMode) computed.WritingMo
 		if d.Keyword() == rules.Initial {
 			return computed.HorizontalTB
 		}
-		if vals := sourceOf(d).vals; len(vals) == 1 {
-			if v, ok := writingModes[strings.ToLower(vals[0].Text)]; ok {
-				return v
-			}
+		specified, _ := d.Specified()
+		if given, read := specified.(computed.WritingMode); read {
+			return given
 		}
 		return mode
 	}
@@ -705,10 +704,9 @@ func directionIn(list []applied, dir computed.Direction) computed.Direction {
 		if d.Keyword() == rules.Initial {
 			return computed.LTR
 		}
-		if vals := sourceOf(d).vals; len(vals) == 1 {
-			if v, ok := directions[strings.ToLower(vals[0].Text)]; ok {
-				return v
-			}
+		specified, _ := d.Specified()
+		if given, read := specified.(computed.Direction); read {
+			return given
 		}
 		return dir
 	}

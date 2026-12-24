@@ -51,6 +51,13 @@ type Parts struct {
 // NewDeclaration is the declaration made of parts.
 func NewDeclaration(parts Parts) Declaration { return Declaration{parts: parts} }
 
+// Important is d as !important makes it, over what later sheets say.
+func Important(d Declaration) Declaration {
+	d.parts.Important = true
+
+	return d
+}
+
 // Name is the property, a logical one by the physical one it is in horizontal
 // left-to-right lines.
 func (d *Declaration) Name() string { return d.parts.Name }
