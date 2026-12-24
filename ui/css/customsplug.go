@@ -6,38 +6,38 @@ import (
 	"github.com/lantervale/ember/internal/rules"
 )
 
-// fontDeclarations are what an element's font-size and line-height win by, nil
+// FontDeclarations are what an element's font-size and line-height win by, nil
 // for none: a unit of its font waits for them.
-type fontDeclarations struct {
-	size, lineHeight *rules.Declaration
+type FontDeclarations struct {
+	Size, LineHeight *rules.Declaration
 }
 
 // customsWorker works out the custom properties an element declares. Their
 // values are text, so the language plugs itself in (customsWorkerPlug); at the
 // cut it goes with styletext.Language.
 type customsWorker interface {
-	// declared are the custom properties of an element that sets decls over
+	// Declared are the custom properties of an element that sets decls over
 	// inherited, and what they said of its font.
-	declared(
-		on answers,
+	Declared(
+		on Answers,
 		decls []*rules.Declaration,
-		font fontDeclarations,
+		font FontDeclarations,
 		inherited computed.Customs,
-	) (computed.Customs, fontReads)
+	) (computed.Customs, FontReads)
 }
 
 //nolint:gochecknoglobals // the language plugs itself in once, as the program starts
-var customsWorkerPlug customsWorker = noCustomsWorker{}
+var CustomsWorkerPlug customsWorker = noCustomsWorker{}
 
 // noCustomsWorker is a program without the language: an element's custom
 // properties are the ones it inherits.
 type noCustomsWorker struct{}
 
-func (noCustomsWorker) declared(
-	_ answers,
+func (noCustomsWorker) Declared(
+	_ Answers,
 	_ []*rules.Declaration,
-	_ fontDeclarations,
+	_ FontDeclarations,
 	inherited computed.Customs,
-) (computed.Customs, fontReads) {
-	return inherited, fontReads{}
+) (computed.Customs, FontReads) {
+	return inherited, FontReads{}
 }

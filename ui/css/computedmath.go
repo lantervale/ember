@@ -21,7 +21,7 @@ func (x *readBack) mathValueText(name string, c Component) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	d = d.Absolute(x.units(&d))
+	d = d.Absolute(x.Units(&d))
 	if anchored, _ := d.Anchors(); anchored || d.IsFlex() || arithmetic(d) {
 		return "", false
 	}

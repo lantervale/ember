@@ -55,7 +55,7 @@ func (x *ctx) resolveCorner(s values.Corner) computed.Size[computed.Length] {
 func (x *ctx) resolveTabSize(s values.TabSize) computed.TabSize {
 	if s.Spaces {
 		d := s.Count
-		count := computed.Finite(d.Absolute(x.units(&d)).Resolve(0), math.MaxFloat32)
+		count := computed.Finite(d.Absolute(x.Units(&d)).Resolve(0), math.MaxFloat32)
 
 		return computed.TabSize{Spaces: count}
 	}
@@ -92,7 +92,7 @@ func (x *ctx) resolveLineHeight(s values.LineHeight) computed.LineHeight {
 		return computed.LineHeight{Factor: s.Factor}
 	case values.LineHeightMath:
 		d := s.Math
-		v := computed.Finite(d.Absolute(x.units(&d)).Resolve(float64(x.em)), math.MaxFloat32)
+		v := computed.Finite(d.Absolute(x.Units(&d)).Resolve(float64(x.em)), math.MaxFloat32)
 		if d.Type() == values.Number {
 			return computed.LineHeight{Factor: v}
 		}
@@ -106,7 +106,7 @@ func (x *ctx) resolveLineHeight(s values.LineHeight) computed.LineHeight {
 
 // resolveNumber is a number on the element, its math worked out.
 func (x *ctx) resolveNumber(d values.Dim) float32 {
-	return computed.Finite(d.Absolute(x.units(&d)).Resolve(1), math.MaxFloat32)
+	return computed.Finite(d.Absolute(x.Units(&d)).Resolve(1), math.MaxFloat32)
 }
 
 // resolveFraction is a number on the element clamped to 0–1.
@@ -119,7 +119,7 @@ func (x *ctx) resolveFraction(d values.Dim) float32 {
 func (x *ctx) resolveStretch(s values.Stretch) float32 {
 	if s.Kind == values.StretchMath {
 		d := s.Math
-		percent := d.Absolute(x.units(&d)).Resolve(100)
+		percent := d.Absolute(x.Units(&d)).Resolve(100)
 
 		return computed.Finite(max(percent, 0), math.MaxFloat32)
 	}

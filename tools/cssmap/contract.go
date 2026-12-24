@@ -15,16 +15,16 @@ import (
 // A name joins this list only with the record, which the test holds it to.
 func contract() []string {
 	return strings.Fields(`
-		customsWorkerPlug registrarPlug styleReaderPlug tryTurnerPlug imageWriterPlug
-		fontDeclarations fontReads registeredProperties shares
-		answers imageElement
-		elementRead elementRead.style elementRead.units elementRead.place elementRead.longhandOf
-		elementRead.settledLate elementRead.lineCount elementRead.snappedWidth blankElement heldValue
-		StyledElement StyledElement.styled StyledElement.style StyledElement.applying StyledElement.inspected
-		StyledElement.inspectedPseudo StyledElement.movingStyle
-		inspectedElement inspectedElement.read inspectedElement.declaration inspectedElement.inheritsFrom
-		inspectedElement.ownInitial inspectedElement.inTopLayer found
-		Transitions Transitions.redefine takesPart`)
+		CustomsWorkerPlug RegistrarPlug StyleReaderPlug TryTurnerPlug ImageWriterPlug
+		FontDeclarations FontReads RegisteredProperties Shares
+		Answers ImageElement
+		ElementRead ElementRead.Style ElementRead.Units ElementRead.Place ElementRead.LonghandOf
+		ElementRead.SettledLate ElementRead.LineCount ElementRead.SnappedWidth BlankElement HeldValue
+		StyledElement StyledElement.Styled StyledElement.Style StyledElement.Applying StyledElement.Inspected
+		StyledElement.InspectedPseudo StyledElement.MovingStyle
+		InspectedElement InspectedElement.Read InspectedElement.Declaration InspectedElement.InheritsFrom
+		InspectedElement.OwnInitial InspectedElement.InTopLayer Found
+		Transitions Transitions.Redefine TakesPart`)
 }
 
 // taken is a name of the engine that the language uses, and how many times.

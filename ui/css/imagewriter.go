@@ -17,30 +17,30 @@ import (
 
 // imageWriter writes an image's text on an element.
 type imageWriter interface {
-	text(el imageElement, s values.Image) string
+	Text(el ImageElement, s values.Image) string
 }
 
 //nolint:gochecknoglobals // the language plugs itself in once, as the program starts
-var imageWriterPlug imageWriter = noImageWriter{}
+var ImageWriterPlug imageWriter = noImageWriter{}
 
 // noImageWriter is a program without the language: it writes nothing.
 type noImageWriter struct{}
 
-func (noImageWriter) text(imageElement, values.Image) string { return "" }
+func (noImageWriter) Text(ImageElement, values.Image) string { return "" }
 
 // imageText is how the families take the writer: a function, read from the
 // plug when an image is computed, never as the table is built.
-type imageText func(el imageElement, s values.Image) string
+type imageText func(el ImageElement, s values.Image) string
 
 // writtenImage is s's text by the writer plugged in now.
-func writtenImage(el imageElement, s values.Image) string {
-	return imageWriterPlug.text(el, s)
+func writtenImage(el ImageElement, s values.Image) string {
+	return ImageWriterPlug.Text(el, s)
 }
 
-// imageElement is what the writer of an image's text asks of the element: its
+// ImageElement is what the writer of an image's text asks of the element: its
 // units for a length or an angle, its colour for currentcolor, its scheme and
 // its sheet's origin for a relative address. The ctx of the element is one.
-type imageElement interface {
+type ImageElement interface {
 	values.ElementUnits
 	// Length is a specified length worked out on the element.
 	Length(s values.Size) computed.Length

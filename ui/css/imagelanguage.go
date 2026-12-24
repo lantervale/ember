@@ -7,8 +7,8 @@ import "github.com/lantervale/ember/internal/values"
 type languageImageWriter struct{}
 
 //nolint:gochecknoinits // the language plugs itself in
-func init() { imageWriterPlug = languageImageWriter{} }
+func init() { ImageWriterPlug = languageImageWriter{} }
 
-func (languageImageWriter) text(el imageElement, s values.Image) string {
+func (languageImageWriter) Text(el ImageElement, s values.Image) string {
 	return imageTextOf(el, s)
 }

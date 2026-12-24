@@ -13,13 +13,13 @@ import (
 
 func TestReadingAnElementLeavesItsInspectionAsItWas(t *testing.T) {
 	t.Parallel()
-	set := &inspectedElement{c: computed.Blank()}
+	set := &InspectedElement{c: computed.Blank()}
 	before := set.c.Clone()
 
-	on := set.read()
-	on.place(computed.PropOutlineWidth, values.Width{Named: true, Pixels: 3})
+	on := set.Read()
+	on.Place(computed.PropOutlineWidth, values.Width{Named: true, Pixels: 3})
 
-	assert.InDelta(t, 3, on.style().OutlineWidth, 0)
+	assert.InDelta(t, 3, on.Style().OutlineWidth, 0)
 	assert.Equal(t, before, set.c)
 }
 
@@ -34,6 +34,6 @@ func TestAnElementReadAnswersAsTheElement(t *testing.T) {
 
 	require.True(t, has)
 	assert.Equal(t, "Dusk", title)
-	assert.InDelta(t, 1.5, on.snappedWidth(1.7), 0)
-	assert.InDelta(t, 0.5, on.snappedWidth(0.1), 0, "never under a device pixel")
+	assert.InDelta(t, 1.5, on.SnappedWidth(1.7), 0)
+	assert.InDelta(t, 0.5, on.SnappedWidth(0.1), 0, "never under a device pixel")
 }

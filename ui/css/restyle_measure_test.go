@@ -130,7 +130,7 @@ func (m *styleMeasure) read(tr *Transitions, n *dom.Node, parent *computed.Compu
 func matchedKey(list []applied) uint64 {
 	h := fnv.New64a()
 	for _, a := range list {
-		fmt.Fprintf(h, "%p%v;", a.decl, a.inline)
+		fmt.Fprintf(h, "%p%v;", a.Decl, a.Inline)
 	}
 
 	return h.Sum64()

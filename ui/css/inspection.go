@@ -11,14 +11,14 @@ import (
 	"github.com/lantervale/ember/internal/rules"
 )
 
-// found is one declaration that applies, with the rule it is from.
-type found struct {
+// Found is one declaration that applies, with the rule it is from.
+type Found struct {
 	applied
-	sheet *Sheet
-	rule  int
-	hint  bool
-	// agent is set for a rule of a sheet at the default's rank.
-	agent bool
+	Sheet *Sheet
+	Rule  int
+	Hint  bool
+	// Agent is set for a rule of a sheet at the default's rank.
+	Agent bool
 }
 
 // inspection is the cascade of one element, worked out again off the
@@ -43,7 +43,7 @@ func (t *Transitions) inspect(n *dom.Node) *inspection {
 		best:     map[int]ranked{},
 	}}
 	if src := n.Style(); src != "" {
-		in.inline, _ = styleReaderPlug.declared(src, t.browser)
+		in.inline, _ = StyleReaderPlug.Declared(src, t.browser)
 	}
 	in.m.hints = appendHints(nil, n, t.hintings, nil)
 	if st := dom.Data(n).Style; st != nil && n.Tag() == dom.Select {
@@ -54,17 +54,17 @@ func (t *Transitions) inspect(n *dom.Node) *inspection {
 
 // found lists the declarations that apply to n as matcher.matched does,
 // least important first, each with its rule.
-func (in *inspection) found(n *dom.Node) []found {
-	var out []found
+func (in *inspection) found(n *dom.Node) []Found {
+	var out []Found
 	order := 0
-	add := func(f found) {
+	add := func(f Found) {
 		f.order = order
 		out = append(out, f)
 		order++
 	}
 	m := &in.m
 	for _, hint := range m.hints {
-		add(found{applied: applied{decl: hint, level: authorNormal, layer: hintLayer}, hint: true, rule: -1})
+		add(Found{applied: applied{Decl: hint, level: authorNormal, layer: hintLayer}, Hint: true, Rule: -1})
 	}
 	for si, s := range in.t.all {
 		x := &indexed(s).buckets
@@ -90,15 +90,15 @@ func (in *inspection) found(n *dom.Node) []found {
 			for di := range decls {
 				d := &decls[di]
 				rank := levelOf(si < m.defaults, d.Important())
-				won := applied{decl: d, level: rank, layer: layer, spec: m.best[r].spec, near: m.best[r].near}
-				add(found{applied: won, sheet: s, rule: r, agent: si < m.defaults})
+				won := applied{Decl: d, level: rank, layer: layer, spec: m.best[r].spec, near: m.best[r].near}
+				add(Found{applied: won, Sheet: s, Rule: r, Agent: si < m.defaults})
 			}
 		}
 	}
 	for _, d := range appendOwn(nil, n, in.inline) {
-		add(found{applied: applied{decl: d, level: levelOf(false, d.Important()), inline: true}, rule: -1})
+		add(Found{applied: applied{Decl: d, level: levelOf(false, d.Important()), Inline: true}, Rule: -1})
 	}
-	slices.SortStableFunc(out, func(a, b found) int {
+	slices.SortStableFunc(out, func(a, b Found) int {
 		switch {
 		case a.less(b.applied):
 			return -1
@@ -114,45 +114,45 @@ func (in *inspection) found(n *dom.Node) []found {
 // other.
 const hintLayer = int32(1<<31 - 1)
 
-// inspectedElement is what reading an element's computed values starts from: the
+// InspectedElement is what reading an element's computed values starts from: the
 // rules it matches, its cascade, and its custom properties worked out, the most
 // of a read on a page with many. Each read starts from a copy of it.
-type inspectedElement struct {
+type InspectedElement struct {
 	x     ctx
 	c     *computed.Computed
 	casc  cascaded
 	above StyledElement
 }
 
-// read is the element to read values back on, whose style is a copy: a read places
+// Read is the element to read values back on, whose style is a copy: a read places
 // values in it.
-func (s *inspectedElement) read() elementRead {
+func (s *InspectedElement) Read() ElementRead {
 	x := s.x
 	x.c = s.c.Clone()
 
 	return readOf(&x)
 }
 
-// declaration is the one that gives the longhand name, nil for none.
-func (s *inspectedElement) declaration(name string) *rules.Declaration {
+// Declaration is the one that gives the longhand name, nil for none.
+func (s *InspectedElement) Declaration(name string) *rules.Declaration {
 	return s.casc.longhands[properties.Index[name]]
 }
 
-// inheritsFrom is the element whose values it takes where it inherits, no element
+// InheritsFrom is the element whose values it takes where it inherits, no element
 // for a root.
-func (s *inspectedElement) inheritsFrom() StyledElement { return s.above }
+func (s *InspectedElement) InheritsFrom() StyledElement { return s.above }
 
-// ownInitial is the initial style its document gave itself, nil where it keeps the
+// OwnInitial is the initial style its document gave itself, nil where it keeps the
 // engine's.
-func (s *inspectedElement) ownInitial() *computed.Computed { return s.x.env.ownInitial() }
+func (s *InspectedElement) OwnInitial() *computed.Computed { return s.x.env.ownInitial() }
 
-// inTopLayer reports whether it shows above its document.
-func (s *inspectedElement) inTopLayer() bool { return inTopLayer(s.x.node) }
+// InTopLayer reports whether it shows above its document.
+func (s *InspectedElement) InTopLayer() bool { return inTopLayer(s.x.node) }
 
 // inspectElement is n inspected, again once the tree or what t holds changed.
-func (t *Transitions) inspectElement(n *dom.Node) *inspectedElement {
+func (t *Transitions) inspectElement(n *dom.Node) *InspectedElement {
 	if at := [2]uint64{dom.Changes(), t.changes}; at != t.setUpAt || t.setUps == nil {
-		t.setUps, t.setUpAt = map[*dom.Node]*inspectedElement{}, at
+		t.setUps, t.setUpAt = map[*dom.Node]*InspectedElement{}, at
 	}
 	if set := t.setUps[n]; set != nil {
 		return set
@@ -163,14 +163,14 @@ func (t *Transitions) inspectElement(n *dom.Node) *inspectedElement {
 	var above StyledElement
 	if p := n.Parent(); p != nil && dom.Data(p).Style != nil {
 		above = StyledElement{t: t, n: p}
-		parent = above.style()
+		parent = above.Style()
 	}
 	casc := in.m.cascade(in.m.matched(n, t.all, in.inline), parent)
 	root := n
 	for root.Parent() != nil && dom.Data(root.Parent()).Style != nil {
 		root = root.Parent()
 	}
-	set := &inspectedElement{c: dom.Data(n).Style.Clone(), casc: casc, above: above}
+	set := &InspectedElement{c: dom.Data(n).Style.Clone(), casc: casc, above: above}
 	x := &set.x
 	*x = ctx{c: set.c, parent: parent, em: parent.Font.Size, rem: dom.Data(root).Style.Font.Size, env: &t.env,
 		root: root == n, node: n, flow: casc.flow}
@@ -210,7 +210,7 @@ func shownCustoms(c, shown *computed.Computed) []override {
 
 // inspectPseudo is inspectElement for n's pseudo-element pseudo, whose parent is n.
 // It is not kept.
-func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *inspectedElement {
+func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *InspectedElement {
 	in := t.inspect(n)
 	parent := dom.Data(n).Style
 	root := n
@@ -224,7 +224,7 @@ func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *inspectedElemen
 	if !styled {
 		own = parent
 	}
-	set := &inspectedElement{c: own.Clone(), above: StyledElement{t: t, n: n}}
+	set := &InspectedElement{c: own.Clone(), above: StyledElement{t: t, n: n}}
 
 	set.casc = in.m.cascadeFor(in.m.matchedFor(n, t.all, nil, pseudo), pseudo, parent)
 	set.x = ctx{
@@ -258,11 +258,11 @@ func (t *Transitions) Declared(n *dom.Node) ([]*rules.Declaration, []*rules.Decl
 	var rules, inline []*rules.Declaration
 	for _, f := range t.inspect(n).found(n) {
 		switch {
-		case f.hint:
-		case f.inline:
-			inline = append(inline, f.decl)
+		case f.Hint:
+		case f.Inline:
+			inline = append(inline, f.Decl)
 		default:
-			rules = append(rules, f.decl)
+			rules = append(rules, f.Decl)
 		}
 	}
 

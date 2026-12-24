@@ -44,7 +44,7 @@ func (x *ctx) SiblingPlace() (int, int) {
 // the maths, and the element gives the number where the value is resolved
 // (RandomNumber).
 func (x *ctx) Custom(name string) (any, bool) {
-	custom, set := x.settledCustom(name)
+	custom, set := x.SettledCustom(name)
 	if !set {
 		return nil, false
 	}
@@ -72,5 +72,5 @@ func (x *ctx) Environment(name string) (any, bool) {
 func (x *ctx) RandomNumber(key string) float64 {
 	x.late.unshared = true
 
-	return values.RandomBase(values.ElementKey(key, x.path()))
+	return values.RandomBase(values.ElementKey(key, x.Path()))
 }

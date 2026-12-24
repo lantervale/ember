@@ -16,23 +16,23 @@ import (
 // and no language stands in.
 type typedCustoms struct{}
 
-func (typedCustoms) declared(
-	on answers,
+func (typedCustoms) Declared(
+	on Answers,
 	decls []*rules.Declaration,
-	_ fontDeclarations,
+	_ FontDeclarations,
 	inherited computed.Customs,
-) (computed.Customs, fontReads) {
+) (computed.Customs, FontReads) {
 	edit := inherited.Edit(len(decls))
 	for _, d := range decls {
 		value := d.Source()
 		if own, reads := value.(ownValue); reads {
-			on.path()
+			on.Path()
 			value = own.value
 		}
 		edit.Set(d.Name(), computed.Custom{Value: value})
 	}
 
-	return edit.Customs(), fontReads{}
+	return edit.Customs(), FontReads{}
 }
 
 // ownValue is a custom property's value that reads the element it is on, as
@@ -45,9 +45,9 @@ type ownValue struct {
 // withTypedCustoms has the customs worked out by typedCustoms for the test.
 func withTypedCustoms(t *testing.T) {
 	t.Helper()
-	was := customsWorkerPlug
-	customsWorkerPlug = typedCustoms{}
-	t.Cleanup(func() { customsWorkerPlug = was })
+	was := CustomsWorkerPlug
+	CustomsWorkerPlug = typedCustoms{}
+	t.Cleanup(func() { CustomsWorkerPlug = was })
 }
 
 // custom is a custom property's declaration whose value is the typed value.
@@ -60,11 +60,11 @@ func custom(name string, value any) rules.Declaration {
 func lateCustomSize(name string) *style.Late[style.Size] {
 	return &style.Late[style.Size]{
 		For: func(el style.Element) (style.Value[style.Size], bool) {
-			on, asks := el.(answers)
+			on, asks := el.(Answers)
 			if !asks {
 				return style.Value[style.Size]{}, false
 			}
-			held, set := on.settledCustom(name)
+			held, set := on.SettledCustom(name)
 			if !set {
 				return style.Value[style.Size]{}, false
 			}
@@ -79,11 +79,11 @@ func lateCustomSize(name string) *style.Late[style.Size] {
 func lateCustomColor(name string) *style.Late[style.AnyColor] {
 	return &style.Late[style.AnyColor]{
 		For: func(el style.Element) (style.Value[style.AnyColor], bool) {
-			on, asks := el.(answers)
+			on, asks := el.(Answers)
 			if !asks {
 				return style.Value[style.AnyColor]{}, false
 			}
-			held, set := on.settledCustom(name)
+			held, set := on.SettledCustom(name)
 			if !set {
 				return style.Value[style.AnyColor]{}, false
 			}

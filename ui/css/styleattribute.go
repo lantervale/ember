@@ -7,13 +7,13 @@ import "github.com/lantervale/ember/internal/rules"
 // language's, so it plugs itself in (styleReaderPlug); at the cut it goes with
 // styletext.Language.
 type styleReader interface {
-	declared(text string, browser bool) ([]rules.Declaration, []rules.Warning)
+	Declared(text string, browser bool) ([]rules.Declaration, []rules.Warning)
 }
 
 //nolint:gochecknoglobals // the language plugs itself in once, as the program starts
-var styleReaderPlug styleReader = noStyleReader{}
+var StyleReaderPlug styleReader = noStyleReader{}
 
 // noStyleReader is a program without the language: a style attribute says nothing.
 type noStyleReader struct{}
 
-func (noStyleReader) declared(string, bool) ([]rules.Declaration, []rules.Warning) { return nil, nil }
+func (noStyleReader) Declared(string, bool) ([]rules.Declaration, []rules.Warning) { return nil, nil }

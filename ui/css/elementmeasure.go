@@ -17,8 +17,8 @@ var (
 	monospaceSizes = [...]float32{9, 10, 12, 13, 16, 20, 26, 39}
 )
 
-// units are what d's relative units stand for on the element.
-func (x *ctx) units(d *values.Dim) *values.Units {
+// Units are what d's relative units stand for on the element.
+func (x *ctx) Units(d *values.Dim) *values.Units {
 	u := &x.u
 	u.Em, u.Rem = float64(x.em), float64(x.rem)
 	u.Random = x
@@ -93,7 +93,7 @@ func (x *ctx) Absolute(d values.Dim) values.Dim { return x.absolute(d) }
 
 // absolute is d with the element's font-relative units worked out.
 func (x *ctx) absolute(d values.Dim) values.Dim {
-	return d.Absolute(x.units(&d))
+	return d.Absolute(x.Units(&d))
 }
 
 // keywordSize is the size of font-size's keyword k, in the default

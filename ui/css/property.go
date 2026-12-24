@@ -202,7 +202,7 @@ func register(def PropertyDefinition) (*registration, error) {
 		if hasVar(init) || dependent(init) {
 			return nil, fmt.Errorf("the initial value %q depends on the element", strings.TrimSpace(def.Initial))
 		}
-		blank := blankElement()
+		blank := BlankElement()
 		v, ok := readerOn(blank).typed(syn, init)
 		if !ok {
 			return nil, fmt.Errorf("the initial value %q is no %s", strings.TrimSpace(def.Initial), syn)
@@ -354,12 +354,12 @@ func (g *registry) get(name string) *registration {
 	return g.props[name]
 }
 
-// registered reports whether name has a registration.
-func (g *registry) registered(name string) bool { return g.get(name) != nil }
+// Registered reports whether name has a registration.
+func (g *registry) Registered(name string) bool { return g.get(name) != nil }
 
 // registryIn is the registry the engine holds (registeredProperties), nil
 // while nothing is registered.
-func registryIn(props registeredProperties) *registry {
+func registryIn(props RegisteredProperties) *registry {
 	g, _ := props.(*registry)
 
 	return g
@@ -370,15 +370,15 @@ func registryIn(props registeredProperties) *registry {
 // PropertyDefinitions its scripts gave DefineProperty.
 type propertyRegistrar struct{}
 
-func (propertyRegistrar) on(sheets []*Sheet, holds func(*conditions.List) bool) []bool {
+func (propertyRegistrar) On(sheets []*Sheet, holds func(*conditions.List) bool) []bool {
 	return definitionsOn(sheets, holds)
 }
 
-func (propertyRegistrar) registry(
+func (propertyRegistrar) Registry(
 	sheets []*Sheet,
 	defined any,
 	holds func(*conditions.List) bool,
-) registeredProperties {
+) RegisteredProperties {
 	scripted, _ := defined.([]*registration)
 	g := newRegistry(sheets, scripted, holds)
 	if g == nil {
@@ -389,7 +389,7 @@ func (propertyRegistrar) registry(
 }
 
 //nolint:gochecknoinits // the language plugs itself in, as css does for styletext
-func init() { registrarPlug = propertyRegistrar{} }
+func init() { RegistrarPlug = propertyRegistrar{} }
 
 // DefineProperty registers a custom property on t as CSS.registerProperty
 // does (the Document.RegisterProperty of a page, css.RegisterProperty after the
@@ -397,7 +397,7 @@ func init() { registrarPlug = propertyRegistrar{} }
 // at the next Compute. A name registered so before, or a definition whose
 // syntax or initial value is invalid, is an error.
 func DefineProperty(t *Transitions, def PropertyDefinition) error {
-	return t.redefine(func(defined any) (any, error) {
+	return t.Redefine(func(defined any) (any, error) {
 		return withRegistered(defined, def)
 	})
 }
@@ -485,7 +485,7 @@ func (r reader) typedOne(p syntaxPart, kind syntaxKind, c Component) (string, bo
 		if isWord(c, kwCurrentColor) {
 			return kwCurrentColor, true
 		}
-		c = inScheme([]Component{c}, r.on.dark())[0]
+		c = inScheme([]Component{c}, r.on.Dark())[0]
 		col, err := parseColor(c)
 		if err != nil {
 			return "", false
@@ -537,7 +537,7 @@ func written(kind syntaxKind, c Component) (string, bool) {
 
 // dim is d computed as kind.
 func (r reader) dim(kind syntaxKind, d Dim) (string, bool) {
-	d = d.Absolute(r.on.units(&d))
+	d = d.Absolute(r.on.Units(&d))
 	switch kind {
 	case synLength, synLengthPercentage:
 		if d.Type() != typeLength && (kind != synLengthPercentage || d.Type() != typePercent) {
@@ -616,7 +616,7 @@ func (r reader) transformFunction(c Component) (string, bool) {
 		if err != nil {
 			return "", false
 		}
-		d = d.Absolute(r.on.units(&d))
+		d = d.Absolute(r.on.Units(&d))
 		switch d.Type() {
 		case typeAngle:
 			v, _ := d.Constant()
@@ -659,10 +659,10 @@ func (r reader) registered(registered *registration, v []Component, ok bool) (st
 		kw = kwUnset
 	}
 	if kw == kwUnset && registered.inherits || kw == kwInherit {
-		if r.on.isRoot() {
+		if r.on.IsRoot() {
 			return registered.initial, !registered.unset, false
 		}
-		out, has := r.on.parentCustom(registered.name)
+		out, has := r.on.ParentCustom(registered.name)
 		return customValueText(out.Value), has, out.Tainted
 	}
 	return registered.initial, !registered.unset, false
@@ -687,7 +687,7 @@ func readTyped(s syntax, text string) (int, []typedValue, bool) {
 		return 0, nil, false
 	}
 	v := trim(componentsOf(text))
-	blank := blankElement()
+	blank := BlankElement()
 	for i, p := range s.parts {
 		if _, ok := readerOn(blank).typedPart(p, v); !ok {
 			continue

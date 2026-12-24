@@ -9,14 +9,14 @@ import (
 // values: the inspector writes them, and a try tactic turns them. No style is
 // computed from it.
 type readBack struct {
-	elementRead
+	ElementRead
 	// expanded are the longhands each shorthand's text gave on the element, by the
 	// shorthand; nil for one whose value is invalid.
 	expanded map[*Declaration]map[string][]Component
 }
 
-func readBackOn(on elementRead) *readBack {
-	return &readBack{elementRead: on}
+func readBackOn(on ElementRead) *readBack {
+	return &readBack{ElementRead: on}
 }
 
 // valueOf is the value d gives the longhand name, its var()s substituted;
@@ -26,7 +26,7 @@ func (x *readBack) valueOf(name string, d *Declaration) ([]Component, bool) {
 		return x.valueInGo(name, d)
 	}
 
-	key := x.longhandOf(name, d)
+	key := x.LonghandOf(name, d)
 	src := sourceOf(d)
 	switch {
 	case src.longhands != nil:
@@ -45,7 +45,7 @@ func (x *readBack) valueOf(name string, d *Declaration) ([]Component, bool) {
 // with its functions replaced; an attr() of a name alone stays in content, which
 // says it as a string.
 func (x *readBack) substituted(name string, d *Declaration) ([]Component, bool) {
-	r := readerOn(x.answers)
+	r := readerOn(x.Answers)
 	r.inContent = name == kwContent
 	v, ok := r.substituteKeyed(d.WrittenName(), sourceOf(d).value)
 	if !ok || urlTainted(v, false) {
@@ -85,13 +85,13 @@ func (x *readBack) valueInGo(name string, d *Declaration) ([]Component, bool) {
 		return value, len(value) > 0
 	}
 
-	settled := x.settledLate(name, d, late)
-	if !settled.ok {
+	settled := x.SettledLate(name, d, late)
+	if !settled.Ok {
 		return nil, false
 	}
-	text := settled.keyword.String()
-	if settled.keyword == rules.NoKeyword {
-		text = specifiedInGo(d.Name(), settled.specified)
+	text := settled.Keyword.String()
+	if settled.Keyword == rules.NoKeyword {
+		text = specifiedInGo(d.Name(), settled.Specified)
 	}
 
 	return componentsOf(text), text != ""
@@ -102,7 +102,7 @@ func (x *readBack) valueInGo(name string, d *Declaration) ([]Component, bool) {
 func (x *readBack) fromStyle(name string, v []Component) string {
 	x.placeRead(name, v)
 	write := movingText[name]
-	text := write(x.style())
+	text := write(x.Style())
 	if text == "" {
 		return x.written(v)
 	}
@@ -114,5 +114,5 @@ func (x *readBack) fromStyle(name string, v []Component) string {
 // since the grammar's check keeps a value that reads as nothing from the table.
 func (x *readBack) placeRead(name string, v []Component) {
 	specified, _ := longhandLanguages[properties.Index[name]].read(v)
-	x.place(name, specified)
+	x.Place(name, specified)
 }

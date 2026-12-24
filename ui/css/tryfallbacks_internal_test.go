@@ -17,10 +17,10 @@ func TestNoTacticIsAppliedWithoutTheLanguage(t *testing.T) {
 	long := make([]*rules.Declaration, len(longhands))
 	long[properties.Index["top"]] = &rules.Declaration{}
 
-	same, turned := noTryTurner{}.turned(readOf(&ctx{}), long, nil)
+	same, turned := noTryTurner{}.Turned(readOf(&ctx{}), long, nil)
 	assert.True(t, turned)
 	assert.Equal(t, long, same)
 
-	_, turned = noTryTurner{}.turned(readOf(&ctx{}), long, []computed.Flip{computed.FlipBlock})
+	_, turned = noTryTurner{}.Turned(readOf(&ctx{}), long, []computed.Flip{computed.FlipBlock})
 	assert.False(t, turned)
 }

@@ -27,7 +27,7 @@ func (x *ctx) resolveLength(s values.Size) computed.Length {
 		return computed.Length{Kind: computed.Fr, Px: float32(d.Fr)}
 	}
 
-	d = d.Absolute(x.units(&d))
+	d = d.Absolute(x.Units(&d))
 	l := computed.Length{Kind: s.Kind(), IsPercent: d.HasPercent()}
 	if d.HasTerms() {
 		l.Px, l.IsPercent, l.Calc = computed.Finite(d.Resolve(0), computed.MaxLength), true, calcOf(d)

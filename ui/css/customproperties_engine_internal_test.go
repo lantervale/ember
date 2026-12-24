@@ -27,9 +27,9 @@ func TestAnAnimatedCustomIsReadInPlaceOfTheInheritedOne(t *testing.T) {
 
 	x.customs(cascaded{})
 
-	moved, has := x.settledCustom("--a")
+	moved, has := x.SettledCustom("--a")
 	assert.True(t, has)
 	assert.Equal(t, any("6px"), moved.Value)
-	_, has = x.settledCustom("--b")
+	_, has = x.SettledCustom("--b")
 	assert.False(t, has)
 }

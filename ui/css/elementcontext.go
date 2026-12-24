@@ -18,7 +18,7 @@ type ctx struct {
 	c, parent *computed.Computed
 	em, rem   float32
 	// font is what its custom properties said of its font (fontReads).
-	font fontReads
+	font FontReads
 	// env is what the units of a font and of the viewport are measured
 	// against, and u those of the length being read.
 	env *measures
@@ -45,7 +45,7 @@ type ctx struct {
 	// base is where the sheet the declaration being applied came from is.
 	base *rules.Origin
 	// ownShares are its shorthands' late values settled (settledShares).
-	ownShares map[*rules.Declaration]lateEntry
+	ownShares map[*rules.Declaration]LateEntry
 	// overlay is the restyler's: scrollbars keep no gutter.
 	overlay bool
 	// late is what the element noted of the questions a late value asked
@@ -164,7 +164,7 @@ func (x *ctx) cascaded(casc cascaded, root bool) {
 // height when one read lh, so that unit is the element's own, as in
 // Chrome.
 func (x *ctx) fontFirst(casc cascaded, root bool) {
-	if !x.font.size || x.sized {
+	if !x.font.Size || x.sized {
 		return
 	}
 	x.c.OwnText()
@@ -180,7 +180,7 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 	saved, savedLine := x.c.Font, x.c.LineHeight
 	x.c.Font = c.Font
 	x.customs(casc)
-	if x.font.line {
+	if x.font.Line {
 		y = *x
 		y.c = c
 		i := properties.Index[computed.PropLineHeight]
@@ -190,7 +190,7 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 	}
 	x.c.Font, x.c.LineHeight = saved, savedLine
 	x.em, x.sized, x.lined = x.parent.Font.Size, false, false
-	x.font.size, x.font.line = false, false
+	x.font.Size, x.font.Line = false, false
 	if root {
 		x.rem = initial.Font.Size
 	}

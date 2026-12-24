@@ -39,7 +39,7 @@ func Resolve(on Element, declarations ...*rules.Declaration) *computed.Computed 
 func (on Element) resolve(isRoot bool, declarations []*rules.Declaration) *computed.Computed {
 	list := make([]applied, len(declarations))
 	for i, d := range declarations {
-		list[i].decl = d
+		list[i].Decl = d
 	}
 	cascade := (&matcher{}).cascadeFor(list, "", on.Parent)
 
@@ -48,7 +48,7 @@ func (on Element) resolve(isRoot bool, declarations []*rules.Declaration) *compu
 		height: on.Media.Height,
 		dark:   on.Media.Dark,
 		media:  on.Media,
-		props:  registrarPlug.registry(nil, nil, holdsFor(on.Media)),
+		props:  RegistrarPlug.Registry(nil, nil, holdsFor(on.Media)),
 	}
 	x := &ctx{
 		c:      computed.Starting(initial, on.Parent),

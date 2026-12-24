@@ -93,11 +93,11 @@ type Property struct {
 // It is empty for no element.
 // Rules of pseudo-elements are left out.
 func (ins Inspector) Matched() []Match {
-	list := ins.of.applying()
+	list := ins.of.Applying()
 	winner := map[string]*Declaration{}
 	for _, f := range list {
-		for _, name := range properties.Longhands(f.decl.Name()) {
-			winner[name] = f.decl
+		for _, name := range properties.Longhands(f.Decl.Name()) {
+			winner[name] = f.Decl
 		}
 	}
 	type key struct {
@@ -108,7 +108,7 @@ func (ins Inspector) Matched() []Match {
 	at := map[key]int{}
 	var out []Match
 	for _, f := range slices.Backward(list) {
-		k := key{f.sheet, f.rule, f.inline, f.hint}
+		k := key{f.Sheet, f.Rule, f.Inline, f.Hint}
 		if _, seen := at[k]; seen {
 			continue
 		}
@@ -116,8 +116,8 @@ func (ins Inspector) Matched() []Match {
 		out = append(out, matchOf(f))
 	}
 	for _, f := range list {
-		m := &out[at[key{f.sheet, f.rule, f.inline, f.hint}]]
-		d := f.decl
+		m := &out[at[key{f.Sheet, f.Rule, f.Inline, f.Hint}]]
+		d := f.Decl
 		m.Declarations = append(m.Declarations, MatchedDeclaration{
 			Name: d.Name(), Value: declaredValue(d), Important: d.Important(), Pos: d.Pos(),
 			Overridden: !winsAny(winner, d),
@@ -141,19 +141,19 @@ func winsAny(winner map[string]*Declaration, d *Declaration) bool {
 }
 
 // matchOf is the Match f's declaration is of, without its declarations.
-func matchOf(f found) Match {
+func matchOf(f Found) Match {
 	switch {
-	case f.inline:
+	case f.Inline:
 		return Match{Origin: Inline}
-	case f.hint:
+	case f.Hint:
 		return Match{Origin: Hint}
 	}
-	s, r := f.sheet, &f.sheet.Rules[f.rule]
+	s, r := f.Sheet, &f.Sheet.Rules[f.Rule]
 	m := Match{Sheet: s, Pos: r.Pos()}
 	if r.In != nil {
 		m.Sheet = r.In
 	}
-	if f.agent {
+	if f.Agent {
 		m.Origin = Agent
 	}
 	written := make([]string, len(r.Selectors()))

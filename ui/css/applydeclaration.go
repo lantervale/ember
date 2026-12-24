@@ -17,11 +17,11 @@ func (x *ctx) customs(casc cascaded) {
 	decls := casc.custom
 	x.inherited = x.parent.Customs
 	if x.env.props != nil {
-		x.inherited = x.env.props.inheritedCustoms(x.parent.Customs, x.root)
+		x.inherited = x.env.props.InheritedCustoms(x.parent.Customs, x.root)
 	}
 	x.c.Customs = x.inherited
 	x.varsKeyed = false
-	x.font.sizeCycle, x.font.lineCycle = false, false
+	x.font.SizeCycle, x.font.LineCycle = false, false
 	if shared, ok := x.sharedVars(decls); ok {
 		x.c.Customs = shared.customs
 	} else if len(decls) > 0 {
@@ -118,19 +118,19 @@ func (x *ctx) place(l *longhand, d *rules.Declaration) {
 
 	settled := x.settledFor(l, d, late)
 	switch {
-	case !settled.ok:
+	case !settled.Ok:
 		x.applyKeyword(l, rules.Unset)
-	case settled.keyword != rules.NoKeyword:
-		x.applyKeyword(l, settled.keyword)
+	case settled.Keyword != rules.NoKeyword:
+		x.applyKeyword(l, settled.Keyword)
 	default:
-		l.prop.place(x, settled.specified)
+		l.prop.place(x, settled.Specified)
 	}
 }
 
 // settledFor is what d's late value settles to for l on the element: d's own
 // value, or l's share of it when d is a shorthand.
-func (x *ctx) settledFor(l *longhand, d *rules.Declaration, late any) lateEntry {
-	ofShorthand, shorthand := late.(*rules.Late[shares])
+func (x *ctx) settledFor(l *longhand, d *rules.Declaration, late any) LateEntry {
+	ofShorthand, shorthand := late.(*rules.Late[Shares])
 	if shorthand {
 		return x.settledShare(x.keyOf(l.name, d), d, ofShorthand)
 	}
@@ -153,33 +153,33 @@ func (x *ctx) unsetInherited(name string) {
 	}
 }
 
-// fontReads is what working out an element's custom properties says of its font:
+// FontReads is what working out an element's custom properties says of its font:
 // whether a registered one read a unit of it, and lh among them, so that the font
 // is worked out before them; and whether font-size or line-height is in a cycle
 // with one, which leaves it unset.
-type fontReads struct {
-	size, line           bool
-	sizeCycle, lineCycle bool
+type FontReads struct {
+	Size, Line           bool
+	SizeCycle, LineCycle bool
 }
 
-func (f fontReads) with(more fontReads) fontReads {
-	return fontReads{
-		size:      f.size || more.size,
-		line:      f.line || more.line,
-		sizeCycle: f.sizeCycle || more.sizeCycle,
-		lineCycle: f.lineCycle || more.lineCycle,
+func (f FontReads) with(more FontReads) FontReads {
+	return FontReads{
+		Size:      f.Size || more.Size,
+		Line:      f.Line || more.Line,
+		SizeCycle: f.SizeCycle || more.SizeCycle,
+		LineCycle: f.LineCycle || more.LineCycle,
 	}
 }
 
-func (f fontReads) inCycle(name string) bool {
-	return f.sizeCycle && name == computed.PropFontSize || f.lineCycle && name == computed.PropLineHeight
+func (f FontReads) inCycle(name string) bool {
+	return f.SizeCycle && name == computed.PropFontSize || f.LineCycle && name == computed.PropLineHeight
 }
 
 // ownVars works out the custom properties decls set on the element over the
 // inherited ones, kept for the elements alike (keepVars).
 func (x *ctx) ownVars(casc cascaded, decls []*rules.Declaration) {
 	perNodeBefore := x.perNode
-	customs, font := customsWorkerPlug.declared(x, decls, x.fontDeclared(casc), x.inherited)
+	customs, font := CustomsWorkerPlug.Declared(x, decls, x.fontDeclared(casc), x.inherited)
 	x.font = x.font.with(font)
 	x.c.Customs = customs
 	x.keepVars(decls, perNodeBefore, customs)
@@ -187,14 +187,14 @@ func (x *ctx) ownVars(casc cascaded, decls []*rules.Declaration) {
 
 // fontDeclared are the element's font-size and line-height, for the cycles a
 // registered custom property makes with them: none where none is registered.
-func (x *ctx) fontDeclared(casc cascaded) fontDeclarations {
+func (x *ctx) fontDeclared(casc cascaded) FontDeclarations {
 	if x.env.props == nil {
-		return fontDeclarations{}
+		return FontDeclarations{}
 	}
 
-	return fontDeclarations{
-		size:       casc.longhands[properties.Index[computed.PropFontSize]],
-		lineHeight: casc.longhands[properties.Index[computed.PropLineHeight]],
+	return FontDeclarations{
+		Size:       casc.longhands[properties.Index[computed.PropFontSize]],
+		LineHeight: casc.longhands[properties.Index[computed.PropLineHeight]],
 	}
 }
 

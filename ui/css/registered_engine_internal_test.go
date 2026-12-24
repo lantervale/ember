@@ -33,8 +33,8 @@ func TestRedefiningHandsTheLanguageWhatItGaveBefore(t *testing.T) {
 		}
 	}
 
-	require.NoError(t, tr.redefine(give("first")))
-	require.NoError(t, tr.redefine(give("second")))
+	require.NoError(t, tr.Redefine(give("first")))
+	require.NoError(t, tr.Redefine(give("second")))
 
 	assert.Equal(t, []any{nil, "first"}, before)
 }
@@ -46,7 +46,7 @@ func TestARefusedDefinitionChangesNothing(t *testing.T) {
 	refused := errors.New("refused")
 	wholes := len(tr.WholeRestyles())
 
-	err := tr.redefine(func(any) (any, error) { return "lost", refused })
+	err := tr.Redefine(func(any) (any, error) { return "lost", refused })
 
 	require.ErrorIs(t, err, refused)
 	assert.Nil(t, tr.defined)

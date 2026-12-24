@@ -366,9 +366,9 @@ const (
 // applied is one declaration that applies to an element, with what ranks
 // it against the others.
 type applied struct {
-	decl   *rules.Declaration
+	Decl   *rules.Declaration
 	level  level
-	inline bool
+	Inline bool
 	// layer is how far below the rules in no layer its cascade layer
 	// stands: 0 in none, 1 the last layer named.
 	layer int32
@@ -394,8 +394,8 @@ func (a applied) less(b applied) bool {
 	if a.level != b.level {
 		return a.level < b.level
 	}
-	if a.inline != b.inline {
-		return b.inline
+	if a.Inline != b.Inline {
+		return b.Inline
 	}
 	if a.layer != b.layer {
 		// A later layer wins, and no layer over any; !important turns
@@ -472,7 +472,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 	order := 0
 	if pseudo == "" {
 		for _, hint := range m.hints {
-			m.out = append(m.out, applied{decl: hint, level: authorNormal, layer: math.MaxInt32, order: order})
+			m.out = append(m.out, applied{Decl: hint, level: authorNormal, layer: math.MaxInt32, order: order})
 			order++
 		}
 	}
@@ -511,7 +511,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 			decls := s.Rules[r].Declarations()
 			for di := range decls {
 				d := &decls[di]
-				m.out = append(m.out, applied{decl: d, level: levelOf(si < m.defaults, d.Important()), layer: layer,
+				m.out = append(m.out, applied{Decl: d, level: levelOf(si < m.defaults, d.Important()), layer: layer,
 					spec: m.best[r].spec, near: m.best[r].near, order: order})
 				order++
 			}
@@ -520,7 +520,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 	if pseudo == "" {
 		m.own = appendOwn(m.own[:0], e, inline)
 		for _, d := range m.own {
-			m.out = append(m.out, applied{decl: d, level: levelOf(false, d.Important()), inline: true, order: order})
+			m.out = append(m.out, applied{Decl: d, level: levelOf(false, d.Important()), Inline: true, order: order})
 			order++
 		}
 	}
@@ -659,7 +659,7 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 	f := properties.Flow{Mode: writingModeIn(list, parent.Mode), RTL: directionIn(list, parent.Dir) == computed.RTL}
 	reverts := false
 	for k, a := range list {
-		d := a.decl
+		d := a.Decl
 		if strings.HasPrefix(d.Name(), "--") {
 			m.custom = append(m.custom, d)
 			continue
@@ -693,7 +693,7 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 // mode where none does or it inherits; a var() in it reads as inherit.
 func writingModeIn(list []applied, mode computed.WritingMode) computed.WritingMode {
 	for i := len(list) - 1; i >= 0; i-- {
-		d := list[i].decl
+		d := list[i].Decl
 		if d.Name() != computed.PropWritingMode {
 			continue
 		}
@@ -713,7 +713,7 @@ func writingModeIn(list []applied, mode computed.WritingMode) computed.WritingMo
 // where none does or it inherits; a var() in it reads as inherit.
 func directionIn(list []applied, dir computed.Direction) computed.Direction {
 	for i := len(list) - 1; i >= 0; i-- {
-		d := list[i].decl
+		d := list[i].Decl
 		if d.Name() != computed.PropDirection {
 			continue
 		}
@@ -738,21 +738,21 @@ func rolledBack(list []applied, at int, name string) *rules.Declaration {
 	a := list[at]
 	for k := at - 1; k >= 0; k-- {
 		b := list[k]
-		if !setsLonghand(b.decl, name) || !survives(a, b) {
+		if !setsLonghand(b.Decl, name) || !survives(a, b) {
 			continue
 		}
-		if b.decl.Keyword().RollsBack() {
+		if b.Decl.Keyword().RollsBack() {
 			a = b
 			continue
 		}
-		return b.decl
+		return b.Decl
 	}
 	return nil
 }
 
 // survives reports whether b, ranked under a, is left by a's rollback.
 func survives(a, b applied) bool {
-	if a.decl.Keyword() == rules.RevertLayer && b.level == a.level && (b.layer != a.layer || b.inline != a.inline) {
+	if a.Decl.Keyword() == rules.RevertLayer && b.level == a.level && (b.layer != a.layer || b.Inline != a.Inline) {
 		return true
 	}
 	return (a.level == authorNormal || a.level == authorImportant) && b.level == agentNormal

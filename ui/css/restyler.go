@@ -23,9 +23,9 @@ import (
 // @media rules are answered for a viewport of no size: a Document's are
 // answered for its own, through Transitions.
 func Compute(root *dom.Node, sheets []*Sheet) []rules.Warning {
-	look := defaultLookPlug(false, false)
+	look := DefaultLookPlug(false, false)
 	all := append([]*Sheet{look}, sheets...)
-	env := &measures{props: registrarPlug.registry(all, nil, holdsFor(conditions.Media{}))}
+	env := &measures{props: RegistrarPlug.Registry(all, nil, holdsFor(conditions.Media{}))}
 	m := &matcher{defaults: 1, off: mediaOff(all, conditions.Media{}), ranks: layerRanks(all), env: env}
 	pm := &matcher{defaults: 1, off: m.off, ranks: m.ranks, env: env}
 	r := restyler{sheets: all, hintings: hintingsOf(all), m: m, pm: pm, computed: new(int), env: env}
@@ -551,7 +551,7 @@ func (r *restyler) inlineOf(n *dom.Node) []rules.Declaration {
 		}
 	}
 	if decls == nil && warns == nil {
-		decls, warns = styleReaderPlug.declared(src, r.browser)
+		decls, warns = StyleReaderPlug.Declared(src, r.browser)
 		if r.inlines != nil {
 			r.inlines.keep(src, decls, warns)
 		}

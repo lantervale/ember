@@ -13,7 +13,7 @@ import (
 func TestNothingAppliesToWhatIsNotStyled(t *testing.T) {
 	t.Parallel()
 
-	assert.Empty(t, (&Transitions{}).Element(dom.NewElement(dom.P)).applying())
+	assert.Empty(t, (&Transitions{}).Element(dom.NewElement(dom.P)).Applying())
 }
 
 func TestAStillLonghandShowsNoMovingStyle(t *testing.T) {
@@ -22,11 +22,11 @@ func TestAStillLonghandShowsNoMovingStyle(t *testing.T) {
 	tr := &Transitions{}
 	tr.Compute(root, nil)
 
-	_, moves := tr.Element(root).movingStyle(computed.PropOpacity)
-	_, known := tr.Element(root).movingStyle("no-such-property")
+	_, moves := tr.Element(root).MovingStyle(computed.PropOpacity)
+	_, known := tr.Element(root).MovingStyle("no-such-property")
 
 	assert.False(t, moves)
 	assert.False(t, known)
-	require.NotNil(t, tr.Element(root).inspected())
-	assert.False(t, tr.Element(root).inspected().inheritsFrom().styled())
+	require.NotNil(t, tr.Element(root).Inspected())
+	assert.False(t, tr.Element(root).Inspected().InheritsFrom().Styled())
 }

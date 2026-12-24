@@ -13,23 +13,23 @@ import (
 func TestAProgramWithoutTheLanguageWritesNoImageText(t *testing.T) {
 	t.Parallel()
 
-	assert.Empty(t, noImageWriter{}.text(&ctx{}, values.Image{Kind: values.ImageAddress, Address: "a.png"}))
+	assert.Empty(t, noImageWriter{}.Text(&ctx{}, values.Image{Kind: values.ImageAddress, Address: "a.png"}))
 }
 
 // stampWriter writes every image as one word.
 type stampWriter struct{ word string }
 
-func (w stampWriter) text(imageElement, values.Image) string { return w.word }
+func (w stampWriter) Text(ImageElement, values.Image) string { return w.word }
 
 // The families read the plug when an image is computed, not when their table
 // is built: a writer plugged in later is the one that writes.
 func TestTheImageTextIsWrittenByTheWriterPluggedInAtComputeTime(t *testing.T) {
-	was := imageWriterPlug
-	defer func() { imageWriterPlug = was }()
+	was := ImageWriterPlug
+	defer func() { ImageWriterPlug = was }()
 	background := style.BackgroundImage(style.Picture("a.png"))
 	border := style.BorderImageSource(style.Picture("b.png"))
 
-	imageWriterPlug = stampWriter{word: "stamped"}
+	ImageWriterPlug = stampWriter{word: "stamped"}
 	resolved := Resolve(Element{}, &background, &border)
 
 	require.Len(t, resolved.BackgroundImages, 1)

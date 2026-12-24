@@ -8,42 +8,42 @@ import (
 	"github.com/lantervale/ember/internal/rules"
 )
 
-// shares is what each longhand of a shorthand reads of its share of the value,
+// Shares is what each longhand of a shorthand reads of its share of the value,
 // in its own type and in the order properties.Shorthands lists them; nil for one that
 // reads nothing.
-type shares []any
+type Shares []any
 
 // settledShare is what the late value of the shorthand d gives its longhand
 // name on the element: the share to place, or what the whole value settled to
 // when that is a keyword of the cascade or nothing.
-func (x *ctx) settledShare(name string, d *rules.Declaration, late *rules.Late[shares]) lateEntry {
+func (x *ctx) settledShare(name string, d *rules.Declaration, late *rules.Late[Shares]) LateEntry {
 	whole := x.settledShares(d, late)
-	if !whole.ok || whole.keyword != rules.NoKeyword {
+	if !whole.Ok || whole.Keyword != rules.NoKeyword {
 		return whole
 	}
-	specified, _ := whole.specified.(shares)
+	specified, _ := whole.Specified.(Shares)
 	place := slices.Index(properties.Shorthands[d.Name()], name)
 	if place < 0 {
-		return lateEntry{}
+		return LateEntry{}
 	}
 
-	return lateEntry{specified: specified[place], ok: specified[place] != nil}
+	return LateEntry{Specified: specified[place], Ok: specified[place] != nil}
 }
 
 // settledShares is the shorthand d's late value settled on the element, once
 // for all its longhands: one the element shares follows its custom properties
 // when they change, and one of its own is kept beside it (ownShares).
-func (x *ctx) settledShares(d *rules.Declaration, late *rules.Late[shares]) lateEntry {
+func (x *ctx) settledShares(d *rules.Declaration, late *rules.Late[Shares]) LateEntry {
 	if own, done := x.ownShares[d]; done {
 		return own
 	}
 
-	settled, shared := x.settled(settlesTo[shares], d, late)
+	settled, shared := x.settled(settlesTo[Shares], d, late)
 	if shared {
 		return settled
 	}
 	if x.ownShares == nil {
-		x.ownShares = map[*rules.Declaration]lateEntry{}
+		x.ownShares = map[*rules.Declaration]LateEntry{}
 	}
 	x.ownShares[d] = settled
 

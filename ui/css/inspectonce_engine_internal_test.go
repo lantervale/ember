@@ -28,19 +28,19 @@ func TestAnElementAskedForAgainIsSetUpOnce(t *testing.T) {
 	tr.Compute(root, sheets)
 
 	before := tr.inspected
-	first := tr.Element(p).inspected()
+	first := tr.Element(p).Inspected()
 	assert.Equal(t, 1, tr.inspected-before, "the first asking sets it up")
 	for range 5 {
-		assert.Same(t, first, tr.Element(p).inspected())
+		assert.Same(t, first, tr.Element(p).Inspected())
 	}
 	assert.Equal(t, 1, tr.inspected-before, "five more set nothing up again")
 
-	parent := first.inheritsFrom()
-	above := parent.inspected()
-	assert.Same(t, above, parent.inspected())
+	parent := first.InheritsFrom()
+	above := parent.Inspected()
+	assert.Same(t, above, parent.Inspected())
 	assert.Equal(t, 2, tr.inspected-before, "its parent is set up once too")
 
 	p.AddClass("on")
-	assert.NotSame(t, first, tr.Element(p).inspected())
+	assert.NotSame(t, first, tr.Element(p).Inspected())
 	assert.Equal(t, 3, tr.inspected-before, "a changed tree sets it up again")
 }

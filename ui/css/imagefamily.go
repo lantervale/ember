@@ -171,7 +171,7 @@ func (x *ctx) resolveGradient(s *values.Gradient) *computed.Gradient {
 // angle as a percentage of a turn, another's length or percentage.
 func (x *ctx) resolveStopAt(s values.Stop) computed.Length {
 	if s.Turn != nil {
-		turn := s.Turn.Absolute(x.units(s.Turn)).Resolve(360)
+		turn := s.Turn.Absolute(x.Units(s.Turn)).Resolve(360)
 
 		return percentLength(computed.Finite(turn/3.6, computed.MaxLength))
 	}
@@ -190,7 +190,7 @@ func (x *ctx) resolveFades(fades []values.Fade) []computed.Fade {
 	for _, fade := range fades {
 		f := x.resolveFadePicture(fade.Picture)
 		if fade.Share != nil {
-			share := computed.Finite(fade.Share.Absolute(x.units(fade.Share)).Resolve(1), math.MaxFloat32)
+			share := computed.Finite(fade.Share.Absolute(x.Units(fade.Share)).Resolve(1), math.MaxFloat32)
 			f.Share = clamp01f(share)
 			f.Shared = true
 		}

@@ -10,7 +10,7 @@ import "github.com/lantervale/ember/internal/rules"
 // it is kept by declaration and map, beside the maps, and shared by every element
 // holding that map.
 type subCache struct {
-	entries map[subKey]lateEntry
+	entries map[subKey]LateEntry
 	hits    int
 }
 
@@ -19,19 +19,19 @@ type subKey struct {
 	customs uintptr
 }
 
-// lateEntry is a late value settled on an element: the specified value, or
+// LateEntry is a late value settled on an element: the specified value, or
 // the keyword of the cascade, or neither where it was invalid.
-type lateEntry struct {
-	specified any
-	keyword   rules.Keyword
-	ok        bool
+type LateEntry struct {
+	Specified any
+	Keyword   rules.Keyword
+	Ok        bool
 }
 
 // subCap is how many entries the cache holds before it starts over.
 const subCap = 8192
 
 // find is the late value settled under key, false where none is.
-func (c *subCache) find(key subKey) (lateEntry, bool) {
+func (c *subCache) find(key subKey) (LateEntry, bool) {
 	settled, kept := c.entries[key]
 	if kept {
 		c.hits++
@@ -41,9 +41,9 @@ func (c *subCache) find(key subKey) (lateEntry, bool) {
 }
 
 // store keeps settled, a late value settled, under key.
-func (c *subCache) store(key subKey, settled lateEntry) {
+func (c *subCache) store(key subKey, settled LateEntry) {
 	if c.entries == nil {
-		c.entries = map[subKey]lateEntry{}
+		c.entries = map[subKey]LateEntry{}
 	}
 	if len(c.entries) >= subCap {
 		clear(c.entries)
@@ -74,7 +74,7 @@ func (x *ctx) settled(
 	settle func(x *ctx, late any) (any, rules.Keyword, bool),
 	d *rules.Declaration,
 	late any,
-) (lateEntry, bool) {
+) (LateEntry, bool) {
 	key, keyed := x.subKeyOf(d)
 	if keyed {
 		if kept, found := x.varsCache.subs.find(key); found {
@@ -87,7 +87,7 @@ func (x *ctx) settled(
 	shared := keyed && !x.late.unshared
 	x.late = lateAsks{}
 
-	settled := lateEntry{specified: specified, keyword: keyword, ok: ok}
+	settled := LateEntry{Specified: specified, Keyword: keyword, Ok: ok}
 	if shared {
 		x.varsCache.subs.store(key, settled)
 	}

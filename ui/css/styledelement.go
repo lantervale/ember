@@ -24,32 +24,32 @@ func (t *Transitions) Element(n *dom.Node) StyledElement {
 	return StyledElement{t: t, n: n}
 }
 
-// styled reports whether e is an element.
-func (e StyledElement) styled() bool { return e.n != nil }
+// Styled reports whether e is an element.
+func (e StyledElement) Styled() bool { return e.n != nil }
 
-// style is the style its declarations give it.
-func (e StyledElement) style() *computed.Computed { return dom.Data(e.n).Style }
+// Style is the style its declarations give it.
+func (e StyledElement) Style() *computed.Computed { return dom.Data(e.n).Style }
 
-// applying are the declarations that apply to it, least important first.
-func (e StyledElement) applying() []found {
-	if !e.styled() {
+// Applying are the declarations that apply to it, least important first.
+func (e StyledElement) Applying() []Found {
+	if !e.Styled() {
 		return nil
 	}
 
 	return e.t.inspect(e.n).found(e.n)
 }
 
-// inspected is what reading its values starts from.
-func (e StyledElement) inspected() *inspectedElement { return e.t.inspectElement(e.n) }
+// Inspected is what reading its values starts from.
+func (e StyledElement) Inspected() *InspectedElement { return e.t.inspectElement(e.n) }
 
-// inspectedPseudo is inspected for its pseudo-element pseudo.
-func (e StyledElement) inspectedPseudo(pseudo string) *inspectedElement {
+// InspectedPseudo is inspected for its pseudo-element pseudo.
+func (e StyledElement) InspectedPseudo(pseudo string) *InspectedElement {
 	return e.t.inspectPseudo(e.n, pseudo)
 }
 
-// movingStyle is the style it shows while a transition or an animation of it moves
+// MovingStyle is the style it shows while a transition or an animation of it moves
 // the longhand name, false while none does.
-func (e StyledElement) movingStyle(name string) (*computed.Computed, bool) {
+func (e StyledElement) MovingStyle(name string) (*computed.Computed, bool) {
 	place, known := properties.Index[name]
 	if !known || !e.t.moving(e.n, place) {
 		return nil, false

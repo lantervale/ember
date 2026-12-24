@@ -92,14 +92,14 @@ func TestOnlyADefaultSheetsRuleIsTheAgents(t *testing.T) {
 	tr.Compute(root, []*rules.Sheet{sheet})
 
 	var agents, authors int
-	for _, f := range tr.Element(target).applying() {
-		if f.agent {
+	for _, f := range tr.Element(target).Applying() {
+		if f.Agent {
 			agents++
-			assert.NotSame(t, sheet, f.sheet)
+			assert.NotSame(t, sheet, f.Sheet)
 			continue
 		}
 		authors++
-		assert.Same(t, sheet, f.sheet)
+		assert.Same(t, sheet, f.Sheet)
 	}
 
 	assert.Positive(t, agents)

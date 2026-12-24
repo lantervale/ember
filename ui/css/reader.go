@@ -9,12 +9,12 @@ import "strings"
 // through answers, for all the rest. One is made for each reading (readerOn).
 type reader struct {
 	*reading
-	on answers
+	on Answers
 }
 
 // readerOn is a reader of one value, or of an element's custom properties, that
 // asks on.
-func readerOn(on answers) reader { return reader{reading: &reading{}, on: on} }
+func readerOn(on Answers) reader { return reader{reading: &reading{}, on: on} }
 
 // reading is where a reader stands in the declaration it reads.
 type reading struct {

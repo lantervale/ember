@@ -53,7 +53,7 @@ type measures struct {
 	titleBarRead bool
 	// props are the registered custom properties and the custom
 	// functions, and media what if()'s media() queries are answered for.
-	props registeredProperties
+	props RegisteredProperties
 	media conditions.Media
 	// mediaRead is set once an if() or a custom function answered a
 	// media query since the tree was last styled whole.

@@ -49,7 +49,7 @@ type Transitions struct {
 	// values (cascaded), and setUps keeps them, for as long as neither
 	// the tree nor what t holds changes (changes, touch).
 	inspected int
-	setUps    map[*dom.Node]*inspectedElement
+	setUps    map[*dom.Node]*InspectedElement
 	setUpAt   [2]uint64
 	changes   uint64
 	overlay   bool
@@ -217,9 +217,9 @@ func (t *Transitions) SetMedia(m conditions.Media) bool {
 		t.stylesOn, t.styles = on, nil
 		t.restyleWhole(WholeCounterStyles)
 	}
-	if on := registrarPlug.on(t.all, holdsFor(m)); !slices.Equal(on, t.definedOn) {
+	if on := RegistrarPlug.On(t.all, holdsFor(m)); !slices.Equal(on, t.definedOn) {
 		t.definedOn = on
-		t.env.props = registrarPlug.registry(t.all, t.defined, holdsFor(m))
+		t.env.props = RegistrarPlug.Registry(t.all, t.defined, holdsFor(m))
 		t.rekey = true
 		t.restyleWhole(WholeProperty)
 	}
@@ -341,15 +341,15 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 	t.rekey = true
 	t.given = slices.Clone(sheets)
 	ownFamily := t.env.initial != nil
-	look := defaultLookPlug(t.browser, ownFamily)
+	look := DefaultLookPlug(t.browser, ownFamily)
 	t.all = slices.Concat([]*rules.Sheet{look}, t.defaults, sheets)
 	t.hintings = hintingsOf(t.all)
 	t.styles, t.stylesOn = nil, counterStylesOn(t.all, t.media)
 	t.off, t.ranks, t.queries = mediaOff(t.all, t.media), layerRanks(t.all), containerQueries(t.all)
 	t.starts = startingRules(t.all)
 	t.startOff = rulesOff(t.all, t.media, true)
-	t.definedOn = registrarPlug.on(t.all, holdsFor(t.media))
-	t.env.props = registrarPlug.registry(t.all, t.defined, holdsFor(t.media))
+	t.definedOn = RegistrarPlug.On(t.all, holdsFor(t.media))
+	t.env.props = RegistrarPlug.Registry(t.all, t.defined, holdsFor(t.media))
 }
 
 // Compute restyles root as css.Compute does, starting a transition for

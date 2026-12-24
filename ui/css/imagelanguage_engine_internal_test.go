@@ -21,7 +21,7 @@ func TestAnImageLayersTextIsWrittenByItsWriter(t *testing.T) {
 	assert.Empty(t, x.resolveImage(a).Text, "the engine alone")
 
 	get := func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages }
-	own := func(_ imageElement, s values.Image) string { return "written: " + s.Address }
+	own := func(_ ImageElement, s values.Image) string { return "written: " + s.Address }
 	imageLayersProp(get, own).place(x, []values.Image{a, b})
 
 	require.Len(t, x.c.BackgroundImages, 2)
@@ -39,7 +39,7 @@ func TestAnImageLayersTextOnADarkElementIsTheDarkReadings(t *testing.T) {
 	light.Dark = &values.Image{Kind: values.ImageAddress, Address: "dark.png"}
 
 	get := func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages }
-	own := func(_ imageElement, s values.Image) string { return "written: " + s.Address }
+	own := func(_ ImageElement, s values.Image) string { return "written: " + s.Address }
 	imageLayersProp(get, own).place(x, []values.Image{light})
 
 	require.Len(t, x.c.BackgroundImages, 1)

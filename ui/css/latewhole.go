@@ -17,12 +17,12 @@ func lateWhole[Specified any](
 	grammar := checks[name]
 	settle := func(el rules.Element) (rules.Value[Specified], bool) {
 		var none rules.Value[Specified]
-		on, answering := el.(answers)
+		on, answering := el.(Answers)
 		if !answering {
 			return none, false
 		}
 
-		on.alone()
+		on.Alone()
 		substituted, ok := readerOn(on).settle(name, written, v)
 		if !ok {
 			return none, false

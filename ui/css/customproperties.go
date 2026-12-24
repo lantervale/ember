@@ -14,14 +14,14 @@ import (
 type languageCustoms struct{}
 
 //nolint:gochecknoinits // the language plugs itself in
-func init() { customsWorkerPlug = languageCustoms{} }
+func init() { CustomsWorkerPlug = languageCustoms{} }
 
-func (languageCustoms) declared(
-	on answers,
+func (languageCustoms) Declared(
+	on Answers,
 	decls []*Declaration,
-	font fontDeclarations,
+	font FontDeclarations,
 	inherited computed.Customs,
-) (computed.Customs, fontReads) {
+) (computed.Customs, FontReads) {
 	return declaredCustoms(on, decls, font, inherited)
 }
 
@@ -29,11 +29,11 @@ func (languageCustoms) declared(
 // inherited, those font reads worked out first (unitCycles), and what they said
 // of its font.
 func declaredCustoms(
-	on answers,
+	on Answers,
 	decls []*Declaration,
-	font fontDeclarations,
+	font FontDeclarations,
 	inherited computed.Customs,
-) (computed.Customs, fontReads) {
+) (computed.Customs, FontReads) {
 	r := readerOn(on)
 	r.raw = make(map[string]*Declaration, len(decls))
 	for _, d := range decls {
@@ -54,11 +54,11 @@ func declaredCustoms(
 		own.Set(name, computed.Custom{Value: customValue(d, v), Tainted: anyTainted(v)})
 	}
 
-	return own.Customs(), fontReads{
-		size:      r.fontRead,
-		line:      r.lineRead,
-		sizeCycle: r.cyclic[computed.PropFontSize],
-		lineCycle: r.cyclic[computed.PropLineHeight],
+	return own.Customs(), FontReads{
+		Size:      r.fontRead,
+		Line:      r.lineRead,
+		SizeCycle: r.cyclic[computed.PropFontSize],
+		LineCycle: r.cyclic[computed.PropLineHeight],
 	}
 }
 
@@ -70,7 +70,7 @@ func (r reader) lookup(name string) ([]Component, bool) {
 	}
 	d, own := r.raw[name]
 	if !own {
-		custom, set := r.on.settledCustom(name)
+		custom, set := r.on.SettledCustom(name)
 		if !set {
 			return nil, false
 		}
@@ -84,7 +84,7 @@ func (r reader) lookup(name string) ([]Component, bool) {
 	r.resolving[name] = true
 	r.stack = append(r.stack, name)
 	v, ok := r.outOfCalls(name, sourceOf(d).value)
-	registered := registryIn(r.on.registered()).get(name)
+	registered := registryIn(r.on.Registered()).get(name)
 	if ok && registered != nil && len(r.stack) > 1 {
 		r.unitCycle(v)
 	}
@@ -138,7 +138,7 @@ func (r reader) customKeyword(name string, v []Component, ok bool) ([]Component,
 	if !ok || globalKeyword(v) == kwInitial {
 		return nil, false
 	}
-	if custom, has := r.on.parentCustom(name); has {
+	if custom, has := r.on.ParentCustom(name); has {
 		return settledTokens(custom), true
 	}
 	return nil, false

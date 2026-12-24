@@ -25,7 +25,7 @@ var longhandNames = slices.Sorted(func(yield func(string) bool) {
 // name, then its custom properties: see Property for what a value is.
 // It is empty for no element.
 func (ins Inspector) Computed() []Property {
-	if !ins.of.styled() {
+	if !ins.of.Styled() {
 		return nil
 	}
 	values := ins.cascaded(longhandNames)
@@ -33,7 +33,7 @@ func (ins Inspector) Computed() []Property {
 	for _, name := range longhandNames {
 		out = append(out, Property{Name: name, Value: values[name].text, Declared: values[name].declared})
 	}
-	customs := ins.of.style().Customs
+	customs := ins.of.Style().Customs
 	for _, name := range slices.Sorted(customs.Names()) {
 		custom, _ := customs.Get(name)
 		out = append(out, Property{Name: name, Value: customValueText(custom.Value), Declared: true})
@@ -60,11 +60,11 @@ func plainName(name string) string {
 // for on the element; false for another name and where Computed is empty.
 // It costs the cascade of the element alone unless the property is inherited.
 func (ins Inspector) ComputedValue(name string) (string, bool) {
-	if !ins.of.styled() {
+	if !ins.of.Styled() {
 		return "", false
 	}
 	if strings.HasPrefix(name, "--") {
-		v, ok := ins.of.style().Customs.Get(name)
+		v, ok := ins.of.Style().Customs.Get(name)
 		return customValueText(v.Value), ok
 	}
 	if _, ok := shorthandText[name]; ok {
@@ -72,7 +72,7 @@ func (ins Inspector) ComputedValue(name string) (string, bool) {
 	}
 	name = plainName(name)
 	if _, ok := properties.Logical[name]; ok {
-		f := properties.FlowOf(ins.of.style())
+		f := properties.FlowOf(ins.of.Style())
 		name = properties.Physical(name, f)
 	}
 	if _, ok := properties.Known[name]; !ok {
@@ -95,13 +95,13 @@ func (ins Inspector) cascaded(names []string) map[string]cascadedValue {
 	selectors.BeginPass()
 	defer selectors.EndPass()
 
-	set := ins.of.inspected()
-	on := set.read()
+	set := ins.of.Inspected()
+	on := set.Read()
 	out, inherited := valuesOf(on, set, names)
 	inherit(set, inherited, out)
-	inlinifiedFixed(out, on.style())
+	inlinifiedFixed(out, on.Style())
 	ins.moved(names, out)
-	if set.inTopLayer() {
+	if set.InTopLayer() {
 		topLayerFixed(out)
 	}
 	return out
@@ -112,7 +112,7 @@ func (ins Inspector) cascaded(names []string) map[string]cascadedValue {
 // the others the element's where they inherit, initial otherwise. False for a
 // pseudo-element ui does not know, a shorthand and a custom property.
 func (ins Inspector) PseudoValue(pseudo, name string) (string, bool) {
-	if _, known := properties.PseudoElements[pseudo]; !known || !ins.of.styled() {
+	if _, known := properties.PseudoElements[pseudo]; !known || !ins.of.Styled() {
 		return "", false
 	}
 	name = plainName(name)
@@ -128,8 +128,8 @@ func (ins Inspector) pseudoCascaded(pseudo string, names []string) map[string]ca
 	selectors.BeginPass()
 	defer selectors.EndPass()
 
-	set := ins.of.inspectedPseudo(pseudo)
-	out, inherited := valuesOf(set.read(), set, names)
+	set := ins.of.InspectedPseudo(pseudo)
+	out, inherited := valuesOf(set.Read(), set, names)
 	inherit(set, inherited, out)
 	if pseudo == kwMarker {
 		for name, text := range markerFixed {
@@ -146,13 +146,13 @@ func (ins Inspector) pseudoCascaded(pseudo string, names []string) map[string]ca
 
 // inherit writes into out the value of each of names on the element set
 // inherits from: their initial values where there is none.
-func inherit(set *inspectedElement, names []string, out map[string]cascadedValue) {
-	above := set.inheritsFrom()
+func inherit(set *InspectedElement, names []string, out map[string]cascadedValue) {
+	above := set.InheritsFrom()
 	switch {
 	case len(names) == 0:
-	case !above.styled():
+	case !above.Styled():
 		for _, name := range names {
-			out[name] = cascadedValue{text: initialTextOn(set.ownInitial(), name)}
+			out[name] = cascadedValue{text: initialTextOn(set.OwnInitial(), name)}
 			if isAlignLonghand(name) {
 				out[name] = cascadedValue{text: alignComputed(properties.Known[name].Initial)}
 			}
@@ -180,7 +180,7 @@ func (ins Inspector) moved(names []string, out map[string]cascadedValue) {
 // or an animation moves it, false while none does or it cannot be
 // written.
 func (ins Inspector) movingValue(name string) (string, bool) {
-	shown, moves := ins.of.movingStyle(name)
+	shown, moves := ins.of.MovingStyle(name)
 	if !moves {
 		return "", false
 	}
@@ -195,7 +195,7 @@ func (ins Inspector) movingValue(name string) (string, bool) {
 // writtenMoving is the value c holds of the longhand name as
 // getComputedStyle writes it while the longhand moves, "" for one with no text.
 func writtenMoving(name string, c *computed.Computed) string {
-	value, kept := heldValue(name, c)
+	value, kept := HeldValue(name, c)
 	if !kept {
 		return ""
 	}

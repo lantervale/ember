@@ -17,7 +17,7 @@ func TestAnImageSourcesTextIsWrittenByItsWriter(t *testing.T) {
 	var got computed.Image
 	store := func(_ *computed.Computed, img computed.Image) { got = img }
 	resolve := func(_ *ctx, s values.Image) computed.Image { return computed.Image{Source: s.Address} }
-	writing := func(x imageElement, s values.Image) string {
+	writing := func(x ImageElement, s values.Image) string {
 		if x.Dark() {
 			return "dark: " + s.Address
 		}

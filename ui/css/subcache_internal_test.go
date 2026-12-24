@@ -43,7 +43,7 @@ func TestASettledValueIsKeptUnlessTheElementItselfAnswered(t *testing.T) {
 			first, firstShared := sharingCustoms(cache, customs).settled(settle, declaration, nil)
 			second, secondShared := sharingCustoms(cache, customs).settled(settle, declaration, nil)
 
-			assert.Equal(t, lateEntry{specified: 1, ok: true}, first)
+			assert.Equal(t, LateEntry{Specified: 1, Ok: true}, first)
 			assert.Equal(t, c.kept, firstShared)
 			assert.Equal(t, c.kept, secondShared)
 			assert.Equal(t, c.kept, first == second)
