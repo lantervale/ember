@@ -6,8 +6,8 @@ import (
 	"sync"
 
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/internal/agent"
-	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // placedHint is a hint by its place among all of them, which tells its values

@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/internal/selectors"
 )
 
 // pseudoStatus is what ui does with a pseudo-element Chrome knows.

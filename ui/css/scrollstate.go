@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/conditions"
+	"github.com/lantervale/ember/internal/conditions"
 )
 
 const (

@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // corner-shape (CSS Borders 4): each corner's shape as a superellipse of

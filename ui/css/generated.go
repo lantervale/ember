@@ -6,7 +6,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/internal/selectors"
 )
 
 // generate keeps n's ::before and ::after nodes and its ::marker style as

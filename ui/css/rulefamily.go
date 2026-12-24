@@ -5,7 +5,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // resolveRuleList is s on the element, each value by each: a repeat() of a

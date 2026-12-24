@@ -3,7 +3,7 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // scope reads an @scope rule: a start, an end after to, both in ( ), and

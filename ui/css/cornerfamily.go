@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/values"
+import "github.com/lantervale/ember/internal/values"
 
 // resolveCornerShape is the exponent of s on the element.
 func (x *ctx) resolveCornerShape(s values.CornerShape) float32 {

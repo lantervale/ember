@@ -3,7 +3,7 @@ package css
 
 import (
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/internal/selectors"
 )
 
 // filterAncestors has a restyle keep an ancestors filter; the tests

@@ -2,7 +2,7 @@ package selector
 
 import (
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/internal/selectors"
 )
 
 // Selector names elements by what they are and where they stand. Any, Tag, Class

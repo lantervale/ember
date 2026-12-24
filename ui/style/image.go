@@ -3,7 +3,7 @@ package style
 import (
 	"slices"
 
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // Image is a picture a property shows: none, or one by its address, as the

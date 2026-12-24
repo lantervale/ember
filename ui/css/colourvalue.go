@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/values"
+import "github.com/lantervale/ember/internal/values"
 
 // specifiedColour is a colour longhand's specified value, values' own
 // (decision 0299): the language reads it out of the tokens, a style given
