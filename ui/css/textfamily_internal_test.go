@@ -3,11 +3,11 @@ package css
 import (
 	"testing"
 
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAFontStyleKeepsItsAngleUntilTheElement(t *testing.T) {
@@ -83,12 +83,12 @@ func TestCurrentcolorLeavesTheGlyphsToColor(t *testing.T) {
 func TestALineClampIsItsLinesAndTheWordsBesideThem(t *testing.T) {
 	t.Parallel()
 
-	for text, want := range map[string]computedClamp{
+	for text, want := range map[string]values.LineClamp{
 		"none":                {},
-		"3":                   {lines: 3},
-		"auto":                {auto: true},
-		"2 no-ellipsis":       {lines: 2, noEllipsis: true},
-		"auto -webkit-legacy": {auto: true, legacy: true},
+		"3":                   {Lines: 3},
+		"auto":                {Auto: true},
+		"2 no-ellipsis":       {Lines: 2, NoEllipsis: true},
+		"auto -webkit-legacy": {Auto: true, Legacy: true},
 	} {
 		got, ok := readLineClamp(namesValue(t, "line-clamp: "+text))
 		assert.True(t, ok, text)
