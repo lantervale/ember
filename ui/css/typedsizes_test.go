@@ -146,6 +146,7 @@ func TestASheetDropsASizeItsPropertyDoesNotTake(t *testing.T) {
 		"auto": style.Auto, "min-content": style.MinContent, "max-content": style.MaxContent,
 		"fit-content": style.FitContent, "stretch": style.Stretch, "3px": style.Px(3), "0px": style.Px(0),
 		"-3px": style.Px(-3), "-1em": style.Em(-1), "-1rem": style.Rem(-1), "-5%": style.Percent(-5),
+		"10%": style.Percent(10),
 	}
 	properties := map[string]func(style.Size) style.Declaration{
 		"width":                      style.Width[style.Size],
@@ -172,6 +173,11 @@ func TestASheetDropsASizeItsPropertyDoesNotTake(t *testing.T) {
 		"border-top-right-radius":    style.BorderTopRightRadius[style.Size],
 		"border-bottom-right-radius": style.BorderBottomRightRadius[style.Size],
 		"border-bottom-left-radius":  style.BorderBottomLeftRadius[style.Size],
+		"border-top-width":           style.BorderTopWidth[style.Size],
+		"border-right-width":         style.BorderRightWidth[style.Size],
+		"border-bottom-width":        style.BorderBottomWidth[style.Size],
+		"border-left-width":          style.BorderLeftWidth[style.Size],
+		"border-spacing":             style.BorderSpacing[style.Size],
 	}
 	gaps := map[string]bool{"row-gap": true, "column-gap": true}
 

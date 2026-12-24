@@ -561,7 +561,7 @@ var checks = map[string]check{
 	propOpticalSizing:     single(words(kwAuto, kwNone)),
 	propKerning:           single(words("auto", "normal", "none")),
 	"word-spacing":        single(either(lengthPercent, words("normal"))),
-	"border-spacing":      repeated(length, 2),
+	"border-spacing":      repeated(dimTerm(nonNegative), 2),
 	"border-collapse":     single(words("separate", "collapse")),
 	"caption-side":        single(words("top", "bottom")),
 	"empty-cells":         single(words("show", "hide")),
