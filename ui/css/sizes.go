@@ -81,29 +81,9 @@ func (s Sizes) Width(m Media, auto float32) float32 {
 		if e.auto {
 			return auto
 		}
-		return float32(max(e.size.Absolute(initialUnits(m)).Resolve(0), 0))
+		return float32(max(e.size.Absolute(conditions.InitialUnits(m)).Resolve(0), 0))
 	}
 	return m.Width
-}
-
-// initialUnits are what lengths stand for in a media query: the
-// initial font's units, m's or CSS's fallbacks off its size, and m's
-// viewport.
-func initialUnits(m Media) *Units {
-	const em = 16
-	u := &Units{Em: em, Rem: em}
-	in := [...]float64{unitEx: em / 2, unitCh: em / 2, unitCap: em, unitIc: em, unitLh: 1.2 * em}
-	if f := m.Font; f != (conditions.FontUnits{}) {
-		in = [...]float64{unitEx: float64(f.Ex), unitCh: float64(f.Ch), unitCap: float64(f.Cap), unitIc: float64(f.Ic),
-			unitLh: float64(f.Line)}
-	}
-	for i, v := range in {
-		u.Rel[i], u.Rel[unitRex+relUnit(i)] = v, v
-	}
-	w, h := float64(m.Width), float64(m.Height)
-	u.Rel[unitVw], u.Rel[unitVh], u.Rel[unitVmin], u.Rel[unitVmax] = w/100, h/100, min(w, h)/100, max(w, h)/100
-	copy(u.Rel[unitCqw:], u.Rel[unitVw:unitCqw])
-	return u
 }
 
 // MediaQueries is a media query list read outside a sheet, such as the

@@ -7,6 +7,8 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // Subject is what a query asks of the container a: its content box,
@@ -34,9 +36,9 @@ func (m *measures) size(a *dom.Node) ([2]float32, bool) {
 
 // unitsAt are what lengths stand for on the styled element a: its font's
 // units, the root's, the viewport's and its own containers'.
-func (m *measures) unitsAt(a *dom.Node) *Units {
+func (m *measures) unitsAt(a *dom.Node) *values.Units {
 	st := dom.Data(a).Style
-	u := &Units{Em: float64(st.Font.Size), Rem: float64(st.Font.Size)}
+	u := &values.Units{Em: float64(st.Font.Size), Rem: float64(st.Font.Size)}
 	root := st
 	if r := m.rootStyle(); r != nil {
 		root = r
@@ -52,14 +54,17 @@ func (m *measures) unitsAt(a *dom.Node) *Units {
 		default:
 			line = lh.Px
 		}
-		at := relUnit(i) * unitRex
-		u.Rel[at+unitEx], u.Rel[at+unitCh], u.Rel[at+unitCap] = float64(in.Ex), float64(in.Ch), float64(in.Cap)
-		u.Rel[at+unitIc], u.Rel[at+unitLh] = float64(in.Ic), float64(line)
+		at := values.RelUnit(i) * values.UnitRex
+		u.Rel[at+values.UnitEx] = float64(in.Ex)
+		u.Rel[at+values.UnitCh] = float64(in.Ch)
+		u.Rel[at+values.UnitCap] = float64(in.Cap)
+		u.Rel[at+values.UnitIc] = float64(in.Ic)
+		u.Rel[at+values.UnitLh] = float64(line)
 	}
 	w, h := m.viewport()
-	u.Rel[unitVw], u.Rel[unitVh] = float64(w)/100, float64(h)/100
-	u.Rel[unitVmin], u.Rel[unitVmax] = float64(min(w, h))/100, float64(max(w, h))/100
-	for unit := unitCqw; unit < relUnits; unit++ {
+	u.Rel[values.UnitVw], u.Rel[values.UnitVh] = float64(w)/100, float64(h)/100
+	u.Rel[values.UnitVmin], u.Rel[values.UnitVmax] = float64(min(w, h))/100, float64(max(w, h))/100
+	for unit := values.UnitCqw; unit < values.RelUnits; unit++ {
 		u.Rel[unit] = float64(m.containerUnit(a, false, unit)) / 100
 	}
 	return u
@@ -69,16 +74,16 @@ func (m *measures) unitsAt(a *dom.Node) *Units {
 // the element e, or its pseudo-element when self: the content box of the
 // nearest container above it that answers on u's axis, or the viewport's
 // with none laid out. Each container passed is noted as read.
-func (m *measures) containerUnit(e *dom.Node, self bool, u relUnit) float32 {
-	if u == unitCqmin || u == unitCqmax {
-		w, h := m.containerUnit(e, self, unitCqw), m.containerUnit(e, self, unitCqh)
-		if u == unitCqmin {
+func (m *measures) containerUnit(e *dom.Node, self bool, u values.RelUnit) float32 {
+	if u == values.UnitCqmin || u == values.UnitCqmax {
+		w, h := m.containerUnit(e, self, values.UnitCqw), m.containerUnit(e, self, values.UnitCqh)
+		if u == values.UnitCqmin {
 			return min(w, h)
 		}
 		return max(w, h)
 	}
 	axis, at := conditions.InlineAxis, 0
-	if u == unitCqh {
+	if u == values.UnitCqh {
 		axis, at = conditions.BlockAxis, 1
 	}
 	a := e
@@ -99,7 +104,7 @@ func (m *measures) containerUnit(e *dom.Node, self bool, u relUnit) float32 {
 		}
 	}
 	if m != nil {
-		m.used |= 1 << unitVw
+		m.used |= 1 << values.UnitVw
 		m.readViewport(e)
 	}
 	w, h := m.viewport()
@@ -116,7 +121,7 @@ func (m *measures) contain(n *dom.Node) {
 }
 
 // queries are the @container rules of sheets, each once.
-func containerQueries(sheets []*Sheet) []*conditions.ContainerRule {
+func containerQueries(sheets []*rules.Sheet) []*conditions.ContainerRule {
 	var out []*conditions.ContainerRule
 	for _, s := range sheets {
 		for i := range s.Rules {
