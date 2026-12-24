@@ -19,17 +19,17 @@ func TestNothingRegisteredIsNoRegistry(t *testing.T) {
 	t.Parallel()
 	plain := registering(t, "p { color: red }")
 
-	props := propertyRegistrar{}.registry([]*Sheet{plain}, nil, Media{})
+	props := propertyRegistrar{}.registry([]*Sheet{plain}, nil, holdsFor(Media{}))
 
 	assert.Nil(t, props, "a plain nil, not a nil pointer in an interface")
-	assert.Nil(t, propertyRegistrar{}.registry(nil, []*registration(nil), Media{}))
+	assert.Nil(t, propertyRegistrar{}.registry(nil, []*registration(nil), holdsFor(Media{})))
 }
 
 func TestAPropertyRuleRegistersItsProperty(t *testing.T) {
 	t.Parallel()
 	sheet := registering(t, "@property --gap { syntax: '<length>'; inherits: false; initial-value: 4px; }")
 
-	props := propertyRegistrar{}.registry([]*Sheet{sheet}, nil, Media{})
+	props := propertyRegistrar{}.registry([]*Sheet{sheet}, nil, holdsFor(Media{}))
 
 	require.NotNil(t, props)
 	assert.True(t, props.registered("--gap"))
