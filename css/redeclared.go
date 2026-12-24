@@ -1,4 +1,29 @@
-package ui
+package css
+
+import (
+	"strings"
+)
+
+func (htmlText) Redeclared(text, property, value string) (string, bool) {
+	var kept []string
+	set := false
+	for _, declaration := range splitDeclarations(text) {
+		name, _, isDeclaration := strings.Cut(declaration, ":")
+		switch {
+		case !isDeclaration:
+		case !strings.EqualFold(strings.TrimSpace(name), property):
+			kept = append(kept, strings.TrimSpace(declaration))
+		case !set:
+			kept = append(kept, property+": "+value)
+			set = true
+		}
+	}
+	if !set {
+		kept = append(kept, property+": "+value)
+	}
+
+	return strings.Join(kept, "; "), true
+}
 
 // splitDeclarations cuts a style attribute at the semicolons outside
 // strings, parentheses and brackets.

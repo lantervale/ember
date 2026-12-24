@@ -13,43 +13,33 @@ import (
 )
 
 func TestTheLastEntriesAreReadThenResolved(t *testing.T) {
-	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
-
 	ct, ok := readContainerType(items(componentsOf("inline-size scroll-state")))
 	require.True(t, ok)
 	assert.Equal(t, values.ContainerType{Kind: computed.ContainerInlineSize, ScrollState: true}, ct)
 
-	is, ok := readIntrinsicSize(items(componentsOf("auto 2em")))
-	require.True(t, ok)
-	assert.Equal(t, computed.IntrinsicSize{Auto: true, Fixed: true, Px: 20}, x.resolveIntrinsicSize(is))
-	is, _ = readIntrinsicSize(items(componentsOf("none")))
-	assert.Equal(t, computed.IntrinsicSize{}, x.resolveIntrinsicSize(is))
+	sized := resolvedOn(t, Element{}, "font-size: 10px; contain-intrinsic-width: auto 2em; contain-intrinsic-height: none")
+	assert.Equal(t, computed.IntrinsicSize{Auto: true, Fixed: true, Px: 20}, sized.ContainIntrinsic.Width)
+	assert.Equal(t, computed.IntrinsicSize{}, sized.ContainIntrinsic.Height)
 
-	cm, ok := readClipMargin(items(componentsOf("content-box 1em")))
-	require.True(t, ok)
-	assert.Equal(t, computed.ClipMargin{Box: computed.ClipFromContent, Px: 10}, x.resolveClipMargin(cm))
-	cm, _ = readClipMargin(items(componentsOf("5px")))
-	assert.Equal(t, computed.ClipMargin{Px: 5}, x.resolveClipMargin(cm))
+	boxed := resolvedOn(t, Element{}, "font-size: 10px; overflow-clip-margin: content-box 1em")
+	assert.Equal(t, computed.ClipMargin{Box: computed.ClipFromContent, Px: 10}, boxed.ClipMargin)
+	assert.Equal(t, computed.ClipMargin{Px: 5}, resolvedOn(t, Element{}, "overflow-clip-margin: 5px").ClipMargin)
 
-	x.c.Color = hex("#abc")
-	sc, ok := readScrollbarColour(items(componentsOf("currentcolor red")))
-	require.True(t, ok)
-	assert.Equal(t, computedScrollbarColour{coloured: true, track: hex("#f00")}, x.resolveScrollbarColour(sc),
+	bar := resolvedOn(t, Element{}, "color: #abc; scrollbar-color: currentcolor red")
+	assert.True(t, bar.ScrollbarColored)
+	assert.Equal(t, hex("#f00"), bar.ScrollbarTrack)
+	assert.Equal(t, color.Color{}, bar.ScrollbarThumb,
 		"a bare currentcolor is the transparent black it was, a gap the missing page keeps")
-	sc, _ = readScrollbarColour(items(componentsOf("auto")))
-	assert.Equal(t, computedScrollbarColour{}, x.resolveScrollbarColour(sc))
+	assert.False(t, resolvedOn(t, Element{}, "scrollbar-color: auto").ScrollbarColored)
 
-	o, ok := readOrigin(items(componentsOf("bottom 1em 2px")))
-	require.True(t, ok)
-	got := x.resolveOrigin(o)
-	assert.Equal(t, computed.Px(10), got.at.Width, "a length before a y edge is the x")
-	assert.Equal(t, computed.Length{Kind: computed.Fixed, Percent: 100, IsPercent: true}, got.at.Height)
-	assert.InDelta(t, 2, got.z, 1e-6)
-	o, _ = readOrigin(items(componentsOf("top")))
-	got = x.resolveOrigin(o)
-	assert.Equal(t, computed.Length{Kind: computed.Fixed, Percent: 50, IsPercent: true}, got.at.Width)
-	assert.Equal(t, computed.Length{Kind: computed.Fixed, Percent: 0, IsPercent: true}, got.at.Height)
-	assert.Zero(t, got.z)
+	corner := resolvedOn(t, Element{}, "font-size: 10px; transform-origin: bottom 1em 2px")
+	assert.Equal(t, computed.Px(10), corner.TransformOrigin.Width, "a length before a y edge is the x")
+	assert.Equal(t, percent(100), corner.TransformOrigin.Height)
+	assert.InDelta(t, 2, corner.TransformOriginZ, 1e-6)
+	top := resolvedOn(t, Element{}, "transform-origin: top")
+	assert.Equal(t, percent(50), top.TransformOrigin.Width)
+	assert.Equal(t, percent(0), top.TransformOrigin.Height)
+	assert.Zero(t, top.TransformOriginZ)
 
 	vis, ok := readVisibility(component(t, "visibility: Collapse"))
 	require.True(t, ok)
@@ -57,17 +47,19 @@ func TestTheLastEntriesAreReadThenResolved(t *testing.T) {
 	_, ok = readVisibility(items(componentsOf("shown"))[0])
 	assert.False(t, ok)
 
-	z, ok := readZIndex(component(t, "z-index: calc(1.5 * 3)"))
-	require.True(t, ok)
-	assert.Equal(t, computedZIndex{n: 5}, x.resolveZIndex(z), "halves up")
-	z, _ = readZIndex(component(t, "z-index: auto"))
-	assert.Equal(t, computedZIndex{auto: true}, x.resolveZIndex(z))
+	above := resolvedOn(t, Element{}, "z-index: calc(1.5 * 3)")
+	assert.Equal(t, 5, above.ZIndex, "halves up")
+	assert.False(t, above.ZAuto)
+	assert.True(t, resolvedOn(t, Element{}, "z-index: auto").ZAuto)
 
-	sp, ok := readBorderSpacing(items(componentsOf("1em")))
-	require.True(t, ok)
-	assert.Equal(t, [2]float32{10, 10}, x.resolveBorderSpacing(sp), "one length for both")
-	sp, _ = readBorderSpacing(items(componentsOf("2px 0.5em")))
-	assert.Equal(t, [2]float32{2, 5}, x.resolveBorderSpacing(sp))
+	one := resolvedOn(t, Element{}, "font-size: 10px; border-spacing: 1em")
+	assert.Equal(t, [2]float32{10, 10}, one.BorderSpacing, "one length for both")
+	two := resolvedOn(t, Element{}, "font-size: 10px; border-spacing: 2px 0.5em")
+	assert.Equal(t, [2]float32{2, 5}, two.BorderSpacing)
+}
+
+func percent(of float32) computed.Length {
+	return computed.Length{Kind: computed.Fixed, Percent: of, IsPercent: true}
 }
 
 func TestTheLastEntriesReadOnceAtParse(t *testing.T) {
@@ -92,7 +84,7 @@ contain-intrinsic-width: auto 1em; contain-intrinsic-height: 30px; container-typ
 overflow-clip-margin: content-box 0.5em; scroll-behavior: smooth; scroll-snap-stop: always;
 scrollbar-color: currentcolor rgb(0 0 255); transform-origin: right 25% 1em; visibility: collapse;
 z-index: calc(2 + 2.5); border-spacing: 1em 3px`
-	placed := computedOf(t, decls)
+	placed := resolvedOn(t, Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {

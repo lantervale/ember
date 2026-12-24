@@ -24,8 +24,9 @@ func TestATransformListIsReadThenResolvedOnTheElement(t *testing.T) {
 	assert.True(t, ok)
 	assert.Nil(t, none)
 
-	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
-	out := x.resolveTransforms(readTransformsOf(t, `translate(1em, 10%) rotate(0.5turn) perspective(none) scaleZ(3)`))
+	style := resolvedOn(t, Element{},
+		"font-size: 10px; transform: translate(1em, 10%) rotate(0.5turn) perspective(none) scaleZ(3)")
+	out := style.Transform
 	require.Len(t, out, 4)
 	assert.Equal(t, computed.Translate, out[0].Kind)
 	assert.InDelta(t, 10, out[0].X.Px, 1e-6, "1em of 10px")
@@ -45,29 +46,27 @@ func readTransformsOf(t *testing.T, text string) []specifiedTransformOp {
 }
 
 func TestTheIndividualTransformsAreReadThenResolved(t *testing.T) {
-	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
-
-	tr, ok := readTranslation(items(componentsOf("1em 2px 3px")))
+	_, ok := readTranslation(items(componentsOf("1em 2px 3px")))
 	require.True(t, ok)
-	got := x.resolveTranslation(tr)
+	got := resolvedOn(t, Element{}, "font-size: 10px; translate: 1em 2px 3px").Translate
 	assert.True(t, got.Set)
 	assert.InDelta(t, 10, got.X.Px, 1e-6)
 	assert.InDelta(t, 2, got.Y.Px, 1e-6)
 	assert.InDelta(t, 3, got.Z, 1e-6)
-	tr, _ = readTranslation(items(componentsOf("none")))
-	assert.Equal(t, computed.Translation{}, x.resolveTranslation(tr))
+	assert.Equal(t, computed.Translation{}, resolvedOn(t, Element{}, "translate: none").Translate)
 
-	ro, ok := readRotation(items(componentsOf("y 90deg")))
+	_, ok = readRotation(items(componentsOf("y 90deg")))
 	require.True(t, ok)
-	assert.Equal(t, computed.Rotation{Deg: 90, Axis: [3]float32{0, 1, 0}, Set: true}, x.resolveRotation(ro))
-	ro, _ = readRotation(items(componentsOf("none")))
-	assert.Equal(t, computed.Rotation{}, x.resolveRotation(ro))
+	turned := resolvedOn(t, Element{}, "rotate: y 90deg").Rotate
+	assert.Equal(t, computed.Rotation{Deg: 90, Axis: [3]float32{0, 1, 0}, Set: true}, turned)
+	assert.Equal(t, computed.Rotation{}, resolvedOn(t, Element{}, "rotate: none").Rotate)
 
-	sc, ok := readScaling(items(componentsOf("2")))
+	_, ok = readScaling(items(componentsOf("2")))
 	require.True(t, ok)
-	assert.Equal(t, computed.Scaling{X: 2, Y: 2, Z: 1, Set: true}, x.resolveScaling(sc), "one number for both axes")
-	sc, _ = readScaling(items(componentsOf("calc(1 + 1) 3 4")))
-	assert.Equal(t, computed.Scaling{X: 2, Y: 3, Z: 4, Set: true}, x.resolveScaling(sc))
+	both := resolvedOn(t, Element{}, "scale: 2").Scale
+	assert.Equal(t, computed.Scaling{X: 2, Y: 2, Z: 1, Set: true}, both, "one number for both axes")
+	each := resolvedOn(t, Element{}, "scale: calc(1 + 1) 3 4").Scale
+	assert.Equal(t, computed.Scaling{X: 2, Y: 3, Z: 4, Set: true}, each)
 }
 
 func TestTheTransformSetReadsOnceAtParse(t *testing.T) {
@@ -88,7 +87,7 @@ func TestPlacingTheTransformSetComputesAsReadingDoes(t *testing.T) {
 	decls := `font-size: 20px;
 transform: translate(1em, 10%) rotateX(90deg) scale(2) skew(45deg) matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1);
 translate: 1em 2px 3px; rotate: 1 0 0 45deg; scale: 2 3`
-	placed := computedOf(t, decls)
+	placed := resolvedOn(t, Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {

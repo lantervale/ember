@@ -16,8 +16,7 @@ func TestAFilterListIsReadThenResolvedOnTheElement(t *testing.T) {
 	require.True(t, ok)
 	require.Len(t, list, 6)
 	assert.Equal(t, computed.Blur, list[0].Kind)
-	em10 := &ctx{c: computed.Blank(), em: 10, rem: 16}
-	assert.InDelta(t, 10, em10.resolveLength(list[0].Length).Px, 1e-6, "its em waiting for the element")
+	assert.InDelta(t, 1, list[0].Length.Em(), 1e-6, "its em waiting for the element")
 	assert.Equal(t, computed.HueRotate, list[1].Kind)
 	assert.Equal(t, computed.Grayscale, list[2].Kind)
 	assert.True(t, list[2].Given)
@@ -31,8 +30,9 @@ func TestAFilterListIsReadThenResolvedOnTheElement(t *testing.T) {
 	assert.True(t, ok)
 	assert.Nil(t, list)
 
-	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
-	out := x.resolveFilters(readFiltersOf(t, `blur(1em) hue-rotate(0.5turn) grayscale(2) brightness() url(#soft)`))
+	style := resolvedOn(t, Element{},
+		"font-size: 10px; filter: blur(1em) hue-rotate(0.5turn) grayscale(2) brightness() url(#soft)")
+	out := style.Filters
 	require.Len(t, out, 5)
 	assert.Equal(t, computed.Filter{Kind: computed.Blur, Amount: 10}, out[0], "1em of 10px")
 	assert.Equal(t, computed.Filter{Kind: computed.HueRotate, Amount: 180}, out[1], "half a turn in degrees")
@@ -40,15 +40,6 @@ func TestAFilterListIsReadThenResolvedOnTheElement(t *testing.T) {
 	assert.Equal(t, computed.Filter{Kind: computed.Brightness, Amount: 1}, out[3], "1 when nothing is written")
 	assert.Equal(t, computed.Filter{Kind: computed.FilterURL, Ref: "soft"}, out[4])
 	assert.Zero(t, out[4].Amount, "a url() filter has no amount")
-}
-
-func readFiltersOf(t *testing.T, text string) []specifiedFilter {
-	t.Helper()
-
-	list, ok := readFilters(items(componentsOf(text)))
-	require.True(t, ok)
-
-	return list
 }
 
 func TestTheFilterListsReadOnceAtParse(t *testing.T) {
@@ -71,7 +62,7 @@ func TestPlacingAFilterListComputesAsReadingDoes(t *testing.T) {
 	decls := `color: #abc; font-size: 20px;
 filter: blur(0.5em) drop-shadow(1em 2px 3px) contrast(calc(1 + 0.5)) url(#soft);
 backdrop-filter: sepia(3) hue-rotate(90deg) invert()`
-	placed := computedOf(t, decls)
+	placed := resolvedOn(t, Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {
@@ -105,7 +96,7 @@ backdrop-filter: sepia(3) hue-rotate(90deg) invert()`
 func TestADropShadowKeepsTheCurrentColorMarkInsideLightDark(t *testing.T) {
 	t.Parallel()
 
-	c := computedOf(t, "color: #abc; filter: drop-shadow(1px 1px light-dark(currentcolor, red))")
+	c := resolvedOn(t, Element{}, "color: #abc; filter: drop-shadow(1px 1px light-dark(currentcolor, red))")
 	require.Len(t, c.Filters, 1)
 	assert.True(t, c.Filters[0].Shadow.CurrentColor)
 	assert.Equal(t, hex("#abc"), c.Filters[0].Shadow.Color)
