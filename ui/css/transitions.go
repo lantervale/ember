@@ -396,10 +396,27 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*Sheet) []Warning {
 	if t.styles == nil {
 		t.styles = authorStyles(t.all, t.media)
 	}
-	r := restyler{sheets: t.all, hintings: t.hintings, styles: t.styles, changed: t.changed, m: &t.m, pm: &t.pm,
-		over: t.overrides, transit: t.transition, transits: t.Running, afterChange: t.after, computed: &t.computed, overlay: t.overlay,
-		viewport: t.viewport, browser: t.browser, shown: t.shown, env: &t.env, cache: &t.cache, inlines: &t.inlines,
-		vars: &t.vars}
+	r := restyler{
+		sheets:      t.all,
+		hintings:    t.hintings,
+		styles:      t.styles,
+		changed:     t.changed,
+		m:           &t.m,
+		pm:          &t.pm,
+		over:        t.overrides,
+		transit:     t.transition,
+		transits:    t.Running,
+		afterChange: t.after,
+		computed:    &t.computed,
+		overlay:     t.overlay,
+		viewport:    t.viewport,
+		browser:     t.browser,
+		shown:       t.shown,
+		env:         &t.env,
+		cache:       &t.cache,
+		inlines:     &t.inlines,
+		vars:        &t.vars,
+	}
 	if t.cache.open(t.all, t.stale) {
 		t.vars.clear()
 	}
