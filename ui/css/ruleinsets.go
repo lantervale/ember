@@ -132,7 +132,7 @@ var _ = writesInsets()
 // writesInsets registers each inset longhand's writer, for its moving
 // value.
 func writesInsets() bool {
-	for name, get := range insetLonghands {
+	for name, get := range computed.RuleInsetLonghands {
 		write := func(s *computed.Computed) string { return ruleInsetText(*get(s)) }
 		writes(name, write, whileMoving)
 	}

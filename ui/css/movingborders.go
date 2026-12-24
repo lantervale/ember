@@ -21,7 +21,7 @@ var (
 // which a border-style of none leaves as it is.
 func borderWidthText(i int) func(s *computed.Computed) string {
 	return func(s *computed.Computed) string {
-		width := *sideOf(&s.BorderWidth, i)
+		width := *s.BorderWidth.Side(i)
 		return lengthValue(computed.Px(width))
 	}
 }

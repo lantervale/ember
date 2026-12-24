@@ -373,6 +373,18 @@ func mod(a, b float64) float64 {
 	return r
 }
 
+// FromStart is l, a position's offset, from its start edge: one from the end is
+// calc(100% - offset), as Chrome computes it.
+func (l Length) FromStart(fromEnd bool) Length {
+	if !fromEnd {
+		return l
+	}
+	from := Percent(100).Less(l)
+	from.IsPercent = true
+
+	return from
+}
+
 // Less is l less o, a Calc when either holds one.
 func (l Length) Less(o Length) Length {
 	none := unique.Handle[Calc]{}

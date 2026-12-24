@@ -105,9 +105,6 @@ type computedOrigin struct {
 
 const kwCollapse = "collapse"
 
-//nolint:gochecknoglobals // the edges' percentages
-var originEdges = map[string]float64{kwLeft: 0, kwTop: 0, kwCenter: 50, kwRight: 100, kwBottom: 100}
-
 // resolveOrigin is s on the element.
 func (x *ctx) resolveOrigin(s values.Origin) computedOrigin {
 	o := computedOrigin{at: computed.Size[computed.Length]{Width: x.resolveLength(s.X), Height: x.resolveLength(s.Y)}}

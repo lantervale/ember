@@ -15,8 +15,8 @@ func (*ctx) resolveBorderStyle(s values.BorderStyle) values.BorderStyle {
 // style and its hidden mark stored side by side, inherited together, flipping
 // halfway when animated, as the entry did.
 func describedBorderStyle(side int) describedFlagged[values.BorderStyle, values.BorderStyle] {
-	style := func(c *computed.Computed) *computed.BorderStyle { return sideOf(&c.BorderStyle, side) }
-	hidden := func(c *computed.Computed) *bool { return sideOf(&c.BorderHidden, side) }
+	style := func(c *computed.Computed) *computed.BorderStyle { return c.BorderStyle.Side(side) }
+	hidden := func(c *computed.Computed) *bool { return c.BorderHidden.Side(side) }
 
 	return describedFlagged[values.BorderStyle, values.BorderStyle]{
 		resolve: (*ctx).resolveBorderStyle,
@@ -37,7 +37,7 @@ func describedBorderStyle(side int) describedFlagged[values.BorderStyle, values.
 // style read as its word with its hidden mark.
 func borderSideProps(side int, name string) map[string]engineProp {
 	width := describedOn(
-		func(c *computed.Computed) *float32 { return sideOf(&c.BorderWidth, side) },
+		func(c *computed.Computed) *float32 { return c.BorderWidth.Side(side) },
 		(*ctx).resolveWidth,
 		widths,
 	)

@@ -392,10 +392,10 @@ var languageProps = func() map[string]languageProp {
 		m["border-"+side+"-style"] = reads(one(readBorderStyle)).prop()
 		m["border-"+side+"-color"] = colourLanguage(false).prop()
 	}
-	for name := range insetLonghands {
+	for name := range computed.RuleInsetLonghands {
 		m[name] = reads(one(readRuleInset)).prop()
 	}
-	for name := range cornerShapeLonghands {
+	for name := range computed.CornerShapeLonghands {
 		m[name] = reads(one(readCornerShape)).prop()
 	}
 
