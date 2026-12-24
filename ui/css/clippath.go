@@ -38,15 +38,6 @@ func readClipPath(v []Component) (specifiedShape, bool) {
 	return s, err == nil
 }
 
-// rest is 100% less the lengths ls.
-func rest(ls ...computed.Length) computed.Length {
-	l := computed.Length{Kind: computed.Fixed, Percent: 100, IsPercent: true}
-	for _, o := range ls {
-		l = l.Less(o)
-	}
-	return l
-}
-
 var _ = writes(propClipPath, clipPathText, always)
 
 func clipPathText(s *computed.Computed) string { return clipPathValue(s.ClipPath) }

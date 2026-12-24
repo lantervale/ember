@@ -27,9 +27,11 @@ type Transitions struct {
 	root  *dom.Node
 	// given is the sheets the last Compute had, all the same behind the
 	// default's, kept so a frame like the last allocates nothing.
-	given, all []*Sheet
+	given, all []*rules.Sheet
+	// hintings are what attributes say by the hints of all.
+	hintings []*hinting
 	// defaults are the sheets given at the default's rank (AddDefault).
-	defaults []*Sheet
+	defaults []*rules.Sheet
 	changed  func(n *dom.Node, old, next *computed.Computed)
 	// watcher is called with each element Compute restyles, for the
 	// Document to know what changed in a frame (Tell).
@@ -55,7 +57,7 @@ type Transitions struct {
 	shown     func(text *dom.Node) string
 	// media is what @media rules are answered for, off the rules of each
 	// sheet they leave out, and ranks the sheets' cascade layers.
-	media Media
+	media conditions.Media
 	off   [][]bool
 	ranks [][]int32
 	// startOff is off with the rules of @starting-style on, when some
@@ -169,13 +171,13 @@ func (t *Transitions) BrowserSheets() {
 // AddDefault has the cascade read sheet at the default's rank, under every
 // author's rule, after the user agent's sheet and those added before. Add it
 // before the first Compute.
-func (t *Transitions) AddDefault(sheet *Sheet) {
+func (t *Transitions) AddDefault(sheet *rules.Sheet) {
 	t.touch()
 	t.defaults = append(t.defaults, sheet)
 }
 
 // Defaults are the sheets AddDefault added, in order.
-func (t *Transitions) Defaults() []*Sheet { return slices.Clone(t.defaults) }
+func (t *Transitions) Defaults() []*rules.Sheet { return slices.Clone(t.defaults) }
 
 // defaultCount is how many sheets stand at the default's rank, the first of
 // all: the user agent's and those added.
@@ -194,7 +196,7 @@ func (t *Transitions) ShowText(shown func(text *dom.Node) string) {
 // whole tree; a viewport resized across no rule's boundary restyles only
 // the elements that read its units, and costs only the queries where
 // none did.
-func (t *Transitions) SetMedia(m Media) bool {
+func (t *Transitions) SetMedia(m conditions.Media) bool {
 	if m == t.media {
 		return false
 	}
@@ -322,7 +324,7 @@ func (t *Transitions) FontsChanged() bool {
 // what Matched and Computed answer from at once, and what the next
 // Compute styles the whole tree again from when they are not those it
 // had. Compute calls it with its own.
-func (t *Transitions) SetSheets(sheets []*Sheet) {
+func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 	t.touch()
 	if slices.Equal(t.given, sheets) && t.all != nil {
 		return
@@ -343,7 +345,8 @@ func (t *Transitions) SetSheets(sheets []*Sheet) {
 	case t.browser:
 		agent = browserAgent()
 	}
-	t.all = slices.Concat([]*Sheet{agent}, t.defaults, sheets)
+	t.all = slices.Concat([]*rules.Sheet{agent}, t.defaults, sheets)
+	t.hintings = hintingsOf(t.all)
 	t.styles, t.stylesOn = nil, counterStylesOn(t.all, t.media)
 	t.off, t.ranks, t.queries = mediaOff(t.all, t.media), layerRanks(t.all), containerQueries(t.all)
 	t.starts = startingRules(t.all)
@@ -377,7 +380,7 @@ func (t *Transitions) RegisterProperty(def PropertyDefinition) error {
 // Compute restyles root as css.Compute does, starting a transition for
 // each changed property its new style's transitions cover.
 // Nothing is done while root and its tree are clean.
-func (t *Transitions) Compute(root *dom.Node, sheets []*Sheet) []Warning {
+func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []Warning {
 	t.touch()
 	t.root = root
 	dirty := dom.DirtyStyle | dom.DirtyTree | dom.DirtyState | dom.DirtyDescendant
@@ -393,10 +396,27 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*Sheet) []Warning {
 	if t.styles == nil {
 		t.styles = authorStyles(t.all, t.media)
 	}
-	r := restyler{sheets: t.all, styles: t.styles, changed: t.changed, m: &t.m, pm: &t.pm, over: t.overrides,
-		transit: t.transition, transits: t.Running, afterChange: t.after, computed: &t.computed, overlay: t.overlay,
-		viewport: t.viewport, browser: t.browser, shown: t.shown, env: &t.env, cache: &t.cache, inlines: &t.inlines,
-		vars: &t.vars}
+	r := restyler{
+		sheets:      t.all,
+		hintings:    t.hintings,
+		styles:      t.styles,
+		changed:     t.changed,
+		m:           &t.m,
+		pm:          &t.pm,
+		over:        t.overrides,
+		transit:     t.transition,
+		transits:    t.Running,
+		afterChange: t.after,
+		computed:    &t.computed,
+		overlay:     t.overlay,
+		viewport:    t.viewport,
+		browser:     t.browser,
+		shown:       t.shown,
+		env:         &t.env,
+		cache:       &t.cache,
+		inlines:     &t.inlines,
+		vars:        &t.vars,
+	}
 	if t.cache.open(t.all, t.stale) {
 		t.vars.clear()
 	}
@@ -779,7 +799,7 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 		start := old.Clone()
 		start.Customs = computed.NewCustoms(map[string]any{}, nil)
 		if fromOK {
-			start.Customs = computed.NewCustoms(map[string]any{name: from}, withTaint(nil, name, fromTainted))
+			start.Customs = computed.NewCustoms(map[string]any{name: from}, taintedName(name, fromTainted))
 		}
 		end := next.Clone()
 		nr := &run{from: start, to: end, factor: 1, delay: tr.Delay, length: tr.Duration, easing: tr.Easing.Func()}
@@ -1278,3 +1298,12 @@ func (t *Transitions) MovesOnlyBy(n *dom.Node, name string) bool {
 // it does: what a frame's changes touched, for the paint to draw again
 // only the chunks that hold them (decision 0286).
 func (t *Transitions) Tell(f func(n *dom.Node)) { t.watcher = f }
+
+// taintedName is the taint of one custom property, name, tainted or not.
+func taintedName(name string, tainted bool) map[string]bool {
+	if !tainted {
+		return nil
+	}
+
+	return map[string]bool{name: true}
+}

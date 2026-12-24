@@ -73,7 +73,7 @@ func (m *styleMeasure) read(tr *Transitions, n *dom.Node, parent *computed.Compu
 		p := parser{toks: Tokenize(src), browser: true}
 		inline, _ = p.inline()
 	}
-	tr.m.hints = hints(n)
+	tr.m.hints = appendHints(nil, n, tr.hintings, nil)
 	list := tr.m.matched(n, tr.all, inline)
 	casc := tr.m.cascade(list, parent)
 

@@ -3,43 +3,79 @@ package css
 
 import (
 	"slices"
-	"sync"
 
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
-	"github.com/lantervale/ember/ui/internal/agent"
 )
 
-// placedHint is a hint by its place among all of them, which tells its values
-// from another's.
-type placedHint struct {
-	rules.Hint
-	place int
+// hinting is what attributes say of the elements they stand on by the hints of a
+// sheet, sorted once for every Document that reads it.
+type hinting struct {
+	// byTag are the hints of each element by its tag, in their order.
+	byTag [][]*rules.Hint
+	// below are the attributes that hint what is inside the element they are on,
+	// keyed as dom.Pipeline.Changed: those of a table its cells and groups read.
+	below map[string]bool
 }
 
-// hintsByTag are the typed hints of each element by its tag, in their order.
-//
-//nolint:gochecknoglobals // made once a program
-var hintsByTag = sync.OnceValue(func() [][]placedHint {
-	byTag := make([][]placedHint, dom.Unknown+1)
-	for place, hint := range agent.Hints() {
-		for _, name := range hint.Elements {
-			tag, known := dom.TagNamed(name)
-			if !known {
-				tag = dom.Unknown
-			}
-			byTag[tag] = append(byTag[tag], placedHint{Hint: hint, place: place})
+// newHinting is hints sorted, nil for none.
+func newHinting(hints []rules.Hint) *hinting {
+	if len(hints) == 0 {
+		return nil
+	}
+
+	h := &hinting{
+		byTag: make([][]*rules.Hint, dom.Unknown+1),
+		below: map[string]bool{},
+	}
+	for i := range hints {
+		h.add(&hints[i])
+	}
+
+	return h
+}
+
+func (h *hinting) add(hint *rules.Hint) {
+	for _, name := range hint.Elements {
+		tag, known := dom.TagNamed(name)
+		if !known {
+			tag = dom.Unknown
+		}
+		h.byTag[tag] = append(h.byTag[tag], hint)
+	}
+
+	if hint.From != rules.TableAttributes {
+		return
+	}
+	for _, attribute := range hint.Attributes {
+		h.below["["+attribute] = true
+	}
+}
+
+// hintingsOf are those of sheets, in their order.
+func hintingsOf(sheets []*Sheet) []*hinting {
+	var out []*hinting
+	for _, s := range sheets {
+		h := indexed(s).hinting
+		if h != nil {
+			out = append(out, h)
 		}
 	}
 
-	return byTag
-})
+	return out
+}
+
+// hintsBelow reports whether key, as dom.Pipeline.Changed writes an attribute,
+// hints what is inside the element it is on.
+func hintsBelow(hintings []*hinting, key string) bool {
+	return slices.ContainsFunc(hintings, func(h *hinting) bool { return h.below[key] })
+}
 
 // hintKey is what the declarations of a hint depend on: which hint it is, and the
 // attributes it reads that are written, in their order.
 type hintKey struct {
-	place   int
+	hint    *rules.Hint
 	written [rules.HintAttributes]rules.Attribute
 	count   int
 }
@@ -50,8 +86,8 @@ type keptHints struct {
 	declared map[hintKey][]Declaration
 }
 
-// of is what hint says by key, kept for the next element unless k is nil.
-func (k *keptHints) of(hint placedHint, key hintKey) []Declaration {
+// of is what the hint of key says by it, kept for the next element unless k is nil.
+func (k *keptHints) of(key hintKey) []Declaration {
 	if k != nil {
 		declared, known := k.declared[key]
 		if known {
@@ -60,7 +96,7 @@ func (k *keptHints) of(hint placedHint, key hintKey) []Declaration {
 	}
 
 	written := slices.Clone(key.written[:key.count])
-	declared := hint.Declares(written)
+	declared := key.hint.Declares(written)
 	if k != nil {
 		k.keep(key, declared)
 	}
@@ -76,10 +112,10 @@ func (k *keptHints) keep(key hintKey, declared []Declaration) {
 }
 
 // readOn is what hint reads on carrier, false for nothing.
-func (h placedHint) readOn(carrier *dom.Node) (hintKey, bool) {
-	key := hintKey{place: h.place}
+func readOn(carrier *dom.Node, hint *rules.Hint) (hintKey, bool) {
+	key := hintKey{hint: hint}
 	for _, attribute := range carrier.Attrs() {
-		if key.count == len(key.written) || !slices.Contains(h.Attributes, attribute.Name) {
+		if key.count == len(key.written) || !slices.Contains(hint.Attributes, attribute.Name) {
 			continue
 		}
 		key.written[key.count] = rules.Attribute(attribute)
@@ -89,25 +125,22 @@ func (h placedHint) readOn(carrier *dom.Node) (hintKey, bool) {
 	return key, key.count > 0
 }
 
-// hints are the declarations an element's presentational attributes stand for, as
-// HTML maps them and Chrome reads them (agent.Hints).
-func hints(n *dom.Node) []*Declaration {
-	return appendTypedHints(nil, n, nil)
-}
-
-// appendTypedHints adds to list the declarations n's attributes stand for by
-// their typed hints, kept in kept unless it is nil.
-func appendTypedHints(list []*Declaration, n *dom.Node, kept *keptHints) []*Declaration {
-	for _, hint := range hintsByTag()[n.Tag()] {
-		carrier := hintCarrier(hint.From, n)
-		if carrier == nil {
-			continue
+// appendHints adds to list the declarations n's presentational attributes stand
+// for by hintings, as HTML maps them and Chrome reads them, kept in kept unless it
+// is nil.
+func appendHints(list []*Declaration, n *dom.Node, hintings []*hinting, kept *keptHints) []*Declaration {
+	for _, h := range hintings {
+		for _, hint := range h.byTag[n.Tag()] {
+			carrier := hintCarrier(hint.From, n)
+			if carrier == nil {
+				continue
+			}
+			key, written := readOn(carrier, hint)
+			if !written {
+				continue
+			}
+			list = appendDeclarations(list, kept.of(key))
 		}
-		key, written := hint.readOn(carrier)
-		if !written {
-			continue
-		}
-		list = appendDeclarations(list, kept.of(hint, key))
 	}
 
 	return list
@@ -142,24 +175,6 @@ func tableOf(n *dom.Node) *dom.Node {
 
 	return nil
 }
-
-// hintedBelow are the attributes that hint what is inside the element they are on,
-// keyed as dom.Pipeline.Changed: those of a table its cells and groups read.
-//
-//nolint:gochecknoglobals // made once a program
-var hintedBelow = sync.OnceValue(func() map[string]bool {
-	below := map[string]bool{}
-	for _, hint := range agent.Hints() {
-		if hint.From != rules.TableAttributes {
-			continue
-		}
-		for _, attribute := range hint.Attributes {
-			below["["+attribute] = true
-		}
-	}
-
-	return below
-})
 
 // handedDown are the other attributes that restyle what is inside: valign, which a
 // row hands its cells, and lang, whose language picks how lines break and where
