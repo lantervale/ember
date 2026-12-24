@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
@@ -13,7 +14,7 @@ import (
 
 // inspected are a table's cell with two attributes that style, and a paragraph
 // under a rule written in Go.
-func inspected(t *testing.T) (*Transitions, *dom.Node, *dom.Node) {
+func inspected(t *testing.T) (*cascade.Transitions, *dom.Node, *dom.Node) {
 	t.Helper()
 	cell := attrs(el(dom.Td, ""), "width", "120", "bgcolor", "#ff0000")
 	table := with(el(dom.Table, ""), cell)
@@ -28,10 +29,10 @@ func inspected(t *testing.T) (*Transitions, *dom.Node, *dom.Node) {
 			},
 		}),
 	)
-	inGo, warns := SheetOf("go.css", written)
+	inGo, warns := cascade.SheetOf("go.css", written)
 	require.Empty(t, warns)
 
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(page(table, paragraph), []*Sheet{inGo})
 
 	return tr, cell, paragraph

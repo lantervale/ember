@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -29,7 +30,7 @@ func TestACornerShapeIsAKeywordOrASuperellipseReadThenResolved(t *testing.T) {
 		"superellipse(-3)":            -3,
 	}
 	for shape, want := range exponents {
-		style := resolvedOn(t, Element{}, "corner-top-left-shape: "+shape)
+		style := resolvedOn(t, cascade.Element{}, "corner-top-left-shape: "+shape)
 		assert.Equal(t, want, float64(style.CornerShapes.TopLeft), shape)
 	}
 
@@ -55,7 +56,7 @@ func TestPlacingTheCornerShapesComputesAsReadingDoes(t *testing.T) {
 
 	decls := `corner-top-left-shape: bevel; corner-top-right-shape: superellipse(calc(1 + 2));
 corner-bottom-right-shape: superellipse(infinity); corner-bottom-left-shape: scoop`
-	placed := resolvedOn(t, Element{}, decls)
+	placed := resolvedOn(t, cascade.Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {
@@ -64,7 +65,7 @@ corner-bottom-right-shape: superellipse(infinity); corner-bottom-left-shape: sco
 	}
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)

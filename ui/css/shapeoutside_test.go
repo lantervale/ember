@@ -3,6 +3,7 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -18,8 +19,8 @@ func TestShapeOutsideIsWrittenAsChromeWritesIt(t *testing.T) {
 		"polygon(evenodd, 1px 2px, 3px 4px, 5px 6px) margin-box": "polygon(evenodd, 1px 2px, 3px 4px, 5px 6px)",
 	} {
 		d := el(dom.Div, "d")
-		d.SetStyle("font-size: 10px; shape-outside: " + in)
-		if warns := Compute(page(d), nil); len(warns) > 0 {
+		d.SetAttr("style", "font-size: 10px; shape-outside: "+in)
+		if warns := cascade.Compute(page(d), nil); len(warns) > 0 {
 			t.Fatalf("%s: %s", in, warnings(warns))
 		}
 
@@ -42,8 +43,8 @@ func TestShapeOutsideRefusesWhatChromeDoes(t *testing.T) {
 
 func TestShapeOutsideTakesAnImageAsNoShape(t *testing.T) {
 	d := el(dom.Div, "d")
-	d.SetStyle("shape-outside: linear-gradient(red, blue)")
-	if warns := Compute(page(d), nil); len(warns) > 0 {
+	d.SetAttr("style", "shape-outside: linear-gradient(red, blue)")
+	if warns := cascade.Compute(page(d), nil); len(warns) > 0 {
 		t.Fatal(warnings(warns))
 	}
 
@@ -54,8 +55,8 @@ func TestShapeOutsideTakesAnImageAsNoShape(t *testing.T) {
 
 func TestShapeMarginAndThresholdCompute(t *testing.T) {
 	d := el(dom.Div, "d")
-	d.SetStyle("font-size: 10px; shape-margin: 2em; shape-image-threshold: 300%")
-	Compute(page(d), nil)
+	d.SetAttr("style", "font-size: 10px; shape-margin: 2em; shape-image-threshold: 300%")
+	cascade.Compute(page(d), nil)
 	s := styleOf(d)
 
 	if s.ShapeMargin != computed.Px(20) {

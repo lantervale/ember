@@ -23,7 +23,7 @@ func TestAReplayedFrameIsAWholePaintsDrawing(t *testing.T) {
 	page := []*Node{
 		H1(Text("Kept")),
 		P(Text("A paragraph with "), A(Attr("href", "#"), Text("a link")), Text(" in it.")),
-		Div(Style("width: 80px; height: 40px; border: 2px solid #c33; border-radius: 6px; background: #eee")),
+		Div(styleText("width: 80px; height: 40px; border: 2px solid #c33; border-radius: 6px; background: #eee")),
 		Button(Text("Save")),
 	}
 	d, _, frames := quietDoc(t, geom.V2(290, 190), page...)

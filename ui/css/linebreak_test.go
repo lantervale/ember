@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -32,7 +33,7 @@ func TestLineBreakPicksItsRulesByTheLanguage(t *testing.T) {
 			if lang != "" {
 				root.SetAttr("lang", lang)
 			}
-			Compute(root, []*Sheet{sheet(t, "#p { line-break: "+v+"; }")})
+			cascade.Compute(root, []*Sheet{sheet(t, "#p { line-break: "+v+"; }")})
 			assert.Equal(t, strictness[i], styleOf(p).Strictness, "%s in %q", v, lang)
 		}
 	}
@@ -46,14 +47,14 @@ func TestALanguageChangedAboveRestylesHowLinesBreak(t *testing.T) {
 		dom.Data(n).Dirty = 0
 		return true
 	}
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	root.Walk(clean)
 	root.SetAttr("lang", "ja")
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	assert.Equal(t, computed.StrictnessLooseCJK, styleOf(p).Strictness)
 	root.Walk(clean)
 	dom.SetLanguage(root, "zh")
 	root.RemoveAttr("lang")
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	assert.Equal(t, computed.StrictnessLooseCJK, styleOf(p).Strictness, "the Document's language")
 }

@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -12,7 +13,7 @@ func TestOnlyAStyledElementIsHandedToAReader(t *testing.T) {
 	t.Parallel()
 	root, text := dom.NewElement(dom.Div), dom.NewText("words")
 	root.Append(text)
-	tr := &Transitions{}
+	tr := &cascade.Transitions{}
 
 	before := tr.Element(root)
 	tr.Compute(root, nil)
@@ -25,7 +26,7 @@ func TestOnlyAStyledElementIsHandedToAReader(t *testing.T) {
 
 func TestNoElementHasNoValues(t *testing.T) {
 	t.Parallel()
-	none := Inspect(StyledElement{})
+	none := Inspect(cascade.StyledElement{})
 
 	_, longhand := none.ComputedValue("color")
 	_, custom := none.ComputedValue("--ink")

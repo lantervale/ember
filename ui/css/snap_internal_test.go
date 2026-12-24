@@ -3,6 +3,7 @@ package css
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -17,7 +18,7 @@ func TestTheSnapPropertiesComputeTheirShorthandsAndLogicalSides(t *testing.T) {
 	if len(warns) > 0 {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
-	Compute(page(box, area, rtl, plain), []*Sheet{s})
+	cascade.Compute(page(box, area, rtl, plain), []*Sheet{s})
 	want := computed.Snap{Type: computed.SnapX | computed.SnapY, Mandatory: true,
 		Padding: computed.Sides[computed.Length]{Top: computed.Px(10), Right: computed.Percent(5), Left: computed.Px(3)},
 		Smooth:  true, OverscrollX: computed.OverscrollContain, OverscrollY: computed.OverscrollNone}

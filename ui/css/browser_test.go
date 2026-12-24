@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -72,7 +73,7 @@ func coloured(t *testing.T, srcs ...string) int {
 		sheets = append(sheets, s)
 	}
 	p := el(dom.P, "p", "c")
-	Compute(page(p), sheets)
+	cascade.Compute(page(p), sheets)
 	for i := 1; i < 10; i++ {
 		if styleOf(p).Color == hex("#"+string(rune('0'+i))+"00") {
 			return i
@@ -155,7 +156,7 @@ func TestASheetResolvesItsURLsFromItsAddress(t *testing.T) {
 			t.Fatal(warnings(warns))
 		}
 		p := el(dom.P, "p")
-		Compute(page(p), []*Sheet{s})
+		cascade.Compute(page(p), []*Sheet{s})
 		return styleOf(p).BackgroundLayer(0).Image.Source
 	}
 	from := From("https://lantervale.example/css/site/main.css")
@@ -184,8 +185,8 @@ func TestASheetResolvesItsURLsFromItsAddress(t *testing.T) {
 		t.Errorf("a bad address: %s", warnings(warns))
 	}
 	p := el(dom.P, "p")
-	p.SetStyle("background-image: url(door.png)")
-	Compute(page(p), []*Sheet{s})
+	p.SetAttr("style", "background-image: url(door.png)")
+	cascade.Compute(page(p), []*Sheet{s})
 	if got := styleOf(p).BackgroundLayer(0).Image.Source; got != "door.png" {
 		t.Errorf("a style attribute's url is the page's to resolve: %s", got)
 	}
@@ -200,7 +201,7 @@ func TestABrowsersControlsLeaveThePagesSpacingAndCase(t *testing.T) {
 	root := page(append([]*dom.Node{p}, controls...)...)
 	sheets := []*Sheet{sheet(t, `body { font-size: 20px; word-spacing: 1em; letter-spacing: 2px; text-transform: uppercase;
 text-shadow: 1px 1px #f00; }`)}
-	NewTransitions().Compute(root, sheets)
+	cascade.NewTransitions().Compute(root, sheets)
 	for _, n := range append(controls, p) {
 		s := styleOf(n)
 		if s.WordGap() != 20 || s.LetterGap() != 2 || s.TextTransform.Case != computed.Uppercase || len(s.TextShadows) != 1 {
@@ -209,7 +210,7 @@ text-shadow: 1px 1px #f00; }`)}
 		}
 	}
 	root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.BrowserSheets()
 	tr.Compute(root, sheets)
 	for _, n := range controls {

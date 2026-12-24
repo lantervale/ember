@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/media"
 
@@ -319,7 +320,7 @@ p { opacity: 0.5; }
 	p := el(dom.P, "p")
 	p.SetAttr("placeholder", "name")
 	root := page(p)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	at := func(w, h float32) (string, string, bool) {
 		var colour, placeholder string
 		changed := tr.SetMedia(Media{Width: w, Height: h})
@@ -370,7 +371,7 @@ func TestACrossedBoundaryLaysOutOnlyWhatChanged(t *testing.T) {
 	sheets := []*Sheet{sheet(t, `@media (min-width: 600px) { #a { width: 10px; } #b { color: #f00; } }`)}
 	a, b, c := el(dom.Div, "a"), el(dom.Div, "b"), el(dom.Div, "c")
 	root := page(a, b, c)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 500, Height: 400})
 	tr.Compute(root, sheets)
 	root.Walk(func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })

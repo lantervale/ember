@@ -3,6 +3,7 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -17,8 +18,8 @@ func TestATransformIsWrittenAsOneMatrix(t *testing.T) {
 		"translateX(1em) scaleY(3)":    "matrix(1, 0, 0, 3, 10, 0)",
 	} {
 		d := el(dom.Div, "d")
-		d.SetStyle("font-size: 10px; transform: " + decl)
-		Compute(page(d), nil)
+		d.SetAttr("style", "font-size: 10px; transform: "+decl)
+		cascade.Compute(page(d), nil)
 
 		got := transformText(styleOf(d))
 
@@ -42,8 +43,8 @@ func TestA3DTransformIsWrittenAsOneMatrix3D(t *testing.T) {
 		moved:                        moved,
 	} {
 		d := el(dom.Div, "d")
-		d.SetStyle("font-size: 10px; transform: " + decl)
-		if warns := Compute(page(d), nil); len(warns) > 0 {
+		d.SetAttr("style", "font-size: 10px; transform: "+decl)
+		if warns := cascade.Compute(page(d), nil); len(warns) > 0 {
 			t.Fatalf("%s: %s", decl, warnings(warns))
 		}
 

@@ -72,7 +72,7 @@ func TestAPictureIsDecodedAtTheSizeItIsShownAt(t *testing.T) {
 		scale float32
 		want  image.Point
 	}{{1, image.Pt(40, 30)}, {2, image.Pt(80, 60)}} {
-		d := NewDocument(Images(files), CSS(`body { margin: 0 } img { width: 40px }`))
+		d := NewDocument(Images(files), sheetText(`body { margin: 0 } img { width: 40px }`))
 		view := Img(Attr("src", "view.png"))
 		d.Body().Append(view)
 		shownInWindow(t, d, c.scale)
@@ -89,13 +89,13 @@ func TestAPictureIsDecodedAtTheSizeItIsShownAt(t *testing.T) {
 
 func TestAPictureShownLargerIsDecodedAgainNeverPastItsSize(t *testing.T) {
 	files := fstest.MapFS{"view.png": {Data: photo(t, 400, 300)}}
-	d := NewDocument(Images(files), CSS(`body { margin: 0 }`))
-	view := Img(Attr("src", "view.png"), Style("width: 40px"))
+	d := NewDocument(Images(files), sheetText(`body { margin: 0 }`))
+	view := Img(Attr("src", "view.png"), styleText("width: 40px"))
 	d.Body().Append(view)
 	w := shownInWindow(t, d, 1)
 	require.Equal(t, image.Pt(40, 30), texturePixels(t, d, "view.png"))
 
-	view.SetStyle("width: 100px")
+	view.SetAttr("style", "width: 100px")
 	settlePictures(d, w)
 	assert.Equal(t, image.Pt(100, 75), texturePixels(t, d, "view.png"), "drawn wider")
 
@@ -103,11 +103,11 @@ func TestAPictureShownLargerIsDecodedAgainNeverPastItsSize(t *testing.T) {
 	settlePictures(d, w)
 	assert.Equal(t, image.Pt(200, 150), texturePixels(t, d, "view.png"), "zoomed in")
 
-	view.SetStyle("width: 40px")
+	view.SetAttr("style", "width: 40px")
 	settlePictures(d, w)
 	assert.Equal(t, image.Pt(200, 150), texturePixels(t, d, "view.png"), "shown smaller, it keeps what it has")
 
-	view.SetStyle("width: 1000px")
+	view.SetAttr("style", "width: 1000px")
 	settlePictures(d, w)
 	assert.Equal(t, image.Pt(400, 300), texturePixels(t, d, "view.png"), "never more than the file holds")
 	assert.Equal(t, geom.V2(400, 300), d.images["view.png"].Size())
@@ -116,7 +116,7 @@ func TestAPictureShownLargerIsDecodedAgainNeverPastItsSize(t *testing.T) {
 
 func TestBackgroundAndBorderPicturesAreDecodedAtTheSizeTheyAreDrawn(t *testing.T) {
 	files := fstest.MapFS{"wall.png": {Data: photo(t, 200, 100)}, "frame.png": {Data: photo(t, 90, 90)}}
-	d := NewDocument(Images(files), CSS(`body { margin: 0 }
+	d := NewDocument(Images(files), sheetText(`body { margin: 0 }
 .wall { width: 100px; height: 100px; background: url(wall.png) 0 0 / 20px 10px; }
 .frame { width: 10px; height: 10px; border: 10px solid; border-image: url(frame.png) 30; }`))
 	d.Body().Append(Div(Class("wall")), Div(Class("frame")))
@@ -133,14 +133,14 @@ func TestSomePicturesKeepAllTheirPixels(t *testing.T) {
 		"sharp.png": {Data: photo(t, 40, 30)},
 		"walk.flip": {Data: []byte("FLIP\x10\x20\x30")},
 	}
-	full := NewDocument(Images(files), FullSizePictures(), CSS(`img { width: 40px }`))
+	full := NewDocument(Images(files), FullSizePictures(), sheetText(`img { width: 40px }`))
 	full.Body().Append(Img(Attr("src", "view.png")))
 	shownInWindow(t, full, 1)
 	assert.Equal(t, image.Pt(400, 300), texturePixels(t, full, "view.png"), "decoded whole as a dev setting")
 	assert.True(t, full.FullSizePictures())
 
-	d := NewDocument(Images(files), CSS(`img { width: 4px } .sharp { image-rendering: pixelated }`))
-	d.Body().Append(Img(Class("sharp"), Attr("src", "sharp.png")), Img(Attr("src", "walk.flip"), Style("width: 2px")))
+	d := NewDocument(Images(files), sheetText(`img { width: 4px } .sharp { image-rendering: pixelated }`))
+	d.Body().Append(Img(Class("sharp"), Attr("src", "sharp.png")), Img(Attr("src", "walk.flip"), styleText("width: 2px")))
 	shownInWindow(t, d, 1)
 	assert.Equal(t, image.Pt(40, 30), texturePixels(t, d, "sharp.png"), "pixelated, it needs its texels")
 	assert.Equal(t, image.Pt(4, 2), texturePixels(t, d, "walk.flip"), "an animation plays its frames whole")
@@ -151,7 +151,7 @@ func TestSomePicturesKeepAllTheirPixels(t *testing.T) {
 
 func TestAFetchedPictureLandsAtTheSizeItIsShownAt(t *testing.T) {
 	a := &asked{pictures: map[string][]byte{"https://art.test/view.png": photo(t, 400, 300)}}
-	d := NewDocument(FetchImages(a.fetch), CSS(`body { margin: 0 } img { width: 40px }`))
+	d := NewDocument(FetchImages(a.fetch), sheetText(`body { margin: 0 } img { width: 40px }`))
 	view := Img(Attr("src", "https://art.test/view.png"))
 	d.Body().Append(view)
 	w := shownInWindow(t, d, 1)
@@ -160,7 +160,7 @@ func TestAFetchedPictureLandsAtTheSizeItIsShownAt(t *testing.T) {
 	assert.Equal(t, geom.V2(40, 30), geom.V2(view.Box().W, view.Box().H))
 	assert.Equal(t, ImageReady, d.ImageState("https://art.test/view.png"))
 
-	view.SetStyle("width: 200px")
+	view.SetAttr("style", "width: 200px")
 	settlePictures(d, w)
 	assert.Equal(t, image.Pt(200, 150), texturePixels(t, d, "https://art.test/view.png"), "decoded again off the frame")
 	assert.Equal(t, []string{"https://art.test/view.png"}, a.urls, "fetched once")

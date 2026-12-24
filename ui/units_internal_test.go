@@ -12,7 +12,9 @@ import (
 
 func TestLengthsOfTheViewportFollowIt(t *testing.T) {
 	box, plain := Div(Class("half")), Div(Class("plain"))
-	d := NewDocument(CSS(`body { margin: 0; } .half { width: 50vw; height: 10vh; } .plain { width: min(100%, 300px); }`))
+	d := NewDocument(
+		sheetText(`body { margin: 0; } .half { width: 50vw; height: 10vh; } .plain { width: min(100%, 300px); }`),
+	)
 	d.Body().Append(box, plain)
 	d.Layout(geom.V2(400, 300))
 	assert.Equal(t, geom.V2(200, 30), geom.V2(box.Box().W, box.Box().H))
@@ -24,7 +26,7 @@ func TestLengthsOfTheViewportFollowIt(t *testing.T) {
 }
 
 func TestAViewportThatChangesStylesNothingWhereNoLengthReadsIt(t *testing.T) {
-	d := NewDocument(CSS(`div { width: 50%; height: 2em; }`))
+	d := NewDocument(sheetText(`div { width: 50%; height: 2em; }`))
 	d.Body().Append(Div(), Div())
 	d.Layout(geom.V2(400, 300))
 	styled := d.trans.Restyled()
@@ -37,7 +39,7 @@ func TestLengthsOfAFontFollowTheFontThatLands(t *testing.T) {
 	d := NewDocument(FetchFonts(func(string, string) ([]byte, error) {
 		<-held
 		return gomono.TTF, nil
-	}), CSS(`@font-face { font-family: Landing; src: url(landing.ttf); }
+	}), sheetText(`@font-face { font-family: Landing; src: url(landing.ttf); }
 div { font: 20px Landing; width: 10ch; height: 5px; }`))
 	box := Div(Text("0"))
 	d.Body().Append(box)

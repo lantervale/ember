@@ -24,7 +24,7 @@ type grouped struct {
 
 func newGrouped(t *testing.T, opts ...Arg) *grouped {
 	t.Helper()
-	g := &grouped{doc: NewDocument(CSS(`body { margin: 0; } select { position: absolute; left: 10px; top: 10px; }`))}
+	g := &grouped{doc: NewDocument(sheetText(`body { margin: 0; } select { position: absolute; left: 10px; top: 10px; }`))}
 	g.sel = Select(append([]Arg{
 		Option(Text("Sword")),
 		Optgroup("Magic", Option(Text("Wand")), Option(Text("Staff"), Value("staff"))),

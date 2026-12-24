@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -55,7 +56,7 @@ func TestARuleInsetShorthandSetsCapsThenJunctions(t *testing.T) {
 func TestARuleInsetComputesToALengthOrOverlapJoin(t *testing.T) {
 	d := el(dom.Div, "d")
 	root := page(d)
-	Compute(root, []*Sheet{sheet(t, `#d { font-size: 10px; column-rule-inset: 2em 30% / overlap-join; }`)})
+	cascade.Compute(root, []*Sheet{sheet(t, `#d { font-size: 10px; column-rule-inset: 2em 30% / overlap-join; }`)})
 	s := styleOf(d)
 	assert.Equal(t, computed.Px(20), s.ColumnRuleInsets.CapStart.Length)
 	assert.Equal(t, "30%", ruleInsetText(s.ColumnRuleInsets.CapEnd))

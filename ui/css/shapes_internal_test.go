@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -91,7 +92,7 @@ func TestTheOffsetsAndTheClipAreReadThenResolved(t *testing.T) {
 func rareOn(t *testing.T, text string) *computed.Rare {
 	t.Helper()
 
-	return resolvedOn(t, Element{}, "font-size: 10px; "+text).OwnRare()
+	return resolvedOn(t, cascade.Element{}, "font-size: 10px; "+text).OwnRare()
 }
 
 func TestTheShapesReadOnceAtParse(t *testing.T) {
@@ -114,7 +115,7 @@ func TestPlacingTheShapesComputesAsReadingDoes(t *testing.T) {
 	decls := `font-size: 20px; clip-path: inset(1em round 10%); shape-outside: circle(1em at left 1em top 50%);
 offset-path: shape(from 1em 1em, line to 100% 100%); offset-rotate: reverse 1rad; offset-anchor: right 1em bottom 2em;
 clip: rect(1em 2em 3em 4em); object-view-box: inset(1em); border-shape: inset(1em) inset(2em)`
-	placed := resolvedOn(t, Element{}, decls)
+	placed := resolvedOn(t, cascade.Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {
@@ -123,7 +124,7 @@ clip: rect(1em 2em 3em 4em); object-view-box: inset(1em); border-shape: inset(1e
 	}
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)

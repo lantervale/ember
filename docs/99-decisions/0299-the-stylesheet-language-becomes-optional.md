@@ -1,6 +1,6 @@
 # 0299. The stylesheet language becomes optional
 
-- Status: Accepted
+- Status: Accepted. `ui` no longer imports the language. The default look is still `ui`'s own (`ui/internal/defaultlook`): its move to `html`, given by each program through `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())`, is still to come, and brings a guard that fails loudly for a Document without default rules.
 - Date: 2026-12-22
 - Area: api
 - Owner: user

@@ -214,12 +214,12 @@ func Text(s string) Arg { return option(func(n *Node) { n.Append(dom.NewText(s))
 // Style adds declarations to the style attribute, after any an earlier
 // argument gave (kit.Padding, kit.Gap…), so a property set twice takes the
 // later value; read back with Node.Style. Node.SetStyle replaces them all.
-func Style(css string) Arg {
+func styleText(css string) Arg {
 	return option(func(n *Node) {
 		if old := strings.TrimRight(strings.TrimSpace(n.Style()), ";"); old != "" {
 			css = old + "; " + css
 		}
-		n.SetStyle(css)
+		n.SetAttr("style", css)
 	})
 }
 

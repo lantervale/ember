@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -64,7 +65,7 @@ func TestANameIsReadWhereItIsWritten(t *testing.T) {
 			require.Empty(t, warnings)
 			d := el(dom.Div, "d")
 
-			Compute(page(d), []*Sheet{sheet})
+			cascade.Compute(page(d), []*Sheet{sheet})
 
 			assert.Equal(t, computed.Px(test.want), styleOf(d).Size.Width)
 		})

@@ -12,14 +12,14 @@ import (
 func TestImageOrientationIsFromImageOrNoneAndInherited(t *testing.T) {
 	child := el(dom.Img, "c")
 	parent := with(el(dom.Div, "p"), child)
-	parent.SetStyle("image-orientation: none")
+	parent.SetAttr("style", "image-orientation: none")
 	Compute(page(parent), nil)
 
 	assert.Equal(t, computed.OrientNone, styleOf(parent).ImageOrientation)
 	assert.Equal(t, computed.OrientNone, styleOf(child).ImageOrientation, "inherited")
 
 	plain := el(dom.Img, "d")
-	plain.SetStyle("image-orientation: 90deg")
+	plain.SetAttr("style", "image-orientation: 90deg")
 	Compute(page(plain), nil)
 	assert.Equal(t, computed.OrientFromImage, styleOf(plain).ImageOrientation, "an angle is refused: from-image")
 }
@@ -33,7 +33,7 @@ func TestChangingImageOrientationLaysThePictureOutAgain(t *testing.T) {
 		return true
 	})
 
-	img.SetStyle("image-orientation: none")
+	img.SetAttr("style", "image-orientation: none")
 	Compute(root, nil)
 
 	assert.NotZero(t, dom.Data(img).Dirty&dom.DirtyLayout, "a turned picture swaps its sides")

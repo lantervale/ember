@@ -64,8 +64,8 @@ func TestAPictureNoFileHoldsIsFetchedOffTheFrameAndShownOnceItLands(t *testing.T
 func TestAPictureOnItsWayTakesTheProportionsOfItsAttributes(t *testing.T) {
 	a := &asked{pictures: map[string][]byte{"https://art.test/view.png": picture(t, 250, 167)}}
 	view := Img(Attr("src", "https://art.test/view.png"), Attr("width", "250"), Attr("height", "167"))
-	d := NewDocument(FetchImages(a.fetch), CSS("img { width: 100%; height: auto; }"))
-	d.Body().Append(Div(Style("width: 300px"), view))
+	d := NewDocument(FetchImages(a.fetch), sheetText("img { width: 100%; height: auto; }"))
+	d.Body().Append(Div(styleText("width: 300px"), view))
 
 	d.Layout(geom.V2(400, 400))
 	assert.InDelta(t, 200.4, view.Box().H, 0.01, "the room the attributes give, as Chrome's sheet")
@@ -76,7 +76,7 @@ func TestAPictureOnItsWayTakesTheProportionsOfItsAttributes(t *testing.T) {
 
 func TestABackgroundIsFetchedWhenItIsFirstPainted(t *testing.T) {
 	a := &asked{pictures: map[string][]byte{"wall.png": picture(t, 8, 8)}}
-	d := NewDocument(CSS(`body { background-image: url(wall.png); }`), FetchImages(a.fetch))
+	d := NewDocument(sheetText(`body { background-image: url(wall.png); }`), FetchImages(a.fetch))
 	d.Layout(geom.V2(200, 100))
 	assert.Empty(t, a.urls, "layout needs no background")
 
@@ -140,13 +140,13 @@ func TestFetchesRunAFewAtATime(t *testing.T) {
 func TestAListStyleImageIsLaidOutWhenItLands(t *testing.T) {
 	const sheet = `ul { list-style: inside url(https://art.test/dot.png); }`
 	read := NewDocument(Images(fstest.MapFS{"dot.png": {Data: picture(t, 12, 9)}}),
-		CSS(strings.ReplaceAll(sheet, "https://art.test/", "")))
+		sheetText(strings.ReplaceAll(sheet, "https://art.test/", "")))
 	want := Span(Text("item"))
 	read.Body().Append(Ul(Li(want)))
 	read.Layout(geom.V2(200, 100))
 
 	a := &asked{pictures: map[string][]byte{"https://art.test/dot.png": picture(t, 12, 9)}}
-	d := NewDocument(FetchImages(a.fetch), CSS(sheet))
+	d := NewDocument(FetchImages(a.fetch), sheetText(sheet))
 	text := Span(Text("item"))
 	d.Body().Append(Ul(Li(text)))
 	d.Layout(geom.V2(200, 100))

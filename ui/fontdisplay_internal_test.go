@@ -22,7 +22,7 @@ func heldFont(t *testing.T, display string) (*Document, *world.World, *platform.
 	d := NewDocument(FetchFonts(func(string, string) ([]byte, error) {
 		<-release
 		return gobold.TTF, nil
-	}), CSS(`@font-face { font-family: Heavy; src: url(heavy.ttf); font-display: `+display+`; }
+	}), sheetText(`@font-face { font-family: Heavy; src: url(heavy.ttf); font-display: `+display+`; }
 div { display: inline-block; font: 25px/1 Heavy, monospace; }`))
 	d.Body().Append(Div(ID("text"), Text("1 2 3 4")))
 	win := platform.NewWindow(platform.Size(400, 300))

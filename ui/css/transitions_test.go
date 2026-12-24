@@ -7,16 +7,17 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
 
-func transitionPage(t *testing.T, css string) (*Transitions, *dom.Node, *dom.Node, []*Sheet) {
+func transitionPage(t *testing.T, css string) (*cascade.Transitions, *dom.Node, *dom.Node, []*Sheet) {
 	t.Helper()
 	b := el(dom.Button, "b")
 	root := page(b)
 	sheets := []*Sheet{sheet(t, css)}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(root, sheets)
 	return tr, root, b, sheets
 }
@@ -119,7 +120,7 @@ button { transition: transform 1s linear }
 		t.Errorf("a list with %% can't be a matrix: switches at the end: %+v", ops)
 	}
 	tr.Step(1)
-	b.SetStyle("transform: scale(1) rotate(0deg)")
+	b.SetAttr("style", "transform: scale(1) rotate(0deg)")
 	tr.Compute(root, sheets)
 	tr.Step(0.5)
 	ops = shown(b).Transform
@@ -181,7 +182,7 @@ func TestInheritedColorFollows(t *testing.T) {
 	root := page(b)
 	sheets := []*Sheet{sheet(t, `button { color: #000; transition: color 1s linear } button.on { color: #fff } `+
 		`#own { color: #f00 } #label { color: inherit }`)}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(root, sheets)
 	b.AddClass("on")
 	tr.Compute(root, sheets)
@@ -259,7 +260,7 @@ func TestCurrentColorFollowsTheTransition(t *testing.T) {
 func TestAStaticFrameRestylesWithoutAllocating(t *testing.T) {
 	root := page(el(dom.Div, "a", "x"), el(dom.P, "", "y"))
 	sheets := []*Sheet{sheet(t, ".x { color: #f00; } .y { margin: 4px; }")}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(root, sheets)
 	root.Walk(func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
 	if allocs := testing.AllocsPerRun(100, func() { tr.Compute(root, sheets) }); allocs != 0 {
@@ -285,7 +286,7 @@ func TestAStateChangeRestylesDescendantsOnlyWhenASelectorReadsIt(t *testing.T) {
 		{".item:focus > .label { color: #f00; } .item:hover { color: #222; }", 3},
 		{".item:focus > .label { color: #f00; } .item:hover { background-color: #222; }", 1},
 	} {
-		tr := NewTransitions()
+		tr := cascade.NewTransitions()
 		sheets := []*Sheet{sheet(t, c.src)}
 		tr.Compute(root, sheets)
 		item.SetState(dom.Hover, true)
@@ -305,7 +306,7 @@ func TestAPaintOnlyChangeLeavesLayoutClean(t *testing.T) {
 	sheets := []*Sheet{sheet(t,
 		".item:hover { color: #f00; background-color: #111; box-shadow: 0 0 4px #000; opacity: 0.5; } "+
 			".item:focus { padding: 4px; }")}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(root, sheets)
 	root.Walk(func(n *dom.Node) bool { dom.Data(n).Dirty = 0; return true })
 
@@ -341,7 +342,7 @@ func TestAChangeRestylesTheSubtreeOnlyWhenASelectorReadsItAbove(t *testing.T) {
 	root := page(panel)
 	sheets := []*Sheet{sheet(t, `[data-device="pad"] .row .deep { color: #f00; } .open { background-color: #0f0; }`)}
 	count := func(change func()) int {
-		tr := NewTransitions()
+		tr := cascade.NewTransitions()
 		tr.Compute(root, sheets)
 		change()
 		before := tr.Restyled()
@@ -354,7 +355,7 @@ func TestAChangeRestylesTheSubtreeOnlyWhenASelectorReadsItAbove(t *testing.T) {
 	if dom.Data(deep).Style.Color != color.Hex("#f00") {
 		t.Error("two levels down, the span restyles")
 	}
-	if got := count(func() { panel.SetStyle("left: 10px") }); got != 1 {
+	if got := count(func() { panel.SetAttr("style", "left: 10px") }); got != 1 {
 		t.Errorf("a style attribute: %d restyled, want the panel alone", got)
 	}
 	if got := count(func() { panel.AddClass("open") }); got != 1 {

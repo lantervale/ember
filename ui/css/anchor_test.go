@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -30,7 +31,7 @@ func TestAnchorFunctionsGoOnlyWhereChromeTakesThem(t *testing.T) {
 
 func TestAnchorPropertiesCompute(t *testing.T) {
 	a, b, c := el(dom.Div, "a"), el(dom.Div, "b"), el(dom.Div, "c")
-	Compute(page(a, b, c), []*Sheet{sheet(t, `
+	cascade.Compute(page(a, b, c), []*Sheet{sheet(t, `
 #a { anchor-name: --x, --y; anchor-scope: all; position-anchor: --x; position-area: span-left bottom;
   position-try: most-height flip-block, --t flip-inline flip-start, top; position-visibility: no-overflow }
 #b { position: absolute; position-try-fallbacks: --t, --missing; anchor-scope: --q; position-anchor: auto }
@@ -67,7 +68,7 @@ func TestAnchorPropertiesCompute(t *testing.T) {
 
 func TestFlipsMoveDeclarationsAndTurnTheirAnchorSides(t *testing.T) {
 	p := el(dom.Div, "p")
-	Compute(page(p), []*Sheet{sheet(t, `#p { position: absolute; top: anchor(bottom); left: anchor(25%);
+	cascade.Compute(page(p), []*Sheet{sheet(t, `#p { position: absolute; top: anchor(bottom); left: anchor(25%);
   margin-top: 4px; align-self: start; width: anchor-size(height);
   position-try-fallbacks: flip-block, flip-inline, flip-start }`)})
 	tries := styleOf(p).Anchoring.Tries

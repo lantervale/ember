@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -16,7 +17,7 @@ func TestContentsComputedValueWritesAnAttributeAsAString(t *testing.T) {
 	a.SetAttr("data-foo", "abc")
 	c.SetAttr("data-foo", "7")
 	root := page(a, b, c)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(root, []*Sheet{s})
 
 	got, _ := Inspect(tr.Element(a)).ComputedValue("content")

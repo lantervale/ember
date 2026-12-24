@@ -17,6 +17,7 @@ import (
 	"github.com/lantervale/ember/color"
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
@@ -1047,7 +1048,7 @@ div.x.on { transform: scale(2, 1.5) skewX(20deg) translate(30px, -6px); }
 	d := ui.NewDocument(embercss.Stylesheet(fsys, "t.css"))
 	d.Body().Append(ui.Div(ui.Span(ui.Text("label"))), ui.Div(ui.Class("x")))
 	d.Layout(geom.V2(800, 600))
-	tr := css.NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(d.HTML(), d.Sheets())
 	shownProps := map[string]func(*computed.Computed) string{
 		"color":             compared["color"],
@@ -1116,7 +1117,7 @@ div { width: 100px; height: 10px; position: relative; color: #000; background-co
 			for _, c := range []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"} {
 				d.Body().Append(ui.Div(ui.Class(c), ui.Span(ui.Text(c))))
 			}
-			tr := css.NewTransitions()
+			tr := cascade.NewTransitions()
 			tr.Compute(d.HTML(), d.Sheets())
 			script := fmt.Sprintf(`document.getAnimations().forEach(a => {
 	const paused = a.playState === "paused";
@@ -1167,7 +1168,7 @@ div { width: 100px; height: 10px; position: relative; left: 0; right: 0; border:
 		}
 		d.Body().Append(ui.Div(ui.Class("rtl"), ui.Div(ui.Class("t", dir))))
 	}
-	tr := css.NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(d.HTML(), d.Sheets())
 	script := holdAtStart + `els.forEach(e => getComputedStyle(e).marginLeft);
 	document.querySelectorAll(".t").forEach(e => e.classList.add("on"));

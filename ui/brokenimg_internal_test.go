@@ -19,7 +19,7 @@ func TestABrokenImageTakesItsPicturesSizeOnceItsSrcNamesOne(t *testing.T) {
 	require.NoError(t, png.Encode(&pic, image.NewRGBA(image.Rect(0, 0, 40, 30))))
 	files := fstest.MapFS{"s.css": {Data: []byte("")}, "door.png": {Data: pic.Bytes()}}
 	door := Img(Attr("src", "missing.png"), Attr("alt", "A door"))
-	d := NewDocument(Stylesheet(files, "s.css"))
+	d := NewDocument(sheetFile(files, "s.css"))
 	d.Body().Append(door)
 	win := platform.NewWindow(platform.Size(300, 200))
 	win.Add(d)

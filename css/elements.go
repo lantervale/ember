@@ -1,6 +1,8 @@
 package css
 
 import (
+	"strings"
+
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 )
@@ -13,14 +15,27 @@ type ScriptKeyframe = css.ScriptKeyframe
 // is the typed style.Timing.
 type ScriptTiming = css.ScriptTiming
 
-// Style gives an element the declarations of text, as its style attribute.
+// Style gives an element the declarations of text, as its style attribute, after any
+// an earlier argument gave, so a property set twice takes the later value.
 func Style(text string) ui.Arg {
-	return ui.Style(text)
+	return styleText(text)
+}
+
+// styleText is an argument that adds itself to the style attribute.
+type styleText string
+
+func (s styleText) Apply(n *ui.Node) {
+	text := string(s)
+	before := strings.TrimRight(strings.TrimSpace(n.Style()), ";")
+	if before != "" {
+		text = before + "; " + text
+	}
+	n.SetAttr("style", text)
 }
 
 // SetStyle changes the style attribute of n.
 func SetStyle(n *ui.Node, text string) {
-	n.SetStyle(text)
+	n.SetAttr("style", text)
 }
 
 // Animate runs frames on n with timing, as element.animate() does, read from

@@ -3,6 +3,7 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -13,8 +14,8 @@ func TestAMaskPositionIsWrittenFromTheLeftAndTheTop(t *testing.T) {
 		{"center, left top", "50% 50%, 0% 0%"},
 	} {
 		d := el(dom.Div, "d")
-		d.SetStyle("mask-position: " + want[0])
-		Compute(page(d), nil)
+		d.SetAttr("style", "mask-position: "+want[0])
+		cascade.Compute(page(d), nil)
 		s := styleOf(d)
 		x := maskPositionXText(s)
 		y := maskPositionYText(s)
@@ -37,8 +38,8 @@ func TestAMaskPositionOfUnevenLayersIsNotWritten(t *testing.T) {
 
 func TestAClipIsWrittenAsItsRect(t *testing.T) {
 	d := el(dom.Div, "d")
-	d.SetStyle("position: absolute; clip: rect(1px, auto, 3em, 4px); font-size: 10px")
-	Compute(page(d), nil)
+	d.SetAttr("style", "position: absolute; clip: rect(1px, auto, 3em, 4px); font-size: 10px")
+	cascade.Compute(page(d), nil)
 
 	got := clipText(styleOf(d))
 

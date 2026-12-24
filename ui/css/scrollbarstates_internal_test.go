@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -27,7 +28,7 @@ func TestAPartsHoverAndActiveFollowThePartThePointerIsOn(t *testing.T) {
 	sheets := []*Sheet{s}
 	root := page(n)
 	dom.Data(n).BarHover = computed.BarThumb
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	p := styleOf(n).Scrollbar
 	for name, c := range map[string][2]color.Color{
 		"the vertical bar, a part of it hovered": {p.V.Bar.Background, color.Hex("#222")},
@@ -54,7 +55,7 @@ func TestAPartsHoverAndActiveFollowThePartThePointerIsOn(t *testing.T) {
 	data.BarHover = computed.BarThumb | computed.BarHorizontal
 	data.BarPressed = computed.BarThumb | computed.BarHorizontal
 	dom.Invalidate(n, ":scrollbar")
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	p = styleOf(n).Scrollbar
 	if p.V.Thumb.Background != color.Hex("#444") || p.H.Thumb.Background != color.Hex("#666") {
 		t.Errorf("thumbs %v and %v, the horizontal one pressed", p.V.Thumb.Background, p.H.Thumb.Background)
@@ -68,7 +69,7 @@ func TestScrollbarWidthThinAsksForTheSystemsBars(t *testing.T) {
 	if len(warns) > 0 {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
-	Compute(page(n), []*Sheet{s})
+	cascade.Compute(page(n), []*Sheet{s})
 	if c := styleOf(n); c.Scrollbar != nil || !c.ScrollbarOverlay || c.ScrollbarWidth != 0 {
 		t.Errorf("parts %v, overlay %v, gutter %v", c.Scrollbar, c.ScrollbarOverlay, c.ScrollbarWidth)
 	}
@@ -82,7 +83,7 @@ func TestAResizerIsStyledOnABoxTheUserMayResize(t *testing.T) {
 	if len(warns) > 0 {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
-	Compute(page(clips, visible), []*Sheet{s})
+	cascade.Compute(page(clips, visible), []*Sheet{s})
 	if c := styleOf(clips); !c.Resizable() || c.Resizer == nil || c.Resizer.Background != color.Hex("#f00") {
 		t.Errorf("resizable %v, resizer %v", c.Resize, c.Resizer)
 	}
@@ -108,9 +109,9 @@ func TestABoxsHoverRestylesItsPartsAsThePointerReachesThem(t *testing.T) {
 	}
 	sheets := []*Sheet{s}
 	root := page(n)
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	n.SetState(dom.Hover, true)
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	p := styleOf(n).Scrollbar
 	if p.V.Thumb.Background != color.Hex("#111") || p.V.End.Background != color.Hex("#333") {
 		t.Errorf("box hovered, pointer off the bars: thumb %v, piece %v", p.V.Thumb.Background, p.V.End.Background)
@@ -119,7 +120,7 @@ func TestABoxsHoverRestylesItsPartsAsThePointerReachesThem(t *testing.T) {
 	data.BarsStale.Mark(computed.BarForwardTrack)
 	data.BarHover = computed.BarForwardTrack
 	dom.Invalidate(n, ":scrollbar")
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	p = styleOf(n).Scrollbar
 	if p.V.Thumb.Background != color.Hex("#111") || p.V.End.Background != color.Hex("#444") ||
 		p.H.End.Background != color.Hex("#333") {
@@ -127,7 +128,7 @@ func TestABoxsHoverRestylesItsPartsAsThePointerReachesThem(t *testing.T) {
 			p.V.End.Background, p.H.End.Background)
 	}
 	n.AddClass("b")
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	if p = styleOf(n).Scrollbar; p.V.Thumb.Background != color.Hex("#222") || p.H.End.Background != color.Hex("#444") {
 		t.Errorf("the box's own style changed: thumb %v, the other bar's piece %v", p.V.Thumb.Background,
 			p.H.End.Background)

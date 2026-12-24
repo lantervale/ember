@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/selectors"
@@ -73,7 +74,7 @@ func styles(root *dom.Node) map[*dom.Node]styled {
 func stale(root *dom.Node, sheets []*Sheet) []string {
 	kept := styles(root)
 	root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	fresh := styles(root)
 	var out []string
 	root.Walk(func(n *dom.Node) bool {
@@ -138,13 +139,13 @@ func TestAStateRestylesWhatItsSelectorsReach(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			root, ids := menuPage()
 			sheets := []*Sheet{sheet(t, c.src)}
-			Compute(root, sheets)
+			cascade.Compute(root, sheets)
 			off := marked(ids)
 			if off == c.want && c.want != "" {
 				t.Fatalf("%s is marked before the state", off)
 			}
 			ids[c.on].SetState(c.state, true)
-			Compute(root, sheets)
+			cascade.Compute(root, sheets)
 			if got := marked(ids); got != c.want {
 				t.Errorf("on: marked %q, want %q", got, c.want)
 			}
@@ -152,7 +153,7 @@ func TestAStateRestylesWhatItsSelectorsReach(t *testing.T) {
 				t.Errorf("on: stale styles on %v", bad)
 			}
 			ids[c.on].SetState(c.state, false)
-			Compute(root, sheets)
+			cascade.Compute(root, sheets)
 			if got := marked(ids); got != off {
 				t.Errorf("off: marked %q, want %q", got, off)
 			}
@@ -190,10 +191,10 @@ body:hover > :last-child { margin-top: 1px }
 :focus-visible ~ * b { letter-spacing: 1px }
 `)}
 	root, ids := menuPage()
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	check := func(what string) {
 		t.Helper()
-		Compute(root, sheets)
+		cascade.Compute(root, sheets)
 		if bad := stale(root, sheets); len(bad) > 0 {
 			t.Errorf("%s: stale styles on %v", what, bad)
 		}
@@ -232,14 +233,14 @@ func TestAnInheritedPropertyOfAStateReachesTheDescendants(t *testing.T) {
 	root, ids := menuPage()
 	sheets := []*Sheet{sheet(t, ".menu:hover { color: #f00; --gap: 4px } b { padding-left: var(--gap, 0) } "+
 		".other:hover .item { background-color: #00f }")}
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	ids["menu"].SetState(dom.Hover, true)
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	if styleOf(ids["deep"]).Color != hex("#f00") || styleOf(ids["deep"]).Padding.Left.Px != 4 {
 		t.Errorf("three levels down: color %v, padding %v", styleOf(ids["deep"]).Color, styleOf(ids["deep"]).Padding.Left)
 	}
 	ids["menu"].SetState(dom.Hover, false)
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	if styleOf(ids["deep"]).Color == hex("#f00") || styleOf(ids["deep"]).Padding.Left.Px != 0 {
 		t.Error("and back when the pointer leaves")
 	}
@@ -249,7 +250,7 @@ func TestAStateStartsTheTransitionsOfWhatItReaches(t *testing.T) {
 	root, ids := menuPage()
 	sheets := []*Sheet{sheet(t, ".item { background-color: #000; transition: background-color 1s } "+
 		".menu:hover .item { background-color: #f00 }")}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(root, sheets)
 	ids["menu"].SetState(dom.Hover, true)
 	tr.Compute(root, sheets)
@@ -268,7 +269,7 @@ func TestAStateStartsTheTransitionsOfWhatItReaches(t *testing.T) {
 func TestAStateReadUnderAMediaRuleFollowsIt(t *testing.T) {
 	root, ids := menuPage()
 	sheets := []*Sheet{sheet(t, "@media (min-width: 500px) { .menu:hover .item { background-color: #f00 } }")}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, sheets)
 	hover := func(on bool) int {
@@ -299,7 +300,7 @@ func TestAStateReadUnderAMediaRuleFollowsIt(t *testing.T) {
 func TestAnotherSheetsStatesAreRead(t *testing.T) {
 	root, ids := menuPage()
 	plain := sheet(t, ".menu:hover { outline-width: 1px }")
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(root, []*Sheet{plain})
 	reads := []*Sheet{plain, sheet(t, ".menu:hover .item, .menu:hover + p { background-color: #f00 }")}
 	tr.Compute(root, reads)
@@ -340,7 +341,7 @@ func TestAStateRestylesOnlyWhatReadsIt(t *testing.T) {
 		{"every descendant", ".menu:hover * { opacity: 0.5 }", 1 + 3*rows},
 	} {
 		root, menu := wide(rows)
-		tr := NewTransitions()
+		tr := cascade.NewTransitions()
 		sheets := []*Sheet{sheet(t, c.src)}
 		tr.Compute(root, sheets)
 		for _, on := range []bool{true, false} {
@@ -363,7 +364,7 @@ a:hover { color: #f00 }
 .tab:hover > span, .tab:hover + .tab { color: #f00 }
 li:hover ul { display: block }
 `)}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(root, sheets)
 	for _, on := range []bool{true, false} {
 		was := tr.Restyled()
@@ -379,17 +380,17 @@ li:hover ul { display: block }
 
 func TestAClosedDetailsStillHidesItsContentWhenItsStateMoves(t *testing.T) {
 	root, ids := menuPage()
-	Compute(root, nil)
+	cascade.Compute(root, nil)
 	if styleOf(ids["body"]).Display != computed.DisplayNone {
 		t.Fatal("closed: its content shows")
 	}
 	ids["more"].SetState(dom.Open, true)
-	Compute(root, nil)
+	cascade.Compute(root, nil)
 	if styleOf(ids["body"]).Display == computed.DisplayNone || styleOf(ids["sum"]).Display == computed.DisplayNone {
 		t.Error("open: its content is hidden")
 	}
 	ids["more"].SetState(dom.Open, false)
-	Compute(root, nil)
+	cascade.Compute(root, nil)
 	if styleOf(ids["body"]).Display != computed.DisplayNone {
 		t.Error("closed again: its content shows")
 	}

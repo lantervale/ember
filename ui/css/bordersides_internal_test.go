@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/values"
@@ -52,7 +53,7 @@ border-left-style: dashed`
 	}
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)
@@ -79,7 +80,7 @@ func TestABorderStyleInheritedKeepsItsHiddenMark(t *testing.T) {
 	outer.SetAttr("id", "o")
 	outer.Append(inner)
 	root := page(outer)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{sheet(t, src)})
 

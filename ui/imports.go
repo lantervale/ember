@@ -35,7 +35,7 @@ type SheetFetcher func(url, sheet string) ([]byte, error)
 // at once, when it holds them. A fetch that fails is a warning naming
 // the address, as is an @import without a fetcher. ui/web has a
 // fetcher over HTTP.
-func FetchSheets(fetch SheetFetcher) DocumentOption {
+func fetchSheets(fetch SheetFetcher) DocumentOption {
 	return func(d *Document) { d.pageSheets.fetch = fetch }
 }
 

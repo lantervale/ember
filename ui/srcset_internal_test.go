@@ -177,7 +177,7 @@ func TestAnImgKeepsItsPictureUntilTheOneChosenInItsPlaceLands(t *testing.T) {
 
 func TestAutoSizesChooseForTheWidthTheImgIsLaidOutAt(t *testing.T) {
 	set := Attr("srcset", "p100.png 100w, p200.png 200w, p400.png 400w")
-	lazy := Img(Attr("loading", "lazy"), set, Attr("sizes", "auto, 400px"), Style("width: 80px"))
+	lazy := Img(Attr("loading", "lazy"), set, Attr("sizes", "auto, 400px"), styleText("width: 80px"))
 	d := NewDocument(Images(sized(t, 100, 200, 400)))
 	d.Body().Append(lazy)
 	d.Layout(geom.V2(800, 600))
@@ -185,14 +185,14 @@ func TestAutoSizesChooseForTheWidthTheImgIsLaidOutAt(t *testing.T) {
 	assert.Equal(t, "p100.png", src)
 	assert.Equal(t, geom.V2(80, 150), size, "sized as Chrome's sheet sizes it: contain-intrinsic-size 300px 150px")
 
-	lazy.SetStyle("width: 150px")
+	lazy.SetAttr("style", "width: 150px")
 	d.Layout(geom.V2(800, 600))
 	src, size = shownAs(t, lazy)
 	assert.Equal(t, "p200.png", src, "chosen again at its new width")
 	assert.Equal(t, geom.V2(150, 150), size)
 
 	wide := Img(Attr("loading", "lazy"), set, Attr("sizes", "AUTO"))
-	eager := Img(set, Attr("sizes", "auto, 100px"), Style("width: 50px"))
+	eager := Img(set, Attr("sizes", "auto, 100px"), styleText("width: 50px"))
 	d = NewDocument(Images(sized(t, 100, 200, 400)))
 	d.Body().Append(wide, eager)
 	d.Layout(geom.V2(800, 600))

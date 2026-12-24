@@ -77,7 +77,7 @@ func TestEachSettingKeepsItsPlaceAroundTheText(t *testing.T) {
 	t.Parallel()
 	n := dom.NewElement(dom.Div)
 	rules.SetStyled(n, setting("left", 10), setting("top", 20))
-	n.SetStyle("left: 5px")
+	n.SetAttr("style", "left: 5px")
 
 	rules.SetStyled(n, setting("z-index", 1))
 	before, after := rules.Styled(n)

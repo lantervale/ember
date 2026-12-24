@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/style"
@@ -162,7 +163,7 @@ func widthsUnder(t *testing.T, sheet string, ids ...string) map[string]computed.
 	for i, id := range ids {
 		divs[i] = el(dom.Div, id)
 	}
-	Compute(page(divs...), []*Sheet{sh})
+	cascade.Compute(page(divs...), []*Sheet{sh})
 
 	widths := map[string]computed.Length{}
 	for i, id := range ids {
@@ -199,7 +200,7 @@ func TestInheritThroughAVariableTakesTheParentsWidth(t *testing.T) {
 	require.Empty(t, warns)
 	kid := el(dom.Div, "k")
 	parent := with(el(dom.Div, "p"), kid)
-	Compute(page(parent), []*Sheet{sh})
+	cascade.Compute(page(parent), []*Sheet{sh})
 
 	assert.Equal(t, float32(30), styleOf(kid).Size.Width.Px)
 }
@@ -239,7 +240,7 @@ func TestElementsWithTheSameCustomPropertiesSettleALateWidthOnce(t *testing.T) {
 	own := el(dom.Div, "own", "card")
 	root := page(append(cards, own)...)
 
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(root, []*Sheet{sh})
 
 	for _, card := range cards {
@@ -258,7 +259,7 @@ func TestSettingACustomPropertyLaterRestylesALateWidth(t *testing.T) {
 	require.Empty(t, warns)
 	d := el(dom.Div, "d")
 	root := page(d)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 
 	tr.Compute(root, []*Sheet{sh})
 	assert.Equal(t, float32(5), styleOf(d).Size.Width.Px, "not set: the fallback")
@@ -287,7 +288,7 @@ func TestAVariableHoldingElementMathsSettlesLate(t *testing.T) {
 	random := el(dom.Div, "r", "r")
 	root := page(append(items, random)...)
 
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(root, []*Sheet{sh})
 
 	for i, item := range items {

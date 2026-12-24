@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -35,7 +36,7 @@ func TestABorderImagesSourceKeepsItsGradientAndText(t *testing.T) {
 			Text:   "image(#0000ff)",
 		},
 	} {
-		style := resolvedOn(t, Element{}, "color-scheme: dark; border-image-source: "+value)
+		style := resolvedOn(t, cascade.Element{}, "color-scheme: dark; border-image-source: "+value)
 
 		for _, c := range []*computed.Computed{style, inheriting(t, style, computed.PropBorderImageSource)} {
 			got := c.BorderImage
@@ -55,7 +56,7 @@ func TestAMaskBoxImagesSourceIsItsAddress(t *testing.T) {
 		"url(a.png)":       "a.png",
 		`url("dir/b.png")`: "dir/b.png",
 	} {
-		style := resolvedOn(t, Element{}, computed.PropMaskBoxSource+": "+value)
+		style := resolvedOn(t, cascade.Element{}, computed.PropMaskBoxSource+": "+value)
 
 		assert.Equal(t, want, style.OwnRare().MaskBoxImage.Image.Source, value)
 		assert.Equal(t, want, inheriting(t, style, computed.PropMaskBoxSource).OwnRare().MaskBoxImage.Image.Source, value)
@@ -76,7 +77,7 @@ func TestAMaskBordersSourceIsAnAddressAndItsText(t *testing.T) {
 		// a gradient's first word for an address: a gap (docs/05-ui/10-missing.md)
 		"linear-gradient(red, blue)": {Source: "red", Text: "linear-gradient(#ff0000, #0000ff)"},
 	} {
-		style := resolvedOn(t, Element{}, "color-scheme: dark; mask-border-source: "+value)
+		style := resolvedOn(t, cascade.Element{}, "color-scheme: dark; mask-border-source: "+value)
 
 		for _, c := range []*computed.Computed{style, inheriting(t, style, computed.PropMaskBorderSource)} {
 			got := c.OwnRare().MaskBorder.Image
@@ -100,7 +101,7 @@ func TestAListMarkersImageIsAGradientOrAnAddress(t *testing.T) {
 		"cross-fade(red 50%, blue)":  {address: composed(half, rest)},
 		"image(blue)":                {address: composed(rest)},
 	} {
-		style := resolvedOn(t, Element{}, "list-style-image: "+value)
+		style := resolvedOn(t, cascade.Element{}, "list-style-image: "+value)
 
 		for _, c := range []*computed.Computed{style, inheriting(t, style, "list-style-image")} {
 			assert.Equal(t, want.address, c.ListImage, value)
@@ -131,7 +132,7 @@ func TestAnImagesSlicesAreReadSideBySideWithTheirFill(t *testing.T) {
 	}
 	for name, get := range slices {
 		for _, c := range cases {
-			style := resolvedOn(t, Element{}, name+": "+c.value)
+			style := resolvedOn(t, cascade.Element{}, name+": "+c.value)
 
 			for _, on := range []*computed.Computed{style, inheriting(t, style, name)} {
 				assert.Equal(t, c.sides, get(on).Slice, "%s: %s", name, c.value)

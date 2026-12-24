@@ -3,6 +3,7 @@ package css
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -27,7 +28,7 @@ func mediaChange(t *testing.T, srcs []string, from, to Media) (int, int) {
 	changed, fresh := sheetPage(10), sheetPage(10)
 	sheets := parse()
 
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(from)
 	tr.Compute(changed, sheets)
 	styled := tr.Restyled()
@@ -37,7 +38,7 @@ func mediaChange(t *testing.T, srcs []string, from, to Media) (int, int) {
 	tr.Compute(changed, sheets)
 	restyled := tr.Restyled() - styled
 
-	full := NewTransitions()
+	full := cascade.NewTransitions()
 	full.SetMedia(to)
 	full.Compute(fresh, parse())
 	got, want := elements(changed), elements(fresh)

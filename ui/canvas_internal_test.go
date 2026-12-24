@@ -42,7 +42,7 @@ func TestInvalidatingAnythingButACanvasDoesNothing(t *testing.T) {
 func TestAHiddenCanvasNeverDraws(t *testing.T) {
 	draws := 0
 	f := func(*twod.Canvas) { draws++ }
-	hidden, closed := Canvas(f, Style("display: none")), Canvas(f)
+	hidden, closed := Canvas(f, styleText("display: none")), Canvas(f)
 	d, _, frames := quietDoc(t, geom.V2(290, 190), hidden, Dialog(closed))
 	d.Invalidate(hidden)
 	d.Invalidate(closed)
@@ -52,7 +52,7 @@ func TestAHiddenCanvasNeverDraws(t *testing.T) {
 
 func TestPointerOnIsInTheCanvasContentBox(t *testing.T) {
 	cv := Canvas(func(*twod.Canvas) {}, Attr("width", "100"), Attr("height", "50"),
-		Style("position: absolute; left: 20px; top: 30px; border: 2px solid; padding: 3px"))
+		styleText("position: absolute; left: 20px; top: 30px; border: 2px solid; padding: 3px"))
 	d, win, frames := quietDoc(t, geom.V2(35, 45), cv)
 	at, ok := d.PointerOn(cv)
 	assert.True(t, ok)
@@ -70,7 +70,7 @@ func TestAClickOnACanvasRunsItsOnClickWithThePointerOnIt(t *testing.T) {
 	var got []geom.Vec2
 	var d *Document
 	cv := Canvas(func(*twod.Canvas) {}, Attr("width", "100"), Attr("height", "50"),
-		Style("position: absolute; left: 20px; top: 30px"),
+		styleText("position: absolute; left: 20px; top: 30px"),
 		OnClick(func() {
 			at, ok := d.PointerOn(d.ByID("board"))
 			require.True(t, ok, "the pointer is on the canvas it clicked")
@@ -107,7 +107,7 @@ func TestAFadedCanvasReplaysItsDrawingInItsPicture(t *testing.T) {
 		draws++
 		c.Rect(geom.Rect{W: 10, H: 10}, color.Hex("#ff0000"))
 	}, Attr("width", "80"), Attr("height", "40"))
-	d, _, frames := quietDoc(t, geom.V2(290, 190), Div(Style("opacity: 0.5"), cv, Text("faded")))
+	d, _, frames := quietDoc(t, geom.V2(290, 190), Div(styleText("opacity: 0.5"), cv, Text("faded")))
 	n := draws
 	frames(3)
 	assert.Equal(t, n, draws, "its drawing kept")
@@ -121,7 +121,7 @@ func TestAFadedCanvasReplaysItsDrawingInItsPicture(t *testing.T) {
 func TestACoveredCanvasRepaintsTheDocumentOnlyWhenInvalidated(t *testing.T) {
 	draws := 0
 	cv := Canvas(func(*twod.Canvas) { draws++ }, Attr("width", "80"), Attr("height", "40"))
-	over := Div(Style("position: absolute; left: 20px; top: 10px; width: 40px; height: 40px; background-color: #ff0000"))
+	over := Div(styleText("position: absolute; left: 20px; top: 10px; width: 40px; height: 40px; background-color: #f00"))
 	d, _, frames := quietDoc(t, geom.V2(290, 190), cv, over)
 	n := draws
 	frames(3)
@@ -149,7 +149,7 @@ func TestACanvasStaysDrawnWhenSomethingComesOverIt(t *testing.T) {
 	ink := color.Hex("#123456")
 	cv := Canvas(func(c *twod.Canvas) { c.Rect(geom.Rect{W: c.Size().X, H: c.Size().Y}, ink) },
 		Attr("width", "80"), Attr("height", "40"))
-	over := Div(Style("position: absolute; left: 200px; top: 150px; width: 40px; height: 20px; background-color: #ff0000"))
+	over := Div(styleText("position: absolute; left: 200px; top: 150px; width: 40px; height: 20px; background: #f00"))
 	d := NewDocument()
 	d.Body().Append(cv, over)
 	win := platform.NewWindow(platform.Size(300, 200))
@@ -165,7 +165,7 @@ func TestACanvasStaysDrawnWhenSomethingComesOverIt(t *testing.T) {
 		return false
 	}
 	require.True(t, drawn(), "drawn while nothing covers it")
-	over.SetStyle("position: absolute; left: 20px; top: 10px; width: 40px; height: 20px; background-color: #ff0000")
+	over.SetAttr("style", "position: absolute; left: 20px; top: 10px; width: 40px; height: 20px; background-color: #f00")
 	for f := range 4 {
 		w.RunFrames(1)
 		assert.True(t, drawn(), "frame %d after a box came over it", f)

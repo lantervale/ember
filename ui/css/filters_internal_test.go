@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/values"
@@ -31,7 +32,7 @@ func TestAFilterListIsReadThenResolvedOnTheElement(t *testing.T) {
 	assert.True(t, ok)
 	assert.Nil(t, list)
 
-	style := resolvedOn(t, Element{},
+	style := resolvedOn(t, cascade.Element{},
 		"font-size: 10px; filter: blur(1em) hue-rotate(0.5turn) grayscale(2) brightness() url(#soft)")
 	out := style.Filters
 	require.Len(t, out, 5)
@@ -63,7 +64,7 @@ func TestPlacingAFilterListComputesAsReadingDoes(t *testing.T) {
 	decls := `color: #abc; font-size: 20px;
 filter: blur(0.5em) drop-shadow(1em 2px 3px) contrast(calc(1 + 0.5)) url(#soft);
 backdrop-filter: sepia(3) hue-rotate(90deg) invert()`
-	placed := resolvedOn(t, Element{}, decls)
+	placed := resolvedOn(t, cascade.Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {
@@ -72,7 +73,7 @@ backdrop-filter: sepia(3) hue-rotate(90deg) invert()`
 	}
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)
@@ -97,7 +98,7 @@ backdrop-filter: sepia(3) hue-rotate(90deg) invert()`
 func TestADropShadowKeepsTheCurrentColorMarkInsideLightDark(t *testing.T) {
 	t.Parallel()
 
-	c := resolvedOn(t, Element{}, "color: #abc; filter: drop-shadow(1px 1px light-dark(currentcolor, red))")
+	c := resolvedOn(t, cascade.Element{}, "color: #abc; filter: drop-shadow(1px 1px light-dark(currentcolor, red))")
 	require.Len(t, c.Filters, 1)
 	assert.True(t, c.Filters[0].Shadow.CurrentColor)
 	assert.Equal(t, hex("#abc"), c.Filters[0].Shadow.Color)

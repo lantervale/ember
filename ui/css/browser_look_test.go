@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
@@ -36,7 +37,7 @@ func TestABrowsersSheetsStartFromContentBoxWidths(t *testing.T) {
 	border := map[string]bool{"button": true, "select": true, "table": true, "progress": true, "meter": true,
 		"input checkbox": true, "input radio": true, "input button": true, "input submit": true, "input reset": true,
 		"input search": true}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.BrowserSheets()
 	tr.Compute(root, nil)
 	for name, n := range kinds {
@@ -45,7 +46,7 @@ func TestABrowsersSheetsStartFromContentBoxWidths(t *testing.T) {
 		}
 	}
 	root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
-	NewTransitions().Compute(root, nil)
+	cascade.NewTransitions().Compute(root, nil)
 	for name, n := range kinds {
 		if styleOf(n).BoxSizing != computed.BorderBox {
 			t.Errorf("%s: without the option every box is sized by its border", name)
@@ -103,10 +104,10 @@ func TestABrowsersDefaultMonospaceIs13PxWhereItsSizeIsNotAbsolute(t *testing.T) 
 			sized(12, "a pre under 12px", dom.NewElement(dom.Pre)),
 		}, style.FontSize(style.Px(12))),
 	)
-	typed, warns := SheetOf("sizes", given...)
+	typed, warns := cascade.SheetOf("sizes", given...)
 	require.Empty(t, warns)
 
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.BrowserSheets()
 	tr.Compute(root, []*Sheet{typed})
 
@@ -116,7 +117,7 @@ func TestABrowsersDefaultMonospaceIs13PxWhereItsSizeIsNotAbsolute(t *testing.T) 
 	}
 
 	root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
-	NewTransitions().Compute(root, []*Sheet{typed})
+	cascade.NewTransitions().Compute(root, []*Sheet{typed})
 
 	assert.Equal(t, float32(16), styleOf(alone).Font.Size, "a game's monospace")
 }

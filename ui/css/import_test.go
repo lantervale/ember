@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -158,14 +159,14 @@ func TestAnImportsMediaAndLayerHoldItsRules(t *testing.T) {
 	assert.True(t, ruleHolds(s, 4, narrow), "the sheet's own rule")
 
 	p := dom.NewElement(dom.P)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(wide)
 	tr.Compute(page(p), []*Sheet{s})
 	assert.Equal(t, computed.Px(4), styleOf(p).Size.Width, "late, named last, wins over theme")
 	assert.Equal(t, computed.Px(1), styleOf(p).Size.Height, "the import's media rule holds at 700px")
 
 	p = dom.NewElement(dom.P)
-	tr = NewTransitions()
+	tr = cascade.NewTransitions()
 	tr.SetMedia(narrow)
 	tr.Compute(page(p), []*Sheet{s})
 	assert.Equal(t, computed.Px(4), styleOf(p).Size.Width)

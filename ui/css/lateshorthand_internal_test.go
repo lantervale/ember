@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -67,7 +68,7 @@ func shorthandStyle(t *testing.T, declarations string) *computed.Computed {
 	styled.SetAttr("data-side", "7")
 	parent.Append(styled)
 
-	Compute(page(parent), sheets)
+	cascade.Compute(page(parent), sheets)
 
 	return styleOf(styled).Clone()
 }

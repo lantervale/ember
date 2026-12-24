@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/values"
@@ -16,30 +17,30 @@ func TestTheWholeNumbersAndWordsOfTheElementAreReadThenResolved(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, values.Whole{Plain: true, Num: 3}, w, "a number as written")
 
-	order := resolvedOn(t, Element{}, "order: calc(2.5 * 1)")
+	order := resolvedOn(t, cascade.Element{}, "order: calc(2.5 * 1)")
 	assert.Equal(t, 3, order.OwnFlex().Order, "math rounded, halves up")
-	assert.Equal(t, 1, resolvedOn(t, Element{}, "orphans: calc(-4)").Orphans, "at least one")
-	assert.Equal(t, 0, resolvedOn(t, Element{}, "column-count: auto").ColumnCount, "auto is 0 columns")
+	assert.Equal(t, 1, resolvedOn(t, cascade.Element{}, "orphans: calc(-4)").Orphans, "at least one")
+	assert.Equal(t, 0, resolvedOn(t, cascade.Element{}, "column-count: auto").ColumnCount, "auto is 0 columns")
 
-	grid := resolvedOn(t, Element{}, "grid-column: span main 2 / auto").OwnGrid()
+	grid := resolvedOn(t, cascade.Element{}, "grid-column: span main 2 / auto").OwnGrid()
 	assert.Equal(t, computed.GridLine{Name: "main", Span: 2}, grid.Column[0])
 	assert.Equal(t, computed.GridLine{}, grid.Column[1])
 
-	raised := resolvedOn(t, Element{}, "font-size: 10px; baseline-shift: 1em")
+	raised := resolvedOn(t, cascade.Element{}, "font-size: 10px; baseline-shift: 1em")
 	assert.InDelta(t, 10, raised.Baseline.Shift.Length.Px, 1e-6)
-	sub := resolvedOn(t, Element{}, "baseline-shift: Sub")
+	sub := resolvedOn(t, cascade.Element{}, "baseline-shift: Sub")
 	assert.Equal(t, computed.BaselineShift{Word: "sub"}, sub.Baseline.Shift)
 
-	adjusted := resolvedOn(t, Element{}, "font-size-adjust: cap-height 0.5")
+	adjusted := resolvedOn(t, cascade.Element{}, "font-size-adjust: cap-height 0.5")
 	assert.Equal(t, computed.FontSizeAdjust{Set: true, Metric: computed.CapHeight, Value: 0.5}, adjusted.SizeAdjust)
-	assert.Equal(t, computed.FontSizeAdjust{}, resolvedOn(t, Element{}, "font-size-adjust: none").SizeAdjust)
+	assert.Equal(t, computed.FontSizeAdjust{}, resolvedOn(t, cascade.Element{}, "font-size-adjust: none").SizeAdjust)
 
-	across := resolvedOn(t, Element{}, "text-emphasis-style: open")
+	across := resolvedOn(t, cascade.Element{}, "text-emphasis-style: open")
 	assert.Equal(t, "open circle", across.EmphasisStyle, "circle in horizontal text")
-	down := resolvedOn(t, Element{}, "text-emphasis-style: open; writing-mode: vertical-rl")
+	down := resolvedOn(t, cascade.Element{}, "text-emphasis-style: open; writing-mode: vertical-rl")
 	assert.Equal(t, "open sesame", down.EmphasisStyle, "sesame in vertical text")
 
-	rtl := resolvedOn(t, Element{}, "float: Inline-Start; clear: inline-end; direction: rtl")
+	rtl := resolvedOn(t, cascade.Element{}, "float: Inline-Start; clear: inline-end; direction: rtl")
 	assert.Equal(t, computed.FloatRight, rtl.Float, "inline-start in rtl is the right")
 	assert.Equal(t, computed.ClearLeft, rtl.Clear)
 }
@@ -64,7 +65,7 @@ func TestPlacingTheSecondBatchOfTheElementComputesAsReadingDoes(t *testing.T) {
 	decls := `direction: rtl; font-size: 20px; order: calc(1 + 1); orphans: 2; column-count: calc(0.4 * 2);
 hyphenate-limit-lines: 3; grid-column-start: span 2; grid-row-end: side 3; opacity: 2; outline-width: medium;
 baseline-shift: 1em; font-size-adjust: 0.6; text-emphasis-style: open; float: inline-start; clear: inline-end`
-	placed := resolvedOn(t, Element{}, decls)
+	placed := resolvedOn(t, cascade.Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {
@@ -73,7 +74,7 @@ baseline-shift: 1em; font-size-adjust: 0.6; text-emphasis-style: open; float: in
 	}
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)

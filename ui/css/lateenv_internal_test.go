@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/media"
@@ -92,7 +93,7 @@ func TestATitleBarWidthFollowsTheWindowsTitleBar(t *testing.T) {
 	settled := countingWidth(t, sh)
 	bars := []*dom.Node{el(dom.Div, "a", "bar"), el(dom.Div, "b", "bar")}
 	root := page(bars...)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 
 	tr.Compute(root, []*Sheet{sh})
 	assert.Equal(t, computed.Auto, styleOf(bars[0]).Size.Width.Kind, "no title bar yet")

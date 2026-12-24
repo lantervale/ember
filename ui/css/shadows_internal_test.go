@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/values"
@@ -27,12 +28,12 @@ func TestAShadowListIsReadThenResolvedOnTheElement(t *testing.T) {
 	_, ok = readShadows(nil)
 	assert.False(t, ok, "a value of nothing")
 
-	style := resolvedOn(t, Element{}, "color: #123; font-size: 10px; text-shadow: 1em 2px")
+	style := resolvedOn(t, cascade.Element{}, "color: #123; font-size: 10px; text-shadow: 1em 2px")
 	require.Len(t, style.TextShadows, 1)
 	want := computed.Shadow{X: 10, Y: 2, Color: hex("#123"), CurrentColor: true}
 	assert.Equal(t, want, style.TextShadows[0], "1em of 10px, the element's colour")
 
-	mixed := resolvedOn(t, Element{}, "color: #123; box-shadow: 1px 1px color-mix(in srgb, currentcolor, currentcolor)")
+	mixed := resolvedOn(t, cascade.Element{}, "color: #123; box-shadow: 1px 1px color-mix(in srgb, currentcolor, currentcolor)")
 	require.Len(t, mixed.Shadows, 1)
 	assert.InDelta(t, hex("#123").B, mixed.Shadows[0].Color.B, 1e-3, "mixed from the element's colour, not its parent's")
 }
@@ -57,7 +58,7 @@ func TestPlacingAShadowListComputesAsReadingDoes(t *testing.T) {
 
 	decls := `color: #abc; font-size: 20px; color-scheme: dark;
 text-shadow: 0.5em 1px 2px, 1px 1px light-dark(#100, #200); box-shadow: inset 0 0 1em 2px CanvasText, 1px 2px red`
-	placed := resolvedOn(t, Element{}, decls)
+	placed := resolvedOn(t, cascade.Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {
@@ -66,7 +67,7 @@ text-shadow: 0.5em 1px 2px, 1px 1px light-dark(#100, #200); box-shadow: inset 0 
 	}
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)
@@ -96,7 +97,7 @@ func TestAShadowKeepsTheCurrentColorMarkInsideLightDark(t *testing.T) {
 		"text-shadow: 1px 1px light-dark(currentcolor, red)",
 		"box-shadow: 1px 1px currentcolor",
 	} {
-		c := resolvedOn(t, Element{}, decls)
+		c := resolvedOn(t, cascade.Element{}, decls)
 		shadows := c.TextShadows
 		if len(shadows) == 0 {
 			shadows = c.Shadows
@@ -104,7 +105,7 @@ func TestAShadowKeepsTheCurrentColorMarkInsideLightDark(t *testing.T) {
 		require.Len(t, shadows, 1, decls)
 		assert.True(t, shadows[0].CurrentColor, decls)
 	}
-	plain := resolvedOn(t, Element{}, "box-shadow: 1px 1px light-dark(red, currentcolor)")
+	plain := resolvedOn(t, cascade.Element{}, "box-shadow: 1px 1px light-dark(red, currentcolor)")
 	require.Len(t, plain.Shadows, 1)
 	assert.False(t, plain.Shadows[0].CurrentColor, "the light side is red")
 }

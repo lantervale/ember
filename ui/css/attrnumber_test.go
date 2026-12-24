@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -16,7 +17,7 @@ func TestAttrReadsANumberAsOne(t *testing.T) {
 	a.SetAttr("data-w", "10")
 	b.SetAttr("data-w", "10px")
 	c.SetAttr("data-w", "3")
-	Compute(page(a, b, c), []*Sheet{s})
+	cascade.Compute(page(a, b, c), []*Sheet{s})
 
 	assert.Equal(t, float32(10), styleOf(a).Font.Weight, "a number")
 	assert.Equal(t, float32(300), styleOf(b).Font.Weight, "a length is no number: the fallback")

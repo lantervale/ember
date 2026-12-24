@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
@@ -54,7 +55,7 @@ span { --w: nonsense; }`)
 	d := el(dom.Div, "")
 	sp := el(dom.Span, "")
 	root := page(d, sp)
-	Compute(root, []*Sheet{s})
+	cascade.Compute(root, []*Sheet{s})
 	body := root.Children()[0]
 	for n, want := range map[*dom.Node]map[string]string{
 		body: {"--w": "21px", "--c": "rgb(0, 0, 255) rgb(0, 255, 0)"},
@@ -100,7 +101,7 @@ func TestRegisteredValuesInterpolate(t *testing.T) {
 }
 
 func TestDefinePropertyRefusesTwiceAndInvalid(t *testing.T) {
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	def := PropertyDefinition{Name: "--a", Syntax: "<number>", Initial: "1"}
 	if err := DefineProperty(tr, def); err != nil {
 		t.Fatal(err)

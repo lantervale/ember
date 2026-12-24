@@ -22,7 +22,7 @@ type PreparedSheet struct {
 // goroutine. Its options are AddSheet's; AsBrowser reads it as a
 // Document under BrowserSheets does, and a Document whose setting
 // differs reads the text again when it takes the sheet.
-func PrepareSheet(text string, opts ...SheetOption) *PreparedSheet {
+func prepareSheet(text string, opts ...SheetOption) *PreparedSheet {
 	var src sheetSource
 	for _, o := range opts {
 		o(&src)
@@ -56,20 +56,20 @@ func (p *PreparedSheet) fits(d *Document) bool {
 
 // AddPrepared adds a prepared stylesheet to the Document after those it
 // has, as AddSheet adds a text.
-func (d *Document) AddPrepared(p *PreparedSheet) *Sheet {
-	return d.InsertPrepared(nil, p)
+func (d *Document) addPrepared(p *PreparedSheet) *Sheet {
+	return d.insertPrepared(nil, p)
 }
 
 // InsertPrepared adds a prepared stylesheet before the Document's sheet
 // before, as InsertSheet adds a text: nothing is parsed, unless the
 // sheet was prepared for another setting of BrowserSheets than the
 // Document's.
-func (d *Document) InsertPrepared(before *Sheet, p *PreparedSheet) *Sheet {
+func (d *Document) insertPrepared(before *Sheet, p *PreparedSheet) *Sheet {
 	s := &Sheet{doc: d, name: sheetName, from: p.src.from, media: p.src.media, encoding: p.src.encoding}
 	if p.fits(d) {
 		s.take(p.whole, p.warns, p.text)
 	} else {
-		s.Replace(p.text)
+		s.replace(p.text)
 	}
 	d.insert(before, s)
 
@@ -78,8 +78,8 @@ func (d *Document) InsertPrepared(before *Sheet, p *PreparedSheet) *Sheet {
 
 // CSSPrepared gives the Document a prepared stylesheet as CSS gives it
 // a text: parsed already, where the text arrived.
-func CSSPrepared(p *PreparedSheet) DocumentOption {
+func sheetPrepared(p *PreparedSheet) DocumentOption {
 	return later(func(d *Document) {
-		d.AddPrepared(p)
+		d.addPrepared(p)
 	})
 }

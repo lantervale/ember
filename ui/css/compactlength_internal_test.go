@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -73,7 +74,7 @@ func TestACommonLengthIsResolvedOnTheElement(t *testing.T) {
 	for _, declaration := range commonLengths {
 		want, held := resolved[declaration]
 		require.True(t, held, declaration)
-		style := resolvedOn(t, Element{Root: 16}, "font-size: 10px; "+declaration)
+		style := resolvedOn(t, cascade.Element{Root: 16}, "font-size: 10px; "+declaration)
 
 		assert.Equal(t, want, style.Size.Width, declaration)
 	}

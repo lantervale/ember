@@ -310,7 +310,7 @@ func (d *Document) ScrollingViewport() bool { return d.scrollingViewport }
 // Stylesheet adds the CSS file name in fsys, after those added before.
 // Its @font-face files are read from fsys too. What it gets wrong is in
 // Warnings.
-func Stylesheet(fsys fs.FS, name string) DocumentOption {
+func sheetFile(fsys fs.FS, name string) DocumentOption {
 	return later(func(d *Document) {
 		data, err := fs.ReadFile(fsys, name)
 		if err != nil {
@@ -373,7 +373,7 @@ func Images(fsys fs.FS) DocumentOption {
 // after the sheets before it. Its @font-face rules have no files to read:
 // they are fetched with FetchFonts, and warnings without it. A sheet
 // fetched from elsewhere says where with From.
-func CSS(text string, opts ...SheetOption) DocumentOption {
+func sheetText(text string, opts ...SheetOption) DocumentOption {
 	var src sheetSource
 	for _, o := range opts {
 		o(&src)

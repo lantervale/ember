@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -101,7 +102,7 @@ func attributedWidths(t *testing.T, sheet string, attrs map[string]string) map[s
 		divs[id] = d
 		kids = append(kids, d)
 	}
-	Compute(page(kids...), []*Sheet{sh})
+	cascade.Compute(page(kids...), []*Sheet{sh})
 
 	widths := map[string]computed.Length{}
 	for id, d := range divs {
@@ -139,7 +140,7 @@ func TestAnAttributeWidthIsTheElementsOwn(t *testing.T) {
 	a.SetAttr("data-w", "10")
 	b.SetAttr("data-w", "20")
 	root := page(a, b)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 
 	tr.Compute(root, []*Sheet{sh})
 	assert.Equal(t, float32(10), styleOf(a).Size.Width.Px)

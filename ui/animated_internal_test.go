@@ -43,7 +43,7 @@ func grey(img image.Image) uint8 {
 func TestAnAnimatedPictureMovesWithTheClockForEveryElementShowingIt(t *testing.T) {
 	files := fstest.MapFS{"walk.flip": {Data: []byte("FLIP\x10\x20\x30")}}
 	d := NewDocument(Images(files))
-	a, b := Img(Attr("src", "walk.flip")), Div(Style("background-image: url(walk.flip); width: 8px; height: 8px"))
+	a, b := Img(Attr("src", "walk.flip")), Div(styleText("background-image: url(walk.flip); width: 8px; height: 8px"))
 	d.Body().Append(a, b)
 	d.Layout(geom.V2(200, 100))
 	assert.Equal(t, geom.V2(4, 2), geom.V2(a.Box().W, a.Box().H), "sized by its frames")

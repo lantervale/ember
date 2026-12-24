@@ -51,11 +51,11 @@ func drawing(w *world.World, win *platform.Window) [][]draw.Vertex {
 // settles.
 func coveredFrame(t testing.TB, css string) (*Document, *Document, *platform.Window, *world.World) {
 	t.Helper()
-	child := NewDocument(CSS(`body { margin: 0; background: #def; } p { margin: 4px; }`))
+	child := NewDocument(sheetText(`body { margin: 0; background: #def; } p { margin: 4px; }`))
 	for i := range 3 {
 		child.Body().Append(P(Text(fmt.Sprintf("line %d of the frame", i))))
 	}
-	outer := NewDocument(CSS(`iframe { width: 300px; height: 120px; border: 0; }
+	outer := NewDocument(sheetText(`iframe { width: 300px; height: 120px; border: 0; }
 .over { position: absolute; left: 20px; top: 20px; width: 60px; height: 40px; background: red; }` + css))
 	outer.Body().Append(P(Text("before")), Iframe(child), Div(Class("over")), P(Text("after")))
 	win := platform.NewWindow(platform.Size(400, 300))

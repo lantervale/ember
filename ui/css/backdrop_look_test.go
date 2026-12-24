@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -16,7 +17,7 @@ import (
 func TestTheBrowsersBackdropCoversTheViewport(t *testing.T) {
 	d := modal("d")
 	root := page(d)
-	Compute(root, nil)
+	cascade.Compute(root, nil)
 
 	bd := backdropOf(d)
 	require.NotNil(t, bd)
@@ -36,7 +37,7 @@ func TestAnOpenPopoversBackdropIsClear(t *testing.T) {
 	d.SetAttr("popover", "")
 	d.SetState(dom.PopoverOpen, true)
 	root := page(d)
-	Compute(root, nil)
+	cascade.Compute(root, nil)
 
 	bd := backdropOf(d)
 	require.NotNil(t, bd, "an open popover has a backdrop")

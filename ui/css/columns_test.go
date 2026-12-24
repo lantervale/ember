@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -11,7 +12,7 @@ import (
 func columnsOf(t *testing.T, decls string) *computed.Computed {
 	t.Helper()
 	d := el(dom.Div, "d")
-	Compute(page(d), []*Sheet{sheet(t, "#d { font-size: 10px; color: #f00; "+decls+" }")})
+	cascade.Compute(page(d), []*Sheet{sheet(t, "#d { font-size: 10px; color: #f00; "+decls+" }")})
 	return styleOf(d)
 }
 
@@ -59,7 +60,7 @@ func TestColumnsShorthand(t *testing.T) {
 
 func TestColumnSpan(t *testing.T) {
 	d, c := el(dom.Div, "d"), el(dom.P, "c")
-	Compute(page(with(d, c)), []*Sheet{sheet(t, "#d { column-span: all }")})
+	cascade.Compute(page(with(d, c)), []*Sheet{sheet(t, "#d { column-span: all }")})
 	if !styleOf(d).ColumnSpanAll {
 		t.Error("column-span: all spans the columns")
 	}
@@ -91,7 +92,7 @@ func TestColumnRule(t *testing.T) {
 
 func TestBreakProperties(t *testing.T) {
 	p, c := el(dom.Div, "p"), el(dom.P, "c")
-	Compute(page(with(p, c)), []*Sheet{sheet(t, `
+	cascade.Compute(page(with(p, c)), []*Sheet{sheet(t, `
 #p { orphans: 3; widows: 4; break-inside: avoid; break-before: column; break-after: avoid-column; }
 `)})
 	s := styleOf(p)
@@ -104,7 +105,7 @@ func TestBreakProperties(t *testing.T) {
 			k.Orphans, k.Widows, k.BreakInsideAvoid, k.BreakBefore)
 	}
 	d := el(dom.Div, "d")
-	Compute(page(d), []*Sheet{sheet(t, "#d { page-break-inside: avoid; column-span: none; }")})
+	cascade.Compute(page(d), []*Sheet{sheet(t, "#d { page-break-inside: avoid; column-span: none; }")})
 	if s = styleOf(d); !s.BreakInsideAvoid || s.Orphans != 2 || s.Widows != 2 {
 		t.Errorf("page-break-inside is break-inside; orphans and widows are 2: %v %d %d",
 			s.BreakInsideAvoid, s.Orphans, s.Widows)

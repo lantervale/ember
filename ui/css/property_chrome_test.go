@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
@@ -115,7 +116,7 @@ func TestRegisteredPropertiesTransitionAsInChrome(t *testing.T) {
 			d := ui.NewDocument()
 			embercss.AddSheet(d, src)
 			d.Body().Append(ui.Div(ui.Class("a", "e")), ui.Div(ui.Class("a", "f")))
-			tr := css.NewTransitions()
+			tr := cascade.NewTransitions()
 			tr.Compute(d.HTML(), d.Sheets())
 			script := fmt.Sprintf(`els.forEach(e => getComputedStyle(e).color);
 document.querySelectorAll(".a").forEach(e => e.classList.add("on"));
@@ -156,7 +157,7 @@ func TestCustomPropertiesAnimateAsInChrome(t *testing.T) {
 			d := ui.NewDocument()
 			embercss.AddSheet(d, src)
 			d.Body().Append(ui.Div(ui.Class("g"), ui.Span(ui.Text("x"))))
-			tr := css.NewTransitions()
+			tr := cascade.NewTransitions()
 			tr.Compute(d.HTML(), d.Sheets())
 			script := fmt.Sprintf(`document.getAnimations().forEach(a => { a.pause(); a.currentTime = %v; });`, at*1000)
 			then := func() {

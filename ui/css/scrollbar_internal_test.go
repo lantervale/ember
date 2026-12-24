@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -25,7 +26,7 @@ func TestAStyledScrollbarTakesItsPartsAndThicknesses(t *testing.T) {
 	if len(warns) > 0 {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
-	Compute(page(styled, plain, hidden, colored, clipped), []*Sheet{s})
+	cascade.Compute(page(styled, plain, hidden, colored, clipped), []*Sheet{s})
 	c := styleOf(styled)
 	if c.ScrollbarWidth != 12 || c.ScrollbarHeight != 8 || c.Scrollbar == nil {
 		t.Fatalf("styled: gutters %v×%v, parts %v", c.ScrollbarWidth, c.ScrollbarHeight, c.Scrollbar)
@@ -78,7 +79,7 @@ func TestAStableGutterIsKeptWhereTheBoxClips(t *testing.T) {
 	if len(warns) > 0 {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
-	Compute(page(auto, hidden, visible), []*Sheet{s})
+	cascade.Compute(page(auto, hidden, visible), []*Sheet{s})
 	for n, want := range map[*dom.Node]float32{auto: systemGutter, hidden: systemGutter, visible: 0} {
 		if c := styleOf(n); !c.GutterStable || c.ScrollbarWidth != want {
 			t.Errorf("%s: stable %v, gutter %v, want %v", nameOf(n), c.GutterStable, c.ScrollbarWidth, want)
@@ -93,7 +94,7 @@ func TestBothEdgesKeepAGutterAtEachEdge(t *testing.T) {
 	if len(warns) > 0 {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
-	Compute(page(one, both), []*Sheet{s})
+	cascade.Compute(page(one, both), []*Sheet{s})
 	if c := styleOf(one); !c.GutterStable || c.GutterBothEdges {
 		t.Errorf("stable: stable %v, both edges %v", c.GutterStable, c.GutterBothEdges)
 	}
@@ -111,7 +112,7 @@ func TestAColouredScrollbarIsAnOverlayOne(t *testing.T) {
 	if len(warns) > 0 {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
-	Compute(page(plain, coloured, styled), []*Sheet{s})
+	cascade.Compute(page(plain, coloured, styled), []*Sheet{s})
 	if c := styleOf(plain); c.ScrollbarOverlay || c.ScrollbarWidth != systemGutter {
 		t.Errorf("plain: overlay %v, gutter %v", c.ScrollbarOverlay, c.ScrollbarWidth)
 	}

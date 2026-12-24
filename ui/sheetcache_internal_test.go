@@ -9,10 +9,10 @@ import (
 
 func TestASheetReadTwiceIsParsedOnceByAnyDocument(t *testing.T) {
 	text := `.box { width: 200px; }`
-	first := PrepareSheet(text, AsBrowser())
-	second := PrepareSheet(text, AsBrowser())
+	first := prepareSheet(text, AsBrowser())
+	second := prepareSheet(text, AsBrowser())
 	d := NewDocument(BrowserSheets())
-	s := d.AddSheet(text)
+	s := d.addSheet(text)
 
 	if first.whole != second.whole {
 		t.Error("two sheets prepared from one text are two parses")
@@ -20,8 +20,8 @@ func TestASheetReadTwiceIsParsedOnceByAnyDocument(t *testing.T) {
 	if s.whole != first.whole {
 		t.Error("a Document adding the text parses it again")
 	}
-	plain := PrepareSheet(text)
-	elsewhere := PrepareSheet(text, AsBrowser(), From("https://a.test/x.css"))
+	plain := prepareSheet(text)
+	elsewhere := prepareSheet(text, AsBrowser(), From("https://a.test/x.css"))
 	if plain.whole == first.whole || elsewhere.whole == first.whole {
 		t.Error("a sheet read another way, or from another address, is another parse")
 	}

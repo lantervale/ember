@@ -3,6 +3,7 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -43,7 +44,7 @@ func TestClipIsInheritedOnlyByInherit(t *testing.T) {
 	} {
 		parent, child := el(dom.Div, "p"), el(dom.Div, "c")
 		parent.Append(child)
-		Compute(page(parent), []*Sheet{sheet(t, decls)})
+		cascade.Compute(page(parent), []*Sheet{sheet(t, decls)})
 		if got := ClipCSS(styleOf(child).Clip); got != want {
 			t.Errorf("%s: %s, want %s", decls, got, want)
 		}
