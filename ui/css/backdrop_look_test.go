@@ -1,4 +1,4 @@
-package css //nolint:testpackage // reads the engine's styles off dom with the package's test helpers
+package css //nolint:testpackage // reads the styles off dom with the package's test helpers
 
 import (
 	"testing"
@@ -11,7 +11,7 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 )
 
-// The engine's look of a backdrop: what the top layer gives one without a sheet.
+// What the default look gives a backdrop, no other sheet written.
 
 func TestTheBrowsersBackdropCoversTheViewport(t *testing.T) {
 	d := modal("d")

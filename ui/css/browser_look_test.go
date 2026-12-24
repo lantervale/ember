@@ -14,8 +14,7 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// The engine's part of a browser's sheets: what BrowserSheets changes in the
-// default look, read off the computed styles.
+// What BrowserSheets changes in the default look, read off the computed styles.
 
 func TestABrowsersSheetsStartFromContentBoxWidths(t *testing.T) {
 	kinds := map[string]*dom.Node{}
