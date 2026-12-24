@@ -10,10 +10,12 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/lantervale/ember/world"
 )
 
@@ -677,4 +679,21 @@ func TestTheCopiedStyleFoldsTheCascadesOrderAndLeavesCustomPropertiesOut(t *test
 	assert.NotContains(t, got, "color: blue")
 	assert.NotContains(t, got, "--x")
 	assert.Contains(t, got, `margin: 1px 2px;`, "the sides folded back")
+}
+
+// A declaration written in Go on the element is copied with its text beside
+// the style attribute's, both blocks of the element's own; the one written
+// last wins on a property both give (decision 0299).
+func TestTheCopiedStyleWritesADeclarationWrittenInGoBesideTheAttributes(t *testing.T) {
+	hot := ui.Span(ui.Class("hot"), ui.Style("margin: 1px 2px; color: red"), ui.Text("hot"))
+	rules.SetStyled(hot, style.PaddingLeft(style.Px(3)), style.MarginLeft(style.Px(4)))
+	p := ui.P(ui.Text("a "), hot, ui.Text(" z"))
+	l := selectableDoc(t, "", p)
+	require.True(t, l.doc.SelectContents(p))
+
+	got := l.doc.SelectionHTML()
+
+	assert.Contains(t, got, `padding-left: 3px;`, "written in Go")
+	assert.Contains(t, got, `color: red;`, "written in the attribute")
+	assert.Contains(t, got, `margin: 1px 2px 1px 4px;`, "the typed left side, written last, over the attribute's")
 }
