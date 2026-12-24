@@ -6,14 +6,6 @@ import (
 	"github.com/lantervale/ember/ui/internal/computed"
 )
 
-// specifiedBorderStyle is a border-*-style as declared: the style, and
-// whether its word was hidden, which draws as none but wins where a table
-// collapses its borders.
-type specifiedBorderStyle struct {
-	Style  computed.BorderStyle
-	Hidden bool
-}
-
 // readBorderStyle reads a border-*-style: the style its word names, false for
 // a word that is none.
 func readBorderStyle(c Component) (specifiedBorderStyle, bool) {

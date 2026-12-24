@@ -14,13 +14,6 @@ import (
 // origin with its depth, visibility, z-index and the border spacing. The
 // words of aspect-ratio, contain and the scroll flags are plain.
 
-// specifiedContainerType is container-type as declared: its kind, and whether
-// scroll-state is in it.
-type specifiedContainerType struct {
-	Kind        computed.ContainerType
-	ScrollState bool
-}
-
 // readContainerType reads container-type's words, in any order.
 func readContainerType(v []Component) (specifiedContainerType, bool) {
 	var s specifiedContainerType
@@ -52,14 +45,6 @@ func describedContainerType() describedFlagged[specifiedContainerType, specified
 		},
 		anim: anim{kind: discrete},
 	}
-}
-
-// specifiedIntrinsicSize is one axis of contain-intrinsic-size as declared:
-// auto or not, then none or a length.
-type specifiedIntrinsicSize struct {
-	Auto   bool
-	None   bool
-	Length specifiedLength
 }
 
 // readIntrinsicSize reads auto, then none or a length.
@@ -95,14 +80,6 @@ func (x *ctx) resolveIntrinsicSize(s specifiedIntrinsicSize) computed.IntrinsicS
 	return size
 }
 
-// specifiedClipping is overflow-clip-margin as declared: a visual box, a
-// length, or both.
-type specifiedClipping struct {
-	Box    computed.ClipBox
-	Length specifiedLength
-	Sized  bool
-}
-
 // readClipMargin reads the box and the length of an overflow-clip-margin.
 func readClipMargin(v []Component) (specifiedClipping, bool) {
 	box, length, err := clipMarginParts(v)
@@ -132,13 +109,6 @@ func (x *ctx) resolveClipMargin(s specifiedClipping) computed.ClipMargin {
 	}
 
 	return margin
-}
-
-// specifiedScrollbarColour is scrollbar-color as declared: auto, or the
-// thumb's colour then the track's.
-type specifiedScrollbarColour struct {
-	Coloured     bool
-	Thumb, Track specifiedColour
 }
 
 // computedScrollbarColour is scrollbar-color computed: whether it colours
@@ -198,14 +168,6 @@ func describedScrollbarColour() describedFlagged[specifiedScrollbarColour, compu
 		},
 		anim: anim{kind: discrete},
 	}
-}
-
-// specifiedOrigin is transform-origin as declared: its x and y, an edge
-// word as its percentage, and its z when given.
-type specifiedOrigin struct {
-	X, Y  specifiedLength
-	Z     specifiedLength
-	Depth bool
 }
 
 // computedOrigin is transform-origin computed: the origin and its depth.
@@ -297,11 +259,6 @@ func describedOrigin() describedFlagged[specifiedOrigin, computedOrigin] {
 	}
 }
 
-// specifiedVisibility is visibility as declared: visible, hidden, or collapse.
-type specifiedVisibility struct {
-	Visible, Collapse bool
-}
-
 // readVisibility reads visibility's word.
 func readVisibility(c Component) (specifiedVisibility, bool) {
 	s := specifiedVisibility{Visible: isWord(c, kwVisible), Collapse: isWord(c, kwCollapse)}
@@ -324,12 +281,6 @@ func describedVisibility() describedFlagged[specifiedVisibility, specifiedVisibi
 		},
 		anim: visibility.on(func(c *computed.Computed) *bool { return &c.Visible }),
 	}
-}
-
-// specifiedZIndex is z-index as declared: auto, or a whole number.
-type specifiedZIndex struct {
-	Auto bool
-	N    specifiedWhole
 }
 
 // computedZIndex is z-index computed.
@@ -385,10 +336,6 @@ func describedZIndex() describedFlagged[specifiedZIndex, computedZIndex] {
 		},
 	}
 }
-
-// specifiedBorderSpacing is border-spacing as declared: one length for both axes,
-// or the horizontal then the vertical.
-type specifiedBorderSpacing [2]specifiedLength
 
 // readBorderSpacing reads one or two lengths.
 func readBorderSpacing(v []Component) (specifiedBorderSpacing, bool) {

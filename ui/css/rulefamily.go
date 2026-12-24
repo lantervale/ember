@@ -21,13 +21,6 @@ type specifiedRuleEntry[S any] struct {
 	times  Dim
 }
 
-// specifiedRuleInset is a gap rule's inset as declared: overlap-join, or a
-// length.
-type specifiedRuleInset struct {
-	OverlapJoin bool
-	Length      specifiedLength
-}
-
 // readRuleList reads a gap rule's list, each value by each; false where a
 // value does not read. An entry that is not one value, or a repeat() that
 // does not split, is left out, as the grammar's check never passes one.

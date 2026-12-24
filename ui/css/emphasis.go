@@ -36,12 +36,6 @@ var (
 	errEmphasisPosition = errors.New("expected auto, or over or under, and right or left")
 )
 
-// emphasisMarks are a text-emphasis-style's fill and shape as given, ""
-// for one left out.
-type emphasisMarks struct {
-	Fill, Shape string
-}
-
 // readEmphasisStyle reads filled or open, and a shape, either first.
 func readEmphasisStyle(v []Component) (emphasisMarks, error) {
 	var marks emphasisMarks

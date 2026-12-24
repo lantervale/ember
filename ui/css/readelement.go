@@ -5,20 +5,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/values"
 )
 
 // The longhands of one length-percentage, a keyword or two beside it, that
 // the element works out: read here with nothing of the element, resolved in
 // resolveelement.go.
-
-// specifiedThickness is text-decoration-thickness as declared: from-font,
-// or a length.
-type specifiedThickness struct {
-	FromFont bool
-	Length   specifiedLength
-}
 
 // readThickness reads from-font or a length.
 func readThickness(c Component) (specifiedThickness, bool) {
@@ -28,14 +20,6 @@ func readThickness(c Component) (specifiedThickness, bool) {
 	length, ok := readLength(c)
 
 	return specifiedThickness{Length: length}, ok
-}
-
-// specifiedWidth is a border or stroke width as declared: thin, medium or
-// thick as their pixels, or a length.
-type specifiedWidth struct {
-	Named  bool
-	Pixels float32
-	Length specifiedLength
 }
 
 // readWidth reads a width keyword or a length.
@@ -74,13 +58,6 @@ func readCorner(v []Component) (specifiedCorner, bool) {
 	return corner, ok
 }
 
-// specifiedTabSize is tab-size as declared: a number of spaces, or a length.
-type specifiedTabSize struct {
-	Spaces bool
-	Count  Dim
-	Length specifiedLength
-}
-
 // readTabSize reads a number, math of numbers included, or a length.
 func readTabSize(c Component) (specifiedTabSize, bool) {
 	if d, err := parseDim(c); err == nil && d.Type() == typeNumber {
@@ -103,13 +80,6 @@ func readPosition(v []Component) (specifiedPosition, bool) {
 	return specifiedPosition{X: x, Y: y, Right: p.right, Bottom: p.bot}, okX && okY
 }
 
-// specifiedTolerance is fit-tolerance as declared: normal, infinite, or a
-// length.
-type specifiedTolerance struct {
-	Normal, Infinite bool
-	Length           specifiedLength
-}
-
 // readTolerance reads normal, infinite or a length.
 func readTolerance(c Component) (specifiedTolerance, bool) {
 	switch {
@@ -121,28 +91,6 @@ func readTolerance(c Component) (specifiedTolerance, bool) {
 	length, ok := readLength(c)
 
 	return specifiedTolerance{Length: length}, ok
-}
-
-// lineHeightKind is how line-height is written.
-type lineHeightKind uint8
-
-const (
-	lineHeightNormal lineHeightKind = iota
-	// lineHeightFactor is a number, a multiple of the font size.
-	lineHeightFactor
-	// lineHeightMath is a math function, a number or a length by its type,
-	// worked out on the element.
-	lineHeightMath
-	// lineHeightLength is a length-percentage.
-	lineHeightLength
-)
-
-// specifiedLineHeight is line-height as declared.
-type specifiedLineHeight struct {
-	Kind   lineHeightKind
-	Factor float32
-	Math   Dim
-	Length specifiedLength
 }
 
 // readLineHeight reads normal, a number, a math function or a length.
@@ -169,23 +117,6 @@ func readNumber(c Component) (Dim, bool) {
 	return d, err == nil
 }
 
-// stretchKind is how font-stretch is written.
-type stretchKind uint8
-
-const (
-	// stretchPercent is a keyword's percentage or a percentage.
-	stretchPercent stretchKind = iota
-	// stretchMath is a math function, worked out on the element.
-	stretchMath
-)
-
-// specifiedStretch is font-stretch as declared.
-type specifiedStretch struct {
-	Kind    stretchKind
-	Percent float32
-	Math    Dim
-}
-
 // readStretch reads a math function, a keyword or a percentage; anything
 // else is normal.
 func readStretch(c Component) (specifiedStretch, bool) {
@@ -198,29 +129,6 @@ func readStretch(c Component) (specifiedStretch, bool) {
 	}
 
 	return specifiedStretch{Kind: stretchPercent, Percent: 100}, true
-}
-
-// weightKind is how font-weight is written.
-type weightKind uint8
-
-const (
-	// weightNumber is a number, rounded.
-	weightNumber weightKind = iota
-	weightNormal
-	weightBold
-	// weightBolder and weightLighter step from the parent's weight.
-	weightBolder
-	weightLighter
-	// weightMath is a math function, worked out on the element and
-	// clamped to 1–1000.
-	weightMath
-)
-
-// specifiedWeight is font-weight as declared.
-type specifiedWeight struct {
-	Kind   weightKind
-	Number float32
-	Math   Dim
 }
 
 // readWeight reads a keyword, a math function or a number.
@@ -242,14 +150,6 @@ func readWeight(c Component) (specifiedWeight, bool) {
 	return specifiedWeight{Number: float32(math.Round(c.Num))}, true
 }
 
-// specifiedWhole is an integer as declared: the number written, or math
-// worked out on the element; each longhand rounds it its own way.
-type specifiedWhole struct {
-	Plain bool
-	Num   float64
-	Math  Dim
-}
-
 // readWhole reads a number or math of numbers.
 func readWhole(c Component) (specifiedWhole, bool) {
 	if c.Kind == Number {
@@ -258,12 +158,6 @@ func readWhole(c Component) (specifiedWhole, bool) {
 	d, err := parseDim(c)
 
 	return specifiedWhole{Math: d}, err == nil
-}
-
-// specifiedCount is column-count as declared: auto, or a whole number.
-type specifiedCount struct {
-	Auto  bool
-	Whole specifiedWhole
 }
 
 // readCount reads auto or a whole number.
@@ -276,13 +170,6 @@ func readCount(c Component) (specifiedCount, bool) {
 	return specifiedCount{Whole: whole}, ok
 }
 
-// specifiedLines is hyphenate-limit-lines as declared: no-limit, or a
-// whole number.
-type specifiedLines struct {
-	NoLimit bool
-	Whole   specifiedWhole
-}
-
 // readLines reads no-limit or a whole number.
 func readLines(c Component) (specifiedLines, bool) {
 	if isWord(c, kwNoLimit) {
@@ -291,15 +178,6 @@ func readLines(c Component) (specifiedLines, bool) {
 	whole, ok := readWhole(c)
 
 	return specifiedLines{Whole: whole}, ok
-}
-
-// specifiedGridLine is a grid line as declared: auto, a span, a name, a
-// whole number, in any mix.
-type specifiedGridLine struct {
-	Span     bool
-	Name     string
-	Numbered bool
-	N        specifiedWhole
 }
 
 // readGridLine reads a grid line's words and number.
@@ -329,12 +207,6 @@ func readGridLine(v []Component) (specifiedGridLine, bool) {
 	return g, true
 }
 
-// specifiedBaselineShift is baseline-shift as declared: a word, or a length.
-type specifiedBaselineShift struct {
-	Word   string
-	Length specifiedLength
-}
-
 // readBaselineShift reads a word or a length.
 func readBaselineShift(c Component) (specifiedBaselineShift, bool) {
 	if c.Kind == Ident {
@@ -343,15 +215,6 @@ func readBaselineShift(c Component) (specifiedBaselineShift, bool) {
 	length, ok := readLength(c)
 
 	return specifiedBaselineShift{Length: length}, ok
-}
-
-// specifiedSizeAdjust is font-size-adjust as declared: none, or a metric
-// and from-font or a number.
-type specifiedSizeAdjust struct {
-	None     bool
-	Metric   computed.FontMetric
-	FromFont bool
-	Value    Dim
 }
 
 // readSizeAdjust reads none, or an optional metric then from-font or a
@@ -379,15 +242,6 @@ func readSizeAdjust(v []Component) (specifiedSizeAdjust, bool) {
 	return s, ok
 }
 
-// specifiedEmphasis is text-emphasis-style as declared: a string, none,
-// or marks, filled or open and a shape.
-type specifiedEmphasis struct {
-	Text   string
-	Quoted bool
-	None   bool
-	Marks  emphasisMarks
-}
-
 // readEmphasis reads a string, none or the marks.
 func readEmphasis(v []Component) (specifiedEmphasis, bool) {
 	if len(v) == 0 {
@@ -407,14 +261,6 @@ func readEmphasis(v []Component) (specifiedEmphasis, bool) {
 // readWord reads a keyword as its lowercase text.
 func readWord(c Component) (string, bool) {
 	return strings.ToLower(c.Text), true
-}
-
-// specifiedHyphenChars is hyphenate-limit-chars as declared: one to three
-// limits, each auto or a whole number.
-type specifiedHyphenChars struct {
-	Count  int
-	Auto   [3]bool
-	Limits [3]specifiedWhole
 }
 
 // readHyphenChars reads one to three limits.
@@ -437,28 +283,6 @@ func readHyphenChars(v []Component) (specifiedHyphenChars, bool) {
 	}
 
 	return chars, true
-}
-
-// fontSizeKind is how font-size was declared.
-type fontSizeKind uint8
-
-const (
-	// fontSizeLength is a length-percentage.
-	fontSizeLength fontSizeKind = iota
-	// fontSizeKeyword is one of the eight absolute-size keywords.
-	fontSizeKeyword
-	fontSizeSmaller
-	fontSizeLarger
-)
-
-// specifiedFontSize is font-size as declared: a keyword of the table,
-// smaller or larger, or a length-percentage, absolute when its unit is
-// not the font's own.
-type specifiedFontSize struct {
-	Kind         fontSizeKind
-	Keyword      int8
-	Length       specifiedLength
-	AbsoluteUnit bool
 }
 
 // readFontSize reads a keyword, smaller, larger or a length-percentage.
