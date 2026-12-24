@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/internal/agent"
 )
 
@@ -92,12 +93,17 @@ func agentSheet(runs ...[]agent.Part) *Sheet {
 	return sheet
 }
 
+// agentPart is the sheet of part alone, its rules in its @media.
 func agentPart(part agent.Part) (*Sheet, []Warning) {
-	if part.Text != "" {
-		return Parse(agentName, part.Text)
+	sheet, warns := SheetOf(agentName, part.Rules...)
+	if part.Media != nil {
+		sheet.Media = append(sheet.Media, part.Media)
+		for i := range sheet.Rules {
+			sheet.Rules[i].Media = []int{0}
+		}
 	}
 
-	return SheetOf(agentName, part.Rules...)
+	return sheet, warns
 }
 
 // appendRules puts the style rules of read after those of sheet, in the @media
@@ -127,14 +133,25 @@ func BrowserDefault() string { return agentText(agent.BrowserDefault()) }
 func agentText(runs ...[]agent.Part) string {
 	var b strings.Builder
 	for _, part := range slices.Concat(runs...) {
-		b.WriteString(part.Text)
-		for _, r := range part.Rules {
-			text, err := RuleText(r)
-			if err != nil {
-				panic(fmt.Sprint("css: the user-agent sheet: ", err))
-			}
-			b.WriteString(text + "\n")
+		text := rulesText(part.Rules)
+		if part.Media != nil {
+			text = "@media " + part.Media.Written() + " {\n" + text + "}\n"
 		}
+		b.WriteString(text)
+	}
+
+	return b.String()
+}
+
+// rulesText is rules as CSS, each on a line of its own.
+func rulesText(all []rules.Rule) string {
+	var b strings.Builder
+	for _, r := range all {
+		text, err := RuleText(r)
+		if err != nil {
+			panic(fmt.Sprint("css: the user-agent sheet: ", err))
+		}
+		b.WriteString(text + "\n")
 	}
 
 	return b.String()

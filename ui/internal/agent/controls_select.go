@@ -20,12 +20,12 @@ func selects() []rule {
 			style.BackgroundImage(style.Picture(selectArrowAddress)),
 			style.BackgroundRepeat(style.NoRepeat),
 			style.BackgroundPosition(style.FromEnd(style.Px(6)), style.Centered),
-		).while(nativeLook),
+		).while(style.NativeLook),
 		given(choice.Dir(selector.RTL),
 			style.PaddingRight(style.Px(2)),
 			style.PaddingLeft(style.Px(20)),
 			style.BackgroundPosition(style.FromStart(style.Px(6)), style.Centered),
-		).while(nativeLook),
+		).while(style.NativeLook),
 		givenEach(subjects(choice, choice.Dir(selector.RTL)),
 			style.Display(style.DisplayInlineFlex),
 			style.BoxSizing(style.BorderBox),
@@ -50,7 +50,7 @@ func selects() []rule {
 			inherited("font-variant-position"),
 			inherited("font-feature-settings"),
 			inherited("font-kerning"),
-		).while(baseSelectLook),
+		).while(style.BaseSelectLook),
 	}
 }
 
@@ -77,7 +77,7 @@ func listBoxes() []rule {
 			style.OverflowX(style.OverflowHidden),
 			style.OverflowY(style.OverflowScroll),
 			style.VerticalAlign(style.VerticalTextBottom),
-		).while(nativeLook),
+		).while(style.NativeLook),
 		givenEach(subjects(listBox.Descendant(option), listBox.Descendant(group)),
 			lineHeight(values.LineHeight{}),
 		),
@@ -103,22 +103,22 @@ func listBoxes() []rule {
 			rules.Important(style.BackgroundColor(lightDark(style.Hex("#dcdcdc"), style.RGBA(59, 59, 59, 0.3)))),
 			rules.Important(style.Color(lightDark(style.Hex("#000"), style.Hex("#3b3b3b")))),
 		),
-		onEach(
+		givenEach(
 			subjects(
 				listBox.Descendant(option.Checked()),
 				listBox.Focus().Descendant(option.Checked()),
 			),
-			"background-color: Highlight !important",
-			"color: HighlightText !important",
-		).inMedia("(forced-colors: active)"),
-		onEach(
+			rules.Important(style.BackgroundColor(system("highlight"))),
+			rules.Important(style.Color(system("highlighttext"))),
+		).inMedia(forcedColors),
+		givenEach(
 			subjects(
 				listBox.Descendant(option.Checked().Disabled()),
 				listBox.Disabled().Descendant(option.Checked()),
 				listBox.Focus().Descendant(option.Checked().Disabled()),
 			),
-			"background-color: GrayText !important",
-			"color: Canvas !important",
-		).inMedia("(forced-colors: active)"),
+			rules.Important(style.BackgroundColor(system("graytext"))),
+			rules.Important(style.Color(system("canvas"))),
+		).inMedia(forcedColors),
 	}
 }
