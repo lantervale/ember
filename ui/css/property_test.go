@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -26,10 +28,16 @@ func TestAnInvalidPropertyRuleIsDropped(t *testing.T) {
 	}
 }
 
+// holdsForMedium says which media query lists hold for m, asked as a sheet's
+// @media rule is.
+func holdsForMedium(m Media) func(*conditions.List) bool {
+	return func(l *conditions.List) bool { return (MediaQueries{list: l}).Hold(m) }
+}
+
 func TestTheLastPropertyRuleOfANameWins(t *testing.T) {
 	s := sheet(t, `@property --a { syntax: "<length>"; inherits: false; initial-value: 1px; }
 @property --a { syntax: "<number>"; inherits: true; initial-value: 2; }`)
-	g := newRegistry([]*Sheet{s}, nil, holdsFor(Media{}))
+	g := newRegistry([]*Sheet{s}, nil, holdsForMedium(Media{}))
 	if r := g.get("--a"); r == nil || r.initial != "2" || !r.inherits {
 		t.Fatalf("--a registered as %+v, want the second rule", r)
 	}
@@ -85,7 +93,7 @@ func TestRegisteredValuesInterpolate(t *testing.T) {
 			t.Fatal(err)
 		}
 		g := &registry{props: map[string]*registration{r.name: r}}
-		got, _ := g.motion(r.name)(c.a, c.b, 0.25, initialStyle0, initialStyle0)
+		got, _ := g.motion(r.name)(c.a, c.b, 0.25, computed.Blank(), computed.Blank())
 		if got != c.want {
 			t.Errorf("%s from %s to %s at 25%% = %q, want %q", c.syntax, c.a, c.b, got, c.want)
 		}

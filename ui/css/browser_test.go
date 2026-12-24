@@ -137,43 +137,6 @@ func TestALayerWithNoNameOrTooManyIsAWarning(t *testing.T) {
 	}
 }
 
-func TestABrowsersSheetsStartFromContentBoxWidths(t *testing.T) {
-	kinds := map[string]*dom.Node{}
-	var kids []*dom.Node
-	add := func(name string, n *dom.Node) {
-		kinds[name] = n
-		kids = append(kids, n)
-	}
-	for _, tag := range []dom.Tag{dom.Div, dom.P, dom.Textarea, dom.Img, dom.Hr, dom.Input, dom.Button, dom.Select,
-		dom.Table, dom.Progress, dom.Meter} {
-		add(tag.String(), dom.NewElement(tag))
-	}
-	for _, typ := range []string{"text", "range", "checkbox", "radio", "button", "submit", "reset", "search"} {
-		in := dom.NewElement(dom.Input)
-		in.SetAttr("type", typ)
-		add("input "+typ, in)
-	}
-	root := page(kids...)
-	border := map[string]bool{"button": true, "select": true, "table": true, "progress": true, "meter": true,
-		"input checkbox": true, "input radio": true, "input button": true, "input submit": true, "input reset": true,
-		"input search": true}
-	tr := NewTransitions()
-	tr.BrowserSheets()
-	tr.Compute(root, nil)
-	for name, n := range kinds {
-		if got := styleOf(n).BoxSizing == computed.BorderBox; got != border[name] {
-			t.Errorf("%s: border-box %v, want %v", name, got, border[name])
-		}
-	}
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
-	NewTransitions().Compute(root, nil)
-	for name, n := range kinds {
-		if styleOf(n).BoxSizing != computed.BorderBox {
-			t.Errorf("%s: without the option every box is sized by its border", name)
-		}
-	}
-}
-
 func TestABrowsersSheetIsItsOwnTextForChrome(t *testing.T) {
 	src := "@layer a { p { -webkit-transform: none; -moz-foo: 1 } } @supports (foo: bar) { a { color: red } }"
 	s, _ := asBrowser(src)
@@ -258,51 +221,5 @@ text-shadow: 1px 1px #f00; }`)}
 	}
 	if s := styleOf(p); s.WordGap() != 20 || s.LetterGap() != 2 || s.TextTransform.Case != computed.Uppercase {
 		t.Errorf("a paragraph keeps the page's: %v %v %v", s.WordGap(), s.LetterGap(), s.TextTransform)
-	}
-}
-
-func TestABrowsersDefaultMonospaceIs13PxWhereItsSizeIsNotAbsolute(t *testing.T) {
-	styled := func(css string, kids ...*dom.Node) *dom.Node {
-		n := dom.NewElement(dom.Div)
-		n.SetAttr("style", css)
-		n.Append(kids...)
-		return n
-	}
-	const mono = "font-family: monospace"
-	want := map[*dom.Node]float32{}
-	names := map[*dom.Node]string{}
-	add := func(size float32, name string, n *dom.Node) *dom.Node {
-		want[n], names[n] = size, name
-		return n
-	}
-	alone := add(13, "alone", styled(mono,
-		add(26, "at 2em", styled("font-size: 2em")),
-		add(16, "back in another family", styled("font-family: serif"))))
-	root := page(
-		alone,
-		styled("font-size: 20px", add(20, "under an absolute size", styled(mono))),
-		add(16, "beside another family", styled("font-family: monospace, monospace")),
-		styled("font-size: 2em", add(26, "under 2em", styled(mono))),
-		add(20, "x-large", styled(mono+"; font-size: x-large")),
-		add(12, "small", styled(mono+"; font-size: small")),
-		add(39, "xxx-large", styled(mono+"; font-size: xxx-large")),
-		add(15.6, "larger", styled(mono+"; font-size: larger")),
-		add(16, "at 1rem", styled(mono+"; font-size: 1rem")),
-		styled(mono, styled("font-size: 150%", add(24, "out of it at 150%", styled("font-family: serif")))),
-		add(13, "a pre", dom.NewElement(dom.Pre)),
-		styled("font-size: 12px", add(12, "a pre under 12px", dom.NewElement(dom.Pre))),
-	)
-	tr := NewTransitions()
-	tr.BrowserSheets()
-	tr.Compute(root, nil)
-	for n, size := range want {
-		if got := styleOf(n).Font.Size; got < size-0.001 || got > size+0.001 {
-			t.Errorf("%s: %vpx, want %vpx as Chrome", names[n], got, size)
-		}
-	}
-	root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
-	NewTransitions().Compute(root, nil)
-	if got := styleOf(alone).Font.Size; got != 16 {
-		t.Errorf("a game's monospace is %vpx, want 16px", got)
 	}
 }

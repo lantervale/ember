@@ -49,13 +49,26 @@ func TestJoinedRulesCascadeAsTheWholeSheetDoes(t *testing.T) {
 		got := joined.Rules[i]
 		assert.Equal(t, r.Pos(), got.Pos())
 		assert.Len(t, got.Media, len(r.Media), "rule %d", i)
+		assert.Equal(t, r.Layer, got.Layer, "rule %d", i)
 		for j := range r.Media {
 			assert.Equal(t, whole.Media[r.Media[j]].Written(), joined.Media[got.Media[j]].Written())
 		}
 	}
-	assert.Equal(t, layerRanks([]*Sheet{whole}), layerRanks([]*Sheet{joined}))
+	assert.Equal(t, whole.Layers, joined.Layers)
 	assert.Equal(t, whole.FontFaces(), joined.FontFaces())
 	assert.Len(t, joined.Rules, 6)
+}
+
+// ruleHolds reports whether every @media rule the i-th rule of s stands in
+// holds for m.
+func ruleHolds(s *Sheet, i int, m Media) bool {
+	for _, j := range s.Rules[i].Media {
+		if !(MediaQueries{list: s.Media[j]}).Hold(m) {
+			return false
+		}
+	}
+
+	return true
 }
 
 func TestJoinPutsEveryRuleInTheMediaItIsGiven(t *testing.T) {
@@ -63,10 +76,12 @@ func TestJoinPutsEveryRuleInTheMediaItIsGiven(t *testing.T) {
 	joined, warns := Join("style", "(min-width: 600px)", parts)
 	assert.Empty(t, warns)
 	p := dom.NewElement(dom.P)
-	narrow := mediaOff([]*Sheet{joined}, Media{Width: 500, Height: 500})
-	wide := mediaOff([]*Sheet{joined}, Media{Width: 700, Height: 500})
-	assert.Equal(t, [][]bool{{true, true}}, narrow)
-	assert.Equal(t, [][]bool{{false, false}}, wide)
+	narrow := Media{Width: 500, Height: 500}
+	wide := Media{Width: 700, Height: 500}
+	for i := range joined.Rules {
+		assert.False(t, ruleHolds(joined, i, narrow), "rule %d under 600px", i)
+		assert.True(t, ruleHolds(joined, i, wide), "rule %d at 700px", i)
+	}
 	assert.True(t, joined.Rules[0].Selectors()[0].Matches(p))
 	assert.Contains(t, SheetText(joined), "@media (min-width: 600px) { p {")
 
