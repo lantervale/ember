@@ -46,7 +46,7 @@ func TestALonghandOfTheElementReadThroughVariablesIsLateAtParse(t *testing.T) {
 	t.Parallel()
 
 	for _, name := range slices.Concat(elementLonghands, colouredElementLonghands) {
-		require.NotNil(t, bothHalves[name].late, name)
+		require.NotNil(t, languageProps[name].late, name)
 		d := declaration(t, name+": var(--v)")
 		assert.NotNil(t, d.Late(), name)
 		_, read := d.Specified()

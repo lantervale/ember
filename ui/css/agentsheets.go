@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/internal/agent"
 )
 
@@ -92,7 +93,7 @@ func agentSheet(runs ...[]agent.Part) *Sheet {
 }
 
 // agentPart is the sheet of part alone, its rules in its @media.
-func agentPart(part agent.Part) (*Sheet, []Warning) {
+func agentPart(part agent.Part) (*Sheet, []rules.Warning) {
 	sheet, warns := SheetOf(agentName, part.Rules...)
 	if part.Media != nil {
 		sheet.Media = append(sheet.Media, part.Media)

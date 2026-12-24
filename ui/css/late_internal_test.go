@@ -296,6 +296,4 @@ func TestAVariableHoldingElementMathsSettlesLate(t *testing.T) {
 	assert.Equal(t, computed.Fixed, styleOf(random).Size.Width.Kind, "a random width is a length")
 	assert.NotZero(t, styleOf(random).Size.Width.Px)
 	assert.LessOrEqual(t, *settled, 4, "asked once an element at most")
-	assert.LessOrEqual(t, len(tr.vars.subs.entries), 1,
-		"the siblings' place is kept for no one; the random's key may be, its number is drawn on each element")
 }

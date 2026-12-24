@@ -115,7 +115,7 @@ func (s *Sheet) Replace(text string) {
 		return
 	}
 	key := sheetKey{text: text, from: s.from, browser: s.doc.browserSheets}
-	whole, warns := parsedSheets.read(key, func() (*rules.Sheet, []css.Warning) {
+	whole, warns := parsedSheets.read(key, func() (*rules.Sheet, []rules.Warning) {
 		return css.Parse(s.name, text, s.parsing()...)
 	})
 	s.take(whole, warns, text)
@@ -124,7 +124,7 @@ func (s *Sheet) Replace(text string) {
 // take has the sheet be whole, read from text with warns: the Document
 // is told the warnings and the font faces, and reads its sheets again
 // at the next frame.
-func (s *Sheet) take(whole *rules.Sheet, warns []css.Warning, text string) {
+func (s *Sheet) take(whole *rules.Sheet, warns []rules.Warning, text string) {
 	d := s.doc
 	for _, w := range warns {
 		d.warn(w)
@@ -267,7 +267,7 @@ func (s *Sheet) sheet() *rules.Sheet {
 		if s.whole != nil {
 			parts = []*rules.Sheet{s.whole}
 		}
-		var warns []css.Warning
+		var warns []rules.Warning
 		read, warns = css.Join(s.name, s.media, parts)
 		for _, w := range warns {
 			s.doc.warn(w)

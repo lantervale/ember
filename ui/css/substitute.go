@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/properties"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // substitutes reports whether c is a function the cascade replaces on
@@ -359,9 +360,9 @@ func (r reader) randomKey(args []Component, prop string, at int) []Component {
 		return args
 	}
 	if element {
-		key = elementKey(key, r.on) + r.invocation
+		key = values.ElementKey(key, r.on.path()) + r.invocation
 	}
-	base := randomBase(key)
+	base := values.RandomBase(key)
 
 	return withKey(fixedKey(base), parts)
 }

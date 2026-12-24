@@ -33,9 +33,9 @@ const (
 // of bits whose full value reads as none).
 func groupsWritten(name string, filled *computed.Computed) []styleGroup {
 	zero, intoZero := computed.Blank(), computed.Blank()
-	bothHalves[name].inherit(intoZero, filled)
+	engineProps[name].inherit(intoZero, filled)
 	intoFull := filled.Clone()
-	bothHalves[name].inherit(intoFull, zero)
+	engineProps[name].inherit(intoFull, zero)
 
 	var written []styleGroup
 	for _, g := range []struct {

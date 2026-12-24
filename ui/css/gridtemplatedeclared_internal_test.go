@@ -9,7 +9,7 @@ import (
 
 func TestATemplateWithNoSourceIsWrittenFromItsValue(t *testing.T) {
 	t.Parallel()
-	p := bothHalves["grid-template-columns"]
+	p := languageProps["grid-template-columns"]
 
 	for text, want := range map[string]string{
 		"none":                               "none",
