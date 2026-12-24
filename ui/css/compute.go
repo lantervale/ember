@@ -3170,7 +3170,7 @@ func (r *restyler) readAbove(changed []string) bool {
 				return true
 			}
 		}
-		if hintedBelow[k] {
+		if hintedBelow()[k] || handedDown[k] {
 			return true
 		}
 	}
