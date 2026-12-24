@@ -3,7 +3,6 @@ package css
 import (
 	"errors"
 	"fmt"
-	"math"
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
@@ -260,42 +259,4 @@ func fontPaletteText(s *computed.Computed) string {
 	}
 
 	return s.Font.Palette
-}
-
-// palettesMoving moves one palette into another through a palette-mix()
-// of the two in oklab; past either end it is that end's palette.
-//
-//nolint:gochecknoglobals // an interpolation, fixed
-var palettesMoving = interp[string]{
-	lerp: func(a, b string, t float32) (string, bool) {
-		switch {
-		case t <= 0:
-			return a, true
-		case t >= 1:
-			return b, true
-		}
-		toB := roundPercent(float64(t) * 100)
-		mix := paletteMix{shares: []paletteShare{
-			{palette: paletteWord(a), percent: 100 - toB, given: true},
-			{palette: paletteWord(b), percent: toB, given: true},
-		}}
-
-		return mix.text(true), true
-	},
-	equal: same[string],
-}
-
-// roundPercent is a percentage to the thousandth, the float32 noise of
-// a progress taken off.
-func roundPercent(pct float64) float64 {
-	return math.Round(pct*1000) / 1000
-}
-
-// paletteWord is a computed palette as palette-mix() names it.
-func paletteWord(palette string) string {
-	if palette == "" {
-		return kwNormal
-	}
-
-	return palette
 }
