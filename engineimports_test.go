@@ -13,23 +13,22 @@ import (
 	"testing"
 )
 
-// The interface engine's packages leave ui/internal for ember/internal, where
-// css and html can import them (decision 0299). The compiler then lets both
-// import every one of them, so these guards hold what it no longer does. They
-// know a package by its name, at its old path as at its new one.
+// The interface engine's packages are in ember/internal, where css and html can
+// import them (decision 0299). The compiler then lets both import every one of
+// them, so these guards hold what it no longer does.
 
 const (
 	emberModule     = "github.com/lantervale/ember/"
 	engineHome      = "internal/"
-	engineOldHome   = "ui/internal/"
+	uiInternal      = "ui/internal/"
 	languageFolder  = "css"
 	languageOldHome = "ui/css"
 	kitFolder       = "kit"
 	kitOldHome      = "ui/kit"
 )
 
-// enginePackages are the packages that leave ui/internal: those the language
-// imports, and orient, which computed imports. What ui alone uses stays.
+// enginePackages are the packages that left ui/internal: those the language
+// imports, and orient, which computed imports. What ui alone uses is still there.
 var enginePackages = []string{ //nolint:gochecknoglobals // the guarded list
 	"outline",
 	"orient",
@@ -92,15 +91,18 @@ func TestTheEngineImportsNothingAboveIt(t *testing.T) {
 	}
 }
 
-func TestEachEnginePackageHasOneHome(t *testing.T) {
+func TestEachEnginePackageIsInTheEnginesHome(t *testing.T) {
 	folders := map[string]bool{}
 	for _, f := range sourceFiles(t) {
 		folders[path.Dir(f.path)] = true
 	}
 
 	for _, name := range enginePackages {
-		if folders[engineHome+name] == folders[engineOldHome+name] {
-			t.Errorf("%s is in both %s and %s, or in neither", name, engineHome, engineOldHome)
+		if !folders[engineHome+name] {
+			t.Errorf("%s is not in %s", name, engineHome)
+		}
+		if folders[uiInternal+name] {
+			t.Errorf("%s is back in %s", name, uiInternal)
 		}
 	}
 }
@@ -128,18 +130,14 @@ func TestWhatTheEngineGuardRefuses(t *testing.T) {
 		name, path, imported string
 		refused              bool
 	}{
-		{"ui from its home", "internal/rules/a.go", "ui", true},
-		{"a package under ui from its home", "internal/rules/a.go", "ui/style", true},
-		{"a package left behind", "internal/rules/a.go", "ui/internal/dom", true},
+		{"ui", "internal/rules/a.go", "ui", true},
+		{"a package under ui", "internal/rules/a.go", "ui/style", true},
+		{"what stays in ui", "internal/rules/a.go", "ui/internal/fonts", true},
 		{"the language", "internal/rules/a.go", "css", true},
 		{"html", "internal/rules/a.go", "html", true},
 		{"the kit", "internal/rules/a.go", "kit", true},
 		{"another engine package", "internal/rules/a.go", "internal/dom", false},
 		{"a package below", "internal/rules/a.go", "color", false},
-		{"ui from its old home", "ui/internal/rules/a.go", "ui/style", true},
-		{"what stays in ui, from its old home", "ui/internal/rules/a.go", "ui/internal/fonts", true},
-		{"another that has not moved yet", "ui/internal/rules/a.go", "ui/internal/dom", false},
-		{"one that has moved", "ui/internal/rules/a.go", "internal/dom", false},
 		{"ui from what stays in ui", "ui/internal/fonts/a.go", "ui/internal/box", false},
 	}
 	for _, c := range cases {
@@ -161,16 +159,16 @@ func TestWhatTheLanguageGuardRefuses(t *testing.T) {
 		name, path, mark, imported string
 		want                       []string
 	}{
-		{"dom at its old path", "ui/css/a.go", "", "ui/internal/dom", []string{"a.go: dom"}},
-		{"dom at its new path", "ui/css/a.go", "", "internal/dom", []string{"a.go: dom"}},
+		{"dom", "ui/css/a.go", "", "internal/dom", []string{"a.go: dom"}},
 		{"dom from the language's new home", "css/a.go", "", "internal/dom", []string{"a.go: dom"}},
 		{"orient", "css/a.go", "", "internal/orient", []string{"a.go: orient"}},
 		{"another part of ember", "css/a.go", "", "internal/draw", []string{"a.go: draw"}},
-		{"a listed package", "ui/css/a.go", "", "ui/internal/rules", nil},
-		{"a listed package, moved", "css/a.go", "", "internal/rules", nil},
+		{"what stays in ui", "ui/css/a.go", "", "ui/internal/fonts", []string{"a.go: fonts"}},
+		{"a listed package", "ui/css/a.go", "", "internal/rules", nil},
+		{"a listed package from the language's new home", "css/a.go", "", "internal/rules", nil},
 		{"a public package", "css/a.go", "", "ui/style", nil},
-		{"dom from the engine's half of ui/css", "ui/css/a.go", marked, "ui/internal/dom", nil},
-		{"dom from ui", "ui/a.go", "", "ui/internal/dom", nil},
+		{"dom from the engine's half of ui/css", "ui/css/a.go", marked, "internal/dom", nil},
+		{"dom from ui", "ui/a.go", "", "internal/dom", nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -190,11 +188,11 @@ func TestWhatTheKitGuardRefuses(t *testing.T) {
 		name, path, imported string
 		want                 []string
 	}{
-		{"dom at its old path", "ui/kit/a.go", "ui/internal/dom", []string{"a.go: dom"}},
-		{"dom at its new path", "ui/kit/a.go", "internal/dom", []string{"a.go: dom"}},
+		{"dom", "ui/kit/a.go", "internal/dom", []string{"a.go: dom"}},
+		{"what stays in ui", "ui/kit/a.go", "ui/internal/fonts", []string{"a.go: fonts"}},
 		{"a listed engine package from the kit's new home", "kit/a.go", "internal/rules", []string{"a.go: rules"}},
 		{"a public package", "kit/a.go", "ui/style", nil},
-		{"dom from ui", "ui/a.go", "ui/internal/dom", nil},
+		{"dom from ui", "ui/a.go", "internal/dom", nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -210,36 +208,21 @@ func TestWhatTheKitGuardRefuses(t *testing.T) {
 }
 
 // importsAboveTheEngine are the packages a file of the engine imports and may
-// not. A package still in ui/internal may import the others that leave it.
+// not.
 func importsAboveTheEngine(f sourceFile) []string {
-	folder := path.Dir(f.path) + "/"
-	leaving := leavesUI(folder)
-	if !leaving && !strings.HasPrefix(folder, engineHome) {
+	if !strings.HasPrefix(f.path, engineHome) {
 		return nil
 	}
 
 	var above []string
 	for _, imported := range f.imports {
 		root, _, _ := strings.Cut(imported, "/")
-		if !slices.Contains([]string{"ui", "css", "html", "kit"}, root) {
-			continue
+		if slices.Contains([]string{"ui", "css", "html", "kit"}, root) {
+			above = append(above, imported)
 		}
-		if leaving && leavesUI(imported) {
-			continue
-		}
-		above = append(above, imported)
 	}
 
 	return above
-}
-
-// leavesUI reports whether a folder is one of the engine's packages at its old
-// path, or is under one.
-func leavesUI(folder string) bool {
-	rest, inside := strings.CutPrefix(folder, engineOldHome)
-	name, _, _ := strings.Cut(rest, "/")
-
-	return inside && slices.Contains(enginePackages, name)
 }
 
 // importsTheLanguageMayNot are the internal packages a file of the language
@@ -282,15 +265,12 @@ func importsTheKitMayNot(f sourceFile) []string {
 func internalImports(f sourceFile) []string {
 	var names []string
 	for _, imported := range f.imports {
-		name, old := strings.CutPrefix(imported, engineOldHome)
-		if !old {
-			var inside bool
-			name, inside = strings.CutPrefix(imported, engineHome)
-			if !inside {
-				continue
-			}
+		if name, engines := strings.CutPrefix(imported, engineHome); engines {
+			names = append(names, name)
 		}
-		names = append(names, name)
+		if name, uis := strings.CutPrefix(imported, uiInternal); uis {
+			names = append(names, name)
+		}
 	}
 
 	return names
