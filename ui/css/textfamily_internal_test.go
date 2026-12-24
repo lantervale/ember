@@ -83,10 +83,10 @@ func TestALineClampIsItsLinesAndTheWordsBesideThem(t *testing.T) {
 		style := resolvedOn(t, Element{}, "line-clamp: "+text)
 
 		for _, c := range []*computed.Computed{style, inheriting(t, style, "line-clamp")} {
-			assert.Equal(t, want.lines, c.LineClamp, text)
-			assert.Equal(t, want.noEllipsis, c.NoEllipsis, text)
-			assert.Equal(t, want.auto, c.ClampAuto, text)
-			assert.Equal(t, want.legacy, c.ClampLegacy, text)
+			assert.Equal(t, want.Lines, c.LineClamp, text)
+			assert.Equal(t, want.NoEllipsis, c.NoEllipsis, text)
+			assert.Equal(t, want.Auto, c.ClampAuto, text)
+			assert.Equal(t, want.Legacy, c.ClampLegacy, text)
 		}
 	}
 }
