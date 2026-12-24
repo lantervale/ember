@@ -112,3 +112,35 @@ func TestAnEnginePackageLeavesUI(t *testing.T) {
 	assert.Contains(t, string(text), `"github.com/lantervale/ember/internal/outline"`)
 	assert.Contains(t, string(text), "outline.Of()")
 }
+
+// A package that moves with the one it imports finds it at its new home.
+func TestTheTreeLeavesUIWithTheComputedStyle(t *testing.T) {
+	dir := engineModule(t)
+	for name, text := range map[string]string{
+		"ui/internal/computed/computed.go": "package computed\n\ntype Computed struct{}\n",
+		"ui/internal/dom/dom.go": "package dom\n\n" +
+			"import \"github.com/lantervale/ember/ui/internal/computed\"\n\n" +
+			"type Node struct{ Style *computed.Computed }\n",
+		"ui/node.go": "package ui\n\n" +
+			"import \"github.com/lantervale/ember/ui/internal/dom\"\n\n" +
+			"type Node = dom.Node\n",
+	} {
+		file := filepath.Join(dir, filepath.FromSlash(name))
+		require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o755))
+		require.NoError(t, os.WriteFile(file, []byte(text), 0o600))
+	}
+	var out, complaints strings.Builder
+
+	code := run([]string{"-w", "-rule", "computed-internal,dom", dir}, &out, &complaints)
+
+	require.Equal(t, 0, code, complaints.String())
+	assert.NoDirExists(t, filepath.Join(dir, "ui", "internal", "computed"))
+	assert.NoDirExists(t, filepath.Join(dir, "ui", "internal", "dom"))
+	assert.FileExists(t, filepath.Join(dir, "internal", "computed", "computed.go"))
+	tree, err := os.ReadFile(filepath.Join(dir, "internal", "dom", "dom.go"))
+	require.NoError(t, err)
+	assert.Contains(t, string(tree), `"github.com/lantervale/ember/internal/computed"`)
+	node, err := os.ReadFile(filepath.Join(dir, "ui", "node.go"))
+	require.NoError(t, err)
+	assert.Contains(t, string(node), `"github.com/lantervale/ember/internal/dom"`)
+}

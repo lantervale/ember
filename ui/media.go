@@ -3,9 +3,9 @@ package ui
 import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
 )

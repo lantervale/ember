@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // inheritedCustoms is what an element's custom properties start from: its
 // parent's, the registered ones that don't inherit at their initial

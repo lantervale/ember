@@ -3,8 +3,8 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // specifiedLength is a length-percentage or a sizing keyword as a declaration

@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"unique"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // movingText writes a longhand's value as getComputedStyle reads it while

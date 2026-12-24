@@ -1,0 +1,342 @@
+package selectors
+
+import (
+	"slices"
+
+	"github.com/lantervale/ember/internal/dom"
+)
+
+// StateReads calls add for each compound of s, and of the selectors its
+// pseudo-classes hold, that reads states on an element other than s's
+// subject, with on the compound that
+// reads them after those holding it in a pseudo-class of theirs on the same
+// element, and beside set when the first combinator from it toward the subject
+// is a sibling's.
+func StateReads(s Selector, add func(on []*Compound, states dom.State, beside bool)) {
+	readsFrom(s, nil, false, false, add)
+}
+
+// readsFrom is StateReads for a selector the compounds outer hold, whose
+// subject stands above the one asked about (apart), or before it (apart
+// and beside).
+func readsFrom(s Selector, outer []*Compound, apart, beside bool,
+	add func(on []*Compound, states dom.State, beside bool)) {
+	for i := range s.compounds {
+		c := &s.compounds[i]
+		on, away, before := append(slices.Clip(outer), c), apart, beside
+		if i < len(s.combinators) {
+			on, away, before = on[len(outer):], true, s.combinators[i].Sibling()
+		}
+		var states dom.State
+		for j := range c.pseudos {
+			p := &c.pseudos[j]
+			states |= p.StatesRead()
+			for _, n := range p.Nested() {
+				readsFrom(n, on, away, before, add)
+			}
+		}
+		if away && states != 0 {
+			add(on, states, before)
+		}
+	}
+}
+
+// StatesRead is the state p itself tests.
+func (p *PseudoClass) StatesRead() dom.State {
+	switch p.kind {
+	case KindState:
+		return p.state
+	case KindEnabled, KindReadOnly, KindReadWrite:
+		return dom.Disabled
+	case KindIndeterminate:
+		return dom.Indeterminate
+	case KindFirstChild, KindLastChild, KindRoot, KindNot, KindNthChild, KindLink, KindVisited,
+		KindShadow, KindIs,
+		KindWhere, KindOnlyChild, KindNthLastChild, KindFirstOfType, KindLastOfType, KindOnlyOfType,
+		KindNthOfType, KindNthLastOfType, KindHas, KindScope, KindLang, KindRequired, KindOptional,
+		KindDir, KindListBox, KindHeading:
+	}
+	return 0
+}
+
+// Nested are the selectors p holds that read the element p is on, or
+// elements round it: those of :not(), :is() and :where(), not :has()'s,
+// whose elements are below or after it.
+func (p *PseudoClass) Nested() []Selector {
+	if p.kind == KindHas {
+		return nil
+	}
+	return p.sels
+}
+
+// beside reports whether the compound at i stands before a sibling
+// combinator: what it reads on an element says what the elements after
+// that one match.
+func (s Selector) beside(i int) bool {
+	return i < len(s.combinators) && s.combinators[i].Sibling()
+}
+
+// BesideKeys are the classes, ids and attributes s reads on an element
+// before a sibling combinator, keyed as dom.Pipeline.Changed.
+func BesideKeys(s Selector, add func(string)) {
+	for i, c := range s.compounds {
+		if s.beside(i) {
+			Keys(c, add)
+		}
+		for _, p := range c.pseudos {
+			for _, n := range p.Nested() {
+				BesideKeys(n, add)
+				if s.beside(i) {
+					for _, nc := range n.compounds {
+						Keys(nc, add)
+					}
+				}
+			}
+		}
+	}
+}
+
+// Places are which reads of a child's place among its siblings some
+// selector makes above its subject: PlaceAfter what a change before a
+// child moves (:first-child, :nth-child(), :first-of-type,
+// :nth-of-type()), PlaceLast whether it is last (:last-child), PlaceOnly
+// whether it is alone (:only-child), and PlaceBefore what a change after
+// a child moves (:nth-last-child(), the last and only of a type).
+type Places uint8
+
+const (
+	PlaceAfter Places = 1 << iota
+	PlaceLast
+	PlaceOnly
+	PlaceBefore
+)
+
+// PlacesAbove are the reads of a child's place s makes on an element other
+// than its subject: in a compound above it, or in one a pseudo-class of
+// those holds.
+func PlacesAbove(s Selector) Places {
+	var out Places
+	for i, c := range s.compounds {
+		above := i < len(s.compounds)-1
+		for _, p := range c.pseudos {
+			if above {
+				out |= p.place()
+			}
+			for _, n := range p.Nested() {
+				if above {
+					for _, nc := range n.compounds {
+						out |= placesOf(nc)
+					}
+				}
+				out |= PlacesAbove(n)
+			}
+		}
+	}
+	return out
+}
+
+// LastAbove calls add with each compound of s that reads :last-child on
+// an element other than its subject: above it, or in a pseudo-class of
+// a compound above it or of its own.
+func LastAbove(s Selector, add func(*Compound)) {
+	for i := range s.compounds {
+		c := &s.compounds[i]
+		above := i < len(s.compounds)-1
+		if above && placesOf(*c)&PlaceLast != 0 {
+			add(c)
+		}
+		for _, p := range c.pseudos {
+			for _, n := range p.Nested() {
+				if above {
+					for j := range n.compounds {
+						if placesOf(n.compounds[j])&PlaceLast != 0 {
+							add(&n.compounds[j])
+						}
+					}
+				}
+				LastAbove(n, add)
+			}
+		}
+	}
+}
+
+// placesOf are the reads of its element's place among its siblings c makes.
+func placesOf(c Compound) Places {
+	var out Places
+	for _, p := range c.pseudos {
+		out |= p.place()
+	}
+	return out
+}
+
+// place is the read of its element's place among its siblings p makes.
+func (p *PseudoClass) place() Places {
+	switch p.kind {
+	case KindFirstChild, KindNthChild, KindFirstOfType, KindNthOfType:
+		return PlaceAfter
+	case KindLastChild:
+		return PlaceLast
+	case KindOnlyChild:
+		return PlaceOnly
+	case KindNthLastChild, KindLastOfType, KindOnlyOfType, KindNthLastOfType:
+		return PlaceBefore
+	case KindState, KindRoot, KindNot, KindLink, KindVisited, KindShadow, KindIs, KindWhere,
+		KindEnabled, KindReadOnly, KindReadWrite, KindIndeterminate, KindHas, KindScope, KindLang,
+		KindRequired, KindOptional, KindDir, KindListBox, KindHeading:
+	}
+	return 0
+}
+
+// HasSiblings reports whether s has a sibling combinator.
+func HasSiblings(s Selector) bool {
+	for i, c := range s.compounds {
+		if s.beside(i) {
+			return true
+		}
+		for _, p := range c.pseudos {
+			if slices.ContainsFunc(p.Nested(), HasSiblings) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// AboveKeys adds the classes, ids and attributes s reads in a compound
+// above its subject, keyed as dom.Pipeline.Changed: a change of those
+// on an element can restyle its descendants.
+func AboveKeys(s Selector, add func(string)) {
+	for i, c := range s.compounds {
+		above := i < len(s.compounds)-1
+		if above {
+			Keys(c, add)
+		}
+		for _, p := range c.pseudos {
+			for _, n := range p.Nested() {
+				if above {
+					for _, nc := range n.compounds {
+						Keys(nc, add)
+					}
+				} else {
+					AboveKeys(n, add)
+				}
+			}
+		}
+	}
+}
+
+// Keys are the classes, ids and attributes c reads, keyed as
+// dom.Pipeline.Changed.
+func Keys(c Compound, add func(string)) {
+	for _, id := range c.ids {
+		add("#" + id)
+	}
+	for _, cl := range c.classes {
+		add("." + cl)
+	}
+	for _, a := range c.attributes {
+		add("[" + a.Name())
+	}
+	for _, p := range c.pseudos {
+		for _, k := range p.AttributesRead() {
+			add(k)
+		}
+	}
+}
+
+// LangChanged is a lang attribute's key in dom.Pipeline.Changed.
+const LangChanged = "[lang"
+
+// AttributesRead are the attributes p reads, keyed as dom.Pipeline.Changed.
+func (p *PseudoClass) AttributesRead() []string {
+	switch p.kind {
+	case KindLang:
+		return []string{LangChanged}
+	case KindReadOnly, KindReadWrite:
+		return []string{"[readonly", "[disabled", "[type", "[contenteditable"}
+	case KindIndeterminate:
+		return []string{"[value"}
+	case KindRequired, KindOptional:
+		return []string{"[required", "[type"}
+	case KindDir:
+		return []string{"[dir"}
+	case KindListBox:
+		return []string{"[multiple", "[size"}
+	case KindHeading:
+		return []string{HeadingOffsetChanged, HeadingResetChanged}
+	case KindState, KindFirstChild, KindLastChild, KindRoot, KindNot, KindNthChild, KindLink, KindShadow,
+		KindVisited, KindIs, KindWhere, KindEnabled, KindOnlyChild, KindNthLastChild, KindFirstOfType,
+		KindLastOfType, KindOnlyOfType, KindNthOfType, KindNthLastOfType, KindHas, KindScope:
+	}
+	return nil
+}
+
+// Walk calls fn for each compound of s and of the selectors its
+// pseudo-classes hold, :has()'s included.
+func Walk(s Selector, fn func(c *Compound)) {
+	for i := range s.compounds {
+		c := &s.compounds[i]
+		fn(c)
+		for _, p := range c.pseudos {
+			for _, n := range p.sels {
+				Walk(n, fn)
+			}
+		}
+	}
+}
+
+// AwayReads calls key and state for what s, a selector a pseudo-class
+// holds, reads on an element other than its subject (its compounds before
+// the last, and what they hold), and for what the selectors its subject's
+// pseudo-classes hold read so: in a :has(), those may be elements above
+// or beside the one the :has() is on.
+func AwayReads(s Selector, key func(string), state func(dom.State)) {
+	last := len(s.compounds) - 1
+	for i := range s.compounds {
+		c := &s.compounds[i]
+		if i < last {
+			Walk(Selector{compounds: s.compounds[i : i+1]}, func(c *Compound) {
+				Keys(*c, key)
+				for j := range c.pseudos {
+					state(c.pseudos[j].StatesRead())
+				}
+			})
+			continue
+		}
+		for j := range c.pseudos {
+			for _, n := range c.pseudos[j].Nested() {
+				AwayReads(n, key, state)
+			}
+		}
+	}
+}
+
+// HasReads calls add for each :has() of s, and of the selectors its
+// pseudo-classes hold, with the compounds the element it is tested on
+// must name (as StateReads' on), and whether that element stands above
+// s's subject (away) or before it (away and beside).
+func HasReads(s Selector, add func(on []*Compound, rels []Selector, away, beside bool)) {
+	hasFrom(s, nil, false, false, add)
+}
+
+// hasFrom is HasReads for a selector the compounds outer hold, as
+// readsFrom.
+func hasFrom(s Selector, outer []*Compound, apart, beside bool,
+	add func(on []*Compound, rels []Selector, away, beside bool)) {
+	for i := range s.compounds {
+		c := &s.compounds[i]
+		on, away, before := append(slices.Clip(outer), c), apart, beside
+		if i < len(s.combinators) {
+			on, away, before = on[len(outer):], true, s.combinators[i].Sibling()
+		}
+		for j := range c.pseudos {
+			p := &c.pseudos[j]
+			if p.kind == KindHas {
+				add(on, p.sels, away, before)
+			}
+			for _, n := range p.Nested() {
+				hasFrom(n, on, away, before, add)
+			}
+		}
+	}
+}

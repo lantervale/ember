@@ -4,7 +4,7 @@ package css
 import (
 	"slices"
 
-	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // keyframesWithin is ks in a sheet that holds their media query lists

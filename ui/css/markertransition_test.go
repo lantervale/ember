@@ -3,7 +3,7 @@ package css //nolint:testpackage // reads the ::marker's node off dom with the p
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestAMarkersTransitionRunsOnItsOwnNode(t *testing.T) {

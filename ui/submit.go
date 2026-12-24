@@ -1,8 +1,8 @@
 package ui
 
 import (
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // RequestSubmit submits the form n, as the DOM's requestSubmit and as its

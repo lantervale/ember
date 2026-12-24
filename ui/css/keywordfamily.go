@@ -2,7 +2,7 @@
 package css
 
 import (
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // describedKeyword is the engine's half of a longhand of one keyword: resolved

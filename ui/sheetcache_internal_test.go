@@ -3,8 +3,8 @@ package ui
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 func TestASheetReadTwiceIsParsedOnceByAnyDocument(t *testing.T) {

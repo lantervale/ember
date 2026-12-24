@@ -3,8 +3,8 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // The readers of the last thirteen longhands (restfamily.go): each reads its

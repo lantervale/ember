@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // minMaxSizeText writes a min or max size as getComputedStyle reads it,
 // moving or still, so the two read alike: a calc-size() of a keyword as

@@ -5,7 +5,7 @@ import (
 	"math"
 	"unique"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // The specified values of readelement.go worked out on the element.

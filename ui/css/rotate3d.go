@@ -4,7 +4,7 @@ package css
 import (
 	"math"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // lerpRotation is t of the way from a to b, as Chrome turns them: about

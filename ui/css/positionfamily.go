@@ -1,7 +1,7 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // The longhands that place an element by its anchor, and overlay, described:
 // position-area and the fallbacks keep their keywords until the element, whose

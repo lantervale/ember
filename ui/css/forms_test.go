@@ -3,7 +3,7 @@ package css //nolint:testpackage // builds trees with the package's test helpers
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestTheStatesOfFieldsMatchTheirPseudoClasses(t *testing.T) {

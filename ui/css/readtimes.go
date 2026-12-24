@@ -5,7 +5,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // describedTimes is a longhand of comma-separated entries that is one part of

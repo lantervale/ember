@@ -2,8 +2,8 @@
 package css
 
 import (
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/conditions"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
 )
 
 // What the element answers its reader (answers), besides what it answers a

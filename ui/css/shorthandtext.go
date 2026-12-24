@@ -4,7 +4,7 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // shorthandText writes a shorthand's value as getComputedStyle reads it,

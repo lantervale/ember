@@ -1,6 +1,6 @@
 package style
 
-import "github.com/lantervale/ember/ui/internal/rules"
+import "github.com/lantervale/ember/internal/rules"
 
 // declare gives the property name value: a Specified, a Keyword or a
 // *Late[Specified], as the interface of its kind of value (SizeValue) holds its

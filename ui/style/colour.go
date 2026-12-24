@@ -4,7 +4,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // AnyColor is what a property such as Color takes: a colour as it is, or one that
