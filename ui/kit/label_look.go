@@ -9,8 +9,8 @@ func labelLook() []rule {
 	label := selector.Class("kit-label")
 
 	return []rule{
-		on(label,
-			"white-space: nowrap",
+		typed(label,
+			style.WhiteSpace(style.WhiteSpaceNoWrap),
 		),
 		on(label.Class("kit-wrap"),
 			"display: block",
