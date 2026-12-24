@@ -1,6 +1,10 @@
 package css
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/internal/cascade"
+)
 
 // A reader replaces the functions of a declaration only an element can
 // answer, var(), env(), attr(), if(), a custom function and the maths that
@@ -9,12 +13,12 @@ import "strings"
 // through answers, for all the rest. One is made for each reading (readerOn).
 type reader struct {
 	*reading
-	on Answers
+	on cascade.Answers
 }
 
 // readerOn is a reader of one value, or of an element's custom properties, that
 // asks on.
-func readerOn(on Answers) reader { return reader{reading: &reading{}, on: on} }
+func readerOn(on cascade.Answers) reader { return reader{reading: &reading{}, on: on} }
 
 // reading is where a reader stands in the declaration it reads.
 type reading struct {

@@ -1,6 +1,7 @@
 package css
 
 import (
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/rules"
 )
 
@@ -17,7 +18,7 @@ func lateWhole[Specified any](
 	grammar := checks[name]
 	settle := func(el rules.Element) (rules.Value[Specified], bool) {
 		var none rules.Value[Specified]
-		on, answering := el.(Answers)
+		on, answering := el.(cascade.Answers)
 		if !answering {
 			return none, false
 		}

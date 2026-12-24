@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/fontfaces"
@@ -149,7 +150,7 @@ func ParseInline(src string, opts ...ParseOption) ([]Declaration, []Warning) {
 type languageStyleReader struct{}
 
 //nolint:gochecknoinits // the language plugs itself in
-func init() { StyleReaderPlug = languageStyleReader{} }
+func init() { cascade.StyleReaderPlug = languageStyleReader{} }
 
 func (languageStyleReader) Declared(text string, browser bool) ([]Declaration, []Warning) {
 	p := parser{toks: Tokenize(text), browser: browser}
@@ -762,7 +763,7 @@ func animates(name string) bool {
 	if strings.HasPrefix(name, "--") {
 		return true
 	}
-	return slices.ContainsFunc(properties.Longhands(name), TakesPart)
+	return slices.ContainsFunc(properties.Longhands(name), cascade.TakesPart)
 }
 
 // supports reads an @supports rule's block where ui supports what it

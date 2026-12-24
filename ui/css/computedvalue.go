@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/selectors"
@@ -146,7 +147,7 @@ func (ins Inspector) pseudoCascaded(pseudo string, names []string) map[string]ca
 
 // inherit writes into out the value of each of names on the element set
 // inherits from: their initial values where there is none.
-func inherit(set *InspectedElement, names []string, out map[string]cascadedValue) {
+func inherit(set *cascade.InspectedElement, names []string, out map[string]cascadedValue) {
 	above := set.InheritsFrom()
 	switch {
 	case len(names) == 0:
@@ -195,7 +196,7 @@ func (ins Inspector) movingValue(name string) (string, bool) {
 // writtenMoving is the value c holds of the longhand name as
 // getComputedStyle writes it while the longhand moves, "" for one with no text.
 func writtenMoving(name string, c *computed.Computed) string {
-	value, kept := HeldValue(name, c)
+	value, kept := cascade.HeldValue(name, c)
 	if !kept {
 		return ""
 	}

@@ -35,7 +35,8 @@ type taken struct {
 
 // takenOfEngine are the names of the engine that the language's declarations
 // name, constants and the unplaced left out as in Edges, told apart into
-// those of the contract and the rest, each list the most used first.
+// those of the contract and the rest, each list the most used first. A method of
+// an interface counts with it.
 func takenOfEngine(s *cut.Study, contract []string) ([]taken, []taken) {
 	var agreed, rest []taken
 	uses := map[*cut.Decl]int{}
@@ -46,9 +47,22 @@ func takenOfEngine(s *cut.Study, contract []string) ([]taken, []taken) {
 		uses[n]++
 	}
 
+	counted := map[cut.Taken]int{}
 	for n, times := range uses {
+		counted[cut.Taken{Name: n.Name, File: n.File}] += times
+	}
+	for _, d := range s.Decls {
+		if s.Plan.Of(d) != s.Plan.Language {
+			continue
+		}
+		for _, n := range d.Taken {
+			counted[n]++
+		}
+	}
+
+	for n, times := range counted {
 		one := taken{Name: n.Name, File: n.File, Uses: times}
-		if slices.Contains(contract, n.Name) {
+		if agreedOn(n.Name, contract) {
 			agreed = append(agreed, one)
 		} else {
 			rest = append(rest, one)
@@ -58,6 +72,22 @@ func takenOfEngine(s *cut.Study, contract []string) ([]taken, []taken) {
 	mostUsedFirst(rest)
 
 	return agreed, rest
+}
+
+// agreedOn is whether contract lists name, or the interface name is a method of.
+func agreedOn(name string, contract []string) bool {
+	if slices.Contains(contract, name) {
+		return true
+	}
+	on, _, isMethod := strings.Cut(name, ".")
+
+	return isMethod && slices.Contains(contractInterfaces(), on)
+}
+
+// contractInterfaces are the interfaces of the contract, whose methods the record
+// does not list.
+func contractInterfaces() []string {
+	return []string{"Answers", "ImageElement", "RegisteredProperties"}
 }
 
 // namedOfEngine yields each time a declaration of the language names one of
@@ -112,8 +142,7 @@ func contractTable(s *cut.Study) string {
 
 // contractText is the table of what the language takes of the engine, the
 // contract's names apart from those to move and the files the plan does not
-// place, whose names neither row counts, then those to move by declaring file
-// and the contract's names the package does not declare today.
+// place, whose names neither row counts, then those to move by declaring file.
 func contractText(s *cut.Study, contract []string) string {
 	agreed, rest := takenOfEngine(s, contract)
 
@@ -129,9 +158,6 @@ func contractText(s *cut.Study, contract []string) string {
 		b.WriteString("\nNothing is left to move.\n")
 	} else {
 		b.WriteString("\nTo move, by declaring file: " + byFile(rest) + ".\n")
-	}
-	if undeclared := notDeclared(s, contract); len(undeclared) > 0 {
-		b.WriteString("\nOf the contract, declared nowhere in `ui/css` today: " + code(undeclared) + ".\n")
 	}
 
 	return b.String()
@@ -186,22 +212,4 @@ func byFile(names []taken) string {
 	}
 
 	return strings.Join(groups, "; ")
-}
-
-// notDeclared are the names of the contract that no declaration of the
-// package carries: listed ahead of their code, or left behind it.
-func notDeclared(s *cut.Study, contract []string) []string {
-	declared := map[string]bool{}
-	for _, d := range s.Decls {
-		declared[d.Name] = true
-	}
-
-	var missing []string
-	for _, name := range contract {
-		if !declared[name] {
-			missing = append(missing, name)
-		}
-	}
-
-	return missing
 }

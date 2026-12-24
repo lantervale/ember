@@ -221,3 +221,16 @@ func BenchmarkRetainedPage(b *testing.B) {
 
 	m.report(b)
 }
+
+// pageOf is src, an HTML page, built, with the sheets of its style elements.
+func pageOf(tb testing.TB, src string) (*dom.Node, []*Sheet) {
+	tb.Helper()
+	root, texts := testpages.Built(tb, src)
+	var sheets []*Sheet
+	for _, text := range texts {
+		sheet, _ := Parse("page.css", text)
+		sheets = append(sheets, sheet)
+	}
+
+	return root, sheets
+}

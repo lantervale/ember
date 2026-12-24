@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
 )
@@ -202,7 +203,7 @@ func register(def PropertyDefinition) (*registration, error) {
 		if hasVar(init) || dependent(init) {
 			return nil, fmt.Errorf("the initial value %q depends on the element", strings.TrimSpace(def.Initial))
 		}
-		blank := BlankElement()
+		blank := cascade.BlankElement()
 		v, ok := readerOn(blank).typed(syn, init)
 		if !ok {
 			return nil, fmt.Errorf("the initial value %q is no %s", strings.TrimSpace(def.Initial), syn)
@@ -359,7 +360,7 @@ func (g *registry) Registered(name string) bool { return g.get(name) != nil }
 
 // registryIn is the registry the engine holds (registeredProperties), nil
 // while nothing is registered.
-func registryIn(props RegisteredProperties) *registry {
+func registryIn(props cascade.RegisteredProperties) *registry {
 	g, _ := props.(*registry)
 
 	return g
@@ -378,7 +379,7 @@ func (propertyRegistrar) Registry(
 	sheets []*Sheet,
 	defined any,
 	holds func(*conditions.List) bool,
-) RegisteredProperties {
+) cascade.RegisteredProperties {
 	scripted, _ := defined.([]*registration)
 	g := newRegistry(sheets, scripted, holds)
 	if g == nil {
@@ -389,14 +390,14 @@ func (propertyRegistrar) Registry(
 }
 
 //nolint:gochecknoinits // the language plugs itself in, as css does for styletext
-func init() { RegistrarPlug = propertyRegistrar{} }
+func init() { cascade.RegistrarPlug = propertyRegistrar{} }
 
 // DefineProperty registers a custom property on t as CSS.registerProperty
 // does (the Document.RegisterProperty of a page, css.RegisterProperty after the
 // cut, calls it), over any @property rule of its name: the whole tree is styled again
 // at the next Compute. A name registered so before, or a definition whose
 // syntax or initial value is invalid, is an error.
-func DefineProperty(t *Transitions, def PropertyDefinition) error {
+func DefineProperty(t *cascade.Transitions, def PropertyDefinition) error {
 	return t.Redefine(func(defined any) (any, error) {
 		return withRegistered(defined, def)
 	})
@@ -687,7 +688,7 @@ func readTyped(s syntax, text string) (int, []typedValue, bool) {
 		return 0, nil, false
 	}
 	v := trim(componentsOf(text))
-	blank := BlankElement()
+	blank := cascade.BlankElement()
 	for i, p := range s.parts {
 		if _, ok := readerOn(blank).typedPart(p, v); !ok {
 			continue

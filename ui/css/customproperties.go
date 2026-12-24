@@ -3,6 +3,7 @@ package css
 import (
 	"sync"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -14,14 +15,14 @@ import (
 type languageCustoms struct{}
 
 //nolint:gochecknoinits // the language plugs itself in
-func init() { CustomsWorkerPlug = languageCustoms{} }
+func init() { cascade.CustomsWorkerPlug = languageCustoms{} }
 
 func (languageCustoms) Declared(
-	on Answers,
+	on cascade.Answers,
 	decls []*Declaration,
-	font FontDeclarations,
+	font cascade.FontDeclarations,
 	inherited computed.Customs,
-) (computed.Customs, FontReads) {
+) (computed.Customs, cascade.FontReads) {
 	return declaredCustoms(on, decls, font, inherited)
 }
 
@@ -29,11 +30,11 @@ func (languageCustoms) Declared(
 // inherited, those font reads worked out first (unitCycles), and what they said
 // of its font.
 func declaredCustoms(
-	on Answers,
+	on cascade.Answers,
 	decls []*Declaration,
-	font FontDeclarations,
+	font cascade.FontDeclarations,
 	inherited computed.Customs,
-) (computed.Customs, FontReads) {
+) (computed.Customs, cascade.FontReads) {
 	r := readerOn(on)
 	r.raw = make(map[string]*Declaration, len(decls))
 	for _, d := range decls {
@@ -54,7 +55,7 @@ func declaredCustoms(
 		own.Set(name, computed.Custom{Value: customValue(d, v), Tainted: anyTainted(v)})
 	}
 
-	return own.Customs(), FontReads{
+	return own.Customs(), cascade.FontReads{
 		Size:      r.fontRead,
 		Line:      r.lineRead,
 		SizeCycle: r.cyclic[computed.PropFontSize],

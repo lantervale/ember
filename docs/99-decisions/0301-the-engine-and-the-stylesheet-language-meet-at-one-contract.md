@@ -23,7 +23,7 @@ Decision 0299 has the engine style an element without the CSS language. Four thi
 
 A fallback position (`position-try-fallbacks`) says where a box goes when it does not fit, and a tactic in it, such as `flip-block`, turns the box's values round: `top` becomes `bottom`.
 
-The files are those of `ui/css` today. At the cut the engine's go to a package under `ember/internal` and the language's to `ember/css`.
+The engine's files are in `internal/cascade`. The language's are still in `ui/css`, and go to `ember/css` at the cut.
 
 **`internal/styletext` stays beside the five.** It is a plug too, set by `css/styletext.go`, but the Document calls it: for the text HTML holds (`sizes`, `media`) and for what a copy writes. The five serve the working out of a style. The plan is for `styleReader`, `registrar` and `customsWorker` to join it at the cut.
 
@@ -37,7 +37,7 @@ The files are those of `ui/css` today. At the cut the engine's go to a package u
 
 **Reading a value back**, for the inspector or a tactic, goes through one type, `ElementRead` (#1174). It places a value in the element's style and gives the result. The engine's working context stays private.
 
-**The contract is these 38 names of the engine, and no other.** A test holds the list of `tools/cssmap` to this table, and `go run ./tools/cssmap -contract` counts what else the language names of the engine, which must reach zero before the cut. One name more is a widening of the border and is agreed here first; one that is gone leaves the table. A method is written after its type; the methods of an interface count with it.
+**The contract is these 38 names of the engine, and no other.** A test holds the list of `tools/cssmap` to this table, a second one fails when the language names anything else of the engine, and `go run ./tools/cssmap -contract` prints what it takes. One name more is a widening of the border and is agreed here first; one that is gone leaves the table. A method is written after its type; the methods of an interface count with it.
 
 | Group | Names the language uses | For |
 | --- | --- | --- |
@@ -49,9 +49,11 @@ The files are those of `ui/css` today. At the cut the engine's go to a package u
 | Its inspection (7) | `InspectedElement` and its `Read`, `Declaration`, `InheritsFrom`, `OwnInitial`, `InTopLayer`; `Found` | the cascade of that element, worked out again |
 | The style engine (3) | `Transitions` and its `Redefine`; `TakesPart` | what a script registers, and whether a longhand takes part in animations |
 
-These are the names of today. At the cut they are exported from a package under `ember/internal`. Types and functions of the packages the language may import (0299) are not listed: they are plain values, not a border.
+They are exported from `internal/cascade`, since 24 December 2026. Types and functions of the packages the language may import (0299) are not listed: they are plain values, not a border.
 
 None of these names is part of ember's public API.
+
+**Until the cut, `ui/css` passes on 35 names of the engine, so that light and the game compile unchanged; the cut removes them:** the types `Transitions`, `Element`, `StyledElement`, `RunningTransition`, `Scripted`, `AnimationEvent`, `AnimationEventKind`, `TransitionEvent`, `TransitionEventKind`; the functions `NewTransitions`, `Compute`, `Resolve`, `SheetOf`, `Prepare`, `FontFaceRanks`; the constants `AnimationCancel`, `AnimationEnd`, `AnimationIteration`, `AnimationStart`, `TransitionCancel`, `TransitionEnd`, `TransitionRun`, `TransitionStart`, `WholeCounterStyles`, `WholeFocus`, `WholeFonts`, `WholeMedia`, `WholeMediaRead`, `WholePreferences`, `WholeProperty`, `WholeScale`, `WholeSheets`, `WholeTitleBar`, `WholeUnsaid`, `WholeViewport`. A program that holds a `Transitions` can call its `Redefine`, and one that holds a `StyledElement` its `Styled`, `Style`, `Applying`, `Inspected`, `InspectedPseudo` and `MovingStyle`, though their package is internal. They are not for programs. A test holds this list to `ui/css`, so another name joins it here first.
 
 ## Alternatives
 

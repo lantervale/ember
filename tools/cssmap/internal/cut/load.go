@@ -63,6 +63,15 @@ type Decl struct {
 	// Internal are the internal packages it takes something from, by their
 	// last name.
 	Internal []string
+	// Taken are the names it takes of the engine's own package, each once,
+	// constants left out.
+	Taken []Taken
+}
+
+// Taken is a name of the engine's own package, a method's behind its type's,
+// and the file that declares it.
+type Taken struct {
+	Name, File string
 }
 
 // Marks are the names of the types that tell the two halves of the package
@@ -70,6 +79,8 @@ type Decl struct {
 type Marks struct {
 	// Tokens hold the text of the language, Engine the work on elements.
 	Tokens, Engine []string
+	// EnginePath is the import path of the package the engine's files moved to.
+	EnginePath string
 }
 
 // Load reads the package of dir, whose import path is importPath.
@@ -353,6 +364,7 @@ func (r *reader) follow(s *source) {
 		}
 		if o.Pkg() != r.pkg {
 			s.decl.takes(o.Pkg().Path())
+			r.takesOfEngine(s.decl, o)
 			return true
 		}
 		if d := r.of[o]; d != nil && d != s.decl {
@@ -380,6 +392,51 @@ func origin(o types.Object) types.Object {
 	}
 
 	return o
+}
+
+// takesOfEngine notes that d names o, when the engine's own package declares it.
+// A field counts with its type.
+func (r *reader) takesOfEngine(d *Decl, o types.Object) {
+	if o.Pkg().Path() != r.marks.EnginePath {
+		return
+	}
+	name := o.Name()
+	switch o := o.(type) {
+	case *types.Const:
+		return
+	case *types.Var:
+		if o.IsField() {
+			return
+		}
+	case *types.Func:
+		if on := receiverOf(o); on != "" {
+			name = on + "." + name
+		}
+	}
+
+	declared := r.files.Position(o.Pos()).Filename
+	one := Taken{Name: name, File: filepath.Base(declared)}
+	if !slices.Contains(d.Taken, one) {
+		d.Taken = append(d.Taken, one)
+	}
+}
+
+// receiverOf is the name of the type f is a method of, "" for a function.
+func receiverOf(f *types.Func) string {
+	on := f.Signature().Recv()
+	if on == nil {
+		return ""
+	}
+	t := on.Type()
+	if pointed, isPointer := t.(*types.Pointer); isPointer {
+		t = pointed.Elem()
+	}
+	named, isNamed := t.(*types.Named)
+	if !isNamed {
+		return ""
+	}
+
+	return named.Obj().Name()
 }
 
 // takes notes that d names something of the package at importPath, when it

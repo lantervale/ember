@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
@@ -96,9 +97,13 @@ func swaps(ws ...string) map[string]string {
 type languageTryTurner struct{}
 
 //nolint:gochecknoinits // the language plugs itself in
-func init() { TryTurnerPlug = languageTryTurner{} }
+func init() { cascade.TryTurnerPlug = languageTryTurner{} }
 
-func (languageTryTurner) Turned(on ElementRead, long []*Declaration, flips []computed.Flip) ([]*Declaration, bool) {
+func (languageTryTurner) Turned(
+	on cascade.ElementRead,
+	long []*Declaration,
+	flips []computed.Flip,
+) ([]*Declaration, bool) {
 	element := readBackOn(on)
 	for _, flip := range flips {
 		long = element.flipped(long, flip)

@@ -82,7 +82,7 @@ func TestAPageWithoutThePlaceIsRefused(t *testing.T) {
 
 func TestARowOfTheFilesSaysWhatStopsIt(t *testing.T) {
 	target := plan()
-	typeOfEngine := &cut.Decl{Name: "ctx", File: "compute.go"}
+	typeOfEngine := &cut.Decl{Name: "ctx", File: "agentsheets.go"}
 	reader := &cut.Decl{
 		Name:     "alignOf",
 		File:     "align.go",
@@ -96,7 +96,7 @@ func TestARowOfTheFilesSaysWhatStopsIt(t *testing.T) {
 	}, target)
 
 	assert.Contains(t, filesTable(study),
-		"| `align` | 12 | `css` | readers |  | → `ember/internal`: compute; imports `style` |\n")
+		"| `align` | 12 | `css` | readers |  | → `ember/internal`: agentsheets; imports `style` |\n")
 }
 
 func TestALongListIsCutShort(t *testing.T) {

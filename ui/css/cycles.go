@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -11,7 +12,7 @@ import (
 // line-height read before the rest, as Chrome does, so that a registered
 // one reading a unit of the font, or lh, in what reads it is found in a
 // cycle with it.
-func (r reader) unitCycles(font FontDeclarations) {
+func (r reader) unitCycles(font cascade.FontDeclarations) {
 	r.readUnder(computed.PropFontSize, font.Size)
 	r.readUnder(computed.PropLineHeight, font.LineHeight)
 }

@@ -1,6 +1,7 @@
 package css
 
 import (
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 )
@@ -9,13 +10,13 @@ import (
 // values: the inspector writes them, and a try tactic turns them. No style is
 // computed from it.
 type readBack struct {
-	ElementRead
+	cascade.ElementRead
 	// expanded are the longhands each shorthand's text gave on the element, by the
 	// shorthand; nil for one whose value is invalid.
 	expanded map[*Declaration]map[string][]Component
 }
 
-func readBackOn(on ElementRead) *readBack {
+func readBackOn(on cascade.ElementRead) *readBack {
 	return &readBack{ElementRead: on}
 }
 

@@ -34,6 +34,7 @@ import (
 const (
 	folder     = "ui/css"
 	importPath = "github.com/lantervale/ember/ui/css"
+	enginePath = "github.com/lantervale/ember/internal/cascade"
 	page       = "docs/design/ui-css-map.md"
 )
 

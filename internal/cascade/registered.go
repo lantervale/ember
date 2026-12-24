@@ -1,0 +1,99 @@
+package cascade
+
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/rules"
+)
+
+// RegisteredProperties is what the engine reads of the custom properties a
+// page registers, by its @property rules and by its scripts. The language
+// builds it (registrar.registry); nil while nothing is registered.
+type RegisteredProperties interface {
+	// Registered reports whether the custom property name is registered.
+	Registered(name string) bool
+	// Motion is how the registered property name moves between two of its
+	// computed values.
+	Motion(name string) computed.CustomMove
+	// InheritedCustoms is what an element's custom properties start from:
+	// its parent's, the registered ones that don't inherit at their initial
+	// values, or, for the root, every registered one's initial value.
+	InheritedCustoms(parent computed.Customs, root bool) computed.Customs
+}
+
+// registrar is how the language reads what a page registers: the
+// @property rules of its sheets that stand for a medium, and what its
+// scripts registered (defined, the language's own list, which the
+// Transitions keep as it is given). The language plugs its own in at init
+// (registrarPlug); at the cut it goes with styletext.Language.
+type registrar interface {
+	// On says, rule by rule, which definitions under media query lists
+	// stand, holds saying which lists hold for the medium: a change of it
+	// changes the registry.
+	On(sheets []*rules.Sheet, holds func(*conditions.List) bool) []bool
+	// Registry is the custom properties registered by the sheets' rules
+	// standing and by defined; nil when none is.
+	Registry(sheets []*rules.Sheet, defined any, holds func(*conditions.List) bool) RegisteredProperties
+}
+
+// holdsFor says which media query lists hold for m.
+func holdsFor(m conditions.Media) func(*conditions.List) bool {
+	return func(l *conditions.List) bool { return conditions.MatchesMedium(l, m) }
+}
+
+//nolint:gochecknoglobals // set once at init by the language, as styletext.Plug
+var RegistrarPlug registrar = noRegistrar{}
+
+// noRegistrar registers nothing: HTML without CSS, until the language
+// plugs in.
+type noRegistrar struct{}
+
+func (noRegistrar) On([]*rules.Sheet, func(*conditions.List) bool) []bool { return nil }
+
+func (noRegistrar) Registry([]*rules.Sheet, any, func(*conditions.List) bool) RegisteredProperties {
+	return nil
+}
+
+// customMotion is how the custom property name moves between two of its
+// computed values: as its registration says, or flipping halfway, as a
+// discrete property does, where it is not registered.
+func (t *Transitions) customMotion(name string) computed.CustomMove {
+	if t.env.props != nil && t.env.props.Registered(name) {
+		return t.env.props.Motion(name)
+	}
+
+	return flipCustom
+}
+
+// flipCustom is the motion of an unregistered custom property: the end
+// nearer t, never moving.
+func flipCustom(a, b any, t float32, _, _ *computed.Computed) (any, bool) {
+	if t < 0.5 {
+		return a, false
+	}
+
+	return b, false
+}
+
+// Redefine changes what the page's scripts registered, the language's list:
+// define is given the list as it stands and answers the next one, or why it
+// refuses, which changes nothing. The whole tree is styled again with the
+// registry the new list makes, once there are sheets.
+func (t *Transitions) Redefine(define func(defined any) (any, error)) error {
+	defined, err := define(t.defined)
+	if err != nil {
+		return err
+	}
+
+	t.touch()
+	t.defined = defined
+	if t.all == nil {
+		return nil
+	}
+
+	t.env.props = RegistrarPlug.Registry(t.all, t.defined, holdsFor(t.media))
+	t.rekey = true
+	t.restyleWhole(WholeProperty)
+
+	return nil
+}

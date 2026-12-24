@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 )
@@ -12,11 +13,11 @@ import (
 // Inspector reads back what the last Compute gave an element, as CSS text: what
 // devtools shows and getComputedStyle answers.
 type Inspector struct {
-	of StyledElement
+	of cascade.StyledElement
 }
 
 // Inspect is the Inspector of the element e.
-func Inspect(e StyledElement) Inspector { return Inspector{of: e} }
+func Inspect(e cascade.StyledElement) Inspector { return Inspector{of: e} }
 
 // Origin is where the declarations of a Match come from.
 type Origin uint8
@@ -141,7 +142,7 @@ func winsAny(winner map[string]*Declaration, d *Declaration) bool {
 }
 
 // matchOf is the Match f's declaration is of, without its declarations.
-func matchOf(f Found) Match {
+func matchOf(f cascade.Found) Match {
 	switch {
 	case f.Inline:
 		return Match{Origin: Inline}

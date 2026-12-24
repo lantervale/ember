@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/values"
@@ -53,7 +54,11 @@ var markerFixed = map[string]string{computed.PropTextIndent: zeroPx, computed.Pr
 
 // valuesOf is the value of each of names that the declarations of set give
 // the style on computes, and the names of those that inherit instead.
-func valuesOf(on ElementRead, set *InspectedElement, names []string) (map[string]cascadedValue, []string) {
+func valuesOf(
+	on cascade.ElementRead,
+	set *cascade.InspectedElement,
+	names []string,
+) (map[string]cascadedValue, []string) {
 	x := readBackOn(on)
 	c := x.Style()
 	out := make(map[string]cascadedValue, len(names))

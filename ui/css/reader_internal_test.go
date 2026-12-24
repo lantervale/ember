@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
 )
@@ -55,7 +56,7 @@ func (a answered) Attribute(name string) (string, bool) {
 
 func (a answered) SiblingPlace() (int, int) { return 2, 5 }
 
-func (a answered) Registered() RegisteredProperties { return nil }
+func (a answered) Registered() cascade.RegisteredProperties { return nil }
 
 func (a answered) Dark() bool { return a.night }
 

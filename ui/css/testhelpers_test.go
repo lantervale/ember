@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // What the tests of the engine and of the language both build and read: no text of
@@ -46,8 +47,6 @@ func srgbNear(t *testing.T, what string, got color.Color, want [4]float32) {
 		t.Errorf("%s: got sRGB %v a %v, want %v", what, s, got.A, want)
 	}
 }
-
-func px(v float32) computed.Length { return computed.Px(v) }
 
 func pct(v float32) computed.Length {
 	return computed.Length{Kind: computed.Fixed, Percent: v, IsPercent: true}
@@ -99,4 +98,40 @@ func differing(a, b *computed.Computed) string {
 	}
 
 	return strings.Join(out, "; ")
+}
+
+// everyStyle are the computed styles of root's elements, in tree order,
+// copied out.
+func everyStyle(root *dom.Node) ([]*computed.Computed, []string) {
+	var out []*computed.Computed
+	var names []string
+	root.Walk(func(n *dom.Node) bool {
+		if n.IsText() {
+			return true
+		}
+		out = append(out, dom.Data(n).Style.Clone())
+		names = append(names, nameOf(n))
+		for _, g := range []*dom.Node{dom.Data(n).Before, dom.Data(n).After} {
+			if g != nil {
+				out = append(out, dom.Data(g).Style.Clone())
+				names = append(names, nameOf(n)+"::"+g.Pseudo().String())
+			}
+		}
+		return true
+	})
+
+	return out, names
+}
+
+// displayOf is the seven fields of c display sets, as one.
+func displayOf(c *computed.Computed) values.Display {
+	return values.NewDisplay(values.DisplayParts{
+		Type:      c.Display,
+		ListItem:  c.ListItem,
+		FlowRoot:  c.FlowRoot,
+		Table:     c.Table,
+		TablePart: c.TablePart,
+		Ruby:      c.Ruby,
+		WebkitBox: c.WebkitBox,
+	})
 }
