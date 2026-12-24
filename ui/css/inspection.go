@@ -108,8 +108,7 @@ func (t *Transitions) inspect(n *dom.Node) *inspection {
 		best:     map[int]ranked{},
 	}}
 	if src := n.Style(); src != "" {
-		p := parser{toks: Tokenize(src), browser: t.browser}
-		in.inline, _ = p.inline()
+		in.inline, _ = styleReaderPlug.declared(src, t.browser)
 	}
 	in.m.hints = appendHints(nil, n, t.hintings, nil)
 	if st := dom.Data(n).Style; st != nil && n.Tag() == dom.Select {
