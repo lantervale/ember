@@ -109,13 +109,12 @@ func TestTheTextRuleTakesWhatReadsFetchesOrInspectsASheet(t *testing.T) {
 	}
 }
 
-// css.Media is the medium, and css.Keyframe the one of @keyframes.
+// css.Media is the medium.
 func TestTheTextRuleRenamesWhatCSSHasUnderThatName(t *testing.T) {
 	text := named(t, "text")
 
 	assert.Equal(t, "InMedia", text.Names["Media"])
 	assert.Equal(t, "MediaText", text.Names["Sheet.Media"])
-	assert.Equal(t, "ScriptKeyframe", text.Names["Keyframe"])
 }
 
 // The language keeps its names when ui's join them: none may meet another.
@@ -126,11 +125,7 @@ func TestTheTextRuleGivesEachNameAPlaceOfItsOwn(t *testing.T) {
 	for from, to := range named(t, "text").Names {
 		assert.Empty(t, taken[to], "%s and %s are both css.%s", from, taken[to], to)
 		taken[to] = from
-
-		// ui.Keyframe is another name of css.ScriptKeyframe already.
-		if from != "Keyframe" {
-			assert.False(t, language[to], "%s: ui/css has another %s", from, to)
-		}
+		assert.False(t, language[to], "%s: ui/css has another %s", from, to)
 	}
 }
 

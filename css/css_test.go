@@ -166,7 +166,7 @@ func TestAProgramAnimatesAnElement(t *testing.T) {
 		{Offset: 1, Declarations: "width: 100px"},
 	}
 
-	animation := css.Animate(doc, item, frames, ui.Timing{Duration: 1, Iterations: 1, Easing: "linear"})
+	animation := css.Animate(doc, item, frames, css.ScriptTiming{Duration: 1, Iterations: 1, Easing: "linear"})
 	animation.Seek(0.5, true)
 
 	assert.Equal(t, "50px", width(t, doc, item))
