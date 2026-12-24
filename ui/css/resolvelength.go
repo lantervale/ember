@@ -1,7 +1,10 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
+)
 
 // resolveLength is a specified length on the element: the common value's
 // ems and rems in the element's font, straight; the relative units of a value
@@ -55,7 +58,7 @@ func (x *ctx) resolveCommonLength(s specifiedLength) computed.Length {
 // resolveCalcSize is calc-size()'s value: its calculation's multiple of size
 // and the rest, from the calculation worked at size 0 and 1, on the basis's
 // size.
-func (x *ctx) resolveCalcSize(s *specifiedCalcSize) computed.Length {
+func (x *ctx) resolveCalcSize(s *values.CalcSize) computed.Length {
 	if calculation, bends := s.Bent(); bends {
 		b, kept := x.resolveLength(s.Basis()), x.resolveLength(calculation)
 		return computed.Length{Kind: b.Kind, Sized: true, Calc: kept.Calc}
@@ -78,9 +81,9 @@ func (x *ctx) resolveCalcSize(s *specifiedCalcSize) computed.Length {
 		return computed.Length{Kind: computed.Fixed, Sized: true, Px: scale*b.Px + rest.Px,
 			Percent: scale*b.Percent + rest.Percent, IsPercent: b.IsPercent || rest.IsPercent}
 	}
-	if keepsCalc(b) {
+	if computed.KeepsCalc(b) {
 		line := computed.Length{Sized: true, Px: rest.Px, Percent: rest.Percent}
-		return summedSizes(b.Kind, b, line, float64(scale), 1)
+		return computed.SummedSizes(b.Kind, b, line, float64(scale), 1)
 	}
 
 	return computed.Length{Kind: b.Kind, Sized: true, Scale: scale * b.Scale, Px: scale*b.Px + rest.Px,

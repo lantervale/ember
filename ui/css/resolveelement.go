@@ -46,7 +46,7 @@ func (x *ctx) resolveThickness(s values.Thickness) computed.Length {
 }
 
 // resolveCorner is a corner's two radii on the element.
-func (x *ctx) resolveCorner(s specifiedCorner) computed.Size[computed.Length] {
+func (x *ctx) resolveCorner(s values.Corner) computed.Size[computed.Length] {
 	return computed.Size[computed.Length]{Width: x.resolveLength(s[0]), Height: x.resolveLength(s[1])}
 }
 
@@ -93,7 +93,7 @@ func (x *ctx) resolveLineHeight(s values.LineHeight) computed.LineHeight {
 	case values.LineHeightMath:
 		d := s.Math
 		v := computed.Finite(d.Absolute(x.units(&d)).Resolve(float64(x.em)), math.MaxFloat32)
-		if d.Type() == typeNumber {
+		if d.Type() == values.Number {
 			return computed.LineHeight{Factor: v}
 		}
 
@@ -111,7 +111,7 @@ func (x *ctx) resolveNumber(d Dim) float32 {
 
 // resolveFraction is a number on the element clamped to 0–1.
 func (x *ctx) resolveFraction(d Dim) float32 {
-	return float32(clamp01(float64(x.resolveNumber(d))))
+	return min(max(x.resolveNumber(d), 0), 1)
 }
 
 // resolveStretch is font-stretch's percentage, math worked out on the
@@ -323,7 +323,7 @@ func (x *ctx) resolveHyphenChars(s values.HyphenChars) computed.HyphenChars {
 		chars.Limits[2] = chars.Limits[1]
 	}
 
-	return unsaid(chars)
+	return chars.Unsaid()
 }
 
 // resolvePerspectiveOrigin is perspective-origin on the element: the
@@ -331,10 +331,10 @@ func (x *ctx) resolveHyphenChars(s values.HyphenChars) computed.HyphenChars {
 func (x *ctx) resolvePerspectiveOrigin(s specifiedPosition) computed.Size[computed.Length] {
 	at := computed.Size[computed.Length]{Width: x.resolveLength(s.X), Height: x.resolveLength(s.Y)}
 	if s.Right {
-		at.Width = rest(at.Width)
+		at.Width = computed.Rest(at.Width)
 	}
 	if s.Bottom {
-		at.Height = rest(at.Height)
+		at.Height = computed.Rest(at.Height)
 	}
 
 	return at
