@@ -3,12 +3,13 @@ package css
 
 import (
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // resolveShadows is a list of shadows on the element: each length in
 // pixels, each colour worked out with the element's colour as
 // currentcolor.
-func (x *ctx) resolveShadows(list []specifiedShadow) []computed.Shadow {
+func (x *ctx) resolveShadows(list []values.Shadow) []computed.Shadow {
 	if list == nil {
 		return nil
 	}
@@ -23,7 +24,7 @@ func (x *ctx) resolveShadows(list []specifiedShadow) []computed.Shadow {
 
 // resolveShadow is one shadow on the element: its lengths in the order
 // written, offsets then blur then spread, the missing ones 0.
-func (x *ctx) resolveShadow(s specifiedShadow) computed.Shadow {
+func (x *ctx) resolveShadow(s values.Shadow) computed.Shadow {
 	colour := x.resolveColour(s.Colour, x.c.Color)
 	var px [4]float32
 	for i, l := range s.Lengths {

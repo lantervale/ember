@@ -45,7 +45,7 @@ func resolveRuleList[S any, T comparable](
 
 // resolveRuleColour is a rule colour on the element, currentcolor the
 // element's colour.
-func (x *ctx) resolveRuleColour(s specifiedColour) color.Color {
+func (x *ctx) resolveRuleColour(s values.ColourValue) color.Color {
 	return x.resolveColour(s, x.c.Color).c
 }
 

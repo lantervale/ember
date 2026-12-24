@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 func TestATemplateIsReadWithNothingOfTheElement(t *testing.T) {
@@ -17,7 +18,7 @@ func TestATemplateIsReadWithNothingOfTheElement(t *testing.T) {
 
 	none, ok := readTemplate(namesValue(t, "grid-template-columns: none"))
 	assert.True(t, ok)
-	assert.Equal(t, specifiedTemplate{}, none)
+	assert.Equal(t, values.Template{}, none)
 
 	tracks, _ := readTemplate(namesValue(t, "grid-template-columns: 2em repeat(3, 1fr)"))
 	require.Len(t, tracks.Tracks, 2)
@@ -25,7 +26,7 @@ func TestATemplateIsReadWithNothingOfTheElement(t *testing.T) {
 	assert.Equal(t, 3, tracks.Tracks[1].Count)
 
 	subgrid, _ := readTemplate(namesValue(t, "grid-template-rows: subgrid [a] repeat(auto-fill, [b])"))
-	assert.Equal(t, specifiedTemplate{
+	assert.Equal(t, values.Template{
 		Subgrid: true,
 		Lines: []computed.TrackRepeat{
 			{Count: 1, Names: [][]string{{"a"}}},

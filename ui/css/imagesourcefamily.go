@@ -160,8 +160,8 @@ func (x *ctx) imageFunctionAddress(fn *values.ImageFn) string {
 // side while the fill holds, flipping with it.
 func sliceProp(get func(*computed.Computed) *computed.Image) engineProp {
 	sides := func(c *computed.Computed) *computed.Sides[computed.ImageSlice] { return &get(c).Slice }
-	resolve := func(_ *ctx, s specifiedImageSlice) specifiedImageSlice { return s }
-	store := func(c *computed.Computed, s specifiedImageSlice) {
+	resolve := func(_ *ctx, s values.ImageSlice) values.ImageSlice { return s }
+	store := func(c *computed.Computed, s values.ImageSlice) {
 		img := get(c)
 		img.Slice, img.Fill = s.Sides, s.Fill
 	}
@@ -171,7 +171,7 @@ func sliceProp(get func(*computed.Computed) *computed.Image) engineProp {
 	}
 	moving := filled(get, imageSlices.on(sides))
 
-	return describedFlagged[specifiedImageSlice, specifiedImageSlice]{
+	return describedFlagged[values.ImageSlice, values.ImageSlice]{
 		resolve: resolve, store: store, inherit: inherit, anim: moving,
 	}.engine()
 }

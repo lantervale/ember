@@ -4,6 +4,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/lantervale/ember/internal/values"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -152,17 +153,17 @@ func TestTheColourTreeEvaluatesAsTheOneWalkRead(t *testing.T) {
 }
 
 // unitsOf is f as the element's units, nil for none.
-func unitsOf(f func(Dim) Dim) elementUnits {
+func unitsOf(f func(Dim) Dim) values.ElementUnits {
 	if f == nil {
 		return nil
 	}
 
-	return unitsFunc(f)
+	return values.UnitsFunc(f)
 }
 
 // assertSameColour fails where got is not want: NaN equals NaN here, as a
 // channel of calc(0 / 0) is one.
-func assertSameColour(t *testing.T, want, got colour, msg string) {
+func assertSameColour(t *testing.T, want, got values.Colour, msg string) {
 	t.Helper()
 	assert.Equal(t, want.Space, got.Space, msg+": space")
 	assert.Equal(t, want.Missing, got.Missing, msg+": none channels")
@@ -189,14 +190,14 @@ func TestAColourThatNeedsNothingOfTheElementIsReadAsItsColour(t *testing.T) {
 		"color-layers(red, blue)"} {
 		x, err := readColour(value2(src), false)
 		require.NoError(t, err, src)
-		assert.IsType(t, plainExpr{}, x, src)
+		assert.IsType(t, values.Plain{}, x, src)
 	}
 	for _, src := range []string{"rgb(from currentcolor r g b)", "Canvas", "light-dark(red, blue)",
 		"rgb(calc(1em / 1px) 0 0)", "color-mix(in srgb, currentcolor, blue)", "rgb(from red calc(r + 1em / 1px) g b)",
 		"alpha(from currentcolor / 0.5)", "contrast-color(Canvas)", "color-layers(light-dark(red, blue), white)"} {
 		x, err := readColour(value2(src), false)
 		require.NoError(t, err, src)
-		assert.NotEqual(t, plainExpr{}, x, src)
+		assert.NotEqual(t, values.Plain{}, x, src)
 		assert.False(t, x.Fixed(), src)
 	}
 }
@@ -210,19 +211,19 @@ func TestAColourReadOnceIsWorkedOutOnEachElement(t *testing.T) {
 	twelve := func(d Dim) Dim { return d.Absolute(&Units{Em: 12, Rem: 12}) }
 	for _, c := range []struct {
 		src  string
-		env  colourEnv
+		env  values.Env
 		want Color
 	}{
-		{"rgb(from currentcolor r g calc(b / 2))", colourEnv{Cur: blue, HasCur: true}, Color{B: 0.5, A: 1}},
-		{"rgb(from currentcolor r g calc(b / 2))", colourEnv{Cur: red, HasCur: true}, Color{R: 1, A: 1}},
-		{"rgb(from currentcolor r g b)", colourEnv{}, Color{A: 1}},
-		{"rgb(calc(sign(1em - 10px) * 255) 0 0)", colourEnv{Units: unitsFunc(twelve)}, Color{R: 1, A: 1}},
-		{"rgb(calc(sign(1em - 10px) * 255) 0 0)", colourEnv{}, Color{A: 1}},
-		{"light-dark(red, blue)", colourEnv{Dark: true}, blue},
-		{"light-dark(red, blue)", colourEnv{}, red},
-		{"Canvas", colourEnv{Dark: true}, Color{R: 0x12 / 255.0, G: 0x12 / 255.0, B: 0x12 / 255.0, A: 1}},
-		{"Canvas", colourEnv{}, Color{R: 1, G: 1, B: 1, A: 1}},
-		{"color-mix(in srgb, light-dark(red, blue), light-dark(red, blue))", colourEnv{Dark: true}, blue},
+		{"rgb(from currentcolor r g calc(b / 2))", values.Env{Cur: blue, HasCur: true}, Color{B: 0.5, A: 1}},
+		{"rgb(from currentcolor r g calc(b / 2))", values.Env{Cur: red, HasCur: true}, Color{R: 1, A: 1}},
+		{"rgb(from currentcolor r g b)", values.Env{}, Color{A: 1}},
+		{"rgb(calc(sign(1em - 10px) * 255) 0 0)", values.Env{Units: values.UnitsFunc(twelve)}, Color{R: 1, A: 1}},
+		{"rgb(calc(sign(1em - 10px) * 255) 0 0)", values.Env{}, Color{A: 1}},
+		{"light-dark(red, blue)", values.Env{Dark: true}, blue},
+		{"light-dark(red, blue)", values.Env{}, red},
+		{"Canvas", values.Env{Dark: true}, Color{R: 0x12 / 255.0, G: 0x12 / 255.0, B: 0x12 / 255.0, A: 1}},
+		{"Canvas", values.Env{}, Color{R: 1, G: 1, B: 1, A: 1}},
+		{"color-mix(in srgb, light-dark(red, blue), light-dark(red, blue))", values.Env{Dark: true}, blue},
 	} {
 		x, err := readColour(value2(c.src), false)
 		require.NoError(t, err, c.src)
@@ -238,7 +239,7 @@ func TestAColourReadOnceIsWorkedOutOnEachElement(t *testing.T) {
 // bound to the origin's channel when the colour is worked out, so the math
 // keeps no component.
 func TestAChannelsNameInMathIsBoundWhenTheColourIsWorkedOut(t *testing.T) {
-	d, err := dimOf(withChannelNames(value2("calc(r * 2 + sign(g - 10))"), channelNames(spaceSRGB)))
+	d, err := dimOf(withChannelNames(value2("calc(r * 2 + sign(g - 10))"), channelNames(values.SRGB)))
 	require.NoError(t, err)
 	_, known := d.Constant()
 	assert.False(t, known, "the names wait")

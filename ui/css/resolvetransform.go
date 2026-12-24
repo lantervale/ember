@@ -9,7 +9,7 @@ import (
 )
 
 // resolveTransforms is transform's list of functions on the element.
-func (x *ctx) resolveTransforms(list []specifiedTransformOp) []computed.TransformOp {
+func (x *ctx) resolveTransforms(list []values.TransformOp) []computed.TransformOp {
 	if list == nil {
 		return nil
 	}
@@ -25,7 +25,7 @@ func (x *ctx) resolveTransforms(list []specifiedTransformOp) []computed.Transfor
 // resolveTransformOp is one transform function on the element: its
 // lengths in the element's units, its angles in radians, its numbers
 // worked out.
-func (x *ctx) resolveTransformOp(s specifiedTransformOp) computed.TransformOp {
+func (x *ctx) resolveTransformOp(s values.TransformOp) computed.TransformOp {
 	a := s.Args
 	length := func(i int) computed.Length { return x.resolveLength(values.NewSize(computed.Fixed, a[i])) }
 	num := func(i int) float32 { return x.resolveNumber(a[i]) }
@@ -84,7 +84,7 @@ func (x *ctx) resolveTransformOp(s specifiedTransformOp) computed.TransformOp {
 
 // resolveTransformOp3D is the transform function that moves the box out
 // of the page, on the element.
-func (x *ctx) resolveTransformOp3D(s specifiedTransformOp) computed.TransformOp {
+func (x *ctx) resolveTransformOp3D(s values.TransformOp) computed.TransformOp {
 	a := s.Args
 	length := func(i int) computed.Length { return x.resolveLength(values.NewSize(computed.Fixed, a[i])) }
 	num := func(i int) float32 { return x.resolveNumber(a[i]) }
@@ -131,7 +131,7 @@ func (x *ctx) resolveTransformOp3D(s specifiedTransformOp) computed.TransformOp 
 
 // resolveTranslation is translate on the element: its lengths of the
 // border box, the third in pixels.
-func (x *ctx) resolveTranslation(s specifiedTranslation) computed.Translation {
+func (x *ctx) resolveTranslation(s values.Translation) computed.Translation {
 	if s.None {
 		return computed.Translation{}
 	}
@@ -148,7 +148,7 @@ func (x *ctx) resolveTranslation(s specifiedTranslation) computed.Translation {
 }
 
 // resolveRotation is rotate on the element: its angle in degrees.
-func (x *ctx) resolveRotation(s specifiedRotation) computed.Rotation {
+func (x *ctx) resolveRotation(s values.Rotation) computed.Rotation {
 	if s.None {
 		return computed.Rotation{}
 	}
@@ -158,7 +158,7 @@ func (x *ctx) resolveRotation(s specifiedRotation) computed.Rotation {
 
 // resolveScaling is scale on the element: its numbers worked out, one for
 // both axes, the third 1 when none is written.
-func (x *ctx) resolveScaling(s specifiedScaling) computed.Scaling {
+func (x *ctx) resolveScaling(s values.Scaling) computed.Scaling {
 	if s.None {
 		return computed.Scaling{}
 	}

@@ -1,7 +1,9 @@
 package css
 
+import "github.com/lantervale/ember/internal/values"
+
 // readShadows reads a comma-separated list of shadows, or none.
-func readShadows(v []Component) ([]specifiedShadow, bool) {
+func readShadows(v []Component) ([]values.Shadow, bool) {
 	if len(v) == 0 {
 		return nil, false
 	}
@@ -9,7 +11,7 @@ func readShadows(v []Component) ([]specifiedShadow, bool) {
 		return nil, true
 	}
 
-	var out []specifiedShadow
+	var out []values.Shadow
 	for _, part := range splitOn(v, func(c Component) bool { return c.Kind == Comma }) {
 		out = append(out, readShadow(part))
 	}
@@ -18,8 +20,8 @@ func readShadows(v []Component) ([]specifiedShadow, bool) {
 }
 
 // readShadow reads one shadow: inset, lengths, and a colour, in any order.
-func readShadow(part []Component) specifiedShadow {
-	s := specifiedShadow{Colour: specifiedColour{Kind: colourCurrent}}
+func readShadow(part []Component) values.Shadow {
+	s := values.Shadow{Colour: values.ColourValue{Kind: values.ColourCurrent}}
 	for _, c := range part {
 		switch {
 		case isWord(c, kwInset):
@@ -38,10 +40,10 @@ func readShadow(part []Component) specifiedShadow {
 // readShadowColour reads a shadow's colour with nothing of the element, as
 // a colour longhand's value is read; a colour that reads as nothing is the
 // transparent black it always was.
-func readShadowColour(c Component) specifiedColour {
+func readShadowColour(c Component) values.ColourValue {
 	s, ok := readColourValue(false)(c)
 	if !ok {
-		return specifiedColour{Kind: colourPlain}
+		return values.ColourValue{Kind: values.ColourPlain}
 	}
 
 	return s

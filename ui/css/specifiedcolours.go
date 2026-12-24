@@ -74,7 +74,7 @@ func specifiedChannel(written Component, v float64, missing bool) (string, bool)
 // specifiedAlpha writes the alpha after the slash: calc() of a math
 // function's value, none, or col's alpha when it is not 1; "" for none
 // written or an alpha of 1.
-func specifiedAlpha(written *Component, col colour) (string, bool) {
+func specifiedAlpha(written *Component, col values.Colour) (string, bool) {
 	switch {
 	case written != nil && written.Kind == Function:
 		return mathChannel(*written)

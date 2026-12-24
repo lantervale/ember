@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/values"
 )
 
 func TestATransformListIsReadThenResolvedOnTheElement(t *testing.T) {
@@ -36,7 +37,7 @@ func TestATransformListIsReadThenResolvedOnTheElement(t *testing.T) {
 	assert.InDelta(t, 2, out[3].Depth, 1e-6, "scaleZ(3) is a depth of 2")
 }
 
-func readTransformsOf(t *testing.T, text string) []specifiedTransformOp {
+func readTransformsOf(t *testing.T, text string) []values.TransformOp {
 	t.Helper()
 
 	list, ok := readTransforms(items(componentsOf(text)))
