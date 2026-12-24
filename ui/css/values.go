@@ -73,11 +73,8 @@ type (
 	specifiedWidth           = values.Width
 	specifiedTabSize         = values.TabSize
 	specifiedTolerance       = values.Tolerance
-	lineHeightKind           = values.LineHeightKind
 	specifiedLineHeight      = values.LineHeight
-	stretchKind              = values.StretchKind
 	specifiedStretch         = values.Stretch
-	weightKind               = values.WeightKind
 	specifiedWeight          = values.Weight
 	specifiedWhole           = values.Whole
 	specifiedCount           = values.Count
@@ -88,7 +85,6 @@ type (
 	emphasisMarks            = values.EmphasisMarks
 	specifiedEmphasis        = values.Emphasis
 	specifiedHyphenChars     = values.HyphenChars
-	fontSizeKind             = values.FontSizeKind
 	specifiedFontSize        = values.FontSize
 	specifiedContainerType   = values.ContainerType
 	specifiedIntrinsicSize   = values.IntrinsicSize
