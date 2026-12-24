@@ -97,7 +97,7 @@ tasks:
     cmds: ["go run ./ui/internal/reftest/run -out '{{.OUT}}'"]
 
   test:chrome:
-    desc: 'Every ui Chrome suite, pixel page and kit card against its threshold (needs the pinned Chrome: EMBER_CHROME, else task chrome''s, else the system''s on macOS; another version ends the run at once unless EMBER_CHROME_OTHER=1; task wgpu and a GPU). The suites run in SHARDS shards at once (default: the Chrome slots, EMBER_CHROME_SLOTS or half the CPUs), each a go test per package, JOBS of them at once (default SHARDS); ONLY=i runs shard i alone, as CI''s jobs do; SPLIT names the tests whose subtests spread over the shards (chrome.Shard). Reports, report.json and summary.md go to EMBER_CHROME_REPORTS (a temp folder otherwise); the table is printed last; DOCS=1 also fills docs/05-ui'
+    desc: 'Every ui Chrome suite, pixel page and kit card against its threshold (needs the pinned Chrome: EMBER_CHROME, else task chrome''s, else the system''s on macOS; another version ends the run at once unless EMBER_CHROME_OTHER names its major version; task wgpu and a GPU). The suites run in SHARDS shards at once (default: the Chrome slots, EMBER_CHROME_SLOTS or half the CPUs), each a go test per package, JOBS of them at once (default SHARDS); ONLY=i runs shard i alone, as CI''s jobs do; SPLIT names the tests whose subtests spread over the shards (chrome.Shard). Reports, report.json and summary.md go to EMBER_CHROME_REPORTS (a temp folder otherwise); the table is printed last; DOCS=1 also fills docs/05-ui'
     vars:
       REPORT: '{{.EMBER_CHROME_REPORTS | default (print (coalesce (env "TMPDIR") (env "TEMP") "/tmp") "/ember-ui-report")}}'
       SPLIT: '{{.SPLIT | default "TestPagesLookLikeChrome,TestPagesDrawAndHitTheSameCulled"}}'

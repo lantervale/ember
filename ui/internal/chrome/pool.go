@@ -66,8 +66,13 @@ var errNoSlot = errors.New("chrome: every Chrome slot is taken")
 // lockChrome takes a free slot, waiting for one, and writes who holds it
 // into its file: full suites in several sessions take every slot for an
 // hour, and a run waiting behind them says whom it waits for instead of
-// seeming to hang.
-func lockChrome() (func(), error) { return takeSlot(true) }
+// seeming to hang. The browser is checked first: a refused one waits for no slot
+// and leaves no folder behind.
+func lockChrome() (func(), error) {
+	_ = checkedBrowser()
+
+	return takeSlot(true)
+}
 
 // takeSlot takes a free slot, waiting for one when wait is set, else
 // failing with errNoSlot at once.

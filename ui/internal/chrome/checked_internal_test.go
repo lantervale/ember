@@ -20,21 +20,25 @@ func TestOnlyThePinnedChromeRunsUnlessAskedOtherwise(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Setenv("EMBER_FAKE_CHROME", "version:"+pinnedName())
-	line, refused := verdict(self, false)
+	line, refused := verdict(self, "")
 	assert.False(t, refused)
 	assert.Equal(t, "chrome: "+pinnedName(), line)
 
 	t.Setenv("EMBER_FAKE_CHROME", "version:"+olderChrome)
-	line, refused = verdict(self, false)
+	line, refused = verdict(self, "")
 	assert.True(t, refused)
 	assert.Contains(t, line, olderChrome)
 	assert.Contains(t, line, "task chrome")
+	assert.Contains(t, line, otherEnv+"=157")
 
-	line, refused = verdict(self, true)
+	line, refused = verdict(self, "157")
 	assert.False(t, refused)
 	assert.Contains(t, line, olderChrome, "the version is still told")
 
-	line, refused = verdict(filepath.Join(t.TempDir(), "none"), true)
+	_, refused = verdict(self, "156")
+	assert.True(t, refused, "another version than the one asked for")
+
+	line, refused = verdict(filepath.Join(t.TempDir(), "none"), "157")
 	assert.True(t, refused, "no Chrome at all")
 	assert.Contains(t, line, "task chrome")
 }
@@ -69,7 +73,7 @@ func TestAnotherChromeEndsTheTestProgram(t *testing.T) {
 	assert.Contains(t, said, "not the pinned")
 	assert.NotContains(t, said, "FAIL", "one line, and no test's failure")
 
-	said, err = run("1")
+	said, err = run("157")
 	require.NoError(t, err)
 	assert.Contains(t, said, olderChrome)
 }

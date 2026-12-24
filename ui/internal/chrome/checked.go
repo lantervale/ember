@@ -5,12 +5,14 @@ package chrome
 import (
 	"fmt"
 	"os"
+	"regexp"
 	"sync"
 )
 
-// otherEnv, set to 1, has the tests run on a Chrome that is not the pinned one, on
-// purpose: to see what a new version changes, or where Chrome for Testing has no
-// build.
+// otherEnv, set to the major version of a Chrome that is not the pinned one, has
+// the tests run on it on purpose: to see what a new version changes, or where Chrome
+// for Testing has no build. It names the version, so that one left set lets no later
+// Chrome through.
 const otherEnv = "EMBER_CHROME_OTHER"
 
 //nolint:gochecknoglobals // the browsers this process has checked
@@ -30,7 +32,7 @@ func checkedBrowser() string {
 		return exe
 	}
 
-	line, refused := verdict(exe, os.Getenv(otherEnv) == "1")
+	line, refused := verdict(exe, os.Getenv(otherEnv))
 	fmt.Fprintln(os.Stderr, line)
 	if refused {
 		os.Exit(1)
@@ -45,18 +47,30 @@ func checkedBrowser() string {
 }
 
 // verdict is what to say of the Chrome at exe, and whether it is refused, other
-// being whether one that is not the pinned build may run.
-func verdict(exe string, other bool) (string, bool) {
+// being the major version that may run beside the pinned build.
+func verdict(exe, other string) (string, bool) {
 	name, isPinned, err := told(exe)
 	switch {
 	case err != nil:
 		return fmt.Sprintf("%v: task chrome fetches %s", err, pinnedName()), true
 	case isPinned:
 		return "chrome: " + name, false
-	case other:
+	case other != "" && other == majorSaid(name):
 		return fmt.Sprintf("chrome: %s, not the pinned %s, as %s asks", name, pinnedName(), otherEnv), false
 	}
 
-	return fmt.Sprintf("chrome: %s is %s, not the pinned %s: run task chrome, or set %s=1 to use it on purpose",
-		exe, name, pinnedName(), otherEnv), true
+	return fmt.Sprintf("chrome: %s is %s, not the pinned %s: run task chrome, or set %s=%s to use it on purpose",
+		exe, name, pinnedName(), otherEnv, majorSaid(name)), true
+}
+
+var versionSaid = regexp.MustCompile(`(\d+)(\.\d+){3}`)
+
+// majorSaid is the major version in what a Chrome says of itself, "" for none.
+func majorSaid(name string) string {
+	found := versionSaid.FindStringSubmatch(name)
+	if found == nil {
+		return ""
+	}
+
+	return found[1]
 }

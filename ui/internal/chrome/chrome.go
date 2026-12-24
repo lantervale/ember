@@ -5,7 +5,8 @@
 // getBoundingClientRect with its Node.Box. Tests run with -tags chrome
 // against EMBER_CHROME, else the Chrome for Testing task chrome fetched
 // (the one CI pins, VERSION), else the system's Chrome on macOS. One that is not
-// the pinned build ends the run at once, unless EMBER_CHROME_OTHER=1.
+// the pinned build ends the run at once, unless EMBER_CHROME_OTHER
+// names its major version.
 package chrome
 
 import (
