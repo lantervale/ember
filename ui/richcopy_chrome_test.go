@@ -112,6 +112,8 @@ var richCopyCases = []richCopyCase{
 		at: "a\u00a0b c", from: 0, till: "a\u00a0b c", to: 5},
 	{name: "across a small", body: []*ui.Node{ui.P(ui.Text("pre "), ui.Small(ui.Text("tiny")), ui.Text(" post"))},
 		at: "pre ", from: 1, till: " post", to: 3},
+	{name: "across a rule", body: []*ui.Node{ui.P(ui.Text("above")), ui.Hr(), ui.P(ui.Text("below"))},
+		at: "above", from: 2, till: "below", to: 3},
 	{name: "across a mark", body: []*ui.Node{ui.P(ui.Text("pre "), ui.Mark(ui.Text("marked")), ui.Text(" post"))},
 		at: "pre ", from: 1, till: " post", to: 3},
 	{name: "across a strike-through", body: []*ui.Node{ui.P(ui.Text("pre "), ui.S(ui.Text("struck")),

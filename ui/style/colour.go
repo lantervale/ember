@@ -10,7 +10,7 @@ import (
 
 // AnyColor is what a property such as Color takes: a colour as it is, or one that
 // waits for the element, such as CurrentColor. RGB, RGBA and Hex make one; the zero
-// value is Transparent.
+// value is as clear as Transparent.
 type AnyColor = values.ColourValue
 
 // The colours with a name.
@@ -21,7 +21,7 @@ var (
 	// parent's.
 	CurrentColor = AnyColor{Kind: values.ColourCurrent}
 	// Transparent lets what is behind show through.
-	Transparent = AnyColor{}
+	Transparent = AnyColor{Name: "transparent"}
 )
 
 // RGB is an opaque colour by its red, green and blue in sRGB, each 0 to 255.
