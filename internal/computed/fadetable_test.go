@@ -3,6 +3,7 @@ package computed //nolint:testpackage // reaches the table itself: its key, its 
 import (
 	"strconv"
 	"testing"
+	"unique"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -104,4 +105,56 @@ func TestTheTableForgetsTheLeastRecentlyAskedPastItsCap(t *testing.T) {
 	assert.True(t, ok)
 	_, ok = table.at(one)
 	assert.True(t, ok)
+}
+
+// A forgotten entry leaves a place in its chain: the entries after it keep
+// their ranks and are found past it, and the next entry under the key takes
+// the place.
+func TestAForgottenPlaceInAChainIsSkippedThenTakenAgain(t *testing.T) {
+	t.Parallel()
+	table := &fadeTable{entries: map[uint64][]*fadeEntry{}}
+	first, second := []Fade{{Source: "first"}}, []Fade{fadeOfRed(0.5)}
+	key := fadeKeyOf(second)
+	table.entries[key] = []*fadeEntry{{fades: first, used: 1}, {fades: second, used: 2}}
+	table.count = 2
+
+	table.forgetOldest()
+
+	assert.Equal(t, 1, table.count)
+	assert.Equal(t, fadeAddressOf(key, 1), table.address(second), "found past the place")
+	_, ok := table.at(fadeAddressOf(key, 0))
+	assert.False(t, ok, "the place answers nothing")
+	assert.Equal(t, 0, table.place(key, &fadeEntry{fades: first}), "the place taken again")
+	assert.Equal(t, 2, table.count)
+	got, ok := table.at(fadeAddressOf(key, 0))
+	require.True(t, ok)
+	assert.Equal(t, first, got)
+}
+
+// Once every entry under a key is forgotten, the key goes, and the next
+// entry under it starts a chain again.
+func TestAKeyWhoseEntriesAreAllForgottenStartsAgain(t *testing.T) {
+	t.Parallel()
+	table := &fadeTable{entries: map[uint64][]*fadeEntry{}}
+	list := []Fade{{Source: "alone"}}
+	address := table.address(list)
+
+	table.forgetOldest()
+
+	assert.Empty(t, table.entries, "the key went with its one entry")
+	assert.Equal(t, address, table.address(list), "the same address again")
+	assert.Equal(t, 1, table.count)
+}
+
+// Two stops that differ by their calc() alone are two pictures.
+func TestStopsDifferingByTheirCalcAloneAreTwoPictures(t *testing.T) {
+	t.Parallel()
+	stopWith := func(code string) Stop {
+		at := Length{Kind: Fixed, Calc: unique.Make(Calc{code: code})}
+		return Stop{Color: color.RGB(1, 0, 0), At: at, Placed: true}
+	}
+	one := []Fade{{Gradient: &Gradient{Kind: LinearGradient, Stops: []Stop{stopWith("a")}}}}
+	other := []Fade{{Gradient: &Gradient{Kind: LinearGradient, Stops: []Stop{stopWith("b")}}}}
+
+	assert.NotEqual(t, fadeKeyOf(one), fadeKeyOf(other))
 }

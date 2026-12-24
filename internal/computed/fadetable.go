@@ -4,9 +4,11 @@ import (
 	"encoding/binary"
 	"hash/fnv"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"unique"
 
 	"github.com/lantervale/ember/color"
 )
@@ -68,9 +70,8 @@ func (t *fadeTable) address(list []Fade) string {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.tick++
-	chain := t.entries[key]
-	for rank, e := range chain {
-		if sameFades(e.fades, list) {
+	for rank, e := range t.entries[key] {
+		if e != nil && sameFades(e.fades, list) {
 			e.used = t.tick
 
 			return fadeAddressOf(key, rank)
@@ -81,10 +82,27 @@ func (t *fadeTable) address(list []Fade) string {
 	}
 	kept := make([]Fade, len(list))
 	copy(kept, list)
-	t.entries[key] = append(chain, &fadeEntry{fades: kept, used: t.tick})
+	rank := t.place(key, &fadeEntry{fades: kept, used: t.tick})
+
+	return fadeAddressOf(key, rank)
+}
+
+// place puts e in key's chain, in a place a forgotten entry left where
+// there is one, else at the end, and gives its rank. It reads the chain
+// after any forgetting, which may have dropped the key.
+func (t *fadeTable) place(key uint64, e *fadeEntry) int {
+	chain := t.entries[key]
+	rank := slices.Index(chain, (*fadeEntry)(nil))
+	if rank < 0 {
+		rank = len(chain)
+		chain = append(chain, e)
+	} else {
+		chain[rank] = e
+	}
+	t.entries[key] = chain
 	t.count++
 
-	return fadeAddressOf(key, len(chain))
+	return rank
 }
 
 func (t *fadeTable) at(address string) ([]Fade, bool) {
@@ -106,7 +124,8 @@ func (t *fadeTable) at(address string) ([]Fade, bool) {
 }
 
 // forgetOldest drops the entry asked for the longest ago; its place in
-// its chain stays, so the ranks after it keep their addresses.
+// its chain stays, nil, so the ranks after it keep their addresses, until
+// place fills it again; a chain of nothing but places goes with its key.
 func (t *fadeTable) forgetOldest() {
 	var oldestKey uint64
 	oldestRank := -1
@@ -234,6 +253,10 @@ func (w *fieldWriter) length(l Length) {
 	w.float(l.Px)
 	w.float(l.Percent)
 	w.flag(l.IsPercent)
+	w.flag(l.Calc != unique.Handle[Calc]{})
+	if l.Calc != (unique.Handle[Calc]{}) {
+		w.text(l.Calc.Value().code)
+	}
 	w.flag(l.Sized)
 	w.float(l.Scale)
 }
