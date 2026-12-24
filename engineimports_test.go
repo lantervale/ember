@@ -43,7 +43,8 @@ var enginePackages = []string{ //nolint:gochecknoglobals // the guarded list
 	"rules",
 }
 
-// languageReaches are the internal packages the language may import.
+// languageReaches are the internal packages the language may import: the
+// engine's, and blend, since a blend mode is a value the language names.
 var languageReaches = []string{ //nolint:gochecknoglobals // the guarded list
 	"outline",
 	"computed",
@@ -53,13 +54,13 @@ var languageReaches = []string{ //nolint:gochecknoglobals // the guarded list
 	"conditions",
 	"selectors",
 	"rules",
+	"blend",
 }
 
 // languageExceptions are the files of the language that import another internal
 // package, and which. The list only shrinks, and is empty at the cut.
 var languageExceptions = []string{ //nolint:gochecknoglobals // the guarded list
 	"clipref.go: dom",
-	"colorlayers.go: blend",
 	"compute.go: dom",
 	"content.go: dom",
 	"declared.go: dom",
