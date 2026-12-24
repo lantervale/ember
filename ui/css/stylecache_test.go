@@ -9,8 +9,6 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 )
 
-// withClass are root's elements of the class, in tree order, and withTag
-// those of the tag.
 // A cached restyle of the article computes the styles a Transitions that
 // cached nothing computes on the same tree: under another skin, with an item
 // marked.
@@ -54,7 +52,7 @@ func TestATransitionStartsFromACachedStyle(t *testing.T) {
 	transition: color 1s linear, width 1s linear;
 }
 
-.list.on .c {
+#list.on .c {
 	color: #fff;
 	width: 50px;
 }
@@ -64,6 +62,7 @@ func TestATransitionStartsFromACachedStyle(t *testing.T) {
 	list.AddClass("on")
 	tr.Compute(root, sheets)
 	tr.Step(0.5)
+	movingBetween(t, styleOf(list.Children()[0]).Size.Width, 10, 50)
 
 	sameAsFresh(t, root, sheets, func(fresh *Transitions) {
 		list.RemoveClass("on")
@@ -72,6 +71,15 @@ func TestATransitionStartsFromACachedStyle(t *testing.T) {
 		fresh.Compute(root, sheets)
 		fresh.Step(0.5)
 	})
+}
+
+// movingBetween holds width to be on its way from one length to the other,
+// strictly between them: a transition or an animation half way.
+func movingBetween(t *testing.T, width computed.Length, from, to float32) {
+	t.Helper()
+	if width != computed.Px(width.Px) || width.Px <= from || width.Px >= to {
+		t.Errorf("the width is %v, want it moving between %vpx and %vpx", width, from, to)
+	}
 }
 
 // browserTransitions is a Transitions as a browser's Document sets one up.
@@ -103,6 +111,8 @@ func sameAsFresh(t *testing.T, root *dom.Node, sheets []*Sheet, replay func(fres
 	}
 }
 
+// withClass are root's elements of the class, in tree order, and withTag
+// those of the tag.
 func withClass(root *dom.Node, class string) []*dom.Node {
 	return elementsWhere(root, func(n *dom.Node) bool { return n.HasClass(class) })
 }

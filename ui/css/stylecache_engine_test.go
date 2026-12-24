@@ -39,7 +39,7 @@ func TestAnAnimationStartsFromACachedStyle(t *testing.T) {
 		root := page(list)
 		sheet, _ := SheetOf("cached",
 			style.Rule(selector.Class("c"), style.Color(style.Hex("#000")), style.Width(style.Px(10))),
-			style.Rule(selector.Class("list").Class("on").Descendant(selector.Class("c")),
+			style.Rule(selector.ID("list").Class("on").Descendant(selector.Class("c")),
 				style.Color(style.Hex("#fff")), style.Width(style.Px(50))),
 		)
 		sheets := []*rules.Sheet{sheet}
@@ -54,6 +54,7 @@ func TestAnAnimationStartsFromACachedStyle(t *testing.T) {
 			}
 			tr.Compute(root, sheets)
 			tr.Step(0.5)
+			movingBetween(t, styleOf(list.Children()[0]).Size.Width, 10, 50)
 		}
 
 		return root, sheets, run

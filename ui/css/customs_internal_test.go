@@ -116,9 +116,9 @@ func TestSharedCustomPropertyMapsComputeWhatAFreshRestyleDoes(t *testing.T) {
 	sameAsFresh(t, root, sheets, nil)
 }
 
-// So do the substituted values: on a list whose items read registered,
-// inherited and element-asked custom properties, the list's tone changed.
-func TestSharedSubstitutedValuesComputeWhatAFreshRestyleDoes(t *testing.T) {
+// So do the registered, inherited and element-asked custom properties of a list
+// whose tone changes.
+func TestSharedCustomPropertyMapsOfAListComputeWhatAFreshRestyleDoes(t *testing.T) {
 	items := make([]*dom.Node, 0, 4)
 	for i := range 4 {
 		item := with(el(dom.Li, "", "item"), dom.NewText("x"))
@@ -153,6 +153,61 @@ func TestSharedSubstitutedValuesComputeWhatAFreshRestyleDoes(t *testing.T) {
 
 #list.on .item {
 	--tone: #0f0;
+}
+`)}
+	tr := browserTransitions()
+	tr.Compute(root, sheets)
+	sameAsFresh(t, root, sheets, nil)
+
+	list.AddClass("on")
+	tr.Compute(root, sheets)
+
+	sameAsFresh(t, root, sheets, nil)
+}
+
+// So do the substituted values, shared or each item's own, on a page of every
+// kind of substitution: in shorthands and longhands, fallbacks, env(), if(),
+// attr(), sibling-index(), a custom function, a sibling whose custom property
+// differs and one whose style attribute sets it.
+func TestSharedSubstitutedValuesComputeWhatAFreshRestyleDoes(t *testing.T) {
+	items := make([]*dom.Node, 0, 5)
+	for i := range 5 {
+		item := with(el(dom.Li, "", "item"), dom.NewText("x"))
+		item.SetAttr("data-n", []string{"1", "2", "2", "3", "4"}[i])
+		items = append(items, item)
+	}
+	items[3].AddClass("other")
+	items[4].SetAttr("style", "--pad: 9px")
+	list := with(el(dom.Ul, "list"), items...)
+	root := page(list)
+	sheets := []*Sheet{sheet(t, `
+@function --double(--v) {
+	result: calc(var(--v) * 2);
+}
+
+#list {
+	--pad: 4px;
+	--tone: #f00;
+	--edge: 2px solid var(--tone);
+}
+
+.item {
+	padding: var(--pad) var(--missing, 1px);
+	margin: calc(var(--pad) + env(safe-area-inset-top, 0px));
+	border: var(--edge);
+	width: calc(attr(data-n type(<number>)) * var(--pad));
+	height: calc(sibling-index() * var(--pad));
+	min-width: --double(var(--pad));
+	color: if(style(--tone: #f00): #0f0; else: var(--tone));
+	outline: var(--pad) dotted var(--tone, blue);
+}
+
+.other {
+	--pad: 6px;
+}
+
+#list.on .item {
+	--tone: #00f;
 }
 `)}
 	tr := browserTransitions()
