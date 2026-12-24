@@ -222,7 +222,7 @@ func atBothSides() []rules.Declaration {
 
 func tableLinesOf(value string) tableLines {
 	switch wordOf(value) {
-	case "none":
+	case noneWord:
 		return linesNone
 	case "groups":
 		return linesOfGroups

@@ -172,21 +172,15 @@ func refusedText(d *Declaration) string {
 		if slices.Contains(refusedAligns[d.Name()], value.Position()) {
 			return alignText(value)
 		}
-	case specifiedLength:
-		use, known := sizeUses[d.Name()]
-		if known && !use.takes(value) {
-			return sizeDeclared(value)
-		}
-	case values.FontSize:
-		if value.Kind == values.FontSizeLength && !sizeUses[d.Name()].takes(value.Length) {
-			return sizeDeclared(value.Length)
+	case []string:
+		unnamed := len(value) == 0 || slices.Contains(value, "")
+		if d.Name() == propFontFamily && unnamed {
+			return `""`
 		}
 	case []specifiedShadow:
-		if !slices.ContainsFunc(value, refusedShadow(d.Name())) {
-			return ""
+		if slices.ContainsFunc(value, refusedShadow(d.Name())) {
+			return shadowsDeclared(value)
 		}
-
-		return shadowsDeclared(value)
 	case values.Weight:
 		if value.Kind == values.WeightNumber && (value.Number < minWeight || value.Number > maxWeight) {
 			return weightDeclared(value)
@@ -195,21 +189,40 @@ func refusedText(d *Declaration) string {
 		if flexFactors[d.Name()] && !countsFromZero(value) {
 			return numberDeclared(value)
 		}
+	default:
+		return refusedSizeText(d.Name(), specified)
+	}
+
+	return ""
+}
+
+// refusedSizeText is specified, a value made of sizes, as a text says it when the
+// property does not take one of them, else "".
+func refusedSizeText(property string, specified any) string {
+	use, known := sizeUses[property]
+	if !known {
+		return ""
+	}
+
+	switch value := specified.(type) {
+	case specifiedLength:
+		if !use.takes(value) {
+			return sizeDeclared(value)
+		}
+	case values.FontSize:
+		if value.Kind == values.FontSizeLength && !use.takes(value.Length) {
+			return sizeDeclared(value.Length)
+		}
 	case values.Width:
-		use, known := sizeUses[d.Name()]
-		if known && !value.Named && !use.takes(value.Length) {
+		if !value.Named && !use.takes(value.Length) {
 			return widthDeclared(value)
 		}
 	case values.BorderSpacing:
-		use := sizeUses[d.Name()]
-		taken := use.takes(value[0]) && use.takes(value[1])
-		if !taken {
+		if !use.takes(value[0]) || !use.takes(value[1]) {
 			return borderSpacingDeclared(value)
 		}
 	case specifiedCorner:
-		use, known := sizeUses[d.Name()]
-		taken := use.takes(value[0]) && use.takes(value[1])
-		if known && !taken {
+		if !use.takes(value[0]) || !use.takes(value[1]) {
 			return cornerDeclared(value)
 		}
 	}
