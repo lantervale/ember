@@ -109,4 +109,17 @@ func startsAtZero(value string) bool {
 	return end > 0 && strings.Trim(value[:end], "0") == ""
 }
 
+// LeadingInteger is the whole number value starts with, white space before it left
+// out; false for a value that starts with no digit, or a number too large.
+func LeadingInteger(value string) (int, bool) {
+	value = strings.TrimLeft(value, htmlSpace)
+	end := 0
+	for end < len(value) && isDigit(value[end]) {
+		end++
+	}
+	number, err := strconv.Atoi(value[:end])
+
+	return number, err == nil
+}
+
 func isDigit(c byte) bool { return c >= '0' && c <= '9' }
