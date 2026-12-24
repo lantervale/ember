@@ -26,7 +26,7 @@ func BenchmarkReadComputed(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
 				for _, n := range sections {
-					tr.ComputedValue(n, name)
+					Inspect(tr).ComputedValue(n, name)
 				}
 			}
 			perElement(b, len(sections))
@@ -38,7 +38,7 @@ func BenchmarkReadComputed(b *testing.B) {
 		b.ReportAllocs()
 		for b.Loop() {
 			for _, n := range sections {
-				tr.Computed(n)
+				Inspect(tr).Computed(n)
 			}
 		}
 		perElement(b, len(sections))

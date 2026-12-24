@@ -30,7 +30,7 @@ func writesShorthand(name string, write func(values []string) string) bool {
 // shorthandValue is the shorthand name of n written from its longhands'
 // computed values, false for a shorthand without a writer. A shorthand of
 // logical sides reads the physical longhands n's flow puts them on.
-func (t *Transitions) shorthandValue(n *dom.Node, name string) (string, bool) {
+func (ins Inspector) shorthandValue(n *dom.Node, name string) (string, bool) {
 	write, ok := shorthandText[name]
 	if !ok {
 		return "", false
@@ -40,15 +40,15 @@ func (t *Transitions) shorthandValue(n *dom.Node, name string) (string, bool) {
 	if flowShorthands[name] {
 		f := flowOf(dom.Data(n).Style)
 		long = make([]string, len(shorthands[name]))
-		for i, l := range shorthands[name] {
-			long[i] = f.Physical(l)
+		for place, l := range shorthands[name] {
+			long[place] = f.Physical(l)
 		}
 	}
 
-	values := t.cascaded(n, long)
+	values := ins.cascaded(n, long)
 	texts := make([]string, len(long))
-	for i, l := range long {
-		texts[i] = values[l].text
+	for place, l := range long {
+		texts[place] = values[l].text
 	}
 	return write(texts), true
 }
