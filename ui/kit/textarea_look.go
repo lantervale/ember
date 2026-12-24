@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 func textAreaLook() []rule {
 	area := selector.Class("kit-text-area")
@@ -21,8 +24,8 @@ func textAreaLook() []rule {
 			"overflow: auto",
 			"resize: none",
 		),
-		on(area.Class("kit-no-wrap"),
-			"white-space: pre",
+		typed(area.Class("kit-no-wrap"),
+			style.WhiteSpace(style.WhiteSpacePre),
 		),
 		on(area.Placeholder(),
 			"color: var(--muted-color)",
