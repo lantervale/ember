@@ -1,6 +1,9 @@
 package agent
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // rootColour is the text's colour, by the scheme the page is in.
 func rootColour() []rule {
@@ -250,23 +253,23 @@ func quotesAndLines() []rule {
 // headings are the size of each heading.
 func headings() []rule {
 	return []rule{
-		on(selector.Tag("h1"),
-			"font-size: 2em",
+		given(selector.Tag("h1"),
+			style.FontSize(style.Em(2)),
 		),
-		on(selector.Tag("h2"),
-			"font-size: 1.5em",
+		given(selector.Tag("h2"),
+			style.FontSize(style.Em(1.5)),
 		),
-		on(selector.Tag("h3"),
-			"font-size: 1.17em",
+		given(selector.Tag("h3"),
+			style.FontSize(style.Em(1.17)),
 		),
-		on(selector.Tag("h4"),
-			"font-size: 1em",
+		given(selector.Tag("h4"),
+			style.FontSize(style.Em(1)),
 		),
-		on(selector.Tag("h5"),
-			"font-size: 0.83em",
+		given(selector.Tag("h5"),
+			style.FontSize(style.Em(0.83)),
 		),
-		on(selector.Tag("h6"),
-			"font-size: 0.67em",
+		given(selector.Tag("h6"),
+			style.FontSize(style.Em(0.67)),
 		),
 	}
 }
