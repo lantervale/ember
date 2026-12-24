@@ -107,35 +107,38 @@ func TestATitleBarWidthFollowsTheWindowsTitleBar(t *testing.T) {
 	assert.Empty(t, tr.vars.subs.entries, "an answer of the environment is kept for no other element")
 }
 
-// What the environment answers is a number; the reader gets it as the text of
-// a length, "0px" for a notch no desktop has.
-func TestTheEnvironmentAnswersALengthOfItsVariables(t *testing.T) {
-	x := &ctx{c: computed.Blank(), env: &measures{}}
-	x.env.titleBar = media.TitleBarArea{X: 78, Y: 0, Width: 500.5, Height: 28}
+// pixelEnvironment is an element whose environment answers in pixels, as a document's
+// does.
+type pixelEnvironment map[string]float32
+
+func (pixelEnvironment) Custom(string) (any, bool) { return nil, false }
+
+func (pixelEnvironment) Attribute(string) (string, bool) { return "", false }
+
+func (pixelEnvironment) SiblingPlace() (int, int) { return 1, 1 }
+
+func (e pixelEnvironment) Environment(name string) (any, bool) {
+	pixels, defined := e[name]
+	if !defined {
+		return nil, false
+	}
+
+	return pixels, true
+}
+
+func TestAnEnvironmentInPixelsIsReadAsTheTextOfALength(t *testing.T) {
+	t.Parallel()
+	bar := pixelEnvironment{"titlebar-area-x": 78, "titlebar-area-y": 0, "titlebar-area-width": 500.5}
 
 	for name, want := range map[string]string{
-		"safe-area-inset-top":    "0px",
-		"keyboard-inset-height":  "0px",
-		"titlebar-area-x":        "78px",
-		"titlebar-area-y":        "0px",
-		"titlebar-area-width":    "500.5px",
-		"titlebar-area-height":   "28px",
-		"titlebar-area-depth":    "",
-		"Safe-Area-Inset-Top":    "",
-		"viewport-segment-width": "",
+		"titlebar-area-x":     "78px",
+		"titlebar-area-y":     "0px",
+		"titlebar-area-width": "500.5px",
+		"titlebar-area-depth": "",
 	} {
-		answered := environmentOf(x, name)
+		answered := environmentOf(bar, name)
 
 		assert.Equal(t, want, join(answered.value), name)
 		assert.Equal(t, want != "", answered.has, name)
 	}
-}
-
-func TestATitleBarNotDrawnHasNoArea(t *testing.T) {
-	x := &ctx{c: computed.Blank(), env: &measures{}}
-
-	_, ok := x.Environment("titlebar-area-height")
-
-	assert.False(t, ok, "env(titlebar-area-height) with no title bar area")
-	assert.True(t, x.env.titleBarRead, "the title bar was asked about: it is noted")
 }

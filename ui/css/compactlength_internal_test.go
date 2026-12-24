@@ -55,25 +55,26 @@ func TestACommonLengthKeepsNoMaths(t *testing.T) {
 	assert.Equal(t, computed.FitContent, fit.Kind())
 }
 
-// A common length resolves straight, to what its maths resolve to.
-func TestACommonLengthResolvesAsItsMathsDo(t *testing.T) {
+func TestACommonLengthIsResolvedOnTheElement(t *testing.T) {
 	t.Parallel()
-	x := &ctx{c: computed.Blank(), em: 10, rem: 16}
+	resolved := map[string]computed.Length{
+		"width: 10px":                  computed.Px(10),
+		"width: 0":                     computed.Px(0),
+		"width: 2em":                   computed.Px(20),
+		"width: 1.5rem":                computed.Px(24),
+		"width: 50%":                   {Kind: computed.Fixed, Percent: 50, IsPercent: true},
+		"width: 0%":                    {Kind: computed.Fixed, IsPercent: true},
+		"width: calc(50% + 1em - 4px)": {Kind: computed.Fixed, Px: 6, Percent: 50, IsPercent: true},
+		"width: calc(10px * 2)":        computed.Px(20),
+		"width: calc(1rem / 2 + 1em)":  computed.Px(18),
+	}
+	require.Len(t, resolved, len(commonLengths))
+
 	for _, declaration := range commonLengths {
-		c := component(t, declaration)
-		s, ok := readLength(c)
-		require.True(t, ok, declaration)
-		d, err := parseDim(c)
-		require.NoError(t, err, declaration)
+		want, held := resolved[declaration]
+		require.True(t, held, declaration)
+		style := resolvedOn(t, Element{Root: 16}, "font-size: 10px; "+declaration)
 
-		d = d.Absolute(x.units(&d))
-		byMaths := computed.Length{
-			Kind:      computed.Fixed,
-			Px:        float32(d.Value()),
-			Percent:   float32(d.Pct),
-			IsPercent: d.HasPercent(),
-		}
-
-		assert.Equal(t, byMaths, x.resolveLength(s), declaration)
+		assert.Equal(t, want, style.Size.Width, declaration)
 	}
 }

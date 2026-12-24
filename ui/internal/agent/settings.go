@@ -1,6 +1,8 @@
 package agent
 
 import (
+	"fmt"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/values"
@@ -9,10 +11,25 @@ import (
 
 // The settings of the default look ui/style has no function for.
 
-// gray is CSS's colour of that name.
+// gray and green are CSS's colours of those names.
 //
-//nolint:gochecknoglobals // a constant of a struct type
-var gray = style.Hex("#808080")
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	gray  = named("gray")
+	green = named("green")
+)
+
+// named is CSS's colour of that name, which a copy of an element writes by it.
+func named(name string) style.AnyColor {
+	rgb, known := values.NamedColour(name)
+	if !known {
+		panic("agent: no colour is named " + name)
+	}
+	colour := style.Hex(fmt.Sprintf("#%06x", rgb))
+	colour.Name = name
+
+	return colour
+}
 
 // displayTable is the box of a table.
 //
@@ -192,6 +209,47 @@ func system(name string) style.AnyColor {
 	return style.AnyColor{
 		Kind: values.ColourWritten,
 		Expr: named,
+	}
+}
+
+// lightDark is light in the light scheme and dark in the dark one, by the scheme
+// the element is in.
+func lightDark(light, dark style.AnyColor) style.AnyColor {
+	return style.AnyColor{
+		Kind: values.ColourWritten,
+		Expr: values.LightDark{
+			Light: expression(light),
+			Dark:  expression(dark),
+		},
+		Modern: true,
+	}
+}
+
+// expression is colour as a part of another.
+func expression(colour style.AnyColor) values.Expr {
+	if colour.Kind == values.ColourWritten {
+		return colour.Expr
+	}
+
+	return values.Plain{
+		Name: colour.Name,
+		C:    colour.Plain,
+	}
+}
+
+// appearance is whether a control draws a look of its own.
+func appearance(kind computed.Appearance) style.Declaration {
+	return said("appearance", kind)
+}
+
+// padding is the room inside the border: over the content, on both its sides and
+// under it.
+func padding(top, sides, bottom style.Size) style.Group {
+	return style.Group{
+		style.PaddingTop(top),
+		style.PaddingRight(sides),
+		style.PaddingBottom(bottom),
+		style.PaddingLeft(sides),
 	}
 }
 
