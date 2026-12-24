@@ -27,6 +27,18 @@ func rules() []move.Rule {
 			To:    ember + "internal/orient",
 		},
 		{
+			Name:  "computed-internal",
+			About: "the folder ui/internal/computed is internal/computed",
+			From:  ember + "ui/internal/computed",
+			To:    ember + "internal/computed",
+		},
+		{
+			Name:  "dom",
+			About: "the folder ui/internal/dom is internal/dom",
+			From:  ember + "ui/internal/dom",
+			To:    ember + "internal/dom",
+		},
+		{
 			Name:  "css",
 			About: "the folder ui/css is css",
 			From:  ember + "ui/css",
