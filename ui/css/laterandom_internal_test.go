@@ -83,6 +83,40 @@ func TestALateRandomWithoutAKeyIsKeyedAsOneWrittenInPlace(t *testing.T) {
 	}
 }
 
+// A longhand that keeps no maths reads the number a random() draws on the element:
+// a time, a count, an easing, a colour, lines and a track's repetitions.
+func TestALateRandomIsDrawnWhereNoMathsAreKept(t *testing.T) {
+	t.Parallel()
+	sheet, warns := Parse("random.css", `
+		@keyframes go { to { left: 9px } }
+		#a, #b {
+			--count: random(1, 500);
+			animation: go;
+			animation-duration: random(1s, 500s);
+			animation-iteration-count: var(--count);
+			animation-timing-function: steps(random(2, 5, 1));
+			column-rule-color: rgb(random(100, 200) 0 0);
+			line-clamp: random(2, 5, 1);
+			grid-template-columns: repeat(random(2, 5, 1), 10px);
+		}
+	`)
+	require.Empty(t, warns)
+	a, b := el(dom.Div, "a"), el(dom.Div, "b")
+	Compute(page(a, b), []*Sheet{sheet})
+
+	style, other := styleOf(a), styleOf(b)
+	require.Len(t, style.Animations, 1)
+	require.Len(t, other.Animations, 1)
+	animation := style.Animations[0]
+	assert.InDelta(t, 250, animation.Duration, 249)
+	assert.InDelta(t, 250, animation.Iterations, 249)
+	assert.InDelta(t, 3.5, animation.Easing.Steps, 1.5)
+	assert.NotZero(t, style.ColumnRuleColor.R)
+	assert.InDelta(t, 3.5, style.LineClamp, 1.5)
+	assert.InDelta(t, 3.5, style.Grid.Columns[0].Count*len(style.Grid.Columns), 1.5)
+	assert.NotEqual(t, animation.Duration, other.Animations[0].Duration, "each element draws its own")
+}
+
 // randomDrawn is what a declaration of a random() gives an element: its styles,
 // and what the inspector says of the property.
 type randomDrawn struct {

@@ -416,6 +416,12 @@ func (r reader) randomLiteral(c Component, wrap bool) (Component, bool) {
 			}
 		}
 	}
+
+	return literalRandom(parts, wrap)
+}
+
+// literalRandom is a random() of the arguments parts, as randomLiteral gives it.
+func literalRandom(parts [][]Component, wrap bool) (Component, bool) {
 	d, err := parseRandom(parts)
 	if err != nil {
 		return Component{}, false

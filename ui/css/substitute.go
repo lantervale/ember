@@ -375,6 +375,8 @@ func (r reader) elementKey(key string) string {
 // random() term's sharing key on the element, the key made the element's
 // own first, as an element-scoped key is.
 func (x *ctx) RandomNumber(key string) float64 {
+	x.late.unshared = true
+
 	return randomBase(x.reader().elementKey(key))
 }
 
