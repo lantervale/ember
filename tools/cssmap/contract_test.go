@@ -99,3 +99,35 @@ func TestWithNothingLeftTheTableSaysSo(t *testing.T) {
 	assert.Contains(t, text, "| **To reach zero before the cut** | 0 | 0 |  |\n")
 	assert.True(t, strings.HasSuffix(text, "Nothing is left to move.\n"), text)
 }
+
+// A file the plan does not place is counted beside the two rows, as its names
+// are in neither: a count of 0 to move is only as true as the homes are whole.
+func TestTheUnplacedFilesAreCountedBesideTheColumns(t *testing.T) {
+	question := &cut.Decl{Name: "elementRead", File: "elementread.go"}
+	reader := &cut.Decl{Name: "readWidth", File: "readwidth.go", Token: true, Names: []*cut.Decl{question}}
+	pkg := &cut.Package{
+		Files: []cut.File{{Name: "elementread.go"}, {Name: "readwidth.go"}, {Name: "fresh.go"}, {Name: "newer.go"}},
+		Decls: []*cut.Decl{question, reader},
+	}
+	study := cut.NewStudy(pkg, &cut.Plan{
+		Files:    map[string]cut.Home{"elementread.go": engine, "readwidth.go": language},
+		Language: language,
+	})
+
+	text := contractText(study, []string{"elementRead"})
+
+	assert.Contains(t, text, "| Files homes.go does not place, left out of both rows | 2 |  | `fresh`, `newer` |\n")
+}
+
+func TestWithEveryFilePlacedTheUnplacedRowIsZero(t *testing.T) {
+	question := &cut.Decl{Name: "elementRead", File: "elementread.go"}
+	pkg := &cut.Package{Files: []cut.File{{Name: "elementread.go"}}, Decls: []*cut.Decl{question}}
+	study := cut.NewStudy(pkg, &cut.Plan{
+		Files:    map[string]cut.Home{"elementread.go": engine},
+		Language: language,
+	})
+
+	text := contractText(study, []string{"elementRead"})
+
+	assert.Contains(t, text, "| Files homes.go does not place, left out of both rows | 0 |  |  |\n")
+}

@@ -6,6 +6,7 @@ const (
 	WordAll          = "all"
 	WordAuto         = "auto"
 	WordBackdrop     = "backdrop"
+	WordBoth         = "both"
 	WordBottom       = "bottom"
 	WordCircle       = "circle"
 	WordCollapse     = "collapse"

@@ -178,7 +178,7 @@ input, select, textarea { text-align: start; }
 input[type="button"], input[type="submit"], input[type="reset"] { text-align: center; }
 button, input, select, textarea { letter-spacing: normal; word-spacing: normal; text-transform: none; text-shadow: none; }
 button, input, select, textarea { font-size: 13.333333px; font-family: Arial; font-weight: normal; font-stretch: 100%; font-style: initial; line-height: initial; font-variant-caps: initial; font-variant-ligatures: initial; font-variant-numeric: initial; font-variant-east-asian: initial; font-variant-alternates: initial; font-variant-position: initial; font-feature-settings: initial; font-kerning: initial; font-optical-sizing: initial; }
-textarea { font-family: monospace; resize: auto; }
+textarea { font-family: monospace; resize: both; }
 input { white-space-collapse: inherit; text-wrap-mode: inherit; white-space-trim: inherit; }
 input[type="button"], input[type="submit"], input[type="reset"], select { white-space-collapse: preserve; text-wrap-mode: nowrap; white-space-trim: none; }
 select[data-ember-listbox], option { white-space-collapse: collapse; text-wrap-mode: nowrap; white-space-trim: none; }

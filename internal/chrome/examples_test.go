@@ -44,7 +44,7 @@ func TestEveryExampleRunsInTheBrowser(t *testing.T) {
 	defer srv.Close()
 	b, err := chrome.Launch(1280, 800, 1)
 	if err != nil {
-		t.Skipf("no Chrome to drive: %v", err)
+		t.Fatalf("no Chrome to drive: %v", err)
 	}
 	defer b.Close()
 	for _, pkg := range pkgs {

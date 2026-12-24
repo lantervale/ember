@@ -4,7 +4,8 @@
 // protocol, in real time: for pages that draw over several frames, such
 // as WebGPU ones, which Chrome's one-shot --screenshot catches too early
 // (its virtual time doesn't wait for the GPU). The browser is EMBER_CHROME,
-// else macOS's Google Chrome; EMBER_CHROME_FLAGS adds flags, such as a
+// else the pinned one task chrome fetched, else macOS's Google Chrome, and one that
+// is not the pinned build ends the run (Checked); EMBER_CHROME_FLAGS adds flags, such as a
 // software WebGPU adapter on a CI runner without a GPU. LaunchFirefox drives
 // Firefox the same way over WebDriver BiDi.
 package chrome
@@ -31,14 +32,6 @@ import (
 
 // bidiContext is the key BiDi commands name a browsing context by.
 const bidiContext = "context"
-
-// Path is the Chrome the package runs.
-func Path() string {
-	if p := os.Getenv("EMBER_CHROME"); p != "" {
-		return p
-	}
-	return "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-}
 
 // Unattended are the flags every Chrome a test or a tool starts is given:
 // no window, and nothing to answer. On macOS a Chrome asks the keychain
@@ -67,6 +60,7 @@ type Browser struct {
 // Launch starts a headless Chrome with WebGPU on, a viewport of width by
 // height points at scale pixels a point.
 func Launch(width, height int, scale float64) (*Browser, error) {
+	exe := Checked()
 	dir, err := os.MkdirTemp("", "ember-chrome-")
 	if err != nil {
 		return nil, err
@@ -77,7 +71,7 @@ func Launch(width, height int, scale float64) (*Browser, error) {
 	args = append(args, strings.Fields(os.Getenv("EMBER_CHROME_FLAGS"))...)
 	args = append(args, "about:blank")
 	//nolint:gosec // the browser the developer names in EMBER_CHROME, with the harness's own flags
-	b.cmd = exec.CommandContext(context.Background(), Path(), args...)
+	b.cmd = exec.CommandContext(context.Background(), exe, args...)
 	if err = b.cmd.Start(); err != nil {
 		os.RemoveAll(dir)
 		return nil, err

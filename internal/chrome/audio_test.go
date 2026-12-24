@@ -22,7 +22,7 @@ func TestAClickOnTheCanvasStartsTheSound(t *testing.T) {
 			srv := servePackage(t, pkg)
 			b, err := chrome.Launch(640, 400, 1)
 			if err != nil {
-				t.Skipf("no Chrome to drive: %v", err)
+				t.Fatalf("no Chrome to drive: %v", err)
 			}
 			defer b.Close()
 			// Every AudioContext the page makes is kept in window.emberAudio.

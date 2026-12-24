@@ -107,6 +107,24 @@ func GridTemplateRows[V TrackListValue](value V) Declaration {
 	return declare[TrackList]("grid-template-rows", value)
 }
 
+// AutoTracksValue is what GridAutoRows is given: a Track, several that follow one
+// another over and over, a keyword of the cascade, or a late value.
+type AutoTracksValue interface {
+	Track | []Track | Keyword | *Late[[]Track]
+}
+
+// GridAutoRows are the rows a grid makes for the items its template has no row for.
+func GridAutoRows[V AutoTracksValue](value V) Declaration {
+	const name = "grid-auto-rows"
+
+	track, single := any(value).(Track)
+	if single {
+		return declare[[]Track](name, []Track{track})
+	}
+
+	return declare[[]Track](name, value)
+}
+
 // GridLine is where an item of a grid starts or ends: Line, Span or AutoLine.
 type GridLine = values.GridLine
 

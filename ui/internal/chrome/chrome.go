@@ -31,7 +31,7 @@ import (
 	"time"
 
 	"github.com/lantervale/ember/geom"
-	unattended "github.com/lantervale/ember/internal/chrome"
+	browser "github.com/lantervale/ember/internal/chrome"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
@@ -354,7 +354,7 @@ func runAt(dir, address string, size geom.Vec2, action string, m css.Media) ([]b
 	// --run-all-compositor-stages-before-draw: headless shoots when the
 	// virtual time runs out, before its tiles are rasterized on a loaded
 	// machine, which left pages half drawn.
-	args := append(unattended.Unattended(),
+	args := append(browser.Unattended(),
 		"--disable-gpu",
 		"--run-all-compositor-stages-before-draw",
 		fmt.Sprintf("--force-device-scale-factor=%g", deviceScale),
@@ -378,7 +378,7 @@ func runAt(dir, address string, size geom.Vec2, action string, m css.Media) ([]b
 		// macOS's do, which ui's follow (decision 0181).
 		args = append([]string{"--enable-features=OverlayScrollbar"}, args...)
 	}
-	cmd := browserCommand(ctx, helpersWait, checkedBrowser(), args...)
+	cmd := browserCommand(ctx, helpersWait, browser.Checked(), args...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()

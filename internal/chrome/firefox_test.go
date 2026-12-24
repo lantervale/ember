@@ -66,7 +66,7 @@ func TestTheNoGPUPageNamesAnInsecureOrigin(t *testing.T) {
 	defer srv.Close()
 	b, err := chrome.Launch(640, 400, 1)
 	if err != nil {
-		t.Skipf("no Chrome to drive: %v", err)
+		t.Fatalf("no Chrome to drive: %v", err)
 	}
 	defer b.Close()
 	origin := "http://" + l.Addr().String()

@@ -31,7 +31,7 @@ func openProbe(t *testing.T, query string, scale float64) page {
 	t.Cleanup(srv.Close)
 	b, err := chrome.Launch(640, 400, scale)
 	if err != nil {
-		t.Skipf("no Chrome to drive: %v", err)
+		t.Fatalf("no Chrome to drive: %v", err)
 	}
 	t.Cleanup(b.Close)
 	if err = b.Navigate(srv.URL + "/index.html" + query); err != nil {

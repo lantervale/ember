@@ -26,7 +26,7 @@ const (
 	kwStart         = "start"
 	kwEnd           = "end"
 	kwAll           = computed.WordAll
-	kwBoth          = "both"
+	kwBoth          = computed.WordBoth
 	kwBorder        = "border"
 	kwHidden        = "hidden"
 	kwSolid         = "solid"

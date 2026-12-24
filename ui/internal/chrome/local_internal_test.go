@@ -16,14 +16,16 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	browser "github.com/lantervale/ember/internal/chrome"
 )
 
 func TestThePinnedChromeIsAChromeForTestingVersion(t *testing.T) {
-	parts := strings.Split(strings.TrimSpace(pinned), ".")
-	require.Len(t, parts, 4, pinned)
+	parts := strings.Split(browser.PinnedVersion(), ".")
+	require.Len(t, parts, 4, browser.PinnedVersion())
 	for _, p := range parts {
 		assert.NotEmpty(t, p)
-		assert.Empty(t, strings.Trim(p, "0123456789"), pinned)
+		assert.Empty(t, strings.Trim(p, "0123456789"), browser.PinnedVersion())
 	}
 	sums, err := os.ReadFile("MD5SUMS")
 	require.NoError(t, err)
@@ -34,15 +36,15 @@ func TestThePinnedChromeIsAChromeForTestingVersion(t *testing.T) {
 
 func TestTheChromeNamedWinsThenThePinnedOneThenTheSystems(t *testing.T) {
 	lib := t.TempDir()
-	assert.Equal(t, "/my/chrome", browserIn("/my/chrome", lib, "linux", "amd64"))
-	assert.Equal(t, systemChrome, browserIn("", lib, "darwin", "arm64"), "nothing fetched")
+	assert.Equal(t, "/my/chrome", browser.PathIn("/my/chrome", lib, "linux", "amd64"))
+	assert.Equal(t, browser.SystemPath, browser.PathIn("", lib, "darwin", "arm64"), "nothing fetched")
 
-	exe := pinnedIn(lib, "linux", "amd64")
+	exe := browser.PinnedIn(lib, "linux", "amd64")
 	require.NoError(t, os.MkdirAll(filepath.Dir(exe), 0o750))
 	require.NoError(t, os.WriteFile(exe, nil, 0o600))
-	assert.Equal(t, exe, browserIn("", lib, "linux", "amd64"))
-	assert.Equal(t, "/my/chrome", browserIn("/my/chrome", lib, "linux", "amd64"))
-	assert.Equal(t, systemChrome, browserIn("", lib, "plan9", "amd64"), "no build for the system")
+	assert.Equal(t, exe, browser.PathIn("", lib, "linux", "amd64"))
+	assert.Equal(t, "/my/chrome", browser.PathIn("/my/chrome", lib, "linux", "amd64"))
+	assert.Equal(t, browser.SystemPath, browser.PathIn("", lib, "plan9", "amd64"), "no build for the system")
 }
 
 // The fetch script, run on a fake Chrome for Testing archive served from a
@@ -60,9 +62,9 @@ func TestTaskChromeFetchesThePinnedChromeWhereTheHarnessLooks(t *testing.T) {
 		{"windows", "amd64", "win64"},
 	} {
 		t.Run(c.platform, func(t *testing.T) {
-			version := strings.TrimSpace(pinned)
+			version := browser.PinnedVersion()
 			host, lib := t.TempDir(), t.TempDir()
-			exe, err := filepath.Rel(filepath.Join(lib, version), pinnedIn(lib, c.goos, c.goarch))
+			exe, err := filepath.Rel(filepath.Join(lib, version), browser.PinnedIn(lib, c.goos, c.goarch))
 			require.NoError(t, err)
 			archive := filepath.Join(host, version, c.platform, "chrome-"+c.platform+".zip")
 			fakeArchive(t, archive, filepath.ToSlash(exe))
@@ -91,7 +93,7 @@ func TestTaskChromeFetchesThePinnedChromeWhereTheHarnessLooks(t *testing.T) {
 			writeSums(t, sums, fmt.Sprintf("%x", md5.Sum(data)), c.platform)
 			out, err = fetch(base, lib, sums, c.goos, c.goarch, false)
 			require.NoError(t, err, out)
-			assert.Equal(t, pinnedIn(lib, c.goos, c.goarch), browserIn("", lib, c.goos, c.goarch))
+			assert.Equal(t, browser.PinnedIn(lib, c.goos, c.goarch), browser.PathIn("", lib, c.goos, c.goarch))
 		})
 	}
 }
@@ -117,9 +119,9 @@ func TestTaskChromeReadsItsZipWithWindowsOwnTarWhereGitsComesFirst(t *testing.T)
 	writeTool(t, filepath.Join(tools, "tar"), "echo 'tar: This does not look like a tar archive' >&2\nexit 2\n")
 	writeTool(t, filepath.Join(system, "System32", "tar.exe"), "exec "+unzip+" -q -o \"$2\" -d \"$4\"\n")
 
-	version := strings.TrimSpace(pinned)
+	version := browser.PinnedVersion()
 	host, lib := t.TempDir(), t.TempDir()
-	exe, err := filepath.Rel(filepath.Join(lib, version), pinnedIn(lib, "windows", "amd64"))
+	exe, err := filepath.Rel(filepath.Join(lib, version), browser.PinnedIn(lib, "windows", "amd64"))
 	require.NoError(t, err)
 	archive := filepath.Join(host, version, "win64", "chrome-win64.zip")
 	fakeArchive(t, archive, filepath.ToSlash(exe))
@@ -133,7 +135,7 @@ func TestTaskChromeReadsItsZipWithWindowsOwnTarWhereGitsComesFirst(t *testing.T)
 	out, err := fetch("file://"+host, lib, sums, "windows", "amd64", false)
 
 	require.NoError(t, err, out)
-	assert.FileExists(t, pinnedIn(lib, "windows", "amd64"))
+	assert.FileExists(t, browser.PinnedIn(lib, "windows", "amd64"))
 }
 
 func writeTool(t *testing.T, path, script string) {
