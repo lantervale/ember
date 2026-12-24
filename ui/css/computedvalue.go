@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/selectors"
 )
 
@@ -112,7 +113,7 @@ func (ins Inspector) cascaded(n *dom.Node, names []string) map[string]cascadedVa
 // the others n's where they inherit, initial otherwise. False for a
 // pseudo-element ui does not know, a shorthand and a custom property.
 func (ins Inspector) PseudoValue(n *dom.Node, pseudo, name string) (string, bool) {
-	if _, known := pseudoElements[pseudo]; !known || !ins.t.ready(n) {
+	if _, known := properties.PseudoElements[pseudo]; !known || !ins.t.ready(n) {
 		return "", false
 	}
 	name = plainName(name)

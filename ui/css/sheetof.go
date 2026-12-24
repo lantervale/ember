@@ -4,6 +4,7 @@ package css
 import (
 	"slices"
 
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
 )
@@ -50,7 +51,7 @@ func takenBy(sels []selectors.Selector, decls []rules.Declaration) ([]rules.Decl
 
 	var kept, refused []rules.Declaration
 	for _, d := range decls {
-		takes := func(s selectors.Selector) bool { return takesDeclared(s.PseudoElement(), d.Name()) }
+		takes := func(s selectors.Selector) bool { return properties.TakesDeclared(s.PseudoElement(), d.Name()) }
 		if slices.ContainsFunc(sels, takes) {
 			kept = append(kept, d)
 		} else {

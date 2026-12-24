@@ -43,7 +43,8 @@ var enginePackages = []string{ //nolint:gochecknoglobals // the guarded list
 }
 
 // languageReaches are the internal packages the language may import: the
-// engine's, and blend, since a blend mode is a value the language names.
+// engine's, what CSS says of its properties by name, and blend, since a blend mode
+// is a value the language names.
 var languageReaches = []string{ //nolint:gochecknoglobals // the guarded list
 	"outline",
 	"computed",
@@ -53,6 +54,7 @@ var languageReaches = []string{ //nolint:gochecknoglobals // the guarded list
 	"conditions",
 	"selectors",
 	"rules",
+	"properties",
 	"blend",
 	"styletext",
 }
