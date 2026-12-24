@@ -368,7 +368,7 @@ func registryIn(props registeredProperties) *registry {
 
 // propertyRegistrar is the language's reading of what a page registers
 // (definitions): the @property rules of its sheets, and the
-// PropertyDefinitions its scripts gave RegisterProperty.
+// PropertyDefinitions its scripts gave DefineProperty.
 type propertyRegistrar struct{}
 
 func (propertyRegistrar) on(sheets []*Sheet, m Media) []bool { return definitionsOn(sheets, m) }
@@ -386,11 +386,12 @@ func (propertyRegistrar) registry(sheets []*Sheet, defined any, m Media) registe
 //nolint:gochecknoinits // the language plugs itself in, as css does for styletext
 func init() { registrarPlug = propertyRegistrar{} }
 
-// RegisterProperty registers a custom property on t as CSS.registerProperty
-// does, over any @property rule of its name: the whole tree is styled again
+// DefineProperty registers a custom property on t as CSS.registerProperty
+// does (the Document.RegisterProperty of a page, css.RegisterProperty after the
+// cut, calls it), over any @property rule of its name: the whole tree is styled again
 // at the next Compute. A name registered so before, or a definition whose
 // syntax or initial value is invalid, is an error.
-func RegisterProperty(t *Transitions, def PropertyDefinition) error {
+func DefineProperty(t *Transitions, def PropertyDefinition) error {
 	defined, _ := t.defined.([]*registration)
 	if slices.ContainsFunc(defined, func(r *registration) bool { return r.name == def.Name }) {
 		return fmt.Errorf("css: %s is already registered", def.Name)

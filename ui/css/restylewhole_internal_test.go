@@ -143,7 +143,7 @@ func TestAWholeRestyleIsNamedByItsCause(t *testing.T) {
 		t.Errorf("taken once: %v", wholes)
 	}
 
-	err := RegisterProperty(tr, PropertyDefinition{Name: "--gap", Syntax: "<length>", Initial: "0px"})
+	err := DefineProperty(tr, PropertyDefinition{Name: "--gap", Syntax: "<length>", Initial: "0px"})
 	if err != nil {
 		t.Fatal(err)
 	}

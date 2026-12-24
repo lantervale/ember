@@ -52,7 +52,7 @@ func TestAnUnregisteredCustomPropertyFlipsHalfway(t *testing.T) {
 func TestARegisteredPropertyMovesAsItsSyntaxSays(t *testing.T) {
 	t.Parallel()
 	tr := NewTransitions()
-	require.NoError(t, RegisterProperty(tr, PropertyDefinition{Name: "--gap", Syntax: "<length>", Initial: "0px"}))
+	require.NoError(t, DefineProperty(tr, PropertyDefinition{Name: "--gap", Syntax: "<length>", Initial: "0px"}))
 	tr.SetSheets(nil)
 
 	moved, moves := tr.customMotion("--gap")("0px", "10px", 0.5, nil, nil)
@@ -65,7 +65,7 @@ func TestRegisteringBeforeAnySheetKeepsTheDefinition(t *testing.T) {
 	t.Parallel()
 	tr := NewTransitions()
 
-	require.NoError(t, RegisterProperty(tr, PropertyDefinition{Name: "--gap", Syntax: "<length>", Initial: "0px"}))
+	require.NoError(t, DefineProperty(tr, PropertyDefinition{Name: "--gap", Syntax: "<length>", Initial: "0px"}))
 	assert.Nil(t, tr.env.props, "no sheets yet, no registry")
 
 	tr.SetSheets(nil)

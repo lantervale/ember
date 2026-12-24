@@ -105,7 +105,7 @@ type Transitions struct {
 	probed  int
 	// scratch is where a transition's ends are tried for interpolating.
 	scratch *computed.Computed
-	// defined is what the page's scripts registered (RegisterProperty), the
+	// defined is what the page's scripts registered (DefineProperty), the
 	// language's list, kept as redefine is given it.
 	defined any
 }
