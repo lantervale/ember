@@ -60,7 +60,7 @@ type stopMixer struct {
 	hue     int
 }
 
-// at is the values.Colour t of the way from stop i to stop j, mixed in the space.
+// at is the colour t of the way from stop i to stop j, mixed in the space.
 func (m stopMixer) at(i, j int, t float32) computed.Stop {
 	a := m.placed[i]
 	b := m.placed[j]
@@ -218,14 +218,14 @@ func percentLength(p float32) computed.Length {
 	return computed.Length{Kind: computed.Fixed, Percent: p, IsPercent: true}
 }
 
-// colourOfLinear is c, a values.Colour of ember's, as a values.Colour in sRGB.
+// colourOfLinear is c, a colour of ember's, as a colour in sRGB.
 func colourOfLinear(c color.Color) values.Colour {
 	encoded := c.SRGB()
 	channels := [3]float64{float64(encoded[0]), float64(encoded[1]), float64(encoded[2])}
 	return values.Colour{Space: spaceSRGB, Ch: channels, Alpha: float64(c.A)}
 }
 
-// linearOf is c as a values.Colour of ember's.
+// linearOf is c as a colour of ember's.
 func linearOf(c values.Colour) color.Color {
 	s := c.SRGB()
 	encoded := [3]float32{float32(s.R), float32(s.G), float32(s.B)}
