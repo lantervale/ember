@@ -83,7 +83,7 @@ func TestARowOfTheFilesSaysWhatStopsIt(t *testing.T) {
 	}, target)
 
 	assert.Contains(t, filesTable(study),
-		"| `align` | 12 | `css` | readers |  | → `ui/internal`: compute; imports `style` |\n")
+		"| `align` | 12 | `css` | readers |  | → `ember/internal`: compute; imports `style` |\n")
 }
 
 func TestALongListIsCutShort(t *testing.T) {
