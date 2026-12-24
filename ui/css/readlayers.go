@@ -13,18 +13,18 @@ func readLayerSize(v []Component) (specifiedLayerSize, bool) {
 	case len(v) == 0:
 		return specifiedLayerSize{}, false
 	case isWord(v[0], kwCover):
-		return specifiedLayerSize{scale: computed.ScaleCover}, true
+		return specifiedLayerSize{Scale: computed.ScaleCover}, true
 	case isWord(v[0], kwContain):
-		return specifiedLayerSize{scale: computed.ScaleContain}, true
+		return specifiedLayerSize{Scale: computed.ScaleContain}, true
 	}
 
 	width, ok := readLength(v[0])
 	if len(v) == 1 {
-		return specifiedLayerSize{width: width}, ok
+		return specifiedLayerSize{Width: width}, ok
 	}
 	height, heightOK := readLength(v[1])
 
-	return specifiedLayerSize{width: width, height: height}, ok && heightOK
+	return specifiedLayerSize{Width: width, Height: height}, ok && heightOK
 }
 
 // readAxisPosition reads a layer's position along one axis: an edge, an end
@@ -48,7 +48,7 @@ func readAxisPosition(v []Component) (specifiedAxisPosition, bool) {
 	}
 	read, ok := readLength(offset)
 
-	return specifiedAxisPosition{offset: read, fromEnd: fromEnd}, ok
+	return specifiedAxisPosition{Offset: read, FromEnd: fromEnd}, ok
 }
 
 // readTiling reads a layer of background-repeat or mask-repeat: how the

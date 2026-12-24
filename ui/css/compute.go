@@ -1838,7 +1838,7 @@ func (x *ctx) transitions() {
 // animations is the animation list from the animation longhands' values; what
 // is inherited stays where the element sets no name.
 func (x *ctx) animations() {
-	if x.anims.names == nil {
+	if x.anims.Names == nil {
 		return
 	}
 

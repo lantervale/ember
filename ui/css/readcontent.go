@@ -25,18 +25,18 @@ const (
 
 // specifiedContentPart is one part of content as declared.
 type specifiedContentPart struct {
-	kind      contentKind
-	said      computed.ContentItem
-	attribute string
-	picture   specifiedImage
+	Kind      contentKind
+	Said      computed.ContentItem
+	Attribute string
+	Picture   specifiedImage
 }
 
 // specifiedContent is content as declared: normal, none, or its parts in their
 // order. The text after a / stands for them where they can't be shown, and is
 // left out.
 type specifiedContent struct {
-	kind  computed.ContentKind
-	parts []specifiedContentPart
+	Kind  computed.ContentKind
+	Parts []specifiedContentPart
 }
 
 // readContent reads content's value.
@@ -47,15 +47,15 @@ func readContent(v []Component) (specifiedContent, bool) {
 	case len(v) == 1 && isWord(v[0], kwNormal):
 		return specifiedContent{}, true
 	case len(v) == 1 && isWord(v[0], kwNone):
-		return specifiedContent{kind: computed.ContentNone}, true
+		return specifiedContent{Kind: computed.ContentNone}, true
 	}
 
-	content := specifiedContent{kind: computed.ContentItems}
+	content := specifiedContent{Kind: computed.ContentItems}
 	for _, c := range v {
 		if isSlash(c) {
 			break
 		}
-		content.parts = append(content.parts, readContentPart(c))
+		content.Parts = append(content.Parts, readContentPart(c))
 	}
 
 	return content, true
@@ -64,7 +64,7 @@ func readContent(v []Component) (specifiedContent, bool) {
 // readContentPart reads one part of content.
 func readContentPart(c Component) specifiedContentPart {
 	said := func(item computed.ContentItem) specifiedContentPart {
-		return specifiedContentPart{said: item}
+		return specifiedContentPart{Said: item}
 	}
 
 	switch {
@@ -74,10 +74,10 @@ func readContentPart(c Component) specifiedContentPart {
 		return said(computed.ContentItem{Kind: quoteWords[strings.ToLower(c.Text)]})
 	case c.Kind == URL || strings.EqualFold(c.Text, "url") || isCrossFade(c):
 		picture, _ := readSourceAsWritten([]Component{c})
-		return specifiedContentPart{kind: contentPicture, picture: picture}
+		return specifiedContentPart{Kind: contentPicture, Picture: picture}
 	case strings.EqualFold(c.Text, "attr"):
 		name := items(c.Args)[0].Text
-		return specifiedContentPart{kind: contentAttribute, attribute: strings.ToLower(name)}
+		return specifiedContentPart{Kind: contentAttribute, Attribute: strings.ToLower(name)}
 	default:
 		return said(readContentCounter(c))
 	}
@@ -107,9 +107,9 @@ func readContentCounter(c Component) computed.ContentItem {
 // specifiedCounter is one counter of a counter property as declared: its name
 // and its number, or the math function its number is.
 type specifiedCounter struct {
-	name  string
-	value int
-	maths *Dim
+	Name  string
+	Value int
+	Maths *Dim
 }
 
 // readCounters reads a counter property's list, whose names without a number
@@ -126,7 +126,7 @@ func readCounters(missing int) func(v []Component) ([]specifiedCounter, bool) {
 		var counters []specifiedCounter
 		for _, c := range v {
 			if c.Kind == Ident {
-				counters = append(counters, specifiedCounter{name: c.Text, value: missing})
+				counters = append(counters, specifiedCounter{Name: c.Text, Value: missing})
 				continue
 			}
 			if len(counters) > 0 {
@@ -141,12 +141,12 @@ func readCounters(missing int) func(v []Component) ([]specifiedCounter, bool) {
 // readCounterValue reads the number c into counter.
 func readCounterValue(c Component, counter *specifiedCounter) {
 	if c.Kind == Number {
-		counter.value = int(c.Num)
+		counter.Value = int(c.Num)
 		return
 	}
 
 	maths, _ := readNumber(c)
-	counter.maths = &maths
+	counter.Maths = &maths
 }
 
 // readListStyleType reads list-style-type's value: a string, a shape ui draws

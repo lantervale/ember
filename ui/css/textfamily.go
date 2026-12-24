@@ -38,18 +38,18 @@ func describedFontStyle() describedFlagged[specifiedFontStyle, computedFontStyle
 // resolveFontStyle is font-style on the element. An oblique of 0deg is normal.
 func (x *ctx) resolveFontStyle(s specifiedFontStyle) computedFontStyle {
 	switch {
-	case s.italic:
+	case s.Italic:
 		return computedFontStyle{italic: true}
-	case !s.oblique:
+	case !s.Oblique:
 		return computedFontStyle{}
-	case s.angle == nil:
+	case s.Angle == nil:
 		return computedFontStyle{
 			italic: true,
 			slant:  computed.FontSlant{Oblique: true, Angle: obliqueAngle},
 		}
 	}
 
-	angle := clampf(float32(x.resolveAngle(*s.angle)), -slantLimit, slantLimit)
+	angle := clampf(float32(x.resolveAngle(*s.Angle)), -slantLimit, slantLimit)
 	if angle == 0 {
 		return computedFontStyle{}
 	}
@@ -217,9 +217,9 @@ func describedIndent() describedFlagged[specifiedIndent, computedIndent] {
 		read: readIndent,
 		resolve: func(x *ctx, s specifiedIndent) computedIndent {
 			return computedIndent{
-				length:   x.resolveLength(s.length),
-				hanging:  s.hanging,
-				eachLine: s.eachLine,
+				length:   x.resolveLength(s.Length),
+				hanging:  s.Hanging,
+				eachLine: s.EachLine,
 			}
 		},
 		store: func(c *computed.Computed, indent computedIndent) {
@@ -247,11 +247,11 @@ func describedVerticalAlign() describedFlagged[specifiedVertical, computedVertic
 	return describedFlagged[specifiedVertical, computedVertical]{
 		read: one(readVerticalAlign),
 		resolve: func(x *ctx, s specifiedVertical) computedVertical {
-			if s.align != computed.AlignLength {
-				return computedVertical{align: s.align}
+			if s.Align != computed.AlignLength {
+				return computedVertical{align: s.Align}
 			}
 
-			return computedVertical{align: s.align, shift: x.resolveLength(s.shift)}
+			return computedVertical{align: s.Align, shift: x.resolveLength(s.Shift)}
 		},
 		store: storeVertical,
 		inherit: func(dst, src *computed.Computed) {

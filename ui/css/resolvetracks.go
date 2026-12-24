@@ -5,7 +5,7 @@ import "github.com/lantervale/ember/ui/internal/computed"
 
 // resolveTrack is one track size on the element.
 func (x *ctx) resolveTrack(s specifiedTrack) computed.Track {
-	return computed.Track{Min: x.resolveLength(s.min), Max: x.resolveLength(s.max)}
+	return computed.Track{Min: x.resolveLength(s.Min), Max: x.resolveLength(s.Max)}
 }
 
 // resolveAutoTracks is grid-auto-columns or grid-auto-rows on the element.
@@ -27,9 +27,9 @@ func (x *ctx) resolveTrackList(list []specifiedTrackRepeat) []computed.TrackRepe
 
 	out := make([]computed.TrackRepeat, len(list))
 	for i, s := range list {
-		r := computed.TrackRepeat{Count: s.count, Repeated: s.repeated, Before: s.before, After: s.after, Names: s.names}
-		r.Tracks = make([]computed.Track, len(s.tracks))
-		for j, t := range s.tracks {
+		r := computed.TrackRepeat{Count: s.Count, Repeated: s.Repeated, Before: s.Before, After: s.After, Names: s.Names}
+		r.Tracks = make([]computed.Track, len(s.Tracks))
+		for j, t := range s.Tracks {
 			r.Tracks[j] = x.resolveTrack(t)
 		}
 		out[i] = r
@@ -59,17 +59,17 @@ func boundedTimes(n float32) float32 {
 // resolveImageWidth is one image width on the element.
 func (x *ctx) resolveImageWidth(s specifiedImageWidth) computed.ImageWidth {
 	switch {
-	case s.auto:
+	case s.Auto:
 		return computed.ImageWidth{Kind: computed.WidthAuto}
-	case s.times && s.math != nil:
-		return computed.ImageWidth{Kind: computed.WidthTimes, V: boundedTimes(x.resolveNumber(*s.math))}
-	case s.times:
-		return computed.ImageWidth{Kind: computed.WidthTimes, V: s.value}
-	case s.pct:
-		return computed.ImageWidth{Kind: computed.WidthPercent, V: s.value}
+	case s.Times && s.Math != nil:
+		return computed.ImageWidth{Kind: computed.WidthTimes, V: boundedTimes(x.resolveNumber(*s.Math))}
+	case s.Times:
+		return computed.ImageWidth{Kind: computed.WidthTimes, V: s.Value}
+	case s.Pct:
+		return computed.ImageWidth{Kind: computed.WidthPercent, V: s.Value}
 	}
 
-	l := x.resolveLength(s.length)
+	l := x.resolveLength(s.Length)
 	switch {
 	case l.IsPercent && l.Px != 0:
 		return computed.ImageWidth{Kind: computed.WidthMixed, V: l.Px, Pct: l.Percent}

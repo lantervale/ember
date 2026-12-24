@@ -4,9 +4,9 @@ package css
 // its two to four lengths in the order written, its colour, currentcolor
 // when none is written, and inset.
 type specifiedShadow struct {
-	lengths []specifiedLength
-	colour  specifiedColour
-	inset   bool
+	Lengths []specifiedLength
+	Colour  specifiedColour
+	Inset   bool
 }
 
 // readShadows reads a comma-separated list of shadows, or none.
@@ -28,16 +28,16 @@ func readShadows(v []Component) ([]specifiedShadow, bool) {
 
 // readShadow reads one shadow: inset, lengths, and a colour, in any order.
 func readShadow(part []Component) specifiedShadow {
-	s := specifiedShadow{colour: specifiedColour{Kind: colourCurrent}}
+	s := specifiedShadow{Colour: specifiedColour{Kind: colourCurrent}}
 	for _, c := range part {
 		switch {
 		case isWord(c, kwInset):
-			s.inset = true
+			s.Inset = true
 		case length(c) == nil:
 			l, _ := readLength(c)
-			s.lengths = append(s.lengths, l)
+			s.Lengths = append(s.Lengths, l)
 		default:
-			s.colour = readShadowColour(c)
+			s.Colour = readShadowColour(c)
 		}
 	}
 

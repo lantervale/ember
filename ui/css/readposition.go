@@ -33,9 +33,9 @@ func areaWords(v []Component) (specifiedArea, error) {
 		return specifiedArea{}, err
 	}
 
-	area := specifiedArea{count: len(words)}
+	area := specifiedArea{Count: len(words)}
 	for i, word := range words {
-		area.words[i], _ = areaWordOf(word)
+		area.Words[i], _ = areaWordOf(word)
 	}
 
 	return area, nil
@@ -86,7 +86,7 @@ func fallbackOf(part []Component) (specifiedTry, error) {
 		return specifiedTry{}, fmt.Errorf("position-try-fallbacks: %q is no fallback", join(part))
 	}
 
-	return specifiedTry{area: area}, nil
+	return specifiedTry{Area: area}, nil
 }
 
 // tacticsOf reads a name and flips, each at most once; false when part holds
@@ -96,10 +96,10 @@ func tacticsOf(part []Component) (specifiedTry, bool) {
 	for _, c := range part {
 		flip, flips := tryFlips[strings.ToLower(c.Text)]
 		switch {
-		case c.Kind == Ident && flips && !slices.Contains(try.flips, flip):
-			try.flips = append(try.flips, flip)
-		case dashed(c) && try.name == "":
-			try.name = c.Text
+		case c.Kind == Ident && flips && !slices.Contains(try.Flips, flip):
+			try.Flips = append(try.Flips, flip)
+		case dashed(c) && try.Name == "":
+			try.Name = c.Text
 		default:
 			return specifiedTry{}, false
 		}

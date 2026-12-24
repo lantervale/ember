@@ -11,9 +11,9 @@ import "github.com/lantervale/ember/ui/internal/computed"
 // which axis that is, and whether it counts from the start of that axis in
 // the element's writing mode and direction rather than from its left or top.
 type areaWord struct {
-	span    computed.AreaSpan
-	axis    areaAxis
-	logical bool
+	Span    computed.AreaSpan
+	Axis    areaAxis
+	Logical bool
 }
 
 type areaAxis uint8
@@ -45,10 +45,10 @@ func mirror(s computed.AreaSpan) computed.AreaSpan {
 // wordOnPage is w with its inline or block axis the physical one f gives it.
 func wordOnPage(w areaWord, f flow) areaWord {
 	switch {
-	case w.axis == inlineArea && !f.mode.Vertical(), w.axis == blockArea && f.mode.Vertical():
-		w.axis = xAxis
-	case w.axis == inlineArea, w.axis == blockArea:
-		w.axis = yAxis
+	case w.Axis == inlineArea && !f.mode.Vertical(), w.Axis == blockArea && f.mode.Vertical():
+		w.Axis = xAxis
+	case w.Axis == inlineArea, w.Axis == blockArea:
+		w.Axis = yAxis
 	}
 	return w
 }
@@ -57,8 +57,8 @@ func wordOnPage(w areaWord, f flow) areaWord {
 // when w is logical: the right under rtl or in vertical-rl, the bottom in
 // sideways-lr or under rtl in vertical lines.
 func spanOn(w areaWord, a areaAxis, f flow) computed.AreaSpan {
-	if !w.logical {
-		return w.span
+	if !w.Logical {
+		return w.Span
 	}
 	reversed := f.rtl
 	switch {
@@ -70,23 +70,23 @@ func spanOn(w areaWord, a areaAxis, f flow) computed.AreaSpan {
 		reversed = f.rtl != f.mode.Upward()
 	}
 	if reversed {
-		return mirror(w.span)
+		return mirror(w.Span)
 	}
-	return w.span
+	return w.Span
 }
 
 // specifiedArea is a position-area as declared: its one or two keywords, none
 // for none.
 type specifiedArea struct {
-	count int
-	words [2]areaWord
+	Count int
+	Words [2]areaWord
 }
 
 // specifiedTry is one fallback as declared: a name and flips, or an area.
 type specifiedTry struct {
-	name  string
-	flips []computed.Flip
-	area  specifiedArea
+	Name  string
+	Flips []computed.Flip
+	Area  specifiedArea
 }
 
 func describedPositionArea() describedFlagged[specifiedArea, computed.PositionArea] {
@@ -174,9 +174,9 @@ func (x *ctx) resolveFallbacks(tries []specifiedTry) []computed.PositionTry {
 	out := make([]computed.PositionTry, len(tries))
 	for i, try := range tries {
 		out[i] = computed.PositionTry{
-			Name:  try.name,
-			Flips: try.flips,
-			Area:  areaOn(try.area, x.flow),
+			Name:  try.Name,
+			Flips: try.Flips,
+			Area:  areaOn(try.Area, x.flow),
 		}
 	}
 
@@ -187,7 +187,7 @@ func (x *ctx) resolveFallbacks(tries []specifiedTry) []computed.PositionTry {
 // spans the whole other axis, one of either axis stands for both, and two of
 // either axis are the block axis's then the inline axis's.
 func areaOn(s specifiedArea, f flow) computed.PositionArea {
-	if s.count == 0 {
+	if s.Count == 0 {
 		return computed.PositionArea{}
 	}
 
@@ -200,38 +200,38 @@ func areaOn(s specifiedArea, f flow) computed.PositionArea {
 		}
 	}
 
-	first := wordOnPage(s.words[0], f)
-	if s.count == 1 {
-		if first.axis == anyAxis {
+	first := wordOnPage(s.Words[0], f)
+	if s.Count == 1 {
+		if first.Axis == anyAxis {
 			set(xAxis, first)
 			set(yAxis, first)
 
 			return area
 		}
-		set(first.axis, first)
-		set(otherAxis(first.axis), areaWord{span: spanAll})
+		set(first.Axis, first)
+		set(otherAxis(first.Axis), areaWord{Span: spanAll})
 
 		return area
 	}
 
-	second := wordOnPage(s.words[1], f)
+	second := wordOnPage(s.Words[1], f)
 	switch {
-	case first.axis == anyAxis && second.axis == anyAxis:
+	case first.Axis == anyAxis && second.Axis == anyAxis:
 		block := yAxis
 		if f.mode.Vertical() {
 			block = xAxis
 		}
 		set(block, first)
 		set(otherAxis(block), second)
-	case first.axis == anyAxis:
-		set(second.axis, second)
-		set(otherAxis(second.axis), first)
-	case second.axis == anyAxis:
-		set(first.axis, first)
-		set(otherAxis(first.axis), second)
+	case first.Axis == anyAxis:
+		set(second.Axis, second)
+		set(otherAxis(second.Axis), first)
+	case second.Axis == anyAxis:
+		set(first.Axis, first)
+		set(otherAxis(first.Axis), second)
 	default:
-		set(first.axis, first)
-		set(second.axis, second)
+		set(first.Axis, first)
+		set(second.Axis, second)
 	}
 
 	return area

@@ -13,7 +13,7 @@ import (
 func TestContentIsReadWithNothingOfTheElement(t *testing.T) {
 	t.Parallel()
 	said := func(kind computed.ContentItemKind, text string) specifiedContentPart {
-		return specifiedContentPart{said: computed.ContentItem{Kind: kind, Text: text}}
+		return specifiedContentPart{Said: computed.ContentItem{Kind: kind, Text: text}}
 	}
 
 	_, ok := readContent(nil)
@@ -22,17 +22,17 @@ func TestContentIsReadWithNothingOfTheElement(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, specifiedContent{}, normal)
 	none, _ := readContent(namesValue(t, "content: none"))
-	assert.Equal(t, specifiedContent{kind: computed.ContentNone}, none)
+	assert.Equal(t, specifiedContent{Kind: computed.ContentNone}, none)
 
 	content, ok := readContent(namesValue(t, `content: "a" attr(DATA-X) open-quote counters(c, ".") / "alt"`))
 	assert.True(t, ok)
-	assert.Equal(t, computed.ContentItems, content.kind)
+	assert.Equal(t, computed.ContentItems, content.Kind)
 	assert.Equal(t, []specifiedContentPart{
 		said(computed.ContentString, "a"),
-		{kind: contentAttribute, attribute: "data-x"},
+		{Kind: contentAttribute, Attribute: "data-x"},
 		said(computed.ContentOpenQuote, ""),
-		{said: computed.ContentItem{Kind: computed.ContentCounters, Name: "c", Text: "."}},
-	}, content.parts, "the text after the / is left out")
+		{Said: computed.ContentItem{Kind: computed.ContentCounters, Name: "c", Text: "."}},
+	}, content.Parts, "the text after the / is left out")
 }
 
 func TestContentAsksTheElementItsAttributeAlone(t *testing.T) {
@@ -64,9 +64,9 @@ func TestACounterCountsWhatItsPropertyAddsUntilItIsGivenANumber(t *testing.T) {
 
 	assert.True(t, ok)
 	require.Len(t, counters, 3)
-	assert.Equal(t, specifiedCounter{name: "c", value: 1}, counters[0])
-	assert.Equal(t, specifiedCounter{name: "d", value: -2}, counters[1])
-	assert.NotNil(t, counters[2].maths, "a math function waits for the element")
+	assert.Equal(t, specifiedCounter{Name: "c", Value: 1}, counters[0])
+	assert.Equal(t, specifiedCounter{Name: "d", Value: -2}, counters[1])
+	assert.NotNil(t, counters[2].Maths, "a math function waits for the element")
 
 	x := &ctx{c: computed.Blank(), em: 5}
 	assert.Equal(t, []computed.Counter{

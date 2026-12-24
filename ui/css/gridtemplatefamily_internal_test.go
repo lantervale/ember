@@ -20,14 +20,14 @@ func TestATemplateIsReadWithNothingOfTheElement(t *testing.T) {
 	assert.Equal(t, specifiedTemplate{}, none)
 
 	tracks, _ := readTemplate(namesValue(t, "grid-template-columns: 2em repeat(3, 1fr)"))
-	require.Len(t, tracks.tracks, 2)
-	assert.Equal(t, 2.0, tracks.tracks[0].tracks[0].min.Em())
-	assert.Equal(t, 3, tracks.tracks[1].count)
+	require.Len(t, tracks.Tracks, 2)
+	assert.Equal(t, 2.0, tracks.Tracks[0].Tracks[0].Min.Em())
+	assert.Equal(t, 3, tracks.Tracks[1].Count)
 
 	subgrid, _ := readTemplate(namesValue(t, "grid-template-rows: subgrid [a] repeat(auto-fill, [b])"))
 	assert.Equal(t, specifiedTemplate{
-		subgrid: true,
-		lines: []computed.TrackRepeat{
+		Subgrid: true,
+		Lines: []computed.TrackRepeat{
 			{Count: 1, Names: [][]string{{"a"}}},
 			{Count: computed.AutoFill, Names: [][]string{{"b"}}},
 		},

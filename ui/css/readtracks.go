@@ -9,7 +9,7 @@ import (
 // specifiedTrack is one grid track size as declared: a length-percentage
 // or a sizing keyword for both bounds, or minmax()'s two.
 type specifiedTrack struct {
-	min, max specifiedLength
+	Min, Max specifiedLength
 }
 
 // readTrack reads one track size.
@@ -19,11 +19,11 @@ func readTrack(c Component) specifiedTrack {
 		lower, _ := readLength(args[0][0])
 		upper, _ := readLength(args[1][0])
 
-		return specifiedTrack{min: lower, max: upper}
+		return specifiedTrack{Min: lower, Max: upper}
 	}
 	l, _ := readLength(c)
 
-	return specifiedTrack{min: l, max: l}
+	return specifiedTrack{Min: l, Max: l}
 }
 
 // readAutoTracks reads grid-auto-columns or grid-auto-rows: one track
@@ -46,12 +46,12 @@ func readAutoTracks(v []Component) ([]specifiedTrack, bool) {
 // auto-fit, and the line names round them, as computed.TrackRepeat holds
 // them once resolved.
 type specifiedTrackRepeat struct {
-	count    int
-	repeated bool
-	tracks   []specifiedTrack
-	before   []string
-	after    []string
-	names    [][]string
+	Count    int
+	Repeated bool
+	Tracks   []specifiedTrack
+	Before   []string
+	After    []string
+	Names    [][]string
 }
 
 // readTrackList reads a track list: none, or track sizes, repeat()s and
@@ -69,14 +69,14 @@ func readTrackList(v []Component) []specifiedTrackRepeat {
 			before = lineNames(c)
 			continue
 		case c.Kind != Function || !strings.EqualFold(c.Text, kwRepeat):
-			out = append(out, specifiedTrackRepeat{count: 1, tracks: []specifiedTrack{readTrack(c)}, before: before})
+			out = append(out, specifiedTrackRepeat{Count: 1, Tracks: []specifiedTrack{readTrack(c)}, Before: before})
 			before = nil
 			continue
 		}
 		out = append(out, readRepeat(c, before))
 		before = nil
 	}
-	out[len(out)-1].after = before
+	out[len(out)-1].After = before
 
 	return out
 }
@@ -85,12 +85,12 @@ func readTrackList(v []Component) []specifiedTrackRepeat {
 // names round them.
 func readRepeat(c Component, before []string) specifiedTrackRepeat {
 	args := items(c.Args)
-	r := specifiedTrackRepeat{count: int(args[0].Num), repeated: true, before: before}
+	r := specifiedTrackRepeat{Count: int(args[0].Num), Repeated: true, Before: before}
 	switch {
 	case isWord(args[0], "auto-fill"):
-		r.count = computed.AutoFill
+		r.Count = computed.AutoFill
 	case isWord(args[0], "auto-fit"):
-		r.count = computed.AutoFit
+		r.Count = computed.AutoFit
 	}
 
 	var names []string
@@ -100,12 +100,12 @@ func readRepeat(c Component, before []string) specifiedTrackRepeat {
 			names, named = lineNames(t), true
 			continue
 		}
-		r.names = append(r.names, names)
-		r.tracks = append(r.tracks, readTrack(t))
+		r.Names = append(r.Names, names)
+		r.Tracks = append(r.Tracks, readTrack(t))
 		names = nil
 	}
-	if r.names = append(r.names, names); !named {
-		r.names = nil
+	if r.Names = append(r.Names, names); !named {
+		r.Names = nil
 	}
 
 	return r
@@ -114,9 +114,9 @@ func readRepeat(c Component, before []string) specifiedTrackRepeat {
 // specifiedTemplate is grid-template-columns or -rows as declared: its track
 // list, or a subgrid's line names.
 type specifiedTemplate struct {
-	tracks  []specifiedTrackRepeat
-	subgrid bool
-	lines   []computed.TrackRepeat
+	Tracks  []specifiedTrackRepeat
+	Subgrid bool
+	Lines   []computed.TrackRepeat
 }
 
 // readTemplate reads grid-template-columns or -rows.
@@ -125,10 +125,10 @@ func readTemplate(v []Component) (specifiedTemplate, bool) {
 		return specifiedTemplate{}, false
 	}
 	if isWord(v[0], kwSubgrid) {
-		return specifiedTemplate{subgrid: true, lines: subgridNames(v[1:])}, true
+		return specifiedTemplate{Subgrid: true, Lines: subgridNames(v[1:])}, true
 	}
 
-	return specifiedTemplate{tracks: readTrackList(v)}, true
+	return specifiedTemplate{Tracks: readTrackList(v)}, true
 }
 
 // subgridNames are a subgrid's names of its lines, an entry a bracket or a
@@ -165,14 +165,14 @@ func lineNames(c Component) []string {
 // specifiedImageWidth is one side of a border or mask image's width as
 // declared: auto, a number of times the slice, a percentage, or a length.
 type specifiedImageWidth struct {
-	auto  bool
-	times bool
-	pct   bool
-	value float32
+	Auto  bool
+	Times bool
+	Pct   bool
+	Value float32
 	// math is a number of border widths worked out on the element, a
 	// calc() or a random() of numbers; nil where value holds the number.
-	math   *Dim
-	length specifiedLength
+	Math   *Dim
+	Length specifiedLength
 }
 
 // numberMaths reports a math function of numbers alone, calc(2) or
@@ -198,17 +198,17 @@ func readImageWidths(v []Component) ([4]specifiedImageWidth, bool) {
 	for _, c := range v {
 		switch {
 		case isWord(c, "auto"):
-			w = append(w, specifiedImageWidth{auto: true})
+			w = append(w, specifiedImageWidth{Auto: true})
 		case c.Kind == Number:
-			w = append(w, specifiedImageWidth{times: true, value: float32(c.Num)})
+			w = append(w, specifiedImageWidth{Times: true, Value: float32(c.Num)})
 		case c.Kind == Percentage:
-			w = append(w, specifiedImageWidth{pct: true, value: float32(c.Num)})
+			w = append(w, specifiedImageWidth{Pct: true, Value: float32(c.Num)})
 		case numberMaths(c):
 			d, _ := parseDim(c)
-			w = append(w, specifiedImageWidth{times: true, math: &d})
+			w = append(w, specifiedImageWidth{Times: true, Math: &d})
 		default:
 			l, _ := readLength(c)
-			w = append(w, specifiedImageWidth{length: l})
+			w = append(w, specifiedImageWidth{Length: l})
 		}
 	}
 	pick := [4][4]int{{0, 0, 0, 0}, {0, 1, 0, 1}, {0, 1, 2, 1}, {0, 1, 2, 3}}[len(w)-1]
