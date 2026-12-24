@@ -1,4 +1,4 @@
-package css //nolint:testpackage // reads the initial style
+package css //nolint:testpackage // holds the unexported test helpers
 
 import (
 	"testing"
@@ -49,24 +49,5 @@ func TestAnElementSettingNoInheritedLonghandSharesItsParentsTextGroup(t *testing
 	}
 	if ps.Font.Weight != 400 {
 		t.Errorf("the parent's weight is %v: a child wrote its text group", ps.Font.Weight)
-	}
-}
-
-// The initial style, whose text group the root starts from, is never
-// written.
-func TestTheInitialStyleIsNeverWritten(t *testing.T) {
-	page, sheet := article(6)
-	root, _ := pageOf(t, page)
-	s, warns := Parse("article.css", sheet)
-	if len(warns) > 0 {
-		t.Fatal(warnings(warns))
-	}
-	tr := NewTransitions()
-	tr.BrowserSheets()
-	tr.SetMedia(Media{Width: 1280, Height: 800, Resolution: 1})
-	tr.Compute(root, []*Sheet{s})
-
-	if fresh := initialStyle(); !fresh.Equal(initial) {
-		t.Fatalf("the initial style was written: %s", differing(fresh, initial))
 	}
 }

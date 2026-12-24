@@ -15,7 +15,7 @@ import (
 func hintedText(n *dom.Node) map[string]string {
 	text := map[string]string{}
 	for _, d := range hints(n) {
-		text[d.Name()] = declaredValue(d)
+		text[d.Name] = d.Value
 	}
 
 	return text
@@ -185,8 +185,17 @@ func TestNoHintReadsMoreThanItsKeyHolds(t *testing.T) {
 	}
 }
 
-func TestTheAttributesThatRestyleWhatIsInside(t *testing.T) {
-	want := map[string]bool{"[border": true, "[bordercolor": true, "[cellpadding": true, "[rules": true}
+func TestTheTablesAttributesThatHintWhatIsInside(t *testing.T) {
+	read := map[string]bool{}
+	for _, hint := range agent.Hints() {
+		if hint.From != rules.TableAttributes {
+			continue
+		}
+		for _, attribute := range hint.Attributes {
+			read[attribute] = true
+		}
+	}
 
-	assert.Equal(t, want, defaultHintings()[0].below)
+	want := map[string]bool{"border": true, "bordercolor": true, "cellpadding": true, "rules": true}
+	assert.Equal(t, want, read)
 }
