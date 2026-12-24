@@ -78,7 +78,7 @@ func windowBoxLook() []rule {
 			style.Width(style.Px(12)),
 			style.Height(style.Px(12)),
 			style.Padding(style.Px(0)),
-			style.Border(style.Px(0), style.BorderNone, style.CurrentColor),
+			style.Border(style.BorderMedium, style.BorderNone, style.CurrentColor),
 			style.BorderRadius(style.Percent(50)),
 			style.Cursor(style.CursorPointer),
 		),
