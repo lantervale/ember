@@ -7,12 +7,13 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // readOffsetPath reads none, a ray() and a box in either order, or what
 // clip-path takes but a url(), which is refused.
-func readOffsetPath(v []Component) (specifiedOffsetPath, error) {
-	var p specifiedOffsetPath
+func readOffsetPath(v []Component) (values.OffsetPath, error) {
+	var p values.OffsetPath
 	rayAt := -1
 	for i, part := range v {
 		if part.Kind == Function && strings.EqualFold(part.Text, "ray") {
@@ -59,8 +60,8 @@ func readOffsetPath(v []Component) (specifiedOffsetPath, error) {
 
 // readRay reads ray()'s angle, size and contain in any order, then its
 // start after at.
-func readRay(args []Component) (specifiedRay, error) {
-	var ray specifiedRay
+func readRay(args []Component) (values.Ray, error) {
+	var ray values.Ray
 	var rest []Component
 	for i := 0; i < len(args); i++ {
 		if !isWord(args[i], "at") || ray.AtSet {
@@ -104,25 +105,25 @@ func readRay(args []Component) (specifiedRay, error) {
 }
 
 // readOffsetPlace reads auto, normal or a position.
-func readOffsetPlace(v []Component) (specifiedOffsetPlace, bool) {
+func readOffsetPlace(v []Component) (values.OffsetPlace, bool) {
 	if len(v) == 0 {
-		return specifiedOffsetPlace{}, false
+		return values.OffsetPlace{}, false
 	}
 	switch {
 	case isWord(v[0], kwAuto):
-		return specifiedOffsetPlace{Kind: computed.PlaceAuto}, true
+		return values.OffsetPlace{Kind: computed.PlaceAuto}, true
 	case isWord(v[0], kwNormal):
-		return specifiedOffsetPlace{Kind: computed.PlaceNormal}, true
+		return values.OffsetPlace{Kind: computed.PlaceNormal}, true
 	}
 	at, err := readPlace(v)
 
-	return specifiedOffsetPlace{Kind: computed.PlaceAt, At: at}, err == nil
+	return values.OffsetPlace{Kind: computed.PlaceAt, At: at}, err == nil
 }
 
 // readOffsetRotate reads auto or reverse, an angle, or both in either
 // order; reverse is auto 180deg more.
-func readOffsetRotate(v []Component) (specifiedOffsetRotation, error) {
-	var r specifiedOffsetRotation
+func readOffsetRotate(v []Component) (values.OffsetRotation, error) {
+	var r values.OffsetRotation
 	if len(v) == 0 || len(v) > 2 {
 		return r, errors.New("offset-rotate takes auto or reverse, an angle, or both")
 	}
@@ -149,8 +150,8 @@ func readOffsetRotate(v []Component) (specifiedOffsetRotation, error) {
 }
 
 // readClipRect reads a clip value: auto or rect().
-func readClipRect(v []Component) (specifiedClipRect, error) {
-	var r specifiedClipRect
+func readClipRect(v []Component) (values.ClipRect, error) {
+	var r values.ClipRect
 	switch {
 	case len(v) == 1 && isWord(v[0], "auto"):
 		return r, nil
