@@ -13,14 +13,14 @@ import (
 func backgroundImageProp() engineProp {
 	get := func(c *computed.Computed) *[]computed.Image { return &c.BackgroundImages }
 
-	return imageLayersProp(get, imageTextOf)
+	return imageLayersProp(get, writtenImage)
 }
 
 // maskImageProp is mask-image: its layers described.
 func maskImageProp() engineProp {
 	get := func(c *computed.Computed) *[]computed.Image { return &c.OwnRare().MaskImages }
 
-	return imageLayersProp(get, imageTextOf)
+	return imageLayersProp(get, writtenImage)
 }
 
 // imageLayersProp is background-image or mask-image: each layer an
