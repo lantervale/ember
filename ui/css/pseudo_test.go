@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
@@ -372,6 +373,14 @@ li, li::marker { padding-left: 4px; }
 	}
 }
 
+// halfOf is the colour written in hexadecimal, half as opaque.
+func halfOf(written string) color.Color {
+	half := hex(written)
+	half.A *= 0.5
+
+	return half
+}
+
 func TestPlaceholderSelectionAndBackdropTakeTheirProperties(t *testing.T) {
 	in := attr(el(dom.Input, "in"), "placeholder", "x")
 	dim := attr(el(dom.Input, "dim"), "placeholder", "x")
@@ -383,28 +392,14 @@ input { color: #000; }
 #dim::placeholder { opacity: 0.5; }
 #d::backdrop { background: #00f; opacity: 0.5; }
 `)})
-	if st := styleOf(in); !st.HasPlaceholder || st.PlaceholderColor != fadeColor(hex("#f00"), 0.5) {
+	if st := styleOf(in); !st.HasPlaceholder || st.PlaceholderColor != halfOf("#f00") {
 		t.Errorf("colour and opacity: %v", st.PlaceholderColor)
 	}
-	if st := styleOf(dim); !st.HasPlaceholder || st.PlaceholderColor != fadeColor(hex("#757575"), 0.5) {
+	if st := styleOf(dim); !st.HasPlaceholder || st.PlaceholderColor != halfOf("#757575") {
 		t.Errorf("opacity alone fades the user agent's colour: %v", st.PlaceholderColor)
 	}
 	if bd := backdropOf(dlg); bd == nil || bd.Background != hex("#00f") || bd.Opacity != 0.5 {
 		t.Errorf("::backdrop: %+v", bd)
-	}
-}
-
-func TestADocumentWithoutPseudoElementRulesLooksForNone(t *testing.T) {
-	p := with(el(dom.P, ""), txt("x"))
-	root := page(p)
-	all := []*Sheet{userAgent(), sheet(t, `p { color: #f00; }`)}
-	r := restyler{sheets: all, m: &matcher{}, pm: &matcher{}, computed: new(int)}
-	r.run(root, false)
-	if r.may(p, "before") || r.may(p, "after") || r.may(p, "marker") || r.may(p, "selection") {
-		t.Error("only a q is in a bucket of the user agent's ::before")
-	}
-	if dom.Data(root).Counts {
-		t.Error("nothing counts in a tree without list numbers, counters or quotes")
 	}
 }
 

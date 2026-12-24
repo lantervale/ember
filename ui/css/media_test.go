@@ -15,7 +15,7 @@ import (
 // the sheet warned of.
 func holds(query string, m Media, opts ...ParseOption) (bool, string) {
 	s, warns := Parse("t.css", "@media "+query+" { p { color: #f00 } }", opts...)
-	return matches(s.Media[0], m), warnings(warns)
+	return (MediaQueries{list: s.Media[0]}).Hold(m), warnings(warns)
 }
 
 // chromeViewport is the viewport headless Chrome 157 answered the

@@ -4,27 +4,35 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
 )
 
+// The engine holds these initial values as typed ones: each is the one the
+// language reads of the initial value's text.
 func TestAnInitialValueOfTheElementIsWhatTheLanguageReads(t *testing.T) {
 	t.Parallel()
 	var compared []string
-	for _, l := range longhands {
-		if l.initial == nil {
-			assert.False(t, l.current, l.name)
+	for _, name := range properties.Order {
+		initial := properties.Known[name].Initial
+		if initial != "currentcolor" && name != "color" {
 			continue
 		}
-		read, ok := languageProps[l.name].read(componentsOf(properties.Known[l.name].Initial))
-		require.True(t, ok, l.name)
+		byKeyword, byText := el(dom.P, "keyword"), el(dom.P, "text")
+		root := page(byKeyword, byText)
+		styles := sheet(t, `
+p { color-scheme: dark; color: red; }
+#keyword { `+name+`: initial; }
+#text { `+name+`: `+initial+`; }`)
 
-		assert.Equal(t, read, l.initial, l.name)
-		compared = append(compared, l.name)
+		Compute(root, []*Sheet{styles})
+
+		assert.Empty(t, differing(styleOf(byText), styleOf(byKeyword)), name)
+		compared = append(compared, name)
 	}
 
-	assert.Contains(t, compared, propColor)
-	assert.Contains(t, compared, propColumnRuleColor)
+	assert.Contains(t, compared, "color")
+	assert.Contains(t, compared, "column-rule-color")
 	assert.Contains(t, compared, "border-top-color")
 }

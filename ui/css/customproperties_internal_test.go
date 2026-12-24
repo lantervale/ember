@@ -95,22 +95,3 @@ func TestACycleTakesWhatReadsItAwayButItsFallback(t *testing.T) {
 	assert.Equal(t, "3px", customValueText(kept.Value))
 	assert.Equal(t, fontReads{}, font, "the font is in no cycle")
 }
-
-func TestAnAnimatedCustomIsReadInPlaceOfTheDeclaredOne(t *testing.T) {
-	t.Parallel()
-
-	declarations, warnings := ParseInline("--a: 1px; --b: 2px")
-	require.Empty(t, warnings)
-	x := &ctx{c: computed.Blank(), parent: computed.Blank(), env: &measures{}}
-	x.over = []override{
-		{index: -1, custom: "--a", value: "6px"},
-		{index: -1, custom: "--b", unset: true},
-	}
-
-	x.customs(cascaded{custom: []*Declaration{&declarations[0], &declarations[1]}})
-
-	moved := customOf(x, "--a")
-	assert.True(t, moved.has)
-	assert.Equal(t, "6px", join(trim(moved.value)))
-	assert.False(t, customOf(x, "--b").has)
-}

@@ -152,10 +152,10 @@ func customValue(d *Declaration, v []Component) any {
 	src := sourceOf(d)
 	asWritten := len(v) > 0 && len(src.value) == len(v) && &v[0] == &src.value[0]
 	if !asWritten {
-		return join(v)
+		return tokensText(v)
 	}
 	if !src.hasComputed {
-		src.computed, src.hasComputed = join(v), true
+		src.computed, src.hasComputed = tokensText(v), true
 	}
 	return src.computed
 }
