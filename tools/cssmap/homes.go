@@ -94,13 +94,13 @@ func filesOf() map[cut.Home]string {
 			plainfamily positiontry resolveelement resolvelength rotate3d runningtransitions scripted scrollbar
 			sheetchange stylecache transform3d transitionevents transitions unmatrix varscache displayfamily flagged
 			namesfamily resolvefilter resolveshadow resolvetracks resolvetransform scrollbarfamily snapfamily
-			whitespacefamily imagefamily bordersides imagesourcefamily answers custommove familyvalues shapevalues
+			whitespacefamily imagefamily bordersides imagesourcefamily answers custommove familyvalues
 			engineprop engineprops restyler restylereach elementcontext finishstyle inspection propertynames resolve
 			shapemoving toplayer agentsheets layered attributenamed borderimagefamily rulefamily resolveshape
 			colourvalue imagevalue contentfamily gridtemplatefamily positionfamily textfamily cornerfamily layersfamily
 			restfamily timesfamily applydeclaration refusedvalue sheetof subcache drawndecorations elementasked
 			elementmeasure imageelement randomnumber registered warning customsplug dropcap elementread
-			interpolateshapes interpolatesizes interpolatetext propertytables rulefields settledshares shapingfeatures
+			interpolateshapes interpolatesizes interpolatetext propertytables settledshares shapingfeatures
 			styleattribute tryfallbacks typedhints`,
 		typed:  `property sheet`,
 		medium: `sizes`,
