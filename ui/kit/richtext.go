@@ -5,8 +5,7 @@ import (
 	"strings"
 
 	embercss "github.com/lantervale/ember/css"
-	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/internal/emojinames"
+	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 )
@@ -38,9 +37,9 @@ func (expandShortcodes) Apply(n *ui.Node) {
 }
 
 func expand(n *ui.Node) {
-	n.Walk(func(d *dom.Node) bool {
+	n.Walk(func(d *ui.Node) bool {
 		if d.IsText() {
-			d.SetText(emojinames.Expand(d.Text()))
+			d.SetText(twod.Shortcodes(d.Text()))
 		}
 		return true
 	})
@@ -118,7 +117,8 @@ func (p *bbcode) tag(tag string) bool {
 // flush adds the text so far to the innermost element.
 func (p *bbcode) flush() {
 	if p.text.Len() > 0 {
-		p.nodes[len(p.nodes)-1].Append(dom.NewText(p.text.String()))
+		innermost := p.nodes[len(p.nodes)-1]
+		ui.Text(p.text.String()).Apply(innermost)
 		p.text.Reset()
 	}
 }

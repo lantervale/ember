@@ -12,7 +12,6 @@ import (
 	"unicode"
 
 	embercss "github.com/lantervale/ember/css"
-	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -125,7 +124,7 @@ func (a iconArg) Apply(n *ui.Node) {
 		a.set.warns = append(a.set.warns, fmt.Errorf("kit: no icon %q in %s", a.name, a.set.file))
 		return
 	}
-	kids := append([]*dom.Node(nil), n.Children()...)
+	kids := slices.Clone(n.Children())
 	for _, k := range kids {
 		n.Remove(k)
 	}
