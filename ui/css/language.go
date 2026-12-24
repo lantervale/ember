@@ -1,6 +1,9 @@
 package css
 
-import "reflect"
+import (
+	"reflect"
+	"strings"
+)
 
 // language is the language's half of a longhand described (decision 0299,
 // step 6 of ember#867): read turns the components of a declaration into its
@@ -74,4 +77,62 @@ func one[Specified any](read func(c Component) (Specified, bool)) func(v []Compo
 
 		return read(v[0])
 	}
+}
+
+// plainly is the language of a plain longhand: a value read as read gives it,
+// a value of none as nothing.
+func plainly[T any](read func(v []Component) T) language[T] {
+	readValue := func(v []Component) (T, bool) {
+		if len(v) == 0 {
+			var none T
+			return none, false
+		}
+
+		return read(v), true
+	}
+
+	return reads(readValue)
+}
+
+// writtenBy is p, a described longhand, with write to give the text of its
+// values.
+func writtenBy[T any](p prop, write func(value T) string) prop {
+	read := func(v []Component) (T, bool) {
+		value, ok := p.read(v)
+		specified, ours := value.(T)
+
+		return specified, ok && ours
+	}
+	p.write = reads(read).writtenAs(write).writeAny()
+
+	return p
+}
+
+// inWords is p, a described longhand of one word, with a value written as the
+// first of the words that reads as it.
+func inWords(p prop, words ...string) prop {
+	p.write = func(specified any) string {
+		for _, name := range words {
+			value, ok := p.read([]Component{word(name)})
+			if ok && value == specified {
+				return name
+			}
+		}
+
+		return ""
+	}
+
+	return p
+}
+
+// keywords is the language of a longhand of one keyword: read as the value m
+// gives the word, the zero value and false for a word m does not have, and
+// written as the word m gives the value by.
+func keywords[T comparable](m map[string]T) language[T] {
+	read := func(c Component) (T, bool) {
+		value, ok := m[strings.ToLower(c.Text)]
+		return value, ok
+	}
+
+	return reads(one(read)).writtenAs(keywordWriter(m))
 }

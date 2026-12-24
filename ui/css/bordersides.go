@@ -1,18 +1,9 @@
+//ember:token-free
 package css
 
 import (
-	"strings"
-
 	"github.com/lantervale/ember/ui/internal/computed"
 )
-
-// readBorderStyle reads a border-*-style: the style its word names, false for
-// a word that is none.
-func readBorderStyle(c Component) (specifiedBorderStyle, bool) {
-	style, ok := borderStyles[strings.ToLower(c.Text)]
-
-	return specifiedBorderStyle{Style: style, Hidden: isWord(c, kwHidden)}, ok
-}
 
 // resolveBorderStyle is s as computed: a keyword needs nothing of the element.
 func (*ctx) resolveBorderStyle(s specifiedBorderStyle) specifiedBorderStyle {
