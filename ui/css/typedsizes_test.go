@@ -112,6 +112,7 @@ func TestAShorthandWrittenInGoIsTheOneOfItsText(t *testing.T) {
 		"flex: none":         style.Flex(0, 0, style.Auto),
 		"flex: 1":            style.Flex(1, 1, style.Percent(0)),
 		"flex: 2 0.5 40px":   style.Flex(2, 0.5, style.Px(40)),
+		"overflow: hidden":   style.Overflow(style.OverflowHidden),
 	} {
 		t.Run(text, func(t *testing.T) {
 			t.Parallel()
@@ -146,13 +147,15 @@ func TestASheetDropsASizeItsPropertyDoesNotTake(t *testing.T) {
 		"auto": style.Auto, "min-content": style.MinContent, "max-content": style.MaxContent,
 		"fit-content": style.FitContent, "stretch": style.Stretch, "3px": style.Px(3), "0px": style.Px(0),
 		"-3px": style.Px(-3), "-1em": style.Em(-1), "-1rem": style.Rem(-1), "-5%": style.Percent(-5),
-		"10%": style.Percent(10),
+		"10%": style.Percent(10), "none": style.NoLimit,
 	}
 	properties := map[string]func(style.Size) style.Declaration{
 		"width":                      style.Width[style.Size],
 		"height":                     style.Height[style.Size],
 		"min-width":                  style.MinWidth[style.Size],
 		"min-height":                 style.MinHeight[style.Size],
+		"max-width":                  style.MaxWidth[style.Size],
+		"max-height":                 style.MaxHeight[style.Size],
 		"top":                        style.Top[style.Size],
 		"right":                      style.Right[style.Size],
 		"bottom":                     style.Bottom[style.Size],

@@ -4,6 +4,7 @@ package css
 import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // The font and text longhands that set several fields of the computed style,
@@ -185,18 +186,12 @@ func describedLineClamp() describedFlagged[computedClamp, computedClamp] {
 	}
 }
 
-// computedWrap is overflow-wrap computed: whether a word too long for its line
-// is cut, and whether that counts in the narrowest width.
-type computedWrap struct {
-	breakWord, anywhere bool
-}
-
-func describedOverflowWrap() describedFlagged[computedWrap, computedWrap] {
-	return describedFlagged[computedWrap, computedWrap]{
-		resolve: asItIs[computedWrap],
-		store: func(c *computed.Computed, wrap computedWrap) {
-			c.BreakWord = wrap.breakWord
-			c.BreakAnywhere = wrap.anywhere
+func describedOverflowWrap() describedFlagged[values.OverflowWrap, values.OverflowWrap] {
+	return describedFlagged[values.OverflowWrap, values.OverflowWrap]{
+		resolve: asItIs[values.OverflowWrap],
+		store: func(c *computed.Computed, wrap values.OverflowWrap) {
+			c.BreakWord = wrap.BreakWord
+			c.BreakAnywhere = wrap.Anywhere
 		},
 		inherit: func(dst, src *computed.Computed) {
 			dst.BreakWord = src.BreakWord
