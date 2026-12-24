@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/fontfaces"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
 )
@@ -757,7 +758,7 @@ func animates(name string) bool {
 	if strings.HasPrefix(name, "--") {
 		return true
 	}
-	return slices.ContainsFunc(longhandsOf(name), takesPart)
+	return slices.ContainsFunc(properties.Longhands(name), takesPart)
 }
 
 // supports reads an @supports rule's block where ui supports what it

@@ -29,7 +29,7 @@ func TestWhatALonghandReadsTheEngineTakesLateOrNot(t *testing.T) {
 	t.Parallel()
 
 	for name := range languageProps {
-		initial := name + ": " + knownProperties[name].Initial
+		initial := name + ": " + properties.Known[name].Initial
 		declarations, warnings := ParseInline(initial, Browser())
 		require.Empty(t, warnings, initial)
 		require.Len(t, declarations, 1, initial)

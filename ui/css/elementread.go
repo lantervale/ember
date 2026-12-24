@@ -3,6 +3,7 @@ package css
 
 import (
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -26,7 +27,7 @@ func (e elementRead) units(d *Dim) *Units { return e.on.units(d) }
 
 // place computes the longhand name of the element's style from specified.
 func (e elementRead) place(name string, specified any) {
-	longhands[orderIndex[name]].prop.place(e.on, specified)
+	longhands[properties.Index[name]].prop.place(e.on, specified)
 }
 
 // longhandOf is the longhand d stands for where it gives name: the physical side
@@ -35,7 +36,7 @@ func (e elementRead) longhandOf(name string, d *Declaration) string { return e.o
 
 // settledLate is what late, d's late value, settles to for the longhand name.
 func (e elementRead) settledLate(name string, d *Declaration, late any) lateEntry {
-	return e.on.settledFor(&longhands[orderIndex[name]], d, late)
+	return e.on.settledFor(&longhands[properties.Index[name]], d, late)
 }
 
 // lineCount is flex-line-count on the element.
@@ -62,7 +63,7 @@ func blankElement() answers {
 // heldValue is the value s holds of the longhand name, false for a longhand that
 // keeps none.
 func heldValue(name string, s *computed.Computed) (any, bool) {
-	value := longhands[orderIndex[name]].prop.value
+	value := longhands[properties.Index[name]].prop.value
 	if value == nil {
 		return nil, false
 	}

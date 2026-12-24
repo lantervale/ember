@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -628,8 +629,8 @@ func ruleListLanguage[S any](each func(c Component) (S, bool)) language[values.R
 //
 //nolint:gochecknoglobals // derived from the properties
 var longhandLanguages = func() []languageProp {
-	out := make([]languageProp, len(order))
-	for i, name := range order {
+	out := make([]languageProp, len(properties.Order))
+	for i, name := range properties.Order {
 		out[i] = languageProps[name]
 	}
 

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 // styleGroup is one of the parts of style.Computed a longhand writes
@@ -120,9 +121,9 @@ func fill(v reflect.Value, depth int) {
 func longhandGroups(tb testing.TB) map[string]styleGroup {
 	tb.Helper()
 	filled := filledStyle()
-	groups := make(map[string]styleGroup, len(order))
+	groups := make(map[string]styleGroup, len(properties.Order))
 	var odd []string
-	for _, name := range order {
+	for _, name := range properties.Order {
 		written := groupsWritten(name, filled)
 		own := slices.DeleteFunc(slices.Clone(written), func(g styleGroup) bool { return g == groupTop })
 		if len(own) != 1 {
@@ -148,7 +149,7 @@ func TestEveryLonghandWritesOneGroup(t *testing.T) {
 	inherited := make(map[styleGroup]int)
 	for name, g := range groups {
 		counts[g]++
-		if knownProperties[name].Inherited {
+		if properties.Known[name].Inherited {
 			inherited[g]++
 		}
 	}
@@ -157,7 +158,7 @@ func TestEveryLonghandWritesOneGroup(t *testing.T) {
 	}
 	filled := filledStyle()
 	flagged := 0
-	for _, name := range order {
+	for _, name := range properties.Order {
 		if slices.Contains(groupsWritten(name, filled), groupTop) {
 			flagged++
 		}
@@ -166,7 +167,7 @@ func TestEveryLonghandWritesOneGroup(t *testing.T) {
 
 	var outside []string
 	for name, g := range groups {
-		if knownProperties[name].Inherited && g != groupText || !knownProperties[name].Inherited && g == groupText {
+		if properties.Known[name].Inherited && g != groupText || !properties.Known[name].Inherited && g == groupText {
 			outside = append(outside, name)
 		}
 	}
@@ -179,7 +180,7 @@ func TestEveryLonghandWritesOneGroup(t *testing.T) {
 // can share its parent's text group whole.
 func TestTheTextGroupIsTheInheritedLonghands(t *testing.T) {
 	for name, group := range longhandGroups(t) {
-		inherited := longhands[orderIndex[name]].inherited
+		inherited := longhands[properties.Index[name]].inherited
 		if inherited != (group == groupText) {
 			t.Errorf("%s: inherited %v, writes the %s group", name, inherited, group)
 		}

@@ -1,13 +1,17 @@
 package css
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/internal/properties"
+)
 
 // The specified forms of the alignment properties, as Chrome serializes
 // them: first baseline as baseline, legacy before its side, and a
 // place-… shorthand's two halves as one when they are the same.
 
 var _ = func() bool {
-	for short, long := range shorthands {
+	for short, long := range properties.Shorthands {
 		if !strings.HasPrefix(short, "place-") {
 			continue
 		}
@@ -41,7 +45,7 @@ func placeSpecified(short string) func(v []Component) string {
 		if err != nil {
 			return spelled(items(v))
 		}
-		names := shorthands[short]
+		names := properties.Shorthands[short]
 		align := alignSpecified(long[names[0]])
 		justify := alignSpecified(long[names[1]])
 		return pairText([]string{align, justify})

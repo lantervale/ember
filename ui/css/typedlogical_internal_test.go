@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 )
 
@@ -30,7 +31,7 @@ func TestALogicalPropertyReadAtParseComputesAsItsTokensDo(t *testing.T) {
 		"var(--l)", "var(--none)", "inherit", "initial",
 	}
 
-	for _, name := range slices.Sorted(maps.Keys(logical)) {
+	for _, name := range slices.Sorted(maps.Keys(properties.Logical)) {
 		for _, value := range values {
 			for _, flow := range flows {
 				declared := "--l: 3px; border-style: solid; " + flow + "; " + name + ": " + value
@@ -58,7 +59,7 @@ func logicalStyle(t *testing.T, declared string, tokens bool) *computed.Computed
 		}
 
 		_, read := d.Specified()
-		_, shorthand := shorthands[d.Name()]
+		_, shorthand := properties.Shorthands[d.Name()]
 		require.True(t, read || shorthand || d.Late() != nil, "%s has no typed value", declarationText(d))
 		if tokens {
 			*d = readOnTheElement(d)

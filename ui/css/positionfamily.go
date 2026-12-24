@@ -1,7 +1,10 @@
 //ember:token-free
 package css
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
+)
 
 // The longhands that place an element by its anchor, and overlay, described:
 // position-area and the fallbacks keep their keywords until the element, whose
@@ -12,7 +15,7 @@ func mirror(s computed.AreaSpan) computed.AreaSpan {
 }
 
 // wordOnPage is w with its inline or block axis the physical one f gives it.
-func wordOnPage(w areaWord, f flow) areaWord {
+func wordOnPage(w areaWord, f properties.Flow) areaWord {
 	switch {
 	case w.Axis == inlineArea && !f.Mode.Vertical(), w.Axis == blockArea && f.Mode.Vertical():
 		w.Axis = xAxis
@@ -25,7 +28,7 @@ func wordOnPage(w areaWord, f flow) areaWord {
 // spanOn is the span w gives physical axis a, counted from a's start in f
 // when w is logical: the right under rtl or in vertical-rl, the bottom in
 // sideways-lr or under rtl in vertical lines.
-func spanOn(w areaWord, a areaAxis, f flow) computed.AreaSpan {
+func spanOn(w areaWord, a areaAxis, f properties.Flow) computed.AreaSpan {
 	if !w.Logical {
 		return w.Span
 	}
@@ -137,7 +140,7 @@ func (x *ctx) resolveFallbacks(tries []specifiedTry) []computed.PositionTry {
 // areaOn is the area s on an element of flow f: one keyword of an axis alone
 // spans the whole other axis, one of either axis stands for both, and two of
 // either axis are the block axis's then the inline axis's.
-func areaOn(s specifiedArea, f flow) computed.PositionArea {
+func areaOn(s specifiedArea, f properties.Flow) computed.PositionArea {
 	if s.Count == 0 {
 		return computed.PositionArea{}
 	}

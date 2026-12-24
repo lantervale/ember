@@ -9,10 +9,11 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 func TestEveryLonghandDeclaresHowItAnimates(t *testing.T) {
-	for name := range knownProperties {
+	for name := range properties.Known {
 		p, ok := bothHalves[name]
 		switch {
 		case !ok:
@@ -47,13 +48,13 @@ func TestWhatAKeyframeAndATransitionTake(t *testing.T) {
 
 func TestATransitionOfAShorthandCoversItsLonghands(t *testing.T) {
 	list := []computed.Transition{{Property: "margin", Duration: 1}, {Property: "border-color", Duration: 2}}
-	if tr, ok := transitionFor(list, "margin-left", flow{}); !ok || tr.Duration != 1 {
+	if tr, ok := transitionFor(list, "margin-left", properties.Flow{}); !ok || tr.Duration != 1 {
 		t.Error("margin covers margin-left")
 	}
-	if tr, ok := transitionFor(list, "border-top-color", flow{}); !ok || tr.Duration != 2 {
+	if tr, ok := transitionFor(list, "border-top-color", properties.Flow{}); !ok || tr.Duration != 2 {
 		t.Error("border-color covers border-top-color")
 	}
-	if _, ok := transitionFor(list, "border-top-width", flow{}); ok {
+	if _, ok := transitionFor(list, "border-top-width", properties.Flow{}); ok {
 		t.Error("border-color doesn't cover border-top-width")
 	}
 }
