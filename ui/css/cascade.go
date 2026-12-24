@@ -67,6 +67,8 @@ func (b *buckets) may(e *dom.Node) bool {
 // pseudo-element's apart, so an element never tries a pseudo-element's.
 type index struct {
 	buckets
+	// hinting is what attributes say by its hints, nil for a sheet of none.
+	hinting *hinting
 	// pseudos are the selectors of each pseudo-element its rules name.
 	pseudos map[string]*buckets
 	// inherited are the longhands that aren't inherited and that some
@@ -286,7 +288,7 @@ func indexed(s *Sheet) *index {
 // newIndex is the index of s.
 func newIndex(s *Sheet) any {
 	x := &index{pseudos: map[string]*buckets{}, above: map[string]bool{}, subjects: map[string]*subjects{},
-		beside: map[string]bool{}, hasKeys: map[string]bool{}, hasAway: map[string]bool{}}
+		beside: map[string]bool{}, hasKeys: map[string]bool{}, hasAway: map[string]bool{}, hinting: newHinting(s.Hints)}
 	for ri, r := range s.Rules {
 		for si, sel := range r.Selectors() {
 			e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}

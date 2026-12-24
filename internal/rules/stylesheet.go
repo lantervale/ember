@@ -1,6 +1,9 @@
 package rules
 
-import "sync"
+import (
+	"slices"
+	"sync"
+)
 
 // Stylesheet is style rules in the order they are applied, under the name its
 // warnings go by. It is shared, never changed: a copy is the same sheet, and the
@@ -12,6 +15,7 @@ type Stylesheet struct {
 type stylesheet struct {
 	name  string
 	rules []Rule
+	hints []Hint
 	once  sync.Once
 	// prepared is what the cascade reads of it, made once (Prepared).
 	prepared any
@@ -20,6 +24,23 @@ type stylesheet struct {
 // NewStylesheet is the sheet of rules named name.
 func NewStylesheet(name string, rules ...Rule) Stylesheet {
 	return Stylesheet{kept: &stylesheet{name: name, rules: rules}}
+}
+
+// Hinted is a sheet of the rules of s, under its name, where the attributes hints
+// read style their elements too, after those s has.
+func Hinted(s Stylesheet, hints ...Hint) Stylesheet {
+	all := slices.Concat(HintsOf(s), hints)
+
+	return Stylesheet{kept: &stylesheet{name: s.Name(), rules: s.Rules(), hints: all}}
+}
+
+// HintsOf are the hints of s, in their order.
+func HintsOf(s Stylesheet) []Hint {
+	if s.kept == nil {
+		return nil
+	}
+
+	return s.kept.hints
 }
 
 // Name is the name its warnings go by.

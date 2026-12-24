@@ -258,7 +258,7 @@ func (r *restyler) readAbove(changed []string) bool {
 				return true
 			}
 		}
-		if hintedBelow()[k] || handedDown[k] {
+		if hintsBelow(r.hintings, k) || handedDown[k] {
 			return true
 		}
 	}

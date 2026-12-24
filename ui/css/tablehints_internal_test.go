@@ -188,5 +188,5 @@ func TestNoHintReadsMoreThanItsKeyHolds(t *testing.T) {
 func TestTheAttributesThatRestyleWhatIsInside(t *testing.T) {
 	want := map[string]bool{"[border": true, "[bordercolor": true, "[cellpadding": true, "[rules": true}
 
-	assert.Equal(t, want, hintedBelow())
+	assert.Equal(t, want, defaultHintings()[0].below)
 }

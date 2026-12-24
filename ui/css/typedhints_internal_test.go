@@ -10,7 +10,17 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/internal/agent"
+	"github.com/lantervale/ember/ui/style"
 )
+
+// hints are what the attributes of n declare by the default look.
+func hints(n *dom.Node) []*Declaration {
+	return appendHints(nil, n, defaultHintings(), nil)
+}
+
+func defaultHintings() []*hinting {
+	return hintingsOf([]*Sheet{userAgent()})
+}
 
 func TestATypedHintDeclaresWhatItsAttributeSays(t *testing.T) {
 	tests := map[string]struct {
@@ -162,15 +172,15 @@ func TestElementsOfOneTypedHintHoldOneStyle(t *testing.T) {
 }
 
 func TestTheKeptHintsStartOverPastTheirCap(t *testing.T) {
-	hint := hintsByTag()[dom.Td][0]
+	hint := defaultHintings()[0].byTag[dom.Td][0]
 	require.Equal(t, []string{"bgcolor"}, hint.Attributes)
 
 	var kept keptHints
 	colour := func(value string) {
 		cell := attrs(el(dom.Td, ""), "bgcolor", value)
-		key, written := hint.readOn(cell)
+		key, written := readOn(cell, hint)
 		require.True(t, written)
-		kept.of(hint, key)
+		kept.of(key)
 	}
 	for i := range inlineCap {
 		colour(strconv.Itoa(i))
@@ -186,13 +196,39 @@ func TestAKeptHintAllocatesNothing(t *testing.T) {
 	cell := attrs(el(dom.Td, ""), "bgcolor", "red", "background", "a.png")
 	table := attrs(el(dom.Table, ""), "border", "1", "bordercolor", "red", "rules", "rows")
 	with(table, with(el(dom.Tr, ""), cell))
+	hintings := defaultHintings()
 	var kept keptHints
-	list := appendTypedHints(nil, cell, &kept)
+	list := appendHints(nil, cell, hintings, &kept)
 	require.Len(t, list, 10, "a colour, a picture, two lines of two longhands and four colours")
 
 	allocated := testing.AllocsPerRun(100, func() {
-		list = appendTypedHints(list[:0], cell, &kept)
+		list = appendHints(list[:0], cell, hintings, &kept)
 	})
 
 	assert.Zero(t, allocated)
+}
+
+func TestTheHintsOfALaterSheetComeAfter(t *testing.T) {
+	width := func(pixels float64) rules.Hint {
+		return rules.Hint{
+			Elements:   []string{"td"},
+			Attributes: []string{"wide"},
+			Declares: func([]rules.Attribute) []Declaration {
+				return []Declaration{style.Width(style.Px(pixels))}
+			},
+		}
+	}
+	first, _ := Prepare(rules.Hinted(style.Sheet("first"), width(10)))
+	second, _ := Prepare(rules.Hinted(style.Sheet("second"), width(20)))
+	hintings := hintingsOf([]*Sheet{first, {}, second})
+	cell := attrs(el(dom.Td, ""), "wide", "")
+
+	var kept keptHints
+	var got []string
+	for _, d := range appendHints(nil, cell, hintings, &kept) {
+		got = append(got, declarationText(d))
+	}
+
+	assert.Len(t, hintings, 2, "a sheet of no hint is left out")
+	assert.Equal(t, []string{"width: 10px", "width: 20px"}, got, "one attribute read by two hints, each kept as its own")
 }

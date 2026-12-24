@@ -24,13 +24,15 @@ func Compute(root *dom.Node, sheets []*Sheet) []Warning {
 	env := &measures{props: newRegistry(all, nil, Media{})}
 	m := &matcher{defaults: 1, off: mediaOff(all, Media{}), ranks: layerRanks(all), env: env}
 	pm := &matcher{defaults: 1, off: m.off, ranks: m.ranks, env: env}
-	r := restyler{sheets: all, m: m, pm: pm, computed: new(int), env: env}
+	r := restyler{sheets: all, hintings: hintingsOf(all), m: m, pm: pm, computed: new(int), env: env}
 	r.run(root, false)
 	return r.warns
 }
 
 type restyler struct {
 	sheets []*Sheet
+	// hintings are what attributes say by the hints of sheets.
+	hintings []*hinting
 	// env is what lengths are measured against besides font sizes.
 	env *measures
 	// m matches and cascades elements, pm their pseudo-elements.
@@ -563,10 +565,10 @@ func (r *restyler) inlineOf(n *dom.Node) []Declaration {
 // style attributes are.
 func (r *restyler) hintsOf(list []*Declaration, n *dom.Node) []*Declaration {
 	if r.inlines == nil {
-		return append(list, hints(n)...)
+		return appendHints(list, n, r.hintings, nil)
 	}
 
-	return appendTypedHints(list, n, &r.inlines.hints)
+	return appendHints(list, n, r.hintings, &r.inlines.hints)
 }
 
 // inlineCache keeps the declarations of style attributes by their text, and

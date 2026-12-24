@@ -4,6 +4,7 @@ package css
 import (
 	"sync"
 
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/internal/agent"
 )
 
@@ -15,6 +16,9 @@ func Default() string { return defaultText() }
 // BrowserDefault follows Default in the user-agent sheet of a Document
 // whose sheets are read as a browser's.
 func BrowserDefault() string { return browserText() }
+
+// defaultHints are the attributes that style their element in every Document.
+func defaultHints() []rules.Hint { return agent.Hints() }
 
 //nolint:gochecknoglobals // each text is made once a program
 var (
