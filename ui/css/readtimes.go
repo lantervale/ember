@@ -22,9 +22,6 @@ func describedTimes[T any](
 	}
 
 	p := prop{
-		set: func(x *ctx, v []Component) {
-			*list(x), _ = readAll(v)
-		},
 		inherit: inherit,
 		anim:    anim{kind: still},
 		read: func(v []Component) (any, bool) {

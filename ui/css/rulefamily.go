@@ -59,6 +59,23 @@ func (x *ctx) resolveRuleInset(s values.RuleInset) computed.RuleInset {
 	return computed.RuleInset{Length: x.resolveLength(s.Length)}
 }
 
+// ruleStyle is a gap rule's style longhand: the first of the list, the one a
+// rule is drawn with.
+func ruleStyle(get func(*computed.Computed) *computed.BorderStyle) prop {
+	styles := keywords(borderStyles)
+	readFirst := func(v []Component) (computed.BorderStyle, bool) {
+		if len(v) == 0 {
+			return computed.BorderNone, false
+		}
+
+		return styles.read([]Component{firstRuleValue(v)})
+	}
+
+	first := reads(readFirst).writtenAs(styles.write).movingAs(styles.moving)
+
+	return describedKeyword(get).lateProp(first)
+}
+
 // ruleWidthList is a gap rule's width longhand: its first value described as
 // a width (readWidth), the whole list read value by value.
 func ruleWidthList(
@@ -137,11 +154,6 @@ func movingRuleList[S any, T comparable](
 		return ok
 	}
 
-	set := func(x *ctx, v []Component) {
-		s, _ := readRuleList(v, readEach)
-		first.place(x, s.First)
-		*list(x.c) = resolveRuleList(x, s, resolveEach)
-	}
 	inherit := func(dst, src *computed.Computed) {
 		first.inherit(dst, src)
 		*list(dst) = *list(src)
@@ -160,7 +172,7 @@ func movingRuleList[S any, T comparable](
 		first.place(x, specified.First)
 		*list(x.c) = resolveRuleList(x, specified, resolveEach)
 	}
-	p := prop{set: set, inherit: inherit, anim: moves, read: read, place: place}
+	p := prop{inherit: inherit, anim: moves, read: read, place: place}
 
 	return withLate(p, readList)
 }

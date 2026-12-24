@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 import (
@@ -37,7 +38,6 @@ func (d described[Specified, Computed]) prop(l language[Specified]) prop {
 	moves.text = movingWriter(l, d.store)
 
 	return prop{
-		set:     setOf(l.read, place),
 		inherit: inherit,
 		anim:    moves,
 		read:    l.readAny(),
@@ -84,19 +84,6 @@ func placing[Specified any](place func(x *ctx, s Specified)) func(x *ctx, s any)
 		}
 
 		place(x, specified)
-	}
-}
-
-// setOf stores a value from its tokens, read then placed: the table's shape
-// before the split, which goes with the last caller of set (ember#867
-// step 6).
-func setOf[Specified any](
-	read func(v []Component) (Specified, bool),
-	place func(x *ctx, s Specified),
-) func(x *ctx, v []Component) {
-	return func(x *ctx, v []Component) {
-		s, _ := read(v)
-		place(x, s)
 	}
 }
 

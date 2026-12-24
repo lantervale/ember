@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/lantervale/ember/internal/rules"
 )
@@ -203,6 +204,7 @@ func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
 		parts.Late = d.lateOnce()
 	case shorthand:
 		kept.longhands, _ = expand(d.name, items(d.value))
+		parts.Longhands = readLonghands(kept.longhands)
 	default:
 		kept.vals = items(d.value)
 		parts.Specified, parts.Read = d.readOnce(kept.vals)
@@ -212,15 +214,19 @@ func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
 	return rules.NewDeclaration(parts)
 }
 
-// lateOnce is the late value of the described longhand d names, when the
-// element settles its value through variables and the environment alone
-// (late.go); nil where the longhand keeps the token path.
+// lateOnce is the late value of the longhand or the shorthand d names, when a
+// late value replaces every late function of its value (late.go); nil where the
+// declaration keeps the token path.
 func (d *draft) lateOnce() any {
-	entry, described := props[d.name]
-	if !described || entry.late == nil || d.flow {
+	if !settlesLate(d.value) {
 		return nil
 	}
-	if !settlesLate(d.value) {
+	if _, shorthand := shorthands[d.name]; shorthand {
+		return lateShorthand(d.name, d.value)
+	}
+
+	entry, described := props[d.name]
+	if !described || entry.late == nil || d.flow {
 		return nil
 	}
 
@@ -230,8 +236,62 @@ func (d *draft) lateOnce() any {
 // readOnce is what the described longhand d names reads of vals, when nothing
 // of the element can change the reading.
 func (d *draft) readOnce(vals []Component) (any, bool) {
-	entry, described := props[d.name]
-	if !described || entry.read == nil || d.flow {
+	if d.flow {
+		return nil, false
+	}
+
+	return readLonghand(d.name, vals)
+}
+
+// readLonghands is what each longhand of a shorthand reads of its share of the
+// value, those left out whose share is a keyword of the cascade or reads as
+// nothing.
+func readLonghands(written map[string][]Component) map[string]any {
+	specified := make(map[string]any, len(written))
+	for name, share := range written {
+		value, read := readShare(name, share)
+		if read {
+			specified[name] = value
+		}
+	}
+
+	return specified
+}
+
+// initialsRead are the initial values as their longhands read them, once for
+// every shorthand that leaves one out.
+//
+//nolint:gochecknoglobals // derived from the properties, built once and shared
+var initialsRead = sync.OnceValue(func() map[string]any {
+	read := make(map[string]any, len(initials))
+	for name, initial := range initials {
+		value, reads := readLonghand(name, initial)
+		if reads {
+			read[name] = value
+		}
+	}
+
+	return read
+})
+
+// readShare is what the longhand name reads of its share of a shorthand's
+// value.
+func readShare(name string, share []Component) (any, bool) {
+	initial := initialValue(name)
+	leftOut := len(share) > 0 && len(share) == len(initial) && &share[0] == &initial[0]
+	if leftOut {
+		value, read := initialsRead()[name]
+		return value, read
+	}
+
+	return readLonghand(name, items(share))
+}
+
+// readLonghand is what the longhand name reads of vals, given without
+// whitespace; false for a keyword of the cascade and for no value.
+func readLonghand(name string, vals []Component) (any, bool) {
+	entry, described := props[name]
+	if !described || entry.read == nil {
 		return nil, false
 	}
 	if len(vals) == 0 || globalKeyword(vals) != "" {

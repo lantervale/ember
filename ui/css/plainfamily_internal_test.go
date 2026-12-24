@@ -29,7 +29,7 @@ func TestAPlainLonghandIsReadThenStoredAsItIs(t *testing.T) {
 	assert.True(t, d.resolve(x, true), "resolved as it is: the element changes nothing of it")
 
 	p := plain(ellipsis, read, flips[bool]())
-	p.set(x, []Component{component(t, "text-overflow: ellipsis")})
+	p.readAndPlace(x, []Component{component(t, "text-overflow: ellipsis")})
 	assert.True(t, x.c.Ellipsis, "the table's entry is the described one")
 	assert.False(t, p.anim.moves(), "a plain value flips halfway")
 }

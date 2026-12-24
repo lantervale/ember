@@ -4,8 +4,6 @@ import (
 	"hash/fnv"
 	"strconv"
 	"strings"
-
-	"github.com/lantervale/ember/internal/dom"
 )
 
 // substitutes reports whether c is a function the cascade replaces on
@@ -348,28 +346,6 @@ func (r reader) rewriteMath(v []Component, prop string, at *int) {
 	}
 }
 
-// siblings are the element's place among its parent's elements, from 1,
-// and how many they are; a pseudo-element's are its element's.
-func siblings(n *dom.Node) (int, int) {
-	for n != nil && n.Pseudo() != dom.NoPseudo {
-		n = n.Parent()
-	}
-	if n == nil || n.Parent() == nil {
-		return 1, 1
-	}
-	index, count := 0, 0
-	for _, k := range n.Parent().Children() {
-		if k.IsText() || k.Pseudo() != dom.NoPseudo {
-			continue
-		}
-		count++
-		if k == n {
-			index = count
-		}
-	}
-	return index, count
-}
-
 // randomKey gives random()'s arguments a fixed number in place of its
 // sharing key: from its <dashed-ident> and its ua- identifier, and the
 // element where element-scoped; one with no key (from a var() or a
@@ -458,15 +434,4 @@ func randomBase(key string) float64 {
 	z *= 0x94d049bb133111eb
 	z ^= z >> 31
 	return float64(z>>11) / (1 << 53)
-}
-
-// nodeKey names n for random()'s keys: its path from the root.
-func nodeKey(n *dom.Node) string {
-	var b strings.Builder
-	for ; n != nil; n = n.Parent() {
-		i, _ := siblings(n)
-		b.WriteString(strconv.Itoa(i))
-		b.WriteByte('.')
-	}
-	return b.String()
 }
