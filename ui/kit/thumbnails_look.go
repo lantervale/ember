@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // thumbnailsLook draws a dark rounded well of 118×112 cells, each a faint rounded card, the
 // selected one amber with an accent edge.
@@ -31,25 +34,28 @@ func thumbnailsLook() []rule {
 			"outline: 2px solid var(--accent-color)",
 			"outline-offset: -2px",
 		),
-		on(thumbnail,
-			"display: flex",
-			"flex-direction: column",
-			"align-items: center",
-			"margin: 5px",
-			"padding: 10px 6px 0",
-			"min-width: 0",
-			"border-radius: 8px",
-			"background-color: rgba(255, 255, 255, 0.03)",
+		typed(thumbnail,
+			style.Display(style.DisplayFlex),
+			style.FlexDirection(style.FlexColumn),
+			style.AlignItems(style.AlignCenter),
+			style.Margin(style.Px(5)),
+			style.PaddingTop(style.Px(10)),
+			style.PaddingRight(style.Px(6)),
+			style.PaddingBottom(style.Px(0)),
+			style.PaddingLeft(style.Px(6)),
+			style.MinWidth(style.Px(0)),
+			style.BorderRadius(style.Px(8)),
+			style.BackgroundColor(style.RGBA(255, 255, 255, 0.03)),
 		),
 		on(selected,
 			"background-color: rgba(255, 158, 46, 0.12)",
 			"outline: 1.5px solid var(--accent-color)",
 			"outline-offset: -1.5px",
 		),
-		on(picture,
-			"flex: none",
-			"width: 72px",
-			"height: 46px",
+		typed(picture,
+			style.Flex(0, 0, style.Auto),
+			style.Width(style.Px(72)),
+			style.Height(style.Px(46)),
 		),
 		on(name,
 			"margin-top: 10px",
@@ -59,8 +65,8 @@ func thumbnailsLook() []rule {
 			"overflow: hidden",
 			"text-overflow: ellipsis",
 		),
-		on(selected.Child(name),
-			"font-weight: bold",
+		typed(selected.Child(name),
+			style.FontWeight(style.WeightBold),
 		),
 		on(disabled.Child(name),
 			"color: var(--muted-color)",

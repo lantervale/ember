@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // resolveRuleList is s on the element, each value by each: a repeat() of a
@@ -12,7 +13,7 @@ import (
 // run, the values after it trailing.
 func resolveRuleList[S any, T comparable](
 	x *ctx,
-	s specifiedRuleList[S],
+	s values.RuleList[S],
 	each func(x *ctx, s S) T,
 ) computed.RuleList[T] {
 	var l computed.RuleList[T]
@@ -50,7 +51,7 @@ func (x *ctx) resolveRuleColour(s specifiedColour) color.Color {
 }
 
 // resolveRuleInset is s on the element.
-func (x *ctx) resolveRuleInset(s specifiedRuleInset) computed.RuleInset {
+func (x *ctx) resolveRuleInset(s values.RuleInset) computed.RuleInset {
 	if s.OverlapJoin {
 		return computed.RuleInset{OverlapJoin: true}
 	}
@@ -157,14 +158,14 @@ func movingRuleList[S any, T comparable](
 		first.inherit(dst, src)
 		*list(dst) = *list(src)
 	}
-	readList := func(v []Component) (specifiedRuleList[S], bool) {
+	readList := func(v []Component) (values.RuleList[S], bool) {
 		return readRuleList(v, readEach)
 	}
 	read := func(v []Component) (any, bool) {
 		return readList(v)
 	}
 	place := func(x *ctx, s any) {
-		specified, ours := s.(specifiedRuleList[S])
+		specified, ours := s.(values.RuleList[S])
 		if !ours {
 			panic(fmt.Sprintf("css: a %T placed on a gap rule list", s))
 		}

@@ -346,8 +346,8 @@ func (d *Document) image(url string) *twod.Texture {
 	if t, ok := d.images[url]; ok {
 		return t
 	}
-	if fades, ok := css.ParseFades(url); ok {
-		return d.composed(url, fades)
+	if computed.IsFadeAddress(url) {
+		return d.composedAt(url)
 	}
 	var tex *twod.Texture
 	b, ok := dataURL(url)
@@ -367,6 +367,19 @@ func (d *Document) image(url string) *twod.Texture {
 	}
 	d.images[url] = tex
 	return tex
+}
+
+// composedAt is the cross-fade() picture url names, composed from the
+// pictures the engine's table holds behind it; nil, and nothing kept, for
+// an address the table has forgotten, which the element's next restyle
+// names again.
+func (d *Document) composedAt(url string) *twod.Texture {
+	fades, ok := computed.FadesAt(url)
+	if !ok {
+		return nil
+	}
+
+	return d.composed(url, fades)
 }
 
 // composed is the cross-fade() url names, composed once its pictures

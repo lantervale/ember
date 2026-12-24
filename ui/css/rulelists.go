@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // The gap rules' lists of widths and colours as transitions and
@@ -108,8 +109,8 @@ func writtenEach[T any](values []T, write func(T) string) []string {
 // readRuleList reads a gap rule's list, each value by each; false where a
 // value does not read. An entry that is not one value, or a repeat() that
 // does not split, is left out, as the grammar's check never passes one.
-func readRuleList[S any](v []Component, each func(c Component) (S, bool)) (specifiedRuleList[S], bool) {
-	var s specifiedRuleList[S]
+func readRuleList[S any](v []Component, each func(c Component) (S, bool)) (values.RuleList[S], bool) {
+	var s values.RuleList[S]
 	if len(v) == 0 {
 		return s, false
 	}
@@ -123,7 +124,7 @@ func readRuleList[S any](v []Component, each func(c Component) (S, bool)) (speci
 		if !isRepeat(part[0]) {
 			value, read := each(part[0])
 			ok = ok && read
-			s.Entries = append(s.Entries, specifiedRuleEntry[S]{Values: []S{value}})
+			s.Entries = append(s.Entries, values.RuleEntry[S]{Values: []S{value}})
 
 			continue
 		}
@@ -131,7 +132,7 @@ func readRuleList[S any](v []Component, each func(c Component) (S, bool)) (speci
 		if err != nil {
 			continue
 		}
-		entry := specifiedRuleEntry[S]{Repeat: true, Auto: r.auto}
+		entry := values.RuleEntry[S]{Repeat: true, Auto: r.auto}
 		if !r.auto {
 			entry.Times, _ = readNumber(r.count)
 		}
@@ -147,11 +148,11 @@ func readRuleList[S any](v []Component, each func(c Component) (S, bool)) (speci
 }
 
 // readRuleInset reads a gap rule's inset: overlap-join, else a length.
-func readRuleInset(c Component) (specifiedRuleInset, bool) {
+func readRuleInset(c Component) (values.RuleInset, bool) {
 	if isWord(c, kwOverlapJoin) {
-		return specifiedRuleInset{OverlapJoin: true}, true
+		return values.RuleInset{OverlapJoin: true}, true
 	}
 	length, ok := readLength(c)
 
-	return specifiedRuleInset{Length: length}, ok
+	return values.RuleInset{Length: length}, ok
 }

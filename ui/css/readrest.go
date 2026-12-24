@@ -11,8 +11,8 @@ import (
 // declaration into its specified value, with nothing of the element.
 
 // readContainerType reads container-type's words, in any order.
-func readContainerType(v []Component) (specifiedContainerType, bool) {
-	var s specifiedContainerType
+func readContainerType(v []Component) (values.ContainerType, bool) {
+	var s values.ContainerType
 	for _, c := range v {
 		switch {
 		case isWord(c, "size"):
@@ -28,8 +28,8 @@ func readContainerType(v []Component) (specifiedContainerType, bool) {
 }
 
 // readIntrinsicSize reads auto, then none or a length.
-func readIntrinsicSize(v []Component) (specifiedIntrinsicSize, bool) {
-	var s specifiedIntrinsicSize
+func readIntrinsicSize(v []Component) (values.IntrinsicSize, bool) {
+	var s values.IntrinsicSize
 	if len(v) > 0 && isWord(v[0], kwAuto) {
 		s.Auto = true
 		v = v[1:]
@@ -49,12 +49,12 @@ func readIntrinsicSize(v []Component) (specifiedIntrinsicSize, bool) {
 }
 
 // readClipMargin reads the box and the length of an overflow-clip-margin.
-func readClipMargin(v []Component) (specifiedClipping, bool) {
+func readClipMargin(v []Component) (values.Clipping, bool) {
 	box, length, err := clipMarginParts(v)
 	if err != nil {
-		return specifiedClipping{}, false
+		return values.Clipping{}, false
 	}
-	var s specifiedClipping
+	var s values.Clipping
 	if box != nil {
 		s.Box = clipBoxes[strings.ToLower(box.Text)]
 	}
@@ -70,15 +70,15 @@ func readClipMargin(v []Component) (specifiedClipping, bool) {
 }
 
 // readScrollbarColour reads auto, or two colours.
-func readScrollbarColour(v []Component) (specifiedScrollbarColour, bool) {
+func readScrollbarColour(v []Component) (values.ScrollbarColour, bool) {
 	if len(v) != 2 {
-		return specifiedScrollbarColour{}, len(v) == 1
+		return values.ScrollbarColour{}, len(v) == 1
 	}
 	read := readColourValue(false)
 	thumb, okThumb := read(v[0])
 	track, okTrack := read(v[1])
 
-	return specifiedScrollbarColour{Coloured: true, Thumb: thumb, Track: track}, okThumb && okTrack
+	return values.ScrollbarColour{Coloured: true, Thumb: thumb, Track: track}, okThumb && okTrack
 }
 
 // originEdge is one value of an origin: an edge word as its percentage,
@@ -95,10 +95,10 @@ func originEdge(c Component) (specifiedLength, bool) {
 
 // readOrigin reads one or two values of an origin, a y edge first or an x
 // edge second turned round, then its depth.
-func readOrigin(v []Component) (specifiedOrigin, bool) {
+func readOrigin(v []Component) (values.Origin, bool) {
 	v = items(v)
 	half := values.NewSize(computed.Fixed, values.Pct(50))
-	s := specifiedOrigin{X: half, Y: half}
+	s := values.Origin{X: half, Y: half}
 	switch len(v) {
 	case 0:
 		return s, false
@@ -131,30 +131,30 @@ func readOrigin(v []Component) (specifiedOrigin, bool) {
 }
 
 // readVisibility reads visibility's word.
-func readVisibility(c Component) (specifiedVisibility, bool) {
-	s := specifiedVisibility{Visible: isWord(c, kwVisible), Collapse: isWord(c, kwCollapse)}
+func readVisibility(c Component) (values.Visibility, bool) {
+	s := values.Visibility{Visible: isWord(c, kwVisible), Collapse: isWord(c, kwCollapse)}
 
 	return s, s.Visible || s.Collapse || isWord(c, kwHidden)
 }
 
 // readZIndex reads auto or a whole number.
-func readZIndex(c Component) (specifiedZIndex, bool) {
+func readZIndex(c Component) (values.ZIndex, bool) {
 	if isWord(c, kwAuto) {
-		return specifiedZIndex{Auto: true}, true
+		return values.ZIndex{Auto: true}, true
 	}
 	n, ok := readWhole(c)
 
-	return specifiedZIndex{N: n}, ok
+	return values.ZIndex{N: n}, ok
 }
 
 // readBorderSpacing reads one or two lengths.
-func readBorderSpacing(v []Component) (specifiedBorderSpacing, bool) {
+func readBorderSpacing(v []Component) (values.BorderSpacing, bool) {
 	v = items(v)
 	if len(v) == 0 {
-		return specifiedBorderSpacing{}, false
+		return values.BorderSpacing{}, false
 	}
 	horizontal, ok := readLength(v[0])
-	s := specifiedBorderSpacing{horizontal, horizontal}
+	s := values.BorderSpacing{horizontal, horizontal}
 	if len(v) < 2 {
 		return s, ok
 	}

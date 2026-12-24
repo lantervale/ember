@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // corner-shape (CSS Borders 4): each corner's shape as a superellipse of
@@ -178,24 +179,24 @@ func cornerShapesSpecified(name string, write func(v []string) string) func(v []
 // readCornerShape reads a corner's shape: a keyword, or superellipse() of a
 // number, a math function of numbers, infinity or -infinity; false for
 // another word.
-func readCornerShape(c Component) (specifiedCornerShape, bool) {
+func readCornerShape(c Component) (values.CornerShape, bool) {
 	if c.Kind == Ident {
 		exponent, ok := cornerShapeKeywords[strings.ToLower(c.Text)]
 
-		return specifiedCornerShape{Exponent: exponent, Plain: true}, ok
+		return values.CornerShape{Exponent: exponent, Plain: true}, ok
 	}
 	args := items(c.Args)
 	if len(args) == 0 {
-		return specifiedCornerShape{}, false
+		return values.CornerShape{}, false
 	}
 	arg := args[0]
 	switch {
 	case isWord(arg, kwInfinity):
-		return specifiedCornerShape{Exponent: float32(math.Inf(1)), Plain: true}, true
+		return values.CornerShape{Exponent: float32(math.Inf(1)), Plain: true}, true
 	case isWord(arg, "-"+kwInfinity):
-		return specifiedCornerShape{Exponent: float32(math.Inf(-1)), Plain: true}, true
+		return values.CornerShape{Exponent: float32(math.Inf(-1)), Plain: true}, true
 	}
 	maths, ok := readNumber(arg)
 
-	return specifiedCornerShape{Maths: maths}, ok
+	return values.CornerShape{Maths: maths}, ok
 }

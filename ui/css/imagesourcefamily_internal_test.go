@@ -144,7 +144,10 @@ func TestMaskBorderSourceIsDescribed(t *testing.T) {
 	p.readAndPlace(schemed, v)
 	assert.Equal(t, imageSource(schemed, v), schemed.c.MaskBorder.Image.Source,
 		"never rewritten in the element's scheme, as the token path left it")
-	assert.Equal(t, "cross-fade(#ff0000)", schemed.c.MaskBorder.Image.Source, "the light side, in a dark scheme")
+	fades, isFade := computed.FadesAt(schemed.c.MaskBorder.Image.Source)
+	require.True(t, isFade, "the composed picture of the one colour")
+	require.Len(t, fades, 1)
+	assert.Equal(t, hex("#ff0000"), fades[0].Color, "the light side, in a dark scheme")
 }
 
 // list-style-image keeps a gradient as the marker's gradient and any other
