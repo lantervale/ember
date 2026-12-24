@@ -281,7 +281,7 @@ func plainColourText(c colour) string {
 	fn := spaceFunctions[c.Space]
 	if fn == "" {
 		fn = fnColor
-		parts = append(parts, colorSpaceNames[c.Space])
+		parts = append(parts, values.SpaceNames[c.Space])
 	}
 	for i, channel := range c.Ch {
 		text := exactChannel(channel, c.Missing[i])

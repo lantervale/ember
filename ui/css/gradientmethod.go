@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 var (
@@ -50,7 +51,10 @@ func splitMethod(v []Component) ([]Component, *interpolation, error) {
 	case v[at+1].Kind != Ident:
 		return v, nil, fmt.Errorf("expected a colour space, found %q", v[at+1].String())
 	case isPolarSpace(space):
-		if end+1 < len(v) && isWord(v[end+1], "hue") && slices.Contains(hueMethods[:], strings.ToLower(v[end].Text)) {
+		hinted := end+1 < len(v) &&
+			isWord(v[end+1], "hue") &&
+			slices.Contains(values.HueMethodNames[:], strings.ToLower(v[end].Text))
+		if hinted {
 			method.Hue = strings.ToLower(v[end].Text)
 			end += 2
 		}
@@ -74,13 +78,13 @@ func interpolationText(m *interpolation, legacy bool) string {
 	}
 	space := m.Space
 	if predefined, ok := predefinedSpaces[space]; ok {
-		space = colorSpaceNames[predefined]
+		space = values.SpaceNames[predefined]
 	}
-	shorter := hueMethods[0]
+	shorter := values.HueMethodNames[0]
 	if m.Hue == "" || m.Hue == shorter {
 		defaultSpace := fnOklab
 		if legacy {
-			defaultSpace = colorSpaceNames[spaceSRGB]
+			defaultSpace = values.SpaceNames[spaceSRGB]
 		}
 		if space == defaultSpace {
 			return ""

@@ -108,7 +108,7 @@ func (x *ctx) drawnColour(s specifiedColour) color.Color {
 	env := colourEnv{Cur: sRGBOf(x.c.Color), HasCur: true, Units: x}
 	encoded := x.writtenColour(s, env).SRGB()
 
-	return linearOf(colour{Ch: [3]float64{encoded.R, encoded.G, encoded.B}, Alpha: encoded.A})
+	return colour{Ch: [3]float64{encoded.R, encoded.G, encoded.B}, Alpha: encoded.A}.Linear()
 }
 
 // writtenColour is s as written, worked out in env in its own space and
