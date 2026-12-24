@@ -467,3 +467,58 @@ func readLayers(args []Component) (colourExpr, error) {
 
 	return l, nil
 }
+
+// legacyColourSyntax reports c, a colour function, written in a legacy
+// syntax, rgb(), hsl() or hwb() with every channel and no origin, which
+// computes in hexadecimal, as contrast-color() does.
+func legacyColourSyntax(c Component) bool {
+	return legacyColorFunction(strings.ToLower(c.Text)) && !hasWord(c.Args, kwNone, "from")
+}
+
+// readColourValue reads a colour longhand's value: currentcolor, auto
+// where the longhand takes it, or a colour, read with nothing of the
+// element; a colour written plain, a name or a hex, takes no tree. A
+// value that is no colour reads as nothing, and computes as the
+// transparent black an unreadable colour always did.
+func readColourValue(auto bool) func(c Component) (specifiedColour, bool) {
+	return func(c Component) (specifiedColour, bool) {
+		switch {
+		case isWord(c, kwCurrentColor):
+			return specifiedColour{Kind: colourCurrent}, true
+		case auto && isWord(c, "auto"):
+			return specifiedColour{Kind: colourAuto}, true
+		case c.Kind != Function && !isSystemColor(c):
+			plain, err := plainColourOf(c)
+			if err != nil {
+				return specifiedColour{}, false
+			}
+			return specifiedColour{Kind: colourPlain, Plain: plain}, true
+		}
+
+		x, err := readColour(c, false)
+		if err != nil {
+			return specifiedColour{}, false
+		}
+		modern := c.Kind == Function && !legacyColourSyntax(c) && !strings.EqualFold(c.Text, fnContrastColor)
+		if p, fixed := x.(plainExpr); fixed {
+			return specifiedColour{Kind: colourPlain, Plain: p.C, Modern: modern}, true
+		}
+
+		return specifiedColour{Kind: colourWritten, Expr: x, Modern: modern}, true
+	}
+}
+
+// isSystemColor reports whether c names a system colour, which the
+// element's scheme decides.
+func isSystemColor(c Component) bool {
+	_, ok := systemColor(c, false)
+
+	return ok
+}
+
+// colourLanguage is the language of a colour longhand: a colour read with
+// nothing of the element, auto among its words when auto says so, written
+// by its type.
+func colourLanguage(auto bool) language[specifiedColour] {
+	return reads(one(readColourValue(auto)))
+}

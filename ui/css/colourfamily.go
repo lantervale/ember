@@ -1,9 +1,7 @@
+//ember:token-free
 package css
 
 import (
-	"fmt"
-	"strings"
-
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 )
@@ -17,45 +15,35 @@ type computedColour struct {
 	auto    bool
 }
 
-// describedColour is a colour longhand described in three parts (decision
-// 0299, phase 3), as described is: read turns the components of a
-// declaration into its specified value, with nothing of the element;
-// resolve works that value out on the element; store writes the computed
-// value into the computed style. The store is a function, not a field,
+// describedColour is the engine's half of a colour longhand (decision 0299,
+// phase 3), as described is: resolve works the colour its language read
+// (colourLanguage) out on the element; store writes the computed value into
+// the computed style. The store is a function, not a field,
 // since a colour is written to two places, its field and its bit of
 // CurrentColorFields, or three with auto's flag; inherit copies them from
 // the parent, and anim is how the longhand moves.
 type describedColour struct {
-	read    func(v []Component) (specifiedColour, bool)
 	resolve func(x *ctx, s specifiedColour) computedColour
 	store   func(c *computed.Computed, v computedColour)
 	inherit func(dst, src *computed.Computed)
 	anim    anim
 }
 
-// prop is d in the table's shape, as described.prop is: what read gives
-// is resolved and stored whether it read or not, the grammar's check
-// keeping a value that reads as nothing from the table. A declaration
-// reads once, at parse, and each element places what it read.
-func (d describedColour) prop() prop {
-	read := func(v []Component) (any, bool) {
-		return d.read(v)
-	}
-	place := func(x *ctx, s any) {
-		specified, ours := s.(specifiedColour)
-		if !ours {
-			panic(fmt.Sprintf("css: a %T placed on a colour longhand", s))
-		}
-
-		d.store(x.c, d.resolve(x, specified))
+// prop is d met with its language l, in the table's shape, as described.prop
+// is: what read gives is resolved and stored whether it read or not, the
+// grammar's check keeping a value that reads as nothing from the table. A
+// declaration reads once, at parse, and each element places what it read.
+func (d describedColour) prop(l language[specifiedColour]) prop {
+	place := func(x *ctx, s specifiedColour) {
+		d.store(x.c, d.resolve(x, s))
 	}
 
 	return prop{
 		inherit: d.inherit,
 		anim:    d.anim,
-		read:    read,
-		place:   place,
-		write:   reads(d.read).writeAny(),
+		read:    l.readAny(),
+		place:   placing(place),
+		write:   l.writeAny(),
 	}
 }
 
@@ -64,56 +52,8 @@ func (d describedColour) prop() prop {
 // described.lateProp is: the colour read then resolves light-dark() and
 // the system colours in the element's scheme itself, so a late value
 // settles as a value read at parse does.
-func (d describedColour) lateProp() prop {
-	return withLate(d.prop(), d.read)
-}
-
-// legacyColourSyntax reports c, a colour function, written in a legacy
-// syntax, rgb(), hsl() or hwb() with every channel and no origin, which
-// computes in hexadecimal, as contrast-color() does.
-func legacyColourSyntax(c Component) bool {
-	return legacyColorFunction(strings.ToLower(c.Text)) && !hasWord(c.Args, kwNone, "from")
-}
-
-// readColourValue reads a colour longhand's value: currentcolor, auto
-// where the longhand takes it, or a colour, read with nothing of the
-// element; a colour written plain, a name or a hex, takes no tree. A
-// value that is no colour reads as nothing, and computes as the
-// transparent black an unreadable colour always did.
-func readColourValue(auto bool) func(c Component) (specifiedColour, bool) {
-	return func(c Component) (specifiedColour, bool) {
-		switch {
-		case isWord(c, kwCurrentColor):
-			return specifiedColour{Kind: colourCurrent}, true
-		case auto && isWord(c, "auto"):
-			return specifiedColour{Kind: colourAuto}, true
-		case c.Kind != Function && !isSystemColor(c):
-			plain, err := plainColourOf(c)
-			if err != nil {
-				return specifiedColour{}, false
-			}
-			return specifiedColour{Kind: colourPlain, Plain: plain}, true
-		}
-
-		x, err := readColour(c, false)
-		if err != nil {
-			return specifiedColour{}, false
-		}
-		modern := c.Kind == Function && !legacyColourSyntax(c) && !strings.EqualFold(c.Text, fnContrastColor)
-		if p, fixed := x.(plainExpr); fixed {
-			return specifiedColour{Kind: colourPlain, Plain: p.C, Modern: modern}, true
-		}
-
-		return specifiedColour{Kind: colourWritten, Expr: x, Modern: modern}, true
-	}
-}
-
-// isSystemColor reports whether c names a system colour, which the
-// element's scheme decides.
-func isSystemColor(c Component) bool {
-	_, ok := systemColor(c, false)
-
-	return ok
+func (d describedColour) lateProp(l language[specifiedColour]) prop {
+	return withLate(d.prop(l), l.read)
 }
 
 // resolveColour works s out on the element: currentcolor stands for cur,
@@ -168,7 +108,6 @@ func sRGBOf(c color.Color) Color {
 // currentcolor standing for the element's colour, moving as how says.
 func describedColor(get func(*computed.Computed) *color.Color, how interp[color.Color]) describedColour {
 	return describedColour{
-		read: one(readColourValue(false)),
 		resolve: func(x *ctx, s specifiedColour) computedColour {
 			return x.resolveColour(s, x.c.Color)
 		},
@@ -210,7 +149,6 @@ func describedAutoColor(
 	get func(*computed.Computed) (*color.Color, *bool),
 ) describedColour {
 	return describedColour{
-		read: one(readColourValue(true)),
 		resolve: func(x *ctx, s specifiedColour) computedColour {
 			return x.resolveColour(s, x.c.Color)
 		},
