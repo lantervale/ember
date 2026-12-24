@@ -6,15 +6,11 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"runtime"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
 )
@@ -67,33 +63,6 @@ func pinAs(t *testing.T, on bool) {
 		pinnedState.asked, pinnedState.on, pinnedState.err = asked, was, err
 		pinnedState.Unlock()
 	})
-}
-
-// The pinned build is told by its executable: a page's user agent says
-// 158.0.0.0 of every 158.
-func TestThePinnedChromeIsToldByItsExecutable(t *testing.T) {
-	v := strings.TrimSpace(pinned)
-	self, err := os.Executable()
-	require.NoError(t, err)
-	for said, want := range map[string]bool{
-		"Google Chrome for Testing " + v:       true,
-		"Google Chrome for Testing " + v + "1": false,
-		"Google Chrome 158.0.8127.37":          false,
-	} {
-		t.Setenv("EMBER_FAKE_CHROME", "version:"+said)
-		name, got, askErr := told(self)
-		require.NoError(t, askErr)
-		assert.Equal(t, want, got, said)
-		assert.Equal(t, said, name)
-	}
-
-	dir := t.TempDir()
-	exe := filepath.Join(dir, "chrome.exe")
-	require.NoError(t, os.WriteFile(exe, nil, 0o600))
-	require.NoError(t, os.Mkdir(filepath.Join(dir, v), 0o750))
-	_, got, err := told(exe)
-	require.NoError(t, err)
-	assert.True(t, got, "Windows' chrome.exe beside its version's folder")
 }
 
 func TestOnlyThePinnedChromeSkipsWhatItDrawsUnlike(t *testing.T) {

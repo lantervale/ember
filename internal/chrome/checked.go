@@ -21,11 +21,11 @@ var checked struct {
 	paths map[string]bool
 }
 
-// checkedBrowser is browser, its version told once. One that is not the pinned
+// Checked is Path, its version told once. One that is not the pinned
 // build ends the process there, before a test passes or fails on it: its results
 // would be taken for the pinned one's.
-func checkedBrowser() string {
-	exe := browser()
+func Checked() string {
+	exe := Path()
 	if refused := checkOnce(exe); refused {
 		os.Exit(1)
 	}
@@ -59,18 +59,18 @@ func checkOnce(exe string) bool {
 // verdict is what to say of the Chrome at exe, and whether it is refused, other
 // being the major version that may run beside the pinned build.
 func verdict(exe, other string) (string, bool) {
-	name, isPinned, err := told(exe)
+	name, isPinned, err := Told(exe)
 	switch {
 	case err != nil:
-		return fmt.Sprintf("%v: task chrome fetches %s", err, pinnedName()), true
+		return fmt.Sprintf("%v: task chrome fetches %s", err, PinnedName()), true
 	case isPinned:
 		return "chrome: " + name, false
 	case other != "" && other == majorSaid(name):
-		return fmt.Sprintf("chrome: %s, not the pinned %s, as %s asks", name, pinnedName(), otherEnv), false
+		return fmt.Sprintf("chrome: %s, not the pinned %s, as %s asks", name, PinnedName(), otherEnv), false
 	}
 
 	return fmt.Sprintf("chrome: %s is %s, not the pinned %s: run task chrome, or set %s=%s to use it on purpose",
-		exe, name, pinnedName(), otherEnv, majorSaid(name)), true
+		exe, name, PinnedName(), otherEnv, majorSaid(name)), true
 }
 
 var versionSaid = regexp.MustCompile(`(\d+)(\.\d+){3}`)

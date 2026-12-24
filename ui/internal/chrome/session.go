@@ -22,7 +22,7 @@ import (
 	"time"
 
 	"github.com/lantervale/ember/geom"
-	unattended "github.com/lantervale/ember/internal/chrome"
+	browser "github.com/lantervale/ember/internal/chrome"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/export"
 )
@@ -114,7 +114,7 @@ func Open(t testing.TB, url string, size geom.Vec2, scale float32, flags ...stri
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	args := append(unattended.Unattended(), flags...)
+	args := append(browser.Unattended(), flags...)
 	args = append(args,
 		"--remote-debugging-pipe",
 		"--disable-extensions",
@@ -125,7 +125,7 @@ func Open(t testing.TB, url string, size geom.Vec2, scale float32, flags ...stri
 		"about:blank",
 	)
 	//nolint:gosec // the Chrome found on this machine, run on our own page
-	cmd := exec.CommandContext(ctx, checkedBrowser(), args...)
+	cmd := exec.CommandContext(ctx, browser.Checked(), args...)
 	cmd.ExtraFiles = []*os.File{toChrome, fromChrome}
 	if err = cmd.Start(); err != nil {
 		cancel()
