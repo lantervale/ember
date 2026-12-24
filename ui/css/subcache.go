@@ -1,6 +1,6 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/rules"
+import "github.com/lantervale/ember/internal/rules"
 
 // A declaration written with var() is substituted for each element it
 // applies to, then expanded when it is a shorthand: on a page of design

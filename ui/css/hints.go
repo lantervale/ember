@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/selectors"
 	"github.com/lantervale/ember/ui/internal/agent"
-	"github.com/lantervale/ember/ui/internal/selectors"
 )
 
 // hintedBelow are the attributes that hint an element's descendants, a

@@ -5,8 +5,8 @@ import (
 	"sync"
 
 	"github.com/lantervale/ember/caches"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/rules"
 )
 
 // DefaultKeptSheets is how much stylesheet text the parsed sheets kept

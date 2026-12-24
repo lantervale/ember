@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/ui/internal/values"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // kwTable is display: table, a block laid out as a table (readDisplay).

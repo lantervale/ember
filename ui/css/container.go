@@ -3,7 +3,7 @@ package css
 import (
 	"strings"
 
-	"github.com/lantervale/ember/ui/internal/conditions"
+	"github.com/lantervale/ember/internal/conditions"
 )
 
 // containerFeatures are the size features a container answers, by name.

@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/ui/internal/rules"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 //nolint:gochecknoglobals,goconst // the longhands an @position-try rule may set

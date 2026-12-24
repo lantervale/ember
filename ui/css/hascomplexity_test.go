@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/ui/internal/selectors"
+	"github.com/lantervale/ember/internal/selectors"
 )
 
 // A rule's :has() on an ancestor is asked of it once through a pass,

@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/ui/internal/counterstyles"
+	"github.com/lantervale/ember/internal/counterstyles"
 )
 
 const kwSymbols = "symbols"
