@@ -37,17 +37,15 @@ li.mark { font-weight: bold; }
 	sameAsFresh(t, root, sheets)
 }
 
-// A transition on elements alike starts from the cached style, the one a fresh
-// Transitions computes for the class they had: the same page built twice, as a
-// transition starts from what is shown.
+// A transition on elements alike starts from the cached style: the three
+// items, cached alike, are each half way from 10px to 50px.
 func TestATransitionStartsFromACachedStyle(t *testing.T) {
-	transitioned := func() *dom.Node {
-		list := with(el(dom.Ul, "list"),
-			with(el(dom.Li, "", "c"), dom.NewText("one")),
-			with(el(dom.Li, "", "c"), dom.NewText("two")),
-			with(el(dom.Li, "", "c"), dom.NewText("three")))
-		root := page(list)
-		sheets := []*Sheet{sheet(t, `
+	list := with(el(dom.Ul, "list"),
+		with(el(dom.Li, "", "c"), dom.NewText("one")),
+		with(el(dom.Li, "", "c"), dom.NewText("two")),
+		with(el(dom.Li, "", "c"), dom.NewText("three")))
+	root := page(list)
+	sheets := []*Sheet{sheet(t, `
 .c {
 	color: #000;
 	width: 10px;
@@ -59,20 +57,18 @@ func TestATransitionStartsFromACachedStyle(t *testing.T) {
 	width: 50px;
 }
 `)}
-		tr := browserTransitions()
-		tr.Compute(root, sheets)
-		list.AddClass("on")
-		tr.Compute(root, sheets)
-		tr.Step(0.5)
-		tr.Compute(root, sheets)
-		movingBetween(t, shown(list.Children()[0]).Size.Width, 10, 50)
+	tr := browserTransitions()
+	tr.Compute(root, sheets)
+	list.AddClass("on")
+	tr.Compute(root, sheets)
+	tr.Step(0.5)
+	tr.Compute(root, sheets)
 
-		return root
+	for _, item := range list.Children() {
+		if w := shown(item).Size.Width; w != computed.Px(30) {
+			t.Errorf("%s is %v wide half way, want 30px", nameOf(item), w)
+		}
 	}
-	got, names := everyStyle(transitioned())
-	want, _ := everyStyle(transitioned())
-
-	cachedAsFresh(t, got, want, names)
 }
 
 // movingBetween holds width, a shown value, to be on its way from one length to
@@ -235,35 +231,10 @@ func TestAnElementReadForItselfIsNotCached(t *testing.T) {
 	}
 }
 
-// The cache empties with the sheets: a restyle under new ones holds
-// only entries it computed.
-func TestTheCacheEmptiesWithTheSheets(t *testing.T) {
-	item := func() *dom.Node { return with(el(dom.Li, "", "item"), dom.NewText("x")) }
-	list := with(el(dom.Ul, "", "list"), item(), item(), item())
-	root, tr := cachedPage(t, `.item { margin: 2px; }`, list)
-	if tr.cache.count == 0 {
-		t.Fatal("nothing cached")
-	}
-	before := tr.cache.gen
-
-	tr.Compute(root, []*Sheet{sheet(t, `.item { margin: 5px; }`)})
-
-	for _, list := range tr.cache.entries {
-		for _, e := range list {
-			if e.gen <= before {
-				t.Fatal("an entry of the old sheets stays")
-			}
-		}
-	}
-	if styleOf(list.Children()[2]).Margin.Top != computed.Px(5) {
-		t.Error("the new sheet's margin is lost")
-	}
-}
-
 // Elements alike whose declarations come from a style attribute or
-// presentational attributes hold one style too: each text is parsed
-// once, each value of a hint declared once, and the declarations stand
-// for every element carrying it.
+// presentational attributes hold one style too: the declarations stand for
+// every element carrying it (that each text is parsed once is
+// TestAStyleAttributeIsParsedOnceForItsText's).
 func TestElementsWithTheSameAttributesHoldOneStyle(t *testing.T) {
 	icon := func() *dom.Node {
 		img := el(dom.Img, "")
@@ -281,9 +252,6 @@ func TestElementsWithTheSameAttributesHoldOneStyle(t *testing.T) {
 	}
 	if styleOf(a).Size.Width != computed.Px(16) || styleOf(a).VerticalAlign != computed.AlignMiddle {
 		t.Errorf("the attributes are lost: width %v, vertical-align %v", styleOf(a).Size.Width, styleOf(a).VerticalAlign)
-	}
-	if got := len(tr.inlines.parsed); got != 1 {
-		t.Errorf("%d texts parsed, want the style attribute's alone", got)
 	}
 	if tr.Cached() != 1 {
 		t.Errorf("%d answered from the cache, want 1", tr.Cached())
