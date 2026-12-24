@@ -1,6 +1,7 @@
 package css
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/lantervale/ember/internal/rules"
@@ -371,12 +372,13 @@ func (x *ctx) customValue(name string) ([]Component, bool) {
 // that read the environment was not.
 func (x *ctx) Environment(name string) (any, bool) {
 	x.late.unshared = true
-	value, ok := x.env.variable(name)
+	pixels, ok := x.env.variable(name)
 	if !ok {
 		return nil, false
 	}
+	text := strconv.FormatFloat(float64(pixels), 'f', -1, 32) + "px"
 
-	return value, true
+	return parsedVar(text), true
 }
 
 // Attribute is style.Element's: the element's attribute name as written,
