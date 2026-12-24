@@ -202,10 +202,8 @@ func shine(edge, light, middle string) style.Group {
 		}
 	}
 	downward := values.Gradient{
-		Kind:      computed.LinearGradient,
-		Toward:    true,
-		SideAngle: 180,
-		Legacy:    true,
+		Kind:   computed.LinearGradient,
+		Legacy: true,
 		Stops: []values.Stop{
 			{Colour: style.Hex(edge)},
 			stop(light, 20),

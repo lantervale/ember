@@ -104,6 +104,71 @@ func TestEveryElementDeclaresWhatTheSheetDoes(t *testing.T) {
 	}
 }
 
+// Every rule of the default look declares what the CSS does, those of states and of
+// pseudo-elements among them, which no element of a page shows at rest. Where the
+// text side does not write a value as Chrome does, or Go says the same in other
+// words (6px for left 6px, initial for auto, no direction for to bottom), inGoAs has what Go declares.
+func TestEveryRuleDeclaresWhatTheSheetDoes(t *testing.T) {
+	inGoAs := map[Declared]string{
+		{Name: "border", Value: "0"}:                                "0px",
+		{Name: "border", Value: "1px solid currentcolor"}:           "1px solid",
+		{Name: "background-position", Value: "left 6px center"}:     "6px center",
+		{Name: "outline", Value: "2px solid rgb(0, 117, 255)"}:      "rgb(0, 117, 255) solid 2px",
+		{Name: "box-shadow", Value: "0 2px 6px rgba(0, 0, 0, 0.2)"}: "rgba(0, 0, 0, 0.2) 0px 2px 6px",
+		{Name: "user-select", Value: "auto"}:                        "initial",
+	}
+
+	inGo := browserAgent()
+	inText := parsed(t, lookText(t, "default.css")+lookText(t, "browser.css"))
+	require.Len(t, inGo.Rules, len(inText.Rules))
+
+	for i := range inText.Rules {
+		text, inGo := &inText.Rules[i].Rule, &inGo.Rules[i].Rule
+		t.Run(selectorsWritten(text), func(t *testing.T) {
+			want := ruleDeclared(text)
+			for at, declared := range want {
+				if value, given := inGoAs[declared]; given {
+					want[at].Value = value
+				}
+				want[at].Value = quotedURL(want[at].Value)
+				want[at].Value = strings.Replace(want[at].Value, "(to bottom, ", "(", 1)
+			}
+
+			assert.Equal(t, want, ruleDeclared(inGo))
+		})
+	}
+}
+
+// quotedURL is value with the address of a url() in quotes, as Chrome writes it.
+func quotedURL(value string) string {
+	address, isURL := strings.CutPrefix(value, "url(data:")
+	if !isURL {
+		return value
+	}
+
+	return `url("data:` + strings.TrimSuffix(address, ")") + `")`
+}
+
+// ruleDeclared is what r declares, a shorthand as one.
+func ruleDeclared(r *rules.Rule) []Declared {
+	declarations := r.Declarations()
+	list := make([]*Declaration, len(declarations))
+	for i := range declarations {
+		list[i] = &declarations[i]
+	}
+
+	return DeclaredOf(list)
+}
+
+func selectorsWritten(r *rules.Rule) string {
+	var written []string
+	for _, selector := range r.Selectors() {
+		written = append(written, selectorWritten(selector))
+	}
+
+	return strings.Join(written, ", ")
+}
+
 // lookDeclared are what the rules of the default look agent declare for an element
 // of the tag.
 func lookDeclared(agent *Sheet, tag dom.Tag) []Declared {

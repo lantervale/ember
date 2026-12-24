@@ -43,7 +43,7 @@ func TestALinearGradientWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 	t.Parallel()
 	tests := map[string]string{
 		"linear-gradient(red, currentcolor)": "linear-gradient(red, currentcolor)",
-		"linear-gradient(to bottom, #ddd, #eee 20%, #ddd)": "linear-gradient(to bottom, rgb(221, 221, 221), " +
+		"linear-gradient(to bottom, #ddd, #eee 20%, #ddd)": "linear-gradient(rgb(221, 221, 221), " +
 			"rgb(238, 238, 238) 20%, rgb(221, 221, 221))",
 		"linear-gradient(to left, red 0, red 12px)": "linear-gradient(to left, red 0px, red 12px)",
 		"linear-gradient(45deg, red, red)":          "",

@@ -97,7 +97,7 @@ func agentPart(part agent.Part) (*Sheet, []Warning) {
 	if part.Media != nil {
 		sheet.Media = append(sheet.Media, part.Media)
 		for i := range sheet.Rules {
-			sheet.Rules[i].Media = []int{0}
+			sheet.Rules[i].Media = []int{len(sheet.Media) - 1}
 		}
 	}
 

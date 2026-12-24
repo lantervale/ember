@@ -136,8 +136,12 @@ func readPrelude(g *specifiedGradient, d []Component) {
 		if len(d) == 1 {
 			readGradientAngle(g, d[0])
 		} else {
-			g.Toward = true
 			g.Corner, g.SideAngle = toward(d[1:])
+			downward := g.Corner == [2]int8{} && g.SideAngle == 180
+			g.Toward = !downward
+			if downward {
+				g.SideAngle = 0
+			}
 		}
 		return
 	case computed.ConicGradient:

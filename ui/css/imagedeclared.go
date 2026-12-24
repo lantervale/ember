@@ -70,7 +70,6 @@ func linearDeclared(g *specifiedGradient) string {
 var sideOfAngle = map[float32]string{
 	0:   kwTop,
 	90:  kwRight,
-	180: kwBottom,
 	270: kwLeft,
 }
 

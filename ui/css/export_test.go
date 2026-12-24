@@ -9,6 +9,9 @@ import (
 
 // What the chrome suite (package css_test) asks Chrome about.
 
+// LookInGo is the default look of a page read as a browser's.
+func LookInGo() *Sheet { return browserAgent() }
+
 // WebkitTable is -webkit-'s property tables: the plain property each
 // name is read as, and why each of Chrome's own stays as written.
 func WebkitTable() (map[string]string, map[string]string) {
