@@ -1,6 +1,8 @@
 package style
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -191,4 +193,64 @@ func BorderSpacingXY(across, down Size) Declaration {
 
 func evenSpacing(size Size) values.BorderSpacing {
 	return values.BorderSpacing{size, size}
+}
+
+// Border is the border of the four sides in one call: its thickness, how it is drawn
+// and its colour. It takes the place of a border's picture (BorderImageSource) and
+// of how it is cut and laid out, as CSS's border does.
+func Border[W BorderWidthValue, S BorderStyleValue, C ColorValue](width W, kind S, colour C) Group {
+	return slices.Concat(
+		BorderWidth(width),
+		BorderStyle(kind),
+		BorderColor(colour),
+		noBorderImage(),
+	)
+}
+
+// noBorderImage is a border without a picture, and what says how a picture is cut
+// and laid out as it is at first.
+func noBorderImage() Group {
+	return Group{
+		BorderImageSource(NoImage),
+		declare[values.ImageSlice]("border-image-slice", Initial),
+		declare[[4]values.ImageWidth]("border-image-width", Initial),
+		declare[[4]values.ImageWidth]("border-image-outset", Initial),
+		declare[[2]computed.ImageRepeat]("border-image-repeat", Initial),
+	}
+}
+
+// BorderTop is Border on the top side alone, which leaves a border's picture.
+func BorderTop[W BorderWidthValue, S BorderStyleValue, C ColorValue](width W, kind S, colour C) Group {
+	return Group{
+		BorderTopWidth(width),
+		BorderTopStyle(kind),
+		BorderTopColor(colour),
+	}
+}
+
+// BorderRight is BorderTop on the right.
+func BorderRight[W BorderWidthValue, S BorderStyleValue, C ColorValue](width W, kind S, colour C) Group {
+	return Group{
+		BorderRightWidth(width),
+		BorderRightStyle(kind),
+		BorderRightColor(colour),
+	}
+}
+
+// BorderBottom is BorderTop at the bottom.
+func BorderBottom[W BorderWidthValue, S BorderStyleValue, C ColorValue](width W, kind S, colour C) Group {
+	return Group{
+		BorderBottomWidth(width),
+		BorderBottomStyle(kind),
+		BorderBottomColor(colour),
+	}
+}
+
+// BorderLeft is BorderTop on the left.
+func BorderLeft[W BorderWidthValue, S BorderStyleValue, C ColorValue](width W, kind S, colour C) Group {
+	return Group{
+		BorderLeftWidth(width),
+		BorderLeftStyle(kind),
+		BorderLeftColor(colour),
+	}
 }

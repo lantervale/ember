@@ -230,3 +230,6 @@ func (d *Document) BoxesOf(n *Node) (Boxes, bool) {
 	return Boxes{Margin: d.toWindow(margin), Border: d.toWindow(border), Padding: d.toWindow(padding),
 		Content: content, Scrollable: b.Content.Scale(zoom), Scrollbar: b.Scrollbar.Scale(zoom)}, true
 }
+
+// cssNone is the keyword none, as inspection writes it.
+const cssNone = "none"

@@ -237,6 +237,7 @@ var (
 	outlineStyles = func() map[string]computed.BorderStyle {
 		m := maps.Clone(borderStyles)
 		m["auto"] = computed.BorderAuto
+		delete(m, kwHidden)
 		return m
 	}()
 	overflows = map[string]computed.Overflow{
