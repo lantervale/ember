@@ -8,7 +8,6 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/internal/rules"
 )
 
 // The second batch of plain longhands, those named by their constants,
@@ -46,7 +45,7 @@ font-variation-settings: "wght" 650; text-justify: distribute; alignment-baselin
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {
 		decl := &fresh.Rules[0].Declarations()[i]
-		*decl = rules.NewDeclaration(rules.Parts{Name: decl.Name(), Source: decl.Source()})
+		*decl = readOnTheElement(decl)
 	}
 	p := el(dom.P, "p")
 	root := page(p)

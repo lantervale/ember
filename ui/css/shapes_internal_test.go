@@ -8,7 +8,6 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/internal/rules"
 )
 
 func TestABasicShapeIsReadThenResolvedOnTheElement(t *testing.T) {
@@ -135,7 +134,7 @@ clip: rect(1em 2em 3em 4em); object-view-box: inset(1em); border-shape: inset(1e
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {
 		decl := &fresh.Rules[0].Declarations()[i]
-		*decl = rules.NewDeclaration(rules.Parts{Name: decl.Name(), Source: decl.Source()})
+		*decl = readOnTheElement(decl)
 	}
 	p := el(dom.P, "p")
 	root := page(p)

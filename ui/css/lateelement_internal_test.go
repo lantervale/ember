@@ -10,7 +10,6 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/internal/rules"
 )
 
 // elementLonghands are the longhands of the element built with describedOn
@@ -147,7 +146,7 @@ func elementStyleUnder(t *testing.T, sheet string, tokens bool) *computed.Comput
 				if d.Late() == nil {
 					continue
 				}
-				*d = rules.NewDeclaration(rules.Parts{Name: d.Name(), Source: d.Source(), Origin: d.Origin()})
+				*d = readOnTheElement(d)
 			}
 		}
 	}

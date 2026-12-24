@@ -73,7 +73,7 @@ func TestPlacingWhatWasReadComputesAsReadingDoes(t *testing.T) {
 	for r := range sh.Rules {
 		for i := range sh.Rules[r].Declarations() {
 			d := &sh.Rules[r].Declarations()[i]
-			*d = rules.NewDeclaration(rules.Parts{Name: d.Name(), Source: d.Source()})
+			*d = readOnTheElement(d)
 		}
 	}
 	d := el(dom.Div, "d")
@@ -96,8 +96,7 @@ func widthUnder(t *testing.T, sh *Sheet) float32 {
 }
 
 // A value changed through the CSSOM is a declaration parsed anew, so what
-// it read is its own; one built without the parser has read nothing and
-// computes by reading, as before.
+// it read is its own.
 func TestAChangedDeclarationPlacesNothingStale(t *testing.T) {
 	sh, warns := Parse("edit.css", "#d { font-size: 10px; width: 2em }", Browser())
 	require.Empty(t, warns)
@@ -107,11 +106,6 @@ func TestAChangedDeclarationPlacesNothingStale(t *testing.T) {
 	require.Empty(t, warns)
 	sh.Rules[0].Declarations()[1] = edited[0]
 	assert.Equal(t, float32(30), widthUnder(t, sh), "the new declaration read its own value")
-
-	fourEm := []Component{{Token: Token{Kind: Dimension, Text: "4em", Num: 4, Unit: "em"}}}
-	byHand := rules.NewDeclaration(rules.Parts{Name: "width", Source: &source{value: fourEm}})
-	sh.Rules[0].Declarations()[1] = byHand
-	assert.Equal(t, float32(40), widthUnder(t, sh), "a declaration the parser did not make is read on the element")
 }
 
 // TestADeclarationWithoutTextStyles is what a rule written in Go gives the
