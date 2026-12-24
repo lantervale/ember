@@ -15,7 +15,7 @@ type registeredProperties interface {
 	registered(name string) bool
 	// motion is how the registered property name moves between two of its
 	// computed values.
-	motion(name string) customMove
+	motion(name string) computed.CustomMove
 	// inheritedCustoms is what an element's custom properties start from:
 	// its parent's, the registered ones that don't inherit at their initial
 	// values, or, for the root, every registered one's initial value.
@@ -58,7 +58,7 @@ func (noRegistrar) registry([]*rules.Sheet, any, func(*conditions.List) bool) re
 // customMotion is how the custom property name moves between two of its
 // computed values: as its registration says, or flipping halfway, as a
 // discrete property does, where it is not registered.
-func (t *Transitions) customMotion(name string) customMove {
+func (t *Transitions) customMotion(name string) computed.CustomMove {
 	if t.env.props != nil && t.env.props.registered(name) {
 		return t.env.props.motion(name)
 	}
