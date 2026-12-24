@@ -7,11 +7,9 @@ import (
 )
 
 const (
-	propFlexWrap      = "flex-wrap"
-	propFlexLineCount = "flex-line-count"
-	kwNowrap          = "nowrap"
-	kwWrapReverse     = "wrap-reverse"
-	kwBalance         = "balance"
+	kwNowrap      = "nowrap"
+	kwWrapReverse = "wrap-reverse"
+	kwBalance     = "balance"
 )
 
 // lineCount is a whole number of 1 or more, or a calculation clamped

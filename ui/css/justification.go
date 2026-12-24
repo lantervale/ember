@@ -6,11 +6,6 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-const (
-	propTextAlignLast = "text-align-last"
-	propTextJustify   = "text-justify"
-)
-
 var (
 	_ = writes(propTextAlignLast, func(s *computed.Computed) string { return s.AlignLast }, always)
 	_ = writes(propTextJustify, func(s *computed.Computed) string { return s.Justify }, always)

@@ -6,8 +6,7 @@ import (
 )
 
 const (
-	propPositionArea = "position-area"
-	kwSpanAll        = "span-all"
+	kwSpanAll = "span-all"
 )
 
 // areaGroup is the set a position-area keyword belongs to: two keywords

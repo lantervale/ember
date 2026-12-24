@@ -9,8 +9,6 @@ import (
 // border-radius of the four widths, then the four heights after a slash,
 // written as few as say them, as Chrome writes them.
 
-const shortBorderRadius = "border-radius"
-
 var _ = func() bool {
 	specifiedForm(shortBorderRadius, radiiSpecified)
 	writesShorthand(shortBorderRadius, radiiText)

@@ -5,13 +5,6 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-const (
-	propAlignmentBaseline = "alignment-baseline"
-	propDominantBaseline  = "dominant-baseline"
-	propBaselineSource    = "baseline-source"
-	propBaselineShift     = "baseline-shift"
-)
-
 var (
 	_ = writes(propAlignmentBaseline, func(s *computed.Computed) string { return s.Baseline.Alignment }, always)
 	_ = writes(propDominantBaseline, func(s *computed.Computed) string { return s.DominantBaseline }, always)

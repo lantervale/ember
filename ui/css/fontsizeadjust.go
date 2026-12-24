@@ -7,8 +7,6 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-const propFontSizeAdjust = "font-size-adjust"
-
 var _ = writes(propFontSizeAdjust, fontSizeAdjustText, always)
 
 const kwFromFont = "from-font"
