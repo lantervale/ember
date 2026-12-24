@@ -42,7 +42,7 @@ func flatLine(colour style.AnyColor) []rules.Declaration {
 func lineSizeOf(value string) []rules.Declaration {
 	const borders = 2
 
-	thickness, _ := LeadingInteger(value)
+	thickness, _ := leadingInteger(value)
 	if thickness < borders {
 		return []rules.Declaration{style.BorderBottomWidth(style.Px(0))}
 	}
@@ -53,7 +53,7 @@ func lineSizeOf(value string) []rules.Declaration {
 
 // pictureBorderOf is the border of a picture.
 func pictureBorderOf(value string) []rules.Declaration {
-	pixels, given := LeadingInteger(value)
+	pixels, given := leadingInteger(value)
 	if !given {
 		return nil
 	}

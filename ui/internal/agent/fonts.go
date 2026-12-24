@@ -26,7 +26,7 @@ func fontSizeOf(value string) []rules.Declaration {
 		return nil
 	}
 
-	size, given := LeadingInteger(digits)
+	size, given := leadingInteger(digits)
 	if !given {
 		return nil
 	}

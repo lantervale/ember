@@ -1,12 +1,10 @@
-package agent_test
+package agent
 
 import (
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-
-	"github.com/lantervale/ember/ui/internal/agent"
 )
 
 func TestAColourAttributeReadsAsHTMLsLegacyColours(t *testing.T) {
@@ -33,7 +31,7 @@ func TestAColourAttributeReadsAsHTMLsLegacyColours(t *testing.T) {
 
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			got, given := agent.LegacyColour(test.value)
+			got, given := legacyRGB(test.value)
 
 			assert.True(t, given)
 			assert.Equalf(t, test.want, got, "%#06x, want %#06x", got, test.want)
@@ -43,7 +41,7 @@ func TestAColourAttributeReadsAsHTMLsLegacyColours(t *testing.T) {
 
 func TestAnEmptyOrTransparentColourAttributeSaysNothing(t *testing.T) {
 	for _, value := range []string{"", " \t\n", "transparent", " Transparent "} {
-		_, given := agent.LegacyColour(value)
+		_, given := legacyRGB(value)
 
 		assert.False(t, given, "%q", value)
 	}
