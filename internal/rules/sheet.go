@@ -19,6 +19,9 @@ type Sheet struct {
 	PositionTries []PositionTry
 	Faces         []SheetFontFace
 	Palettes      []fontfaces.Palette
+	// Hints are what attributes say of the look of elements, for a sheet of the
+	// default look; a sheet read from a text has none.
+	Hints []Hint
 	// Media are its @media rules' queries, in the order they open.
 	Media []*conditions.List
 	// Layers are the full names of its cascade layers (theme.dark), in the

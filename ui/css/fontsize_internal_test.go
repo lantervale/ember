@@ -32,14 +32,19 @@ func TestFontSizeIsReadThenResolvedWithItsFlags(t *testing.T) {
 
 	parent := computed.Blank()
 	parent.Font.Size = 20
-	x := &ctx{c: computed.Blank(), parent: parent, em: 20, rem: 16}
-	assert.InDelta(t, 30, x.resolveFontSize(em), 1e-6)
-	assert.Equal(t, int8(0), x.c.Font.Keyword)
-	assert.False(t, x.c.Font.Absolute, "the parent's is not absolute, nor the em")
-	assert.InDelta(t, 12, x.resolveFontSize(px), 1e-6)
-	assert.True(t, x.c.Font.Absolute)
-	smaller, _ := readFontSize(component(t, "font-size: smaller"))
-	assert.InDelta(t, 20/1.2, x.resolveFontSize(smaller), 1e-5)
+	under := Element{Parent: parent}
+
+	larger := resolvedOn(t, under, "font-size: 1.5em").Font
+	assert.InDelta(t, 30, larger.Size, 1e-6)
+	assert.Equal(t, int8(0), larger.Keyword)
+	assert.False(t, larger.Absolute, "the parent's is not absolute, nor the em")
+
+	fixed := resolvedOn(t, under, "font-size: 12px").Font
+	assert.InDelta(t, 12, fixed.Size, 1e-6)
+	assert.True(t, fixed.Absolute)
+
+	smaller := resolvedOn(t, under, "font-size: smaller").Font
+	assert.InDelta(t, 20/1.2, smaller.Size, 1e-5)
 }
 
 func TestFontSizeReadsOnceAtParse(t *testing.T) {
@@ -57,8 +62,11 @@ func TestFontSizeReadsOnceAtParse(t *testing.T) {
 func TestPlacingFontSizeComputesAsReadingDoes(t *testing.T) {
 	t.Parallel()
 
+	// ember's own default sheet gives html a size in pixels.
+	html := resolvedOn(t, Element{}, "font-size: 16px")
+
 	for _, decls := range []string{"font-size: 150%", "font-size: x-large", "font-size: 1.5em", "font-size: 13px"} {
-		placed := computedOf(t, decls)
+		placed := resolvedOn(t, Element{Parent: html}, decls)
 
 		fresh := sheet(t, "p { "+decls+" }")
 		for i := range fresh.Rules[0].Declarations() {
@@ -76,9 +84,9 @@ func TestPlacingFontSizeComputesAsReadingDoes(t *testing.T) {
 		assert.Equal(t, read.Font.Keyword, placed.Font.Keyword, decls)
 		assert.Equal(t, read.Font.Absolute, placed.Font.Absolute, decls)
 	}
-	large := computedOf(t, "font-size: x-large")
+	large := resolvedOn(t, Element{}, "font-size: x-large")
 	assert.InDelta(t, 24, large.Font.Size, 1e-6)
 	assert.Equal(t, int8(6), large.Font.Keyword)
-	fixed := computedOf(t, "font-size: 13px")
+	fixed := resolvedOn(t, Element{}, "font-size: 13px")
 	assert.True(t, fixed.Font.Absolute)
 }

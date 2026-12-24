@@ -6,13 +6,14 @@ import (
 
 	"github.com/lantervale/ember/internal/selectors"
 	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
-// rule is one rule of the default sheet: what it styles, how, and when. Its
-// declarations are still CSS text, each to become a typed value in its place
-// (ember#957).
+// rule is one rule of the default sheet: what it styles, how, and when. It has
+// settings or, until its values are typed, declarations in CSS text (ember#867).
 type rule struct {
 	subjects     []selector.Subject
+	settings     []style.Setting
 	declarations []string
 	condition    look
 	media        string
@@ -38,6 +39,36 @@ func onEach(all []selector.Subject, declarations ...string) rule {
 	return rule{subjects: all, declarations: declarations}
 }
 
+// given is the rule that gives subject the settings.
+func given(subject selector.Subject, settings ...style.Setting) rule {
+	return givenEach(subjects(subject), settings...)
+}
+
+// givenEach is the rule that gives each of the subjects the settings.
+func givenEach(all []selector.Subject, settings ...style.Setting) rule {
+	return rule{subjects: all, settings: settings}
+}
+
+// typed is r in Go, false while its values are text.
+func (r rule) typed() (style.Ruleset, bool) {
+	if r.settings == nil {
+		return style.Ruleset{}, false
+	}
+	if r.media != "" {
+		panic("agent: a rule in Go has no @media yet: " + r.media)
+	}
+
+	inGo := style.Rule(r.subjects[0], r.settings...).Also(r.subjects[1:]...)
+	switch r.condition {
+	case nativeLook:
+		return inGo.While(style.NativeLook), true
+	case baseSelectLook:
+		return inGo.While(style.BaseSelectLook), true
+	default:
+		return inGo, true
+	}
+}
+
 // while is r for the elements of the look alone.
 func (r rule) while(condition look) rule {
 	r.condition = condition
@@ -52,7 +83,7 @@ func (r rule) inMedia(query string) rule {
 	return r
 }
 
-// String is r as CSS text, on a line of its own.
+// String is r, whose values are text, as CSS on a line of its own.
 func (r rule) String() string {
 	names := make([]string, 0, len(r.subjects))
 	for _, subject := range r.subjects {

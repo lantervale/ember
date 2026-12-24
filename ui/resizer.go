@@ -71,14 +71,16 @@ func (d *Document) dragResize(in *input.State, at geom.Vec2) {
 			writeSize(g.n, "margin-left", b.Margin.Left, style.MarginLeft[style.Size])
 			writeSize(g.n, "margin-right", b.Margin.Right, style.MarginRight[style.Size])
 		}
-		writeSize(g.n, "width", inner(to.X, b.Border.Left+b.Border.Right, b.Padding.Left+b.Padding.Right), style.Width[style.Size])
+		width := inner(to.X, b.Border.Left+b.Border.Right, b.Padding.Left+b.Padding.Right)
+		writeSize(g.n, "width", width, style.Width[style.Size])
 	}
 	if axes.Height() && to.Y != b.Size.Y {
 		if control {
 			writeSize(g.n, "margin-top", b.Margin.Top, style.MarginTop[style.Size])
 			writeSize(g.n, "margin-bottom", b.Margin.Bottom, style.MarginBottom[style.Size])
 		}
-		writeSize(g.n, "height", inner(to.Y, b.Border.Top+b.Border.Bottom, b.Padding.Top+b.Padding.Bottom), style.Height[style.Size])
+		height := inner(to.Y, b.Border.Top+b.Border.Bottom, b.Padding.Top+b.Padding.Bottom)
+		writeSize(g.n, "height", height, style.Height[style.Size])
 	}
 }
 

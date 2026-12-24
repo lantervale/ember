@@ -113,6 +113,7 @@ type prepared struct {
 func Prepare(s rules.Stylesheet) (*Sheet, []Warning) {
 	made, _ := s.Prepared(func() any {
 		sheet, warns := SheetOf(s.Name(), s.Rules()...)
+		sheet.Hints = rules.HintsOf(s)
 
 		return prepared{sheet: sheet, warns: warns}
 	}).(prepared)

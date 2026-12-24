@@ -7,34 +7,32 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/values"
 )
 
 func TestACornerShapeIsAKeywordOrASuperellipseReadThenResolved(t *testing.T) {
-	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
-
 	s, ok := readCornerShape(component(t, "corner-top-left-shape: Squircle"))
 	require.True(t, ok)
 	assert.Equal(t, values.CornerShape{Exponent: 2, Plain: true}, s)
-	assert.InDelta(t, 2, x.resolveCornerShape(s), 1e-6)
-	s, _ = readCornerShape(component(t, "corner-top-left-shape: notch"))
-	assert.True(t, math.IsInf(float64(x.resolveCornerShape(s)), -1))
-
-	s, ok = readCornerShape(component(t, "corner-top-left-shape: superellipse(infinity)"))
-	require.True(t, ok)
-	assert.True(t, math.IsInf(float64(x.resolveCornerShape(s)), 1))
-	s, _ = readCornerShape(component(t, "corner-top-left-shape: superellipse(-infinity)"))
-	assert.True(t, math.IsInf(float64(x.resolveCornerShape(s)), -1))
 
 	s, ok = readCornerShape(component(t, "corner-top-left-shape: superellipse(calc(1 + 0.5))"))
 	require.True(t, ok)
 	assert.False(t, s.Plain, "math waits for the element")
-	assert.InDelta(t, 1.5, x.resolveCornerShape(s), 1e-6)
-	s, _ = readCornerShape(component(t, "corner-top-left-shape: superellipse(-3)"))
-	assert.InDelta(t, -3, x.resolveCornerShape(s), 1e-6)
+
+	exponents := map[string]float64{
+		"Squircle":                    2,
+		"notch":                       math.Inf(-1),
+		"superellipse(infinity)":      math.Inf(1),
+		"superellipse(-infinity)":     math.Inf(-1),
+		"superellipse(calc(1 + 0.5))": 1.5,
+		"superellipse(-3)":            -3,
+	}
+	for shape, want := range exponents {
+		style := resolvedOn(t, Element{}, "corner-top-left-shape: "+shape)
+		assert.Equal(t, want, float64(style.CornerShapes.TopLeft), shape)
+	}
 
 	_, ok = readCornerShape(items(componentsOf("circle"))[0])
 	assert.False(t, ok, "a word that is no corner shape")
@@ -58,7 +56,7 @@ func TestPlacingTheCornerShapesComputesAsReadingDoes(t *testing.T) {
 
 	decls := `corner-top-left-shape: bevel; corner-top-right-shape: superellipse(calc(1 + 2));
 corner-bottom-right-shape: superellipse(infinity); corner-bottom-left-shape: scoop`
-	placed := computedOf(t, decls)
+	placed := resolvedOn(t, Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {

@@ -1,5 +1,6 @@
+html { font-family: "Go", sans-serif; }
 * { box-sizing: border-box; }
-html { font-family: "Go", sans-serif; font-size: 16px; line-height: normal; }
+html { font-size: 16px; line-height: normal; }
 html { color: CanvasText; }
 html, body, div, section, header, footer, nav, main, aside, article, p, h1, h2, h3, h4,
 details, summary, dialog, hr, pre, ul, ol, menu, dl, dt, dd, h5, h6, blockquote, figure, figcaption, form, address,

@@ -422,8 +422,18 @@ func (t *Transitions) probe(n *dom.Node, decls []Declaration) *computed.Computed
 // probeIn is probe with the rules off sets off left out.
 func (t *Transitions) probeIn(n *dom.Node, decls []Declaration, off [][]bool) *computed.Computed {
 	t.km.off, t.kpm.off, t.km.ranks, t.kpm.ranks, t.km.env, t.kpm.env = off, off, t.ranks, t.ranks, &t.env, &t.env
-	r := restyler{sheets: t.all, m: &t.km, pm: &t.kpm, computed: &t.probed, overlay: t.overlay,
-		viewport: t.viewport, browser: t.browser, env: &t.env, keyframe: decls}
+	r := restyler{
+		sheets:   t.all,
+		hintings: t.hintings,
+		m:        &t.km,
+		pm:       &t.kpm,
+		computed: &t.probed,
+		overlay:  t.overlay,
+		viewport: t.viewport,
+		browser:  t.browser,
+		env:      &t.env,
+		keyframe: decls,
+	}
 	if p := n.Pseudo(); p != dom.NoPseudo {
 		origin := n.Parent()
 		if s := r.generated(origin, dom.Data(origin).Style, t.rem(), p.String()); s != nil {

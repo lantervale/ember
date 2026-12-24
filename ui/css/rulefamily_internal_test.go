@@ -14,46 +14,51 @@ import (
 )
 
 func TestAGapRuleListIsReadThenResolvedValueByValue(t *testing.T) {
-	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
-
-	s, ok := readRuleList(items(componentsOf("thin, repeat(2, 4px, 1em), repeat(auto, 2px), 3px")), readWidth)
+	const widths = "thin, repeat(2, 4px, 1em), repeat(auto, 2px), 3px"
+	s, ok := readRuleList(items(componentsOf(widths)), readWidth)
 	require.True(t, ok)
 	assert.Equal(t, values.Width{Named: true, Pixels: 1}, s.First, "the first value, by firstRuleValue")
 	require.Len(t, s.Entries, 4)
 	assert.True(t, s.Entries[2].Auto)
-	l := resolveRuleList(x, s, (*ctx).resolveWidth)
-	assert.Equal(t, computed.RuleList[float32]{Leading: []float32{1, 4, 10, 4, 10}, Auto: []float32{2},
-		Trailing: []float32{3}}, l, "a repeat() of a number written out, the em on the element")
+
+	listed := resolvedOn(t, Element{}, "font-size: 10px; column-rule-width: "+widths)
+	want := computed.RuleList[float32]{
+		Leading:  []float32{1, 4, 10, 4, 10},
+		Auto:     []float32{2},
+		Trailing: []float32{3},
+	}
+	assert.Equal(t, want, listed.ColumnRuleWidths, "a repeat() of a number written out, the em on the element")
 
 	s, ok = readRuleList(items(componentsOf("repeat(calc(1 + 1), 5px)")), readWidth)
 	require.True(t, ok)
 	assert.Equal(t, values.Width{Length: lengthOf(t, "5px")}, s.First, "the first value inside a repeat()")
-	assert.Equal(t, computed.RuleList[float32]{Leading: []float32{5, 5}}, resolveRuleList(x, s, (*ctx).resolveWidth),
+	counted := resolvedOn(t, Element{}, "column-rule-width: repeat(calc(1 + 1), 5px)")
+	assert.Equal(t, computed.RuleList[float32]{Leading: []float32{5, 5}}, counted.ColumnRuleWidths,
 		"a count worked out")
 
 	_, ok = readRuleList(items(componentsOf(`thin, "wide"`)), readWidth)
 	assert.False(t, ok, "a value that does not read")
 
-	x.c.Color = hex("#abc")
-	c, _ := readRuleList(items(componentsOf("currentcolor, red")), readColourValue(false))
-	colours := resolveRuleList(x, c, (*ctx).resolveRuleColour)
-	assert.Equal(t, computed.RuleList[color.Color]{Leading: []color.Color{hex("#abc"), hex("#f00")}}, colours)
+	coloured := resolvedOn(t, Element{}, "color: #abc; column-rule-color: currentcolor, red")
+	colours := computed.RuleList[color.Color]{Leading: []color.Color{hex("#abc"), hex("#f00")}}
+	assert.Equal(t, colours, coloured.ColumnRuleColors)
 }
 
 func TestARuleInsetReadsOverlapJoinOrALength(t *testing.T) {
-	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 10, rem: 16}
-
 	s, ok := readRuleInset(component(t, "column-rule-inset-cap-start: Overlap-Join"))
 	require.True(t, ok)
 	assert.Equal(t, values.RuleInset{OverlapJoin: true}, s)
-	assert.Equal(t, computed.RuleInset{OverlapJoin: true}, x.resolveRuleInset(s))
 
-	s, ok = readRuleInset(component(t, "column-rule-inset-cap-start: 2em"))
-	require.True(t, ok)
-	assert.Equal(t, computed.RuleInset{Length: computed.Px(20)}, x.resolveRuleInset(s))
-	s, _ = readRuleInset(component(t, "column-rule-inset-cap-start: 30%"))
-	percent := computed.Length{Kind: computed.Fixed, Percent: 30, IsPercent: true}
-	assert.Equal(t, computed.RuleInset{Length: percent}, x.resolveRuleInset(s))
+	thirty := computed.Length{Kind: computed.Fixed, Percent: 30, IsPercent: true}
+	insets := map[string]computed.RuleInset{
+		"Overlap-Join": {OverlapJoin: true},
+		"2em":          {Length: computed.Px(20)},
+		"30%":          {Length: thirty},
+	}
+	for inset, want := range insets {
+		style := resolvedOn(t, Element{}, "font-size: 10px; column-rule-inset-cap-start: "+inset)
+		assert.Equal(t, want, style.ColumnRuleInsets.CapStart, inset)
+	}
 }
 
 func TestTheRulesReadOnceAtParse(t *testing.T) {
@@ -82,7 +87,7 @@ column-rule-color: currentcolor, red; row-rule-width: repeat(auto, 2px), 3px; ro
 column-rule-inset-cap-start: 1em; column-rule-inset-cap-end: overlap-join; column-rule-inset-junction-start: 5%;
 column-rule-inset-junction-end: calc(1px + 1px); row-rule-inset-cap-start: -2px; row-rule-inset-cap-end: 0;
 row-rule-inset-junction-start: overlap-join; row-rule-inset-junction-end: 3px`
-	placed := computedOf(t, decls)
+	placed := resolvedOn(t, Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {

@@ -67,6 +67,8 @@ func (b *buckets) may(e *dom.Node) bool {
 // pseudo-element's apart, so an element never tries a pseudo-element's.
 type index struct {
 	buckets
+	// hinting is what attributes say by its hints, nil for a sheet of none.
+	hinting *hinting
 	// pseudos are the selectors of each pseudo-element its rules name.
 	pseudos map[string]*buckets
 	// inherited are the longhands that aren't inherited and that some
@@ -277,16 +279,16 @@ type entry struct {
 }
 
 // indexed is what the cascade finds the rules of s by, made once.
-func indexed(s *Sheet) *index {
+func indexed(s *rules.Sheet) *index {
 	made, _ := s.Index(newIndex).(*index)
 
 	return made
 }
 
 // newIndex is the index of s.
-func newIndex(s *Sheet) any {
+func newIndex(s *rules.Sheet) any {
 	x := &index{pseudos: map[string]*buckets{}, above: map[string]bool{}, subjects: map[string]*subjects{},
-		beside: map[string]bool{}, hasKeys: map[string]bool{}, hasAway: map[string]bool{}}
+		beside: map[string]bool{}, hasKeys: map[string]bool{}, hasAway: map[string]bool{}, hinting: newHinting(s.Hints)}
 	for ri, r := range s.Rules {
 		for si, sel := range r.Selectors() {
 			e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}
@@ -363,7 +365,7 @@ const (
 // applied is one declaration that applies to an element, with what ranks
 // it against the others.
 type applied struct {
-	decl   *Declaration
+	decl   *rules.Declaration
 	level  level
 	inline bool
 	// layer is how far below the rules in no layer its cascade layer
@@ -417,8 +419,8 @@ type matcher struct {
 	best     map[int]ranked
 	rules    []int
 	out      []applied
-	long     []*Declaration
-	custom   []*Declaration
+	long     []*rules.Declaration
+	custom   []*rules.Declaration
 	// off are, sheet by sheet, the rules whose @media rules don't hold
 	// (mediaOff), and ranks each sheet's layers' depths (layerRanks);
 	// both nil when no sheet has any.
@@ -435,9 +437,9 @@ type matcher struct {
 	// hints are the declarations the element's own attributes stand for,
 	// an img's width and height: the author's, under every rule of the
 	// sheets.
-	hints []*Declaration
+	hints []*rules.Declaration
 	// own is the list of matchedFor of what the element alone is given.
-	own []*Declaration
+	own []*rules.Declaration
 	// part is the state of the scrollbar part being matched: a selector
 	// asking for states it is not in holds nothing.
 	part selectors.PartState
@@ -455,13 +457,13 @@ type matcher struct {
 
 // matched lists the declarations that apply to e, least important first.
 // The first m.defaults of sheets are the default's. The list lives until the next call.
-func (m *matcher) matched(e *dom.Node, sheets []*Sheet, inline []Declaration) []applied {
+func (m *matcher) matched(e *dom.Node, sheets []*rules.Sheet, inline []rules.Declaration) []applied {
 	return m.matchedFor(e, sheets, inline, "")
 }
 
 // matchedFor is matched for the element's pseudo-element pseudo ("" for the element
 // itself); a pseudo-element takes no inline declarations.
-func (m *matcher) matchedFor(e *dom.Node, sheets []*Sheet, inline []Declaration, pseudo string) []applied {
+func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.Declaration, pseudo string) []applied {
 	if m.best == nil {
 		m.best = map[int]ranked{}
 	}
@@ -533,30 +535,24 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*Sheet, inline []Declaration,
 	return m.out
 }
 
-// appendOwn adds to list the declarations n alone is given, those of its style
-// attribute (text) and the typed ones (rules.Styled), the block written last
-// after the other.
-func appendOwn(list []*Declaration, n *dom.Node, text []Declaration) []*Declaration {
-	typed := rules.Styled(n)
-	textLast := dom.Data(n).TextLast
+// appendOwn adds to list the declarations n alone is given, in the order they
+// were written: those of its style attribute (text) among the typed ones
+// (rules.Styled).
+func appendOwn(list []*rules.Declaration, n *dom.Node, text []rules.Declaration) []*rules.Declaration {
+	before, after := rules.Styled(n)
 
-	if textLast {
-		list = append(list, typed...)
-	}
+	list = append(list, before...)
 	for i := range text {
 		list = append(list, &text[i])
 	}
-	if !textLast {
-		list = append(list, typed...)
-	}
 
-	return list
+	return append(list, after...)
 }
 
 // try keeps, for each rule of s with a selector among es matching e, its
 // most specific matching selector; the rules off are left out, and those
 // whose @container rules don't all hold for e.
-func (m *matcher) try(s *Sheet, es []entry, e *dom.Node, off []bool) {
+func (m *matcher) try(s *rules.Sheet, es []entry, e *dom.Node, off []bool) {
 	filtered := m.anc != nil && e.Parent() == m.anc.top
 	for i := range es {
 		en := &es[i]
@@ -635,8 +631,8 @@ func levelOf(agent, important bool) level {
 // cascaded is each longhand's winning declaration, and the custom
 // properties set on the element, in cascade order.
 type cascaded struct {
-	longhands []*Declaration
-	custom    []*Declaration
+	longhands []*rules.Declaration
+	custom    []*rules.Declaration
 	// flow is the element's writing-mode and direction: its logical
 	// declarations stand for the physical longhands they give.
 	flow flow
@@ -652,7 +648,7 @@ func (m *matcher) cascade(list []applied, parent *computed.Computed) cascaded {
 // declarations of the properties it doesn't take.
 func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Computed) cascaded {
 	if m.long == nil {
-		m.long = make([]*Declaration, len(order))
+		m.long = make([]*rules.Declaration, len(order))
 	}
 	clear(m.long)
 	if m.at == nil {
@@ -703,10 +699,9 @@ func writingModeIn(list []applied, mode computed.WritingMode) computed.WritingMo
 		if d.Keyword() == rules.Initial {
 			return computed.HorizontalTB
 		}
-		if vals := sourceOf(d).vals; len(vals) == 1 {
-			if v, ok := writingModes[strings.ToLower(vals[0].Text)]; ok {
-				return v
-			}
+		specified, _ := d.Specified()
+		if given, read := specified.(computed.WritingMode); read {
+			return given
 		}
 		return mode
 	}
@@ -724,10 +719,9 @@ func directionIn(list []applied, dir computed.Direction) computed.Direction {
 		if d.Keyword() == rules.Initial {
 			return computed.LTR
 		}
-		if vals := sourceOf(d).vals; len(vals) == 1 {
-			if v, ok := directions[strings.ToLower(vals[0].Text)]; ok {
-				return v
-			}
+		specified, _ := d.Specified()
+		if given, read := specified.(computed.Direction); read {
+			return given
 		}
 		return dir
 	}
@@ -739,7 +733,7 @@ func directionIn(list []applied, dir computed.Direction) computed.Direction {
 // user agent's origin under a revert of the author's, of the layers
 // under its own for a revert-layer, nil when nothing is left, which
 // leaves the longhand unset.
-func rolledBack(list []applied, at int, name string) *Declaration {
+func rolledBack(list []applied, at int, name string) *rules.Declaration {
 	a := list[at]
 	for k := at - 1; k >= 0; k-- {
 		b := list[k]
@@ -763,7 +757,7 @@ func survives(a, b applied) bool {
 	return (a.level == authorNormal || a.level == authorImportant) && b.level == agentNormal
 }
 
-func setsLonghand(d *Declaration, name string) bool {
+func setsLonghand(d *rules.Declaration, name string) bool {
 	return d.Name() == name || slices.Contains(shorthands[d.Name()], name)
 }
 
@@ -776,7 +770,7 @@ func (m *matcher) declared(name string) bool { return m.long[orderIndex[name]] !
 // others, more for each it wins over. Layers are ordered as they are
 // first named across the sheets, a layer inside another under that
 // one's own rules; nil when no sheet has a layer.
-func layerRanks(sheets []*Sheet) [][]int32 {
+func layerRanks(sheets []*rules.Sheet) [][]int32 {
 	type node struct {
 		kids []string
 		rank int32

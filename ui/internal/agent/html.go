@@ -1,6 +1,11 @@
 package agent
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // rootColour is the text's colour, by the scheme the page is in.
 func rootColour() []rule {
@@ -14,25 +19,25 @@ func rootColour() []rule {
 // boxes are the elements that stand on lines of their own, and those hidden.
 func boxes() []rule {
 	return []rule{
-		onEach(
+		givenEach(
 			tags(
 				"html", "body", "div", "section", "header", "footer", "nav", "main", "aside", "article", "p",
 				"h1", "h2", "h3", "h4", "details", "summary", "dialog", "hr", "pre", "ul", "ol", "menu", "dl",
 				"dt", "dd", "h5", "h6", "blockquote", "figure", "figcaption", "form", "address", "hgroup",
 				"search", "center", "fieldset", "legend",
 			),
-			"display: block",
+			style.Display(style.DisplayBlock),
 		),
-		on(selector.Tag("li"),
-			"display: list-item",
+		given(selector.Tag("li"),
+			style.Display(style.DisplayListItem),
 		),
-		onEach(subjects(selector.Tag("li").Marker(), selector.Tag("summary").Marker()),
-			"unicode-bidi: isolate",
-			"font-variant-numeric: tabular-nums",
-			"text-transform: none",
+		givenEach(subjects(selector.Tag("li").Marker(), selector.Tag("summary").Marker()),
+			unicodeBidi(computed.BidiIsolate),
+			tabularFigures(),
+			textAsWritten(),
 		),
-		on(selector.Any().Attr(selector.Attr("hidden")),
-			"display: none",
+		given(selector.Any().Attr(selector.Attr("hidden")),
+			style.Display(style.DisplayNone),
 		),
 	}
 }
@@ -40,22 +45,22 @@ func boxes() []rule {
 // directions are the elements whose text runs in a direction of its own.
 func directions() []rule {
 	return []rule{
-		onEach(
+		givenEach(
 			subjects(
 				selector.Any().Attr(selector.Attr("dir")).Dir(selector.LTR),
 				selector.Tag("bdi").Dir(selector.LTR),
 				selector.Tag("input").Attr(selector.Attr("type").Equals("tel").CaseInsensitive()).Dir(selector.LTR),
 			),
-			"direction: ltr",
+			direction(computed.LTR),
 		),
-		onEach(
+		givenEach(
 			subjects(
 				selector.Any().Attr(selector.Attr("dir")).Dir(selector.RTL),
 				selector.Tag("bdi").Dir(selector.RTL),
 			),
-			"direction: rtl",
+			direction(computed.RTL),
 		),
-		onEach(
+		givenEach(
 			subjects(
 				selector.Tag("address"),
 				selector.Tag("blockquote"),
@@ -104,17 +109,17 @@ func directions() []rule {
 				selector.Any().Attr(selector.Attr("dir")),
 				selector.Tag("bdi"),
 			),
-			"unicode-bidi: isolate",
+			unicodeBidi(computed.BidiIsolate),
 		),
-		onEach(subjects(selector.Tag("bdo"), selector.Tag("bdo").Attr(selector.Attr("dir"))),
-			"unicode-bidi: isolate-override",
+		givenEach(subjects(selector.Tag("bdo"), selector.Tag("bdo").Attr(selector.Attr("dir"))),
+			unicodeBidi(computed.BidiIsolateOverride),
 		),
-		onEach(
+		givenEach(
 			subjects(
 				selector.Tag("textarea").Attr(selector.Attr("dir").Equals("auto").CaseInsensitive()),
 				selector.Tag("pre").Attr(selector.Attr("dir").Equals("auto").CaseInsensitive()),
 			),
-			"unicode-bidi: plaintext",
+			unicodeBidi(computed.BidiPlaintext),
 		),
 	}
 }
@@ -122,39 +127,39 @@ func directions() []rule {
 // tableBoxes are the parts of a table, and the input that has no box.
 func tableBoxes() []rule {
 	return []rule{
-		on(selector.Tag("input").Attr(selector.Attr("type").Equals("hidden").CaseInsensitive()),
-			"display: none !important",
+		given(selector.Tag("input").Attr(selector.Attr("type").Equals("hidden").CaseInsensitive()),
+			rules.Important(style.Display(style.DisplayNone)),
 		),
-		on(selector.Tag("table"),
-			"display: table",
-			"border-spacing: 2px",
+		given(selector.Tag("table"),
+			style.Display(displayTable),
+			style.BorderSpacing(style.Px(2)),
 		),
-		on(selector.Tag("thead"),
-			"display: table-header-group",
+		given(selector.Tag("thead"),
+			style.Display(displayPart(computed.TableHeaderGroup)),
 		),
-		on(selector.Tag("tbody"),
-			"display: table-row-group",
+		given(selector.Tag("tbody"),
+			style.Display(displayPart(computed.TableRowGroup)),
 		),
-		on(selector.Tag("tfoot"),
-			"display: table-footer-group",
+		given(selector.Tag("tfoot"),
+			style.Display(displayPart(computed.TableFooterGroup)),
 		),
-		on(selector.Tag("tr"),
-			"display: table-row",
+		given(selector.Tag("tr"),
+			style.Display(displayPart(computed.TableRow)),
 		),
-		onEach(tags("td", "th"),
-			"display: table-cell",
+		givenEach(tags("td", "th"),
+			style.Display(displayPart(computed.TableCell)),
 		),
-		on(selector.Tag("caption"),
-			"display: table-caption",
+		given(selector.Tag("caption"),
+			style.Display(displayPart(computed.TableCaption)),
 		),
-		on(selector.Tag("col"),
-			"display: table-column",
+		given(selector.Tag("col"),
+			style.Display(displayPart(computed.TableColumn)),
 		),
-		on(selector.Tag("colgroup"),
-			"display: table-column-group",
+		given(selector.Tag("colgroup"),
+			style.Display(displayPart(computed.TableColumnGroup)),
 		),
-		on(selector.Tag("caption"),
-			"text-align: center",
+		given(selector.Tag("caption"),
+			style.TextAlign(style.TextAlignCenter),
 		),
 	}
 }
@@ -162,36 +167,36 @@ func tableBoxes() []rule {
 // margins are those round the page, its paragraphs and its headings.
 func margins() []rule {
 	return []rule{
-		on(selector.Tag("body"),
-			"margin: 8px",
+		given(selector.Tag("body"),
+			style.Margin(style.Px(8)),
 		),
-		on(selector.Tag("p"),
-			"margin-block: 1em",
-			"margin-inline: 0",
+		given(selector.Tag("p"),
+			marginBlock(style.Em(1)),
+			marginInline(style.Px(0)),
 		),
-		on(selector.Tag("h1"),
-			"margin-block: 0.67em",
-			"margin-inline: 0",
+		given(selector.Tag("h1"),
+			marginBlock(style.Em(0.67)),
+			marginInline(style.Px(0)),
 		),
-		on(selector.Tag("h2"),
-			"margin-block: 0.83em",
-			"margin-inline: 0",
+		given(selector.Tag("h2"),
+			marginBlock(style.Em(0.83)),
+			marginInline(style.Px(0)),
 		),
-		on(selector.Tag("h3"),
-			"margin-block: 1em",
-			"margin-inline: 0",
+		given(selector.Tag("h3"),
+			marginBlock(style.Em(1)),
+			marginInline(style.Px(0)),
 		),
-		on(selector.Tag("h4"),
-			"margin-block: 1.33em",
-			"margin-inline: 0",
+		given(selector.Tag("h4"),
+			marginBlock(style.Em(1.33)),
+			marginInline(style.Px(0)),
 		),
-		on(selector.Tag("h5"),
-			"margin-block: 1.67em",
-			"margin-inline: 0",
+		given(selector.Tag("h5"),
+			marginBlock(style.Em(1.67)),
+			marginInline(style.Px(0)),
 		),
-		on(selector.Tag("h6"),
-			"margin-block: 2.33em",
-			"margin-inline: 0",
+		given(selector.Tag("h6"),
+			marginBlock(style.Em(2.33)),
+			marginInline(style.Px(0)),
 		),
 	}
 }
@@ -199,32 +204,32 @@ func margins() []rule {
 // listMarks are the marks and the margins of lists, by how deep each stands.
 func listMarks() []rule {
 	return []rule{
-		onEach(tags("ul", "ol", "menu"),
-			"margin-block: 1em",
-			"margin-inline: 0",
-			"padding-inline-start: 40px",
+		givenEach(tags("ul", "ol", "menu"),
+			marginBlock(style.Em(1)),
+			marginInline(style.Px(0)),
+			paddingInlineStart(style.Px(40)),
 		),
-		onEach(tags("ul", "menu"),
-			"list-style-type: disc",
+		givenEach(tags("ul", "menu"),
+			style.ListStyleType(style.ListDisc),
 		),
-		on(selector.Tag("ol"),
-			"list-style-type: decimal",
+		given(selector.Tag("ol"),
+			style.ListStyleType(style.ListDecimal),
 		),
-		onEach(lists(2, "ul", "menu"),
-			"list-style-type: circle",
+		givenEach(lists(2, "ul", "menu"),
+			style.ListStyleType(style.ListCircle),
 		),
-		onEach(lists(3, "ul", "menu"),
-			"list-style-type: square",
+		givenEach(lists(3, "ul", "menu"),
+			style.ListStyleType(style.ListSquare),
 		),
-		onEach(lists(2, "ul", "ol", "menu"),
-			"margin-block: 0",
+		givenEach(lists(2, "ul", "ol", "menu"),
+			marginBlock(style.Px(0)),
 		),
-		on(selector.Tag("dl"),
-			"margin-block: 1em",
-			"margin-inline: 0",
+		given(selector.Tag("dl"),
+			marginBlock(style.Em(1)),
+			marginInline(style.Px(0)),
 		),
-		on(selector.Tag("dd"),
-			"margin-inline-start: 40px",
+		given(selector.Tag("dd"),
+			marginInlineStart(style.Px(40)),
 		),
 	}
 }
@@ -233,16 +238,16 @@ func listMarks() []rule {
 // between two parts of it.
 func quotesAndLines() []rule {
 	return []rule{
-		onEach(tags("blockquote", "figure"),
-			"margin-block: 1em",
-			"margin-inline: 40px",
+		givenEach(tags("blockquote", "figure"),
+			marginBlock(style.Em(1)),
+			marginInline(style.Px(40)),
 		),
-		on(selector.Tag("hr"),
-			"margin-block: 0.5em",
-			"margin-inline: auto",
-			"border: 1px inset gray",
-			"color: gray",
-			"overflow: hidden",
+		given(selector.Tag("hr"),
+			marginBlock(style.Em(0.5)),
+			marginInline(style.Auto),
+			style.Border(style.Px(1), style.BorderInset, gray),
+			style.Color(gray),
+			style.Overflow(style.OverflowHidden),
 		),
 	}
 }
@@ -250,23 +255,23 @@ func quotesAndLines() []rule {
 // headings are the size of each heading.
 func headings() []rule {
 	return []rule{
-		on(selector.Tag("h1"),
-			"font-size: 2em",
+		given(selector.Tag("h1"),
+			style.FontSize(style.Em(2)),
 		),
-		on(selector.Tag("h2"),
-			"font-size: 1.5em",
+		given(selector.Tag("h2"),
+			style.FontSize(style.Em(1.5)),
 		),
-		on(selector.Tag("h3"),
-			"font-size: 1.17em",
+		given(selector.Tag("h3"),
+			style.FontSize(style.Em(1.17)),
 		),
-		on(selector.Tag("h4"),
-			"font-size: 1em",
+		given(selector.Tag("h4"),
+			style.FontSize(style.Em(1)),
 		),
-		on(selector.Tag("h5"),
-			"font-size: 0.83em",
+		given(selector.Tag("h5"),
+			style.FontSize(style.Em(0.83)),
 		),
-		on(selector.Tag("h6"),
-			"font-size: 0.67em",
+		given(selector.Tag("h6"),
+			style.FontSize(style.Em(0.67)),
 		),
 	}
 }
@@ -402,10 +407,10 @@ func links() []rule {
 // preformatted text keeps its spaces and its lines.
 func preformatted() []rule {
 	return []rule{
-		on(selector.Tag("pre"),
-			"margin-block: 1em",
-			"margin-inline: 0",
-			"white-space: pre",
+		given(selector.Tag("pre"),
+			marginBlock(style.Em(1)),
+			marginInline(style.Px(0)),
+			style.WhiteSpace(style.WhiteSpacePre),
 		),
 	}
 }
@@ -415,7 +420,7 @@ func embedded() []rule {
 	iframe := selector.Tag("iframe")
 
 	return []rule{
-		onEach(
+		givenEach(
 			subjects(
 				selector.Tag("button"),
 				selector.Tag("input"),
@@ -428,17 +433,17 @@ func embedded() []rule {
 				selector.Tag("svg"),
 				iframe,
 			),
-			"display: inline-block",
+			style.Display(style.DisplayInlineBlock),
 		),
-		on(iframe,
-			"border: 2px inset #eeeeee",
+		given(iframe,
+			style.Border(style.Px(2), style.BorderInset, style.Hex("#eeeeee")),
 		),
-		onEach(
+		givenEach(
 			subjects(
 				iframe.Attr(selector.Attr("frameborder").Equals("0")),
 				iframe.Attr(selector.Attr("frameborder").Equals("no").CaseInsensitive()),
 			),
-			"border-width: 0",
+			style.BorderWidth(style.Px(0)),
 		),
 	}
 }
@@ -449,17 +454,17 @@ func disclosures() []rule {
 	summary := selector.Tag("summary")
 
 	return []rule{
-		on(summary,
-			"display: list-item",
+		given(summary,
+			style.Display(style.DisplayListItem),
 		),
-		on(details.Child(summary),
-			"list-style-type: disclosure-closed",
+		given(details.Child(summary),
+			style.ListStyleType(style.ListStyle{Style: computed.ListDisclosureClosed}),
 		),
-		on(details.Attr(selector.Attr("open")).Child(summary),
-			"list-style-type: disclosure-open",
+		given(details.Attr(selector.Attr("open")).Child(summary),
+			style.ListStyleType(style.ListStyle{Style: computed.ListDisclosureOpen}),
 		),
-		on(details.Open().Child(summary),
-			"list-style-type: disclosure-open",
+		given(details.Open().Child(summary),
+			style.ListStyleType(style.ListStyle{Style: computed.ListDisclosureOpen}),
 		),
 	}
 }

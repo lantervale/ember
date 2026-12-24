@@ -85,7 +85,7 @@ func declare(list []Declared, d *Declaration) []Declared {
 // declaredSides is d as Declared longhands: a shorthand of sides cut into its
 // sides, anything else whole.
 func declaredSides(d *Declaration) []Declared {
-	name, value := d.WrittenName(), writtenComponents(d)
+	name, value := d.WrittenName(), writtenValue(d)
 	values := topLevel(value)
 	long, ok := sideNames[name]
 	if !ok || hasVar(value) || len(values) == 0 || len(values) > len(long) {
@@ -107,22 +107,6 @@ func declaredSides(d *Declaration) []Declared {
 		out[i] = declared(name, pick(i))
 	}
 	return out
-}
-
-// writtenComponents is the value of d as it was written, or as its text would
-// be for one written in Go.
-func writtenComponents(d *Declaration) []Component {
-	if d.Source() != nil {
-		return sourceOf(d).value
-	}
-
-	p := parser{toks: Tokenize(typedValueText(d))}
-	var value []Component
-	for p.peek().Kind != EOF {
-		value = append(value, p.component())
-	}
-
-	return value
 }
 
 // topLevel splits a value at its top-level white space.
@@ -446,25 +430,28 @@ func cssString(s string) string {
 }
 
 // OwnText is what an element alone declares as the text of one style attribute:
-// its attribute's and its typed declarations, the block written last after the
-// other. A typed value with no text is left out.
-func OwnText(attribute string, typed []*Declaration, textLast bool) string {
-	var blocks []string
-	for _, d := range typed {
+// the typed declarations written before its attribute's text, that text, then
+// the typed ones written after it. A typed value with no text is left out.
+func OwnText(before []*Declaration, attribute string, after []*Declaration) string {
+	blocks := declarationsWritten(before)
+
+	attribute = strings.TrimSuffix(strings.TrimSpace(attribute), ";")
+	if attribute != "" {
+		blocks = append(blocks, attribute)
+	}
+	blocks = append(blocks, declarationsWritten(after)...)
+
+	return strings.Join(blocks, "; ")
+}
+
+func declarationsWritten(list []*Declaration) []string {
+	var texts []string
+	for _, d := range list {
 		text, err := declarationWritten(d)
 		if err == nil {
-			blocks = append(blocks, text)
+			texts = append(texts, text)
 		}
 	}
 
-	attribute = strings.TrimSuffix(strings.TrimSpace(attribute), ";")
-	switch {
-	case attribute == "":
-	case textLast:
-		blocks = append(blocks, attribute)
-	default:
-		blocks = append([]string{attribute}, blocks...)
-	}
-
-	return strings.Join(blocks, "; ")
+	return texts
 }

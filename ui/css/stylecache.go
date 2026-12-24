@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
 )
 
@@ -33,7 +34,7 @@ type styleCache struct {
 	hits int
 	seed maphash.Seed
 	// sheets are the ones the entries were computed under.
-	sheets []*Sheet
+	sheets []*rules.Sheet
 }
 
 // cacheKey is the parent's style, the element's tag and a hash of the
@@ -47,7 +48,7 @@ type cacheKey struct {
 
 type cacheEntry struct {
 	set    []setDecl
-	custom []*Declaration
+	custom []*rules.Declaration
 	flow   flow
 	style  *computed.Computed
 	gen    int
@@ -56,7 +57,7 @@ type cacheEntry struct {
 // setDecl is a declaration of the cascade, by the longhand it sets.
 type setDecl struct {
 	index int32
-	decl  *Declaration
+	decl  *rules.Declaration
 }
 
 // cacheCap is how many entries the cache holds before a restyle's end
@@ -164,7 +165,7 @@ func (c *styleCache) store(key cacheKey, casc cascaded, s *computed.Computed) *c
 	}
 	e := &cacheEntry{set: set, flow: casc.flow, style: s, gen: c.gen}
 	if len(casc.custom) > 0 {
-		e.custom = append([]*Declaration(nil), casc.custom...)
+		e.custom = append([]*rules.Declaration(nil), casc.custom...)
 	}
 
 	c.entries[key] = append(c.entries[key], e)
@@ -177,7 +178,7 @@ func (c *styleCache) store(key cacheKey, casc cascaded, s *computed.Computed) *c
 // number. Those of other sheets go, and every one when the restyle is of
 // the whole tree (stale): the sheets' registered properties, the media
 // or the fonts the styles were computed under changed.
-func (c *styleCache) open(sheets []*Sheet, stale bool) bool {
+func (c *styleCache) open(sheets []*rules.Sheet, stale bool) bool {
 	emptied := stale || !slices.Equal(c.sheets, sheets)
 	if emptied {
 		c.clear()
@@ -223,7 +224,7 @@ func (c *styleCache) clear() {
 // cacheable reports whether n's style, once computed, is decided by its
 // cascaded declarations, its tag and its parent's style alone: what
 // compute reads off the element itself besides keeps it out.
-func (r *restyler) cacheable(x *ctx, n *dom.Node, inline []Declaration) bool {
+func (r *restyler) cacheable(x *ctx, n *dom.Node, inline []rules.Declaration) bool {
 	if r.cache == nil || cacheOff || x.root || x.toViewport || x.over != nil || x.transits || x.afterParent != nil {
 		return false
 	}
@@ -270,7 +271,7 @@ func hasClass(n *dom.Node, class string) bool {
 // element's transitions, if any, take it as the element's next style
 // without starting one; those that start are x.pending, for cascaded to
 // apply in place of asking again.
-func (r *restyler) cached(x *ctx, n *dom.Node, casc cascaded, inline []Declaration) (*computed.Computed, bool) {
+func (r *restyler) cached(x *ctx, n *dom.Node, casc cascaded, inline []rules.Declaration) (*computed.Computed, bool) {
 	if !r.cacheable(x, n, inline) {
 		return nil, false
 	}

@@ -3,23 +3,34 @@ package css
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/ui/internal/agent"
 )
 
-//nolint:gochecknoglobals // the user agent sheet and initial style, built once and shared
+//nolint:gochecknoglobals // built once and shared by every Document
 var (
-	agentOnce    sync.Once
-	agentSheet   *Sheet
-	browserOnce  sync.Once
-	browserSheet *Sheet
-	// ownFamilySheets are the two sheets of a Document whose initial family is
-	// its own, plain and a browser's.
-	ownFamilyOnce   [2]sync.Once
-	ownFamilySheets [2]*Sheet
-	initial         = initialStyle()
+	initial = initialStyle()
+
+	userAgent = sync.OnceValue(func() *Sheet {
+		return agentSheet(agent.RootFamily(), agent.Default())
+	})
+	// browserAgent is the sheet of a Document whose sheets are read as a
+	// browser's.
+	browserAgent = sync.OnceValue(func() *Sheet {
+		return agentSheet(agent.RootFamily(), agent.Default(), agent.BrowserDefault())
+	})
+	// The sheets of a Document whose initial font-family is its own name no family
+	// for the page, as Chrome's names none, so a page that names none draws in it.
+	ownFamilyUserAgent = sync.OnceValue(func() *Sheet {
+		return agentSheet(agent.Default())
+	})
+	ownFamilyBrowserAgent = sync.OnceValue(func() *Sheet {
+		return agentSheet(agent.Default(), agent.BrowserDefault())
+	})
 )
 
 // initialStyle is style.Initial with the initial values it leaves out:
@@ -54,50 +65,77 @@ func initialStyle() *computed.Computed {
 	return c
 }
 
-func userAgent() *Sheet {
-	agentOnce.Do(func() {
-		s, warns := Parse("user-agent.css", Default())
+// ownFamilyAgent is the sheet a Document whose initial font-family is its own
+// starts from.
+func ownFamilyAgent(browser bool) *Sheet {
+	if browser {
+		return ownFamilyBrowserAgent()
+	}
+
+	return ownFamilyUserAgent()
+}
+
+const agentName = "user-agent.css"
+
+// agentSheet is the sheet of the runs of the default look, in their order, and of
+// the attributes that style.
+func agentSheet(runs ...[]agent.Part) *Sheet {
+	sheet := &Sheet{Name: agentName, Hints: agent.Hints()}
+	for _, part := range slices.Concat(runs...) {
+		read, warns := agentPart(part)
 		if len(warns) > 0 {
 			panic(fmt.Sprint("css: the user-agent sheet: ", warns))
 		}
-		agentSheet = s
-	})
-	return agentSheet
-}
-
-// rootFamily is the family the user-agent sheet gives html, ember's Go.
-const rootFamily = `font-family: "Go", sans-serif; `
-
-// ownFamilyAgent is the user-agent sheet of a Document whose initial
-// font-family is its own: without rootFamily, as Chrome's names no
-// family, so a page that names none draws in it.
-func ownFamilyAgent(browser bool) *Sheet {
-	i := 0
-	text := Default()
-	if browser {
-		i = 1
-		text += BrowserDefault()
+		appendRules(sheet, read)
 	}
-	ownFamilyOnce[i].Do(func() {
-		text = strings.Replace(text, rootFamily, "", 1)
-		s, warns := Parse("user-agent.css", text)
-		if len(warns) > 0 {
-			panic(fmt.Sprint("css: the user-agent sheet without its family: ", warns))
-		}
-		ownFamilySheets[i] = s
-	})
-	return ownFamilySheets[i]
+
+	return sheet
 }
 
-// browserAgent is the user-agent sheet of a Document whose sheets are
-// read as a browser's: Default, then BrowserDefault.
-func browserAgent() *Sheet {
-	browserOnce.Do(func() {
-		s, warns := Parse("user-agent.css", Default()+BrowserDefault())
-		if len(warns) > 0 {
-			panic(fmt.Sprint("css: the browser's user-agent sheet: ", warns))
+func agentPart(part agent.Part) (*Sheet, []Warning) {
+	if part.Text != "" {
+		return Parse(agentName, part.Text)
+	}
+
+	return SheetOf(agentName, part.Rules...)
+}
+
+// appendRules puts the style rules of read after those of sheet, in the @media
+// rules they stand in.
+func appendRules(sheet, read *Sheet) {
+	before := len(sheet.Media)
+	for _, r := range read.Rules {
+		media := make([]int, len(r.Media))
+		for i, at := range r.Media {
+			media[i] = before + at
 		}
-		browserSheet = s
-	})
-	return browserSheet
+		r.Media = media
+		sheet.Rules = append(sheet.Rules, r)
+	}
+	sheet.Media = append(sheet.Media, read.Media...)
+}
+
+// Default is the user-agent sheet as text: what every element looks like before
+// the game's sheets. Export writes the same text into every page, so Chrome starts
+// from it too.
+func Default() string { return agentText(agent.RootFamily(), agent.Default()) }
+
+// BrowserDefault follows Default in the user-agent sheet of a Document whose
+// sheets are read as a browser's.
+func BrowserDefault() string { return agentText(agent.BrowserDefault()) }
+
+func agentText(runs ...[]agent.Part) string {
+	var b strings.Builder
+	for _, part := range slices.Concat(runs...) {
+		b.WriteString(part.Text)
+		for _, r := range part.Rules {
+			text, err := RuleText(r)
+			if err != nil {
+				panic(fmt.Sprint("css: the user-agent sheet: ", err))
+			}
+			b.WriteString(text + "\n")
+		}
+	}
+
+	return b.String()
 }

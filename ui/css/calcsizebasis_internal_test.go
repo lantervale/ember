@@ -4,19 +4,14 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/computed"
 )
 
 func calcSizeOf(t *testing.T, value string) computed.Length {
 	t.Helper()
-	sheet, warns := Parse("t.css", "p { height: "+value+" }")
-	require.Empty(t, warns, value)
-	v := sourceOf(&sheet.Rules[0].Declarations()[0]).value
-	x := &ctx{c: computed.Blank()}
 
-	return x.length(items(v)[0])
+	return resolvedOn(t, Element{}, "height: "+value).Size.Height
 }
 
 func TestACalcSizeOfALengthBasisInterpolatesOnlyWithLengths(t *testing.T) {

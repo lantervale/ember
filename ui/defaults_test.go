@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -8,6 +9,7 @@ import (
 
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/selector"
@@ -128,4 +130,34 @@ func TestADocumentListsItsDefaultSheetsApartFromItsAuthors(t *testing.T) {
 	assert.Equal(t, "second", defaults[1].Name)
 	assert.Len(t, doc.Sheets(), 1)
 	assert.Empty(t, ui.NewDocument().DefaultSheets())
+}
+
+func TestADefaultSetStylesByAttributes(t *testing.T) {
+	t.Parallel()
+	wide := rules.Hint{
+		Elements:   []string{"div"},
+		Attributes: []string{"data-wide"},
+		Declares: func(written []rules.Attribute) []rules.Declaration {
+			pixels, err := strconv.ParseFloat(written[0].Value, 64)
+			if err != nil {
+				return nil
+			}
+
+			return []rules.Declaration{style.Width(style.Px(pixels))}
+		},
+	}
+	set := rules.Hinted(style.Sheet("set"), wide)
+	item := ui.Div(ui.Attr("data-wide", "120"))
+	doc := ui.NewDocument(ui.Defaults(set))
+	doc.Body().Append(item)
+	doc.Layout(geom.V2(400, 300))
+
+	box, _ := doc.BoxOf(item)
+	assert.Equal(t, float32(120), box.W)
+
+	item.SetAttr("data-wide", "80")
+	doc.Layout(geom.V2(400, 300))
+
+	box, _ = doc.BoxOf(item)
+	assert.Equal(t, float32(80), box.W, "the attribute changed restyles its element")
 }

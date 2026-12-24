@@ -1,6 +1,7 @@
 package rules_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -14,8 +15,9 @@ func setting(name string, value any) rules.Declaration {
 }
 
 func styledOf(n *dom.Node) map[string]any {
+	before, after := rules.Styled(n)
 	out := map[string]any{}
-	for _, d := range rules.Styled(n) {
+	for _, d := range slices.Concat(before, after) {
 		value, _ := d.Specified()
 		out[d.Name()] = value
 	}
@@ -62,13 +64,33 @@ func TestUnstyleTakesOffOneProperty(t *testing.T) {
 	assert.Zero(t, dom.Data(n).Dirty, "nothing to take off")
 }
 
-func TestUnstyleLeavesTheBlockWrittenLastTheWinner(t *testing.T) {
+func namesOf(list []*rules.Declaration) []string {
+	names := make([]string, len(list))
+	for i, d := range list {
+		names[i] = d.Name()
+	}
+
+	return names
+}
+
+func TestEachSettingKeepsItsPlaceAroundTheText(t *testing.T) {
 	t.Parallel()
 	n := dom.NewElement(dom.Div)
 	rules.SetStyled(n, setting("left", 10), setting("top", 20))
-	n.SetStyle("top: 5px")
+	n.SetStyle("left: 5px")
+
+	rules.SetStyled(n, setting("z-index", 1))
+	before, after := rules.Styled(n)
+	assert.Equal(t, []string{"left", "top"}, namesOf(before), "still under the text")
+	assert.Equal(t, []string{"z-index"}, namesOf(after))
+
+	rules.SetStyled(n, setting("top", 20))
+	before, after = rules.Styled(n)
+	assert.Equal(t, []string{"left"}, namesOf(before))
+	assert.Equal(t, []string{"z-index", "top"}, namesOf(after), "written again after the text")
 
 	rules.Unstyle(n, "left")
-
-	assert.True(t, dom.Data(n).TextLast)
+	before, after = rules.Styled(n)
+	assert.Empty(t, before)
+	assert.Equal(t, []string{"z-index", "top"}, namesOf(after))
 }

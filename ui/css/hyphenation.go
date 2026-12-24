@@ -51,19 +51,6 @@ func checkHyphenateChars(v []Component) error {
 	return nil
 }
 
-// unsaid is chars with the limits that follow from the others left
-// unsaid: a third that is the second, then a second that is auto.
-func unsaid(chars computed.HyphenChars) computed.HyphenChars {
-	if chars.Count == 3 && chars.Limits[2] == chars.Limits[1] {
-		chars.Count = 2
-	}
-	if chars.Count == 2 && chars.Limits[1].Auto {
-		chars.Count = 1
-	}
-
-	return chars
-}
-
 // hyphenCharsMoving interpolates the limits one by one as integers, when
 // each is a number in both or auto in both.
 //
@@ -78,7 +65,7 @@ var hyphenCharsMoving = interp[computed.HyphenChars]{
 			}
 			moved.Limits[i] = computed.HyphenLimit{Auto: from.Auto, N: roundInt(lerpf(float32(from.N), float32(to.N), t))}
 		}
-		return unsaid(moved), true
+		return moved.Unsaid(), true
 	},
 	equal: same[computed.HyphenChars],
 }
