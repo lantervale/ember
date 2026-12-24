@@ -180,6 +180,11 @@ func refusedText(d *Declaration) string {
 		if value.Kind == fontSizeLength && !sizeUses[d.Name()].takes(value.Length) {
 			return sizeDeclared(value.Length)
 		}
+	case []string:
+		unnamed := len(value) == 0 || slices.Contains(value, "")
+		if d.Name() == propFontFamily && unnamed {
+			return `""`
+		}
 	case specifiedWeight:
 		if value.Kind == weightNumber && (value.Number < minWeight || value.Number > maxWeight) {
 			return weightDeclared(value)

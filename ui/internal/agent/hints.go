@@ -12,6 +12,9 @@ const (
 	widthAttribute  = "width"
 	heightAttribute = "height"
 	alignAttribute  = "align"
+	colorAttribute  = "color"
+	sizeAttribute   = "size"
+	typeAttribute   = "type"
 )
 
 // Hints are the attributes that style their element, for html's defaults as the
@@ -29,6 +32,8 @@ func Hints() []rules.Hint {
 	pictures := []string{"img"}
 	frames := []string{"iframe"}
 	drawings := []string{"svg"}
+	line := []string{"hr"}
+	font := []string{"font"}
 	blocks := []string{"div", "p", "h1", "h2", "h3", "h4", "h5", "h6", rules.OtherElements}
 
 	width, height := style.Width[style.Size], style.Height[style.Size]
@@ -39,7 +44,7 @@ func Hints() []rules.Hint {
 		valued(filled, "bgcolor", backgroundOf),
 		valued(filled, "background", pictureOf),
 		valued([]string{"body"}, "text", textColourOf),
-		valued([]string{"font"}, "color", textColourOf),
+		valued(font, colorAttribute, textColourOf),
 		ofSource(valued(pictures, widthAttribute, sized(dimension, width))),
 		ofSource(valued(pictures, heightAttribute, sized(dimension, height))),
 		valued(pictures, "hspace", sized(dimension, left, right)),
@@ -52,7 +57,7 @@ func Hints() []rules.Hint {
 		valued(tables, heightAttribute, sized(tableDimension, height)),
 		valued(columns, widthAttribute, sized(tableDimension, width)),
 		valued([]string{"tr"}, heightAttribute, sized(tableDimension, height)),
-		valued([]string{"hr"}, widthAttribute, sized(lineWidth, width)),
+		valued(line, widthAttribute, sized(lineWidth, width)),
 		valued(pictures, alignAttribute, pictureAlignOf),
 		valued(frames, alignAttribute, pictureAlignOf),
 		valued(table, alignAttribute, tableAlignOf),
@@ -60,7 +65,7 @@ func Hints() []rules.Hint {
 		valued(rows, "valign", cellPlaceOf),
 		valued(cells, "nowrap", unwrapped),
 		valued(blocks, alignAttribute, linesOf),
-		valued([]string{"hr"}, alignAttribute, lineAlignOf),
+		valued(line, alignAttribute, lineAlignOf),
 		valued([]string{"br"}, "clear", clearedOf),
 		valued(table, "cellspacing", cellSpacingOf),
 		{
@@ -77,6 +82,18 @@ func Hints() []rules.Hint {
 			Attributes: []string{borderAttribute, borderColorAttribute, rulesAttribute},
 			Declares:   cellBordersOf,
 		},
+		valued(pictures, borderAttribute, pictureBorderOf),
+		{
+			Elements:   line,
+			Attributes: []string{colorAttribute, noshadeAttribute},
+			Declares:   lineColourOf,
+		},
+		valued(line, sizeAttribute, lineSizeOf),
+		valued(font, sizeAttribute, fontSizeOf),
+		valued(font, "face", fontFacesOf),
+		valued([]string{"ol"}, typeAttribute, numberingOf),
+		valued([]string{"ul"}, typeAttribute, bulletOf),
+		valued([]string{"li"}, typeAttribute, markerOf),
 	}
 }
 

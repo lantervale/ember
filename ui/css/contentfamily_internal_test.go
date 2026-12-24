@@ -83,12 +83,12 @@ func TestACounterCountsWhatItsPropertyAddsUntilItIsGivenANumber(t *testing.T) {
 func TestAListStyleIsAShapeAStringOrACounterStyle(t *testing.T) {
 	t.Parallel()
 
-	for text, want := range map[string]computedListStyle{
-		"DISC":        {style: computed.ListDisc},
-		"none":        {style: computed.ListNone},
-		`"disc"`:      {style: computed.ListString, name: "disc"},
-		"Lower-Roman": {style: computed.ListCounter, name: "lower-roman"},
-		"My-Style":    {style: computed.ListCounter, name: "My-Style"},
+	for text, want := range map[string]specifiedListStyle{
+		"DISC":        {Style: computed.ListDisc},
+		"none":        {Style: computed.ListNone},
+		`"disc"`:      {Style: computed.ListString, Name: "disc"},
+		"Lower-Roman": {Style: computed.ListCounter, Name: "lower-roman"},
+		"My-Style":    {Style: computed.ListCounter, Name: "My-Style"},
 	} {
 		got, ok := readListStyleType(namesValue(t, "list-style-type: "+text)[0])
 		assert.True(t, ok, text)
@@ -113,7 +113,7 @@ func TestAContentValuePlacedIsTheValueSet(t *testing.T) {
 	type kept struct {
 		content               computed.Content
 		reset, increment, set []computed.Counter
-		list                  computedListStyle
+		list                  specifiedListStyle
 	}
 	keptOf := func(c *computed.Computed) kept {
 		return kept{
@@ -121,7 +121,7 @@ func TestAContentValuePlacedIsTheValueSet(t *testing.T) {
 			reset:     c.CounterReset,
 			increment: c.CounterIncrement,
 			set:       c.CounterSet,
-			list:      computedListStyle{style: c.ListStyle, name: c.ListName},
+			list:      specifiedListStyle{Style: c.ListStyle, Name: c.ListName},
 		}
 	}
 	node := dom.NewElement(dom.Div)

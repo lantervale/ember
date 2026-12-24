@@ -97,6 +97,7 @@ type (
 	specifiedCornerShape     = values.CornerShape
 	specifiedBorderStyle     = values.BorderStyle
 	specifiedRuleInset       = values.RuleInset
+	specifiedListStyle       = values.ListStyleType
 )
 
 // The gap rules' lists, generic over the value read, are values' too.
