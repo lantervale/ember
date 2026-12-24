@@ -177,7 +177,12 @@ func imageSource(x *ctx, v []Component) string {
 	if x != nil && isImageFunction(v[0]) {
 		return x.imageFunctionSource(v[0])
 	}
-	src := sourceAddress(v)
+	src := ""
+	if v[0].Kind == URL {
+		src = v[0].Text
+	} else if a := items(v[0].Args); v[0].Kind == Function && len(a) > 0 {
+		src = a[0].Text
+	}
 	if x == nil {
 		return src
 	}

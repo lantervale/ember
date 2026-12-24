@@ -2898,19 +2898,6 @@ func sideOf[T any](s *computed.Sides[T], i int) *T {
 	return &s.Left
 }
 
-// sourceAddress is the address an image's url() or string names, as
-// written: resolved against the sheet's origin by whoever keeps it.
-func sourceAddress(v []Component) string {
-	if v[0].Kind == URL {
-		return v[0].Text
-	}
-	if a := items(v[0].Args); v[0].Kind == Function && len(a) > 0 {
-		return a[0].Text
-	}
-
-	return ""
-}
-
 // fontKeywords are font-size's keywords, Font.Keyword counting from 1,
 // and their sizes: a browser's for text in its default monospace font
 // (decision 0259) and for the rest.
