@@ -13,8 +13,7 @@ import (
 // other half as it stands.
 func TestTheHalvesOfWhiteSpaceAreReadThenResolvedAndStored(t *testing.T) {
 	t.Parallel()
-	collapse := describedCollapse()
-	_, ok := collapse.read(nil)
+	_, ok := one(readCollapse)(nil)
 	assert.False(t, ok, "a value of no component reads as nothing")
 	_, ok = readCollapse(word("fold"))
 	assert.False(t, ok, "a word that is no collapse reads as nothing")

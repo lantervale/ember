@@ -13,16 +13,16 @@ import (
 
 func TestANumberOfTheElementIsReadThenResolvedOnIt(t *testing.T) {
 	grow := func(c *computed.Computed) *float32 { return &c.OwnFlex().Grow }
-	d := describedOn(grow, one(readNumber), (*ctx).resolveNumber, numbers(0, 1e9))
+	d := describedOn(grow, (*ctx).resolveNumber, numbers(0, 1e9))
 
-	value, ok := d.read([]Component{component(t, "flex-grow: calc(1 + 2)")})
+	value, ok := one(readNumber)([]Component{component(t, "flex-grow: calc(1 + 2)")})
 	assert.True(t, ok)
 	assert.Equal(t, typeNumber, value.Type(), "read as a number, with nothing of the element")
 
 	x := &ctx{c: computed.Blank(), parent: computed.Blank(), em: 16, rem: 16}
 	assert.InDelta(t, 3, d.resolve(x, value), 1e-6, "its math worked out")
 
-	_, ok = d.read([]Component{{Token: Token{Kind: Ident, Text: "auto"}}})
+	_, ok = one(readNumber)([]Component{{Token: Token{Kind: Ident, Text: "auto"}}})
 	assert.False(t, ok, "a word is no number")
 }
 

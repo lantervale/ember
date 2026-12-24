@@ -14,13 +14,14 @@ import (
 func TestAPlainLonghandIsReadThenStoredAsItIs(t *testing.T) {
 	ellipsis := func(c *computed.Computed) *bool { return &c.Ellipsis }
 	read := func(v []Component) bool { return isWord(v[0], "ellipsis") }
-	d := describedPlain(ellipsis, read, flips[bool]())
+	d := describedPlain(ellipsis, flips[bool]())
+	l := plainly(read)
 
-	value, ok := d.read([]Component{component(t, "text-overflow: Ellipsis")})
+	value, ok := l.read([]Component{component(t, "text-overflow: Ellipsis")})
 	assert.True(t, ok)
 	assert.True(t, value, "read whatever the case, with nothing of the element")
 
-	value, ok = d.read(nil)
+	value, ok = l.read(nil)
 	assert.False(t, ok, "a value of nothing")
 	assert.False(t, value, "is the zero value")
 

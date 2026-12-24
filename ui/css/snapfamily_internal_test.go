@@ -22,7 +22,7 @@ func snapValue(t *testing.T, declaration string) []Component {
 func TestTheScrollSnapLonghandsAreReadThenResolvedAndStored(t *testing.T) {
 	t.Parallel()
 	typ := describedSnapType()
-	_, ok := typ.read(nil)
+	_, ok := readSnapType(nil)
 	assert.False(t, ok, "a value of no component reads as nothing")
 	both, ok := readSnapType(snapValue(t, "scroll-snap-type: both mandatory"))
 	assert.True(t, ok)
@@ -31,8 +31,7 @@ func TestTheScrollSnapLonghandsAreReadThenResolvedAndStored(t *testing.T) {
 	none, _ := readSnapType(snapValue(t, "scroll-snap-type: none"))
 	assert.Equal(t, computedSnapType{}, none, "none snaps on no axis")
 
-	align := describedSnapAlign()
-	_, ok = align.read(nil)
+	_, ok = readSnapAlign(nil)
 	assert.False(t, ok)
 	two, _ := readSnapAlign(snapValue(t, "scroll-snap-align: start center"))
 	assert.Equal(t, computedSnapAlign{y: computed.SnapStart, x: computed.SnapCenter}, two, "block then inline")

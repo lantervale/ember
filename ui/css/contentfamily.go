@@ -10,13 +10,12 @@ import (
 // contentProp is content: its parts in their order, flipping halfway.
 func contentProp() prop {
 	content := described[specifiedContent, computed.Content]{
-		read:    readContent,
 		resolve: (*ctx).resolveContent,
 		store:   func(c *computed.Computed) *computed.Content { return &c.Content },
 		how:     flips[computed.Content](),
 	}
 
-	return writtenBy(content.prop(), contentDeclared)
+	return writtenBy(content.prop(reads(readContent)), contentDeclared)
 }
 
 // resolveContent is content on the element: its attributes' text, its pictures'
@@ -66,13 +65,12 @@ func (x *ctx) resolveContentPart(part specifiedContentPart) (computed.ContentIte
 // without a number counting missing, flipping halfway.
 func countersProp(get func(*computed.Computed) *[]computed.Counter, missing int) prop {
 	counters := described[[]specifiedCounter, []computed.Counter]{
-		read:    readCounters(missing),
 		resolve: (*ctx).resolveCounters,
 		store:   get,
 		how:     flips[[]computed.Counter](),
 	}
 
-	return writtenBy(counters.prop(), countersDeclared)
+	return writtenBy(counters.prop(reads(readCounters(missing))), countersDeclared)
 }
 
 // resolveCounters is a counter property's list on the element, a math function
@@ -114,12 +112,11 @@ func listStyleTypeProp() prop {
 	}
 
 	listStyle := describedFlagged[computedListStyle, computedListStyle]{
-		read:    one(readListStyleType),
 		resolve: resolve,
 		store:   store,
 		inherit: inherit,
 		anim:    anim{kind: discrete},
 	}
 
-	return writtenBy(listStyle.prop(), listStyleTypeDeclared)
+	return writtenBy(listStyle.prop(reads(one(readListStyleType))), listStyleTypeDeclared)
 }

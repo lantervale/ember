@@ -1883,7 +1883,7 @@ func (p prop) painted() prop {
 }
 
 func keyword[T comparable](get func(*computed.Computed) *T, m map[string]T) prop {
-	p := describedKeyword(get, m).lateProp()
+	p := describedKeyword(get).lateProp(keywords(m))
 	p.anim.text = keywordText(get, m)
 	return p
 }
@@ -1911,7 +1911,7 @@ func keywordText[T comparable](get func(*computed.Computed) *T, m map[string]T) 
 // lengthField is a length longhand of the table, settled late on the element
 // where its value is read through variables (late.go), as width is.
 func lengthField(get func(*computed.Computed) *computed.Length, how interp[computed.Length]) prop {
-	return describedLength(get, how).lateProp()
+	return describedLength(get, how).lateProp(lengthLanguage())
 }
 
 // gapField is row-gap or column-gap: a length, or normal, which reads as auto.
@@ -2203,10 +2203,10 @@ var props = func() map[string]prop {
 		"text-combine-upright": keyword(func(c *computed.Computed) *bool { return &c.Combine },
 			map[string]bool{"none": false, "all": true}),
 		"unicode-bidi":   stillKeyword(func(c *computed.Computed) *computed.UnicodeBidi { return &c.Bidi }, unicodeBidis),
-		"vertical-align": writtenBy(describedVerticalAlign().prop(), verticalAlignDeclared),
+		"vertical-align": writtenBy(describedVerticalAlign().prop(reads(one(readVerticalAlign))), verticalAlignDeclared),
 		"clear": onElement(func(c *computed.Computed) *computed.Clear { return &c.Clear },
 			one(readWord), (*ctx).resolveClear, flips[computed.Clear]()),
-		"container-type": describedContainerType().prop(),
+		"container-type": describedContainerType().prop(reads(readContainerType)),
 		"container-name": plain(func(c *computed.Computed) *[]string { return &c.ContainerNames },
 			func(v []Component) []string {
 				if isWord(v[0], kwNone) {
@@ -2235,7 +2235,7 @@ var props = func() map[string]prop {
 		propAspectRatio: aspectRatioProp(),
 		"overflow-x":    keyword(func(c *computed.Computed) *computed.Overflow { return &c.Overflow.Width }, overflows),
 		"overflow-y":    keyword(func(c *computed.Computed) *computed.Overflow { return &c.Overflow.Height }, overflows),
-		propZIndex:      describedZIndex().prop(),
+		propZIndex:      describedZIndex().prop(reads(one(readZIndex))),
 
 		"flex-direction": keyword(func(c *computed.Computed) *computed.FlexDirection { return &c.OwnFlex().Direction },
 			map[string]computed.FlexDirection{"row": computed.Row, "row-reverse": computed.RowReverse,
@@ -2297,7 +2297,7 @@ var props = func() map[string]prop {
 			func(v []Component) bool { return isWord(v[0], "avoid", "avoid-column") }, flips[bool]()),
 		"break-before": keyword(func(c *computed.Computed) *computed.Break { return &c.BreakBefore }, breaks),
 		"break-after":  keyword(func(c *computed.Computed) *computed.Break { return &c.BreakAfter }, breaks),
-		"line-clamp":   writtenBy(describedLineClamp().prop(), lineClampDeclared),
+		"line-clamp":   writtenBy(describedLineClamp().prop(reads(readLineClamp)), lineClampDeclared),
 		"-webkit-line-clamp": plain(func(c *computed.Computed) *int { return &c.WebkitLineClamp }, clampOf,
 			flips[int]()),
 		"-webkit-box-orient": plain(func(c *computed.Computed) *bool { return &c.BoxVertical },
@@ -2378,15 +2378,15 @@ var props = func() map[string]prop {
 			one(readFontSize), (*ctx).resolveFontSize, numbers(0, math.MaxFloat32)),
 		"font-weight": onElement(func(c *computed.Computed) *float32 { return &c.Font.Weight },
 			one(readWeight), (*ctx).resolveWeight, weights),
-		propFontStyle: writtenBy(describedFontStyle().prop(), fontStyleDeclared),
+		propFontStyle: writtenBy(describedFontStyle().prop(reads(readFontStyle)), fontStyleDeclared),
 		propFontPalette: plain(func(c *computed.Computed) *string { return &c.Font.Palette }, paletteOf,
 			palettesMoving),
 		"font-stretch": onElement(func(c *computed.Computed) *float32 { return &c.Font.Stretch },
 			one(readStretch), (*ctx).resolveStretch, numbers(0, math.MaxFloat32)),
-		propSynthWeight:    inWords(describedSynthesis(propSynthWeight).lateProp(), kwAuto, kwNone, kwObliqueOnly),
-		propSynthStyle:     inWords(describedSynthesis(propSynthStyle).lateProp(), kwAuto, kwNone, kwObliqueOnly),
-		propSynthSmallCaps: inWords(describedSynthesis(propSynthSmallCaps).lateProp(), kwAuto, kwNone, kwObliqueOnly),
-		propSynthPosition:  inWords(describedSynthesis(propSynthPosition).lateProp(), kwAuto, kwNone, kwObliqueOnly),
+		propSynthWeight:    inWords(describedSynthesis(propSynthWeight).lateProp(reads(one(readSynthesis(propSynthWeight)))), kwAuto, kwNone, kwObliqueOnly),
+		propSynthStyle:     inWords(describedSynthesis(propSynthStyle).lateProp(reads(one(readSynthesis(propSynthStyle)))), kwAuto, kwNone, kwObliqueOnly),
+		propSynthSmallCaps: inWords(describedSynthesis(propSynthSmallCaps).lateProp(reads(one(readSynthesis(propSynthSmallCaps)))), kwAuto, kwNone, kwObliqueOnly),
+		propSynthPosition:  inWords(describedSynthesis(propSynthPosition).lateProp(reads(one(readSynthesis(propSynthPosition)))), kwAuto, kwNone, kwObliqueOnly),
 		propFontVariations: plain(func(c *computed.Computed) *[]computed.FontVariation { return &c.Font.Variations },
 			func(v []Component) []computed.FontVariation {
 				out, _ := fontVariations(v)
@@ -2430,7 +2430,7 @@ var props = func() map[string]prop {
 		propColorScheme: plain(func(c *computed.Computed) *computed.ColorScheme { return &c.ColorScheme },
 			colorScheme, flips[computed.ColorScheme]()),
 		"-webkit-font-smoothing": inWords(
-			describedSmoothing().lateProp(),
+			describedSmoothing().lateProp(reads(one(readFontSmoothing))),
 			kwAuto,
 			kwNone,
 			"antialiased",
@@ -2462,7 +2462,7 @@ var props = func() map[string]prop {
 				"right":  computed.Right,
 				"center": computed.Center, "justify": computed.Justify, "-webkit-left": computed.BlockLeft,
 				"-webkit-right": computed.BlockRight, "-webkit-center": computed.BlockCenter}),
-		"text-indent": writtenBy(describedIndent().prop(), indentDeclared),
+		"text-indent": writtenBy(describedIndent().prop(reads(readIndent)), indentDeclared),
 		"caption-side": keyword(func(c *computed.Computed) *computed.CaptionSide { return &c.CaptionSide },
 			map[string]computed.CaptionSide{"top": computed.CaptionTop, "bottom": computed.CaptionBottom}),
 		"empty-cells": plain(func(c *computed.Computed) *bool { return &c.EmptyCellsHide },
@@ -2474,7 +2474,7 @@ var props = func() map[string]prop {
 		"border-spacing": onElement(func(c *computed.Computed) *[2]float32 { return &c.BorderSpacing },
 			readBorderSpacing, (*ctx).resolveBorderSpacing, spacings),
 		"overflow-wrap": inWords(
-			describedOverflowWrap().lateProp(),
+			describedOverflowWrap().lateProp(reads(one(readOverflowWrap))),
 			kwNormal,
 			"break-word",
 			"anywhere",
@@ -2505,7 +2505,7 @@ var props = func() map[string]prop {
 			func(v []Component) bool { return isWord(v[0], "inside") }, flips[bool]()),
 		propListStyleType: listStyleTypeProp(),
 
-		"visibility": describedVisibility().prop(),
+		"visibility": describedVisibility().prop(reads(one(readVisibility))),
 		"pointer-events": inWords(
 			plain(
 				func(c *computed.Computed) *bool { return &c.PointerNone },
@@ -2611,7 +2611,7 @@ var props = func() map[string]prop {
 			func(c *computed.Computed) (*color.Color, *bool) { return &c.CaretColor, &c.CaretAuto },
 		),
 
-		"-webkit-text-fill-color": describedTextFill().prop(),
+		"-webkit-text-fill-color": describedTextFill().prop(reads(one(readColourValue(false)))),
 
 		"object-position": onElement(func(c *computed.Computed) *computed.BackgroundPosition { return &c.ObjectPosition },
 			readPosition, (*ctx).resolvePosition, positions),
@@ -2681,7 +2681,7 @@ var props = func() map[string]prop {
 			map[string]bool{"auto": false, "isolate": true}),
 		"backface-visibility": keyword(func(c *computed.Computed) *bool { return &c.BackfaceHidden },
 			map[string]bool{"visible": false, "hidden": true}),
-		"transform-origin": describedOrigin().prop(),
+		"transform-origin": describedOrigin().prop(reads(readOrigin)),
 		"perspective":      lengthField(func(c *computed.Computed) *computed.Length { return &c.Perspective }, sizeLength),
 		"perspective-origin": onElement(
 			func(c *computed.Computed) *computed.Size[computed.Length] { return &c.PerspectiveOrigin },
@@ -2786,7 +2786,7 @@ func followFilterColor(filters []computed.Filter, c color.Color) []computed.Filt
 // scrollbarColor is scrollbar-color: the thumb's colour and the track's,
 // or none set for auto. It changes at once, as Chrome's discrete one.
 func scrollbarColor() prop {
-	return describedScrollbarColour().prop()
+	return describedScrollbarColour().prop(reads(readScrollbarColour))
 }
 
 // autoColor is a colour whose auto and currentColor, marked by f, follow

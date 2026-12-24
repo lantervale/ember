@@ -26,7 +26,6 @@ func describedScrollbarWidth() describedFlagged[computedScrollbarWidth, computed
 	resolve := func(_ *ctx, w computedScrollbarWidth) computedScrollbarWidth { return w }
 
 	return describedFlagged[computedScrollbarWidth, computedScrollbarWidth]{
-		read:    one(readScrollbarWidth),
 		resolve: resolve,
 		store:   storeScrollbarWidth,
 		inherit: inheritScrollbarWidth,
@@ -41,7 +40,6 @@ func describedScrollbarGutter() describedFlagged[computedGutter, computedGutter]
 	resolve := func(_ *ctx, g computedGutter) computedGutter { return g }
 
 	return describedFlagged[computedGutter, computedGutter]{
-		read:    readScrollbarGutter,
 		resolve: resolve,
 		store:   storeGutter,
 		inherit: inheritGutter,
@@ -51,12 +49,12 @@ func describedScrollbarGutter() describedFlagged[computedGutter, computedGutter]
 
 // scrollbarWidthProp is scrollbar-width's entry of the table, the described one.
 func scrollbarWidthProp() prop {
-	return describedScrollbarWidth().prop()
+	return describedScrollbarWidth().prop(reads(one(readScrollbarWidth)))
 }
 
 // scrollbarGutterProp is scrollbar-gutter's entry of the table, the described one.
 func scrollbarGutterProp() prop {
-	return describedScrollbarGutter().prop()
+	return describedScrollbarGutter().prop(reads(readScrollbarGutter))
 }
 
 func storeScrollbarWidth(c *computed.Computed, w computedScrollbarWidth) {

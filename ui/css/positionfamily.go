@@ -91,7 +91,6 @@ type specifiedTry struct {
 
 func describedPositionArea() describedFlagged[specifiedArea, computed.PositionArea] {
 	return describedFlagged[specifiedArea, computed.PositionArea]{
-		read:    readPositionArea,
 		resolve: (*ctx).resolveArea,
 		store: func(c *computed.Computed, area computed.PositionArea) {
 			c.Anchoring.Area = area
@@ -105,7 +104,6 @@ func describedPositionArea() describedFlagged[specifiedArea, computed.PositionAr
 
 func describedTryFallbacks() describedFlagged[[]specifiedTry, []computed.PositionTry] {
 	return describedFlagged[[]specifiedTry, []computed.PositionTry]{
-		read:    readTryFallbacks,
 		resolve: (*ctx).resolveFallbacks,
 		store: func(c *computed.Computed, fallbacks []computed.PositionTry) {
 			c.Anchoring.Fallbacks = fallbacks
@@ -119,7 +117,6 @@ func describedTryFallbacks() describedFlagged[[]specifiedTry, []computed.Positio
 
 func describedTryOrder() describedFlagged[computed.TryOrder, computed.TryOrder] {
 	return describedFlagged[computed.TryOrder, computed.TryOrder]{
-		read:    one(readTryOrder),
 		resolve: func(_ *ctx, order computed.TryOrder) computed.TryOrder { return order },
 		store: func(c *computed.Computed, order computed.TryOrder) {
 			c.Anchoring.Order = order
@@ -133,7 +130,6 @@ func describedTryOrder() describedFlagged[computed.TryOrder, computed.TryOrder] 
 
 func describedPositionVisibility() describedFlagged[computed.PositionVisibility, computed.PositionVisibility] {
 	return describedFlagged[computed.PositionVisibility, computed.PositionVisibility]{
-		read: readPositionVisibility,
 		resolve: func(_ *ctx, visibility computed.PositionVisibility) computed.PositionVisibility {
 			return visibility
 		},

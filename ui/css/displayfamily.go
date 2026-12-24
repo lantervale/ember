@@ -14,7 +14,6 @@ func describedDisplay() describedFlagged[values.Display, values.Display] {
 	resolve := func(_ *ctx, d values.Display) values.Display { return d }
 
 	return describedFlagged[values.Display, values.Display]{
-		read:    one(readDisplay),
 		resolve: resolve,
 		store:   storeDisplay,
 		inherit: inheritDisplay,
@@ -24,7 +23,7 @@ func describedDisplay() describedFlagged[values.Display, values.Display] {
 
 // displayProp is display's entry of the table, the described one.
 func displayProp() prop {
-	return describedDisplay().prop()
+	return describedDisplay().prop(reads(one(readDisplay)))
 }
 
 // storeDisplay writes d into the seven fields of c.

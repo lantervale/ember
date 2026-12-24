@@ -2,135 +2,102 @@ package css
 
 import (
 	"fmt"
-	"reflect"
 
 	"github.com/lantervale/ember/ui/internal/computed"
 	"github.com/lantervale/ember/ui/internal/rules"
 	"github.com/lantervale/ember/ui/style"
 )
 
-// described is a longhand described once, in three parts (decision 0299, phase
-// 3): read turns the components of a declaration into its specified value, with
-// nothing of the element; resolve turns that value into the computed one on the
-// element; store is the field of the computed style that holds it, and how the
-// way two computed values interpolate. The text form and a value written from
-// Go meet before resolve, so they cannot compute differently.
+// described is the engine's half of a longhand described once (decision 0299,
+// phase 3 and step 6 of ember#867): resolve turns the specified value the
+// language's half (language) read into the computed one on the element; store
+// is the field of the computed style that holds it, and how the way two
+// computed values interpolate. The text form and a value written from Go meet
+// before resolve, so they cannot compute differently.
 type described[Specified, Computed any] struct {
-	read    func(v []Component) (Specified, bool)
 	resolve func(x *ctx, s Specified) Computed
 	store   func(c *computed.Computed) *Computed
 	how     interp[Computed]
-	// write is a specified value as a declaration says it, "" for one it cannot
-	// say; nil for a longhand whose values are written by their type
-	// (valueDeclared).
-	write func(s Specified) string
 }
 
-// prop is d in the table's shape, until every longhand is described this way
-// and the table takes the three parts as they are. What read gives is resolved
+// prop is d met with its language l, in the table's shape, until the table
+// parts in two and takes the halves as they are. What read gives is resolved
 // and stored whether it read or not, as the table did before the split: the
 // grammar's check is what keeps a value that reads as nothing from the table,
 // and what read says of it is for the typed path, which has no such check.
 // A declaration reads once, at parse, and each element places what it read.
-func (d described[Specified, Computed]) prop() prop {
-	set := func(x *ctx, v []Component) {
-		s, _ := d.read(v)
+func (d described[Specified, Computed]) prop(l language[Specified]) prop {
+	place := func(x *ctx, s Specified) {
 		*d.store(x.c) = d.resolve(x, s)
 	}
 	inherit := func(dst, src *computed.Computed) {
 		*d.store(dst) = *d.store(src)
 	}
-	read := func(v []Component) (any, bool) {
-		return d.read(v)
+
+	return prop{
+		set:     setOf(l.read, place),
+		inherit: inherit,
+		anim:    d.how.on(d.store),
+		read:    l.readAny(),
+		place:   placing(place),
+		write:   l.writeAny(),
 	}
-	place := func(x *ctx, s any) {
+}
+
+// lateProp is prop for a longhand whose value read through variables the
+// element settles as a late value (late.go): the language makes it at parse,
+// of the longhand's own specified type, and the engine settles it on the
+// element.
+func (d described[Specified, Computed]) lateProp(l language[Specified]) prop {
+	p := d.prop(l)
+	p.late = l.late
+	p.settle = settled[Specified]
+
+	return p
+}
+
+// placing is place behind an interface, as the table holds it: a value of
+// another type is a fault of the table.
+func placing[Specified any](place func(x *ctx, s Specified)) func(x *ctx, s any) {
+	return func(x *ctx, s any) {
 		specified, ours := s.(Specified)
 		if !ours {
 			panic(fmt.Sprintf("css: a %T placed on a longhand reading %T", s, specified))
 		}
 
-		*d.store(x.c) = d.resolve(x, specified)
-	}
-
-	return prop{
-		set:     set,
-		inherit: inherit,
-		anim:    d.how.on(d.store),
-		read:    read,
-		place:   place,
-		write:   checkedWriter(d.write, d.read),
+		place(x, specified)
 	}
 }
 
-// checkedWriter is write for a specified value behind an interface, its text
-// kept only when read gives the same value of it: a value with no text is an
-// error for its caller, a wrong one would go unseen.
-func checkedWriter[Specified any](
-	write func(s Specified) string,
+// setOf stores a value from its tokens, read then placed: the table's shape
+// before the split, which goes with the last caller of set (ember#867
+// step 6).
+func setOf[Specified any](
 	read func(v []Component) (Specified, bool),
-) func(specified any) string {
-	if write == nil {
-		write = func(s Specified) string { return valueDeclared(s) }
-	}
-
-	return func(specified any) string {
-		value, ours := specified.(Specified)
-		if !ours {
-			return ""
-		}
-
-		text := write(value)
-		if text == "" {
-			return ""
-		}
-
-		again, ok := read(items(componentsOf(text)))
-		if !ok || !reflect.DeepEqual(again, value) {
-			return ""
-		}
-
-		return text
+	place func(x *ctx, s Specified),
+) func(x *ctx, v []Component) {
+	return func(x *ctx, v []Component) {
+		s, _ := read(v)
+		place(x, s)
 	}
 }
 
-// lateProp is prop for a longhand whose value read through variables the
-// element settles as a late value (late.go): late makes it at parse, of the
-// longhand's own specified type, and settle opens it on the element, giving
-// what read gives, or the keyword of the cascade it settled to.
-func (d described[Specified, Computed]) lateProp() prop {
-	p := d.prop()
-	p.late = func(name string, v []Component) any {
-		return lateOf(name, v, d.read)
+// settled opens the late value of a longhand reading Specified on the
+// element: what read gives, or the keyword of the cascade it settled to;
+// false where it is invalid there.
+func settled[Specified any](x *ctx, late any) (any, rules.Keyword, bool) {
+	ours, isOurs := late.(*style.Late[Specified])
+	if !isOurs {
+		panic(fmt.Sprintf("css: a %T settled on a longhand reading %T", late, *new(Specified)))
 	}
-	p.settle = func(x *ctx, late any) (any, rules.Keyword, bool) {
-		ours, isOurs := late.(*style.Late[Specified])
-		if !isOurs {
-			panic(fmt.Sprintf("css: a %T settled on a longhand reading %T", late, *new(Specified)))
-		}
-		settled, ok := ours.For(x)
-		switch {
-		case !ok:
-			return nil, rules.NoKeyword, false
-		case settled.Keyword != rules.NoKeyword:
-			return nil, settled.Keyword, true
-		default:
-			return settled.Specified, rules.NoKeyword, true
-		}
-	}
-
-	return p
-}
-
-// one reads a value of one component with read; a value of none reads as
-// nothing.
-func one[Specified any](read func(c Component) (Specified, bool)) func(v []Component) (Specified, bool) {
-	return func(v []Component) (Specified, bool) {
-		if len(v) == 0 {
-			var none Specified
-			return none, false
-		}
-
-		return read(v[0])
+	value, ok := ours.For(x)
+	switch {
+	case !ok:
+		return nil, rules.NoKeyword, false
+	case value.Keyword != rules.NoKeyword:
+		return nil, value.Keyword, true
+	default:
+		return value.Specified, rules.NoKeyword, true
 	}
 }
 
@@ -140,5 +107,5 @@ func one[Specified any](read func(c Component) (Specified, bool)) func(v []Compo
 func widthProp() prop {
 	width := func(c *computed.Computed) *computed.Length { return &c.Size.Width }
 
-	return sizeAnimated(describedLength(width, sizeLength).lateProp(), width)
+	return sizeAnimated(describedLength(width, sizeLength).lateProp(lengthLanguage()), width)
 }

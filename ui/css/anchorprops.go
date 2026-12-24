@@ -174,9 +174,9 @@ func anchorProps() map[string]prop {
 		"anchor-name":            anchorNameProp(),
 		"anchor-scope":           anchorScopeProp(),
 		"position-anchor":        positionAnchorProp(),
-		propPositionArea:         describedPositionArea().prop(),
-		"position-try-fallbacks": describedTryFallbacks().prop(),
-		"position-try-order":     describedTryOrder().prop(),
-		"position-visibility":    describedPositionVisibility().prop(),
+		propPositionArea:         describedPositionArea().prop(reads(readPositionArea)),
+		"position-try-fallbacks": describedTryFallbacks().prop(reads(readTryFallbacks)),
+		"position-try-order":     describedTryOrder().prop(reads(one(readTryOrder))),
+		"position-visibility":    describedPositionVisibility().prop(reads(readPositionVisibility)),
 	}
 }
