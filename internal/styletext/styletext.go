@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // Language reads the CSS text HTML holds for a Document.
@@ -35,6 +36,10 @@ type Language interface {
 	// value, as a script's style.setProperty: in place of its first
 	// declaration, else at the end; false where no language reads the text.
 	Redeclared(text, property, value string) (string, bool)
+	// RefusedText is the value of d, a declaration written in Go whose property
+	// does not take it, in the words of CSS, for the warning of it; "" for one
+	// with no text.
+	RefusedText(d *rules.Declaration) string
 }
 
 // Copied is an element a copy writes the style attribute of: the element,
@@ -52,20 +57,11 @@ type Copied struct {
 }
 
 // Declared is what the rules that match an element declare, then what
-// its style attribute declares: each property once, the sides of a
-// shorthand apart.
+// its style attribute declares, each declaration as the cascade found
+// it, the weakest first; the language folds them as a copy writes them.
+// They are the sheets' own: read, never written, never kept.
 type Declared struct {
-	Rules, Inline []Declaration
-}
-
-// Declaration is one property an element's rules or style attribute
-// declare, its value as CSS text.
-type Declaration struct {
-	Name, Value string
-	Important   bool
-	// Percent is set on a value that is one percentage, which a copy
-	// writes as the element's computed value.
-	Percent bool
+	Rules, Inline []*rules.Declaration
 }
 
 // Plug sets the language every Document reads that text with; nil puts
@@ -113,4 +109,8 @@ func (none) WrappedTextStyle(any) string {
 
 func (none) Redeclared(string, string, string) (string, bool) {
 	return "", false
+}
+
+func (none) RefusedText(*rules.Declaration) string {
+	return ""
 }

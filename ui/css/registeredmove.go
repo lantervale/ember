@@ -6,7 +6,7 @@ import "github.com/lantervale/ember/internal/computed"
 // motion is how the custom property name moves between two of its
 // computed values: item by item where both are the same part of its
 // registered syntax, of a type that moves, with as many items; flipping
-// halfway otherwise, and always when it is not registered.
+// halfway otherwise. An unregistered one flips (Transitions.customMotion).
 func (g *registry) motion(name string) customMove {
 	r := g.get(name)
 

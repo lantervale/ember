@@ -22,6 +22,20 @@ var displayTable = values.NewDisplay(values.DisplayParts{
 	Table: true,
 })
 
+// displayRuby is a text with others over it, and displayRubyText one of those.
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	displayRuby = values.NewDisplay(values.DisplayParts{
+		Type: computed.Inline,
+		Ruby: computed.RubyRoot,
+	})
+	displayRubyText = values.NewDisplay(values.DisplayParts{
+		Type: computed.Block,
+		Ruby: computed.RubyText,
+	})
+)
+
 // displayPart is the box of a part of a table.
 func displayPart(part computed.TablePart) style.DisplayKind {
 	return values.NewDisplay(values.DisplayParts{
@@ -55,6 +69,22 @@ func paddingInlineStart(room style.Size) style.Declaration {
 	return flowing("padding-inline-start", "padding-left", room)
 }
 
+// paddingInline is the padding at both ends of the lines.
+func paddingInline(room style.Size) style.Group {
+	return style.Group{
+		paddingInlineStart(room),
+		flowing("padding-inline-end", "padding-right", room),
+	}
+}
+
+// paddingBlock is the padding before the first block and after the last.
+func paddingBlock(before, after style.Size) style.Group {
+	return style.Group{
+		flowing("padding-block-start", "padding-top", before),
+		flowing("padding-block-end", "padding-bottom", after),
+	}
+}
+
 // flowing gives the logical property name a size, physical being the property it is
 // in horizontal lines written from the left.
 func flowing(name, physical string, size style.Size) style.Declaration {
@@ -83,6 +113,99 @@ func tabularFigures() style.Declaration {
 // textAsWritten leaves the case of a text.
 func textAsWritten() style.Declaration {
 	return said("text-transform", computed.TextTransform{})
+}
+
+func lineHeight(height values.LineHeight) style.Declaration {
+	return said("line-height", height)
+}
+
+func textIndent(room style.Size) style.Declaration {
+	return said("text-indent", values.Indent{Length: room})
+}
+
+func userSelect(kind computed.UserSelect) style.Declaration {
+	return said("user-select", kind)
+}
+
+// noPointer leaves the pointer to what is under the element.
+func noPointer() style.Declaration {
+	return said("pointer-events", true)
+}
+
+// quoteMark is the mark that opens or closes a quote, by the language and by how
+// deep it stands in others.
+func quoteMark(mark computed.ContentItemKind) style.Declaration {
+	return said("content", values.Content{
+		Kind:  computed.ContentItems,
+		Parts: []values.ContentPart{{Said: computed.ContentItem{Kind: mark}}},
+	})
+}
+
+// textDecoration is the lines of a text, in its colour, as thick as its font has
+// them.
+func textDecoration(lines computed.DecorationLine, drawn computed.DecorationStyle) style.Group {
+	return style.Group{
+		said("text-decoration-line", lines),
+		said("text-decoration-style", drawn),
+		said("text-decoration-color", style.CurrentColor),
+		said("text-decoration-thickness", values.Thickness{}),
+	}
+}
+
+// noBackground is an element with nothing drawn behind its content.
+func noBackground() style.Group {
+	group := style.Group{
+		style.BackgroundImage(style.NoImage),
+	}
+	for _, name := range []string{
+		"background-color",
+		"background-repeat",
+		"background-position-x",
+		"background-position-y",
+		"background-size",
+		"background-attachment",
+		"background-origin",
+		"background-clip",
+	} {
+		group = append(group, keyword(name, style.Initial))
+	}
+
+	return group
+}
+
+// withinTheView is the whole of the view but for a dialog's border and padding.
+func withinTheView() style.Size {
+	all := values.Pct(100)
+	withoutBorder, _ := all.Add(values.Pixels(6), -1)
+	inside, _ := withoutBorder.Add(values.Ems(2), -1)
+
+	return values.NewSize(computed.Fixed, inside)
+}
+
+// system is the system colour of that name, by the scheme the element is in.
+func system(name string) style.AnyColor {
+	named, known := values.SystemColour(name)
+	if !known {
+		panic("agent: no system colour is named " + name)
+	}
+
+	return style.AnyColor{
+		Kind: values.ColourWritten,
+		Expr: named,
+	}
+}
+
+// inherited gives the property name its value on the parent.
+func inherited(name string) style.Declaration {
+	return keyword(name, style.Inherit)
+}
+
+func keyword(name string, word style.Keyword) style.Declaration {
+	return rules.NewDeclaration(rules.Parts{
+		Name:       name,
+		Keyword:    word,
+		MayInherit: word == style.Inherit,
+	})
 }
 
 // said gives the property name value, in the property's own type.

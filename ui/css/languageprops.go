@@ -311,7 +311,7 @@ var languageProps = func() map[string]languageProp {
 		"text-shadow":               reads(readShadows).prop(),
 		"-webkit-text-stroke-width": reads(one(readWidth)).prop(),
 		"-webkit-text-stroke-color": colourLanguage(false).prop(),
-		"text-decoration-line":      plainly(decorationLine).prop(),
+		"text-decoration-line":      plainly(decorationLine).writtenAs(decorationLineDeclared).prop(),
 		"text-decoration-style":     keywords(decorationStyles).prop(),
 		"text-decoration-color":     colourLanguage(false).prop(),
 		propEmphasisColor:           colourLanguage(false).prop(),

@@ -29,11 +29,11 @@ func (x *ctx) isRoot() bool { return x.root }
 func (x *ctx) dark() bool { return x.c.Dark }
 
 func (x *ctx) registration(name string) *registration {
-	return x.env.props.get(name)
+	return registryIn(x.env.props).get(name)
 }
 
 func (x *ctx) function(name string) *customFunction {
-	return x.env.props.function(name)
+	return registryIn(x.env.props).function(name)
 }
 
 // mediumMatches notes the medium was read, so a change of it styles again

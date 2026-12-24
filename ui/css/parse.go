@@ -77,22 +77,6 @@ func join(cs []Component) string {
 	return b.String()
 }
 
-// Warning is something a sheet says that ui drops: a syntax error, an
-// unknown property, a value or selector outside the subset.
-type Warning struct { //nolint:errname // a dropped declaration, reported, never returned as a failure
-	File string
-	Pos  Pos
-	Msg  string
-}
-
-func (w Warning) Error() string {
-	file := w.File
-	if file == "" {
-		file = "style"
-	}
-	return fmt.Sprintf("%s:%d:%d: %s", file, w.Pos.Line, w.Pos.Col, w.Msg)
-}
-
 // ParseOption says how a sheet or a style attribute is read.
 type ParseOption func(*parser)
 
@@ -1139,17 +1123,6 @@ func (p *parser) vendorProperty(d *draft) bool {
 		return false
 	}
 	return true
-}
-
-// pseudoCount counts the pseudo-element selectors in sels.
-func pseudoCount(sels []Selector) int {
-	n := 0
-	for _, s := range sels {
-		if s.PseudoElement() != "" {
-			n++
-		}
-	}
-	return n
 }
 
 func trim(cs []Component) []Component {

@@ -3,7 +3,6 @@ package css
 
 import (
 	"math"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -247,7 +246,7 @@ func colourExprText(e colourExpr) string {
 	case currentExpr:
 		return kwCurrentColor
 	case systemExpr:
-		return systemColourName(e)
+		return e.Name()
 	case lightDarkExpr:
 		light, dark := colourExprText(e.Light), colourExprText(e.Dark)
 		if light == "" || dark == "" {
@@ -258,26 +257,6 @@ func colourExprText(e colourExpr) string {
 	default:
 		return ""
 	}
-}
-
-// systemColourName is the name of the system colour e is, the first in the
-// alphabet of those that are the same.
-func systemColourName(e systemExpr) string {
-	names := make([]string, 0, len(systemColors))
-	for name := range systemColors {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-
-	for _, name := range names {
-		light, _ := systemColor(word(name), false)
-		dark, _ := systemColor(word(name), true)
-		if e == (systemExpr{Light: light, Dark: dark}) {
-			return name
-		}
-	}
-
-	return ""
 }
 
 // plainColourText is c in rgb() when that says it whole, else in the function
