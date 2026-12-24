@@ -23,7 +23,7 @@ func TestEveryKeywordLonghandIsReadThenResolvedAndStored(t *testing.T) {
 
 	x := &ctx{c: computed.Blank()}
 	p := keyword(sizing, words)
-	p.set(x, []Component{component(t, "box-sizing: border-box")})
+	p.readAndPlace(x, []Component{component(t, "box-sizing: border-box")})
 	assert.Equal(t, computed.BorderBox, x.c.BoxSizing, "the table's entry is the described one")
 	assert.False(t, p.anim.moves(), "a keyword flips halfway")
 	assert.Equal(t, "border-box", p.anim.text(x.c), "and is written back as its word")

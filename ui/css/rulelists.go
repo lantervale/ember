@@ -133,11 +133,6 @@ func movingRuleList[S any, T comparable](
 		return ok
 	}
 
-	set := func(x *ctx, v []Component) {
-		s, _ := readRuleList(v, readEach)
-		first.place(x, s.First)
-		*list(x.c) = resolveRuleList(x, s, resolveEach)
-	}
 	inherit := func(dst, src *computed.Computed) {
 		first.inherit(dst, src)
 		*list(dst) = *list(src)
@@ -156,7 +151,7 @@ func movingRuleList[S any, T comparable](
 		first.place(x, specified.First)
 		*list(x.c) = resolveRuleList(x, specified, resolveEach)
 	}
-	p := prop{set: set, inherit: inherit, anim: moves, read: read, place: place}
+	p := prop{inherit: inherit, anim: moves, read: read, place: place}
 
 	return withLate(p, readList)
 }

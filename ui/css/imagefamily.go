@@ -46,18 +46,7 @@ func describedLayers[Specified, Computed any](
 	}
 	d := described[[]Specified, []Computed]{resolve: resolveAll, store: get, how: how}
 
-	p := d.lateProp(reads(readAll))
-	p.set = func(x *ctx, v []Component) {
-		parts := layers(v)
-		out := make([]Computed, len(parts))
-		for i, part := range parts {
-			s, _ := read(part)
-			out[i] = resolve(x, s)
-		}
-		*get(x.c) = out
-	}
-
-	return p
+	return d.lateProp(reads(readAll))
 }
 
 // backgroundImageProp is background-image: its layers described.

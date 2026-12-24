@@ -79,7 +79,7 @@ func TestWidthIsReadThenResolvedAndStored(t *testing.T) {
 	p := props["width"]
 	x := &ctx{c: computed.Blank(), em: 10}
 
-	p.set(x, []Component{component(t, "width: 3em")})
+	p.readAndPlace(x, []Component{component(t, "width: 3em")})
 	assert.Equal(t, computed.Length{Kind: computed.Fixed, Px: 30}, x.c.Size.Width)
 
 	other := computed.Blank()
@@ -105,9 +105,9 @@ func TestADescribedLonghandStoresWhatItReadAsTheTableDid(t *testing.T) {
 	x := &ctx{c: computed.Blank()}
 	x.c.ZIndex = 7
 
-	p.set(x, []Component{{}})
+	p.readAndPlace(x, []Component{{}})
 	assert.Equal(t, 10, x.c.ZIndex, "one component reads as nothing, and is stored all the same")
 
-	p.set(x, []Component{{}, {}})
+	p.readAndPlace(x, []Component{{}, {}})
 	assert.Equal(t, 20, x.c.ZIndex, "two read, resolved and stored")
 }

@@ -27,7 +27,6 @@ func (d describedFlagged[Specified, Computed]) prop(l language[Specified]) prop 
 	}
 
 	return prop{
-		set:     setOf(l.read, place),
 		inherit: d.inherit,
 		anim:    d.anim,
 		read:    l.readAny(),
