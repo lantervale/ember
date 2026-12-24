@@ -17,16 +17,16 @@ func TestAGapRuleListIsReadThenResolvedValueByValue(t *testing.T) {
 
 	s, ok := readRuleList(items(componentsOf("thin, repeat(2, 4px, 1em), repeat(auto, 2px), 3px")), readWidth)
 	require.True(t, ok)
-	assert.Equal(t, specifiedWidth{Named: true, Pixels: 1}, s.first, "the first value, by firstRuleValue")
-	require.Len(t, s.entries, 4)
-	assert.True(t, s.entries[2].auto)
+	assert.Equal(t, specifiedWidth{Named: true, Pixels: 1}, s.First, "the first value, by firstRuleValue")
+	require.Len(t, s.Entries, 4)
+	assert.True(t, s.Entries[2].Auto)
 	l := resolveRuleList(x, s, (*ctx).resolveWidth)
 	assert.Equal(t, computed.RuleList[float32]{Leading: []float32{1, 4, 10, 4, 10}, Auto: []float32{2},
 		Trailing: []float32{3}}, l, "a repeat() of a number written out, the em on the element")
 
 	s, ok = readRuleList(items(componentsOf("repeat(calc(1 + 1), 5px)")), readWidth)
 	require.True(t, ok)
-	assert.Equal(t, specifiedWidth{Length: lengthOf(t, "5px")}, s.first, "the first value inside a repeat()")
+	assert.Equal(t, specifiedWidth{Length: lengthOf(t, "5px")}, s.First, "the first value inside a repeat()")
 	assert.Equal(t, computed.RuleList[float32]{Leading: []float32{5, 5}}, resolveRuleList(x, s, (*ctx).resolveWidth),
 		"a count worked out")
 
