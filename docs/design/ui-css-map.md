@@ -1,6 +1,6 @@
 # What holds ui/css together
 
-Status: **measured** ([ember#888](https://github.com/lantervale/ember/issues/888), part of [ember#867](https://github.com/lantervale/ember/issues/867)), on ember main `186c0e23`, with the selectors moved out ([ember#892](https://github.com/lantervale/ember/issues/892)), and light's main beside it, 24 December 2026, after S6 ([ember#1239](https://github.com/lantervale/ember/pull/1239)): the style engine is `ember/internal/cascade` and `ui/css` is the language. The tables are facts of that day; the homes are those of [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md).
+Status: **measured** ([ember#888](https://github.com/lantervale/ember/issues/888), part of [ember#867](https://github.com/lantervale/ember/issues/867)), on ember main `ea03ad53`, with the selectors moved out ([ember#892](https://github.com/lantervale/ember/issues/892)), and light's main beside it, 24 December 2026, after S8 ([ember#1246](https://github.com/lantervale/ember/pull/1246)), the last step of the split: the style engine is `ember/internal/cascade` and `ui/css` is the language. The tables are facts of that day; the homes are those of [decision 0299](../99-decisions/0299-the-stylesheet-language-becomes-optional.md).
 
 `tools/cssmap` reads the syntax and the types of `ui/css`, tests apart, and writes every table of this page. **doc-writer runs it, with each update of the diagrams. No other pull request changes this page**, which may be behind `main` until then: nothing compares the two.
 
@@ -13,8 +13,8 @@ The home of each file is a table by hand, `tools/cssmap/homes.go`: a file is lis
 ## What it says
 
 - **The engine has left.** Since S6 the style engine and the animation engine are `ember/internal/cascade`, 100 files, each under its old name. `ui/css` is the language: the tables below measure what is left of it, and its `engine.go` passes 35 names of the engine on until the cut, so that light and the game compile unchanged.
-- **The language names the engine through one contract.** Decision 0301 lists 38 names (51 as the tool counts them, an interface's methods included), a test holds the list to the record, and a second one fails when the language names anything else of the engine. The section *What the language takes of the engine* counts them.
-- **The language imports what it shares.** `css` is outside `ui`, so it cannot see `ui/internal`; it sees `ember/internal`, where the thirteen packages the engine and the language share now live, and most of its files import `ember/internal/computed` for the computed style.
+- **The language names the engine through one contract.** Decision 0301 lists 38 names (51 as the tool counts them, an interface's methods included), a test holds the list to the record, and a second one fails when the language names anything else of the engine. The section *What the language takes of the engine* counts them. Two more ways cross, neither among the 38 names: a seventh plug, the reader, by which `ui` asks the language for a stylesheet's text (`sheetreader.go`), and a door, `internal/documents`, by which `css` reaches a Document (decision 0302).
+- **The language imports what it shares.** `css` is outside `ui`, so it cannot see `ui/internal`; it sees `ember/internal`, where the fourteen packages the engine and the language share now live, and most of its files import `ember/internal/computed` for the computed style.
 - **The selectors have left, and so have the rules.** Their types and their matching are in `ember/internal/selectors` and `ember/internal/rules`; `ui/css` keeps their parser and their CSSOM text.
 
 ## The files by home
@@ -25,8 +25,8 @@ Token-free is the guard's list (`withoutcss_test.go`). Of the others, *readers* 
 
 | Home | Files | Lines | Token-free | Readers | Engine, token leak | Both |
 |---|---|---|---|---|---|---|
-| `css` | 208 | 35091 | 63 | 116 | 0 | 29 |
-| `ember/internal` | 3 | 202 | 3 | 0 | 0 | 0 |
+| `css` | 209 | 35163 | 64 | 116 | 0 | 29 |
+| `ember/internal` | 2 | 98 | 2 | 0 | 0 | 0 |
 | `ui/style` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `ui/selector` | 0 | 0 | 0 | 0 | 0 | 0 |
 | `ui/media` | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -53,8 +53,8 @@ Each time a declaration names one of another home. A constant is left out here a
 
 | From | To | 0299 allows it | Times | What is named, the most first |
 |---|---|---|---|---|
-| `ember/internal` | `ui/style` | no | 12 | `Sheet` |
-| `css` | `ui/style` | yes | 79 | `Declaration`, `Sheet`, `PropertyDefinition` |
+| `ember/internal` | `ui/style` | no | 4 | `Sheet` |
+| `css` | `ui/style` | yes | 87 | `Declaration`, `Sheet`, `PropertyDefinition` |
 | `css` | `ui/selector` | yes | 13 | `Selector` |
 
 <!-- end -->
@@ -85,7 +85,6 @@ Nothing is left to move.
 
 | File | Lines | Goes to | Holds | Leaves it | What stops the rest |
 |---|---|---|---|---|---|
-| `agentsheets` | 104 | `ember/internal` | token-free |  | → `ui/style`: sheet |
 | `align` | 201 | `css` | readers |  | imports `computed`, `properties` |
 | `anchor` | 99 | `css` | readers |  | imports `computed`, `values` |
 | `anchorarea` | 222 | `css` | readers |  |  |
@@ -210,7 +209,7 @@ Nothing is left to move.
 | `parsescope` | 79 | `css` | readers |  | imports `rules`, `selectors` |
 | `positiontry` | 188 | `css` | readers |  | imports `cascade`, `computed`, `properties`, `rules` |
 | `properties` | 54 | `css` | token-free |  | imports `computed`, `properties` |
-| `property` | 843 | `css` | both | 1 of 43 | imports `cascade`, `computed`, `conditions`, `values` |
+| `property` | 848 | `css` | both | 1 of 44 | imports `cascade`, `computed`, `conditions`, `values` |
 | `pseudoselector` | 187 | `css` | readers |  | imports `properties`, `selectors` |
 | `radius` | 131 | `css` | readers |  | imports `computed`, `properties` |
 | `random` | 554 | `css` | readers |  | imports `cascade`, `selectors`, `values` |
@@ -254,6 +253,7 @@ Nothing is left to move.
 | `shapeoutside` | 55 | `css` | both |  | imports `computed`, `values` |
 | `shapespecified` | 280 | `css` | readers |  | imports `computed` |
 | `sheet` | 8 | `ember/internal` | token-free | 1 of 1 |  |
+| `sheetreader` | 67 | `css` | token-free |  | imports `rules` |
 | `sheettext` | 318 | `css` | token-free |  | imports `conditions`, `rules` |
 | `shorthandtext` | 113 | `css` | token-free |  | imports `cascade`, `computed`, `properties` |
 | `shorthandtext_grid` | 253 | `css` | token-free |  | imports `computed`, `properties` |
@@ -333,73 +333,51 @@ A method goes with its type and is not listed. The game uses none.
 | Name | Goes to | Named by |
 |---|---|---|
 | `Agent` | `css` | `css`, `light/internal/devtools/inspector` |
-| `AnimationCancel` | `ember/internal` | `ui` |
-| `AnimationEnd` | `ember/internal` | `ui` |
-| `AnimationIteration` | `ember/internal` | `ui` |
-| `AnimationStart` | `ember/internal` | `ui` |
 | `Author` | `css` | `css`, `light/internal/devtools/inspector` |
-| `Browser` | `css` | `css`, `light/internal/dom`, `ui` |
+| `Browser` | `css` | `css`, `light/internal/dom` |
 | `Declaration` | `ui/style` | `css` |
 | `Declared` | `css` | `css` |
 | `DeclaredLonghands` | `css` | `css` |
 | `DeclaredOf` | `css` | `css` |
-| `Decode` | `css` | `ui`, `ui/internal/reftest` |
-| `DefineProperty` | `css` | `ui` |
-| `FontFaceRanks` | `ember/internal` | `ui` |
+| `Decode` | `css` | `ui/internal/reftest` |
+| `Defining` | `css` | `css`, `ui` |
 | `FontFamily` | `css` | `css` |
-| `From` | `css` | `ui` |
 | `Hint` | `css` | `css`, `light/internal/devtools/inspector` |
-| `Imports` | `css` | `ui` |
 | `Inline` | `css` | `css`, `light/internal/devtools/inspector` |
-| `Inspect` | `css` | `ui` |
-| `Join` | `css` | `ui` |
-| `Load` | `css` | `ui` |
+| `Inspect` | `css` | `css`, `ui` |
 | `Longhand` | `css` | `css` |
 | `LonghandsOf` | `css` | `css` |
 | `Match` | `css` | `css`, `light/internal/devtools/inspector`, `ui` |
 | `MatchedDeclaration` | `css` | `css` |
-| `Media` | `css` | `css`, `ui`, `ui/internal/chrome` |
+| `Media` | `css` | `css`, `ui/internal/chrome` |
 | `MediaQueries` | `css` | `css` |
-| `NewTransitions` | `ember/internal` | `ui` |
 | `Origin` | `css` | `css` |
 | `OwnText` | `css` | `ui/export` |
-| `Parse` | `css` | `css`, `light/internal/dom`, `ui`, `ui/internal/sheettest` |
+| `Parse` | `css` | `css`, `light/internal/dom`, `ui/internal/sheettest` |
 | `ParseInline` | `css` | `css`, `light/internal/dom`, `ui/kit` |
 | `ParseMediaQueries` | `css` | `css` |
-| `ParseOption` | `css` | `css`, `ui` |
-| `ParseRules` | `css` | `ui` |
+| `ParseOption` | `css` | `css` |
 | `ParseSelectors` | `css` | `css`, `light/internal/dom` |
 | `ParseSizes` | `css` | `css` |
-| `Prepare` | `ember/internal` | `ui` |
 | `Property` | `css` | `css`, `ui` |
 | `PropertyDefinition` | `ui/style` | `css`, `ui` |
-| `Refused` | `css` | `ui` |
 | `RefusedText` | `css` | `css` |
 | `RuleText` | `css` | `ui/internal/sheettest`, `ui/kit` |
-| `RuleWritten` | `css` | `ui` |
 | `RulesText` | `css` | `ui/export` |
-| `RunningTransition` | `ember/internal` | `ui` |
 | `ScriptKeyframe` | `css` | `css` |
 | `ScriptTiming` | `css` | `css` |
-| `Scripted` | `ember/internal` | `ui` |
 | `Selector` | `ui/selector` | `css`, `light/internal/dom` |
-| `Sheet` | `ui/style` | `css`, `ui` |
+| `Sheet` | `ui/style` | `css` |
 | `SheetText` | `css` | `ui/export` |
 | `ShorthandOf` | `css` | `css` |
 | `SideShorthands` | `css` | `css` |
 | `SpecifiedOf` | `css` | `css` |
-| `TransformAt` | `css` | `ui` |
-| `TransitionCancel` | `ember/internal` | `ui` |
-| `TransitionEnd` | `ember/internal` | `ui` |
-| `TransitionRun` | `ember/internal` | `ui` |
-| `TransitionStart` | `ember/internal` | `ui` |
-| `Transitions` | `ember/internal` | `ui` |
+| `TransformAt` | `css` | `css`, `ui` |
 | `TypedKeyframes` | `css` | `css` |
 | `TypedTiming` | `css` | `css` |
 | `Warning` | `css` | `css` |
-| `WithImports` | `css` | `ui` |
 
-Named by nobody outside `ui/css`, tests apart: `AnimationEvent`, `AnimationEventKind`, `AtKeyword`, `BadString`, `BadURL`, `CDC`, `CDO`, `Colon`, `Color`, `Comma`, `Component`, `Compute`, `Delim`, `Dim`, `Dimension`, `EOF`, `Element`, `Function`, `Hash`, `Ident`, `Import`, `Inspector`, `Kind`, `LBrace`, `LBracket`, `LParen`, `Number`, `Percentage`, `Pos`, `RBrace`, `RBracket`, `RParen`, `Resolve`, `RuleSource`, `SelectorError`, `Semicolon`, `SheetOf`, `Sizes`, `Specificity`, `Specified`, `String`, `StyledElement`, `Token`, `Tokenize`, `TransitionEvent`, `TransitionEventKind`, `URL`, `Units`, `Whitespace`, `WholeCounterStyles`, `WholeFocus`, `WholeFonts`, `WholeMedia`, `WholeMediaRead`, `WholePreferences`, `WholeProperty`, `WholeScale`, `WholeSheets`, `WholeTitleBar`, `WholeUnsaid`, `WholeViewport`.
+Named by nobody outside `ui/css`, tests apart: `AnimationCancel`, `AnimationEnd`, `AnimationEvent`, `AnimationEventKind`, `AnimationIteration`, `AnimationStart`, `AtKeyword`, `BadString`, `BadURL`, `CDC`, `CDO`, `Colon`, `Color`, `Comma`, `Component`, `Compute`, `DefineProperty`, `Delim`, `Dim`, `Dimension`, `EOF`, `Element`, `FontFaceRanks`, `From`, `Function`, `Hash`, `Ident`, `Import`, `Imports`, `Inspector`, `Join`, `Kind`, `LBrace`, `LBracket`, `LParen`, `Load`, `NewTransitions`, `Number`, `ParseRules`, `Percentage`, `Pos`, `Prepare`, `RBrace`, `RBracket`, `RParen`, `Refused`, `Resolve`, `RuleSource`, `RuleWritten`, `RunningTransition`, `Scripted`, `SelectorError`, `Semicolon`, `SheetOf`, `Sizes`, `Specificity`, `Specified`, `String`, `StyledElement`, `Token`, `Tokenize`, `TransitionCancel`, `TransitionEnd`, `TransitionEvent`, `TransitionEventKind`, `TransitionRun`, `TransitionStart`, `Transitions`, `URL`, `Units`, `Whitespace`, `WholeCounterStyles`, `WholeFocus`, `WholeFonts`, `WholeMedia`, `WholeMediaRead`, `WholePreferences`, `WholeProperty`, `WholeScale`, `WholeSheets`, `WholeTitleBar`, `WholeUnsaid`, `WholeViewport`, `WithImports`.
 
 <!-- end -->
 
@@ -442,8 +420,8 @@ Once the crossings above are gone, these are the files of each home that still n
 
 | Home | Files that go together | Files that go alone |
 |---|---|---|
-| `css` | **158**: align, anchor, anchorarea, anchorprops, anplusb, aspectratio, backgroundposition, bordershape, calcsize, clip, clipmargin, clippath, colorlayers, colors, colourread, computedmath, computedvalue, container, containintrinsic, containment, content, contentdeclared, contrastcolor, cornershape, cornershorthands, counterstyle, crossfade, cssom, cursor, customproperties, customtokens, cycles, declaration, declared, declaredtokens, decoration, deferredcolour, definitions, discretemoving, elementunits, emphasis, expand, families, features, flexwrap, fontface, fontpalette, fontsizeadjust, fontstyle, fontsynthesis, function, gaprules, gradient, gradientmethod, grammar, gridareas, gridlanes, gridtemplatedeclared, hyphenation, imagedeclared, imagefunction, imagetext, import, inheritedcustoms, initialletter, inspect, join, justification, language, languageprop, languageprops, late, laterandom, lateshorthand, latewhole, layerslanguage, layerstext, legacygradient, matched, math, media, motion, movingcolours, nesting, objectviewbox, palettemix, parse, parsescope, positiontry, property, pseudoselector, radius, random, readalign, readborders, readcontent, readdisplay, readelement, reader, readfilter, readimage, readimagerepeat, readimageslice, readlayers, readlength, readnames, readoffsets, readposition, readrest, readscrollbar, readshadow, readshape, readshapecommands, readsnap, readtext, readtimes, readtracks, readtransform, readwhitespace, registeredmove, relativespecified, ruleinsets, rulelists, ruletext, scheme, scrollstate, selector, shapefunc, shapeoutside, sheettext, shorthandtext, shorthandtext_grid, specified_anchor, specified_gridflex, specifiedcolours, specifiedmath, specifiedmix, stylerange, substitute, symbols, systemfonts, taint, textdeclared, textindent, textmoving, texttransform, textwrap, timestext, typedtext, urlmodifiers, urlparam, valuelength, values, variant, vendors, webkitmask, whitespacetrim, words | anchormoving, backgrounddeclared, baselines, borderimage, bordershorthand, boxshadow, calcsizemoving, clipmask, columnwrap, contentvisibility, customvalue, decode, filtertext, flexmoving, fontmoving, fontshorthand, fontstretch, fontvariations, fontweight, gapmoving, imagelanguage, individualtransforms, interactivity, keywords, maskborder, moving, movingborders, movingimages, movingoutline, opticalsizing, origins, outlineshorthand, overlay, properties, refusedtext, scripttext, shapespecified, sizes, sizetext, snap, spacingmoving, specified_align, specified_fonts, specified_gaprules, specified_gridtemplate, textshadow, token, tracksmoving, transformlist, zindexmoving |
-| `ember/internal` |  | agentsheets, engine, sheet |
+| `css` | **158**: align, anchor, anchorarea, anchorprops, anplusb, aspectratio, backgroundposition, bordershape, calcsize, clip, clipmargin, clippath, colorlayers, colors, colourread, computedmath, computedvalue, container, containintrinsic, containment, content, contentdeclared, contrastcolor, cornershape, cornershorthands, counterstyle, crossfade, cssom, cursor, customproperties, customtokens, cycles, declaration, declared, declaredtokens, decoration, deferredcolour, definitions, discretemoving, elementunits, emphasis, expand, families, features, flexwrap, fontface, fontpalette, fontsizeadjust, fontstyle, fontsynthesis, function, gaprules, gradient, gradientmethod, grammar, gridareas, gridlanes, gridtemplatedeclared, hyphenation, imagedeclared, imagefunction, imagetext, import, inheritedcustoms, initialletter, inspect, join, justification, language, languageprop, languageprops, late, laterandom, lateshorthand, latewhole, layerslanguage, layerstext, legacygradient, matched, math, media, motion, movingcolours, nesting, objectviewbox, palettemix, parse, parsescope, positiontry, property, pseudoselector, radius, random, readalign, readborders, readcontent, readdisplay, readelement, reader, readfilter, readimage, readimagerepeat, readimageslice, readlayers, readlength, readnames, readoffsets, readposition, readrest, readscrollbar, readshadow, readshape, readshapecommands, readsnap, readtext, readtimes, readtracks, readtransform, readwhitespace, registeredmove, relativespecified, ruleinsets, rulelists, ruletext, scheme, scrollstate, selector, shapefunc, shapeoutside, sheettext, shorthandtext, shorthandtext_grid, specified_anchor, specified_gridflex, specifiedcolours, specifiedmath, specifiedmix, stylerange, substitute, symbols, systemfonts, taint, textdeclared, textindent, textmoving, texttransform, textwrap, timestext, typedtext, urlmodifiers, urlparam, valuelength, values, variant, vendors, webkitmask, whitespacetrim, words | anchormoving, backgrounddeclared, baselines, borderimage, bordershorthand, boxshadow, calcsizemoving, clipmask, columnwrap, contentvisibility, customvalue, decode, filtertext, flexmoving, fontmoving, fontshorthand, fontstretch, fontvariations, fontweight, gapmoving, imagelanguage, individualtransforms, interactivity, keywords, maskborder, moving, movingborders, movingimages, movingoutline, opticalsizing, origins, outlineshorthand, overlay, properties, refusedtext, scripttext, shapespecified, sheetreader, sizes, sizetext, snap, spacingmoving, specified_align, specified_fonts, specified_gaprules, specified_gridtemplate, textshadow, token, tracksmoving, transformlist, zindexmoving |
+| `ember/internal` |  | engine, sheet |
 | `ui/style` |  |  |
 | `ui/selector` |  |  |
 | `ui/media` |  |  |
