@@ -71,7 +71,7 @@ func (m *measures) unitsAt(a *dom.Node) *values.Units {
 // the element e, or its pseudo-element when self: the content box of the
 // nearest container above it that answers on u's axis, or the viewport's
 // with none laid out. Each container passed is noted as read.
-func (m *measures) containerUnit(e *dom.Node, self bool, u relUnit) float32 {
+func (m *measures) containerUnit(e *dom.Node, self bool, u values.RelUnit) float32 {
 	if u == values.UnitCqmin || u == values.UnitCqmax {
 		w, h := m.containerUnit(e, self, values.UnitCqw), m.containerUnit(e, self, values.UnitCqh)
 		if u == values.UnitCqmin {
