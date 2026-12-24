@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // The readers of the font and text longhands that set several fields: their
@@ -74,10 +75,10 @@ func readLineClamp(v []Component) (computedClamp, bool) {
 }
 
 // readOverflowWrap reads overflow-wrap's word.
-func readOverflowWrap(c Component) (computedWrap, bool) {
-	wrap := computedWrap{
-		breakWord: !isWord(c, kwNormal),
-		anywhere:  isWord(c, "anywhere"),
+func readOverflowWrap(c Component) (values.OverflowWrap, bool) {
+	wrap := values.OverflowWrap{
+		BreakWord: !isWord(c, kwNormal),
+		Anywhere:  isWord(c, "anywhere"),
 	}
 
 	return wrap, true

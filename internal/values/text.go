@@ -10,6 +10,13 @@ type FontStyle struct {
 	Angle   *Dim
 }
 
+// OverflowWrap is overflow-wrap as declared: whether a word too long for its line
+// is cut, and whether that counts in the narrowest width.
+type OverflowWrap struct {
+	BreakWord bool
+	Anywhere  bool
+}
+
 // Indent is text-indent as declared: its length and its keywords.
 type Indent struct {
 	Length   Size

@@ -37,6 +37,8 @@ type sizeUse struct {
 	negative bool
 	// lengthOnly refuses a percentage.
 	lengthOnly bool
+	// none is no maximum.
+	none bool
 }
 
 // sizeUses are the properties of a rule written in Go that take a size.
@@ -47,6 +49,8 @@ var sizeUses = map[string]sizeUse{
 	"height":     {auto: true, sizing: true},
 	"min-width":  {auto: true, sizing: true},
 	"min-height": {auto: true, sizing: true},
+	"max-width":  {none: true, sizing: true},
+	"max-height": {none: true, sizing: true},
 	"flex-basis": {auto: true, sizing: true},
 
 	"font-size": {},
@@ -108,6 +112,8 @@ func (u sizeUse) takes(size specifiedLength) bool {
 		return u.sizing
 	case size.Kind() == computed.Auto:
 		return u.auto
+	case size.Kind() == computed.None:
+		return u.none
 	case size.Keyword():
 		return u.sizing
 	default:
