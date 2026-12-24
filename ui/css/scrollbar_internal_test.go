@@ -7,6 +7,9 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 )
 
+// systemGutter is what a scrollbar no sheet styles keeps of its box.
+const systemGutter = 15
+
 func TestAStyledScrollbarTakesItsPartsAndThicknesses(t *testing.T) {
 	styled, plain, hidden := el(dom.Div, "", "a"), el(dom.Div, "", "b"), el(dom.Div, "", "c")
 	colored, clipped := el(dom.Div, "", "a", "d"), el(dom.Div, "", "a", "e")
@@ -34,7 +37,7 @@ func TestAStyledScrollbarTakesItsPartsAndThicknesses(t *testing.T) {
 	if p.V.Start != nil || p.V.End == nil || p.V.End.Background != color.Hex("#0f0") || p.Corner != nil {
 		t.Errorf("pieces: start %v, end %v; corner %v", p.V.Start, p.V.End, p.Corner)
 	}
-	if pl := styleOf(plain); pl.Scrollbar != nil || pl.ScrollbarWidth != barGutter {
+	if pl := styleOf(plain); pl.Scrollbar != nil || pl.ScrollbarWidth != systemGutter {
 		t.Errorf("a thumb alone styles nothing, as Chrome keeps its own bars: %v, %v", pl.Scrollbar, pl.ScrollbarWidth)
 	}
 	if h := styleOf(hidden); !h.ScrollbarNone || h.ScrollbarWidth != 0 || h.ScrollbarHeight != 0 {
@@ -76,9 +79,9 @@ func TestAStableGutterIsKeptWhereTheBoxClips(t *testing.T) {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
 	Compute(page(auto, hidden, visible), []*Sheet{s})
-	for n, want := range map[*dom.Node]float32{auto: barGutter, hidden: barGutter, visible: 0} {
+	for n, want := range map[*dom.Node]float32{auto: systemGutter, hidden: systemGutter, visible: 0} {
 		if c := styleOf(n); !c.GutterStable || c.ScrollbarWidth != want {
-			t.Errorf("%s: stable %v, gutter %v, want %v", describe(n), c.GutterStable, c.ScrollbarWidth, want)
+			t.Errorf("%s: stable %v, gutter %v, want %v", nameOf(n), c.GutterStable, c.ScrollbarWidth, want)
 		}
 	}
 }
@@ -109,12 +112,12 @@ func TestAColouredScrollbarIsAnOverlayOne(t *testing.T) {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
 	Compute(page(plain, coloured, styled), []*Sheet{s})
-	if c := styleOf(plain); c.ScrollbarOverlay || c.ScrollbarWidth != barGutter {
+	if c := styleOf(plain); c.ScrollbarOverlay || c.ScrollbarWidth != systemGutter {
 		t.Errorf("plain: overlay %v, gutter %v", c.ScrollbarOverlay, c.ScrollbarWidth)
 	}
 	for _, n := range []*dom.Node{coloured, styled} {
 		if c := styleOf(n); !c.ScrollbarOverlay || c.ScrollbarWidth != 0 || c.ScrollbarHeight != 0 || c.Scrollbar != nil {
-			t.Errorf("%s: overlay %v, gutters %v %v, parts %v", describe(n), c.ScrollbarOverlay, c.ScrollbarWidth,
+			t.Errorf("%s: overlay %v, gutters %v %v, parts %v", nameOf(n), c.ScrollbarOverlay, c.ScrollbarWidth,
 				c.ScrollbarHeight, c.Scrollbar != nil)
 		}
 	}
