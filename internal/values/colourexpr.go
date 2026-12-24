@@ -45,7 +45,11 @@ type UnitsFunc func(Dim) Dim
 func (f UnitsFunc) Absolute(d Dim) Dim { return f(d) }
 
 // Plain is a colour that needs nothing of the element.
-type Plain struct{ C Colour }
+type Plain struct {
+	// Name is the CSS name the colour was given by, "" for none.
+	Name string
+	C    Colour
+}
 
 func (p Plain) Eval(Env) Colour { return p.C }
 func (Plain) Fixed() bool       { return true }

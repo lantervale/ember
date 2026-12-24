@@ -288,7 +288,7 @@ func gauges() []rule {
 			style.BackgroundColor(gray),
 		),
 		given(progress.ProgressValue(),
-			style.BackgroundColor(style.RGB(0, 128, 0)),
+			style.BackgroundColor(green),
 		),
 		on(meter.MeterBar(),
 			"background: linear-gradient(to bottom, #ddd, #eee 20%, #ccc 45%, #ccc 55%, #ddd)",

@@ -3,7 +3,6 @@ package css
 import (
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -99,30 +98,9 @@ func TestEveryElementDeclaresWhatTheSheetDoes(t *testing.T) {
 
 				return
 			}
-			assert.Equal(t, coloursOfGo(text), inGo)
+			assert.Equal(t, text, inGo)
 		})
 	}
-}
-
-// coloursOfGo is declared with the colours a rule in Go holds by their value
-// written so.
-func coloursOfGo(declared []Declared) []Declared {
-	inGo := map[string]string{
-		"gray": "rgb(128, 128, 128)",
-	}
-
-	written := slices.Clone(declared)
-	for i, one := range written {
-		words := strings.Split(one.Value, " ")
-		for at, word := range words {
-			if colour, renamed := inGo[word]; renamed {
-				words[at] = colour
-			}
-		}
-		written[i].Value = strings.Join(words, " ")
-	}
-
-	return written
 }
 
 // lookDeclared are what the rules of the default look agent declare for an element
