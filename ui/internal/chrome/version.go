@@ -4,23 +4,18 @@ package chrome
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
-	"os/exec"
-	"path/filepath"
 	"regexp"
 	"runtime"
 	"slices"
 	"strconv"
-	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/lantervale/ember/geom"
+	browser "github.com/lantervale/ember/internal/chrome"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/export"
@@ -137,7 +132,7 @@ func Pinned() (bool, error) {
 	pinnedState.Lock()
 	defer pinnedState.Unlock()
 	if !pinnedState.asked {
-		_, pinnedState.on, pinnedState.err = told(browser())
+		_, pinnedState.on, pinnedState.err = browser.Told(browser.Path())
 		pinnedState.asked = true
 	}
 	return pinnedState.on, pinnedState.err
@@ -148,30 +143,6 @@ var pinnedState struct {
 	sync.Mutex
 	asked, on bool
 	err       error
-}
-
-// pinnedName is what the pinned build says of itself.
-func pinnedName() string { return "Google Chrome for Testing " + strings.TrimSpace(pinned) }
-
-// told is the name and the version the Chrome at exe says it has, and whether it
-// is the pinned build: its --version says so, or, on Windows, where it prints
-// nothing, the folder of its resources beside it is named by the version.
-func told(exe string) (string, bool, error) {
-	v := strings.TrimSpace(pinned)
-	if info, err := os.Stat(filepath.Join(filepath.Dir(exe), v)); err == nil && info.IsDir() {
-		return pinnedName(), true, nil
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, exe, "--version").Output()
-	if err != nil {
-		return "", false, fmt.Errorf("chrome: %s --version: %w", exe, err)
-	}
-
-	name := strings.TrimSpace(string(out))
-	isPinned := strings.Contains(name, "Chrome for Testing ") && slices.Contains(strings.Fields(name), v)
-
-	return name, isPinned, nil
 }
 
 // UnlikePinned skips t on the pinned Chrome for Testing build on systems
@@ -187,6 +158,6 @@ func UnlikePinned(t testing.TB, why string, systems ...string) {
 		t.Fatalf("Chrome's version: %v", err)
 	}
 	if on {
-		t.Skipf("Chrome for Testing %s on %s: %s", strings.TrimSpace(pinned), runtime.GOOS, why)
+		t.Skipf("Chrome for Testing %s on %s: %s", browser.PinnedVersion(), runtime.GOOS, why)
 	}
 }

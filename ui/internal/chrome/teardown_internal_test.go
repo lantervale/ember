@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	browser "github.com/lantervale/ember/internal/chrome"
 	"github.com/lantervale/ember/ui/css"
 )
 
@@ -32,12 +33,8 @@ func TestMain(m *testing.M) {
 // the file mode names, then dies at teardown as Chrome's watchdog makes it
 // on a loaded Mac; mode "broken" fails outright.
 func fakeChromeMain(mode string, args []string) int {
-	if said, ok := strings.CutPrefix(mode, "version:"); ok {
-		fmt.Fprintln(os.Stdout, said)
-		return 0
-	}
 	if slices.Contains(args, "--version") {
-		fmt.Fprintln(os.Stdout, pinnedName())
+		fmt.Fprintln(os.Stdout, browser.PinnedName())
 		return 0
 	}
 	if mode == "broken" {

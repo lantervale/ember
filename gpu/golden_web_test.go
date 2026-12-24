@@ -37,7 +37,7 @@ func TestGoldenInTheBrowser(t *testing.T) {
 	defer srv.Close()
 	b, err := chrome.Launch(1400, 1000, 1)
 	if err != nil {
-		t.Skipf("no Chrome to drive: %v", err)
+		t.Fatalf("no Chrome to drive: %v", err)
 	}
 	defer b.Close()
 	for _, s := range goldenScenes {
