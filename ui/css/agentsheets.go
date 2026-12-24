@@ -32,7 +32,7 @@ var (
 
 //nolint:gochecknoinits // the default look is asked through a plug (decision 0299)
 func init() {
-	defaultLook = agentLook
+	defaultLookPlug = agentLook
 }
 
 // agentLook is the default look of ui/internal/agent.
