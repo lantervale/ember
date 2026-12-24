@@ -3,7 +3,7 @@ package css
 
 import (
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/ui/style"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // ScriptKeyframe is a keyframe of an animation a script gives an element,
@@ -34,11 +34,11 @@ type ScriptTiming struct {
 // TypedKeyframes reads a script's keyframes from their text. An easing or
 // a composite the text does not read, "" among them, leaves the keyframe
 // to the animation's own.
-func TypedKeyframes(given []ScriptKeyframe) []style.Keyframe {
-	frames := make([]style.Keyframe, 0, len(given))
+func TypedKeyframes(given []ScriptKeyframe) []rules.ProgramKeyframe {
+	frames := make([]rules.ProgramKeyframe, 0, len(given))
 	for _, g := range given {
 		decls, _ := ParseInline(g.Declarations)
-		frame := style.Frame(g.Offset, decls...)
+		frame := rules.ProgramKeyframe{Offset: g.Offset, Declarations: decls}
 		if easing, ok := readEasingText(g.Easing); ok {
 			frame = frame.Eased(easing)
 		}
@@ -52,8 +52,8 @@ func TypedKeyframes(given []ScriptKeyframe) []style.Keyframe {
 }
 
 // TypedTiming reads a script's timing from its text.
-func TypedTiming(t ScriptTiming) style.Timing {
-	return style.Timing{
+func TypedTiming(t ScriptTiming) rules.Timing {
+	return rules.Timing{
 		Duration:   t.Duration,
 		Delay:      t.Delay,
 		Iterations: t.Iterations,

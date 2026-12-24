@@ -1,14 +1,14 @@
 package css
 
 import (
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/values"
-	"github.com/lantervale/ember/ui/style"
 )
 
 // drawnRandoms is substituted, what the value v of the property name stands for on
 // el, with each random() given its number: keyed first, where a function of v
 // brought it in, as one is at parse, to written, the name in the declaration.
-func drawnRandoms(el style.Element, name, written string, v, substituted []Component) []Component {
+func drawnRandoms(el rules.Element, name, written string, v, substituted []Component) []Component {
 	if !onlyRandom(v) {
 		substituted = keyRandoms(substituted, written)
 	}
@@ -78,7 +78,7 @@ func keyedArgs(args []Component, prop string, at int, draw func(key string) floa
 
 // drawsFor gives the number of a sharing key the element is part of, nil where el
 // draws none. It is the element's own: a value holding it is shared with no other.
-func drawsFor(el style.Element) func(key string) float64 {
+func drawsFor(el rules.Element) func(key string) float64 {
 	source, draws := el.(values.RandomSource)
 	if !draws {
 		return nil

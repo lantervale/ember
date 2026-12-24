@@ -11,7 +11,7 @@ type lateAsks struct {
 	unshared bool
 }
 
-// Attribute is style.Element's: the element's attribute name as written, else its
+// Attribute is rules.Element's: the element's attribute name as written, else its
 // lowercase one (attributeNamed), false where it has neither. The answer is the
 // element's own: noted as unshared (lateAsks), and the whole style as the
 // element's (perNode), so the style cache holds it for no other element.
@@ -25,7 +25,7 @@ func (x *ctx) Attribute(name string) (string, bool) {
 	return attributeNamed(x.node, name)
 }
 
-// SiblingPlace is style.Element's: the element's place among its parent's
+// SiblingPlace is rules.Element's: the element's place among its parent's
 // elements, from 1, and how many they are (siblings). The answer is the
 // element's own: noted as unshared (lateAsks) and the whole style as the
 // element's (perNode).
@@ -36,7 +36,7 @@ func (x *ctx) SiblingPlace() (int, int) {
 	return siblings(x.node)
 }
 
-// Custom is style.Element's: the custom property name as the element settled on
+// Custom is rules.Element's: the custom property name as the element settled on
 // it, false where it is not set or in a cycle. The map that holds the custom
 // properties is the record of the question: a settled value is shared by the
 // elements whose map it is (settled), and a property set later gives the element
@@ -52,7 +52,7 @@ func (x *ctx) Custom(name string) (any, bool) {
 	return custom, true
 }
 
-// Environment is style.Element's: the environment variable name in pixels, false
+// Environment is rules.Element's: the environment variable name in pixels, false
 // where the environment defines no such name. Its answer is the document's, not the
 // custom properties': noted (lateAsks), so the settled value is kept for no other
 // element.

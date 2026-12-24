@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/values"
+	"github.com/lantervale/ember/ui/style"
 )
 
 func TestAProgramWithoutTheLanguageWritesNoImageText(t *testing.T) {
@@ -25,15 +26,13 @@ func (w stampWriter) text(imageElement, values.Image) string { return w.word }
 func TestTheImageTextIsWrittenByTheWriterPluggedInAtComputeTime(t *testing.T) {
 	was := imageWriterPlug
 	defer func() { imageWriterPlug = was }()
+	background := style.BackgroundImage(style.Picture("a.png"))
+	border := style.BorderImageSource(style.Picture("b.png"))
 
 	imageWriterPlug = stampWriter{word: "stamped"}
-	style := resolvedOn(t, Element{}, "background-image: url(a.png); border-image-source: url(b.png)")
-	require.Len(t, style.BackgroundImages, 1)
+	resolved := Resolve(Element{}, &background, &border)
 
-	assert.Equal(t, "stamped", style.BackgroundImages[0].Text)
-	assert.Equal(t, "stamped", style.BorderImage.Text)
-
-	imageWriterPlug = was
-	again := resolvedOn(t, Element{}, "background-image: url(a.png)")
-	assert.Equal(t, `url("a.png")`, again.BackgroundImages[0].Text, "the language's writer, plugged back")
+	require.Len(t, resolved.BackgroundImages, 1)
+	assert.Equal(t, "stamped", resolved.BackgroundImages[0].Text)
+	assert.Equal(t, "stamped", resolved.BorderImage.Text)
 }

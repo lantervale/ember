@@ -4,6 +4,7 @@ package css
 import (
 	"slices"
 
+	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/counterstyles"
 	"github.com/lantervale/ember/internal/rules"
 )
@@ -43,5 +44,5 @@ func authorStyles(sheets []*Sheet, m Media) *counterstyles.Set {
 }
 
 func counterStyleHolds(s *Sheet, cs rules.SheetCounterStyle, m Media) bool {
-	return !slices.ContainsFunc(cs.Media, func(i int) bool { return !matches(s.Media[i], m) })
+	return !slices.ContainsFunc(cs.Media, func(i int) bool { return !conditions.MatchesMedium(s.Media[i], m) })
 }

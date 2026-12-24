@@ -39,7 +39,7 @@ type Parts struct {
 	// share of the value, by the longhand's name and in its own type; one that
 	// is read on each element is left out.
 	Longhands map[string]any
-	// Late is the value when only an element can settle it (a style.Late of
+	// Late is the value when only an element can settle it (a Late of
 	// the property's own type), nil for one read on every element alike;
 	// Read is then false, as the value is read on each element.
 	Late any
@@ -108,7 +108,7 @@ func (d *Declaration) SpecifiedFor(name string) (any, bool) {
 	return specified, read
 }
 
-// Late is the value when only an element can settle it, a style.Late of the
+// Late is the value when only an element can settle it, a Late of the
 // property's own type behind the interface; nil for any other value.
 func (d *Declaration) Late() any { return d.parts.Late }
 

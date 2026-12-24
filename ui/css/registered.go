@@ -39,7 +39,7 @@ type registrar interface {
 
 // holdsFor says which media query lists hold for m.
 func holdsFor(m conditions.Media) func(*conditions.List) bool {
-	return func(l *conditions.List) bool { return matches(l, m) }
+	return func(l *conditions.List) bool { return conditions.MatchesMedium(l, m) }
 }
 
 //nolint:gochecknoglobals // set once at init by the language, as styletext.Plug

@@ -7,7 +7,6 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
-	"github.com/lantervale/ember/ui/style"
 )
 
 // Scripted is an animation a script runs on an element. Its time is the
@@ -20,7 +19,7 @@ type Scripted struct {
 
 // Animate runs frames on n with timing, after n's CSS animations and the
 // script animations it already runs. It has no effect until Seek.
-func (t *Transitions) Animate(n *dom.Node, frames []style.Keyframe, timing style.Timing) *Scripted {
+func (t *Transitions) Animate(n *dom.Node, frames []rules.ProgramKeyframe, timing rules.Timing) *Scripted {
 	t.touch()
 	run := rules.NewKeyframes("", scriptFrames(frames))
 	an := &animation{
@@ -79,7 +78,7 @@ func (s *Scripted) Remove() {
 // scriptFrames are a script's keyframes as an @keyframes rule's, their
 // own easing and composite as the declarations a keyframe of a rule sets
 // them with.
-func scriptFrames(given []style.Keyframe) []rules.Keyframe {
+func scriptFrames(given []rules.ProgramKeyframe) []rules.Keyframe {
 	frames := make([]rules.Keyframe, 0, len(given))
 	for _, g := range given {
 		decls := slices.Clone(g.Declarations)
