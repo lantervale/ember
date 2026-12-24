@@ -90,7 +90,7 @@ func TestABorderInOneCallIsTheOneOfItsText(t *testing.T) {
 	} {
 		t.Run(text, func(t *testing.T) {
 			t.Parallel()
-			framed := ".item { border-image-source: url(frame.png) }"
+			framed := ".item { border-image: url(frame.png) 30% fill / 2 / 3 round }"
 			before, warns := css.Parse("before.css", framed)
 			require.Empty(t, warns)
 			written, warns := css.Parse("item.css", ".item { "+text+" }")
@@ -100,6 +100,9 @@ func TestABorderInOneCallIsTheOneOfItsText(t *testing.T) {
 
 			assert.Equal(t, boxUnder(t, before, written), boxUnder(t, before, item))
 			assert.NotEqual(t, boxUnder(t, before), boxUnder(t, before, item))
+
+			_, err := css.RuleText(style.Rule(selector.Class("item"), typed))
+			require.NoError(t, err)
 		})
 	}
 }
