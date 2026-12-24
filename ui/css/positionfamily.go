@@ -42,8 +42,8 @@ func mirror(s computed.AreaSpan) computed.AreaSpan {
 	return computed.AreaSpan{From: 2 - s.To, To: 2 - s.From}
 }
 
-// onPage is w with its inline or block axis the physical one f gives it.
-func (w areaWord) onPage(f flow) areaWord {
+// wordOnPage is w with its inline or block axis the physical one f gives it.
+func wordOnPage(w areaWord, f flow) areaWord {
 	switch {
 	case w.axis == inlineArea && !f.mode.Vertical(), w.axis == blockArea && f.mode.Vertical():
 		w.axis = xAxis
@@ -53,10 +53,10 @@ func (w areaWord) onPage(f flow) areaWord {
 	return w
 }
 
-// placed is the span w gives physical axis a, counted from a's start in f
+// spanOn is the span w gives physical axis a, counted from a's start in f
 // when w is logical: the right under rtl or in vertical-rl, the bottom in
 // sideways-lr or under rtl in vertical lines.
-func (w areaWord) placed(a areaAxis, f flow) computed.AreaSpan {
+func spanOn(w areaWord, a areaAxis, f flow) computed.AreaSpan {
 	if !w.logical {
 		return w.span
 	}
@@ -161,7 +161,7 @@ func (x *ctx) resolveOverlay(string) string {
 }
 
 func (x *ctx) resolveArea(s specifiedArea) computed.PositionArea {
-	return s.placed(x.flow)
+	return areaOn(s, x.flow)
 }
 
 // resolveFallbacks places each fallback's area in the element's flow; nil for
@@ -176,17 +176,17 @@ func (x *ctx) resolveFallbacks(tries []specifiedTry) []computed.PositionTry {
 		out[i] = computed.PositionTry{
 			Name:  try.name,
 			Flips: try.flips,
-			Area:  try.area.placed(x.flow),
+			Area:  areaOn(try.area, x.flow),
 		}
 	}
 
 	return out
 }
 
-// placed is the area on an element of flow f: one keyword of an axis alone
+// areaOn is the area s on an element of flow f: one keyword of an axis alone
 // spans the whole other axis, one of either axis stands for both, and two of
 // either axis are the block axis's then the inline axis's.
-func (s specifiedArea) placed(f flow) computed.PositionArea {
+func areaOn(s specifiedArea, f flow) computed.PositionArea {
 	if s.count == 0 {
 		return computed.PositionArea{}
 	}
@@ -194,13 +194,13 @@ func (s specifiedArea) placed(f flow) computed.PositionArea {
 	area := computed.PositionArea{Set: true}
 	set := func(axis areaAxis, w areaWord) {
 		if axis == xAxis {
-			area.X = w.placed(xAxis, f)
+			area.X = spanOn(w, xAxis, f)
 		} else {
-			area.Y = w.placed(yAxis, f)
+			area.Y = spanOn(w, yAxis, f)
 		}
 	}
 
-	first := s.words[0].onPage(f)
+	first := wordOnPage(s.words[0], f)
 	if s.count == 1 {
 		if first.axis == anyAxis {
 			set(xAxis, first)
@@ -209,12 +209,12 @@ func (s specifiedArea) placed(f flow) computed.PositionArea {
 			return area
 		}
 		set(first.axis, first)
-		set(first.axis.across(), areaWord{span: spanAll})
+		set(otherAxis(first.axis), areaWord{span: spanAll})
 
 		return area
 	}
 
-	second := s.words[1].onPage(f)
+	second := wordOnPage(s.words[1], f)
 	switch {
 	case first.axis == anyAxis && second.axis == anyAxis:
 		block := yAxis
@@ -222,13 +222,13 @@ func (s specifiedArea) placed(f flow) computed.PositionArea {
 			block = xAxis
 		}
 		set(block, first)
-		set(block.across(), second)
+		set(otherAxis(block), second)
 	case first.axis == anyAxis:
 		set(second.axis, second)
-		set(second.axis.across(), first)
+		set(otherAxis(second.axis), first)
 	case second.axis == anyAxis:
 		set(first.axis, first)
-		set(first.axis.across(), second)
+		set(otherAxis(first.axis), second)
 	default:
 		set(first.axis, first)
 		set(second.axis, second)
@@ -237,8 +237,8 @@ func (s specifiedArea) placed(f flow) computed.PositionArea {
 	return area
 }
 
-// across is the other of the two physical axes.
-func (a areaAxis) across() areaAxis {
+// otherAxis is the other of the two physical axes.
+func otherAxis(a areaAxis) areaAxis {
 	if a == xAxis {
 		return yAxis
 	}
