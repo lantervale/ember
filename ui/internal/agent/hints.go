@@ -169,9 +169,9 @@ func sized(
 	}
 }
 
-// legacyColour is LegacyColour as a colour of a rule.
+// legacyColour is legacyRGB as a colour of a rule.
 func legacyColour(value string) (style.AnyColor, bool) {
-	colour, given := LegacyColour(value)
+	colour, given := legacyRGB(value)
 	if !given {
 		return style.AnyColor{}, false
 	}
