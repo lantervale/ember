@@ -60,6 +60,7 @@ func userAgent() *Sheet {
 		if len(warns) > 0 {
 			panic(fmt.Sprint("css: the user-agent sheet: ", warns))
 		}
+		s.Hints = defaultHints()
 		agentSheet = s
 	})
 	return agentSheet
@@ -84,6 +85,7 @@ func ownFamilyAgent(browser bool) *Sheet {
 		if len(warns) > 0 {
 			panic(fmt.Sprint("css: the user-agent sheet without its family: ", warns))
 		}
+		s.Hints = defaultHints()
 		ownFamilySheets[i] = s
 	})
 	return ownFamilySheets[i]
@@ -97,6 +99,7 @@ func browserAgent() *Sheet {
 		if len(warns) > 0 {
 			panic(fmt.Sprint("css: the browser's user-agent sheet: ", warns))
 		}
+		s.Hints = defaultHints()
 		browserSheet = s
 	})
 	return browserSheet

@@ -28,6 +28,8 @@ type Transitions struct {
 	// given is the sheets the last Compute had, all the same behind the
 	// default's, kept so a frame like the last allocates nothing.
 	given, all []*rules.Sheet
+	// hintings are what attributes say by the hints of all.
+	hintings []*hinting
 	// defaults are the sheets given at the default's rank (AddDefault).
 	defaults []*rules.Sheet
 	changed  func(n *dom.Node, old, next *computed.Computed)
@@ -344,6 +346,7 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 		agent = browserAgent()
 	}
 	t.all = slices.Concat([]*rules.Sheet{agent}, t.defaults, sheets)
+	t.hintings = hintingsOf(t.all)
 	t.styles, t.stylesOn = nil, counterStylesOn(t.all, t.media)
 	t.off, t.ranks, t.queries = mediaOff(t.all, t.media), layerRanks(t.all), containerQueries(t.all)
 	t.starts = startingRules(t.all)
@@ -393,10 +396,27 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []Warning {
 	if t.styles == nil {
 		t.styles = authorStyles(t.all, t.media)
 	}
-	r := restyler{sheets: t.all, styles: t.styles, changed: t.changed, m: &t.m, pm: &t.pm, over: t.overrides,
-		transit: t.transition, transits: t.Running, afterChange: t.after, computed: &t.computed, overlay: t.overlay,
-		viewport: t.viewport, browser: t.browser, shown: t.shown, env: &t.env, cache: &t.cache, inlines: &t.inlines,
-		vars: &t.vars}
+	r := restyler{
+		sheets:      t.all,
+		hintings:    t.hintings,
+		styles:      t.styles,
+		changed:     t.changed,
+		m:           &t.m,
+		pm:          &t.pm,
+		over:        t.overrides,
+		transit:     t.transition,
+		transits:    t.Running,
+		afterChange: t.after,
+		computed:    &t.computed,
+		overlay:     t.overlay,
+		viewport:    t.viewport,
+		browser:     t.browser,
+		shown:       t.shown,
+		env:         &t.env,
+		cache:       &t.cache,
+		inlines:     &t.inlines,
+		vars:        &t.vars,
+	}
 	if t.cache.open(t.all, t.stale) {
 		t.vars.clear()
 	}
