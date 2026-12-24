@@ -104,9 +104,7 @@ func TestATitleBarWidthFollowsTheWindowsTitleBar(t *testing.T) {
 	}
 
 	assert.Equal(t, 2, *settled, "once a Compute: the second bar takes the first's whole style, as before")
-	for _, e := range tr.vars.subs.entries {
-		assert.False(t, e.isSettled, "an answer of the environment is kept for no other element")
-	}
+	assert.Empty(t, tr.vars.subs.entries, "an answer of the environment is kept for no other element")
 }
 
 // What the environment answers is a number; the reader gets it as the text of

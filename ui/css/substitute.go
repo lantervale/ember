@@ -377,7 +377,7 @@ func (r reader) elementKey(key string) string {
 func (x *ctx) RandomNumber(key string) float64 {
 	x.late.unshared = true
 
-	return randomBase(x.reader().elementKey(key))
+	return randomBase(readerOn(x).elementKey(key))
 }
 
 // sharingKey is the key random()'s arguments share their number by, from

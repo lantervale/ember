@@ -20,14 +20,42 @@ func (x *ctx) valueOf(name string, d *Declaration) ([]Component, bool) {
 	case src.vals != nil:
 		return src.vals, true
 	default:
-		x.reading.inContent = name == kwContent
-		v, ok, _ := x.substituted(d)
-		x.reading.inContent = false
-		if urlTainted(v, false) {
-			return nil, false
-		}
-		return x.reader().elementMath(v, name), ok
+		return x.substituted(name, d)
 	}
+}
+
+// substituted is the value of d, whose own property is name or a shorthand of it,
+// with its functions replaced; an attr() of a name alone stays in content, which
+// says it as a string.
+func (x *ctx) substituted(name string, d *Declaration) ([]Component, bool) {
+	r := readerOn(x)
+	r.inContent = name == kwContent
+	v, ok := r.substituteKeyed(d.WrittenName(), sourceOf(d).value)
+	if !ok || urlTainted(v, false) {
+		return nil, false
+	}
+
+	return r.elementMath(v, name), true
+}
+
+// expandedOf is the shorthand d's value by longhand once its functions are
+// replaced, nil when the value is invalid; kept for the element (expanded).
+func (x *ctx) expandedOf(d *Declaration) map[string][]Component {
+	if long, done := x.expanded[d]; done {
+		return long
+	}
+
+	var long map[string][]Component
+	v, ok := x.substituted(d.Name(), d)
+	if ok {
+		long, _ = expand(d.Name(), items(v))
+	}
+	if x.expanded == nil {
+		x.expanded = expansions{}
+	}
+	x.expanded[d] = long
+
+	return long
 }
 
 // valueInGo is valueOf for a declaration written in Go: the tokens its value is

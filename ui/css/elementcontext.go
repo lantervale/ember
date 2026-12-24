@@ -15,8 +15,8 @@ import (
 type ctx struct {
 	c, parent *computed.Computed
 	em, rem   float32
-	// reading is where the substitution of its declarations stands (reader.go).
-	reading reading
+	// font is what its custom properties said of its font (fontReads).
+	font fontReads
 	// env is what the units of a font and of the viewport are measured
 	// against, and u those of the length being read.
 	env *measures
@@ -163,7 +163,7 @@ func (x *ctx) cascaded(casc cascaded, root bool) {
 // height when one read lh, so that unit is the element's own, as in
 // Chrome.
 func (x *ctx) fontFirst(casc cascaded, root bool) {
-	if !x.reading.fontRead || x.sized {
+	if !x.font.size || x.sized {
 		return
 	}
 	x.c.OwnText()
@@ -179,7 +179,7 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 	saved, savedLine := x.c.Font, x.c.LineHeight
 	x.c.Font = c.Font
 	x.customs(casc)
-	if x.reading.lineRead {
+	if x.font.line {
 		y = *x
 		y.c = c
 		i := orderIndex[propLineHeight]
@@ -188,7 +188,8 @@ func (x *ctx) fontFirst(casc cascaded, root bool) {
 		x.customs(casc)
 	}
 	x.c.Font, x.c.LineHeight = saved, savedLine
-	x.em, x.sized, x.lined, x.reading.fontRead, x.reading.lineRead = x.parent.Font.Size, false, false, false, false
+	x.em, x.sized, x.lined = x.parent.Font.Size, false, false
+	x.font.size, x.font.line = false, false
 	if root {
 		x.rem = initial.Font.Size
 	}

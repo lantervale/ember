@@ -10,8 +10,8 @@ import (
 )
 
 // customsDeclared are the custom properties of an element that declares written
-// over the parent's, worked out with no context: only answers and a reading.
-func customsDeclared(t *testing.T, written string, parent map[string]string) (computed.Customs, *reading) {
+// over the parent's, worked out with no context: only answers.
+func customsDeclared(t *testing.T, written string, parent map[string]string) (computed.Customs, fontReads) {
 	t.Helper()
 
 	declarations, warnings := ParseInline(written)
@@ -34,10 +34,7 @@ func customsDeclared(t *testing.T, written string, parent map[string]string) (co
 		inherited = inherited.With(name, computed.Custom{Value: text})
 	}
 
-	at := &reading{}
-	read := reader{reading: at, on: answered{customs: parent}}
-
-	return read.declaredCustoms(customs, font, inherited), at
+	return declaredCustoms(answered{customs: parent}, customs, font, inherited)
 }
 
 func TestDeclaredCustomsNeedNoContext(t *testing.T) {
@@ -84,28 +81,36 @@ func TestDeclaredCustomsNeedNoContext(t *testing.T) {
 	}
 }
 
-func TestACycleNamesThePropertiesInIt(t *testing.T) {
+func TestACycleTakesWhatReadsItAwayButItsFallback(t *testing.T) {
 	t.Parallel()
 
-	_, at := customsDeclared(t, "--a: var(--b); --b: var(--a); --c: var(--a)", nil)
+	customs, font := customsDeclared(t, "--a: var(--b); --b: var(--a); --c: var(--a); --d: var(--a, 3px)", nil)
 
-	assert.True(t, at.cyclic["--a"])
-	assert.True(t, at.cyclic["--b"])
-	assert.False(t, at.cyclic["--c"], "it reads the cycle and is not in it")
+	for _, name := range []string{"--a", "--b", "--c"} {
+		_, set := customs.Get(name)
+		assert.False(t, set, name)
+	}
+	kept, set := customs.Get("--d")
+	assert.True(t, set, "it reads the cycle and is not in it")
+	assert.Equal(t, "3px", customValueText(kept.Value))
+	assert.Equal(t, fontReads{}, font, "the font is in no cycle")
 }
 
 func TestAnAnimatedCustomIsReadInPlaceOfTheDeclaredOne(t *testing.T) {
 	t.Parallel()
 
-	_, at := customsDeclared(t, "--a: 1px", nil)
-	read := reader{reading: at, on: answered{}}
+	declarations, warnings := ParseInline("--a: 1px; --b: 2px")
+	require.Empty(t, warnings)
+	x := &ctx{c: computed.Blank(), parent: computed.Blank(), env: &measures{}}
+	x.over = []override{
+		{index: -1, custom: "--a", value: "6px"},
+		{index: -1, custom: "--b", unset: true},
+	}
 
-	read.overrideCustom(override{custom: "--a", value: "6px"})
-	moved, set := read.lookup("--a")
+	x.customs(cascaded{custom: []*Declaration{&declarations[0], &declarations[1]}})
+
+	moved, set := customOf(x, "--a").value, customOf(x, "--a").has
 	assert.True(t, set)
 	assert.Equal(t, "6px", join(trim(moved)))
-
-	read.overrideCustom(override{custom: "--a", unset: true})
-	_, set = read.lookup("--a")
-	assert.False(t, set)
+	assert.False(t, customOf(x, "--b").has)
 }

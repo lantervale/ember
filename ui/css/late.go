@@ -374,7 +374,12 @@ func (x *ctx) Custom(name string) (any, bool) {
 
 // customValue is customReader's: what Custom answers, in its own type.
 func (x *ctx) customValue(name string) ([]Component, bool) {
-	return x.reader().lookup(name)
+	custom, set := x.settledCustom(name)
+	if !set {
+		return nil, false
+	}
+
+	return settledTokens(custom), true
 }
 
 // Environment is style.Element's: the environment variable name, as the
@@ -391,33 +396,4 @@ func (x *ctx) Environment(name string) (any, bool) {
 	text := strconv.FormatFloat(float64(pixels), 'f', -1, 32) + "px"
 
 	return parsedVar(text), true
-}
-
-// settled is d's late value settled on the element by settle, and whether it is
-// kept for the elements whose custom properties are the same map, as the
-// substituted values are (subCache). It is the element's own when the cache is
-// off, or when an answer was not the custom properties' (lateAsks.unshared).
-func (x *ctx) settled(
-	settle func(x *ctx, late any) (any, rules.Keyword, bool),
-	d *Declaration,
-	late any,
-) (lateEntry, bool) {
-	key, keyed := x.subKeyOf(d)
-	if keyed {
-		if kept, found := x.varsCache.subs.findSettled(key); found {
-			return kept, true
-		}
-	}
-
-	x.late = lateAsks{}
-	specified, keyword, ok := settle(x, late)
-	shared := keyed && !x.late.unshared
-	x.late = lateAsks{}
-
-	settled := lateEntry{specified: specified, keyword: keyword, ok: ok}
-	if shared {
-		x.varsCache.subs.storeSettled(key, settled)
-	}
-
-	return settled, shared
 }

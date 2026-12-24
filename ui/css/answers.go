@@ -13,11 +13,8 @@ import (
 // What the element answers its reader (answers), besides what it answers a
 // late value (late.go).
 
-// reader is what reads a declaration on x, as x stands now: made for each
-// reading, never kept.
-func (x *ctx) reader() reader {
-	return reader{reading: &x.reading, on: x}
-}
+// alone has the value being settled kept for no other element.
+func (x *ctx) alone() { x.late.unshared = true }
 
 func (x *ctx) settledCustom(name string) (computed.Custom, bool) {
 	return x.c.Customs.Get(name)
