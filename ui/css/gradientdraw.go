@@ -56,7 +56,7 @@ func mixedStops(
 type stopMixer struct {
 	placed  []computed.Stop
 	written []values.Colour
-	sp      space
+	sp      values.Space
 	hue     int
 }
 
@@ -145,12 +145,12 @@ func scalar(at computed.Length) float32 {
 
 // methodSpace is the space a method mixes in, false for none and for
 // sRGB, which the GPU's own blend is.
-func methodSpace(method *values.Interpolation) (space, bool) {
+func methodSpace(method *values.Interpolation) (values.Space, bool) {
 	if method == nil {
 		return 0, false
 	}
 	if sp, ok := predefinedSpaces[method.Space]; ok {
-		return sp, sp != spaceSRGB
+		return sp, sp != values.SRGB
 	}
 	sp, ok := functionSpaces[method.Space]
 	return sp, ok
@@ -222,5 +222,5 @@ func percentLength(p float32) computed.Length {
 func colourOfLinear(c color.Color) values.Colour {
 	encoded := c.SRGB()
 	channels := [3]float64{float64(encoded[0]), float64(encoded[1]), float64(encoded[2])}
-	return values.Colour{Space: spaceSRGB, Ch: channels, Alpha: float64(c.A)}
+	return values.Colour{Space: values.SRGB, Ch: channels, Alpha: float64(c.A)}
 }

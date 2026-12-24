@@ -9,58 +9,45 @@ import (
 	"github.com/lantervale/ember/internal/values"
 )
 
-// The colour maths are values' (decision 0299): a colour in a space, the
-// spaces, their conversions and the mixing; the language names them as it
-// did and reads one out of its text here.
-type (
-	colour = values.Colour
-	space  = values.Space
-)
-
-const (
-	spaceSRGB            = values.SRGB
-	spaceSRGBLinear      = values.SRGBLinear
-	spaceDisplayP3       = values.DisplayP3
-	spaceDisplayP3Linear = values.DisplayP3Linear
-	spaceA98             = values.A98
-	spaceProPhoto        = values.ProPhoto
-	spaceRec2020         = values.Rec2020
-	spaceXYZD50          = values.XYZD50
-	spaceXYZD65          = values.XYZD65
-	spaceLab             = values.Lab
-	spaceLCH             = values.LCH
-	spaceOklab           = values.Oklab
-	spaceOklch           = values.Oklch
-	spaceHSL             = values.HSL
-	spaceHWB             = values.HWB
-)
-
-// rgb() and rgba() write their channels from 0 to 255, where color()'s
-// sRGB is 0 to 1.
-const rgbScale = values.RGBScale
-
 // spaceFunctions are the functions that write a space's colours, "" for
 // color()'s spaces.
 //
 //nolint:gochecknoglobals // lookup table
 var spaceFunctions = [...]string{
-	spaceLab: fnLab, spaceLCH: fnLCH, spaceOklab: fnOklab, spaceOklch: fnOklch, spaceHSL: fnHSL, spaceHWB: fnHWB,
+	values.Lab:   fnLab,
+	values.LCH:   fnLCH,
+	values.Oklab: fnOklab,
+	values.Oklch: fnOklch,
+	values.HSL:   fnHSL,
+	values.HWB:   fnHWB,
 }
 
 //nolint:gochecknoglobals // the colour spaces by name
 var (
 	// predefinedSpaces are color()'s spaces by name, and the spaces color-mix()
 	// interpolates in besides the functions' own.
-	predefinedSpaces = map[string]space{
-		"srgb": spaceSRGB, "srgb-linear": spaceSRGBLinear, "display-p3": spaceDisplayP3,
-		"display-p3-linear": spaceDisplayP3Linear,
-		"a98-rgb":           spaceA98,
-		"prophoto-rgb":      spaceProPhoto, "rec2020": spaceRec2020, "xyz": spaceXYZD65, "xyz-d50": spaceXYZD50,
-		"xyz-d65": spaceXYZD65,
+	predefinedSpaces = map[string]values.Space{
+		"srgb":              values.SRGB,
+		"srgb-linear":       values.SRGBLinear,
+		"display-p3":        values.DisplayP3,
+		"display-p3-linear": values.DisplayP3Linear,
+		"a98-rgb":           values.A98,
+		"prophoto-rgb":      values.ProPhoto,
+		"rec2020":           values.Rec2020,
+		"xyz":               values.XYZD65,
+		"xyz-d50":           values.XYZD50,
+		"xyz-d65":           values.XYZD65,
 	}
-	functionSpaces = map[string]space{
-		fnRGB: spaceSRGB, fnRGBA: spaceSRGB, fnHSL: spaceHSL, fnHSLA: spaceHSL, fnHWB: spaceHWB, fnLab: spaceLab,
-		fnLCH: spaceLCH, fnOklab: spaceOklab, fnOklch: spaceOklch,
+	functionSpaces = map[string]values.Space{
+		fnRGB:   values.SRGB,
+		fnRGBA:  values.SRGB,
+		fnHSL:   values.HSL,
+		fnHSLA:  values.HSL,
+		fnHWB:   values.HWB,
+		fnLab:   values.Lab,
+		fnLCH:   values.LCH,
+		fnOklab: values.Oklab,
+		fnOklch: values.Oklch,
 	}
 )
 
@@ -80,7 +67,7 @@ type colourParser struct {
 	// units works out a channel's math on the element, its font-relative
 	// units known; nil where nothing is known yet, which leaves such a
 	// channel 0 and the colour valid.
-	units elementUnits
+	units values.ElementUnits
 }
 
 // colorIn is parseColor with currentcolor standing for cur inside the
@@ -90,7 +77,7 @@ func colorIn(c Component, cur *Color) (Color, error) {
 }
 
 // colourIn is colorIn with the element's units for a channel's math.
-func colourIn(c Component, cur *Color, units elementUnits) (Color, error) {
+func colourIn(c Component, cur *Color, units values.ElementUnits) (Color, error) {
 	col, err := colourParser{cur: cur, units: units}.read(c)
 	if err != nil {
 		return Color{}, err
@@ -101,16 +88,16 @@ func colourIn(c Component, cur *Color, units elementUnits) (Color, error) {
 // read reads c as a colour, worked out with what p knows of the element.
 // A colour written plain, a name or a hex, is read as it is, with no tree
 // to hold: the tree is for the functions.
-func (p colourParser) read(c Component) (colour, error) {
+func (p colourParser) read(c Component) (values.Colour, error) {
 	if c.Kind != Function {
 		return plainColourOf(c)
 	}
 	x, err := readColour(c, false)
 	if err != nil {
-		return colour{}, err
+		return values.Colour{}, err
 	}
 
-	env := colourEnv{HasCur: p.cur != nil, Units: p.units}
+	env := values.Env{HasCur: p.cur != nil, Units: p.units}
 	if p.cur != nil {
 		env.Cur = *p.cur
 	}
@@ -120,13 +107,13 @@ func (p colourParser) read(c Component) (colour, error) {
 
 // plainColourOf is c, a colour written plain, a name or a hex, in sRGB; a
 // system colour in the light scheme.
-func plainColourOf(c Component) (colour, error) {
+func plainColourOf(c Component) (values.Colour, error) {
 	s, err := plainColor(c)
 	if err != nil {
-		return colour{}, err
+		return values.Colour{}, err
 	}
 
-	return colour{Ch: [3]float64{s.R, s.G, s.B}, Alpha: s.A}, nil
+	return values.Colour{Ch: [3]float64{s.R, s.G, s.B}, Alpha: s.A}, nil
 }
 
 func containsComma(toks []Component) bool {
@@ -149,7 +136,7 @@ func commasBetweenItems(toks []Component) bool {
 
 // mixMethod reads color-mix()'s interpolation method: in, a colour space
 // and, for a polar one, a hue interpolation method.
-func mixMethod(head []Component) (space, int, error) {
+func mixMethod(head []Component) (values.Space, int, error) {
 	if len(head) < 2 || head[1].Kind != Ident {
 		return 0, 0, fmt.Errorf("color-mix(): in takes a colour space")
 	}
@@ -164,7 +151,7 @@ func mixMethod(head []Component) (space, int, error) {
 	if len(head) == 2 {
 		return sp, 0, nil
 	}
-	probe := colour{Space: sp}
+	probe := values.Colour{Space: sp}
 	if len(head) != 4 || probe.Polar() < 0 || !isWord(head[3], "hue") || !isWord(head[2], values.HueMethodNames[:]...) {
 		return 0, 0, fmt.Errorf("color-mix(): %q is no hue interpolation of %s", join(head), name)
 	}
@@ -204,7 +191,7 @@ func mixPercent(c Component) (float64, error) {
 // computed writes c as its space's function does a computed colour: its
 // channels as numbers, none where missing, its alpha only when it is not
 // 1. A space of color() is written in color().
-func computedColourText(c colour) string {
+func computedColourText(c values.Colour) string {
 	parts := make([]string, 0, 5)
 	fn := spaceFunctions[c.Space]
 	if fn == "" {
@@ -253,10 +240,10 @@ func plainNumber(v float64) string {
 // legacyComputed writes a colour of rgb(), hsl() or hwb() as it computes:
 // in color(srgb), keeping an rgb() channel or alpha left none, or in
 // hsl() or hwb() when one of theirs is none, which sRGB cannot say.
-func legacyComputedText(c colour) string {
+func legacyComputedText(c values.Colour) string {
 	missing := c.Missing[0] || c.Missing[1] || c.Missing[2] || c.Missing[3]
-	if !missing || c.Space == spaceSRGB {
-		srgb := c.To(spaceSRGB)
+	if !missing || c.Space == values.SRGB {
+		srgb := c.To(values.SRGB)
 		return computedColourText(srgb)
 	}
 	return ownFunctionText(c)
@@ -275,7 +262,7 @@ func specifiedLegacy(c Component) (string, bool) {
 	switch {
 	case !none:
 		return rgbText(col.SRGB()), true
-	case col.Space == spaceSRGB:
+	case col.Space == values.SRGB:
 		return computedColourText(col), true
 	}
 	return ownFunctionText(col), true
@@ -283,9 +270,9 @@ func specifiedLegacy(c Component) (string, bool) {
 
 // ownFunction writes c in its legacy function, rgb(), hsl() or hwb(),
 // none where a channel is missing.
-func ownFunctionText(c colour) string {
+func ownFunctionText(c values.Colour) string {
 	fn := spaceFunctions[c.Space]
-	if c.Space == spaceSRGB {
+	if c.Space == values.SRGB {
 		fn = fnRGB
 	}
 	parts := make([]string, 0, 5)
@@ -303,12 +290,12 @@ func ownFunctionText(c colour) string {
 
 // legacyChannel writes channel i of a legacy function: rgb()'s 0-255,
 // hsl()'s and hwb()'s hue, then percentages.
-func legacyChannel(sp space, i int, v float64, missing bool) string {
+func legacyChannel(sp values.Space, i int, v float64, missing bool) string {
 	if missing {
 		return kwNone
 	}
-	if sp == spaceSRGB {
-		return computedChannel(v*rgbScale, false)
+	if sp == values.SRGB {
+		return computedChannel(v*values.RGBScale, false)
 	}
 	if i == 0 {
 		return computedChannel(v, false)

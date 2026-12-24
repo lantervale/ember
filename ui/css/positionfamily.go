@@ -4,6 +4,7 @@ package css
 import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // The longhands that place an element by its anchor, and overlay, described:
@@ -15,12 +16,12 @@ func mirror(s computed.AreaSpan) computed.AreaSpan {
 }
 
 // wordOnPage is w with its inline or block axis the physical one f gives it.
-func wordOnPage(w areaWord, f properties.Flow) areaWord {
+func wordOnPage(w values.AreaWord, f properties.Flow) values.AreaWord {
 	switch {
-	case w.Axis == inlineArea && !f.Mode.Vertical(), w.Axis == blockArea && f.Mode.Vertical():
-		w.Axis = xAxis
-	case w.Axis == inlineArea, w.Axis == blockArea:
-		w.Axis = yAxis
+	case w.Axis == values.AreaInlineAxis && !f.Mode.Vertical(), w.Axis == values.AreaBlockAxis && f.Mode.Vertical():
+		w.Axis = values.AreaXAxis
+	case w.Axis == values.AreaInlineAxis, w.Axis == values.AreaBlockAxis:
+		w.Axis = values.AreaYAxis
 	}
 	return w
 }
@@ -28,17 +29,17 @@ func wordOnPage(w areaWord, f properties.Flow) areaWord {
 // spanOn is the span w gives physical axis a, counted from a's start in f
 // when w is logical: the right under rtl or in vertical-rl, the bottom in
 // sideways-lr or under rtl in vertical lines.
-func spanOn(w areaWord, a areaAxis, f properties.Flow) computed.AreaSpan {
+func spanOn(w values.AreaWord, a values.AreaAxis, f properties.Flow) computed.AreaSpan {
 	if !w.Logical {
 		return w.Span
 	}
 	reversed := f.RTL
 	switch {
-	case a == xAxis && f.Mode.Vertical():
+	case a == values.AreaXAxis && f.Mode.Vertical():
 		reversed = f.Mode.BlockFromRight()
-	case a == yAxis && !f.Mode.Vertical():
+	case a == values.AreaYAxis && !f.Mode.Vertical():
 		reversed = false
-	case a == yAxis:
+	case a == values.AreaYAxis:
 		reversed = f.RTL != f.Mode.Upward()
 	}
 	if reversed {
@@ -47,8 +48,8 @@ func spanOn(w areaWord, a areaAxis, f properties.Flow) computed.AreaSpan {
 	return w.Span
 }
 
-func describedPositionArea() describedFlagged[specifiedArea, computed.PositionArea] {
-	return describedFlagged[specifiedArea, computed.PositionArea]{
+func describedPositionArea() describedFlagged[values.Area, computed.PositionArea] {
+	return describedFlagged[values.Area, computed.PositionArea]{
 		resolve: (*ctx).resolveArea,
 		store: func(c *computed.Computed, area computed.PositionArea) {
 			c.Anchoring.Area = area
@@ -60,8 +61,8 @@ func describedPositionArea() describedFlagged[specifiedArea, computed.PositionAr
 	}
 }
 
-func describedTryFallbacks() describedFlagged[[]specifiedTry, []computed.PositionTry] {
-	return describedFlagged[[]specifiedTry, []computed.PositionTry]{
+func describedTryFallbacks() describedFlagged[[]values.Try, []computed.PositionTry] {
+	return describedFlagged[[]values.Try, []computed.PositionTry]{
 		resolve: (*ctx).resolveFallbacks,
 		store: func(c *computed.Computed, fallbacks []computed.PositionTry) {
 			c.Anchoring.Fallbacks = fallbacks
@@ -114,13 +115,13 @@ func (x *ctx) resolveOverlay(string) string {
 	return overlayOf(x.node)
 }
 
-func (x *ctx) resolveArea(s specifiedArea) computed.PositionArea {
+func (x *ctx) resolveArea(s values.Area) computed.PositionArea {
 	return areaOn(s, x.flow)
 }
 
 // resolveFallbacks places each fallback's area in the element's flow; nil for
 // none.
-func (x *ctx) resolveFallbacks(tries []specifiedTry) []computed.PositionTry {
+func (x *ctx) resolveFallbacks(tries []values.Try) []computed.PositionTry {
 	if len(tries) == 0 {
 		return nil
 	}
@@ -140,47 +141,47 @@ func (x *ctx) resolveFallbacks(tries []specifiedTry) []computed.PositionTry {
 // areaOn is the area s on an element of flow f: one keyword of an axis alone
 // spans the whole other axis, one of either axis stands for both, and two of
 // either axis are the block axis's then the inline axis's.
-func areaOn(s specifiedArea, f properties.Flow) computed.PositionArea {
+func areaOn(s values.Area, f properties.Flow) computed.PositionArea {
 	if s.Count == 0 {
 		return computed.PositionArea{}
 	}
 
 	area := computed.PositionArea{Set: true}
-	set := func(axis areaAxis, w areaWord) {
-		if axis == xAxis {
-			area.X = spanOn(w, xAxis, f)
+	set := func(axis values.AreaAxis, w values.AreaWord) {
+		if axis == values.AreaXAxis {
+			area.X = spanOn(w, values.AreaXAxis, f)
 		} else {
-			area.Y = spanOn(w, yAxis, f)
+			area.Y = spanOn(w, values.AreaYAxis, f)
 		}
 	}
 
 	first := wordOnPage(s.Words[0], f)
 	if s.Count == 1 {
-		if first.Axis == anyAxis {
-			set(xAxis, first)
-			set(yAxis, first)
+		if first.Axis == values.AreaAnyAxis {
+			set(values.AreaXAxis, first)
+			set(values.AreaYAxis, first)
 
 			return area
 		}
 		set(first.Axis, first)
-		set(otherAxis(first.Axis), areaWord{Span: computed.SpanAll})
+		set(otherAxis(first.Axis), values.AreaWord{Span: computed.SpanAll})
 
 		return area
 	}
 
 	second := wordOnPage(s.Words[1], f)
 	switch {
-	case first.Axis == anyAxis && second.Axis == anyAxis:
-		block := yAxis
+	case first.Axis == values.AreaAnyAxis && second.Axis == values.AreaAnyAxis:
+		block := values.AreaYAxis
 		if f.Mode.Vertical() {
-			block = xAxis
+			block = values.AreaXAxis
 		}
 		set(block, first)
 		set(otherAxis(block), second)
-	case first.Axis == anyAxis:
+	case first.Axis == values.AreaAnyAxis:
 		set(second.Axis, second)
 		set(otherAxis(second.Axis), first)
-	case second.Axis == anyAxis:
+	case second.Axis == values.AreaAnyAxis:
 		set(first.Axis, first)
 		set(otherAxis(first.Axis), second)
 	default:
@@ -192,12 +193,12 @@ func areaOn(s specifiedArea, f properties.Flow) computed.PositionArea {
 }
 
 // otherAxis is the other of the two physical axes.
-func otherAxis(a areaAxis) areaAxis {
-	if a == xAxis {
-		return yAxis
+func otherAxis(a values.AreaAxis) values.AreaAxis {
+	if a == values.AreaXAxis {
+		return values.AreaYAxis
 	}
 
-	return xAxis
+	return values.AreaXAxis
 }
 
 // anchorProps are the anchor positioning properties' engine rows.

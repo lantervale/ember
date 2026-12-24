@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // A colour declaration reads once, at parse: a colour, currentcolor, auto
@@ -19,21 +20,21 @@ func TestAColourDeclarationReadsOnceAtParse(t *testing.T) {
 
 	for _, c := range []struct {
 		text string
-		kind colourKind
+		kind values.ColourKind
 	}{
-		{"color: red", colourPlain},
-		{"background-color: rgb(from red r g b / 50%)", colourPlain},
-		{"background-color: rgb(from currentcolor r g b / 50%)", colourWritten},
-		{"border-top-color: currentcolor", colourCurrent},
-		{"accent-color: auto", colourAuto},
-		{"caret-color: CurrentColor", colourCurrent},
-		{"outline-color: light-dark(red, blue)", colourWritten},
-		{"text-decoration-color: Canvas", colourWritten},
+		{"color: red", values.ColourPlain},
+		{"background-color: rgb(from red r g b / 50%)", values.ColourPlain},
+		{"background-color: rgb(from currentcolor r g b / 50%)", values.ColourWritten},
+		{"border-top-color: currentcolor", values.ColourCurrent},
+		{"accent-color: auto", values.ColourAuto},
+		{"caret-color: CurrentColor", values.ColourCurrent},
+		{"outline-color: light-dark(red, blue)", values.ColourWritten},
+		{"text-decoration-color: Canvas", values.ColourWritten},
 	} {
 		d := declaration(t, c.text)
 		value, read := d.Specified()
 		require.True(t, read, c.text)
-		specified, ok := value.(specifiedColour)
+		specified, ok := value.(values.ColourValue)
 		require.True(t, ok, c.text)
 		assert.Equal(t, c.kind, specified.Kind, c.text)
 	}

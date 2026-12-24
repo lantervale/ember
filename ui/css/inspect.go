@@ -219,8 +219,8 @@ func mixedColour(c Component) (Component, bool) {
 	if err != nil {
 		return Component{}, false
 	}
-	if col.Space == spaceHSL || col.Space == spaceHWB {
-		col = col.To(spaceSRGB)
+	if col.Space == values.HSL || col.Space == values.HWB {
+		col = col.To(values.SRGB)
 	}
 	mixed := Component{Token: Token{Kind: Ident, Text: computedColourText(col)}}
 	return mixed, true

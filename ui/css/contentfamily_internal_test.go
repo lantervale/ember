@@ -13,24 +13,24 @@ import (
 
 func TestContentIsReadWithNothingOfTheElement(t *testing.T) {
 	t.Parallel()
-	said := func(kind computed.ContentItemKind, text string) specifiedContentPart {
-		return specifiedContentPart{Said: computed.ContentItem{Kind: kind, Text: text}}
+	said := func(kind computed.ContentItemKind, text string) values.ContentPart {
+		return values.ContentPart{Said: computed.ContentItem{Kind: kind, Text: text}}
 	}
 
 	_, ok := readContent(nil)
 	assert.False(t, ok, "a value of no component reads as nothing")
 	normal, ok := readContent(namesValue(t, "content: normal"))
 	assert.True(t, ok)
-	assert.Equal(t, specifiedContent{}, normal)
+	assert.Equal(t, values.Content{}, normal)
 	none, _ := readContent(namesValue(t, "content: none"))
-	assert.Equal(t, specifiedContent{Kind: computed.ContentNone}, none)
+	assert.Equal(t, values.Content{Kind: computed.ContentNone}, none)
 
 	content, ok := readContent(namesValue(t, `content: "a" attr(DATA-X) open-quote counters(c, ".") / "alt"`))
 	assert.True(t, ok)
 	assert.Equal(t, computed.ContentItems, content.Kind)
-	assert.Equal(t, []specifiedContentPart{
+	assert.Equal(t, []values.ContentPart{
 		said(computed.ContentString, "a"),
-		{Kind: contentAttribute, Attribute: "data-x"},
+		{Kind: values.ContentAttribute, Attribute: "data-x"},
 		said(computed.ContentOpenQuote, ""),
 		{Said: computed.ContentItem{Kind: computed.ContentCounters, Name: "c", Text: "."}},
 	}, content.Parts, "the text after the / is left out")
@@ -62,8 +62,8 @@ func TestACounterCountsWhatItsPropertyAddsUntilItIsGivenANumber(t *testing.T) {
 
 	assert.True(t, ok)
 	require.Len(t, counters, 3)
-	assert.Equal(t, specifiedCounter{Name: "c", Value: 1}, counters[0])
-	assert.Equal(t, specifiedCounter{Name: "d", Value: -2}, counters[1])
+	assert.Equal(t, values.Counter{Name: "c", Value: 1}, counters[0])
+	assert.Equal(t, values.Counter{Name: "d", Value: -2}, counters[1])
 	assert.NotNil(t, counters[2].Maths, "a math function waits for the element")
 
 	style := resolvedOn(t, Element{}, "font-size: 5px; counter-increment: c d -2 e calc(1em / 2px)")

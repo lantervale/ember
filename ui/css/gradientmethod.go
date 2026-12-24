@@ -23,7 +23,7 @@ func isRectangularSpace(name string) bool {
 }
 
 func isPolarSpace(name string) bool {
-	return name == spaceFunctions[spaceHSL] || name == spaceFunctions[spaceHWB] || name == fnLCH || name == fnOklch
+	return name == spaceFunctions[values.HSL] || name == spaceFunctions[values.HWB] || name == fnLCH || name == fnOklch
 }
 
 // splitMethod is a gradient's first part without its colour interpolation
@@ -84,7 +84,7 @@ func interpolationText(m *values.Interpolation, legacy bool) string {
 	if m.Hue == "" || m.Hue == shorter {
 		defaultSpace := fnOklab
 		if legacy {
-			defaultSpace = values.SpaceNames[spaceSRGB]
+			defaultSpace = values.SpaceNames[values.SRGB]
 		}
 		if space == defaultSpace {
 			return ""
@@ -112,7 +112,7 @@ func legacyStops(parts [][]Component) bool {
 
 func isLegacyColourFunction(name string) bool {
 	sp, ok := functionSpaces[strings.ToLower(name)]
-	return ok && (sp == spaceSRGB || sp == spaceHSL)
+	return ok && (sp == values.SRGB || sp == values.HSL)
 }
 
 // specifiedImages is background-image or mask-image as the CSSOM

@@ -1,9 +1,13 @@
 package css
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/internal/values"
+)
 
 // readTransforms reads transform's list of functions, or none.
-func readTransforms(v []Component) ([]specifiedTransformOp, bool) {
+func readTransforms(v []Component) ([]values.TransformOp, bool) {
 	if len(v) == 0 {
 		return nil, false
 	}
@@ -11,7 +15,7 @@ func readTransforms(v []Component) ([]specifiedTransformOp, bool) {
 		return nil, true
 	}
 
-	out := make([]specifiedTransformOp, 0, len(v))
+	out := make([]values.TransformOp, 0, len(v))
 	for _, c := range v {
 		out = append(out, readTransformOp(c))
 	}
@@ -21,8 +25,8 @@ func readTransforms(v []Component) ([]specifiedTransformOp, bool) {
 
 // readTransformOp reads one transform function: its arguments without
 // their commas, each as its maths and as the plain number it was written.
-func readTransformOp(c Component) specifiedTransformOp {
-	op := specifiedTransformOp{Name: strings.ToLower(c.Text)}
+func readTransformOp(c Component) values.TransformOp {
+	op := values.TransformOp{Name: strings.ToLower(c.Text)}
 	for _, a := range items(c.Args) {
 		if a.Kind == Comma {
 			continue
@@ -39,15 +43,15 @@ func readTransformOp(c Component) specifiedTransformOp {
 }
 
 // readTranslation reads translate.
-func readTranslation(v []Component) (specifiedTranslation, bool) {
+func readTranslation(v []Component) (values.Translation, bool) {
 	if len(v) == 0 {
-		return specifiedTranslation{}, false
+		return values.Translation{}, false
 	}
 	if isWord(v[0], kwNone) {
-		return specifiedTranslation{None: true}, true
+		return values.Translation{None: true}, true
 	}
 
-	t := specifiedTranslation{Lengths: make([]specifiedLength, 0, len(v))}
+	t := values.Translation{Lengths: make([]specifiedLength, 0, len(v))}
 	for _, c := range v {
 		l, _ := readLength(c)
 		t.Lengths = append(t.Lengths, l)
@@ -57,28 +61,28 @@ func readTranslation(v []Component) (specifiedTranslation, bool) {
 }
 
 // readRotation reads rotate.
-func readRotation(v []Component) (specifiedRotation, bool) {
+func readRotation(v []Component) (values.Rotation, bool) {
 	if len(v) == 0 {
-		return specifiedRotation{}, false
+		return values.Rotation{}, false
 	}
 	if isWord(v[0], kwNone) {
-		return specifiedRotation{None: true}, true
+		return values.Rotation{None: true}, true
 	}
 	deg, axis, _ := rotation(v)
 
-	return specifiedRotation{Deg: readAngle(deg), Axis: axis}, true
+	return values.Rotation{Deg: readAngle(deg), Axis: axis}, true
 }
 
 // readScaling reads scale.
-func readScaling(v []Component) (specifiedScaling, bool) {
+func readScaling(v []Component) (values.Scaling, bool) {
 	if len(v) == 0 {
-		return specifiedScaling{}, false
+		return values.Scaling{}, false
 	}
 	if isWord(v[0], kwNone) {
-		return specifiedScaling{None: true}, true
+		return values.Scaling{None: true}, true
 	}
 
-	s := specifiedScaling{Nums: make([]Dim, 0, len(v))}
+	s := values.Scaling{Nums: make([]Dim, 0, len(v))}
 	for _, c := range v {
 		d, _ := readNumber(c)
 		s.Nums = append(s.Nums, d)
