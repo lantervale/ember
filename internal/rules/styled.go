@@ -7,46 +7,63 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 )
 
-// Styled is the declarations n alone is given typed, in the order they apply.
-// They have the rank of its style attribute; read them, never write them.
-func Styled(n *dom.Node) []*Declaration {
+// Styled is the declarations n alone is given typed, in the order they were
+// written: before the text of its style attribute, then after it. They have the
+// rank of the attribute; read them, never write them.
+func Styled(n *dom.Node) (before, after []*Declaration) {
+	list := styledList(n)
+	at := dom.Data(n).BeforeText
+
+	return list[:at], list[at:]
+}
+
+// SetStyled gives n the settings, each in place of the one n had of its
+// property; the others stay where they are. Written last, they win over the
+// text of the style attribute. Settings n has already written after that text
+// change nothing.
+func SetStyled(n *dom.Node, settings ...Setting) {
+	given := declarationsOf(settings)
+	before, after := Styled(n)
+	if holdsAll(after, given) {
+		return
+	}
+
+	before, after = slices.Clone(before), slices.Clone(after)
+	for _, d := range given {
+		before = without(before, d.WrittenName())
+		after = append(without(after, d.WrittenName()), d)
+	}
+
+	restyle(n, before, after)
+}
+
+// Unstyle takes off n the typed declaration of the property name.
+func Unstyle(n *dom.Node, name string) {
+	before, after := Styled(n)
+	keptBefore := without(slices.Clone(before), name)
+	keptAfter := without(slices.Clone(after), name)
+	if len(keptBefore) == len(before) && len(keptAfter) == len(after) {
+		return
+	}
+
+	restyle(n, keptBefore, keptAfter)
+}
+
+func styledList(n *dom.Node) []*Declaration {
 	list, _ := dom.Data(n).Styled.([]*Declaration)
 
 	return list
 }
 
-// SetStyled gives n the settings, each in place of the one n had of its
-// property; the others stay. Given last, they win over the text of the style
-// attribute. Settings n has already change nothing.
-func SetStyled(n *dom.Node, settings ...Setting) {
-	given := declarationsOf(settings)
-	if !dom.Data(n).TextLast && holdsAll(Styled(n), given) {
+func restyle(n *dom.Node, before, after []*Declaration) {
+	list := slices.Concat(before, after)
+	if len(list) == 0 {
+		n.SetStyled(nil, 0, 0)
+
 		return
 	}
 
-	list := slices.Clone(Styled(n))
-	for _, d := range given {
-		list = append(without(list, d.WrittenName()), d)
-	}
-
-	n.SetStyled(list)
-}
-
-// Unstyle takes off n the typed declaration of the property name.
-func Unstyle(n *dom.Node, name string) {
-	list := Styled(n)
-	kept := without(slices.Clone(list), name)
-	if len(kept) == len(list) {
-		return
-	}
-
-	textLast := dom.Data(n).TextLast
-	if len(kept) == 0 {
-		n.SetStyled(nil)
-	} else {
-		n.SetStyled(kept)
-	}
-	dom.Data(n).TextLast = textLast
+	n.SetStyled(list, len(list), len(before))
 }
 
 func declarationsOf(settings []Setting) []*Declaration {

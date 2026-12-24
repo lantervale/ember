@@ -117,14 +117,14 @@ func TestAURLParamIsWrittenAsChromeWritesIt(t *testing.T) {
 	assert.NotEmpty(t, warns, "an unknown type")
 }
 
-func TestOwnTextWritesTheBlockWrittenLastAfterTheOther(t *testing.T) {
-	left := style.Left(style.Px(90))
-	typed := []*Declaration{&left}
+func TestOwnTextWritesEachDeclarationWhereItWasWritten(t *testing.T) {
+	left, top := style.Left(style.Px(90)), style.Top(style.Px(40))
+	lefts, tops := []*Declaration{&left}, []*Declaration{&top}
 
-	assert.Equal(t, "left: 10px; left: 90px", OwnText("left: 10px;", typed, false))
-	assert.Equal(t, "left: 90px; left: 10px", OwnText("left: 10px", typed, true))
-	assert.Equal(t, "left: 90px", OwnText("", typed, false))
-	assert.Equal(t, "left: 10px", OwnText("left: 10px", nil, true))
+	assert.Equal(t, "left: 10px; left: 90px", OwnText(nil, "left: 10px;", lefts))
+	assert.Equal(t, "left: 90px; left: 10px; top: 40px", OwnText(lefts, "left: 10px", tops))
+	assert.Equal(t, "left: 90px", OwnText(nil, "", lefts))
+	assert.Equal(t, "left: 10px", OwnText(nil, "left: 10px", nil))
 }
 
 func TestADeclarationWrittenInGoIsDeclaredWithItsText(t *testing.T) {

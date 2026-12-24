@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -71,9 +72,10 @@ func (l *live) drag(from, to geom.Vec2) {
 // typedOf is the text of what the element n is given typed for property, "" for
 // nothing.
 func typedOf(n *ui.Node, property string) string {
-	for _, d := range rules.Styled(n) {
+	before, after := rules.Styled(n)
+	for _, d := range slices.Concat(before, after) {
 		if d.Name() == property {
-			text := uicss.OwnText("", []*rules.Declaration{d}, false)
+			text := uicss.OwnText(nil, "", []*rules.Declaration{d})
 
 			return strings.TrimPrefix(text, property+": ")
 		}
@@ -137,6 +139,23 @@ func TestAStyleAttributeThatSaysNothingOfThePlaceLeavesADraggedWindow(t *testing
 
 	assert.InDelta(t, 90, w.Box().X, 0.01)
 	assert.InDelta(t, 90, w.Box().Y, 0.01)
+}
+
+func TestAClickKeepsWhatTheAttributeSaidLast(t *testing.T) {
+	a, bar, _ := win()
+	b, _, _ := win(css.Style("left: 420px"))
+	l := windowDoc(t, a, b)
+	at := bar.Box()
+	l.drag(geom.V2(at.X+100, at.Y+10), geom.V2(at.X+150, at.Y+70))
+
+	css.SetStyle(a, "left: 30px; width: 250px")
+	l.frames(2)
+	l.clickAt(b.Children()[1])
+	l.clickAt(a.Children()[1])
+	l.frames(2)
+
+	assert.InDelta(t, 30, a.Box().X, 0.01, "a click raises the window, no more")
+	assert.InDelta(t, 90, a.Box().Y, 0.01, "where it was dragged")
 }
 
 // The limit of decision 0299: CSSOM has no other way to write one property

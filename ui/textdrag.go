@@ -355,7 +355,9 @@ func smartDelete(r []rune, from, end int) (int, int) {
 	return from, end
 }
 
-// inkOf is the font and the colour st draws text in, as settings.
+// inkOf is the font and the colour st draws text in, as settings. As the font
+// shorthand does, it leaves nothing of the page's: its line height, or how its
+// letters are spread and varied.
 func inkOf(st *computed.Computed) []rules.Setting {
 	font := st.Font
 	slant := style.FontStyleNormal
@@ -368,7 +370,7 @@ func inkOf(st *computed.Computed) []rules.Setting {
 	}
 
 	channels := st.Color.SRGB()
-	ink := style.AnyColor{
+	colour := style.AnyColor{
 		Kind: values.ColourPlain,
 		Plain: values.Colour{
 			Ch:    [3]float64{float64(channels[0]), float64(channels[1]), float64(channels[2])},
@@ -376,11 +378,38 @@ func inkOf(st *computed.Computed) []rules.Setting {
 		},
 	}
 
-	return []rules.Setting{
+	ink := []rules.Setting{
 		style.FontFamily(font.Family),
 		style.FontSize(sizeOf(font.Size)),
 		style.FontWeight(weight),
 		style.FontStyle(slant),
-		style.Color(ink),
+		style.Color(colour),
+	}
+	for _, name := range fontResets() {
+		reset := rules.NewDeclaration(rules.Parts{
+			Name:    name,
+			Keyword: rules.Initial,
+		})
+		ink = append(ink, reset)
+	}
+
+	return ink
+}
+
+// fontResets are the properties the font shorthand puts back to their initial
+// value when it does not name them.
+func fontResets() []string {
+	return []string{
+		computed.PropLineHeight,
+		computed.PropFontStretch,
+		computed.PropCaps,
+		computed.PropLigatures,
+		computed.PropNumeric,
+		computed.PropEastAsian,
+		computed.PropAlternates,
+		computed.PropPosition,
+		computed.PropFeatures,
+		computed.PropKerning,
+		computed.PropOpticalSizing,
 	}
 }

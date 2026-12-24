@@ -297,7 +297,8 @@ func popoverAttrs(d *ui.Document, n *dom.Node, write func(name, value string)) {
 // liveStyle is n's style attribute with what its control shows now: a
 // switch's thumb, a bar's fill, a placeholder's colour.
 func liveStyle(d *ui.Document, n *dom.Node) string {
-	style := css.OwnText(n.Style(), rules.Styled(n), dom.Data(n).TextLast)
+	before, after := rules.Styled(n)
+	style := css.OwnText(before, n.Style(), after)
 	if thumb := switchThumb(d, n); thumb != "" {
 		style = strings.TrimPrefix(strings.TrimSpace(style+"; "+thumb), "; ")
 	}

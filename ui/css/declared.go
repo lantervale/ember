@@ -396,25 +396,28 @@ func cssString(s string) string {
 }
 
 // OwnText is what an element alone declares as the text of one style attribute:
-// its attribute's and its typed declarations, the block written last after the
-// other. A typed value with no text is left out.
-func OwnText(attribute string, typed []*Declaration, textLast bool) string {
-	var blocks []string
-	for _, d := range typed {
+// the typed declarations written before its attribute's text, that text, then
+// the typed ones written after it. A typed value with no text is left out.
+func OwnText(before []*Declaration, attribute string, after []*Declaration) string {
+	blocks := declarationsWritten(before)
+
+	attribute = strings.TrimSuffix(strings.TrimSpace(attribute), ";")
+	if attribute != "" {
+		blocks = append(blocks, attribute)
+	}
+	blocks = append(blocks, declarationsWritten(after)...)
+
+	return strings.Join(blocks, "; ")
+}
+
+func declarationsWritten(list []*Declaration) []string {
+	var texts []string
+	for _, d := range list {
 		text, err := declarationWritten(d)
 		if err == nil {
-			blocks = append(blocks, text)
+			texts = append(texts, text)
 		}
 	}
 
-	attribute = strings.TrimSuffix(strings.TrimSpace(attribute), ";")
-	switch {
-	case attribute == "":
-	case textLast:
-		blocks = append(blocks, attribute)
-	default:
-		blocks = append([]string{attribute}, blocks...)
-	}
-
-	return strings.Join(blocks, "; ")
+	return texts
 }

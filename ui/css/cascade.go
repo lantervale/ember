@@ -533,24 +533,18 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*Sheet, inline []Declaration,
 	return m.out
 }
 
-// appendOwn adds to list the declarations n alone is given, those of its style
-// attribute (text) and the typed ones (rules.Styled), the block written last
-// after the other.
+// appendOwn adds to list the declarations n alone is given, in the order they
+// were written: those of its style attribute (text) among the typed ones
+// (rules.Styled).
 func appendOwn(list []*Declaration, n *dom.Node, text []Declaration) []*Declaration {
-	typed := rules.Styled(n)
-	textLast := dom.Data(n).TextLast
+	before, after := rules.Styled(n)
 
-	if textLast {
-		list = append(list, typed...)
-	}
+	list = append(list, before...)
 	for i := range text {
 		list = append(list, &text[i])
 	}
-	if !textLast {
-		list = append(list, typed...)
-	}
 
-	return list
+	return append(list, after...)
 }
 
 // try keeps, for each rule of s with a selector among es matching e, its
