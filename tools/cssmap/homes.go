@@ -88,7 +88,7 @@ func filesOf() map[cut.Home]string {
 			properties registeredmove outlineshorthand cycles positiontry property sizes customtokens`,
 		// Matching, cascade, resolve and store, animations, value maths.
 		engine: `
-			alignfamily ancestors animations cascade colourfamily compute conditionreader containerstate
+			alignfamily ancestors animations cascade colourfamily compute containerstate
 			controlparts counters counterstyleset described elementfamily firsts fontfacerules generated
 			gradientdraw interpolate keywordfamily lengthfamily linebreak measures mediarules pathdata pathshape
 			plainfamily resolveelement resolvelength rotate3d runningtransitions scripted scrollbar
@@ -101,7 +101,7 @@ func filesOf() map[cut.Home]string {
 			restfamily timesfamily applydeclaration refusedvalue sheetof subcache drawndecorations elementasked
 			elementmeasure imageelement registered customsplug dropcap elementread
 			interpolateshapes interpolatesizes interpolatetext settledshares shapingfeatures
-			styleattribute tryfallbacks typedhints styledelement svgclippath sheet imagewriter`,
+			styleattribute tryfallbacks typedhints styledelement svgclippath sheet imagewriter defaultlook initialstyle`,
 	}
 }
 

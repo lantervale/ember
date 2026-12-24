@@ -111,7 +111,8 @@ func contractTable(s *cut.Study) string {
 }
 
 // contractText is the table of what the language takes of the engine, the
-// contract's names apart from those to move, then the latter by declaring file
+// contract's names apart from those to move and the files the plan does not
+// place, whose names neither row counts, then those to move by declaring file
 // and the contract's names the package does not declare today.
 func contractText(s *cut.Study, contract []string) string {
 	agreed, rest := takenOfEngine(s, contract)
@@ -119,6 +120,8 @@ func contractText(s *cut.Study, contract []string) string {
 	b := table("Names of the engine the language uses", "Names", "Uses", "The most used first")
 	row(b, "The contract of 0301", strconv.Itoa(len(agreed)), strconv.Itoa(sumUses(agreed)), some(namesOf(agreed)))
 	row(b, "**To reach zero before the cut**", strconv.Itoa(len(rest)), strconv.Itoa(sumUses(rest)), some(namesOf(rest)))
+	unplaced := bare(s.Plan.Homeless(s.Package))
+	row(b, "Files homes.go does not place, left out of both rows", strconv.Itoa(len(unplaced)), "", some(unplaced))
 
 	constants, times := constantsOfEngine(s)
 	fmt.Fprintf(b, "\nConstants are left out, as in the crossings table: %d, named %d times.\n", constants, times)
