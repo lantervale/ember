@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui/selector"
+import (
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // menuBarLook draws titles on the dark button colour, the open one hovered.
 func menuBarLook() []rule {
@@ -14,11 +17,11 @@ func menuBarLook() []rule {
 			"background-color: var(--button-color)",
 			"color: var(--light-text)",
 		),
-		on(item,
-			"position: relative",
-			"padding: 2px 8px",
-			"border-radius: 3px",
-			"cursor: default",
+		typed(item,
+			style.Position(style.PositionRelative),
+			style.PaddingXY(style.Px(8), style.Px(2)),
+			style.BorderRadius(style.Px(3)),
+			style.Cursor(style.CursorDefault),
 		),
 		on(item.Hover(),
 			"background-color: var(--hover-color)",
