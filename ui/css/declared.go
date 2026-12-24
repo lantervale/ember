@@ -218,8 +218,8 @@ func identCase(name, text string) string {
 		return text
 	case strings.EqualFold(text, kwNaN):
 		return kwNaN
-	case name == propListStyleType && !predefinedNames()[strings.ToLower(text)] && !strings.EqualFold(text, kwNone):
-		return text
+	case name == propListStyleType:
+		return styleName(text)
 	}
 	return strings.ToLower(text)
 }

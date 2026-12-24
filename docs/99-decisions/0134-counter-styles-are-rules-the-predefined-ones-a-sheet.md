@@ -1,6 +1,6 @@
 # 0134. Counter styles are rules, the predefined ones a sheet of them
 
-- Status: Accepted
+- Status: Superseded by [0299](0299-the-stylesheet-language-becomes-optional.md) for the sheet of predefined styles, which are Go rules; the rest stands
 - Date: 2026-11-23
 - Area: api
 - Owner: engine

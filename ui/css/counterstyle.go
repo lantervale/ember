@@ -1,27 +1,16 @@
 package css
 
 import (
-	_ "embed"
 	"fmt"
 	"maps"
 	"math"
 	"slices"
 	"strings"
-	"sync"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/counterstyles"
 	"github.com/lantervale/ember/internal/rules"
 )
-
-// predefinedStyles are the counter styles CSS Counter Styles predefines,
-// as its own @counter-style rules, read as the user agent's.
-//
-//go:embed counterstyles.css
-var predefinedStyles string
-
-// predefinedSheet is the name of the sheet predefinedStyles is read as.
-const predefinedSheet = "ember:counter-styles"
 
 // fixedStyles are the counter styles no @counter-style may redefine.
 //
@@ -61,7 +50,7 @@ func (p *parser) counterStyle(t Token, in scope) {
 		return
 	}
 	defined := styleName(name[0].Text)
-	if slices.Contains(fixedStyles, defined) && p.sheet.Name != predefinedSheet {
+	if slices.Contains(fixedStyles, defined) {
 		p.warnf(t.Pos, "@counter-style %s: %s can't be redefined; the rule is dropped", defined, defined)
 		p.skipBlock()
 		return
@@ -90,9 +79,6 @@ func (p *parser) counterStyle(t Token, in scope) {
 			continue
 		}
 		v = items(trim(v[1:]))
-		if desc == "system" && p.sheet.Name == predefinedSheet {
-			read = readPredefinedSystem
-		}
 
 		descriptor, err := read(v)
 		if err != nil {
@@ -132,7 +118,7 @@ func writtenCounterStyle(name string, descriptors map[string][]Component) string
 // styleName is a counter style's name as written: those CSS predefines
 // are matched whatever their case.
 func styleName(s string) string {
-	if l := strings.ToLower(s); predefinedNames()[l] || l == kwNone {
+	if l := strings.ToLower(s); counterstyles.IsPredefined(l) || l == kwNone {
 		return l
 	}
 	return s
@@ -157,19 +143,6 @@ func readSystem(v []Component) (counterstyles.Descriptor, error) {
 	}
 
 	return nil, fmt.Errorf("expected cyclic, numeric, alphabetic, symbolic, additive, fixed or extends a name")
-}
-
-// readPredefinedSystem also takes the systems only the predefined styles name.
-func readPredefinedSystem(v []Component) (counterstyles.Descriptor, error) {
-	system, words, internal := internalSystem(v)
-	switch {
-	case !internal:
-		return readSystem(v)
-	case words == nil:
-		return counterstyles.System(system, 0), nil
-	}
-
-	return counterstyles.Longhand(words), nil
 }
 
 func isSymbol(c Component) bool { return c.Kind == String || c.Kind == Ident }
@@ -330,17 +303,6 @@ func bounds(part []Component) ([2]int, bool) {
 	}
 	return r, true
 }
-
-//nolint:gochecknoglobals // the predefined styles' names, read once
-var predefinedNames = sync.OnceValue(func() map[string]bool {
-	names := map[string]bool{}
-	for line := range strings.SplitSeq(predefinedStyles, "\n") {
-		if name, ok := strings.CutPrefix(line, "@counter-style "); ok {
-			names[strings.Fields(name)[0]] = true
-		}
-	}
-	return names
-})
 
 func systemOf(v []Component) (computed.CounterSystem, int) {
 	if len(v) == 0 {

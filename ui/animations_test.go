@@ -89,7 +89,7 @@ func TestAProgramsAnimationShowsWhereItSeeksIt(t *testing.T) {
 		{Offset: 0, Declarations: "opacity: 0; width: 0px"},
 		{Offset: 1, Declarations: "opacity: 1; width: 200px"},
 	}
-	timing := ui.Timing{Duration: 100, Iterations: 1, Fill: "forwards", Easing: "linear"}
+	timing := css.ScriptTiming{Duration: 100, Iterations: 1, Fill: "forwards", Easing: "linear"}
 
 	fade := css.Animate(doc, card, frames, timing)
 	w.RunFrames(1)

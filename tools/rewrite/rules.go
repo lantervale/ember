@@ -85,9 +85,8 @@ func names() []move.Rule {
 				"KeepParsedSheets": "KeepParsedSheets",
 				"KeptSheets":       "KeptSheets",
 
-				// css.Media is the medium, css.Keyframe the one of @keyframes.
-				"Media":    "InMedia",
-				"Keyframe": "ScriptKeyframe",
+				// css.Media is the medium.
+				"Media": "InMedia",
 
 				"Node.SetStyle":                      "SetStyle",
 				"Document.AddSheet":                  "AddSheet",

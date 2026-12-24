@@ -15,11 +15,11 @@ const (
 	legacyChannel = 8
 )
 
-// LegacyColour is a colour attribute's colour, as 0xRRGGBB, by HTML's rules for
+// legacyRGB is a colour attribute's colour, as 0xRRGGBB, by HTML's rules for
 // a legacy colour value: a named colour, #rgb, or else any text read as three
 // runs of hexadecimal digits, what is not one counting 0. It is false for an
 // empty value and for transparent, which say nothing.
-func LegacyColour(value string) (uint32, bool) {
+func legacyRGB(value string) (uint32, bool) {
 	value = strings.Trim(value, htmlSpace)
 	if value == "" || strings.EqualFold(value, "transparent") {
 		return 0, false
