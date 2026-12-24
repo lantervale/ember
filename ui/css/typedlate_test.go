@@ -26,6 +26,8 @@ func TestALateColourOrSizeWrittenInGoIsSettledOnTheElement(t *testing.T) {
 	red := style.RGB(255, 0, 0)
 	wide := style.Px(6)
 	two := values.Num(2)
+	bold := style.WeightBold
+	pre := style.WhiteSpacePre
 	item := selector.Class("item")
 
 	for name, c := range map[string]struct {
@@ -42,6 +44,8 @@ func TestALateColourOrSizeWrittenInGoIsSettledOnTheElement(t *testing.T) {
 		"flex-grow":        {style.FlexGrow(settledTo(two)), style.FlexGrow(2)},
 		"border-width":     {style.BorderWidth(settledTo(wide)), style.BorderWidth(wide)},
 		"border-spacing":   {style.BorderSpacing(settledTo(wide)), style.BorderSpacing(wide)},
+		"font-weight":      {style.FontWeight(settledTo(bold)), style.FontWeight(bold)},
+		"white-space":      {style.WhiteSpace(settledTo(pre)), style.WhiteSpace(pre)},
 		"border-radius":    {style.BorderRadius(settledTo(wide)), style.BorderRadius(wide)},
 	} {
 		t.Run(name, func(t *testing.T) {

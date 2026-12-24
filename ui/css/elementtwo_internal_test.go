@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/values"
 )
 
 func TestTheWholeNumbersAndWordsOfTheElementAreReadThenResolved(t *testing.T) {
@@ -45,8 +46,8 @@ func TestTheWholeNumbersAndWordsOfTheElementAreReadThenResolved(t *testing.T) {
 	assert.Equal(t, "open sesame", x.resolveEmphasis(e), "sesame in vertical text")
 
 	x.c.Dir = computed.RTL
-	word, _ := readWord(component(t, "float: Inline-Start"))
-	assert.Equal(t, computed.FloatRight, x.resolveFloat(word), "inline-start in rtl is the right")
+	side, _ := readSide[values.FloatSide](component(t, "float: Inline-Start"))
+	assert.Equal(t, computed.FloatRight, x.resolveFloat(side), "inline-start in rtl is the right")
 	assert.Equal(t, computed.ClearLeft, x.resolveClear("inline-end"))
 }
 

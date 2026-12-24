@@ -158,12 +158,15 @@ func TextAlign[V TextAlignValue](value V) Declaration {
 	return declare[TextAlignment]("text-align", value)
 }
 
-// Alignment is what AlignItems and JustifyContent take: where items stand in the
-// room there is. A sheet drops one its property does not take, with a warning.
+// Alignment is what AlignItems, JustifyContent, AlignSelf and JustifySelf take:
+// where items stand in the room there is. A sheet drops one its property does not take, with a warning.
 type Alignment = computed.Align
 
 // The alignments.
 const (
+	// AlignAuto is AlignSelf's and JustifySelf's alone: what the container says of
+	// its items.
+	AlignAuto = computed.AlignAuto
 	// AlignNormal leaves the alignment to the layout.
 	AlignNormal    = computed.AlignNormal
 	AlignStretch   = computed.AlignStretch
@@ -172,7 +175,8 @@ const (
 	AlignFlexStart = computed.AlignFlexStart
 	AlignFlexEnd   = computed.AlignFlexEnd
 	AlignCenter    = computed.AlignCenter
-	// AlignBaseline is AlignItems's alone: the items' first lines share theirs.
+	// AlignBaseline has the items' first lines share theirs. JustifyContent does
+	// not take it.
 	AlignBaseline = computed.AlignBaseline
 	// AlignSpaceBetween, AlignSpaceAround and AlignSpaceEvenly are
 	// JustifyContent's alone: the room left is shared between the items.
@@ -197,4 +201,65 @@ func AlignItems[V AlignmentValue](value V) Declaration {
 // lines.
 func JustifyContent[V AlignmentValue](value V) Declaration {
 	return declare[Alignment]("justify-content", value)
+}
+
+// AlignSelf is AlignItems for one item, over what its container says.
+func AlignSelf[V AlignmentValue](value V) Declaration {
+	return declare[Alignment]("align-self", value)
+}
+
+// JustifySelf is where one item of a grid stands across its column.
+func JustifySelf[V AlignmentValue](value V) Declaration {
+	return declare[Alignment]("justify-self", value)
+}
+
+// FlexDirectionKind is what FlexDirection takes: the way the items of a flex
+// container follow one another.
+type FlexDirectionKind = computed.FlexDirection
+
+// The directions of a flex container.
+const (
+	FlexRow           = computed.Row
+	FlexRowReverse    = computed.RowReverse
+	FlexColumn        = computed.Column
+	FlexColumnReverse = computed.ColumnReverse
+)
+
+// FlexDirectionValue is what FlexDirection is given: a FlexDirectionKind, a keyword
+// of the cascade, or a late value.
+type FlexDirectionValue interface {
+	FlexDirectionKind | Keyword | *Late[FlexDirectionKind]
+}
+
+// FlexDirection is the way the items of a flex container follow one another.
+func FlexDirection[V FlexDirectionValue](value V) Declaration {
+	return declare[FlexDirectionKind]("flex-direction", value)
+}
+
+// Fit is what ObjectFit takes: how a picture fills its box.
+type Fit = computed.ObjectFit
+
+// The ways a picture fills its box.
+const (
+	// FitFill stretches the picture to the box.
+	FitFill = computed.FitFill
+	// FitContain scales it to fit inside, its proportions kept.
+	FitContain = computed.FitContain
+	// FitCover scales it to cover the box, its proportions kept, and cuts it there.
+	FitCover = computed.FitCover
+	// FitNone keeps its size.
+	FitNone = computed.FitNone
+	// FitScaleDown is the smaller of FitNone and FitContain.
+	FitScaleDown = computed.FitScaleDown
+)
+
+// ObjectFitValue is what ObjectFit is given: a Fit, a keyword of the cascade, or a
+// late value.
+type ObjectFitValue interface {
+	Fit | Keyword | *Late[Fit]
+}
+
+// ObjectFit is how a picture fills its box.
+func ObjectFit[V ObjectFitValue](value V) Declaration {
+	return declare[Fit]("object-fit", value)
 }
