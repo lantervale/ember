@@ -76,17 +76,25 @@ func flipCustom(a, b any, t float32, _, _ *computed.Computed) (any, bool) {
 	return b, false
 }
 
-// redefine gives the Transitions what the page's scripts registered, the
-// language's list, and styles the whole tree again with the registry it
-// makes, once there are sheets.
-func (t *Transitions) redefine(defined any) {
+// redefine changes what the page's scripts registered, the language's list:
+// define is given the list as it stands and answers the next one, or why it
+// refuses, which changes nothing. The whole tree is styled again with the
+// registry the new list makes, once there are sheets.
+func (t *Transitions) redefine(define func(defined any) (any, error)) error {
+	defined, err := define(t.defined)
+	if err != nil {
+		return err
+	}
+
 	t.touch()
 	t.defined = defined
 	if t.all == nil {
-		return
+		return nil
 	}
 
 	t.env.props = registrarPlug.registry(t.all, t.defined, holdsFor(t.media))
 	t.rekey = true
 	t.restyleWhole(WholeProperty)
+
+	return nil
 }
