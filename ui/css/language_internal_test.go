@@ -87,7 +87,11 @@ func TestAMovingValueIsWrittenByTheLanguage(t *testing.T) {
 	zIndex := func(c *computed.Computed) *int { return &c.ZIndex }
 	counted := described[int, int]{resolve: func(_ *ctx, n int) int { return n }, store: zIndex, how: flips[int]()}
 	read := func(v []Component) (int, bool) { return len(v), true }
-	tens := reads(read).movingAs(func(value any) string { return decimal(float32(value.(int)) * 10) })
+	tens := reads(read).movingAs(func(value any) string {
+		n, _ := value.(int)
+
+		return decimal(float32(n) * 10)
+	})
 	x.c.ZIndex = 3
 	assert.Equal(t, "30", counted.prop(tens).anim.text(x.c), "written as its language says")
 	assert.Nil(t, counted.prop(reads(read)).anim.text, "an int alone says nothing")
