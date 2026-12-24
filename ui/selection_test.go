@@ -660,3 +660,21 @@ func TestADragOverTheTextOfAModalDialogSelectsIt(t *testing.T) {
 
 	assert.Equal(t, "quick", l.doc.Selection().Text)
 }
+
+// The copy's style attribute folds the declarations as the cascade orders
+// them: an !important declaration over a later, more specific normal one,
+// a shorthand of sides back from its sides, custom properties left out of
+// both the rules' and the attribute's.
+func TestTheCopiedStyleFoldsTheCascadesOrderAndLeavesCustomPropertiesOut(t *testing.T) {
+	hot := ui.Span(ui.Class("hot"), ui.Style("--x: 2; margin: 1px 2px"), ui.Text("hot"))
+	p := ui.P(ui.Text("a "), hot, ui.Text(" z"))
+	l := selectableDoc(t, ".hot { color: red !important; --x: 1 } p .hot { color: blue }", p)
+	require.True(t, l.doc.SelectContents(p))
+
+	got := l.doc.SelectionHTML()
+
+	assert.Contains(t, got, `color: red !important;`, "the important declaration over the later normal one")
+	assert.NotContains(t, got, "color: blue")
+	assert.NotContains(t, got, "--x")
+	assert.Contains(t, got, `margin: 1px 2px;`, "the sides folded back")
+}
