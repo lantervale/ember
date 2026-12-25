@@ -231,3 +231,29 @@ type TextTransformValue interface {
 func TextTransform[V TextTransformValue](value V) Declaration {
 	return declare[TextTransformKind]("text-transform", value)
 }
+
+// UserSelectKind is what UserSelect takes: whether a selection takes the text of an
+// element.
+type UserSelectKind = computed.UserSelect
+
+// The ways a selection takes a text.
+const (
+	// UserSelectText lets a selection take the text.
+	UserSelectText = computed.SelectText
+	// UserSelectNone leaves the text out of any selection.
+	UserSelectNone = computed.SelectNone
+	// UserSelectAll takes the element's text whole, or none of it.
+	UserSelectAll = computed.SelectAll
+)
+
+// UserSelectValue is what UserSelect is given: a UserSelectKind, a keyword of the
+// cascade, or a late value.
+type UserSelectValue interface {
+	UserSelectKind | Keyword | *Late[UserSelectKind]
+}
+
+// UserSelect is whether a selection takes the text of an element, which what it
+// holds inherits. Initial is auto, which is UserSelectText where it is set.
+func UserSelect[V UserSelectValue](value V) Declaration {
+	return declare[UserSelectKind]("user-select", value)
+}
