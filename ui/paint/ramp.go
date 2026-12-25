@@ -296,10 +296,45 @@ func hardStops(stops []placed, width int) map[int]color.RGBA {
 // gradient, to the farthest corner) and rampTexelsPerPixel texels a
 // device pixel of px, and its width.
 func (p *painter) rampOf(g *computed.Gradient, line, length, px float32) (*twod.Texture, float32) {
-	width := rampWidth(px * max(p.scale, 1))
-	tex := ramps.ramp(placedStops(g, line), length, width)
+	stops := placedStops(g, line)
+	width := fittingWidth(stops, length, rampWidth(px*max(p.scale, 1)))
+	tex := ramps.ramp(stops, length, width)
 
 	return tex, float32(width)
+}
+
+// fittingWidth is the width a ramp of stops, on a line length long, needs
+// to draw what the fine ramp of two texels a pixel draws: the GPU blends
+// two texels linearly, as the ramp blends two stops, so a ramp whose
+// texels' centres fall on every stop, within half a fine texel, is exact,
+// and two texels draw a gradient of two stops at its ends whatever its
+// length. A hard stop needs the fine ramp: its second row places it
+// between two texels a pixel.
+func fittingWidth(stops []placed, length float32, fine int) int {
+	at := make([]float64, 0, len(stops))
+	for i, s := range stops {
+		if i > 0 && s.at <= stops[i-1].at && s.rgba != stops[i-1].rgba {
+			return fine
+		}
+		at = append(at, float64(min(max(s.at/length, 0), 1)))
+	}
+	for width := 2; width < fine; width++ {
+		texels := float64(width - 1)
+		tolerance := 0.5 * texels / float64(fine-1)
+		fits := true
+		for _, p := range at {
+			x := p * texels
+			if math.Abs(x-math.Round(x)) > tolerance {
+				fits = false
+				break
+			}
+		}
+		if fits {
+			return width
+		}
+	}
+
+	return fine
 }
 
 // cornerReach is how far the farthest corner of area lies from c, in
