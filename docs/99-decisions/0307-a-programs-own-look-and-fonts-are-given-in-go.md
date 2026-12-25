@@ -1,4 +1,4 @@
-# 0306. A program's own look and fonts are given in Go
+# 0307. A program's own look and fonts are given in Go
 
 - Status: Accepted
 - Date: 2026-12-25

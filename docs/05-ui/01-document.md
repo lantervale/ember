@@ -66,7 +66,7 @@ doc := ui.NewDocument(
 )
 ```
 
-What the program's rules leave out stays as the sets have it: this button keeps its corners. See [decision 0306](../99-decisions/0306-a-programs-own-look-and-fonts-are-given-in-go.md).
+What the program's rules leave out stays as the sets have it: this button keeps its corners. See [decision 0307](../99-decisions/0307-a-programs-own-look-and-fonts-are-given-in-go.md).
 
 ### What no file system holds
 
