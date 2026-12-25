@@ -195,6 +195,57 @@ func TestASheetAndGoShareAVariable(t *testing.T) {
 	}
 }
 
+// A value that does not blend flips halfway, and is a value of Go on both sides.
+func TestAVariableThatDoesNotBlendFlips(t *testing.T) {
+	t.Parallel()
+	gap := style.Custom("gap", style.Px(12))
+
+	for name, text := range map[string]string{
+		"an animation": ".outer.moving { animation: flip 1s linear both } " +
+			"@keyframes flip { from { --gap: 60px } to { --gap: 50% } }",
+		"a transition": ".outer { --gap: 60px; transition: --gap 1s linear allow-discrete } " +
+			".outer.moving { --gap: 50% }",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			p := newVariablePage(sheetOf(style.Rule(inner(), style.Width(style.Var(gap)))), css.CSS(text))
+			w := p.frames()
+			w.RunFrames(1)
+			half := p.outer.Box().W / 2
+
+			p.outer.AddClass("moving")
+			w.RunFrames(15)
+			assert.InDelta(t, 60, p.inner.Box().W, 0.01, "before the half")
+			w.RunFrames(30)
+			assert.InDelta(t, half, p.inner.Box().W, 0.01, "after it")
+			w.RunFrames(60)
+			assert.InDelta(t, half, p.inner.Box().W, 0.01, "once done")
+		})
+	}
+}
+
+func TestAStyleQueryReadsAVariable(t *testing.T) {
+	t.Parallel()
+	gap := style.Custom("gap", style.Px(12))
+	tone := style.Custom("tone", style.Hex("#ff0000"))
+	set := sheetOf(style.Rule(outer(), style.Set(gap, style.Px(40)), style.Set(tone, style.Hex("#00ff00"))))
+
+	for query, want := range map[string]float32{
+		"style(--gap: 40px)":            33,
+		"style(--gap: 12px)":            9,
+		"style(--gap > 30px)":           33,
+		"style(--gap)":                  33,
+		"style(--tone: rgb(0, 255, 0))": 33,
+	} {
+		t.Run(query, func(t *testing.T) {
+			t.Parallel()
+			p := newVariablePage(set, css.CSS(".inner { height: 9px } @container "+query+" { .inner { height: 33px } }"))
+
+			assert.InDelta(t, want, p.inner.Box().H, 0.01)
+		})
+	}
+}
+
 // A variable no rule names is learned from the element that names it.
 func TestAVariableOnlyAnElementNamesIsReadInASheetsText(t *testing.T) {
 	t.Parallel()

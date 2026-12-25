@@ -92,7 +92,7 @@ func (r *registration) first() any {
 // kept is text, a computed value of r's property, as the engine keeps it: a variable's
 // in its kind, the very value of like when that has the same text.
 func (r *registration) kept(text string, like ...any) any {
-	if r.variable == nil {
+	if r == nil || r.variable == nil {
 		return text
 	}
 	for _, value := range like {

@@ -17,9 +17,9 @@ func (g *registry) Motion(name string) computed.CustomMove {
 			return r.kept(v), true
 		}
 		if t < 0.5 {
-			return va, false
+			return r.kept(va, a), false
 		}
 
-		return vb, false
+		return r.kept(vb, b), false
 	}
 }
