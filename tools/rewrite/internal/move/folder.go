@@ -29,7 +29,7 @@ func (s *sheet) relocate(kept []spec) (int, error) {
 		kept[i].path = to
 		kept[i].text = strconv.Quote(to)
 		changed++
-		if kept[i].Name != nil {
+		if aliased(kept[i]) {
 			kept[i].text = kept[i].Name.Name + " " + kept[i].text
 			continue
 		}
