@@ -1,0 +1,46 @@
+package ember_test
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// oldHelperFolders are the folders the tests' helpers left for the engine's
+// home (ember#1308): the Chrome comparisons, now internal/uichrome, whose
+// folder keeps the pin of Chrome for Testing and nothing of Go; the sheet
+// helper, now internal/sheettest; the shards, now internal/shard.
+var oldHelperFolders = []string{ //nolint:gochecknoglobals // the guarded list
+	"ui/internal/chrome",
+	"ui/internal/sheettest",
+	"ui/internal/shard",
+}
+
+// TestTheMovedHelpersLeftNoGoFileBehind fails on a Go file added to a folder a
+// helper left, which a pull request from before the move brings back.
+func TestTheMovedHelpersLeftNoGoFileBehind(t *testing.T) {
+	for _, folder := range oldHelperFolders {
+		if left := goFilesUnder(t, folder); len(left) > 0 {
+			t.Errorf("%s holds %v: its package moved to the engine's home", folder, left)
+		}
+	}
+}
+
+// goFilesUnder are the Go files under folder, at any depth, from the module's root.
+func goFilesUnder(t *testing.T, folder string) []string {
+	t.Helper()
+	var files []string
+	err := filepath.WalkDir(folder, func(path string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" {
+			return nil
+		}
+		files = append(files, path)
+
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return files
+}
