@@ -12,8 +12,10 @@ A rule written in Go (decision 0299) cannot say `var()` or `calc()`. The kit's l
 ## Decision
 
 - **A variable is declared once, with its first value, which gives its kind:** `var Accent = style.Custom("accent-color", style.Hex("#ffce76"))`. `style.Var(Accent)` reads it, `style.Set(Accent, style.Hex("#ff9a3c"))` sets it in a rule or in `ui.Styled`. A value of another kind does not compile. Where nothing sets it, it is its first value.
+- **`style.Set` takes a value of the kind and nothing else:** `func Set[T any](v *Variable[T], value T) Declaration`. A variable set from another, `style.Set(Accent, style.Var(Other))`, does not compile, so typed variables cannot form a cycle; nor does a keyword of the cascade. It can be opened later, not closed.
+- **An `em` or `style.CurrentColor` in a variable is the reader's**, as in a custom property no `@property` registers, whether Go or a sheet set it. An exported page says the same.
 - **It is the custom property `--accent-color`**, inherited and overridden as one. `var(--accent-color)` in a sheet reads what Go set.
-- **A sheet may set it too, and its text is read as the variable's kind.** Text of another kind leaves the inherited value, as `@property` does. For that a Document learns its variables from the rules it is given.
+- **A sheet may set it too, and its text is read as the variable's kind.** Text of another kind leaves the inherited value, as `@property` does; that is all it takes of `@property`. For that a Document learns its variables from the rules it is given.
 - **The engine sets a typed variable itself**, without the language. An element keeps a pointer to the declaration, never the value: the maps of two elements are compared, and Go panics on comparing a value that holds a slice, such as a list of shadows.
 - **`style.Var` is a late value**, settled and shared as `var()` is today. Nothing else of the cascade changes.
 - **A value made of a variable is a function of it:** `style.VarInto(Accent, func(c style.AnyColor) []style.Shadow { … })`. Three of the kit's rules need it, two shadows in a variable's colour and a grid column as wide as one. It also gives a sum with a variable in it.
