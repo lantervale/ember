@@ -5,7 +5,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -34,7 +33,7 @@ func TestTextIsShapedWithTheFeaturesItsPropertiesAskFor(t *testing.T) {
 	} {
 		d := dom.NewElement(dom.Div)
 		d.SetAttr("style", c.decls)
-		cascade.Compute(page(d), nil)
+		Compute(page(d), nil)
 		assert.Equal(t, c.want, styleOf(d).Font.Features, c.decls)
 	}
 }

@@ -3,7 +3,6 @@ package css //nolint:testpackage // reads the restyle count
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -55,7 +54,7 @@ func TestAChildAddedRestylesWhatSiblingCombinatorsCanReachAndStylesAsWhole(t *te
 	} {
 		sheets := []*Sheet{sheet(t, c.src)}
 		root, list := rowsPage(rows)
-		tr := cascade.NewTransitions()
+		tr := NewTransitions()
 		tr.Compute(root, sheets)
 		was := tr.Restyled()
 		insertAt(list, newRow("row mark"), c.at)
@@ -65,7 +64,7 @@ func TestAChildAddedRestylesWhatSiblingCombinatorsCanReachAndStylesAsWhole(t *te
 		}
 		whole, wholeList := rowsPage(rows)
 		insertAt(wholeList, newRow("row mark"), c.at)
-		cascade.NewTransitions().Compute(whole, sheets)
+		NewTransitions().Compute(whole, sheets)
 		sameStyles(t, root, whole)
 	}
 }
@@ -73,12 +72,12 @@ func TestAChildAddedRestylesWhatSiblingCombinatorsCanReachAndStylesAsWhole(t *te
 func TestAChildRemovedLeavingOneAloneRestylesIt(t *testing.T) {
 	sheets := []*Sheet{sheet(t, ".row:only-child .item { color: #f00 }")}
 	root, rows := rowsPage(2)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	rows.Remove(rows.Children()[1])
 	tr.Compute(root, sheets)
 	whole, _ := rowsPage(1)
-	cascade.NewTransitions().Compute(whole, sheets)
+	NewTransitions().Compute(whole, sheets)
 	sameStyles(t, root, whole)
 }
 
@@ -87,11 +86,11 @@ func TestAChildRemovedRestylesWhatFollowsIt(t *testing.T) {
 	root, rows := rowsPage(10)
 	mark := newRow("row mark")
 	insertAt(rows, mark, 4)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	rows.Remove(mark)
 	tr.Compute(root, sheets)
 	whole, _ := rowsPage(10)
-	cascade.NewTransitions().Compute(whole, sheets)
+	NewTransitions().Compute(whole, sheets)
 	sameStyles(t, root, whole)
 }

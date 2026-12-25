@@ -56,7 +56,7 @@ const varsEntryBytes = 40
 // reads what the tree keeps.
 func measureRetained(tb testing.TB, root *dom.Node, sheets []*Sheet) retainedMeasure {
 	tb.Helper()
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.BrowserSheets()
 	tr.ScrollingViewport()
 	tr.SetMedia(Media{Width: 1280, Height: 800, Resolution: 1})

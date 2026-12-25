@@ -124,7 +124,7 @@ clip: rect(1em 2em 3em 4em); object-view-box: inset(1em); border-shape: inset(1e
 	}
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)

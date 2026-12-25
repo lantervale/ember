@@ -5,7 +5,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -14,7 +13,7 @@ func imageOf(t *testing.T, src string) computed.Image {
 	t.Helper()
 	d := el(dom.Div, "d")
 	d.SetAttr("style", "background-image: "+src)
-	cascade.Compute(page(d), nil)
+	Compute(page(d), nil)
 	return styleOf(d).BackgroundLayer(0).Image
 }
 
@@ -65,7 +64,7 @@ func TestACrossFadeWithoutAPictureIsNoImage(t *testing.T) {
 func TestACrossFadeColourComputesWithCurrentcolorAndItsMix(t *testing.T) {
 	d := el(dom.Div, "d")
 	d.SetAttr("style", "color: red; background-image: cross-fade(30% color-mix(in srgb, currentcolor, blue), white)")
-	cascade.Compute(page(d), nil)
+	Compute(page(d), nil)
 
 	img := styleOf(d).BackgroundLayer(0).Image
 
@@ -95,7 +94,7 @@ func TestACrossFadeIsItsOwnAddressAndReadsBack(t *testing.T) {
 func TestAListMarkerAndABorderImageTakeACrossFade(t *testing.T) {
 	d := el(dom.Div, "d")
 	d.SetAttr("style", "list-style-image: cross-fade(red, blue); border-image-source: cross-fade(50% url(a.png), white)")
-	cascade.Compute(page(d), nil)
+	Compute(page(d), nil)
 
 	s := styleOf(d)
 

@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -15,7 +14,7 @@ func TestWordSpacingIsALengthAPercentageOrNormal(t *testing.T) {
 	for _, id := range ids {
 		kids = append(kids, el(dom.P, id))
 	}
-	cascade.Compute(page(kids...), []*Sheet{sheet(t, `
+	Compute(page(kids...), []*Sheet{sheet(t, `
 html { font-size: 10px; }
 body { word-spacing: 7px; }
 p { font-size: 20px; }
@@ -42,7 +41,7 @@ p { font-size: 20px; }
 func TestWordSpacingIsInheritedAsItsLengthAndItsPercentage(t *testing.T) {
 	em, pct, reset := el(dom.Span, "em"), el(dom.Span, "pct"), el(dom.Span, "reset")
 	outer := with(el(dom.Div, "out"), em, with(el(dom.Div, "half"), pct), reset)
-	cascade.Compute(page(outer), []*Sheet{sheet(t, `
+	Compute(page(outer), []*Sheet{sheet(t, `
 #out { font-size: 10px; word-spacing: 2em; }
 #half { word-spacing: 50%; }
 span { font-size: 40px; }
@@ -61,7 +60,7 @@ span { font-size: 40px; }
 
 func TestLetterSpacingTakesAPercentageOfEachInheritorsFontSize(t *testing.T) {
 	pct, sum := el(dom.Span, "pct"), el(dom.Span, "sum")
-	cascade.Compute(page(with(el(dom.Div, "out"), pct, sum)), []*Sheet{sheet(t, `
+	Compute(page(with(el(dom.Div, "out"), pct, sum)), []*Sheet{sheet(t, `
 #out { font-size: 10px; letter-spacing: 10%; }
 span { font-size: 40px; }
 #sum { letter-spacing: calc(5% + 1px); }
@@ -84,7 +83,7 @@ func TestWordSpacingRefusesWhatIsNoLength(t *testing.T) {
 
 func TestAMarkerTakesWordSpacing(t *testing.T) {
 	li := el(dom.Li, "li")
-	warns := cascade.Compute(page(with(el(dom.Ol, ""), li)), []*Sheet{sheet(t, `li::marker { word-spacing: 4px; }`)})
+	warns := Compute(page(with(el(dom.Ol, ""), li)), []*Sheet{sheet(t, `li::marker { word-spacing: 4px; }`)})
 	if len(warns) > 0 {
 		t.Fatal(warnings(warns))
 	}
@@ -99,7 +98,7 @@ func TestControlsTakeThePagesWordSpacingAsItsLetterSpacing(t *testing.T) {
 	}
 	in := el(dom.Input, "in")
 	sheets := []*Sheet{sheet(t, Default()), sheet(t, `body { word-spacing: 6px; }`)}
-	cascade.Compute(page(in), sheets)
+	Compute(page(in), sheets)
 	if got := styleOf(in).WordSpacing; got != (computed.Spacing{Px: 6}) {
 		t.Errorf("input: %+v", got)
 	}

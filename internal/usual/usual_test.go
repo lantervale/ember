@@ -20,7 +20,7 @@ func TestADocumentHasTheUsualLookAndItsOptions(t *testing.T) {
 	d.Layout(geom.V2(200, 100))
 
 	require.Empty(t, d.Warnings())
-	assert.NotEmpty(t, d.DefaultSheets(), "the sets are the Document's own, not the fallback")
+	assert.NotEmpty(t, d.DefaultSheets(), "the look is given by sets")
 	bounds, laid := d.BoxOf(box)
 	require.True(t, laid)
 	assert.Positive(t, bounds.W, "a div is a block")

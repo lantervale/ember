@@ -26,7 +26,7 @@ func itemUnder(t *testing.T, sheet *css.Sheet) computed.Length {
 
 	agent, warns := css.Parse("agent.css", "#parent { width: 300px }")
 	require.Empty(t, warns)
-	cascade.Compute(parent, []*css.Sheet{agent, sheet})
+	css.Compute(parent, []*css.Sheet{agent, sheet})
 
 	return dom.Data(item).Style.Size.Width
 }
@@ -115,7 +115,7 @@ func dialogUnder(sheet *css.Sheet) computed.Length {
 	root := dom.NewElement(dom.Div)
 	dialog := dom.NewElement(dom.Dialog)
 	root.Append(dialog)
-	cascade.Compute(root, []*css.Sheet{sheet})
+	css.Compute(root, []*css.Sheet{sheet})
 
 	return dom.Data(dialog).Style.Size.Width
 }
@@ -158,7 +158,7 @@ func selectUnder(t *testing.T, author string, given ...style.Ruleset) float32 {
 	require.Empty(t, warns)
 	own, warns := css.Parse("author.css", author, css.Browser())
 	require.Empty(t, warns)
-	cascade.Compute(root, []*css.Sheet{typed, own})
+	css.Compute(root, []*css.Sheet{typed, own})
 
 	return dom.Data(control).Style.Size.Width.Px
 }

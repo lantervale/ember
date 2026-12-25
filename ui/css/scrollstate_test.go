@@ -3,7 +3,6 @@ package css //nolint:testpackage // answers the containers through the unexporte
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/media"
 )
@@ -31,7 +30,7 @@ p { width: 1px; }
 @container scroll-state(stuck) { .ni { width: 19px; } }
 @container scroll-state(stuck: none) { .nj { width: 20px; } }
 `)}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 800, Height: 600})
 	tr.Compute(root, sheets)
 	check := func(want []float32) {

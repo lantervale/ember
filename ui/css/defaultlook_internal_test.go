@@ -55,7 +55,7 @@ func TestOnlyADefaultSheetsRuleIsTheAgents(t *testing.T) {
 	root.Append(target)
 	red := style.Rule(selector.Tag("p"), style.Color(style.Hex("#f00")))
 	sheet, _ := cascade.SheetOf("page", red)
-	tr := &cascade.Transitions{}
+	tr := NewTransitions()
 	tr.Compute(root, []*rules.Sheet{sheet})
 
 	var agents, authors int

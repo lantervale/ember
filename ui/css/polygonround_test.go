@@ -3,7 +3,6 @@ package css //nolint:testpackage // tests the unexported interpolation
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -12,7 +11,7 @@ func polygonOf(t *testing.T, value string) (computed.ClipPath, bool) {
 	t.Helper()
 	d := el(dom.Div, "d")
 	d.SetAttr("style", "clip-path: "+value)
-	cascade.Compute(page(d), nil)
+	Compute(page(d), nil)
 	c := styleOf(d).ClipPath
 	return c, c.Shape == computed.ShapePolygon
 }

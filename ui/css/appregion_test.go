@@ -3,7 +3,6 @@ package css //nolint:testpackage // uses the package's unexported test helpers (
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -15,7 +14,7 @@ func TestAppRegionDragHoldsWhatIsInItUntilNoDragTakesItBack(t *testing.T) {
 	bar.Append(inner, back)
 	plain := el(dom.Div, "plain")
 	root := page(bar, plain)
-	cascade.Compute(root, []*Sheet{sheet(t, `#bar { app-region: drag } #back { app-region: no-drag }`)})
+	Compute(root, []*Sheet{sheet(t, `#bar { app-region: drag } #back { app-region: no-drag }`)})
 	if styleOf(bar).AppRegion != computed.AppRegionDrag || styleOf(inner).AppRegion != computed.AppRegionDrag {
 		t.Error("drag, and what is in it with it")
 	}

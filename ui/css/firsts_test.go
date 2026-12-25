@@ -3,7 +3,6 @@ package css //nolint:testpackage // reads the first letters' nodes off dom
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -22,7 +21,7 @@ func TestAFirstLetterIsFoundWhereChromeLooksForIt(t *testing.T) {
 	picture := with(el(dom.P, "", "a"), el(dom.Img, ""), txt("after"))
 	root := page(inline, before, nested, floated, picture)
 	s := sheet(t, `.a::first-letter { color: #f00; } .told::before { content: "Once "; } .float { float: left; }`)
-	cascade.Compute(root, []*Sheet{s})
+	Compute(root, []*Sheet{s})
 	for n, want := range map[*dom.Node]string{inline: "B in Bold", before: "O in Once ", nested: "i in inner",
 		floated: "m in main", picture: ""} {
 		if got := letterOf(n); got != want {
@@ -33,7 +32,7 @@ func TestAFirstLetterIsFoundWhereChromeLooksForIt(t *testing.T) {
 	if dom.Data(text).Letter == nil || dom.Data(text).LetterEnd != 1 {
 		t.Fatalf("the text knows its letter is taken: %v %d", dom.Data(text).Letter, dom.Data(text).LetterEnd)
 	}
-	cascade.Compute(root, []*Sheet{sheet(t, `p { color: #00f; }`)})
+	Compute(root, []*Sheet{sheet(t, `p { color: #00f; }`)})
 	if dom.Data(inline).FirstLetter != nil || dom.Data(text).Letter != nil {
 		t.Error("with no rule left, the first letter goes and gives its text back")
 	}
@@ -45,7 +44,7 @@ func TestAFirstLineStylesTheInlineElementsOnIt(t *testing.T) {
 	inner := with(el(dom.P, ""), txt("inner"))
 	div := with(el(dom.Div, "", "outer"), inner)
 	root := page(p, div)
-	cascade.Compute(root, []*Sheet{sheet(t, `
+	Compute(root, []*Sheet{sheet(t, `
 p::first-line { font-size: 20px; color: #f00; }
 .half { font-size: 0.5em; }
 .outer::first-line { font-size: 30px; background-color: #0f0; }`)})
@@ -69,7 +68,7 @@ p::first-line { font-size: 20px; color: #f00; }
 func TestAFirstLetterKeepsTheSpacesWhiteSpaceKeeps(t *testing.T) {
 	pre := with(el(dom.P, "", "pre"), txt("  Hello"))
 	normal := with(el(dom.P, ""), txt("  Hello"))
-	cascade.Compute(page(pre, normal), []*Sheet{sheet(t, `p::first-letter { color: #f00; } .pre { white-space: pre; }`)})
+	Compute(page(pre, normal), []*Sheet{sheet(t, `p::first-letter { color: #f00; } .pre { white-space: pre; }`)})
 	for n, want := range map[*dom.Node]string{pre: "  H", normal: "H"} {
 		if got := dom.Data(n).FirstLetter.Text(); got != want {
 			t.Errorf("%s: %q, want %q", nameOf(n), got, want)
@@ -79,7 +78,7 @@ func TestAFirstLetterKeepsTheSpacesWhiteSpaceKeeps(t *testing.T) {
 
 func TestAFirstLetterIsTakenFromTheTextAsShown(t *testing.T) {
 	p := with(el(dom.P, ""), txt("hello"))
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.ShowText(func(*dom.Node) string { return "«Ça va»" })
 	tr.Compute(page(p), []*Sheet{sheet(t, `p::first-letter { color: #f00; }`)})
 	if got := dom.Data(p).FirstLetter.Text(); got != "«Ç" {

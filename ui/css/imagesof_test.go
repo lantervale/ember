@@ -22,7 +22,7 @@ func styleUnder(t *testing.T, sheet *css.Sheet) *computed.Computed {
 	item.AddClass("item")
 	parent.Append(item)
 
-	cascade.Compute(parent, []*css.Sheet{sheet})
+	css.Compute(parent, []*css.Sheet{sheet})
 
 	return dom.Data(item).Style
 }

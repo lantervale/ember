@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -41,7 +40,7 @@ func TestAComputedMathFunctionIsWrittenAsChromeSimplifiesIt(t *testing.T) {
 		name, _, _ := strings.Cut(c.declaration, ":")
 		sh := sheet(t, "p { "+c.declaration+" }")
 		p := el(dom.P, "p")
-		tr := cascade.NewTransitions()
+		tr := NewTransitions()
 		tr.Compute(page(p), []*Sheet{sh})
 
 		got, has := Inspect(tr.Element(p)).ComputedValue(name)

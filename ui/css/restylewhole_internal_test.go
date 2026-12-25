@@ -16,7 +16,7 @@ func TestAWholeRestyleIsNamedByItsCause(t *testing.T) {
 	p := el(dom.P, "p")
 	root := page(p)
 	sheets := []*Sheet{sheet(t, `@media (min-width: 500px) { * { position: relative } }`)}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, sheets)
 	if wholes := tr.WholeRestyles(); wholes != nil {

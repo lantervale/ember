@@ -3,7 +3,6 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -32,7 +31,7 @@ func TestOffsetPropertiesAreWrittenAsChromeWritesThem(t *testing.T) {
 	} {
 		d := el(dom.Div, "d")
 		d.SetAttr("style", "font-size: 10px; "+tc.property+": "+tc.in)
-		if warns := cascade.Compute(page(d), nil); len(warns) > 0 {
+		if warns := Compute(page(d), nil); len(warns) > 0 {
 			t.Fatalf("%s: %s: %s", tc.property, tc.in, warnings(warns))
 		}
 

@@ -38,7 +38,7 @@ func TestALogicalPropertyFollowsADirectionWrittenInGo(t *testing.T) {
 			paragraph := el(dom.P, "")
 			sheet, warns := cascade.SheetOf("go.css", style.Rule(selector.Tag("p"), style.Margin(style.Px(0)), test.flow, start))
 			require.Empty(t, warns)
-			tr := cascade.NewTransitions()
+			tr := NewTransitions()
 			tr.Compute(page(paragraph), []*Sheet{sheet})
 
 			margin, _ := Inspect(tr.Element(paragraph)).ComputedValue(test.side)
@@ -79,7 +79,7 @@ func TestALogicalPropertyFollowsTheParentUnderAKeyword(t *testing.T) {
 			t.Run(property+": "+keyword, func(t *testing.T) {
 				paragraph := el(dom.P, "")
 				parent := with(el(dom.Div, ""), paragraph)
-				tr := cascade.NewTransitions()
+				tr := NewTransitions()
 				tr.Compute(page(parent), []*Sheet{sheet(t, `
 div { `+property+`: `+given.parent+`; }
 p { margin: 0; `+property+`: `+keyword+`; margin-inline-start: 40px; }`)})

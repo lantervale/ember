@@ -54,7 +54,7 @@ func TestFilterFunctionsAreReadInOrder(t *testing.T) {
 func TestADropShadowInCurrentColorFollowsTheElementsColour(t *testing.T) {
 	p, k := el(dom.Div, "p"), el(dom.Span, "k")
 	p.Append(k)
-	cascade.Compute(page(p), []*Sheet{sheet(t,
+	Compute(page(p), []*Sheet{sheet(t,
 		"#p { color: #f00; filter: drop-shadow(0 1px) } #k { color: #00f; filter: inherit }")})
 	if f := styleOf(p).Filters; len(f) != 1 || f[0].Shadow.Color != hex("#f00") {
 		t.Errorf("p: %+v", f)
@@ -147,7 +147,7 @@ div { animation: f 1s linear }`)
 
 func TestAURLFilterNamesAFilterElementOfThePage(t *testing.T) {
 	d := el(dom.Div, "d")
-	cascade.Compute(
+	Compute(
 		page(d),
 		[]*Sheet{sheet(t, `#d { filter: url(#soft) blur(2px) url("#glow"); backdrop-filter: url(#a) }`)},
 	)

@@ -37,7 +37,7 @@ func TestABrowsersSheetsStartFromContentBoxWidths(t *testing.T) {
 	border := map[string]bool{"button": true, "select": true, "table": true, "progress": true, "meter": true,
 		"input checkbox": true, "input radio": true, "input button": true, "input submit": true, "input reset": true,
 		"input search": true}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.BrowserSheets()
 	tr.Compute(root, nil)
 	for name, n := range kinds {
@@ -46,7 +46,7 @@ func TestABrowsersSheetsStartFromContentBoxWidths(t *testing.T) {
 		}
 	}
 	root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
-	cascade.NewTransitions().Compute(root, nil)
+	NewTransitions().Compute(root, nil)
 	for name, n := range kinds {
 		if styleOf(n).BoxSizing != computed.BorderBox {
 			t.Errorf("%s: without the option every box is sized by its border", name)
@@ -107,7 +107,7 @@ func TestABrowsersDefaultMonospaceIs13PxWhereItsSizeIsNotAbsolute(t *testing.T) 
 	typed, warns := cascade.SheetOf("sizes", given...)
 	require.Empty(t, warns)
 
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.BrowserSheets()
 	tr.Compute(root, []*Sheet{typed})
 
@@ -117,7 +117,7 @@ func TestABrowsersDefaultMonospaceIs13PxWhereItsSizeIsNotAbsolute(t *testing.T) 
 	}
 
 	root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
-	cascade.NewTransitions().Compute(root, []*Sheet{typed})
+	NewTransitions().Compute(root, []*Sheet{typed})
 
 	assert.Equal(t, float32(16), styleOf(alone).Font.Size, "a game's monospace")
 }

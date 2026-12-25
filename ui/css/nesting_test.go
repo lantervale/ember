@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -106,7 +105,7 @@ func TestNestedRulesWeighAsChromes(t *testing.T) {
 	h := el(dom.Div, "o5", "h")
 	r := el(dom.Div, "o13", "r", "s")
 	root := page(a, e, h, r)
-	cascade.Compute(root, []*Sheet{sheet(t, `
+	Compute(root, []*Sheet{sheet(t, `
 .a, #b { .zz { color: #f00 } color: #010101; }
 .a.c { color: #020202; }
 .e, #nothing { & { color: #040404 } }
@@ -182,7 +181,7 @@ func TestScopeRulesApplyFromTheirRootsToTheirEnds(t *testing.T) {
 		with(el(dom.Div, "", "q"), with(el(dom.Div, "", "o"), p12)),
 		with(el(dom.Div, "n14"), c14x),
 	)
-	cascade.Compute(root, []*Sheet{sheet(t, `
+	Compute(root, []*Sheet{sheet(t, `
 div { color: #020202 }
 @scope (#s1) { & { color: #010101 } }
 @scope (.s2) { .b2 { color: #030303 } }
@@ -228,7 +227,7 @@ func TestDeeplyNestedScopesMatchInLinearTime(t *testing.T) {
 	}
 	done := make(chan struct{})
 	go func() {
-		cascade.Compute(page(n), []*Sheet{sheet(t, "span { color: #000 } "+src)})
+		Compute(page(n), []*Sheet{sheet(t, "span { color: #000 } "+src)})
 		close(done)
 	}()
 	select {
@@ -246,12 +245,12 @@ func TestScopeFollowsItsRootsClasses(t *testing.T) {
 	box := with(el(dom.Div, "box"), kid)
 	root := page(box)
 	sheets := []*Sheet{sheet(t, `div { color: #000 } @scope (.on) { .kid { color: #0f0 } }`)}
-	cascade.Compute(root, sheets)
+	Compute(root, sheets)
 	if got := styleOf(kid).Color; got != hex("#000") {
 		t.Fatalf("out of scope: %v", got)
 	}
 	box.AddClass("on")
-	cascade.Compute(root, sheets)
+	Compute(root, sheets)
 	if got := styleOf(kid).Color; got != hex("#0f0") {
 		t.Errorf("a class making its parent a root brings the rule in: %v", got)
 	}

@@ -16,7 +16,7 @@ func animationPage(t *testing.T, css string) (*cascade.Transitions, *dom.Node, *
 	d := el(dom.Div, "d")
 	root := page(d)
 	sheets := []*Sheet{sheet(t, css)}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	return tr, root, d, sheets
 }
@@ -347,7 +347,7 @@ func TestDisplayNoneCancelsAndShowingRestarts(t *testing.T) {
 	root := page(d)
 	sheets := []*Sheet{sheet(t, `@keyframes f { from { opacity: 0 } }
 span, div { animation: f 1s linear } .gone { display: none }`)}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	tr.Step(0.5)
 	d.AddClass("gone")
@@ -400,7 +400,7 @@ func TestAnimatedColorReachesTheChildren(t *testing.T) {
 	root := page(d)
 	sheets := []*Sheet{sheet(t, `@keyframes ink { from { color: #000 } to { color: #fff } }
 div { color: #f00; border: 1px solid; animation: ink 1s linear }`)}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	tr.Step(0.5)
 	srgbNear(t, "div", shown(d).Color, [4]float32{0.5, 0.5, 0.5, 1})

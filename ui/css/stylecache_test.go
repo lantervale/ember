@@ -75,7 +75,7 @@ func TestATransitionStartsFromACachedStyle(t *testing.T) {
 
 // browserTransitions is a Transitions as a browser's Document sets one up.
 func browserTransitions() *cascade.Transitions {
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.BrowserSheets()
 	tr.SetMedia(Media{Width: 1280, Height: 800, Resolution: 1})
 
@@ -132,7 +132,7 @@ func elementsWhere(root *dom.Node, is func(*dom.Node) bool) []*dom.Node {
 func cachedPage(t *testing.T, css string, kids ...*dom.Node) (*dom.Node, *cascade.Transitions) {
 	t.Helper()
 	root := page(kids...)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.BrowserSheets()
 	tr.SetMedia(Media{Width: 1280, Height: 800, Resolution: 1})
 	tr.Compute(root, []*Sheet{sheet(t, css)})
@@ -260,7 +260,7 @@ func TestElementsAlikeEachTransitionFromTheirOwnStyle(t *testing.T) {
 	root := page(divs...)
 	sheets := []*Sheet{sheet(t, `div { font-size: 10px; min-width: 1em; transition: font-size steps(2, start) 10s; }
 		.change { font-size: 20px; }`)}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	for i, d := range divs {
 		d.AddClass("change")

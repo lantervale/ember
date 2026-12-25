@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -16,7 +15,7 @@ import (
 func schemeOf(t *testing.T, src string, dark bool, kids ...*dom.Node) *dom.Node {
 	t.Helper()
 	root := page(kids...)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300, Dark: dark})
 	tr.Compute(root, []*Sheet{sheet(t, src)})
 	return root
@@ -163,7 +162,7 @@ func TestASystemColoursNameIsAWordOutsideColours(t *testing.T) {
 func TestAPreferenceFlipRestylesOnlyWhereAnElementFollowsIt(t *testing.T) {
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	sheets := []*Sheet{sheet(t, `#p { color: light-dark(#f00, #00f) }`)}
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, sheets)
