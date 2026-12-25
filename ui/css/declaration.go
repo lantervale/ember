@@ -118,7 +118,7 @@ func typedValueText(d *Declaration) string {
 	}
 
 	if named := d.Variables(); d.Late() != nil && len(named) == 1 {
-		return "var(" + named[0].Name() + ")"
+		return overVariable(d, named[0])
 	}
 
 	specified, read := d.Specified()

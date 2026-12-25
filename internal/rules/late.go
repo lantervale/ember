@@ -18,4 +18,6 @@ type Late[Specified any] struct {
 	For func(el Element) (Value[Specified], bool)
 	// variables are the variables of Go it reads (LateOver).
 	variables []*Variable
+	// written is what it is made of, nil for a variable alone (WrittenBy).
+	written func() Specified
 }

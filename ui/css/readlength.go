@@ -30,8 +30,12 @@ func readLength(c Component) (specifiedLength, bool) {
 	}
 
 	d, err := parseDim(c)
+	size := values.NewSize(computed.Fixed, d)
+	if c.Kind == Function {
+		size = size.Summed()
+	}
 
-	return values.NewSize(computed.Fixed, d), err == nil
+	return size, err == nil
 }
 
 // sizingKeywordOf is the kind a sizing keyword names, Auto for any other word.

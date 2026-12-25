@@ -30,30 +30,13 @@ func specifiedPercent(pct float64) specifiedLength {
 func restOf(ls ...specifiedLength) specifiedLength {
 	dim := values.Pct(100)
 	for _, l := range ls {
-		less, ok := dim.Add(sizeDim(l), -1)
+		less, ok := dim.Add(l.Dim(), -1)
 		if ok {
 			dim = less
 		}
 	}
 
 	return values.NewSize(computed.Fixed, dim)
-}
-
-// sizeDim is the length-percentage s as one dimension: the maths left on it, else
-// the sum of its parts.
-func sizeDim(s specifiedLength) values.Dim {
-	if maths := s.Maths(); maths != nil {
-		return *maths
-	}
-
-	dim := values.Pixels(s.Px())
-	dim, _ = dim.Add(values.Ems(s.Em()), 1)
-	dim, _ = dim.Add(values.Rems(s.Rem()), 1)
-	if pct, ok := s.Percent(); ok {
-		dim, _ = dim.Add(values.Pct(pct), 1)
-	}
-
-	return dim
 }
 
 // readPlace reads a position of one, two or four values, from the box's

@@ -1,6 +1,6 @@
 # 0304. A variable and a sum are written in Go
 
-- Status: Accepted. The variable is built (ember#1262); the sum follows (ember#1293).
+- Status: Accepted. Built by ember#1262 (the variable) and ember#1293 (the sum).
 - Date: 2026-12-25
 - Area: api
 - Owner: user
@@ -21,7 +21,8 @@ A rule written in Go (decision 0299) cannot say `var()` or `calc()`. The kit's l
 - **The engine sets a typed variable itself**, without the language, before the text ones. An element keeps a pointer to the settled value, never the value: the maps of two elements are compared, and Go panics on comparing a value that holds a slice, such as a list of shadows. Two pointers that differ are compared by what they hold, or everything below would be styled again. A value that reads nothing of the element is the declaration's own, shared by every element it applies to.
 - **`style.Var` is a late value**, settled and shared as `var()` is today. The variable keeps the one it gives, so giving it again changes nothing.
 - **A value made of a variable is a function of it:** `style.VarInto(Accent, func(c style.AnyColor) []style.Shadow { … })`. Three of the kit's rules need it, two shadows in a variable's colour and a grid column as wide as one. It takes one variable: a sum of one fits, a sum of two stays CSS. Each call makes a new late value, so what gives it to `ui.SetStyled` every frame keeps it.
-- **`style.Sum(style.Percent(100), style.Px(-40))` is `calc(100% - 40px)`**, a `style.Size` like any other. It adds lengths and percentages; given a keyword such as `style.Auto` it panics, as `style.Hex` does on what is no colour.
+- **That function only builds, it never asks what its variable holds.** It is called with a stand-in too, whose value is written with `var()`: an exported page and the inspector's rules say `box-shadow: var(--accent-color) 0px 0px 0px 3px inset`, and the page follows its variable.
+- **`style.Sum(style.Percent(100), style.Px(-40))` is `calc(100% - 40px)`**, a `style.Size` like any other. Below 0 it counts as 0 where a property takes nothing there, as `calc()` does and `style.Px(-30)` does not; a variable set to a sum holds the length it came to, as an `@property` does. It adds lengths and percentages; given a keyword such as `style.Auto` it panics, as `style.Hex` does on what is no colour. A variable may hold a keyword, from Go or from a sheet: a sum of it in `style.VarInto` does not panic, it leaves the property unset, as `calc()` does.
 
 ## Cost
 
@@ -49,7 +50,16 @@ The build of `Custom`, `Var` and `Set` (ember#1250) measured the rest, on 1,000 
 | Set and read in text | 6,994 | 5,013,341 |
 | A page already laid out learning a variable from an element | 2,523 | 461,490 |
 
-A variable no rule names, only an element, has the page styled again whole, once. `style.VarInto` is still to measure, by the pull request that builds it.
+A variable no rule names, only an element, has the page styled again whole, once.
+
+`style.VarInto` and `style.Sum`, on 1,000 lines:
+
+| | Go | Text |
+|---|---|---|
+| A shadow in a variable's colour, a new colour each frame | 75 allocations, 75,609 B | 95 to 106, 82,057 to 86,804 B |
+| First layout, each as wide as a sum | 4,471, 4,641,297 B | 4,514, 4,652,273 B |
+| One element given its value each frame, the declaration kept | 18, 15,619 B | |
+| The same, made anew each frame | 59, 27,208 B | |
 
 ## Alternatives
 
@@ -61,4 +71,4 @@ A variable no rule names, only an element, has the page styled again whole, once
 
 ## Consequences
 
-The kit's rules can leave CSS text, and a theme is checked by the compiler. The inspector cannot show what a function of a variable is made of, only what it gave. A program with sheets of its own keeps the parser whatever it writes here.
+The kit's rules can leave CSS text, and a theme is checked by the compiler. On an element, the inspector shows what a function of a variable gave there, not the variable. A program with sheets of its own keeps the parser whatever it writes here.

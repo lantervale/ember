@@ -127,31 +127,8 @@ func (u sizeUse) takes(size values.Size) bool {
 	case size.Keyword():
 		return u.sizing
 	default:
-		return u.negative || !belowZero(size)
+		return u.negative || !size.BelowZero()
 	}
-}
-
-// belowZero reports whether size is one length or percentage below 0. A sum may
-// come to more on an element, and is held to 0 there, as CSS does.
-func belowZero(size values.Size) bool {
-	if size.Maths() != nil {
-		return false
-	}
-
-	percent, _ := size.Percent()
-	below := false
-	for _, part := range []float64{size.Px(), size.Em(), size.Rem(), percent} {
-		switch {
-		case part > 0:
-			return false
-		case part < 0 && below:
-			return false
-		case part < 0:
-			below = true
-		}
-	}
-
-	return below
 }
 
 // withoutRefused is decls without those whose property does not take their value,
@@ -264,7 +241,7 @@ func boundsATrack(size values.Size) bool {
 	case flexible(size):
 		return size.Maths().Fr >= 0
 	case size.Kind() == computed.Fixed:
-		return !belowZero(size)
+		return !size.BelowZero()
 	default:
 		return size.Sized() == nil && slices.Contains(intrinsic, size.Kind())
 	}

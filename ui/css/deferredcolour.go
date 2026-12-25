@@ -253,6 +253,9 @@ func ownPercent(d Dim) bool {
 // element: a product in parentheses, its constant first; a function by
 // its name, times its factor in parentheses where that is not 1.
 func (w mathWriter) term(t values.Term) string {
+	if isVariable(t.Name) {
+		return readingText(t.Name)
+	}
 	if t.Op == computed.CalcMul {
 		args := make([]string, 0, len(t.Args))
 		for _, a := range sortedFactors(t.Args) {

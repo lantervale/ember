@@ -61,6 +61,23 @@ func LateOver[Specified any](
 	}
 }
 
+// WrittenBy is l, a function of its variables, with written its value where each is
+// its name alone: for a language to write, never for an element.
+func (l *Late[Specified]) WrittenBy(written func() Specified) *Late[Specified] {
+	l.written = written
+
+	return l
+}
+
+// Written is what WrittenBy gave, false for a late value that is its variable alone.
+func (l *Late[Specified]) Written() (any, bool) {
+	if l.written == nil {
+		return nil, false
+	}
+
+	return l.written(), true
+}
+
 // Variables are the variables of Go it reads.
 func (l *Late[Specified]) Variables() []*Variable { return l.variables }
 

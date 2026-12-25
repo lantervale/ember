@@ -508,6 +508,12 @@ func SizeTerm() Dim {
 	return Dim{typ: Length, pct: true, terms: []term{t}}
 }
 
+// VariableName is the variable name, "--" included, standing for its length in a value
+// that is only written, as var().
+func VariableName(name string) Dim {
+	return Dim{typ: Length, terms: []term{{factor: 1, name: name}}}
+}
+
 // ChannelName is a relative colour's channel, name, in a math function: a
 // number bound when the colour is worked out on its origin.
 func ChannelName(name string) Dim {
