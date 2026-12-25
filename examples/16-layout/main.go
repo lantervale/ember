@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -36,7 +37,15 @@ func main() {
 // newMenu is the whole screen: a padded column of the title, the levels
 // between two spacers, and the footer.
 func newMenu() *ui.Document {
-	doc := ui.NewDocument(kit.Theme(), css.CSS(page))
+	doc := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+		css.CSS(page),
+	)
 	level := css.Style("width: 72px; height: 56px;")
 	levels := kit.Grid(4, kit.Gap(12), ui.ID("levels"))
 	for n := 1; n <= 8; n++ {

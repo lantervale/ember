@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -35,7 +36,7 @@ func TestSVGImagesAreSizedAsChromeSizesThem(t *testing.T) {
 	}
 	for _, src := range []string{"sized.svg", "shaped.svg", "bare.svg", "plain.svg", "squashed.svg"} {
 		t.Run(src, func(t *testing.T) {
-			d := ui.NewDocument(css.Stylesheet(samples(t, "body { margin: 0; width: 500px; }"), "page.css"))
+			d := usual.Document(css.Stylesheet(samples(t, "body { margin: 0; width: 500px; }"), "page.css"))
 			for _, way := range ways {
 				d.Body().Append(ui.Div(ui.Img(append([]ui.Arg{ui.Attr("src", src)}, way...)...)))
 			}
@@ -53,7 +54,7 @@ func TestSVGImagesAreSizedAsChromeSizesThem(t *testing.T) {
 func TestSVGImagesInShrunkBlocksAndFlexRowsAreSizedAsChromeSizesThem(t *testing.T) {
 	for _, src := range []string{"sized.svg", "shaped.svg", "bare.svg"} {
 		t.Run(src, func(t *testing.T) {
-			d := ui.NewDocument(css.Stylesheet(samples(t, "body { margin: 0; width: 500px; }"), "page.css"))
+			d := usual.Document(css.Stylesheet(samples(t, "body { margin: 0; width: 500px; }"), "page.css"))
 			img := func(args ...ui.Arg) *ui.Node { return ui.Img(append([]ui.Arg{ui.Attr("src", src)}, args...)...) }
 			d.Body().Append(
 				ui.Div(css.Style("display: flex"), img(css.Style("height: 30px")), img(css.Style("width: 50px"))),
@@ -89,7 +90,7 @@ func TestSvgElementsAreSizedAsChromeSizesThem(t *testing.T) {
 	}
 	for name, box := range map[string][]ui.Arg{"view box": {ui.Attr("viewBox", "0 0 48 24")}, "bare": nil} {
 		t.Run(name, func(t *testing.T) {
-			d := ui.NewDocument(ui.BrowserSheets(), css.CSS(`body { margin: 0; width: 500px; }
+			d := usual.Document(ui.BrowserSheets(), css.CSS(`body { margin: 0; width: 500px; }
 				.row svg { height: 20px; } svg.icon { width: 24px; height: 24px; }`))
 			for _, way := range ways {
 				d.Body().Append(ui.Div(ui.Svg(shape, append(slices.Clone(box), way...)...)))

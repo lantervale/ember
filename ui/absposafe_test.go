@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -17,7 +18,7 @@ func TestASafeAbsoluteBoxThatOverflowsStaysInItsContainingBlock(t *testing.T) {
 	container := ui.Div(css.Style("position: relative; display: inline-block; width: 40px; height: 40px; " +
 		"border: solid 4px; box-sizing: content-box"))
 	container.Append(item)
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(container)
 	d.Layout(geom.V2(800, 600))
 

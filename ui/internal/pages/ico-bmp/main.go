@@ -21,6 +21,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/ico/icotest"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -199,7 +200,7 @@ func bitmaps() [][]byte {
 
 func main() {
 	files := fstest.MapFS{"page.css": {Data: []byte(sheet)}}
-	d := ui.NewDocument(css.Stylesheet(files, "page.css"))
+	d := usual.Document(css.Stylesheet(files, "page.css"))
 	for kind, pictures := range map[string][][]byte{icoKind: icons(), "bmp": bitmaps()} {
 		if kind == icoKind {
 			n := len(pictures) - 2

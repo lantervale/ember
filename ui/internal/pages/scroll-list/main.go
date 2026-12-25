@@ -7,13 +7,13 @@ import (
 	"fmt"
 
 	"github.com/lantervale/ember/css"
-	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
 )
 
 func main() {
-	d := ui.NewDocument(kit.Theme())
+	d := usual.Document(kit.Theme())
 	css.SetStyle(d.HTML(), "background-color: var(--window-color)")
 	col := kit.Column()
 	for i := range 1000 {

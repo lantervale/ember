@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -20,7 +21,7 @@ func TestASizeContainedRatioDoesNotGrowToItsContent(t *testing.T) {
 	tall := ui.Div(css.Style("height: 600px"))
 	queried := ui.Div(css.Style("aspect-ratio: 1; container-type: size"), inner)
 	contained := ui.Div(css.Style("aspect-ratio: 1; contain: size"), tall)
-	d := ui.NewDocument(ui.BrowserSheets())
+	d := usual.Document(ui.BrowserSheets())
 	d.Body().Append(
 		ui.Div(css.Style("display: flex; flex-direction: column; width: 100px"), queried),
 		ui.Div(css.Style("display: flex; flex-direction: column; width: 100px"), contained),

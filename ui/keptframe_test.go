@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -40,7 +41,7 @@ func TestAFocusedFieldPaintsItsCaretLive(t *testing.T) {
 }
 
 func TestAStillPageInAnIframeKeepsTheWindowsFrame(t *testing.T) {
-	page := ui.NewDocument()
+	page := usual.Document()
 	page.Body().Append(ui.P(ui.Text("A still page.")))
 	o := newOnDemand(t, nil, ui.Iframe(page, ui.Attr("width", "300"), ui.Attr("height", "100")))
 
@@ -56,7 +57,7 @@ func TestAStillPageInAnIframeKeepsTheWindowsFrame(t *testing.T) {
 }
 
 func TestAnAnimationInAnIframeAsksForTheFrames(t *testing.T) {
-	page := ui.NewDocument(css.CSS(".card { width: 10px; transition: width 1s linear } .card.wide { width: 110px }"))
+	page := usual.Document(css.CSS(".card { width: 10px; transition: width 1s linear } .card.wide { width: 110px }"))
 	card := ui.Div(ui.Class("card"))
 	page.Body().Append(card)
 	o := newOnDemand(t, nil, ui.Iframe(page, ui.Attr("width", "300"), ui.Attr("height", "100")))

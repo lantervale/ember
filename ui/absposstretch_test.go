@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -21,7 +22,7 @@ func stretchedWidth(t *testing.T, extra string) float32 {
 	cb := ui.Div(css.Style("position: relative; display: inline-block; width: 50px; height: 40px; padding: 0 5px; " +
 		"box-sizing: content-box"))
 	cb.Append(box)
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(cb)
 	d.Layout(geom.V2(800, 600))
 

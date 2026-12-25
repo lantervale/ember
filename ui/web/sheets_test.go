@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/web"
 )
@@ -86,7 +87,7 @@ func TestADocumentImportsTheSheetsOfTheWeb(t *testing.T) {
 		"/css/parts/box.css": `.box { width: 120px; }`,
 	})
 	box := ui.Div(ui.Class("box"))
-	d := ui.NewDocument(css.FetchSheets(web.Sheets(srv.URL+"/")), css.CSS(`@import url(css/site.css);`,
+	d := usual.Document(css.FetchSheets(web.Sheets(srv.URL+"/")), css.CSS(`@import url(css/site.css);`,
 		ui.From(srv.URL+"/index.html")))
 	d.Body().Append(box)
 	size := geom.V2(400, 300)

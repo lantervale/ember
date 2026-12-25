@@ -22,7 +22,7 @@ func TestABaseSelectTakesThePagesFont(t *testing.T) {
 .base {
 	appearance: base-select;
 }`)
-	doc := NewDocument(BrowserSheets(), sheet)
+	doc := usualDocument(BrowserSheets(), sheet)
 
 	base := Select(
 		Class("base"),
@@ -72,7 +72,7 @@ select::after {
 	grid-row: 2;
 	grid-column: 2;
 }`)
-	doc := NewDocument(BrowserSheets(), sheet)
+	doc := usualDocument(BrowserSheets(), sheet)
 
 	sel := Select()
 	doc.Body().Append(sel)

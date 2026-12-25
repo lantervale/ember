@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -26,7 +27,7 @@ func TestAVerticalRLItemAlignsItsFirstBaselineAsItsColumnsLast(t *testing.T) {
 		wide,
 		turned,
 	)
-	d := ui.NewDocument(ui.BrowserSheets())
+	d := usual.Document(ui.BrowserSheets())
 	d.Body().Append(grid)
 	d.Layout(geom.V2(800, 600))
 
@@ -51,7 +52,7 @@ func TestACyclicWidthItemAlignsOnNoBaselineInItsColumn(t *testing.T) {
 		sized,
 		cyclic,
 	)
-	d := ui.NewDocument(ui.BrowserSheets())
+	d := usual.Document(ui.BrowserSheets())
 	d.Body().Append(grid)
 	d.Layout(geom.V2(800, 600))
 

@@ -11,6 +11,7 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
@@ -18,7 +19,7 @@ import (
 )
 
 func TestCalcSizeHeightsLayOutAsChrome(t *testing.T) {
-	d := ui.NewDocument(embercss.CSS(`
+	d := usual.Document(embercss.CSS(`
 div { margin: 2px 0; background: #ddd; }
 .pad { padding: 5px; border: 2px solid; }
 .bb { box-sizing: border-box; }
@@ -34,7 +35,7 @@ div { margin: 2px 0; background: #ddd; }
 			ui.Div(ui.Class("pad", "bb"), embercss.Style("height: "+h+"; width: 200px"), ui.Text(sentence)),
 		)
 	}
-	wrap := ui.NewDocument()
+	wrap := usual.Document()
 	wrap.Body().Append(ui.Div(
 		embercss.Style("height: 300px"),
 		ui.Div(embercss.Style("height: calc-size(auto, size + 10%)"), ui.Text(sentence)),
@@ -63,7 +64,7 @@ func TestHeightsTransitionToAndFromAutoAsChrome(t *testing.T) {
 		"half", "fixed"}
 	for _, at := range []float32{0.25, 0.5, 0.8} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
-			d := ui.NewDocument(embercss.CSS(sheet))
+			d := usual.Document(embercss.CSS(sheet))
 			var nodes []*ui.Node
 			for _, c := range classes {
 				n := ui.Div(ui.Class(append([]string{"t"}, strings.Fields(c)...)...), ui.Text(sentence+" "+sentence))

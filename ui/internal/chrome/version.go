@@ -16,7 +16,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	browser "github.com/lantervale/ember/internal/chrome"
-	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/export"
 )
@@ -81,7 +81,7 @@ func readAgent() (string, error) {
 	}
 	defer unlock()
 	var page bytes.Buffer
-	if err = export.Write(&page, ui.NewDocument(), export.Head(EvalScript("return navigator.userAgent"))); err != nil {
+	if err = export.Write(&page, usual.Document(), export.Head(EvalScript("return navigator.userAgent"))); err != nil {
 		return "", err
 	}
 	out, err := runRaw(page.Bytes(), geom.V2(minWidth, minWidth), dumpDOM, css.Media{})

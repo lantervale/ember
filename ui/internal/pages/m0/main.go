@@ -3,12 +3,13 @@ package main
 
 import (
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
 
 func main() {
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(
 		ui.Div(ui.ID("card"), css.Style("padding: 12px; border: 2px solid #335"),
 			ui.P(ui.Text("Hello, ember")),

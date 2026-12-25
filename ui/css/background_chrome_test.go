@@ -13,6 +13,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -69,7 +70,7 @@ div { width: 20px; height: 20px; }
 .over { background: url(img/a.png) round; background-origin: border-box, content-box; }
 .lone { background-repeat: no-repeat, repeat-y; }
 `)}}
-	d := ui.NewDocument(css.Stylesheet(fsys, "l.css"))
+	d := usual.Document(css.Stylesheet(fsys, "l.css"))
 	for _, class := range []string{"short", "lists", "none", "repeats", "over", "lone"} {
 		d.Body().Append(ui.Div(ui.Class(class)))
 	}

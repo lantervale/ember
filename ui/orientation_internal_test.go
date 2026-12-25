@@ -48,7 +48,7 @@ func turnedPNG(t *testing.T, w, h int) []byte {
 func TestAPictureIsTurnedByItsExifOrientation(t *testing.T) {
 	files := fstest.MapFS{"s.css": {Data: []byte("")}, "photo.png": {Data: turnedPNG(t, 40, 30)}}
 	photo := Img(Attr("src", "photo.png"))
-	d := NewDocument(sheetFile(files, "s.css"))
+	d := usualDocument(sheetFile(files, "s.css"))
 	d.Body().Append(photo)
 	win := platform.NewWindow(platform.Size(300, 200))
 	win.Add(d)
@@ -64,7 +64,7 @@ func TestAPictureIsTurnedByItsExifOrientation(t *testing.T) {
 func TestAFetchedPictureIsTurnedByItsExifOrientation(t *testing.T) {
 	a := &asked{pictures: map[string][]byte{"https://art.test/photo.png": turnedPNG(t, 40, 30)}}
 	photo := Img(Attr("src", "https://art.test/photo.png"))
-	d := NewDocument(FetchImages(a.fetch))
+	d := usualDocument(FetchImages(a.fetch))
 	d.Body().Append(photo)
 
 	d.Layout(geom.V2(200, 100))
@@ -81,7 +81,7 @@ func TestImageOrientationNoneShowsAPictureAsStored(t *testing.T) {
 	}
 	upright := Img(Attr("src", "photo.png"))
 	stored := Img(Attr("src", "photo.png"), Class("stored"))
-	d := NewDocument(sheetFile(files, "s.css"))
+	d := usualDocument(sheetFile(files, "s.css"))
 	d.Body().Append(upright, stored)
 	win := platform.NewWindow(platform.Size(300, 200))
 	win.Add(d)

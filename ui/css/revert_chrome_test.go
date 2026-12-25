@@ -6,11 +6,12 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestRevertMatchesChrome(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 body { color: rgb(200, 0, 0); font-size: 14px; }
 p, h1, ul { display: inline; margin: 0; padding: 0; color: rgb(0, 0, 200); font-weight: 300; }
 .back { display: revert; margin: revert; padding-left: revert; color: revert; font-weight: revert; }
@@ -34,7 +35,7 @@ h1.back { font-size: 30px; font-size: revert; }
 }
 
 func TestRevertLayerMatchesChrome(t *testing.T) {
-	d := ui.NewDocument(ui.BrowserSheets(), css.CSS(`
+	d := usual.Document(ui.BrowserSheets(), css.CSS(`
 @layer base, theme;
 @layer base { p { color: rgb(0, 120, 0); margin-top: 7px; } }
 @layer theme { p { color: rgb(0, 0, 200); margin-top: 3px; } .up { color: revert-layer; margin-top: revert-layer; } }

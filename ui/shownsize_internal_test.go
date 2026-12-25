@@ -72,7 +72,7 @@ func TestAPictureIsDecodedAtTheSizeItIsShownAt(t *testing.T) {
 		scale float32
 		want  image.Point
 	}{{1, image.Pt(40, 30)}, {2, image.Pt(80, 60)}} {
-		d := NewDocument(Images(files), sheetText(`body { margin: 0 } img { width: 40px }`))
+		d := usualDocument(Images(files), sheetText(`body { margin: 0 } img { width: 40px }`))
 		view := Img(Attr("src", "view.png"))
 		d.Body().Append(view)
 		shownInWindow(t, d, c.scale)
@@ -89,7 +89,7 @@ func TestAPictureIsDecodedAtTheSizeItIsShownAt(t *testing.T) {
 
 func TestAPictureShownLargerIsDecodedAgainNeverPastItsSize(t *testing.T) {
 	files := fstest.MapFS{"view.png": {Data: photo(t, 400, 300)}}
-	d := NewDocument(Images(files), sheetText(`body { margin: 0 }`))
+	d := usualDocument(Images(files), sheetText(`body { margin: 0 }`))
 	view := Img(Attr("src", "view.png"), styleText("width: 40px"))
 	d.Body().Append(view)
 	w := shownInWindow(t, d, 1)
@@ -116,7 +116,7 @@ func TestAPictureShownLargerIsDecodedAgainNeverPastItsSize(t *testing.T) {
 
 func TestBackgroundAndBorderPicturesAreDecodedAtTheSizeTheyAreDrawn(t *testing.T) {
 	files := fstest.MapFS{"wall.png": {Data: photo(t, 200, 100)}, "frame.png": {Data: photo(t, 90, 90)}}
-	d := NewDocument(Images(files), sheetText(`body { margin: 0 }
+	d := usualDocument(Images(files), sheetText(`body { margin: 0 }
 .wall { width: 100px; height: 100px; background: url(wall.png) 0 0 / 20px 10px; }
 .frame { width: 10px; height: 10px; border: 10px solid; border-image: url(frame.png) 30; }`))
 	d.Body().Append(Div(Class("wall")), Div(Class("frame")))
@@ -133,13 +133,13 @@ func TestSomePicturesKeepAllTheirPixels(t *testing.T) {
 		"sharp.png": {Data: photo(t, 40, 30)},
 		"walk.flip": {Data: []byte("FLIP\x10\x20\x30")},
 	}
-	full := NewDocument(Images(files), FullSizePictures(), sheetText(`img { width: 40px }`))
+	full := usualDocument(Images(files), FullSizePictures(), sheetText(`img { width: 40px }`))
 	full.Body().Append(Img(Attr("src", "view.png")))
 	shownInWindow(t, full, 1)
 	assert.Equal(t, image.Pt(400, 300), texturePixels(t, full, "view.png"), "decoded whole as a dev setting")
 	assert.True(t, full.FullSizePictures())
 
-	d := NewDocument(Images(files), sheetText(`img { width: 4px } .sharp { image-rendering: pixelated }`))
+	d := usualDocument(Images(files), sheetText(`img { width: 4px } .sharp { image-rendering: pixelated }`))
 	d.Body().Append(Img(Class("sharp"), Attr("src", "sharp.png")), Img(Attr("src", "walk.flip"), styleText("width: 2px")))
 	shownInWindow(t, d, 1)
 	assert.Equal(t, image.Pt(40, 30), texturePixels(t, d, "sharp.png"), "pixelated, it needs its texels")
@@ -151,7 +151,7 @@ func TestSomePicturesKeepAllTheirPixels(t *testing.T) {
 
 func TestAFetchedPictureLandsAtTheSizeItIsShownAt(t *testing.T) {
 	a := &asked{pictures: map[string][]byte{"https://art.test/view.png": photo(t, 400, 300)}}
-	d := NewDocument(FetchImages(a.fetch), sheetText(`body { margin: 0 } img { width: 40px }`))
+	d := usualDocument(FetchImages(a.fetch), sheetText(`body { margin: 0 } img { width: 40px }`))
 	view := Img(Attr("src", "https://art.test/view.png"))
 	d.Body().Append(view)
 	w := shownInWindow(t, d, 1)

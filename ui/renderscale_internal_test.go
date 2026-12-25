@@ -18,9 +18,9 @@ import (
 // scaledPage is a page of text and a button, with a frame holding a
 // page of its own, shown in a 400×300 window at render scale f.
 func scaledPage(f float32, clicked *int) (*Document, *Document, *platform.Window, *world.World) {
-	child := NewDocument(sheetText(`body { margin: 0; background: #def; }`))
+	child := usualDocument(sheetText(`body { margin: 0; background: #def; }`))
 	child.Body().Append(P(Text("in the frame")))
-	d := NewDocument(RenderScale(f), sheetText(`body { margin: 0; background: #fff; }
+	d := usualDocument(RenderScale(f), sheetText(`body { margin: 0; background: #fff; }
 button { position: absolute; left: 200px; top: 150px; width: 80px; height: 40px; }
 iframe { width: 120px; height: 60px; border: 0; }`))
 	d.Body().Append(P(Text("Words of a page")), Iframe(child), Button(Text("go"), OnClick(func() { *clicked++ })))
@@ -88,7 +88,7 @@ func TestARenderScaleChangesAtTheNextFrame(t *testing.T) {
 
 // A render scale out of (0, 1] is 1.
 func TestARenderScaleIsAFraction(t *testing.T) {
-	d := NewDocument()
+	d := usualDocument()
 	for _, f := range []float32{0, -1, 1.5} {
 		d.SetRenderScale(f)
 		assert.InDelta(t, 1, d.RenderScale(), 1e-6, "%v", f)

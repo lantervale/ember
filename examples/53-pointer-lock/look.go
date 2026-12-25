@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/mesh"
 	"github.com/lantervale/ember/platform"
@@ -78,7 +79,14 @@ type look struct {
 
 func newLook(win *platform.Window, eye *Eye) *look {
 	l := &look{window: win, eye: eye}
-	doc := ui.NewDocument(kit.Theme())
+	doc := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+	)
 	l.hint = kit.Label(
 		freeHint,
 		ui.ID("hint"),

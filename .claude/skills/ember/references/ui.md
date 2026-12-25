@@ -192,6 +192,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
@@ -250,7 +251,17 @@ type HUD struct {
 }
 
 func newHUD(game *Lights) *HUD {
-	h := &HUD{doc: ui.NewDocument(kit.Theme(), css.CSS(page))}
+	doc := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+		css.CSS(page),
+	)
+
+	h := &HUD{doc: doc}
 	h.score = kit.Label("0", ui.ID("score"))
 	h.bar = kit.Progress(0, kit.Range(0, 25))
 	h.ask = kit.Alert("Restart?", "The score goes back to zero.",

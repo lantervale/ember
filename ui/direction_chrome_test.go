@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -16,7 +17,7 @@ import (
 // unicode-bidi from the dir attribute, bdo, bdi, dir="auto" read from
 // the text, inheritance and declarations, and ember match each.
 func TestChromeComputesDirection(t *testing.T) {
-	doc := ui.NewDocument(css.CSS(".r { direction: rtl } .l { direction: ltr } .e { unicode-bidi: embed } " +
+	doc := usual.Document(css.CSS(".r { direction: rtl } .l { direction: ltr } .e { unicode-bidi: embed } " +
 		".o { unicode-bidi: bidi-override } .i { direction: inherit } .n { direction: initial }"))
 	rtl := ui.Attr("dir", "rtl")
 	doc.Body().Append(
@@ -191,7 +192,7 @@ var rtlCases = map[string]func() []*ui.Node{
 // each word in a span, and compares where each stands.
 func TestChromeOrdersMixedTextAsChrome(t *testing.T) {
 	font := hebrewFont(t)
-	doc := ui.NewDocument(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
+	doc := usual.Document(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
 		css.CSS(`@font-face { font-family: Hebrew; src: url(hebrew.ttf); } body { font-family: Hebrew; }`))
 	words := func(ws ...string) []ui.Arg {
 		var out []ui.Arg
@@ -229,7 +230,7 @@ func TestChromeOrdersMixedTextAsChrome(t *testing.T) {
 func TestChromeLaysOutRightToLeft(t *testing.T) {
 	for name, nodes := range rtlCases {
 		t.Run(name, func(t *testing.T) {
-			doc := ui.NewDocument()
+			doc := usual.Document()
 			doc.Body().Append(nodes()...)
 			r := chrome.Match(t, doc, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -242,7 +243,7 @@ func TestChromeLaysOutRightToLeft(t *testing.T) {
 // in a font both draw alike, a first letter floated to the start.
 func TestFirstLettersAndLinesRightToLeftMatchChrome(t *testing.T) {
 	font := hebrewFont(t)
-	doc := ui.NewDocument(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }), css.CSS(`
+	doc := usual.Document(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }), css.CSS(`
 @font-face { font-family: Hebrew; src: url(hebrew.ttf); }
 body { font-family: Hebrew; margin: 8px; font-size: 16px; width: 300px; }
 p { margin: 0 0 10px; }
@@ -286,7 +287,7 @@ func TestChromeScrollsRightToLeft(t *testing.T) {
 				box("width: 100px"), box("position: absolute; top: 0; left: -120px; width: 30px")),
 			ui.Div(rtl, css.Style("overflow-x: auto; width: 200px"), box("width: 100px")),
 		}
-		d := ui.NewDocument()
+		d := usual.Document()
 		d.Body().Append(s...)
 		return d, s
 	}
@@ -310,7 +311,7 @@ func TestChromeScrollsRightToLeft(t *testing.T) {
 // set: Chrome on Linux makes a select's normal line a point shorter.
 func TestChromeLaysOutControlsRightToLeft(t *testing.T) {
 	font := hebrewFont(t)
-	doc := ui.NewDocument(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
+	doc := usual.Document(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
 		css.CSS(`@font-face { font-family: Hebrew; src: url(hebrew.ttf); }
 body { font-family: Hebrew; } input, select, textarea, button { width: 160px; display: block; margin-bottom: 4px; }
 select { line-height: 18px; }`))

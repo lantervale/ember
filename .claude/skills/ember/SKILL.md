@@ -57,6 +57,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
@@ -122,7 +123,15 @@ func main() {
 	win := platform.NewWindow(platform.Title("skeleton"), platform.Size(640, 360), platform.FixedSize())
 	game := &Game{}
 	board := twod.Build(&Board{Item: twod.Base(), game: game}, "board", twod.At(64, 52))
-	hud := ui.NewDocument(kit.Theme(), css.CSS(page))
+	hud := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+		css.CSS(page),
+	)
 	play := &Play{game: game, in: win.Input(), moves: kit.Label("0", ui.ID("moves"))}
 	hud.Body().Append(kit.Panel(kit.Padding(16), kit.Column(kit.Gap(8),
 		kit.Label("Moves"), play.moves, kit.Label("Arrows move"))))

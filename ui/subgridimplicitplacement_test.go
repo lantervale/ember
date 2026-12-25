@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -21,7 +22,7 @@ func TestAnAutoItemOfASubgridWalksPastItsDefiniteItems(t *testing.T) {
 	x := func(style string) *ui.Node { return ui.Div(css.Style(style)) }
 	items := []*ui.Node{x("grid-column: 5"), x("grid-column: 5"), x("grid-column: 5"), x(""), x("grid-column: 5")}
 	subgrid := ui.Div(ui.Class("s"), items[0], items[1], items[2], items[3], items[4])
-	d := ui.NewDocument(sheet)
+	d := usual.Document(sheet)
 	d.Body().Append(ui.Div(ui.Class("g"), subgrid))
 	d.Layout(geom.V2(800, 600))
 
@@ -46,7 +47,7 @@ func TestItemsPastASubgridInBothAxesShareItsLastCell(t *testing.T) {
 	past := "grid-column: 5; grid-row: 5"
 	items := []*ui.Node{x(past), x(past), x("grid-column: 5"), x(""), x("")}
 	subgrid := ui.Div(ui.Class("s"), items[0], items[1], items[2], items[3], items[4])
-	d := ui.NewDocument(sheet)
+	d := usual.Document(sheet)
 	d.Body().Append(ui.Div(ui.Class("g"), subgrid))
 	d.Layout(geom.V2(800, 600))
 

@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -56,7 +57,7 @@ func newHeader(t *testing.T) *header {
 	t.Helper()
 	h := &header{t: t, win: platform.NewWindow(platform.Size(400, 300), platform.OwnTitleBar()), bar: &titleBar{},
 		clicks: map[string]int{}}
-	h.doc = ui.NewDocument(css.CSS(`body { margin: 0; }
+	h.doc = usual.Document(css.CSS(`body { margin: 0; }
 #bar { display: flex; height: 40px; app-region: drag; }
 #bar > * { width: 60px; height: 40px; padding: 0; border: none; }
 #still { app-region: no-drag; }
@@ -142,7 +143,7 @@ func TestADragPressLeavesTheFocusAndClicksNothing(t *testing.T) {
 func TestAHeaderPadsItselfByEnvTitleBarArea(t *testing.T) {
 	win := platform.NewWindow(platform.Size(400, 300), platform.OwnTitleBar())
 	win.SyncTitleBar(platform.TitleBarArea{Left: 78, Right: 12, Height: 28})
-	doc := ui.NewDocument(css.CSS(`body { margin: 0 }
+	doc := usual.Document(css.CSS(`body { margin: 0 }
 #bar { margin-left: env(titlebar-area-x, 0px); margin-top: env(titlebar-area-y, 5px);
   width: env(titlebar-area-width, 100px); height: env(titlebar-area-height, 40px) }
 #safe { width: calc(env(safe-area-inset-left, 9px) + 10px); height: env(keyboard-inset-height, 9px) }`))

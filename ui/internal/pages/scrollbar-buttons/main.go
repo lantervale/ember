@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -43,7 +44,7 @@ body { margin: 0; padding: 8px; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	scrolled := map[int]geom.Vec2{1: geom.V2(100, 120), 5: geom.V2(0, 260)}
 	for i, c := range [][]string{{}, {}, {"wide"}, {"tall"}, {"auto", "thick"}, {"y"}, {"long"}, {"rtl"},
 		{"r"}, {"r", "y"}, {"r", "y", "rtl"}} {

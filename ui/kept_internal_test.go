@@ -45,7 +45,7 @@ func TestAReplayedFrameWithACaretIsAWholePaintsDrawing(t *testing.T) {
 }
 
 func TestAReplayedFrameIsDrawnByReference(t *testing.T) {
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(P(Text("Kept")))
 	win := platform.NewWindow(platform.Size(300, 200))
 	win.Add(d)
@@ -61,7 +61,7 @@ func TestAReplayedFrameIsDrawnByReference(t *testing.T) {
 
 func TestKeptOffPaintsEveryFrameWhole(t *testing.T) {
 	t.Cleanup(kept.Set(kept.Off, nil))
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(P(Text("Whole")))
 	win := platform.NewWindow(platform.Size(300, 200))
 	win.Add(d)

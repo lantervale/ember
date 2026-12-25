@@ -11,6 +11,7 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
@@ -88,7 +89,7 @@ type cullPage struct {
 
 func newCullPage(t *testing.T, zoom float32) *cullPage {
 	t.Helper()
-	p := &cullPage{doc: ui.NewDocument(ui.ScrollingViewport(), ui.Zoom(zoom), embercss.CSS(cullSheet))}
+	p := &cullPage{doc: usual.Document(ui.ScrollingViewport(), ui.Zoom(zoom), embercss.CSS(cullSheet))}
 	fill := func() *ui.Node { return ui.Div(ui.Class("fill"), ui.Text("filler")) }
 	words := strings.Repeat("words that wrap over several lines ", 12)
 	p.inner = ui.Div(ui.Class("scroll"), ui.Div(ui.Text(words),
@@ -202,7 +203,7 @@ func TestCullingChangesNothingAPageDrawsOrHits(t *testing.T) {
 // bars, are drawn as boxes of their own but hit as the control.
 func TestAControlsPartsAreHitAsTheControl(t *testing.T) {
 	bothWays(t)
-	d := ui.NewDocument(embercss.CSS(`
+	d := usual.Document(embercss.CSS(`
 body { margin: 0; }
 input, progress { appearance: none; display: block; width: 120px; }
 input::-webkit-slider-runnable-track { background: #99cc66; }
@@ -311,7 +312,7 @@ func TestCullingChangesNothingRandomPagesDrawOrHit(t *testing.T) {
 	bothWays(t)
 	for seed := range uint64(40) {
 		r := rand.New(rand.NewPCG(seed, 7))
-		doc := ui.NewDocument(ui.ScrollingViewport(), ui.Zoom([]float32{1, 1.25, 2}[seed%3]),
+		doc := usual.Document(ui.ScrollingViewport(), ui.Zoom([]float32{1, 1.25, 2}[seed%3]),
 			embercss.CSS("body { margin: 0; color: #ffffff; }"))
 		var scrollers []*ui.Node
 		for range 12 {

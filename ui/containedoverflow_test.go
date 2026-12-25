@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -16,7 +17,7 @@ func TestAZeroAreaBoxAddsNothingToItsParentsScrollableOverflow(t *testing.T) {
 			child := ui.Div(css.Style("height: 2000px"))
 			box := ui.Div(css.Style("contain: layout; height: 0; width: 0; display: " + display + "; overflow: " + overflow))
 			box.Append(child)
-			d := ui.NewDocument(ui.BrowserSheets())
+			d := usual.Document(ui.BrowserSheets())
 			d.Body().Append(box)
 			d.Layout(geom.V2(800, 600))
 
@@ -35,7 +36,7 @@ func TestALayoutContainedBoxOverflowsByItsEndPaddingAsAScrollerDoes(t *testing.T
 			box := ui.Div(css.Style("contain: layout; height: 0; width: 0; padding: 2px; display: " + display +
 				"; overflow: " + overflow))
 			box.Append(child)
-			d := ui.NewDocument(ui.BrowserSheets())
+			d := usual.Document(ui.BrowserSheets())
 			d.Body().Append(box)
 			d.Layout(geom.V2(800, 600))
 
