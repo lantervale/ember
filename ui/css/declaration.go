@@ -32,6 +32,27 @@ type source struct {
 // unwritten is the source of a declaration the language did not write.
 var unwritten = &source{} //nolint:gochecknoglobals // never written to
 
+// sources hands out what the language keeps of a sheet's declarations by the
+// chunk: one allocation for sourceChunk of them instead of one each (#1276). A
+// declaration points into the chunk it was given, which lives as long as it.
+type sources struct {
+	free []source
+}
+
+// sourceChunk is how many declarations one allocation of sources serves.
+const sourceChunk = 64
+
+// next is the source of one more declaration, blank.
+func (s *sources) next() *source {
+	if len(s.free) == 0 {
+		s.free = make([]source, sourceChunk)
+	}
+	kept := &s.free[0]
+	s.free = s.free[1:]
+
+	return kept
+}
+
 // sourceOf is what d keeps of its text.
 func sourceOf(d *Declaration) *source {
 	kept, ours := d.Source().(*source)
@@ -206,7 +227,7 @@ func (d *draft) standPhysically() {
 // declaration is d as the cascade reads it, of a sheet at origin: a shorthand's
 // value by longhand, a described longhand's as read; late, one the element
 // settles, is kept as it was written.
-func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
+func (d *draft) declaration(origin *rules.Origin, late bool, kept *source) Declaration {
 	parts := rules.Parts{
 		Name:       d.name,
 		Logical:    d.logical,
@@ -218,7 +239,7 @@ func (d *draft) declaration(origin *rules.Origin, late bool) Declaration {
 		MayInherit: namesInherit(d.value),
 	}
 
-	kept := &source{value: d.value}
+	kept.value = d.value
 	_, shorthand := properties.Shorthands[d.name]
 	switch {
 	case late:
