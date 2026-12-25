@@ -170,6 +170,10 @@ type Batch struct {
 	// image, which ToBackdrop takes the List's points to 0–1 of.
 	Mix        Mix
 	ToBackdrop geom.Transform2D
+	// Gradient says the batch holds gradients, and nothing else: read from
+	// their ramps by the shader that knows them, where every other batch
+	// is drawn by the one that does not, lighter for every pixel.
+	Gradient bool
 	// alone keeps the batch to itself: a pass's picture or a render
 	// texture, which the presenter must draw apart.
 	alone bool
@@ -201,6 +205,10 @@ type List struct {
 	// before a reference never takes what is drawn after it.
 	Refs   []Ref
 	sealed int
+	// gradient is set while a gradient's quad is batched: it joins only a
+	// batch of gradients, and nothing else joins one, so the shader that
+	// reads ramps draws gradients alone.
+	gradient bool
 	// SnapVertices rounds every vertex to a whole pixel, for pixel art.
 	SnapVertices bool
 	time         float32
@@ -695,15 +703,16 @@ func (c *List) batchImage(atlas *Font, img *render.Texture, verts, n int) {
 		return
 	}
 	b := Batch{
-		Atlas:   atlas,
-		First:   len(c.Indices) - n,
-		Count:   n,
-		Clip:    clip,
-		Clipped: clipped,
-		Round:   round,
-		Cut:     c.cut(),
-		Blend:   c.blend,
-		alone:   alone,
+		Atlas:    atlas,
+		First:    len(c.Indices) - n,
+		Count:    n,
+		Clip:     clip,
+		Clipped:  clipped,
+		Round:    round,
+		Cut:      c.cut(),
+		Blend:    c.blend,
+		Gradient: c.gradient,
+		alone:    alone,
 	}
 	if img != nil {
 		b.Images[0], b.ImageCount = img, 1
@@ -728,7 +737,7 @@ func (c *List) joinLast(
 	fonts := atlas == nil || b.Atlas == atlas || b.Atlas == nil
 	slot := b.slot(img)
 	if b.alone || !fonts || slot < 0 || b.Blend != c.blend || b.Clipped != clipped || b.Clip != clip ||
-		b.Round != round || b.Cut != c.cut() {
+		b.Round != round || b.Cut != c.cut() || b.Gradient != c.gradient {
 		return false
 	}
 	if atlas != nil {
@@ -795,7 +804,9 @@ func (c *List) GradientRamp(
 	for i := len(c.Vertices) - 4; i < len(c.Vertices); i++ {
 		c.Vertices[i].Extra = width
 	}
+	c.gradient = true
 	c.batchImage(nil, ramp, 4, 6)
+	c.gradient = false
 }
 
 // SmoothImage draws as Image, but where a rotation or a skew slants its
