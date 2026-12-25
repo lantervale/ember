@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/usual"
@@ -23,8 +22,7 @@ var inChrome = map[string]string{
 	"rgba(255, 255, 255, 0.025)": "rgba(255, 255, 255, 0.024)",
 }
 
-// Chrome takes every value kit's look declares, in Go or in CSS text, and writes
-// those in Go back the same.
+// Chrome takes every value kit's look declares and writes it back the same.
 func TestChromeTakesTheKitsLook(t *testing.T) {
 	server, _ := chrome.Serve(t, usual.Document(), nil, 0)
 	session := chrome.Open(t, server.URL, geom.V2(200, 200), 1)
@@ -39,38 +37,15 @@ func TestChromeTakesTheKitsLook(t *testing.T) {
 		written := session.Written(declared.Name, declared.Value)
 		assert.Equal(t, want, written, "%s, %s: %s", component, declared.Name, declared.Value)
 	}
-
-	inText := declaredInText(t)
-	assert.Greater(t, len(inText), len(inGo))
-	for declared, component := range inText {
-		taken := session.Takes(declared.Name, declared.Value)
-		assert.True(t, taken, "%s, %s: %s", component, declared.Name, declared.Value)
-	}
 }
 
-// declaredInGo are the values of the look's typed rules, each with a component that
+// declaredInGo are the values of the look's rules, each with a component that
 // declares it.
 func declaredInGo() map[css.Declared]string {
 	values := map[css.Declared]string{}
-	for component, rules := range kit.TypedRules() {
+	for component, rules := range kit.Looks() {
 		for i := range rules {
 			addDeclared(values, component, rules[i].Declarations())
-		}
-	}
-
-	return values
-}
-
-// declaredInText are the values of the whole look as a Document reads it, from its
-// CSS text.
-func declaredInText(t *testing.T) map[css.Declared]string {
-	t.Helper()
-	values := map[css.Declared]string{}
-	for component, text := range kit.LooksInGo() {
-		sheet, warnings := css.Parse(component, text)
-		require.Empty(t, warnings)
-		for i := range sheet.Rules {
-			addDeclared(values, component, sheet.Rules[i].Declarations())
 		}
 	}
 

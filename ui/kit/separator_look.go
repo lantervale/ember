@@ -11,13 +11,13 @@ func separatorLook() []rule {
 	vertical := separator.Class("kit-vertical")
 
 	return []rule{
-		on(separator,
-			"border: 0",
-			"height: 1px",
-			"margin: 4px 6px",
-			"padding: 0",
-			"background-color: var(--border-color)",
-			"overflow: visible",
+		typed(separator,
+			style.Border(style.Px(0), style.BorderNone, style.CurrentColor),
+			style.Height(style.Px(1)),
+			style.MarginXY(style.Px(6), style.Px(4)),
+			style.Padding(style.Px(0)),
+			style.BackgroundColor(style.Var(borderColor)),
+			style.Overflow(style.OverflowVisible),
 		),
 		typed(separator.Class("kit-divider"),
 			style.Margin(style.Px(0)),

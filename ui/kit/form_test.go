@@ -62,3 +62,16 @@ func TestAFormsFieldsAreNamedByTheirLabels(t *testing.T) {
 	_, ok = byRole[automation.RoleTextInput+"/Who"]
 	assert.True(t, ok, "%v", all)
 }
+
+func TestAFormOfNoSaidWidthHasALabelColumn(t *testing.T) {
+	name := kit.TextInput("Ayla")
+	form := kit.Form(kit.Field("Name", name))
+	css.SetStyle(form, "width: 320px")
+	show(t, form)
+
+	label := kit.FieldLabel(name).Box()
+	field := name.Box()
+
+	assert.InDelta(t, label.Y+label.H/2, field.Y+field.H/2, 1, "the label and its field share a row")
+	assert.GreaterOrEqual(t, field.X, label.X+label.W)
+}
