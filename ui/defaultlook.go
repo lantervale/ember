@@ -42,7 +42,7 @@ func (d *Document) checkLook() {
 			continue
 		}
 
-		panic("ui: html.Controls corrects html.Defaults, which must be given before it: " +
+		panic("ui: html.Controls needs html.Defaults before it: give the Document " +
 			"ui.Defaults(html.Defaults(), kit.Base(), html.Controls())")
 	}
 }

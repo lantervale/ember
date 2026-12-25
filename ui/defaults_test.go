@@ -228,7 +228,7 @@ func TestASetWithoutTheOneItCorrectsIsRefused(t *testing.T) {
 	}
 }
 
-const needsHTML = "ui: html.Controls corrects html.Defaults, which must be given before it: " +
+const needsHTML = "ui: html.Controls needs html.Defaults before it: give the Document " +
 	"ui.Defaults(html.Defaults(), kit.Base(), html.Controls())"
 
 func TestTheBoxesUIDrawsItselfKeepTheirRulesUnderAnySet(t *testing.T) {
