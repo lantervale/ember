@@ -14,18 +14,18 @@ func TestAChunkOfSourcesIsOneAllocation(t *testing.T) { //nolint:paralleltest //
 			s.next()
 		}
 	})
-	assert.Equal(t, 1.0, few, "a style attribute's few declarations are one small allocation")
+	assert.Equal(t, 1.0, few, "a style attribute's one declaration is one source")
 
 	grown := testing.AllocsPerRun(1, func() {
 		var s sources
-		for range sourceFirst + 8 + 16 + 32 + sourceChunk {
+		for range 1 + 2 + 4 + 8 + 16 + 32 + sourceChunk {
 			s.next()
 		}
 	})
-	assert.Equal(t, 5.0, grown, "4, 8, 16, 32 and 64")
+	assert.Equal(t, 7.0, grown, "1, 2, 4, 8, 16, 32 and 64")
 }
 
-func TestTheSourcesGrowToAChunkOfSixtyFourAndStayThere(t *testing.T) {
+func TestTheSourcesGrowFromOneToAChunkOfSixtyFourAndStayThere(t *testing.T) {
 	t.Parallel()
 	var s sources
 	var sizes []int
@@ -39,7 +39,7 @@ func TestTheSourcesGrowToAChunkOfSixtyFourAndStayThere(t *testing.T) {
 		s.next()
 	}
 
-	assert.Equal(t, []int{4, 8, 16, 32, 64, 64, 64, 64}, sizes)
+	assert.Equal(t, []int{1, 2, 4, 8, 16, 32, 64, 64, 64, 64}, sizes)
 }
 
 func TestEachDeclarationHasASourceOfItsOwn(t *testing.T) {
