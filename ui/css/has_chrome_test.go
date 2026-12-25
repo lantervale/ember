@@ -231,7 +231,7 @@ section:has(:target) p { padding-left: 4px; }
 		"color": compared["color"], "background-color": compared["background-color"],
 		"padding-left": compared["padding-left"],
 	}
-	matchChromeShown(t, d, props, 2, `location.hash = "#t"; document.querySelector("input").focus();`, then,
+	matchChromeFocused(t, d, props, 2, `location.hash = "#t"; document.querySelector("input").focus();`, then,
 		func(n *dom.Node) *computed.Computed { return dom.Data(n).Style })
 }
 
