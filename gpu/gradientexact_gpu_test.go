@@ -78,5 +78,7 @@ canvas { display: block; width: 256px; height: 64px }
 
 // levelApart reports whether a and b differ by more than one level.
 func levelApart(a, b uint8) bool {
-	return a > b+1 || b > a+1
+	d := int(a) - int(b)
+
+	return d > 1 || d < -1
 }
