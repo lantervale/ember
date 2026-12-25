@@ -13,21 +13,36 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const sandboxRefused = "[1225/150000.000:FATAL:zygote_host_impl_linux.cc(128)] No usable sandbox!"
+const (
+	sandboxRefused = "[1225/150000.000:FATAL:zygote_host_impl_linux.cc(128)] No usable sandbox!"
+	traceEnd       = "[end of stack trace]"
+)
 
-func TestWhatChromeSaidKeepsItsLastWords(t *testing.T) {
+func TestWhatChromeSaidKeepsItsFirstAndLastWords(t *testing.T) {
 	t.Parallel()
 	var said words
-	noise := strings.Repeat("a", 2*keptWords)
+	trace := strings.Repeat("#1 0x563f44bd7d94 (chrome+0xc772d93)\n", 200)
 
-	_, err := said.Write([]byte(noise))
-	require.NoError(t, err)
-	_, err = said.Write([]byte(sandboxRefused + "\n"))
+	for _, part := range []string{sandboxRefused + "\n", trace, traceEnd + "\n"} {
+		_, err := said.Write([]byte(part))
+		require.NoError(t, err)
+	}
+
+	kept := said.Said()
+	assert.True(t, strings.HasPrefix(kept, sandboxRefused), kept[:80])
+	assert.True(t, strings.HasSuffix(kept, traceEnd), kept[len(kept)-80:])
+	assert.Contains(t, kept, dropped)
+	assert.LessOrEqual(t, len(kept), 2*keptWords+len(dropped))
+}
+
+func TestShortWordsAreKeptWhole(t *testing.T) {
+	t.Parallel()
+	var said words
+
+	_, err := said.Write([]byte(sandboxRefused + "\n"))
 	require.NoError(t, err)
 
-	last := said.Said()
-	assert.True(t, strings.HasSuffix(last, sandboxRefused), last)
-	assert.LessOrEqual(t, len(last), keptWords)
+	assert.Equal(t, sandboxRefused, said.Said())
 }
 
 func TestNoPortNamesWhatChromeSaid(t *testing.T) {
