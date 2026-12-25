@@ -6,7 +6,7 @@ import "github.com/lantervale/ember/internal/computed"
 // phase 3 and step 6 of ember#867): resolve turns the specified value the
 // language's half (language) read into the computed one on the element; store
 // is the field of the computed style that holds it, and how the way two
-// computed values interpolate. The text form and a value written from Go meet
+// computed values interpolate and the range they keep to. The text form and a value written from Go meet
 // before resolve, so they cannot compute differently.
 type described[Specified, Computed any] struct {
 	resolve func(x *ctx, s Specified) Computed
@@ -20,7 +20,7 @@ type described[Specified, Computed any] struct {
 // element places what it read.
 func (d described[Specified, Computed]) engine() engineProp {
 	place := func(x *ctx, s Specified) {
-		*d.store(x.c) = d.resolve(x, s)
+		*d.store(x.c) = d.how.within(d.resolve(x, s))
 	}
 	inherit := func(dst, src *computed.Computed) {
 		*d.store(dst) = *d.store(src)

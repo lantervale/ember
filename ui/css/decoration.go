@@ -16,7 +16,7 @@ var (
 		"solid": computed.DecorationSolid, "double": computed.DecorationDouble,
 		"dotted": computed.DecorationDotted, "dashed": computed.DecorationDashed,
 	}
-	decorationThickness = either(dimTerm(allowPercent|nonNegative), words("auto", "from-font"))
+	decorationThickness = either(lengthPercent, words("auto", "from-font"))
 	underlinePositions  = map[string]computed.UnderlinePosition{
 		"from-font": computed.UnderFromFont, "under": computed.UnderUnder, "left": computed.UnderLeft,
 		"right": computed.UnderRight,

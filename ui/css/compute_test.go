@@ -111,8 +111,14 @@ html { font-size: 10px; }
 #out { font-size: 2em; width: calc(100% - 2rem); }
 #in { font-size: 150%; padding-left: 1em; margin-top: calc(50% + 1em - 4px); letter-spacing: 0.1em }
 `)})
-	if s := styleOf(outer); s.Font.Size != 20 ||
-		s.Size.Width != (computed.Length{Kind: computed.Fixed, Px: -20, Percent: 100, IsPercent: true}) {
+	width := computed.Length{
+		Kind:      computed.Fixed,
+		Px:        -20,
+		Percent:   100,
+		IsPercent: true,
+		Floored:   true,
+	}
+	if s := styleOf(outer); s.Font.Size != 20 || s.Size.Width != width {
 		t.Errorf("outer: %v %v", s.Font.Size, s.Size.Width)
 	}
 	s := styleOf(inner)
@@ -932,7 +938,7 @@ func TestBackgroundSize(t *testing.T) {
 		"auto 25%":  {Width: auto, Height: pct(25)},
 		"100% 12px": {Width: pct(100), Height: computed.Px(12)},
 		"calc(50% - 4px) 0": {
-			Width:  computed.Length{Kind: computed.Fixed, Px: -4, Percent: 50, IsPercent: true},
+			Width:  computed.Length{Kind: computed.Fixed, Px: -4, Percent: 50, IsPercent: true, Floored: true},
 			Height: computed.Px(0),
 		},
 		"cover":   {Scale: computed.ScaleCover},

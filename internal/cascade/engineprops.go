@@ -570,7 +570,7 @@ var engineProps = func() map[string]engineProp {
 		"-webkit-text-stroke-width": describedOn(
 			func(c *computed.Computed) *float32 { return &c.TextStroke.Width },
 			(*ctx).resolveWidth,
-			flips[float32](),
+			strokeWidths,
 		).engine(),
 		"-webkit-text-stroke-color": describedCurrentColor(
 			computed.StrokeCurrent,
