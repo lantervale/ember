@@ -214,6 +214,9 @@ func shownCustoms(c, shown *computed.Computed) []override {
 // It is not kept.
 func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *InspectedElement {
 	in := t.inspect(n)
+	// The restyler matches a pseudo-element with the native look's rules in, whatever
+	// its element's appearance.
+	in.m.bare = false
 	parent := dom.Data(n).Style
 	root := n
 	for root.Parent() != nil && dom.Data(root.Parent()).Style != nil {

@@ -13,6 +13,8 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // A control of appearance: none is drawn from its CSS, the rules of the native look
@@ -47,6 +49,29 @@ func TestTheInspectorLeavesTheNativeLookOutOfAControlOfAppearanceNone(t *testing
 				"the native look's hover rule among the matched")
 		})
 	}
+}
+
+// A pseudo-element of such a control keeps the native look's rules, as the restyler
+// draws it (engine-core's case on #1291).
+func TestAPseudoElementOfAControlOfAppearanceNoneKeepsTheNativeLook(t *testing.T) {
+	t.Parallel()
+	native := style.Sheet("native",
+		style.Rule(selector.Tag("button").Before(),
+			style.Color(style.Hex("#ff0000")),
+		).While(style.NativeLook),
+	)
+	button := ui.Button(ui.Text("go"))
+	d := ui.NewDocument(
+		ui.Defaults(html.Defaults(), native),
+		css.CSS("button { appearance: none; color: #0000ff } button::before { content: 'x' }"),
+	)
+	d.Body().Append(button)
+	d.Layout(geom.V2(200, 100))
+
+	got, known := css.ComputedPseudoValue(d, button, "before", "color")
+
+	require.True(t, known)
+	assert.Equal(t, "#ff0000", got)
 }
 
 // propertyOf is the value of name among properties, "" for none.
