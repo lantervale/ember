@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/align"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -18,7 +19,7 @@ import (
 // tipIn lays out a label with a tooltip, its pseudo-classes held at state.
 func tipIn(t *testing.T, state dom.State, tipClass ...string) (*ui.Node, *ui.Node) {
 	t.Helper()
-	d := ui.NewDocument(kit.Theme())
+	d := usual.Document(kit.Theme())
 	tip := kit.Label("Saves the tileset", ui.Class(tipClass...))
 	target := kit.Label("Save", kit.Tooltip(tip))
 	d.Body().Append(ui.Div(css.Style("padding: 40px 150px"), target))
@@ -56,7 +57,7 @@ func TestATooltipShowsBesideItsElementOnHoverOrKeyboardFocus(t *testing.T) {
 }
 
 func TestATooltipKeepsItsOwnLook(t *testing.T) {
-	d := ui.NewDocument(kit.Theme())
+	d := usual.Document(kit.Theme())
 	tip := kit.Label("plain words")
 	b := ui.Button(css.Style("font-weight: bold; text-align: center; color: #ff0000"), ui.Text("Save"), kit.Tooltip(tip))
 	d.Body().Append(b)
@@ -93,7 +94,7 @@ func TestATipAtTheWindowsEdgeFlipsAndStaysWhileThePointerMoves(t *testing.T) {
 
 func TestAGamesOwnDisplayDoesntOpenWhatKitKeepsClosed(t *testing.T) {
 	sheet := fstest.MapFS{"game.css": {Data: []byte(".x { display: flex; }")}}
-	d := ui.NewDocument(kit.Theme(), css.Stylesheet(sheet, "game.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(sheet, "game.css"))
 	tip := kit.Label("Saves the file", ui.Class("x"))
 	save := kit.Label("Save", kit.Tooltip(tip))
 	menu := kit.Menu(kit.MenuItem("Copy"))

@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -20,7 +21,7 @@ const fadeIn = `@keyframes in { from { opacity: 0 } to { opacity: 1 } }
 
 func TestAnimationsRunOnTheWorldsRealTime(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(css.CSS(fadeIn))
+	doc := usual.Document(css.CSS(fadeIn))
 	card := ui.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	win.Add(doc)
@@ -38,7 +39,7 @@ func TestAnimationsRunOnTheWorldsRealTime(t *testing.T) {
 
 func TestAnimationEventsAreWorldEventsAndCallbacks(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(css.CSS(`@keyframes in { from { opacity: 0 } } .card { animation: in 0.25s 2 }`))
+	doc := usual.Document(css.CSS(`@keyframes in { from { opacity: 0 } } .card { animation: in 0.25s 2 }`))
 	var ended []ui.Event
 	card := ui.Div(ui.Class("card"), ui.OnAnimationEnd(func(e ui.Event) { ended = append(ended, e) }))
 	doc.Body().Append(card)
@@ -66,7 +67,7 @@ func TestAnimationEventsAreWorldEventsAndCallbacks(t *testing.T) {
 }
 
 func TestADocumentAnswersReducedMotion(t *testing.T) {
-	doc := ui.NewDocument(css.CSS(fadeIn), ui.ReducedMotion())
+	doc := usual.Document(css.CSS(fadeIn), ui.ReducedMotion())
 	card := ui.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	doc.Layout(geom.V2(320, 200))
@@ -79,7 +80,7 @@ func TestADocumentAnswersReducedMotion(t *testing.T) {
 
 func TestAProgramsAnimationShowsWhereItSeeksIt(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(css.CSS(`.card { width: 80px; height: 20px; opacity: 0.8 }`))
+	doc := usual.Document(css.CSS(`.card { width: 80px; height: 20px; opacity: 0.8 }`))
 	card := ui.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	win.Add(doc)

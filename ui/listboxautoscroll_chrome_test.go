@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -27,7 +28,7 @@ func TestAListBoxsKeysScrollItAtOnceAsChromes(t *testing.T) {
 		args = append(args, opt(fmt.Sprintf("Option %d", i)))
 	}
 	lb := ui.Select(args...)
-	doc := ui.NewDocument(ui.BrowserSheets(), css.CSS(`body { margin: 10px; }`))
+	doc := usual.Document(ui.BrowserSheets(), css.CSS(`body { margin: 10px; }`))
 	doc.Body().Append(lb)
 	srv, _ := chrome.Serve(t, doc, nil, 0)
 	win := platform.NewWindow(platform.Size(640, 300))
@@ -79,7 +80,7 @@ func TestADragNearAListBoxsEdgeScrollsItAsChromes(t *testing.T) {
 		args = append(args, opt(fmt.Sprintf("Option %d", i)))
 	}
 	lb := ui.Select(args...)
-	doc := ui.NewDocument(ui.BrowserSheets(), css.CSS(`body { margin: 10px; } #k { margin-top: 150px; }`))
+	doc := usual.Document(ui.BrowserSheets(), css.CSS(`body { margin: 10px; } #k { margin-top: 150px; }`))
 	doc.Body().Append(lb)
 	srv, _ := chrome.Serve(t, doc, nil, 0)
 	win := platform.NewWindow(platform.Size(640, 400))

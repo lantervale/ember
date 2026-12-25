@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -35,7 +36,7 @@ func TestAForcedListBoxsSelectedRowsTakeTheSystemsColours(t *testing.T) {
 }
 
 func forcedListBox(t *testing.T, scheme string) {
-	d := ui.NewDocument(ui.BrowserSheets(), ui.ForcedColors(), css.CSS(":root { color-scheme: "+scheme+" }"))
+	d := usual.Document(ui.BrowserSheets(), ui.ForcedColors(), css.CSS(":root { color-scheme: "+scheme+" }"))
 	focused := ui.Select(multiple(), ui.ID("focused"), opt("A", ui.Selected()), opt("B"),
 		opt("C", ui.Selected(), ui.Disabled()))
 	d.Body().Append(

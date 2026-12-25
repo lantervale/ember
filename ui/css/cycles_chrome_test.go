@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -32,7 +33,7 @@ func cycleCompared() map[string]func(*computed.Computed) string {
 // the property reading the custom one unset, the custom one invalid,
 // and every custom property between them invalid too.
 func TestUnitCyclesComputeAsInChrome(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	css.AddSheet(d, cycleProperties+`
 body { font-size: 20px; line-height: 30px; --li: 6px; --u: 7px; }
 #em { --l: 2em; font-size: var(--l); }
@@ -87,7 +88,7 @@ func TestRootUnitCyclesComputeAsInChrome(t *testing.T) {
 		"em":     `--l: 2em; font-size: var(--l); --li: 1rem;`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			d := ui.NewDocument()
+			d := usual.Document()
 			css.AddSheet(d, cycleProperties+`:root { line-height: 20px; `+rule+` }
 span { display: block; padding-left: 1rem; padding-right: 1rlh; }`)
 			d.Body().Append(ui.Span(ui.Text("x")))

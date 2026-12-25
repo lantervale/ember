@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
@@ -105,7 +106,7 @@ func BenchmarkAPageWhosePanelsSetAVariable(b *testing.B) {
 			b.ReportAllocs()
 			for b.Loop() {
 				b.StopTimer()
-				p := &variablePage{doc: ui.NewDocument(opts(gap)...)}
+				p := &variablePage{doc: usual.Document(opts(gap)...)}
 				for i := range 100 {
 					panel := ui.Div(ui.Class("panel"), ui.ID(fmt.Sprint("panel", i)))
 					for range 10 {

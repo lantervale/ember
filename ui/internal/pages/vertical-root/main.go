@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -23,7 +24,7 @@ body { margin: 12px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.ScrollingViewport(), css.CSS(sheet))
+	d := usual.Document(ui.ScrollingViewport(), css.CSS(sheet))
 	d.Body().Append(ui.Div(ui.ID("head"), ui.Text("Head")), ui.Div(ui.ID("badge")))
 	for i := range 24 {
 		d.Body().Append(ui.Div(ui.Class("col"), ui.Text(fmt.Sprint("column ", i))))

@@ -16,6 +16,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -236,7 +237,7 @@ func chromeTextDrag(t *testing.T, c textDragCase) textDragState {
 	t.Helper()
 	pts := textDragPoints(t, c)
 	_, order := textDragNodes(c)
-	d := ui.NewDocument(textDragOptions()...)
+	d := usual.Document(textDragOptions()...)
 	d.Body().Append(order...)
 	srv, _ := chrome.Serve(t, d, map[string][]byte{"go.ttf": goregular.TTF}, 0)
 	s := chrome.Open(t, srv.URL, geom.V2(640, 360), 1)

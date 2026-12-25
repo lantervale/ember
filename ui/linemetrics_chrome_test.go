@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
@@ -50,7 +51,7 @@ func lineMetricsMatch(t *testing.T, families []string, scale float32, lh string)
 		size      float32
 		div, mark *ui.Node
 	}
-	d := ui.NewDocument(ui.SystemFonts(), ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.SystemFonts(), ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Noto; src: url(hebrew.ttf); }
 @font-face { font-family: Overridden; src: url(hebrew.ttf); ascent-override: 93.3%; descent-override: 21.7%;
   line-gap-override: 5.3%; }

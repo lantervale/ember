@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -18,7 +19,7 @@ import (
 // :enabled, the places counted by type or from the end, and the
 // attribute matchers.
 func TestSelectorsMatchWhatChromeMatches(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(
 		ui.H2(ui.ID("h"), ui.Text("title")),
 		ui.P(ui.ID("p1"), ui.Class("lead"), ui.Text("one")),

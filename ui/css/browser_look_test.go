@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
@@ -103,7 +104,7 @@ func TestABrowsersDefaultMonospaceIs13PxWhereItsSizeIsNotAbsolute(t *testing.T) 
 			sized(12, "a pre under 12px", dom.NewElement(dom.Pre)),
 		}, style.FontSize(style.Px(12))),
 	)
-	typed, warns := SheetOf("sizes", given...)
+	typed, warns := cascade.SheetOf("sizes", given...)
 	require.Empty(t, warns)
 
 	tr := NewTransitions()

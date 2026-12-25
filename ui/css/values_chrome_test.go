@@ -16,6 +16,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -83,7 +84,7 @@ var aheadOfChrome = []string{
 // in sRGB, and compares ui's colour with it; and asks Chrome whether it
 // reads each of refusedColours and aheadOfChrome.
 func TestColourFunctionsComputeAsInChrome(t *testing.T) {
-	d := ui.NewDocument(embercss.CSS("body { color: rgb(0 128 255) }"))
+	d := usual.Document(embercss.CSS("body { color: rgb(0 128 255) }"))
 	for _, c := range colourFunctions {
 		d.Body().Append(ui.Div(embercss.Style("color: " + c)))
 	}
@@ -179,7 +180,7 @@ func TestMathFunctionsInTimesComputeAsInChrome(t *testing.T) {
 		"animation: spin calc(1s - 2s)",
 	}
 	sheet := "@keyframes spin { to { opacity: 0 } }\n"
-	d := ui.NewDocument()
+	d := usual.Document()
 	for i, v := range times {
 		sheet += ".t" + strconv.Itoa(i) + " { " + v + " }\n"
 		d.Body().Append(ui.Div(ui.Class("t" + strconv.Itoa(i))))
@@ -219,7 +220,7 @@ func TestPercentagesInSignInALineHeightComputeAsInChrome(t *testing.T) {
 		"calc(2 * sign(5% - 6px) + 3)", "calc(20px + 10px * sign(abs(-1%) - 0.5px))",
 		"calc(10px * sign(1% - 1px) + 10px)", "max(150%, 10px * sign(2% - 1px))"}
 	sheet := "body { font-size: 10px; } div { height: 4px; }\n"
-	d := ui.NewDocument()
+	d := usual.Document()
 	for i, v := range values {
 		sheet += ".l" + strconv.Itoa(i) + " { line-height: " + v + " }\n"
 		d.Body().Append(ui.Div(ui.Class("l" + strconv.Itoa(i))))

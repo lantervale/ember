@@ -15,6 +15,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -55,7 +56,17 @@ type settings struct {
 }
 
 func newSettings() *settings {
-	s := &settings{doc: ui.NewDocument(kit.Theme(), css.CSS(page))}
+	doc := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+		css.CSS(page),
+	)
+
+	s := &settings{doc: doc}
 	s.name = kit.TextInput("Ada", ui.Placeholder("Your name"), ui.OnInput(s.typing), ui.OnSubmit(s.greet))
 	s.volume = kit.Slider(0.7, kit.Range(0, 1), kit.Step(0.05), ui.Attr("autofocus", ""), ui.OnInput(s.level))
 	s.music = kit.Check("Music", ui.Checked(true), ui.OnChange(s.checked))

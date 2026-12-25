@@ -14,6 +14,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/kit"
@@ -22,7 +23,7 @@ import (
 const sentence = "The quick brown fox jumps over the lazy dog, then naps in the warm afternoon sun."
 
 func page(nodes ...*ui.Node) *ui.Document {
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(nodes...)
 	return d
 }
@@ -31,7 +32,7 @@ func page(nodes ...*ui.Node) *ui.Document {
 // NumberField, rows centred in one and on their baseline in the other.
 func numberGrid() *ui.Document {
 	sheet := ".x, .y { column-gap: 12px; row-gap: 4px; } .x { align-items: center; }"
-	d := ui.NewDocument(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	for _, class := range []string{"x", "y"} {
 		g := kit.Grid(6, ui.Class(class), kit.Columns("max-content 1fr 64px repeat(3, max-content)"))
 		for _, h := range []string{"Weapon", "Stat", "Value", "Min", "Max", "Step"} {
@@ -53,7 +54,7 @@ func squeezedGrid() *ui.Document {
 	sheet := `.body { display: flex; flex-direction: column; height: 150px; overflow-y: auto; gap: 4px; width: 300px; }
 .slots { column-gap: 12px; row-gap: 4px; }
 .fill { width: 100%; }`
-	d := ui.NewDocument(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	g := kit.Grid(3, kit.Columns("max-content 1fr 64px"), ui.Class("slots"))
 	for i := range 4 {
 		g.Append(kit.Label(fmt.Sprint(i)), kit.Label("Bow"), kit.NumberField(float64(i), ui.Class("fill")))
@@ -420,7 +421,7 @@ func tilePNG() []byte {
 }
 
 func TestImagesMatchChrome(t *testing.T) {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"s.css": {Data: []byte("")}, "tile.png": {Data: tilePNG()}}, "s.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"s.css": {Data: []byte("")}, "tile.png": {Data: tilePNG()}}, "s.css"))
 	src := ui.Attr("src", "tile.png")
 	d.Body().Append(
 		ui.P(ui.Text("natural "), ui.Img(src), ui.Text(" width "), ui.Img(src, css.Style("width: 80px")),

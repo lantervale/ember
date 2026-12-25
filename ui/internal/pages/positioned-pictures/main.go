@@ -14,6 +14,7 @@ import (
 	"image/png"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -62,7 +63,7 @@ func main() {
 	src := stripes()
 	pic := func(class ...string) *ui.Node { return ui.Img(ui.Class(class...), ui.Attr("src", src)) }
 	box := func(mode string, kid *ui.Node) *ui.Node { return ui.Div(ui.Class("v", mode), ui.P(), kid, ui.P()) }
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(
 		box("rl", pic("a")),
 		box("lr", pic("a", "max")),

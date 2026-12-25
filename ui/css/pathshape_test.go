@@ -10,7 +10,7 @@ import (
 func shapeOf(t *testing.T, value string) computed.ClipPath {
 	t.Helper()
 	d := el(dom.Div, "d")
-	d.SetStyle("clip-path: " + value)
+	d.SetAttr("style", "clip-path: "+value)
 	Compute(page(d), nil)
 	return styleOf(d).ClipPath
 }

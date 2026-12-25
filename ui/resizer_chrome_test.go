@@ -13,6 +13,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -27,7 +28,7 @@ import (
 // same width and height as Chrome writes there, a textarea's margins
 // beside them.
 func TestResizersDragTheirBoxAsChromes(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`body { margin: 10px; }
+	d := usual.Document(css.CSS(`body { margin: 10px; }
 .r { width: 100px; height: 60px; overflow: auto; margin: 6px; border: 3px solid #888; padding: 4px; }
 .styled::-webkit-scrollbar { width: 12px; height: 12px; background-color: #444; }
 .styled > div { height: 200px; }
@@ -130,7 +131,7 @@ func TestTextareasResizeAsChromes(t *testing.T) {
 			if page {
 				opts = append(opts, ui.BrowserSheets())
 			}
-			d := ui.NewDocument(append(opts, css.CSS(`body { margin: 10px; } textarea { margin: 6px; font: 14px/18px Go; }`))...)
+			d := usual.Document(append(opts, css.CSS(`body { margin: 10px; } textarea { margin: 6px; font: 14px/18px Go; }`))...)
 			boxes := []*ui.Node{ui.Textarea(), ui.Textarea(ui.Attr("rows", "4"), ui.Attr("cols", "10")),
 				ui.Textarea(ui.Attr("dir", "rtl")), ui.Textarea(css.Style("writing-mode: vertical-lr")),
 				ui.Textarea(ui.Text(strings.Repeat("line\n", 12))), ui.Textarea(ui.Attr("disabled", ""))}

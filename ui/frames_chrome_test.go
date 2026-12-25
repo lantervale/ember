@@ -7,13 +7,14 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestAnIframeWithOnlyARatioFillsItsLineAsInChrome(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(ui.Div(css.Style("width: 400px"),
 		ui.Iframe(nil, css.Style("aspect-ratio: 2 / 1")),
 		ui.Iframe(nil, css.Style("aspect-ratio: 2 / 1; border: 0")),
@@ -26,7 +27,7 @@ func TestAnIframeWithOnlyARatioFillsItsLineAsInChrome(t *testing.T) {
 }
 
 func TestAnIframeWithOnlyARatioAsAFlexItemTakesItsContainersWidthAsInChrome(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(
 		ui.Div(css.Style("display: flex; flex-direction: column; width: 400px"),
 			ui.Iframe(nil, css.Style("aspect-ratio: 2 / 1")),
@@ -43,7 +44,7 @@ func TestAnIframeWithOnlyARatioAsAFlexItemTakesItsContainersWidthAsInChrome(t *t
 }
 
 func TestAPercentHeightOfAnInlineReplacedBoxIsItsContainersShareAsInChrome(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(
 		ui.Div(css.Style("width: 400px; height: 300px"),
 			ui.Iframe(nil, css.Style("height: 40%")),

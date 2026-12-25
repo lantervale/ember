@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -41,7 +42,7 @@ func TestAFieldsCaretFollowsTrimmedPunctuationAndAutospace(t *testing.T) {
 	face, err := os.ReadFile("../internal/shape/testdata/go-han.ttf")
 	require.NoError(t, err)
 	caret := func(class, value string, at int) float32 {
-		d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(`
+		d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(`
 @font-face { font-family: Han; src: url(han.ttf); }
 body { margin: 0; } input, textarea { font: 20px Han; padding: 0; border: none; width: 300px; }
 .auto { text-autospace: normal; } .all { text-spacing-trim: space-all; }`)}, "han.ttf": {Data: face}}, "page.css"))

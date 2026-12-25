@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/agent"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 )
@@ -42,7 +43,7 @@ func TestTheOptionsOfAListBoxLookTheSame(t *testing.T) {
 // listBoxes are the computed values of three list boxes, the first in focus, and of
 // their options: a chosen one, one chosen and disabled, one in a group.
 func listBoxes(options ...ui.DocumentOption) []string {
-	doc := ui.NewDocument(options...)
+	doc := usual.Document(options...)
 	var parts []*ui.Node
 	for _, attribute := range []ui.Arg{
 		ui.Attr("id", "plain"),

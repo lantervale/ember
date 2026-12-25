@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -34,7 +35,7 @@ ol, ul { margin: 0 0 6px; padding: 0 0 0 30px; display: flex; gap: 14px; backgro
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"list-counters.css": {Data: []byte(sheet)}}, "list-counters.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"list-counters.css": {Data: []byte(sheet)}}, "list-counters.css"))
 	li := func(args ...ui.Arg) *ui.Node { return ui.Li(append(args, ui.Text("item"))...) }
 	ol := func(args ...ui.Arg) *ui.Node { return ui.Ol(append([]ui.Arg{ui.Class("count")}, args...)...) }
 	reversed, value := ui.Attr("reversed", ""), func(v string) ui.Arg { return ui.Attr("value", v) }

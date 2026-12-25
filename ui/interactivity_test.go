@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -14,7 +15,7 @@ func TestInteractivityIsAutoOrInertAndInherits(t *testing.T) {
 	inner := ui.Span()
 	outer := ui.Div(css.Style("interactivity: INERT"), inner)
 	plain := ui.Div(css.Style("interactivity: none"))
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(outer, plain)
 	d.Layout(geom.V2(800, 600))
 

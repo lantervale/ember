@@ -5,8 +5,8 @@ import (
 )
 
 // PreparedSheet is a stylesheet read ahead of the Document that takes it:
-// PrepareSheet parses on any goroutine, where the text arrives, and
-// AddPrepared, InsertPrepared and the CSSPrepared option take it at the
+// css.PrepareSheet parses on any goroutine, where the text arrives, and
+// css.AddPrepared, css.InsertPrepared and css.CSSPrepared take it at the
 // frame, parsing nothing there. A page's sheets are parsed as they are
 // fetched, beside one another, instead of one after the other once the
 // page is built; a text read lately, by any Document, is not parsed
@@ -18,11 +18,11 @@ type PreparedSheet struct {
 	warns []rules.Warning
 }
 
-// PrepareSheet reads a stylesheet as AddSheet would, on the caller's
-// goroutine. Its options are AddSheet's; AsBrowser reads it as a
+// prepareSheet reads a stylesheet as insertSheet would, on the caller's
+// goroutine. Its options are insertSheet's; AsBrowser reads it as a
 // Document under BrowserSheets does, and a Document whose setting
 // differs reads the text again when it takes the sheet.
-func PrepareSheet(text string, opts ...SheetOption) *PreparedSheet {
+func prepareSheet(text string, opts ...SheetOption) *PreparedSheet {
 	var src sheetSource
 	for _, o := range opts {
 		o(&src)
@@ -54,32 +54,26 @@ func (p *PreparedSheet) fits(d *Document) bool {
 	return p.src.browser == d.browserSheets
 }
 
-// AddPrepared adds a prepared stylesheet to the Document after those it
-// has, as AddSheet adds a text.
-func (d *Document) AddPrepared(p *PreparedSheet) *Sheet {
-	return d.InsertPrepared(nil, p)
-}
-
-// InsertPrepared adds a prepared stylesheet before the Document's sheet
-// before, as InsertSheet adds a text: nothing is parsed, unless the
+// insertPrepared adds a prepared stylesheet before the Document's sheet
+// before, as insertSheet adds a text: nothing is parsed, unless the
 // sheet was prepared for another setting of BrowserSheets than the
 // Document's.
-func (d *Document) InsertPrepared(before *Sheet, p *PreparedSheet) *Sheet {
+func (d *Document) insertPrepared(before *Sheet, p *PreparedSheet) *Sheet {
 	s := &Sheet{doc: d, name: sheetName, from: p.src.from, media: p.src.media, encoding: p.src.encoding}
 	if p.fits(d) {
 		s.take(p.whole, p.warns, p.text)
 	} else {
-		s.Replace(p.text)
+		s.replace(p.text)
 	}
 	d.insert(before, s)
 
 	return s
 }
 
-// CSSPrepared gives the Document a prepared stylesheet as CSS gives it
+// sheetPrepared gives the Document a prepared stylesheet as sheetText gives it
 // a text: parsed already, where the text arrived.
-func CSSPrepared(p *PreparedSheet) DocumentOption {
+func sheetPrepared(p *PreparedSheet) DocumentOption {
 	return later(func(d *Document) {
-		d.AddPrepared(p)
+		d.insertPrepared(nil, p)
 	})
 }

@@ -15,6 +15,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/export"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -46,7 +47,7 @@ func TestAFieldsHanSpacingStandsWhereChromesDoes(t *testing.T) {
 		{"the caret of a textarea", ui.Textarea(focused, ui.Text("漢」「漢\n字」」字")), 7, 7},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(`
+			d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(`
 @font-face { font-family: Han; src: url(han.ttf); }
 body { margin: 0; padding: 10px; font-family: Han; font-size: 20px; }
 input, textarea { font: inherit; width: 300px; height: 60px; color: transparent; caret-color: #ff0000;

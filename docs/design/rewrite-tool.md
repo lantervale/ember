@@ -35,6 +35,8 @@ The game and light need the version of ember that has the names' new home, throu
 
 Rules run alone or together. They are a table, `tools/rewrite/rules.go`: a rule is a name, the package the names leave, the one they go to, and the names. A method is written `Type.Method`; it becomes a function that takes its receiver first. A rule without names moves the whole folder: the folder itself, its package's name, and every import of it and of what is under it. The names are those of decision 0299.
 
+**`text` is run on a module before the module takes the cut**, on an ember where `ui` still has these names: once they are gone, the module no longer type-checks and the tool refuses it. `css` had them all before the cut, so the changed module builds on both sides of it.
+
 `css` and `kit` cannot build outside `ui` while they import `ui/internal`: they wait for phases 6 and 8.
 
 ## What it can be trusted with

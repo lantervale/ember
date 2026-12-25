@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -17,7 +18,7 @@ func flippedAt(t *testing.T, name, value, delay string) string {
 	sheet := "@keyframes flip { from { " + name + ": initial } to { " + name + ": " + value + " } }\n" +
 		"div { animation: flip 100s linear " + delay + " }"
 	box := ui.Div()
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 

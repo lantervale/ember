@@ -10,7 +10,7 @@ import (
 func clippedBy(t *testing.T, clip, markup string) computed.ClipPath {
 	t.Helper()
 	d := el(dom.Div, "d")
-	d.SetStyle("clip-path: " + clip)
+	d.SetAttr("style", "clip-path: "+clip)
 	svg := el(dom.Svg, "s")
 	svg.SetMarkup(markup)
 	Compute(page(d, svg), nil)

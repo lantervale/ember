@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -51,7 +52,7 @@ func TestTheScrollSnapLonghandsAreStoredAndInheritedWhole(t *testing.T) {
 		},
 	} {
 		for value, want := range forms {
-			style := resolvedOn(t, Element{}, property+": "+value)
+			style := resolvedOn(t, cascade.Element{}, property+": "+value)
 
 			assert.Equal(t, want, snapOf(style), "%s: %s", property, value)
 			assert.Equal(t, want, snapOf(inheriting(t, style, property)), "%s: %s, inherited", property, value)

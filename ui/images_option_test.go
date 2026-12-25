@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -24,7 +25,7 @@ func TestImagesGivesUrlsAndImgSourcesAFileSystemOfTheirOwn(t *testing.T) {
 	art := fstest.MapFS{"icons/bow.png": {Data: pngOf(16, 12)}, "wall.png": {Data: pngOf(8, 8)}}
 	tile := ui.Div(ui.ID("tile"))
 	icon := ui.Img(ui.Attr("src", "icons/bow.png"))
-	d := ui.NewDocument(css.CSS(`#tile { width: 16px; height: 16px; background-image: url(wall.png); }`), ui.Images(art))
+	d := usual.Document(css.CSS(`#tile { width: 16px; height: 16px; background-image: url(wall.png); }`), ui.Images(art))
 	d.Body().Append(tile, icon)
 	d.Layout(geom.V2(200, 100))
 	assert.Empty(t, d.Warnings(), "both found in the images' file system")
@@ -33,7 +34,7 @@ func TestImagesGivesUrlsAndImgSourcesAFileSystemOfTheirOwn(t *testing.T) {
 }
 
 func TestAnImageMissingFromEveryFileSystemIsAWarning(t *testing.T) {
-	d := ui.NewDocument(ui.Images(fstest.MapFS{}))
+	d := usual.Document(ui.Images(fstest.MapFS{}))
 	d.Body().Append(ui.Img(ui.Attr("src", "nowhere.png")))
 	d.Layout(geom.V2(200, 100))
 	assert.NotEmpty(t, d.Warnings())

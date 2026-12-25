@@ -7,11 +7,12 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
 
-func transitionPage(t *testing.T, css string) (*Transitions, *dom.Node, *dom.Node, []*Sheet) {
+func transitionPage(t *testing.T, css string) (*cascade.Transitions, *dom.Node, *dom.Node, []*Sheet) {
 	t.Helper()
 	b := el(dom.Button, "b")
 	root := page(b)
@@ -119,7 +120,7 @@ button { transition: transform 1s linear }
 		t.Errorf("a list with %% can't be a matrix: switches at the end: %+v", ops)
 	}
 	tr.Step(1)
-	b.SetStyle("transform: scale(1) rotate(0deg)")
+	b.SetAttr("style", "transform: scale(1) rotate(0deg)")
 	tr.Compute(root, sheets)
 	tr.Step(0.5)
 	ops = shown(b).Transform
@@ -354,7 +355,7 @@ func TestAChangeRestylesTheSubtreeOnlyWhenASelectorReadsItAbove(t *testing.T) {
 	if dom.Data(deep).Style.Color != color.Hex("#f00") {
 		t.Error("two levels down, the span restyles")
 	}
-	if got := count(func() { panel.SetStyle("left: 10px") }); got != 1 {
+	if got := count(func() { panel.SetAttr("style", "left: 10px") }); got != 1 {
 		t.Errorf("a style attribute: %d restyled, want the panel alone", got)
 	}
 	if got := count(func() { panel.AddClass("open") }); got != 1 {

@@ -30,6 +30,8 @@ type Transitions struct {
 	given, all []*rules.Sheet
 	// hintings are what attributes say by the hints of all.
 	hintings []*hinting
+	// start is the sheet under every other (StartFrom), nil for none.
+	start *rules.Sheet
 	// defaults are the sheets given at the default's rank (AddDefault).
 	defaults []prepared
 	// defaultCount is how many of all stand at the default's rank, the first ones.
@@ -173,8 +175,15 @@ func (t *Transitions) BrowserSheets() {
 	t.browser = true
 }
 
+// StartFrom has the cascade read sheet at the default's rank, under every set
+// AddDefault adds. Give it before the first Compute.
+func (t *Transitions) StartFrom(sheet *rules.Sheet) {
+	t.touch()
+	t.start = sheet
+}
+
 // AddDefault has the cascade read set at the default's rank, under every author's
-// rule, after the sheet the engine starts from and the sets added before. Add it
+// rule, after the sheet of StartFrom and the sets added before. Add it
 // before the first Compute. The warnings are what the set gets wrong.
 func (t *Transitions) AddDefault(set rules.Stylesheet) []rules.Warning {
 	t.touch()
@@ -202,16 +211,15 @@ func (t *Transitions) Defaults() []*rules.Sheet {
 	return append(sheets, browsers...)
 }
 
-// defaultSheets are every sheet at the default's rank: the one the engine starts
-// from, then those of the sets added.
+// defaultSheets are every sheet at the default's rank: that of StartFrom, then those
+// of the sets added. It is never nil, which would say that nothing was styled yet.
 func (t *Transitions) defaultSheets() []*rules.Sheet {
-	start := DefaultLookPlug(LookAsked{
-		Browser:   t.browser,
-		OwnFamily: t.env.initial != nil,
-		SetsGiven: len(t.defaults) > 0,
-	})
+	sheets := []*rules.Sheet{}
+	if t.start != nil {
+		sheets = append(sheets, t.start)
+	}
 
-	return append([]*rules.Sheet{start}, t.Defaults()...)
+	return append(sheets, t.Defaults()...)
 }
 
 // ShowText has a ::first-letter take its letter from what shown says a
@@ -369,9 +377,10 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 	}
 	t.rekey = true
 	t.given = slices.Clone(sheets)
-	defaults := t.defaultSheets()
-	t.defaultCount = len(defaults)
-	t.all = slices.Concat(defaults, sheets)
+	all := t.defaultSheets()
+	t.defaultCount = len(all)
+	all = append(all, sheets...)
+	t.all = all
 	t.hintings = hintingsOf(t.all)
 	t.styles, t.stylesOn = nil, counterStylesOn(t.all, t.media)
 	t.off, t.ranks, t.queries = mediaOff(t.all, t.media), layerRanks(t.all), containerQueries(t.all)

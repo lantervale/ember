@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -21,7 +22,7 @@ body { padding: 12px; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"conic.css": {Data: []byte(sheet)}}, "conic.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"conic.css": {Data: []byte(sheet)}}, "conic.css"))
 	sweep := func(done string) *ui.Node {
 		return ui.Div(ui.Class("slot"), ui.Div(ui.Class("sweep"),
 			css.Style("background-image: conic-gradient(transparent 0 "+done+", rgba(0,0,0,.72) "+done+" 100%)")))
