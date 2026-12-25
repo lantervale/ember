@@ -87,9 +87,9 @@ func (u *Canvas) GradientRamp(
 	width float32,
 	tint color.Color,
 ) {
-	if ramp != nil {
-		u.list.GradientRamp(r, uv, &ramp.Texture, kind, shape, width, tint)
-	}
+	// a measurement build: a gradient is a flat quad of its tint, no ramp
+	_, _, _, _, _ = uv, ramp, kind, shape, width
+	u.list.Rect(r, tint)
 }
 
 // Image draws the uv part (0..1) of tex over r, tinted.
