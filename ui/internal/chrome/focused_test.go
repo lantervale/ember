@@ -11,6 +11,7 @@ import (
 
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -21,7 +22,7 @@ func TestAnElementAScriptFocusesIsReadFocused(t *testing.T) {
 .lb { color: rgb(1, 2, 3); }
 .lb:focus { color: rgb(4, 5, 6); }
 `)}}
-	d := ui.NewDocument(embercss.Stylesheet(fsys, "t.css"))
+	d := usual.Document(embercss.Stylesheet(fsys, "t.css"))
 	d.Body().Append(ui.Div(ui.Class("lb"), ui.Attr("tabindex", "0"), ui.Text("lb")))
 	d.Layout(geom.V2(400, 300))
 
