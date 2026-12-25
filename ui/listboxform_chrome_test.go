@@ -48,10 +48,7 @@ func listBoxColours(t *testing.T, scheme string) {
 		t.Fatal("the listbox never took the focus")
 	}
 	props := []string{"color", "background-color"}
-	styles, err := chrome.StylesAfter(d, size, props, `document.querySelector("#focused").focus();`)
-	if err != nil {
-		t.Fatal(err)
-	}
+	styles := chrome.StylesFocused(t, d, size, props, `document.querySelector("#focused").focus();`)
 	nodes := elementsOf(d)
 	if len(nodes) != len(styles) {
 		t.Fatalf("%d elements, Chrome styled %d", len(nodes), len(styles))

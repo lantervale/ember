@@ -15,7 +15,8 @@ import (
 // on a loaded machine (#1279), and the printed page cannot wait for it: its virtual
 // time runs out at once. So the page is driven instead, told it has the focus as the
 // pointer tests' pages are (Open), and its styles are read once the fonts are ready
-// and script has run.
+// and script has run. The session keeps its Chrome slot until the test ends: a test
+// makes this its one Chrome call.
 func StylesFocused(t testing.TB, d *ui.Document, size geom.Vec2, props []string,
 	script string) []map[string]string {
 	t.Helper()
