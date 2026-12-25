@@ -77,8 +77,12 @@ const MaxFontBytes = 16 << 20
 // http or https address.
 func Fonts(base string) ui.FontFetcher {
 	f := newFetcher(base)
-	return func(ref, _ string) ([]byte, error) {
-		return f.fetch(ref, "", "font/woff2, font/woff, font/ttf, font/otf, */*;q=0.1", MaxFontBytes, "font")
+	return func(ref, _ string) ([]byte, func() ([]byte, error)) {
+		get := func() ([]byte, error) {
+			return f.fetch(ref, "", "font/woff2, font/woff, font/ttf, font/otf, */*;q=0.1", MaxFontBytes, "font")
+		}
+
+		return nil, get
 	}
 }
 

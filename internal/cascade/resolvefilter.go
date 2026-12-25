@@ -23,7 +23,7 @@ func (x *ctx) resolveFilters(list []values.Filter) []computed.Filter {
 
 // resolveFilter is one filter function on the element: its amount worked
 // out in its kind's shape, 1 when none is written, blur, hue-rotate and
-// url() 0.
+// url() 0, held to its range.
 func (x *ctx) resolveFilter(s values.Filter) computed.Filter {
 	f := computed.Filter{Kind: s.Kind, Amount: 1, Ref: s.Ref}
 	switch s.Kind {
@@ -43,7 +43,7 @@ func (x *ctx) resolveFilter(s values.Filter) computed.Filter {
 		f.Shadow.Spread = 0
 	case computed.Grayscale, computed.Invert, computed.OpacityFilter, computed.Sepia:
 		if s.Given {
-			f.Amount = min(x.resolveNumber(s.Amount), 1)
+			f.Amount = x.resolveNumber(s.Amount)
 		}
 	case computed.Brightness, computed.Contrast, computed.Saturate:
 		if s.Given {
@@ -53,7 +53,7 @@ func (x *ctx) resolveFilter(s values.Filter) computed.Filter {
 		f.Amount = 0
 	}
 
-	return f
+	return clampedFilter(f)
 }
 
 // resolveAngle is an angle in degrees on the element, its math worked out.

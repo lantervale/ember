@@ -36,7 +36,7 @@ func (x *ctx) resolveShape(s values.Shape) computed.ClipPath {
 		BottomLeft:  x.resolveCorner(s.Round[3]),
 	}
 	for i, r := range s.Radius {
-		c.Radius[i] = computed.ShapeRadius{Side: r.Side, Length: x.resolveLength(r.Length)}
+		c.Radius[i] = computed.ShapeRadius{Side: r.Side, Length: x.resolveLength(r.Length).NotBelowZero()}
 	}
 	c.At = x.resolvePoint(s.At)
 	if len(s.Points) > 0 {
@@ -45,7 +45,7 @@ func (x *ctx) resolveShape(s values.Shape) computed.ClipPath {
 			c.Points[i] = x.resolvePoint(p)
 		}
 	}
-	c.PolygonRound = x.resolveLength(s.PolygonRound)
+	c.PolygonRound = x.resolveLength(s.PolygonRound).NotBelowZero()
 	c.Start = x.resolvePoint(s.Start)
 	if len(s.Commands) > 0 {
 		c.Commands = make([]computed.ShapeCommand, len(s.Commands))

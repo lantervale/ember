@@ -84,7 +84,7 @@ func ruleColourList(
 // movingRuleList is the longhand of a gap rule list: first, the described
 // prop of its first value, the one a rule is drawn with, placed from the
 // list read, and the whole list, each value resolved
-// by resolveEach, which transitions and animations move by how.
+// by resolveEach and kept to the range of how, which transitions and animations move by how.
 // Two lists of one value each move as first does.
 func movingRuleList[S any, T comparable](
 	first engineProp,
@@ -94,6 +94,9 @@ func movingRuleList[S any, T comparable](
 	how interp[T],
 ) engineProp {
 	lists := ruleLists(how)
+	resolveWithin := func(x *ctx, s S) T {
+		return how.within(resolveEach(x, s))
+	}
 	whole := func(c *computed.Computed) computed.RuleList[T] {
 		return list(c).Or(*firstOf(c))
 	}
@@ -140,7 +143,7 @@ func movingRuleList[S any, T comparable](
 	}
 	place := func(x *ctx, specified values.RuleList[S]) {
 		first.place(x, specified.First)
-		*list(x.c) = resolveRuleList(x, specified, resolveEach)
+		*list(x.c) = resolveRuleList(x, specified, resolveWithin)
 	}
 
 	return engineProp{

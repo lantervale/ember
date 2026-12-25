@@ -44,9 +44,12 @@ func (x *ctx) resolveThickness(s values.Thickness) computed.Length {
 	return x.resolveLength(s.Length)
 }
 
-// resolveCorner is a corner's two radii on the element.
+// resolveCorner is a corner's two radii on the element, never below zero.
 func (x *ctx) resolveCorner(s values.Corner) computed.Size[computed.Length] {
-	return computed.Size[computed.Length]{Width: x.resolveLength(s[0]), Height: x.resolveLength(s[1])}
+	return computed.Size[computed.Length]{
+		Width:  x.resolveLength(s[0]).NotBelowZero(),
+		Height: x.resolveLength(s[1]).NotBelowZero(),
+	}
 }
 
 // resolveTabSize is a tab size: its count of spaces worked out, or its

@@ -85,7 +85,9 @@ func (l Length) AtAnchors(ref float32, anchor func(AnchorFn) (float32, bool)) (f
 		return l.At(ref), true
 	}
 	c := l.Calc.Value()
-	return c.AtAnchors(ref, anchor)
+	at, ok := c.AtAnchors(ref, anchor)
+
+	return l.floor(at), ok
 }
 
 // MapAnchors is l with each anchor function what f makes of it.
