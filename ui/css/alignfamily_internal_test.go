@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -96,7 +97,7 @@ func TestEveryAlignmentLonghandIsStoredAndInherited(t *testing.T) {
 	} {
 		assert.NotNil(t, languageProps[property].read, "%s is read once, at parse", property)
 		for value, want := range c.forms {
-			style := resolvedOn(t, Element{}, property+": "+value)
+			style := resolvedOn(t, cascade.Element{}, property+": "+value)
 
 			assert.Equal(t, want, c.stored(style), "%s: %s", property, value)
 			assert.Equal(t, want, c.stored(inheriting(t, style, property)), "%s: %s, inherited", property, value)

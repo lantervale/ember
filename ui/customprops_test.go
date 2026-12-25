@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -13,7 +14,7 @@ import (
 
 func TestAClassOnTheRootRedefiningCustomPropertiesRepaintsWhatReadsThem(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(ui.ScrollingViewport(), css.CSS(`
+	doc := usual.Document(ui.ScrollingViewport(), css.CSS(`
 :root { --bg: #f7f4ee; --card: #ffffff }
 :root.dark { --bg: #0b0c0f; --card: #15171b }
 body { background: var(--bg) }
@@ -44,7 +45,7 @@ body { background: var(--bg) }
 
 func TestComputedStyleReadsAClassTheRootTookSinceTheLastFrame(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(css.CSS(`
+	doc := usual.Document(css.CSS(`
 :root { --bg: #f7f4ee } :root.dark { --bg: #0b0c0f }
 body { background: var(--bg) } p { color: var(--bg) }
 `))

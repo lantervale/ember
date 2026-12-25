@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -26,7 +27,7 @@ iframe, .box { width: 48px; height: 32px; background-color: #ffffff; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	looks := []string{"", "black-in", "black-out", "black-groove", "black-ridge", "red-in", "red-out", "navy-in"}
 	frames, boxes := ui.Div(ui.Class("row")), ui.Div(ui.Class("row"))
 	for _, c := range looks {

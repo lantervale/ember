@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -57,7 +58,7 @@ func TestAPatternConstrainsAsInChrome(t *testing.T) {
 		{"[(]", "9"}, {"[!!]", "9"}, {"[a-]", "9"}, {"x{2,1}", "9"}, {"\\M", "9"}, {"(?=a)*", "9"}, {"(?i)a", "9"},
 		{"\\-", "9"}, {"[^\\q{ab}]", "9"}, {"(?<a>x)(?<a>y)", "9"}, {"[a&&b--c]", "9"},
 	}
-	d := ui.NewDocument()
+	d := usual.Document()
 	for i, p := range pairs {
 		d.Body().Append(ui.Input(ui.ID(fmt.Sprint("p", i)), ui.Attr("pattern", p[0]), ui.Value(p[1])))
 	}
@@ -77,7 +78,7 @@ func TestAnEmailsDomainIsTurnedToPunycodeAsInChrome(t *testing.T) {
 		"x@bücher.de", "x@BÜCHER.de", "ü@a.de", "x@xn--bcher-kva.de", "x@ex\u00e4mple", "x@-ä.de", "x@\u0661\u0662.com",
 		"x@a\u200db.c", "x@ＡＢ.com", "x@ä..de", "x@日本.jp", "x@ß.de", "x@\u05d0a.com", "x@ä_b.de", "x@ä.de, y@b.c",
 	}
-	d := ui.NewDocument()
+	d := usual.Document()
 	for i, a := range addresses {
 		d.Body().Append(ui.Input(ui.ID(fmt.Sprint("m", i)), ui.Type("email"), ui.Value(a)))
 	}
@@ -99,7 +100,7 @@ func TestAnEmailsDomainIsTurnedToPunycodeAsInChrome(t *testing.T) {
 // what :user-invalid and :user-valid match, where the focus goes and
 // which forms were submitted.
 func TestASubmittedFormsFieldsAreUserInvalidAsInChrome(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	req := ui.Attr("required", "")
 	nodes := []*ui.Node{
 		ui.Form(ui.ID("f"),

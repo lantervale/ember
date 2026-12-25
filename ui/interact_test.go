@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -26,7 +27,7 @@ type page struct {
 }
 
 func newPage(_ *testing.T) *page {
-	p := &page{doc: ui.NewDocument(), win: platform.NewWindow(platform.Size(640, 360))}
+	p := &page{doc: usual.Document(), win: platform.NewWindow(platform.Size(640, 360))}
 	p.solid = ui.Input(ui.ID("solid"), ui.Type("checkbox"))
 	p.name = ui.Input(ui.ID("name"), ui.Attr("placeholder", "who"), css.Style("width: 200px; height: 24px"))
 	p.shape = ui.Select(ui.ID("shape"), css.Style("width: 120px; height: 24px"),
@@ -235,7 +236,7 @@ func TestADisabledAttributeSetLaterStopsTheControl(t *testing.T) {
 }
 
 func TestNamesSkipTooltipsAndHiddenText(t *testing.T) {
-	doc := ui.NewDocument()
+	doc := usual.Document()
 	save := ui.Button(ui.Text("Save"),
 		ui.Span(ui.Attr("role", "tooltip"), ui.Text("Writes the tileset")),
 		ui.Span(css.Style("display: none"), ui.Text("hidden")))

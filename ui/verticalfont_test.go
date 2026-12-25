@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -57,7 +58,7 @@ const verticalOrigin = 1400
 func verticalDocument(t *testing.T, origins bool, sheet string) *ui.Document {
 	t.Helper()
 	font := verticalFont(t, origins)
-	return ui.NewDocument(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
+	return usual.Document(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
 		css.CSS(`@font-face { font-family: Vertical; src: url(vertical.ttf); } body { font-family: Vertical; }`+sheet))
 }
 
@@ -95,7 +96,7 @@ func TestUprightGlyphsTakeTheirVerticalAdvances(t *testing.T) {
 
 func TestAGlyphStandingInAFallbackFaceTakesItsMetrics(t *testing.T) {
 	vertical, tall := verticalFont(t, false), pages.Tall(gomono.TTF, 2500, 900)
-	d := ui.NewDocument(ui.FetchFonts(func(url, _ string) ([]byte, error) {
+	d := usual.Document(ui.FetchFonts(func(url, _ string) ([]byte, error) {
 		if strings.HasSuffix(url, "tall.ttf") {
 			return tall, nil
 		}

@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	_ "github.com/lantervale/ember/ui/svg"
@@ -48,7 +49,7 @@ func samples(t *testing.T, css string) fstest.MapFS {
 func size(n *ui.Node) geom.Vec2 { return geom.V2(n.Box().W, n.Box().H) }
 
 func TestAnSVGImgTakesTheSizeItsFileAsksFor(t *testing.T) {
-	d := ui.NewDocument(css.Stylesheet(samples(t, ""), "page.css"))
+	d := usual.Document(css.Stylesheet(samples(t, ""), "page.css"))
 	img := func(src string, args ...ui.Arg) *ui.Node {
 		return ui.Img(append([]ui.Arg{ui.Attr("src", src)}, args...)...)
 	}
@@ -66,7 +67,7 @@ func TestAnSVGImgTakesTheSizeItsFileAsksFor(t *testing.T) {
 }
 
 func TestAViewBoxAloneTakesTheRoomOfAFlexRowAndOfAnAbsoluteBox(t *testing.T) {
-	d := ui.NewDocument(css.Stylesheet(samples(t, "body { margin: 0; width: 500px; }"), "page.css"))
+	d := usual.Document(css.Stylesheet(samples(t, "body { margin: 0; width: 500px; }"), "page.css"))
 	img := func(src string, args ...ui.Arg) *ui.Node {
 		return ui.Img(append([]ui.Arg{ui.Attr("src", src)}, args...)...)
 	}
@@ -89,7 +90,7 @@ func TestAViewBoxAloneTakesTheRoomOfAFlexRowAndOfAnAbsoluteBox(t *testing.T) {
 }
 
 func TestWhatAnSVGUsesThatIsNotDrawnIsAWarningNamingTheFile(t *testing.T) {
-	d := ui.NewDocument(css.Stylesheet(samples(t, `body { background: url(object.svg); }`), "page.css"))
+	d := usual.Document(css.Stylesheet(samples(t, `body { background: url(object.svg); }`), "page.css"))
 	for _, src := range []string{"effect.svg", "effect.svg", "sized.svg"} {
 		d.Body().Append(ui.Img(ui.Attr("src", src)))
 	}
@@ -109,7 +110,7 @@ func TestWhatAnSVGUsesThatIsNotDrawnIsAWarningNamingTheFile(t *testing.T) {
 func TestAFileThatIsNoSVGIsABrokenImage(t *testing.T) {
 	files := fstest.MapFS{"page.css": {Data: nil}, "torn.svg": {Data: []byte("<svg")},
 		"feed.xml": {Data: []byte(`<?xml version="1.0"?><rss version="2.0"/>`)}}
-	d := ui.NewDocument(css.Stylesheet(files, "page.css"))
+	d := usual.Document(css.Stylesheet(files, "page.css"))
 	torn, feed := ui.Img(ui.Attr("src", "torn.svg")), ui.Img(ui.Attr("src", "feed.xml"))
 	d.Body().Append(torn, feed)
 	d.Layout(geom.V2(400, 300))

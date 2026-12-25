@@ -7,8 +7,10 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/world"
 )
 
@@ -141,11 +143,19 @@ func svg(*ui.Document) *ui.Node {
 // iframe is a help page in a frame: a Document of its own, laid out in
 // the frame's box and scrolled there.
 func iframe(*ui.Document) *ui.Node {
-	help := ui.NewDocument(ui.ScrollingViewport(), css.CSS(`
+	help := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		ui.ScrollingViewport(),
+		css.CSS(`
 		html { background-color: #1d2129; color: #d8d2c4; }
 		body { margin: 12px; }
 		h3 { margin: 0 0 8px; color: #e0a040; }
-		p { margin: 0 0 8px; }`))
+		p { margin: 0 0 8px; }`),
+	)
 	help.Body().Append(
 		ui.H3(ui.Text("How to play")),
 		ui.P(ui.Text("Light the lantern before the stairs. The dark takes a heart a minute.")),

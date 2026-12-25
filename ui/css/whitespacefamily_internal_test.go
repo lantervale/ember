@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -30,13 +31,13 @@ func TestEachWordOfWhiteSpaceSetsItsHalfAlone(t *testing.T) {
 		"preserve-breaks": computed.PreserveBreaks,
 		"break-spaces":    computed.CollapseBreakSpaces,
 	} {
-		style := resolvedOn(t, Element{}, "text-wrap-mode: nowrap; white-space-collapse: "+word)
+		style := resolvedOn(t, cascade.Element{}, "text-wrap-mode: nowrap; white-space-collapse: "+word)
 		assert.Equal(t, want, style.WhiteSpace.Collapse(), word)
 		assert.False(t, style.WhiteSpace.Wraps(), "%s: the other half stands", word)
 	}
 
 	for word, want := range map[string]bool{"wrap": true, "nowrap": false} {
-		style := resolvedOn(t, Element{}, "white-space-collapse: preserve; text-wrap-mode: "+word)
+		style := resolvedOn(t, cascade.Element{}, "white-space-collapse: preserve; text-wrap-mode: "+word)
 		assert.Equal(t, want, style.WhiteSpace.Wraps(), word)
 		assert.Equal(t, computed.Preserve, style.WhiteSpace.Collapse(), "%s: the other half stands", word)
 	}
@@ -44,17 +45,17 @@ func TestEachWordOfWhiteSpaceSetsItsHalfAlone(t *testing.T) {
 
 func TestAHalfOfWhiteSpaceIsInheritedAlone(t *testing.T) {
 	t.Parallel()
-	parent := resolvedOn(t, Element{}, "white-space-collapse: preserve; text-wrap-mode: nowrap")
+	parent := resolvedOn(t, cascade.Element{}, "white-space-collapse: preserve; text-wrap-mode: nowrap")
 
-	unwrapped := resolvedOn(t, Element{Parent: parent}, "text-wrap-mode: wrap")
+	unwrapped := resolvedOn(t, cascade.Element{Parent: parent}, "text-wrap-mode: wrap")
 	assert.True(t, unwrapped.WhiteSpace.Wraps())
 	assert.Equal(t, computed.Preserve, unwrapped.WhiteSpace.Collapse(), "the parent's collapse stands")
 
-	collapse := resolvedOn(t, Element{Parent: parent}, "text-wrap-mode: wrap; white-space-collapse: inherit")
+	collapse := resolvedOn(t, cascade.Element{Parent: parent}, "text-wrap-mode: wrap; white-space-collapse: inherit")
 	assert.Equal(t, computed.Preserve, collapse.WhiteSpace.Collapse())
 	assert.True(t, collapse.WhiteSpace.Wraps(), "its own wrapping kept")
 
-	wrapping := resolvedOn(t, Element{Parent: parent}, "white-space-collapse: collapse; text-wrap-mode: inherit")
+	wrapping := resolvedOn(t, cascade.Element{Parent: parent}, "white-space-collapse: collapse; text-wrap-mode: inherit")
 	assert.False(t, wrapping.WhiteSpace.Wraps())
 	assert.Equal(t, computed.CollapseSpaces, wrapping.WhiteSpace.Collapse(), "its own collapse kept")
 }

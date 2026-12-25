@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -59,7 +60,7 @@ var twoAxisSteps = []snapStep{
 // land on: Chrome lands where the areas it snaps to on each axis are
 // both seen, else on an area aligned on both nearest its corridor.
 func TestTwoAxisSnapsLandWhereChromes(t *testing.T) {
-	d := ui.NewDocument(css.CSS(twoAxisSnapSheet))
+	d := usual.Document(css.CSS(twoAxisSnapSheet))
 	var outer []*ui.Node
 	for i, areas := range twoAxisAreas {
 		room := ui.Div(ui.Class("room"))

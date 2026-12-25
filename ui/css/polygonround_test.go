@@ -10,7 +10,7 @@ import (
 func polygonOf(t *testing.T, value string) (computed.ClipPath, bool) {
 	t.Helper()
 	d := el(dom.Div, "d")
-	d.SetStyle("clip-path: " + value)
+	d.SetAttr("style", "clip-path: "+value)
 	Compute(page(d), nil)
 	c := styleOf(d).ClipPath
 	return c, c.Shape == computed.ShapePolygon

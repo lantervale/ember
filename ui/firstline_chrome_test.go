@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -36,7 +37,7 @@ func words(text string) []ui.Arg {
 }
 
 func TestFirstLettersMatchChrome(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 body { margin: 8px; font-size: 16px; width: 360px; }
 p { margin: 0 0 10px; }
 .big::first-letter { font-size: 200%; color: #a00; }
@@ -76,7 +77,7 @@ li::first-letter { font-size: 22px; }
 }
 
 func TestInitialLettersMatchChrome(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 body { margin: 8px; font-size: 16px; width: 360px; }
 p { margin: 0 0 12px; }
 .i3::first-letter { initial-letter: 3; }
@@ -109,7 +110,7 @@ func TestFractionalInitialLettersMatchChrome(t *testing.T) {
 	chrome.UnlikePinned(t, "a fractional initial-letter sinks its size rounded up")
 	for _, size := range []string{"1.5", "2.3", "2.5", "2.7", "3.5", "2.5 drop", "2.5 raise", "2.5 3"} {
 		t.Run(size, func(t *testing.T) {
-			d := ui.NewDocument(css.CSS(`
+			d := usual.Document(css.CSS(`
 body { margin: 8px; font-size: 16px; width: 360px; }
 p { margin: 0 0 12px; }
 .x::first-letter { initial-letter: ` + size + `; }
@@ -126,7 +127,7 @@ p { margin: 0 0 12px; }
 }
 
 func TestFirstLinesMatchChrome(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 body { margin: 8px; font-size: 16px; width: 360px; }
 p { margin: 0 0 10px; }
 .big::first-line { font-size: 22px; letter-spacing: 1px; }
@@ -165,7 +166,7 @@ li::first-line { font-size: 20px; }
 // elements on it resolved in its font; and vertical-align on a first
 // line, which Chrome reads and lays out nothing by.
 func TestFirstLineSizesMatchChrome(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 body { margin: 8px; font-size: 16px; width: 380px; }
 p { margin: 0; }
 .big::first-line { font-size: 30px; }
@@ -207,7 +208,7 @@ p { margin: 0; }
 // it into its box, in its size; and the first letter of text a
 // translation changes, taken from what the translation says.
 func TestFirstLettersAfterKeptSpacesMatchChrome(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 body { margin: 8px; font-size: 16px; width: 380px; }
 p { margin: 0 0 6px; float: left; clear: left; }
 p::first-letter { font-size: 32px; }

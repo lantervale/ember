@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
@@ -33,7 +34,7 @@ func tagOffset() geom.Vec2 { return geom.V2(0, -10) }
 
 func newFollowPage(t *testing.T, opts ...ui.DocumentOption) *followPage {
 	t.Helper()
-	p := &followPage{win: platform.NewWindow(platform.Size(400, 300)), doc: ui.NewDocument(opts...)}
+	p := &followPage{win: platform.NewWindow(platform.Size(400, 300)), doc: usual.Document(opts...)}
 	p.sprite = twod.NewSprite(twod.NewTexture(image.NewNRGBA(image.Rect(0, 0, 8, 8))), twod.At(100, 100))
 	p.cam = twod.NewCamera()
 	p.tag = ui.Span(css.Style("display: inline-block; width: 40px; height: 12px"), ui.Text("x"),

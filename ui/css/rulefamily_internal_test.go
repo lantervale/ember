@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/values"
@@ -20,7 +21,7 @@ func TestAGapRuleListIsReadThenResolvedValueByValue(t *testing.T) {
 	require.Len(t, s.Entries, 4)
 	assert.True(t, s.Entries[2].Auto)
 
-	listed := resolvedOn(t, Element{}, "font-size: 10px; column-rule-width: "+widths)
+	listed := resolvedOn(t, cascade.Element{}, "font-size: 10px; column-rule-width: "+widths)
 	want := computed.RuleList[float32]{
 		Leading:  []float32{1, 4, 10, 4, 10},
 		Auto:     []float32{2},
@@ -31,14 +32,14 @@ func TestAGapRuleListIsReadThenResolvedValueByValue(t *testing.T) {
 	s, ok = readRuleList(items(componentsOf("repeat(calc(1 + 1), 5px)")), readWidth)
 	require.True(t, ok)
 	assert.Equal(t, values.Width{Length: lengthOf(t, "5px")}, s.First, "the first value inside a repeat()")
-	counted := resolvedOn(t, Element{}, "column-rule-width: repeat(calc(1 + 1), 5px)")
+	counted := resolvedOn(t, cascade.Element{}, "column-rule-width: repeat(calc(1 + 1), 5px)")
 	assert.Equal(t, computed.RuleList[float32]{Leading: []float32{5, 5}}, counted.ColumnRuleWidths,
 		"a count worked out")
 
 	_, ok = readRuleList(items(componentsOf(`thin, "wide"`)), readWidth)
 	assert.False(t, ok, "a value that does not read")
 
-	coloured := resolvedOn(t, Element{}, "color: #abc; column-rule-color: currentcolor, red")
+	coloured := resolvedOn(t, cascade.Element{}, "color: #abc; column-rule-color: currentcolor, red")
 	colours := computed.RuleList[color.Color]{Leading: []color.Color{hex("#abc"), hex("#f00")}}
 	assert.Equal(t, colours, coloured.ColumnRuleColors)
 }
@@ -55,7 +56,7 @@ func TestARuleInsetReadsOverlapJoinOrALength(t *testing.T) {
 		"30%":          {Length: thirty},
 	}
 	for inset, want := range insets {
-		style := resolvedOn(t, Element{}, "font-size: 10px; column-rule-inset-cap-start: "+inset)
+		style := resolvedOn(t, cascade.Element{}, "font-size: 10px; column-rule-inset-cap-start: "+inset)
 		assert.Equal(t, want, style.ColumnRuleInsets.CapStart, inset)
 	}
 }
@@ -86,7 +87,7 @@ column-rule-color: currentcolor, red; row-rule-width: repeat(auto, 2px), 3px; ro
 column-rule-inset-cap-start: 1em; column-rule-inset-cap-end: overlap-join; column-rule-inset-junction-start: 5%;
 column-rule-inset-junction-end: calc(1px + 1px); row-rule-inset-cap-start: -2px; row-rule-inset-cap-end: 0;
 row-rule-inset-junction-start: overlap-join; row-rule-inset-junction-end: 3px`
-	placed := resolvedOn(t, Element{}, decls)
+	placed := resolvedOn(t, cascade.Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {

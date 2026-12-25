@@ -3,6 +3,7 @@ package css
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -25,7 +26,7 @@ func TestAWholeRestyleIsNamedByItsCause(t *testing.T) {
 	tr.SetMedia(Media{Width: 600, Height: 300})
 	tr.Compute(root, sheets)
 	tr.Compute(root, sheets)
-	if wholes := tr.WholeRestyles(); len(wholes) != 1 || wholes[0] != WholeMedia {
+	if wholes := tr.WholeRestyles(); len(wholes) != 1 || wholes[0] != cascade.WholeMedia {
 		t.Errorf("a rule beyond its keys going on with the media: %v", wholes)
 	}
 	if wholes := tr.WholeRestyles(); wholes != nil {
@@ -38,7 +39,7 @@ func TestAWholeRestyleIsNamedByItsCause(t *testing.T) {
 	}
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, sheets)
-	if wholes := tr.WholeRestyles(); len(wholes) != 1 || wholes[0] != WholeProperty {
+	if wholes := tr.WholeRestyles(); len(wholes) != 1 || wholes[0] != cascade.WholeProperty {
 		t.Errorf("the first cause names a restyle asked twice: %v", wholes)
 	}
 }

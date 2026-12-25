@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -35,7 +36,7 @@ func TestAnImgIsSizedByTheAttributesOfTheSourceItChoseAsChromeSizesIt(t *testing
 		}
 		return ui.Picture(ui.Source(s...), ui.Img(attrs(append([]string{"src", "b.png"}, img...)...)...))
 	}
-	d := ui.NewDocument(ui.Images(files), css.CSS("picture, img { display: block; } source { display: none; }"))
+	d := usual.Document(ui.Images(files), css.CSS("picture, img { display: block; } source { display: none; }"))
 	d.Body().Append(
 		picture([]string{"width", "100", "height", "50"}, []string{"width", "20", "height", "20"}, ""),
 		picture([]string{"width", "100"}, []string{"width", "20", "height", "30"}, ""),

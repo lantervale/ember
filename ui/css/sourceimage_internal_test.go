@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -65,7 +66,7 @@ func TestTheWidthsOutsetsAndRepeatsOfAnImageAreResolvedOnTheElement(t *testing.T
 		},
 	} {
 		onBoth := func(property, value string) [2]drawn {
-			style := resolvedOn(t, Element{}, "font-size: 10px; "+property+": "+value)
+			style := resolvedOn(t, cascade.Element{}, "font-size: 10px; "+property+": "+value)
 			child := inheriting(t, style, property)
 
 			return [2]drawn{image.drawn(style.OwnRare()), image.drawn(child.OwnRare())}
@@ -93,7 +94,7 @@ func TestAMaskBordersModeIsStoredAndInherited(t *testing.T) {
 	t.Parallel()
 
 	for value, luminance := range map[string]bool{"luminance": true, "alpha": false} {
-		style := resolvedOn(t, Element{}, "mask-border-mode: "+value)
+		style := resolvedOn(t, cascade.Element{}, "mask-border-mode: "+value)
 
 		assert.Equal(t, luminance, style.OwnRare().MaskBorderLuminance, value)
 		assert.Equal(t, luminance, inheriting(t, style, "mask-border-mode").OwnRare().MaskBorderLuminance, value)

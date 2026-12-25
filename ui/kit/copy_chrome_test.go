@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/kit"
@@ -21,7 +22,7 @@ import (
 func TestChromeKeepsTheStyleOfACopiedKit(t *testing.T) {
 	title := ui.Th(ui.Attr("aria-sort", "ascending"), ui.Text("Name"))
 	cell := ui.Tr(ui.Td(ui.Text("Ember")))
-	d := ui.NewDocument(kit.Theme(), css.CSS("* { user-select: text; }"))
+	d := usual.Document(kit.Theme(), css.CSS("* { user-select: text; }"))
 	d.Body().Append(
 		kit.Table([]*ui.Node{title}, []*ui.Node{cell}),
 		kit.Panel(ui.Class("kit-glow"), ui.Text("Glow")),
@@ -29,7 +30,7 @@ func TestChromeKeepsTheStyleOfACopiedKit(t *testing.T) {
 	d.Layout(geom.V2(400, 400))
 	require.True(t, d.SelectAll())
 
-	server, _ := chrome.Serve(t, ui.NewDocument(), nil, 0)
+	server, _ := chrome.Serve(t, usual.Document(), nil, 0)
 	session := chrome.Open(t, server.URL, geom.V2(200, 200), 1)
 	copied, err := json.Marshal(d.SelectionHTML())
 	require.NoError(t, err)

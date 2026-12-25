@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -29,13 +30,13 @@ p { margin: 0; }
 `
 
 func framed(text string) *ui.Document {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(inner)}}, "page.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(inner)}}, "page.css"))
 	d.Body().Append(ui.P(ui.Text(text)), ui.Div(ui.Class("bar"), ui.Class("wide")))
 	return d
 }
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(
 		ui.P(ui.Text("A page, then "),
 			ui.Iframe(framed("A Document of its own, laid out in the frame's box."), ui.Attr("height", "120")),

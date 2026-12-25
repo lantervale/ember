@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/errlog"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
@@ -56,7 +57,7 @@ func newFramePage(t *testing.T, opts ...ember.Option) *framePage {
 	t.Helper()
 	p := &framePage{clicks: map[string]int{}}
 	count := func(name string) ui.Arg { return ui.OnClick(func() { p.clicks[name]++ }) }
-	p.child = ui.NewDocument(ui.ScrollingViewport(), css.CSS(frameChildSheet))
+	p.child = usual.Document(ui.ScrollingViewport(), css.CSS(frameChildSheet))
 	p.first = ui.Button(ui.ID("first"), ui.Text("first"), count("first"))
 	p.wide = ui.Button(ui.ID("wide"), ui.Text("wide"), count("wide"))
 	p.field = ui.Input(ui.ID("field"))
@@ -64,7 +65,7 @@ func newFramePage(t *testing.T, opts ...ember.Option) *framePage {
 	p.childText = ui.P(ui.ID("words"), ui.Text("words of the frame"))
 	p.child.Body().Append(p.first, p.wide, p.field, p.last, p.childText, ui.Div(ui.ID("narrow")), ui.Div(ui.ID("tall")))
 
-	p.host = ui.NewDocument(ui.ScrollingViewport(), css.CSS(frameHostSheet))
+	p.host = usual.Document(ui.ScrollingViewport(), css.CSS(frameHostSheet))
 	p.before = ui.Button(ui.ID("before"), ui.Text("before"), count("before"))
 	p.hostField = ui.Input(ui.ID("host-field"))
 	p.slot = ui.Iframe(p.child, ui.ID("slot"))
@@ -417,14 +418,14 @@ func TestAnIframeInAnIframe(t *testing.T) {
 	clicks := 0
 	sheet := css.CSS(`body { margin: 0 } button { display: block; width: 60px; height: 20px }
 		iframe { display: block; border: 0; margin: 10px; width: 200px; height: 80px }`)
-	inner := ui.NewDocument(sheet)
+	inner := usual.Document(sheet)
 	deep := ui.Button(ui.ID("deep"), ui.Text("deep"), ui.OnClick(func() { clicks++ }))
 	inner.Body().Append(deep)
-	middle := ui.NewDocument(sheet)
+	middle := usual.Document(sheet)
 	nested := ui.Iframe(inner, ui.ID("nested"))
 	next := ui.Button(ui.ID("next"), ui.Text("next"))
 	middle.Body().Append(nested, next)
-	outer := ui.NewDocument(sheet, css.CSS(`#frame { width: 400px; height: 200px }`))
+	outer := usual.Document(sheet, css.CSS(`#frame { width: 400px; height: 200px }`))
 	start := ui.Button(ui.ID("start"), ui.Text("start"))
 	frame := ui.Iframe(middle, ui.ID("frame"))
 	outer.Body().Append(start, frame)
@@ -490,7 +491,7 @@ func TestAnIframeTakenOutLetsGoOfItsDocument(t *testing.T) {
 
 func TestSetFrameSwapsTheDocumentAnIframeShows(t *testing.T) {
 	p := newFramePage(t)
-	other := ui.NewDocument(css.CSS(`body { margin: 0 }`))
+	other := usual.Document(css.CSS(`body { margin: 0 }`))
 	other.Body().Append(ui.P(ui.Text("another")))
 	p.host.SetFrame(p.slot, other)
 	p.frames(3)
@@ -575,7 +576,7 @@ func TestAPageWithAnIframeIsAlignedAndWarnsOfNothing(t *testing.T) {
 }
 
 func TestAnIframesBoxIsReplaced(t *testing.T) {
-	doc := ui.NewDocument(ui.BrowserSheets(), css.CSS(`body { margin: 0 } .w { width: 400px } .h { height: 50% }
+	doc := usual.Document(ui.BrowserSheets(), css.CSS(`body { margin: 0 } .w { width: 400px } .h { height: 50% }
 		.r { aspect-ratio: 2 / 1; width: 100px }
 		#half { height: 200px } .none { display: none }`))
 	plain := ui.Iframe(nil)
@@ -620,7 +621,7 @@ func TestAnIframesBoxIsReplaced(t *testing.T) {
 func TestADocumentAnIframeLetGoOfIsCollected(t *testing.T) {
 	p := newFramePage(t)
 	held := func() weak.Pointer[ui.Document] {
-		child := ui.NewDocument(css.CSS(`body { margin: 0 }`))
+		child := usual.Document(css.CSS(`body { margin: 0 }`))
 		child.Body().Append(ui.Button(ui.Text("gone")))
 		p.host.SetFrame(p.slot, child)
 		p.frames(3)
@@ -727,7 +728,7 @@ func TestAnIframeMovedToAnotherDocumentShowsItsDocumentThere(t *testing.T) {
 	for _, first := range []string{"the one it leaves", "the one it joins"} {
 		t.Run(first+" drawn first", func(t *testing.T) {
 			p := newFramePage(t)
-			other := ui.NewDocument()
+			other := usual.Document()
 			if first == "the one it joins" {
 				p.w.RemoveEntity(p.host)
 				p.win.Add(other, p.host)
@@ -780,7 +781,7 @@ func TestAGuardedIframeOutlivesAPanicOfItsDocument(t *testing.T) {
 		arm   func(p *framePage)
 	}{
 		{"as it draws", func(_ *framePage, armed *bool) *ui.Document {
-			doc := ui.NewDocument(css.CSS(`body { margin: 0 } canvas { display: block; width: 50px; height: 50px }`))
+			doc := usual.Document(css.CSS(`body { margin: 0 } canvas { display: block; width: 50px; height: 50px }`))
 			canvas := ui.Canvas(func(c *twod.Canvas) {
 				c.PushClip(geom.Rect{W: 10, H: 10})
 				c.Push("inside")
@@ -794,7 +795,7 @@ func TestAGuardedIframeOutlivesAPanicOfItsDocument(t *testing.T) {
 			return doc
 		}, func(p *framePage) { p.host.Frame(p.slot).Invalidate(p.host.Frame(p.slot).Body().Children()[0]) }},
 		{"as it is clicked", func(_ *framePage, armed *bool) *ui.Document {
-			doc := ui.NewDocument(css.CSS(`body { margin: 0 } button { display: block; width: 100px; height: 30px }`))
+			doc := usual.Document(css.CSS(`body { margin: 0 } button { display: block; width: 100px; height: 30px }`))
 			doc.Body().Append(ui.Button(ui.ID("trap"), ui.Text("trap"), ui.OnClick(func() {
 				if *armed {
 					panic("clicked wrong")
@@ -837,7 +838,7 @@ func TestAGuardedIframeOutlivesAPanicOfItsDocument(t *testing.T) {
 			if errs := align.Check(p.host); len(errs) > 0 {
 				t.Errorf("the Document around is out of line: %v", errs)
 			}
-			next := ui.NewDocument(css.CSS(`body { margin: 0 }`))
+			next := usual.Document(css.CSS(`body { margin: 0 }`))
 			next.Body().Append(ui.Button(ui.ID("next"), ui.Text("next")))
 			p.host.SetFrame(p.slot, next)
 			p.frames(2)
@@ -850,7 +851,7 @@ func TestAGuardedIframeOutlivesAPanicOfItsDocument(t *testing.T) {
 
 func TestAPanicOfAFramedDocumentGoesOnWithoutAGuard(t *testing.T) {
 	p := newFramePage(t)
-	child := ui.NewDocument()
+	child := usual.Document()
 	child.Body().Append(ui.Canvas(func(*twod.Canvas) { panic("unguarded") }))
 	p.host.SetFrame(p.slot, child)
 	defer func() {

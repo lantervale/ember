@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -62,7 +63,7 @@ div { color: #0a0; }
 .webkit { -webkit-filter: invert(1); }
 .url { filter: url(#soft) blur(1px) url("#glow"); }
 `
-	d := ui.NewDocument(embercss.CSS(css), ui.BrowserSheets())
+	d := usual.Document(embercss.CSS(css), ui.BrowserSheets())
 	classes := []string{"all", "bare", "over", "units", "math", "none", "bad", "webkit", "url"}
 	for _, class := range classes {
 		d.Body().Append(ui.Div(ui.Class(class)))

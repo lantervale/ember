@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -17,7 +18,7 @@ func insetsOf(t *testing.T, container string, style string) [4]string {
 	box := ui.Div(css.Style(style))
 	holderStyle := "box-sizing: content-box; width: 200px; height: 100px; padding: 5px; border: 2px solid; " + container
 	holder := ui.Div(css.Style(holderStyle), box)
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(holder)
 	d.Layout(geom.V2(800, 600))
 

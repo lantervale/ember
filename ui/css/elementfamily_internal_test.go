@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/values"
@@ -18,18 +19,18 @@ func TestASpacingIsReadThenResolvedOnTheElement(t *testing.T) {
 	assert.Equal(t, computed.Fixed, value.Kind(), "read as a length")
 	assert.InDelta(t, 0.5, value.Em(), 0, "its em waiting for the element")
 
-	style := resolvedOn(t, Element{}, "font-size: 20px; letter-spacing: 0.5em")
+	style := resolvedOn(t, cascade.Element{}, "font-size: 20px; letter-spacing: 0.5em")
 	assert.Equal(t, computed.Spacing{Px: 10}, style.LetterSpacing)
 	assert.Equal(t, computed.Spacing{Px: 10}, inheriting(t, style, "letter-spacing").LetterSpacing)
 
-	bounded := resolvedOn(t, Element{}, "font-size: 20px; letter-spacing: max(1px, 50%)")
+	bounded := resolvedOn(t, cascade.Element{}, "font-size: 20px; letter-spacing: max(1px, 50%)")
 	assert.Equal(t, computed.Spacing{Px: 10}, bounded.LetterSpacing, "a percentage in a function is of the font's size")
 }
 
 func TestAnOffsetIsResolvedOnTheElement(t *testing.T) {
 	t.Parallel()
 
-	style := resolvedOn(t, Element{Root: 16}, "outline-offset: 2rem; object-position: right 10px bottom")
+	style := resolvedOn(t, cascade.Element{Root: 16}, "outline-offset: 2rem; object-position: right 10px bottom")
 
 	assert.InDelta(t, 32, style.OutlineOffset, 0)
 	assert.True(t, style.ObjectPosition.FromRight)

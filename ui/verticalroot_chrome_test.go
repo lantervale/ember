@@ -16,6 +16,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -34,7 +35,7 @@ const verticalRootPage = `html { margin: 0 30px 0 0; border: 4px solid #335; pad
 // x axis from the side writing-mode starts them on, some 1,400 points
 // wide, its viewport scrolled to x.
 func verticalRootDoc(x float32, sheet string, opts ...ui.DocumentOption) *ui.Document {
-	d := ui.NewDocument(append([]ui.DocumentOption{ui.ScrollingViewport(), css.CSS(verticalRootPage + sheet)},
+	d := usual.Document(append([]ui.DocumentOption{ui.ScrollingViewport(), css.CSS(verticalRootPage + sheet)},
 		opts...)...)
 	list := ui.Div(ui.ID("list"), ui.Div(css.Style("width: 400px")))
 	d.Body().Append(ui.P(ui.Text("Before the head")), ui.Div(ui.ID("head"), ui.Text("Head")),

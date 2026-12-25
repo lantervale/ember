@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -59,7 +60,7 @@ var colours = map[string]func(*computed.Computed) string{
 // list weighing as :is(), declarations after nested rules in their
 // place, and conditional rules nested in style rules.
 func TestNestedRulesStyleAsChromes(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 div { color: #020202 }
 .a, #b { .zz { color: #f00 } color: #010101; }
 .a.c { color: #030303; }
@@ -139,7 +140,7 @@ div.n16
 // nested in scopes and in style rules, and the nearer root winning a tie
 // of specificity over the order.
 func TestScopeRulesStyleAsChromes(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 div { color: #020202 }
 @scope (#s1) { & { color: #010101 } }
 @scope (.s2) { .b2 { color: #030303 } }
@@ -237,7 +238,7 @@ div.s21#s21
 // browser's sheet reads, @supports and @layer, and what such a sheet
 // drops without a word, in style rules.
 func TestNestedRulesOfABrowsersSheetStyleAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.BrowserSheets(), css.CSS(`
+	d := usual.Document(ui.BrowserSheets(), css.CSS(`
 div { color: #020202 }
 .i { @layer foo { color: #0a0a0a } }
 .i2 { color: #0b0b0b; @layer foo { color: #f00 } }
@@ -270,7 +271,7 @@ div.s#s
 // make roots, ends and parents of @scope and nested rules, in Chrome by
 // a script and in ui through the tree.
 func TestScopesAndNestedRulesRestyleAsChromes(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 div { color: #020202 }
 @scope (.root) to (.end) { .kid { color: #010101 } }
 .card { &.on .kid { background-color: #030303 } }

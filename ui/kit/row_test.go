@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 )
@@ -27,7 +28,7 @@ func itoa(v int) string {
 }
 
 func laidOut(nodes ...*ui.Node) *ui.Document {
-	d := ui.NewDocument(kit.Theme())
+	d := usual.Document(kit.Theme())
 	d.Body().Append(nodes...)
 	d.Layout(geom.V2(400, 300))
 	return d

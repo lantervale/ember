@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -14,7 +15,7 @@ import (
 // ancestor was taken out: a script reads a size of 0 there. From WPT's
 // auto-006.
 func TestANodeOutOfTheDocumentHasNoBox(t *testing.T) {
-	doc := ui.NewDocument()
+	doc := usual.Document()
 	target := ui.Div(css.Style("width: 100px; height: 50px"))
 	parent := ui.Div(target)
 	doc.Body().Append(parent)

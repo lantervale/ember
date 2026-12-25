@@ -17,6 +17,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -52,7 +53,7 @@ body { margin: 0; font-size: 14px; line-height: 20px; }
 `
 
 func containerDoc() *ui.Document {
-	d := ui.NewDocument(css.CSS(containerSite))
+	d := usual.Document(css.CSS(containerSite))
 	card := func(text string) *ui.Node {
 		return ui.Div(ui.Class("card"), ui.Div(ui.Class("title"), ui.Text(text)), ui.Div(ui.Class("body")))
 	}
@@ -178,7 +179,7 @@ func pixels(s string) (float64, bool) {
 // out style() queries of standard properties beside one of a custom
 // property: Chrome reads them and holds none, as ui, which warns.
 func TestStyleQueriesOnStandardPropertiesNeverHoldAsInChromes(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 .c { color: rgb(255, 0, 0); display: block; padding-left: 4px; container-type: inline-size; --x: 1 }
 .a { width: 10px; height: 10px }
 @container style(--x: 1) { .a { padding-right: 17px } }
@@ -213,12 +214,12 @@ func TestKeyframesInAContainerRuleHoldWhateverTheContainerAsChromes(t *testing.T
 .b { animation-name: k2 }
 .e { animation-name: k3 }
 .f { animation-name: k4 }`
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	for _, c := range []string{"c", "n"} {
 		d.Body().Append(ui.Div(ui.Class(c), ui.Div(ui.Class("a")), ui.Div(ui.Class("b")), ui.Div(ui.Class("e")),
 			ui.Div(ui.Class("f"))))
 	}
-	raw, err := chrome.Eval(ui.NewDocument(), geom.V2(400, 300), `
+	raw, err := chrome.Eval(usual.Document(), geom.V2(400, 300), `
 const st = document.createElement("style");
 st.textContent = `+strconv.Quote(sheet)+`;
 document.head.appendChild(st);

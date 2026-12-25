@@ -27,7 +27,7 @@ func TestAShapeIsWrittenAsChromeWritesIt(t *testing.T) {
 		"shape(evenodd from 1px 2px, line by 3px 4px, close)": "shape(evenodd from 1px 2px, line by 3px 4px, close)",
 	} {
 		d := el(dom.Div, "d")
-		d.SetStyle("font-size: 10px; clip-path: " + in)
+		d.SetAttr("style", "font-size: 10px; clip-path: "+in)
 		if warns := Compute(page(d), nil); len(warns) > 0 {
 			t.Fatalf("%s: %s", in, warnings(warns))
 		}
@@ -71,8 +71,8 @@ func TestAShapeMovesCommandByCommand(t *testing.T) {
 
 func TestAShapeIsDrawnAsPathData(t *testing.T) {
 	d := el(dom.Div, "d")
-	d.SetStyle("clip-path: shape(from 10% 0px, line by 10px 20px, hline to 50%, curve to 0px 0px with 1px 2px / 3px 4px " +
-		"from end, smooth by 5px 5px, arc to 0px 10px of 5px cw, close)")
+	d.SetAttr("style", "clip-path: shape(from 10% 0px, line by 10px 20px, hline to 50%, curve to 0px 0px "+
+		"with 1px 2px / 3px 4px from end, smooth by 5px 5px, arc to 0px 10px of 5px cw, close)")
 	Compute(page(d), nil)
 	c := styleOf(d).ClipPath
 

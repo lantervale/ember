@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -20,7 +21,7 @@ summary { padding: 2px 8px; color: #2b2722; background-color: #f4f1ec; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"markers.css": {Data: []byte(sheet)}}, "markers.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"markers.css": {Data: []byte(sheet)}}, "markers.css"))
 	details := func(class []string, size int, open bool, title string) *ui.Node {
 		args := []ui.Arg{ui.Class(class...), css.Style(fmt.Sprintf("font-size: %dpx", size)),
 			ui.Summary(ui.Text(title)), ui.Div(ui.Text("inside"))}

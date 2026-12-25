@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -17,7 +18,7 @@ import (
 // Document's own.
 func sheetsDoc(opts ...ui.DocumentOption) (*ui.Document, *ui.Node) {
 	box := ui.Div(ui.ID("box"), ui.Class("box"))
-	d := ui.NewDocument(append(opts, css.CSS(`.box { width: 100px; height: 10px; }`))...)
+	d := usual.Document(append(opts, css.CSS(`.box { width: 100px; height: 10px; }`))...)
 	d.Body().Append(box)
 	return d, box
 }

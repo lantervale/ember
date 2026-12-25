@@ -23,6 +23,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -105,7 +106,7 @@ func runTo(w *world.World, s float64) {
 func TestAnAnimationOutOfViewStandsAndComesBackAsChromes(t *testing.T) {
 	files := map[string][]byte{"top.gif": flagGIF(t, 40), "below.gif": flagGIF(t, 40)}
 	build := func(opts ...ui.DocumentOption) *ui.Document {
-		d := ui.NewDocument(append(opts, ui.ScrollingViewport(), css.CSS(`
+		d := usual.Document(append(opts, ui.ScrollingViewport(), css.CSS(`
 			body { margin: 0; height: 10000px; position: relative; }
 			img { position: absolute; left: 0; width: 40px; height: 40px; }`))...)
 		d.Body().Append(ui.Img(ui.Attr("src", "top.gif"), css.Style("top: 0")),
@@ -223,7 +224,7 @@ func TestALazyPictureIsAskedForNearTheViewportAsChromes(t *testing.T) {
 			css.Style(fmt.Sprintf("left: %dpx; top: %dpx", x, y)))
 	}
 	build := func(opts ...ui.DocumentOption) *ui.Document {
-		d := ui.NewDocument(append(opts, ui.ScrollingViewport(), css.CSS(`
+		d := usual.Document(append(opts, ui.ScrollingViewport(), css.CSS(`
 			body { margin: 0; height: 10000px; position: relative; }
 			img { position: absolute; width: 10px; height: 10px; }
 			.list { position: absolute; left: 100px; top: 100px; width: 200px; height: 100px; overflow: auto; }
@@ -287,7 +288,7 @@ func TestAnImgChoosesAgainWhenChromesDoes(t *testing.T) {
 		return name
 	}
 	build := func(opts ...ui.DocumentOption) *ui.Document {
-		d := ui.NewDocument(opts...)
+		d := usual.Document(opts...)
 		d.Body().Append(
 			ui.Img(ui.ID("x"), ui.Attr("srcset", pic("x1.png", 100)+" 1x, "+pic("x2.png", 200)+" 2x, "+
 				pic("x4.png", 400)+" 4x")),
@@ -352,7 +353,7 @@ func TestAPictureOfHighFetchPriorityIsAskedForFirstAsChromes(t *testing.T) {
 	require.NoError(t, png.Encode(&b, image.NewNRGBA(image.Rect(0, 0, 10, 10))))
 	files := map[string][]byte{}
 	build := func(opts ...ui.DocumentOption) *ui.Document {
-		d := ui.NewDocument(opts...)
+		d := usual.Document(opts...)
 		for i := range 22 {
 			name := fmt.Sprintf("p%d.png", i)
 			files[name] = b.Bytes()

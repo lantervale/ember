@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -20,7 +21,7 @@ func (b boxes) size(n *dom.Node) (float32, float32, bool) {
 
 // requery answers the containers for b, then restyles what that changed,
 // and reports whether it changed something.
-func requery(tr *Transitions, root *dom.Node, sheets []*Sheet, b boxes) bool {
+func requery(tr *cascade.Transitions, root *dom.Node, sheets []*Sheet, b boxes) bool {
 	changed := tr.Requery(b.size)
 	tr.Compute(root, sheets)
 	return changed
@@ -131,9 +132,9 @@ func TestStyleQueriesReadTheContainersCustomProperties(t *testing.T) {
 		kids = append(kids, el(dom.P, "", "s"+string(rune('a'+i))))
 	}
 	card := el(dom.Div, "card")
-	card.SetStyle("container-name: card; --a: x; --c: 1; --d: 1px 2px")
+	card.SetAttr("style", "container-name: card; --a: x; --c: 1; --d: 1px 2px")
 	sized := el(dom.Div, "sized")
-	sized.SetStyle("container-type: inline-size; --a: x")
+	sized.SetAttr("style", "container-type: inline-size; --a: x")
 	in := el(dom.P, "", "si")
 	root := page(with(card, kids...), with(sized, in))
 	sheets := []*Sheet{sheet(t, `

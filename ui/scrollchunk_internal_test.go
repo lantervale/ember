@@ -25,7 +25,7 @@ func tallPage(t *testing.T) (*Document, *platform.Window, *world.World) {
 // tallPageStyled is tallPage with more of a sheet.
 func tallPageStyled(t *testing.T, sheet string) (*Document, *platform.Window, *world.World) {
 	t.Helper()
-	doc := NewDocument(ScrollingViewport(), CSS(`body { margin: 0 } p { margin: 0; height: 30px } `+sheet))
+	doc := usualDocument(ScrollingViewport(), sheetText(`body { margin: 0 } p { margin: 0; height: 30px } `+sheet))
 	for i := range 100 {
 		doc.Body().Append(P(Text(fmt.Sprintf("row %d of the page", i))))
 	}
@@ -133,7 +133,7 @@ func TestAScrollOfAPageWithAnOpenListPaintsWhole(t *testing.T) {
 
 func TestAScrollOfTheViewportAndAScrollerInOneFramePaintsWhole(t *testing.T) {
 	checked(t)
-	doc := NewDocument(ScrollingViewport(), CSS(`body { margin: 0 } p { margin: 0; height: 30px }
+	doc := usualDocument(ScrollingViewport(), sheetText(`body { margin: 0 } p { margin: 0; height: 30px }
 		.scroll { overflow: auto; height: 60px; position: relative; z-index: 1 } .scroll > div { height: 500px }`))
 	inner := Div(Class("scroll"), Div(P(Text("inside")), P(Text("the scroller")), P(Text("further"))))
 	doc.Body().Append(inner)

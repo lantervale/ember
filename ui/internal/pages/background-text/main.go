@@ -16,6 +16,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	_ "github.com/lantervale/ember/ui/svg"
@@ -70,7 +71,7 @@ func mark() []byte {
 }
 
 func main() {
-	d := ui.NewDocument(ui.BrowserSheets(), css.Stylesheet(fstest.MapFS{
+	d := usual.Document(ui.BrowserSheets(), css.Stylesheet(fstest.MapFS{
 		"background-text.css": {Data: []byte(sheet)}, "mark.png": {Data: mark()},
 		"frame.svg": {Data: []byte(frame)},
 	}, "background-text.css"))

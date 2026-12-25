@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/stretchr/testify/assert"
@@ -127,7 +128,7 @@ func TestATablesCaptionAndFooterGoInItsGridAndTheRestOnItsDiv(t *testing.T) {
 func TestBelowPutsATablesCaptionUnderItsRows(t *testing.T) {
 	caption := ui.Caption(ui.Text("Under"), kit.Below())
 	rows := []*ui.Node{kit.TableRow("walls.tsj")}
-	d := ui.NewDocument(kit.Theme())
+	d := usual.Document(kit.Theme())
 	d.Body().Append(kit.Table([]*ui.Node{kit.TableColumn("Name")}, rows, caption))
 	d.Layout(geom.V2(400, 300))
 	assert.Greater(t, caption.Box().Y, rows[0].Box().Y)

@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -34,7 +35,7 @@ func TestPhysicalAnchorInsetsIgnoreTheBoxsWritingMode(t *testing.T) {
 			ui.Div(ui.Class("a1")),
 			ui.Div(ui.Class("a2")),
 			target)
-		d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
+		d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
 		d.Body().Append(container)
 
 		d.Layout(geom.V2(800, 600))

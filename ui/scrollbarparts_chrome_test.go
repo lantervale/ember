@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -28,7 +29,7 @@ func TestStyledScrollbarsTakeTheirRoomAsChromes(t *testing.T) {
 .stable { scrollbar-gutter: stable; }
 .stable::-webkit-scrollbar { width: 11px; height: 11px; }
 .hidden { overflow: hidden; }`
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	for _, c := range [][]string{{"thick"}, {"thin"}, {"none"}, {"auto", "thick"}, {"auto", "stable"},
 		{"hidden", "stable"}, {"auto", "thin"}} {
 		d.Body().Append(ui.Div(ui.Class(append([]string{"s"}, c...)...), ui.Div(ui.Class("in"))))
@@ -59,7 +60,7 @@ func TestBothEdgesGuttersAsChromes(t *testing.T) {
 .styled::-webkit-scrollbar { width: 9px; height: 9px; }
 .styled::-webkit-scrollbar-thumb { background-color: #333; }
 .inline { display: inline-block; }`
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	for _, c := range [][]string{{}, {"tall"}, {"scroll"}, {"hidden"}, {"flex"}, {"grid"}, {"rtl"}, {"rtl", "tall"},
 		{"styled"}, {"styled", "tall", "rtl"}, {"flex", "rtl"}, {"inline"}} {
 		d.Body().Append(ui.Div(ui.Class(append([]string{"s"}, c...)...),
@@ -82,7 +83,7 @@ func TestColouredScrollbarsTakeNoRoomAsChromes(t *testing.T) {
 .stable { overflow: auto; scrollbar-gutter: stable; }
 .stable > div { height: 20px; width: auto; }
 .inherit { scrollbar-color: red blue; }`
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	for _, c := range [][]string{{"c"}, {"c", "styled"}, {"styled"}, {"c", "auto"}, {"c", "stable"}, {"stable"}} {
 		d.Body().Append(ui.Div(ui.Class(append([]string{"s"}, c...)...), ui.Div()))
 	}
@@ -102,7 +103,7 @@ func TestGuttersBoundTheSidewaysScrollAsChromes(t *testing.T) {
 .tall > div:first-child { height: 200px; }
 .rtl { direction: rtl; }
 .styled::-webkit-scrollbar { width: 9px; height: 9px; }`
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	for _, c := range []struct {
 		classes []string
 		scroll  geom.Vec2
@@ -138,7 +139,7 @@ func TestVerticalGuttersAsChromes(t *testing.T) {
 .lr { writing-mode: vertical-lr; }
 .styled::-webkit-scrollbar { width: 9px; height: 11px; }
 .flex { display: flex; }`
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	for _, c := range []struct {
 		classes []string
 		scroll  geom.Vec2
@@ -171,7 +172,7 @@ func TestThinScrollbarsTakeNoRoomAsChromes(t *testing.T) {
 .styled::-webkit-scrollbar { width: 22px; height: 22px; }
 .auto { overflow: auto; }
 .auto > div { height: 20px; width: auto; }`
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	for _, c := range [][]string{{}, {"styled"}, {"auto", "styled"}} {
 		d.Body().Append(ui.Div(ui.Class(append([]string{"s"}, c...)...), ui.Div()))
 	}

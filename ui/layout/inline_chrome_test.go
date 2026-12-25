@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -424,7 +425,7 @@ func TestKeepAllKeepsIdeographsTogetherAsChrome(t *testing.T) {
 // compares the box it makes with ui's.
 func TestACarriageReturnTakesNoRoomAsChrome(t *testing.T) {
 	texts := []string{"a\rb", "a\r\rbc\r", "\ra\tb\rc", "ab"}
-	d := ui.NewDocument()
+	d := usual.Document()
 	var nodes []*ui.Node
 	for range texts {
 		n := ui.Span(css.Style("white-space: pre"), ui.Text("ab"))

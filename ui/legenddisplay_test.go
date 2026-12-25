@@ -7,13 +7,14 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestALegendsStartingStyleIsBlockifiedSoItsDisplayDoesNotMove(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(css.CSS("legend { transition: display 1s step-end allow-discrete }" +
+	doc := usual.Document(css.CSS("legend { transition: display 1s step-end allow-discrete }" +
 		" @starting-style { legend { display: inline } }"))
 	legend := ui.Legend()
 	doc.Body().Append(legend)

@@ -13,7 +13,6 @@ var proofsOfTheCut = []string{ //nolint:gochecknoglobals // the guarded list
 	// The kit and typed styles only: free once the kit's look is not text.
 	"examples/53-pointer-lock",
 	// ui alone: free once ui does not import the parser.
-	"examples/95-selectors",
 }
 
 // parserPrograms are the other examples and games whose imports lead to the parser.

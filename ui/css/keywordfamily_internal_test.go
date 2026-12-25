@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -34,7 +35,7 @@ func TestAKeywordIsStoredInheritedAndWrittenAsItsWord(t *testing.T) {
 		"border-box":  computed.BorderBox,
 		"content-box": computed.ContentBox,
 	} {
-		style := resolvedOn(t, Element{}, "box-sizing: "+text)
+		style := resolvedOn(t, cascade.Element{}, "box-sizing: "+text)
 
 		assert.Equal(t, want, style.BoxSizing, text)
 		assert.Equal(t, want, inheriting(t, style, "box-sizing").BoxSizing, text)

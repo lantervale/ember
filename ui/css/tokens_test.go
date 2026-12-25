@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/testpages"
 )
@@ -22,7 +23,7 @@ func tokens(tb testing.TB, own bool) (*dom.Node, []*Sheet) {
 }
 
 // tokenStyles are a Transitions that has styled root as a Document does.
-func tokenStyles(root *dom.Node, sheets []*Sheet) *Transitions {
+func tokenStyles(root *dom.Node, sheets []*Sheet) *cascade.Transitions {
 	tr := NewTransitions()
 	tr.BrowserSheets()
 	tr.ScrollingViewport()

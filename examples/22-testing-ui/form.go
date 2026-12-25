@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 )
@@ -32,7 +33,20 @@ type form struct {
 // automation IDs, such as "settings/name", don't change with their text.
 // Save copies the form into settings when it is clicked.
 func newForm(settings *Settings) *form {
-	f := &form{doc: ui.NewDocument(kit.Theme(), css.CSS(page)), settings: settings}
+	doc := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+		css.CSS(page),
+	)
+
+	f := &form{
+		doc:      doc,
+		settings: settings,
+	}
 	f.name = kit.TextInput("", ui.ID("name"), ui.Placeholder("Your name"))
 	f.volume = kit.Slider(0.7, ui.ID("volume"), kit.Range(0, 1), kit.Step(0.05))
 	f.music = kit.Check("Music", ui.ID("music"), ui.Checked(true))

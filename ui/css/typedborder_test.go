@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
@@ -95,7 +96,7 @@ func TestABorderInOneCallIsTheOneOfItsText(t *testing.T) {
 			require.Empty(t, warns)
 			written, warns := css.Parse("item.css", ".item { "+text+" }")
 			require.Empty(t, warns)
-			item, warns := css.SheetOf("item", style.Rule(selector.Class("item"), typed))
+			item, warns := cascade.SheetOf("item", style.Rule(selector.Class("item"), typed))
 			require.Empty(t, warns)
 
 			assert.Equal(t, boxUnder(t, before, written), boxUnder(t, before, item))
@@ -116,7 +117,7 @@ func TestASheetDropsASpacingWithOneSizeItDoesNotTake(t *testing.T) {
 	} {
 		t.Run(said, func(t *testing.T) {
 			t.Parallel()
-			sheet, warns := css.SheetOf("sheet", style.Rule(selector.Any(), spacing))
+			sheet, warns := cascade.SheetOf("sheet", style.Rule(selector.Any(), spacing))
 
 			require.Len(t, warns, 1)
 			assert.Equal(t, said, warns[0].Msg)

@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -24,7 +25,7 @@ type framed struct {
 }
 
 func frame(content *ui.Node) *framed {
-	f := &framed{doc: ui.NewDocument(kit.Theme()),
+	f := &framed{doc: usual.Document(kit.Theme()),
 		win: platform.NewWindow(platform.Size(int(viewport().X), int(viewport().Y)))}
 	f.doc.Body().Append(content)
 	f.win.Add(f.doc)

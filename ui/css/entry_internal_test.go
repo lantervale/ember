@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -76,7 +77,7 @@ func TestAWidthIsResolvedOnTheElementAndInherited(t *testing.T) {
 			IsPercent: true,
 		},
 	} {
-		style := resolvedOn(t, Element{}, "font-size: 10px; width: "+value)
+		style := resolvedOn(t, cascade.Element{}, "font-size: 10px; width: "+value)
 
 		assert.Equal(t, want, style.Size.Width, value)
 		assert.Equal(t, want, inheriting(t, style, "width").Size.Width, "%s, inherited", value)
@@ -86,7 +87,7 @@ func TestAWidthIsResolvedOnTheElementAndInherited(t *testing.T) {
 func TestAFitContentTrackKeepsItsLimit(t *testing.T) {
 	t.Parallel()
 
-	style := resolvedOn(t, Element{}, "grid-auto-rows: fit-content(10%)")
+	style := resolvedOn(t, cascade.Element{}, "grid-auto-rows: fit-content(10%)")
 
 	limit := computed.Length{Kind: computed.FitContent, Percent: 10, IsPercent: true}
 	require.Len(t, style.OwnGrid().AutoRows, 1)

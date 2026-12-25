@@ -184,7 +184,7 @@ func TestASheetResolvesItsURLsFromItsAddress(t *testing.T) {
 		t.Errorf("a bad address: %s", warnings(warns))
 	}
 	p := el(dom.P, "p")
-	p.SetStyle("background-image: url(door.png)")
+	p.SetAttr("style", "background-image: url(door.png)")
 	Compute(page(p), []*Sheet{s})
 	if got := styleOf(p).BackgroundLayer(0).Image.Source; got != "door.png" {
 		t.Errorf("a style attribute's url is the page's to resolve: %s", got)
