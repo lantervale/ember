@@ -130,6 +130,7 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 | `doc.ByID(id)` | the first element with that `id` in tree order, or nil, as `getElementById` |
 | `doc.Warnings()` | what the stylesheets and style attributes got wrong |
 | `doc.Layout(size)` | lays it out now, as each frame does; for tests |
+| `doc.Measure(size)` | lays it out now for sizes read between two frames: the fonts, pictures and imported sheets that have arrived wait for the next frame, so two measures agree ([decision 0306](../99-decisions/0306-a-measure-between-two-frames-takes-in-nothing-that-arrived.md)) |
 
 | Boxes on screen | |
 |---|---|
