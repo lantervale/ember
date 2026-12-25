@@ -2101,8 +2101,9 @@ func (c *inlineContent) indent(width float32) float32 {
 }
 
 func (c *inlineContent) wrapsAt(i int) bool {
-	if c.pieces[i].run < 0 {
-		// the edges of the elements of lines holding no text
+	if p := c.pieces[i]; p.run < 0 || p.kind == marker {
+		// the edges of the elements of lines holding no text, and the
+		// marker, which is in no run: an item of a marker alone has none
 		return wraps(c.owner.st.WhiteSpace)
 	}
 	r := c.runs[c.pieces[i].run]
