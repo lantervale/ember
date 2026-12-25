@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/internal/wgpu"
 	"github.com/lantervale/ember/internal/wm"
 	"github.com/lantervale/ember/platform"
@@ -53,7 +54,7 @@ func TestAGradientInAFadedGroupDrawsTheSameOnEveryReplayedFrame(t *testing.T) {
 			color.White,
 		)
 	})
-	doc := ui.NewDocument(css.CSS(`
+	doc := usual.Document(css.CSS(`
 html { background: #fff }
 body { margin: 0 }
 .g { position: relative; width: 200px; height: 100px; overflow: hidden; opacity: 0.999 }
