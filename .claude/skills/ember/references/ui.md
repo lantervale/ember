@@ -132,6 +132,7 @@ Callbacks go on the element: `ui.OnClick(fn)`, `OnInput`, `OnChange`, `OnSubmit`
 |---|---|
 | text | `n.SetText(s)`, read with `n.Text()` |
 | attributes, style | `n.SetAttr(name, v)`, `n.RemoveAttr(name)`, `css.SetStyle(n, text)` (replaces the text), `ui.SetStyled(n, style.Left(style.Px(x)))` (replaces those properties; `style.RevertLayer` gives one back to the sheets) |
+| a variable, from Go | `var Gap = style.Custom("gap", style.Px(12))` once for the package (a colour or a size); `style.Set(Gap, style.Px(20))` in a rule or `ui.SetStyled`, for the element and all below; `style.Var(Gap)` reads it, `var(--gap)` in a sheet |
 | classes | `n.AddClass(c)`, `n.RemoveClass(c)`, `n.HasClass(c)` |
 | hide, show | `n.SetAttr("hidden", "")`, `n.RemoveAttr("hidden")` |
 | add, remove | `n.Append(children...)`, `n.Remove(child)` |
