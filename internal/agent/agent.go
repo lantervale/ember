@@ -86,7 +86,8 @@ func browserGroups() []group {
 // its own.
 func RootFamily() []rules.Run { return runs(rootFamily()) }
 
-// Default is what a Document given no default set starts from.
+// Default is the whole look of a game's screen, but for RootFamily: the rules of ui's
+// own boxes and of the three sets.
 func Default() []rules.Run { return runsOf(groups()) }
 
 // BrowserDefault is what follows Default for a Document whose sheets are read as a
@@ -119,6 +120,7 @@ var Controls = sync.OnceValue(func() rules.Stylesheet {
 		Name:     sheetName,
 		Runs:     runsFor(forControls),
 		Browsers: BrowserDefault(),
+		Needs:    Defaults(),
 	})
 })
 

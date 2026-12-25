@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -38,7 +39,7 @@ func TestASizeOfACalculationComputesToItsPixels(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name+" "+c.value, func(t *testing.T) {
 			box := ui.Div()
-			d := ui.NewDocument()
+			d := usual.Document()
 			d.Body().Append(box)
 			d.Layout(geom.V2(800, 600))
 

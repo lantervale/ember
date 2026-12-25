@@ -32,7 +32,7 @@ func TestACaseMapTiesEachValuePositionToItsDrawnOne(t *testing.T) {
 }
 
 func TestAnUppercaseFieldDrawsCasedTextAndKeepsTheValueAsTyped(t *testing.T) {
-	field := Input(Type("text"), Style("text-transform: uppercase"), Value("straße"))
+	field := Input(Type("text"), styleText("text-transform: uppercase"), Value("straße"))
 	d, w, in := typed(t, field)
 	w.RunFrames(1)
 	assert.Equal(t, "STRASSE", dom.Data(field).Shadow.Text(), "drawn cased")
@@ -44,7 +44,7 @@ func TestAnUppercaseFieldDrawsCasedTextAndKeepsTheValueAsTyped(t *testing.T) {
 }
 
 func TestAClickOnCasedTextPutsTheCaretWhereItFallsInTheValue(t *testing.T) {
-	field := Input(Type("text"), Attr("size", "30"), Style("text-transform: uppercase"), Value("straße"))
+	field := Input(Type("text"), Attr("size", "30"), styleText("text-transform: uppercase"), Value("straße"))
 	d, w, in := typed(t, field)
 	w.RunFrames(1)
 	m := textOf(d.machine(field))
@@ -65,7 +65,7 @@ func TestAClickOnCasedTextPutsTheCaretWhereItFallsInTheValue(t *testing.T) {
 }
 
 func TestASelectionOfCasedTextSpansTheDrawnText(t *testing.T) {
-	field := Input(Type("text"), Attr("size", "30"), Style("text-transform: uppercase"), Value("straße"))
+	field := Input(Type("text"), Attr("size", "30"), styleText("text-transform: uppercase"), Value("straße"))
 	d, w, _ := typed(t, field)
 	w.RunFrames(1)
 	m := textOf(d.machine(field))
@@ -77,7 +77,7 @@ func TestASelectionOfCasedTextSpansTheDrawnText(t *testing.T) {
 }
 
 func TestACapitalizedTextareaWalksItsLinesInTheValuesPositions(t *testing.T) {
-	note := Textarea(Attr("rows", "4"), Style("text-transform: capitalize"), Text("hello world\nfoo"))
+	note := Textarea(Attr("rows", "4"), styleText("text-transform: capitalize"), Text("hello world\nfoo"))
 	d, w, _ := typed(t, note)
 	w.RunFrames(1)
 	assert.Equal(t, "Hello World\nFoo", dom.Data(note).Shadow.Text())

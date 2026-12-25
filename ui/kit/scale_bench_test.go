@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 )
@@ -39,7 +40,7 @@ func table(n int) (*ui.Node, []*ui.Node) {
 }
 
 func laidOutDocument(content *ui.Node) *ui.Document {
-	d := ui.NewDocument(kit.Theme())
+	d := usual.Document(kit.Theme())
 	d.Body().Append(content)
 	d.Layout(viewport())
 	return d

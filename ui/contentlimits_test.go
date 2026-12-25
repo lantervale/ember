@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -39,7 +40,7 @@ func TestAContentKeywordLimitIsMeasuredAtTheBoxsOwnHeight(t *testing.T) {
 		t.Run(c.own, func(t *testing.T) {
 			picture := ui.Img(ui.Attr("src", pictureOf(t, 200, 200)), css.Style("height: 100%"))
 			fieldset := ui.Fieldset(css.Style("margin: 0; border: 0; width: fit-content; "+c.own), picture)
-			d := ui.NewDocument(ui.BrowserSheets())
+			d := usual.Document(ui.BrowserSheets())
 			d.Body().Append(fieldset)
 			d.Layout(geom.V2(800, 600))
 
@@ -59,7 +60,7 @@ func TestAContentKeywordLimitTakesTheTransferredSize(t *testing.T) {
 		css.Style("max-width: max-content; height: 500px; aspect-ratio: 1; padding: 10px 20px; box-sizing: border-box"),
 	)
 	wrapper := ui.Div(css.Style("width: max-content"), item)
-	d := ui.NewDocument(ui.BrowserSheets())
+	d := usual.Document(ui.BrowserSheets())
 	d.Body().Append(wrapper)
 	d.Layout(geom.V2(800, 600))
 

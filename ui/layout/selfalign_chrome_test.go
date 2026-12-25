@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -32,7 +33,7 @@ border: solid 4px; width: 40px; height: 40px }
 			property = "align-self: "
 		}
 		t.Run(name, func(t *testing.T) {
-			d := ui.NewDocument(ui.BrowserSheets(), css.CSS(page))
+			d := usual.Document(ui.BrowserSheets(), css.CSS(page))
 			for _, c := range containers {
 				for _, it := range items {
 					if class == "" && it == "writing-mode: vertical-rl" {

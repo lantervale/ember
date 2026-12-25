@@ -18,7 +18,7 @@ func TestAFilterListIsWrittenAsChromeWritesIt(t *testing.T) {
 		"url(#f) blur(2px)":                        "",
 	} {
 		d := el(dom.Div, "d")
-		d.SetStyle("font-size: 10px; filter: " + in + "; backdrop-filter: " + in)
+		d.SetAttr("style", "font-size: 10px; filter: "+in+"; backdrop-filter: "+in)
 		Compute(page(d), nil)
 		s := styleOf(d)
 

@@ -30,7 +30,7 @@ func pageOf(tb testing.TB, src string) (*dom.Node, []*rules.Sheet) {
 // that crosses a rule's boundary does, and reports the cost per element.
 func restyleWhole(b *testing.B, root *dom.Node, sheets []*rules.Sheet) {
 	b.Helper()
-	tr := cascade.NewTransitions()
+	tr := cascade.NewUsualTransitions()
 	tr.BrowserSheets()
 	tr.ScrollingViewport()
 	tr.SetMedia(conditions.Media{Width: 1280, Height: 800, Resolution: 1})
@@ -78,7 +78,7 @@ func BenchmarkRestyleArticle(b *testing.B) {
 func BenchmarkRestyleArticleRootClass(b *testing.B) {
 	root, s := articlePage(b)
 	sheets := []*rules.Sheet{s}
-	tr := cascade.NewTransitions()
+	tr := cascade.NewUsualTransitions()
 	tr.BrowserSheets()
 	tr.ScrollingViewport()
 	tr.SetMedia(conditions.Media{Width: 1280, Height: 800, Resolution: 1})

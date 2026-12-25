@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
@@ -40,7 +41,7 @@ p { width: 300px; margin: 0 0 12px; }
 				name += ", its file given to Chrome"
 			}
 			t.Run(name, func(t *testing.T) {
-				d := ui.NewDocument(ui.SystemFonts(),
+				d := usual.Document(ui.SystemFonts(),
 					css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 				d.Body().Append(nodes...)
 				fonts.Of(d).Await()

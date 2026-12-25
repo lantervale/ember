@@ -16,6 +16,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -346,7 +347,7 @@ func TestASelectionOfVerticalLinesIsDrawnInChromesRects(t *testing.T) {
 // Chrome's range rects there: on the same line, from the same place,
 // a tab's room as long as Chrome's.
 func TestTheMarksOfVerticalLinesAreChromes(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`body { margin: 8px; user-select: text; font-size: 16px; line-height: 20px; display: flex;
+	d := usual.Document(css.CSS(`body { margin: 8px; user-select: text; font-size: 16px; line-height: 20px; display: flex;
 	gap: 10px; align-items: flex-start; }
 pre, p { margin: 0; font: inherit; block-size: 120px; } .wrap { white-space: pre-wrap; }
 .rl { writing-mode: vertical-rl; } .lr { writing-mode: vertical-lr; } .slr { writing-mode: sideways-lr; }`))

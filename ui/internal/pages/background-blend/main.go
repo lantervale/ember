@@ -6,6 +6,7 @@ package main
 
 import (
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -39,7 +40,7 @@ body { margin: 0; padding: 12px; display: grid; grid-template-columns: repeat(6,
 `
 
 func main() {
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	for _, class := range []string{
 		"normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light",
 		"soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity", "list", "repeat",

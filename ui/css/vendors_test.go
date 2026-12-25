@@ -295,7 +295,7 @@ func TestEveryVendorHasItsTable(t *testing.T) {
 
 func TestAStyleAttributeIsReadAsABrowsers(t *testing.T) {
 	p := el(dom.P, "p")
-	p.SetStyle("-webkit-transform: rotate(90deg); -moz-opacity: 0.5; display: -webkit-flex")
+	p.SetAttr("style", "-webkit-transform: rotate(90deg); -moz-opacity: 0.5; display: -webkit-flex")
 	tr := NewTransitions()
 	tr.BrowserSheets()
 	if warns := tr.Compute(page(p), nil); len(warns) > 0 {
@@ -305,7 +305,7 @@ func TestAStyleAttributeIsReadAsABrowsers(t *testing.T) {
 		t.Errorf("transform %v, display %v", s.Transform, s.Display)
 	}
 	q := el(dom.P, "q")
-	q.SetStyle("-webkit-transform: rotate(90deg)")
+	q.SetAttr("style", "-webkit-transform: rotate(90deg)")
 	if warns := NewTransitions().Compute(page(q), nil); len(warns) != 1 {
 		t.Errorf("without the option: %s", warnings(warns))
 	}

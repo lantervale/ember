@@ -25,7 +25,7 @@ func tokens(tb testing.TB, own bool) (*dom.Node, []*rules.Sheet) {
 
 // tokenStyles are a Transitions that has styled root as a Document does.
 func tokenStyles(root *dom.Node, sheets []*rules.Sheet) *cascade.Transitions {
-	tr := cascade.NewTransitions()
+	tr := cascade.NewUsualTransitions()
 	tr.BrowserSheets()
 	tr.ScrollingViewport()
 	tr.SetMedia(conditions.Media{Width: 1280, Height: 800, Resolution: 1})

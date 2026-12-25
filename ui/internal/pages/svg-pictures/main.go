@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	_ "github.com/lantervale/ember/ui/svg"
@@ -21,7 +22,7 @@ import (
 var files embed.FS
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(files, "page.css"))
+	d := usual.Document(css.Stylesheet(files, "page.css"))
 	img := func(src string, args ...ui.Arg) *ui.Node {
 		return ui.Img(append([]ui.Arg{ui.Attr("src", src)}, args...)...)
 	}

@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -15,7 +16,7 @@ func TestASubgridOutsideAGridComputesToNone(t *testing.T) {
 	inside := ui.Div(css.Style("display: grid; grid-column: span 2; grid-template-columns: subgrid [a]"))
 	grid := ui.Div(css.Style("display: grid; grid-template-columns: 10px 20px"))
 	grid.Append(inside)
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(alone, grid)
 	d.Layout(geom.V2(800, 600))
 
@@ -28,7 +29,7 @@ func TestASubgridOutsideAGridComputesToNone(t *testing.T) {
 
 func TestASubgridOfNoGridContainerKeepsItsValue(t *testing.T) {
 	box := ui.Div(css.Style("grid-template-columns: subgrid [a]"))
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 

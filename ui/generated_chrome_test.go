@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -29,7 +30,7 @@ func TestGeneratedBoxesOfEveryDisplayMatchChrome(t *testing.T) {
 // size the sheet gives: left to themselves they are as wide as Chrome's
 // system font makes them, which changes with the machine.
 func TestGeneratedBoxesStandOnTheElementsChromeGivesThem(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 body { margin: 0; }
 input, textarea, select { display: block; width: 120px; height: 24px; }
 img::before, br::before, input::before, textarea::before, select::before, canvas::before { content: "x"; }
@@ -56,7 +57,7 @@ func TestGeneratedBoxesAreSizedAsChromesInBothSheets(t *testing.T) {
 .b::before { content: "x"; display: block; width: 50%; padding: 4px; border: 2px solid; }
 .c::after { content: ""; display: inline-block; width: 28px; height: 28px; padding: 2px 6px; }`
 	for _, opts := range [][]ui.DocumentOption{nil, {ui.BrowserSheets()}} {
-		d := ui.NewDocument(append(opts, css.CSS(sheet))...)
+		d := usual.Document(append(opts, css.CSS(sheet))...)
 		d.Body().Append(ui.Div(ui.Class("a"), ui.Text("x")), ui.Div(ui.Class("b"), ui.Text("x")),
 			ui.Div(ui.Class("c"), ui.Text("x")))
 		chrome.Match(t, d, geom.V2(600, 400))
@@ -64,7 +65,7 @@ func TestGeneratedBoxesAreSizedAsChromesInBothSheets(t *testing.T) {
 }
 
 func TestCountersListsAndQuotesMatchChrome(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 body { margin: 8px; font-size: 16px; counter-reset: chapter; }
 h2 { counter-increment: chapter; counter-reset: section; margin: 4px 0; font-size: 20px; }
 h2::before { content: "Chapter " counter(chapter, upper-roman) ": "; }
@@ -149,7 +150,7 @@ body { margin: 0; font-size: 12px; line-height: 1.5; }
 `
 
 func zenGardenDoc() *ui.Document {
-	d := ui.NewDocument(css.CSS(zenGarden), ui.Images(fstest.MapFS{"photo.png": {Data: pngOf(40, 30)}}))
+	d := usual.Document(css.CSS(zenGarden), ui.Images(fstest.MapFS{"photo.png": {Data: pngOf(40, 30)}}))
 	list := ui.Ul()
 	for i, name := range []string{"Mid Century Modern", "Garments", "Steel", "Apothecary", "Screen Filler"} {
 		list.Append(ui.Li(ui.A(ui.Attr("href", "#"), ui.Text(name)), ui.Text(fmt.Sprint(" by designer ", i+1))))

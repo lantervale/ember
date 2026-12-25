@@ -10,8 +10,8 @@ import (
 )
 
 func TestAScrollerThatLeftIsLetGoThoughNothingAsksForTheList(t *testing.T) {
-	list := Div(Style("overflow: auto; height: 100px"), Div(Style("height: 900px")))
-	d := NewDocument()
+	list := Div(styleText("overflow: auto; height: 100px"), Div(styleText("height: 900px")))
+	d := usualDocument()
 	d.Body().Append(list)
 	d.Layout(geom.V2(400, 300))
 	d.SetScroll(list, geom.V2(0, 20))

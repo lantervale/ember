@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -24,7 +25,7 @@ func smallPNG() []byte {
 }
 
 func pictured(sheet string, nodes ...*ui.Node) *ui.Document {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "small.png": {Data: smallPNG()},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "small.png": {Data: smallPNG()},
 		"wide.png": {Data: widePNG()}}, "page.css"))
 	d.Body().Append(nodes...)
 	return d

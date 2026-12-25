@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -25,7 +26,7 @@ func padded(d *ui.Document, n *ui.Node) bool {
 }
 
 func TestFocusWithinFollowsTheFocusUpItsAncestors(t *testing.T) {
-	d := ui.NewDocument(css.CSS("form:focus-within, div:focus-within { padding-left: 7px }"))
+	d := usual.Document(css.CSS("form:focus-within, div:focus-within { padding-left: 7px }"))
 	field, other := ui.Input(), ui.Button(ui.Text("other"))
 	box := ui.Div(field)
 	form := ui.Form(box)
@@ -47,10 +48,10 @@ func TestFocusWithinFollowsTheFocusUpItsAncestors(t *testing.T) {
 }
 
 func TestFocusWithinReachesThroughAnIframe(t *testing.T) {
-	child := ui.NewDocument(css.CSS("body:focus-within { padding-left: 7px }"))
+	child := usual.Document(css.CSS("body:focus-within { padding-left: 7px }"))
 	field := ui.Input()
 	child.Body().Append(field)
-	d := ui.NewDocument(css.CSS("section:focus-within { padding-left: 7px }"))
+	d := usual.Document(css.CSS("section:focus-within { padding-left: 7px }"))
 	section := ui.Section(ui.Iframe(child))
 	d.Body().Append(section, ui.Input())
 	w := shown(t, d)
@@ -62,7 +63,7 @@ func TestFocusWithinReachesThroughAnIframe(t *testing.T) {
 }
 
 func TestTheTargetIsTheElementTheDocumentSays(t *testing.T) {
-	d := ui.NewDocument(css.CSS(":target { padding-left: 7px }"))
+	d := usual.Document(css.CSS(":target { padding-left: 7px }"))
 	a, b := ui.H2(ui.ID("a"), ui.Text("a")), ui.H2(ui.ID("b"), ui.Text("b"))
 	d.Body().Append(a, b)
 	w := shown(t, d)
@@ -87,7 +88,7 @@ func TestTheTargetIsTheElementTheDocumentSays(t *testing.T) {
 }
 
 func TestTheDocumentsLanguageIsWhatLangFallsBackTo(t *testing.T) {
-	d := ui.NewDocument(ui.Language("fr-BE"), css.CSS(":lang(fr) { padding-left: 7px }"))
+	d := usual.Document(ui.Language("fr-BE"), css.CSS(":lang(fr) { padding-left: 7px }"))
 	p, en := ui.P(ui.Text("p")), ui.P(ui.Attr("lang", "en"), ui.Text("en"))
 	d.Body().Append(p, en)
 	w := shown(t, d)

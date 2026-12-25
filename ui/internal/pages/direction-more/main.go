@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -35,7 +36,7 @@ select { line-height: 20px; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"direction.css": {Data: []byte(sheet)}}, "direction.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"direction.css": {Data: []byte(sheet)}}, "direction.css"))
 	rtl := ui.Attr("dir", "rtl")
 	mirrored := ui.Bdo(rtl, ui.Text("a < b ≤ c « d » [e] {f}"))
 	scrolled := ui.Div(rtl, ui.Class("scroller"), ui.Div(ui.Class("wide")))

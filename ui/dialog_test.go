@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -51,7 +52,7 @@ func liveDoc(t *testing.T, nodes ...*ui.Node) *live {
 // liveDocWith is liveDoc for a Document made with opts.
 func liveDocWith(t *testing.T, opts []ui.DocumentOption, nodes ...*ui.Node) *live {
 	t.Helper()
-	l := &live{doc: ui.NewDocument(opts...), win: platform.NewWindow(platform.Size(640, 360))}
+	l := &live{doc: usual.Document(opts...), win: platform.NewWindow(platform.Size(640, 360))}
 	l.doc.Body().Append(nodes...)
 	l.win.Add(l.doc)
 	l.auto = automation.New(automation.Recording())

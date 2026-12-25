@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -34,7 +35,7 @@ li::marker { color: #c8473d; }
 const sentence = "The quick brown fox jumps over the lazy dog, then naps in the warm afternoon sun."
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"word-spacing.css": {Data: []byte(sheet)}}, "word-spacing.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"word-spacing.css": {Data: []byte(sheet)}}, "word-spacing.css"))
 	d.Body().Append(
 		ui.P(ui.Text("Words as the font spaces them, for scale.")),
 		ui.P(ui.Class("wide"), ui.Text("Words twelve points further apart.")),

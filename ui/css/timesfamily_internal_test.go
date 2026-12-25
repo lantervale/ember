@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -80,7 +81,7 @@ func TestATimeOnlyTheElementKnowsIsNotReadAtParse(t *testing.T) {
 
 func TestShorterListsRepeatToReachTheNamesAndUnsetOnesAreInitial(t *testing.T) {
 	t.Parallel()
-	animated := resolvedOn(t, Element{}, `
+	animated := resolvedOn(t, cascade.Element{}, `
 		animation-name: a, none, b, c;
 		animation-duration: 1s, 2s, calc(-3s);
 		animation-composition: add, replace;
@@ -93,7 +94,7 @@ func TestShorterListsRepeatToReachTheNamesAndUnsetOnesAreInitial(t *testing.T) {
 	}, animated.Animations)
 	assert.Equal(t, animated.Animations, inheriting(t, animated, "animation-name").Animations)
 
-	moved := resolvedOn(t, Element{}, "transition-property: opacity, width; transition-behavior: allow-discrete")
+	moved := resolvedOn(t, cascade.Element{}, "transition-property: opacity, width; transition-behavior: allow-discrete")
 
 	assert.Equal(t, []computed.Transition{
 		{Property: "opacity", Discrete: true},
@@ -103,7 +104,7 @@ func TestShorterListsRepeatToReachTheNamesAndUnsetOnesAreInitial(t *testing.T) {
 
 func TestEveryLonghandOfATimeReachesTheStyle(t *testing.T) {
 	t.Parallel()
-	style := resolvedOn(t, Element{}, `
+	style := resolvedOn(t, cascade.Element{}, `
 		animation-name: spin;
 		animation-duration: 1s;
 		animation-delay: 200ms;
@@ -142,7 +143,7 @@ func TestEveryLonghandOfATimeReachesTheStyle(t *testing.T) {
 
 func TestAListThroughAVariableIsSettledOnTheElement(t *testing.T) {
 	t.Parallel()
-	style := resolvedOn(t, Element{}, `
+	style := resolvedOn(t, cascade.Element{}, `
 		--times: 1s, 200ms;
 		transition-property: opacity, width;
 		transition-duration: var(--times);
@@ -156,10 +157,10 @@ func TestAListThroughAVariableIsSettledOnTheElement(t *testing.T) {
 
 func TestNoPropertyAloneIsNoTransition(t *testing.T) {
 	t.Parallel()
-	none := resolvedOn(t, Element{}, "transition-property: none; transition-duration: 1s")
+	none := resolvedOn(t, cascade.Element{}, "transition-property: none; transition-duration: 1s")
 	assert.Nil(t, none.Transitions)
 
-	timed := resolvedOn(t, Element{}, "transition-duration: 1s")
+	timed := resolvedOn(t, cascade.Element{}, "transition-duration: 1s")
 	assert.Equal(t,
 		[]computed.Transition{{Property: "all", Duration: 1}},
 		timed.Transitions,

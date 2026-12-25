@@ -3,9 +3,10 @@ package css //nolint:testpackage // uses the package's unexported test helpers (
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/stretchr/testify/assert"
 )
 
 func TestFontSmoothingNoneMakesPixelTextInheritedAndAutoUndoesIt(t *testing.T) {

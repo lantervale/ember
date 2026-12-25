@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -95,7 +96,7 @@ func TestWhatFilterDoesNotReadIsRefused(t *testing.T) {
 	}
 }
 
-func filterPage(t *testing.T, css string) (*Transitions, *dom.Node, *dom.Node, []*Sheet) {
+func filterPage(t *testing.T, css string) (*cascade.Transitions, *dom.Node, *dom.Node, []*Sheet) {
 	t.Helper()
 	tr, root, b, sheets := transitionPage(t, "button { transition: filter 1s linear } "+css)
 	b.AddClass("on")
@@ -146,7 +147,10 @@ div { animation: f 1s linear }`)
 
 func TestAURLFilterNamesAFilterElementOfThePage(t *testing.T) {
 	d := el(dom.Div, "d")
-	Compute(page(d), []*Sheet{sheet(t, `#d { filter: url(#soft) blur(2px) url("#glow"); backdrop-filter: url(#a) }`)})
+	Compute(
+		page(d),
+		[]*Sheet{sheet(t, `#d { filter: url(#soft) blur(2px) url("#glow"); backdrop-filter: url(#a) }`)},
+	)
 	f := styleOf(d).Filters
 	if len(f) != 3 || f[0] != (computed.Filter{Kind: computed.FilterURL, Ref: "soft"}) || f[1].Kind != computed.Blur ||
 		f[2].Ref != "glow" {

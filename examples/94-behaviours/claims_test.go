@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -28,7 +29,7 @@ func stageOf(nodes ...*ui.Node) *stage {
 
 // stageWith is a stage whose Document finds pictures in the example's own.
 func stageWith(options []ui.DocumentOption, nodes ...*ui.Node) *stage {
-	doc := ui.NewDocument(options...)
+	doc := usual.Document(options...)
 	for _, n := range nodes {
 		doc.Body().Append(n)
 	}

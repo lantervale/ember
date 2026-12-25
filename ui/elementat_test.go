@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -24,7 +25,7 @@ func TestElementAtIsTheInnermostElementUnderAPoint(t *testing.T) {
 	assert.Same(t, over, l.doc.ElementAt(geom.V2(160, 30)), "what is drawn over, as a click finds it")
 	assert.Nil(t, l.doc.ElementAt(geom.V2(400, 300)), "nothing where no box takes the pointer")
 	assert.Nil(t, l.doc.ElementAt(geom.V2(-5, 10)), "nor outside the Document")
-	assert.Nil(t, ui.NewDocument().ElementAt(geom.V2(5, 5)), "nor before a layout")
+	assert.Nil(t, usual.Document().ElementAt(geom.V2(5, 5)), "nor before a layout")
 }
 
 func TestElementAtTakesWindowPointsUnderAZoom(t *testing.T) {

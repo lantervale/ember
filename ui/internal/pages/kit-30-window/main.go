@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
@@ -20,7 +21,7 @@ html { background-color: var(--window-color); }
 `
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	inspector := kit.Window("Inspector", ui.Class("at-1"),
 		kit.Toolbar(kit.Button("Save"), kit.Button("Revert")),
 		kit.Label("Tile 12 of walls.tsj"), kit.Label("solid, occluder group walls"),

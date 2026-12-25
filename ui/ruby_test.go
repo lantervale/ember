@@ -8,11 +8,12 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestRubyElementsTakeChromesDefaultStyle(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 body {
   font-size: 20px;
 }
@@ -81,7 +82,7 @@ body {
 }
 
 func TestALineBreaksBeforeARubyOrBetweenItsColumnsNeverInsideOne(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 div {
   width: 60px;
   font-size: 20px;
@@ -124,7 +125,7 @@ rt {
 }
 
 func TestTheBlocksInARubyOrItsAnnotationsAreInlinified(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 .flex {
   display: flex;
 }
@@ -187,7 +188,7 @@ func TestTheBlocksInARubyOrItsAnnotationsAreInlinified(t *testing.T) {
 }
 
 func TestATabInARubysBaseStopsAtItsLinesTabStops(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 div {
   font-size: 20px;
   white-space: pre;

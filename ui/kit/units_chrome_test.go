@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/kit"
@@ -18,7 +19,7 @@ import (
 func TestTextWidthsRoundUpToChromesLayoutUnit(t *testing.T) {
 	for _, scale := range []float32{1, 2} {
 		t.Run(fmt.Sprint(scale), func(t *testing.T) {
-			d := ui.NewDocument(kit.Theme())
+			d := usual.Document(kit.Theme())
 			d.Body().Append(
 				kit.Button("Save"), kit.Button("Delete", ui.Class("kit-primary")), kit.Label("default"),
 				ui.P(css.Style("width: 230px; text-align: right"), ui.Text("The quick brown fox "),

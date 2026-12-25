@@ -16,6 +16,9 @@ import (
 // A program gives it with ui.Defaults, between the two sets of html:
 //
 //	ui.Defaults(html.Defaults(), kit.Base(), html.Controls())
+//
+// It expects html.Defaults under it, and nothing says so when that is missing: every
+// element is then a line of text, a div without a width, and what a page hides shows.
 func Base() style.Stylesheet { return base() }
 
 //nolint:gochecknoglobals // made once, shared by every Document that takes it

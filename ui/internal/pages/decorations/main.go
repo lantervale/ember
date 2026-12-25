@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -24,7 +25,7 @@ p { margin: 0 0 6px; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"decorations.css": {Data: []byte(sheet)}}, "decorations.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"decorations.css": {Data: []byte(sheet)}}, "decorations.css"))
 	for _, decoration := range []string{
 		"underline",
 		"overline",

@@ -24,7 +24,7 @@ type listed struct {
 
 func newListed(t *testing.T) *listed {
 	t.Helper()
-	l := &listed{doc: NewDocument(CSS(`body { margin: 0; }`))}
+	l := &listed{doc: usualDocument(sheetText(`body { margin: 0; }`))}
 	l.sel = Select([]Arg{
 		ID("gear"), Attr("multiple", ""),
 		Option(Text("Sword"), Value("sword")),

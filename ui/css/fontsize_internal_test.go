@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/values"
@@ -31,7 +32,7 @@ func TestFontSizeIsReadThenResolvedWithItsFlags(t *testing.T) {
 
 	parent := computed.Blank()
 	parent.Font.Size = 20
-	under := Element{Parent: parent}
+	under := cascade.Element{Parent: parent}
 
 	larger := resolvedOn(t, under, "font-size: 1.5em").Font
 	assert.InDelta(t, 30, larger.Size, 1e-6)
@@ -62,10 +63,10 @@ func TestPlacingFontSizeComputesAsReadingDoes(t *testing.T) {
 	t.Parallel()
 
 	// ember's own default sheet gives html a size in pixels.
-	html := resolvedOn(t, Element{}, "font-size: 16px")
+	html := resolvedOn(t, cascade.Element{}, "font-size: 16px")
 
 	for _, decls := range []string{"font-size: 150%", "font-size: x-large", "font-size: 1.5em", "font-size: 13px"} {
-		placed := resolvedOn(t, Element{Parent: html}, decls)
+		placed := resolvedOn(t, cascade.Element{Parent: html}, decls)
 
 		fresh := sheet(t, "p { "+decls+" }")
 		for i := range fresh.Rules[0].Declarations() {
@@ -83,9 +84,9 @@ func TestPlacingFontSizeComputesAsReadingDoes(t *testing.T) {
 		assert.Equal(t, read.Font.Keyword, placed.Font.Keyword, decls)
 		assert.Equal(t, read.Font.Absolute, placed.Font.Absolute, decls)
 	}
-	large := resolvedOn(t, Element{}, "font-size: x-large")
+	large := resolvedOn(t, cascade.Element{}, "font-size: x-large")
 	assert.InDelta(t, 24, large.Font.Size, 1e-6)
 	assert.Equal(t, int8(6), large.Font.Keyword)
-	fixed := resolvedOn(t, Element{}, "font-size: 13px")
+	fixed := resolvedOn(t, cascade.Element{}, "font-size: 13px")
 	assert.True(t, fixed.Font.Absolute)
 }
