@@ -13,17 +13,38 @@ func uiShader(shaded, gradients bool) string {
 		light = shadedLightWGSL
 	}
 	src := strings.Replace(uiWGSL, "{{light}}", light, 1)
-	if gradients {
-		src = strings.Replace(src, "{{gradientFunctions}}", gradientFunctionsWGSL, 1)
-		src = strings.Replace(src, "{{gradientKinds}}", " || kind >= 10u", 1)
-		src = strings.Replace(src, "{{gradientRead}}", gradientReadWGSL, 1)
-	} else {
-		src = strings.Replace(src, "{{gradientFunctions}}", "", 1)
-		src = strings.Replace(src, "{{gradientKinds}}", "", 1)
-		src = strings.Replace(src, "{{gradientRead}}", "", 1)
+	parts := map[string]string{
+		"{{gradientFunctions}}": gradientFunctionsWGSL,
+		"{{gradientKinds}}":     " || kind >= 10u",
+		"{{gradientVars}}":      gradientVarsWGSL,
+		"{{gradientRead}}":      gradientReadWGSL,
+		"{{gradientSkip}}":      "if (!encoded) ",
+		"{{gradientOut}}":       gradientOutWGSL,
+	}
+	for mark, part := range parts {
+		if !gradients {
+			part = ""
+		}
+		src = strings.Replace(src, mark, part, 1)
 	}
 	return src
 }
+
+// gradientVarsWGSL holds a gradient pixel's colour as its ramp stores it,
+// encoded and straight, for gradientOutWGSL to write out as it is: the
+// ramp blends its stops in encoded sRGB, as Chrome does, so decoding the
+// texel to blend and encoding it back would only cost, six pow a pixel.
+const gradientVarsWGSL = `	var encoded = false;
+	var enc = vec3f(0.0);
+`
+
+// gradientOutWGSL writes a gradient pixel's encoded colour out, where the
+// others encode theirs: only where the pixel is drawn as the ramp holds
+// it, a white tint, no backdrop mix, no light and no HDR, else the
+// pixel went the way of every image.
+const gradientOutWGSL = `if (encoded) {
+		rgb = enc;
+	} else `
 
 // gradientFunctionsWGSL places a gradient's pixel on its line and reads
 // its ramp there.
@@ -65,9 +86,19 @@ fn rampAt(slot: u32, along: f32, width: f32) -> vec2f {
 `
 
 // gradientReadWGSL is the image branch of a gradient: its ramp read where
-// its line lies under the pixel.
+// its line lies under the pixel, and, drawn as the ramp holds it, the
+// texel's straight colour kept encoded for gradientOutWGSL, its alpha
+// taken into the pixel's, the texel's decode left to the pixels that
+// need it.
 const gradientReadWGSL = `if (kind >= 10u) {
 			uv = rampAt(slot, gradientAt(kind, in.uv, in.shape), in.extra);
+			let asHeld = all(in.color.rgb == vec3f(1.0)) && u.backU.w < 0.5 && in.lightSpread.x == 0.0 && u.hdr < 0.5;
+			if (asHeld && ((u.targets >> slot) & 1u) == 1u) {
+				let t = image(slot, uv);
+				if (t.a > 0.0) { enc = t.rgb / t.a; }
+				c.a *= t.a;
+				encoded = true;
+			}
 		} else `
 
 // plainLightWGSL reads the light picture alone.
@@ -420,7 +451,7 @@ fn fs(in: VertexOut) -> @location(0) vec4f {
 	// control flow for a smooth image's edges
 	let uvX = dpdx(in.uv);
 	let uvY = dpdy(in.uv);
-	if (kind == 1u) {
+{{gradientVars}}	if (kind == 1u) {
 		c.a *= textureSampleLevel(atlas, atlasSampler, in.uv / vec2f(textureDimensions(atlas)), 0.0).r;
 	} else if (kind == 2u) {
 		c.a *= cover(roundRect(in.uv, hs, in.shape.w));
@@ -455,14 +486,17 @@ fn fs(in: VertexOut) -> @location(0) vec4f {
 			edge = a.x * a.y * b.x * b.y;
 			uv = clamp(uv, lo, hi);
 		}
-		var t = image(slot, uv);
-		if (u.backU.w > 0.5) {
-			t = mixed(t, in.pos.xy);
-		}
-		if (((u.targets >> slot) & 1u) == 1u) {
-			if (t.a > 0.0) { t = vec4f(srgbDecode(t.rgb / t.a), t.a); } else { t = vec4f(0.0); }
-		} else {
-			if (t.a > 0.0) { t = vec4f(srgbDecode(srgbEncode(t.rgb) / t.a), t.a); } else { t = vec4f(0.0); }
+		var t = vec4f(1.0);
+		{{gradientSkip}}{
+			t = image(slot, uv);
+			if (u.backU.w > 0.5) {
+				t = mixed(t, in.pos.xy);
+			}
+			if (((u.targets >> slot) & 1u) == 1u) {
+				if (t.a > 0.0) { t = vec4f(srgbDecode(t.rgb / t.a), t.a); } else { t = vec4f(0.0); }
+			} else {
+				if (t.a > 0.0) { t = vec4f(srgbDecode(srgbEncode(t.rgb) / t.a), t.a); } else { t = vec4f(0.0); }
+			}
 		}
 		c *= t;
 		c.a *= edge;
@@ -489,7 +523,7 @@ fn fs(in: VertexOut) -> @location(0) vec4f {
 		c = vec4f(c.rgb * min(light * exposure.x, vec3f(1.0)), c.a);
 	}
 	var rgb: vec3f;
-	if (u.hdr > 1.5) {
+	{{gradientOut}}if (u.hdr > 1.5) {
 		rgb = c.rgb;
 	} else if (u.hdr > 0.5) {
 		rgb = acesInverse(min(max(c.rgb, vec3f(0.0)), vec3f(0.999))) / u.exposure;
