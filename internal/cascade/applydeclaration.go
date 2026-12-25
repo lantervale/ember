@@ -178,10 +178,12 @@ func (f FontReads) inCycle(name string) bool {
 // inherited ones, kept for the elements alike (keepVars).
 func (x *ctx) ownVars(casc cascaded, decls []*rules.Declaration) {
 	perNodeBefore := x.perNode
-	customs, font := CustomsWorkerPlug.Declared(x, decls, x.fontDeclared(casc), x.inherited)
-	x.font = x.font.with(font)
-	x.c.Customs = customs
-	x.keepVars(decls, perNodeBefore, customs)
+	if left := x.setVariables(casc, decls); len(left) > 0 {
+		customs, font := CustomsWorkerPlug.Declared(x, left, x.fontDeclared(casc), x.c.Customs)
+		x.font = x.font.with(font)
+		x.c.Customs = customs
+	}
+	x.keepVars(decls, perNodeBefore, x.c.Customs)
 }
 
 // fontDeclared are the element's font-size and line-height, for the cycles a

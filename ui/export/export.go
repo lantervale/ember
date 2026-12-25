@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"iter"
 	"regexp"
 	"slices"
 	"strconv"
@@ -961,10 +962,52 @@ func styledBars(n *ui.Node) bool {
 // (data-ember-bars), which Chrome draws from those sheets alone, as paint does.
 const ownBars = ":not([data-ember-bars])"
 
-// registered is a script registering the custom properties d's
-// RegisterProperty registered, as CSS.registerProperty.
+// variables are the variables of Go the sheets and the elements of d name, one for
+// each name, as the properties a page registers.
+func variables(d *ui.Document) []embercss.PropertyDefinition {
+	var defs []embercss.PropertyDefinition
+	known := map[string]bool{}
+	learn := func(named []*rules.Variable) {
+		for _, v := range named {
+			if !known[v.Name()] {
+				known[v.Name()] = true
+				defs = append(defs, css.VariableDefinition(v))
+			}
+		}
+	}
+	for _, s := range slices.Concat(d.DefaultSheets(), d.Sheets()) {
+		learn(s.Variables())
+	}
+	for n := range withDescendants(d.HTML()) {
+		before, after := rules.Styled(n)
+		for _, declaration := range slices.Concat(before, after) {
+			learn(declaration.Variables())
+		}
+	}
+
+	return defs
+}
+
+// withDescendants is n, then every node under it in the order of the page.
+func withDescendants(n *dom.Node) iter.Seq[*dom.Node] {
+	return func(yield func(*dom.Node) bool) {
+		if !yield(n) {
+			return
+		}
+		for _, child := range n.Children() {
+			for under := range withDescendants(child) {
+				if !yield(under) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// registered is a script registering the variables of Go d knows and the custom
+// properties its RegisterProperty registered, as CSS.registerProperty.
 func registered(d *ui.Document) string {
-	defs := embercss.RegisteredProperties(d)
+	defs := append(variables(d), embercss.RegisteredProperties(d)...)
 	if len(defs) == 0 {
 		return ""
 	}

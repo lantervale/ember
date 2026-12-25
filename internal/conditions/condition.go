@@ -27,13 +27,10 @@ type Condition struct {
 	// whether the feature is on at all.
 	feature *Feature
 	bounds  []Bound
-	// name is a custom property's or a scroll state's, word the value
-	// asked of a feature that has words, value the one asked of a custom
-	// property, as the language keeps it, and valued set when it is.
-	name   string
-	word   string
-	value  any
-	valued bool
+	// name is a custom property's or a scroll state's, and word the value
+	// asked of a feature that has words.
+	name string
+	word string
 	// comparison is opCompare's.
 	comparison Unread
 }
@@ -76,12 +73,6 @@ func Has(name string) Condition {
 	return Condition{op: opProperty, name: name}
 }
 
-// HasValue holds in a container whose custom property name is value, as
-// the language keeps it.
-func HasValue(name string, value any) Condition {
-	return Condition{op: opProperty, name: name, value: value, valued: true}
-}
-
 // Compared holds in a container whose Reader finds that the comparison v
 // does.
 func Compared(v Unread) Condition {
@@ -118,9 +109,9 @@ func (c *Condition) answer(s *Subject) answer {
 	case opFeature:
 		return c.featureAnswer(s)
 	case opProperty:
-		value, has := s.vars.Get(c.name)
+		_, has := s.vars.Get(c.name)
 
-		return answerOf(has && (!c.valued || value.Value == c.value))
+		return answerOf(has)
 	case opCompare:
 		return answerOf(s.reader.Compare(c.comparison))
 	case opScroll:
