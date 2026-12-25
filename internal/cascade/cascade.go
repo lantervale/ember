@@ -537,16 +537,27 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 
 // appendOwn adds to list the declarations n alone is given, in the order they
 // were written: those of its style attribute (text) among the typed ones
-// (rules.Styled).
+// (rules.Styled), without any whose property does not take its value.
 func appendOwn(list []*rules.Declaration, n *dom.Node, text []rules.Declaration) []*rules.Declaration {
 	before, after := rules.Styled(n)
 
-	list = append(list, before...)
+	list = appendTaken(list, before)
 	for i := range text {
 		list = append(list, &text[i])
 	}
 
-	return append(list, after...)
+	return appendTaken(list, after)
+}
+
+// appendTaken adds to list the typed declarations their property takes.
+func appendTaken(list, typed []*rules.Declaration) []*rules.Declaration {
+	for _, d := range typed {
+		if !refuses(d) {
+			list = append(list, d)
+		}
+	}
+
+	return list
 }
 
 // try keeps, for each rule of s with a selector among es matching e, its
