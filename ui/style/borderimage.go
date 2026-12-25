@@ -24,11 +24,6 @@ func SlicePercent(percent float64) SliceSide {
 // border's picture nine pieces, and whether the middle one is drawn.
 type BorderImageSliceKind = values.ImageSlice
 
-// Slice is the same cut from the four sides, the middle piece left out.
-func Slice(all SliceSide) BorderImageSliceKind {
-	return BorderImageSliceKind{Sides: computed.All(all)}
-}
-
 // SliceSides is a cut from each side, the middle piece left out.
 func SliceSides(top, right, bottom, left SliceSide) BorderImageSliceKind {
 	return BorderImageSliceKind{
@@ -36,39 +31,60 @@ func SliceSides(top, right, bottom, left SliceSide) BorderImageSliceKind {
 	}
 }
 
-// SliceFill is slice with its middle piece drawn too, over the element's
-// background.
-func SliceFill(slice BorderImageSliceKind) BorderImageSliceKind {
-	slice.Fill = true
+// SliceFill is a slice with its middle piece drawn too, over the element's
+// background: one side's cut for the four, or a cut from each (SliceSides).
+func SliceFill[S SliceSide | BorderImageSliceKind](slice S) BorderImageSliceKind {
+	filled := sliceOf(slice)
+	filled.Fill = true
 
-	return slice
+	return filled
 }
 
-// BorderImageSliceValue is what BorderImageSlice is given: a BorderImageSliceKind,
-// a keyword of the cascade, or a late value.
+// sliceOf is slice, one side's cut for the four or a cut from each, as the engine
+// keeps it.
+func sliceOf[S SliceSide | BorderImageSliceKind](slice S) BorderImageSliceKind {
+	switch given := any(slice).(type) {
+	case SliceSide:
+		return BorderImageSliceKind{Sides: computed.All(given)}
+	case BorderImageSliceKind:
+		return given
+	default:
+		return BorderImageSliceKind{}
+	}
+}
+
+// BorderImageSliceValue is what BorderImageSlice is given: one side's cut for the
+// four, a BorderImageSliceKind, a keyword of the cascade, or a late value.
 type BorderImageSliceValue interface {
-	BorderImageSliceKind | Keyword | *Late[BorderImageSliceKind]
+	SliceSide | BorderImageSliceKind | Keyword | *Late[BorderImageSliceKind]
 }
 
 // BorderImageSlice is how the picture of an element's border (BorderImageSource)
 // is cut into its corners, its edges and its middle.
 func BorderImageSlice[V BorderImageSliceValue](value V) Declaration {
-	return declare[BorderImageSliceKind]("border-image-slice", value)
+	const name = "border-image-slice"
+
+	side, all := any(value).(SliceSide)
+	if all {
+		return declare[BorderImageSliceKind](name, sliceOf(side))
+	}
+
+	return declare[BorderImageSliceKind](name, value)
 }
 
 // BorderImageWidthSide is how thick a border's picture is drawn on one side:
-// ImageWidthTimes or ImageWidthOf.
+// BorderImageWidthTimes or BorderImageWidthOf.
 type BorderImageWidthSide = values.ImageWidth
 
-// ImageWidthTimes is times the width of the border on that side, from 0.
-func ImageWidthTimes(times float64) BorderImageWidthSide {
+// BorderImageWidthTimes is times the width of the border on that side, from 0.
+func BorderImageWidthTimes(times float64) BorderImageWidthSide {
 	return BorderImageWidthSide{Times: true, Value: float32(times)}
 }
 
-// ImageWidthOf is a length, or a percentage of the border box's width for the left
-// and right and of its height for the top and bottom, from 0; Auto for the size of
-// the piece cut on that side.
-func ImageWidthOf(size Size) BorderImageWidthSide {
+// BorderImageWidthOf is a length, or a percentage of the border box's width for
+// the left and right and of its height for the top and bottom, from 0; Auto for
+// the size of the piece cut on that side.
+func BorderImageWidthOf(size Size) BorderImageWidthSide {
 	switch percent, isPercent := size.Percent(); {
 	case size.Kind() == computed.Auto && size.Sized() == nil:
 		return BorderImageWidthSide{Auto: true}
@@ -105,15 +121,15 @@ type BorderImageRepeatKind = computed.ImageRepeat
 
 // The ways a piece fills its length.
 const (
-	// SliceStretch stretches it over the whole length.
-	SliceStretch = computed.RepeatStretch
-	// SliceRepeat tiles it at its size from the middle, cut at both ends.
-	SliceRepeat = computed.RepeatTile
-	// SliceRound tiles it a whole number of times, scaled to fit.
-	SliceRound = computed.RepeatRound
-	// SliceSpace tiles it a whole number of times at its size, the room left
+	// BorderImageStretch stretches it over the whole length.
+	BorderImageStretch = computed.RepeatStretch
+	// BorderImageTile tiles it at its size from the middle, cut at both ends.
+	BorderImageTile = computed.RepeatTile
+	// BorderImageRound tiles it a whole number of times, scaled to fit.
+	BorderImageRound = computed.RepeatRound
+	// BorderImageSpace tiles it a whole number of times at its size, the room left
 	// shared out between the tiles.
-	SliceSpace = computed.RepeatSpace
+	BorderImageSpace = computed.RepeatSpace
 )
 
 // BorderImageRepeatValue is what BorderImageRepeat is given: one way for both
