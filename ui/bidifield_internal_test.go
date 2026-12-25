@@ -52,7 +52,7 @@ func TestASelectionOverBothDirectionsLiesInAStretchPerRun(t *testing.T) {
 // laidArea is field's layout once d laid it out focused.
 func laidArea(t *testing.T, field *Node) (*Document, *area) {
 	t.Helper()
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(field)
 	size := geom.V2(400, 400)
 	d.Layout(size)

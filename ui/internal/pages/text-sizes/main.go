@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -20,7 +21,7 @@ p { margin: 0 0 4px; white-space: nowrap; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"sizes.css": {Data: []byte(sheet)}}, "sizes.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"sizes.css": {Data: []byte(sheet)}}, "sizes.css"))
 	for _, size := range []string{"13px", "13.44px", "13.3333px", "10.5625px", "14.4px", "17.6px", "21.75px"} {
 		d.Body().Append(ui.P(css.Style("font-size: "+size),
 			ui.Text(fmt.Sprintf("%s Handgloves quick jumps ", size)), ui.B(ui.Text("bold")),

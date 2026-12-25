@@ -29,7 +29,7 @@ func installed(t *testing.T) string {
 
 // named is a Document with a word in each of families, and the words.
 func named(opts []DocumentOption, families ...string) (*Document, []*Node) {
-	d := NewDocument(opts...)
+	d := usualDocument(opts...)
 	var words []*Node
 	for _, family := range families {
 		w := Span(styleText("font-family: "+family), Text("Handgloves in a face"))

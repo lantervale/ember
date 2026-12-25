@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
 )
@@ -78,7 +79,12 @@ func pickedBy(doc *ui.Document, s selector.Selector) string {
 func TestAStyleAttributeWithoutTheLanguageIsToldOnce(t *testing.T) {
 	first := ui.Div(ui.Attr("style", "width: 40px"))
 	second := ui.Div(ui.Attr("style", "height: 2px"))
-	doc := ui.NewDocument()
+	doc := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			html.Controls(),
+		),
+	)
 	doc.Body().Append(first, second)
 
 	doc.Layout(geom.V2(400, 300))

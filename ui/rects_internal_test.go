@@ -35,7 +35,7 @@ func scrollingList(rows int) (*Document, *Node, []*Node, *Node) {
 	}
 	outside := Div(Text("outside"), Div(styleText("display: none"), Span(Text("hidden"))),
 		Div(styleText("display: contents"), Span(Text("contents"))))
-	d := NewDocument(sheetFile(sheet, "a.css"))
+	d := usualDocument(sheetFile(sheet, "a.css"))
 	d.Body().Append(outside, Div(styleText("position: relative"), list))
 	return d, list, items, outside
 }
@@ -97,7 +97,7 @@ func TestWhatAHiddenElementHoldsLosesItsBox(t *testing.T) {
 	inner := Span(Text("inner"))
 	inline := Span(Text("inline"))
 	wrap := Div(inner)
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(wrap, P(Text("a "), inline))
 	d.Layout(geom.V2(300, 200))
 	require.Positive(t, inner.Box().W)
@@ -113,7 +113,7 @@ func TestWhatAHiddenElementHoldsLosesItsBox(t *testing.T) {
 func TestAnotherDeviceLaysNothingOutAgainUnlessAStyleReadsIt(t *testing.T) {
 	run := func(css string) (*Document, *Node, func()) {
 		p := P(Text("a paragraph"))
-		d := NewDocument(sheetText(css))
+		d := usualDocument(sheetText(css))
 		d.Body().Append(p)
 		for range 50 {
 			d.Body().Append(P(Text("another")))

@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -33,7 +34,7 @@ func TestAPercentageMarginOrPaddingReadsAsLaidOut(t *testing.T) {
 			css.SetStyle(parent, c.parent)
 			css.SetStyle(item, c.item)
 			parent.Append(item)
-			d := ui.NewDocument()
+			d := usual.Document()
 			d.Body().Append(parent)
 			d.Layout(geom.V2(800, 600))
 
@@ -49,7 +50,7 @@ func TestAPercentageMarginOrPaddingReadsAsLaidOut(t *testing.T) {
 func TestAPercentagePaddingOfNoBoxStays(t *testing.T) {
 	item := ui.Div()
 	css.SetStyle(item, "display: none; padding-left: 10%")
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(item)
 	d.Layout(geom.V2(800, 600))
 

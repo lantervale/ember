@@ -29,7 +29,7 @@ func TestAnEmojiIsOneEmWideAndDrawsAsAPicture(t *testing.T) {
 	require.Equal(t, "🔥", fire)
 	set := fireSet(t)
 
-	d := NewDocument(Emoji(set))
+	d := usualDocument(Emoji(set))
 	pic := Span(styleText("font-size: 20px"), Text(fire))
 	word := Span(styleText("font-size: 20px"), Text("a"+fire+"b"))
 	d.Body().Append(Div(pic), Div(word))
@@ -43,6 +43,6 @@ func TestAnEmojiIsOneEmWideAndDrawsAsAPicture(t *testing.T) {
 	st := dom.Data(pic).Style
 	assert.True(t, d.face(st.Font).Draws(fire), "paint's face draws it")
 
-	plain := NewDocument()
+	plain := usualDocument()
 	assert.False(t, plain.face(st.Font).Draws(fire), "no picture without Emoji")
 }

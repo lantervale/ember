@@ -5,7 +5,14 @@
 ![A settings panel: a title, a form of a name, a volume slider and a music switch, then Cancel and Save](settings.png "ember · settings")
 
 ```go
-doc := ui.NewDocument(kit.Theme())
+doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	kit.Theme(),
+)
 doc.Body().Append(
 	kit.Form(kit.Field("Name", kit.TextInput("Ayla"))),
 	kit.Button("Save", kit.Primary()),

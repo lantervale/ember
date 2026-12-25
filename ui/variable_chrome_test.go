@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -16,7 +17,7 @@ import (
 const variableProse = "A variable font at any weight and width: its outlines and advances move as its axes say."
 
 func TestAVariableFontIsLaidOutAtItsInstanceAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Auto; src: url(weighty.ttf); }
 @font-face { font-family: Fixed; src: url(weighty.ttf); font-weight: 400; font-stretch: normal; }
 @font-face { font-family: Ranged; src: url(weighty.ttf); font-weight: 300 700; font-stretch: 75% 125%; }
@@ -53,7 +54,7 @@ span { display: inline-block; font: 24px Auto, monospace; }
 // kerning and mark anchors vary by GDEF's deltas, and whose GSUB and GPOS
 // swap features by axis ranges (varfonttest.KernAV).
 func TestAVariableFontsLayoutIsItsInstancesAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Varied; src: url(weighty-layout.ttf); font-weight: 100 900; font-stretch: 50% 150%; }
 p { margin: 0 0 6px; width: 300px; font: 15px Varied, monospace; }
 span { display: inline-block; font: 24px Varied, monospace; }`))
@@ -77,7 +78,7 @@ span { display: inline-block; font: 24px Varied, monospace; }`))
 const variedProse = "AVAST, To LYNX: zealous $ AVOWALS. Today LYRICAL Toyota VANS $z, x^ AVAIL To all."
 
 func TestFontSynthesisWithoutSmallCapsDrawsTheLettersAsTheyAreAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Plain; src: url(go-regular-latin.woff2); }
 span { display: inline-block; font: 20px Plain, monospace; font-variant-caps: small-caps; }
 .none { font-synthesis: none; }

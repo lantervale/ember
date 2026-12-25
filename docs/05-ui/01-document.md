@@ -5,7 +5,15 @@ A Document is one screen of UI: a tree of elements, the stylesheets that style i
 ![The settings panel, one Document in its window](settings.png "ember · settings")
 
 ```go
-doc := ui.NewDocument(kit.Theme(), css.Stylesheet(files, "game.css"))
+doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	kit.Theme(),
+	css.Stylesheet(files, "game.css"),
+)
 doc.Body().Append(panel)
 win.Add(doc)
 ```

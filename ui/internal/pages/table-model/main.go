@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -37,7 +38,7 @@ body { padding: 12px; display: flex; flex-wrap: wrap; gap: 14px; align-items: fl
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"table-model.css": {Data: []byte(sheet)}}, "table-model.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"table-model.css": {Data: []byte(sheet)}}, "table-model.css"))
 	div := func(class, text string, kids ...ui.Arg) *ui.Node {
 		args := []ui.Arg{ui.Class(class)}
 		if text != "" {

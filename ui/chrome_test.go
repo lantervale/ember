@@ -20,6 +20,7 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/export"
@@ -27,7 +28,7 @@ import (
 )
 
 func TestAThreeElementPageMatchesChrome(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(
 		ui.Div(ui.ID("card"), embercss.Style("padding: 12px; border: 2px solid #335"),
 			ui.P(ui.Text("Hello, ember")),
@@ -39,7 +40,7 @@ func TestAThreeElementPageMatchesChrome(t *testing.T) {
 }
 
 func TestChromeTakesAScreenshot(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(ui.Div(embercss.Style("height: 40px; background-color: #335")))
 	var page bytes.Buffer
 	require.NoError(t, export.Write(&page, d))
@@ -55,14 +56,14 @@ func TestChromeTakesAScreenshot(t *testing.T) {
 }
 
 func TestAScrollingBoxReservesChromesGutter(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(ui.Div(embercss.Style("width: 100px; height: 50px; overflow-y: scroll"),
 		ui.Div(embercss.Style("height: 10px"))))
 	chrome.Match(t, d, geom.V2(640, 400))
 }
 
 func TestOverlayScrollbarsTakeNoRoomAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.OverlayScrollbars(), embercss.CSS("html { height: 100%; overflow-y: auto; }"))
+	d := usual.Document(ui.OverlayScrollbars(), embercss.CSS("html { height: 100%; overflow-y: auto; }"))
 	d.Body().Append(
 		ui.Div(embercss.Style("width: 100px; height: 50px; overflow-y: scroll"), ui.Div(embercss.Style("height: 10px"))),
 		ui.Div(embercss.Style("width: 100px; height: 50px; overflow: auto"), ui.Div(embercss.Style("height: 90px"))),
@@ -76,7 +77,7 @@ func TestOverlayScrollbarsTakeNoRoomAsChromes(t *testing.T) {
 
 func TestLinesMatchChromeOnARetinaDisplay(t *testing.T) {
 	for _, size := range []string{"13px", "15px", "17px"} {
-		d := ui.NewDocument()
+		d := usual.Document()
 		d.Body().Append(ui.P(embercss.Style("width: 120px; font-size: "+size),
 			ui.Text("The quick brown fox jumps over the lazy dog, then naps in the sun.")))
 		r := chrome.MatchScaled(t, d, geom.V2(640, 400), 2)
@@ -85,7 +86,7 @@ func TestLinesMatchChromeOnARetinaDisplay(t *testing.T) {
 }
 
 func TestATablesBareRowsMatchChrome(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(ui.Table(
 		ui.Tr(ui.Th(ui.Text("Item")), ui.Th(ui.Text("Qty"))),
 		ui.Tr(ui.Td(ui.Text("Torch")), ui.Td(ui.Text("3"))),
@@ -96,7 +97,7 @@ func TestATablesBareRowsMatchChrome(t *testing.T) {
 
 func TestNarrowAndShortPagesMatchChrome(t *testing.T) {
 	for _, size := range []geom.Vec2{geom.V2(420, 170), geom.V2(600, 170)} {
-		d := ui.NewDocument()
+		d := usual.Document()
 		d.Body().Append(ui.Div(embercss.Style("padding: 12px; display: flex; gap: 8px; background-color: #222"),
 			ui.Div(embercss.Style("width: 80px; height: 44px; background-color: #555")),
 			ui.Div(embercss.Style("flex: 1; height: 44px; background-color: #555"))))
@@ -106,7 +107,7 @@ func TestNarrowAndShortPagesMatchChrome(t *testing.T) {
 }
 
 func TestAModalDialogSitsWhereChromesTopLayerPutsIt(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	modal := ui.Dialog(embercss.Style("width: 240px; padding: 16px"), ui.P(ui.Text("Delete the tileset?")))
 	d.Body().Append(ui.P(ui.Text("page")), modal)
 	d.ShowModal(modal)
@@ -115,7 +116,7 @@ func TestAModalDialogSitsWhereChromesTopLayerPutsIt(t *testing.T) {
 }
 
 func TestAPathCutAtItsStartMatchesChrome(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(ui.P(ui.Class("truncate-start"),
 		embercss.Style("width: 140px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"),
 		ui.Text("/Users/heron/assets/crypt/tiled/walls.tsj")))
@@ -133,7 +134,7 @@ func TestATextareaScrollsAsChromes(t *testing.T) {
 		embercss.Style("display: block; width: 180px; overflow-y: scroll"),
 		ui.Text(flood),
 	)
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(empty, full, scrolled)
 	out, err := chrome.Eval(
 		d,
@@ -168,7 +169,7 @@ func TestAPositionedChildOutsideItsParentsPaddingBoxIsHitAsInChrome(t *testing.T
 				ui.Button(ui.ID(fmt.Sprint("close", i)),
 					embercss.Style("position: absolute; right: -14px; top: -14px; width: 16px; height: 16px; padding: 0")))))
 	}
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(page)
 	// Chrome says where each × is drawn, then what it hits at its centre
 	// and one pixel in from two corners.
@@ -211,7 +212,7 @@ func TestANeighbourOverlappingAPositionedChildCoversItAsInChrome(t *testing.T) {
 	page := ui.Div(ui.ID("page"),
 		embercss.Style("position: absolute; inset: 0; display: flex; flex-direction: column; gap: 20px; padding: 20px"),
 		strip("plain", ""), strip("raised", "z-index: 1"))
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(page)
 	out, err := chrome.Eval(d, geom.V2(240, 200), `return ["plain", "raised"].map(id => {
 		const r = document.getElementById(id + "-x0").getBoundingClientRect();
@@ -244,7 +245,7 @@ func TestABoxsRightAndBottomEdgesAreOutsideAsInChrome(t *testing.T) {
 		embercss.Style("position: absolute; left: 200px; top: 10px; width: 40px; height: 40px; overflow: hidden"),
 		ui.Div(ui.ID("inner"), embercss.Style("width: 80px; height: 80px")),
 	)
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(ui.Div(ui.ID("page"), embercss.Style("position: absolute; inset: 0"), cell, clip))
 	points := [][2]float32{{140, 30}, {120, 50}, {139, 49}, {100, 10}, {240, 30}, {220, 50}, {239, 49}}
 	js, err := json.Marshal(points)
@@ -284,7 +285,7 @@ func TestAPointerEventsNoneOverlayLetsClicksThroughAsInChrome(t *testing.T) {
 		),
 	)
 	solid := ui.Div(ui.ID("solid"), embercss.Style("position: absolute; left: 200px; top: 0; width: 100px; height: 100px"))
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(under, glass, solid)
 	points := []geom.Vec2{{X: 60, Y: 30}, {X: 60, Y: 120}, {X: 250, Y: 50}}
 	out, err := chrome.Eval(
@@ -328,7 +329,7 @@ func TestARightClickReachesItsElementThenItsAncestorsAsInChrome(t *testing.T) {
 		embercss.Style("position: absolute; left: 190px; top: 0; width: 140px; height: 90px; pointer-events: none"),
 	)
 	grid := ui.Div(ui.ID("grid"), record("grid"), embercss.Style("position: absolute; inset: 0"), cell, other, veil)
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(grid)
 	points := [][2]float32{{22, 24}, {120, 45}, {250, 40}}
 	out, err := chrome.Eval(d, geom.V2(640, 360), `

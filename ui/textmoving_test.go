@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -17,7 +18,7 @@ func halfwayText(t *testing.T, name, from, to, own string) string {
 	sheet := "@keyframes move { from { " + name + ": " + from + " } to { " + name + ": " + to + " } }\n" +
 		"div { animation: move 100s linear -50s; " + own + " }"
 	box := ui.Div()
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 

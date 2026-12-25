@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -36,7 +37,7 @@ func show(t *testing.T, nodes ...*ui.Node) *shown {
 // showIn is show in a window of w×h points.
 func showIn(t *testing.T, w, h int, nodes ...*ui.Node) *shown {
 	t.Helper()
-	s := &shown{doc: ui.NewDocument(kit.Theme())}
+	s := &shown{doc: usual.Document(kit.Theme())}
 	s.doc.Body().Append(nodes...)
 	win := platform.NewWindow(platform.Size(w, h))
 	win.Add(s.doc)

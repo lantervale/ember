@@ -9,13 +9,14 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 )
 
 // page is a Document of opts laid out with item in its body.
 func page(item *ui.Node, opts ...ui.DocumentOption) *ui.Document {
-	doc := ui.NewDocument(opts...)
+	doc := usual.Document(opts...)
 	doc.Body().Append(item)
 	doc.Layout(geom.V2(400, 300))
 

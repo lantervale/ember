@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -15,7 +16,7 @@ import (
 
 func TestATransitionTellsItRanStartedAndEnded(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(css.CSS(".card { width: 10px; transition: width 0.25s 0.1s } .card.wide { width: 100px }"))
+	doc := usual.Document(css.CSS(".card { width: 10px; transition: width 0.25s 0.1s } .card.wide { width: 100px }"))
 	card := ui.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	win.Add(doc)
@@ -43,7 +44,7 @@ func TestATransitionTellsItRanStartedAndEnded(t *testing.T) {
 
 func TestATransitionReplacedBeforeItsEndIsCanceled(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(css.CSS(".card { width: 10px; transition: width 1s } .card.wide { width: 100px }"))
+	doc := usual.Document(css.CSS(".card { width: 10px; transition: width 1s } .card.wide { width: 100px }"))
 	card := ui.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	win.Add(doc)
@@ -66,7 +67,7 @@ func TestATransitionReplacedBeforeItsEndIsCanceled(t *testing.T) {
 
 func TestATransitionOfAnElementMadeDisplayNoneIsCanceledNotEnded(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(css.CSS(".card { width: 10px; transition: width 0.1s } .card.wide { width: 100px }" +
+	doc := usual.Document(css.CSS(".card { width: 10px; transition: width 0.1s } .card.wide { width: 100px }" +
 		" .card.gone { display: none }"))
 	card := ui.Div(ui.Class("card"))
 	doc.Body().Append(card)

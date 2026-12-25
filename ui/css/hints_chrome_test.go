@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -81,7 +82,7 @@ func TestPresentationalAttributesStyleAsChromes(t *testing.T) {
 	const tile = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0g" +
 		"AAAABJRU5ErkJggg=="
 	img := func(args ...ui.Arg) *ui.Node { return ui.Img(append(args, ui.Attr("src", tile))...) }
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(
 		table(a("border", "2")), table(a("border", "")), table(a("border", "0")), table(a("border", "3px")),
 		table(a("border", "1"), a("bordercolor", "red")), table(a("bordercolor", "#00f")),

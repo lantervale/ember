@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -51,7 +52,7 @@ func pair(a, b string) *ui.Node {
 }
 
 func page() *ui.Document {
-	doc := ui.NewDocument(css.Stylesheet(fstest.MapFS{"mocka.css": {Data: sheet}}, "mocka.css"))
+	doc := usual.Document(css.Stylesheet(fstest.MapFS{"mocka.css": {Data: sheet}}, "mocka.css"))
 	doc.Body().Append(ui.Section(ui.Class("panel"),
 		ui.Details(ui.Open(),
 			ui.Summary(ui.Text("tile 0")),

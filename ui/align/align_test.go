@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/align"
 	"github.com/stretchr/testify/assert"
@@ -13,7 +14,7 @@ import (
 )
 
 func laid(nodes ...*ui.Node) *ui.Document {
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(nodes...)
 	d.Layout(geom.V2(600, 400))
 	return d

@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/camera"
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -26,7 +27,15 @@ func main() {
 	)
 
 	size := kit.Label("")
-	label := ui.NewDocument(kit.Theme(), css.CSS(`body { padding: 16px; }`))
+	label := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+		css.CSS(`body { padding: 16px; }`),
+	)
 	label.Body().Append(size)
 	eye := camera.NewOrbit(
 		camera.Distance(11),

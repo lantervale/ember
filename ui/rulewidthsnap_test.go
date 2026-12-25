@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -17,7 +18,7 @@ func ruleWidthAt(t *testing.T, from, to string) string {
 	sheet := "@keyframes widen { from { row-rule-width: " + from + " } to { row-rule-width: " + to + " } }\n" +
 		"div { row-rule-style: solid; animation: widen 100s linear -50s }"
 	box := ui.Div()
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
@@ -35,7 +36,7 @@ func TestAMovingRuleWidthOfNoStyleIsNotSnapped(t *testing.T) {
 	sheet := "@keyframes widen { from { column-rule-width: 5px } to { column-rule-width: 10px } }\n" +
 		"div { animation: widen 100s linear -50s }"
 	box := ui.Div()
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 

@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
@@ -15,7 +16,7 @@ const sheet = `body { background-color: var(--window-color); padding: 16px; colo
 .dim { position: fixed; inset: 0; background-color: rgba(0, 0, 0, 0.4); }`
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	alert := kit.Alert("Save the tileset?", "Your changes to walls.tsj will be lost if you close it without saving.",
 		kit.Button("Don't save", ui.Class("kit-destructive")),
 		kit.Button("Cancel"),

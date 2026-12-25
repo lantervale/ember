@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -18,7 +19,7 @@ import (
 // cursive attachment, each with its declarations, against Chrome.
 func joined(t *testing.T, sheet string, spans ...[2]string) {
 	t.Helper()
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Joined; src: url(arabic.ttf); }
 div { margin: 0 0 4px; }
 span { display: inline-block; font: 24px Joined, monospace; }
@@ -84,7 +85,7 @@ func TestTextRightToLeftMixesArabicAndLatinAsInChrome(t *testing.T) {
 // Windows).
 func syllabic(t *testing.T, sheet string, spans ...[2]string) {
 	t.Helper()
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Deva; src: url(devanagari.ttf); }
 @font-face { font-family: Mono; src: url(mono.ttf); }
 div { margin: 0 0 4px; }

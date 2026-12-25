@@ -9,6 +9,7 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -20,7 +21,7 @@ import (
 // first frame drawn.
 func linePage(text, css string) (*world.World, *platform.Window, *ui.Document) {
 	sheet := embercss.CSS("p { white-space: pre; " + css + " }")
-	doc := ui.NewDocument(ui.ScrollingViewport(), sheet)
+	doc := usual.Document(ui.ScrollingViewport(), sheet)
 	doc.Body().Append(ui.P(ui.Text(text)))
 	win := platform.NewWindow(platform.Size(800, 600))
 	win.Add(doc)

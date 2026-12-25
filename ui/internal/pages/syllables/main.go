@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -26,7 +27,7 @@ div { white-space: nowrap; margin-bottom: 4px; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{
+	d := usual.Document(css.Stylesheet(fstest.MapFS{
 		"page.css": {Data: []byte(sheet)},
 		"deva.ttf": {Data: devanagari},
 	}, "page.css"))

@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/textedit"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -148,7 +149,7 @@ func (g *gameKey) Update(world.Frame) { *g.seen = append(*g.seen, g.win.Input().
 
 func TestOfTwoDocumentsWithOneShortcutTheLastDrawnChooses(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
-	under, over := ui.NewDocument(), ui.NewDocument()
+	under, over := usual.Document(), usual.Document()
 	a, b := item("Save A", keys("Cmd+S")), item("Save B", keys("Cmd+S"))
 	under.Body().Append(ui.Div(ui.Attr("role", "menu"), a))
 	over.Body().Append(ui.Div(ui.Attr("role", "menu"), b))
@@ -178,7 +179,7 @@ func TestOfTwoDocumentsWithOneShortcutTheLastDrawnChooses(t *testing.T) {
 
 func TestAFieldOfAnotherDocumentKeepsItsEditingKeys(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
-	menus, inspector := ui.NewDocument(), ui.NewDocument()
+	menus, inspector := usual.Document(), usual.Document()
 	del := item("Delete shape", keys("Backspace"))
 	menus.Body().Append(ui.Div(ui.Attr("role", "menu"), del))
 	field := ui.Input(ui.Value("64"))

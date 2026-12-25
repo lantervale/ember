@@ -11,7 +11,7 @@ func TestASheetReadTwiceIsParsedOnceByAnyDocument(t *testing.T) {
 	text := `.box { width: 200px; }`
 	first := prepareSheet(text, AsBrowser())
 	second := prepareSheet(text, AsBrowser())
-	d := NewDocument(BrowserSheets())
+	d := usualDocument(BrowserSheets())
 	s := addSheet(d, text)
 
 	if first.whole != second.whole {

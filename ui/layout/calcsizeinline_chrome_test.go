@@ -7,12 +7,13 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestCalcSizeWidthsOfInlineBlocksLayOutAsChrome(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 span { display: inline-block; margin: 2px 0; background: #ddd; }
 .pad { padding: 5px; border: 2px solid; }
 .bb { box-sizing: border-box; }

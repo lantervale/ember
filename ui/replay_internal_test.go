@@ -20,7 +20,7 @@ import (
 func TestAMachineMovedWithoutTheDomRepaints(t *testing.T) {
 	box := Input(Type("checkbox"))
 	sheet := fstest.MapFS{"a.css": {Data: []byte("input:checked { background-color: #ff0000; }")}}
-	d := NewDocument(sheetFile(sheet, "a.css"))
+	d := usualDocument(sheetFile(sheet, "a.css"))
 	d.Body().Append(box)
 	win := platform.NewWindow(platform.Size(200, 100))
 	win.Add(d)
@@ -49,7 +49,7 @@ func TestAMachineMovedWithoutTheDomRepaints(t *testing.T) {
 // quietDoc is a Document in a 300×200 window, run until its frames replay.
 func quietDoc(t *testing.T, at geom.Vec2, nodes ...*Node) (*Document, *platform.Window, func(int)) {
 	t.Helper()
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(nodes...)
 	win := platform.NewWindow(platform.Size(300, 200))
 	win.Add(d)
@@ -99,7 +99,7 @@ func TestAHiddenButtonLeavesTheTabOrderTheNextFrame(t *testing.T) {
 
 func TestAPinnedStateStillReplays(t *testing.T) {
 	b := Button(Text("Save"))
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(b)
 	d.pinned = map[*Node]dom.State{b: dom.Hover | dom.FocusVisible}
 	win := platform.NewWindow(platform.Size(300, 200))
@@ -113,7 +113,7 @@ func TestAPinnedStateStillReplays(t *testing.T) {
 
 func TestALiveFrameDrawsWhatAWholePaintWould(t *testing.T) {
 	in := Input(Value("Heron"))
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(in)
 	win := platform.NewWindow(platform.Size(300, 200))
 	win.Add(d)
@@ -221,13 +221,13 @@ func glyphQuads(l *draw.List) int {
 
 func TestAFrameUncoveredThenChangedIsDrawnOnce(t *testing.T) {
 	held := make(chan struct{})
-	child := NewDocument(FetchFonts(func(string, string) ([]byte, error) {
+	child := usualDocument(FetchFonts(func(string, string) ([]byte, error) {
 		<-held
 		return gobold.TTF, nil
 	}), sheetText(`@font-face { font-family: Heavy; src: url(heavy.ttf); font-display: swap; }
 div { font: 25px/1 Heavy; }`))
 	child.Body().Append(Div(Text("1 2 3 4")))
-	outer := NewDocument(sheetText(`iframe { width: 300px; height: 100px; border: 0; }
+	outer := usualDocument(sheetText(`iframe { width: 300px; height: 100px; border: 0; }
 .over { position: absolute; left: 0; top: 0; width: 20px; height: 20px; background: red; }`))
 	over := Div(Class("over"))
 	outer.Body().Append(Iframe(child), over)

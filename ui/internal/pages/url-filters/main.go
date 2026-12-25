@@ -6,6 +6,7 @@ package main
 
 import (
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	_ "github.com/lantervale/ember/ui/svg"
@@ -50,7 +51,7 @@ body { margin: 0; padding: 12px; display: grid; grid-template-columns: repeat(4,
 `
 
 func main() {
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(ui.Svg(filters, css.Style("position: absolute; width: 0; height: 0")))
 	for _, c := range []struct{ filter, text, class string }{
 		{"url(#blur)", "blur", card}, {"url(#srgb)", "sRGB", card}, {"url(#shadow)", "shadow", card},

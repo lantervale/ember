@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -74,7 +75,7 @@ func TestPseudoElementsStandWhereChromeTakesThem(t *testing.T) {
 }
 
 func TestPseudoElementStylesMatchChrome(t *testing.T) {
-	d := ui.NewDocument(embercss.CSS(`
+	d := usual.Document(embercss.CSS(`
 body { color: #123456; font-size: 20px; }
 .card { color: #a00; position: relative; letter-spacing: 1px; word-spacing: 3px; }
 .card::before { content: "a"; font-size: 150%; font-weight: 700; padding-left: 0.5em; background-color: #0a0; }
@@ -164,7 +165,7 @@ return Array.from(document.body.querySelectorAll("*")).map(e => Object.fromEntri
 // Chrome's do and leave the others out, a first letter inheriting from
 // the element its text is in.
 func TestFirstLineAndLetterStylesMatchChrome(t *testing.T) {
-	d := ui.NewDocument(embercss.CSS(`
+	d := usual.Document(embercss.CSS(`
 body { color: #123456; font-size: 20px; }
 p { letter-spacing: 1px; }
 b { font-style: italic; }

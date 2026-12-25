@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/colourfont/colourtest"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -29,7 +30,7 @@ div { white-space: nowrap; height: 44px; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{
+	d := usual.Document(css.Stylesheet(fstest.MapFS{
 		"faces.css":     {Data: []byte(sheet)},
 		"layered.ttf":   {Data: colourtest.COLRv0()},
 		"painted.ttf":   {Data: colourtest.COLRv1()},

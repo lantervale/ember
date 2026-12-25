@@ -123,7 +123,7 @@ func shapesDoc(css string, files map[string][]byte, opts ...DocumentOption) *Doc
 	for name, data := range files {
 		fsys[name] = &fstest.MapFile{Data: data}
 	}
-	return NewDocument(append([]DocumentOption{sheetFile(fsys, "page.css")}, opts...)...)
+	return usualDocument(append([]DocumentOption{sheetFile(fsys, "page.css")}, opts...)...)
 }
 
 // shown runs d in a window of 400×300 points and returns how to run more
@@ -324,7 +324,7 @@ func TestWhatAVectorPictureDoesNotDrawIsAWarningOncePerPicture(t *testing.T) {
 func TestAFetchedVectorPictureIsReadAndDrawnOffTheFrame(t *testing.T) {
 	icon := shapesFile("w=40 h=20 r=2 no=mask gated")
 	a := &asked{pictures: map[string][]byte{"https://art.test/icon": icon}}
-	d := NewDocument(FetchImages(a.fetch))
+	d := usualDocument(FetchImages(a.fetch))
 	img := Img(Attr("src", "https://art.test/icon"))
 	d.Body().Append(img)
 	frames := shown(d)

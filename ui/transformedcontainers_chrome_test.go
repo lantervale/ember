@@ -13,6 +13,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -41,7 +42,7 @@ func TestTransformsHoldFixedAndAbsoluteBoxesAsChromes(t *testing.T) {
 	}
 	for _, page := range []float32{0, 120} {
 		t.Run(fmt.Sprint("the page scrolled ", page), func(t *testing.T) {
-			d := ui.NewDocument(ui.ScrollingViewport(), css.CSS(sheet))
+			d := usual.Document(ui.ScrollingViewport(), css.CSS(sheet))
 			var all []string
 			var lists []*ui.Node
 			for i, tr := range transforms {
@@ -108,7 +109,7 @@ func TestTransformsGrowOverflowInLinesAndVerticalScrollersAsChromes(t *testing.T
 		{"l", "translate: -100px -80px", false, false, false},
 		{"l", "rotate: 30deg; scale: 2", false, false, false},
 	}
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	for _, c := range cases {
 		child := ui.Div(css.Style(c.style))
 		if c.inline {
@@ -154,7 +155,7 @@ func TestTheRootsTransformGrowsTheViewportsOverflowAsChromes(t *testing.T) {
 		"html { translate: 100px; overflow: hidden }",
 	} {
 		t.Run(c, func(t *testing.T) {
-			d := ui.NewDocument(ui.ScrollingViewport(), css.CSS("body { margin: 0; } .b { width: 400px; height: 250px; } "+c))
+			d := usual.Document(ui.ScrollingViewport(), css.CSS("body { margin: 0; } .b { width: 400px; height: 250px; } "+c))
 			d.Body().Append(ui.Div(ui.Class("b")))
 			size := geom.V2(500, 300)
 			out, err := chrome.Eval(d, size, `const e = document.scrollingElement; return [e.scrollWidth, e.scrollHeight];`)

@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -15,7 +16,7 @@ import (
 func laidOutTracks(t *testing.T, style string, items ...ui.Arg) (string, string) {
 	t.Helper()
 	box := ui.Div(append([]ui.Arg{css.Style(style)}, items...)...)
-	d := ui.NewDocument(css.CSS("body { margin: 0 }"))
+	d := usual.Document(css.CSS("body { margin: 0 }"))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
