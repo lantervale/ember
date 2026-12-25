@@ -1064,7 +1064,15 @@ A Document answers light and no preference, the same on every machine, until the
 
 ```go
 prefs := platform.NewPreferences()
-doc := ui.NewDocument(css.Stylesheet(files, "ui/menu.css"), ui.Preferences(prefs))
+doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	css.Stylesheet(files, "ui/menu.css"),
+	ui.Preferences(prefs),
+)
 win.Add(doc)
 w := ember.New().AddEntities(win, prefs)
 ```

@@ -8,7 +8,15 @@ Matches Chrome within 0.39% of its pixels (threshold 0.50%).
 
 ```go
 set, err := kit.LoadIcons(files, "lucide.ttf", "codepoints.json")
-doc := ui.NewDocument(kit.Theme(), set.Sheet())
+doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	kit.Theme(),
+	set.Sheet(),
+)
 
 heart := kit.NewIcon(set, "heart", css.Style("color: tomato; font-size: 20px"))
 save := kit.Button("Save", kit.Icon(set, "save"))
