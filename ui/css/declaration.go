@@ -33,19 +33,28 @@ type source struct {
 var unwritten = &source{} //nolint:gochecknoglobals // never written to
 
 // sources hands out what the language keeps of a sheet's declarations by the
-// chunk: one allocation for sourceChunk of them instead of one each (#1276). A
-// declaration points into the chunk it was given, which lives as long as it.
+// chunk: one allocation for a chunk of them instead of one each (#1276). A
+// chunk outlives the sheet by the pointers its declarations keep, as the single
+// sources did. The first chunk is small and each next one twice as large, up to
+// sourceChunk, so a style attribute of one declaration costs sourceFirst sources
+// and a sheet of hundreds costs a few allocations.
 type sources struct {
 	free []source
+	size int
 }
 
-// sourceChunk is how many declarations one allocation of sources serves.
-const sourceChunk = 64
+const (
+	// sourceFirst is how many declarations the first allocation of sources serves.
+	sourceFirst = 4
+	// sourceChunk is how many the largest serves.
+	sourceChunk = 64
+)
 
-// next is the source of one more declaration, blank.
+// next is one blank source.
 func (s *sources) next() *source {
 	if len(s.free) == 0 {
-		s.free = make([]source, sourceChunk)
+		s.size = min(max(s.size*2, sourceFirst), sourceChunk)
+		s.free = make([]source, s.size)
 	}
 	kept := &s.free[0]
 	s.free = s.free[1:]
