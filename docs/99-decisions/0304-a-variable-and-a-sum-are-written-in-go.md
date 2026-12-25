@@ -1,6 +1,6 @@
 # 0304. A variable and a sum are written in Go
 
-- Status: Accepted
+- Status: Accepted. Not built yet: ember#1250 builds it after the cut.
 - Date: 2026-12-25
 - Area: api
 - Owner: user

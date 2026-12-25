@@ -28,6 +28,7 @@ win.Add(doc)
 |---|---|
 | `kit.Theme()` | ember's look: the kit's stylesheet and pictures |
 | `ui.Defaults(sets…)` | what elements look like before any sheet: `html.Defaults()`, `kit.Base()` and `html.Controls()`, in this order. A Document has only the sets it is given: without `html.Defaults()` every element is a line of text. One given no `ui.Defaults` has a warning, `ui.Defaults()` says that is meant; `html.Controls()` without `html.Defaults()` before it panics |
+| `ui.Styles(sheets…)` | the program's own look written in Go: each a `style.Sheet`, after the sheets before it. Its rules beat every set of `ui.Defaults`, whatever the weight of their selectors, and stand with the text sheets below in the order given ([which is for what](#defaults-or-styles)) |
 | `css.Stylesheet(fsys, name)` | a CSS file, after the sheets before it. Its `@font-face` files are read from `fsys`: TrueType, OpenType, WOFF or WOFF2 |
 | `css.CSS(text)` | a sheet written in the code, as a `<style>` element, after the sheets before it. An `@font-face` in it is a warning unless `ui.FetchFonts` fetches its file |
 | `css.CSS(text, ui.From(address))` | a sheet fetched from elsewhere: its `url()`s are fetched from its address ([CSS](03-css.md#where-a-sheet-came-from)) |
@@ -35,6 +36,37 @@ win.Add(doc)
 | `ui.Images(fsys)` | where `url()` and an `img`'s `src` find pictures, by name, the last added first. It holds no rules: `ui.Images(crypt.Art)` when a game's art lives apart from its sheets |
 | `ui.BrowserSheets()` | every sheet and style attribute is read as a browser reads it ([below](#browser-sheets)) |
 | `ui.Emoji(set)` | colour emoji in text, from `twod.LoadEmoji` |
+
+### Defaults or styles
+
+`ui.Defaults` and `ui.Styles` both take sheets written in Go. They differ by what beats what:
+
+| | `ui.Defaults(sets…)` | `ui.Styles(sheets…)` |
+|---|---|---|
+| For | what elements look like before the program says anything | the program's own look |
+| Against ember's look | the heavier selector wins | the program's rule wins, whatever its selector |
+| Against `css.CSS` and `css.Stylesheet` | they win | at the same weight, the one given later wins |
+
+```go
+buttons := style.Sheet("buttons",
+	style.Rule(
+		selector.Class("play"),
+		style.BackgroundColor(style.RGB(180, 90, 60)),
+	),
+)
+
+doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	kit.Theme(),
+	ui.Styles(buttons),
+)
+```
+
+What the program's rules leave out stays as the sets have it: this button keeps its corners. See [decision 0307](../99-decisions/0307-a-programs-own-look-and-fonts-are-given-in-go.md).
 
 ### What no file system holds
 
@@ -175,6 +207,11 @@ A `url()` background or an `img`'s `src` is looked for in the Document's file sy
 
 ```go
 doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
 	css.CSS(`#banner { background-image: url(https://art.example/banner.jpg); }`),
 	ui.FetchImages(web.Images("https://art.example/news/")),
 )
@@ -189,7 +226,15 @@ doc.Body().Append(ui.Div(ui.ID("banner")), ui.Img(ui.Attr("src", "today.png")))
 The fetcher is any function, so a game can read from its own cache or a save folder the same way. The page above has one that holds its two pictures back, a second and two, so they land while you watch:
 
 ```go
-doc := ui.NewDocument(kit.Theme(), ui.FetchImages(pictures.fetch))
+doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	kit.Theme(),
+	ui.FetchImages(pictures.fetch),
+)
 portrait := ui.Img(ui.Attr("src", "portrait.png"), css.Style("width: 72px"))
 wall := ui.Div(css.Style("height: 72px; background-image: url(wall.png)"))
 ```
@@ -235,6 +280,11 @@ An `@font-face` of a `Stylesheet` reads its file from the sheet's file system. W
 
 ```go
 doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
 	css.CSS(sheet, ui.From("https://site.example/css/site.css")),
 	ui.FetchFonts(web.Fonts("https://site.example/")),
 )
