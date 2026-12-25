@@ -207,6 +207,11 @@ A `url()` background or an `img`'s `src` is looked for in the Document's file sy
 
 ```go
 doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
 	css.CSS(`#banner { background-image: url(https://art.example/banner.jpg); }`),
 	ui.FetchImages(web.Images("https://art.example/news/")),
 )
@@ -221,7 +226,15 @@ doc.Body().Append(ui.Div(ui.ID("banner")), ui.Img(ui.Attr("src", "today.png")))
 The fetcher is any function, so a game can read from its own cache or a save folder the same way. The page above has one that holds its two pictures back, a second and two, so they land while you watch:
 
 ```go
-doc := ui.NewDocument(kit.Theme(), ui.FetchImages(pictures.fetch))
+doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	kit.Theme(),
+	ui.FetchImages(pictures.fetch),
+)
 portrait := ui.Img(ui.Attr("src", "portrait.png"), css.Style("width: 72px"))
 wall := ui.Div(css.Style("height: 72px; background-image: url(wall.png)"))
 ```
@@ -267,6 +280,11 @@ An `@font-face` of a `Stylesheet` reads its file from the sheet's file system. W
 
 ```go
 doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
 	css.CSS(sheet, ui.From("https://site.example/css/site.css")),
 	ui.FetchFonts(web.Fonts("https://site.example/")),
 )

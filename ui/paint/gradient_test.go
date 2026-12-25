@@ -81,6 +81,7 @@ func TestARampTurnsAtAHardStopWithinOneTexel(t *testing.T) {
 	assert.Equal(t, uint32(0xffff), b, "blue up to the stop")
 	r, _, _, _ := img.At(51, 0).RGBA()
 	assert.Equal(t, uint32(0xffff), r, "red past it")
+	assert.Equal(t, 2, img.Bounds().Dy(), "a second row for the hard stops")
 	assert.Equal(t, imagecolor.RGBA{A: 0xff}, img.At(50, 1), "the stop marked at the texel it stands on")
 	assert.Equal(t, imagecolor.RGBA{}, img.At(49, 1), "and nowhere else")
 
@@ -92,10 +93,7 @@ func TestARampTurnsAtAHardStopWithinOneTexel(t *testing.T) {
 
 	g = &computed.Gradient{Stops: stops(blue, pct(20), red, pct(40), red, pct(40), blue, pct(100), red, pct(100))}
 	img = drawRamp(placedStops(g, 100), 100, 101).Image
-	for x := range 101 {
-		_, _, _, marked := img.At(x, 1).RGBA()
-		assert.Zero(t, marked, "no turn at %d: smooth, one colour twice, or at the end", x)
-	}
+	assert.Equal(t, 1, img.Bounds().Dy(), "no turn, smooth, one colour twice or at the end: the colours alone")
 
 	gone := color.Color{R: 1, A: 0}
 	g = &computed.Gradient{Stops: stops(red, gone)}

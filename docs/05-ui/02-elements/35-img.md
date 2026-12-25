@@ -3,7 +3,14 @@
 ![A framed panel picture at its own 24×24 size, then three times larger with sharp pixels](img.png "ember · img")
 
 ```go
-doc := ui.NewDocument(ui.Images(fstest.MapFS{"panel.png": {Data: panelPNG}}))
+doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	ui.Images(fstest.MapFS{"panel.png": {Data: panelPNG}}),
+)
 
 ui.Img(ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel"))
 ui.Img(ui.Attr("src", "panel.png"), css.Style("width: 72px; image-rendering: pixelated"))

@@ -365,16 +365,40 @@ func matchChromeShown(t *testing.T, d *ui.Document, props map[string]func(*compu
 func matchChromeScaled(t *testing.T, d *ui.Document, scale float32, props map[string]func(*computed.Computed) string,
 	skip int, script string, then func(), read func(*dom.Node) *computed.Computed) {
 	t.Helper()
-	size := geom.V2(800, 600)
+	names := sortedNames(props)
+	want, err := chrome.StylesAfterScaled(d, geom.V2(800, 600), scale, names, script)
+	if err != nil {
+		t.Fatal(err)
+	}
+	compareShown(t, d, props, names, want, skip, then, read)
+}
+
+// matchChromeFocused is matchChromeShown for a script that gives an element the
+// focus, which Chrome's page has only when driven (chrome.StylesFocused).
+func matchChromeFocused(t *testing.T, d *ui.Document, props map[string]func(*computed.Computed) string, skip int,
+	script string, then func(), read func(*dom.Node) *computed.Computed) {
+	t.Helper()
+	names := sortedNames(props)
+	want := chrome.StylesFocused(t, d, geom.V2(800, 600), names, script)
+	compareShown(t, d, props, names, want, skip, then, read)
+}
+
+func sortedNames(props map[string]func(*computed.Computed) string) []string {
 	names := make([]string, 0, len(props))
 	for p := range props {
 		names = append(names, p)
 	}
 	slices.Sort(names)
-	want, err := chrome.StylesAfterScaled(d, size, scale, names, script)
-	if err != nil {
-		t.Fatal(err)
-	}
+
+	return names
+}
+
+// compareShown runs then, if set, which does on ui's side what the script did in
+// Chrome's, then compares what read gives for each element after the first skip
+// with want, Chrome's values of names.
+func compareShown(t *testing.T, d *ui.Document, props map[string]func(*computed.Computed) string, names []string,
+	want []map[string]string, skip int, then func(), read func(*dom.Node) *computed.Computed) {
+	t.Helper()
 	if then != nil {
 		then()
 	}
@@ -1356,6 +1380,6 @@ func TestAFocusedElementRestylesItsDescendantsAsChrome(t *testing.T) {
 		d.Layout(geom.V2(800, 600))
 	}
 	props := map[string]func(*computed.Computed) string{"display": compared["display"]}
-	matchChromeShown(t, d, props, 2, `document.querySelector(".lb").focus();`, then,
+	matchChromeFocused(t, d, props, 2, `document.querySelector(".lb").focus();`, then,
 		func(n *dom.Node) *computed.Computed { return dom.Data(n).Style })
 }
