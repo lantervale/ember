@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"testing"
 	"time"
@@ -151,7 +152,10 @@ func TestAPageAlreadyFullScreenGivesTheGameItsSize(t *testing.T) {
 		t.Skipf("this Chrome grants no full screen: %v", err)
 	}
 	if !p.fullScreenGranted() {
-		t.Skip("this Chrome answers requestFullscreen and never makes the page full screen")
+		if runtime.GOOS == "darwin" {
+			t.Skip("headless Chrome on macOS answers requestFullscreen and never makes the page full screen")
+		}
+		t.Fatal("requestFullscreen answered and the page is not full screen")
 	}
 	view := p.viewport()
 	p.until("the page's full screen is the window's", func(r probe) bool { return r.Full && r.Size == view })
