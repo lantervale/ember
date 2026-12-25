@@ -24,6 +24,8 @@ type Sheet struct {
 	src   string
 	rules []*rules.Sheet
 	split bool
+	// inGo is set for a sheet of Styles, which has no src.
+	inGo bool
 	// read is what the cascade reads of it, nil until made again.
 	read *rules.Sheet
 	// fsys is the file system a Stylesheet was read from, where its
@@ -122,7 +124,7 @@ func (s *Sheet) take(whole *rules.Sheet, warns []rules.Warning, text string) {
 		d.warn(w)
 	}
 	d.addFontFaces(whole.FontFaces(), nil)
-	s.whole, s.src, s.rules, s.split = whole, text, nil, false
+	s.whole, s.src, s.rules, s.split, s.inGo = whole, text, nil, false, false
 	s.changed()
 }
 
@@ -139,9 +141,9 @@ func (s *Sheet) Remove() {
 }
 
 // text is the sheet's text: as it was given, or its rules' once they
-// were changed one by one.
+// were changed one by one or written in Go.
 func (s *Sheet) text() string {
-	if !s.split {
+	if !s.split && !s.inGo {
 		return s.src
 	}
 	return strings.Join(s.Rules(), "\n")
@@ -225,9 +227,13 @@ func (s *Sheet) byRule() {
 	if s.split {
 		return
 	}
-	reader := rules.CurrentReader()
-	parts, _ := reader.Rules(s.name, s.src, s.reading())
-	s.rules = slices.DeleteFunc(parts, reader.Refused)
+	if s.inGo {
+		s.rules = s.whole.Split()
+	} else {
+		reader := rules.CurrentReader()
+		parts, _ := reader.Rules(s.name, s.src, s.reading())
+		s.rules = slices.DeleteFunc(parts, reader.Refused)
+	}
 	s.split, s.whole = true, nil
 	s.read = nil
 }

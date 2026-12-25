@@ -19,6 +19,8 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 func written(t *testing.T, d *ui.Document, opts ...Option) string {
@@ -376,6 +378,24 @@ func TestMediaRulesTravelForChromeToAnswer(t *testing.T) {
 	d := usual.Document(embercss.CSS(`p { color: #100; } @media (max-width: 600px) { p { color: #200; colour: red; } }`))
 	got := written(t, d)
 	assert.Contains(t, got, "p { color: #100; }\n@media (max-width: 600px) { p { color: #200; } }\n")
+}
+
+func TestASheetWrittenInGoTravelsAmongTheTextOnes(t *testing.T) {
+	inGo := style.Sheet("mine", style.Rule(selector.Class("play"), style.Width(style.Px(20))))
+	d := usual.Document(
+		embercss.CSS(".play { width: 10px }"),
+		ui.Styles(inGo),
+		embercss.CSS(".play { width: 30px }"),
+	)
+
+	got := written(t, d)
+
+	first := strings.Index(got, ".play { width: 10px; }")
+	second := strings.Index(got, ".play { width: 20px; }")
+	third := strings.Index(got, ".play { width: 30px; }")
+	require.Positive(t, first)
+	assert.Greater(t, second, first)
+	assert.Greater(t, third, second)
 }
 
 func TestAScrollbarPartsStatesAreLeftToChromesPointer(t *testing.T) {

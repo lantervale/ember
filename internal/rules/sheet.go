@@ -124,3 +124,18 @@ func (s *Sheet) Index(build func(s *Sheet) any) any {
 
 	return s.indexed
 }
+
+// Split is s, a sheet written in Go, as one sheet a rule, in order. Each has all of the
+// queries of s, so a rule's Media still say their places.
+func (s *Sheet) Split() []*Sheet {
+	parts := make([]*Sheet, len(s.Rules))
+	for i, rule := range s.Rules {
+		parts[i] = &Sheet{
+			Name:  s.Name,
+			Rules: []SheetRule{rule},
+			Media: s.Media,
+		}
+	}
+
+	return parts
+}
