@@ -461,8 +461,8 @@ func marks(n *dom.Node, write func(name, value string)) {
 	}
 }
 
-// agentSheet is what stands under d's own sheets as the page holds it: the default
-// sets the program gave, or ui's look without them. Its own pseudo-classes are the
+// agentSheet is what stands under d's own sheets as the page holds it: the rules of
+// ui's own boxes and the default sets the program gave. Its own pseudo-classes are the
 // attributes export writes.
 func agentSheet(d *ui.Document) (string, error) {
 	look, err := defaultText(d)
@@ -480,18 +480,8 @@ func agentSheet(d *ui.Document) (string, error) {
 
 // defaultText is the default look d starts from, as CSS.
 func defaultText(d *ui.Document) (string, error) {
-	sets := d.DefaultSheets()
-	if len(sets) == 0 {
-		runs := slices.Concat(agent.RootFamily(), agent.Default())
-		if d.BrowserSheets() {
-			runs = append(runs, agent.BrowserDefault()...)
-		}
-
-		return lookText(runs)
-	}
-
 	runs := agent.Own()
-	for _, sheet := range sets {
+	for _, sheet := range d.DefaultSheets() {
 		runs = append(runs, runsOf(sheet)...)
 	}
 

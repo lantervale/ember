@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/values"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -63,9 +63,9 @@ func TestALateColourOrSizeWrittenInGoIsSettledOnTheElement(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			late, warns := css.SheetOf("late", style.Rule(item, c.late))
+			late, warns := cascade.SheetOf("late", style.Rule(item, c.late))
 			require.Empty(t, warns)
-			plain, warns := css.SheetOf("plain", style.Rule(item, c.plain))
+			plain, warns := cascade.SheetOf("plain", style.Rule(item, c.plain))
 			require.Empty(t, warns)
 
 			assert.Equal(t, boxUnder(t, plain), boxUnder(t, late))

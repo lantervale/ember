@@ -304,7 +304,7 @@ func (n *Node) SetAttr(name, value string) {
 		n.mark(DirtyStyle | DirtyTree)
 		return
 	case "style":
-		n.SetStyle(value)
+		n.setStyle(value)
 		return
 	}
 	n.setAttr(name, value, DirtyStyle|DirtyTree|DirtyLayout)
@@ -342,10 +342,10 @@ func (n *Node) RemoveAttr(name string) {
 	}
 }
 
-// SetStyle replaces the text of the style attribute. It wins over the typed
+// setStyle replaces the text of the style attribute, for SetAttr. It wins over the typed
 // declarations (SetStyled) written before it on a property both give, even
 // when the text is the one it had.
-func (n *Node) SetStyle(css string) {
+func (n *Node) setStyle(css string) {
 	overTyped := n.pipe.BeforeText < n.pipe.StyledCount
 	if n.style == css && !overTyped {
 		return

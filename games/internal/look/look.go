@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/color"
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
@@ -95,6 +96,11 @@ func HUD() *ui.Document {
 		panic(err) // an embedded folder that is always there
 	}
 	return ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
 		kit.Theme(),
 		embercss.CSS(css),
 		embercss.Stylesheet(adventure, "adventure.css"),

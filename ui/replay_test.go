@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -30,7 +31,7 @@ type replayed struct {
 
 func replayPage(t *testing.T, nodes ...*ui.Node) *replayed {
 	t.Helper()
-	p := &replayed{doc: ui.NewDocument(css.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(replaySheet)}}, "a.css")),
+	p := &replayed{doc: usual.Document(css.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(replaySheet)}}, "a.css")),
 		win: platform.NewWindow(platform.Size(400, 300))}
 	p.doc.Body().Append(nodes...)
 	p.win.Add(p.doc)

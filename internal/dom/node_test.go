@@ -38,7 +38,7 @@ func TestSettersMarkOnlyRealChanges(t *testing.T) {
 	n.SetAttr("type", "text")
 	n.AddClass("a")
 	n.SetState(Hover, true)
-	n.SetStyle("")
+	n.SetAttr("style", "")
 	assert.Zero(t, Data(n).Dirty)
 }
 

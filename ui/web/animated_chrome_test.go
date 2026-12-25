@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/animated"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -77,7 +78,7 @@ func TestAnimationsDecodeToChromesFramesTimesAndLoops(t *testing.T) {
 		pictures[name+".webp"] = data
 	}
 	files := fstest.MapFS{}
-	d := ui.NewDocument(ui.Images(files))
+	d := usual.Document(ui.Images(files))
 	for name, data := range pictures {
 		files[name] = &fstest.MapFile{Data: data}
 		d.Body().Append(ui.Img(ui.Attr("src", name), ui.Attr("title", name)))
@@ -150,7 +151,7 @@ func TestAnAnimationPastTheMostPixelsPlaysEveryFrameAsChromes(t *testing.T) {
 	for i := 0; i < 1024; i += 37 {
 		samples = append(samples, image.Pt(i, i), image.Pt(i, 0), image.Pt(1023-i, i))
 	}
-	d := ui.NewDocument(ui.Images(fstest.MapFS{"heavy.gif": {Data: data}}))
+	d := usual.Document(ui.Images(fstest.MapFS{"heavy.gif": {Data: data}}))
 	d.Body().Append(ui.Img(ui.Attr("src", "heavy.gif"), ui.Attr("title", "heavy")))
 	out, err := chrome.Eval(d, geom.V2(400, 300), sampled(samples))
 	require.NoError(t, err)

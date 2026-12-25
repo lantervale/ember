@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -31,7 +32,7 @@ func TestAPictureWrittenInGoHasItsDeclarationText(t *testing.T) {
 		{`none`, style.MaskImage(style.Layers())},
 		{`url("a\a b\d c\c d.svg")`, style.BackgroundImage(style.Picture("a\nb\rc\fd.svg"))},
 	} {
-		sheet, warns := SheetOf("go", style.Rule(selector.Class("item"), c.d))
+		sheet, warns := cascade.SheetOf("go", style.Rule(selector.Class("item"), c.d))
 		require.Empty(t, warns)
 		require.Len(t, sheet.Rules, 1)
 		decls := sheet.Rules[0].Declarations()

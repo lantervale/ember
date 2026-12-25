@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -30,7 +31,7 @@ func TestAWidthKeywordComputesToItsLength(t *testing.T) {
 		},
 		{"outline-width: thick; column-rule-width: thin", [3]string{"0px", "5px", "1px"}, "outline and rule with no style"},
 	}
-	doc := ui.NewDocument(ui.BrowserSheets())
+	doc := usual.Document(ui.BrowserSheets())
 	nodes := make([]*ui.Node, len(cases))
 	for i, c := range cases {
 		nodes[i] = ui.Div(css.Style(c.style))

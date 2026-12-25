@@ -12,6 +12,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -55,7 +56,7 @@ func tile() []byte {
 }
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"vertical-align.css": {Data: []byte(sheet)},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"vertical-align.css": {Data: []byte(sheet)},
 		"tile.png": {Data: tile()}}, "vertical-align.css"))
 	for _, class := range []string{"baseline", "sub", "super", "text-top", "text-bottom", "middle", "top", "bottom",
 		"up", "down"} {

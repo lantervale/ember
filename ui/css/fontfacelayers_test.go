@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/ui/css"
 )
 
@@ -18,7 +19,7 @@ func TestAFontFaceIsRankedByItsLayerAcrossSheets(t *testing.T) {
 	more, warns := css.Parse("more.css", `@layer base { @font-face { font-family: d; src: url(d.ttf); } }`, css.Browser())
 	require.Empty(t, warns)
 
-	ranks := css.FontFaceRanks([]*css.Sheet{site, more})
+	ranks := cascade.FontFaceRanks([]*css.Sheet{site, more})
 	require.Len(t, ranks, 2)
 	require.Len(t, ranks[0], 3)
 	require.Len(t, ranks[1], 1)

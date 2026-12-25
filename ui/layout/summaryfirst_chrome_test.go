@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -51,7 +52,7 @@ p { margin: 6px 0; }
 		}
 	}
 	page := func(content []ui.Arg, more ...ui.Arg) *ui.Document {
-		d := ui.NewDocument(css.CSS(sheet))
+		d := usual.Document(css.CSS(sheet))
 		d.Body().Append(
 			ui.Details(append(more, content...)...),
 			ui.P(ui.Text("after")),

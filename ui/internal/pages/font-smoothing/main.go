@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -25,7 +26,7 @@ body { padding: 8px; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"smoothing.css": {Data: []byte(sheet)}}, "smoothing.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"smoothing.css": {Data: []byte(sheet)}}, "smoothing.css"))
 	exact := ui.Div(ui.Class("exact"))
 	for _, tone := range []string{"dark", "light"} {
 		for _, size := range []int{13, 16, 24, 25} {

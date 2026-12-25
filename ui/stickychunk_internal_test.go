@@ -22,7 +22,7 @@ func stickyPage(t *testing.T) (*Document, *platform.Window, *world.World) {
 	sheet := `body { margin: 0 } p { margin: 0; height: 30px }
 		header { position: sticky; top: 0; height: 20px; background: #246 }
 		.badge { position: fixed; right: 20px; bottom: 10px; width: 30px; height: 30px; background: #c33 }`
-	doc := NewDocument(ScrollingViewport(), CSS(sheet))
+	doc := usualDocument(ScrollingViewport(), sheetText(sheet))
 	doc.Body().Append(Header(Text("Stuck")))
 	for i := range 100 {
 		doc.Body().Append(P(Text(fmt.Sprintf("row %d of the page", i))))
@@ -78,7 +78,7 @@ func TestAStickyHeaderIsPlacedOnWholePixelsAsThePageIs(t *testing.T) {
 }
 
 func TestAScrolledBoxInsideThePageRepaintsIt(t *testing.T) {
-	doc := NewDocument(ScrollingViewport(), CSS(`body { margin: 0 } p { margin: 0; height: 30px }
+	doc := usualDocument(ScrollingViewport(), sheetText(`body { margin: 0 } p { margin: 0; height: 30px }
 		.pane { height: 60px; overflow: auto }`))
 	pane := Div(Class("pane"))
 	for i := range 10 {
@@ -105,7 +105,7 @@ func TestAScrolledBoxInsideThePageRepaintsIt(t *testing.T) {
 // transform alone, over a paragraph, in a 300 by 200 window, settled.
 func slidingPage(t *testing.T, sheet string) (*Document, *Node, *platform.Window, *world.World) {
 	t.Helper()
-	doc := NewDocument(CSS(`body { margin: 0 }
+	doc := usualDocument(sheetText(`body { margin: 0 }
 		.m { position: relative; width: 100px; height: 40px; background: #246 } ` + sheet))
 	mover := Div(Class("m"))
 	doc.Body().Append(mover, P(Text("below the slide")))
@@ -121,7 +121,7 @@ func TestATransitionOfATransformAloneReplaysItsContextPlaced(t *testing.T) {
 	doc, mover, win, w := slidingPage(t, `.m { transition: transform 1s linear }`)
 	before := repaintsIn(w)
 
-	mover.SetStyle("transform: translateX(60px)")
+	mover.SetAttr("style", "transform: translateX(60px)")
 	w.RunFrames(1)
 	assert.Equal(t, before+1, repaintsIn(w), "the restyle paints once")
 	w.RunFrames(5)
@@ -146,7 +146,7 @@ func TestATransitionOfATransformAloneReplaysItsContextPlaced(t *testing.T) {
 func TestATransitionOfATransformAndAColourDrawsItsContextAgain(t *testing.T) {
 	_, mover, win, w := slidingPage(t, `.m { transition: transform 1s linear, background-color 1s linear }`)
 
-	mover.SetStyle("transform: translateX(60px); background: #c33")
+	mover.SetAttr("style", "transform: translateX(60px); background: #c33")
 	w.RunFrames(21)
 
 	front := draw.FrontFor(w, win)
@@ -157,7 +157,7 @@ func TestATransitionOfATransformAndAColourDrawsItsContextAgain(t *testing.T) {
 }
 
 func TestAFrameNamesTheElementsCSSRestyledAndClearsThemOnceDrawn(t *testing.T) {
-	doc := NewDocument(CSS(`.on { color: red }`))
+	doc := usualDocument(sheetText(`.on { color: red }`))
 	a, b := Div(), Div()
 	doc.Body().Append(a, b)
 	win := platform.NewWindow(platform.Size(300, 200))
@@ -179,7 +179,7 @@ func TestAFrameNamesTheElementsCSSRestyledAndClearsThemOnceDrawn(t *testing.T) {
 // and a bare link, in a 300 by 200 window, settled; the sheet is added.
 func cardPage(t *testing.T, sheet string) (*Document, *Node, *Node, *platform.Window, *world.World) {
 	t.Helper()
-	doc := NewDocument(CSS(`body { margin: 0 } .card { position: relative; z-index: 0; width: 200px; height: 60px }
+	doc := usualDocument(sheetText(`body { margin: 0 } .card { position: relative; z-index: 0; width: 200px; height: 60px }
 		a { color: #246 } a:hover { color: #c33 } ` + sheet))
 	inCard := A(Text("in the card"))
 	bare := A(Text("bare below"))

@@ -10,6 +10,7 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 )
@@ -36,7 +37,7 @@ func TestClipPathsComputeAsInChrome(t *testing.T) {
 	for i, c := range clipPaths {
 		src += fmt.Sprintf(".c%d { clip-path: %s; }\n", i, c)
 	}
-	d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"c.css": {Data: []byte(src)}}, "c.css"))
+	d := usual.Document(embercss.Stylesheet(fstest.MapFS{"c.css": {Data: []byte(src)}}, "c.css"))
 	for i := range clipPaths {
 		d.Body().Append(ui.Div(ui.Class(fmt.Sprint("c", i))))
 	}
@@ -54,7 +55,7 @@ func TestClipComputesAsInChrome(t *testing.T) {
 		src += fmt.Sprintf(".c%d { clip: %s; }\n", i, c)
 	}
 	src += ".in { clip: inherit; }\n"
-	d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"c.css": {Data: []byte(src)}}, "c.css"))
+	d := usual.Document(embercss.Stylesheet(fstest.MapFS{"c.css": {Data: []byte(src)}}, "c.css"))
 	for i := range clips {
 		d.Body().Append(ui.Div(ui.Class(fmt.Sprint("c", i)), ui.Div(ui.Class("in"))))
 	}
@@ -83,7 +84,7 @@ div { width: 100px; height: 50px; transition: clip-path 1s linear; }
 .g { transition: none; animation: reveal 1s linear; }
 .h { transition: none; animation: swap 1s linear; }
 `
-	d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(src)}}, "t.css"))
+	d := usual.Document(embercss.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(src)}}, "t.css"))
 	for _, c := range []string{"a", "b", "c", "d", "e", "f", "g", "h"} {
 		d.Body().Append(ui.Div(ui.Class(c)))
 	}

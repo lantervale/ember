@@ -27,11 +27,11 @@ Decision 0299 has `ui` stop importing the stylesheet language, and the functions
 
 - **A change goes through `ui`.** The door changes a sheet as `ui` does, so however many change between two frames, the cascade is worked out once.
 - **The transitions stay behind the door.** `ui.Animate` and `ui.TransitionsOf` take and give typed values, and stay public in `ui`. `css` does not get the `Transitions` themselves.
-- **What needs no door:** the `style` attribute, read and written on the element; a media query, answered for the medium the caller gives; `SheetsLoading`, `Warnings` and a sheet's `Rules`, which stay in `ui`; `KeepParsedSheets` and `KeptSheets`, a limit and a count that hold no CSS.
+- **What needs no door:** the `style` attribute, which `css.Style` and `css.SetStyle` write on the element by `SetAttr("style", …)`, whose text the reader's plug reads at the next cascade (the element has no `SetStyle` of its own); a media query, answered for the medium the caller gives; `SheetsLoading`, `Warnings` and a sheet's `Rules`, which stay in `ui`; `KeepParsedSheets` and `KeptSheets`, a limit and a count that hold no CSS.
 
 **The language's reader stays in a package that does not import `ui`**, as `ui/css` is today, and `ember/css` is what imports both. The tests inside `package ui` can then go on writing CSS: 45 files do, and an import of `ember/css` there would be a circle.
 
-**Three guards.** Only `ui` and `ember/css` import the door, the reader least of all. The reader imports nothing of `ui` but the vocabulary 0299 gives it. No code of `ui` but its tests imports the reader: that is `ui` leaving the list `cssImporters` of `withoutcss_test.go` at the cut, where it can't come back.
+**Three guards.** Only `ui` and `ember/css` import the door, the reader least of all. The reader imports nothing of `ui` but the vocabulary 0299 gives it. No code of `ui` but its tests imports the reader: `ui` is off the list `cssImporters` of `withoutcss_test.go`, where it can't come back.
 
 ## Alternatives
 

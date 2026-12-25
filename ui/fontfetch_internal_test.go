@@ -68,7 +68,7 @@ const wrapped = "wide wide wide wide"
 
 func TestAPageFontIsFetchedWhenTextNeedsItAndTheTextWrapsAgain(t *testing.T) {
 	a := &fontFiles{files: map[string][]byte{"https://fonts.test/heavy.ttf": gobold.TTF}}
-	d := NewDocument(FetchFonts(a.fetch), CSS(`
+	d := usualDocument(FetchFonts(a.fetch), sheetText(`
 @font-face { font-family: Heavy; src: url(heavy.eot), url(heavy.ttf) format("truetype"); }
 @font-face { font-family: Unused; src: url(unused.woff2); }
 p { font-family: Heavy, sans-serif; width: 150px; margin: 0; }
@@ -76,11 +76,13 @@ span { font-family: Heavy, sans-serif; }`, From("https://fonts.test/site.css")))
 	p, span := P(Text(wrapped)), Span(Text("wide"))
 	d.Body().Append(p, Div(span))
 
-	plain := NewDocument(CSS(`p { width: 150px; margin: 0; } p, span { font-family: sans-serif; }`))
+	plain := usualDocument(sheetText(`p { width: 150px; margin: 0; } p, span { font-family: sans-serif; }`))
 	plainP, plainSpan := P(Text(wrapped)), Span(Text("wide"))
 	plain.Body().Append(plainP, Div(plainSpan))
 	plain.Layout(page)
-	bold := NewDocument(CSS(`p { width: 150px; margin: 0; } p, span { font-family: sans-serif; font-weight: bold; }`))
+	bold := usualDocument(
+		sheetText(`p { width: 150px; margin: 0; } p, span { font-family: sans-serif; font-weight: bold; }`),
+	)
 	boldP, boldSpan := P(Text(wrapped)), Span(Text("wide"))
 	bold.Body().Append(boldP, Div(boldSpan))
 	bold.Layout(page)
@@ -108,7 +110,7 @@ span { font-family: Heavy, sans-serif; }`, From("https://fonts.test/site.css")))
 
 func TestFacesOfOneFileShareItsFetch(t *testing.T) {
 	a := &fontFiles{files: map[string][]byte{"var.ttf": gobold.TTF}}
-	d := NewDocument(FetchFonts(a.fetch), CSS(`
+	d := usualDocument(FetchFonts(a.fetch), sheetText(`
 @font-face { font-family: Var; font-weight: 400; src: url(var.ttf); }
 @font-face { font-family: Var; font-weight: 700; src: url(var.ttf); }
 p { font-family: Var; } b { font-family: Var; font-weight: 700; }`))
@@ -120,7 +122,7 @@ p { font-family: Var; } b { font-family: Var; font-weight: 700; }`))
 
 func TestAFaceIsFetchedOnlyForTheCharactersOfItsRange(t *testing.T) {
 	a := &fontFiles{files: map[string][]byte{"latin.ttf": gobold.TTF, "greek.ttf": gomono.TTF}}
-	d := NewDocument(FetchFonts(a.fetch), CSS(`
+	d := usualDocument(FetchFonts(a.fetch), sheetText(`
 @font-face { font-family: Split; src: url(greek.ttf); unicode-range: U+0370-03FF; }
 @font-face { font-family: Split; src: url(latin.ttf); unicode-range: U+0000-00FF; }
 span { font-family: Split, sans-serif; }`))
@@ -143,7 +145,7 @@ span { font-family: Split, sans-serif; }`))
 
 func TestAFaceIsNotUsedOutsideItsRange(t *testing.T) {
 	a := &fontFiles{files: map[string][]byte{"amp.ttf": gobold.TTF}}
-	d := NewDocument(FetchFonts(a.fetch), CSS(`
+	d := usualDocument(FetchFonts(a.fetch), sheetText(`
 @font-face { font-family: Amp; src: url(amp.ttf); unicode-range: U+26; }
 span { font-family: Amp, sans-serif; }`))
 	d.Body().Append(Span(Text("a & b")))
@@ -161,7 +163,7 @@ func TestAFontThatFailsIsAWarningNamingItsAddressAndTheTextStays(t *testing.T) {
 		"https://fonts.test/broken.woff2": []byte("wOF2 and then nothing a font holds"),
 		"https://fonts.test/page.woff":    []byte("<html>404</html>"),
 	}}
-	d := NewDocument(FetchFonts(a.fetch), CSS(`
+	d := usualDocument(FetchFonts(a.fetch), sheetText(`
 @font-face { font-family: Gone; src: url(https://fonts.test/gone.woff2); }
 @font-face { font-family: Broken; src: url(https://fonts.test/broken.woff2), url(https://fonts.test/page.woff); }
 .gone { font-family: Gone, sans-serif; } .broken { font-family: Broken, sans-serif; }`))
@@ -193,7 +195,7 @@ func TestWOFFAndWOFF2FontsAreRead(t *testing.T) {
 	ttf := webFont(t, "go-regular-latin.ttf")
 	for _, name := range []string{"go-regular-latin.woff", "go-regular-latin.woff2"} {
 		a := &fontFiles{files: map[string][]byte{"web": webFont(t, name), "plain": ttf}}
-		d := NewDocument(FetchFonts(a.fetch), CSS(`
+		d := usualDocument(FetchFonts(a.fetch), sheetText(`
 @font-face { font-family: Web; src: url(web); }
 @font-face { font-family: Plain; src: url(plain); }
 .web { font-family: Web, monospace; } .plain { font-family: Plain, monospace; } .mono { font-family: monospace; }`))
@@ -209,7 +211,7 @@ func TestWOFFAndWOFF2FontsAreRead(t *testing.T) {
 
 func TestAnIconShowsAsNothingUntilItsFontLands(t *testing.T) {
 	a := &fontFiles{files: map[string][]byte{"icons.woff2": webFont(t, "go-icons.woff2")}}
-	d := NewDocument(FetchFonts(a.fetch), CSS(`
+	d := usualDocument(FetchFonts(a.fetch), sheetText(`
 @font-face { font-family: Icons; src: url(icons.woff2) format("woff2"); font-display: block; }
 i { font-family: Icons; font-style: normal; }
 i::before { content: "\f002"; }`))
@@ -233,7 +235,7 @@ i::before { content: "\f002"; }`))
 
 func TestSeveralFontsLandingLayTheDocumentOutOnce(t *testing.T) {
 	a := &fontFiles{files: map[string][]byte{"a.ttf": gobold.TTF, "b.ttf": gomono.TTF, "c.ttf": gobold.TTF}}
-	d := NewDocument(FetchFonts(a.fetch), CSS(`
+	d := usualDocument(FetchFonts(a.fetch), sheetText(`
 @font-face { font-family: A; src: url(a.ttf); }
 @font-face { font-family: B; src: url(b.ttf); }
 @font-face { font-family: C; src: url(c.ttf); }
@@ -252,7 +254,7 @@ func TestSeveralFontsLandingLayTheDocumentOutOnce(t *testing.T) {
 
 func TestAFontInADataURLNeedsNoFetcher(t *testing.T) {
 	src := "data:font/woff2;base64," + base64.StdEncoding.EncodeToString(webFont(t, "go-icons.woff2"))
-	d := NewDocument(CSS(`
+	d := usualDocument(sheetText(`
 @font-face { font-family: Icons; src: url("` + src + `"); }
 i { font-family: Icons; }`))
 	icon := I(Text(""))
@@ -263,7 +265,7 @@ i { font-family: Icons; }`))
 }
 
 func TestAFontFaceWithNoFetcherIsAWarning(t *testing.T) {
-	d := NewDocument(CSS(`@font-face { font-family: Web; src: url(web.woff2); } p { font-family: Web; }`))
+	d := usualDocument(sheetText(`@font-face { font-family: Web; src: url(web.woff2); } p { font-family: Web; }`))
 	d.Body().Append(P(Text("text")))
 	landAll(d)
 	require.Len(t, d.Warnings(), 1)
@@ -283,7 +285,7 @@ func TestAStylesheetsFontsAreReadFromItsFilesInAnyFormat(t *testing.T) {
 		"ui/fonts/heavy.ttf":    {Data: gobold.TTF},
 	}
 	a := &fontFiles{files: map[string][]byte{"ui/fonts/elsewhere.ttf": gobold.TTF}}
-	d := NewDocument(Stylesheet(fsys, "ui/site.css"), FetchFonts(a.fetch))
+	d := usualDocument(sheetFile(fsys, "ui/site.css"), FetchFonts(a.fetch))
 	packed, ranged, elsewhere := Span(Class("packed"), Text("text")), Span(Class("ranged"), Text("Aa")),
 		Span(Class("elsewhere"), Text("text"))
 	d.Body().Append(Div(packed), Div(ranged), Div(elsewhere))
@@ -303,7 +305,7 @@ func TestAStylesheetsFontsAreReadFromItsFilesInAnyFormat(t *testing.T) {
 
 func TestATextFieldIsMeasuredAgainInTheFontThatLanded(t *testing.T) {
 	a := &fontFiles{files: map[string][]byte{"heavy.ttf": gobold.TTF}}
-	d := NewDocument(FetchFonts(a.fetch), CSS(`
+	d := usualDocument(FetchFonts(a.fetch), sheetText(`
 @font-face { font-family: Heavy; src: url(heavy.ttf); }
 input { font-family: Heavy, sans-serif; }`))
 	field := Input(Attr("value", "some text in a field"))
@@ -322,7 +324,7 @@ input { font-family: Heavy, sans-serif; }`))
 
 func TestFontsReadyAndLoadFontsAnswerForTextNotLaidOut(t *testing.T) {
 	a := &fontFiles{files: map[string][]byte{"latin.ttf": gobold.TTF, "greek.ttf": gomono.TTF}}
-	d := NewDocument(FetchFonts(a.fetch), CSS(`
+	d := usualDocument(FetchFonts(a.fetch), sheetText(`
 @font-face { font-family: Split; src: url(greek.ttf); unicode-range: U+0370-03FF; }
 @font-face { font-family: Split; src: url(latin.ttf); unicode-range: U+0000-00FF; }`))
 	d.Layout(page)
@@ -345,12 +347,12 @@ func TestFontsReadyAndLoadFontsAnswerForTextNotLaidOut(t *testing.T) {
 func TestAFontIsFetchedWithTheAddressOfItsSheet(t *testing.T) {
 	var sheets []string
 	var mu sync.Mutex
-	d := NewDocument(FetchFonts(func(url, sheet string) ([]byte, error) {
+	d := usualDocument(FetchFonts(func(url, sheet string) ([]byte, error) {
 		mu.Lock()
 		defer mu.Unlock()
 		sheets = append(sheets, url+" from "+sheet)
 		return gobold.TTF, nil
-	}), CSS(`@font-face { font-family: Web; src: url(../fonts/web.ttf); } p { font-family: Web; }`,
+	}), sheetText(`@font-face { font-family: Web; src: url(../fonts/web.ttf); } p { font-family: Web; }`,
 		From("https://site.test/css/site.css")))
 	d.Body().Append(P(Text("text")))
 	landAll(d)
@@ -359,7 +361,7 @@ func TestAFontIsFetchedWithTheAddressOfItsSheet(t *testing.T) {
 
 func TestATreeStyledAgainDrawsWithTheFacesItHad(t *testing.T) {
 	a := &fontFiles{files: map[string][]byte{"heavy.ttf": gobold.TTF}}
-	d := NewDocument(FetchFonts(a.fetch), CSS(`
+	d := usualDocument(FetchFonts(a.fetch), sheetText(`
 @font-face { font-family: Heavy; src: url(heavy.ttf); }
 h1 { font-family: Heavy, sans-serif; font-size: 40px; }
 p { font-family: Heavy, serif; }

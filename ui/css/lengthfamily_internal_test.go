@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -31,7 +32,7 @@ func TestALengthIsResolvedOnTheElementAndInherited(t *testing.T) {
 		"10%":              pct(10),
 		"calc(1em - 12px)": computed.Px(-2),
 	} {
-		on := Element{Media: Media{Width: 400, Height: 300}}
+		on := cascade.Element{Media: Media{Width: 400, Height: 300}}
 		style := resolvedOn(t, on, "font-size: 10px; margin-top: "+text)
 
 		assert.Equal(t, want, style.Margin.Top, text)

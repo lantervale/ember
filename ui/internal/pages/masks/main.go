@@ -18,6 +18,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -84,7 +85,7 @@ func ring() []byte {
 }
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"masks.css": {Data: []byte(sheet)}, "ring.png": {Data: ring()}},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"masks.css": {Data: []byte(sheet)}, "ring.png": {Data: ring()}},
 		"masks.css"), ui.BrowserSheets())
 	for i, class := range []string{
 		"picture", "linear", "radial", "tiled", "space", "add", "intersect", "subtract", "exclude", "luminance",

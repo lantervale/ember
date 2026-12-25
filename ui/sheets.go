@@ -12,7 +12,7 @@ import (
 )
 
 // Sheet is one stylesheet of a Document, there to be changed while the
-// Document shows: AddSheet and InsertSheet give one, and StyleSheets
+// Document shows: css.AddSheet and css.InsertSheet give one, and StyleSheets
 // those the Document has. However many are changed between two frames,
 // and however often, the Document works its cascade out again once, at
 // the next.
@@ -24,6 +24,8 @@ type Sheet struct {
 	src   string
 	rules []*rules.Sheet
 	split bool
+	// inGo is set for a sheet of Styles, which has no src.
+	inGo bool
 	// read is what the cascade reads of it, nil until made again.
 	read *rules.Sheet
 	// fsys is the file system a Stylesheet was read from, where its
@@ -36,23 +38,16 @@ type Sheet struct {
 	disabled bool
 }
 
-// AddSheet adds a stylesheet to the Document after those it has, as
-// CSS does when the Document is made, and gives the Sheet to change it
-// by. Its options are CSS's.
-func (d *Document) AddSheet(text string, opts ...SheetOption) *Sheet {
-	return d.InsertSheet(nil, text, opts...)
-}
-
-// InsertSheet adds a stylesheet before the Document's sheet before, so
+// insertSheet adds a stylesheet before the Document's sheet before, so
 // before wins where both say the same, as a style element put before
 // another; after them all for nil or a sheet the Document has not.
-func (d *Document) InsertSheet(before *Sheet, text string, opts ...SheetOption) *Sheet {
+func (d *Document) insertSheet(before *Sheet, text string, opts ...SheetOption) *Sheet {
 	var src sheetSource
 	for _, o := range opts {
 		o(&src)
 	}
 	s := &Sheet{doc: d, name: sheetName, from: src.from, media: src.media, encoding: src.encoding}
-	s.Replace(text)
+	s.replace(text)
 	d.insert(before, s)
 	return s
 }
@@ -74,20 +69,20 @@ func (d *Document) insert(before, s *Sheet) {
 // takes them, those its options gave first.
 func (d *Document) StyleSheets() []*Sheet { return slices.Clone(d.authored) }
 
-// Media has the sheet's rules apply only while the media query list
+// inMedia has the sheet's rules apply only while the media query list
 // holds, as the media attribute of a style element.
-func Media(query string) SheetOption { return func(s *sheetSource) { s.media = query } }
+func inMedia(query string) SheetOption { return func(s *sheetSource) { s.media = query } }
 
 // From is the address the sheet's url() are resolved from, "" for none.
 func (s *Sheet) From() string { return s.from }
 
-// Media is the media query list the sheet's rules apply under, "" for
+// mediaText is the media query list the sheet's rules apply under, "" for
 // none.
-func (s *Sheet) Media() string { return s.media }
+func (s *Sheet) mediaText() string { return s.media }
 
-// SetMedia changes the media query list the sheet's rules apply under;
+// setMedia changes the media query list the sheet's rules apply under;
 // "" has them apply always.
-func (s *Sheet) SetMedia(query string) {
+func (s *Sheet) setMedia(query string) {
 	if query != s.media {
 		s.media = query
 		s.changed()
@@ -107,9 +102,9 @@ func (s *Sheet) SetDisabled(disabled bool) {
 	}
 }
 
-// Replace gives the sheet another text, read as the first was: what it
+// replace gives the sheet another text, read as the first was: what it
 // gets wrong is added to the Document's Warnings.
-func (s *Sheet) Replace(text string) {
+func (s *Sheet) replace(text string) {
 	if s.doc == nil {
 		return
 	}
@@ -129,7 +124,7 @@ func (s *Sheet) take(whole *rules.Sheet, warns []rules.Warning, text string) {
 		d.warn(w)
 	}
 	d.addFontFaces(whole.FontFaces(), nil)
-	s.whole, s.src, s.rules, s.split = whole, text, nil, false
+	s.whole, s.src, s.rules, s.split, s.inGo = whole, text, nil, false, false
 	s.changed()
 }
 
@@ -145,10 +140,10 @@ func (s *Sheet) Remove() {
 	s.doc = nil
 }
 
-// Text is the sheet's text: as it was given, or its rules' once they
-// were changed one by one.
-func (s *Sheet) Text() string {
-	if !s.split {
+// text is the sheet's text: as it was given, or its rules' once they
+// were changed one by one or written in Go.
+func (s *Sheet) text() string {
+	if !s.split && !s.inGo {
 		return s.src
 	}
 	return strings.Join(s.Rules(), "\n")
@@ -179,17 +174,17 @@ func (s *Sheet) Rule(i int) string {
 	return rules.CurrentReader().Written(s.rules[i])
 }
 
-// ErrNoRule is the error of InsertRule and DeleteRule for a place that
+// ErrNoRule is the error of css.InsertRule and DeleteRule for a place that
 // is out of the sheet's rules.
 var ErrNoRule = errors.New("ui: no such place among the sheet's rules")
 
-// InsertRule puts one rule in the sheet before its rule i, after the
+// insertRule puts one rule in the sheet before its rule i, after the
 // last for i the number of its Rules. Only the new rule is read. A rule
 // ui reads part of is taken, what it drops added to the Document's
 // Warnings, as a browser takes a rule with a property it does not
 // know; the error is for a text that is no one rule, and ErrNoRule for
 // an i out of range.
-func (s *Sheet) InsertRule(i int, text string) error {
+func (s *Sheet) insertRule(i int, text string) error {
 	if s.doc == nil {
 		return errors.New("ui: the sheet was removed from its Document")
 	}
@@ -232,9 +227,13 @@ func (s *Sheet) byRule() {
 	if s.split {
 		return
 	}
-	reader := rules.CurrentReader()
-	parts, _ := reader.Rules(s.name, s.src, s.reading())
-	s.rules = slices.DeleteFunc(parts, reader.Refused)
+	if s.inGo {
+		s.rules = s.whole.Split()
+	} else {
+		reader := rules.CurrentReader()
+		parts, _ := reader.Rules(s.name, s.src, s.reading())
+		s.rules = slices.DeleteFunc(parts, reader.Refused)
+	}
 	s.split, s.whole = true, nil
 	s.read = nil
 }

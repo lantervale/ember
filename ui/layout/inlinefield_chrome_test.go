@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -19,7 +20,7 @@ input, textarea, select { display: inline; font: 16px Go }
 .sized { width: 80px; height: 30px; margin: 5px 7px; padding: 4px }`
 
 	inlined := func(nodes ...*ui.Node) *ui.Document {
-		d := ui.NewDocument(css.CSS(sheet))
+		d := usual.Document(css.CSS(sheet))
 		d.Body().Append(nodes...)
 
 		return d

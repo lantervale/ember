@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -16,7 +17,7 @@ import (
 func TestAMovedChildGrowsItsScrollerAndATransformChangeLaysItOutAgain(t *testing.T) {
 	sheet := `body { margin: 0; } .s { width: 100px; height: 100px; overflow: hidden; }
 .s > div { width: 50px; height: 50px; } .far { translate: 100px 80px; } .turned { rotate: 90deg; scale: 4 1 }`
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"s.css": {Data: []byte(sheet)}}, "s.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"s.css": {Data: []byte(sheet)}}, "s.css"))
 	child := ui.Div(ui.Class("far"))
 	s := ui.Div(ui.Class("s"), child)
 	d.Body().Append(s)
@@ -42,7 +43,7 @@ func TestATransformHoldsFixedBoxesAndTurnsOverflowInLinesAndVerticalFrames(t *te
 .f { position: fixed; top: 5px; left: 5px; width: 10px; height: 10px; }
 .s { width: 100px; height: 100px; overflow: hidden; } .s > * { width: 50px; height: 50px; }
 .v { writing-mode: vertical-rl; } span { display: inline-block; }`
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"s.css": {Data: []byte(sheet)}}, "s.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"s.css": {Data: []byte(sheet)}}, "s.css"))
 	fixed := ui.Div(ui.Class("f"))
 	inline := ui.Div(ui.Class("s"), ui.Span(css.Style("translate: 100px 80px")))
 	vertical := ui.Div(ui.Class("s", "v"), ui.Div(css.Style("translate: -100px 20px")))

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -27,7 +28,7 @@ func TestAFontStyleKeepsItsAngleUntilTheElement(t *testing.T) {
 			Slant:  computed.FontSlant{Oblique: true, Angle: 90, Given: true},
 		},
 	} {
-		style := resolvedOn(t, Element{}, "font-size: 10px; font-style: "+text)
+		style := resolvedOn(t, cascade.Element{}, "font-size: 10px; font-style: "+text)
 		child := inheriting(t, style, "font-style")
 
 		for _, font := range []computed.Font{style.Font, child.Font} {
@@ -39,16 +40,16 @@ func TestAFontStyleKeepsItsAngleUntilTheElement(t *testing.T) {
 
 func TestASynthesisLonghandSetsItsOwnBitsAlone(t *testing.T) {
 	t.Parallel()
-	parent := resolvedOn(t, Element{}, "font-synthesis-weight: none; font-synthesis-style: oblique-only")
+	parent := resolvedOn(t, cascade.Element{}, "font-synthesis-weight: none; font-synthesis-style: oblique-only")
 	assert.Equal(t, computed.NoSyntheticBold|computed.ObliqueOnly, parent.Font.Synthesis)
 
-	bold := resolvedOn(t, Element{Parent: parent}, "font-synthesis-weight: auto")
+	bold := resolvedOn(t, cascade.Element{Parent: parent}, "font-synthesis-weight: auto")
 	assert.Equal(t, computed.ObliqueOnly, bold.Font.Synthesis)
 
-	capitals := resolvedOn(t, Element{Parent: parent}, "font-synthesis-small-caps: none")
+	capitals := resolvedOn(t, cascade.Element{Parent: parent}, "font-synthesis-small-caps: none")
 	assert.Equal(t, parent.Font.Synthesis|computed.NoSyntheticSmallCaps, capitals.Font.Synthesis)
 
-	raised := resolvedOn(t, Element{Parent: parent},
+	raised := resolvedOn(t, cascade.Element{Parent: parent},
 		"font-synthesis-position: none; font-synthesis-style: auto; font-synthesis-weight: inherit")
 	assert.Equal(t, computed.NoSyntheticBold|computed.NoSyntheticPosition, raised.Font.Synthesis)
 }
@@ -56,19 +57,19 @@ func TestASynthesisLonghandSetsItsOwnBitsAlone(t *testing.T) {
 func TestCurrentcolorLeavesTheGlyphsToColor(t *testing.T) {
 	t.Parallel()
 	red, green := color.RGB(1, 0, 0), color.RGB(0, 1, 0)
-	parent := resolvedOn(t, Element{}, "-webkit-text-fill-color: red")
+	parent := resolvedOn(t, cascade.Element{}, "-webkit-text-fill-color: red")
 	assert.True(t, parent.TextFilled)
 	assert.Equal(t, red, parent.TextFill)
 	assert.True(t, inheriting(t, parent, "-webkit-text-fill-color").TextFilled)
 
-	own := resolvedOn(t, Element{Parent: parent}, "-webkit-text-fill-color: currentcolor")
+	own := resolvedOn(t, cascade.Element{Parent: parent}, "-webkit-text-fill-color: currentcolor")
 	assert.False(t, own.TextFilled)
 	assert.Equal(t, red, own.TextFill, "the colour it had stays, unused")
 
-	unset := resolvedOn(t, Element{Parent: parent}, "-webkit-text-fill-color: initial")
+	unset := resolvedOn(t, cascade.Element{Parent: parent}, "-webkit-text-fill-color: initial")
 	assert.False(t, unset.TextFilled, "its initial value is currentcolor")
 
-	mixed := resolvedOn(t, Element{Parent: parent},
+	mixed := resolvedOn(t, cascade.Element{Parent: parent},
 		"color: #0f0; -webkit-text-fill-color: light-dark(currentcolor, red)")
 	assert.True(t, mixed.TextFilled, "a function of currentcolor is a colour of its own")
 	assert.Equal(t, green, mixed.TextFill)
@@ -84,7 +85,7 @@ func TestALineClampIsItsLinesAndTheWordsBesideThem(t *testing.T) {
 		"2 no-ellipsis":       {Lines: 2, NoEllipsis: true},
 		"auto -webkit-legacy": {Auto: true, Legacy: true},
 	} {
-		style := resolvedOn(t, Element{}, "line-clamp: "+text)
+		style := resolvedOn(t, cascade.Element{}, "line-clamp: "+text)
 
 		for _, c := range []*computed.Computed{style, inheriting(t, style, "line-clamp")} {
 			assert.Equal(t, want.Lines, c.LineClamp, text)
@@ -111,7 +112,7 @@ func TestAVerticalLengthIsResolvedOnTheElement(t *testing.T) {
 		"2em":             {align: computed.AlignLength, shift: computed.Px(20)},
 		"calc(1em + 2px)": {align: computed.AlignLength, shift: computed.Px(12)},
 	} {
-		style := resolvedOn(t, Element{}, "font-size: 10px; vertical-align: "+text)
+		style := resolvedOn(t, cascade.Element{}, "font-size: 10px; vertical-align: "+text)
 
 		for _, c := range []*computed.Computed{style, inheriting(t, style, "vertical-align")} {
 			assert.Equal(t, want.align, c.VerticalAlign, text)
@@ -134,7 +135,7 @@ func TestAnIndentIsItsLengthAndTheWordsBesideIt(t *testing.T) {
 		"each-line 3px":         {length: computed.Px(3), eachLine: true},
 		"each-line 1em hanging": {length: computed.Px(10), hanging: true, eachLine: true},
 	} {
-		style := resolvedOn(t, Element{}, "font-size: 10px; text-indent: "+text)
+		style := resolvedOn(t, cascade.Element{}, "font-size: 10px; text-indent: "+text)
 
 		for _, c := range []*computed.Computed{style, inheriting(t, style, "text-indent")} {
 			assert.Equal(t, want.length, c.TextIndent, text)
@@ -185,7 +186,7 @@ func TestSmoothingWrappingAndTheTextBoxAreStoredAndInheritedWhole(t *testing.T) 
 		},
 	} {
 		for value, want := range forms {
-			style := resolvedOn(t, Element{}, property+": "+value)
+			style := resolvedOn(t, cascade.Element{}, property+": "+value)
 
 			assert.Equal(t, want, keptOf(style), "%s: %s", property, value)
 			assert.Equal(t, want, keptOf(inheriting(t, style, property)), "%s: %s, inherited", property, value)

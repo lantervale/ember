@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -28,7 +29,7 @@ func TestPointsNearTurnedEdgesHitAsInChrome(t *testing.T) {
 	}
 	sheet := `body { margin: 0; } .c { position: absolute; width: 40px; height: 24px; background: #fde9c8; }
 .c > div { position: absolute; left: 6px; top: 6px; width: 12px; height: 8px; background: #36c; }`
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	var ids []string
 	for i, c := range cells {
 		x, y := 30+float32(i%4)*100, 30+float32(i/4)*100

@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/styletext"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 )
@@ -19,7 +20,7 @@ import (
 // box; a press beside the corner, or on a box that doesn't clip, resizes
 // nothing.
 func TestAResizerDragsItsBoxsSize(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`body { margin: 0; }
+	d := usual.Document(css.CSS(`body { margin: 0; }
 .r { width: 100px; height: 60px; overflow: hidden; resize: both; }
 .v { resize: vertical; overflow: visible; }`))
 	clicks := 0
@@ -76,7 +77,7 @@ func TestATextareaResizesUnderBrowserSheetsAlone(t *testing.T) {
 		{"screen asking", []ui.DocumentOption{css.CSS("textarea { resize: auto; }")}, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			d := ui.NewDocument(append(c.opts, css.CSS("body { margin: 0; }"))...)
+			d := usual.Document(append(c.opts, css.CSS("body { margin: 0; }"))...)
 			ta := ui.Textarea()
 			d.Body().Append(ta)
 			win := platform.NewWindow(platform.Size(400, 300))
@@ -102,7 +103,7 @@ func TestATextareaResizesUnderBrowserSheetsAlone(t *testing.T) {
 
 // Not parallel: the one language of the process is taken off and put back.
 func TestAResizerDragsItsBoxsSizeWithoutTheLanguage(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`body { margin: 0; }
+	d := usual.Document(css.CSS(`body { margin: 0; }
 .r { width: 100px; height: 60px; overflow: hidden; resize: both; }`))
 	r := ui.Div(ui.Class("r"))
 	d.Body().Append(r)

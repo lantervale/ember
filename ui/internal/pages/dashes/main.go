@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -19,7 +20,7 @@ body { padding: 12px; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"dashes.css": {Data: []byte(sheet)}}, "dashes.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"dashes.css": {Data: []byte(sheet)}}, "dashes.css"))
 	for _, kind := range []string{"dashed", "dotted"} {
 		for _, w := range []int{1, 2, 3, 4} {
 			row := ui.Div(ui.Class("row"))

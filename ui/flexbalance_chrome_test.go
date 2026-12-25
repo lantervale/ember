@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -29,7 +30,7 @@ func TestFlexBalanceValuesAreChromes(t *testing.T) {
 		"flex-line-count: 2", "flex-line-count: round(up, calc(7/2))", "flex-line-count: calc(NaN)",
 		"flex-line-count: 0", "flex-line-count: 1.5", "flex-line-count: -1", "flex-line-count: auto",
 	}
-	d := ui.NewDocument()
+	d := usual.Document()
 	for _, s := range styles {
 		d.Body().Append(ui.Div(css.Style("flex-line-count: 3; " + s)))
 	}

@@ -9,6 +9,7 @@ package main
 import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -31,7 +32,15 @@ func main() {
 // counterPage is the Document: the kit's look, the page's sheet, and the
 // counter's panel in its body.
 func counterPage() (*ui.Document, *Counter) {
-	doc := ui.NewDocument(kit.Theme(), css.CSS(page))
+	doc := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+		css.CSS(page),
+	)
 	counter := &Counter{label: kit.Label("Clicks: 0")}
 	button := css.Style("width: 120px; height: 36px;")
 	click := kit.Button("Click", ui.ID("click"), button, ui.OnClick(counter.Click))

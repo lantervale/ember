@@ -8,6 +8,7 @@ import (
 
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 )
@@ -31,7 +32,7 @@ func TestMathFunctionsComputeAsInChrome(t *testing.T) {
 		{"calc(20px * pi)", "calc(1 - 1 / 0)", "round(nearest, 25%, 3px)", "scale(abs(-2), sign(-1))", "round(2.5)"},
 	}
 	css := "body { font-size: 10px; } div { height: 4px; }\n"
-	d := ui.NewDocument()
+	d := usual.Document()
 	for i, v := range values {
 		class := "m" + strconv.Itoa(i)
 		css += "." + class + " { width: " + v.width + "; opacity: " + v.opacity + "; line-height: " + v.lineHeight +
@@ -56,7 +57,7 @@ func TestMathFunctionsInShapesComputeAsInChrome(t *testing.T) {
 		"polygon(calc(10px / 1px * 3px) 0, 50% round(up, 1em, 3px), 0 calc(20px * cos(0.5turn) + 30px))",
 		"inset(10px round calc(2px * pow(2, 3)))"}
 	sheet := "body { font-size: 10px; } div { width: 100px; height: 50px; }\n"
-	d := ui.NewDocument()
+	d := usual.Document()
 	for i, s := range shapes {
 		sheet += ".s" + strconv.Itoa(i) + " { clip-path: " + s + "; }\n"
 		d.Body().Append(ui.Div(ui.Class("s" + strconv.Itoa(i))))

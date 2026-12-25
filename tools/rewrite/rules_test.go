@@ -83,13 +83,37 @@ func named(t *testing.T, name string) move.Rule {
 	return rules()[at]
 }
 
-func TestARuleNamesWhatItsPackageHas(t *testing.T) {
+func TestTheElementsRuleNamesWhatUIHas(t *testing.T) {
 	ui := declaredIn(t, "ui", "internal/dom")
 
-	for _, rule := range []move.Rule{named(t, "text"), named(t, "elements")} {
-		for name := range rule.Names {
-			assert.True(t, ui[name], "%s: ui has no %s", rule.Name, name)
-		}
+	for name := range named(t, "elements").Names {
+		assert.True(t, ui[name], "ui has no %s", name)
+	}
+}
+
+// What the text rule sends to css has left ui (decision 0299), but for the names
+// that hold no CSS text or give typed values, which ui keeps beside css's.
+func TestWhatTheTextRuleMovesIsInCSSAndHasLeftUI(t *testing.T) {
+	ui := declaredIn(t, "ui", "internal/dom")
+	css := declaredIn(t, "css")
+	kept := []string{
+		"Document.Animate",
+		"KeepParsedSheets",
+		"KeptSheets",
+		"PreparedSheet",
+		"SheetFetcher",
+	}
+
+	names := named(t, "text").Names
+	for _, name := range kept {
+		assert.Contains(t, names, name)
+	}
+
+	for from, to := range names {
+		isKept := slices.Contains(kept, from)
+
+		assert.True(t, css[to], "css has no %s, for ui's %s", to, from)
+		assert.Equal(t, isKept, ui[from], "whether ui has %s", from)
 	}
 }
 

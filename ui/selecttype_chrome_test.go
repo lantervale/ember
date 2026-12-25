@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -36,7 +37,7 @@ func TestTypingFindsASelectsOptionAsChromes(t *testing.T) {
 			opt("Apricot"), opt("  Cherry"), opt("Ab"), opt("aa")}, args...)...)
 	}
 	sels := []*ui.Node{pantry(0, multiple(), ui.Attr("size", "4")), pantry(1, ui.Attr("size", "4")), pantry(2)}
-	doc := ui.NewDocument(ui.BrowserSheets())
+	doc := usual.Document(ui.BrowserSheets())
 	doc.Body().Append(sels...)
 	srv, _ := chrome.Serve(t, doc, nil, 0)
 	win := platform.NewWindow(platform.Size(640, 300))

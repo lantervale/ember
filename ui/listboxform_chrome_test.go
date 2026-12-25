@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -28,7 +29,7 @@ func TestAListBoxsSelectedRowsAreColouredAsChromes(t *testing.T) {
 }
 
 func listBoxColours(t *testing.T, scheme string) {
-	d := ui.NewDocument(ui.BrowserSheets(), css.CSS(":root { color-scheme: "+scheme+" }"))
+	d := usual.Document(ui.BrowserSheets(), css.CSS(":root { color-scheme: "+scheme+" }"))
 	focused := ui.Select(multiple(), ui.ID("focused"), opt("A", ui.Selected()), opt("B"),
 		opt("C", ui.Selected(), ui.Disabled()))
 	d.Body().Append(
@@ -48,10 +49,7 @@ func listBoxColours(t *testing.T, scheme string) {
 		t.Fatal("the listbox never took the focus")
 	}
 	props := []string{"color", "background-color"}
-	styles, err := chrome.StylesAfter(d, size, props, `document.querySelector("#focused").focus();`)
-	if err != nil {
-		t.Fatal(err)
-	}
+	styles := chrome.StylesFocused(t, d, size, props, `document.querySelector("#focused").focus();`)
 	nodes := elementsOf(d)
 	if len(nodes) != len(styles) {
 		t.Fatalf("%d elements, Chrome styled %d", len(nodes), len(styles))
@@ -96,7 +94,7 @@ func linuxFocusedSelection(scheme string, n, focused *ui.Node, p string) ([4]int
 // invalid with none selected, an empty value counting as selected, and
 // none of its options is a placeholder.
 func TestAListBoxSubmitsAndValidatesAsChromes(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	sels := []*ui.Node{
 		ui.Select(multiple(), ui.Attr("name", "a"), opt("a", ui.Value("1"), ui.Selected()), opt("b", ui.Selected()),
 			opt("c")),

@@ -9,7 +9,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -29,7 +29,7 @@ func newVariablePage(opts ...ui.DocumentOption) *variablePage {
 		ui.Class("outer"),
 		inner,
 	)
-	doc := ui.NewDocument(opts...)
+	doc := usual.Document(opts...)
 	doc.Body().Append(outer)
 
 	p := &variablePage{doc: doc, outer: outer, inner: inner}
@@ -47,7 +47,7 @@ func (p *variablePage) computed(n *ui.Node, name string) string {
 }
 
 func sheetOf(given ...style.Ruleset) ui.DocumentOption {
-	return ui.Defaults(html.Defaults(), style.Sheet("test", given...))
+	return ui.Defaults(style.Sheet("test", given...))
 }
 
 func outer() selector.Selector { return selector.Class("outer") }
@@ -77,6 +77,34 @@ func TestAVariableSetInARuleReachesEverythingBelow(t *testing.T) {
 	))
 
 	assert.InDelta(t, 40, p.inner.Box().W, 0.01)
+}
+
+func TestAVariableOfAProgramsSheetStandsWithTheTextOnes(t *testing.T) {
+	t.Parallel()
+	gap := style.Custom("gap", style.Px(12))
+	inGo := ui.Styles(style.Sheet("mine",
+		style.Rule(outer(), style.Set(gap, style.Px(40))),
+		style.Rule(inner(), style.Width(style.Var(gap))),
+	))
+	asText := css.CSS(".outer { --gap: 50px }")
+
+	assert.InDelta(t, 40, newVariablePage(inGo).inner.Box().W, 0.01)
+	assert.InDelta(t, 40, newVariablePage(asText, inGo).inner.Box().W, 0.01, "the later of the two")
+	assert.InDelta(t, 50, newVariablePage(inGo, asText).inner.Box().W, 0.01)
+	assert.InDelta(t, 40, newVariablePage(inGo, asText, inGo).inner.Box().W, 0.01)
+}
+
+func TestAVariableInTheFontWinsOverATextBeforeIt(t *testing.T) {
+	t.Parallel()
+	gap := style.Custom("gap", style.Px(12))
+	inEms := ui.Styles(style.Sheet("mine",
+		style.Rule(outer(), style.FontSize(style.Px(10)), style.Set(gap, style.Em(3))),
+		style.Rule(inner(), style.Width(style.Var(gap))),
+	))
+	asText := css.CSS(".outer { --gap: 50px }")
+
+	assert.InDelta(t, 30, newVariablePage(asText, inEms).inner.Box().W, 0.01)
+	assert.InDelta(t, 50, newVariablePage(inEms, asText).inner.Box().W, 0.01)
 }
 
 func TestAnElementSetsAVariableOfItsOwnWhileItShows(t *testing.T) {

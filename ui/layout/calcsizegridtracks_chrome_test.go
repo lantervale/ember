@@ -7,12 +7,13 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestCalcSizeItemsSizeIntrinsicGridTracksAsChrome(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 .grid { display: grid; margin: 2px 0; justify-items: start; }
 .auto { grid-template-columns: auto auto; }
 .content { grid-template-columns: min-content max-content; }

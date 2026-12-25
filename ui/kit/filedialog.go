@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -205,7 +206,8 @@ func OnCancel[F CancelHandler](fn F) FileDialogOption {
 
 // OwnWindow shows the dialog in a platform window of its own, 900 by 600 points, which
 // Open and Save add to the World and a pick or a cancel removes; closing it cancels. Its
-// Document is styled with style, the game's own Document options, kit's Theme without.
+// Document is styled with style, the game's own Document options, its default sets among
+// them (ui.Defaults); without any, the usual sets and kit's Theme.
 func OwnWindow(style ...ui.DocumentOption) FileDialogOption {
 	return fileDialogOption(func(d *FileDialog) { d.own, d.ownStyle = true, style })
 }
@@ -502,7 +504,15 @@ func (d *FileDialog) openWindow(saving bool) {
 	}
 	style := d.ownStyle
 	if len(style) == 0 {
-		style = []ui.DocumentOption{Theme()}
+		look := ui.Defaults(
+			html.Defaults(),
+			Base(),
+			html.Controls(),
+		)
+		style = []ui.DocumentOption{
+			look,
+			Theme(),
+		}
 	}
 	own := ui.NewDocument(style...)
 	if p := d.node.Parent(); p != nil {

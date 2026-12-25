@@ -33,10 +33,10 @@ func scrollingList(rows int) (*Document, *Node, []*Node, *Node) {
 		items = append(items, r)
 		list.Append(r)
 	}
-	outside := Div(Text("outside"), Div(Style("display: none"), Span(Text("hidden"))),
-		Div(Style("display: contents"), Span(Text("contents"))))
-	d := NewDocument(Stylesheet(sheet, "a.css"))
-	d.Body().Append(outside, Div(Style("position: relative"), list))
+	outside := Div(Text("outside"), Div(styleText("display: none"), Span(Text("hidden"))),
+		Div(styleText("display: contents"), Span(Text("contents"))))
+	d := usualDocument(sheetFile(sheet, "a.css"))
+	d.Body().Append(outside, Div(styleText("position: relative"), list))
 	return d, list, items, outside
 }
 
@@ -74,7 +74,7 @@ func TestAHiddenNodeLosesItsRect(t *testing.T) {
 	d.Layout(geom.V2(300, 200))
 	require.Positive(t, shown.Box().W)
 
-	shown.SetStyle("display: none")
+	shown.SetAttr("style", "display: none")
 	d.Layout(geom.V2(300, 200))
 	assert.Equal(t, geom.Rect{}, shown.Box())
 	placedRight(t, d)
@@ -97,14 +97,14 @@ func TestWhatAHiddenElementHoldsLosesItsBox(t *testing.T) {
 	inner := Span(Text("inner"))
 	inline := Span(Text("inline"))
 	wrap := Div(inner)
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(wrap, P(Text("a "), inline))
 	d.Layout(geom.V2(300, 200))
 	require.Positive(t, inner.Box().W)
 	require.Positive(t, inline.Box().W)
 
-	wrap.SetStyle("display: none")
-	inline.SetStyle("display: none")
+	wrap.SetAttr("style", "display: none")
+	inline.SetAttr("style", "display: none")
 	d.Layout(geom.V2(300, 200))
 	assert.Equal(t, geom.Rect{}, inner.Box(), "under a hidden block")
 	assert.Equal(t, geom.Rect{}, inline.Box(), "a hidden inline element")
@@ -113,7 +113,7 @@ func TestWhatAHiddenElementHoldsLosesItsBox(t *testing.T) {
 func TestAnotherDeviceLaysNothingOutAgainUnlessAStyleReadsIt(t *testing.T) {
 	run := func(css string) (*Document, *Node, func()) {
 		p := P(Text("a paragraph"))
-		d := NewDocument(CSS(css))
+		d := usualDocument(sheetText(css))
 		d.Body().Append(p)
 		for range 50 {
 			d.Body().Append(P(Text("another")))

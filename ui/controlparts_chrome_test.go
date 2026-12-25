@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -18,7 +19,7 @@ func TestBarsOfAppearanceNoneStandInALineAsChromes(t *testing.T) {
 	const sheet = `body { font: 16px "Go"; } .none { appearance: none; }
 progress, meter { width: 60px; height: 14px; } .tall { height: 30px; }
 .small { font-size: 10px; }`
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	none := ui.Class("none")
 	d.Body().Append(
 		ui.Div(ui.Text("xg"), ui.Progress(ui.Value("0.5"), none), ui.Text("xg"), ui.Meter(ui.Value("0.5"), none),
@@ -39,7 +40,7 @@ input { width: 40px; height: 40px; border: 1px solid #000; margin: 4px; }
 .b::before { content: "B"; display: block; }
 .a::after { content: "A"; display: block; height: 10px; }
 .i::before { content: "I"; }`
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(
 		ui.Div(ui.Input(ui.Type("checkbox"), ui.Class("none", "b")), ui.Input(ui.Type("radio"), ui.Class("none", "b", "a")),
 			ui.Input(ui.Type("checkbox"), ui.Class("b")), ui.Input(ui.Type("radio"), ui.Class("a")),
@@ -62,7 +63,7 @@ progress, meter { width: 80px; height: 14px; } input[type="range"] { width: 120p
 .track::-webkit-slider-runnable-track { height: 6px; margin: 2px 0; }
 .track::-webkit-slider-thumb { appearance: none; width: 10px; height: 24px; }
 .blocky::before { content: "B"; display: block; width: 20px; }`
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(
 		ui.Div(ui.Text("x"), ui.Input(ui.Type("range"), ui.Class("none", "big", "a")), ui.Text("x")),
 		ui.Div(ui.Text("x"), ui.Input(ui.Type("range"), ui.Class("none", "track", "b", "a")), ui.Text("x")),
@@ -85,7 +86,7 @@ progress, meter { width: 80px; height: 14px; } input[type="range"] { width: 120p
 // A vertical range lays its ::before, its slider container and its
 // ::after down it, up it in sideways-lr and slider-vertical, as Chrome's.
 func TestGeneratedContentDownVerticalRangesAsChromes(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`body { margin: 8px; font: 16px "Go"; display: flex; gap: 10px; align-items: flex-start; }
+	d := usual.Document(css.CSS(`body { margin: 8px; font: 16px "Go"; display: flex; gap: 10px; align-items: flex-start; }
 input::before { content: "ab"; background: #f00; } input::after { content: "C"; background: #00f; }
 .b::before { display: block; width: 10px; height: 6px; }
 .a::after { display: block; inline-size: 7px; block-size: 4px; }

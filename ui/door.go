@@ -24,39 +24,39 @@ func (cssDoor) Inside(d *Document) documents.Document {
 }
 
 func (cssDoor) Text(s *Sheet) documents.Sheet {
-	return s
+	return sheetSide{s}
 }
 
 func (cssDoor) CSS(text string, opts ...SheetOption) DocumentOption {
-	return CSS(text, opts...)
+	return sheetText(text, opts...)
 }
 
 func (cssDoor) Stylesheet(fsys fs.FS, name string) DocumentOption {
-	return Stylesheet(fsys, name)
+	return sheetFile(fsys, name)
 }
 
 func (cssDoor) InMedia(query string) SheetOption {
-	return Media(query)
+	return inMedia(query)
 }
 
 func (cssDoor) FetchSheets(fetch func(url, sheet string) ([]byte, error)) DocumentOption {
-	return FetchSheets(fetch)
+	return fetchSheets(fetch)
 }
 
 func (cssDoor) InsertSheet(d *Document, before *Sheet, text string, opts ...SheetOption) *Sheet {
-	return d.InsertSheet(before, text, opts...)
+	return d.insertSheet(before, text, opts...)
 }
 
 func (cssDoor) PrepareSheet(text string, opts ...SheetOption) *PreparedSheet {
-	return PrepareSheet(text, opts...)
+	return prepareSheet(text, opts...)
 }
 
 func (cssDoor) CSSPrepared(p *PreparedSheet) DocumentOption {
-	return CSSPrepared(p)
+	return sheetPrepared(p)
 }
 
 func (cssDoor) InsertPrepared(d *Document, before *Sheet, p *PreparedSheet) *Sheet {
-	return d.InsertPrepared(before, p)
+	return d.insertPrepared(before, p)
 }
 
 // insideDocument is a Document as ember/css sees it.
@@ -88,4 +88,27 @@ func (in insideDocument) Register(definition any, define func(defined any) (any,
 
 func (in insideDocument) Registered() []any {
 	return slices.Clone(in.d.registered)
+}
+
+// sheetSide is a sheet's text side as ember/css sees it.
+type sheetSide struct{ s *Sheet }
+
+func (side sheetSide) Text() string {
+	return side.s.text()
+}
+
+func (side sheetSide) Replace(text string) {
+	side.s.replace(text)
+}
+
+func (side sheetSide) InsertRule(i int, text string) error {
+	return side.s.insertRule(i, text)
+}
+
+func (side sheetSide) Media() string {
+	return side.s.mediaText()
+}
+
+func (side sheetSide) SetMedia(query string) {
+	side.s.setMedia(query)
 }

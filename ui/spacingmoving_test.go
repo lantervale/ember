@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -15,7 +16,7 @@ func TestComputedSpacingsAreTheirValuesWhileTheyMove(t *testing.T) {
 		"to { letter-spacing: 20px; word-spacing: 10% } }\n" +
 		"div { animation: spread 100s linear -30s }"
 	box := ui.Div()
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
@@ -30,7 +31,7 @@ func TestAComputedLetterSpacingOfNoneIsNormalWhileItMoves(t *testing.T) {
 	sheet := "@keyframes close { from { letter-spacing: -10px } to { letter-spacing: 10px } }\n" +
 		"div { animation: close 100s linear -50s }"
 	box := ui.Div()
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 

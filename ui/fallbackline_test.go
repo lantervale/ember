@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -24,7 +25,7 @@ func TestAnASCIIWordItsFirstFaceLacksStretchesTheLineWithItsFallback(t *testing.
 	deva, err := os.ReadFile(filepath.Join("..", "internal", "shape", "testdata", "noto-devanagari.ttf"))
 	require.NoError(t, err)
 	files := map[string][]byte{"deva.ttf": deva, "mono.ttf": gomono.TTF}
-	d := ui.NewDocument(ui.FetchFonts(func(url, _ string) ([]byte, error) { return files[url], nil }), css.CSS(`
+	d := usual.Document(ui.FetchFonts(func(url, _ string) ([]byte, error) { return files[url], nil }), css.CSS(`
 @font-face { font-family: Deva; src: url(deva.ttf); }
 @font-face { font-family: Mono; src: url(mono.ttf); }
 span { display: inline-block; font: 24px Deva, Mono; }`))

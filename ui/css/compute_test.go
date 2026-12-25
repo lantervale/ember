@@ -54,7 +54,7 @@ div { background-color: #111 !important; }
 
 func TestInlineAndImportant(t *testing.T) {
 	d := el(dom.Div, "x")
-	d.SetStyle("color: #0f0; opacity: 0.5 !important; width: 10px")
+	d.SetAttr("style", "color: #0f0; opacity: 0.5 !important; width: 10px")
 	root := page(d)
 	Compute(root, []*Sheet{sheet(t, `#x { color: #f00; opacity: 0.1 !important; width: 20px !important }`)})
 	s := styleOf(d)
@@ -365,7 +365,7 @@ func lookOf(t *testing.T, s *computed.Computed) {
 
 func TestInlineStyleWarnings(t *testing.T) {
 	d := el(dom.Div, "d", "x")
-	d.SetStyle("zoom: 2")
+	d.SetAttr("style", "zoom: 2")
 	warns := Compute(page(d), nil)
 	if got := warnings(warns); got != "<div#d.x> style:1:1: zoom is not supported; use transform: scale()" {
 		t.Errorf("got %s", got)
@@ -396,7 +396,10 @@ func TestFontFaces(t *testing.T) {
 
 func TestScrollbarWidth(t *testing.T) {
 	a, b, c := el(dom.Div, "a"), el(dom.Div, "b"), el(dom.Div, "c")
-	Compute(page(a, b, c), []*Sheet{sheet(t, `#a { overflow: auto } #b { overflow-y: scroll } #c { overflow: hidden }`)})
+	Compute(
+		page(a, b, c),
+		[]*Sheet{sheet(t, `#a { overflow: auto } #b { overflow-y: scroll } #c { overflow: hidden }`)},
+	)
 	if styleOf(a).ScrollbarWidth != 15 || styleOf(b).ScrollbarWidth != 15 || styleOf(c).ScrollbarWidth != 0 {
 		t.Errorf("%v %v %v", styleOf(a).ScrollbarWidth, styleOf(b).ScrollbarWidth, styleOf(c).ScrollbarWidth)
 	}
@@ -818,7 +821,10 @@ func TestUserSelectReadsChromesValues(t *testing.T) {
 
 func TestListItemIsBlockWithAMarkerFlag(t *testing.T) {
 	a, b := el(dom.Summary, "a"), el(dom.Summary, "b")
-	Compute(page(with(el(dom.Details, ""), a), with(el(dom.Details, ""), b)), []*Sheet{sheet(t, `#b { display: block }`)})
+	Compute(
+		page(with(el(dom.Details, ""), a), with(el(dom.Details, ""), b)),
+		[]*Sheet{sheet(t, `#b { display: block }`)},
+	)
 	if s := styleOf(a); s.Display != computed.Block || !s.ListItem {
 		t.Errorf("UA summary: %v %v", s.Display, s.ListItem)
 	}

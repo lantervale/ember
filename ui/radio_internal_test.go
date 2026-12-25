@@ -18,7 +18,7 @@ func TestPlacingTheRadiosWalksTheTreeForNoneOfThem(t *testing.T) {
 	before := Button(Text("Before"))
 	a, b, c := radio("size"), radio("size", Attr("checked", "")), radio("size")
 	round, square := radio("shape"), radio("shape")
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(before, a, b, c, round, square)
 	for range 200 {
 		d.Body().Append(P(Text("a paragraph")))

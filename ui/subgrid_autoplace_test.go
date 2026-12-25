@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -22,7 +23,7 @@ func TestAutoItemsOfASubgridWalkPastItsTracks(t *testing.T) {
 	x := func(style string) *ui.Node { return ui.Div(ui.Class("x"), css.Style(style)) }
 	items := []*ui.Node{x("grid-column: 5"), x("grid-column: -5"), x(""), x(""), x("")}
 	subgrid := ui.Div(ui.Class("s"), items[0], items[1], items[2], items[3], items[4])
-	d := ui.NewDocument(sheet)
+	d := usual.Document(sheet)
 	d.Body().Append(ui.Div(ui.Class("g"), subgrid, x("")))
 	d.Layout(geom.V2(800, 600))
 
