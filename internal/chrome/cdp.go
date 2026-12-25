@@ -48,6 +48,7 @@ func Unattended() []string {
 type Browser struct {
 	cmd  *exec.Cmd
 	dir  string
+	said words
 	conn net.Conn
 	r    *bufio.Reader
 	id   int
@@ -72,6 +73,7 @@ func Launch(width, height int, scale float64) (*Browser, error) {
 	args = append(args, "about:blank")
 	//nolint:gosec // the browser the developer names in EMBER_CHROME, with the harness's own flags
 	b.cmd = exec.CommandContext(context.Background(), exe, args...)
+	b.cmd.Stderr = &b.said
 	if err = b.cmd.Start(); err != nil {
 		os.RemoveAll(dir)
 		return nil, err
@@ -98,17 +100,37 @@ func Launch(width, height int, scale float64) (*Browser, error) {
 	return b, nil
 }
 
+// portWait is how long a Chrome has to write its DevTools port.
+const portWait = 10 * time.Second
+
 // port waits for the port Chrome chose, written to DevToolsActivePort.
 func (b *Browser) port() (string, error) {
-	for range 100 {
-		if data, err := os.ReadFile(filepath.Join(b.dir, "DevToolsActivePort")); err == nil {
-			if line, _, _ := strings.Cut(string(data), "\n"); line != "" {
-				return line, nil
-			}
+	return b.portWithin(portWait)
+}
+
+// portWithin is port with its own patience; past it, the error carries what
+// Chrome printed.
+func (b *Browser) portWithin(wait time.Duration) (string, error) {
+	deadline := time.Now().Add(wait)
+	for time.Now().Before(deadline) {
+		if line, found := b.portFile(); found {
+			return line, nil
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	return "", errors.New("chrome: no DevTools port")
+
+	return "", noPort(wait, b.said.Said())
+}
+
+// portFile is the first line of DevToolsActivePort in the profile, once Chrome wrote it.
+func (b *Browser) portFile() (string, bool) {
+	data, err := os.ReadFile(filepath.Join(b.dir, "DevToolsActivePort"))
+	if err != nil {
+		return "", false
+	}
+	line, _, _ := strings.Cut(string(data), "\n")
+
+	return line, line != ""
 }
 
 func pageSocket(port string) (string, error) {
