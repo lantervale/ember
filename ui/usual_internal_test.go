@@ -14,7 +14,7 @@ func usualDocument(opts ...DocumentOption) *Document {
 		agent.Base(),
 		agent.Controls(),
 	)
-	all := slices.Concat(opts, []DocumentOption{look})
+	all := slices.Concat([]DocumentOption{look}, opts)
 
 	return NewDocument(all...)
 }

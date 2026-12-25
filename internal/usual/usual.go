@@ -19,7 +19,7 @@ func Document(opts ...ui.DocumentOption) *ui.Document {
 		kit.Base(),
 		html.Controls(),
 	)
-	all := slices.Concat(opts, []ui.DocumentOption{look})
+	all := slices.Concat([]ui.DocumentOption{look}, opts)
 
 	return ui.NewDocument(all...)
 }

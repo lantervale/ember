@@ -23,7 +23,7 @@ ember is a Go game engine on its own ECS. Read this page first, then the referen
 - **Options, not structs.** Constructors take options (`platform.Size(640, 360)`, `twod.At(x, y)`); every option has a getter of the same name, setters exist where change at run time is meant.
 - **`Add` returns the parent**, so windows, twod entities and ui containers chain: `win.Add(doc)`, `ember.New().AddEntities(win)`.
 - **ui reacts by callbacks** on the element (`ui.OnClick(fn)`), not by reading `ui.Clicked` events in a loop.
-- **`kit.Theme()` goes first** in `ui.NewDocument`; the game's `css.CSS` or `Stylesheet` after it.
+- **`ui.Defaults(html.Defaults(), kit.Base(), html.Controls())` goes first** in `ui.NewDocument`, what elements look like before any sheet; then `kit.Theme()`, then the game's `css.CSS` or `Stylesheet`.
 - **A plain div takes `OnClick` only with `ui.TabIndex(0)`**; controls, canvases, labels and summaries take it as they are.
 - **A `ui.Canvas` (a HUD widget only) draws again only after `doc.Invalidate(node)`**; a twod entity's `Draw` runs every frame.
 - **Input is read in `PreUpdate` or `Update`**; `Pressed` is true for one frame, `Down` while held.

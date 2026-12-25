@@ -427,6 +427,23 @@ func TestOwnWindowShowsTheDialogInAWindowOfItsOwn(t *testing.T) {
 	assert.Empty(t, s.doc.Body().Children(), "out of the game's page")
 }
 
+func TestTheDialogsOwnWindowIsGivenItsLook(t *testing.T) {
+	s, fd := dialog(t, kit.OwnWindow())
+	fd.Open("pictures")
+	s.frames(2)
+
+	var own *ui.Document
+	for _, entity := range s.w.Entities() {
+		doc, isDocument := entity.(*ui.Document)
+		if isDocument && doc != s.doc {
+			own = doc
+		}
+	}
+
+	require.NotNil(t, own, "a Document of its own")
+	assert.NotEmpty(t, own.DefaultSheets())
+}
+
 func TestAFileChosenInItsOwnWindowClosesIt(t *testing.T) {
 	s, fd := dialog(t, kit.OwnWindow())
 	chosen := watch[kit.FileChosen](s)
