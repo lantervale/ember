@@ -8,7 +8,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/shard"
+	"github.com/lantervale/ember/internal/shard"
 )
 
 func ran(t *testing.T) {
