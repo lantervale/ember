@@ -67,8 +67,9 @@ func controlBase() style.Ruleset {
 		style.Color(style.Inherit),
 		style.LineHeight(style.Inherit),
 		style.LetterSpacing(style.Inherit),
-		written("word-spacing: inherit; text-indent: 0"),
+		written("word-spacing: inherit"),
 		style.TextAlign(style.Inherit),
+		written("text-indent: 0px"),
 	).Also(
 		selector.Tag("input"),
 		selector.Tag("select"),

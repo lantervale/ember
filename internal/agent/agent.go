@@ -93,7 +93,9 @@ func Default() []rules.Run { return runsOf(groups()) }
 // browser's.
 func BrowserDefault() []rules.Run { return runsOf(browserGroups()) }
 
-// Own are the rules of the boxes ui makes itself, which every Document has.
+// Own are the rules of the boxes ui makes itself, which every Document has. They stand
+// before the sets a program gives, so a set wins at the same weight: [popover] over a
+// drag's box, had ui ever made that box a popover.
 func Own() []rules.Run { return runsFor(forUI) }
 
 // Defaults is html's set of what the standard says elements look like.
