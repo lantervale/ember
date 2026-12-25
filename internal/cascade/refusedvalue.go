@@ -2,6 +2,7 @@ package cascade
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/rules"
@@ -211,6 +212,10 @@ func refuses(d *rules.Declaration) bool {
 		return flexFactors[d.Name()] && !countsFromZero(value)
 	case computed.TextTransform:
 		return value.Case == computed.MathAuto && (value.FullWidth || value.FullSizeKana)
+	case computed.FontCaps:
+		return value > computed.TitlingCaps
+	case string:
+		return refusedVariant(d.Name(), value)
 	case []values.Track:
 		return len(value) == 0 || slices.ContainsFunc(value, refusedTrack)
 	case values.Template:
@@ -220,6 +225,29 @@ func refuses(d *rules.Declaration) bool {
 	default:
 		return refusesSize(d.Name(), specified)
 	}
+}
+
+// refusedVariant reports whether words, the value of a longhand of font-variant
+// kept as its words, is none the longhand takes: "" is normal, none the
+// ligatures' alone, and the rest one keyword at most of each group, in the
+// groups' order, as a text is written back.
+func refusedVariant(property, words string) bool {
+	groups, ofWords := computed.VariantGroups[property]
+	alone := words == "" || property == computed.PropLigatures && words == "none"
+	if !ofWords || alone {
+		return false
+	}
+
+	last := -1
+	for word := range strings.SplitSeq(words, " ") {
+		group := slices.IndexFunc(groups, func(choices []string) bool { return slices.Contains(choices, word) })
+		if group <= last {
+			return true
+		}
+		last = group
+	}
+
+	return false
 }
 
 // refusedTracks reports whether a grid's template refuses an entry: one with no
