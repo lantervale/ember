@@ -141,7 +141,8 @@ func (c *List) copyRecording(r *Recording, p Placement) {
 
 // merges reports whether b can extend c's open batch: drawn right after
 // it, with a font it can take, the same images in the same slots (or
-// either without any), and the same blend, clip and mask.
+// either without any), the same blend, clip and mask, and both of
+// gradients or neither.
 func (c *List) merges(b Batch) bool {
 	n := len(c.Batches)
 	if n == 0 {
@@ -153,7 +154,7 @@ func (c *List) merges(b Batch) bool {
 	return !open.alone && open.Mask == nil && open.First+open.Count == b.First &&
 		(open.Atlas == nil || b.Atlas == nil || open.Atlas == b.Atlas) && images &&
 		open.Blend == b.Blend && open.Clipped == b.Clipped && open.Clip == b.Clip && open.Round == b.Round &&
-		open.Cut == b.Cut
+		open.Cut == b.Cut && open.Gradient == b.Gradient
 }
 
 // triangle is one triangle as the GPU draws it: its three vertices and
