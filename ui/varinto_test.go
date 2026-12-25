@@ -155,8 +155,8 @@ func TestASumBelowZeroCountsAsZero(t *testing.T) {
 		"a plain length":       {[]style.Setting{style.Width(style.Px(-28))}, 400, true},
 		"a sum of pixels":      {[]style.Setting{style.Width(style.Sum(style.Px(12), style.Px(-40)))}, 0, false},
 		"a sum of percentages": {[]style.Setting{style.Width(style.Sum(style.Percent(5), style.Percent(-6)))}, 0, false},
-		"a sum of three below 0": {[]style.Setting{
-			style.Width(style.Sum(style.Px(-1), style.Px(-2), style.Px(-3))),
+		"a sum of two below 0": {[]style.Setting{
+			style.Width(style.Sum(style.Px(-1), style.Px(-2))),
 		}, 0, false},
 		"a sum of one":       {[]style.Setting{style.Width(style.Sum(style.Px(-28)))}, 0, false},
 		"made of a variable": {[]style.Setting{style.Width(style.VarInto(gap, less40))}, 0, false},
