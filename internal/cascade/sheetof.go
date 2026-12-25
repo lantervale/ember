@@ -37,21 +37,63 @@ func SheetOf(name string, given ...rules.Rule) (*rules.Sheet, []rules.Warning) {
 	return sheet, warns
 }
 
-// prepared is what Prepare keeps of a stylesheet.
+// prepared is what the cascade reads of a stylesheet, made once for every Document
+// that takes it.
 type prepared struct {
 	sheet *rules.Sheet
-	warns []rules.Warning
+	// family and browsers are its rules of a Document with no family of its own and of
+	// one read as a browser's (rules.Set), nil for none.
+	family, browsers *rules.Sheet
+	warns            []rules.Warning
 }
 
 // Prepare is the Sheet the cascade reads of s, with its warnings, made once for
 // every Document that takes s (SheetOf).
 func Prepare(s rules.Stylesheet) (*rules.Sheet, []rules.Warning) {
-	made, _ := s.Prepared(func() any {
-		sheet, warns := SheetOf(s.Name(), s.Rules()...)
-		sheet.Hints = rules.HintsOf(s)
-
-		return prepared{sheet: sheet, warns: warns}
-	}).(prepared)
+	made := preparedOf(s)
 
 	return made.sheet, made.warns
+}
+
+func preparedOf(s rules.Stylesheet) prepared {
+	made, _ := s.Prepared(func() any { return prepare(rules.SetOf(s)) }).(prepared)
+
+	return made
+}
+
+func prepare(set rules.Set) prepared {
+	sheet, warns := SheetOfRuns(set.Name, set.Runs)
+	sheet.Hints = set.Hints
+	made := prepared{sheet: sheet, warns: warns}
+
+	if len(set.Family) > 0 {
+		made.family, warns = SheetOfRuns(set.Name, set.Family)
+		made.warns = append(made.warns, warns...)
+	}
+	if len(set.Browsers) > 0 {
+		made.browsers, warns = SheetOfRuns(set.Name, set.Browsers)
+		made.warns = append(made.warns, warns...)
+	}
+
+	return made
+}
+
+// SheetOfRuns is the sheet named name of runs, in their order, each in its @media.
+func SheetOfRuns(name string, runs []rules.Run) (*rules.Sheet, []rules.Warning) {
+	sheet := &rules.Sheet{Name: name}
+	var warns []rules.Warning
+	for _, run := range runs {
+		read, said := SheetOf(name, run.Rules...)
+		warns = append(warns, said...)
+
+		if run.Media != nil {
+			sheet.Media = append(sheet.Media, run.Media)
+			for i := range read.Rules {
+				read.Rules[i].Media = []int{len(sheet.Media) - 1}
+			}
+		}
+		sheet.Rules = append(sheet.Rules, read.Rules...)
+	}
+
+	return sheet, warns
 }

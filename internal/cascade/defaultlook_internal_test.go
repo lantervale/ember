@@ -9,6 +9,6 @@ import (
 func TestWithoutADefaultLookElementsStartFromNoRule(t *testing.T) {
 	t.Parallel()
 
-	assert.Empty(t, noLook(false, false).Rules)
-	assert.Empty(t, noLook(true, true).Rules)
+	assert.Empty(t, noLook(LookAsked{}).Rules)
+	assert.Empty(t, noLook(LookAsked{Browser: true, OwnFamily: true}).Rules)
 }

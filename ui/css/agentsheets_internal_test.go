@@ -199,7 +199,7 @@ func lookComputed(agent *Sheet, tag dom.Tag) map[string]string {
 // the default look agent, and the styles of that page.
 func underTheLook(agent *Sheet, tag dom.Tag) (*dom.Node, *Transitions) {
 	was := cascade.DefaultLookPlug
-	cascade.DefaultLookPlug = func(_, _ bool) *Sheet { return agent }
+	cascade.DefaultLookPlug = func(cascade.LookAsked) *Sheet { return agent }
 	defer func() { cascade.DefaultLookPlug = was }()
 
 	element := attrs(dom.NewElement(tag), "dir", "rtl", "open", "")
@@ -219,7 +219,7 @@ func writtenLook(t *testing.T, file string) []sameRule {
 
 func lookText(t *testing.T, file string) string {
 	t.Helper()
-	text, err := os.ReadFile(filepath.Join("..", "internal", "agent", "testdata", file))
+	text, err := os.ReadFile(filepath.Join("..", "..", "internal", "agent", "testdata", file))
 	require.NoError(t, err)
 
 	return string(text)
