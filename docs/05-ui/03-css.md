@@ -1165,6 +1165,11 @@ A `url()` in a sheet is read beside the sheet: `css.Stylesheet(fsys, "ui/tool.cs
 
 ```go
 ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
 	ui.FetchImages(web.Images(page)),
 	css.CSS(text, ui.From("https://cdn.example/site/css/main.css")), // url(../img/wall.png) is https://cdn.example/site/img/wall.png
 )
@@ -1180,6 +1185,11 @@ An `@import` brings another sheet's rules in where it stands, as in a browser. A
 
 ```go
 doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
 	ui.BrowserSheets(),
 	css.CSS(`@import url(theme.css) layer(theme) (min-width: 600px); body { margin: 0; }`,
 		ui.From("https://site.example/css/site.css")), // theme.css is https://site.example/css/theme.css

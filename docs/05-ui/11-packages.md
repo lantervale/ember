@@ -43,7 +43,7 @@ Rulings of 23 December (ember#867), the names kept as they are:
 | `ease` | the easing curves, `ease.CubicBezier` among them, which `ui/css` no longer holds |
 | `tools/rewrite` | the tool that makes the plan's mechanical changes, a name renamed everywhere with its imports ([the rewrite tool](../design/rewrite-tool.md)) |
 
-A program that draws an interface imports `ui`, which no longer imports the language: it links the CSS parser only if it imports `css`, or `ui/kit`, whose last 126 rules are still written as text. `ui/kit` is used by the examples, the tile editor and the game. `light`, the browser, imports `css`, and `ui/css` itself for inspection.
+A program that draws an interface imports `ui`, which no longer imports the language: it links the CSS parser only if it imports `css`, or `ui/kit`, whose last 126 rules are still written as text. `ui/kit` is used by the examples, the tile editor and the game. `light`, the browser, imports `css`.
 
 ## Planned
 

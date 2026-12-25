@@ -330,9 +330,9 @@ A method goes with its type and is not listed. The game uses none.
 
 | Name | Goes to | Named by |
 |---|---|---|
-| `Agent` | `css` | `css`, `light/internal/devtools/inspector` |
-| `Author` | `css` | `css`, `light/internal/devtools/inspector` |
-| `Browser` | `css` | `css`, `light/internal/dom` |
+| `Agent` | `css` | `css` |
+| `Author` | `css` | `css` |
+| `Browser` | `css` | `css` |
 | `Declaration` | `ui/style` | `css` |
 | `Declared` | `css` | `css` |
 | `DeclaredLonghands` | `css` | `css` |
@@ -340,22 +340,22 @@ A method goes with its type and is not listed. The game uses none.
 | `Decode` | `css` | `ui/internal/reftest` |
 | `Defining` | `css` | `css` |
 | `FontFamily` | `css` | `css` |
-| `Hint` | `css` | `css`, `light/internal/devtools/inspector` |
-| `Inline` | `css` | `css`, `light/internal/devtools/inspector` |
+| `Hint` | `css` | `css` |
+| `Inline` | `css` | `css` |
 | `Inspect` | `css` | `css` |
 | `Longhand` | `css` | `css` |
 | `LonghandsOf` | `css` | `css` |
-| `Match` | `css` | `css`, `light/internal/devtools/inspector` |
+| `Match` | `css` | `css` |
 | `MatchedDeclaration` | `css` | `css` |
 | `Media` | `css` | `css`, `ui/internal/chrome` |
 | `MediaQueries` | `css` | `css` |
 | `Origin` | `css` | `css` |
 | `OwnText` | `css` | `ui/export` |
-| `Parse` | `css` | `css`, `light/internal/dom`, `ui/internal/sheettest` |
-| `ParseInline` | `css` | `css`, `light/internal/dom`, `ui/kit` |
+| `Parse` | `css` | `css`, `ui/internal/sheettest` |
+| `ParseInline` | `css` | `css`, `ui/kit` |
 | `ParseMediaQueries` | `css` | `css` |
 | `ParseOption` | `css` | `css` |
-| `ParseSelectors` | `css` | `css`, `light/internal/dom` |
+| `ParseSelectors` | `css` | `css` |
 | `ParseSizes` | `css` | `css` |
 | `Property` | `css` | `css` |
 | `PropertyDefinition` | `ui/style` | `css` |
@@ -364,7 +364,7 @@ A method goes with its type and is not listed. The game uses none.
 | `RulesText` | `css` | `ui/export` |
 | `ScriptKeyframe` | `css` | `css` |
 | `ScriptTiming` | `css` | `css` |
-| `Selector` | `ui/selector` | `css`, `light/internal/dom` |
+| `Selector` | `ui/selector` | `css` |
 | `Sheet` | `ui/style` | `css` |
 | `SheetText` | `css` | `ui/export` |
 | `ShorthandOf` | `css` | `css` |
