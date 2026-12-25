@@ -39,15 +39,15 @@ The build of `Custom`, `Var` and `Set` (ember#1250) measured the rest, on 1,000 
 
 | | Allocations | Bytes |
 |---|---|---|
-| A new value each frame on their root, in pixels | 6,739 | 4,805,762 |
-| In `em` | 6,796 | 4,804,115 |
-| As `var()` in text | 6,691 | 4,787,083 |
+| A new value each frame on their root, in pixels | 6,740 | 4,805,762 |
+| In `em` | 6,807 | 4,811,211 |
+| As `var()` in text | 6,692 | 4,787,133 |
 | The same value again | 8 | 2,162 |
-| First layout, each panel setting it in pixels | 6,974 | 5,005,374 |
-| In `em` | 7,058 | 5,023,214 |
-| Set by a sheet, read in Go | 7,059 | 5,015,806 |
-| Set and read in text | 6,905 | 4,996,791 |
-| A page already laid out learning a variable from an element | 2,522 | 461,431 |
+| First layout, each panel setting it in pixels | 6,966 | 5,003,319 |
+| In `em` | 7,050 | 5,021,159 |
+| Set by a sheet, read in Go | 7,051 | 5,013,718 |
+| Set and read in text | 6,994 | 5,013,341 |
+| A page already laid out learning a variable from an element | 2,523 | 461,490 |
 
 A variable no rule names, only an element, has the page styled again whole, once. `style.VarInto` is still to measure, by the pull request that builds it.
 

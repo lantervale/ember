@@ -13,14 +13,15 @@ import (
 // panelsRead is a page of 1,000 lines in 100 panels, each line reading gap, or the
 // text var() of it.
 func panelsRead(gap *style.Variable[style.Size], text bool) *variablePage {
-	read := sheetOf(style.Rule(selector.Class("line"), style.Width(style.Var(gap))))
+	given := []style.Ruleset{style.Rule(selector.Class("panel"), style.FontSize(style.Px(20)))}
+	sheet := ""
 	if text {
-		read = css.CSS(".line { width: var(--gap) }")
+		sheet = ".line { width: var(--gap) }"
+	} else {
+		given = append(given, style.Rule(selector.Class("line"), style.Width(style.Var(gap))))
 	}
-	p := newVariablePage(
-		sheetOf(style.Rule(selector.Class("panel"), style.FontSize(style.Px(20)))),
-		read,
-	)
+
+	p := newVariablePage(sheetOf(given...), css.CSS(sheet))
 	for range 100 {
 		panel := ui.Div(ui.Class("panel"))
 		for range 10 {
@@ -91,10 +92,10 @@ func BenchmarkAPageWhosePanelsSetAVariable(b *testing.B) {
 			}
 		},
 		"text": func(*style.Variable[style.Size]) []ui.DocumentOption {
-			return []ui.DocumentOption{css.CSS(".panel { --gap: 10px } .line { width: var(--gap) }")}
+			return []ui.DocumentOption{sheetOf(), css.CSS(".panel { --gap: 10px } .line { width: var(--gap) }")}
 		},
 		"text, @property": func(*style.Variable[style.Size]) []ui.DocumentOption {
-			return []ui.DocumentOption{css.CSS(`@property --gap { syntax: "<length>"; inherits: true; initial-value: 1px }
+			return []ui.DocumentOption{sheetOf(), css.CSS(`@property --gap { syntax: "<length>"; inherits: true; initial-value: 1px }
 .panel { --gap: 10px } .line { width: var(--gap) }`)}
 		},
 	} {
