@@ -563,6 +563,9 @@ func (b *builder) textPath(props map[string]string, st *style) *textPath {
 	if len(tp.pts) < 2 {
 		return nil
 	}
+	if onRightSide(props) {
+		tp.reverse()
+	}
 	tp.end = tp.pts[len(tp.pts)-1]
 	if v, ok := props["startOffset"]; ok {
 		total := tp.dist[len(tp.dist)-1]

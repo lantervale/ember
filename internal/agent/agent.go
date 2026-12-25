@@ -1,9 +1,12 @@
 // Package agent is the user-agent sheet written in Go: what every element looks
-// like before a program's own sheets (ember#957).
+// like before a program's own sheets (ember#957). It is html's (decision 0305), and
+// stands here for the tests inside ui, which html imports. It is written with
+// ui/style as a program's rules are, so the engine does not import it.
 package agent
 
 import (
-	"github.com/lantervale/ember/internal/conditions"
+	"sync"
+
 	"github.com/lantervale/ember/internal/rules"
 )
 
@@ -79,40 +82,90 @@ func browserGroups() []group {
 	}
 }
 
-// Part is a run of rules of the default look that hold in Media, nil for any.
-type Part struct {
-	Media *conditions.List
-	Rules []rules.Rule
-}
-
 // RootFamily is the font every page is written in, for a Document that has none of
 // its own.
-func RootFamily() []Part { return parts(rootFamily()) }
+func RootFamily() []rules.Run { return runs(rootFamily()) }
 
-// Default is what every Document starts from.
-func Default() []Part { return partsOf(groups()) }
+// Default is what a Document given no default set starts from.
+func Default() []rules.Run { return runsOf(groups()) }
 
 // BrowserDefault is what follows Default for a Document whose sheets are read as a
 // browser's.
-func BrowserDefault() []Part { return partsOf(browserGroups()) }
+func BrowserDefault() []rules.Run { return runsOf(browserGroups()) }
 
-func partsOf(all []group) []Part {
+// Own are the rules of the boxes ui makes itself, which every Document has. They stand
+// before the sets a program gives, so a set wins at the same weight: [popover] over a
+// drag's box, had ui ever made that box a popover.
+func Own() []rules.Run { return runsFor(forUI) }
+
+// Defaults is html's set of what the standard says elements look like.
+//
+//nolint:gochecknoglobals // made once, shared by every Document that takes it
+var Defaults = sync.OnceValue(func() rules.Stylesheet {
+	return rules.NewSet(rules.Set{
+		Name:   sheetName,
+		Runs:   runsFor(forHTML),
+		Family: RootFamily(),
+		Hints:  Hints(),
+	})
+})
+
+// Controls is html's set of the look of the bare controls. It carries what a browser
+// alone adds, which a program can't write with ui/style yet (decision 0305).
+//
+//nolint:gochecknoglobals // made once, shared by every Document that takes it
+var Controls = sync.OnceValue(func() rules.Stylesheet {
+	return rules.NewSet(rules.Set{
+		Name:     sheetName,
+		Runs:     runsFor(forControls),
+		Browsers: BrowserDefault(),
+	})
+})
+
+// Base is ember's choices for a game's screen: what the tests that can't import the
+// kit read of its base rules.
+//
+//nolint:gochecknoglobals // made once, shared by every Document that takes it
+var Base = sync.OnceValue(func() rules.Stylesheet {
+	return rules.NewSet(rules.Set{
+		Name: sheetName,
+		Runs: runsFor(forGames),
+	})
+})
+
+// sheetName is the name the look's rules are found under, as a page's devtools show
+// them.
+const sheetName = "user-agent.css"
+
+// runsFor are the rules of one home, in the order of groups.
+func runsFor(wanted home) []rules.Run {
+	var chosen []group
+	for _, g := range groups() {
+		if g.home == wanted {
+			chosen = append(chosen, g)
+		}
+	}
+
+	return runsOf(chosen)
+}
+
+func runsOf(all []group) []rules.Run {
 	var together []rule
 	for _, g := range all {
 		together = append(together, g.rules...)
 	}
 
-	return parts(together)
+	return runs(together)
 }
 
-// parts are given in their order, those of one medium that follow each other in one
-// part.
-func parts(given []rule) []Part {
-	var all []Part
+// runs are given in their order, those of one medium that follow each other in one
+// run.
+func runs(given []rule) []rules.Run {
+	var all []rules.Run
 	for _, r := range given {
 		last := len(all) - 1
 		if last < 0 || all[last].Media != r.media {
-			all = append(all, Part{Media: r.media})
+			all = append(all, rules.Run{Media: r.media})
 			last++
 		}
 		all[last].Rules = append(all[last].Rules, r.Ruleset)

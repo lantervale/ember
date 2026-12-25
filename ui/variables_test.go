@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -46,7 +47,7 @@ func (p *variablePage) computed(n *ui.Node, name string) string {
 }
 
 func sheetOf(given ...style.Ruleset) ui.DocumentOption {
-	return ui.Defaults(style.Sheet("test", given...))
+	return ui.Defaults(html.Defaults(), style.Sheet("test", given...))
 }
 
 func outer() selector.Selector { return selector.Class("outer") }

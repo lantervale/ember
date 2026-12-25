@@ -5,10 +5,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/agent"
 	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
-	"github.com/lantervale/ember/ui/internal/agent"
 	"github.com/lantervale/ember/ui/internal/defaultlook"
 )
 
@@ -29,7 +30,10 @@ func TestADocumentStartsFromTheLookItAsksFor(t *testing.T) {
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			look := cascade.DefaultLookPlug(tt.browser, tt.ownFamily)
+			look := cascade.DefaultLookPlug(cascade.LookAsked{
+				Browser:   tt.browser,
+				OwnFamily: tt.ownFamily,
+			})
 
 			assert.Len(t, look.Rules, tt.rules)
 			assert.NotEmpty(t, look.Hints)
@@ -38,10 +42,10 @@ func TestADocumentStartsFromTheLookItAsksFor(t *testing.T) {
 	}
 }
 
-func rulesIn(parts []agent.Part) int {
+func rulesIn(runs []rules.Run) int {
 	count := 0
-	for _, part := range parts {
-		count += len(part.Rules)
+	for _, run := range runs {
+		count += len(run.Rules)
 	}
 
 	return count

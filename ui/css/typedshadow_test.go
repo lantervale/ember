@@ -31,6 +31,20 @@ func TestAShadowWrittenInGoSaysWhatItsTextDoes(t *testing.T) {
 	})
 }
 
+func TestAColourWrittenInGoKeepsEveryDigitOfItsAlpha(t *testing.T) {
+	t.Parallel()
+	seenThrough := style.Hex("#ff000080")
+	glow := style.Shadow{Blur: style.Px(4), Color: seenThrough}
+
+	saysAsWritten(t, map[string]style.Declaration{
+		"color: rgba(255, 0, 0, 0.5019607843137255)":                  style.Color(seenThrough),
+		"background-color: rgba(255, 0, 0, 0.5019607843137255)":       style.BackgroundColor(seenThrough),
+		"background-color: rgba(255, 0, 0, 0.12345)":                  style.BackgroundColor(style.RGBA(255, 0, 0, 0.12345)),
+		"background-color: rgba(255, 0, 0, 0.5)":                      style.BackgroundColor(style.RGBA(255, 0, 0, 0.5)),
+		"box-shadow: rgba(255, 0, 0, 0.5019607843137255) 0px 0px 4px": style.BoxShadow(glow),
+	})
+}
+
 func TestASheetDropsAShadowItsPropertyDoesNotTake(t *testing.T) {
 	t.Parallel()
 	dark := style.RGB(0, 0, 0)

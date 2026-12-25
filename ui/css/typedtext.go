@@ -2,6 +2,7 @@
 package css
 
 import (
+	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -268,13 +269,16 @@ func namedColourText(name string, c values.Colour) string {
 	return plainColourText(c)
 }
 
-// plainColourText is c in rgb() when that says it whole, else in the function
-// of its space with every digit.
+// plainColourText is c in rgb() when that says it whole, its alpha with every
+// digit if it takes them, else in the function of its space with every digit.
 func plainColourText(c values.Colour) string {
-	short := rgbText(c.SRGB())
-	read, err := colourParser{}.read(componentsOf(short)[0])
-	if err == nil && read == c {
-		return short
+	encoded := c.SRGB()
+
+	for _, text := range []string{rgbText(encoded), exactAlphaText(encoded)} {
+		read, err := colourParser{}.read(componentsOf(text)[0])
+		if err == nil && read == c {
+			return text
+		}
 	}
 
 	parts := make([]string, 0, 6)
@@ -295,6 +299,18 @@ func plainColourText(c values.Colour) string {
 	}
 
 	return fn + "(" + strings.Join(parts, " ") + ")"
+}
+
+// exactAlphaText is rgbText with every digit of the alpha: that of #ff000080 is
+// 128/255, which three digits do not say.
+func exactAlphaText(c Color) string {
+	return fmt.Sprintf(
+		"rgba(%d, %d, %d, %s)",
+		eightBit(c.R),
+		eightBit(c.G),
+		eightBit(c.B),
+		exactNumber(c.A),
+	)
 }
 
 // exactChannel is a colour's channel v with every digit, none when missing.
