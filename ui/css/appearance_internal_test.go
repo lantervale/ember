@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/selectors"
@@ -14,7 +15,7 @@ func input(typ, class, inline string) *dom.Node {
 	n := el(dom.Input, "", strings.Fields(class)...)
 	n.SetAttr("type", typ)
 	if inline != "" {
-		n.SetStyle(inline)
+		n.SetAttr("style", inline)
 	}
 	return n
 }
@@ -29,7 +30,7 @@ func TestAppearanceNoneTakesAControlsOwnLookOff(t *testing.T) {
 	sized := input("checkbox", "", "appearance: none; width: 20px")
 	compat := input("checkbox", "", "appearance: checkbox")
 	div := el(dom.Div, "", "")
-	Compute(page(box, bare, checked, sized, compat, div),
+	cascade.Compute(page(box, bare, checked, sized, compat, div),
 		[]*Sheet{sheet(t, `.bare { appearance: none; }`)})
 
 	if c := styleOf(box); c.Appearance != computed.AppearanceAuto || c.Size.Width != computed.Px(13) || c.Border.Top != 1 {
@@ -60,7 +61,7 @@ func TestAppearanceNoneTakesAFieldsOwnLookOff(t *testing.T) {
 	field, flat := input("text", "", ""), input("text", "bare", "")
 	sel, plain := el(dom.Select, "", ""), el(dom.Select, "", "bare")
 	btn, flatBtn := el(dom.Button, "", ""), el(dom.Button, "", "bare")
-	Compute(page(field, flat, sel, plain, btn, flatBtn), []*Sheet{sheet(t, `.bare { appearance: none; }`)})
+	cascade.Compute(page(field, flat, sel, plain, btn, flatBtn), []*Sheet{sheet(t, `.bare { appearance: none; }`)})
 	if c := styleOf(field); c.Border.Top != 1 || c.Radius.TopLeft.Width != computed.Px(2) {
 		t.Errorf("a field: border %v, radius %v", c.Border.Top, c.Radius.TopLeft.Width)
 	}
@@ -107,7 +108,7 @@ func TestTheControlsPartsAreStyledAsChromes(t *testing.T) {
 	prog, meter := el(dom.Progress, "", ""), el(dom.Meter, "", "")
 	plain, short, tall := input("range", "none", ""), input("range", "none four", ""), input("range", "none thumb", "")
 	own := input("range", "thumb", "")
-	Compute(page(prog, meter, plain, short, tall, own), []*Sheet{sheet(t, `.none { appearance: none; }
+	cascade.Compute(page(prog, meter, plain, short, tall, own), []*Sheet{sheet(t, `.none { appearance: none; }
 progress { color: #123; }
 .four::-webkit-slider-runnable-track { height: 4px; margin: 2px 0; }
 .thumb::-webkit-slider-thumb { appearance: none; height: 20px; border: 2px solid; }
@@ -155,7 +156,7 @@ func TestAControlsPartsTakeTheirHoverAndActive(t *testing.T) {
 	pressed.SetState(dom.PartHover|dom.PartActive, true)
 	bar := el(dom.Progress, "", "")
 	bar.SetState(dom.PartHover, true)
-	Compute(page(rest, over, pressed, bar), []*Sheet{sheet(t, `.none { appearance: none; }
+	cascade.Compute(page(rest, over, pressed, bar), []*Sheet{sheet(t, `.none { appearance: none; }
 ::-webkit-slider-container { background-color: #100; }
 ::-webkit-slider-container:hover { background-color: #200; }
 ::-webkit-slider-runnable-track:hover { background-color: #300; }
@@ -192,7 +193,7 @@ func TestARangesContainerAndVerticalLinesSizeIt(t *testing.T) {
 	padded, upright := input("range", "none pad", ""), input("range", "none up", "")
 	own := input("range", "up", "")
 	sv := input("range", "", "appearance: slider-vertical")
-	Compute(page(padded, upright, own, sv), []*Sheet{sheet(t, `.none { appearance: none; }
+	cascade.Compute(page(padded, upright, own, sv), []*Sheet{sheet(t, `.none { appearance: none; }
 .pad::-webkit-slider-container { padding: 3px; border: 1px solid; }
 .pad::-webkit-slider-runnable-track { height: 8px; }
 .up { writing-mode: vertical-lr; }

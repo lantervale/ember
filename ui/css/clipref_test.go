@@ -3,6 +3,7 @@ package css //nolint:testpackage // reads the computed style
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -10,10 +11,10 @@ import (
 func clippedBy(t *testing.T, clip, markup string) computed.ClipPath {
 	t.Helper()
 	d := el(dom.Div, "d")
-	d.SetStyle("clip-path: " + clip)
+	d.SetAttr("style", "clip-path: "+clip)
 	svg := el(dom.Svg, "s")
 	svg.SetMarkup(markup)
-	Compute(page(d, svg), nil)
+	cascade.Compute(page(d, svg), nil)
 	return styleOf(d).ClipPath
 }
 

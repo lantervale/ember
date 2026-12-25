@@ -557,7 +557,9 @@ func (r *restyler) inlineOf(n *dom.Node) []rules.Declaration {
 		}
 	}
 	for _, w := range warns {
-		w.File = describe(n) + " style"
+		if w.File == "" {
+			w.File = describe(n) + " style"
+		}
 		r.warns = append(r.warns, w)
 	}
 	return decls

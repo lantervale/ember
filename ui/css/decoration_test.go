@@ -3,10 +3,12 @@ package css //nolint:testpackage // tests the unexported expansion and reads com
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/dom"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestTextDecorationParses(t *testing.T) {
@@ -101,7 +103,7 @@ func TestTextDecorationExpands(t *testing.T) {
 func decorated(t *testing.T, src string, kids ...*dom.Node) *dom.Node {
 	t.Helper()
 	root := page(with(el(dom.Div, "box"), kids...))
-	Compute(root, []*Sheet{sheet(t, src)})
+	cascade.Compute(root, []*Sheet{sheet(t, src)})
 	return root
 }
 
@@ -224,7 +226,7 @@ func TestADecorationThatChangesRestylesDescendantsWithoutLayout(t *testing.T) {
 	}
 	root.Walk(clean)
 	box.AddClass("on")
-	Compute(root, []*Sheet{sheet(t, ".on { text-decoration: underline; }")})
+	cascade.Compute(root, []*Sheet{sheet(t, ".on { text-decoration: underline; }")})
 	assert.Len(t, styleOf(sp).Decorations, 1, "the span is restyled though nothing it inherits changed")
 	assert.Zero(t, dom.Data(box).Dirty&dom.DirtyLayout, "a decoration moves nothing")
 	assert.Zero(t, dom.Data(sp).Dirty&dom.DirtyLayout)

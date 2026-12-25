@@ -123,7 +123,7 @@ func shapesDoc(css string, files map[string][]byte, opts ...DocumentOption) *Doc
 	for name, data := range files {
 		fsys[name] = &fstest.MapFile{Data: data}
 	}
-	return NewDocument(append([]DocumentOption{Stylesheet(fsys, "page.css")}, opts...)...)
+	return NewDocument(append([]DocumentOption{sheetFile(fsys, "page.css")}, opts...)...)
 }
 
 // shown runs d in a window of 400×300 points and returns how to run more
@@ -189,7 +189,7 @@ func TestWhatAVectorPictureAsksForIsWhatLayoutAndPaintSizeItBy(t *testing.T) {
 	assert.Equal(t, geom.V2(300, 150), size)
 
 	both, shape, none := Img(Attr("src", "both.shapes")), Img(Attr("src", "shape.shapes")), Img(Attr("src", "none.shapes"))
-	d.Body().Append(Div(Style("width: 200px"), both, shape, none))
+	d.Body().Append(Div(styleText("width: 200px"), both, shape, none))
 	d.Layout(geom.V2(400, 600))
 	assert.Equal(t, geom.V2(40, 20), geom.V2(both.Box().W, both.Box().H))
 	assert.Equal(t, geom.V2(200, 100), geom.V2(shape.Box().W, shape.Box().H), "proportions alone: its block's width")
@@ -200,7 +200,7 @@ func TestAVectorPictureIsDrawnAtTheSizeItShowsTimesThePixelRatio(t *testing.T) {
 	icon := shapesFile("w=40 h=20 r=2")
 	d := shapesDoc(`div { width: 100px; height: 60px; background: url(bg.shapes) no-repeat; background-size: 50px auto; }`,
 		map[string][]byte{"icon.shapes": icon, "bg.shapes": shapesFile("r=2")}, Zoom(2))
-	d.Body().Append(Img(Attr("src", "icon.shapes"), Style("width: 30px")), Div())
+	d.Body().Append(Img(Attr("src", "icon.shapes"), styleText("width: 30px")), Div())
 	shown(d)
 	assert.Equal(t, [][2]int{{60, 30}}, readShapes(icon).sizes(), "30×15 points, each two pixels")
 	assert.InDelta(t, 2, readShapes(icon).scale, 1e-9)
@@ -211,7 +211,7 @@ func TestAVectorPictureIsDrawnAtTheSizeItShowsTimesThePixelRatio(t *testing.T) {
 func TestAVectorPictureIsDrawnAgainWhenItsSizeChangesAndOnceItSettles(t *testing.T) {
 	icon := shapesFile("w=40 h=20 r=2 most=4096")
 	d := shapesDoc("", map[string][]byte{"icon.shapes": icon})
-	img := Img(Attr("src", "icon.shapes"), Style("width: 80px"))
+	img := Img(Attr("src", "icon.shapes"), styleText("width: 80px"))
 	d.Body().Append(img)
 	frames := shown(d)
 	pic := readShapes(icon)
@@ -287,7 +287,7 @@ func TestAVectorPicturePastTheLargestTextureIsDrawnSmallerAndStretched(t *testin
 
 	small := shapesFile("w=10 h=10 r=1 most=64")
 	d := shapesDoc("", map[string][]byte{"small.shapes": small})
-	d.Body().Append(Img(Attr("src", "small.shapes"), Style("width: 200px; height: 200px")))
+	d.Body().Append(Img(Attr("src", "small.shapes"), styleText("width: 200px; height: 200px")))
 	shown(d)
 	assert.Equal(t, [][2]int{{200, 200}}, readShapes(small).sizes())
 	v := d.vectors["small.shapes"]
@@ -298,7 +298,7 @@ func TestAVectorPicturePastTheLargestTextureIsDrawnSmallerAndStretched(t *testin
 
 func TestAVectorPictureThatCannotBeReadOrDrawnIsABrokenImageWithAWarning(t *testing.T) {
 	d := shapesDoc("", map[string][]byte{"bad.shapes": shapesFile("nonsense"), "blank.shapes": shapesFile("blank")})
-	bad, blank := Img(Attr("src", "bad.shapes")), Img(Attr("src", "blank.shapes"), Style("width: 20px; height: 20px"))
+	bad, blank := Img(Attr("src", "bad.shapes")), Img(Attr("src", "blank.shapes"), styleText("width: 20px; height: 20px"))
 	d.Body().Append(bad, blank)
 	frames := shown(d)
 	assert.Nil(t, d.vector("bad.shapes"))

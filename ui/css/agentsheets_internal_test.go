@@ -197,14 +197,14 @@ func lookComputed(agent *Sheet, tag dom.Tag) map[string]string {
 
 // underTheLook is an element of the tag, open and right to left, in a page styled by
 // the default look agent, and the styles of that page.
-func underTheLook(agent *Sheet, tag dom.Tag) (*dom.Node, *Transitions) {
+func underTheLook(agent *Sheet, tag dom.Tag) (*dom.Node, *cascade.Transitions) {
 	was := cascade.DefaultLookPlug
 	cascade.DefaultLookPlug = func(cascade.LookAsked) *Sheet { return agent }
 	defer func() { cascade.DefaultLookPlug = was }()
 
 	element := attrs(dom.NewElement(tag), "dir", "rtl", "open", "")
 	root := page(element)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.BrowserSheets()
 	tr.Compute(root, nil)
 

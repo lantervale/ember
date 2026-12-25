@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
@@ -88,7 +89,7 @@ func askingStyle(t *testing.T, declared string, tokens bool) *computed.Computed 
 	outer := el(dom.Div, "outer")
 	outer.Append(el(dom.Div, "first"), inner)
 
-	transitions := NewTransitions()
+	transitions := cascade.NewTransitions()
 	transitions.SetMedia(Media{Width: 400, Height: 300})
 	transitions.Compute(page(outer), []*rules.Sheet{sheet})
 
@@ -106,7 +107,7 @@ func TestAValueThatAsksTheElementIsItsOwn(t *testing.T) {
 	small, large := el(dom.P, "small"), el(dom.P, "large")
 	outer := el(dom.Div, "outer")
 	outer.Append(small, large)
-	NewTransitions().Compute(page(outer), []*rules.Sheet{sheet})
+	cascade.NewTransitions().Compute(page(outer), []*rules.Sheet{sheet})
 
 	assert.InDelta(t, 1, styleOf(small).Size.Width.Px, 1e-6)
 	assert.InDelta(t, 2, styleOf(large).Size.Width.Px, 1e-6)

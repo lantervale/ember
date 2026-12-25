@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -12,8 +13,8 @@ import (
 func viewBoxOf(t *testing.T, src string) computed.ObjectViewBox {
 	t.Helper()
 	d := el(dom.Img, "d")
-	d.SetStyle("object-view-box: " + src)
-	Compute(page(d), nil)
+	d.SetAttr("style", "object-view-box: "+src)
+	cascade.Compute(page(d), nil)
 	return styleOf(d).ObjectViewBox
 }
 
@@ -54,8 +55,8 @@ func TestAnObjectViewBoxIsWrittenAsChromeWritesIt(t *testing.T) {
 		{"xywh(1px 10% 100px 50%)", "xywh(1px 10% 100px 50%)"},
 	} {
 		d := el(dom.Img, "d")
-		d.SetStyle("object-view-box: " + c.src)
-		Compute(page(d), nil)
+		d.SetAttr("style", "object-view-box: "+c.src)
+		cascade.Compute(page(d), nil)
 		assert.Equal(t, c.want, viewBoxText(styleOf(d)), c.src)
 	}
 }
@@ -63,14 +64,14 @@ func TestAnObjectViewBoxIsWrittenAsChromeWritesIt(t *testing.T) {
 func TestChangingObjectViewBoxLaysThePictureOutAgain(t *testing.T) {
 	img := el(dom.Img, "i")
 	root := page(img)
-	Compute(root, nil)
+	cascade.Compute(root, nil)
 	root.Walk(func(n *dom.Node) bool {
 		dom.Data(n).Dirty = 0
 		return true
 	})
 
-	img.SetStyle("object-view-box: inset(10%)")
-	Compute(root, nil)
+	img.SetAttr("style", "object-view-box: inset(10%)")
+	cascade.Compute(root, nil)
 
 	assert.NotZero(t, dom.Data(img).Dirty&dom.DirtyLayout, "the view box is the picture's natural size")
 }

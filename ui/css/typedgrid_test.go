@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
@@ -104,7 +105,7 @@ func assertKeptAsWritten(t *testing.T, text string, declaration style.Declaratio
 	t.Helper()
 	written, _ := css.ParseInline(text)
 
-	sheet, warns := css.SheetOf("sheet", style.Rule(selector.Any(), declaration))
+	sheet, warns := cascade.SheetOf("sheet", style.Rule(selector.Any(), declaration))
 
 	kept := sheet.Rules[0].Declarations()
 	assert.Len(t, kept, len(written), "as its text")
@@ -117,7 +118,7 @@ func TestAnItemAcrossItsGridIsTheOneOfItsText(t *testing.T) {
 	require.Empty(t, warns)
 	across := style.GridColumn(style.Line(1), style.Line(-1))
 
-	item, warns := css.SheetOf("item", style.Rule(selector.Class("item"), across))
+	item, warns := cascade.SheetOf("item", style.Rule(selector.Class("item"), across))
 
 	require.Empty(t, warns)
 	assert.Equal(t, boxUnder(t, written), boxUnder(t, item))

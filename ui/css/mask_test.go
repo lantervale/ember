@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -179,7 +180,7 @@ func computedOf(t *testing.T, decls string) *computed.Computed {
 	sh, warns := Parse("b.css", "#d { "+decls+" }", Browser())
 	require.Empty(t, warns)
 	d := el(dom.Div, "d")
-	Compute(page(d), []*Sheet{sh})
+	cascade.Compute(page(d), []*Sheet{sh})
 	return styleOf(d)
 }
 

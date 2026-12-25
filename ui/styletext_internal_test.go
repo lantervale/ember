@@ -54,7 +54,7 @@ func TestWithoutTheLanguageACopyWritesNoStyle(t *testing.T) {
 	copied := func() string {
 		hot := Span(Class("hot"), Text("hot"))
 		p := P(Text("plain "), hot, Text(" end"))
-		d := NewDocument(CSS("body { user-select: text } .hot { color: red }"))
+		d := NewDocument(sheetText("body { user-select: text } .hot { color: red }"))
 		d.Body().Append(p)
 		d.Layout(geom.V2(400, 300))
 		d.Select(Position{Node: p.Children()[0], Offset: 2}, Position{Node: hot.Children()[0], Offset: 2})

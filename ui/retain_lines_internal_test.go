@@ -13,7 +13,7 @@ import (
 func TestAMinContentBoxBreaksItsInlineBlocksAtTheirNarrowest(t *testing.T) {
 	css := `.fit { width: min-content; font-size: 14px; } .chip { display: inline-block; }
 		.one { white-space: nowrap; font-size: 14px; }`
-	d := NewDocument(Stylesheet(fstest.MapFS{"a.css": {Data: []byte(css)}}, "a.css"))
+	d := NewDocument(sheetFile(fstest.MapFS{"a.css": {Data: []byte(css)}}, "a.css"))
 	fit := Div(Class("fit"), Span(Class("chip"), Text("bbbb cccc")))
 	whole := Span(Class("one"), Text("bbbb cccc"))
 	d.Body().Append(fit, Div(whole))
@@ -30,7 +30,7 @@ func BenchmarkAStatusLineChange(b *testing.B) {
 	css := `.hud { position: absolute; left: 16px; top: 12px; display: flex; flex-direction: column;
 		align-items: flex-start; gap: 6px; }
 .s { font-size: 15px; white-space: pre; } .x { width: 240px; height: 8px; } .d { height: 20px; }`
-	d := NewDocument(Stylesheet(fstest.MapFS{"a.css": {Data: []byte(css)}}, "a.css"))
+	d := NewDocument(sheetFile(fstest.MapFS{"a.css": {Data: []byte(css)}}, "a.css"))
 	status := Span(Class("s"), Text("Area 1 · 0:00 · 0 kills"))
 	d.Body().Append(Div(Class("hud"), status, Progress(Class("x")),
 		Span(Class("s"), Text("Bow 1 · — · — · —   No torch")), Canvas(func(*twod.Canvas) {}, Class("d"))))

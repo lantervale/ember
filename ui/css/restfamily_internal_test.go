@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/values"
@@ -17,26 +18,30 @@ func TestTheLastEntriesAreReadThenResolved(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, values.ContainerType{Kind: computed.ContainerInlineSize, ScrollState: true}, ct)
 
-	sized := resolvedOn(t, Element{}, "font-size: 10px; contain-intrinsic-width: auto 2em; contain-intrinsic-height: none")
+	sized := resolvedOn(
+		t,
+		cascade.Element{},
+		"font-size: 10px; contain-intrinsic-width: auto 2em; contain-intrinsic-height: none",
+	)
 	assert.Equal(t, computed.IntrinsicSize{Auto: true, Fixed: true, Px: 20}, sized.ContainIntrinsic.Width)
 	assert.Equal(t, computed.IntrinsicSize{}, sized.ContainIntrinsic.Height)
 
-	boxed := resolvedOn(t, Element{}, "font-size: 10px; overflow-clip-margin: content-box 1em")
+	boxed := resolvedOn(t, cascade.Element{}, "font-size: 10px; overflow-clip-margin: content-box 1em")
 	assert.Equal(t, computed.ClipMargin{Box: computed.ClipFromContent, Px: 10}, boxed.ClipMargin)
-	assert.Equal(t, computed.ClipMargin{Px: 5}, resolvedOn(t, Element{}, "overflow-clip-margin: 5px").ClipMargin)
+	assert.Equal(t, computed.ClipMargin{Px: 5}, resolvedOn(t, cascade.Element{}, "overflow-clip-margin: 5px").ClipMargin)
 
-	bar := resolvedOn(t, Element{}, "color: #abc; scrollbar-color: currentcolor red")
+	bar := resolvedOn(t, cascade.Element{}, "color: #abc; scrollbar-color: currentcolor red")
 	assert.True(t, bar.ScrollbarColored)
 	assert.Equal(t, hex("#f00"), bar.ScrollbarTrack)
 	assert.Equal(t, color.Color{}, bar.ScrollbarThumb,
 		"a bare currentcolor is the transparent black it was, a gap the missing page keeps")
-	assert.False(t, resolvedOn(t, Element{}, "scrollbar-color: auto").ScrollbarColored)
+	assert.False(t, resolvedOn(t, cascade.Element{}, "scrollbar-color: auto").ScrollbarColored)
 
-	corner := resolvedOn(t, Element{}, "font-size: 10px; transform-origin: bottom 1em 2px")
+	corner := resolvedOn(t, cascade.Element{}, "font-size: 10px; transform-origin: bottom 1em 2px")
 	assert.Equal(t, computed.Px(10), corner.TransformOrigin.Width, "a length before a y edge is the x")
 	assert.Equal(t, percent(100), corner.TransformOrigin.Height)
 	assert.InDelta(t, 2, corner.TransformOriginZ, 1e-6)
-	top := resolvedOn(t, Element{}, "transform-origin: top")
+	top := resolvedOn(t, cascade.Element{}, "transform-origin: top")
 	assert.Equal(t, percent(50), top.TransformOrigin.Width)
 	assert.Equal(t, percent(0), top.TransformOrigin.Height)
 	assert.Zero(t, top.TransformOriginZ)
@@ -47,14 +52,14 @@ func TestTheLastEntriesAreReadThenResolved(t *testing.T) {
 	_, ok = readVisibility(items(componentsOf("shown"))[0])
 	assert.False(t, ok)
 
-	above := resolvedOn(t, Element{}, "z-index: calc(1.5 * 3)")
+	above := resolvedOn(t, cascade.Element{}, "z-index: calc(1.5 * 3)")
 	assert.Equal(t, 5, above.ZIndex, "halves up")
 	assert.False(t, above.ZAuto)
-	assert.True(t, resolvedOn(t, Element{}, "z-index: auto").ZAuto)
+	assert.True(t, resolvedOn(t, cascade.Element{}, "z-index: auto").ZAuto)
 
-	one := resolvedOn(t, Element{}, "font-size: 10px; border-spacing: 1em")
+	one := resolvedOn(t, cascade.Element{}, "font-size: 10px; border-spacing: 1em")
 	assert.Equal(t, [2]float32{10, 10}, one.BorderSpacing, "one length for both")
-	two := resolvedOn(t, Element{}, "font-size: 10px; border-spacing: 2px 0.5em")
+	two := resolvedOn(t, cascade.Element{}, "font-size: 10px; border-spacing: 2px 0.5em")
 	assert.Equal(t, [2]float32{2, 5}, two.BorderSpacing)
 }
 
@@ -84,7 +89,7 @@ contain-intrinsic-width: auto 1em; contain-intrinsic-height: 30px; container-typ
 overflow-clip-margin: content-box 0.5em; scroll-behavior: smooth; scroll-snap-stop: always;
 scrollbar-color: currentcolor rgb(0 0 255); transform-origin: right 25% 1em; visibility: collapse;
 z-index: calc(2 + 2.5); border-spacing: 1em 3px`
-	placed := resolvedOn(t, Element{}, decls)
+	placed := resolvedOn(t, cascade.Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {
@@ -93,7 +98,7 @@ z-index: calc(2 + 2.5); border-spacing: 1em 3px`
 	}
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)
@@ -153,7 +158,7 @@ func TestTheLastFlaggedEntriesInheritWhole(t *testing.T) {
 	outer.SetAttr("id", "o")
 	outer.Append(inner)
 	root := page(outer)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{sheet(t, src)})
 

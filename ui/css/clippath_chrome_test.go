@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
@@ -87,7 +88,7 @@ div { width: 100px; height: 50px; transition: clip-path 1s linear; }
 	for _, c := range []string{"a", "b", "c", "d", "e", "f", "g", "h"} {
 		d.Body().Append(ui.Div(ui.Class(c)))
 	}
-	tr := css.NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(d.HTML(), d.Sheets())
 	script := holdAtStart + `els.forEach(e => getComputedStyle(e).clipPath);
 	document.querySelectorAll("div").forEach(e => e.classList.add("on"));

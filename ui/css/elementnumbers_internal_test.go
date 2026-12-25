@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -15,7 +16,7 @@ func TestANumberOfTheElementIsReadThenResolvedOnIt(t *testing.T) {
 	assert.True(t, ok)
 	assert.Equal(t, typeNumber, value.Type(), "read as a number, with nothing of the element")
 
-	grown := resolvedOn(t, Element{}, "flex-grow: calc(1 + 2)")
+	grown := resolvedOn(t, cascade.Element{}, "flex-grow: calc(1 + 2)")
 	assert.InDelta(t, 3, grown.OwnFlex().Grow, 1e-6, "its math worked out")
 
 	_, ok = one(readNumber)([]Component{{Token: Token{Kind: Ident, Text: "auto"}}})
@@ -69,7 +70,7 @@ func TestPlacingANumberOfTheElementComputesAsReadingDoes(t *testing.T) {
 
 	decls := `flex-grow: calc(1 + 1); flex-shrink: 0.5; -webkit-box-flex: 3; shape-image-threshold: 1.5;
 font-stretch: calc(50% * 3); font-weight: bolder`
-	placed := resolvedOn(t, Element{}, decls)
+	placed := resolvedOn(t, cascade.Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {
@@ -78,7 +79,7 @@ font-stretch: calc(50% * 3); font-weight: bolder`
 	}
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)

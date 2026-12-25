@@ -6,6 +6,7 @@ import (
 	"testing"
 	"unsafe"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/testpages"
@@ -55,7 +56,7 @@ const varsEntryBytes = 40
 // reads what the tree keeps.
 func measureRetained(tb testing.TB, root *dom.Node, sheets []*Sheet) retainedMeasure {
 	tb.Helper()
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.BrowserSheets()
 	tr.ScrollingViewport()
 	tr.SetMedia(Media{Width: 1280, Height: 800, Resolution: 1})
@@ -63,7 +64,7 @@ func measureRetained(tb testing.TB, root *dom.Node, sheets []*Sheet) retainedMea
 
 	m := retainedMeasure{holders: map[*computed.Computed]int{}, initialGroup: map[string]int{},
 		varsMaps: map[uintptr]int{}}
-	first := Resolve(Element{})
+	first := cascade.Resolve(cascade.Element{})
 	root.Walk(func(n *dom.Node) bool {
 		if n.IsText() {
 			return true

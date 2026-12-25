@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -132,7 +133,7 @@ func TestARandomIsSharedAsItsKeySays(t *testing.T) {
   scale: random(property-index-scoped, 1, 300000) random(property-index-scoped, 1, 300000);
 }`)
 	a, b := el(dom.Div, ""), el(dom.Div, "")
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(page(a, b), []*Sheet{s})
 	of := func(n *dom.Node, prop string) string {
 		v, ok := Inspect(tr.Element(n)).ComputedValue(prop)
@@ -244,7 +245,7 @@ div { scale: attr(data-a type(<number>)) random(property-index-scoped, 1, 300000
   --a: random(ua-early-scale-1, 1, 300000); --b: random(ua-scale-2, 1, 300000); }`)
 	a := el(dom.Div, "")
 	a.SetAttr("data-a", "random(property-index-scoped, 1, 300000)")
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(page(a), []*Sheet{s})
 	scale, _ := Inspect(tr.Element(a)).ComputedValue("scale")
 	early, _ := Inspect(tr.Element(a)).ComputedValue("--a")

@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/selector"
@@ -37,7 +38,7 @@ func saysAsWritten(t *testing.T, typed map[string]style.Declaration) {
 			require.NoError(t, err)
 			assert.Equal(t, "* { "+text+"; }", said)
 
-			inGo, _ := css.SheetOf("item", style.Rule(selector.Tag("p"), declaration))
+			inGo, _ := cascade.SheetOf("item", style.Rule(selector.Tag("p"), declaration))
 			inText, _ := css.Parse("item", "p { "+text+"; }")
 			name := declaration.Name()
 			assert.Equal(t, computedUnder(inText, name), computedUnder(inGo, name))
@@ -54,7 +55,7 @@ func computedUnder(sheet *css.Sheet, name string) string {
 	root := dom.NewElement(dom.HTML)
 	root.Append(body)
 
-	transitions := css.NewTransitions()
+	transitions := cascade.NewTransitions()
 	transitions.Compute(root, []*css.Sheet{sheet})
 	value, _ := css.Inspect(transitions.Element(paragraph)).ComputedValue(name)
 
@@ -217,7 +218,7 @@ func TestASheetDropsAWeightOutOfItsRange(t *testing.T) {
 		t.Run(said, func(t *testing.T) {
 			t.Parallel()
 			weight := style.FontWeight(style.Weight(number))
-			sheet, warns := css.SheetOf("sheet", style.Rule(selector.Any(), weight))
+			sheet, warns := cascade.SheetOf("sheet", style.Rule(selector.Any(), weight))
 
 			require.Len(t, warns, 1)
 			assert.Equal(t, said, warns[0].Msg)
@@ -292,7 +293,7 @@ func TestASheetDropsAnAlignmentItsPropertyDoesNotTake(t *testing.T) {
 				_, refused := css.ParseInline(name + ": " + word)
 				width := style.Width(style.Px(3))
 
-				sheet, warns := css.SheetOf("sheet", style.Rule(selector.Any(), property(alignment), width))
+				sheet, warns := cascade.SheetOf("sheet", style.Rule(selector.Any(), property(alignment), width))
 
 				kept := sheet.Rules[0].Declarations()
 				if len(refused) == 0 {

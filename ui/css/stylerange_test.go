@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -31,7 +32,7 @@ func TestAStyleQueryComparesValues(t *testing.T) {
 	}
 	s := sheet(t, "div { font-size: 16px; --x: 3; --y: 3; --len: 11px; --pct: 5%; --ang: 1deg; --t: 1s;\n"+decls+"}")
 	d := el(dom.Div, "")
-	Compute(page(d), []*Sheet{s})
+	cascade.Compute(page(d), []*Sheet{s})
 	for i, c := range cases {
 		want := "no"
 		if c.holds {
@@ -47,7 +48,7 @@ func TestAContainerStyleQueryComparesValues(t *testing.T) {
 		kids = append(kids, el(dom.P, "", "r"+string(rune('a'+i))))
 	}
 	card := el(dom.Div, "card")
-	card.SetStyle("container-name: card; font-size: 16px; --x: 3; --y: 4; --len: 11px")
+	card.SetAttr("style", "container-name: card; font-size: 16px; --x: 3; --y: 4; --len: 11px")
 	root := page(with(card, kids...))
 	sheets := []*Sheet{sheet(t, `
 p { width: 1px; }
@@ -58,7 +59,7 @@ p { width: 1px; }
 @container style(1em > 1px) { .re { width: 15px; } }
 @container style(calc(var(--x) + 1) >= --y) { .rf { width: 16px; } }
 `)}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(root, sheets)
 	requery(tr, root, sheets, boxes{})
 	want := []float32{11, 12, 13, 1, 15, 16}

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -31,7 +32,7 @@ func TestDefaultParses(t *testing.T) {
 func TestCascadeOrder(t *testing.T) {
 	d := el(dom.Div, "x", "a", "b")
 	root := page(d)
-	Compute(root, []*Sheet{sheet(t, `
+	cascade.Compute(root, []*Sheet{sheet(t, `
 #x { color: #00f; }
 div.a { color: #0f0; }
 .a.b { color: #f00; }
@@ -54,9 +55,9 @@ div { background-color: #111 !important; }
 
 func TestInlineAndImportant(t *testing.T) {
 	d := el(dom.Div, "x")
-	d.SetStyle("color: #0f0; opacity: 0.5 !important; width: 10px")
+	d.SetAttr("style", "color: #0f0; opacity: 0.5 !important; width: 10px")
 	root := page(d)
-	Compute(root, []*Sheet{sheet(t, `#x { color: #f00; opacity: 0.1 !important; width: 20px !important }`)})
+	cascade.Compute(root, []*Sheet{sheet(t, `#x { color: #f00; opacity: 0.1 !important; width: 20px !important }`)})
 	s := styleOf(d)
 	if s.Color != hex("#0f0") || s.Opacity != 0.5 || s.Size.Width != computed.Px(20) {
 		t.Errorf("color %v opacity %v width %v", s.Color, s.Opacity, s.Size.Width)
@@ -66,7 +67,7 @@ func TestInlineAndImportant(t *testing.T) {
 func TestAgentImportantWinsAndAgentLoses(t *testing.T) {
 	b := dom.NewElement(dom.Button)
 	root := page(b)
-	Compute(root, []*Sheet{sheet(t, `button { display: block; padding: 4px }`)})
+	cascade.Compute(root, []*Sheet{sheet(t, `button { display: block; padding: 4px }`)})
 	s := styleOf(b)
 	if s.Display != computed.Block || s.Padding.Top != computed.Px(4) {
 		t.Errorf("author beats agent: %v %v", s.Display, s.Padding.Top)
@@ -77,7 +78,7 @@ func TestInheritance(t *testing.T) {
 	sp := dom.NewElement(dom.Span)
 	d := with(el(dom.Div, "", "box"), sp)
 	root := page(d)
-	Compute(root, []*Sheet{sheet(t, `
+	cascade.Compute(root, []*Sheet{sheet(t, `
 .box { color: #f7efdd; font-size: 20px; padding: 3px; line-height: 1.5; border: 2px solid; }
 span { border-color: inherit; padding: inherit; }
 `)})
@@ -106,7 +107,7 @@ func TestEmRemPercentAndCalc(t *testing.T) {
 	inner := el(dom.Div, "in")
 	outer := with(el(dom.Div, "out"), inner)
 	root := page(outer)
-	Compute(root, []*Sheet{sheet(t, `
+	cascade.Compute(root, []*Sheet{sheet(t, `
 html { font-size: 10px; }
 #out { font-size: 2em; width: calc(100% - 2rem); }
 #in { font-size: 150%; padding-left: 1em; margin-top: calc(50% + 1em - 4px); letter-spacing: 0.1em }
@@ -132,7 +133,7 @@ func TestVars(t *testing.T) {
 	b := el(dom.Div, "b")
 	c := el(dom.Div, "c")
 	root := page(with(el(dom.Div, "", "theme"), a, b, c))
-	Compute(root, []*Sheet{sheet(t, `
+	cascade.Compute(root, []*Sheet{sheet(t, `
 :root { --ink: #f00; --pad: 4px; --both: var(--pad) var(--pad2, 8px); }
 .theme { --ink: #0f0; }
 #a { color: var(--ink); padding: var(--both); }
@@ -156,7 +157,7 @@ func TestVars(t *testing.T) {
 func TestInvalidVarIsUnset(t *testing.T) {
 	sp := dom.NewElement(dom.Span)
 	root := page(with(el(dom.Div, "p"), sp))
-	Compute(root, []*Sheet{sheet(t, `
+	cascade.Compute(root, []*Sheet{sheet(t, `
 #p { color: #0f0; --w: red; --c: 12px }
 span { color: var(--c); width: var(--w); }
 `)})
@@ -168,7 +169,7 @@ span { color: var(--c); width: var(--w); }
 func TestAVarThatHoldsNothingLeavesTheDeclarationUnset(t *testing.T) {
 	sp := dom.NewElement(dom.Span)
 	root := page(with(el(dom.Div, "p"), sp))
-	Compute(root, []*Sheet{sheet(t, `
+	cascade.Compute(root, []*Sheet{sheet(t, `
 #p { color: #0f0; --none: ; }
 span { transform: var(--none); box-shadow: var(--none); color: var(--none); width: var(--none) }
 `)})
@@ -187,13 +188,13 @@ button:hover:not(:disabled) { opacity: 1 }
 button:first-child { order: 1 }
 button:last-child { order: 2 }
 `)}
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	if styleOf(b1).Order != 1 || styleOf(b2).Order != 2 {
 		t.Errorf("first/last: %v %v", styleOf(b1).Order, styleOf(b2).Order)
 	}
 	before := styleOf(b2)
 	b1.SetState(dom.Hover, true)
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	if styleOf(b1).Opacity != 1 {
 		t.Errorf("hover: %v", styleOf(b1).Opacity)
 	}
@@ -201,7 +202,7 @@ button:last-child { order: 2 }
 		t.Error("b2 restyled though nothing changed for it")
 	}
 	b1.SetState(dom.Disabled, true)
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	if styleOf(b1).Opacity != 0.5 {
 		t.Errorf("hover but disabled: %v", styleOf(b1).Opacity)
 	}
@@ -215,7 +216,7 @@ func TestRestyleOnlyWhatChanged(t *testing.T) {
 	kid.Append(txt)
 	root := page(a, b)
 	sheets := []*Sheet{sheet(t, `.big { font-size: 30px } .big span { color: #f00 }`)}
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	if dom.Data(txt).Style != styleOf(kid) {
 		t.Error("text takes its parent's style")
 	}
@@ -223,7 +224,7 @@ func TestRestyleOnlyWhatChanged(t *testing.T) {
 	sb, skid := styleOf(b), styleOf(kid)
 
 	a.AddClass("big")
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	if styleOf(b) != sb {
 		t.Error("sibling restyled")
 	}
@@ -247,7 +248,7 @@ func TestRestyleOnlyWhatChanged(t *testing.T) {
 func TestBlockification(t *testing.T) {
 	sp, abs := dom.NewElement(dom.Span), dom.NewElement(dom.Span)
 	root := page(with(el(dom.Div, "f"), sp), abs)
-	Compute(root,
+	cascade.Compute(root,
 		[]*Sheet{sheet(t, `#f { display: flex } #f > span { display: inline-flex } span { position: absolute }`)})
 	if styleOf(sp).Display != computed.FlexDisplay || styleOf(abs).Display != computed.Block {
 		t.Errorf("%v %v", styleOf(sp).Display, styleOf(abs).Display)
@@ -259,7 +260,7 @@ func TestBlockification(t *testing.T) {
 
 func TestFloatsAreBlocksWhereTheyApply(t *testing.T) {
 	left, item, abs, root := el(dom.Span, "left"), el(dom.Span, "item"), el(dom.Span, "abs"), el(dom.Div, "root")
-	Compute(page(left, with(el(dom.Div, "flex"), item), abs, root), []*Sheet{sheet(t, `
+	cascade.Compute(page(left, with(el(dom.Div, "flex"), item), abs, root), []*Sheet{sheet(t, `
 #left { float: left; clear: both }
 #flex { display: flex } #item { float: right }
 #abs { float: inline-end; position: absolute; clear: inline-start }
@@ -280,7 +281,7 @@ func TestFloatsAreBlocksWhereTheyApply(t *testing.T) {
 
 func TestTextIndentInherits(t *testing.T) {
 	p, kid := el(dom.P, "p"), el(dom.Span, "kid")
-	Compute(page(with(p, kid)), []*Sheet{sheet(t, `#p { font-size: 20px; text-indent: calc(2em - 10%) }`)})
+	cascade.Compute(page(with(p, kid)), []*Sheet{sheet(t, `#p { font-size: 20px; text-indent: calc(2em - 10%) }`)})
 	want := computed.Length{Kind: computed.Fixed, Px: 40, Percent: -10, IsPercent: true}
 	if got := styleOf(p).TextIndent; got != want {
 		t.Errorf("text-indent: %+v, want %+v", got, want)
@@ -293,7 +294,7 @@ func TestTextIndentInherits(t *testing.T) {
 func TestComputedValues(t *testing.T) {
 	d := el(dom.Div, "d")
 	root := page(d)
-	Compute(root, []*Sheet{sheet(t, `#d {
+	cascade.Compute(root, []*Sheet{sheet(t, `#d {
   display: grid; grid-template-columns: 10px minmax(0, 1fr) repeat(auto-fill, 20px);
   grid-auto-rows: 2em; grid-column: 2 / span 3; grid-auto-flow: column dense;
   gap: 6px 12px; flex: 2; overflow: hidden visible; aspect-ratio: 16 / 9;
@@ -365,8 +366,8 @@ func lookOf(t *testing.T, s *computed.Computed) {
 
 func TestInlineStyleWarnings(t *testing.T) {
 	d := el(dom.Div, "d", "x")
-	d.SetStyle("zoom: 2")
-	warns := Compute(page(d), nil)
+	d.SetAttr("style", "zoom: 2")
+	warns := cascade.Compute(page(d), nil)
 	if got := warnings(warns); got != "<div#d.x> style:1:1: zoom is not supported; use transform: scale()" {
 		t.Errorf("got %s", got)
 	}
@@ -396,7 +397,10 @@ func TestFontFaces(t *testing.T) {
 
 func TestScrollbarWidth(t *testing.T) {
 	a, b, c := el(dom.Div, "a"), el(dom.Div, "b"), el(dom.Div, "c")
-	Compute(page(a, b, c), []*Sheet{sheet(t, `#a { overflow: auto } #b { overflow-y: scroll } #c { overflow: hidden }`)})
+	cascade.Compute(
+		page(a, b, c),
+		[]*Sheet{sheet(t, `#a { overflow: auto } #b { overflow-y: scroll } #c { overflow: hidden }`)},
+	)
 	if styleOf(a).ScrollbarWidth != 15 || styleOf(b).ScrollbarWidth != 15 || styleOf(c).ScrollbarWidth != 0 {
 		t.Errorf("%v %v %v", styleOf(a).ScrollbarWidth, styleOf(b).ScrollbarWidth, styleOf(c).ScrollbarWidth)
 	}
@@ -405,7 +409,7 @@ func TestScrollbarWidth(t *testing.T) {
 func TestOverlayScrollbarsLeaveNoGutter(t *testing.T) {
 	a, b, c, none := el(dom.Div, "a"), el(dom.Div, "b"), el(dom.Div, "c"), el(dom.Div, "none")
 	root := page(a, b, c, none)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.OverlayScrollbars()
 	tr.Compute(root, []*Sheet{sheet(t, `#a { overflow: auto } #b { overflow-y: scroll } #c { overflow: hidden }
 		#none { overflow: auto; scrollbar-width: none }`)})
@@ -441,7 +445,7 @@ func TestAScrollingViewportTakesTheRootsOverflowOrBodys(t *testing.T) {
 			d := el(dom.Div, "d")
 			root := page(d)
 			body := root.Children()[0]
-			tr := NewTransitions()
+			tr := cascade.NewTransitions()
 			tr.ScrollingViewport()
 			tr.Compute(root, []*Sheet{sheet(t, c.css)})
 			html, bd := styleOf(root), styleOf(body)
@@ -468,7 +472,7 @@ func TestAScrollingViewportTakesTheRootsOverflowOrBodys(t *testing.T) {
 
 func TestWithoutAScrollingViewportTheRootKeepsItsOverflow(t *testing.T) {
 	root := page()
-	Compute(root, []*Sheet{sheet(t, `html { overflow: auto }`)})
+	cascade.Compute(root, []*Sheet{sheet(t, `html { overflow: auto }`)})
 	if c := styleOf(root); c.Viewport != nil || c.OverflowPropagated || c.Overflow.Height != computed.OverflowAuto {
 		t.Errorf("the root has %+v, viewport %v", c.Overflow, c.Viewport)
 	}
@@ -477,7 +481,7 @@ func TestWithoutAScrollingViewportTheRootKeepsItsOverflow(t *testing.T) {
 func TestBodyTakesItsOverflowBackOnceTheRootGivesItsOwn(t *testing.T) {
 	root := page()
 	body := root.Children()[0]
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.ScrollingViewport()
 	sheets := []*Sheet{sheet(t, `body { overflow: hidden } .own { overflow: scroll }`)}
 	tr.Compute(root, sheets)
@@ -494,7 +498,7 @@ func TestBodyTakesItsOverflowBackOnceTheRootGivesItsOwn(t *testing.T) {
 
 func TestAnOverlayViewportKeepsNoGutter(t *testing.T) {
 	root := page()
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.OverlayScrollbars()
 	tr.ScrollingViewport()
 	tr.Compute(root, nil)
@@ -505,7 +509,7 @@ func TestAnOverlayViewportKeepsNoGutter(t *testing.T) {
 
 func TestZeroPercentIsAPercent(t *testing.T) {
 	d := el(dom.Div, "d")
-	Compute(page(d), []*Sheet{sheet(t, `#d { flex-basis: 0%; width: 0px; margin-left: calc(0% + 4px) }`)})
+	cascade.Compute(page(d), []*Sheet{sheet(t, `#d { flex-basis: 0%; width: 0px; margin-left: calc(0% + 4px) }`)})
 	s := styleOf(d)
 	if !s.Basis.IsPercent || s.Size.Width.IsPercent || !s.Margin.Left.IsPercent {
 		t.Errorf("basis %+v width %+v margin %+v", s.Basis, s.Size.Width, s.Margin.Left)
@@ -520,7 +524,7 @@ func TestBorderImageWidth(t *testing.T) {
 		return computed.Sides[computed.ImageWidth]{Top: iw, Right: iw, Bottom: iw, Left: iw}
 	}
 	a, b, c, d := el(dom.Div, "a"), el(dom.Div, "b"), el(dom.Div, "c"), el(dom.Div, "d")
-	Compute(page(a, b, c, d), []*Sheet{sheet(t, `#b { border-image-width: 0 16px }
+	cascade.Compute(page(a, b, c, d), []*Sheet{sheet(t, `#b { border-image-width: 0 16px }
 		#c { font-size: 10px; border-image-width: 2 25% auto 1em }
 		#d { border-image: url(p.png) 8 / 4px }`)})
 	for _, c := range []struct {
@@ -542,7 +546,7 @@ func TestBorderImageWidth(t *testing.T) {
 
 func TestOverflowWrap(t *testing.T) {
 	a, b := el(dom.Div, "a"), el(dom.Div, "b")
-	Compute(page(a, b), []*Sheet{sheet(t, `#a { overflow-wrap: break-word } #b { overflow-wrap: anywhere }`)})
+	cascade.Compute(page(a, b), []*Sheet{sheet(t, `#a { overflow-wrap: break-word } #b { overflow-wrap: anywhere }`)})
 	if s := styleOf(a); !s.BreakWord || s.BreakAnywhere {
 		t.Errorf("break-word: %v %v", s.BreakWord, s.BreakAnywhere)
 	}
@@ -557,14 +561,14 @@ func TestSwitchLook(t *testing.T) {
 	sw.SetAttr("switch", "")
 	box.SetAttr("type", "checkbox")
 	root := page(sw, box)
-	Compute(root, nil)
+	cascade.Compute(root, nil)
 	if s := styleOf(sw); s.Size.Width != computed.Px(32) || s.Background != hex("#efefef") || s.Border.Top != 1 ||
 		s.Color != hex("#767676") {
 		t.Errorf("switch off: %v %v %v %v", s.Size.Width, s.Background, s.Border.Top, s.Color)
 	}
 	sw.SetState(dom.Checked, true)
 	box.SetState(dom.Checked, true)
-	Compute(root, nil)
+	cascade.Compute(root, nil)
 	if s := styleOf(sw); s.Background != hex("#0075ff") || s.Color != hex("#ffffff") {
 		t.Errorf("switch on: %v %v", s.Background, s.Color)
 	}
@@ -575,7 +579,7 @@ func TestSwitchLook(t *testing.T) {
 	box.SetAttr("disabled", "")
 	sw.SetState(dom.Disabled, true)
 	box.SetState(dom.Disabled, true)
-	Compute(root, nil)
+	cascade.Compute(root, nil)
 	if s := styleOf(sw); s.Background != hex("#d1d1d1") || s.Color != hex("#f8f8f8") {
 		t.Errorf("switch on, disabled: %v %v", s.Background, s.Color)
 	}
@@ -588,7 +592,7 @@ func TestSummaryDisclosure(t *testing.T) {
 	closed, open, plain := el(dom.Summary, "closed"), el(dom.Summary, "open"), el(dom.Summary, "plain")
 	d1, d2, d3 := with(el(dom.Details, ""), closed), with(el(dom.Details, ""), open), with(el(dom.Details, ""), plain)
 	d2.SetAttr("open", "")
-	Compute(page(d1, d2, d3), []*Sheet{sheet(t, `#plain { list-style: none }`)})
+	cascade.Compute(page(d1, d2, d3), []*Sheet{sheet(t, `#plain { list-style: none }`)})
 	if s := styleOf(closed); s.ListStyle != computed.ListDisclosureClosed || s.Display != computed.Block {
 		t.Errorf("closed: %v %v", s.ListStyle, s.Display)
 	}
@@ -601,7 +605,7 @@ func TestPlaceholder(t *testing.T) {
 	in, area, div := el(dom.Input, "in"), el(dom.Textarea, "area"), el(dom.Div, "d")
 	in.SetAttr("placeholder", "Name")
 	area.SetAttr("placeholder", "Notes")
-	Compute(page(in, area, div), []*Sheet{sheet(t, `
+	cascade.Compute(page(in, area, div), []*Sheet{sheet(t, `
 #area { color: #123456; --ph: #abcdef; }
 textarea::placeholder { color: var(--ph); }
 .form ::placeholder { color: currentColor; }
@@ -639,7 +643,7 @@ func TestBackgroundPosition(t *testing.T) {
 	}
 	for src, want := range cases {
 		d := el(dom.Div, "d")
-		Compute(page(d), []*Sheet{sheet(t, "#d { background-position: "+src+" }")})
+		cascade.Compute(page(d), []*Sheet{sheet(t, "#d { background-position: "+src+" }")})
 		if got := styleOf(d).BackgroundLayer(0).Position; got != want {
 			t.Errorf("%s: got %+v, want %+v", src, got, want)
 		}
@@ -654,7 +658,7 @@ func TestBackgroundPosition(t *testing.T) {
 func TestSelectArrowAndRelativeURLs(t *testing.T) {
 	s, b := el(dom.Select, "s"), el(dom.Div, "b")
 	s2, _ := Parse("ui/theme/tool.css", "#b { background: url(img/panel.png) no-repeat }")
-	Compute(page(s, b), []*Sheet{s2})
+	cascade.Compute(page(s, b), []*Sheet{s2})
 	l := styleOf(s).BackgroundLayer(0)
 	arrow := strings.HasPrefix(l.Image.Source, "data:image/png;base64,")
 	if !arrow || l.Repeat != computed.NoRepeat || !l.Position.FromRight {
@@ -667,7 +671,7 @@ func TestSelectArrowAndRelativeURLs(t *testing.T) {
 
 func TestObjectFitAndPosition(t *testing.T) {
 	a, b := el(dom.Img, "a"), el(dom.Img, "b")
-	Compute(page(a, b),
+	cascade.Compute(page(a, b),
 		[]*Sheet{sheet(t, `#a { object-fit: cover; object-position: left top } #b { object-fit: scale-down }`)})
 	if s := styleOf(a); s.ObjectFit != computed.FitCover ||
 		s.ObjectPosition != (computed.BackgroundPosition{X: pct(0), Y: pct(0)}) {
@@ -684,7 +688,7 @@ func TestTextShadowRenderingAccentCaretSelection(t *testing.T) {
 	kid := el(dom.Span, "kid")
 	a.Append(kid)
 	sel := el(dom.P, "sel")
-	Compute(page(a, sel), []*Sheet{sheet(t, `
+	cascade.Compute(page(a, sel), []*Sheet{sheet(t, `
 #a { color: #f00; text-shadow: 1px 2px 3px #000, 0 0 4px; image-rendering: pixelated; caret-color: #00f; }
 #kid { color: #0f0; }
 #sel::selection { background-color: rgba(255, 207, 118, 0.4); }
@@ -723,7 +727,7 @@ func TestAnInheritedCurrentColorCaretOrAccentFollowsTheChildsColor(t *testing.T)
 	parent := el(dom.Div, "p")
 	kid := el(dom.Span, "kid")
 	parent.Append(kid)
-	Compute(page(parent), []*Sheet{sheet(t, `
+	cascade.Compute(page(parent), []*Sheet{sheet(t, `
 #p { color: #f00; caret-color: currentColor; accent-color: currentColor; }
 #kid { color: #0f0; }
 `)})
@@ -747,7 +751,7 @@ func TestAnInheritedCurrentColorCaretOrAccentFollowsTheChildsColor(t *testing.T)
 func TestSelectionTakesColorAndInheritsFromTheParentsSelection(t *testing.T) {
 	kid, deep, own := el(dom.B, "kid"), el(dom.I, "deep"), el(dom.Span, "own")
 	p, q := with(el(dom.P, "p"), with(kid, deep), own), el(dom.P, "q")
-	Compute(page(p, q), []*Sheet{sheet(t, `
+	cascade.Compute(page(p, q), []*Sheet{sheet(t, `
 #p::selection { background-color: #f00; color: #0f0; }
 #own::selection { color: #00f; }
 `)})
@@ -792,9 +796,9 @@ func TestUserSelectIsInheritedAndAutoIsText(t *testing.T) {
 			}
 		}
 	}
-	Compute(root, []*Sheet{rules})
+	cascade.Compute(root, []*Sheet{rules})
 	check("ember's sheet", computed.SelectNone)
-	browser := NewTransitions()
+	browser := cascade.NewTransitions()
 	browser.BrowserSheets()
 	dom.Data(root).Dirty |= dom.DirtyStyle
 	browser.Compute(root, []*Sheet{rules})
@@ -818,7 +822,10 @@ func TestUserSelectReadsChromesValues(t *testing.T) {
 
 func TestListItemIsBlockWithAMarkerFlag(t *testing.T) {
 	a, b := el(dom.Summary, "a"), el(dom.Summary, "b")
-	Compute(page(with(el(dom.Details, ""), a), with(el(dom.Details, ""), b)), []*Sheet{sheet(t, `#b { display: block }`)})
+	cascade.Compute(
+		page(with(el(dom.Details, ""), a), with(el(dom.Details, ""), b)),
+		[]*Sheet{sheet(t, `#b { display: block }`)},
+	)
 	if s := styleOf(a); s.Display != computed.Block || !s.ListItem {
 		t.Errorf("UA summary: %v %v", s.Display, s.ListItem)
 	}
@@ -829,7 +836,7 @@ func TestListItemIsBlockWithAMarkerFlag(t *testing.T) {
 
 func TestTruncateStartCutsTheStart(t *testing.T) {
 	cut, plain := el(dom.P, "", "truncate-start"), el(dom.P, "")
-	Compute(page(cut, plain), nil)
+	cascade.Compute(page(cut, plain), nil)
 	if !styleOf(cut).EllipsisStart || styleOf(plain).EllipsisStart {
 		t.Errorf("class truncate-start: %v, without: %v", styleOf(cut).EllipsisStart, styleOf(plain).EllipsisStart)
 	}
@@ -841,7 +848,7 @@ func TestScrollbarWidthNoneLeavesNoGutter(t *testing.T) {
 	if len(warns) > 0 {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
-	Compute(page(none, thin, auto), []*Sheet{s})
+	cascade.Compute(page(none, thin, auto), []*Sheet{s})
 	if c := styleOf(none); c.ScrollbarWidth != 0 || !c.ScrollbarNone {
 		t.Errorf("none: gutter %v, none %v", c.ScrollbarWidth, c.ScrollbarNone)
 	}
@@ -864,7 +871,7 @@ func TestBorderSpacing(t *testing.T) {
 	if len(warns) > 0 {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
-	Compute(page(plain, tight, two), []*Sheet{s})
+	cascade.Compute(page(plain, tight, two), []*Sheet{s})
 	for n, want := range map[*dom.Node][2]float32{plain: {2, 2}, tight: {0, 0}, two: {4, 6}, cell: {0, 0}} {
 		if got := styleOf(n).BorderSpacing; got != want {
 			t.Errorf("%s: %v, want %v", nameOf(n), got, want)
@@ -880,7 +887,7 @@ func TestCaptionSideInheritsAndTableLayoutDoesNot(t *testing.T) {
 	if len(warns) > 0 {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
-	Compute(page(plain, below), []*Sheet{s})
+	cascade.Compute(page(plain, below), []*Sheet{s})
 	if got := styleOf(plain); got.CaptionSide != computed.CaptionTop || got.TableLayout != computed.TableAuto {
 		t.Errorf("top and auto at first: %v %v", got.CaptionSide, got.TableLayout)
 	}
@@ -904,7 +911,7 @@ func TestTextTransform(t *testing.T) {
 	if len(warns) > 0 {
 		t.Fatalf("warnings:\n%s", warnings(warns))
 	}
-	Compute(page(up, low, capd, none), []*Sheet{s})
+	cascade.Compute(page(up, low, capd, none), []*Sheet{s})
 	for n, want := range map[*dom.Node]computed.TextTransform{
 		up: {Case: computed.Uppercase}, low: {Case: computed.Lowercase}, capd: {Case: computed.Capitalize},
 		none: {Case: computed.NoTransform}, kid: {Case: computed.Uppercase},
@@ -935,14 +942,14 @@ func TestBackgroundSize(t *testing.T) {
 	}
 	for src, want := range cases {
 		d := el(dom.Div, "d")
-		Compute(page(d), []*Sheet{sheet(t, "#d { background-size: "+src+" }")})
+		cascade.Compute(page(d), []*Sheet{sheet(t, "#d { background-size: "+src+" }")})
 		if got := styleOf(d).BackgroundLayer(0).Size; got != want {
 			t.Errorf("%s: got %+v, want %+v", src, got, want)
 		}
 	}
 	plain, kid := el(dom.Div, "p"), el(dom.Div, "k")
 	plain.Append(kid)
-	Compute(page(plain), []*Sheet{sheet(t, "#p { background-size: cover } #k { background-size: inherit }")})
+	cascade.Compute(page(plain), []*Sheet{sheet(t, "#p { background-size: cover } #k { background-size: inherit }")})
 	if got := styleOf(kid).BackgroundLayer(0).Size; got != (computed.BackgroundSize{Scale: computed.ScaleCover}) {
 		t.Errorf("inherit: got %+v", got)
 	}
@@ -956,7 +963,7 @@ func TestBackgroundSize(t *testing.T) {
 
 func TestTheBackgroundShorthandSetsAndResetsTheSize(t *testing.T) {
 	cover, reset := el(dom.Div, "c"), el(dom.Div, "r")
-	Compute(page(cover, reset), []*Sheet{sheet(t, `#c { background: url(a.png) no-repeat center / cover }
+	cascade.Compute(page(cover, reset), []*Sheet{sheet(t, `#c { background: url(a.png) no-repeat center / cover }
 #r { background-size: 10px; background: url(a.png) }`)})
 	l := styleOf(cover).BackgroundLayer(0)
 	if l.Size != (computed.BackgroundSize{Scale: computed.ScaleCover}) || l.Repeat != computed.NoRepeat ||
@@ -974,12 +981,12 @@ func TestAnAttributeChangeRestylesTheWholeSubtreeUnderIt(t *testing.T) {
 	mid.Append(deep)
 	root := page(mid)
 	sheets := []*Sheet{sheet(t, `[data-mode="dark"] #deep { color: #ff0000 }`)}
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	if styleOf(deep).Color == color.Hex("#ff0000") {
 		t.Fatal("red before the attribute")
 	}
 	root.SetAttr("data-mode", "dark")
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	if styleOf(deep).Color != color.Hex("#ff0000") {
 		t.Error("two levels under the change, the span restyles")
 	}
@@ -989,19 +996,19 @@ func TestARadioIsChromesRoundThirteen(t *testing.T) {
 	radio := el(dom.Input, "r")
 	radio.SetAttr("type", "radio")
 	root := page(radio)
-	Compute(root, nil)
+	cascade.Compute(root, nil)
 	if s := styleOf(radio); s.Size.Width != computed.Px(13) || s.Size.Height != computed.Px(13) ||
 		s.BorderColor.Top != hex("#767676") {
 		t.Errorf("radio: %v %v %v", s.Size.Width, s.Size.Height, s.BorderColor.Top)
 	}
 	radio.SetState(dom.Checked, true)
-	Compute(root, nil)
+	cascade.Compute(root, nil)
 	if s := styleOf(radio); s.BorderColor.Top != hex("#0075ff") || s.Color != hex("#0075ff") {
 		t.Errorf("checked: %v %v", s.BorderColor.Top, s.Color)
 	}
 	radio.SetAttr("disabled", "")
 	radio.SetState(dom.Disabled, true)
-	Compute(root, nil)
+	cascade.Compute(root, nil)
 	if s := styleOf(radio); s.Color != hex("#d1d1d1") || s.Background != hex("#f8f8f8") {
 		t.Errorf("checked, disabled (native Chrome's): %v %v", s.Color, s.Background)
 	}
@@ -1022,7 +1029,7 @@ func TestAStateChangeRestylesEveryDescendant(t *testing.T) {
 .lb:`+c.name+` > .b > .grand { display: block }
 .lb:`+c.name+` .deep { display: block }
 `)}
-			Compute(root, sheets)
+			cascade.Compute(root, sheets)
 			shown := func() [3]bool {
 				return [3]bool{
 					styleOf(child).Display == computed.Block,
@@ -1034,12 +1041,12 @@ func TestAStateChangeRestylesEveryDescendant(t *testing.T) {
 				t.Fatalf("before: %v", got)
 			}
 			lb.SetState(c.state, true)
-			Compute(root, sheets)
+			cascade.Compute(root, sheets)
 			if got := shown(); got != [3]bool{true, true, true} {
 				t.Errorf("on: child, grandchild, descendant shown %v", got)
 			}
 			lb.SetState(c.state, false)
-			Compute(root, sheets)
+			cascade.Compute(root, sheets)
 			if got := shown(); got != [3]bool{} {
 				t.Errorf("off: %v", got)
 			}
@@ -1056,7 +1063,7 @@ func TestAnImgsWidthAndHeightAttributesSizeItUnderEveryRule(t *testing.T) {
 	c.SetAttr("width", "100")
 	c.SetAttr("height", " 12.5px")
 	d.SetAttr("width", "100")
-	Compute(page(a, b, c, d), []*Sheet{sheet(t, `#b, #c { height: 7px } * { min-width: 0 } #c { width: 40px }`)})
+	cascade.Compute(page(a, b, c, d), []*Sheet{sheet(t, `#b, #c { height: 7px } * { min-width: 0 } #c { width: 40px }`)})
 	if s := styleOf(a).Size; s.Width != computed.Px(100) || s.Height != computed.Px(30) {
 		t.Errorf("a: %+v", s)
 	}
@@ -1075,7 +1082,7 @@ func TestAnImgsWidthAndHeightAttributesSizeItWithoutAnySheet(t *testing.T) {
 	a := el(dom.Img, "a")
 	a.SetAttr("width", "100")
 	a.SetAttr("height", "30")
-	Compute(page(a), nil)
+	cascade.Compute(page(a), nil)
 	if s := styleOf(a).Size; s.Width != computed.Px(100) || s.Height != computed.Px(30) {
 		t.Errorf("a: %+v", s)
 	}
@@ -1083,7 +1090,7 @@ func TestAnImgsWidthAndHeightAttributesSizeItWithoutAnySheet(t *testing.T) {
 
 func TestABorderStyleAloneIsAMediumBorder(t *testing.T) {
 	styled, plain, side := el(dom.Div, "styled"), el(dom.Div, "plain"), el(dom.Div, "side")
-	Compute(page(styled, plain, side),
+	cascade.Compute(page(styled, plain, side),
 		[]*Sheet{sheet(t, "#styled { border-style: solid } #side { border-left-style: dashed }")})
 	if got, want := styleOf(styled).Border, (computed.Sides[float32]{Top: 3, Right: 3, Bottom: 3, Left: 3}); got != want {
 		t.Errorf("a style and no width: %v, want %v", got, want)
@@ -1099,7 +1106,7 @@ func TestABorderStyleAloneIsAMediumBorder(t *testing.T) {
 func TestABorderWidthInheritsWhatBorderStyleNoneLeavesUnused(t *testing.T) {
 	child, parent := el(dom.P, "child"), el(dom.Div, "parent")
 	parent.Append(child)
-	Compute(page(parent), []*Sheet{sheet(t,
+	cascade.Compute(page(parent), []*Sheet{sheet(t,
 		"#parent { border-width: 2em; font-size: 10px } #child { border-width: inherit; border-style: solid }")})
 	if got := styleOf(parent).Border; got != (computed.Sides[float32]{}) {
 		t.Errorf("no style draws no border: %v", got)
@@ -1113,7 +1120,7 @@ func TestABorderWidthInheritsWhatBorderStyleNoneLeavesUnused(t *testing.T) {
 func TestOutlineStyleAutoIsTheFocusRing(t *testing.T) {
 	d := el(dom.Div, "d")
 	root := page(d)
-	Compute(root, []*Sheet{sheet(t, `#d { outline: auto 3px; }`)})
+	cascade.Compute(root, []*Sheet{sheet(t, `#d { outline: auto 3px; }`)})
 	s := styleOf(d)
 	if s.OutlineStyle != computed.BorderAuto || s.OutlineWidth != 3 {
 		t.Errorf("outline: %v %v", s.OutlineStyle, s.OutlineWidth)

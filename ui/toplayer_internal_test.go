@@ -40,7 +40,7 @@ func TestAPopoverRemovedAsItLeavesTheTopLayerLetsTheTreeGo(t *testing.T) {
 	const page = `.p { display: block; width: 100px; height: 100px }
 .p.fading { transition: overlay 60s step-end; transition-behavior: allow-discrete }`
 	pop := Div(Class("p", "fading"), Attr("popover", "manual"))
-	d := NewDocument(Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
+	d := NewDocument(sheetFile(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
 	d.Body().Append(pop)
 	size := geom.V2(400, 300)
 	d.Layout(size)

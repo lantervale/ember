@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -20,7 +21,7 @@ func (b boxes) size(n *dom.Node) (float32, float32, bool) {
 
 // requery answers the containers for b, then restyles what that changed,
 // and reports whether it changed something.
-func requery(tr *Transitions, root *dom.Node, sheets []*Sheet, b boxes) bool {
+func requery(tr *cascade.Transitions, root *dom.Node, sheets []*Sheet, b boxes) bool {
 	changed := tr.Requery(b.size)
 	tr.Compute(root, sheets)
 	return changed
@@ -32,7 +33,7 @@ func TestContainerTypeAndNameAreLonghandsOfContainer(t *testing.T) {
 	for _, id := range ids {
 		kids = append(kids, el(dom.Div, id))
 	}
-	Compute(page(kids...), []*Sheet{sheet(t, `
+	cascade.Compute(page(kids...), []*Sheet{sheet(t, `
 #size { container-type: size; }
 #inline { container-type: inline-size; }
 #named { container-name: card  side; }
@@ -99,7 +100,7 @@ p { width: 1px; }
 @container (min-aspect-ratio: calc(-1)/2) { .nr { width: 28px; } }
 @container (calc(50cqw / 50cqh) < aspect-ratio < calc(60cqw / 40cqh)) { .ns { width: 29px; } }
 `)}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 800, Height: 600})
 	tr.Compute(root, sheets)
 	for _, k := range kids {
@@ -131,9 +132,9 @@ func TestStyleQueriesReadTheContainersCustomProperties(t *testing.T) {
 		kids = append(kids, el(dom.P, "", "s"+string(rune('a'+i))))
 	}
 	card := el(dom.Div, "card")
-	card.SetStyle("container-name: card; --a: x; --c: 1; --d: 1px 2px")
+	card.SetAttr("style", "container-name: card; --a: x; --c: 1; --d: 1px 2px")
 	sized := el(dom.Div, "sized")
-	sized.SetStyle("container-type: inline-size; --a: x")
+	sized.SetAttr("style", "container-type: inline-size; --a: x")
 	in := el(dom.P, "", "si")
 	root := page(with(card, kids...), with(sized, in))
 	sheets := []*Sheet{sheet(t, `
@@ -149,7 +150,7 @@ p { width: 1px; }
 @container other style(--a) { .si { width: 19px; } }
 @container (width > 100px) and style(--a: x) { .si { width: 20px; } }
 `)}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(root, sheets)
 	requery(tr, root, sheets, boxes{sized: {300, 18}})
 	want := []float32{11, 12, 1, 14, 15, 16, 17, 18, 1}
@@ -197,7 +198,7 @@ p { width: 10cqw; height: 10cqh; margin-left: 10cqmin; margin-right: 10cqmax; pa
   padding-right: 10cqb; margin-top: calc(50cqw - 10px); }
 #sized::before { content: ""; width: 10cqw; }
 `)}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 800, Height: 600})
 	tr.Compute(root, sheets)
 	check := func(when string, n *dom.Node, w, h, mn, mx, top float32) {
@@ -237,7 +238,7 @@ func TestARequeryRestylesOnlyWhereAnAnswerMoved(t *testing.T) {
 #box, #other { container-type: inline-size; }
 @container (width > 300px) { p { color: #f00; } }
 `)}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(root, sheets)
 	requery(tr, root, sheets, boxes{box: {400, 10}, other: {400, 10}})
 	if styleOf(kids[0]).Color != hex("#f00") {
@@ -258,7 +259,7 @@ func TestARequeryRestylesOnlyWhereAnAnswerMoved(t *testing.T) {
 		t.Error("250 is under 300")
 	}
 	plain := []*Sheet{sheet(t, `#box { container-type: inline-size; }`)}
-	tr = NewTransitions()
+	tr = cascade.NewTransitions()
 	tr.Compute(root, plain)
 	if requery(tr, root, plain, boxes{box: {400, 10}}) {
 		t.Error("a sheet with no @container rule and no container unit has nothing to answer")

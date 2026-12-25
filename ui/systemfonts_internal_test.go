@@ -32,7 +32,7 @@ func named(opts []DocumentOption, families ...string) (*Document, []*Node) {
 	d := NewDocument(opts...)
 	var words []*Node
 	for _, family := range families {
-		w := Span(Style("font-family: "+family), Text("Handgloves in a face"))
+		w := Span(styleText("font-family: "+family), Text("Handgloves in a face"))
 		words = append(words, w)
 		d.Body().Append(Div(w))
 	}

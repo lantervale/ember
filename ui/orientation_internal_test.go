@@ -48,7 +48,7 @@ func turnedPNG(t *testing.T, w, h int) []byte {
 func TestAPictureIsTurnedByItsExifOrientation(t *testing.T) {
 	files := fstest.MapFS{"s.css": {Data: []byte("")}, "photo.png": {Data: turnedPNG(t, 40, 30)}}
 	photo := Img(Attr("src", "photo.png"))
-	d := NewDocument(Stylesheet(files, "s.css"))
+	d := NewDocument(sheetFile(files, "s.css"))
 	d.Body().Append(photo)
 	win := platform.NewWindow(platform.Size(300, 200))
 	win.Add(d)
@@ -81,7 +81,7 @@ func TestImageOrientationNoneShowsAPictureAsStored(t *testing.T) {
 	}
 	upright := Img(Attr("src", "photo.png"))
 	stored := Img(Attr("src", "photo.png"), Class("stored"))
-	d := NewDocument(Stylesheet(files, "s.css"))
+	d := NewDocument(sheetFile(files, "s.css"))
 	d.Body().Append(upright, stored)
 	win := platform.NewWindow(platform.Size(300, 200))
 	win.Add(d)

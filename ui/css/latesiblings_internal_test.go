@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -67,7 +68,7 @@ func TestASiblingWidthComputesAsSubstitutingDid(t *testing.T) {
 	require.Empty(t, warns)
 	a, b, c := el(dom.Div, "a", "i"), el(dom.Div, "b", "i"), el(dom.Div, "c", "n")
 	parent := with(el(dom.Div, "p"), a, dom.NewText("between"), b, c)
-	Compute(page(parent), []*Sheet{sh})
+	cascade.Compute(page(parent), []*Sheet{sh})
 
 	assert.Equal(t, float32(10), styleOf(a).Size.Width.Px)
 	assert.Equal(t, float32(20), styleOf(b).Size.Width.Px, "a text between counts for nothing")
@@ -81,7 +82,7 @@ func TestASiblingWidthIsTheElementsOwn(t *testing.T) {
 	settled := countingWidth(t, sh)
 	a, b := el(dom.Div, "a", "i"), el(dom.Div, "b", "i")
 	root := page(a, b)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 
 	tr.Compute(root, []*Sheet{sh})
 	assert.Equal(t, float32(10), styleOf(a).Size.Width.Px)

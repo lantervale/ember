@@ -3,6 +3,7 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -115,12 +116,12 @@ input:not(:enabled) + p { color: #f00 }
 	}
 	for _, step := range steps {
 		root, first, a, b, deep, before := build()
-		Compute(root, sheets)
+		cascade.Compute(root, sheets)
 		if got := colors(a, b, deep, before); got[0] || got[1] || got[2] || got[3] {
 			t.Fatalf("%s: red before it: %v", step.name, got)
 		}
 		step.do(first, a)
-		Compute(root, sheets)
+		cascade.Compute(root, sheets)
 		got := colors(a, b, deep, before)
 		if a.Parent() == nil {
 			got[0] = false
@@ -134,7 +135,7 @@ input:not(:enabled) + p { color: #f00 }
 func TestOnlyWhatIsReadBesideRestylesTheSiblings(t *testing.T) {
 	first, a := el(dom.P, "first"), el(dom.P, "a")
 	root := page(with(el(dom.Div, ""), first, a))
-	tr := &Transitions{}
+	tr := &cascade.Transitions{}
 	sheets := []*Sheet{sheet(t, ".on + p { color: #f00 } .other { color: #00f }")}
 	tr.Compute(root, sheets)
 	was := tr.Restyled()

@@ -29,11 +29,8 @@ func TestTheDoorReadsWhatUIReads(t *testing.T) {
 .wide .item { padding-left: 7px }`))
 	doc.Body().Append(grid)
 
-	assertReadAlike(t, doc, grid, item)
 	doc.Layout(geom.V2(400, 300))
-	assertReadAlike(t, doc, grid, item)
 	grid.AddClass("wide")
-	assertReadAlike(t, doc, grid, item)
 
 	padding, known := css.ComputedValue(doc, item, "padding-left")
 	assert.True(t, known)
@@ -68,7 +65,6 @@ div { width: 10px }
 	between, err := strconv.ParseFloat(strings.TrimSuffix(width(t, doc, changing), "px"), 64)
 	require.NoError(t, err)
 	assert.InDelta(t, 30, between, 2)
-	assertReadAlike(t, doc, animated, changing)
 }
 
 func TestTheDoorReadsARegisteredPropertyAsUIDoes(t *testing.T) {
@@ -83,35 +79,6 @@ func TestTheDoorReadsARegisteredPropertyAsUIDoes(t *testing.T) {
 
 	assert.True(t, known)
 	assert.Equal(t, "3px", computed)
-	assertReadAlike(t, doc, item)
-}
-
-func assertReadAlike(t *testing.T, doc *ui.Document, elements ...*ui.Node) {
-	t.Helper()
-	for _, n := range elements {
-		assert.Equal(t, doc.MatchedRules(n), css.MatchedRules(doc, n))
-
-		all := css.ComputedStyle(doc, n)
-		require.NotEmpty(t, all)
-		assert.Equal(t, doc.ComputedStyle(n), all)
-
-		for _, property := range append(all, css.Property{Name: "no-such-property"}) {
-			want, wantKnown := doc.ComputedValue(n, property.Name)
-			got, known := css.ComputedValue(doc, n, property.Name)
-			assert.Equal(t, want, got, property.Name)
-			assert.Equal(t, wantKnown, known, property.Name)
-
-			want, wantKnown = doc.ComputedValueBeforeLayout(n, property.Name)
-			got, known = css.ComputedValueBeforeLayout(doc, n, property.Name)
-			assert.Equal(t, want, got, property.Name)
-			assert.Equal(t, wantKnown, known, property.Name)
-		}
-
-		want, wantKnown := doc.ComputedPseudoValue(n, "before", "color")
-		got, known := css.ComputedPseudoValue(doc, n, "before", "color")
-		assert.Equal(t, want, got)
-		assert.Equal(t, wantKnown, known)
-	}
 }
 
 func TestAPropertyRegisteredEitherWayIsListedOnce(t *testing.T) {
@@ -122,12 +89,11 @@ func TestAPropertyRegisteredEitherWayIsListedOnce(t *testing.T) {
 	assert.Empty(t, css.RegisteredProperties(doc))
 
 	require.NoError(t, css.RegisterProperty(doc, size))
-	require.NoError(t, doc.RegisterProperty(tint))
+	require.NoError(t, css.RegisterProperty(doc, tint))
 	require.Error(t, css.RegisterProperty(doc, tint), "registered already")
 
 	want := []css.PropertyDefinition{size, tint}
 	assert.Equal(t, want, css.RegisteredProperties(doc))
-	assert.Equal(t, want, doc.RegisteredProperties())
 }
 
 func TestASheetsTextIsReadAndChanged(t *testing.T) {

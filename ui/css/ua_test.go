@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -12,7 +13,7 @@ func TestInsetAndOutsetBordersAndADialogsBackdrop(t *testing.T) {
 	in, out := el(dom.Div, "in"), el(dom.Div, "out")
 	d := modal("d")
 	root := page(in, out, d)
-	Compute(root, []*Sheet{sheet(t, `#in { border: 1px inset gray } #out { border-style: outset } `+
+	cascade.Compute(root, []*Sheet{sheet(t, `#in { border: 1px inset gray } #out { border-style: outset } `+
 		`#d::backdrop { background-color: rgba(0, 0, 0, 0.5) }`)})
 	if got := styleOf(in).BorderStyle.Top; got != computed.BorderInset {
 		t.Errorf("inset: %v", got)
@@ -35,7 +36,7 @@ func TestAClosedDetailsShowsOnlyItsSummaryWhateverTheirDisplay(t *testing.T) {
 	d.Append(sum, body, sum2)
 	root := page(d)
 	sheets := []*Sheet{sheet(t, `.body { display: flex }`)}
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	if styleOf(sum).Display == computed.DisplayNone {
 		t.Error("the first summary shows")
 	}
@@ -43,7 +44,7 @@ func TestAClosedDetailsShowsOnlyItsSummaryWhateverTheirDisplay(t *testing.T) {
 		t.Errorf("closed: body %v, second summary %v", styleOf(body).Display, styleOf(sum2).Display)
 	}
 	d.SetAttr("open", "")
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	if styleOf(body).Display != computed.FlexDisplay {
 		t.Errorf("open, the body takes its display: %v", styleOf(body).Display)
 	}
@@ -51,7 +52,7 @@ func TestAClosedDetailsShowsOnlyItsSummaryWhateverTheirDisplay(t *testing.T) {
 
 func TestControlsDoNotTakeTheirParagraphsIndent(t *testing.T) {
 	p, in, b, s := el(dom.P, "p"), el(dom.Input, "in"), el(dom.Button, "b"), el(dom.Span, "s")
-	Compute(page(with(p, in, b, s)), []*Sheet{sheet(t, `#p { text-indent: 30px }`)})
+	cascade.Compute(page(with(p, in, b, s)), []*Sheet{sheet(t, `#p { text-indent: 30px }`)})
 	if got := styleOf(s).TextIndent; got != computed.Px(30) {
 		t.Errorf("a span inherits it: %+v", got)
 	}
@@ -75,7 +76,7 @@ func TestTheTextElementsStartAsChromes(t *testing.T) {
 	ul, ol := el(dom.Ul, "ul"), el(dom.Ol, "ol")
 	ul.Append(li)
 	ol.Append(numbered)
-	Compute(page(link, plain, abbr, bare, u, del, mark, small, big, ul, ol), nil)
+	cascade.Compute(page(link, plain, abbr, bare, u, del, mark, small, big, ul, ol), nil)
 
 	if st := styleOf(link); st.Color != color.Hex("#0000ee") || st.TextDecoration.Line != computed.Underline {
 		t.Errorf("a link is blue and underlined: %v %v", st.Color, st.TextDecoration.Line)

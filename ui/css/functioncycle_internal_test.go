@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -109,7 +110,7 @@ func TestAFunctionCalledByItsOwnDefaultIsInACycle(t *testing.T) {
 			root := page(target)
 			sheets := []*Sheet{sheet(t, c.sheet)}
 
-			NewTransitions().Compute(root, sheets)
+			cascade.NewTransitions().Compute(root, sheets)
 
 			assert.Equal(t, c.want, customTextOf(styleOf(target), "--actual"))
 		})

@@ -49,7 +49,7 @@ var picturedCases = map[string]string{
 // style css added, run until it settles.
 func picturing(t testing.TB, css string) (*Document, *platform.Window, *world.World) {
 	t.Helper()
-	doc := NewDocument(CSS(pictured + css))
+	doc := NewDocument(sheetText(pictured + css))
 	for i := range 4 {
 		doc.Body().Append(P(Text(fmt.Sprintf("line %d under the box", i))))
 	}

@@ -3,6 +3,7 @@ package css //nolint:testpackage // uses the unexported test helpers (sheet, pag
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -28,7 +29,7 @@ func TestVerticalAlignIsAKeywordALengthOrAPercentage(t *testing.T) {
 	for value, w := range wants {
 		kid := el(dom.Span, "kid")
 		parent := with(el(dom.P, "parent"), kid)
-		Compute(page(parent), []*Sheet{sheet(t, `p { font-size: 20px; vertical-align: middle; }
+		cascade.Compute(page(parent), []*Sheet{sheet(t, `p { font-size: 20px; vertical-align: middle; }
 span { vertical-align: `+value+`; }`)})
 		got := styleOf(kid)
 		if got.VerticalAlign != w.at || got.VerticalShift != w.shift {
@@ -43,7 +44,7 @@ func TestVerticalAlignIsNotInheritedButACellTakesItsRows(t *testing.T) {
 	top := with(el(dom.Tr, "top"), cell)
 	group := with(el(dom.Thead, "group"), with(el(dom.Tr, "in"), head))
 	table := with(el(dom.Table, "t"), with(dom.NewElement(dom.Tbody), top), group, with(el(dom.Tr, "bare"), lone))
-	Compute(page(with(el(dom.P, "p"), span), table), []*Sheet{sheet(t, `
+	cascade.Compute(page(with(el(dom.P, "p"), span), table), []*Sheet{sheet(t, `
 p { vertical-align: top; }
 #top { vertical-align: top; }
 #group { vertical-align: bottom; }
@@ -65,12 +66,12 @@ func TestACellFollowsItsRowsVerticalAlignAsItChanges(t *testing.T) {
 	row := with(el(dom.Tr, "row"), cell)
 	root := page(with(el(dom.Table, "t"), with(dom.NewElement(dom.Tbody), row)))
 	sheets := []*Sheet{sheet(t, `.up { vertical-align: top; }`)}
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	if got := styleOf(cell).VerticalAlign; got != computed.AlignMiddle {
 		t.Fatalf("before: %v", got)
 	}
 	row.SetAttr("class", "up")
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	if got := styleOf(cell).VerticalAlign; got != computed.AlignTop {
 		t.Errorf("after: %v", got)
 	}

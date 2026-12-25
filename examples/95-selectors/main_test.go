@@ -6,7 +6,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
 )
@@ -70,4 +72,21 @@ func pickedBy(doc *ui.Document, s selector.Selector) string {
 	_, after, _ := strings.Cut(line, "]  ")
 
 	return after
+}
+
+// This program links no CSS parser, so it is where a style attribute goes unread.
+func TestAStyleAttributeWithoutTheLanguageIsToldOnce(t *testing.T) {
+	first := ui.Div(ui.Attr("style", "width: 40px"))
+	second := ui.Div(ui.Attr("style", "height: 2px"))
+	doc := ui.NewDocument()
+	doc.Body().Append(first, second)
+
+	doc.Layout(geom.V2(400, 300))
+	first.SetAttr("style", "width: 50px")
+	doc.Layout(geom.V2(400, 300))
+
+	warnings := doc.Warnings()
+	require.Len(t, warnings, 1)
+	assert.ErrorContains(t, warnings[0], "import")
+	assert.ErrorContains(t, warnings[0], "github.com/lantervale/ember/css")
 }

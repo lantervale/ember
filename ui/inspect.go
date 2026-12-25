@@ -8,85 +8,12 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/ui/css"
 )
 
-// MatchedRules is what the cascade found for the element n at the last
-// frame, the strongest first: the rules of the sheets that match it,
-// ember's own among them, its style attribute and its presentational
-// attributes, each with its sheet, where it opens there, the @media
-// rules and the layer it stands in, and its declarations, those a
-// stronger one overrides marked. It is for tools that show a screen's
-// styles; it works the cascade of n out again, so ask it for the
-// element looked at, never for a tree every frame. Empty for a text
-// node and for an element not yet styled.
-func (d *Document) MatchedRules(n *Node) []css.Match {
-	d.take()
-	return css.Inspect(d.trans.Element(n)).Matched()
-}
-
-// ComputedStyle is every property of the element n after the cascade,
-// by name, its custom properties last: the value its winning
-// declaration gives it with var() replaced and lengths in px, its
-// parent's where it inherits, the initial value otherwise. Keywords,
-// colours and percentages stay as written: what layout made of them is
-// in BoxesOf, but for the values layout resolves, as ComputedValue
-// gives them. As MatchedRules, it is for tools, and costs the cascade
-// of n and of its ancestors. A change of n or of an element above it
-// since the last frame, a class on the root redefining a custom
-// property, is seen at once, as a browser's getComputedStyle sees it.
-func (d *Document) ComputedStyle(n *Node) []css.Property {
-	d.restyleFor(n)
-	props := css.Inspect(d.trans.Element(n)).Computed()
-	for i, p := range props {
-		if v, ok := d.resolvedValue(n, p.Name); ok {
-			props[i].Value = v
-		}
-	}
-	return props
-}
-
-// ComputedValue is one property of ComputedStyle, false for a name that
-// is no longhand of the subset or custom property of n. A property that
-// does not inherit costs the cascade of n alone.
-//
-// grid-template-columns and grid-template-rows of a grid container laid
-// out are its tracks as the last layout sized them, implicit ones too, in
-// px with the names its track list gives their lines, as Chrome's
-// getComputedStyle resolves them; a laid out element's transform has its
-// percentages resolved against its border box; a positioned element's
-// top, right, bottom and left are in pixels as CSSOM resolves them
-// (resolvedInset).
-func (d *Document) ComputedValue(n *Node, name string) (string, bool) {
-	d.restyleFor(n)
-	if v, ok := d.resolvedValue(n, name); ok {
-		return v, true
-	}
-	return css.Inspect(d.trans.Element(n)).ComputedValue(name)
-}
-
-// ComputedValueBeforeLayout is ComputedValue as the cascade computes it,
-// before layout resolves it: a transform's functions with their
-// percentages, an inset auto under position-area, a margin's
-// percentage, as Typed OM's computedStyleMap reads them.
-func (d *Document) ComputedValueBeforeLayout(n *Node, name string) (string, bool) {
-	d.restyleFor(n)
-	return css.Inspect(d.trans.Element(n)).ComputedValue(name)
-}
-
-// resolvedValue is the property name of n as layout resolves it, false
-// where its computed value stands: the grid tracks, transform, insets,
-// origins, and percentage margins and paddings of an element laid out.
-func (d *Document) resolvedValue(n *Node, name string) (string, bool) {
-	if name == "transform" {
-		return d.resolvedTransform(n)
-	}
-
-	return d.resolvedByLayout(n, name)
-}
-
-// resolvedByLayout is resolvedValue but for a transform, whose functions the
-// language writes.
+// resolvedByLayout is the property name of n as layout resolves it, false where its
+// computed value stands: the grid tracks, insets, origins, and percentage margins
+// and paddings of an element laid out. A transform is the language's to write, from
+// transformed.
 func (d *Document) resolvedByLayout(n *Node, name string) (string, bool) {
 	switch name {
 	case "grid-template-columns", "grid-template-rows":
@@ -111,18 +38,6 @@ func (d *Document) inGrid(n *Node) bool {
 	return outer != nil && outer.Grid != nil
 }
 
-// resolvedTransform is a laid out element's transform with its
-// percentages resolved against its border box, as Chrome's
-// getComputedStyle resolves them; false for an element without a box.
-func (d *Document) resolvedTransform(n *Node) (string, bool) {
-	shown, size, hasBox := d.transformed(n)
-	if !hasBox {
-		return "", false
-	}
-
-	return css.TransformAt(shown, size), true
-}
-
 // transformed is the style n shows with and the size of its border box; false for
 // an element without a box.
 func (d *Document) transformed(n *Node) (*computed.Computed, geom.Vec2, bool) {
@@ -139,16 +54,6 @@ func (d *Document) transformed(n *Node) (*computed.Computed, geom.Vec2, bool) {
 	border := n.Box()
 
 	return shown, geom.V2(border.W, border.H), true
-}
-
-// ComputedPseudoValue is ComputedValue for the pseudo-element pseudo of
-// the element n, named without its colons, as getComputedStyle(n,
-// "::marker") reads it: what its own rules give the longhands it takes,
-// the others n's where they inherit, initial otherwise. False for a
-// pseudo-element ui does not know, a shorthand and a custom property.
-func (d *Document) ComputedPseudoValue(n *Node, pseudo, name string) (string, bool) {
-	d.restyleFor(n)
-	return css.Inspect(d.trans.Element(n)).PseudoValue(pseudo, name)
 }
 
 // resolvedTracks is the used value of a laid out grid container's columns or rows; false

@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -20,7 +21,7 @@ func TestTheInitialFamilyIsTheDocumentsOwn(t *testing.T) {
 #reset { font-family: monospace; }
 #reset { font-family: initial; }
 `)}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetInitialFamily([]string{"Times"})
 
 	tr.Compute(root, sheets)
@@ -30,7 +31,7 @@ func TestTheInitialFamilyIsTheDocumentsOwn(t *testing.T) {
 	assert.Equal(t, []string{"Times"}, styleOf(reset).Font.Family)
 
 	plain := page(dom.NewElement(dom.Span))
-	NewTransitions().Compute(plain, sheets)
+	cascade.NewTransitions().Compute(plain, sheets)
 
 	assert.Equal(t, []string{"sans-serif"}, styleOf(plain).Font.Family)
 }
@@ -41,7 +42,7 @@ func TestGetComputedStyleWritesTheInitialFamily(t *testing.T) {
 	reset := el(dom.Div, "reset")
 	root := page(reset)
 	sheets := []*Sheet{sheet(t, `html { font-family: inherit } #reset { font-family: initial }`)}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetInitialFamily([]string{"Times New Roman"})
 	tr.Compute(root, sheets)
 
@@ -58,7 +59,7 @@ func TestGetComputedStyleWritesTheInitialFamily(t *testing.T) {
 func TestTheAgentSheetLeavesTheRootToTheInitialFamily(t *testing.T) {
 	for _, browser := range []bool{false, true} {
 		root := page()
-		tr := NewTransitions()
+		tr := cascade.NewTransitions()
 		if browser {
 			tr.BrowserSheets()
 		}
@@ -66,7 +67,7 @@ func TestTheAgentSheetLeavesTheRootToTheInitialFamily(t *testing.T) {
 		tr.Compute(root, nil)
 
 		plain := page()
-		NewTransitions().Compute(plain, nil)
+		cascade.NewTransitions().Compute(plain, nil)
 
 		assert.Equal(t, []string{"Times"}, styleOf(root).Font.Family, "browser %v", browser)
 		assert.Equal(t, []string{"Go", "sans-serif"}, styleOf(plain).Font.Family)

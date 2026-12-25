@@ -65,7 +65,7 @@ func laidArea(t *testing.T, field *Node) (*Document, *area) {
 }
 
 func TestARightToLeftTextareasLinesStandWhereLayoutShowsThem(t *testing.T) {
-	_, a := laidArea(t, Textarea(Attr("dir", "rtl"), Style("width: 200px"), Text("אבג abc\nדה")))
+	_, a := laidArea(t, Textarea(Attr("dir", "rtl"), styleText("width: 200px"), Text("אבג abc\nדה")))
 	require.Equal(t, 2, a.Lines())
 	assert.InDelta(t, a.Row(0).W, a.X(0), 0.01, "the first letter at the line's right")
 	assert.InDelta(t, 0, a.X(4), 0.01, "the latin word at its left")
@@ -75,7 +75,7 @@ func TestARightToLeftTextareasLinesStandWhereLayoutShowsThem(t *testing.T) {
 }
 
 func TestATabsRoomIsTheGapLayoutLeftForIt(t *testing.T) {
-	field := Textarea(Style("width: 200px"), Text("a\tb"))
+	field := Textarea(styleText("width: 200px"), Text("a\tb"))
 	d, a := laidArea(t, field)
 	run := d.tree.Of[field].Children[0]
 	require.Len(t, run.Lines, 2)
@@ -84,10 +84,10 @@ func TestATabsRoomIsTheGapLayoutLeftForIt(t *testing.T) {
 }
 
 func TestASelectionPastATextareasLineBreakTakesASpaceAtTheLineEnd(t *testing.T) {
-	_, a := laidArea(t, Textarea(Style("width: 200px"), Text("ab\ncd")))
+	_, a := laidArea(t, Textarea(styleText("width: 200px"), Text("ab\ncd")))
 	assert.Equal(t, [][2]float32{{a.X(1), a.X(2) + a.space}}, a.Ranges(0, 1, 4))
 	assert.Equal(t, [][2]float32{{a.X(1), a.X(2)}}, a.Ranges(0, 1, 2), "not past the break: none")
 
-	_, a = laidArea(t, Textarea(Attr("dir", "rtl"), Style("width: 200px"), Text("אב\nגד")))
+	_, a = laidArea(t, Textarea(Attr("dir", "rtl"), styleText("width: 200px"), Text("אב\nגד")))
 	assert.Equal(t, [][2]float32{{-a.space, a.X(1)}}, a.Ranges(0, 1, 4), "on its left, right to left")
 }

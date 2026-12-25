@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -28,7 +29,7 @@ func TestPropertiesReadOneAtATimeEachGiveTheirValue(t *testing.T) {
 	p := el(dom.P, "p")
 	root := page(p)
 	sheets := []*Sheet{sheet(t, manyCustoms(300))}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(root, sheets)
 
 	want := []struct{ name, value string }{
@@ -58,7 +59,7 @@ func TestAComputedValueReadAgainFollowsWhatChanged(t *testing.T) {
 @media (min-width: 500px) { p { position: relative } }
 @keyframes k { from { anchor-name: none } to { anchor-name: --foo } }
 p.go { animation: k 10s linear }`)}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, sheets)
 
@@ -95,7 +96,7 @@ func TestAComputedValueReadAgainFollowsItsContainer(t *testing.T) {
 	root := page(box)
 	sheets := []*Sheet{sheet(t, `#box { container-type: inline-size }
 @container (min-width: 300px) { p { z-index: 3 } }`)}
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(root, sheets)
 	read := func() string {
 		v, _ := Inspect(tr.Element(p)).ComputedValue("z-index")

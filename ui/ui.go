@@ -6,7 +6,6 @@ package ui
 
 import (
 	"strconv"
-	"strings"
 
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -211,19 +210,8 @@ func Class(names ...string) Arg {
 // Text adds a text node, read back with Node.Text.
 func Text(s string) Arg { return option(func(n *Node) { n.Append(dom.NewText(s)) }) }
 
-// Style adds declarations to the style attribute, after any an earlier
-// argument gave (kit.Padding, kit.Gap…), so a property set twice takes the
-// later value; read back with Node.Style. Node.SetStyle replaces them all.
-func Style(css string) Arg {
-	return option(func(n *Node) {
-		if old := strings.TrimRight(strings.TrimSpace(n.Style()), ";"); old != "" {
-			css = old + "; " + css
-		}
-		n.SetStyle(css)
-	})
-}
-
-// Attr sets any attribute, read back with Node.Attr.
+// Attr sets any attribute, read back with Node.Attr. The style attribute is CSS text:
+// css.Style adds to it, and only a program that imports ember/css has it read.
 func Attr(name, value string) Arg { return option(func(n *Node) { n.SetAttr(name, value) }) }
 
 // ExactNames says the case of the element's attributes' names counts, as it

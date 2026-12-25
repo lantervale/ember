@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/values"
@@ -75,7 +76,7 @@ func TestASystemColourUnderForcedColoursIsItsSchemes(t *testing.T) {
 #d { color-scheme: dark }`
 	l, d := el(dom.P, "l"), el(dom.P, "d")
 	root := page(l, d)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300, ForcedColors: true})
 	tr.Compute(root, []*Sheet{sheet(t, src)})
 
@@ -141,13 +142,13 @@ func TestAColourKeepsWhetherItIsTheElements(t *testing.T) {
 	t.Parallel()
 
 	for name, colour := range markedColours() {
-		style := resolvedOn(t, Element{}, "color: #abc; "+name+": red")
+		style := resolvedOn(t, cascade.Element{}, "color: #abc; "+name+": red")
 		assert.Equal(t, hex("red"), colour.stored(style), name)
 		assert.Zero(t, style.CurrentColor&colour.mark, "%s: a colour of its own", name)
 		assert.Equal(t, hex("red"), colour.stored(inheriting(t, style, name)), "%s, inherited", name)
 
 		for _, value := range []string{"currentcolor", "light-dark(currentcolor, red)", "initial"} {
-			own := resolvedOn(t, Element{Parent: style}, "color: #abc; "+name+": "+value)
+			own := resolvedOn(t, cascade.Element{Parent: style}, "color: #abc; "+name+": "+value)
 
 			assert.Equal(t, hex("#abc"), colour.stored(own), "%s: %s", name, value)
 			assert.NotZero(t, own.CurrentColor&colour.mark, "%s: %s", name, value)
@@ -160,12 +161,12 @@ func TestAColourKeepsWhetherItIsTheElements(t *testing.T) {
 
 func TestAColourThatMayBeAutoKeepsItsFlag(t *testing.T) {
 	t.Parallel()
-	auto := resolvedOn(t, Element{}, "accent-color: auto; caret-color: auto")
+	auto := resolvedOn(t, cascade.Element{}, "accent-color: auto; caret-color: auto")
 	assert.True(t, auto.AccentAuto)
 	assert.True(t, auto.CaretAuto)
 	assert.True(t, inheriting(t, auto, "accent-color").AccentAuto)
 
-	own := resolvedOn(t, Element{Parent: auto}, "color: #abc; accent-color: red; caret-color: currentcolor")
+	own := resolvedOn(t, cascade.Element{Parent: auto}, "color: #abc; accent-color: red; caret-color: currentcolor")
 	assert.False(t, own.AccentAuto)
 	assert.False(t, own.CaretAuto)
 	assert.Equal(t, hex("red"), own.AccentColor)
@@ -173,25 +174,25 @@ func TestAColourThatMayBeAutoKeepsItsFlag(t *testing.T) {
 	assert.Zero(t, own.CurrentColor&computed.AccentCurrent)
 	assert.NotZero(t, own.CurrentColor&computed.CaretCurrent)
 
-	child := resolvedOn(t, Element{Parent: own}, "accent-color: auto; accent-color: inherit")
+	child := resolvedOn(t, cascade.Element{Parent: own}, "accent-color: auto; accent-color: inherit")
 	assert.False(t, child.AccentAuto)
 	assert.Equal(t, hex("red"), child.AccentColor)
 
-	backToAuto := resolvedOn(t, Element{Parent: own}, "caret-color: auto")
+	backToAuto := resolvedOn(t, cascade.Element{Parent: own}, "caret-color: auto")
 	assert.True(t, backToAuto.CaretAuto)
 	assert.Zero(t, backToAuto.CurrentColor&computed.CaretCurrent, "auto is no colour of the element")
 }
 
 func TestAWrittenColourIsWorkedOutOnTheElement(t *testing.T) {
 	t.Parallel()
-	style := resolvedOn(t, Element{},
+	style := resolvedOn(t, cascade.Element{},
 		"color: rgb(from #663399 r g b / 0.5); background-color: light-dark(white, black)")
 	half := hex("#639")
 	half.A = 0.5
 	assert.Equal(t, half, style.Color)
 	assert.Equal(t, hex("white"), style.Background)
 
-	dark := resolvedOn(t, Element{}, "color-scheme: dark; background-color: light-dark(white, black)")
+	dark := resolvedOn(t, cascade.Element{}, "color-scheme: dark; background-color: light-dark(white, black)")
 	assert.Equal(t, hex("black"), dark.Background)
 	assert.Equal(t, hex("black"), inheriting(t, dark, "background-color").Background)
 }
@@ -200,17 +201,17 @@ func TestAWrittenColourIsWorkedOutOnTheElement(t *testing.T) {
 // scheme's.
 func TestColorOfTheElementIsItsParents(t *testing.T) {
 	t.Parallel()
-	parent := resolvedOn(t, Element{}, "color: red")
+	parent := resolvedOn(t, cascade.Element{}, "color: red")
 
-	own := resolvedOn(t, Element{Parent: parent}, "color: currentcolor")
+	own := resolvedOn(t, cascade.Element{Parent: parent}, "color: currentcolor")
 	assert.Equal(t, hex("red"), own.Color)
 	assert.True(t, own.ColorInherited)
 
-	light := resolvedOn(t, Element{Parent: parent}, "color: initial")
+	light := resolvedOn(t, cascade.Element{Parent: parent}, "color: initial")
 	assert.Equal(t, hex("black"), light.Color)
 	assert.False(t, light.ColorInherited)
 
-	dark := resolvedOn(t, Element{Parent: parent}, "color-scheme: dark; color: initial")
+	dark := resolvedOn(t, cascade.Element{Parent: parent}, "color-scheme: dark; color: initial")
 	assert.Equal(t, hex("white"), dark.Color)
 }
 
@@ -242,7 +243,7 @@ func TestCurrentColorInsideLightDarkKeepsItsMark(t *testing.T) {
 		outer.SetAttr("id", "o")
 		outer.Append(inner)
 		root := page(outer)
-		tr := NewTransitions()
+		tr := cascade.NewTransitions()
 		tr.SetMedia(Media{Width: 400, Height: 300})
 		tr.Compute(root, []*Sheet{sheet(t, src)})
 

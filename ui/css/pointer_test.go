@@ -3,6 +3,7 @@ package css //nolint:testpackage // uses the package's unexported test helpers (
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -12,7 +13,7 @@ func TestPointerEventsNoneInheritsUntilAutoTakesItBack(t *testing.T) {
 	outer.Append(inner, back)
 	plain := el(dom.Div, "plain")
 	root := page(outer, plain)
-	Compute(root, []*Sheet{sheet(t, `#outer { pointer-events: none } #back { pointer-events: auto }`)})
+	cascade.Compute(root, []*Sheet{sheet(t, `#outer { pointer-events: none } #back { pointer-events: auto }`)})
 	if !styleOf(outer).PointerNone || !styleOf(inner).PointerNone {
 		t.Error("none, and its children with it")
 	}
@@ -26,14 +27,14 @@ func TestPointerEventsChangedOnAParentRestylesItsChildren(t *testing.T) {
 	outer := el(dom.Div, "outer")
 	outer.Append(inner)
 	root := page(outer)
-	outer.SetStyle("pointer-events: none")
+	outer.SetAttr("style", "pointer-events: none")
 	sheets := []*Sheet{sheet(t, ``)}
-	Compute(root, sheets)
+	cascade.Compute(root, sheets)
 	if !styleOf(inner).PointerNone {
 		t.Fatal("none inherited")
 	}
-	outer.SetStyle("pointer-events: auto")
-	Compute(root, sheets)
+	outer.SetAttr("style", "pointer-events: auto")
+	cascade.Compute(root, sheets)
 	if styleOf(inner).PointerNone {
 		t.Error("auto on the parent reaches the child on the next compute")
 	}

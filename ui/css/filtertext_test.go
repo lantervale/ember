@@ -3,6 +3,7 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -18,8 +19,8 @@ func TestAFilterListIsWrittenAsChromeWritesIt(t *testing.T) {
 		"url(#f) blur(2px)":                        "",
 	} {
 		d := el(dom.Div, "d")
-		d.SetStyle("font-size: 10px; filter: " + in + "; backdrop-filter: " + in)
-		Compute(page(d), nil)
+		d.SetAttr("style", "font-size: 10px; filter: "+in+"; backdrop-filter: "+in)
+		cascade.Compute(page(d), nil)
 		s := styleOf(d)
 
 		got := filterText(s)

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/internal/agent"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/selector"
@@ -53,8 +54,8 @@ func TestOnlyADefaultSheetsRuleIsTheAgents(t *testing.T) {
 	root, target := dom.NewElement(dom.Div), dom.NewElement(dom.P)
 	root.Append(target)
 	red := style.Rule(selector.Tag("p"), style.Color(style.Hex("#f00")))
-	sheet, _ := SheetOf("page", red)
-	tr := &Transitions{}
+	sheet, _ := cascade.SheetOf("page", red)
+	tr := &cascade.Transitions{}
 	tr.Compute(root, []*rules.Sheet{sheet})
 
 	var agents, authors int

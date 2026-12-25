@@ -10,10 +10,10 @@ import (
 	"testing/fstest"
 
 	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
 )
 
 // interpolated are the properties checked moving between two values, each
@@ -154,7 +154,7 @@ func TestInterpolationMatchesChrome(t *testing.T) {
 			for i := range interpolated {
 				d.Body().Append(ui.Div(ui.Class(fmt.Sprintf("k%d", i))), ui.Div(ui.Class(fmt.Sprintf("t%d", i))))
 			}
-			tr := css.NewTransitions()
+			tr := cascade.NewTransitions()
 			tr.Compute(d.HTML(), d.Sheets())
 			script := holdAtStart + fmt.Sprintf(`els.forEach(e => getComputedStyle(e).fontSize);
 document.querySelectorAll("[class^=t]").forEach(e => e.classList.add("on"));

@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -54,7 +55,7 @@ func cardOf(s *Sheet) *computed.Computed {
 	card := el(dom.Div, "", "card")
 	holder := with(el(dom.Div, "", "page"), card)
 
-	Compute(page(holder), []*Sheet{s})
+	cascade.Compute(page(holder), []*Sheet{s})
 
 	return styleOf(card)
 }

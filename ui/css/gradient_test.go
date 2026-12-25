@@ -3,16 +3,18 @@ package css //nolint:testpackage // uses the package's unexported test helpers (
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/dom"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func gradientOf(t *testing.T, decl string) *computed.Gradient {
 	t.Helper()
 	d := el(dom.Div, "g")
-	Compute(page(d), []*Sheet{sheet(t, "#g { "+decl+" }")})
+	cascade.Compute(page(d), []*Sheet{sheet(t, "#g { "+decl+" }")})
 	g := styleOf(d).BackgroundLayer(0).Image.Gradient
 	require.NotNil(t, g, decl)
 	return g

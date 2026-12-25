@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -69,13 +70,13 @@ func sheetChange(t *testing.T, before, after []string) (int, int) {
 		return out
 	}
 	changed, fresh := sheetPage(12), sheetPage(12)
-	tr := NewTransitions()
+	tr := cascade.NewTransitions()
 	tr.Compute(changed, reuse(before))
 	from := tr.Restyled()
 	tr.Compute(changed, reuse(after))
 	restyled := tr.Restyled() - from
 
-	full := NewTransitions()
+	full := cascade.NewTransitions()
 	full.Compute(fresh, parse(after))
 	got, want := elements(changed), elements(fresh)
 	for i := range want {
