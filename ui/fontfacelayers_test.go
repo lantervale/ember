@@ -23,7 +23,11 @@ func widthIn(t *testing.T, sheet, appended string) float32 {
 	t.Helper()
 	files := map[string][]byte{"mono.ttf": gomono.TTF, "wide.ttf": goregular.TTF}
 	fetch := func(url, _ string) ([]byte, error) { return files[url], nil }
-	d := usual.Document(ui.BrowserSheets(), ui.FetchFonts(fetch), css.CSS(`span { font: 20px custom; }`+sheet))
+	d := usual.Document(
+		ui.BrowserSheets(),
+		ui.FetchFonts(usual.NoneHeld(fetch)),
+		css.CSS(`span { font: 20px custom; }`+sheet),
+	)
 	line := ui.Span(ui.Text("iiiiiiiiii"))
 	d.Body().Append(ui.Div(line))
 	size := geom.V2(600, 200)
@@ -75,7 +79,7 @@ func TestLoadingFontsAsksForTheFaceOfTheStrongestLayerOfASheetJustAdded(t *testi
 
 		return files[url], nil
 	}
-	d := usual.Document(ui.BrowserSheets(), ui.FetchFonts(fetch), css.CSS(`span { font: 20px custom; }`))
+	d := usual.Document(ui.BrowserSheets(), ui.FetchFonts(usual.NoneHeld(fetch)), css.CSS(`span { font: 20px custom; }`))
 	d.Body().Append(ui.Div(ui.Span(ui.Text("iiii"))))
 	d.Layout(geom.V2(600, 200))
 

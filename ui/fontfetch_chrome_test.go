@@ -58,12 +58,14 @@ func foundry(t *testing.T) ui.FontFetcher {
 		require.NoError(t, rerr)
 		files[served] = b
 	}
-	return func(url, _ string) ([]byte, error) {
+
+	return usual.NoneHeld(func(url, _ string) ([]byte, error) {
 		if b, ok := files[url]; ok {
 			return b, nil
 		}
+
 		return nil, errors.New("404 Not Found")
-	}
+	})
 }
 
 // landed lays d out until the fonts its text needs have landed, so
