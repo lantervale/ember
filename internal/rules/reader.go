@@ -68,8 +68,16 @@ func (noReader) Written(*Sheet) string {
 	return ""
 }
 
-func (noReader) Joined(string, string, []*Sheet) (*Sheet, []Warning) {
-	return &Sheet{}, nil
+// Joined is parts of a sheet written in Go (Split) as one again: no other has any here,
+// nor a media query list.
+func (noReader) Joined(name, _ string, parts []*Sheet) (*Sheet, []Warning) {
+	joined := &Sheet{Name: name}
+	for _, part := range parts {
+		joined.Media = part.Media
+		joined.Rules = append(joined.Rules, part.Rules...)
+	}
+
+	return joined, nil
 }
 
 func (noReader) Imported(*Sheet) []string {

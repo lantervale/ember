@@ -278,6 +278,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0303 | [An element is styled from Go, beside its style attribute](0303-an-element-is-styled-from-go-beside-its-style-attribute.md) | api |
 | 0304 | [A variable and a sum are written in Go](0304-a-variable-and-a-sum-are-written-in-go.md) | api |
 | 0305 | [A program gives its Documents their default look](0305-a-program-gives-its-documents-their-default-look.md) | api |
+| 0306 | [A program's own look and fonts are given in Go](0306-a-programs-own-look-and-fonts-are-given-in-go.md) | api |
 
 ## Writing one
 
