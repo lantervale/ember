@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -50,7 +49,7 @@ font-variation-settings: "wght" 650; text-justify: distribute; alignment-baselin
 	}
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)

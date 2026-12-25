@@ -36,6 +36,9 @@ type Set struct {
 	Browsers []Run
 	// Hints are the attributes that style their element.
 	Hints []Hint
+	// Needs is the set these rules correct, given before this one; the zero value is
+	// none.
+	Needs Stylesheet
 }
 
 // Run is a run of rules that hold in Media, nil for any.

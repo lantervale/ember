@@ -8,12 +8,13 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
 // wptDoc is a page of nodes under sheet, its widths content-box ones as a browser's.
 func wptDoc(sheet string, nodes ...*ui.Node) *ui.Document {
-	d := ui.NewDocument(ui.BrowserSheets(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(ui.BrowserSheets(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(nodes...)
 	return d
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -17,7 +18,7 @@ func TestAnElementOfATagUIHasNotIsMatchedByItsNameAndInline(t *testing.T) {
 	final := ui.Element("FINAL", ui.ID("final"), ui.Text("fin"))
 	card := ui.Element("x-card", ui.ID("card"), ui.Text("card"))
 	div := ui.Div(ui.ID("div"))
-	d := ui.NewDocument(ui.BrowserSheets(), css.CSS(`final, x-card { color: rgb(1, 2, 3) }
+	d := usual.Document(ui.BrowserSheets(), css.CSS(`final, x-card { color: rgb(1, 2, 3) }
 div { color: rgb(4, 5, 6) }
 main:has(span + final) .subject { color: rgb(7, 8, 9) }`))
 	subject := ui.Span(ui.ID("subject"), ui.Class("subject"))

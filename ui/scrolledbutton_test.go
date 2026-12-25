@@ -8,6 +8,7 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -30,7 +31,7 @@ type scrolledRows struct {
 func newScrolledRows(t *testing.T, css string) *scrolledRows {
 	t.Helper()
 	s := &scrolledRows{t: t}
-	s.doc = ui.NewDocument(embercss.CSS(`
+	s.doc = usual.Document(embercss.CSS(`
 		#rows { overflow: auto; width: 300px; height: 200px; }
 		.row { width: 600px; height: 20px; }
 		button { height: 20px; margin: 0; }

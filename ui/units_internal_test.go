@@ -12,7 +12,7 @@ import (
 
 func TestLengthsOfTheViewportFollowIt(t *testing.T) {
 	box, plain := Div(Class("half")), Div(Class("plain"))
-	d := NewDocument(
+	d := usualDocument(
 		sheetText(`body { margin: 0; } .half { width: 50vw; height: 10vh; } .plain { width: min(100%, 300px); }`),
 	)
 	d.Body().Append(box, plain)
@@ -26,7 +26,7 @@ func TestLengthsOfTheViewportFollowIt(t *testing.T) {
 }
 
 func TestAViewportThatChangesStylesNothingWhereNoLengthReadsIt(t *testing.T) {
-	d := NewDocument(sheetText(`div { width: 50%; height: 2em; }`))
+	d := usualDocument(sheetText(`div { width: 50%; height: 2em; }`))
 	d.Body().Append(Div(), Div())
 	d.Layout(geom.V2(400, 300))
 	styled := d.trans.Restyled()
@@ -36,7 +36,7 @@ func TestAViewportThatChangesStylesNothingWhereNoLengthReadsIt(t *testing.T) {
 
 func TestLengthsOfAFontFollowTheFontThatLands(t *testing.T) {
 	held := make(chan struct{})
-	d := NewDocument(FetchFonts(func(string, string) ([]byte, error) {
+	d := usualDocument(FetchFonts(func(string, string) ([]byte, error) {
 		<-held
 		return gomono.TTF, nil
 	}), sheetText(`@font-face { font-family: Landing; src: url(landing.ttf); }

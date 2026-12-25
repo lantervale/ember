@@ -16,7 +16,7 @@ import (
 // 0.6em wide, capitals 0.7em high, an ideograph 1.1em wide and lines
 // 1.5em apart, in a viewport of 800 by 600.
 func measured() *cascade.Transitions {
-	t := cascade.NewTransitions()
+	t := NewTransitions()
 	t.MeasureFonts(func(f computed.Font) media.FontUnits {
 		return media.FontUnits{Ex: 0.4 * f.Size, Ch: 0.6 * f.Size, Cap: 0.7 * f.Size, Ic: 1.1 * f.Size, Line: 1.5 * f.Size}
 	})
@@ -80,7 +80,7 @@ func TestUnitsOfTheFontInItsOwnSizeAndLineHeightReadTheParents(t *testing.T) {
 func TestUnitsOfTheFontWithoutFontsFallBackOnTheFontSize(t *testing.T) {
 	box := el(dom.Div, "box")
 	root := page(box)
-	cascade.Compute(root, []*Sheet{sheet(t, `#box { font-size: 20px; width: 1ex; height: 1ch; min-width: 1cap;
+	Compute(root, []*Sheet{sheet(t, `#box { font-size: 20px; width: 1ex; height: 1ch; min-width: 1cap;
 min-height: 1ic; max-width: 1lh; }`)})
 	s := styleOf(box)
 	assert.Equal(t, computed.Px(10), s.Size.Width)
@@ -258,7 +258,7 @@ func TestMinMaxAndClampOverPercentagesAreWorkedOutAgainstTheirBasis(t *testing.T
 func TestMinMaxAndClampOfNumbers(t *testing.T) {
 	box := el(dom.Div, "box")
 	root := page(box)
-	require.Empty(t, cascade.Compute(root, []*Sheet{sheet(t, `#box { flex-grow: max(1, 2); opacity: min(0.5, 0.8);
+	require.Empty(t, Compute(root, []*Sheet{sheet(t, `#box { flex-grow: max(1, 2); opacity: min(0.5, 0.8);
 line-height: clamp(1, 3, 2); }`)}))
 	s := styleOf(box)
 	assert.InDelta(t, 2, s.Grow, 0.001)

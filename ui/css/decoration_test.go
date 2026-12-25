@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -103,7 +102,7 @@ func TestTextDecorationExpands(t *testing.T) {
 func decorated(t *testing.T, src string, kids ...*dom.Node) *dom.Node {
 	t.Helper()
 	root := page(with(el(dom.Div, "box"), kids...))
-	cascade.Compute(root, []*Sheet{sheet(t, src)})
+	Compute(root, []*Sheet{sheet(t, src)})
 	return root
 }
 
@@ -226,7 +225,7 @@ func TestADecorationThatChangesRestylesDescendantsWithoutLayout(t *testing.T) {
 	}
 	root.Walk(clean)
 	box.AddClass("on")
-	cascade.Compute(root, []*Sheet{sheet(t, ".on { text-decoration: underline; }")})
+	Compute(root, []*Sheet{sheet(t, ".on { text-decoration: underline; }")})
 	assert.Len(t, styleOf(sp).Decorations, 1, "the span is restyled though nothing it inherits changed")
 	assert.Zero(t, dom.Data(box).Dirty&dom.DirtyLayout, "a decoration moves nothing")
 	assert.Zero(t, dom.Data(sp).Dirty&dom.DirtyLayout)

@@ -32,7 +32,7 @@ func TestACrossFadeComposesItsPicturesAtTheirShares(t *testing.T) {
 	var file bytes.Buffer
 	require.NoError(t, png.Encode(&file, green))
 	url := "data:image/png;base64," + base64.StdEncoding.EncodeToString(file.Bytes())
-	d := NewDocument()
+	d := usualDocument()
 
 	address := computed.FadeAddress([]computed.Fade{
 		{Source: url, Share: 0.5, Shared: true},
@@ -52,7 +52,7 @@ func TestACrossFadeComposesItsPicturesAtTheirShares(t *testing.T) {
 }
 
 func TestACrossFadeOfColoursAloneHasTheDefaultSize(t *testing.T) {
-	d := NewDocument()
+	d := usualDocument()
 
 	address := computed.FadeAddress([]computed.Fade{
 		{Color: red, Colored: true, Share: 0.2, Shared: true},
@@ -69,7 +69,7 @@ func TestACrossFadeOfColoursAloneHasTheDefaultSize(t *testing.T) {
 }
 
 func TestAComposedCrossFadeLandsAsAPictureDoes(t *testing.T) {
-	d := NewDocument()
+	d := usualDocument()
 
 	address := computed.FadeAddress([]computed.Fade{
 		{Color: red, Colored: true, Share: 0.5, Shared: true},
@@ -84,7 +84,7 @@ func TestAComposedCrossFadeLandsAsAPictureDoes(t *testing.T) {
 }
 
 func TestACrossFadeOfAPictureOfShapesIsComposedAtOnce(t *testing.T) {
-	d := NewDocument()
+	d := usualDocument()
 	shapes := "data:image/x-shapes,SHAPES w=40 h=20"
 
 	address := computed.FadeAddress([]computed.Fade{

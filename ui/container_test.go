@@ -9,11 +9,12 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestAContainerQueryIsAnsweredInTheLayoutThatSizesItsContainer(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 body { margin: 0; }
 .side { container: side / inline-size; width: 50%; }
 .card { height: 10px; }
@@ -34,7 +35,7 @@ body { margin: 0; }
 }
 
 func TestNestedContainersAreAnsweredOutsideIn(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 body { margin: 0; }
 .c { container-type: inline-size; width: 50%; }
 @container (width > 300px) { .c { width: 90%; } }
@@ -51,7 +52,7 @@ body { margin: 0; }
 }
 
 func TestASizeContainersSizeIsNotItsContents(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 body { margin: 0; font-size: 16px; line-height: 20px; }
 .ib { display: inline-block; container-type: inline-size; padding: 5px; }
 .size { container-type: size; width: 200px; }
@@ -77,7 +78,7 @@ p { margin: 20px 0; }
 }
 
 func TestARequeryLaysOutOnlyWhenAnAnswerMoves(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 .c { container-type: inline-size; }
 @container (width > 300px) { p { color: #f00; } }
 `))

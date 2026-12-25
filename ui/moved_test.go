@@ -7,11 +7,12 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestANodeMovedToAnotherDocumentKeepsTheBoxItsNewOneGaveIt(t *testing.T) {
-	from, to := ui.NewDocument(), ui.NewDocument()
+	from, to := usual.Document(), usual.Document()
 	moved := ui.Div(css.Style("width: 50px; height: 20px"))
 	from.Body().Append(moved)
 	from.Layout(geom.V2(200, 100))

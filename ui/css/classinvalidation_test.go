@@ -3,7 +3,6 @@ package css //nolint:testpackage // reads the restyle count
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -69,7 +68,7 @@ func TestAClassChangeRestylesWhatItsSelectorsCanMatchAndStylesAsWhole(t *testing
 	} {
 		sheets := []*Sheet{sheet(t, c.src)}
 		root, menu := wideRows(rows)
-		tr := cascade.NewTransitions()
+		tr := NewTransitions()
 		tr.Compute(root, sheets)
 		for _, class := range []string{"menu open", "menu"} {
 			was := tr.Restyled()
@@ -80,7 +79,7 @@ func TestAClassChangeRestylesWhatItsSelectorsCanMatchAndStylesAsWhole(t *testing
 			}
 			whole, wholeMenu := wideRows(rows)
 			wholeMenu.SetAttr("class", class)
-			cascade.NewTransitions().Compute(whole, sheets)
+			NewTransitions().Compute(whole, sheets)
 			sameStyles(t, root, whole)
 		}
 	}

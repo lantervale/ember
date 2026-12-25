@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -23,7 +24,7 @@ body { padding: 12px; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"insets.css": {Data: []byte(sheet)}}, "insets.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"insets.css": {Data: []byte(sheet)}}, "insets.css"))
 	shadows := []string{
 		"inset 0 0 0 2px #3a6fd8",
 		"inset 3px 2px 0 rgba(0,0,0,0.35)",

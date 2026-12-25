@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -129,7 +128,7 @@ func lengthStyleUnder(t *testing.T, sheet string, tokens bool) *computed.Compute
 	p.SetAttr("data-w", "11px")
 	div := el(dom.Div, "d", "d")
 	div.Append(el(dom.Div, "a"), p, el(dom.Div, "b"))
-	cascade.Compute(page(div), []*Sheet{sh})
+	Compute(page(div), []*Sheet{sh})
 
 	return styleOf(p)
 }

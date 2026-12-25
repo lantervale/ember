@@ -26,7 +26,7 @@ func parsedAsBrowser(t *testing.T, src string) *Sheet {
 func sizesUnder(media Media, sheet *Sheet) (*cascade.Transitions, func() [2]string) {
 	n := el(dom.Div, "d")
 	root := page(n)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.SetMedia(media)
 	size := func() [2]string {
 		tr.Compute(root, []*Sheet{sheet})

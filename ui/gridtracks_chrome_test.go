@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -36,7 +37,7 @@ var gridTrackCases = []struct{ style, items string }{
 }
 
 func TestResolvedGridTracksMatchChrome(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`body { margin: 0 } .g { display: grid; margin-bottom: 4px }
+	d := usual.Document(css.CSS(`body { margin: 0 } .g { display: grid; margin-bottom: 4px }
 .a { height: 10px } .column3 { grid-column: 3 } .before { grid-column: -3 / span 1 }`))
 	var grids []*ui.Node
 	for _, c := range gridTrackCases {

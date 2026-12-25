@@ -5,7 +5,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
 )
@@ -27,7 +26,7 @@ p { color-scheme: dark; color: red; }
 #keyword { `+name+`: initial; }
 #text { `+name+`: `+initial+`; }`)
 
-		cascade.Compute(root, []*Sheet{styles})
+		Compute(root, []*Sheet{styles})
 
 		assert.Empty(t, differing(styleOf(byText), styleOf(byKeyword)), name)
 		compared = append(compared, name)

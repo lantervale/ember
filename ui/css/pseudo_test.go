@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
@@ -79,7 +78,7 @@ func TestEveryPseudoElementOfTheTableParsesOrSaysWhy(t *testing.T) {
 
 func TestAPseudoElementSharesARuleWithElements(t *testing.T) {
 	p := with(el(dom.P, "p"), txt("x"))
-	cascade.Compute(page(p), []*Sheet{sheet(t, `p, p::before { color: #f00; content: "a"; }`)})
+	Compute(page(p), []*Sheet{sheet(t, `p, p::before { color: #f00; content: "a"; }`)})
 	if styleOf(p).Color != hex("#f00") {
 		t.Error("the element takes the rule")
 	}
@@ -100,7 +99,7 @@ p::after { content: none; }
 p.off::after { content: "z"; display: block; width: 50%; }
 img::before { content: "never"; }
 `)
-	cascade.Compute(root, []*Sheet{s})
+	Compute(root, []*Sheet{s})
 	before := dom.Data(p).Before
 	if before == nil || dom.Data(p).After != nil {
 		t.Fatalf("::before %v, ::after %v", before, dom.Data(p).After)
@@ -128,7 +127,7 @@ img::before { content: "never"; }
 
 	p.RemoveClass("on")
 	p.AddClass("off")
-	cascade.Compute(root, []*Sheet{s})
+	Compute(root, []*Sheet{s})
 	after := dom.Data(p).After
 	if dom.Data(p).Before != nil || after == nil {
 		t.Fatalf("after the class changed: ::before %v, ::after %v", dom.Data(p).Before, after)
@@ -141,7 +140,7 @@ img::before { content: "never"; }
 	}
 
 	p.AddClass("again")
-	cascade.Compute(root, []*Sheet{s})
+	Compute(root, []*Sheet{s})
 	if dom.Data(p).After != after {
 		t.Error("the same node stands for the pseudo-element from restyle to restyle")
 	}
@@ -151,7 +150,7 @@ func TestContentReadsAttributesAndPictures(t *testing.T) {
 	a := attr(with(el(dom.A, "a"), txt("x")), "href", "/there")
 	root := page(a)
 	s := sheet(t, `a::after { content: " (" attr(href) ")" url(pic.png) attr(nope) "!" / "alt"; }`)
-	cascade.Compute(root, []*Sheet{s})
+	Compute(root, []*Sheet{s})
 	g := dom.Data(a).After
 	if g == nil || len(g.Children()) != 3 {
 		t.Fatalf("::after %v", g)
@@ -162,7 +161,7 @@ func TestContentReadsAttributesAndPictures(t *testing.T) {
 		t.Errorf("content: %q, %s src %q, %q", kids[0].Text(), kids[1].Tag(), src, kids[2].Text())
 	}
 	a.SetAttr("href", "/else")
-	cascade.Compute(root, []*Sheet{s})
+	Compute(root, []*Sheet{s})
 	if got := dom.Data(a).After.Children()[0].Text(); got != " (/else)" {
 		t.Errorf("after the attribute changed: %q", got)
 	}
@@ -177,7 +176,7 @@ func TestCountersCountInDocumentOrder(t *testing.T) {
 	hidden := h(dom.H2, "hidden")
 	hidden.SetAttr("style", "display: none")
 	root := page(h1a, h2a, hidden, h2b, h1b, h2c)
-	cascade.Compute(root, []*Sheet{sheet(t, `
+	Compute(root, []*Sheet{sheet(t, `
 body { counter-reset: chapter 2 section; }
 h1 { counter-increment: chapter; counter-reset: section; }
 h2 { counter-increment: section 2; }
@@ -210,7 +209,7 @@ ol { counter-reset: item; list-style-type: none; }
 li { counter-increment: item; }
 li::before { content: counters(item, ".") " " counters(list-item, "-", lower-alpha); }
 `)
-	cascade.Compute(root, []*Sheet{s})
+	Compute(root, []*Sheet{s})
 	for n, want := range map[*dom.Node]string{a: "1 a", b: "2 b", b1: "2.1 b-a", b2: "2.2 b-b", c: "3 c"} {
 		if got := generatedText(n, dom.Before); got != want {
 			t.Errorf("::before %q, want %q", got, want)
@@ -219,7 +218,7 @@ li::before { content: counters(item, ".") " " counters(list-item, "-", lower-alp
 
 	dom.Data(root).Dirty, dom.Data(c).Dirty = 0, 0
 	b.Parent().Remove(b)
-	cascade.Compute(root, []*Sheet{s})
+	Compute(root, []*Sheet{s})
 	if got := generatedText(c, dom.Before); got != "2 b" {
 		t.Errorf("after an item before it left: %q", got)
 	}
@@ -263,7 +262,7 @@ func TestReversedListsCountTheirMarkersApart(t *testing.T) {
 	rb.SetAttr("reversed", "")
 	rc.SetAttr("reversed", "")
 	nested := with(el(dom.Ol, ""), d[0], with(el(dom.Ol, ""), li()), d[1], d[2])
-	cascade.Compute(page(ra, rb, rc, nested), []*Sheet{s})
+	Compute(page(ra, rb, rc, nested), []*Sheet{s})
 	check("reversed", a, []int{3, 2, 1}, "0", "-1", "-2")
 	check("a value", b, []int{3, 7, 6}, "0", "-1", "-2")
 	check("its own reset", c, []int{3, 2, 1}, "2", "1", "0")
@@ -296,28 +295,28 @@ func TestListItemsCountOnTheListItemCounter(t *testing.T) {
 	inner := with(el(dom.Div, ""), c)
 	ol := with(el(dom.Ol, ""), a, b, inner, d)
 	root := page(ol)
-	cascade.Compute(root, nil)
+	Compute(root, nil)
 	same("an ol", ordinals(a, b, c, d), 1, 2, 3, 4)
 
 	ol.SetAttr("start", "7")
 	b.SetAttr("value", "20")
-	cascade.Compute(root, nil)
+	Compute(root, nil)
 	same("start and value", ordinals(a, b, c, d), 7, 20, 21, 22)
 
 	ol.RemoveAttr("start")
 	b.RemoveAttr("value")
 	ol.SetAttr("reversed", "")
-	cascade.Compute(root, nil)
+	Compute(root, nil)
 	same("reversed", ordinals(a, b, c, d), 4, 3, 2, 1)
 
 	ol.SetAttr("start", "2")
-	cascade.Compute(root, nil)
+	Compute(root, nil)
 	same("reversed from 2", ordinals(a, b, c, d), 2, 1, 0, -1)
 
 	a, b, c, d = li("a"), li("b"), li("c"), li("d")
 	b.SetAttr("style", "display: none")
 	root = page(with(el(dom.Ol, ""), a, b, with(el(dom.Div, ""), c), d))
-	cascade.Compute(
+	Compute(
 		root,
 		[]*Sheet{sheet(t, `ol { counter-reset: list-item 4; } div > li { counter-increment: list-item 10; }`)},
 	)
@@ -333,7 +332,7 @@ func TestQuotesOpenAndCloseByDepth(t *testing.T) {
 	fr := with(el(dom.P, "fr"), q(txt("e"), q(txt("f"))))
 	none := with(el(dom.P, "none"), q(txt("g")))
 	root := page(with(el(dom.P, ""), outer, later), fr, none)
-	cascade.Compute(root, []*Sheet{sheet(t, `#fr { quotes: "«" "»" "‹" "›"; } #none { quotes: none; }`)})
+	Compute(root, []*Sheet{sheet(t, `#fr { quotes: "«" "»" "‹" "›"; } #none { quotes: none; }`)})
 	marks := func(n *dom.Node) string { return generatedText(n, dom.Before) + generatedText(n, dom.After) }
 	for n, want := range map[*dom.Node]string{outer: "“”", inner: "‘’", deep: "‘’", later: "“”",
 		fr.Children()[0]: "«»", fr.Children()[0].Children()[1]: "‹›"} {
@@ -351,7 +350,7 @@ func TestMarkerTakesItsPropertiesAndItsContent(t *testing.T) {
 	li := func(id string) *dom.Node { return with(el(dom.Li, id), txt("x")) }
 	a, b, c := li("a"), li("b"), li("c")
 	root := page(with(el(dom.Ol, ""), a, b, c))
-	cascade.Compute(root, []*Sheet{sheet(t, `
+	Compute(root, []*Sheet{sheet(t, `
 li { color: #00f; }
 #a::marker { color: #f00; font-size: 30px; font-weight: 700; }
 #b::marker { content: "(" counter(list-item, upper-alpha) ") "; }
@@ -390,7 +389,7 @@ func TestPlaceholderSelectionAndBackdropTakeTheirProperties(t *testing.T) {
 	dim := attr(el(dom.Input, "dim"), "placeholder", "x")
 	dlg := modal("d")
 	root := page(in, dim, dlg)
-	cascade.Compute(root, []*Sheet{sheet(t, `
+	Compute(root, []*Sheet{sheet(t, `
 input { color: #000; }
 #in::placeholder { color: #f00; opacity: 0.5; }
 #dim::placeholder { opacity: 0.5; }

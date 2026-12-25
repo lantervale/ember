@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -24,7 +25,7 @@ func TestSheetsChangedWhileADocumentShowsLayOutAsChromes(t *testing.T) {
 	for name, opts := range map[string][]ui.DocumentOption{"a game's sheet": nil,
 		"a browser's sheet": {ui.BrowserSheets()}} {
 		t.Run(name, func(t *testing.T) {
-			d := ui.NewDocument(append(opts, css.CSS(`
+			d := usual.Document(append(opts, css.CSS(`
 				.card { width: 200px; height: 20px; padding: 4px; margin: 2px 0; border: 1px solid #335; }
 				#first { width: 150px; }
 				.row { display: flex; width: 300px; }
@@ -89,7 +90,7 @@ func TestNestedRulesInsertedAndDeletedLayOutAsChromes(t *testing.T) {
 	for name, opts := range map[string][]ui.DocumentOption{"a game's sheet": nil,
 		"a browser's sheet": {ui.BrowserSheets()}} {
 		t.Run(name, func(t *testing.T) {
-			d := ui.NewDocument(append(opts, css.CSS(`
+			d := usual.Document(append(opts, css.CSS(`
 				.card { width: 200px; height: 20px; border: 1px solid #335;
 					.in { height: 6px; width: 50px; } &.wide { width: 300px; } }`))...)
 			d.Body().Append(
@@ -132,7 +133,7 @@ func TestImportedSheetsExportAsChromeLaysThemOut(t *testing.T) {
 		"https://site.test/c.css": `.card { margin: 5px; } .wide { width: 200px; }`,
 	}
 	fetch := func(url, _ string) ([]byte, error) { return []byte(sheets[url]), nil }
-	d := ui.NewDocument(ui.BrowserSheets(), css.FetchSheets(fetch), css.CSS(`@layer base;
+	d := usual.Document(ui.BrowserSheets(), css.FetchSheets(fetch), css.CSS(`@layer base;
 @import url(a.css) layer(theme) (min-width: 700px);
 @import url(c.css) layer;
 @layer base { .card { width: 10px; height: 10px; } }

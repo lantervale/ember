@@ -150,7 +150,7 @@ func TestACanvasStaysDrawnWhenSomethingComesOverIt(t *testing.T) {
 	cv := Canvas(func(c *twod.Canvas) { c.Rect(geom.Rect{W: c.Size().X, H: c.Size().Y}, ink) },
 		Attr("width", "80"), Attr("height", "40"))
 	over := Div(styleText("position: absolute; left: 200px; top: 150px; width: 40px; height: 20px; background: #f00"))
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(cv, over)
 	win := platform.NewWindow(platform.Size(300, 200))
 	win.Add(d)

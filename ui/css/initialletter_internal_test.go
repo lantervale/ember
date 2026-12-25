@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -32,7 +31,7 @@ func TestAnInitialLetterIsAFloatAsTallAsItsLines(t *testing.T) {
 	raised := with(el(dom.P, "", "up"), txt("Raised"))
 	half := with(el(dom.P, "", "half"), txt("Half"))
 	root := page(p, raised, half)
-	cascade.Compute(root, []*Sheet{sheet(t, `p { font-size: 10px; line-height: 20px; }
+	Compute(root, []*Sheet{sheet(t, `p { font-size: 10px; line-height: 20px; }
 		p::first-letter { initial-letter: 3; } .up::first-letter { initial-letter: 3 1; padding-top: 2px; }
 		.half::first-letter { initial-letter: 2.5; }`)})
 	st := dom.Data(dom.Data(p).FirstLetter).Style
@@ -58,7 +57,7 @@ func TestAnInitialLetterIsAFloatAsTallAsItsLines(t *testing.T) {
 func TestADropCapLeavesItsParagraphsTextAlone(t *testing.T) {
 	p := with(el(dom.P, ""), txt("Down the stairs"))
 	root := page(p)
-	cascade.Compute(root, []*Sheet{sheet(t, `p { font-size: 10px; line-height: 20px; }
+	Compute(root, []*Sheet{sheet(t, `p { font-size: 10px; line-height: 20px; }
 		p::first-letter { initial-letter: 3; }`)})
 	letter := dom.Data(dom.Data(p).FirstLetter).Style
 	para := dom.Data(p).Style
@@ -84,7 +83,7 @@ func TestAFontLandingSizesADropCapAgain(t *testing.T) {
 func TestAVerticalInitialLetterIsTheHorizontalOneTurned(t *testing.T) {
 	rl := with(el(dom.P, "", "rl"), txt("Down the stairs"))
 	lr := with(el(dom.P, "", "lr"), txt("Down the stairs"))
-	cascade.Compute(page(rl, lr), []*Sheet{sheet(t, `p { font-size: 10px; line-height: 20px; }
+	Compute(page(rl, lr), []*Sheet{sheet(t, `p { font-size: 10px; line-height: 20px; }
 		p::first-letter { initial-letter: 3; padding: 1px 2px 3px 4px; }
 		.rl { writing-mode: vertical-rl; } .lr { writing-mode: vertical-lr; }`)})
 	top := float32(2*20 + (20-12)/2 + 10 - 50)

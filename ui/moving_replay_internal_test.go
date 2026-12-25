@@ -65,7 +65,7 @@ const (
 // .over after it, its style css added, run until the pulse runs.
 func pulsing(t testing.TB, css string) (*Document, *platform.Window, *world.World) {
 	t.Helper()
-	doc := NewDocument(sheetText(pulse + css))
+	doc := usualDocument(sheetText(pulse + css))
 	doc.Body().Append(
 		P(Text("before")),
 		Div(Class("dot")),
@@ -146,7 +146,7 @@ func TestAPulseReplayedShowsWhatAWholePaintWould(t *testing.T) {
 // frame's time for frames frames, then paused at half a second.
 func fading(t testing.TB) (*platform.Window, *world.World) {
 	t.Helper()
-	doc := NewDocument(sheetText(`.sq { width: 50px; height: 50px; background-color: green; }`))
+	doc := usualDocument(sheetText(`.sq { width: 50px; height: 50px; background-color: green; }`))
 	sq := Div(Class("sq"))
 	doc.Body().Append(P(Text("before")), sq)
 	win := platform.NewWindow(platform.Size(400, 300))

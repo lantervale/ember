@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
@@ -27,7 +28,7 @@ func newOnDemand(t *testing.T, opts []ui.DocumentOption, nodes ...*ui.Node) *onD
 	t.Helper()
 	o := &onDemand{
 		win: platform.NewWindow(platform.Size(320, 200), platform.FramesOnDemand()),
-		doc: ui.NewDocument(opts...),
+		doc: usual.Document(opts...),
 	}
 	o.doc.Body().Append(nodes...)
 	o.win.Add(o.doc)

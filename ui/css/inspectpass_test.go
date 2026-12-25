@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/selectors"
 )
@@ -29,7 +28,7 @@ func TestAPropertyAskedOfOneElementIsAPassOfItsOwn(t *testing.T) {
 #main:has(span + final) .subject { color: #00f }
 #main:has(span + final) .subject::before { content: ""; color: #f00 }
 `)}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 
 	searched := selectors.Searched()

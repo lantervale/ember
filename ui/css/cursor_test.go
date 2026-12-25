@@ -3,7 +3,6 @@ package css //nolint:testpackage // validates through the package's grammar tabl
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -53,7 +52,7 @@ func TestACursorIsImagesWithTheirHotSpotsThenAKeyword(t *testing.T) {
 func TestTheCursorShownIsTheListsKeyword(t *testing.T) {
 	p := el(dom.P, "")
 	root := page(p)
-	cascade.Compute(root, []*Sheet{sheet(t, `p { cursor: url("https://example.com/") 1 2, grab }`)})
+	Compute(root, []*Sheet{sheet(t, `p { cursor: url("https://example.com/") 1 2, grab }`)})
 
 	if got := styleOf(p).Cursor; got != "grab" {
 		t.Errorf("the cursor is %q, want grab", got)

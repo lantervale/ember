@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember"
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
@@ -31,7 +32,7 @@ func inspected(t *testing.T) (*ui.Document, *ui.Node, *ui.Node) {
 	inner := ui.Span(ui.Text("text"))
 	one := ui.Div(ui.ID("one"), ui.Class("card"), embercss.Style("width: 100px; padding-left: 9px"), inner)
 	win := platform.NewWindow(platform.Size(640, 360))
-	doc := ui.NewDocument(embercss.CSS(inspectedSheet))
+	doc := usual.Document(embercss.CSS(inspectedSheet))
 	doc.Body().Append(one)
 	win.Add(doc)
 	ember.New().AddEntities(win).RunFrames(2)
@@ -221,7 +222,7 @@ func TestTheComputedValueBeforeLayoutKeepsWhatLayoutWouldResolve(t *testing.T) {
 	anchor := ui.Div(embercss.Style("anchor-name: --a; width: 50px; height: 50px"))
 	placed := ui.Div(embercss.Style("position: absolute; position-anchor: --a; position-area: bottom; width: 20px"))
 	moved := ui.Div(embercss.Style("width: 200px; height: 100px; margin-left: 10%; transform: translate(50%, 10%)"))
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(anchor, placed, moved)
 	d.Layout(geom.V2(800, 600))
 
@@ -248,7 +249,7 @@ func TestTheComputedValueBeforeLayoutOfWhatIsNoPropertyIsFalse(t *testing.T) {
 
 func TestAVendorsNameOfAPropertyReadsThePlainOnesComputedValue(t *testing.T) {
 	box := ui.Div(embercss.Style("appearance: none"))
-	d := ui.NewDocument(ui.BrowserSheets())
+	d := usual.Document(ui.BrowserSheets())
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
@@ -282,7 +283,7 @@ func TestBoxesOfTellWhatScrollsInThePaddingBox(t *testing.T) {
 		"border: solid; border-width: 1px 50px 40px 4px; overflow: hidden"
 	wrapper := ui.Div(embercss.Style(framed), inner)
 	scrolled := ui.Div(embercss.Style("width: 80px; height: 80px; overflow: scroll"))
-	d := ui.NewDocument(ui.BrowserSheets())
+	d := usual.Document(ui.BrowserSheets())
 	d.Body().Append(wrapper, scrolled)
 	d.Layout(geom.V2(800, 600))
 
@@ -311,7 +312,7 @@ func TestAComputedColourIsItsValueInSRGB(t *testing.T) {
 		"lab(50 20 30)":                "lab(50 20 30)",
 	}
 	for written, want := range cases {
-		doc := ui.NewDocument(embercss.CSS("#t { color: " + written + " }"))
+		doc := usual.Document(embercss.CSS("#t { color: " + written + " }"))
 		target := ui.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
@@ -338,7 +339,7 @@ func TestAComputedColourOfAnotherSpaceIsWrittenInIt(t *testing.T) {
 		"lab(from red l a b)":                  "lab(54.2905 80.8049 69.891)",
 	}
 	for written, want := range cases {
-		doc := ui.NewDocument(embercss.CSS("#t { color: " + written + " }"))
+		doc := usual.Document(embercss.CSS("#t { color: " + written + " }"))
 		target := ui.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
@@ -359,7 +360,7 @@ func TestAComputedCurrentColourIsTheElementsColour(t *testing.T) {
 		{"border-left-style: solid", "border-left-color", "#008000"},
 	}
 	for _, c := range cases {
-		doc := ui.NewDocument(embercss.CSS("#t { color: green; " + c.declaration + " }"))
+		doc := usual.Document(embercss.CSS("#t { color: green; " + c.declaration + " }"))
 		target := ui.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
@@ -381,7 +382,7 @@ func TestAComputedColourMixIsTheMixedColour(t *testing.T) {
 		{"color-mix(in xyz, color(xyz 0.1 0.2 0.3), color(xyz 0.3 0.4 0.5))", "color(xyz-d65 0.2 0.3 0.4)"},
 	}
 	for _, c := range cases {
-		doc := ui.NewDocument(embercss.CSS("#t { color: " + c.mix + " }"))
+		doc := usual.Document(embercss.CSS("#t { color: " + c.mix + " }"))
 		target := ui.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
@@ -404,7 +405,7 @@ func TestAComputedRelativeColourIsTheColourItMakes(t *testing.T) {
 		{"oklch(from oklch(0.5 0.1 30) l c calc(h + 10))", "oklch(0.5 0.1 40)"},
 	}
 	for _, c := range cases {
-		doc := ui.NewDocument(embercss.CSS("#t { color: " + c.relative + " }"))
+		doc := usual.Document(embercss.CSS("#t { color: " + c.relative + " }"))
 		target := ui.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
@@ -425,7 +426,7 @@ func TestAComputedAlphaFunctionIsItsColourWithThatAlpha(t *testing.T) {
 		{"alpha(from lab(50 20 30) / none)", "lab(50 20 30 / none)"},
 	}
 	for _, c := range cases {
-		doc := ui.NewDocument(embercss.CSS("#t { color: " + c.written + " }"))
+		doc := usual.Document(embercss.CSS("#t { color: " + c.written + " }"))
 		target := ui.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
@@ -445,7 +446,7 @@ func TestAComputedContrastColourIsBlackOrWhite(t *testing.T) {
 		{"contrast-color(contrast-color(white))", "#ffffff"},
 	}
 	for _, c := range cases {
-		doc := ui.NewDocument(embercss.CSS("#t { background-color: " + c.written + " }"))
+		doc := usual.Document(embercss.CSS("#t { background-color: " + c.written + " }"))
 		target := ui.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))

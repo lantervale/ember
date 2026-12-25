@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -12,7 +11,7 @@ import (
 func TestIndividualTransformsCompute(t *testing.T) {
 	d := el(dom.Div, "d")
 	d.SetAttr("style", "font-size: 10px; translate: 50% 2em; rotate: 0 0 -3 0.25turn; scale: 150%")
-	if warns := cascade.Compute(page(d), nil); len(warns) > 0 {
+	if warns := Compute(page(d), nil); len(warns) > 0 {
 		t.Fatal(warnings(warns))
 	}
 	s := styleOf(d)
@@ -46,7 +45,7 @@ func TestWhatIsNoIndividualTransformIsRefused(t *testing.T) {
 		d := el(dom.Div, "d")
 		d.SetAttr("style", "translate: 4px; rotate: 4deg; scale: 4; "+decl)
 
-		got := warnings(cascade.Compute(page(d), nil))
+		got := warnings(Compute(page(d), nil))
 
 		if !strings.Contains(got, refused) {
 			t.Errorf("%s: warnings %q, want one saying %q", decl, got, refused)
@@ -69,7 +68,7 @@ func TestThreeDIndividualTransformsAreKept(t *testing.T) {
 	} {
 		d := el(dom.Div, "d")
 		d.SetAttr("style", "font-size: 10px; "+decl)
-		if warns := cascade.Compute(page(d), nil); len(warns) > 0 {
+		if warns := Compute(page(d), nil); len(warns) > 0 {
 			t.Fatalf("%s: %s", decl, warnings(warns))
 		}
 		s := styleOf(d)
@@ -91,7 +90,7 @@ func TestIndividualTransformsAreWrittenAsChromeWritesThem(t *testing.T) {
 	} {
 		d := el(dom.Div, "d")
 		d.SetAttr("style", "font-size: 10px; "+decl)
-		cascade.Compute(page(d), nil)
+		Compute(page(d), nil)
 		s := styleOf(d)
 
 		got := [3]string{translateText(s), rotateText(s), scaleText(s)}

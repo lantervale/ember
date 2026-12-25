@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	_ "github.com/lantervale/ember/ui/svg"
 )
@@ -24,7 +25,7 @@ func TestAMarginTakenOffLeavesTheLayoutOfAPageWithout(t *testing.T) {
 	build := func(margin string) (*ui.Document, *ui.Node, *ui.Node) {
 		img := ui.Img(ui.Attr("src", replacedSVG), css.Style("height: 100%"))
 		item := ui.Div(css.Style("height: 100%; margin-bottom: "+margin), img)
-		d := ui.NewDocument()
+		d := usual.Document()
 		d.Body().Append(ui.Div(css.Style("display: inline-grid; width: 100px"), item))
 		return d, item, img
 	}

@@ -23,7 +23,7 @@ button::-moz-focus-inner { border: 0; }
 func TestBrowserSheetsReadsAPagesSheetAsABrowserDoes(t *testing.T) {
 	card := Div(ID("card"), Class("card"), styleText("-webkit-box-shadow: none; -o-transition: none"))
 	button := Button(styleText("width: 80px; padding: 10px"), Text("Go"))
-	d := NewDocument(sheetText(browserPage), BrowserSheets())
+	d := usualDocument(sheetText(browserPage), BrowserSheets())
 	d.Body().Append(card, button)
 	d.Layout(geom.V2(400, 300))
 
@@ -36,7 +36,7 @@ func TestBrowserSheetsReadsAPagesSheetAsABrowserDoes(t *testing.T) {
 
 func TestWithoutBrowserSheetsAGamesSheetKeepsItsWarnings(t *testing.T) {
 	card := Div(ID("card"), Class("card"), styleText("-webkit-box-shadow: none"))
-	d := NewDocument(sheetText(browserPage))
+	d := usualDocument(sheetText(browserPage))
 	d.Body().Append(card)
 	d.Layout(geom.V2(400, 300))
 
@@ -63,7 +63,7 @@ func TestBrowserSheetsReadsEverySheetWhereverItStands(t *testing.T) {
 		"first": {BrowserSheets(), sheetFile(fsys, "site.css"), sheetText(browserPage)},
 		"last":  {sheetFile(fsys, "site.css"), sheetText(browserPage), BrowserSheets()},
 	} {
-		d := NewDocument(opts...)
+		d := usualDocument(opts...)
 		assert.Empty(t, d.Warnings(), name)
 		require.Len(t, d.Sheets(), 2, name)
 		assert.Equal(t, "site.css", d.Sheets()[0].Name, "%s: the sheets keep their order", name)
@@ -73,7 +73,7 @@ func TestBrowserSheetsReadsEverySheetWhereverItStands(t *testing.T) {
 
 func TestASheetsURLIsFetchedFromTheSheetsAddress(t *testing.T) {
 	a := &asked{pictures: map[string][]byte{"https://cdn.test/site/img/wall.png": picture(t, 8, 8)}}
-	d := NewDocument(FetchImages(a.fetch),
+	d := usualDocument(FetchImages(a.fetch),
 		sheetText(`body { background-image: url(../img/wall.png); }`, From("https://cdn.test/site/css/main.css")),
 		sheetText(`p { background-image: url(img/own.png); }`))
 	p := P(styleText("background-image: url(inline.png)"))
@@ -92,7 +92,7 @@ func TestASheetsURLIsFetchedFromTheSheetsAddress(t *testing.T) {
 }
 
 func TestMediaRulesFollowTheDocumentsViewport(t *testing.T) {
-	d := NewDocument(sheetText(`
+	d := usualDocument(sheetText(`
 .side { width: 200px; height: 10px; }
 @media (max-width: 600px) { .side { width: 100%; } }
 @media (orientation: portrait) { .side { height: 20px; } }
@@ -118,7 +118,7 @@ func TestMediaRulesFollowTheDocumentsViewport(t *testing.T) {
 }
 
 func TestRulesUnderWhatChromeAsksTheMachineFollowFixedAnswers(t *testing.T) {
-	d := NewDocument(sheetText(`
+	d := usualDocument(sheetText(`
 div { height: 5px; }
 @media (hover: hover) and (pointer: fine) { .mouse { height: 12px; } }
 @media (hover: none), (pointer: coarse) { .touch { height: 12px; } }
@@ -136,7 +136,7 @@ div { height: 5px; }
 }
 
 func TestMediaWidthsAreTheDocumentsOwnPixels(t *testing.T) {
-	d := NewDocument(Zoom(2), sheetText(`.side { width: 200px; } @media (max-width: 600px) { .side { width: 50px; } }`))
+	d := usualDocument(Zoom(2), sheetText(`.side { width: 200px; } @media (max-width: 600px) { .side { width: 50px; } }`))
 	side := Div(Class("side"))
 	d.Body().Append(side)
 	// A window 1000 points wide shows a Document zoomed twice 500 of its

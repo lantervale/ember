@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -54,7 +55,7 @@ func TestLogicalPropertiesInEachWritingModeMatchChrome(t *testing.T) {
 			t.Fatalf("no way to read %s", p)
 		}
 	}
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(src)}}, "a.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(src)}}, "a.css"))
 	for _, mode := range []string{"horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr"} {
 		for _, dir := range []string{"ltr", "rtl"} {
 			box := ui.Div(css.Style(fmt.Sprintf("writing-mode: %s; direction: %s", mode, dir)),

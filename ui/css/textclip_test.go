@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -27,7 +26,7 @@ func TestABackgroundIsClippedToText(t *testing.T) {
 func TestTextFillColourFillsTheGlyphs(t *testing.T) {
 	p, c := el(dom.Div, "p"), el(dom.Span, "c")
 	p.Append(c)
-	cascade.Compute(page(p), []*Sheet{sheet(t, `
+	Compute(page(p), []*Sheet{sheet(t, `
 #p { color: red; -webkit-text-fill-color: blue; text-decoration: underline }
 #c { color: lime }`)})
 	assert.Equal(t, color.RGB(0, 0, 1), styleOf(p).Fill())
@@ -36,6 +35,6 @@ func TestTextFillColourFillsTheGlyphs(t *testing.T) {
 		"a decoration of currentColor drawn in the fill, as Chrome draws it")
 
 	p = el(dom.Div, "p")
-	cascade.Compute(page(p), []*Sheet{sheet(t, `#p { color: red }`)})
+	Compute(page(p), []*Sheet{sheet(t, `#p { color: red }`)})
 	assert.Equal(t, color.RGB(1, 0, 0), styleOf(p).Fill(), "the colour without one")
 }

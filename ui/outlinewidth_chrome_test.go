@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -21,7 +22,7 @@ import (
 func TestAnOutlineWidthComputesToChromesPixels(t *testing.T) {
 	widths := []string{"0px", "0.1px", "0.25px", "0.5px", "0.9px", "1px", "1.25px", "1.5px", "2px", "2.75px",
 		"2.99px", "3px"}
-	d := ui.NewDocument()
+	d := usual.Document()
 	nodes := make([]*ui.Node, len(widths))
 	for i, w := range widths {
 		nodes[i] = ui.Div(css.Style("outline: solid " + w + " green"))

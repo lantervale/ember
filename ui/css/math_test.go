@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -174,7 +173,7 @@ func TestDeclarationsOfTheWrongTypeAreDroppedWithAWarning(t *testing.T) {
 func TestPercentagesInMathFunctionsWaitForWhatTheyAreOf(t *testing.T) {
 	box := el(dom.Div, "box")
 	root := page(box)
-	cascade.Compute(root, []*Sheet{sheet(t, `#box { font-size: 20px;
+	Compute(root, []*Sheet{sheet(t, `#box { font-size: 20px;
 line-height: min(150%, 40px); word-spacing: max(50%, 2px); vertical-align: min(50%, 4px);
 width: round(50%, 7px); margin-left: calc(10px * sign(50% - 25px));
 background-image: linear-gradient(red min(50%, 30px), blue), conic-gradient(red calc(25% + 90deg), blue) }`)})
@@ -195,7 +194,7 @@ background-image: linear-gradient(red min(50%, 30px), blue), conic-gradient(red 
 func TestAPercentageInALineHeightsSignIsOfTheFontSize(t *testing.T) {
 	box := el(dom.Div, "box")
 	root := page(box)
-	cascade.Compute(
+	Compute(
 		root,
 		[]*Sheet{sheet(t, `#box { font-size: 10px; line-height: calc(20px + 10px * sign(1% - 0.5px)) }`)},
 	)
@@ -213,7 +212,7 @@ func TestACalcHasNoLimitOfSteps(t *testing.T) {
 	src += ")"
 	box := el(dom.Div, "box")
 	root := page(box)
-	cascade.Compute(root, []*Sheet{sheet(t, "#box { width: "+src+" }")})
+	Compute(root, []*Sheet{sheet(t, "#box { width: "+src+" }")})
 	w := styleOf(box).Size.Width
 	require.NotZero(t, w.Calc)
 	want := float32(0)
@@ -226,7 +225,7 @@ func TestACalcHasNoLimitOfSteps(t *testing.T) {
 func TestInfiniteLengthsAreTheLongestAndNaNIsZero(t *testing.T) {
 	box := el(dom.Div, "box")
 	root := page(box)
-	cascade.Compute(root, []*Sheet{sheet(t, `#box { max-width: calc(infinity * 1px); margin-left: calc(-1px / 0);
+	Compute(root, []*Sheet{sheet(t, `#box { max-width: calc(infinity * 1px); margin-left: calc(-1px / 0);
 width: calc(NaN * 1px); min-width: min(NaN * 1%, 5px); opacity: calc(infinity); padding-top: calc(1px * sign(-0)) }`)})
 	s := styleOf(box)
 	assert.Equal(t, float32(computed.MaxLength), s.MaxSize.Width.Px)

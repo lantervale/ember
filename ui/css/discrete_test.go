@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -128,7 +127,7 @@ func TestAChildsOwnTransitionRunsToItsParentsEndValue(t *testing.T) {
 	root := page(parent)
 	sheets := []*Sheet{sheet(t, `#p { font-size: 10px; transition: font-size 1s linear } #p.on { font-size: 20px }
 .kid { transition: font-size 2s linear }`)}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	parent.AddClass("on")
 	kid.AddClass("on")

@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -19,7 +20,7 @@ div { position: absolute; left: 8px; white-space: nowrap; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"baselines.css": {Data: []byte(sheet)}}, "baselines.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"baselines.css": {Data: []byte(sheet)}}, "baselines.css"))
 	top := float32(8)
 	for _, size := range []int{13, 16, 20} {
 		for _, frac := range []float32{0, 0.25, 0.3, 0.5, 0.6, 0.75} {

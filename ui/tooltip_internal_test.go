@@ -27,7 +27,7 @@ func tipView() geom.Vec2 { return geom.V2(400, 300) }
 func tipDoc(at string, tipClasses ...string) (*Document, *Node, *Node) {
 	tip := Div(Class(append([]string{"tip"}, tipClasses...)...), Attr("role", "tooltip"), Text("a tip"))
 	anchor := Div(Class("anchor"), styleText(at), tip)
-	d := NewDocument(sheetFile(fstest.MapFS{"t.css": {Data: []byte(tipSheet)}}, "t.css"))
+	d := usualDocument(sheetFile(fstest.MapFS{"t.css": {Data: []byte(tipSheet)}}, "t.css"))
 	d.Body().Append(anchor)
 	d.Layout(tipView())
 	return d, anchor, tip

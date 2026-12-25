@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -42,7 +43,7 @@ func listBoxes() []*ui.Node {
 // group's label a bold row before its options, indented 20px; as wide as
 // its widest row, bottom on the text's.
 func TestAListBoxIsLaidOutAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.BrowserSheets())
+	d := usual.Document(ui.BrowserSheets())
 	boxes := listBoxes()
 	if runtime.GOOS == "windows" {
 		// Chrome on Windows sets the bold listbox's group label in a
@@ -57,7 +58,7 @@ func TestAListBoxIsLaidOutAsChromes(t *testing.T) {
 
 // TestAGameListBoxIsLaidOutAsChromes is the same in a game's sheet.
 func TestAGameListBoxIsLaidOutAsChromes(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(listBoxes()...)
 	r := chrome.Match(t, d, geom.V2(640, 240))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)

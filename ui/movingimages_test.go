@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 )
@@ -15,7 +16,7 @@ func imageAt(t *testing.T, property, to string, at float64) string {
 	t.Helper()
 	win := platform.NewWindow(platform.Size(320, 200))
 	sheet := `.card { width: 80px; height: 20px; ` + property + `: url(own.png) }`
-	doc := ui.NewDocument(css.CSS(sheet))
+	doc := usual.Document(css.CSS(sheet))
 	card := ui.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	win.Add(doc)
@@ -50,7 +51,7 @@ func TestAnAnimatedImageReadsAsTheEndItShows(t *testing.T) {
 func stillImage(t *testing.T, property, value string) string {
 	t.Helper()
 	win := platform.NewWindow(platform.Size(320, 200))
-	doc := ui.NewDocument(css.CSS(`.card { ` + property + `: ` + value + ` }`))
+	doc := usual.Document(css.CSS(`.card { ` + property + `: ` + value + ` }`))
 	card := ui.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	win.Add(doc)

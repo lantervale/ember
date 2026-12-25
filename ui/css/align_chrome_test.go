@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -111,7 +112,7 @@ return `+string(list)+`.map(d => {
 	const cs = getComputedStyle(e);
 	return `+string(longhands)+`.map(p => cs.getPropertyValue(p));
 });`, &want)
-	d := ui.NewDocument()
+	d := usual.Document()
 	for _, dc := range decls {
 		d.Body().Append(ui.Div(css.Style(dc.Prop + ": " + dc.Value)))
 	}
@@ -157,7 +158,7 @@ return `+string(list)+`.map(d => {
 	const cs = getComputedStyle(e);
 	return `+string(longhands)+`.map(p => cs.getPropertyValue(p));
 });`, &want)
-	d := ui.NewDocument()
+	d := usual.Document()
 	for _, dc := range decls {
 		d.Body().Append(ui.Div(css.Style(dc.Prop + ": " + dc.Value)))
 	}

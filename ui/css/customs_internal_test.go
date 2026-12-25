@@ -3,7 +3,6 @@ package css
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/testpages"
 )
@@ -36,7 +35,7 @@ func TestACustomPropertyWrittenPlainKeepsItsTextOnTheDeclaration(t *testing.T) {
 	border: var(--y);
 }
 `)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, []*Sheet{s})
 
 	x, y := customDecl(t, s, "--x"), customDecl(t, s, "--y")

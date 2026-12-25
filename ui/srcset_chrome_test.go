@@ -20,6 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
@@ -98,7 +99,7 @@ func TestAnImgChoosesThePictureChromeChoosesAndShowsItAtItsDensity(t *testing.T)
 				}
 				return strings.Join(s, ", ")
 			}
-			d := ui.NewDocument(ui.FetchImages(c.fetch))
+			d := usual.Document(ui.FetchImages(c.fetch))
 			d.Body().Append(
 				img("x", "srcset", set("x", "100 1x", "200 2x", "400 4x")),
 				img("x3", "srcset", set("x3", "300 3x")),

@@ -7,7 +7,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -87,7 +86,7 @@ func TestASubstitutedCustomKeepsItsTokensApart(t *testing.T) {
 	span := dom.NewElement(dom.Span)
 	p := with(el(dom.P, "p"), span)
 	w := el(dom.Div, "w")
-	cascade.Compute(page(p, w), []*Sheet{s})
+	Compute(page(p, w), []*Sheet{s})
 
 	a, has := styleOf(span).Customs.Get("--a")
 	assert.True(t, has)

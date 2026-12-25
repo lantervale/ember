@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
@@ -23,7 +24,7 @@ button:disabled { color: var(--muted-color); }
 `
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), css.Stylesheet(fstest.MapFS{"states.css": {Data: []byte(sheet)}}, "states.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"states.css": {Data: []byte(sheet)}}, "states.css"))
 	for _, s := range []struct {
 		text  string
 		state dom.State

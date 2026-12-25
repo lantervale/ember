@@ -481,7 +481,7 @@ func imageUnder(t *testing.T, name, value, scheme string) (*dom.Node, *cascade.T
 	n := el(dom.Div, "i", "i")
 	div := el(dom.Div, "d", "d")
 	div.Append(n)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(page(div), []*Sheet{sh})
 
 	return n, tr

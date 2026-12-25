@@ -12,7 +12,7 @@ import (
 func TestAGradientInALongerHueIsDrawnTheLongWayRound(t *testing.T) {
 	d := el(dom.Div, "d")
 	d.SetAttr("style", "background-image: linear-gradient(to right in hsl longer hue, red, blue)")
-	Compute(page(d), nil)
+	Compute(page(d), nil, nil)
 	g := styleOf(d).BackgroundLayer(0).Image.Gradient
 
 	half := g.Stops[len(g.Stops)/2]
@@ -26,7 +26,7 @@ func TestAGradientInALongerHueIsDrawnTheLongWayRound(t *testing.T) {
 func TestAGradientInSRGBKeepsItsStops(t *testing.T) {
 	d := el(dom.Div, "d")
 	d.SetAttr("style", "background-image: linear-gradient(in srgb, red, blue 30px)")
-	Compute(page(d), nil)
+	Compute(page(d), nil, nil)
 
 	g := styleOf(d).BackgroundLayer(0).Image.Gradient
 
@@ -38,7 +38,7 @@ func TestAGradientInSRGBKeepsItsStops(t *testing.T) {
 func TestStopsArePlacedAsCSSPlacesThem(t *testing.T) {
 	d := el(dom.Div, "d")
 	d.SetAttr("style", "background-image: linear-gradient(red, lime, blue 80%, white, black)")
-	Compute(page(d), nil)
+	Compute(page(d), nil, nil)
 	stops := styleOf(d).BackgroundLayer(0).Image.Gradient.Stops
 
 	placed := placeStops(stops)
@@ -59,7 +59,7 @@ func TestStopsArePlacedAsCSSPlacesThem(t *testing.T) {
 func TestAGradientOfAColourWithNoneMixesInOklab(t *testing.T) {
 	d := el(dom.Div, "d")
 	d.SetAttr("style", "background-image: linear-gradient(to right, rgb(none 255 0), rgb(255 0 0))")
-	Compute(page(d), nil)
+	Compute(page(d), nil, nil)
 
 	g := styleOf(d).BackgroundLayer(0).Image.Gradient
 
@@ -71,7 +71,7 @@ func TestAGradientOfAColourWithNoneMixesInOklab(t *testing.T) {
 func TestAGradientOfLegacyColoursPlacedInPixelsKeepsItsStops(t *testing.T) {
 	d := el(dom.Div, "d")
 	d.SetAttr("style", "background-image: linear-gradient(to right, red 0px, blue 100px)")
-	Compute(page(d), nil)
+	Compute(page(d), nil, nil)
 
 	g := styleOf(d).BackgroundLayer(0).Image.Gradient
 
@@ -86,7 +86,7 @@ func TestAStopAddedOnAGradientsPathLeavesItsMixedStopsAsTheyWere(t *testing.T) {
 	withMiddle := el(dom.Div, "middle")
 	withMiddle.SetAttr("style", "background-image: linear-gradient(to right in lch, red 20px, "+
 		"color-mix(in lch longer hue, red, blue), blue 80px)")
-	Compute(page(plain, withMiddle), nil)
+	Compute(page(plain, withMiddle), nil, nil)
 
 	a := styleOf(plain).BackgroundLayer(0).Image.Gradient.Stops
 	b := styleOf(withMiddle).BackgroundLayer(0).Image.Gradient.Stops
@@ -113,7 +113,7 @@ func TestAStopAddedOnAGradientsPathLeavesItsMixedStopsAsTheyWere(t *testing.T) {
 func TestTwoStopsAtOnePlaceKeepTheirHardEdgeWhenMixed(t *testing.T) {
 	d := el(dom.Div, "d")
 	d.SetAttr("style", "background-image: linear-gradient(to right in hsl, red 50%, blue 50%)")
-	Compute(page(d), nil)
+	Compute(page(d), nil, nil)
 
 	stops := styleOf(d).BackgroundLayer(0).Image.Gradient.Stops
 
@@ -131,7 +131,7 @@ func TestTwoStopsAtOnePlaceKeepTheirHardEdgeWhenMixed(t *testing.T) {
 func TestStopsInPixelsAndPercentagesAreMixedPairByPair(t *testing.T) {
 	d := el(dom.Div, "d")
 	d.SetAttr("style", "background-image: linear-gradient(to right in hsl, red 10px, lime, blue 90%)")
-	Compute(page(d), nil)
+	Compute(page(d), nil, nil)
 
 	stops := styleOf(d).BackgroundLayer(0).Image.Gradient.Stops
 

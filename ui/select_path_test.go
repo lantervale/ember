@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -13,7 +14,7 @@ import (
 
 func recordedIDs(t *testing.T, nodes ...*ui.Node) []string {
 	t.Helper()
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(nodes...)
 	win := platform.NewWindow(platform.Size(400, 200))
 	win.Add(d)
