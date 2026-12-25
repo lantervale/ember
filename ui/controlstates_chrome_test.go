@@ -14,9 +14,9 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // Ranges whose lines are vertical, and of appearance slider-vertical, are
@@ -36,7 +36,7 @@ func TestVerticalRangesAreSizedAsChromes(t *testing.T) {
 		ui.Div(ui.Text("x"), rng("none", "lr"), rng("none", "rl", "t"), rng("none", "lr", "th", "c"), ui.Text("x")),
 		ui.Div(ui.Text("x"), rng("none", "c"), rng("none", "c", "t", "th"), ui.Text("x")),
 	)
-	r := chrome.Match(t, d, geom.V2(500, 500))
+	r := uichrome.Match(t, d, geom.V2(500, 500))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -94,12 +94,12 @@ func TestRangesOfAnAutoSizeAreChromes(t *testing.T) {
 	}))
 	defer srv.Close()
 	size := geom.V2(400, 300)
-	s := chrome.Open(t, srv.URL, size, 1)
+	s := uichrome.Open(t, srv.URL, size, 1)
 	var want [][2]float32
 	s.Eval(`[...document.querySelectorAll("input")].map(e => { const r = e.getBoundingClientRect(); `+
 		`return [r.width, r.height]; })`, &want)
 	d.Layout(size)
-	pinned, err := chrome.Pinned()
+	pinned, err := uichrome.Pinned()
 	if err != nil {
 		t.Fatalf("Chrome's version: %v", err)
 	}
@@ -134,7 +134,7 @@ body { margin: 8px; }
 		ui.Div(ui.Class("v"), ui.Input(ui.Type("range"))),
 		ui.Div(ui.Input(ui.Type("range"), css.Style("display: block"))),
 	)
-	r := chrome.Match(t, d, geom.V2(400, 500))
+	r := uichrome.Match(t, d, geom.V2(400, 500))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -166,7 +166,7 @@ input { position: absolute; margin: 0; } [type=checkbox] { width: 20px; height: 
 		_, _ = w.Write([]byte(page.String()))
 	}))
 	defer srv.Close()
-	s := chrome.Open(t, srv.URL, geom.V2(400, float32(len(accents)*30)), 1)
+	s := uichrome.Open(t, srv.URL, geom.V2(400, float32(len(accents)*30)), 1)
 	at := func(at geom.Vec2) color.Color {
 		s.Eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`, nil)
 		r, g, b, _ := s.Shot().At(int(at.X), int(at.Y)).RGBA()

@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestSeparatorCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-05-separator", 360, 370, 0.005)
+	uichrome.Card(t, "../internal/pages/kit-05-separator", 360, 370, 0.005)
 }

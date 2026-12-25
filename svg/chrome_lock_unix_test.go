@@ -10,7 +10,7 @@ import (
 )
 
 // lockChrome takes the lock ember's other Chrome suites take
-// (ui/internal/chrome): two headless Chromes started together on macOS
+// (internal/uichrome): two headless Chromes started together on macOS
 // can fail at teardown.
 func lockChrome(t *testing.T) func() {
 	t.Helper()

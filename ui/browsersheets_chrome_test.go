@@ -11,9 +11,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // browserSite is a sheet as sites write them: every vendor's prefixes,
@@ -76,7 +76,7 @@ func browserDoc() *ui.Document {
 
 func TestABrowsersSheetLaysOutAsChromeReadsIt(t *testing.T) {
 	d := browserDoc()
-	r := chrome.Match(t, d, geom.V2(800, 900))
+	r := uichrome.Match(t, d, geom.V2(800, 900))
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
@@ -121,7 +121,7 @@ func TestMediaRulesFollowAResizeAsChromes(t *testing.T) {
 			for _, size := range []geom.Vec2{{X: 1100, Y: 700}, {X: 800, Y: 600}, {X: 800, Y: 500}, {X: 600, Y: 900},
 				{X: 560, Y: 400}, {X: 899, Y: 650}, {X: 900, Y: 651}, {X: 1100, Y: 700}} {
 				t.Run(fmt.Sprintf("%gx%g", size.X, size.Y), func(t *testing.T) {
-					r := chrome.Match(t, d, size)
+					r := uichrome.Match(t, d, size)
 					t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 				})
 			}
@@ -150,6 +150,6 @@ func TestABrowsersMonospaceSizesAsChromes(t *testing.T) {
 		ui.Pre(ui.Class("b")), box("font-size: 12px", ui.Pre(ui.Class("b"))),
 		box("", ui.Code(css.Style("display: block; width: 10em; height: 1em"))),
 	)
-	r := chrome.Match(t, d, geom.V2(800, 600))
+	r := uichrome.Match(t, d, geom.V2(800, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

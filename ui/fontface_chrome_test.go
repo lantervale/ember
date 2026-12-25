@@ -10,9 +10,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 const faceProse = "Handgloves, AVATAR Type: a face made bold or slanted where its family has no such face."
@@ -46,7 +46,7 @@ span { display: inline-block; font: 22px Plain, monospace; }
 	)
 	size := geom.V2(600, 700)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
@@ -80,7 +80,7 @@ p { margin: 0 0 6px; width: 260px; font: 14px Small, monospace; }
 	)
 	size := geom.V2(600, 500)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
@@ -104,7 +104,7 @@ span { display: inline-block; font: 18px Wide, monospace; }
 	d.Body().Append(ui.Div(ui.Span(css.Style("font: condensed 18px Wide, monospace"), ui.Text("by the shorthand"))))
 	size := geom.V2(600, 500)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
@@ -124,7 +124,7 @@ span { display: inline-block; font: 40px Kerned, monospace; }
 	)
 	size := geom.V2(600, 300)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	assert.Greater(t, d.ByID("unkerned").Box().W, d.ByID("kerned").Box().W)
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -153,7 +153,7 @@ span { display: inline-block; font: 20px Heavy, Packed, monospace; }`))
 	disabled.SetDisabled(true)
 	css.Replace(replaced, `@font-face { font-family: Replaced; src: url(mono.ttf); }`)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	assert.Less(t, d.ByID("heavy").Box().W, wide, "Packed, the next family, is lighter")
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)

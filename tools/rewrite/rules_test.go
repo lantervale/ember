@@ -173,6 +173,24 @@ func TestAnEnginePackageGoesToTheEnginesHome(t *testing.T) {
 	}
 }
 
+func TestATestHelperGoesWhereEveryTestReaches(t *testing.T) {
+	for name, to := range map[string]string{
+		"shard":     "shard",
+		"sheettest": "sheettest",
+		"uichrome":  "uichrome",
+	} {
+		rule := named(t, name)
+
+		from := strings.TrimSuffix(name, "ui")
+		if name == "uichrome" {
+			from = "chrome"
+		}
+		assert.Equal(t, "github.com/lantervale/ember/ui/internal/"+from, rule.From)
+		assert.Equal(t, "github.com/lantervale/ember/internal/"+to, rule.To)
+		assert.Empty(t, rule.Names, "%s moves whole", name)
+	}
+}
+
 // What lands in ui/css or css before the move may meet a name or a file of the
 // other: the rule is to be told of it.
 func TestTheLanguageMeetsNothingInThePackageItGoesTo(t *testing.T) {

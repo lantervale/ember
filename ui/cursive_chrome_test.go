@@ -9,9 +9,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestLetterSpacingLeavesCursiveScriptsUnspacedAsInChrome lays out text
@@ -51,7 +51,7 @@ p { width: 260px; margin: 0 0 4px; font: 20px Joined; letter-spacing: 4px; }
 	d.Body().Append(ui.P(ui.Attr("dir", "rtl"), ui.Text("بسم الله abc السلام بين يدي 123 بتب بمم. ودين")))
 	size := geom.V2(500, 700)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

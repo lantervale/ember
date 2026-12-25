@@ -7,9 +7,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestRubyElementsLookAsChromes lays ruby, rt and rp out in their
@@ -67,7 +67,7 @@ div {
 		),
 	)
 	size := geom.V2(500, 300)
-	rep := chrome.MatchScaled(t, d, size, 1)
+	rep := uichrome.MatchScaled(t, d, size, 1)
 
 	t.Logf("%d boxes, max delta %.3f pt", rep.Boxes, rep.MaxDelta)
 }

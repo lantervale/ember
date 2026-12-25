@@ -8,9 +8,9 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // Controls of appearance: none lose their own look's size and borders as
@@ -42,7 +42,7 @@ input[type="range"] { width: 100px; }
 			ui.Input(ui.Type("range"), ui.Class("none", "thumb", "padded")),
 			ui.Input(ui.Type("range"), ui.Class("none", "four", "thumb"))),
 	)
-	r := chrome.Match(t, d, geom.V2(640, 400))
+	r := uichrome.Match(t, d, geom.V2(640, 400))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -63,7 +63,7 @@ func TestAppearanceComputesAsChromes(t *testing.T) {
 	d.Layout(geom.V2(400, 300))
 	// The page's own-look sheet keeps Chrome from drawing its controls;
 	// out of the way, Chrome's cascade says what appearance computes to.
-	got, err := chrome.StylesAfter(d, geom.V2(400, 300), []string{"appearance"},
+	got, err := uichrome.StylesAfter(d, geom.V2(400, 300), []string{"appearance"},
 		`document.querySelector("style[data-ember-own-look]").remove();`)
 	if err != nil {
 		t.Fatal(err)

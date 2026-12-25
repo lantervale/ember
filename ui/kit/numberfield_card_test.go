@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestNumberFieldCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-16-number-field", 420, 260, 0.004)
+	uichrome.Card(t, "../internal/pages/kit-16-number-field", 420, 260, 0.004)
 }

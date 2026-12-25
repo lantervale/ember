@@ -18,9 +18,9 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // counterStyles define a style of each system and each descriptor, and
@@ -69,7 +69,7 @@ func TestCounterStylesWriteEachValueAsChromes(t *testing.T) {
 	}
 	d := usual.Document(css.CSS(counterStyles + sheet))
 	d.Body().Append(ps...)
-	r := chrome.Match(t, d, geom.V2(900, 1400))
+	r := uichrome.Match(t, d, geom.V2(900, 1400))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -99,9 +99,9 @@ func TestSymbolsWriteEachValueAsChromes(t *testing.T) {
 	}
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(nodes...)
-	r := chrome.Match(t, d, geom.V2(700, 1400))
+	r := uichrome.Match(t, d, geom.V2(700, 1400))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
-	want, err := chrome.Styles(d, geom.V2(700, 1400), []string{"list-style-type"})
+	want, err := uichrome.Styles(d, geom.V2(700, 1400), []string{"list-style-type"})
 	require.NoError(t, err)
 	i := 0
 	d.HTML().Walk(func(n *ui.Node) bool {
@@ -147,7 +147,7 @@ ul { margin: 0; padding: 0 0 0 40px; list-style-position: inside; }
 		li("d narrow", ui.Text("words that wrap past the first line")),
 		li("", ui.Span(ui.Text("in a span"))),
 	))
-	r := chrome.Match(t, d, geom.V2(500, 700))
+	r := uichrome.Match(t, d, geom.V2(500, 700))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -171,7 +171,7 @@ div { display: list-item; margin-left: 96px; }
 			ui.Div(ui.Class("tall"), ui.Text("item text")),
 			ui.Div(ui.Class("small"), ui.Text("item text")),
 		)
-		r := chrome.MatchScaled(t, d, geom.V2(400, 300), scale)
+		r := uichrome.MatchScaled(t, d, geom.V2(400, 300), scale)
 		t.Logf("%gx: %d boxes, max delta %.3f pt", scale, r.Boxes, r.MaxDelta)
 	}
 }
@@ -205,7 +205,7 @@ li::before { content: counter(list-item) " " counter(c) "|"; display: inline-blo
 		ui.Ul(items(3, ui.Class("r2"))...),
 		ui.Ul(append(items(2, ui.Class("set")), ui.Li(ui.Class("to"), ui.Text("x")), ui.Li(ui.Text("x")))...),
 	)
-	r := chrome.Match(t, d, geom.V2(600, 800))
+	r := uichrome.Match(t, d, geom.V2(600, 800))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 	assert.Len(t, d.Warnings(), 3, "each reversed() is refused")
 }
@@ -225,7 +225,7 @@ li::before { content: counter(list-item) " " counter(c) "|"; display: inline-blo
 // TestReversedListsCountTheirMarkersApart).
 func TestReversedListItemCountersAsChromes(t *testing.T) {
 	d := listItemCounters()
-	r := chrome.Match(t, d, geom.V2(700, 900))
+	r := uichrome.Match(t, d, geom.V2(700, 900))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -312,7 +312,7 @@ ul, ol { margin: 0 0 6px; padding: 0 40px 0 0; list-style-position: inside; }
 		),
 		ui.Ol(li("", ui.Attr("dir", "rtl"), x()), li("", css.Style("direction: rtl"), ui.Text("item"))),
 	)
-	r := chrome.Match(t, d, geom.V2(500, 800))
+	r := uichrome.Match(t, d, geom.V2(500, 800))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -360,7 +360,7 @@ li { margin-bottom: 4px; }
 	}
 	js, err := json.Marshal(points)
 	require.NoError(t, err)
-	out, err := chrome.Eval(d, size,
+	out, err := uichrome.Eval(d, size,
 		`return `+string(js)+`.map(([x, y]) => {
 const e = document.elementFromPoint(Math.floor(x), Math.floor(y));
 return e ? e.id : "";
@@ -442,7 +442,7 @@ func TestListTypeAttributesStyleAsChromes(t *testing.T) {
 		ui.Ul(ui.Attr("type", "1"), li()),
 	)
 	props := []string{"list-style-type"}
-	want, err := chrome.Styles(d, geom.V2(400, 800), props)
+	want, err := uichrome.Styles(d, geom.V2(400, 800), props)
 	require.NoError(t, err)
 	d.Layout(geom.V2(400, 800))
 	i := 0
@@ -495,7 +495,7 @@ body { margin: 8px; font-size: 16px; }
 		ui.Div(ui.Class("both"), ui.Text("kept")),
 		ui.Img(ui.Class("pic"), ui.Attr("width", "50")),
 	)
-	r := chrome.Match(t, d, geom.V2(500, 500))
+	r := uichrome.Match(t, d, geom.V2(500, 500))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -521,7 +521,7 @@ input:checked::after { content: "checked"; }
 			} {
 				d.Body().Append(ui.P(ui.Text("x "), c, ui.Text(" y")))
 			}
-			r := chrome.Match(t, d, geom.V2(500, 300))
+			r := uichrome.Match(t, d, geom.V2(500, 300))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

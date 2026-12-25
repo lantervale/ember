@@ -152,6 +152,7 @@ func (c *checker) check(p *listed, ours func(file string) bool) (*checked, error
 	if err != nil {
 		return nil, err
 	}
+	c.nameTheLeft(syntax)
 	info := &types.Info{
 		Defs:      map[*ast.Ident]types.Object{},
 		Uses:      map[*ast.Ident]types.Object{},
@@ -215,8 +216,15 @@ func (c *checker) surface(id string) (*types.Package, error) {
 	}
 	p := c.all[id]
 	if to, moves := c.moves.folder(id); moves && !p.there() && c.all[to].there() {
-		return c.surface(to) // ember moved the folder, and this module is yet to follow
+		return c.followed(to, "") // ember moved the folder, and this module is yet to follow
 	}
+
+	return c.surfaceOf(id, p, "")
+}
+
+// surfaceOf type-checks the listed package p, id in c.done, its imports
+// those a package built for the test of forTest has.
+func (c *checker) surfaceOf(id string, p *listed, forTest string) (*types.Package, error) {
 	if p == nil {
 		return nil, fmt.Errorf("%s is not listed", id)
 	}
@@ -227,7 +235,7 @@ func (c *checker) surface(id string) (*types.Package, error) {
 	if err != nil {
 		return nil, err
 	}
-	conf := c.config(p)
+	conf := c.configFor(p, forTest)
 	conf.IgnoreFuncBodies = true
 	conf.Error = func(error) {}
 	pkg, _ := conf.Check(p.path(), c.files, syntax, nil) // see above
@@ -249,9 +257,13 @@ func (c *checker) parse(p *listed, mode parser.Mode) ([]*ast.File, error) {
 	return syntax, nil
 }
 
-func (c *checker) config(p *listed) *types.Config {
+func (c *checker) config(p *listed) *types.Config { return c.configFor(p, "") }
+
+// configFor is config for a package built for the test of forTest, which
+// imports what that test builds again.
+func (c *checker) configFor(p *listed, forTest string) *types.Config {
 	conf := &types.Config{
-		Importer:    imports{checker: c, of: p},
+		Importer:    imports{checker: c, of: p, forTest: forTest},
 		Sizes:       c.sizes,
 		FakeImportC: true,
 	}
@@ -262,10 +274,12 @@ func (c *checker) config(p *listed) *types.Config {
 	return conf
 }
 
-// imports are the packages one package imports.
+// imports are the packages one package imports: of, or one built for the
+// test of forTest where of is not listed as such.
 type imports struct {
 	checker *checker
 	of      *listed
+	forTest string
 }
 
 func (i imports) Import(path string) (*types.Package, error) {
@@ -273,6 +287,13 @@ func (i imports) Import(path string) (*types.Package, error) {
 	if mapped, ok := i.of.ImportMap[path]; ok {
 		id = mapped
 	}
+	forTest := i.of.ForTest
+	if forTest == "" {
+		forTest = i.forTest
+	}
+	if forTest == "" {
+		return i.checker.surface(id)
+	}
 
-	return i.checker.surface(id)
+	return i.checker.surfaceForTest(id, forTest)
 }

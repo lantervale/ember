@@ -12,9 +12,9 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/ui/layout"
@@ -43,7 +43,7 @@ div { margin: 2px 0; background: #ddd; }
 		ui.Div(embercss.Style("height: calc-size(auto, size + 10%)"), ui.Text(sentence)),
 	))
 	for _, doc := range []*ui.Document{d, wrap} {
-		r := chrome.Match(t, doc, geom.V2(800, 600))
+		r := uichrome.Match(t, doc, geom.V2(800, 600))
 		t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 	}
 }
@@ -73,7 +73,7 @@ func TestHeightsTransitionToAndFromAutoAsChrome(t *testing.T) {
 				nodes = append(nodes, n)
 				d.Body().Append(n)
 			}
-			raw, err := chrome.Eval(d, geom.V2(400, 600), fmt.Sprintf(`
+			raw, err := uichrome.Eval(d, geom.V2(400, 600), fmt.Sprintf(`
 const els = Array.from(document.querySelectorAll(".t"));
 els.forEach(e => getComputedStyle(e).height);
 els.forEach(e => e.classList.add("on"));

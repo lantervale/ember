@@ -39,6 +39,15 @@ const (
 	// program writes out itself. It is in the engine's home for the tests of every
 	// package, and is no part of the engine.
 	usualLook = "internal/usual"
+	// chromeHelper compares a Document with Chrome's page of it, and sheetHelper a
+	// sheet with what its values write: the helpers of the tests of ui, css and the
+	// kit, in the engine's home so that every test of the module reaches them, and
+	// no part of the engine.
+	chromeHelper = "internal/uichrome"
+	sheetHelper  = "internal/sheettest"
+	// reach is what those tests and chromeHelper reach of a Document's inside: hooks
+	// ui sets, which TestOnlyTheTestsAndTheirHelperReachTheDocument keeps from programs.
+	reach = "internal/uitest"
 )
 
 // enginePackages are the packages that left ui/internal: those the language
@@ -218,7 +227,18 @@ func TestOnlyTestPagesTakeTheUsualLook(t *testing.T) {
 
 // ofTheTests reports whether a file that is no test serves the tests alone.
 func ofTheTests(name string) bool {
-	return strings.HasPrefix(name, uiInternal) || strings.HasPrefix(name, "ui/layout/gen/")
+	return strings.HasPrefix(name, uiInternal) ||
+		strings.HasPrefix(name, "ui/layout/gen/") ||
+		strings.HasPrefix(name, chromeHelper+"/")
+}
+
+func TestOnlyTheTestsAndTheirHelperReachTheDocument(t *testing.T) {
+	for _, f := range sourceFiles(t) {
+		folder := path.Dir(f.path)
+		if slices.Contains(f.imports, reach) && folder != "ui" && folder != chromeHelper {
+			t.Errorf("%s imports %s: only ui, which sets it, and %s, for the tests, do", f.path, reach, chromeHelper)
+		}
+	}
 }
 
 func TestWhatTheEngineGuardRefuses(t *testing.T) {
@@ -239,6 +259,10 @@ func TestWhatTheEngineGuardRefuses(t *testing.T) {
 		{"another engine package", "internal/rules/a.go", "internal/dom", false},
 		{"a package below", "internal/rules/a.go", "color", false},
 		{"ui from what stays in ui", "ui/internal/fonts/a.go", "ui/internal/box", false},
+		{"the Chrome helper", "internal/rules/a.go", "internal/uichrome", true},
+		{"ui from the Chrome helper", "internal/uichrome/a.go", "ui", false},
+		{"css from the sheet helper", "internal/sheettest/a.go", "css", false},
+		{"what tests reach from the Chrome helper", "internal/uichrome/a.go", "internal/uitest", false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -340,7 +364,7 @@ func TestWhatTheKitGuardRefuses(t *testing.T) {
 // not.
 func importsAboveTheEngine(f sourceFile) []string {
 	folder := path.Dir(f.path)
-	above := []string{defaultRules, usualLook}
+	above := []string{defaultRules, usualLook, chromeHelper, sheetHelper}
 	if !strings.HasPrefix(f.path, engineHome) || slices.Contains(above, folder) {
 		return nil
 	}

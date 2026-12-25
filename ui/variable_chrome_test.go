@@ -9,9 +9,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 const variableProse = "A variable font at any weight and width: its outlines and advances move as its axes say."
@@ -45,7 +45,7 @@ span { display: inline-block; font: 24px Auto, monospace; }
 	)
 	size := geom.V2(600, 1000)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
@@ -70,7 +70,7 @@ span { display: inline-block; font: 24px Varied, monospace; }`))
 	)
 	size := geom.V2(760, 1000)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
@@ -90,7 +90,7 @@ span { display: inline-block; font: 20px Plain, monospace; font-variant-caps: sm
 	}
 	size := geom.V2(600, 300)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

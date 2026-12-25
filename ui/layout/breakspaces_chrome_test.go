@@ -8,8 +8,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestBreakSpacesBreakAsChrome(t *testing.T) {
@@ -75,7 +75,7 @@ func TestBreakSpacesBreakAsChrome(t *testing.T) {
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 			matchText(t, d, geom.V2(800, 600))
 			matchSpanFragments(t, d, geom.V2(800, 600))
@@ -92,7 +92,7 @@ func TestACarriageReturnBreaksNoLineAsChrome(t *testing.T) {
 		ui.Div(css.Style("display: inline-block; white-space: pre"), ui.Text("abc\r\r\rd")),
 		ui.Div(css.Style("width: min-content; white-space: pre-wrap"), ui.Text("ab\rcd")),
 	)
-	r := chrome.Match(t, d, geom.V2(800, 600))
+	r := uichrome.Match(t, d, geom.V2(800, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 	matchText(t, d, geom.V2(800, 600))
 }
@@ -125,7 +125,7 @@ func TestBreakAllBreaksPunctuationAndElementsAsChrome(t *testing.T) {
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 			matchText(t, d, geom.V2(800, 600))
 			matchSpanFragments(t, d, geom.V2(800, 600))
@@ -139,6 +139,6 @@ func TestPreservedSpacesEndingTheContentTakeRoomAsChrome(t *testing.T) {
 	}
 	d := page(pre("ab   "), pre("   "), pre("ab\n   "), pre("ab\n   \n"), pre("ab\t"),
 		ui.Div(css.Style("float: left; clear: left; white-space: break-spaces"), ui.Text("ab   ")))
-	r := chrome.Match(t, d, geom.V2(800, 600))
+	r := uichrome.Match(t, d, geom.V2(800, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

@@ -9,9 +9,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
 )
 
@@ -48,7 +48,7 @@ p { width: 300px; margin: 0 0 12px; }
 				if embedded {
 					d.Layout(geom.V2(800, 600))
 				}
-				r := chrome.Match(t, d, geom.V2(800, 600))
+				r := uichrome.Match(t, d, geom.V2(800, 600))
 				t.Logf("%d boxes, max delta %.3f", r.Boxes, r.MaxDelta)
 				for _, w := range d.Warnings() {
 					t.Error(w)

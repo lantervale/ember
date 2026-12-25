@@ -12,10 +12,10 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // matchMovedAt styles the body build makes under src in ui and in Chrome
@@ -81,7 +81,7 @@ func sinceChrome159(
 	t *testing.T, props map[string]func(*computed.Computed) string,
 ) map[string]func(*computed.Computed) string {
 	t.Helper()
-	version, err := chrome.Version()
+	version, err := uichrome.Version()
 	if err != nil {
 		t.Fatal(err)
 	}

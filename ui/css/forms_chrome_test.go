@@ -8,10 +8,10 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestFormPseudoClassesMatchWhatChromeMatches asks Chrome which elements
@@ -85,7 +85,7 @@ func TestFormPseudoClassesMatchWhatChromeMatches(t *testing.T) {
 		"[type=submit]",
 	}
 	list, _ := json.Marshal(sels)
-	raw, err := chrome.Eval(d, geom.V2(800, 1200), `
+	raw, err := uichrome.Eval(d, geom.V2(800, 1200), `
 const sels = `+string(list)+`;
 const ask = () => sels.map(s => [...document.querySelectorAll(s)].map(e => e.id).filter(id => id));
 const before = ask();

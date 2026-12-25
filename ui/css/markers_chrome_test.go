@@ -11,10 +11,10 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestAMarkersCursorAndTransitionsAsInChrome has a list item's ::marker
@@ -31,7 +31,7 @@ li { cursor: default; }
 	item := ui.Li(ui.Text("item"))
 	d.Body().Append(ui.Ul(item))
 	d.Layout(geom.V2(800, 600))
-	raw, err := chrome.Eval(d, geom.V2(800, 600), `
+	raw, err := uichrome.Eval(d, geom.V2(800, 600), `
 const li = document.querySelector("li");
 const r = li.getBoundingClientRect();
 const at = document.elementFromPoint(r.left - 12, r.top + 11);
@@ -84,7 +84,7 @@ li::marker { font-size: 20px; }
 		ui.Li(ui.Class("inherit"), ui.Text("c"))}
 	d.Body().Append(ui.Ul(items[0], items[1], items[2]))
 	d.Layout(geom.V2(800, 600))
-	raw, err := chrome.Eval(d, geom.V2(800, 600), `
+	raw, err := uichrome.Eval(d, geom.V2(800, 600), `
 const lis = [...document.querySelectorAll("li")];
 lis.forEach(li => li.classList.add("on"));
 return lis.map(li => getComputedStyle(li, "::marker").color);`)

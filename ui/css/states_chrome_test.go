@@ -8,9 +8,9 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uitest"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/assets"
 )
 
 // TestStatesReadAwayFromTheSubjectStyleWhatChromeStyles styles a page,
@@ -50,9 +50,9 @@ p:hover input { opacity: 0.75; }
 	)
 	d.Layout(geom.V2(800, 600))
 	for _, n := range []*ui.Node{d.HTML(), d.Body(), menu, row, item} {
-		assets.Pin(d, n, dom.Hover)
+		uitest.Pin(d, n, dom.Hover)
 	}
-	assets.Pin(d, menu, dom.Active)
-	assets.Pin(d, field, dom.Focus|dom.FocusVisible)
+	uitest.Pin(d, menu, dom.Active)
+	uitest.Pin(d, field, dom.Focus|dom.FocusVisible)
 	matchChrome(t, d)
 }

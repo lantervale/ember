@@ -13,9 +13,9 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestTransformsHoldFixedAndAbsoluteBoxesAsChromes has an element moved,
@@ -62,7 +62,7 @@ func TestTransformsHoldFixedAndAbsoluteBoxesAsChromes(t *testing.T) {
 			size := geom.V2(500, 300)
 			js, err := json.Marshal(all)
 			require.NoError(t, err)
-			out, err := chrome.Eval(d, size, `return `+string(js)+`.map(id => {
+			out, err := uichrome.Eval(d, size, `return `+string(js)+`.map(id => {
 	const r = document.getElementById(id).getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });`)
 			require.NoError(t, err)
 			var want [][4]float32
@@ -126,7 +126,7 @@ func TestTransformsGrowOverflowInLinesAndVerticalScrollersAsChromes(t *testing.T
 		d.Body().Append(s)
 	}
 	size := geom.V2(500, 1400)
-	out, err := chrome.Eval(d, size, `return [...document.querySelectorAll(".s")].map(e =>
+	out, err := uichrome.Eval(d, size, `return [...document.querySelectorAll(".s")].map(e =>
 	[e.scrollWidth, e.scrollHeight, e.clientWidth, e.clientHeight]);`)
 	require.NoError(t, err)
 	var want [][4]float32
@@ -158,7 +158,7 @@ func TestTheRootsTransformGrowsTheViewportsOverflowAsChromes(t *testing.T) {
 			d := usual.Document(ui.ScrollingViewport(), css.CSS("body { margin: 0; } .b { width: 400px; height: 250px; } "+c))
 			d.Body().Append(ui.Div(ui.Class("b")))
 			size := geom.V2(500, 300)
-			out, err := chrome.Eval(d, size, `const e = document.scrollingElement; return [e.scrollWidth, e.scrollHeight];`)
+			out, err := uichrome.Eval(d, size, `const e = document.scrollingElement; return [e.scrollWidth, e.scrollHeight];`)
 			require.NoError(t, err)
 			var want [2]float32
 			require.NoError(t, json.Unmarshal(out, &want))

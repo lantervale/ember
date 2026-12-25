@@ -10,9 +10,9 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 //nolint:gochecknoglobals // a lookup table
@@ -36,7 +36,7 @@ div { color: #0a0; }
 	for _, class := range classes {
 		d.Body().Append(ui.Div(ui.Class(class)))
 	}
-	raw, err := chrome.Eval(d, geom.V2(800, 600), `return Array.from(document.body.querySelectorAll("div")).map(e => {
+	raw, err := uichrome.Eval(d, geom.V2(800, 600), `return Array.from(document.body.querySelectorAll("div")).map(e => {
   const s = getComputedStyle(e);
   return [s.mixBlendMode, s.isolation, s.backgroundBlendMode, s.backdropFilter].join(" | ");
 });`)
@@ -47,7 +47,7 @@ div { color: #0a0; }
 	if err = json.Unmarshal(raw, &want); err != nil {
 		t.Fatal(err)
 	}
-	version, err := chrome.Version()
+	version, err := uichrome.Version()
 	if err != nil {
 		t.Fatal(err)
 	}

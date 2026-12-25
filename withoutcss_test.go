@@ -20,7 +20,7 @@ const cssPackage = "github.com/lantervale/ember/ui/css"
 // language under the name it keeps, and forwards to ui/css until that folder
 // moves to it.
 var cssImporters = []string{ //nolint:gochecknoglobals // the guarded list
-	"css", "ui/export", "ui/internal/chrome", "ui/internal/reftest", "ui/internal/sheettest",
+	"css", "internal/sheettest", "internal/uichrome", "ui/export", "ui/internal/reftest",
 	"ui/kit",
 }
 

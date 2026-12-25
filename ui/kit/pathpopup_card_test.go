@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestPathPopUpCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-19-path-pop-up", 480, 340, 0.0032)
+	uichrome.Card(t, "../internal/pages/kit-19-path-pop-up", 480, 340, 0.0032)
 }

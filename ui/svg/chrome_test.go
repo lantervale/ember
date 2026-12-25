@@ -8,9 +8,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // An img is sized as Chrome sizes it for each kind of file: one asking
@@ -42,7 +42,7 @@ func TestSVGImagesAreSizedAsChromeSizesThem(t *testing.T) {
 			}
 			onLine := ui.Img(ui.Attr("src", src), css.Style("height: 20px"))
 			d.Body().Append(ui.P(ui.Text("beside text "), onLine, ui.Text(" on a line")))
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -61,7 +61,7 @@ func TestSVGImagesInShrunkBlocksAndFlexRowsAreSizedAsChromeSizesThem(t *testing.
 				ui.Div(css.Style("display: flow-root"), ui.Div(css.Style("float: left"), img())),
 				ui.Div(css.Style("display: inline-block"), img()),
 			)
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -103,7 +103,7 @@ func TestSvgElementsAreSizedAsChromeSizesThem(t *testing.T) {
 				ui.Div(ui.Class("row"), css.Style("display: flex; width: 700px"), ui.Svg(shape, box...), ui.Svg(shape, box...)),
 				ui.Div(css.Style("display: inline-block"), ui.Svg(shape, append(slices.Clone(box), ui.Attr("width", "40"))...)),
 			)
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

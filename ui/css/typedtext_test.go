@@ -8,8 +8,8 @@ import (
 
 	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/sheettest"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/sheettest"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )

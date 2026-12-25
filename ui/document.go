@@ -16,6 +16,7 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/uitest"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
@@ -771,6 +772,9 @@ func init() {
 	assets.Tree = func(d any) *box.Tree { return docOf(d).tree }
 	assets.Viewport = func(d any) geom.Vec2 { return docOf(d).laidAt }
 	assets.Medium = func(d any) conditions.Media { return docOf(d).medium() }
+	uitest.Medium = assets.Medium
+	uitest.Scale = func(d any, pixels float32) { docOf(d).fonts.SetScale(pixels) }
+	uitest.Parts = func(_ any, n *dom.Node) []geom.Rect { return cutParts(n) }
 	assets.Path = func(doc any, n *dom.Node) string {
 		leaf := docOf(doc).leaf(n)
 		if leaf == "" {
@@ -785,6 +789,24 @@ func init() {
 		}
 		d.pinned[n] |= s
 	}
+	uitest.Pin = assets.Pin
+}
+
+// cutParts are the parts columns cut n's box into, in the box's own space:
+// what Chrome's getClientRects gives for a block cut between columns, where
+// its getBoundingClientRect is their union. None for a box that is whole.
+func cutParts(n *dom.Node) []geom.Rect {
+	b, ok := dom.Data(n).Placed.(*box.Box)
+	if !ok || !b.Broken {
+		return nil
+	}
+
+	parts := make([]geom.Rect, len(b.Fragments))
+	for i, f := range b.Fragments {
+		parts[i] = geom.Rect{X: f.X, Y: f.Y, W: f.W, H: f.H}
+	}
+
+	return parts
 }
 
 // Draw advances the transitions by the real time since the last frame,
