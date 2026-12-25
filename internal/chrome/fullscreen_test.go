@@ -96,6 +96,21 @@ func (p page) viewport() [2]float32 {
 	return v
 }
 
+// fullScreenGranted waits a few frames for the page to be full screen,
+// which the browser may refuse without a word: headless Chrome on macOS
+// answers requestFullscreen and never makes the page full screen.
+func (p page) fullScreenGranted() bool {
+	p.t.Helper()
+	var full bool
+	for range 100 {
+		if err := p.b.Eval(`document.fullscreenElement !== null`, &full); err == nil && full {
+			return true
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	return false
+}
+
 // controls checks the pointer lands where it is in window points and a
 // key still reaches the World.
 func (p page) controls(at [2]float32) {
@@ -114,14 +129,7 @@ func TestFullScreenFillsThePageAndKeepsTheControls(t *testing.T) {
 	p.until("the window's own size first", func(r probe) bool { return r.Size == [2]float32{320, 200} })
 
 	p.press("KeyF", "f", 70)
-	var full bool
-	for range 100 {
-		if err := p.b.Eval(`document.fullscreenElement !== null`, &full); err == nil && full {
-			break
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	if !full {
+	if !p.fullScreenGranted() {
 		t.Skip("this Chrome grants no full screen")
 	}
 	view := p.viewport()
@@ -141,6 +149,9 @@ func TestAPageAlreadyFullScreenGivesTheGameItsSize(t *testing.T) {
 		"awaitPromise": true,
 	}); err != nil {
 		t.Skipf("this Chrome grants no full screen: %v", err)
+	}
+	if !p.fullScreenGranted() {
+		t.Skip("this Chrome answers requestFullscreen and never makes the page full screen")
 	}
 	view := p.viewport()
 	p.until("the page's full screen is the window's", func(r probe) bool { return r.Full && r.Size == view })
