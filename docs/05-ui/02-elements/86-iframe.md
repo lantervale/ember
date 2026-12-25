@@ -3,7 +3,15 @@
 ![A dark help page in a frame with an inset border, scrolled by its own bar](iframe.png "ember · iframe")
 
 ```go
-help := ui.NewDocument(ui.ScrollingViewport(), css.CSS(sheet))
+help := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	ui.ScrollingViewport(),
+	css.CSS(sheet),
+)
 help.Body().Append(ui.H3(ui.Text("How to play")), ui.P(ui.Text("Light the lantern before the stairs.")))
 
 frame := ui.Iframe(help, ui.ID("help"), ui.Attr("height", "160"))

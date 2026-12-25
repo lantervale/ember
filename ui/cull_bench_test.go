@@ -39,7 +39,18 @@ func longPage(tb testing.TB, sections int) (*ui.Document, *world.World, *platfor
 // longPageUnder is longPage under top, an element over its sections.
 func longPageUnder(tb testing.TB, sections int, top *ui.Node) (*ui.Document, *world.World, *platform.Window) {
 	tb.Helper()
-	doc := usual.Document(ui.ScrollingViewport(), css.CSS(longSheet))
+	return longPageStyled(tb, sections, top, longSheet)
+}
+
+// longPageStyled is longPageUnder with the page's sheet.
+func longPageStyled(
+	tb testing.TB,
+	sections int,
+	top *ui.Node,
+	sheet string,
+) (*ui.Document, *world.World, *platform.Window) {
+	tb.Helper()
+	doc := usual.Document(ui.ScrollingViewport(), css.CSS(sheet))
 	if top != nil {
 		doc.Body().Append(top)
 	}
