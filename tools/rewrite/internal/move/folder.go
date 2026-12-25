@@ -152,8 +152,11 @@ func exists(path string) bool {
 // holdsGo reports whether a Go file is under path, at any depth.
 func holdsGo(path string) bool {
 	found := false
-	_ = filepath.WalkDir(path, func(file string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() || filepath.Ext(file) != ".go" {
+	_ = filepath.WalkDir(path, func(file string, d os.DirEntry, err error) error { // a folder that is not there holds none
+		if err != nil {
+			return err
+		}
+		if d.IsDir() || filepath.Ext(file) != ".go" {
 			return nil
 		}
 		found = true
