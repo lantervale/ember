@@ -65,9 +65,13 @@ fn rampAt(slot: u32, along: f32, width: f32) -> vec2f {
 `
 
 // gradientReadWGSL is the image branch of a gradient: its ramp read where
-// its line lies under the pixel.
+// its line lies under the pixel. A measurement build: the ramp's encoded,
+// premultiplied texel goes out as it is, no decode and no encode (wrong
+// colours, the cost of the path without the round trip).
 const gradientReadWGSL = `if (kind >= 10u) {
 			uv = rampAt(slot, gradientAt(kind, in.uv, in.shape), in.extra);
+			let probe = image(slot, uv);
+			return vec4f(probe.rgb, probe.a * in.color.a);
 		} else `
 
 // plainLightWGSL reads the light picture alone.
