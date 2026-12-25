@@ -116,7 +116,8 @@ func settingsOf(t *testing.T, d style.Declaration) []setting {
 // however its text spells it.
 func variableSetting(t *testing.T, d style.Declaration) setting {
 	t.Helper()
-	text := writtenSetting(t, d).value.(string)
+	text, err := css.RuleText(style.Rule(selector.Any(), d))
+	require.NoError(t, err)
 	_, value, _ := strings.Cut(strings.TrimSuffix(text, "; }"), d.Name()+":")
 
 	property := "color"
