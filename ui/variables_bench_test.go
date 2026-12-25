@@ -95,7 +95,8 @@ func BenchmarkAPageWhosePanelsSetAVariable(b *testing.B) {
 			return []ui.DocumentOption{sheetOf(), css.CSS(".panel { --gap: 10px } .line { width: var(--gap) }")}
 		},
 		"text, @property": func(*style.Variable[style.Size]) []ui.DocumentOption {
-			return []ui.DocumentOption{sheetOf(), css.CSS(`@property --gap { syntax: "<length>"; inherits: true; initial-value: 1px }
+			return []ui.DocumentOption{sheetOf(), css.CSS(`
+@property --gap { syntax: "<length>"; inherits: true; initial-value: 1px }
 .panel { --gap: 10px } .line { width: var(--gap) }`)}
 		},
 	} {
