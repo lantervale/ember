@@ -1,6 +1,6 @@
 # 0304. A variable and a sum are written in Go
 
-- Status: Accepted. Not built yet: ember#1250 builds it after the cut.
+- Status: Accepted. The variable is built (ember#1262); the sum follows (ember#1293).
 - Date: 2026-12-25
 - Area: api
 - Owner: user
@@ -13,6 +13,7 @@ A rule written in Go (decision 0299) cannot say `var()` or `calc()`. The kit's l
 
 - **A variable is declared once, with its first value, which gives its kind:** `var Accent = style.Custom("accent-color", style.Hex("#ffce76"))`. `style.Var(Accent)` reads it, `style.Set(Accent, style.Hex("#ff9a3c"))` sets it in a rule or in `ui.Styled`. A value of another kind does not compile. Where nothing sets it, it is its first value.
 - **`style.Set` takes a value of the kind and nothing else:** `func Set[T any](v *Variable[T], value T) Declaration`. A variable set from another, `style.Set(Accent, style.Var(Other))`, does not compile, so typed variables cannot form a cycle; nor does a keyword of the cascade. It can be opened later, not closed.
+- **A variable holds a colour or a size to begin with**, all the kit's own hold. `Custom` takes no other kind until `ui/css` reads and writes one: opening it breaks no program.
 - **A variable behaves as an `@property` of its kind.** It is settled on the element that sets it: `style.Em(2)` set where the font is 10 pixels is 20 pixels for everything below, whatever its own font. An exported page writes the `@property` rule.
 - **It is the custom property `--accent-color`**, inherited and overridden as one. `var(--accent-color)` in a sheet reads what Go set.
 - **A sheet may set it too, and its text is read as the variable's kind** on the element that sets it. Text of another kind leaves the inherited value. For that a Document learns its variables from the rules it is given and from `ui.Styled` and `ui.SetStyled`. A kind `@property` has no syntax for, such as shadows, is read as a property that takes it.
@@ -32,7 +33,23 @@ Measured with a throwaway build: 1,000 elements, five colours each, set by a the
 | Switching the theme, once each has shown | 26, 56,615 B | 26, 56,622 B | |
 | One sum | 0, 0 B | | |
 
-Times are within the noise of text's. That build kept the values as written, all of them colours. Not measured: a value settled in `em`, a sheet that sets a variable, a variable given a new value each frame, or the same one again, and a Document that learns its variables. `style.VarInto` was not in the build either. The pull requests that build them measure them all.
+Times are within the noise of text's. That build kept the values as written, all of them colours.
+
+The build of `Custom`, `Var` and `Set` (ember#1250) measured the rest, on 1,000 lines that read one size, 100 panels round them:
+
+| | Allocations | Bytes |
+|---|---|---|
+| A new value each frame on their root, in pixels | 6,740 | 4,805,762 |
+| In `em` | 6,807 | 4,811,211 |
+| As `var()` in text | 6,692 | 4,787,133 |
+| The same value again | 8 | 2,162 |
+| First layout, each panel setting it in pixels | 6,966 | 5,003,319 |
+| In `em` | 7,050 | 5,021,159 |
+| Set by a sheet, read in Go | 7,051 | 5,013,718 |
+| Set and read in text | 6,994 | 5,013,341 |
+| A page already laid out learning a variable from an element | 2,523 | 461,490 |
+
+A variable no rule names, only an element, has the page styled again whole, once. `style.VarInto` is still to measure, by the pull request that builds it.
 
 ## Alternatives
 

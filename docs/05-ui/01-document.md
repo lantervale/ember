@@ -33,6 +33,7 @@ win.Add(doc)
 | `css.CSS(text)` | a sheet written in the code, as a `<style>` element, after the sheets before it. An `@font-face` in it is a warning unless `ui.FetchFonts` fetches its file |
 | `css.CSS(text, ui.From(address))` | a sheet fetched from elsewhere: its `url()`s are fetched from its address ([CSS](03-css.md#where-a-sheet-came-from)) |
 | `css.CSS(text, css.InMedia(query))` | a sheet whose rules apply only while the query holds, as a `style` element's `media` |
+| `ui.FontFace(family, fsys, name)` | a font for the text, under the family name `font-family` and `style.FontFamily` take: TrueType, OpenType, WOFF or WOFF2. It draws every weight and style, a bold or an italic made up from it. An `@font-face` of the same family in a sheet wins over it. A missing file is a warning |
 | `ui.Images(fsys)` | where `url()` and an `img`'s `src` find pictures, by name, the last added first. It holds no rules: `ui.Images(crypt.Art)` when a game's art lives apart from its sheets |
 | `ui.BrowserSheets()` | every sheet and style attribute is read as a browser reads it ([below](#browser-sheets)) |
 | `ui.Emoji(set)` | colour emoji in text, from `twod.LoadEmoji` |
@@ -168,6 +169,7 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 |---|---|
 | `node.Box()` | an element's place on screen, after layout |
 | `doc.BoxOf(n)` | its content box in window points; false until laid out or while hidden. A resize reaches it the frame after. Use it to draw over an element that only holds room, and give that element `pointer-events: none` so the game's own widget gets the pointer |
+| `doc.BoxRects(n)` | an element's border box in parts, in the space of `node.Box()`: one rectangle on each line an inline spans, one in each column that cuts a block, one for a box in one piece, as a browser's `getClientRects`; none for an element with no box |
 | `doc.BoxesOf(n)` | an element's four boxes, margin, border, padding and content (`ui.Boxes`), in the points of `BoxOf`; false as `BoxOf` |
 | `doc.ElementAt(at)` | the innermost element under a point in window points, as `elementFromPoint`: what a click there finds, through `pointer-events: none`; nil where no box takes the pointer. For a Document drawn in another's canvas, `host.PointerOn(canvas)` is the point to ask it |
 

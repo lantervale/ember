@@ -128,6 +128,9 @@ func moduleOf(dir string) (string, error) {
 // folderReady reports why the folder rule moves cannot: its new place is
 // taken, or neither place is there.
 func (r *run) folderReady(rule Rule) error {
+	if rule.Merge != nil {
+		return r.mergeReady(rule)
+	}
 	from, _ := r.home(rule.From)
 	to, _ := r.home(rule.To)
 	old := exists(filepath.Join(r.dir, from))
@@ -155,6 +158,12 @@ func (r *run) moveFolders() error {
 		from, inside := r.home(rule.From)
 		old := filepath.Join(r.dir, from)
 		if !inside || !exists(old) {
+			continue
+		}
+		if rule.Merge != nil {
+			if err := r.mergeFolder(rule); err != nil {
+				return err
+			}
 			continue
 		}
 		to, _ := r.home(rule.To)
@@ -195,7 +204,7 @@ func (r *run) mentions() error {
 
 			return enterPages(r.dir, path, d.Name())
 		}
-		if !d.Type().IsRegular() || slices.Contains(aboutTheMoves, r.local(path)) {
+		if r.removed[path] || !d.Type().IsRegular() || slices.Contains(aboutTheMoves, r.local(path)) {
 			return nil
 		}
 		text, changed := r.written[path]

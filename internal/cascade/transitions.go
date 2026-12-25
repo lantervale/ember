@@ -113,6 +113,8 @@ type Transitions struct {
 	// defined is what the page's scripts registered (DefineProperty), the
 	// language's list, kept as redefine is given it.
 	defined any
+	// variables are the variables of Go its rules and its elements name.
+	variables learnedVariables
 }
 
 // nodeAnim is one element's running transitions and the style it shows.
@@ -254,7 +256,7 @@ func (t *Transitions) SetMedia(m conditions.Media) bool {
 	}
 	if on := RegistrarPlug.On(t.all, holdsFor(m)); !slices.Equal(on, t.definedOn) {
 		t.definedOn = on
-		t.env.props = RegistrarPlug.Registry(t.all, t.defined, holdsFor(m))
+		t.env.props = t.register()
 		t.rekey = true
 		t.restyleWhole(WholeProperty)
 	}
@@ -385,7 +387,9 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 	t.starts = startingRules(t.all)
 	t.startOff = rulesOff(t.all, t.media, true)
 	t.definedOn = RegistrarPlug.On(t.all, holdsFor(t.media))
-	t.env.props = RegistrarPlug.Registry(t.all, t.defined, holdsFor(t.media))
+	t.env.variables = &t.variables
+	t.variables.learnSheets(t.all)
+	t.env.props = t.register()
 }
 
 // Compute restyles root as css.Compute does, starting a transition for
@@ -441,11 +445,15 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	}
 	r.run(root, t.stale)
 	t.stale = false
+	if t.registerLearned() {
+		r.run(root, true)
+	}
 	if (len(t.anims) > 0 || t.rekey) && t.animate() {
 		r.run(root, false)
 	}
 	t.refresh()
-	return r.warns
+
+	return append(t.variables.warnings(), r.warns...)
 }
 
 // Why a Compute restyles the whole tree, as WholeRestyles names them.
@@ -830,7 +838,7 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 // and tainted as v is.
 func sameVar(s *computed.Computed, name string, v any, ok, tainted bool) bool {
 	w, has := s.Customs.Get(name)
-	return has == ok && w.Value == v && w.Tainted == tainted
+	return has == ok && computed.SameCustom(w.Value, v) && w.Tainted == tainted
 }
 
 // customOverride is what r, a transition of the custom property name,

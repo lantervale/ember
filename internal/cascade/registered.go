@@ -19,6 +19,9 @@ type RegisteredProperties interface {
 	// its parent's, the registered ones that don't inherit at their initial
 	// values, or, for the root, every registered one's initial value.
 	InheritedCustoms(parent computed.Customs, root bool) computed.Customs
+	// Refused is the warning of the registration of name left out because a
+	// variable of Go holds the name; false for none.
+	Refused(name string) (rules.Warning, bool)
 }
 
 // registrar is how the language reads what a page registers: the
@@ -32,8 +35,14 @@ type registrar interface {
 	// changes the registry.
 	On(sheets []*rules.Sheet, holds func(*conditions.List) bool) []bool
 	// Registry is the custom properties registered by the sheets' rules
-	// standing and by defined; nil when none is.
-	Registry(sheets []*rules.Sheet, defined any, holds func(*conditions.List) bool) RegisteredProperties
+	// standing, by defined and by variables, those of Go, which win; nil when
+	// none is.
+	Registry(
+		sheets []*rules.Sheet,
+		defined any,
+		variables []*rules.Variable,
+		holds func(*conditions.List) bool,
+	) RegisteredProperties
 }
 
 // holdsFor says which media query lists hold for m.
@@ -50,7 +59,12 @@ type noRegistrar struct{}
 
 func (noRegistrar) On([]*rules.Sheet, func(*conditions.List) bool) []bool { return nil }
 
-func (noRegistrar) Registry([]*rules.Sheet, any, func(*conditions.List) bool) RegisteredProperties {
+func (noRegistrar) Registry(
+	[]*rules.Sheet,
+	any,
+	[]*rules.Variable,
+	func(*conditions.List) bool,
+) RegisteredProperties {
 	return nil
 }
 
@@ -85,15 +99,41 @@ func (t *Transitions) Redefine(define func(defined any) (any, error)) error {
 		return err
 	}
 
+	if refused := t.refusedBy(defined); refused != nil {
+		return refused
+	}
+
 	t.touch()
 	t.defined = defined
 	if t.all == nil {
 		return nil
 	}
 
-	t.env.props = RegistrarPlug.Registry(t.all, t.defined, holdsFor(t.media))
+	t.env.props = t.register()
 	t.rekey = true
 	t.restyleWhole(WholeProperty)
+
+	return nil
+}
+
+// refusedBy is why defined, the language's next list, registers nothing more: a
+// variable of Go holds the name it adds. The names the list had are warned of
+// already.
+func (t *Transitions) refusedBy(defined any) error {
+	if len(t.variables.list) == 0 {
+		return nil
+	}
+	props := RegistrarPlug.Registry(nil, defined, t.variables.list, holdsFor(t.media))
+	before := RegistrarPlug.Registry(nil, t.defined, t.variables.list, holdsFor(t.media))
+	if props == nil || before == nil {
+		return nil
+	}
+	for _, v := range t.variables.list {
+		_, already := before.Refused(v.Name())
+		if w, refused := props.Refused(v.Name()); refused && !already {
+			return w
+		}
+	}
 
 	return nil
 }

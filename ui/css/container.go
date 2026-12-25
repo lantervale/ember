@@ -3,7 +3,9 @@ package css
 import (
 	"strings"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // containerFeatures are the size features a container answers, by name.
@@ -120,5 +122,18 @@ func (p *mediaParser) styleFeature(at Component, args []Component) conditions.Co
 	}
 	value := join(trim(rest[1:]))
 
-	return conditions.HasValue(name, value)
+	return conditions.Compared(&valueQuery{name: name, value: value})
+}
+
+// valueQuery is style(--name: value): the custom property has that text, whether it is
+// kept as text or, a variable of Go, in its kind.
+type valueQuery struct {
+	name, value string
+}
+
+// Holds answers q on a container of the custom properties vars.
+func (q *valueQuery) Holds(vars computed.Customs, _ *values.Units) bool {
+	kept, set := vars.Get(q.name)
+
+	return set && customValueText(kept.Value) == q.value
 }

@@ -67,6 +67,8 @@ const fontFetchesAtOnce = 6
 // the landed ones with.
 type pageFonts struct {
 	fetch FontFetcher
+	// given are the faces of FontFace, in the order of the options.
+	given []*fonts.Face
 	// files are the fonts by their src list, so the faces that share
 	// one share its file; sources are the entries to try for each.
 	files   map[string]*fonts.File
@@ -186,16 +188,7 @@ func (d *Document) readFontFace(f fontfaces.Face, fsys fs.FS) (*fonts.Face, bool
 		if err != nil {
 			continue
 		}
-		var c *fonts.Face
-		ttf, err := woff.Sfnt(data)
-		if err == nil {
-			var parsed *sfnt.Font
-			if parsed, err = fonts.Parse(ttf); err == nil {
-				file := &fonts.File{}
-				c = d.fonts.AddFace(faceDescriptors(f), file)
-				d.fonts.Loaded(file, ttf, parsed)
-			}
-		}
+		c, err := d.faceOf(f, data)
 		if err != nil {
 			d.warn(fmt.Errorf("ui: font %s: %w", s.URL, err))
 		}
@@ -204,13 +197,32 @@ func (d *Document) readFontFace(f fontfaces.Face, fsys fs.FS) (*fonts.Face, bool
 	return nil, false
 }
 
+// faceOf is the face f describes, drawn from the font file data.
+func (d *Document) faceOf(f fontfaces.Face, data []byte) (*fonts.Face, error) {
+	ttf, err := woff.Sfnt(data)
+	if err != nil {
+		return nil, err
+	}
+
+	parsed, err := fonts.Parse(ttf)
+	if err != nil {
+		return nil, err
+	}
+
+	file := &fonts.File{}
+	face := d.fonts.AddFace(faceDescriptors(f), file)
+	d.fonts.Loaded(file, ttf, parsed)
+
+	return face, nil
+}
+
 // takeFontFaces has the Document's text drawn with the faces of the
 // @font-face rules of its sheets as they now stand, in their order, a
 // rule of a weaker cascade layer before a stronger one's and one in no
 // layer last: the font set takes the last face a family's descriptors
 // match, so the rule of the strongest layer wins, as in Chrome. A rule
 // inserted alone gives its face, and a sheet removed or disabled takes
-// its faces with it.
+// its faces with it. The faces of FontFace stand before them all.
 func (d *Document) takeFontFaces() {
 	var sheets []*Sheet
 	var parsed []*rules.Sheet
@@ -244,6 +256,7 @@ func (d *Document) takeFontFaces() {
 		}
 	}
 	slices.Reverse(faces)
+	faces = slices.Concat(d.pageFonts.given, faces)
 	if d.fonts.SetWeb(faces) {
 		d.relayout = true
 		d.remeasureFields()

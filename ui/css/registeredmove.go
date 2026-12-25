@@ -14,12 +14,12 @@ func (g *registry) Motion(name string) computed.CustomMove {
 		va := r.current(customValueText(a), from)
 		vb := r.current(customValueText(b), to)
 		if v, ok := r.lerp(va, vb, t); ok {
-			return v, true
+			return r.kept(v), true
 		}
 		if t < 0.5 {
-			return va, false
+			return r.kept(va, a), false
 		}
 
-		return vb, false
+		return r.kept(vb, b), false
 	}
 }

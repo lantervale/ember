@@ -48,11 +48,15 @@ func declaredCustoms(
 	for _, d := range decls {
 		name := d.Name()
 		v, ok := r.lookup(name)
+		if givenInGo(d) != nil {
+			r.setGiven(&own, name)
+			continue
+		}
 		if !ok {
 			own.Unset(name)
 			continue
 		}
-		own.Set(name, computed.Custom{Value: customValue(d, v), Tainted: anyTainted(v)})
+		own.Set(name, computed.Custom{Value: r.ownValue(d, v), Tainted: anyTainted(v)})
 	}
 
 	return own.Customs(), cascade.FontReads{
@@ -77,6 +81,12 @@ func (r reader) lookup(name string) ([]Component, bool) {
 		}
 
 		return settledTokens(custom), true
+	}
+	if givenInGo(d) != nil {
+		v, ok := r.lookupGiven(name)
+		r.vars[name] = v
+
+		return v, ok
 	}
 	if r.resolving[name] {
 		r.cycle(name)
@@ -143,6 +153,18 @@ func (r reader) customKeyword(name string, v []Component, ok bool) ([]Component,
 		return settledTokens(custom), true
 	}
 	return nil, false
+}
+
+// ownValue is the computed value the element keeps of v, what the custom property d
+// declares came to: a variable's in its kind, the text of any other.
+func (r reader) ownValue(d *Declaration, v []Component) any {
+	registered := registryIn(r.on.Registered()).get(d.Name())
+	if registered == nil || registered.variable == nil {
+		return customValue(d, v)
+	}
+	parent, _ := r.on.ParentCustom(d.Name())
+
+	return registered.kept(tokensText(v), parent.Value, registered.variable.First())
 }
 
 // customValue is the computed value css keeps of v, the value of the

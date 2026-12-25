@@ -79,6 +79,15 @@ func (s Size) Percent() (float64, bool) { return s.pct, s.percent }
 // Sized is its calc-size(), nil for any other size.
 func (s Size) Sized() *CalcSize { return s.sized }
 
+// InPixels is the common sum with its ems and rems in pixels, em and rem being the
+// two font sizes; any other size as it is.
+func (s Size) InPixels(em, rem float64) Size {
+	s.px += s.em*em + s.rem*rem
+	s.em, s.rem = 0, 0
+
+	return s
+}
+
 // Keyword reports whether it is written as a sizing keyword.
 func (s Size) Keyword() bool {
 	return s.sized == nil && s.kind != computed.Fixed
