@@ -169,6 +169,7 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 |---|---|
 | `node.Box()` | an element's place on screen, after layout |
 | `doc.BoxOf(n)` | its content box in window points; false until laid out or while hidden. A resize reaches it the frame after. Use it to draw over an element that only holds room, and give that element `pointer-events: none` so the game's own widget gets the pointer |
+| `doc.BoxRects(n)` | an element's border box in parts, in the space of `node.Box()`: one rectangle on each line an inline spans, one in each column that cuts a block, one for a box in one piece, as a browser's `getClientRects`; none for an element with no box |
 | `doc.BoxesOf(n)` | an element's four boxes, margin, border, padding and content (`ui.Boxes`), in the points of `BoxOf`; false as `BoxOf` |
 | `doc.ElementAt(at)` | the innermost element under a point in window points, as `elementFromPoint`: what a click there finds, through `pointer-events: none`; nil where no box takes the pointer. For a Document drawn in another's canvas, `host.PointerOn(canvas)` is the point to ask it |
 
