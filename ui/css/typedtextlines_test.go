@@ -9,12 +9,12 @@ import (
 // textLineDeclarations are the lines drawn with a text and the edges of its
 // glyphs, by the text of each.
 func textLineDeclarations() map[string]style.Declaration {
-	under := style.DecorationUnderline
-	over := style.DecorationOverline
-	through := style.DecorationLineThrough
+	under := style.TextDecorationUnderline
+	over := style.TextDecorationOverline
+	through := style.TextDecorationLineThrough
 
 	return map[string]style.Declaration{
-		"text-decoration-line: none":                            style.TextDecorationLine(style.DecorationNone),
+		"text-decoration-line: none":                            style.TextDecorationLine(style.TextDecorationNone),
 		"text-decoration-line: underline":                       style.TextDecorationLine(under),
 		"text-decoration-line: overline":                        style.TextDecorationLine(over),
 		"text-decoration-line: line-through":                    style.TextDecorationLine(through),
@@ -43,7 +43,7 @@ func refusedTextLines() map[string]style.Declaration {
 	both.Exact = true
 
 	return map[string]style.Declaration{
-		"text-decoration-line: 8":                  style.TextDecorationLine(style.DecorationLines(8)),
+		"text-decoration-line: 8":                  style.TextDecorationLine(style.TextDecorationLineKind(8)),
 		"-webkit-font-smoothing: none antialiased": style.FontSmoothing(both),
 	}
 }

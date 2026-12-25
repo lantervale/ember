@@ -232,29 +232,29 @@ func TextTransform[V TextTransformValue](value V) Declaration {
 	return declare[TextTransformKind]("text-transform", value)
 }
 
-// DecorationLines is what TextDecorationLine takes: the lines drawn with a text,
-// joined by |, as DecorationUnderline | DecorationOverline.
-type DecorationLines = computed.DecorationLine
+// TextDecorationLineKind is what TextDecorationLine takes: the lines drawn with a
+// text, joined by |, as TextDecorationUnderline | TextDecorationOverline.
+type TextDecorationLineKind = computed.DecorationLine
 
 // The lines drawn with a text.
 const (
-	DecorationNone        DecorationLines = 0
-	DecorationUnderline                   = computed.Underline
-	DecorationOverline                    = computed.Overline
-	DecorationLineThrough                 = computed.LineThrough
+	TextDecorationNone        TextDecorationLineKind = 0
+	TextDecorationUnderline                          = computed.Underline
+	TextDecorationOverline                           = computed.Overline
+	TextDecorationLineThrough                        = computed.LineThrough
 )
 
-// DecorationLinesValue is what TextDecorationLine is given: DecorationLines, a
-// keyword of the cascade, or a late value.
-type DecorationLinesValue interface {
-	DecorationLines | Keyword | *Late[DecorationLines]
+// TextDecorationLineValue is what TextDecorationLine is given: a
+// TextDecorationLineKind, a keyword of the cascade, or a late value.
+type TextDecorationLineValue interface {
+	TextDecorationLineKind | Keyword | *Late[TextDecorationLineKind]
 }
 
 // TextDecorationLine is the lines drawn with the text of an element and all it
 // holds, under it, over it or through it. What it holds draws them too, and cannot
 // take them away.
-func TextDecorationLine[V DecorationLinesValue](value V) Declaration {
-	return declare[DecorationLines]("text-decoration-line", value)
+func TextDecorationLine[V TextDecorationLineValue](value V) Declaration {
+	return declare[TextDecorationLineKind]("text-decoration-line", value)
 }
 
 // FontSmoothingKind is what FontSmoothing takes: how the edges of a text's glyphs
