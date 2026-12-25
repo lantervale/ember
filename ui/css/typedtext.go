@@ -168,8 +168,11 @@ func lengthSumText(s specifiedLength) string {
 		return exactNumber(sum.Fr) + "fr"
 	}
 
-	parts := len(exactMaths.constants(*sum)) + len(sum.Terms())
+	terms := sum.Terms()
+	parts := len(exactMaths.constants(*sum)) + len(terms)
 	switch {
+	case parts == 1 && len(terms) == 1 && isVariable(terms[0].Name):
+		return readingText(terms[0].Name)
 	case parts == 0:
 		return zeroPx
 	case parts == 1 && !sum.HasTerms() && !math.IsInf(sum.Value(), 0) && !math.IsNaN(sum.Value()):
@@ -262,6 +265,9 @@ func colourExprText(e values.Expr) string {
 
 // namedColourText is c by its name, or as plainColourText with none.
 func namedColourText(name string, c values.Colour) string {
+	if isVariable(name) {
+		return readingText(name)
+	}
 	if name != "" {
 		return name
 	}

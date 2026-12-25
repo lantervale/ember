@@ -88,6 +88,48 @@ func (s Size) InPixels(em, rem float64) Size {
 	return s
 }
 
+// Dim is the length-percentage s as one dimension: the maths left on it, else the sum
+// of its parts.
+func (s Size) Dim() Dim {
+	if s.maths != nil {
+		return *s.maths
+	}
+
+	return Dim{
+		Px:  s.px,
+		Em:  s.em,
+		Rem: s.rem,
+		Pct: s.pct,
+		typ: Length,
+		pct: s.percent,
+	}
+}
+
+// Plus is the sum of s and o, false where one of them is no length-percentage: a
+// keyword, a calc-size() or a flex value.
+func (s Size) Plus(o Size) (Size, bool) {
+	if !s.adds() || !o.adds() {
+		return Size{}, false
+	}
+
+	if s.maths == nil && o.maths == nil {
+		s.px += o.px
+		s.em += o.em
+		s.rem += o.rem
+		s.pct += o.pct
+		s.percent = s.percent || o.percent
+
+		return s, true
+	}
+
+	sum, ok := s.Dim().Add(o.Dim(), 1)
+
+	return NewSize(computed.Fixed, sum), ok
+}
+
+// adds reports whether s has a value to add. A flex value has one that Dim.Add refuses.
+func (s Size) adds() bool { return s.sized == nil && s.kind == computed.Fixed }
+
 // Keyword reports whether it is written as a sizing keyword.
 func (s Size) Keyword() bool {
 	return s.sized == nil && s.kind != computed.Fixed

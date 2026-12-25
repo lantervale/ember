@@ -2,6 +2,7 @@ package css
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/rules"
@@ -185,3 +186,27 @@ func (r reader) setGiven(own *computed.Editing, name string) {
 
 	own.Set(name, custom)
 }
+
+// overVariable is the text of d, a late value over v: a reading of it, or the value a
+// function makes of one, "" where that has no text.
+func overVariable(d *Declaration, v *rules.Variable) string {
+	late, _ := d.Late().(interface{ Written() (any, bool) })
+	written, ofFunction := late.Written()
+	if !ofFunction {
+		return readingText(v.Name())
+	}
+
+	write := languageProps[d.Name()].naming
+	if write == nil {
+		return ""
+	}
+
+	return write(written)
+}
+
+// isVariable reports whether name, of a colour or of a term of a calculation, is that
+// of a variable, which no other of theirs starts as.
+func isVariable(name string) bool { return strings.HasPrefix(name, "--") }
+
+// readingText is a reading of the variable name.
+func readingText(name string) string { return "var(" + name + ")" }

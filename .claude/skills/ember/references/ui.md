@@ -131,6 +131,8 @@ Callbacks go on the element: `ui.OnClick(fn)`, `OnInput`, `OnChange`, `OnSubmit`
 | text | `n.SetText(s)`, read with `n.Text()` |
 | attributes, style | `n.SetAttr(name, v)`, `n.RemoveAttr(name)`, `css.SetStyle(n, text)` (replaces the text), `ui.SetStyled(n, style.Left(style.Px(x)))` (replaces those properties; `style.RevertLayer` gives one back to the sheets) |
 | a variable, from Go | `var Gap = style.Custom("gap", style.Px(12))` once for the package (a colour or a size); `style.Set(Gap, style.Px(20))` in a rule or `ui.SetStyled`, for the element and all below; `style.Var(Gap)` reads it, `var(--gap)` in a sheet |
+| a value made of a variable | `style.BoxShadow(style.VarInto(Accent, func(c style.AnyColor) []style.Shadow { … }))`: the function only builds, it never asks what the variable holds. Given to `ui.SetStyled` every frame, keep the declaration |
+| `calc()` of lengths and percentages | `style.Sum(style.Percent(100), style.Px(-40))`; it panics on a keyword such as `style.Auto` |
 | classes | `n.AddClass(c)`, `n.RemoveClass(c)`, `n.HasClass(c)` |
 | hide, show | `n.SetAttr("hidden", "")`, `n.RemoveAttr("hidden")` |
 | add, remove | `n.Append(children...)`, `n.Remove(child)` |

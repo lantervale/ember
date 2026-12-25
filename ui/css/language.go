@@ -69,6 +69,26 @@ func (l language[Specified]) readAny() func(v []Component) (any, bool) {
 // text kept only when read gives the same value of it, since a value with
 // no text is an error for its caller, and a wrong one would go unseen.
 func (l language[Specified]) writeAny() func(specified any) string {
+	write := l.namingAny()
+
+	return func(specified any) string {
+		text := write(specified)
+		if text == "" {
+			return ""
+		}
+
+		again, ok := l.read(items(componentsOf(text)))
+		if !ok || !reflect.DeepEqual(any(again), specified) {
+			return ""
+		}
+
+		return text
+	}
+}
+
+// namingAny is write behind an interface, for a value that names a variable: its text
+// is read once the variable has a value, so there is nothing to compare it to.
+func (l language[Specified]) namingAny() func(specified any) string {
 	write := l.write
 	if write == nil {
 		write = func(s Specified) string { return valueDeclared(s) }
@@ -80,17 +100,7 @@ func (l language[Specified]) writeAny() func(specified any) string {
 			return ""
 		}
 
-		text := write(value)
-		if text == "" {
-			return ""
-		}
-
-		again, ok := l.read(items(componentsOf(text)))
-		if !ok || !reflect.DeepEqual(again, value) {
-			return ""
-		}
-
-		return text
+		return write(value)
 	}
 }
 
