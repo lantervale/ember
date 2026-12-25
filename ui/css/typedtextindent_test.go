@@ -3,6 +3,11 @@ package css_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
 
@@ -59,6 +64,29 @@ func TestASheetDropsFromGoTheIndentOfAFirstLineATextDoesNotTake(t *testing.T) {
 		t.Run(text, func(t *testing.T) {
 			t.Parallel()
 			assertKeptAsWritten(t, text, declaration)
+		})
+	}
+}
+
+// A late size is the indent of the first line alone, settled on the element, as a
+// late indent is: a variable that holds a size gives it.
+func TestALateIndentWrittenInGoIsSettledOnTheElement(t *testing.T) {
+	t.Parallel()
+	hanging := style.TextIndentKind{Length: style.Em(2), Hanging: true}
+
+	for text, late := range map[string]style.Declaration{
+		"text-indent: 2em":         style.TextIndent(settledTo(style.Em(2))),
+		"text-indent: 2em hanging": style.TextIndent(settledTo(hanging)),
+	} {
+		t.Run(text, func(t *testing.T) {
+			t.Parallel()
+			inGo, warns := css.SheetOf("item", style.Rule(selector.Tag("p"), late))
+			require.Empty(t, warns)
+			inText, warns := css.Parse("item", "p { "+text+"; }")
+			require.Empty(t, warns)
+
+			assert.True(t, late.MayInherit())
+			assert.Equal(t, computedUnder(inText, "text-indent"), computedUnder(inGo, "text-indent"))
 		})
 	}
 }

@@ -130,13 +130,14 @@ func TextOverflow[V TextOverflowValue](value V) Declaration {
 // TextIndentKind is what TextIndent takes: how far a block's first line starts in
 // from the others, a length or a percentage of the block's width, taken back below
 // 0. Hanging indents every line but the first; EachLine also the first after each
-// line break.
+// line break. The length is always needed: one left out is Auto, which a sheet
+// drops, as CSS refuses hanging alone.
 type TextIndentKind = values.Indent
 
 // TextIndentValue is what TextIndent is given: a Size, a TextIndentKind, a keyword
-// of the cascade, or a late value.
+// of the cascade, or a late value of either.
 type TextIndentValue interface {
-	Size | TextIndentKind | Keyword | *Late[TextIndentKind]
+	Size | TextIndentKind | Keyword | *Late[Size] | *Late[TextIndentKind]
 }
 
 // TextIndent is how far the first line of an element's text starts in, which what
@@ -144,12 +145,19 @@ type TextIndentValue interface {
 func TextIndent[V TextIndentValue](value V) Declaration {
 	const name = "text-indent"
 
-	size, isSize := any(value).(Size)
-	if isSize {
-		return declare[TextIndentKind](name, TextIndentKind{Length: size})
+	switch given := any(value).(type) {
+	case Size:
+		return declare[TextIndentKind](name, indentOf(given))
+	case *Late[Size]:
+		return declare[TextIndentKind](name, lateFrom(given, indentOf))
+	default:
+		return declare[TextIndentKind](name, value)
 	}
+}
 
-	return declare[TextIndentKind](name, value)
+// indentOf is the indent of the first line alone by size.
+func indentOf(size Size) TextIndentKind {
+	return TextIndentKind{Length: size}
 }
 
 // OverflowWrapKind is what OverflowWrap takes: whether a word too long for its line
