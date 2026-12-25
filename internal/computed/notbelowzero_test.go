@@ -10,6 +10,8 @@ func TestALengthNotBelowZero(t *testing.T) {
 	mixed := computed.Length{Kind: computed.Fixed, Px: -40, Percent: 10, IsPercent: true}
 	held := mixed
 	held.Floored = true
+	trackLimit := computed.Length{Kind: computed.FitContent, Px: -40}
+	noTrack := computed.Length{Kind: computed.FitContent}
 	lessThanItsContent := computed.Length{Kind: computed.FitContent, Sized: true, Scale: 1, Px: -40}
 	lessAPercentage := computed.Length{Kind: computed.FitContent, Sized: true, Scale: 2, Percent: -10, IsPercent: true}
 
@@ -22,7 +24,7 @@ func TestALengthNotBelowZero(t *testing.T) {
 		{"a percentage below", computed.Percent(-5), computed.Percent(0)},
 		{"a length and a percentage", mixed, held},
 		{"a grid share below", computed.Length{Kind: computed.Fr, Px: -1}, computed.Length{Kind: computed.Fr}},
-		{"a track's fit-content() below", computed.Length{Kind: computed.FitContent, Px: -40}, computed.Length{Kind: computed.FitContent}},
+		{"a track's fit-content() below", trackLimit, noTrack},
 		{"a size less a length", lessThanItsContent, lessThanItsContent},
 		{"a size less a percentage", lessAPercentage, lessAPercentage},
 		{"a keyword", computed.Length{Kind: computed.Auto}, computed.Length{Kind: computed.Auto}},
