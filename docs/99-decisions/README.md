@@ -279,6 +279,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0304 | [A variable and a sum are written in Go](0304-a-variable-and-a-sum-are-written-in-go.md) | api |
 | 0305 | [A program gives its Documents their default look](0305-a-program-gives-its-documents-their-default-look.md) | api |
 | 0306 | [A measure between two frames takes in nothing that arrived](0306-a-measure-between-two-frames-takes-in-nothing-that-arrived.md) | api |
+| 0307 | [A program's own look and fonts are given in Go](0307-a-programs-own-look-and-fonts-are-given-in-go.md) | api |
 
 ## Writing one
 

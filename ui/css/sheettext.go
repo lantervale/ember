@@ -60,8 +60,12 @@ func RuleSource(s *Sheet) string { return sourceText(s).rule }
 // selectorText. A style rule holding rules is written as CSSOM writes
 // it, its declarations and each rule in it on a line of their own, the
 // nested rules' selectors relative to it with their &; an at-rule is
-// written as it was.
+// written as it was. A rule written in Go is written as SheetText does.
 func RuleWritten(s *Sheet) string {
+	if s.Source == nil {
+		return strings.TrimSpace(SheetText(s))
+	}
+
 	kept := sourceText(s)
 	atRule := strings.HasPrefix(kept.rule, "@")
 
