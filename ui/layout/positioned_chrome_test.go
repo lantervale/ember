@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestPositionedBoxesInLinesMatchChrome(t *testing.T) {
@@ -38,7 +38,7 @@ background: #c00 } .r { position: relative; left: 20px; top: 10px; padding: 2px 
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -52,6 +52,6 @@ func TestAnAbsoluteTableKeepsItsOwnSizeBetweenInsetsAsChromes(t *testing.T) {
 			ui.Div(ui.Class("t"), css.Style("display: inline-table; top: 150px; justify-self: stretch"), ui.Text("x")),
 			ui.Div(ui.Class("t"), css.Style("top: 200px"), ui.Text("a block stretches")),
 		))
-	r := chrome.Match(t, d, geom.V2(800, 600))
+	r := uichrome.Match(t, d, geom.V2(800, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

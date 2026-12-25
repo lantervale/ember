@@ -1,13 +1,13 @@
 //go:build chrome
 
-// Package chrome is the layout tests' reference: it lays an exported
+// Package uichrome is the layout tests' reference: it lays an exported
 // Document out in headless Google Chrome and compares every element's
 // getBoundingClientRect with its Node.Box. Tests run with -tags chrome
 // against EMBER_CHROME, else the Chrome for Testing task chrome fetched
 // (the one CI pins, VERSION), else the system's Chrome on macOS. One that is not
 // the pinned build ends the run at once, unless EMBER_CHROME_OTHER
 // names its major version.
-package chrome
+package uichrome
 
 import (
 	"bytes"
@@ -33,12 +33,10 @@ import (
 	"github.com/lantervale/ember/geom"
 	browser "github.com/lantervale/ember/internal/chrome"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uitest"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/export"
-	"github.com/lantervale/ember/ui/internal/assets"
-	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/fonts"
 )
 
 // Tolerance is how far, in points, an edge may be from Chrome's.
@@ -459,8 +457,8 @@ var deviceScale float32 = 1 //nolint:gochecknoglobals // set for the length of o
 func MatchScaled(t testing.TB, d *ui.Document, size geom.Vec2, scale float32) Report {
 	t.Helper()
 	deviceScale = scale
-	fonts.Of(d).SetScale(scale)
-	defer func() { deviceScale = 1; fonts.Of(d).SetScale(1) }()
+	uitest.Scale(d, scale)
+	defer func() { deviceScale = 1; uitest.Scale(d, 1) }()
 	return Match(t, d, size)
 }
 
@@ -510,7 +508,7 @@ func Match(t testing.TB, d *ui.Document, size geom.Vec2) Report {
 	if err := export.Write(&page, d, export.Head(script)); err != nil {
 		t.Fatal(err)
 	}
-	want, wantParts, wantGenerated, err := boxes(page.Bytes(), size, assets.Medium(d))
+	want, wantParts, wantGenerated, err := boxes(page.Bytes(), size, uitest.Medium(d))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -529,7 +527,7 @@ func Match(t testing.TB, d *ui.Document, size geom.Vec2) Report {
 	for i, n := range got {
 		g, w := n.Box(), want[i]
 		delta := edgeDelta(g, w)
-		got, parts := cutParts(n, g), wantParts[i]
+		got, parts := cutParts(d, n, g), wantParts[i]
 		if len(got) != len(parts) {
 			t.Errorf("%s: ember cuts it in %d parts %v, Chrome in %d %v", path(n), len(got), got, len(parts), parts)
 		} else {
@@ -584,16 +582,14 @@ func edgeDelta(g, w geom.Rect) float32 {
 // cutParts are the parts of n's box that columns cut, at box in the
 // document's space: what Chrome's getClientRects gives for a block cut
 // between columns, where its getBoundingClientRect is their union.
-func cutParts(n *dom.Node, at geom.Rect) []geom.Rect {
-	b, ok := dom.Data(n).Placed.(*box.Box)
-	if !ok || !b.Broken {
-		return nil
+func cutParts(d *ui.Document, n *dom.Node, at geom.Rect) []geom.Rect {
+	parts := uitest.Parts(d, n)
+	for i := range parts {
+		parts[i].X += at.X
+		parts[i].Y += at.Y
 	}
-	out := make([]geom.Rect, len(b.Fragments))
-	for i, f := range b.Fragments {
-		out[i] = geom.Rect{X: at.X + f.X, Y: at.Y + f.Y, W: f.W, H: f.H}
-	}
-	return out
+
+	return parts
 }
 
 func abs(v float32) float32 { return float32(math.Abs(float64(v))) }
@@ -639,7 +635,7 @@ addEventListener("load", () => document.fonts.ready.then(() => {
 	if err = export.Write(&page, d, export.Head(head)); err != nil {
 		return nil, err
 	}
-	out, err := run(page.Bytes(), size, dumpDOM, assets.Medium(d))
+	out, err := run(page.Bytes(), size, dumpDOM, uitest.Medium(d))
 	if err != nil {
 		return nil, err
 	}
@@ -771,7 +767,7 @@ func evalPageOnce(url string, size geom.Vec2) ([]byte, error) {
 // ready, and returns the value it resolves to as JSON. Chrome answers
 // the media features as d does.
 func Eval(d *ui.Document, size geom.Vec2, expr string) ([]byte, error) {
-	return EvalIn(assets.Medium(d), d, size, expr)
+	return EvalIn(uitest.Medium(d), d, size, expr)
 }
 
 // EvalIn is Eval with Chrome answering the media features as m does: its

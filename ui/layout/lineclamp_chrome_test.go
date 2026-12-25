@@ -8,8 +8,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 const clampSheet = `.c { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; width: 200px;
@@ -61,7 +61,7 @@ func TestWebkitLineClampMatchesChrome(t *testing.T) {
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -105,7 +105,7 @@ p { margin: 4px 0 } .three { line-clamp: 3 } .s { height: 10px; padding: 5px }`
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.MatchWith(t, d, geom.V2(800, 600), "CSSLineClamp")
+			r := uichrome.MatchWith(t, d, geom.V2(800, 600), "CSSLineClamp")
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

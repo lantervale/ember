@@ -9,10 +9,10 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // forcedKeys are the system colours a forced listbox's rows are told
@@ -60,7 +60,7 @@ func forcedListBox(t *testing.T, scheme string) {
 	d.Focus(focused)
 	w.RunFrames(2)
 	props := []string{"color", "background-color"}
-	styles, err := chrome.StylesAfter(d, size, props, `document.querySelector("#focused").focus();`)
+	styles, err := uichrome.StylesAfter(d, size, props, `document.querySelector("#focused").focus();`)
 	if err != nil {
 		t.Fatal(err)
 	}

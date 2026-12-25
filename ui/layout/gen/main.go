@@ -15,8 +15,8 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 const first, last = '!', '~'
@@ -55,7 +55,7 @@ return {agent: navigator.userAgent.match(/Chrome\/[\d.]+/)[0], normal: table("no
 func main() {
 	out := flag.String("out", "asciibreaks_gen.go", "the Go file to write")
 	flag.Parse()
-	data, err := chrome.Eval(usual.Document(), geom.V2(800, 600), measure)
+	data, err := uichrome.Eval(usual.Document(), geom.V2(800, 600), measure)
 	if err != nil {
 		log.Fatal(err)
 	}

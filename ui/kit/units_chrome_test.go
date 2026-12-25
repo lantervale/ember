@@ -10,9 +10,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/kit"
 )
 
@@ -26,7 +26,7 @@ func TestTextWidthsRoundUpToChromesLayoutUnit(t *testing.T) {
 					ui.Span(css.Style("padding: 0 3px"), ui.Text("jumps")), ui.Text(" over the lazy dog, then naps.")),
 				ui.Div(css.Style("display: inline-block"), ui.Text("shrink to fit")),
 			)
-			r := chrome.MatchScaled(t, d, geom.V2(640, 400), scale)
+			r := uichrome.MatchScaled(t, d, geom.V2(640, 400), scale)
 			assert.Less(t, r.MaxDelta, 1/(64*scale), "every edge within one layout unit")
 		})
 	}

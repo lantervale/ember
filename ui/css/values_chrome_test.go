@@ -16,10 +16,10 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // colourFunctions are the colours of TestColourFunctionsComputeAsInChrome:
@@ -90,7 +90,7 @@ func TestColourFunctionsComputeAsInChrome(t *testing.T) {
 	}
 	refused, _ := json.Marshal(refusedColours)
 	ahead, _ := json.Marshal(aheadOfChrome)
-	raw, err := chrome.Eval(d, geom.V2(400, 300), `
+	raw, err := uichrome.Eval(d, geom.V2(400, 300), `
 const cv = document.createElement("canvas");
 cv.width = cv.height = 1;
 const cx = cv.getContext("2d", {willReadFrequently: true});
@@ -207,7 +207,7 @@ func TestMathFunctionsInTimesComputeAsInChrome(t *testing.T) {
 // elsewhere in the line-height. Chrome 158 and older read it as of 100
 // pixels there, and are not compared.
 func TestPercentagesInSignInALineHeightComputeAsInChrome(t *testing.T) {
-	version, err := chrome.Version()
+	version, err := uichrome.Version()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -253,7 +253,7 @@ func TestChromeDrawsTheLegacyGradientsAsTheirPlainOnes(t *testing.T) {
 	}
 	out := t.TempDir() + "/shot.png"
 	size := geom.V2(120, float32(40*len(legacy)))
-	if err := chrome.Screenshot([]byte(page.String()), size, out); err != nil {
+	if err := uichrome.Screenshot([]byte(page.String()), size, out); err != nil {
 		t.Fatal(err)
 	}
 	f, err := os.Open(out)

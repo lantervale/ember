@@ -11,9 +11,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // dropCapWithin is how far a drop cap's box may stand from Chrome's: on
@@ -22,7 +22,7 @@ func dropCapWithin() float32 {
 	if runtime.GOOS != "darwin" {
 		return 2
 	}
-	return chrome.Tolerance
+	return uichrome.Tolerance
 }
 
 // Chrome reads initial-letter on an element, the first inline child of
@@ -48,9 +48,9 @@ img.il { width: 20px; height: 20px; }
 		first(ui.Span(ui.Class("il", "fl"), ui.Text("D"))),
 		first(ui.Img(ui.Class("il"))),
 	)
-	r := chrome.Match(t, d, geom.V2(400, 600))
+	r := uichrome.Match(t, d, geom.V2(400, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
-	out, err := chrome.Eval(d, geom.V2(400, 600),
+	out, err := uichrome.Eval(d, geom.V2(400, 600),
 		`return getComputedStyle(document.querySelector(".il")).fontSize`)
 	require.NoError(t, err)
 	assert.JSONEq(t, `"16px"`, string(out), "Chrome sizes the element as without initial-letter")
@@ -60,7 +60,7 @@ img.il { width: 20px; height: 20px; }
 // does with a warning.
 func TestInitialLetterAlignIsRefusedAsChromeRefusesIt(t *testing.T) {
 	d := usual.Document(css.CSS(`p::first-letter { initial-letter: 3; initial-letter-align: alphabetic; }`))
-	out, err := chrome.Eval(d, geom.V2(200, 100), `return ["alphabetic", "ideographic", "hanging", "leading",
+	out, err := uichrome.Eval(d, geom.V2(200, 100), `return ["alphabetic", "ideographic", "hanging", "leading",
 	"border-box alphabetic"].some(v => CSS.supports("initial-letter-align", v))`)
 	require.NoError(t, err)
 	assert.JSONEq(t, "false", string(out))
@@ -87,7 +87,7 @@ p { margin: 0 12px 0 0; writing-mode: ` + mode + `; height: 300px; display: inli
 			for _, c := range []string{"i3", "i2", "raise", "boxed", "upright"} {
 				d.Body().Append(ui.P(append([]ui.Arg{ui.Class(c), ui.Text("Down ")}, words(prose)...)...))
 			}
-			r := chrome.MatchWithin(t, d, geom.V2(800, 400), dropCapWithin())
+			r := uichrome.MatchWithin(t, d, geom.V2(800, 400), dropCapWithin())
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -108,6 +108,6 @@ p::first-letter { initial-letter: 2; }
 		d.Body().Append(ui.P(append([]ui.Arg{ui.Class(c...), ui.Text("一丁丂七 ")}, wordSpans(text...)...)...))
 	}
 	landed(t, d, geom.V2(800, 300))
-	r := chrome.MatchWithin(t, d, geom.V2(800, 300), dropCapWithin())
+	r := uichrome.MatchWithin(t, d, geom.V2(800, 300), dropCapWithin())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

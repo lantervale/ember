@@ -8,9 +8,9 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // Bars their sheets style are as thick as their ::-webkit-scrollbar says,
@@ -34,7 +34,7 @@ func TestStyledScrollbarsTakeTheirRoomAsChromes(t *testing.T) {
 		{"hidden", "stable"}, {"auto", "thin"}} {
 		d.Body().Append(ui.Div(ui.Class(append([]string{"s"}, c...)...), ui.Div(ui.Class("in"))))
 	}
-	r := chrome.Match(t, d, geom.V2(640, 600))
+	r := uichrome.Match(t, d, geom.V2(640, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -66,7 +66,7 @@ func TestBothEdgesGuttersAsChromes(t *testing.T) {
 		d.Body().Append(ui.Div(ui.Class(append([]string{"s"}, c...)...),
 			ui.Div(), ui.Div(ui.Class("wide")), ui.Div(ui.Class("abs"))))
 	}
-	r := chrome.Match(t, d, geom.V2(640, 1400))
+	r := uichrome.Match(t, d, geom.V2(640, 1400))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -74,7 +74,7 @@ func TestBothEdgesGuttersAsChromes(t *testing.T) {
 // over the content, keeping no gutter, whether ::-webkit-scrollbar styles
 // them or not; the bars it leaves alone keep theirs.
 func TestColouredScrollbarsTakeNoRoomAsChromes(t *testing.T) {
-	chrome.UnlikePinned(t, "scrollbar-color's bars take room beside the content")
+	uichrome.UnlikePinned(t, "scrollbar-color's bars take room beside the content")
 	const sheet = `.s { width: 120px; height: 80px; overflow: scroll; margin: 4px; }
 .s > div { width: 300px; height: 300px; }
 .c { scrollbar-color: #c33 #ddd; }
@@ -88,7 +88,7 @@ func TestColouredScrollbarsTakeNoRoomAsChromes(t *testing.T) {
 		d.Body().Append(ui.Div(ui.Class(append([]string{"s"}, c...)...), ui.Div()))
 	}
 	d.Body().Append(ui.Div(ui.Class("inherit"), ui.Div(ui.Class("s"), ui.Div())))
-	r := chrome.Match(t, d, geom.V2(640, 900))
+	r := uichrome.Match(t, d, geom.V2(640, 900))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -119,7 +119,7 @@ func TestGuttersBoundTheSidewaysScrollAsChromes(t *testing.T) {
 		d.Body().Append(s)
 		dom.Data(s).Scroll = c.scroll
 	}
-	r := chrome.Match(t, d, geom.V2(640, 1300))
+	r := uichrome.Match(t, d, geom.V2(640, 1300))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -159,7 +159,7 @@ func TestVerticalGuttersAsChromes(t *testing.T) {
 		d.Body().Append(s)
 		dom.Data(s).Scroll = c.scroll
 	}
-	r := chrome.Match(t, d, geom.V2(640, 1200))
+	r := uichrome.Match(t, d, geom.V2(640, 1200))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -176,6 +176,6 @@ func TestThinScrollbarsTakeNoRoomAsChromes(t *testing.T) {
 	for _, c := range [][]string{{}, {"styled"}, {"auto", "styled"}} {
 		d.Body().Append(ui.Div(ui.Class(append([]string{"s"}, c...)...), ui.Div()))
 	}
-	r := chrome.Match(t, d, geom.V2(640, 400))
+	r := uichrome.Match(t, d, geom.V2(640, 400))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

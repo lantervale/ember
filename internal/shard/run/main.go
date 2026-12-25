@@ -4,7 +4,7 @@
 // Each go test's output is printed whole once it ends, then the slowest
 // tests; it exits 1 when any go test failed.
 //
-//	go run ./ui/internal/shard/run -tags 'chrome gpu' [-shards n] [-only i] [-p n] ./ui/...
+//	go run ./internal/shard/run -tags 'chrome gpu' [-shards n] [-only i] [-p n] ./ui/...
 package main
 
 import (
@@ -25,7 +25,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lantervale/ember/ui/internal/shard"
+	"github.com/lantervale/ember/internal/shard"
 )
 
 func main() { os.Exit(shards()) }

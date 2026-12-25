@@ -1,6 +1,6 @@
 //go:build chrome && windows
 
-package chrome
+package uichrome
 
 import (
 	"os"

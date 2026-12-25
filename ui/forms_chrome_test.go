@@ -9,17 +9,17 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // chromeValid asks Chrome, for each element of d with an id starting
 // with prefix, whether its value meets its constraints, in tree order.
 func chromeValid(t *testing.T, d *ui.Document, prefix string) []bool {
 	t.Helper()
-	raw, err := chrome.Eval(d, geom.V2(800, 600), fmt.Sprintf(
+	raw, err := uichrome.Eval(d, geom.V2(800, 600), fmt.Sprintf(
 		`return [...document.querySelectorAll("[id^=%s]")].map(e => e.validity.valid);`, prefix))
 	if err != nil {
 		t.Fatal(err)
@@ -118,7 +118,7 @@ func TestASubmittedFormsFieldsAreUserInvalidAsInChrome(t *testing.T) {
 	d.Body().Append(nodes...)
 	sels := []string{":user-invalid", ":user-valid", "form:user-invalid", "form:user-valid"}
 	list, _ := json.Marshal(sels)
-	raw, err := chrome.Eval(d, geom.V2(800, 600), `
+	raw, err := uichrome.Eval(d, geom.V2(800, 600), `
 const sels = `+string(list)+`;
 const ask = () => sels.map(s => [...document.querySelectorAll(s)].map(e => e.id).filter(id => id));
 const submitted = [];

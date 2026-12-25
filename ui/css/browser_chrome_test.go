@@ -13,10 +13,10 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // ask evaluates expr in a bare Chrome page and reads its value into v.
@@ -28,7 +28,7 @@ func ask(t *testing.T, size geom.Vec2, expr string, v any) {
 // askIn is ask with Chrome answering the media features as m does.
 func askIn(t *testing.T, m css.Media, size geom.Vec2, expr string, v any) {
 	t.Helper()
-	raw, err := chrome.EvalIn(m, usual.Document(), size, expr)
+	raw, err := uichrome.EvalIn(m, usual.Document(), size, expr)
 	if err != nil {
 		t.Fatal(err)
 	}

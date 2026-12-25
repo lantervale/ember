@@ -11,9 +11,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 const richCopySheet = `body { user-select: text; } .r { color: red; } .u { text-decoration: underline; }
@@ -142,8 +142,8 @@ func TestARichCopyIsChromes(t *testing.T) {
 				d.Select(ui.Position{Node: textNode(d, c.at), Offset: c.from},
 					ui.Position{Node: textNode(d, c.till), Offset: c.to})
 			}
-			srv, _ := chrome.Serve(t, d, nil, 0)
-			s := chrome.Open(t, srv.URL, geom.V2(400, 400), 1)
+			srv, _ := uichrome.Serve(t, d, nil, 0)
+			s := uichrome.Open(t, srv.URL, geom.V2(400, 400), 1)
 			want := strings.ReplaceAll(ours.ReplaceAllString(s.CopiedHTML(), ""), srv.URL, "")
 			assert.Equal(t, want, d.SelectionHTML())
 		})

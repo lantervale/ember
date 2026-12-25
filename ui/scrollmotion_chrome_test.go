@@ -14,10 +14,10 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // twoAxisSnapSheet has containers snapping on both axes whose areas
@@ -89,7 +89,7 @@ const wait = () => new Promise(r => setTimeout(r, 150));
 		fmt.Fprintf(&script, "await wait(); out.push([at(%s)]);\n", el)
 	}
 	script.WriteString("return out;")
-	raw, err := chrome.Eval(d, geom.V2(300, 600), script.String())
+	raw, err := uichrome.Eval(d, geom.V2(300, 600), script.String())
 	require.NoError(t, err)
 	var want [][][2]float32
 	require.NoError(t, json.Unmarshal(raw, &want))

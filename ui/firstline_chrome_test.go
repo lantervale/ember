@@ -8,9 +8,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 const prose = "The lantern swung over the crypt stairs, and every step below it rang hollow under the boots of the " +
@@ -72,7 +72,7 @@ li::first-letter { font-size: 22px; }
 		ui.P(ui.Class("none"), ui.Img(css.Style("width: 10px; height: 10px")), ui.Span(ui.Text("after")),
 			ui.Text(" "), ui.Span(ui.Text("picture"))),
 	)
-	r := chrome.Match(t, d, geom.V2(400, 900))
+	r := uichrome.Match(t, d, geom.V2(400, 900))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -96,18 +96,18 @@ p { margin: 0 0 12px; }
 	// Chrome on Linux and Windows rounds a letter's ink out to whole
 	// pixels, so its box is up to a pixel wider on each side than ui's
 	// and macOS's; each first line keeps more room than that.
-	within := float32(chrome.Tolerance)
+	within := float32(uichrome.Tolerance)
 	if runtime.GOOS != "darwin" {
 		within = 2
 	}
-	r := chrome.MatchWithin(t, d, geom.V2(400, 1400), within)
+	r := uichrome.MatchWithin(t, d, geom.V2(400, 1400), within)
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
 // A drop cap of a fractional size sinks its size rounded down and rises
 // over the first line by the rest, pushing the lines down, as Chrome 158.
 func TestFractionalInitialLettersMatchChrome(t *testing.T) {
-	chrome.UnlikePinned(t, "a fractional initial-letter sinks its size rounded up")
+	uichrome.UnlikePinned(t, "a fractional initial-letter sinks its size rounded up")
 	for _, size := range []string{"1.5", "2.3", "2.5", "2.7", "3.5", "2.5 drop", "2.5 raise", "2.5 3"} {
 		t.Run(size, func(t *testing.T) {
 			d := usual.Document(css.CSS(`
@@ -116,11 +116,11 @@ p { margin: 0 0 12px; }
 .x::first-letter { initial-letter: ` + size + `; }
 `))
 			d.Body().Append(ui.P(append([]ui.Arg{ui.Class("x"), ui.Text("Down ")}, words(prose+" "+prose)...)...))
-			within := float32(chrome.Tolerance)
+			within := float32(uichrome.Tolerance)
 			if runtime.GOOS != "darwin" {
 				within = 2
 			}
-			r := chrome.MatchWithin(t, d, geom.V2(400, 600), within)
+			r := uichrome.MatchWithin(t, d, geom.V2(400, 600), within)
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -156,7 +156,7 @@ li::first-line { font-size: 20px; }
 		ui.Ul(ui.Li(words(prose)...)),
 		ui.Div(ui.Span(append([]ui.Arg{ui.Class("ib")}, words("an inline block of a few words")...)...)),
 	)
-	r := chrome.Match(t, d, geom.V2(400, 1000))
+	r := uichrome.Match(t, d, geom.V2(400, 1000))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -199,7 +199,7 @@ p { margin: 0; }
 		ui.P(append([]ui.Arg{ui.Class("raised")}, words(prose)...)...),
 		ui.P(append([]ui.Arg{ui.Class("super")}, words(prose)...)...),
 	)
-	r := chrome.Match(t, d, geom.V2(400, 700))
+	r := uichrome.Match(t, d, geom.V2(400, 700))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -231,7 +231,7 @@ p::first-letter { font-size: 32px; }
 		ui.P(ui.Class("boxed"), ui.Text("night"), ui.Text(" "), ui.Span(ui.Text("friend"))),
 		ui.P(ui.Attr("translate", "no"), ui.Text("night"), ui.Text(" "), ui.Span(ui.Text("friend"))),
 	)
-	r := chrome.Match(t, d, geom.V2(400, 700))
+	r := uichrome.Match(t, d, geom.V2(400, 700))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 

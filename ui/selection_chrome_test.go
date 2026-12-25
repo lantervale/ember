@@ -16,9 +16,9 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 const selectionSheet = `body { margin: 8px; user-select: text; font-size: 16px; line-height: 20px; width: 300px; }
@@ -71,7 +71,7 @@ func selectionPage() (*ui.Document, map[string]*ui.Node) {
 
 func chromeSelection(t *testing.T, d *ui.Document) string {
 	t.Helper()
-	out, err := chrome.Eval(d, geom.V2(400, 800), `return getSelection().toString()`)
+	out, err := uichrome.Eval(d, geom.V2(400, 800), `return getSelection().toString()`)
 	require.NoError(t, err)
 	var s string
 	require.NoError(t, json.Unmarshal(out, &s))
@@ -115,7 +115,7 @@ func TestUserSelectResolvesAsChromes(t *testing.T) {
 		d.Layout(geom.V2(400, 400))
 		// Chrome's computed value keeps auto; what a selection takes is
 		// what selectAllChildren then copies of each element.
-		out, err := chrome.Eval(d, geom.V2(400, 400), `
+		out, err := uichrome.Eval(d, geom.V2(400, 400), `
 			return [...document.body.querySelectorAll("*")].map(e => {
 				getSelection().selectAllChildren(e);
 				return getSelection().toString() !== "";
@@ -159,7 +159,7 @@ func TestTheSelectionsRectanglesAreChromesRangeRects(t *testing.T) {
 		"cased, to the next": {at("shout", 2), at("keep", 4)},
 	} {
 		d.Select(ends[0], ends[1])
-		out, err := chrome.Eval(d, geom.V2(400, 800), `
+		out, err := uichrome.Eval(d, geom.V2(400, 800), `
 			return [...getSelection().getRangeAt(0).getClientRects()].map(r => [r.x, r.y, r.width, r.height])`)
 		require.NoError(t, err)
 		var all, want [][4]float32
@@ -222,7 +222,7 @@ func TestARightToLeftSelectionsRectanglesAreChromes(t *testing.T) {
 		"through hebrew": {{Node: third, Offset: 2}, {Node: third, Offset: 10}},
 	} {
 		d.Select(ends[0], ends[1])
-		out, err := chrome.Eval(d, size, `
+		out, err := uichrome.Eval(d, size, `
 			return [...getSelection().getRangeAt(0).getClientRects()].map(r => [r.x, r.y, r.width, r.height])`)
 		require.NoError(t, err)
 		var all [][4]float32
@@ -290,7 +290,7 @@ func TestADoubleClickTakesChromesWord(t *testing.T) {
 		}
 		path, err := json.Marshal(c.path)
 		require.NoError(t, err)
-		out, err := chrome.Eval(l.doc, geom.V2(640, 360), fmt.Sprintf(`
+		out, err := uichrome.Eval(l.doc, geom.V2(640, 360), fmt.Sprintf(`
 			let n = document.querySelector("p");
 			for (const i of %s) n = n.childNodes[i];
 			const s = getSelection();
@@ -373,7 +373,7 @@ func sameSelections(t *testing.T, d *ui.Document, size geom.Vec2, spans map[stri
 	for name, span := range spans {
 		n := texts[span[0]]
 		d.Select(ui.Position{Node: n, Offset: span[1]}, ui.Position{Node: n, Offset: span[2]})
-		out, err := chrome.Eval(d, size, `
+		out, err := uichrome.Eval(d, size, `
 			return [getSelection().toString(),
 				[...getSelection().getRangeAt(0).getClientRects()].map(r => [r.x, r.y, r.width, r.height])]`)
 		require.NoError(t, err)

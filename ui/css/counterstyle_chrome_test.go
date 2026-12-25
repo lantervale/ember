@@ -12,10 +12,10 @@ import (
 
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestComplexCounterStylesWriteAsChromes sets each value Chrome writes
@@ -50,7 +50,7 @@ func TestComplexCounterStylesWriteAsChromes(t *testing.T) {
 	}
 	d := usual.Document(embercss.CSS(sheet))
 	d.Body().Append(ps...)
-	raw, err := chrome.Eval(d, geom.V2(800, 600), `return Array.from(document.body.querySelectorAll("p")).map(p =>
+	raw, err := uichrome.Eval(d, geom.V2(800, 600), `return Array.from(document.body.querySelectorAll("p")).map(p =>
 		[p.children[0].getBoundingClientRect().width, p.children[1].getBoundingClientRect().width])`)
 	require.NoError(t, err)
 	var widths [][2]float64

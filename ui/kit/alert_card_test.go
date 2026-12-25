@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestAlertCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-31-alert", 560, 300, 0.002)
+	uichrome.Card(t, "../internal/pages/kit-31-alert", 560, 300, 0.002)
 }

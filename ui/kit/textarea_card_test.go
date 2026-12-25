@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestTextAreaCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-15-textarea", 560, 550, 0.0065)
+	uichrome.Card(t, "../internal/pages/kit-15-textarea", 560, 550, 0.0065)
 }

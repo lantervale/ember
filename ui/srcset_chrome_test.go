@@ -20,9 +20,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
 )
 
@@ -139,8 +139,8 @@ func TestAnImgChoosesThePictureChromeChoosesAndShowsItAtItsDensity(t *testing.T)
 			fonts.Of(d).SetScale(scale)
 			ui.LandImages(d, size)
 
-			chrome.MatchScaled(t, d, size, scale)
-			out, err := chrome.EvalScaled(d, size, scale, `const names = `+mustJSON(t, c.names)+`;
+			uichrome.MatchScaled(t, d, size, scale)
+			out, err := uichrome.EvalScaled(d, size, scale, `const names = `+mustJSON(t, c.names)+`;
 				return Object.fromEntries([...document.querySelectorAll("img[id]")].map(e =>
 					[e.id, names[e.currentSrc] ?? e.currentSrc]));`)
 			require.NoError(t, err)

@@ -1,6 +1,6 @@
 //go:build chrome
 
-package chrome
+package uichrome
 
 import (
 	"bytes"

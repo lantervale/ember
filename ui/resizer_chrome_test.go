@@ -13,10 +13,10 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestResizersDragTheirBoxAsChromes drags the resizer of boxes the user
@@ -46,15 +46,15 @@ textarea { resize: both; }`))
 		d.Body().Append(b)
 	}
 	size := geom.V2(500, 1500)
-	srv, _ := chrome.Serve(t, d, nil, 0)
+	srv, _ := uichrome.Serve(t, d, nil, 0)
 	win := platform.NewWindow(platform.Size(int(size.X), int(size.Y)))
 	win.Add(d)
 	w := ember.New().AddEntities(win)
 	in := win.Input()
 	in.SetMouse(geom.V2(490, 1490))
 	w.RunFrames(3)
-	s := chrome.Open(t, srv.URL, size, 1)
-	pinned, err := chrome.Pinned()
+	s := uichrome.Open(t, srv.URL, size, 1)
+	pinned, err := uichrome.Pinned()
 	if err != nil {
 		t.Fatalf("Chrome's version: %v", err)
 	}
@@ -124,7 +124,7 @@ textarea { resize: both; }`))
 // gives it, rows and cols, right to left, vertical, scrolled and
 // disabled alike; on a game's screen none resizes, in either.
 func TestTextareasResizeAsChromes(t *testing.T) {
-	chrome.UnlikePinned(t, textareaNarrower)
+	uichrome.UnlikePinned(t, textareaNarrower)
 	for _, page := range []bool{true, false} {
 		t.Run(fmt.Sprint("browser sheets ", page), func(t *testing.T) {
 			var opts []ui.DocumentOption
@@ -139,14 +139,14 @@ func TestTextareasResizeAsChromes(t *testing.T) {
 				d.Body().Append(ui.Div(b))
 			}
 			size := geom.V2(500, 900)
-			srv, _ := chrome.Serve(t, d, nil, 0)
+			srv, _ := uichrome.Serve(t, d, nil, 0)
 			win := platform.NewWindow(platform.Size(int(size.X), int(size.Y)))
 			win.Add(d)
 			w := ember.New().AddEntities(win)
 			in := win.Input()
 			in.SetMouse(geom.V2(490, 890))
 			w.RunFrames(3)
-			s := chrome.Open(t, srv.URL, size, 1)
+			s := uichrome.Open(t, srv.URL, size, 1)
 			for i, b := range boxes {
 				r := b.Box()
 				from, way := geom.V2(r.X+r.W-3, r.Y+r.H-3), float32(1)

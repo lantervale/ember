@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestScrollCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-21-scroll", 420, 520, 0.0094)
+	uichrome.Card(t, "../internal/pages/kit-21-scroll", 420, 520, 0.0094)
 }

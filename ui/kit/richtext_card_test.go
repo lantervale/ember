@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestRichTextCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-02-rich-text", 380, 470, 0.006)
+	uichrome.Card(t, "../internal/pages/kit-02-rich-text", 380, 470, 0.006)
 }

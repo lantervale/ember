@@ -2,7 +2,7 @@
 // CI's jobs, or the Chrome slots of one machine. A test falls in the shard
 // its name hashes to; a test split by its subtests (Split) runs in every
 // shard, each of its subtests where its own name hashes to, so one long
-// table of pages spreads as the rest does. ui/internal/shard/run runs
+// table of pages spreads as the rest does. internal/shard/run runs
 // them.
 package shard
 

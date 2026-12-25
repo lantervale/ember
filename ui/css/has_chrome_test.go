@@ -12,11 +12,11 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestTheNewPseudoClassesMatchWhatChromeMatches asks Chrome which elements
@@ -58,7 +58,7 @@ func TestTheNewPseudoClassesMatchWhatChromeMatches(t *testing.T) {
 		":read-only", ":read-write", "input:read-write", "div:read-only", ":read-write > b",
 	}
 	list, _ := json.Marshal(sels)
-	raw, err := chrome.Eval(d, geom.V2(400, 300),
+	raw, err := uichrome.Eval(d, geom.V2(400, 300),
 		`return `+string(list)+`.map(s => [...document.querySelectorAll(s)].map(e => e.id).filter(id => id));`)
 	if err != nil {
 		t.Fatal(err)
@@ -158,7 +158,7 @@ document.querySelector("input").checked = true;
 `
 	props := []string{"color", "background-color", "padding-left", "padding-top"}
 	names, _ := json.Marshal(props)
-	raw, err := chrome.Eval(d, geom.V2(800, 600), script+`
+	raw, err := uichrome.Eval(d, geom.V2(800, 600), script+`
 return [document.documentElement, document.body, ...document.body.querySelectorAll("*")].map(e => {
 	const s = getComputedStyle(e);
 	return `+string(names)+`.map(p => s.getPropertyValue(p));

@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // el is a div of style holding kids: nodes, or text for a string.
@@ -34,7 +34,7 @@ func matchAll(t *testing.T, cases map[string]*ui.Document, size geom.Vec2) {
 	t.Helper()
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, size)
+			r := uichrome.Match(t, d, size)
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

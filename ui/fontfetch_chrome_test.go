@@ -17,10 +17,10 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/colourfont/colourtest"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // foundry is a font fetcher answering from the fixtures of the WOFF
@@ -101,7 +101,7 @@ span { display: inline-block; }`))
 	)
 	size := geom.V2(600, 700)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
@@ -120,7 +120,7 @@ span { display: inline-block; font-size: 18px; }
 	)
 	size := geom.V2(600, 300)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
@@ -139,7 +139,7 @@ button { font-size: 14px; }`))
 	)
 	size := geom.V2(400, 300)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
@@ -155,7 +155,7 @@ span { display: inline-block; font: 40px Kerned, monospace; }`))
 	)
 	size := geom.V2(600, 300)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	assert.InDelta(t, d.ByID("plain").Box().W-200.0/2048*40, d.ByID("kerned").Box().W, 0.01,
 		"one more pair than the other, 200 units of 2048 closer")

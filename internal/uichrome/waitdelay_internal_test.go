@@ -1,6 +1,6 @@
 //go:build chrome && unix
 
-package chrome
+package uichrome
 
 import (
 	"context"

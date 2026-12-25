@@ -50,6 +50,14 @@ func folders() []move.Rule {
 			From:  ember + "ui/kit",
 			To:    ember + "kit",
 		},
+		engineFolder("shard"),
+		engineFolder("sheettest"),
+		{
+			Name:  "uichrome",
+			About: "the folder ui/internal/chrome is internal/uichrome, where the tests of css reach it",
+			From:  ember + "ui/internal/chrome",
+			To:    ember + "internal/uichrome",
+		},
 	}
 }
 

@@ -10,8 +10,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -242,7 +242,7 @@ background: #cfc; } .m { padding: 5px; border: 2px solid; }`,
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(900, 1400))
+			r := uichrome.Match(t, d, geom.V2(900, 1400))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -269,7 +269,7 @@ func TestTheRequirementsSectionMatchesChrome(t *testing.T) {
 	}
 	for _, w := range []float32{700, 1000, 1200, 1500} {
 		t.Run(fmt.Sprint(w), func(t *testing.T) {
-			r := chrome.Match(t, page(), geom.V2(w, 900))
+			r := uichrome.Match(t, page(), geom.V2(w, 900))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -290,7 +290,7 @@ p { margin: 0 0 8px; } h3 { margin: 0 0 6px; } .note { padding: 6px; border: 2px
 	}
 	for _, w := range []float32{320, 480, 640, 900} {
 		t.Run(fmt.Sprint(w), func(t *testing.T) {
-			r := chrome.Match(t, page(), geom.V2(w, 1200))
+			r := uichrome.Match(t, page(), geom.V2(w, 1200))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -335,7 +335,7 @@ table { border-spacing: 0; background: #cdf; } td { padding: 0; vertical-align: 
 	}
 	for name, page := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, page, geom.V2(900, 1400))
+			r := uichrome.Match(t, page, geom.V2(900, 1400))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -356,7 +356,7 @@ background: #eee; margin-bottom: 10px; } p { margin: 0; background: #cdf; }`
 		return styled(sheet, s...), s
 	}
 	d, _ := page()
-	out, err := chrome.Eval(d, geom.V2(900, 600), `return [...document.querySelectorAll(".m")]
+	out, err := uichrome.Eval(d, geom.V2(900, 600), `return [...document.querySelectorAll(".m")]
 		.map(e => { e.scrollLeft = -1e6; return e.scrollLeft; });`)
 	require.NoError(t, err)
 	var want []float32
@@ -367,7 +367,7 @@ background: #eee; margin-bottom: 10px; } p { margin: 0; background: #cdf; }`
 		d.SetScroll(n, geom.V2(-1e6, 0))
 		assert.InDelta(t, want[i], d.Scroll(n).X, 1, "scroller %d", i)
 	}
-	r := chrome.Match(t, d, geom.V2(900, 600))
+	r := uichrome.Match(t, d, geom.V2(900, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -449,7 +449,7 @@ p { margin: 0; } .m { columns: 2; column-gap: 24px; padding: 6px; } .br { break-
 	}
 	for name, page := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, page, geom.V2(900, 1400))
+			r := uichrome.Match(t, page, geom.V2(900, 1400))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

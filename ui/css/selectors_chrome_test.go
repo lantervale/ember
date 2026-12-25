@@ -8,10 +8,10 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestSelectorsMatchWhatChromeMatches asks Chrome which elements of a
@@ -49,7 +49,7 @@ func TestSelectorsMatchWhatChromeMatches(t *testing.T) {
 		`[DATA-KIND="note wide" i]`,
 	}
 	list, _ := json.Marshal(sels)
-	raw, err := chrome.Eval(d, geom.V2(400, 300),
+	raw, err := uichrome.Eval(d, geom.V2(400, 300),
 		`return `+string(list)+`.map(s => [...document.querySelectorAll(s)].map(e => e.id).filter(id => id));`)
 	if err != nil {
 		t.Fatal(err)

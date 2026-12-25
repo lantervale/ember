@@ -1,6 +1,6 @@
 //go:build chrome
 
-package chrome_test
+package uichrome_test
 
 import (
 	"testing"
@@ -11,9 +11,9 @@ import (
 
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // The focus a script gives is seen in the styles read: what StylesFocused is for.
@@ -26,7 +26,7 @@ func TestAnElementAScriptFocusesIsReadFocused(t *testing.T) {
 	d.Body().Append(ui.Div(ui.Class("lb"), ui.Attr("tabindex", "0"), ui.Text("lb")))
 	d.Layout(geom.V2(400, 300))
 
-	styles := chrome.StylesFocused(t, d, geom.V2(400, 300), []string{"color"}, `document.querySelector(".lb").focus();`)
+	styles := uichrome.StylesFocused(t, d, geom.V2(400, 300), []string{"color"}, `document.querySelector(".lb").focus();`)
 
 	require.Len(t, styles, 3, "html, body and the div")
 	assert.Equal(t, "rgb(4, 5, 6)", styles[2]["color"])

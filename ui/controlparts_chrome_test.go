@@ -7,9 +7,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // A progress and a meter of appearance none stand in a line of text as
@@ -28,7 +28,7 @@ progress, meter { width: 60px; height: 14px; } .tall { height: 30px; }
 		ui.Div(ui.Text("xg"), ui.Input(ui.Type("checkbox"), ui.Attr("switch", ""), none),
 			ui.Input(ui.Type("checkbox"), ui.Attr("switch", ""), ui.Checked(true), none)),
 	)
-	r := chrome.Match(t, d, geom.V2(400, 200))
+	r := uichrome.Match(t, d, geom.V2(400, 200))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -46,7 +46,7 @@ input { width: 40px; height: 40px; border: 1px solid #000; margin: 4px; }
 			ui.Input(ui.Type("checkbox"), ui.Class("b")), ui.Input(ui.Type("radio"), ui.Class("a")),
 			ui.Input(ui.Type("checkbox"), ui.Class("none", "i"))),
 	)
-	r := chrome.Match(t, d, geom.V2(400, 200))
+	r := uichrome.Match(t, d, geom.V2(400, 200))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -79,7 +79,7 @@ progress, meter { width: 80px; height: 14px; } input[type="range"] { width: 120p
 		ui.Div(ui.Text("x"), ui.Input(ui.Type("range"), ui.Class("b", "a")), ui.Text("x")),
 		ui.Div(ui.Text("x"), ui.Progress(ui.Value("0.5"), ui.Class("none", "bb")), ui.Text("x")),
 	)
-	r := chrome.Match(t, d, geom.V2(400, 600))
+	r := uichrome.Match(t, d, geom.V2(400, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -96,6 +96,6 @@ input::before { content: "ab"; background: #f00; } input::after { content: "C"; 
 		{"sv", "b", "a"}, {"rl", "none", "b"}} {
 		d.Body().Append(ui.Input(ui.Type("range"), ui.Class(c...)))
 	}
-	r := chrome.Match(t, d, geom.V2(600, 400))
+	r := uichrome.Match(t, d, geom.V2(600, 400))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

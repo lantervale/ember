@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestLatinLinesWrappingInAnRTLParagraphMatchChrome has every piece of a wrapping
@@ -24,7 +24,7 @@ func TestLatinLinesWrappingInAnRTLParagraphMatchChrome(t *testing.T) {
 	d := page(spans("normal"), spans("pre-wrap"))
 	css.AddSheet(d, "span { padding: 0 3px }")
 	size := geom.V2(800, 600)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 	matchSpanFragments(t, d, size)
 }

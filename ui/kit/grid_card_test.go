@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestGridCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-07-grid", 420, 480, 0.0047)
+	uichrome.Card(t, "../internal/pages/kit-07-grid", 420, 480, 0.0047)
 }

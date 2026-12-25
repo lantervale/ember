@@ -1,6 +1,6 @@
 //go:build chrome
 
-package chrome
+package uichrome
 
 import (
 	"archive/zip"
@@ -27,7 +27,7 @@ func TestThePinnedChromeIsAChromeForTestingVersion(t *testing.T) {
 		assert.NotEmpty(t, p)
 		assert.Empty(t, strings.Trim(p, "0123456789"), browser.PinnedVersion())
 	}
-	sums, err := os.ReadFile("MD5SUMS")
+	sums, err := os.ReadFile(filepath.Join(browser.PinFolder(), "MD5SUMS"))
 	require.NoError(t, err)
 	for _, platform := range []string{"mac-arm64", "mac-x64", "linux64", "win64", "win32"} {
 		assert.Regexp(t, `(?m)^[0-9a-f]{32}  chrome-`+platform+`\.zip$`, string(sums))

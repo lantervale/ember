@@ -1,6 +1,6 @@
 //go:build chrome
 
-package chrome
+package uichrome
 
 import (
 	"bufio"
@@ -22,8 +22,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/shard"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/shard"
 )
 
 // pool gives t a pool of n slots of its own: os.TempDir reads TMP and TEMP

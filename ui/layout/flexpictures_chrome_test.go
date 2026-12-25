@@ -8,9 +8,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestFlexPicturesKeepTheirCrossLimitsMatchChrome lays out pictures as flex items whose
@@ -38,6 +38,6 @@ br { clear: both }`)}}
 			d.Body().Append(ui.Br())
 		}
 	}
-	r := chrome.Match(t, d, geom.Vec2{X: 800, Y: 600})
+	r := uichrome.Match(t, d, geom.Vec2{X: 800, Y: 600})
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

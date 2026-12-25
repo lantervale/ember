@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestTableCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-24-table", 412, 340, 0.0052)
+	uichrome.Card(t, "../internal/pages/kit-24-table", 412, 340, 0.0052)
 }

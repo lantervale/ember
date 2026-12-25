@@ -12,10 +12,10 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestAListBoxsSelectedRowsAreColouredAsChromes: a selected option's row
@@ -49,7 +49,7 @@ func listBoxColours(t *testing.T, scheme string) {
 		t.Fatal("the listbox never took the focus")
 	}
 	props := []string{"color", "background-color"}
-	styles := chrome.StylesFocused(t, d, size, props, `document.querySelector("#focused").focus();`)
+	styles := uichrome.StylesFocused(t, d, size, props, `document.querySelector("#focused").focus();`)
 	nodes := elementsOf(d)
 	if len(nodes) != len(styles) {
 		t.Fatalf("%d elements, Chrome styled %d", len(nodes), len(styles))
@@ -105,7 +105,7 @@ func TestAListBoxSubmitsAndValidatesAsChromes(t *testing.T) {
 		ui.Select(multiple(), ui.Attr("name", "f"), ui.Optgroup("G", ui.Disabled(), opt("g", ui.Selected())), opt("h")),
 	}
 	d.Body().Append(ui.Form(append([]ui.Arg{ui.ID("form")}, nodesAsArgs(sels)...)...))
-	raw, err := chrome.Eval(d, geom.V2(640, 200), `const sels = [...document.querySelectorAll("select")];
+	raw, err := uichrome.Eval(d, geom.V2(640, 200), `const sels = [...document.querySelectorAll("select")];
 return {
 	values: sels.map(s => [...s.selectedOptions].map(o => o.value)),
 	index: sels.map(s => s.selectedIndex),

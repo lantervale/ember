@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/ui/internal/shard"
+	"github.com/lantervale/ember/internal/shard"
 )
 
 func TestEveryTestRunsInExactlyOneShardButTheSplitOnes(t *testing.T) {

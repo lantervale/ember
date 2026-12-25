@@ -1,6 +1,6 @@
 //go:build chrome
 
-package chrome
+package uichrome
 
 import (
 	"errors"
@@ -15,7 +15,7 @@ import (
 	"time"
 
 	browser "github.com/lantervale/ember/internal/chrome"
-	"github.com/lantervale/ember/ui/internal/shard"
+	"github.com/lantervale/ember/internal/shard"
 )
 
 // Chrome runs, across every test process on the machine, take one of a
