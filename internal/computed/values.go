@@ -95,9 +95,14 @@ func (l Length) floor(at float32) float32 {
 
 // NotBelowZero is l for a property that takes no negative value, as CSS holds
 // a calculation to a property's range: 0 where l is below it, Floored where
-// its reference decides.
+// its reference decides. A calc-size() of a keyword is left as it is: what it
+// takes off is no size, and only layout knows the size it takes it off.
 func (l Length) NotBelowZero() Length {
+	ofKeyword := l.Sized && l.Kind != Fixed
+
 	switch {
+	case ofKeyword:
+		return l
 	case l.Kind != Fixed && l.Kind != FitContent && l.Kind != Fr:
 		return l
 	case l.Calc != (unique.Handle[Calc]{}):

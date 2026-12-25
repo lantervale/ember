@@ -10,6 +10,8 @@ func TestALengthNotBelowZero(t *testing.T) {
 	mixed := computed.Length{Kind: computed.Fixed, Px: -40, Percent: 10, IsPercent: true}
 	held := mixed
 	held.Floored = true
+	lessThanItsContent := computed.Length{Kind: computed.FitContent, Sized: true, Scale: 1, Px: -40}
+	lessAPercentage := computed.Length{Kind: computed.FitContent, Sized: true, Scale: 2, Percent: -10, IsPercent: true}
 
 	cases := []struct {
 		name         string
@@ -20,6 +22,9 @@ func TestALengthNotBelowZero(t *testing.T) {
 		{"a percentage below", computed.Percent(-5), computed.Percent(0)},
 		{"a length and a percentage", mixed, held},
 		{"a grid share below", computed.Length{Kind: computed.Fr, Px: -1}, computed.Length{Kind: computed.Fr}},
+		{"a track's fit-content() below", computed.Length{Kind: computed.FitContent, Px: -40}, computed.Length{Kind: computed.FitContent}},
+		{"a size less a length", lessThanItsContent, lessThanItsContent},
+		{"a size less a percentage", lessAPercentage, lessAPercentage},
 		{"a keyword", computed.Length{Kind: computed.Auto}, computed.Length{Kind: computed.Auto}},
 	}
 	for _, c := range cases {

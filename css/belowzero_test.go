@@ -173,3 +173,29 @@ func TestAPaddingBelowZeroThroughAVariableLaysOutAsZero(t *testing.T) {
 		t.Errorf("the first line starts at %v and is %v wide, want 0 and 400", first.X, first.W)
 	}
 }
+
+func TestACalcSizeTakesALengthOffTheSizeOfItsContent(t *testing.T) {
+	cases := []struct {
+		width string
+		want  float32
+	}{
+		{"calc-size(fit-content, size - 40px)", 60},
+		{"calc-size(fit-content, size * 2 - 10%)", 160},
+		{"calc-size(max-content, size - 40px)", 60},
+		{"calc-size(fit-content, size - 140px)", 0},
+		{"calc-size(100px, size - 140px)", 0},
+	}
+	for _, c := range cases {
+		t.Run(c.width, func(t *testing.T) {
+			content := ui.Div(css.Style("width: 100px; height: 10px"))
+			box := ui.Div(ui.Class("box"), content)
+			doc := usual.Document(css.CSS(belowZeroPage + ".box { width: " + c.width + " }"))
+			doc.Body().Append(box)
+			doc.Layout(geom.V2(400, 300))
+
+			if got := box.Box().W; got != c.want {
+				t.Errorf("the box is %v wide, want %v", got, c.want)
+			}
+		})
+	}
+}
