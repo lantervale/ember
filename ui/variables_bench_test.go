@@ -117,3 +117,20 @@ func BenchmarkAPageWhosePanelsSetAVariable(b *testing.B) {
 		})
 	}
 }
+
+// BenchmarkALaidPageLearnsAVariableFromAnElement gives one element of a page already
+// laid out a variable no rule names, a new one each round: the page is styled again
+// whole, once for each variable.
+func BenchmarkALaidPageLearnsAVariableFromAnElement(b *testing.B) {
+	p := panelsRead(style.Custom("gap", style.Px(12)), false)
+	p.lay()
+	b.ReportAllocs()
+
+	i := 0
+	for b.Loop() {
+		i++
+		learned := style.Custom(fmt.Sprint("learned", i), style.Px(12))
+		ui.SetStyled(p.inner, style.Height(style.Var(learned)))
+		p.lay()
+	}
+}
