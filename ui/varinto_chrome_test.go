@@ -3,6 +3,7 @@
 package ui_test
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -15,6 +16,26 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
+// layoutUnit is a little over the 1/64 of a pixel Chrome rounds what it lays out to.
+const layoutUnit = 0.016
+
+// lengthsOf are the lengths of value, as many as it has: none for "none".
+func lengthsOf(t *testing.T, value string) []float64 {
+	t.Helper()
+	if value == "none" {
+		return nil
+	}
+
+	var lengths []float64
+	for _, written := range strings.Fields(value) {
+		length, err := strconv.ParseFloat(strings.TrimSuffix(written, "px"), 64)
+		require.NoError(t, err)
+		lengths = append(lengths, length)
+	}
+
+	return lengths
+}
+
 // Chrome is given the page's text, var() where a function's variable stands, and
 // settles it by itself.
 func TestValuesMadeOfAVariableSettleAsInChrome(t *testing.T) {
@@ -23,7 +44,8 @@ func TestValuesMadeOfAVariableSettleAsInChrome(t *testing.T) {
 	columns := func(width style.Size) style.TrackList {
 		return style.Tracks(style.MinMax(width, style.TrackOf(style.MaxContent)), style.Fr(1))
 	}
-	compared := []string{"width", "height", "margin-left", "padding-left", "box-shadow", "grid-template-columns"}
+	compared := []string{"height", "margin-left", "padding-left", "box-shadow"}
+	laidOut := []string{"width", "grid-template-columns"}
 
 	for name, c := range map[string]struct {
 		outer []style.Setting
@@ -57,7 +79,7 @@ func TestValuesMadeOfAVariableSettleAsInChrome(t *testing.T) {
 				css.CSS(c.sheet),
 			)
 
-			styles, err := chrome.Styles(p.doc, geom.V2(640, 400), compared)
+			styles, err := chrome.Styles(p.doc, geom.V2(640, 400), append(laidOut, compared...))
 
 			require.NoError(t, err)
 			require.Len(t, styles, 4, "html, body and the two boxes")
@@ -67,6 +89,17 @@ func TestValuesMadeOfAVariableSettleAsInChrome(t *testing.T) {
 					got = inRGB(colour) + " " + rest
 				}
 				assert.Equal(t, styles[3][property], got, property)
+			}
+
+			width := lengthsOf(t, styles[3]["width"])
+			require.Len(t, width, 1)
+			assert.InDelta(t, width[0], p.inner.Box().W, layoutUnit, "width")
+
+			tracks := lengthsOf(t, styles[3]["grid-template-columns"])
+			ours := lengthsOf(t, p.computed(p.inner, "grid-template-columns"))
+			require.Len(t, ours, len(tracks), "grid-template-columns")
+			for i := range tracks {
+				assert.InDelta(t, tracks[i], ours[i], layoutUnit, "column %d", i)
 			}
 		})
 	}
