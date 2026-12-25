@@ -550,6 +550,11 @@ func placeable(b *box.Box) bool {
 // canvas c the paint drew on, to be drawn again by reference, placed. One
 // it cannot keep is drawn again whole.
 func (l *LiveSet) Keep(c *twod.Canvas) {
+	// what no context took back goes now, not at the next paint: its keys
+	// are boxes, which hold the tree they were in
+	clear(l.spare)
+	clear(l.spared)
+	l.spared = l.spared[:0]
 	if !l.Kept() {
 		return
 	}

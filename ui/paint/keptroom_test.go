@@ -3,6 +3,7 @@ package paint //nolint:testpackage // white-box: builds box trees by hand and re
 import (
 	"runtime"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -119,4 +120,27 @@ func TestAContextsRoomFollowsItsBoxAndLeavesWithIt(t *testing.T) {
 	assert.Less(t, heapHeld()-base, one/4, "a context gone from the page gives its room back")
 	runtime.KeepAlive(set)
 	runtime.KeepAlive(moved)
+}
+
+func TestAPageReplacedLetsItsOldTreeGoAtTheNextPaint(t *testing.T) {
+	c, _ := onCanvas(t)
+	set := &LiveSet{}
+	gone := make(chan struct{})
+	func() {
+		old := pageOf(3, 3000)
+		runtime.AddCleanup(old.Root, func(chan struct{}) { close(gone) }, gone)
+		paintAgain(c, old, set, true)
+	}()
+
+	next := pageOf(3, 0)
+	paintAgain(c, next, set, true)
+	runtime.GC()
+	runtime.GC()
+	select {
+	case <-gone:
+	case <-time.After(time.Second):
+		t.Fatal("the old page's tree is held after the next page's paint")
+	}
+	runtime.KeepAlive(set)
+	runtime.KeepAlive(next)
 }
