@@ -135,14 +135,18 @@ func Opacity[V NumberValue](value V) Declaration {
 }
 
 // PointerEventsKind is what PointerEvents takes: whether the pointer finds an
-// element.
-type PointerEventsKind = bool
+// element. It is made by name: PointerEventsAuto, PointerEventsNone.
+type PointerEventsKind struct {
+	none bool
+}
 
 // The ways the pointer finds an element: as its box is, or never, its clicks and
 // its hover going to what is under it.
-const (
-	PointerEventsAuto PointerEventsKind = false
-	PointerEventsNone PointerEventsKind = true
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	PointerEventsAuto = PointerEventsKind{}
+	PointerEventsNone = PointerEventsKind{none: true}
 )
 
 // PointerEventsValue is what PointerEvents is given: a PointerEventsKind, a keyword
@@ -155,5 +159,10 @@ type PointerEventsValue interface {
 // inherits: a child given PointerEventsAuto is found inside a parent the pointer
 // passes through.
 func PointerEvents[V PointerEventsValue](value V) Declaration {
-	return declare[PointerEventsKind]("pointer-events", value)
+	return declareFrom("pointer-events", value, pointerNone)
+}
+
+// pointerNone is the engine's value of kind: whether the pointer passes through.
+func pointerNone(kind PointerEventsKind) bool {
+	return kind.none
 }
