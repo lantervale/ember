@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
@@ -45,7 +46,7 @@ func TestAFontGivenAKeywordInGoIsTheLonghandsOfItsText(t *testing.T) {
 				assert.Equal(t, "* { "+declaration.Name()+": "+keyword+"; }", said)
 			}
 
-			inGo, _ := css.SheetOf("item", style.Rule(selector.Tag("p"), group))
+			inGo, _ := cascade.SheetOf("item", style.Rule(selector.Tag("p"), group))
 			inText, _ := css.Parse("item", "p { font: "+keyword+"; }")
 			for _, declaration := range group {
 				name := declaration.Name()
