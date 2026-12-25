@@ -473,6 +473,7 @@ func (r *restyler) dropCtx() { r.depth-- }
 
 func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) *computed.Computed {
 	inline := r.inlineOf(n)
+	r.warnRefused(n)
 	r.m.hints = r.hintsOf(r.m.hints[:0], n)
 	r.inCache, r.stored = false, nil
 	root := parent == nil
@@ -562,6 +563,25 @@ func (r *restyler) inlineOf(n *dom.Node) []rules.Declaration {
 		r.warns = append(r.warns, w)
 	}
 	return decls
+}
+
+// warnRefused warns of the typed declarations of n whose property does not take
+// their value, which the cascade leaves out (appendOwn).
+func (r *restyler) warnRefused(n *dom.Node) {
+	before, after := rules.Styled(n)
+	for _, typed := range [][]*rules.Declaration{before, after} {
+		for _, d := range typed {
+			if !refuses(d) {
+				continue
+			}
+
+			r.warns = append(r.warns, rules.Warning{
+				File: describe(n) + " style",
+				Pos:  d.Pos(),
+				Msg:  refusal(d),
+			})
+		}
+	}
 }
 
 // hintsOf adds to list the declarations of n's presentational attributes
