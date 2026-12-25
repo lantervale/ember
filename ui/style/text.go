@@ -106,6 +106,45 @@ func FontStyle[V FontStyleValue](value V) Declaration {
 	return declare[FontStyleKind]("font-style", value)
 }
 
+// FontStretchKind is what FontStretch takes: how wide the letters of a text are, a
+// percentage of the family's normal width.
+type FontStretchKind = values.Stretch
+
+// The widths with a name, each the percentage it stands for, as a script reads it.
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	FontStretchUltraCondensed = FontStretchPercent(50)
+	FontStretchExtraCondensed = FontStretchPercent(62.5)
+	FontStretchCondensed      = FontStretchPercent(75)
+	FontStretchSemiCondensed  = FontStretchPercent(87.5)
+	FontStretchNormal         = FontStretchPercent(100)
+	FontStretchSemiExpanded   = FontStretchPercent(112.5)
+	FontStretchExpanded       = FontStretchPercent(125)
+	FontStretchExtraExpanded  = FontStretchPercent(150)
+	FontStretchUltraExpanded  = FontStretchPercent(200)
+)
+
+// FontStretchPercent is a width by its percentage of the normal one, from 0.
+func FontStretchPercent(percent float64) FontStretchKind {
+	return FontStretchKind{
+		Kind:    values.StretchPercent,
+		Percent: float32(percent),
+	}
+}
+
+// FontStretchValue is what FontStretch is given: a FontStretchKind, a keyword of
+// the cascade, or a late value.
+type FontStretchValue interface {
+	FontStretchKind | Keyword | *Late[FontStretchKind]
+}
+
+// FontStretch is how wide an element's letters are, the face of its family nearest
+// that width, which what it holds inherits.
+func FontStretch[V FontStretchValue](value V) Declaration {
+	return declare[FontStretchKind]("font-stretch", value)
+}
+
 // TextOverflowKind is what TextOverflow takes: how a cut line of text ends.
 type TextOverflowKind = bool
 

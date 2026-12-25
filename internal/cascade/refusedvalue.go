@@ -1,6 +1,7 @@
 package cascade
 
 import (
+	"math"
 	"slices"
 
 	"github.com/lantervale/ember/internal/computed"
@@ -211,6 +212,10 @@ func refuses(d *rules.Declaration) bool {
 		return flexFactors[d.Name()] && !countsFromZero(value)
 	case computed.TextTransform:
 		return value.Case == computed.MathAuto && (value.FullWidth || value.FullSizeKana)
+	case values.Stretch:
+		noWidth := value.Percent < 0 || math.IsNaN(float64(value.Percent))
+
+		return value.Kind == values.StretchPercent && noWidth
 	case []values.Track:
 		return len(value) == 0 || slices.ContainsFunc(value, refusedTrack)
 	case values.Template:
