@@ -423,26 +423,33 @@ func turnBroken(b *box.Box, at geom.Vec2, in size, mode computed.WritingMode) {
 	}
 }
 
+// acrossLine is r, a rectangle standing on one of c's lines in the frame of mode, as the
+// page shows it: mirrored across its line in vertical-lr, whose lines stack from the left
+// while the glyphs' tops still face right.
+func (c *inlineContent) acrossLine(r geom.Rect, mode computed.WritingMode) geom.Rect {
+	if mode != computed.VerticalLR {
+		return r
+	}
+
+	mid := r.Y + r.H/2
+	for _, l := range c.lineBoxes {
+		if mid >= l.start && mid <= l.end {
+			r.Y = l.start + l.end - r.Y - r.H
+
+			return r
+		}
+	}
+
+	return r
+}
+
 // turnLines turns the lines of c, written in the frame of mode inside its owner's box of
 // size in, onto the page: each run's fragments, the rectangles of its runs and spans, its
 // marker and its first line's background. Each fragment's Baseline is then the x its
 // baseline stands at. In vertical-lr the lines stack from the left while the glyphs'
 // tops still face right: what stands on each line is mirrored across it first.
 func turnLines(c *inlineContent, in size, mode computed.WritingMode, runRects []geom.Rect) {
-	mirror := func(r geom.Rect) geom.Rect {
-		if mode != computed.VerticalLR {
-			return r
-		}
-		mid := r.Y + r.H/2
-		for _, l := range c.lineBoxes {
-			if mid >= l.start && mid <= l.end {
-				r.Y = l.start + l.end - r.Y - r.H
-				break
-			}
-		}
-		return r
-	}
-	turn := func(r geom.Rect) geom.Rect { return turnRect(mirror(r), in, mode) }
+	turn := func(r geom.Rect) geom.Rect { return turnRect(c.acrossLine(r, mode), in, mode) }
 	for _, r := range c.runs {
 		if r.atomic != nil {
 			continue
