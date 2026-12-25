@@ -129,6 +129,9 @@ func moduleOf(dir string) (string, error) {
 // taken, or neither place is there. A folder whose package left, keeping
 // what is no Go (a pin, a script), is no longer there to move.
 func (r *run) folderReady(rule Rule) error {
+	if rule.Merge != nil {
+		return r.mergeReady(rule)
+	}
 	from, _ := r.home(rule.From)
 	to, _ := r.home(rule.To)
 	old := holdsGo(filepath.Join(r.dir, from))
@@ -176,6 +179,12 @@ func (r *run) moveFolders() error {
 		if !inside || !holdsGo(old) {
 			continue
 		}
+		if rule.Merge != nil {
+			if err := r.mergeFolder(rule); err != nil {
+				return err
+			}
+			continue
+		}
 		to, _ := r.home(rule.To)
 		moved := filepath.Join(r.dir, to)
 		if err := os.MkdirAll(filepath.Dir(moved), 0o755); err != nil {
@@ -214,7 +223,7 @@ func (r *run) mentions() error {
 
 			return enterPages(r.dir, path, d.Name())
 		}
-		if !d.Type().IsRegular() || slices.Contains(aboutTheMoves, r.local(path)) {
+		if r.removed[path] || !d.Type().IsRegular() || slices.Contains(aboutTheMoves, r.local(path)) {
 			return nil
 		}
 		text, changed := r.written[path]

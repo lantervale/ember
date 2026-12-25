@@ -73,7 +73,7 @@ func TestAFieldsSelectionAndCaretStandWhereChromesDo(t *testing.T) {
 		{"no caret beside a selection", ui.Input(focused, ui.Attr("value", "abc def")), 1, 4},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			d := usual.Document(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
+			d := usual.Document(ui.FetchFonts(usual.NoneHeld(func(_, _ string) ([]byte, error) { return font, nil })),
 				css.CSS(`@font-face { font-family: Hebrew; src: url(hebrew.ttf); }
 body { margin: 0; padding: 10px; font-family: Hebrew; font-size: 20px; }
 input, textarea { font: inherit; width: 300px; height: 60px; color: transparent; caret-color: #ff0000;

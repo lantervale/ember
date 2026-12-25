@@ -19,7 +19,7 @@ func measured(d *Document, n *Node) float32 {
 
 func TestAFontThatArrivesBetweenTwoMeasuresWaitsForTheFrame(t *testing.T) {
 	files := &fontFiles{files: map[string][]byte{"heavy.ttf": gobold.TTF}}
-	d := usualDocument(FetchFonts(files.fetch), sheetText(`
+	d := usualDocument(FetchFonts(noneHeld(files.fetch)), sheetText(`
 @font-face { font-family: Heavy; src: url(heavy.ttf); }
 span { font-family: Heavy, sans-serif; }`))
 	word := Span(Text(wrapped))

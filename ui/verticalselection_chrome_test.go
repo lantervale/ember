@@ -41,7 +41,9 @@ func verticalSelectionPage(t *testing.T) (*live, []*ui.Node) {
 		ui.P(ui.Class("rl"), ui.Text("一丁丂七 丄丅丆 Ab 万丈三上下 不与丏丐丑")),
 		ui.P(ui.Class("lr"), ui.Text("丏丐 mixed 丑丒 lines 专且丕世")),
 	}
-	l := liveDocWith(t, []ui.DocumentOption{ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
+	l := liveDocWith(t, []ui.DocumentOption{ui.FetchFonts(usual.NoneHeld(func(_, _ string) ([]byte, error) {
+		return font, nil
+	})),
 		css.CSS(verticalSelectionSheet)}, ps...)
 	require.Eventually(t, func() bool {
 		l.frames(1)

@@ -15,7 +15,7 @@ A program that writes its look in Go still needed CSS text for two things. A fon
 - **Its rules beat every set of `ui.Defaults`, whatever their weight.** What they say nothing of stays as the sets have it: a button given a background keeps ember's corners.
 - **`ui.Defaults` is what elements look like before the program says anything.** It stays under every sheet, wherever it stands among the options.
 - **Such a sheet is one of the Document's**, as a text one: `StyleSheets` lists it, and it can be disabled, removed or changed rule by rule. A change is that Document's alone, though many share the sheet.
-- **`ui.FontFace(family, files, file)` gives one font file under a family name**, as an `@font-face` with nothing else said. A file that is missing is a warning, as there. It comes in a pull request of its own.
+- **`ui.FontFace(family, files, file)` gives one font file under a family name**, as an `@font-face` with nothing else said. A file that is missing is a warning, as there.
 
 ## Alternatives
 

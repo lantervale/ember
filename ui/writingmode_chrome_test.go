@@ -49,7 +49,7 @@ func cjkFont(t testing.TB) []byte {
 func cjkDocument(t *testing.T, sheet string) *ui.Document {
 	t.Helper()
 	font := cjkFont(t)
-	return usual.Document(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
+	return usual.Document(ui.FetchFonts(usual.NoneHeld(func(_, _ string) ([]byte, error) { return font, nil })),
 		css.CSS(`@font-face { font-family: CJK; src: url(cjk.ttf); } body { font-family: CJK; }`+sheet))
 }
 
@@ -128,7 +128,9 @@ func fallbackStanding(t *testing.T) *ui.Document {
 	vertical, err := pages.VerticalFont(gomono.TTF, nil, 0)
 	require.NoError(t, err)
 	files := map[string][]byte{"cjk.ttf": cjk, "mono.ttf": pages.Tall(gomono.TTF, 2500, 900), "vertical.ttf": vertical}
-	d := usual.Document(ui.FetchFonts(func(url, _ string) ([]byte, error) { return files[path.Base(url)], nil }),
+	d := usual.Document(ui.FetchFonts(usual.NoneHeld(func(url, _ string) ([]byte, error) {
+		return files[path.Base(url)], nil
+	})),
 		css.CSS(`@font-face { font-family: CJK; src: url(cjk.ttf); }
 @font-face { font-family: Tall; src: url(mono.ttf); }
 @font-face { font-family: Vertical; src: url(vertical.ttf); }

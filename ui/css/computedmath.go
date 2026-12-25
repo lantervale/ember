@@ -12,7 +12,8 @@ import (
 // computed value of it, simplified as Chrome simplifies a calculation tree:
 // a value worked out to a number, a length or a percentage sum, the
 // functions that wait for a percentage kept with their arguments worked
-// out. false where c is no math function this writes.
+// out, and a result below zero written 0 where the property name takes none.
+// false where c is no math function this writes.
 func (x *readBack) mathValueText(name string, c Component) (string, bool) {
 	if c.Kind != Function || !computedMath(c.Text) {
 		return "", false
@@ -25,6 +26,9 @@ func (x *readBack) mathValueText(name string, c Component) (string, bool) {
 	if anchored, _ := d.Anchors(); anchored || d.IsFlex() || arithmetic(d) {
 		return "", false
 	}
+	if zero, held := heldAtZero(name, d); held {
+		return zero, true
+	}
 	switch d.Type() {
 	case typeNumber:
 		return numberText(name, d.Simplified())
@@ -34,6 +38,47 @@ func (x *readBack) mathValueText(name string, c Component) (string, bool) {
 		return dimText(d, "deg"), true
 	}
 	return "", false
+}
+
+// heldAtZero is the text of d, a calculation on the element, held at 0: false
+// where it is not below zero, or the property name takes a negative value. A
+// percentage and a length together wait for the layout to say.
+func heldAtZero(name string, d Dim) (string, bool) {
+	d = d.Simplified()
+	value := d.Value()
+	mixed := d.HasPercent() && value != 0
+	below := value+d.Pct < 0
+	if d.HasTerms() || mixed || !below {
+		return "", false
+	}
+
+	one := Component{Token: Token{Kind: Number, Num: 1, Text: "1"}}
+	unit := ""
+	switch {
+	case d.HasPercent():
+		one.Kind, unit = Percentage, "%"
+	case d.Type() == typeLength:
+		one.Kind, one.Unit, unit = Dimension, "px", "px"
+	}
+	if !takesOnlyFromZero(name, one) {
+		return "", false
+	}
+
+	return "0" + unit, true
+}
+
+// takesOnlyFromZero reports whether the longhand name takes one, a value of 1,
+// and refuses its opposite.
+func takesOnlyFromZero(name string, one Component) bool {
+	check, known := checks[name]
+	if !known || check([]Component{one}) != nil {
+		return false
+	}
+	opposite := one
+	opposite.Num = -one.Num
+	opposite.Text = "-" + one.Text
+
+	return check([]Component{opposite}) != nil
 }
 
 // arithmetic reports a calculation that keeps a product or a quotient

@@ -122,6 +122,8 @@ type Document struct {
 	lookGiven bool
 	// measuring is set during a Measure, which takes in nothing that arrived.
 	measuring bool
+	// tookHeld is set once a font the program holds was taken (FontFetcher).
+	tookHeld bool
 	// registered are the definitions RegisterProperty registered, the language's.
 	registered []any
 	emoji      *twod.EmojiSet
@@ -474,6 +476,20 @@ func (d *Document) layOut(size geom.Vec2) {
 	d.fetching.mu.Unlock()
 	defer d.fetchQueued()
 	d.land()
+
+	// a font the program holds is used by the layout that asked for it: each round
+	// takes one more at least, asked for once
+	for {
+		d.tookHeld = false
+		d.layOutOnce(size)
+		if !d.tookHeld {
+			return
+		}
+	}
+}
+
+// layOutOnce is layOut with the fonts the Document has.
+func (d *Document) layOutOnce(size geom.Vec2) {
 	if d.relayout && d.trans.FontsChanged() {
 		dom.Data(d.html).Dirty |= dom.DirtyStyle
 	}

@@ -192,7 +192,7 @@ var rtlCases = map[string]func() []*ui.Node{
 // each word in a span, and compares where each stands.
 func TestChromeOrdersMixedTextAsChrome(t *testing.T) {
 	font := hebrewFont(t)
-	doc := usual.Document(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
+	doc := usual.Document(ui.FetchFonts(usual.NoneHeld(func(_, _ string) ([]byte, error) { return font, nil })),
 		css.CSS(`@font-face { font-family: Hebrew; src: url(hebrew.ttf); } body { font-family: Hebrew; }`))
 	words := func(ws ...string) []ui.Arg {
 		var out []ui.Arg
@@ -243,7 +243,7 @@ func TestChromeLaysOutRightToLeft(t *testing.T) {
 // in a font both draw alike, a first letter floated to the start.
 func TestFirstLettersAndLinesRightToLeftMatchChrome(t *testing.T) {
 	font := hebrewFont(t)
-	doc := usual.Document(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }), css.CSS(`
+	doc := usual.Document(ui.FetchFonts(usual.NoneHeld(func(_, _ string) ([]byte, error) { return font, nil })), css.CSS(`
 @font-face { font-family: Hebrew; src: url(hebrew.ttf); }
 body { font-family: Hebrew; margin: 8px; font-size: 16px; width: 300px; }
 p { margin: 0 0 10px; }
@@ -311,7 +311,7 @@ func TestChromeScrollsRightToLeft(t *testing.T) {
 // set: Chrome on Linux makes a select's normal line a point shorter.
 func TestChromeLaysOutControlsRightToLeft(t *testing.T) {
 	font := hebrewFont(t)
-	doc := usual.Document(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
+	doc := usual.Document(ui.FetchFonts(usual.NoneHeld(func(_, _ string) ([]byte, error) { return font, nil })),
 		css.CSS(`@font-face { font-family: Hebrew; src: url(hebrew.ttf); }
 body { font-family: Hebrew; } input, select, textarea, button { width: 160px; display: block; margin-bottom: 4px; }
 select { line-height: 18px; }`))
