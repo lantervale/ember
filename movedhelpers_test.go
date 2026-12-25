@@ -29,12 +29,18 @@ func TestTheMovedHelpersLeftNoGoFileBehind(t *testing.T) {
 // goFilesUnder are the Go files under folder, at any depth, from the module's root.
 func goFilesUnder(t *testing.T, folder string) []string {
 	t.Helper()
+	if _, err := os.Stat(folder); os.IsNotExist(err) {
+		return nil
+	}
+
 	var files []string
 	err := filepath.WalkDir(folder, func(path string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" {
-			return nil
+		if err != nil {
+			return err
 		}
-		files = append(files, path)
+		if !d.IsDir() && filepath.Ext(path) == ".go" {
+			files = append(files, path)
+		}
 
 		return nil
 	})

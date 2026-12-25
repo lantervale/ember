@@ -126,11 +126,12 @@ func moduleOf(dir string) (string, error) {
 }
 
 // folderReady reports why the folder rule moves cannot: its new place is
-// taken, or neither place is there.
+// taken, or neither place is there. A folder whose package left, keeping
+// what is no Go (a pin, a script), is no longer there to move.
 func (r *run) folderReady(rule Rule) error {
 	from, _ := r.home(rule.From)
 	to, _ := r.home(rule.To)
-	old := exists(filepath.Join(r.dir, from))
+	old := holdsGo(filepath.Join(r.dir, from))
 	moved := exists(filepath.Join(r.dir, to))
 	switch {
 	case old && moved:
@@ -148,13 +149,28 @@ func exists(path string) bool {
 	return err == nil
 }
 
+// holdsGo reports whether a Go file is under path, at any depth.
+func holdsGo(path string) bool {
+	found := false
+	_ = filepath.WalkDir(path, func(file string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(file) != ".go" {
+			return nil
+		}
+		found = true
+
+		return filepath.SkipAll
+	})
+
+	return found
+}
+
 // moveFolders moves the folders of the module that rules move, once their
 // files are written.
 func (r *run) moveFolders() error {
 	for _, rule := range r.moves.folders {
 		from, inside := r.home(rule.From)
 		old := filepath.Join(r.dir, from)
-		if !inside || !exists(old) {
+		if !inside || !holdsGo(old) {
 			continue
 		}
 		to, _ := r.home(rule.To)
