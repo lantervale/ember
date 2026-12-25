@@ -91,6 +91,8 @@ var sizeUses = map[string]sizeUse{
 	"outline-width":       {lengthOnly: true},
 	"outline-offset":      {lengthOnly: true, negative: true},
 
+	"border-image-width": {},
+
 	"background-size":       {auto: true},
 	"background-position-x": {negative: true},
 	"background-position-y": {negative: true},
@@ -217,6 +219,10 @@ func refuses(d *rules.Declaration) bool {
 		return slices.ContainsFunc(value.Tracks, refusedTracks)
 	case values.GridLine:
 		return refusedLine(value)
+	case values.ImageSlice:
+		sides := []computed.ImageSlice{value.Sides.Top, value.Sides.Right, value.Sides.Bottom, value.Sides.Left}
+
+		return slices.ContainsFunc(sides, func(cut computed.ImageSlice) bool { return cut.V < 0 })
 	default:
 		return refusesSize(d.Name(), specified)
 	}
@@ -325,9 +331,24 @@ func refusesSize(property string, specified any) bool {
 		return slices.ContainsFunc(value, func(p values.AxisPosition) bool { return !use.takes(p.Offset) })
 	case values.Position:
 		return !use.takes(value.X) || !use.takes(value.Y)
+	case [4]values.ImageWidth:
+		return slices.ContainsFunc(value[:], func(w values.ImageWidth) bool { return refusedImageWidth(use, w) })
 	}
 
 	return false
+}
+
+// refusedImageWidth reports whether use does not take w, one side of a border
+// image's width: a number or a percentage below 0, or a length it does not take.
+func refusedImageWidth(use sizeUse, w values.ImageWidth) bool {
+	switch {
+	case w.Auto || w.Math != nil:
+		return false
+	case w.Times || w.Pct:
+		return w.Value < 0
+	default:
+		return !use.takes(w.Length)
+	}
 }
 
 // countsFromZero reports whether number is 0 or more. A sum left to the element

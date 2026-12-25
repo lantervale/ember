@@ -94,7 +94,72 @@ func boxValueDeclared(specified any) string {
 	case values.Visibility:
 		return visibilityDeclared(value)
 	default:
+		return borderImageDeclared(specified)
+	}
+}
+
+// borderImageDeclared is specified, a value of how a border's picture is cut and
+// laid out, by its type; "" for one no writer says.
+func borderImageDeclared(specified any) string {
+	switch value := specified.(type) {
+	case values.ImageSlice:
+		return sliceDeclared(value)
+	case [4]values.ImageWidth:
+		return imageWidthsDeclared(value)
+	case [2]computed.ImageRepeat:
+		return imageRepeatText(value)
+	default:
 		return ""
+	}
+}
+
+// sliceDeclared is a border image's slice, as few sides as say it, then fill
+// where the middle is drawn.
+func sliceDeclared(s values.ImageSlice) string {
+	side := func(cut computed.ImageSlice) string {
+		text := strconv.FormatFloat(float64(cut.V), 'f', -1, 32)
+		if cut.Pct {
+			return text + "%"
+		}
+
+		return text
+	}
+	sides := shortSides([4]string{side(s.Sides.Top), side(s.Sides.Right), side(s.Sides.Bottom), side(s.Sides.Left)})
+	if s.Fill {
+		return sides + " " + kwFill
+	}
+
+	return sides
+}
+
+// imageWidthsDeclared is a border image's widths, as few sides as say them; "" when
+// one has no text.
+func imageWidthsDeclared(widths [4]values.ImageWidth) string {
+	var sides [4]string
+	for i, width := range widths {
+		sides[i] = imageWidthDeclared(width)
+		if sides[i] == "" {
+			return ""
+		}
+	}
+
+	return shortSides(sides)
+}
+
+// imageWidthDeclared is one side of a border image's width: auto, a number of
+// border widths, a percentage or a length.
+func imageWidthDeclared(width values.ImageWidth) string {
+	switch {
+	case width.Auto:
+		return kwAuto
+	case width.Math != nil:
+		return numberDeclared(*width.Math)
+	case width.Times:
+		return strconv.FormatFloat(float64(width.Value), 'f', -1, 32)
+	case width.Pct:
+		return strconv.FormatFloat(float64(width.Value), 'f', -1, 32) + "%"
+	default:
+		return sizeDeclared(width.Length)
 	}
 }
 
