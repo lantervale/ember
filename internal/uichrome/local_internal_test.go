@@ -164,7 +164,7 @@ func writeSums(t *testing.T, path, sum, platform string) {
 }
 
 func fetch(base, lib, sums, goos, goarch string, dry bool) (string, error) {
-	cmd := exec.Command("sh", filepath.Join("scripts", "fetch.sh"), goos, goarch)
+	cmd := exec.Command("sh", filepath.Join(browser.PinFolder(), "scripts", "fetch.sh"), goos, goarch)
 	cmd.Env = append(os.Environ(), "EMBER_CHROME_CFT_BASE="+base, "EMBER_CHROME_LIB="+lib, "EMBER_CHROME_SUMS="+sums,
 		"DRY_RUN=")
 	if dry {
