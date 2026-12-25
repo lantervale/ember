@@ -142,3 +142,19 @@ func TestAValueRefusedUnderTheTextOfTheAttributeChangesNothingEither(t *testing.
 	assert.InDelta(t, 20, item.Box().H, 0.01)
 	assert.Len(t, doc.Warnings(), 1)
 }
+
+func TestAColourGivenByItsDigitsIsReadAsGiven(t *testing.T) {
+	t.Parallel()
+
+	for _, digits := range []string{"#ff000080", "#ff000040", "#12345678"} {
+		t.Run(digits, func(t *testing.T) {
+			t.Parallel()
+			item := ui.Div(ui.Styled(style.BackgroundColor(style.Hex(digits))))
+
+			doc := styledPage(item)
+			shown, _ := css.ComputedValue(doc, item, "background-color")
+
+			assert.Equal(t, digits, shown)
+		})
+	}
+}
