@@ -23,7 +23,12 @@ import (
 // answered for its own, through Transitions.
 func Compute(root *dom.Node, look, sheets []*rules.Sheet) []rules.Warning {
 	all := slices.Concat(look, sheets)
-	env := &measures{props: RegistrarPlug.Registry(all, nil, holdsFor(conditions.Media{}))}
+	variables := &learnedVariables{}
+	variables.learnSheets(all)
+	env := &measures{
+		props:     RegistrarPlug.Registry(all, nil, variables.list, holdsFor(conditions.Media{})),
+		variables: variables,
+	}
 	m := &matcher{defaults: len(look), off: mediaOff(all, conditions.Media{}), ranks: layerRanks(all), env: env}
 	pm := &matcher{defaults: len(look), off: m.off, ranks: m.ranks, env: env}
 	r := restyler{sheets: all, hintings: hintingsOf(all), m: m, pm: pm, computed: new(int), env: env}
@@ -473,6 +478,7 @@ func (r *restyler) dropCtx() { r.depth-- }
 func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) *computed.Computed {
 	inline := r.inlineOf(n)
 	r.warnRefused(n)
+	r.learnStyled(n)
 	r.m.hints = r.hintsOf(r.m.hints[:0], n)
 	r.inCache, r.stored = false, nil
 	root := parent == nil

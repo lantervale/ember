@@ -105,13 +105,20 @@ func (c *varsCache) clear() {
 
 // sharable reports whether the custom properties decls set on the
 // element are the same on every element setting them under the same
-// inherited ones: none is registered (its units are the element's), and
+// inherited ones: none is in a unit the element gives, no text one is
+// registered (its units may be), and
 // the element's animations set none.
 func (x *ctx) sharable(decls []*rules.Declaration) bool {
 	if x.varsCache == nil || varsCacheOff {
 		return false
 	}
 	for _, d := range decls {
+		if given := givenValue(d); given != nil {
+			if measured(given) {
+				return false
+			}
+			continue
+		}
 		if x.env.props != nil && x.env.props.Registered(d.Name()) {
 			return false
 		}

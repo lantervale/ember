@@ -119,6 +119,8 @@ type Document struct {
 	// look are the sets Defaults gave; lookGiven is set by Defaults, of no set too.
 	look      []style.Stylesheet
 	lookGiven bool
+	// measuring is set during a Measure, which takes in nothing that arrived.
+	measuring bool
 	// registered are the definitions RegisterProperty registered, the language's.
 	registered []any
 	emoji      *twod.EmojiSet
@@ -437,15 +439,40 @@ func (d *Document) Body() *Node { return d.body }
 // and sticky boxes are redone. Controls
 // show their state before styling, so their pseudo-classes restyle them
 // the same frame.
-func (d *Document) Layout(size geom.Vec2) {
+func (d *Document) Layout(size geom.Vec2) { d.layOut(size) }
+
+// Measure lays the tree out as Layout does, for a program that reads sizes between two
+// frames, and takes in no font, picture or imported sheet that has arrived since the
+// last Layout: they wait for the next one, the frame's. So all it measures between two
+// frames is measured with the same fonts and the same pictures, whenever they arrive
+// (decision 0306). What the program changed is restyled, and what the tree needs is
+// asked for.
+func (d *Document) Measure(size geom.Vec2) {
+	d.measuring = true
+	defer func() { d.measuring = false }()
+
+	d.layOut(size)
+}
+
+// land takes in what has arrived since the last frame's layout, unless this one is a
+// measure's.
+func (d *Document) land() {
+	if d.measuring {
+		return
+	}
+
+	d.landImages()
+	d.landFonts()
+	d.landSheets()
+}
+
+func (d *Document) layOut(size geom.Vec2) {
 	defer d.laidOut(d.begin("layout", ""), d.costs.now.Style)
 	d.fetching.mu.Lock()
 	d.fetching.holding = true
 	d.fetching.mu.Unlock()
 	defer d.fetchQueued()
-	d.landImages()
-	d.landFonts()
-	d.landSheets()
+	d.land()
 	if d.relayout && d.trans.FontsChanged() {
 		dom.Data(d.html).Dirty |= dom.DirtyStyle
 	}
@@ -495,7 +522,11 @@ func (d *Document) lay(size geom.Vec2) {
 	d.tree = layout.Layout(d.html, size, d.fonts, layout.Images(d), layout.Retain(&d.kept), layout.Translate(d.tr()),
 		layout.ImplicitAnchors(d.implicitAnchor), layout.Timed(d.layoutRun))
 	d.costs.now.LaidOut += len(d.tree.Written)
-	d.landFonts()
+	if d.measuring {
+		d.fetchFonts()
+	} else {
+		d.landFonts()
+	}
 	for _, n := range d.tree.Dropped {
 		if d.inDocument(n) {
 			dom.Data(n).Placed = nil

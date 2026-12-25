@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // PropertyDefinition registers a custom property, as an @property rule
@@ -34,6 +35,8 @@ type registration struct {
 	unset    bool
 	// written is the @property rule as a sheet writes it back.
 	written string
+	// variable is the variable of Go it stands for, nil for any other.
+	variable *rules.Variable
 }
 
 // registry is the custom properties registered, by name, and those of
@@ -43,6 +46,8 @@ type registry struct {
 	reset     []*registration
 	initials  computed.Customs
 	functions map[string]*customFunction
+	// refused are the registrations left out for a variable of Go, by name.
+	refused map[string]rules.Warning
 }
 
 // syntaxKind is a data type a syntax names, or a keyword.
@@ -301,8 +306,13 @@ func (p *parser) propertyRule(t Token) {
 // newRegistry is the custom properties defined registers and those the
 // sheets' @property rules standing do, holds saying which media query lists
 // hold for the medium, the last rule of a name winning, a definition over any
-// rule.
-func newRegistry(sheets []*Sheet, defined []*registration, holds func(*conditions.List) bool) *registry {
+// rule, and a variable of Go over both.
+func newRegistry(
+	sheets []*Sheet,
+	defined []*registration,
+	variables []*rules.Variable,
+	holds func(*conditions.List) bool,
+) *registry {
 	var g *registry
 	made := func() {
 		if g == nil {
@@ -330,13 +340,17 @@ func newRegistry(sheets []*Sheet, defined []*registration, holds func(*condition
 	for _, r := range defined {
 		add(r)
 	}
+	if len(variables) > 0 {
+		made()
+		g.addVariables(variables, defined)
+	}
 	if g == nil {
 		return nil
 	}
 	initials := map[string]any{}
 	for _, r := range g.props {
 		if !r.unset {
-			initials[r.name] = r.initial
+			initials[r.name] = r.first()
 		}
 		if !r.inherits {
 			g.reset = append(g.reset, r)
@@ -378,10 +392,11 @@ func (propertyRegistrar) On(sheets []*Sheet, holds func(*conditions.List) bool) 
 func (propertyRegistrar) Registry(
 	sheets []*Sheet,
 	defined any,
+	variables []*rules.Variable,
 	holds func(*conditions.List) bool,
 ) cascade.RegisteredProperties {
 	scripted, _ := defined.([]*registration)
-	g := newRegistry(sheets, scripted, holds)
+	g := newRegistry(sheets, scripted, variables, holds)
 	if g == nil {
 		return nil
 	}
