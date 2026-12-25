@@ -92,7 +92,9 @@ fn rampAt(slot: u32, along: f32, width: f32) -> vec2f {
 // need it.
 const gradientReadWGSL = `if (kind >= 10u) {
 			uv = rampAt(slot, gradientAt(kind, in.uv, in.shape), in.extra);
-			let asHeld = all(in.color.rgb == vec3f(1.0)) && u.backU.w < 0.5 && in.lightSpread.x == 0.0 && u.hdr < 0.5;
+			// a white tint within half a level, as interpolation hands it over
+			let white = all(abs(in.color.rgb - vec3f(1.0)) < vec3f(1.0 / 512.0));
+			let asHeld = white && u.backU.w < 0.5 && in.lightSpread.x == 0.0 && u.hdr < 0.5;
 			if (asHeld && ((u.targets >> slot) & 1u) == 1u) {
 				let t = image(slot, uv);
 				if (t.a > 0.0) { enc = t.rgb / t.a; }
