@@ -90,7 +90,7 @@ func (d *Document) dragResize(in *input.State, at geom.Vec2) {
 func writeSize(n *Node, name string, pixels float32, typed func(style.Size) style.Declaration) {
 	text, written := styletext.Current().Redeclared(n.Style(), name, px(pixels))
 	if written {
-		n.SetStyle(text)
+		n.SetAttr("style", text)
 		return
 	}
 

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -18,7 +19,7 @@ import (
 // again once a script has changed the values as the Document's program
 // does, and compares ui's answers both times.
 func TestFormPseudoClassesMatchWhatChromeMatches(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	radio := func(id, name string, args ...ui.Arg) *ui.Node {
 		return ui.Input(append([]ui.Arg{ui.ID(id), ui.Type("radio"), ui.Attr("name", name)}, args...)...)
 	}

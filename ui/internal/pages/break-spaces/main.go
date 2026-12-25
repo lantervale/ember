@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -31,7 +32,7 @@ b { color: #c8473d; }
 const kept = "The lantern   swings over  the gate,    all night long. "
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"break-spaces.css": {Data: []byte(sheet)}}, "break-spaces.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"break-spaces.css": {Data: []byte(sheet)}}, "break-spaces.css"))
 	d.Body().Append(
 		ui.P(ui.Class("bs", "under"), ui.Text(kept)),
 		ui.P(ui.Class("pw", "under"), ui.Text(kept)),

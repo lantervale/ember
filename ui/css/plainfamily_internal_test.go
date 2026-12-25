@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -70,7 +71,7 @@ func TestAPlainValueIsStoredAsItIsAndInherited(t *testing.T) {
 			want:   true,
 		},
 	} {
-		style := resolvedOn(t, Element{}, declaration)
+		style := resolvedOn(t, cascade.Element{}, declaration)
 		property, _, _ := strings.Cut(declaration, ":")
 
 		assert.Equal(t, c.want, c.stored(style), declaration)

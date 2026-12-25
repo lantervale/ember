@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -25,7 +26,7 @@ body { padding: 12px; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"corners.css": {Data: []byte(sheet)}}, "corners.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"corners.css": {Data: []byte(sheet)}}, "corners.css"))
 	for _, kind := range []string{"fill", "b1", "b2"} {
 		row := ui.Div(ui.Class("row"))
 		for _, r := range []int{2, 4, 8, 12} {

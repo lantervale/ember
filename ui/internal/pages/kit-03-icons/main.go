@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
@@ -26,7 +27,7 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	d := ui.NewDocument(kit.Theme(), set.Sheet(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}},
+	d := usual.Document(kit.Theme(), set.Sheet(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}},
 		"page.css"))
 	row := func(name string, n *ui.Node) {
 		d.Body().Append(kit.Label(name, ui.Class("kit-form-label")), ui.Div(ui.Class("box"), n))

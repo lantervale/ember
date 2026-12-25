@@ -49,14 +49,14 @@ func TestAnImageFunctionWithoutAPictureOrAColourIsRefused(t *testing.T) {
 		assert.Equal(t, "", img.Source, src)
 	}
 	d := el(dom.Div, "d")
-	d.SetStyle("background-color: image(red)")
+	d.SetAttr("style", "background-color: image(red)")
 	Compute(page(d), nil)
 	assert.NotEqual(t, hex("#f00"), styleOf(d).Background, "image() is no colour")
 }
 
 func TestAnImageOfAColourGoesWhereverAnImageGoes(t *testing.T) {
 	d := el(dom.Div, "d")
-	d.SetStyle("list-style-image: image(red); border-image-source: image(blue); " +
+	d.SetAttr("style", "list-style-image: image(red); border-image-source: image(blue); "+
 		"background-image: cross-fade(image(green), red)")
 	Compute(page(d), nil)
 

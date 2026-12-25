@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -16,7 +16,7 @@ import (
 // Chrome takes every value the default look declares, and writes it back the same.
 func TestChromeDeclaresTheDefaultLookAsWritten(t *testing.T) {
 	sheet := css.LookInGo()
-	server, _ := chrome.Serve(t, ui.NewDocument(), nil, 0)
+	server, _ := chrome.Serve(t, usual.Document(), nil, 0)
 	session := chrome.Open(t, server.URL, geom.V2(200, 200), 1)
 
 	asked := map[string]bool{}

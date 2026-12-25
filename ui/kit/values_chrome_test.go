@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/kit"
@@ -26,7 +26,7 @@ var inChrome = map[string]string{
 // Chrome takes every value kit's look declares, in Go or in CSS text, and writes
 // those in Go back the same.
 func TestChromeTakesTheKitsLook(t *testing.T) {
-	server, _ := chrome.Serve(t, ui.NewDocument(), nil, 0)
+	server, _ := chrome.Serve(t, usual.Document(), nil, 0)
 	session := chrome.Open(t, server.URL, geom.V2(200, 200), 1)
 
 	inGo := declaredInGo()

@@ -3,10 +3,11 @@ package css //nolint:testpackage // tests the unexported expansion and reads com
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/dom"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestTextDecorationParses(t *testing.T) {

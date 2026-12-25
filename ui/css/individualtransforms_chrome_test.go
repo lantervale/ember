@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -69,7 +70,7 @@ func TestIndividualTransformsMatchChrome(t *testing.T) {
 .o { scale: 2 1; rotate: none } .p { scale: -1 } .q { scale: 0 }
 .r { translate: 10px 5px; rotate: 30deg; scale: 2; transform: translate(3px) }
 .s { translate: calc(10px + 1em) calc(2 * 4px) } .u { rotate: calc(1rad + 10deg) } .v { scale: calc(1 / 4) }`
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(src)}}, "t.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(src)}}, "t.css"))
 	for _, c := range []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q",
 		"r", "s", "u", "v", "none"} {
 		d.Body().Append(ui.Div(ui.Class(c)))

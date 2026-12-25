@@ -2,6 +2,9 @@
 // program builds a few, prints each in the text of CSS with its weight, and
 // says which elements of a page it picks.
 //
+// It links no CSS parser, so its Document takes html's sets without the kit's
+// (kit.Base): the kit still writes some of its rules as CSS text.
+//
 //	go run ./examples/95-selectors
 package main
 
@@ -11,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
 )
@@ -65,7 +69,12 @@ func steps() []step {
 // sells, then a checked box. Its states, :disabled and :checked among them,
 // are known once the Document has laid itself out.
 func shop() *ui.Document {
-	doc := ui.NewDocument()
+	doc := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			html.Controls(),
+		),
+	)
 
 	menu := ui.Ul(
 		ui.ID("menu"),

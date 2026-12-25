@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -18,7 +19,7 @@ body { padding: 12px; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"radial.css": {Data: []byte(sheet)}}, "radial.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"radial.css": {Data: []byte(sheet)}}, "radial.css"))
 	g := func(bg string) *ui.Node { return ui.Div(ui.Class("g"), css.Style("background-image: "+bg)) }
 	d.Body().Append(
 		ui.Div(ui.Class("row"),

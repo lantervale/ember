@@ -30,12 +30,12 @@ type owned struct {
 
 func newOwned(t *testing.T) *owned {
 	t.Helper()
-	o := &owned{page: NewDocument(), top: NewDocument(), win: platform.NewWindow(platform.Size(640, 360))}
-	o.behind = Button(Style("position: absolute; left: 10px; top: 10px; width: 120px; height: 30px"), Text("Behind"))
-	o.field = Input(Style("position: absolute; left: 10px; top: 60px"))
+	o := &owned{page: usualDocument(), top: usualDocument(), win: platform.NewWindow(platform.Size(640, 360))}
+	o.behind = Button(styleText("position: absolute; left: 10px; top: 10px; width: 120px; height: 30px"), Text("Behind"))
+	o.field = Input(styleText("position: absolute; left: 10px; top: 60px"))
 	o.page.Body().Append(o.behind, o.field)
 	o.ok = Button(Text("OK"))
-	o.dlg = Dialog(Style("left: 400px; top: 200px; margin: 0"), o.ok)
+	o.dlg = Dialog(styleText("left: 400px; top: 200px; margin: 0"), o.ok)
 	o.top.Body().Append(o.dlg)
 	o.win.Add(o.page, o.top)
 	o.w = ember.New().AddEntities(o.win)
@@ -184,8 +184,8 @@ func TestAHiddenDocumentGivesItsWindowBackUntilShown(t *testing.T) {
 }
 
 func TestAUIElementOverAGames2DEntityTakesItsClick(t *testing.T) {
-	doc := NewDocument()
-	cover := Div(Style("position: absolute; left: 0; top: 280px; width: 300px; height: 80px"))
+	doc := usualDocument()
+	cover := Div(styleText("position: absolute; left: 0; top: 280px; width: 300px; height: 80px"))
 	doc.Body().Append(cover)
 	win := platform.NewWindow(platform.Size(640, 360))
 	win.Add(doc)
@@ -203,7 +203,7 @@ func TestAUIElementOverAGames2DEntityTakesItsClick(t *testing.T) {
 	click()
 	assert.Zero(t, game.n, "a ui element drawn over the entity takes the click")
 
-	cover.SetStyle("position: absolute; left: 0; top: 280px; width: 300px; height: 80px; pointer-events: none")
+	cover.SetAttr("style", "position: absolute; left: 0; top: 280px; width: 300px; height: 80px; pointer-events: none")
 	w.RunFrames(2)
 	click()
 	assert.Equal(t, 1, game.n, "with pointer-events: none it lets the click through to the game")

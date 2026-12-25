@@ -12,7 +12,7 @@ import (
 
 func TestElementsTakeAttributesAndChildrenAsOptions(t *testing.T) {
 	label := Span(Text("name"))
-	in := Input(ID("name"), Class("field", "wide"), Type("text"), Value("Heron"), Style("width: 120px"),
+	in := Input(ID("name"), Class("field", "wide"), Type("text"), Value("Heron"), styleText("width: 120px"),
 		Attr("placeholder", "who"))
 	row := Div(Class("row"), label, in)
 
@@ -28,9 +28,9 @@ func TestElementsTakeAttributesAndChildrenAsOptions(t *testing.T) {
 }
 
 func TestLayoutSetsEveryElementsBox(t *testing.T) {
-	d := NewDocument()
-	p := P(Style("height: 30px; margin: 5px"))
-	d.Body().Append(Div(Style("padding: 10px"), p))
+	d := usualDocument()
+	p := P(styleText("height: 30px; margin: 5px"))
+	d.Body().Append(Div(styleText("padding: 10px"), p))
 	d.Layout(geom.V2(400, 300))
 
 	assert.Equal(t, geom.Rect{X: 23, Y: 23, W: 354, H: 30}, p.Box(), "inside body's 8px margin")
@@ -39,8 +39,8 @@ func TestLayoutSetsEveryElementsBox(t *testing.T) {
 }
 
 func TestAStyleAttributesWarningIsKeptOnce(t *testing.T) {
-	d := NewDocument()
-	n := Div(Style("zoom: 2"))
+	d := usualDocument()
+	n := Div(styleText("zoom: 2"))
 	d.Body().Append(n)
 	d.Layout(geom.V2(400, 300))
 	for range 3 {
@@ -53,7 +53,7 @@ func TestAStyleAttributesWarningIsKeptOnce(t *testing.T) {
 }
 
 func TestADisabledAttributeRestylesTheFirstLayout(t *testing.T) {
-	d := NewDocument(Stylesheet(fstest.MapFS{"a.css": {Data: []byte("button:disabled { opacity: 0.5; }")}}, "a.css"))
+	d := usualDocument(sheetFile(fstest.MapFS{"a.css": {Data: []byte("button:disabled { opacity: 0.5; }")}}, "a.css"))
 	b := Button(Text("x"), Disabled())
 	d.Body().Append(b)
 	d.Layout(geom.V2(200, 100))
@@ -64,8 +64,8 @@ func TestADisabledAttributeRestylesTheFirstLayout(t *testing.T) {
 }
 
 func TestAnUnchangedDocumentKeepsItsBoxes(t *testing.T) {
-	d := NewDocument()
-	box := Div(Style("height: 40px; overflow-y: scroll"), Div(Style("height: 200px")))
+	d := usualDocument()
+	box := Div(styleText("height: 40px; overflow-y: scroll"), Div(styleText("height: 200px")))
 	d.Body().Append(box)
 	size := geom.V2(400, 300)
 	d.Layout(size)
@@ -76,7 +76,7 @@ func TestAnUnchangedDocumentKeepsItsBoxes(t *testing.T) {
 	assert.Same(t, tree, d.tree, "nothing to lay out again")
 	assert.Equal(t, geom.V2(0, 30), d.tree.Of[box].Scroll, "the scroll offset still moves")
 
-	box.SetStyle("height: 50px; overflow-y: scroll")
+	box.SetAttr("style", "height: 50px; overflow-y: scroll")
 	d.Layout(size)
 	assert.NotSame(t, tree, d.tree)
 	assert.Equal(t, float32(50), box.Box().H)
@@ -94,7 +94,7 @@ const selectArrow = "data:image/png;base64," +
 func TestImagesComeFromDataAddressesAndTheSheetsFiles(t *testing.T) {
 	png, ok := dataURL(selectArrow)
 	assert.True(t, ok)
-	d := NewDocument(Stylesheet(fstest.MapFS{"ui/a.css": {Data: []byte("")}, "ui/img/x.png": {Data: png}}, "ui/a.css"))
+	d := usualDocument(sheetFile(fstest.MapFS{"ui/a.css": {Data: []byte("")}, "ui/img/x.png": {Data: png}}, "ui/a.css"))
 	assert.NotNil(t, d.image(selectArrow))
 	assert.NotNil(t, d.image("ui/img/x.png"))
 	assert.Same(t, d.image("ui/img/x.png"), d.image("ui/img/x.png"), "decoded once")
@@ -105,7 +105,7 @@ func TestImagesComeFromDataAddressesAndTheSheetsFiles(t *testing.T) {
 }
 
 func TestAnImagesNaturalSizeIsItsPixels(t *testing.T) {
-	d := NewDocument()
+	d := usualDocument()
 	size, ok := d.ImageSize(selectArrow)
 	assert.True(t, ok)
 	assert.Equal(t, geom.V2(10, 6), size)
@@ -114,7 +114,7 @@ func TestAnImagesNaturalSizeIsItsPixels(t *testing.T) {
 }
 
 func TestAStaticFrameWithTextFieldsAllocatesNothing(t *testing.T) {
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(Input(Value("Heron")), Textarea(Text("notes")), Input(Type("password"), Value("x")))
 	size := geom.V2(400, 300)
 	d.Layout(size)
@@ -125,14 +125,14 @@ func TestAStaticFrameWithTextFieldsAllocatesNothing(t *testing.T) {
 
 func TestDocOfNamesWhatItGotInsteadOfADocument(t *testing.T) {
 	assert.PanicsWithValue(t, "ui: internal caller passed int, not *Document", func() { docOf(42) })
-	d := NewDocument()
+	d := usualDocument()
 	assert.Same(t, d, docOf(d))
 }
 
 // A select's arrow is drawn the first frame, as a data: address is read on
 // the spot, fetched from nowhere.
 func TestASelectsArrowIsThereTheFirstFrame(t *testing.T) {
-	d := NewDocument()
+	d := usualDocument()
 	choice := Select()
 	d.Body().Append(choice)
 	d.Layout(geom.V2(200, 100))

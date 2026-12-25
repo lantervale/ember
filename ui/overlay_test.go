@@ -7,6 +7,7 @@ import (
 
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 )
@@ -16,7 +17,7 @@ func TestOverlayIsNoneUnlessInTheTopLayer(t *testing.T) {
 	plain := ui.Div()
 	wrong := ui.Div(embercss.Style("overlay: normal"))
 	pop := ui.Div(ui.Attr("popover", "manual"), embercss.Style("overlay: none"))
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(author, plain, wrong, pop)
 	d.ShowPopover(pop, nil)
 	d.Layout(geom.V2(800, 600))

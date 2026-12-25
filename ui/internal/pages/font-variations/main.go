@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -26,7 +27,7 @@ div { white-space: nowrap; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{
+	d := usual.Document(css.Stylesheet(fstest.MapFS{
 		"faces.css":   {Data: []byte(sheet)},
 		"weighty.ttf": {Data: varfonttest.Weighty()},
 	}, "faces.css"))

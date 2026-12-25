@@ -7,12 +7,13 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestAShrinkToFitBoxHoldingAPercentageInlineBlockShrinksAsChrome(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 .float { float: left; clear: left; }
 .inline { display: inline-block; }
 .abs { position: absolute; top: 300px; left: 8px; }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -21,7 +22,7 @@ import (
 // OldHebrew, OldArabic).
 func scripted(t *testing.T, spans ...[2]string) {
 	t.Helper()
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Thai; src: url(thai.ttf); }
 @font-face { font-family: Lao; src: url(lao.ttf); }
 @font-face { font-family: Hebrew; src: url(hebrew.ttf); }
@@ -100,7 +101,7 @@ func TestAVariationSequenceTakesItsGlyphAsInChrome(t *testing.T) {
 // colour, against Chrome, which shapes each with its paragraph's text
 // round it: the letters keep their joined forms.
 func TestAnArabicWordCutByElementsJoinsAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Joined; src: url(arabic.ttf); }
 div { margin: 0 0 4px; font: 24px Joined, monospace; }
 .big { font-size: 30px; }

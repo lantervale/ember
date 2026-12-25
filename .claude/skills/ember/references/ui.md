@@ -8,7 +8,7 @@ A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subse
 |---|---|
 | a Document | `ui.NewDocument(opts ...ui.DocumentOption) *ui.Document` |
 | ember's look (kit components need it) | `kit.Theme() ui.DocumentOption` |
-| what elements look like before any sheet | `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())`, in this order: what HTML says, what a game's screen wants, the look of bare controls. A Document given a set has only those it is given; one given none still has all three, for now (decision 0305) |
+| what elements look like before any sheet | `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())`, in this order: what HTML says, what a game's screen wants, the look of bare controls. A Document has only those it is given (decision 0305): with none every element is an inline line of text, and `Warnings` says so. A test with a set of its own gives `html.Defaults()` first; `html.Controls()` without it panics |
 | a sheet written in the code | `css.CSS(text string, opts ...ui.SheetOption) ui.DocumentOption`: an `@font-face` in it is a warning; `ui.From(address string) ui.SheetOption` for a sheet fetched from elsewhere, its `url()` fetched from that address |
 | a CSS file, with its fonts | `css.Stylesheet(fsys fs.FS, name string) ui.DocumentOption`: `@font-face` `src` files read from `fsys` |
 | pictures for `url()` and `img` | `ui.Images(fsys fs.FS) ui.DocumentOption` |
@@ -192,6 +192,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
@@ -250,7 +251,17 @@ type HUD struct {
 }
 
 func newHUD(game *Lights) *HUD {
-	h := &HUD{doc: ui.NewDocument(kit.Theme(), css.CSS(page))}
+	doc := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+		css.CSS(page),
+	)
+
+	h := &HUD{doc: doc}
 	h.score = kit.Label("0", ui.ID("score"))
 	h.bar = kit.Progress(0, kit.Range(0, 25))
 	h.ask = kit.Alert("Restart?", "The score goes back to zero.",

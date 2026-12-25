@@ -6,13 +6,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 )
 
 // resolvedOn is the style of an element that declares text.
-func resolvedOn(t *testing.T, on Element, text string) *computed.Computed {
+func resolvedOn(t *testing.T, on cascade.Element, text string) *computed.Computed {
 	t.Helper()
 	parsed, warns := ParseInline(text, Browser())
 	require.Empty(t, warns, text)
@@ -22,14 +23,14 @@ func resolvedOn(t *testing.T, on Element, text string) *computed.Computed {
 		declarations[i] = &parsed[i]
 	}
 
-	return Resolve(on, declarations...)
+	return cascade.Resolve(on, declarations...)
 }
 
 // inheriting is the style of a child of parent that inherits property.
 func inheriting(t *testing.T, parent *computed.Computed, property string) *computed.Computed {
 	t.Helper()
 
-	return resolvedOn(t, Element{Parent: parent}, property+": inherit")
+	return resolvedOn(t, cascade.Element{Parent: parent}, property+": inherit")
 }
 
 func TestResolveGivesTheStyleOfAPage(t *testing.T) {
@@ -55,7 +56,7 @@ func TestResolveGivesTheStyleOfAPage(t *testing.T) {
 		transitions.Compute(root, []*Sheet{sheet(t, "#styled { "+text+" }")})
 
 		want := styleOf(styled)
-		got := resolvedOn(t, Element{Parent: styleOf(styled.Parent()), Media: media}, text)
+		got := resolvedOn(t, cascade.Element{Parent: styleOf(styled.Parent()), Media: media}, text)
 
 		assert.Equal(t, want.Box, got.Box, text)
 		assert.Equal(t, want.Flex, got.Flex, text)
@@ -71,10 +72,10 @@ func TestResolveGivesTheStyleOfAPage(t *testing.T) {
 func TestResolveWithNoParentIsUnderARoot(t *testing.T) {
 	t.Parallel()
 
-	style := resolvedOn(t, Element{}, "color: red")
+	style := resolvedOn(t, cascade.Element{}, "color: red")
 	assert.Equal(t, hex("#f00"), style.EmphasisColor, "an inherited colour that follows the element's")
 
-	style = resolvedOn(t, Element{Root: 20}, "width: 2rem; height: 1em")
+	style = resolvedOn(t, cascade.Element{Root: 20}, "width: 2rem; height: 1em")
 	assert.InDelta(t, 40, style.Size.Width.Px, 1e-6)
 	assert.InDelta(t, 16, style.Size.Height.Px, 1e-6)
 }
@@ -83,7 +84,7 @@ func TestResolveReadsTheElementsAttributes(t *testing.T) {
 	t.Parallel()
 
 	node := el(dom.Div, "wide")
-	style := resolvedOn(t, Element{Node: node}, "--name: attr(id)")
+	style := resolvedOn(t, cascade.Element{Node: node}, "--name: attr(id)")
 
 	name, given := style.Customs.Get("--name")
 	require.True(t, given)

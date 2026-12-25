@@ -12,7 +12,7 @@ import (
 func viewBoxOf(t *testing.T, src string) computed.ObjectViewBox {
 	t.Helper()
 	d := el(dom.Img, "d")
-	d.SetStyle("object-view-box: " + src)
+	d.SetAttr("style", "object-view-box: "+src)
 	Compute(page(d), nil)
 	return styleOf(d).ObjectViewBox
 }
@@ -54,7 +54,7 @@ func TestAnObjectViewBoxIsWrittenAsChromeWritesIt(t *testing.T) {
 		{"xywh(1px 10% 100px 50%)", "xywh(1px 10% 100px 50%)"},
 	} {
 		d := el(dom.Img, "d")
-		d.SetStyle("object-view-box: " + c.src)
+		d.SetAttr("style", "object-view-box: "+c.src)
 		Compute(page(d), nil)
 		assert.Equal(t, c.want, viewBoxText(styleOf(d)), c.src)
 	}
@@ -69,7 +69,7 @@ func TestChangingObjectViewBoxLaysThePictureOutAgain(t *testing.T) {
 		return true
 	})
 
-	img.SetStyle("object-view-box: inset(10%)")
+	img.SetAttr("style", "object-view-box: inset(10%)")
 	Compute(root, nil)
 
 	assert.NotZero(t, dom.Data(img).Dirty&dom.DirtyLayout, "the view box is the picture's natural size")

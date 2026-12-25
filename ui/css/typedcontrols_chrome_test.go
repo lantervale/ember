@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
@@ -29,7 +29,7 @@ var notInChrome = []string{
 // takes none of the values a sheet drops. A value of notInChrome that it takes one
 // day fails here, for its line to go.
 func TestChromeTakesAControlATableAndALineOfTextWrittenInGo(t *testing.T) {
-	server, _ := chrome.Serve(t, ui.NewDocument(), nil, 0)
+	server, _ := chrome.Serve(t, usual.Document(), nil, 0)
 	session := chrome.Open(t, server.URL, geom.V2(200, 200), 1)
 
 	for text := range controlDeclarations() {
@@ -52,7 +52,7 @@ func TestChromeTakesAControlATableAndALineOfTextWrittenInGo(t *testing.T) {
 // textareas stand in an empty frame: the page round it is ember's, whose sheet gives
 // them no resize.
 func TestChromeComputesTheResizeOfATextareaAsBoth(t *testing.T) {
-	server, _ := chrome.Serve(t, ui.NewDocument(), nil, 0)
+	server, _ := chrome.Serve(t, usual.Document(), nil, 0)
 	session := chrome.Open(t, server.URL, geom.V2(200, 200), 1)
 
 	var computed map[string]string

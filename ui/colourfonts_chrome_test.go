@@ -10,12 +10,13 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestColourFontsMeasureAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Layered; src: url(layered.ttf) tech(color-COLRv0); }
 @font-face { font-family: Painted; src: url(painted.ttf) format("truetype") tech(color-COLRv1); }
 @font-face { font-family: Struck; src: url(struck.ttf) tech(color-sbix); }
@@ -50,7 +51,7 @@ span { display: inline-block; font: 30px Layered, monospace; }
 }
 
 func TestACollectionDrawsItsFirstFontAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: First; src: url(bold-mono.ttc); }
 @font-face { font-family: Second; src: url(bold-mono.ttc#1); }
 span { display: inline-block; font: 24px First, monospace; }
@@ -68,7 +69,7 @@ span { display: inline-block; font: 24px First, monospace; }
 }
 
 func TestColourFontTechsAreSupportedAsInChrome(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 div { width: 10px; height: 10px; }
 @supports font-tech(color-COLRv0) { .colrv0 { width: 20px; } }
 @supports font-tech(color-COLRv1) { .colrv1 { width: 20px; } }

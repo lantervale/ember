@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/css"
@@ -88,7 +89,7 @@ func TestASheetDropsAFlexFactorBelowZero(t *testing.T) {
 	} {
 		t.Run(said, func(t *testing.T) {
 			t.Parallel()
-			sheet, warns := css.SheetOf("sheet", style.Rule(selector.Any(), factor))
+			sheet, warns := cascade.SheetOf("sheet", style.Rule(selector.Any(), factor))
 
 			require.Len(t, warns, 1)
 			assert.Equal(t, said, warns[0].Msg)
@@ -120,7 +121,7 @@ func TestAShorthandWrittenInGoIsTheOneOfItsText(t *testing.T) {
 			require.Empty(t, warns)
 			unset, warns := css.Parse("item.css", ".item { border: 1px solid; display: flex }")
 			require.Empty(t, warns)
-			item, warns := css.SheetOf("item", style.Rule(selector.Class("item"), typed))
+			item, warns := cascade.SheetOf("item", style.Rule(selector.Class("item"), typed))
 			require.Empty(t, warns)
 
 			assert.Equal(t, boxUnder(t, written), boxUnder(t, unset, item))
@@ -197,7 +198,7 @@ func TestASheetDropsASizeItsPropertyDoesNotTake(t *testing.T) {
 				_, refused := css.ParseInline(text)
 				cursor := style.Cursor(style.CursorPointer)
 
-				sheet, warns := css.SheetOf("sheet", style.Rule(selector.Any(), property(size), cursor))
+				sheet, warns := cascade.SheetOf("sheet", style.Rule(selector.Any(), property(size), cursor))
 
 				kept := sheet.Rules[0].Declarations()
 				if len(refused) == 0 {

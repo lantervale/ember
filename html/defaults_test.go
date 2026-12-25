@@ -26,8 +26,8 @@ func threeSets() ui.DocumentOption {
 	return ui.Defaults(html.Defaults(), kit.Base(), html.Controls())
 }
 
-// The three sets hold the rules a Document given none starts from, each once, but for
-// those of ui's own boxes, which it always has. Base is agent's here, as the tests
+// The three sets hold the rules of the whole look, each once, but for those of ui's own
+// boxes, which a Document always has. Base is agent's here, as the tests
 // inside ui read it: the kit's says the same in its own words, held to it below.
 func TestTheSetsShareOutTheWholeLook(t *testing.T) {
 	t.Parallel()
@@ -61,9 +61,11 @@ func ruleTexts(t *testing.T, all ...[]rules.Run) []string {
 	return texts
 }
 
-func TestAProgramThatGivesTheSetsHasTheLookOfOneThatGivesNone(t *testing.T) {
+// The kit writes its base in its own words, and the tests inside ui read agent's.
+func TestTheKitsBaseGivesTheLookOfAgents(t *testing.T) {
 	t.Parallel()
 	pageFont := ui.GenericFamilies(ui.Families{Initial: []string{"Go Mono"}})
+	agents := ui.Defaults(html.Defaults(), agent.Base(), html.Controls())
 	kinds := map[string][]ui.DocumentOption{
 		"a game's":                      nil,
 		"a page's":                      {ui.BrowserSheets()},
@@ -78,12 +80,13 @@ func TestAProgramThatGivesTheSetsHasTheLookOfOneThatGivesNone(t *testing.T) {
 	for name, options := range kinds {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			none, given := sampler(options...), sampler(append(options, threeSets())...)
-			require.Greater(t, len(none.elements), 500)
+			fromAgent := sampler(append(slices.Clone(options), agents)...)
+			fromKit := sampler(append(slices.Clone(options), threeSets())...)
+			require.Greater(t, len(fromAgent.elements), 500)
 
-			for name, element := range none.elements {
-				want := computed(none.doc, element)
-				got := computed(given.doc, given.elements[name])
+			for name, element := range fromAgent.elements {
+				want := computed(fromAgent.doc, element)
+				got := computed(fromKit.doc, fromKit.elements[name])
 				require.Equal(t, want, got, "%s", name)
 			}
 		})
@@ -230,12 +233,13 @@ func TestABrowsersRulesStandAfterEverySet(t *testing.T) {
 	t.Parallel()
 	mine := style.Sheet("mine")
 
-	page := ui.NewDocument(ui.Defaults(html.Controls(), mine), ui.BrowserSheets())
+	page := ui.NewDocument(ui.Defaults(html.Defaults(), html.Controls(), mine), ui.BrowserSheets())
 
 	sheets := page.DefaultSheets()
-	require.Len(t, sheets, 3)
-	assert.Equal(t, "mine", sheets[1].Name)
-	assert.Len(t, sheets[2].Rules, len(rules.SetOf(html.Controls()).Browsers[0].Rules))
+	last := len(sheets) - 1
+	require.Positive(t, last)
+	assert.Equal(t, "mine", sheets[last-1].Name)
+	assert.Len(t, sheets[last].Rules, len(rules.SetOf(html.Controls()).Browsers[0].Rules))
 }
 
 func TestTheSetsSayNothingWrong(t *testing.T) {

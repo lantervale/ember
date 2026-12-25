@@ -7,12 +7,13 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestAnEllipticalRadiusComputes(t *testing.T) {
 	box := ui.Div(css.Style("font-size: 40px; border-radius: 5em / 1px 2% 3px 4%"))
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 

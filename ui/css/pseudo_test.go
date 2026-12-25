@@ -174,7 +174,7 @@ func TestCountersCountInDocumentOrder(t *testing.T) {
 	h := func(tag dom.Tag, text string) *dom.Node { return with(el(tag, ""), txt(text)) }
 	h1a, h2a, h2b, h1b, h2c := h(dom.H1, "a"), h(dom.H2, "b"), h(dom.H2, "c"), h(dom.H1, "d"), h(dom.H2, "e")
 	hidden := h(dom.H2, "hidden")
-	hidden.SetStyle("display: none")
+	hidden.SetAttr("style", "display: none")
 	root := page(h1a, h2a, hidden, h2b, h1b, h2c)
 	Compute(root, []*Sheet{sheet(t, `
 body { counter-reset: chapter 2 section; }
@@ -314,9 +314,12 @@ func TestListItemsCountOnTheListItemCounter(t *testing.T) {
 	same("reversed from 2", ordinals(a, b, c, d), 2, 1, 0, -1)
 
 	a, b, c, d = li("a"), li("b"), li("c"), li("d")
-	b.SetStyle("display: none")
+	b.SetAttr("style", "display: none")
 	root = page(with(el(dom.Ol, ""), a, b, with(el(dom.Div, ""), c), d))
-	Compute(root, []*Sheet{sheet(t, `ol { counter-reset: list-item 4; } div > li { counter-increment: list-item 10; }`)})
+	Compute(
+		root,
+		[]*Sheet{sheet(t, `ol { counter-reset: list-item 4; } div > li { counter-increment: list-item 10; }`)},
+	)
 	same("the author's own list-item properties", ordinals(a, c, d), 1, 11, 12)
 }
 

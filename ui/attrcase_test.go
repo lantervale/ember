@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -15,7 +16,7 @@ import (
 // element's by its case, viewBox.
 func TestAnAttrNamesAnAttributeWhateverItsCase(t *testing.T) {
 	t.Parallel()
-	doc := ui.NewDocument(css.CSS(`div::before { content: attr(Title) }
+	doc := usual.Document(css.CSS(`div::before { content: attr(Title) }
 span::before { content: attr(DATA-X, "none") }
 p { width: attr(Data-W px) }
 svg { content: attr(viewBox) }`))
@@ -42,7 +43,7 @@ svg { content: attr(viewBox) }`))
 // names counts (MathML, an XML document), for the name as written.
 func TestAnAttrOnAnHTMLElementLooksForTheLowercaseNameOnly(t *testing.T) {
 	t.Parallel()
-	doc := ui.NewDocument(css.CSS(`div::before { content: attr(RESULT, "none") }`))
+	doc := usual.Document(css.CSS(`div::before { content: attr(RESULT, "none") }`))
 	html := ui.Div(ui.Attr("RESULT", "FAIL"))
 	exact := ui.Div(ui.Attr("RESULT", "PASS"), ui.ExactNames())
 	doc.Body().Append(html, exact)
@@ -59,7 +60,7 @@ func TestAnAttrOnAnHTMLElementLooksForTheLowercaseNameOnly(t *testing.T) {
 
 func TestSayingTheCaseCountsRestylesTheElement(t *testing.T) {
 	t.Parallel()
-	doc := ui.NewDocument(css.CSS(`div::before { content: attr(RESULT, "none") }`))
+	doc := usual.Document(css.CSS(`div::before { content: attr(RESULT, "none") }`))
 	div := ui.Div(ui.Attr("RESULT", "PASS"))
 	doc.Body().Append(div)
 	doc.Layout(geom.V2(400, 300))

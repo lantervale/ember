@@ -5,6 +5,7 @@ package main
 
 import (
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -21,7 +22,7 @@ div > div { height: 64px; background: linear-gradient(135deg, #b0493c, #3c6fb0);
 `
 
 func main() {
-	d := ui.NewDocument(css.CSS(sheet), ui.BrowserSheets())
+	d := usual.Document(css.CSS(sheet), ui.BrowserSheets())
 	grid := ui.Div()
 	for _, op := range []string{"source-over", "source-in", "source-out", "source-atop", "destination-over",
 		"destination-in", "destination-out", "destination-atop", "xor", "copy", "clear", "plus-lighter"} {

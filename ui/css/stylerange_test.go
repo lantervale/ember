@@ -47,7 +47,7 @@ func TestAContainerStyleQueryComparesValues(t *testing.T) {
 		kids = append(kids, el(dom.P, "", "r"+string(rune('a'+i))))
 	}
 	card := el(dom.Div, "card")
-	card.SetStyle("container-name: card; font-size: 16px; --x: 3; --y: 4; --len: 11px")
+	card.SetAttr("style", "container-name: card; font-size: 16px; --x: 3; --y: 4; --len: 11px")
 	root := page(with(card, kids...))
 	sheets := []*Sheet{sheet(t, `
 p { width: 1px; }
