@@ -66,6 +66,11 @@ type LiveSet struct {
 	used int
 	// kidGaps is gapsOf's scratch.
 	kidGaps []twod.Gap
+	// spared are the recordings the last paint kept, spare where each
+	// stands by the box of its context, for add to give back to the same
+	// context: what no context takes goes at the next reset.
+	spared []twod.Recording
+	spare  map[*box.Box]int
 	// frame is what the paint took of its Frame, for a stacking context
 	// drawn again in its gap.
 	frame liveFrame
@@ -209,11 +214,23 @@ func (l *LiveSet) Gaps() []twod.Gap {
 func (l *LiveSet) reset() {
 	l.transformed, l.fractionalText, l.placed, l.composed = false, false, false, false
 	clear(l.byBox)
-	// each slot keeps its recording's room from one paint to the next, as
-	// it does across rebuilds: a page painted whole again records its
-	// chunks in place, under new versions, and allocates nothing for them
+	// a kept chunk's recording keeps its room for its box, one paint: a
+	// context painted again records in it, under a new version, and
+	// allocates nothing; one out of the paint's reach gives it back at the
+	// next reset, so a page holds the room of the contexts it draws
+	clear(l.spare)
+	clear(l.spared)
+	l.spared = l.spared[:0]
 	for i := range l.nodes {
-		l.nodes[i] = chunk{rec: l.nodes[i].rec, kids: l.nodes[i].kids[:0]}
+		k := &l.nodes[i]
+		if k.kept && k.part.e.b != nil {
+			if l.spare == nil {
+				l.spare = map[*box.Box]int{}
+			}
+			l.spare[k.part.e.b] = len(l.spared)
+			l.spared = append(l.spared, k.rec)
+		}
+		l.nodes[i] = chunk{kids: k.kids[:0]}
 	}
 	l.nodes, l.free = l.nodes[:0], l.free[:0]
 	l.open = append(l.open[:0], 0)
@@ -226,20 +243,27 @@ func (l *LiveSet) reset() {
 }
 
 // add puts k in the tree under the innermost open context, in a slot let
-// go or appended, and gives its index.
+// go or appended, with the room its box's recording kept, and gives its
+// index.
 func (l *LiveSet) add(k chunk) int {
 	i := len(l.nodes)
 	switch n := len(l.free); {
 	case n > 0:
+		// a slot a rebuild let go, with its recording
 		i = l.free[n-1]
 		l.free = l.free[:n-1]
+		k.rec = l.nodes[i].rec
 	case i < cap(l.nodes):
-		// a slot of an earlier paint, its recording's room still held
 		l.nodes = l.nodes[:i+1]
 	default:
 		l.nodes = append(l.nodes, chunk{})
 	}
-	k.rec = l.nodes[i].rec
+	if b := k.part.e.b; b != nil && len(l.spare) > 0 {
+		if at, ok := l.spare[b]; ok {
+			k.rec, l.spared[at] = l.spared[at], twod.Recording{}
+			delete(l.spare, b)
+		}
+	}
 	if k.kids == nil {
 		k.kids = l.nodes[i].kids[:0]
 	}
