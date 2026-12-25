@@ -3,6 +3,7 @@
 package layout_test
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/lantervale/ember/css"
@@ -11,36 +12,22 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
+const inlineFieldSheet = `body { font: 16px Go; line-height: 20px }
+input, textarea, select { display: inline; font: 16px Go }
+.sized { width: 80px; height: 30px; margin: 5px 7px; padding: 4px }`
+
+func inlined(nodes ...*ui.Node) *ui.Document {
+	d := usual.Document(css.CSS(inlineFieldSheet))
+	d.Body().Append(nodes...)
+
+	return d
+}
+
 // TestATextFieldSetInlineStandsWholeAsChrome holds a text field or a select a page
 // sets to display: inline to Chrome's, which lays it out as an inline-block: its own width and
 // height, its margins and padding taking room on the line.
 func TestATextFieldSetInlineStandsWholeAsChrome(t *testing.T) {
-	const sheet = `body { font: 16px Go; line-height: 20px }
-input, textarea, select { display: inline; font: 16px Go }
-.sized { width: 80px; height: 30px; margin: 5px 7px; padding: 4px }`
-
-	inlined := func(nodes ...*ui.Node) *ui.Document {
-		d := usual.Document(css.CSS(sheet))
-		d.Body().Append(nodes...)
-
-		return d
-	}
-
 	cases := map[string]*ui.Document{
-		"in a line of text": inlined(
-			ui.P(
-				ui.Text("before "),
-				ui.Input(ui.Value("Ember")),
-				ui.Text(" after"),
-			),
-		),
-		"empty": inlined(
-			ui.P(
-				ui.Text("before "),
-				ui.Input(),
-				ui.Text(" after"),
-			),
-		),
 		"of a width, a height and margins": inlined(
 			ui.P(
 				ui.Text("before "),
@@ -77,6 +64,31 @@ input, textarea, select { display: inline; font: 16px Go }
 				ui.Text("a few words before "),
 				ui.Input(ui.Class("sized")),
 				ui.Text(" and after it"),
+			),
+		),
+	}
+
+	matchAll(t, cases, geom.V2(400, 200))
+}
+
+func TestATextFieldSetInlineKeepsItsOwnWidthAsChrome(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("controls' default sizes are Chrome on macOS's")
+	}
+
+	cases := map[string]*ui.Document{
+		"in a line of text": inlined(
+			ui.P(
+				ui.Text("before "),
+				ui.Input(ui.Value("Ember")),
+				ui.Text(" after"),
+			),
+		),
+		"empty": inlined(
+			ui.P(
+				ui.Text("before "),
+				ui.Input(),
+				ui.Text(" after"),
 			),
 		),
 	}
