@@ -132,7 +132,7 @@ func TestADocumentListsItsDefaultSheetsApartFromItsAuthors(t *testing.T) {
 	assert.Equal(t, "first", defaults[0].Name)
 	assert.Equal(t, "second", defaults[1].Name)
 	assert.Len(t, doc.Sheets(), 1)
-	assert.Empty(t, ui.NewDocument().DefaultSheets())
+	assert.Empty(t, ui.NewDocument(ui.Defaults()).DefaultSheets())
 }
 
 func TestADefaultSetStylesByAttributes(t *testing.T) {
@@ -165,9 +165,7 @@ func TestADefaultSetStylesByAttributes(t *testing.T) {
 	assert.Equal(t, float32(80), box.W, "the attribute changed restyles its element")
 }
 
-// Until programs give their own sets, one that gives none keeps the whole look; one
-// that gives a set has what it asked for, and no rule twice.
-func TestADocumentGivenASetHasThatSetAlone(t *testing.T) {
+func TestADocumentHasTheSetsItIsGivenAlone(t *testing.T) {
 	t.Parallel()
 	empty := style.Sheet("empty")
 	displayed := func(options ...ui.DocumentOption) string {
@@ -180,10 +178,58 @@ func TestADocumentGivenASetHasThatSetAlone(t *testing.T) {
 		return display
 	}
 
-	assert.Equal(t, "block", displayed())
+	assert.Equal(t, "inline", displayed())
+	assert.Equal(t, "inline", displayed(ui.Defaults()))
 	assert.Equal(t, "block", displayed(ui.Defaults(html.Defaults())))
 	assert.Equal(t, "inline", displayed(ui.Defaults(empty)))
 }
+
+func TestADocumentGivenNoLookSaysSoOnce(t *testing.T) {
+	t.Parallel()
+	doc := ui.NewDocument()
+	doc.Body().Append(ui.H1(), ui.Div())
+	doc.Layout(geom.V2(400, 300))
+	doc.Layout(geom.V2(500, 300))
+
+	require.Len(t, doc.Warnings(), 1)
+	assert.Contains(t, doc.Warnings()[0].Error(), "ui.Defaults(html.Defaults(), kit.Base(), html.Controls())")
+}
+
+func TestAProgramThatWantsNoLookSaysSo(t *testing.T) {
+	t.Parallel()
+
+	assert.Empty(t, ui.NewDocument(ui.Defaults()).Warnings())
+}
+
+func TestASetWithoutTheOneItCorrectsIsRefused(t *testing.T) {
+	t.Parallel()
+	tests := map[string]struct {
+		options []ui.DocumentOption
+		refused bool
+	}{
+		"the controls alone":     {[]ui.DocumentOption{ui.Defaults(html.Controls())}, true},
+		"html's after them":      {[]ui.DocumentOption{ui.Defaults(html.Controls(), html.Defaults())}, true},
+		"html's before them":     {[]ui.DocumentOption{ui.Defaults(html.Defaults(), html.Controls())}, false},
+		"in an option before":    {[]ui.DocumentOption{ui.Defaults(html.Defaults()), ui.Defaults(html.Controls())}, false},
+		"a set of the program's": {[]ui.DocumentOption{ui.Defaults(widthOf(selector.Tag("div"), 10))}, false},
+	}
+
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			made := func() { ui.NewDocument(test.options...) }
+
+			if test.refused {
+				assert.PanicsWithValue(t, needsHTML, made)
+				return
+			}
+			assert.NotPanics(t, made)
+		})
+	}
+}
+
+const needsHTML = "ui: html.Controls needs html.Defaults before it: give the Document " +
+	"ui.Defaults(html.Defaults(), kit.Base(), html.Controls())"
 
 func TestTheBoxesUIDrawsItselfKeepTheirRulesUnderAnySet(t *testing.T) {
 	t.Parallel()

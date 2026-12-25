@@ -13,6 +13,7 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -27,7 +28,7 @@ func ask(t *testing.T, size geom.Vec2, expr string, v any) {
 // askIn is ask with Chrome answering the media features as m does.
 func askIn(t *testing.T, m css.Media, size geom.Vec2, expr string, v any) {
 	t.Helper()
-	raw, err := chrome.EvalIn(m, ui.NewDocument(), size, expr)
+	raw, err := chrome.EvalIn(m, usual.Document(), size, expr)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -344,7 +345,7 @@ const align = e => { doc.getElementById("c").appendChild(e);
 for (const type of `+string(typeList)+`) { const e = doc.createElement("input"); e.type = type; align(e); }
 for (const tag of ["textarea", "select", "button"]) align(doc.createElement(tag));
 return out;`, &chromes)
-	d := ui.NewDocument(ui.BrowserSheets())
+	d := usual.Document(ui.BrowserSheets())
 	center := ui.Center()
 	for _, typ := range types {
 		center.Append(ui.Input(ui.Type(typ)))
@@ -381,7 +382,7 @@ const read = e => { doc.body.appendChild(e); const s = frame.contentWindow.getCo
 for (const type of `+string(typeList)+`) { const e = doc.createElement("input"); e.type = type; read(e); }
 for (const tag of ["textarea", "select", "button", "p"]) read(doc.createElement(tag));
 return out;`, &chromes)
-	d := ui.NewDocument(ui.BrowserSheets())
+	d := usual.Document(ui.BrowserSheets())
 	embercss.SetStyle(d.Body(), look)
 	for _, typ := range types {
 		d.Body().Append(ui.Input(ui.Type(typ)))
@@ -430,7 +431,7 @@ for (const tag of ["textarea", "button", "p"]) add(doc.createElement(tag));
 const sel = doc.createElement("select"), opt = doc.createElement("option");
 sel.appendChild(opt); add(sel); read(opt);
 return out;`, &chromes)
-	d := ui.NewDocument(ui.BrowserSheets())
+	d := usual.Document(ui.BrowserSheets())
 	embercss.SetStyle(d.Body(), look)
 	for _, typ := range types {
 		d.Body().Append(ui.Input(ui.Type(typ)))

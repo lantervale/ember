@@ -13,6 +13,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -41,7 +42,7 @@ textarea { width: 140px; resize: none; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{
+	d := usual.Document(css.Stylesheet(fstest.MapFS{
 		"page.css":     {Data: []byte(sheet)},
 		"featured.ttf": {Data: featured},
 	}, "page.css"))

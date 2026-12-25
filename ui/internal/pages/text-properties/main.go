@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -32,7 +33,7 @@ pre { tab-size: 6; background-color: #f3efe6; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"text.css": {Data: []byte(sheet)}}, "text.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"text.css": {Data: []byte(sheet)}}, "text.css"))
 	d.Body().Append(
 		ui.P(ui.Class("caps"), ui.Text("The quick brown fox jumps over the lazy dog.")),
 		ui.P(ui.Class("all"), ui.Text("All small capitals, 42 of them.")),

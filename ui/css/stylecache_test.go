@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/testpages"
@@ -73,7 +74,7 @@ func TestATransitionStartsFromACachedStyle(t *testing.T) {
 }
 
 // browserTransitions is a Transitions as a browser's Document sets one up.
-func browserTransitions() *Transitions {
+func browserTransitions() *cascade.Transitions {
 	tr := NewTransitions()
 	tr.BrowserSheets()
 	tr.SetMedia(Media{Width: 1280, Height: 800, Resolution: 1})
@@ -128,7 +129,7 @@ func elementsWhere(root *dom.Node, is func(*dom.Node) bool) []*dom.Node {
 	return out
 }
 
-func cachedPage(t *testing.T, css string, kids ...*dom.Node) (*dom.Node, *Transitions) {
+func cachedPage(t *testing.T, css string, kids ...*dom.Node) (*dom.Node, *cascade.Transitions) {
 	t.Helper()
 	root := page(kids...)
 	tr := NewTransitions()

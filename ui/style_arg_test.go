@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 )
@@ -17,7 +18,7 @@ func TestAStyleArgumentKeepsWhatEarlierArgumentsDeclared(t *testing.T) {
 	assert.Contains(t, p.Style(), "padding: 24px")
 	assert.Contains(t, p.Style(), "width: 380px")
 
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(p)
 	d.Layout(geom.V2(640, 400))
 	assert.InDelta(t, 24, child.Box().X-p.Box().X, 1.5, "the padding stays beside the width")

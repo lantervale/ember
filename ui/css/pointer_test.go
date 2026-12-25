@@ -26,13 +26,13 @@ func TestPointerEventsChangedOnAParentRestylesItsChildren(t *testing.T) {
 	outer := el(dom.Div, "outer")
 	outer.Append(inner)
 	root := page(outer)
-	outer.SetStyle("pointer-events: none")
+	outer.SetAttr("style", "pointer-events: none")
 	sheets := []*Sheet{sheet(t, ``)}
 	Compute(root, sheets)
 	if !styleOf(inner).PointerNone {
 		t.Fatal("none inherited")
 	}
-	outer.SetStyle("pointer-events: auto")
+	outer.SetAttr("style", "pointer-events: auto")
 	Compute(root, sheets)
 	if styleOf(inner).PointerNone {
 		t.Error("auto on the parent reaches the child on the next compute")

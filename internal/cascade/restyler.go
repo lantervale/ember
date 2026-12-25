@@ -18,15 +18,14 @@ import (
 // descendants of any element whose style changed. Each gets
 // dom.Data(n).Style, a text node its parent's, and loses both flags; an
 // element whose style changed is flagged DirtyLayout. sheets are the
-// author's, after Default. The warnings are the style attributes'. Their
+// author's, after look, those at the default's rank. The warnings are the style attributes'. Their
 // @media rules are answered for a viewport of no size: a Document's are
 // answered for its own, through Transitions.
-func Compute(root *dom.Node, sheets []*rules.Sheet) []rules.Warning {
-	look := DefaultLookPlug(LookAsked{})
-	all := append([]*rules.Sheet{look}, sheets...)
+func Compute(root *dom.Node, look, sheets []*rules.Sheet) []rules.Warning {
+	all := slices.Concat(look, sheets)
 	env := &measures{props: RegistrarPlug.Registry(all, nil, holdsFor(conditions.Media{}))}
-	m := &matcher{defaults: 1, off: mediaOff(all, conditions.Media{}), ranks: layerRanks(all), env: env}
-	pm := &matcher{defaults: 1, off: m.off, ranks: m.ranks, env: env}
+	m := &matcher{defaults: len(look), off: mediaOff(all, conditions.Media{}), ranks: layerRanks(all), env: env}
+	pm := &matcher{defaults: len(look), off: m.off, ranks: m.ranks, env: env}
 	r := restyler{sheets: all, hintings: hintingsOf(all), m: m, pm: pm, computed: new(int), env: env}
 	r.run(root, false)
 	return r.warns
@@ -557,7 +556,9 @@ func (r *restyler) inlineOf(n *dom.Node) []rules.Declaration {
 		}
 	}
 	for _, w := range warns {
-		w.File = describe(n) + " style"
+		if w.File == "" {
+			w.File = describe(n) + " style"
+		}
 		r.warns = append(r.warns, w)
 	}
 	return decls

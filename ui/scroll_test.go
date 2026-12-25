@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -36,7 +37,7 @@ func newScroller(t *testing.T, opts ...ui.DocumentOption) *scroller {
 	}
 	s.outer = ui.Div(ui.ID("outer"), css.Style("overflow: auto; width: 240px; height: 150px"),
 		s.list, ui.Div(css.Style("height: 300px")))
-	s.doc = ui.NewDocument(opts...)
+	s.doc = usual.Document(opts...)
 	s.doc.Body().Append(s.outer)
 	win := platform.NewWindow(platform.Size(400, 300))
 	win.Add(s.doc)
@@ -124,7 +125,7 @@ func TestAtItsEndTheWheelScrollsTheNextScrollerOut(t *testing.T) {
 func TestShiftTurnsTheWheelSideways(t *testing.T) {
 	wide := ui.Div(css.Style("width: 600px; height: 20px"))
 	box := ui.Div(css.Style("overflow: auto; width: 200px; height: 60px"), wide)
-	doc := ui.NewDocument()
+	doc := usual.Document()
 	doc.Body().Append(box)
 	win := platform.NewWindow(platform.Size(400, 300))
 	win.Add(doc)
@@ -143,7 +144,7 @@ func TestShiftTurnsTheWheelSideways(t *testing.T) {
 func TestARightToLeftScrollerScrollsLeftFromZero(t *testing.T) {
 	wide := ui.Div(css.Style("width: 600px; height: 20px"))
 	box := ui.Div(ui.Attr("dir", "rtl"), css.Style("overflow: auto; width: 200px; height: 60px"), wide)
-	doc := ui.NewDocument()
+	doc := usual.Document()
 	doc.Body().Append(box)
 	win := platform.NewWindow(platform.Size(400, 300))
 	win.Add(doc)
@@ -380,7 +381,7 @@ func TestTheViewportsScrollIsTheRootElements(t *testing.T) {
 }
 
 func TestAScrollSetBeforeTheFirstLayoutIsKept(t *testing.T) {
-	doc := ui.NewDocument(ui.ScrollingViewport(), ui.OverlayScrollbars(), css.CSS("body { margin: 0; }"))
+	doc := usual.Document(ui.ScrollingViewport(), ui.OverlayScrollbars(), css.CSS("body { margin: 0; }"))
 	low := ui.Div(css.Style("height: 30px"))
 	doc.Body().Append(ui.Div(css.Style("height: 1000px")), low, ui.Div(css.Style("height: 1000px")))
 	doc.SetScroll(doc.HTML(), geom.V2(0, 1000))
@@ -396,7 +397,7 @@ func TestAScrollSetBeforeTheFirstLayoutIsKept(t *testing.T) {
 }
 
 func TestAScriptScrollsNoBoxOfOverflowClip(t *testing.T) {
-	doc := ui.NewDocument(css.CSS("body { margin: 0 } .parent { width: 100px; height: 100px; overflow: clip } " +
+	doc := usual.Document(css.CSS("body { margin: 0 } .parent { width: 100px; height: 100px; overflow: clip } " +
 		".child { width: 100px; height: 100px; flex: none }"))
 	first := ui.Div(ui.Class("child"))
 	row := ui.Div(ui.Class("parent"), css.Style("display: flex"), first, ui.Div(ui.Class("child")))

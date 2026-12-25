@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -50,7 +50,7 @@ func TestASheetDropsAFontFamilyWithoutAName(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			sheet, warns := css.SheetOf("sheet", style.Rule(selector.Any(), style.FontFamily(families)))
+			sheet, warns := cascade.SheetOf("sheet", style.Rule(selector.Any(), style.FontFamily(families)))
 
 			require.Len(t, warns, 1)
 			assert.Equal(t, `font-family does not take ""`, warns[0].Msg)

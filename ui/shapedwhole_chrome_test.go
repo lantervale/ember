@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -55,7 +56,7 @@ div > span { display: inline-block; }
 // one starting with "a,b;" a div of classes a and b.
 func wholeLines(t *testing.T, lines ...string) (*ui.Document, [][]*ui.Node) {
 	t.Helper()
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(wholeSheet))
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(wholeSheet))
 	var texts [][]*ui.Node
 	for _, line := range lines {
 		var args []ui.Arg

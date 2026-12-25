@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -39,7 +40,7 @@ input[type="range"] { width: 160px; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(
 		ui.Div(ui.Text("Saved "), ui.Progress(ui.Value("0.4"), ui.Class("none", "p")), ui.Text(" then "),
 			ui.Meter(ui.Value("0.7"), ui.Class("none", "m")), ui.Text(" and "), ui.Progress(ui.Value("0.4")),

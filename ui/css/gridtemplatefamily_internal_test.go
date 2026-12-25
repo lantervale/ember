@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -86,7 +87,7 @@ func TestATemplateIsResolvedOnTheElementAndInheritedWhole(t *testing.T) {
 	for name, of := range templates {
 		require.NotNil(t, languageProps[name].read, "%s is read once, at parse", name)
 		for value, want := range forms {
-			style := resolvedOn(t, Element{}, "font-size: 10px; "+name+": "+value)
+			style := resolvedOn(t, cascade.Element{}, "font-size: 10px; "+name+": "+value)
 
 			assert.Equal(t, want, of(style), "%s: %s", name, value)
 			assert.Equal(t, want, of(inheriting(t, style, name)), "%s: %s, inherited", name, value)

@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/ico/icotest"
 	"github.com/lantervale/ember/ui/web"
@@ -72,7 +73,7 @@ func TestADocumentShowsFetchedICOAndBMPPicturesByWhatTheyHold(t *testing.T) {
 		_, _ = w.Write(data)
 	}))
 	t.Cleanup(srv.Close)
-	d := ui.NewDocument(ui.FetchImages(web.Images(srv.URL + "/page/")))
+	d := usual.Document(ui.FetchImages(web.Images(srv.URL + "/page/")))
 	pics := []*ui.Node{ui.Img(ui.Attr("src", "/favicon.ico")), ui.Img(ui.Attr("src", "/door"))}
 	d.Body().Append(pics...)
 	sized := func() bool {
@@ -93,7 +94,7 @@ func TestADocumentShowsFetchedICOAndBMPPicturesByWhatTheyHold(t *testing.T) {
 }
 
 func TestADocumentShowsICOAndBMPFilesOfItsOwn(t *testing.T) {
-	d := ui.NewDocument(ui.Images(fstest.MapFS{
+	d := usual.Document(ui.Images(fstest.MapFS{
 		"favicon.ico": {Data: icoFile(24, 18)}, "door.bmp": {Data: bmpFile(12, 8)},
 	}))
 	icon, door := ui.Img(ui.Attr("src", "favicon.ico")), ui.Img(ui.Attr("src", "door.bmp"))
@@ -107,7 +108,7 @@ func TestADocumentShowsICOAndBMPFilesOfItsOwn(t *testing.T) {
 func TestABrokenICOIsAWarning(t *testing.T) {
 	data := icoFile(30, 20)
 	binary.LittleEndian.PutUint32(data[6+16+12:], uint32(len(data)))
-	d := ui.NewDocument(ui.Images(fstest.MapFS{"favicon.ico": {Data: data}}))
+	d := usual.Document(ui.Images(fstest.MapFS{"favicon.ico": {Data: data}}))
 	icon := ui.Img(ui.Attr("src", "favicon.ico"))
 	d.Body().Append(icon)
 	d.Layout(geom.V2(400, 200))

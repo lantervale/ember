@@ -668,7 +668,7 @@ func TestADragOverTheTextOfAModalDialogSelectsIt(t *testing.T) {
 // a shorthand of sides back from its sides, custom properties left out of
 // both the rules' and the attribute's.
 func TestTheCopiedStyleFoldsTheCascadesOrderAndLeavesCustomPropertiesOut(t *testing.T) {
-	hot := ui.Span(ui.Class("hot"), ui.Style("--x: 2; margin: 1px 2px"), ui.Text("hot"))
+	hot := ui.Span(ui.Class("hot"), embercss.Style("--x: 2; margin: 1px 2px"), ui.Text("hot"))
 	p := ui.P(ui.Text("a "), hot, ui.Text(" z"))
 	l := selectableDoc(t, ".hot { color: red !important; --x: 1 } p .hot { color: blue }", p)
 	require.True(t, l.doc.SelectContents(p))
@@ -685,7 +685,7 @@ func TestTheCopiedStyleFoldsTheCascadesOrderAndLeavesCustomPropertiesOut(t *test
 // the style attribute's, both blocks of the element's own; the one written
 // last wins on a property both give (decision 0299).
 func TestTheCopiedStyleWritesADeclarationWrittenInGoBesideTheAttributes(t *testing.T) {
-	hot := ui.Span(ui.Class("hot"), ui.Style("margin: 1px 2px; color: red"), ui.Text("hot"))
+	hot := ui.Span(ui.Class("hot"), embercss.Style("margin: 1px 2px; color: red"), ui.Text("hot"))
 	rules.SetStyled(hot, style.PaddingLeft(style.Px(3)), style.MarginLeft(style.Px(4)))
 	p := ui.P(ui.Text("a "), hot, ui.Text(" z"))
 	l := selectableDoc(t, "", p)

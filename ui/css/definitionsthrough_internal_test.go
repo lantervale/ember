@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -22,7 +23,7 @@ func parsedAsBrowser(t *testing.T, src string) *Sheet {
 	return sheet
 }
 
-func sizesUnder(media Media, sheet *Sheet) (*Transitions, func() [2]string) {
+func sizesUnder(media Media, sheet *Sheet) (*cascade.Transitions, func() [2]string) {
 	n := el(dom.Div, "d")
 	root := page(n)
 	tr := NewTransitions()

@@ -12,7 +12,7 @@ func TestAHiddenInputHasNoBoxWhateverThePageSays(t *testing.T) {
 		in := el(dom.Input, "", class)
 		in.SetAttr("type", kind)
 		if inline != "" {
-			in.SetStyle(inline)
+			in.SetAttr("style", inline)
 		}
 		return in
 	}

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -24,7 +25,7 @@ func TestACustomOfTwoTokensIsWrittenAndReadAsChromes(t *testing.T) {
 		"a variable then a word in a function": "--a: light-dark(var(--o)red, blue); --o: orange;",
 	} {
 		t.Run(name, func(t *testing.T) {
-			d := ui.NewDocument()
+			d := usual.Document()
 			embercss.AddSheet(d, `div { color: green } span { color: red; `+declared+` color: var(--a); width: var(--a) }`)
 			d.Body().Append(ui.Div(ui.Span(ui.Text("x"))))
 

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -105,7 +106,7 @@ func TestEveryKindOfImageIsResolvedOnTheElement(t *testing.T) {
 		"linear-gradient(to top in srgb, red 10%, 50%, blue)": {Gradient: hinted},
 		"image(rtl url(a.png), rgb(0 0 255 / 50%))":           {Source: "a.png", Fallback: computed.Solid(clearBlue)},
 	} {
-		style := resolvedOn(t, Element{}, "font-size: 10px; color: #123456; background-image: "+value)
+		style := resolvedOn(t, cascade.Element{}, "font-size: 10px; color: #123456; background-image: "+value)
 		require.Len(t, style.BackgroundImages, 1, value)
 		got := style.BackgroundImages[0]
 		got.Text = ""
@@ -139,7 +140,7 @@ func TestTheFadesOfAnImageAreResolvedOnTheElement(t *testing.T) {
 			coloured(purple),
 		},
 	} {
-		style := resolvedOn(t, Element{}, "color: #123456; background-image: "+value)
+		style := resolvedOn(t, cascade.Element{}, "color: #123456; background-image: "+value)
 		require.Len(t, style.BackgroundImages, 1, value)
 		got := style.BackgroundImages[0]
 
@@ -156,7 +157,7 @@ func TestTheLayersOfAnImageAreStoredAndInherited(t *testing.T) {
 		computed.PropMaskImage:       func(c *computed.Computed) []computed.Image { return c.OwnRare().MaskImages },
 	} {
 		require.NotNil(t, languageProps[property].read, "%s is read once, at parse", property)
-		style := resolvedOn(t, Element{}, property+": url(a.png), none, url(b.png)")
+		style := resolvedOn(t, cascade.Element{}, property+": url(a.png), none, url(b.png)")
 
 		assert.Equal(t, []computed.Image{
 			{Source: "a.png", Text: `url("a.png")`},
@@ -194,7 +195,7 @@ func TestAnImageIsReadInBothSchemesWhereTheyDiffer(t *testing.T) {
 	assert.Nil(t, plain.Dark, "the scheme changes nothing: read once")
 
 	for scheme, want := range map[string]string{"light": "red", "dark": "blue"} {
-		style := resolvedOn(t, Element{},
+		style := resolvedOn(t, cascade.Element{},
 			"color-scheme: "+scheme+"; background-image: linear-gradient(light-dark(red, blue), Canvas)")
 
 		assert.Equal(t, hex(want), style.BackgroundImages[0].Gradient.Stops[0].Color, "the element's scheme, %s", scheme)

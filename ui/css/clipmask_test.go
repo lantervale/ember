@@ -13,7 +13,7 @@ func TestAMaskPositionIsWrittenFromTheLeftAndTheTop(t *testing.T) {
 		{"center, left top", "50% 50%, 0% 0%"},
 	} {
 		d := el(dom.Div, "d")
-		d.SetStyle("mask-position: " + want[0])
+		d.SetAttr("style", "mask-position: "+want[0])
 		Compute(page(d), nil)
 		s := styleOf(d)
 		x := maskPositionXText(s)
@@ -37,7 +37,7 @@ func TestAMaskPositionOfUnevenLayersIsNotWritten(t *testing.T) {
 
 func TestAClipIsWrittenAsItsRect(t *testing.T) {
 	d := el(dom.Div, "d")
-	d.SetStyle("position: absolute; clip: rect(1px, auto, 3em, 4px); font-size: 10px")
+	d.SetAttr("style", "position: absolute; clip: rect(1px, auto, 3em, 4px); font-size: 10px")
 	Compute(page(d), nil)
 
 	got := clipText(styleOf(d))

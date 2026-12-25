@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -20,7 +21,7 @@ func (l layerForms[T]) check(t *testing.T, property string) {
 	t.Helper()
 	require.NotNil(t, languageProps[property].read, "%s is read once, at parse", property)
 
-	on := Element{Media: Media{Width: 400, Height: 300}}
+	on := cascade.Element{Media: Media{Width: 400, Height: 300}}
 	for value, want := range l.forms {
 		style := resolvedOn(t, on, "font-size: 10px; "+property+": "+value)
 

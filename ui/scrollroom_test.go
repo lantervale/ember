@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 )
@@ -27,7 +28,7 @@ func heapHeldKB() int {
 // contextsPage is a page of 400 stacking contexts, one in nine of sixty
 // lines and the rest of one, some holding raised notes: a long article.
 func contextsPage() *ui.Document {
-	doc := ui.NewDocument(ui.ScrollingViewport(), css.CSS(`
+	doc := usual.Document(ui.ScrollingViewport(), css.CSS(`
 .s { position: relative; z-index: 0; }
 .n { position: relative; z-index: 1; }
 p { margin: 0; }

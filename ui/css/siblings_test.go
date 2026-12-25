@@ -134,7 +134,7 @@ input:not(:enabled) + p { color: #f00 }
 func TestOnlyWhatIsReadBesideRestylesTheSiblings(t *testing.T) {
 	first, a := el(dom.P, "first"), el(dom.P, "a")
 	root := page(with(el(dom.Div, ""), first, a))
-	tr := &Transitions{}
+	tr := NewTransitions()
 	sheets := []*Sheet{sheet(t, ".on + p { color: #f00 } .other { color: #00f }")}
 	tr.Compute(root, sheets)
 	was := tr.Restyled()

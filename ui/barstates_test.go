@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -21,7 +22,7 @@ import (
 func buttonedBox(t *testing.T) (*ui.Node, *input.State, func(int)) {
 	t.Helper()
 	s := ui.Div(ui.Class("s"), ui.Div(css.Style("height: 300px")))
-	d := ui.NewDocument(css.CSS(`body { margin: 0; }
+	d := usual.Document(css.CSS(`body { margin: 0; }
 .s { width: 100px; height: 100px; overflow-y: scroll; }
 .s::-webkit-scrollbar { width: 12px; }
 .s::-webkit-scrollbar-thumb { background-color: #00f; }
@@ -68,7 +69,7 @@ func TestAPressOnAStyledButtonScrollsALine(t *testing.T) {
 
 func TestAnInactiveWindowRestylesTheBarsWindowInactiveRules(t *testing.T) {
 	s := ui.Div(ui.Class("s"), ui.Div(css.Style("height: 300px")))
-	d := ui.NewDocument(css.CSS(`.s { width: 100px; height: 100px; overflow-y: scroll; }
+	d := usual.Document(css.CSS(`.s { width: 100px; height: 100px; overflow-y: scroll; }
 .s::-webkit-scrollbar { width: 12px; }
 .s::-webkit-scrollbar-thumb { background-color: #0000ff; }
 .s::-webkit-scrollbar-thumb:vertical:window-inactive { background-color: #ff0000; }`))

@@ -7,12 +7,13 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestColumnsComputeWithTheirHeight(t *testing.T) {
 	box := ui.Div(css.Style("font-size: 40px; columns: 2 0.25em / 2.5em"))
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
@@ -29,7 +30,7 @@ func TestAColumnHeightMovesAsALength(t *testing.T) {
 	sheet := "@keyframes taller { from { column-height: 100px } to { column-height: 200px } }\n" +
 		"div { animation: taller 100s linear -50s }"
 	box := ui.Div()
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 

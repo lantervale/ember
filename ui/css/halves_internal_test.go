@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 )
@@ -36,7 +37,7 @@ func TestWhatALonghandReadsTheEngineTakesLateOrNot(t *testing.T) {
 		plain := &declarations[0]
 		late := readOnTheElement(plain)
 
-		assert.Equal(t, Resolve(Element{}, plain), Resolve(Element{}, &late), name)
+		assert.Equal(t, cascade.Resolve(cascade.Element{}, plain), cascade.Resolve(cascade.Element{}, &late), name)
 	}
 }
 
