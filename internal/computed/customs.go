@@ -77,17 +77,19 @@ func (c Customs) All() iter.Seq2[string, Custom] {
 // same taints: at once for one shared by both, and the zero Customs equal
 // to one holding none.
 func (c Customs) Equal(o Customs) bool {
-	return sameEntries(c.values, o.values) && sameEntries(c.taints, o.taints)
+	same := func(a, b bool) bool { return a == b }
+
+	return sameEntries(c.values, o.values, SameCustom) && sameEntries(c.taints, o.taints, same)
 }
 
 // sameEntries is true at once for one map held by both, and for two
 // empty ones, nil or not.
-func sameEntries[V comparable](a, b map[string]V) bool {
+func sameEntries[V any](a, b map[string]V, same func(a, b V) bool) bool {
 	if len(a) != len(b) {
 		return false
 	}
 
-	return len(a) == 0 || reflect.ValueOf(a).Pointer() == reflect.ValueOf(b).Pointer() || maps.Equal(a, b)
+	return len(a) == 0 || reflect.ValueOf(a).Pointer() == reflect.ValueOf(b).Pointer() || maps.EqualFunc(a, b, same)
 }
 
 // Editing is a copy of a Customs being changed, before an element holds

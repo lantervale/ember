@@ -46,6 +46,9 @@ type Sheet struct {
 
 	once    sync.Once
 	indexed any
+
+	named     sync.Once
+	variables []*Variable
 }
 
 // SheetRule is a style rule where it stands in its sheet.

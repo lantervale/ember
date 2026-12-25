@@ -87,9 +87,16 @@ func typedValueText(d *Declaration) string {
 		return d.Keyword().String()
 	}
 
+	if named := d.Variables(); d.Late() != nil && len(named) == 1 {
+		return "var(" + named[0].Name() + ")"
+	}
+
 	specified, read := d.Specified()
 	if !read {
 		return ""
+	}
+	if given := givenInGo(d); given != nil {
+		return settledText(given)
 	}
 
 	return specifiedInGo(d.Name(), specified)

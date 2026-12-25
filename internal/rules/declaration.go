@@ -43,6 +43,9 @@ type Parts struct {
 	// the property's own type), nil for one read on every element alike;
 	// Read is then false, as the value is read on each element.
 	Late any
+	// Variables are the variables of Go it names: the one it sets, or those its
+	// late value reads.
+	Variables []*Variable
 	// Source is the value as the language that wrote it keeps it, which only
 	// that language opens; nil for none.
 	Source any
@@ -111,6 +114,10 @@ func (d *Declaration) SpecifiedFor(name string) (any, bool) {
 // Late is the value when only an element can settle it, a Late of the
 // property's own type behind the interface; nil for any other value.
 func (d *Declaration) Late() any { return d.parts.Late }
+
+// Variables are the variables of Go it names: the one it sets, or those its late
+// value reads.
+func (d *Declaration) Variables() []*Variable { return d.parts.Variables }
 
 // Source is the value as the language that wrote it keeps it, nil for none.
 func (d *Declaration) Source() any { return d.parts.Source }

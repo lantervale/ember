@@ -83,6 +83,9 @@ func (x *ctx) settled(
 
 	x.late = lateAsks{}
 	specified, keyword, ok := settle(x, late)
+	if len(d.Variables()) > 0 && refusesValue(d.Name(), specified) {
+		ok = false
+	}
 	shared := keyed && !x.late.unshared
 	x.late = lateAsks{}
 

@@ -79,7 +79,7 @@ func filesOf() map[cut.Home]string {
 			shorthandtext_grid sizetext snap spacingmoving specified_align specified_anchor specified_fonts
 			specified_gaprules specified_gridflex specified_gridtemplate specifiedcolours specifiedmath specifiedmix
 			stylerange substitute symbols systemfonts taint textindent textmoving textshadow texttransform textwrap
-			token tracksmoving transformlist urlparam values variant vendors webkitmask whitespacetrim zindexmoving
+			token tracksmoving transformlist urlparam values variables variant vendors webkitmask whitespacetrim zindexmoving
 			laterandom readdisplay readfilter readnames readscrollbar readshadow readsnap readtracks readtransform
 			readwhitespace readimage readimageslice readoffsets readshape readshapecommands typedtext contentdeclared
 			gridtemplatedeclared imagedeclared textdeclared imagetext readcontent readposition readtext readlayers

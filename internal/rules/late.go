@@ -16,4 +16,6 @@ type Value[Specified any] struct {
 // reached through a variable are Unset.
 type Late[Specified any] struct {
 	For func(el Element) (Value[Specified], bool)
+	// variables are the variables of Go it reads (LateOver).
+	variables []*Variable
 }

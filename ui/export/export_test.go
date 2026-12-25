@@ -18,6 +18,8 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 func written(t *testing.T, d *ui.Document, opts ...Option) string {
@@ -451,4 +453,28 @@ func TestTheSelectionTravelsForChromeToSelect(t *testing.T) {
 	got = written(t, d)
 	assert.Contains(t, got, `<p data-ember-focus="0 1">`)
 	assert.Contains(t, got, `<p data-ember-anchor="0 3">`, "backwards as it was made")
+}
+
+func TestAPageRegistersTheVariablesOfGoItNames(t *testing.T) {
+	gap := style.Custom("gap", style.Px(12))
+	tone := style.Custom("tone", style.Hex("#ffce76"))
+	style.Custom("unused", style.Px(1))
+	d := ui.NewDocument(ui.Defaults(
+		style.Sheet("test", style.Rule(selector.Class("box"), style.Width(style.Var(gap)))),
+	))
+	d.Body().Append(ui.Div(
+		ui.Class("box"),
+		ui.Styled(
+			style.Set(gap, style.Em(2)),
+			style.Set(tone, style.CurrentColor),
+			style.Color(style.Var(tone)),
+		),
+	))
+
+	got := written(t, d)
+
+	assert.Contains(t, got, `CSS.registerProperty({"inherits":true,"initialValue":"12px","name":"--gap",`)
+	assert.Contains(t, got, `"initialValue":"rgb(255, 206, 118)","name":"--tone"`)
+	assert.Contains(t, got, `style="--gap: 2em; --tone: currentcolor; color: var(--tone)"`)
+	assert.NotContains(t, got, "--unused")
 }
