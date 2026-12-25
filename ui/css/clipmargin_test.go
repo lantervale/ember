@@ -29,6 +29,10 @@ func TestOverflowClipMarginIsWrittenBoxFirst(t *testing.T) {
 		{"padding-box", "0px", "0px"},
 		{"padding-box 10px", "10px", "10px"},
 		{"1em border-box", "border-box 1em", "border-box 16px"},
+		{"-10px", "-10px", "-10px"},
+		{"-10px content-box", "content-box -10px", "content-box -10px"},
+		{"-10px padding-box", "-10px", "-10px"},
+		{"-10px border-box", "border-box -10px", "border-box -10px"},
 	} {
 		assert.Equal(t, c.specified, specified(computed.PropClipMargin, componentsOf(c.src)), c.src)
 

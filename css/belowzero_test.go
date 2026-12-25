@@ -86,7 +86,6 @@ func TestACalculationBelowZeroComputesToZeroWhereNoNegativeIsTaken(t *testing.T)
 		{"mask-border-outset", below, "0px"},
 		{"contain-intrinsic-width", below, "0px"},
 		{"shape-margin", below, "0px"},
-		{"overflow-clip-margin", below, "0px"},
 		{"clip-path", "circle(" + below + ")", "circle(0px)"},
 		{"clip-path", "inset(1px round " + below + ")", "inset(1px)"},
 		{"grid-auto-columns", below, "0px"},
@@ -107,6 +106,7 @@ func TestACalculationBelowZeroStaysNegativeWhereOneIsTaken(t *testing.T) {
 	for _, property := range []string{
 		"margin-left",
 		"outline-offset",
+		"overflow-clip-margin",
 		"letter-spacing",
 		"scroll-margin-top",
 		"text-indent",
