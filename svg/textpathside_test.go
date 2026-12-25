@@ -61,7 +61,7 @@ func TestAStartOffsetOnTheRightSideIsMeasuredFromThePathsEnd(t *testing.T) {
 
 func TestAnotherSideThanRightIsTheLeft(t *testing.T) {
 	left := textOnPath(t, ``)
-	for _, side := range []string{`side="left"`, `side="Right"`, `side="bottom"`} {
+	for _, side := range []string{`side="left"`, `side="Right"`, `side=" right "`, `side="bottom"`} {
 		if got := textOnPath(t, side); got != left {
 			t.Errorf("%s: ink in %v, want the left side's %v", side, got, left)
 		}
