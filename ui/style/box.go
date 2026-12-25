@@ -133,3 +133,27 @@ func wholeNumber(number int) values.Whole {
 func Opacity[V NumberValue](value V) Declaration {
 	return declareNumber("opacity", value)
 }
+
+// PointerEventsKind is what PointerEvents takes: whether the pointer finds an
+// element.
+type PointerEventsKind = bool
+
+// The ways the pointer finds an element: as its box is, or never, its clicks and
+// its hover going to what is under it.
+const (
+	PointerEventsAuto PointerEventsKind = false
+	PointerEventsNone PointerEventsKind = true
+)
+
+// PointerEventsValue is what PointerEvents is given: a PointerEventsKind, a keyword
+// of the cascade, or a late value.
+type PointerEventsValue interface {
+	PointerEventsKind | Keyword | *Late[PointerEventsKind]
+}
+
+// PointerEvents is whether the pointer finds an element, which what it holds
+// inherits: a child given PointerEventsAuto is found inside a parent the pointer
+// passes through.
+func PointerEvents[V PointerEventsValue](value V) Declaration {
+	return declare[PointerEventsKind]("pointer-events", value)
+}
