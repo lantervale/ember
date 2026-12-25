@@ -55,5 +55,15 @@ func lateFrom[Given, Specified any](
 		}, ok
 	}
 
-	return rules.LateOver(late.Variables(), settle)
+	made := rules.LateOver(late.Variables(), settle)
+	written, ofFunction := late.Written()
+	if !ofFunction {
+		return made
+	}
+
+	return made.WrittenBy(func() Specified {
+		given, _ := written.(Given)
+
+		return specified(given)
+	})
 }

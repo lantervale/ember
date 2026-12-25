@@ -33,7 +33,7 @@ func Custom[T VariableValue](name string, first T) *Variable[T] {
 		panic("style: the first value of " + name + " is in em or rem, and has no element to be measured on")
 	}
 
-	declared := rules.NewVariable("--"+name, variableKind(first), first)
+	declared := rules.NewVariable("--"+name, variableKind(first), computedFirst(first))
 
 	return &Variable[T]{
 		of:   declared,
@@ -44,6 +44,61 @@ func Custom[T VariableValue](name string, first T) *Variable[T] {
 // Var is the value of v on the element that reads it: the one set nearest above it, or
 // on itself. An Em in it was measured on the element that set it.
 func Var[T VariableValue](v *Variable[T]) *Late[T] { return v.read }
+
+// VarInto is a value made of v's: a shadow in its colour, a column as wide as it.
+//
+//	style.BoxShadow(style.VarInto(Accent, func(c style.AnyColor) []style.Shadow { … }))
+//
+// The function only builds with what it is given, it never asks what that holds: it is
+// also given a stand-in, whose value is written var(--accent-color) in a page or a
+// report. Each call makes a new value, so keep the Declaration that is given to
+// ui.SetStyled every frame.
+func VarInto[T VariableValue, Specified any](v *Variable[T], made func(value T) Specified) *Late[Specified] {
+	settle := func(el Element) (Value[Specified], bool) {
+		read, _ := v.read.For(el)
+		value, valid := madeOf(made, read.Specified)
+
+		return Value[Specified]{Specified: value}, valid
+	}
+
+	return rules.LateOver([]*rules.Variable{v.of}, settle).WrittenBy(func() Specified {
+		return made(nameOf[T](v.of))
+	})
+}
+
+// madeOf is what made gives of value, false where it adds a keyword the variable holds,
+// which a sheet may have set: calc() of it is invalid there too.
+func madeOf[T, Specified any](made func(T) Specified, value T) (Specified, bool) {
+	var given Specified
+	valid := false
+
+	func() {
+		defer catchNoSum()
+		given = made(value)
+		valid = true
+	}()
+
+	return given, valid
+}
+
+// catchNoSum is deferred: it stops the panic of a Sum of a keyword, and no other.
+func catchNoSum() {
+	thrown := recover()
+	if thrown != nil && thrown != errNoSum {
+		panic(thrown)
+	}
+}
+
+// nameOf is the value a language writes as a reading of v.
+func nameOf[T VariableValue](v *rules.Variable) T {
+	var stand any = values.ColourValue{Name: v.Name()}
+	if v.Kind() == rules.SizeVariable {
+		stand = values.NewSize(computed.Fixed, values.VariableName(v.Name()))
+	}
+	named, _ := stand.(T)
+
+	return named
+}
 
 // Set gives v a value on the elements of its rule and everything below them.
 func Set[T VariableValue](v *Variable[T], value T) Declaration {
@@ -74,6 +129,16 @@ func reading[T VariableValue](v *rules.Variable) *Late[T] {
 	}
 
 	return rules.LateOver([]*rules.Variable{v}, settle)
+}
+
+// computedFirst is first as a registered property holds it: a sum is the length it
+// comes to.
+func computedFirst(first any) any {
+	if size, sized := first.(values.Size); sized {
+		return size.InPixels(0, 0)
+	}
+
+	return first
 }
 
 func variableKind(value any) rules.VariableKind {

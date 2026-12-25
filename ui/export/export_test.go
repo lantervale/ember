@@ -497,3 +497,34 @@ func TestAPageRegistersTheVariablesOfGoItNames(t *testing.T) {
 	assert.Contains(t, got, `style="--gap: 2em; --tone: currentcolor; color: var(--tone)"`)
 	assert.NotContains(t, got, "--unused")
 }
+
+// A function of a variable is written with var() where the variable stands, so the page
+// follows it as the Document does.
+func TestAPageHoldsAValueMadeOfAVariable(t *testing.T) {
+	gap := style.Custom("gap", style.Px(12))
+	tone := style.Custom("tone", style.Hex("#ffce76"))
+	d := ui.NewDocument(ui.Defaults(
+		style.Sheet("test", style.Rule(selector.Class("box"),
+			style.Width(style.VarInto(gap, func(size style.Size) style.Size {
+				return style.Sum(style.Percent(100), size, style.Px(-8))
+			})),
+			style.Height(style.Sum(style.Px(10), style.Px(-40))),
+			style.BorderTopLeftRadius(style.VarInto(gap, func(size style.Size) style.Size { return size })),
+			style.BoxShadow(style.VarInto(tone, func(colour style.AnyColor) []style.Shadow {
+				return []style.Shadow{{Spread: style.Px(3), Color: colour, Inset: true}}
+			})),
+			style.GridTemplateColumns(style.VarInto(gap, func(size style.Size) style.TrackList {
+				return style.Tracks(style.MinMax(size, style.TrackOf(style.MaxContent)), style.Fr(1))
+			})),
+		)),
+	))
+	d.Body().Append(ui.Div(ui.Class("box")))
+
+	got := written(t, d)
+
+	assert.Contains(t, got, "width: calc(100% - 8px + var(--gap));")
+	assert.Contains(t, got, "height: calc(-30px);")
+	assert.Contains(t, got, "border-top-left-radius: var(--gap);")
+	assert.Contains(t, got, "box-shadow: var(--tone) 0px 0px 0px 3px inset;")
+	assert.Contains(t, got, "grid-template-columns: minmax(var(--gap), max-content) 1fr;")
+}

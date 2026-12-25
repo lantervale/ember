@@ -12,6 +12,8 @@ type languageProp struct {
 	// write is a specified value as a declaration says it, "" for one with no
 	// text; nil for a longhand that writes none.
 	write func(specified any) string
+	// naming is write for a value that names a variable of Go.
+	naming func(specified any) string
 	// late is the late value of a declaration read through variables, made at
 	// parse (late.go); written is the name in the declaration, a logical one's
 	// too.
@@ -26,6 +28,7 @@ func (l language[Specified]) prop() languageProp {
 	return languageProp{
 		read:   l.readAny(),
 		write:  l.writeAny(),
+		naming: l.namingAny(),
 		late:   l.lateAny,
 		moving: l.movingAny(),
 	}

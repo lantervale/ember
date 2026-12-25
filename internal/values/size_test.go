@@ -96,3 +96,29 @@ func TestACalcSizeThatBendsKeepsItsCalculation(t *testing.T) {
 	assert.True(t, bends)
 	assert.Equal(t, kept, calculation)
 }
+
+func TestASumKeepsTheMathsOfEitherSize(t *testing.T) {
+	t.Parallel()
+	least := values.Node(computed.CalcMin, values.Length, values.Pct(50), values.Pixels(30))
+	waiting := values.NewSize(computed.Fixed, least)
+	plain := values.NewSize(computed.Fixed, values.Pixels(8))
+
+	for name, sizes := range map[string][2]values.Size{
+		"first": {waiting, plain},
+		"last":  {plain, waiting},
+	} {
+		sum, adds := sizes[0].Plus(sizes[1])
+
+		require.True(t, adds, name)
+		require.NotNil(t, sum.Maths(), name)
+		assert.InDelta(t, 28, sum.Maths().Resolve(40), 0, name)
+		assert.InDelta(t, 38, sum.Maths().Resolve(400), 0, name)
+	}
+}
+
+func TestASizeIsOneDimension(t *testing.T) {
+	t.Parallel()
+	parts, _ := values.NewSize(computed.Fixed, values.Pct(0)).Plus(values.NewSize(computed.Fixed, values.Ems(2)))
+
+	assert.Equal(t, parts, values.NewSize(computed.Fixed, parts.Dim()), "0% included")
+}
