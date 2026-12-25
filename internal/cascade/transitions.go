@@ -31,8 +31,10 @@ type Transitions struct {
 	// hintings are what attributes say by the hints of all.
 	hintings []*hinting
 	// defaults are the sheets given at the default's rank (AddDefault).
-	defaults []*rules.Sheet
-	changed  func(n *dom.Node, old, next *computed.Computed)
+	defaults []prepared
+	// defaultCount is how many of all stand at the default's rank, the first ones.
+	defaultCount int
+	changed      func(n *dom.Node, old, next *computed.Computed)
 	// watcher is called with each element Compute restyles, for the
 	// Document to know what changed in a frame (Tell).
 	watcher func(n *dom.Node)
@@ -169,20 +171,46 @@ func (t *Transitions) BrowserSheets() {
 	t.browser = true
 }
 
-// AddDefault has the cascade read sheet at the default's rank, under every
-// author's rule, after the user agent's sheet and those added before. Add it
-// before the first Compute.
-func (t *Transitions) AddDefault(sheet *rules.Sheet) {
+// AddDefault has the cascade read set at the default's rank, under every author's
+// rule, after the sheet the engine starts from and the sets added before. Add it
+// before the first Compute. The warnings are what the set gets wrong.
+func (t *Transitions) AddDefault(set rules.Stylesheet) []rules.Warning {
 	t.touch()
-	t.defaults = append(t.defaults, sheet)
+	made := preparedOf(set)
+	t.defaults = append(t.defaults, made)
+
+	return made.warns
 }
 
-// Defaults are the sheets AddDefault added, in order.
-func (t *Transitions) Defaults() []*rules.Sheet { return slices.Clone(t.defaults) }
+// Defaults are the sheets of the sets AddDefault added, in the order they are
+// applied: a set's family before it where the Document has none of its own, and
+// after them all what they keep for a Document read as a browser's.
+func (t *Transitions) Defaults() []*rules.Sheet {
+	var sheets, browsers []*rules.Sheet
+	for _, set := range t.defaults {
+		if set.family != nil && t.env.initial == nil {
+			sheets = append(sheets, set.family)
+		}
+		sheets = append(sheets, set.sheet)
+		if set.browsers != nil && t.browser {
+			browsers = append(browsers, set.browsers)
+		}
+	}
 
-// defaultCount is how many sheets stand at the default's rank, the first of
-// all: the user agent's and those added.
-func (t *Transitions) defaultCount() int { return 1 + len(t.defaults) }
+	return append(sheets, browsers...)
+}
+
+// defaultSheets are every sheet at the default's rank: the one the engine starts
+// from, then those of the sets added.
+func (t *Transitions) defaultSheets() []*rules.Sheet {
+	start := DefaultLookPlug(LookAsked{
+		Browser:   t.browser,
+		OwnFamily: t.env.initial != nil,
+		SetsGiven: len(t.defaults) > 0,
+	})
+
+	return append([]*rules.Sheet{start}, t.Defaults()...)
+}
 
 // ShowText has a ::first-letter take its letter from what shown says a
 // text node shows, a translation of its text, in place of its text.
@@ -339,9 +367,9 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 	}
 	t.rekey = true
 	t.given = slices.Clone(sheets)
-	ownFamily := t.env.initial != nil
-	look := DefaultLookPlug(t.browser, ownFamily)
-	t.all = slices.Concat([]*rules.Sheet{look}, t.defaults, sheets)
+	defaults := t.defaultSheets()
+	t.defaultCount = len(defaults)
+	t.all = slices.Concat(defaults, sheets)
 	t.hintings = hintingsOf(t.all)
 	t.styles, t.stylesOn = nil, counterStylesOn(t.all, t.media)
 	t.off, t.ranks, t.queries = mediaOff(t.all, t.media), layerRanks(t.all), containerQueries(t.all)
@@ -362,7 +390,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		return nil
 	}
 	t.SetSheets(sheets)
-	t.m.defaults, t.pm.defaults = t.defaultCount(), t.defaultCount()
+	t.m.defaults, t.pm.defaults = t.defaultCount, t.defaultCount
 	t.m.off, t.pm.off, t.m.ranks, t.pm.ranks, t.m.env, t.pm.env = t.off, t.off, t.ranks, t.ranks, &t.env, &t.env
 	if t.changed == nil {
 		t.changed = t.restyled

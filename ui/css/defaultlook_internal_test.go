@@ -6,9 +6,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/agent"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
-	"github.com/lantervale/ember/ui/internal/agent"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )

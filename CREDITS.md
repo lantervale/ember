@@ -9,7 +9,7 @@ Drawn for ember in this repository, with no outside source, and given to the pub
 - the examples' sprites, tiles and panels: every `walker.png`, `tiles.png`, `objects.png`, `crate.png` and `panel.png` under `examples/` (outside `examples/internal/crypt`), `examples/19-themes/wood.png`, `examples/28-many-sprites/bunny.png`, `disc.png`, `orb.png` and `stone.png` in `examples/47-recolours-and-masks`, `examples/49-bitmap-font/arcade.png`, and `examples/52-mouse/move.png` and `move@2x.png`;
 - the svg reader's own samples: every `own-*.svg` in `svg/testdata`, their copies and `bare.svg` in `ui/internal/pages/svg-pictures`;
 - the ui pages' pictures: `panel.png` in `ui/internal/pages/kit-04-image`, `kit-26-thumbnails`, `nine-patch` and `pixelated`, and `beach.png` in the four `ui/internal/pages/kit-32*` pages;
-- the ui kit's pictures and test icons: `ui/kit/images/*.png`, the select's arrow (a data: address in `ui/internal/agent/selectarrow.go`), `ui/kit/testdata/icons/icons.ttf` and `ui/internal/pages/kit-03-icons/icons.ttf`;
+- the ui kit's pictures and test icons: `ui/kit/images/*.png`, the select's arrow (a data: address in `internal/agent/selectarrow.go`), `ui/kit/testdata/icons/icons.ttf` and `ui/internal/pages/kit-03-icons/icons.ttf`;
 - the site's brand: the favicons, `site.webmanifest` and `images/logo.svg` in `.hugo/static`;
 - the sounds synthesised by the `sounds_gen.go` programs in `examples/58-play-a-sound`, `examples/60-audio-effects` and `examples/internal/crypt`, and `audio/vorbis/testdata/tone.ogg`;
 - the guide's and the golden tests' pictures, captures of ember drawing the above.

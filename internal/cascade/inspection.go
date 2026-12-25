@@ -35,7 +35,7 @@ func (t *Transitions) ready(n *dom.Node) bool {
 
 func (t *Transitions) inspect(n *dom.Node) *inspection {
 	in := &inspection{t: t, m: matcher{
-		defaults: t.defaultCount(),
+		defaults: t.defaultCount,
 		off:      t.off,
 		ranks:    t.ranks,
 		env:      &t.env,

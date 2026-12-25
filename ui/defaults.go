@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -9,24 +8,30 @@ import (
 // Defaults gives the Document sets of rules that stand under every rule of its
 // author, wherever the option stands among the others: what elements look like
 // until a stylesheet says otherwise, as a browser's own sheet does for a page.
-// They stand after the sheet the engine itself starts from.
+//
+//	ui.Defaults(html.Defaults(), kit.Base(), html.Controls())
+//
+// Those three are the whole look: what HTML says of its elements, what a game's screen
+// wants, and the look of bare controls. A Document given a set has the sets it is given
+// and no other rule, but for those of the boxes ui draws itself. One given none has the
+// whole look for now; a program that gives its own is ready for when it has not
+// (decision 0305).
 //
 // Among the sets the heavier rule wins, then the later one, in the order given; a
 // second Defaults adds its sets after the first's. So a set that clears what
-// another gives, at the same weight, stands before it. What a set gets wrong is in
-// Warnings.
+// another gives, at the same weight, stands before it: kit.Base before html.Controls.
+// What a set gets wrong is in Warnings.
 func Defaults(sets ...style.Stylesheet) DocumentOption {
 	return later(func(d *Document) {
 		for _, set := range sets {
-			sheet, warns := cascade.Prepare(set)
-			for _, w := range warns {
+			for _, w := range d.trans.AddDefault(set) {
 				d.warns = append(d.warns, w)
 			}
-			d.trans.AddDefault(sheet)
 		}
 	})
 }
 
 // DefaultSheets are the sets Defaults gave the Document as the cascade reads
-// them, in order, without the sheet the engine starts from.
+// them, in order, without the rules of ui's own boxes: a set of html may be read as
+// two sheets, as part of it depends on the Document.
 func (d *Document) DefaultSheets() []*rules.Sheet { return d.trans.Defaults() }

@@ -168,7 +168,6 @@ dialog:popover-open { display: block; }
 .ember-drag-image { position: fixed; z-index: 2147483647; pointer-events: none; width: max-content; max-width: 300px; overflow-x: hidden; overflow-y: hidden; white-space-collapse: preserve; text-wrap-mode: nowrap; white-space-trim: none; opacity: 0.75; user-select: none; }
 .ember-selection-handle { position: fixed; z-index: 2147483647; width: 20px; height: 20px; background-color: rgb(26, 115, 232); user-select: none; border-top-left-radius: 50%; border-top-right-radius: 50%; border-bottom-right-radius: 50%; border-bottom-left-radius: 50%; border-top-right-radius: 0px; }
 .ember-selection-handle[data-side="end"] { border-top-left-radius: 50%; border-top-right-radius: 50%; border-bottom-right-radius: 50%; border-bottom-left-radius: 50%; border-top-left-radius: 0px; }
-ol[type], ul[type], li[type] { list-style-type: revert-layer; }
 * { box-sizing: content-box; }
 button, select, table, progress, meter, input[type="checkbox"], input[type="radio"], input[type="button"], input[type="submit"], input[type="reset"], input[type="search"], input[type="color"] { box-sizing: border-box; }
 input, select, textarea { color: fieldtext; }
@@ -184,3 +183,4 @@ input[type="button"], input[type="submit"], input[type="reset"], select { white-
 select[data-ember-listbox], option { white-space-collapse: collapse; text-wrap-mode: nowrap; white-space-trim: none; }
 html { font-size: medium; }
 code, kbd, samp, pre { font-family: monospace; font-size: inherit; }
+ol[type], ul[type], li[type] { list-style-type: revert-layer; }

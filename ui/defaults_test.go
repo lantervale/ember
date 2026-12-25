@@ -9,6 +9,7 @@ import (
 
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
@@ -16,11 +17,13 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// itemWidth is the width of a div of class item in a Document of opts.
+// itemWidth is the width of a div of class item in a Document of opts, after html's
+// defaults, which make a div a block.
 func itemWidth(t *testing.T, opts ...ui.DocumentOption) float32 {
 	t.Helper()
 	item := ui.Div(ui.Class("item"))
-	doc := ui.NewDocument(opts...)
+	blocks := []ui.DocumentOption{ui.Defaults(html.Defaults())}
+	doc := ui.NewDocument(append(blocks, opts...)...)
 	doc.Body().Append(item)
 	doc.Layout(geom.V2(400, 300))
 	require.Empty(t, doc.Warnings())
@@ -65,11 +68,11 @@ func TestAnAuthorRuleStandsAboveEveryDefault(t *testing.T) {
 		"what the author gives up is the default's")
 }
 
-func TestADefaultStandsAfterTheEnginesOwnSheet(t *testing.T) {
+func TestASetStandsAfterThoseBeforeIt(t *testing.T) {
 	t.Parallel()
 	dialog := ui.Dialog(ui.Attr("open", ""))
 	doc := ui.NewDocument(
-		ui.Defaults(widthOf(selector.Tag("dialog"), 200)),
+		ui.Defaults(html.Defaults(), widthOf(selector.Tag("dialog"), 200)),
 		embercss.CSS("dialog { padding: 0; border: 0 }"),
 	)
 	doc.Body().Append(dialog)
@@ -78,7 +81,7 @@ func TestADefaultStandsAfterTheEnginesOwnSheet(t *testing.T) {
 	box, laid := doc.BoxOf(dialog)
 
 	require.True(t, laid)
-	assert.Equal(t, float32(200), box.W, "where the engine's own sheet says fit-content")
+	assert.Equal(t, float32(200), box.W, "where html's says fit-content")
 }
 
 func TestARuleOfADefaultIsReportedAsTheUserAgents(t *testing.T) {
@@ -148,7 +151,7 @@ func TestADefaultSetStylesByAttributes(t *testing.T) {
 	}
 	set := rules.Hinted(style.Sheet("set"), wide)
 	item := ui.Div(ui.Attr("data-wide", "120"))
-	doc := ui.NewDocument(ui.Defaults(set))
+	doc := ui.NewDocument(ui.Defaults(html.Defaults(), set))
 	doc.Body().Append(item)
 	doc.Layout(geom.V2(400, 300))
 
@@ -160,4 +163,40 @@ func TestADefaultSetStylesByAttributes(t *testing.T) {
 
 	box, _ = doc.BoxOf(item)
 	assert.Equal(t, float32(80), box.W, "the attribute changed restyles its element")
+}
+
+// Until programs give their own sets, one that gives none keeps the whole look; one
+// that gives a set has what it asked for, and no rule twice.
+func TestADocumentGivenASetHasThatSetAlone(t *testing.T) {
+	t.Parallel()
+	empty := style.Sheet("empty")
+	displayed := func(options ...ui.DocumentOption) string {
+		heading := ui.H1()
+		doc := ui.NewDocument(options...)
+		doc.Body().Append(heading)
+		doc.Layout(geom.V2(400, 300))
+		display, _ := embercss.ComputedValue(doc, heading, "display")
+
+		return display
+	}
+
+	assert.Equal(t, "block", displayed())
+	assert.Equal(t, "block", displayed(ui.Defaults(html.Defaults())))
+	assert.Equal(t, "inline", displayed(ui.Defaults(empty)))
+}
+
+func TestTheBoxesUIDrawsItselfKeepTheirRulesUnderAnySet(t *testing.T) {
+	t.Parallel()
+	empty := style.Sheet("empty")
+	menu := ui.Div(ui.Attr("role", "menu"))
+	tip := ui.Div(ui.Class("ember-title-tip"))
+	doc := ui.NewDocument(ui.Defaults(empty))
+	doc.Body().Append(menu, tip)
+	doc.Layout(geom.V2(400, 300))
+
+	closed, _ := embercss.ComputedValue(doc, menu, "display")
+	placed, _ := embercss.ComputedValue(doc, tip, "position")
+
+	assert.Equal(t, "none", closed)
+	assert.Equal(t, "fixed", placed)
 }

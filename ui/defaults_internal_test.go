@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/agent"
 	"github.com/lantervale/ember/internal/styletext"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
@@ -26,7 +27,7 @@ func TestWithoutTheLanguageDefaultsStyleAndWarn(t *testing.T) {
 			style.Width(style.Px(20)),
 			style.FlexGrow(-1),
 		))
-		d := NewDocument(Defaults(set))
+		d := NewDocument(Defaults(agent.Defaults(), set))
 		d.Body().Append(item)
 		d.Layout(geom.V2(400, 300))
 

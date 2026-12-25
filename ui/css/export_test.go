@@ -5,10 +5,11 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/internal/agent"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/counterstyles"
 	"github.com/lantervale/ember/internal/properties"
-	"github.com/lantervale/ember/ui/internal/agent"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/internal/defaultlook"
 )
 
@@ -23,7 +24,7 @@ func Default() string { return agentText(agent.RootFamily(), agent.Default()) }
 // BrowserDefault is what follows Default for a page read as a browser's, as text.
 func BrowserDefault() string { return agentText(agent.BrowserDefault()) }
 
-func agentText(runs ...[]agent.Part) string {
+func agentText(runs ...[]rules.Run) string {
 	var written strings.Builder
 	for _, part := range slices.Concat(runs...) {
 		text, err := RulesText(part.Media, part.Rules)
