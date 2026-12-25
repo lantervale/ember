@@ -172,3 +172,18 @@ func TestAnEnginePackageGoesToTheEnginesHome(t *testing.T) {
 		assert.Empty(t, rule.Names, "%s moves whole", name)
 	}
 }
+
+// What lands in ui/css or css before the move may meet a name or a file of the
+// other: the rule is to be told of it.
+func TestTheLanguageMeetsNothingInThePackageItGoesTo(t *testing.T) {
+	t.Setenv("GOWORK", "off")
+
+	report, err := move.Run(filepath.Join("..", ".."), []move.Rule{named(t, "css")}, false)
+
+	require.NoError(t, err)
+	for _, left := range report.Left {
+		assert.NotContains(t, left.Why, "both packages declare it", left.String())
+		assert.NotContains(t, left.Why, "the other package", left.String())
+		assert.NotContains(t, left.Why, "to be given another", left.String())
+	}
+}

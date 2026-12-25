@@ -195,7 +195,7 @@ func TestTheSelectionsRectanglesAreChromesRangeRects(t *testing.T) {
 // the rectangles with Chrome's range rects, line by line from the left.
 func TestARightToLeftSelectionsRectanglesAreChromes(t *testing.T) {
 	font := hebrewFont(t)
-	d := usual.Document(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
+	d := usual.Document(ui.FetchFonts(usual.NoneHeld(func(_, _ string) ([]byte, error) { return font, nil })),
 		css.CSS(selectionSheet+`@font-face { font-family: Hebrew; src: url(hebrew.ttf); } body { font-family: Hebrew; }`))
 	d.Body().Append(ui.P(ui.Attr("dir", "rtl"), ui.Text("אבג דהו זחט יכל מנס עפצ קרש תאב גדה וזח טיכ")),
 		ui.P(ui.Attr("dir", "rtl"), ui.Text("שלום abc def עולם")),

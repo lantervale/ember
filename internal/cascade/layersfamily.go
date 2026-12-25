@@ -5,14 +5,15 @@ import (
 	"github.com/lantervale/ember/internal/values"
 )
 
+// resolveLayerSize is one layer's size on the element, never below zero.
 func (x *ctx) resolveLayerSize(s values.LayerSize) computed.BackgroundSize {
 	if s.Scale != computed.ScaleNone {
 		return computed.BackgroundSize{Scale: s.Scale}
 	}
 
 	return computed.BackgroundSize{
-		Width:  x.resolveLength(s.Width),
-		Height: x.resolveLength(s.Height),
+		Width:  x.resolveLength(s.Width).NotBelowZero(),
+		Height: x.resolveLength(s.Height).NotBelowZero(),
 	}
 }
 

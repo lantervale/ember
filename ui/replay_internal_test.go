@@ -221,10 +221,10 @@ func glyphQuads(l *draw.List) int {
 
 func TestAFrameUncoveredThenChangedIsDrawnOnce(t *testing.T) {
 	held := make(chan struct{})
-	child := usualDocument(FetchFonts(func(string, string) ([]byte, error) {
+	child := usualDocument(FetchFonts(noneHeld(func(string, string) ([]byte, error) {
 		<-held
 		return gobold.TTF, nil
-	}), sheetText(`@font-face { font-family: Heavy; src: url(heavy.ttf); font-display: swap; }
+	})), sheetText(`@font-face { font-family: Heavy; src: url(heavy.ttf); font-display: swap; }
 div { font: 25px/1 Heavy; }`))
 	child.Body().Append(Div(Text("1 2 3 4")))
 	outer := usualDocument(sheetText(`iframe { width: 300px; height: 100px; border: 0; }

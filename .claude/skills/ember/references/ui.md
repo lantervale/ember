@@ -12,6 +12,7 @@ A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subse
 | the program's own look, in Go | `ui.Styles(sheets ...style.Stylesheet) ui.DocumentOption`: beats every set of `ui.Defaults` whatever the weight, stands with `css.CSS` and `css.Stylesheet` in the order given (decision 0307); each from `style.Sheet(name, style.Rule(subject, settings...), ...)` |
 | a sheet written in the code | `css.CSS(text string, opts ...ui.SheetOption) ui.DocumentOption`: an `@font-face` in it is a warning; `ui.From(address string) ui.SheetOption` for a sheet fetched from elsewhere, its `url()` fetched from that address |
 | a CSS file, with its fonts | `css.Stylesheet(fsys fs.FS, name string) ui.DocumentOption`: `@font-face` `src` files read from `fsys` |
+| a font file, without a text sheet | `ui.FontFace(family string, files fs.FS, file string) ui.DocumentOption`, then `style.FontFamily(family)`; a missing file is a warning |
 | pictures for `url()` and `img` | `ui.Images(fsys fs.FS) ui.DocumentOption` |
 | sheets an `@import` names | `css.FetchSheets(fetch css.SheetFetcher) ui.DocumentOption`: `func(url, sheet string) ([]byte, error)`, called off the frame, each sheet spliced where its import stands (media, `layer()`); `web.Sheets(base string)` fetches over HTTP; a `Stylesheet`'s imports are read from its `fsys` first; `doc.SheetsLoading()` |
 | pictures no file system holds | `ui.FetchImages(fetch ui.ImageFetcher) ui.DocumentOption`: `func(url string) ([]byte, error)`, called off the frame; `web.Images(base string)` (package `ui/web`) fetches over HTTP and adds JPEG and GIF |
@@ -22,6 +23,7 @@ A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subse
 | a page written for browsers | `ui.BrowserSheets() ui.DocumentOption`, `doc.BrowserSheets()`: sheets and style attributes read as Chrome reads them (`-webkit-` aliases, other engines' names dropped in silence, `@supports` answered, `@layer`, `box-sizing: content-box`); off by default, never for a game's own sheet, whose warnings it hides |
 | everything bigger, as browser zoom | `ui.Zoom(f float32) ui.DocumentOption`, `doc.SetZoom(f)`, `doc.Zoom()` |
 | show it | `doc.Body().Append(nodes...)`, then `win.Add(doc)`: it lays out at the window's size |
+| an element's rectangle on each line or in each column | `doc.BoxRects(n) []geom.Rect`: its border box in parts, in the space of `node.Box()`, as a browser's `getClientRects`; `doc.TextRects(n, from, to)` for the characters of a text node |
 | sizes read between two frames | `doc.Measure(size geom.Vec2)`, then `node.Box()`: as `doc.Layout`, but what has arrived (fonts, pictures, imported sheets) waits for the next frame, so two measures agree |
 
 - Sheets apply in the order given: `kit.Theme()` first, the game's sheet after it.

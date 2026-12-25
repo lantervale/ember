@@ -127,7 +127,7 @@ func TestADragOfSelectedTextIsChromes(t *testing.T) {
 
 func textDragOptions() []ui.DocumentOption {
 	return []ui.DocumentOption{css.CSS(textDragSheet),
-		ui.FetchFonts(func(_, _ string) ([]byte, error) { return goregular.TTF, nil })}
+		ui.FetchFonts(usual.NoneHeld(func(_, _ string) ([]byte, error) { return goregular.TTF, nil }))}
 }
 
 func textDragNodes(c textDragCase) (map[string]*ui.Node, []*ui.Node) {

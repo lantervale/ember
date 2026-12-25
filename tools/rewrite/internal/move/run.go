@@ -15,6 +15,9 @@ import (
 // and then only once every file is ready: an error leaves the module as it
 // was.
 func Run(dir string, rules []Rule, write bool) (Report, error) {
+	if err := mergesAlone(rules); err != nil {
+		return Report{}, err
+	}
 	dir, err := canonical(dir)
 	if err != nil {
 		return Report{}, err
@@ -29,6 +32,7 @@ func Run(dir string, rules []Rule, write bool) (Report, error) {
 		moves:   movesOf(rules),
 		waiting: map[string]bool{},
 		written: map[string][]byte{},
+		removed: map[string]bool{},
 
 		declared: map[[2]string]map[string]bool{},
 	}
@@ -56,6 +60,9 @@ func Run(dir string, rules []Rule, write bool) (Report, error) {
 	if len(r.waiting) > 0 {
 		unread := slices.Sorted(maps.Keys(r.waiting))
 		return Report{}, fmt.Errorf("no package holds %s", strings.Join(unread, ", "))
+	}
+	if err = r.settle(write); err != nil {
+		return Report{}, err
 	}
 	if err = r.pages(rules); err != nil {
 		return Report{}, err
@@ -90,6 +97,8 @@ type run struct {
 	// what each changed file becomes.
 	waiting map[string]bool
 	written map[string][]byte
+	// removed are the files a merge leaves nothing in.
+	removed map[string]bool
 	report  Report
 	// declared are the names each package declares, by its folder and name.
 	declared map[[2]string]map[string]bool
@@ -147,7 +156,11 @@ func (r *run) rewrite(check *checker, pkg *checked) error {
 			pkg:  pkg,
 			file: file,
 		}
-		if err = s.rewrite(); err != nil {
+		rewrite := s.rewrite
+		if rule := r.moves.merged(); rule != nil {
+			rewrite = func() error { return s.merge(*rule) }
+		}
+		if err = rewrite(); err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
 	}

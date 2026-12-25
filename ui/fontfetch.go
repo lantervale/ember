@@ -21,14 +21,20 @@ import (
 	"github.com/lantervale/ember/ui/internal/woff"
 )
 
-// FontFetcher gets the font file an @font-face's src names, as it is
-// written there or, for a sheet that says where it came from (From),
-// in full, when no file system of the Document holds it. It is called
-// off the frame, a few fonts at a time, so it may take as long as it
-// needs and must be safe to call from several goroutines. sheet is the
-// address of the sheet whose rule names the font, "" when it says
-// none: what a request for it gives as its referrer.
-type FontFetcher func(url, sheet string) ([]byte, error)
+// FontFetcher answers for the font file an @font-face's src names, as it
+// is written there or, for a sheet that says where it came from (From),
+// in full, when no file system of the Document holds it. sheet is the
+// address of the sheet whose rule names the font, "" when it says none:
+// what a request for it gives as its referrer.
+//
+// It is called on the frame, in the middle of a layout, and must not
+// wait: no network, no disk, no lock a fetch keeps while it runs. It
+// gives the bytes it holds in memory, which that same layout uses, or
+// nil and the fetch that gets them. ember calls fetch off the frame, at
+// most once and a few fonts at a time, so fetch may take as long as it
+// needs and must be safe to run beside others. With bytes held, fetch is
+// not called; with neither, the font is one that failed.
+type FontFetcher func(url, sheet string) (held []byte, fetch func() ([]byte, error))
 
 // FetchFonts has fetch get the fonts of the @font-face rules whose
 // files the Document's file systems don't hold: those of a sheet given
@@ -61,6 +67,8 @@ const fontFetchesAtOnce = 6
 // the landed ones with.
 type pageFonts struct {
 	fetch FontFetcher
+	// given are the faces of FontFace, in the order of the options.
+	given []*fonts.Face
 	// files are the fonts by their src list, so the faces that share
 	// one share its file; sources are the entries to try for each.
 	files   map[string]*fonts.File
@@ -180,16 +188,7 @@ func (d *Document) readFontFace(f fontfaces.Face, fsys fs.FS) (*fonts.Face, bool
 		if err != nil {
 			continue
 		}
-		var c *fonts.Face
-		ttf, err := woff.Sfnt(data)
-		if err == nil {
-			var parsed *sfnt.Font
-			if parsed, err = fonts.Parse(ttf); err == nil {
-				file := &fonts.File{}
-				c = d.fonts.AddFace(faceDescriptors(f), file)
-				d.fonts.Loaded(file, ttf, parsed)
-			}
-		}
+		c, err := d.faceOf(f, data)
 		if err != nil {
 			d.warn(fmt.Errorf("ui: font %s: %w", s.URL, err))
 		}
@@ -198,13 +197,32 @@ func (d *Document) readFontFace(f fontfaces.Face, fsys fs.FS) (*fonts.Face, bool
 	return nil, false
 }
 
+// faceOf is the face f describes, drawn from the font file data.
+func (d *Document) faceOf(f fontfaces.Face, data []byte) (*fonts.Face, error) {
+	ttf, err := woff.Sfnt(data)
+	if err != nil {
+		return nil, err
+	}
+
+	parsed, err := fonts.Parse(ttf)
+	if err != nil {
+		return nil, err
+	}
+
+	file := &fonts.File{}
+	face := d.fonts.AddFace(faceDescriptors(f), file)
+	d.fonts.Loaded(file, ttf, parsed)
+
+	return face, nil
+}
+
 // takeFontFaces has the Document's text drawn with the faces of the
 // @font-face rules of its sheets as they now stand, in their order, a
 // rule of a weaker cascade layer before a stronger one's and one in no
 // layer last: the font set takes the last face a family's descriptors
 // match, so the rule of the strongest layer wins, as in Chrome. A rule
 // inserted alone gives its face, and a sheet removed or disabled takes
-// its faces with it.
+// its faces with it. The faces of FontFace stand before them all.
 func (d *Document) takeFontFaces() {
 	var sheets []*Sheet
 	var parsed []*rules.Sheet
@@ -238,6 +256,7 @@ func (d *Document) takeFontFaces() {
 		}
 	}
 	slices.Reverse(faces)
+	faces = slices.Concat(d.pageFonts.given, faces)
 	if d.fonts.SetWeb(faces) {
 		d.relayout = true
 		d.remeasureFields()
@@ -300,29 +319,46 @@ func (p *pageFonts) file(f fontfaces.Face, sources []fontfaces.Source) *fonts.Fi
 type fontSource struct {
 	name string
 	get  func() ([]byte, error)
+	// held says get only hands over bytes in memory.
+	held bool
 }
 
-// fetchFonts starts the fetch of each file text has needed since it
-// was last called.
+// fetchFonts takes each file text has needed since it was last called
+// that the program holds, and starts the fetch of the others.
 func (d *Document) fetchFonts() {
-	p := &d.pageFonts
 	for _, file := range d.fonts.Wanted() {
-		if p.slots == nil {
-			p.slots = make(chan struct{}, fontFetchesAtOnce)
-		}
 		sources := d.fontSources(file)
-		p.Add(1)
-		go func() {
-			defer p.Done()
-			p.slots <- struct{}{}
-			defer func() { <-p.slots }()
-			got := fetchedFont(file, sources)
-			p.mu.Lock()
-			p.landed = append(p.landed, got)
-			p.mu.Unlock()
-			d.asker.ask()
-		}()
+		got, left := inMemory(file, sources)
+		if got.font == nil {
+			d.fetchFont(got, left)
+			continue
+		}
+
+		d.settleFont(got)
+		d.relayout, d.tookHeld = true, true
+		d.remeasureFields()
 	}
+}
+
+// fetchFont gets the font got is to have from sources, off the frame.
+func (d *Document) fetchFont(got landedFont, sources []fontSource) {
+	p := &d.pageFonts
+	if p.slots == nil {
+		p.slots = make(chan struct{}, fontFetchesAtOnce)
+	}
+
+	p.Add(1)
+	go func() {
+		defer p.Done()
+		p.slots <- struct{}{}
+		defer func() { <-p.slots }()
+
+		fetched := fetchedFont(got, sources)
+		p.mu.Lock()
+		p.landed = append(p.landed, fetched)
+		p.mu.Unlock()
+		d.asker.ask()
+	}()
 }
 
 // fontSources are file's entries as its fetch tries them: a local()
@@ -335,36 +371,80 @@ func (d *Document) fontSources(file *fonts.File) []fontSource {
 		case s.Local != "":
 			f := p.asked[file]
 			if read := d.fonts.Local(s.Local, f.Weight, f.Italic); read != nil && d.systemFonts {
-				out = append(out, fontSource{"local(" + s.Local + ")", read})
+				out = append(out, fontSource{name: "local(" + s.Local + ")", get: read})
 			}
 		case inline:
-			out = append(out, fontSource{"data:…", func() ([]byte, error) { return data, nil }})
+			out = append(out, fontSource{name: "data:…", get: func() ([]byte, error) { return data, nil }})
 		case p.fetch != nil:
-			fetch, url, sheet := p.fetch, s.URL, p.asked[file].From
-			out = append(out, fontSource{url, func() ([]byte, error) { return fetch(unfragmented(url), sheet) }})
+			out = append(out, fetcherSource(p.fetch, s.URL, p.asked[file].From))
 		}
 	}
 	return out
 }
 
-var errNoFontSource = errors.New("none of its sources can be read")
+// fetcherSource is what fetch answers for the font at url, named by the
+// sheet at sheet.
+func fetcherSource(fetch FontFetcher, url, sheet string) fontSource {
+	held, get := fetch(unfragmented(url), sheet)
+	switch {
+	case held != nil:
+		get = func() ([]byte, error) { return held, nil }
+	case get == nil:
+		get = func() ([]byte, error) { return nil, errNothingGiven }
+	}
 
-// fetchedFont is file's font from the first of sources that gives one,
-// read and checked off the frame; each that fails is a warning.
-func fetchedFont(file *fonts.File, sources []fontSource) landedFont {
+	return fontSource{name: url, get: get, held: held != nil}
+}
+
+var (
+	errNoFontSource = errors.New("none of its sources can be read")
+	errNothingGiven = errors.New("its fetcher gave neither bytes nor a fetch")
+)
+
+// inMemory is file's font from those of sources the program holds, up to
+// the first it does not: with no font, what they warned of, and the
+// sources left to try off the frame.
+func inMemory(file *fonts.File, sources []fontSource) (landedFont, []fontSource) {
 	got := landedFont{file: file}
+	for i, s := range sources {
+		if !s.held {
+			return got, sources[i:]
+		}
+		if got.read(s) {
+			return got, nil
+		}
+	}
+
+	return got, nil
+}
+
+// fetchedFont is got with the font from the first of sources that gives
+// one, read and checked off the frame; each that fails is a warning.
+func fetchedFont(got landedFont, sources []fontSource) landedFont {
 	for _, s := range sources {
-		ttf, parsed, err := readFont(s)
-		if err == nil {
-			got.ttf, got.font = ttf, parsed
+		if got.read(s) {
 			return got
 		}
-		got.warns = append(got.warns, fmt.Errorf("ui: font %s: %w", s.name, err))
 	}
-	if len(sources) == 0 {
+	if len(got.warns) == 0 {
 		got.warns = append(got.warns, fmt.Errorf("ui: font: %w", errNoFontSource))
 	}
+
 	return got
+}
+
+// read gives f the font of s and reports whether it is one, a warning
+// where it is not.
+func (f *landedFont) read(s fontSource) bool {
+	ttf, parsed, err := readFont(s)
+	if err != nil {
+		f.warns = append(f.warns, fmt.Errorf("ui: font %s: %w", s.name, err))
+
+		return false
+	}
+	f.ttf, f.font = ttf, parsed
+
+	return true
 }
 
 // readFont is the font s gives: the sfnt file its bytes are or pack,
@@ -401,14 +481,7 @@ func (d *Document) landPageFonts() {
 	p.landed = nil
 	p.mu.Unlock()
 	for _, got := range landed {
-		for _, w := range got.warns {
-			d.warn(w)
-		}
-		if got.font == nil {
-			d.fonts.Failed(got.file)
-		} else {
-			d.fonts.Loaded(got.file, got.ttf, got.font)
-		}
+		d.settleFont(got)
 	}
 	ticked := d.clock >= 0 && d.fonts.Tick(d.clock)
 	if len(landed) > 0 || ticked {
@@ -416,6 +489,20 @@ func (d *Document) landPageFonts() {
 		d.remeasureFields()
 	}
 	d.fetchFonts()
+}
+
+// settleFont gives the Document's text the font got holds, or none where
+// it failed, with its warnings.
+func (d *Document) settleFont(got landedFont) {
+	for _, w := range got.warns {
+		d.warn(w)
+	}
+	if got.font == nil {
+		d.fonts.Failed(got.file)
+
+		return
+	}
+	d.fonts.Loaded(got.file, got.ttf, got.font)
 }
 
 // remeasureFields drops what the text fields measured of their text:
@@ -536,7 +623,9 @@ func (d *Document) FontsReady(families []string, weight int, italic bool, text s
 func (d *Document) LoadFonts(families []string, weight int, italic bool, text string) bool {
 	d.take()
 
-	ready := d.fonts.Ready(computed.Font{Family: families, Size: 16, Weight: float32(weight), Italic: italic}, text, true)
+	font := computed.Font{Family: families, Size: 16, Weight: float32(weight), Italic: italic}
+	ready := d.fonts.Ready(font, text, true)
 	d.fetchFonts()
-	return ready
+
+	return ready || d.fonts.Ready(font, text, false)
 }

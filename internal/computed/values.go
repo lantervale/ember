@@ -67,7 +67,10 @@ type Length struct {
 	// the size that keyword gives, plus Px and Percent. Where it isn't
 	// read, the length is that keyword.
 	Sized bool
-	Scale float32
+	// Floored is set where the property takes no negative value and only
+	// the reference says whether the length is one: At is then 0 below 0.
+	Floored bool
+	Scale   float32
 }
 
 func Px(v float32) Length      { return Length{Kind: Fixed, Px: v} }
@@ -77,9 +80,41 @@ func Percent(v float32) Length { return Length{Kind: Fixed, Percent: v} }
 func (l Length) At(ref float32) float32 {
 	if l.Calc != (unique.Handle[Calc]{}) {
 		c := l.Calc.Value()
-		return c.At(ref)
+		return l.floor(c.At(ref))
 	}
-	return l.Px + l.Percent*ref/100
+	return l.floor(l.Px + l.Percent*ref/100)
+}
+
+// floor is at, what l is against a reference, held at 0 where l is Floored.
+func (l Length) floor(at float32) float32 {
+	if l.Floored {
+		return max(at, 0)
+	}
+	return at
+}
+
+// NotBelowZero is l for a property that takes no negative value, as CSS holds
+// a calculation to a property's range: 0 where l is below it, Floored where
+// its reference decides. A calc-size() of a keyword is left as it is: what it
+// takes off is no size, and only layout knows the size it takes it off.
+func (l Length) NotBelowZero() Length {
+	ofKeyword := l.Sized && l.Kind != Fixed
+
+	switch {
+	case ofKeyword:
+		return l
+	case l.Kind != Fixed && l.Kind != FitContent && l.Kind != Fr:
+		return l
+	case l.Calc != (unique.Handle[Calc]{}):
+		l.Floored = true
+	case l.Percent == 0:
+		l.Px = max(l.Px, 0)
+	case l.Px == 0:
+		l.Percent = max(l.Percent, 0)
+	default:
+		l.Floored = l.Px < 0 || l.Percent < 0
+	}
+	return l
 }
 
 // Resolve is the length against a reference size, ok false when the

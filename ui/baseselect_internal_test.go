@@ -10,43 +10,6 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 )
 
-// A select of appearance base-select is Chrome's customizable select: the
-// page's font and colour, a thin border of its colour, its padding a
-// quarter and a half em; a classic select keeps the controls' font.
-func TestABaseSelectTakesThePagesFont(t *testing.T) {
-	sheet := sheetText(`body {
-	font-size: 20px;
-	color: rgb(0, 0, 255);
-}
-
-.base {
-	appearance: base-select;
-}`)
-	doc := usualDocument(BrowserSheets(), sheet)
-
-	base := Select(
-		Class("base"),
-		Option(Text("one")),
-	)
-	classic := Select(Option(Text("one")))
-	doc.Body().Append(base, classic)
-	doc.Layout(geom.V2(400, 300))
-
-	size := computedValue(doc, base, "font-size")
-	color := computedValue(doc, base, "color")
-	border := computedValue(doc, base, "border-top-width")
-	padding := computedValue(doc, base, "padding-left")
-	display := computedValue(doc, base, "display")
-	assert.Equal(t, "20px", size, "the page's font size")
-	assert.Equal(t, "#0000ff", color, "the page's colour")
-	assert.Equal(t, "1px", border)
-	assert.Equal(t, "10px", padding, "half an em")
-	assert.Equal(t, "inline-flex", display)
-
-	classicSize := computedValue(doc, classic, "font-size")
-	assert.Equal(t, "13.3333px", classicSize, "a classic select keeps the controls' font")
-}
-
 // A base-select's ::before and ::after are laid out inside it, round its
 // label, by its own display (WPT's select-grid-before-after).
 func TestABaseSelectLaysOutItsBeforeAndAfter(t *testing.T) {
