@@ -1,0 +1,29 @@
+# 0305. A program gives its Documents their default look
+
+- Status: Accepted. `ui` still gives the whole look to a Document given no set; a change of its own takes that away, the day `ui` stops importing the language (decision 0299).
+- Date: 2026-12-25
+- Area: api
+- Owner: user
+
+## Context
+
+What an element looks like before any sheet (a heading is large, a paragraph has margins, `hidden` hides) was part of `ui`, one list for every Document. It mixes what HTML says, what a game's screen wants and what only a browser needs. Decision 0299 takes HTML out of `ui`.
+
+## Decision
+
+- **Three sets, given in this order:** `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())`. `html.Defaults()` is what the standard says, with the attributes that style. `kit.Base()` is what a game's screen starts from. `html.Controls()` is the look of bare buttons, fields and gauges. `Controls` comes after `Base`, which clears a control's edges at the same weight.
+- **A Document given a set has the sets it is given, and nothing else.** Until `ui` lets go of the look, one given none keeps all of it, so programs move one at a time.
+- **The rules of the boxes `ui` draws itself stay in `ui`:** a title's tip, what a drag carries, a selection's handles, a closed menu.
+- **A browser's own rules are inside `html.Controls()`**, and apply only under `ui.BrowserSheets()`, after every set. A game that takes `html.Controls()` gets none of them.
+- **The Go font is in `html.Defaults()`**, and left out where the Document has a family of its own (`ui.GenericFamilies`).
+- **The rules are in `internal/agent`**, written with `ui/style`. The tests inside `ui` need the look and can't import `html`, which imports `ui`.
+
+## Alternatives
+
+- **Importing `html` plugs the look in**, as `css` does the language: nothing in the program would say it, and a program could not choose.
+- **The browser's rules written in light, the one program that needs them:** `ui/style` can't say them. It lacks `word-spacing`, `user-select`, the system colours, `font-stretch` and the `font-variant` family. light takes them over once it can.
+- **The three sets in one:** a program with a look of its own could not leave out the controls or the screen's rules.
+
+## Consequences
+
+Each program says one line for its look, and one that wants none has none. A program that forgets it draws every element inline and shows what a page hides: the change that ends the fallback warns of it, and the programs that rely on the look have a test. Until then `kit.Base()` and `internal/agent` hold the same rules twice, kept the same by a test.

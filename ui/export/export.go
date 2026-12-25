@@ -18,12 +18,13 @@ import (
 	"github.com/lantervale/ember/color"
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/agent"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/agent"
 	"github.com/lantervale/ember/ui/internal/assets"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/internal/srcset"
@@ -97,7 +98,11 @@ func Write(w io.Writer, d *ui.Document, opts ...Option) error {
 		b.WriteString(classicScrollbars + stillViewport)
 	}
 	b.WriteString(ownLook)
-	b.WriteString("@layer ember-user-agent {\n" + states(inline(d, agentSheet(d), nil)) + "}\n")
+	look, err := agentSheet(d)
+	if err != nil {
+		return err
+	}
+	b.WriteString("@layer ember-user-agent {\n" + states(inline(d, look, nil)) + "}\n")
 	b.WriteString(truncateStart)
 	for _, s := range d.Sheets() {
 		b.WriteString(states(inline(d, css.SheetText(s), s.URL)))
@@ -114,7 +119,7 @@ func Write(w io.Writer, d *ui.Document, opts ...Option) error {
 	b.WriteString("</head>\n")
 	node(&b, &p, d, d.Body())
 	b.WriteString("\n</html>\n")
-	_, err := io.WriteString(w, b.String())
+	_, err = io.WriteString(w, b.String())
 	return err
 }
 
@@ -455,32 +460,76 @@ func marks(n *dom.Node, write func(name, value string)) {
 	}
 }
 
-// agentSheet is ui's user agent sheet for d as the page holds it, its own
-// pseudo-classes as the attributes export writes.
-func agentSheet(d *ui.Document) string {
-	look := lookText(agent.RootFamily(), agent.Default())
+// agentSheet is what stands under d's own sheets as the page holds it: the default
+// sets the program gave, or ui's look without them. Its own pseudo-classes are the
+// attributes export writes.
+func agentSheet(d *ui.Document) (string, error) {
+	look, err := defaultText(d)
+	if err != nil {
+		return "", fmt.Errorf("export: the default look: %w", err)
+	}
+
 	sheet := strings.ReplaceAll(look, ":"+nativeClass, ownLookOn) + listTypes
-	if d.BrowserSheets() {
-		sheet += lookText(agent.BrowserDefault())
-	} else {
+	if !d.BrowserSheets() {
 		sheet += generatedBoxes
 	}
 
-	return strings.ReplaceAll(sheet, ":"+listBoxClass, listBoxOn)
+	return strings.ReplaceAll(sheet, ":"+listBoxClass, listBoxOn), nil
 }
 
-// lookText is runs of the default look as CSS, in their order.
-func lookText(runs ...[]agent.Part) string {
+// defaultText is the default look d starts from, as CSS.
+func defaultText(d *ui.Document) (string, error) {
+	sets := d.DefaultSheets()
+	if len(sets) == 0 {
+		runs := slices.Concat(agent.RootFamily(), agent.Default())
+		if d.BrowserSheets() {
+			runs = append(runs, agent.BrowserDefault()...)
+		}
+
+		return lookText(runs)
+	}
+
+	runs := agent.Own()
+	for _, sheet := range sets {
+		runs = append(runs, runsOf(sheet)...)
+	}
+
+	return lookText(runs)
+}
+
+// runsOf are the rules of sheet in their order, those of one @media that follow each
+// other in one run.
+func runsOf(sheet *rules.Sheet) []rules.Run {
+	var runs []rules.Run
+	for _, r := range sheet.Rules {
+		var media *conditions.List
+		if len(r.Media) > 0 {
+			media = sheet.Media[r.Media[0]]
+		}
+
+		last := len(runs) - 1
+		if last < 0 || runs[last].Media != media {
+			runs = append(runs, rules.Run{Media: media})
+			last++
+		}
+		runs[last].Rules = append(runs[last].Rules, r.Rule)
+	}
+
+	return runs
+}
+
+// lookText is runs of rules as CSS, in their order.
+func lookText(runs []rules.Run) (string, error) {
 	var written strings.Builder
-	for _, part := range slices.Concat(runs...) {
-		text, err := css.RulesText(part.Media, part.Rules)
+	for _, run := range runs {
+		text, err := css.RulesText(run.Media, run.Rules)
 		if err != nil {
-			panic(fmt.Sprint("export: the default look: ", err))
+			return "", err
 		}
 		written.WriteString(text)
 	}
 
-	return written.String()
+	return written.String(), nil
 }
 
 // listBoxClass is the user agent's pseudo-class of a select shown as a

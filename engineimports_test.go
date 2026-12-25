@@ -31,6 +31,10 @@ const (
 	kitOldHome  = "ui/kit"
 	sharedNames = "internal/properties"
 	homesFile   = "tools/cssmap/homes.go"
+	// defaultRules are html's rules, written with ui/style as a program writes its own
+	// (decision 0305). They are in the engine's home for the tests inside ui, which html
+	// imports, and are no part of the engine.
+	defaultRules = "internal/agent"
 )
 
 // enginePackages are the packages that left ui/internal: those the language
@@ -211,6 +215,8 @@ func TestWhatTheEngineGuardRefuses(t *testing.T) {
 		{"the language", "internal/rules/a.go", "css", true},
 		{"html", "internal/rules/a.go", "html", true},
 		{"the kit", "internal/rules/a.go", "kit", true},
+		{"html's rules", "internal/rules/a.go", "internal/agent", true},
+		{"ui/style from html's rules", "internal/agent/a.go", "ui/style", false},
 		{"another engine package", "internal/rules/a.go", "internal/dom", false},
 		{"a package below", "internal/rules/a.go", "color", false},
 		{"ui from what stays in ui", "ui/internal/fonts/a.go", "ui/internal/box", false},
@@ -314,14 +320,15 @@ func TestWhatTheKitGuardRefuses(t *testing.T) {
 // importsAboveTheEngine are the packages a file of the engine imports and may
 // not.
 func importsAboveTheEngine(f sourceFile) []string {
-	if !strings.HasPrefix(f.path, engineHome) {
+	folder := path.Dir(f.path)
+	if !strings.HasPrefix(f.path, engineHome) || folder == defaultRules {
 		return nil
 	}
 
 	var above []string
 	for _, imported := range f.imports {
 		root, _, _ := strings.Cut(imported, "/")
-		if slices.Contains([]string{"ui", "css", "html", "kit"}, root) {
+		if slices.Contains([]string{"ui", "css", "html", "kit"}, root) || imported == defaultRules {
 			above = append(above, imported)
 		}
 	}

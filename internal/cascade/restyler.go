@@ -22,7 +22,7 @@ import (
 // @media rules are answered for a viewport of no size: a Document's are
 // answered for its own, through Transitions.
 func Compute(root *dom.Node, sheets []*rules.Sheet) []rules.Warning {
-	look := DefaultLookPlug(false, false)
+	look := DefaultLookPlug(LookAsked{})
 	all := append([]*rules.Sheet{look}, sheets...)
 	env := &measures{props: RegistrarPlug.Registry(all, nil, holdsFor(conditions.Media{}))}
 	m := &matcher{defaults: 1, off: mediaOff(all, conditions.Media{}), ranks: layerRanks(all), env: env}
