@@ -261,7 +261,7 @@ doc := ui.NewDocument(
 
 | | |
 |---|---|
-| `ui.FontFetcher` | `func(url, sheet string) ([]byte, error)`: the font's bytes for the address its `src` names, in full when the sheet says where it came from (`ui.From`); `sheet` is that address, what a request gives as its referrer |
+| `ui.FontFetcher` | `func(url, sheet string) (held []byte, fetch func() ([]byte, error))`: for the address its `src` names, in full when the sheet says where it came from (`ui.From`), the bytes the program holds in memory, which the layout that asked uses at once, or `nil` and the fetch that gets them, run off the frame. The fetcher itself is called on the frame and must not wait ([decision 0308](../99-decisions/0308-a-font-fetcher-hands-over-what-it-holds-or-its-fetch.md)). `sheet` is the sheet's address, what a request gives as its referrer |
 | `web.Fonts(base)` (package `ui/web`) | a fetcher over HTTP, as `web.Images`: a font over `web.MaxFontBytes` (16 MB) or slower than `web.Timeout` is an error |
 | `doc.FontsLoading()` | how many fonts are on their way |
 | `doc.FontsReady(families, weight, italic, text)`, `doc.LoadFonts(…)` | whether that text waits for no font, and the same after asking for those it needs: what a browser's `document.fonts.check` and `load` answer |

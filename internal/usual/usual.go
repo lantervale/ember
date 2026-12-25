@@ -23,3 +23,10 @@ func Document(opts ...ui.DocumentOption) *ui.Document {
 
 	return ui.NewDocument(all...)
 }
+
+// NoneHeld is a fetcher that holds no font and gets each with get.
+func NoneHeld(get func(url, sheet string) ([]byte, error)) ui.FontFetcher {
+	return func(url, sheet string) ([]byte, func() ([]byte, error)) {
+		return nil, func() ([]byte, error) { return get(url, sheet) }
+	}
+}

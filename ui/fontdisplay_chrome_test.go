@@ -112,7 +112,7 @@ func lateWidths(t *testing.T, sheet string) map[string]float32 {
 		}
 		return gates[ms]
 	}
-	d := usual.Document(ui.FetchFonts(func(address, _ string) ([]byte, error) {
+	d := usual.Document(ui.FetchFonts(usual.NoneHeld(func(address, _ string) ([]byte, error) {
 		u, err := url.Parse(address)
 		if err != nil {
 			return nil, err
@@ -125,7 +125,7 @@ func lateWidths(t *testing.T, sheet string) map[string]float32 {
 			return goregular.TTF, nil
 		}
 		return gobold.TTF, nil
-	}), css.CSS(sheet))
+	})), css.CSS(sheet))
 	for _, f := range lateFaces {
 		d.Body().Append(ui.Div(ui.Span(ui.ID(f.id()), ui.Text(lateText))))
 	}
