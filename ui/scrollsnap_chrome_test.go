@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -78,7 +79,7 @@ var snapSteps = []snapStep{
 // snaps them to.
 func TestScrollSnapLandsWhereChromes(t *testing.T) {
 	const scrollers = 8
-	d := ui.NewDocument(css.CSS(scrollSnapSheet))
+	d := usual.Document(css.CSS(scrollSnapSheet))
 	var boxes [][]*ui.Node
 	var outer []*ui.Node
 	for i := range scrollers {
@@ -182,7 +183,7 @@ i { display: block; width: 1px; height: 1px; }
 // brought to its start under a sticky header as a fragment brings them,
 // and answers which section it is snapped to at its first layout.
 func TestTheViewportSnapsAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.ScrollingViewport(), css.CSS(viewportSnapSheet))
+	d := usual.Document(ui.ScrollingViewport(), css.CSS(viewportSnapSheet))
 	var sections []*ui.Node
 	d.Body().Append(ui.Header())
 	for i := range 6 {

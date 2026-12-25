@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
@@ -35,7 +36,7 @@ func TestALogicalPropertyFollowsADirectionWrittenInGo(t *testing.T) {
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			paragraph := el(dom.P, "")
-			sheet, warns := SheetOf("go.css", style.Rule(selector.Tag("p"), style.Margin(style.Px(0)), test.flow, start))
+			sheet, warns := cascade.SheetOf("go.css", style.Rule(selector.Tag("p"), style.Margin(style.Px(0)), test.flow, start))
 			require.Empty(t, warns)
 			tr := NewTransitions()
 			tr.Compute(page(paragraph), []*Sheet{sheet})

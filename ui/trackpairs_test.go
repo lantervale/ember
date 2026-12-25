@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -20,7 +21,7 @@ func tracksAt(t *testing.T, from, to string, at float64) string {
 		"to { grid-template-columns: " + to + " } }\n" +
 		"div { animation: move 100s linear " + delay + "s }"
 	box := ui.Div()
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
@@ -56,7 +57,7 @@ func TestGridTracksAddUpTrackByTrack(t *testing.T) {
 		"to { grid-template-columns: 100px 1fr } }\n" +
 		"div { grid-template-columns: 50px 2fr; animation: more 100s linear -50s; animation-composition: add }"
 	box := ui.Div()
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 

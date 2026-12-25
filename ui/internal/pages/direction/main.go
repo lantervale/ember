@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -32,7 +33,7 @@ td { border: 1px solid #2b2722; padding: 2px 6px; }
 `
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"direction.css": {Data: []byte(sheet)}}, "direction.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"direction.css": {Data: []byte(sheet)}}, "direction.css"))
 	rtl := ui.Attr("dir", "rtl")
 	d.Body().Append(
 		ui.P(rtl, ui.Class("box"), ui.Text("Words of a paragraph from the right, "),

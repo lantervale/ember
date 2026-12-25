@@ -4,6 +4,7 @@ import (
 	"os"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -48,6 +49,11 @@ type notes struct {
 func newNotes(win *platform.Window) *notes {
 	n := &notes{window: win}
 	n.doc = ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
 		kit.Theme(),
 		css.CSS(page),
 	)

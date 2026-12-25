@@ -10,8 +10,8 @@ import (
 func TestBackfaceVisibilityComputesAndFlips(t *testing.T) {
 	for value, hidden := range map[string]bool{"visible": false, "hidden": true, "inherit": false} {
 		d := el(dom.Div, "d")
-		d.SetStyle("backface-visibility: " + value)
-		Compute(page(d), nil)
+		d.SetAttr("style", "backface-visibility: "+value)
+		Compute(page(d), nil, nil)
 
 		if got := styleOf(d).BackfaceHidden; got != hidden {
 			t.Errorf("%s: hidden %v, want %v", value, got, hidden)

@@ -15,6 +15,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -57,7 +58,7 @@ var snapAlignSteps = []snapStep{
 // and compares where both land: the first value aligns the area
 // vertically, the second horizontally, end against the padded end.
 func TestSnapAlignsLandWhereChromes(t *testing.T) {
-	d := ui.NewDocument(css.CSS(snapAlignSheet))
+	d := usual.Document(css.CSS(snapAlignSheet))
 	var outer []*ui.Node
 	var names []string
 	for _, kind := range snapAlignTypes {
@@ -156,7 +157,7 @@ func TestScatteredSnapsLandWhereChromes(t *testing.T) {
 	const containers, steps = 90, 8
 	r := rand.New(rand.NewPCG(1, 7))
 	aligns := []string{"start", "end", "center", "start end", "end start", "center start"}
-	d := ui.NewDocument(css.CSS(scatteredSnapSheet))
+	d := usual.Document(css.CSS(scatteredSnapSheet))
 	var outer []*ui.Node
 	var names []string
 	var scrolls [][]snapStep

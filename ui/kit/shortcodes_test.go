@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
@@ -22,7 +23,7 @@ import (
 // showWith is show for a Document of kit's theme and opts.
 func showWith(t *testing.T, opts []ui.DocumentOption, nodes ...*ui.Node) *shown {
 	t.Helper()
-	s := &shown{doc: ui.NewDocument(append([]ui.DocumentOption{kit.Theme()}, opts...)...)}
+	s := &shown{doc: usual.Document(append([]ui.DocumentOption{kit.Theme()}, opts...)...)}
 	s.doc.Body().Append(nodes...)
 	win := platform.NewWindow(platform.Size(400, 300))
 	win.Add(s.doc)

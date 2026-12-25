@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -26,7 +27,7 @@ func TestAShrinkToFitBoxHoldsABoxAsWideAsItsCalcSizeWidth(t *testing.T) {
 	}
 	for width, want := range cases {
 		t.Run(width, func(t *testing.T) {
-			doc := ui.NewDocument(ui.BrowserSheets(), css.CSS(`.shrink {
+			doc := usual.Document(ui.BrowserSheets(), css.CSS(`.shrink {
 	display: inline-block;
 }
 
@@ -55,7 +56,7 @@ td {
 			assert.InDelta(t, want, shrink.Box().W, 0.01, "the box around it")
 		})
 		t.Run(width+" of a block", func(t *testing.T) {
-			doc := ui.NewDocument(ui.BrowserSheets(), css.CSS(`.shrink {
+			doc := usual.Document(ui.BrowserSheets(), css.CSS(`.shrink {
 	display: inline-block;
 }
 

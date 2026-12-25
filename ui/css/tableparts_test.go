@@ -3,9 +3,10 @@ package css //nolint:testpackage // uses the package's unexported test helpers (
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/stretchr/testify/assert"
 )
 
 func TestTheDisplaysOfATablesPartsMakeAnyElementOne(t *testing.T) {
@@ -88,7 +89,10 @@ func TestEmptyCellsInheritsAndCollapseIsAVisibilityThatHides(t *testing.T) {
 	}
 	td = el(dom.Td, "td")
 	table = with(el(dom.Table, "table"), with(el(dom.Tbody, "b"), with(el(dom.Tr, "r"), td)))
-	Compute(page(table), []*Sheet{sheet(t, `#table { empty-cells: hide } #td { empty-cells: show; visibility: hidden }`)})
+	Compute(
+		page(table),
+		[]*Sheet{sheet(t, `#table { empty-cells: hide } #td { empty-cells: show; visibility: hidden }`)},
+	)
 	assert.False(t, styleOf(td).EmptyCellsHide)
 	assert.False(t, styleOf(td).Visible)
 	assert.False(t, styleOf(td).Collapse, "hidden is no collapse")

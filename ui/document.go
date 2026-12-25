@@ -25,6 +25,7 @@ import (
 	"github.com/lantervale/ember/ui/layout"
 	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // Document is one window's tree, from its html element down. Added to a
@@ -115,6 +116,9 @@ type Document struct {
 	// pageSheets are the sheets its @import rules name (FetchSheets).
 	pageSheets pageSheets
 	trans      *cascade.Transitions
+	// look are the sets Defaults gave; lookGiven is set by Defaults, of no set too.
+	look      []style.Stylesheet
+	lookGiven bool
 	// registered are the definitions RegisterProperty registered, the language's.
 	registered []any
 	emoji      *twod.EmojiSet
@@ -226,6 +230,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 	d.keepMeasuredText()
 	d.fonts.AddCaches(d.cacheList)
 	d.cacheList.Add(pageAtlases{d})
+	d.trans.StartFrom(ownBoxes())
 	d.trans.MeasureFonts(d.fontUnits)
 	d.trans.MeasureInk(d.fonts.Ink)
 	d.trans.ShowText(d.shown)
@@ -237,6 +242,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 		load()
 	}
 	d.loading = nil
+	d.checkLook()
 	d.trans.Tell(d.changes.restyled)
 
 	return d
@@ -307,10 +313,10 @@ func ScrollingViewport() DocumentOption {
 // ScrollingViewport reports whether the Document's viewport scrolls.
 func (d *Document) ScrollingViewport() bool { return d.scrollingViewport }
 
-// Stylesheet adds the CSS file name in fsys, after those added before.
+// sheetFile adds the CSS file name in fsys, after those added before.
 // Its @font-face files are read from fsys too. What it gets wrong is in
 // Warnings.
-func Stylesheet(fsys fs.FS, name string) DocumentOption {
+func sheetFile(fsys fs.FS, name string) DocumentOption {
 	return later(func(d *Document) {
 		data, err := fs.ReadFile(fsys, name)
 		if err != nil {
@@ -369,11 +375,11 @@ func Images(fsys fs.FS) DocumentOption {
 	return later(func(d *Document) { d.files = append(d.files, fsys) })
 }
 
-// CSS adds a stylesheet written in the code, as a <style> element does,
+// sheetText adds a stylesheet written in the code, as a <style> element does,
 // after the sheets before it. Its @font-face rules have no files to read:
 // they are fetched with FetchFonts, and warnings without it. A sheet
 // fetched from elsewhere says where with From.
-func CSS(text string, opts ...SheetOption) DocumentOption {
+func sheetText(text string, opts ...SheetOption) DocumentOption {
 	var src sheetSource
 	for _, o := range opts {
 		o(&src)

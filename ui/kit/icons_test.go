@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/stretchr/testify/assert"
@@ -31,7 +32,7 @@ func TestIconsLoadTheirNames(t *testing.T) {
 
 func TestAnIconDrawsInItsFontAtItsElementsSize(t *testing.T) {
 	set := testIcons(t)
-	d := ui.NewDocument(kit.Theme(), set.Sheet())
+	d := usual.Document(kit.Theme(), set.Sheet())
 	small := kit.NewIcon(set, "square")
 	big := kit.NewIcon(set, "square", css.Style("font-size: 30px"))
 	label := kit.Label("Save", kit.Icon(set, "triangle"))

@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 )
@@ -107,7 +108,7 @@ func TestASheetReadingHoverAboveIsFollowedFromTheFrameItComes(t *testing.T) {
 func TestAMediaRuleTurnsAHoverReadAboveOnAndOff(t *testing.T) {
 	item := ui.Span(ui.Class("item"))
 	menu := ui.Div(ui.Class("menu"), item)
-	d := ui.NewDocument(css.CSS(boxes + `@media (min-width: 500px) { .menu:hover .item { background-color: #f00; } }`))
+	d := usual.Document(css.CSS(boxes + `@media (min-width: 500px) { .menu:hover .item { background-color: #f00; } }`))
 	d.Body().Append(menu)
 	hover := func(on bool) {
 		for n := menu; n != nil; n = n.Parent() {

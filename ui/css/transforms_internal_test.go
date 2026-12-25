@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/values"
@@ -25,7 +26,7 @@ func TestATransformListIsReadThenResolvedOnTheElement(t *testing.T) {
 	assert.True(t, ok)
 	assert.Nil(t, none)
 
-	style := resolvedOn(t, Element{},
+	style := resolvedOn(t, cascade.Element{},
 		"font-size: 10px; transform: translate(1em, 10%) rotate(0.5turn) perspective(none) scaleZ(3)")
 	out := style.Transform
 	require.Len(t, out, 4)
@@ -49,24 +50,24 @@ func readTransformsOf(t *testing.T, text string) []values.TransformOp {
 func TestTheIndividualTransformsAreReadThenResolved(t *testing.T) {
 	_, ok := readTranslation(items(componentsOf("1em 2px 3px")))
 	require.True(t, ok)
-	got := resolvedOn(t, Element{}, "font-size: 10px; translate: 1em 2px 3px").Translate
+	got := resolvedOn(t, cascade.Element{}, "font-size: 10px; translate: 1em 2px 3px").Translate
 	assert.True(t, got.Set)
 	assert.InDelta(t, 10, got.X.Px, 1e-6)
 	assert.InDelta(t, 2, got.Y.Px, 1e-6)
 	assert.InDelta(t, 3, got.Z, 1e-6)
-	assert.Equal(t, computed.Translation{}, resolvedOn(t, Element{}, "translate: none").Translate)
+	assert.Equal(t, computed.Translation{}, resolvedOn(t, cascade.Element{}, "translate: none").Translate)
 
 	_, ok = readRotation(items(componentsOf("y 90deg")))
 	require.True(t, ok)
-	turned := resolvedOn(t, Element{}, "rotate: y 90deg").Rotate
+	turned := resolvedOn(t, cascade.Element{}, "rotate: y 90deg").Rotate
 	assert.Equal(t, computed.Rotation{Deg: 90, Axis: [3]float32{0, 1, 0}, Set: true}, turned)
-	assert.Equal(t, computed.Rotation{}, resolvedOn(t, Element{}, "rotate: none").Rotate)
+	assert.Equal(t, computed.Rotation{}, resolvedOn(t, cascade.Element{}, "rotate: none").Rotate)
 
 	_, ok = readScaling(items(componentsOf("2")))
 	require.True(t, ok)
-	both := resolvedOn(t, Element{}, "scale: 2").Scale
+	both := resolvedOn(t, cascade.Element{}, "scale: 2").Scale
 	assert.Equal(t, computed.Scaling{X: 2, Y: 2, Z: 1, Set: true}, both, "one number for both axes")
-	each := resolvedOn(t, Element{}, "scale: calc(1 + 1) 3 4").Scale
+	each := resolvedOn(t, cascade.Element{}, "scale: calc(1 + 1) 3 4").Scale
 	assert.Equal(t, computed.Scaling{X: 2, Y: 3, Z: 4, Set: true}, each)
 }
 
@@ -88,7 +89,7 @@ func TestPlacingTheTransformSetComputesAsReadingDoes(t *testing.T) {
 	decls := `font-size: 20px;
 transform: translate(1em, 10%) rotateX(90deg) scale(2) skew(45deg) matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1);
 translate: 1em 2px 3px; rotate: 1 0 0 45deg; scale: 2 3`
-	placed := resolvedOn(t, Element{}, decls)
+	placed := resolvedOn(t, cascade.Element{}, decls)
 
 	fresh := sheet(t, "p { "+decls+" }")
 	for i := range fresh.Rules[0].Declarations() {

@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -82,7 +83,7 @@ func TestTheNamingLonghandsAreStoredAndInheritedWhole(t *testing.T) {
 	} {
 		for value, want := range forms {
 			want.anchoring.Visibility = computed.AnchorsVisible
-			style := resolvedOn(t, Element{}, property+": "+value)
+			style := resolvedOn(t, cascade.Element{}, property+": "+value)
 
 			assert.Equal(t, want, keptOf(style), "%s: %s", property, value)
 			assert.Equal(t, want, keptOf(inheriting(t, style, property)), "%s: %s, inherited", property, value)

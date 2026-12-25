@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -28,7 +29,7 @@ func main() {
 	if z, err := strconv.ParseFloat(os.Getenv("EMBER_UI_ZOOM"), 64); err == nil && z > 0 {
 		zoom = z
 	}
-	d := ui.NewDocument(
+	d := usual.Document(
 		css.Stylesheet(fstest.MapFS{"glyphs.css": {Data: []byte(sheet)}}, "glyphs.css"),
 		ui.Zoom(float32(zoom)),
 	)

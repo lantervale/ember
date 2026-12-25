@@ -1,7 +1,7 @@
 // Package web gets a Document's pictures, fonts and imported sheets
 // over HTTP: a fetcher for ui.FetchImages, so a url() background or an
 // img's src can name a picture on the web, one for ui.FetchFonts, so an
-// @font-face can name a font there, and one for ui.FetchSheets, so an
+// @font-face can name a font there, and one for css.FetchSheets, so an
 // @import can name a sheet there. Importing it lets ui read JPEG, GIF, WebP, ICO,
 // CUR and BMP pictures beside PNG (an animated GIF or WebP plays, an ICO
 // shows its largest picture, as Chrome's do); an SVG is asked for too and handed
@@ -86,7 +86,7 @@ func Fonts(base string) ui.FontFetcher {
 // error.
 const MaxSheetBytes = 8 << 20
 
-// Sheets is a fetcher for ui.FetchSheets that gets the sheets of a
+// Sheets is a fetcher for css.FetchSheets that gets the sheets of a
 // page's @import rules with an HTTP GET, as Images gets its pictures:
 // an http or https address as it is, anything else as a reference from
 // base, the importing sheet's address as the referrer. The import of a

@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -31,7 +32,7 @@ p { margin: 0; width: 96px; background: #f1ece4; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Language("ja"), css.Stylesheet(fstest.MapFS{
+	d := usual.Document(ui.Language("ja"), css.Stylesheet(fstest.MapFS{
 		"page.css": {Data: []byte(sheet)},
 		"kana.ttf": {Data: kana},
 	}, "page.css"))

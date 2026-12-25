@@ -6,11 +6,12 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestTextPropertiesMatchChrome(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 .caps { font-variant: small-caps; }
 .mix { font-variant: slashed-zero all-petite-caps tabular-nums oldstyle-nums no-contextual common-ligatures; }
 .none { font-variant: none; }
@@ -41,7 +42,7 @@ func TestTextPropertiesMatchChrome(t *testing.T) {
 }
 
 func TestFeatureSettingsAndKerningMatchChrome(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 .on { font-feature-settings: "smcp", "liga" 0, "salt" 2, "kern" off, "tnum" on; font-kerning: none; }
 .back { font-feature-settings: normal; font-kerning: normal; }
 .font { font-feature-settings: "smcp"; font-kerning: none; font: 14px Go; }

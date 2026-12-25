@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/cull"
@@ -38,7 +39,7 @@ func longPage(tb testing.TB, sections int) (*ui.Document, *world.World, *platfor
 // longPageUnder is longPage under top, an element over its sections.
 func longPageUnder(tb testing.TB, sections int, top *ui.Node) (*ui.Document, *world.World, *platform.Window) {
 	tb.Helper()
-	doc := ui.NewDocument(ui.ScrollingViewport(), css.CSS(longSheet))
+	doc := usual.Document(ui.ScrollingViewport(), css.CSS(longSheet))
 	if top != nil {
 		doc.Body().Append(top)
 	}
@@ -155,7 +156,7 @@ func hoverPage(tb testing.TB, sections int, raised bool) (*world.World, *platfor
 	if raised {
 		sheet += ".section { position: relative; z-index: 0; }"
 	}
-	doc := ui.NewDocument(ui.ScrollingViewport(), css.CSS(sheet))
+	doc := usual.Document(ui.ScrollingViewport(), css.CSS(sheet))
 	var links [2]*ui.Node
 	for i := range sections {
 		section := ui.Div(ui.Class("section"), ui.H2(ui.Text(fmt.Sprintf("Section %d", i))), ui.Div(ui.Class("thumb")))

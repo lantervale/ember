@@ -5,13 +5,14 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestSeparatorsTakeEmberUIsSlots(t *testing.T) {
-	d := ui.NewDocument(kit.Theme())
+	d := usual.Document(kit.Theme())
 	menu := kit.Separator()
 	divider := kit.Separator(ui.Class("kit-divider"))
 	col := ui.Div(css.Style("width: 100px"), kit.Label("Open"), menu, kit.Label("Save"), divider)

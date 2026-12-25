@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/layout"
@@ -15,7 +16,7 @@ import (
 // frame does.
 func BenchmarkInlineText(b *testing.B) {
 	const words = "The quick brown fox jumps over the lazy dog, then naps in the warm afternoon sun."
-	d := ui.NewDocument()
+	d := usual.Document()
 	for range 50 {
 		d.Body().Append(ui.P(css.Style("width: 240px"), ui.Text(words+" "),
 			ui.Span(css.Style("font-weight: bold"), ui.Text("Bold part")), ui.Text(" "+words)))
@@ -33,7 +34,7 @@ func BenchmarkInlineText(b *testing.B) {
 // window's edge dragged does each frame: every line breaks and is written again.
 func BenchmarkAWidthResizeOfProse(b *testing.B) {
 	const words = "The quick brown fox jumps over the lazy dog, then naps in the warm afternoon sun."
-	d := ui.NewDocument()
+	d := usual.Document()
 	for range 50 {
 		d.Body().Append(ui.P(ui.Text(words+" "),
 			ui.Span(css.Style("font-weight: bold"), ui.Text("Bold part")), ui.Text(" "+words)))
@@ -54,7 +55,7 @@ func BenchmarkAWidthResizeOfProse(b *testing.B) {
 // preOfManySpannedLines is a Document of one preformatted text of six thousand lines, two
 // spans on each, as a source listing.
 func preOfManySpannedLines() *ui.Document {
-	d := ui.NewDocument()
+	d := usual.Document()
 	var lines []ui.Arg
 	for i := range 6000 {
 		lines = append(lines,

@@ -6,11 +6,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
 
-func animationPage(t *testing.T, css string) (*Transitions, *dom.Node, *dom.Node, []*Sheet) {
+func animationPage(t *testing.T, css string) (*cascade.Transitions, *dom.Node, *dom.Node, []*Sheet) {
 	t.Helper()
 	d := el(dom.Div, "d")
 	root := page(d)
@@ -428,10 +429,10 @@ div { animation: f 1s linear 0.5s 2 } .off { animation: none }`)
 	tr.Step(0.6)
 	tr.Step(1)
 	tr.Step(1)
-	want := []AnimationEvent{
-		{Node: d, Name: "f", Kind: AnimationStart, Elapsed: 0},
-		{Node: d, Name: "f", Kind: AnimationIteration, Elapsed: 1},
-		{Node: d, Name: "f", Kind: AnimationEnd, Elapsed: 2},
+	want := []cascade.AnimationEvent{
+		{Node: d, Name: "f", Kind: cascade.AnimationStart, Elapsed: 0},
+		{Node: d, Name: "f", Kind: cascade.AnimationIteration, Elapsed: 1},
+		{Node: d, Name: "f", Kind: cascade.AnimationEnd, Elapsed: 2},
 	}
 	if got := tr.Events(); !slices.Equal(got, want) {
 		t.Errorf("events\n got %+v\nwant %+v", got, want)
@@ -446,7 +447,7 @@ div { animation: f 1s linear 0.5s 2 } .off { animation: none }`)
 	tr.Step(0.6)
 	d.AddClass("off")
 	tr.Compute(root, sheets)
-	if got := tr.Events(); len(got) != 2 || got[1].Kind != AnimationCancel {
+	if got := tr.Events(); len(got) != 2 || got[1].Kind != cascade.AnimationCancel {
 		t.Errorf("start, then cancel: %+v", got)
 	}
 }

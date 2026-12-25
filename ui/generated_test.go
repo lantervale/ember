@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/align"
 )
@@ -32,7 +33,7 @@ div { width: 200px; position: relative; }
 `
 
 func generatedDoc() (*ui.Document, map[string]*ui.Node) {
-	d := ui.NewDocument(css.CSS(generatedSheet))
+	d := usual.Document(css.CSS(generatedSheet))
 	by := map[string]*ui.Node{}
 	for _, id := range []string{"block", "inline", "atom", "abs", "float", "flex", "grid", "none", "normal", "gone"} {
 		by[id] = ui.Div(ui.ID(id), ui.Span(ui.Text("text")))
@@ -174,7 +175,7 @@ func TestListsNumberThroughTheListItemCounter(t *testing.T) {
 	a, b, c := li(), li(ui.Attr("value", "9")), li(ui.ID("c"))
 	roman := li(ui.ID("roman"))
 	own := li(ui.ID("own"))
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 #roman { list-style-type: upper-roman; }
 #own::marker { content: "→ "; color: #f00; }
 #c::marker { font-size: 30px; }
@@ -206,7 +207,7 @@ func TestListsNumberThroughTheListItemCounter(t *testing.T) {
 func TestAQStandsBetweenTheQuotesOfItsDepth(t *testing.T) {
 	inner := ui.Q(ui.Text("in"))
 	outer := ui.Q(ui.Text("out "), inner)
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(ui.P(ui.Text("He said "), outer))
 	d.Layout(geom.V2(400, 300))
 	open, text, ok := ui.Generated(d, outer, false)
@@ -233,7 +234,7 @@ div::before { content: ""; display: block; width: 28px; height: 20px; padding: 2
 		{nil, geom.V2(28, 20)},
 		{[]ui.DocumentOption{ui.BrowserSheets()}, geom.V2(42, 26)},
 	} {
-		d := ui.NewDocument(append(c.opts, css.CSS(sheet))...)
+		d := usual.Document(append(c.opts, css.CSS(sheet))...)
 		div := ui.Div()
 		d.Body().Append(div)
 		d.Layout(geom.V2(300, 200))
@@ -245,7 +246,7 @@ div::before { content: ""; display: block; width: 28px; height: 20px; padding: 2
 
 func TestGeneratedTextFollowsItsAttributeAndIsNotTranslated(t *testing.T) {
 	tr := newFrench(saveWords())
-	d := ui.NewDocument(ui.WithTranslator(tr),
+	d := usual.Document(ui.WithTranslator(tr),
 		css.CSS(`p::before { content: "Save"; } p::after { content: attr(data-n); }`))
 	p := ui.P(ui.Attr("data-n", "1"), ui.Text("Save"))
 	d.Body().Append(p)

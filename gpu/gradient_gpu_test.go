@@ -9,11 +9,11 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/internal/wgpu"
 	"github.com/lantervale/ember/internal/wm"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
 )
 
@@ -27,7 +27,7 @@ func gradientPage(t *testing.T, background string) *image.RGBA {
 	}
 	w := world.New().AddPlugins(wm.Plugin{}, twod.Plugin{})
 	win := platform.NewWindow(platform.Size(200, 100), platform.Background(color.Black))
-	doc := ui.NewDocument(css.CSS(
+	doc := usual.Document(css.CSS(
 		`html { background: #000; } body { margin: 0; width: 200px; height: 100px; background: ` + background + `; }`,
 	))
 	win.Add(doc)

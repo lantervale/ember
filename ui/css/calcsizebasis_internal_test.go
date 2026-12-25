@@ -5,13 +5,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
 func calcSizeOf(t *testing.T, value string) computed.Length {
 	t.Helper()
 
-	return resolvedOn(t, Element{}, "height: "+value).Size.Height
+	return resolvedOn(t, cascade.Element{}, "height: "+value).Size.Height
 }
 
 func TestACalcSizeKeepsItsBasis(t *testing.T) {

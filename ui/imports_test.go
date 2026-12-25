@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -63,7 +64,7 @@ func TestADocumentFollowsItsSheetsImports(t *testing.T) {
 		"https://site.test/css/parts/b.css": `.box { width: 50px; } #box { height: 20px; }`,
 	}}
 	box := ui.Div(ui.ID("box"), ui.Class("box"))
-	d := ui.NewDocument(css.FetchSheets(srv.fetch),
+	d := usual.Document(css.FetchSheets(srv.fetch),
 		css.CSS(`@import url(css/a.css); .box { width: 300px; }`, ui.From("https://site.test/index.css")))
 	d.Body().Append(box)
 	size := geom.V2(800, 600)
@@ -81,7 +82,7 @@ func TestADocumentFollowsItsSheetsImports(t *testing.T) {
 func TestAnImportsMediaFollowsTheViewport(t *testing.T) {
 	srv := &server{sheets: map[string]string{"https://site.test/wide.css": `.box { width: 400px; }`}}
 	box := ui.Div(ui.Class("box"))
-	d := ui.NewDocument(css.FetchSheets(srv.fetch), ui.BrowserSheets(), css.CSS(
+	d := usual.Document(css.FetchSheets(srv.fetch), ui.BrowserSheets(), css.CSS(
 		`@layer base; @import url(wide.css) layer(wide) (min-width: 700px); @layer base { .box { width: 9px; } }`,
 		ui.From("https://site.test/")))
 	d.Body().Append(box)
@@ -97,7 +98,7 @@ func TestASheetImportedTwiceIsFetchedOnceAndStandsInBothPlaces(t *testing.T) {
 		"https://site.test/b.css": `.box { width: 200px; }`,
 	}}
 	box := ui.Div(ui.Class("box"))
-	d := ui.NewDocument(css.FetchSheets(srv.fetch),
+	d := usual.Document(css.FetchSheets(srv.fetch),
 		css.CSS(`@import url(a.css); @import url(b.css); @import url(a.css);`, ui.From("https://site.test/")))
 	d.Body().Append(box)
 	assert.InDelta(t, 100, settled(t, d, box, geom.V2(800, 600)), 0.01)
@@ -110,7 +111,7 @@ func TestACycleOfImportsIsStopped(t *testing.T) {
 		"https://site.test/b.css": `@import url(a.css); @import url(index.css); .box { width: 200px; height: 5px; }`,
 	}}
 	box := ui.Div(ui.Class("box"))
-	d := ui.NewDocument(css.FetchSheets(srv.fetch),
+	d := usual.Document(css.FetchSheets(srv.fetch),
 		css.CSS(`@import url(a.css);`, ui.From("https://site.test/index.css")))
 	d.Body().Append(box)
 	assert.InDelta(t, 100, settled(t, d, box, geom.V2(800, 600)), 0.01)
@@ -125,7 +126,7 @@ func TestACycleOfImportsIsStopped(t *testing.T) {
 func TestAnImportThatFailsIsAWarningAndTheRestShows(t *testing.T) {
 	srv := &server{sheets: map[string]string{"https://site.test/b.css": `.box { width: 200px; }`}}
 	box := ui.Div(ui.Class("box"))
-	d := ui.NewDocument(css.FetchSheets(srv.fetch),
+	d := usual.Document(css.FetchSheets(srv.fetch),
 		css.CSS(`@import url(gone.css); @import url(b.css);`, ui.From("https://site.test/")))
 	d.Body().Append(box)
 	assert.InDelta(t, 200, settled(t, d, box, geom.V2(800, 600)), 0.01)
@@ -137,7 +138,7 @@ func TestAnImportedSheetsWarningsAndFontsAreTheDocuments(t *testing.T) {
 	srv := &server{sheets: map[string]string{"https://site.test/a.css": `.box { colour: red; }
 @font-face { font-family: Gone; src: url(gone.woff2); }`}}
 	box := ui.Div(ui.Class("box"))
-	d := ui.NewDocument(css.FetchSheets(srv.fetch), css.CSS(`@import url(a.css);`, ui.From("https://site.test/")))
+	d := usual.Document(css.FetchSheets(srv.fetch), css.CSS(`@import url(a.css);`, ui.From("https://site.test/")))
 	d.Body().Append(box)
 	settled(t, d, box, geom.V2(800, 600))
 	require.Len(t, d.Warnings(), 2)
@@ -147,13 +148,13 @@ func TestAnImportedSheetsWarningsAndFontsAreTheDocuments(t *testing.T) {
 
 func TestWithoutAFetcherAnImportIsAWarning(t *testing.T) {
 	box := ui.Div(ui.Class("box"))
-	d := ui.NewDocument(css.CSS(`@import url(a.css); .box { width: 100px; }`))
+	d := usual.Document(css.CSS(`@import url(a.css); .box { width: 100px; }`))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 	assert.InDelta(t, 100, box.Box().W, 0.01)
 	assert.Zero(t, d.SheetsLoading())
 	require.Len(t, d.Warnings(), 1)
-	assert.EqualError(t, d.Warnings()[0], `ui: @import a.css is not followed; fetch it with FetchSheets`)
+	assert.EqualError(t, d.Warnings()[0], `ui: @import a.css is not followed; fetch it with css.FetchSheets`)
 }
 
 func TestAnImportedSheetIsDecodedAsCSSSyntaxSays(t *testing.T) {
@@ -165,7 +166,7 @@ func TestAnImportedSheetIsDecodedAsCSSSyntaxSays(t *testing.T) {
 	}}
 	cafe, the, peace, bom := ui.Div(ui.Class("café")), ui.Div(ui.Class("thé")), ui.Div(ui.Class("平和")),
 		ui.Div(ui.Class("café-bom"))
-	d := ui.NewDocument(css.FetchSheets(srv.fetch),
+	d := usual.Document(css.FetchSheets(srv.fetch),
 		css.CSS(`@import "latin.css"; @import "own.css"; @import "marked.css";`,
 			ui.From("https://site.test/page.html"), ui.Encoding("iso-8859-1")))
 	d.Body().Append(cafe, the, peace, bom)
@@ -182,7 +183,7 @@ func TestAnImportedSheetIsDecodedAsCSSSyntaxSays(t *testing.T) {
 func TestAStylesheetIsDecodedAsCSSSyntaxSays(t *testing.T) {
 	files := fstest.MapFS{"ui/screen.css": {Data: []byte("\xef\xbb\xbf.box { width: 50px; }")}}
 	box := ui.Div(ui.Class("box"))
-	d := ui.NewDocument(css.Stylesheet(files, "ui/screen.css"))
+	d := usual.Document(css.Stylesheet(files, "ui/screen.css"))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 	assert.InDelta(t, 50, box.Box().W, 0.01, "its byte order mark is no part of its first rule")
@@ -195,7 +196,7 @@ func TestAStylesheetImportsFromItsFileSystem(t *testing.T) {
 		"ui/theme.css":     {Data: []byte(`.box { width: 60px; height: 60px; }`)},
 	}
 	box := ui.Div(ui.Class("box"))
-	d := ui.NewDocument(css.Stylesheet(files, "ui/screen.css"))
+	d := usual.Document(css.Stylesheet(files, "ui/screen.css"))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 	assert.InDelta(t, 120, box.Box().W, 0.01, "read at once, beside the sheet that imports")
@@ -219,7 +220,7 @@ func TestASheetAddedWhileTheDocumentShowsFollowsItsImports(t *testing.T) {
 func TestAnImportedRuleIsMatchedInTheSheetItCameFrom(t *testing.T) {
 	srv := &server{sheets: map[string]string{"https://site.test/a.css": "\n.box { width: 70px; }"}}
 	box := ui.Div(ui.Class("box"))
-	d := ui.NewDocument(css.FetchSheets(srv.fetch), ui.BrowserSheets(),
+	d := usual.Document(css.FetchSheets(srv.fetch), ui.BrowserSheets(),
 		css.CSS(`@import url(a.css) layer(theme) (min-width: 10px);`, ui.From("https://site.test/")))
 	d.Body().Append(box)
 	settled(t, d, box, geom.V2(800, 600))

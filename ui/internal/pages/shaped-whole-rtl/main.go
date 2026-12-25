@@ -13,6 +13,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -58,7 +59,7 @@ func parts(args []ui.Arg, line string) []ui.Arg {
 }
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{
+	d := usual.Document(css.Stylesheet(fstest.MapFS{
 		"page.css":     {Data: []byte(sheet)},
 		"arabic.ttf":   {Data: arabic},
 		"hebrew.ttf":   {Data: hebrew},

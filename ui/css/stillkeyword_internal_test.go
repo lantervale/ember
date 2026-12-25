@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -48,7 +49,7 @@ func TestEveryWayTextRunsIsStoredAndInherited(t *testing.T) {
 	} {
 		assert.NotNil(t, languageProps[property].read, "%s is read once, at parse", property)
 		for text, want := range words {
-			style := resolvedOn(t, Element{}, property+": "+text)
+			style := resolvedOn(t, cascade.Element{}, property+": "+text)
 
 			assert.Equal(t, want, waysOf(style), "%s: %s", property, text)
 			assert.Equal(t, want, waysOf(inheriting(t, style, property)), "%s: %s, inherited", property, text)

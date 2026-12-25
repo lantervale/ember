@@ -23,7 +23,7 @@ func TestMaskBorderIsWrittenAsItComputes(t *testing.T) {
 		{"mask-border-mode", "luminance", "luminance", maskBorderModeText},
 	} {
 		d := el(dom.Div, "d")
-		d.SetStyle("font-size: 10px; " + tc.property + ": " + tc.in)
+		d.SetAttr("style", "font-size: 10px; "+tc.property+": "+tc.in)
 		if warns := Compute(page(d), nil); len(warns) > 0 {
 			t.Fatalf("%s: %s: %s", tc.property, tc.in, warnings(warns))
 		}

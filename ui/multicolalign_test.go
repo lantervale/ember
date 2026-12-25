@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -18,7 +19,7 @@ func columnsTop(t *testing.T, alignContent string) float32 {
 	first := ui.Div(css.Style("height: 10px"))
 	container := ui.Div(css.Style("width: 400px; height: 90px; columns: 2; align-content: "+alignContent),
 		first, ui.Div(css.Style("height: 10px")))
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(container)
 	d.Layout(geom.V2(800, 600))
 

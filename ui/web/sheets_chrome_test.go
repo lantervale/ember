@@ -17,6 +17,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/web"
@@ -123,7 +124,7 @@ func TestImportsCascadeAsChromes(t *testing.T) {
 			require.Less(t, try, 4, "%v: Chrome never had every sheet, the last time not %v", size, missing)
 		}
 
-		d := ui.NewDocument(ui.BrowserSheets(), css.FetchSheets(web.Sheets(srv.URL+"/")),
+		d := usual.Document(ui.BrowserSheets(), css.FetchSheets(web.Sheets(srv.URL+"/")),
 			css.CSS(sheet, ui.From(srv.URL+"/index.html")))
 		var els []*ui.Node
 		for _, id := range ids {

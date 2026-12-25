@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -28,7 +29,7 @@ func TestItemsPastASubgridAreClampedBeforeTheyArePlaced(t *testing.T) {
 	grid-column: 1 / span 4;
 	grid-auto-rows: 8px;
 }`)
-	doc := ui.NewDocument(sheet)
+	doc := usual.Document(sheet)
 	last := ui.Div(css.Style("grid-column: 4"))
 	past := ui.Div(css.Style("grid-column: 5"))
 	further := ui.Div(css.Style("grid-column: 6"))

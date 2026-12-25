@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/sheettest"
@@ -41,7 +42,7 @@ func TestARuleWrittenInGoHasItsText(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, text, written)
 
-			typed, warns := css.SheetOf("item", rule)
+			typed, warns := cascade.SheetOf("item", rule)
 			require.Empty(t, warns)
 			parsed, warns := css.Parse("item.css", written)
 			require.Empty(t, warns)
@@ -58,7 +59,7 @@ func TestAValueWithoutATextIsAnErrorNamingItsProperty(t *testing.T) {
 	_, err := css.RuleText(rule)
 	require.ErrorContains(t, err, "width")
 
-	typed, _ := css.SheetOf("item", rule)
+	typed, _ := cascade.SheetOf("item", rule)
 	assert.Contains(t, css.SheetText(typed), "/* css: the value of width has no text */")
 }
 

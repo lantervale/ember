@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/stretchr/testify/assert"
@@ -29,7 +30,7 @@ func shownHint(t *testing.T, hint *ui.Node) string {
 }
 
 func hintDoc(hint ...*ui.Node) *ui.Document {
-	d := ui.NewDocument(kit.Theme())
+	d := usual.Document(kit.Theme())
 	d.Body().Append(hint...)
 	d.Layout(geom.V2(400, 300))
 	return d

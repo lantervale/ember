@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -104,7 +105,7 @@ func TestAPressOnAFirstLetterIsChromes(t *testing.T) {
 // ones and dashes, with the spaces between that separate no words, as
 // Chrome lays them out (css-pseudo's first-letter-punctuation-and-space).
 func TestAFirstLetterTakesThePunctuationAndSpacesChromeTakes(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 body { margin: 8px; font-size: 16px; }
 p { margin: 0 0 4px; float: left; clear: left; }
 p::first-letter { font-size: 40px; color: #a00; }

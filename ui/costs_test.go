@@ -15,6 +15,7 @@ import (
 	"github.com/lantervale/ember"
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -23,7 +24,7 @@ import (
 // costedPage is a Document of a few hundred styled lines in a window.
 func costedPage() (*world.World, *ui.Document) {
 	win := platform.NewWindow(platform.Size(400, 300))
-	doc := ui.NewDocument()
+	doc := usual.Document()
 	for i := range 300 {
 		line := ui.P(embercss.Style("color: rgb(10, 20, 30); padding: 2px"), ui.Text(fmt.Sprint("line ", i)))
 		doc.Body().Append(line)
@@ -75,7 +76,7 @@ func TestAFrameCountsThePicturesThatArrivedInIt(t *testing.T) {
 	var file bytes.Buffer
 	require.NoError(t, png.Encode(&file, image.NewNRGBA(image.Rect(0, 0, 4, 4))))
 	win := platform.NewWindow(platform.Size(400, 300))
-	doc := ui.NewDocument(ui.FetchImages(func(string) ([]byte, error) { return file.Bytes(), nil }))
+	doc := usual.Document(ui.FetchImages(func(string) ([]byte, error) { return file.Bytes(), nil }))
 	doc.Body().Append(ui.Img(ui.Attr("src", "dot.png")))
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
@@ -96,7 +97,7 @@ func TestAPictureDecodedOnTheFrameCountsItsTime(t *testing.T) {
 	require.NoError(t, png.Encode(&file, image.NewNRGBA(image.Rect(0, 0, 256, 256))))
 	address := "data:image/png;base64," + base64.StdEncoding.EncodeToString(file.Bytes())
 	win := platform.NewWindow(platform.Size(400, 300))
-	doc := ui.NewDocument()
+	doc := usual.Document()
 	doc.Body().Append(ui.Img(ui.Attr("src", address)))
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
@@ -143,7 +144,7 @@ func TestAFramesRunsTellWhenEachPartRanAndForHowLong(t *testing.T) {
 // card in a stacking context of its own.
 func profiledPage() (*world.World, *ui.Document) {
 	win := platform.NewWindow(platform.Size(400, 300))
-	doc := ui.NewDocument()
+	doc := usual.Document()
 	hero := ui.Section(ui.ID("hero"))
 	for i := range 5 {
 		hero.Append(ui.P(ui.Text(fmt.Sprint("line ", i))))

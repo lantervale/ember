@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/values"
@@ -41,13 +42,13 @@ func TestContentShowsTheElementsAttribute(t *testing.T) {
 	node := dom.NewElement(dom.Div)
 	node.SetAttr("data-x", "seen")
 
-	shown := resolvedOn(t, Element{Node: node}, `content: "a" "b"`)
+	shown := resolvedOn(t, cascade.Element{Node: node}, `content: "a" "b"`)
 	assert.Equal(t, computed.Content{
 		Kind:  computed.ContentItems,
 		Items: []computed.ContentItem{{Kind: computed.ContentString, Text: "ab"}},
 	}, shown.Content, "texts that follow one another are one")
 
-	asking := resolvedOn(t, Element{Node: node}, `content: "a" attr(data-x) "b"`)
+	asking := resolvedOn(t, cascade.Element{Node: node}, `content: "a" attr(data-x) "b"`)
 	assert.Equal(t, computed.Content{
 		Kind:  computed.ContentItems,
 		Items: []computed.ContentItem{{Kind: computed.ContentString, Text: "aseenb"}},
@@ -66,14 +67,14 @@ func TestACounterCountsWhatItsPropertyAddsUntilItIsGivenANumber(t *testing.T) {
 	assert.Equal(t, values.Counter{Name: "d", Value: -2}, counters[1])
 	assert.NotNil(t, counters[2].Maths, "a math function waits for the element")
 
-	style := resolvedOn(t, Element{}, "font-size: 5px; counter-increment: c d -2 e calc(1em / 2px)")
+	style := resolvedOn(t, cascade.Element{}, "font-size: 5px; counter-increment: c d -2 e calc(1em / 2px)")
 	assert.Equal(t, []computed.Counter{
 		{Name: "c", Value: 1},
 		{Name: "d", Value: -2},
 		{Name: "e", Value: 3},
 	}, style.CounterIncrement, "rounded to the nearest integer, halves up")
 
-	assert.Nil(t, resolvedOn(t, Element{}, "counter-increment: none").CounterIncrement)
+	assert.Nil(t, resolvedOn(t, cascade.Element{}, "counter-increment: none").CounterIncrement)
 }
 
 func TestAListStyleIsAShapeAStringOrACounterStyle(t *testing.T) {
@@ -146,7 +147,7 @@ func TestTheContentLonghandsAreStoredAndInheritedWhole(t *testing.T) {
 	} {
 		require.NotNil(t, languageProps[property].read, "%s is read once, at parse", property)
 		for value, want := range forms {
-			style := resolvedOn(t, Element{}, property+": "+value)
+			style := resolvedOn(t, cascade.Element{}, property+": "+value)
 
 			assert.Equal(t, want, keptOf(style), "%s: %s", property, value)
 			assert.Equal(t, want, keptOf(inheriting(t, style, property)), "%s: %s, inherited", property, value)
