@@ -27,7 +27,7 @@ Rulings of 23 December (ember#867), the names kept as they are:
 
 | Package | What it is |
 |---|---|
-| `ui` | the elements, the Document, events and behaviours; the element constructors such as `ui.Div` and `ui.Button`; `ui.Defaults`, and, for a Document given no set, the default look of the elements. It takes no CSS text and imports nothing of the language |
+| `ui` | the elements, the Document, events and behaviours; the element constructors such as `ui.Div` and `ui.Button`; `ui.Defaults`, by which a program gives its Documents their look. It takes no CSS text and imports nothing of the language |
 | `css` | the stylesheet language under its own name, and every API that takes or gives CSS text: `css.Style`, `css.CSS`, `css.Stylesheet`, `css.AddSheet`, `css.MatchedRules`; it imports `ui` and `ui/css`, and reaches a Document by the door of `internal/documents` |
 | `ui/css` | the CSS language: tokens, parser, readers and the text of values; it imports the style engine; `ui` does not import it, and `ember/css` does |
 | `ember/internal` | what the engine and `css` share, no program being able to import it: the DOM (`dom`), the computed style (`computed`), the selectors and their matching (`selectors`), the maths of a value (`values`), the declaration, the style rule and its scope (`rules`), the conditions of `@media` and `@container` (`conditions`), counter styles (`counterstyles`), font faces (`fontfaces`), `outline`, `orient`, `properties` (the property tables, shorthands and logical sides, which the engine and the language both read), `styletext`, where the language plugs in its reading of the CSS text HTML holds, and `cascade`, the style engine and the animation engine: the cascade, transitions, animations and the restyle |
