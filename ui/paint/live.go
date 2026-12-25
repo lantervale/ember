@@ -64,6 +64,8 @@ type LiveSet struct {
 	// holds of it.
 	free []int
 	used int
+	// kidGaps is gapsOf's scratch.
+	kidGaps []twod.Gap
 	// frame is what the paint took of its Frame, for a stacking context
 	// drawn again in its gap.
 	frame liveFrame
@@ -207,10 +209,15 @@ func (l *LiveSet) Gaps() []twod.Gap {
 func (l *LiveSet) reset() {
 	l.transformed, l.fractionalText, l.placed, l.composed = false, false, false, false
 	clear(l.byBox)
-	clear(l.nodes)
-	l.nodes = append(l.nodes[:0], chunk{chunk: true})
-	l.free = l.free[:0]
+	// each slot keeps its recording's room from one paint to the next, as
+	// it does across rebuilds: a page painted whole again records its
+	// chunks in place, under new versions, and allocates nothing for them
+	for i := range l.nodes {
+		l.nodes[i] = chunk{rec: l.nodes[i].rec, kids: l.nodes[i].kids[:0]}
+	}
+	l.nodes, l.free = l.nodes[:0], l.free[:0]
 	l.open = append(l.open[:0], 0)
+	l.add(chunk{chunk: true})
 	l.leaf = -1
 	l.gapless, l.pictured, l.used = false, false, 0
 	clear(l.lists)
@@ -221,29 +228,38 @@ func (l *LiveSet) reset() {
 // add puts k in the tree under the innermost open context, in a slot let
 // go or appended, and gives its index.
 func (l *LiveSet) add(k chunk) int {
-	parent := l.open[len(l.open)-1]
-	k.parent = parent
 	i := len(l.nodes)
-	if n := len(l.free); n > 0 {
+	switch n := len(l.free); {
+	case n > 0:
 		i = l.free[n-1]
 		l.free = l.free[:n-1]
-		k.rec = l.nodes[i].rec
-		l.nodes[i] = k
-	} else {
-		l.nodes = append(l.nodes, k)
+	case i < cap(l.nodes):
+		// a slot of an earlier paint, its recording's room still held
+		l.nodes = l.nodes[:i+1]
+	default:
+		l.nodes = append(l.nodes, chunk{})
 	}
-	l.nodes[parent].kids = append(l.nodes[parent].kids, i)
+	k.rec = l.nodes[i].rec
+	if k.kids == nil {
+		k.kids = l.nodes[i].kids[:0]
+	}
+	l.nodes[i] = k
+	if i > 0 {
+		parent := l.open[len(l.open)-1]
+		l.nodes[i].parent = parent
+		l.nodes[parent].kids = append(l.nodes[parent].kids, i)
+	}
 
 	return i
 }
 
 // release lets the slot of node i and of its kids go, each keeping its
-// recording's room for add to fill.
+// recording's and its kids' room for add to fill.
 func (l *LiveSet) release(i int) {
 	for _, kid := range l.nodes[i].kids {
 		l.release(kid)
 	}
-	l.nodes[i] = chunk{rec: l.nodes[i].rec}
+	l.nodes[i] = chunk{rec: l.nodes[i].rec, kids: l.nodes[i].kids[:0]}
 	l.free = append(l.free, i)
 }
 
@@ -375,7 +391,8 @@ func (p *painter) endStackGap(at stackAt) {
 		for _, kid := range k.kids {
 			l.nodes[kid].parent = k.parent
 		}
-		k.kids = nil
+		// the kids are the parent's now: the slot keeps the room alone
+		k.kids = k.kids[:0]
 		l.release(at.at)
 		return
 	}
@@ -523,14 +540,15 @@ func (l *LiveSet) Keep(c *twod.Canvas) {
 	}
 }
 
-// gapsOf is where k's kids lie in its drawing.
+// gapsOf is where k's kids lie in its drawing, in a scratch slice read
+// before the next call.
 func (l *LiveSet) gapsOf(k *chunk) []twod.Gap {
-	gaps := make([]twod.Gap, 0, len(k.kids))
+	l.kidGaps = l.kidGaps[:0]
 	for _, i := range k.kids {
 		kid := &l.nodes[i]
-		gaps = append(gaps, twod.Gap{From: kid.from, To: kid.to})
+		l.kidGaps = append(l.kidGaps, twod.Gap{From: kid.from, To: kid.to})
 	}
-	return gaps
+	return l.kidGaps
 }
 
 // PlacesAll reports whether each of boxes is a chunk kept by reference,
