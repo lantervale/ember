@@ -116,7 +116,7 @@ type inlineContent struct {
 	height float32
 	// space is the advance of a space in the owner's font.
 	space float32
-	// lineBoxes are the tops and bottoms of the lines last written.
+	// lineBoxes are the tops and bottoms of the lines last placed or written.
 	lineBoxes []span
 	// tabbed marks content holding a ruby column whose base holds a tab,
 	// which leadColumns lays out again at its line's lead.
@@ -2101,8 +2101,9 @@ func (c *inlineContent) indent(width float32) float32 {
 }
 
 func (c *inlineContent) wrapsAt(i int) bool {
-	if c.pieces[i].run < 0 {
-		// the edges of the elements of lines holding no text
+	if p := c.pieces[i]; p.run < 0 || p.kind == marker {
+		// the edges of the elements of lines holding no text, and the
+		// marker, which is in no run: an item of a marker alone has none
 		return wraps(c.owner.st.WhiteSpace)
 	}
 	r := c.runs[c.pieces[i].run]
@@ -3670,6 +3671,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 	gathers := len(c.oofs) > 0
 	if gathers {
 		c.parts.reset(len(c.spans))
+		c.lineBoxes = c.lineBoxes[:0]
 	}
 	for li, l := range ls {
 		lh, lb := t.lineBox(c, l)
@@ -3681,6 +3683,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		if gathers {
 			c.parts.newLine()
 			t.spanRects(c, l, shown, order, start, perGap, y, lb, false)
+			c.lineBoxes = append(c.lineBoxes, span{y, y + lh})
 		}
 		at := c.penOn(l, start)
 		for _, p := range shown {
@@ -3786,7 +3789,9 @@ func (c *inlineContent) containingSpan(o *inlineOOF, cb size) {
 		if len(frags) == 0 {
 			return
 		}
-		first, last := frags[0].r, frags[len(frags)-1].r
+		mode := frameOf(c.owner)
+		first := c.acrossLine(frags[0].r, mode)
+		last := c.acrossLine(frags[len(frags)-1].r, mode)
 		x0 := first.X + sp.border.l
 		x1 := last.X + last.W - sp.border.r
 		y0 := first.Y + sp.border.t

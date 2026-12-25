@@ -32,7 +32,9 @@ const (
 	maxRampWidth       = 8192
 )
 
-// rampRows are a ramp's rows: its colours, then its hard stops.
+// rampRows are the rows of a ramp with hard stops: its colours, then
+// where they stand; a ramp without is its colours alone, read once a
+// pixel.
 const rampRows = 2
 
 // placed is a stop placed on the gradient line: at from its start, its
@@ -190,7 +192,7 @@ func (c *rampCache) ramp(stops []placed, length float32, width int) *twod.Textur
 
 	tex := drawRamp(stops, length, width)
 	c.entries[key] = tex
-	c.bytes += rampBytes(width)
+	c.bytes += rampBytes(tex)
 
 	return tex
 }
@@ -227,10 +229,12 @@ func (c *rampCache) Empty() {
 	c.hits, c.misses, c.drops = 0, 0, 0
 }
 
-// rampBytes is what a ramp's picture holds: rampRows rows of width
-// texels, four bytes each.
-func rampBytes(width int) int {
-	return width * rampRows * 4
+// rampBytes is what a ramp's picture holds: its rows of texels, four
+// bytes each.
+func rampBytes(tex *twod.Texture) int {
+	b := tex.Image.Bounds()
+
+	return b.Dx() * b.Dy() * 4
 }
 
 // drawRamp is the ramp's picture: texel i of its first row the colour at
@@ -243,25 +247,33 @@ func drawRamp(stops []placed, length float32, width int) *twod.Texture {
 		onTexels[i] = placed{at: at, rgba: s.rgba}
 	}
 
-	img := image.NewRGBA(image.Rect(0, 0, width, rampRows))
+	rows := 1
+	hard := hardStops(onTexels, width)
+	if len(hard) > 0 {
+		rows = rampRows
+	}
+	img := image.NewRGBA(image.Rect(0, 0, width, rows))
 	for i := range width {
 		c := colourAt(onTexels, float32(i))
 		for k, v := range c {
 			img.Pix[i*4+k] = uint8(math.Round(float64(min(max(v, 0), 1)) * 255))
 		}
 	}
-	markHardStops(img, onTexels)
+	for texel, mark := range hard {
+		img.SetRGBA(texel, 1, mark)
+	}
 
 	return twod.NewTexture(img, twod.Encoded())
 }
 
-// markHardStops writes where the colour of stops, placed in texels, turns
-// at once: in the second row of img, the texel before a hard stop is
-// opaque, its red and green the high and the low byte of how far the stop
-// is toward the next one. Of two between the same texels, less than half
-// a pixel apart, the last counts.
-func markHardStops(img *image.RGBA, stops []placed) {
-	last := img.Rect.Dx() - 1
+// hardStops is where the colour of stops, placed in texels on a ramp
+// width wide, turns at once: by the texel before each hard stop, a mark
+// for the ramp's second row, opaque, its red and green the high and the
+// low byte of how far the stop is toward the next texel. Of two between
+// the same texels, less than half a pixel apart, the last counts.
+func hardStops(stops []placed, width int) map[int]color.RGBA {
+	last := width - 1
+	var marks map[int]color.RGBA
 	for i := 1; i < len(stops); i++ {
 		a, b := stops[i-1], stops[i]
 		if b.at > a.at || a.rgba == b.rgba || b.at < 0 || b.at >= float32(last) {
@@ -270,9 +282,13 @@ func markHardStops(img *image.RGBA, stops []placed) {
 
 		texel := int(b.at)
 		past := uint16(math.Round(float64(b.at-float32(texel)) * math.MaxUint16))
-		mark := color.RGBA{R: uint8(past >> 8), G: uint8(past & 0xff), A: 0xff}
-		img.SetRGBA(texel, 1, mark)
+		if marks == nil {
+			marks = map[int]color.RGBA{}
+		}
+		marks[texel] = color.RGBA{R: uint8(past >> 8), G: uint8(past & 0xff), A: 0xff}
 	}
+
+	return marks
 }
 
 // rampOf is g's ramp, its stops placed on a line of line, the ramp
