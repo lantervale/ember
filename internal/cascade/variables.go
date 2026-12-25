@@ -209,6 +209,14 @@ func measured(value *computed.Settled) bool {
 	return sized && (size.Em() != 0 || size.Rem() != 0)
 }
 
+// summed reports whether value is a calculation below 0, which a registered property
+// holds as the length it came to.
+func summed(value *computed.Settled) bool {
+	size, sized := value.Value.(values.Size)
+
+	return sized && size.IsSummed()
+}
+
 // readsFont reports whether value is in a unit of the element's own font.
 func (x *ctx) readsFont(value *computed.Settled) bool {
 	size, sized := value.Value.(values.Size)
@@ -219,7 +227,7 @@ func (x *ctx) readsFont(value *computed.Settled) bool {
 // settledVariable is value on the element: itself when it reads nothing of it, its
 // ems and rems in pixels otherwise.
 func (x *ctx) settledVariable(value *computed.Settled) *computed.Settled {
-	if !measured(value) {
+	if !measured(value) && !summed(value) {
 		return value
 	}
 

@@ -12,7 +12,10 @@ import "github.com/lantervale/ember/internal/computed"
 type Size struct {
 	kind computed.LengthKind
 	// percent is set when a percentage is in the value, 0% included.
-	percent          bool
+	percent bool
+	// summed is set when the value is one length or percentage below 0 that a
+	// calculation came to (Summed).
+	summed           bool
 	px, em, rem, pct float64
 	maths            *Dim
 	sized            *CalcSize
@@ -80,10 +83,11 @@ func (s Size) Percent() (float64, bool) { return s.pct, s.percent }
 func (s Size) Sized() *CalcSize { return s.sized }
 
 // InPixels is the common sum with its ems and rems in pixels, em and rem being the
-// two font sizes; any other size as it is.
+// two font sizes, and no longer a calculation; any other size as it is.
 func (s Size) InPixels(em, rem float64) Size {
 	s.px += s.em*em + s.rem*rem
 	s.em, s.rem = 0, 0
+	s.summed = false
 
 	return s
 }
@@ -119,12 +123,46 @@ func (s Size) Plus(o Size) (Size, bool) {
 		s.pct += o.pct
 		s.percent = s.percent || o.percent
 
-		return s, true
+		return s.Summed(), true
 	}
 
 	sum, ok := s.Dim().Add(o.Dim(), 1)
 
 	return NewSize(computed.Fixed, sum), ok
+}
+
+// Summed is s as what a calculation came to: below 0, a property that takes nothing
+// there counts it as 0, where it refuses the same length written plain.
+func (s Size) Summed() Size {
+	s.summed = false
+	s.summed = s.BelowZero()
+
+	return s
+}
+
+// IsSummed reports whether s is below 0 by a calculation, which its text has to say.
+func (s Size) IsSummed() bool { return s.summed }
+
+// BelowZero reports whether s is written as one length or percentage below 0. A
+// calculation may come to one on an element, and is held to 0 there, as CSS does.
+func (s Size) BelowZero() bool {
+	if s.maths != nil || s.summed {
+		return false
+	}
+
+	below := false
+	for _, part := range []float64{s.px, s.em, s.rem, s.pct} {
+		switch {
+		case part > 0:
+			return false
+		case part < 0 && below:
+			return false
+		case part < 0:
+			below = true
+		}
+	}
+
+	return below
 }
 
 // adds reports whether s has a value to add. A flex value has one that Dim.Add refuses.

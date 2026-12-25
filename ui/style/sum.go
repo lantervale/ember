@@ -1,9 +1,10 @@
 package style
 
 // Sum is sizes added together, CSS's calc(): Sum(Percent(100), Px(-40)) is all the room
-// there is but 40 pixels. It is for lengths and percentages: it panics on a size the
-// content or the container gives, such as Auto. In a function given to VarInto, a
-// variable that holds one leaves the property unset in place of that.
+// there is but 40 pixels. Below 0 it counts as 0 where a property takes nothing there,
+// as Width does. It is for lengths and percentages: it panics on a size the content or
+// the container gives, such as Auto. In a function given to VarInto, a variable that
+// holds one leaves the property unset in place of that.
 func Sum(first Size, more ...Size) Size {
 	sum, adds := Px(0).Plus(first)
 	if !adds {

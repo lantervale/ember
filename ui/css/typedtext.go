@@ -175,6 +175,8 @@ func lengthSumText(s specifiedLength) string {
 		return readingText(terms[0].Name)
 	case parts == 0:
 		return zeroPx
+	case s.IsSummed():
+		return fnCalc + "(" + exactMaths.text(*sum) + ")"
 	case parts == 1 && !sum.HasTerms() && !math.IsInf(sum.Value(), 0) && !math.IsNaN(sum.Value()):
 		return exactMaths.text(*sum)
 	default:

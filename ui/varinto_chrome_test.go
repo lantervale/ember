@@ -23,7 +23,7 @@ func TestValuesMadeOfAVariableSettleAsInChrome(t *testing.T) {
 	columns := func(width style.Size) style.TrackList {
 		return style.Tracks(style.MinMax(width, style.TrackOf(style.MaxContent)), style.Fr(1))
 	}
-	compared := []string{"width", "height", "margin-left", "box-shadow", "grid-template-columns"}
+	compared := []string{"width", "height", "margin-left", "padding-left", "box-shadow", "grid-template-columns"}
 
 	for name, c := range map[string]struct {
 		outer []style.Setting
@@ -34,6 +34,7 @@ func TestValuesMadeOfAVariableSettleAsInChrome(t *testing.T) {
 		"set above, in em":      {outer: []style.Setting{style.FontSize(style.Px(10)), style.Set(gap, style.Em(2))}},
 		"set above, in percent": {outer: []style.Setting{style.Set(gap, style.Percent(25))}},
 		"set by a sheet":        {sheet: ".outer { --gap: calc(10% + 1em); --tone: blue }"},
+		"below zero":            {outer: []style.Setting{style.Set(gap, style.Px(-20))}},
 		"a keyword":             {outer: []style.Setting{style.Set(gap, style.Auto)}},
 		"a keyword of a sheet":  {sheet: ".outer { --gap: max-content }"},
 	} {
@@ -45,6 +46,8 @@ func TestValuesMadeOfAVariableSettleAsInChrome(t *testing.T) {
 					style.Rule(inner(),
 						style.Display(style.DisplayGrid),
 						style.Height(style.Sum(style.Em(1), style.Px(8))),
+						style.MinHeight(style.Sum(style.Px(10), style.Px(-40))),
+						style.PaddingLeft(style.VarInto(gap, plus8)),
 						style.Width(style.Sum(style.Percent(50), style.Px(-40))),
 						style.MarginLeft(style.VarInto(gap, plus8)),
 						style.BoxShadow(style.VarInto(tone, ringIn)),

@@ -489,6 +489,7 @@ func TestAPageHoldsAValueMadeOfAVariable(t *testing.T) {
 			style.Width(style.VarInto(gap, func(size style.Size) style.Size {
 				return style.Sum(style.Percent(100), size, style.Px(-8))
 			})),
+			style.Height(style.Sum(style.Px(10), style.Px(-40))),
 			style.BorderTopLeftRadius(style.VarInto(gap, func(size style.Size) style.Size { return size })),
 			style.BoxShadow(style.VarInto(tone, func(colour style.AnyColor) []style.Shadow {
 				return []style.Shadow{{Spread: style.Px(3), Color: colour, Inset: true}}
@@ -503,6 +504,7 @@ func TestAPageHoldsAValueMadeOfAVariable(t *testing.T) {
 	got := written(t, d)
 
 	assert.Contains(t, got, "width: calc(100% - 8px + var(--gap));")
+	assert.Contains(t, got, "height: calc(-30px);")
 	assert.Contains(t, got, "border-top-left-radius: var(--gap);")
 	assert.Contains(t, got, "box-shadow: var(--tone) 0px 0px 0px 3px inset;")
 	assert.Contains(t, got, "grid-template-columns: minmax(var(--gap), max-content) 1fr;")

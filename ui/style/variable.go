@@ -33,7 +33,7 @@ func Custom[T VariableValue](name string, first T) *Variable[T] {
 		panic("style: the first value of " + name + " is in em or rem, and has no element to be measured on")
 	}
 
-	declared := rules.NewVariable("--"+name, variableKind(first), first)
+	declared := rules.NewVariable("--"+name, variableKind(first), computedFirst(first))
 
 	return &Variable[T]{
 		of:   declared,
@@ -129,6 +129,16 @@ func reading[T VariableValue](v *rules.Variable) *Late[T] {
 	}
 
 	return rules.LateOver([]*rules.Variable{v}, settle)
+}
+
+// computedFirst is first as a registered property holds it: a sum is the length it
+// comes to.
+func computedFirst(first any) any {
+	if size, sized := first.(values.Size); sized {
+		return size.InPixels(0, 0)
+	}
+
+	return first
 }
 
 func variableKind(value any) rules.VariableKind {

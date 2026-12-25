@@ -139,13 +139,59 @@ func TestAVariableGivesTheWidthOfAColumn(t *testing.T) {
 	assert.InDelta(t, 60, p.inner.Box().W, 0.01)
 }
 
-func TestAPropertyRefusesAValueMadeOfAVariable(t *testing.T) {
+// A property that takes nothing below 0 counts what a calculation comes to as 0, and
+// refuses the same length written plain.
+func TestASumBelowZeroCountsAsZero(t *testing.T) {
 	t.Parallel()
-	gap := style.Custom("gap", style.Px(-20))
+	gap := style.Custom("gap", style.Px(12))
+	less40 := func(size style.Size) style.Size { return style.Sum(size, style.Px(-40)) }
+	itself := func(size style.Size) style.Size { return size }
 
-	p := newVariablePage(sheetOf(style.Rule(inner(), style.PaddingLeft(style.VarInto(gap, plus8)))))
+	for name, c := range map[string]struct {
+		inner []style.Setting
+		want  float32
+		warns bool
+	}{
+		"a plain length":       {[]style.Setting{style.Width(style.Px(-28))}, 400, true},
+		"a sum of pixels":      {[]style.Setting{style.Width(style.Sum(style.Px(12), style.Px(-40)))}, 0, false},
+		"a sum of percentages": {[]style.Setting{style.Width(style.Sum(style.Percent(5), style.Percent(-6)))}, 0, false},
+		"a sum of three below 0": {[]style.Setting{
+			style.Width(style.Sum(style.Px(-1), style.Px(-2), style.Px(-3))),
+		}, 0, false},
+		"a sum of one":       {[]style.Setting{style.Width(style.Sum(style.Px(-28)))}, 0, false},
+		"made of a variable": {[]style.Setting{style.Width(style.VarInto(gap, less40))}, 0, false},
+		"the variable below 0": {[]style.Setting{
+			style.Set(gap, style.Px(-28)), style.Width(style.VarInto(gap, itself)),
+		}, 400, false},
+		// A registered property holds the length its calculation came to.
+		"a variable set to a sum": {[]style.Setting{
+			style.Set(gap, style.Sum(style.Px(12), style.Px(-40))), style.Width(style.Var(gap)),
+		}, 400, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			p := newVariablePage(sheetOf(
+				style.Rule(outer(), style.Width(style.Px(400))),
+				style.Rule(inner(), c.inner...),
+			))
 
-	assert.Equal(t, "0px", p.computed(p.inner, "padding-left"))
+			assert.InDelta(t, c.want, p.inner.Box().W, 0.01)
+			assert.Equal(t, c.warns, len(p.doc.Warnings()) > 0)
+		})
+	}
+}
+
+func TestAVariablesFirstValueIsTheLengthOfItsSum(t *testing.T) {
+	t.Parallel()
+	gap := style.Custom("gap", style.Sum(style.Px(12), style.Px(-40)))
+
+	p := newVariablePage(sheetOf(
+		style.Rule(outer(), style.Width(style.Px(400))),
+		style.Rule(inner(), style.Width(style.Var(gap)), style.MarginLeft(style.Var(gap))),
+	))
+
+	assert.Equal(t, "-28px", p.computed(p.inner, "margin-left"))
+	assert.InDelta(t, 428, p.inner.Box().W, 0.01, "auto, as width: -28px is")
 }
 
 func TestAFontSizeMadeOfAVariableInItsOwnFontIsACycle(t *testing.T) {
