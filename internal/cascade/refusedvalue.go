@@ -57,6 +57,7 @@ var sizeUses = map[string]sizeUse{
 	"font-size":      {},
 	"line-height":    {},
 	"letter-spacing": {auto: true, negative: true},
+	"text-indent":    {negative: true},
 
 	"vertical-align": {negative: true},
 
@@ -307,6 +308,8 @@ func refusesSize(property string, specified any) bool {
 		return negative || refusedLength
 	case values.FontSize:
 		return value.Kind == values.FontSizeLength && !use.takes(value.Length)
+	case values.Indent:
+		return !use.takes(value.Length)
 	case values.Vertical:
 		return value.Align == computed.AlignLength && !use.takes(value.Shift)
 	case values.Width:
