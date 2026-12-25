@@ -43,8 +43,8 @@ var parserPrograms = []string{ //nolint:gochecknoglobals // the guarded list
 	"games/tetris",
 }
 
-// parserPackages are the CSS language: the folder it is in, and the name it keeps.
-var parserPackages = []string{"ui/css", "css"} //nolint:gochecknoglobals // a fixed list
+// parserPackages are the CSS language, in its one package.
+var parserPackages = []string{"css"} //nolint:gochecknoglobals // a fixed list
 
 func TestOnlyTheListedProgramsReachTheParser(t *testing.T) {
 	imports, programs := importGraph(sourceFiles(t))
@@ -73,13 +73,12 @@ func TestTheWayToTheParserIsTheShortest(t *testing.T) {
 		"examples/kit":   {"world", "kit", "look"},
 		"look":           {"css"},
 		"kit":            {"ui"},
-		"ui":             {"ui/style", "ui/css"},
-		"ui/css":         {"ui/style"},
+		"ui":             {"ui/style", "css"},
 	}
 	ways := map[string][]string{
 		"examples/typed": nil,
 		"examples/kit":   {"examples/kit", "look", "css"},
-		"ui":             {"ui", "ui/css"},
+		"ui":             {"ui", "css"},
 	}
 
 	for from, want := range ways {
