@@ -63,7 +63,7 @@
 <rect class="done" x="382.9" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="415.9" y="90" text-anchor="middle">5</text>
 <text class="tiny ink" x="415.9" y="106" text-anchor="middle">Late</text>
-<rect class="going" x="454.7" y="72" width="66" height="44" rx="8"/>
+<rect class="done" x="454.7" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="487.7" y="90" text-anchor="middle">6</text>
 <text class="tiny ink" x="487.7" y="106" text-anchor="middle">Call sites</text>
 <rect class="done" x="526.4" y="72" width="66" height="44" rx="8"/>

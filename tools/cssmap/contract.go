@@ -11,7 +11,7 @@ import (
 
 // contract are the names of the engine the language keeps naming after the
 // cut: the border of decision 0301, as its record lists them. The page's table
-// and -contract tell them from the names that must reach zero before the cut.
+// and -contract tell them from the names that still have to move.
 // A name joins this list only with the record, which the test holds it to.
 func contract() []string {
 	return strings.Fields(`
@@ -148,7 +148,7 @@ func contractText(s *cut.Study, contract []string) string {
 
 	b := table("Names of the engine the language uses", "Names", "Uses", "The most used first")
 	row(b, "The contract of 0301", strconv.Itoa(len(agreed)), strconv.Itoa(sumUses(agreed)), some(namesOf(agreed)))
-	row(b, "**To reach zero before the cut**", strconv.Itoa(len(rest)), strconv.Itoa(sumUses(rest)), some(namesOf(rest)))
+	row(b, "**Still to move**", strconv.Itoa(len(rest)), strconv.Itoa(sumUses(rest)), some(namesOf(rest)))
 	unplaced := bare(s.Plan.Homeless(s.Package))
 	row(b, "Files homes.go does not place, left out of both rows", strconv.Itoa(len(unplaced)), "", some(unplaced))
 

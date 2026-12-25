@@ -67,7 +67,7 @@ The names of the engine that the language's declarations use; the constants are 
 | Names of the engine the language uses | Names | Uses | The most used first |
 |---|---|---|---|
 | The contract of 0301 | 51 | 102 | `ImageElement`, `Answers`, `Answers.Units`, `ElementRead`, `ElementRead.Units`, `StyledElement.Styled`, `Answers.IsRoot`, `Answers.Registered` and 43 more |
-| **To reach zero before the cut** | 0 | 0 |  |
+| **Still to move** | 0 | 0 |  |
 | Files homes.go does not place, left out of both rows | 0 |  |  |
 
 Constants are left out, as in the crossings table: 0, named 0 times.
@@ -391,7 +391,7 @@ All they hold goes to one home that may take it, and so does all they name.
 
 ## The cycles to break first
 
-A knot is a group of declarations that name each other in a circle, a type and its methods being one: none can leave without the rest. These cross homes, so the cut waits for them. The last column gives, in order, the types whose methods should become functions, or go to a second type, and the size of the largest knot after each.
+A knot is a group of declarations that name each other in a circle, a type and its methods being one: none can leave without the rest. These cross homes, so they move together. The last column gives, in order, the types whose methods should become functions, or go to a second type, and the size of the largest knot after each.
 
 <!-- cssmap: knots -->
 
