@@ -420,13 +420,11 @@ type matcher struct {
 	rules    []int
 	out      []applied
 	// groups are the matched declarations by what they share, decls those of all the
-	// groups in a row, and pointers, normal and important the buffers that sort one
-	// rule's into its groups.
-	groups                      []group
-	decls                       []*rules.Declaration
-	pointers, normal, important []*rules.Declaration
-	long                        []*rules.Declaration
-	custom                      []*rules.Declaration
+	// groups in a row.
+	groups []group
+	decls  []*rules.Declaration
+	long   []*rules.Declaration
+	custom []*rules.Declaration
 	// off are, sheet by sheet, the rules whose @media rules don't hold
 	// (mediaOff), and ranks each sheet's layers' depths (layerRanks);
 	// both nil when no sheet has any.
@@ -511,13 +509,12 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 				layer = m.ranks[si][l-1]
 			}
 			rank := applied{layer: layer, spec: m.best[r].spec, near: m.best[r].near}
-			m.pointers = pointersOf(s.Rules[r].Declarations(), m.pointers[:0])
-			m.groupedByLevel(m.pointers, si < m.defaults, rank)
+			m.groupedByLevel(s.Rules[r].Declarations(), si < m.defaults, rank)
 		}
 	}
 	if pseudo == "" {
 		m.own = appendOwn(m.own[:0], e, inline)
-		m.groupedByLevel(m.own, false, applied{Inline: true})
+		m.ownByLevel(m.own, applied{Inline: true})
 	}
 	slices.SortFunc(m.groups, func(a, b group) int {
 		switch {
@@ -554,38 +551,49 @@ func (m *matcher) grouped(decls []*rules.Declaration, rank applied) {
 	if len(decls) == 0 {
 		return
 	}
-	rank.order = len(m.groups)
 	from := len(m.decls)
 	m.decls = append(m.decls, decls...)
+	m.group(from, rank)
+}
+
+// group closes the group of the declarations added since from, of rank; nothing for
+// none.
+func (m *matcher) group(from int, rank applied) {
+	if from == len(m.decls) {
+		return
+	}
+	rank.order = len(m.groups)
 	m.groups = append(m.groups, group{rank: rank, from: from, to: len(m.decls)})
 }
 
-// groupedByLevel adds decls, of one rule or the element's own, as a group a level: the
-// normal ones, then those !important, each in their order. The sheet's being the
-// default's (agent) says which levels.
-func (m *matcher) groupedByLevel(decls []*rules.Declaration, agent bool, rank applied) {
-	m.normal, m.important = m.normal[:0], m.important[:0]
-	for _, d := range decls {
-		if d.Important() {
-			m.important = append(m.important, d)
-		} else {
-			m.normal = append(m.normal, d)
+// groupedByLevel adds the declarations of one rule as a group a level: the normal
+// ones, then those !important, each in their order, each written to the matched once.
+// The sheet's being the default's (agent) says which levels.
+func (m *matcher) groupedByLevel(decls []rules.Declaration, agent bool, rank applied) {
+	for _, important := range [2]bool{false, true} {
+		from := len(m.decls)
+		for i := range decls {
+			if decls[i].Important() == important {
+				m.decls = append(m.decls, &decls[i])
+			}
 		}
+		rank.level = levelOf(agent, important)
+		m.group(from, rank)
 	}
-
-	rank.level = levelOf(agent, false)
-	m.grouped(m.normal, rank)
-	rank.level = levelOf(agent, true)
-	m.grouped(m.important, rank)
 }
 
-// pointersOf appends to into a pointer to each of decls.
-func pointersOf(decls []rules.Declaration, into []*rules.Declaration) []*rules.Declaration {
-	for i := range decls {
-		into = append(into, &decls[i])
+// ownByLevel adds the element's own declarations as groupedByLevel adds a rule's.
+func (m *matcher) ownByLevel(decls []*rules.Declaration, rank applied) {
+	for _, important := range [2]bool{false, true} {
+		from := len(m.decls)
+		for _, d := range decls {
+			if d.Important() == important {
+				m.decls = append(m.decls, d)
+			}
+		}
+		rank.level = levelOf(false, important)
+		m.group(from, rank)
 	}
-
-	return into
 }
 
 // appendOwn adds to list the declarations n alone is given, in the order they
