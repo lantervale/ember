@@ -45,8 +45,11 @@ func (t *Transitions) inspect(n *dom.Node) *inspection {
 		in.inline, _ = StyleReaderPlug.Declared(src, t.browser)
 	}
 	in.m.hints = appendHints(nil, n, t.hintings, nil)
-	if st := dom.Data(n).Style; st != nil && n.Tag() == dom.Select {
-		in.m.baseSelect = st.Appearance == computed.AppearanceBaseSelect
+	if st := dom.Data(n).Style; st != nil {
+		// As the restyler matched n: the rules of the native look left out once its
+		// appearance is none, the base-select rules in for a select of that appearance.
+		in.m.bare = !st.Appearance.Native()
+		in.m.baseSelect = n.Tag() == dom.Select && st.Appearance == computed.AppearanceBaseSelect
 	}
 	return in
 }
