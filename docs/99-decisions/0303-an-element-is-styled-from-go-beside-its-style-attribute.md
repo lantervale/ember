@@ -15,7 +15,7 @@ Decision 0299 has a program write its interface without CSS. A sheet's rules can
 - **They and the attribute are one style, in one place of the cascade.** On a property both give, the one written last wins, `!important` apart. The attribute is one text: writing it again, as each `css.Style` does, writes all of it again.
 - **The `style` attribute reads back its text alone**, for `Node.Style`, a script and a `[style]` selector. The computed value is the one that won.
 - **`style.RevertLayer`, written last, gives a property back to the sheets.** Nothing else takes one setting off.
-- **A value its property refuses is dropped, with a warning told once**, as in a rule written in Go. The sheets' value then shows.
+- **A value its property refuses is dropped, with a warning told once**, as in a rule written in Go. It has still taken the place of the typed one before it: after 40 pixels then -5, the attribute's text shows, or the sheets' value without one.
 
 They are functions, not methods of a node: `internal/dom` cannot import the declarations.
 
