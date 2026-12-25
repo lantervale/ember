@@ -36,3 +36,25 @@ func TestABatchOfGradientsHoldsNothingElseAndSaysSo(t *testing.T) {
 	require.Len(t, c.Batches, 3, "a fill after it starts another")
 	assert.False(t, c.Batches[2].Gradient)
 }
+
+// A replay inlined (Shift) merges its first batch into the open one when
+// they match, but never a fill into a batch of gradients, nor a gradient
+// into one of fills: each keeps the shader it is drawn with.
+func TestAnInlinedReplayNeverMergesAcrossTheGradientMark(t *testing.T) {
+	ramp := &render.Texture{Image: image.NewRGBA(image.Rect(0, 0, 64, 1)), Encoded: true}
+	r := geom.Rect{W: 10, H: 10}
+	var recorded List
+	m := recorded.Mark()
+	recorded.GradientRamp(r, [4]float32{}, ramp, KindGradientLinear, geom.V3(0.1, 0, 0), 64, color.White)
+	gradient := &Recording{}
+	require.True(t, recorded.Record(m, gradient))
+
+	var c List
+	c.Rect(r, color.White)
+	require.True(t, c.Replay(gradient))
+	c.Shift(geom.V2(5, 0))
+
+	require.Len(t, c.Batches, 2, "the gradient's batch stays apart from the fill's")
+	assert.False(t, c.Batches[0].Gradient)
+	assert.True(t, c.Batches[1].Gradient)
+}
