@@ -248,6 +248,24 @@ func TestOfTwoKindsUnderOneNameTheFirstLearnedKeepsIt(t *testing.T) {
 	assert.ErrorContains(t, p.doc.Warnings()[0], "--gap")
 }
 
+func TestTwoVariablesOfOneNameAndKindAreOne(t *testing.T) {
+	t.Parallel()
+	gap := style.Custom("gap", style.Px(12))
+	again := style.Custom("gap", style.Px(30))
+
+	p := newVariablePage(
+		sheetOf(
+			style.Rule(outer(), style.Height(style.Var(gap))),
+			style.Rule(inner(), style.Width(style.Var(again))),
+		),
+		css.CSS(".inner { height: var(--gap) }"),
+	)
+
+	assert.InDelta(t, 12, p.inner.Box().W, 0.01, "the first value of the first learned")
+	assert.InDelta(t, 12, p.inner.Box().H, 0.01, "as a sheet reads it")
+	assert.Empty(t, p.doc.Warnings())
+}
+
 func TestAPropertyRefusesAVariablesValueAsItsOwn(t *testing.T) {
 	t.Parallel()
 	gap := style.Custom("gap", style.Px(12))
@@ -255,14 +273,13 @@ func TestAPropertyRefusesAVariablesValueAsItsOwn(t *testing.T) {
 	p := newVariablePage(sheetOf(
 		style.Rule(outer(), style.Set(gap, style.Px(-5))),
 		style.Rule(inner(),
-			style.Height(style.Px(9)),
-			style.MinWidth(style.Var(gap)),
+			style.Width(style.Var(gap)),
 			style.MarginLeft(style.Var(gap)),
 		),
 	))
 
 	assert.Equal(t, "-5px", p.computed(p.inner, "margin-left"), "a margin takes it")
-	assert.Equal(t, "auto", p.computed(p.inner, "min-width"), "a width does not")
+	assert.InDelta(t, p.outer.Box().W+5, p.inner.Box().W, 0.01, "a width does not, and is auto")
 }
 
 func TestCurrentColorInAVariableIsTheReaders(t *testing.T) {
