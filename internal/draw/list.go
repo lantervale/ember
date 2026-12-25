@@ -791,6 +791,8 @@ func (c *List) Image(r geom.Rect, tex *render.Texture, uv geom.Rect, tint color.
 // length, from the UV's origin; radial: the radii's inverses and one
 // over the reach the ramp spans, round the UV's origin; conic: the from
 // angle in radians, round the UV's origin), and width the ramp's texels.
+// A ramp of one row has no hard stop: its width goes negative, and the
+// shader reads it once a pixel, not its second row first.
 func (c *List) GradientRamp(
 	r geom.Rect,
 	uv [4]float32,
@@ -801,6 +803,9 @@ func (c *List) GradientRamp(
 	tint color.Color,
 ) {
 	c.vertices(r, uv, tint, geom.Vec4{X: float32(kind), Y: shape.X, Z: shape.Y, W: shape.Z})
+	if ramp.Image != nil && ramp.Image.Bounds().Dy() == 1 {
+		width = -width
+	}
 	for i := len(c.Vertices) - 4; i < len(c.Vertices); i++ {
 		c.Vertices[i].Extra = width
 	}
