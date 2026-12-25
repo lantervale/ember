@@ -71,7 +71,7 @@ var languageProps = func() map[string]languageProp {
 			"column":         computed.Column,
 			"column-reverse": computed.ColumnReverse,
 		}).prop(),
-		computed.PropFlexWrap:          plainly(flexWrapOf).prop(),
+		computed.PropFlexWrap:          plainly(flexWrapOf).writtenAs(flexWrapDeclared).prop(),
 		computed.PropFlexLineCount:     reads(one(readWhole)).prop(),
 		"flex-grow":                    reads(one(readNumber)).prop(),
 		"flex-shrink":                  reads(one(readNumber)).prop(),

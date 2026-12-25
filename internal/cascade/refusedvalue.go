@@ -24,6 +24,9 @@ var refusedAligns = map[string][]computed.Align{
 	"align-self": {
 		computed.AlignSpaceBetween, computed.AlignSpaceAround, computed.AlignSpaceEvenly,
 	},
+	"align-content": {
+		computed.AlignAuto, computed.AlignLastBaseline, computed.AlignAnchorCenter,
+	},
 	"justify-self": {
 		computed.AlignSpaceBetween, computed.AlignSpaceAround, computed.AlignSpaceEvenly,
 	},
