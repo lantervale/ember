@@ -57,6 +57,7 @@ var sizeUses = map[string]sizeUse{
 	"font-size":      {},
 	"line-height":    {},
 	"letter-spacing": {auto: true, negative: true},
+	"word-spacing":   {auto: true, negative: true},
 
 	"vertical-align": {negative: true},
 

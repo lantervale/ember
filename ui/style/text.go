@@ -199,6 +199,13 @@ func LetterSpacing[V SizeValue](value V) Declaration {
 	return declare[Size]("letter-spacing", value)
 }
 
+// WordSpacing is the room added to each space between words, taken away below 0,
+// Auto for none: a length, or a percentage of a space's width. What an element
+// holds inherits it.
+func WordSpacing[V SizeValue](value V) Declaration {
+	return declare[Size]("word-spacing", value)
+}
+
 // TextTransformKind is what TextTransform takes: how the letters of a text are
 // drawn, the text itself unchanged.
 type TextTransformKind = computed.TextTransform
