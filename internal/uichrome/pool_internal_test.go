@@ -21,9 +21,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/shard"
-	"github.com/lantervale/ember/ui/css"
 )
 
 // pool gives t a pool of n slots of its own: os.TempDir reads TMP and TEMP

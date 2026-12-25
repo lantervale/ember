@@ -17,7 +17,7 @@ import (
 	"unicode/utf16"
 
 	"github.com/lantervale/ember/color"
-	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/agent"
 	"github.com/lantervale/ember/internal/computed"
@@ -25,7 +25,6 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/assets"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/internal/srcset"
@@ -964,8 +963,8 @@ const ownBars = ":not([data-ember-bars])"
 
 // variables are the variables of Go the sheets and the elements of d name, one for
 // each name, as the properties a page registers.
-func variables(d *ui.Document) []embercss.PropertyDefinition {
-	var defs []embercss.PropertyDefinition
+func variables(d *ui.Document) []css.PropertyDefinition {
+	var defs []css.PropertyDefinition
 	known := map[string]bool{}
 	learn := func(named []*rules.Variable) {
 		for _, v := range named {
@@ -1007,7 +1006,7 @@ func withDescendants(n *dom.Node) iter.Seq[*dom.Node] {
 // registered is a script registering the variables of Go d knows and the custom
 // properties its RegisterProperty registered, as CSS.registerProperty.
 func registered(d *ui.Document) string {
-	defs := append(variables(d), embercss.RegisteredProperties(d)...)
+	defs := append(variables(d), css.RegisteredProperties(d)...)
 	if len(defs) == 0 {
 		return ""
 	}

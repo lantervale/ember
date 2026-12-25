@@ -9,7 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"

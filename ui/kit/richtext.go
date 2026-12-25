@@ -4,10 +4,9 @@ import (
 	"slices"
 	"strings"
 
-	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
 )
 
 // RichText is a Label whose text reads [b]…[/b],
@@ -57,7 +56,7 @@ func (t bbTag) open() *ui.Node {
 	case "i":
 		return ui.Em()
 	}
-	return ui.Span(embercss.Style("color: " + t.color))
+	return ui.Span(css.Style("color: " + t.color))
 }
 
 // appendBBCode adds text's runs under n, nesting the tags as elements. A
