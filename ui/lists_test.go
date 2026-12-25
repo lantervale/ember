@@ -11,11 +11,12 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestAMarkerIsItsCounterStylesStringOrItsListStyleString(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 @counter-style paren { system: extends lower-alpha; prefix: "("; suffix: ") "; }
 @counter-style dots { system: cyclic; symbols: "◆" "◇"; suffix: " "; }
 #paren { list-style-type: paren; }
@@ -39,7 +40,7 @@ func TestAMarkerIsItsCounterStylesStringOrItsListStyleString(t *testing.T) {
 }
 
 func TestAListsTypeAttributeNumbersItsItems(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	a, b := ui.Li(ui.Text("x")), ui.Li(ui.Attr("type", "i"), ui.Text("x"))
 	list := ui.Ol(ui.Attr("type", "A"), a, b)
 	d.Body().Append(list)
@@ -52,7 +53,7 @@ func TestAListsTypeAttributeNumbersItsItems(t *testing.T) {
 }
 
 func TestABeforeOrAfterThatIsAListItemHasItsOwnMarker(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 div { margin-left: 40px; }
 #a::before { content: "a"; display: list-item; list-style-type: upper-roman; }
 #b::before { content: "b"; display: list-item; }
@@ -84,7 +85,7 @@ div { margin-left: 40px; }
 }
 
 func TestAListStyleImageStandsForTheMarkerOnceFound(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 ul { list-style: square url(dot.png); }
 .lost { list-style-image: url(lost.png); }
 .own::marker { content: "> "; }
@@ -105,7 +106,7 @@ ul { list-style: square url(dot.png); }
 }
 
 func TestContentURLReplacesAnElementByItsPicture(t *testing.T) {
-	d := ui.NewDocument(css.CSS(".pic { content: url(pic.png); } .wide { width: 60px; }"),
+	d := usual.Document(css.CSS(".pic { content: url(pic.png); } .wide { width: 60px; }"),
 		ui.Images(fstest.MapFS{"pic.png": {Data: pngOf(30, 20)}}))
 	pic, wide := ui.Div(ui.Class("pic"), ui.Text("gone")), ui.Div(ui.Class("pic", "wide"), ui.Text("gone"))
 	d.Body().Append(pic, wide)
@@ -118,7 +119,7 @@ func TestContentURLReplacesAnElementByItsPicture(t *testing.T) {
 }
 
 func TestAMarkersLineHeightPushesTheItemsFirstLineDown(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`body { margin: 0; font-size: 15px; line-height: 20px; }
+	d := usual.Document(css.CSS(`body { margin: 0; font-size: 15px; line-height: 20px; }
 ol { margin: 0; } .tall li::marker { line-height: 60px; } .short li::marker { line-height: 4px; }`))
 	plain, tall, short := ui.Li(ui.Text("x")), ui.Li(ui.Text("x")), ui.Li(ui.Text("x"))
 	d.Body().Append(ui.Ol(plain), ui.Ol(ui.Class("tall"), tall), ui.Ol(ui.Class("short"), short))

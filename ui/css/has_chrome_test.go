@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
@@ -21,7 +22,7 @@ import (
 // TestTheNewPseudoClassesMatchWhatChromeMatches asks Chrome which elements
 // of a page :has(), :empty, :lang(), :read-only and :read-write match.
 func TestTheNewPseudoClassesMatchWhatChromeMatches(t *testing.T) {
-	d := ui.NewDocument(ui.Language("fr-BE"))
+	d := usual.Document(ui.Language("fr-BE"))
 	d.Body().Append(
 		ui.Div(ui.ID("card"), ui.Class("card"),
 			ui.Img(ui.ID("img")),
@@ -89,7 +90,7 @@ func TestTheNewPseudoClassesMatchWhatChromeMatches(t *testing.T) {
 // TestTheNewPseudoClassesWeighAsInChrome styles a page whose rules
 // compete by the weight :has() and the others give.
 func TestTheNewPseudoClassesWeighAsInChrome(t *testing.T) {
-	d := ui.NewDocument(embercss.CSS(`
+	d := usual.Document(embercss.CSS(`
 div { color: #000; }
 .card:has(#img) { color: #f00; }
 .card.card { color: #0f0; }
@@ -122,7 +123,7 @@ i:empty { padding-left: 5px; }
 // elements :has() reads from, in Chrome by a script and in ui by the same
 // changes, and compares the styles each restyle leaves.
 func TestHasFollowsTheTreeAsChrome(t *testing.T) {
-	d := ui.NewDocument(embercss.CSS(`
+	d := usual.Document(embercss.CSS(`
 div, p, span, b, li { color: #000; }
 .card:has(.on) { color: #f00; }
 .card:has(> b) { background-color: #0f0; }
@@ -200,7 +201,7 @@ return [document.documentElement, document.body, ...document.body.querySelectorA
 // TestTargetAndFocusWithinStyleAsInChrome goes to a fragment and focuses
 // a field, in Chrome by a script and in ui through the Document.
 func TestTargetAndFocusWithinStyleAsInChrome(t *testing.T) {
-	d := ui.NewDocument(embercss.CSS(`
+	d := usual.Document(embercss.CSS(`
 div, p, span, form { color: #000; }
 :target { color: #f00; }
 :target > span { background-color: #0f0; }
@@ -240,7 +241,7 @@ section:has(:target) p { padding-left: 4px; }
 // text under elements of dir="auto", in Chrome by a script and in ui
 // through the tree.
 func TestWhatHasAndDirReadAboveOrBelowRestylesAsInChrome(t *testing.T) {
-	d := ui.NewDocument(embercss.CSS(`
+	d := usual.Document(embercss.CSS(`
 div, p, span, b { color: #000; }
 .card:has(:is(.dark img)) { color: #f00; }
 .card:not(:has(img:not(.light *))) { background-color: #0f0; }

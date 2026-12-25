@@ -23,6 +23,7 @@ import (
 	ecolor "github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/mesh"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/render"
@@ -134,6 +135,11 @@ func main() {
 // scene.
 func label(text string) *ui.Document {
 	doc := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
 		kit.Theme(),
 		css.CSS(`body { background-color: transparent; } .tag { position: absolute; left: 16px; top: 16px; }`),
 	)

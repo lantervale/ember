@@ -6,6 +6,7 @@ package main
 
 import (
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -40,7 +41,7 @@ func controls(off bool) *ui.Node {
 }
 
 func main() {
-	d := ui.NewDocument(ui.BrowserSheets(), css.CSS(sheet))
+	d := usual.Document(ui.BrowserSheets(), css.CSS(sheet))
 	d.Body().Append(
 		ui.Div(ui.Class("row"), ui.Div(ui.Class("card")), ui.Div(ui.Class("light")),
 			ui.Mark(css.Style("display: inline-block; width: 30px; height: 16px")),

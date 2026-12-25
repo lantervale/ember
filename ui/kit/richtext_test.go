@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/stretchr/testify/assert"
@@ -53,7 +54,7 @@ func TestRichTextTextIsPlainAndShortcodesExpand(t *testing.T) {
 }
 
 func TestRichTextWrapsAsALabel(t *testing.T) {
-	d := ui.NewDocument(kit.Theme())
+	d := usual.Document(kit.Theme())
 	src := "The [b]quick[/b] brown [i]fox[/i] jumps over the [color=#ffce76]lazy dog[/color]"
 	one := kit.RichText(src)
 	wrapped := kit.RichText(src, ui.Class("kit-wrap"))

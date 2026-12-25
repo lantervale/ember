@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 )
@@ -15,7 +16,7 @@ func TestAPseudoElementsComputedValueIsWhatItsRulesGiveIt(t *testing.T) {
 	item := ui.Li(ui.ID("item"), ui.Text("item"))
 	list := ui.Ul(item)
 	win := platform.NewWindow(platform.Size(640, 360))
-	doc := ui.NewDocument(css.CSS(`li { color: rgb(1, 2, 3); text-transform: uppercase;
+	doc := usual.Document(css.CSS(`li { color: rgb(1, 2, 3); text-transform: uppercase;
   text-indent: 1px; text-align: center; }
 #item::marker { font-size: 25px; color: rgb(0, 100, 200); display: none; position: absolute; }
 #item::first-line { background-color: rgb(10, 20, 30); letter-spacing: 12px; margin-left: 9px; }
@@ -58,7 +59,7 @@ func TestAPseudoElementTakesWhatCSSPseudoLetsIt(t *testing.T) {
 	item := ui.Li(ui.ID("item"), ui.Text("item"))
 	list := ui.Ul(item)
 	win := platform.NewWindow(platform.Size(640, 360))
-	doc := ui.NewDocument(css.CSS(`#item::marker { font-kerning: none; font-variant-caps: small-caps;
+	doc := usual.Document(css.CSS(`#item::marker { font-kerning: none; font-variant-caps: small-caps;
   direction: rtl; hyphens: none; word-break: break-all; tab-size: 10; animation-duration: 2s; }
 #item::first-line { background-blend-mode: hue; font-feature-settings: "smcp"; text-underline-position: under; }
 #item::first-letter { font-size-adjust: 0.5; animation-name: foo; }`))
@@ -91,7 +92,7 @@ func TestAPseudoElementTakesWhatCSSPseudoLetsIt(t *testing.T) {
 func TestABackdropReadsAsItComputes(t *testing.T) {
 	dialog := ui.Dialog(ui.Text("dialog"))
 	win := platform.NewWindow(platform.Size(640, 360))
-	doc := ui.NewDocument(css.CSS(`dialog { display: contents; position: static }
+	doc := usual.Document(css.CSS(`dialog { display: contents; position: static }
 dialog::backdrop { display: contents; position: static }`))
 	doc.Body().Append(dialog)
 	win.Add(doc)

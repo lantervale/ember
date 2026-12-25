@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -51,7 +52,7 @@ progress, meter { display: block; width: 100px; height: 10px; padding: 2px; }
 `
 
 func browserDoc() *ui.Document {
-	d := ui.NewDocument(ui.BrowserSheets(), css.CSS(browserSite))
+	d := usual.Document(ui.BrowserSheets(), css.CSS(browserSite))
 	d.Body().Append(
 		ui.Div(ui.ID("first"), ui.Class("card")),
 		ui.Div(ui.Class("card", "border"), css.Style("-webkit-box-shadow: none; -moz-opacity: 0.5; padding-left: 30px")),
@@ -103,7 +104,7 @@ const mediaSite = `
 `
 
 func mediaDoc(opts ...ui.DocumentOption) *ui.Document {
-	d := ui.NewDocument(append(opts, css.CSS(mediaSite))...)
+	d := usual.Document(append(opts, css.CSS(mediaSite))...)
 	d.Body().Append(ui.Div(ui.Class("side")), ui.Div(ui.Class("main")), ui.Div(ui.Class("note")),
 		ui.Div(ui.Class("em")), ui.Div(ui.Class("nested")))
 	return d
@@ -134,7 +135,7 @@ func TestMediaRulesFollowAResizeAsChromes(t *testing.T) {
 // browser's default monospace font, which is 13px where no absolute
 // size stands above it (decision 0259).
 func TestABrowsersMonospaceSizesAsChromes(t *testing.T) {
-	d := ui.NewDocument(ui.BrowserSheets(), css.CSS(`.b { width: 10em; height: 1em; }`))
+	d := usual.Document(ui.BrowserSheets(), css.CSS(`.b { width: 10em; height: 1em; }`))
 	box := func(style string, kids ...ui.Arg) *ui.Node {
 		return ui.Div(append([]ui.Arg{ui.Class("b"), css.Style(style)}, kids...)...)
 	}

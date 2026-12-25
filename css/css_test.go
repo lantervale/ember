@@ -9,12 +9,14 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/kit"
 )
 
 // page is a Document of opts laid out with item in its body.
 func page(item *ui.Node, opts ...ui.DocumentOption) *ui.Document {
-	doc := ui.NewDocument(opts...)
+	doc := usual.Document(opts...)
 	doc.Body().Append(item)
 	doc.Layout(geom.V2(400, 300))
 
@@ -56,6 +58,40 @@ func TestAStyleOnAnElement(t *testing.T) {
 	css.SetStyle(item, "width: 30px")
 
 	assert.Equal(t, "30px", width(t, doc, item))
+}
+
+func TestAStyleAddsToThoseBeforeIt(t *testing.T) {
+	t.Parallel()
+	cases := map[string]struct {
+		before ui.Arg
+		want   string
+	}{
+		"nothing before":           {ui.Class("item"), "width: 7px"},
+		"another style":            {css.Style("width: 3px; height: 2px"), "width: 3px; height: 2px; width: 7px"},
+		"one ended by a semicolon": {css.Style("width: 3px; "), "width: 3px; width: 7px"},
+		"the style attribute":      {ui.Attr("style", "width: 3px"), "width: 3px; width: 7px"},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			item := ui.Div(c.before, css.Style("width: 7px"))
+
+			assert.Equal(t, c.want, item.Style())
+			assert.Equal(t, "7px", width(t, page(item), item), "the later value")
+		})
+	}
+}
+
+func TestAStyleKeepsWhatTheKitGaveBefore(t *testing.T) {
+	t.Parallel()
+	item := kit.Row(kit.Padding(4), css.Style("padding-left: 9px"))
+	doc := page(item)
+
+	left, _ := css.ComputedValue(doc, item, "padding-left")
+	right, _ := css.ComputedValue(doc, item, "padding-right")
+
+	assert.Equal(t, "9px", left)
+	assert.Equal(t, "4px", right)
 }
 
 func TestASheetChangesWhileItsDocumentShows(t *testing.T) {

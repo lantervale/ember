@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -473,7 +474,7 @@ func imageTextUnder(t *testing.T, name, value, scheme string) string {
 // imageUnder is a div with value as name, computed under a parent of the
 // scheme, a colour and a custom property, and the transitions that
 // computed it, which write its values.
-func imageUnder(t *testing.T, name, value, scheme string) (*dom.Node, *Transitions) {
+func imageUnder(t *testing.T, name, value, scheme string) (*dom.Node, *cascade.Transitions) {
 	t.Helper()
 	sheet := ".d { color-scheme: " + scheme + "; color: #123456; --p: 20% } .i { " + name + ": " + value + " }"
 	sh, _ := Parse("image.css", sheet, Browser())

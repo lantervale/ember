@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -29,7 +30,7 @@ input[type="range"] { width: 100px; }
 .four::-webkit-slider-runnable-track { height: 4px; margin: 3px 0; }
 .thumb::-webkit-slider-thumb { appearance: none; width: 10px; height: 24px; }
 .padded::-webkit-slider-runnable-track { padding: 2px 0; border: 1px solid #000; }`
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	none := ui.Class("none")
 	d.Body().Append(
 		ui.Div(ui.Input(ui.Type("checkbox"), none), ui.Input(ui.Type("checkbox"), ui.Checked(true), none),
@@ -51,7 +52,7 @@ input[type="range"] { width: 100px; }
 func TestAppearanceComputesAsChromes(t *testing.T) {
 	words := []string{"none", "auto", "textfield", "menulist-button", "checkbox", "radio", "button", "listbox",
 		"menulist", "meter", "progress-bar", "searchfield", "textarea", "base-select"}
-	d := ui.NewDocument()
+	d := usual.Document()
 	var els []*ui.Node
 	for _, w := range words {
 		els = append(els, ui.Div(css.Style("appearance: "+w)))

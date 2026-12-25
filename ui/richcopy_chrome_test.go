@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -132,7 +133,7 @@ func TestARichCopyIsChromes(t *testing.T) {
 	ours := regexp.MustCompile(` data-ember-[a-z-]+="[^"]*"`)
 	for _, c := range richCopyCases {
 		t.Run(c.name, func(t *testing.T) {
-			d := ui.NewDocument(css.CSS(richCopySheet))
+			d := usual.Document(css.CSS(richCopySheet))
 			d.Body().Append(c.body...)
 			d.Layout(geom.V2(400, 400))
 			if c.selectAll {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 )
@@ -17,7 +18,7 @@ func TestAGridOfFieldsAtTheTopOfAnOverflowingColumnKeepsItsRows(t *testing.T) {
 	sheet := `.body { display: flex; flex-direction: column; height: 150px; overflow-y: auto; gap: 4px; width: 300px; }
 .slots { column-gap: 12px; row-gap: 4px; }
 .fill { width: 100%; }`
-	d := ui.NewDocument(kit.Theme(), css.Stylesheet(fstest.MapFS{"p.css": {Data: []byte(sheet)}}, "p.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"p.css": {Data: []byte(sheet)}}, "p.css"))
 	g := kit.Grid(3, kit.Columns("max-content 1fr 64px"), ui.Class("slots"))
 	var fields []*ui.Node
 	for i := range 4 {

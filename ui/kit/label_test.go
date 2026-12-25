@@ -5,13 +5,14 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestALabelStaysOnOneLineUnlessItWraps(t *testing.T) {
-	d := ui.NewDocument(kit.Theme())
+	d := usual.Document(kit.Theme())
 	long := "The quick brown fox jumps over the lazy dog"
 	one := kit.Label(long)
 	wrapped := kit.Label(long, ui.Class("kit-wrap"))

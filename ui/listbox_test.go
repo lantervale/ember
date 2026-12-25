@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -111,7 +112,7 @@ func TestAListboxsCheckedOptionKeepsTheSelectionsColours(t *testing.T) {
 	background-color: green;
 	color: blue;
 }`)
-	doc := ui.NewDocument(sheet)
+	doc := usual.Document(sheet)
 
 	plain := ui.Option(ui.Text("option"))
 	checked := ui.Option(
@@ -146,7 +147,7 @@ func TestAListboxsCheckedOptionKeepsTheSelectionsColours(t *testing.T) {
 // depth, as a customizable select reads them: a listbox selects each by its place
 // (WPT's select-options-id, options re-parsed into a multiple select).
 func TestAListboxCountsTheOptionsInItsWrappers(t *testing.T) {
-	doc := ui.NewDocument()
+	doc := usual.Document()
 
 	group := ui.Optgroup(
 		"group",

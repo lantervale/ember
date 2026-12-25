@@ -12,6 +12,7 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 )
@@ -150,7 +151,7 @@ func TestInterpolationMatchesChrome(t *testing.T) {
 	props = sinceChrome159(t, props)
 	for _, at := range []float32{0.1, 0.35, 0.65, 0.9} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
-			d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"i.css": {Data: []byte(src.String())}}, "i.css"))
+			d := usual.Document(embercss.Stylesheet(fstest.MapFS{"i.css": {Data: []byte(src.String())}}, "i.css"))
 			for i := range interpolated {
 				d.Body().Append(ui.Div(ui.Class(fmt.Sprintf("k%d", i))), ui.Div(ui.Class(fmt.Sprintf("t%d", i))))
 			}

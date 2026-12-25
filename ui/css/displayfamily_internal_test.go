@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -54,7 +55,7 @@ func TestEachDisplayIsStoredWhole(t *testing.T) {
 	assert.Len(t, wanted, len(displays), "every word of display")
 
 	for value, want := range wanted {
-		style := resolvedOn(t, Element{}, "display: "+value)
+		style := resolvedOn(t, cascade.Element{}, "display: "+value)
 
 		assert.Equal(t, values.NewDisplay(want), displayOf(style), value)
 	}
@@ -66,10 +67,10 @@ func TestADisplayIsInheritedWhole(t *testing.T) {
 	for _, value := range []string{
 		"list-item", "flow-root", "table", "inline-table", "table-cell", "-webkit-box", "ruby", "ruby-text",
 	} {
-		parent := resolvedOn(t, Element{}, "display: "+value)
+		parent := resolvedOn(t, cascade.Element{}, "display: "+value)
 		assert.Equal(t, displayOf(parent), displayOf(inheriting(t, parent, "display")), value)
 	}
 
-	container := resolvedOn(t, Element{}, "display: inline-flex")
+	container := resolvedOn(t, cascade.Element{}, "display: inline-flex")
 	assert.Equal(t, computed.FlexDisplay, inheriting(t, container, "display").Display, "a flex item is a block")
 }

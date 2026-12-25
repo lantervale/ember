@@ -10,6 +10,7 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -37,7 +38,7 @@ func groupedSelects() []*ui.Node {
 // TestASelectWithOptgroupsIsAsWideAsChromes: its width counts its
 // options, those of a group behind four spaces, never the labels.
 func TestASelectWithOptgroupsIsAsWideAsChromes(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(groupedSelects()...)
 	// Chrome on Linux makes a select of the system font a point shorter
 	// (21 for ui's and macOS's 22), the rows below it two higher.
@@ -55,7 +56,7 @@ func TestASelectWithOptgroupsIsAsWideAsChromes(t *testing.T) {
 // :disabled, an enabled one :enabled; a required select's empty first
 // option is a placeholder only outside any group.
 func TestOptgroupsChooseAndDisableAsChromes(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	sels := groupedSelects()
 	d.Body().Append(sels...)
 	raw, err := chrome.Eval(d, geom.V2(640, 200), `const sels = [...document.querySelectorAll("select")];

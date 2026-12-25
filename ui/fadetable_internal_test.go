@@ -19,7 +19,7 @@ import (
 // before the forgetting, it keeps. Not parallel: it fills the table.
 func TestAForgottenCrossFadeIsComposedAgainAfterARestyle(t *testing.T) {
 	sheet := fstest.MapFS{"page.css": {Data: []byte("div { background-image: cross-fade(#ff0000 50%, #0000ff 50%) }")}}
-	faded := func() *Document { return NewDocument(Stylesheet(sheet, "page.css")) }
+	faded := func() *Document { return usualDocument(sheetFile(sheet, "page.css")) }
 	styled := func(d *Document) string {
 		box := Div()
 		d.Body().Append(box)

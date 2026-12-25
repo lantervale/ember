@@ -18,7 +18,7 @@ import (
 // typed is a Document showing field in a window, field focused.
 func typed(t *testing.T, field *Node) (*Document, *world.World, *input.State) {
 	t.Helper()
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(field)
 	win := platform.NewWindow(platform.Size(400, 400))
 	win.Add(d)

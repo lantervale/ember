@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -189,14 +190,14 @@ func newRightFrames(t *testing.T, host ...ui.DocumentOption) *rightFrames {
 	const sheet = `body { margin: 0; user-select: text; font-size: 16px; line-height: 20px } p { margin: 0 }
 iframe { display: block; border: 0; width: 300px; height: 100px; margin: 20px 0 0 40px }`
 	p := &rightFrames{}
-	p.inner = ui.NewDocument(css.CSS(sheet), ui.RightDragSelects())
+	p.inner = usual.Document(css.CSS(sheet), ui.RightDragSelects())
 	p.deep = ui.P(ui.Text("words of the innermost frame"))
 	p.inner.Body().Append(p.deep)
-	p.child = ui.NewDocument(css.CSS(sheet), ui.RightDragSelects())
+	p.child = usual.Document(css.CSS(sheet), ui.RightDragSelects())
 	p.childWords = ui.P(ui.Text("words of the frame"))
 	p.nested = ui.Iframe(p.inner, ui.ID("nested"))
 	p.child.Body().Append(p.childWords, p.nested)
-	p.host = ui.NewDocument(append([]ui.DocumentOption{css.CSS(sheet), css.CSS("#slot { height: 200px }")}, host...)...)
+	p.host = usual.Document(append([]ui.DocumentOption{css.CSS(sheet), css.CSS("#slot { height: 200px }")}, host...)...)
 	p.words = ui.P(ui.Text("words of the page"))
 	p.slot = ui.Iframe(p.child, ui.ID("slot"))
 	p.host.Body().Append(p.words, p.slot)

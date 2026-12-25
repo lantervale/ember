@@ -15,7 +15,7 @@ func Grid(columns int, args ...ui.Arg) *ui.Node {
 }
 
 // Columns sets a grid's column tracks as CSS writes them, such as "max-content 1fr". It
-// adds to the style attribute, so it goes after a ui.Style.
+// adds to the style attribute, so it goes after a css.Style.
 // gridTemplateColumns is the property a grid's tracks are set by.
 const gridTemplateColumns = "grid-template-columns"
 

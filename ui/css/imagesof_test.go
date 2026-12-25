@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/css"
@@ -56,7 +57,7 @@ func TestAPictureWrittenInGoStylesAsItsTextDoes(t *testing.T) {
 			written, warns := css.Parse("item.css", ".item { "+c.text+" }")
 			require.Empty(t, warns)
 
-			typed, warns := css.SheetOf("item", style.Rule(item, c.declaration))
+			typed, warns := cascade.SheetOf("item", style.Rule(item, c.declaration))
 			require.Empty(t, warns)
 
 			assert.Equal(t, styleUnder(t, written), styleUnder(t, typed))
@@ -88,9 +89,9 @@ func TestALatePictureWrittenInGoIsSettledOnTheElement(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			late, warns := css.SheetOf("late", style.Rule(item, c.late))
+			late, warns := cascade.SheetOf("late", style.Rule(item, c.late))
 			require.Empty(t, warns)
-			plain, warns := css.SheetOf("plain", style.Rule(item, c.as))
+			plain, warns := cascade.SheetOf("plain", style.Rule(item, c.as))
 			require.Empty(t, warns)
 
 			assert.Equal(t, styleUnder(t, plain), styleUnder(t, late))

@@ -10,6 +10,7 @@ package main
 import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -46,7 +47,15 @@ func main() {
 // Wrap check, which call back as the note changes and the check flips:
 // unchecked, the note's lines stay whole, scrolling sideways.
 func notes() *ui.Document {
-	doc := ui.NewDocument(kit.Theme(), css.CSS(page))
+	doc := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+		css.CSS(page),
+	)
 	title := kit.TextInput("Ideas", ui.ID("title"), ui.Placeholder("Title"))
 	count := kit.Label(countOf(note), ui.ID("count"), kit.Expand())
 	body := kit.TextArea(

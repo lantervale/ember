@@ -13,6 +13,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -112,7 +113,7 @@ div { width: 20px; height: 20px; background-color: #36c; }
   -webkit-mask-position-y: 3px, bottom 4px, top; }
 .y { mask-image: url(img/panel.png); -webkit-mask-position-y: bottom -2px; mask-position: 5px; }
 `)}}
-	d := ui.NewDocument(css.Stylesheet(fsys, "m.css"), ui.BrowserSheets())
+	d := usual.Document(css.Stylesheet(fsys, "m.css"), ui.BrowserSheets())
 	classes := []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t",
 		"u", "v", "w", "x", "y", ""}
 	for _, class := range classes {

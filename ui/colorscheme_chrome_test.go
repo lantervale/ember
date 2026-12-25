@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -124,7 +125,7 @@ func TestChromeResolvesSystemColoursInEachScheme(t *testing.T) {
 	for _, prefers := range []platform.Appearance{platform.AppearanceLight, platform.AppearanceDark} {
 		for _, root := range []string{"normal", "light dark", "dark"} {
 			t.Run(fmt.Sprintf("%v %s", prefers, root), func(t *testing.T) {
-				doc := ui.NewDocument(ui.ColorScheme(prefers), css.CSS(":root { color-scheme: "+root+" }"))
+				doc := usual.Document(ui.ColorScheme(prefers), css.CSS(":root { color-scheme: "+root+" }"))
 				schemePage(doc)
 				size := geom.V2(400, 300)
 				doc.Layout(size)
@@ -164,7 +165,7 @@ func TestChromeColoursABrowsersControlsInTheirScheme(t *testing.T) {
 			if !sharedColours(scheme, "ButtonFace") {
 				t.Skip("Chrome's light controls take the system's colours here")
 			}
-			doc := ui.NewDocument(ui.BrowserSheets(), css.CSS(":root { color-scheme: "+scheme+" } body { color: #c00 }"))
+			doc := usual.Document(ui.BrowserSheets(), css.CSS(":root { color-scheme: "+scheme+" } body { color: #c00 }"))
 			off := ui.Attr("disabled", "")
 			doc.Body().Append(
 				ui.Button(ui.Text("Go")), ui.Button(off, ui.Text("Go")), ui.Input(), ui.Input(off),

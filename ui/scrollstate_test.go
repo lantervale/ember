@@ -7,11 +7,12 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestAScrollerSetPastItsEndStopsWhereItsBarsLeaveItsContentInView(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`.s { height: 80px; width: 160px; overflow: auto; }
+	d := usual.Document(css.CSS(`.s { height: 80px; width: 160px; overflow: auto; }
 .wide { width: 400px; height: 10px; } .tall { height: 300px; }`))
 	s := ui.Div(ui.Class("s"), ui.Div(ui.Class("wide")), ui.Div(ui.Class("tall")))
 	d.Body().Append(s)

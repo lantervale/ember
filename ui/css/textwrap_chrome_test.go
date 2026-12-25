@@ -8,12 +8,13 @@ import (
 
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 )
 
 func TestTextWrapPropertiesMatchChrome(t *testing.T) {
-	d := ui.NewDocument(embercss.CSS(`
+	d := usual.Document(embercss.CSS(`
 .balance { text-wrap: balance; }
 .pretty { text-wrap: nowrap pretty; }
 .after { text-wrap: balance; white-space: pre; }

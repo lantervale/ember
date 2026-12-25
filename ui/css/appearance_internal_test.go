@@ -14,7 +14,7 @@ func input(typ, class, inline string) *dom.Node {
 	n := el(dom.Input, "", strings.Fields(class)...)
 	n.SetAttr("type", typ)
 	if inline != "" {
-		n.SetStyle(inline)
+		n.SetAttr("style", inline)
 	}
 	return n
 }

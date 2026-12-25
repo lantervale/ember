@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
@@ -27,7 +28,7 @@ func hanPage(t *testing.T, sheet string, nodes ...*ui.Node) *ui.Document {
 p { margin: 0 0 10px; width: 300px; }
 .gb { font-family: "Hiragino Sans GB"; }
 ` + sheet
-	d := ui.NewDocument(ui.SystemFonts(), ui.Language("ja"),
+	d := usual.Document(ui.SystemFonts(), ui.Language("ja"),
 		css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(nodes...)
 	fonts.Of(d).Await()
@@ -154,7 +155,7 @@ p { margin: 0 0 10px; width: 300px; }
 .w { width: 100px; }
 .auto { text-autospace: normal; }`
 	const pairs = "漢」「字。「か、」字」」（「カ：「漢・「字」』漢。。字：：字　「字"
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "han.ttf": {Data: face}},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "han.ttf": {Data: face}},
 		"page.css"))
 	d.Body().Append(
 		hanP("", ui.Text(pairs)), hanP("text-spacing-trim: space-all", ui.Text(pairs)),
@@ -182,7 +183,7 @@ func TestHanSpacingByAFacesChwsAsChrome(t *testing.T) {
 body { font-family: Han; font-size: 20px; margin: 8px; }
 p { margin: 0 0 10px; width: 300px; }
 .w { width: 100px; }`
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "han.ttf": {Data: face}},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "han.ttf": {Data: face}},
 		"page.css"))
 	d.Body().Append(
 		hanP("", ui.Text("漢」「漢。「漢、」漢」」漢「「漢・「漢」・漢")),

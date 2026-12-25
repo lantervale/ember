@@ -15,6 +15,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	uicss "github.com/lantervale/ember/ui/css"
@@ -43,7 +44,7 @@ func win(extra ...ui.Arg) (*ui.Node, *ui.Node, map[string]*ui.Node) {
 
 func windowDoc(t *testing.T, nodes ...*ui.Node) *live {
 	t.Helper()
-	l := &live{doc: ui.NewDocument(css.Stylesheet(fstest.MapFS{"w.css": {Data: []byte(windowSheet)}}, "w.css")),
+	l := &live{doc: usual.Document(css.Stylesheet(fstest.MapFS{"w.css": {Data: []byte(windowSheet)}}, "w.css")),
 		win: platform.NewWindow(platform.Size(640, 360))}
 	l.doc.Body().Append(nodes...)
 	l.win.Add(l.doc)

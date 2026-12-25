@@ -25,7 +25,7 @@ func TestAMixedImageWidthIsWrittenAsChromeWritesIt(t *testing.T) {
 
 func TestABorderImageWidthOfALengthAndAPercentageKeepsBoth(t *testing.T) {
 	d := el(dom.Div, "d")
-	d.SetStyle("border-image-width: calc(20% + 10px)")
+	d.SetAttr("style", "border-image-width: calc(20% + 10px)")
 	Compute(page(d), nil)
 
 	got := styleOf(d).BorderImageWidth.Top
@@ -35,7 +35,7 @@ func TestABorderImageWidthOfALengthAndAPercentageKeepsBoth(t *testing.T) {
 
 func TestAColourChannelOfMathInEmResolvesOnTheElement(t *testing.T) {
 	d := el(dom.Div, "d")
-	d.SetStyle("font-size: 16px; color: rgb(calc(50% + (sign(1em - 10px) * 10%)) 0 0 / 0.5)")
+	d.SetAttr("style", "font-size: 16px; color: rgb(calc(50% + (sign(1em - 10px) * 10%)) 0 0 / 0.5)")
 	Compute(page(d), nil)
 
 	got := styleOf(d).Color.SRGB()

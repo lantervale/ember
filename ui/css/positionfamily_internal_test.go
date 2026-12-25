@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 )
 
@@ -17,7 +18,7 @@ func TestAnAreaIsPlacedByTheElementsFlow(t *testing.T) {
 		"direction: rtl":            {Set: true, X: computed.StartTrack, Y: computed.StartTrack},
 		"writing-mode: vertical-lr": {Set: true, X: computed.StartTrack, Y: computed.EndTrack},
 	} {
-		style := resolvedOn(t, Element{}, "position-area: start end; "+flow)
+		style := resolvedOn(t, cascade.Element{}, "position-area: start end; "+flow)
 		assert.Equal(t, want, style.Anchoring.Area, flow)
 	}
 }
@@ -33,7 +34,7 @@ func TestAnAreaOfOneAxisSpansTheOther(t *testing.T) {
 		"center left": {Set: true, X: computed.StartTrack, Y: computed.CenterTrack},
 		"span-left":   {Set: true, X: computed.SpanStart, Y: computed.SpanAll},
 	} {
-		style := resolvedOn(t, Element{}, "position-area: "+text)
+		style := resolvedOn(t, cascade.Element{}, "position-area: "+text)
 		assert.Equal(t, want, style.Anchoring.Area, text)
 	}
 
@@ -44,13 +45,13 @@ func TestAnAreaOfOneAxisSpansTheOther(t *testing.T) {
 func TestAFallbackIsTacticsOrAnArea(t *testing.T) {
 	t.Parallel()
 
-	style := resolvedOn(t, Element{},
+	style := resolvedOn(t, cascade.Element{},
 		"direction: rtl; position-try-fallbacks: flip-block --below flip-inline, end")
 	assert.Equal(t, []computed.PositionTry{
 		{Name: "--below", Flips: []computed.Flip{computed.FlipBlock, computed.FlipInline}},
 		{Area: computed.PositionArea{Set: true, X: computed.StartTrack, Y: computed.EndTrack}},
 	}, style.Anchoring.Fallbacks)
-	assert.Nil(t, resolvedOn(t, Element{}, "position-try-fallbacks: none").Anchoring.Fallbacks)
+	assert.Nil(t, resolvedOn(t, cascade.Element{}, "position-try-fallbacks: none").Anchoring.Fallbacks)
 
 	_, err := fallbacksOf(nil)
 	require.Error(t, err)
@@ -88,7 +89,7 @@ func TestThePositionLonghandsAreStoredAndInheritedWhole(t *testing.T) {
 			if property != "position-visibility" {
 				want.Visibility = computed.AnchorsVisible
 			}
-			style := resolvedOn(t, Element{}, property+": "+value)
+			style := resolvedOn(t, cascade.Element{}, property+": "+value)
 
 			assert.Equal(t, want, style.Anchoring, "%s: %s", property, value)
 			assert.Equal(t, want, inheriting(t, style, property).Anchoring, "%s: %s, inherited", property, value)
@@ -99,5 +100,5 @@ func TestThePositionLonghandsAreStoredAndInheritedWhole(t *testing.T) {
 func TestAPagesOwnOverlayIsLost(t *testing.T) {
 	t.Parallel()
 
-	assert.Empty(t, resolvedOn(t, Element{}, "overlay: auto").Overlay)
+	assert.Empty(t, resolvedOn(t, cascade.Element{}, "overlay: auto").Overlay)
 }

@@ -97,7 +97,7 @@ func TestTheCacheEmptiesWithTheSheets(t *testing.T) {
 
 		return []*rules.Sheet{sheet}
 	}
-	tr := NewTransitions()
+	tr := NewUsualTransitions()
 	tr.BrowserSheets()
 	tr.SetMedia(conditions.Media{Width: 1280, Height: 800, Resolution: 1})
 	tr.Compute(root, margin(2))

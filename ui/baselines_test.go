@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -15,7 +16,7 @@ func computedBaseline(t *testing.T, sheet, property string) string {
 	parent := ui.Div()
 	box := ui.Span()
 	parent.Append(box)
-	d := ui.NewDocument(css.CSS(sheet))
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(parent)
 	d.Layout(geom.V2(800, 600))
 

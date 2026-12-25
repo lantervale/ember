@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -15,7 +16,7 @@ import (
 // attr(), custom functions, sibling-index() and sibling-count(),
 // progress() and random() with a fixed key compute to with Chrome.
 func TestSubstitutionFunctionsComputeAsInChrome(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	css.AddSheet(d, `
 @property --len { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @function --double(--x) { result: calc(var(--x) * 2); }
@@ -83,7 +84,7 @@ func TestSubstitutionFunctionsComputeAsInChrome(t *testing.T) {
 // TestSiblingFunctionsFollowTheTree has sibling-index() and
 // sibling-count() read again as elements come and go.
 func TestSiblingFunctionsFollowTheTree(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	css.AddSheet(d, `li { width: calc(10px * sibling-index()); height: calc(1px * sibling-count()); }`)
 	list := ui.Ul()
 	for range 3 {

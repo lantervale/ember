@@ -13,6 +13,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -34,7 +35,7 @@ type listBoxDriver struct {
 
 func newListBoxDriver(t *testing.T) *listBoxDriver {
 	t.Helper()
-	p := &listBoxDriver{t: t, doc: ui.NewDocument(ui.BrowserSheets(), css.CSS(`body { margin: 10px; }`))}
+	p := &listBoxDriver{t: t, doc: usual.Document(ui.BrowserSheets(), css.CSS(`body { margin: 10px; }`))}
 	count := func(i int) []ui.Arg {
 		return []ui.Arg{ui.ID(fmt.Sprintf("s%d", i)), ui.OnChange(func() { p.changes[i]++ }),
 			ui.OnInput(func() { p.inputs[i]++ })}
