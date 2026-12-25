@@ -24,6 +24,66 @@ var (
 	Transparent = AnyColor{Name: "transparent"}
 )
 
+// The system colours: each is a colour of the light scheme and one of the dark,
+// the one of the scheme the element is drawn in where it is declared, as Chrome
+// resolves them. What the element holds inherits the colour, not its name.
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	// SystemCanvas is the background of a page.
+	SystemCanvas = system("canvas")
+	// SystemCanvasText is the text on SystemCanvas.
+	SystemCanvasText = system("canvastext")
+	// SystemField is the background of a field.
+	SystemField = system("field")
+	// SystemFieldText is the text of a field.
+	SystemFieldText = system("fieldtext")
+	// SystemButtonFace is the background of a button.
+	SystemButtonFace = system("buttonface")
+	// SystemButtonText is the text of a button.
+	SystemButtonText = system("buttontext")
+	// SystemButtonBorder is the border of a button.
+	SystemButtonBorder = system("buttonborder")
+	// SystemLinkText is the text of a link not yet visited.
+	SystemLinkText = system("linktext")
+	// SystemVisitedText is the text of a link visited.
+	SystemVisitedText = system("visitedtext")
+	// SystemActiveText is the text of a link pressed.
+	SystemActiveText = system("activetext")
+	// SystemGrayText is the text of what is disabled.
+	SystemGrayText = system("graytext")
+	// SystemHighlight is the background of a selected text.
+	SystemHighlight = system("highlight")
+	// SystemHighlightText is a selected text.
+	SystemHighlightText = system("highlighttext")
+	// SystemMark is the background of a text marked, as a mark element is.
+	SystemMark = system("mark")
+	// SystemMarkText is the text on SystemMark.
+	SystemMarkText = system("marktext")
+	// SystemSelectedItem is the background of an item chosen, as an option.
+	SystemSelectedItem = system("selecteditem")
+	// SystemSelectedItemText is the text on SystemSelectedItem.
+	SystemSelectedItemText = system("selecteditemtext")
+	// SystemAccentColor is the background of a control marked by its accent,
+	// as a check.
+	SystemAccentColor = system("accentcolor")
+	// SystemAccentColorText is the text on SystemAccentColor.
+	SystemAccentColorText = system("accentcolortext")
+)
+
+// system is the system colour of that name, in lower case.
+func system(name string) AnyColor {
+	named, known := values.SystemColour(name)
+	if !known {
+		panic("style: no system colour is named " + name)
+	}
+
+	return AnyColor{
+		Kind: values.ColourWritten,
+		Expr: named,
+	}
+}
+
 // RGB is an opaque colour by its red, green and blue in sRGB, each 0 to 255.
 func RGB(red, green, blue uint8) AnyColor {
 	return RGBA(red, green, blue, 1)
