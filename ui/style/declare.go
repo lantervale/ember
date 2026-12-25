@@ -14,6 +14,7 @@ func declare[Specified any](name string, value any) Declaration {
 		parts.MayInherit = v == Inherit
 	case *Late[Specified]:
 		parts.Late = v
+		parts.Variables = v.Variables()
 		parts.MayInherit = true
 	default:
 		parts.Specified = v
@@ -45,14 +46,14 @@ func lateFrom[Given, Specified any](
 	late *Late[Given],
 	specified func(Given) Specified,
 ) *Late[Specified] {
-	return &Late[Specified]{
-		For: func(el Element) (Value[Specified], bool) {
-			settled, ok := late.For(el)
+	settle := func(el Element) (Value[Specified], bool) {
+		settled, ok := late.For(el)
 
-			return Value[Specified]{
-				Specified: specified(settled.Specified),
-				Keyword:   settled.Keyword,
-			}, ok
-		},
+		return Value[Specified]{
+			Specified: specified(settled.Specified),
+			Keyword:   settled.Keyword,
+		}, ok
 	}
+
+	return rules.LateOver(late.Variables(), settle)
 }

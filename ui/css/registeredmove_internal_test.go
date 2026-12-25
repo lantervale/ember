@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/conditions"
 )
 
 func registryOf(t *testing.T, defs ...PropertyDefinition) *registry {
@@ -64,11 +63,10 @@ func TestTheTextOfACustomValueIsItsOwn(t *testing.T) {
 func TestAStyleQueryComparesTheStoredValue(t *testing.T) {
 	c := computed.Initial().Clone()
 	c.Customs = computed.NewCustoms(map[string]any{"--theme": "dark"}, nil)
-	subject := conditions.Container(c, nil)
-	holds := func(name string, value any) bool {
-		condition := conditions.HasValue(name, value)
+	holds := func(name, value string) bool {
+		query := valueQuery{name: name, value: value}
 
-		return conditions.Holds(&condition, &subject)
+		return query.Holds(c.Customs, nil)
 	}
 
 	assert.True(t, holds("--theme", "dark"))

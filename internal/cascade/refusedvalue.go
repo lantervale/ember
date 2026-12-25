@@ -194,21 +194,27 @@ func refusal(d *rules.Declaration) string {
 // refuses reports whether d's property does not take its value.
 func refuses(d *rules.Declaration) bool {
 	specified, _ := d.Specified()
+
+	return refusesValue(d.Name(), specified)
+}
+
+// refusesValue reports whether the property does not take specified.
+func refusesValue(property string, specified any) bool {
 	switch value := specified.(type) {
 	case computed.Align:
-		return slices.Contains(refusedAligns[d.Name()], value.Position())
+		return slices.Contains(refusedAligns[property], value.Position())
 	case computed.ColorScheme:
 		return value == computed.SchemeOnly
 	case []string:
 		unnamed := len(value) == 0 || slices.Contains(value, "")
 
-		return d.Name() == computed.PropFontFamily && unnamed
+		return property == computed.PropFontFamily && unnamed
 	case []values.Shadow:
-		return slices.ContainsFunc(value, refusedShadow(d.Name()))
+		return slices.ContainsFunc(value, refusedShadow(property))
 	case values.Weight:
 		return value.Kind == values.WeightNumber && (value.Number < minWeight || value.Number > maxWeight)
 	case values.Dim:
-		return flexFactors[d.Name()] && !countsFromZero(value)
+		return flexFactors[property] && !countsFromZero(value)
 	case computed.TextTransform:
 		return value.Case == computed.MathAuto && (value.FullWidth || value.FullSizeKana)
 	case []values.Track:
@@ -218,7 +224,7 @@ func refuses(d *rules.Declaration) bool {
 	case values.GridLine:
 		return refusedLine(value)
 	default:
-		return refusesSize(d.Name(), specified)
+		return refusesSize(property, specified)
 	}
 }
 
