@@ -49,7 +49,7 @@ func TestAFontGivenInGoDrawsAsAFontFace(t *testing.T) {
 	t.Parallel()
 	none, unnamed := inMine()
 	asText, texts := inMine(embercss.Stylesheet(fontFiles, "mono.css"))
-	inGo, gos := inMine(ui.FontFile("Mine", fontFiles, "fonts/mono (size 12).ttf"))
+	inGo, gos := inMine(ui.FontFace("Mine", fontFiles, "fonts/mono (size 12).ttf"))
 
 	want := wordWidth(asText, texts)
 
@@ -62,7 +62,7 @@ func TestAFontGivenInGoDrawsAsAFontFace(t *testing.T) {
 
 func TestAFontGivenInGoStaysWhenTheSheetsChange(t *testing.T) {
 	t.Parallel()
-	doc, word := inMine(ui.FontFile("Mine", fontFiles, "fonts/mono (size 12).ttf"))
+	doc, word := inMine(ui.FontFace("Mine", fontFiles, "fonts/mono (size 12).ttf"))
 	before := wordWidth(doc, word)
 
 	added := embercss.AddSheet(doc, "p { color: red }")
@@ -74,8 +74,8 @@ func TestAFontGivenInGoStaysWhenTheSheetsChange(t *testing.T) {
 
 func TestOfTwoFontsOfAFamilyTheLaterDraws(t *testing.T) {
 	t.Parallel()
-	mono := ui.FontFile("Mine", fontFiles, "fonts/mono (size 12).ttf")
-	bold := ui.FontFile("Mine", fontFiles, "fonts/bold.ttf")
+	mono := ui.FontFace("Mine", fontFiles, "fonts/mono (size 12).ttf")
+	bold := ui.FontFace("Mine", fontFiles, "fonts/bold.ttf")
 	alone, word := inMine(bold)
 	want := wordWidth(alone, word)
 
@@ -104,7 +104,7 @@ func TestAFontThatCannotBeReadIsAWarning(t *testing.T) {
 	} {
 		t.Run(file, func(t *testing.T) {
 			t.Parallel()
-			doc, word := inMine(ui.FontFile("Mine", fontFiles, file))
+			doc, word := inMine(ui.FontFace("Mine", fontFiles, file))
 
 			assert.InDelta(t, without, wordWidth(doc, word), 0, "the next family of the list")
 			embercss.AddSheet(doc, "p { color: red }")

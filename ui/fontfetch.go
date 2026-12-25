@@ -61,7 +61,7 @@ const fontFetchesAtOnce = 6
 // the landed ones with.
 type pageFonts struct {
 	fetch FontFetcher
-	// given are the faces of FontFile, in the order of the options.
+	// given are the faces of FontFace, in the order of the options.
 	given []*fonts.Face
 	// files are the fonts by their src list, so the faces that share
 	// one share its file; sources are the entries to try for each.
@@ -216,7 +216,7 @@ func (d *Document) faceOf(f fontfaces.Face, data []byte) (*fonts.Face, error) {
 // layer last: the font set takes the last face a family's descriptors
 // match, so the rule of the strongest layer wins, as in Chrome. A rule
 // inserted alone gives its face, and a sheet removed or disabled takes
-// its faces with it. The faces of FontFile stand before them all.
+// its faces with it. The faces of FontFace stand before them all.
 func (d *Document) takeFontFaces() {
 	var sheets []*Sheet
 	var parsed []*rules.Sheet
