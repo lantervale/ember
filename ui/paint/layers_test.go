@@ -136,7 +136,9 @@ func TestRoundScalesTheTileToAWholeNumberOfCopies(t *testing.T) {
 	assert.InDelta(t, 8, sized[0].Rect.H, 1e-4, "a given height is kept")
 }
 
-func TestLayersUnderOneClipShareABatch(t *testing.T) {
+// Layers under one clip share a batch, but a gradient, drawn by the shader
+// that reads ramps, has one of its own between the others.
+func TestLayersUnderOneClipShareABatchButTheGradient(t *testing.T) {
 	w := world.New()
 	win := platform.NewWindow(platform.Size(320, 200))
 	w.AddEntities(win)
@@ -157,6 +159,9 @@ func TestLayersUnderOneClipShareABatch(t *testing.T) {
 	}))
 	l := draw.FrontFor(w, win)
 	require.NotNil(t, l)
-	require.Len(t, l.Batches, 1, "the colour, a tiled picture, a gradient and a picture over them")
-	assert.Equal(t, 3, l.Batches[0].ImageCount, "the two pictures and the gradient's ramp")
+	require.Len(t, l.Batches, 3, "the colour and a tiled picture, the gradient, a picture over them")
+	assert.Equal(t, 1, l.Batches[0].ImageCount, "the tiled picture")
+	assert.True(t, l.Batches[1].Gradient, "the gradient's own batch")
+	assert.Equal(t, 1, l.Batches[1].ImageCount, "its ramp")
+	assert.Equal(t, 1, l.Batches[2].ImageCount, "the picture over them")
 }

@@ -627,16 +627,11 @@ func StylesAfter(d *ui.Document, size geom.Vec2, props []string, script string) 
 	}
 	head := `<script>
 addEventListener("load", () => document.fonts.ready.then(() => {
-	const els = [document.documentElement, document.body,
-		...document.body.querySelectorAll("*:not([data-ember-implied]):not(svg *)")];
-	` + script + `
+	` + stylesRead(names, script) + `
 	const out = document.createElement("script");
 	out.type = "application/json";
 	out.id = "ember-styles";
-	out.textContent = JSON.stringify(els.map(e => {
-		const s = getComputedStyle(e);
-		return Object.fromEntries(` + string(names) + `.map(p => [p, s.getPropertyValue(p)]));
-	}));
+	out.textContent = JSON.stringify(styles);
 	document.head.appendChild(out);
 }));
 </script>`
@@ -657,6 +652,19 @@ addEventListener("load", () => document.fonts.ready.then(() => {
 		return nil, err
 	}
 	return styles, nil
+}
+
+// stylesRead is the JavaScript that runs script in the page, then reads into styles
+// getComputedStyle's value of each of the properties names, a JSON list, for html,
+// body and body's elements, in document order.
+func stylesRead(names []byte, script string) string {
+	return `const els = [document.documentElement, document.body,
+		...document.body.querySelectorAll("*:not([data-ember-implied]):not(svg *)")];
+	` + script + `
+	const styles = els.map(e => {
+		const s = getComputedStyle(e);
+		return Object.fromEntries(` + string(names) + `.map(p => [p, s.getPropertyValue(p)]));
+	});`
 }
 
 var evalJSON = regexp.MustCompile(`<script type="application/json" id="ember-eval">(.*?)</script>`)
