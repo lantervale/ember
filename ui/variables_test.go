@@ -79,6 +79,34 @@ func TestAVariableSetInARuleReachesEverythingBelow(t *testing.T) {
 	assert.InDelta(t, 40, p.inner.Box().W, 0.01)
 }
 
+func TestAVariableOfAProgramsSheetStandsWithTheTextOnes(t *testing.T) {
+	t.Parallel()
+	gap := style.Custom("gap", style.Px(12))
+	inGo := ui.Styles(style.Sheet("mine",
+		style.Rule(outer(), style.Set(gap, style.Px(40))),
+		style.Rule(inner(), style.Width(style.Var(gap))),
+	))
+	asText := css.CSS(".outer { --gap: 50px }")
+
+	assert.InDelta(t, 40, newVariablePage(inGo).inner.Box().W, 0.01)
+	assert.InDelta(t, 40, newVariablePage(asText, inGo).inner.Box().W, 0.01, "the later of the two")
+	assert.InDelta(t, 50, newVariablePage(inGo, asText).inner.Box().W, 0.01)
+	assert.InDelta(t, 40, newVariablePage(inGo, asText, inGo).inner.Box().W, 0.01)
+}
+
+func TestAVariableInTheFontWinsOverATextBeforeIt(t *testing.T) {
+	t.Parallel()
+	gap := style.Custom("gap", style.Px(12))
+	inEms := ui.Styles(style.Sheet("mine",
+		style.Rule(outer(), style.FontSize(style.Px(10)), style.Set(gap, style.Em(3))),
+		style.Rule(inner(), style.Width(style.Var(gap))),
+	))
+	asText := css.CSS(".outer { --gap: 50px }")
+
+	assert.InDelta(t, 30, newVariablePage(asText, inEms).inner.Box().W, 0.01)
+	assert.InDelta(t, 50, newVariablePage(inEms, asText).inner.Box().W, 0.01)
+}
+
 func TestAnElementSetsAVariableOfItsOwnWhileItShows(t *testing.T) {
 	t.Parallel()
 	gap := style.Custom("gap", style.Px(12))

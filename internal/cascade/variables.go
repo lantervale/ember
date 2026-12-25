@@ -146,8 +146,9 @@ func (t *Transitions) registerLearned() bool {
 }
 
 // setVariables sets the variables decls give a value of Go, over those the element
-// starts from, and is what is left for the language: the text ones, and the
-// variables in the element's font, which a font-size may read as text.
+// starts from, and is what is left for the language: the text ones no variable after
+// them wins over, and the variables in the element's font, which a font-size may read
+// as text.
 func (x *ctx) setVariables(casc cascaded, decls []*rules.Declaration) []*rules.Declaration {
 	if !slices.ContainsFunc(decls, setsVariable) {
 		return decls
@@ -165,6 +166,7 @@ func (x *ctx) setVariables(casc cascaded, decls []*rules.Declaration) []*rules.D
 			continue
 		}
 
+		left = withoutName(left, d.Name())
 		value := givenValue(d)
 		inFont := x.readsFont(value)
 		if inFont && names(size, d.Name()) {
@@ -180,6 +182,12 @@ func (x *ctx) setVariables(casc cascaded, decls []*rules.Declaration) []*rules.D
 	x.c.Customs = own.Customs()
 
 	return left
+}
+
+// withoutName is decls without those of the custom property name, which one after them
+// wins over.
+func withoutName(decls []*rules.Declaration, name string) []*rules.Declaration {
+	return slices.DeleteFunc(decls, func(d *rules.Declaration) bool { return d.Name() == name })
 }
 
 // setsVariable reports whether d gives a variable a value of Go.
