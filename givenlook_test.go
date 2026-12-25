@@ -17,17 +17,16 @@ import (
 // looksGivenElsewhere are the files whose calls of ui.NewDocument do not show the sets
 // they give (ui.Defaults), each with why.
 var looksGivenElsewhere = map[string]string{ //nolint:gochecknoglobals // the guarded list
-	"internal/usual/usual.go":         "makes the Documents of the tests",
-	"ui/usual_internal_test.go":       "makes those of the tests inside ui",
-	"ui/kit/filedialog.go":            "the sets are in the style of its window",
-	"tools/tileset/tool.go":           "the sets are in the style its windows share",
-	"ui/defaults_test.go":             "tests the look of a Document given no set",
-	"html/defaults_test.go":           "holds the sets to the look of a Document given none",
-	"ui/export/look_internal_test.go": "holds the sets' export to that of a Document given none",
+	"internal/usual/usual.go":   "makes the Documents of the tests",
+	"ui/usual_internal_test.go": "makes those of the tests inside ui",
+	"ui/kit/filedialog.go":      "the sets are in the style of its window",
+	"tools/tileset/tool.go":     "the sets are in the style its windows share",
+	"ui/defaults_test.go":       "tests the look of a Document given no set",
+	"html/defaults_test.go":     "gives its Documents several sets",
 }
 
-// The look ui gives a Document that names no set is on its way out (decision 0305), so
-// nothing of ember's own leans on it.
+// A Document that names no set draws every element as a line of text (decision 0305),
+// which nothing of ember's own means to.
 func TestEveryDocumentIsGivenItsLook(t *testing.T) {
 	t.Parallel()
 	hidden := map[string]bool{}

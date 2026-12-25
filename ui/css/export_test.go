@@ -10,13 +10,12 @@ import (
 	"github.com/lantervale/ember/internal/counterstyles"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
-	"github.com/lantervale/ember/ui/internal/defaultlook"
 )
 
 // What the chrome suite (package css_test) asks Chrome about.
 
 // LookInGo is the default look of a page read as a browser's.
-func LookInGo() *Sheet { return defaultlook.Of(true, false) }
+func LookInGo() *Sheet { return wholeLook(true, false) }
 
 // Default is the look every Document starts from, as text.
 func Default() string { return agentText(agent.RootFamily(), agent.Default()) }

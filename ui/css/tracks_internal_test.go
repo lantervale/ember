@@ -72,7 +72,7 @@ border-image-width: 1em 10%; border-image-outset: 2`
 	}
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)

@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -34,7 +33,7 @@ func backdropOf(n *dom.Node) *computed.Computed {
 func TestAModalDialogsBackdropIsABoxOfItsOwn(t *testing.T) {
 	boxed, static, rel := modal("boxed"), modal("static"), modal("rel")
 	root := page(boxed, static, rel)
-	cascade.Compute(root, []*Sheet{sheet(t, `
+	Compute(root, []*Sheet{sheet(t, `
 dialog { --bg: #008000; visibility: hidden }
 dialog::backdrop { visibility: visible; width: 100px; height: 50px; background-color: var(--bg) }
 #boxed::backdrop { position: absolute; top: 100px; left: 30px }
@@ -67,7 +66,7 @@ func TestOnlyAnElementOfTheTopLayerHasABackdrop(t *testing.T) {
 	later := modal("later")
 	root := page(shown, none, closed, later)
 	sheets := []*Sheet{sheet(t, `#none::backdrop { display: none }`)}
-	cascade.Compute(root, sheets)
+	Compute(root, sheets)
 
 	assert.Nil(t, dom.Data(shown).Backdrop, "not modal")
 	assert.Nil(t, dom.Data(none).Backdrop, "display: none")
@@ -76,7 +75,7 @@ func TestOnlyAnElementOfTheTopLayerHasABackdrop(t *testing.T) {
 
 	later.SetState(dom.Modal, false)
 	later.SetAttr("class", "x")
-	cascade.Compute(root, sheets)
+	Compute(root, sheets)
 	assert.Nil(t, dom.Data(later).Backdrop, "out of the top layer")
 }
 
@@ -86,12 +85,12 @@ func TestABackdropFollowsItsElementsClass(t *testing.T) {
 	d := modal("d")
 	root := page(d)
 	sheets := []*Sheet{sheet(t, `::backdrop { background-color: #f00 } .green::backdrop { background-color: #008000 }`)}
-	cascade.Compute(root, sheets)
+	Compute(root, sheets)
 	require.NotNil(t, backdropOf(d))
 	assert.Equal(t, color.Hex("#f00"), backdropOf(d).Background)
 
 	d.SetAttr("class", "green")
-	cascade.Compute(root, sheets)
+	Compute(root, sheets)
 	assert.Equal(t, color.Hex("#008000"), backdropOf(d).Background)
 }
 
@@ -104,7 +103,7 @@ func TestAnElementOfTheTopLayerIsPositionedAndABox(t *testing.T) {
 	shown := el(dom.Dialog, "shown")
 	shown.SetAttr("open", "")
 	root := page(static, rel, contents, shown)
-	cascade.Compute(root, []*Sheet{sheet(t, `
+	Compute(root, []*Sheet{sheet(t, `
 dialog { position: static }
 #rel { position: relative }
 #contents { display: contents }

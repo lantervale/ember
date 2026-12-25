@@ -13,7 +13,7 @@ func TestOnlyAStyledElementIsHandedToAReader(t *testing.T) {
 	t.Parallel()
 	root, text := dom.NewElement(dom.Div), dom.NewText("words")
 	root.Append(text)
-	tr := &cascade.Transitions{}
+	tr := NewTransitions()
 
 	before := tr.Element(root)
 	tr.Compute(root, nil)

@@ -46,13 +46,13 @@ win.Add(doc)
 
 ![ember's packages today, and after the interface engine stops depending on CSS: ui, ui/style, ui/selector, ui/media and ui/font stand alone, and kit, html and css sit beside them](../design/ember-without-css.svg)
 
-**Today (on main):** `ui` holds the elements, the documents and the events, and imports `ui/css`, the CSS language (35,000 lines), which imports the style and animation engines, now `ember/internal/cascade` (18,000 lines). The default look of the elements is `ui/internal/defaultlook`, and the language reaches a Document through a door of `ember/internal` (decision 0302). The kit is `ui/kit`, and the element constructors such as `ui.Div` are in `ui`. Every program that draws an interface links the CSS parser.
+**Today (on main):** `ui` holds the elements, the documents and the events, and imports `ui/css`, the CSS language (35,000 lines), which imports the style and animation engines, now `ember/internal/cascade` (18,000 lines). The default look of the elements is in the sets a program gives with `ui.Defaults`, and the language reaches a Document through a door of `ember/internal` (decision 0302). The kit is `ui/kit`, and the element constructors such as `ui.Div` are in `ui`. Every program that draws an interface links the CSS parser.
 
 **Planned**, and begun: `ui/selector`, `ui/media`, `internal/computed` and the [behaviours](12-behaviours.md) are on main, and the rest is marked on [the packages page](11-packages.md). The plan is [ember#867](https://github.com/lantervale/ember/issues/867), approved on 22 December 2026.
 
 - The CSS package leaves `ui`, one folder up, and becomes `css`, one way among others to write styles. `css` imports the engine, and the engine does not import it.
 - Every style feature gets a typed Go form in `ui/style`, with `ui/selector`, `ui/media` and `ui/font` beside it. CSS text is read into the same typed values.
-- The element names leave `ui` for a new `html` package, and `ui` keeps one neutral element. The default look stays in `ui` at the cut and moves to `html` a step after it.
+- The element names leave `ui` for a new `html` package, and `ui` keeps one neutral element. Their default look has left already: it is `html.Defaults()` and `html.Controls()`.
 - The kit moves out of `ui` too, is written with typed rules, and depends on `ui` alone.
 
 [The packages of ui](11-packages.md) is updated as each phase lands, and [Selectors in Go](13-selectors-in-go.md) shows what exists of the typed form.

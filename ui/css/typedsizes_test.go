@@ -135,7 +135,7 @@ func boxUnder(t *testing.T, sheets ...*css.Sheet) *computed.Computed {
 	t.Helper()
 	item := dom.NewElement(dom.Div)
 	item.AddClass("item")
-	cascade.Compute(item, sheets)
+	css.Compute(item, sheets)
 
 	return dom.Data(item).Style
 }

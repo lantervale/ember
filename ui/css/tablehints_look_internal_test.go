@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/internal/agent"
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
@@ -19,7 +18,7 @@ func TestACellIsHintedByTheNearestTable(t *testing.T) {
 	with(outer, nested)
 	table := attrs(el(dom.Table, ""), "border", "1", "cellpadding", "7")
 	root := page(with(table, with(el(dom.Tbody, ""), with(el(dom.Tr, ""), outer))))
-	styles := cascade.NewTransitions()
+	styles := NewTransitions()
 	styles.Compute(root, nil)
 
 	assert.Equal(t, computed.BorderInset, styleOf(outer).BorderStyle.Top)

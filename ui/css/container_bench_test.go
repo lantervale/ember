@@ -3,7 +3,6 @@ package css //nolint:testpackage // benchmarks with the package's unexported tes
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -54,7 +53,7 @@ func BenchmarkContainersResized(b *testing.B) {
 		b.Fatal(warnings(warns))
 	}
 	sheets := []*Sheet{rules}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	laidOut(root)
 

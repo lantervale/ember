@@ -98,7 +98,7 @@ z-index: calc(2 + 2.5); border-spacing: 1em 3px`
 	}
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)
@@ -158,7 +158,7 @@ func TestTheLastFlaggedEntriesInheritWhole(t *testing.T) {
 	outer.SetAttr("id", "o")
 	outer.Append(inner)
 	root := page(outer)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{sheet(t, src)})
 

@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -117,7 +116,7 @@ func TestAnAliasKeepsItsPlaceInTheCascade(t *testing.T) {
 		if warns != "" {
 			t.Fatal(warns)
 		}
-		cascade.Compute(page(p), []*Sheet{s})
+		Compute(page(p), []*Sheet{s})
 		return len(styleOf(p).Transform) > 0
 	}
 	for src, want := range map[string]bool{
@@ -297,7 +296,7 @@ func TestEveryVendorHasItsTable(t *testing.T) {
 func TestAStyleAttributeIsReadAsABrowsers(t *testing.T) {
 	p := el(dom.P, "p")
 	p.SetAttr("style", "-webkit-transform: rotate(90deg); -moz-opacity: 0.5; display: -webkit-flex")
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.BrowserSheets()
 	if warns := tr.Compute(page(p), nil); len(warns) > 0 {
 		t.Errorf("warnings: %s", warnings(warns))
@@ -307,7 +306,7 @@ func TestAStyleAttributeIsReadAsABrowsers(t *testing.T) {
 	}
 	q := el(dom.P, "q")
 	q.SetAttr("style", "-webkit-transform: rotate(90deg)")
-	if warns := cascade.NewTransitions().Compute(page(q), nil); len(warns) != 1 {
+	if warns := NewTransitions().Compute(page(q), nil); len(warns) != 1 {
 		t.Errorf("without the option: %s", warnings(warns))
 	}
 }

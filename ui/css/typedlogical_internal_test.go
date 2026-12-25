@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
@@ -70,7 +69,7 @@ func logicalStyle(t *testing.T, declared string, tokens bool) *computed.Computed
 	inner := el(dom.Div, "inner")
 	outer := el(dom.Div, "outer")
 	outer.Append(inner)
-	cascade.Compute(page(outer), []*Sheet{sheet})
+	Compute(page(outer), []*Sheet{sheet})
 
 	return styleOf(inner)
 }

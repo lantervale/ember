@@ -3,7 +3,6 @@ package css //nolint:testpackage // uses the package's unexported test helpers (
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -23,7 +22,7 @@ func TestATablesAttributesStyleItAndItsCells(t *testing.T) {
 	row := attrs(with(el(dom.Tr, "row"), wide, plain, head), "valign", "top", "align", "justify", "bgcolor", "blue")
 	table := attrs(with(el(dom.Table, "t"), with(dom.NewElement(dom.Tbody), row)),
 		"width", "300", "cellpadding", "6", "cellspacing", "0", "bgcolor", "#00ff00", "align", "center")
-	cascade.Compute(page(table), nil)
+	Compute(page(table), nil)
 
 	ts := styleOf(table)
 	if ts.Size.Width != computed.Px(300) || ts.BorderSpacing != [2]float32{} || ts.Background != hex("#0f0") {
@@ -63,7 +62,7 @@ func TestAnyRuleWinsOverAPresentationalAttribute(t *testing.T) {
 	cell := attrs(el(dom.Td, "c"), "width", "100", "align", "center", "nowrap", "")
 	table := attrs(with(el(dom.Table, "t"), with(dom.NewElement(dom.Tbody), with(dom.NewElement(dom.Tr), cell))),
 		"cellpadding", "6")
-	cascade.Compute(
+	Compute(
 		page(table),
 		[]*Sheet{sheet(t, `td { width: 40px; text-align: left; white-space: normal; padding: 2px }`)},
 	)
@@ -79,13 +78,13 @@ func TestACellFollowsItsTablesCellpaddingAndItsRowsValignWhenTheyChange(t *testi
 	row := with(dom.NewElement(dom.Tr), cell)
 	table := with(el(dom.Table, "t"), with(dom.NewElement(dom.Tbody), row))
 	root := page(table)
-	cascade.Compute(root, nil)
+	Compute(root, nil)
 	if s := styleOf(cell); s.Padding.Top != computed.Px(1) || s.VerticalAlign != computed.AlignMiddle {
 		t.Fatalf("before: %+v %v", s.Padding, s.VerticalAlign)
 	}
 	table.SetAttr("cellpadding", "8")
 	row.SetAttr("valign", "top")
-	cascade.Compute(root, nil)
+	Compute(root, nil)
 	if s := styleOf(cell); s.Padding.Top != computed.Px(8) || s.VerticalAlign != computed.AlignTop {
 		t.Errorf("after: %+v %v", s.Padding, s.VerticalAlign)
 	}
@@ -100,7 +99,7 @@ func TestAlignOnABlockAndBodysColours(t *testing.T) {
 	root := page(div, p, h, span)
 	body := root.Children()[0]
 	attrs(body, "bgcolor", "#102030", "text", "white")
-	cascade.Compute(root, nil)
+	Compute(root, nil)
 	if styleOf(div).TextAlign != computed.BlockCenter || styleOf(p).TextAlign != computed.BlockRight ||
 		styleOf(h).TextAlign != computed.Justify {
 		t.Errorf("%v %v %v", styleOf(div).TextAlign, styleOf(p).TextAlign, styleOf(h).TextAlign)
@@ -117,7 +116,7 @@ func TestAHiddenInputHasNoBoxAndCenterPlacesBlocks(t *testing.T) {
 	in, shown := el(dom.Input, "h"), el(dom.Input, "s")
 	in.SetAttr("type", "hidden")
 	center := el(dom.Center, "c")
-	cascade.Compute(page(in, shown, center), nil)
+	Compute(page(in, shown, center), nil)
 	if styleOf(in).Display != computed.DisplayNone || styleOf(shown).Display == computed.DisplayNone {
 		t.Errorf("%v %v", styleOf(in).Display, styleOf(shown).Display)
 	}
@@ -131,7 +130,7 @@ func TestATablesBorderFrameAndRulesStyleItsCells(t *testing.T) {
 	group := with(dom.NewElement(dom.Tbody), with(dom.NewElement(dom.Tr), cell))
 	table := attrs(with(el(dom.Table, "t"), group), "border", "3", "bordercolor", "red")
 	root := page(table)
-	cascade.Compute(root, nil)
+	Compute(root, nil)
 	ts, cs := styleOf(table), styleOf(cell)
 	if ts.Border.Top != 3 || ts.BorderStyle.Left != computed.BorderSolid || ts.BorderColor.Top != hex("#f00") {
 		t.Errorf("table: %v %v %v", ts.Border, ts.BorderStyle, ts.BorderColor)
@@ -141,7 +140,7 @@ func TestATablesBorderFrameAndRulesStyleItsCells(t *testing.T) {
 	}
 	table.SetAttr("rules", "rows")
 	table.SetAttr("frame", "lhs")
-	cascade.Compute(root, nil)
+	Compute(root, nil)
 	ts, cs = styleOf(table), styleOf(cell)
 	if !ts.BorderCollapse || ts.Border.Left != 1 || !ts.BorderHidden.Top || ts.BorderStyle.Left != computed.BorderSolid {
 		t.Errorf("rules collapse, the frame after the border thins it: %v %v %v %v", ts.BorderCollapse, ts.Border,
@@ -157,7 +156,7 @@ func TestTheOldElementsAttributes(t *testing.T) {
 	rule := attrs(el(dom.Hr, "r"), "size", "6", "noshade", "", "align", "left", "width", "0")
 	br := attrs(el(dom.Br, "b"), "clear", "ALL")
 	img := attrs(el(dom.Img, "i"), "align", "right", "hspace", "4", "vspace", "2", "border", "1")
-	cascade.Compute(page(font, rule, br, img), nil)
+	Compute(page(font, rule, br, img), nil)
 	if fs := styleOf(font); fs.Font.Size != 24 || fs.Font.Family[0] != "Go Mono" || fs.Color != hex("#000a00") {
 		t.Errorf("font: %v %v %v", fs.Font.Size, fs.Font.Family, fs.Color)
 	}

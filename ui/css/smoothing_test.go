@@ -5,7 +5,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -13,7 +12,7 @@ import (
 func TestFontSmoothingNoneMakesPixelTextInheritedAndAutoUndoesIt(t *testing.T) {
 	inner, plain := el(dom.Span, "inner"), el(dom.Span, "plain")
 	outer := with(el(dom.Div, "outer"), inner, plain)
-	cascade.Compute(page(outer),
+	Compute(page(outer),
 		[]*Sheet{sheet(t, "#outer { -webkit-font-smoothing: none } #plain { -webkit-font-smoothing: auto }")})
 	assert.True(t, styleOf(outer).PixelText)
 	assert.True(t, styleOf(inner).PixelText, "inherited")
@@ -25,7 +24,7 @@ func TestFontSmoothingNoneMakesPixelTextInheritedAndAutoUndoesIt(t *testing.T) {
 func TestFontSmoothingAntialiasedMakesExactTextInherited(t *testing.T) {
 	inner, plain, pixel, sub := el(dom.Span, "inner"), el(dom.Span, "plain"), el(dom.Span, "pixel"), el(dom.Span, "sub")
 	outer := with(el(dom.Div, "outer"), inner, plain, pixel, sub)
-	cascade.Compute(page(outer), []*Sheet{sheet(t, `#outer { -webkit-font-smoothing: antialiased }
+	Compute(page(outer), []*Sheet{sheet(t, `#outer { -webkit-font-smoothing: antialiased }
 #plain { -webkit-font-smoothing: auto } #pixel { -webkit-font-smoothing: none }
 #sub { -webkit-font-smoothing: subpixel-antialiased }`)})
 	assert.True(t, styleOf(outer).ExactText)
@@ -40,7 +39,7 @@ func TestFontSmoothingAntialiasedMakesExactTextInherited(t *testing.T) {
 func TestFontSmoothingSubpixelAntialiasedIsToldApartFromAuto(t *testing.T) {
 	inner, plain := el(dom.Span, "inner"), el(dom.Span, "plain")
 	outer := with(el(dom.Div, "outer"), inner, plain)
-	cascade.Compute(page(outer), []*Sheet{sheet(t, `#outer { -webkit-font-smoothing: subpixel-antialiased }
+	Compute(page(outer), []*Sheet{sheet(t, `#outer { -webkit-font-smoothing: subpixel-antialiased }
 #plain { -webkit-font-smoothing: auto }`)})
 	assert.True(t, styleOf(outer).SubpixelText)
 	assert.True(t, styleOf(inner).SubpixelText, "inherited")
@@ -51,7 +50,7 @@ func TestFontSmoothingSubpixelAntialiasedIsToldApartFromAuto(t *testing.T) {
 func TestTextRenderingIsReadAndInherited(t *testing.T) {
 	inner, plain := el(dom.Span, "inner"), el(dom.Span, "plain")
 	outer := with(el(dom.Div, "outer"), inner, plain)
-	cascade.Compute(page(outer), []*Sheet{sheet(t, `#outer { text-rendering: optimizeLegibility }
+	Compute(page(outer), []*Sheet{sheet(t, `#outer { text-rendering: optimizeLegibility }
 #plain { text-rendering: geometricprecision }`)})
 	assert.Equal(t, computed.OptimizeLegibility, styleOf(outer).TextRendering)
 	assert.Equal(t, computed.OptimizeLegibility, styleOf(inner).TextRendering, "inherited")

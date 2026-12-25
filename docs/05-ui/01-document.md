@@ -27,7 +27,7 @@ win.Add(doc)
 | Option | What it adds |
 |---|---|
 | `kit.Theme()` | ember's look: the kit's stylesheet and pictures |
-| `ui.Defaults(sets…)` | what elements look like before any sheet: `html.Defaults()`, `kit.Base()` and `html.Controls()`, in this order. A Document given a set has only the sets it is given; for now, one given none has all three |
+| `ui.Defaults(sets…)` | what elements look like before any sheet: `html.Defaults()`, `kit.Base()` and `html.Controls()`, in this order. A Document has only the sets it is given: without `html.Defaults()` every element is a line of text. One given no `ui.Defaults` has a warning, `ui.Defaults()` says that is meant; `html.Controls()` without `html.Defaults()` before it panics |
 | `css.Stylesheet(fsys, name)` | a CSS file, after the sheets before it. Its `@font-face` files are read from `fsys`: TrueType, OpenType, WOFF or WOFF2 |
 | `css.CSS(text)` | a sheet written in the code, as a `<style>` element, after the sheets before it. An `@font-face` in it is a warning unless `ui.FetchFonts` fetches its file |
 | `css.CSS(text, ui.From(address))` | a sheet fetched from elsewhere: its `url()`s are fetched from its address ([CSS](03-css.md#where-a-sheet-came-from)) |

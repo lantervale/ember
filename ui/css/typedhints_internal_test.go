@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/agent"
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 )
@@ -23,7 +22,7 @@ func hints(n *dom.Node) []MatchedDeclaration {
 		root = page(root)
 	}
 
-	styles := cascade.NewTransitions()
+	styles := NewTransitions()
 	styles.Compute(root, nil)
 	for _, match := range Inspect(styles.Element(n)).Matched() {
 		if match.Origin == Hint {
@@ -164,7 +163,7 @@ func TestALinesColourWinsOverItsNoshade(t *testing.T) {
 	shaded := attrs(el(dom.Hr, ""), "noshade", "")
 	coloured := attrs(el(dom.Hr, ""), "noshade", "", "color", "red")
 	unreadable := attrs(el(dom.Hr, ""), "noshade", "", "color", "transparent")
-	cascade.Compute(page(shaded, coloured, unreadable), nil)
+	Compute(page(shaded, coloured, unreadable), nil)
 
 	assert.Equal(t, hex("#808080"), styleOf(shaded).Background)
 	assert.Equal(t, hex("#f00"), styleOf(coloured).Background)
@@ -190,7 +189,7 @@ func TestAKeyframesEmIsTheFontSizeTheElementsAttributeHints(t *testing.T) {
 	sheets := []*Sheet{sheet(t, `
 .d { display: block; animation: grow 1s linear paused; animation-delay: -0.5s; }
 @keyframes grow { from { text-indent: 2em; } to { text-indent: 2em; } }`)}
-	cascade.NewTransitions().Compute(root, sheets)
+	NewTransitions().Compute(root, sheets)
 
 	size := shown(font).Font.Size
 	assert.Greater(t, size, float32(40), "size=7 is xxx-large")

@@ -1,6 +1,6 @@
 # 0305. A program gives its Documents their default look
 
-- Status: Accepted. `ui` still gives the whole look to a Document given no set; a change of its own takes that away, the day `ui` stops importing the language (decision 0299).
+- Status: Accepted. Since 25 December 2026 `ui` gives no look to a Document given no set.
 - Date: 2026-12-25
 - Area: api
 - Owner: user
@@ -12,7 +12,9 @@ What an element looks like before any sheet (a heading is large, a paragraph has
 ## Decision
 
 - **Three sets, given in this order:** `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())`. `html.Defaults()` is what the standard says, with the attributes that style. `kit.Base()` is what a game's screen starts from. `html.Controls()` is the look of bare buttons, fields and gauges. `Controls` comes after `Base`, which clears a control's edges at the same weight.
-- **A Document given a set has the sets it is given, and nothing else.** Until `ui` lets go of the look, one given none keeps all of it, so programs move one at a time.
+- **A Document has the sets it is given, and nothing else.** One given none has no look: every element is a line of text.
+- **A Document given no `ui.Defaults` has one warning.** It is no failure, since a game may draw everything itself; `ui.Defaults()` with no set says that is meant, and there is no warning.
+- **`html.Controls()` without `html.Defaults()` before it is a failure:** `ui.NewDocument` panics, and says what to write. The rules correct those of `html.Defaults()`, so nothing a program wants looks like that. `kit.Base()` alone is not caught: the kit is written with public names, and a set has none to say what it needs.
 - **The rules of the boxes `ui` draws itself stay in `ui`:** a title's tip, what a drag carries, a selection's handles, a closed menu.
 - **A browser's own rules are inside `html.Controls()`**, and apply only under `ui.BrowserSheets()`, after every set. A game that takes `html.Controls()` gets none of them.
 - **The Go font is in `html.Defaults()`**, and left out where the Document has a family of its own (`ui.GenericFamilies`).
@@ -26,4 +28,4 @@ What an element looks like before any sheet (a heading is large, a paragraph has
 
 ## Consequences
 
-Each program says one line for its look, and one that wants none has none. A program that forgets it draws every element inline and shows what a page hides: the change that ends the fallback warns of it, and the programs that rely on the look have a test. Until then `kit.Base()` and `internal/agent` hold the same rules twice, kept the same by a test.
+Each program says one line for its look, and one that wants none has none. A program that forgets it draws every element inline and shows what a page hides, and `Warnings` says why. A test that gives a set of its own gives `html.Defaults()` too: without it a `div` is inline and has no width. In ember's tests `internal/usual` gives the three sets. `kit.Base()` and `internal/agent` hold the same rules twice, kept the same by a test.

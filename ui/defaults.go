@@ -12,10 +12,13 @@ import (
 //	ui.Defaults(html.Defaults(), kit.Base(), html.Controls())
 //
 // Those three are the whole look: what HTML says of its elements, what a game's screen
-// wants, and the look of bare controls. A Document given a set has the sets it is given
-// and no other rule, but for those of the boxes ui draws itself. One given none has the
-// whole look for now; a program that gives its own is ready for when it has not
-// (decision 0305).
+// wants, and the look of bare controls. A Document has the sets it is given and no other
+// rule, but for those of the boxes ui draws itself (decision 0305). One without
+// html.Defaults draws every element as a line of text, those a page hides among them.
+//
+// html.Controls corrects what html.Defaults says: NewDocument panics where that is not
+// given before it. A Document given no Defaults at all has a warning;
+// Defaults() of no set says that is meant.
 //
 // Among the sets the heavier rule wins, then the later one, in the order given; a
 // second Defaults adds its sets after the first's. So a set that clears what
@@ -23,6 +26,8 @@ import (
 // What a set gets wrong is in Warnings.
 func Defaults(sets ...style.Stylesheet) DocumentOption {
 	return later(func(d *Document) {
+		d.lookGiven = true
+		d.look = append(d.look, sets...)
 		for _, set := range sets {
 			for _, w := range d.trans.AddDefault(set) {
 				d.warns = append(d.warns, w)

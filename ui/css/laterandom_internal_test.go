@@ -7,7 +7,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -104,7 +103,7 @@ func TestALateRandomIsDrawnWhereNoMathsAreKept(t *testing.T) {
 	`)
 	require.Empty(t, warns)
 	a, b := el(dom.Div, "a"), el(dom.Div, "b")
-	cascade.Compute(page(a, b), []*Sheet{sheet})
+	Compute(page(a, b), []*Sheet{sheet})
 
 	style, other := styleOf(a), styleOf(b)
 	require.Len(t, style.Animations, 1)
@@ -149,7 +148,7 @@ func randomUnder(t *testing.T, property, declarations string) randomDrawn {
 	sheet, warns := Parse("random.css", "#x { "+declarations+" }")
 	require.Empty(t, warns)
 	n := el(dom.Div, "x")
-	transitions := cascade.NewTransitions()
+	transitions := NewTransitions()
 	transitions.Compute(page(n), []*Sheet{sheet})
 
 	style := styleOf(n)
@@ -243,7 +242,7 @@ func widthsAndHeightsUnder(t *testing.T, sheet string, ids ...string) map[string
 	for i, id := range ids {
 		divs[i] = el(dom.Div, id)
 	}
-	cascade.Compute(page(divs...), []*Sheet{sh})
+	Compute(page(divs...), []*Sheet{sh})
 
 	sizes := map[string]widthAndHeight{}
 	for i, id := range ids {

@@ -10,11 +10,13 @@ import (
 
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
+	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/ui/layout"
 )
 
@@ -87,6 +89,8 @@ return els.map(e => e.getBoundingClientRect().height);`, at*1000))
 			}
 			d.Layout(geom.V2(400, 600))
 			tr := cascade.NewTransitions()
+			tr.AddDefault(html.Defaults())
+			tr.AddDefault(kit.Base())
 			tr.Compute(d.HTML(), d.Sheets())
 			for _, n := range nodes {
 				n.AddClass("on")

@@ -5,7 +5,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -42,7 +41,7 @@ func TestAttrTaintRefusesAURL(t *testing.T) {
 	whole.SetAttr("data-foo", "linear-gradient(black, white)")
 	custom.SetAttr("data-foo", "x.png")
 	length.SetAttr("data-foo", "10px")
-	cascade.Compute(page(all...), []*Sheet{s})
+	Compute(page(all...), []*Sheet{s})
 
 	assert.Equal(t, 0, images(direct), "attr() typed as a url")
 	assert.Equal(t, 1, images(plain), "the same url written out")
@@ -73,7 +72,7 @@ div { --true: true; --v: 3 }
 		n.SetAttr("data-foo", "3")
 	}
 	earlier.SetAttr("data-foo", "1")
-	cascade.Compute(page(all...), []*Sheet{s})
+	Compute(page(all...), []*Sheet{s})
 
 	assert.Equal(t, 0, images(has), "a condition on a tainted property")
 	assert.Equal(t, 0, images(equal), "a condition comparing with attr()")
@@ -100,7 +99,7 @@ func TestAttrTaintFollowsCustomPropertiesDown(t *testing.T) {
 	other.SetAttr("data-foo", "url(x.png)")
 	parent.Append(child)
 	clean.Append(cleanChild)
-	cascade.Compute(page(parent, other, clean), []*Sheet{s})
+	Compute(page(parent, other, clean), []*Sheet{s})
 
 	assert.Equal(t, "42", customTextOf(styleOf(child), "--n"), "the child inherits the value")
 	assert.Equal(t, 0, images(child), "and its taint")
@@ -128,7 +127,7 @@ div { background-image: if(style(--n >= 40): url(x.png); else: none) }
 #neutral { --n: attr(data-foo type(<number>)); animation: hold 1000s linear paused }
 #keyed { --n: 0; animation: from-attr 1000s linear paused }
 #clean { --n: 42; animation: hold 1000s linear paused }`)}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 
 	assert.Equal(t, "42", customTextOf(styleOf(neutral), "--n"), "the neutral start keyframe is the element's value")
@@ -148,7 +147,7 @@ func TestAttrTaintSurvivesTransitions(t *testing.T) {
 button { --n: attr(data-foo type(<number>)); transition: --n 1000s steps(1, end);
   background-image: if(style(--n: 42): url(x.png); else: none) }
 button.on { --n: -1 }`)}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	b.AddClass("on")
 	tr.Compute(root, sheets)
@@ -191,7 +190,7 @@ func TestAttrTaintLeavesContainerQueriesAlone(t *testing.T) {
 	c.SetAttr("data-state", "good")
 	c.SetAttr("data-len", "42px")
 	c.Append(a, b)
-	cascade.Compute(page(c), []*Sheet{s})
+	Compute(page(c), []*Sheet{s})
 
 	assert.Equal(t, 1, images(a), "a rule a tainted condition picks is no substitution: Chrome fetches its url")
 	assert.Equal(t, 1, images(b), "a range query alike")
@@ -204,7 +203,7 @@ func TestAttrTaintHoldsThroughADiscreteTransition(t *testing.T) {
 	sheets := []*Sheet{sheet(t, `
 button { --w: attr(data-leak type(<url>)); background-image: var(--w); transition: --w 100s allow-discrete }
 button.go { --w: url("data:,harmless") }`)}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	b.AddClass("go")
 	tr.Compute(root, sheets)

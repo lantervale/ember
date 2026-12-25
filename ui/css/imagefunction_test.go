@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -51,7 +50,7 @@ func TestAnImageFunctionWithoutAPictureOrAColourIsRefused(t *testing.T) {
 	}
 	d := el(dom.Div, "d")
 	d.SetAttr("style", "background-color: image(red)")
-	cascade.Compute(page(d), nil)
+	Compute(page(d), nil)
 	assert.NotEqual(t, hex("#f00"), styleOf(d).Background, "image() is no colour")
 }
 
@@ -59,7 +58,7 @@ func TestAnImageOfAColourGoesWhereverAnImageGoes(t *testing.T) {
 	d := el(dom.Div, "d")
 	d.SetAttr("style", "list-style-image: image(red); border-image-source: image(blue); "+
 		"background-image: cross-fade(image(green), red)")
-	cascade.Compute(page(d), nil)
+	Compute(page(d), nil)
 
 	s := styleOf(d)
 
