@@ -217,9 +217,25 @@ func refuses(d *rules.Declaration) bool {
 		return slices.ContainsFunc(value.Tracks, refusedTracks)
 	case values.GridLine:
 		return refusedLine(value)
+	case computed.DecorationLine:
+		return value&^(computed.Underline|computed.Overline|computed.LineThrough) != 0
+	case values.Smoothing:
+		return refusedSmoothing(value)
 	default:
 		return refusesSize(d.Name(), specified)
 	}
+}
+
+// refusedSmoothing reports whether s says more than one way to draw a glyph's edges.
+func refusedSmoothing(s values.Smoothing) bool {
+	ways := 0
+	for _, way := range []bool{s.Pixel, s.Exact, s.Subpixel} {
+		if way {
+			ways++
+		}
+	}
+
+	return ways > 1
 }
 
 // refusedTracks reports whether a grid's template refuses an entry: one with no

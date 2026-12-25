@@ -231,3 +231,61 @@ type TextTransformValue interface {
 func TextTransform[V TextTransformValue](value V) Declaration {
 	return declare[TextTransformKind]("text-transform", value)
 }
+
+// DecorationLines is what TextDecorationLine takes: the lines drawn with a text,
+// joined by |, as DecorationUnderline | DecorationOverline.
+type DecorationLines = computed.DecorationLine
+
+// The lines drawn with a text.
+const (
+	DecorationNone        DecorationLines = 0
+	DecorationUnderline                   = computed.Underline
+	DecorationOverline                    = computed.Overline
+	DecorationLineThrough                 = computed.LineThrough
+)
+
+// DecorationLinesValue is what TextDecorationLine is given: DecorationLines, a
+// keyword of the cascade, or a late value.
+type DecorationLinesValue interface {
+	DecorationLines | Keyword | *Late[DecorationLines]
+}
+
+// TextDecorationLine is the lines drawn with the text of an element and all it
+// holds, under it, over it or through it. What it holds draws them too, and cannot
+// take them away.
+func TextDecorationLine[V DecorationLinesValue](value V) Declaration {
+	return declare[DecorationLines]("text-decoration-line", value)
+}
+
+// FontSmoothingKind is what FontSmoothing takes: how the edges of a text's glyphs
+// are drawn.
+type FontSmoothingKind = values.Smoothing
+
+// The ways to draw a glyph's edges.
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	// FontSmoothingAuto is the engine's own.
+	FontSmoothingAuto = FontSmoothingKind{}
+	// FontSmoothingNone draws them unsmoothed, each pixel in or out: for pixel
+	// fonts.
+	FontSmoothingNone = FontSmoothingKind{Pixel: true}
+	// FontSmoothingAntialiased draws them at their exact coverage, with no
+	// darkening of the stems.
+	FontSmoothingAntialiased = FontSmoothingKind{Exact: true}
+	// FontSmoothingSubpixel is FontSmoothingAuto, its text shaped apart from text
+	// of another smoothing.
+	FontSmoothingSubpixel = FontSmoothingKind{Subpixel: true}
+)
+
+// FontSmoothingValue is what FontSmoothing is given: a FontSmoothingKind, a keyword
+// of the cascade, or a late value.
+type FontSmoothingValue interface {
+	FontSmoothingKind | Keyword | *Late[FontSmoothingKind]
+}
+
+// FontSmoothing is how the edges of an element's glyphs are drawn, which what it
+// holds inherits: CSS's -webkit-font-smoothing.
+func FontSmoothing[V FontSmoothingValue](value V) Declaration {
+	return declare[FontSmoothingKind]("-webkit-font-smoothing", value)
+}
