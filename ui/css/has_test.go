@@ -3,7 +3,6 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -281,7 +280,7 @@ func TestAChangeHasReadsRestylesItsAnchor(t *testing.T) {
 	for _, step := range steps {
 		x := build()
 		sheets := []*Sheet{sheet(t, "div, p, span, img, b { color: #000 }\n"+step.src)}
-		tr := cascade.NewTransitions()
+		tr := NewTransitions()
 		tr.Compute(x.root, sheets)
 		want := step.red(x)
 		if want != nil && styleOf(want).Color == red {
@@ -326,7 +325,7 @@ func TestAChangeHasReadsRestylesOnlyItsAnchors(t *testing.T) {
 	} {
 		root, menu := wide(rows)
 		item := menu.Children()[rows/2].Children()[0]
-		tr := cascade.NewTransitions()
+		tr := NewTransitions()
 		sheets := []*Sheet{sheet(t, c.src)}
 		tr.Compute(root, sheets)
 		for _, on := range []bool{true, false} {
@@ -347,7 +346,7 @@ func TestLangAndEditingReadAboveTheSubject(t *testing.T) {
 	root := page(div)
 	sheets := []*Sheet{sheet(t, "span { color: #000 } span:lang(fr) { color: #f00 } "+
 		"span:read-write { background-color: #f00 }")}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	div.SetAttr("lang", "fr")
 	div.SetAttr("contenteditable", "true")
@@ -376,7 +375,7 @@ func TestAutoDirFollowsTheTextBelow(t *testing.T) {
 	root := page(auto, with(el(dom.Div, "outer"), bdi))
 	auto.Append(inner)
 	sheets := []*Sheet{sheet(t, "span, p, bdi { color: #000 } :dir(rtl) { color: #f00 }")}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	if styleOf(span).Color == red || styleOf(auto).Dir == computed.RTL {
 		t.Fatal("rtl before the change")
@@ -401,7 +400,7 @@ func TestAutoDirFollowsTheTextBelow(t *testing.T) {
 func TestHasInvalidationKeepsUpWithManyChanges(t *testing.T) {
 	root, menu := wide(50)
 	sheets := []*Sheet{sheet(t, ".row:has(.item.on) { color: #f00 } .menu:has(> .row:nth-child(3n).on) { color: #00f }")}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	red, blue := hex("#f00"), hex("#00f")
 	for step := range 40 {
@@ -442,7 +441,7 @@ func BenchmarkRestyleHasBigPage(b *testing.B) {
 	}
 	sheets := []*Sheet{s}
 	item := menu.Children()[1000].Children()[0]
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	on := false
 	b.ReportAllocs()
@@ -464,7 +463,7 @@ func BenchmarkComputeAllHas(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
-		cascade.Compute(root, []*Sheet{s})
+		Compute(root, []*Sheet{s})
 	}
 }
 
@@ -483,7 +482,7 @@ func TestAChangeHasReadsStylesAsWhole(t *testing.T) {
 	} {
 		sheets := []*Sheet{sheet(t, src)}
 		root, menu := wide(rows)
-		tr := cascade.NewTransitions()
+		tr := NewTransitions()
 		tr.Compute(root, sheets)
 		whole, wholeMenu := wide(rows)
 		for _, step := range []func(menu *dom.Node){
@@ -496,7 +495,7 @@ func TestAChangeHasReadsStylesAsWhole(t *testing.T) {
 			step(menu)
 			tr.Compute(root, sheets)
 			step(wholeMenu)
-			cascade.NewTransitions().Compute(whole, sheets)
+			NewTransitions().Compute(whole, sheets)
 			sameStyles(t, root, whole)
 		}
 	}

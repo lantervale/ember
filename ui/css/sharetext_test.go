@@ -3,7 +3,6 @@ package css //nolint:testpackage // holds the unexported test helpers
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -30,7 +29,7 @@ func TestAnElementSettingNoInheritedLonghandSharesItsParentsTextGroup(t *testing
 	font-weight: bold;
 }
 `)}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.BrowserSheets()
 	tr.SetMedia(Media{Width: 1280, Height: 800, Resolution: 1})
 	tr.Compute(root, sheets)

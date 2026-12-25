@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -99,7 +100,7 @@ func TestTheLastFlexItemEndsWhereItsContainerEnds(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			for tenth := range 10 {
 				length := fmt.Sprintf("%gpx", 40+float64(tenth)/10)
-				doc := ui.NewDocument(ui.BrowserSheets(), css.CSS(c.sheet))
+				doc := usual.Document(ui.BrowserSheets(), css.CSS(c.sheet))
 				flex := ui.Div(ui.ID("flex"), css.Style(c.side+": "+length))
 				var last *ui.Node
 				for range 8 {

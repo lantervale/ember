@@ -25,6 +25,7 @@ import (
 	"github.com/lantervale/ember/ui/layout"
 	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // Document is one window's tree, from its html element down. Added to a
@@ -115,6 +116,9 @@ type Document struct {
 	// pageSheets are the sheets its @import rules name (FetchSheets).
 	pageSheets pageSheets
 	trans      *cascade.Transitions
+	// look are the sets Defaults gave; lookGiven is set by Defaults, of no set too.
+	look      []style.Stylesheet
+	lookGiven bool
 	// registered are the definitions RegisterProperty registered, the language's.
 	registered []any
 	emoji      *twod.EmojiSet
@@ -226,6 +230,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 	d.keepMeasuredText()
 	d.fonts.AddCaches(d.cacheList)
 	d.cacheList.Add(pageAtlases{d})
+	d.trans.StartFrom(ownBoxes())
 	d.trans.MeasureFonts(d.fontUnits)
 	d.trans.MeasureInk(d.fonts.Ink)
 	d.trans.ShowText(d.shown)
@@ -237,6 +242,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 		load()
 	}
 	d.loading = nil
+	d.checkLook()
 	d.trans.Tell(d.changes.restyled)
 
 	return d

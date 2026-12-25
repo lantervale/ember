@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
@@ -78,7 +77,7 @@ func TestPlacingWhatWasReadComputesAsReadingDoes(t *testing.T) {
 		}
 	}
 	d := el(dom.Div, "d")
-	cascade.Compute(page(d), []*Sheet{sh})
+	Compute(page(d), []*Sheet{sh})
 	read := styleOf(d)
 
 	assert.Equal(t, read.Size.Width, placed.Size.Width)
@@ -91,7 +90,7 @@ func TestPlacingWhatWasReadComputesAsReadingDoes(t *testing.T) {
 func widthUnder(t *testing.T, sh *Sheet) float32 {
 	t.Helper()
 	d := el(dom.Div, "d")
-	cascade.Compute(page(d), []*Sheet{sh})
+	Compute(page(d), []*Sheet{sh})
 
 	return styleOf(d).Size.Width.Px
 }

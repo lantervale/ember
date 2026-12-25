@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/export"
 )
@@ -17,7 +18,7 @@ import (
 const disc = `<circle cx="12" cy="12" r="10" fill="currentColor"/>`
 
 func TestAnSvgElementIsSizedByItsAttributesItsViewBoxAndTheSheet(t *testing.T) {
-	d := ui.NewDocument(ui.BrowserSheets(), css.CSS(`body { margin: 0; font-size: 20px; }
+	d := usual.Document(ui.BrowserSheets(), css.CSS(`body { margin: 0; font-size: 20px; }
 		.row svg { height: 30px; } svg[icon='search'] { width: 20px; height: 20px; } .tall { height: 64px; }`))
 	box := ui.Attr("viewBox", "0 0 48 24")
 	shaped, sized, relative, none := ui.Svg(disc, box), ui.Svg(disc, ui.Attr("width", "32"), ui.Attr("height", "16")),
@@ -38,7 +39,7 @@ func TestAnSvgElementIsSizedByItsAttributesItsViewBoxAndTheSheet(t *testing.T) {
 }
 
 func TestAnSvgElementIsDrawnInTheColourOfItsTextAndAgainWhenItsMarkupChanges(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`body { color: #ff0000; } .blue { color: rgb(0 0 255 / 50%); }`))
+	d := usual.Document(css.CSS(`body { color: #ff0000; } .blue { color: rgb(0 0 255 / 50%); }`))
 	icon := ui.Svg(disc, ui.Attr("viewBox", "0 0 24 24"), ui.Attr("width", "24"))
 	d.Body().Append(icon)
 	d.Layout(geom.V2(200, 200))
@@ -67,7 +68,7 @@ func TestAnSvgElementIsDrawnInTheColourOfItsTextAndAgainWhenItsMarkupChanges(t *
 }
 
 func TestAnSvgElementIsExportedWithItsMarkup(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(ui.Svg(disc, ui.Attr("viewBox", "0 0 24 24")))
 	d.Layout(geom.V2(200, 200))
 	var page strings.Builder

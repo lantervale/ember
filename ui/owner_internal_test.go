@@ -30,7 +30,7 @@ type owned struct {
 
 func newOwned(t *testing.T) *owned {
 	t.Helper()
-	o := &owned{page: NewDocument(), top: NewDocument(), win: platform.NewWindow(platform.Size(640, 360))}
+	o := &owned{page: usualDocument(), top: usualDocument(), win: platform.NewWindow(platform.Size(640, 360))}
 	o.behind = Button(styleText("position: absolute; left: 10px; top: 10px; width: 120px; height: 30px"), Text("Behind"))
 	o.field = Input(styleText("position: absolute; left: 10px; top: 60px"))
 	o.page.Body().Append(o.behind, o.field)
@@ -184,7 +184,7 @@ func TestAHiddenDocumentGivesItsWindowBackUntilShown(t *testing.T) {
 }
 
 func TestAUIElementOverAGames2DEntityTakesItsClick(t *testing.T) {
-	doc := NewDocument()
+	doc := usualDocument()
 	cover := Div(styleText("position: absolute; left: 0; top: 280px; width: 300px; height: 80px"))
 	doc.Body().Append(cover)
 	win := platform.NewWindow(platform.Size(640, 360))

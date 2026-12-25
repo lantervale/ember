@@ -3,7 +3,6 @@ package css //nolint:testpackage // reads computed styles off dom with the packa
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -29,7 +28,7 @@ func TestAShapeIsWrittenAsChromeWritesIt(t *testing.T) {
 	} {
 		d := el(dom.Div, "d")
 		d.SetAttr("style", "font-size: 10px; clip-path: "+in)
-		if warns := cascade.Compute(page(d), nil); len(warns) > 0 {
+		if warns := Compute(page(d), nil); len(warns) > 0 {
 			t.Fatalf("%s: %s", in, warnings(warns))
 		}
 
@@ -74,7 +73,7 @@ func TestAShapeIsDrawnAsPathData(t *testing.T) {
 	d := el(dom.Div, "d")
 	d.SetAttr("style", "clip-path: shape(from 10% 0px, line by 10px 20px, hline to 50%, curve to 0px 0px "+
 		"with 1px 2px / 3px 4px from end, smooth by 5px 5px, arc to 0px 10px of 5px cw, close)")
-	cascade.Compute(page(d), nil)
+	Compute(page(d), nil)
 	c := styleOf(d).ClipPath
 
 	got := c.ShapeData(200, 100)

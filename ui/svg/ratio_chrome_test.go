@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -24,7 +25,7 @@ func TestPicturesAcrossWritingModesAreSizedAsChromeSizesThem(t *testing.T) {
 			max-height: 20px; }`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			d := ui.NewDocument(css.Stylesheet(samples(t, `.v { writing-mode: vertical-rl; width: 120px;
+			d := usual.Document(css.Stylesheet(samples(t, `.v { writing-mode: vertical-rl; width: 120px;
 				height: 100px; border: 1px solid; margin: 10px; } .v > p { margin: 0; inline-size: 20px;
 				block-size: 14px; }`+sheet), "page.css"))
 			d.Body().Append(ui.Div(ui.Class("v"), ui.P(), ui.Img(ui.Class("a"), ui.Attr("src", "sized.svg")),
@@ -41,7 +42,7 @@ func TestPicturesAcrossWritingModesAreSizedAsChromeSizesThem(t *testing.T) {
 func TestAPictureWithARatioAloneIsSizedAsChromeSizesIt(t *testing.T) {
 	for _, src := range []string{"shaped.svg", "sized.svg", "bare.svg"} {
 		t.Run(src, func(t *testing.T) {
-			d := ui.NewDocument(css.Stylesheet(samples(t, "body { margin: 0; width: 500px; }"), "page.css"))
+			d := usual.Document(css.Stylesheet(samples(t, "body { margin: 0; width: 500px; }"), "page.css"))
 			img := func(args ...ui.Arg) *ui.Node { return ui.Img(append([]ui.Arg{ui.Attr("src", src)}, args...)...) }
 			d.Body().Append(
 				ui.Div(css.Style("display: flex"), img()),

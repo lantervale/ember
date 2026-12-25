@@ -18,6 +18,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -48,7 +49,7 @@ func cjkFont(t testing.TB) []byte {
 func cjkDocument(t *testing.T, sheet string) *ui.Document {
 	t.Helper()
 	font := cjkFont(t)
-	return ui.NewDocument(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
+	return usual.Document(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
 		css.CSS(`@font-face { font-family: CJK; src: url(cjk.ttf); } body { font-family: CJK; }`+sheet))
 }
 
@@ -127,7 +128,7 @@ func fallbackStanding(t *testing.T) *ui.Document {
 	vertical, err := pages.VerticalFont(gomono.TTF, nil, 0)
 	require.NoError(t, err)
 	files := map[string][]byte{"cjk.ttf": cjk, "mono.ttf": pages.Tall(gomono.TTF, 2500, 900), "vertical.ttf": vertical}
-	d := ui.NewDocument(ui.FetchFonts(func(url, _ string) ([]byte, error) { return files[path.Base(url)], nil }),
+	d := usual.Document(ui.FetchFonts(func(url, _ string) ([]byte, error) { return files[path.Base(url)], nil }),
 		css.CSS(`@font-face { font-family: CJK; src: url(cjk.ttf); }
 @font-face { font-family: Tall; src: url(mono.ttf); }
 @font-face { font-family: Vertical; src: url(vertical.ttf); }
@@ -170,14 +171,14 @@ func TestVerticalLinesAlignAsChrome(t *testing.T) {
 			return d
 		},
 		"Go's letters in a vertical line of several sizes": func(_ *testing.T) *ui.Document {
-			d := ui.NewDocument(css.CSS(`.v { writing-mode: vertical-rl; height: 240px; font-size: 15px; }
+			d := usual.Document(css.CSS(`.v { writing-mode: vertical-rl; height: 240px; font-size: 15px; }
 				.big { font-size: 27px; } .small { font-size: 10px; }`))
 			d.Body().Append(ui.Div(ui.Class("v"), ui.P(ui.Text("Some "), ui.Span(ui.Class("big"), ui.Text("big")),
 				ui.Text(" and "), ui.Span(ui.Class("small"), ui.Text("small words")), ui.Text(" on lines going down."))))
 			return d
 		},
 		"inline flex and grid boxes of no line synthesize a central baseline": func(_ *testing.T) *ui.Document {
-			d := ui.NewDocument(css.CSS(`.v { writing-mode: vertical-rl; width: 100px; height: 160px; line-height: 0;
+			d := usual.Document(css.CSS(`.v { writing-mode: vertical-rl; width: 100px; height: 160px; line-height: 0;
 				background: #c33; } .ib { display: inline-block; width: 100px; height: 40px; background: #3a3; }
 				.f { display: inline-flex; } .g { display: inline-grid; } .f > div, .g > div { width: 60px; height: 40px;
 				background: #36c; } .pad { padding-left: 12px; }`))
@@ -235,7 +236,7 @@ func TestVerticalFlexPicturesAsChrome(t *testing.T) {
 	square, tall := pic(100, 100), pic(20, 50)
 	page := func(sheet, src string) func(t *testing.T) *ui.Document {
 		return func(_ *testing.T) *ui.Document {
-			d := ui.NewDocument(css.CSS(sheet))
+			d := usual.Document(css.CSS(sheet))
 			d.Body().Append(ui.Div(ui.Class("f"), ui.Img(ui.Attr("src", src)), ui.Div(ui.Class("abs"))))
 			return d
 		}
@@ -247,19 +248,19 @@ func TestVerticalFlexPicturesAsChrome(t *testing.T) {
 			display: flex; writing-mode: vertical-lr; width: 100px; align-items: start; } img { width: 40px; }
 			.abs { position: absolute; left: 40px; width: 60px; height: 100px; }`, tall),
 		"an orthogonal table as a flex item": func(_ *testing.T) *ui.Document {
-			d := ui.NewDocument(css.CSS(`.f { display: flex; width: 0; } .t { display: table; writing-mode: vertical-rl;
+			d := usual.Document(css.CSS(`.f { display: flex; width: 0; } .t { display: table; writing-mode: vertical-rl;
 				min-width: 0; width: 100px; height: 100px; } .c { display: table-cell; } .w { width: 100px; }`))
 			d.Body().Append(ui.Div(ui.Class("f"), ui.Div(ui.Class("t"), ui.Div(ui.Class("c"), ui.Div(ui.Class("w"))))))
 			return d
 		},
 		"a table as a flex column's item": func(_ *testing.T) *ui.Document {
-			d := ui.NewDocument(css.CSS(`.f { display: flex; flex-direction: column; height: 0; } .t { display: table;
+			d := usual.Document(css.CSS(`.f { display: flex; flex-direction: column; height: 0; } .t { display: table;
 				min-height: 0; width: 100px; height: 100px; } .c { display: table-cell; } .w { height: 100px; }`))
 			d.Body().Append(ui.Div(ui.Class("f"), ui.Div(ui.Class("t"), ui.Div(ui.Class("c"), ui.Div(ui.Class("w"))))))
 			return d
 		},
 		"a vertical flow in an inline flex box of a percentage height": func(_ *testing.T) *ui.Document {
-			d := ui.NewDocument(css.CSS(`.t { width: 100px; height: 100px; line-height: 0; }
+			d := usual.Document(css.CSS(`.t { width: 100px; height: 100px; line-height: 0; }
 				.f { display: inline-flex; height: 100%; } .v { writing-mode: vertical-rl; }
 				span { display: inline-block; inline-size: 100px; block-size: 50px; }`))
 			d.Body().Append(ui.Div(ui.Class("t"), ui.Div(ui.Class("f"), ui.Div(ui.Class("v"), ui.Span(), ui.Span()))))

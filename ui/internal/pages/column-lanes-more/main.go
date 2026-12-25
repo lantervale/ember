@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -44,7 +45,7 @@ func broken(before, after int) []ui.Arg {
 }
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"column-lanes-more.css": {Data: []byte(sheet)}},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"column-lanes-more.css": {Data: []byte(sheet)}},
 		"column-lanes-more.css"))
 	d.Body().Append(
 		ui.Div(ui.Class("m"), ui.Div(ui.Class("f"), ui.Div(broken(2, 2)...), ui.Div(lines("whole", 6)...))),

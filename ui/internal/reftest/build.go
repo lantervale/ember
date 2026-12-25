@@ -11,6 +11,7 @@ import (
 	"golang.org/x/net/html/atom"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	_ "github.com/lantervale/ember/ui/svg" // SVG pictures in an img or a url()
 )
@@ -85,7 +86,7 @@ func (p *Page) Document(root string, fetches *Fetches) *ui.Document {
 		ui.FetchFonts(func(ref, sheet string) ([]byte, error) { return fetches.fetch(root, or(sheet, page), ref) }),
 		css.FetchSheets(func(ref, sheet string) ([]byte, error) { return fetches.fetchSheet(root, or(sheet, page), ref) }),
 	)
-	d := ui.NewDocument(opts...)
+	d := usual.Document(opts...)
 	b := builder{page: page}
 	var place func(n *html.Node)
 	place = func(n *html.Node) {

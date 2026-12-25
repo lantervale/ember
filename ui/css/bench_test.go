@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -48,13 +47,13 @@ func BenchmarkComputeAll(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		root.Walk(func(n *dom.Node) bool { dom.Data(n).Style = nil; return true })
-		cascade.Compute(root, sheets)
+		Compute(root, sheets)
 	}
 }
 
 func BenchmarkRestyleHover(b *testing.B) {
 	root, sheets, btn := inspector(b)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	on := false
 	b.ReportAllocs()
@@ -82,7 +81,7 @@ func BenchmarkRestyleHoverBigSubtree(b *testing.B) {
 		b.Fatal(warnings(warns))
 	}
 	sheets := []*Sheet{s}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	laidOut(root)
 	on := false
@@ -105,7 +104,7 @@ func BenchmarkRestyleHoverReached(b *testing.B) {
 		b.Fatal(warnings(warns))
 	}
 	sheets := []*Sheet{s}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	laidOut(root)
 	on := false

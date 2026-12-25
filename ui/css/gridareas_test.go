@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -13,7 +12,7 @@ import (
 func gridOf(t *testing.T, decls string) *computed.Computed {
 	t.Helper()
 	d := el(dom.Div, "d")
-	cascade.Compute(page(d), []*Sheet{sheet(t, "#d { "+decls+" }")})
+	Compute(page(d), []*Sheet{sheet(t, "#d { "+decls+" }")})
 	return styleOf(d)
 }
 

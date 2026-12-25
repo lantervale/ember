@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 )
@@ -364,7 +365,7 @@ func copyOf(t *testing.T, v reflect.Value) reflect.Value {
 // element's, its ::before, ::after and ::marker's, and the viewport's.
 func corpus(t *testing.T) []*computed.Computed {
 	t.Helper()
-	d := ui.NewDocument(kit.Theme(), ui.ScrollingViewport(), css.CSS(corpusSheet))
+	d := usual.Document(kit.Theme(), ui.ScrollingViewport(), css.CSS(corpusSheet))
 	d.Body().Append(
 		kit.Panel(kit.Title("Kit"),
 			kit.Row(kit.Label("Name"), kit.TextInput("Heron"), kit.Button("Set"), kit.Button("Off", ui.Disabled())),

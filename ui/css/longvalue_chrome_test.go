@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -39,7 +40,7 @@ func TestLongValuesAreInvalidWhereChromeSays(t *testing.T) {
 	}
 	b.WriteString("}")
 
-	d := ui.NewDocument()
+	d := usual.Document()
 	css.AddSheet(d, b.String())
 	d.Body().Append(ui.Div(ui.Class("a")))
 

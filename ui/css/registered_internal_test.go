@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -54,7 +53,7 @@ func TestARegisteredPropertyMovesAsItsSyntaxSays(t *testing.T) {
 
 func TestRegisteringBeforeAnySheetKeepsTheDefinition(t *testing.T) {
 	t.Parallel()
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 
 	require.NoError(t, DefineProperty(tr, PropertyDefinition{Name: "--gap", Syntax: "<length>", Initial: "3px"}))
 	tr.SetSheets(nil)

@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/internal/wm"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/render"
@@ -22,7 +23,7 @@ import (
 // labelled is a window with a label, as a tool window has.
 func labelled(text string, opts ...platform.Option) *platform.Window {
 	win := platform.NewWindow(append([]platform.Option{platform.Title(text), platform.Size(320, 200)}, opts...)...)
-	doc := ui.NewDocument(kit.Theme())
+	doc := usual.Document(kit.Theme())
 	doc.Body().Append(kit.Label(text))
 	win.Add(doc, twod.NewCamera())
 	return win
@@ -61,7 +62,7 @@ type eye struct {
 
 func TestWhatBelongsToNoWindowMovesToTheNextPrimary(t *testing.T) {
 	main, tool := labelled("main", platform.Closing(platform.CloseOnly)), labelled("tool")
-	loose := ui.NewDocument(kit.Theme())
+	loose := usual.Document(kit.Theme())
 	loose.Body().Append(kit.Label("loose"))
 	cam := &eye{BasicEntity: world.NewBasic()}
 	w := ember.New().AddEntities(main, tool, loose, cam)
@@ -92,7 +93,7 @@ func TestWhatBelongsToNoWindowMovesToTheNextPrimary(t *testing.T) {
 
 func TestAWorldRunsOnWithNoWindowAndTakesOneLater(t *testing.T) {
 	only := labelled("only", platform.Closing(platform.CloseOnly))
-	loose := ui.NewDocument(kit.Theme())
+	loose := usual.Document(kit.Theme())
 	loose.Body().Append(kit.Label("loose"))
 	w := ember.New().AddEntities(only, loose)
 	w.RunFrames(2)

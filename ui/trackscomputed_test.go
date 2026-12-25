@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -15,7 +16,7 @@ import (
 func computedTracks(t *testing.T, name, value string) string {
 	t.Helper()
 	box := ui.Div(css.Style("font-size: 40px; " + name + ": " + value))
-	d := ui.NewDocument()
+	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 

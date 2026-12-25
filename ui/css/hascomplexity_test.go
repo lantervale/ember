@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/selectors"
 )
@@ -37,7 +36,7 @@ div, span { color: #808080 }
 	compute := func(step string, want string) {
 		before := selectors.Evaluated()
 		start := time.Now()
-		cascade.Compute(root, sheets)
+		Compute(root, sheets)
 		took := time.Since(start)
 		evaluated := selectors.Evaluated() - before
 

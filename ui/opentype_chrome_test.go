@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -18,7 +19,7 @@ import (
 // declarations, against Chrome.
 func featured(t *testing.T, sheet string, spans ...[2]string) {
 	t.Helper()
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Featured; src: url(features.ttf); }
 div { margin: 0 0 4px; }
 span { display: inline-block; font: 24px Featured, monospace; }

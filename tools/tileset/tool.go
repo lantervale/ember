@@ -21,6 +21,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/lit"
 	"github.com/lantervale/ember/platform"
@@ -217,7 +218,15 @@ func build(path string, opts ...ember.Option) (*world.World, *Tool, error) {
 		platform.MinSize(1100, 700),
 		platform.Background(color.Hex("#101216")),
 	)
-	style := []ui.DocumentOption{kit.Theme(), css.Stylesheet(previews{}, previewSheet)}
+	style := []ui.DocumentOption{
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+		css.Stylesheet(previews{}, previewSheet),
+	}
 	sheets := fstest.MapFS{
 		"menus.css":     {Data: []byte(menuSheet)},
 		"shell.css":     {Data: []byte(shellSheet)},

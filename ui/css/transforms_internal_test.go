@@ -98,7 +98,7 @@ translate: 1em 2px 3px; rotate: 1 0 0 45deg; scale: 2 3`
 	}
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)

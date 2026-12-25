@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -44,7 +45,7 @@ input {
 .mixed {
 	width: calc(140px + 100%);
 }`)
-	doc := ui.NewDocument(sheet)
+	doc := usual.Document(sheet)
 
 	cases := []struct {
 		kind, width string

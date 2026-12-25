@@ -8,13 +8,14 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
 
 // styledPage is a Document whose sheet has every div 200 points wide, with n in it.
 func styledPage(n *ui.Node) *ui.Document {
-	doc := ui.NewDocument(css.CSS("div { width: 200px; height: 9px }"))
+	doc := usual.Document(css.CSS("div { width: 200px; height: 9px }"))
 	doc.Body().Append(n)
 	doc.Layout(geom.V2(640, 400))
 

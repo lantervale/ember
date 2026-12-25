@@ -13,6 +13,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -66,7 +67,7 @@ func mark() []byte {
 }
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"background-layers.css": {Data: []byte(sheet)},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"background-layers.css": {Data: []byte(sheet)},
 		"mark.png": {Data: mark()}}, "background-layers.css"))
 	for _, class := range []string{
 		"over", "stack", "lists", "cycled", "clips", "origins", "space", "space-x", "round", "round-x",

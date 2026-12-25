@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -17,7 +18,7 @@ import (
 const faceProse = "Handgloves, AVATAR Type: a face made bold or slanted where its family has no such face."
 
 func TestABoldOrItalicAFamilyLacksIsMadeUpAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Plain; src: url(go-regular-latin.woff2); }
 @font-face { font-family: Weighted; src: url(go-regular-latin.woff2); }
 @font-face { font-family: Weighted; src: url(heavy.ttf); font-weight: 700; }
@@ -51,7 +52,7 @@ span { display: inline-block; font: 22px Plain, monospace; }
 }
 
 func TestAFacesMetricsOverridesAndSizeAdjustAreChromes(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Tall; src: url(go-regular-latin.woff2); ascent-override: 120%; descent-override: 40%; }
 @font-face { font-family: Gapped; src: url(go-regular-latin.woff2); line-gap-override: 50%; }
 @font-face { font-family: Small; src: url(go-regular-latin.woff2); size-adjust: 80%; }
@@ -85,7 +86,7 @@ p { margin: 0 0 6px; width: 260px; font: 14px Small, monospace; }
 }
 
 func TestAFaceIsChosenByItsStretchAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Wide; src: url(go-regular-latin.woff2); }
 @font-face { font-family: Wide; src: url(mono.ttf); font-stretch: condensed; }
 @font-face { font-family: Wide; src: url(heavy.ttf); font-stretch: 150%; }
@@ -109,7 +110,7 @@ span { display: inline-block; font: 18px Wide, monospace; }
 }
 
 func TestAFacesFeatureSettingsTurnItsKerningOffAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 @font-face { font-family: Kerned; src: url(kerned.ttf); }
 @font-face { font-family: Unkerned; src: url(kerned.ttf); font-feature-settings: "kern" 0, "liga"; }
 @font-face { font-family: Off; src: url(kerned.ttf); font-feature-settings: "kern" off; }
@@ -130,7 +131,7 @@ span { display: inline-block; font: 40px Kerned, monospace; }
 }
 
 func TestAFaceGoesWithItsSheetAsInChrome(t *testing.T) {
-	d := ui.NewDocument(ui.FetchFonts(foundry(t)), css.CSS(`
+	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 span { display: inline-block; font: 20px Heavy, Packed, monospace; }`))
 	d.Body().Append(
 		ui.Div(ui.Span(ui.ID("heavy"), ui.Text("AVATAR, heavy until its sheet goes"))),

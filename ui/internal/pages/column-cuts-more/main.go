@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -38,7 +39,7 @@ func lines(prefix string, n int) []ui.Arg {
 }
 
 func main() {
-	d := ui.NewDocument(css.Stylesheet(fstest.MapFS{"column-cuts-more.css": {Data: []byte(sheet)}},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"column-cuts-more.css": {Data: []byte(sheet)}},
 		"column-cuts-more.css"))
 	d.Body().Append(
 		ui.Div(ui.Class("m"), ui.Div(append(append([]ui.Arg{ui.Class("note")}, lines("before", 3)...),

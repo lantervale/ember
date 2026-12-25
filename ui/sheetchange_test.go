@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
@@ -15,7 +16,7 @@ import (
 // article is a page of prose as a wiki has: a header, a contents list, a
 // body of sections and a side menu, some 400 elements.
 func article() *ui.Document {
-	d := ui.NewDocument(ui.BrowserSheets())
+	d := usual.Document(ui.BrowserSheets())
 	css.AddSheet(d, `body { margin: 0; font: 14px sans-serif } .vector-header { display: flex; gap: 8px }
 .toc a { color: #36c } .mw-body p { line-height: 1.6 } .menu li { padding: 2px }`)
 	toc := ui.Ul(ui.Class("toc"))
@@ -39,7 +40,7 @@ func article() *ui.Document {
 
 // screen is a game's screen of kit's elements.
 func screen() *ui.Document {
-	d := ui.NewDocument(kit.Theme())
+	d := usual.Document(kit.Theme())
 	rows := kit.Panel()
 	for i := range 12 {
 		rows.Append(kit.Row(kit.Label(fmt.Sprintf("option %d", i)), kit.Button("change")))

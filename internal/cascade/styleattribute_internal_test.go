@@ -32,7 +32,7 @@ func TestAProgramWithoutTheLanguageIsToldOfEachStyleAttribute(t *testing.T) { //
 	item.SetID("item")
 	item.SetAttr("style", "width: 40px")
 
-	warnings := Compute(item, nil)
+	warnings := Compute(item, nil, nil)
 
 	require.Len(t, warnings, 1)
 	assert.ErrorContains(t, warnings[0], "style attribute:1:1: it is CSS text")

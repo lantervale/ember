@@ -17,6 +17,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -62,7 +63,7 @@ func main() {
 	}
 	files := fstest.MapFS{"page.css": {Data: []byte(sheet)}, "checker.png": {Data: checker()},
 		"Silkscreen-Regular.ttf": {Data: silkscreen}}
-	d := ui.NewDocument(css.Stylesheet(files, "page.css"), ui.Zoom(float32(zoom)))
+	d := usual.Document(css.Stylesheet(files, "page.css"), ui.Zoom(float32(zoom)))
 	d.Body().Append(ui.Div(ui.Class("tile")), ui.Div(ui.Class("rims")), ui.Div(ui.Class("words"),
 		ui.Text("ZOMBIE 128 HP")),
 		ui.Div(ui.Class("words", "px"), ui.Text("ZOMBIE 128 HP")))

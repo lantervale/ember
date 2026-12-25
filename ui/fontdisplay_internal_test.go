@@ -19,7 +19,7 @@ import (
 func heldFont(t *testing.T, display string) (*Document, *world.World, *platform.Window, chan struct{}) {
 	t.Helper()
 	release := make(chan struct{})
-	d := NewDocument(FetchFonts(func(string, string) ([]byte, error) {
+	d := usualDocument(FetchFonts(func(string, string) ([]byte, error) {
 		<-release
 		return gobold.TTF, nil
 	}), sheetText(`@font-face { font-family: Heavy; src: url(heavy.ttf); font-display: `+display+`; }

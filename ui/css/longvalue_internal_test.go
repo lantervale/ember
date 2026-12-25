@@ -7,7 +7,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -49,7 +48,7 @@ func TestAValueSubstitutedPastTheLimitIsInvalid(t *testing.T) {
 			chain := doubled(text, 31, c.link)
 			sheets := []*Sheet{sheet(t, "#target {\n"+chain+"--end: var(--v31, fallback);\n}")}
 
-			cascade.NewTransitions().Compute(root, sheets)
+			NewTransitions().Compute(root, sheets)
 
 			longest := 0
 			for i := range 32 {

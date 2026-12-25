@@ -3,7 +3,6 @@ package css //nolint:testpackage // reads computed styles off dom
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -16,7 +15,7 @@ span { --l: var(--l2); --l2: var(--l); --u: var(--missing); --v: var(--u, 9px); 
 p { --l: 2lh; padding-left: var(--l); line-height: 7px; }`)
 	d, sp, p := el(dom.Div, ""), el(dom.Span, ""), el(dom.P, "")
 	root := page(d, sp, p)
-	cascade.Compute(root, []*Sheet{s})
+	Compute(root, []*Sheet{s})
 	for n, want := range map[*dom.Node]map[string]string{
 		d:  {"--l": "3px", "--u": "", "--l2": "5px"},
 		sp: {"--l": "3px", "--l2": "5px", "--u": "", "--v": "9px"},

@@ -121,7 +121,7 @@ outline-offset: 1em; object-position: right 1em bottom 10%; fit-tolerance: 2em`
 	}
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)

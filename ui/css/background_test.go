@@ -7,14 +7,13 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestBackgroundAttachmentOriginAndClip(t *testing.T) {
 	a, b, c := el(dom.Div, "a"), el(dom.Div, "b"), el(dom.Div, "c")
-	cascade.Compute(page(a, b, c), []*Sheet{sheet(t, `
+	Compute(page(a, b, c), []*Sheet{sheet(t, `
 #a { background-attachment: fixed; background-origin: content-box; background-clip: padding-box }
 #b { background-attachment: local; background-origin: border-box; background-clip: content-box }
 #c { background-attachment: scroll; background-origin: padding-box; background-clip: border-box }`)})
@@ -88,13 +87,13 @@ func TestTheBackgroundShorthandTakesItsPartsInAnyOrder(t *testing.T) {
 	for value, check := range cases {
 		t.Run(value, func(t *testing.T) {
 			e := el(dom.Div, "e")
-			cascade.Compute(page(e), []*Sheet{sheet(t, `#e { background-attachment: fixed; background-clip: content-box;
+			Compute(page(e), []*Sheet{sheet(t, `#e { background-attachment: fixed; background-clip: content-box;
 background: `+value+` }`)})
 			check(t, styleOf(e))
 		})
 	}
 	e := el(dom.Div, "e")
-	cascade.Compute(page(e), []*Sheet{sheet(t, `#e { background-attachment: fixed; background-clip: content-box;
+	Compute(page(e), []*Sheet{sheet(t, `#e { background-attachment: fixed; background-clip: content-box;
 background: red }`)})
 	assert.Equal(t, computed.AttachScroll, styleOf(e).BackgroundLayer(0).Attachment,
 		"the shorthand resets what it leaves out")
@@ -114,7 +113,7 @@ var repeatX = computed.BackgroundRepeat{X: computed.TileRepeat, Y: computed.Tile
 
 func TestTheBackgroundLonghandsTakeLists(t *testing.T) {
 	e := el(dom.Div, "e")
-	cascade.Compute(page(e), []*Sheet{sheet(t, `#e {
+	Compute(page(e), []*Sheet{sheet(t, `#e {
 background-image: url(a.png), linear-gradient(red, blue), none;
 background-position: right 4px top, 10px 20px;
 background-size: cover, 4px auto, contain;

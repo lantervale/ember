@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -23,7 +24,7 @@ func TestEnvMatchesChrome(t *testing.T) {
 		"env(titlebar-area-width,)", "calc(env(titlebar-area-y, 3px) * 2)", "env(keyboard-inset-height, 2px) 4px",
 		"env(KEYBOARD-INSET-TOP, 1px)"}
 	src := "div { margin-left: 2px; padding-left: 3px }\n"
-	d := ui.NewDocument()
+	d := usual.Document()
 	for i, v := range vals {
 		src += fmt.Sprintf("#d%d { margin-left: %s; padding-left: %s }\n", i, v, v)
 		d.Body().Append(ui.Div(ui.ID(fmt.Sprint("d", i))))

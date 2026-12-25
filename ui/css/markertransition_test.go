@@ -3,7 +3,6 @@ package css //nolint:testpackage // reads the ::marker's node off dom with the p
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -13,7 +12,7 @@ func TestAMarkersTransitionRunsOnItsOwnNode(t *testing.T) {
 	sheets := []*Sheet{sheet(t, `li::marker { color: #000; font-size: 10px;
   transition: color 1s linear, font-size 1s linear }
 li.on::marker { color: #fff; font-size: 20px }`)}
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	g := dom.Data(li).MarkerNode
 	if g == nil {

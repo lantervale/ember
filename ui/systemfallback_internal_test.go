@@ -33,7 +33,7 @@ const twoIdeographs = "漢字"
 // those of dir, are scanned, with the system fallback or without.
 func fallingBack(t *testing.T, dir string, on bool) (*Document, *Node, *Node) {
 	t.Helper()
-	d := NewDocument()
+	d := usualDocument()
 	han, mixed := Span(Text(twoIdeographs)), Span(Text("ab漢"))
 	d.Body().Append(Div(han), Div(mixed))
 	d.fonts.SetSystemFallback(on)
@@ -74,6 +74,6 @@ func TestANewCharacterFallenBackForDrawsWithANewFace(t *testing.T) {
 }
 
 func TestSystemFontsTurnTheFallbackOn(t *testing.T) {
-	assert.True(t, NewDocument(SystemFonts()).fonts.SystemFallback())
-	assert.False(t, NewDocument().fonts.SystemFallback())
+	assert.True(t, usualDocument(SystemFonts()).fonts.SystemFallback())
+	assert.False(t, usualDocument().fonts.SystemFallback())
 }

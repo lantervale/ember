@@ -3,14 +3,13 @@ package css //nolint:testpackage // uses the unexported test helpers (sheet, pag
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestRevertRollsAnAuthorsDeclarationBackToTheUserAgents(t *testing.T) {
 	p, div, short := el(dom.P, "p"), el(dom.Div, "div"), el(dom.P, "short")
-	cascade.Compute(page(p, div, short), []*Sheet{sheet(t, `
+	Compute(page(p, div, short), []*Sheet{sheet(t, `
 p, div { display: inline; margin-top: 3px; }
 #p { display: revert; margin-top: revert; }
 #div { display: revert; margin-top: revert; }
@@ -29,7 +28,7 @@ p, div { display: inline; margin-top: 3px; }
 
 func TestRevertOfAnInheritedPropertyTheUserAgentLeavesOutInherits(t *testing.T) {
 	p := el(dom.P, "p")
-	cascade.Compute(page(with(el(dom.Div, "out"), p)), []*Sheet{sheet(t, `
+	Compute(page(with(el(dom.Div, "out"), p)), []*Sheet{sheet(t, `
 #out { color: rgb(255, 0, 0); }
 p { color: rgb(0, 0, 255); }
 #p { color: revert; }
@@ -51,7 +50,7 @@ func TestRevertLayerRollsBackToTheLayerBelow(t *testing.T) {
 	if warns != "" {
 		t.Fatal(warns)
 	}
-	cascade.Compute(page(up, top, only), []*Sheet{s})
+	Compute(page(up, top, only), []*Sheet{s})
 	if s := styleOf(up); s.Margin.Top.Px != 7 {
 		t.Errorf("the theme's revert-layer leaves the base's: %+v", s.Margin.Top)
 	}

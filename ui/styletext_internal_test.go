@@ -23,7 +23,7 @@ func TestWithoutTheLanguageSizesAndMediaAreIgnored(t *testing.T) {
 			Attr("sizes", "(max-width: 500px) 100px, 50vw"))
 		sourced := Img(Attr("src", "p100.png"))
 		pic := Picture(Source(Attr("srcset", "p400.png"), Attr("media", "(max-width: 10px)")), sourced)
-		d := NewDocument(Images(sized(t, 100, 200, 400)))
+		d := usualDocument(Images(sized(t, 100, 200, 400)))
 		d.Body().Append(img, pic)
 		d.Layout(geom.V2(400, 300))
 
@@ -54,7 +54,7 @@ func TestWithoutTheLanguageACopyWritesNoStyle(t *testing.T) {
 	copied := func() string {
 		hot := Span(Class("hot"), Text("hot"))
 		p := P(Text("plain "), hot, Text(" end"))
-		d := NewDocument(sheetText("body { user-select: text } .hot { color: red }"))
+		d := usualDocument(sheetText("body { user-select: text } .hot { color: red }"))
 		d.Body().Append(p)
 		d.Layout(geom.V2(400, 300))
 		d.Select(Position{Node: p.Children()[0], Offset: 2}, Position{Node: hot.Children()[0], Offset: 2})

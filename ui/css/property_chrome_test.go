@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	embercss "github.com/lantervale/ember/css"
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 )
@@ -37,7 +37,7 @@ func varsCompared(names []string) map[string]func(*computed.Computed) string {
 // values with Chrome's: typed, an invalid value unset, inherited only
 // where the rule says so.
 func TestRegisteredPropertiesComputeAsInChrome(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	embercss.AddSheet(d, registeredSheet)
 	d.Body().Append(
 		ui.Div(ui.Class("a"), ui.Div(ui.Class("b"), ui.Span(ui.Text("x")))),
@@ -50,7 +50,7 @@ func TestRegisteredPropertiesComputeAsInChrome(t *testing.T) {
 // of a sheet given a media query list register while the list holds, the one
 // of a sheet for print never.
 func TestPropertiesOfASheetUnderMediaRegisterAsInChrome(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	embercss.AddSheet(d, `@property --len { syntax: "<length>"; inherits: false; initial-value: 1px; }
 .a { --inh: 2em; font-size: 10px; }`)
 	embercss.AddSheet(d, `@property --len { syntax: "<length>"; inherits: false; initial-value: 7px; }
@@ -78,7 +78,7 @@ func TestPropertiesOfASheetUnderMediaRegisterAsInChrome(t *testing.T) {
 // from Go, as CSS.registerProperty does, one over an @property rule of
 // its name.
 func TestRegisterPropertyAsChromesRegisterProperty(t *testing.T) {
-	d := ui.NewDocument()
+	d := usual.Document()
 	embercss.AddSheet(d, `@property --w { syntax: "<color>"; inherits: true; initial-value: red; }
 div { --w: 2em; --g: calc(1em * 2); font-size: 12px; }`)
 	for _, def := range []css.PropertyDefinition{
@@ -113,10 +113,10 @@ func TestRegisteredPropertiesTransitionAsInChrome(t *testing.T) {
 `
 	for _, at := range []float32{2.5, 7.5} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
-			d := ui.NewDocument()
+			d := usual.Document()
 			embercss.AddSheet(d, src)
 			d.Body().Append(ui.Div(ui.Class("a", "e")), ui.Div(ui.Class("a", "f")))
-			tr := cascade.NewTransitions()
+			tr := css.NewTransitions()
 			tr.Compute(d.HTML(), d.Sheets())
 			script := fmt.Sprintf(`els.forEach(e => getComputedStyle(e).color);
 document.querySelectorAll(".a").forEach(e => e.classList.add("on"));
@@ -154,10 +154,10 @@ func TestCustomPropertiesAnimateAsInChrome(t *testing.T) {
 	props["height"] = everything["height"]
 	for _, at := range []float32{2.5, 7.5} {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
-			d := ui.NewDocument()
+			d := usual.Document()
 			embercss.AddSheet(d, src)
 			d.Body().Append(ui.Div(ui.Class("g"), ui.Span(ui.Text("x"))))
-			tr := cascade.NewTransitions()
+			tr := css.NewTransitions()
 			tr.Compute(d.HTML(), d.Sheets())
 			script := fmt.Sprintf(`document.getAnimations().forEach(a => { a.pause(); a.currentTime = %v; });`, at*1000)
 			then := func() {

@@ -7,12 +7,13 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestCalcSizeOfAContentFlexBasisLaysOutAsChrome(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`
+	d := usual.Document(css.CSS(`
 .row { display: flex; margin: 2px 0; }
 .column { display: flex; flex-direction: column; height: 200px; margin: 2px 0; }
 span { background: #ddd; flex-shrink: 0; }

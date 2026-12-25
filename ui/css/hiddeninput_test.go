@@ -3,7 +3,6 @@ package css //nolint:testpackage // uses the package's test helpers (sheet, page
 import (
 	"testing"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -31,7 +30,7 @@ func TestAHiddenInputHasNoBoxWhateverThePageSays(t *testing.T) {
 	for _, n := range cases {
 		nodes = append(nodes, n)
 	}
-	cascade.Compute(page(nodes...), []*Sheet{sheet(t, `.shown { display: inline-flex }
+	Compute(page(nodes...), []*Sheet{sheet(t, `.shown { display: inline-flex }
 .forced { display: block !important }
 input[type="hidden" i].typed { display: inline-block !important }`)})
 	for name, n := range cases {

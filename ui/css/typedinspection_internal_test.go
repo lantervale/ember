@@ -32,7 +32,7 @@ func inspected(t *testing.T) (*cascade.Transitions, *dom.Node, *dom.Node) {
 	inGo, warns := cascade.SheetOf("go.css", written)
 	require.Empty(t, warns)
 
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.Compute(page(table, paragraph), []*Sheet{inGo})
 
 	return tr, cell, paragraph

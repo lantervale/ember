@@ -6,7 +6,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -76,7 +75,7 @@ func TestAGapRuleShorthandSplitsIntoLists(t *testing.T) {
 func TestARuleIsDrawnWithItsListsFirstValue(t *testing.T) {
 	d := el(dom.Div, "d")
 	root := page(d)
-	cascade.Compute(root, []*Sheet{sheet(t, `#d {
+	Compute(root, []*Sheet{sheet(t, `#d {
   column-rule: repeat(2, 4px dotted red, 1px solid blue), 9px dashed green;
   row-rule-width: 2px, 6px; row-rule-style: repeat(auto, double); row-rule-color: #00f;
 }`)})
@@ -124,7 +123,7 @@ func TestWhereARuleIsCutAndBesideWhichItemsItShows(t *testing.T) {
 
 	d := el(dom.Div, "d")
 	root := page(d)
-	cascade.Compute(root, []*Sheet{sheet(t, `#d {
+	Compute(root, []*Sheet{sheet(t, `#d {
   rule-break: intersection; row-rule-break: none;
   rule-visibility-items: around; column-rule-visibility-items: between;
   rule-overlap: column-over-row;

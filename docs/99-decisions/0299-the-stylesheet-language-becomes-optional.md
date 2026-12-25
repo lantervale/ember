@@ -1,6 +1,6 @@
 # 0299. The stylesheet language becomes optional
 
-- Status: Accepted. Since 25 December (ember#1248) `ui` imports no package of the language, and the 24 names that took CSS text are functions of `css`. A program gives its Documents their default look through `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())` (decision 0305, #1257); `ui` still gives its own copy to a Document given none, which a change of its own removes, with a guard that fails loudly for a Document without default rules. Still to come: the language's files move from `ui/css` to `css`, the element names to `html`, the kit one folder up, and the kit's 126 rules written as text become Go (decision 0304).
+- Status: Accepted. Since 25 December `ui` imports no package of the language (ember#1248), and the default look has left `ui`: each program gives it through `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())` (decision 0305). Still to come: the language's files move from `ui/css` to `css`, the element names to `html`, the kit one folder up, and the kit's 126 rules written as text become Go (decision 0304).
 - Date: 2026-12-22
 - Area: api
 - Owner: user
@@ -81,7 +81,7 @@ ember's interface engine cannot be built without CSS as a language: `ui/css` hol
 | Media queries, `@container` (size, style, scroll state), `@supports` | `ui/media` | not yet |
 | Font faces (`@font-face`, sources, unicode ranges) | `ui/font` | exists (ember#892) |
 | `@font-palette-values` | `ui/font` | exists (ember#892) |
-| The default look, the presentational attributes | `html`, the kit | `html.Defaults()`, `html.Controls()`, `kit.Base()`, given by `ui.Defaults` (decision 0305); `ui` still gives the look to a Document given none |
+| The default look, the presentational attributes | `html`, the kit | `html.Defaults()`, `html.Controls()`, `kit.Base()`, given by `ui.Defaults` (decision 0305) |
 | The predefined counter styles | `internal/counterstyles` | exists (ember#867) |
 | What CSS says of its properties by name: the longhands with their initial values, the shorthands, the logical properties and their places, the pseudo-elements and the properties each takes | `internal/properties` | exists (ember#867) |
 | `@import`, `@charset`, a sheet's bytes decoded | `css` | text by nature |

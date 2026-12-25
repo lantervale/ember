@@ -35,6 +35,10 @@ const (
 	// (decision 0305). They are in the engine's home for the tests inside ui, which html
 	// imports, and are no part of the engine.
 	defaultRules = "internal/agent"
+	// usualLook makes the Documents of ember's own tests and test pages, with the sets a
+	// program writes out itself. It is in the engine's home for the tests of every
+	// package, and is no part of the engine.
+	usualLook = "internal/usual"
 )
 
 // enginePackages are the packages that left ui/internal: those the language
@@ -204,6 +208,19 @@ func TestOnlyTestsReadTheTestPages(t *testing.T) {
 	}
 }
 
+func TestOnlyTestPagesTakeTheUsualLook(t *testing.T) {
+	for _, f := range sourceFiles(t) {
+		if slices.Contains(f.imports, usualLook) && !ofTheTests(f.path) {
+			t.Errorf("%s imports %s: a program writes its sets out (ui.Defaults)", f.path, usualLook)
+		}
+	}
+}
+
+// ofTheTests reports whether a file that is no test serves the tests alone.
+func ofTheTests(name string) bool {
+	return strings.HasPrefix(name, uiInternal) || strings.HasPrefix(name, "ui/layout/gen/")
+}
+
 func TestWhatTheEngineGuardRefuses(t *testing.T) {
 	cases := []struct {
 		name, path, imported string
@@ -217,6 +234,8 @@ func TestWhatTheEngineGuardRefuses(t *testing.T) {
 		{"the kit", "internal/rules/a.go", "kit", true},
 		{"html's rules", "internal/rules/a.go", "internal/agent", true},
 		{"ui/style from html's rules", "internal/agent/a.go", "ui/style", false},
+		{"the usual look", "internal/rules/a.go", "internal/usual", true},
+		{"ui from the usual look", "internal/usual/a.go", "ui", false},
 		{"another engine package", "internal/rules/a.go", "internal/dom", false},
 		{"a package below", "internal/rules/a.go", "color", false},
 		{"ui from what stays in ui", "ui/internal/fonts/a.go", "ui/internal/box", false},
@@ -321,19 +340,20 @@ func TestWhatTheKitGuardRefuses(t *testing.T) {
 // not.
 func importsAboveTheEngine(f sourceFile) []string {
 	folder := path.Dir(f.path)
-	if !strings.HasPrefix(f.path, engineHome) || folder == defaultRules {
+	above := []string{defaultRules, usualLook}
+	if !strings.HasPrefix(f.path, engineHome) || slices.Contains(above, folder) {
 		return nil
 	}
 
-	var above []string
+	var refused []string
 	for _, imported := range f.imports {
 		root, _, _ := strings.Cut(imported, "/")
-		if slices.Contains([]string{"ui", "css", "html", "kit"}, root) || imported == defaultRules {
-			above = append(above, imported)
+		if slices.Contains([]string{"ui", "css", "html", "kit"}, root) || slices.Contains(above, imported) {
+			refused = append(refused, imported)
 		}
 	}
 
-	return above
+	return refused
 }
 
 // importsTheLanguageMayNot are the internal packages a file of the language

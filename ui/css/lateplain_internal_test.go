@@ -6,7 +6,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -97,7 +96,7 @@ func plainStyleUnder(t *testing.T, sheet string, tokens bool) *computed.Computed
 	p := el(dom.P, "p", "p")
 	div := el(dom.Div, "d")
 	div.Append(el(dom.P, "a"), p, el(dom.P, "b"))
-	cascade.Compute(page(div), []*Sheet{sh})
+	Compute(page(div), []*Sheet{sh})
 
 	return styleOf(p)
 }

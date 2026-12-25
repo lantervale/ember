@@ -96,7 +96,7 @@ row-rule-inset-junction-start: overlap-join; row-rule-inset-junction-end: 3px`
 	}
 	p := el(dom.P, "p")
 	root := page(p)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{fresh})
 	read := styleOf(p)
@@ -145,7 +145,7 @@ func TestARuleColourListInheritedKeepsItsCurrentColorMark(t *testing.T) {
 	outer.SetAttr("id", "o")
 	outer.Append(inner)
 	root := page(outer)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300})
 	tr.Compute(root, []*Sheet{sheet(t, src)})
 

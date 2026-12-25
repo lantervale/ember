@@ -28,13 +28,13 @@ type framedSelect struct {
 func newFramedSelect(t *testing.T) *framedSelect {
 	t.Helper()
 	f := &framedSelect{}
-	f.child = NewDocument(
+	f.child = usualDocument(
 		sheetText(`body { margin: 0; } select { position: absolute; left: 10px; top: 30px; width: 120px; }`),
 	)
 	f.sel = Select(Option(Text("one")), Option(Text("two")), Option(Text("three")), Option(Text("four")),
 		OnChange(func() { f.changed++ }))
 	f.child.Body().Append(f.sel)
-	f.outer = NewDocument(sheetText(`body { margin: 0; }
+	f.outer = usualDocument(sheetText(`body { margin: 0; }
 iframe { position: absolute; left: 50px; top: 40px; width: 200px; height: 60px; border: 0; }
 .below { position: absolute; left: 50px; top: 100px; width: 200px; height: 100px; }`))
 	f.frame = Iframe(f.child)

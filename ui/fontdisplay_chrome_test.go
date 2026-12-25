@@ -22,6 +22,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -111,7 +112,7 @@ func lateWidths(t *testing.T, sheet string) map[string]float32 {
 		}
 		return gates[ms]
 	}
-	d := ui.NewDocument(ui.FetchFonts(func(address, _ string) ([]byte, error) {
+	d := usual.Document(ui.FetchFonts(func(address, _ string) ([]byte, error) {
 		u, err := url.Parse(address)
 		if err != nil {
 			return nil, err

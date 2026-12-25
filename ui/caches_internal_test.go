@@ -22,7 +22,7 @@ func names(r *caches.Registry) []string {
 }
 
 func TestADocumentListsItsCachesAndEmptiedTheyLayOutTheSame(t *testing.T) {
-	d := NewDocument(sheetText("p { font-weight: bold; margin: 3px }"))
+	d := usualDocument(sheetText("p { font-weight: bold; margin: 3px }"))
 	d.Body().Append(P(Text("the quick brown fox jumps over the lazy dog, again and again")))
 	d.Layout(geom.V2(200, 300))
 	before := boxes(d.tree.Root)
@@ -42,7 +42,7 @@ func TestADocumentListsItsCachesAndEmptiedTheyLayOutTheSame(t *testing.T) {
 
 func TestADocumentsFacesAtlasesAreItsOwnCacheNotTheSharedOnes(t *testing.T) {
 	shared := len(caches.Shared.List())
-	doc := NewDocument(sheetText("p { font-family: monospace } em { font-family: serif }"))
+	doc := usualDocument(sheetText("p { font-family: monospace } em { font-family: serif }"))
 	doc.Body().Append(P(Text("drawn in a page's faces, "), Em(Text("two of them"))))
 	win := platform.NewWindow(platform.Size(300, 200))
 	win.Add(doc)

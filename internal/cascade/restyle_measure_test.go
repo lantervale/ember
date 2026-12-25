@@ -41,7 +41,7 @@ type StyleMeasure struct {
 func MeasureStyles(tb testing.TB, root *dom.Node, sheets []*rules.Sheet) StyleMeasure {
 	tb.Helper()
 	groups := longhandGroups(tb)
-	tr := NewTransitions()
+	tr := NewUsualTransitions()
 	tr.BrowserSheets()
 	tr.ScrollingViewport()
 	tr.SetMedia(conditions.Media{Width: 1280, Height: 800, Resolution: 1})

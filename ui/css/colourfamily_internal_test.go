@@ -76,7 +76,7 @@ func TestASystemColourUnderForcedColoursIsItsSchemes(t *testing.T) {
 #d { color-scheme: dark }`
 	l, d := el(dom.P, "l"), el(dom.P, "d")
 	root := page(l, d)
-	tr := cascade.NewTransitions()
+	tr := NewTransitions()
 	tr.SetMedia(Media{Width: 400, Height: 300, ForcedColors: true})
 	tr.Compute(root, []*Sheet{sheet(t, src)})
 
@@ -243,7 +243,7 @@ func TestCurrentColorInsideLightDarkKeepsItsMark(t *testing.T) {
 		outer.SetAttr("id", "o")
 		outer.Append(inner)
 		root := page(outer)
-		tr := cascade.NewTransitions()
+		tr := NewTransitions()
 		tr.SetMedia(Media{Width: 400, Height: 300})
 		tr.Compute(root, []*Sheet{sheet(t, src)})
 

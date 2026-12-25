@@ -16,6 +16,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
@@ -30,7 +31,7 @@ p { margin: 0 0 10px; } h2 { margin: 0 0 6px; font-size: 16px; } ul { margin: 0 
 // selectionPage is a page of the text a copy must write as Chrome does,
 // and the text nodes its selections end in.
 func selectionPage() (*ui.Document, map[string]*ui.Node) {
-	d := ui.NewDocument(css.CSS(selectionSheet))
+	d := usual.Document(css.CSS(selectionSheet))
 	texts, wanted := map[string]*ui.Node{}, map[string]string{}
 	named := func(name, s string) ui.Arg {
 		wanted[s] = name
@@ -100,7 +101,7 @@ func TestTheCopiedTextIsChromesSelectionToString(t *testing.T) {
 
 func TestUserSelectResolvesAsChromes(t *testing.T) {
 	for _, opts := range [][]ui.DocumentOption{nil, {ui.BrowserSheets()}} {
-		d := ui.NewDocument(append(opts, css.CSS(`.none { user-select: none; } .all { user-select: all; }
+		d := usual.Document(append(opts, css.CSS(`.none { user-select: none; } .all { user-select: all; }
 .text { user-select: text; } .auto { user-select: auto; }`))...)
 		d.Body().Append(
 			ui.P(ui.Text("plain"), ui.Span(ui.Text("span"))),
@@ -194,7 +195,7 @@ func TestTheSelectionsRectanglesAreChromesRangeRects(t *testing.T) {
 // the rectangles with Chrome's range rects, line by line from the left.
 func TestARightToLeftSelectionsRectanglesAreChromes(t *testing.T) {
 	font := hebrewFont(t)
-	d := ui.NewDocument(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
+	d := usual.Document(ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
 		css.CSS(selectionSheet+`@font-face { font-family: Hebrew; src: url(hebrew.ttf); } body { font-family: Hebrew; }`))
 	d.Body().Append(ui.P(ui.Attr("dir", "rtl"), ui.Text("אבג דהו זחט יכל מנס עפצ קרש תאב גדה וזח טיכ")),
 		ui.P(ui.Attr("dir", "rtl"), ui.Text("שלום abc def עולם")),
@@ -318,7 +319,7 @@ func TestADoubleClickTakesChromesWord(t *testing.T) {
 // alone and with its neighbours: its room is selected, between the
 // characters around it, and copied as a tab.
 func TestASelectedTabsRoomIsChromes(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`body { margin: 8px; user-select: text; font-size: 16px; }
+	d := usual.Document(css.CSS(`body { margin: 8px; user-select: text; font-size: 16px; }
 pre { margin: 0 0 6px; font: inherit; } .wrap { white-space: pre-wrap; } .line { white-space: pre-line; }`))
 	d.Body().Append(ui.Pre(ui.Text("a\tb")), ui.Div(ui.Class("wrap"), ui.Text("one\t\ttwo")),
 		ui.Div(ui.Class("line"), ui.Text("x\ty")))
@@ -337,7 +338,7 @@ pre { margin: 0 0 6px; font: inherit; } .wrap { white-space: pre-wrap; } .line {
 // letter a ::first-letter box shows, floated, boxed, inline and taking
 // quotes with it, from its start and from inside the letter's part.
 func TestAFirstLetterIsSelectedAndCopiedWithItsText(t *testing.T) {
-	d := ui.NewDocument(css.CSS(`body { margin: 8px; user-select: text; font-size: 16px; line-height: 20px; width: 300px; }
+	d := usual.Document(css.CSS(`body { margin: 8px; user-select: text; font-size: 16px; line-height: 20px; width: 300px; }
 p { margin: 0 0 8px; }
 .drop::first-letter { float: left; font-size: 40px; line-height: 34px; margin-right: 4px; }
 .boxed::first-letter { font-size: 22px; padding: 1px 5px; margin-right: 3px; border: 2px solid #234; }

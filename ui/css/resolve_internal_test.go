@@ -51,7 +51,7 @@ func TestResolveGivesTheStyleOfAPage(t *testing.T) {
 		media := Media{Width: 400, Height: 300}
 		styled := el(dom.Span, "styled")
 		root := page(styled)
-		transitions := cascade.NewTransitions()
+		transitions := NewTransitions()
 		transitions.SetMedia(media)
 		transitions.Compute(root, []*Sheet{sheet(t, "#styled { "+text+" }")})
 

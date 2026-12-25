@@ -6,13 +6,14 @@ import (
 	"fmt"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
 )
 
 func main() {
-	d := ui.NewDocument(kit.Theme())
+	d := usual.Document(kit.Theme())
 	body := ui.Tbody()
 	for i := range 1000 / 4 {
 		body.Append(ui.Tr(ui.Td(ui.Text(fmt.Sprintf("tile %d", i))), ui.Td(ui.Text("walls")), ui.Td(ui.Text("true"))))

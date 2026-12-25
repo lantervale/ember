@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -81,7 +82,7 @@ body { color: #2b2722; font-size: 20px; }
 .skip-all { text-decoration-skip-ink: all; }
 .skip-none { text-decoration-skip-ink: NONE; }
 `)}}
-	d := ui.NewDocument(css.Stylesheet(fsys, "decoration.css"))
+	d := usual.Document(css.Stylesheet(fsys, "decoration.css"))
 	d.Body().Append(
 		ui.P(ui.Class("under"), ui.Text("underlined "), ui.Span(ui.Text("and its span, which sets none")),
 			ui.Span(ui.Class("none"), ui.Text("none")), ui.Span(ui.Class("float"), ui.Text("a float"))),
@@ -115,7 +116,7 @@ body { font-size: 20px; text-decoration: underline; }
 .thick { text-decoration-thickness: from-font; }
 .big { font-size: 40px; }
 `)}}
-	d := ui.NewDocument(css.Stylesheet(fsys, "underline.css"))
+	d := usual.Document(css.Stylesheet(fsys, "underline.css"))
 	d.Body().Append(
 		ui.P(ui.Class("offset"), ui.Text("3px "), ui.Span(ui.Class("big"), ui.Text("inherited")),
 			ui.Span(ui.Class("auto"), ui.Text("auto"))),

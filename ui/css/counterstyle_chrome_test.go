@@ -12,6 +12,7 @@ import (
 
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -47,7 +48,7 @@ func TestComplexCounterStylesWriteAsChromes(t *testing.T) {
 				ui.Span(ui.Text(text))))
 		}
 	}
-	d := ui.NewDocument(embercss.CSS(sheet))
+	d := usual.Document(embercss.CSS(sheet))
 	d.Body().Append(ps...)
 	raw, err := chrome.Eval(d, geom.V2(800, 600), `return Array.from(document.body.querySelectorAll("p")).map(p =>
 		[p.children[0].getBoundingClientRect().width, p.children[1].getBoundingClientRect().width])`)

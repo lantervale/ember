@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 )
@@ -21,7 +22,7 @@ func TestTheDoorReadsWhatUIReads(t *testing.T) {
 	t.Parallel()
 	item := ui.Div(ui.Class("item"), ui.Text("a word"))
 	grid := ui.Div(ui.Class("grid"), item)
-	doc := ui.NewDocument(css.CSS(`
+	doc := usual.Document(css.CSS(`
 :root { --gap: 4px }
 .grid { display: grid; grid-template-columns: 40px 1fr; gap: var(--gap); width: 200px }
 .item { transform: translate(50%, 10px) rotate(90deg); margin: 5%; position: relative; top: 10% }
@@ -40,7 +41,7 @@ func TestTheDoorReadsWhatUIReads(t *testing.T) {
 func TestTheDoorReadsAMovingValueAsUIDoes(t *testing.T) {
 	t.Parallel()
 	animated, changing := ui.Div(ui.Class("animated")), ui.Div(ui.Class("changing"))
-	doc := ui.NewDocument(css.CSS(`
+	doc := usual.Document(css.CSS(`
 div { width: 10px }
 .changing { transition: width 1000ms linear }
 .wide { width: 50px }`))
@@ -70,7 +71,7 @@ div { width: 10px }
 func TestTheDoorReadsARegisteredPropertyAsUIDoes(t *testing.T) {
 	t.Parallel()
 	item := ui.Div()
-	doc := ui.NewDocument(css.CSS(`div { --size: calc(1px + 2px) }`))
+	doc := usual.Document(css.CSS(`div { --size: calc(1px + 2px) }`))
 	doc.Body().Append(item)
 	size := css.PropertyDefinition{Name: "--size", Syntax: "<length>", Initial: "0px"}
 	require.NoError(t, css.RegisterProperty(doc, size))
@@ -83,7 +84,7 @@ func TestTheDoorReadsARegisteredPropertyAsUIDoes(t *testing.T) {
 
 func TestAPropertyRegisteredEitherWayIsListedOnce(t *testing.T) {
 	t.Parallel()
-	doc := ui.NewDocument()
+	doc := usual.Document()
 	size := css.PropertyDefinition{Name: "--size", Syntax: "<length>", Initial: "1px"}
 	tint := css.PropertyDefinition{Name: "--tint", Syntax: "<color>", Initial: "red", Inherits: true}
 	assert.Empty(t, css.RegisteredProperties(doc))
@@ -99,7 +100,7 @@ func TestAPropertyRegisteredEitherWayIsListedOnce(t *testing.T) {
 func TestASheetsTextIsReadAndChanged(t *testing.T) {
 	t.Parallel()
 	item := ui.Div()
-	doc := ui.NewDocument()
+	doc := usual.Document()
 	doc.Body().Append(item)
 	last := css.AddSheet(doc, `div { width: 3px }`)
 	css.InsertSheet(doc, last, `div { width: 5px; height: 5px }`, css.InMedia("screen"))

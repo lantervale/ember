@@ -10,9 +10,9 @@ import (
 	"testing/fstest"
 
 	embercss "github.com/lantervale/ember/css"
-	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/chrome"
@@ -26,9 +26,9 @@ func matchMovedAt(t *testing.T, src string, build func(body *dom.Node),
 	props map[string]func(*computed.Computed) string,
 	at, scale float32) {
 	t.Helper()
-	d := ui.NewDocument(embercss.Stylesheet(fstest.MapFS{"m.css": {Data: []byte(src)}}, "m.css"))
+	d := usual.Document(embercss.Stylesheet(fstest.MapFS{"m.css": {Data: []byte(src)}}, "m.css"))
 	build(d.Body())
-	tr := cascade.NewTransitions()
+	tr := css.NewTransitions()
 	tr.SetMedia(css.Media{Width: 800, Height: 600, Resolution: scale})
 	tr.Compute(d.HTML(), d.Sheets())
 	script := holdAtStart + fmt.Sprintf(`els.forEach(e => getComputedStyle(e).fontSize);
