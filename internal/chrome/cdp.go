@@ -71,9 +71,7 @@ func Launch(width, height int, scale float64) (*Browser, error) {
 	args = append(args, "--user-data-dir="+dir, "--remote-debugging-port=0", "--enable-unsafe-webgpu")
 	args = append(args, strings.Fields(os.Getenv("EMBER_CHROME_FLAGS"))...)
 	args = append(args, "about:blank")
-	//nolint:gosec // the browser the developer names in EMBER_CHROME, with the harness's own flags
-	b.cmd = exec.CommandContext(context.Background(), exe, args...)
-	b.cmd.Stderr = &b.said
+	b.cmd = b.command(exe, args...)
 	if err = b.cmd.Start(); err != nil {
 		os.RemoveAll(dir)
 		return nil, err
