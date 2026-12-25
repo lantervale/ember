@@ -125,7 +125,7 @@ func TestWhatTheLanguageTakesIsToldApartFromTheContract(t *testing.T) {
 	text := contractText(study, []string{"elementRead", "imageWriterPlug"})
 
 	assert.Contains(t, text, "| The contract of 0301 | 1 | 1 | `elementRead` |\n")
-	assert.Contains(t, text, "| **To reach zero before the cut** | 1 | 2 | `shorthands` |\n")
+	assert.Contains(t, text, "| **Still to move** | 1 | 2 | `shorthands` |\n")
 	assert.Contains(t, text, "Constants are left out, as in the crossings table: 1, named 1 times.\n")
 	assert.Contains(t, text, "`propertytables`: `shorthands` (2)")
 }
@@ -140,7 +140,7 @@ func TestWithNothingLeftTheTableSaysSo(t *testing.T) {
 
 	text := contractText(study, []string{"elementRead"})
 
-	assert.Contains(t, text, "| **To reach zero before the cut** | 0 | 0 |  |\n")
+	assert.Contains(t, text, "| **Still to move** | 0 | 0 |  |\n")
 	assert.True(t, strings.HasSuffix(text, "Nothing is left to move.\n"), text)
 }
 

@@ -15,7 +15,7 @@
 //	go run ./tools/cssmap -contract
 //
 // prints instead what the language takes of the engine: the names of
-// decision 0301's contract, and those that must reach zero before the cut.
+// decision 0301's contract, and those that still have to move.
 package main
 
 import (

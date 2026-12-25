@@ -103,7 +103,15 @@ A `form` is submitted by its submit button, by Enter in its field, or by `doc.Re
 Text whose `user-select` allows it ([CSS](03-css.md#selecting-text)) is selected with the pointer, as in Chrome on macOS. A Document has one selection, apart from its fields' own.
 
 ```go
-doc := ui.NewDocument(kit.Theme(), css.CSS(`#letter { user-select: text; }`))
+doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	kit.Theme(),
+	css.CSS(`#letter { user-select: text; }`),
+)
 ui.OnSelectionChange(func() { copyButton.SetAttr("data-count", strconv.Itoa(len(doc.Selection().Text))) }).Apply(doc.Body())
 ```
 
@@ -167,7 +175,15 @@ On vertical lines ([writing modes](03-css.md#writing-modes)) the same works down
 Only the left button selects, as in Chrome. A Document made with `ui.RightDragSelects()` also selects with the right one ([decision 0109](../99-decisions/0109-a-right-drag-selects-text-only-where-a-document-asks.md)). A program can then answer a selection made that way, with a card of what to do with it, and leave the left button's a plain one:
 
 ```go
-page := ui.NewDocument(ui.BrowserSheets(), ui.RightDragSelects())
+page := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	ui.BrowserSheets(),
+	ui.RightDragSelects(),
+)
 ui.OnRightDragSelect(func() { card.Open(page.Selection().Text) }).Apply(page.Body())
 ```
 

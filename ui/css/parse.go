@@ -177,6 +177,9 @@ type parser struct {
 	from    string
 	sheet   *Sheet
 	origin  *rules.Origin
+	// sources holds what the language keeps of the declarations read, by
+	// the chunk.
+	sources sources
 	// depth counts the @media, @supports and @layer blocks being read,
 	// and begun is whether a rule an @import must come before was read.
 	depth int
@@ -1087,7 +1090,7 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 			return Declaration{}, false
 		}
 	}
-	return d.declaration(p.origin, late), true
+	return d.declaration(p.origin, late, p.sources.next()), true
 }
 
 // keyRandoms checks the random()s of d, a declaration of a property,
