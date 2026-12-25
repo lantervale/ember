@@ -15,10 +15,15 @@ import (
 //
 // It draws the family at every weight and style, a bold or an italic made up from it,
 // as an @font-face that says no more than its family and file. An @font-face of a sheet
-// with the same family wins over it. A file that is missing or is no font is in
-// Warnings, and the text shows in the next family of its list.
+// with the same family wins over it. A file that is missing or is no font, and
+// an empty family, are in Warnings, and the text shows in the next family of its list.
 func FontFace(family string, files fs.FS, file string) DocumentOption {
 	return later(func(d *Document) {
+		if family == "" {
+			d.warn(fmt.Errorf("ui: font %s: no family name", file))
+			return
+		}
+
 		data, err := fs.ReadFile(files, file)
 		if err != nil {
 			d.warn(fmt.Errorf("ui: font %q: %w", family, err))

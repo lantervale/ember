@@ -115,3 +115,12 @@ func TestAFontThatCannotBeReadIsAWarning(t *testing.T) {
 		})
 	}
 }
+
+func TestAFontWithoutAFamilyIsAWarning(t *testing.T) {
+	t.Parallel()
+
+	doc, _ := inMine(ui.FontFace("", fontFiles, "fonts/bold.ttf"))
+
+	require.Len(t, doc.Warnings(), 1)
+	assert.EqualError(t, doc.Warnings()[0], "ui: font fonts/bold.ttf: no family name")
+}
