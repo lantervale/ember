@@ -81,6 +81,8 @@
 <path class="edge" d="M99 120V152" marker-end="url(#pkg-arrow)"/>
 <path class="edge" d="M240 120V152" marker-end="url(#pkg-arrow)"/>
 <path class="edge" d="M320 120V152" marker-end="url(#pkg-arrow)"/>
+<path class="edge" d="M150 120V132H292V152" marker-end="url(#pkg-arrow)"/>
+<path class="edge" d="M500 120V142H250V152" marker-end="url(#pkg-arrow)"/>
 <path class="edge" d="M447 120V152" marker-end="url(#pkg-arrow)"/>
 <path class="edge" d="M402 196V228" marker-end="url(#pkg-arrow)"/>
 <path class="edge" d="M402 288V320" marker-end="url(#pkg-arrow)"/>
@@ -325,7 +327,7 @@
 <rect class="done" x="48" y="2128" width="14" height="14" rx="7"/>
 <text class="small ink" x="82" y="2139">The built-in look of ui is removed (ember#1286): a Document given no set has no look</text>
 <rect class="going" x="48" y="2154" width="14" height="14" rx="7"/>
-<text class="small ink" x="82" y="2165">The kit’s 126 text rules: a typed variable and a typed sum (decision 0304)</text>
+<text class="small ink" x="82" y="2165">The kit’s 126 text rules in Go: the typed variable and sum are on main (0304)</text>
 <rect class="todo" x="48" y="2180" width="14" height="14" rx="7"/>
 <text class="small ink" x="82" y="2191">The language’s files move from ui/css to css</text>
 <rect class="todo" x="48" y="2206" width="14" height="14" rx="7"/>
