@@ -20,6 +20,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/agent"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui"
@@ -496,15 +497,22 @@ func defaultText(d *ui.Document) (string, error) {
 	return lookText(runs)
 }
 
-// runsOf are the rules of sheet in their order, each with the @media it stands in.
+// runsOf are the rules of sheet in their order, those of one @media that follow each
+// other in one run.
 func runsOf(sheet *rules.Sheet) []rules.Run {
-	runs := make([]rules.Run, 0, len(sheet.Rules))
+	var runs []rules.Run
 	for _, r := range sheet.Rules {
-		run := rules.Run{Rules: []rules.Rule{r.Rule}}
+		var media *conditions.List
 		if len(r.Media) > 0 {
-			run.Media = sheet.Media[r.Media[0]]
+			media = sheet.Media[r.Media[0]]
 		}
-		runs = append(runs, run)
+
+		last := len(runs) - 1
+		if last < 0 || runs[last].Media != media {
+			runs = append(runs, rules.Run{Media: media})
+			last++
+		}
+		runs[last].Rules = append(runs[last].Rules, r.Rule)
 	}
 
 	return runs
