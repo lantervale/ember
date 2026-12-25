@@ -24,8 +24,9 @@ func fontKeywords() map[string]style.Group {
 	}
 }
 
-// A font given a keyword in Go is every longhand its text gives, each with that
-// keyword, and is written as those longhands, and computes as its text does.
+// A font given a keyword in Go is its longhands, each with that keyword, written as
+// those longhands, each computing as the text's shorthand does; the Chrome test
+// holds them to the longhands Chrome's shorthand gives.
 func TestAFontGivenAKeywordInGoIsTheLonghandsOfItsText(t *testing.T) {
 	t.Parallel()
 
@@ -34,12 +35,12 @@ func TestAFontGivenAKeywordInGoIsTheLonghandsOfItsText(t *testing.T) {
 			t.Parallel()
 			written, warns := css.ParseInline("font: " + keyword)
 			require.Empty(t, warns)
-			require.Len(t, group, len(written))
+			require.Len(t, written, 1)
+			require.NotEmpty(t, group)
 
-			for i, declaration := range group {
-				assert.Equal(t, written[i].Name(), declaration.Name())
-				assert.Equal(t, written[i].Keyword(), declaration.Keyword())
-				assert.Equal(t, written[i].MayInherit(), declaration.MayInherit())
+			for _, declaration := range group {
+				assert.Equal(t, written[0].Keyword(), declaration.Keyword())
+				assert.Equal(t, written[0].MayInherit(), declaration.MayInherit())
 
 				said, err := css.RuleText(style.Rule(selector.Any(), declaration))
 				require.NoError(t, err)

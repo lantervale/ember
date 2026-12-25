@@ -13,8 +13,14 @@ import (
 	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
+// notInEmber are longhands Chrome's font gives a keyword that ember has no property
+// for. One ember takes one day fails here, for its line to go.
+//
+//nolint:gochecknoglobals // a test's table
+var notInEmber = []string{"font-language-override", "font-variant-emoji"}
+
 // Chrome gives a font told a keyword the longhands Font gives it in Go, each with
-// that keyword.
+// that keyword, and the longhands of notInEmber.
 func TestChromeGivesAFontsKeywordToTheLonghandsGoDoes(t *testing.T) {
 	server, _ := chrome.Serve(t, ui.NewDocument(), nil, 0)
 	session := chrome.Open(t, server.URL, geom.V2(200, 200), 1)
@@ -31,7 +37,7 @@ func TestChromeGivesAFontsKeywordToTheLonghandsGoDoes(t *testing.T) {
 	return declared;
 })()`, &declared)
 
-		var names []string
+		names := slices.Clone(notInEmber)
 		for _, declaration := range group {
 			names = append(names, declaration.Name())
 			assert.Equal(t, keyword, declared[declaration.Name()], declaration.Name())
