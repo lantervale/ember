@@ -47,16 +47,20 @@ fn gradientAt(kind: u32, p: vec2f, shape: vec4f) -> f32 {
 // rampAt is where a ramp width texels long is read at along its line, 0
 // its first texel's centre and 1 its last's: between two texels, or, where
 // its second row marks a hard stop between them (an opaque texel, the
-// stop's place in red and green), at the one on the pixel's side of it.
+// stop's place in red and green), at the one on the pixel's side of it. A
+// negative width is a ramp of one row, with no hard stop to look for.
 fn rampAt(slot: u32, along: f32, width: f32) -> vec2f {
-	let x = clamp(along, 0.0, 1.0) * (width - 1.0);
-	let texel = min(floor(x), width - 2.0);
+	let w = abs(width);
+	let x = clamp(along, 0.0, 1.0) * (w - 1.0);
+	let texel = min(floor(x), w - 2.0);
 	var past = x - texel;
-	let hard = image(slot, vec2f((texel + 0.5) / width, 0.75));
-	if (hard.a > 0.5) {
-		past = step((hard.r * 256.0 + hard.g) / 257.0, past);
+	if (width > 0.0) {
+		let hard = image(slot, vec2f((texel + 0.5) / w, 0.75));
+		if (hard.a > 0.5) {
+			past = step((hard.r * 256.0 + hard.g) / 257.0, past);
+		}
 	}
-	return vec2f((texel + past + 0.5) / width, 0.25);
+	return vec2f((texel + past + 0.5) / w, 0.25);
 }
 `
 
