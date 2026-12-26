@@ -276,3 +276,95 @@ func TestADragPastTheSideSelectsAsChromes(t *testing.T) {
 		})
 	}
 }
+
+// TestAPlaceBeyondAFieldsLinesIsChromes presses, then drags, above, on and below the lines of
+// fields taller than their text.
+func TestAPlaceBeyondAFieldsLinesIsChromes(t *testing.T) {
+	cases := map[string]struct {
+		of   *ui.Node
+		from geom.Vec2
+		x    float32
+		ys   []float32
+	}{
+		"a text area": {
+			html.Textarea(
+				ui.ID("k"),
+				css.Style("padding: 20px 0"),
+				ui.Text("one two three\nfour five six\nseven eight nine"),
+			),
+			geom.V2(160, 150),
+			140,
+			[]float32{125, 110, 175, 190, 260},
+		},
+		"a field": {
+			html.Input(
+				ui.ID("k"),
+				css.Style("overflow: hidden; height: 60px; padding: 10px 0"),
+				ui.Value("one two three four five"),
+			),
+			geom.V2(180, 140),
+			140,
+			[]float32{140, 125, 105, 155, 175},
+		},
+		"a centred field": {
+			html.Input(
+				ui.ID("k"),
+				css.Style("overflow: hidden; height: 60px; text-align: center"),
+				ui.Value("one two three"),
+			),
+			geom.V2(250, 130),
+			225,
+			[]float32{130, 105, 155},
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			d := draggedIn(t, c.of)
+			for _, y := range c.ys {
+				t.Run(fmt.Sprintf("at %v", y), func(t *testing.T) {
+					to := geom.V2(c.x, y)
+
+					ours, chromes := d.selections(to, to)
+					assert.Equal(t, chromes, ours, "a press")
+
+					ours, chromes = d.selections(c.from, to)
+					assert.Equal(t, chromes, ours, "a drag")
+				})
+			}
+		})
+	}
+}
+
+// selections are what a drag from a place to another selects in the field, in ui and in
+// Chrome.
+func (d *drags) selections(from, to geom.Vec2) ([]int, []int) {
+	d.t.Helper()
+
+	d.doc.Blur()
+	d.in.SetMouse(from)
+	d.frame(60)
+	d.in.SetMouseButton(input.MouseLeft, true)
+	d.frame(1)
+	d.in.SetMouse(to)
+	d.frame(2)
+	start, end := d.doc.SelectionRange(d.field)
+	d.in.SetMouseButton(input.MouseLeft, false)
+	d.frame(1)
+
+	d.page.Eval(`new Promise(done => setTimeout(() => {
+		const k = document.getElementById("k");
+		k.setSelectionRange(0, 0);
+		k.blur();
+		done(1);
+	}, 700))`, nil)
+	d.page.Press(from.X, from.Y, 0)
+	twoFrames(d.page)
+	d.page.Move(to.X, to.Y, 0, true)
+	twoFrames(d.page)
+	var chromes []int
+	d.page.Eval(`[document.getElementById("k").selectionStart, document.getElementById("k").selectionEnd]`, &chromes)
+	d.page.Release(to.X, to.Y, 0)
+	twoFrames(d.page)
+
+	return []int{start, end}, chromes
+}
