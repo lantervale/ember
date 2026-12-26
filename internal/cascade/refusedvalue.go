@@ -237,7 +237,8 @@ func refusesValue(property string, specified any) bool {
 		return value.Count == 2 && !value.Words[0].PairsWith(value.Words[1])
 	default:
 		return refusedTransition(property, specified) || refusedTransform(specified) ||
-			refusesFont(property, specified) || refusesWriting(property, specified) || refusesSize(property, specified)
+			refusesFont(property, specified) || refusesWriting(property, specified) || refusesGenerated(specified) ||
+			refusesSize(property, specified)
 	}
 }
 

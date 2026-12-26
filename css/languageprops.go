@@ -448,7 +448,7 @@ func contentLanguages() map[string]languageProp {
 		"counter-reset":     reads(readCounters(0)).writtenAs(countersDeclared).prop(),
 		"counter-increment": reads(readCounters(1)).writtenAs(countersDeclared).prop(),
 		"counter-set":       reads(readCounters(0)).writtenAs(countersDeclared).prop(),
-		"quotes":            reads(readQuotes).prop(),
+		"quotes":            reads(readQuotes).writtenAs(quotesDeclared).prop(),
 	}
 }
 

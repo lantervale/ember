@@ -821,6 +821,7 @@ func (d *driver) run() error {
 // pace, and never without one. Windows drawing on demand have it sleep
 // until something asks for a frame.
 func (d *driver) poll() {
+	dropCompositions()
 	if d.onDemand() {
 		d.sleeping(true)
 		wait, forever := d.wanted(time.Now())

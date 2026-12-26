@@ -17,7 +17,7 @@ func TestAContentWithNoSourceIsWrittenFromItsValue(t *testing.T) {
 		`content: "a \"b\"" Open-Quote attr(TITLE)`: `"a \"b\"" open-quote attr(title)`,
 		"content: counter(a) counter(b, square)":    "counter(a) counter(b, square)",
 		`content: counters(a, ".", decimal)`:        `counters(a, ".", decimal)`,
-		"content: url(a.png)":                       "",
+		"content: url(a.png)":                       `url("a.png")`,
 		"counter-reset: none":                       "none",
 		"counter-reset: a b 3":                      "a 0 b 3",
 		"counter-increment: a":                      "a 1",

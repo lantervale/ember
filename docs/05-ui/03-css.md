@@ -230,7 +230,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `background-color` `-image` `-repeat` (repeat, no-repeat, repeat-x, repeat-y, space, round, or one of repeat, no-repeat, space and round for each axis) `-attachment` (scroll, fixed, local) `-origin` `-clip` (border-box, padding-box, content-box, text) `-size` (lengths, percentages, auto, cover, contain) `-position`
 - `border` and its parts (solid, dashed, dotted, double, inset, outset, groove, ridge; sides of other colours meet on a smoothed diagonal, decision [0132](../99-decisions/0132-border-sides-are-mitered-pieces-smoothed-by-their-own-geometry.md); round corners in every style, width and colour, dashes and dots laid round them, decision [0149](../99-decisions/0149-rounded-sides-are-bands-of-the-ring-cut-to-their-side-as-chrome-paints-them.md))
 - `border-radius`
-- `border-image` (nine-patches)
+- `border-image` (nine-patches; a gradient as the source is drawn at the border image area's size, then cut as a picture)
 - `border-image-repeat` and `border-image-width`
 - `box-shadow`
 - `outline` (every border style, round corners too, and `auto`, Chrome's focus ring: a stroke two thirds of its width over a white one a third wide)
@@ -883,6 +883,16 @@ A pseudo-element ends its selector, after any compound: `.card:hover::before`, `
 #contents ul li::marker { content: "+ "; }
 ```
 
+In Go, the parts of `content` are a list, each counter a name and a number, and `quotes` its marks two by two:
+
+```go
+style.Rule(selector.Tag("h4"), style.CounterIncrement(style.Count("chapter", 1)))
+style.Rule(selector.Tag("h4").Before(), style.Content(style.ContentOf(
+	style.CounterText("chapter", style.ListUpperRoman),
+	style.Text(". "),
+)))
+```
+
 ```
 go run ./examples/92-ui-kit -element generated
 ```
@@ -892,7 +902,7 @@ go run ./examples/92-ui-kit -element generated
 | `"text"` | a string; several values side by side are joined |
 | `attr(name)` | the element's attribute, empty without it; it follows the attribute |
 | `url(picture.png)` | the picture at its own size, an inline box |
-| `counter(name)`, `counter(name, style)` | the counter's value, in a list style (`decimal` by default) |
+| `counter(name)`, `counter(name, style)` | the counter's value, in a list style (`decimal` by default, nothing in `none`) |
 | `counters(name, "separator")`, `counters(name, "separator", style)` | every counter of that name from the outermost in, joined |
 | `open-quote`, `close-quote`, `no-open-quote`, `no-close-quote` | a quotation mark of `quotes` at the depth, and one level deeper or back |
 | `<values> / "alternative text"` | the values; the alternative text is read and not used |
