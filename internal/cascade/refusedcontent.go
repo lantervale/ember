@@ -48,7 +48,9 @@ func refusedContentPart(part values.ContentPart) bool {
 		return false
 	}
 
-	return item.Name == "" || keptWord(item.Name) || keptWord(item.Style)
+	noStyle := strings.EqualFold(item.Style, computed.WordNone)
+
+	return item.Name == "" || noStyle || keptWord(item.Name) || keptWord(item.Style)
 }
 
 // keptWord reports whether name is a word CSS keeps for every property, which names

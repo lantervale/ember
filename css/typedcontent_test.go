@@ -1,6 +1,7 @@
 package css_test
 
 import (
+	"maps"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -36,9 +37,6 @@ func contentDeclarations() map[string]style.Declaration {
 		)),
 		"content: counter(chapter, square)": style.Content(style.ContentOf(
 			style.CounterText("chapter", style.ListSquare),
-		)),
-		"content: counter(chapter, none)": style.Content(style.ContentOf(
-			style.CounterText("chapter", style.ListNone),
 		)),
 		"content: counter(none)": style.Content(style.ContentOf(
 			style.CounterText("none", style.ListDecimal),
@@ -112,10 +110,30 @@ func refusedContent() map[string]style.Declaration {
 	}
 }
 
+// unstyledCounters are counters in the style none, by the text of each. CSS has none
+// for no counter style (css-counter-styles-3), and WPT holds them to be invalid. Chrome
+// 158 takes them.
+func unstyledCounters() map[string]style.Declaration {
+	return map[string]style.Declaration{
+		"content: counter(chapter, none)": style.Content(style.ContentOf(
+			style.CounterText("chapter", style.ListNone),
+		)),
+		`content: counter(chapter, none) "z"`: style.Content(style.ContentOf(
+			style.CounterText("chapter", style.ListNone),
+			style.Text("z"),
+		)),
+		`content: counters(chapter, ".", none)`: style.Content(style.ContentOf(
+			style.CountersText("chapter", ".", style.ListNone),
+		)),
+	}
+}
+
 func TestASheetDropsFromGoTheGeneratedTextATextDoesNotTake(t *testing.T) {
 	t.Parallel()
 
-	for text, declaration := range refusedContent() {
+	dropped := refusedContent()
+	maps.Copy(dropped, unstyledCounters())
+	for text, declaration := range dropped {
 		t.Run(text, func(t *testing.T) {
 			t.Parallel()
 			assertKeptAsWritten(t, text, declaration)
