@@ -145,13 +145,18 @@ func FontStretch[V FontStretchValue](value V) Declaration {
 	return declare[FontStretchKind]("font-stretch", value)
 }
 
-// TextOverflowKind is what TextOverflow takes: how a cut line of text ends.
-type TextOverflowKind = bool
+// TextOverflowKind is what TextOverflow takes: how a cut line of text ends. It is
+// made by name: TextClip, TextEllipsis.
+type TextOverflowKind struct {
+	ellipsis bool
+}
 
 // The ends of a cut line: at the edge, or on an ellipsis.
-const (
-	TextClip     TextOverflowKind = false
-	TextEllipsis TextOverflowKind = true
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	TextClip     = TextOverflowKind{}
+	TextEllipsis = TextOverflowKind{ellipsis: true}
 )
 
 // TextOverflowValue is what TextOverflow is given: a TextOverflowKind, a keyword of
@@ -163,7 +168,12 @@ type TextOverflowValue interface {
 // TextOverflow is how a line ends that its element cuts, one whose Overflow is not
 // OverflowVisible.
 func TextOverflow[V TextOverflowValue](value V) Declaration {
-	return declare[TextOverflowKind]("text-overflow", value)
+	return declareFrom("text-overflow", value, endsOnEllipsis)
+}
+
+// endsOnEllipsis is the engine's value of kind: whether a cut line shows an ellipsis.
+func endsOnEllipsis(kind TextOverflowKind) bool {
+	return kind.ellipsis
 }
 
 // OverflowWrapKind is what OverflowWrap takes: whether a word too long for its line

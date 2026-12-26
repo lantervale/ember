@@ -157,13 +157,17 @@ func BorderColor[V ColorValue](all V) Group {
 }
 
 // BorderCollapseKind is what BorderCollapse takes: whether the cells of a table
-// share their borders.
-type BorderCollapseKind = bool
+// share their borders. It is made by name: BorderSeparate, BorderCollapsed.
+type BorderCollapseKind struct {
+	collapsed bool
+}
 
 // The borders of a table's cells: each its own, or one between two cells.
-const (
-	BorderSeparate  BorderCollapseKind = false
-	BorderCollapsed BorderCollapseKind = true
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	BorderSeparate  = BorderCollapseKind{}
+	BorderCollapsed = BorderCollapseKind{collapsed: true}
 )
 
 // BorderCollapseValue is what BorderCollapse is given: a BorderCollapseKind, a
@@ -174,7 +178,12 @@ type BorderCollapseValue interface {
 
 // BorderCollapse is whether the cells of a table share their borders.
 func BorderCollapse[V BorderCollapseValue](value V) Declaration {
-	return declare[BorderCollapseKind]("border-collapse", value)
+	return declareFrom("border-collapse", value, bordersCollapse)
+}
+
+// bordersCollapse is the engine's value of kind: whether the cells share a border.
+func bordersCollapse(kind BorderCollapseKind) bool {
+	return kind.collapsed
 }
 
 // BorderSpacing is the room between the cells of a table whose borders are apart,
