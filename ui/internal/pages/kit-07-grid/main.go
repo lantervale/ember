@@ -41,9 +41,14 @@ func main() {
 	row("3 columns", kit.Grid(3, cells("a", "bb", "ccc", "dddd", "e", "ff", "g")...))
 	row("gap 10", kit.Grid(2, append([]ui.Arg{kit.Gap(10)}, cells("one", "two", "three", "four")...)...))
 	row("padding 8", kit.Grid(2, append([]ui.Arg{kit.Padding(8)}, cells("one", "two", "three", "four")...)...))
-	row("max-content 1fr", kit.Grid(2, append([]ui.Arg{kit.Columns(style.TrackOf(style.MaxContent), style.Fr(1))}, cells("name", "grass",
-		"occluder group", "walls")...)...))
-	row("1fr 1fr", kit.Grid(2, append([]ui.Arg{kit.Columns(style.Fr(1), style.Fr(1))}, cells("left", "right", "a longer cell",
-		"b")...)...))
+
+	named := kit.Grid(2, cells("name", "grass", "occluder group", "walls")...)
+	kit.Columns(style.TrackOf(style.MaxContent), style.Fr(1)).Apply(named)
+	row("max-content 1fr", named)
+
+	halves := kit.Grid(2, cells("left", "right", "a longer cell", "b")...)
+	kit.Columns(style.Fr(1), style.Fr(1)).Apply(halves)
+	row("1fr 1fr", halves)
+
 	pages.Run(d, 420, 480)
 }

@@ -79,7 +79,8 @@ func TestAHaloMadeOfAVariableFollowsIt(t *testing.T) {
 	screen := ui.Div(lit, glowing)
 	s := show(t, screen)
 
-	assert.Equal(t, computed(s, glowing, "box-shadow"), computed(s, lit, "box-shadow"), "Glow's own falloff, in the accent")
+	glow := computed(s, glowing, "box-shadow")
+	assert.Equal(t, glow, computed(s, lit, "box-shadow"), "Glow's own falloff, in the accent")
 
 	ui.SetStyled(screen, style.Set(kit.AccentColor, style.Hex("#8cc7f2")))
 	s.frames(1)

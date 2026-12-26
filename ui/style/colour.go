@@ -81,7 +81,10 @@ func ParseColor(text string) (AnyColor, error) {
 		return AnyColor{}, fmt.Errorf("style: %q is no colour", text)
 	}
 
-	colour := RGB(uint8(rgb>>16), uint8(rgb>>8), uint8(rgb))
+	red := uint8(rgb >> 16 & 0xff)
+	green := uint8(rgb >> 8 & 0xff)
+	blue := uint8(rgb & 0xff)
+	colour := RGB(red, green, blue)
 	colour.Name = name
 
 	return colour, nil
