@@ -299,7 +299,12 @@ func (p *parser) propertyRule(t Token, in scope) {
 		return
 	}
 	define(p.sheet, func(d *definitions) {
-		d.properties = append(d.properties, definition[*registration]{name: r.name, rule: r, layer: in.layer})
+		d.properties = append(d.properties, definition[*registration]{
+			name:  r.name,
+			rule:  r,
+			media: in.media,
+			layer: in.layer,
+		})
 	})
 }
 

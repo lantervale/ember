@@ -57,7 +57,12 @@ func (p *parser) functionRule(t Token, in scope) {
 	f.written = "@function " + strings.TrimSpace(join(prelude)) + " {" + join(body) + "}"
 	p.functionBody(&f, body, nil)
 	define(p.sheet, func(d *definitions) {
-		d.functions = append(d.functions, definition[*customFunction]{name: f.name, rule: &f, layer: in.layer})
+		d.functions = append(d.functions, definition[*customFunction]{
+			name:  f.name,
+			rule:  &f,
+			media: in.media,
+			layer: in.layer,
+		})
 	})
 }
 
