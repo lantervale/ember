@@ -69,6 +69,8 @@ type pageFonts struct {
 	fetch FontFetcher
 	// given are the faces of FontFace, in the order of the options.
 	given []*fonts.Face
+	// taken are the faces text was last laid out with.
+	taken []*fonts.Face
 	// files are the fonts by their src list, so the faces that share
 	// one share its file; sources are the entries to try for each.
 	files   map[string]*fonts.File
@@ -257,7 +259,11 @@ func (d *Document) takeFontFaces() {
 	}
 	slices.Reverse(faces)
 	faces = slices.Concat(d.pageFonts.given, faces)
-	if d.fonts.SetWeb(faces) {
+	reordered := d.fonts.SetWeb(faces)
+	// a sheet gives its faces as it is added: one that comes last is in its
+	// place already, though no text was laid out with it
+	if reordered || !slices.Equal(faces, d.pageFonts.taken) {
+		d.pageFonts.taken = faces
 		d.relayout = true
 		d.remeasureFields()
 	}
