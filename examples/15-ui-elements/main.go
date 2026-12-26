@@ -8,15 +8,30 @@ package main
 
 import (
 	"github.com/lantervale/ember"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // page puts what the body holds in the middle of the window.
-const page = `html, body { height: 100%; } body { display: flex; align-items: center; justify-content: center; }`
+func page() style.Stylesheet {
+	whole := style.Rule(
+		selector.Tag("html"),
+		style.Height(style.Percent(100)),
+	).Also(selector.Tag("body"))
+
+	centred := style.Rule(
+		selector.Tag("body"),
+		style.Display(style.DisplayFlex),
+		style.AlignItems(style.AlignCenter),
+		style.JustifyContent(style.AlignCenter),
+	)
+
+	return style.Sheet("page", whole, centred)
+}
 
 func main() {
 	win := platform.NewWindow(
@@ -39,10 +54,13 @@ func counterPage() (*ui.Document, *Counter) {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.CSS(page),
+		ui.Styles(page()),
 	)
 	counter := &Counter{label: kit.Label("Clicks: 0")}
-	button := css.Style("width: 120px; height: 36px;")
+	button := ui.Styled(
+		style.Width(style.Px(120)),
+		style.Height(style.Px(36)),
+	)
 	click := kit.Button("Click", ui.ID("click"), button, ui.OnClick(counter.Click))
 	reset := kit.Button("Reset", ui.ID("reset"), button, ui.OnClick(counter.Reset))
 

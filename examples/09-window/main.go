@@ -10,11 +10,12 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/camera"
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 func main() {
@@ -27,6 +28,10 @@ func main() {
 	)
 
 	size := kit.Label("")
+	padded := style.Rule(
+		selector.Tag("body"),
+		style.Padding(style.Px(16)),
+	)
 	label := ui.NewDocument(
 		ui.Defaults(
 			html.Defaults(),
@@ -34,7 +39,7 @@ func main() {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.CSS(`body { padding: 16px; }`),
+		ui.Styles(style.Sheet("page", padded)),
 	)
 	label.Body().Append(size)
 	eye := camera.NewOrbit(

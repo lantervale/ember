@@ -1,20 +1,50 @@
 package main
 
 import (
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform/menu"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // page has the bar across the top, the note filling what is left and the
 // status line under it.
-const page = `html, body { height: 100%; }
-body { display: flex; flex-direction: column; }
-#content { flex: 1; padding: 16px; box-sizing: border-box; }
-#note { width: 100%; box-sizing: border-box; }`
+func page() style.Stylesheet {
+	whole := style.Rule(
+		selector.Tag("html"),
+		style.Height(style.Percent(100)),
+	).Also(selector.Tag("body"))
+
+	stacked := style.Rule(
+		selector.Tag("body"),
+		style.Display(style.DisplayFlex),
+		style.FlexDirection(style.FlexColumn),
+	)
+
+	content := style.Rule(
+		selector.ID("content"),
+		style.Flex(1, 1, style.Percent(0)),
+		style.Padding(style.Px(16)),
+		style.BoxSizing(style.BorderBox),
+	)
+
+	note := style.Rule(
+		selector.ID("note"),
+		style.Width(style.Percent(100)),
+		style.BoxSizing(style.BorderBox),
+	)
+
+	return style.Sheet(
+		"page",
+		whole,
+		stacked,
+		content,
+		note,
+	)
+}
 
 // notes is the app's state: the menus and what their items change.
 type notes struct {
@@ -71,7 +101,7 @@ func (n *notes) document(bar *kit.ModelMenuBar) *ui.Document {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.CSS(page),
+		ui.Styles(page()),
 	)
 	n.note = kit.TextArea(
 		"Write here, then Save.",
