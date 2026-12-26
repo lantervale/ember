@@ -167,7 +167,7 @@ func (d *Document) fieldStates(n *Node, m any, group func(*Node) radioSet) dom.S
 			s |= dom.Default
 		}
 	}
-	if t := textOf(m); t != nil && t.Empty() && placeholds(n, kind) && has(n, "placeholder") {
+	if t := textOf(m); t != nil && t.Blank() && placeholds(n, kind) && has(n, "placeholder") {
 		s |= dom.PlaceholderShown
 	}
 	if !d.validates(n, kind) {

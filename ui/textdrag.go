@@ -81,6 +81,7 @@ func (d *Document) pressFieldDrag(n *Node, t *control.Text, at geom.Vec2) bool {
 	if d.focused() != n || t.Password() || c.on == n && d.clicksOn(c.at, c.where, at) {
 		return false
 	}
+	d.keepComposed(n, t)
 	i, ok := d.positionAt(n, t, at)
 	from, to := t.Editor.Selection()
 	if !ok || from == to || i < from || i > to {

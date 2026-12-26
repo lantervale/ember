@@ -606,6 +606,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 			d.touchSelection(c, in)
 			d.pointer(c, in)
 		}
+		d.tellDropped(in)
 		if entered := d.framed != nil && d.framed.entered; entered {
 			d.framed.entered = false
 		} else if !d.fresh && d.keyed() {
@@ -759,8 +760,12 @@ func (d *Document) fire(n *Node, e control.Events) {
 // left is the focus leaving n: a text field commits its edit.
 func (d *Document) left(n *Node) {
 	d.closeSuggestions(n)
+	t := textOf(d.machine(n))
+	if t != nil {
+		d.keepComposed(n, t)
+	}
 	settle(d.machine(n))
-	if t := textOf(d.machine(n)); t != nil {
+	if t != nil {
 		d.fire(n, t.Blur())
 	}
 }
@@ -1770,6 +1775,10 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 				d.expandShortcode(n, t)
 			}
 		}
+	}
+	if d.compose(in, t) {
+		// its keys are the input method's until it ends
+		return
 	}
 	if isShortcodeField(n) {
 		defer d.suggest(n, t)

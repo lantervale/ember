@@ -620,7 +620,11 @@ func (p *painter) selection(e entry, alpha float32) {
 	if t == nil {
 		return
 	}
-	from, to := t.Editor.Selection()
+	if t.Composes() {
+		p.composed(e, t, alpha)
+		return
+	}
+	from, to := t.Selection()
 	if from == to {
 		return
 	}
@@ -637,6 +641,35 @@ func (p *painter) selection(e entry, alpha float32) {
 		}
 	}
 	p.s.PopClip()
+}
+
+// composed underlines what an input method has not finished in a focused text field, the
+// part it is converting by a thicker line.
+func (p *painter) composed(e entry, t *control.Text, alpha float32) {
+	whole, converted := t.Composed()
+	ink := fade(shown(e.b).Color, alpha)
+
+	p.s.PushClip(padding(e.b, e.at))
+	p.underlined(e, t.Layout, whole, 1, ink)
+	p.underlined(e, t.Layout, converted, 2, ink)
+	p.s.PopClip()
+}
+
+// underlined draws a line thick points thick along the bottom of the text from part's
+// first position up to its second.
+func (p *painter) underlined(e entry, l textedit.Layout, part [2]int, thick float32, ink color.Color) {
+	from, to := part[0], part[1]
+	for line := l.Line(from); line <= l.Line(to); line++ {
+		row := lineBox(e, l, line)
+		for _, stretch := range fieldRanges(l, line, from, to) {
+			p.s.Rect(geom.Rect{
+				X: row.X + stretch[0],
+				Y: row.Y + row.H - thick,
+				W: stretch[1] - stretch[0],
+				H: thick,
+			}, ink)
+		}
+	}
 }
 
 // ranged is a text layout that knows the stretches of a line a selection
@@ -684,7 +717,7 @@ func (p *painter) fieldParts(e entry) []Selected {
 	if t == nil {
 		return nil
 	}
-	from, to := t.Editor.Selection()
+	from, to := t.Selection()
 	if from == to {
 		return nil
 	}
@@ -723,7 +756,7 @@ func (p *painter) caret(e entry, ink color.Color) {
 	if t == nil || t.Editor.ReadOnly {
 		return
 	}
-	if from, to := t.Editor.Selection(); from != to {
+	if from, to := t.Selection(); from != to {
 		// Chrome shows no caret beside selected characters
 		return
 	}
@@ -736,7 +769,7 @@ func (p *painter) caret(e entry, ink color.Color) {
 // caretRect is the caret's bar: a point wide, its line high, where the
 // editor's caret is.
 func caretRect(e entry, t *control.Text) geom.Rect {
-	i := t.Editor.Caret()
+	i := t.Caret()
 	lb := lineBox(e, t.Layout, t.Layout.Line(i))
 	return geom.Rect{X: lb.X + t.Layout.X(i), Y: lb.Y, W: 1, H: lb.H}
 }

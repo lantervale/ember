@@ -49,6 +49,8 @@ type Document struct {
 	// changed or was submitted: SetValue leaves it be while it has the
 	// focus, and sets it again once its text is committed.
 	typing *Node
+	// endedComposing is set until the window hears that the Document ended a composition.
+	endedComposing bool
 	// answering is the element whose callbacks are running, whose value a
 	// SetValue sets though it is typed in.
 	answering  *Node
@@ -865,6 +867,7 @@ func (d *Document) draw(c *twod.Canvas) {
 		d.Layout(size)
 	}
 	d.followCaret(size)
+	d.tellCaret(c)
 	defer d.frameDrawn(d.begin("paint", ""))
 	d.record(c)
 	why := d.repaintReason(c, size, animating)
