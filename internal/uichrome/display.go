@@ -4,6 +4,7 @@ package uichrome
 
 import (
 	"bufio"
+	"fmt"
 	"io"
 	"os"
 	"strings"
@@ -57,10 +58,12 @@ func xClientsNow() int {
 }
 
 // onceMore is a page's output, run by attempt. A page the X server refused
-// its display is run once more a second later (#1342): the refusal, the
-// server's sockets at each try and the second outcome are logged, and the
-// retry is recorded for the parity table as a "retry", so a run that
-// needed one is counted and not only logged. Any other failure is the
+// its display is run once more a second later (#1342), and the retry is
+// recorded for the parity table as a "retry" row, so a run that needed one
+// is counted and not only logged. The row's note holds the reading: the
+// server's sockets at the refusal and at the second run, and what that run
+// did; the shard runner keeps no log of a test that passed, so the note is
+// where the reading survives when the retry drew. Any other failure is the
 // first run's.
 func onceMore(t testing.TB, name string, attempt func() ([]byte, error)) ([]byte, error) {
 	t.Helper()
@@ -74,15 +77,22 @@ func onceMore(t testing.TB, name string, attempt func() ([]byte, error)) ([]byte
 	out, err = attempt()
 	again := xClientsNow()
 
-	outcome := "drew"
-	if err != nil {
-		outcome = "refused again"
-	}
-	t.Logf(
-		"%s: the X server refused the page its display, %d X sockets open; run again a second later: %s, %d open",
-		name, refused, outcome, again,
-	)
-	record(t, Result{Kind: "retry", Name: name, OK: err == nil})
+	note := fmt.Sprintf("%d X sockets at the refusal, %d a second later, then %s", refused, again, secondRun(out, err))
+	t.Logf("%s: the X server refused the page its display; %s", name, note)
+	record(t, Result{Kind: "retry", Name: name, OK: err == nil, Note: note})
 
 	return out, err
+}
+
+// secondRun says what a page's second run did: drew, was refused again, or
+// failed another way.
+func secondRun(out []byte, err error) string {
+	switch {
+	case err == nil:
+		return "drew"
+	case refusedDisplay(out):
+		return "refused again"
+	default:
+		return "failed otherwise"
+	}
 }

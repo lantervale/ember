@@ -77,7 +77,9 @@ func TestAPageRefusedItsDisplayRunsOnceMore(t *testing.T) {
 	assert.Equal(t, "drawn", string(out))
 	assert.Equal(t, 2, *calls)
 	assert.Contains(t, recorded(t, dir), `"kind":"retry","name":"inline-opacity"`)
-	assert.Contains(t, recorded(t, dir), `"ok":true`)
+	assert.Contains(t, recorded(t, dir), `"ok":true,"note":"`)
+	assert.Contains(t, recorded(t, dir), `X sockets at the refusal, `)
+	assert.Contains(t, recorded(t, dir), ` a second later, then drew"`)
 }
 
 func TestAPageRefusedTwiceFailsWithTheRetryRecorded(t *testing.T) {
@@ -90,7 +92,28 @@ func TestAPageRefusedTwiceFailsWithTheRetryRecorded(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, 2, *calls)
 	assert.Contains(t, recorded(t, dir), `"kind":"retry","name":"vertical-root"`)
-	assert.Contains(t, recorded(t, dir), `"ok":false`)
+	assert.Contains(t, recorded(t, dir), `"ok":false,"note":"`)
+	assert.Contains(t, recorded(t, dir), `then refused again"`)
+}
+
+func TestAPageRefusedThenBrokenSaysSo(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("EMBER_UI_RESULTS", dir)
+	calls := 0
+	run := func() ([]byte, error) {
+		calls++
+		if calls == 1 {
+			return []byte(refusal), errors.New("exit status 1")
+		}
+
+		return []byte("panic: index out of range"), errors.New("exit status 2")
+	}
+
+	_, err := onceMore(t, "glyphs", run)
+
+	require.Error(t, err)
+	assert.Equal(t, 2, calls)
+	assert.Contains(t, recorded(t, dir), `then failed otherwise"`)
 }
 
 func TestAnotherFailureOfAPageIsNotRunAgain(t *testing.T) {

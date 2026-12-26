@@ -43,6 +43,9 @@ type Result struct {
 	Pixels    int     `json:"pixels"`
 	Total     int     `json:"total"`
 	OK        bool    `json:"ok"`
+	// Note is a "retry" row's reading: the X server's sockets at the refusal
+	// and at the second run, and what that run did.
+	Note string `json:"note,omitempty"`
 }
 
 // ResultsFile is the file in EMBER_UI_RESULTS that each comparison adds a
