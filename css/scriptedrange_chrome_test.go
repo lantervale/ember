@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -56,7 +57,7 @@ func TestAScriptsValueBelowZeroComputesAsChromes(t *testing.T) {
 
 	for i, s := range sets {
 		text := strconv.FormatFloat(s.Number, 'f', -1, 64) + map[string]string{"percent": "%", "px": "px"}[s.Unit]
-		box := ui.Div(ui.Styled(scripted(t, s.Property+": calc("+text+")")))
+		box := html.Div(ui.Styled(scripted(t, s.Property+": calc("+text+")")))
 		doc.Body().Append(box)
 		doc.Layout(geom.V2(400, 600))
 
@@ -74,7 +75,7 @@ func TestACornerAScriptSetsBelowZeroIsDrawnAsChromes(t *testing.T) {
 		"border-bottom-right-radius: calc(-3.14%)",
 		"border-top-left-radius: calc(-30px) calc(-10%)",
 	} {
-		doc.Body().Append(ui.Div(css.Style("border-radius: 20px"), ui.Styled(scripted(t, radii))))
+		doc.Body().Append(html.Div(css.Style("border-radius: 20px"), ui.Styled(scripted(t, radii))))
 	}
 
 	uichrome.Match(t, doc, geom.V2(400, 300))

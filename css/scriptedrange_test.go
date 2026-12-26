@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -31,7 +32,7 @@ func scripted(t *testing.T, text string) css.Declaration {
 func scriptedBox(t *testing.T, declaration css.Declaration, args ...ui.Arg) (*ui.Document, *ui.Node) {
 	t.Helper()
 	args = append(args, ui.Styled(declaration), ui.Text("one"))
-	box := ui.Div(args...)
+	box := html.Div(args...)
 	doc := usual.Document(css.CSS("body { margin: 0; width: 400px } div { height: 50px }"))
 	doc.Body().Append(box)
 	doc.Layout(geom.V2(400, 300))
@@ -111,7 +112,7 @@ func TestATextsCalculationBelowZeroIsStillHeldToZero(t *testing.T) {
 // which wins over its setting, written last.
 func TestACornerMovingFromAScriptsRadiusBelowZeroStartsThere(t *testing.T) {
 	t.Parallel()
-	box := ui.Div(ui.Styled(scripted(t, "border-top-left-radius: calc(-60px)")), ui.Text("one"))
+	box := html.Div(ui.Styled(scripted(t, "border-top-left-radius: calc(-60px)")), ui.Text("one"))
 	doc := usual.Document(css.CSS(`
 body { margin: 0; width: 400px }
 div { height: 50px; transition: border-top-left-radius 1s linear }`))
@@ -147,7 +148,7 @@ func pixelsOf(t *testing.T, text string) float64 {
 // written; the attribute written again wins, as any style written last does.
 func TestAScriptsRadiusStandsBesideTheAttributesText(t *testing.T) {
 	t.Parallel()
-	box := ui.Div(css.Style("border-top-left-radius: calc(-30px)"), ui.Text("one"))
+	box := html.Div(css.Style("border-top-left-radius: calc(-30px)"), ui.Text("one"))
 	doc := usual.Document(css.CSS("body { margin: 0; width: 400px }"))
 	doc.Body().Append(box)
 	doc.Layout(geom.V2(400, 300))
