@@ -97,7 +97,7 @@
 <text class="small ink" x="144" y="188" text-anchor="middle">imports no package of the language</text>
 <rect class="done" x="282" y="152" width="240" height="136" rx="8"/>
 <text class="name ink" x="402" y="172" text-anchor="middle">css</text>
-<text class="small ink" x="402" y="188" text-anchor="middle">the language, 576 files, 35,000 lines</text>
+<text class="small ink" x="402" y="188" text-anchor="middle">the language, 219 files, 36,000 lines</text>
 <text class="small ink" x="402" y="212" text-anchor="middle">moved from ui/css on 26 December</text>
 <text class="small ink" x="402" y="228" text-anchor="middle">it imports ui and the engine</text>
 <rect class="plain" x="24" y="320" width="498" height="44" rx="8"/>
