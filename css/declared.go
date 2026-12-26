@@ -70,10 +70,12 @@ func DeclaredOf(list []*Declaration) []Declared {
 func foldedShorthands(list []Declared) []Declared {
 	for i := 0; i < len(list); i++ {
 		for _, short := range shorthandsHolding()[list[i].Name] {
-			value, held := foldedValue(list, short, list[i].Important)
+			cut := cutShorthandsWithin(list, short)
+			value, held := foldedValue(cut, short, list[i].Important)
 			if !held {
 				continue
 			}
+			list = cut
 			list[i] = Declared{
 				Name:      short,
 				Value:     value,
@@ -184,18 +186,24 @@ var shorthandsHolding = sync.OnceValue(func() map[string][]string {
 
 // declare sets the longhands of d in list, in place where list has one,
 // else after it; a shorthand takes out the longhands of its own that list holds,
-// which it sets whole, and stands where the first of them stood.
+// which it sets whole, and stands where the first of them stood. A shorthand list
+// holds whole that covers what d sets is cut into its longhands first, as
+// Chrome's block holds it (cutShorthandHolding).
 func declare(list []Declared, d *Declaration) []Declared {
 	if strings.HasPrefix(d.Name(), "--") {
 		return list
 	}
 	at := -1
 	if long, whole := wholeShorthand(d.WrittenName()); whole {
+		for _, longhand := range long {
+			list = cutShorthandHolding(list, longhand)
+		}
 		at = firstOf(list, long)
 		list = slices.DeleteFunc(list, func(p Declared) bool { return slices.Contains(long, p.Name) })
 	}
 	for _, p := range declaredSides(d) {
 		p.Important = d.Important()
+		list = cutShorthandHolding(list, p.Name)
 		i := indexDeclared(list, p.Name)
 		switch {
 		case i >= 0:
@@ -206,6 +214,117 @@ func declare(list []Declared, d *Declaration) []Declared {
 		default:
 			list = append(list, p)
 		}
+	}
+
+	return list
+}
+
+// cutShorthandHolding is a copy of list with a shorthand it holds whole that
+// covers the longhand name cut into its longhands, where it stood and at its
+// importance, as Chrome's block holds a shorthand: the longhand then replaces one
+// of them, and the fold writes the shorthand back from the rest; list itself
+// where it holds no such shorthand. One whose value reads a variable stays whole,
+// as it cannot be cut.
+func cutShorthandHolding(list []Declared, name string) []Declared {
+	for _, short := range shorthandsHolding()[name] {
+		at := indexDeclared(list, short)
+		if at < 0 {
+			continue
+		}
+		value := componentsOf(list[at].Value)
+		if hasVar(value) {
+			continue
+		}
+		shares, ok := sharesWritten(short, value)
+		if !ok {
+			continue
+		}
+		long := properties.Shorthands[short]
+		cut := make([]Declared, len(long))
+		for i, longhand := range long {
+			cut[i] = declared(longhand, shares[longhand])
+			cut[i].Important = list[at].Important
+		}
+		copied := slices.Clone(list)
+
+		return slices.Replace(copied, at, at+1, cut...)
+	}
+
+	return list
+}
+
+// sharesWritten is the value v of the shorthand short split between its
+// longhands as written: a position by its halves, as Chrome keeps their words;
+// another shorthand by expand, which gives a longhand left out its initial value.
+func sharesWritten(short string, v []Component) (map[string][]Component, bool) {
+	if short == computed.ShortBackgroundPosition {
+		x, y := positionHalves(topLevel(v))
+
+		return map[string][]Component{
+			computed.PropBackgroundPositionX: x,
+			computed.PropBackgroundPositionY: y,
+		}, true
+	}
+	shares, err := expand(short, items(v))
+	if err != nil {
+		return nil, false
+	}
+	for name, share := range shares {
+		shares[name] = withSpaces(share)
+	}
+
+	return shares, true
+}
+
+// positionHalves splits the words of a position, one to four, into its
+// horizontal and vertical halves as Chrome writes background-position-x and -y:
+// a keyword with the offset after it stays with it, center fills the half a
+// word alone leaves, and a vertical word before a horizontal one is put second.
+func positionHalves(words [][]Component) ([]Component, []Component) {
+	center := []Component{word(kwCenter)}
+	var halves [][]Component
+	for i := 0; i < len(words); i++ {
+		half := words[i]
+		if i+1 < len(words) && isPositionWord(words[i]) && !isPositionWord(words[i+1]) && len(words) > 2 {
+			half = append(slices.Clone(words[i]), Component{Token: Token{Kind: Whitespace, Text: " "}})
+			half = append(half, words[i+1]...)
+			i++
+		}
+		halves = append(halves, half)
+	}
+	switch len(halves) {
+	case 1:
+		if isWord(halves[0][0], kwTop, kwBottom) {
+			return center, halves[0]
+		}
+
+		return halves[0], center
+	case 2:
+		if isWord(halves[0][0], kwTop, kwBottom) || isWord(halves[1][0], kwLeft, kwRight) {
+			return halves[1], halves[0]
+		}
+
+		return halves[0], halves[1]
+	}
+
+	return nil, nil
+}
+
+// isPositionWord reports whether c is a keyword of a position.
+func isPositionWord(c []Component) bool {
+	return len(c) == 1 && isWord(c[0], kwLeft, kwRight, kwTop, kwBottom, kwCenter)
+}
+
+// cutShorthandsWithin is a copy of list with each shorthand it holds whole that
+// stands for longhands of the wider shorthand short cut into them, so that short
+// folds from its longhands alone: background-position within background; list
+// itself where it holds none.
+func cutShorthandsWithin(list []Declared, short string) []Declared {
+	for _, longhand := range properties.Shorthands[short] {
+		if indexDeclared(list, longhand) >= 0 {
+			continue
+		}
+		list = cutShorthandHolding(list, longhand)
 	}
 
 	return list

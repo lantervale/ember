@@ -186,6 +186,55 @@ func TestAShorthandAfterItsLonghandsReplacesThem(t *testing.T) {
 	}, declaredOfText(t, over))
 }
 
+// A longhand declared after a text shorthand that covers it joins the shorthand,
+// as Chrome's block holds the shorthand as its longhands and folds them back: the
+// look's background: none and the later background-color read background: red.
+func TestALaterLonghandJoinsTheTextShorthandBeforeIt(t *testing.T) {
+	t.Parallel()
+
+	background := "background: none; color: red; background-color: red"
+	assert.Equal(t, []Declared{
+		{Name: "background", Value: "red"},
+		{Name: "color", Value: "red"},
+	}, declaredOfText(t, background))
+
+	decoration := "text-decoration: underline; text-decoration-color: red"
+	assert.Equal(t, []Declared{
+		{Name: "text-decoration", Value: "underline red"},
+	}, declaredOfText(t, decoration))
+
+	important := "background: none !important; background-color: red"
+	assert.Len(t, declaredOfText(t, important), 8, "the longhands stay apart at two importances")
+
+	position := "background: none; background-position: left 6px center; background-color: red"
+	assert.Equal(t, []Declared{
+		{Name: "background", Value: "left 6px center red"},
+	}, declaredOfText(t, position), "a shorthand within the shorthand is cut too, as Chrome 158 folds it")
+}
+
+// A position's words are split between its halves as Chrome writes
+// background-position-x and -y.
+func TestAPositionIsSplitBetweenItsHalvesAsChromeWritesThem(t *testing.T) {
+	t.Parallel()
+
+	for written, want := range map[string][2]string{
+		"center":               {"center", "center"},
+		"left":                 {"left", "center"},
+		"top":                  {"center", "top"},
+		"10px":                 {"10px", "center"},
+		"top left":             {"left", "top"},
+		"10px 20%":             {"10px", "20%"},
+		"left 6px center":      {"left 6px", "center"},
+		"center top 10px":      {"center", "top 10px"},
+		"right 1px bottom 2px": {"right 1px", "bottom 2px"},
+		"bottom 2px right 1px": {"right 1px", "bottom 2px"},
+	} {
+		x, y := positionHalves(topLevel(componentsOf(written)))
+
+		assert.Equal(t, want, [2]string{specifiedText("", x), specifiedText("", y)}, written)
+	}
+}
+
 // A page's margin or padding declared again keeps its place: the sides replace
 // each other one by one, as before the fold.
 func TestAMarginDeclaredAgainKeepsItsPlace(t *testing.T) {
