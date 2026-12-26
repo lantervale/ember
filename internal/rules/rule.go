@@ -26,6 +26,8 @@ type RuleParts struct {
 	Starting bool
 	// Look is the look of its control it holds in.
 	Look Look
+	// Condition is what a rule written in Go asks of the medium, nil for nothing.
+	Condition *conditions.Condition
 }
 
 // NewRule is the rule made of parts.
@@ -55,6 +57,10 @@ func (r *Rule) Starting() bool { return r.parts.Starting }
 // Look is the look of its control it holds in, AnyLook for whatever look.
 func (r *Rule) Look() Look { return r.parts.Look }
 
+// Condition is what it asks of the medium (When), nil for a rule that asks nothing and
+// for one read from a text, whose sheet holds its @media rules.
+func (r *Rule) Condition() *conditions.Condition { return r.parts.Condition }
+
 // Also is r for the subjects too, each with a weight of its own.
 func (r Rule) Also(subjects ...selectors.Subject) Rule {
 	all := make([]selectors.Selector, 0, len(r.parts.Selectors)+len(subjects))
@@ -81,6 +87,17 @@ func (r *Rule) Weight(sel selectors.Selector) selectors.Specificity {
 // While is r holding only in look, and weighing a class more.
 func (r Rule) While(look Look) Rule {
 	r.parts.Look = look
+
+	return r
+}
+
+// When is r holding only while condition does for the medium its Document is shown on. It
+// adds nothing to the rule's weight. A rule given two holds while both do.
+func (r Rule) When(condition conditions.Condition) Rule {
+	if r.parts.Condition != nil {
+		condition = conditions.All(*r.parts.Condition, condition)
+	}
+	r.parts.Condition = &condition
 
 	return r
 }

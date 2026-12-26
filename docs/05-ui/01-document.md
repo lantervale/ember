@@ -69,6 +69,17 @@ doc := ui.NewDocument(
 
 What the program's rules leave out stays as the sets have it: this button keeps its corners. See [decision 0307](../99-decisions/0307-a-programs-own-look-and-fonts-are-given-in-go.md).
 
+A rule holds only for some windows, or for what the user prefers, with `When` and a condition of `ui/media`:
+
+```go
+style.Rule(
+	selector.Class("play"),
+	style.Width(style.Px(120)),
+).When(media.MaxWidth(880))
+```
+
+The conditions are `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight` (in points), `Dark`, `ReducedMotion` and `ForcedColors`, joined by `media.All`, `media.Any` and `media.Not`. A condition adds nothing to a rule's weight, so a rule that must win over another at the same weight comes after it.
+
 ### What no file system holds
 
 | Option | What it fetches or finds |

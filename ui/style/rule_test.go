@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -111,4 +112,17 @@ func TestAWidthTakesALateValue(t *testing.T) {
 	assert.False(t, read, "it is read on each element")
 	assert.Same(t, late, width.Late())
 	assert.True(t, width.MayInherit(), "it may settle to inherit")
+}
+
+func TestWhenGivesAnotherRuleAndLeavesTheFirstAsItWas(t *testing.T) {
+	t.Parallel()
+	item := style.Rule(selector.Class("item"), style.Width(style.Px(120)))
+
+	narrow := item.When(media.MaxWidth(880))
+
+	assert.Nil(t, item.Condition())
+	require.NotNil(t, narrow.Condition())
+	assert.Equal(t, media.MaxWidth(880), *narrow.Condition())
+	sel := narrow.Selectors()[0]
+	assert.Equal(t, item.Weight(sel), narrow.Weight(sel), "a condition weighs nothing")
 }

@@ -488,13 +488,18 @@ func defaultText(d *ui.Document) (string, error) {
 }
 
 // runsOf are the rules of sheet in their order, those of one @media that follow each
-// other in one run.
+// other in one run. The condition a rule was given in Go stays the rule's own.
 func runsOf(sheet *rules.Sheet) []rules.Run {
 	var runs []rules.Run
 	for _, r := range sheet.Rules {
+		around := r.Media
+		if r.Condition() != nil {
+			around = around[:len(around)-1]
+		}
+
 		var media *conditions.List
-		if len(r.Media) > 0 {
-			media = sheet.Media[r.Media[0]]
+		if len(around) > 0 {
+			media = sheet.Media[around[0]]
 		}
 
 		last := len(runs) - 1

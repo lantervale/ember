@@ -50,6 +50,8 @@ func (q Query) matches(s *Subject) bool {
 type List struct {
 	written string
 	queries []Query
+	// asked is the condition of a list made of one alone, nil for one read from a text.
+	asked *Condition
 }
 
 // NewList holds where one of queries does, or everywhere with none; written
@@ -58,7 +60,18 @@ func NewList(written string, queries ...Query) *List {
 	return &List{written: written, queries: queries}
 }
 
-// Written is the list as its author wrote it.
+// Asking holds where c, a condition written in Go, does: it has no text of its own.
+func Asking(c Condition) *List {
+	return &List{
+		queries: []Query{NewQuery(&c)},
+		asked:   &c,
+	}
+}
+
+// Asked is the condition l was made of (Asking), nil for a list read from a text.
+func (l *List) Asked() *Condition { return l.asked }
+
+// Written is the list as its author wrote it, "" for one of a condition in Go.
 func (l *List) Written() string { return l.written }
 
 // Matches reports whether one of l's queries holds for s, always with none.
