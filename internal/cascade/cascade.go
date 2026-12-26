@@ -1024,6 +1024,11 @@ func addTo(set map[string]bool, k string) map[string]bool {
 	return set
 }
 
+// some reports whether s holds anything: an element can be one of the subjects.
+func (s *subjects) some() bool {
+	return s.any || len(s.ids) > 0 || len(s.classes) > 0 || len(s.attrs) > 0 || len(s.tags) > 0 || len(s.names) > 0
+}
+
 // holds reports whether e can be one of the subjects.
 func (s *subjects) holds(e *dom.Node) bool {
 	if s.any || s.ids[e.ID()] || s.tags[e.Tag()] {
