@@ -171,7 +171,7 @@ func lookComputed(agent *Sheet, tag dom.Tag) map[string]string {
 	element, tr := underTheLook(agent, tag)
 
 	computed := map[string]string{}
-	for _, property := range Inspect(tr.Element(element)).Computed() {
+	for _, property := range inspect(tr.Element(element)).Computed() {
 		computed[property.Name] = strings.ReplaceAll(property.Value, `"Go"`, "Go")
 	}
 

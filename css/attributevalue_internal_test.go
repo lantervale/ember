@@ -169,7 +169,7 @@ func TestAnAttributeReadThroughAnotherRestylesTheElement(t *testing.T) {
 	tr := NewTransitions()
 	width := func() string {
 		tr.Compute(root, sheets)
-		value, _ := Inspect(tr.Element(target)).ComputedValue("width")
+		value, _ := inspect(tr.Element(target)).ComputedValue("width")
 
 		return value
 	}

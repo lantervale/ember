@@ -55,7 +55,7 @@ They are exported from `internal/cascade`, since 24 December 2026. Types and fun
 
 None of these names is part of ember's public API.
 
-`ui/css` passes on none of the engine's names: a test of `tools/cssmap` holds it, since one given again there would be public.
+`css` passes on none of the engine's names, since one given again there would be public: `TestTheLanguagePassesNoEngineNameOn`, at the module's root, reads what it exports, the signatures of its functions and methods, the exported fields of its types and the types of its variables, through pointers, slices, maps, channels, interfaces and aliases, and fails on a type of `internal/cascade` among them (#1443, after `tools/cssmap` went with #1308). A program reaches the engine's work through a Document: `ComputedValue` and `MatchedRules` in place of an `Inspect` of a `StyledElement`, `RegisterProperty` in place of a `DefineProperty` on a `Transitions`, and the `ui.ScriptAnimation` `Animate` gives is a type of `ui`.
 
 ## Alternatives
 

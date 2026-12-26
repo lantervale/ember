@@ -16,8 +16,9 @@ type Inspector struct {
 	of cascade.StyledElement
 }
 
-// Inspect is the Inspector of the element e.
-func Inspect(e cascade.StyledElement) Inspector { return Inspector{of: e} }
+// inspect is the Inspector of the element e. A program reaches one through a
+// Document: ComputedStyle, ComputedValue and MatchedRules (decision 0301).
+func inspect(e cascade.StyledElement) Inspector { return Inspector{of: e} }
 
 // Origin is where the declarations of a Match come from.
 type Origin uint8

@@ -25,6 +25,10 @@ func Compute(root *dom.Node, sheets []*Sheet) []rules.Warning {
 }
 
 // NewTransitions are the cascade's, given the sets a program usually gives.
+// Inspected is inspect for the tests of css_test, which build a tree without a
+// Document.
+func Inspected(e cascade.StyledElement) Inspector { return inspect(e) }
+
 func NewTransitions() *cascade.Transitions {
 	tr := cascade.NewTransitions()
 	for _, set := range []rules.Stylesheet{agent.Defaults(), agent.Base(), agent.Controls()} {

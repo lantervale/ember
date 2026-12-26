@@ -37,22 +37,22 @@ func TestContainIntrinsicSizeTakesNoneALengthOrAutoWithEither(t *testing.T) {
 func TestContainIntrinsicSizeComputesToPixels(t *testing.T) {
 	tr, _, d, _ := animationPage(t, `div { font-size: 10px; contain-intrinsic-size: auto 2em 3px }`)
 
-	width, _ := Inspect(tr.Element(d)).ComputedValue("contain-intrinsic-width")
-	height, _ := Inspect(tr.Element(d)).ComputedValue("contain-intrinsic-height")
+	width, _ := inspect(tr.Element(d)).ComputedValue("contain-intrinsic-width")
+	height, _ := inspect(tr.Element(d)).ComputedValue("contain-intrinsic-height")
 
 	assert.Equal(t, "auto 20px", width)
 	assert.Equal(t, "3px", height)
 
 	tr, _, d, _ = animationPage(t, `div { contain-intrinsic-height: auto none }`)
-	width, _ = Inspect(tr.Element(d)).ComputedValue("contain-intrinsic-width")
-	height, _ = Inspect(tr.Element(d)).ComputedValue("contain-intrinsic-height")
+	width, _ = inspect(tr.Element(d)).ComputedValue("contain-intrinsic-width")
+	height, _ = inspect(tr.Element(d)).ComputedValue("contain-intrinsic-height")
 
 	assert.Equal(t, "none", width)
 	assert.Equal(t, "auto none", height)
 
 	tr, _, d, _ = animationPage(t, `div { contain-intrinsic-inline-size: 4px; contain-intrinsic-block-size: auto 5px }`)
-	width, _ = Inspect(tr.Element(d)).ComputedValue("contain-intrinsic-width")
-	height, _ = Inspect(tr.Element(d)).ComputedValue("contain-intrinsic-height")
+	width, _ = inspect(tr.Element(d)).ComputedValue("contain-intrinsic-width")
+	height, _ = inspect(tr.Element(d)).ComputedValue("contain-intrinsic-height")
 
 	assert.Equal(t, "4px", width)
 	assert.Equal(t, "auto 5px", height)
@@ -69,7 +69,7 @@ func TestContainIntrinsicSizeInterpolatesLengthsOfTheSameKind(t *testing.T) {
 			` } to { contain-intrinsic-width: `+c.to+` } }
 div { animation: k 2s linear -1s paused }`)
 
-		got, _ := Inspect(tr.Element(d)).ComputedValue("contain-intrinsic-width")
+		got, _ := inspect(tr.Element(d)).ComputedValue("contain-intrinsic-width")
 
 		assert.Equal(t, c.want, got, "%s to %s", c.from, c.to)
 	}
@@ -84,7 +84,7 @@ func TestContainIntrinsicSizeIsReadWholeFromItsLonghands(t *testing.T) {
 	} {
 		tr, _, d, _ := animationPage(t, "div { "+c.css+" }")
 
-		got, _ := Inspect(tr.Element(d)).ComputedValue(computed.ShortContainIntrinsic)
+		got, _ := inspect(tr.Element(d)).ComputedValue(computed.ShortContainIntrinsic)
 
 		assert.Equal(t, c.want, got, c.css)
 	}

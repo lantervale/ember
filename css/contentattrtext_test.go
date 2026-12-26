@@ -19,10 +19,10 @@ func TestContentsComputedValueWritesAnAttributeAsAString(t *testing.T) {
 	tr := NewTransitions()
 	tr.Compute(root, []*Sheet{s})
 
-	got, _ := Inspect(tr.Element(a)).ComputedValue("content")
+	got, _ := inspect(tr.Element(a)).ComputedValue("content")
 	assert.Equal(t, `"abc"`, got, "the attribute, as a string")
-	got, _ = Inspect(tr.Element(b)).ComputedValue("content")
+	got, _ = inspect(tr.Element(b)).ComputedValue("content")
 	assert.Equal(t, `""`, got, "an attribute the element lacks")
-	got, _ = Inspect(tr.Element(c)).ComputedValue("content")
+	got, _ = inspect(tr.Element(c)).ComputedValue("content")
 	assert.Equal(t, `"x" "7"`, got, "among other values")
 }

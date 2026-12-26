@@ -18,7 +18,7 @@ func TestAFourSidesShorthandComputesToItsShortestForm(t *testing.T) {
 	} {
 		tr, _, d, _ := animationPage(t, "div { "+c.css+" }")
 
-		got, ok := Inspect(tr.Element(d)).ComputedValue(c.name)
+		got, ok := inspect(tr.Element(d)).ComputedValue(c.name)
 
 		assert.True(t, ok, c.css)
 		assert.Equal(t, c.want, got, c.css)
@@ -28,8 +28,8 @@ func TestAFourSidesShorthandComputesToItsShortestForm(t *testing.T) {
 func TestABareZeroLengthComputesToPixels(t *testing.T) {
 	tr, _, d, _ := animationPage(t, "div { margin: 0; line-height: 0 }")
 
-	margin, _ := Inspect(tr.Element(d)).ComputedValue("margin-top")
-	lineHeight, _ := Inspect(tr.Element(d)).ComputedValue("line-height")
+	margin, _ := inspect(tr.Element(d)).ComputedValue("margin-top")
+	lineHeight, _ := inspect(tr.Element(d)).ComputedValue("line-height")
 
 	assert.Equal(t, "0px", margin)
 	assert.Equal(t, "0", lineHeight)
@@ -38,8 +38,8 @@ func TestABareZeroLengthComputesToPixels(t *testing.T) {
 func TestALogicalShorthandReadsTheSidesOfItsElementsFlow(t *testing.T) {
 	tr, _, d, _ := animationPage(t, "div { direction: rtl; margin: 0 2px 0 1px }")
 
-	inline, _ := Inspect(tr.Element(d)).ComputedValue("margin-inline")
-	block, _ := Inspect(tr.Element(d)).ComputedValue("margin-block")
+	inline, _ := inspect(tr.Element(d)).ComputedValue("margin-inline")
+	block, _ := inspect(tr.Element(d)).ComputedValue("margin-block")
 
 	assert.Equal(t, "2px 1px", inline)
 	assert.Equal(t, "0px", block)
@@ -48,8 +48,8 @@ func TestALogicalShorthandReadsTheSidesOfItsElementsFlow(t *testing.T) {
 func TestAPairShorthandComputesToOneValueWhenBothAreTheSame(t *testing.T) {
 	tr, _, d, _ := animationPage(t, "div { overflow: hidden; overscroll-behavior: contain none }")
 
-	overflow, _ := Inspect(tr.Element(d)).ComputedValue("overflow")
-	overscroll, _ := Inspect(tr.Element(d)).ComputedValue("overscroll-behavior")
+	overflow, _ := inspect(tr.Element(d)).ComputedValue("overflow")
+	overscroll, _ := inspect(tr.Element(d)).ComputedValue("overscroll-behavior")
 
 	assert.Equal(t, "hidden", overflow)
 	assert.Equal(t, "contain none", overscroll)
@@ -59,7 +59,7 @@ func TestAShorthandReadsItsMovingLonghands(t *testing.T) {
 	tr, _, d, _ := animationPage(t, `@keyframes k { from { margin-left: 0px } to { margin-left: 20px } }
 div { animation: k 2s linear -1s paused }`)
 
-	got, _ := Inspect(tr.Element(d)).ComputedValue("margin")
+	got, _ := inspect(tr.Element(d)).ComputedValue("margin")
 
 	assert.Equal(t, "0px 0px 0px 10px", got)
 }

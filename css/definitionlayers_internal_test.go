@@ -114,11 +114,11 @@ func TestALayersDefinitionStandsOnceTheOthersAreGone(t *testing.T) {
 	tr := NewTransitions()
 
 	tr.Compute(root, []*Sheet{reading, winning, layered})
-	width, _ := Inspect(tr.Element(n)).ComputedValue("width")
+	width, _ := inspect(tr.Element(n)).ComputedValue("width")
 	assert.Equal(t, "1px", width)
 
 	tr.Compute(root, []*Sheet{reading, layered})
-	width, _ = Inspect(tr.Element(n)).ComputedValue("width")
+	width, _ = inspect(tr.Element(n)).ComputedValue("width")
 	assert.Equal(t, "2px", width)
 }
 
@@ -129,8 +129,8 @@ func definedSizes(sheets []*Sheet) [2]string {
 	tr := NewTransitions()
 	tr.Compute(root, sheets)
 
-	width, _ := Inspect(tr.Element(n)).ComputedValue("width")
-	height, _ := Inspect(tr.Element(n)).ComputedValue("height")
+	width, _ := inspect(tr.Element(n)).ComputedValue("width")
+	height, _ := inspect(tr.Element(n)).ComputedValue("height")
 
 	return [2]string{width, height}
 }

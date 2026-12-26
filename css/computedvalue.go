@@ -159,7 +159,7 @@ func inherit(set *cascade.InspectedElement, names []string, out map[string]casca
 			}
 		}
 	default:
-		from := Inspect(above).cascaded(names)
+		from := inspect(above).cascaded(names)
 		for _, name := range names {
 			out[name] = from[name]
 		}

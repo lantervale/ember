@@ -37,7 +37,7 @@ func TestOverflowClipMarginIsWrittenBoxFirst(t *testing.T) {
 		assert.Equal(t, c.specified, specified(computed.PropClipMargin, componentsOf(c.src)), c.src)
 
 		tr, _, d, _ := animationPage(t, "div { font-size: 16px; overflow-clip-margin: "+c.src+" }")
-		got, _ := Inspect(tr.Element(d)).ComputedValue(computed.PropClipMargin)
+		got, _ := inspect(tr.Element(d)).ComputedValue(computed.PropClipMargin)
 
 		assert.Equal(t, c.computed, got, c.src)
 	}

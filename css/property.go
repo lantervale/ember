@@ -412,12 +412,12 @@ func (propertyRegistrar) Registry(
 //nolint:gochecknoinits // the language plugs itself in, as css does for styletext
 func init() { cascade.RegistrarPlug = propertyRegistrar{} }
 
-// DefineProperty registers a custom property on t as CSS.registerProperty
-// does (the Document.RegisterProperty of a page, css.RegisterProperty after the
-// cut, calls it), over any @property rule of its name: the whole tree is styled again
-// at the next Compute. A name registered so before, or a definition whose
-// syntax or initial value is invalid, is an error.
-func DefineProperty(t *cascade.Transitions, def PropertyDefinition) error {
+// defineProperty registers a custom property on t as CSS.registerProperty
+// does, over any @property rule of its name: the whole tree is styled again at
+// the next Compute. A name registered so before, or a definition whose syntax
+// or initial value is invalid, is an error. A program goes through
+// RegisterProperty, on its Document.
+func defineProperty(t *cascade.Transitions, def PropertyDefinition) error {
 	return t.Redefine(Defining(def))
 }
 
