@@ -21,7 +21,7 @@ var paintOnlyFields = map[string]bool{
 	"Computed.Text.EmphasisColor": true, "Computed.Text.AccentAuto": true, "Computed.Text.CaretAuto": true,
 	"Computed.Text.TextStroke": true, "Computed.Text.TextFill": true, "Computed.Text.TextFilled": true,
 	"Computed.Text.TextShadows": true, "Computed.Text.Decorations": true, "Computed.Text.ColorScheme": true,
-	"Computed.Text.Dark": true, "Computed.Text.Visible": true, "Computed.Text.Collapse": true,
+	"Computed.Text.Dark": true, "Computed.Text.Visible": true,
 	"Computed.Text.PointerNone": true, "Computed.Text.AppRegion": true, "Computed.Text.Cursor": true,
 	"Computed.Text.UserSelect": true, "Computed.Text.ImageRendering": true, "Computed.Text.ScrollbarColored": true,
 	"Computed.Text.ScrollbarThumb": true, "Computed.Text.ScrollbarTrack": true,
