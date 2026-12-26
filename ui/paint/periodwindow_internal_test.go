@@ -81,6 +81,32 @@ func TestAHintCutByTheWindowIsLeftOut(t *testing.T) {
 	}
 }
 
+// A cut falling on a hard stop takes the colour past it: offset stripes
+// stay stripes, white where white stands (css-values, #1391).
+func TestACutOnAHardStopTakesTheColourPastIt(t *testing.T) {
+	line := []placed{
+		{at: 20, rgba: texel(0, 0, 0)},
+		{at: 40, rgba: texel(0, 0, 0)},
+		{at: 40, rgba: texel(1, 1, 1)},
+		{at: 60, rgba: texel(1, 1, 1)},
+	}
+	window := periodWindow(line)
+
+	assert.Equal(t, []placed{
+		{at: 0, rgba: texel(1, 1, 1)},
+		{at: 20, rgba: texel(1, 1, 1)},
+		{at: 20, rgba: texel(0, 0, 0)},
+		{at: 40, rgba: texel(0, 0, 0)},
+		{at: 40, rgba: texel(1, 1, 1)},
+	}, window)
+	for _, u := range []float32{1, 10, 19.9} {
+		assert.Equal(t, texel(1, 1, 1), colourAt(window, u), "white before the seam at %v", u)
+	}
+	for _, u := range []float32{20.1, 30, 39.9} {
+		assert.Equal(t, texel(0, 0, 0), colourAt(window, u), "black past it at %v", u)
+	}
+}
+
 // Stops at one place repeat nothing: the window is the mean of their
 // colours.
 func TestAPeriodOfNothingIsTheMeanColour(t *testing.T) {

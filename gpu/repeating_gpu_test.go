@@ -14,6 +14,11 @@ func TestARepeatingGradientReadsItsPeriodRoundAndRound(t *testing.T) {
 		redNear(t, img, x, 50, want, "stripes")
 	}
 
+	img = gradientPage(t, "repeating-linear-gradient(to right, #000 20px, #000 40px, #fff 40px, #fff 60px)")
+	for x, want := range map[int]uint8{10: 0, 30: 0, 50: 255, 70: 0, 90: 255, 110: 0, 190: 0} {
+		redNear(t, img, x, 50, want, "offset stripes, the period's cut on a hard stop")
+	}
+
 	img = gradientPage(t, "repeating-linear-gradient(to right, #000, #fff 50px)")
 	redNear(t, img, 25, 50, 128, "half way through the first period")
 	redNear(t, img, 75, 50, 128, "half way through the second")
