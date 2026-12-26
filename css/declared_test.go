@@ -212,6 +212,29 @@ func TestALaterLonghandJoinsTheTextShorthandBeforeIt(t *testing.T) {
 	}, declaredOfText(t, position), "a shorthand within the shorthand is cut too, as Chrome 158 folds it")
 }
 
+// A position of several layers, or a keyword of the cascade, is cut into its
+// halves without loss: a later half replaces one, and what cannot fold back
+// stays as the longhands.
+func TestAPositionOfLayersOrAKeywordIsCutWithoutLoss(t *testing.T) {
+	t.Parallel()
+
+	layers := "background-position: 1px 2px, 3px 4px; background-position-x: 5px"
+	assert.Equal(t, []Declared{
+		{Name: "background-position", Value: "5px 2px, 5px 4px"},
+	}, declaredOfText(t, layers), "the shorter list repeats, as Chrome writes a layered shorthand")
+
+	inherited := "background-position: inherit; background-position-x: 5px"
+	assert.Equal(t, []Declared{
+		{Name: "background-position-x", Value: "5px"},
+		{Name: "background-position-y", Value: "inherit"},
+	}, declaredOfText(t, inherited))
+
+	within := declaredOfText(t, "background: none; background-position: 1px 2px, 3px 4px; background-color: red")
+	assert.Contains(t, within, Declared{Name: "background-position", Value: "1px 2px, 3px 4px"},
+		"two layers of position with one of image: no shorthand, the position kept whole")
+	assert.Contains(t, within, Declared{Name: "background-color", Value: "red"})
+}
+
 // A position's words are split between its halves as Chrome writes
 // background-position-x and -y.
 func TestAPositionIsSplitBetweenItsHalvesAsChromeWritesThem(t *testing.T) {

@@ -258,12 +258,7 @@ func cutShorthandHolding(list []Declared, name string) []Declared {
 // another shorthand by expand, which gives a longhand left out its initial value.
 func sharesWritten(short string, v []Component) (map[string][]Component, bool) {
 	if short == computed.ShortBackgroundPosition {
-		x, y := positionHalves(topLevel(v))
-
-		return map[string][]Component{
-			computed.PropBackgroundPositionX: x,
-			computed.PropBackgroundPositionY: y,
-		}, true
+		return positionShares(v)
 	}
 	shares, err := expand(short, items(v))
 	if err != nil {
@@ -274,6 +269,38 @@ func sharesWritten(short string, v []Component) (map[string][]Component, bool) {
 	}
 
 	return shares, true
+}
+
+// positionShares is the value v of background-position split between
+// background-position-x and -y as written: each layer by its halves, the
+// layers joined again by commas, a keyword of the cascade given to both; false
+// where a layer is not a position of one to four words.
+func positionShares(v []Component) (map[string][]Component, bool) {
+	if keyword := globalKeyword(v); keyword != "" {
+		return map[string][]Component{
+			computed.PropBackgroundPositionX: {word(keyword)},
+			computed.PropBackgroundPositionY: {word(keyword)},
+		}, true
+	}
+	var xs, ys []Component
+	layers := splitOn(v, func(c Component) bool { return c.Kind == Comma })
+	for i, layer := range layers {
+		x, y := positionHalves(topLevel(layer))
+		if x == nil || y == nil {
+			return nil, false
+		}
+		if i > 0 {
+			xs = append(xs, Component{Token: Token{Kind: Comma, Text: ","}})
+			ys = append(ys, Component{Token: Token{Kind: Comma, Text: ","}})
+		}
+		xs = append(xs, x...)
+		ys = append(ys, y...)
+	}
+
+	return map[string][]Component{
+		computed.PropBackgroundPositionX: xs,
+		computed.PropBackgroundPositionY: ys,
+	}, true
 }
 
 // positionHalves splits the words of a position, one to four, into its
