@@ -27,6 +27,9 @@ type dragScroll struct {
 	// last is the clock at the drag's last frame.
 	last     float32
 	scrolled []*Node
+	// scrolling reports a frame that scrolled: the next one goes on, under a still pointer
+	// too.
+	scrolling bool
 }
 
 // startDragScroll arms the scrolling of a drag pressed at.
@@ -40,6 +43,7 @@ func (d *Document) scrollDrag(boxes []scrollable, at geom.Vec2) {
 	drag := &d.textDragged
 	elapsed := min(max(d.clock-drag.last, 0), dragPause)
 	drag.last = d.clock
+	drag.scrolling = false
 	if at != drag.from {
 		drag.moved = true
 	}
@@ -53,6 +57,7 @@ func (d *Document) scrollDrag(boxes []scrollable, at geom.Vec2) {
 			continue
 		}
 
+		drag.scrolling = true
 		d.scrollerOf(s.box.Node).glide = nil
 		d.setScroll(s.box, s.bars.Clamp(s.bars.Scroll.Add(step.Scale(elapsed*dragFrames))))
 		if !slices.Contains(drag.scrolled, s.box.Node) {

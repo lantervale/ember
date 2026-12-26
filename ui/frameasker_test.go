@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -8,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
@@ -132,4 +134,47 @@ func TestAScrolledPageWithItsBarsAsksForNoFrame(t *testing.T) {
 
 	assert.False(t, now, "the bars over a placed replay move only with the scroll")
 	assert.True(t, at.IsZero())
+}
+
+func TestADragHeldPastAnEdgeAsksForFramesWhileItScrolls(t *testing.T) {
+	const look = "display: block; margin: 0; width: 200px; height: 100px; " +
+		"white-space: pre; overflow: auto; user-select: text"
+	lines := strings.Repeat("a line of text\n", 60)
+	boxes := map[string]*ui.Node{
+		"a box":       html.Div(css.Style(look), ui.Text(lines)),
+		"a text area": html.Textarea(css.Style(look), ui.Text(lines)),
+	}
+	for name, box := range boxes {
+		t.Run(name, func(t *testing.T) {
+			o := newOnDemand(t, nil, box)
+			in := o.win.Input()
+			shown := box.Box()
+			in.SetMouse(shown.Center())
+			o.frame()
+			in.SetMouseButton(input.MouseLeft, true)
+			now, _ := o.frame()
+			assert.False(t, now, "a press alone scrolls nothing")
+
+			in.SetMouse(geom.V2(shown.Center().X, shown.Y+shown.H+10))
+			for range 10 {
+				now, _ = o.frame()
+				require.True(t, now, "it scrolls on under a still pointer")
+			}
+
+			o.doc.SetScroll(box, geom.V2(0, 1e6))
+			o.w.RunFrames(3)
+			o.win.TakeFrameRequest()
+			now, _ = o.frame()
+			assert.False(t, now, "at its end")
+
+			o.doc.SetScroll(box, geom.Vec2{})
+			now, _ = o.frame()
+			require.True(t, now)
+			in.SetMouseButton(input.MouseLeft, false)
+			o.w.RunFrames(2)
+			o.win.TakeFrameRequest()
+			now, _ = o.frame()
+			assert.False(t, now, "let go")
+		})
+	}
 }
