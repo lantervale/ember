@@ -246,9 +246,6 @@ jobs:
   web:
     name: web (Chrome, WebGPU)
     if: ${{ (!inputs.only || contains(format(',{0},', inputs.only), ',web,')) && github.event_name != 'pull_request' }}
-    # Allowed to fail until the first run on GitHub shows how a runner's
-    # Chrome draws WebGPU without a GPU (decision 0054).
-    continue-on-error: true
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -298,9 +295,11 @@ jobs:
           # WebGPU on swiftshader's Vulkan, and the compositor on Vulkan too:
           # on GL (ANGLE on swiftshader) Chrome has no shared image a WebGPU
           # canvas and the compositor can both use on a Linux runner without a
-          # GPU, so the canvas is never drawn and a read-back loses the device
-          # (#1324).
-          SWIFTSHADER: --enable-unsafe-swiftshader --use-webgpu-adapter=swiftshader --use-angle=swiftshader --enable-features=Vulkan --disable-gpu-compositing
+          # GPU, and a read-back loses the device (#1324). Even so the canvas
+          # is never composited onto the page here (decision 0054): the one
+          # check of the page round it skips, and runs for real on a Mac.
+          SWIFTSHADER: --enable-unsafe-swiftshader --use-webgpu-adapter=swiftshader --use-angle=swiftshader --enable-features=Vulkan
+          EMBER_CHROME_NO_CANVAS: "1"
           EMBER_GOLDEN_SHARE: "0.05"
         run: |
           export EMBER_GOLDEN_REPORT="$RUNNER_TEMP/golden-web.md" EMBER_GOLDEN_WEB_OUT="$RUNNER_TEMP/golden-web"
