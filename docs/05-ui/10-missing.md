@@ -350,6 +350,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `clip-path` on an inline element over several lines | placed in the box round all its lines; not compared with Chrome |
 | a `polygon()` with `round` (`clip-path`, `shape-outside`, `offset-path`) | its corners drawn sharp, where Chrome rounds them by that length; it computes and moves as Chrome's |
 | a gradient of one colour stop | refused with a warning, where Chrome draws the one colour |
+| a transition hint in another unit than its stops, in a gradient whose colours mix by a method or in a modern syntax (`in oklab, red, 30px, blue`) | drawn as if it were not there: the stops are mixed before the box is known, and the hint's place on the line needs it; legacy colours in sRGB, mixed in the paint, bend right in every unit |
 | an element with a `mask-border` | drawn unmasked, where Chrome masks it by the picture cut in nine; its longhands compute and animate, and `-webkit-mask-box-image` masks |
 | a pointer in the corner a rounded border cuts off | hits the box, where Chrome lets it through to what is under it |
 | a box with an `offset-path` | stays where layout puts it, where Chrome moves it along its path by `offset-distance`, turned by `offset-rotate`; the five `offset-*` longhands compute, animate and read back as Chrome's |

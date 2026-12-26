@@ -36,10 +36,11 @@ func withoutHints(
 
 // hintedWay is t of the way from the stop i at a to the next at b, bent by
 // the hint after i where there is one: where the hint stands, the blend is
-// halfway.
+// halfway. A hint in another unit than its stops stands nowhere known until
+// the box is, so it bends nothing (docs/05-ui/10-missing.md).
 func hintedWay(hints map[int]computed.Length, i int, a, b computed.Length, t float32) float32 {
 	hint, hinted := hints[i]
-	if !hinted {
+	if !hinted || !oneUnit([]computed.Stop{{At: a}, {At: hint}, {At: b}}) {
 		return t
 	}
 	span := scalar(b) - scalar(a)

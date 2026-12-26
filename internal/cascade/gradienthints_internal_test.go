@@ -61,4 +61,8 @@ func TestHintsAreKeptByTheStopTheyFollow(t *testing.T) {
 	assert.InDelta(t, 0.5, hintedWay(hints, 0, colours[0].At, colours[1].At, 0.4), 1e-6,
 		"halfway at the hint, 40% of the way")
 	assert.InDelta(t, 0.3, hintedWay(hints, 1, colours[1].At, colours[2].At, 0.3), 1e-6, "no hint, the way as it is")
+
+	inPixels := map[int]computed.Length{0: computed.Px(30)}
+	assert.InDelta(t, 0.4, hintedWay(inPixels, 0, colours[0].At, colours[1].At, 0.4), 1e-6,
+		"a hint in another unit than its stops bends nothing: where it stands waits for the box")
 }
