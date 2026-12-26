@@ -199,7 +199,6 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
@@ -207,6 +206,8 @@ import (
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/lantervale/ember/world"
 )
 
@@ -214,9 +215,27 @@ import (
 const left, top, cell, size = 56, 60, 48, 5
 
 // The HUD sits right; the board is drawn left of it, in the 2D world.
-const page = `html, body { height: 100%; }
-body { display: flex; align-items: center; justify-content: flex-end; padding-right: 48px; }
-#hud { min-width: 200px; }`
+func page() style.Stylesheet {
+	whole := style.Rule(
+		selector.Tag("html"),
+		style.Height(style.Percent(100)),
+	).Also(selector.Tag("body"))
+
+	beside := style.Rule(
+		selector.Tag("body"),
+		style.Display(style.DisplayFlex),
+		style.AlignItems(style.AlignCenter),
+		style.JustifyContent(style.AlignFlexEnd),
+		style.PaddingRight(style.Px(48)),
+	)
+
+	hud := style.Rule(
+		selector.ID("hud"),
+		style.MinWidth(style.Px(200)),
+	)
+
+	return style.Sheet("page", whole, beside, hud)
+}
 
 // Lights is the rules: plain Go, tested without a window.
 type Lights struct {
@@ -267,7 +286,7 @@ func newHUD(game *Lights) *HUD {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.CSS(page),
+		ui.Styles(page()),
 	)
 
 	h := &HUD{doc: doc}

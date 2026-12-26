@@ -8,7 +8,6 @@ import (
 	"io/fs"
 
 	"github.com/lantervale/ember/color"
-	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
@@ -36,35 +35,6 @@ const (
 	HUDLeft       = 410
 )
 
-// css lays the HUD out; adventure/adventure.css gives it its look.
-const css = `html, body { height: 100%; }
-body { display: flex; align-items: center; justify-content: center; background: transparent; }
-#stage { width: 640px; height: 440px; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end;
-  padding-right: 16px; pointer-events: none; }
-#side { width: 214px; display: flex; flex-direction: column; gap: 10px; pointer-events: auto; }
-.title { height: 64px; display: flex; align-items: center; justify-content: center; }
-.stats { display: flex; gap: 8px; }
-.stat { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.keys { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px; }
-.key { display: flex; align-items: center; gap: 6px; }
-.key.wide { grid-column: 1 / -1; }
-.prompts { display: flex; }
-.prompts img { width: 32px; height: 32px; }
-.pad { display: none; }
-body.gamepad .pad { display: flex; }
-body.gamepad .kb { display: none; }
-dialog.over { width: 300px; padding: 0; }
-.over-body { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-.over-title, .over-message { text-align: center; }
-.setting { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.setting-name { width: 60px; }
-input.volume { flex: 1; height: 18px; }
-.level { width: 40px; text-align: right; }
-.ranks { display: flex; flex-direction: column; gap: 4px; }
-.rank { display: flex; gap: 12px; }
-.place { width: 20px; }
-.points { flex: 1; }`
-
 // Window is a game's window: the same size, title style and background.
 func Window(title string) *platform.Window {
 	return platform.NewWindow(platform.Title("ember · "+title), platform.Size(width, height), platform.FixedSize(),
@@ -91,7 +61,7 @@ var skin embed.FS
 // HUD is a game's document for the column beside the board, in Kenney's UI
 // Pack - Pixel Adventure (adventure/CREDITS.md) over the layout.
 func HUD() *ui.Document {
-	adventure, err := fs.Sub(skin, "adventure")
+	pack, err := fs.Sub(skin, "adventure")
 	if err != nil {
 		panic(err) // an embedded folder that is always there
 	}
@@ -102,9 +72,10 @@ func HUD() *ui.Document {
 			html.Controls(),
 		),
 		kit.Theme(),
-		embercss.CSS(css),
-		embercss.Stylesheet(adventure, "adventure.css"),
-		ui.Images(adventure),
+		ui.Styles(layout()),
+		ui.Styles(adventure()),
+		ui.FontFace(silkscreen, pack, "silkscreen.ttf"),
+		ui.Images(pack),
 	)
 }
 
