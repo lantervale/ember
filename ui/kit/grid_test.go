@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/style"
 )
 
 func TestAGridPlacesItsChildrenInRowsOfColumns(t *testing.T) {
@@ -23,7 +24,7 @@ func TestAGridPlacesItsChildrenInRowsOfColumns(t *testing.T) {
 
 func TestColumnsSetTheTracks(t *testing.T) {
 	name, value := kit.Label("name"), ui.Div()
-	g := kit.Grid(2, css.Style("width: 200px"), kit.Columns("max-content 1fr"), name, value)
+	g := kit.Grid(2, css.Style("width: 200px"), kit.Columns(style.TrackOf(style.MaxContent), style.Fr(1)), name, value)
 	laidOut(g)
 	assert.Equal(t, g.Box().X+200, value.Box().X+value.Box().W, "the value takes the room left")
 	assert.Equal(t, name.Box().X+name.Box().W+4, value.Box().X)

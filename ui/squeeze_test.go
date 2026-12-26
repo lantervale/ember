@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/style"
 )
 
 func TestAGridOfFieldsAtTheTopOfAnOverflowingColumnKeepsItsRows(t *testing.T) {
@@ -19,7 +20,13 @@ func TestAGridOfFieldsAtTheTopOfAnOverflowingColumnKeepsItsRows(t *testing.T) {
 .slots { column-gap: 12px; row-gap: 4px; }
 .fill { width: 100%; }`
 	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"p.css": {Data: []byte(sheet)}}, "p.css"))
-	g := kit.Grid(3, kit.Columns("max-content 1fr 64px"), ui.Class("slots"))
+	widest := style.TrackOf(style.MaxContent)
+	columns := kit.Columns(
+		widest,
+		style.Fr(1),
+		style.TrackOf(style.Px(64)),
+	)
+	g := kit.Grid(3, columns, ui.Class("slots"))
 	var fields []*ui.Node
 	for i := range 4 {
 		f := kit.NumberField(float64(i), ui.Class("fill"))

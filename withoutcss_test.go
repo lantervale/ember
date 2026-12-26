@@ -5,6 +5,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -17,11 +18,11 @@ import (
 const cssPackage = "github.com/lantervale/ember/css"
 
 // uiImporters are the packages under ui whose code may import the CSS package:
-// the kit, while its look still reads text, what writes a Document out as a page
+// what writes a Document out as a page
 // or shows one, the reference tests and the test pages' own package. ui itself is
 // off it since the cut (decision 0299), and the list only shrinks.
 var uiImporters = []string{ //nolint:gochecknoglobals // the guarded list
-	"ui/export", "ui/internal/pages", "ui/internal/reftest", "ui/kit", "ui/web",
+	"ui/export", "ui/internal/pages", "ui/internal/reftest", "ui/web",
 }
 
 // testPagesFolder holds the pages styling is tested on, each a program of its own
@@ -75,6 +76,25 @@ func TestOnlyTheListedPackagesImportTheCSSPackage(t *testing.T) {
 	for _, pkg := range uiImporters {
 		if !importers[pkg] {
 			t.Errorf("%s no longer imports %s: take it off uiImporters", pkg, cssPackage)
+		}
+	}
+}
+
+// TestTheKitLinksNoCSS asks go list for all that the kit is built from. ui/export,
+// which writes a Document as text, shows that the test sees the language.
+func TestTheKitLinksNoCSS(t *testing.T) {
+	for folder, links := range map[string]bool{
+		"./ui/kit":    false,
+		"./ui/export": true,
+	} {
+		out, err := exec.Command("go", "list", "-deps", folder).CombinedOutput()
+		if err != nil {
+			t.Fatalf("go list -deps %s: %v\n%s", folder, err, out)
+		}
+
+		built := strings.Fields(string(out))
+		if got := slices.Contains(built, cssPackage); got != links {
+			t.Errorf("%s links %s: %v, want %v", folder, cssPackage, got, links)
 		}
 	}
 }

@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/style"
 )
 
 const sheet = `
@@ -27,7 +28,16 @@ body { background-color: var(--window-color); padding: 12px; display: flex; gap:
 `
 
 func slots(class string) *ui.Node {
-	g := kit.Grid(6, kit.Columns("max-content 1fr 64px repeat(3, max-content)"), ui.Class("fill", "slots", class))
+	widest := style.TrackOf(style.MaxContent)
+	columns := kit.Columns(
+		widest,
+		style.Fr(1),
+		style.TrackOf(style.Px(64)),
+		widest,
+		widest,
+		widest,
+	)
+	g := kit.Grid(6, columns, ui.Class("fill", "slots", class))
 	for _, h := range []string{"Slot", "Weapon", "Level", "DPS", "Hits", "Kills"} {
 		g.Append(kit.Label(h, kit.FormLabel()))
 	}
