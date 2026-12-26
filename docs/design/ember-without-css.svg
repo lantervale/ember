@@ -43,7 +43,7 @@
 <defs><marker id="pkg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect class="bg" width="760" height="2404"/>
 <text class="ink" x="24" y="28" font-size="15" font-weight="600">After the move, html and css sit beside the engine and nothing below imports them</text>
-<text class="small quiet" x="24" y="46">Below, each box is marked by its pull requests, on main 02d026a1, 26 December, 13:10</text>
+<text class="small quiet" x="24" y="46">Below, each box is marked by its pull requests, on main 6892706c, 26 December, 16:52</text>
 <text class="name quiet" x="24" y="64">The plan, phase by phase</text>
 <rect class="done" x="24.0" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="57.0" y="90" text-anchor="middle">0</text>
@@ -136,7 +136,7 @@
 <path class="edge" d="M612 896V928" marker-end="url(#pkg-arrow)"/>
 <rect class="going" x="198" y="428" width="150" height="60" rx="8"/>
 <text class="name ink" x="273" y="452" text-anchor="middle">kit</text>
-<text class="small ink" x="273" y="472" text-anchor="middle">boxes on the neutral element</text>
+<text class="small ink" x="273" y="472" text-anchor="middle">its widgets are its own</text>
 <rect class="done" x="386" y="428" width="170" height="60" rx="8"/>
 <text class="name ink" x="471" y="452" text-anchor="middle">html</text>
 <text class="small ink" x="471" y="472" text-anchor="middle">the 96 names, Defaults, Controls</text>
@@ -165,7 +165,7 @@
 <text class="small ink" x="327" y="738" text-anchor="middle">Rules</text>
 <rect class="done" x="364" y="722" width="64" height="24" rx="12"/>
 <text class="small ink" x="396" y="738" text-anchor="middle">Sheets</text>
-<rect class="going" x="436" y="722" width="92" height="24" rx="12"/>
+<rect class="done" x="436" y="722" width="92" height="24" rx="12"/>
 <text class="small ink" x="482" y="738" text-anchor="middle">Keyframes</text>
 <rect class="done" x="536" y="722" width="96" height="24" rx="12"/>
 <text class="small ink" x="584" y="738" text-anchor="middle">Transitions</text>
@@ -329,11 +329,11 @@
 <rect class="done" x="48" y="2206" width="14" height="14" rx="7"/>
 <text class="small ink" x="82" y="2217">The element names moved from ui to html; ui keeps one neutral element (ember#1354)</text>
 <rect class="done" x="48" y="2232" width="14" height="14" rx="7"/>
-<text class="small ink" x="82" y="2243">The kit’s boxes, texts and buttons are on the neutral element (ember#1359)</text>
+<text class="small ink" x="82" y="2243">The kit’s widgets are its own elements, off html (#1359, #1367, #1377)</text>
 <rect class="done" x="48" y="2258" width="14" height="14" rx="7"/>
 <text class="small ink" x="82" y="2269">The game holds no CSS text (lantervale#176)</text>
 <rect class="todo" x="48" y="2284" width="14" height="14" rx="7"/>
-<text class="small ink" x="82" y="2295">The kit one folder up, and its fields, checks and the rest off html</text>
+<text class="small ink" x="82" y="2295">The kit one folder up</text>
 </g>
 </g>
 </svg>
