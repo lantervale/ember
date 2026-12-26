@@ -662,7 +662,7 @@ func like(b *box.Box, does dom.Behaviour) *box.Box {
 	twin.Node = dom.NewNamedElement("x-gauge")
 	twin.Node.SetBehaviour(does)
 
-	for _, name := range []string{"min", "max", "value"} {
+	for _, name := range []string{"min", "max", "value", "switch"} {
 		if v, given := b.Node.Attr(name); given {
 			twin.Node.SetAttr(name, v)
 		}
@@ -682,6 +682,26 @@ func TestAnElementGivenARangeIsDrawnAsARangeInputWhereItsAppearanceIsAuto(t *tes
 
 	input.Style.Appearance = computed.AppearanceSliderVertical
 	assert.Equal(t, drawnOps(input), drawnOps(like(input, dom.Range)), "running upwards")
+}
+
+func TestAnElementGivenACheckIsDrawnAsACheckboxWhereItsAppearanceIsAuto(t *testing.T) {
+	for name, attrs := range map[string][]string{
+		"a checkbox": {"type", "checkbox"},
+		"a switch":   {"type", "checkbox", "switch", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			input := ctl(dom.Input, 20, 20, attrs...)
+			input.Node.SetState(dom.Checked, true)
+			twin := like(input, dom.Check)
+			twin.Node.SetState(dom.Checked, true)
+
+			assert.NotEmpty(t, drawnOps(input))
+			assert.Equal(t, drawnOps(input), drawnOps(twin))
+
+			twin.Style.Appearance = computed.AppearanceNone
+			assert.Empty(t, drawnOps(twin), "its rules draw it")
+		})
+	}
 }
 
 func TestAnElementGivenAProgressIsDrawnAsAProgressWhereItsAppearanceIsAuto(t *testing.T) {

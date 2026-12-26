@@ -1242,7 +1242,7 @@ func (c *copier) node(n *Node) {
 	if hidden && !nodeInside(c.start.Node, n) && !nodeInside(c.end.Node, n) {
 		return
 	}
-	block, cell := !hidden && c.breaks(n), tag == dom.Td || tag == dom.Th
+	block, cell := !hidden && c.breaks(n), tablePartOf(n) == computed.TableCell
 	if c.began && !hidden {
 		switch {
 		case tag == dom.Br:
@@ -1273,10 +1273,13 @@ func (c *copier) node(n *Node) {
 // a block in the flow, a table row, never the page's html and body nor a
 // table's cell.
 func (c *copier) breaks(n *Node) bool {
-	switch n.Tag() { //nolint:exhaustive // the page's roots and a table's parts; the others by their style
-	case dom.HTML, dom.Body, dom.Td, dom.Th, dom.Thead, dom.Tbody, dom.Tfoot:
+	if n.Tag() == dom.HTML || n.Tag() == dom.Body {
 		return false
-	case dom.Tr:
+	}
+	switch tablePartOf(n) { //nolint:exhaustive // the others by their style
+	case computed.TableCell, computed.TableHeaderGroup, computed.TableRowGroup, computed.TableFooterGroup:
+		return false
+	case computed.TableRow:
 		return true
 	}
 	st := dom.Data(n).Style
@@ -1284,6 +1287,30 @@ func (c *copier) breaks(n *Node) bool {
 		return false
 	}
 	return !inlineLevel(n)
+}
+
+// tablePartOf is the part of a table n is, by its tag or, where that names none, by its
+// display.
+func tablePartOf(n *Node) computed.TablePart {
+	switch n.Tag() { //nolint:exhaustive // the others by their display
+	case dom.Td, dom.Th:
+		return computed.TableCell
+	case dom.Tr:
+		return computed.TableRow
+	case dom.Thead:
+		return computed.TableHeaderGroup
+	case dom.Tbody:
+		return computed.TableRowGroup
+	case dom.Tfoot:
+		return computed.TableFooterGroup
+	}
+
+	st := dom.Data(n).Style
+	if st == nil {
+		return computed.NoTablePart
+	}
+
+	return st.TablePart
 }
 
 func (c *copier) text(n *Node) {

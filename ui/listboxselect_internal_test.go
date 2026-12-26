@@ -27,10 +27,10 @@ func newListed(t *testing.T) *listed {
 	l := &listed{doc: usualDocument(sheetText(`body { margin: 0; }`))}
 	l.sel = Select([]Arg{
 		ID("gear"), Attr("multiple", ""),
-		Option(Text("Sword"), Value("sword")),
-		Optgroup("Magic", Option(Text("Wand")), Option(Text("Staff"), Selected())),
-		Option(Text("Bow"), Disabled()),
-		Option(Text("Shield")),
+		optionElement(Text("Sword"), Value("sword")),
+		Optgroup("Magic", optionElement(Text("Wand")), optionElement(Text("Staff"), Selected())),
+		optionElement(Text("Bow"), Disabled()),
+		optionElement(Text("Shield")),
 		OnChange(func() { l.changed++ }),
 	}...)
 	l.doc.Body().Append(l.sel)

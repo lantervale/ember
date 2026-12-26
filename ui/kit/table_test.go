@@ -134,3 +134,42 @@ func TestBelowPutsATablesCaptionUnderItsRows(t *testing.T) {
 	d.Layout(geom.V2(400, 300))
 	assert.Greater(t, caption.Box().Y, rows[0].Box().Y)
 }
+
+func TestATablesTitlesAreNoRowWhateverTheyAreMadeOf(t *testing.T) {
+	tests := map[string][]*ui.Node{
+		"no titles":         nil,
+		"titles of td":      {html.Td(ui.Text("Name"))},
+		"titles of th":      {html.Th(ui.Text("Name"))},
+		"titles of the kit": {kit.TableColumn("Name")},
+	}
+	for name, columns := range tests {
+		t.Run(name, func(t *testing.T) {
+			first := kit.TableRow("walls.tsj")
+			second := kit.TableRow("props.tsj")
+			table := kit.Table(columns, []*ui.Node{first, second})
+			s := show(t, table)
+			grid := kit.TableGrid(table)
+
+			s.click(first)
+			assert.Equal(t, 0, s.doc.Selected(grid))
+
+			s.key(input.KeyDown)
+			s.key(input.KeyHome)
+			assert.Equal(t, 0, s.doc.Selected(grid))
+		})
+	}
+}
+
+func TestARowHeadedByItsOwnTitleIsSelected(t *testing.T) {
+	row := kit.TableRow()
+	row.Append(
+		html.Th(ui.Text("walls.tsj")),
+		html.Td(ui.Text("24 KB")),
+	)
+	table := kit.Table([]*ui.Node{kit.TableColumn("Name"), kit.TableColumn("Size")}, []*ui.Node{row})
+	s := show(t, table)
+
+	s.click(row)
+
+	assert.Equal(t, 0, s.doc.Selected(kit.TableGrid(table)))
+}

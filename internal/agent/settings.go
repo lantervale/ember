@@ -29,14 +29,6 @@ func named(name string) style.AnyColor {
 	return colour
 }
 
-// displayTable is the box of a table.
-//
-//nolint:gochecknoglobals // a constant of a struct type
-var displayTable = values.NewDisplay(values.DisplayParts{
-	Type:  computed.Block,
-	Table: true,
-})
-
 // displayRuby is a text with others over it, and displayRubyText one of those.
 //
 //nolint:gochecknoglobals // constants of a struct type
@@ -51,7 +43,7 @@ var (
 	})
 )
 
-// displayPart is the box of a part of a table.
+// displayPart is the box of a column of a table, or of a group of them.
 func displayPart(part computed.TablePart) style.DisplayKind {
 	return values.NewDisplay(values.DisplayParts{
 		Type:      computed.Block,

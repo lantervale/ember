@@ -29,7 +29,7 @@ Laid out by CSS's automatic table layout: columns as wide as their cells, a cell
 
 | Attribute | |
 |---|---|
-| `role="grid"` | one Tab stop; a click, Up, Down, Home or End selects a body row (`aria-selected="true"`); Enter, Space, the pad's South or a double click activates it |
+| `role="grid"` | on a `table`, or on any element whose rows have `role="row"` and whose titles have `role="columnheader"`: one Tab stop; a click, Up, Down, Home or End selects a body row (`aria-selected="true"`); Enter, Space, the pad's South or a double click activates it |
 | `aria-sort` on a `th` | a press sorts the body rows by its column, ascending then reversed: by each cell's `data-sort`, else its text, as numbers when both read as one, else ignoring case |
 | `aria-disabled="true"` on a row | dimmed and skipped |
 | `colspan`, `rowspan` on a `th` or `td` | the cell spans columns and rows ([th](33-th.md)) |

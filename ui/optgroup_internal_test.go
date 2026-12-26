@@ -36,10 +36,10 @@ func newGrouped(t *testing.T, opts ...Arg) *grouped {
 		}`)
 	g := &grouped{doc: usualDocument(sheet)}
 	g.sel = Select(append([]Arg{
-		Option(Text("Sword")),
-		Optgroup("Magic", Option(Text("Wand")), Option(Text("Staff"), Value("staff"))),
-		Optgroup("Cursed", Disabled(), Option(Text("Skull"))),
-		Option(Text("Bow")),
+		optionElement(Text("Sword")),
+		Optgroup("Magic", optionElement(Text("Wand")), optionElement(Text("Staff"), Value("staff"))),
+		Optgroup("Cursed", Disabled(), optionElement(Text("Skull"))),
+		optionElement(Text("Bow")),
 		OnChange(func() { g.changed++ }),
 	}, opts...)...)
 	g.doc.Body().Append(g.sel)

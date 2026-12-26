@@ -35,7 +35,33 @@ var (
 		Type:     computed.Block,
 		FlowRoot: true,
 	})
+	// DisplayTable lays the parts of a table inside it out in rows and columns.
+	DisplayTable = values.NewDisplay(values.DisplayParts{
+		Type:  computed.Block,
+		Table: true,
+	})
+	// DisplayTableRow is a row of a table, its cells side by side.
+	DisplayTableRow = tablePart(computed.TableRow)
+	// DisplayTableCell is a cell of a row, as wide as its column and as tall as
+	// its row.
+	DisplayTableCell = tablePart(computed.TableCell)
+	// DisplayTableRowGroup is rows of a table's body.
+	DisplayTableRowGroup = tablePart(computed.TableRowGroup)
+	// DisplayTableHeaderGroup is the rows above the others, wherever it stands.
+	DisplayTableHeaderGroup = tablePart(computed.TableHeaderGroup)
+	// DisplayTableFooterGroup is the rows below the others, wherever it stands.
+	DisplayTableFooterGroup = tablePart(computed.TableFooterGroup)
+	// DisplayTableCaption is a box as wide as its table, above it unless its
+	// CaptionSide says below.
+	DisplayTableCaption = tablePart(computed.TableCaption)
 )
+
+func tablePart(part computed.TablePart) DisplayKind {
+	return values.NewDisplay(values.DisplayParts{
+		Type:      computed.Block,
+		TablePart: part,
+	})
+}
 
 func displayOf(kind computed.Display) DisplayKind {
 	return values.NewDisplay(values.DisplayParts{Type: kind})

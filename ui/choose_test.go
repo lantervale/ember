@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -40,20 +41,35 @@ func neutralChoice(args ...ui.Arg) *ui.Node {
 }
 
 // onEachChoice runs check on a select and on a neutral element given a
-// choice: what one does, the other does.
-func onEachChoice(t *testing.T, check func(t *testing.T, build liner)) {
+// choice, with options of either kind: what one does, the others do.
+func onEachChoice(t *testing.T, check func(t *testing.T, build, option liner)) {
 	t.Helper()
-	t.Run("select", func(t *testing.T) { check(t, choiceSelect) })
-	t.Run("neutral", func(t *testing.T) { check(t, neutralChoice) })
+	t.Run("select", func(t *testing.T) { check(t, choiceSelect, html.Option) })
+	t.Run("neutral", func(t *testing.T) { check(t, neutralChoice, html.Option) })
+	t.Run("neutral options", func(t *testing.T) { check(t, neutralChoice, neutralOption) })
+	t.Run("neutral options of a select", func(t *testing.T) { check(t, choiceSelect, neutralOption) })
+}
+
+// neutralOption is an element of no known tag given an option, a row of its own.
+func neutralOption(args ...ui.Arg) *ui.Node {
+	given := append(
+		[]ui.Arg{
+			ui.Option(),
+			css.Style("display: block; min-height: 20px"),
+		},
+		args...,
+	)
+
+	return ui.Element("x-offer", given...)
 }
 
 // classOptions are the options of a hero's class, with args before them.
-func classOptions(args ...ui.Arg) []ui.Arg {
+func classOptions(option liner, args ...ui.Arg) []ui.Arg {
 	return append(
 		args,
-		html.Option(ui.Value("w"), ui.Text("Warrior")),
-		html.Option(ui.Value("m"), ui.Text("Mage")),
-		html.Option(ui.Value("t"), ui.Text("Thief")),
+		option(ui.Value("w"), ui.Text("Warrior")),
+		option(ui.Value("m"), ui.Text("Mage")),
+		option(ui.Value("t"), ui.Text("Thief")),
 	)
 }
 
@@ -68,8 +84,8 @@ func (l *live) click(at geom.Vec2) {
 }
 
 func TestAClickOpensAChoicesListAndAClickInItChooses(t *testing.T) {
-	onEachChoice(t, func(t *testing.T, build liner) {
-		n := build(classOptions()...)
+	onEachChoice(t, func(t *testing.T, build, option liner) {
+		n := build(classOptions(option)...)
 		l := liveDoc(t, n)
 		assert.Equal(t, "w", l.doc.Value(n), "its first option")
 
@@ -88,8 +104,8 @@ func TestAClickOpensAChoicesListAndAClickInItChooses(t *testing.T) {
 }
 
 func TestTheKeysAndTypingChoose(t *testing.T) {
-	onEachChoice(t, func(t *testing.T, build liner) {
-		n := build(classOptions()...)
+	onEachChoice(t, func(t *testing.T, build, option liner) {
+		n := build(classOptions(option)...)
 		l := liveDoc(t, n)
 		l.key(input.KeyTab)
 		l.doc.Focus(n)
@@ -112,8 +128,8 @@ func TestTheKeysAndTypingChoose(t *testing.T) {
 
 func TestAChoiceShowsItsPlaceholderUntilOneIsChosen(t *testing.T) {
 	const sheet = ":invalid { color: rgb(255, 0, 0) !important }"
-	onEachChoice(t, func(t *testing.T, build liner) {
-		n := build(classOptions(ui.Placeholder("Pick one"), ui.Attr("required", ""))...)
+	onEachChoice(t, func(t *testing.T, build, option liner) {
+		n := build(classOptions(option, ui.Placeholder("Pick one"), ui.Attr("required", ""))...)
 		l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, n)
 		assert.Equal(t, -1, l.doc.Selected(n))
 		assert.Equal(t, paintedRed, l.colorOf(t, n), "required and empty")
@@ -127,9 +143,9 @@ func TestAChoiceShowsItsPlaceholderUntilOneIsChosen(t *testing.T) {
 }
 
 func TestADisabledChoiceDoesNotOpen(t *testing.T) {
-	onEachChoice(t, func(t *testing.T, build liner) {
-		off := build(classOptions(ui.Disabled())...)
-		fenced := build(classOptions()...)
+	onEachChoice(t, func(t *testing.T, build, option liner) {
+		off := build(classOptions(option, ui.Disabled())...)
+		fenced := build(classOptions(option)...)
 		l := liveDoc(t, off, html.Fieldset(ui.Attr("disabled", ""), fenced))
 
 		for _, n := range []*ui.Node{off, fenced} {
@@ -144,8 +160,8 @@ func TestADisabledChoiceDoesNotOpen(t *testing.T) {
 }
 
 func TestAClickOnItsLabelFocusesAChoice(t *testing.T) {
-	onEachChoice(t, func(t *testing.T, build liner) {
-		n := build(classOptions()...)
+	onEachChoice(t, func(t *testing.T, build, option liner) {
+		n := build(classOptions(option)...)
 		words := html.Span(ui.Text("Class"))
 		l := liveDoc(t, html.Label(words, n))
 
@@ -156,8 +172,8 @@ func TestAClickOnItsLabelFocusesAChoice(t *testing.T) {
 }
 
 func TestAutomationSelectsAChoiceAndNamesItByItsLabel(t *testing.T) {
-	onEachChoice(t, func(t *testing.T, build liner) {
-		n := build(classOptions()...)
+	onEachChoice(t, func(t *testing.T, build, option liner) {
+		n := build(classOptions(option)...)
 		l := liveDoc(t, html.Label(html.Span(ui.Text("Class")), n))
 		assert.Equal(t, []string{"Warrior"}, l.roles(automation.RoleCombo), "what it shows")
 
@@ -172,9 +188,9 @@ func TestAChoiceIsAsWideAsItsWidestOption(t *testing.T) {
 	const natural = "width: auto"
 	wide := func() ui.Arg { return html.Option(ui.Text("A much longer option")) }
 
-	short := neutralChoice(classOptions(css.Style(natural))...)
-	long := neutralChoice(classOptions(css.Style(natural), wide())...)
-	tag := choiceSelect(classOptions(css.Style(natural), wide())...)
+	short := neutralChoice(classOptions(html.Option, css.Style(natural))...)
+	long := neutralChoice(classOptions(html.Option, css.Style(natural), wide())...)
+	tag := choiceSelect(classOptions(html.Option, css.Style(natural), wide())...)
 	liveDoc(t, html.Div(short), html.Div(long), html.Div(tag))
 
 	assert.Greater(t, long.Box().W, short.Box().W)
@@ -183,10 +199,10 @@ func TestAChoiceIsAsWideAsItsWidestOption(t *testing.T) {
 }
 
 func TestAChoiceOfSeveralRowsSelectsInThePage(t *testing.T) {
-	onEachChoice(t, func(t *testing.T, build liner) {
-		bow := html.Option(ui.Text("Bow"))
-		wand := html.Option(ui.Text("Wand"))
-		staff := html.Option(ui.Text("Staff"))
+	onEachChoice(t, func(t *testing.T, build, option liner) {
+		bow := option(ui.Text("Bow"))
+		wand := option(ui.Text("Wand"))
+		staff := option(ui.Text("Staff"))
 		n := build(
 			ui.Attr("multiple", ""),
 			ui.Attr("size", "3"),
@@ -209,13 +225,34 @@ func TestAChoiceOfSeveralRowsSelectsInThePage(t *testing.T) {
 }
 
 func TestAChoiceInsideAnotherKeepsItsOptions(t *testing.T) {
-	inner := neutralChoice(classOptions()...)
+	inner := neutralChoice(classOptions(html.Option)...)
 	n := neutralChoice(ui.Attr("multiple", ""), html.Option(ui.Text("One")), html.Div(inner))
 	l := liveDoc(t, n)
 
 	l.doc.SetSelectedOptions(n, 0, 1, 2)
 
 	assert.Equal(t, []int{0}, l.doc.SelectedOptions(n))
+}
+
+func TestAnOptionReadsBackAndGivesNoLook(t *testing.T) {
+	offer := ui.Element("x-offer", ui.Option(), ui.Text("Mage"))
+	word := html.Span(ui.Text("Mage"))
+	liveDoc(t, html.Div(offer), html.Div(word))
+
+	assert.Equal(t, html.Option().Behaviour(), offer.Behaviour())
+	assert.Equal(t, "option", offer.Behaviour().String())
+	assert.Equal(t, word.Box().W, offer.Box().W, "no padding of an option's")
+}
+
+func TestADisabledNeutralOptionIsNotChosen(t *testing.T) {
+	n := neutralChoice(
+		neutralOption(ui.Value("w"), ui.Text("Warrior"), ui.Disabled()),
+		neutralOption(ui.Value("m"), ui.Text("Mage")),
+	)
+	l := liveDoc(t, n)
+
+	assert.Equal(t, "m", l.doc.Value(n))
+	assert.True(t, n.Children()[0].State().Has(dom.Disabled))
 }
 
 func TestChooseReadsBackAndGivesNoLook(t *testing.T) {

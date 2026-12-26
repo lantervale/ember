@@ -25,7 +25,7 @@ ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
 | [edit line](#edit-line) | `ui.EditLine()` | `input` of type `text`, `search`, `password`, `email`, `url`, `tel` or `number`, or of a type HTML does not know |
 | [edit text](#edit-text) | `ui.EditText()` | `textarea` |
 | [modal](#modal) | `ui.Modal()` | `dialog` |
-| [choice](#choice) | `ui.Choose()` | `select` |
+| [choice](#choice) | `ui.Choose()`, and `ui.Option()` on each thing it offers | `select`, `option` |
 | [disclosure](#disclosure) | `ui.Disclose()`, and `ui.Discloser()` on the part that opens it | `details`, `summary` |
 | [progress](#progress) | `ui.ShowProgress()` | `progress` |
 | [picture](#picture) | `ui.ShowPicture()` | `img` |
@@ -80,7 +80,7 @@ A click, Space while it has the focus, the pad's South and automation's `press` 
 }
 ```
 
-- A switch is a check that looks like one. The tick and the thumb are the `input`'s own look: another element draws its own.
+- A switch is a check that looks like one. The tick and the thumb are the `input`'s own look. Another element draws its own, or asks for ui's with `appearance: auto` (`style.Appearance(style.AppearanceAuto)`): the tick, or the thumb with the `switch` attribute, over the background you give it.
 - Automation names it by its label, as a checkbox, else by its own text.
 - A `button` given `ui.Check()` submits no form.
 - `:required` matches it with the `required` attribute, `:optional` without, and `:enabled` until it is disabled.
@@ -265,14 +265,14 @@ Escape or the pad's East while it is modal, `doc.Close(n, value)`, or a button i
 
 ```go
 class := ui.Element("class-pick", ui.Choose(), ui.Placeholder("Pick a class"),
-	html.Option(ui.Value("warrior"), ui.Text("Warrior")),
-	html.Option(ui.Value("mage"), ui.Text("Mage")),
+	ui.Element("class-name", ui.Option(), ui.Value("warrior"), ui.Text("Warrior")),
+	ui.Element("class-name", ui.Option(), ui.Value("mage"), ui.Text("Mage")),
 	ui.OnChange(changed),
 )
 doc.Value(class)
 ```
 
-It offers the [`option`](02-elements/22-option.md) elements inside it, in an [`optgroup`](02-elements/88-optgroup.md) or not, and shows the text of the one chosen. A click, Enter, Space or the pad's South opens their list. There a click, or the arrows then Enter, chooses; Escape leaves the choice as it was. Typing finds an option by its first letters. Another option chosen sends `ui.Edited` then `ui.Changed`. A `label` gives it the focus and names it.
+It offers the elements inside it given `ui.Option()`, and the [`option`](02-elements/22-option.md) elements, in an [`optgroup`](02-elements/88-optgroup.md) or not, and shows the text of the one chosen. A click, Enter, Space or the pad's South opens their list. There a click, or the arrows then Enter, chooses; Escape leaves the choice as it was. Typing finds an option by its first letters. Another option chosen sends `ui.Edited` then `ui.Changed`. A `label` gives it the focus and names it.
 
 | Attribute | |
 |---|---|
@@ -286,7 +286,7 @@ It offers the [`option`](02-elements/22-option.md) elements inside it, in an [`o
 - It is as wide as its widest option until your style gives it a width.
 - It has no arrow. Draw one with a `background-image`, and keep its room with `padding-right`.
 - The list that opens wears the element's font, colours, background and border. `accent-color` is the highlighted option's.
-- A listbox scrolls only where its style says `overflow: auto`, and `option:checked` shows what is selected: it has no colour of its own.
+- A listbox scrolls only where its style says `overflow: auto`, and `:checked` on an option shows what is selected: it has no colour of its own.
 
 ## Disclosure
 

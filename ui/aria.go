@@ -9,6 +9,9 @@ const (
 	roleTablist          = "tablist"
 	roleOption           = "option"
 	roleProgressbar      = "progressbar"
+	roleGrid             = "grid"
+	roleRow              = "row"
+	roleColumnHeader     = "columnheader"
 
 	// attrTrue is "true", as aria-selected, aria-checked and draggable hold it.
 	attrTrue = "true"

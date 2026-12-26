@@ -76,7 +76,8 @@ func marked(b *box.Box) bool {
 	if _, replaced := dom.ContentPicture(b.Node); replaced {
 		return true
 	}
-	if st := shown(b); dom.DrawnAsRange(b.Node, st) || dom.DrawnAsProgress(b.Node, st) {
+	st := shown(b)
+	if dom.DrawnAsCheck(b.Node, st) || dom.DrawnAsRange(b.Node, st) || dom.DrawnAsProgress(b.Node, st) {
 		return true
 	}
 	t := b.Node.Tag()
@@ -187,6 +188,12 @@ func (p *painter) marks(e entry, alpha float32) {
 		p.open(e)
 		return
 	}
+	if dom.DrawnAsCheck(n, st) {
+		if own {
+			p.checkbox(n, c, p.accented(e, st, alpha, ink))
+		}
+		return
+	}
 	if dom.DrawnAsRange(n, st) {
 		p.rangeControl(e, c, st, alpha)
 		return
@@ -198,10 +205,6 @@ func (p *painter) marks(e entry, alpha float32) {
 	switch n.Tag() {
 	case dom.Input:
 		switch inputType(n) {
-		case "checkbox":
-			if own {
-				p.checkbox(n, c, p.accented(e, st, alpha, ink))
-			}
 		case "radio":
 			if own {
 				p.radio(n, c, p.accented(e, st, alpha, ink))

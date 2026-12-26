@@ -12,6 +12,7 @@ An element given `ui.Range()` or `ui.ShowProgress()` does what a range input or 
 ## Decision
 
 - The engine draws such an element, and gives it a range's natural size, where its style says `appearance: auto` (`style.Appearance(style.AppearanceAuto)`). Nothing new is named.
+- A check is drawn by the same rule: its tick, or a switch's thumb where it has the `switch` attribute.
 - `appearance` is `none` unless a rule says otherwise, so an element that only has the behaviour is still drawn by nobody.
 - An `input`, `button`, `select`, `textarea`, `progress` or `meter` keeps the look of its tag, whatever behaviour it is given.
 - The parts (`::-webkit-slider-thumb`, `::-webkit-progress-value`…) stay `input`'s and `progress`'s: another element with no `appearance` is an element its rules draw.

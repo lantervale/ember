@@ -74,7 +74,7 @@ func EditText() Arg { return behaviour(dom.EditText) }
 func Modal() Arg { return behaviour(dom.OpensModal) }
 
 // Choose has an element of any tag do what a select does: it takes the
-// focus and offers the Option elements inside it, in Optgroups or not, an
+// focus and offers the elements given Option inside it, in Optgroups or not, an
 // Edited and a Changed each time another is chosen. It shows the chosen
 // one's text, and a click, Enter, Space or a pad's South opens their list;
 // with multiple, or a size above 1, they are rows of the page instead,
@@ -84,6 +84,14 @@ func Modal() Arg { return behaviour(dom.OpensModal) }
 // of a select; the list that opens wears the element's own font, colours
 // and border.
 func Choose() Arg { return behaviour(dom.Choice) }
+
+// Option has an element of any tag do what an option does: the element
+// given Choose that it is in, whatever stands between them, offers it by
+// its text. It reads an option's attributes: Value, Selected and Disabled.
+// :checked matches it while it is chosen. It gives the element no look:
+// where a choice shows rows of the page, a row is a block only where its
+// style says so.
+func Option() Arg { return behaviour(dom.Offered) }
 
 // Disclose has an element of any tag do what a details does: closed, it
 // shows nothing of what is inside it but the first of its children given

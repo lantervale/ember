@@ -138,7 +138,7 @@ func names() []move.Rule {
 				"Del", "Details", "Dfn", "Dialog", "Div", "Dl", "Dt", "Em", "Fieldset", "Figcaption", "Figure",
 				"Font", "Footer", "Form", "H1", "H2", "H3", "H4", "H5", "H6", "Header", "Hgroup", "Hr", "I",
 				"Iframe", "Img", "Input", "Ins", "Kbd", "Label", "Legend", "Li", "Main", "Mark", "Menu",
-				"Meter", "Nav", "Ol", "Optgroup", "Option", "P", "Picture", "Pre", "Progress", "Q", "Rb", "Rp",
+				"Meter", "Nav", "Ol", "Optgroup", "P", "Picture", "Pre", "Progress", "Q", "Rb", "Rp",
 				"Rt", "Rtc", "Ruby", "S", "Samp", "Search", "Section", "Select", "Small", "Source", "Span",
 				"Strong", "Sub", "Summary", "Sup", "Svg", "Table", "Tbody", "Td", "Textarea", "Tfoot", "Th",
 				"Thead", "Time", "Tr", "U", "Ul", "Var",

@@ -31,7 +31,7 @@ html.Section(ui.Class("kit-panel"),
 | `ID(id)`, `Class(names…)`, `Style(css)`, `Attr(name, value)` | identity and look |
 | `Text(s)` | its text |
 | `Type(t)`, `Value(v)`, `Placeholder(s)`, `Checked(on)`, `Selected()`, `Disabled()`, `Open()`, `For(id)`, `TabIndex(i)` | controls |
-| `Press()`, `Check()`, `Range()`, `Labels()`, `EditLine()`, `EditText()`, `Modal()`, `Choose()`, `Disclose()`, `Discloser()`, `ShowProgress()`, `ShowPicture()` | what a button, a checkbox, a slider, a label, a text input, a textarea, a dialog, a select, a details, its summary, a progress or an img does, on any element ([behaviours](../12-behaviours.md)) |
+| `Press()`, `Check()`, `Range()`, `Labels()`, `EditLine()`, `EditText()`, `Modal()`, `Choose()`, `Option()`, `Disclose()`, `Discloser()`, `ShowProgress()`, `ShowPicture()` | what a button, a checkbox, a slider, a label, a text input, a textarea, a dialog, a select, an option, a details, its summary, a progress or an img does, on any element ([behaviours](../12-behaviours.md)) |
 
 ## Changing it
 

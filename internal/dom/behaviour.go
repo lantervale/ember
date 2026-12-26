@@ -27,6 +27,8 @@ const (
 	OpensModal
 	// Choice offers the options inside it, in a list that opens or as rows.
 	Choice
+	// Offered is what a choice above it offers: an option of its list.
+	Offered
 	// Disclosure shows what is inside it only while it is open.
 	Disclosure
 	// Discloser opens and closes the disclosure it is a child of.
@@ -48,6 +50,7 @@ var behaviourNames = [behaviourCount]string{
 	EditText:      "edit-text",
 	OpensModal:    "modal",
 	Choice:        "choice",
+	Offered:       "option",
 	Disclosure:    "disclosure",
 	Discloser:     "discloser",
 	ShowsProgress: "progress",
@@ -71,6 +74,7 @@ var tagBehaviours = [tagCount]Behaviour{
 	Textarea: EditText,
 	Dialog:   OpensModal,
 	Select:   Choice,
+	Option:   Offered,
 	Details:  Disclosure,
 	Summary:  Discloser,
 	Progress: ShowsProgress,

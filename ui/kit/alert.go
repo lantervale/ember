@@ -1,7 +1,6 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -42,7 +41,7 @@ func Alert(title, message string, buttons ...*ui.Node) *ui.Node {
 	if primary != nil {
 		primary.SetAttr("autofocus", "")
 	}
-	return html.Dialog(ui.Class("kit-alert"), ui.Attr("aria-label", title),
+	return newDialog(ui.Class("kit-alert"), ui.Attr("aria-label", title),
 		newBox(ui.Class("kit-alert-icon"), ui.Text("!")),
 		newBox(ui.Class("kit-alert-title"), ui.Text(title)),
 		newBox(ui.Class("kit-alert-message"), ui.Text(message)),

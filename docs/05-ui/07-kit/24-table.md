@@ -68,11 +68,11 @@ A title or a cell spans with `colspan` and `rowspan`; a sort title past a spanni
 
 | CSS | |
 |---|---|
-| `.kit-table` | the scrolling box, `:focus-visible` on its `table` |
-| `.kit-table th`, `.kit-table td` | titles and cells; `th` stick to the top while scrolling |
-| `.kit-right`, `.kit-center` | a column's alignment, on its `th` and `td` |
-| `.kit-table tbody > tr` | rows: striped, `:hover`, `[aria-selected="true"]`, `[aria-disabled="true"]` |
-| `.kit-table th[aria-sort]` | a sortable title, its arrow on `ascending` and `descending` |
+| `.kit-table` | the scrolling box, `:focus-visible` on its `kit-table-grid` |
+| `.kit-table kit-table-title`, `.kit-table kit-table-cell` | titles and cells; the titles stick to the top while scrolling |
+| `.kit-right`, `.kit-center` | a column's alignment, on its title and cells |
+| `.kit-table kit-table-rows > kit-table-row` | rows: striped, `:hover`, `[aria-selected="true"]`, `[aria-disabled="true"]` |
+| `.kit-table [aria-sort]` | a sortable title, its arrow on `ascending` and `descending` |
 | `.kit-table.kit-no-header` | titles hidden |
 | `.kit-table caption`, `.kit-table caption.kit-below` | the caption, 12 points, ruled off from the titles, or from the rows under them |
 | `.kit-table tfoot td` | footer cells, ruled off and muted |

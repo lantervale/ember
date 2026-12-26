@@ -1,12 +1,11 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
 
-// Image is an img of class "kit-image" showing src, an image
+// Image is a picture of class "kit-image" showing src, an image
 // of the Document's stylesheets' files, as large as the picture unless its
 // layout stretches it. Its class picks the old ember/ui's stretch mode: none (as
 // "scale") fills its box; "kit-keep" and "kit-keep-centered" keep the picture's
@@ -15,7 +14,7 @@ import (
 // "kit-keep-aspect-covered" covers the box with it, cut to it. Tiling is
 // TileImage.
 func Image(src string, args ...ui.Arg) *ui.Node {
-	return html.Img(append([]ui.Arg{ui.Class("kit-image"), ui.Attr("src", src)}, args...)...)
+	return newPicture(append([]ui.Arg{ui.Class("kit-image"), ui.Attr("src", src)}, args...)...)
 }
 
 // TileImage is the old ember/ui's Image in its tile mode: a box of class

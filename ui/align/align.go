@@ -162,14 +162,16 @@ func isControl(n *dom.Node) bool {
 	if n.Behaviour() == dom.Choice {
 		return true
 	}
+	if n.Behaviour() == dom.Check {
+		_, isSwitch := n.Attr("switch")
+
+		return isSwitch
+	}
 	if n.Tag() == dom.Input {
 		typ, _ := n.Attr("type")
 		switch typ {
 		case "", "text", "search", "number", "password":
 			return true
-		case "checkbox":
-			_, sw := n.Attr("switch")
-			return sw
 		}
 
 		return isWrapper(n)

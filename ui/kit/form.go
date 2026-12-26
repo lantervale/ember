@@ -2,7 +2,6 @@ package kit
 
 import (
 	"github.com/lantervale/ember/automation"
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -18,9 +17,9 @@ func Form(rows ...*ui.Node) *ui.Node {
 	return f
 }
 
-// Field is a form's row: a label element of classes "kit-label" and
+// Field is a form's row: a label of classes "kit-label" and
 // "kit-form-label" reading label, then field, given class "kit-form-field". The
-// label is for field's control (its first input, select or textarea, else
+// label is for field's control (the first in it that holds a value, else
 // field), which gets the id slug of label when it has none, so automation
 // names it by its label.
 func Field(label string, field *ui.Node) *ui.Node {
@@ -29,19 +28,29 @@ func Field(label string, field *ui.Node) *ui.Node {
 	if control.ID() == "" {
 		control.SetID(automation.Slug(label))
 	}
-	text := html.Label(ui.Class("kit-label", "kit-form-label"), ui.For(control.ID()), ui.Text(label))
+	text := newLabel(ui.Class("kit-label", "kit-form-label"), ui.For(control.ID()), ui.Text(label))
 	return newBox(ui.Class("kit-form-row"), text, field)
 }
 
-// controlIn is the first input, select or textarea from n down, else n.
+// holdsValue reports a control a label is for: one that is typed in, chosen, checked or
+// dragged.
+func holdsValue(n *ui.Node) bool {
+	switch n.Behaviour().String() {
+	case "edit-line", "edit-text", "choice", "check", "range":
+		return true
+	}
+
+	return n.TagName() == "input"
+}
+
+// controlIn is the first element from n down that holds a value, else n.
 func controlIn(n *ui.Node) *ui.Node {
 	found := n
 	n.Walk(func(c *ui.Node) bool {
 		if found != n {
 			return false
 		}
-		switch c.Tag().String() {
-		case "input", "select", "textarea":
+		if holdsValue(c) {
 			found = c
 		}
 		return found == n

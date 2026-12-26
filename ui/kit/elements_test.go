@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
@@ -62,4 +63,51 @@ func TestAKitButtonSubmitsItsForm(t *testing.T) {
 	s.click(send)
 
 	assert.Equal(t, 1, sent)
+}
+
+func TestAFieldAskedForAllOfARowShrinksToItsRoom(t *testing.T) {
+	const beside = 100
+	fields := map[string]func(args ...ui.Arg) *ui.Node{
+		"text input": func(args ...ui.Arg) *ui.Node { return kit.TextInput("", args...) },
+		"text area":  func(args ...ui.Arg) *ui.Node { return kit.TextArea("", args...) },
+		"pop-up":     func(args ...ui.Arg) *ui.Node { return kit.PopUp(0, []string{"Pictures and sounds"}, args...) },
+	}
+	for name, field := range fields {
+		t.Run(name, func(t *testing.T) {
+			wide := field(ui.Styled(style.Width(style.Percent(100))))
+			other := html.Div(ui.Styled(style.Width(style.Px(beside))))
+			row := html.Div(
+				ui.Styled(
+					style.Display(style.DisplayFlex),
+					style.Width(style.Px(150)),
+				),
+				html.Div(wide),
+				other,
+			)
+
+			show(t, row)
+
+			assert.Less(t, wide.Box().W, float32(125))
+			assert.Less(t, other.Box().W, float32(beside+1))
+		})
+	}
+}
+
+func TestAKitControlDoesNotIndentItsTextAsTheTextRoundIt(t *testing.T) {
+	controls := map[string]*ui.Node{
+		"button":     kit.Button("Open"),
+		"text input": kit.TextInput("Heron"),
+		"text area":  kit.TextArea("Heron"),
+		"pop-up":     kit.PopUp(0, []string{"Heron"}),
+	}
+	for name, control := range controls {
+		t.Run(name, func(t *testing.T) {
+			round := html.Div(ui.Styled(style.TextIndent(style.Px(30))), control)
+			s := show(t, round)
+
+			indent, _ := css.ComputedValue(s.doc, control, "text-indent")
+
+			assert.Equal(t, "0px", indent)
+		})
+	}
 }

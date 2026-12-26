@@ -6,6 +6,18 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
+// DrawnAsCheck reports whether the engine draws n, of style st, as a
+// checkbox, its mark or a switch's thumb, as DrawnAsRange does a range.
+func DrawnAsCheck(n *Node, st *computed.Computed) bool {
+	if n.Tag() == Input {
+		kind, _ := n.Attr("type")
+
+		return strings.EqualFold(kind, "checkbox")
+	}
+
+	return n.Behaviour() == Check && takesALook(n, st)
+}
+
 // DrawnAsRange reports whether the engine draws n, of style st, as a range:
 // its natural size, its track and its thumb. An input of type range always
 // is, its appearance saying from what. An element of a tag with no look of

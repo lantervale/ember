@@ -3,7 +3,6 @@ package kit
 import (
 	"slices"
 
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -35,7 +34,7 @@ func Window(title string, args ...ui.Arg) *ui.Node {
 			body.Append(n)
 		}
 	}
-	w := html.Dialog(ui.Class("kit-window"))
+	w := newDialog(ui.Class("kit-window"))
 	if title != "" {
 		w.SetAttr("aria-label", title)
 	}

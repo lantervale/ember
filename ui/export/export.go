@@ -98,14 +98,8 @@ func Write(w io.Writer, d *ui.Document, opts ...Option) error {
 		b.WriteString(classicScrollbars + stillViewport)
 	}
 	b.WriteString(ownLook)
-	look, err := agentSheet(d)
-	if err != nil {
+	if err := sheets(&b, d); err != nil {
 		return err
-	}
-	b.WriteString("@layer ember-user-agent {\n" + states(inline(d, look, nil)) + "}\n")
-	b.WriteString(truncateStart)
-	for _, s := range d.Sheets() {
-		b.WriteString(states(inline(d, css.SheetText(s), s.URL)))
 	}
 	b.WriteString("</style>\n")
 	b.WriteString(registered(d) + showModals + showPopovers)
@@ -119,8 +113,29 @@ func Write(w io.Writer, d *ui.Document, opts ...Option) error {
 	b.WriteString("</head>\n")
 	node(&b, &p, d, d.Body())
 	b.WriteString("\n</html>\n")
-	_, err = io.WriteString(w, b.String())
+	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+// sheets writes the default look, then d's own sheets, each naming the elements that are
+// written under another tag as the page has them.
+func sheets(b *strings.Builder, d *ui.Document) error {
+	look, err := agentSheet(d)
+	if err != nil {
+		return err
+	}
+
+	names := standIns(d)
+	if len(names) > 0 {
+		b.WriteString(bareStandIns)
+	}
+	b.WriteString("@layer ember-user-agent {\n" + states(inline(d, renamed(look, names), nil)) + "}\n")
+	b.WriteString(truncateStart)
+	for _, s := range d.Sheets() {
+		b.WriteString(states(inline(d, renamed(css.SheetText(s), names), s.URL)))
+	}
+
+	return nil
 }
 
 // tr is d's translator as layout takes it, nil for none.
@@ -151,8 +166,9 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 		b.WriteString(escape(layout.Translated(n, tr(d))))
 		return
 	}
+	tag, name := writtenAs(n), writtenName(n)
 	b.WriteByte('<')
-	b.WriteString(n.TagName())
+	b.WriteString(name)
 	attrs(b, d, n)
 	if n.Tag() == dom.Canvas && p.snapshot != nil {
 		if data, ok := p.snapshot(n); ok {
@@ -163,14 +179,14 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 		frame(b, d, n)
 	}
 	b.WriteByte('>')
-	if n.Tag().Void() {
+	if tag.Void() {
 		return
 	}
 	if n.Tag() == dom.Svg {
 		b.WriteString(n.Markup() + "</svg>")
 		return
 	}
-	if ph, ok := n.Attr("placeholder"); ok && n.Tag() == dom.Select && !dom.ListBox(n) && d.Selected(n) < 0 {
+	if ph, ok := n.Attr("placeholder"); ok && tag == dom.Select && !dom.ListBox(n) && d.Selected(n) < 0 {
 		fmt.Fprintf(b, `<option value="" disabled selected hidden data-ember-implied="">%s</option>`,
 			html.EscapeString(layout.TranslatedAt(n, ph, tr(d))))
 	}
@@ -185,7 +201,7 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 		b.WriteString("</bdi>")
 	}
 	b.WriteString("</")
-	b.WriteString(n.TagName())
+	b.WriteString(name)
 	b.WriteByte('>')
 }
 
@@ -249,10 +265,12 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	if style := liveStyle(d, n); style != "" {
 		write("style", inline(d, style, nil))
 	}
-	typ, _ := n.Attr("type")
+	tag := writtenAs(n)
+	typ := typeOf(n)
+	standInMarks(n, write)
 	var layer uint64
 	modal := false
-	if n.Tag() == dom.Dialog {
+	if tag == dom.Dialog {
 		layer, modal = assets.Modal(d, n)
 	}
 	if modal {
@@ -261,18 +279,18 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	popoverAttrs(d, n, write)
 	marks(n, write)
 	live := map[string]bool{
-		"open": modal, "style": true, "checked": n.Tag() == dom.Input, "value": n.Tag() == dom.Input && typ != checkboxType,
-		"placeholder": n.Tag() == dom.Select, "selected": n.Tag() == dom.Option,
+		"open": modal, "style": true, "checked": tag == dom.Input, "value": tag == dom.Input && typ != checkboxType,
+		"placeholder": tag == dom.Select, "selected": tag == dom.Option,
 	}
 	for _, a := range n.Attrs() {
 		if live[a.Name] {
 			continue
 		}
-		if n.Tag() == dom.Img && a.Name == "src" {
+		if tag == dom.Img && a.Name == "src" {
 			write("src", dataURL(d, a.Value))
 			continue
 		}
-		if (n.Tag() == dom.Img || n.Tag() == dom.Source) && a.Name == "srcset" {
+		if (tag == dom.Img || tag == dom.Source) && a.Name == "srcset" {
 			write("srcset", srcset.Replace(a.Value, func(url string) string { return dataURL(d, url) }))
 			continue
 		}
@@ -287,6 +305,16 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	}
 	if focusedOnlyByEmber(n) {
 		write("tabindex", "0")
+	}
+}
+
+// standInMarks says on n's stand-in what n is called, and the type its behaviour needs.
+func standInMarks(n *dom.Node, write func(name, value string)) {
+	if writtenName(n) != n.TagName() {
+		write(nameMark, n.TagName())
+	}
+	if typ := typeOf(n); typ != "" && !hasAttr(n, "type") && writtenAs(n) != n.Tag() {
+		write("type", typ)
 	}
 }
 
@@ -323,6 +351,9 @@ func liveStyle(d *ui.Document, n *dom.Node) string {
 	}
 	if accent := accentLook(d, n); accent != "" {
 		style = strings.TrimPrefix(strings.TrimSpace(style+"; "+accent), "; ")
+	}
+	if middle := middleOfChoice(n); middle != "" {
+		style = strings.TrimPrefix(strings.TrimSpace(style+"; "+middle), "; ")
 	}
 	if sized := controlSized(n); sized != "" {
 		style = strings.TrimPrefix(strings.TrimSpace(style+"; "+sized), "; ")
@@ -369,18 +400,19 @@ func controlSized(n *dom.Node) string {
 // checkbox or radio checked, an input's value, the chosen option
 // selected.
 func controlState(d *ui.Document, n *dom.Node, typ string) (string, string, bool) {
+	tag := writtenAs(n)
 	switch {
-	case n.Tag() == dom.Input && (typ == checkboxType || typ == "radio"):
+	case tag == dom.Input && (typ == checkboxType || typ == "radio"):
 		return "checked", "", d.Checked(n)
-	case n.Tag() == dom.Input:
+	case tag == dom.Input:
 		v := d.Value(n)
 		return "value", v, v != ""
-	case n.Tag() == dom.Option:
+	case tag == dom.Option:
 		p := n.Parent()
 		if p != nil && p.Tag() == dom.Optgroup {
 			p = p.Parent()
 		}
-		return "selected", "", p != nil && p.Tag() == dom.Select &&
+		return "selected", "", p != nil && writtenAs(p) == dom.Select &&
 			slices.Contains(d.SelectedOptions(p), slices.Index(dom.Options(p), n))
 	}
 	return "", "", false
@@ -417,13 +449,13 @@ func inline(d *ui.Document, src string, resolve func(string) string) string {
 // the track, in the element's colour, at its start or, checked, its end,
 // as paint draws it.
 func switchThumb(d *ui.Document, n *dom.Node) string {
-	if n.Tag() != dom.Input {
+	st := dom.Data(n).Style
+	if !dom.DrawnAsCheck(n, st) {
 		return ""
 	}
 	if _, ok := n.Attr("switch"); !ok {
 		return ""
 	}
-	st := dom.Data(n).Style
 	if st == nil {
 		return ""
 	}
@@ -577,8 +609,8 @@ func bare(n *dom.Node) bool {
 // radio's ring in it.
 func accentLook(d *ui.Document, n *dom.Node) string {
 	st := dom.Data(n).Style
-	typ, _ := n.Attr("type")
-	if st == nil || st.AccentAuto || !st.Appearance.Native() || n.Tag() != dom.Input || !d.Checked(n) {
+	typ := typeOf(n)
+	if st == nil || st.AccentAuto || !st.Appearance.Native() || writtenAs(n) != dom.Input || !d.Checked(n) {
 		return ""
 	}
 	a := computed.AccentShade(st.AccentColor, n.State().Shade(dom.Hover, dom.Active),
@@ -762,7 +794,7 @@ func attrFloat(n *dom.Node, name string, def float64) float64 {
 // placeholderColor is the ::placeholder colour of a select showing its
 // placeholder, which Chrome doesn't give a select.
 func placeholderColor(d *ui.Document, n *dom.Node) (string, bool) {
-	if n.Tag() != dom.Select || d.Selected(n) >= 0 {
+	if writtenAs(n) != dom.Select || d.Selected(n) >= 0 {
 		return "", false
 	}
 	if _, ok := n.Attr("placeholder"); !ok {
