@@ -243,9 +243,9 @@ func areaWordText(w values.AreaWord) string {
 	if w.Self {
 		self = "self-"
 	}
-	side := "end"
+	side := kwEnd
 	if toStart {
-		side = "start"
+		side = kwStart
 	}
 
 	return span + self + areaAxisText[w.Axis] + side

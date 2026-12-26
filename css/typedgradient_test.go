@@ -57,14 +57,16 @@ func TestAGradientWrittenInGoSaysWhatItsTextDoes(t *testing.T) {
 func refusedGradients() map[string]style.Declaration {
 	red := style.RGB(255, 0, 0)
 	alone := style.LinearGradient(style.ToBottom, style.Stop(red))
+	empty := style.RadialGradient(style.Ellipse)
+	layered := style.Layers(style.NoImage, alone)
 	unplaced := style.LinearGradient(style.ToBottom, style.StopAt(red, style.Auto), style.Stop(red))
 
 	return map[string]style.Declaration{
 		"background-image: linear-gradient(rgb(255, 0, 0))":                      style.BackgroundImage(alone),
-		"background-image: radial-gradient()":                                    style.BackgroundImage(style.RadialGradient(style.Ellipse)),
+		"background-image: radial-gradient()":                                    style.BackgroundImage(empty),
 		"background-image: linear-gradient(rgb(255, 0, 0) auto, rgb(255, 0, 0))": style.BackgroundImage(unplaced),
 		"border-image-source: linear-gradient(rgb(255, 0, 0))":                   style.BorderImageSource(alone),
-		"background-image: none, linear-gradient(rgb(255, 0, 0))":                style.BackgroundImage(style.Layers(style.NoImage, alone)),
+		"background-image: none, linear-gradient(rgb(255, 0, 0))":                style.BackgroundImage(layered),
 	}
 }
 
