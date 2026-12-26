@@ -84,27 +84,106 @@ func TestAPointerThatLeavesTheWindowLeavesAFrameInIt(t *testing.T) {
 	assert.Equal(t, []string{"enter", "leave"}, *log)
 }
 
-func TestTheWheelScrollsUnderAPointerAwayAndHoversNothingAfter(t *testing.T) {
-	b, log := crossed()
-	content := html.Div(ui.Styled(style.Height(style.Px(900))), b)
-	box := html.Div(
+// tall is a box of 100 points that scrolls what it holds.
+func tall(nodes ...*ui.Node) *ui.Node {
+	content := html.Div(ui.Styled(style.Height(style.Px(900))))
+	content.Append(nodes...)
+
+	return html.Div(
 		ui.Styled(
 			style.Height(style.Px(100)),
 			style.Overflow(style.OverflowAuto),
 		),
 		content,
 	)
+}
+
+func TestTheWheelScrollsAWindowBehindAndHoversNothing(t *testing.T) {
+	b, log := crossed()
+	box := tall(b)
 	l := liveDoc(t, box)
 	l.doc.SetInstantScrolls(true)
 	in := l.win.Input()
 	in.SetMouse(b.Box().Center())
 	in.SetPointerInside(false)
 	l.frames(2)
-	assert.Empty(t, *log)
 
-	in.AddWheel(geom.V2(0, 2))
-	l.frames(3)
+	for range 3 {
+		in.AddWheel(geom.V2(0, 1))
+		l.frames(1)
+		assert.Nil(t, ui.HoveredElement(l.doc))
+		assert.True(t, in.PointerCaptured(), "the wheel is not the game's")
+		l.frames(2)
+	}
 
 	assert.Positive(t, l.doc.Scroll(box).Y)
-	assert.Equal(t, []string{"enter", "leave"}, *log, "lit while the wheel turns, no longer")
+	assert.Empty(t, *log)
+}
+
+func TestTheWheelInAWindowBehindScrollsAnIframeThenThePage(t *testing.T) {
+	inner := tall()
+	child := usual.Document()
+	child.Body().Append(inner)
+	frame := html.Iframe(child)
+	outer := tall(frame)
+	l := liveDoc(t, outer)
+	l.doc.SetInstantScrolls(true)
+	child.SetInstantScrolls(true)
+	l.frames(2)
+	in := l.win.Input()
+	origin := geom.V2(frame.Box().X, frame.Box().Y)
+	in.SetMouse(origin.Add(geom.V2(20, 40)))
+	in.SetPointerInside(false)
+	l.frames(2)
+
+	in.AddWheel(geom.V2(0, 1))
+	l.frames(2)
+	assert.Positive(t, child.Scroll(inner).Y)
+	assert.Zero(t, l.doc.Scroll(outer).Y, "the frame took it")
+
+	in.AddWheel(geom.V2(0, 200))
+	l.frames(2)
+	in.AddWheel(geom.V2(0, 200))
+	l.frames(2)
+	in.AddWheel(geom.V2(0, 1))
+	l.frames(2)
+	assert.Positive(t, l.doc.Scroll(outer).Y, "at its end, the page does")
+}
+
+func TestTheWheelInAWindowBehindStepsNoNumber(t *testing.T) {
+	number := html.Input(
+		ui.Attr("type", "number"),
+		ui.Value("5"),
+	)
+	l := liveDoc(t, number)
+	l.doc.Focus(number)
+	in := l.win.Input()
+	in.SetMouse(number.Box().Center())
+	in.SetPointerInside(false)
+	l.frames(2)
+
+	in.AddWheel(geom.V2(0, 1))
+	l.frames(2)
+
+	assert.Equal(t, "5", l.doc.Value(number))
+}
+
+func TestTheWheelInAWindowBehindFollowsTheZoom(t *testing.T) {
+	first, second := tall(), tall()
+	l := liveDoc(t, first, second)
+	l.doc.SetInstantScrolls(true)
+	l.doc.SetZoom(1.5)
+	l.frames(2)
+	in := l.win.Input()
+	at, _ := l.doc.BoxOf(first)
+	nearItsEnd := geom.V2(at.X+20, at.Y+at.H-10)
+	in.SetMouse(nearItsEnd)
+	in.SetPointerInside(false)
+	l.frames(2)
+
+	in.AddWheel(geom.V2(0, 1))
+	l.frames(2)
+
+	assert.Positive(t, l.doc.Scroll(first).Y)
+	assert.Zero(t, l.doc.Scroll(second).Y)
 }

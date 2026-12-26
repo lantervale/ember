@@ -15,7 +15,7 @@ The input kept the pointer's last place when it left the window, near an edge, a
 - The UI and every `twod.Canvas` hold a pointer out of the window over nothing.
 - While a button is held, and in the frame it is let go, the pointer is still the window's: `Mouse()` follows it past the edge, and a drag goes on.
 - On macOS only the active window reacts to the pointer (Merlin, 26 December 2026). When it is active again, what is under the pointer lights up without a move. Elsewhere, ember follows what the system says of each window.
-- The wheel still scrolls a window behind, where the pointer is, as macOS does. What is under it is lit while it turns.
+- The wheel still scrolls a window behind, where the pointer is, as macOS does. What is under it is not lit and hears no hover event, and a number field keeps its value.
 - `in.SetPointerInside(on)` is what a backend calls, and a test. `in.SetMouse` puts the pointer in the window.
 
 ## Alternatives

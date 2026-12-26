@@ -378,14 +378,13 @@ func (f feed) pointerMoved() bool {
 
 func (f feed) PointerGone() bool { return f.s.pointerGone }
 
-// leftAlone is whether the pointer is out of the window with nothing going on there: no
-// button held or let go this frame, and no turn of the wheel, which a system may send to a
-// window behind.
+// leftAlone is whether the pointer is out of the window, and no button held or let go this
+// frame keeps it the window's.
 func (s *State) leftAlone() bool {
 	var none [mouseButtonCount]bool
 	held := s.buttons != none || s.prevButtons != none
 
-	return s.outside && !held && s.wheel == (geom.Vec2{})
+	return s.outside && !held
 }
 
 // changedBesidesThePointer is Changed but for the pointer's position.

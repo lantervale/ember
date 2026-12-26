@@ -4,10 +4,11 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // Settings is what the game keeps once the player saves.
@@ -18,8 +19,38 @@ type Settings struct {
 }
 
 // page centres the form and sizes its fields and button.
-const page = `html, body { height: 100%; } body { display: flex; align-items: center; justify-content: center; }
-#name, #volume { width: 240px; } #save { width: 120px; height: 34px; }`
+func page() style.Stylesheet {
+	whole := style.Rule(
+		selector.Tag("html"),
+		style.Height(style.Percent(100)),
+	).Also(selector.Tag("body"))
+
+	centred := style.Rule(
+		selector.Tag("body"),
+		style.Display(style.DisplayFlex),
+		style.AlignItems(style.AlignCenter),
+		style.JustifyContent(style.AlignCenter),
+	)
+
+	fields := style.Rule(
+		selector.ID("name"),
+		style.Width(style.Px(240)),
+	).Also(selector.ID("volume"))
+
+	button := style.Rule(
+		selector.ID("save"),
+		style.Width(style.Px(120)),
+		style.Height(style.Px(34)),
+	)
+
+	return style.Sheet(
+		"page",
+		whole,
+		centred,
+		fields,
+		button,
+	)
+}
 
 // form is the settings form and the controls the game reads.
 type form struct {
@@ -40,7 +71,7 @@ func newForm(settings *Settings) *form {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.CSS(page),
+		ui.Styles(page()),
 	)
 
 	f := &form{
