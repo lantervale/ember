@@ -2,7 +2,6 @@ package fonts
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -209,7 +208,10 @@ func (s *Set) shapedRun(p *shape.Plan, run []shape.Glyph, ctx context) shapedRun
 	}
 	s.shapedRuns.misses++
 	k := 0
-	for _, g := range p.ShapeIn(slices.Clone(run), ctx.before, ctx.after) {
+	s.scratch = append(s.scratch[:0], run...)
+	r.advances = make([]int32, 0, len(run))
+	r.starts = make([]int32, 0, len(run))
+	for _, g := range p.ShapeIn(s.scratch, ctx.before, ctx.after) {
 		r.width += g.Advance
 		r.advances = append(r.advances, g.Advance)
 		for k > 0 && run[k].Cluster > g.Cluster {
