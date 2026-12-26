@@ -88,8 +88,9 @@ func Choose() Arg { return behaviour(dom.Choice) }
 // Option has an element of any tag do what an option does: the element
 // given Choose that it is in, whatever stands between them, offers it by
 // its text. It reads an option's attributes: Value, Selected and Disabled.
-// :checked matches it while it is chosen. It gives the element no look: where a choice shows rows of the page, a row is a block
-// only where its style says so.
+// :checked matches it while it is chosen. It gives the element no look:
+// where a choice shows rows of the page, a row is a block only where its
+// style says so.
 func Option() Arg { return behaviour(dom.Offered) }
 
 // Disclose has an element of any tag do what a details does: closed, it

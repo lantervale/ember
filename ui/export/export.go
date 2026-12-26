@@ -98,18 +98,8 @@ func Write(w io.Writer, d *ui.Document, opts ...Option) error {
 		b.WriteString(classicScrollbars + stillViewport)
 	}
 	b.WriteString(ownLook)
-	look, err := agentSheet(d)
-	if err != nil {
+	if err := sheets(&b, d); err != nil {
 		return err
-	}
-	names := standIns(d)
-	if len(names) > 0 {
-		b.WriteString(bareStandIns)
-	}
-	b.WriteString("@layer ember-user-agent {\n" + states(inline(d, renamed(look, names), nil)) + "}\n")
-	b.WriteString(truncateStart)
-	for _, s := range d.Sheets() {
-		b.WriteString(states(inline(d, renamed(css.SheetText(s), names), s.URL)))
 	}
 	b.WriteString("</style>\n")
 	b.WriteString(registered(d) + showModals + showPopovers)
@@ -123,8 +113,29 @@ func Write(w io.Writer, d *ui.Document, opts ...Option) error {
 	b.WriteString("</head>\n")
 	node(&b, &p, d, d.Body())
 	b.WriteString("\n</html>\n")
-	_, err = io.WriteString(w, b.String())
+	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+// sheets writes the default look, then d's own sheets, each naming the elements that are
+// written under another tag as the page has them.
+func sheets(b *strings.Builder, d *ui.Document) error {
+	look, err := agentSheet(d)
+	if err != nil {
+		return err
+	}
+
+	names := standIns(d)
+	if len(names) > 0 {
+		b.WriteString(bareStandIns)
+	}
+	b.WriteString("@layer ember-user-agent {\n" + states(inline(d, renamed(look, names), nil)) + "}\n")
+	b.WriteString(truncateStart)
+	for _, s := range d.Sheets() {
+		b.WriteString(states(inline(d, renamed(css.SheetText(s), names), s.URL)))
+	}
+
+	return nil
 }
 
 // tr is d's translator as layout takes it, nil for none.
@@ -255,13 +266,8 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 		write("style", inline(d, style, nil))
 	}
 	tag := writtenAs(n)
-	if name := writtenName(n); name != n.TagName() {
-		write(nameMark, n.TagName())
-	}
 	typ := typeOf(n)
-	if _, said := n.Attr("type"); !said && tag != n.Tag() && typ != "" {
-		write("type", typ)
-	}
+	standInMarks(n, write)
 	var layer uint64
 	modal := false
 	if tag == dom.Dialog {
@@ -299,6 +305,16 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	}
 	if focusedOnlyByEmber(n) {
 		write("tabindex", "0")
+	}
+}
+
+// standInMarks says on n's stand-in what n is called, and the type its behaviour needs.
+func standInMarks(n *dom.Node, write func(name, value string)) {
+	if writtenName(n) != n.TagName() {
+		write(nameMark, n.TagName())
+	}
+	if typ := typeOf(n); typ != "" && !hasAttr(n, "type") && writtenAs(n) != n.Tag() {
+		write("type", typ)
 	}
 }
 

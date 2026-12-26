@@ -20,7 +20,7 @@ const nameMark = "data-ember-name"
 // behaviourTags are the tags that do in Chrome what each behaviour does. A press needs
 // none: a tab index is enough for it.
 //
-//nolint:gochecknoglobals // lookup table
+//nolint:gochecknoglobals,exhaustive // lookup table; a press and no behaviour need no tag
 var behaviourTags = map[dom.Behaviour]dom.Tag{
 	dom.Check:         dom.Input,
 	dom.Range:         dom.Input,
@@ -38,7 +38,7 @@ var behaviourTags = map[dom.Behaviour]dom.Tag{
 
 // partTags are the tags of a table's parts, which alone take a colspan.
 //
-//nolint:gochecknoglobals // lookup table
+//nolint:gochecknoglobals,exhaustive // lookup table; a column holds nothing to write
 var partTags = map[computed.TablePart]dom.Tag{
 	computed.TableHeaderGroup: dom.Thead,
 	computed.TableRowGroup:    dom.Tbody,
@@ -96,7 +96,7 @@ func partTag(n *dom.Node) dom.Tag {
 // moves out of the table what does not.
 func wellFormed(table *dom.Node) bool {
 	groups := []dom.Tag{dom.Thead, dom.Tbody, dom.Tfoot}
-	inside := map[dom.Tag][]dom.Tag{
+	inside := map[dom.Tag][]dom.Tag{ //nolint:exhaustive // the parts of a table alone
 		dom.Table: append(groups, dom.Caption),
 		dom.Thead: {dom.Tr},
 		dom.Tbody: {dom.Tr},

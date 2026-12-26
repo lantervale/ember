@@ -41,6 +41,7 @@ func TestAnOptionCanBeDisabledAndIsNoField(t *testing.T) {
 func TestAnElementGivenAControlsBehaviourIsAField(t *testing.T) {
 	every := selector.Any()
 
+	//nolint:exhaustive // an option is no field: it has its own test
 	tests := map[dom.Behaviour]struct{ enabled, requirable, editable bool }{
 		dom.NoBehaviour:   {},
 		dom.Press:         {enabled: true},
