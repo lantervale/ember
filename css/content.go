@@ -100,25 +100,37 @@ func checkContent(v []Component) error {
 }
 
 // checkCounterFunction checks counter(name, style) or, with fixed 2,
-// counters(name, string, style); the style may be left out.
+// counters(name, string, style); the style may be left out, and none writes
+// nothing. A counter can be asked for by the name none, which no property
+// gives one, as in Chrome.
 func checkCounterFunction(c Component, fixed int) error {
 	parts := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
 	name := strings.ToLower(c.Text)
 	if len(parts) < fixed || len(parts) > fixed+1 {
 		return fmt.Errorf("%s() takes %d or %d arguments, found %d", name, fixed, fixed+1, len(parts))
 	}
-	if len(parts[0]) != 1 || parts[0][0].Kind != Ident || isWord(parts[0][0], kwNone) {
+	if len(parts[0]) != 1 || parts[0][0].Kind != Ident || cssWide(parts[0][0].Text) {
 		return fmt.Errorf("%s() takes a counter's name first, found %q", name, join(parts[0]))
 	}
 	if fixed == 2 && (len(parts[1]) != 1 || parts[1][0].Kind != String) {
 		return fmt.Errorf("counters() takes a string second, found %q", join(parts[1]))
 	}
-	if len(parts) > fixed {
+	if len(parts) > fixed && !onlyNone(parts[fixed]) {
 		if err := checkCounterStyleRef(parts[fixed]); err != nil {
 			return fmt.Errorf("%s(): the counter style: %w", name, err)
 		}
 	}
 	return nil
+}
+
+func onlyNone(v []Component) bool {
+	return len(v) == 1 && isWord(v[0], kwNone)
+}
+
+// namesCounter reports whether a counter property can give a counter the name c: a word
+// that is none of CSS's own.
+func namesCounter(c Component) bool {
+	return c.Kind == Ident && !isWord(c, kwNone) && !cssWide(c.Text)
 }
 
 // checkCounters checks counter-reset, counter-increment and counter-set:
@@ -132,7 +144,7 @@ func checkCounters(v []Component) error {
 	for i, c := range v {
 		counted := i > 0 && v[i-1].Kind == Ident
 		switch {
-		case c.Kind == Ident && !isWord(c, kwNone, "inherit", "initial", kwUnset):
+		case namesCounter(c):
 			named = true
 		case c.Kind == Function && strings.EqualFold(c.Text, "reversed"):
 			return fmt.Errorf("reversed() is not supported, as in Chrome; an ol counts down with its reversed attribute")

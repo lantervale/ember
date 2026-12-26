@@ -141,11 +141,8 @@ func noPointer() style.Declaration {
 
 // quoteMark is the mark that opens or closes a quote, by the language and by how
 // deep it stands in others.
-func quoteMark(mark computed.ContentItemKind) style.Declaration {
-	return said("content", values.Content{
-		Kind:  computed.ContentItems,
-		Parts: []values.ContentPart{{Said: computed.ContentItem{Kind: mark}}},
-	})
+func quoteMark(mark style.ContentPart) style.Declaration {
+	return style.Content(style.ContentOf(mark))
 }
 
 // textDecoration is the lines of a text, in its colour, as thick as its font has

@@ -56,6 +56,8 @@ func RefusedText(d *rules.Declaration) string {
 		return imageWidthsDeclared(value)
 	case values.Stretch:
 		return stretchDeclared(value)
+	case values.Quotes:
+		return quotesDeclared(value)
 	default:
 		return refusedSizeText(d.Name(), specified)
 	}

@@ -83,6 +83,7 @@ h3::after { content: " [" attr(data-tag) "]"; }
 	content: counter(n) counter(n, lower-alpha) counter(n, upper-alpha) counter(n, lower-roman) counter(none-such) ",";
 }
 .set .jump { counter-set: n 40; }
+.bare::before { content: "[" counter(n, none) counters(item, ".", none) counter(none) "]"; }
 ol, ul { margin: 4px 0; }
 .alpha { list-style-type: lower-alpha; }
 .fr { quotes: "«" "»" "‹" "›"; }
@@ -112,6 +113,7 @@ blockquote::after { content: no-close-quote; }
 		html.Blockquote(ui.Text("left open "), html.Q(ui.Text("inside"))),
 		html.P(html.Q(ui.Text("after it"))),
 		html.P(ui.Class("image"), ui.Text("pictures")),
+		html.P(ui.Class("bare"), ui.Text("a counter in no style")),
 	)
 	r := uichrome.Match(t, d, geom.V2(700, 900))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)

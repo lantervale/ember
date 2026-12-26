@@ -12,8 +12,7 @@ import (
 )
 
 // The texts of content, the counter properties and list-style-type, from their
-// values alone. Each is "" for a value it cannot say: a picture's text is the
-// images' own.
+// values alone. Each is "" for a value it cannot say.
 
 // contentDeclared is content as a declaration says it.
 func contentDeclared(s values.Content) string {
@@ -40,9 +39,9 @@ func contentDeclared(s values.Content) string {
 func contentPartDeclared(part values.ContentPart) string {
 	switch part.Kind {
 	case values.ContentAttribute:
-		return "attr(" + part.Attribute + ")"
+		return "attr(" + identDeclared(part.Attribute) + ")"
 	case values.ContentPicture:
-		return ""
+		return imageDeclared(part.Picture)
 	case values.ContentSaid:
 	}
 
@@ -54,15 +53,33 @@ func contentPartDeclared(part values.ContentPart) string {
 		return cssString(item.Text)
 	}
 
-	opened := "counter(" + item.Name
+	name := identDeclared(item.Name)
+	opened := "counter(" + name
 	if item.Kind == computed.ContentCounters {
-		opened = "counters(" + item.Name + ", " + cssString(item.Text)
+		opened = "counters(" + name + ", " + cssString(item.Text)
 	}
 	if item.Style == "" {
 		return opened + ")"
 	}
 
-	return opened + ", " + item.Style + ")"
+	return opened + ", " + identDeclared(item.Style) + ")"
+}
+
+// quotesDeclared are the marks of quotes, two for each depth.
+func quotesDeclared(quotes values.Quotes) string {
+	switch {
+	case quotes.None:
+		return kwNone
+	case len(quotes.Marks) == 0:
+		return kwAuto
+	}
+
+	written := make([]string, len(quotes.Marks))
+	for i, mark := range quotes.Marks {
+		written[i] = cssString(mark)
+	}
+
+	return strings.Join(written, " ")
 }
 
 // countersDeclared are the counters of a counter property, each with its number.
@@ -80,7 +97,7 @@ func countersDeclared(counters []values.Counter) string {
 		if number == "" {
 			return ""
 		}
-		written[i] = counter.Name + " " + number
+		written[i] = identDeclared(counter.Name) + " " + number
 	}
 
 	return strings.Join(written, " ")
