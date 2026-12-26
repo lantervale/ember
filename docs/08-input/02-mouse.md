@@ -15,7 +15,7 @@ The world under the pointer depends on the camera. `ScreenToWorld` turns window 
 `PointerInside()` is false once the pointer has left the window, and `Mouse()` stays at its last place. The UI then holds the pointer over nothing.
 
 - While a button is held, `Mouse()` goes on following the pointer outside, so a drag does not stop at the edge.
-- On macOS, the pointer is only ever in the active window. Behind another app, a window still scrolls under the wheel but lights nothing up.
+- On macOS, the pointer is only ever in the active window. Behind another app, a window still scrolls under the wheel, where the wheel is, but lights nothing up and fires no hover event, and a focused number field there does not step its value.
 
 ## Buttons and the wheel
 
