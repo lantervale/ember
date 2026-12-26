@@ -7,6 +7,8 @@ import (
 
 // TextDecorationColor is the colour of the lines TextDecorationLine draws, the text's
 // own unless it is given.
+//
+//go:noinline
 func TextDecorationColor[V ColorValue](value V) Declaration {
 	return declare[AnyColor]("text-decoration-color", value)
 }
@@ -30,6 +32,8 @@ type TextDecorationStyleValue interface {
 }
 
 // TextDecorationStyle is how the lines TextDecorationLine draws are drawn.
+//
+//go:noinline
 func TextDecorationStyle[V TextDecorationStyleValue](value V) Declaration {
 	return declare[TextDecorationStyleKind]("text-decoration-style", value)
 }
@@ -50,6 +54,8 @@ type TextDecorationThicknessValue interface {
 
 // TextDecorationThickness is how thick the lines TextDecorationLine draws are. A
 // percentage is of the size of the font.
+//
+//go:noinline
 func TextDecorationThickness[V TextDecorationThicknessValue](value V) Declaration {
 	return declareFrom("text-decoration-thickness", value, thicknessOf)
 }
@@ -61,6 +67,8 @@ func thicknessOf(size Size) values.Thickness {
 // TextUnderlineOffset is how far under a text its underline is, from where Auto has
 // it, and above that below 0. A percentage is of the size of the font. What the element
 // holds inherits it.
+//
+//go:noinline
 func TextUnderlineOffset[V SizeValue](value V) Declaration {
 	return declare[Size]("text-underline-offset", value)
 }

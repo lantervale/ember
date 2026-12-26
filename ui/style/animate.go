@@ -11,6 +11,8 @@ type KeyframeSet = rules.KeyframeSet
 
 // Keyframes is the set of frames named name, for an AnimationPart to run and a sheet to
 // hold (Stylesheet.WithKeyframes).
+//
+//go:noinline
 func Keyframes(name string, frames ...Keyframe) KeyframeSet {
 	return rules.NewKeyframeSet(name, frames)
 }
@@ -41,6 +43,8 @@ type AnimationPart struct {
 
 // Animation runs each part from when a rule first gives it to an element, in place of
 // the animations of the rules it wins over. With no part it runs nothing.
+//
+//go:noinline
 func Animation(parts ...AnimationPart) Group {
 	if len(parts) == 0 {
 		parts = []AnimationPart{{}}

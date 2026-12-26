@@ -14,6 +14,8 @@ var (
 )
 
 // In is the line with its colours mixed in space.
+//
+//go:noinline
 func (l GradientLine) In(space MixSpace) GradientLine {
 	l.method = mixIn(space, nil)
 
@@ -22,6 +24,8 @@ func (l GradientLine) In(space MixSpace) GradientLine {
 
 // InHue is the line with its colours mixed in the polar space, round the hue
 // circle by hue.
+//
+//go:noinline
 func (l GradientLine) InHue(space MixSpace, hue HueWay) GradientLine {
 	l.method = mixIn(space, &hue)
 

@@ -85,6 +85,8 @@ var (
 // either order: PositionArea(AreaBottom, AreaSpanRight). Both words count the same way
 // (AreaBlockStart goes with AreaInlineEnd, not with AreaRight), and AreaCenter and
 // AreaSpanAll go with any.
+//
+//go:noinline
 func PositionArea(a, b AreaWord) Declaration {
 	area := values.Area{
 		Count: 2,

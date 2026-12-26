@@ -22,6 +22,8 @@ type ColumnCountValue interface {
 
 // ColumnCount is how many columns the text of an element is laid out in, as many at
 // most where it has a ColumnWidth too.
+//
+//go:noinline
 func ColumnCount[V ColumnCountValue](value V) Declaration {
 	number, isNumber := any(value).(int)
 	if !isNumber {
@@ -36,12 +38,16 @@ func ColumnCount[V ColumnCountValue](value V) Declaration {
 // ColumnWidth is the least width of the columns the text of an element is laid out in,
 // as many as its box holds. It is a length of 0 or more, never a percentage, or Auto to
 // leave it to ColumnCount.
+//
+//go:noinline
 func ColumnWidth[V SizeValue](value V) Declaration {
 	return declare[Size]("column-width", value)
 }
 
 // ColumnRuleWidth is the thickness of the line between two columns, which is only drawn
 // with a style (ColumnRuleStyle). It is a length of 0 or more, never a percentage.
+//
+//go:noinline
 func ColumnRuleWidth[V BorderWidthValue](value V) Declaration {
 	if word, isWord := any(value).(BorderWidthWord); isWord {
 		return declare[values.RuleList[values.Width]](computed.PropColumnRuleWidth, everyRule(word))
@@ -56,6 +62,8 @@ func ruleWidthOf(size Size) values.RuleList[values.Width] {
 
 // ColumnRuleStyle is how the line between two columns is drawn. BorderHidden draws
 // nothing, as BorderNone.
+//
+//go:noinline
 func ColumnRuleStyle[V BorderStyleValue](value V) Declaration {
 	return declareFrom("column-rule-style", value, ruleStyleOf)
 }
@@ -66,6 +74,8 @@ func ruleStyleOf(kind BorderStyleKind) computed.BorderStyle {
 
 // ColumnRuleColor is the colour of the line between two columns, CurrentColor unless
 // given.
+//
+//go:noinline
 func ColumnRuleColor[V ColorValue](value V) Declaration {
 	return declareFrom(computed.PropColumnRuleColor, value, everyRule[AnyColor])
 }
@@ -102,6 +112,8 @@ type BreakInsideValue interface {
 }
 
 // BreakInside is whether an element may be cut between two columns.
+//
+//go:noinline
 func BreakInside[V BreakInsideValue](value V) Declaration {
 	return declareFrom("break-inside", value, breakAvoided)
 }

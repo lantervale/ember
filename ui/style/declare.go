@@ -6,6 +6,8 @@ import "github.com/lantervale/ember/internal/rules"
 // *Late[Specified], as the interface of its kind of value (SizeValue) holds its
 // caller to. A late value may settle to Inherit on an element, so it counts as
 // one that does.
+//
+//go:noinline
 func declare[Specified any](name string, value any) Declaration {
 	parts := rules.Parts{Name: name}
 	switch v := value.(type) {
@@ -26,6 +28,8 @@ func declare[Specified any](name string, value any) Declaration {
 
 // declareFrom is declare for a property whose specified value is made of the
 // Given a caller writes: of the one given, or of the one a late value settles to.
+//
+//go:noinline
 func declareFrom[Given, Specified any](
 	name string,
 	value any,

@@ -10,12 +10,16 @@ import (
 type SliceSide = computed.ImageSlice
 
 // SlicePixels is a cut that many of the picture's pixels in from its side, from 0.
+//
+//go:noinline
 func SlicePixels(pixels float64) SliceSide {
 	return SliceSide{V: float32(pixels)}
 }
 
 // SlicePercent is a cut a percentage of the picture's size in from its side, from
 // 0: of its width for the left and right, of its height for the top and bottom.
+//
+//go:noinline
 func SlicePercent(percent float64) SliceSide {
 	return SliceSide{V: float32(percent), Pct: true}
 }
@@ -25,6 +29,8 @@ func SlicePercent(percent float64) SliceSide {
 type BorderImageSliceKind = values.ImageSlice
 
 // SliceSides is a cut from each side, the middle piece left out.
+//
+//go:noinline
 func SliceSides(top, right, bottom, left SliceSide) BorderImageSliceKind {
 	return BorderImageSliceKind{
 		Sides: computed.Sides[SliceSide]{
@@ -38,6 +44,8 @@ func SliceSides(top, right, bottom, left SliceSide) BorderImageSliceKind {
 
 // SliceFill is a slice with its middle piece drawn too, over the element's
 // background: one side's cut for the four, or a cut from each (SliceSides).
+//
+//go:noinline
 func SliceFill[S SliceSide | BorderImageSliceKind](slice S) BorderImageSliceKind {
 	filled := sliceOf(slice)
 	filled.Fill = true
@@ -66,6 +74,8 @@ type BorderImageSliceValue interface {
 
 // BorderImageSlice is how the picture of an element's border (BorderImageSource)
 // is cut into its corners, its edges and its middle.
+//
+//go:noinline
 func BorderImageSlice[V BorderImageSliceValue](value V) Declaration {
 	const name = "border-image-slice"
 
@@ -82,6 +92,8 @@ func BorderImageSlice[V BorderImageSliceValue](value V) Declaration {
 type BorderImageWidthSide = values.ImageWidth
 
 // BorderImageWidthTimes is times the width of the border on that side, from 0.
+//
+//go:noinline
 func BorderImageWidthTimes(times float64) BorderImageWidthSide {
 	return BorderImageWidthSide{Times: true, Value: float32(times)}
 }
@@ -89,6 +101,8 @@ func BorderImageWidthTimes(times float64) BorderImageWidthSide {
 // BorderImageWidthOf is a length, or a percentage of the border box's width for
 // the left and right and of its height for the top and bottom, from 0; Auto for
 // the size of the piece cut on that side.
+//
+//go:noinline
 func BorderImageWidthOf(size Size) BorderImageWidthSide {
 	switch percent, isPercent := size.Percent(); {
 	case size.Kind() == computed.Auto && size.Sized() == nil:
@@ -109,6 +123,8 @@ type BorderImageWidthValue interface {
 
 // BorderImageWidth is how thick the picture of an element's border is drawn on each
 // side, whatever the border's own width.
+//
+//go:noinline
 func BorderImageWidth[V BorderImageWidthValue](value V) Declaration {
 	const name = "border-image-width"
 
@@ -146,6 +162,8 @@ type BorderImageRepeatValue interface {
 // BorderImageRepeat is how the pieces of an element's border picture fill its
 // edges: the top and bottom ones and the middle across, the left and right ones and
 // the middle down.
+//
+//go:noinline
 func BorderImageRepeat[V BorderImageRepeatValue](value V) Declaration {
 	const name = "border-image-repeat"
 

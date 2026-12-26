@@ -11,6 +11,8 @@ import (
 type Angle = values.Dim
 
 // Deg is an angle in degrees, 360 to a turn.
+//
+//go:noinline
 func Deg(degrees float64) Angle {
 	return values.Degrees(degrees)
 }
@@ -20,12 +22,16 @@ type ColorStop = values.Stop
 
 // Stop is a colour of a gradient with no place of its own: the first stands at the
 // start, the last at the end, the others evenly between those beside them.
+//
+//go:noinline
 func Stop(colour AnyColor) ColorStop {
 	return ColorStop{Colour: colour}
 }
 
 // StopAt is a colour of a gradient and how far along its line it stands. Two stops at
 // one place make a sharp edge.
+//
+//go:noinline
 func StopAt(colour AnyColor, at Size) ColorStop {
 	return ColorStop{
 		Colour: colour,
@@ -36,6 +42,8 @@ func StopAt(colour AnyColor, at Size) ColorStop {
 
 // Hint is a transition hint between two colour stops: where it stands along the
 // line, their blend is halfway, nearer the first before it and the second after.
+//
+//go:noinline
 func Hint(at Size) ColorStop {
 	return ColorStop{
 		At:     at,
@@ -62,6 +70,8 @@ type GradientLine struct {
 var ToBottom = GradientLine{}
 
 // Along goes at an angle from straight up, clockwise: Deg(90) is to the right.
+//
+//go:noinline
 func Along(angle Angle) GradientLine {
 	return GradientLine{
 		angle:  angle,
@@ -71,6 +81,8 @@ func Along(angle Angle) GradientLine {
 
 // LinearGradient is a picture that goes from colour to colour along line. It takes
 // two stops or more.
+//
+//go:noinline
 func LinearGradient(line GradientLine, stops ...ColorStop) Image {
 	gradient := values.Gradient{
 		Kind:      computed.LinearGradient,
@@ -108,6 +120,8 @@ var Ellipse = RadialShape{}
 
 // RadialGradient is a picture that goes from colour to colour from its centre out. It
 // takes two stops or more.
+//
+//go:noinline
 func RadialGradient(shape RadialShape, stops ...ColorStop) Image {
 	return gradientImage(values.Gradient{
 		Kind:   computed.RadialGradient,

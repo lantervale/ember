@@ -24,12 +24,16 @@ type AppRegionValue interface {
 
 // AppRegion is what a press on an element does to a window that draws its own title
 // bar. What the element holds inherits it.
+//
+//go:noinline
 func AppRegion[V AppRegionValue](value V) Declaration {
 	return declare[AppRegionKind]("app-region", value)
 }
 
 // ScrollbarColor is the colours of an element's scroll bars, its thumb's and its
 // track's, which what the element holds inherits.
+//
+//go:noinline
 func ScrollbarColor(thumb, track AnyColor) Declaration {
 	colours := values.ScrollbarColour{
 		Coloured: true,

@@ -15,10 +15,13 @@ type FontFamilyValue interface {
 
 // FontFamily is the family of an element's text, which what it holds inherits. The
 // generic families go by their CSS names: "monospace", "sans-serif", "system-ui".
+//
+//go:noinline
 func FontFamily[V FontFamilyValue](value V) Declaration {
 	return declareFamilies(value)
 }
 
+//go:noinline
 func declareFamilies(value any) Declaration {
 	if one, alone := value.(string); alone {
 		value = []string{one}
@@ -38,6 +41,8 @@ type FontValue interface {
 // that keyword, as CSS's font does. It gives font-size-adjust and
 // font-variation-settings the keyword too, as Chrome's font does, though ember's
 // font in a text leaves them.
+//
+//go:noinline
 func Font[V FontValue](value V) Group {
 	longhands := append(slices.Clone(properties.Longhands("font")), fontAlsoSets...)
 	group := make(Group, len(longhands))

@@ -86,12 +86,16 @@ func system(name string) AnyColor {
 }
 
 // RGB is an opaque colour by its red, green and blue in sRGB, each 0 to 255.
+//
+//go:noinline
 func RGB(red, green, blue uint8) AnyColor {
 	return RGBA(red, green, blue, 1)
 }
 
 // RGBA is RGB with its alpha, from 0, clear, to 1, opaque; beyond either it is
 // held to it, and an alpha that is no number is 0.
+//
+//go:noinline
 func RGBA(red, green, blue uint8, alpha float64) AnyColor {
 	if math.IsNaN(alpha) {
 		alpha = 0
@@ -107,6 +111,8 @@ func RGBA(red, green, blue uint8, alpha float64) AnyColor {
 
 // Hex is a colour in "#rgb", "#rgba", "#rrggbb" or "#rrggbbaa", for constants in
 // code: it panics on a string that is no hex colour.
+//
+//go:noinline
 func Hex(text string) AnyColor {
 	digits, marked := strings.CutPrefix(text, "#")
 	if !marked {
@@ -123,6 +129,8 @@ func Hex(text string) AnyColor {
 // ParseColor is the colour text names, for text that comes from data: a hex colour as
 // Hex takes it, a colour name of CSS such as "tomato", "transparent" or "currentcolor",
 // in either case. It reads no function, such as rgb(), and no space around the colour.
+//
+//go:noinline
 func ParseColor(text string) (AnyColor, error) {
 	if digits, marked := strings.CutPrefix(text, "#"); marked {
 		return parseHex(digits)
@@ -176,23 +184,31 @@ type ColorValue interface {
 }
 
 // Color is the colour of an element's text, which what it holds inherits.
+//
+//go:noinline
 func Color[V ColorValue](value V) Declaration {
 	return declare[AnyColor]("color", value)
 }
 
 // BackgroundColor is the colour behind an element, under its background images.
+//
+//go:noinline
 func BackgroundColor[V ColorValue](value V) Declaration {
 	return declare[AnyColor]("background-color", value)
 }
 
 // AccentColor is the colour a control marks its state with: a check, the part done
 // of a slider or of a progress bar. Initial leaves it to the control.
+//
+//go:noinline
 func AccentColor[V ColorValue](value V) Declaration {
 	return declare[AnyColor]("accent-color", value)
 }
 
 // CaretColor is the colour of the bar that marks where a text is typed. Initial
 // leaves it to the text's colour.
+//
+//go:noinline
 func CaretColor[V ColorValue](value V) Declaration {
 	return declare[AnyColor]("caret-color", value)
 }
@@ -219,6 +235,8 @@ type ColorSchemeValue interface {
 
 // ColorScheme is which schemes an element's own parts, such as its scrollbars and
 // its controls, can be drawn in: the one the Document prefers where it has both.
+//
+//go:noinline
 func ColorScheme[V ColorSchemeValue](value V) Declaration {
 	return declare[ColorSchemeSet]("color-scheme", value)
 }

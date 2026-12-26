@@ -24,15 +24,20 @@ type ShadowsValue interface {
 }
 
 // BoxShadow is the shadows of an element's box.
+//
+//go:noinline
 func BoxShadow[V ShadowsValue](value V) Declaration {
 	return declareShadows("box-shadow", value)
 }
 
 // TextShadow is the shadows of an element's text, which what it holds inherits.
+//
+//go:noinline
 func TextShadow[V ShadowsValue](value V) Declaration {
 	return declareShadows("text-shadow", value)
 }
 
+//go:noinline
 func declareShadows(name string, value any) Declaration {
 	if one, alone := value.(Shadow); alone {
 		value = []Shadow{one}

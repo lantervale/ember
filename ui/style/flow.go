@@ -24,6 +24,8 @@ type FloatValue interface {
 }
 
 // Float takes an element out of the lines to a side, the text beside it.
+//
+//go:noinline
 func Float[V FloatValue](value V) Declaration {
 	return declare[FloatSide]("float", value)
 }
@@ -48,6 +50,8 @@ type ClearValue interface {
 }
 
 // Clear puts an element below the floats before it.
+//
+//go:noinline
 func Clear[V ClearValue](value V) Declaration {
 	return declare[ClearSide]("clear", value)
 }
@@ -72,6 +76,8 @@ var (
 
 // RaisedBy is the place shift above the baseline, a percentage one of the height of
 // the line.
+//
+//go:noinline
 func RaisedBy(shift Size) VerticalPlace {
 	return VerticalPlace{
 		Align: computed.AlignLength,
@@ -86,6 +92,8 @@ type VerticalValue interface {
 }
 
 // VerticalAlign is where a box stands on its line, or a cell's content in the cell.
+//
+//go:noinline
 func VerticalAlign[V VerticalValue](value V) Declaration {
 	return declare[VerticalPlace]("vertical-align", value)
 }

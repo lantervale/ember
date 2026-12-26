@@ -18,6 +18,8 @@ type CaptionSideValue interface {
 }
 
 // CaptionSide is whether a table's caption stands above it or below.
+//
+//go:noinline
 func CaptionSide[V CaptionSideValue](value V) Declaration {
 	return declare[CaptionPlace]("caption-side", value)
 }

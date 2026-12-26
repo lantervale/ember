@@ -22,6 +22,8 @@ type Ruleset = rules.Rule
 // Rule gives the elements subject designates the settings. Of two settings of
 // one property, the later wins. A property a pseudo-element does not take is
 // dropped, with a warning, by the sheet the rule is given to.
+//
+//go:noinline
 func Rule(subject selector.Subject, settings ...Setting) Ruleset {
 	var declarations []Declaration
 	for _, s := range settings {

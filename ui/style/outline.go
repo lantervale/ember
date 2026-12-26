@@ -28,27 +28,37 @@ type OutlineStyleValue interface {
 
 // OutlineWidth is the thickness of the line drawn round an element, which takes no
 // room; it is only drawn with a style (OutlineStyle).
+//
+//go:noinline
 func OutlineWidth[V BorderWidthValue](value V) Declaration {
 	return declareFrom("outline-width", value, borderWidthOf)
 }
 
 // OutlineStyle is how an element's outline is drawn.
+//
+//go:noinline
 func OutlineStyle[V OutlineStyleValue](value V) Declaration {
 	return declare[OutlineStyleKind]("outline-style", value)
 }
 
 // OutlineColor is the colour of an element's outline.
+//
+//go:noinline
 func OutlineColor[V ColorValue](value V) Declaration {
 	return declare[AnyColor]("outline-color", value)
 }
 
 // OutlineOffset is the room between an element's border and its outline, a length;
 // below 0 the outline is drawn inside.
+//
+//go:noinline
 func OutlineOffset[V SizeValue](value V) Declaration {
 	return declare[Size]("outline-offset", value)
 }
 
 // Outline is the line drawn round an element, in one call.
+//
+//go:noinline
 func Outline[W BorderWidthValue, S OutlineStyleValue, C ColorValue](width W, kind S, colour C) Group {
 	return Group{
 		OutlineColor(colour),

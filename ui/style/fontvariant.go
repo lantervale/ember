@@ -38,6 +38,8 @@ type FontVariantCapsValue interface {
 
 // FontVariantCaps is which capitals an element's text is drawn in, which what it
 // holds inherits. A font without the forms has them made from its capitals.
+//
+//go:noinline
 func FontVariantCaps[V FontVariantCapsValue](value V) Declaration {
 	return declare[FontVariantCapsKind](computed.PropCaps, value)
 }
@@ -72,6 +74,8 @@ type FontVariantLigaturesValue interface {
 
 // FontVariantLigatures is which letters of an element's text are joined into one
 // form, which what it holds inherits.
+//
+//go:noinline
 func FontVariantLigatures[V FontVariantLigaturesValue](value V) Declaration {
 	return declareWords[FontVariantLigaturesKind](computed.PropLigatures, value)
 }
@@ -111,6 +115,8 @@ type FontVariantNumericValue interface {
 
 // FontVariantNumeric is the forms of the figures of an element's text, which what
 // it holds inherits.
+//
+//go:noinline
 func FontVariantNumeric[V FontVariantNumericValue](value V) Declaration {
 	return declareWords[FontVariantNumericKind](computed.PropNumeric, value)
 }
@@ -149,6 +155,8 @@ type FontVariantEastAsianValue interface {
 
 // FontVariantEastAsian is the forms of the Chinese, Japanese and Korean characters
 // of an element's text, which what it holds inherits.
+//
+//go:noinline
 func FontVariantEastAsian[V FontVariantEastAsianValue](value V) Declaration {
 	return declareWords[FontVariantEastAsianKind](computed.PropEastAsian, value)
 }
@@ -172,6 +180,8 @@ type FontVariantAlternatesValue interface {
 
 // FontVariantAlternates is whether an element's text is drawn in the font's other
 // forms, which what it holds inherits.
+//
+//go:noinline
 func FontVariantAlternates[V FontVariantAlternatesValue](value V) Declaration {
 	return declareWord[FontVariantAlternatesKind](computed.PropAlternates, value)
 }
@@ -199,6 +209,8 @@ type FontVariantPositionValue interface {
 
 // FontVariantPosition is whether an element's text is drawn in the font's forms
 // below or above the line, which what it holds inherits.
+//
+//go:noinline
 func FontVariantPosition[V FontVariantPositionValue](value V) Declaration {
 	return declareWord[FontVariantPositionKind](computed.PropPosition, value)
 }
@@ -222,6 +234,8 @@ type FontVariantValue interface {
 
 // FontVariant is the forms of an element's text, all its longhands in one call, in
 // the order a text writes them back.
+//
+//go:noinline
 func FontVariant[V FontVariantValue](value V) Group {
 	return Group{
 		declareFrom(computed.PropLigatures, value, func(v FontVariantKind) string {
@@ -245,6 +259,8 @@ func FontVariant[V FontVariantValue](value V) Group {
 
 // declareWords gives name, a longhand of font-variant kept as its words, one word
 // or several.
+//
+//go:noinline
 func declareWords[Word ~string](name string, value any) Declaration {
 	if word, single := value.(Word); single {
 		value = []Word{word}
@@ -254,6 +270,8 @@ func declareWords[Word ~string](name string, value any) Declaration {
 }
 
 // declareWord gives name, a longhand of font-variant kept as its word, one word.
+//
+//go:noinline
 func declareWord[Word ~string](name string, value any) Declaration {
 	return declareFrom(name, value, func(word Word) string { return variantWords(name, []Word{word}) })
 }

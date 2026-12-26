@@ -13,24 +13,32 @@ type NumberValue interface {
 
 // FlexGrow is the share an element takes of the room left in its flex container,
 // beside the shares of the others; 0, what it has by itself, takes none.
+//
+//go:noinline
 func FlexGrow[V NumberValue](share V) Declaration {
 	return declareNumber("flex-grow", share)
 }
 
 // FlexShrink is the share an element gives back when its flex container is too
 // small; 0 keeps its size, and it has 1 by itself.
+//
+//go:noinline
 func FlexShrink[V NumberValue](share V) Declaration {
 	return declareNumber("flex-shrink", share)
 }
 
 // FlexBasis is the size an element has along its flex container before it grows or
 // shrinks, Auto its width or its height.
+//
+//go:noinline
 func FlexBasis[V SizeValue](size V) Declaration {
 	return declare[Size]("flex-basis", size)
 }
 
 // Flex is how an element shares the room of its flex container. Flex(1, 1, Px(0))
 // shares it whatever the contents are, Flex(0, 0, Auto) keeps the element's size.
+//
+//go:noinline
 func Flex[G, S NumberValue, B SizeValue](grow G, shrink S, basis B) Group {
 	return Group{
 		FlexGrow(grow),
@@ -39,6 +47,7 @@ func Flex[G, S NumberValue, B SizeValue](grow G, shrink S, basis B) Group {
 	}
 }
 
+//go:noinline
 func declareNumber(name string, value any) Declaration {
 	switch number := value.(type) {
 	case int:
@@ -61,6 +70,8 @@ type OrderValue interface {
 
 // Order is where an item of a flex container or a grid is laid out among the others,
 // the lowest first, 0 where it is not given.
+//
+//go:noinline
 func Order[V OrderValue](value V) Declaration {
 	number, isNumber := any(value).(int)
 	if !isNumber {

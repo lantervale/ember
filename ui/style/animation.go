@@ -25,6 +25,8 @@ const (
 
 // Bezier is the easing of the cubic Bézier curve whose control points are
 // (x1, y1) and (x2, y2), as cubic-bezier() writes it.
+//
+//go:noinline
 func Bezier(x1, y1, x2, y2 float64) Easing {
 	return Easing{Kind: CubicBezier, Curve: [4]float64{x1, y1, x2, y2}}
 }
@@ -43,6 +45,8 @@ const (
 
 // Steps is the easing of count equal steps, jumping at jump, as steps()
 // writes it.
+//
+//go:noinline
 func Steps(count int, jump StepJump) Easing {
 	return Easing{Kind: Stepped, Steps: count, Jump: jump}
 }
@@ -88,6 +92,8 @@ const (
 type Keyframe = rules.ProgramKeyframe
 
 // Frame is the keyframe of declarations at the offset, from 0 to 1.
+//
+//go:noinline
 func Frame(offset float32, declarations ...Declaration) Keyframe {
 	return Keyframe{Offset: offset, Declarations: declarations}
 }

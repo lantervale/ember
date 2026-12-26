@@ -12,11 +12,15 @@ type Translation = values.Translation
 var TranslateNone = Translation{None: true}
 
 // TranslateBy is x to the right and y down.
+//
+//go:noinline
 func TranslateBy(x, y Size) Translation {
 	return Translation{Lengths: []Size{x, y}}
 }
 
 // TranslateBy3D is TranslateBy, and z towards the viewer, a length and no percentage.
+//
+//go:noinline
 func TranslateBy3D(x, y, z Size) Translation {
 	return Translation{Lengths: []Size{x, y, z}}
 }
@@ -29,6 +33,8 @@ type TranslateValue interface {
 
 // Translate moves an element before Rotate, Scale and Transform do anything, each in a
 // property of its own for a rule or a transition to change alone.
+//
+//go:noinline
 func Translate[V TranslateValue](value V) Declaration {
 	return declare[Translation]("translate", value)
 }
@@ -42,11 +48,15 @@ type Rotation = values.Rotation
 var RotateNone = Rotation{None: true}
 
 // RotateBy is a turn in the element's own plane.
+//
+//go:noinline
 func RotateBy(angle Angle) Rotation {
 	return RotateAbout(0, 0, 1, angle)
 }
 
 // RotateAbout is a turn round the axis that goes from the transform origin to x, y, z.
+//
+//go:noinline
 func RotateAbout(x, y, z float64, angle Angle) Rotation {
 	return Rotation{
 		Deg:  angle,
@@ -61,6 +71,8 @@ type RotateValue interface {
 }
 
 // Rotate turns an element, after Translate and before Scale and Transform.
+//
+//go:noinline
 func Rotate[V RotateValue](value V) Declaration {
 	return declare[Rotation]("rotate", value)
 }
@@ -75,11 +87,15 @@ type Scaling = values.Scaling
 var ScaleNone = Scaling{None: true}
 
 // ScaleBy is x times as wide and y times as high.
+//
+//go:noinline
 func ScaleBy(x, y float64) Scaling {
 	return Scaling{Nums: []Dim{values.Num(x), values.Num(y)}}
 }
 
 // ScaleBy3D is ScaleBy, and z times as deep.
+//
+//go:noinline
 func ScaleBy3D(x, y, z float64) Scaling {
 	return Scaling{Nums: []Dim{values.Num(x), values.Num(y), values.Num(z)}}
 }
@@ -92,6 +108,8 @@ type ScaleValue interface {
 
 // Scale makes an element larger or smaller, after Translate and Rotate and before
 // Transform.
+//
+//go:noinline
 func Scale[V ScaleValue](value V) Declaration {
 	return declare[Scaling]("scale", value)
 }

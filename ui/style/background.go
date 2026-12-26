@@ -21,6 +21,8 @@ type BackgroundValue interface {
 // Background is all that is drawn behind an element in one call: one picture,
 // and the initial value of the rest, so no colour. Background(NoImage) draws
 // nothing behind it at all.
+//
+//go:noinline
 func Background[V BackgroundValue](value V) Group {
 	picture, isPicture := any(value).(Image)
 	group := make(Group, 0, len(backgroundLonghands))

@@ -22,6 +22,8 @@ type BoxSizingValue interface {
 }
 
 // BoxSizing is which box of an element its Width and Height size.
+//
+//go:noinline
 func BoxSizing[V BoxSizingValue](value V) Declaration {
 	return declare[BoxSizingKind]("box-sizing", value)
 }
@@ -51,16 +53,22 @@ type OverflowValue interface {
 }
 
 // OverflowX is what becomes of the content too wide for an element.
+//
+//go:noinline
 func OverflowX[V OverflowValue](value V) Declaration {
 	return declare[OverflowKind]("overflow-x", value)
 }
 
 // OverflowY is OverflowX down the page.
+//
+//go:noinline
 func OverflowY[V OverflowValue](value V) Declaration {
 	return declare[OverflowKind]("overflow-y", value)
 }
 
 // Overflow is OverflowX and OverflowY in one call.
+//
+//go:noinline
 func Overflow[V OverflowValue](both V) Group {
 	return Group{
 		OverflowX(both),
@@ -88,6 +96,8 @@ type ScrollbarValue interface {
 }
 
 // ScrollbarWidth is how wide an element's scrollbars are, both of them.
+//
+//go:noinline
 func ScrollbarWidth[V ScrollbarValue](value V) Declaration {
 	return declare[ScrollbarKind]("scrollbar-width", value)
 }
@@ -114,6 +124,8 @@ type VisibilityValue interface {
 }
 
 // Visibility is whether an element is drawn, which what it holds inherits.
+//
+//go:noinline
 func Visibility[V VisibilityValue](value V) Declaration {
 	return declare[VisibilityKind]("visibility", value)
 }
@@ -135,6 +147,8 @@ type ZIndexValue interface {
 
 // ZIndex is where a positioned element is drawn among the others of its stack, the
 // highest on top.
+//
+//go:noinline
 func ZIndex[V ZIndexValue](value V) Declaration {
 	const name = "z-index"
 
@@ -154,6 +168,8 @@ func wholeNumber(number int) values.Whole {
 }
 
 // Opacity is how opaque an element and all it holds are, from 0, not seen, to 1.
+//
+//go:noinline
 func Opacity[V NumberValue](value V) Declaration {
 	return declareNumber("opacity", value)
 }
@@ -182,6 +198,8 @@ type PointerEventsValue interface {
 // PointerEvents is whether the pointer finds an element, which what it holds
 // inherits: a child given PointerEventsAuto is found inside a parent the pointer
 // passes through.
+//
+//go:noinline
 func PointerEvents[V PointerEventsValue](value V) Declaration {
 	return declareFrom("pointer-events", value, pointerNone)
 }

@@ -17,6 +17,8 @@ type TransitionPart struct {
 
 // Transition moves each part's property when its value changes, in place of the
 // transitions of the rules it wins over. With no part it moves nothing.
+//
+//go:noinline
 func Transition(parts ...TransitionPart) Group {
 	if len(parts) == 0 {
 		parts = []TransitionPart{{Property: computed.WordNone}}

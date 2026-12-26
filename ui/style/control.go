@@ -38,6 +38,8 @@ type AppearanceValue interface {
 }
 
 // Appearance is whose look a control has.
+//
+//go:noinline
 func Appearance[V AppearanceValue](value V) Declaration {
 	return declare[AppearanceKind]("appearance", value)
 }
@@ -64,6 +66,8 @@ type ResizeValue interface {
 
 // Resize is whether a person may drag the size of an element, one whose Overflow is
 // not OverflowVisible.
+//
+//go:noinline
 func Resize[V ResizeValue](value V) Declaration {
 	return declare[ResizeKind]("resize", value)
 }

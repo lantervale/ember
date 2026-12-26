@@ -25,6 +25,8 @@ type Variable[T VariableValue] struct {
 // Custom declares the variable name, "--" left out, whose value is first where
 // nothing sets it. It is for variables of a package: it panics on a name no sheet can
 // write, and on a first value in Em or Rem, which has no element to be measured on.
+//
+//go:noinline
 func Custom[T VariableValue](name string, first T) *Variable[T] {
 	if !variableName(name) {
 		panic("style: " + name + " is no name of a variable: it is a word, without its --")
@@ -43,6 +45,8 @@ func Custom[T VariableValue](name string, first T) *Variable[T] {
 
 // Var is the value of v on the element that reads it: the one set nearest above it, or
 // on itself. An Em in it was measured on the element that set it.
+//
+//go:noinline
 func Var[T VariableValue](v *Variable[T]) *Late[T] { return v.read }
 
 // VarInto is a value made of v's: a shadow in its colour, a column as wide as it.
@@ -53,12 +57,16 @@ func Var[T VariableValue](v *Variable[T]) *Late[T] { return v.read }
 // also given a stand-in, whose value is written var(--accent-color) in a page or a
 // report. Each call makes a new value, so keep the Declaration that is given to
 // ui.SetStyled every frame.
+//
+//go:noinline
 func VarInto[T VariableValue, Specified any](v *Variable[T], made func(value T) Specified) *Late[Specified] {
 	return Into(v.read, made)
 }
 
 // Into is VarInto for a function that is given a late value, such as Var(Accent), and
 // not the variable: what takes a colour or a late one makes its value of either.
+//
+//go:noinline
 func Into[Given VariableValue, Specified any](
 	late *Late[Given],
 	made func(value Given) Specified,
@@ -130,6 +138,8 @@ func nameOf[T VariableValue](v *rules.Variable) T {
 }
 
 // Set gives v a value on the elements of its rule and everything below them.
+//
+//go:noinline
 func Set[T VariableValue](v *Variable[T], value T) Declaration {
 	return rules.NewDeclaration(rules.Parts{
 		Name:      v.of.Name(),

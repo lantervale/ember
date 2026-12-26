@@ -47,13 +47,21 @@ const (
 )
 
 // Any selects every element, * in CSS.
+//
+//go:noinline
 func Any() Selector { return selectors.Any() }
 
 // Tag selects the elements of the name, whatever its case.
+//
+//go:noinline
 func Tag(name string) Selector { return selectors.Tag(name) }
 
 // Class selects the elements with the class, .name in CSS.
+//
+//go:noinline
 func Class(name string) Selector { return selectors.Class(name) }
 
 // ID selects the element with the id, #name in CSS.
+//
+//go:noinline
 func ID(name string) Selector { return selectors.ID(name) }

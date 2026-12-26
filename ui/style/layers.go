@@ -35,6 +35,8 @@ var (
 )
 
 // RepeatXY is a layer's picture filling its area x along x and y along y.
+//
+//go:noinline
 func RepeatXY(x, y Tiling) BackgroundRepeatKind {
 	return BackgroundRepeatKind{X: x, Y: y}
 }
@@ -48,6 +50,8 @@ type BackgroundRepeatValue interface {
 
 // BackgroundRepeat is how the pictures of an element's background fill their
 // area, layer by layer.
+//
+//go:noinline
 func BackgroundRepeat[V BackgroundRepeatValue](value V) Declaration {
 	return declareLayered[BackgroundRepeatKind]("background-repeat", value)
 }
@@ -68,6 +72,8 @@ var (
 
 // SizeOf is a layer's picture at width by height, Auto for either the
 // picture's own size, or what keeps its proportions beside the other.
+//
+//go:noinline
 func SizeOf(width, height Size) LayerSize {
 	return LayerSize{Width: width, Height: height}
 }
@@ -80,12 +86,16 @@ type LayerSizeValue interface {
 
 // BackgroundSize is the size of the pictures of an element's background,
 // layer by layer.
+//
+//go:noinline
 func BackgroundSize[V LayerSizeValue](value V) Declaration {
 	return declareLayered[LayerSize]("background-size", value)
 }
 
 // Layered are the values of a layered property, one per layer, the first
 // layer on top, a copy the caller's own slice leaves alone.
+//
+//go:noinline
 func Layered[T BackgroundRepeatKind | LayerSize](layers ...T) []T {
 	return slices.Clone(layers)
 }
@@ -97,11 +107,15 @@ func Layered[T BackgroundRepeatKind | LayerSize](layers ...T) []T {
 type AxisPlace = values.AxisPosition
 
 // FromStart is a picture offset from the left or the top of its area.
+//
+//go:noinline
 func FromStart(offset Size) AxisPlace {
 	return AxisPlace{Offset: offset}
 }
 
 // FromEnd is a picture offset from the right or the bottom of its area.
+//
+//go:noinline
 func FromEnd(offset Size) AxisPlace {
 	return AxisPlace{Offset: offset, FromEnd: true}
 }
@@ -120,6 +134,8 @@ var (
 // in its area, x along the width and y along the height: the two longhands
 // background-position-x and background-position-y, as CSS's shorthand gives
 // them.
+//
+//go:noinline
 func BackgroundPosition(x, y AxisPlace) Group {
 	return Group{
 		declare[[]AxisPlace]("background-position-x", []AxisPlace{x}),
@@ -133,6 +149,8 @@ type LayerPlace struct {
 }
 
 // PlaceOf is a picture placed x along the width and y along the height of its area.
+//
+//go:noinline
 func PlaceOf(x, y AxisPlace) LayerPlace {
 	return LayerPlace{x: x, y: y}
 }
@@ -140,6 +158,8 @@ func PlaceOf(x, y AxisPlace) LayerPlace {
 // BackgroundPositions is BackgroundPosition with a place for each picture of the
 // background, the first on top; places fewer than the pictures start over. With none,
 // each stands at the top left.
+//
+//go:noinline
 func BackgroundPositions(places ...LayerPlace) Group {
 	if len(places) == 0 {
 		return BackgroundPosition(AtStart, AtStart)
@@ -160,6 +180,8 @@ func BackgroundPositions(places ...LayerPlace) Group {
 
 // ObjectPosition is where a replaced element's picture stands in its box, x
 // along the width and y along the height.
+//
+//go:noinline
 func ObjectPosition(x, y AxisPlace) Declaration {
 	position := values.Position{X: x.Offset, Y: y.Offset, Right: x.FromEnd, Bottom: y.FromEnd}
 
@@ -168,6 +190,8 @@ func ObjectPosition(x, y AxisPlace) Declaration {
 
 // declareLayered is a layered property's declaration: one value is its one
 // layer, and no layer at all is the one layer of the zero value.
+//
+//go:noinline
 func declareLayered[T BackgroundRepeatKind | LayerSize, V any](name string, value V) Declaration {
 	switch v := any(value).(type) {
 	case T:

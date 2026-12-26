@@ -9,6 +9,8 @@ import (
 type Track = values.Track
 
 // Fr is shares of the room the other tracks leave, split among those that ask.
+//
+//go:noinline
 func Fr(shares float64) Track {
 	flexible := values.NewSize(computed.Fixed, values.Flexes(shares))
 
@@ -20,6 +22,8 @@ func Fr(shares float64) Track {
 
 // TrackOf is a track of one size: a length, a percentage, Auto, MinContent or
 // MaxContent.
+//
+//go:noinline
 func TrackOf(size Size) Track {
 	return Track{
 		Min: size,
@@ -29,6 +33,8 @@ func TrackOf(size Size) Track {
 
 // MinMax is a track no smaller than smallest, that grows as largest does. Of a
 // largest that is itself a MinMax, its largest alone counts.
+//
+//go:noinline
 func MinMax(smallest Size, largest Track) Track {
 	return Track{
 		Min: smallest,
@@ -46,6 +52,8 @@ type TrackList = values.Template
 var NoTracks = TrackList{}
 
 // Tracks are tracks side by side, NoTracks for none.
+//
+//go:noinline
 func Tracks(tracks ...Track) TrackList {
 	if len(tracks) == 0 {
 		return NoTracks
@@ -63,6 +71,8 @@ func Tracks(tracks ...Track) TrackList {
 }
 
 // Repeat is tracks, count times over, from 1.
+//
+//go:noinline
 func Repeat(count int, tracks ...Track) TrackList {
 	// A count below 0 is one of the engine's marks, AutoFill's or AutoFit's.
 	times := max(count, 0)
@@ -82,11 +92,15 @@ func repeated(count int, tracks []Track) TrackList {
 
 // AutoFill is tracks as many times as the grid has room for. An Fr goes in a MinMax
 // whose smallest is a length or a percentage, for the grid to count them.
+//
+//go:noinline
 func AutoFill(tracks ...Track) TrackList {
 	return repeated(computed.AutoFill, tracks)
 }
 
 // AutoFit is AutoFill, the tracks with no item closed.
+//
+//go:noinline
 func AutoFit(tracks ...Track) TrackList {
 	return repeated(computed.AutoFit, tracks)
 }
@@ -98,11 +112,15 @@ type TrackListValue interface {
 }
 
 // GridTemplateColumns are the columns of a grid.
+//
+//go:noinline
 func GridTemplateColumns[V TrackListValue](value V) Declaration {
 	return declare[TrackList]("grid-template-columns", value)
 }
 
 // GridTemplateRows are the rows of a grid.
+//
+//go:noinline
 func GridTemplateRows[V TrackListValue](value V) Declaration {
 	return declare[TrackList]("grid-template-rows", value)
 }
@@ -114,6 +132,8 @@ type AutoTracksValue interface {
 }
 
 // GridAutoRows are the rows a grid makes for the items its template has no row for.
+//
+//go:noinline
 func GridAutoRows[V AutoTracksValue](value V) Declaration {
 	const name = "grid-auto-rows"
 
@@ -135,6 +155,8 @@ var AutoLine = GridLine{}
 
 // Line is a line of the grid by its number: 1 is the first, -1 the last of those the
 // template gives.
+//
+//go:noinline
 func Line(number int) GridLine {
 	return GridLine{
 		Numbered: true,
@@ -143,6 +165,8 @@ func Line(number int) GridLine {
 }
 
 // Span is as many tracks from the item's other end, from 1.
+//
+//go:noinline
 func Span(tracks int) GridLine {
 	return GridLine{
 		Span:     true,
@@ -158,16 +182,22 @@ type GridLineValue interface {
 }
 
 // GridColumnStart is the line an item starts at, across the grid.
+//
+//go:noinline
 func GridColumnStart[V GridLineValue](value V) Declaration {
 	return declare[GridLine]("grid-column-start", value)
 }
 
 // GridColumnEnd is the line an item ends at, across the grid.
+//
+//go:noinline
 func GridColumnEnd[V GridLineValue](value V) Declaration {
 	return declare[GridLine]("grid-column-end", value)
 }
 
 // GridColumn is GridColumnStart and GridColumnEnd in one call.
+//
+//go:noinline
 func GridColumn[S, E GridLineValue](start S, end E) Group {
 	return Group{
 		GridColumnStart(start),
@@ -176,16 +206,22 @@ func GridColumn[S, E GridLineValue](start S, end E) Group {
 }
 
 // GridRowStart is the line an item starts at, down the grid.
+//
+//go:noinline
 func GridRowStart[V GridLineValue](value V) Declaration {
 	return declare[GridLine]("grid-row-start", value)
 }
 
 // GridRowEnd is the line an item ends at, down the grid.
+//
+//go:noinline
 func GridRowEnd[V GridLineValue](value V) Declaration {
 	return declare[GridLine]("grid-row-end", value)
 }
 
 // GridRow is GridRowStart and GridRowEnd in one call.
+//
+//go:noinline
 func GridRow[S, E GridLineValue](start S, end E) Group {
 	return Group{
 		GridRowStart(start),

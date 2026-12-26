@@ -22,6 +22,8 @@ type WordBreakValue interface {
 
 // WordBreak is where the lines of a text may break inside its words, which what the
 // element holds inherits. OverflowWrap breaks only a word too long for its line.
+//
+//go:noinline
 func WordBreak[V WordBreakValue](value V) Declaration {
 	return declare[WordBreakKind]("word-break", value)
 }
@@ -45,6 +47,8 @@ type FontKerningValue interface {
 
 // FontKerning is whether the letters of a text are drawn as close as their font says of
 // each two, which what the element holds inherits.
+//
+//go:noinline
 func FontKerning[V FontKerningValue](value V) Declaration {
 	return declare[FontKerningKind](computed.PropKerning, value)
 }
@@ -66,6 +70,8 @@ type DirectionValue interface {
 
 // Direction is which way the text of an element is read, and which side its lines, its
 // columns and its flex rows start from. What it holds inherits it.
+//
+//go:noinline
 func Direction[V DirectionValue](value V) Declaration {
 	return declare[DirectionKind](computed.PropDirection, value)
 }
@@ -96,6 +102,8 @@ type UnicodeBidiValue interface {
 
 // UnicodeBidi is how the text of an element stands in the text round it, where one is
 // read from the left and the other from the right.
+//
+//go:noinline
 func UnicodeBidi[V UnicodeBidiValue](value V) Declaration {
 	return declare[UnicodeBidiKind]("unicode-bidi", value)
 }

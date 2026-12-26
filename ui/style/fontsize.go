@@ -40,6 +40,8 @@ type FontSizeValue interface {
 // FontSize is the size of an element's text, which what it holds inherits. Em and
 // Percent count from the parent's; it takes neither Auto nor the sizes of the
 // content.
+//
+//go:noinline
 func FontSize[V FontSizeValue](value V) Declaration {
 	return declareFrom("font-size", value, fontSizeOf)
 }

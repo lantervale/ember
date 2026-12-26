@@ -19,12 +19,16 @@ var NoImage = Image{}
 // Picture is a picture by its address, as a url() names one: as written,
 // joined to the sheet's address where the sheet has one, else as the
 // Document names its pictures.
+//
+//go:noinline
 func Picture(address string) Image {
 	return Image{Kind: values.ImageAddress, Address: address}
 }
 
 // Layers are the pictures of a layered property, the first on top, a copy
 // the caller's own slice leaves alone; none of them is NoImage alone.
+//
+//go:noinline
 func Layers(pictures ...Image) []Image {
 	return slices.Clone(pictures)
 }
@@ -46,27 +50,37 @@ type ImagesValue interface {
 
 // BackgroundImage is the pictures drawn behind an element's content, the
 // first on top.
+//
+//go:noinline
 func BackgroundImage[V ImagesValue](value V) Declaration {
 	return declareLayers("background-image", value)
 }
 
 // MaskImage is the pictures whose alpha masks an element.
+//
+//go:noinline
 func MaskImage[V ImagesValue](value V) Declaration {
 	return declareLayers("mask-image", value)
 }
 
 // BorderImageSource is the picture cut in nine for an element's border.
+//
+//go:noinline
 func BorderImageSource[V ImageValue](value V) Declaration {
 	return declare[Image]("border-image-source", value)
 }
 
 // MaskBorderSource is the picture cut in nine that masks an element's
 // border.
+//
+//go:noinline
 func MaskBorderSource[V ImageValue](value V) Declaration {
 	return declare[Image]("mask-border-source", value)
 }
 
 // ListStyleImage is the picture a list item's marker shows.
+//
+//go:noinline
 func ListStyleImage[V ImageValue](value V) Declaration {
 	return declare[Image]("list-style-image", value)
 }
@@ -92,6 +106,8 @@ type ImageRenderingValue interface {
 
 // ImageRendering is how the pictures of an element are scaled, its own and those
 // of its background and border, which what it holds inherits.
+//
+//go:noinline
 func ImageRendering[V ImageRenderingValue](value V) Declaration {
 	return declare[ImageRenderingKind]("image-rendering", value)
 }
@@ -99,6 +115,8 @@ func ImageRendering[V ImageRenderingValue](value V) Declaration {
 // declareLayers is a layered property's declaration: one picture is its
 // one layer, and no layer at all is the one layer of no picture, as none
 // is written.
+//
+//go:noinline
 func declareLayers[V ImagesValue](name string, value V) Declaration {
 	switch v := any(value).(type) {
 	case Image:

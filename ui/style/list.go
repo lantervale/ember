@@ -29,6 +29,8 @@ var (
 )
 
 // ListCounter is the item's number in the counter style of that name.
+//
+//go:noinline
 func ListCounter(name string) ListStyle {
 	return ListStyle{
 		Style: computed.ListCounter,
@@ -43,6 +45,8 @@ type ListStyleTypeValue interface {
 }
 
 // ListStyleType is the marker of a list item, which a list hands its items.
+//
+//go:noinline
 func ListStyleType[V ListStyleTypeValue](value V) Declaration {
 	return declare[ListStyle]("list-style-type", value)
 }
@@ -69,6 +73,8 @@ type ListStylePositionValue interface {
 
 // ListStylePosition is where the marker of a list item stands, which a list hands its
 // items.
+//
+//go:noinline
 func ListStylePosition[V ListStylePositionValue](value V) Declaration {
 	return declareFrom("list-style-position", value, markerInside)
 }

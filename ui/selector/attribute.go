@@ -14,6 +14,8 @@ import "github.com/lantervale/ember/internal/selectors"
 type Attribute = selectors.Attribute
 
 // Attr is the selector of the elements with the attribute name, [name] in CSS.
+//
+//go:noinline
 func Attr(name string) Attribute { return selectors.Attr(name) }
 
 // Comparison is how an attribute selector compares the value, as

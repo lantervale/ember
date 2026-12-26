@@ -74,6 +74,8 @@ type DisplayValue interface {
 }
 
 // Display is how an element is laid out.
+//
+//go:noinline
 func Display[V DisplayValue](value V) Declaration {
 	return declare[DisplayKind]("display", value)
 }
@@ -129,6 +131,8 @@ type CursorValue interface {
 }
 
 // Cursor is the pointer's shape over an element.
+//
+//go:noinline
 func Cursor[V CursorValue](value V) Declaration {
 	return declare[CursorShape]("cursor", value)
 }
@@ -156,6 +160,8 @@ type PositionValue interface {
 }
 
 // Position is what an element is placed from.
+//
+//go:noinline
 func Position[V PositionValue](value V) Declaration {
 	return declare[PositionKind]("position", value)
 }
@@ -180,6 +186,8 @@ type TextAlignValue interface {
 }
 
 // TextAlign is the side the lines of a block keep to.
+//
+//go:noinline
 func TextAlign[V TextAlignValue](value V) Declaration {
 	return declare[TextAlignment]("text-align", value)
 }
@@ -220,22 +228,30 @@ type AlignmentValue interface {
 
 // AlignItems is where the items of a flex or grid container stand across its
 // lines.
+//
+//go:noinline
 func AlignItems[V AlignmentValue](value V) Declaration {
 	return declare[Alignment]("align-items", value)
 }
 
 // JustifyContent is where the items of a flex or grid container stand along its
 // lines.
+//
+//go:noinline
 func JustifyContent[V AlignmentValue](value V) Declaration {
 	return declare[Alignment]("justify-content", value)
 }
 
 // AlignSelf is AlignItems for one item, over what its container says.
+//
+//go:noinline
 func AlignSelf[V AlignmentValue](value V) Declaration {
 	return declare[Alignment]("align-self", value)
 }
 
 // JustifySelf is where one item of a grid stands across its column.
+//
+//go:noinline
 func JustifySelf[V AlignmentValue](value V) Declaration {
 	return declare[Alignment]("justify-self", value)
 }
@@ -243,6 +259,8 @@ func JustifySelf[V AlignmentValue](value V) Declaration {
 // AlignContent is where the lines of a flex container that wraps, or the rows of a
 // grid, stand across it, and how they share the room left. It does not take
 // AlignAuto.
+//
+//go:noinline
 func AlignContent[V AlignmentValue](value V) Declaration {
 	return declare[Alignment]("align-content", value)
 }
@@ -266,6 +284,8 @@ type FlexDirectionValue interface {
 }
 
 // FlexDirection is the way the items of a flex container follow one another.
+//
+//go:noinline
 func FlexDirection[V FlexDirectionValue](value V) Declaration {
 	return declare[FlexDirectionKind]("flex-direction", value)
 }
@@ -296,6 +316,8 @@ type FlexWrapValue interface {
 
 // FlexWrap is whether the items of a flex container go on more lines when one is
 // too short, and in which order.
+//
+//go:noinline
 func FlexWrap[V FlexWrapValue](value V) Declaration {
 	return declare[FlexWrapKind]("flex-wrap", value)
 }
@@ -324,6 +346,8 @@ type ObjectFitValue interface {
 }
 
 // ObjectFit is how a picture fills its box.
+//
+//go:noinline
 func ObjectFit[V ObjectFitValue](value V) Declaration {
 	return declare[Fit]("object-fit", value)
 }

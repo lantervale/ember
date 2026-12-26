@@ -34,6 +34,8 @@ type WhiteSpaceValue interface {
 
 // WhiteSpace is which spaces and line breaks of a text are kept, and whether its
 // lines wrap.
+//
+//go:noinline
 func WhiteSpace[V WhiteSpaceValue](value V) Group {
 	return Group{
 		declareFrom("white-space-collapse", value, WhiteSpaceKind.Collapse),
@@ -63,6 +65,8 @@ var (
 )
 
 // Weight is a weight by its number, from 1, the thinnest, to 1000.
+//
+//go:noinline
 func Weight(number int) FontWeightKind {
 	return FontWeightKind{
 		Kind:   values.WeightNumber,
@@ -77,6 +81,8 @@ type FontWeightValue interface {
 }
 
 // FontWeight is how bold an element's text is, which what it holds inherits.
+//
+//go:noinline
 func FontWeight[V FontWeightValue](value V) Declaration {
 	return declare[FontWeightKind]("font-weight", value)
 }
@@ -102,6 +108,8 @@ type FontStyleValue interface {
 }
 
 // FontStyle is whether an element's text leans, which what it holds inherits.
+//
+//go:noinline
 func FontStyle[V FontStyleValue](value V) Declaration {
 	return declare[FontStyleKind]("font-style", value)
 }
@@ -126,6 +134,8 @@ var (
 )
 
 // FontStretchPercent is a width by its percentage of the normal one, from 0.
+//
+//go:noinline
 func FontStretchPercent(percent float64) FontStretchKind {
 	return FontStretchKind{
 		Kind:    values.StretchPercent,
@@ -141,6 +151,8 @@ type FontStretchValue interface {
 
 // FontStretch is how wide an element's letters are, the face of its family nearest
 // that width, which what it holds inherits.
+//
+//go:noinline
 func FontStretch[V FontStretchValue](value V) Declaration {
 	return declare[FontStretchKind]("font-stretch", value)
 }
@@ -167,6 +179,8 @@ type TextOverflowValue interface {
 
 // TextOverflow is how a line ends that its element cuts, one whose Overflow is not
 // OverflowVisible.
+//
+//go:noinline
 func TextOverflow[V TextOverflowValue](value V) Declaration {
 	return declareFrom("text-overflow", value, endsOnEllipsis)
 }
@@ -199,6 +213,8 @@ type OverflowWrapValue interface {
 }
 
 // OverflowWrap is whether a word too long for its line is cut.
+//
+//go:noinline
 func OverflowWrap[V OverflowWrapValue](value V) Declaration {
 	return declare[OverflowWrapKind]("overflow-wrap", value)
 }
@@ -213,6 +229,8 @@ var LineHeightNormal = LineHeightKind{Kind: values.LineHeightNormal}
 
 // LineHeightTimes is times the font size of each element, from 0: what an element
 // holds counts it again on its own.
+//
+//go:noinline
 func LineHeightTimes(times float64) LineHeightKind {
 	return LineHeightKind{
 		Kind:   values.LineHeightFactor,
@@ -222,6 +240,8 @@ func LineHeightTimes(times float64) LineHeightKind {
 
 // LineHeightOf is a length, or a percentage of the font size, from 0: what an
 // element holds inherits its pixels.
+//
+//go:noinline
 func LineHeightOf(size Size) LineHeightKind {
 	return LineHeightKind{
 		Kind:   values.LineHeightLength,
@@ -237,6 +257,8 @@ type LineHeightValue interface {
 
 // LineHeight is how tall an element's lines of text are, which what it holds
 // inherits.
+//
+//go:noinline
 func LineHeight[V LineHeightValue](value V) Declaration {
 	return declare[LineHeightKind]("line-height", value)
 }
@@ -244,6 +266,8 @@ func LineHeight[V LineHeightValue](value V) Declaration {
 // LetterSpacing is the room added after each character, taken away below 0, Auto
 // for none: a length, or a percentage of a space's width. What an element holds
 // inherits it.
+//
+//go:noinline
 func LetterSpacing[V SizeValue](value V) Declaration {
 	return declare[Size]("letter-spacing", value)
 }
@@ -251,6 +275,8 @@ func LetterSpacing[V SizeValue](value V) Declaration {
 // WordSpacing is the room added to each space between words, taken away below 0,
 // Auto for none: a length, or a percentage of a space's width. What an element
 // holds inherits it.
+//
+//go:noinline
 func WordSpacing[V SizeValue](value V) Declaration {
 	return declare[Size]("word-spacing", value)
 }
@@ -270,6 +296,8 @@ type TextIndentValue interface {
 
 // TextIndent is how far the first line of an element's text starts in, which what
 // it holds inherits.
+//
+//go:noinline
 func TextIndent[V TextIndentValue](value V) Declaration {
 	const name = "text-indent"
 
@@ -310,6 +338,8 @@ type UserSelectValue interface {
 
 // UserSelect is whether a selection takes the text of an element, which what it
 // holds inherits. Initial is auto, which is UserSelectText where it is set.
+//
+//go:noinline
 func UserSelect[V UserSelectValue](value V) Declaration {
 	return declare[UserSelectKind]("user-select", value)
 }
@@ -343,6 +373,8 @@ type TextTransformValue interface {
 
 // TextTransform is how the letters of an element are drawn, which what it holds
 // inherits.
+//
+//go:noinline
 func TextTransform[V TextTransformValue](value V) Declaration {
 	return declare[TextTransformKind]("text-transform", value)
 }
@@ -368,6 +400,8 @@ type TextDecorationLineValue interface {
 // TextDecorationLine is the lines drawn with the text of an element and all it
 // holds, under it, over it or through it. What it holds draws them too, and cannot
 // take them away.
+//
+//go:noinline
 func TextDecorationLine[V TextDecorationLineValue](value V) Declaration {
 	return declare[TextDecorationLineKind]("text-decoration-line", value)
 }
@@ -401,6 +435,8 @@ type FontSmoothingValue interface {
 
 // FontSmoothing is how the edges of an element's glyphs are drawn, which what it
 // holds inherits: CSS's -webkit-font-smoothing.
+//
+//go:noinline
 func FontSmoothing[V FontSmoothingValue](value V) Declaration {
 	return declare[FontSmoothingKind]("-webkit-font-smoothing", value)
 }
