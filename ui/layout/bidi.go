@@ -7,8 +7,8 @@ import (
 
 	xbidi "golang.org/x/text/unicode/bidi"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/bidi"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // The bidi controls an inline element's unicode-bidi stands for (CSS Writing Modes 3, 2.4.2).

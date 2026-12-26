@@ -6,7 +6,7 @@ package main
 
 import (
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
 

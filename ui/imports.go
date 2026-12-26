@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // SheetFetcher gets the stylesheet an @import names, as the importing
@@ -18,12 +18,12 @@ import (
 // sheets at a time, so it may take as long as it needs and must be safe
 // to call from several goroutines. sheet is the address of the sheet
 // that imports it, "" when it says none: what a request for it gives as
-// its referrer. Its bytes are decoded as css.Decode says, so a fetcher
+// its referrer. Its bytes are decoded as CSS says, so a fetcher
 // that got a charset with them gives them back as UTF-8 behind a byte
 // order mark.
 type SheetFetcher func(url, sheet string) ([]byte, error)
 
-// FetchSheets has fetch get the sheets the Document's @import rules
+// fetchSheets has fetch get the sheets the Document's @import rules
 // name, as a browser follows them: each in its place, as if its rules
 // stood where the @import is, under its media query list and, for a
 // sheet read as a browser's, in its layer() and only where its
@@ -35,7 +35,7 @@ type SheetFetcher func(url, sheet string) ([]byte, error)
 // at once, when it holds them. A fetch that fails is a warning naming
 // the address, as is an @import without a fetcher. ui/web has a
 // fetcher over HTTP.
-func FetchSheets(fetch SheetFetcher) DocumentOption {
+func fetchSheets(fetch SheetFetcher) DocumentOption {
 	return func(d *Document) { d.pageSheets.fetch = fetch }
 }
 
@@ -46,7 +46,7 @@ const sheetFetchesAtOnce = 6
 // address: nil while one is on its way, and for one that failed.
 type pageSheets struct {
 	fetch   SheetFetcher
-	sheets  map[string]*css.Sheet
+	sheets  map[string]*rules.Sheet
 	loading int
 	// encodings are the encodings the sheets were decoded in, by
 	// address, those they import fall back to.
@@ -62,9 +62,9 @@ type pageSheets struct {
 // why there is none.
 type importedSheet struct {
 	url      string
-	sheet    *css.Sheet
+	sheet    *rules.Sheet
 	encoding string
-	warns    []css.Warning
+	warns    []rules.Warning
 	err      error
 }
 
@@ -73,34 +73,35 @@ type importedSheet struct {
 // them, fetched otherwise, and decoded in encoding when they say no
 // encoding of their own. chain are the addresses s is imported through,
 // its own last, and from is its own, "" for none.
-func (d *Document) imported(s *css.Sheet, fsys fs.FS, chain []string, from, encoding string) *css.Sheet {
-	imps := s.Imports()
-	if len(imps) == 0 {
+func (d *Document) imported(s *rules.Sheet, fsys fs.FS, chain []string, from, encoding string) *rules.Sheet {
+	reader := rules.CurrentReader()
+	addresses := reader.Imported(s)
+	if len(addresses) == 0 {
 		return s
 	}
-	got := make([]*css.Sheet, len(imps))
-	for i, imp := range imps {
-		if slices.Contains(chain, imp.URL) {
-			d.warn(fmt.Errorf("ui: @import %s: a sheet that imports itself", imp.URL))
+	got := make([]*rules.Sheet, len(addresses))
+	for i, address := range addresses {
+		if slices.Contains(chain, address) {
+			d.warn(fmt.Errorf("ui: @import %s: a sheet that imports itself", address))
 			continue
 		}
-		if in := d.importedSheet(imp.URL, fsys, from, encoding); in != nil {
-			got[i] = d.imported(in, fsys, append(slices.Clip(chain), imp.URL), imp.URL, d.pageSheets.encodings[imp.URL])
+		if in := d.importedSheet(address, fsys, from, encoding); in != nil {
+			got[i] = d.imported(in, fsys, append(slices.Clip(chain), address), address, d.pageSheets.encodings[address])
 		}
 	}
-	return s.Imported(got)
+	return reader.WithImports(s, got)
 }
 
 // importedSheet is the sheet at address, read once, decoded in
 // encoding when it says none of its own: nil while it is on its way,
 // and when it can't be had.
-func (d *Document) importedSheet(address string, fsys fs.FS, from, encoding string) *css.Sheet {
+func (d *Document) importedSheet(address string, fsys fs.FS, from, encoding string) *rules.Sheet {
 	p := &d.pageSheets
 	if s, ok := p.sheets[address]; ok {
 		return s
 	}
 	if p.sheets == nil {
-		p.sheets = map[string]*css.Sheet{}
+		p.sheets = map[string]*rules.Sheet{}
 	}
 	p.sheets[address] = nil
 	data, inline := dataURL(address)
@@ -114,9 +115,10 @@ func (d *Document) importedSheet(address string, fsys fs.FS, from, encoding stri
 		}
 	}
 	if inline {
-		text, read := css.Decode(data, encoding)
+		reader := rules.CurrentReader()
+		text, read := reader.Decoded(data, encoding)
 		d.decodedIn(address, read)
-		s, warns := css.Parse(address, text, d.importParsing(address)...)
+		s, warns := reader.Sheet(address, text, d.importReading(address))
 		for _, w := range warns {
 			d.warn(w)
 		}
@@ -125,7 +127,7 @@ func (d *Document) importedSheet(address string, fsys fs.FS, from, encoding stri
 		return s
 	}
 	if p.fetch == nil {
-		d.warn(fmt.Errorf("ui: @import %s is not followed; fetch it with FetchSheets", address))
+		d.warn(fmt.Errorf("ui: @import %s is not followed; fetch it with css.FetchSheets", address))
 		return nil
 	}
 	d.fetchSheet(address, from, encoding)
@@ -140,13 +142,15 @@ func (d *Document) decodedIn(address, encoding string) {
 	p.encodings[address] = encoding
 }
 
-// importParsing are the css options a sheet imported from address is
-// read with: from its address when it is one.
-func (d *Document) importParsing(address string) []css.ParseOption {
+// importReading is how a sheet imported from address is read: from its
+// address when it is one.
+func (d *Document) importReading(address string) rules.Reading {
+	how := rules.Reading{Browser: d.browserSheets}
 	if at, err := url.Parse(address); err == nil && at.Scheme != "" && at.Scheme != "data" {
-		return d.parsing(css.From(address))
+		how.From = address
 	}
-	return d.parsing()
+
+	return how
 }
 
 // fetchSheet asks the fetcher for the sheet at address off the frame,
@@ -156,7 +160,7 @@ func (d *Document) fetchSheet(address, from, encoding string) {
 	if p.slots == nil {
 		p.slots = make(chan struct{}, sheetFetchesAtOnce)
 	}
-	fetch, opts := p.fetch, d.importParsing(address)
+	fetch, how, reader := p.fetch, d.importReading(address), rules.CurrentReader()
 	p.loading++
 	p.Add(1)
 	go func() {
@@ -169,8 +173,8 @@ func (d *Document) fetchSheet(address, from, encoding string) {
 			got.err = err
 		} else {
 			var text string
-			text, got.encoding = css.Decode(data, encoding)
-			got.sheet, got.warns = css.Parse(address, text, opts...)
+			text, got.encoding = reader.Decoded(data, encoding)
+			got.sheet, got.warns = reader.Sheet(address, text, how)
 		}
 		p.mu.Lock()
 		p.landed = append(p.landed, got)

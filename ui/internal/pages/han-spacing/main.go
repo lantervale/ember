@@ -11,6 +11,9 @@ import (
 	_ "embed"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -38,29 +41,29 @@ p { margin: 0 0 6px; white-space: nowrap; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := usual.Document(css.Stylesheet(fstest.MapFS{
 		"page.css": {Data: []byte(sheet)},
 		"han.ttf":  {Data: han},
 	}, "page.css"))
 	const pairs = "漢」「字。「か、」字」」（「カ：「漢・「字」』"
 	const wrapped = "漢字漢字漢」「字漢字（漢字」字字漢字字字」字"
 	d.Body().Append(
-		ui.P(ui.Text(pairs)),
-		ui.P(ui.Class("all"), ui.Text(pairs)),
-		ui.P(ui.Text("漢」"), ui.Span(ui.Class("red"), ui.Text("「字」")), ui.Text("「か"),
-			ui.Span(ui.Class("box"), ui.Text("」「")), ui.Text("字")),
-		ui.P(ui.Class("auto"), ui.Text("漢Ember字 1966か Kana カ "),
-			ui.Span(ui.Class("red"), ui.Text("Red")), ui.Text("字"), ui.Span(ui.Class("box"), ui.Text("Box")),
+		html.P(ui.Text(pairs)),
+		html.P(ui.Class("all"), ui.Text(pairs)),
+		html.P(ui.Text("漢」"), html.Span(ui.Class("red"), ui.Text("「字」")), ui.Text("「か"),
+			html.Span(ui.Class("box"), ui.Text("」「")), ui.Text("字")),
+		html.P(ui.Class("auto"), ui.Text("漢Ember字 1966か Kana カ "),
+			html.Span(ui.Class("red"), ui.Text("Red")), ui.Text("字"), html.Span(ui.Class("box"), ui.Text("Box")),
 			ui.Text("漢")),
-		ui.P(ui.Class("auto", "under"), ui.Text("漢Line字 under 字1字")),
-		ui.P(ui.Class("wrap"), ui.Text(wrapped)),
-		ui.P(ui.Class("wrap", "first"), ui.Text(wrapped)),
-		ui.P(ui.Class("wrap", "start", "auto"), ui.Text("字字漢字（字」字字字字Kanji字字")),
-		ui.P(ui.Class("clear"), ui.Text("")),
-		ui.P(ui.Class("side"), ui.Text(pairs)),
-		ui.P(ui.Class("side", "rl", "auto"), ui.Text("漢Ember字」「か 1966")),
-		ui.P(ui.Class("side", "lr"), ui.Text("漢」"), ui.Span(ui.Class("red"), ui.Text("「字」")), ui.Text("「か")),
-		ui.P(ui.Class("side", "lr", "auto", "under"), ui.Text("漢Line字 字1字")),
+		html.P(ui.Class("auto", "under"), ui.Text("漢Line字 under 字1字")),
+		html.P(ui.Class("wrap"), ui.Text(wrapped)),
+		html.P(ui.Class("wrap", "first"), ui.Text(wrapped)),
+		html.P(ui.Class("wrap", "start", "auto"), ui.Text("字字漢字（字」字字字字Kanji字字")),
+		html.P(ui.Class("clear"), ui.Text("")),
+		html.P(ui.Class("side"), ui.Text(pairs)),
+		html.P(ui.Class("side", "rl", "auto"), ui.Text("漢Ember字」「か 1966")),
+		html.P(ui.Class("side", "lr"), ui.Text("漢」"), html.Span(ui.Class("red"), ui.Text("「字」")), ui.Text("「か")),
+		html.P(ui.Class("side", "lr", "auto", "under"), ui.Text("漢Line字 字1字")),
 	)
 	pages.Run(d, 560, 480)
 }

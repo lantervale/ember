@@ -1,6 +1,6 @@
 package ui
 
-import "github.com/lantervale/ember/ui/css"
+import "github.com/lantervale/ember/internal/cascade"
 
 // AnimationStarted is an animation of Node, from the @keyframes Name,
 // past its delay, as the DOM's animationstart: Elapsed is how far into
@@ -42,13 +42,13 @@ func (d *Document) animationEvents() {
 	for _, e := range d.trans.Events() {
 		var ev any
 		switch e.Kind {
-		case css.AnimationStart:
+		case cascade.AnimationStart:
 			ev = AnimationStarted{e.Node, e.Name, e.Elapsed}
-		case css.AnimationIteration:
+		case cascade.AnimationIteration:
 			ev = AnimationIterated{e.Node, e.Name, e.Elapsed}
-		case css.AnimationEnd:
+		case cascade.AnimationEnd:
 			ev = AnimationEnded{e.Node, e.Name, e.Elapsed}
-		case css.AnimationCancel:
+		case cascade.AnimationCancel:
 			ev = AnimationCanceled{e.Node, e.Name, e.Elapsed}
 		}
 		d.events = append(d.events, ev)
@@ -95,13 +95,13 @@ func (d *Document) transitionEvents() {
 	for _, e := range d.trans.TransitionEvents() {
 		var ev any
 		switch e.Kind {
-		case css.TransitionRun:
+		case cascade.TransitionRun:
 			ev = TransitionRan{e.Node, e.Property, e.Elapsed}
-		case css.TransitionStart:
+		case cascade.TransitionStart:
 			ev = TransitionStarted{e.Node, e.Property, e.Elapsed}
-		case css.TransitionEnd:
+		case cascade.TransitionEnd:
 			ev = TransitionEnded{e.Node, e.Property, e.Elapsed}
-		case css.TransitionCancel:
+		case cascade.TransitionCancel:
 			ev = TransitionCanceled{e.Node, e.Property, e.Elapsed}
 		}
 		d.events = append(d.events, ev)

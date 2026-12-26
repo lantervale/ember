@@ -10,9 +10,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestAMaskedElementIsHitInItsBorderBoxAsInChrome(t *testing.T) {
@@ -27,10 +30,10 @@ body { margin: 0; }
 .turned { left: 160px; top: 150px; transform: rotate(30deg); mask-image: linear-gradient(90deg, #000, transparent); }
 `
 	classes := []string{"linear", "radial", "missing", "subtract", "turned"}
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"m.css": {Data: []byte(sheet)}}, "m.css"))
-	page := ui.Div(ui.ID("page"), ui.Style("position: absolute; inset: 0"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"m.css": {Data: []byte(sheet)}}, "m.css"))
+	page := html.Div(ui.ID("page"), css.Style("position: absolute; inset: 0"))
 	for _, c := range classes {
-		page.Append(ui.Div(ui.ID(c), ui.Class("cell", c), ui.Div(ui.ID(c+"-in"))))
+		page.Append(html.Div(ui.ID(c), ui.Class("cell", c), html.Div(ui.ID(c+"-in"))))
 	}
 	d.Body().Append(page)
 	size := geom.V2(480, 320)
@@ -42,7 +45,7 @@ body { margin: 0; }
 	}
 	js, err := json.Marshal(points)
 	require.NoError(t, err)
-	out, err := chrome.Eval(d, size,
+	out, err := uichrome.Eval(d, size,
 		`return `+string(js)+`.map(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.id : ""; });`)
 	require.NoError(t, err)
 	var want []string

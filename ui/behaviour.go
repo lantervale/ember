@@ -1,6 +1,6 @@
 package ui
 
-import "github.com/lantervale/ember/ui/internal/dom"
+import "github.com/lantervale/ember/internal/dom"
 
 // Behaviour is what an element does, read back with Node.Behaviour: given
 // by an argument such as Press, or asked for by its tag, as a button's
@@ -30,7 +30,8 @@ func Check() Arg { return behaviour(dom.Check) }
 // from the right in a right-to-left element, down a vertical one. It reads
 // a range's attributes: min (0), max (100), step (1), Value and Disabled.
 // Document.Value and SetValue read and set it. It gives the element no
-// look: what shows the value is the program's.
+// look: what shows the value is the program's, or the engine's own track
+// and thumb where the element's appearance is auto.
 func Range() Arg { return behaviour(dom.Range) }
 
 // Labels has an element of any tag do what a label does: a click on it
@@ -73,7 +74,7 @@ func EditText() Arg { return behaviour(dom.EditText) }
 func Modal() Arg { return behaviour(dom.OpensModal) }
 
 // Choose has an element of any tag do what a select does: it takes the
-// focus and offers the Option elements inside it, in Optgroups or not, an
+// focus and offers the elements given Option inside it, in Optgroups or not, an
 // Edited and a Changed each time another is chosen. It shows the chosen
 // one's text, and a click, Enter, Space or a pad's South opens their list;
 // with multiple, or a size above 1, they are rows of the page instead,
@@ -83,6 +84,14 @@ func Modal() Arg { return behaviour(dom.OpensModal) }
 // of a select; the list that opens wears the element's own font, colours
 // and border.
 func Choose() Arg { return behaviour(dom.Choice) }
+
+// Option has an element of any tag do what an option does: the element
+// given Choose that it is in, whatever stands between them, offers it by
+// its text. It reads an option's attributes: Value, Selected and Disabled.
+// :checked matches it while it is chosen. It gives the element no look:
+// where a choice shows rows of the page, a row is a block only where its
+// style says so.
+func Option() Arg { return behaviour(dom.Offered) }
 
 // Disclose has an element of any tag do what a details does: closed, it
 // shows nothing of what is inside it but the first of its children given
@@ -104,7 +113,8 @@ func Discloser() Arg { return behaviour(dom.Discloser) }
 // how far something is, its Value out of its max (1), to automation, and
 // its label names it. Without a Value it only says that it goes on, and
 // :indeterminate matches it. It takes no focus and no press. It gives the
-// element no look: what shows the value is the program's.
+// element no look: what shows the value is the program's, or the engine's
+// own bar where the element's appearance is auto.
 func ShowProgress() Arg { return behaviour(dom.ShowsProgress) }
 
 // ShowPicture has an element of any tag do what an img does: it shows the

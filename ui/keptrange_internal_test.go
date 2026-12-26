@@ -22,7 +22,7 @@ func TestARangeSetWithoutInputIsPaintedAgain(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			checked(t)
 			n := Input(ID("volume"), Type("range"))
-			doc := NewDocument()
+			doc := usualDocument()
 			doc.Body().Append(n)
 			win := platform.NewWindow(platform.Size(200, 100))
 			win.Add(doc)

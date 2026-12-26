@@ -7,8 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func spanning(n *dom.Node, name, v string) *dom.Node {

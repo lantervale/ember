@@ -13,6 +13,9 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	_ "github.com/lantervale/ember/ui/svg" // the svg element's pictures
@@ -42,10 +45,17 @@ func main() {
 // page is a Document showing e on its own, 16 points from the window's
 // edges with body's 8.
 func page(e element) *ui.Document {
-	doc := ui.NewDocument(ui.Images(pictures()))
+	doc := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		ui.Images(pictures()),
+	)
 	shown := e.build(doc)
 	logEvents(shown)
-	doc.Body().Append(ui.Div(ui.Style("padding: 8px"), shown))
+	doc.Body().Append(html.Div(css.Style("padding: 8px"), shown))
 	return doc
 }
 

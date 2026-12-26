@@ -3,7 +3,7 @@
 ![Torch radius: 200, then 300, the old value struck through](del.png "ember · del")
 
 ```go
-ui.P(ui.Text("Torch radius: "), ui.Del(ui.Text("200")), ui.Text(" 300"))
+html.P(ui.Text("Torch radius: "), html.Del(ui.Text("200")), ui.Text(" 300"))
 ```
 
 | Attribute | |

@@ -9,8 +9,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/sfnt"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/shape"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 const shapeTestdata = "../../../internal/shape/testdata/"

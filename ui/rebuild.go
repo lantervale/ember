@@ -1,8 +1,8 @@
 package ui
 
 import (
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/kept"
 	"github.com/lantervale/ember/ui/paint"
 )
@@ -81,7 +81,7 @@ func (d *Document) listOpen() bool {
 		return true
 	}
 	for _, n := range d.controls {
-		if n.Tag() == dom.Select && n.State()&dom.Open != 0 {
+		if n.Behaviour() == dom.Choice && n.State()&dom.Open != 0 {
 			return true
 		}
 	}

@@ -7,27 +7,36 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/internal/wgpu"
 	"github.com/lantervale/ember/internal/wm"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
 )
 
 // gradientPage draws a 200×100 page whose body is the background given.
 func gradientPage(t *testing.T, background string) *image.RGBA {
 	t.Helper()
+	return gradientPageWith(t, background, func(*webgpu2D) {})
+}
+
+// gradientPageWith is gradientPage with the renderer set up by set first.
+func gradientPageWith(t *testing.T, background string, set func(r *webgpu2D)) *image.RGBA {
+	t.Helper()
 	d := device(t)
 	r := &webgpu2D{}
+	set(r)
 	if err := r.init(d); err != nil {
 		t.Fatal(err)
 	}
 	w := world.New().AddPlugins(wm.Plugin{}, twod.Plugin{})
 	win := platform.NewWindow(platform.Size(200, 100), platform.Background(color.Black))
-	doc := ui.NewDocument(ui.CSS(`html { background: #000; } body { margin: 0; width: 200px; height: 100px; background: ` +
-		background + `; }`))
+	doc := usual.Document(css.CSS(
+		`html { background: #000; } body { margin: 0; width: 200px; height: 100px; background: ` + background + `; }`,
+	))
 	win.Add(doc)
 	w.AddEntities(win)
 	w.RunFrames(2)

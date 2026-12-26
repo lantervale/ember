@@ -1,0 +1,46 @@
+begin
+*                                  [0 0 0]  menu, lantern, torch, rope, buy, gift
+li                                 [0 0 1]  lantern, torch, rope
+.item                              [0 1 0]  lantern, torch, rope, buy
+#menu                              [1 0 0]  menu
+
+narrow
+li.item                            [0 1 1]  lantern, torch, rope
+[type="checkbox"]                  [0 1 0]  gift
+.item:is(li, button)               [0 1 1]  lantern, torch, rope, buy
+.item:where(button)                [0 1 0]  buy
+.item:not(.off)                    [0 2 0]  lantern, rope, buy
+ul:has(> .off)                     [0 1 1]  menu
+
+join
+#menu > .item                      [1 1 0]  lantern, torch, rope, buy
+#menu .item                        [1 1 0]  lantern, torch, rope, buy
+.off + .item                       [0 2 0]  rope
+.off ~ button                      [0 1 1]  buy
+
+states
+.item:disabled                     [0 2 0]  buy
+:checked                           [0 1 0]  gift
+.item:hover                        [0 2 0]  
+.item:first-child                  [0 2 0]  lantern
+.item:nth-child(2n+1)              [0 2 0]  lantern, rope
+.item:nth-child(2)                 [0 2 0]  torch
+.item:not(:disabled):last-of-type  [0 3 0]  rope
+li:lang(fr)                        [0 1 1]  
+
+a value
+.item                              [0 1 0]  lantern, torch, rope, buy
+.item:hover                        [0 2 0]  
+.item:focus                        [0 2 0]  
+.item:hover:focus                  [0 3 0]  
+.item                              [0 1 0]  lantern, torch, rope, buy
+
+parts
+.item::before                      [0 1 1]
+.item::after                       [0 1 1]
+.item::marker                      [0 1 1]
+.item::selection                   [0 1 1]
+input::placeholder                 [0 0 2]
+dialog::backdrop                   [0 0 2]
+::-webkit-scrollbar:vertical       [0 1 1]
+::-webkit-scrollbar-thumb:hover    [0 1 1]

@@ -6,10 +6,10 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/kept"
 	"github.com/lantervale/ember/ui/paint"
 )

@@ -8,8 +8,8 @@ import (
 	"golang.org/x/image/font/sfnt"
 	"golang.org/x/image/math/fixed"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/shape"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // verticalFeatures are the features of glyphs standing in vertical lines, HarfBuzz's for

@@ -17,12 +17,12 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/align"
 	"github.com/lantervale/ember/ui/export"
 	"github.com/lantervale/ember/ui/internal/assets"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // Run shows d in a window of w×h points, or exports it laid out at that

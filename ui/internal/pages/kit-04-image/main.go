@@ -6,9 +6,13 @@ import (
 	_ "embed"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/style"
 )
 
 //go:embed panel.png
@@ -31,13 +35,13 @@ body { background-color: var(--window-color); padding: 16px; display: grid; grid
 
 func main() {
 	files := fstest.MapFS{"page.css": {Data: []byte(sheet)}, "panel.png": {Data: panel}}
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(files, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(files, "page.css"))
 	row := func(name string, n *ui.Node, classes ...string) {
 		d.Body().Append(kit.Label(name, ui.Class(append([]string{"kit-form-label"}, classes...)...)),
-			ui.Div(ui.Class(append([]string{"box"}, classes...)...), n))
+			html.Div(ui.Class(append([]string{"box"}, classes...)...), n))
 	}
-	row("color rect", kit.ColorRect("var(--accent-color)", ui.Class("swatch")))
-	row("translucent", kit.ColorRect("rgba(255, 255, 255, 0.25)", ui.Class("swatch", "half")))
+	row("color rect", kit.ColorRect(style.Var(kit.AccentColor), ui.Class("swatch")))
+	row("translucent", kit.ColorRect(style.RGBA(255, 255, 255, 0.25), ui.Class("swatch", "half")))
 	row("nine-patch", kit.NinePatch("panel.png", 8, 8, 8, 8, ui.Class("dialog"),
 		kit.Label("Delete this file?", ui.Class("kit-alert-title")),
 		kit.Label("This can't be undone.", ui.Class("kit-alert-message", "kit-wrap"))), "text")

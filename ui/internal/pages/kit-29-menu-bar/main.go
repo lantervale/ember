@@ -5,10 +5,12 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 const sheet = `body { background-color: var(--window-color); display: flex; flex-direction: column; gap: 170px; }`
@@ -31,7 +33,7 @@ func bar() (*ui.Node, *ui.Node, *ui.Node, *ui.Node) {
 }
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	open, file, fileMenu, _ := bar()
 	hovered, _, _, edit := bar()
 	d.Body().Append(open, hovered)

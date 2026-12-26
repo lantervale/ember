@@ -3,9 +3,9 @@
 ![A difficulty select showing Normal, and a class select showing its placeholder, Pick one](select.png "ember · select")
 
 ```go
-ui.Select(ui.Placeholder("Pick one"),
-	ui.Option(ui.Value("warrior"), ui.Text("Warrior")),
-	ui.Option(ui.Value("mage"), ui.Text("Mage")),
+html.Select(ui.Placeholder("Pick one"),
+	html.Option(ui.Value("warrior"), ui.Text("Warrior")),
+	html.Option(ui.Value("mage"), ui.Text("Mage")),
 )
 ```
 
@@ -34,10 +34,10 @@ Automation: its `id`, else `data-name`, `aria-label`, its label's text, then its
 ## A listbox: `multiple` or a `size`
 
 ```go
-ui.Select(ui.Attr("multiple", ""), ui.Attr("size", "5"),
-	ui.Option(ui.Text("Sword"), ui.Selected()),
-	ui.Optgroup("Magic", ui.Option(ui.Text("Wand")), ui.Option(ui.Text("Staff"), ui.Selected())),
-	ui.Option(ui.Text("Bow"), ui.Disabled()),
+html.Select(ui.Attr("multiple", ""), ui.Attr("size", "5"),
+	html.Option(ui.Text("Sword"), ui.Selected()),
+	html.Optgroup("Magic", html.Option(ui.Text("Wand")), html.Option(ui.Text("Staff"), ui.Selected())),
+	html.Option(ui.Text("Bow"), ui.Disabled()),
 )
 ```
 

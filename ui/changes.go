@@ -1,6 +1,6 @@
 package ui
 
-import "github.com/lantervale/ember/ui/internal/dom"
+import "github.com/lantervale/ember/internal/dom"
 
 // changes are what a frame changed since the last one drew: the elements
 // css restyled, and whether a layout ran. The paint draws again the

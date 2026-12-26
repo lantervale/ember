@@ -4,8 +4,8 @@ import (
 	"math"
 	"strconv"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/layout"
 )
 
@@ -59,13 +59,15 @@ func newMachine(n *Node) any {
 		return &control.Details{Open: has(n, "open")}
 	case dom.OpensModal:
 		return &control.Dialog{Open: has(n, "open")}
-	case dom.Labels, dom.Discloser, dom.ShowsProgress, dom.ShowsPicture:
+	case dom.Labels, dom.Offered, dom.Discloser, dom.ShowsProgress, dom.ShowsPicture:
 		return nil
 	case dom.NoBehaviour:
 		// its tag may still have a control
 	}
 	switch n.Tag() { //nolint:exhaustive // the others have no control of their own
-	case dom.Canvas, dom.Iframe:
+	case dom.Iframe:
+		return &control.Canvas{Draw: frameDraw(n), Live: true}
+	case dom.Canvas:
 		if m, ok := dom.Data(n).Canvas.(*control.Canvas); ok {
 			return m
 		}

@@ -6,7 +6,7 @@ A panel in the middle of a window, with a title, a count and two buttons: Click 
 
 ## Building the page
 
-The UI is one Document, added to the window. `kit.Panel`, `kit.Column`, `kit.Row`, `kit.Label` and `kit.Button` build its nodes, children as arguments; `kit.Gap` and `kit.Padding` space them, and `ui.Style` sizes the buttons. Placing the panel is CSS: the page's sheet, written in the code with `ui.CSS`, centres the body's content. `ui.ID` names the buttons, which `doc.ByID` finds again.
+The UI is one Document, added to the window. `kit.Panel`, `kit.Column`, `kit.Row`, `kit.Label` and `kit.Button` build its nodes, children as arguments; `kit.Gap` and `kit.Padding` space them, and `css.Style` sizes the buttons. Placing the panel is CSS: the page's sheet, written in the code with `css.CSS`, centres the body's content. `ui.ID` names the buttons, which `doc.ByID` finds again.
 
 [main.go](../../../examples/15-ui-elements/main.go)
 

@@ -5,8 +5,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 )
 
 // borderShapeAt is border-shape halfway through an animation from one
@@ -15,22 +17,22 @@ func borderShapeAt(t *testing.T, from, to string) string {
 	t.Helper()
 	sheet := "@keyframes move { from { border-shape: " + from + " } to { border-shape: " + to + " } }\n" +
 		"div { animation: move 100s linear -50s }"
-	box := ui.Div()
-	d := ui.NewDocument(ui.CSS(sheet))
+	box := html.Div()
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	value, _ := d.ComputedValue(box, "border-shape")
+	value, _ := css.ComputedValue(d, box, "border-shape")
 	return value
 }
 
 func TestABorderShapeComputesWithoutItsDefaultBoxes(t *testing.T) {
-	box := ui.Div(ui.Style("border-shape: circle(10px at 10px 20px) border-box circle(5px) padding-box"))
-	d := ui.NewDocument()
+	box := html.Div(css.Style("border-shape: circle(10px at 10px 20px) border-box circle(5px) padding-box"))
+	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	value, _ := d.ComputedValue(box, "border-shape")
+	value, _ := css.ComputedValue(d, box, "border-shape")
 
 	assert.Equal(t, "circle(10px at 10px 20px) circle(5px)", value)
 }

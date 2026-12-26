@@ -3,9 +3,9 @@
 ![A closed inventory: a triangle, Inventory and 12 of 20 slots in italics](summary.png "ember · summary")
 
 ```go
-ui.Details(
-	ui.Summary(ui.Text("Inventory "), ui.Em(ui.Text("12 of 20 slots"))),
-	ui.P(ui.Text("A rope, a lantern, three apples.")),
+html.Details(
+	html.Summary(ui.Text("Inventory "), html.Em(ui.Text("12 of 20 slots"))),
+	html.P(ui.Text("A rope, a lantern, three apples.")),
 )
 ```
 

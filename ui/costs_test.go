@@ -13,18 +13,21 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/world"
 )
 
 // costedPage is a Document of a few hundred styled lines in a window.
 func costedPage() (*world.World, *ui.Document) {
 	win := platform.NewWindow(platform.Size(400, 300))
-	doc := ui.NewDocument()
+	doc := usual.Document()
 	for i := range 300 {
-		line := ui.P(ui.Style("color: rgb(10, 20, 30); padding: 2px"), ui.Text(fmt.Sprint("line ", i)))
+		line := html.P(embercss.Style("color: rgb(10, 20, 30); padding: 2px"), ui.Text(fmt.Sprint("line ", i)))
 		doc.Body().Append(line)
 	}
 	win.Add(doc)
@@ -63,7 +66,7 @@ func TestAFrameCountsTheElementsItRestyledAndTheBoxesItLaidOut(t *testing.T) {
 	assert.Zero(t, still.Restyled, "a frame where nothing changed restyles nothing")
 	assert.Zero(t, still.LaidOut)
 
-	doc.Body().Children()[0].SetStyle("color: red")
+	embercss.SetStyle(doc.Body().Children()[0], "color: red")
 	w.RunFrames(1)
 	changed := doc.Costs()
 	assert.Positive(t, changed.Restyled)
@@ -74,8 +77,8 @@ func TestAFrameCountsThePicturesThatArrivedInIt(t *testing.T) {
 	var file bytes.Buffer
 	require.NoError(t, png.Encode(&file, image.NewNRGBA(image.Rect(0, 0, 4, 4))))
 	win := platform.NewWindow(platform.Size(400, 300))
-	doc := ui.NewDocument(ui.FetchImages(func(string) ([]byte, error) { return file.Bytes(), nil }))
-	doc.Body().Append(ui.Img(ui.Attr("src", "dot.png")))
+	doc := usual.Document(ui.FetchImages(func(string) ([]byte, error) { return file.Bytes(), nil }))
+	doc.Body().Append(html.Img(ui.Attr("src", "dot.png")))
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 
@@ -95,8 +98,8 @@ func TestAPictureDecodedOnTheFrameCountsItsTime(t *testing.T) {
 	require.NoError(t, png.Encode(&file, image.NewNRGBA(image.Rect(0, 0, 256, 256))))
 	address := "data:image/png;base64," + base64.StdEncoding.EncodeToString(file.Bytes())
 	win := platform.NewWindow(platform.Size(400, 300))
-	doc := ui.NewDocument()
-	doc.Body().Append(ui.Img(ui.Attr("src", address)))
+	doc := usual.Document()
+	doc.Body().Append(html.Img(ui.Attr("src", address)))
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 
@@ -142,12 +145,12 @@ func TestAFramesRunsTellWhenEachPartRanAndForHowLong(t *testing.T) {
 // card in a stacking context of its own.
 func profiledPage() (*world.World, *ui.Document) {
 	win := platform.NewWindow(platform.Size(400, 300))
-	doc := ui.NewDocument()
-	hero := ui.Section(ui.ID("hero"))
+	doc := usual.Document()
+	hero := html.Section(ui.ID("hero"))
 	for i := range 5 {
-		hero.Append(ui.P(ui.Text(fmt.Sprint("line ", i))))
+		hero.Append(html.P(ui.Text(fmt.Sprint("line ", i))))
 	}
-	card := ui.Div(ui.Class("card"), ui.Style("position: relative; z-index: 1; opacity: 0.9"), ui.Text("card"))
+	card := html.Div(ui.Class("card"), embercss.Style("position: relative; z-index: 1; opacity: 0.9"), ui.Text("card"))
 	doc.Body().Append(hero, card)
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
@@ -178,7 +181,7 @@ func TestAProfiledFrameTimesItsSubtreesAndStackingContexts(t *testing.T) {
 	assert.Contains(t, painted, "div.card", "the card's stacking context painted under the frame's paint")
 
 	doc.Profile(false)
-	doc.Body().Children()[0].SetStyle("padding: 1px")
+	embercss.SetStyle(doc.Body().Children()[0], "padding: 1px")
 	w.RunFrames(1)
 	assert.Empty(t, named(doc.Costs().Runs, "layout"), "nothing under the layout once it stops")
 }
@@ -188,9 +191,9 @@ func TestAFrameNamesTheRestylesOfTheWholePageByTheirCause(t *testing.T) {
 	w.RunFrames(2)
 	assert.Nil(t, doc.Costs().WholeRestyles, "a frame where nothing changed restyles nothing whole")
 
-	doc.AddSheet("@font-face { font-family: Own; src: url(own.ttf) } p { color: green }")
+	embercss.AddSheet(doc, "@font-face { font-family: Own; src: url(own.ttf) } p { color: green }")
 	w.RunFrames(1)
-	assert.Equal(t, []string{css.WholeSheets}, doc.Costs().WholeRestyles,
+	assert.Equal(t, []string{cascade.WholeSheets}, doc.Costs().WholeRestyles,
 		"a sheet with a @font-face reaches further than its keys: the page restyles whole")
 
 	w.RunFrames(1)

@@ -5,7 +5,10 @@ import (
 	"time"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
@@ -26,7 +29,7 @@ func newOnDemand(t *testing.T, opts []ui.DocumentOption, nodes ...*ui.Node) *onD
 	t.Helper()
 	o := &onDemand{
 		win: platform.NewWindow(platform.Size(320, 200), platform.FramesOnDemand()),
-		doc: ui.NewDocument(opts...),
+		doc: usual.Document(opts...),
 	}
 	o.doc.Body().Append(nodes...)
 	o.win.Add(o.doc)
@@ -46,7 +49,7 @@ func (o *onDemand) frame() (bool, time.Time) {
 }
 
 func TestAStillPageAsksForNoFrame(t *testing.T) {
-	o := newOnDemand(t, nil, ui.P(ui.Text("Nothing moves here.")))
+	o := newOnDemand(t, nil, html.P(ui.Text("Nothing moves here.")))
 
 	now, at := o.frame()
 
@@ -55,8 +58,8 @@ func TestAStillPageAsksForNoFrame(t *testing.T) {
 }
 
 func TestARunningTransitionAsksForTheNextFrame(t *testing.T) {
-	card := ui.Div(ui.Class("card"))
-	sheet := ui.CSS(".card { width: 10px; transition: width 1s linear } .card.wide { width: 110px }")
+	card := html.Div(ui.Class("card"))
+	sheet := css.CSS(".card { width: 10px; transition: width 1s linear } .card.wide { width: 110px }")
 	o := newOnDemand(t, []ui.DocumentOption{sheet}, card)
 
 	card.AddClass("wide")
@@ -72,7 +75,7 @@ func TestARunningTransitionAsksForTheNextFrame(t *testing.T) {
 }
 
 func TestAFocusedFieldAsksForItsNextBlink(t *testing.T) {
-	field := ui.Input(ui.Attr("type", "text"))
+	field := html.Input(ui.Attr("type", "text"))
 	o := newOnDemand(t, nil, field)
 
 	o.doc.Focus(field)
@@ -86,7 +89,7 @@ func TestAFocusedFieldAsksForItsNextBlink(t *testing.T) {
 }
 
 func TestACanvasInvalidatedAsksForAFrame(t *testing.T) {
-	canvas := ui.Canvas(func(*twod.Canvas) {})
+	canvas := html.Canvas(func(*twod.Canvas) {})
 	o := newOnDemand(t, nil, canvas)
 
 	o.doc.Invalidate(canvas)
@@ -96,7 +99,7 @@ func TestACanvasInvalidatedAsksForAFrame(t *testing.T) {
 }
 
 func TestAWheelGestureAsksForFramesUntilItSettles(t *testing.T) {
-	list := ui.Div(ui.Style("overflow: auto; width: 200px; height: 100px"), ui.Div(ui.Style("height: 1000px")))
+	list := html.Div(css.Style("overflow: auto; width: 200px; height: 100px"), html.Div(css.Style("height: 1000px")))
 	o := newOnDemand(t, nil, list)
 	in := o.win.Input()
 	in.SetMouse(list.Box().Center())
@@ -121,7 +124,7 @@ func TestAWheelGestureAsksForFramesUntilItSettles(t *testing.T) {
 }
 
 func TestAScrolledPageWithItsBarsAsksForNoFrame(t *testing.T) {
-	o := newOnDemand(t, nil, ui.Div(ui.Style("height: 2000px")))
+	o := newOnDemand(t, nil, html.Div(css.Style("height: 2000px")))
 	o.doc.SetScroll(o.doc.HTML(), geom.V2(0, 300))
 	o.frame()
 

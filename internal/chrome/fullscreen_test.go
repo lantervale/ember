@@ -31,7 +31,7 @@ func openProbe(t *testing.T, query string, scale float64) page {
 	t.Cleanup(srv.Close)
 	b, err := chrome.Launch(640, 400, scale)
 	if err != nil {
-		t.Skipf("no Chrome to drive: %v", err)
+		t.Fatalf("no Chrome to drive: %v", err)
 	}
 	t.Cleanup(b.Close)
 	if err = b.Navigate(srv.URL + "/index.html" + query); err != nil {
@@ -96,6 +96,21 @@ func (p page) viewport() [2]float32 {
 	return v
 }
 
+// fullScreenGranted waits a few frames for the page to be full screen,
+// which the browser may refuse without a word: headless Chrome on macOS
+// answers requestFullscreen and never makes the page full screen.
+func (p page) fullScreenGranted() bool {
+	p.t.Helper()
+	var full bool
+	for range 100 {
+		if err := p.b.Eval(`document.fullscreenElement !== null`, &full); err == nil && full {
+			return true
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	return false
+}
+
 // controls checks the pointer lands where it is in window points and a
 // key still reaches the World.
 func (p page) controls(at [2]float32) {
@@ -114,14 +129,7 @@ func TestFullScreenFillsThePageAndKeepsTheControls(t *testing.T) {
 	p.until("the window's own size first", func(r probe) bool { return r.Size == [2]float32{320, 200} })
 
 	p.press("KeyF", "f", 70)
-	var full bool
-	for range 100 {
-		if err := p.b.Eval(`document.fullscreenElement !== null`, &full); err == nil && full {
-			break
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	if !full {
+	if !p.fullScreenGranted() {
 		t.Skip("this Chrome grants no full screen")
 	}
 	view := p.viewport()
@@ -141,6 +149,9 @@ func TestAPageAlreadyFullScreenGivesTheGameItsSize(t *testing.T) {
 		"awaitPromise": true,
 	}); err != nil {
 		t.Skipf("this Chrome grants no full screen: %v", err)
+	}
+	if !p.fullScreenGranted() {
+		t.Skip("headless Chrome answers requestFullscreen and never makes the page full screen")
 	}
 	view := p.viewport()
 	p.until("the page's full screen is the window's", func(r probe) bool { return r.Full && r.Size == view })
@@ -173,6 +184,7 @@ func TestAResizableWindowFillsThePageAndAFixedOneKeepsItsSize(t *testing.T) {
 	})
 	fluid.until("the page made larger, the window follows", func(r probe) bool { return r.Size == [2]float32{800, 500} })
 	fluid.controls([2]float32{780, 480})
+	skipWithoutCanvas(t)
 	shot, err := fluid.b.Screenshot()
 	if err != nil {
 		t.Fatal(err)

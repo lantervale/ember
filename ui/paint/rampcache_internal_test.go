@@ -31,7 +31,7 @@ func TestARampCacheTellsWhatItHoldsAndEmptiedDrawsTheSame(t *testing.T) {
 	held := caches.Stats{
 		Name:    "gradient ramps",
 		Entries: 2,
-		Bytes:   (64 + 32) * 2 * 4,
+		Bytes:   (64 + 32) * 4,
 		Limit:   rampCap,
 		Hits:    1,
 		Misses:  2,
@@ -61,6 +61,6 @@ func TestARampCachePastItsLimitCountsWhatItLetGo(t *testing.T) {
 
 	stats := c.Stats()
 	assert.Equal(t, 1, stats.Entries)
-	assert.Equal(t, 2*2*4, stats.Bytes)
+	assert.Equal(t, 2*4, stats.Bytes)
 	assert.Equal(t, uint64(rampCap), stats.Drops)
 }

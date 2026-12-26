@@ -6,12 +6,13 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestADataNamedTextIsRecordedAsALabelButANamedBoxIsNot(t *testing.T) {
-	stock := ui.Span(ui.Attr("data-name", "stock"), ui.Text(""))
-	l := liveDoc(t, ui.Div(ui.Attr("data-name", "column"), stock, ui.Span(ui.Text("plain"))))
+	stock := html.Span(ui.Attr("data-name", "stock"), ui.Text(""))
+	l := liveDoc(t, html.Div(ui.Attr("data-name", "column"), stock, html.Span(ui.Text("plain"))))
 	stock.SetText("Marksman")
 	l.frames(2)
 	_, all := l.auto.Snapshot("", "")

@@ -7,7 +7,7 @@ Matches Chrome within 0.28% of its pixels (threshold 0.94%).
 <!-- /chrome -->
 
 ```go
-log := kit.Scroll(ui.Style("height: 200px"), lines...)
+log := kit.Scroll(css.Style("height: 200px"), lines...)
 ```
 
 | Option | Default | |

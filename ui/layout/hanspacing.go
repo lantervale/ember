@@ -8,8 +8,8 @@ import (
 
 	eaw "golang.org/x/text/width"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // hanClass is how text-spacing-trim sees a character, as Chrome's

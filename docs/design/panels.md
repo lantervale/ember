@@ -51,7 +51,7 @@ p := ui.NewPanel(
 ### Alternatives considered
 
 - **A new `ui.Window` type.** It would duplicate Panel's box, padding and theme for a title bar. Options on Panel keep one element and fail to compile on other kinds (options are typed per kind).
-- **A separate `ui.Section` for folding.** Two names for one behaviour (0018). A folding panel with a title already is a section.
+- **A separate `html.Section` for folding.** Two names for one behaviour (0018). A folding panel with a title already is a section.
 - **ImGui.** Declined by the user; `gui` was removed in 81d5b62.
 
 ### Tests (no GPU)

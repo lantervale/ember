@@ -7,9 +7,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 const (
@@ -22,59 +24,59 @@ const (
 func TestTextWrapBalanceBreaksAsChrome(t *testing.T) {
 	cases := map[string]*ui.Document{
 		"short paragraphs": page(
-			ui.H1(ui.Style("width: 300px; text-wrap: balance"), ui.Text("A heading that wraps onto two lines")),
-			ui.P(ui.Style("width: 200px; text-wrap: balance"), ui.Text(shortText)),
-			ui.P(ui.Style("width: 140px; text-wrap: balance"), ui.Text(middleText)),
-			ui.P(ui.Style("width: 260px; text-wrap: balance"), ui.Text(middleText)),
-			ui.P(ui.Style("width: 90px; text-wrap: balance"), ui.Text("one two three")),
+			html.H1(css.Style("width: 300px; text-wrap: balance"), ui.Text("A heading that wraps onto two lines")),
+			html.P(css.Style("width: 200px; text-wrap: balance"), ui.Text(shortText)),
+			html.P(css.Style("width: 140px; text-wrap: balance"), ui.Text(middleText)),
+			html.P(css.Style("width: 260px; text-wrap: balance"), ui.Text(middleText)),
+			html.P(css.Style("width: 90px; text-wrap: balance"), ui.Text("one two three")),
 		),
 		"few breaks bisected": page(
-			ui.P(ui.Style("width: 120px; text-wrap: balance"), ui.Text("Lanterns everywhere glowing")),
-			ui.P(ui.Style("width: 100px; text-wrap: balance"), ui.Text("Supercalifragilistic expialidocious")),
+			html.P(css.Style("width: 120px; text-wrap: balance"), ui.Text("Lanterns everywhere glowing")),
+			html.P(css.Style("width: 100px; text-wrap: balance"), ui.Text("Supercalifragilistic expialidocious")),
 		),
 		"too long to balance": page(
-			ui.P(ui.Style("width: 120px; text-wrap: balance"), ui.Text(longText)),
-			ui.P(ui.Style("width: 220px; text-wrap: balance"), ui.Text(longText+" "+longText)),
+			html.P(css.Style("width: 120px; text-wrap: balance"), ui.Text(longText)),
+			html.P(css.Style("width: 220px; text-wrap: balance"), ui.Text(longText+" "+longText)),
 		),
 		"aligned": page(
-			ui.P(ui.Style("width: 220px; text-wrap: balance; text-align: center"), ui.Text(middleText)),
-			ui.P(ui.Style("width: 220px; text-wrap: balance; text-align: right"), ui.Text(middleText)),
-			ui.P(ui.Style("width: 220px; text-wrap: balance; text-align: center"),
+			html.P(css.Style("width: 220px; text-wrap: balance; text-align: center"), ui.Text(middleText)),
+			html.P(css.Style("width: 220px; text-wrap: balance; text-align: right"), ui.Text(middleText)),
+			html.P(css.Style("width: 220px; text-wrap: balance; text-align: center"),
 				ui.Text("Lanterns everywhere glowing at dusk")),
-			ui.P(ui.Style("width: 220px; text-wrap: balance; text-align: justify"), ui.Text(middleText)),
+			html.P(css.Style("width: 220px; text-wrap: balance; text-align: justify"), ui.Text(middleText)),
 		),
 		"indented": page(
-			ui.P(ui.Style("width: 200px; text-wrap: balance; text-indent: 30px"), ui.Text(middleText)),
+			html.P(css.Style("width: 200px; text-wrap: balance; text-indent: 30px"), ui.Text(middleText)),
 		),
 		"spans": page(
-			ui.P(ui.Style("width: 200px; text-wrap: balance"), ui.Text("A lantern of "),
-				ui.Span(ui.Style("font-weight: bold; padding: 0 6px; border: 1px solid"), ui.Text("polished brass")),
+			html.P(css.Style("width: 200px; text-wrap: balance"), ui.Text("A lantern of "),
+				html.Span(css.Style("font-weight: bold; padding: 0 6px; border: 1px solid"), ui.Text("polished brass")),
 				ui.Text(" swings over the gate of the keep.")),
-			ui.P(ui.Style("width: 180px; text-wrap: balance"), ui.Text("Big "),
-				ui.Span(ui.Style("font-size: 24px"), ui.Text("and small words")), ui.Text(" share a line or two.")),
+			html.P(css.Style("width: 180px; text-wrap: balance"), ui.Text("Big "),
+				html.Span(css.Style("font-size: 24px"), ui.Text("and small words")), ui.Text(" share a line or two.")),
 		),
 		"forced breaks": page(
-			ui.P(ui.Style("width: 200px; text-wrap: balance"), ui.Text(middleText), ui.Br(), ui.Text(middleText)),
-			ui.P(ui.Style("width: 200px; text-wrap: balance; white-space: pre-line"),
+			html.P(css.Style("width: 200px; text-wrap: balance"), ui.Text(middleText), html.Br(), ui.Text(middleText)),
+			html.P(css.Style("width: 200px; text-wrap: balance; white-space: pre-line"),
 				ui.Text("Short first line\n"+middleText)),
 		),
 		"inherited": page(
-			ui.Div(ui.Style("text-wrap: balance; width: 240px"),
-				ui.P(ui.Text(middleText)), ui.P(ui.Style("text-wrap: wrap"), ui.Text(middleText))),
+			html.Div(css.Style("text-wrap: balance; width: 240px"),
+				html.P(ui.Text(middleText)), html.P(css.Style("text-wrap: wrap"), ui.Text(middleText))),
 		),
 		"shrink to fit": page(
-			ui.Div(ui.Style("display: inline-block; max-width: 250px; text-wrap: balance"), ui.Text(middleText)),
-			ui.Div(ui.Style("display: flex; width: 300px"),
-				ui.Div(ui.Style("text-wrap: balance"), ui.Text(middleText))),
+			html.Div(css.Style("display: inline-block; max-width: 250px; text-wrap: balance"), ui.Text(middleText)),
+			html.Div(css.Style("display: flex; width: 300px"),
+				html.Div(css.Style("text-wrap: balance"), ui.Text(middleText))),
 		),
 		"a sweep of widths": sweep("balance"),
 		"letter-spacing": page(
-			ui.P(ui.Style("width: 220px; text-wrap: balance; letter-spacing: 1px; word-spacing: 3px"), ui.Text(middleText)),
+			html.P(css.Style("width: 220px; text-wrap: balance; letter-spacing: 1px; word-spacing: 3px"), ui.Text(middleText)),
 		),
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 			matchText(t, d, geom.V2(800, 600))
 			matchSpanFragments(t, d, geom.V2(800, 600))
@@ -85,36 +87,39 @@ func TestTextWrapBalanceBreaksAsChrome(t *testing.T) {
 func TestTextWrapPrettyBreaksAsChrome(t *testing.T) {
 	cases := map[string]*ui.Document{
 		"a short last line": page(
-			ui.P(ui.Style("width: 200px; text-wrap: pretty"), ui.Text("The keep's lantern swings over the gate all night long")),
-			ui.P(ui.Style("width: 150px; text-wrap: pretty"), ui.Text(middleText)),
-			ui.P(ui.Style("width: 230px; text-wrap: pretty"), ui.Text(middleText)),
-			ui.P(ui.Style("width: 170px; text-wrap: pretty"), ui.Text(sentence)),
+			html.P(
+				css.Style("width: 200px; text-wrap: pretty"),
+				ui.Text("The keep's lantern swings over the gate all night long"),
+			),
+			html.P(css.Style("width: 150px; text-wrap: pretty"), ui.Text(middleText)),
+			html.P(css.Style("width: 230px; text-wrap: pretty"), ui.Text(middleText)),
+			html.P(css.Style("width: 170px; text-wrap: pretty"), ui.Text(sentence)),
 		),
 		"long paragraphs": page(
-			ui.P(ui.Style("width: 160px; text-wrap: pretty"), ui.Text(longText)),
-			ui.P(ui.Style("width: 210px; text-wrap: pretty"), ui.Text(longText)),
-			ui.P(ui.Style("width: 250px; text-wrap: pretty"), ui.Text(longText+" "+longText)),
+			html.P(css.Style("width: 160px; text-wrap: pretty"), ui.Text(longText)),
+			html.P(css.Style("width: 210px; text-wrap: pretty"), ui.Text(longText)),
+			html.P(css.Style("width: 250px; text-wrap: pretty"), ui.Text(longText+" "+longText)),
 		),
 		"forced breaks": page(
-			ui.P(ui.Style("width: 150px; text-wrap: pretty"), ui.Text(middleText), ui.Br(), ui.Text(middleText)),
+			html.P(css.Style("width: 150px; text-wrap: pretty"), ui.Text(middleText), html.Br(), ui.Text(middleText)),
 		),
 		"justified and indented": page(
-			ui.P(ui.Style("width: 150px; text-wrap: pretty; text-align: justify"), ui.Text(middleText)),
-			ui.P(ui.Style("width: 150px; text-wrap: pretty; text-indent: 2em"), ui.Text(middleText)),
+			html.P(css.Style("width: 150px; text-wrap: pretty; text-align: justify"), ui.Text(middleText)),
+			html.P(css.Style("width: 150px; text-wrap: pretty; text-indent: 2em"), ui.Text(middleText)),
 		),
 		"spans": page(
-			ui.P(ui.Style("width: 160px; text-wrap: pretty"), ui.Text("A lantern of "),
-				ui.Span(ui.Style("font-weight: bold; padding: 0 6px"), ui.Text("polished brass")),
+			html.P(css.Style("width: 160px; text-wrap: pretty"), ui.Text("A lantern of "),
+				html.Span(css.Style("font-weight: bold; padding: 0 6px"), ui.Text("polished brass")),
 				ui.Text(" swings over the gate of the keep all night.")),
 		),
 		"a sweep of widths": sweep("pretty"),
 		"a last word too long to move": page(
-			ui.P(ui.Style("width: 120px; text-wrap: pretty"), ui.Text("Lanterns glow over walls tonight")),
+			html.P(css.Style("width: 120px; text-wrap: pretty"), ui.Text("Lanterns glow over walls tonight")),
 		),
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 			matchText(t, d, geom.V2(800, 600))
 			matchSpanFragments(t, d, geom.V2(800, 600))
@@ -130,7 +135,7 @@ func sweep(wrap string) *ui.Document {
 	var ps []*ui.Node
 	for i, text := range texts {
 		for w := 70 + 13*i; w < 420; w += 47 {
-			ps = append(ps, ui.P(ui.Style(fmt.Sprintf("width: %dpx; text-wrap: %s; margin: 0", w, wrap)), ui.Text(text)))
+			ps = append(ps, html.P(css.Style(fmt.Sprintf("width: %dpx; text-wrap: %s; margin: 0", w, wrap)), ui.Text(text)))
 		}
 	}
 	return page(ps...)
@@ -143,31 +148,31 @@ const soft = "Lan\u00adtern\u00admakers il\u00adlu\u00admi\u00adnate ex\u00adtra
 func TestSoftHyphensBreakAsChrome(t *testing.T) {
 	cases := map[string]*ui.Document{
 		"manual": page(
-			ui.P(ui.Style("width: 90px"), ui.Text(soft)),
-			ui.P(ui.Style("width: 130px"), ui.Text(soft)),
-			ui.P(ui.Style("width: 400px"), ui.Text(soft)),
+			html.P(css.Style("width: 90px"), ui.Text(soft)),
+			html.P(css.Style("width: 130px"), ui.Text(soft)),
+			html.P(css.Style("width: 400px"), ui.Text(soft)),
 		),
-		"none":                    page(ui.P(ui.Style("width: 90px; hyphens: none"), ui.Text(soft))),
-		"auto without a language": page(ui.P(ui.Style("width: 110px; hyphens: auto"), ui.Text(soft))),
+		"none":                    page(html.P(css.Style("width: 90px; hyphens: none"), ui.Text(soft))),
+		"auto without a language": page(html.P(css.Style("width: 110px; hyphens: auto"), ui.Text(soft))),
 		"hyphenate-character": page(
-			ui.P(ui.Style("width: 100px; hyphenate-character: '='"), ui.Text(soft)),
-			ui.P(ui.Style("width: 100px; hyphenate-character: '\\2013\\2013'"), ui.Text(soft)),
-			ui.P(ui.Style("width: 100px; hyphenate-character: ''"), ui.Text(soft)),
+			html.P(css.Style("width: 100px; hyphenate-character: '='"), ui.Text(soft)),
+			html.P(css.Style("width: 100px; hyphenate-character: '\\2013\\2013'"), ui.Text(soft)),
+			html.P(css.Style("width: 100px; hyphenate-character: ''"), ui.Text(soft)),
 		),
 		"spans": page(
-			ui.P(ui.Style("width: 80px"), ui.Text("Lan\u00ad"), ui.Span(ui.Style("font-weight: bold"),
+			html.P(css.Style("width: 80px"), ui.Text("Lan\u00ad"), html.Span(css.Style("font-weight: bold"),
 				ui.Text("tern\u00admakers")), ui.Text(" il\u00adlu\u00admi\u00adnate")),
 		),
 		"aligned and balanced": page(
-			ui.P(ui.Style("width: 120px; text-align: right"), ui.Text(soft)),
-			ui.P(ui.Style("width: 120px; text-align: justify"), ui.Text(soft)),
-			ui.P(ui.Style("width: 160px; text-wrap: balance"), ui.Text(soft)),
-			ui.P(ui.Style("width: 120px; text-wrap: pretty"), ui.Text(soft)),
+			html.P(css.Style("width: 120px; text-align: right"), ui.Text(soft)),
+			html.P(css.Style("width: 120px; text-align: justify"), ui.Text(soft)),
+			html.P(css.Style("width: 160px; text-wrap: balance"), ui.Text(soft)),
+			html.P(css.Style("width: 120px; text-wrap: pretty"), ui.Text(soft)),
 		),
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 			matchText(t, d, geom.V2(800, 600))
 			if name != "spans" {
@@ -183,46 +188,46 @@ func TestTextBoxTrimsAsChrome(t *testing.T) {
 	box := "background: #eee; margin: 4px 0; "
 	cases := map[string]*ui.Document{
 		"edges": page(
-			ui.P(ui.Style(box+"text-box: trim-both cap alphabetic"), ui.Text("Cap to baseline")),
-			ui.P(ui.Style(box+"text-box: trim-both ex alphabetic"), ui.Text("Ex to baseline")),
-			ui.P(ui.Style(box+"text-box: trim-both text"), ui.Text("Text to text")),
-			ui.P(ui.Style(box+"text-box-trim: trim-both"), ui.Text("Auto")),
-			ui.P(ui.Style(box+"text-box: trim-both cap text"), ui.Text("Cap to text")),
+			html.P(css.Style(box+"text-box: trim-both cap alphabetic"), ui.Text("Cap to baseline")),
+			html.P(css.Style(box+"text-box: trim-both ex alphabetic"), ui.Text("Ex to baseline")),
+			html.P(css.Style(box+"text-box: trim-both text"), ui.Text("Text to text")),
+			html.P(css.Style(box+"text-box-trim: trim-both"), ui.Text("Auto")),
+			html.P(css.Style(box+"text-box: trim-both cap text"), ui.Text("Cap to text")),
 		),
 		"one end": page(
-			ui.P(ui.Style(box+"text-box: trim-start cap alphabetic"), ui.Text("Start only")),
-			ui.P(ui.Style(box+"text-box: trim-end cap alphabetic"), ui.Text("End only")),
+			html.P(css.Style(box+"text-box: trim-start cap alphabetic"), ui.Text("Start only")),
+			html.P(css.Style(box+"text-box: trim-end cap alphabetic"), ui.Text("End only")),
 		),
 		"line heights and lines": page(
-			ui.P(ui.Style(box+"line-height: 2; width: 120px; text-box: trim-both cap alphabetic"), ui.Text(sentence)),
-			ui.P(ui.Style(box+"line-height: 10px; text-box: trim-both cap alphabetic"), ui.Text("Tight")),
-			ui.H1(ui.Style(box+"text-box: trim-both cap alphabetic"), ui.Text("A heading")),
-			ui.P(ui.Style(box+"font-size: 30px; line-height: 1.5; text-box: trim-both ex alphabetic"),
-				ui.Text("Big "), ui.Span(ui.Style("font-size: 12px"), ui.Text("small"))),
+			html.P(css.Style(box+"line-height: 2; width: 120px; text-box: trim-both cap alphabetic"), ui.Text(sentence)),
+			html.P(css.Style(box+"line-height: 10px; text-box: trim-both cap alphabetic"), ui.Text("Tight")),
+			html.H1(css.Style(box+"text-box: trim-both cap alphabetic"), ui.Text("A heading")),
+			html.P(css.Style(box+"font-size: 30px; line-height: 1.5; text-box: trim-both ex alphabetic"),
+				ui.Text("Big "), html.Span(css.Style("font-size: 12px"), ui.Text("small"))),
 		),
 		"padding and borders": page(
-			ui.Div(ui.Style(box+"padding: 10px; border: 2px solid; text-box: trim-both cap alphabetic"),
+			html.Div(css.Style(box+"padding: 10px; border: 2px solid; text-box: trim-both cap alphabetic"),
 				ui.Text("Padded")),
-			ui.Button(ui.Style("text-box: trim-both cap alphabetic; padding: 8px 12px"), ui.Text("Button")),
+			html.Button(css.Style("text-box: trim-both cap alphabetic; padding: 8px 12px"), ui.Text("Button")),
 		),
 		"blocks inside": page(
-			ui.Div(ui.Style(box+"text-box: trim-both cap alphabetic"),
-				ui.P(ui.Style("margin: 0"), ui.Text("First child")), ui.P(ui.Style("margin: 0"), ui.Text("Last child"))),
-			ui.Div(ui.Style(box+"text-box: trim-both cap alphabetic"),
-				ui.Div(ui.Style("padding-top: 1px"), ui.Text("Padded child")), ui.Div(ui.Text("Last"))),
+			html.Div(css.Style(box+"text-box: trim-both cap alphabetic"),
+				html.P(css.Style("margin: 0"), ui.Text("First child")), html.P(css.Style("margin: 0"), ui.Text("Last child"))),
+			html.Div(css.Style(box+"text-box: trim-both cap alphabetic"),
+				html.Div(css.Style("padding-top: 1px"), ui.Text("Padded child")), html.Div(ui.Text("Last"))),
 		),
 		"inline boxes": page(
-			ui.P(ui.Text("A "), ui.Span(ui.Style("background: #ccc; text-box: trim-both cap alphabetic"),
+			html.P(ui.Text("A "), html.Span(css.Style("background: #ccc; text-box: trim-both cap alphabetic"),
 				ui.Text("trimmed span")), ui.Text(" in a line")),
 		),
 		"inherited edge, trim not": page(
-			ui.Div(ui.Style("text-box-edge: cap alphabetic"),
-				ui.P(ui.Style(box+"text-box-trim: trim-both"), ui.Text("Edge from the parent"))),
+			html.Div(css.Style("text-box-edge: cap alphabetic"),
+				html.P(css.Style(box+"text-box-trim: trim-both"), ui.Text("Edge from the parent"))),
 		),
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 			matchText(t, d, geom.V2(800, 600))
 		})
@@ -234,82 +239,82 @@ func TestTextBoxTrimsBeyondBlocksAsChrome(t *testing.T) {
 	trim := "text-box: trim-both cap alphabetic; "
 	cols := "column-count: 2; width: 300px; "
 	long := sentence + " " + sentence
-	item := func(s string) *ui.Node { return ui.Div(ui.Style("background: #ccc"), ui.Text(s)) }
+	item := func(s string) *ui.Node { return html.Div(css.Style("background: #ccc"), ui.Text(s)) }
 	float := func(style, s string) *ui.Node {
-		return ui.Div(ui.Style("float: left; background: #ccc; "+style), ui.Text(s))
+		return html.Div(css.Style("float: left; background: #ccc; "+style), ui.Text(s))
 	}
-	para := func(style, s string) *ui.Node { return ui.P(ui.Style("margin: 0; "+style), ui.Text(s)) }
+	para := func(style, s string) *ui.Node { return html.P(css.Style("margin: 0; "+style), ui.Text(s)) }
 	cases := map[string]*ui.Document{
 		"flex": page(
-			ui.Div(ui.Style(box+trim+"display: flex; gap: 8px"), item("One"), item("Two lines of text in an item")),
-			ui.Div(ui.Style(box+trim+"display: flex; flex-direction: column"), item("First"), item("Last")),
-			ui.Div(ui.Style(box+trim+"display: flex; align-items: baseline"),
-				ui.Div(ui.Style("font-size: 30px"), ui.Text("Big")), item("small")),
-			ui.Div(ui.Style(box+trim+"display: flex"), ui.Text("Anonymous item")),
+			html.Div(css.Style(box+trim+"display: flex; gap: 8px"), item("One"), item("Two lines of text in an item")),
+			html.Div(css.Style(box+trim+"display: flex; flex-direction: column"), item("First"), item("Last")),
+			html.Div(css.Style(box+trim+"display: flex; align-items: baseline"),
+				html.Div(css.Style("font-size: 30px"), ui.Text("Big")), item("small")),
+			html.Div(css.Style(box+trim+"display: flex"), ui.Text("Anonymous item")),
 		),
 		"grid": page(
-			ui.Div(ui.Style(box+trim+"display: grid; grid-template-columns: 1fr 1fr"),
+			html.Div(css.Style(box+trim+"display: grid; grid-template-columns: 1fr 1fr"),
 				item("A"), item("B"), item("C"), item("D")),
 		),
 		"block round flex and grid": page(
-			ui.Div(ui.Style(box+trim), ui.Div(ui.Style("display: flex"), item("Flex child"))),
-			ui.Div(ui.Style(box+trim), ui.Div(ui.Style("display: grid"), item("Grid child"))),
+			html.Div(css.Style(box+trim), html.Div(css.Style("display: flex"), item("Flex child"))),
+			html.Div(css.Style(box+trim), html.Div(css.Style("display: grid"), item("Grid child"))),
 		),
 		"text between blocks": page(
-			ui.Div(ui.Style(box+trim), para("", "First"), ui.Text("Between"), para("", "Last")),
+			html.Div(css.Style(box+trim), para("", "First"), ui.Text("Between"), para("", "Last")),
 		),
 		"table": page(
-			ui.Table(ui.Tr(ui.Td(ui.Style("background: #ccc; "+trim), ui.Text("Cell")),
-				ui.Td(ui.Style("background: #ccc"), ui.Text("Other")))),
-			ui.Table(ui.Style(box+trim), ui.Tr(ui.Td(ui.Text("Table trimmed")))),
-			ui.Div(ui.Style(box+trim), ui.Table(ui.Tr(ui.Td(ui.Text("Table in a block"))))),
+			html.Table(html.Tr(html.Td(css.Style("background: #ccc; "+trim), ui.Text("Cell")),
+				html.Td(css.Style("background: #ccc"), ui.Text("Other")))),
+			html.Table(css.Style(box+trim), html.Tr(html.Td(ui.Text("Table trimmed")))),
+			html.Div(css.Style(box+trim), html.Table(html.Tr(html.Td(ui.Text("Table in a block"))))),
 		),
 		"columns": page(
-			ui.Div(ui.Style(box+trim+cols), ui.Text(sentence)),
-			ui.Div(ui.Style(box+"text-box: trim-start cap alphabetic; "+cols), ui.Text(sentence)),
-			ui.Div(ui.Style(box+"text-box: trim-end cap alphabetic; "+cols), ui.Text(sentence)),
-			ui.Div(ui.Style(box+trim+"column-count: 3; width: 400px"), ui.Text(long)),
-			ui.Div(ui.Style(box+"text-box: trim-both ex alphabetic; line-height: 2; "+cols), ui.Text(long)),
+			html.Div(css.Style(box+trim+cols), ui.Text(sentence)),
+			html.Div(css.Style(box+"text-box: trim-start cap alphabetic; "+cols), ui.Text(sentence)),
+			html.Div(css.Style(box+"text-box: trim-end cap alphabetic; "+cols), ui.Text(sentence)),
+			html.Div(css.Style(box+trim+"column-count: 3; width: 400px"), ui.Text(long)),
+			html.Div(css.Style(box+"text-box: trim-both ex alphabetic; line-height: 2; "+cols), ui.Text(long)),
 		),
 		"columns of blocks": page(
-			ui.Div(ui.Style(box+trim+cols), para("", sentence), para("", "Last")),
-			ui.Div(ui.Style(box+"text-box: trim-start cap alphabetic; "+cols), para("", sentence), para("", "Last")),
-			ui.Div(ui.Style(box+trim+"column-count: 3; width: 400px"), para("", sentence), para("", sentence)),
-			ui.Div(ui.Style(box+trim+cols), para("margin-bottom: 10px", sentence), para("", sentence)),
-			ui.Div(ui.Style(box+trim+cols), para("", sentence), para("padding-top: 6px", sentence)),
+			html.Div(css.Style(box+trim+cols), para("", sentence), para("", "Last")),
+			html.Div(css.Style(box+"text-box: trim-start cap alphabetic; "+cols), para("", sentence), para("", "Last")),
+			html.Div(css.Style(box+trim+"column-count: 3; width: 400px"), para("", sentence), para("", sentence)),
+			html.Div(css.Style(box+trim+cols), para("margin-bottom: 10px", sentence), para("", sentence)),
+			html.Div(css.Style(box+trim+cols), para("", sentence), para("padding-top: 6px", sentence)),
 		),
 		"columns of a set height": page(
-			ui.Div(ui.Style(box+trim+cols+"height: 100px"), ui.Text(long)),
+			html.Div(css.Style(box+trim+cols+"height: 100px"), ui.Text(long)),
 		),
 		"first float": page(
-			ui.Div(ui.Style(box+trim), float("", "Float"), ui.Text("After the float")),
-			ui.Div(ui.Style(box+trim), ui.Div(ui.Style("float: right; background: #ccc"), ui.Text("Float")),
+			html.Div(css.Style(box+trim), float("", "Float"), ui.Text("After the float")),
+			html.Div(css.Style(box+trim), html.Div(css.Style("float: right; background: #ccc"), ui.Text("Float")),
 				ui.Text("After the float")),
-			ui.Div(ui.Style(box+trim), float("width: 50px", "Float of lines"), ui.Text("After")),
-			ui.Div(ui.Style(box+trim), float("margin-top: 5px", "Float"), ui.Text("After")),
-			ui.Div(ui.Style(box+trim), float("", "One"), float("", "Two"), ui.Text("After")),
+			html.Div(css.Style(box+trim), float("width: 50px", "Float of lines"), ui.Text("After")),
+			html.Div(css.Style(box+trim), float("margin-top: 5px", "Float"), ui.Text("After")),
+			html.Div(css.Style(box+trim), float("", "One"), float("", "Two"), ui.Text("After")),
 		),
 		"floats among the lines": page(
-			ui.Div(ui.Style(box+trim+"width: 200px"), ui.Text("Before "), float("", "Float"), ui.Text(sentence)),
-			ui.Div(ui.Style(box+trim), ui.Div(ui.Span(ui.Style("float: left; background: #ccc"), ui.Text("Float")),
+			html.Div(css.Style(box+trim+"width: 200px"), ui.Text("Before "), float("", "Float"), ui.Text(sentence)),
+			html.Div(css.Style(box+trim), html.Div(html.Span(css.Style("float: left; background: #ccc"), ui.Text("Float")),
 				ui.Text("In a block"))),
-			ui.Div(ui.Style(box+trim), ui.Span(ui.Text("A "),
-				ui.Span(ui.Style("float: left; background: #ccc"), ui.Text("Float")), ui.Text("in a span"))),
-			ui.Div(ui.Style(box+trim), float("", "Float"), para("", "A paragraph")),
+			html.Div(css.Style(box+trim), html.Span(ui.Text("A "),
+				html.Span(css.Style("float: left; background: #ccc"), ui.Text("Float")), ui.Text("in a span"))),
+			html.Div(css.Style(box+trim), float("", "Float"), para("", "A paragraph")),
 		),
 		"first inline block": page(
-			ui.Div(ui.Style(box+trim),
-				ui.Span(ui.Style("display: inline-block; background: #ccc; width: 60px"), ui.Text("Inline block lines")),
+			html.Div(css.Style(box+trim),
+				html.Span(css.Style("display: inline-block; background: #ccc; width: 60px"), ui.Text("Inline block lines")),
 				ui.Text(" after")),
-			ui.Div(ui.Style(box+trim),
-				ui.Span(ui.Style("display: inline-block; background: #ccc; font-size: 30px"), ui.Text("Big")),
+			html.Div(css.Style(box+trim),
+				html.Span(css.Style("display: inline-block; background: #ccc; font-size: 30px"), ui.Text("Big")),
 				ui.Text(" after")),
-			ui.Div(ui.Style(box+trim), ui.Span(ui.Style("display: inline-flex; background: #ccc"), ui.Text("Flex"))),
+			html.Div(css.Style(box+trim), html.Span(css.Style("display: inline-flex; background: #ccc"), ui.Text("Flex"))),
 		),
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 			matchText(t, d, geom.V2(800, 600))
 		})
@@ -319,14 +324,14 @@ func TestTextBoxTrimsBeyondBlocksAsChrome(t *testing.T) {
 // spanned is text with each word in a span of its own, so the boxes show
 // which line each word stands on.
 func spanned(style, text string) *ui.Node {
-	args := []ui.Arg{ui.Style(style)}
+	args := []ui.Arg{css.Style(style)}
 	for i, w := range strings.Fields(text) {
 		if i > 0 {
 			args = append(args, ui.Text(" "))
 		}
-		args = append(args, ui.Span(ui.Text(w)))
+		args = append(args, html.Span(ui.Text(w)))
 	}
-	return ui.P(args...)
+	return html.P(args...)
 }
 
 func TestVerticalLinesWrapAsChrome(t *testing.T) {
@@ -340,13 +345,13 @@ func TestVerticalLinesWrapAsChrome(t *testing.T) {
 				"The keep's lantern swings over the gate all night long"),
 		),
 		"soft hyphens": page(
-			ui.P(ui.Style("writing-mode: vertical-rl; height: 90px"), ui.Text(soft)),
-			ui.P(ui.Style("writing-mode: vertical-rl; height: 100px; hyphenate-character: '='"), ui.Text(soft)),
+			html.P(css.Style("writing-mode: vertical-rl; height: 90px"), ui.Text(soft)),
+			html.P(css.Style("writing-mode: vertical-rl; height: 100px; hyphenate-character: '='"), ui.Text(soft)),
 		),
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

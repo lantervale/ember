@@ -3,7 +3,7 @@
 ![Gold: 1,250, the number larger and in gold](font.png "ember · font")
 
 ```go
-ui.P(ui.Text("Gold: "), ui.Font(ui.Attr("color", "#b8860b"), ui.Attr("size", "5"), ui.Text("1,250")))
+html.P(ui.Text("Gold: "), html.Font(ui.Attr("color", "#b8860b"), ui.Attr("size", "5"), ui.Text("1,250")))
 ```
 
 | Attribute | |

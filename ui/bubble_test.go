@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -16,9 +17,9 @@ func TestBackAndKeysBubbleFromTheFocusedElementUp(t *testing.T) {
 	note := func(name string) func(ui.Event) {
 		return func(e ui.Event) { got = append(got, name+":"+e.Node.ID()) }
 	}
-	b := ui.Button(ui.ID("b"), ui.Text("B"), ui.OnBack(note("button")), ui.OnKey(note("button")))
-	inner := ui.Div(ui.ID("inner"), ui.OnBack(note("inner")), ui.OnKey(note("inner")), b)
-	outer := ui.Div(ui.ID("outer"), ui.OnBack(note("outer")), inner)
+	b := html.Button(ui.ID("b"), ui.Text("B"), ui.OnBack(note("button")), ui.OnKey(note("button")))
+	inner := html.Div(ui.ID("inner"), ui.OnBack(note("inner")), ui.OnKey(note("inner")), b)
+	outer := html.Div(ui.ID("outer"), ui.OnBack(note("outer")), inner)
 	l := liveDoc(t, outer)
 	ui.On(l.doc.Body(), ui.EventBack, note("body"))
 	l.doc.Focus(b)
@@ -36,9 +37,9 @@ func TestBackAndKeysBubbleFromTheFocusedElementUp(t *testing.T) {
 
 func TestAStoppedBackGoesNoHigher(t *testing.T) {
 	var got []string
-	b := ui.Button(ui.ID("b"), ui.Text("B"))
-	inner := ui.Div(ui.OnBack(func(e ui.Event) { got = append(got, "inner"); e.StopPropagation() }), b)
-	outer := ui.Div(ui.OnBack(func() { got = append(got, "outer") }), inner)
+	b := html.Button(ui.ID("b"), ui.Text("B"))
+	inner := html.Div(ui.OnBack(func(e ui.Event) { got = append(got, "inner"); e.StopPropagation() }), b)
+	outer := html.Div(ui.OnBack(func() { got = append(got, "outer") }), inner)
 	l := liveDoc(t, outer)
 	l.doc.Focus(b)
 	l.frames(1)
@@ -53,15 +54,15 @@ func TestAStoppedBackGoesNoHigher(t *testing.T) {
 
 func TestClicksDontBubble(t *testing.T) {
 	clicks := 0
-	b := ui.Button(ui.Text("B"))
-	l := liveDoc(t, ui.Div(ui.OnClick(func() { clicks++ }), b))
+	b := html.Button(ui.Text("B"))
+	l := liveDoc(t, html.Div(ui.OnClick(func() { clicks++ }), b))
 	l.clickAt(b)
 	assert.Zero(t, clicks)
 }
 
 func TestBackWithNothingFocusedReachesTheBodysHandlers(t *testing.T) {
 	backs := 0
-	l := liveDoc(t, ui.Button(ui.Text("B")))
+	l := liveDoc(t, html.Button(ui.Text("B")))
 	ui.On(l.doc.Body(), ui.EventBack, func() { backs++ })
 	var r world.Reader[ui.BackPressed]
 	press(l, input.KeyEscape)
@@ -74,9 +75,9 @@ func TestBackWithNothingFocusedReachesTheBodysHandlers(t *testing.T) {
 
 func TestAnAncestorRemovedOnTheWayIsSkipped(t *testing.T) {
 	var got []string
-	b := ui.Button(ui.Text("B"))
-	inner := ui.Div(b)
-	outer := ui.Div(ui.OnBack(func() { got = append(got, "outer") }), inner)
+	b := html.Button(ui.Text("B"))
+	inner := html.Div(b)
+	outer := html.Div(ui.OnBack(func() { got = append(got, "outer") }), inner)
 	l := liveDoc(t, outer)
 	ui.On(inner, ui.EventBack, func() { got = append(got, "inner"); l.doc.Body().Remove(outer) })
 	ui.On(l.doc.Body(), ui.EventBack, func() { got = append(got, "body") })
@@ -89,7 +90,7 @@ func TestAnAncestorRemovedOnTheWayIsSkipped(t *testing.T) {
 
 func TestAPadButtonNavigationLeavesReachesOnKey(t *testing.T) {
 	var got []ui.Event
-	b := ui.Button(ui.ID("b"), ui.Text("B"), ui.OnKey(func(e ui.Event) { got = append(got, e) }))
+	b := html.Button(ui.ID("b"), ui.Text("B"), ui.OnKey(func(e ui.Event) { got = append(got, e) }))
 	l := liveDoc(t, b)
 	l.doc.Focus(b)
 	l.frames(1)

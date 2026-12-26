@@ -7,7 +7,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 func TestContentVisibilityHiddenNeitherDrawsNorHitsItsContents(t *testing.T) {

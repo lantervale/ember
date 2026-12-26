@@ -4,13 +4,104 @@ import "strings"
 
 // uiShader is the 2D shader, reading the light picture alone or, shaded,
 // the light picture each vertex's occluder groups pick: the window's
-// lists drew something ShadedBy fewer groups.
-func uiShader(shaded bool) string {
+// lists drew something ShadedBy fewer groups. With gradients it reads
+// their ramps too, for the batches holding one (Batch.Gradient); without,
+// the pixels of every other batch run it lighter.
+func uiShader(shaded, gradients bool) string {
+	light := plainLightWGSL
 	if shaded {
-		return strings.Replace(uiWGSL, "{{light}}", shadedLightWGSL, 1)
+		light = shadedLightWGSL
 	}
-	return strings.Replace(uiWGSL, "{{light}}", plainLightWGSL, 1)
+	src := strings.Replace(uiWGSL, "{{light}}", light, 1)
+	parts := map[string]string{
+		"{{gradientFunctions}}": gradientFunctionsWGSL,
+		"{{gradientKinds}}":     " || kind >= 10u",
+		"{{gradientVars}}":      gradientVarsWGSL,
+		"{{gradientRead}}":      gradientReadWGSL,
+		"{{gradientSkip}}":      "if (!encoded) ",
+		"{{gradientOut}}":       gradientOutWGSL,
+	}
+	for mark, part := range parts {
+		if !gradients {
+			part = ""
+		}
+		src = strings.Replace(src, mark, part, 1)
+	}
+	return src
 }
+
+// gradientVarsWGSL holds a gradient pixel's colour as its ramp stores it,
+// encoded and straight, for gradientOutWGSL to write out as it is: the
+// ramp blends its stops in encoded sRGB, as Chrome does, so decoding the
+// texel to blend and encoding it back would only cost, six pow a pixel.
+const gradientVarsWGSL = `	var encoded = false;
+	var enc = vec3f(0.0);
+`
+
+// gradientOutWGSL writes a gradient pixel's encoded colour out, where the
+// others encode theirs: only where the pixel is drawn as the ramp holds
+// it, a white tint, no backdrop mix, no light and no HDR, else the
+// pixel went the way of every image.
+const gradientOutWGSL = `if (encoded) {
+		rgb = enc;
+	} else `
+
+// gradientFunctionsWGSL places a gradient's pixel on its line and reads
+// its ramp there.
+const gradientFunctionsWGSL = `
+// gradientAt is how far along its line a gradient's pixel p, in the
+// gradient's space, lies, 0 at the first texel of its ramp and 1 at the
+// last: a linear gradient's projection on its line (shape.yz the
+// direction over the length), a radial one's distance from the centre in
+// radii (shape.yz the radii's inverses, shape.w one over the reach), a
+// conic one's turn from its angle (shape.y), 0 up and clockwise.
+fn gradientAt(kind: u32, p: vec2f, shape: vec4f) -> f32 {
+	if (kind == 10u) {
+		return dot(p, shape.yz);
+	}
+	if (kind == 11u) {
+		return length(p * shape.yz) * shape.w;
+	}
+	return fract((atan2(p.x, -p.y) - shape.y) / 6.2831853);
+}
+
+// rampAt is where a ramp width texels long is read at along its line, 0
+// its first texel's centre and 1 its last's: between two texels, or, where
+// its second row marks a hard stop between them (an opaque texel, the
+// stop's place in red and green), at the one on the pixel's side of it. A
+// negative width is a ramp of one row, with no hard stop to look for.
+fn rampAt(slot: u32, along: f32, width: f32) -> vec2f {
+	let w = abs(width);
+	let x = clamp(along, 0.0, 1.0) * (w - 1.0);
+	let texel = min(floor(x), w - 2.0);
+	var past = x - texel;
+	if (width > 0.0) {
+		let hard = image(slot, vec2f((texel + 0.5) / w, 0.75));
+		if (hard.a > 0.5) {
+			past = step((hard.r * 256.0 + hard.g) / 257.0, past);
+		}
+	}
+	return vec2f((texel + past + 0.5) / w, 0.25);
+}
+`
+
+// gradientReadWGSL is the image branch of a gradient: its ramp read where
+// its line lies under the pixel, and, drawn as the ramp holds it, the
+// texel's straight colour kept encoded for gradientOutWGSL, its alpha
+// taken into the pixel's, the texel's decode left to the pixels that
+// need it.
+const gradientReadWGSL = `if (kind >= 10u) {
+			uv = rampAt(slot, gradientAt(kind, in.uv, in.shape), in.extra);
+			// a white tint within half a level, as interpolation hands it over
+			let white = all(abs(in.color.rgb - vec3f(1.0)) < vec3f(1.0 / 512.0));
+			let asHeld = white && u.backU.w < 0.5 && in.lightSpread.x == 0.0 && u.hdr < 0.5;
+			if (asHeld && ((u.targets >> slot) & 1u) == 1u) {
+				let t = image(slot, uv);
+				if (t.a > 0.0) { enc = t.rgb / t.a; }
+				c.a *= t.a;
+				encoded = true;
+			}
+		} else `
 
 // plainLightWGSL reads the light picture alone.
 const plainLightWGSL = `	// lightSpread says how the light is read: (0, 0) not at all, x −1 at
@@ -62,10 +153,9 @@ const shadedLightWGSL = `	// lightSpread says how the light is read: (0, 0) not 
 	}
 `
 
-// uiWGSL draws the 2D lists: shapes, images, masks and blends, the
-// colours written in sRGB (decision 0050). Samples are taken at level 0 everywhere,
-// as the branches on a vertex's kind aren't uniform control flow.
-const uiWGSL = srgbWGSL + `
+// uiHeaderWGSL is what every 2D shader shares: the batch's uniforms, its
+// textures, the vertex and how an image is read by its slot.
+const uiHeaderWGSL = `
 struct Draw {
 	screen: vec2f,
 	scale: f32,
@@ -127,30 +217,6 @@ struct Draw {
 @group(1) @binding(18) var sampler6: sampler;
 @group(1) @binding(19) var sampler7: sampler;
 
-// lightPicture is the window's light picture, white when nothing lights it;
-// shaded1 to 4 are those of drawings ShadedBy fewer occluder groups or
-// lit by fewer lights (Affects), and shadeMap says which of them each key
-// reads, 0 for lightPicture.
-@group(2) @binding(0) var lightPicture: texture_2d<f32>;
-@group(2) @binding(1) var lightSampler: sampler;
-@group(2) @binding(2) var shaded1: texture_2d<f32>;
-@group(2) @binding(3) var shaded2: texture_2d<f32>;
-@group(2) @binding(4) var shaded3: texture_2d<f32>;
-@group(2) @binding(5) var<uniform> shadeMap: array<vec4f, 32>;
-@group(2) @binding(6) var shaded4: texture_2d<f32>;
-// exposure.x scales the light read, the camera's Exposure.
-@group(2) @binding(7) var<uniform> exposure: vec4f;
-
-fn lightAt(picture: u32, uv: vec2f) -> vec3f {
-	switch picture {
-		case 1u: { return textureSampleLevel(shaded1, lightSampler, uv, 0.0).rgb; }
-		case 2u: { return textureSampleLevel(shaded2, lightSampler, uv, 0.0).rgb; }
-		case 3u: { return textureSampleLevel(shaded3, lightSampler, uv, 0.0).rgb; }
-		case 4u: { return textureSampleLevel(shaded4, lightSampler, uv, 0.0).rgb; }
-		default: { return textureSampleLevel(lightPicture, lightSampler, uv, 0.0).rgb; }
-	}
-}
-
 struct VertexOut {
 	@builtin(position) pos: vec4f,
 	@location(0) uv: vec2f,
@@ -174,6 +240,48 @@ fn vs(@location(0) pos: vec2f, @location(1) uv: vec2f, @location(2) color: vec4f
 	out.lightUV = lightUV;
 	out.lightSpread = lightSpread;
 	return out;
+}
+
+fn image(slot: u32, uv: vec2f) -> vec4f {
+	switch slot {
+		case 0u: { return textureSampleLevel(image0, sampler0, uv, 0.0); }
+		case 1u: { return textureSampleLevel(image1, sampler1, uv, 0.0); }
+		case 2u: { return textureSampleLevel(image2, sampler2, uv, 0.0); }
+		case 3u: { return textureSampleLevel(image3, sampler3, uv, 0.0); }
+		case 4u: { return textureSampleLevel(image4, sampler4, uv, 0.0); }
+		case 5u: { return textureSampleLevel(image5, sampler5, uv, 0.0); }
+		case 6u: { return textureSampleLevel(image6, sampler6, uv, 0.0); }
+		default: { return textureSampleLevel(image7, sampler7, uv, 0.0); }
+	}
+}
+`
+
+// uiWGSL draws the 2D lists: shapes, images, masks and blends, the
+// colours written in sRGB (decision 0050). Samples are taken at level 0 everywhere,
+// as the branches on a vertex's kind aren't uniform control flow.
+const uiWGSL = srgbWGSL + uiHeaderWGSL + `
+// lightPicture is the window's light picture, white when nothing lights it;
+// shaded1 to 4 are those of drawings ShadedBy fewer occluder groups or
+// lit by fewer lights (Affects), and shadeMap says which of them each key
+// reads, 0 for lightPicture.
+@group(2) @binding(0) var lightPicture: texture_2d<f32>;
+@group(2) @binding(1) var lightSampler: sampler;
+@group(2) @binding(2) var shaded1: texture_2d<f32>;
+@group(2) @binding(3) var shaded2: texture_2d<f32>;
+@group(2) @binding(4) var shaded3: texture_2d<f32>;
+@group(2) @binding(5) var<uniform> shadeMap: array<vec4f, 32>;
+@group(2) @binding(6) var shaded4: texture_2d<f32>;
+// exposure.x scales the light read, the camera's Exposure.
+@group(2) @binding(7) var<uniform> exposure: vec4f;
+
+fn lightAt(picture: u32, uv: vec2f) -> vec3f {
+	switch picture {
+		case 1u: { return textureSampleLevel(shaded1, lightSampler, uv, 0.0).rgb; }
+		case 2u: { return textureSampleLevel(shaded2, lightSampler, uv, 0.0).rgb; }
+		case 3u: { return textureSampleLevel(shaded3, lightSampler, uv, 0.0).rgb; }
+		case 4u: { return textureSampleLevel(shaded4, lightSampler, uv, 0.0).rgb; }
+		default: { return textureSampleLevel(lightPicture, lightSampler, uv, 0.0).rgb; }
+	}
 }
 
 fn acesInverse(y: vec3f) -> vec3f {
@@ -244,19 +352,6 @@ fn orb(p: vec2f, R: f32, fill: f32, liquid: vec3f) -> vec4f {
 	let hp = (p - vec2f(-0.32, -0.42) * R) / (R * vec2f(0.42, 0.26));
 	c += vec3f(1.0) * pow(max(1.0 - dot(hp, hp), 0.0), 2.0) * 0.55;
 	return vec4f(c, a);
-}
-
-fn image(slot: u32, uv: vec2f) -> vec4f {
-	switch slot {
-		case 0u: { return textureSampleLevel(image0, sampler0, uv, 0.0); }
-		case 1u: { return textureSampleLevel(image1, sampler1, uv, 0.0); }
-		case 2u: { return textureSampleLevel(image2, sampler2, uv, 0.0); }
-		case 3u: { return textureSampleLevel(image3, sampler3, uv, 0.0); }
-		case 4u: { return textureSampleLevel(image4, sampler4, uv, 0.0); }
-		case 5u: { return textureSampleLevel(image5, sampler5, uv, 0.0); }
-		case 6u: { return textureSampleLevel(image6, sampler6, uv, 0.0); }
-		default: { return textureSampleLevel(image7, sampler7, uv, 0.0); }
-	}
 }
 
 fn lum(c: vec3f) -> f32 { return dot(c, vec3f(0.3, 0.59, 0.11)); }
@@ -350,37 +445,7 @@ fn mixed(t: vec4f, pos: vec2f) -> vec4f {
 	return vec4f(((1.0 - b.a) * s + b.a * m) * t.a, t.a);
 }
 
-// gradientAt is how far along its line a gradient's pixel p, in the
-// gradient's space, lies, 0 at the first texel of its ramp and 1 at the
-// last: a linear gradient's projection on its line (shape.yz the
-// direction over the length), a radial one's distance from the centre in
-// radii (shape.yz the radii's inverses, shape.w one over the reach), a
-// conic one's turn from its angle (shape.y), 0 up and clockwise.
-fn gradientAt(kind: u32, p: vec2f, shape: vec4f) -> f32 {
-	if (kind == 10u) {
-		return dot(p, shape.yz);
-	}
-	if (kind == 11u) {
-		return length(p * shape.yz) * shape.w;
-	}
-	return fract((atan2(p.x, -p.y) - shape.y) / 6.2831853);
-}
-
-// rampAt is where a ramp width texels long is read at along its line, 0
-// its first texel's centre and 1 its last's: between two texels, or, where
-// its second row marks a hard stop between them (an opaque texel, the
-// stop's place in red and green), at the one on the pixel's side of it.
-fn rampAt(slot: u32, along: f32, width: f32) -> vec2f {
-	let x = clamp(along, 0.0, 1.0) * (width - 1.0);
-	let texel = min(floor(x), width - 2.0);
-	var past = x - texel;
-	let hard = image(slot, vec2f((texel + 0.5) / width, 0.75));
-	if (hard.a > 0.5) {
-		past = step((hard.r * 256.0 + hard.g) / 257.0, past);
-	}
-	return vec2f((texel + past + 0.5) / width, 0.25);
-}
-
+{{gradientFunctions}}
 @fragment
 fn fs(in: VertexOut) -> @location(0) vec4f {
 	let bits = u32(in.shape.x + 0.5);
@@ -392,7 +457,7 @@ fn fs(in: VertexOut) -> @location(0) vec4f {
 	// control flow for a smooth image's edges
 	let uvX = dpdx(in.uv);
 	let uvY = dpdy(in.uv);
-	if (kind == 1u) {
+{{gradientVars}}	if (kind == 1u) {
 		c.a *= textureSampleLevel(atlas, atlasSampler, in.uv / vec2f(textureDimensions(atlas)), 0.0).r;
 	} else if (kind == 2u) {
 		c.a *= cover(roundRect(in.uv, hs, in.shape.w));
@@ -401,13 +466,10 @@ fn fs(in: VertexOut) -> @location(0) vec4f {
 	} else if (kind == 4u) {
 		let t = in.shape.w;
 		c.a *= cover(abs(length(in.uv) - (hs.x - t * 0.5)) - t * 0.5);
-	} else if (kind == 6u || kind == 8u || kind == 9u || kind >= 10u) {
+	} else if (kind == 6u || kind == 8u || kind == 9u{{gradientKinds}}) {
 		var uv = in.uv;
 		var edge = 1.0;
-		if (kind >= 10u) {
-			// a gradient: its ramp read where its line lies under the pixel
-			uv = rampAt(slot, gradientAt(kind, in.uv, in.shape), in.extra);
-		} else if (kind == 9u) {
+		{{gradientRead}}if (kind == 9u) {
 			// a region of its picture, a tile or a frame of a sheet: read
 			// only half a texel inside its bounds, never its neighbours
 			uv = clamp(uv, in.shape.yz, vec2f(in.shape.w, in.extra));
@@ -430,14 +492,17 @@ fn fs(in: VertexOut) -> @location(0) vec4f {
 			edge = a.x * a.y * b.x * b.y;
 			uv = clamp(uv, lo, hi);
 		}
-		var t = image(slot, uv);
-		if (u.backU.w > 0.5) {
-			t = mixed(t, in.pos.xy);
-		}
-		if (((u.targets >> slot) & 1u) == 1u) {
-			if (t.a > 0.0) { t = vec4f(srgbDecode(t.rgb / t.a), t.a); } else { t = vec4f(0.0); }
-		} else {
-			if (t.a > 0.0) { t = vec4f(srgbDecode(srgbEncode(t.rgb) / t.a), t.a); } else { t = vec4f(0.0); }
+		var t = vec4f(1.0);
+		{{gradientSkip}}{
+			t = image(slot, uv);
+			if (u.backU.w > 0.5) {
+				t = mixed(t, in.pos.xy);
+			}
+			if (((u.targets >> slot) & 1u) == 1u) {
+				if (t.a > 0.0) { t = vec4f(srgbDecode(t.rgb / t.a), t.a); } else { t = vec4f(0.0); }
+			} else {
+				if (t.a > 0.0) { t = vec4f(srgbDecode(srgbEncode(t.rgb) / t.a), t.a); } else { t = vec4f(0.0); }
+			}
 		}
 		c *= t;
 		c.a *= edge;
@@ -464,7 +529,7 @@ fn fs(in: VertexOut) -> @location(0) vec4f {
 		c = vec4f(c.rgb * min(light * exposure.x, vec3f(1.0)), c.a);
 	}
 	var rgb: vec3f;
-	if (u.hdr > 1.5) {
+	{{gradientOut}}if (u.hdr > 1.5) {
 		rgb = c.rgb;
 	} else if (u.hdr > 0.5) {
 		rgb = acesInverse(min(max(c.rgb, vec3f(0.0)), vec3f(0.999))) / u.exposure;

@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui/internal/reftest"
 )
 
@@ -50,7 +50,7 @@ func TestReftestsMatchChrome(t *testing.T) {
 	results, renderer := survey(t, root, only)
 	srv := httptest.NewServer(reftest.Handler(root))
 	t.Cleanup(srv.Close)
-	version, err := chrome.Version()
+	version, err := uichrome.Version()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func shoot(
 	}
 	shot, kept := shots.Get(p)
 	if !kept {
-		s := chrome.Open(t, server+"/"+p, geom.V2(reftest.Width, reftest.Height), 1, "--hide-scrollbars")
+		s := uichrome.Open(t, server+"/"+p, geom.V2(reftest.Width, reftest.Height), 1, "--hide-scrollbars")
 		s.Eval(reftest.MonospaceFace, nil)
 		s.Eval(settle, nil)
 		shot = s.Shot()
@@ -107,7 +107,7 @@ func shoot(
 			t.Fatal(err)
 		}
 	}
-	d := chrome.Compare(ember, shot)
+	d := uichrome.Compare(ember, shot)
 	return &reftest.ChromeResult{Mean: d.Mean, Threshold: reftest.ChromeThreshold, Pixels: d.Pixels,
 		OK: d.Mean <= reftest.ChromeThreshold}
 }

@@ -7,12 +7,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // Sheet is one stylesheet of a Document, there to be changed while the
-// Document shows: AddSheet and InsertSheet give one, and StyleSheets
+// Document shows: css.AddSheet and css.InsertSheet give one, and StyleSheets
 // those the Document has. However many are changed between two frames,
 // and however often, the Document works its cascade out again once, at
 // the next.
@@ -20,12 +20,14 @@ type Sheet struct {
 	doc *Document
 	// whole is the sheet read in one piece, src its text, and rules the
 	// same rule by rule, read the first time one is asked for.
-	whole *css.Sheet
+	whole *rules.Sheet
 	src   string
-	rules []*css.Sheet
+	rules []*rules.Sheet
 	split bool
+	// inGo is set for a sheet of Styles, which has no src.
+	inGo bool
 	// read is what the cascade reads of it, nil until made again.
-	read *css.Sheet
+	read *rules.Sheet
 	// fsys is the file system a Stylesheet was read from, where its
 	// imports are read first; nil for a sheet given as text.
 	fsys     fs.FS
@@ -36,23 +38,16 @@ type Sheet struct {
 	disabled bool
 }
 
-// AddSheet adds a stylesheet to the Document after those it has, as
-// CSS does when the Document is made, and gives the Sheet to change it
-// by. Its options are CSS's.
-func (d *Document) AddSheet(text string, opts ...SheetOption) *Sheet {
-	return d.InsertSheet(nil, text, opts...)
-}
-
-// InsertSheet adds a stylesheet before the Document's sheet before, so
+// insertSheet adds a stylesheet before the Document's sheet before, so
 // before wins where both say the same, as a style element put before
 // another; after them all for nil or a sheet the Document has not.
-func (d *Document) InsertSheet(before *Sheet, text string, opts ...SheetOption) *Sheet {
+func (d *Document) insertSheet(before *Sheet, text string, opts ...SheetOption) *Sheet {
 	var src sheetSource
 	for _, o := range opts {
 		o(&src)
 	}
 	s := &Sheet{doc: d, name: sheetName, from: src.from, media: src.media, encoding: src.encoding}
-	s.Replace(text)
+	s.replace(text)
 	d.insert(before, s)
 	return s
 }
@@ -74,20 +69,20 @@ func (d *Document) insert(before, s *Sheet) {
 // takes them, those its options gave first.
 func (d *Document) StyleSheets() []*Sheet { return slices.Clone(d.authored) }
 
-// Media has the sheet's rules apply only while the media query list
+// inMedia has the sheet's rules apply only while the media query list
 // holds, as the media attribute of a style element.
-func Media(query string) SheetOption { return func(s *sheetSource) { s.media = query } }
+func inMedia(query string) SheetOption { return func(s *sheetSource) { s.media = query } }
 
 // From is the address the sheet's url() are resolved from, "" for none.
 func (s *Sheet) From() string { return s.from }
 
-// Media is the media query list the sheet's rules apply under, "" for
+// mediaText is the media query list the sheet's rules apply under, "" for
 // none.
-func (s *Sheet) Media() string { return s.media }
+func (s *Sheet) mediaText() string { return s.media }
 
-// SetMedia changes the media query list the sheet's rules apply under;
+// setMedia changes the media query list the sheet's rules apply under;
 // "" has them apply always.
-func (s *Sheet) SetMedia(query string) {
+func (s *Sheet) setMedia(query string) {
 	if query != s.media {
 		s.media = query
 		s.changed()
@@ -107,15 +102,15 @@ func (s *Sheet) SetDisabled(disabled bool) {
 	}
 }
 
-// Replace gives the sheet another text, read as the first was: what it
+// replace gives the sheet another text, read as the first was: what it
 // gets wrong is added to the Document's Warnings.
-func (s *Sheet) Replace(text string) {
+func (s *Sheet) replace(text string) {
 	if s.doc == nil {
 		return
 	}
 	key := sheetKey{text: text, from: s.from, browser: s.doc.browserSheets}
-	whole, warns := parsedSheets.read(key, func() (*css.Sheet, []css.Warning) {
-		return css.Parse(s.name, text, s.parsing()...)
+	whole, warns := parsedSheets.read(key, func() (*rules.Sheet, []rules.Warning) {
+		return rules.CurrentReader().Sheet(s.name, text, s.reading())
 	})
 	s.take(whole, warns, text)
 }
@@ -123,13 +118,13 @@ func (s *Sheet) Replace(text string) {
 // take has the sheet be whole, read from text with warns: the Document
 // is told the warnings and the font faces, and reads its sheets again
 // at the next frame.
-func (s *Sheet) take(whole *css.Sheet, warns []css.Warning, text string) {
+func (s *Sheet) take(whole *rules.Sheet, warns []rules.Warning, text string) {
 	d := s.doc
 	for _, w := range warns {
 		d.warn(w)
 	}
 	d.addFontFaces(whole.FontFaces(), nil)
-	s.whole, s.src, s.rules, s.split = whole, text, nil, false
+	s.whole, s.src, s.rules, s.split, s.inGo = whole, text, nil, false, false
 	s.changed()
 }
 
@@ -145,10 +140,10 @@ func (s *Sheet) Remove() {
 	s.doc = nil
 }
 
-// Text is the sheet's text: as it was given, or its rules' once they
-// were changed one by one.
-func (s *Sheet) Text() string {
-	if !s.split {
+// text is the sheet's text: as it was given, or its rules' once they
+// were changed one by one or written in Go.
+func (s *Sheet) text() string {
+	if !s.split && !s.inGo {
 		return s.src
 	}
 	return strings.Join(s.Rules(), "\n")
@@ -162,8 +157,9 @@ func (s *Sheet) Text() string {
 func (s *Sheet) Rules() []string {
 	s.byRule()
 	out := make([]string, len(s.rules))
+	reader := rules.CurrentReader()
 	for i, r := range s.rules {
-		out[i] = r.Written()
+		out[i] = reader.Written(r)
 	}
 	return out
 }
@@ -175,20 +171,20 @@ func (s *Sheet) Rule(i int) string {
 	if i < 0 || i >= len(s.rules) {
 		return ""
 	}
-	return s.rules[i].Written()
+	return rules.CurrentReader().Written(s.rules[i])
 }
 
-// ErrNoRule is the error of InsertRule and DeleteRule for a place that
+// ErrNoRule is the error of css.InsertRule and DeleteRule for a place that
 // is out of the sheet's rules.
 var ErrNoRule = errors.New("ui: no such place among the sheet's rules")
 
-// InsertRule puts one rule in the sheet before its rule i, after the
+// insertRule puts one rule in the sheet before its rule i, after the
 // last for i the number of its Rules. Only the new rule is read. A rule
 // ui reads part of is taken, what it drops added to the Document's
 // Warnings, as a browser takes a rule with a property it does not
 // know; the error is for a text that is no one rule, and ErrNoRule for
 // an i out of range.
-func (s *Sheet) InsertRule(i int, text string) error {
+func (s *Sheet) insertRule(i int, text string) error {
 	if s.doc == nil {
 		return errors.New("ui: the sheet was removed from its Document")
 	}
@@ -196,12 +192,13 @@ func (s *Sheet) InsertRule(i int, text string) error {
 	if i < 0 || i > len(s.rules) {
 		return fmt.Errorf("%w: %d of %d", ErrNoRule, i, len(s.rules))
 	}
-	parts, warns := css.ParseRules(s.name, text, s.parsing()...)
+	reader := rules.CurrentReader()
+	parts, warns := reader.Rules(s.name, text, s.reading())
 	if trimmed := strings.TrimSpace(text); len(parts) != 1 || !strings.HasSuffix(trimmed, "}") &&
 		(!strings.HasPrefix(trimmed, "@") || !strings.HasSuffix(trimmed, ";")) {
 		return fmt.Errorf("ui: %q is not one rule", text)
 	}
-	if parts[0].Refused() {
+	if reader.Refused(parts[0]) {
 		return fmt.Errorf("ui: the selector of %q is none", text)
 	}
 	for _, w := range warns {
@@ -230,21 +227,25 @@ func (s *Sheet) byRule() {
 	if s.split {
 		return
 	}
-	parts, _ := css.ParseRules(s.name, s.src, s.parsing()...)
-	s.rules = slices.DeleteFunc(parts, (*css.Sheet).Refused)
+	if s.inGo {
+		s.rules = s.whole.Split()
+	} else {
+		reader := rules.CurrentReader()
+		parts, _ := reader.Rules(s.name, s.src, s.reading())
+		s.rules = slices.DeleteFunc(parts, reader.Refused)
+	}
 	s.split, s.whole = true, nil
 	s.read = nil
 }
 
-func (s *Sheet) parsing() []css.ParseOption {
-	var opts []css.ParseOption
-	if s.from != "" {
-		opts = append(opts, css.From(s.from))
-	}
+// reading is how the sheet's text is read.
+func (s *Sheet) reading() rules.Reading {
+	how := rules.Reading{From: s.from}
 	if s.doc != nil {
-		opts = s.doc.parsing(opts...)
+		how.Browser = s.doc.browserSheets
 	}
-	return opts
+
+	return how
 }
 
 // changed has the Document take its sheets again at the next frame.
@@ -256,7 +257,7 @@ func (s *Sheet) changed() {
 }
 
 // sheet is what the cascade reads of s.
-func (s *Sheet) sheet() *css.Sheet {
+func (s *Sheet) sheet() *rules.Sheet {
 	if s.read != nil {
 		return s.read
 	}
@@ -264,10 +265,10 @@ func (s *Sheet) sheet() *css.Sheet {
 	if s.whole == nil || strings.TrimSpace(s.media) != "" {
 		parts := s.rules
 		if s.whole != nil {
-			parts = []*css.Sheet{s.whole}
+			parts = []*rules.Sheet{s.whole}
 		}
-		var warns []css.Warning
-		read, warns = css.Join(s.name, s.media, parts)
+		var warns []rules.Warning
+		read, warns = rules.CurrentReader().Joined(s.name, s.media, parts)
 		for _, w := range warns {
 			s.doc.warn(w)
 		}
@@ -287,7 +288,7 @@ func (d *Document) take() {
 		return
 	}
 	d.resheet = false
-	d.sheets = make([]*css.Sheet, 0, len(d.authored))
+	d.sheets = make([]*rules.Sheet, 0, len(d.authored))
 	for _, s := range d.authored {
 		if !s.disabled {
 			d.sheets = append(d.sheets, s.sheet())
@@ -297,21 +298,3 @@ func (d *Document) take() {
 	d.takeFontFaces()
 	dom.Data(d.html).Dirty |= dom.DirtyStyle
 }
-
-// RegisterProperty registers a custom property as a page's
-// CSS.registerProperty does, over any @property rule of its name: its
-// values compute as its syntax's type, which transitions and animations
-// interpolate, and it inherits only as def says. A name registered so
-// before, or an invalid definition, is an error.
-func (d *Document) RegisterProperty(def css.PropertyDefinition) error {
-	if err := d.trans.RegisterProperty(def); err != nil {
-		return err
-	}
-	d.registered = append(d.registered, def)
-	dom.Data(d.html).Dirty |= dom.DirtyStyle
-	return nil
-}
-
-// RegisteredProperties are the custom properties RegisterProperty
-// registered, in order.
-func (d *Document) RegisteredProperties() []css.PropertyDefinition { return slices.Clone(d.registered) }

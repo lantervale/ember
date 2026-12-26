@@ -1,30 +1,26 @@
 package ui
 
-import "github.com/lantervale/ember/ui/css"
-
-// Keyframe is a keyframe of an animation a program runs on an element,
-// as Web Animations' element.animate() takes it.
-type Keyframe = css.ScriptKeyframe
-
-// Timing is how a program's animation runs: its duration, delay,
-// iterations, direction, fill, easing and composite.
-type Timing = css.ScriptTiming
+import (
+	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // ScriptAnimation is an animation a program runs on an element, after its
 // CSS animations. Its time is the program's: it shows the moment Seek
 // puts it at, and nothing else moves it.
-type ScriptAnimation = css.Scripted
+type ScriptAnimation = cascade.Scripted
 
-// Animate runs frames on n with timing, as element.animate() does. It has
-// no effect until its Seek; the next frame, or ComputedValue at once,
-// shows it.
-func (d *Document) Animate(n *Node, frames []Keyframe, timing Timing) *ScriptAnimation {
+// Animate runs frames on n with timing, as element.animate() does, the
+// keyframes and the timing typed (style.Frame, style.Timing). It has no
+// effect until its Seek; the next frame, or ComputedValue at once, shows
+// it.
+func (d *Document) Animate(n *Node, frames []style.Keyframe, timing style.Timing) *ScriptAnimation {
 	return d.trans.Animate(n, frames, timing)
 }
 
 // RunningTransition is a transition of an element's longhand as scripts
 // list it: its times in seconds.
-type RunningTransition = css.RunningTransition
+type RunningTransition = cascade.RunningTransition
 
 // TransitionsOf are n's transitions not yet over, by their longhand's
 // name, as getAnimations() lists them.

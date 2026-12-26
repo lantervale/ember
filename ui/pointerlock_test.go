@@ -3,12 +3,13 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestALockedPointerNeitherHoversNorClicks(t *testing.T) {
-	b := ui.Button(ui.Text("B"))
+	b := html.Button(ui.Text("B"))
 	l := liveDoc(t, b)
 	l.win.LockPointer()
 

@@ -22,7 +22,7 @@ What a control does hangs on its tag: `ui`, `ui/layout` and `ui/paint` test for 
 | --- | --- | --- |
 | press | `ui.Press()` | `button`; `input` of type `button`, `submit`, `reset` |
 | text editing | `ui.EditLine()`, `ui.EditText()` | `input` of a text type, `number` one of them; `textarea` |
-| choice | `ui.Choose()` | `select` |
+| choice | `ui.Choose()`, and `ui.Option()` on each thing it offers | `select`, `option` |
 | modal | `ui.Modal()` | `dialog` |
 | disclosure | `ui.Disclose()`, and `ui.Discloser()` on the part that opens it | `details`, `summary` |
 | picture | `ui.ShowPicture()` | `img` |

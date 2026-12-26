@@ -8,9 +8,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestFlexBalanceValuesAreChromes compares the computed flex-wrap,
@@ -28,12 +31,12 @@ func TestFlexBalanceValuesAreChromes(t *testing.T) {
 		"flex-line-count: 2", "flex-line-count: round(up, calc(7/2))", "flex-line-count: calc(NaN)",
 		"flex-line-count: 0", "flex-line-count: 1.5", "flex-line-count: -1", "flex-line-count: auto",
 	}
-	d := ui.NewDocument()
+	d := usual.Document()
 	for _, s := range styles {
-		d.Body().Append(ui.Div(ui.Style("flex-line-count: 3; " + s)))
+		d.Body().Append(html.Div(css.Style("flex-line-count: 3; " + s)))
 	}
 	props := []string{"flex-wrap", "flex-direction", "flex-line-count"}
-	want, err := chrome.Styles(d, geom.Vec2{X: 400, Y: 300}, props)
+	want, err := uichrome.Styles(d, geom.Vec2{X: 400, Y: 300}, props)
 	require.NoError(t, err)
 	d.Layout(geom.Vec2{X: 400, Y: 300})
 	var got []*ui.Node
@@ -46,7 +49,7 @@ func TestFlexBalanceValuesAreChromes(t *testing.T) {
 	require.Len(t, got, len(want))
 	for i, n := range got[2:] {
 		for _, p := range props {
-			ours, _ := d.ComputedValue(n, p)
+			ours, _ := css.ComputedValue(d, n, p)
 			assert.Equal(t, want[i+2][p], ours, "%s: %s", styles[i], p)
 		}
 	}

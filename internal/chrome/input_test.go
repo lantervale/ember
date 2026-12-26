@@ -39,7 +39,7 @@ func TestThePagesInputReachesTheWorld(t *testing.T) {
 	defer srv.Close()
 	b, err := chrome.Launch(640, 400, 1)
 	if err != nil {
-		t.Skipf("no Chrome to drive: %v", err)
+		t.Fatalf("no Chrome to drive: %v", err)
 	}
 	defer b.Close()
 	if err = b.Navigate(srv.URL + "/index.html"); err != nil {

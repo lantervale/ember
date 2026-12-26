@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
 )
 
@@ -29,6 +29,6 @@ func TestTheSystemFallbackLooksLikeChrome(t *testing.T) {
 			t.Skipf("%s is not installed", f)
 		}
 	}
-	d := chrome.Within(t, "./internal/pages/system-fallback", 360, 260, 0.012)
+	d := uichrome.Within(t, "./internal/pages/system-fallback", 360, 260, 0.012)
 	t.Logf("mean %.4f", d.Mean)
 }

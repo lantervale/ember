@@ -29,7 +29,7 @@ d.SetValue(volume, "40")
 
 | CSS | |
 |---|---|
-| `.kit-slider` | track, fill (`accent-color`) and thumb, with `:focus-visible` |
+| `.kit-slider` | track (`background-color`), fill and thumb (`accent-color`), with `:focus-visible`; an element of its own, `kit-range`, which a rule for `input` doesn't reach |
 
 Automation: a slider named by its `id`, else its `aria-label`, else a `<label>` round it (a `kit.Field`'s label doesn't name it); `set`.
 

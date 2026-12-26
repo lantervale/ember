@@ -12,10 +12,13 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // systemColourNames are the system colours compared with Chrome's. ui's
@@ -56,23 +59,23 @@ func schemePage(doc *ui.Document) {
 			if !sharedColours(scheme, name) {
 				continue
 			}
-			body.Append(ui.Div(ui.Style(fmt.Sprintf("color-scheme: %s; color: %s; background-color: %s",
+			body.Append(html.Div(css.Style(fmt.Sprintf("color-scheme: %s; color: %s; background-color: %s",
 				scheme, name, name))))
 		}
 	}
 	for _, scheme := range []string{"normal", "light", "dark", "light dark", "dark light", "only dark", "light only",
 		"sepia", "sepia dark"} {
-		body.Append(ui.Div(ui.Style("color-scheme: " + scheme +
+		body.Append(html.Div(css.Style("color-scheme: " + scheme +
 			"; color: light-dark(#f00, #00f); background-color: Canvas; border-top-color: light-dark(Field, LinkText)")))
 	}
 	body.Append(
-		ui.Div(ui.Style("color-scheme: dark; color: CanvasText"), ui.Span(ui.Style("color-scheme: light"))),
-		ui.Div(ui.Style("color-scheme: dark; color: light-dark(red, CanvasText)"),
-			ui.Span(ui.Style("color-scheme: light"))),
-		ui.Div(ui.Style("color-scheme: dark; --ink: light-dark(red, blue)"),
-			ui.Span(ui.Style("color-scheme: light; color: var(--ink)")),
-			ui.Span(ui.Style("color: var(--ink); background-color: light-dark(rgb(1 2 3 / 50%), Mark)"))),
-		ui.Div(ui.Style("color-scheme: dark"), ui.Span(ui.Style("color: initial"))),
+		html.Div(css.Style("color-scheme: dark; color: CanvasText"), html.Span(css.Style("color-scheme: light"))),
+		html.Div(css.Style("color-scheme: dark; color: light-dark(red, CanvasText)"),
+			html.Span(css.Style("color-scheme: light"))),
+		html.Div(css.Style("color-scheme: dark; --ink: light-dark(red, blue)"),
+			html.Span(css.Style("color-scheme: light; color: var(--ink)")),
+			html.Span(css.Style("color: var(--ink); background-color: light-dark(rgb(1 2 3 / 50%), Mark)"))),
+		html.Div(css.Style("color-scheme: dark"), html.Span(css.Style("color: initial"))),
 	)
 }
 
@@ -123,12 +126,12 @@ func TestChromeResolvesSystemColoursInEachScheme(t *testing.T) {
 	for _, prefers := range []platform.Appearance{platform.AppearanceLight, platform.AppearanceDark} {
 		for _, root := range []string{"normal", "light dark", "dark"} {
 			t.Run(fmt.Sprintf("%v %s", prefers, root), func(t *testing.T) {
-				doc := ui.NewDocument(ui.ColorScheme(prefers), ui.CSS(":root { color-scheme: "+root+" }"))
+				doc := usual.Document(ui.ColorScheme(prefers), css.CSS(":root { color-scheme: "+root+" }"))
 				schemePage(doc)
 				size := geom.V2(400, 300)
 				doc.Layout(size)
 				props := []string{"color", "background-color", "border-top-color"}
-				styles, err := chrome.Styles(doc, size, props)
+				styles, err := uichrome.Styles(doc, size, props)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -163,19 +166,20 @@ func TestChromeColoursABrowsersControlsInTheirScheme(t *testing.T) {
 			if !sharedColours(scheme, "ButtonFace") {
 				t.Skip("Chrome's light controls take the system's colours here")
 			}
-			doc := ui.NewDocument(ui.BrowserSheets(), ui.CSS(":root { color-scheme: "+scheme+" } body { color: #c00 }"))
+			doc := usual.Document(ui.BrowserSheets(), css.CSS(":root { color-scheme: "+scheme+" } body { color: #c00 }"))
 			off := ui.Attr("disabled", "")
 			doc.Body().Append(
-				ui.Button(ui.Text("Go")), ui.Button(off, ui.Text("Go")), ui.Input(), ui.Input(off),
-				ui.Input(ui.Type("checkbox"), ui.Attr("checked", "")), ui.Input(ui.Type("radio"), ui.Attr("checked", "")),
-				ui.Input(ui.Type("range")), ui.Input(ui.Type("submit")), ui.Textarea(), ui.Select(ui.Option(ui.Text("a"))),
-				ui.A(ui.Attr("href", "#x"), ui.Text("link")), ui.Mark(ui.Text("mark")), ui.Progress(),
-				ui.Input(ui.Type("checkbox"), ui.Attr("switch", ""), ui.Attr("checked", "")),
+				html.Button(ui.Text("Go")), html.Button(off, ui.Text("Go")), html.Input(), html.Input(off),
+				html.Input(ui.Type("checkbox"), ui.Attr("checked", "")), html.Input(ui.Type("radio"), ui.Attr("checked", "")),
+				html.Input(ui.Type("range")), html.Input(ui.Type("submit")), html.Textarea(),
+				html.Select(html.Option(ui.Text("a"))),
+				html.A(ui.Attr("href", "#x"), ui.Text("link")), html.Mark(ui.Text("mark")), html.Progress(),
+				html.Input(ui.Type("checkbox"), ui.Attr("switch", ""), ui.Attr("checked", "")),
 			)
 			size := geom.V2(600, 300)
 			doc.Layout(size)
 			props := []string{"color", "background-color", "border-top-color"}
-			styles, err := chrome.Styles(doc, size, props)
+			styles, err := uichrome.Styles(doc, size, props)
 			if err != nil {
 				t.Fatal(err)
 			}

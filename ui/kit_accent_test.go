@@ -5,17 +5,19 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestPlainControlsInAKitDocumentTakeKitsAccent(t *testing.T) {
-	box := ui.Input(ui.Type("checkbox"), ui.Checked(true))
-	sw := ui.Input(ui.Type("checkbox"), ui.Attr("switch", ""), ui.Checked(true))
-	r := ui.Input(ui.Type("range"))
-	bar := ui.Progress(ui.Attr("value", "0.5"))
-	d := ui.NewDocument(kit.Theme())
+	box := html.Input(ui.Type("checkbox"), ui.Checked(true))
+	sw := html.Input(ui.Type("checkbox"), ui.Attr("switch", ""), ui.Checked(true))
+	r := html.Input(ui.Type("range"))
+	bar := html.Progress(ui.Attr("value", "0.5"))
+	d := usual.Document(kit.Theme())
 	d.Body().Append(box, sw, r, bar)
 	d.Layout(geom.V2(400, 300))
 	accent := color.Hex("#ffce76")

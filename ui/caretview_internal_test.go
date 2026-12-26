@@ -8,8 +8,8 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/platform"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/world"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,7 +18,7 @@ import (
 // typed is a Document showing field in a window, field focused.
 func typed(t *testing.T, field *Node) (*Document, *world.World, *input.State) {
 	t.Helper()
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(field)
 	win := platform.NewWindow(platform.Size(400, 400))
 	win.Add(d)

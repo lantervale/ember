@@ -5,8 +5,11 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
+	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -29,19 +32,19 @@ type scrolledRows struct {
 func newScrolledRows(t *testing.T, css string) *scrolledRows {
 	t.Helper()
 	s := &scrolledRows{t: t}
-	s.doc = ui.NewDocument(ui.CSS(`
+	s.doc = usual.Document(embercss.CSS(`
 		#rows { overflow: auto; width: 300px; height: 200px; }
 		.row { width: 600px; height: 20px; }
 		button { height: 20px; margin: 0; }
 	` + css))
-	s.box = ui.Div(ui.ID("rows"))
+	s.box = html.Div(ui.ID("rows"))
 	for i := range 25 {
-		s.box.Append(ui.Div(ui.Class("row"), ui.Text(fmt.Sprint("row ", i))))
+		s.box.Append(html.Div(ui.Class("row"), ui.Text(fmt.Sprint("row ", i))))
 	}
-	s.button = ui.Button(ui.Text("Load more"), ui.OnClick(func() { s.clicks++ }))
+	s.button = html.Button(ui.Text("Load more"), ui.OnClick(func() { s.clicks++ }))
 	s.box.Append(s.button)
 	for i := range 25 {
-		s.box.Append(ui.Div(ui.Class("row"), ui.Text(fmt.Sprint("after ", i))))
+		s.box.Append(html.Div(ui.Class("row"), ui.Text(fmt.Sprint("after ", i))))
 	}
 	s.doc.Body().Append(s.box)
 

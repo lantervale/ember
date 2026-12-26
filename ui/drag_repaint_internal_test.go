@@ -7,7 +7,7 @@ import (
 )
 
 func TestASelectionDraggedInAFieldPaintsTheFrame(t *testing.T) {
-	c := clicking(t, Input(Attr("value", "hello brave world"), Style("width: 300px")))
+	c := clicking(t, Input(Attr("value", "hello brave world"), styleText("width: 300px")))
 	c.press(c.at(2, 1, 0))
 	before := repaintsIn(c.w)
 
@@ -19,7 +19,7 @@ func TestASelectionDraggedInAFieldPaintsTheFrame(t *testing.T) {
 }
 
 func TestAPointerMovedUnderNoButtonReplays(t *testing.T) {
-	c := clicking(t, Input(Attr("value", "hello brave world"), Style("width: 300px")))
+	c := clicking(t, Input(Attr("value", "hello brave world"), styleText("width: 300px")))
 	c.in.SetMouse(c.at(2, 1, 0))
 	c.w.RunFrames(2)
 	before := repaintsIn(c.w)

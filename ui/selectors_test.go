@@ -4,6 +4,9 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -19,16 +22,16 @@ func shown(t *testing.T, d *ui.Document) *world.World {
 }
 
 func padded(d *ui.Document, n *ui.Node) bool {
-	v, _ := d.ComputedValue(n, "padding-left")
+	v, _ := css.ComputedValue(d, n, "padding-left")
 	return v == "7px"
 }
 
 func TestFocusWithinFollowsTheFocusUpItsAncestors(t *testing.T) {
-	d := ui.NewDocument(ui.CSS("form:focus-within, div:focus-within { padding-left: 7px }"))
-	field, other := ui.Input(), ui.Button(ui.Text("other"))
-	box := ui.Div(field)
-	form := ui.Form(box)
-	d.Body().Append(form, ui.Div(other))
+	d := usual.Document(css.CSS("form:focus-within, div:focus-within { padding-left: 7px }"))
+	field, other := html.Input(), html.Button(ui.Text("other"))
+	box := html.Div(field)
+	form := html.Form(box)
+	d.Body().Append(form, html.Div(other))
 	w := shown(t, d)
 	if padded(d, form) {
 		t.Fatal("no focus: the form is in :focus-within")
@@ -46,12 +49,12 @@ func TestFocusWithinFollowsTheFocusUpItsAncestors(t *testing.T) {
 }
 
 func TestFocusWithinReachesThroughAnIframe(t *testing.T) {
-	child := ui.NewDocument(ui.CSS("body:focus-within { padding-left: 7px }"))
-	field := ui.Input()
+	child := usual.Document(css.CSS("body:focus-within { padding-left: 7px }"))
+	field := html.Input()
 	child.Body().Append(field)
-	d := ui.NewDocument(ui.CSS("section:focus-within { padding-left: 7px }"))
-	section := ui.Section(ui.Iframe(child))
-	d.Body().Append(section, ui.Input())
+	d := usual.Document(css.CSS("section:focus-within { padding-left: 7px }"))
+	section := html.Section(html.Iframe(child))
+	d.Body().Append(section, html.Input())
 	w := shown(t, d)
 	child.Focus(field)
 	w.RunFrames(3)
@@ -61,8 +64,8 @@ func TestFocusWithinReachesThroughAnIframe(t *testing.T) {
 }
 
 func TestTheTargetIsTheElementTheDocumentSays(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(":target { padding-left: 7px }"))
-	a, b := ui.H2(ui.ID("a"), ui.Text("a")), ui.H2(ui.ID("b"), ui.Text("b"))
+	d := usual.Document(css.CSS(":target { padding-left: 7px }"))
+	a, b := html.H2(ui.ID("a"), ui.Text("a")), html.H2(ui.ID("b"), ui.Text("b"))
 	d.Body().Append(a, b)
 	w := shown(t, d)
 	if d.Target() != nil || padded(d, a) {
@@ -86,8 +89,8 @@ func TestTheTargetIsTheElementTheDocumentSays(t *testing.T) {
 }
 
 func TestTheDocumentsLanguageIsWhatLangFallsBackTo(t *testing.T) {
-	d := ui.NewDocument(ui.Language("fr-BE"), ui.CSS(":lang(fr) { padding-left: 7px }"))
-	p, en := ui.P(ui.Text("p")), ui.P(ui.Attr("lang", "en"), ui.Text("en"))
+	d := usual.Document(ui.Language("fr-BE"), css.CSS(":lang(fr) { padding-left: 7px }"))
+	p, en := html.P(ui.Text("p")), html.P(ui.Attr("lang", "en"), ui.Text("en"))
 	d.Body().Append(p, en)
 	w := shown(t, d)
 	if d.Language() != "fr-BE" || !padded(d, p) || padded(d, en) {

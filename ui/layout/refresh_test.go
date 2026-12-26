@@ -7,9 +7,9 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 func TestRefreshFollowsANewScrollOffset(t *testing.T) {
@@ -159,12 +159,12 @@ func TestTheMovesSinceTheLastFrameAreSettledTogether(t *testing.T) {
 	dom.Data(root).Scroll = geom.V2(0, 50)
 	Refresh(tr, root)
 	moved, _ := Refresh(tr, root)
-	viewportScrolled, shifted := Settle(tr)
+	viewportScrolled, _, shifted := Settle(tr)
 
 	assert.False(t, moved, "the second refresh finds the scroll applied")
 	assert.True(t, viewportScrolled, "but the move since the last frame is kept")
 	assert.Empty(t, shifted)
-	viewportScrolled, shifted = Settle(tr)
+	viewportScrolled, _, shifted = Settle(tr)
 	assert.False(t, viewportScrolled, "settled")
 	assert.Empty(t, shifted)
 }
@@ -177,11 +177,12 @@ func TestSettleNamesTheBoxesAScrollMoved(t *testing.T) {
 
 	dom.Data(root).Scroll = geom.V2(0, 50)
 	Refresh(tr, root)
-	viewportScrolled, moved := Settle(tr)
+	viewportScrolled, scrollerMoved, moved := Settle(tr)
 
 	assert.True(t, viewportScrolled)
+	assert.False(t, scrollerMoved, "no scroller of the page scrolled")
 	assert.Equal(t, []*dom.Node{header, fixed}, nodesOf(moved),
 		"the header stuck and the fixed box held: both moved in the page")
-	_, moved = Settle(tr)
+	_, _, moved = Settle(tr)
 	assert.Empty(t, moved, "settled")
 }

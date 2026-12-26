@@ -9,6 +9,9 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -23,7 +26,7 @@ p { margin: 0 0 6px; white-space: nowrap; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.SystemFonts(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(ui.SystemFonts(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	for _, line := range []struct{ lang, class, text string }{
 		{"ja", "", "日本語のテキスト、「漢字」とかな。"},
 		{"", "", "ひらがなとカタカナ、漢字。"},
@@ -43,7 +46,7 @@ func main() {
 		if line.class != "" {
 			args = append(args, ui.Class(line.class))
 		}
-		d.Body().Append(ui.P(args...))
+		d.Body().Append(html.P(args...))
 	}
 	fonts.Of(d).Await()
 	pages.Run(d, 360, 260)

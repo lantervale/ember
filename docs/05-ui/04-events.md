@@ -3,7 +3,7 @@
 An element tells what the player did through callbacks you give it when you build it. Screens, tools and examples use them, so the reaction reads beside the element:
 
 ```go
-ui.Button(ui.Text("Save"), ui.OnClick(save))
+html.Button(ui.Text("Save"), ui.OnClick(save))
 ```
 
 Every event is also a World event, for code that isn't the element's builder: a system elsewhere, or a test.
@@ -103,7 +103,15 @@ A `form` is submitted by its submit button, by Enter in its field, or by `doc.Re
 Text whose `user-select` allows it ([CSS](03-css.md#selecting-text)) is selected with the pointer, as in Chrome on macOS. A Document has one selection, apart from its fields' own.
 
 ```go
-doc := ui.NewDocument(kit.Theme(), ui.CSS(`#letter { user-select: text; }`))
+doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	kit.Theme(),
+	css.CSS(`#letter { user-select: text; }`),
+)
 ui.OnSelectionChange(func() { copyButton.SetAttr("data-count", strconv.Itoa(len(doc.Selection().Text))) }).Apply(doc.Body())
 ```
 
@@ -167,7 +175,15 @@ On vertical lines ([writing modes](03-css.md#writing-modes)) the same works down
 Only the left button selects, as in Chrome. A Document made with `ui.RightDragSelects()` also selects with the right one ([decision 0109](../99-decisions/0109-a-right-drag-selects-text-only-where-a-document-asks.md)). A program can then answer a selection made that way, with a card of what to do with it, and leave the left button's a plain one:
 
 ```go
-page := ui.NewDocument(ui.BrowserSheets(), ui.RightDragSelects())
+page := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	ui.BrowserSheets(),
+	ui.RightDragSelects(),
+)
 ui.OnRightDragSelect(func() { card.Open(page.Selection().Text) }).Apply(page.Body())
 ```
 
@@ -194,7 +210,7 @@ card := kit.Panel(ui.OnContextMenu(func(e ui.Event) { doc.ShowModal(menu) }))
 A drag of the page's own, such as a panel's edge, takes the pointer from its `OnPointerDown`. `doc.SetPointerCapture(n)` sends `n` the pointer's moves and its release wherever the pointer goes, and lets go once no button is down; `doc.PointerCapture()` reads it.
 
 ```go
-edge := ui.Div(ui.Class("edge"), ui.OnPointerDown(func(e ui.Event) { doc.SetPointerCapture(e.Node) }),
+edge := html.Div(ui.Class("edge"), ui.OnPointerDown(func(e ui.Event) { doc.SetPointerCapture(e.Node) }),
 	ui.OnPointerMove(func(e ui.Event) {
 		if doc.PointerCapture() == e.Node {
 			resize(e.At.X)

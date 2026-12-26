@@ -3,9 +3,15 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/styletext"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 )
@@ -15,12 +21,12 @@ import (
 // box; a press beside the corner, or on a box that doesn't clip, resizes
 // nothing.
 func TestAResizerDragsItsBoxsSize(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`body { margin: 0; }
+	d := usual.Document(css.CSS(`body { margin: 0; }
 .r { width: 100px; height: 60px; overflow: hidden; resize: both; }
 .v { resize: vertical; overflow: visible; }`))
 	clicks := 0
-	r := ui.Div(ui.Class("r"), ui.Style("color: red"), ui.OnClick(func() { clicks++ }))
-	v := ui.Div(ui.Class("r", "v"))
+	r := html.Div(ui.Class("r"), css.Style("color: red"), ui.OnClick(func() { clicks++ }))
+	v := html.Div(ui.Class("r", "v"))
 	d.Body().Append(r, v)
 	win := platform.NewWindow(platform.Size(400, 300))
 	win.Add(d)
@@ -69,11 +75,11 @@ func TestATextareaResizesUnderBrowserSheetsAlone(t *testing.T) {
 	}{
 		{"page", []ui.DocumentOption{ui.BrowserSheets()}, true},
 		{"screen", nil, false},
-		{"screen asking", []ui.DocumentOption{ui.CSS("textarea { resize: auto; }")}, true},
+		{"screen asking", []ui.DocumentOption{css.CSS("textarea { resize: auto; }")}, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			d := ui.NewDocument(append(c.opts, ui.CSS("body { margin: 0; }"))...)
-			ta := ui.Textarea()
+			d := usual.Document(append(c.opts, css.CSS("body { margin: 0; }"))...)
+			ta := html.Textarea()
 			d.Body().Append(ta)
 			win := platform.NewWindow(platform.Size(400, 300))
 			win.Add(d)
@@ -94,4 +100,25 @@ func TestATextareaResizesUnderBrowserSheetsAlone(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Not parallel: the one language of the process is taken off and put back.
+func TestAResizerDragsItsBoxsSizeWithoutTheLanguage(t *testing.T) {
+	d := usual.Document(css.CSS(`body { margin: 0; }
+.r { width: 100px; height: 60px; overflow: hidden; resize: both; }`))
+	r := html.Div(ui.Class("r"))
+	d.Body().Append(r)
+	l := &live{doc: d, win: platform.NewWindow(platform.Size(400, 300))}
+	l.win.Add(d)
+	l.w = ember.New().AddEntities(l.win)
+	l.frames(2)
+
+	language := styletext.Current()
+	t.Cleanup(func() { styletext.Plug(language) })
+	styletext.Plug(nil)
+	l.drag(geom.V2(96, 56), geom.V2(136, 86))
+
+	assert.Empty(t, r.Style(), "no one would read it")
+	assert.InDelta(t, 140, r.Box().W, 0.01)
+	assert.InDelta(t, 90, r.Box().H, 0.01)
 }

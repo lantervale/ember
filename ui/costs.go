@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/lantervale/ember/clock"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // Costs is what a Document spent of the CPU in a frame: styling its tree,

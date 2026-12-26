@@ -7,6 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -31,22 +33,22 @@ func neutralModal(args ...ui.Arg) *ui.Node {
 // what one does, the other does.
 func onEachModal(t *testing.T, check func(t *testing.T, build liner)) {
 	t.Helper()
-	t.Run("dialog", func(t *testing.T) { check(t, ui.Dialog) })
+	t.Run("dialog", func(t *testing.T) { check(t, html.Dialog) })
 	t.Run("neutral", func(t *testing.T) { check(t, neutralModal) })
 }
 
 func modalDoc(t *testing.T, nodes ...*ui.Node) *live {
 	t.Helper()
 
-	return liveDocWith(t, []ui.DocumentOption{ui.CSS(modalSheet)}, nodes...)
+	return liveDocWith(t, []ui.DocumentOption{css.CSS(modalSheet)}, nodes...)
 }
 
 func TestAModalHoldsTheFocusAndThePointerUntilEscape(t *testing.T) {
 	onEachModal(t, func(t *testing.T, build liner) {
-		outside := ui.Button(ui.Text("Outside"))
-		stay := ui.Button(ui.Text("Stay"))
-		quit := ui.Button(ui.Text("Quit"))
-		n := build(ui.H2(ui.Text("Quit?")), stay, quit)
+		outside := html.Button(ui.Text("Outside"))
+		stay := html.Button(ui.Text("Stay"))
+		quit := html.Button(ui.Text("Quit"))
+		n := build(html.H2(ui.Text("Quit?")), stay, quit)
 		l := modalDoc(t, outside, n)
 		require.False(t, l.doc.Open(n))
 		require.Zero(t, n.Box().W, "closed")
@@ -99,8 +101,8 @@ func TestAModalsButtonClosesItWithItsValue(t *testing.T) {
 
 func TestShowLeavesThePageLiveRoundIt(t *testing.T) {
 	onEachModal(t, func(t *testing.T, build liner) {
-		outside := ui.Button(ui.Text("Outside"))
-		n := build(ui.Style("position: static"), ui.P(ui.Text("Layers")))
+		outside := html.Button(ui.Text("Outside"))
+		n := build(css.Style("position: static"), html.P(ui.Text("Layers")))
 		l := modalDoc(t, outside, n)
 
 		l.doc.Show(n)
@@ -134,7 +136,7 @@ func TestTheOpenAttributeOpensAndClosesIt(t *testing.T) {
 
 func TestAModalWithNothingToFocusTakesTheFocusItself(t *testing.T) {
 	onEachModal(t, func(t *testing.T, build liner) {
-		n := build(ui.P(ui.Text("Paused")))
+		n := build(html.P(ui.Text("Paused")))
 		l := modalDoc(t, n)
 
 		l.doc.ShowModal(n)
@@ -146,8 +148,8 @@ func TestAModalWithNothingToFocusTakesTheFocusItself(t *testing.T) {
 
 func TestTheInnerOfTwoModalsClosesFirst(t *testing.T) {
 	onEachModal(t, func(t *testing.T, build liner) {
-		sure := build(ui.Button(ui.Text("Sure")))
-		n := build(ui.Button(ui.Text("Quit")), sure)
+		sure := build(html.Button(ui.Text("Sure")))
+		n := build(html.Button(ui.Text("Quit")), sure)
 		l := modalDoc(t, n)
 		l.doc.ShowModal(n)
 		l.frames(2)
@@ -164,11 +166,11 @@ func TestTheInnerOfTwoModalsClosesFirst(t *testing.T) {
 }
 
 func TestModalReadsBackAndGivesNoLook(t *testing.T) {
-	assert.Equal(t, ui.Dialog().Behaviour(), neutralModal().Behaviour())
+	assert.Equal(t, html.Dialog().Behaviour(), neutralModal().Behaviour())
 	assert.Equal(t, "modal", neutralModal().Behaviour().String())
 
 	plain := ui.Element("x-plain", ui.Text("Quit?"))
 	bare := ui.Element("x-bare", ui.Modal(), ui.Text("Quit?"))
-	liveDoc(t, ui.Div(plain), ui.Div(bare))
+	liveDoc(t, html.Div(plain), html.Div(bare))
 	assert.Equal(t, plain.Box().W, bare.Box().W, "nothing hides it while it is closed")
 }

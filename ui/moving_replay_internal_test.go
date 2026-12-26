@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/lantervale/ember/world"
 	"github.com/stretchr/testify/assert"
 )
@@ -64,7 +65,7 @@ const (
 // .over after it, its style css added, run until the pulse runs.
 func pulsing(t testing.TB, css string) (*Document, *platform.Window, *world.World) {
 	t.Helper()
-	doc := NewDocument(CSS(pulse + css))
+	doc := usualDocument(sheetText(pulse + css))
 	doc.Body().Append(
 		P(Text("before")),
 		Div(Class("dot")),
@@ -145,7 +146,7 @@ func TestAPulseReplayedShowsWhatAWholePaintWould(t *testing.T) {
 // frame's time for frames frames, then paused at half a second.
 func fading(t testing.TB) (*platform.Window, *world.World) {
 	t.Helper()
-	doc := NewDocument(CSS(`.sq { width: 50px; height: 50px; background-color: green; }`))
+	doc := usualDocument(sheetText(`.sq { width: 50px; height: 50px; background-color: green; }`))
 	sq := Div(Class("sq"))
 	doc.Body().Append(P(Text("before")), sq)
 	win := platform.NewWindow(platform.Size(400, 300))
@@ -153,11 +154,11 @@ func fading(t testing.TB) (*platform.Window, *world.World) {
 	w := ember.New().AddEntities(win)
 	win.Input().SetMouse(geom.V2(390, 290))
 	w.RunFrames(2)
-	frames := []Keyframe{
-		{Offset: 0, Declarations: "opacity: 0.8"},
-		{Offset: 1, Declarations: "opacity: 0"},
+	frames := []style.Keyframe{
+		style.Frame(0, style.Opacity(0.8)),
+		style.Frame(1, style.Opacity(0)),
 	}
-	anim := doc.Animate(sq, frames, Timing{Duration: 1, Iterations: 1})
+	anim := doc.Animate(sq, frames, style.Timing{Duration: 1, Iterations: 1})
 	for i := range 4 {
 		anim.Seek(float64(i)/60, true)
 		w.RunFrames(1)

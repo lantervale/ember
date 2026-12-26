@@ -1,12 +1,21 @@
 package main
 
-import "github.com/lantervale/ember/tools/rewrite/internal/move"
+import (
+	"slices"
+
+	"github.com/lantervale/ember/tools/rewrite/internal/move"
+)
 
 const ember = "github.com/lantervale/ember/"
 
 // rules are the mechanical changes of "ember without CSS" (ember#867), in
 // the order its phases ask for them. The names are those of decision 0299.
 func rules() []move.Rule {
+	return slices.Concat(folders(), names())
+}
+
+// folders are the rules that move a whole folder.
+func folders() []move.Rule {
 	return []move.Rule{
 		{
 			Name:  "computed",
@@ -14,11 +23,36 @@ func rules() []move.Rule {
 			From:  ember + "ui/internal/style",
 			To:    ember + "ui/internal/computed",
 		},
+		engineFolder("outline"),
+		engineFolder("orient"),
+		{
+			Name:  "computed-internal",
+			About: "the folder ui/internal/computed is internal/computed",
+			From:  ember + "ui/internal/computed",
+			To:    ember + "internal/computed",
+		},
+		engineFolder("dom"),
+		engineFolder("values"),
+		engineFolder("counterstyles"),
+		engineFolder("fontfaces"),
+		engineFolder("conditions"),
+		engineFolder("selectors"),
+		engineFolder("rules"),
 		{
 			Name:  "css",
-			About: "the folder ui/css is css",
+			About: "the folder ui/css goes in the package css, which no longer passes its names on",
 			From:  ember + "ui/css",
 			To:    ember + "css",
+			Merge: &move.Merge{
+				Files: map[string]string{
+					"inspect.go": "documentinspect.go",
+				},
+				Names: map[string]string{
+					"blockOf":         "copiedBlockOf",
+					"decorationLines": "copiedDecorationLines",
+					"spacingText":     "copiedSpacingText",
+				},
+			},
 		},
 		{
 			Name:  "kit",
@@ -26,6 +60,31 @@ func rules() []move.Rule {
 			From:  ember + "ui/kit",
 			To:    ember + "kit",
 		},
+		engineFolder("shard"),
+		engineFolder("sheettest"),
+		{
+			Name:  "uichrome",
+			About: "the folder ui/internal/chrome is internal/uichrome, where the tests of css reach it",
+			From:  ember + "ui/internal/chrome",
+			To:    ember + "internal/uichrome",
+		},
+	}
+}
+
+// engineFolder is the rule that moves the engine's package name from
+// ui/internal to ember/internal.
+func engineFolder(name string) move.Rule {
+	return move.Rule{
+		Name:  name,
+		About: "the folder ui/internal/" + name + " is internal/" + name,
+		From:  ember + "ui/internal/" + name,
+		To:    ember + "internal/" + name,
+	}
+}
+
+// names are the rules that move names from one package to another.
+func names() []move.Rule {
+	return []move.Rule{
 		{
 			Name:  "text",
 			About: "what takes or gives CSS text leaves ui for css: ui.Style is css.Style, n.SetStyle(s) is css.SetStyle(n, s)",
@@ -36,6 +95,17 @@ func rules() []move.Rule {
 				"Style":      "Style",
 				"Stylesheet": "Stylesheet",
 
+				"CSSPrepared":      "CSSPrepared",
+				"PreparedSheet":    "PreparedSheet",
+				"PrepareSheet":     "PrepareSheet",
+				"FetchSheets":      "FetchSheets",
+				"SheetFetcher":     "SheetFetcher",
+				"KeepParsedSheets": "KeepParsedSheets",
+				"KeptSheets":       "KeptSheets",
+
+				// css.Media is the medium.
+				"Media": "InMedia",
+
 				"Node.SetStyle":                      "SetStyle",
 				"Document.AddSheet":                  "AddSheet",
 				"Document.InsertSheet":               "InsertSheet",
@@ -43,12 +113,19 @@ func rules() []move.Rule {
 				"Document.ComputedValue":             "ComputedValue",
 				"Document.ComputedValueBeforeLayout": "ComputedValueBeforeLayout",
 				"Document.ComputedPseudoValue":       "ComputedPseudoValue",
+				"Document.AddPrepared":               "AddPrepared",
+				"Document.InsertPrepared":            "InsertPrepared",
+				"Document.MatchedRules":              "MatchedRules",
+				"Document.RegisterProperty":          "RegisterProperty",
+				"Document.RegisteredProperties":      "RegisteredProperties",
+				"Document.Animate":                   "Animate",
+				"Sheet.Media":                        "MediaText",
 				"Sheet.InsertRule":                   "InsertRule",
 				"Sheet.Replace":                      "Replace",
 				"Sheet.SetMedia":                     "SetMedia",
 				"Sheet.Text":                         "Text",
 			},
-			Common: []string{"Replace", "Text"},
+			Common: []string{"Animate", "Media", "Replace", "Text"},
 		},
 		{
 			Name:  "elements",
@@ -61,7 +138,7 @@ func rules() []move.Rule {
 				"Del", "Details", "Dfn", "Dialog", "Div", "Dl", "Dt", "Em", "Fieldset", "Figcaption", "Figure",
 				"Font", "Footer", "Form", "H1", "H2", "H3", "H4", "H5", "H6", "Header", "Hgroup", "Hr", "I",
 				"Iframe", "Img", "Input", "Ins", "Kbd", "Label", "Legend", "Li", "Main", "Mark", "Menu",
-				"Meter", "Nav", "Ol", "Optgroup", "Option", "P", "Picture", "Pre", "Progress", "Q", "Rb", "Rp",
+				"Meter", "Nav", "Ol", "Optgroup", "P", "Picture", "Pre", "Progress", "Q", "Rb", "Rp",
 				"Rt", "Rtc", "Ruby", "S", "Samp", "Search", "Section", "Select", "Small", "Source", "Span",
 				"Strong", "Sub", "Summary", "Sup", "Svg", "Table", "Tbody", "Td", "Textarea", "Tfoot", "Th",
 				"Thead", "Time", "Tr", "U", "Ul", "Var",

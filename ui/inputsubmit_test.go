@@ -5,17 +5,18 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestAnInputOfTypeSubmitIsItsFormsSubmitButton(t *testing.T) {
-	name := ui.Input()
-	other := ui.Input()
-	plain := ui.Input(ui.Type("button"), ui.Value("Plain"))
-	send := ui.Input(ui.Type("submit"), ui.Value("Send"))
-	later := ui.Button(ui.Text("Later"))
-	form := ui.Form(name, other, plain, send, later)
+	name := html.Input()
+	other := html.Input()
+	plain := html.Input(ui.Type("button"), ui.Value("Plain"))
+	send := html.Input(ui.Type("submit"), ui.Value("Send"))
+	later := html.Button(ui.Text("Later"))
+	form := html.Form(name, other, plain, send, later)
 	l := liveDoc(t, form)
 
 	l.clickAt(plain)
@@ -34,9 +35,9 @@ func TestAnInputOfTypeSubmitIsItsFormsSubmitButton(t *testing.T) {
 }
 
 func TestAnInputOfTypeResetEmptiesNoFieldBesideIt(t *testing.T) {
-	field := ui.Input(ui.Value("crypt"))
-	reset := ui.Input(ui.Type("reset"), ui.Value("Reset"))
-	l := liveDoc(t, ui.Form(field, reset))
+	field := html.Input(ui.Value("crypt"))
+	reset := html.Input(ui.Type("reset"), ui.Value("Reset"))
+	l := liveDoc(t, html.Form(field, reset))
 
 	l.clickAt(reset)
 

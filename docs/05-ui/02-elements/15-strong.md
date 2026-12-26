@@ -3,7 +3,7 @@
 ![Press Space to jump, Space in bold](strong.png "ember · strong")
 
 ```go
-ui.P(ui.Text("Press "), ui.Strong(ui.Text("Space")), ui.Text(" to jump."))
+html.P(ui.Text("Press "), html.Strong(ui.Text("Space")), ui.Text(" to jump."))
 ```
 
 | Attribute | |

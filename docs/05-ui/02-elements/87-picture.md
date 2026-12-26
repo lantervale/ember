@@ -3,9 +3,9 @@
 ![The 24×24 panel drawn at twice its size, the picture a source offers at half a pixel a point](picture.png "ember · picture")
 
 ```go
-ui.Picture(
-	ui.Source(ui.Attr("media", "(min-width: 100px)"), ui.Attr("srcset", "panel.png 0.5x")),
-	ui.Img(ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel")),
+html.Picture(
+	html.Source(ui.Attr("media", "(min-width: 100px)"), ui.Attr("srcset", "panel.png 0.5x")),
+	html.Img(ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel")),
 )
 ```
 

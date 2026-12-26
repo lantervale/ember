@@ -6,9 +6,9 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/world"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -24,12 +24,22 @@ type grouped struct {
 
 func newGrouped(t *testing.T, opts ...Arg) *grouped {
 	t.Helper()
-	g := &grouped{doc: NewDocument(CSS(`body { margin: 0; } select { position: absolute; left: 10px; top: 10px; }`))}
+	sheet := sheetText(`
+		body {
+			margin: 0;
+		}
+
+		select {
+			position: absolute;
+			left: 10px;
+			top: 10px;
+		}`)
+	g := &grouped{doc: usualDocument(sheet)}
 	g.sel = Select(append([]Arg{
-		Option(Text("Sword")),
-		Optgroup("Magic", Option(Text("Wand")), Option(Text("Staff"), Value("staff"))),
-		Optgroup("Cursed", Disabled(), Option(Text("Skull"))),
-		Option(Text("Bow")),
+		optionElement(Text("Sword")),
+		Optgroup("Magic", optionElement(Text("Wand")), optionElement(Text("Staff"), Value("staff"))),
+		Optgroup("Cursed", Disabled(), optionElement(Text("Skull"))),
+		optionElement(Text("Bow")),
 		OnChange(func() { g.changed++ }),
 	}, opts...)...)
 	g.doc.Body().Append(g.sel)

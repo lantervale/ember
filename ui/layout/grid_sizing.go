@@ -4,7 +4,7 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 type trackEstimate func(t *gridTrack, parent float32) float32

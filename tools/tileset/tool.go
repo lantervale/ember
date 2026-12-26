@@ -19,14 +19,16 @@ import (
 	"github.com/lantervale/ember/collide"
 	"github.com/lantervale/ember/collide/tiles"
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/lit"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/twod/light"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/world"
 )
 
@@ -216,7 +218,15 @@ func build(path string, opts ...ember.Option) (*world.World, *Tool, error) {
 		platform.MinSize(1100, 700),
 		platform.Background(color.Hex("#101216")),
 	)
-	style := []ui.DocumentOption{kit.Theme(), ui.Stylesheet(previews{}, previewSheet)}
+	style := []ui.DocumentOption{
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+		css.Stylesheet(previews{}, previewSheet),
+	}
 	sheets := fstest.MapFS{
 		"menus.css":     {Data: []byte(menuSheet)},
 		"shell.css":     {Data: []byte(shellSheet)},
@@ -226,9 +236,9 @@ func build(path string, opts ...ember.Option) (*world.World, *Tool, error) {
 		slices.Concat(
 			style,
 			[]ui.DocumentOption{
-				ui.Stylesheet(sheets, "menus.css"),
-				ui.Stylesheet(sheets, "shell.css"),
-				ui.Stylesheet(sheets, "inspector.css"),
+				css.Stylesheet(sheets, "menus.css"),
+				css.Stylesheet(sheets, "shell.css"),
+				css.Stylesheet(sheets, "inspector.css"),
 			},
 		)...)
 	t.prompt = newPrompt(t.dialogs)
@@ -451,10 +461,10 @@ func (t *Tool) shell() {
 func (t *Tool) welcomeCard() *ui.Node {
 	t.welcomeRows = map[*ui.Node]string{}
 	t.welcomeOpen = t.choosing(kit.Button("Open…", kit.Primary(), ui.Attr("data-name", "start-open")))
-	t.welcomeList = ui.Div(ui.Class("recent"), ui.Attr("data-name", "recent"))
-	t.welcome = ui.Div(
+	t.welcomeList = html.Div(ui.Class("recent"), ui.Attr("data-name", "recent"))
+	t.welcome = html.Div(
 		ui.ID("welcome"),
-		ui.Div(ui.Class("above")),
+		html.Div(ui.Class("above")),
 		kit.Panel(
 			ui.Class("kit-card"),
 			ui.Attr("data-name", "start"),
@@ -464,11 +474,11 @@ func (t *Tool) welcomeCard() *ui.Node {
 				kit.Wrap(),
 				kit.FormLabel(),
 			),
-			ui.Div(ui.Class("start-row"), t.welcomeOpen, kit.Label(shortcutText("Cmd+O"), kit.FormLabel())),
+			html.Div(ui.Class("start-row"), t.welcomeOpen, kit.Label(shortcutText("Cmd+O"), kit.FormLabel())),
 			kit.Label("RECENT", kit.Caps(), ui.Attr("data-name", "recent-title")),
 			t.welcomeList,
 		),
-		ui.Div(ui.Class("below")),
+		html.Div(ui.Class("below")),
 	)
 	return t.welcome
 }
@@ -483,7 +493,7 @@ func (t *Tool) fillWelcome() {
 	hide(t.welcomeList, len(others) == 0)
 	for i, p := range others {
 		row := t.choosing(
-			ui.Button(
+			html.Button(
 				ui.Class("list-row"),
 				ui.Attr("data-name", fmt.Sprintf("recent-row-%d", i+1)),
 				ui.Attr("aria-label", filepath.Base(p)),

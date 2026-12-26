@@ -19,11 +19,11 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/assets"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // Tolerance is how far, in points, things may stray and still line up.
@@ -162,14 +162,16 @@ func isControl(n *dom.Node) bool {
 	if n.Behaviour() == dom.Choice {
 		return true
 	}
+	if n.Behaviour() == dom.Check {
+		_, isSwitch := n.Attr("switch")
+
+		return isSwitch
+	}
 	if n.Tag() == dom.Input {
 		typ, _ := n.Attr("type")
 		switch typ {
 		case "", "text", "search", "number", "password":
 			return true
-		case "checkbox":
-			_, sw := n.Attr("switch")
-			return sw
 		}
 
 		return isWrapper(n)
@@ -581,13 +583,27 @@ func across(a, b geom.Rect) bool {
 	return mid >= b.Y-Tolerance && mid <= b.Y+b.H+Tolerance
 }
 
-// separators checks the vertical separators (hr elements) of a flex row:
+// separates reports whether n is a line between two parts: an hr, or an element of role
+// separator. One that takes the focus is a bar that resizes what it stands between, a
+// control and no line.
+func separates(n *dom.Node) bool {
+	if n.Tag() == dom.Hr {
+		return true
+	}
+
+	role, _ := n.Attr("role")
+	_, focusable := n.Attr("tabindex")
+
+	return role == "separator" && !focusable
+}
+
+// separators checks the vertical separators of a flex row:
 // the space between each and the ink beside it, before and after, is the
 // same for all of them, the first one's.
 func (c *checker) separators(kids []child) {
 	want, has := float32(0), false
 	for i, k := range kids {
-		if k.n.Tag() != dom.Hr || i == 0 || i == len(kids)-1 {
+		if !separates(k.n) || i == 0 || i == len(kids)-1 {
 			continue
 		}
 		r := k.b.Rect()

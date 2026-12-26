@@ -5,8 +5,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 )
 
 // ruleWidthAt is row-rule-width halfway through an animation from one
@@ -15,12 +17,12 @@ func ruleWidthAt(t *testing.T, from, to string) string {
 	t.Helper()
 	sheet := "@keyframes widen { from { row-rule-width: " + from + " } to { row-rule-width: " + to + " } }\n" +
 		"div { row-rule-style: solid; animation: widen 100s linear -50s }"
-	box := ui.Div()
-	d := ui.NewDocument(ui.CSS(sheet))
+	box := html.Div()
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	value, _ := d.ComputedValue(box, "row-rule-width")
+	value, _ := css.ComputedValue(d, box, "row-rule-width")
 	return value
 }
 
@@ -33,12 +35,12 @@ func TestAMovingRuleWidthSnapsAsABorderWidth(t *testing.T) {
 func TestAMovingRuleWidthOfNoStyleIsNotSnapped(t *testing.T) {
 	sheet := "@keyframes widen { from { column-rule-width: 5px } to { column-rule-width: 10px } }\n" +
 		"div { animation: widen 100s linear -50s }"
-	box := ui.Div()
-	d := ui.NewDocument(ui.CSS(sheet))
+	box := html.Div()
+	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
 
-	value, _ := d.ComputedValue(box, "column-rule-width")
+	value, _ := css.ComputedValue(d, box, "column-rule-width")
 
 	assert.Equal(t, "7.5px", value)
 }

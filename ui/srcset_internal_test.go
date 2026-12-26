@@ -31,7 +31,7 @@ func shownAs(t testing.TB, n *Node) (string, geom.Vec2) {
 
 func TestAnImgShowsTheCandidateOfItsSrcsetForTheScreensDensity(t *testing.T) {
 	img := Img(Attr("srcset", "p100.png 1x, p200.png 2x, p400.png 4x"))
-	d := NewDocument(Images(sized(t, 100, 200, 400)))
+	d := usualDocument(Images(sized(t, 100, 200, 400)))
 	d.Body().Append(img)
 
 	d.Layout(geom.V2(800, 600))
@@ -68,7 +68,7 @@ func TestAnImgShowsTheCandidateOfItsSrcsetForTheScreensDensity(t *testing.T) {
 
 func TestAPictureOfShapesShowsAtTheSizeItAsksForOverItsDensity(t *testing.T) {
 	img := Img(Attr("srcset", "star.shapes 2x"))
-	d := NewDocument(Images(fstest.MapFS{"star.shapes": {Data: []byte("SHAPES w=80 h=40")}}))
+	d := usualDocument(Images(fstest.MapFS{"star.shapes": {Data: []byte("SHAPES w=80 h=40")}}))
 	d.Body().Append(img)
 	d.Layout(geom.V2(800, 600))
 	assert.Equal(t, geom.V2(40, 20), geom.V2(img.Box().W, img.Box().H), "as Chrome shows an SVG at 2x")
@@ -77,7 +77,7 @@ func TestAPictureOfShapesShowsAtTheSizeItAsksForOverItsDensity(t *testing.T) {
 func TestWidthDescriptorsAreChosenForTheSlotSizesGivesInTheViewport(t *testing.T) {
 	img := Img(Attr("srcset", "p100.png 100w, p200.png 200w, p400.png 400w"),
 		Attr("sizes", "(max-width: 500px) 100px, 50vw"))
-	d := NewDocument(Images(sized(t, 100, 200, 400)))
+	d := usualDocument(Images(sized(t, 100, 200, 400)))
 	d.Body().Append(img)
 
 	d.Layout(geom.V2(400, 300))
@@ -98,7 +98,7 @@ func TestWidthDescriptorsAreChosenForTheSlotSizesGivesInTheViewport(t *testing.T
 
 func TestAPictureShowsTheFirstSourceWhoseMediaHoldsAndWhoseTypeUIReads(t *testing.T) {
 	img := Img(Attr("src", "p100.png"))
-	d := NewDocument(Images(sized(t, 100, 200, 300, 400)))
+	d := usualDocument(Images(sized(t, 100, 200, 300, 400)))
 	pic := Picture(
 		Source(Attr("srcset", "p400.png"), Attr("media", "(max-width: 10px)")),
 		Source(Attr("srcset", "p300.png"), Attr("type", "image/avif")),
@@ -128,7 +128,7 @@ func TestAPictureShowsTheFirstSourceWhoseMediaHoldsAndWhoseTypeUIReads(t *testin
 
 func TestAnImgNoLongerChoosingShowsItsSrc(t *testing.T) {
 	img := Img(Attr("src", "p100.png"), Attr("srcset", "p200.png 2x"))
-	d := NewDocument(Images(sized(t, 100, 200)))
+	d := usualDocument(Images(sized(t, 100, 200)))
 	d.fonts.SetScale(2)
 	d.Body().Append(img)
 	d.Layout(geom.V2(800, 600))
@@ -146,7 +146,7 @@ func TestAnImgNoLongerChoosingShowsItsSrc(t *testing.T) {
 func TestAnImgKeepsItsPictureUntilTheOneChosenInItsPlaceLands(t *testing.T) {
 	release := make(chan struct{})
 	pictures := map[string][]byte{"p100.png": picture(t, 100, 50), "p200.png": picture(t, 200, 100)}
-	d := NewDocument(FetchImages(func(url string) ([]byte, error) {
+	d := usualDocument(FetchImages(func(url string) ([]byte, error) {
 		if url == "p200.png" {
 			<-release
 		}
@@ -177,23 +177,23 @@ func TestAnImgKeepsItsPictureUntilTheOneChosenInItsPlaceLands(t *testing.T) {
 
 func TestAutoSizesChooseForTheWidthTheImgIsLaidOutAt(t *testing.T) {
 	set := Attr("srcset", "p100.png 100w, p200.png 200w, p400.png 400w")
-	lazy := Img(Attr("loading", "lazy"), set, Attr("sizes", "auto, 400px"), Style("width: 80px"))
-	d := NewDocument(Images(sized(t, 100, 200, 400)))
+	lazy := Img(Attr("loading", "lazy"), set, Attr("sizes", "auto, 400px"), styleText("width: 80px"))
+	d := usualDocument(Images(sized(t, 100, 200, 400)))
 	d.Body().Append(lazy)
 	d.Layout(geom.V2(800, 600))
 	src, size := shownAs(t, lazy)
 	assert.Equal(t, "p100.png", src)
 	assert.Equal(t, geom.V2(80, 150), size, "sized as Chrome's sheet sizes it: contain-intrinsic-size 300px 150px")
 
-	lazy.SetStyle("width: 150px")
+	lazy.SetAttr("style", "width: 150px")
 	d.Layout(geom.V2(800, 600))
 	src, size = shownAs(t, lazy)
 	assert.Equal(t, "p200.png", src, "chosen again at its new width")
 	assert.Equal(t, geom.V2(150, 150), size)
 
 	wide := Img(Attr("loading", "lazy"), set, Attr("sizes", "AUTO"))
-	eager := Img(set, Attr("sizes", "auto, 100px"), Style("width: 50px"))
-	d = NewDocument(Images(sized(t, 100, 200, 400)))
+	eager := Img(set, Attr("sizes", "auto, 100px"), styleText("width: 50px"))
+	d = usualDocument(Images(sized(t, 100, 200, 400)))
 	d.Body().Append(wide, eager)
 	d.Layout(geom.V2(800, 600))
 	src, size = shownAs(t, wide)
@@ -217,7 +217,7 @@ func TestASourcesTypeIsOneUIReads(t *testing.T) {
 func TestAnImgTakesTheSizeOfTheSourceItChoseByWhenThatSaysOne(t *testing.T) {
 	sourced := Source(Attr("srcset", "p100.png"), Attr("width", "80"), Attr("media", "(min-width: 500px)"))
 	img := Img(Attr("src", "p200.png"), Attr("width", "20"), Attr("height", "30"))
-	d := NewDocument(Images(sized(t, 100, 200)))
+	d := usualDocument(Images(sized(t, 100, 200)))
 	d.Body().Append(Picture(sourced, img))
 
 	d.Layout(geom.V2(800, 600))

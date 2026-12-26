@@ -6,6 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -24,7 +26,7 @@ func neutralPresser(args ...ui.Arg) *ui.Node {
 // press: what one does, the other does.
 func onEachPresser(t *testing.T, check func(t *testing.T, press presser)) {
 	t.Helper()
-	t.Run("button", func(t *testing.T) { check(t, ui.Button) })
+	t.Run("button", func(t *testing.T) { check(t, html.Button) })
 	t.Run("neutral", func(t *testing.T) { check(t, neutralPresser) })
 }
 
@@ -51,9 +53,9 @@ func TestPressClicksByThePointerTheKeysAndAutomation(t *testing.T) {
 
 func TestPressTakesItsPlaceInTheTabOrder(t *testing.T) {
 	onEachPresser(t, func(t *testing.T, press presser) {
-		before := ui.Button(ui.Text("before"))
+		before := html.Button(ui.Text("before"))
 		n := press(ui.Text("Go"))
-		after := ui.Button(ui.Text("after"))
+		after := html.Button(ui.Text("after"))
 		l := liveDoc(t, before, n, after)
 		l.doc.Focus(before)
 		l.frames(1)
@@ -67,12 +69,12 @@ func TestPressTakesItsPlaceInTheTabOrder(t *testing.T) {
 }
 
 func TestADisabledPressTakesNoClickAndNoFocus(t *testing.T) {
-	sheet := ui.CSS(".p { color: #00f } .p:disabled { color: #f00 }")
+	sheet := css.CSS(".p { color: #00f } .p:disabled { color: #f00 }")
 	onEachPresser(t, func(t *testing.T, press presser) {
 		off := press(ui.Class("p"), ui.Text("off"), ui.Disabled())
 		on := press(ui.Class("p"), ui.Text("on"))
 		fenced := press(ui.Class("p"), ui.Text("fenced"))
-		set := ui.Fieldset(ui.Attr("disabled", ""), fenced)
+		set := html.Fieldset(ui.Attr("disabled", ""), fenced)
 		l := liveDocWith(t, []ui.DocumentOption{sheet}, off, on, set)
 
 		l.clickAt(off)
@@ -88,7 +90,7 @@ func TestADisabledPressTakesNoClickAndNoFocus(t *testing.T) {
 }
 
 func TestPressIsStyledByItsStates(t *testing.T) {
-	sheet := ui.CSS(".p { color: #00f } .p:hover { color: #0f0 } .p:active { color: #f00 }")
+	sheet := css.CSS(".p { color: #00f } .p:hover { color: #0f0 } .p:active { color: #f00 }")
 	onEachPresser(t, func(t *testing.T, press presser) {
 		n := press(ui.Class("p"), ui.Text("Go"))
 		l := liveDocWith(t, []ui.DocumentOption{sheet}, n)
@@ -108,8 +110,8 @@ func TestPressIsStyledByItsStates(t *testing.T) {
 func TestALabelPressesWhatItHolds(t *testing.T) {
 	onEachPresser(t, func(t *testing.T, press presser) {
 		n := press(ui.Text("Go"))
-		words := ui.Span(ui.Text("the label's own words"))
-		l := liveDoc(t, ui.Label(words, n))
+		words := html.Span(ui.Text("the label's own words"))
+		l := liveDoc(t, html.Label(words, n))
 
 		l.clickAt(words)
 
@@ -120,10 +122,10 @@ func TestALabelPressesWhatItHolds(t *testing.T) {
 
 func TestAPressOfTypeSubmitSubmitsItsForm(t *testing.T) {
 	onEachPresser(t, func(t *testing.T, press presser) {
-		name := ui.Input()
+		name := html.Input()
 		plain := press(ui.Type("button"), ui.Text("Plain"))
 		send := press(ui.Type("submit"), ui.Text("Send"))
-		form := ui.Form(name, plain, send)
+		form := html.Form(name, plain, send)
 		l := liveDoc(t, form)
 
 		l.clickAt(plain)
@@ -140,10 +142,10 @@ func TestAPressOfTypeSubmitSubmitsItsForm(t *testing.T) {
 }
 
 func TestOnlyAButtonSubmitsWithoutAType(t *testing.T) {
-	button := ui.Button(ui.Text("Send"))
+	button := html.Button(ui.Text("Send"))
 	neutral := neutralPresser(ui.Text("Not"))
-	first := ui.Form(button)
-	second := ui.Form(neutral)
+	first := html.Form(button)
+	second := html.Form(neutral)
 	l := liveDoc(t, first, second)
 
 	l.clickAt(neutral)
@@ -155,7 +157,7 @@ func TestOnlyAButtonSubmitsWithoutAType(t *testing.T) {
 
 func TestAPressOfTypeResetEmptiesItsField(t *testing.T) {
 	onEachPresser(t, func(t *testing.T, press presser) {
-		field := ui.Input(ui.ID("q"), ui.Value("crypt"))
+		field := html.Input(ui.ID("q"), ui.Value("crypt"))
 		reset := press(ui.Type("reset"), ui.Attr("aria-controls", "q"), ui.Text("clear"))
 		l := liveDoc(t, field, reset)
 
@@ -168,9 +170,9 @@ func TestAPressOfTypeResetEmptiesItsField(t *testing.T) {
 func TestPressClosesItsDialogWithItsValueAndTogglesItsPopover(t *testing.T) {
 	onEachPresser(t, func(t *testing.T, press presser) {
 		save := press(ui.Text("Save"), ui.Attr("formmethod", "dialog"), ui.Value("save"))
-		dialog := ui.Dialog(save)
+		dialog := html.Dialog(save)
 		open := press(ui.Text("More"), ui.Attr("popovertarget", "more"))
-		more := ui.Div(ui.ID("more"), ui.Attr("popover", ""), ui.Text("more"))
+		more := html.Div(ui.ID("more"), ui.Attr("popover", ""), ui.Text("more"))
 		l := liveDoc(t, open, more, dialog)
 		assert.Equal(t, "save", l.doc.Value(save))
 
@@ -185,15 +187,15 @@ func TestPressClosesItsDialogWithItsValueAndTogglesItsPopover(t *testing.T) {
 }
 
 func TestPressReadsBack(t *testing.T) {
-	assert.Equal(t, ui.Button().Behaviour(), neutralPresser().Behaviour())
+	assert.Equal(t, html.Button().Behaviour(), neutralPresser().Behaviour())
 	assert.Equal(t, "press", neutralPresser().Behaviour().String())
-	assert.NotEqual(t, ui.Button().Behaviour(), ui.Element("x-press").Behaviour())
+	assert.NotEqual(t, html.Button().Behaviour(), ui.Element("x-press").Behaviour())
 }
 
 func TestPressGivesNoLook(t *testing.T) {
 	plain := ui.Element("x-plain", ui.Text("Go"))
 	pressed := neutralPresser(ui.Text("Go"))
-	liveDoc(t, ui.Div(plain), ui.Div(pressed))
+	liveDoc(t, html.Div(plain), html.Div(pressed))
 
 	assert.Equal(t, plain.Box().W, pressed.Box().W)
 	assert.Equal(t, plain.Box().H, pressed.Box().H)

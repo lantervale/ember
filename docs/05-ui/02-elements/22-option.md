@@ -3,10 +3,10 @@
 ![A difficulty select showing Normal, its chosen option](option.png "ember · option")
 
 ```go
-ui.Select(
-	ui.Option(ui.Value("easy"), ui.Text("Easy")),
-	ui.Option(ui.Value("normal"), ui.Text("Normal"), ui.Selected()),
-	ui.Option(ui.Value("nightmare"), ui.Text("Nightmare"), ui.Disabled()),
+html.Select(
+	html.Option(ui.Value("easy"), ui.Text("Easy")),
+	html.Option(ui.Value("normal"), ui.Text("Normal"), ui.Selected()),
+	html.Option(ui.Value("nightmare"), ui.Text("Nightmare"), ui.Disabled()),
 )
 ```
 

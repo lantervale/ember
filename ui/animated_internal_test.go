@@ -42,8 +42,8 @@ func grey(img image.Image) uint8 {
 
 func TestAnAnimatedPictureMovesWithTheClockForEveryElementShowingIt(t *testing.T) {
 	files := fstest.MapFS{"walk.flip": {Data: []byte("FLIP\x10\x20\x30")}}
-	d := NewDocument(Images(files))
-	a, b := Img(Attr("src", "walk.flip")), Div(Style("background-image: url(walk.flip); width: 8px; height: 8px"))
+	d := usualDocument(Images(files))
+	a, b := Img(Attr("src", "walk.flip")), Div(styleText("background-image: url(walk.flip); width: 8px; height: 8px"))
 	d.Body().Append(a, b)
 	d.Layout(geom.V2(200, 100))
 	assert.Equal(t, geom.V2(4, 2), geom.V2(a.Box().W, a.Box().H), "sized by its frames")
@@ -74,7 +74,7 @@ func TestAnAnimatedPictureMovesWithTheClockForEveryElementShowingIt(t *testing.T
 
 func TestAFetchedAnimationIsDecodedOffTheFrameAndPlays(t *testing.T) {
 	a := &asked{pictures: map[string][]byte{"https://art.test/walk.flip": []byte("FLIP\x10\x20")}}
-	d := NewDocument(FetchImages(a.fetch))
+	d := usualDocument(FetchImages(a.fetch))
 	img := Img(Attr("src", "https://art.test/walk.flip"))
 	d.Body().Append(img)
 	d.Layout(geom.V2(200, 100))
@@ -106,7 +106,7 @@ func shows(d *Document, s float32, drawn bool) uint8 {
 
 func TestAnAnimationBeginsWhenFirstDrawnAndMovesOnlyWhileDrawn(t *testing.T) {
 	files := fstest.MapFS{"walk.flip": {Data: []byte("FLIP\x10\x20\x30\x40")}}
-	d := NewDocument(Images(files))
+	d := usualDocument(Images(files))
 	d.Body().Append(Img(Attr("src", "walk.flip")))
 	d.Layout(geom.V2(200, 100))
 	assert.Equal(t, uint8(0x10), shows(d, 3, false), "out of view since it landed")

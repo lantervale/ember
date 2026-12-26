@@ -3,17 +3,19 @@ package ui_test
 import (
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestAMarkersCursorShowsOverTheMarker(t *testing.T) {
-	item := ui.Li(ui.Text("an item"))
-	inside := ui.Li(ui.Style("list-style-position: inside"), ui.Text("inside"))
-	sheet := ui.CSS("li::marker { cursor: pointer; font-size: 10px } li { cursor: default }")
-	l := liveDocWith(t, []ui.DocumentOption{sheet}, ui.Ul(item, inside))
+	item := html.Li(ui.Text("an item"))
+	inside := html.Li(css.Style("list-style-position: inside"), ui.Text("inside"))
+	sheet := css.CSS("li::marker { cursor: pointer; font-size: 10px } li { cursor: default }")
+	l := liveDocWith(t, []ui.DocumentOption{sheet}, html.Ul(item, inside))
 	cursor := func(at geom.Vec2) platform.Cursor {
 		l.moveTo(at)
 		l.frames(1)

@@ -17,7 +17,7 @@ import (
 // (20, 20), with Chrome's classic bars, the pointer away from it.
 func scrollerPage(t *testing.T, sheet string) (*platform.Window, *world.World) {
 	t.Helper()
-	doc := NewDocument(CSS(`body { margin: 0 } .s { width: 200px; height: 120px; overflow: auto; margin: 20px }
+	doc := usualDocument(sheetText(`body { margin: 0 } .s { width: 200px; height: 120px; overflow: auto; margin: 20px }
 		.c { width: 400px; height: 400px } ` + sheet))
 	doc.Body().Append(Div(Class("s"), Div(Class("c"))))
 	win := platform.NewWindow(platform.Size(300, 200))

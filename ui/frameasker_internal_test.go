@@ -11,7 +11,7 @@ import (
 func TestAPictureLandingOffTheFrameAsksForAFrame(t *testing.T) {
 	gate := make(chan struct{})
 	photo := picture(t, 4, 4)
-	d := NewDocument(FetchImages(func(string) ([]byte, error) {
+	d := usualDocument(FetchImages(func(string) ([]byte, error) {
 		<-gate
 		return photo, nil
 	}))

@@ -6,7 +6,7 @@ A game can make its own UI elements and draw them itself. Here a red health orb 
 
 ## The element
 
-`Orb` holds a `ui.Canvas`, so the layout places it like any element and the page's sheet sizes it. Its draw function paints on a `twod.Canvas`, the same canvas 2D games draw on, in the element's own space: `c.Size()` is the size the layout gave it. A canvas keeps its last drawing, so `SetHealth` asks for a new one with `doc.Invalidate`. Its `role="meter"` and `aria-valuenow`, kept current, tell automation what it shows ([Automation](../06-automation.md)).
+`Orb` holds a `html.Canvas`, so the layout places it like any element and the page's sheet sizes it. Its draw function paints on a `twod.Canvas`, the same canvas 2D games draw on, in the element's own space: `c.Size()` is the size the layout gave it. A canvas keeps its last drawing, so `SetHealth` asks for a new one with `doc.Invalidate`. Its `role="meter"` and `aria-valuenow`, kept current, tell automation what it shows ([Automation](../06-automation.md)).
 
 [orb.go](../../../examples/21-custom-elements/orb.go)
 

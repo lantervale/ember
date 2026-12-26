@@ -7,6 +7,9 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -36,11 +39,11 @@ body { margin: 0; padding: 20px; display: grid; grid-template-columns: repeat(4,
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(sheet)}}, "t.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(sheet)}}, "t.css"))
 	for _, class := range []string{"moved", "turned", "scaled", "axis", "all", "nested", "mirror", "scroller"} {
-		d.Body().Append(ui.Div(ui.Class("cell", class), ui.Div()))
+		d.Body().Append(html.Div(ui.Class("cell", class), html.Div()))
 	}
-	d.Body().Append(ui.Div(ui.Class("cell", "flexbox"), ui.Div(ui.Class("red")),
-		ui.Div(ui.Class("box"), ui.Div(ui.Class("item")))))
+	d.Body().Append(html.Div(ui.Class("cell", "flexbox"), html.Div(ui.Class("red")),
+		html.Div(ui.Class("box"), html.Div(ui.Class("item")))))
 	pages.Run(d, 600, 420)
 }

@@ -3,10 +3,10 @@
 ![Use, Drop and Inspect buttons, one a line, a disc before each](menu.png "ember · menu")
 
 ```go
-ui.Menu(
-	ui.Li(ui.Button(ui.Text("Use"))),
-	ui.Li(ui.Button(ui.Text("Drop"))),
-	ui.Li(ui.Button(ui.Text("Inspect"))),
+html.Menu(
+	html.Li(html.Button(ui.Text("Use"))),
+	html.Li(html.Button(ui.Text("Drop"))),
+	html.Li(html.Button(ui.Text("Inspect"))),
 )
 ```
 

@@ -14,10 +14,12 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 //go:embed fonts emoji
@@ -72,7 +74,16 @@ body { background-color: transparent; }
 // colour pictures for its emoji, and a text input whose :shortcodes: turn
 // into emoji, which sends to the chat on Enter.
 func inputPage(pictures *twod.EmojiSet, chat *Chat) *ui.Document {
-	doc := ui.NewDocument(kit.Theme(), ui.CSS(page), ui.Emoji(pictures))
+	doc := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+		css.CSS(page),
+		ui.Emoji(pictures),
+	)
 	input := kit.TextInput(
 		"",
 		ui.ID("message"),

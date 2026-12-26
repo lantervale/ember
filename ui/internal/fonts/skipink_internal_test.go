@@ -8,8 +8,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestAutoLeavesTheInkOfCJKHangulAndSlashesWhole(t *testing.T) {

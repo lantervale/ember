@@ -1,0 +1,86 @@
+package css
+
+import (
+	"errors"
+	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
+)
+
+var _ = writes(computed.PropFontSizeAdjust, fontSizeAdjustText, always)
+
+const kwFromFont = "from-font"
+
+//nolint:gochecknoglobals // the keywords of font-size-adjust's metrics
+var fontMetrics = map[string]computed.FontMetric{
+	"ex-height":  computed.ExHeight,
+	"cap-height": computed.CapHeight,
+	"ch-width":   computed.ChWidth,
+	"ic-width":   computed.IcWidth,
+	"ic-height":  computed.IcHeight,
+}
+
+var errSizeAdjust = errors.New("expected none, or a metric then from-font or a number")
+
+// checkFontSizeAdjust takes none, or a metric, ex-height unsaid, then
+// from-font or a number not below 0.
+func checkFontSizeAdjust(v []Component) error {
+	if len(v) == 1 && isWord(v[0], kwNone) {
+		return nil
+	}
+	if len(v) == 2 {
+		if _, ok := fontMetrics[lowerWord(v[0])]; !ok {
+			return errSizeAdjust
+		}
+		v = v[1:]
+	}
+	if len(v) != 1 {
+		return errSizeAdjust
+	}
+	if isWord(v[0], kwFromFont) {
+		return nil
+	}
+
+	return number(v[0])
+}
+
+func lowerWord(c Component) string {
+	if c.Kind != Ident {
+		return ""
+	}
+
+	return strings.ToLower(c.Text)
+}
+
+// fontSizeAdjustText is font-size-adjust as getComputedStyle writes it,
+// ex-height unsaid.
+func fontSizeAdjustText(s *computed.Computed) string {
+	adjust := s.SizeAdjust
+	if !adjust.Set {
+		return kwNone
+	}
+	value := decimal(adjust.Value)
+	if adjust.Metric == computed.ExHeight {
+		return value
+	}
+	for name, metric := range fontMetrics {
+		if metric == adjust.Metric {
+			return name + " " + value
+		}
+	}
+
+	return value
+}
+
+var _ = specifiedForm(computed.PropFontSizeAdjust, fontSizeAdjustForm)
+
+// fontSizeAdjustForm is a specified font-size-adjust as Chrome
+// serializes it: ex-height, the default, unsaid.
+func fontSizeAdjustForm(v []Component) string {
+	given := items(v)
+	if len(given) == 2 && lowerWord(given[0]) == "ex-height" {
+		return specified("", given[1:])
+	}
+
+	return specified("", v)
+}

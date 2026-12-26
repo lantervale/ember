@@ -26,7 +26,7 @@ d.SetSelected(mode, 2) // no event
 
 | CSS | |
 |---|---|
-| `select.kit-pop-up` | its look and chevron, with `:hover`, `:active` and `:focus-visible` |
+| `.kit-pop-up` | its look and chevron, with `:hover`, `:active` and `:focus-visible` |
 
 Automation: its `id`, else `data-name`, `aria-label`, its label's text (`kit.Field("Window mode", …)` → `window-mode`), then its placeholder, never its items; with none of them it isn't recorded; `press`, `select`.
 

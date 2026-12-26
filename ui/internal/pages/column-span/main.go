@@ -8,6 +8,9 @@ import (
 	"strings"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -30,18 +33,18 @@ const sentence = "The quick brown fox jumps over the lazy dog, then naps in the 
 func prose(n int) ui.Arg { return ui.Text(strings.TrimSpace(strings.Repeat(sentence+" ", n))) }
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"column-span.css": {Data: []byte(sheet)}}, "column-span.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"column-span.css": {Data: []byte(sheet)}}, "column-span.css"))
 	d.Body().Append(
-		ui.Div(ui.Class("m", "three"),
-			ui.H2(ui.Text("Across the columns")),
-			ui.P(prose(2)), ui.P(prose(1)),
-			ui.Blockquote(ui.Text("A quote as wide as the container, between two rows of columns.")),
-			ui.P(prose(3)),
+		html.Div(ui.Class("m", "three"),
+			html.H2(ui.Text("Across the columns")),
+			html.P(prose(2)), html.P(prose(1)),
+			html.Blockquote(ui.Text("A quote as wide as the container, between two rows of columns.")),
+			html.P(prose(3)),
 		),
-		ui.Div(ui.Class("m", "two"),
-			ui.P(prose(1)),
-			ui.Div(ui.Class("s"), ui.Text("Spanning both")),
-			ui.P(prose(2)),
+		html.Div(ui.Class("m", "two"),
+			html.P(prose(1)),
+			html.Div(ui.Class("s"), ui.Text("Spanning both")),
+			html.P(prose(2)),
 		),
 	)
 	pages.Run(d, 640, 420)

@@ -3,7 +3,7 @@ package layout
 import (
 	"slices"
 
-	"github.com/lantervale/ember/ui/internal/computed"
+	"github.com/lantervale/ember/internal/computed"
 )
 
 // placedStyle is one position option of an element its anchors placed:

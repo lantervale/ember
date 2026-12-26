@@ -12,6 +12,9 @@ import (
 	"strings"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -37,7 +40,7 @@ div { white-space: nowrap; margin-bottom: 2px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := usual.Document(css.Stylesheet(fstest.MapFS{
 		"page.css":     {Data: []byte(sheet)},
 		"featured.ttf": {Data: featured},
 		"spaced.ttf":   {Data: spaced},
@@ -62,9 +65,9 @@ func main() {
 				args = append(args, ui.Text(part))
 				continue
 			}
-			args = append(args, ui.Span(ui.Class(class), ui.Text(text)))
+			args = append(args, html.Span(ui.Class(class), ui.Text(text)))
 		}
-		d.Body().Append(ui.Div(args...))
+		d.Body().Append(html.Div(args...))
 	}
 	// Lines broken inside kerned pairs and ligatures.
 	var boxes []ui.Arg
@@ -78,13 +81,13 @@ func main() {
 		}
 		for _, part := range strings.Split(text, "|") {
 			if class, t, ok := strings.Cut(part, ":"); ok {
-				args = append(args, ui.Span(ui.Class(class), ui.Text(t)))
+				args = append(args, html.Span(ui.Class(class), ui.Text(t)))
 			} else {
 				args = append(args, ui.Text(part))
 			}
 		}
-		boxes = append(boxes, ui.Span(args...))
+		boxes = append(boxes, html.Span(args...))
 	}
-	d.Body().Append(ui.Div(boxes...))
+	d.Body().Append(html.Div(boxes...))
 	pages.Run(d, 460, 480)
 }

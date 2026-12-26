@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -14,7 +15,7 @@ func quitting(doc *ui.Document) *ui.Node {
 		ui.ID("question"),
 		ui.Class("panel"),
 		ui.Modal(),
-		ui.Span(ui.Text("Put the lantern out?")),
+		html.Span(ui.Text("Put the lantern out?")),
 		answer("stay", "Stay"),
 		answer("quit", "Quit"),
 	)
@@ -36,7 +37,7 @@ func quitting(doc *ui.Document) *ui.Node {
 	}
 	ui.OnClose(say).Apply(question)
 
-	return ui.Div(quit, question)
+	return html.Div(quit, question)
 }
 
 // answer closes the question it is in with value.

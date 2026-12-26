@@ -1,8 +1,8 @@
 package ui
 
 import (
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/textedit"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 // FieldEdit is an edit an Edit menu's item makes to a text field.

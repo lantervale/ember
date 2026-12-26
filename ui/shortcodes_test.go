@@ -7,6 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
@@ -28,9 +29,9 @@ func emojiSet(t *testing.T) *twod.EmojiSet {
 // shortcoded is a text field taking shortcodes and the listbox of its
 // suggestions.
 func shortcoded() (*ui.Node, *ui.Node) {
-	field := ui.Input(ui.Type("text"), ui.Attr("data-shortcodes", ""), ui.Attr("role", "combobox"),
+	field := html.Input(ui.Type("text"), ui.Attr("data-shortcodes", ""), ui.Attr("role", "combobox"),
 		ui.Attr("aria-controls", "suggestions"))
-	list := ui.Div(ui.ID("suggestions"), ui.Attr("role", "listbox"), ui.Attr("hidden", ""))
+	list := html.Div(ui.ID("suggestions"), ui.Attr("role", "listbox"), ui.Attr("hidden", ""))
 	return field, list
 }
 
@@ -44,7 +45,7 @@ func optionTexts(list *ui.Node) []string {
 
 func TestAClosingColonTurnsAShortcodeIntoItsEmoji(t *testing.T) {
 	field, list := shortcoded()
-	plain := ui.Input(ui.Type("text"))
+	plain := html.Input(ui.Type("text"))
 	l := liveDocWith(t, []ui.DocumentOption{ui.Emoji(emojiSet(t))}, field, list, plain)
 	l.doc.Focus(field)
 	l.frames(1)
@@ -59,7 +60,7 @@ func TestAClosingColonTurnsAShortcodeIntoItsEmoji(t *testing.T) {
 
 func TestShortcodeSuggestionsAreWalkedChosenAndClosed(t *testing.T) {
 	field, list := shortcoded()
-	after := ui.Button(ui.Text("After"))
+	after := html.Button(ui.Text("After"))
 	l := liveDocWith(t, []ui.DocumentOption{ui.Emoji(emojiSet(t))}, field, list, after)
 	l.doc.Focus(field)
 	l.frames(1)

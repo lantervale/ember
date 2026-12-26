@@ -5,10 +5,12 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 const sheet = `
@@ -17,7 +19,7 @@ body { background-color: var(--window-color); padding: 16px; display: grid;
 `
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(kit.Label(""), kit.Label("step 1", ui.Class("kit-caps")), kit.Label("step 0.5", ui.Class("kit-caps")),
 		kit.Label("empty", ui.Class("kit-caps")))
 	row := func(name string, state dom.State, args ...ui.Arg) {

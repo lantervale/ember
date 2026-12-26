@@ -3,7 +3,7 @@
 ![Torch radius: 200, then 300, the new value underlined](ins.png "ember · ins")
 
 ```go
-ui.P(ui.Text("Torch radius: 200 "), ui.Ins(ui.Text("300")))
+html.P(ui.Text("Torch radius: 200 "), html.Ins(ui.Text("300")))
 ```
 
 | Attribute | |

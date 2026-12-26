@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestACalcSizeOfANegativeScaleTakesNoLessThanItsPaddingAndBorder(t *testing.T) {

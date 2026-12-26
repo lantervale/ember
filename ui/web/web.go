@@ -1,7 +1,7 @@
 // Package web gets a Document's pictures, fonts and imported sheets
 // over HTTP: a fetcher for ui.FetchImages, so a url() background or an
 // img's src can name a picture on the web, one for ui.FetchFonts, so an
-// @font-face can name a font there, and one for ui.FetchSheets, so an
+// @font-face can name a font there, and one for css.FetchSheets, so an
 // @import can name a sheet there. Importing it lets ui read JPEG, GIF, WebP, ICO,
 // CUR and BMP pictures beside PNG (an animated GIF or WebP plays, an ICO
 // shows its largest picture, as Chrome's do); an SVG is asked for too and handed
@@ -22,6 +22,7 @@ import (
 
 	_ "golang.org/x/image/webp" // and WebP
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/animated"
 	"github.com/lantervale/ember/ui/internal/ico"
@@ -76,8 +77,12 @@ const MaxFontBytes = 16 << 20
 // http or https address.
 func Fonts(base string) ui.FontFetcher {
 	f := newFetcher(base)
-	return func(ref, _ string) ([]byte, error) {
-		return f.fetch(ref, "", "font/woff2, font/woff, font/ttf, font/otf, */*;q=0.1", MaxFontBytes, "font")
+	return func(ref, _ string) ([]byte, func() ([]byte, error)) {
+		get := func() ([]byte, error) {
+			return f.fetch(ref, "", "font/woff2, font/woff, font/ttf, font/otf, */*;q=0.1", MaxFontBytes, "font")
+		}
+
+		return nil, get
 	}
 }
 
@@ -85,7 +90,7 @@ func Fonts(base string) ui.FontFetcher {
 // error.
 const MaxSheetBytes = 8 << 20
 
-// Sheets is a fetcher for ui.FetchSheets that gets the sheets of a
+// Sheets is a fetcher for css.FetchSheets that gets the sheets of a
 // page's @import rules with an HTTP GET, as Images gets its pictures:
 // an http or https address as it is, anything else as a reference from
 // base, the importing sheet's address as the referrer. The import of a
@@ -93,7 +98,7 @@ const MaxSheetBytes = 8 << 20
 // Chrome, it takes a sheet served as text/css or as no type: another
 // type is an error, as are an answer that isn't a success, a sheet over
 // MaxSheetBytes, and every fetch when base is no http or https address.
-func Sheets(base string) ui.SheetFetcher {
+func Sheets(base string) css.SheetFetcher {
 	f := newFetcher(base)
 	return func(ref, sheet string) ([]byte, error) {
 		return f.fetch(ref, sheet, "text/css,*/*;q=0.1", MaxSheetBytes, "sheet")

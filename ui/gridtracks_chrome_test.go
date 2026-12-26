@@ -10,9 +10,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // gridTrackCases are grids whose resolved grid-template-columns and -rows getComputedStyle
@@ -35,28 +38,28 @@ var gridTrackCases = []struct{ style, items string }{
 }
 
 func TestResolvedGridTracksMatchChrome(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`body { margin: 0 } .g { display: grid; margin-bottom: 4px }
+	d := usual.Document(css.CSS(`body { margin: 0 } .g { display: grid; margin-bottom: 4px }
 .a { height: 10px } .column3 { grid-column: 3 } .before { grid-column: -3 / span 1 }`))
 	var grids []*ui.Node
 	for _, c := range gridTrackCases {
 		var kids []ui.Arg
 		if c.items != "" {
-			kids = append(kids, ui.Div(ui.Class(c.items), ui.Text("x")))
+			kids = append(kids, html.Div(ui.Class(c.items), ui.Text("x")))
 		}
-		g := ui.Div(append([]ui.Arg{ui.Class("g"), ui.Style(c.style)}, kids...)...)
+		g := html.Div(append([]ui.Arg{ui.Class("g"), css.Style(c.style)}, kids...)...)
 		grids = append(grids, g)
 		d.Body().Append(g)
 	}
 	size := geom.V2(600, 800)
-	out, err := chrome.Eval(d, size, `return [...document.querySelectorAll(".g")].map(g => {
+	out, err := uichrome.Eval(d, size, `return [...document.querySelectorAll(".g")].map(g => {
 	const s = getComputedStyle(g); return s.gridTemplateColumns + " | " + s.gridTemplateRows })`)
 	require.NoError(t, err)
 	var want []string
 	require.NoError(t, json.Unmarshal(out, &want))
 	d.Layout(size)
 	for i, g := range grids {
-		cols, _ := d.ComputedValue(g, "grid-template-columns")
-		rows, _ := d.ComputedValue(g, "grid-template-rows")
+		cols, _ := css.ComputedValue(d, g, "grid-template-columns")
+		rows, _ := css.ComputedValue(d, g, "grid-template-rows")
 		assert.Equal(t, want[i], strings.Join([]string{cols, rows}, " | "), gridTrackCases[i].style)
 	}
 }

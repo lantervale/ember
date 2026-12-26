@@ -15,7 +15,7 @@ func TestADataURLIsItsOwnPicture(t *testing.T) {
 	var file bytes.Buffer
 	require.NoError(t, png.Encode(&file, image.NewRGBA(image.Rect(0, 0, 3, 2))))
 	fetched := 0
-	d := NewDocument(FetchImages(func(string) ([]byte, error) { fetched++; return nil, nil }))
+	d := usualDocument(FetchImages(func(string) ([]byte, error) { fetched++; return nil, nil }))
 
 	tex := d.paintImage("data:image/png;base64," + base64.StdEncoding.EncodeToString(file.Bytes()))
 	require.NotNil(t, tex, "read from the address itself")
@@ -43,7 +43,7 @@ func TestADataURLIsReadAsItIsWritten(t *testing.T) {
 }
 
 func TestADataURLThatIsNoPictureIsAWarning(t *testing.T) {
-	d := NewDocument()
+	d := usualDocument()
 	assert.Nil(t, d.image("data:image/png;base64,SGVyb24="))
 	assert.Len(t, d.Warnings(), 1)
 }

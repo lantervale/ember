@@ -27,6 +27,8 @@ type Rule struct {
 	// is read without types, one is only taken for the rule's when it is
 	// called on something named after its type: sheet.Text().
 	Common []string
+	// Merge is set for a folder that goes into a package that exists.
+	Merge *Merge
 }
 
 // Same are names that keep their spelling where they go.

@@ -5,8 +5,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 func TestATextMeasuredAgainInTheSameFontIsNotShapedAgain(t *testing.T) {

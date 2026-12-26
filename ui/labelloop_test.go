@@ -5,11 +5,12 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestALabelNamingItselfClicksNothing(t *testing.T) {
-	label := ui.Label(ui.ID("self"), ui.For("self"), ui.Text("Self"))
+	label := html.Label(ui.ID("self"), ui.For("self"), ui.Text("Self"))
 	l := liveDoc(t, label)
 
 	l.clickAt(label)
@@ -18,8 +19,8 @@ func TestALabelNamingItselfClicksNothing(t *testing.T) {
 }
 
 func TestALoopOfLabelsClicksNothing(t *testing.T) {
-	first := ui.Label(ui.ID("first"), ui.For("second"), ui.Text("First"))
-	second := ui.Label(ui.ID("second"), ui.For("first"), ui.Text("Second"))
+	first := html.Label(ui.ID("first"), ui.For("second"), ui.Text("First"))
+	second := html.Label(ui.ID("second"), ui.For("first"), ui.Text("Second"))
 	l := liveDoc(t, first, second)
 
 	l.clickAt(first)
@@ -29,9 +30,9 @@ func TestALoopOfLabelsClicksNothing(t *testing.T) {
 }
 
 func TestALabelNamingALabelDoesNotReachItsControl(t *testing.T) {
-	box := ui.Input(ui.ID("box"), ui.Type("checkbox"))
-	naming := ui.Label(ui.ID("naming"), ui.For("box"), ui.Text("Names the box"))
-	outer := ui.Label(ui.For("naming"), ui.Text("Names the label"))
+	box := html.Input(ui.ID("box"), ui.Type("checkbox"))
+	naming := html.Label(ui.ID("naming"), ui.For("box"), ui.Text("Names the box"))
+	outer := html.Label(ui.For("naming"), ui.Text("Names the label"))
 	l := liveDoc(t, outer, naming, box)
 
 	l.clickAt(outer)
@@ -42,10 +43,10 @@ func TestALabelNamingALabelDoesNotReachItsControl(t *testing.T) {
 }
 
 func TestALabelInsideWhatItNamesClicksItOnce(t *testing.T) {
-	inButton := ui.Label(ui.For("send"), ui.Text("Send"))
-	button := ui.Button(ui.ID("send"), inButton)
-	inBlock := ui.Label(ui.For("card"), ui.Text("Card"))
-	block := ui.Div(ui.ID("card"), ui.TabIndex(0), inBlock)
+	inButton := html.Label(ui.For("send"), ui.Text("Send"))
+	button := html.Button(ui.ID("send"), inButton)
+	inBlock := html.Label(ui.For("card"), ui.Text("Card"))
+	block := html.Div(ui.ID("card"), ui.TabIndex(0), inBlock)
 	l := liveDoc(t, button, block)
 
 	l.clickAt(inButton)

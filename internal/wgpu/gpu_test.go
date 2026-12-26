@@ -227,3 +227,24 @@ func TestAReadbackHandsACopyBackAFewFramesLaterWithoutWaiting(t *testing.T) {
 		}
 	}
 }
+
+func TestAReadBackThatGivesUpLeavesTheDeviceWhole(t *testing.T) {
+	d := device(t)
+	tex := d.CreateTexture(2048, 2048, RGBA8Unorm, UsageRenderAttachment|UsageCopySrc)
+	defer tex.Release()
+
+	t.Setenv(readTimeoutEnv, "1ns")
+	_, err := d.Read(tex)
+	if err == nil || !strings.Contains(err.Error(), "the GPU gave no answer in 1ns") {
+		t.Fatalf("a read bounded by 1ns: %v, want the GPU gave no answer", err)
+	}
+
+	t.Setenv(readTimeoutEnv, "")
+	img, err := d.Read(tex)
+	if err != nil {
+		t.Fatalf("the read after one that gave up: %v", err)
+	}
+	if img.Bounds().Dx() != 2048 {
+		t.Fatalf("the picture is %d wide, want 2048", img.Bounds().Dx())
+	}
+}

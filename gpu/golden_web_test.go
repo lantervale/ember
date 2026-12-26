@@ -37,7 +37,7 @@ func TestGoldenInTheBrowser(t *testing.T) {
 	defer srv.Close()
 	b, err := chrome.Launch(1400, 1000, 1)
 	if err != nil {
-		t.Skipf("no Chrome to drive: %v", err)
+		t.Fatalf("no Chrome to drive: %v", err)
 	}
 	defer b.Close()
 	for _, s := range goldenScenes {
@@ -68,8 +68,12 @@ func TestGoldenInTheBrowser(t *testing.T) {
 			if waitErr != nil {
 				t.Fatal(waitErr)
 			}
+			var adapter string
+			if evalErr := b.Eval("window.emberAdapter || \"\"", &adapter); evalErr != nil {
+				adapter = evalErr.Error()
+			}
 			if rest, ok := strings.CutPrefix(got, "error: "); ok {
-				t.Fatalf("the page failed: %s", rest)
+				t.Fatalf("the page failed: %s\nadapter: %s\nChrome said:\n%s", rest, adapter, b.Said())
 			}
 			raw, decodeErr := base64.StdEncoding.DecodeString(got)
 			if decodeErr != nil {
@@ -90,8 +94,9 @@ func TestGoldenInTheBrowser(t *testing.T) {
 				allowed = int(share * float64(d.Total))
 			}
 			t.Logf(
-				"%s in Chrome: %d of %d pixels over %d levels, at most %d off",
+				"%s in Chrome on %s: %d of %d pixels over %d levels, at most %d off",
 				s.Name,
+				adapter,
 				d.Over,
 				d.Total,
 				s.Apart(),

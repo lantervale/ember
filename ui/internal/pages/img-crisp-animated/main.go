@@ -12,6 +12,9 @@ import (
 	"os"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	_ "github.com/lantervale/ember/ui/web"
@@ -53,13 +56,13 @@ func main() {
 	// An animation begins once drawn, as Chrome's, which drew it long
 	// before its shot: every frame before the captured one is drawn.
 	_ = os.Setenv("EMBER_CAPTURE_DRAW", "all")
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "flip.gif": {Data: flip()}},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "flip.gif": {Data: flip()}},
 		"page.css"))
 	for _, look := range []string{"pixelated", "crisp", "smooth"} {
-		d.Body().Append(ui.Img(ui.Attr("src", "flip.gif"), ui.Class(look)))
+		d.Body().Append(html.Img(ui.Attr("src", "flip.gif"), ui.Class(look)))
 	}
 	for _, look := range []string{"pixelated", "crisp", "smooth"} {
-		d.Body().Append(ui.Div(ui.Class(look)))
+		d.Body().Append(html.Div(ui.Class(look)))
 	}
 	pages.Run(d, 176, 120)
 }

@@ -13,21 +13,17 @@ import (
 	"time"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/animated"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/exif"
 )
 
-// imageBytes is the file url names: one of css.DefaultImages, else a path
-// in the stylesheets' file systems, the last added first.
+// imageBytes is the file url names, a path in the stylesheets' file systems,
+// the last added first.
 func (d *Document) imageBytes(url string) ([]byte, bool) {
-	if b, ok := css.DefaultImages()[url]; ok {
-		return b, true
-	}
 	for i := len(d.files) - 1; i >= 0; i-- {
 		if b, err := fs.ReadFile(d.files[i], url); err == nil {
 			return b, true
@@ -345,8 +341,8 @@ func (d *Document) image(url string) *twod.Texture {
 	if t, ok := d.images[url]; ok {
 		return t
 	}
-	if fades, ok := css.ParseFades(url); ok {
-		return d.composed(url, fades)
+	if computed.IsFadeAddress(url) {
+		return d.composedAt(url)
 	}
 	var tex *twod.Texture
 	b, ok := dataURL(url)
@@ -366,6 +362,19 @@ func (d *Document) image(url string) *twod.Texture {
 	}
 	d.images[url] = tex
 	return tex
+}
+
+// composedAt is the cross-fade() picture url names, composed from the
+// pictures the engine's table holds behind it; nil, and nothing kept, for
+// an address the table has forgotten, which the element's next restyle
+// names again.
+func (d *Document) composedAt(url string) *twod.Texture {
+	fades, ok := computed.FadesAt(url)
+	if !ok {
+		return nil
+	}
+
+	return d.composed(url, fades)
 }
 
 // composed is the cross-fade() url names, composed once its pictures

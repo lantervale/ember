@@ -7,6 +7,9 @@ import (
 	"strings"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -24,7 +27,7 @@ textarea { display: inline-block; vertical-align: top; width: 140px; height: 90p
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	long, short := strings.Repeat("A line of text that wraps. ", 8), "Short"
 	for _, c := range []struct {
 		class, text string
@@ -32,7 +35,7 @@ func main() {
 		{"styled", long}, {"styled", short}, {"styled rtl", long}, {"styled stable", short},
 		{"", "Short and plain"}, {"rtl", short},
 	} {
-		d.Body().Append(ui.Textarea(ui.Class(strings.Fields(c.class)...), ui.Text(c.text)))
+		d.Body().Append(html.Textarea(ui.Class(strings.Fields(c.class)...), ui.Text(c.text)))
 	}
 	pages.Run(d, 480, 230)
 }

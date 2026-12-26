@@ -6,15 +6,16 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestALinkWithAnHrefIsClickedByThePointerAndEnter(t *testing.T) {
 	clicks := 0
-	link := ui.A(ui.Attr("href", "/vaults"), ui.Text("The vaults"), ui.OnClick(func() { clicks++ }))
-	plain := ui.A(ui.Text("No address"), ui.OnClick(func() { clicks += 100 }))
-	l := liveDoc(t, ui.P(link, ui.Text(" and "), plain))
+	link := html.A(ui.Attr("href", "/vaults"), ui.Text("The vaults"), ui.OnClick(func() { clicks++ }))
+	plain := html.A(ui.Text("No address"), ui.OnClick(func() { clicks += 100 }))
+	l := liveDoc(t, html.P(link, ui.Text(" and "), plain))
 	l.clickAt(link)
 	assert.Equal(t, 1, clicks, "a click on the link")
 	l.clickAt(plain)

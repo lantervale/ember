@@ -126,14 +126,21 @@ type Device struct {
 	v, q js.Value
 	// staging is one reusable Uint8Array the writes copy Go bytes into.
 	staging js.Value
-	// lost is the last error no error scope caught, for TakeError.
-	onError js.Func
+	// onError hears the errors no error scope caught, for TakeError;
+	// onLost hears the device's loss.
+	onError, onLost js.Func
 }
 
 // lastError is the last error no error scope caught, for TakeError.
 //
 //nolint:gochecknoglobals // the page's one device reports it from a browser callback
 var lastError string
+
+// lastLost is the device's loss, reason and message, once the browser
+// reports it: a read-back that fails after it says so (#1324).
+//
+//nolint:gochecknoglobals // the page's one device reports it from a browser callback
+var lastLost string
 
 // RequestDevice awaits the adapter's device, which reports the errors no
 // scope catches through TakeError.
@@ -151,14 +158,28 @@ func (ad *Adapter) RequestDevice() (*Device, error) {
 		return nil
 	})
 	v.Call("addEventListener", "uncapturederror", d.onError)
+	d.onLost = js.FuncOf(func(_ js.Value, args []js.Value) any {
+		if len(args) > 0 {
+			lastLost = args[0].Get("reason").String() + ": " + args[0].Get("message").String()
+			js.Global().Get("console").Call("error", "wgpu: the device was lost:", lastLost)
+		}
+		return nil
+	})
+	v.Get("lost").Call("then", d.onLost)
 	return d, nil
 }
 
+// TakeError is the last error no error scope caught, or the device's loss,
+// nil for none, and clears the error (the loss stays: a lost device stays
+// lost).
 func TakeError() error {
 	if lastError == "" {
-		return nil
+		if lastLost == "" {
+			return nil
+		}
+		return errors.New("wgpu: the device was lost: " + lastLost)
 	}
-	e := errors.New("wgpu: " + lastError)
+	e := errors.New("wgpu: " + lastError + lostNote(lastLost))
 	lastError = ""
 	return e
 }
@@ -658,7 +679,7 @@ func (d *Device) Read(t *Texture) (*image.RGBA, error) {
 	copyRows(e, t, buf, row)
 	e.Submit()
 	if _, err := await(buf.v.Call("mapAsync", 1, 0, size)); err != nil {
-		return nil, fmt.Errorf("wgpu: read back: %w", err)
+		return nil, fmt.Errorf("wgpu: read back: %w%s", err, lostNote(lastLost))
 	}
 	mapped := make([]byte, size)
 	js.CopyBytesToGo(mapped, js.Global().Get("Uint8Array").New(buf.v.Call("getMappedRange", 0, size)))

@@ -5,9 +5,12 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -29,7 +32,7 @@ type replayed struct {
 
 func replayPage(t *testing.T, nodes ...*ui.Node) *replayed {
 	t.Helper()
-	p := &replayed{doc: ui.NewDocument(ui.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(replaySheet)}}, "a.css")),
+	p := &replayed{doc: usual.Document(css.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(replaySheet)}}, "a.css")),
 		win: platform.NewWindow(platform.Size(400, 300))}
 	p.doc.Body().Append(nodes...)
 	p.win.Add(p.doc)
@@ -68,7 +71,7 @@ func (p *replayed) vertices() []draw.Vertex {
 }
 
 func TestAStillDocumentReplaysWhatItPainted(t *testing.T) {
-	p := replayPage(t, ui.Button(ui.Text("Save")), ui.P(ui.Text("Nothing moves here.")))
+	p := replayPage(t, html.Button(ui.Text("Save")), html.P(ui.Text("Nothing moves here.")))
 	painted := p.vertices()
 	replays, repaints := p.frames(10)
 	assert.Equal(t, 10, replays)
@@ -77,7 +80,7 @@ func TestAStillDocumentReplaysWhatItPainted(t *testing.T) {
 }
 
 func TestAColourOnlyHoverRepaints(t *testing.T) {
-	b := ui.Button(ui.Text("Save"))
+	b := html.Button(ui.Text("Save"))
 	p := replayPage(t, b)
 	before := p.vertices()
 	p.win.Input().SetMouse(b.Box().Center())
@@ -89,19 +92,19 @@ func TestAColourOnlyHoverRepaints(t *testing.T) {
 }
 
 func TestGameChangesRepaint(t *testing.T) {
-	in := ui.Input(ui.Value("Heron"))
+	in := html.Input(ui.Value("Heron"))
 	p := replayPage(t, in)
 	p.frames(2)
 	p.doc.SetValue(in, "Crane")
 	_, repaints := p.frames(1)
 	assert.Equal(t, 1, repaints)
-	in.SetStyle("width: 80px")
+	css.SetStyle(in, "width: 80px")
 	_, repaints = p.frames(1)
 	assert.Equal(t, 1, repaints)
 }
 
 func TestAFocusedFieldReplaysRoundItsCaret(t *testing.T) {
-	in := ui.Input(ui.Value("Heron"))
+	in := html.Input(ui.Value("Heron"))
 	p := replayPage(t, in)
 	p.doc.Focus(in)
 	p.frames(3)
@@ -111,8 +114,10 @@ func TestAFocusedFieldReplaysRoundItsCaret(t *testing.T) {
 }
 
 func TestAPopoverOverAFocusedFieldReplaysRoundTheCaret(t *testing.T) {
-	in := ui.Input(ui.Value("Heron"))
-	pop := ui.Div(ui.Style("position: absolute; left: 0; top: 0; width: 200px; height: 60px; background-color: #222222"))
+	in := html.Input(ui.Value("Heron"))
+	pop := html.Div(
+		css.Style("position: absolute; left: 0; top: 0; width: 200px; height: 60px; background-color: #222222"),
+	)
 	p := replayPage(t, in, pop)
 	p.doc.Focus(in)
 	p.frames(3)
@@ -124,7 +129,7 @@ func TestAPopoverOverAFocusedFieldReplaysRoundTheCaret(t *testing.T) {
 }
 
 func TestInputRepaints(t *testing.T) {
-	sc := ui.Div(ui.Style("height: 100px; overflow: auto"), ui.Div(ui.Style("height: 1000px")))
+	sc := html.Div(css.Style("height: 100px; overflow: auto"), html.Div(css.Style("height: 1000px")))
 	p := replayPage(t, sc)
 	p.win.Input().SetMouse(geom.V2(50, 50))
 	p.frames(3)
@@ -137,15 +142,15 @@ func TestInputRepaints(t *testing.T) {
 }
 
 func TestARunningTransitionRepaintsUntilItEnds(t *testing.T) {
-	b := ui.Button(ui.Class("fade"), ui.Text("Save"))
+	b := html.Button(ui.Class("fade"), ui.Text("Save"))
 	p := replayPage(t, b)
-	b.SetStyle("background-color: #0000ff")
+	css.SetStyle(b, "background-color: #0000ff")
 	replays, _ := p.frames(5)
 	assert.Zero(t, replays)
 }
 
 func TestAResizedWindowRepaints(t *testing.T) {
-	p := replayPage(t, ui.P(ui.Text("x")))
+	p := replayPage(t, html.P(ui.Text("x")))
 	p.frames(2)
 	p.win.SetSize(geom.V2(500, 300))
 	_, repaints := p.frames(1)
@@ -153,7 +158,7 @@ func TestAResizedWindowRepaints(t *testing.T) {
 }
 
 func TestAZoomedDocumentDrawsAtTheZoomedSize(t *testing.T) {
-	box := ui.Div(ui.Style("position: absolute; left: 10px; top: 20px; width: 30px; height: 40px; " +
+	box := html.Div(css.Style("position: absolute; left: 10px; top: 20px; width: 30px; height: 40px; " +
 		"background-color: #ff0000"))
 	p := replayPage(t, box)
 	p.doc.SetZoom(2)

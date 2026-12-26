@@ -3,7 +3,7 @@
 ![Ayla: 4210 points](bdi.png "ember · bdi")
 
 ```go
-ui.P(ui.Bdi(ui.Text("Ayla")), ui.Text(": 4210 points"))
+html.P(html.Bdi(ui.Text("Ayla")), ui.Text(": 4210 points"))
 ```
 
 | Attribute | |

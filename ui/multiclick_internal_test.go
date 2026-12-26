@@ -78,7 +78,7 @@ func TestADoubleClickSelectsTheWordAtTheCaretAsChromeDoes(t *testing.T) {
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			c := clicking(t, Input(Attr("value", text), Style("width: 300px")))
+			c := clicking(t, Input(Attr("value", text), styleText("width: 300px")))
 			c.click(c.at(tc.i, tc.dx, 0), 2)
 			assert.Equal(t, tc.want, c.m.Editor.Selected())
 		})
@@ -86,13 +86,13 @@ func TestADoubleClickSelectsTheWordAtTheCaretAsChromeDoes(t *testing.T) {
 }
 
 func TestATripleClickSelectsAnInputsTextAndATextareasLineWithItsBreak(t *testing.T) {
-	c := clicking(t, Input(Attr("value", "hello brave world"), Style("width: 300px")))
+	c := clicking(t, Input(Attr("value", "hello brave world"), styleText("width: 300px")))
 	c.click(c.at(8, 1, 0), 3)
 	assert.Equal(t, "hello brave world", c.m.Editor.Selected())
 	c.click(c.at(8, 1, 0), 1)
 	assert.Equal(t, "hello brave world", c.m.Editor.Selected(), "a fourth click goes on as the third")
 
-	c = clicking(t, Textarea(Attr("rows", "4"), Style("width: 300px"), Text("first line\nsecond one here\nthird")))
+	c = clicking(t, Textarea(Attr("rows", "4"), styleText("width: 300px"), Text("first line\nsecond one here\nthird")))
 	c.click(c.at(19, 1, 1), 2)
 	assert.Equal(t, "one", c.m.Editor.Selected())
 	c.click(c.at(19, 1, 1), 1)
@@ -103,7 +103,7 @@ func TestATripleClickSelectsAnInputsTextAndATextareasLineWithItsBreak(t *testing
 }
 
 func TestADragAfterADoubleClickSelectsWordByWord(t *testing.T) {
-	c := clicking(t, Input(Attr("value", "hello brave world, ok"), Style("width: 300px")))
+	c := clicking(t, Input(Attr("value", "hello brave world, ok"), styleText("width: 300px")))
 	c.click(c.at(8, 1, 0), 1)
 	c.press(c.at(8, 1, 0))
 	require.Equal(t, "brave", c.m.Editor.Selected(), "selected on the press, before the release")
@@ -120,7 +120,7 @@ func TestADragAfterADoubleClickSelectsWordByWord(t *testing.T) {
 }
 
 func TestClicksApartInTimeOrPlaceAreSingleClicks(t *testing.T) {
-	c := clicking(t, Input(Attr("value", "hello brave world"), Style("width: 300px")))
+	c := clicking(t, Input(Attr("value", "hello brave world"), styleText("width: 300px")))
 	c.click(c.at(8, 1, 0), 1)
 	c.w.RunFrames(40)
 	c.click(c.at(8, 1, 0), 1)
@@ -133,7 +133,7 @@ func TestClicksApartInTimeOrPlaceAreSingleClicks(t *testing.T) {
 }
 
 func TestADoubleClickSelectsAWholePassword(t *testing.T) {
-	c := clicking(t, Input(Type("password"), Attr("value", "open sesame"), Style("width: 300px")))
+	c := clicking(t, Input(Type("password"), Attr("value", "open sesame"), styleText("width: 300px")))
 	c.click(c.at(2, 1, 0), 2)
 	assert.Equal(t, "open sesame", c.m.Editor.Selected(), "its words are not to be found by clicking")
 }

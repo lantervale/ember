@@ -28,7 +28,8 @@ import (
 // The Chrome suite draws every picture of testdata as headless Chrome
 // draws it in an img of the same size, and holds the difference under
 // each one's threshold in testdata/chrome.txt. Run with -tags chrome;
-// EMBER_CHROME names the browser when it isn't in /Applications.
+// the browser is EMBER_CHROME, else the pinned one task chrome fetched, else the
+// system's, and one that is not the pinned build ends the run (chrome.Checked).
 //
 //	EMBER_SVG_SETS=dir:dir   further folders of pictures, each with its own chrome.txt
 //	EMBER_SVG_RECORD=1       rewrite each chrome.txt from what was measured
@@ -50,13 +51,6 @@ const (
 	gap     = 8
 	columns = 8
 )
-
-func browser() string {
-	if p := os.Getenv("EMBER_CHROME"); p != "" {
-		return p
-	}
-	return "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-}
 
 func cell(s shot, i int) image.Rectangle {
 	x, y := (i%columns)*(s.w+gap), (i/columns)*(s.h+gap)
@@ -104,7 +98,7 @@ func chromeShot(t *testing.T, files []string, s shot) image.Image {
 			"--screenshot="+out,
 			"file://"+html,
 		)
-		cmd := exec.CommandContext(ctx, browser(), args...)
+		cmd := exec.CommandContext(ctx, chrome.Checked(), args...)
 		stderr.Reset()
 		cmd.Stderr = &stderr
 		runErr := cmd.Run()
@@ -180,9 +174,7 @@ func difference(chrome image.Image, at image.Rectangle, got *image.RGBA, bg uint
 }
 
 func TestPicturesAreDrawnAsChromeDrawsThem(t *testing.T) {
-	if _, err := os.Stat(browser()); err != nil {
-		t.Skipf("no Chrome at %s", browser())
-	}
+	_ = chrome.Checked()
 	if list := os.Getenv("EMBER_SVG_SHOTS"); list != "" {
 		shots = nil
 		for _, one := range strings.Split(list, ",") {

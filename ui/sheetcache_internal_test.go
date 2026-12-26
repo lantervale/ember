@@ -3,15 +3,15 @@ package ui
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 func TestASheetReadTwiceIsParsedOnceByAnyDocument(t *testing.T) {
 	text := `.box { width: 200px; }`
-	first := PrepareSheet(text, AsBrowser())
-	second := PrepareSheet(text, AsBrowser())
-	d := NewDocument(BrowserSheets())
-	s := d.AddSheet(text)
+	first := prepareSheet(text, AsBrowser())
+	second := prepareSheet(text, AsBrowser())
+	d := usualDocument(BrowserSheets())
+	s := addSheet(d, text)
 
 	if first.whole != second.whole {
 		t.Error("two sheets prepared from one text are two parses")
@@ -19,8 +19,8 @@ func TestASheetReadTwiceIsParsedOnceByAnyDocument(t *testing.T) {
 	if s.whole != first.whole {
 		t.Error("a Document adding the text parses it again")
 	}
-	plain := PrepareSheet(text)
-	elsewhere := PrepareSheet(text, AsBrowser(), From("https://a.test/x.css"))
+	plain := prepareSheet(text)
+	elsewhere := prepareSheet(text, AsBrowser(), From("https://a.test/x.css"))
 	if plain.whole == first.whole || elsewhere.whole == first.whole {
 		t.Error("a sheet read another way, or from another address, is another parse")
 	}
@@ -29,10 +29,10 @@ func TestASheetReadTwiceIsParsedOnceByAnyDocument(t *testing.T) {
 func TestTheSheetsKeptAreBoundedTheLeastRecentlyReadLeavingFirst(t *testing.T) {
 	c := newSheetCache(30)
 	parsed := 0
-	parse := func(text string) func() (*css.Sheet, []css.Warning) {
-		return func() (*css.Sheet, []css.Warning) {
+	parse := func(text string) func() (*rules.Sheet, []rules.Warning) {
+		return func() (*rules.Sheet, []rules.Warning) {
 			parsed++
-			return css.Parse("t", text)
+			return rules.CurrentReader().Sheet("t", text, rules.Reading{})
 		}
 	}
 	a, b, big := "a{color:red}", "b{color:red}", "c{color:red;margin:0}"
@@ -58,8 +58,10 @@ func TestTheSheetsKeptAreBoundedTheLeastRecentlyReadLeavingFirst(t *testing.T) {
 
 func TestTheLimitOfTheKeptSheetsIsSetAndZeroKeepsNone(t *testing.T) {
 	c := newSheetCache(100)
-	parse := func(text string) func() (*css.Sheet, []css.Warning) {
-		return func() (*css.Sheet, []css.Warning) { return css.Parse("t", text) }
+	parse := func(text string) func() (*rules.Sheet, []rules.Warning) {
+		return func() (*rules.Sheet, []rules.Warning) {
+			return rules.CurrentReader().Sheet("t", text, rules.Reading{})
+		}
 	}
 	c.read(sheetKey{text: "a{color:red}"}, parse("a{color:red}"))
 	c.read(sheetKey{text: "b{color:red}"}, parse("b{color:red}"))

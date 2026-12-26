@@ -3,7 +3,7 @@
 ![Three lines of a save file, their spaces kept, in monospace](pre.png "ember · pre")
 
 ```go
-ui.Pre(ui.Text("level:  3\nhero:   Ayla\ngold:   1250"))
+html.Pre(ui.Text("level:  3\nhero:   Ayla\ngold:   1250"))
 ```
 
 | Attribute | |

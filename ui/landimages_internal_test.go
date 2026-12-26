@@ -38,7 +38,7 @@ func arrive(t testing.TB, css string, pictures map[string][]byte, build func() [
 	a := &arriving{t: t, size: geom.V2(400, 300), css: css, build: build, pictures: pictures,
 		held: map[string]fetchedImage{}, shown: map[string]bool{}}
 	fetcher := &asked{pictures: pictures}
-	a.d = NewDocument(CSS(css), FetchImages(fetcher.fetch))
+	a.d = usualDocument(sheetText(css), FetchImages(fetcher.fetch))
 	a.d.Body().Append(build()...)
 	a.d.Layout(a.size)
 	a.hold()
@@ -97,7 +97,7 @@ func (a *arriving) fresh() *Document {
 	}
 	block := make(chan struct{})
 	a.t.Cleanup(func() { close(block) })
-	d := NewDocument(CSS(a.css), Images(files), FetchImages(func(string) ([]byte, error) {
+	d := usualDocument(sheetText(a.css), Images(files), FetchImages(func(string) ([]byte, error) {
 		<-block
 		return nil, assert.AnError
 	}))

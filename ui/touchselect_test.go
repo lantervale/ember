@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -26,7 +27,7 @@ func (l *live) touch(at geom.Vec2, frames int, path ...geom.Vec2) {
 }
 
 func TestALongPressSelectsTheWordAndItsHandlesExtendIt(t *testing.T) {
-	p := ui.P(ui.Text("The quick brown fox"))
+	p := html.P(ui.Text("The quick brown fox"))
 	l := selectableDoc(t, dragSheet, p)
 
 	l.touch(l.at(t, p, 6), 20)
@@ -61,7 +62,7 @@ func TestALongPressSelectsTheWordAndItsHandlesExtendIt(t *testing.T) {
 }
 
 func TestALongPressInAFieldSelectsItsWord(t *testing.T) {
-	area := ui.Textarea(ui.Text("one two three"))
+	area := html.Textarea(ui.Text("one two three"))
 	l := selectableDoc(t, dragSheet, area)
 	l.touch(l.fieldAt(t, area, 5), 40)
 	assert.True(t, l.doc.Focused(area))
@@ -71,7 +72,7 @@ func TestALongPressInAFieldSelectsItsWord(t *testing.T) {
 }
 
 func TestTheMouseHidesTheHandles(t *testing.T) {
-	p := ui.P(ui.Text("The quick brown fox"))
+	p := html.P(ui.Text("The quick brown fox"))
 	l := selectableDoc(t, dragSheet, p)
 	l.touch(l.at(t, p, 6), 40)
 	require.NotNil(t, l.doc.SelectionHandles()[0])

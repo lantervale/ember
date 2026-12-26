@@ -7,9 +7,12 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
 )
 
@@ -26,18 +29,18 @@ func hanPage(t *testing.T, sheet string, nodes ...*ui.Node) *ui.Document {
 p { margin: 0 0 10px; width: 300px; }
 .gb { font-family: "Hiragino Sans GB"; }
 ` + sheet
-	d := ui.NewDocument(ui.SystemFonts(), ui.Language("ja"),
-		ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(ui.SystemFonts(), ui.Language("ja"),
+		css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(nodes...)
 	fonts.Of(d).Await()
 	return d
 }
 
 func hanP(style string, args ...ui.Arg) *ui.Node {
-	return ui.P(append([]ui.Arg{ui.Style(style)}, args...)...)
+	return html.P(append([]ui.Arg{css.Style(style)}, args...)...)
 }
 
-func hanSpan(style, text string) *ui.Node { return ui.Span(ui.Style(style), ui.Text(text)) }
+func hanSpan(style, text string) *ui.Node { return html.Span(css.Style(style), ui.Text(text)) }
 
 // TestHanPunctuationTrimsAsChrome compares text-spacing-trim with
 // Chrome's: full-width punctuation side by side set half its width by
@@ -81,7 +84,7 @@ func TestHanPunctuationTrimsAsChrome(t *testing.T) {
 				hanP("width: 85px", ui.Text("字字字字」字")), hanP("text-spacing-trim: space-all", ui.Text("字字字字」字")),
 				hanP("text-spacing-trim: trim-start", ui.Text("字字字字」字")),
 				hanP("width: 91px", ui.Text("字字字字」」字")), hanP("text-align: right", ui.Text("字字字字」字")),
-				hanP("", ui.Text("字字字字」"), ui.Br(), ui.Text("字")),
+				hanP("", ui.Text("字字字字」"), html.Br(), ui.Text("字")),
 			)
 		},
 		"the content's end": func(t *testing.T) *ui.Document {
@@ -119,7 +122,7 @@ func TestHanAutospaceAsChrome(t *testing.T) {
 				hanP("", ui.Text("漢"), hanSpan("text-autospace: no-autospace", "A"), ui.Text("漢")),
 				hanP("", ui.Text("漢"), hanSpan("text-autospace: no-autospace", "A"), hanSpan("", "漢")),
 				hanP("font-size: 16px", ui.Text("漢A"), hanSpan("font-size: 32px", "A漢")),
-				hanP("", ui.Text("漢"), ui.Span(), ui.Text("A")),
+				hanP("", ui.Text("漢"), html.Span(), ui.Text("A")),
 			)
 		},
 		"wrapped": func(t *testing.T) *ui.Document {
@@ -153,7 +156,7 @@ p { margin: 0 0 10px; width: 300px; }
 .w { width: 100px; }
 .auto { text-autospace: normal; }`
 	const pairs = "漢」「字。「か、」字」」（「カ：「漢・「字」』漢。。字：：字　「字"
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "han.ttf": {Data: face}},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "han.ttf": {Data: face}},
 		"page.css"))
 	d.Body().Append(
 		hanP("", ui.Text(pairs)), hanP("text-spacing-trim: space-all", ui.Text(pairs)),
@@ -181,7 +184,7 @@ func TestHanSpacingByAFacesChwsAsChrome(t *testing.T) {
 body { font-family: Han; font-size: 20px; margin: 8px; }
 p { margin: 0 0 10px; width: 300px; }
 .w { width: 100px; }`
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "han.ttf": {Data: face}},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "han.ttf": {Data: face}},
 		"page.css"))
 	d.Body().Append(
 		hanP("", ui.Text("漢」「漢。「漢、」漢」」漢「「漢・「漢」・漢")),
@@ -216,11 +219,11 @@ func TestTrimStartAtABlocksStartAsChrome(t *testing.T) {
 		hanP(start, ui.Class("gb"), ui.Text("“字”字字字字“字”")),
 		hanP(start, ui.Class("mincho"), ui.Text("『字』字字字字【字】")),
 		hanP(start, ui.Text(" 〔字〕字字")),
-		hanP(start, ui.Text("字字"), ui.Br(), ui.Text("「字」字字字字（字）")),
-		hanP(start, ui.Text("字字"), ui.Br(), hanSpan("", "「字」"), ui.Text("字字字字")),
-		hanP(start, ui.Class("gb"), ui.Text("字字"), ui.Br(), ui.Text("「字」字字")),
-		hanP("", ui.Text("「字」字字"), ui.Br(), ui.Text("「字」")),
-		hanP("text-spacing-trim: space-first", ui.Text("「字」字字"), ui.Br(), ui.Text("「字」")),
+		hanP(start, ui.Text("字字"), html.Br(), ui.Text("「字」字字字字（字）")),
+		hanP(start, ui.Text("字字"), html.Br(), hanSpan("", "「字」"), ui.Text("字字字字")),
+		hanP(start, ui.Class("gb"), ui.Text("字字"), html.Br(), ui.Text("「字」字字")),
+		hanP("", ui.Text("「字」字字"), html.Br(), ui.Text("「字」")),
+		hanP("text-spacing-trim: space-first", ui.Text("「字」字字"), html.Br(), ui.Text("「字」")),
 	))
 }
 
@@ -251,7 +254,7 @@ p { margin: 0 10px 0 0; }
 		hanP("height: 100px", ui.Text("漢字漢字」"), hanSpan("", "「"), ui.Text("漢字字字字」「字")),
 		hanP("height: 100px; text-spacing-trim: trim-start", hanSpan("", "「"), ui.Text("字」漢字字")),
 	)
-	r := chrome.Match(t, d, geom.V2(800, 1000))
+	r := uichrome.Match(t, d, geom.V2(800, 1000))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 	matchSpanFragments(t, d, geom.V2(800, 1000))
 }
@@ -287,7 +290,7 @@ func TestHanSpacingInSidewaysLinesAsChrome(t *testing.T) {
 		hanP("height: 100px; text-spacing-trim: trim-start", hanSpan("", "「"), ui.Text("字」漢字字")),
 		hanP("height: 100px", ui.Class("lr"), ui.Text("漢字漢字」"), hanSpan("", "「"), ui.Text("漢字字字字」「字")),
 	)
-	r := chrome.Match(t, d, geom.V2(800, 1000))
+	r := uichrome.Match(t, d, geom.V2(800, 1000))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 	matchSpanFragments(t, d, geom.V2(800, 1000))
 }
@@ -295,7 +298,7 @@ func TestHanSpacingInSidewaysLinesAsChrome(t *testing.T) {
 func matchHan(t *testing.T, d *ui.Document) {
 	t.Helper()
 	size := geom.V2(800, 1000)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 	matchText(t, d, size)
 	matchSpanFragments(t, d, size)

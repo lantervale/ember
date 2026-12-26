@@ -4,9 +4,12 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 const sheet = `
@@ -18,9 +21,9 @@ body { background-color: var(--window-color); padding: 16px; display: grid; grid
 const long = "The [b]quick[/b] brown [i]fox[/i] jumps over the [color=#ffce76]lazy dog[/color] at dusk"
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	row := func(name string, rich *ui.Node) {
-		d.Body().Append(kit.Label(name, ui.Class("kit-form-label")), ui.Div(ui.Class("box"), rich))
+		d.Body().Append(kit.Label(name, ui.Class("kit-form-label")), html.Div(ui.Class("box"), rich))
 	}
 	row("plain", kit.RichText("Health: 100"))
 	row("bold", kit.RichText("Press [b]Enter[/b] to start"))

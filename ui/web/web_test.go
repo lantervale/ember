@@ -16,6 +16,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/web"
 )
@@ -76,10 +78,10 @@ func TestImagesSaysWhyThereIsNoPicture(t *testing.T) {
 
 func TestADocumentShowsThePicturesOfTheWeb(t *testing.T) {
 	srv, _ := art(t)
-	d := ui.NewDocument(ui.FetchImages(web.Images(srv.URL + "/")))
+	d := usual.Document(ui.FetchImages(web.Images(srv.URL + "/")))
 	doors := []*ui.Node{
-		ui.Img(ui.Attr("src", "art/door.png")), ui.Img(ui.Attr("src", "art/door.jpg")),
-		ui.Img(ui.Attr("src", "art/door.gif")),
+		html.Img(ui.Attr("src", "art/door.png")), html.Img(ui.Attr("src", "art/door.jpg")),
+		html.Img(ui.Attr("src", "art/door.gif")),
 	}
 	d.Body().Append(doors...)
 	sized := func() bool {

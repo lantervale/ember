@@ -5,9 +5,12 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 const sheet = `
@@ -28,7 +31,7 @@ func (f french) Tr(m string) string {
 }
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(sheet)}}, "t.css"),
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(sheet)}}, "t.css"),
 		ui.WithTranslator(french{
 			"Your changes to the level are kept until you leave.": "Vos modifications du niveau sont gardées jusqu'à votre " +
 				"départ.",
@@ -37,10 +40,10 @@ func main() {
 			"Crypt 2.0": "La crypte",
 		}))
 	d.Body().Append(
-		ui.P(ui.Text("Your changes to the level are kept until you leave.")),
-		ui.P(ui.Attr("translate", "no"), ui.Text("Crypt 2.0")),
-		ui.Button(ui.Text("Save")),
-		ui.Input(ui.Type("text"), ui.Attr("placeholder", "Search")),
+		html.P(ui.Text("Your changes to the level are kept until you leave.")),
+		html.P(ui.Attr("translate", "no"), ui.Text("Crypt 2.0")),
+		html.Button(ui.Text("Save")),
+		html.Input(ui.Type("text"), ui.Attr("placeholder", "Search")),
 	)
 	pages.Run(d, 300, 200)
 }

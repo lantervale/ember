@@ -74,7 +74,7 @@ func TestAPictureDeclaringMorePixelsThanTheCapIsRefusedUndecoded(t *testing.T) {
 			assert.Nil(t, got.img)
 			assert.Nil(t, got.anim)
 
-			d := NewDocument()
+			d := usualDocument()
 			assert.Nil(t, d.decoded("huge", data))
 			assert.NotEmpty(t, d.Warnings(), "the page is told")
 		})

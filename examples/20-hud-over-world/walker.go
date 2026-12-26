@@ -2,9 +2,10 @@ package main
 
 import (
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 // walker is a sprite of 24-sprite-sheet and its tag: its name over its
@@ -35,7 +36,7 @@ func newWalkers(sheet *twod.Texture) []*walker {
 	} {
 		sprite := twod.NewSprite(sheet, twod.Animate(clips), twod.At(w.route[0].X, w.route[0].Y), twod.Scale(2, 2))
 		bar := kit.Progress(1, kit.Range(0, 1), kit.ShowValue(false))
-		tag := ui.Div(ui.Class("tag"), ui.Follow(sprite, geom.V2(0, -20)), kit.Label(w.name), bar)
+		tag := html.Div(ui.Class("tag"), ui.Follow(sprite, geom.V2(0, -20)), kit.Label(w.name), bar)
 		out = append(out, &walker{sprite: sprite, tag: tag, bar: bar, health: 1, route: w.route, toward: 1})
 	}
 	return out

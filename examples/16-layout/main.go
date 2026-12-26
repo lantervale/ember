@@ -11,9 +11,11 @@ import (
 	"fmt"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 // page lets the menu take the window's whole height.
@@ -35,14 +37,22 @@ func main() {
 // newMenu is the whole screen: a padded column of the title, the levels
 // between two spacers, and the footer.
 func newMenu() *ui.Document {
-	doc := ui.NewDocument(kit.Theme(), ui.CSS(page))
-	level := ui.Style("width: 72px; height: 56px;")
+	doc := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+		css.CSS(page),
+	)
+	level := css.Style("width: 72px; height: 56px;")
 	levels := kit.Grid(4, kit.Gap(12), ui.ID("levels"))
 	for n := 1; n <= 8; n++ {
 		levels.Append(kit.Button(fmt.Sprint(n), level))
 	}
 
-	button := ui.Style("width: 110px; height: 36px;")
+	button := css.Style("width: 110px; height: 36px;")
 	footer := kit.Row(kit.Fill(), kit.Gap(12), kit.AlignCenter(), ui.ID("footer"),
 		kit.Button("Settings", button),
 		kit.Label("ember 0.1", kit.Expand(), kit.Center()),
@@ -51,9 +61,9 @@ func newMenu() *ui.Document {
 
 	doc.Body().Append(kit.Column(ui.Class("menu"), kit.Padding(24), kit.Gap(16), kit.AlignCenter(),
 		kit.Label("Ember Quest", ui.ID("title")),
-		ui.Div(kit.Expand()),
+		html.Div(kit.Expand()),
 		levels,
-		ui.Div(kit.Expand()),
+		html.Div(kit.Expand()),
 		footer,
 	))
 	return doc

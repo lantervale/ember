@@ -3,16 +3,16 @@
 ![A weapon select open: Fists, then Blades with Sword and Dagger indented, Magic with Wand and Staff, and Cursed greyed with Bone flail](optgroup.png "ember · optgroup")
 
 ```go
-ui.Select(
-	ui.Option(ui.Text("Fists")),
-	ui.Optgroup("Blades", ui.Option(ui.Text("Sword")), ui.Option(ui.Text("Dagger"), ui.Selected())),
-	ui.Optgroup("Cursed", ui.Disabled(), ui.Option(ui.Text("Bone flail"))),
+html.Select(
+	html.Option(ui.Text("Fists")),
+	html.Optgroup("Blades", html.Option(ui.Text("Sword")), html.Option(ui.Text("Dagger"), ui.Selected())),
+	html.Optgroup("Cursed", ui.Disabled(), html.Option(ui.Text("Bone flail"))),
 )
 ```
 
 | Attribute | |
 |---|---|
-| `label` (`ui.Optgroup`'s first argument) | the group's name, a row of the open list of its own, bold and never chosen |
+| `label` (`html.Optgroup`'s first argument) | the group's name, a row of the open list of its own, bold and never chosen |
 | its [`option`](22-option.md) children | the select's options, counted with the others in order: `doc.Selected(n)` is their index across groups, as the DOM's `selectedIndex` |
 | `ui.Disabled()` | disables its options; it and they match `:disabled`, an enabled group `:enabled` |
 

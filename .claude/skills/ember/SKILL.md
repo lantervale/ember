@@ -17,15 +17,15 @@ ember is a Go game engine on its own ECS. Read this page first, then the referen
 
 ## Rules
 
-- **The play area is always 2D, never ui.** A board, a level, anything the game draws is twod entities on layers (a custom entity's `Draw`, sprites, tile maps), never ui elements or a `ui.Canvas`, so particles, effects, blend modes and lights can go on it. The ui is for the HUD around it: fine for prototypes, decided case by case for a custom HUD.
+- **The play area is always 2D, never ui.** A board, a level, anything the game draws is twod entities on layers (a custom entity's `Draw`, sprites, tile maps), never ui elements or a `html.Canvas`, so particles, effects, blend modes and lights can go on it. The ui is for the HUD around it: fine for prototypes, decided case by case for a custom HUD.
 - **Rules are plain Go.** Keep a game's rules (a board, a score, a piece) in types that import no ember package; test them as plain Go. Systems only read input, call the rules and show the result.
 - **A system** is a struct with `Update(world.Frame)` (or another phase method); add it with `AddSystems`. It reads its window's input through `win.Input()`.
 - **Options, not structs.** Constructors take options (`platform.Size(640, 360)`, `twod.At(x, y)`); every option has a getter of the same name, setters exist where change at run time is meant.
 - **`Add` returns the parent**, so windows, twod entities and ui containers chain: `win.Add(doc)`, `ember.New().AddEntities(win)`.
 - **ui reacts by callbacks** on the element (`ui.OnClick(fn)`), not by reading `ui.Clicked` events in a loop.
-- **`kit.Theme()` goes first** in `ui.NewDocument`; the game's `ui.CSS` or `Stylesheet` after it.
+- **`ui.Defaults(html.Defaults(), kit.Base(), html.Controls())` goes first** in `ui.NewDocument`, what elements look like before any sheet; then `kit.Theme()`, then the game's `css.CSS` or `Stylesheet`.
 - **A plain div takes `OnClick` only with `ui.TabIndex(0)`**; controls, canvases, labels and summaries take it as they are.
-- **A `ui.Canvas` (a HUD widget only) draws again only after `doc.Invalidate(node)`**; a twod entity's `Draw` runs every frame.
+- **A `html.Canvas` (a HUD widget only) draws again only after `doc.Invalidate(node)`**; a twod entity's `Draw` runs every frame.
 - **Input is read in `PreUpdate` or `Update`**; `Pressed` is true for one frame, `Down` while held.
 - **Example windows are fixed size** (`platform.FixedSize()`) unless their layout follows the window.
 - **No raylib, no OS dialogs, no structs of config.** Never import `gpu`, `internal/...` or `platform/desktop` from game code.
@@ -55,12 +55,14 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/world"
 )
 
@@ -121,7 +123,15 @@ func main() {
 	win := platform.NewWindow(platform.Title("skeleton"), platform.Size(640, 360), platform.FixedSize())
 	game := &Game{}
 	board := twod.Build(&Board{Item: twod.Base(), game: game}, "board", twod.At(64, 52))
-	hud := ui.NewDocument(kit.Theme(), ui.CSS(page))
+	hud := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+		css.CSS(page),
+	)
 	play := &Play{game: game, in: win.Input(), moves: kit.Label("0", ui.ID("moves"))}
 	hud.Body().Append(kit.Panel(kit.Padding(16), kit.Column(kit.Gap(8),
 		kit.Label("Moves"), play.moves, kit.Label("Arrows move"))))

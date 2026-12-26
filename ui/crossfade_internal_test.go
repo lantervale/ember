@@ -10,10 +10,16 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/stretchr/testify/require"
+
+	ember "github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 )
+
+// red and blue are the colours of the cross-fades composed below, linear.
+var red, blue = ember.RGB(1, 0, 0), ember.RGB(0, 0, 1) //nolint:gochecknoglobals // test fixtures
 
 func TestACrossFadeComposesItsPicturesAtTheirShares(t *testing.T) {
 	green := image.NewRGBA(image.Rect(0, 0, 4, 2))
@@ -26,9 +32,14 @@ func TestACrossFadeComposesItsPicturesAtTheirShares(t *testing.T) {
 	var file bytes.Buffer
 	require.NoError(t, png.Encode(&file, green))
 	url := "data:image/png;base64," + base64.StdEncoding.EncodeToString(file.Bytes())
-	d := NewDocument()
+	d := usualDocument()
 
-	tex := d.image(`cross-fade(url("` + url + `") 50%, #ff0000 50%)`)
+	address := computed.FadeAddress([]computed.Fade{
+		{Source: url, Share: 0.5, Shared: true},
+		{Color: red, Colored: true, Share: 0.5, Shared: true},
+	})
+
+	tex := d.image(address)
 
 	require.NotNil(t, tex)
 	assert.Equal(t, image.Pt(4, 2), tex.Image.Bounds().Size(), "sized as the one picture with a size")
@@ -41,9 +52,14 @@ func TestACrossFadeComposesItsPicturesAtTheirShares(t *testing.T) {
 }
 
 func TestACrossFadeOfColoursAloneHasTheDefaultSize(t *testing.T) {
-	d := NewDocument()
+	d := usualDocument()
 
-	tex := d.image("cross-fade(#ff0000 20%, #0000ff 20%)")
+	address := computed.FadeAddress([]computed.Fade{
+		{Color: red, Colored: true, Share: 0.2, Shared: true},
+		{Color: blue, Colored: true, Share: 0.2, Shared: true},
+	})
+
+	tex := d.image(address)
 
 	require.NotNil(t, tex)
 	assert.Equal(t, image.Pt(300, 150), tex.Image.Bounds().Size())
@@ -53,20 +69,30 @@ func TestACrossFadeOfColoursAloneHasTheDefaultSize(t *testing.T) {
 }
 
 func TestAComposedCrossFadeLandsAsAPictureDoes(t *testing.T) {
-	d := NewDocument()
+	d := usualDocument()
 
-	d.image("cross-fade(#ff0000 50%, #0000ff 50%)")
+	address := computed.FadeAddress([]computed.Fade{
+		{Color: red, Colored: true, Share: 0.5, Shared: true},
+		{Color: blue, Colored: true, Share: 0.5, Shared: true},
+	})
 
-	assert.Equal(t, []string{"cross-fade(#ff0000 50%, #0000ff 50%)"}, d.composedNew, "noted for the next landing")
+	d.image(address)
+
+	assert.Equal(t, []string{address}, d.composedNew, "noted for the next landing")
 	d.landImages()
 	assert.Empty(t, d.composedNew, "landed")
 }
 
 func TestACrossFadeOfAPictureOfShapesIsComposedAtOnce(t *testing.T) {
-	d := NewDocument()
+	d := usualDocument()
 	shapes := "data:image/x-shapes,SHAPES w=40 h=20"
 
-	tex := d.image(`cross-fade(url("` + shapes + `") 75%, #ff0000 25%)`)
+	address := computed.FadeAddress([]computed.Fade{
+		{Source: shapes, Share: 0.75, Shared: true},
+		{Color: red, Colored: true, Share: 0.25, Shared: true},
+	})
+
+	tex := d.image(address)
 
 	require.NotNil(t, tex, "the shapes are drawn now, not off the frame")
 	assert.Equal(t, image.Pt(40, 20), tex.Image.Bounds().Size(), "sized as the one picture with a size")

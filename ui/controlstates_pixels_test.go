@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 // TestControlPartsFollowThePointerAsChromes moves the mouse over the
@@ -17,23 +17,23 @@ import (
 // and a meter's value hovered.
 func TestControlPartsFollowThePointerAsChromes(t *testing.T) {
 	const page = "./internal/pages/control-states"
-	at := func(x, y float32, down bool) chrome.Pointer { return chrome.Pointer{At: geom.V2(x, y), Down: down} }
+	at := func(x, y float32, down bool) uichrome.Pointer { return uichrome.Pointer{At: geom.V2(x, y), Down: down} }
 	for _, c := range []struct {
 		name string
-		path []chrome.Pointer
+		path []uichrome.Pointer
 		mean float64
 	}{
-		{"thumb", []chrome.Pointer{at(400, 230, false), at(68, 27, false)}, 0.0016},
-		{"track", []chrome.Pointer{at(400, 230, false), at(180, 27, false), at(180, 27, true), at(190, 27, true)}, 0.0016},
-		{"container", []chrome.Pointer{at(400, 230, false), at(150, 21, false)}, 0.0016},
-		{"vertical-thumb", []chrome.Pointer{at(400, 230, false), at(26, 118, false), at(26, 118, true),
+		{"thumb", []uichrome.Pointer{at(400, 230, false), at(68, 27, false)}, 0.0016},
+		{"track", []uichrome.Pointer{at(400, 230, false), at(180, 27, false), at(180, 27, true), at(190, 27, true)}, 0.0016},
+		{"container", []uichrome.Pointer{at(400, 230, false), at(150, 21, false)}, 0.0016},
+		{"vertical-thumb", []uichrome.Pointer{at(400, 230, false), at(26, 118, false), at(26, 118, true),
 			at(26, 160, true)}, 0.0016},
-		{"value", []chrome.Pointer{at(400, 230, false), at(290, 27, false)}, 0.0016},
-		{"bar", []chrome.Pointer{at(400, 230, false), at(380, 27, false)}, 0.0016},
-		{"meter", []chrome.Pointer{at(400, 230, false), at(280, 57, false)}, 0.0016},
+		{"value", []uichrome.Pointer{at(400, 230, false), at(290, 27, false)}, 0.0016},
+		{"bar", []uichrome.Pointer{at(400, 230, false), at(380, 27, false)}, 0.0016},
+		{"meter", []uichrome.Pointer{at(400, 230, false), at(280, 57, false)}, 0.0016},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			chrome.WithinPointing(t, page, c.name, 440, 240, c.path, c.mean)
+			uichrome.WithinPointing(t, page, c.name, 440, 240, c.path, c.mean)
 		})
 	}
 }

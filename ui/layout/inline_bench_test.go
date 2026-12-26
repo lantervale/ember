@@ -4,7 +4,10 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/layout"
@@ -14,10 +17,10 @@ import (
 // frame does.
 func BenchmarkInlineText(b *testing.B) {
 	const words = "The quick brown fox jumps over the lazy dog, then naps in the warm afternoon sun."
-	d := ui.NewDocument()
+	d := usual.Document()
 	for range 50 {
-		d.Body().Append(ui.P(ui.Style("width: 240px"), ui.Text(words+" "),
-			ui.Span(ui.Style("font-weight: bold"), ui.Text("Bold part")), ui.Text(" "+words)))
+		d.Body().Append(html.P(css.Style("width: 240px"), ui.Text(words+" "),
+			html.Span(css.Style("font-weight: bold"), ui.Text("Bold part")), ui.Text(" "+words)))
 	}
 	size := geom.V2(800, 600)
 	d.Layout(size)
@@ -32,10 +35,10 @@ func BenchmarkInlineText(b *testing.B) {
 // window's edge dragged does each frame: every line breaks and is written again.
 func BenchmarkAWidthResizeOfProse(b *testing.B) {
 	const words = "The quick brown fox jumps over the lazy dog, then naps in the warm afternoon sun."
-	d := ui.NewDocument()
+	d := usual.Document()
 	for range 50 {
-		d.Body().Append(ui.P(ui.Text(words+" "),
-			ui.Span(ui.Style("font-weight: bold"), ui.Text("Bold part")), ui.Text(" "+words)))
+		d.Body().Append(html.P(ui.Text(words+" "),
+			html.Span(css.Style("font-weight: bold"), ui.Text("Bold part")), ui.Text(" "+words)))
 	}
 	widths := []float32{800, 700}
 	d.Layout(geom.V2(widths[0], 600))
@@ -53,16 +56,16 @@ func BenchmarkAWidthResizeOfProse(b *testing.B) {
 // preOfManySpannedLines is a Document of one preformatted text of six thousand lines, two
 // spans on each, as a source listing.
 func preOfManySpannedLines() *ui.Document {
-	d := ui.NewDocument()
+	d := usual.Document()
 	var lines []ui.Arg
 	for i := range 6000 {
 		lines = append(lines,
-			ui.Span(ui.Style("color: #246"), ui.Text("func line"+strconv.Itoa(i)+"() {")),
+			html.Span(css.Style("color: #246"), ui.Text("func line"+strconv.Itoa(i)+"() {")),
 			ui.Text("  "),
-			ui.Span(ui.Style("font-weight: bold"), ui.Text("return "+strconv.Itoa(i*7))),
+			html.Span(css.Style("font-weight: bold"), ui.Text("return "+strconv.Itoa(i*7))),
 			ui.Text("\n"))
 	}
-	d.Body().Append(ui.Pre(lines...))
+	d.Body().Append(html.Pre(lines...))
 
 	return d
 }

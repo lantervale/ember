@@ -7,6 +7,8 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/keytrace"
 	"github.com/lantervale/ember/internal/textedit"
@@ -14,8 +16,6 @@ import (
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/layout"
 	"github.com/lantervale/ember/ui/paint"
 	"github.com/lantervale/ember/world"
@@ -493,7 +493,7 @@ func (d *Document) retarget() {
 	if d.restructure || !d.targeted {
 		d.candidates, d.shows, d.shortcutItems = d.candidates[:0], d.shows[:0], d.shortcutItems[:0]
 		d.radios = d.radios[:0]
-		d.html.Walk(d.found)
+		dom.WalkShown(d.html, d.found)
 		d.restructure = false
 	}
 	for _, n := range d.shows {
@@ -1366,7 +1366,7 @@ func (d *Document) cssCursor(c *twod.Canvas, hit *box.Box) {
 
 // cursorAt is the cursor property of what the pointer is over: the box
 // hit's ::marker, else the hovered element.
-func (d *Document) cursorAt(hit *box.Box) string {
+func (d *Document) cursorAt(hit *box.Box) computed.Cursor {
 	for b := hit; b != nil; b = b.Parent {
 		if b.Kind == box.Marker && b.Style != nil {
 			return b.Style.Cursor
@@ -1383,7 +1383,7 @@ func (d *Document) cursorAt(hit *box.Box) string {
 	return ""
 }
 
-var cssCursors = map[string]platform.Cursor{ //nolint:gochecknoglobals // a read-only table
+var cssCursors = map[computed.Cursor]platform.Cursor{ //nolint:gochecknoglobals // a read-only table
 	"default": platform.CursorArrow, "pointer": platform.CursorHand,
 	"text": platform.CursorText, "none": platform.CursorHidden,
 	"ew-resize": platform.CursorResizeEW, "col-resize": platform.CursorResizeEW,

@@ -21,14 +21,16 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/camera"
 	ecolor "github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/mesh"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/render"
 	"github.com/lantervale/ember/scene"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/world"
 )
 
@@ -133,8 +135,13 @@ func main() {
 // scene.
 func label(text string) *ui.Document {
 	doc := ui.NewDocument(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
 		kit.Theme(),
-		ui.CSS(`body { background-color: transparent; } .tag { position: absolute; left: 16px; top: 16px; }`),
+		css.CSS(`body { background-color: transparent; } .tag { position: absolute; left: 16px; top: 16px; }`),
 	)
 	doc.Body().Append(kit.Label(text, ui.Class("tag")))
 	return doc

@@ -5,8 +5,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 )
 
 // A gap, a column width, a rule width or a flex basis given as a calculation of lengths
@@ -36,13 +38,13 @@ func TestASizeOfACalculationComputesToItsPixels(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name+" "+c.value, func(t *testing.T) {
-			box := ui.Div()
-			d := ui.NewDocument()
+			box := html.Div()
+			d := usual.Document()
 			d.Body().Append(box)
 			d.Layout(geom.V2(800, 600))
 
-			box.SetStyle("font-size: 40px; " + c.name + ": " + c.value)
-			got, _ := d.ComputedValue(box, c.name)
+			css.SetStyle(box, "font-size: 40px; "+c.name+": "+c.value)
+			got, _ := css.ComputedValue(d, box, c.name)
 
 			assert.Equal(t, c.want, got)
 		})

@@ -25,13 +25,19 @@ import (
 type webgpu2D struct {
 	dev *wgpu.Device
 	// shaders are the 2D shader reading the light picture alone, and
-	// shaded (see uiShader).
-	shaders   [2]*wgpu.Shader
-	drawSet   *wgpu.BindGroupLayout
-	textures  *wgpu.BindGroupLayout
-	pipelines map[pipelineKey]*wgpu.RenderPipeline
-	groups    map[groupKey]*wgpu.BindGroup
-	samplers  [2][2]*wgpu.Sampler
+	// shaded, each without and with gradients (see uiShader).
+	shaders [2][2]*wgpu.Shader
+	// ramp is the shader of a batch of gradients asking nothing else of
+	// the 2D shader (rampOnly).
+	ramp *wgpu.Shader
+	// wholeShaderOnly keeps every batch on the whole shader: a test holds
+	// the ramp shader's pixels to it.
+	wholeShaderOnly bool
+	drawSet         *wgpu.BindGroupLayout
+	textures        *wgpu.BindGroupLayout
+	pipelines       map[pipelineKey]*wgpu.RenderPipeline
+	groups          map[groupKey]*wgpu.BindGroup
+	samplers        [2][2]*wgpu.Sampler
 
 	uniforms, vertices, indices *wgpu.Buffer
 	drawGroup                   *wgpu.BindGroup
@@ -122,14 +128,17 @@ func (t *passTarget) release() {
 const passFormat = wgpu.RGBA8Unorm
 
 // pipelineKey is what a pipeline differs by: the batch's blend, and the
-// format of what it draws into, its samples, and whether it has a depth
-// attachment (the 3D scene's, which 2D draws over without testing).
+// format of what it draws into, its samples, whether it has a depth
+// attachment (the 3D scene's, which 2D draws over without testing), and
+// the shader's reading: shaded, and with gradients.
 type pipelineKey struct {
-	blend   draw.Blend
-	format  wgpu.TextureFormat
-	samples int
-	depth   bool
-	shaded  bool
+	blend     draw.Blend
+	format    wgpu.TextureFormat
+	samples   int
+	depth     bool
+	shaded    bool
+	gradients bool
+	ramp      bool
 }
 
 // target2D is what a list draws into: its format, samples and depth, and
@@ -184,13 +193,19 @@ func blendOf(m draw.Blend) wgpu.Blend {
 func (r *webgpu2D) init(d *wgpu.Device) error {
 	r.dev = d
 	for i, shaded := range [2]bool{false, true} {
-		sh, err := d.CreateShader("ui", uiShader(shaded))
-		if err != nil {
-			return err
+		for j, gradients := range [2]bool{false, true} {
+			sh, err := d.CreateShader("ui", uiShader(shaded, gradients))
+			if err != nil {
+				return err
+			}
+			r.shaders[i][j] = sh
 		}
-		r.shaders[i] = sh
 	}
-	var err error
+	ramp, err := d.CreateShader("ui ramp", rampShader())
+	if err != nil {
+		return err
+	}
+	r.ramp = ramp
 	if r.drawSet, err = d.CreateBindGroupLayout(
 		wgpu.LayoutEntry{
 			Binding:    0,
@@ -230,19 +245,23 @@ func (r *webgpu2D) init(d *wgpu.Device) error {
 	return r.initLights(d)
 }
 
-// pipeline is the pipeline drawing in blend mode m into t, made the first
-// time.
-func (r *webgpu2D) pipeline(m draw.Blend, t target2D) (*wgpu.RenderPipeline, error) {
+// pipeline is the pipeline drawing in blend mode m into t with shader s,
+// made the first time.
+func (r *webgpu2D) pipeline(m draw.Blend, t target2D, s uiShading) (*wgpu.RenderPipeline, error) {
 	shaded := r.lights.shading
-	k := pipelineKey{m, t.format, max(t.samples, 1), t.depth, shaded}
+	k := pipelineKey{m, t.format, max(t.samples, 1), t.depth, shaded, s == gradientShading, s == rampShading}
 	if p, ok := r.pipelines[k]; ok {
 		return p, nil
+	}
+	shader := r.shaders[boolIndex(shaded)][boolIndex(s == gradientShading)]
+	if s == rampShading {
+		shader = r.ramp
 	}
 	var v draw.Vertex
 	b := blendOf(m)
 	p, err := r.dev.CreateRenderPipeline(wgpu.PipelineSpec{
 		Label: fmt.Sprintf("ui blend %d", m), Layouts: []*wgpu.BindGroupLayout{r.drawSet, r.textures, r.lights.readSet},
-		Shader: r.shaders[boolIndex(shaded)], Vertex: "vs", Fragment: "fs", Stride: unsafe.Sizeof(v),
+		Shader: shader, Vertex: "vs", Fragment: "fs", Stride: unsafe.Sizeof(v),
 		Attributes: []wgpu.Attribute{
 			{Location: 0, Format: wgpu.Float32x2, Offset: unsafe.Offsetof(v.Pos)},
 			{Location: 1, Format: wgpu.Float32x2, Offset: unsafe.Offsetof(v.UV)},

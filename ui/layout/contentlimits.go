@@ -1,6 +1,6 @@
 package layout
 
-import "github.com/lantervale/ember/ui/internal/computed"
+import "github.com/lantervale/ember/internal/computed"
 
 // dispatchLimited lays n out, then again at the size its content-keyword
 // min and max sizes (min-content, max-content, fit-content, or calc-size()

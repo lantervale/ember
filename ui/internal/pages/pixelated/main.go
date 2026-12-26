@@ -6,6 +6,9 @@ import (
 	_ "embed"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -25,11 +28,11 @@ img.wide { width: 120px; height: 60px; }
 
 func main() {
 	files := fstest.MapFS{"page.css": {Data: []byte(sheet)}, "panel.png": {Data: panel}}
-	d := ui.NewDocument(ui.Stylesheet(files, "page.css"))
+	d := usual.Document(css.Stylesheet(files, "page.css"))
 	d.Body().Append(
-		ui.Img(ui.Attr("src", "panel.png"), ui.Class("pixelated")),
-		ui.Img(ui.Attr("src", "panel.png"), ui.Class("pixelated", "wide")),
-		ui.Div(ui.Class("nine", "pixelated")),
+		html.Img(ui.Attr("src", "panel.png"), ui.Class("pixelated")),
+		html.Img(ui.Attr("src", "panel.png"), ui.Class("pixelated", "wide")),
+		html.Div(ui.Class("nine", "pixelated")),
 	)
 	pages.Run(d, 420, 130)
 }

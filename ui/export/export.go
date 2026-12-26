@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"iter"
 	"regexp"
 	"slices"
 	"strconv"
@@ -16,12 +17,15 @@ import (
 	"unicode/utf16"
 
 	"github.com/lantervale/ember/color"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/agent"
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/internal/assets"
-	"github.com/lantervale/ember/ui/internal/computed"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/internal/srcset"
 	"github.com/lantervale/ember/ui/layout"
@@ -94,10 +98,8 @@ func Write(w io.Writer, d *ui.Document, opts ...Option) error {
 		b.WriteString(classicScrollbars + stillViewport)
 	}
 	b.WriteString(ownLook)
-	b.WriteString("@layer ember-user-agent {\n" + states(inline(d, agentSheet(d), nil)) + "}\n")
-	b.WriteString(truncateStart)
-	for _, s := range d.Sheets() {
-		b.WriteString(states(inline(d, s.String(), s.URL)))
+	if err := sheets(&b, d); err != nil {
+		return err
 	}
 	b.WriteString("</style>\n")
 	b.WriteString(registered(d) + showModals + showPopovers)
@@ -113,6 +115,27 @@ func Write(w io.Writer, d *ui.Document, opts ...Option) error {
 	b.WriteString("\n</html>\n")
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+// sheets writes the default look, then d's own sheets, each naming the elements that are
+// written under another tag as the page has them.
+func sheets(b *strings.Builder, d *ui.Document) error {
+	look, err := agentSheet(d)
+	if err != nil {
+		return err
+	}
+
+	names := standIns(d)
+	if len(names) > 0 {
+		b.WriteString(bareStandIns)
+	}
+	b.WriteString("@layer ember-user-agent {\n" + states(inline(d, renamed(look, names), nil)) + "}\n")
+	b.WriteString(truncateStart)
+	for _, s := range d.Sheets() {
+		b.WriteString(states(inline(d, renamed(css.SheetText(s), names), s.URL)))
+	}
+
+	return nil
 }
 
 // tr is d's translator as layout takes it, nil for none.
@@ -143,8 +166,9 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 		b.WriteString(escape(layout.Translated(n, tr(d))))
 		return
 	}
+	tag, name := writtenAs(n), writtenName(n)
 	b.WriteByte('<')
-	b.WriteString(n.TagName())
+	b.WriteString(name)
 	attrs(b, d, n)
 	if n.Tag() == dom.Canvas && p.snapshot != nil {
 		if data, ok := p.snapshot(n); ok {
@@ -155,14 +179,14 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 		frame(b, d, n)
 	}
 	b.WriteByte('>')
-	if n.Tag().Void() {
+	if tag.Void() {
 		return
 	}
 	if n.Tag() == dom.Svg {
 		b.WriteString(n.Markup() + "</svg>")
 		return
 	}
-	if ph, ok := n.Attr("placeholder"); ok && n.Tag() == dom.Select && !dom.ListBox(n) && d.Selected(n) < 0 {
+	if ph, ok := n.Attr("placeholder"); ok && tag == dom.Select && !dom.ListBox(n) && d.Selected(n) < 0 {
 		fmt.Fprintf(b, `<option value="" disabled selected hidden data-ember-implied="">%s</option>`,
 			html.EscapeString(layout.TranslatedAt(n, ph, tr(d))))
 	}
@@ -177,7 +201,7 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 		b.WriteString("</bdi>")
 	}
 	b.WriteString("</")
-	b.WriteString(n.TagName())
+	b.WriteString(name)
 	b.WriteByte('>')
 }
 
@@ -241,10 +265,12 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	if style := liveStyle(d, n); style != "" {
 		write("style", inline(d, style, nil))
 	}
-	typ, _ := n.Attr("type")
+	tag := writtenAs(n)
+	typ := typeOf(n)
+	standInMarks(n, write)
 	var layer uint64
 	modal := false
-	if n.Tag() == dom.Dialog {
+	if tag == dom.Dialog {
 		layer, modal = assets.Modal(d, n)
 	}
 	if modal {
@@ -253,18 +279,18 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	popoverAttrs(d, n, write)
 	marks(n, write)
 	live := map[string]bool{
-		"open": modal, "style": true, "checked": n.Tag() == dom.Input, "value": n.Tag() == dom.Input && typ != checkboxType,
-		"placeholder": n.Tag() == dom.Select, "selected": n.Tag() == dom.Option,
+		"open": modal, "style": true, "checked": tag == dom.Input, "value": tag == dom.Input && typ != checkboxType,
+		"placeholder": tag == dom.Select, "selected": tag == dom.Option,
 	}
 	for _, a := range n.Attrs() {
 		if live[a.Name] {
 			continue
 		}
-		if n.Tag() == dom.Img && a.Name == "src" {
+		if tag == dom.Img && a.Name == "src" {
 			write("src", dataURL(d, a.Value))
 			continue
 		}
-		if (n.Tag() == dom.Img || n.Tag() == dom.Source) && a.Name == "srcset" {
+		if (tag == dom.Img || tag == dom.Source) && a.Name == "srcset" {
 			write("srcset", srcset.Replace(a.Value, func(url string) string { return dataURL(d, url) }))
 			continue
 		}
@@ -277,6 +303,29 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	if name, value, ok := controlState(d, n, typ); ok {
 		write(name, value)
 	}
+	if focusedOnlyByEmber(n) {
+		write("tabindex", "0")
+	}
+}
+
+// standInMarks says on n's stand-in what n is called, and the type its behaviour needs.
+func standInMarks(n *dom.Node, write func(name, value string)) {
+	if writtenName(n) != n.TagName() {
+		write(nameMark, n.TagName())
+	}
+	if typ := typeOf(n); typ != "" && !hasAttr(n, "type") && writtenAs(n) != n.Tag() {
+		write("type", typ)
+	}
+}
+
+// focusedOnlyByEmber reports an element that takes the focus by the press it was given,
+// which Chrome gives to its own buttons alone.
+func focusedOnlyByEmber(n *dom.Node) bool {
+	if n.Behaviour() != dom.Press || n.Tag() == dom.Button || n.Tag() == dom.Input {
+		return false
+	}
+
+	return !hasAttr(n, "tabindex") && !n.State().Has(dom.Disabled)
 }
 
 // popoverAttrs marks n when it is a popover the Document shows, and when
@@ -295,12 +344,16 @@ func popoverAttrs(d *ui.Document, n *dom.Node, write func(name, value string)) {
 // liveStyle is n's style attribute with what its control shows now: a
 // switch's thumb, a bar's fill, a placeholder's colour.
 func liveStyle(d *ui.Document, n *dom.Node) string {
-	style, _ := n.Attr("style")
+	before, after := rules.Styled(n)
+	style := css.OwnText(before, n.Style(), after)
 	if thumb := switchThumb(d, n); thumb != "" {
 		style = strings.TrimPrefix(strings.TrimSpace(style+"; "+thumb), "; ")
 	}
 	if accent := accentLook(d, n); accent != "" {
 		style = strings.TrimPrefix(strings.TrimSpace(style+"; "+accent), "; ")
+	}
+	if middle := middleOfChoice(n); middle != "" {
+		style = strings.TrimPrefix(strings.TrimSpace(style+"; "+middle), "; ")
 	}
 	if sized := controlSized(n); sized != "" {
 		style = strings.TrimPrefix(strings.TrimSpace(style+"; "+sized), "; ")
@@ -319,7 +372,7 @@ func liveStyle(d *ui.Document, n *dom.Node) string {
 // natural ones: Chrome's range of no look of its own has no thickness.
 func controlSized(n *dom.Node) string {
 	st := dom.Data(n).Style
-	if t, _ := n.Attr("type"); st == nil || bare(n) || n.Tag() != dom.Input || !strings.EqualFold(t, "range") {
+	if st == nil || bare(n) || !dom.DrawnAsRange(n, st) {
 		return ""
 	}
 	s := layout.RangeNatural(st)
@@ -347,18 +400,19 @@ func controlSized(n *dom.Node) string {
 // checkbox or radio checked, an input's value, the chosen option
 // selected.
 func controlState(d *ui.Document, n *dom.Node, typ string) (string, string, bool) {
+	tag := writtenAs(n)
 	switch {
-	case n.Tag() == dom.Input && (typ == checkboxType || typ == "radio"):
+	case tag == dom.Input && (typ == checkboxType || typ == "radio"):
 		return "checked", "", d.Checked(n)
-	case n.Tag() == dom.Input:
+	case tag == dom.Input:
 		v := d.Value(n)
 		return "value", v, v != ""
-	case n.Tag() == dom.Option:
+	case tag == dom.Option:
 		p := n.Parent()
 		if p != nil && p.Tag() == dom.Optgroup {
 			p = p.Parent()
 		}
-		return "selected", "", p != nil && p.Tag() == dom.Select &&
+		return "selected", "", p != nil && writtenAs(p) == dom.Select &&
 			slices.Contains(d.SelectedOptions(p), slices.Index(dom.Options(p), n))
 	}
 	return "", "", false
@@ -395,13 +449,13 @@ func inline(d *ui.Document, src string, resolve func(string) string) string {
 // the track, in the element's colour, at its start or, checked, its end,
 // as paint draws it.
 func switchThumb(d *ui.Document, n *dom.Node) string {
-	if n.Tag() != dom.Input {
+	st := dom.Data(n).Style
+	if !dom.DrawnAsCheck(n, st) {
 		return ""
 	}
 	if _, ok := n.Attr("switch"); !ok {
 		return ""
 	}
-	st := dom.Data(n).Style
 	if st == nil {
 		return ""
 	}
@@ -451,16 +505,78 @@ func marks(n *dom.Node, write func(name, value string)) {
 	}
 }
 
-// agentSheet is ui's user agent sheet for d as the page holds it, its own
-// pseudo-classes as the attributes export writes.
-func agentSheet(d *ui.Document) string {
-	agent := strings.ReplaceAll(css.Default, ":"+nativeClass, ownLookOn) + listTypes
-	if d.BrowserSheets() {
-		agent += css.BrowserDefault
-	} else {
-		agent += generatedBoxes
+// agentSheet is what stands under d's own sheets as the page holds it: the rules of
+// ui's own boxes and the default sets the program gave. Its own pseudo-classes are the
+// attributes export writes.
+func agentSheet(d *ui.Document) (string, error) {
+	look, err := defaultText(d)
+	if err != nil {
+		return "", fmt.Errorf("export: the default look: %w", err)
 	}
-	return strings.ReplaceAll(agent, ":"+listBoxClass, listBoxOn)
+
+	sheet := strings.ReplaceAll(look, ":"+nativeClass, ownLookOn) + listTypes
+	if !d.BrowserSheets() {
+		sheet += generatedBoxes
+	}
+
+	return strings.ReplaceAll(sheet, ":"+listBoxClass, listBoxOn), nil
+}
+
+// defaultText is the default look d starts from, as CSS.
+func defaultText(d *ui.Document) (string, error) {
+	runs := agent.Own()
+	frames := &rules.Sheet{}
+	for _, sheet := range d.DefaultSheets() {
+		runs = append(runs, runsOf(sheet)...)
+		frames.Keyframes = append(frames.Keyframes, sheet.Keyframes...)
+	}
+
+	look, err := lookText(runs)
+	if err != nil {
+		return "", err
+	}
+
+	return look + css.SheetText(frames), nil
+}
+
+// runsOf are the rules of sheet in their order, those of one @media that follow each
+// other in one run. The condition a rule was given in Go stays the rule's own.
+func runsOf(sheet *rules.Sheet) []rules.Run {
+	var runs []rules.Run
+	for _, r := range sheet.Rules {
+		around := r.Media
+		if r.Condition() != nil {
+			around = around[:len(around)-1]
+		}
+
+		var media *conditions.List
+		if len(around) > 0 {
+			media = sheet.Media[around[0]]
+		}
+
+		last := len(runs) - 1
+		if last < 0 || runs[last].Media != media {
+			runs = append(runs, rules.Run{Media: media})
+			last++
+		}
+		runs[last].Rules = append(runs[last].Rules, r.Rule)
+	}
+
+	return runs
+}
+
+// lookText is runs of rules as CSS, in their order.
+func lookText(runs []rules.Run) (string, error) {
+	var written strings.Builder
+	for _, run := range runs {
+		text, err := css.RulesText(run.Media, run.Rules)
+		if err != nil {
+			return "", err
+		}
+		written.WriteString(text)
+	}
+
+	return written.String(), nil
 }
 
 // listBoxClass is the user agent's pseudo-class of a select shown as a
@@ -493,8 +609,8 @@ func bare(n *dom.Node) bool {
 // radio's ring in it.
 func accentLook(d *ui.Document, n *dom.Node) string {
 	st := dom.Data(n).Style
-	typ, _ := n.Attr("type")
-	if st == nil || st.AccentAuto || !st.Appearance.Native() || n.Tag() != dom.Input || !d.Checked(n) {
+	typ := typeOf(n)
+	if st == nil || st.AccentAuto || !st.Appearance.Native() || writtenAs(n) != dom.Input || !d.Checked(n) {
 		return ""
 	}
 	a := computed.AccentShade(st.AccentColor, n.State().Shade(dom.Hover, dom.Active),
@@ -533,9 +649,8 @@ func barLook(d *ui.Document, n *dom.Node) string {
 	if st == nil || bare(n) {
 		return ""
 	}
-	typ, _ := n.Attr("type")
-	isRange := n.Tag() == dom.Input && strings.EqualFold(typ, "range")
-	if !isRange && n.Tag() != dom.Progress {
+	isRange := dom.DrawnAsRange(n, st)
+	if !isRange && !dom.DrawnAsProgress(n, st) {
 		return ""
 	}
 	r := n.Box()
@@ -679,7 +794,7 @@ func attrFloat(n *dom.Node, name string, def float64) float64 {
 // placeholderColor is the ::placeholder colour of a select showing its
 // placeholder, which Chrome doesn't give a select.
 func placeholderColor(d *ui.Document, n *dom.Node) (string, bool) {
-	if n.Tag() != dom.Select || d.Selected(n) >= 0 {
+	if writtenAs(n) != dom.Select || d.Selected(n) >= 0 {
 		return "", false
 	}
 	if _, ok := n.Attr("placeholder"); !ok {
@@ -697,15 +812,16 @@ func placeholderColor(d *ui.Document, n *dom.Node) (string, bool) {
 	return fmt.Sprintf("rgba(%d, %d, %d, %.3g)", int(s[0]*255+0.5), int(s[1]*255+0.5), int(s[2]*255+0.5), c.A), true
 }
 
-// pseudo are the pseudo-classes Chrome can't be put in by a page, which
+// pseudo are the pseudo-classes Chrome can't be put in by a page, or, for
+// disabled, gives its own controls alone and not an element ui.Press makes one, which
 // export writes as data-ember-<name> attributes and selectors also match.
 var pseudo = []struct { //nolint:gochecknoglobals // a read-only table
 	name  string
 	state dom.State
 }{{"hover", dom.Hover}, {"active", dom.Active}, {"focus-visible", dom.FocusVisible}, {"focus-within", dom.FocusWithin},
-	{"focus", dom.Focus}, {"target", dom.Target}}
+	{"focus", dom.Focus}, {"target", dom.Target}, {"disabled", dom.Disabled}}
 
-var pseudoClasses = regexp.MustCompile(`:(hover|active|focus-visible|focus-within|focus|target)\b`)
+var pseudoClasses = regexp.MustCompile(`:(hover|active|focus-visible|focus-within|focus|target|disabled)\b`)
 
 // states makes css's :hover, :active, :focus, :focus-visible,
 // :focus-within and :target also match the elements export marks as in
@@ -902,10 +1018,52 @@ func styledBars(n *ui.Node) bool {
 // (data-ember-bars), which Chrome draws from those sheets alone, as paint does.
 const ownBars = ":not([data-ember-bars])"
 
-// registered is a script registering the custom properties d's
-// RegisterProperty registered, as CSS.registerProperty.
+// variables are the variables of Go the sheets and the elements of d name, one for
+// each name, as the properties a page registers.
+func variables(d *ui.Document) []css.PropertyDefinition {
+	var defs []css.PropertyDefinition
+	known := map[string]bool{}
+	learn := func(named []*rules.Variable) {
+		for _, v := range named {
+			if !known[v.Name()] {
+				known[v.Name()] = true
+				defs = append(defs, css.VariableDefinition(v))
+			}
+		}
+	}
+	for _, s := range slices.Concat(d.DefaultSheets(), d.Sheets()) {
+		learn(s.Variables())
+	}
+	for n := range withDescendants(d.HTML()) {
+		before, after := rules.Styled(n)
+		for _, declaration := range slices.Concat(before, after) {
+			learn(declaration.Variables())
+		}
+	}
+
+	return defs
+}
+
+// withDescendants is n, then every node under it in the order of the page.
+func withDescendants(n *dom.Node) iter.Seq[*dom.Node] {
+	return func(yield func(*dom.Node) bool) {
+		if !yield(n) {
+			return
+		}
+		for _, child := range n.Children() {
+			for under := range withDescendants(child) {
+				if !yield(under) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// registered is a script registering the variables of Go d knows and the custom
+// properties its RegisterProperty registered, as CSS.registerProperty.
 func registered(d *ui.Document) string {
-	defs := d.RegisteredProperties()
+	defs := append(variables(d), css.RegisteredProperties(d)...)
 	if len(defs) == 0 {
 		return ""
 	}

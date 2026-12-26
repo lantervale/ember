@@ -3,7 +3,7 @@
 ![Type /invite name to add a player, the command in monospace](code.png "ember · code")
 
 ```go
-ui.P(ui.Text("Type "), ui.Code(ui.Text("/invite name")), ui.Text(" to add a player."))
+html.P(ui.Text("Type "), html.Code(ui.Text("/invite name")), ui.Text(" to add a player."))
 ```
 
 | Attribute | |

@@ -6,20 +6,23 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/dom"
 )
 
 func TestAContainerQueryIsAnsweredInTheLayoutThatSizesItsContainer(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := usual.Document(css.CSS(`
 body { margin: 0; }
 .side { container: side / inline-size; width: 50%; }
 .card { height: 10px; }
 @container side (width > 300px) { .card { height: 20px; width: 50cqw; } }
 `))
-	card := ui.Div(ui.Class("card"))
-	d.Body().Append(ui.Div(ui.Class("side"), card))
+	card := html.Div(ui.Class("card"))
+	d.Body().Append(html.Div(ui.Class("side"), card))
 	d.Layout(geom.V2(800, 600))
 	assert.Equal(t, geom.Rect{W: 200, H: 20}, card.Box(), "400 wide: the first layout shows it")
 	d.Layout(geom.V2(500, 600))
@@ -27,21 +30,21 @@ body { margin: 0; }
 	d.Layout(geom.V2(700, 600))
 	assert.Equal(t, geom.Rect{W: 175, H: 20}, card.Box())
 	assert.Empty(t, d.Warnings())
-	matched := d.MatchedRules(card)
+	matched := css.MatchedRules(d, card)
 	require.NotEmpty(t, matched)
 	assert.Equal(t, []string{"side (width > 300px)"}, matched[0].Containers, "a tool sees where a rule stands")
 }
 
 func TestNestedContainersAreAnsweredOutsideIn(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := usual.Document(css.CSS(`
 body { margin: 0; }
 .c { container-type: inline-size; width: 50%; }
 @container (width > 300px) { .c { width: 90%; } }
 @container (width > 250px) { .leaf { height: 7px; } }
 `))
-	leaf := ui.Div(ui.Class("leaf"))
-	inner := ui.Div(ui.Class("c"), leaf)
-	outer := ui.Div(ui.Class("c"), inner)
+	leaf := html.Div(ui.Class("leaf"))
+	inner := html.Div(ui.Class("c"), leaf)
+	outer := html.Div(ui.Class("c"), inner)
 	d.Body().Append(outer)
 	d.Layout(geom.V2(800, 600))
 	assert.InDelta(t, 400, outer.Box().W, 0.01)
@@ -50,7 +53,7 @@ body { margin: 0; }
 }
 
 func TestASizeContainersSizeIsNotItsContents(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := usual.Document(css.CSS(`
 body { margin: 0; font-size: 16px; line-height: 20px; }
 .ib { display: inline-block; container-type: inline-size; padding: 5px; }
 .size { container-type: size; width: 200px; }
@@ -60,12 +63,12 @@ body { margin: 0; font-size: 16px; line-height: 20px; }
 .fl { float: left; width: 20px; height: 50px; }
 p { margin: 20px 0; }
 `))
-	ib := ui.Div(ui.Class("ib"), ui.Text("hello world"))
-	size := ui.Div(ui.Class("size"), ui.Text("abc"))
-	abs := ui.Div(ui.Class("abs"), ui.Text("one two"))
-	mn := ui.Div(ui.Class("mn"), ui.Text("min"))
-	flow := ui.Div(ui.Class("flow"), ui.Div(ui.Class("fl")), ui.P(ui.Text("x")))
-	d.Body().Append(ui.Div(ib), size, abs, ui.Div(mn), flow)
+	ib := html.Div(ui.Class("ib"), ui.Text("hello world"))
+	size := html.Div(ui.Class("size"), ui.Text("abc"))
+	abs := html.Div(ui.Class("abs"), ui.Text("one two"))
+	mn := html.Div(ui.Class("mn"), ui.Text("min"))
+	flow := html.Div(ui.Class("flow"), html.Div(ui.Class("fl")), html.P(ui.Text("x")))
+	d.Body().Append(html.Div(ib), size, abs, html.Div(mn), flow)
 	d.Layout(geom.V2(800, 600))
 	assert.InDelta(t, 10, ib.Box().W, 0.01, "an inline-size container shrinks to fit nothing")
 	assert.InDelta(t, 50, ib.Box().H, 0.01, "its lines wrap at every word")
@@ -76,12 +79,12 @@ p { margin: 20px 0; }
 }
 
 func TestARequeryLaysOutOnlyWhenAnAnswerMoves(t *testing.T) {
-	d := ui.NewDocument(ui.CSS(`
+	d := usual.Document(css.CSS(`
 .c { container-type: inline-size; }
 @container (width > 300px) { p { color: #f00; } }
 `))
-	p := ui.P(ui.Text("x"))
-	d.Body().Append(ui.Div(ui.Class("c"), p))
+	p := html.P(ui.Text("x"))
+	d.Body().Append(html.Div(ui.Class("c"), p))
 	d.Layout(geom.V2(800, 600))
 	require.NotNil(t, dom.Data(p).Style)
 	red := dom.Data(p).Style.Color

@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/dom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestEachLayoutPointsEveryNodeAtItsBox(t *testing.T) {
@@ -46,7 +46,7 @@ func TestACellChangeInABigTablePlacesItsPathAlone(t *testing.T) {
 		rows = append(rows, r)
 		body.Append(r)
 	}
-	d := NewDocument()
+	d := usualDocument()
 	d.Body().Append(Table(body))
 	d.Layout(geom.V2(400, 300))
 	rows[3].Children()[1].SetText("7 KB")

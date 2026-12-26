@@ -5,10 +5,13 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 const sheet = `
@@ -19,7 +22,7 @@ body { background-color: var(--window-color); padding: 16px; display: grid;
 `
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(kit.Label(""), kit.Label("unchecked", ui.Class("kit-caps")), kit.Label("checked",
 		ui.Class("kit-caps")))
 	for _, s := range []struct {
@@ -53,7 +56,7 @@ func main() {
 			}
 		}
 	}
-	d.Body().Append(ui.Div(ui.Class("beside"), kit.Label("beside a button", ui.Class("kit-form-label")),
+	d.Body().Append(html.Div(ui.Class("beside"), kit.Label("beside a button", ui.Class("kit-form-label")),
 		kit.Check("Shadows"), kit.Button("Reset")))
 	pages.Run(d, 360, 240)
 }

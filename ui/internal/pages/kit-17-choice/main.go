@@ -5,10 +5,13 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 const sheet = `
@@ -26,9 +29,9 @@ func labels(names ...string) []*ui.Node {
 }
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	row := func(name string, n *ui.Node) {
-		d.Body().Append(kit.Label(name, ui.Class("kit-form-label")), ui.Div(n))
+		d.Body().Append(kit.Label(name, ui.Class("kit-form-label")), html.Div(n))
 	}
 	row("selected", kit.Choice(1, labels("Tiles", "Objects", "Lights")))
 	row("none", kit.Choice(-1, labels("Small", "Medium", "Large")))
@@ -41,7 +44,7 @@ func main() {
 	pages.Pin(d, focused.Children()[0], dom.Focus|dom.FocusVisible)
 	var swatches []*ui.Node
 	for _, c := range []string{"#c0543c", "#d9a441", "#5f9d58", "#4a7bb7", "#8a5fb0"} {
-		swatches = append(swatches, ui.Span(ui.Class("swatch"), ui.Style("background-color: "+c)))
+		swatches = append(swatches, html.Span(ui.Class("swatch"), css.Style("background-color: "+c)))
 	}
 	row("swatches", kit.Choice(2, swatches))
 	row("disabled item", kit.Choice(0, []*ui.Node{kit.Label("Open"), kit.ChoiceItem(kit.Label("Locked"), ui.Disabled())}))

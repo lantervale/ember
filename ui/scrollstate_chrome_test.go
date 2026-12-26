@@ -9,9 +9,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // scrollStateSheet has a sticky header and two scrollers answer
@@ -47,12 +50,12 @@ func TestScrollStateQueriesAnswerAsChromes(t *testing.T) {
 	probes := func() []ui.Arg {
 		var out []ui.Arg
 		for _, c := range []string{"a", "b", "c", "d", "e", "f", "g", "h", "k", "l", "m"} {
-			out = append(out, ui.I(ui.Class(c)))
+			out = append(out, html.I(ui.Class(c)))
 		}
 		return out
 	}
 	scrolls := []geom.Vec2{{}, {Y: 40}, {X: 30}, {X: 30, Y: 400}, {}, {X: -30}, {}}
-	d := ui.NewDocument(ui.CSS(scrollStateSheet))
+	d := usual.Document(css.CSS(scrollStateSheet))
 	var scrollers []*ui.Node
 	for i := range scrolls {
 		args := []ui.Arg{ui.Class("scroller", "self")}
@@ -62,15 +65,15 @@ func TestScrollStateQueriesAnswerAsChromes(t *testing.T) {
 		if i >= 5 {
 			args = append(args, ui.Class("rtl"))
 		}
-		s := ui.Div(append(args,
-			ui.Div(append([]ui.Arg{ui.Class("head")}, probes()...)...),
-			ui.Div(append([]ui.Arg{ui.Class("side")}, probes()...)...),
-			ui.Div(probes()...),
-			ui.Div(ui.Class("wide")), ui.Div(ui.Class("tall")))...)
+		s := html.Div(append(args,
+			html.Div(append([]ui.Arg{ui.Class("head")}, probes()...)...),
+			html.Div(append([]ui.Arg{ui.Class("side")}, probes()...)...),
+			html.Div(probes()...),
+			html.Div(ui.Class("wide")), html.Div(ui.Class("tall")))...)
 		scrollers = append(scrollers, s)
 	}
 	d.Body().Append(scrollers...)
-	srv, _ := chrome.Serve(t, d, nil, 0)
+	srv, _ := uichrome.Serve(t, d, nil, 0)
 	script := "(async () => { await document.fonts.ready; const offs = ["
 	for _, at := range scrolls {
 		script += fmt.Sprintf("[%g, %g],", at.X, at.Y)
@@ -110,7 +113,7 @@ return {widths: [...document.querySelectorAll("i")].map(e => e.getBoundingClient
 		Widths    []float32    `json:"widths"`
 		Scrollers [][6]float32 `json:"scrollers"`
 	}
-	chrome.Open(t, srv.URL, geom.V2(600, 800), 1).Eval(script, &answer)
+	uichrome.Open(t, srv.URL, geom.V2(600, 800), 1).Eval(script, &answer)
 	want := answer.Widths
 	require.Len(t, got, len(want))
 	for i := range want {

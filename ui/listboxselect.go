@@ -5,10 +5,10 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/ui/control"
-	"github.com/lantervale/ember/ui/internal/dom"
 	"github.com/lantervale/ember/ui/paint"
 )
 
@@ -31,7 +31,7 @@ func (d *Document) listBox(n *Node) *control.Select {
 // group's label or none.
 func optionUnder(lb *Node, chain []*Node) int {
 	for _, n := range chain {
-		if n.Tag() != dom.Option {
+		if n.Behaviour() != dom.Offered {
 			continue
 		}
 		for i, o := range dom.Options(lb) {

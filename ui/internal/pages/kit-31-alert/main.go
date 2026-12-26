@@ -5,24 +5,27 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 const sheet = `body { background-color: var(--window-color); padding: 16px; color: var(--light-text); }
 .dim { position: fixed; inset: 0; background-color: rgba(0, 0, 0, 0.4); }`
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	alert := kit.Alert("Save the tileset?", "Your changes to walls.tsj will be lost if you close it without saving.",
 		kit.Button("Don't save", ui.Class("kit-destructive")),
 		kit.Button("Cancel"),
 		kit.Button("Save", ui.Class("kit-primary")),
 	)
 	d.Body().Append(
-		ui.P(ui.Text("walls.tsj — 48 tiles, 3 edited")),
-		ui.Div(ui.Class("dim")),
+		html.P(ui.Text("walls.tsj — 48 tiles, 3 edited")),
+		html.Div(ui.Class("dim")),
 		alert,
 	)
 	d.Show(alert)

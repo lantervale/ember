@@ -7,8 +7,8 @@ import (
 
 	"golang.org/x/image/font/sfnt"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/shape"
-	"github.com/lantervale/ember/ui/internal/computed"
 )
 
 // systemFallback is a Set's drawing of the characters no face of a font

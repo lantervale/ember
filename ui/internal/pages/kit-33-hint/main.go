@@ -6,9 +6,12 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 const sheet = `
@@ -19,9 +22,9 @@ body { background-color: var(--window-color); padding: 16px; display: grid; grid
 `
 
 func main() {
-	d := ui.NewDocument(kit.Theme(), ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	for _, device := range []string{"keyboard", "mouse", "gamepad", "touch"} {
-		d.Body().Append(ui.Div(ui.Class("kit-row"), ui.Attr("data-input-device", device),
+		d.Body().Append(html.Div(ui.Class("kit-row"), ui.Attr("data-input-device", device),
 			kit.Label(device, ui.Class("kit-form-label")),
 			kit.Hint(
 				kit.KeyboardHint("Arrows to look · Enter to choose"),

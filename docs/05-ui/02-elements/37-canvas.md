@@ -3,7 +3,7 @@
 ![A canvas of three rooms on a dark map, an orange marker where the pointer is](canvas.png "ember · canvas")
 
 ```go
-minimap = ui.Canvas(func(c *twod.Canvas) {
+minimap = html.Canvas(func(c *twod.Canvas) {
 	c.Rect(geom.Rect{W: c.Size().X, H: c.Size().Y}, dark)
 	if at, ok := doc.PointerOn(minimap); ok {
 		c.Circle(at, 5, orange)
@@ -30,7 +30,7 @@ A minimap: a camera draws the world into a render texture, and the canvas shows 
 ```go
 tex := twod.NewRenderTexture(256, 256)
 cam := twod.NewCamera(twod.Into(tex), twod.Follow(hero), twod.Zoom(0.25))
-minimap := ui.Canvas(func(c *twod.Canvas) {
+minimap := html.Canvas(func(c *twod.Canvas) {
 	c.Image(geom.Rect{W: c.Size().X, H: c.Size().Y}, tex, geom.Rect{W: 1, H: 1}, color.White)
 }, ui.Attr("width", "160"), ui.Attr("height", "160"))
 ```

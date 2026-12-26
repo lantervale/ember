@@ -3,7 +3,7 @@
 ![An inventory with its keys below a dashed line](footer.png "ember · footer")
 
 ```go
-ui.Footer(ui.Text("Enter to use, Esc to close"))
+html.Footer(ui.Text("Enter to use, Esc to close"))
 ```
 
 | Default CSS | |

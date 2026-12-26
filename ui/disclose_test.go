@@ -7,6 +7,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -16,7 +18,7 @@ func neutralDisclosure(args ...ui.Arg) *ui.Node {
 	given := append(
 		[]ui.Arg{
 			ui.Disclose(),
-			ui.Style("display: block"),
+			css.Style("display: block"),
 		},
 		args...,
 	)
@@ -29,7 +31,7 @@ func neutralDiscloser(args ...ui.Arg) *ui.Node {
 	given := append(
 		[]ui.Arg{
 			ui.Discloser(),
-			ui.Style("display: block"),
+			css.Style("display: block"),
 		},
 		args...,
 	)
@@ -41,7 +43,7 @@ func neutralDiscloser(args ...ui.Arg) *ui.Node {
 // neutral elements given what they do: what one pair does, the other does.
 func onEachDisclosure(t *testing.T, check func(t *testing.T, fold, title liner)) {
 	t.Helper()
-	t.Run("details", func(t *testing.T) { check(t, ui.Details, ui.Summary) })
+	t.Run("details", func(t *testing.T) { check(t, html.Details, html.Summary) })
 	t.Run("neutral", func(t *testing.T) { check(t, neutralDisclosure, neutralDiscloser) })
 }
 
@@ -49,7 +51,7 @@ func TestAPressOnItsDiscloserOpensAndClosesADisclosure(t *testing.T) {
 	onEachDisclosure(t, func(t *testing.T, fold, title liner) {
 		toggled := 0
 		head := title(ui.Text("The old well"))
-		inside := ui.P(ui.Text("Bring three buckets."))
+		inside := html.P(ui.Text("Bring three buckets."))
 		n := fold(head, inside, ui.OnToggle(func() { toggled++ }))
 		l := liveDoc(t, n)
 		assert.False(t, l.doc.Open(n))
@@ -76,7 +78,7 @@ func TestAClosedDisclosureHidesEverythingButItsFirstDiscloser(t *testing.T) {
 	onEachDisclosure(t, func(t *testing.T, fold, title liner) {
 		first := title(ui.Text("First"))
 		second := title(ui.Text("Second"))
-		shown := ui.Div(ui.Style("display: block !important"), ui.Text("inside"))
+		shown := html.Div(css.Style("display: block !important"), ui.Text("inside"))
 		n := fold(first, ui.Text("bare text"), second, shown)
 		l := liveDoc(t, n)
 		assert.InDelta(t, first.Box().H, n.Box().H, 0.01, "its bare text takes no room")
@@ -94,9 +96,9 @@ func TestTheBareTextOfADisclosureShowsOnlyWhileItIsOpen(t *testing.T) {
 	onEachDisclosure(t, func(t *testing.T, fold, title liner) {
 		for _, display := range []string{"block", "inline", "flex", "contents"} {
 			head := title(ui.Text("The old well"))
-			n := fold(ui.Style("display: "+display), head, ui.Text("Bring three buckets."))
+			n := fold(css.Style("display: "+display), head, ui.Text("Bring three buckets."))
 			bare := n.Children()[1]
-			l := liveDoc(t, ui.Div(n))
+			l := liveDoc(t, html.Div(n))
 			shown := func() bool {
 				return len(l.doc.TextRects(bare, 0, 5)) > 0
 			}
@@ -115,7 +117,7 @@ func TestADisclosuresOpenAttributeAndStateFollowIt(t *testing.T) {
 	const sheet = ":open { color: rgb(255, 0, 0) }"
 	onEachDisclosure(t, func(t *testing.T, fold, title liner) {
 		n := fold(ui.Open(), title(ui.Text("The old well")))
-		l := liveDocWith(t, []ui.DocumentOption{ui.CSS(sheet)}, n)
+		l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, n)
 		assert.True(t, l.doc.Open(n), "started open")
 		assert.Equal(t, paintedRed, l.colorOf(t, n))
 
@@ -129,7 +131,7 @@ func TestADisclosuresOpenAttributeAndStateFollowIt(t *testing.T) {
 
 func TestAutomationPressesADiscloserNamedByItsText(t *testing.T) {
 	onEachDisclosure(t, func(t *testing.T, fold, title liner) {
-		n := fold(title(ui.Text("Old well")), ui.P(ui.Text("inside")))
+		n := fold(title(ui.Text("Old well")), html.P(ui.Text("inside")))
 		l := liveDoc(t, n)
 		require.Equal(t, []string{"Old well"}, l.roles(automation.RoleButton))
 
@@ -157,14 +159,14 @@ func TestADiscloserOpensOnlyWhatItIsAChildOf(t *testing.T) {
 }
 
 func TestDiscloseReadsBackAndGivesNoLook(t *testing.T) {
-	assert.Equal(t, ui.Details().Behaviour(), neutralDisclosure().Behaviour())
-	assert.Equal(t, ui.Summary().Behaviour(), neutralDiscloser().Behaviour())
+	assert.Equal(t, html.Details().Behaviour(), neutralDisclosure().Behaviour())
+	assert.Equal(t, html.Summary().Behaviour(), neutralDiscloser().Behaviour())
 	assert.Equal(t, "disclosure", neutralDisclosure().Behaviour().String())
 	assert.Equal(t, "discloser", neutralDiscloser().Behaviour().String())
 
 	bare := ui.Element("x-bare", ui.Discloser(), ui.Text("Well"))
-	word := ui.Span(ui.Text("Well"))
-	liveDoc(t, ui.Div(bare), ui.Div(word))
+	word := html.Span(ui.Text("Well"))
+	liveDoc(t, html.Div(bare), html.Div(word))
 	assert.InDelta(t, word.Box().W, bare.Box().W, 0.01, "no triangle")
 }
 
@@ -176,8 +178,8 @@ func TestADiscloserWithNothingToOpenOnlyClicks(t *testing.T) {
 		first := title(ui.Text("First"))
 		second := title(ui.Text("Second"))
 		deeper := title(ui.Text("Deeper"))
-		n := fold(ui.Open(), first, second, ui.Div(deeper))
-		l := liveDoc(t, alone, ui.Div(inBlock), ui.Button(inButton), n)
+		n := fold(ui.Open(), first, second, html.Div(deeper))
+		l := liveDoc(t, alone, html.Div(inBlock), html.Button(inButton), n)
 
 		for _, head := range []*ui.Node{alone, inBlock, inButton, second, deeper} {
 			l.clicks = nil
@@ -213,7 +215,7 @@ func TestTheBareTextFollowsSetOpenAndTheOpenAttribute(t *testing.T) {
 			t.Run(way, func(t *testing.T) {
 				n := fold(title(ui.Text("The old well")), ui.Text("Bring three buckets."))
 				bare := n.Children()[1]
-				after := ui.Div(ui.Text("after"))
+				after := html.Div(ui.Text("after"))
 				l := liveDoc(t, n, after)
 				closed := after.Box().Y
 
@@ -275,4 +277,49 @@ func TestADisclosureSaysNothingOfStartingOpenNorOfSetOpen(t *testing.T) {
 		l.frames(2)
 		assert.Zero(t, toggled, "SetOpen")
 	})
+}
+
+func TestASummaryStandsFirstWhereverItIsWritten(t *testing.T) {
+	above := html.Button(ui.Text("Above"))
+	head := html.Summary(ui.Text("The old well"))
+	below := html.Button(ui.Text("Below"))
+	n := html.Details(ui.Text("\n"), html.Div(above), head, html.Div(below))
+	l := liveDoc(t, n)
+	assert.Zero(t, above.Box().H, "closed")
+	top := head.Box().Y
+
+	l.clickAt(head)
+	assert.InDelta(t, top, head.Box().Y, 0.01, "the summary stays")
+	assert.Greater(t, above.Box().Y, head.Box().Y)
+	assert.Greater(t, below.Box().Y, above.Box().Y)
+
+	for _, next := range []*ui.Node{above, below} {
+		l.key(input.KeyTab)
+		assert.True(t, l.doc.Focused(next), "Tab goes on in the order shown")
+	}
+}
+
+func TestASummaryFollowsTheChangesRoundIt(t *testing.T) {
+	first := html.Summary(ui.Text("First"))
+	text := html.P(ui.Text("Bring three buckets."))
+	n := html.Details(ui.Open(), text, first)
+	l := liveDoc(t, n)
+	assert.Greater(t, text.Box().Y, first.Box().Y)
+
+	second := html.Summary(ui.Text("Second"))
+	n.Append(second)
+	l.frames(2)
+	assert.Greater(t, second.Box().Y, text.Box().Y, "a second one stands where it is written")
+
+	n.Remove(first)
+	l.frames(2)
+	assert.Greater(t, text.Box().Y, second.Box().Y, "now the first")
+}
+
+func TestANeutralDisclosureKeepsTheOrderItIsWrittenIn(t *testing.T) {
+	text := html.Div(ui.Text("Bring three buckets."))
+	head := neutralDiscloser(ui.Text("The old well"))
+	liveDoc(t, neutralDisclosure(ui.Open(), text, head))
+
+	assert.Greater(t, head.Box().Y, text.Box().Y)
 }

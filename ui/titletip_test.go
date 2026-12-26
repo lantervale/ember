@@ -6,7 +6,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -19,10 +21,10 @@ func (l *live) rest(p geom.Vec2, frames int) {
 }
 
 func titledRow() (*ui.Node, *ui.Node, *ui.Node) {
-	link := ui.A(ui.Attr("href", "#"), ui.Attr("title", "https://example.test/a\nsecond line"), ui.Text("a"),
-		ui.Style("display: inline-block; width: 80px; height: 30px"))
-	quiet := ui.Span(ui.Attr("title", ""), ui.Text("q"), ui.Style("display: inline-block; width: 40px; height: 30px"))
-	row := ui.Div(ui.Attr("title", "the row"), ui.Style("height: 30px"), link, quiet)
+	link := html.A(ui.Attr("href", "#"), ui.Attr("title", "https://example.test/a\nsecond line"), ui.Text("a"),
+		css.Style("display: inline-block; width: 80px; height: 30px"))
+	quiet := html.Span(ui.Attr("title", ""), ui.Text("q"), css.Style("display: inline-block; width: 40px; height: 30px"))
+	row := html.Div(ui.Attr("title", "the row"), css.Style("height: 30px"), link, quiet)
 	return row, link, quiet
 }
 
@@ -66,8 +68,8 @@ func TestAnEmptyTitleHidesItsAncestorsAndAPressDismisses(t *testing.T) {
 }
 
 func TestATitleNearTheFootShowsAboveThePointerInsideTheWindow(t *testing.T) {
-	foot := ui.Div(ui.Attr("title", "a rather long title that needs some room to show itself"),
-		ui.Style("position: fixed; right: 0; bottom: 0; width: 40px; height: 20px"))
+	foot := html.Div(ui.Attr("title", "a rather long title that needs some room to show itself"),
+		css.Style("position: fixed; right: 0; bottom: 0; width: 40px; height: 20px"))
 	l := liveDoc(t, foot)
 	at := foot.Box().Center()
 	l.rest(at, 40)

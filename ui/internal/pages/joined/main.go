@@ -12,6 +12,9 @@ import (
 	"strings"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -38,7 +41,7 @@ div { white-space: nowrap; margin-bottom: 6px; }
 `
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{
+	d := usual.Document(css.Stylesheet(fstest.MapFS{
 		"page.css":   {Data: []byte(sheet)},
 		"joined.ttf": {Data: joined},
 		"old.ttf":    {Data: old},
@@ -57,7 +60,7 @@ func main() {
 		{"rtl old", "بَّت بَتِ بن هه ـبـ"},
 		{"rtl spaced", "بتب سلام ab cd بمم. 12"},
 	} {
-		d.Body().Append(ui.Div(ui.Class(strings.Fields(line[0])...), ui.Text(line[1])))
+		d.Body().Append(html.Div(ui.Class(strings.Fields(line[0])...), ui.Text(line[1])))
 	}
 	pages.Run(d, 440, 520)
 }

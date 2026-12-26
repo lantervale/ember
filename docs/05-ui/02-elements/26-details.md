@@ -3,9 +3,9 @@
 ![A quest log: The old well open, its text below, and Lost keys closed](details.png "ember · details")
 
 ```go
-well := ui.Details(ui.Open(),
-	ui.Summary(ui.Text("The old well")),
-	ui.P(ui.Text("Bring three buckets of water to the mill.")),
+well := html.Details(ui.Open(),
+	html.Summary(ui.Text("The old well")),
+	html.P(ui.Text("Bring three buckets of water to the mill.")),
 )
 doc.SetOpen(well, false) // without events
 doc.Open(well)           // false

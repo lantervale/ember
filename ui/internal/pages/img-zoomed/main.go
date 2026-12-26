@@ -16,6 +16,9 @@ import (
 	"strconv"
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -53,10 +56,10 @@ func main() {
 	if z, err := strconv.ParseFloat(os.Getenv("EMBER_UI_ZOOM"), 32); err == nil && z > 0 {
 		zoom = z
 	}
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "checker.png": {Data: checker()}},
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "checker.png": {Data: checker()}},
 		"page.css"), ui.Zoom(float32(zoom)))
 	for _, at := range []string{"a", "b", "c", "d"} {
-		d.Body().Append(ui.Img(ui.Attr("src", "checker.png"), ui.Class(at)), ui.Div(ui.Class("bg", at)))
+		d.Body().Append(html.Img(ui.Attr("src", "checker.png"), ui.Class(at)), html.Div(ui.Class("bg", at)))
 	}
 	pages.Run(d, int(160*zoom), int(104*zoom))
 }

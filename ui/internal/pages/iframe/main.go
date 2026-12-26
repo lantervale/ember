@@ -7,6 +7,9 @@ package main
 import (
 	"testing/fstest"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
@@ -28,18 +31,18 @@ p { margin: 0; }
 `
 
 func framed(text string) *ui.Document {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(inner)}}, "page.css"))
-	d.Body().Append(ui.P(ui.Text(text)), ui.Div(ui.Class("bar"), ui.Class("wide")))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(inner)}}, "page.css"))
+	d.Body().Append(html.P(ui.Text(text)), html.Div(ui.Class("bar"), ui.Class("wide")))
 	return d
 }
 
 func main() {
-	d := ui.NewDocument(ui.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
+	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(
-		ui.P(ui.Text("A page, then "),
-			ui.Iframe(framed("A Document of its own, laid out in the frame's box."), ui.Attr("height", "120")),
-			ui.Iframe(framed("A narrow one."), ui.Class("bare"), ui.Attr("frameborder", "0")),
+		html.P(ui.Text("A page, then "),
+			html.Iframe(framed("A Document of its own, laid out in the frame's box."), ui.Attr("height", "120")),
+			html.Iframe(framed("A narrow one."), ui.Class("bare"), ui.Attr("frameborder", "0")),
 			ui.Text(" its words.")),
-		ui.Div(ui.Class("over")))
+		html.Div(ui.Class("over")))
 	pages.Run(d, 600, 200)
 }

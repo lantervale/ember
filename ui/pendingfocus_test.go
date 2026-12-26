@@ -5,23 +5,25 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestAFocusAskedBeforeAnElementShowsTakesOnceItIsLaidOut(t *testing.T) {
-	ok := ui.Button(ui.Text("OK"))
-	other := ui.Button(ui.Text("Other"))
-	panel := ui.Div(ui.Style("display: none"), ok, other)
+	ok := html.Button(ui.Text("OK"))
+	other := html.Button(ui.Text("Other"))
+	panel := html.Div(css.Style("display: none"), ok, other)
 	l := liveDoc(t, panel)
-	panel.SetStyle("display: block")
+	css.SetStyle(panel, "display: block")
 	l.doc.Focus(ok)
 	assert.False(t, l.doc.Focused(ok), "not laid out yet, it can't take the focus at once")
 	l.frames(2)
 	assert.True(t, l.doc.Focused(ok), "laid out, it has it")
 
-	panel.SetStyle("display: none")
+	css.SetStyle(panel, "display: none")
 	l.frames(2)
-	panel.SetStyle("display: block")
+	css.SetStyle(panel, "display: block")
 	l.doc.Focus(ok)
 	l.doc.Focus(other)
 	l.frames(2)
@@ -29,8 +31,8 @@ func TestAFocusAskedBeforeAnElementShowsTakesOnceItIsLaidOut(t *testing.T) {
 }
 
 func TestAPendingFocusIsDroppedWhenItsElementLeaves(t *testing.T) {
-	ok := ui.Button(ui.Text("OK"))
-	l := liveDoc(t, ui.Div())
+	ok := html.Button(ui.Text("OK"))
+	l := liveDoc(t, html.Div())
 	body := l.doc.Body()
 	body.Append(ok)
 	l.doc.Focus(ok)
