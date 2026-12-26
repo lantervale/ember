@@ -1,0 +1,55 @@
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/ui"
+)
+
+func TestAlignContentPlacesTheTextOfABlock(t *testing.T) {
+	tests := map[string]struct {
+		align string
+		top   float32
+	}{
+		"nothing said":          {"normal", 0},
+		"the start":             {"start", 0},
+		"the middle":            {"center", 40},
+		"the end":               {"end", 80},
+		"stretched":             {"stretch", 0},
+		"space between":         {"space-between", 0},
+		"space around it":       {"space-around", 40},
+		"space evenly each way": {"space-evenly", 40},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			word := html.Span(ui.Text("Gold"))
+			block := html.Div(css.Style("height: 100px; line-height: 20px; align-content: "+tt.align), word)
+			bare := html.Span(ui.Text("Gold"))
+			plain := html.Div(css.Style("height: 100px; line-height: 20px"), bare)
+			d := usual.Document()
+			d.Body().Append(block, plain)
+			d.Layout(geom.V2(200, 300))
+
+			unaligned := bare.Box().Y - plain.Box().Y
+			assert.InDelta(t, tt.top, word.Box().Y-block.Box().Y-unaligned, 0.51)
+		})
+	}
+}
+
+func TestTextTallerThanItsBlockStartsAtItsTop(t *testing.T) {
+	word := html.Span(ui.Text("Gold"))
+	block := html.Div(css.Style("height: 10px; line-height: 40px; align-content: center"), word)
+	bare := html.Span(ui.Text("Gold"))
+	plain := html.Div(css.Style("height: 10px; line-height: 40px"), bare)
+	d := usual.Document()
+	d.Body().Append(block, plain)
+	d.Layout(geom.V2(200, 300))
+
+	assert.InDelta(t, bare.Box().Y-plain.Box().Y, word.Box().Y-block.Box().Y, 0.01)
+}

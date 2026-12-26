@@ -214,7 +214,7 @@ func (n *node) lower(by float32) {
 
 // textTop is where the owner's first line box starts: the top of its content box, or the
 // lines centred in it for a button, input or select, or where a cell's vertical-align
-// puts them, unless its align-content says where.
+// puts them, unless its align-content says where, as any block's may.
 func (t *tree) textTop(n *node, ls []line, top, contentHeight float32) float32 {
 	trim, end := t.trims(n.inline, ls)
 	share := contentShare(n)
@@ -229,10 +229,11 @@ func (t *tree) textTop(n *node, ls []line, top, contentHeight float32) float32 {
 	return top + max(contentHeight-h, 0)*share - trim
 }
 
-// contentShare is the share of the free height a box that centres its content leaves
-// above it: half, or what its align-content says, or a cell's vertical-align.
+// contentShare is the share of its free height a box leaves above its text: what its
+// align-content says, else half for one that centres its content, or what a cell's
+// vertical-align says.
 func contentShare(n *node) float32 {
-	if !centresContent(n) {
+	if !centresContent(n) && fromTheTop(n.st.AlignContent.Position()) {
 		return 0
 	}
 	switch contentAlign(n).Position() {
@@ -245,6 +246,17 @@ func contentShare(n *node) float32 {
 		computed.AlignSpaceAround, computed.AlignSpaceEvenly:
 	}
 	return 0.5
+}
+
+// fromTheTop reports an align-content that leaves a block's text, one item to it, at the
+// top: none, or one that shares out the room between items or stretches them.
+func fromTheTop(a computed.Align) bool {
+	switch a { //nolint:exhaustive // the others place the text
+	case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignSpaceBetween:
+		return true
+	}
+
+	return false
 }
 
 // compressibleControl reports a form control whose percentage size counts as nothing at its
