@@ -10,13 +10,13 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/internal/wgpu"
 	"github.com/lantervale/ember/internal/wm"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
 )
 
@@ -37,7 +37,7 @@ func TestAGradientDrawsWhatItsRampDrawnAsAPictureDraws(t *testing.T) {
 	ramp := twod.NewTexture(pixels, twod.Encoded())
 	w := world.New().AddPlugins(wm.Plugin{}, twod.Plugin{})
 	win := platform.NewWindow(platform.Size(256, 64), platform.Background(color.White))
-	canvas := ui.Canvas(func(c *twod.Canvas) {
+	canvas := html.Canvas(func(c *twod.Canvas) {
 		c.GradientRamp(
 			geom.Rect{W: 256, H: 32},
 			[4]float32{0, 0, 256, 32},
