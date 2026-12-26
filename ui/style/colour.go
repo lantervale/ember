@@ -62,7 +62,7 @@ func Hex(text string) AnyColor {
 
 // ParseColor is the colour text names, for text that comes from data: a hex colour as
 // Hex takes it, a colour name of CSS such as "tomato", "transparent" or "currentcolor",
-// in either case. It reads no function, such as rgb().
+// in either case. It reads no function, such as rgb(), and no space around the colour.
 func ParseColor(text string) (AnyColor, error) {
 	if digits, marked := strings.CutPrefix(text, "#"); marked {
 		return parseHex(digits)

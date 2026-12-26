@@ -19,6 +19,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -527,4 +528,22 @@ func TestAPageHoldsAValueMadeOfAVariable(t *testing.T) {
 	assert.Contains(t, got, "border-top-left-radius: var(--gap);")
 	assert.Contains(t, got, "box-shadow: var(--tone) 0px 0px 0px 3px inset;")
 	assert.Contains(t, got, "grid-template-columns: minmax(var(--gap), max-content) 1fr;")
+}
+
+func TestAPageHoldsAGlowInAVariablesColour(t *testing.T) {
+	d := usual.Document(kit.Theme())
+	lit := kit.Glow(style.Var(kit.AccentColor), 18)
+	twice := style.Into(
+		style.VarInto(kit.AccentColor, func(c style.AnyColor) style.AnyColor { return c }),
+		func(c style.AnyColor) []style.Shadow { return []style.Shadow{{Blur: style.Px(2), Color: c}} },
+	)
+	d.Body().Append(
+		kit.Panel(lit),
+		kit.Panel(ui.Styled(style.BoxShadow(twice))),
+	)
+
+	got := written(t, d)
+
+	assert.Contains(t, got, `style="box-shadow: var(--accent-color) 0px 0px 12px 4px"`)
+	assert.Contains(t, got, `style="box-shadow: var(--accent-color) 0px 0px 2px"`)
 }

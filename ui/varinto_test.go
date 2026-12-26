@@ -120,6 +120,64 @@ func TestAVariableGivesTheColourOfAShadow(t *testing.T) {
 	assert.Equal(t, "#ff0000 0px 0px 0px 3px inset", p.computed(p.inner, "box-shadow"))
 }
 
+func TestAValueIsMadeOfALateOne(t *testing.T) {
+	t.Parallel()
+	tone := style.Custom("tone", style.Hex("#ffce76"))
+	shadow := style.BoxShadow(style.Into(style.Var(tone), ringIn))
+	p := newVariablePage(sheetOf(style.Rule(inner(), shadow)))
+	assert.Equal(t, "#ffce76 0px 0px 0px 3px inset", p.computed(p.inner, "box-shadow"), "of its first value")
+
+	ui.SetStyled(p.outer, style.Set(tone, style.Hex("#ff0000")))
+	p.lay()
+
+	assert.Equal(t, "#ff0000 0px 0px 0px 3px inset", p.computed(p.inner, "box-shadow"))
+	assert.Empty(t, p.doc.Warnings())
+}
+
+func TestAValueIsMadeOfOneMadeOfAVariable(t *testing.T) {
+	t.Parallel()
+	gap := style.Custom("gap", style.Px(12))
+	wider := style.VarInto(gap, plus8)
+	p := newVariablePage(sheetOf(style.Rule(inner(), style.Width(style.Into(wider, plus8)))))
+	assert.InDelta(t, 28, p.inner.Box().W, 0.01, "of its first value")
+
+	ui.SetStyled(p.outer, style.Set(gap, style.Px(40)))
+	p.lay()
+
+	assert.InDelta(t, 56, p.inner.Box().W, 0.01)
+}
+
+func TestAValueMadeOfAnInvalidOneLeavesThePropertyUnset(t *testing.T) {
+	t.Parallel()
+	gap := style.Custom("gap", style.Px(12))
+	itself := func(size style.Size) style.Size { return size }
+	never := style.Into(style.VarInto(gap, plus8), itself)
+
+	p := newVariablePage(sheetOf(
+		style.Rule(outer(), style.LetterSpacing(style.Px(5)), style.Set(gap, style.Auto)),
+		style.Rule(inner(), style.LetterSpacing(never)),
+	))
+
+	assert.Equal(t, "5px", p.computed(p.inner, "letter-spacing"))
+}
+
+// A late value a program settles by itself may give a keyword of the cascade, and
+// names no variable.
+func TestAValueMadeOfALateKeywordIsTheKeyword(t *testing.T) {
+	t.Parallel()
+	settle := func(style.Element) (style.Value[style.Size], bool) {
+		return style.Value[style.Size]{Keyword: style.Inherit}, true
+	}
+	inherited := &style.Late[style.Size]{For: settle}
+
+	p := newVariablePage(sheetOf(
+		style.Rule(outer(), style.LetterSpacing(style.Px(5))),
+		style.Rule(inner(), style.LetterSpacing(style.Into(inherited, plus8))),
+	))
+
+	assert.Equal(t, "5px", p.computed(p.inner, "letter-spacing"))
+}
+
 func TestAVariableGivesTheWidthOfAColumn(t *testing.T) {
 	t.Parallel()
 	label := style.Custom("label-width", style.Px(0))

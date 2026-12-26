@@ -68,19 +68,11 @@ func TestGlowFollowsEmberUIsFalloff(t *testing.T) {
 	assert.Equal(t, "#f0c06099 0px 0px 12px 4px", computed(s, p, "box-shadow"), "full at the edge, gone 18 out")
 }
 
-func TestAHaloMadeOfAVariableFollowsIt(t *testing.T) {
-	halo := func(c style.AnyColor) []style.Shadow {
-		return []style.Shadow{{Blur: style.Px(12), Spread: style.Px(4), Color: c}}
-	}
-	lit := kit.Panel(
-		ui.Styled(style.BoxShadow(style.VarInto(kit.AccentColor, halo))),
-	)
-	glowing := kit.Panel(kit.Glow(style.Hex("#ffce76"), 18))
-	screen := ui.Div(lit, glowing)
+func TestAGlowInAVariablesColourFollowsIt(t *testing.T) {
+	lit := kit.Panel(kit.Glow(style.Var(kit.AccentColor), 18))
+	screen := ui.Div(lit)
 	s := show(t, screen)
-
-	glow := computed(s, glowing, "box-shadow")
-	assert.Equal(t, glow, computed(s, lit, "box-shadow"), "Glow's own falloff, in the accent")
+	assert.Equal(t, "#ffce76 0px 0px 12px 4px", computed(s, lit, "box-shadow"), "the theme's accent")
 
 	ui.SetStyled(screen, style.Set(kit.AccentColor, style.Hex("#8cc7f2")))
 	s.frames(1)

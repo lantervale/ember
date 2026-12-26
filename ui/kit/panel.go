@@ -36,15 +36,30 @@ func Card(args ...ui.Arg) *ui.Node {
 	return ui.Button(append([]ui.Arg{ui.Class("kit-panel", "kit-card")}, args...)...)
 }
 
+// HaloColor is what Glow is given: a colour, or a variable that holds one, such as
+// style.Var(AccentColor).
+type HaloColor interface {
+	style.AnyColor | *style.Late[style.AnyColor]
+}
+
 // Glow is the old ember/ui's Glow(c, size): a halo of colour c, full at the box's
 // edge and fading to nothing size px out. ui fades as (1 - d/size)², which a CSS shadow
 // spread by size/4.5 and blurred by size/1.5 follows within a few percent.
-func Glow(c style.AnyColor, size float32) ui.Arg {
-	halo := style.Shadow{
-		Blur:   points(size / 1.5),
-		Spread: points(size / 4.5),
-		Color:  c,
+func Glow[V HaloColor](c V, size float32) ui.Arg {
+	halo := func(colour style.AnyColor) []style.Shadow {
+		shadow := style.Shadow{
+			Blur:   points(size / 1.5),
+			Spread: points(size / 4.5),
+			Color:  colour,
+		}
+
+		return []style.Shadow{shadow}
 	}
 
-	return ui.Styled(style.BoxShadow(halo))
+	if late, isLate := any(c).(*style.Late[style.AnyColor]); isLate {
+		return ui.Styled(style.BoxShadow(style.Into(late, halo)))
+	}
+	colour, _ := any(c).(style.AnyColor)
+
+	return ui.Styled(style.BoxShadow(halo(colour)))
 }

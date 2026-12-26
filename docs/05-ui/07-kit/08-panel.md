@@ -17,23 +17,15 @@ newGame := kit.Card(kit.Label("New game"))
 | `kit.Title(text)` | none | a title bar, first |
 | `kit.Checked()` | | the toggled look: accent border |
 | `ui.Class("kit-glow")` | | a dark halo |
-| `kit.Glow(c, size)` | | a halo of colour `c`, such as `style.RGBA(240, 192, 96, 0.6)`, fading over `size` points |
+| `kit.Glow(c, size)` | | a halo of colour `c`, `style.RGBA(240, 192, 96, 0.6)`, or a variable that holds one, fading over `size` points |
 | `kit.CollapsiblePanel(title, open)` | | the title bar folds and opens it |
 | `kit.Card(args…)` | | a pressable panel on the window colour, with a glow |
 
-`kit.Glow` takes a colour, not a variable. For a halo that follows one, such as the accent, make the shadow of it:
+A halo in a variable's colour follows it, as `kit.ColorRect` does:
 
 ```go
-halo := func(c style.AnyColor) []style.Shadow {
-	return []style.Shadow{{Blur: style.Px(12), Spread: style.Px(4), Color: c}}
-}
-
-lit := kit.Panel(
-	ui.Styled(style.BoxShadow(style.VarInto(kit.AccentColor, halo))),
-)
+lit := kit.Panel(kit.Glow(style.Var(kit.AccentColor), 18))
 ```
-
-`kit.Glow(c, 18)` has this blur and spread: `size/1.5` and `size/4.5`.
 
 Reading and changing it:
 

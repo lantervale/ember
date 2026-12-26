@@ -54,16 +54,45 @@ func Var[T VariableValue](v *Variable[T]) *Late[T] { return v.read }
 // report. Each call makes a new value, so keep the Declaration that is given to
 // ui.SetStyled every frame.
 func VarInto[T VariableValue, Specified any](v *Variable[T], made func(value T) Specified) *Late[Specified] {
+	return Into(v.read, made)
+}
+
+// Into is VarInto for a function that is given a late value, such as Var(Accent), and
+// not the variable: what takes a colour or a late one makes its value of either.
+func Into[Given VariableValue, Specified any](
+	late *Late[Given],
+	made func(value Given) Specified,
+) *Late[Specified] {
 	settle := func(el Element) (Value[Specified], bool) {
-		read, _ := v.read.For(el)
-		value, valid := madeOf(made, read.Specified)
+		given, valid := late.For(el)
+		if !valid || given.Keyword != NoKeyword {
+			return Value[Specified]{Keyword: given.Keyword}, valid
+		}
+		value, valid := madeOf(made, given.Specified)
 
 		return Value[Specified]{Specified: value}, valid
 	}
 
-	return rules.LateOver([]*rules.Variable{v.of}, settle).WrittenBy(func() Specified {
-		return made(nameOf[T](v.of))
+	into := rules.LateOver(late.Variables(), settle)
+	if len(late.Variables()) == 0 {
+		return into
+	}
+
+	return into.WrittenBy(func() Specified {
+		return made(standIn(late))
 	})
+}
+
+// standIn is the value a language writes as late: what late is made of, or the name of
+// the variable it reads alone.
+func standIn[T VariableValue](late *Late[T]) T {
+	written, ofFunction := late.Written()
+	if !ofFunction {
+		return nameOf[T](late.Variables()[0])
+	}
+	given, _ := written.(T)
+
+	return given
 }
 
 // madeOf is what made gives of value, false where it adds a keyword the variable holds,
