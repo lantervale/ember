@@ -31,30 +31,34 @@ func inlinifiedFixed(out map[string]cascadedValue, c *computed.Computed) {
 	}
 }
 
-// blockifiedWords are the displays the engine blockifies (CSS Display 3: the root,
-// a box out of the flow, a float, a flex or grid item, a legend), each with the
-// display it computes to then and Chrome's word for it.
-//
-//nolint:gochecknoglobals // lookup table
-var blockifiedWords = map[string]struct {
+// blockifiedWord is the display a blockified box computes to and Chrome's word
+// for it.
+type blockifiedWord struct {
 	display computed.Display
 	word    string
-}{
-	kwInline:             {computed.Block, kwBlock},
-	"inline-block":       {computed.Block, kwBlock},
-	"inline-flex":        {computed.FlexDisplay, kwFlex},
-	"inline-grid":        {computed.GridDisplay, computed.ShortGrid},
-	"inline-table":       {computed.Block, kwTable},
-	"-webkit-inline-box": {computed.FlexDisplay, "-webkit-box"},
-	kwRuby:               {computed.Block, "block ruby"},
-	"table-row":          {computed.Block, kwBlock},
-	"table-cell":         {computed.Block, kwBlock},
-	"table-row-group":    {computed.Block, kwBlock},
-	"table-header-group": {computed.Block, kwBlock},
-	"table-footer-group": {computed.Block, kwBlock},
-	"table-column":       {computed.Block, kwBlock},
-	"table-column-group": {computed.Block, kwBlock},
-	"table-caption":      {computed.Block, kwBlock},
+}
+
+// blockifiedWords are the displays the engine blockifies (CSS Display 3: the root,
+// a box out of the flow, a float, a flex or grid item, a legend), by their word.
+//
+//nolint:gochecknoglobals // lookup table
+var blockifiedWords = blockifiedTable()
+
+func blockifiedTable() map[string]blockifiedWord {
+	words := map[string]blockifiedWord{
+		kwInline:          {computed.Block, kwBlock},
+		"inline-block":    {computed.Block, kwBlock},
+		kwInlineFlex:      {computed.FlexDisplay, kwFlex},
+		"inline-grid":     {computed.GridDisplay, computed.ShortGrid},
+		kwInlineTable:     {computed.Block, kwTable},
+		kwWebkitInlineBox: {computed.FlexDisplay, kwWebkitBox},
+		kwRuby:            {computed.Block, "block ruby"},
+	}
+	for part := range tableParts {
+		words[part] = blockifiedWord{computed.Block, kwBlock}
+	}
+
+	return words
 }
 
 // blockifiedFixed writes the display of a box the engine blockified, c its style,

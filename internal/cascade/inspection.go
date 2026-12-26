@@ -235,11 +235,12 @@ func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *InspectedElemen
 	}
 	own, styled := of.pseudoFrom(&in.m, n, t.all, pseudo, nil, base)
 	if !styled {
-		own = parent
+		own = base
 	}
-	if styled && boxed {
+	if boxed {
 		// The box is blockified as an element's would be, which the pipeline does
-		// for it in finish.
+		// for it in finish; one that makes no box is read as if it did, as
+		// getComputedStyle does.
 		box := ctx{c: own, parent: parent, env: &t.env, node: n, self: true}
 		box.display(false)
 	}
