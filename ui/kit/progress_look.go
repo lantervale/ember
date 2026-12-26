@@ -7,12 +7,16 @@ import (
 
 func progressLook() []rule {
 	return []rule{
+		typed(selector.Any().Where(selector.Tag(barName)),
+			style.Appearance(style.AppearanceAuto),
+			style.BoxSizing(style.BorderBox),
+		),
 		typed(selector.Class("kit-progress"),
 			style.Position(style.PositionRelative),
 			style.Width(style.Px(200)),
 			style.Height(style.Px(20)),
 		),
-		typed(selector.Tag("progress").Class("kit-progress-bar"),
+		typed(selector.Class("kit-progress-bar"),
 			style.Display(style.DisplayBlock),
 			style.Width(style.Percent(100)),
 			style.Height(style.Percent(100)),

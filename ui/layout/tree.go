@@ -536,7 +536,7 @@ func (t *tree) build(e *dom.Node, parent *node) *node {
 		return n
 	}
 	n := t.element(e, parent)
-	if isRange(e) {
+	if n.ranged() {
 		n.natural = rangeNatural(n.box.Style)
 	}
 	if k := controlPartOf(e); k != noPart {

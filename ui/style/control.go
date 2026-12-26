@@ -10,7 +10,9 @@ type AppearanceKind = computed.Appearance
 const (
 	// AppearanceNone leaves a control to its rules alone.
 	AppearanceNone = computed.AppearanceNone
-	// AppearanceAuto is the look the engine gives it.
+	// AppearanceAuto is the look the engine gives it: a control's, and that
+	// of a range or a progress on an element of another tag given ui.Range
+	// or ui.ShowProgress.
 	AppearanceAuto           = computed.AppearanceAuto
 	AppearanceButton         = computed.AppearanceButton
 	AppearanceCheckbox       = computed.AppearanceCheckbox

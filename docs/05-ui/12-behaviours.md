@@ -107,7 +107,8 @@ It holds a number. A press or a drag puts the number where the pointer is along 
 
 `doc.Value(n)` reads the number and `doc.SetValue(n, v)` sets it, without events.
 
-- What shows the number is yours: ui draws neither track nor thumb, and the parts (`::-webkit-slider-thumb`…) are the `input`'s. Set your own fill in `OnInput`, and after a `SetValue`.
+- What shows the number is yours, unless you ask for ui's own slider with `appearance: auto` (`style.Appearance(style.AppearanceAuto)`): it draws the track in `background-color`, the fill and the thumb in `accent-color`, and the element takes a slider's size, 129 by 16 points, where your sheet gives none.
+- Without it, set your own fill in `OnInput`, and after a `SetValue`. The parts (`::-webkit-slider-thumb`…) are the `input`'s.
 - It runs as its text does: from the right in a `direction: rtl` element, down one whose `writing-mode` is vertical.
 - Automation names it by its label or its `aria-label`, not by the text in it.
 
@@ -331,7 +332,7 @@ It says how far something is. Automation records it as a bar, its value from 0 t
 | `ui.Value(v)` | how far, from 0 to `max`; without it nothing is known but that it goes on, and `:indeterminate` matches |
 | `max` | the end (1) |
 
-What shows it is yours: ui draws neither track nor fill. Your sheet can size a fill from the attributes alone, and follows them as they change:
+`appearance: auto` (`style.Appearance(style.AppearanceAuto)`) has ui draw its own bar in the element's box, the track in `background-color` and the fill in `accent-color`. Without it, what shows it is yours. Your sheet can size a fill from the attributes alone, and follows them as they change:
 
 ```css
 load-bar {
