@@ -196,7 +196,7 @@ func fileDialogDetailsLook() []rule {
 // fileDialogGlyphsLook draws the pictures of a file and of the two views, and the fields.
 func fileDialogGlyphsLook() []rule {
 	glyph := selector.Class("kit-file-glyph")
-	line := glyph.Child(selector.Tag("span"))
+	line := glyph.Child(selector.Tag(textName))
 	viewGlyph := selector.Class("kit-view-glyph")
 
 	return []rule{
@@ -234,7 +234,7 @@ func fileDialogGlyphsLook() []rule {
 			style.GridTemplateColumns(style.Repeat(2, style.Fr(1))),
 			style.GridTemplateRows(style.Repeat(2, style.Fr(1))),
 		),
-		typed(viewGlyph.Child(selector.Tag("span")),
+		typed(viewGlyph.Child(selector.Tag(textName)),
 			style.BackgroundColor(style.CurrentColor),
 			style.BorderRadius(style.Px(1)),
 		),

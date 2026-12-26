@@ -1,7 +1,6 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -22,7 +21,7 @@ func NinePatch(src string, left, top, right, bottom float32, args ...ui.Arg) *ui
 		style.SlicePixels(float64(left)),
 	)
 
-	patch := html.Div(
+	patch := newBox(
 		ui.Class("kit-nine-patch"),
 		ui.Styled(
 			style.BorderStyle(style.BorderSolid),

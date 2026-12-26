@@ -12,7 +12,7 @@ import (
 func Switch(text string, args ...ui.Arg) *ui.Node {
 	track := html.Input(append([]ui.Arg{ui.Type("checkbox"), ui.Attr("switch", ""), ui.Class("kit-switch-track")},
 		args...)...)
-	label := html.Label(ui.Class("kit-switch"), track, html.Span(ui.Class("kit-switch-text"), ui.Text(text)))
+	label := html.Label(ui.Class("kit-switch"), track, newText(ui.Class("kit-switch-text"), ui.Text(text)))
 	if _, off := track.Attr("disabled"); off {
 		label.AddClass("kit-disabled")
 	}

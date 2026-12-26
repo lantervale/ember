@@ -32,6 +32,13 @@ func labelLook() []rule {
 			style.TextAlign(style.TextAlignRight),
 		),
 
+		typed(selector.Class("kit-bold"),
+			style.FontWeight(style.WeightBold),
+		),
+		typed(selector.Class("kit-italic"),
+			style.FontStyle(style.FontStyleItalic),
+		),
+
 		typed(selector.Class("kit-caps"),
 			style.FontSize(style.Px(11)),
 			style.Color(style.Var(MutedColor)),

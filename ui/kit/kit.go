@@ -37,6 +37,7 @@ type componentLook struct {
 // rules of one weight, the later wins.
 func looks() []componentLook {
 	return []componentLook{
+		{"00-elements", elementsLook()},
 		{"00-base", baseLook()},
 		{"01-label", labelLook()},
 		{"03-icons", iconLook()},

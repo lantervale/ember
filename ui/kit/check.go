@@ -11,7 +11,7 @@ import (
 // disabled one greys its text too.
 func Check(text string, args ...ui.Arg) *ui.Node {
 	box := html.Input(append([]ui.Arg{ui.Type("checkbox"), ui.Class("kit-check-box")}, args...)...)
-	label := html.Label(ui.Class("kit-check"), box, html.Span(ui.Class("kit-check-text"), ui.Text(text)))
+	label := html.Label(ui.Class("kit-check"), box, newText(ui.Class("kit-check-text"), ui.Text(text)))
 	if _, off := box.Attr("disabled"); off {
 		label.AddClass("kit-disabled")
 	}

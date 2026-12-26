@@ -10,13 +10,13 @@ import (
 // border and rounded corners. Title gives it a title bar. Classes "kit-checked" (the old ember/ui's
 // toggled look) and "kit-glow" (its Glow) change it.
 func Panel(args ...ui.Arg) *ui.Node {
-	return html.Section(append([]ui.Arg{ui.Class("kit-panel")}, args...)...)
+	return newBox(append([]ui.Arg{ui.Class("kit-panel")}, args...)...)
 }
 
 // Title is a panel's title bar, the old ember/ui's Title: a header of class "kit-panel-title". It goes
 // first, before the panel's children.
 func Title(text string) ui.Arg {
-	return html.Header(ui.Class("kit-panel-title"), ui.Text(text))
+	return newBox(ui.Class("kit-panel-title"), ui.Text(text))
 }
 
 // CollapsiblePanel is the old ember/ui's Collapsible titled panel: a details of class "kit-panel"
@@ -34,7 +34,7 @@ func CollapsiblePanel(title string, open bool, args ...ui.Arg) *ui.Node {
 // Card is the old ember/ui's Pressable panel of class "kit-card": a button of class "panel card" on
 // the window colour, with a glow, that a click, Enter or Space presses (ui.Clicked).
 func Card(args ...ui.Arg) *ui.Node {
-	return html.Button(append([]ui.Arg{ui.Class("kit-panel", "kit-card")}, args...)...)
+	return newPress(append([]ui.Arg{ui.Class("kit-panel", "kit-card")}, args...)...)
 }
 
 // HaloColor is what Glow is given: a colour, or a variable that holds one, such as

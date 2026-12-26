@@ -13,7 +13,7 @@ import (
 // their column unless SetFieldWidth gives them one width; a field with a
 // width of its own keeps it.
 func Form(rows ...*ui.Node) *ui.Node {
-	f := html.Div(ui.Class("kit-form"))
+	f := newBox(ui.Class("kit-form"))
 	f.Append(rows...)
 	return f
 }
@@ -30,7 +30,7 @@ func Field(label string, field *ui.Node) *ui.Node {
 		control.SetID(automation.Slug(label))
 	}
 	text := html.Label(ui.Class("kit-label", "kit-form-label"), ui.For(control.ID()), ui.Text(label))
-	return html.Div(ui.Class("kit-form-row"), text, field)
+	return newBox(ui.Class("kit-form-row"), text, field)
 }
 
 // controlIn is the first input, select or textarea from n down, else n.

@@ -756,15 +756,16 @@ func placeholderColor(d *ui.Document, n *dom.Node) (string, bool) {
 	return fmt.Sprintf("rgba(%d, %d, %d, %.3g)", int(s[0]*255+0.5), int(s[1]*255+0.5), int(s[2]*255+0.5), c.A), true
 }
 
-// pseudo are the pseudo-classes Chrome can't be put in by a page, which
+// pseudo are the pseudo-classes Chrome can't be put in by a page, or, for
+// disabled, gives its own controls alone and not an element ui.Press makes one, which
 // export writes as data-ember-<name> attributes and selectors also match.
 var pseudo = []struct { //nolint:gochecknoglobals // a read-only table
 	name  string
 	state dom.State
 }{{"hover", dom.Hover}, {"active", dom.Active}, {"focus-visible", dom.FocusVisible}, {"focus-within", dom.FocusWithin},
-	{"focus", dom.Focus}, {"target", dom.Target}}
+	{"focus", dom.Focus}, {"target", dom.Target}, {"disabled", dom.Disabled}}
 
-var pseudoClasses = regexp.MustCompile(`:(hover|active|focus-visible|focus-within|focus|target)\b`)
+var pseudoClasses = regexp.MustCompile(`:(hover|active|focus-visible|focus-within|focus|target|disabled)\b`)
 
 // states makes css's :hover, :active, :focus, :focus-visible,
 // :focus-within and :target also match the elements export marks as in

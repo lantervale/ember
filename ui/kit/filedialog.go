@@ -267,7 +267,7 @@ func (d *FileDialog) build() {
 	TableGrid(d.table).SetAttr("tabindex", "0")
 	d.grid = Thumbnails(ui.Class("kit-file-list"), ui.Attr("hidden", ""))
 	d.note = Label("", ui.Class("kit-file-note"), ui.Attr("hidden", ""))
-	d.info = html.Div(ui.Class("kit-file-info"), ui.Attr("hidden", ""))
+	d.info = newBox(ui.Class("kit-file-info"), ui.Attr("hidden", ""))
 	d.hint = Label("", ui.Class("kit-file-hint"))
 	d.cancel = Button("Cancel", ui.Class("kit-file-cancel"), ui.Attr("data-name", "cancel"))
 	d.ok = Button(openTitle, ui.Class("kit-primary", "kit-file-ok"), ui.Attr("data-name", "ok"))
@@ -285,10 +285,10 @@ func (d *FileDialog) build() {
 	}
 	d.node = Window("", UnifiedToolbar(), ui.Class("kit-file-dialog"),
 		Toolbar(Row(ui.Class("kit-nav-pair"), d.backButton, d.forwardButton), d.path, d.view,
-			html.Div(ui.Class("kit-expand")), d.search),
-		Row(ui.Class("kit-file-main"), d.side, html.Div(ui.Class("kit-divider")),
+			newBox(ui.Class("kit-expand")), d.search),
+		Row(ui.Class("kit-file-main"), d.side, newBox(ui.Class("kit-divider")),
 			Column(ui.Class("kit-file-pane"), d.table, d.grid, d.note, d.info)),
-		Footer(d.typeLabel, d.typePopUp, d.nameLabel, d.name, html.Div(ui.Class("kit-expand")), d.hint, d.cancel, d.ok))
+		Footer(d.typeLabel, d.typePopUp, d.nameLabel, d.name, newBox(ui.Class("kit-expand")), d.hint, d.cancel, d.ok))
 	d.listen()
 }
 
@@ -340,13 +340,13 @@ func (d *FileDialog) listenPath() {
 }
 
 func viewGlyph(kind string) *ui.Node {
-	g := html.Span(ui.Class("kit-view-glyph", "kit-view-glyph-"+kind), ui.Attr("aria-label", kind))
+	g := newText(ui.Class("kit-view-glyph", "kit-view-glyph-"+kind), ui.Attr("aria-label", kind))
 	n := 3
 	if kind == "grid" {
 		n = 4
 	}
 	for range n {
-		g.Append(html.Span())
+		g.Append(newText())
 	}
 	return g
 }
@@ -686,15 +686,15 @@ func glyphed(n, glyph *ui.Node) *ui.Node {
 }
 
 func folderGlyph() *ui.Node {
-	return html.Span(
+	return newText(
 		ui.Class("kit-folder-glyph"),
-		html.Span(ui.Class("kit-folder-tab")),
-		html.Span(ui.Class("kit-folder-body")),
+		newText(ui.Class("kit-folder-tab")),
+		newText(ui.Class("kit-folder-body")),
 	)
 }
 
 func fileGlyph() *ui.Node {
-	return html.Span(ui.Class("kit-file-glyph"), html.Span(), html.Span())
+	return newText(ui.Class("kit-file-glyph"), newText(), newText())
 }
 
 func (d *FileDialog) sideChosen(w *world.World) {
@@ -868,7 +868,7 @@ func (d *FileDialog) row(e *fileEntry) *ui.Node {
 		size, glyph = "—", folderGlyph()
 	}
 	r := html.Tr(
-		html.Td(ui.Class("kit-file-name"), glyph, html.Span(ui.Text(path.Base(e.path)))),
+		html.Td(ui.Class("kit-file-name"), glyph, newText(ui.Text(path.Base(e.path)))),
 		html.Td(ui.Text(d.date(e.mod))),
 		html.Td(ui.Text(size)),
 		html.Td(ui.Text(d.fileKind(*e))),
@@ -982,7 +982,7 @@ func (d *FileDialog) selected(i int) {
 	if d.saving && !e.dir {
 		d.doc.SetValue(d.name, path.Base(e.path))
 	}
-	thumb := html.Div(ui.Class("kit-file-thumb"))
+	thumb := newBox(ui.Class("kit-file-thumb"))
 	switch src := ""; {
 	case e.dir:
 		thumb.Append(folderGlyph())
@@ -991,10 +991,10 @@ func (d *FileDialog) selected(i int) {
 	default:
 		thumb.Append(fileGlyph())
 	}
-	d.info.Append(thumb, html.Div(ui.Class("kit-file-texts"),
-		html.Div(ui.Class("kit-file-title"), ui.Text(path.Base(e.path))),
-		html.Div(ui.Class("kit-file-details"), ui.Text(d.details(e))),
-		html.Div(ui.Class("kit-file-path"), ui.Text(e.path))))
+	d.info.Append(thumb, newBox(ui.Class("kit-file-texts"),
+		newBox(ui.Class("kit-file-title"), ui.Text(path.Base(e.path))),
+		newBox(ui.Class("kit-file-details"), ui.Text(d.details(e))),
+		newBox(ui.Class("kit-file-path"), ui.Text(e.path))))
 }
 
 func (d *FileDialog) details(e *fileEntry) string {

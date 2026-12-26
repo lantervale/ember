@@ -4,6 +4,8 @@
 .kit-label.kit-center { display: block; text-align: center; }
 .kit-label.kit-right { display: block; text-align: right; }
 
+.kit-bold { font-weight: bold; }
+.kit-italic { font-style: italic; }
 .kit-caps { font-size: 11px; color: var(--muted-color); text-transform: uppercase; }
 .kit-form-label { font-size: 13px; color: var(--muted-color); }
 .kit-alert-title { font-size: 16px; font-weight: bold; color: var(--light-text); }

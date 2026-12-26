@@ -1,7 +1,6 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -11,5 +10,5 @@ import (
 // line across the old ember/ui's forms and dialogs, and "kit-vertical" stands it up,
 // one line of text tall, between the items of a row.
 func Separator(args ...ui.Arg) *ui.Node {
-	return html.Hr(append([]ui.Arg{ui.Class("kit-separator")}, args...)...)
+	return newBox(append([]ui.Arg{ui.Class("kit-separator"), ui.Attr("role", "separator")}, args...)...)
 }

@@ -1,7 +1,6 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -13,7 +12,7 @@ import (
 // Enter or South activates it, emitting Submitted. SetDimmed shows a cell that can't be
 // selected.
 func Thumbnails(args ...ui.Arg) *ui.Node {
-	return html.Div(append([]ui.Arg{ui.Class("kit-thumbnails"), ui.Attr("role", "listbox")}, args...)...)
+	return newBox(append([]ui.Arg{ui.Class("kit-thumbnails"), ui.Attr("role", "listbox")}, args...)...)
 }
 
 // Thumbnail is a cell of Thumbnails: the picture src, an image of the Document's
@@ -23,10 +22,10 @@ func Thumbnail(name, src string, args ...ui.Arg) *ui.Node {
 	if src != "" {
 		head = append(head, Image(src, ui.Class("kit-keep-aspect-centered", "kit-thumbnail-picture")))
 	} else {
-		head = append(head, html.Div(ui.Class("kit-thumbnail-picture")))
+		head = append(head, newBox(ui.Class("kit-thumbnail-picture")))
 	}
-	head = append(head, html.Span(ui.Class("kit-thumbnail-name"), ui.Text(name)))
-	return html.Div(append(head, args...)...)
+	head = append(head, newText(ui.Class("kit-thumbnail-name"), ui.Text(name)))
+	return newBox(append(head, args...)...)
 }
 
 // ThumbnailSize sizes Thumbnails' cells, the old ember/ui's ThumbnailSize: w by h points, the

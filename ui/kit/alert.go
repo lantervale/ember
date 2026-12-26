@@ -16,8 +16,8 @@ import (
 // unless ui.Value sets one), Escape an empty one. "kit-destructive" buttons
 // stand on the left, the others on the right.
 func Alert(title, message string, buttons ...*ui.Node) *ui.Node {
-	left := html.Div(ui.Class("kit-alert-buttons-left"))
-	right := html.Div(ui.Class("kit-alert-buttons-right"))
+	left := newBox(ui.Class("kit-alert-buttons-left"))
+	right := newBox(ui.Class("kit-alert-buttons-right"))
 	var first, primary *ui.Node
 	for _, b := range buttons {
 		b.SetAttr("formmethod", "dialog")
@@ -43,10 +43,10 @@ func Alert(title, message string, buttons ...*ui.Node) *ui.Node {
 		primary.SetAttr("autofocus", "")
 	}
 	return html.Dialog(ui.Class("kit-alert"), ui.Attr("aria-label", title),
-		html.Div(ui.Class("kit-alert-icon"), ui.Text("!")),
-		html.H2(ui.Class("kit-alert-title"), ui.Text(title)),
-		html.P(ui.Class("kit-alert-message"), ui.Text(message)),
-		html.Div(ui.Class("kit-alert-buttons"), left, right),
+		newBox(ui.Class("kit-alert-icon"), ui.Text("!")),
+		newBox(ui.Class("kit-alert-title"), ui.Text(title)),
+		newBox(ui.Class("kit-alert-message"), ui.Text(message)),
+		newBox(ui.Class("kit-alert-buttons"), left, right),
 	)
 }
 

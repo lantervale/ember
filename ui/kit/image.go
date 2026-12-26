@@ -22,7 +22,7 @@ func Image(src string, args ...ui.Arg) *ui.Node {
 // "kit-tile-image" repeating src across its box. Give it a size: tiles have
 // none of their own.
 func TileImage(src string, args ...ui.Arg) *ui.Node {
-	tile := html.Div(
+	tile := newBox(
 		ui.Class("kit-tile-image"),
 		ui.Styled(style.BackgroundImage(style.Picture(src))),
 	)

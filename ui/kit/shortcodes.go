@@ -2,7 +2,6 @@ package kit
 
 import (
 	"github.com/lantervale/ember/automation"
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -23,8 +22,8 @@ func ShortcodeField(field *ui.Node) *ui.Node {
 		{"aria-expanded", "false"}, {"aria-controls", id}} {
 		field.SetAttr(a[0], a[1])
 	}
-	list := html.Div(ui.ID(id), ui.Class("kit-suggestions"), ui.Attr("role", "listbox"), ui.Attr("hidden", ""))
-	return html.Span(ui.Class("kit-shortcode-field"), field, list)
+	list := newBox(ui.ID(id), ui.Class("kit-suggestions"), ui.Attr("role", "listbox"), ui.Attr("hidden", ""))
+	return newText(ui.Class("kit-shortcode-field"), field, list)
 }
 
 // SuggestionList is a ShortcodeField's list.

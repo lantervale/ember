@@ -1,7 +1,6 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -9,7 +8,7 @@ import (
 // Scroll is a div of class "kit-scroll" that clips its content and scrolls
 // it, with bars while it overflows. It may shrink below its content in a row or column.
 func Scroll(args ...ui.Arg) *ui.Node {
-	return html.Div(append([]ui.Arg{ui.Class("kit-scroll")}, args...)...)
+	return newBox(append([]ui.Arg{ui.Class("kit-scroll")}, args...)...)
 }
 
 // BarMode is when a scrollbar shows, the old ember/ui's.

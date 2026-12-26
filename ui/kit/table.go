@@ -121,7 +121,7 @@ func Table(columns, rows []*ui.Node, args ...ui.Arg) *ui.Node {
 	if foot != nil {
 		grid.Append(foot)
 	}
-	return html.Div(div...)
+	return newBox(div...)
 }
 
 // align gives each cell of rows its column's kit-right or kit-center, the
