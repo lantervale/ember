@@ -1269,7 +1269,7 @@ What ui can't do stays a warning with the option too: a property or value Chrome
 
 ### Vendor prefixes
 
-One table for each vendor, as `ui/css/vendors.go` has them. `-webkit-`'s lists are Chrome's own: a test asks the Chrome the suite runs which plain property each `-webkit-` name sets (`TestChromeReadsWebkitPropertiesAsTheTable`), and another that it knows no name of the other four.
+One table for each vendor, as `css/vendors.go` has them. `-webkit-`'s lists are Chrome's own: a test asks the Chrome the suite runs which plain property each `-webkit-` name sets (`TestChromeReadsWebkitPropertiesAsTheTable`), and another that it knows no name of the other four.
 
 #### `-webkit-`
 
