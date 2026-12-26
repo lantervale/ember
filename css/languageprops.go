@@ -85,18 +85,18 @@ var languageProps = func() map[string]languageProp {
 		"justify-items":                reads(readSelfAlign).prop(),
 		"justify-self":                 reads(readSelfAlign).prop(),
 		computed.PropOrder:             reads(one(readWhole)).writtenAs(wholeDeclared).prop(),
-		computed.PropColumnCount:       reads(one(readCount)).prop(),
+		computed.PropColumnCount:       reads(one(readCount)).writtenAs(countDeclared).prop(),
 		"column-width":                 lengthLanguage().prop(),
 		"column-height":                lengthLanguage().prop(),
 		"column-wrap":                  keywords(columnWraps).prop(),
 		"column-fill":                  plainly(func(v []Component) bool { return isWord(v[0], "auto") }).prop(),
 		"column-span":                  plainly(func(v []Component) bool { return isWord(v[0], kwAll) }).prop(),
-		computed.PropColumnRuleWidth:   ruleListLanguage(readWidth).prop(),
+		computed.PropColumnRuleWidth:   ruleListLanguage(readWidth, widthDeclared).prop(),
 		"column-rule-style":            ruleStyleLanguage().prop(),
-		computed.PropColumnRuleColor:   ruleListLanguage(readColourValue(false)).prop(),
-		computed.PropRowRuleWidth:      ruleListLanguage(readWidth).prop(),
+		computed.PropColumnRuleColor:   ruleListLanguage(readColourValue(false), colourDeclared).prop(),
+		computed.PropRowRuleWidth:      ruleListLanguage(readWidth, widthDeclared).prop(),
 		"row-rule-style":               ruleStyleLanguage().prop(),
-		computed.PropRowRuleColor:      ruleListLanguage(readColourValue(false)).prop(),
+		computed.PropRowRuleColor:      ruleListLanguage(readColourValue(false), colourDeclared).prop(),
 		"column-rule-break":            keywords(ruleBreaks).prop(),
 		"row-rule-break":               keywords(ruleBreaks).prop(),
 		"column-rule-visibility-items": keywords(ruleItems).prop(),
@@ -104,7 +104,7 @@ var languageProps = func() map[string]languageProp {
 		"rule-overlap":                 plainly(func(v []Component) bool { return isWord(v[0], "column-over-row") }).prop(),
 		"break-inside": plainly(func(v []Component) bool {
 			return isWord(v[0], "avoid", "avoid-column")
-		}).prop(),
+		}).inWords(kwAuto, "avoid").prop(),
 		"break-before":       keywords(breaks).prop(),
 		"break-after":        keywords(breaks).prop(),
 		"line-clamp":         reads(readLineClamp).writtenAs(lineClampDeclared).prop(),
@@ -604,18 +604,36 @@ func ruleStyleLanguage() language[computed.BorderStyle] {
 		return styles.read([]Component{firstRuleValue(v)})
 	}
 
-	return reads(readFirst).writtenAs(styles.write).movingAs(styles.moving)
+	write := func(s computed.BorderStyle) string {
+		if s == computed.BorderNone {
+			return kwNone
+		}
+
+		return styles.write(s)
+	}
+
+	return reads(readFirst).writtenAs(write).movingAs(styles.moving)
 }
 
-// ruleListLanguage is the language of a gap rule list, each value read by each.
-// A list has no text of its own: it is written from its tokens.
-func ruleListLanguage[S any](each func(c Component) (S, bool)) language[values.RuleList[S]] {
+// ruleListLanguage is the language of a gap rule list, each value read by each and
+// written by write. Only a list of one value has a text of its own: the others are
+// written from their tokens.
+func ruleListLanguage[S any](
+	each func(c Component) (S, bool),
+	write func(value S) string,
+) language[values.RuleList[S]] {
 	readList := func(v []Component) (values.RuleList[S], bool) {
 		return readRuleList(v, each)
 	}
-	noText := func(values.RuleList[S]) string { return "" }
+	writeList := func(list values.RuleList[S]) string {
+		if len(list.Entries) != 1 || list.Entries[0].Repeat {
+			return ""
+		}
 
-	return reads(readList).writtenAs(noText)
+		return write(list.First)
+	}
+
+	return reads(readList).writtenAs(writeList)
 }
 
 // longhandLanguages are the language's halves of longhands, in their order.
