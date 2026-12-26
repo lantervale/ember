@@ -33,6 +33,10 @@ type Feed interface {
 	// frame after a change reads no movement, whatever jump the pointer
 	// made as it was locked or given back.
 	SetPointerLocked(on bool)
+	// PointerGone reports whether the pointer is out of the window, over nothing in
+	// it. One that drags something out of the window is not gone until its button is
+	// let go.
+	PointerGone() bool
 	// SetTextCaret says that a text field has the keyboard, for the rest of
 	// this frame and all of the next, and where its caret is in window
 	// points: an input method puts its list of candidates there.
