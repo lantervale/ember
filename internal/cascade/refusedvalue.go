@@ -398,6 +398,9 @@ func refusedImage(image values.Image) bool {
 	if len(gradient.Stops) < fewestStops || gradient.Angle != nil && !gradient.Angle.IsAngle() {
 		return true
 	}
+	if huedInHuelessSpace(gradient.Method) {
+		return true
+	}
 
 	return gradient.Kind != computed.ConicGradient && slices.ContainsFunc(gradient.Stops, func(stop values.Stop) bool {
 		return stop.Placed && (stop.At.Sized() != nil || stop.At.Kind() != computed.Fixed || flexible(stop.At))
