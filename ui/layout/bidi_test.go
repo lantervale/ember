@@ -170,6 +170,29 @@ func TestTheSpacesEndingALatinLineOfAnRTLParagraphHangAtItsEnd(t *testing.T) {
 	assert.Len(t, tr.Of[beta].Fragments, 2)
 }
 
+func TestAKeptTabEndingALatinLineOfAnRTLParagraphHangsAtItsEnd(t *testing.T) {
+	padded := rtl(func(st *computed.Computed) {
+		st.Padding.Left, st.Padding.Right = computed.Px(3), computed.Px(3)
+		st.WhiteSpace = computed.PreWrap
+	})
+	alpha := el(dom.Span, padded, text("alpha"))
+	beta := el(dom.Span, padded, text("beta\t"))
+	gamma := el(dom.Span, padded, text("gamma"))
+	p := el(dom.P, rtl(tabbed(computed.PreWrap, 40, width(130))), alpha, text("\t"), beta, text("\t"), gamma)
+
+	tr := lay(el(dom.Div, block, p), 200)
+
+	// alpha 56 wide, a tab to 80, beta's padding and text to 123: beta's own tab reaches 160
+	// and its end padding 163, then the tab to 200 and gamma would be 256
+	assert.Equal(t, geom.V2(74, 0), tr.Of[alpha].Pos, "alpha at the line's start, the right")
+	assert.Equal(t, geom.V2(-33, 0), tr.Of[beta].Pos,
+		"beta, its tab and its end padding on the first line, the tab hanging past its left end")
+	assert.Equal(t, float32(83), tr.Of[beta].Size.X)
+	assert.Len(t, tr.Of[beta].Fragments, 1, "beta's text, tab and padding side by side")
+	assert.Equal(t, float32(74), tr.Of[gamma].Pos.X, "gamma starts the second line at its right")
+	assert.Greater(t, tr.Of[gamma].Pos.Y, float32(0))
+}
+
 func TestABoxAnchoredAfterTheDroppedSpaceOfAnRTLLineStandsAtItsTextsEnd(t *testing.T) {
 	abs := el(dom.Span, func(st *computed.Computed) {
 		st.Display, st.StaticInline = computed.Block, true

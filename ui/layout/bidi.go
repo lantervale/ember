@@ -300,6 +300,25 @@ func (c *inlineContent) visual(pieces []piece) ([]piece, []int) {
 	return out, order
 }
 
+// tabsLaid is pieces, those of line l, with each tab as wide as the line laid in its own
+// order makes it, where the line may be reordered: a tab reaches a stop from where it
+// stands in the text, wherever the line shows it. Its stop is then 0, its width set.
+func (c *inlineContent) tabsLaid(l line, pieces []piece) []piece {
+	if !c.reorders || !slices.ContainsFunc(pieces, func(p piece) bool { return p.kind == tab }) {
+		return pieces
+	}
+	out := slices.Clone(pieces)
+	walk := c.penOn(l, 0)
+	for i := range out {
+		at := walk.step(out[i], 0)
+		if out[i].kind == tab {
+			out[i].width, out[i].stop = walk.at()-at, 0
+		}
+	}
+
+	return out
+}
+
 // hangingFrom is where the pieces after a line's last content start: its trailing
 // spaces, with the edges, anchors and breaks among them.
 func (c *inlineContent) hangingFrom(pieces []piece) int {
@@ -312,17 +331,18 @@ func (c *inlineContent) hangingFrom(pieces []piece) int {
 }
 
 // levelOn is the level piece i of a line's pieces is shown at: its own, but for a space
-// kept after the line's last content (from hanging on), at the paragraph's (L1). A
-// collapsible space dropped there, a break of no width, keeps its own: it takes no room,
-// and the edge of a span after it stays by the span's content, as Chrome has it.
+// kept after the line's last content (from hanging on), at the paragraph's (L1), as a
+// tab is wherever it stands. A collapsible space dropped there, a break of no width,
+// keeps its own: it takes no room, and the edge of a span after it stays by the span's
+// content, as Chrome has it.
 func (c *inlineContent) levelOn(pieces []piece, i, hanging int) bidi.Level {
-	if i < hanging {
+	if i < hanging && pieces[i].kind != tab {
 		return pieces[i].level
 	}
 	switch pieces[i].kind {
-	case gap, emergency:
+	case gap, emergency, tab:
 		return c.base
-	case word, atomic, newline, marker, tab, softHyphen, breakHere, anchor, edge:
+	case word, atomic, newline, marker, softHyphen, breakHere, anchor, edge:
 	}
 
 	return pieces[i].level
@@ -367,18 +387,21 @@ func inOrder(order []int) bool {
 func (c *inlineContent) ordered(l line) ([]piece, []int) {
 	shown := c.shown(l)
 	shared := len(shown) > 0 && &shown[0] == &c.pieces[l.from]
+	if laid := c.tabsLaid(l, shown); len(laid) > 0 && &laid[0] != &shown[0] {
+		shown, shared = laid, false
+	}
 	shown, order := c.visual(shown)
 	shown, order = c.placeEdges(shown, order, l.from, shared)
 	return shown, order
 }
 
 // trailing reports whether a piece of kind k at a line's end stands at the paragraph's
-// level: a space, or what holds no text.
+// level: a space, a tab, or what holds no text.
 func trailing(k pieceKind) bool {
 	switch k {
-	case gap, breakHere, emergency, anchor, edge:
+	case gap, tab, breakHere, emergency, anchor, edge:
 		return true
-	case word, atomic, newline, marker, tab, softHyphen:
+	case word, atomic, newline, marker, softHyphen:
 	}
 	return false
 }
