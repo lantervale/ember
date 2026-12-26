@@ -310,7 +310,8 @@ func refusesWriting(property string, specified any) bool {
 }
 
 // refusesPainting reports whether the property does not take specified, the shape of a
-// box or how it and its background are seen over what is under them.
+// box, how it and its background are seen over what is under them, or how they are
+// changed and cut once drawn.
 func refusesPainting(property string, specified any) bool {
 	switch value := specified.(type) {
 	case computed.Ratio:
@@ -332,7 +333,7 @@ func refusesPainting(property string, specified any) bool {
 			return box > computed.UnderContent && !ofText
 		})
 	default:
-		return false
+		return refusedEffect(specified)
 	}
 }
 
