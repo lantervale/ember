@@ -163,7 +163,7 @@ func matchOf(f cascade.Found) Match {
 	}
 	m.Selector = strings.Join(written, ", ")
 	for _, media := range r.Media {
-		m.Media = append(m.Media, s.Media[media].Written())
+		m.Media = append(m.Media, mediaWritten(s.Media[media]))
 	}
 	for _, c := range r.Containers() {
 		m.Containers = append(m.Containers, c.Written())

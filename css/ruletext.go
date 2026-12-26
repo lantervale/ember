@@ -10,8 +10,9 @@ import (
 )
 
 // RuleText is rule, one written in Go, as CSS text; an error names a property
-// whose value has no text. The look it holds in is written as the class the
-// default sheet names it by, which a browser does not know.
+// whose value has no text. It stands in the @media of its condition (When), if it has
+// one. The look it holds in is written as the class the default sheet names it by, which
+// a browser does not know.
 func RuleText(rule rules.Rule) (string, error) {
 	names := make([]string, len(rule.Selectors()))
 	for i, sel := range rule.Selectors() {
@@ -28,7 +29,12 @@ func RuleText(rule rules.Rule) (string, error) {
 		written[i] = text + "; "
 	}
 
-	return strings.Join(names, ", ") + " { " + strings.Join(written, "") + "}", nil
+	text := strings.Join(names, ", ") + " { " + strings.Join(written, "") + "}"
+	if condition := rule.Condition(); condition != nil {
+		text = "@media " + conditionText(condition) + " { " + text + " }"
+	}
+
+	return text, nil
 }
 
 // RulesText is all, rules written in Go, as CSS, each on a line of its own, inside
@@ -46,7 +52,7 @@ func RulesText(media *conditions.List, all []rules.Rule) (string, error) {
 		return written.String(), nil
 	}
 
-	return "@media " + media.Written() + " {\n" + written.String() + "}\n", nil
+	return "@media " + mediaWritten(media) + " {\n" + written.String() + "}\n", nil
 }
 
 // lookWritten is the class of a look, after a selector; "" for any look.
