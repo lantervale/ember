@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/ui/style"
 
 	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -18,7 +19,13 @@ import (
 func TestAPictureWrittenInGoHasItsDeclarationText(t *testing.T) {
 	t.Parallel()
 	a, b := style.Picture("a.png"), style.Picture(`b "c".png`)
-	noStop := values.Image{Kind: values.ImageGradient, Gradient: &values.Gradient{}}
+	conic := values.Image{
+		Kind: values.ImageGradient,
+		Gradient: &values.Gradient{
+			Kind:  computed.ConicGradient,
+			Stops: []values.Stop{{}, {}},
+		},
+	}
 
 	for _, c := range []struct {
 		want string
@@ -28,7 +35,7 @@ func TestAPictureWrittenInGoHasItsDeclarationText(t *testing.T) {
 		{`url("a.png"), none, url("b \"c\".png")`, style.MaskImage(style.Layers(a, style.NoImage, b))},
 		{`none`, style.BorderImageSource(style.NoImage)},
 		{`url("b \"c\".png")`, style.ListStyleImage(b)},
-		{``, style.BackgroundImage(noStop)},
+		{``, style.BackgroundImage(conic)},
 		{`none`, style.MaskImage(style.Layers())},
 		{`url("a\a b\d c\c d.svg")`, style.BackgroundImage(style.Picture("a\nb\rc\fd.svg"))},
 	} {
@@ -42,17 +49,22 @@ func TestAPictureWrittenInGoHasItsDeclarationText(t *testing.T) {
 	}
 }
 
-func TestALinearGradientWrittenFromItsValueReadsAsTheSame(t *testing.T) {
+func TestAGradientWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 	t.Parallel()
 	tests := map[string]string{
 		"linear-gradient(red, currentcolor)": "linear-gradient(red, currentcolor)",
 		"linear-gradient(to bottom, #ddd, #eee 20%, #ddd)": "linear-gradient(rgb(221, 221, 221), " +
 			"rgb(238, 238, 238) 20%, rgb(221, 221, 221))",
 		"linear-gradient(to left, red 0, red 12px)": "linear-gradient(to left, red 0px, red 12px)",
-		"linear-gradient(45deg, red, red)":          "",
+		"linear-gradient(0.125turn, red, red)":      "linear-gradient(45deg, red, red)",
 		"linear-gradient(to top left, red, red)":    "",
 		"linear-gradient(red, 20%, red)":            "",
-		"radial-gradient(red, red)":                 "",
+		"radial-gradient(red, red)":                 "radial-gradient(red, red)",
+		"radial-gradient(circle, red, red)":         "",
+		"radial-gradient(closest-side, red, red)":   "",
+		"radial-gradient(at left, red, red)":        "",
+		"radial-gradient(9px 9px, red, red)":        "",
+		"conic-gradient(red, red)":                  "",
 	}
 
 	for source, want := range tests {

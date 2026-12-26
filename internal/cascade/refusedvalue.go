@@ -213,6 +213,14 @@ func refusesValue(property string, specified any) bool {
 		return refusedLine(value)
 	case values.ImageSlice:
 		return cutsOutside(value)
+	case values.Image:
+		return refusedImage(value)
+	case []values.Image:
+		return slices.ContainsFunc(value, refusedImage)
+	case []values.TransformOp:
+		return slices.ContainsFunc(value, turnsByNoAngle)
+	case values.Area:
+		return value.Count == 2 && !value.Words[0].PairsWith(value.Words[1])
 	default:
 		return refusesFont(property, specified) || refusesSize(property, specified)
 	}
@@ -359,6 +367,30 @@ func cutsOutside(slice values.ImageSlice) bool {
 	return slices.ContainsFunc(sides, func(cut computed.ImageSlice) bool {
 		return !fromZero(cut.V)
 	})
+}
+
+// refusedImage reports whether image is a gradient with fewer than two stops, along no
+// angle, or with a stop at no length or percentage.
+func refusedImage(image values.Image) bool {
+	gradient := image.Gradient
+	if image.Kind != values.ImageGradient || gradient == nil {
+		return false
+	}
+	if len(gradient.Stops) < fewestStops || gradient.Angle != nil && !gradient.Angle.IsAngle() {
+		return true
+	}
+
+	return gradient.Kind != computed.ConicGradient && slices.ContainsFunc(gradient.Stops, func(stop values.Stop) bool {
+		return stop.Placed && (stop.At.Sized() != nil || stop.At.Kind() != computed.Fixed || flexible(stop.At))
+	})
+}
+
+// fewestStops is how many colours a gradient goes between at least.
+const fewestStops = 2
+
+// turnsByNoAngle reports a rotation by what is no angle.
+func turnsByNoAngle(function values.TransformOp) bool {
+	return function.Name == values.TransformRotate && !function.Args[0].IsAngle()
 }
 
 // refusesSize reports whether the property does not take one of the sizes specified

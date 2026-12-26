@@ -121,7 +121,7 @@ func areaWordOf(w string) (values.AreaWord, bool) {
 	span := computed.StartTrack
 	var rest string
 	plain, spans := strings.CutPrefix(w, "span-")
-	plain = strings.TrimPrefix(plain, "self-")
+	plain, self := strings.CutPrefix(plain, "self-")
 	switch {
 	case strings.HasSuffix(plain, "start"):
 		rest = strings.TrimSuffix(plain, "start")
@@ -138,15 +138,15 @@ func areaWordOf(w string) (values.AreaWord, bool) {
 	}
 	switch rest {
 	case "":
-		return values.AreaWord{Span: span, Axis: values.AreaAnyAxis, Logical: true}, true
-	case "x-", "self-x-":
-		return values.AreaWord{Span: span, Axis: values.AreaXAxis, Logical: true}, true
-	case "y-", "self-y-":
-		return values.AreaWord{Span: span, Axis: values.AreaYAxis, Logical: true}, true
-	case "inline-", "self-inline-":
-		return values.AreaWord{Span: span, Axis: values.AreaInlineAxis, Logical: true}, true
-	case "block-", "self-block-":
-		return values.AreaWord{Span: span, Axis: values.AreaBlockAxis, Logical: true}, true
+		return values.AreaWord{Span: span, Axis: values.AreaAnyAxis, Logical: true, Self: self}, true
+	case "x-":
+		return values.AreaWord{Span: span, Axis: values.AreaXAxis, Logical: true, Self: self}, true
+	case "y-":
+		return values.AreaWord{Span: span, Axis: values.AreaYAxis, Logical: true, Self: self}, true
+	case "inline-":
+		return values.AreaWord{Span: span, Axis: values.AreaInlineAxis, Logical: true, Self: self}, true
+	case "block-":
+		return values.AreaWord{Span: span, Axis: values.AreaBlockAxis, Logical: true, Self: self}, true
 	}
 	return values.AreaWord{}, false
 }
