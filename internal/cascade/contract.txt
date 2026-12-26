@@ -1,8 +1,8 @@
 # The names of internal/cascade the stylesheet language, ember/css, may use:
 # the contract of decision 0301. One name a line, a method after its type; a
 # field counts with the type the language holds, the methods of an interface
-# with it; constants are not listed. A test at the module's root holds the language's code to this
-# list, and this list to the record.
+# with it; constants are not listed. A test at the module's root holds the
+# language's code to this list, and this list to the record.
 CustomsWorkerPlug
 RegistrarPlug
 StyleReaderPlug
@@ -13,6 +13,7 @@ FontReads
 RegisteredProperties
 Shares
 LateEntry
+LayerRanks
 Answers
 ImageElement
 ElementRead

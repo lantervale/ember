@@ -111,16 +111,7 @@ func readContract(t *testing.T) []string {
 // them.
 func namesTaken(t *testing.T, folder, path string) []string {
 	t.Helper()
-	files := token.NewFileSet()
-	parsed := parseFolder(t, files, folder)
-	info := &types.Info{
-		Uses:       map[*ast.Ident]types.Object{},
-		Selections: map[*ast.SelectorExpr]*types.Selection{},
-	}
-	config := types.Config{Importer: importer.ForCompiler(files, "source", nil)}
-	if _, err := config.Check(emberModule+folder, files, parsed, info); err != nil {
-		t.Fatal(err)
-	}
+	_, info := checkLanguage(t, folder)
 
 	taken := map[string]bool{}
 	for _, obj := range info.Uses {
@@ -138,6 +129,24 @@ func namesTaken(t *testing.T, folder, path string) []string {
 	}
 
 	return slices.Sorted(maps.Keys(taken))
+}
+
+// checkLanguage type-checks the code of folder, its tests apart, from source.
+func checkLanguage(t *testing.T, folder string) (*types.Package, *types.Info) {
+	t.Helper()
+	files := token.NewFileSet()
+	parsed := parseFolder(t, files, folder)
+	info := &types.Info{
+		Uses:       map[*ast.Ident]types.Object{},
+		Selections: map[*ast.SelectorExpr]*types.Selection{},
+	}
+	config := types.Config{Importer: importer.ForCompiler(files, "source", nil)}
+	pkg, err := config.Check(emberModule+folder, files, parsed, info)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return pkg, info
 }
 
 // parseFolder parses the Go files of folder but its tests, whatever their
