@@ -135,7 +135,7 @@ func (r reader) outOfCalls(name string, value []Component) ([]Component, bool) {
 	r.randomProp, r.calls, r.randomAt = name, 0, 0
 	r.frames, r.invocation = nil, ""
 
-	replaced, ok := r.substitute(value)
+	replaced, ok := r.outsideAttributes(value)
 
 	r.randomProp, r.calls, r.randomAt = asking.randomProp, asking.calls, asking.randomAt
 	r.frames, r.invocation = asking.frames, asking.invocation

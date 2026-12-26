@@ -180,7 +180,8 @@ func (p *parser) functionBody(f *customFunction, body []Component, media []*cond
 // the guaranteed-invalid value, the parameters still to be given their
 // defaults, and its local custom properties as declared. resolving are the
 // defaults and the locals being worked out, the innermost last, and cyclic
-// those of them found in a cycle.
+// those of them found in a cycle. read are the locals asked for, and again is
+// set once the call is asked for again while it is worked out.
 type frame struct {
 	fn        *customFunction
 	vals      map[string][]Component
@@ -188,6 +189,8 @@ type frame struct {
 	locals    map[string][]Component
 	resolving []string
 	cyclic    map[string]bool
+	read      map[string]bool
+	again     bool
 }
 
 func newFrame(fn *customFunction) *frame {
@@ -197,6 +200,7 @@ func newFrame(fn *customFunction) *frame {
 		defaults: map[string]funcParam{},
 		locals:   map[string][]Component{},
 		cyclic:   map[string]bool{},
+		read:     map[string]bool{},
 	}
 }
 
@@ -251,10 +255,8 @@ func (r reader) call(c Component) ([]Component, bool) {
 	if r.enteredAgain(f) {
 		return nil, false
 	}
-	for _, fr := range r.frames {
-		if fr.fn == f {
-			return nil, false
-		}
+	if r.calledAgain(f) {
+		return nil, false
 	}
 	var args [][]Component
 	if a := trim(c.Args); len(a) > 0 {
@@ -289,9 +291,10 @@ func (r reader) call(c Component) ([]Component, bool) {
 		return nil, false
 	}
 	r.frames = append(r.frames, fr)
-	v, ok := r.substitute(result)
+	v, ok := r.outsideAttributes(result)
+	r.callUnread(fr)
 	r.frames = r.frames[:len(r.frames)-1]
-	if !ok {
+	if !ok || fr.again {
 		return nil, false
 	}
 	if !f.returns.universal {
@@ -305,6 +308,40 @@ func (r reader) call(c Component) ([]Component, bool) {
 		return parsedVar(text), true
 	}
 	return v, true
+}
+
+// calledAgain reports whether f is one of the functions being called, and marks
+// it and those it called since as in a cycle then.
+func (r reader) calledAgain(f *customFunction) bool {
+	at := slices.IndexFunc(r.frames, func(fr *frame) bool { return fr.fn == f })
+	if at < 0 {
+		return false
+	}
+	for _, fr := range r.frames[at:] {
+		fr.again = true
+	}
+
+	return true
+}
+
+// callUnread works out the locals of fr, the innermost call, that its result did
+// not read and that call a function: a cycle through one of them is a cycle too.
+// It leaves the random()s of the declaration the keys they had.
+func (r reader) callUnread(fr *frame) {
+	calls, randomAt, earlyAt := r.calls, r.randomAt, r.earlyAt
+	for name, declared := range fr.locals {
+		if !fr.read[name] && callsFunction(declared) {
+			r.localValue(len(r.frames)-1, name, declared)
+		}
+	}
+	r.calls, r.randomAt, r.earlyAt = calls, randomAt, earlyAt
+}
+
+// callsFunction reports whether v calls a custom function.
+func callsFunction(v []Component) bool {
+	return slices.ContainsFunc(v, func(c Component) bool {
+		return c.Kind == Function && strings.HasPrefix(c.Text, "--") || callsFunction(c.Args)
+	})
 }
 
 // enteredAgain reports whether f is called while its own defaults are
@@ -375,7 +412,7 @@ func (r reader) defaultValue(at int, prm funcParam) []Component {
 
 	frames := r.frames
 	r.frames = frames[:at+1]
-	value, ok := r.substitute(prm.def)
+	value, ok := r.outsideAttributes(prm.def)
 	keyword := wideKeyword(value)
 	if keyword == kwInherit {
 		value, ok = r.fromCaller(at, prm.name)
@@ -495,13 +532,14 @@ func (r reader) parameter(at int, name string) []Component {
 // as declared: a keyword every property takes says which other value it has.
 func (r reader) localValue(at int, name string, declared []Component) ([]Component, bool) {
 	fr := r.frames[at]
+	fr.read[name] = true
 	if !fr.enter(name) {
 		return nil, false
 	}
 
 	frames := r.frames
 	r.frames = frames[:at+1]
-	value, ok := r.substitute(declared)
+	value, ok := r.outsideAttributes(declared)
 	if keyword := wideKeyword(value); ok && keyword != "" {
 		value, ok = r.localKeyword(at, name, keyword)
 	}

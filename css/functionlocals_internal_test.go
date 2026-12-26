@@ -747,6 +747,71 @@ func TestAParametersTypeHoldsInAQuery(t *testing.T) {
 	})
 }
 
+// A function that calls itself is invalid with every function in the cycle,
+// whatever fallback one of them gives, and by a local nothing reads.
+func TestAFunctionThatCallsItselfIsInvalid(t *testing.T) {
+	t.Parallel()
+
+	checkFunctions(t, []functionCase{
+		{
+			name: "through a local nothing reads",
+			sheet: `
+@function --f() {
+	--unused: --f();
+	result: FAIL;
+}
+#target {
+	--tmp: --f();
+	--actual: var(--tmp, PASS);
+}`,
+			want: "PASS",
+		},
+		{
+			name: "through another function's local nothing reads",
+			sheet: `
+@function --f() {
+	result: --g();
+}
+@function --g() {
+	--unused: --f();
+	result: FAIL;
+}
+#target {
+	--tmp: --f();
+	--actual: var(--tmp, PASS);
+}`,
+			want: "PASS",
+		},
+		{
+			name: "in an argument, which is the caller's",
+			sheet: `
+@function --f(--x) {
+	--y: var(--x);
+	result: var(--y);
+}
+#target {
+	--actual: --f(--f(PASS));
+}`,
+			want: "PASS",
+		},
+		{
+			name: "a local nothing reads calls another function",
+			sheet: `
+@function --f() {
+	--unused: --g();
+	result: PASS;
+}
+@function --g() {
+	result: FAIL;
+}
+#target {
+	--actual: --f();
+}`,
+			want: "PASS",
+		},
+	})
+}
+
 func checkFunctions(t *testing.T, cases []functionCase) {
 	t.Helper()
 
