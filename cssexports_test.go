@@ -19,8 +19,8 @@ const stylePackagePath = emberModule + "internal/cascade"
 // TestTheLanguagePassesNoEngineNameOn reads what css exports, the signatures
 // of its functions and methods, the exported fields of its types and the types
 // of its variables, through pointers, slices, maps, channels, interfaces and
-// aliases, the constraints of type parameters and the fields a type embeds,
-// exported or not, and fails on a type of internal/cascade among them: one
+// aliases, the constraints of type parameters, the terms of a union and the
+// fields a type embeds, exported or not, and fails on a type of internal/cascade among them: one
 // given again there would be public, and a program outside the module could not
 // make its value (decision 0301). A type of css is read once; a type of another
 // package is left to that package.
@@ -157,6 +157,10 @@ func (w *exportWalk) visit(t types.Type, at string) {
 		}
 		for i := range typ.NumEmbeddeds() {
 			w.visit(typ.EmbeddedType(i), at)
+		}
+	case *types.Union:
+		for i := range typ.Len() {
+			w.visit(typ.Term(i).Type(), at)
 		}
 	}
 }
