@@ -171,11 +171,26 @@ func TestAValueMadeOfALateKeywordIsTheKeyword(t *testing.T) {
 	inherited := &style.Late[style.Size]{For: settle}
 
 	p := newVariablePage(sheetOf(
-		style.Rule(outer(), style.LetterSpacing(style.Px(5))),
-		style.Rule(inner(), style.LetterSpacing(style.Into(inherited, plus8))),
+		style.Rule(outer(), style.PaddingLeft(style.Px(5))),
+		style.Rule(inner(), style.PaddingLeft(style.Into(inherited, plus8))),
 	))
 
-	assert.Equal(t, "5px", p.computed(p.inner, "letter-spacing"))
+	assert.Equal(t, "5px", p.computed(p.inner, "padding-left"))
+}
+
+// It has no name to be written by, which a corner asks for as it is declared.
+func TestACornerIsMadeOfALateValueWithoutAVariable(t *testing.T) {
+	t.Parallel()
+	settle := func(style.Element) (style.Value[style.Size], bool) {
+		return style.Value[style.Size]{Specified: style.Px(5)}, true
+	}
+	five := &style.Late[style.Size]{For: settle}
+
+	p := newVariablePage(sheetOf(
+		style.Rule(inner(), style.BorderTopLeftRadius(style.Into(five, plus8))),
+	))
+
+	assert.Equal(t, "13px", p.computed(p.inner, "border-top-left-radius"))
 }
 
 func TestAVariableGivesTheWidthOfAColumn(t *testing.T) {
