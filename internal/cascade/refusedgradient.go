@@ -18,6 +18,9 @@ func refusedGradientParts(gradient *values.Gradient) bool {
 	if method := gradient.Method; method != nil && (unknownSpace(method.Space) || huedInHuelessSpace(method)) {
 		return true
 	}
+	if misplacedHint(gradient.Stops) || refusedRadii(gradient.Sizes) {
+		return true
+	}
 	if gradient.Kind != computed.ConicGradient {
 		return false
 	}

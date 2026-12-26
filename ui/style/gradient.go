@@ -34,6 +34,16 @@ func StopAt(colour AnyColor, at Size) ColorStop {
 	}
 }
 
+// Hint is a transition hint between two colour stops: where it stands along the
+// line, their blend is halfway, nearer the first before it and the second after.
+func Hint(at Size) ColorStop {
+	return ColorStop{
+		At:     at,
+		Placed: true,
+		Hint:   true,
+	}
+}
+
 // GradientLine is which way a linear gradient goes: ToBottom, ToTop, ToLeft, ToRight,
 // a corner (ToTopLeft…), or Along an angle; In or InHue names the colour space its
 // colours mix in.
@@ -86,6 +96,7 @@ func LinearGradient(line GradientLine, stops ...ColorStop) Image {
 type RadialShape struct {
 	circle bool
 	size   computed.RadialSize
+	sizes  []Size
 	at     *values.Position
 	method *values.Interpolation
 }
@@ -102,6 +113,7 @@ func RadialGradient(shape RadialShape, stops ...ColorStop) Image {
 		Kind:   computed.RadialGradient,
 		Circle: shape.circle,
 		Size:   shape.size,
+		Sizes:  slices.Clone(shape.sizes),
 		At:     shape.at,
 		Method: shape.method,
 		Legacy: allLegacy(stops),

@@ -74,6 +74,16 @@ func ConicStopAt(colour AnyColor, at Angle) AngleStop {
 	}}
 }
 
+// ConicHint is a transition hint between two colour stops of a conic gradient:
+// where it stands round the turn, their blend is halfway.
+func ConicHint(at Angle) AngleStop {
+	return AngleStop{stop: values.Stop{
+		Turn:   &at,
+		Placed: true,
+		Hint:   true,
+	}}
+}
+
 // ConicGradient is a picture whose colours go round its centre from start. It takes
 // two stops or more.
 func ConicGradient(start ConicStart, stops ...AngleStop) Image {

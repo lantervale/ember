@@ -29,6 +29,17 @@ func CircleTo(extent RadialExtent) RadialShape {
 	return RadialShape{circle: true, size: extent}
 }
 
+// CircleOf is round, of the radius written: a length, never a percentage.
+func CircleOf(radius Size) RadialShape {
+	return RadialShape{sizes: []Size{radius}}
+}
+
+// EllipseOf has the radii written, across and down, each a length or a
+// percentage of the box's own side.
+func EllipseOf(across, down Size) RadialShape {
+	return RadialShape{sizes: []Size{across, down}}
+}
+
 // At is the shape with its centre x along the width and y along the height of
 // the box, in place of the middle.
 func (s RadialShape) At(x, y AxisPlace) RadialShape {

@@ -46,10 +46,6 @@ func ownWordsDeclared(g *values.Gradient) ([]string, bool) {
 
 		return []string{kwFrom + " " + angleDeclared(*g.Angle)}, true
 	case computed.RadialGradient:
-		if len(g.Sizes) > 0 {
-			return nil, false
-		}
-
 		return radialWordsDeclared(g), true
 	}
 
@@ -77,6 +73,9 @@ func radialWordsDeclared(g *values.Gradient) []string {
 	var words []string
 	if g.Circle {
 		words = append(words, kwCircle)
+	}
+	for _, size := range g.Sizes {
+		words = append(words, sizeDeclared(size))
 	}
 	switch g.Size {
 	case computed.ClosestSide:
