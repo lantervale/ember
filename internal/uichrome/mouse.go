@@ -25,9 +25,13 @@ func PixelsUnderMouse(t testing.TB, pkg, name string, w, h int, mouse string, ac
 	dir := t.TempDir()
 	shot, page := filepath.Join(dir, "ember.png"), filepath.Join(dir, "page.html")
 	run := func(env ...string) {
-		cmd := exec.CommandContext(t.Context(), "go", "run", pkg)
-		cmd.Env = append(pageEnv(os.Environ(), filepath.Join(dir, "crash")), env...)
-		if out, err := cmd.CombinedOutput(); err != nil {
+		out, err := onceMore(t, filepath.Base(pkg), func() ([]byte, error) {
+			cmd := exec.CommandContext(t.Context(), "go", "run", pkg)
+			cmd.Env = append(pageEnv(os.Environ(), filepath.Join(dir, "crash")), env...)
+
+			return cmd.CombinedOutput()
+		})
+		if err != nil {
 			t.Fatalf("%s: %v: %s", pkg, err, out)
 		}
 	}
