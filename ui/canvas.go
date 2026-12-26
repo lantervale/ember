@@ -18,7 +18,7 @@ import (
 // Exported for Chrome, it shows ember's own snapshot of its content box,
 // which holds whatever ember painted over it there too.
 func Canvas(draw func(c *twod.Canvas), args ...Arg) *Node {
-	n := element(dom.Canvas, args)
+	n := element(dom.Canvas, args...)
 	dom.Data(n).Canvas = &control.Canvas{Draw: draw}
 	return n
 }

@@ -3,6 +3,7 @@ package ui
 import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/inputfeed"
 )
 
@@ -93,7 +94,7 @@ func anyKeyPressed(f inputfeed.Feed) bool {
 // is laid out (placeTitle).
 func (d *Document) showTitle(text string) {
 	tt := &d.title
-	b := Div(Class("ember-title-tip"), Attr("aria-hidden", "true"))
+	b := element(dom.Div, Class("ember-title-tip"), Attr("aria-hidden", "true"))
 	b.SetText(text)
 	tt.box, tt.shownAt, tt.pointer, tt.placed = b, d.clock, d.pointerAt, false
 	styleAt(b, d.pointerAt.X+titleOffsetX, d.pointerAt.Y+titleOffsetY)

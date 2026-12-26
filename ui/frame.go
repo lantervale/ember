@@ -11,7 +11,6 @@ import (
 	"github.com/lantervale/ember/internal/errlog"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/twod"
-	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/kept"
 	"github.com/lantervale/ember/ui/paint"
 )
@@ -31,8 +30,7 @@ import (
 // and out of it again. ember fetches nothing for it: what child holds
 // is the program's to build.
 func Iframe(child *Document, args ...Arg) *Node {
-	n := element(dom.Iframe, args)
-	dom.Data(n).Canvas = &control.Canvas{Draw: frameDraw(n), Live: true}
+	n := element(dom.Iframe, args...)
 	dom.Data(n).Frame = child
 	return n
 }
