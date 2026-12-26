@@ -450,6 +450,20 @@ func TestASheetWrittenInGoTravelsAmongTheTextOnes(t *testing.T) {
 	assert.Greater(t, third, second)
 }
 
+func TestTheFramesOfASheetWrittenInGoTravel(t *testing.T) {
+	mine := style.Keyframes("mine", style.Frame(0.5, style.Width(style.Px(20))))
+	base := style.Keyframes("base", style.Frame(1, style.Width(style.Px(30))))
+	d := usual.Document(
+		ui.Defaults(style.Sheet("base").WithKeyframes(base)),
+		ui.Styles(style.Sheet("mine").WithKeyframes(mine)),
+	)
+
+	got := written(t, d)
+
+	assert.Contains(t, got, "@keyframes base { 100% { width: 30px; } }")
+	assert.Contains(t, got, "@keyframes mine { 50% { width: 20px; } }")
+}
+
 func TestAScrollbarPartsStatesAreLeftToChromesPointer(t *testing.T) {
 	got := written(t, usual.Document(embercss.CSS(".s::-webkit-scrollbar-thumb:vertical:hover { color: red }\n"+
 		".s:hover::-webkit-scrollbar-thumb:active, .t:active { color: blue }")))

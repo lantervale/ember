@@ -150,6 +150,7 @@ func (x *ctx) resolveGradient(s *values.Gradient) *computed.Gradient {
 	if s.At != nil {
 		g.At = x.resolvePosition(*s.At)
 	}
+	x.resolveRadialSize(g, s.Sizes)
 	g.Stops = make([]computed.Stop, 0, len(s.Stops))
 	written := make([]values.Colour, 0, len(s.Stops))
 	mixing := values.Env{Cur: values.SRGBOf(x.c.Color), HasCur: true}

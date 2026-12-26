@@ -525,11 +525,18 @@ func agentSheet(d *ui.Document) (string, error) {
 // defaultText is the default look d starts from, as CSS.
 func defaultText(d *ui.Document) (string, error) {
 	runs := agent.Own()
+	frames := &rules.Sheet{}
 	for _, sheet := range d.DefaultSheets() {
 		runs = append(runs, runsOf(sheet)...)
+		frames.Keyframes = append(frames.Keyframes, sheet.Keyframes...)
 	}
 
-	return lookText(runs)
+	look, err := lookText(runs)
+	if err != nil {
+		return "", err
+	}
+
+	return look + css.SheetText(frames), nil
 }
 
 // runsOf are the rules of sheet in their order, those of one @media that follow each

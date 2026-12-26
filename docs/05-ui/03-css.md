@@ -105,7 +105,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 | `rgb(from <colour> r g b / alpha)` and the other functions' (`hsl(from teal calc(h + 120) s l)`, `color(from red srgb r g b)`) | a relative colour: each channel's name is the origin's channel in the function's space, a number, in math too |
 | `color-mix(in <space> [shorter, longer, increasing or decreasing hue], <colour> [<%>], <colour> [<%>])` | the two mixed in any space above, premultiplied, a missing channel taking the other's; percentages under 100% in all fade the mix. `currentColor` in a mix or an origin is the element's colour |
 | `linear-gradient(<angle> or to <side or corner>, <colour> [<length or %> [<length or %>]], …)` | in `background-image` or `background`: two stops or more, two positions on one stop a hard edge; `deg`, `rad`, `grad` or `turn`; `to` a corner follows the box's shape; colours blend in encoded sRGB, as Chrome's; a transition hint between two stops is read and computed; a colour interpolation method (`in lab`, `in hsl longer hue`, before or after the direction) is drawn, colours given without one in a non-legacy syntax mixing in Oklab, as CSS says |
-| `radial-gradient([circle or ellipse] [closest-side, closest-corner, farthest-side or farthest-corner, or one or two sizes] [at <position>], <colour> [<length or %>], …)` | an ellipse to the farthest corner from the middle by default; length stops measure along the horizontal radius; an explicit size is read and computed, but drawn as the farthest corner |
+| `radial-gradient([circle or ellipse] [closest-side, closest-corner, farthest-side or farthest-corner, or one or two sizes] [at <position>], <colour> [<length or %>], …)` | an ellipse to the farthest corner from the middle by default; length stops measure along the horizontal radius; an explicit size, one length a circle's radius, two an ellipse's, each a length or a percentage of the box's side |
 | `conic-gradient([from <angle>] [at <position>], <colour> [<angle or %> [<angle or %>]], …)` | stops at angles or percentages of a turn, two positions a hard stop: a cooldown sweep is `conic-gradient(transparent 0 70%, rgba(0,0,0,.72) 70% 100%)` |
 | | all three blend in encoded sRGB as Chrome's and are cut to the box, rounded or not |
 
@@ -816,6 +816,26 @@ Decision [0114](../99-decisions/0114-animations-run-on-transitions-clock-over-th
 .card { animation: in 250ms ease-out both; }
 .spinner::before { content: ""; animation: spin 1s linear infinite; }
 ```
+
+In Go, `style.Keyframes` names the frames, `style.Animation` runs them, and the sheet holds them:
+
+```go
+pulse := style.Keyframes("pulse",
+	style.Frame(0, style.Opacity(1)),
+	style.Frame(0.5, style.Opacity(0.4)),
+	style.Frame(1, style.Opacity(1)),
+)
+low := style.Rule(selector.Class("low"), style.Animation(
+	style.AnimationPart{
+		Keyframes:  pulse,
+		Duration:   0.8,
+		Iterations: float32(math.Inf(1)),
+	},
+))
+sheet := style.Sheet("hud", low).WithKeyframes(pulse)
+```
+
+An animation whose frames no sheet of the Document holds runs nothing, with a warning, but in a page's own sheets.
 
 An `@keyframes` rule (`@-webkit-keyframes` under `ui.BrowserSheets()`) names keyframes at `from`, `to` and percentages, a list of them sharing a block; the last rule of a name wins, one inside an `@media` while its query holds.
 

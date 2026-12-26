@@ -280,6 +280,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `@starting-style` of an element whose ancestor leaves `display: none` | not read: only the element's own leaving |
 | an element's own transition of a property it inherits, while a transition above its parent moves it | follows the moving value, where Chrome runs it on to the end value |
 | `animation-composition: add` or `accumulate` on a property other than lengths, numbers, colours, `transform`, `box-shadow`, `filter` and `font-weight` (positions, sizes, grid tracks…) | replaces, where Chrome adds; two basic shapes of one kind and border-image slices, widths and outsets add as Chrome's |
+| an `animation-name` that is no plain word (`"two words"`), read back | computed as a string, where Chrome writes a word with escapes (`two\ words`); it runs the same keyframes |
 | `animation-timeline`, `animation-range`, animations of `::placeholder`, the animation objects of a page's script | not read |
 | animations of `::marker`, `::first-line` and `::first-letter` | their `animation-*` properties computed, as `getComputedStyle` reads them, but no animation runs on a pseudo-element: what it would move keeps its value |
 | `path()` transitioning to another `path()` with the same commands | flips half way; Chrome moves each point |
@@ -349,7 +350,6 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `clip-path` on an inline element over several lines | placed in the box round all its lines; not compared with Chrome |
 | a `polygon()` with `round` (`clip-path`, `shape-outside`, `offset-path`) | its corners drawn sharp, where Chrome rounds them by that length; it computes and moves as Chrome's |
 | a gradient of one colour stop | refused with a warning, where Chrome draws the one colour |
-| a radial gradient of an explicit size | drawn to the farthest corner, where Chrome stops at that size; it computes as Chrome's |
 | an element with a `mask-border` | drawn unmasked, where Chrome masks it by the picture cut in nine; its longhands compute and animate, and `-webkit-mask-box-image` masks |
 | a pointer in the corner a rounded border cuts off | hits the box, where Chrome lets it through to what is under it |
 | a box with an `offset-path` | stays where layout puts it, where Chrome moves it along its path by `offset-distance`, turned by `offset-rotate`; the five `offset-*` longhands compute, animate and read back as Chrome's |

@@ -1891,9 +1891,12 @@ type Gradient struct {
 	// At is a conic or radial gradient's centre, 50% 50% by default.
 	At BackgroundPosition
 	// Circle and Size are a radial gradient's shape (an ellipse unless
-	// Circle) and its extent.
+	// Circle) and its extent; Radii are its radii across and down where an
+	// explicit size was written (Sized), in place of the extent.
 	Circle bool
 	Size   RadialSize
+	Sized  bool
+	Radii  [2]Length
 	// Stops are the colour stops; a conic gradient's positions are
 	// percentages of a turn, its degrees made so.
 	Stops []Stop
