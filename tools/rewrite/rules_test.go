@@ -141,15 +141,15 @@ func TestTheTextRuleRenamesWhatCSSHasUnderThatName(t *testing.T) {
 	assert.Equal(t, "MediaText", text.Names["Sheet.Media"])
 }
 
-// The language keeps its names when ui's join them: none may meet another.
+// Each name the text rule gives is the language's own, and no two of ui's land on one.
 func TestTheTextRuleGivesEachNameAPlaceOfItsOwn(t *testing.T) {
-	language := declaredIn(t, "ui/css")
+	language := declaredIn(t, "css")
 	taken := map[string]string{}
 
 	for from, to := range named(t, "text").Names {
 		assert.Empty(t, taken[to], "%s and %s are both css.%s", from, taken[to], to)
 		taken[to] = from
-		assert.False(t, language[to], "%s: ui/css has another %s", from, to)
+		assert.True(t, language[to], "%s: css has no %s", from, to)
 	}
 }
 
@@ -191,7 +191,7 @@ func TestATestHelperGoesWhereEveryTestReaches(t *testing.T) {
 	}
 }
 
-// What lands in ui/css or css before the move may meet a name or a file of the
+// What landed in either of the language's two folders before the move may meet a name or a file of the
 // other: the rule is to be told of it.
 func TestTheLanguageMeetsNothingInThePackageItGoesTo(t *testing.T) {
 	t.Setenv("GOWORK", "off")

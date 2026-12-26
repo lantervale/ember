@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	kwNoWrap   = "nowrap"
+	kwNoWrap   = kwNowrap
 	kwPreserve = "preserve"
 )
 
@@ -31,9 +31,9 @@ var trimWords = []string{"discard-before", "discard-after", "discard-inner"}
 var whiteSpaceWords = map[[2]string]string{
 	{kwCollapseSpaces, kwWrap}:   kwNormal,
 	{kwCollapseSpaces, kwNoWrap}: kwNoWrap,
-	{kwPreserve, kwNoWrap}:       "pre",
-	{kwPreserve, kwWrap}:         "pre-wrap",
-	{"preserve-breaks", kwWrap}:  "pre-line",
+	{kwPreserve, kwNoWrap}:       kwPre,
+	{kwPreserve, kwWrap}:         kwPreWrap,
+	{cssPreserveBreaks, kwWrap}:  kwPreLine,
 	{kwBreakSpaces, kwWrap}:      kwBreakSpaces,
 }
 

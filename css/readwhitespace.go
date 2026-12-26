@@ -9,7 +9,7 @@ import (
 // wrapModes are text-wrap-mode's words: whether lines wrap.
 //
 //nolint:gochecknoglobals // lookup table
-var wrapModes = map[string]bool{kwWrap: true, "nowrap": false}
+var wrapModes = map[string]bool{kwWrap: true, kwNowrap: false}
 
 // readCollapse reads white-space-collapse's word as how white space
 // collapses, with nothing of the element; a word that is none of them

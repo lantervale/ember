@@ -243,6 +243,12 @@ jobs:
         with:
           chrome-version: ${{ env.CHROME_VERSION }}
 
+      # The ubuntu runner keeps unprivileged user namespaces from the AppArmor
+      # profile Chrome's sandbox needs ("No usable sandbox!", Chrome aborts
+      # before it writes its DevTools port): allow them, as the shards do.
+      - name: Chrome's sandbox on Linux
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Every example builds for js/wasm
         env:
           CGO_ENABLED: "0"
