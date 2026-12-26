@@ -465,7 +465,7 @@ func (t *Text) withoutPaint() {
 	t.TextStroke, t.TextFill, t.TextFilled = TextStroke{}, zero, false
 	t.TextShadows, t.Decorations = nil, nil
 	t.ColorScheme, t.Dark = 0, false
-	t.Visible, t.Collapse, t.PointerNone, t.AppRegion, t.Cursor, t.UserSelect = false, false, false, 0, "", 0
+	t.Visible, t.PointerNone, t.AppRegion, t.Cursor, t.UserSelect = false, false, 0, "", 0
 	t.ImageRendering, t.ScrollbarColored, t.ScrollbarThumb, t.ScrollbarTrack = 0, false, zero, zero
 }
 
