@@ -83,11 +83,13 @@ func named(t *testing.T, name string) move.Rule {
 	return rules()[at]
 }
 
-func TestTheElementsRuleNamesWhatUIHas(t *testing.T) {
-	ui := declaredIn(t, "ui", "internal/dom")
+func TestWhatTheElementsRuleMovesIsInHTMLAndHasLeftUI(t *testing.T) {
+	ui := declaredIn(t, "ui")
+	html := declaredIn(t, "html")
 
-	for name := range named(t, "elements").Names {
-		assert.True(t, ui[name], "ui has no %s", name)
+	for from, to := range named(t, "elements").Names {
+		assert.True(t, html[to], "html has no %s, for ui's %s", to, from)
+		assert.False(t, ui[from], "ui still has %s", from)
 	}
 }
 

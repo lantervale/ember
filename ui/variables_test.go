@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -24,8 +25,8 @@ type variablePage struct {
 }
 
 func newVariablePage(opts ...ui.DocumentOption) *variablePage {
-	inner := ui.Div(ui.Class("inner"))
-	outer := ui.Div(
+	inner := html.Div(ui.Class("inner"))
+	outer := html.Div(
 		ui.Class("outer"),
 		inner,
 	)

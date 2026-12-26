@@ -55,16 +55,16 @@ Matches Chrome within 0.57% of its pixels (threshold 0.75%).
 
 ```go
 t := kit.Table([]*ui.Node{kit.TableColumn("Tileset", ui.Attr("colspan", "2")), kit.TableColumn("Size")}, []*ui.Node{
-	ui.Tr(ui.Td(ui.Text("walls.tsj"), ui.Attr("rowspan", "2")), ui.Td(ui.Text("collision")), ui.Td(ui.Text("24 KB"))),
-	ui.Tr(ui.Td(ui.Text("light")), ui.Td(ui.Text("6 KB"))),
+	html.Tr(html.Td(ui.Text("walls.tsj"), ui.Attr("rowspan", "2")), html.Td(ui.Text("collision")), html.Td(ui.Text("24 KB"))),
+	html.Tr(html.Td(ui.Text("light")), html.Td(ui.Text("6 KB"))),
 },
-	ui.Caption(ui.Text("Tilesets")),
-	ui.Tfoot(ui.Tr(ui.Td(ui.Text("Total"), ui.Attr("colspan", "2")), ui.Td(ui.Text("30 KB")))),
+	html.Caption(ui.Text("Tilesets")),
+	html.Tfoot(html.Tr(html.Td(ui.Text("Total"), ui.Attr("colspan", "2")), html.Td(ui.Text("30 KB")))),
 )
 kit.CellOf(row, 2) // the cell in column 2, or the one spanning it
 ```
 
-A title or a cell spans with `colspan` and `rowspan`; a sort title past a spanning one sorts its own column, and a column's alignment follows them. A `ui.Caption` or `ui.Tfoot` among `kit.Table`'s arguments goes into the table: the caption over it, `kit.Below()` on the caption for under it, the footer under the rows, its cells aligned as their columns, spans included, and never selectable.
+A title or a cell spans with `colspan` and `rowspan`; a sort title past a spanning one sorts its own column, and a column's alignment follows them. A `html.Caption` or `html.Tfoot` among `kit.Table`'s arguments goes into the table: the caption over it, `kit.Below()` on the caption for under it, the footer under the rows, its cells aligned as their columns, spans included, and never selectable.
 
 | CSS | |
 |---|---|

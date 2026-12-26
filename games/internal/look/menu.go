@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/lantervale/ember/games/internal/save"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
 )
@@ -53,12 +54,12 @@ func NewMenu(doc *ui.Document, hooks Hooks) *Menu {
 		}
 	})
 
-	m.ranks = ui.Div(ui.Class("ranks"))
+	m.ranks = html.Div(ui.Class("ranks"))
 	m.board = dialog("Leaderboard", m.ranks, item("Back", "back"))
 	ui.On(m.board, ui.EventClose, m.Show)
 
-	m.music, m.effects = ui.Span(ui.Class("level")), ui.Span(ui.Class("level"))
-	m.toggle = ui.Button(ui.Class("item"), ui.ID("music-toggle"), ui.OnClick(func() {
+	m.music, m.effects = html.Span(ui.Class("level")), html.Span(ui.Class("level"))
+	m.toggle = html.Button(ui.Class("item"), ui.ID("music-toggle"), ui.OnClick(func() {
 		d := m.hooks.Data()
 		d.MusicOff = !d.MusicOff
 		m.changed()
@@ -97,13 +98,13 @@ func (m *Menu) showBoard() {
 	}
 	scores := m.hooks.Data().Scores
 	if len(scores) == 0 {
-		m.ranks.Append(ui.P(ui.Class("over-message"), ui.Text("No score yet.")))
+		m.ranks.Append(html.P(ui.Class("over-message"), ui.Text("No score yet.")))
 	}
 	for i, e := range scores {
-		m.ranks.Append(ui.Div(ui.Class("rank"),
-			ui.Span(ui.Class("place"), ui.Text(strconv.Itoa(i+1))),
-			ui.Span(ui.Class("points"), ui.Text(strconv.Itoa(e.Score))),
-			ui.Span(ui.Class("when"), ui.Text(e.When.Local().Format("2 Jan")))))
+		m.ranks.Append(html.Div(ui.Class("rank"),
+			html.Span(ui.Class("place"), ui.Text(strconv.Itoa(i+1))),
+			html.Span(ui.Class("points"), ui.Text(strconv.Itoa(e.Score))),
+			html.Span(ui.Class("when"), ui.Text(e.When.Local().Format("2 Jan")))))
 	}
 	m.doc.ShowModal(m.board)
 }
@@ -135,7 +136,7 @@ func (m *Menu) show() {
 // slider is a setting's row: its name, a range from 0 to 100% and its level.
 func (m *Menu) slider(name, id string, level *ui.Node, set func(d *save.Data, v float32)) (*ui.Node, *ui.Node) {
 	var r *ui.Node
-	r = ui.Input(ui.Type("range"), ui.Class("volume"), ui.ID(id), ui.Attr("aria-label", name),
+	r = html.Input(ui.Type("range"), ui.Class("volume"), ui.ID(id), ui.Attr("aria-label", name),
 		ui.Attr("min", "0"), ui.Attr("max", "100"), ui.Attr("step", "5"),
 		ui.OnInput(func() {
 			v, err := strconv.ParseFloat(m.doc.Value(r), 32)
@@ -145,17 +146,17 @@ func (m *Menu) slider(name, id string, level *ui.Node, set func(d *save.Data, v 
 			set(m.hooks.Data(), float32(v/100))
 			m.changed()
 		}))
-	return ui.Div(ui.Class("setting"), ui.Span(ui.Class("setting-name"), ui.Text(name)), r, level), r
+	return html.Div(ui.Class("setting"), html.Span(ui.Class("setting-name"), ui.Text(name)), r, level), r
 }
 
 // dialog is one of the games' modals: a title over its parts.
 func dialog(title string, parts ...*ui.Node) *ui.Node {
-	body := ui.Div(ui.Class("over-body"), ui.Div(ui.Class("over-title"), ui.Text(title)))
+	body := html.Div(ui.Class("over-body"), html.Div(ui.Class("over-title"), ui.Text(title)))
 	body.Append(parts...)
-	return ui.Dialog(ui.Class("over"), ui.Attr("aria-label", title), body)
+	return html.Dialog(ui.Class("over"), ui.Attr("aria-label", title), body)
 }
 
 // item is a menu button that closes its dialog with value.
 func item(text, value string) *ui.Node {
-	return ui.Button(ui.Class("item"), ui.Text(text), ui.Value(value), ui.Attr("formmethod", "dialog"))
+	return html.Button(ui.Class("item"), ui.Text(text), ui.Value(value), ui.Attr("formmethod", "dialog"))
 }

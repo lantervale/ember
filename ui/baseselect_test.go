@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -25,11 +26,11 @@ func TestABaseSelectTakesThePagesFont(t *testing.T) {
 	appearance: base-select;
 }`)
 
-	base := ui.Select(
+	base := html.Select(
 		ui.Class("base"),
-		ui.Option(ui.Text("one")),
+		html.Option(ui.Text("one")),
 	)
-	classic := ui.Select(ui.Option(ui.Text("one")))
+	classic := html.Select(html.Option(ui.Text("one")))
 	doc.Body().Append(base, classic)
 	doc.Layout(geom.V2(400, 300))
 

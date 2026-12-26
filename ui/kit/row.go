@@ -1,6 +1,7 @@
 package kit
 
 import (
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -12,12 +13,12 @@ import (
 // "kit-footer" are the old ember/ui's paddings and gaps. A child of class "kit-expand" grows into the
 // room left, and one of class "kit-fill" stretches across.
 func Row(args ...ui.Arg) *ui.Node {
-	return ui.Div(append([]ui.Arg{ui.Class("kit-row")}, args...)...)
+	return html.Div(append([]ui.Arg{ui.Class("kit-row")}, args...)...)
 }
 
 // Column stacks its children top to bottom, the old ember/ui's Column: Row's classes, down.
 func Column(args ...ui.Arg) *ui.Node {
-	return ui.Div(append([]ui.Arg{ui.Class("kit-column")}, args...)...)
+	return html.Div(append([]ui.Arg{ui.Class("kit-column")}, args...)...)
 }
 
 // Gap keeps px points between a row's, column's or grid's children, the old ember/ui's Gap.

@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/fonts"
@@ -23,7 +24,7 @@ func tyingPage(t *testing.T, style string) *ui.Document {
 	require.NoError(t, err)
 	d := usual.Document()
 	require.NoError(t, fonts.Of(d).Add("Featured", 400, false, ttf))
-	p := ui.P(css.Style("font-family: Featured; font-size: 20px; "+style), ui.Text("one two three four five"))
+	p := html.P(css.Style("font-family: Featured; font-size: 20px; "+style), ui.Text("one two three four five"))
 	d.Body().Append(p)
 	d.Layout(geom.V2(600, 400))
 

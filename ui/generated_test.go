@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/align"
@@ -36,7 +37,7 @@ func generatedDoc() (*ui.Document, map[string]*ui.Node) {
 	d := usual.Document(css.CSS(generatedSheet))
 	by := map[string]*ui.Node{}
 	for _, id := range []string{"block", "inline", "atom", "abs", "float", "flex", "grid", "none", "normal", "gone"} {
-		by[id] = ui.Div(ui.ID(id), ui.Span(ui.Text("text")))
+		by[id] = html.Div(ui.ID(id), html.Span(ui.Text("text")))
 		d.Body().Append(by[id])
 	}
 	d.Layout(geom.V2(400, 600))
@@ -90,7 +91,7 @@ func TestBeforeAndAfterMakeABoxOfEveryDisplay(t *testing.T) {
 }
 
 func TestGeneratedContentIsNoTextOfItsElement(t *testing.T) {
-	b := ui.Button(ui.Text("Save"))
+	b := html.Button(ui.Text("Save"))
 	l := liveDocWith(t, []ui.DocumentOption{css.CSS(
 		`button::before { content: "> "; } button::after { content: " <"; }`)}, b)
 	r, text, ok := ui.Generated(l.doc, b, false)
@@ -105,8 +106,8 @@ func TestGeneratedContentIsNoTextOfItsElement(t *testing.T) {
 func TestAClickOnAGeneratedBoxIsItsElements(t *testing.T) {
 	var got string
 	tab := ui.Attr("tabindex", "0")
-	inner := ui.Div(ui.ID("inner"), tab, ui.OnClick(func() { got += "inner" }), ui.Text("x"))
-	outer := ui.Div(ui.ID("outer"), tab, ui.OnClick(func() { got += "outer" }), inner)
+	inner := html.Div(ui.ID("inner"), tab, ui.OnClick(func() { got += "inner" }), ui.Text("x"))
+	outer := html.Div(ui.ID("outer"), tab, ui.OnClick(func() { got += "outer" }), inner)
 	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 body { margin: 0; }
 #outer { width: 300px; height: 100px; }
@@ -125,7 +126,7 @@ body { margin: 0; }
 }
 
 func TestAHoverMakesAndUnmakesAGeneratedBox(t *testing.T) {
-	item := ui.Div(ui.ID("item"), ui.Text("x"))
+	item := html.Div(ui.ID("item"), ui.Text("x"))
 	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 body { margin: 0; font-size: 10px; line-height: 20px; }
 #item { width: 100px; }
@@ -153,7 +154,7 @@ body { margin: 0; font-size: 10px; line-height: 20px; }
 }
 
 func TestAGeneratedBoxTransitions(t *testing.T) {
-	item := ui.Div(ui.ID("item"), ui.Text("x"))
+	item := html.Div(ui.ID("item"), ui.Text("x"))
 	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 #item::before {
 	content: ""; display: block; height: 10px; background-color: #000; transition: background-color 1s linear;
@@ -171,7 +172,7 @@ func TestAGeneratedBoxTransitions(t *testing.T) {
 }
 
 func TestListsNumberThroughTheListItemCounter(t *testing.T) {
-	li := func(args ...ui.Arg) *ui.Node { return ui.Li(append(args, ui.Text("x"))...) }
+	li := func(args ...ui.Arg) *ui.Node { return html.Li(append(args, ui.Text("x"))...) }
 	a, b, c := li(), li(ui.Attr("value", "9")), li(ui.ID("c"))
 	roman := li(ui.ID("roman"))
 	own := li(ui.ID("own"))
@@ -180,7 +181,7 @@ func TestListsNumberThroughTheListItemCounter(t *testing.T) {
 #own::marker { content: "→ "; color: #f00; }
 #c::marker { font-size: 30px; }
 `))
-	list := ui.Ol(ui.Attr("start", "3"), a, b, c, roman, own)
+	list := html.Ol(ui.Attr("start", "3"), a, b, c, roman, own)
 	d.Body().Append(list)
 	d.Layout(geom.V2(400, 300))
 	text := func(n *ui.Node) string {
@@ -205,10 +206,10 @@ func TestListsNumberThroughTheListItemCounter(t *testing.T) {
 }
 
 func TestAQStandsBetweenTheQuotesOfItsDepth(t *testing.T) {
-	inner := ui.Q(ui.Text("in"))
-	outer := ui.Q(ui.Text("out "), inner)
+	inner := html.Q(ui.Text("in"))
+	outer := html.Q(ui.Text("out "), inner)
 	d := usual.Document()
-	d.Body().Append(ui.P(ui.Text("He said "), outer))
+	d.Body().Append(html.P(ui.Text("He said "), outer))
 	d.Layout(geom.V2(400, 300))
 	open, text, ok := ui.Generated(d, outer, false)
 	require.True(t, ok)
@@ -235,7 +236,7 @@ div::before { content: ""; display: block; width: 28px; height: 20px; padding: 2
 		{[]ui.DocumentOption{ui.BrowserSheets()}, geom.V2(42, 26)},
 	} {
 		d := usual.Document(append(c.opts, css.CSS(sheet))...)
-		div := ui.Div()
+		div := html.Div()
 		d.Body().Append(div)
 		d.Layout(geom.V2(300, 200))
 		r, _, ok := ui.Generated(d, div, false)
@@ -248,7 +249,7 @@ func TestGeneratedTextFollowsItsAttributeAndIsNotTranslated(t *testing.T) {
 	tr := newFrench(saveWords())
 	d := usual.Document(ui.WithTranslator(tr),
 		css.CSS(`p::before { content: "Save"; } p::after { content: attr(data-n); }`))
-	p := ui.P(ui.Attr("data-n", "1"), ui.Text("Save"))
+	p := html.P(ui.Attr("data-n", "1"), ui.Text("Save"))
 	d.Body().Append(p)
 	d.Layout(geom.V2(300, 200))
 	_, before, _ := ui.Generated(d, p, false)

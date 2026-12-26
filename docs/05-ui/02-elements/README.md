@@ -1,14 +1,14 @@
 # Elements
 
-A screen is a tree of HTML elements built from Go. Each element has a constructor named after its tag (`ui.Div`, `ui.H1`, `ui.Textarea`, `ui.Canvas`) that takes `ui.Arg`s: attributes, classes, styles, callbacks, and children, since a `*ui.Node` is an `Arg` too. Every element has a page here with its default look, its attributes and how automation records it.
+A screen is a tree of HTML elements built from Go. Each element has a constructor named after its tag (`html.Div`, `html.H1`, `html.Textarea`, `html.Canvas`) that takes `ui.Arg`s: attributes, classes, styles, callbacks, and children, since a `*ui.Node` is an `Arg` too. Every element has a page here with its default look, its attributes and how automation records it.
 
 ![The settings panel: a section, a heading, a form and a row of buttons](../settings.png "ember · settings")
 
 ```go
-ui.Section(ui.Class("kit-panel"),
-	ui.H2(ui.Text("Settings")),
-	ui.Label(ui.For("name"), ui.Text("Name")),
-	ui.Input(ui.ID("name"), ui.Type("text"), ui.Value("Ayla")),
+html.Section(ui.Class("kit-panel"),
+	html.H2(ui.Text("Settings")),
+	html.Label(ui.For("name"), ui.Text("Name")),
+	html.Input(ui.ID("name"), ui.Type("text"), ui.Value("Ayla")),
 )
 ```
 

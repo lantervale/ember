@@ -94,6 +94,10 @@ func boxValueDeclared(specified any) string {
 		return gridLineDeclared(value)
 	case values.Visibility:
 		return visibilityDeclared(value)
+	case []values.TransformOp:
+		return transformsDeclared(value)
+	case values.Area:
+		return areaDeclared(value)
 	default:
 		return ""
 	}
@@ -470,6 +474,15 @@ func numberDeclared(d Dim) string {
 	}
 
 	return exactNumber(d.Value())
+}
+
+// angleDeclared is an angle in degrees, or the calculation of one.
+func angleDeclared(d Dim) string {
+	if d.HasTerms() || !d.IsAngle() {
+		return fnCalc + "(" + exactMaths.text(d) + ")"
+	}
+
+	return exactNumber(d.Value()) + "deg"
 }
 
 // stretchDeclared is font-stretch, a word as the percentage it stands for.

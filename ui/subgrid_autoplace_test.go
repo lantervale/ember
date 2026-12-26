@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -20,11 +21,11 @@ func TestAutoItemsOfASubgridWalkPastItsTracks(t *testing.T) {
 	sheet := css.CSS(`.g { display: grid; grid-template-columns: auto auto auto; gap: 10px; justify-content: start }
 .s { display: grid; grid-template-columns: subgrid; grid-column: span 2 }
 .x { width: 30px; height: 10px; box-sizing: content-box }`)
-	x := func(style string) *ui.Node { return ui.Div(ui.Class("x"), css.Style(style)) }
+	x := func(style string) *ui.Node { return html.Div(ui.Class("x"), css.Style(style)) }
 	items := []*ui.Node{x("grid-column: 5"), x("grid-column: -5"), x(""), x(""), x("")}
-	subgrid := ui.Div(ui.Class("s"), items[0], items[1], items[2], items[3], items[4])
+	subgrid := html.Div(ui.Class("s"), items[0], items[1], items[2], items[3], items[4])
 	d := usual.Document(sheet)
-	d.Body().Append(ui.Div(ui.Class("g"), subgrid, x("")))
+	d.Body().Append(html.Div(ui.Class("g"), subgrid, x("")))
 	d.Layout(geom.V2(800, 600))
 
 	want := []geom.Vec2{geom.V2(40, 0), geom.V2(0, 10), geom.V2(40, 10), geom.V2(40, 10), geom.V2(40, 10)}

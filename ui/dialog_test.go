@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
@@ -118,9 +119,9 @@ func (l *live) clickAt(n *ui.Node) {
 }
 
 func TestAModalDialogTrapsTheFocusAndEscapeClosesIt(t *testing.T) {
-	outside := ui.Button(ui.Text("Outside"))
-	ok, cancel := ui.Button(ui.Text("OK")), ui.Button(ui.Text("Cancel"))
-	dlg := ui.Dialog(ui.H2(ui.Text("Delete the tileset?")), ok, cancel)
+	outside := html.Button(ui.Text("Outside"))
+	ok, cancel := html.Button(ui.Text("OK")), html.Button(ui.Text("Cancel"))
+	dlg := html.Dialog(html.H2(ui.Text("Delete the tileset?")), ok, cancel)
 	l := liveDoc(t, outside, dlg)
 	require.Zero(t, dlg.Box().W, "closed: not displayed")
 	l.doc.Focus(outside)
@@ -152,8 +153,8 @@ func TestAModalDialogTrapsTheFocusAndEscapeClosesIt(t *testing.T) {
 }
 
 func TestCloseGivesItsValueAndShowIsNotModal(t *testing.T) {
-	outside := ui.Button(ui.Text("Outside"))
-	dlg := ui.Dialog(ui.Button(ui.Text("OK")))
+	outside := html.Button(ui.Text("Outside"))
+	dlg := html.Dialog(html.Button(ui.Text("OK")))
 	l := liveDoc(t, outside, dlg)
 	l.doc.Show(dlg)
 	l.frames(2)
@@ -174,9 +175,9 @@ func TestCloseGivesItsValueAndShowIsNotModal(t *testing.T) {
 }
 
 func TestADialogButtonClosesItWithItsValueAndAutofocusStarts(t *testing.T) {
-	save := ui.Button(ui.Text("Save"), ui.Attr("formmethod", "dialog"), ui.Value("save"), ui.Attr("autofocus", ""))
-	discard := ui.Button(ui.Text("Discard"), ui.Attr("formmethod", "dialog"), ui.Value("discard"))
-	dlg := ui.Dialog(discard, save)
+	save := html.Button(ui.Text("Save"), ui.Attr("formmethod", "dialog"), ui.Value("save"), ui.Attr("autofocus", ""))
+	discard := html.Button(ui.Text("Discard"), ui.Attr("formmethod", "dialog"), ui.Value("discard"))
+	dlg := html.Dialog(discard, save)
 	l := liveDoc(t, dlg)
 	l.doc.ShowModal(dlg)
 	l.frames(2)
@@ -201,8 +202,8 @@ func TestADialogButtonClosesItWithItsValueAndAutofocusStarts(t *testing.T) {
 }
 
 func TestAModalWithoutControlsFocusesItselfAsChromeDoes(t *testing.T) {
-	outside := ui.Button(ui.Text("Outside"))
-	dlg := ui.Dialog(ui.H2(ui.Text("Paused")), ui.P(ui.Text("Press Escape to resume")))
+	outside := html.Button(ui.Text("Outside"))
+	dlg := html.Dialog(html.H2(ui.Text("Paused")), html.P(ui.Text("Press Escape to resume")))
 	l := liveDoc(t, outside, dlg)
 	l.doc.Focus(outside)
 	l.frames(1)
@@ -222,8 +223,8 @@ func TestAModalWithoutControlsFocusesItselfAsChromeDoes(t *testing.T) {
 }
 
 func TestAClickOnADialogsEmptyPartFocusesNothingNew(t *testing.T) {
-	field := ui.Input(ui.Value("Heron"))
-	dlg := ui.Dialog(css.Style("width: 200px; height: 120px"), field)
+	field := html.Input(ui.Value("Heron"))
+	dlg := html.Dialog(css.Style("width: 200px; height: 120px"), field)
 	l := liveDoc(t, dlg)
 	l.doc.ShowModal(dlg)
 	l.frames(2)
@@ -238,8 +239,8 @@ func TestAClickOnADialogsEmptyPartFocusesNothingNew(t *testing.T) {
 }
 
 func TestShowOnADialogWithoutControlsLeavesTheFocus(t *testing.T) {
-	outside := ui.Button(ui.Text("Outside"))
-	tool := ui.Dialog(ui.P(ui.Text("Layers")))
+	outside := html.Button(ui.Text("Outside"))
+	tool := html.Dialog(html.P(ui.Text("Layers")))
 	l := liveDoc(t, outside, tool)
 	l.doc.Focus(outside)
 	l.frames(1)
@@ -250,10 +251,10 @@ func TestShowOnADialogWithoutControlsLeavesTheFocus(t *testing.T) {
 
 func TestTheKeyHeldWhenAModalOpensActsOnlyOnceReleased(t *testing.T) {
 	for _, field := range []bool{false, true} {
-		save := ui.Button(ui.Text("Save"), ui.Attr("formmethod", "dialog"), ui.Value("save"), ui.Attr("autofocus", ""))
-		dlg := ui.Dialog(save)
+		save := html.Button(ui.Text("Save"), ui.Attr("formmethod", "dialog"), ui.Value("save"), ui.Attr("autofocus", ""))
+		dlg := html.Dialog(save)
 		if field {
-			dlg = ui.Dialog(ui.Input(ui.Type("text"), ui.Attr("autofocus", "")), save)
+			dlg = html.Dialog(html.Input(ui.Type("text"), ui.Attr("autofocus", "")), save)
 		}
 		l := liveDoc(t, dlg)
 		in := l.win.Input()
@@ -274,8 +275,8 @@ func TestTheKeyHeldWhenAModalOpensActsOnlyOnceReleased(t *testing.T) {
 // button: rung the first time, quiet the second, as Chrome rings a
 // script's focus but after a click.
 func TestAModalShownAfterAClickFocusesItselfQuietly(t *testing.T) {
-	outside := ui.Button(ui.Text("Outside"))
-	dlg := ui.Dialog(ui.P(ui.Text("Dialog1")))
+	outside := html.Button(ui.Text("Outside"))
+	dlg := html.Dialog(html.P(ui.Text("Dialog1")))
 	l := liveDoc(t, outside, dlg)
 	l.frames(1)
 
@@ -297,8 +298,8 @@ func TestAModalShownAfterAClickFocusesItselfQuietly(t *testing.T) {
 // dialog holding a button when nothing held the focus: the button takes
 // it rung, as Chrome rings a script's focus but after a click.
 func TestAModalsFirstControlIsRungWithNothingFocusedBefore(t *testing.T) {
-	ok := ui.Button(ui.Text("OK"))
-	dlg := ui.Dialog(ui.P(ui.Text("Saved")), ok)
+	ok := html.Button(ui.Text("OK"))
+	dlg := html.Dialog(html.P(ui.Text("Saved")), ok)
 	l := liveDoc(t, dlg)
 	l.frames(1)
 

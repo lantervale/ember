@@ -21,7 +21,7 @@ win.Add(doc)
 ```
 
 - A **Document** is one screen: the tree of elements a window shows. It is an entity, added to its window.
-- **Elements** are built with functions named after their HTML tags (`ui.Div`, `ui.Button`…) and arguments (`ui.Arg`): attributes, classes, styles and callbacks.
+- **Elements** are built with functions named after their HTML tags (`html.Div`, `html.Button`…) and arguments (`ui.Arg`): attributes, classes, styles and callbacks.
 - The **kit** (`ui/kit`) is ember's own components and look, built from those elements.
 
 ## In this section
@@ -46,13 +46,13 @@ win.Add(doc)
 
 ![ember's packages today, and after the interface engine stops depending on CSS: ui, ui/style, ui/selector, ui/media and ui/font stand alone, and kit, html and css sit beside them](../design/ember-without-css.svg)
 
-**Today (on main):** `ui` holds the elements, the documents and the events, and imports no package of the CSS language. The language (36,000 lines, the package `css` since 26 December) imports the style and animation engines, now `ember/internal/cascade` (18,000 lines), and opens a door of `ember/internal` into a Document (decision 0302). A Document has only the look its program gives, `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())` (decision 0305). The kit is `ui/kit`, and the element constructors such as `ui.Div` are in `ui`. A program that gives CSS text links the parser, and the kit still does for a few styles it gives as text (its rules are Go rules since ember#1327); one that does not, such as example 95, does not.
+**Today (on main):** `ui` holds one element with no look of its own (`ui.Element`), the documents, the events and the behaviours, and imports no package of the CSS language. The language (36,000 lines, the package `css` since 26 December) imports the style and animation engines, now `ember/internal/cascade` (18,000 lines), and opens a door of `ember/internal` into a Document (decision 0302). A Document has only the look its program gives, `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())` (decision 0305). The kit is `ui/kit`, and HTML's elements, such as `html.Div`, are in `html` with their look. A program that gives CSS text links the parser; one that does not, such as example 95 or a program that uses the kit alone (its rules and its styles are Go since ember#1327 and ember#1346), does not.
 
 **Planned**, and begun: `ui/selector`, `ui/media`, `internal/computed` and the [behaviours](12-behaviours.md) are on main, and the rest is marked on [the packages page](11-packages.md). The plan is [ember#867](https://github.com/lantervale/ember/issues/867), approved on 22 December 2026.
 
 - The CSS package leaves `ui`, one folder up, and becomes `css`, one way among others to write styles. `css` imports the engine, and the engine does not import it.
 - Every style feature gets a typed Go form in `ui/style`, with `ui/selector`, `ui/media` and `ui/font` beside it. CSS text is read into the same typed values.
-- The element names leave `ui` for a new `html` package, and `ui` keeps one neutral element. Their default look has left already: it is `html.Defaults()` and `html.Controls()`.
+- The element names have left `ui` for `html`, with their default look, `html.Defaults()` and `html.Controls()`; `ui` keeps one neutral element, `ui.Element`.
 - The kit moves out of `ui` too, is written with typed rules, and depends on `ui` alone.
 
 [The packages of ui](11-packages.md) is updated as each phase lands, and [Selectors in Go](13-selectors-in-go.md) shows what exists of the typed form.

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -70,7 +71,7 @@ func TestGlowFollowsEmberUIsFalloff(t *testing.T) {
 
 func TestAGlowInAVariablesColourFollowsIt(t *testing.T) {
 	lit := kit.Panel(kit.Glow(style.Var(kit.AccentColor), 18))
-	screen := ui.Div(lit)
+	screen := html.Div(lit)
 	s := show(t, screen)
 	assert.Equal(t, "#ffce76 0px 0px 12px 4px", computed(s, lit, "box-shadow"), "the theme's accent")
 

@@ -6,8 +6,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -36,7 +36,7 @@ func TestAnIconDrawsInItsFontAtItsElementsSize(t *testing.T) {
 	small := kit.NewIcon(set, "square")
 	big := kit.NewIcon(set, "square", css.Style("font-size: 30px"))
 	label := kit.Label("Save", kit.Icon(set, "triangle"))
-	d.Body().Append(ui.Div(small), ui.Div(big), ui.Div(label))
+	d.Body().Append(html.Div(small), html.Div(big), html.Div(label))
 	d.Layout(geom.V2(400, 300))
 	assert.Empty(t, d.Warnings())
 	assert.InDelta(t, 15, small.Box().W, 0.01, "the test font's glyphs are one em wide, at the theme's 15px")

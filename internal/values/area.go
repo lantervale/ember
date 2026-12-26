@@ -23,6 +23,36 @@ type AreaWord struct {
 	Span    computed.AreaSpan
 	Axis    AreaAxis
 	Logical bool
+	// Self counts from the element's own writing mode, a logical keyword's
+	// alone, where the others count from its container's.
+	Self bool
+}
+
+// PairsWith reports whether w and o make a position-area: one keyword for each
+// axis, both of the page, or both of one writing mode. Center and span-all go
+// with any.
+func (w AreaWord) PairsWith(o AreaWord) bool {
+	switch {
+	case w.either() || o.either():
+		return true
+	case w.Axis == AreaXAxis:
+		return o.Axis == AreaYAxis
+	case w.Axis == AreaYAxis:
+		return o.Axis == AreaXAxis
+	case w.Self != o.Self:
+		return false
+	case w.Axis == AreaBlockAxis:
+		return o.Axis == AreaInlineAxis
+	case w.Axis == AreaInlineAxis:
+		return o.Axis == AreaBlockAxis
+	}
+
+	return o.Axis == AreaAnyAxis
+}
+
+// either reports center and span-all, which are of no axis.
+func (w AreaWord) either() bool {
+	return w.Axis == AreaAnyAxis && !w.Logical
 }
 
 // Area is a position-area as declared: its one or two keywords, none for

@@ -75,7 +75,7 @@ Next: 2D only, as the user reviews the public API through the guide: 24-sprite-s
 | 17-controls | ui | Controls | a settings panel: `TextInput`, `Slider`, `Check`, `Progress`, `Scroll`; their events `Toggled`, `ValueChanged`, `TextChanged`, `Submitted` in a table; a value set from Go | published |
 | 18-text-editing | ui | Text editing | a notes app: `TextInput` and `TextArea` with selection, word and line moves, clipboard, undo, scrolling; their options; a key table for macOS and Windows/Linux; `TextChanged` with `Area`; IME not yet | published |
 | 19-themes | ui | Themes | one dialog in four looks: `NewTheme` with `For[T]` and box styles, `LoadTheme` from JSON (linking ui/testdata/theme.json), `SetTheme`, and a nine-patch skin | published |
-| ui-over-3d | ui | A HUD over 3D | a HUD over a 3D scene: a `ui.Progress` bound to game state and a label pinned to an entity with `ui.Follow` | planned |
+| ui-over-3d | ui | A HUD over 3D | a HUD over a 3D scene: a `html.Progress` bound to game state and a label pinned to an entity with `ui.Follow` | planned |
 | scene-instances | scenes | Instances and inheritance | a prefab instanced twice with overrides, an inherited scene and `Library.Scene` | planned |
 | scene-tree | scenes | The scene tree | a node tree built in code: names, paths, groups, `CallGroup`, the lifecycle order, process modes and `QueueFree` | planned |
 | signals-timer | scenes | Signals and timers | typed signals, `ConnectMethod`, the deferred and one-shot flags, `Timer` and a Go behaviour | planned |

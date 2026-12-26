@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -29,12 +30,12 @@ func main() {
 		text  string
 		state dom.State
 	}{{"default", 0}, {"hover", dom.Hover}, {"active", dom.Hover | dom.Active}, {"focus", dom.Focus | dom.FocusVisible}} {
-		b := ui.Button(ui.Text(s.text))
+		b := html.Button(ui.Text(s.text))
 		d.Body().Append(b)
 		if s.state != 0 {
 			pages.Pin(d, b, s.state)
 		}
 	}
-	d.Body().Append(ui.Button(ui.Text("disabled"), ui.Disabled()))
+	d.Body().Append(html.Button(ui.Text("disabled"), ui.Disabled()))
 	pages.Run(d, 520, 80)
 }

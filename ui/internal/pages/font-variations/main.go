@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
 	"github.com/lantervale/ember/ui"
@@ -32,16 +33,16 @@ func main() {
 		"weighty.ttf": {Data: varfonttest.Weighty()},
 	}, "faces.css"))
 	for _, size := range []int{13, 20, 32} {
-		row := ui.Div(css.Style(fmt.Sprintf("font-size: %dpx", size)))
+		row := html.Div(css.Style(fmt.Sprintf("font-size: %dpx", size)))
 		for _, w := range []int{100, 400, 650, 900} {
-			row.Append(ui.Span(css.Style(fmt.Sprintf("font-weight: %d", w)), ui.Text(fmt.Sprintf("Aé%d ", w))))
+			row.Append(html.Span(css.Style(fmt.Sprintf("font-weight: %d", w)), ui.Text(fmt.Sprintf("Aé%d ", w))))
 		}
 		d.Body().Append(row)
 	}
 	for _, s := range []string{"font-stretch: 50%", "font-stretch: 150%",
 		`font-variation-settings: "wght" 750, "wdth" 70`} {
-		d.Body().Append(ui.Div(css.Style("font-size: 22px; "+s), ui.Text("Handgloves AVOH")))
+		d.Body().Append(html.Div(css.Style("font-size: 22px; "+s), ui.Text("Handgloves AVOH")))
 	}
-	d.Body().Append(ui.Div(ui.Class("fixed"), css.Style("font-size: 22px"), ui.Text("Fixed at 400, made bold")))
+	d.Body().Append(html.Div(ui.Class("fixed"), css.Style("font-size: 22px"), ui.Text("Fixed at 400, made bold")))
 	pages.Run(d, 520, 320)
 }

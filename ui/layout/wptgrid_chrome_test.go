@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
 )
@@ -28,10 +29,12 @@ func TestWPTPositionedGridItems019MatchesChrome(t *testing.T) {
 	const sheet = `#grid { display: inline-grid; grid: 50px 50px / 50px 50px; padding: 5px; border: 5px solid;
 background-color: gray; margin: 50px }
 #fixed { width: 50px; height: 50px; background-color: blue; position: fixed; top: 0px; left: 0px }`
-	p := func() *ui.Node { return ui.P(ui.Text("The test passes if it has the same output than the reference.")) }
+	p := func() *ui.Node {
+		return html.P(ui.Text("The test passes if it has the same output than the reference."))
+	}
 	matchPages(t, geom.V2(800, 600), map[string]*ui.Document{
-		"test": wptDoc(sheet, p(), ui.Div(ui.ID("grid"), ui.Div(ui.ID("fixed")))),
-		"ref":  wptDoc(sheet, p(), ui.Div(ui.ID("fixed")), ui.Div(ui.ID("grid"))),
+		"test": wptDoc(sheet, p(), html.Div(ui.ID("grid"), html.Div(ui.ID("fixed")))),
+		"ref":  wptDoc(sheet, p(), html.Div(ui.ID("fixed")), html.Div(ui.ID("grid"))),
 	})
 }
 
@@ -42,8 +45,8 @@ func TestWPTPositionedGridItems025MatchesChrome(t *testing.T) {
 direction: rtl; padding-left: 50px; padding-right: 80px; position: absolute }
 #grid > div { top: 0px; right: 0px; bottom: 0px; left: 0px; position: absolute; background-color: blue }`
 	matchPages(t, geom.V2(800, 600), map[string]*ui.Document{
-		"test": wptDoc(sheet, ui.Div(ui.ID("grid"),
-			ui.Div(css.Style("grid-column: auto / 1")), ui.Div(css.Style("grid-column: -1 / auto")))),
+		"test": wptDoc(sheet, html.Div(ui.ID("grid"),
+			html.Div(css.Style("grid-column: auto / 1")), html.Div(css.Style("grid-column: -1 / auto")))),
 	})
 }
 
@@ -59,7 +62,7 @@ var autoRepeatStarts = []string{"u", "nonesuch", "u 1", "u -1", "u 4", "u 9", "u
 func autoRepeatPage(sheet, class, prop string) *ui.Document {
 	var nodes []*ui.Node
 	for _, s := range autoRepeatStarts {
-		nodes = append(nodes, ui.Div(ui.Class(class), ui.Div(css.Style(prop+": "+s))))
+		nodes = append(nodes, html.Div(ui.Class(class), html.Div(css.Style(prop+": "+s))))
 	}
 	return wptDoc(sheet, nodes...)
 }
@@ -89,16 +92,16 @@ func TestWPTGridEmptyFloatingPositionedAndInlineMatchesChrome(t *testing.T) {
 		return wptDoc(`span { width: 100px; height: 100px }
 .grid { display: `+grid+`; background-color: green }
 .inline-grid { display: `+inline+`; background-color: green }`,
-			ui.P(ui.Text("In this paragraph "),
-				ui.Span(ui.Class("grid"), css.Style("float: left")),
-				ui.Text(" there should be "), ui.Span(ui.Class("grid"), css.Style("float: right")),
+			html.P(ui.Text("In this paragraph "),
+				html.Span(ui.Class("grid"), css.Style("float: left")),
+				ui.Text(" there should be "), html.Span(ui.Class("grid"), css.Style("float: right")),
 				ui.Text(" two empty grids.  One will float to the left and one will float to the right.  "+
 					"They should both be empty.")),
-			ui.Br(ui.Attr("clear", "all")),
-			ui.P(ui.Text("This grid should be positioned to the right. "),
-				ui.Span(ui.Class("grid"), css.Style("position: absolute; right: 8px"))),
-			ui.P(css.Style("margin-top: 115px"), ui.Span(css.Style("float: left; background-color: orange")),
-				ui.Span(ui.Class("inline-grid")), ui.Text(" The green grid should be to the right of the floating orange box.")))
+			html.Br(ui.Attr("clear", "all")),
+			html.P(ui.Text("This grid should be positioned to the right. "),
+				html.Span(ui.Class("grid"), css.Style("position: absolute; right: 8px"))),
+			html.P(css.Style("margin-top: 115px"), html.Span(css.Style("float: left; background-color: orange")),
+				html.Span(ui.Class("inline-grid")), ui.Text(" The green grid should be to the right of the floating orange box.")))
 	}
 	matchPages(t, geom.V2(800, 600), map[string]*ui.Document{
 		"test": page("grid", "inline-grid"),
@@ -110,12 +113,12 @@ func TestWPTGridEmptyFloatingPositionedAndInlineMatchesChrome(t *testing.T) {
 // line is its content's, below the legend, as an inline-block's is in a line.
 func TestWPTFieldsetBaselineAlignmentMatchesChrome(t *testing.T) {
 	fieldset := func(style string) *ui.Node {
-		return ui.Fieldset(css.Style(style), ui.Legend(ui.Text("legend")), ui.Text("content"))
+		return html.Fieldset(css.Style(style), html.Legend(ui.Text("legend")), ui.Text("content"))
 	}
 	matchPages(t, geom.V2(800, 600), map[string]*ui.Document{
-		"flex": wptDoc("", ui.Div(css.Style("display: flex; align-items: baseline"),
-			ui.Span(ui.Text("baseline")), fieldset(""))),
-		"inline-block": wptDoc("", ui.Div(ui.Span(ui.Text("baseline")), fieldset("display: inline-block"))),
+		"flex": wptDoc("", html.Div(css.Style("display: flex; align-items: baseline"),
+			html.Span(ui.Text("baseline")), fieldset(""))),
+		"inline-block": wptDoc("", html.Div(html.Span(ui.Text("baseline")), fieldset("display: inline-block"))),
 	})
 }
 
@@ -133,13 +136,13 @@ br { clear: both }
 	row := func(class string) *ui.Node {
 		args := []ui.Arg{ui.Class(class)}
 		for _, j := range []string{"space-between", "space-around", "space-evenly", "stretch"} {
-			args = append(args, ui.Div(ui.Class("container"), css.Style("justify-content: "+j), ui.Div()))
+			args = append(args, html.Div(ui.Class("container"), css.Style("justify-content: "+j), html.Div()))
 		}
-		args = append(args, ui.Br())
+		args = append(args, html.Br())
 		if class == "big" {
-			args = append(args, ui.Br())
+			args = append(args, html.Br())
 		}
-		return ui.Div(args...)
+		return html.Div(args...)
 	}
 	matchPages(t, geom.V2(800, 600), map[string]*ui.Document{"test": wptDoc(sheet, row("big"), row("small"))})
 }

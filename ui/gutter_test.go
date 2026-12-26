@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -20,10 +21,10 @@ func scrollingPanel(style string) (*ui.Document, *ui.Node) {
 	var lines []ui.Arg
 	for i := range 20 {
 		lines = append(lines,
-			ui.P(css.Style("margin: 0; white-space: nowrap"), ui.Text(fmt.Sprintf("line %d of the panel", i))))
+			html.P(css.Style("margin: 0; white-space: nowrap"), ui.Text(fmt.Sprintf("line %d of the panel", i))))
 	}
-	body := ui.Div(append([]ui.Arg{css.Style("overflow-y: auto; flex: 1; min-height: 0")}, lines...)...)
-	panel := ui.Div(css.Style(style), body)
+	body := html.Div(append([]ui.Arg{css.Style("overflow-y: auto; flex: 1; min-height: 0")}, lines...)...)
+	panel := html.Div(css.Style(style), body)
 	d := usual.Document()
 	d.Body().Append(panel)
 	return d, panel

@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
@@ -28,8 +29,8 @@ li::marker { color: #000; font-size: 10px; cursor: pointer;
 li.on::marker { color: #fff; font-size: 20px; }
 li { cursor: default; }
 `))
-	item := ui.Li(ui.Text("item"))
-	d.Body().Append(ui.Ul(item))
+	item := html.Li(ui.Text("item"))
+	d.Body().Append(html.Ul(item))
 	d.Layout(geom.V2(800, 600))
 	raw, err := uichrome.Eval(d, geom.V2(800, 600), `
 const li = document.querySelector("li");
@@ -80,9 +81,9 @@ li::marker { font-size: 20px; }
 .own::marker { color: #08f; }
 .inherit::marker { color: inherit; }
 `))
-	items := []*ui.Node{ui.Li(ui.Text("a")), ui.Li(ui.Class("own"), ui.Text("b")),
-		ui.Li(ui.Class("inherit"), ui.Text("c"))}
-	d.Body().Append(ui.Ul(items[0], items[1], items[2]))
+	items := []*ui.Node{html.Li(ui.Text("a")), html.Li(ui.Class("own"), ui.Text("b")),
+		html.Li(ui.Class("inherit"), ui.Text("c"))}
+	d.Body().Append(html.Ul(items[0], items[1], items[2]))
 	d.Layout(geom.V2(800, 600))
 	raw, err := uichrome.Eval(d, geom.V2(800, 600), `
 const lis = [...document.querySelectorAll("li")];

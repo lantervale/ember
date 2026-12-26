@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -48,9 +49,9 @@ func TestGridItemsSynthesizeColumnBaselinesOnTheLineUnderSide(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.mode, func(t *testing.T) {
-			short := ui.Div(css.Style(c.short))
-			long := ui.Div(css.Style(c.long))
-			grid := ui.Div(
+			short := html.Div(css.Style(c.short))
+			long := html.Div(css.Style(c.long))
+			grid := html.Div(
 				css.Style("display: grid; float: left; justify-items: baseline; writing-mode: "+c.mode),
 				short,
 				long,

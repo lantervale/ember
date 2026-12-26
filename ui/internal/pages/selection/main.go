@@ -12,6 +12,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -41,24 +42,24 @@ func prose(n int) string { return strings.TrimSpace(strings.Repeat(sentence+" ",
 
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"selection.css": {Data: []byte(sheet)}}, "selection.css"))
-	first := ui.P(ui.Text(prose(2)))
-	last := ui.P(ui.Text(prose(1)))
+	first := html.P(ui.Text(prose(2)))
+	last := html.P(ui.Text(prose(1)))
 	d.Body().Append(
-		ui.H2(ui.Text("Before the selection")),
+		html.H2(ui.Text("Before the selection")),
 		first,
-		ui.H2(ui.Text("A heading inside it")),
-		ui.P(ui.Text("A line ends here,"), ui.Br(), ui.Text("the next starts, with "),
-			ui.Strong(ui.Class("own"), ui.Text("its own colours")), ui.Text(" and "),
-			ui.Span(ui.Class("big"), ui.Text("taller text")), ui.Text(" on a line.")),
-		ui.P(ui.Class("ink"), ui.Text("Only the text's colour changes here, "),
-			ui.Span(ui.Class("none"), ui.Text("this takes no selection, ")), ui.Text("and this does again.")),
-		ui.Div(ui.Class("cols"), ui.P(ui.Class("just"), ui.Text(prose(2))), ui.P(ui.Text(prose(1)))),
-		ui.Table(ui.Tbody(
-			ui.Tr(ui.Td(ui.Text("one")), ui.Td(ui.Text("two")), ui.Td(ui.Text("three"))),
-			ui.Tr(ui.Td(ui.Text("four")), ui.Td(ui.Text("five")), ui.Td(ui.Text("six"))))),
-		ui.Div(ui.Class("scroller"), ui.Text(prose(3))),
+		html.H2(ui.Text("A heading inside it")),
+		html.P(ui.Text("A line ends here,"), html.Br(), ui.Text("the next starts, with "),
+			html.Strong(ui.Class("own"), ui.Text("its own colours")), ui.Text(" and "),
+			html.Span(ui.Class("big"), ui.Text("taller text")), ui.Text(" on a line.")),
+		html.P(ui.Class("ink"), ui.Text("Only the text's colour changes here, "),
+			html.Span(ui.Class("none"), ui.Text("this takes no selection, ")), ui.Text("and this does again.")),
+		html.Div(ui.Class("cols"), html.P(ui.Class("just"), ui.Text(prose(2))), html.P(ui.Text(prose(1)))),
+		html.Table(html.Tbody(
+			html.Tr(html.Td(ui.Text("one")), html.Td(ui.Text("two")), html.Td(ui.Text("three"))),
+			html.Tr(html.Td(ui.Text("four")), html.Td(ui.Text("five")), html.Td(ui.Text("six"))))),
+		html.Div(ui.Class("scroller"), ui.Text(prose(3))),
 		last,
-		ui.P(ui.Text("After the selection.")),
+		html.P(ui.Text("After the selection.")),
 	)
 	d.Select(ui.Position{Node: first.Children()[0], Offset: 30}, ui.Position{Node: last.Children()[0], Offset: 43})
 	pages.Run(d, 560, 560)

@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -65,13 +66,13 @@ func newHeader(t *testing.T) *header {
 #page { height: 200px; }`))
 	count := func(id string) ui.Arg { return ui.OnClick(func() { h.clicks[id]++ }) }
 	h.doc.Body().Append(
-		ui.Header(ui.ID("bar"),
-			ui.Button(ui.ID("button"), ui.Text("b"), count("button")),
-			ui.Div(ui.ID("tab"), ui.TabIndex(0), ui.Span(ui.ID("name"), ui.Text("t")), count("tab")),
-			ui.Span(ui.ID("label"), ui.Text("l")),
-			ui.Div(ui.ID("still")),
-			ui.Div(ui.ID("glass"))),
-		ui.Div(ui.ID("page")))
+		html.Header(ui.ID("bar"),
+			html.Button(ui.ID("button"), ui.Text("b"), count("button")),
+			html.Div(ui.ID("tab"), ui.TabIndex(0), html.Span(ui.ID("name"), ui.Text("t")), count("tab")),
+			html.Span(ui.ID("label"), ui.Text("l")),
+			html.Div(ui.ID("still")),
+			html.Div(ui.ID("glass"))),
+		html.Div(ui.ID("page")))
 	h.win.Add(h.doc)
 	h.win.Attach(h.bar)
 	h.w = ember.New().AddEntities(h.win)
@@ -147,7 +148,7 @@ func TestAHeaderPadsItselfByEnvTitleBarArea(t *testing.T) {
 #bar { margin-left: env(titlebar-area-x, 0px); margin-top: env(titlebar-area-y, 5px);
   width: env(titlebar-area-width, 100px); height: env(titlebar-area-height, 40px) }
 #safe { width: calc(env(safe-area-inset-left, 9px) + 10px); height: env(keyboard-inset-height, 9px) }`))
-	bar, safe := ui.Header(ui.ID("bar")), ui.Div(ui.ID("safe"))
+	bar, safe := html.Header(ui.ID("bar")), html.Div(ui.ID("safe"))
 	doc.Body().Append(bar, safe)
 	win.Add(doc)
 	w := ember.New().AddEntities(win)

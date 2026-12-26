@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -36,17 +37,17 @@ u { text-decoration-color: #3a6fd8; }
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"writing.css": {Data: []byte(sheet)}}, "writing.css"))
 	d.Body().Append(
-		ui.Div(ui.Class("box", "rl"), ui.P(ui.Text("Lines from the right, "),
-			ui.Span(ui.Class("pad"), ui.Text("padded")), ui.Text(" and "), ui.U(ui.Text("underlined")),
+		html.Div(ui.Class("box", "rl"), html.P(ui.Text("Lines from the right, "),
+			html.Span(ui.Class("pad"), ui.Text("padded")), ui.Text(" and "), html.U(ui.Text("underlined")),
 			ui.Text(" words going down."))),
-		ui.Div(ui.Class("box", "lr"), ui.P(ui.Text("Lines from the left, wrapping as they go down the box."))),
-		ui.Div(ui.Class("box", "up"), ui.P(ui.Text("Sideways lines that run up from the bottom."))),
-		ui.Div(ui.Class("box", "rl", "row"), ui.Div(), ui.Div(ui.Class("grow")), ui.Div()),
-		ui.Div(ui.Class("box", "rl"), ui.P(ui.Text("Before")),
-			ui.Div(ui.Class("across"), ui.Text("A horizontal block inside.")), ui.P(ui.Text("After"))),
-		ui.Div(ui.Class("box", "rl", "upright"), ui.P(ui.Text("Upright Hi"))),
-		ui.Div(ui.Class("box", "rl"), ui.P(ui.Text("Day "), ui.Span(ui.Class("tcy"), ui.Text("12")), ui.Text(" of "),
-			ui.Span(ui.Class("tcy"), ui.Text("2024")))),
+		html.Div(ui.Class("box", "lr"), html.P(ui.Text("Lines from the left, wrapping as they go down the box."))),
+		html.Div(ui.Class("box", "up"), html.P(ui.Text("Sideways lines that run up from the bottom."))),
+		html.Div(ui.Class("box", "rl", "row"), html.Div(), html.Div(ui.Class("grow")), html.Div()),
+		html.Div(ui.Class("box", "rl"), html.P(ui.Text("Before")),
+			html.Div(ui.Class("across"), ui.Text("A horizontal block inside.")), html.P(ui.Text("After"))),
+		html.Div(ui.Class("box", "rl", "upright"), html.P(ui.Text("Upright Hi"))),
+		html.Div(ui.Class("box", "rl"), html.P(ui.Text("Day "), html.Span(ui.Class("tcy"), ui.Text("12")), ui.Text(" of "),
+			html.Span(ui.Class("tcy"), ui.Text("2024")))),
 	)
 	pages.Run(d, 480, 240)
 }

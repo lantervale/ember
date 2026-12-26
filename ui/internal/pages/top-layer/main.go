@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -27,12 +28,12 @@ dialog { position: fixed; margin: 0; padding: 12px; border: 1px solid #ad9773; b
 
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
-	over := ui.Dialog(ui.Class("over"), ui.Text("shown modal last"))
-	under := ui.Dialog(ui.Class("under"), ui.Text("shown modal first"), ui.Div(ui.Class("inner")))
+	over := html.Dialog(ui.Class("over"), ui.Text("shown modal last"))
+	under := html.Dialog(ui.Class("under"), ui.Text("shown modal first"), html.Div(ui.Class("inner")))
 	d.Body().Append(
 		over,
-		ui.Div(ui.Class("badge", "ten"), ui.Text("z-index 10")),
-		ui.Div(ui.Class("badge", "top"), ui.Text("z-index 99")),
+		html.Div(ui.Class("badge", "ten"), ui.Text("z-index 10")),
+		html.Div(ui.Class("badge", "top"), ui.Text("z-index 99")),
 		under,
 	)
 	d.ShowModal(under)

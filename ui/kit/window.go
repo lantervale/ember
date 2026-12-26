@@ -3,6 +3,7 @@ package kit
 import (
 	"slices"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -34,7 +35,7 @@ func Window(title string, args ...ui.Arg) *ui.Node {
 			body.Append(n)
 		}
 	}
-	w := ui.Dialog(ui.Class("kit-window"))
+	w := html.Dialog(ui.Class("kit-window"))
 	if title != "" {
 		w.SetAttr("aria-label", title)
 	}
@@ -66,14 +67,14 @@ func Window(title string, args ...ui.Arg) *ui.Node {
 }
 
 func windowBar(title string) *ui.Node {
-	return ui.Header(ui.Class("kit-window-bar"), ui.Attr("data-window-bar", ""), windowLights(),
-		ui.Span(ui.Class("kit-window-title"), ui.Text(title)))
+	return html.Header(ui.Class("kit-window-bar"), ui.Attr("data-window-bar", ""), windowLights(),
+		html.Span(ui.Class("kit-window-title"), ui.Text(title)))
 }
 
 func windowLights() *ui.Node {
-	lights := ui.Span(ui.Class("kit-window-lights", "own-height"))
+	lights := html.Span(ui.Class("kit-window-lights", "own-height"))
 	for _, action := range []string{"close", "minimise", "zoom"} {
-		lights.Append(ui.Button(ui.Class("kit-light", "kit-"+action), ui.Attr("data-window-action", action),
+		lights.Append(html.Button(ui.Class("kit-light", "kit-"+action), ui.Attr("data-window-action", action),
 			ui.Attr("aria-label", action)))
 	}
 	return lights

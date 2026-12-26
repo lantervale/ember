@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -48,7 +49,7 @@ func main() {
 	scrolled := map[int]geom.Vec2{1: geom.V2(100, 120), 5: geom.V2(0, 260)}
 	for i, c := range [][]string{{}, {}, {"wide"}, {"tall"}, {"auto", "thick"}, {"y"}, {"long"}, {"rtl"},
 		{"r"}, {"r", "y"}, {"r", "y", "rtl"}} {
-		s := ui.Div(ui.Class(append([]string{"s"}, c...)...), ui.Div())
+		s := html.Div(ui.Class(append([]string{"s"}, c...)...), html.Div())
 		d.Body().Append(s)
 		if at, ok := scrolled[i]; ok {
 			dom.Data(s).Scroll = at

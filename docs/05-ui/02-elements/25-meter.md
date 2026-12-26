@@ -3,7 +3,7 @@
 ![Three needs as meters: health high in green, food halfway in yellow, water low in red](meter.png "ember · meter")
 
 ```go
-ui.Meter(ui.Value("0.5"),
+html.Meter(ui.Value("0.5"),
 	ui.Attr("low", "0.3"), ui.Attr("high", "0.7"), ui.Attr("optimum", "1"))
 ```
 

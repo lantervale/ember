@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -23,12 +24,12 @@ func TestAShrinkToFitBoxHoldingAPercentageInlineBlockShrinksAsChrome(t *testing.
 `))
 	for _, kind := range []string{"float", "inline", "abs"} {
 		for _, inner := range []string{"half", "sized"} {
-			box := ui.Div(ui.Class("shrink", kind),
+			box := html.Div(ui.Class("shrink", kind),
 				ui.Text("Some text "),
-				ui.Span(ui.Class(inner), ui.Text("Two words")),
+				html.Span(ui.Class(inner), ui.Text("Two words")),
 				ui.Text(" after"),
 			)
-			d.Body().Append(ui.Div(box))
+			d.Body().Append(html.Div(box))
 		}
 	}
 	r := uichrome.Match(t, d, geom.V2(800, 600))

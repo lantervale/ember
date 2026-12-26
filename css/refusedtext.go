@@ -32,6 +32,18 @@ func RefusedText(d *rules.Declaration) string {
 		return gridLineDeclared(value)
 	case values.ImageSlice:
 		return imageSliceDeclared(value)
+	case values.Image:
+		return imageDeclared(value)
+	case []values.Image:
+		return imagesDeclared(value)
+	case []values.TransformOp:
+		return transformsDeclared(value)
+	case values.Area:
+		return areaDeclared(value)
+	case [4]values.ImageWidth:
+		return imageWidthsDeclared(value)
+	case values.Stretch:
+		return stretchDeclared(value)
 	default:
 		return refusedSizeText(d.Name(), specified)
 	}

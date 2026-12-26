@@ -1,15 +1,18 @@
 package kit
 
-import "github.com/lantervale/ember/ui"
+import (
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/ui"
+)
 
 // Switch is the old ember/ui's Check drawn as a switch: a label of class "kit-switch"
 // holding a checkbox with the switch attribute, of class "kit-switch-track",
 // and its text, so a click on either flips it. args go to the checkbox; a
 // disabled one greys its text too.
 func Switch(text string, args ...ui.Arg) *ui.Node {
-	track := ui.Input(append([]ui.Arg{ui.Type("checkbox"), ui.Attr("switch", ""), ui.Class("kit-switch-track")},
+	track := html.Input(append([]ui.Arg{ui.Type("checkbox"), ui.Attr("switch", ""), ui.Class("kit-switch-track")},
 		args...)...)
-	label := ui.Label(ui.Class("kit-switch"), track, ui.Span(ui.Class("kit-switch-text"), ui.Text(text)))
+	label := html.Label(ui.Class("kit-switch"), track, html.Span(ui.Class("kit-switch-text"), ui.Text(text)))
 	if _, off := track.Attr("disabled"); off {
 		label.AddClass("kit-disabled")
 	}

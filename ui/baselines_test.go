@@ -7,14 +7,14 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 func computedBaseline(t *testing.T, sheet, property string) string {
 	t.Helper()
-	parent := ui.Div()
-	box := ui.Span()
+	parent := html.Div()
+	box := html.Span()
 	parent.Append(box)
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(parent)

@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -35,8 +36,8 @@ func TestPointsNearTurnedEdgesHitAsInChrome(t *testing.T) {
 		x, y := 30+float32(i%4)*100, 30+float32(i/4)*100
 		id := fmt.Sprint("c", i)
 		ids = append(ids, id, id+"-in")
-		d.Body().Append(ui.Div(ui.ID(id), ui.Class("c"), css.Style(fmt.Sprintf("left: %gpx; top: %gpx; %s", x, y, c)),
-			ui.Div(ui.ID(id+"-in"))))
+		d.Body().Append(html.Div(ui.ID(id), ui.Class("c"), css.Style(fmt.Sprintf("left: %gpx; top: %gpx; %s", x, y, c)),
+			html.Div(ui.ID(id+"-in"))))
 	}
 	size := geom.V2(420, 220)
 	var points [][2]float32

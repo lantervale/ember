@@ -4,6 +4,7 @@ package main
 
 import (
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -38,11 +39,11 @@ td { width: 22px; height: 16px; padding: 0; }
 `
 
 func table(class string) *ui.Node {
-	t := ui.Table(ui.Class(class))
+	t := html.Table(ui.Class(class))
 	for range 3 {
-		tr := ui.Tr()
+		tr := html.Tr()
 		for range 3 {
-			tr.Append(ui.Td())
+			tr.Append(html.Td())
 		}
 		t.Append(tr)
 	}
@@ -52,7 +53,7 @@ func table(class string) *ui.Node {
 func main() {
 	d := usual.Document(css.CSS(sheet))
 	row := func(classes ...string) *ui.Node {
-		r := ui.Div(ui.Class("row"))
+		r := html.Div(ui.Class("row"))
 		for _, c := range classes {
 			r.Append(table(c))
 		}

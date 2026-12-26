@@ -131,7 +131,12 @@ func (d *Document) showHandles() {
 			if i == 1 {
 				side = "end"
 			}
-			ts.handles[i] = Div(Class("ember-selection-handle"), Attr("data-side", side), Attr("aria-hidden", "true"))
+			ts.handles[i] = element(
+				dom.Div,
+				Class("ember-selection-handle"),
+				Attr("data-side", side),
+				Attr("aria-hidden", "true"),
+			)
 			d.html.Append(ts.handles[i])
 		}
 	}

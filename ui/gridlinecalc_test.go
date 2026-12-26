@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 // A grid line or a column count given as a math function of numbers computes to the
@@ -27,7 +27,7 @@ func TestAGridLineOrAColumnCountComputesItsMathFunction(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name+" "+c.value, func(t *testing.T) {
-			box := ui.Div()
+			box := html.Div()
 			d := usual.Document()
 			d.Body().Append(box)
 			d.Layout(geom.V2(800, 600))

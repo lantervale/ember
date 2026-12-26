@@ -3,6 +3,7 @@ package style
 import (
 	"slices"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -68,6 +69,31 @@ func MaskBorderSource[V ImageValue](value V) Declaration {
 // ListStyleImage is the picture a list item's marker shows.
 func ListStyleImage[V ImageValue](value V) Declaration {
 	return declare[Image]("list-style-image", value)
+}
+
+// ImageRenderingKind is what ImageRendering takes: how a picture drawn at another
+// size than its own is scaled.
+type ImageRenderingKind = computed.ImageRendering
+
+// The ways to scale a picture.
+const (
+	// ImageRenderingAuto smooths a scaled picture.
+	ImageRenderingAuto = computed.RenderAuto
+	// ImageRenderingPixelated scales it by its nearest pixels, each a square of
+	// one colour: the look of pixel art.
+	ImageRenderingPixelated = computed.RenderPixelated
+)
+
+// ImageRenderingValue is what ImageRendering is given: an ImageRenderingKind, a
+// keyword of the cascade, or a late value.
+type ImageRenderingValue interface {
+	ImageRenderingKind | Keyword | *Late[ImageRenderingKind]
+}
+
+// ImageRendering is how the pictures of an element are scaled, its own and those
+// of its background and border, which what it holds inherits.
+func ImageRendering[V ImageRenderingValue](value V) Declaration {
+	return declare[ImageRenderingKind]("image-rendering", value)
 }
 
 // declareLayers is a layered property's declaration: one picture is its

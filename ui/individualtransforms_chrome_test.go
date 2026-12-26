@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -40,7 +41,7 @@ var turnedCells = []string{"moved", "turned", "scaled", "all", "nested", "axis",
 func turnedDoc() *ui.Document {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(turnedSheet)}}, "t.css"))
 	for _, c := range turnedCells {
-		d.Body().Append(ui.Div(ui.ID(c), ui.Class("cell"), ui.Div(ui.ID(c+"-in"))))
+		d.Body().Append(html.Div(ui.ID(c), ui.Class("cell"), html.Div(ui.ID(c+"-in"))))
 	}
 	return d
 }
@@ -137,11 +138,11 @@ func TestIndividualTransformsGrowScrollableOverflowAsChromes(t *testing.T) {
 	}
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"s.css": {Data: []byte(sheet)}}, "s.css"))
 	for i, k := range kids {
-		child := ui.Div(css.Style(k))
+		child := html.Div(css.Style(k))
 		if i == 6 || i == 7 {
-			child.Append(ui.Div(ui.Class("wide")))
+			child.Append(html.Div(ui.Class("wide")))
 		}
-		d.Body().Append(ui.Div(ui.Class("s"), child))
+		d.Body().Append(html.Div(ui.Class("s"), child))
 	}
 	size := geom.V2(400, 1400)
 	out, err := uichrome.Eval(d, size, `return [...document.querySelectorAll(".s")].map(e =>

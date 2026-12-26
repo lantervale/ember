@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -37,7 +38,7 @@ func main() {
 	d := usual.Document(kit.Theme(), css.Stylesheet(files, "page.css"))
 	row := func(name string, n *ui.Node, classes ...string) {
 		d.Body().Append(kit.Label(name, ui.Class(append([]string{"kit-form-label"}, classes...)...)),
-			ui.Div(ui.Class(append([]string{"box"}, classes...)...), n))
+			html.Div(ui.Class(append([]string{"box"}, classes...)...), n))
 	}
 	row("color rect", kit.ColorRect(style.Var(kit.AccentColor), ui.Class("swatch")))
 	row("translucent", kit.ColorRect(style.RGBA(255, 255, 255, 0.25), ui.Class("swatch", "half")))

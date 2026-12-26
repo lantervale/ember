@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -15,7 +16,7 @@ import (
 // settings is a small settings screen: a heading, a form and two buttons.
 func settings(*gallery) *ui.Node {
 	return kit.Panel(css.Style("width: 380px; padding: 20px 24px"),
-		ui.H2(ui.Text("Settings"), css.Style("margin: 0 0 12px")),
+		html.H2(ui.Text("Settings"), css.Style("margin: 0 0 12px")),
 		kit.Form(
 			kit.Field("Name", kit.TextInput("Ayla", ui.ID("name"))),
 			kit.Field("Volume", kit.Slider(60, ui.ID("volume"))),
@@ -30,14 +31,14 @@ func settings(*gallery) *ui.Node {
 
 // styled is plain elements given their look by the style attribute.
 func styled(*gallery) *ui.Node {
-	return ui.Div(
+	return html.Div(
 		css.Style(
 			"display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; align-items: center; padding: 12px; "+
 				"border: 1px solid #8a7a5a; border-radius: 8px; background-color: #2b2f3a; width: 280px",
 		),
-		ui.Div(css.Style("grid-row: span 2; width: 48px; height: 48px; border-radius: 24px; background-color: #e0a040")),
-		ui.Strong(ui.Text("Ember Quest"), css.Style("color: #f2e6c9; font-size: 18px")),
-		ui.Span(ui.Text("Area 2 · 1.5k to home"), css.Style("color: #9a9384; font-size: 13px")),
+		html.Div(css.Style("grid-row: span 2; width: 48px; height: 48px; border-radius: 24px; background-color: #e0a040")),
+		html.Strong(ui.Text("Ember Quest"), css.Style("color: #f2e6c9; font-size: 18px")),
+		html.Span(ui.Text("Area 2 · 1.5k to home"), css.Style("color: #9a9384; font-size: 13px")),
 	)
 }
 
@@ -45,20 +46,20 @@ func styled(*gallery) *ui.Node {
 // left, a tip on the right, each paragraph's first line indented, and a
 // reward that clears them both.
 func floated(*gallery) *ui.Node {
-	return ui.Div(
+	return html.Div(
 		css.Style("display: flow-root; width: 380px; padding: 12px; border: 1px solid #8a7a5a; border-radius: 8px; "+
 			"background-color: #2b2f3a; color: #d8ceb4; font-size: 13px; line-height: 18px; text-indent: 16px"),
-		ui.Div(ui.ID("portrait"), css.Style("float: left; width: 64px; height: 64px; margin: 2px 12px 6px 0; "+
+		html.Div(ui.ID("portrait"), css.Style("float: left; width: 64px; height: 64px; margin: 2px 12px 6px 0; "+
 			"border-radius: 8px; background-color: #e0a040")),
-		ui.P(ui.ID("first"), css.Style("margin: 0 0 6px"), ui.Text("The lamplighter of Lantervale has lost her ember. "+
+		html.P(ui.ID("first"), css.Style("margin: 0 0 6px"), ui.Text("The lamplighter of Lantervale has lost her ember. "+
 			"She last had it at the mill, before the fog came down from the hills and the road went dark. "+
 			"Find it before the night bell, and the lamps of the old bridge will burn again.")),
-		ui.Div(ui.ID("tip"), css.Style("float: right; width: 96px; margin: 2px 0 6px 12px; padding: 6px 8px; "+
+		html.Div(ui.ID("tip"), css.Style("float: right; width: 96px; margin: 2px 0 6px 12px; padding: 6px 8px; "+
 			"border-radius: 6px; background-color: #3a4152; color: #9a9384; font-size: 12px; text-indent: 0"),
 			ui.Text("Tip: the miller only talks after dusk, and never for free.")),
-		ui.P(ui.ID("second"), css.Style("margin: 0 0 6px"), ui.Text("Ask at the mill first.")),
-		ui.Div(ui.ID("reward"), css.Style("clear: both; padding-top: 6px; border-top: 1px solid #4a4f5c; "+
-			"color: #f2e6c9; text-indent: 0"), ui.Strong(ui.Text("Reward")), ui.Text(" · 40 gold and a lit lantern")),
+		html.P(ui.ID("second"), css.Style("margin: 0 0 6px"), ui.Text("Ask at the mill first.")),
+		html.Div(ui.ID("reward"), css.Style("clear: both; padding-top: 6px; border-top: 1px solid #4a4f5c; "+
+			"color: #f2e6c9; text-indent: 0"), html.Strong(ui.Text("Reward")), ui.Text(" · 40 gold and a lit lantern")),
 	)
 }
 
@@ -67,10 +68,10 @@ func floated(*gallery) *ui.Node {
 // avoid kept whole.
 func columned(*gallery) *ui.Node {
 	entry := func(id, style, day, text string) *ui.Node {
-		return ui.P(ui.ID(id), css.Style("margin: 0 0 8px; "+style), ui.Strong(ui.Text(day), css.Style("color: #f2e6c9")),
+		return html.P(ui.ID(id), css.Style("margin: 0 0 8px; "+style), html.Strong(ui.Text(day), css.Style("color: #f2e6c9")),
 			ui.Text(" "+text))
 	}
-	return ui.Div(
+	return html.Div(
 		ui.ID("journal"),
 		css.Style("width: 380px; padding: 12px; border: 1px solid #8a7a5a; border-radius: 8px; "+
 			"background-color: #2b2f3a; color: #d8ceb4; font-size: 13px; line-height: 18px; "+
@@ -89,13 +90,13 @@ func columned(*gallery) *ui.Node {
 // bar down the side from an empty ::before, markers of the sheet's own
 // and a quotation in the marks its quotes property names.
 func generated(*gallery) *ui.Node {
-	return ui.Div(
+	return html.Div(
 		ui.ID("contents"),
-		ui.H4(ui.ID("road"), ui.Attr("data-pages", "12"), ui.Text("The road")),
-		ui.Ol(ui.Li(ui.ID("mill"), ui.Text("Leaving the mill")), ui.Li(ui.Text("The dark bridge"))),
-		ui.H4(ui.ID("hills"), ui.Text("The hills")),
-		ui.Ol(ui.Li(ui.ID("miller"), ui.Text("The miller's story")), ui.Li(ui.Text("Under the third arch"))),
-		ui.Ul(ui.Li(ui.ID("note"), ui.Text("He said "), ui.Q(ui.ID("said"), ui.Text("never for free")), ui.Text("."))),
+		html.H4(ui.ID("road"), ui.Attr("data-pages", "12"), ui.Text("The road")),
+		html.Ol(html.Li(ui.ID("mill"), ui.Text("Leaving the mill")), html.Li(ui.Text("The dark bridge"))),
+		html.H4(ui.ID("hills"), ui.Text("The hills")),
+		html.Ol(html.Li(ui.ID("miller"), ui.Text("The miller's story")), html.Li(ui.Text("Under the third arch"))),
+		html.Ul(html.Li(ui.ID("note"), ui.Text("He said "), html.Q(ui.ID("said"), ui.Text("never for free")), ui.Text("."))),
 	)
 }
 
@@ -104,12 +105,12 @@ func generated(*gallery) *ui.Node {
 // colours, the password whole or not at all, the seal never. It opens
 // with a part selected by the game.
 func selection(g *gallery) *ui.Node {
-	first := ui.P(ui.ID("greeting"), ui.Text("Aldric, the crypt under the mill is open again."))
-	second := ui.P(ui.Text("Say "), ui.Code(ui.ID("password"), ui.Text("ember and ash")),
+	first := html.P(ui.ID("greeting"), ui.Text("Aldric, the crypt under the mill is open again."))
+	second := html.P(ui.Text("Say "), html.Code(ui.ID("password"), ui.Text("ember and ash")),
 		ui.Text(" at the third arch and the keeper lets you through."))
 	g.doc.Select(ui.Position{Node: first.Children()[0], Offset: 12}, ui.Position{Node: second.Children()[2], Offset: 18})
 	ui.OnSelectionChange(func() { log.Printf("selected %q", g.doc.Selection().Text) }).Apply(g.doc.Body())
-	return ui.Div(ui.ID("letter"), first, second, ui.P(ui.Class("seal"), ui.Text("Sealed by the miller")))
+	return html.Div(ui.ID("letter"), first, second, html.P(ui.Class("seal"), ui.Text("Sealed by the miller")))
 }
 
 // mapCanvas is the canvas element: a map of rooms drawn by the game, and a
@@ -117,7 +118,7 @@ func selection(g *gallery) *ui.Node {
 func mapCanvas(g *gallery) *ui.Node {
 	d := g.doc
 	var minimap *ui.Node
-	minimap = ui.Canvas(func(c *twod.Canvas) {
+	minimap = html.Canvas(func(c *twod.Canvas) {
 		c.Rect(geom.Rect{W: c.Size().X, H: c.Size().Y}, color.Hex("#1d2129"))
 		rooms := []geom.Rect{
 			{X: 20, Y: 20, W: 70, H: 50}, {X: 110, Y: 30, W: 60, H: 90}, {X: 30, Y: 90, W: 60, H: 40},

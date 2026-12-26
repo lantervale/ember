@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -17,12 +18,12 @@ import (
 // baseline-alignment-affects-intrinsic-size-001: alone there, it falls back to the
 // column's end, and leaves the first-baseline items at its start.
 func TestAVerticalRLItemAlignsItsFirstBaselineAsItsColumnsLast(t *testing.T) {
-	wide := ui.Div(css.Style("width: 100px; height: 10px"))
-	turned := ui.Div(
+	wide := html.Div(css.Style("width: 100px; height: 10px"))
+	turned := html.Div(
 		css.Style("writing-mode: vertical-rl; width: 30px; font-size: 20px"),
 		ui.Text("X"),
 	)
-	grid := ui.Div(
+	grid := html.Div(
 		css.Style("display: grid; float: left; justify-items: baseline"),
 		wide,
 		turned,
@@ -45,9 +46,9 @@ func TestAVerticalRLItemAlignsItsFirstBaselineAsItsColumnsLast(t *testing.T) {
 // there, as Chrome's in WPT's grid-self-baseline-not-applied-if-sizing-cyclic-dependency-001:
 // turned or not, it falls back to its column's start.
 func TestACyclicWidthItemAlignsOnNoBaselineInItsColumn(t *testing.T) {
-	sized := ui.Div(css.Style("writing-mode: vertical-rl; width: 50px; grid-row: 1"))
-	cyclic := ui.Div(css.Style("writing-mode: vertical-rl; width: 200%; grid-row: 2"))
-	grid := ui.Div(
+	sized := html.Div(css.Style("writing-mode: vertical-rl; width: 50px; grid-row: 1"))
+	cyclic := html.Div(css.Style("writing-mode: vertical-rl; width: 200%; grid-row: 2"))
+	grid := html.Div(
 		css.Style("display: grid; float: left; grid-template-rows: 100px 100px; justify-items: baseline"),
 		sized,
 		cyclic,

@@ -7,17 +7,17 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 // insetsOf lays out a 200×100 container holding n and reads n's four
 // sides.
 func insetsOf(t *testing.T, container string, style string) [4]string {
 	t.Helper()
-	box := ui.Div(css.Style(style))
+	box := html.Div(css.Style(style))
 	holderStyle := "box-sizing: content-box; width: 200px; height: 100px; padding: 5px; border: 2px solid; " + container
-	holder := ui.Div(css.Style(holderStyle), box)
+	holder := html.Div(css.Style(holderStyle), box)
 	d := usual.Document()
 	d.Body().Append(holder)
 	d.Layout(geom.V2(800, 600))

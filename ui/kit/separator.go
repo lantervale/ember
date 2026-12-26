@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui"
+import (
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/ui"
+)
 
 // Separator is an hr of class "kit-separator", a 1-point
 // line in the border colour, inset 6 points at its ends, in a 9-point
@@ -8,5 +11,5 @@ import "github.com/lantervale/ember/ui"
 // line across the old ember/ui's forms and dialogs, and "kit-vertical" stands it up,
 // one line of text tall, between the items of a row.
 func Separator(args ...ui.Arg) *ui.Node {
-	return ui.Hr(append([]ui.Arg{ui.Class("kit-separator")}, args...)...)
+	return html.Hr(append([]ui.Arg{ui.Class("kit-separator")}, args...)...)
 }

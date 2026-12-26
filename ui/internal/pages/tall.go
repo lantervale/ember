@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -30,10 +31,10 @@ body { margin: 0; padding: 12px; background: #1b1714 url(leaf.png) no-repeat bot
 func TallPage() *ui.Document {
 	d := usual.Document(ui.ScrollingViewport(),
 		css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(tallSheet)}, "leaf.png": {Data: leaf()}}, "page.css"))
-	d.Body().Append(ui.Div(ui.Class("row"), ui.Text("above the head")),
-		ui.Div(ui.Class("head"), ui.Text("head")), ui.Div(ui.Class("badge")))
+	d.Body().Append(html.Div(ui.Class("row"), ui.Text("above the head")),
+		html.Div(ui.Class("head"), ui.Text("head")), html.Div(ui.Class("badge")))
 	for i := range 40 {
-		d.Body().Append(ui.Div(ui.Class("row"), ui.Text(fmt.Sprintf("row %d", i))))
+		d.Body().Append(html.Div(ui.Class("row"), ui.Text(fmt.Sprintf("row %d", i))))
 	}
 	return d
 }

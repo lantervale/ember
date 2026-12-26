@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -84,17 +85,17 @@ body { color: #2b2722; font-size: 20px; }
 `)}}
 	d := usual.Document(css.Stylesheet(fsys, "decoration.css"))
 	d.Body().Append(
-		ui.P(ui.Class("under"), ui.Text("underlined "), ui.Span(ui.Text("and its span, which sets none")),
-			ui.Span(ui.Class("none"), ui.Text("none")), ui.Span(ui.Class("float"), ui.Text("a float"))),
-		ui.P(ui.Class("all"), ui.Text("all three")),
-		ui.P(ui.Class("styled"), ui.Span(ui.Class("inherit", "red"), ui.Text("inherit keeps the used colour"))),
-		ui.P(ui.Class("percent"), ui.Text("a percentage")),
-		ui.P(ui.Class("colour"), ui.Text("a colour alone")),
-		ui.P(ui.Class("longhands"), ui.Span(ui.Class("red"), ui.Text("currentcolor is each element's own"))),
-		ui.P(ui.Class("reset"), ui.Text("the shorthand resets the rest")),
-		ui.P(css.Style("text-decoration: overline #00f"), ui.Text("a style attribute")),
-		ui.P(ui.Class("under", "skip-all"), ui.Text("skips all ink "), ui.Span(ui.Text("inherited")),
-			ui.Span(ui.Class("skip-none"), ui.Text("or none"))),
+		html.P(ui.Class("under"), ui.Text("underlined "), html.Span(ui.Text("and its span, which sets none")),
+			html.Span(ui.Class("none"), ui.Text("none")), html.Span(ui.Class("float"), ui.Text("a float"))),
+		html.P(ui.Class("all"), ui.Text("all three")),
+		html.P(ui.Class("styled"), html.Span(ui.Class("inherit", "red"), ui.Text("inherit keeps the used colour"))),
+		html.P(ui.Class("percent"), ui.Text("a percentage")),
+		html.P(ui.Class("colour"), ui.Text("a colour alone")),
+		html.P(ui.Class("longhands"), html.Span(ui.Class("red"), ui.Text("currentcolor is each element's own"))),
+		html.P(ui.Class("reset"), ui.Text("the shorthand resets the rest")),
+		html.P(css.Style("text-decoration: overline #00f"), ui.Text("a style attribute")),
+		html.P(ui.Class("under", "skip-all"), ui.Text("skips all ink "), html.Span(ui.Text("inherited")),
+			html.Span(ui.Class("skip-none"), ui.Text("or none"))),
 	)
 	matchChromeProps(t, d, decorationProps, 0)
 }
@@ -118,17 +119,17 @@ body { font-size: 20px; text-decoration: underline; }
 `)}}
 	d := usual.Document(css.Stylesheet(fsys, "underline.css"))
 	d.Body().Append(
-		ui.P(ui.Class("offset"), ui.Text("3px "), ui.Span(ui.Class("big"), ui.Text("inherited")),
-			ui.Span(ui.Class("auto"), ui.Text("auto"))),
-		ui.P(ui.Class("em"), ui.Text("em "), ui.Span(ui.Class("big"), ui.Text("computed where set"))),
-		ui.P(ui.Class("percent"), ui.Text("15% "), ui.Span(ui.Class("big"), ui.Text("inherited as a percentage"))),
-		ui.P(ui.Class("negative"), ui.Text("negative")),
-		ui.P(ui.Class("calc"), ui.Text("calc")),
-		ui.P(ui.Class("under"), ui.Text("under "), ui.Span(ui.Class("left"), ui.Text("left"))),
-		ui.P(ui.Class("font"), ui.Text("from-font "), ui.Span(ui.Text("inherited"))),
-		ui.P(ui.Class("under-right"), ui.Text("right under")),
-		ui.P(ui.Class("font-left"), ui.Text("from-font left")),
-		ui.P(ui.Class("thick"), ui.Text("from-font thickness")),
+		html.P(ui.Class("offset"), ui.Text("3px "), html.Span(ui.Class("big"), ui.Text("inherited")),
+			html.Span(ui.Class("auto"), ui.Text("auto"))),
+		html.P(ui.Class("em"), ui.Text("em "), html.Span(ui.Class("big"), ui.Text("computed where set"))),
+		html.P(ui.Class("percent"), ui.Text("15% "), html.Span(ui.Class("big"), ui.Text("inherited as a percentage"))),
+		html.P(ui.Class("negative"), ui.Text("negative")),
+		html.P(ui.Class("calc"), ui.Text("calc")),
+		html.P(ui.Class("under"), ui.Text("under "), html.Span(ui.Class("left"), ui.Text("left"))),
+		html.P(ui.Class("font"), ui.Text("from-font "), html.Span(ui.Text("inherited"))),
+		html.P(ui.Class("under-right"), ui.Text("right under")),
+		html.P(ui.Class("font-left"), ui.Text("from-font left")),
+		html.P(ui.Class("thick"), ui.Text("from-font thickness")),
 	)
 	matchChromeProps(t, d, decorationProps, 0)
 }

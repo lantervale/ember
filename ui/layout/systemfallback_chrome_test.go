@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -40,7 +41,7 @@ func fallbackPage(t *testing.T, family string, texts map[string]string) *ui.Docu
 		if lang == "ar" {
 			args = append(args, ui.Attr("dir", "rtl"))
 		}
-		d.Body().Append(ui.P(args...))
+		d.Body().Append(html.P(args...))
 	}
 	fonts.Of(d).Await()
 	d.Layout(geom.V2(400, 600))

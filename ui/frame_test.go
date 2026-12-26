@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/errlog"
 	"github.com/lantervale/ember/internal/usual"
@@ -58,21 +59,29 @@ func newFramePage(t *testing.T, opts ...ember.Option) *framePage {
 	p := &framePage{clicks: map[string]int{}}
 	count := func(name string) ui.Arg { return ui.OnClick(func() { p.clicks[name]++ }) }
 	p.child = usual.Document(ui.ScrollingViewport(), css.CSS(frameChildSheet))
-	p.first = ui.Button(ui.ID("first"), ui.Text("first"), count("first"))
-	p.wide = ui.Button(ui.ID("wide"), ui.Text("wide"), count("wide"))
-	p.field = ui.Input(ui.ID("field"))
-	p.last = ui.Button(ui.ID("last"), ui.Text("last"), count("last"))
-	p.childText = ui.P(ui.ID("words"), ui.Text("words of the frame"))
-	p.child.Body().Append(p.first, p.wide, p.field, p.last, p.childText, ui.Div(ui.ID("narrow")), ui.Div(ui.ID("tall")))
+	p.first = html.Button(ui.ID("first"), ui.Text("first"), count("first"))
+	p.wide = html.Button(ui.ID("wide"), ui.Text("wide"), count("wide"))
+	p.field = html.Input(ui.ID("field"))
+	p.last = html.Button(ui.ID("last"), ui.Text("last"), count("last"))
+	p.childText = html.P(ui.ID("words"), ui.Text("words of the frame"))
+	p.child.Body().Append(
+		p.first,
+		p.wide,
+		p.field,
+		p.last,
+		p.childText,
+		html.Div(ui.ID("narrow")),
+		html.Div(ui.ID("tall")),
+	)
 
 	p.host = usual.Document(ui.ScrollingViewport(), css.CSS(frameHostSheet))
-	p.before = ui.Button(ui.ID("before"), ui.Text("before"), count("before"))
-	p.hostField = ui.Input(ui.ID("host-field"))
-	p.slot = ui.Iframe(p.child, ui.ID("slot"))
-	p.cover = ui.Button(ui.ID("cover"), ui.Text("cover"), ui.TabIndex(-1), count("cover"))
-	p.after = ui.Button(ui.ID("after"), ui.Text("after"), count("after"))
-	p.hostText = ui.P(ui.ID("host-words"), ui.Text("words of the page"))
-	p.host.Body().Append(p.before, p.hostField, p.slot, p.cover, p.after, p.hostText, ui.Div(ui.ID("long")))
+	p.before = html.Button(ui.ID("before"), ui.Text("before"), count("before"))
+	p.hostField = html.Input(ui.ID("host-field"))
+	p.slot = html.Iframe(p.child, ui.ID("slot"))
+	p.cover = html.Button(ui.ID("cover"), ui.Text("cover"), ui.TabIndex(-1), count("cover"))
+	p.after = html.Button(ui.ID("after"), ui.Text("after"), count("after"))
+	p.hostText = html.P(ui.ID("host-words"), ui.Text("words of the page"))
+	p.host.Body().Append(p.before, p.hostField, p.slot, p.cover, p.after, p.hostText, html.Div(ui.ID("long")))
 
 	p.win = platform.NewWindow(platform.Size(800, 500))
 	p.win.Add(p.host)
@@ -419,15 +428,15 @@ func TestAnIframeInAnIframe(t *testing.T) {
 	sheet := css.CSS(`body { margin: 0 } button { display: block; width: 60px; height: 20px }
 		iframe { display: block; border: 0; margin: 10px; width: 200px; height: 80px }`)
 	inner := usual.Document(sheet)
-	deep := ui.Button(ui.ID("deep"), ui.Text("deep"), ui.OnClick(func() { clicks++ }))
+	deep := html.Button(ui.ID("deep"), ui.Text("deep"), ui.OnClick(func() { clicks++ }))
 	inner.Body().Append(deep)
 	middle := usual.Document(sheet)
-	nested := ui.Iframe(inner, ui.ID("nested"))
-	next := ui.Button(ui.ID("next"), ui.Text("next"))
+	nested := html.Iframe(inner, ui.ID("nested"))
+	next := html.Button(ui.ID("next"), ui.Text("next"))
 	middle.Body().Append(nested, next)
 	outer := usual.Document(sheet, css.CSS(`#frame { width: 400px; height: 200px }`))
-	start := ui.Button(ui.ID("start"), ui.Text("start"))
-	frame := ui.Iframe(middle, ui.ID("frame"))
+	start := html.Button(ui.ID("start"), ui.Text("start"))
+	frame := html.Iframe(middle, ui.ID("frame"))
 	outer.Body().Append(start, frame)
 	win := platform.NewWindow(platform.Size(800, 500))
 	win.Add(outer)
@@ -492,7 +501,7 @@ func TestAnIframeTakenOutLetsGoOfItsDocument(t *testing.T) {
 func TestSetFrameSwapsTheDocumentAnIframeShows(t *testing.T) {
 	p := newFramePage(t)
 	other := usual.Document(css.CSS(`body { margin: 0 }`))
-	other.Body().Append(ui.P(ui.Text("another")))
+	other.Body().Append(html.P(ui.Text("another")))
 	p.host.SetFrame(p.slot, other)
 	p.frames(3)
 	if p.host.Frame(p.slot) != other || !p.host.FrameShown(p.slot) || ui.Framed(p.child) || ui.Painted(other) == 0 {
@@ -510,7 +519,7 @@ func TestAnIframeOutOfViewIsNotDrawn(t *testing.T) {
 	p.slot.SetAttr("style", "margin-top: 1500px")
 	p.frames(3)
 	painted := ui.Painted(p.child)
-	p.child.Body().Append(ui.P(ui.Text("more")))
+	p.child.Body().Append(html.P(ui.Text("more")))
 	p.frames(3)
 	if p.host.FrameShown(p.slot) || ui.Painted(p.child) != painted {
 		t.Fatalf("out of view, the frame is drawn: shown %v, %d paints", p.host.FrameShown(p.slot),
@@ -579,16 +588,16 @@ func TestAnIframesBoxIsReplaced(t *testing.T) {
 	doc := usual.Document(ui.BrowserSheets(), css.CSS(`body { margin: 0 } .w { width: 400px } .h { height: 50% }
 		.r { aspect-ratio: 2 / 1; width: 100px }
 		#half { height: 200px } .none { display: none }`))
-	plain := ui.Iframe(nil)
-	attrs := ui.Iframe(nil, ui.Attr("width", "120"), ui.Attr("height", "40"))
-	percent := ui.Iframe(nil, ui.Attr("width", "50%"))
-	bare := ui.Iframe(nil, ui.Attr("frameborder", "0"))
-	wide := ui.Iframe(nil, ui.Class("w"))
-	half := ui.Iframe(nil, ui.Class("h"), css.Style("display: block"))
-	ratio := ui.Iframe(nil, ui.Class("r"))
-	none := ui.Iframe(nil, ui.Class("none"))
-	doc.Body().Append(ui.Div(plain), ui.Div(attrs), ui.Div(percent), ui.Div(bare), ui.Div(wide),
-		ui.Div(ui.ID("half"), half), ui.Div(ratio), ui.Div(none))
+	plain := html.Iframe(nil)
+	attrs := html.Iframe(nil, ui.Attr("width", "120"), ui.Attr("height", "40"))
+	percent := html.Iframe(nil, ui.Attr("width", "50%"))
+	bare := html.Iframe(nil, ui.Attr("frameborder", "0"))
+	wide := html.Iframe(nil, ui.Class("w"))
+	half := html.Iframe(nil, ui.Class("h"), css.Style("display: block"))
+	ratio := html.Iframe(nil, ui.Class("r"))
+	none := html.Iframe(nil, ui.Class("none"))
+	doc.Body().Append(html.Div(plain), html.Div(attrs), html.Div(percent), html.Div(bare), html.Div(wide),
+		html.Div(ui.ID("half"), half), html.Div(ratio), html.Div(none))
 	win := platform.NewWindow(platform.Size(800, 600))
 	win.Add(doc)
 	ember.New().AddEntities(win).RunFrames(2)
@@ -622,7 +631,7 @@ func TestADocumentAnIframeLetGoOfIsCollected(t *testing.T) {
 	p := newFramePage(t)
 	held := func() weak.Pointer[ui.Document] {
 		child := usual.Document(css.CSS(`body { margin: 0 }`))
-		child.Body().Append(ui.Button(ui.Text("gone")))
+		child.Body().Append(html.Button(ui.Text("gone")))
 		p.host.SetFrame(p.slot, child)
 		p.frames(3)
 		if !p.host.FrameShown(p.slot) {
@@ -670,7 +679,7 @@ func TestAnIframeTakenOutOfItsDocumentLetsGoOfTheOneItShowed(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			p := newFramePage(t)
-			around := ui.Div(ui.ID("around"))
+			around := html.Div(ui.ID("around"))
 			p.host.Body().Remove(p.host.ByID("long"))
 			p.host.Body().Remove(p.slot)
 			around.Append(p.slot)
@@ -782,7 +791,7 @@ func TestAGuardedIframeOutlivesAPanicOfItsDocument(t *testing.T) {
 	}{
 		{"as it draws", func(_ *framePage, armed *bool) *ui.Document {
 			doc := usual.Document(css.CSS(`body { margin: 0 } canvas { display: block; width: 50px; height: 50px }`))
-			canvas := ui.Canvas(func(c *twod.Canvas) {
+			canvas := html.Canvas(func(c *twod.Canvas) {
 				c.PushClip(geom.Rect{W: 10, H: 10})
 				c.Push("inside")
 				if *armed {
@@ -791,12 +800,12 @@ func TestAGuardedIframeOutlivesAPanicOfItsDocument(t *testing.T) {
 				c.Pop()
 				c.PopClip()
 			})
-			doc.Body().Append(canvas, ui.Button(ui.ID("lower"), ui.Text("lower")))
+			doc.Body().Append(canvas, html.Button(ui.ID("lower"), ui.Text("lower")))
 			return doc
 		}, func(p *framePage) { p.host.Frame(p.slot).Invalidate(p.host.Frame(p.slot).Body().Children()[0]) }},
 		{"as it is clicked", func(_ *framePage, armed *bool) *ui.Document {
 			doc := usual.Document(css.CSS(`body { margin: 0 } button { display: block; width: 100px; height: 30px }`))
-			doc.Body().Append(ui.Button(ui.ID("trap"), ui.Text("trap"), ui.OnClick(func() {
+			doc.Body().Append(html.Button(ui.ID("trap"), ui.Text("trap"), ui.OnClick(func() {
 				if *armed {
 					panic("clicked wrong")
 				}
@@ -839,7 +848,7 @@ func TestAGuardedIframeOutlivesAPanicOfItsDocument(t *testing.T) {
 				t.Errorf("the Document around is out of line: %v", errs)
 			}
 			next := usual.Document(css.CSS(`body { margin: 0 }`))
-			next.Body().Append(ui.Button(ui.ID("next"), ui.Text("next")))
+			next.Body().Append(html.Button(ui.ID("next"), ui.Text("next")))
 			p.host.SetFrame(p.slot, next)
 			p.frames(2)
 			if p.host.FrameBroken(p.slot) != nil || !p.host.FrameShown(p.slot) {
@@ -852,7 +861,7 @@ func TestAGuardedIframeOutlivesAPanicOfItsDocument(t *testing.T) {
 func TestAPanicOfAFramedDocumentGoesOnWithoutAGuard(t *testing.T) {
 	p := newFramePage(t)
 	child := usual.Document()
-	child.Body().Append(ui.Canvas(func(*twod.Canvas) { panic("unguarded") }))
+	child.Body().Append(html.Canvas(func(*twod.Canvas) { panic("unguarded") }))
 	p.host.SetFrame(p.slot, child)
 	defer func() {
 		if r := recover(); r == nil || !strings.Contains(fmt.Sprint(r), "unguarded") {
@@ -869,7 +878,7 @@ func TestAPanicOfAFramedDocumentGoesOnWithoutAGuard(t *testing.T) {
 // Chrome's does.
 func TestAModalShownInAnIframeTakesThePagesFocus(t *testing.T) {
 	p := newFramePage(t)
-	dlg := ui.Dialog(ui.P(ui.Text("in the frame")))
+	dlg := html.Dialog(html.P(ui.Text("in the frame")))
 	p.child.Body().Append(dlg)
 	p.host.Focus(p.before)
 	p.frames(2)

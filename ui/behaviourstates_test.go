@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -46,14 +47,14 @@ const statesSheet = `
 
 func TestALineToEditFollowsItsStatesAsAnInput(t *testing.T) {
 	builds := map[string]func(args ...ui.Arg) *ui.Node{
-		"input":   ui.Input,
+		"input":   html.Input,
 		"neutral": func(args ...ui.Arg) *ui.Node { return ui.Element("x-line", append(args, ui.EditLine())...) },
 	}
 
 	for name, build := range builds {
 		t.Run(name, func(t *testing.T) {
 			n := build(ui.ID("it"), ui.Attr("dir", "auto"))
-			l := liveDocWith(t, []ui.DocumentOption{css.CSS(statesSheet)}, ui.Fieldset(n))
+			l := liveDocWith(t, []ui.DocumentOption{css.CSS(statesSheet)}, html.Fieldset(n))
 
 			assert.True(t, matched(l, n, "padding-top"), "enabled")
 			assert.True(t, matched(l, n, "padding-bottom"), "optional")

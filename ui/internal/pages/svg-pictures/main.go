@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -24,9 +25,9 @@ var files embed.FS
 func main() {
 	d := usual.Document(css.Stylesheet(files, "page.css"))
 	img := func(src string, args ...ui.Arg) *ui.Node {
-		return ui.Img(append([]ui.Arg{ui.Attr("src", src)}, args...)...)
+		return html.Img(append([]ui.Arg{ui.Attr("src", src)}, args...)...)
 	}
-	d.Body().Append(ui.Div(ui.Class("imgs"),
+	d.Body().Append(html.Div(ui.Class("imgs"),
 		img("own-use.svg"), img("feather-settings.svg"), img("material-home.svg", ui.Attr("width", "40")),
 		img("feather-settings.svg", css.Style("width: 64px")), img("own-no-viewbox.svg"),
 		img("own-no-viewbox.svg", css.Style("width: 90px; height: 40px")),
@@ -36,14 +37,14 @@ func main() {
 		img("own-gradients.svg", css.Style("width: 60px; height: 90px; object-fit: contain; object-position: left bottom")),
 		img("bare.svg", css.Style("width: 120px; height: 70px")), img("bare.svg", ui.Attr("width", "50")),
 	))
-	grid := ui.Div(ui.Class("grid"))
+	grid := html.Div(ui.Class("grid"))
 	for _, kind := range []string{"sized", "shaped", "bare"} {
 		for _, size := range []string{
 			"auto", "length", "one", "high", "percent", "cover", "contain", "over", "tiled", "across", "down",
 		} {
-			grid.Append(ui.Div(ui.Class(strings.Fields(kind + " " + size)...)))
+			grid.Append(html.Div(ui.Class(strings.Fields(kind + " " + size)...)))
 		}
 	}
-	d.Body().Append(grid, ui.Div(ui.Class("fill"), img("own-gradients.svg")))
+	d.Body().Append(grid, html.Div(ui.Class("fill"), img("own-gradients.svg")))
 	pages.Run(d, 860, 640)
 }

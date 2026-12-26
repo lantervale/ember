@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -13,11 +14,11 @@ import (
 )
 
 func item(text string, args ...ui.Arg) *ui.Node {
-	return ui.Div(append([]ui.Arg{ui.Attr("role", "menuitem"), ui.Text(text)}, args...)...)
+	return html.Div(append([]ui.Arg{ui.Attr("role", "menuitem"), ui.Text(text)}, args...)...)
 }
 
 func menu(items ...ui.Arg) *ui.Node {
-	return ui.Div(append([]ui.Arg{ui.Attr("role", "menu"), css.Style("position: absolute; top: 100%; left: 0")},
+	return html.Div(append([]ui.Arg{ui.Attr("role", "menu"), css.Style("position: absolute; top: 100%; left: 0")},
 		items...)...)
 }
 
@@ -36,18 +37,18 @@ func menubar(t *testing.T) *bar {
 	b.one, b.two = item("One.tsj"), item("Two.tsj")
 	b.recentMenu = menu(b.one, b.two)
 	b.newItem, b.open, b.quit = item("New"), item("Open"), item("Quit")
-	b.recent = ui.Div(ui.Attr("role", "menuitem"), css.Style("position: relative"), ui.Text("Recent"), b.recentMenu)
+	b.recent = html.Div(ui.Attr("role", "menuitem"), css.Style("position: relative"), ui.Text("Recent"), b.recentMenu)
 	b.fileMenu = menu(b.newItem, b.open, b.recent, b.quit)
 	b.undo, b.redo = item("Undo"), item("Redo", ui.Attr("aria-disabled", "true"))
 	b.cut = item("Cut")
 	b.editMenu = menu(b.undo, b.redo, b.cut)
-	b.file = ui.Span(ui.Attr("role", "menuitem"),
+	b.file = html.Span(ui.Attr("role", "menuitem"),
 		css.Style("position: relative; display: inline-block; padding: 0 8px"), ui.Text("File"), b.fileMenu)
-	b.edit = ui.Span(ui.Attr("role", "menuitem"),
+	b.edit = html.Span(ui.Attr("role", "menuitem"),
 		css.Style("position: relative; display: inline-block; padding: 0 8px"), ui.Text("Edit"), b.editMenu)
-	b.view = ui.Span(ui.Attr("role", "menuitem"), css.Style("display: inline-block; padding: 0 8px"), ui.Text("View"))
-	b.before = ui.Button(ui.Text("Before"))
-	b.l = liveDoc(t, b.before, ui.Div(ui.Attr("role", "menubar"), b.file, b.edit, b.view), ui.Button(ui.Text("After")))
+	b.view = html.Span(ui.Attr("role", "menuitem"), css.Style("display: inline-block; padding: 0 8px"), ui.Text("View"))
+	b.before = html.Button(ui.Text("Before"))
+	b.l = liveDoc(t, b.before, html.Div(ui.Attr("role", "menubar"), b.file, b.edit, b.view), html.Button(ui.Text("After")))
 	return b
 }
 

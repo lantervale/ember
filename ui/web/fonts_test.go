@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/web"
@@ -97,8 +98,8 @@ func TestADocumentShowsTheFontsOfTheWeb(t *testing.T) {
 		ui.From(srv.URL+"/fonts/site.css")))
 	spans := map[string]*ui.Node{}
 	for _, class := range []string{"web", "plain", "mono"} {
-		spans[class] = ui.Span(ui.Class(class), ui.Text("the fonts of the web"))
-		d.Body().Append(ui.Div(spans[class]))
+		spans[class] = html.Span(ui.Class(class), ui.Text("the fonts of the web"))
+		d.Body().Append(html.Div(spans[class]))
 	}
 	size := geom.V2(400, 300)
 	d.Layout(size)

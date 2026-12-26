@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -35,8 +36,8 @@ func TestEachColourOfThePaletteIsSetFromGoUnderItsCSSName(t *testing.T) {
 
 	for name, colour := range colours {
 		t.Run(name, func(t *testing.T) {
-			reads := ui.Div(css.Style("color: var(" + name + ")"))
-			box := ui.Div(ui.Styled(style.Set(colour, style.Hex("#010203"))), reads)
+			reads := html.Div(css.Style("color: var(" + name + ")"))
+			box := html.Div(ui.Styled(style.Set(colour, style.Hex("#010203"))), reads)
 			s := show(t, box)
 
 			got, known := css.ComputedValue(s.doc, reads, "color")
@@ -54,8 +55,8 @@ func TestAClassGivesTheKitAnotherLookFromGo(t *testing.T) {
 	)
 	inside := kit.Button("Inside")
 	outside := kit.Button("Outside")
-	page := ui.Div(
-		ui.Div(ui.Class("frost"), inside),
+	page := html.Div(
+		html.Div(ui.Class("frost"), inside),
 		outside,
 	)
 	doc := usual.Document(

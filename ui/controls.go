@@ -65,7 +65,9 @@ func newMachine(n *Node) any {
 		// its tag may still have a control
 	}
 	switch n.Tag() { //nolint:exhaustive // the others have no control of their own
-	case dom.Canvas, dom.Iframe:
+	case dom.Iframe:
+		return &control.Canvas{Draw: frameDraw(n), Live: true}
+	case dom.Canvas:
 		if m, ok := dom.Data(n).Canvas.(*control.Canvas); ok {
 			return m
 		}

@@ -3,7 +3,7 @@
 ![The console says player not found, the answer in monospace](samp.png "ember · samp")
 
 ```go
-ui.P(ui.Text("The console says "), ui.Samp(ui.Text("player not found")), ui.Text("."))
+html.P(ui.Text("The console says "), html.Samp(ui.Text("player not found")), ui.Text("."))
 ```
 
 | Attribute | |

@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
@@ -24,7 +25,7 @@ func styledPage(n *ui.Node) *ui.Document {
 
 func TestAnElementIsStyledWhereItIsMade(t *testing.T) {
 	t.Parallel()
-	item := ui.Div(ui.Styled(
+	item := html.Div(ui.Styled(
 		style.Width(style.Px(40)),
 		style.PaddingXY(style.Px(3), style.Px(5)),
 	))
@@ -40,7 +41,7 @@ func TestAnElementIsStyledWhereItIsMade(t *testing.T) {
 
 func TestAnElementIsStyledAgainWhileItShows(t *testing.T) {
 	t.Parallel()
-	item := ui.Div(ui.Styled(style.Width(style.Px(40)), style.Height(style.Px(20))))
+	item := html.Div(ui.Styled(style.Width(style.Px(40)), style.Height(style.Px(20))))
 	doc := styledPage(item)
 
 	ui.SetStyled(item, style.Width(style.Px(60)))
@@ -68,7 +69,7 @@ func TestOfATypedStyleAndTheStyleAttributeTheLastWrittenWins(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			item := ui.Div(c.args...)
+			item := html.Div(c.args...)
 			doc := styledPage(item)
 
 			got, _ := css.ComputedValue(doc, item, "width")
@@ -82,8 +83,8 @@ func TestOfATypedStyleAndTheStyleAttributeTheLastWrittenWins(t *testing.T) {
 // is not in it, as a value of a sheet is not.
 func TestTheStyleAttributeReadsBackItsTextAlone(t *testing.T) {
 	t.Parallel()
-	item := ui.Div(css.Style("width: 30px"))
-	bare := ui.Div()
+	item := html.Div(css.Style("width: 30px"))
+	bare := html.Div()
 
 	ui.SetStyled(item, style.Width(style.Px(40)))
 	ui.SetStyled(bare, style.Width(style.Px(40)))
@@ -97,7 +98,7 @@ func TestTheStyleAttributeReadsBackItsTextAlone(t *testing.T) {
 
 func TestRevertLayerGivesAPropertyBackToTheSheets(t *testing.T) {
 	t.Parallel()
-	item := ui.Div(ui.Styled(style.Width(style.Px(40))))
+	item := html.Div(ui.Styled(style.Width(style.Px(40))))
 	doc := styledPage(item)
 
 	ui.SetStyled(item, style.Width(style.RevertLayer))
@@ -108,7 +109,7 @@ func TestRevertLayerGivesAPropertyBackToTheSheets(t *testing.T) {
 
 func TestAValueItsPropertyRefusesIsAWarningAndChangesNothing(t *testing.T) {
 	t.Parallel()
-	item := ui.Div(
+	item := html.Div(
 		ui.ID("item"),
 		ui.Styled(style.Width(style.Px(-5)), style.Height(style.Px(20))),
 	)
@@ -132,7 +133,7 @@ func TestAValueItsPropertyRefusesIsAWarningAndChangesNothing(t *testing.T) {
 
 func TestAValueRefusedUnderTheTextOfTheAttributeChangesNothingEither(t *testing.T) {
 	t.Parallel()
-	item := ui.Div(
+	item := html.Div(
 		ui.Styled(style.Width(style.Px(-5))),
 		css.Style("height: 20px"),
 	)
@@ -150,7 +151,7 @@ func TestAColourGivenByItsDigitsIsReadAsGiven(t *testing.T) {
 	for _, digits := range []string{"#ff000080", "#ff000040", "#12345678"} {
 		t.Run(digits, func(t *testing.T) {
 			t.Parallel()
-			item := ui.Div(ui.Styled(style.BackgroundColor(style.Hex(digits))))
+			item := html.Div(ui.Styled(style.BackgroundColor(style.Hex(digits))))
 
 			doc := styledPage(item)
 			shown, _ := css.ComputedValue(doc, item, "background-color")

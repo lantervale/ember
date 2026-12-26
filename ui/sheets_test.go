@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -17,7 +18,7 @@ import (
 // sheetsDoc is a box the tests' sheets size, under one sheet of the
 // Document's own.
 func sheetsDoc(opts ...ui.DocumentOption) (*ui.Document, *ui.Node) {
-	box := ui.Div(ui.ID("box"), ui.Class("box"))
+	box := html.Div(ui.ID("box"), ui.Class("box"))
 	d := usual.Document(append(opts, css.CSS(`.box { width: 100px; height: 10px; }`))...)
 	d.Body().Append(box)
 	return d, box
@@ -133,7 +134,7 @@ func TestARuleWhoseSelectorIsNoneIsNotInserted(t *testing.T) {
 
 func TestANestedRuleIsInsertedAndDeletedWhole(t *testing.T) {
 	d, box := sheetsDoc()
-	inner := ui.Div(ui.Class("in"))
+	inner := html.Div(ui.Class("in"))
 	box.Append(inner)
 	s := css.AddSheet(d, `.box { width: 200px; .in { height: 2px; } }`)
 	require.NoError(t, css.InsertRule(s, 1, `.box { @media (min-width: 1px) { width: 230px; } &.box { height: 40px; } }`))
@@ -231,7 +232,7 @@ func TestTheInspectorNamesARunTimeSheetsRule(t *testing.T) {
 func TestManyChangesBetweenTwoFramesAreOneRestyle(t *testing.T) {
 	d, box := sheetsDoc()
 	for i := range 400 {
-		d.Body().Append(ui.Div(ui.Class(fmt.Sprint("c", i)), ui.Text("row")))
+		d.Body().Append(html.Div(ui.Class(fmt.Sprint("c", i)), ui.Text("row")))
 	}
 	d.Layout(geom.V2(800, 600))
 	s := css.AddSheet(d, ``)

@@ -9,8 +9,7 @@ import (
 )
 
 // imageDeclared is an image given from Go as a declaration says it: none,
-// a url() by its address, or a linear gradient; "" for a tree the writer cannot
-// say.
+// a url() by its address, or a gradient; "" for a tree the writer cannot say.
 func imageDeclared(s values.Image) string {
 	switch s.Kind {
 	case values.ImageNone:
@@ -18,7 +17,7 @@ func imageDeclared(s values.Image) string {
 	case values.ImageAddress:
 		return "url(" + cssQuoted(s.Address) + ")"
 	case values.ImageGradient:
-		return linearDeclared(s.Gradient)
+		return gradientDeclared(s.Gradient)
 	case values.ImageFade, values.ImageFunction, values.ImageColour:
 	}
 
@@ -42,16 +41,21 @@ func imagesDeclared(layers []values.Image) string {
 	return strings.Join(texts, ", ")
 }
 
-// linearDeclared is a linear gradient toward a side, or down the box, its stops
-// each a colour and where it stands; "" for any other gradient.
-func linearDeclared(g *values.Gradient) string {
-	aslant := g.Angled || g.Corner != [2]int8{}
-	if g.Kind != computed.LinearGradient || aslant || g.Method != nil || len(g.Stops) == 0 {
+// gradientDeclared is a linear gradient toward a side or at an angle, or a radial one
+// to the farthest corner of an ellipse, its stops each a colour and where it stands; ""
+// for any other gradient.
+func gradientDeclared(g *values.Gradient) string {
+	round := g.Circle || g.Size != computed.FarthestCorner || len(g.Sizes) > 0 || g.At != nil
+	towardCorner := g.Corner != [2]int8{}
+	if g.Kind == computed.ConicGradient || round || towardCorner || g.Method != nil {
 		return ""
 	}
 
 	var parts []string
-	if g.Toward {
+	switch {
+	case g.Angled && g.Angle != nil:
+		parts = append(parts, angleDeclared(*g.Angle))
+	case g.Toward:
 		parts = append(parts, kwTo+" "+sideOfAngle[g.SideAngle])
 	}
 	for _, stop := range g.Stops {
@@ -62,7 +66,7 @@ func linearDeclared(g *values.Gradient) string {
 		parts = append(parts, text)
 	}
 
-	return fnLinearGradient + "(" + strings.Join(parts, ", ") + ")"
+	return gradientNames[g.Kind] + "(" + strings.Join(parts, ", ") + ")"
 }
 
 // sideOfAngle is the side a linear gradient goes to, by its angle.
@@ -74,7 +78,7 @@ var sideOfAngle = map[float32]string{
 	270: kwLeft,
 }
 
-// stopDeclared is a stop of a linear gradient; "" for a hint between two.
+// stopDeclared is a stop of a gradient; "" for a hint between two.
 func stopDeclared(stop values.Stop) string {
 	if stop.Hint {
 		return ""

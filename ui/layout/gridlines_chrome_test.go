@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
 )
@@ -16,9 +17,9 @@ func TestGridLineNamesLayOutAsInChrome(t *testing.T) {
 	grid := func(classes ...string) *ui.Node {
 		kids := []ui.Arg{ui.Class("page")}
 		for _, c := range classes {
-			kids = append(kids, ui.Div(ui.Class(c), ui.Text(c)))
+			kids = append(kids, html.Div(ui.Class(c), ui.Text(c)))
 		}
-		return ui.Div(kids...)
+		return html.Div(kids...)
 	}
 	const page = `.page { display: grid; position: relative; width: 600px; grid-auto-rows: 20px; grid-auto-columns: 30px }
 .page > * { min-width: 0 }`
@@ -40,8 +41,8 @@ func TestGridLineNamesLayOutAsInChrome(t *testing.T) {
 .fit { grid-template-columns: [first] repeat(auto-fit, [c] 80px) [last]; margin-top: 10px }
 .i { grid-column: c 3 } .j { grid-column: last } .k { grid-column: c -1 / last } .l { grid-column: d 2 / span c 2 }
 .m { grid-column: first / c 2 }`,
-			grid("i", "j", "k", "l", "m"), ui.Div(ui.Class("page", "fit"), ui.Div(ui.Class("j"), ui.Text("j")),
-				ui.Div(ui.Class("i"), ui.Text("i")))),
+			grid("i", "j", "k", "l", "m"), html.Div(ui.Class("page", "fit"), html.Div(ui.Class("j"), ui.Text("j")),
+				html.Div(ui.Class("i"), ui.Text("i")))),
 		"the lines of named areas": styled(page+`
 .page { grid-template-columns: 100px 1fr 80px; grid-template-areas: 'head head .' 'side main main' }
 .i { grid-column: head-start / main-end } .j { grid-row: main-start; grid-column: side-end }
@@ -64,7 +65,7 @@ func TestGridLineNamesLayOutAsInChrome(t *testing.T) {
 .i { grid-row: mid / bottom; grid-column: m / r } .j { grid-row: top; grid-column: l } .k { grid-area: a }
 .n { grid-template: [r1] 30px [r2] 40px [r3] / [c1] 100px [c2] }
 .n > .i { grid-area: r2 / c1 / r3 / c2 }`,
-			grid("i", "j", "k"), ui.Div(ui.Class("page", "n"), ui.Div(ui.Class("i"), ui.Text("i")))),
+			grid("i", "j", "k"), html.Div(ui.Class("page", "n"), html.Div(ui.Class("i"), ui.Text("i")))),
 		"absolute boxes by name": styled(page+`
 .page { grid-template-columns: [a] 100px [b] 200px [c]; grid-template-rows: [top] 40px [bottom] 40px }
 .page > * { position: absolute; inset: 0 }

@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
@@ -30,13 +31,13 @@ func TestAListBoxsSelectedRowsAreColouredAsChromes(t *testing.T) {
 
 func listBoxColours(t *testing.T, scheme string) {
 	d := usual.Document(ui.BrowserSheets(), css.CSS(":root { color-scheme: "+scheme+" }"))
-	focused := ui.Select(multiple(), ui.ID("focused"), opt("A", ui.Selected()), opt("B"),
+	focused := html.Select(multiple(), ui.ID("focused"), opt("A", ui.Selected()), opt("B"),
 		opt("C", ui.Selected(), ui.Disabled()))
 	d.Body().Append(
-		ui.Select(multiple(), opt("A", ui.Selected()), opt("B"), opt("C", ui.Selected(), ui.Disabled())),
+		html.Select(multiple(), opt("A", ui.Selected()), opt("B"), opt("C", ui.Selected(), ui.Disabled())),
 		focused,
-		ui.Select(multiple(), ui.Disabled(), opt("A", ui.Selected()), opt("B")),
-		ui.Select(ui.Attr("size", "3"), ui.Optgroup("G", opt("A", ui.Selected())), opt("B")),
+		html.Select(multiple(), ui.Disabled(), opt("A", ui.Selected()), opt("B")),
+		html.Select(ui.Attr("size", "3"), html.Optgroup("G", opt("A", ui.Selected())), opt("B")),
 	)
 	size := geom.V2(400, 200)
 	win := platform.NewWindow(platform.Size(int(size.X), int(size.Y)))
@@ -96,15 +97,20 @@ func linuxFocusedSelection(scheme string, n, focused *ui.Node, p string) ([4]int
 func TestAListBoxSubmitsAndValidatesAsChromes(t *testing.T) {
 	d := usual.Document()
 	sels := []*ui.Node{
-		ui.Select(multiple(), ui.Attr("name", "a"), opt("a", ui.Value("1"), ui.Selected()), opt("b", ui.Selected()),
+		html.Select(multiple(), ui.Attr("name", "a"), opt("a", ui.Value("1"), ui.Selected()), opt("b", ui.Selected()),
 			opt("c")),
-		ui.Select(multiple(), ui.Attr("name", "b"), ui.Attr("required", ""), opt("a"), opt("b")),
-		ui.Select(ui.Attr("size", "2"), ui.Attr("name", "c"), ui.Attr("required", ""), opt("", ui.Value(""), ui.Selected())),
-		ui.Select(ui.Attr("size", "2"), ui.Attr("name", "d"), ui.Attr("required", ""), opt("e", ui.Value(""))),
-		ui.Select(ui.Attr("size", "3"), ui.Attr("name", "e"), opt("x", ui.Selected()), opt("y", ui.Selected())),
-		ui.Select(multiple(), ui.Attr("name", "f"), ui.Optgroup("G", ui.Disabled(), opt("g", ui.Selected())), opt("h")),
+		html.Select(multiple(), ui.Attr("name", "b"), ui.Attr("required", ""), opt("a"), opt("b")),
+		html.Select(
+			ui.Attr("size", "2"),
+			ui.Attr("name", "c"),
+			ui.Attr("required", ""),
+			opt("", ui.Value(""), ui.Selected()),
+		),
+		html.Select(ui.Attr("size", "2"), ui.Attr("name", "d"), ui.Attr("required", ""), opt("e", ui.Value(""))),
+		html.Select(ui.Attr("size", "3"), ui.Attr("name", "e"), opt("x", ui.Selected()), opt("y", ui.Selected())),
+		html.Select(multiple(), ui.Attr("name", "f"), html.Optgroup("G", ui.Disabled(), opt("g", ui.Selected())), opt("h")),
 	}
-	d.Body().Append(ui.Form(append([]ui.Arg{ui.ID("form")}, nodesAsArgs(sels)...)...))
+	d.Body().Append(html.Form(append([]ui.Arg{ui.ID("form")}, nodesAsArgs(sels)...)...))
 	raw, err := uichrome.Eval(d, geom.V2(640, 200), `const sels = [...document.querySelectorAll("select")];
 return {
 	values: sels.map(s => [...s.selectedOptions].map(o => o.value)),

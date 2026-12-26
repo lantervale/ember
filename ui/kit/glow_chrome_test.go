@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -41,8 +42,8 @@ func TestAGlowInAVariablesColourIsChromes(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			lit := ui.Div(kit.Glow(style.Var(kit.AccentColor), 18))
-			shown := show(t, ui.Div(ui.Styled(c.screen...), lit))
+			lit := html.Div(kit.Glow(style.Var(kit.AccentColor), 18))
+			shown := show(t, html.Div(ui.Styled(c.screen...), lit))
 
 			styles, err := uichrome.Styles(shown.doc, geom.V2(640, 400), []string{"box-shadow"})
 

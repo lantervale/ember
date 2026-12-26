@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -28,7 +29,7 @@ func TestAPressIsAClickEnterAndSpaceWhileItHasTheFocus(t *testing.T) {
 func TestAPressTakesItsPlaceInTheTabOrder(t *testing.T) {
 	var pressed counter
 	card := ui.Element("shop-card", ui.Press(), ui.Text("Lantern"), ui.OnClick(pressed.call))
-	first := ui.Input(ui.Type("text"))
+	first := html.Input(ui.Type("text"))
 	s := stageOf(first, card)
 	s.click(first)
 
@@ -40,7 +41,7 @@ func TestAPressTakesItsPlaceInTheTabOrder(t *testing.T) {
 func TestALabelRoundAPressPressesIt(t *testing.T) {
 	var pressed counter
 	card := ui.Element("shop-card", ui.Press(), ui.Text("Lantern"), ui.OnClick(pressed.call))
-	around := ui.Label(card)
+	around := html.Label(card)
 	s := stageOf(around)
 
 	s.click(around)
@@ -51,7 +52,7 @@ func TestALabelRoundAPressPressesIt(t *testing.T) {
 func TestALabelNamingAPressPressesIt(t *testing.T) {
 	var pressed counter
 	card := ui.Element("shop-card", ui.ID("card"), ui.Press(), ui.Text("Lantern"), ui.OnClick(pressed.call))
-	naming := ui.Label(ui.For("card"), ui.Text("Buy a lantern"))
+	naming := html.Label(ui.For("card"), ui.Text("Buy a lantern"))
 	s := stageOf(card, naming)
 
 	s.click(naming)
@@ -73,9 +74,9 @@ func TestADisabledPressTakesNoPressAndNoFocus(t *testing.T) {
 
 func TestATypeSubmitSubmitsItsFormAndEnterInAFieldPressesIt(t *testing.T) {
 	var submitted counter
-	field := ui.Input(ui.Type("text"))
+	field := html.Input(ui.Type("text"))
 	buy := ui.Element("buy-button", ui.Press(), ui.Type("submit"), ui.Text("Buy"))
-	form := ui.Form(ui.OnSubmit(submitted.call), field, buy)
+	form := html.Form(ui.OnSubmit(submitted.call), field, buy)
 	s := stageOf(form)
 
 	s.click(buy)
@@ -88,9 +89,9 @@ func TestATypeSubmitSubmitsItsFormAndEnterInAFieldPressesIt(t *testing.T) {
 
 func TestAButtonWithNoTypeSubmitsItsFormAndAPressDoesNot(t *testing.T) {
 	var submitted counter
-	button := ui.Button(ui.Text("Buy"))
+	button := html.Button(ui.Text("Buy"))
 	card := ui.Element("shop-card", ui.Press(), ui.Text("Lantern"))
-	form := ui.Form(ui.OnSubmit(submitted.call), button, card)
+	form := html.Form(ui.OnSubmit(submitted.call), button, card)
 	s := stageOf(form)
 
 	s.click(card)
@@ -101,7 +102,7 @@ func TestAButtonWithNoTypeSubmitsItsFormAndAPressDoesNot(t *testing.T) {
 }
 
 func TestATypeResetEmptiesTheFieldItsAriaControlsNames(t *testing.T) {
-	field := ui.Input(ui.ID("name"), ui.Type("text"), ui.Value("Ember"))
+	field := html.Input(ui.ID("name"), ui.Type("text"), ui.Value("Ember"))
 	wipe := ui.Element("wipe-button", ui.Press(), ui.Type("reset"), ui.Attr("aria-controls", "name"), ui.Text("Clear"))
 	s := stageOf(field, wipe)
 
@@ -111,9 +112,9 @@ func TestATypeResetEmptiesTheFieldItsAriaControlsNames(t *testing.T) {
 }
 
 func TestATypeResetEmptiesTheFieldBesideIt(t *testing.T) {
-	field := ui.Input(ui.Type("text"), ui.Value("Ember"))
+	field := html.Input(ui.Type("text"), ui.Value("Ember"))
 	wipe := ui.Element("wipe-button", ui.Press(), ui.Type("reset"), ui.Text("Clear"))
-	s := stageOf(ui.Div(field, wipe))
+	s := stageOf(html.Div(field, wipe))
 
 	s.click(wipe)
 
@@ -122,9 +123,9 @@ func TestATypeResetEmptiesTheFieldBesideIt(t *testing.T) {
 
 func TestAnInputOfTypeResetPressesAndEmptiesNothing(t *testing.T) {
 	var pressed counter
-	field := ui.Input(ui.Type("text"), ui.Value("Ember"))
-	reset := ui.Input(ui.Type("reset"), ui.OnClick(pressed.call))
-	s := stageOf(ui.Div(field, reset))
+	field := html.Input(ui.Type("text"), ui.Value("Ember"))
+	reset := html.Input(ui.Type("reset"), ui.OnClick(pressed.call))
+	s := stageOf(html.Div(field, reset))
 
 	s.click(reset)
 
@@ -156,7 +157,7 @@ func TestAPressIsEnabledAndOptionalNeverRequired(t *testing.T) {
 func TestATabIndexGivesAnyElementTheFocusAndAClick(t *testing.T) {
 	var clicked counter
 	plain := ui.Element("plain", ui.TabIndex(0), ui.Text("Plain"), ui.OnClick(clicked.call))
-	first := ui.Input(ui.Type("text"))
+	first := html.Input(ui.Type("text"))
 	s := stageOf(first, plain)
 	s.click(first)
 
@@ -174,7 +175,7 @@ func TestATabIndexGivesAnyElementTheFocusAndAClick(t *testing.T) {
 func TestAGapATabIndexElementWithDisabledTakesNoFocusButOneClick(t *testing.T) {
 	var clicked counter
 	plain := ui.Element("plain", ui.TabIndex(0), ui.Disabled(), ui.Text("Plain"), ui.OnClick(clicked.call))
-	first := ui.Input(ui.Type("text"))
+	first := html.Input(ui.Type("text"))
 	s := stageOf(first, plain)
 	s.click(first)
 

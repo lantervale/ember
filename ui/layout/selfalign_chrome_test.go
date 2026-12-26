@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -45,8 +46,8 @@ border: solid 4px; width: 40px; height: 40px }
 								continue
 							}
 						}
-						d.Body().Append(ui.Div(ui.Class("c"), css.Style(c),
-							ui.Div(ui.Class("i", class), css.Style(it+"; "+property+k))))
+						d.Body().Append(html.Div(ui.Class("c"), css.Style(c),
+							html.Div(ui.Class("i", class), css.Style(it+"; "+property+k))))
 					}
 				}
 			}

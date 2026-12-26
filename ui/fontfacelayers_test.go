@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -28,8 +29,8 @@ func widthIn(t *testing.T, sheet, appended string) float32 {
 		ui.FetchFonts(usual.NoneHeld(fetch)),
 		css.CSS(`span { font: 20px custom; }`+sheet),
 	)
-	line := ui.Span(ui.Text("iiiiiiiiii"))
-	d.Body().Append(ui.Div(line))
+	line := html.Span(ui.Text("iiiiiiiiii"))
+	d.Body().Append(html.Div(line))
 	size := geom.V2(600, 200)
 	if appended != "" {
 		d.Layout(size)
@@ -80,7 +81,7 @@ func TestLoadingFontsAsksForTheFaceOfTheStrongestLayerOfASheetJustAdded(t *testi
 		return files[url], nil
 	}
 	d := usual.Document(ui.BrowserSheets(), ui.FetchFonts(usual.NoneHeld(fetch)), css.CSS(`span { font: 20px custom; }`))
-	d.Body().Append(ui.Div(ui.Span(ui.Text("iiii"))))
+	d.Body().Append(html.Div(html.Span(ui.Text("iiii"))))
 	d.Layout(geom.V2(600, 200))
 
 	css.AddSheet(d, `@font-face { font-family: custom; src: url(mono.ttf); }

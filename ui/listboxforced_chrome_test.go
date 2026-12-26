@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
@@ -37,17 +38,17 @@ func TestAForcedListBoxsSelectedRowsTakeTheSystemsColours(t *testing.T) {
 
 func forcedListBox(t *testing.T, scheme string) {
 	d := usual.Document(ui.BrowserSheets(), ui.ForcedColors(), css.CSS(":root { color-scheme: "+scheme+" }"))
-	focused := ui.Select(multiple(), ui.ID("focused"), opt("A", ui.Selected()), opt("B"),
+	focused := html.Select(multiple(), ui.ID("focused"), opt("A", ui.Selected()), opt("B"),
 		opt("C", ui.Selected(), ui.Disabled()))
 	d.Body().Append(
-		ui.Select(multiple(), opt("A", ui.Selected()), opt("B"), opt("C", ui.Selected(), ui.Disabled())),
+		html.Select(multiple(), opt("A", ui.Selected()), opt("B"), opt("C", ui.Selected(), ui.Disabled())),
 		focused,
-		ui.Select(multiple(), ui.Disabled(), opt("A", ui.Selected()), opt("B")),
+		html.Select(multiple(), ui.Disabled(), opt("A", ui.Selected()), opt("B")),
 	)
 	keys := map[*ui.Node]string{}
 	for _, k := range forcedKeys {
 		for _, p := range []string{"color", "background-color"} {
-			s := ui.Span(css.Style(p + ": " + k))
+			s := html.Span(css.Style(p + ": " + k))
 			keys[s] = k
 			d.Body().Append(s)
 		}

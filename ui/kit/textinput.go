@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -11,7 +12,7 @@ import (
 // holding text. the old ember/ui's options are args here: Password, Search,
 // ReadOnly, MaxLength, and ui.Placeholder.
 func TextInput(text string, args ...ui.Arg) *ui.Node {
-	return ui.Input(append([]ui.Arg{ui.Type("text"), ui.Class("kit-text-input"), ui.Value(text)}, args...)...)
+	return html.Input(append([]ui.Arg{ui.Type("text"), ui.Class("kit-text-input"), ui.Value(text)}, args...)...)
 }
 
 // Password hides a TextInput's text behind bullets and never copies it.
@@ -47,7 +48,7 @@ func MaxLength(n int) ui.Arg { return ui.Attr("maxlength", strconv.Itoa(n)) }
 // input; the button clears the input beside it, by its id when args give one.
 func SearchField(text string, args ...ui.Arg) *ui.Node {
 	in := TextInput(text, append([]ui.Arg{Search()}, args...)...)
-	clearButton := ui.Button(ui.Type("reset"), ui.Class("kit-search-clear"), ui.Attr("aria-label", "clear"),
+	clearButton := html.Button(ui.Type("reset"), ui.Class("kit-search-clear"), ui.Attr("aria-label", "clear"),
 		ui.TabIndex(-1), ui.Text("×"))
 	if in.ID() != "" {
 		clearButton.SetAttr("aria-controls", in.ID())
@@ -62,7 +63,7 @@ func SearchField(text string, args ...ui.Arg) *ui.Node {
 	if name == "" {
 		name = "search"
 	}
-	return ui.Span(ui.Class("kit-search-field"), ui.Attr("data-name", name), in, clearButton)
+	return html.Span(ui.Class("kit-search-field"), ui.Attr("data-name", name), in, clearButton)
 }
 
 // SearchInput is a SearchField's input, whose value and events the

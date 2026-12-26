@@ -348,6 +348,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a `clip-path` inside another's (one on an element held by one) | the inner shape cuts, the outer one only by its bounds ([decision 0119](../99-decisions/0119-a-clip-path-is-a-mask-the-gpu-cuts-by-and-an-outline-the-pointer-is-tested-against.md)) |
 | `clip-path` on an inline element over several lines | placed in the box round all its lines; not compared with Chrome |
 | a `polygon()` with `round` (`clip-path`, `shape-outside`, `offset-path`) | its corners drawn sharp, where Chrome rounds them by that length; it computes and moves as Chrome's |
+| a gradient of one colour stop | refused with a warning, where Chrome draws the one colour |
 | a radial gradient of an explicit size | drawn to the farthest corner, where Chrome stops at that size; it computes as Chrome's |
 | an element with a `mask-border` | drawn unmasked, where Chrome masks it by the picture cut in nine; its longhands compute and animate, and `-webkit-mask-box-image` masks |
 | a pointer in the corner a rounded border cuts off | hits the box, where Chrome lets it through to what is under it |
@@ -457,7 +458,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | an animated picture shown smaller than it is | decoded whole, every frame, where Chrome decodes a picture at the size it is shown at; a still one is ([decision 0280](../99-decisions/0280-a-picture-is-decoded-at-the-size-it-is-shown-at.md)) |
 | a picture drawn smaller than it holds, after it was drawn larger | keeps the pixels of its largest draw: never decoded again smaller |
 | a fetched picture, the frames its first decoding takes | clear until its decoding at the size it is shown at lands, off the frame |
-| a canvas drawn by a page's script, `getContext("2d")` | no 2D context in ui: a `ui.Canvas` draws with Go on a `twod.Canvas`, its object-fit and object-view-box placed as an `img`'s; light answers `getContext()` with null, so the `object-view-box-*-canvas` tests of css-images show their canvas blank |
+| a canvas drawn by a page's script, `getContext("2d")` | no 2D context in ui: a `html.Canvas` draws with Go on a `twod.Canvas`, its object-fit and object-view-box placed as an `img`'s; light answers `getContext()` with null, so the `object-view-box-*-canvas` tests of css-images show their canvas blank |
 | `object-view-box` on a `video`, an `object` and an `embed` | no such elements in ui; an `iframe` ignores it, as in Chrome |
 | AVIF | no picture, and a warning; `web.Images` does not ask for it: no reader in pure Go ([decision 0138](../99-decisions/0138-animated-pictures-play-as-one-texture-per-address.md)) |
 | a `source` of AVIF (`type="image/avif"`) | passed over, where Chrome takes it: the next source, or the `img`'s own pictures |

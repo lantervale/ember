@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -20,8 +21,8 @@ import (
 // A copy of a sorted table header and of a glowing panel says the arrow's place and
 // the shadow in words Chrome takes and writes the same.
 func TestChromeKeepsTheStyleOfACopiedKit(t *testing.T) {
-	title := ui.Th(ui.Attr("aria-sort", "ascending"), ui.Text("Name"))
-	cell := ui.Tr(ui.Td(ui.Text("Ember")))
+	title := html.Th(ui.Attr("aria-sort", "ascending"), ui.Text("Name"))
+	cell := html.Tr(html.Td(ui.Text("Ember")))
 	d := usual.Document(kit.Theme(), css.CSS("* { user-select: text; }"))
 	d.Body().Append(
 		kit.Table([]*ui.Node{title}, []*ui.Node{cell}),

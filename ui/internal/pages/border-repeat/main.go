@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -71,10 +72,10 @@ func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "frame.png": {Data: frame()}},
 		"page.css"))
 	for _, how := range []string{"stretch", "repeat", "round", "space", "mixed"} {
-		d.Body().Append(ui.Div(ui.Class("f", how)))
+		d.Body().Append(html.Div(ui.Class("f", how)))
 	}
 	for _, how := range []string{"repeat", "round", "space"} {
-		d.Body().Append(ui.Div(ui.Class("f", "wide", how)))
+		d.Body().Append(html.Div(ui.Class("f", "wide", how)))
 	}
 	pages.Run(d, 420, 130)
 }

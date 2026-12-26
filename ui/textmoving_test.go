@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 // halfwayText is the longhand name halfway through an animation from
@@ -17,7 +17,7 @@ func halfwayText(t *testing.T, name, from, to, own string) string {
 	t.Helper()
 	sheet := "@keyframes move { from { " + name + ": " + from + " } to { " + name + ": " + to + " } }\n" +
 		"div { animation: move 100s linear -50s; " + own + " }"
-	box := ui.Div()
+	box := html.Div()
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))

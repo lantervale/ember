@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -49,7 +50,7 @@ func slots(class string) *ui.Node {
 		g.Append(kit.Label(strconv.Itoa(i+1)), kit.Label(fmt.Sprint("Bow ", i)), level, kit.Label("12", kit.Right()),
 			kit.Label("3", kit.Right()), kit.Label("1", kit.Right()))
 	}
-	return ui.Div(ui.Class("panel"), kit.Label("Slots", kit.FormLabel()), g)
+	return html.Div(ui.Class("panel"), kit.Label("Slots", kit.FormLabel()), g)
 }
 
 func main() {

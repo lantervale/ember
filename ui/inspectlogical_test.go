@@ -6,12 +6,13 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestALogicalPropertysComputedValueIsItsPhysicalOnes(t *testing.T) {
 	doc, one, _ := inspected(t)
-	vertical := ui.Div(css.Style("writing-mode: vertical-rl; direction: rtl; margin-top: 6px; width: 30px"))
+	vertical := html.Div(css.Style("writing-mode: vertical-rl; direction: rtl; margin-top: 6px; width: 30px"))
 	doc.Body().Append(vertical)
 
 	cases := []struct {

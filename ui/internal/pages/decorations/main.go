@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -40,36 +41,36 @@ func main() {
 		"line-through dashed #3a6fd8 2px",
 		"underline dotted #3a6fd8 4px",
 	} {
-		d.Body().Append(ui.P(css.Style("text-decoration: "+decoration), ui.Text("Handgloves "+decoration)))
+		d.Body().Append(html.P(css.Style("text-decoration: "+decoration), ui.Text("Handgloves "+decoration)))
 	}
 	d.Body().Append(
-		ui.P(css.Style("text-decoration: underline"),
+		html.P(css.Style("text-decoration: underline"),
 			ui.Text("A paragraph's line runs "),
-			ui.Span(ui.Class("red"), ui.Text("under a red span")),
+			html.Span(ui.Class("red"), ui.Text("under a red span")),
 			ui.Text(", "),
-			ui.Span(ui.Class("big"), ui.Text("a big one")),
+			html.Span(ui.Class("big"), ui.Text("a big one")),
 			ui.Text(" and "),
-			ui.Span(ui.Class("small"), ui.Text("a small one")),
+			html.Span(ui.Class("small"), ui.Text("a small one")),
 			ui.Text("."),
 		),
-		ui.P(ui.Class("big"), css.Style("text-decoration: underline line-through"),
+		html.P(ui.Class("big"), css.Style("text-decoration: underline line-through"),
 			ui.Text("Big, with "),
-			ui.Span(ui.Class("small", "over"), ui.Text("a small span's own overline")),
+			html.Span(ui.Class("small", "over"), ui.Text("a small span's own overline")),
 			ui.Text(" inside"),
 		),
-		ui.P(css.Style("text-decoration: overline"),
+		html.P(css.Style("text-decoration: overline"),
 			ui.Text("Over "),
-			ui.Span(ui.Class("big"), ui.Text("a big one")),
+			html.Span(ui.Class("big"), ui.Text("a big one")),
 			ui.Text(" and "),
-			ui.Span(ui.Class("small"), ui.Text("a small one")),
+			html.Span(ui.Class("small"), ui.Text("a small one")),
 		),
-		ui.Div(css.Style("text-decoration: underline #c8473d"),
-			ui.P(ui.Class("big"), ui.Text("A box's line under its paragraphs, "),
-				ui.Span(ui.Class("through"), ui.Text("struck")), ui.Text(",")),
-			ui.P(
-				ui.Span(ui.Class("float"), ui.Text("not a float")),
+		html.Div(css.Style("text-decoration: underline #c8473d"),
+			html.P(ui.Class("big"), ui.Text("A box's line under its paragraphs, "),
+				html.Span(ui.Class("through"), ui.Text("struck")), ui.Text(",")),
+			html.P(
+				html.Span(ui.Class("float"), ui.Text("not a float")),
 				ui.Text("but "),
-				ui.Span(ui.Class("block"), ui.Text("not an inline-block")),
+				html.Span(ui.Class("block"), ui.Text("not an inline-block")),
 				ui.Text(" either."),
 			),
 		),

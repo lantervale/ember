@@ -14,6 +14,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -67,27 +68,27 @@ func main() {
 		}))
 	list := func(tag func(...ui.Arg) *ui.Node, n int, args ...ui.Arg) *ui.Node {
 		for range n {
-			args = append(args, ui.Li(ui.Text("item")))
+			args = append(args, html.Li(ui.Text("item")))
 		}
 		return tag(args...)
 	}
 	d.Body().Append(
-		list(ui.Ol, 3, ui.Class("paren"), ui.Attr("start", "25")),
-		list(ui.Ol, 3, ui.Class("tally"), ui.Attr("start", "4")),
-		list(ui.Ol, 3, ui.Class("base2")),
-		list(ui.Ol, 3, ui.Class("stars")),
-		list(ui.Ol, 3, ui.Class("shapes")),
-		list(ui.Ol, 3, ui.Class("low"), ui.Attr("start", "2")),
-		list(ui.Ol, 3, ui.Class("greek")),
-		list(ui.Ul, 2, ui.Class("str")),
-		list(ui.Ul, 2, ui.Class("img")),
-		list(ui.Ol, 3, ui.Attr("type", "A"), ui.Attr("start", "26")),
-		ui.Ol(ui.Attr("type", "i"), ui.Li(ui.Text("item")), ui.Li(ui.Attr("type", "a"), ui.Text("item")),
-			ui.Li(ui.Text("item"))),
-		ui.Ol(ui.Attr("reversed", ""), ui.Li(ui.Text("item")), ui.Li(ui.Text("item")), ui.Li(ui.Text("item"))),
-		ui.Div(ui.Class("gen"), ui.Div(), ui.Div(), ui.Div()),
-		ui.Div(ui.Div(ui.Class("pic"), ui.Text("replaced")), ui.Text("after")),
-		ui.Div(ui.Input(ui.Attr("type", "checkbox")), ui.Input(ui.Attr("type", "checkbox"), ui.Attr("checked", ""))),
+		list(html.Ol, 3, ui.Class("paren"), ui.Attr("start", "25")),
+		list(html.Ol, 3, ui.Class("tally"), ui.Attr("start", "4")),
+		list(html.Ol, 3, ui.Class("base2")),
+		list(html.Ol, 3, ui.Class("stars")),
+		list(html.Ol, 3, ui.Class("shapes")),
+		list(html.Ol, 3, ui.Class("low"), ui.Attr("start", "2")),
+		list(html.Ol, 3, ui.Class("greek")),
+		list(html.Ul, 2, ui.Class("str")),
+		list(html.Ul, 2, ui.Class("img")),
+		list(html.Ol, 3, ui.Attr("type", "A"), ui.Attr("start", "26")),
+		html.Ol(ui.Attr("type", "i"), html.Li(ui.Text("item")), html.Li(ui.Attr("type", "a"), ui.Text("item")),
+			html.Li(ui.Text("item"))),
+		html.Ol(ui.Attr("reversed", ""), html.Li(ui.Text("item")), html.Li(ui.Text("item")), html.Li(ui.Text("item"))),
+		html.Div(ui.Class("gen"), html.Div(), html.Div(), html.Div()),
+		html.Div(html.Div(ui.Class("pic"), ui.Text("replaced")), ui.Text("after")),
+		html.Div(html.Input(ui.Attr("type", "checkbox")), html.Input(ui.Attr("type", "checkbox"), ui.Attr("checked", ""))),
 	)
 	pages.Run(d, 520, 300)
 }

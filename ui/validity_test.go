@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
@@ -28,9 +29,9 @@ var (
 )
 
 func TestTypingRestylesAFieldByItsValidity(t *testing.T) {
-	name := ui.Input(ui.Attr("required", ""), ui.Attr("pattern", "[a-z]+"), ui.Placeholder("Name"))
-	tip := ui.Span(ui.Text("!"))
-	form := ui.Form(name, tip)
+	name := html.Input(ui.Attr("required", ""), ui.Attr("pattern", "[a-z]+"), ui.Placeholder("Name"))
+	tip := html.Span(ui.Text("!"))
+	form := html.Form(name, tip)
 	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 input:invalid { color: #f00; }
 input:valid { color: #0f0; }
@@ -61,8 +62,8 @@ form { color: #0f0; }
 }
 
 func TestUserInvalidWaitsForTheFieldsChange(t *testing.T) {
-	field := ui.Input(ui.Type("email"))
-	other := ui.Input()
+	field := html.Input(ui.Type("email"))
+	other := html.Input()
 	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 input { color: #00f; }
 input:user-invalid { color: #f00; }
@@ -81,7 +82,7 @@ input:user-valid { color: #0f0; }
 }
 
 func TestMinlengthWaitsForThePlayersEdit(t *testing.T) {
-	field := ui.Input(ui.Attr("minlength", "4"), ui.Value("ab"))
+	field := html.Input(ui.Attr("minlength", "4"), ui.Value("ab"))
 	l := liveDoc(t, field)
 	assert.True(t, l.doc.Valid(field), "a value the program set breaks no length")
 	l.clickAt(field)
@@ -95,8 +96,8 @@ func TestMinlengthWaitsForThePlayersEdit(t *testing.T) {
 }
 
 func TestANumberIsInRangeOrOut(t *testing.T) {
-	age := ui.Input(ui.Type("number"), ui.Attr("min", "0"), ui.Attr("max", "120"), ui.Attr("step", "1"))
-	other := ui.Input()
+	age := html.Input(ui.Type("number"), ui.Attr("min", "0"), ui.Attr("max", "120"), ui.Attr("step", "1"))
+	other := html.Input()
 	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 input:in-range { color: #0f0; }
 input:out-of-range { color: #f00; }
@@ -115,12 +116,12 @@ input:out-of-range { color: #f00; }
 }
 
 func TestCheckedStatesRestyle(t *testing.T) {
-	all := ui.Input(ui.Type("checkbox"))
-	agree := ui.Input(ui.Type("checkbox"), ui.Attr("required", ""))
-	a := ui.Input(ui.Type("radio"), ui.Attr("name", "size"), ui.Attr("required", ""))
-	b := ui.Input(ui.Type("radio"), ui.Attr("name", "size"))
-	pick := ui.Select(ui.Attr("required", ""),
-		ui.Option(ui.Value(""), ui.Text("Choose")), ui.Option(ui.Text("One")))
+	all := html.Input(ui.Type("checkbox"))
+	agree := html.Input(ui.Type("checkbox"), ui.Attr("required", ""))
+	a := html.Input(ui.Type("radio"), ui.Attr("name", "size"), ui.Attr("required", ""))
+	b := html.Input(ui.Type("radio"), ui.Attr("name", "size"))
+	pick := html.Select(ui.Attr("required", ""),
+		html.Option(ui.Value(""), ui.Text("Choose")), html.Option(ui.Text("One")))
 	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 :invalid { color: #f00; }
 :valid { color: #0f0; }
@@ -150,8 +151,8 @@ option:checked { color: #00f; }
 }
 
 func TestADisabledFieldsetDisablesItsFieldsButItsLegends(t *testing.T) {
-	inLegend, inside := ui.Input(), ui.Input()
-	fs := ui.Fieldset(ui.Disabled(), ui.Legend(inLegend), inside)
+	inLegend, inside := html.Input(), html.Input()
+	fs := html.Fieldset(ui.Disabled(), html.Legend(inLegend), inside)
 	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 input:disabled { color: #f00; }
 input:enabled { color: #0f0; }
@@ -169,9 +170,9 @@ input:enabled { color: #0f0; }
 }
 
 func TestDirFollowsTheAttributeAboveAndWhatIsTyped(t *testing.T) {
-	field := ui.Input(ui.Attr("dir", "auto"))
-	word := ui.Span(ui.Text("word"))
-	box := ui.Div(word)
+	field := html.Input(ui.Attr("dir", "auto"))
+	word := html.Span(ui.Text("word"))
+	box := html.Div(word)
 	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
 :dir(rtl) { color: #f00; }
 :dir(ltr) { color: #0f0; }

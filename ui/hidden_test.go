@@ -7,14 +7,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestTextKeptUnderANewlyHiddenElementIsNeitherRecordedHitNorPlaced(t *testing.T) {
-	press := ui.Button(ui.ID("press"), ui.Text("Secret"))
-	inner := ui.Div(press)
-	panel := ui.Div(ui.ID("panel"), inner)
+	press := html.Button(ui.ID("press"), ui.Text("Secret"))
+	inner := html.Div(press)
+	panel := html.Div(ui.ID("panel"), inner)
 	l := liveDoc(t, panel)
 	text := press.Children()[0]
 	at := press.Box().Center()

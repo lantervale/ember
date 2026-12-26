@@ -12,6 +12,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -77,12 +78,12 @@ func main() {
 		var parts []ui.Arg
 		for _, part := range strings.Split(line[1], "|") {
 			if class, text, ok := strings.Cut(part, ":"); ok {
-				parts = append(parts, ui.Span(ui.Class(class), ui.Text(text)))
+				parts = append(parts, html.Span(ui.Class(class), ui.Text(text)))
 			} else {
 				parts = append(parts, ui.Text(part))
 			}
 		}
-		d.Body().Append(ui.Div(append([]ui.Arg{ui.Class(line[0])}, parts...)...))
+		d.Body().Append(html.Div(append([]ui.Arg{ui.Class(line[0])}, parts...)...))
 	}
 	pages.Run(d, 420, 400)
 }

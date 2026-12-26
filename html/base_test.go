@@ -8,6 +8,7 @@ import (
 
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/agent"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/usual"
@@ -53,18 +54,18 @@ func listBoxes(options ...ui.DocumentOption) []string {
 		ui.Attr("disabled", ""),
 		ui.Attr("dir", "rtl"),
 	} {
-		chosen := ui.Option(
+		chosen := html.Option(
 			ui.Attr("selected", ""),
 			ui.Text("a"),
 		)
-		off := ui.Option(
+		off := html.Option(
 			ui.Attr("disabled", ""),
 			ui.Attr("selected", ""),
 			ui.Text("b"),
 		)
-		inGroup := ui.Option(ui.Text("c"))
-		group := ui.Optgroup("group", inGroup)
-		list := ui.Select(
+		inGroup := html.Option(ui.Text("c"))
+		group := html.Optgroup("group", inGroup)
+		list := html.Select(
 			ui.Attr("multiple", ""),
 			ui.Attr("size", "4"),
 			attribute,

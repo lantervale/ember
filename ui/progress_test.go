@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -19,7 +20,7 @@ func progressTag(args ...ui.Arg) *ui.Node {
 		args...,
 	)
 
-	return ui.Progress(given...)
+	return html.Progress(given...)
 }
 
 // neutralProgress is an element of no known tag that says how far
@@ -80,8 +81,8 @@ func TestAProgressIsNamedByItsLabelNeverByTheTextInIt(t *testing.T) {
 		named := build(ui.ID("save"), ui.Value("0.5"))
 		aria := build(ui.Attr("aria-label", "Upload"), ui.Text("50%"))
 		l := liveDoc(t,
-			ui.Label(ui.Span(ui.Text("Loading")), around),
-			ui.Label(ui.For("save"), ui.Text("Saving")),
+			html.Label(html.Span(ui.Text("Loading")), around),
+			html.Label(ui.For("save"), ui.Text("Saving")),
 			named,
 			aria,
 		)
@@ -113,9 +114,9 @@ func TestAProgressWithoutAValueIsIndeterminate(t *testing.T) {
 
 func TestAProgressTakesNoFocusAndNoClick(t *testing.T) {
 	onEachProgress(t, func(t *testing.T, build liner) {
-		before := ui.Button(ui.Text("Before"))
+		before := html.Button(ui.Text("Before"))
 		n := build(ui.Value("0.5"))
-		after := ui.Button(ui.Text("After"))
+		after := html.Button(ui.Text("After"))
 		l := liveDoc(t, before, n, after)
 
 		l.clickAt(n)
@@ -130,11 +131,11 @@ func TestAProgressTakesNoFocusAndNoClick(t *testing.T) {
 
 func TestAClickOnAProgresssLabelMovesNoFocus(t *testing.T) {
 	onEachProgress(t, func(t *testing.T, build liner) {
-		held := ui.Button(ui.Text("Held"))
-		words := ui.Span(ui.Text("Loading"))
+		held := html.Button(ui.Text("Held"))
+		words := html.Span(ui.Text("Loading"))
 		n := build(ui.Value("0.5"))
-		field := ui.Input()
-		l := liveDoc(t, held, ui.Label(words, n, field))
+		field := html.Input()
+		l := liveDoc(t, held, html.Label(words, n, field))
 		l.doc.Focus(held)
 		l.frames(1)
 
@@ -147,26 +148,26 @@ func TestAClickOnAProgresssLabelMovesNoFocus(t *testing.T) {
 }
 
 func TestALabelRoundAMeterNamesIt(t *testing.T) {
-	meter := ui.Meter(ui.ID("life"), ui.Value("0.6"))
-	l := liveDoc(t, ui.Label(ui.Text("Life"), meter))
+	meter := html.Meter(ui.ID("life"), ui.Value("0.6"))
+	l := liveDoc(t, html.Label(ui.Text("Life"), meter))
 
 	assert.Equal(t, "Life", recordedAs(t, l, "life").Label)
 }
 
 func TestShowProgressReadsBackAndGivesNoLook(t *testing.T) {
-	assert.Equal(t, ui.Progress().Behaviour(), neutralProgress().Behaviour())
+	assert.Equal(t, html.Progress().Behaviour(), neutralProgress().Behaviour())
 	assert.Equal(t, "progress", neutralProgress().Behaviour().String())
 
 	bare := ui.Element("x-bare", ui.ShowProgress(), ui.Text("50%"))
-	word := ui.Span(ui.Text("50%"))
-	liveDoc(t, ui.Div(bare), ui.Div(word))
+	word := html.Span(ui.Text("50%"))
+	liveDoc(t, html.Div(bare), html.Div(word))
 	assert.InDelta(t, word.Box().W, bare.Box().W, 0.01, "what is in it shows, and nothing else")
 }
 
 func TestASheetSizesAProgresssFillByItsValue(t *testing.T) {
 	const sheet = `.fill { display: block; width: calc(var(--share) * 100%) }
 x-bar { --share: calc(attr(value type(<number>), 0) / attr(max type(<number>), 1)) }`
-	fill := ui.Span(ui.Class("fill"))
+	fill := html.Span(ui.Class("fill"))
 	n := neutralProgress(ui.Value("30"), ui.Attr("max", "120"), fill)
 	l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, n)
 	assert.InDelta(t, 25, fill.Box().W, 0.01)

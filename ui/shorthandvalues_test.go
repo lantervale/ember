@@ -7,15 +7,15 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 // computedShorthand is the computed value of the shorthand name of a box
 // styled by style.
 func computedShorthand(t *testing.T, style, name string) string {
 	t.Helper()
-	box := ui.Div(css.Style(style))
+	box := html.Div(css.Style(style))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))

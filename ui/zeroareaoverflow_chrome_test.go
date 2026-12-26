@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -18,7 +19,7 @@ import (
 
 func TestChromeCountsZeroAreaBoxesAsTheTableSays(t *testing.T) {
 	for _, c := range zeroAreaCases() {
-		box := ui.Div(ui.ID("t"), css.Style(c.box), ui.Div(css.Style(c.child)))
+		box := html.Div(ui.ID("t"), css.Style(c.box), html.Div(css.Style(c.child)))
 		d := usual.Document(ui.BrowserSheets(), ui.OverlayScrollbars(), css.CSS("body { margin: 0 } div { line-height: 0 }"))
 		d.Body().Append(box)
 

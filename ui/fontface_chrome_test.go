@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -33,16 +34,16 @@ span { display: inline-block; font: 22px Plain, monospace; }
 .style-only { font-synthesis: style; }
 .weighted { font-family: Weighted, monospace; }`))
 	d.Body().Append(
-		ui.P(ui.Class("b"), ui.Text(faceProse)),
-		ui.P(ui.Class("i"), ui.Text(faceProse)),
-		ui.P(ui.Class("b", "i"), ui.Text(faceProse)),
-		ui.Div(ui.Span(ui.Class("b"), ui.Text("AVATAR bold"))),
-		ui.Div(ui.Span(ui.Class("semi"), ui.Text("AVATAR 600"))),
-		ui.Div(ui.Span(ui.Class("medium"), ui.Text("AVATAR 500"))),
-		ui.Div(ui.Span(ui.Class("o"), ui.Text("AVATAR oblique"))),
-		ui.Div(ui.Span(ui.Class("b", "none"), ui.Text("AVATAR none"))),
-		ui.Div(ui.Span(ui.Class("b", "i", "style-only"), ui.Text("AVATAR style only"))),
-		ui.Div(ui.Span(ui.Class("b", "weighted"), ui.Text("AVATAR its own bold"))),
+		html.P(ui.Class("b"), ui.Text(faceProse)),
+		html.P(ui.Class("i"), ui.Text(faceProse)),
+		html.P(ui.Class("b", "i"), ui.Text(faceProse)),
+		html.Div(html.Span(ui.Class("b"), ui.Text("AVATAR bold"))),
+		html.Div(html.Span(ui.Class("semi"), ui.Text("AVATAR 600"))),
+		html.Div(html.Span(ui.Class("medium"), ui.Text("AVATAR 500"))),
+		html.Div(html.Span(ui.Class("o"), ui.Text("AVATAR oblique"))),
+		html.Div(html.Span(ui.Class("b", "none"), ui.Text("AVATAR none"))),
+		html.Div(html.Span(ui.Class("b", "i", "style-only"), ui.Text("AVATAR style only"))),
+		html.Div(html.Span(ui.Class("b", "weighted"), ui.Text("AVATAR its own bold"))),
 	)
 	size := geom.V2(600, 700)
 	landed(t, d, size)
@@ -69,14 +70,14 @@ p { margin: 0 0 6px; width: 260px; font: 14px Small, monospace; }
 .flat { font-family: Flat, monospace; }
 .mixed { font-family: Plain, monospace; }`))
 	d.Body().Append(
-		ui.Div(ui.Class("tall"), ui.Span(ui.Text("Ascent 120%, descent 40%"))),
-		ui.Div(ui.Class("gapped"), ui.Span(ui.Text("A gap of half the size"))),
-		ui.Div(ui.Class("small"), ui.Span(ui.Text("Eighty percent of its size"))),
-		ui.Div(ui.Class("big"), ui.Span(ui.Text("AVATAR, heavier and larger"))),
-		ui.Div(ui.Class("flat"), ui.Span(ui.Text("No descent at all"))),
-		ui.Div(ui.Class("mixed"), ui.Span(ui.Text("mono, ")), ui.Span(ui.Class("tall"), ui.Text("tall")),
-			ui.Span(ui.Class("small"), ui.Text(" and small"))),
-		ui.P(ui.Text(fetchedProse)),
+		html.Div(ui.Class("tall"), html.Span(ui.Text("Ascent 120%, descent 40%"))),
+		html.Div(ui.Class("gapped"), html.Span(ui.Text("A gap of half the size"))),
+		html.Div(ui.Class("small"), html.Span(ui.Text("Eighty percent of its size"))),
+		html.Div(ui.Class("big"), html.Span(ui.Text("AVATAR, heavier and larger"))),
+		html.Div(ui.Class("flat"), html.Span(ui.Text("No descent at all"))),
+		html.Div(ui.Class("mixed"), html.Span(ui.Text("mono, ")), html.Span(ui.Class("tall"), ui.Text("tall")),
+			html.Span(ui.Class("small"), ui.Text(" and small"))),
+		html.P(ui.Text(fetchedProse)),
 	)
 	size := geom.V2(600, 500)
 	landed(t, d, size)
@@ -96,12 +97,12 @@ span { display: inline-block; font: 18px Wide, monospace; }
 .ranged { font-family: Ranged, monospace; }`))
 	for _, stretch := range []string{"normal", "condensed", "semi-condensed", "ultra-condensed", "semi-expanded",
 		"expanded", "ultra-expanded", "62.5%", "95%", "105%", "175%"} {
-		d.Body().Append(ui.Div(
-			ui.Span(css.Style("font-stretch: "+stretch), ui.Text("AVATAR "+stretch)),
-			ui.Span(ui.Class("ranged"), css.Style("font-stretch: "+stretch), ui.Text(" ranged")),
+		d.Body().Append(html.Div(
+			html.Span(css.Style("font-stretch: "+stretch), ui.Text("AVATAR "+stretch)),
+			html.Span(ui.Class("ranged"), css.Style("font-stretch: "+stretch), ui.Text(" ranged")),
 		))
 	}
-	d.Body().Append(ui.Div(ui.Span(css.Style("font: condensed 18px Wide, monospace"), ui.Text("by the shorthand"))))
+	d.Body().Append(html.Div(html.Span(css.Style("font: condensed 18px Wide, monospace"), ui.Text("by the shorthand"))))
 	size := geom.V2(600, 500)
 	landed(t, d, size)
 	r := uichrome.Match(t, d, size)
@@ -118,9 +119,9 @@ span { display: inline-block; font: 40px Kerned, monospace; }
 .unkerned { font-family: Unkerned, monospace; }
 .off { font-family: Off, monospace; }`))
 	d.Body().Append(
-		ui.Div(ui.Span(ui.ID("kerned"), ui.Text("AVAVAV"))),
-		ui.Div(ui.Span(ui.ID("unkerned"), ui.Class("unkerned"), ui.Text("AVAVAV"))),
-		ui.Div(ui.Span(ui.Class("off"), ui.Text("AVAVAV"))),
+		html.Div(html.Span(ui.ID("kerned"), ui.Text("AVAVAV"))),
+		html.Div(html.Span(ui.ID("unkerned"), ui.Class("unkerned"), ui.Text("AVAVAV"))),
+		html.Div(html.Span(ui.Class("off"), ui.Text("AVAVAV"))),
 	)
 	size := geom.V2(600, 300)
 	landed(t, d, size)
@@ -134,10 +135,12 @@ func TestAFaceGoesWithItsSheetAsInChrome(t *testing.T) {
 	d := usual.Document(ui.FetchFonts(foundry(t)), css.CSS(`
 span { display: inline-block; font: 20px Heavy, Packed, monospace; }`))
 	d.Body().Append(
-		ui.Div(ui.Span(ui.ID("heavy"), ui.Text("AVATAR, heavy until its sheet goes"))),
-		ui.Div(ui.Span(css.Style("font-family: Inserted, Packed, monospace"), ui.Text("AVATAR, from a rule inserted alone"))),
-		ui.Div(ui.Span(css.Style("font-family: Disabled, Packed, monospace"), ui.Text("AVATAR, of a disabled sheet"))),
-		ui.Div(ui.Span(css.Style("font-family: Replaced, Packed, monospace"), ui.Text("AVATAR, of a replaced text"))),
+		html.Div(html.Span(ui.ID("heavy"), ui.Text("AVATAR, heavy until its sheet goes"))),
+		html.Div(
+			html.Span(css.Style("font-family: Inserted, Packed, monospace"), ui.Text("AVATAR, from a rule inserted alone")),
+		),
+		html.Div(html.Span(css.Style("font-family: Disabled, Packed, monospace"), ui.Text("AVATAR, of a disabled sheet"))),
+		html.Div(html.Span(css.Style("font-family: Replaced, Packed, monospace"), ui.Text("AVATAR, of a replaced text"))),
 	)
 	heavy := css.AddSheet(d, `@font-face { font-family: Heavy; src: url(heavy.ttf); }`)
 	css.AddSheet(d, `@font-face { font-family: Packed; src: url(go-regular-latin.woff); }`)

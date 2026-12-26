@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -20,7 +21,7 @@ func loadBar(args ...ui.Arg) *ui.Node {
 func TestAProgressTakesNoFocusAndNoPress(t *testing.T) {
 	var pressed counter
 	bar := loadBar(ui.Value("40"), ui.OnClick(pressed.call))
-	first := ui.Input(ui.Type("text"))
+	first := html.Input(ui.Type("text"))
 	s := stageOf(first, bar)
 	s.click(first)
 

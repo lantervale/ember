@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -18,14 +19,14 @@ func TestAClosedDetailsHidesItsBareTextAsChrome(t *testing.T) {
 
 	details := func(args ...ui.Arg) *ui.Document {
 		inside := []ui.Arg{
-			ui.Summary(ui.Text("The old well")),
+			html.Summary(ui.Text("The old well")),
 			ui.Text("Bring three buckets of water"),
 		}
-		after := ui.P(ui.Text("after"))
+		after := html.P(ui.Text("after"))
 
 		d := usual.Document(css.CSS(sheet))
 		d.Body().Append(
-			ui.Details(append(args, inside...)...),
+			html.Details(append(args, inside...)...),
 			after,
 		)
 

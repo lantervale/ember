@@ -106,13 +106,57 @@ func FontStyle[V FontStyleValue](value V) Declaration {
 	return declare[FontStyleKind]("font-style", value)
 }
 
-// TextOverflowKind is what TextOverflow takes: how a cut line of text ends.
-type TextOverflowKind = bool
+// FontStretchKind is what FontStretch takes: how wide the letters of a text are, a
+// percentage of the family's normal width.
+type FontStretchKind = values.Stretch
+
+// The widths with a name, each the percentage it stands for, as a script reads it.
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	FontStretchUltraCondensed = FontStretchPercent(50)
+	FontStretchExtraCondensed = FontStretchPercent(62.5)
+	FontStretchCondensed      = FontStretchPercent(75)
+	FontStretchSemiCondensed  = FontStretchPercent(87.5)
+	FontStretchNormal         = FontStretchPercent(100)
+	FontStretchSemiExpanded   = FontStretchPercent(112.5)
+	FontStretchExpanded       = FontStretchPercent(125)
+	FontStretchExtraExpanded  = FontStretchPercent(150)
+	FontStretchUltraExpanded  = FontStretchPercent(200)
+)
+
+// FontStretchPercent is a width by its percentage of the normal one, from 0.
+func FontStretchPercent(percent float64) FontStretchKind {
+	return FontStretchKind{
+		Kind:    values.StretchPercent,
+		Percent: float32(percent),
+	}
+}
+
+// FontStretchValue is what FontStretch is given: a FontStretchKind, a keyword of
+// the cascade, or a late value.
+type FontStretchValue interface {
+	FontStretchKind | Keyword | *Late[FontStretchKind]
+}
+
+// FontStretch is how wide an element's letters are, the face of its family nearest
+// that width, which what it holds inherits.
+func FontStretch[V FontStretchValue](value V) Declaration {
+	return declare[FontStretchKind]("font-stretch", value)
+}
+
+// TextOverflowKind is what TextOverflow takes: how a cut line of text ends. It is
+// made by name: TextClip, TextEllipsis.
+type TextOverflowKind struct {
+	ellipsis bool
+}
 
 // The ends of a cut line: at the edge, or on an ellipsis.
-const (
-	TextClip     TextOverflowKind = false
-	TextEllipsis TextOverflowKind = true
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	TextClip     = TextOverflowKind{}
+	TextEllipsis = TextOverflowKind{ellipsis: true}
 )
 
 // TextOverflowValue is what TextOverflow is given: a TextOverflowKind, a keyword of
@@ -124,7 +168,12 @@ type TextOverflowValue interface {
 // TextOverflow is how a line ends that its element cuts, one whose Overflow is not
 // OverflowVisible.
 func TextOverflow[V TextOverflowValue](value V) Declaration {
-	return declare[TextOverflowKind]("text-overflow", value)
+	return declareFrom("text-overflow", value, endsOnEllipsis)
+}
+
+// endsOnEllipsis is the engine's value of kind: whether a cut line shows an ellipsis.
+func endsOnEllipsis(kind TextOverflowKind) bool {
+	return kind.ellipsis
 }
 
 // OverflowWrapKind is what OverflowWrap takes: whether a word too long for its line
@@ -296,4 +345,62 @@ type TextTransformValue interface {
 // inherits.
 func TextTransform[V TextTransformValue](value V) Declaration {
 	return declare[TextTransformKind]("text-transform", value)
+}
+
+// TextDecorationLineKind is what TextDecorationLine takes: the lines drawn with a
+// text, joined by |, as TextDecorationUnderline | TextDecorationOverline.
+type TextDecorationLineKind = computed.DecorationLine
+
+// The lines drawn with a text.
+const (
+	TextDecorationNone        TextDecorationLineKind = 0
+	TextDecorationUnderline                          = computed.Underline
+	TextDecorationOverline                           = computed.Overline
+	TextDecorationLineThrough                        = computed.LineThrough
+)
+
+// TextDecorationLineValue is what TextDecorationLine is given: a
+// TextDecorationLineKind, a keyword of the cascade, or a late value.
+type TextDecorationLineValue interface {
+	TextDecorationLineKind | Keyword | *Late[TextDecorationLineKind]
+}
+
+// TextDecorationLine is the lines drawn with the text of an element and all it
+// holds, under it, over it or through it. What it holds draws them too, and cannot
+// take them away.
+func TextDecorationLine[V TextDecorationLineValue](value V) Declaration {
+	return declare[TextDecorationLineKind]("text-decoration-line", value)
+}
+
+// FontSmoothingKind is what FontSmoothing takes: how the edges of a text's glyphs
+// are drawn.
+type FontSmoothingKind = values.Smoothing
+
+// The ways to draw a glyph's edges.
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	// FontSmoothingAuto is the engine's own.
+	FontSmoothingAuto = FontSmoothingKind{}
+	// FontSmoothingNone draws them unsmoothed, each pixel in or out: for pixel
+	// fonts.
+	FontSmoothingNone = FontSmoothingKind{Pixel: true}
+	// FontSmoothingAntialiased draws them at their exact coverage, with no
+	// darkening of the stems.
+	FontSmoothingAntialiased = FontSmoothingKind{Exact: true}
+	// FontSmoothingSubpixel is FontSmoothingAuto, its text shaped apart from text
+	// of another smoothing.
+	FontSmoothingSubpixel = FontSmoothingKind{Subpixel: true}
+)
+
+// FontSmoothingValue is what FontSmoothing is given: a FontSmoothingKind, a keyword
+// of the cascade, or a late value.
+type FontSmoothingValue interface {
+	FontSmoothingKind | Keyword | *Late[FontSmoothingKind]
+}
+
+// FontSmoothing is how the edges of an element's glyphs are drawn, which what it
+// holds inherits: CSS's -webkit-font-smoothing.
+func FontSmoothing[V FontSmoothingValue](value V) Declaration {
+	return declare[FontSmoothingKind]("-webkit-font-smoothing", value)
 }

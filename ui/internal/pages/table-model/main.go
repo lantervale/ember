@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -44,11 +45,11 @@ func main() {
 		if text != "" {
 			args = append(args, ui.Text(text))
 		}
-		return ui.Div(append(args, kids...)...)
+		return html.Div(append(args, kids...)...)
 	}
-	td := func(text string, class ...string) *ui.Node { return ui.Td(ui.Class(class...), ui.Text(text)) }
+	td := func(text string, class ...string) *ui.Node { return html.Td(ui.Class(class...), ui.Text(text)) }
 	tr := func(class string, cells ...*ui.Node) *ui.Node {
-		r := ui.Tr(ui.Class(class))
+		r := html.Tr(ui.Class(class))
 		r.Append(cells...)
 		return r
 	}
@@ -57,22 +58,22 @@ func main() {
 			div("g", "", div("r", "", div("c", "Ada"), div("c", "12")), div("r", "", div("c", "Bo"), div("c", "7")))),
 		div("t", "", div("c", "cells"), div("c", "without"), div("c", "a row")),
 		div("", "", div("c", "no"), div("c", "table"), div("c", "at all")),
-		div("t", "", div("r", "", ui.Text("loose text"), div("c", "a cell"), ui.Span(ui.Text("a span")))),
-		div("", "before ", ui.Span(ui.Class("it"), div("r", "", div("c", "in"), div("c", "line"))), ui.Text(" after")),
-		ui.Table(ui.Class("layers"),
-			ui.Colgroup(ui.Col(), ui.Col(ui.Class("b"))), ui.Colgroup(ui.Col()),
-			ui.Thead(tr("", td("head"), td("of"), td("three"))),
-			ui.Tbody(tr("", td("body"), td("row", "own"), td("one")), tr("r2", td("body"), td("row"), td("two", "own"))),
-			ui.Tfoot(tr("", td("foot"), td("of"), td("three")))),
-		ui.Table(ui.Class("collapse"), ui.Tbody(
+		div("t", "", div("r", "", ui.Text("loose text"), div("c", "a cell"), html.Span(ui.Text("a span")))),
+		div("", "before ", html.Span(ui.Class("it"), div("r", "", div("c", "in"), div("c", "line"))), ui.Text(" after")),
+		html.Table(ui.Class("layers"),
+			html.Colgroup(html.Col(), html.Col(ui.Class("b"))), html.Colgroup(html.Col()),
+			html.Thead(tr("", td("head"), td("of"), td("three"))),
+			html.Tbody(tr("", td("body"), td("row", "own"), td("one")), tr("r2", td("body"), td("row"), td("two", "own"))),
+			html.Tfoot(tr("", td("foot"), td("of"), td("three")))),
+		html.Table(ui.Class("collapse"), html.Tbody(
 			tr("", td("one"), td("two", "wide"), td("three")),
 			tr("", td("four", "dash"), td("five", "fill"), td("six", "dot")),
 			tr("", td("seven"), td("eight", "hid"), td("nine")))),
-		ui.Table(ui.Class("collapse", "frame"), ui.Tbody(
+		html.Table(ui.Class("collapse", "frame"), html.Tbody(
 			tr("", td("a"), td("b"), td("c")), tr("mid", td("d"), td("e"), td("f")), tr("", td("g"), td("h"), td("i")))),
-		ui.Table(ui.Class("base"), ui.Tbody(
+		html.Table(ui.Class("base"), html.Tbody(
 			tr("", td("big", "big"), td("plain"), td("small", "small"),
-				ui.Td(ui.Div(ui.Text("two")), ui.Div(ui.Text("lines")))))),
+				html.Td(html.Div(ui.Text("two")), html.Div(ui.Text("lines")))))),
 	)
 	pages.Run(d, 640, 360)
 }

@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
 )
@@ -21,7 +22,7 @@ func TestAnchorPositioningMatchesChrome(t *testing.T) {
 		for _, k := range kids {
 			args = append(args, k)
 		}
-		return ui.Div(args...)
+		return html.Div(args...)
 	}
 	anchor := func(style string) *ui.Node { return el("a", style) }
 	cases := map[string]*ui.Document{
@@ -49,7 +50,7 @@ func TestAnchorPositioningMatchesChrome(t *testing.T) {
 				el("p", "top: anchor(bottom); left: anchor(right)"),
 				el("p", "position: fixed; top: anchor(top); right: anchor(left)"))),
 		"an anchor deeper in the tree": styled(page,
-			el("box", "", ui.Div(css.Style("margin: 20px; padding: 10px"), ui.Div(ui.Class("x"),
+			el("box", "", html.Div(css.Style("margin: 20px; padding: 10px"), html.Div(ui.Class("x"),
 				css.Style("anchor-name: --deep; width: 60px; height: 10px; margin-left: 33px"))),
 				el("p", "top: anchor(--deep bottom); left: anchor(--deep right)"))),
 	}

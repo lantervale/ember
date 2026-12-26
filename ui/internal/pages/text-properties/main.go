@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -35,19 +36,19 @@ pre { tab-size: 6; background-color: #f3efe6; }
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"text.css": {Data: []byte(sheet)}}, "text.css"))
 	d.Body().Append(
-		ui.P(ui.Class("caps"), ui.Text("The quick brown fox jumps over the lazy dog.")),
-		ui.P(ui.Class("all"), ui.Text("All small capitals, 42 of them.")),
-		ui.P(ui.Class("uni"), ui.Text("The Quick Brown Fox Jumps")),
-		ui.P(ui.Class("big"), ui.Text("Bigger Small Capitals")),
-		ui.Pre(ui.Text("name\tkind\tsize\nember\tengine\t12\ttall\nlantervale\tgame\t7")),
-		ui.Pre(ui.Class("stops"), ui.Text("a\tb\tc\tdd\teee")),
-		ui.P(ui.Class("narrow"), ui.Text("assets/tilesets/dungeon_walls_north_east.tsj breaks anywhere")),
-		ui.P(ui.Class("any"), ui.Text("Anywhere, even (here) and-there.")),
-		ui.P(ui.Class("tracked"), ui.Text("Letters fifteen percent apart")),
-		ui.P(ui.Class("under"), ui.Text("Jumpy quaggy pygmy gypsy")),
-		ui.P(ui.Class("ink"), ui.Text("Jumpy quaggy pygmy gypsy")),
-		ui.P(ui.Class("cast"), ui.Text("Lines cast the shadow too")),
-		ui.P(ui.Class("blur"), ui.Text("A blurred shadow under a line")),
+		html.P(ui.Class("caps"), ui.Text("The quick brown fox jumps over the lazy dog.")),
+		html.P(ui.Class("all"), ui.Text("All small capitals, 42 of them.")),
+		html.P(ui.Class("uni"), ui.Text("The Quick Brown Fox Jumps")),
+		html.P(ui.Class("big"), ui.Text("Bigger Small Capitals")),
+		html.Pre(ui.Text("name\tkind\tsize\nember\tengine\t12\ttall\nlantervale\tgame\t7")),
+		html.Pre(ui.Class("stops"), ui.Text("a\tb\tc\tdd\teee")),
+		html.P(ui.Class("narrow"), ui.Text("assets/tilesets/dungeon_walls_north_east.tsj breaks anywhere")),
+		html.P(ui.Class("any"), ui.Text("Anywhere, even (here) and-there.")),
+		html.P(ui.Class("tracked"), ui.Text("Letters fifteen percent apart")),
+		html.P(ui.Class("under"), ui.Text("Jumpy quaggy pygmy gypsy")),
+		html.P(ui.Class("ink"), ui.Text("Jumpy quaggy pygmy gypsy")),
+		html.P(ui.Class("cast"), ui.Text("Lines cast the shadow too")),
+		html.P(ui.Class("blur"), ui.Text("A blurred shadow under a line")),
 	)
 	pages.Run(d, 420, 490)
 }

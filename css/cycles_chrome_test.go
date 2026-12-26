@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -71,7 +72,7 @@ body { font-size: 20px; line-height: 30px; --li: 6px; --u: 7px; }
 		"chain", "via", "unreg", "other", "reader", "lhc", "lhem", "lhex", "lhw", "num", "both", "vc", "miss", "two",
 		"vc2", "vc3", "rc"}
 	for _, id := range ids {
-		d.Body().Append(ui.Div(ui.ID(id), ui.Span(ui.Text("x"))))
+		d.Body().Append(html.Div(ui.ID(id), html.Span(ui.Text("x"))))
 	}
 	matchChromeProps(t, d, cycleCompared(), 2)
 }
@@ -91,7 +92,7 @@ func TestRootUnitCyclesComputeAsInChrome(t *testing.T) {
 			d := usual.Document()
 			css.AddSheet(d, cycleProperties+`:root { line-height: 20px; `+rule+` }
 span { display: block; padding-left: 1rem; padding-right: 1rlh; }`)
-			d.Body().Append(ui.Span(ui.Text("x")))
+			d.Body().Append(html.Span(ui.Text("x")))
 			matchChromeProps(t, d, cycleCompared(), 0)
 		})
 	}

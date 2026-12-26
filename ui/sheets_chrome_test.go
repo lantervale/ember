@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -31,9 +32,9 @@ func TestSheetsChangedWhileADocumentShowsLayOutAsChromes(t *testing.T) {
 				.row { display: flex; width: 300px; }
 				.row > div { flex: 1; height: 12px; }`))...)
 			d.Body().Append(
-				ui.Div(ui.ID("first"), ui.Class("card")),
-				ui.Div(ui.Class("card", "wide")),
-				ui.Div(ui.Class("row"), ui.Div(), ui.Div(ui.Class("big")), ui.Div()),
+				html.Div(ui.ID("first"), ui.Class("card")),
+				html.Div(ui.Class("card", "wide")),
+				html.Div(ui.Class("row"), html.Div(), html.Div(ui.Class("big")), html.Div()),
 			)
 			size := geom.V2(800, 600)
 			step := func(name string) {
@@ -94,8 +95,8 @@ func TestNestedRulesInsertedAndDeletedLayOutAsChromes(t *testing.T) {
 				.card { width: 200px; height: 20px; border: 1px solid #335;
 					.in { height: 6px; width: 50px; } &.wide { width: 300px; } }`))...)
 			d.Body().Append(
-				ui.Div(ui.Class("card"), ui.Div(ui.Class("in")), ui.Div(ui.Class("in", "deep"), ui.Div(ui.Class("in")))),
-				ui.Div(ui.Class("card", "wide"), ui.Div(ui.Class("in"))),
+				html.Div(ui.Class("card"), html.Div(ui.Class("in")), html.Div(ui.Class("in", "deep"), html.Div(ui.Class("in")))),
+				html.Div(ui.Class("card", "wide"), html.Div(ui.Class("in"))),
 			)
 			step := func(name string) {
 				t.Run(name, func(t *testing.T) {
@@ -138,7 +139,7 @@ func TestImportedSheetsExportAsChromeLaysThemOut(t *testing.T) {
 @import url(c.css) layer;
 @layer base { .card { width: 10px; height: 10px; } }
 .wide { height: 12px; }`, ui.From("https://site.test/index.css")))
-	d.Body().Append(ui.Div(ui.Class("card")), ui.Div(ui.Class("card", "wide")))
+	d.Body().Append(html.Div(ui.Class("card")), html.Div(ui.Class("card", "wide")))
 	for _, size := range []geom.Vec2{geom.V2(800, 600), geom.V2(600, 600)} {
 		require.Eventually(t, func() bool {
 			d.Layout(size)

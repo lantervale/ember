@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
 	"github.com/lantervale/ember/ui"
@@ -30,7 +31,7 @@ func main() {
 	for _, s := range []string{"font-weight: 100", "font-weight: 400", "font-weight: 650", "font-weight: 900",
 		"font-stretch: 150%", "font-weight: 900; font-stretch: 150%", "font-weight: 300; font-stretch: 70%",
 		`font-variation-settings: "wght" 250, "wdth" 140`} {
-		d.Body().Append(ui.Div(css.Style(s), ui.Text("AVAV To LY x^x^ $z AVOW")))
+		d.Body().Append(html.Div(css.Style(s), ui.Text("AVAV To LY x^x^ $z AVOW")))
 	}
 	pages.Run(d, 480, 280)
 }

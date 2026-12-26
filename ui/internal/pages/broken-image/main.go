@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -26,24 +27,24 @@ func main() {
 		for i := 0; i+1 < len(attrs); i += 2 {
 			args = append(args, ui.Attr(attrs[i], attrs[i+1]))
 		}
-		return ui.Img(args...)
+		return html.Img(args...)
 	}
 	d.Body().Append(
-		ui.Div(ui.Class("row"),
+		html.Div(ui.Class("row"),
 			img("width: 120px; height: 60px", "alt", "A crypt door"),
 			img("width: 40px; height: 20px", "alt", "Short"),
 			img("width: 60px; height: 40px"),
 			img("", "alt", ""),
 		),
-		ui.Div(ui.Class("row"),
+		html.Div(ui.Class("row"),
 			img("", "alt", "no size given"),
 			img(""),
 		),
-		ui.Div(ui.Class("row"),
+		html.Div(ui.Class("row"),
 			img("width: 150px; height: 60px; letter-spacing: 1px; word-spacing: 6px", "alt", "Spaced out words"),
 			img("letter-spacing: 2px; word-spacing: 4px", "alt", "two words"),
 		),
-		ui.Div(ui.Class("row"),
+		html.Div(ui.Class("row"),
 			img("width: 150px; height: 40px; -webkit-font-smoothing: antialiased", "alt", "Thin alt text"),
 			img("-webkit-font-smoothing: antialiased", "alt", "unsized"),
 		),

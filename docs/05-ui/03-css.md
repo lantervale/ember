@@ -20,10 +20,10 @@ ui styles its elements with a subset of CSS, laid out and drawn as Chrome draws 
 ![A card styled by its style attribute: a grid of an orange disc beside a title and a muted line](styled.png "ember · styled")
 
 ```go
-ui.Div(css.Style("display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; border-radius: 8px"),
-	ui.Div(css.Style("grid-row: span 2; width: 48px; height: 48px; border-radius: 24px; background-color: #e0a040")),
-	ui.Strong(ui.Text("Ember Quest")),
-	ui.Span(ui.Text("Area 2 · 1.5k to home")),
+html.Div(css.Style("display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; border-radius: 8px"),
+	html.Div(css.Style("grid-row: span 2; width: 48px; height: 48px; border-radius: 24px; background-color: #e0a040")),
+	html.Strong(ui.Text("Ember Quest")),
+	html.Span(ui.Text("Area 2 · 1.5k to home")),
 )
 ```
 
@@ -237,7 +237,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `perspective` and `perspective-origin`, and `transform-origin`'s z: computed, animated and read back as Chrome's, a laid out element's origins in pixels of its border box, drawing nothing ([decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md))
 - `transform` `transform-origin` (2D and 3D functions; a 3D one is drawn flattened, the box as seen along z without perspective, and `perspective()` as nothing, [decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md))
 - `translate`, `rotate` and `scale` (applied in that order, then `transform`, about `transform-origin`; a z and an axis other than z are kept and drawn flattened, the box as seen along z without perspective, [decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md); each grows its scroller's scrollable overflow and is hit where it is drawn, decision [0214](../99-decisions/0214-translate-rotate-and-scale-are-their-own-values-before-transform.md); any of the four makes its element the containing block of its fixed and absolute descendants, turns the overflow it adds to a vertical scroller, a line or the viewport, and is hit by a point whose pixel square reaches it, as Chrome's, decision [0219](../99-decisions/0219-a-transform-holds-fixed-boxes-and-a-point-hits-through-it-as-its-pixel-square.md); turned or skewed, a picture's, a border's and a border-image's edges are anti-aliased as Chrome's, decision [0220](../99-decisions/0220-a-turned-pictures-and-borders-edges-are-covered-by-their-distance.md))
-- `filter` (`blur()`, `brightness()`, `contrast()`, `grayscale()`, `hue-rotate()`, `invert()`, `opacity()`, `saturate()`, `sepia()`, `drop-shadow()`, in any list: the element and its content filtered as one picture, a stacking context holding its absolute and fixed descendants, decision 0118; and `url(#id)`, a `filter` element inside an `svg` element of the Document (`ui.Svg`, with `ui/svg` imported), its primitives run on the GPU over the element's picture, before or after functions in the same list, a list naming no such element left out as Chrome leaves it, a `url()` to another file refused as ui fetches none, decision [0165](../99-decisions/0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-and-a-drop-cap-is-a-trimmed-float.md))
+- `filter` (`blur()`, `brightness()`, `contrast()`, `grayscale()`, `hue-rotate()`, `invert()`, `opacity()`, `saturate()`, `sepia()`, `drop-shadow()`, in any list: the element and its content filtered as one picture, a stacking context holding its absolute and fixed descendants, decision 0118; and `url(#id)`, a `filter` element inside an `svg` element of the Document (`html.Svg`, with `ui/svg` imported), its primitives run on the GPU over the element's picture, before or after functions in the same list, a list naming no such element left out as Chrome leaves it, a `url()` to another file refused as ui fetches none, decision [0165](../99-decisions/0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-and-a-drop-cap-is-a-trimmed-float.md))
 - `backdrop-filter` (the same functions and `url(#id)` on what lies behind the element in its rounded border box, up to its backdrop root)
 - `mix-blend-mode` and `background-blend-mode` (`normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`, `hue`, `saturation`, `color`, `luminosity`; `mix-blend-mode` also `plus-lighter`, the element's colours and alpha added to its backdrop's up to white, as Chrome adds them)
 - `isolation` (decision 0130)
@@ -800,8 +800,8 @@ An element with the `popover` attribute is hidden until shown: `doc.ShowPopover(
 - The element that showed a popover is its implicit anchor: `position-area` (or `position-anchor: auto` with `anchor()`) places a menu under its button.
 
 ```go
-open := ui.Button(ui.Attr("popovertarget", "menu"), ui.Text("Options"))
-menu := ui.Div(ui.ID("menu"), ui.Attr("popover", ""), css.Style("position-area: bottom span-right"), items)
+open := html.Button(ui.Attr("popovertarget", "menu"), ui.Text("Options"))
+menu := html.Div(ui.ID("menu"), ui.Attr("popover", ""), css.Style("position-area: bottom span-right"), items)
 ```
 
 ## Animations

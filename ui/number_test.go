@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -82,7 +83,7 @@ func TestANumberSettlesInItsRangeWhenCommitted(t *testing.T) {
 			ui.Attr("step", "5"),
 			ui.Value("10"),
 		)
-		after := ui.Button(ui.Text("After"))
+		after := html.Button(ui.Text("After"))
 		l := liveDoc(t, n, after)
 		l.doc.Focus(n)
 		l.frames(1)

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -26,17 +27,17 @@ func TestTextPropertiesMatchChrome(t *testing.T) {
 .word { word-break: break-word; line-break: loose; tab-size: 0; }
 `))
 	d.Body().Append(
-		ui.Div(ui.Class("caps"), ui.Text("small caps"), ui.Span(ui.Text("inherited"))),
-		ui.Div(ui.Class("mix"), ui.Text("mixed")),
-		ui.Div(ui.Class("none"), ui.Text("none")),
-		ui.Div(ui.Class("asian"), ui.Text("east asian")),
-		ui.Div(ui.Class("pos"), ui.Text("position")),
-		ui.Div(ui.Class("font"), ui.Text("font shorthand")),
-		ui.Div(ui.Class("reset"), ui.Text("reset by font")),
-		ui.Div(ui.Class("longs"), ui.Text("longhands"), ui.Span(ui.Class("back"), ui.Text("back to normal"))),
-		ui.Div(ui.Class("breaks"), ui.Text("breaks"), ui.Span(ui.Text("inherited"))),
-		ui.Div(ui.Class("keep"), ui.Text("keeps"), ui.Span(css.Style("font-size: 20px"), ui.Text("ems inherited"))),
-		ui.Div(ui.Class("word"), ui.Text("break-word")),
+		html.Div(ui.Class("caps"), ui.Text("small caps"), html.Span(ui.Text("inherited"))),
+		html.Div(ui.Class("mix"), ui.Text("mixed")),
+		html.Div(ui.Class("none"), ui.Text("none")),
+		html.Div(ui.Class("asian"), ui.Text("east asian")),
+		html.Div(ui.Class("pos"), ui.Text("position")),
+		html.Div(ui.Class("font"), ui.Text("font shorthand")),
+		html.Div(ui.Class("reset"), ui.Text("reset by font")),
+		html.Div(ui.Class("longs"), ui.Text("longhands"), html.Span(ui.Class("back"), ui.Text("back to normal"))),
+		html.Div(ui.Class("breaks"), ui.Text("breaks"), html.Span(ui.Text("inherited"))),
+		html.Div(ui.Class("keep"), ui.Text("keeps"), html.Span(css.Style("font-size: 20px"), ui.Text("ems inherited"))),
+		html.Div(ui.Class("word"), ui.Text("break-word")),
 	)
 	matchChrome(t, d)
 }
@@ -49,10 +50,10 @@ func TestFeatureSettingsAndKerningMatchChrome(t *testing.T) {
 .twice { font-feature-settings: "liga" 0, "liga"; }
 `))
 	d.Body().Append(
-		ui.Div(ui.Class("on"), ui.Text("on"), ui.Span(ui.Text("inherited")),
-			ui.Span(ui.Class("back"), ui.Text("back to normal"))),
-		ui.Div(ui.Class("font"), ui.Text("after the font shorthand")),
-		ui.Div(ui.Class("twice"), ui.Text("twice")),
+		html.Div(ui.Class("on"), ui.Text("on"), html.Span(ui.Text("inherited")),
+			html.Span(ui.Class("back"), ui.Text("back to normal"))),
+		html.Div(ui.Class("font"), ui.Text("after the font shorthand")),
+		html.Div(ui.Class("twice"), ui.Text("twice")),
 	)
 	matchChrome(t, d)
 }

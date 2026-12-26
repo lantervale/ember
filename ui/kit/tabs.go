@@ -2,6 +2,7 @@ package kit
 
 import (
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -14,7 +15,7 @@ type TabPage struct {
 // Tab is a page shown when the tab reading title is chosen; args go on
 // the tab, such as an Icon before the title.
 func Tab(title string, page *ui.Node, args ...ui.Arg) TabPage {
-	tab := ui.Button(append([]ui.Arg{ui.Class("kit-choice-item"), ui.Attr("role", "tab"), ui.Text(title)}, args...)...)
+	tab := html.Button(append([]ui.Arg{ui.Class("kit-choice-item"), ui.Attr("role", "tab"), ui.Text(title)}, args...)...)
 	return TabPage{tab: tab, page: page, title: title}
 }
 
@@ -25,15 +26,15 @@ func Tab(title string, page *ui.Node, args ...ui.Arg) TabPage {
 // choose another, and a change emits ui.Changed for the bar. A page's
 // id is its tab's id, else its title's slug, followed by "-panel".
 func Tabs(tabs ...TabPage) *ui.Node {
-	bar := ui.Div(ui.Class("kit-choice", "kit-segmented", "kit-tab-bar"), ui.Attr("role", "tablist"))
-	t := ui.Div(ui.Class("kit-tabs"), ui.Div(ui.Class("kit-tab-bar-row"), bar))
+	bar := html.Div(ui.Class("kit-choice", "kit-segmented", "kit-tab-bar"), ui.Attr("role", "tablist"))
+	t := html.Div(ui.Class("kit-tabs"), html.Div(ui.Class("kit-tab-bar-row"), bar))
 	for i, tp := range tabs {
 		id := tp.tab.ID()
 		if id == "" {
 			id = automation.Slug(tp.title)
 		}
 		id += "-panel"
-		panel := ui.Div(ui.ID(id), ui.Class("kit-tab-panel"), ui.Attr("role", "tabpanel"), tp.page)
+		panel := html.Div(ui.ID(id), ui.Class("kit-tab-panel"), ui.Attr("role", "tabpanel"), tp.page)
 		tp.tab.SetAttr("aria-controls", id)
 		if i == 0 {
 			tp.tab.SetAttr("aria-selected", "true")

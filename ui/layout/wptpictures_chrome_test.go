@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -45,12 +46,12 @@ func TestPicturesSizingAutoGridTracksMatchChrome(t *testing.T) {
 			for _, g := range grids {
 				classes := g[0]
 				var kids []*ui.Node
-				kids = append(kids, ui.Img(ui.Attr("src", pic), ui.Class(g[1]...)))
+				kids = append(kids, html.Img(ui.Attr("src", pic), ui.Class(g[1]...)))
 				if rows {
 					classes = append(append([]string{}, classes...), "rows2")
-					kids = append(kids, ui.Span(ui.Class("item")))
+					kids = append(kids, html.Span(ui.Class("item")))
 				}
-				nodes = append(nodes, ui.Div(append([]ui.Arg{ui.Class(classes...)}, toArgs(kids)...)...))
+				nodes = append(nodes, html.Div(append([]ui.Arg{ui.Class(classes...)}, toArgs(kids)...)...))
 			}
 			name := pic + " alone"
 			if rows {
@@ -98,9 +99,9 @@ func TestPicturesInVerticalFlexItemsMatchChrome(t *testing.T) {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)},
 		"tall.png": {Data: rectPNG(20, 50)}, "square.png": {Data: squarePNG(100)}}, "page.css"))
 	d.Body().Append(
-		ui.P(ui.Text("Test passes if there is a filled green square.")),
-		ui.Div(ui.Class("ratio"), ui.Img(ui.Attr("src", "tall.png")), ui.Div(ui.Class("abs"))),
-		ui.Div(ui.Class("natural"), ui.Img(ui.Attr("src", "square.png"))))
+		html.P(ui.Text("Test passes if there is a filled green square.")),
+		html.Div(ui.Class("ratio"), html.Img(ui.Attr("src", "tall.png")), html.Div(ui.Class("abs"))),
+		html.Div(ui.Class("natural"), html.Img(ui.Attr("src", "square.png"))))
 	r := uichrome.Match(t, d, geom.V2(800, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

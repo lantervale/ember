@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -27,7 +28,7 @@ func neutralPicture(args ...ui.Arg) *ui.Node {
 // does: what one does, the other does.
 func onEachPicture(t *testing.T, check func(t *testing.T, build liner)) {
 	t.Helper()
-	t.Run("img", func(t *testing.T) { check(t, ui.Img) })
+	t.Run("img", func(t *testing.T) { check(t, html.Img) })
 	t.Run("neutral", func(t *testing.T) { check(t, neutralPicture) })
 }
 
@@ -55,7 +56,7 @@ func TestAPictureTakesItsPicturesSizeAndKeepsItsRatio(t *testing.T) {
 		for name, c := range cases {
 			t.Run(name, func(t *testing.T) {
 				n := build(ui.Attr("src", "wall.png"), css.Style(c.style))
-				l := liveDocWith(t, []ui.DocumentOption{gallery()}, ui.Div(n))
+				l := liveDocWith(t, []ui.DocumentOption{gallery()}, html.Div(n))
 
 				assert.Equal(t, c.want, pictureSize(n))
 				assert.Empty(t, l.doc.Warnings())
@@ -67,7 +68,7 @@ func TestAPictureTakesItsPicturesSizeAndKeepsItsRatio(t *testing.T) {
 func TestAPictureFollowsItsSrc(t *testing.T) {
 	onEachPicture(t, func(t *testing.T, build liner) {
 		n := build(ui.Attr("src", "bow.png"))
-		l := liveDocWith(t, []ui.DocumentOption{gallery()}, ui.Div(n))
+		l := liveDocWith(t, []ui.DocumentOption{gallery()}, html.Div(n))
 		assert.Equal(t, geom.V2(16, 12), pictureSize(n))
 
 		n.SetAttr("src", "wall.png")
@@ -82,10 +83,10 @@ func TestAPictureChoosesFromItsSrcsetAndTheSourcesBeforeIt(t *testing.T) {
 		sourced := build(ui.Attr("src", "bow.png"))
 		narrow := build(ui.Attr("src", "bow.png"))
 		liveDocWith(t, []ui.DocumentOption{gallery()},
-			ui.Div(set),
-			ui.Picture(ui.Source(ui.Attr("srcset", "wall.png")), sourced),
-			ui.Picture(
-				ui.Source(ui.Attr("srcset", "wall.png"), ui.Attr("media", "(max-width: 10px)")),
+			html.Div(set),
+			html.Picture(html.Source(ui.Attr("srcset", "wall.png")), sourced),
+			html.Picture(
+				html.Source(ui.Attr("srcset", "wall.png"), ui.Attr("media", "(max-width: 10px)")),
 				narrow,
 			),
 		)
@@ -101,9 +102,9 @@ func TestALazyPictureWaitsToBeNear(t *testing.T) {
 		near := build(ui.Attr("src", "wall.png"), ui.Attr("loading", "lazy"))
 		far := build(ui.Attr("src", "bow.png"), ui.Attr("loading", "lazy"))
 		liveDocWith(t, []ui.DocumentOption{gallery()},
-			ui.Div(near),
-			ui.Div(css.Style("height: 5000px")),
-			ui.Div(far),
+			html.Div(near),
+			html.Div(css.Style("height: 5000px")),
+			html.Div(far),
 		)
 
 		assert.Equal(t, geom.V2(40, 20), pictureSize(near))
@@ -131,7 +132,7 @@ func TestAPictureNotFoundTakesTheSizeOfItsAlt(t *testing.T) {
 		bare := build(ui.Attr("src", "gone.png"))
 		words := build(ui.Attr("src", "gone.png"), ui.Attr("alt", "The missing map"))
 		empty := build(ui.Attr("src", "gone.png"), ui.Attr("alt", ""))
-		l := liveDocWith(t, []ui.DocumentOption{gallery()}, ui.Div(bare), ui.Div(words), ui.Div(empty))
+		l := liveDocWith(t, []ui.DocumentOption{gallery()}, html.Div(bare), html.Div(words), html.Div(empty))
 
 		assert.Equal(t, geom.V2(16, 16), pictureSize(bare), "the icon alone")
 		assert.Greater(t, words.Box().W, float32(60), "the icon and its words")
@@ -143,7 +144,7 @@ func TestAPictureNotFoundTakesTheSizeOfItsAlt(t *testing.T) {
 func TestAPictureTakesNoFocusAndPassesItsClickOn(t *testing.T) {
 	onEachPicture(t, func(t *testing.T, build liner) {
 		n := build(ui.Attr("src", "wall.png"))
-		button := ui.Button(n)
+		button := html.Button(n)
 		l := liveDocWith(t, []ui.DocumentOption{gallery()}, button)
 
 		l.clickAt(n)
@@ -156,14 +157,14 @@ func TestAPictureTakesNoFocusAndPassesItsClickOn(t *testing.T) {
 }
 
 func TestShowPictureReadsBackAndHidesWhatIsInside(t *testing.T) {
-	assert.Equal(t, ui.Img().Behaviour(), neutralPicture().Behaviour())
+	assert.Equal(t, html.Img().Behaviour(), neutralPicture().Behaviour())
 	assert.Equal(t, "picture", neutralPicture().Behaviour().String())
 
-	block := ui.Div(ui.Text("a block"))
-	floated := ui.Div(css.Style("float: left"), ui.Text("a float"))
+	block := html.Div(ui.Text("a block"))
+	floated := html.Div(css.Style("float: left"), ui.Text("a float"))
 	n := neutralPicture(ui.Attr("src", "wall.png"), ui.Text("behind the picture"), block, floated)
 	words := n.Children()[0]
-	l := liveDocWith(t, []ui.DocumentOption{gallery()}, ui.Div(ui.Text("before "), n, ui.Text(" after")))
+	l := liveDocWith(t, []ui.DocumentOption{gallery()}, html.Div(ui.Text("before "), n, ui.Text(" after")))
 
 	assert.Equal(t, geom.V2(40, 20), pictureSize(n))
 	assert.Empty(t, l.doc.TextRects(words, 0, 6))
@@ -173,9 +174,9 @@ func TestShowPictureReadsBackAndHidesWhatIsInside(t *testing.T) {
 
 func TestTheWidthAndHeightAttributesSizeAnImgAlone(t *testing.T) {
 	sides := []ui.Arg{ui.Attr("src", "wall.png"), ui.Attr("width", "80"), ui.Attr("height", "80")}
-	img := ui.Img(sides...)
+	img := html.Img(sides...)
 	neutral := neutralPicture(sides...)
-	liveDocWith(t, []ui.DocumentOption{gallery()}, ui.Div(img), ui.Div(neutral))
+	liveDocWith(t, []ui.DocumentOption{gallery()}, html.Div(img), html.Div(neutral))
 
 	assert.Equal(t, geom.V2(80, 80), pictureSize(img))
 	assert.Equal(t, geom.V2(40, 20), pictureSize(neutral), "they are HTML's hints, the tag's look")
@@ -183,7 +184,7 @@ func TestTheWidthAndHeightAttributesSizeAnImgAlone(t *testing.T) {
 
 func TestAPictureInAWordEndsWhatADoubleClickTakes(t *testing.T) {
 	onEachPicture(t, func(t *testing.T, build liner) {
-		p := ui.P(ui.Text("lan"), build(css.Style("display: inline")), ui.Text("tern"))
+		p := html.P(ui.Text("lan"), build(css.Style("display: inline")), ui.Text("tern"))
 		l := selectableDoc(t, "", p)
 		first := p.Children()[0]
 		l.doc.Select(ui.Position{Node: first, Offset: 1}, ui.Position{Node: first, Offset: 2})
@@ -201,11 +202,11 @@ func TestAPictureInAWordEndsWhatADoubleClickTakes(t *testing.T) {
 }
 
 func TestAnImgGivenAnotherBehaviourShowsNoPicture(t *testing.T) {
-	bare := ui.Img(ui.Press(), ui.Attr("src", "wall.png"))
-	pressed := ui.Img(ui.Press(), ui.Attr("src", "wall.png"), css.Style("width: 30px; height: 30px"))
-	l := liveDocWith(t, []ui.DocumentOption{gallery()}, ui.Div(bare), ui.Div(pressed))
+	bare := html.Img(ui.Press(), ui.Attr("src", "wall.png"))
+	pressed := html.Img(ui.Press(), ui.Attr("src", "wall.png"), css.Style("width: 30px; height: 30px"))
+	l := liveDocWith(t, []ui.DocumentOption{gallery()}, html.Div(bare), html.Div(pressed))
 
-	assert.Equal(t, ui.Button().Behaviour(), pressed.Behaviour())
+	assert.Equal(t, html.Button().Behaviour(), pressed.Behaviour())
 	assert.Equal(t, geom.V2(0, 0), pictureSize(bare), "no picture gives it a size")
 
 	l.doc.Focus(pressed)
@@ -217,7 +218,7 @@ func TestAPictureOnePressesIsAnImgInAnElementGivenPress(t *testing.T) {
 	onEachPicture(t, func(t *testing.T, build liner) {
 		n := build(ui.Attr("src", "wall.png"), ui.Attr("alt", "The wall"))
 		card := ui.Element("x-card", ui.Press(), n)
-		l := liveDocWith(t, []ui.DocumentOption{gallery()}, ui.Div(card))
+		l := liveDocWith(t, []ui.DocumentOption{gallery()}, html.Div(card))
 		assert.Equal(t, geom.V2(40, 20), pictureSize(n))
 
 		l.clickAt(n)
@@ -238,10 +239,10 @@ func TestNoAttributeTakesAnImgsPictureFromIt(t *testing.T) {
 	}
 	for name, value := range attributes {
 		t.Run(name, func(t *testing.T) {
-			n := ui.Img(ui.Attr("src", "wall.png"), ui.Attr(name, value))
-			liveDocWith(t, []ui.DocumentOption{gallery()}, ui.Div(n))
+			n := html.Img(ui.Attr("src", "wall.png"), ui.Attr(name, value))
+			liveDocWith(t, []ui.DocumentOption{gallery()}, html.Div(n))
 
-			assert.Equal(t, ui.Img().Behaviour(), n.Behaviour())
+			assert.Equal(t, html.Img().Behaviour(), n.Behaviour())
 			assert.Equal(t, geom.V2(40, 20), pictureSize(n))
 		})
 	}

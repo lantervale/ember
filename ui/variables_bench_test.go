@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -24,9 +25,9 @@ func panelsRead(gap *style.Variable[style.Size], text bool) *variablePage {
 
 	p := newVariablePage(sheetOf(given...), css.CSS(sheet))
 	for range 100 {
-		panel := ui.Div(ui.Class("panel"))
+		panel := html.Div(ui.Class("panel"))
 		for range 10 {
-			panel.Append(ui.Div(ui.Class("line")))
+			panel.Append(html.Div(ui.Class("line")))
 		}
 		p.outer.Append(panel)
 	}
@@ -108,9 +109,9 @@ func BenchmarkAPageWhosePanelsSetAVariable(b *testing.B) {
 				b.StopTimer()
 				p := &variablePage{doc: usual.Document(opts(gap)...)}
 				for i := range 100 {
-					panel := ui.Div(ui.Class("panel"), ui.ID(fmt.Sprint("panel", i)))
+					panel := html.Div(ui.Class("panel"), ui.ID(fmt.Sprint("panel", i)))
 					for range 10 {
-						panel.Append(ui.Div(ui.Class("line")))
+						panel.Append(html.Div(ui.Class("line")))
 					}
 					p.doc.Body().Append(panel)
 				}

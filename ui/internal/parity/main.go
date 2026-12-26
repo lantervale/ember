@@ -29,6 +29,7 @@ type result struct {
 	Pixels    int     `json:"pixels"`
 	Total     int     `json:"total"`
 	OK        bool    `json:"ok"`
+	Note      string  `json:"note,omitempty"`
 }
 
 func main() {
@@ -146,6 +147,9 @@ func summaryTable(w io.Writer, rs []result) error {
 		ok := "ok"
 		if !r.OK {
 			ok, failed = "**FAIL**", failed+1
+		}
+		if r.Note != "" {
+			ok += ", " + r.Note
 		}
 		fmt.Fprintf(w, "| %s | %s | %.2f%% | %.2f%% | %s |\n", r.Kind, r.Name, 100*r.Mean, 100*r.Threshold, ok)
 	}

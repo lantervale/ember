@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -34,7 +35,7 @@ func main() {
 		{"styled", long}, {"styled", short}, {"styled rtl", long}, {"styled stable", short},
 		{"", "Short and plain"}, {"rtl", short},
 	} {
-		d.Body().Append(ui.Textarea(ui.Class(strings.Fields(c.class)...), ui.Text(c.text)))
+		d.Body().Append(html.Textarea(ui.Class(strings.Fields(c.class)...), ui.Text(c.text)))
 	}
 	pages.Run(d, 480, 230)
 }

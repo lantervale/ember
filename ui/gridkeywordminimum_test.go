@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -25,12 +26,12 @@ func TestAKeywordMinimumGrowsTheFlexibleTracksAnItemSpans(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.tracks, func(t *testing.T) {
-			content := ui.Div(css.Style("width: 100px; height: 100px"))
-			item := ui.Div(
+			content := html.Div(css.Style("width: 100px; height: 100px"))
+			item := html.Div(
 				css.Style("grid-column: span 2; grid-row: span 2; min-width: min-content; min-height: 100px"),
 				content,
 			)
-			grid := ui.Div(
+			grid := html.Div(
 				css.Style("display: grid; width: 60px; height: 60px; grid-template-columns: "+c.tracks+
 					"; grid-template-rows: "+c.tracks),
 				item,

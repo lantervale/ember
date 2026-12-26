@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -40,7 +41,7 @@ func TestAnEditTextWithNoValueStartsWithTheTextInsideTheElement(t *testing.T) {
 func TestTheSubmitShortcutSendsSubmittedAndSubmitsNoForm(t *testing.T) {
 	var sent, submitted counter
 	page := logPage(ui.Value("Find the well."), ui.OnSubmit(sent.call))
-	form := ui.Form(ui.OnSubmit(submitted.call), page)
+	form := html.Form(ui.OnSubmit(submitted.call), page)
 	s := stageOf(form)
 	s.click(page)
 

@@ -3,6 +3,9 @@ package css
 import (
 	"fmt"
 	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 const (
@@ -73,31 +76,6 @@ func (g areaGroup) logical() bool {
 	return false
 }
 
-// pairs reports whether a keyword of g and one of o make a position-area.
-func (g areaGroup) pairs(o areaGroup) bool {
-	if g == eitherGroup || o == eitherGroup {
-		return true
-	}
-	switch g {
-	case xGroup:
-		return o == yGroup
-	case yGroup:
-		return o == xGroup
-	case blockGroup:
-		return o == inlineGroup
-	case inlineGroup:
-		return o == blockGroup
-	case selfBlockGroup:
-		return o == selfInlineGroup
-	case selfInlineGroup:
-		return o == selfBlockGroup
-	case startEndGroup, selfStartEndGroup:
-		return o == g
-	case eitherGroup:
-	}
-	return false
-}
-
 // areaKeywords are the keywords of a position-area in lower case, with
 // their sets: one, or two that go together.
 func areaKeywords(v []Component) ([]string, []areaGroup, error) {
@@ -120,9 +98,16 @@ func areaKeywords(v []Component) ([]string, []areaGroup, error) {
 		words = append(words, word)
 		groups = append(groups, group)
 	}
-	if len(words) == 2 && !groups[0].pairs(groups[1]) {
+	if len(words) == 1 {
+		return words, groups, nil
+	}
+
+	first, _ := areaWordOf(words[0])
+	second, _ := areaWordOf(words[1])
+	if !first.PairsWith(second) {
 		return nil, nil, bad
 	}
+
 	return words, groups, nil
 }
 
@@ -131,7 +116,7 @@ func areaKeywords(v []Component) ([]string, []areaGroup, error) {
 // span-all beside a keyword of one axis left out. Computed, a keyword of
 // the block or inline axis is written as start or end alone, and start
 // or end beside span-all takes the axis its place gives it.
-func areaText(v []Component, computed bool) string {
+func areaText(v []Component, onElement bool) string {
 	words, groups, err := areaKeywords(v)
 	if err != nil || len(words) == 1 {
 		return specifiedWords(v)
@@ -146,9 +131,9 @@ func areaText(v []Component, computed bool) string {
 	case firstGroup == eitherGroup && secondGroup == eitherGroup:
 		return first + " " + second
 	case firstGroup == eitherGroup:
-		return areaBesideEither(second, secondGroup, first, false, computed)
+		return areaBesideEither(second, secondGroup, first, false, onElement)
 	case secondGroup == eitherGroup:
-		return areaBesideEither(first, firstGroup, second, true, computed)
+		return areaBesideEither(first, firstGroup, second, true, onElement)
 	case firstGroup == startEndGroup, firstGroup == selfStartEndGroup:
 		return first + " " + second
 	}
@@ -156,7 +141,7 @@ func areaText(v []Component, computed bool) string {
 	if secondGroup.leads() {
 		first, second = second, first
 	}
-	if computed && firstGroup.logical() {
+	if onElement && firstGroup.logical() {
 		first = shortArea(first)
 		second = shortArea(second)
 	}
@@ -168,7 +153,7 @@ func areaText(v []Component, computed bool) string {
 
 // areaBesideEither is the keyword word of group g beside center or
 // span-all, either, which stands after it when wordFirst.
-func areaBesideEither(word string, g areaGroup, either string, wordFirst, computed bool) string {
+func areaBesideEither(word string, g areaGroup, either string, wordFirst, onElement bool) string {
 	ambiguous := g == startEndGroup || g == selfStartEndGroup
 	written := either + " " + word
 	if wordFirst {
@@ -176,9 +161,9 @@ func areaBesideEither(word string, g areaGroup, either string, wordFirst, comput
 	}
 
 	switch {
-	case ambiguous && either == kwSpanAll && computed && wordFirst:
+	case ambiguous && either == kwSpanAll && onElement && wordFirst:
 		return onAxis(word, "block-")
-	case ambiguous && either == kwSpanAll && computed:
+	case ambiguous && either == kwSpanAll && onElement:
 		return onAxis(word, "inline-")
 	case ambiguous:
 		return written
@@ -186,7 +171,7 @@ func areaBesideEither(word string, g areaGroup, either string, wordFirst, comput
 		return word
 	}
 
-	if computed && g.logical() {
+	if onElement && g.logical() {
 		word = shortArea(word)
 	}
 	if g.leads() {
@@ -219,4 +204,74 @@ func specifiedWords(v []Component) string {
 		words = append(words, strings.ToLower(c.Text))
 	}
 	return strings.Join(words, " ")
+}
+
+// areaDeclared is an area given from Go as a declaration says it: none, or its words
+// in the order given, which read back as the same value.
+func areaDeclared(area values.Area) string {
+	if area.Count == 0 {
+		return kwNone
+	}
+
+	words := make([]string, area.Count)
+	for i := range words {
+		words[i] = areaWordText(area.Words[i])
+	}
+
+	return strings.Join(words, " ")
+}
+
+// areaWordText is the keyword w is read from.
+func areaWordText(w values.AreaWord) string {
+	switch w.Span {
+	case computed.CenterTrack:
+		return kwCenter
+	case computed.SpanAll:
+		return kwSpanAll
+	}
+
+	span := ""
+	if w.Span.From != w.Span.To {
+		span = "span-"
+	}
+	toStart := w.Span.From == 0
+	if !w.Logical {
+		return span + pageSide(w.Axis, toStart)
+	}
+
+	self := ""
+	if w.Self {
+		self = "self-"
+	}
+	side := kwEnd
+	if toStart {
+		side = kwStart
+	}
+
+	return span + self + areaAxisText[w.Axis] + side
+}
+
+// pageSide is a side of the page along axis: left or right, top or bottom.
+func pageSide(axis values.AreaAxis, toStart bool) string {
+	switch {
+	case axis == values.AreaXAxis && toStart:
+		return kwLeft
+	case axis == values.AreaXAxis:
+		return kwRight
+	case toStart:
+		return kwTop
+	}
+
+	return kwBottom
+}
+
+// areaAxisText is how a keyword that counts from the start of a text names its axis.
+//
+//nolint:gochecknoglobals // a fixed table
+var areaAxisText = [...]string{
+	values.AreaAnyAxis:    "",
+	values.AreaXAxis:      "x-",
+	values.AreaYAxis:      "y-",
+	values.AreaInlineAxis: "inline-",
+	values.AreaBlockAxis:  "block-",
 }

@@ -6,6 +6,7 @@ package main
 
 import (
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -45,7 +46,7 @@ func main() {
 		"normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light",
 		"soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity", "list", "repeat",
 	} {
-		d.Body().Append(ui.Div(ui.Class("cell", class)))
+		d.Body().Append(html.Div(ui.Class("cell", class)))
 	}
 	pages.Run(d, 600, 260)
 }

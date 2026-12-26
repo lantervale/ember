@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
@@ -33,11 +34,11 @@ const chromePage = `html { margin: 0 0 30px; border: 4px solid #335; padding: 6p
 // flow and a list that scrolls on its own, its viewport scrolled to y.
 func chromeDoc(y float32, sheet string, opts ...ui.DocumentOption) *ui.Document {
 	d := usual.Document(append([]ui.DocumentOption{ui.ScrollingViewport(), css.CSS(chromePage + sheet)}, opts...)...)
-	list := ui.Div(ui.ID("list"), ui.Div(css.Style("height: 400px")))
-	d.Body().Append(ui.P(ui.Text("Above the head")), ui.Div(ui.ID("head"), ui.Text("Head")),
-		ui.Div(ui.ID("badge"), ui.Div(ui.ID("inner"))), ui.Div(ui.ID("note")), list)
+	list := html.Div(ui.ID("list"), html.Div(css.Style("height: 400px")))
+	d.Body().Append(html.P(ui.Text("Above the head")), html.Div(ui.ID("head"), ui.Text("Head")),
+		html.Div(ui.ID("badge"), html.Div(ui.ID("inner"))), html.Div(ui.ID("note")), list)
 	for i := range 40 {
-		d.Body().Append(ui.Div(ui.Class("row"), ui.Text(fmt.Sprint("row ", i))))
+		d.Body().Append(html.Div(ui.Class("row"), ui.Text(fmt.Sprint("row ", i))))
 	}
 	dom.Data(d.HTML()).Scroll = geom.V2(0, y)
 	dom.Data(list).Scroll = geom.V2(0, 120)

@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/styletext"
 	"github.com/lantervale/ember/internal/usual"
@@ -24,8 +25,8 @@ func TestAResizerDragsItsBoxsSize(t *testing.T) {
 .r { width: 100px; height: 60px; overflow: hidden; resize: both; }
 .v { resize: vertical; overflow: visible; }`))
 	clicks := 0
-	r := ui.Div(ui.Class("r"), css.Style("color: red"), ui.OnClick(func() { clicks++ }))
-	v := ui.Div(ui.Class("r", "v"))
+	r := html.Div(ui.Class("r"), css.Style("color: red"), ui.OnClick(func() { clicks++ }))
+	v := html.Div(ui.Class("r", "v"))
 	d.Body().Append(r, v)
 	win := platform.NewWindow(platform.Size(400, 300))
 	win.Add(d)
@@ -78,7 +79,7 @@ func TestATextareaResizesUnderBrowserSheetsAlone(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			d := usual.Document(append(c.opts, css.CSS("body { margin: 0; }"))...)
-			ta := ui.Textarea()
+			ta := html.Textarea()
 			d.Body().Append(ta)
 			win := platform.NewWindow(platform.Size(400, 300))
 			win.Add(d)
@@ -105,7 +106,7 @@ func TestATextareaResizesUnderBrowserSheetsAlone(t *testing.T) {
 func TestAResizerDragsItsBoxsSizeWithoutTheLanguage(t *testing.T) {
 	d := usual.Document(css.CSS(`body { margin: 0; }
 .r { width: 100px; height: 60px; overflow: hidden; resize: both; }`))
-	r := ui.Div(ui.Class("r"))
+	r := html.Div(ui.Class("r"))
 	d.Body().Append(r)
 	l := &live{doc: d, win: platform.NewWindow(platform.Size(400, 300))}
 	l.win.Add(d)

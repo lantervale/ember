@@ -5,6 +5,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -22,7 +23,7 @@ const long = "The quick brown fox jumps over the lazy dog"
 func main() {
 	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	row := func(name string, label *ui.Node) {
-		d.Body().Append(kit.Label(name, ui.Class("kit-form-label")), ui.Div(ui.Class("box"), label))
+		d.Body().Append(kit.Label(name, ui.Class("kit-form-label")), html.Div(ui.Class("box"), label))
 	}
 	row("default", kit.Label("Health: 100"))
 	row("wrap", kit.Label(long, ui.Class("kit-wrap")))

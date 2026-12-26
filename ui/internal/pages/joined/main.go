@@ -13,6 +13,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -59,7 +60,7 @@ func main() {
 		{"rtl old", "بَّت بَتِ بن هه ـبـ"},
 		{"rtl spaced", "بتب سلام ab cd بمم. 12"},
 	} {
-		d.Body().Append(ui.Div(ui.Class(strings.Fields(line[0])...), ui.Text(line[1])))
+		d.Body().Append(html.Div(ui.Class(strings.Fields(line[0])...), ui.Text(line[1])))
 	}
 	pages.Run(d, 440, 520)
 }

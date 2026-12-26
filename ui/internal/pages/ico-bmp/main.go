@@ -21,6 +21,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/ico/icotest"
@@ -219,10 +220,10 @@ func main() {
 			if _, ok := files[name]; !ok {
 				break
 			}
-			d.Body().Append(ui.Img(ui.Attr("src", name)))
+			d.Body().Append(html.Img(ui.Attr("src", name)))
 		}
 	}
 	files["small.ico"] = &fstest.MapFile{Data: icotest.ICO(bitmap(8, index).Entry(), flat(2*side, 32, 0xffc82828))}
-	d.Body().Append(ui.Img(ui.Attr("src", "small.ico"), css.Style("width: 12px; height: 12px")))
+	d.Body().Append(html.Img(ui.Attr("src", "small.ico"), css.Style("width: 12px; height: 12px")))
 	pages.Run(d, 492, 264)
 }

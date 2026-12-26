@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 func TestPositionVisibilityTakesChromesKeywordsInItsOrder(t *testing.T) {
@@ -22,7 +22,7 @@ func TestPositionVisibilityTakesChromesKeywordsInItsOrder(t *testing.T) {
 		"always anchor-valid":                     "anchor-visible",
 		"anchor-valid no-overflow anchor-valid":   "anchor-visible",
 	} {
-		n := ui.Div(css.Style("position: absolute; position-visibility: " + decl))
+		n := html.Div(css.Style("position: absolute; position-visibility: " + decl))
 		d := usual.Document()
 		d.Body().Append(n)
 		d.Layout(geom.V2(800, 600))

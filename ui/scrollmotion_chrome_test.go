@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -63,11 +64,11 @@ func TestTwoAxisSnapsLandWhereChromes(t *testing.T) {
 	d := usual.Document(css.CSS(twoAxisSnapSheet))
 	var outer []*ui.Node
 	for i, areas := range twoAxisAreas {
-		room := ui.Div(ui.Class("room"))
+		room := html.Div(ui.Class("room"))
 		for _, at := range areas {
-			room.Append(ui.Div(ui.Class("a"), css.Style(fmt.Sprintf("left: %gpx; top: %gpx", at[0], at[1]))))
+			room.Append(html.Div(ui.Class("a"), css.Style(fmt.Sprintf("left: %gpx; top: %gpx", at[0], at[1]))))
 		}
-		g := ui.Div(ui.ID(fmt.Sprint("g", i)), ui.Class("g"), room)
+		g := html.Div(ui.ID(fmt.Sprint("g", i)), ui.Class("g"), room)
 		outer = append(outer, g)
 	}
 	d.Body().Append(outer...)

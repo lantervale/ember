@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -24,17 +25,17 @@ body { padding: 12px; margin: 0; }
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(
-		ui.Div(ui.Class("row"),
-			ui.Select(ui.Option(ui.Text("Fists")),
-				ui.Optgroup("Blades", ui.Option(ui.Text("Sword")), ui.Option(ui.Text("Dagger"), ui.Selected()))),
-			ui.Select(ui.Option(ui.Text("Sword")),
-				ui.Optgroup("A label wider than its options", ui.Option(ui.Text("Wand")))),
-			ui.Select(ui.Optgroup("Cursed", ui.Disabled(), ui.Option(ui.Text("Skull"))), ui.Option(ui.Text("Bow"))),
+		html.Div(ui.Class("row"),
+			html.Select(html.Option(ui.Text("Fists")),
+				html.Optgroup("Blades", html.Option(ui.Text("Sword")), html.Option(ui.Text("Dagger"), ui.Selected()))),
+			html.Select(html.Option(ui.Text("Sword")),
+				html.Optgroup("A label wider than its options", html.Option(ui.Text("Wand")))),
+			html.Select(html.Optgroup("Cursed", ui.Disabled(), html.Option(ui.Text("Skull"))), html.Option(ui.Text("Bow"))),
 		),
-		ui.Div(ui.Class("row"),
-			ui.Select(ui.Class("big"), ui.Optgroup("Magic", ui.Option(ui.Text("Wand")), ui.Option(ui.Text("Staff")))),
-			ui.Select(ui.Optgroup("Empty"), ui.Optgroup("Long", ui.Option(ui.Text("Bone flail of the crypt")))),
-			ui.Select(ui.Placeholder("Pick one"), ui.Optgroup("Ranged", ui.Option(ui.Text("Bow")))),
+		html.Div(ui.Class("row"),
+			html.Select(ui.Class("big"), html.Optgroup("Magic", html.Option(ui.Text("Wand")), html.Option(ui.Text("Staff")))),
+			html.Select(html.Optgroup("Empty"), html.Optgroup("Long", html.Option(ui.Text("Bone flail of the crypt")))),
+			html.Select(ui.Placeholder("Pick one"), html.Optgroup("Ranged", html.Option(ui.Text("Bow")))),
 		),
 	)
 	pages.Run(d, 520, 100)

@@ -17,6 +17,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -128,7 +129,7 @@ func TestImportsCascadeAsChromes(t *testing.T) {
 			css.CSS(sheet, ui.From(srv.URL+"/index.html")))
 		var els []*ui.Node
 		for _, id := range ids {
-			els = append(els, ui.Div(ui.ID(id)))
+			els = append(els, html.Div(ui.ID(id)))
 		}
 		d.Body().Append(els...)
 		require.Eventually(t, func() bool {

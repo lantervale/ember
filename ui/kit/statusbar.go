@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui"
+import (
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/ui"
+)
 
 // StatusBar is a div of class "kit-status-bar" along a
 // window's bottom reading text in a muted Label of class "kit-status", cut
@@ -8,11 +11,11 @@ import "github.com/lantervale/ember/ui"
 // "kit-status-dot" while something is unsaved (SetDot). args go on the bar:
 // children, classes, an ID.
 func StatusBar(text string, args ...ui.Arg) *ui.Node {
-	b := ui.Div(ui.Class("kit-status-bar"), Label(text, ui.Class("kit-status", "kit-truncate")))
+	b := html.Div(ui.Class("kit-status-bar"), Label(text, ui.Class("kit-status", "kit-truncate")))
 	for _, a := range args {
 		a.Apply(b)
 	}
-	b.Append(ui.Span(ui.Class("kit-status-dot"), ui.Attr("hidden", "")))
+	b.Append(html.Span(ui.Class("kit-status-dot"), ui.Attr("hidden", "")))
 	return b
 }
 

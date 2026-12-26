@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -30,17 +31,17 @@ func main() {
 	row := func(name string, n *ui.Node) {
 		d.Body().Append(kit.Label(name, ui.Class("kit-form-label")), n)
 	}
-	row("list", ui.Div(ui.Class("list"),
+	row("list", html.Div(ui.Class("list"),
 		kit.Label("New file"), kit.Label("Open…"), kit.Separator(),
 		kit.Label("Save"), kit.Label("Save as…"), kit.Separator(), kit.Label("Quit")))
-	row("divider", ui.Div(ui.Class("dialog"),
+	row("divider", html.Div(ui.Class("dialog"),
 		kit.Label("Delete this file?", ui.Class("kit-alert-title")),
 		kit.Separator(ui.Class("kit-divider")),
 		kit.Label("This can't be undone.", ui.Class("kit-alert-message"))))
-	row("vertical", ui.Div(ui.Class("kit-toolbar"),
+	row("vertical", html.Div(ui.Class("kit-toolbar"),
 		kit.Label("Cut"), kit.Label("Copy"), kit.Separator(ui.Class("kit-vertical")),
 		kit.Label("Paste"), kit.Separator(ui.Class("kit-vertical")), kit.Label("Undo")))
-	row("vertical divider", ui.Div(ui.Class("kit-toolbar"),
+	row("vertical divider", html.Div(ui.Class("kit-toolbar"),
 		kit.Label("Cut"), kit.Label("Copy"), kit.Separator(ui.Class("kit-vertical", "kit-divider")),
 		kit.Label("Paste"), kit.Separator(ui.Class("kit-vertical", "kit-divider")), kit.Label("Undo")))
 	pages.Run(d, 360, 370)

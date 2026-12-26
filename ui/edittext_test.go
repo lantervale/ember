@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -22,7 +23,7 @@ func textArea(args ...ui.Arg) *ui.Node {
 		args...,
 	)
 
-	return ui.Textarea(given...)
+	return html.Textarea(given...)
 }
 
 // neutralPage is an element of no known tag given text to edit.
@@ -50,8 +51,8 @@ func TestEnterBreaksTheLineOfATextAndSubmitsNothing(t *testing.T) {
 	onEachPage(t, func(t *testing.T, build liner) {
 		submitted := 0
 		n := build(ui.Text("one"), ui.OnSubmit(func() { submitted++ }))
-		send := ui.Button(ui.Text("Send"))
-		l := liveDoc(t, ui.Form(n, send))
+		send := html.Button(ui.Text("Send"))
+		l := liveDoc(t, html.Form(n, send))
 		l.clickAt(n)
 		require.True(t, l.doc.Focused(n))
 
@@ -153,8 +154,8 @@ func TestATextReadsATextareasAttributes(t *testing.T) {
 func TestATextIsSetByAutomationAndNamedByItsLabel(t *testing.T) {
 	onEachPage(t, func(t *testing.T, build liner) {
 		n := build(ui.ID("notes"), ui.Text("one"))
-		words := ui.Span(ui.Text("Notes"))
-		l := liveDoc(t, ui.Label(words, n))
+		words := html.Span(ui.Text("Notes"))
+		l := liveDoc(t, html.Label(words, n))
 		assert.Equal(t, []string{"Notes"}, l.roles(automation.RoleTextInput))
 
 		l.auto.Queue(l.idEnding(t, "notes"), automation.ActSet, "one\ntwo")
@@ -169,10 +170,10 @@ func TestATextIsSetByAutomationAndNamedByItsLabel(t *testing.T) {
 func TestAClickOnItsLabelFocusesAText(t *testing.T) {
 	onEachPage(t, func(t *testing.T, build liner) {
 		inside := build()
-		around := ui.Span(ui.Text("Notes"))
+		around := html.Span(ui.Text("Notes"))
 		named := build(ui.ID("more"))
-		naming := ui.Label(ui.For("more"), ui.Text("More"))
-		l := liveDoc(t, ui.Label(around, inside), named, naming)
+		naming := html.Label(ui.For("more"), ui.Text("More"))
+		l := liveDoc(t, html.Label(around, inside), named, naming)
 
 		l.clickAt(around)
 		assert.True(t, l.doc.Focused(inside), "the one inside its label")
@@ -186,7 +187,7 @@ func TestADisabledFieldsetDisablesItsTexts(t *testing.T) {
 	const sheet = ":disabled { color: rgb(255, 0, 0) !important }"
 	onEachPage(t, func(t *testing.T, build liner) {
 		n := build(ui.Text("kept"))
-		set := ui.Fieldset(ui.Attr("disabled", ""), n)
+		set := html.Fieldset(ui.Attr("disabled", ""), n)
 		l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, set)
 
 		l.clickAt(n)
@@ -206,7 +207,7 @@ func TestADisabledFieldsetDisablesItsTexts(t *testing.T) {
 func TestADragSelectsATextsLinesAlone(t *testing.T) {
 	onEachPage(t, func(t *testing.T, build liner) {
 		n := build(ui.Text("one\ntwo"))
-		l := liveDocWith(t, []ui.DocumentOption{css.CSS(selectable)}, ui.P(ui.Text("before")), n)
+		l := liveDocWith(t, []ui.DocumentOption{css.CSS(selectable)}, html.P(ui.Text("before")), n)
 
 		l.drag(alongOf(n, 0, 0.1), alongOf(n, 0.9, 0.5))
 		assert.Empty(t, l.doc.Selection().Text, "the page's selection leaves it out")
@@ -224,9 +225,9 @@ func TestATextIsAsBigAsATextareaUntilItsStyleSaysOtherwise(t *testing.T) {
 	}
 	for name, args := range sizes {
 		t.Run(name, func(t *testing.T) {
-			area := ui.Textarea(args...)
+			area := html.Textarea(args...)
 			n := ui.Element("x-page", append([]ui.Arg{ui.EditText()}, args...)...)
-			liveDoc(t, ui.Div(area), ui.Div(n))
+			liveDoc(t, html.Div(area), html.Div(n))
 
 			require.Positive(t, n.Box().W)
 			assert.InDelta(t, area.Box().W, n.Box().W, 0.01)

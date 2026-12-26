@@ -6,14 +6,15 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestAlignedTextIsSelectedAndClickedWhereItShows(t *testing.T) {
-	top, bottom := ui.Span(ui.Class("top"), ui.Text("up")), ui.Span(ui.Class("bottom"), ui.Text("down"))
+	top, bottom := html.Span(ui.Class("top"), ui.Text("up")), html.Span(ui.Class("bottom"), ui.Text("down"))
 	clicked := ""
-	box := ui.Button(ui.Class("bottom"), ui.Text("go"), ui.OnClick(func(ui.Event) { clicked = "go" }))
-	p := ui.P(ui.Text("line "), top, ui.Text(" "), bottom, ui.Text(" "), box)
+	box := html.Button(ui.Class("bottom"), ui.Text("go"), ui.OnClick(func(ui.Event) { clicked = "go" }))
+	p := html.P(ui.Text("line "), top, ui.Text(" "), bottom, ui.Text(" "), box)
 	l := selectableDoc(t, `p { font-size: 10px; line-height: 80px; margin: 0; }
 span, button { line-height: 12px; } .top { vertical-align: top; } .bottom { vertical-align: bottom; }`, p)
 	line := p.Box()

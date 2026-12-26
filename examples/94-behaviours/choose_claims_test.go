@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -13,9 +14,9 @@ import (
 func classPick(args ...ui.Arg) *ui.Node {
 	all := []ui.Arg{
 		ui.Choose(),
-		ui.Option(ui.Value("warrior"), ui.Text("Warrior")),
-		ui.Option(ui.Value("mage"), ui.Text("Mage")),
-		ui.Option(ui.Value("thief"), ui.Text("Thief")),
+		html.Option(ui.Value("warrior"), ui.Text("Warrior")),
+		html.Option(ui.Value("mage"), ui.Text("Mage")),
+		html.Option(ui.Value("thief"), ui.Text("Thief")),
 	}
 
 	return ui.Element("class-pick", append(all, args...)...)
@@ -81,8 +82,8 @@ func TestADisabledChoiceTakesNoPressAndNoFocus(t *testing.T) {
 }
 
 func TestAChoiceIsAsWideAsItsWidestOption(t *testing.T) {
-	short := ui.Element("a", ui.Choose(), ui.Option(ui.Text("Ox")))
-	long := ui.Element("b", ui.Choose(), ui.Option(ui.Text("Ox")), ui.Option(ui.Text("A much longer option")))
+	short := ui.Element("a", ui.Choose(), html.Option(ui.Text("Ox")))
+	long := ui.Element("b", ui.Choose(), html.Option(ui.Text("Ox")), html.Option(ui.Text("A much longer option")))
 	stageOf(short, long)
 
 	assert.Greater(t, long.Box().W, short.Box().W)

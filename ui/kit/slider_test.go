@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -27,7 +28,7 @@ func slider(t *testing.T, s *shown) automation.Element {
 }
 
 func TestASliderIsASliderForAutomationAtItsValue(t *testing.T) {
-	s := show(t, ui.Label(ui.Text("Volume"), kit.Slider(30)))
+	s := show(t, html.Label(ui.Text("Volume"), kit.Slider(30)))
 	e := slider(t, s)
 	assert.Equal(t, "Volume", e.Label, "named by its label")
 	assert.EqualValues(t, 30, e.Value)

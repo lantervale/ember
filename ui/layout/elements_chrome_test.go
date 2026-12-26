@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
 )
@@ -71,45 +72,48 @@ func matchesChromesOwn(t *testing.T, d *ui.Document, size geom.Vec2, tags string
 }
 
 func TestTheTextElementsDefaultsMatchChromes(t *testing.T) {
-	item := func(s string) *ui.Node { return ui.Li(ui.Text(s)) }
+	item := func(s string) *ui.Node { return html.Li(ui.Text(s)) }
 	cases := map[string]*ui.Document{
 		"lists": styled("",
-			ui.Ul(item("Rope"), item("Lantern oil, two flasks, and a wick that lasts the whole way down"),
-				ui.Li(ui.Text("Food"), ui.Ul(item("Bread"), ui.Li(ui.Text("Cheese"), ui.Ul(item("Hard")))))),
-			ui.Ol(item("Light the lantern"), item("Open the gate"), ui.Li(ui.P(ui.Text("Go down")))),
-			ui.Ol(ui.Attr("start", "9"), item("Nine"), item("Ten")),
-			ui.Menu(item("Cut"), item("Paste")),
-			ui.Dl(ui.Dt(ui.Text("Lantern")), ui.Dd(ui.Text("Lights the way")), ui.Dt(ui.Text("Rope")),
-				ui.Dd(ui.Text("Fifty feet"))),
+			html.Ul(item("Rope"), item("Lantern oil, two flasks, and a wick that lasts the whole way down"),
+				html.Li(ui.Text("Food"), html.Ul(item("Bread"), html.Li(ui.Text("Cheese"), html.Ul(item("Hard")))))),
+			html.Ol(item("Light the lantern"), item("Open the gate"), html.Li(html.P(ui.Text("Go down")))),
+			html.Ol(ui.Attr("start", "9"), item("Nine"), item("Ten")),
+			html.Menu(item("Cut"), item("Paste")),
+			html.Dl(html.Dt(ui.Text("Lantern")), html.Dd(ui.Text("Lights the way")), html.Dt(ui.Text("Rope")),
+				html.Dd(ui.Text("Fifty feet"))),
 		),
 		"blocks": styled("",
-			ui.H5(ui.Text("The fifth")), ui.H6(ui.Text("The sixth")),
-			ui.Blockquote(ui.Text(sentence)),
-			ui.Figure(ui.Div(css.Style("width: 80px; height: 40px; background: #888")), ui.Figcaption(ui.Text("A grey box"))),
-			ui.Address(ui.Text("The gatehouse")), ui.Hgroup(ui.H5(ui.Text("Title")), ui.P(ui.Text("Subtitle"))),
-			ui.Form(ui.P(ui.Text("A form"))), ui.Search(ui.Text("A search")),
-			ui.Center(ui.Text("Centred"), ui.P(ui.Text("and its paragraph"))),
+			html.H5(ui.Text("The fifth")), html.H6(ui.Text("The sixth")),
+			html.Blockquote(ui.Text(sentence)),
+			html.Figure(
+				html.Div(css.Style("width: 80px; height: 40px; background: #888")),
+				html.Figcaption(ui.Text("A grey box")),
+			),
+			html.Address(ui.Text("The gatehouse")), html.Hgroup(html.H5(ui.Text("Title")), html.P(ui.Text("Subtitle"))),
+			html.Form(html.P(ui.Text("A form"))), html.Search(ui.Text("A search")),
+			html.Center(ui.Text("Centred"), html.P(ui.Text("and its paragraph"))),
 		),
 		"inline text": styled("",
-			ui.P(ui.A(ui.Attr("href", "/x"), ui.Text("a link")), ui.Text(" "), ui.B(ui.Text("bold")), ui.Text(" "),
-				ui.I(ui.Text("italic")), ui.Text(" "), ui.U(ui.Text("under")), ui.Text(" "), ui.S(ui.Text("struck")),
-				ui.Text(" "), ui.Small(ui.Text("small")), ui.Text(" "), ui.Big(ui.Text("big")), ui.Text(" "),
-				ui.Abbr(ui.Attr("title", "Hit points"), ui.Text("HP")), ui.Text(" "), ui.Cite(ui.Text("cite")),
-				ui.Text(" "), ui.Mark(ui.Text("mark")), ui.Text(" "), ui.Var(ui.Text("x")), ui.Text(" "),
-				ui.Dfn(ui.Text("dfn")), ui.Text(" "), ui.Del(ui.Text("del")), ui.Text(" "), ui.Ins(ui.Text("ins")),
-				ui.Text(" "), ui.Time(ui.Text("noon")), ui.Text(" "), ui.Data(ui.Text("12")), ui.Text(" "),
-				ui.Bdi(ui.Text("bdi")), ui.Text(" "), ui.Font(ui.Text("font"))),
-			ui.P(ui.Text("One line"), ui.Br(), ui.Text("and the next"), ui.Br(), ui.Br(), ui.Text("after a gap")),
+			html.P(html.A(ui.Attr("href", "/x"), ui.Text("a link")), ui.Text(" "), html.B(ui.Text("bold")), ui.Text(" "),
+				html.I(ui.Text("italic")), ui.Text(" "), html.U(ui.Text("under")), ui.Text(" "), html.S(ui.Text("struck")),
+				ui.Text(" "), html.Small(ui.Text("small")), ui.Text(" "), html.Big(ui.Text("big")), ui.Text(" "),
+				html.Abbr(ui.Attr("title", "Hit points"), ui.Text("HP")), ui.Text(" "), html.Cite(ui.Text("cite")),
+				ui.Text(" "), html.Mark(ui.Text("mark")), ui.Text(" "), html.Var(ui.Text("x")), ui.Text(" "),
+				html.Dfn(ui.Text("dfn")), ui.Text(" "), html.Del(ui.Text("del")), ui.Text(" "), html.Ins(ui.Text("ins")),
+				ui.Text(" "), html.Time(ui.Text("noon")), ui.Text(" "), html.Data(ui.Text("12")), ui.Text(" "),
+				html.Bdi(ui.Text("bdi")), ui.Text(" "), html.Font(ui.Text("font"))),
+			html.P(ui.Text("One line"), html.Br(), ui.Text("and the next"), html.Br(), html.Br(), ui.Text("after a gap")),
 		),
 		"a line break ending its block": styled("",
-			ui.Div(ui.Br()), ui.Div(ui.Text("One line"), ui.Br()), ui.Div(ui.Text("One line"), ui.Br(), ui.Br()),
-			ui.Div(ui.Br(), ui.Div(ui.Text("a block after the break"))),
-			ui.Div(ui.B(ui.Text("in bold"), ui.Br())), ui.Div(ui.Text("before "), ui.I(ui.Br())),
-			ui.Div(ui.Text("One line"), ui.Br(), ui.Span(css.Style("padding: 0 4px"))),
+			html.Div(html.Br()), html.Div(ui.Text("One line"), html.Br()), html.Div(ui.Text("One line"), html.Br(), html.Br()),
+			html.Div(html.Br(), html.Div(ui.Text("a block after the break"))),
+			html.Div(html.B(ui.Text("in bold"), html.Br())), html.Div(ui.Text("before "), html.I(html.Br())),
+			html.Div(ui.Text("One line"), html.Br(), html.Span(css.Style("padding: 0 4px"))),
 		),
-		"sub and sup": styled("", ui.P(ui.Text("H"), ui.Sub(ui.Text("2")), ui.Text("O and x"), ui.Sup(ui.Text("2")))),
-		"a quotation": styled("", ui.P(ui.Text("They said "), ui.Q(ui.Text("mind the gap")), ui.Text("."))),
-		"a fieldset":  styled("", ui.Fieldset(ui.Legend(ui.Text("Sound")), ui.P(ui.Text("Volume")))),
+		"sub and sup": styled("", html.P(ui.Text("H"), html.Sub(ui.Text("2")), ui.Text("O and x"), html.Sup(ui.Text("2")))),
+		"a quotation": styled("", html.P(ui.Text("They said "), html.Q(ui.Text("mind the gap")), ui.Text("."))),
+		"a fieldset":  styled("", html.Fieldset(html.Legend(ui.Text("Sound")), html.P(ui.Text("Volume")))),
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) { matchesChromesDefaults(t, d, geom.V2(400, 600)) })

@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -59,9 +60,9 @@ func TestAChildFollowsAnAnimatedCustomPropertyOnEveryFrame(t *testing.T) {
 .g span { --u: inherit; width: var(--u); }
 `)
 	d.Body().Append(
-		ui.Div(
+		html.Div(
 			ui.Class("g"),
-			ui.Span(ui.Text("x")),
+			html.Span(ui.Text("x")),
 		),
 	)
 	tr := css.NewTransitions()

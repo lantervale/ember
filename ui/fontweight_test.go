@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 func TestAComputedFontWeightIsANumber(t *testing.T) {
@@ -21,8 +21,8 @@ func TestAComputedFontWeightIsANumber(t *testing.T) {
 		{"400", "calc(-100)", "1"},
 		{"400", "calc(600 + 700)", "1000"},
 	} {
-		child := ui.Div(css.Style("font-weight: " + c.declared))
-		parent := ui.Div(css.Style("font-weight: "+c.parent), child)
+		child := html.Div(css.Style("font-weight: " + c.declared))
+		parent := html.Div(css.Style("font-weight: "+c.parent), child)
 		d := usual.Document()
 		d.Body().Append(parent)
 		d.Layout(geom.V2(800, 600))

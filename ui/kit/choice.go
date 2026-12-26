@@ -3,6 +3,7 @@ package kit
 import (
 	"strconv"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -15,7 +16,7 @@ import (
 // Class "kit-segmented" joins the items as tabs. An item made by ChoiceItem
 // is used as it is, with its args, such as a name.
 func Choice(selected int, items []*ui.Node, args ...ui.Arg) *ui.Node {
-	c := ui.Div(ui.Class("kit-choice"), ui.Attr("role", "radiogroup"))
+	c := html.Div(ui.Class("kit-choice"), ui.Attr("role", "radiogroup"))
 	for i, it := range items {
 		checked := strconv.FormatBool(i == selected)
 		if !it.HasClass("kit-choice-item") {
@@ -52,7 +53,7 @@ func Chosen(choice *ui.Node) int {
 // ChoiceItem is an item of a Choice holding content, a button of class
 // "kit-choice-item" and role radio taking args, such as ui.ID or a title.
 func ChoiceItem(content *ui.Node, args ...ui.Arg) *ui.Node {
-	return ui.Button(append([]ui.Arg{ui.Class("kit-choice-item"), ui.Attr("role", "radio"), content}, args...)...)
+	return html.Button(append([]ui.Arg{ui.Class("kit-choice-item"), ui.Attr("role", "radio"), content}, args...)...)
 }
 
 // SetChosen selects choice's item i, -1 for none, without an event.

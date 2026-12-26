@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -42,9 +43,9 @@ body { margin: 0; }
 	// have neither.
 	classes := []string{"circle", "ellipse", "inset", "star", "path", "box", "margin", "turned", "xywh", "over", "empty"}
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"c.css": {Data: []byte(sheet)}}, "c.css"))
-	page := ui.Div(ui.ID("page"), css.Style("position: absolute; inset: 0"))
+	page := html.Div(ui.ID("page"), css.Style("position: absolute; inset: 0"))
 	for _, c := range classes {
-		page.Append(ui.Div(ui.ID(c), ui.Class("cell", c), ui.Div(ui.ID(c+"-in"))))
+		page.Append(html.Div(ui.ID(c), ui.Class("cell", c), html.Div(ui.ID(c+"-in"))))
 	}
 	d.Body().Append(page)
 	size := geom.V2(640, 440)

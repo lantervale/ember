@@ -266,7 +266,7 @@ func (d *Document) showGhost() {
 	if src == nil {
 		src = g.place.Node.Parent()
 	}
-	b := Div(Class("ember-drag-image"), Attr("aria-hidden", "true"))
+	b := element(dom.Div, Class("ember-drag-image"), Attr("aria-hidden", "true"))
 	b.SetText(g.text)
 	if st := dom.Data(src).Style; st != nil {
 		rules.SetStyled(b, inkOf(st)...)

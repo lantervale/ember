@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/fonts"
@@ -45,7 +46,7 @@ func main() {
 		if line.class != "" {
 			args = append(args, ui.Class(line.class))
 		}
-		d.Body().Append(ui.P(args...))
+		d.Body().Append(html.P(args...))
 	}
 	fonts.Of(d).Await()
 	pages.Run(d, 360, 260)

@@ -3,9 +3,9 @@
 ![A settings screen in two dashed sections, Audio and Video](section.png "ember · section")
 
 ```go
-ui.Section(ui.ID("audio"),
-	ui.H3(ui.Text("Audio")),
-	ui.P(ui.Text("Music 80%, effects 60%")),
+html.Section(ui.ID("audio"),
+	html.H3(ui.Text("Audio")),
+	html.P(ui.Text("Music 80%, effects 60%")),
 )
 ```
 

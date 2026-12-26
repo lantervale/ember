@@ -3,7 +3,7 @@
 ![Light the three beacons before dawn, beacons on a yellow background](mark.png "ember · mark")
 
 ```go
-ui.P(ui.Text("Light the three "), ui.Mark(ui.Text("beacons")), ui.Text(" before dawn."))
+html.P(ui.Text("Light the three "), html.Mark(ui.Text("beacons")), ui.Text(" before dawn."))
 ```
 
 | Attribute | |
