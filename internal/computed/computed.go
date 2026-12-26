@@ -1927,6 +1927,9 @@ type Stop struct {
 	Color  color.Color
 	At     Length
 	Placed bool
+	// Hint marks a transition hint: no colour of its own, a place between
+	// the two stops round it where their blend is halfway.
+	Hint bool
 }
 
 // Transition is one transition: a property or "all", in seconds.

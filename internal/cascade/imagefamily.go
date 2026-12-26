@@ -133,7 +133,7 @@ func (x *ctx) writtenColour(s values.ColourValue, env values.Env) values.Colour 
 // direction, by default to bottom; a conic one's from angle and centre, by
 // default 0 and the box's middle; a radial one's shape, size and centre,
 // by default an ellipse to the farthest corner from the middle; and its
-// stops, mixed as its method says.
+// stops, mixed as its method says, each transition hint kept at its place.
 func (x *ctx) resolveGradient(s *values.Gradient) *computed.Gradient {
 	middle := computed.BackgroundPosition{X: percentLength(50), Y: percentLength(50)}
 	g := &computed.Gradient{Kind: s.Kind, At: middle, Circle: s.Circle, Size: s.Size}
@@ -156,6 +156,8 @@ func (x *ctx) resolveGradient(s *values.Gradient) *computed.Gradient {
 	mixing := values.Env{Cur: values.SRGBOf(x.c.Color), HasCur: true}
 	for _, stop := range s.Stops {
 		if stop.Hint {
+			g.Stops = append(g.Stops, computed.Stop{At: x.resolveStopAt(stop), Placed: true, Hint: true})
+			written = append(written, values.Colour{})
 			continue
 		}
 		drawn := x.drawnColour(stop.Colour)

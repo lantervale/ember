@@ -84,6 +84,7 @@ func TestEveryKindOfImageIsResolvedOnTheElement(t *testing.T) {
 	oval.Radii = [2]computed.Length{pct(60), computed.Px(10)}
 	hinted := line(0)
 	hinted.Stops[0].At, hinted.Stops[0].Placed = pct(10), true
+	hinted.Stops = []computed.Stop{hinted.Stops[0], {At: pct(50), Placed: true, Hint: true}, hinted.Stops[1]}
 	clearBlue := hex("blue")
 	clearBlue.A = 0.5
 	ofTheElement := line(180)
@@ -113,7 +114,7 @@ func TestEveryKindOfImageIsResolvedOnTheElement(t *testing.T) {
 		"radial-gradient(20px 30px at center, red, blue)":                           {Gradient: sized},
 		"radial-gradient(1em, red, blue)":                                           {Gradient: disc},
 		"radial-gradient(ellipse 60% 1em, red, blue)":                               {Gradient: oval},
-		// the hint at 50% is no stop
+		// the hint at 50% is kept, for the paint to bend the blend
 		"linear-gradient(to top in srgb, red 10%, 50%, blue)": {Gradient: hinted},
 		"image(rtl url(a.png), rgb(0 0 255 / 50%))":           {Source: "a.png", Fallback: computed.Solid(clearBlue)},
 	} {

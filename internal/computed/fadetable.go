@@ -284,5 +284,6 @@ func (w *fieldWriter) gradient(g *Gradient) {
 		w.colour(s.Color)
 		w.length(s.At)
 		w.flag(s.Placed)
+		w.flag(s.Hint)
 	}
 }
