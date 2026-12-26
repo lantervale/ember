@@ -115,6 +115,23 @@ func TestTheFinishedTextTakesTheCompositionsPlace(t *testing.T) {
 	})
 }
 
+func TestAKeyWithCommandTypesOnlyWhatItFinishes(t *testing.T) {
+	inAWindow(t, func(c *composed) {
+		insertAtCommand(c.h, "s")
+		_, text := c.frame()
+		assert.Empty(t, text, "a shortcut types nothing")
+
+		compose(c.h, "´", [2]int{1, 0}, [2]int{})
+		c.frame()
+		insertAtCommand(c.h, "´")
+
+		composition, text := c.frame()
+		assert.Zero(t, composition)
+		assert.Equal(t, "´", text)
+		assert.False(t, composing(c.h))
+	})
+}
+
 func TestACompositionEndedAsItStandsIsTyped(t *testing.T) {
 	inAWindow(t, func(c *composed) {
 		compose(c.h, "かな", [2]int{2, 0}, [2]int{})
