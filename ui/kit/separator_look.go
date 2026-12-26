@@ -16,7 +16,7 @@ func separatorLook() []rule {
 			style.Height(style.Px(1)),
 			style.MarginXY(style.Px(6), style.Px(4)),
 			style.Padding(style.Px(0)),
-			style.BackgroundColor(style.Var(borderColor)),
+			style.BackgroundColor(style.Var(BorderColor)),
 			style.Overflow(style.OverflowVisible),
 		),
 		typed(separator.Class("kit-divider"),
