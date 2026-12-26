@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -19,7 +18,7 @@ import (
 // file system's. Automation names it "path" (its data-name) and labels it
 // with the folders it shows.
 func PathPopUp(path string, args ...ui.Arg) *ui.Node {
-	p := html.Button(ui.Class("kit-button", "kit-menu-button", "kit-path-pop-up"), ui.Attr("aria-haspopup", "menu"),
+	p := newPress(ui.Class("kit-button", "kit-menu-button", "kit-path-pop-up"), ui.Attr("aria-haspopup", "menu"),
 		ui.Attr("data-name", "path"))
 	for _, a := range args {
 		a.Apply(p)
@@ -57,20 +56,20 @@ func SetFolder(p *ui.Node, path string) {
 		if i == 0 {
 			tick = "✓"
 		}
-		menu.Append(html.Div(ui.Class("kit-menu-item"), ui.Attr("role", "menuitemradio"), ui.Attr("aria-checked", checked),
+		menu.Append(newBox(ui.Class("kit-menu-item"), ui.Attr("role", "menuitemradio"), ui.Attr("aria-checked", checked),
 			ui.Attr("aria-label", names[i]), ui.Attr("data-path", f),
-			html.Span(ui.Class("kit-menu-check"), ui.Text(tick)), html.Span(ui.Class("kit-menu-label"), ui.Text(names[i]))))
+			newText(ui.Class("kit-menu-check"), ui.Text(tick)), newText(ui.Class("kit-menu-label"), ui.Text(names[i]))))
 	}
 	p.SetAttr("data-path", path)
 	p.Append(
-		html.Span(
+		newText(
 			ui.Class("kit-folder-glyph"),
-			html.Span(ui.Class("kit-folder-tab")),
-			html.Span(ui.Class("kit-folder-body")),
+			newText(ui.Class("kit-folder-tab")),
+			newText(ui.Class("kit-folder-body")),
 		),
-		html.Span(ui.Class("kit-path-label"), html.Strong(ui.Class("kit-path-name"), ui.Text(names[0])),
-			html.Span(ui.Class("kit-path-rest"), ui.Text(rest))),
-		html.Span(ui.Class("kit-pop-up-chevron"), ui.Attr("aria-hidden", "true"), ui.Text("▾")),
+		newText(ui.Class("kit-path-label"), newText(ui.Class("kit-path-name"), ui.Text(names[0])),
+			newText(ui.Class("kit-path-rest"), ui.Text(rest))),
+		newText(ui.Class("kit-pop-up-chevron"), ui.Attr("aria-hidden", "true"), ui.Text("▾")),
 		menu,
 	)
 }

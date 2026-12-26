@@ -4,19 +4,18 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
 
 // RichText is a Label whose text reads [b]…[/b],
-// [i]…[/i] and [color=…]…[/color] as strong, em and coloured spans. A
+// [i]…[/i] and [color=…]…[/color] as bold, italic and coloured texts. A
 // color is one style.ParseColor reads, #rrggbb or a CSS colour name; a tag it doesn't know
 // stays as typed. It takes Label's classes (wrap, truncate, center,
 // right) and ExpandShortcodes; SetRich changes its text.
 func RichText(text string, args ...ui.Arg) *ui.Node {
-	n := html.Span(ui.Class("kit-label", "kit-rich-text"))
+	n := newText(ui.Class("kit-label", "kit-rich-text"))
 	appendBBCode(n, text)
 	for _, a := range args {
 		a.Apply(n)
@@ -53,12 +52,12 @@ type bbTag struct {
 func (t bbTag) open() *ui.Node {
 	switch t.name {
 	case "b":
-		return html.Strong()
+		return newText(ui.Class("kit-bold"))
 	case "i":
-		return html.Em()
+		return newText(ui.Class("kit-italic"))
 	}
 
-	return html.Span(ui.Styled(style.Color(t.color)))
+	return newText(ui.Styled(style.Color(t.color)))
 }
 
 // appendBBCode adds text's runs under n, nesting the tags as elements. A

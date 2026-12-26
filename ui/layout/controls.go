@@ -214,7 +214,7 @@ func (n *node) lower(by float32) {
 
 // textTop is where the owner's first line box starts: the top of its content box, or the
 // lines centred in it for a button, input or select, or where a cell's vertical-align
-// puts them, unless its align-content says where.
+// puts them, unless its align-content says where, as any block's may.
 func (t *tree) textTop(n *node, ls []line, top, contentHeight float32) float32 {
 	trim, end := t.trims(n.inline, ls)
 	share := contentShare(n)
@@ -226,13 +226,25 @@ func (t *tree) textTop(n *node, ls []line, top, contentHeight float32) float32 {
 		lh, _ := t.lineBox(n.inline, l)
 		h += l.push + lh
 	}
-	return top + max(contentHeight-h, 0)*share - trim
+	return top + roomAbove(n, contentHeight-h) - trim
 }
 
-// contentShare is the share of the free height a box that centres its content leaves
-// above it: half, or what its align-content says, or a cell's vertical-align.
+// roomAbove is what the box leaves above its text of the free height round it: text
+// taller than its box starts at the top, unless the align-content is unsafe.
+func roomAbove(n *node, free float32) float32 {
+	if free < 0 && !n.st.AlignContent.Unsafe() {
+		return 0
+	}
+
+	return free * contentShare(n)
+}
+
+// contentShare is the share of its free height a box leaves above its text: what its
+// align-content says, else half for one that centres its content, or what a cell's
+// vertical-align says. Text in columns has none: align-content places the columns.
 func contentShare(n *node) float32 {
-	if !centresContent(n) {
+	inColumns := n.st.Multicol() && n.columnar()
+	if !centresContent(n) && (inColumns || fromTheTop(n.st.AlignContent.Position())) {
 		return 0
 	}
 	switch contentAlign(n).Position() {
@@ -245,6 +257,17 @@ func contentShare(n *node) float32 {
 		computed.AlignSpaceAround, computed.AlignSpaceEvenly:
 	}
 	return 0.5
+}
+
+// fromTheTop reports an align-content that leaves a block's text, one item to it, at the
+// top: none, or one that shares out the room between items or stretches them.
+func fromTheTop(a computed.Align) bool {
+	switch a { //nolint:exhaustive // the others place the text
+	case computed.AlignNormal, computed.AlignAuto, computed.AlignStretch, computed.AlignSpaceBetween:
+		return true
+	}
+
+	return false
 }
 
 // compressibleControl reports a form control whose percentage size counts as nothing at its

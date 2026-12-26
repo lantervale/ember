@@ -11,14 +11,13 @@ import (
 	"testing/fstest"
 	"unicode"
 
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
 
 // Icons is an icon font and the names of its
-// glyphs. An icon is a span of class "kit-icon" drawn in the font, at its
+// glyphs. An icon is a text of class "kit-icon" drawn in the font, at its
 // element's font size and colour. The engine ships none; a game loads one
 // such as Lucide with LoadIcons, and gives it to its Document with Sheet.
 type Icons struct {
@@ -105,10 +104,10 @@ func (i *Icons) glyph(name string) string {
 	return ""
 }
 
-// NewIcon is a span showing only the icon named name of set, the old ember/ui's
+// NewIcon is a text showing only the icon named name of set, the old ember/ui's
 // NewIcon; empty for a name the set lacks.
 func NewIcon(set *Icons, name string, args ...ui.Arg) *ui.Node {
-	n := html.Span(ui.Class("kit-icon", set.family), ui.Attr("data-icon", name), ui.Text(set.glyph(name)))
+	n := newText(ui.Class("kit-icon", set.family), ui.Attr("data-icon", name), ui.Text(set.glyph(name)))
 	for _, a := range args {
 		a.Apply(n)
 	}

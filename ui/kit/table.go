@@ -85,7 +85,7 @@ func SetDimmed(row *ui.Node, on bool) {
 	}
 }
 
-// Table is a div of class "kit-table" that scrolls, holding
+// Table is a box of class "kit-table" that scrolls, holding
 // a table of role grid with columns' titles over rows. ui gives it
 // WAI-ARIA's grid behaviour: a click or the arrows select a row
 // (ui.Changed for TableGrid), Enter or a double click activate it
@@ -121,7 +121,7 @@ func Table(columns, rows []*ui.Node, args ...ui.Arg) *ui.Node {
 	if foot != nil {
 		grid.Append(foot)
 	}
-	return html.Div(div...)
+	return newBox(div...)
 }
 
 // align gives each cell of rows its column's kit-right or kit-center, the

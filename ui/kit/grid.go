@@ -1,7 +1,6 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -13,7 +12,7 @@ func Grid(columns int, args ...ui.Arg) *ui.Node {
 	widest := style.TrackOf(style.MaxContent)
 	tracks := style.Repeat(max(columns, 1), widest)
 
-	grid := html.Div(
+	grid := newBox(
 		ui.Class("kit-grid"),
 		ui.Styled(style.GridTemplateColumns(tracks)),
 	)

@@ -1,6 +1,6 @@
 # 0299. The stylesheet language becomes optional
 
-- Status: Accepted. Since 25 December `ui` imports no package of the language (ember#1248), and the default look has left `ui`: each program gives it through `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())` (decision 0305). The language's files moved from `ui/css` to `css` on 26 December (ember#1329) and the kit's 126 rules written as text became Go rules (decision 0304, ember#1327). Still to come: the element names to `html`, the kit one folder up, and the few styles the kit still gives as text.
+- Status: Accepted. Since 25 December `ui` imports no package of the language (ember#1248), and the default look has left `ui`: each program gives it through `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())` (decision 0305). The language's files moved from `ui/css` to `css` on 26 December (ember#1329) and the kit's 126 rules written as text became Go rules (decision 0304, ember#1327). The element names are `html`'s since the same day (ember#1354), and the kit's boxes, texts and buttons are neutral elements it names itself, `kit-box`, `kit-text` and `kit-press`. Still to come: the kit's fields, tables, images and dialogs, the kit one folder up, and the few styles the kit still gives as text.
 - Date: 2026-12-22
 - Area: api
 - Owner: user

@@ -12,8 +12,8 @@ reward := kit.RichText("Reward: [color=#ffce76]250 gold[/color], [b]Ember Blade[
 
 | Tag | |
 |---|---|
-| `[b]…[/b]` | bold (a `strong`) |
-| `[i]…[/i]` | italic (an `em`) |
+| `[b]…[/b]` | bold |
+| `[i]…[/i]` | italic |
 | `[color=…]…[/color]` | `#rrggbb`, `#rrggbbaa` or a CSS colour name |
 | any other | kept as typed |
 
@@ -26,7 +26,8 @@ Reading it: `reward.Text()` is the text without its tags.
 
 | CSS | |
 |---|---|
-| `.kit-label.kit-rich-text` | Label's classes; `strong` and `em` keep the browser's look |
+| `.kit-label.kit-rich-text` | Label's classes |
+| `.kit-bold`, `.kit-italic` | the bold and italic parts |
 
 Automation: only with an `id`, a label reading its text without tags; no action.
 

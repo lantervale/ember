@@ -28,6 +28,7 @@ A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subse
 | sizes read between two frames | `doc.Measure(size geom.Vec2)`, then `node.Box()`: as `doc.Layout`, but what has arrived (fonts, pictures, imported sheets) waits for the next frame, so two measures agree |
 
 - Sheets apply in the order given: `kit.Theme()` first, the game's sheet after it.
+- The kit's boxes, texts and buttons are its own elements (`kit-box`, `kit-text`, `kit-press`): restyle them by class (`.kit-button`), a rule for `button` or `span` does not reach them.
 - `html, body { height: 100%; }` lets the body centre or stretch what it holds.
 - A sheet's mistakes go to `doc.Warnings()`, never a crash.
 

@@ -14,14 +14,22 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// shape writes n's tree as tags and text, to compare structures, with the colour of an
-// element that has another one than its parent.
+// shape writes n's tree as elements and text, to compare structures: bold and italic ones
+// by b and i, others by text, with the colour of one that has another than its parent.
 func shape(s *shown, n *ui.Node) string {
 	if n.IsText() {
 		return n.Text()
 	}
 
-	text := "<" + n.Tag().String()
+	name := "text"
+	switch {
+	case n.HasClass("kit-bold"):
+		name = "b"
+	case n.HasClass("kit-italic"):
+		name = "i"
+	}
+
+	text := "<" + name
 	colour := computed(s, n, "color")
 	if colour != computed(s, n.Parent(), "color") {
 		text += " " + colour
@@ -31,22 +39,22 @@ func shape(s *shown, n *ui.Node) string {
 		text += shape(s, c)
 	}
 
-	return text + "</" + n.Tag().String() + ">"
+	return text + "</" + name + ">"
 }
 
 func TestRichTextReadsItsTags(t *testing.T) {
 	cases := map[string]string{
-		"plain":              "<span>plain</span>",
-		"a [b]bold[/b] word": "<span>a <strong>bold</strong> word</span>",
-		"[i]it[/i] and [color=#ffce76]gold[/color]": "<span><em>it</em> and <span #ffce76>gold</span></span>",
-		"[b]a[i]b[/b]c[/i]":                         "<span><strong>a<em>b</em></strong><em>c</em></span>",
-		"[color=rebeccapurple]x[/color]":            "<span><span #663399>x</span></span>",
-		"[color= Tomato ]x[/color]":                 "<span><span #ff6347>x</span></span>",
-		"[color=canvastext]x[/color]":               "<span>[color=canvastext]x[/color]</span>",
-		"[color=rgb(1, 2, 3)]x[/color]":             "<span>[color=rgb(1, 2, 3)]x[/color]</span>",
-		"[u]under[/u] [color=nope]x[/color]":        "<span>[u]under[/u] [color=nope]x[/color]</span>",
-		"[/b]stray":                                 "<span>[/b]stray</span>",
-		"[b]unclosed":                               "<span><strong>unclosed</strong></span>",
+		"plain":              "<text>plain</text>",
+		"a [b]bold[/b] word": "<text>a <b>bold</b> word</text>",
+		"[i]it[/i] and [color=#ffce76]gold[/color]": "<text><i>it</i> and <text #ffce76>gold</text></text>",
+		"[b]a[i]b[/b]c[/i]":                         "<text><b>a<i>b</i></b><i>c</i></text>",
+		"[color=rebeccapurple]x[/color]":            "<text><text #663399>x</text></text>",
+		"[color= Tomato ]x[/color]":                 "<text><text #ff6347>x</text></text>",
+		"[color=canvastext]x[/color]":               "<text>[color=canvastext]x[/color]</text>",
+		"[color=rgb(1, 2, 3)]x[/color]":             "<text>[color=rgb(1, 2, 3)]x[/color]</text>",
+		"[u]under[/u] [color=nope]x[/color]":        "<text>[u]under[/u] [color=nope]x[/color]</text>",
+		"[/b]stray":                                 "<text>[/b]stray</text>",
+		"[b]unclosed":                               "<text><b>unclosed</b></text>",
 	}
 	for src, want := range cases {
 		text := kit.RichText(src)
@@ -76,7 +84,7 @@ func TestRichTextWrapsAsALabel(t *testing.T) {
 	assert.Greater(t, wrapped.Box().H, 2*one.Box().H)
 	var strong *dom.Node
 	wrapped.Walk(func(n *dom.Node) bool {
-		if n.Tag() == dom.Strong {
+		if n.HasClass("kit-bold") {
 			strong = n
 		}
 		return true
@@ -89,7 +97,16 @@ func TestSetRichKeepsTheTagsAndShortcodes(t *testing.T) {
 	n := kit.RichText("plain", kit.ExpandShortcodes())
 	kit.SetRich(n, "[b]Gold[/b] :coin:")
 	require.NotEmpty(t, n.Children())
-	assert.Equal(t, "strong", n.Children()[0].Tag().String())
+	assert.True(t, n.Children()[0].HasClass("kit-bold"))
 	assert.Equal(t, "Gold", n.Children()[0].Text())
 	assert.NotContains(t, n.Text(), ":coin:")
+}
+
+func TestRichTextIsBoldAndItalic(t *testing.T) {
+	text := kit.RichText("[b]Gold[/b][i]found[/i]")
+	s := show(t, text)
+	bold, italic := text.Children()[0], text.Children()[1]
+
+	assert.Equal(t, "700", computed(s, bold, "font-weight"))
+	assert.Equal(t, "italic", computed(s, italic, "font-style"))
 }

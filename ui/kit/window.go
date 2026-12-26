@@ -67,14 +67,14 @@ func Window(title string, args ...ui.Arg) *ui.Node {
 }
 
 func windowBar(title string) *ui.Node {
-	return html.Header(ui.Class("kit-window-bar"), ui.Attr("data-window-bar", ""), windowLights(),
-		html.Span(ui.Class("kit-window-title"), ui.Text(title)))
+	return newBox(ui.Class("kit-window-bar"), ui.Attr("data-window-bar", ""), windowLights(),
+		newText(ui.Class("kit-window-title"), ui.Text(title)))
 }
 
 func windowLights() *ui.Node {
-	lights := html.Span(ui.Class("kit-window-lights", "own-height"))
+	lights := newText(ui.Class("kit-window-lights", "own-height"))
 	for _, action := range []string{"close", "minimise", "zoom"} {
-		lights.Append(html.Button(ui.Class("kit-light", "kit-"+action), ui.Attr("data-window-action", action),
+		lights.Append(newPress(ui.Class("kit-light", "kit-"+action), ui.Attr("data-window-action", action),
 			ui.Attr("aria-label", action)))
 	}
 	return lights

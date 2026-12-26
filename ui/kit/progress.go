@@ -22,12 +22,12 @@ func Progress(value float64, args ...ui.Arg) *ui.Node {
 	}
 	bar.SetAttr("value", format(value-lo))
 	bar.SetAttr("max", format(hi-lo))
-	p := html.Div(ui.Class("kit-progress"), ui.Attr("data-min", format(lo)), bar)
+	p := newBox(ui.Class("kit-progress"), ui.Attr("data-min", format(lo)), bar)
 	if _, hidden := bar.Attr("data-hide-value"); hidden {
 		bar.RemoveAttr("data-hide-value")
 		return p
 	}
-	p.Append(html.Span(ui.Class("kit-progress-value"), ui.Text(percent(t))))
+	p.Append(newText(ui.Class("kit-progress-value"), ui.Text(percent(t))))
 	return p
 }
 

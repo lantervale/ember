@@ -1,20 +1,19 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
 
 // Hint is a line of help that reads for the device the player used last:
-// a span of class "kit-hint" holding a span of class hint-<device> per text
+// a text of class "kit-hint" holding a text of class hint-<device> per text
 // given, shown by kit's stylesheet from the data-input-device that ui
 // keeps on html, a game may also set on a panel to show it for one device
 // whatever was used (an ancestor's own attribute wins over html's). Give
 // KeyboardHint always: a device without a text of its own shows it, as
 // does the page before any input.
 func Hint(args ...ui.Arg) *ui.Node {
-	return html.Span(append([]ui.Arg{ui.Class("kit-hint")}, args...)...)
+	return newText(append([]ui.Arg{ui.Class("kit-hint")}, args...)...)
 }
 
 // KeyboardHint, MouseHint, GamepadHint and TouchHint are a Hint's text for
@@ -38,7 +37,7 @@ func SetHint(hint *ui.Node, d input.Device, text string) {
 		return
 	}
 	hint.AddClass("kit-has-" + d.String())
-	hint.Append(html.Span(ui.Class("kit-hint-"+d.String()), ui.Text(text)))
+	hint.Append(newText(ui.Class("kit-hint-"+d.String()), ui.Text(text)))
 }
 
 // HintText is what hint reads for device d, "" when it has no text of its

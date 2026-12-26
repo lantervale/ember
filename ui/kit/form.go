@@ -7,13 +7,13 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// Form is a div of class "kit-form", a grid of a column of
+// Form is a box of class "kit-form", a grid of a column of
 // labels, right-aligned and muted, beside a column of fields, each row a
 // Field, with Separators (class "kit-divider") across. Fields stretch across
 // their column unless SetFieldWidth gives them one width; a field with a
 // width of its own keeps it.
 func Form(rows ...*ui.Node) *ui.Node {
-	f := html.Div(ui.Class("kit-form"))
+	f := newBox(ui.Class("kit-form"))
 	f.Append(rows...)
 	return f
 }
@@ -30,7 +30,7 @@ func Field(label string, field *ui.Node) *ui.Node {
 		control.SetID(automation.Slug(label))
 	}
 	text := html.Label(ui.Class("kit-label", "kit-form-label"), ui.For(control.ID()), ui.Text(label))
-	return html.Div(ui.Class("kit-form-row"), text, field)
+	return newBox(ui.Class("kit-form-row"), text, field)
 }
 
 // controlIn is the first input, select or textarea from n down, else n.

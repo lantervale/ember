@@ -39,7 +39,7 @@ func ReadOnly() ui.Arg { return ui.Attr("readonly", "") }
 // MaxLength keeps a TextInput or TextArea to n characters.
 func MaxLength(n int) ui.Arg { return ui.Attr("maxlength", strconv.Itoa(n)) }
 
-// SearchField is the old ember/ui's search field: a span of class "kit-search-field"
+// SearchField is the old ember/ui's search field: a text of class "kit-search-field"
 // holding a TextInput with Search, and its clear button, an × at its
 // right shown only while it holds text, which empties it, the input
 // emitting ui.Edited and ui.Changed, and leaves the focus in it.
@@ -48,7 +48,7 @@ func MaxLength(n int) ui.Arg { return ui.Attr("maxlength", strconv.Itoa(n)) }
 // input; the button clears the input beside it, by its id when args give one.
 func SearchField(text string, args ...ui.Arg) *ui.Node {
 	in := TextInput(text, append([]ui.Arg{Search()}, args...)...)
-	clearButton := html.Button(ui.Type("reset"), ui.Class("kit-search-clear"), ui.Attr("aria-label", "clear"),
+	clearButton := newPress(ui.Type("reset"), ui.Class("kit-search-clear"), ui.Attr("aria-label", "clear"),
 		ui.TabIndex(-1), ui.Text("×"))
 	if in.ID() != "" {
 		clearButton.SetAttr("aria-controls", in.ID())
@@ -63,7 +63,7 @@ func SearchField(text string, args ...ui.Arg) *ui.Node {
 	if name == "" {
 		name = "search"
 	}
-	return html.Span(ui.Class("kit-search-field"), ui.Attr("data-name", name), in, clearButton)
+	return newText(ui.Class("kit-search-field"), ui.Attr("data-name", name), in, clearButton)
 }
 
 // SearchInput is a SearchField's input, whose value and events the

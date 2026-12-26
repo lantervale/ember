@@ -17,7 +17,7 @@ func TestAStyleArgumentKeepsWhatEarlierArgumentsDeclared(t *testing.T) {
 	p := kit.Panel(kit.Padding(24), css.Style("width: 380px"), css.Style("padding-top: 4px"), child)
 	assert.Equal(t, "width: 380px; padding-top: 4px", p.Style(), "the kit's padding is a setting, not text")
 
-	d := usual.Document()
+	d := usual.Document(kit.Theme())
 	d.Body().Append(p)
 	d.Layout(geom.V2(640, 400))
 	assert.InDelta(t, 24, child.Box().X-p.Box().X, 1.5, "the padding stays beside the width")

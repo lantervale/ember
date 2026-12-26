@@ -1,0 +1,4 @@
+/* What the kit's own elements are before their classes say more: no weight, and a hidden one left alone. */
+:where(kit-box:not([hidden])) { display: block; }
+:where(kit-press:not([hidden])) { display: inline-block; }
+:where(kit-press) { box-sizing: border-box; align-content: center; text-align: center; cursor: default; }

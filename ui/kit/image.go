@@ -18,11 +18,11 @@ func Image(src string, args ...ui.Arg) *ui.Node {
 	return html.Img(append([]ui.Arg{ui.Class("kit-image"), ui.Attr("src", src)}, args...)...)
 }
 
-// TileImage is the old ember/ui's Image in its tile mode: a div of class
+// TileImage is the old ember/ui's Image in its tile mode: a box of class
 // "kit-tile-image" repeating src across its box. Give it a size: tiles have
 // none of their own.
 func TileImage(src string, args ...ui.Arg) *ui.Node {
-	tile := html.Div(
+	tile := newBox(
 		ui.Class("kit-tile-image"),
 		ui.Styled(style.BackgroundImage(style.Picture(src))),
 	)

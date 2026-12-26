@@ -3,18 +3,17 @@ package kit
 import (
 	"slices"
 
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
-// Sidebar is a div of class "kit-sidebar" listing places
+// Sidebar is a box of class "kit-sidebar" listing places
 // in titled SidebarSections, one chosen at a time. ui gives it
 // WAI-ARIA's listbox behaviour: a click or Up and Down choose an item,
 // emitting ui.Changed for the sidebar (Document.Selected reads it);
 // Enter, a double click or South emit ui.Submitted. Class "kit-places" is
 // The old ember/ui's file-dialog look.
 func Sidebar(sections ...*ui.Node) *ui.Node {
-	s := html.Div(ui.Class("kit-sidebar"), ui.Attr("role", "listbox"))
+	s := newBox(ui.Class("kit-sidebar"), ui.Attr("role", "listbox"))
 	s.Append(sections...)
 	return s
 }
@@ -22,9 +21,9 @@ func Sidebar(sections ...*ui.Node) *ui.Node {
 // SidebarSection is a sidebar's section: title, shown in capitals, then
 // items; no title, no heading.
 func SidebarSection(title string, items ...*ui.Node) *ui.Node {
-	sec := html.Div(ui.Class("kit-sidebar-section"), ui.Attr("role", "group"), ui.Attr("aria-label", title))
+	sec := newBox(ui.Class("kit-sidebar-section"), ui.Attr("role", "group"), ui.Attr("aria-label", title))
 	if title != "" {
-		sec.Append(html.Div(ui.Class("kit-sidebar-title"), ui.Text(title)))
+		sec.Append(newBox(ui.Class("kit-sidebar-title"), ui.Text(title)))
 	}
 	sec.Append(items...)
 	return sec
@@ -33,8 +32,8 @@ func SidebarSection(title string, items ...*ui.Node) *ui.Node {
 // SidebarItem is a sidebar's place reading text; args go on it, such as
 // an Icon before the text.
 func SidebarItem(text string, args ...ui.Arg) *ui.Node {
-	return html.Div(append([]ui.Arg{ui.Class("kit-sidebar-item"), ui.Attr("role", "option"),
-		html.Span(ui.Class("kit-sidebar-label"), ui.Text(text))}, args...)...)
+	return newBox(append([]ui.Arg{ui.Class("kit-sidebar-item"), ui.Attr("role", "option"),
+		newText(ui.Class("kit-sidebar-label"), ui.Text(text))}, args...)...)
 }
 
 // SetSection replaces sidebar's section titled title with one of items,

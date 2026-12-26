@@ -14,7 +14,7 @@ func hintLook() []rule {
 	anyDevice := selector.Any().Attr(selector.Attr("data-input-device"))
 
 	byDefault := []rule{
-		typed(hint.Child(selector.Tag("span")),
+		typed(hint.Child(selector.Tag(textName)),
 			style.Display(style.DisplayNone),
 		),
 		typed(hint.Child(selector.Class("kit-hint-keyboard")),

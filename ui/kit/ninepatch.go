@@ -1,12 +1,11 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
 
-// NinePatch is a div of class "kit-nine-patch" drawing
+// NinePatch is a box of class "kit-nine-patch" drawing
 // the image src stretched, its corners and edges kept at the margins
 // left, top, right and bottom (in image pixels, one per point), its
 // children inside them. It is CSS's border-image, the margins its border
@@ -22,7 +21,7 @@ func NinePatch(src string, left, top, right, bottom float32, args ...ui.Arg) *ui
 		style.SlicePixels(float64(left)),
 	)
 
-	patch := html.Div(
+	patch := newBox(
 		ui.Class("kit-nine-patch"),
 		ui.Styled(
 			style.BorderStyle(style.BorderSolid),
