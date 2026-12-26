@@ -67,7 +67,7 @@ func RefusedText(d *rules.Declaration) string {
 	}
 }
 
-// refusedPaintingText is RefusedText of specified, the shape of a box or how its
+// refusedPaintingText is RefusedText of specified, the shape of a box, or how it or its
 // background is seen.
 func refusedPaintingText(specified any) string {
 	switch value := specified.(type) {
@@ -75,6 +75,10 @@ func refusedPaintingText(specified any) string {
 		return ratioDeclared(value)
 	case []computed.BlendMode:
 		return layerWordsDeclared(blendModes)(value)
+	case []values.Filter:
+		return filtersDeclared(value)
+	case values.Shape:
+		return clipShapeDeclared(value)
 	default:
 		return ""
 	}
