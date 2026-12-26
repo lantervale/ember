@@ -150,10 +150,14 @@ func WithinPointing(t testing.TB, pkg, name string, w, h int, path []Pointer, th
 	}
 	shot, page := filepath.Join(dir, "ember.png"), filepath.Join(dir, "page.html")
 	run := func(env ...string) {
-		cmd := exec.CommandContext(t.Context(), "go", "run", pkg)
-		cmd.Env = append(pageEnv(os.Environ(), filepath.Join(dir, "crash")), "EMBER_UI_ZOOM=1")
-		cmd.Env = append(cmd.Env, env...)
-		if out, err := cmd.CombinedOutput(); err != nil {
+		out, err := onceMore(t, filepath.Base(pkg), func() ([]byte, error) {
+			cmd := exec.CommandContext(t.Context(), "go", "run", pkg)
+			cmd.Env = append(pageEnv(os.Environ(), filepath.Join(dir, "crash")), "EMBER_UI_ZOOM=1")
+			cmd.Env = append(cmd.Env, env...)
+
+			return cmd.CombinedOutput()
+		})
+		if err != nil {
 			t.Fatalf("%s: %v: %s", pkg, err, out)
 		}
 	}
