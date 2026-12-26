@@ -196,6 +196,39 @@ func TestTheCandidatesOfASrcsetTravelAsDataURLs(t *testing.T) {
 	assert.Contains(t, got, `<img srcset="missing.png 100w, `+data+` 200w" sizes="50vw">`)
 }
 
+func TestAnElementGivenAPressTakesTheFocusInChrome(t *testing.T) {
+	tests := map[string]struct {
+		pressed *ui.Node
+		want    string
+	}{
+		"no tag of HTML's": {
+			pressed: ui.Element("x-press", ui.Press()),
+			want:    `<x-press tabindex="0">`,
+		},
+		"its own tab index": {
+			pressed: ui.Element("x-press", ui.Press(), ui.Attr("tabindex", "-1")),
+			want:    `<x-press tabindex="-1">`,
+		},
+		"disabled": {
+			pressed: ui.Element("x-press", ui.Press(), ui.Disabled()),
+			want:    `<x-press data-ember-disabled="" disabled="">`,
+		},
+		"a button": {
+			pressed: html.Button(),
+			want:    `<button>`,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			d := usual.Document()
+			d.Body().Append(tt.pressed)
+			d.Layout(geom.V2(200, 100))
+
+			assert.Contains(t, written(t, d), tt.want)
+		})
+	}
+}
+
 func TestAModalDialogOpensModalInChrome(t *testing.T) {
 	d := usual.Document()
 	modal, plain, over := html.Dialog(ui.Text("Delete?")), html.Dialog(ui.Text("Note")), html.Dialog(ui.Text("Sure?"))
