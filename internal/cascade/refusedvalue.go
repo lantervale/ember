@@ -185,8 +185,13 @@ func refusal(d *rules.Declaration) string {
 	return d.Name() + " does not take " + value
 }
 
-// refuses reports whether d's property does not take its value.
+// refuses reports whether d's property does not take its value. The language that read
+// one from a text has checked it.
 func refuses(d *rules.Declaration) bool {
+	if d.Source() != nil {
+		return false
+	}
+
 	specified, _ := d.Specified()
 
 	return refusesValue(d.Name(), specified)
@@ -223,12 +228,11 @@ func refusesValue(property string, specified any) bool {
 		return refusedImage(value)
 	case []values.Image:
 		return slices.ContainsFunc(value, refusedImage)
-	case []values.TransformOp:
-		return slices.ContainsFunc(value, turnsByNoAngle)
 	case values.Area:
 		return value.Count == 2 && !value.Words[0].PairsWith(value.Words[1])
 	default:
-		return refusedTransition(property, specified) || refusesFont(property, specified) || refusesSize(property, specified)
+		return refusedTransition(property, specified) || refusedTransform(specified) ||
+			refusesFont(property, specified) || refusesSize(property, specified)
 	}
 }
 
@@ -406,11 +410,6 @@ func refusedImage(image values.Image) bool {
 
 // fewestStops is how many colours a gradient goes between at least.
 const fewestStops = 2
-
-// turnsByNoAngle reports a rotation by what is no angle.
-func turnsByNoAngle(function values.TransformOp) bool {
-	return function.Name == values.TransformRotate && !function.Args[0].IsAngle()
-}
 
 // refusesSize reports whether the property does not take one of the sizes specified
 // is made of.

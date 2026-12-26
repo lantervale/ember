@@ -6,7 +6,6 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/values"
 )
 
 var _ = writes("transform", transformText, always)
@@ -24,24 +23,6 @@ func transformText(s *computed.Computed) string {
 		return ""
 	}
 	return matrixText(m)
-}
-
-// transformsDeclared is transform as a declaration says it: none, or its functions,
-// each a turn in the element's plane; "" where one is any other.
-func transformsDeclared(functions []values.TransformOp) string {
-	if len(functions) == 0 {
-		return kwNone
-	}
-
-	texts := make([]string, len(functions))
-	for i, function := range functions {
-		if function.Name != values.TransformRotate || len(function.Args) != 1 {
-			return ""
-		}
-		texts[i] = function.Name + "(" + angleDeclared(function.Args[0]) + ")"
-	}
-
-	return strings.Join(texts, " ")
 }
 
 // TransformAt is transform as getComputedStyle writes it for an element
