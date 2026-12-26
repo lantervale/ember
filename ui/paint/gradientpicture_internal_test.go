@@ -27,26 +27,26 @@ func stopsOf(cs ...color.Color) []computed.Stop {
 // one period after period.
 func TestAGradientPictureHoldsTheColoursAlongItsLine(t *testing.T) {
 	right := &computed.Gradient{Kind: computed.LinearGradient, Angle: 90, Stops: stopsOf(color.Black, color.White)}
-	tex := gradientPicture(right, geom.V2(100, 10), 1)
+	tex, _ := gradientPicture(right, geom.V2(100, 10), 1)
 	require.Equal(t, geom.V2(100, 10), tex.Size())
 	assert.InDelta(t, 65, redAt(tex, 25, 5), 1, "a quarter along at the pixel's centre, encoded")
 	assert.InDelta(t, 193, redAt(tex, 75, 5), 1, "three quarters")
 	assert.InDelta(t, 1, redAt(tex, 0, 5), 1, "the first pixel's centre, half a pixel in")
 
-	twice := gradientPicture(right, geom.V2(100, 10), 2)
+	twice, _ := gradientPicture(right, geom.V2(100, 10), 2)
 	assert.Equal(t, geom.V2(200, 20), twice.Size(), "at two pixels a point")
 	assert.InDelta(t, 64, redAt(twice, 50, 10), 1)
 
 	middle := computed.BackgroundPosition{X: percent(50), Y: percent(50)}
 	disc := &computed.Gradient{Kind: computed.RadialGradient, Circle: true, Size: computed.ClosestSide, At: middle,
 		Stops: stopsOf(color.White, color.Black)}
-	tex = gradientPicture(disc, geom.V2(100, 100), 1)
+	tex, _ = gradientPicture(disc, geom.V2(100, 100), 1)
 	assert.InDelta(t, 252, redAt(tex, 50, 50), 3, "the centre")
 	assert.InDelta(t, 128, redAt(tex, 50, 25), 3, "half a radius up")
 	assert.InDelta(t, 8, redAt(tex, 50, 1), 2, "a pixel and a half from the edge")
 
 	sweep := &computed.Gradient{Kind: computed.ConicGradient, At: middle, Stops: stopsOf(color.Black, color.White)}
-	tex = gradientPicture(sweep, geom.V2(100, 100), 1)
+	tex, _ = gradientPicture(sweep, geom.V2(100, 100), 1)
 	assert.InDelta(t, 64, redAt(tex, 75, 50), 2, "a quarter turn")
 	assert.InDelta(t, 128, redAt(tex, 50, 75), 2, "half a turn")
 	assert.InDelta(t, 191, redAt(tex, 25, 50), 2, "three quarters")
@@ -57,7 +57,7 @@ func TestAGradientPictureHoldsTheColoursAlongItsLine(t *testing.T) {
 		{Color: color.White, At: px(10), Placed: true},
 		{Color: color.White, At: px(20), Placed: true},
 	}}
-	tex = gradientPicture(stripes, geom.V2(100, 10), 1)
+	tex, _ = gradientPicture(stripes, geom.V2(100, 10), 1)
 	for x, want := range map[int]uint8{5: 0, 15: 255, 25: 0, 35: 255, 95: 255} {
 		assert.Equal(t, want, redAt(tex, x, 5), "at %d", x)
 	}
@@ -69,11 +69,11 @@ func TestAGradientPictureIsDrawnOnceASize(t *testing.T) {
 	gradientPictures.Empty()
 	g := &computed.Gradient{Kind: computed.LinearGradient, Angle: 180, Stops: stopsOf(color.Black, color.White)}
 
-	a := gradientPicture(g, geom.V2(40, 20), 1)
-	b := gradientPicture(g, geom.V2(40, 20), 1)
-	c := gradientPicture(g, geom.V2(40, 21), 1)
+	a, _ := gradientPicture(g, geom.V2(40, 20), 1)
+	b, _ := gradientPicture(g, geom.V2(40, 20), 1)
+	c, _ := gradientPicture(g, geom.V2(40, 21), 1)
 	other := &computed.Gradient{Kind: computed.LinearGradient, Angle: 180, Stops: stopsOf(color.White, color.Black)}
-	d := gradientPicture(other, geom.V2(40, 20), 1)
+	d, _ := gradientPicture(other, geom.V2(40, 20), 1)
 
 	assert.Same(t, a, b)
 	assert.NotSame(t, a, c)
@@ -98,3 +98,25 @@ func percent(v float32) computed.Length {
 }
 
 func px(v float32) computed.Length { return computed.Length{Kind: computed.Fixed, Px: v} }
+
+// A picture never holds more than picturePixelsCap pixels: a large box at
+// two pixels a point is drawn at fewer a point, the count returned with
+// it, so a 800 by 8000 box costs a fraction of its 102 million pixels.
+func TestAGradientPictureIsCappedInPixels(t *testing.T) {
+	g := &computed.Gradient{Kind: computed.LinearGradient, Angle: 90, Stops: stopsOf(color.Black, color.White)}
+
+	tex, k := gradientPicture(g, geom.V2(1200, 800), 2)
+	size := tex.Size()
+	assert.LessOrEqual(t, size.X*size.Y, float32(picturePixelsCap))
+	assert.InDelta(t, 1.045, k, 0.01, "fewer pixels a point")
+	assert.InDelta(t, 1200*k, size.X, 1)
+
+	tall, k := gradientPicture(g, geom.V2(800, 8000), 2)
+	size = tall.Size()
+	assert.LessOrEqual(t, size.X*size.Y, float32(picturePixelsCap))
+	assert.InDelta(t, 0.4, k, 0.01)
+
+	small, k := gradientPicture(g, geom.V2(100, 50), 2)
+	assert.Equal(t, geom.V2(200, 100), small.Size(), "a small box keeps its density")
+	assert.Equal(t, float32(2), k)
+}

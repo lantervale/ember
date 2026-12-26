@@ -537,9 +537,7 @@ func (p *painter) find(img computed.Image, st *computed.Computed) *twod.Texture 
 // area's size (gradientPicture).
 func (p *painter) borderImage(img computed.Image, st *computed.Computed, area geom.Rect) (*twod.Texture, float32) {
 	if img.Source == "" && img.Gradient != nil {
-		scale := max(p.scale, 1)
-
-		return gradientPicture(img.Gradient, geom.V2(area.W, area.H), scale), scale
+		return gradientPicture(img.Gradient, geom.V2(area.W, area.H), max(p.scale, 1))
 	}
 	v := p.shapes(img.Source)
 	if v == nil {

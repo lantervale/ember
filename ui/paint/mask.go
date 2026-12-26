@@ -271,7 +271,7 @@ func (p *painter) maskLayer(on Pictures, e entry, st *computed.Computed, l *comp
 // left out.
 func (p *painter) maskBoxImage(e entry, st *computed.Computed) {
 	mb := &st.MaskBoxImage
-	if mb.Image.Source == "" && mb.Image.Gradient == nil {
+	if mb.Image.Source == "" {
 		return
 	}
 	pieces := p.pieces(e.b, e.at)
@@ -283,8 +283,6 @@ func (p *painter) maskBoxImage(e entry, st *computed.Computed) {
 		return p.snap(geom.Rect{X: pc.rect.X - out.Left, Y: pc.rect.Y - out.Top, W: pc.rect.W + out.Left + out.Right,
 			H: pc.rect.H + out.Top + out.Bottom})
 	}
-	// a gradient is drawn at the first piece's size: the pieces of a box
-	// cut over lines share one picture, as they share one of pixels
 	tex, k := p.borderImage(mb.Image, st, grownOf(pieces[0]))
 	if tex == nil {
 		return

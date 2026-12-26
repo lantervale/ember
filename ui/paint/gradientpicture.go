@@ -19,12 +19,22 @@ import (
 // once a size: the colour at each pixel's centre along the line, encoded
 // and premultiplied as the ramp holds it, kept by gradient and size.
 
-// gradientPicture is g drawn over size points at scale device pixels a
-// point.
-func gradientPicture(g *computed.Gradient, size geom.Vec2, scale float32) *twod.Texture {
-	w, h := pixels(size, scale)
+// picturePixelsCap is the most pixels a gradient picture holds: a box
+// larger than that at the screen's density is drawn at fewer pixels a
+// point, stretched over the box; a gradient loses nothing to it.
+const picturePixelsCap = 1 << 20
 
-	return gradientPictures.picture(g, size, scale, w, h)
+// gradientPicture is g drawn over size points at scale device pixels a
+// point, or fewer where that passes picturePixelsCap: the picture and
+// how many of its pixels make a point.
+func gradientPicture(g *computed.Gradient, size geom.Vec2, scale float32) (*twod.Texture, float32) {
+	w, h := pixels(size, scale)
+	for w*h > picturePixelsCap {
+		scale *= float32(math.Sqrt(picturePixelsCap / float64(w*h)))
+		w, h = pixels(size, scale)
+	}
+
+	return gradientPictures.picture(g, size, scale, w, h), scale
 }
 
 // lineOf is g's line over area: the stops placed on it, the length one
