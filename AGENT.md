@@ -108,6 +108,10 @@ In this module, `go mod tidy` drops the Hextra requirement Hugo needs; restore i
 
 One feature per pull request, branched from `main`: no integration branches batching several. A pull request merges, with a merge commit, only once the gate has posted its head green: `gh pr merge --merge --match-head-commit <the gated head>`. Never `--auto`: with CI off it would merge at once, before the gate. light follows ember's `main` by itself (its hourly bump workflow), so a merged change reaches it without a hand-made pin bump.
 
+## A full WPT run on the shared Mac
+
+While light's full WPT run is on, no other session runs a command on that Mac that compiles `css`, `ui` or a package that imports them, however short it feels: no `go build`, `go vet`, `go test`, `go run` or lint, no compiling of a code sample, no merge check. Reading, editing, git and `gh` are fine. A check that cannot wait runs on GitHub. The seat that starts the run announces its start and its end; until the end is announced, the run is on. The seat that starts the run says so to the CTO and the project manager, who tell the seats.
+
 ## Architecture
 
 - Entities are structs embedding `*world.BasicEntity` plus components, and each component has a `GetX()` getter. A system embeds `world.Group[SomeInterface]` and receives matching entities automatically. Phases run in this order: Startup (once), PreUpdate, FixedUpdate, Update, PostUpdate.
