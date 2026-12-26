@@ -43,7 +43,9 @@ func rampOnly(b *draw.Batch, t target2D) bool {
 // rampShader is the 2D shader of a batch rampOnly: the shared header,
 // the gradient functions, and a fragment that reads the ramp where the
 // pixel lies on the gradient's line and writes it as the whole shader
-// would, operation for operation, so the two draw the same pixels.
+// would, operation for operation, so the two draw the same pixels: a
+// white-tinted texel out as the ramp holds it, encoded (#1304), any other
+// decoded, tinted and encoded as every image.
 func rampShader() string {
 	return srgbWGSL + uiHeaderWGSL + gradientFunctionsWGSL + rampFragmentWGSL
 }
@@ -56,6 +58,13 @@ fn fs(in: VertexOut) -> @location(0) vec4f {
 	let slot = bits >> 4u;
 	let uv = rampAt(slot, gradientAt(kind, in.uv, in.shape), in.extra);
 	var t = image(slot, uv);
+	// a white tint within half a level, as interpolation hands it over
+	let white = all(abs(in.color.rgb - vec3f(1.0)) < vec3f(1.0 / 512.0));
+	if (white && ((u.targets >> slot) & 1u) == 1u) {
+		var enc = vec3f(0.0);
+		if (t.a > 0.0) { enc = t.rgb / t.a; }
+		return vec4f(enc, in.color.a * t.a);
+	}
 	if (((u.targets >> slot) & 1u) == 1u) {
 		if (t.a > 0.0) { t = vec4f(srgbDecode(t.rgb / t.a), t.a); } else { t = vec4f(0.0); }
 	} else {

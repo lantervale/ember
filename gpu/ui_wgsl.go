@@ -217,11 +217,6 @@ struct Draw {
 @group(1) @binding(18) var sampler6: sampler;
 @group(1) @binding(19) var sampler7: sampler;
 
-// lightPicture is the window's light picture, white when nothing lights it;
-// shaded1 to 4 are those of drawings ShadedBy fewer occluder groups or
-// lit by fewer lights (Affects), and shadeMap says which of them each key
-// reads, 0 for lightPicture.
-
 struct VertexOut {
 	@builtin(position) pos: vec4f,
 	@location(0) uv: vec2f,
@@ -265,6 +260,10 @@ fn image(slot: u32, uv: vec2f) -> vec4f {
 // colours written in sRGB (decision 0050). Samples are taken at level 0 everywhere,
 // as the branches on a vertex's kind aren't uniform control flow.
 const uiWGSL = srgbWGSL + uiHeaderWGSL + `
+// lightPicture is the window's light picture, white when nothing lights it;
+// shaded1 to 4 are those of drawings ShadedBy fewer occluder groups or
+// lit by fewer lights (Affects), and shadeMap says which of them each key
+// reads, 0 for lightPicture.
 @group(2) @binding(0) var lightPicture: texture_2d<f32>;
 @group(2) @binding(1) var lightSampler: sampler;
 @group(2) @binding(2) var shaded1: texture_2d<f32>;
