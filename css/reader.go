@@ -136,7 +136,7 @@ func (r reader) replaced(c Component) ([]Component, bool, bool) {
 		val, ok = r.ifValue(c)
 	case strings.EqualFold(c.Text, "attr") && (!r.inContent || len(trim(c.Args)) != 1):
 		val, ok = r.attrValue(c)
-	case strings.HasPrefix(c.Text, "--"):
+	case isCall(c):
 		val, ok = r.call(c)
 	default:
 		return nil, false, false

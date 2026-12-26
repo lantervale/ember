@@ -18,7 +18,7 @@ func substitutes(c Component) bool {
 	if c.Kind != Function {
 		return false
 	}
-	if strings.HasPrefix(c.Text, "--") {
+	if isCall(c) {
 		return true
 	}
 	switch strings.ToLower(c.Text) {
