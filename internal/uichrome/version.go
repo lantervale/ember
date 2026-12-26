@@ -112,7 +112,7 @@ func majorOf(agent string) (int, error) {
 
 // Since skips t on a Chrome older than major, whose behaviour ui doesn't
 // follow: ui tracks the newest stable Chrome, which CI pins
-// (ui/internal/chrome/VERSION) and task chrome fetches; a machine running
+// (internal/chrome/VERSION) and task chrome fetches; a machine running
 // an older one skips. why says what major changed.
 func Since(t testing.TB, major int, why string) {
 	t.Helper()

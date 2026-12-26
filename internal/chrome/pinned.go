@@ -57,12 +57,11 @@ func PinnedIn(lib, goos, goarch string) string {
 }
 
 // PinFolder is where the pin is, its VERSION and MD5SUMS and what task chrome fetches:
-// ui/internal/chrome, the folder the comparisons left for internal/uichrome.
+// this package's own folder, internal/chrome.
 func PinFolder() string {
 	_, file, _, _ := runtime.Caller(0)
-	module := filepath.Dir(filepath.Dir(filepath.Dir(file)))
 
-	return filepath.Join(module, "ui", "internal", "chrome")
+	return filepath.Dir(file)
 }
 
 // PinnedVersion is the Chrome for Testing version CI checks ember against, which

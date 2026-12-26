@@ -1,12 +1,12 @@
 #!/bin/sh
 # Fetches the Chrome for Testing build CI checks ui against (../VERSION)
-# into ui/internal/chrome/lib/<version>/, which git ignores: the ui Chrome
+# into internal/chrome/lib/<version>/, which git ignores: the ui Chrome
 # tests run against it rather than the system's Chrome, so a machine and
 # CI compare with the same Chrome. DRY_RUN=1 says what it would fetch and
 # where, fetching nothing. The archive must have the MD5 ../MD5SUMS gives
 # it, the one Google's storage states for it (its x-goog-hash).
 #
-#	ui/internal/chrome/scripts/fetch.sh [goos goarch]
+#	internal/chrome/scripts/fetch.sh [goos goarch]
 #
 # EMBER_CHROME_CFT_BASE replaces the download host (a file:// folder laid
 # out as it, for the script's test), EMBER_CHROME_LIB the lib folder and

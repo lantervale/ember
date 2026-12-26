@@ -5,7 +5,7 @@
 /.hugo/resources/
 /.hugo_build.lock
 /internal/wgpu/lib/
-/ui/internal/chrome/lib/
+/internal/chrome/lib/
 # Chrome's pictures of the WPT reftests, kept between runs (task reftest:chrome:clean)
 /.chrome/shots/
 /dist/

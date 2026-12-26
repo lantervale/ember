@@ -7,8 +7,8 @@ import (
 )
 
 // oldHelperFolders are the folders the tests' helpers left for the engine's
-// home (ember#1308): the Chrome comparisons, now internal/uichrome, whose
-// folder keeps the pin of Chrome for Testing and nothing of Go; the sheet
+// home (ember#1308): the Chrome comparisons, now internal/uichrome, the pin of
+// Chrome for Testing their folder kept now in internal/chrome; the sheet
 // helper, now internal/sheettest; the shards, now internal/shard.
 var oldHelperFolders = []string{ //nolint:gochecknoglobals // the guarded list
 	"ui/internal/chrome",
