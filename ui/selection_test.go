@@ -400,7 +400,7 @@ func TestADragPastAScrollersEdgeScrollsIt(t *testing.T) {
 
 func TestADragPastASnapContainersEdgeSnapsItOnceItEnds(t *testing.T) {
 	var lines []ui.Arg
-	for range 30 {
+	for range 100 {
 		lines = append(lines, html.P(
 			embercss.Style("margin: 0; height: 40px; scroll-snap-align: start"),
 			ui.Text("a line of text"),

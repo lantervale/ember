@@ -27,6 +27,11 @@ func (d *Document) followCaret(size geom.Vec2) {
 	if now == d.caretSeen {
 		return
 	}
+	if d.dragsTextOf(n) {
+		// the drag scrolls the field, at its own pace
+		d.caretSeen = now
+		return
+	}
 	d.Layout(size)
 	d.layText()
 	b := d.tree.Of[n]
@@ -55,6 +60,11 @@ func (d *Document) followCaret(size geom.Vec2) {
 		d.setScroll(b, off)
 		d.replay.repaint = true
 	}
+}
+
+// dragsTextOf reports whether a drag that began in field n selects its text.
+func (d *Document) dragsTextOf(n *Node) bool {
+	return d.textDragged.moved && len(d.pressed) > 0 && d.pressed[0] == n
 }
 
 // caretBox is the caret's bar in b's border box, before scrolling: a point

@@ -338,6 +338,7 @@ const clickSlop = 4
 // the word there instead and the third the line, as Chrome does.
 func (d *Document) pressText(n *Node, t *control.Text, at geom.Vec2, extend bool) {
 	d.keepComposed(n, t)
+	d.startDragScroll(at)
 	i, ok := d.positionAt(n, t, at)
 	if !ok {
 		return
@@ -359,10 +360,17 @@ func (d *Document) pressText(n *Node, t *control.Text, at geom.Vec2, extend bool
 
 // dragText takes a text field's selection to at while the press that
 // began it is held: by positions, or by words or lines after a double or
-// triple click, what that click selected staying selected. A drag past
-// the field's edge reaches the lines beyond, which followCaret then
-// scrolls in.
+// triple click, what that click selected staying selected. Near or past
+// an edge of the field, it scrolls it.
 func (d *Document) dragText(n *Node, t *control.Text, at geom.Vec2) {
+	if b := d.tree.Of[n]; b != nil {
+		boxes := scrollableRound(b)
+		if !t.Multiline() {
+			boxes = slices.Insert(boxes, 0, scrollableLine(b))
+		}
+		d.scrollDrag(boxes, at)
+	}
+
 	i, ok := d.positionAt(n, t, at)
 	if !ok {
 		return
