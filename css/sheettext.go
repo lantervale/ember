@@ -288,10 +288,26 @@ type nest struct {
 // of declarations or a rule, in order.
 type nestText struct {
 	head  string
-	parts []string
+	parts []textPart
 	// group is set for a group rule, whose empty block CSSOM writes on
 	// two lines, where a style rule's is one.
 	group bool
+}
+
+// textPart is one part of a nestText: a run of declarations, written when
+// the text is asked for, since most rules' never is, or a rule's text.
+type textPart struct {
+	decls []Declaration
+	text  string
+}
+
+// written is the part as CSSOM writes it.
+func (part textPart) written() string {
+	if part.decls != nil {
+		return declsText(part.decls)
+	}
+
+	return part.text
 }
 
 // String is the text as CSSOM writes a rule holding rules: each part on
@@ -307,7 +323,7 @@ func (n *nestText) String() string {
 	var b strings.Builder
 	b.WriteString(n.head + " {\n")
 	for _, part := range n.parts {
-		b.WriteString("  " + part + "\n")
+		b.WriteString("  " + part.written() + "\n")
 	}
 	b.WriteString("}")
 	return b.String()
@@ -319,7 +335,12 @@ func (n *nestText) line() string {
 	if len(n.parts) == 0 {
 		return n.head + " { }"
 	}
-	return n.head + " { " + strings.Join(n.parts, " ") + " }"
+	written := make([]string, len(n.parts))
+	for i, part := range n.parts {
+		written[i] = part.written()
+	}
+
+	return n.head + " { " + strings.Join(written, " ") + " }"
 }
 
 // declsText is decls as CSSOM writes a run of them.

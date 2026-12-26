@@ -21,7 +21,6 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/camera"
 	ecolor "github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
@@ -31,6 +30,8 @@ import (
 	"github.com/lantervale/ember/scene"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/lantervale/ember/world"
 )
 
@@ -134,6 +135,18 @@ func main() {
 // label is a Document holding text at the window's top-left, over the
 // scene.
 func label(text string) *ui.Document {
+	seeThrough := style.Rule(
+		selector.Tag("body"),
+		style.BackgroundColor(style.Transparent),
+	)
+
+	tag := style.Rule(
+		selector.Class("tag"),
+		style.Position(style.PositionAbsolute),
+		style.Left(style.Px(16)),
+		style.Top(style.Px(16)),
+	)
+
 	doc := ui.NewDocument(
 		ui.Defaults(
 			html.Defaults(),
@@ -141,7 +154,7 @@ func label(text string) *ui.Document {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.CSS(`body { background-color: transparent; } .tag { position: absolute; left: 16px; top: 16px; }`),
+		ui.Styles(style.Sheet("page", seeThrough, tag)),
 	)
 	doc.Body().Append(kit.Label(text, ui.Class("tag")))
 	return doc

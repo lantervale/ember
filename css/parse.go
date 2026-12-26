@@ -209,7 +209,17 @@ func (p *parser) part(text string) {
 		return
 	}
 	top := p.texts[len(p.texts)-1]
-	top.parts = append(top.parts, text)
+	top.parts = append(top.parts, textPart{text: text})
+}
+
+// partOfDeclarations gives the rule holding rules being read the run decls
+// as a part, written only when its text is asked for.
+func (p *parser) partOfDeclarations(decls []Declaration) {
+	if len(p.texts) == 0 || len(decls) == 0 {
+		return
+	}
+	top := p.texts[len(p.texts)-1]
+	top.parts = append(top.parts, textPart{decls: decls})
 }
 
 // atHead is the head of the at-rule t that is about to be read, as
@@ -314,14 +324,25 @@ func (p *parser) styleRule(in scope) {
 	p.holding--
 	p.depth--
 	p.texts = p.texts[:len(p.texts)-1]
-	if nested {
-		p.part(text.String())
-	} else {
-		p.part(text.line())
-	}
+	p.partOfRule(text, nested)
 	if outer && nested {
 		p.written(start, from, in, text.String())
 	}
+}
+
+// partOfRule gives the rule holding the style rule text is of its text as a
+// part, in one line when it holds no rule; nothing is written for a rule held
+// by none, the usual one.
+func (p *parser) partOfRule(text *nestText, nested bool) {
+	if len(p.texts) == 0 {
+		return
+	}
+	if nested {
+		p.part(text.String())
+		return
+	}
+
+	p.part(text.line())
 }
 
 // written keeps the text of the tokens from start on as the nest of the
@@ -408,9 +429,7 @@ func (p *parser) nestedRules(in scope, lead *rules.RuleParts) bool {
 		case lead != nil:
 			lead.Declarations = p.taken(lead.Selectors, decls)
 			p.add(*lead, in)
-			if len(lead.Declarations) > 0 {
-				p.part(declsText(lead.Declarations))
-			}
+			p.partOfDeclarations(lead.Declarations)
 			lead = nil
 		case len(decls) > 0:
 			r := rules.RuleParts{
@@ -419,9 +438,7 @@ func (p *parser) nestedRules(in scope, lead *rules.RuleParts) bool {
 				Pos:          decls[0].Pos(),
 			}
 			p.add(r, in)
-			if len(r.Declarations) > 0 {
-				p.part(declsText(r.Declarations))
-			}
+			p.partOfDeclarations(r.Declarations)
 		}
 		decls = nil
 	}

@@ -605,6 +605,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 		} else {
 			d.touchSelection(c, in)
 			d.pointer(c, in)
+			d.turnBehind(c, in)
 		}
 		d.tellDropped(in)
 		if entered := d.framed != nil && d.framed.entered; entered {
@@ -984,23 +985,37 @@ func (d *Document) leftHeld(at geom.Vec2) {
 func (d *Document) hitAt(at geom.Vec2) (*box.Box, *Node) {
 	hit := d.replay.hit
 	if !d.replay.quiet {
-		hit = nil
-		if d.tree != nil {
-			hit = paint.HitTest(d.inked(), at,
-				paint.Controls(d.machine), paint.Viewport(d.viewport), paint.Scale(d.fonts.Scale()))
-		}
+		hit = d.boxAt(at)
 		d.replay.hit = hit
 	}
-	var n *Node
-	if hit != nil {
-		n = hit.Node
-		for b := hit; n == nil && b != nil; b = b.Parent {
-			n = b.Node
-		}
-		// a ::before or ::after box is its element's to the pointer
-		n = dom.Origin(n)
+
+	return hit, hitNode(hit)
+}
+
+// boxAt is the innermost box at at, in the Document's points, nil for none.
+func (d *Document) boxAt(at geom.Vec2) *box.Box {
+	if d.tree == nil {
+		return nil
 	}
-	return hit, n
+
+	return paint.HitTest(
+		d.inked(),
+		at,
+		paint.Controls(d.machine),
+		paint.Viewport(d.viewport),
+		paint.Scale(d.fonts.Scale()),
+	)
+}
+
+// hitNode is the element hit is of, a ::before or ::after box its element's to the pointer.
+func hitNode(hit *box.Box) *Node {
+	for b := hit; b != nil; b = b.Parent {
+		if b.Node != nil {
+			return dom.Origin(b.Node)
+		}
+	}
+
+	return nil
 }
 
 // pickAt is the option of an open select under at, the replay's own while
@@ -2004,31 +2019,15 @@ func (d *Document) scrollPointer(c *twod.Canvas, in *input.State, hit *box.Box) 
 	if in.Pressed(input.MouseLeft) && (d.pressResizer(hit, at) || d.pressBars(held, at)) {
 		return true
 	}
-	w, precise := in.Wheel(), in.WheelPrecise()
-	if inputfeed.Of(in).RawDown(int(input.KeyShift)) && w.X == 0 {
-		w = geom.V2(w.Y, 0)
-	}
-	if w = d.wheeled(w); w == (geom.Vec2{}) {
+	w := d.turned(in)
+	if w == (geom.Vec2{}) {
 		return false
 	}
 	if child := frameOf(firstOf(d.hovered)); child != nil && child.framed != nil && child.wheels(w) {
 		return false
 	}
-	for _, b := range held {
-		bars := paint.BarsOf(b, origin(b))
-		if !canScroll(bars, w) {
-			if overscrollContained(b, w) {
-				break
-			}
-			continue
-		}
-		step := d.lineStep(b) * 3
-		if precise {
-			step = pointsPerPreciseLine
-		}
-		d.wheelTurned(b, w.Scale(step), precise)
-		break
-	}
+	d.turn(held, w, in.WheelPrecise())
+
 	return false
 }
 

@@ -284,6 +284,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0309 | [A script's value past its property's range is kept where Chrome keeps it](0309-a-scripts-value-past-its-propertys-range-is-kept-where-chrome-keeps-it.md) | api |
 | 0310 | [An element is drawn as the gauge it is where its appearance is auto](0310-an-element-is-drawn-as-the-gauge-it-is-where-its-appearance-is-auto.md) | api |
 | 0311 | [Text being composed is the input's until it ends](0311-text-being-composed-is-the-inputs-until-it-ends.md) | api |
+| 0312 | [A pointer out of the window is over nothing](0312-a-pointer-out-of-the-window-is-over-nothing.md) | api |
 
 ## Writing one
 

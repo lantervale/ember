@@ -45,7 +45,6 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/kit"
@@ -74,7 +73,7 @@ func TestTheArrowsMoveAndTheHUDCounts(t *testing.T) {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.CSS(page),
+		ui.Styles(page()),
 	)
 	play := &Play{game: game, in: win.Input(), moves: kit.Label("0", ui.ID("moves"))}
 	hud.Body().Append(kit.Panel(play.moves))

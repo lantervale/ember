@@ -38,7 +38,7 @@ What the player types is text, not keys. `Text()` is the characters typed this f
 
 So the example reads the name from `Text()`, and reads Enter and Backspace, which type nothing, as keys.
 
-Some text is composed before it is finished: kana that become kanji, or an accent waiting for its letter. `Composition()` is that text while it changes, with `From` and `To` round the part being converted. It is not typed yet: show it at the caret, and leave it out of the name. The finished text comes through `Text()` as the composition goes. No platform fills it yet.
+Some text is composed before it is finished: kana that become kanji, or an accent waiting for its letter. `Composition()` is that text while it changes, with `From` and `To` round the part being converted. It is not typed yet: show it at the caret, and leave it out of the name. The finished text comes through `Text()` as the composition goes. macOS fills it, and keeps from the program the keys that choose a word meanwhile; Windows, Linux and the browser do not yet.
 
 The clipboard is on the window: `win.Clipboard()` reads its text and `win.SetClipboard(text)` writes it.
 
