@@ -76,7 +76,7 @@ func TestElementsGivenTheSameValueShareTheirVariables(t *testing.T) {
 		style.Rule(selector.ID("large"), style.FontSize(style.Px(30))),
 	)
 
-	assert.Equal(t, styleOf(a).Customs.Identity(), styleOf(b).Customs.Identity())
+	assert.Same(t, styleOf(a).Customs.Identity(), styleOf(b).Customs.Identity())
 	assert.InDelta(t, 10, styleOf(small).Size.Width.Px, 0.01)
 	assert.InDelta(t, 30, styleOf(large).Size.Width.Px, 0.01)
 }

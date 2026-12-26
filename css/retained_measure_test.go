@@ -31,7 +31,7 @@ type retainedMeasure struct {
 	// the initial style's: a slot a shared group could stand for.
 	initialGroup map[string]int
 	// varsMaps counts the entries of each distinct Customs.
-	varsMaps map[uintptr]int
+	varsMaps map[*computed.Identity]int
 }
 
 // Sizes of a style's parts, in bytes.
@@ -63,7 +63,7 @@ func measureRetained(tb testing.TB, root *dom.Node, sheets []*Sheet) retainedMea
 	tr.Compute(root, sheets)
 
 	m := retainedMeasure{holders: map[*computed.Computed]int{}, initialGroup: map[string]int{},
-		varsMaps: map[uintptr]int{}}
+		varsMaps: map[*computed.Identity]int{}}
 	first := cascade.Resolve(cascade.Element{})
 	root.Walk(func(n *dom.Node) bool {
 		if n.IsText() {
@@ -98,7 +98,7 @@ func (m *retainedMeasure) hold(s *computed.Computed, first *computed.Computed) {
 	if m.holders[s] > 1 {
 		return
 	}
-	if s.Customs.Identity() != 0 {
+	if s.Customs.Identity() != nil {
 		m.varsMaps[s.Customs.Identity()] = s.Customs.Len()
 	}
 	if !s.Owned() {
