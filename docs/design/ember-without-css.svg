@@ -43,7 +43,7 @@
 <defs><marker id="pkg-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker></defs>
 <rect class="bg" width="760" height="2326"/>
 <text class="ink" x="24" y="28" font-size="15" font-weight="600">After the move, html and css sit beside the engine and nothing below imports them</text>
-<text class="small quiet" x="24" y="46">Below, each box is marked by its pull requests, on main 6ee30636, 26 December, 01:38</text>
+<text class="small quiet" x="24" y="46">Below, each box is marked by its pull requests, on main 16510991, 26 December, 02:18</text>
 <text class="name quiet" x="24" y="64">The plan, phase by phase</text>
 <rect class="done" x="24.0" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="57.0" y="90" text-anchor="middle">0</text>
@@ -106,8 +106,8 @@
 <text class="small quiet" x="546" y="214" text-anchor="start">ui links no CSS parser:</text>
 <text class="small quiet" x="546" y="230" text-anchor="start">example 95-selectors, made</text>
 <text class="small quiet" x="546" y="246" text-anchor="start">in Go, is the proof. The kit</text>
-<text class="small quiet" x="546" y="262" text-anchor="start">still reaches the language</text>
-<text class="small quiet" x="546" y="278" text-anchor="start">for 126 rules written as text.</text>
+<text class="small quiet" x="546" y="262" text-anchor="start">rules are Go (ember#1327); it</text>
+<text class="small quiet" x="546" y="278" text-anchor="start">still gives a few styles as text.</text>
 <text class="small quiet" x="546" y="318" text-anchor="start">WPT through light on the cut</text>
 <text class="small quiet" x="546" y="334" text-anchor="start">(42aefab5): css/ +552, 4 lost;</text>
 <text class="small quiet" x="546" y="350" text-anchor="start">the rest +3, 0 lost; none from</text>
@@ -324,8 +324,8 @@
 <text class="small quiet" x="40" y="2118">After the cut</text>
 <rect class="done" x="48" y="2128" width="14" height="14" rx="7"/>
 <text class="small ink" x="82" y="2139">The built-in look of ui is removed (ember#1286): a Document given no set has no look</text>
-<rect class="going" x="48" y="2154" width="14" height="14" rx="7"/>
-<text class="small ink" x="82" y="2165">The kit’s 126 text rules in Go: the typed variable and sum are on main (0304)</text>
+<rect class="done" x="48" y="2154" width="14" height="14" rx="7"/>
+<text class="small ink" x="82" y="2165">The kit’s 126 text rules are Go rules (0304, ember#1327)</text>
 <rect class="done" x="48" y="2180" width="14" height="14" rx="7"/>
 <text class="small ink" x="82" y="2191">The language’s files moved from ui/css to css (ember#1329, 26 December)</text>
 <rect class="todo" x="48" y="2206" width="14" height="14" rx="7"/>
