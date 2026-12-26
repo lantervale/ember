@@ -883,6 +883,16 @@ A pseudo-element ends its selector, after any compound: `.card:hover::before`, `
 #contents ul li::marker { content: "+ "; }
 ```
 
+In Go, the parts of `content` are a list, each counter a name and a number, and `quotes` its marks two by two:
+
+```go
+style.Rule(selector.Tag("h4"), style.CounterIncrement(style.Count("chapter", 1)))
+style.Rule(selector.Tag("h4").Before(), style.Content(style.ContentOf(
+	style.CounterText("chapter", style.ListUpperRoman),
+	style.Text(". "),
+)))
+```
+
 ```
 go run ./examples/92-ui-kit -element generated
 ```
@@ -892,7 +902,7 @@ go run ./examples/92-ui-kit -element generated
 | `"text"` | a string; several values side by side are joined |
 | `attr(name)` | the element's attribute, empty without it; it follows the attribute |
 | `url(picture.png)` | the picture at its own size, an inline box |
-| `counter(name)`, `counter(name, style)` | the counter's value, in a list style (`decimal` by default) |
+| `counter(name)`, `counter(name, style)` | the counter's value, in a list style (`decimal` by default, nothing in `none`) |
 | `counters(name, "separator")`, `counters(name, "separator", style)` | every counter of that name from the outermost in, joined |
 | `open-quote`, `close-quote`, `no-open-quote`, `no-close-quote` | a quotation mark of `quotes` at the depth, and one level deeper or back |
 | `<values> / "alternative text"` | the values; the alternative text is read and not used |
