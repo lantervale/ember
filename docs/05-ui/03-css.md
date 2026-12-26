@@ -230,7 +230,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `background-color` `-image` `-repeat` (repeat, no-repeat, repeat-x, repeat-y, space, round, or one of repeat, no-repeat, space and round for each axis) `-attachment` (scroll, fixed, local) `-origin` `-clip` (border-box, padding-box, content-box, text) `-size` (lengths, percentages, auto, cover, contain) `-position`
 - `border` and its parts (solid, dashed, dotted, double, inset, outset, groove, ridge; sides of other colours meet on a smoothed diagonal, decision [0132](../99-decisions/0132-border-sides-are-mitered-pieces-smoothed-by-their-own-geometry.md); round corners in every style, width and colour, dashes and dots laid round them, decision [0149](../99-decisions/0149-rounded-sides-are-bands-of-the-ring-cut-to-their-side-as-chrome-paints-them.md))
 - `border-radius`
-- `border-image` (nine-patches)
+- `border-image` (nine-patches; a gradient as the source is drawn at the border image area's size, then cut as a picture)
 - `border-image-repeat` and `border-image-width`
 - `box-shadow`
 - `outline` (every border style, round corners too, and `auto`, Chrome's focus ring: a stroke two thirds of its width over a white one a third wide)

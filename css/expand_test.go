@@ -68,6 +68,9 @@ func TestExpand(t *testing.T) {
 		{"border-image", "url(p.png) 8 fill / 8px round",
 			map[string]string{"border-image-source": "url(p.png)", "border-image-slice": "8 fill", "border-image-width": "8px",
 				"border-image-repeat": "round", "border-image-outset": "0"}},
+		{"border-image", "linear-gradient(#e63946, #1d3557) 10 round",
+			map[string]string{"border-image-source": "linear-gradient(#e63946, #1d3557)", "border-image-slice": "10",
+				"border-image-repeat": "round"}},
 		{"transition", "opacity 0.2s, color 100ms ease-in 1s", map[string]string{
 			"transition-property": "opacity , color", "transition-duration": "0.2s , 100ms",
 			"transition-timing-function": "ease , ease-in", "transition-delay": "0s , 1s"}},

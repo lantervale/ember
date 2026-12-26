@@ -416,7 +416,7 @@ func expandBorderImage(name string, long []string, v []Component, out map[string
 	for i < len(v) {
 		c := v[i]
 		switch {
-		case isWord(c, kwNone) || urlTerm(c) == nil:
+		case isWord(c, kwNone) || imageTerm(c) == nil:
 			if out[source] != nil {
 				return fmt.Errorf("%s has two sources", name)
 			}

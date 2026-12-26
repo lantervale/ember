@@ -134,6 +134,7 @@ func TestPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/marker-properties", 420, 360, 0.0025},
 		{"./internal/pages/opentype", 440, 360, 0.0095},
 		{"./internal/pages/background-text", 640, 300, 0.0031},
+		{"./internal/pages/border-image-gradient", 420, 176, 0.003},
 		{"./internal/pages/text-sizes", 420, 240, 0.008},
 		{"./internal/pages/text-baselines", 300, 440, 0.012},
 		{"./internal/pages/font-variations", 520, 320, 0.0065},

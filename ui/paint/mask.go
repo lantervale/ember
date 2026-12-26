@@ -271,10 +271,21 @@ func (p *painter) maskLayer(on Pictures, e entry, st *computed.Computed, l *comp
 // left out.
 func (p *painter) maskBoxImage(e entry, st *computed.Computed) {
 	mb := &st.MaskBoxImage
-	if mb.Image.Source == "" {
+	if mb.Image.Source == "" && mb.Image.Gradient == nil {
 		return
 	}
-	tex, k := p.borderImage(mb.Image, st)
+	pieces := p.pieces(e.b, e.at)
+	if len(pieces) == 0 {
+		return
+	}
+	out := outsets(mb.Outset, st.Border)
+	grownOf := func(pc piece) geom.Rect {
+		return p.snap(geom.Rect{X: pc.rect.X - out.Left, Y: pc.rect.Y - out.Top, W: pc.rect.W + out.Left + out.Right,
+			H: pc.rect.H + out.Top + out.Bottom})
+	}
+	// a gradient is drawn at the first piece's size: the pieces of a box
+	// cut over lines share one picture, as they share one of pixels
+	tex, k := p.borderImage(mb.Image, st, grownOf(pieces[0]))
 	if tex == nil {
 		return
 	}
@@ -284,10 +295,8 @@ func (p *painter) maskBoxImage(e entry, st *computed.Computed) {
 		return
 	}
 	auto := slicePoints(slice, k)
-	for _, pc := range p.pieces(e.b, e.at) {
-		out := outsets(mb.Outset, st.Border)
-		r := p.snap(geom.Rect{X: pc.rect.X - out.Left, Y: pc.rect.Y - out.Top, W: pc.rect.W + out.Left + out.Right,
-			H: pc.rect.H + out.Top + out.Bottom})
+	for _, pc := range pieces {
+		r := grownOf(pc)
 		widths := imageWidths(r, mb.Width, st.Border, auto)
 		if p.shapes(mb.Image.Source) == nil {
 			p.drew(mb.Image.Source, tex, st, borderShown(r, tex.Size(), slice, widths))

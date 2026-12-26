@@ -449,13 +449,13 @@ func (p *painter) decorate(e entry, alpha float32) {
 				p.insetShadow(inside(r, pc.edges), radius.inside(pc.edges), sh, alpha)
 			}
 		}
-		if tex, k := p.borderImage(st.BorderImage, st); tex != nil {
-			out := outsets(st.BorderImageOutset, st.Border)
-			grown := p.snap(geom.Rect{X: r.X - out.Left, Y: r.Y - out.Top, W: r.W + out.Left + out.Right,
-				H: r.H + out.Top + out.Bottom})
+		out := outsets(st.BorderImageOutset, st.Border)
+		grown := p.snap(geom.Rect{X: r.X - out.Left, Y: r.Y - out.Top, W: r.W + out.Left + out.Right,
+			H: r.H + out.Top + out.Bottom})
+		if tex, k := p.borderImage(st.BorderImage, st, grown); tex != nil {
 			slice := slicePixels(st.BorderImage.Slice, tex, k)
 			widths := imageWidths(grown, st.BorderImageWidth, st.Border, slicePoints(slice, k))
-			if p.shapes(st.BorderImage.Source) == nil {
+			if st.BorderImage.Source != "" && p.shapes(st.BorderImage.Source) == nil {
 				p.drew(st.BorderImage.Source, tex, st, borderShown(grown, tex.Size(), slice, widths))
 			}
 			p.picture(grown, tex, slice, widths, st.BorderImageRepeat, st.BorderImage.Fill, alpha)
@@ -530,11 +530,17 @@ func (p *painter) find(img computed.Image, st *computed.Computed) *twod.Texture 
 	return pixelated(tex)
 }
 
-// borderImage is img's picture, a border image of st, and how many of
-// its pixels make one of the picture's own: a picture of shapes is drawn
-// at the screen's density, as Chrome rasterises it, its slices scaled to
-// match.
-func (p *painter) borderImage(img computed.Image, st *computed.Computed) (*twod.Texture, float32) {
+// borderImage is img's picture, a border image of st over area, and how
+// many of its pixels make one of the picture's own: a picture of shapes
+// is drawn at the screen's density, as Chrome rasterises it, its slices
+// scaled to match, and a gradient, which has no size of its own, at the
+// area's size (gradientPicture).
+func (p *painter) borderImage(img computed.Image, st *computed.Computed, area geom.Rect) (*twod.Texture, float32) {
+	if img.Source == "" && img.Gradient != nil {
+		scale := max(p.scale, 1)
+
+		return gradientPicture(img.Gradient, geom.V2(area.W, area.H), scale), scale
+	}
 	v := p.shapes(img.Source)
 	if v == nil {
 		return p.find(img, st), 1
