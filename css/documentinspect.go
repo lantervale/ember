@@ -79,7 +79,7 @@ func ComputedPseudoValue(d *ui.Document, n *ui.Node, pseudo, name string) (strin
 // matrix its functions make on the border box; false where its computed value
 // stands.
 func resolvedValue(inside documents.Document, n *ui.Node, name string) (string, bool) {
-	if name != "transform" {
+	if name != cssTransform {
 		return inside.Resolved(n, name)
 	}
 	shown, size, hasBox := inside.Transformed(n)

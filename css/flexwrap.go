@@ -8,6 +8,9 @@ import (
 
 const (
 	kwNowrap      = "nowrap"
+	kwPre         = "pre"
+	kwPreWrap     = "pre-wrap"
+	kwPreLine     = "pre-line"
 	kwWrapReverse = "wrap-reverse"
 	kwBalance     = "balance"
 )

@@ -184,7 +184,7 @@ func TestWhatTheDoorsGuardRefuses(t *testing.T) {
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			f := sourceImporting(t, c.path, "", door)
+			f := sourceImporting(t, c.path, door)
 
 			if refused := opensTheDoor(f); refused != c.refused {
 				t.Errorf("%s importing the door: refused is %t", c.path, refused)
@@ -250,7 +250,7 @@ func TestWhatTheEngineGuardRefuses(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			f := sourceImporting(t, c.path, "", c.imported)
+			f := sourceImporting(t, c.path, c.imported)
 
 			refused := len(importsAboveTheEngine(f)) > 0
 
@@ -277,7 +277,7 @@ func TestWhatTheLanguageGuardRefuses(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			f := sourceImporting(t, c.path, "", c.imported)
+			f := sourceImporting(t, c.path, c.imported)
 
 			got := importsTheLanguageMayNot(f)
 
@@ -303,7 +303,7 @@ func TestWhatTheSharedNamesGuardRefuses(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			f := sourceImporting(t, c.path, "", c.imported)
+			f := sourceImporting(t, c.path, c.imported)
 
 			got := importsTheSharedNamesMayNot(f)
 
@@ -327,7 +327,7 @@ func TestWhatTheKitGuardRefuses(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			f := sourceImporting(t, c.path, "", c.imported)
+			f := sourceImporting(t, c.path, c.imported)
 
 			got := importsTheKitMayNot(f)
 
@@ -478,9 +478,9 @@ func sourceOf(name string, f *ast.File) sourceFile {
 }
 
 // sourceImporting is a made-up file at name that imports one package of ember.
-func sourceImporting(t *testing.T, name, mark, imported string) sourceFile {
+func sourceImporting(t *testing.T, name, imported string) sourceFile {
 	t.Helper()
-	text := mark + "package a\n\nimport _ " + strconv.Quote(emberModule+imported) + "\n"
+	text := "package a\n\nimport _ " + strconv.Quote(emberModule+imported) + "\n"
 	f, err := parser.ParseFile(token.NewFileSet(), name, text, parser.ImportsOnly|parser.ParseComments)
 	if err != nil {
 		t.Fatal(err)
