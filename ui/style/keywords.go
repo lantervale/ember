@@ -158,7 +158,7 @@ func TextAlign[V TextAlignValue](value V) Declaration {
 	return declare[TextAlignment]("text-align", value)
 }
 
-// Alignment is what AlignItems, JustifyContent, AlignSelf and JustifySelf take:
+// Alignment is what AlignItems, JustifyContent, AlignContent, AlignSelf and JustifySelf take:
 // where items stand in the room there is. A sheet drops one its property does not take, with a warning.
 type Alignment = computed.Align
 
@@ -179,7 +179,8 @@ const (
 	// not take it.
 	AlignBaseline = computed.AlignBaseline
 	// AlignSpaceBetween, AlignSpaceAround and AlignSpaceEvenly are
-	// JustifyContent's alone: the room left is shared between the items.
+	// JustifyContent's and AlignContent's alone: the room left is shared between
+	// the items, or the lines.
 	AlignSpaceBetween = computed.AlignSpaceBetween
 	AlignSpaceAround  = computed.AlignSpaceAround
 	AlignSpaceEvenly  = computed.AlignSpaceEvenly
@@ -213,6 +214,13 @@ func JustifySelf[V AlignmentValue](value V) Declaration {
 	return declare[Alignment]("justify-self", value)
 }
 
+// AlignContent is where the lines of a flex container that wraps, or the rows of a
+// grid, stand across it, and how they share the room left. It does not take
+// AlignAuto.
+func AlignContent[V AlignmentValue](value V) Declaration {
+	return declare[Alignment]("align-content", value)
+}
+
 // FlexDirectionKind is what FlexDirection takes: the way the items of a flex
 // container follow one another.
 type FlexDirectionKind = computed.FlexDirection
@@ -234,6 +242,36 @@ type FlexDirectionValue interface {
 // FlexDirection is the way the items of a flex container follow one another.
 func FlexDirection[V FlexDirectionValue](value V) Declaration {
 	return declare[FlexDirectionKind]("flex-direction", value)
+}
+
+// FlexWrapKind is what FlexWrap takes: whether the items of a flex container go
+// on more lines when one is too short.
+type FlexWrapKind = computed.FlexWrap
+
+// The ways a flex container wraps.
+const (
+	// FlexNoWrap keeps its items on one line.
+	FlexNoWrap = computed.NoWrap
+	// FlexWraps starts a new line after the first, as text does.
+	FlexWraps = computed.Wrap
+	// FlexWrapsReverse is FlexWraps with the lines in the other order.
+	FlexWrapsReverse = computed.WrapReverse
+	// FlexBalance wraps into lines as long as one another.
+	FlexBalance = computed.BalanceWrap
+	// FlexBalanceReverse is FlexBalance with the lines in the other order.
+	FlexBalanceReverse = computed.BalanceWrapReverse
+)
+
+// FlexWrapValue is what FlexWrap is given: a FlexWrapKind, a keyword of the
+// cascade, or a late value.
+type FlexWrapValue interface {
+	FlexWrapKind | Keyword | *Late[FlexWrapKind]
+}
+
+// FlexWrap is whether the items of a flex container go on more lines when one is
+// too short, and in which order.
+func FlexWrap[V FlexWrapValue](value V) Declaration {
+	return declare[FlexWrapKind]("flex-wrap", value)
 }
 
 // Fit is what ObjectFit takes: how a picture fills its box.
