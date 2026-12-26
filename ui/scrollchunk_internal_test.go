@@ -118,7 +118,7 @@ func openSelect(t *testing.T, doc *Document, win *platform.Window, w *world.Worl
 func TestAScrollOfAPageWithAnOpenListPaintsWhole(t *testing.T) {
 	checked(t)
 	doc, win, w := tallPage(t)
-	choice := Select(Option(Text("one")), Option(Text("two")), Option(Text("three")))
+	choice := Select(optionElement(Text("one")), optionElement(Text("two")), optionElement(Text("three")))
 	doc.Body().Append(Div(choice), P(Text("after")))
 	openSelect(t, doc, win, w, choice)
 	before := repaintsIn(w)

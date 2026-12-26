@@ -26,7 +26,8 @@ func field(e *dom.Node) bool {
 		return true
 	case dom.NoBehaviour:
 		return e.Tag() == dom.Input
-	case dom.Labels, dom.OpensModal, dom.Disclosure, dom.Discloser, dom.ShowsProgress, dom.ShowsPicture:
+	case dom.Labels, dom.OpensModal, dom.Offered, dom.Disclosure, dom.Discloser, dom.ShowsProgress,
+		dom.ShowsPicture:
 	}
 
 	return false
@@ -34,13 +35,13 @@ func field(e *dom.Node) bool {
 
 // control reports whether e can be disabled, what :enabled is about.
 func control(e *dom.Node) bool {
-	return field(e) || slices.Contains(grouping, e.Tag())
+	return field(e) || e.Behaviour() == dom.Offered || slices.Contains(grouping, e.Tag())
 }
 
-// grouping are the elements beside the fields that can be disabled.
+// grouping are the elements beside the fields and the options that can be disabled.
 //
 //nolint:gochecknoglobals // lookup table
-var grouping = []dom.Tag{dom.Option, dom.Optgroup, dom.Fieldset}
+var grouping = []dom.Tag{dom.Optgroup, dom.Fieldset}
 
 // required reports whether e is :required: a field a value is asked of, with
 // the required attribute.

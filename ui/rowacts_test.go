@@ -33,7 +33,7 @@ func (l *live) act(t *testing.T, suffix, kind string) {
 }
 
 func TestAutomationPressActivatesAGridRowAndSelectOnlySelects(t *testing.T) {
-	grid, _, _, rows := files()
+	grid, _, _, rows := files(tagGrid())
 	grid.SetAttr("data-name", "files")
 	l := liveDoc(t, grid)
 	l.act(t, "files/props-tsj", automation.ActSelect)

@@ -68,7 +68,7 @@ func TestTypingInATextFieldPressesNothing(t *testing.T) {
 
 func TestAGridTakesItsArrowsButNotCommandUp(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
-	grid, _, _, rows := files()
+	grid, _, _, rows := files(tagGrid())
 	l := liveDoc(t, grid)
 	k := &keyed{l: l}
 	l.clickAt(rows[1])

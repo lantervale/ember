@@ -214,7 +214,7 @@ func WalkOptions(n *Node, fn func(o, group *Node)) {
 		for _, c := range d.children {
 			switch {
 			case c.Behaviour() == Choice:
-			case c.tag == Option:
+			case c.Behaviour() == Offered:
 				fn(c, group)
 			case c.tag == Optgroup && group == nil:
 				group = c

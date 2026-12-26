@@ -26,6 +26,18 @@ func is(n *dom.Node, asked selector.Selector) bool {
 	return selectors.Of(asked).Matches(n)
 }
 
+func TestAnOptionCanBeDisabledAndIsNoField(t *testing.T) {
+	every := selector.Any()
+	option := given(dom.Div, dom.Offered)
+	disabled := given(dom.Div, dom.Offered)
+	disabled.SetState(dom.Disabled, true)
+
+	assert.True(t, is(option, every.Enabled()))
+	assert.True(t, is(disabled, every.Disabled()))
+	assert.False(t, is(disabled, every.Enabled()))
+	assert.False(t, is(option, every.Optional()))
+}
+
 func TestAnElementGivenAControlsBehaviourIsAField(t *testing.T) {
 	every := selector.Any()
 

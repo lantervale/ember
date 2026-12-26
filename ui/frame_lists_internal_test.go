@@ -31,7 +31,7 @@ func newFramedSelect(t *testing.T) *framedSelect {
 	f.child = usualDocument(
 		sheetText(`body { margin: 0; } select { position: absolute; left: 10px; top: 30px; width: 120px; }`),
 	)
-	f.sel = Select(Option(Text("one")), Option(Text("two")), Option(Text("three")), Option(Text("four")),
+	f.sel = Select(optionElement(Text("one")), optionElement(Text("two")), optionElement(Text("three")), optionElement(Text("four")),
 		OnChange(func() { f.changed++ }))
 	f.child.Body().Append(f.sel)
 	f.outer = usualDocument(sheetText(`body { margin: 0; }
