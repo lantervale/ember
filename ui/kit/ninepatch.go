@@ -14,13 +14,12 @@ import (
 // The patch is the element's own style, over the rules of a sheet: a class styles the
 // rest of it.
 func NinePatch(src string, left, top, right, bottom float32, args ...ui.Arg) *ui.Node {
-	slice := style.SliceAt(
-		float64(top),
-		float64(right),
-		float64(bottom),
-		float64(left),
+	cuts := style.SliceSides(
+		style.SlicePixels(float64(top)),
+		style.SlicePixels(float64(right)),
+		style.SlicePixels(float64(bottom)),
+		style.SlicePixels(float64(left)),
 	)
-	slice.Fill = true
 
 	patch := ui.Div(
 		ui.Class("kit-nine-patch"),
@@ -32,7 +31,7 @@ func NinePatch(src string, left, top, right, bottom float32, args ...ui.Arg) *ui
 			style.BorderBottomWidth(points(bottom)),
 			style.BorderLeftWidth(points(left)),
 			style.BorderImageSource(style.Picture(src)),
-			style.BorderImageSlice(slice),
+			style.BorderImageSlice(style.SliceFill(cuts)),
 		),
 	)
 	for _, arg := range args {

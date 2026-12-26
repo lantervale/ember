@@ -1,6 +1,7 @@
 package cascade
 
 import (
+	"math"
 	"slices"
 
 	"github.com/lantervale/ember/internal/computed"
@@ -196,6 +197,8 @@ func refusesValue(property string, specified any) bool {
 		return flexFactors[property] && !countsFromZero(value)
 	case computed.TextTransform:
 		return value.Case == computed.MathAuto && (value.FullWidth || value.FullSizeKana)
+	case computed.UserSelect:
+		return value > computed.SelectAll
 	case []values.Track:
 		return len(value) == 0 || slices.ContainsFunc(value, refusedTrack)
 	case values.Template:
@@ -276,11 +279,21 @@ func refusedLine(line values.GridLine) bool {
 	return line.N.Num == 0 || line.Span && line.N.Num < 0
 }
 
-// cutsOutside reports whether a slice cuts a picture past one of its edges.
+// cutsOutside reports whether a slice cuts a picture past one of its edges, or at no
+// place at all: NaN or an infinity.
 func cutsOutside(slice values.ImageSlice) bool {
-	sides := slice.Sides
+	sides := []computed.ImageSlice{
+		slice.Sides.Top,
+		slice.Sides.Right,
+		slice.Sides.Bottom,
+		slice.Sides.Left,
+	}
 
-	return sides.Top.V < 0 || sides.Right.V < 0 || sides.Bottom.V < 0 || sides.Left.V < 0
+	return slices.ContainsFunc(sides, func(cut computed.ImageSlice) bool {
+		inside := cut.V >= 0 && cut.V <= math.MaxFloat32
+
+		return !inside
+	})
 }
 
 // refusesSize reports whether the property does not take one of the sizes specified

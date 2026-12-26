@@ -44,7 +44,7 @@ func refusedSizeText(property string, specified any) string {
 	case specifiedLength:
 		return sizeDeclared(value)
 	case values.Indent:
-		return sizeDeclared(value.Length)
+		return indentDeclared(value)
 	case values.FontSize:
 		return sizeDeclared(value.Length)
 	case values.Vertical:
