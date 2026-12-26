@@ -29,6 +29,9 @@ var refusedAligns = map[string][]computed.Align{
 	"align-content": {
 		computed.AlignAuto, computed.AlignLastBaseline, computed.AlignAnchorCenter,
 	},
+	"justify-items": {
+		computed.AlignAuto, computed.AlignSpaceBetween, computed.AlignSpaceAround, computed.AlignSpaceEvenly,
+	},
 	"justify-self": {
 		computed.AlignSpaceBetween, computed.AlignSpaceAround, computed.AlignSpaceEvenly,
 	},
@@ -101,7 +104,10 @@ var sizeUses = map[string]sizeUse{
 	"column-rule-width":   {lengthOnly: true},
 	"column-width":        {auto: true, lengthOnly: true},
 	"outline-width":       {lengthOnly: true},
-	"outline-offset":      {lengthOnly: true, negative: true},
+
+	"-webkit-text-stroke-width": {lengthOnly: true},
+
+	"outline-offset": {lengthOnly: true, negative: true},
 
 	"border-image-width": {},
 
@@ -238,6 +244,7 @@ func refusesValue(property string, specified any) bool {
 	default:
 		return refusedTransition(property, specified) || refusedTransform(specified) ||
 			refusesFont(property, specified) || refusesWriting(property, specified) || refusesGenerated(specified) ||
+			refusesPainting(property, specified) ||
 			refusesSize(property, specified)
 	}
 }
@@ -297,6 +304,33 @@ func refusesWriting(property string, specified any) bool {
 		return value > computed.BidiPlaintext
 	case computed.AppRegion:
 		return value == computed.AppRegionNone || value > computed.AppRegionNoDrag
+	default:
+		return false
+	}
+}
+
+// refusesPainting reports whether the property does not take specified, the shape of a
+// box or how it and its background are seen over what is under them.
+func refusesPainting(property string, specified any) bool {
+	switch value := specified.(type) {
+	case computed.Ratio:
+		return !fromZero(value.W) || !fromZero(value.H)
+	case computed.BlendMode:
+		return value > computed.BlendPlusLighter
+	case []computed.BlendMode:
+		return slices.ContainsFunc(value, func(mode computed.BlendMode) bool {
+			return mode > computed.BlendLuminosity
+		})
+	case []computed.BackgroundAttachment:
+		return slices.ContainsFunc(value, func(attachment computed.BackgroundAttachment) bool {
+			return attachment > computed.AttachLocal
+		})
+	case []computed.BackgroundBox:
+		return slices.ContainsFunc(value, func(box computed.BackgroundBox) bool {
+			ofText := box == computed.UnderText && property == computed.PropBackgroundClip
+
+			return box > computed.UnderContent && !ofText
+		})
 	default:
 		return false
 	}

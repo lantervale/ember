@@ -184,7 +184,8 @@ func TextAlign[V TextAlignValue](value V) Declaration {
 	return declare[TextAlignment]("text-align", value)
 }
 
-// Alignment is what AlignItems, JustifyContent, AlignContent, AlignSelf and JustifySelf take:
+// Alignment is what AlignItems, JustifyItems, JustifyContent, AlignContent, AlignSelf and
+// JustifySelf take:
 // where items stand in the room there is. A sheet drops one its property does not take, with a warning.
 type Alignment = computed.Align
 
@@ -222,6 +223,11 @@ type AlignmentValue interface {
 // lines.
 func AlignItems[V AlignmentValue](value V) Declaration {
 	return declare[Alignment]("align-items", value)
+}
+
+// JustifyItems is where the items of a grid container stand across their columns.
+func JustifyItems[V AlignmentValue](value V) Declaration {
+	return declare[Alignment]("justify-items", value)
 }
 
 // JustifyContent is where the items of a flex or grid container stand along its

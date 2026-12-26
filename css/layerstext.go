@@ -2,6 +2,7 @@
 package css
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
@@ -70,6 +71,24 @@ func tilingDeclared(r computed.BackgroundRepeat) string {
 	}
 
 	return across + " " + down
+}
+
+// layerWordsDeclared writes layers that are each one of words, "" where one is none of
+// them.
+func layerWordsDeclared[T comparable](words map[string]T) func(layers []T) string {
+	wordOf := keywordWriter(words)
+
+	return func(layers []T) string {
+		named := make([]string, len(layers))
+		for i, layer := range layers {
+			named[i] = wordOf(layer)
+		}
+		if slices.Contains(named, "") {
+			return ""
+		}
+
+		return strings.Join(named, ", ")
+	}
 }
 
 func tilingWord(t computed.Tiling) string {

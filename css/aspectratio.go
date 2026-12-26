@@ -48,7 +48,11 @@ func ratioOf(v []Component) computed.Ratio {
 
 // aspectRatioText is aspect-ratio as getComputedStyle writes it.
 func aspectRatioText(s *computed.Computed) string {
-	r := s.AspectRatio
+	return ratioDeclared(s.AspectRatio)
+}
+
+// ratioDeclared is a ratio as a declaration says it.
+func ratioDeclared(r computed.Ratio) string {
 	if r.W == 0 && r.H == 0 {
 		return kwAuto
 	}
