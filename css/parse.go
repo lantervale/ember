@@ -1099,6 +1099,7 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 			}
 			return Declaration{}, false
 		}
+		p.warnOfUnmoved(&d)
 	}
 	return d.declaration(p.origin, late, p.sources.next()), true
 }
