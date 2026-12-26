@@ -74,11 +74,8 @@ func (d *Document) tellCaret(c *twod.Canvas) {
 	if b == nil {
 		return
 	}
-	caret, ok := caretBox(b, t.Layout, t.Caret())
-	if !ok {
-		return
-	}
 
+	caret := d.lettersCaret(b, t.Layout, t.Caret())
 	corner := geom.V2(n.Box().X, n.Box().Y).Sub(b.Scroll)
 	top := d.inWindow(c, corner.Add(geom.V2(caret.X, caret.Y)))
 	bottom := d.inWindow(c, corner.Add(geom.V2(caret.X+caret.W, caret.Y+caret.H)))

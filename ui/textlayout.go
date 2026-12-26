@@ -517,7 +517,7 @@ func rowsOf(frags []box.Fragment, text []rune) ([]row, bool) {
 func newArea(text []rune, run *box.Box, st *computed.Computed, fonts box.Fonts, rowsShown int) *area {
 	a := &area{font: st.Font, spacing: spacingOf(st), space: fonts.Advance(st.Font, " "), rtl: st.Dir == computed.RTL}
 	m := fonts.Metrics(st.Font)
-	lh := m.Ascent + m.Descent + m.LineGap
+	lh, _ := layout.LineHeight(m, st, layout.PixelsPerPoint(fonts))
 	var rows []row
 	if run != nil {
 		rows, _ = rowsOf(run.Lines, text)

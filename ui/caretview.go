@@ -2,6 +2,7 @@ package ui
 
 import (
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
@@ -78,4 +79,29 @@ func caretBox(b *box.Box, l interface {
 		return geom.Rect{X: c.Pos.X + r.X + l.X(i), Y: c.Pos.Y + r.Y, W: 1, H: r.H}, true
 	}
 	return geom.Rect{}, false
+}
+
+// lettersCaret is caretBox as tall as the letters of its line, as it is drawn: in the
+// middle of a one-line field without text, which has no line.
+func (d *Document) lettersCaret(b *box.Box, l textedit.Layout, i int) geom.Rect {
+	caret, ok := caretBox(b, l, i)
+	if !ok {
+		caret = b.ContentRect()
+		caret.W = 1
+	}
+
+	for _, run := range b.Children {
+		if run.Kind != box.TextRun {
+			continue
+		}
+
+		line := caret
+		line.Y -= run.Pos.Y
+		letters := run.Letters(line, d.fonts.Metrics(b.Style.Font))
+		caret.Y, caret.H = letters.Y+run.Pos.Y, letters.H
+
+		break
+	}
+
+	return caret
 }
