@@ -84,9 +84,14 @@ func BackgroundSize[V LayerSizeValue](value V) Declaration {
 	return declareLayered[LayerSize]("background-size", value)
 }
 
+// LayerValue is what Layered takes: a value a background has for each of its pictures.
+type LayerValue interface {
+	BackgroundRepeatKind | LayerSize | BackgroundBox | BackgroundAttachmentKind | BlendKind
+}
+
 // Layered are the values of a layered property, one per layer, the first
 // layer on top, a copy the caller's own slice leaves alone.
-func Layered[T BackgroundRepeatKind | LayerSize](layers ...T) []T {
+func Layered[T LayerValue](layers ...T) []T {
 	return slices.Clone(layers)
 }
 
@@ -168,7 +173,7 @@ func ObjectPosition(x, y AxisPlace) Declaration {
 
 // declareLayered is a layered property's declaration: one value is its one
 // layer, and no layer at all is the one layer of the zero value.
-func declareLayered[T BackgroundRepeatKind | LayerSize, V any](name string, value V) Declaration {
+func declareLayered[T LayerValue, V any](name string, value V) Declaration {
 	switch v := any(value).(type) {
 	case T:
 		return declare[[]T](name, []T{v})
