@@ -205,7 +205,7 @@ func TestOnlyADocumentReadAsABrowsersHasABrowsersRules(t *testing.T) {
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			element := ui.Div()
+			element := html.Div()
 			doc := ui.NewDocument(append(test.options, threeSets())...)
 			doc.Body().Append(element)
 			doc.Layout(geom.V2(100, 100))

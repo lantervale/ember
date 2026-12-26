@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
@@ -27,7 +28,7 @@ func TestAListBoxsKeysScrollItAtOnceAsChromes(t *testing.T) {
 	for i := range 30 {
 		args = append(args, opt(fmt.Sprintf("Option %d", i)))
 	}
-	lb := ui.Select(args...)
+	lb := html.Select(args...)
 	doc := usual.Document(ui.BrowserSheets(), css.CSS(`body { margin: 10px; }`))
 	doc.Body().Append(lb)
 	srv, _ := uichrome.Serve(t, doc, nil, 0)
@@ -79,7 +80,7 @@ func TestADragNearAListBoxsEdgeScrollsItAsChromes(t *testing.T) {
 	for i := range 300 {
 		args = append(args, opt(fmt.Sprintf("Option %d", i)))
 	}
-	lb := ui.Select(args...)
+	lb := html.Select(args...)
 	doc := usual.Document(ui.BrowserSheets(), css.CSS(`body { margin: 10px; } #k { margin-top: 150px; }`))
 	doc.Body().Append(lb)
 	srv, _ := uichrome.Serve(t, doc, nil, 0)

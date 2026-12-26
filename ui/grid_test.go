@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -17,18 +18,18 @@ import (
 // walls.tsj, Props.tsj and floor.png.
 func files() (*ui.Node, *ui.Node, *ui.Node, []*ui.Node) {
 	var rows []*ui.Node
-	name := ui.Th(ui.Attr("aria-sort", "none"), ui.Text("Name"))
-	size := ui.Th(ui.Attr("aria-sort", "none"), ui.Text("Size"))
-	body := ui.Tbody()
+	name := html.Th(ui.Attr("aria-sort", "none"), ui.Text("Name"))
+	size := html.Th(ui.Attr("aria-sort", "none"), ui.Text("Size"))
+	body := html.Tbody()
 	for _, r := range [][2]string{{"crypt", ""}, {"walls.tsj", "24"}, {"Props.tsj", "9"}, {"floor.png", "120"}} {
-		row := ui.Tr(ui.Td(ui.Text(r[0])), ui.Td(ui.Text(r[1])))
+		row := html.Tr(html.Td(ui.Text(r[0])), html.Td(ui.Text(r[1])))
 		if r[0] == "crypt" {
 			row.SetAttr("aria-disabled", "true")
 		}
 		body.Append(row)
 		rows = append(rows, row)
 	}
-	grid := ui.Table(ui.Attr("role", "grid"), ui.Thead(ui.Tr(name, size)), body)
+	grid := html.Table(ui.Attr("role", "grid"), html.Thead(html.Tr(name, size)), body)
 	return grid, name, size, rows
 }
 
@@ -130,12 +131,12 @@ func TestASortEmitsSortedAndAGridMaySortItsOwnWay(t *testing.T) {
 }
 
 func TestASortIsStable(t *testing.T) {
-	body := ui.Tbody()
+	body := html.Tbody()
 	for _, n := range []string{"b1", "a1", "b2", "a2", "b3"} {
-		body.Append(ui.Tr(ui.Td(ui.Attr("data-sort", n[:1]), ui.Text(n))))
+		body.Append(html.Tr(html.Td(ui.Attr("data-sort", n[:1]), ui.Text(n))))
 	}
-	head := ui.Th(ui.Attr("aria-sort", "none"), ui.Text("Name"))
-	grid := ui.Table(ui.Attr("role", "grid"), ui.Thead(ui.Tr(head)), body)
+	head := html.Th(ui.Attr("aria-sort", "none"), ui.Text("Name"))
+	grid := html.Table(ui.Attr("role", "grid"), html.Thead(html.Tr(head)), body)
 	l := liveDoc(t, grid)
 	l.clickAt(head)
 	assert.Equal(t, []string{"a1", "a2", "b1", "b2", "b3"}, firstCells(grid), "equal keys keep their order")
@@ -181,15 +182,15 @@ func TestSortSortsAGridAsItsHeaderWould(t *testing.T) {
 // scroller.
 func longGrid() (*ui.Node, *ui.Node, *ui.Node, []*ui.Node) {
 	var rows []*ui.Node
-	head := ui.Th(css.Style("position: sticky; top: 0; height: 30px; background-color: #222"), ui.Text("Name"))
-	body := ui.Tbody()
+	head := html.Th(css.Style("position: sticky; top: 0; height: 30px; background-color: #222"), ui.Text("Name"))
+	body := html.Tbody()
 	for range 60 {
-		r := ui.Tr(ui.Td(css.Style("height: 20px"), ui.Text("row")))
+		r := html.Tr(html.Td(css.Style("height: 20px"), ui.Text("row")))
 		body.Append(r)
 		rows = append(rows, r)
 	}
-	grid := ui.Table(ui.Attr("role", "grid"), css.Style("border-spacing: 0; width: 200px"), ui.Thead(ui.Tr(head)), body)
-	sc := ui.Div(css.Style("height: 120px; overflow: auto"), grid)
+	grid := html.Table(ui.Attr("role", "grid"), css.Style("border-spacing: 0; width: 200px"), html.Thead(html.Tr(head)), body)
+	sc := html.Div(css.Style("height: 120px; overflow: auto"), grid)
 	return sc, grid, head, rows
 }
 
@@ -224,17 +225,17 @@ func TestTheSelectionScrollsIntoViewBelowAStickyHeader(t *testing.T) {
 }
 
 func TestAGridSortsByTheColumnPastASpanningHeaderAndLeavesItsFootOut(t *testing.T) {
-	size := ui.Th(ui.Attr("aria-sort", "none"), ui.Text("Size"))
-	body := ui.Tbody()
+	size := html.Th(ui.Attr("aria-sort", "none"), ui.Text("Size"))
+	body := html.Tbody()
 	var rows []*ui.Node
 	for _, r := range [][3]string{{"walls", "tsj", "24"}, {"floor", "png", "120"}, {"props", "tsj", "9"}} {
-		row := ui.Tr(ui.Td(ui.Text(r[0])), ui.Td(ui.Text(r[1])), ui.Td(ui.Text(r[2])))
+		row := html.Tr(html.Td(ui.Text(r[0])), html.Td(ui.Text(r[1])), html.Td(ui.Text(r[2])))
 		body.Append(row)
 		rows = append(rows, row)
 	}
-	total := ui.Tr(ui.Td(ui.Attr("colspan", "2"), ui.Text("total")), ui.Td(ui.Text("153")))
-	grid := ui.Table(ui.Attr("role", "grid"),
-		ui.Thead(ui.Tr(ui.Th(ui.Attr("colspan", "2"), ui.Text("File")), size)), body, ui.Tfoot(total))
+	total := html.Tr(html.Td(ui.Attr("colspan", "2"), ui.Text("total")), html.Td(ui.Text("153")))
+	grid := html.Table(ui.Attr("role", "grid"),
+		html.Thead(html.Tr(html.Th(ui.Attr("colspan", "2"), ui.Text("File")), size)), body, html.Tfoot(total))
 	l := liveDoc(t, grid)
 	l.clickAt(size)
 	require.Len(t, l.sorted, 1)

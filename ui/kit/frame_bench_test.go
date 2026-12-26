@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -98,5 +99,5 @@ func BenchmarkScrollingFrame(b *testing.B) {
 // BenchmarkEmptyFrame is the World's frame with an empty Document: what
 // the engine costs around ui.
 func BenchmarkEmptyFrame(b *testing.B) {
-	frame(ui.Div()).run(b, nil)
+	frame(html.Div()).run(b, nil)
 }

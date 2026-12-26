@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -31,8 +32,8 @@ func TestAnASCIIWordItsFirstFaceLacksStretchesTheLineWithItsFallback(t *testing.
 @font-face { font-family: Deva; src: url(deva.ttf); }
 @font-face { font-family: Mono; src: url(mono.ttf); }
 span { display: inline-block; font: 24px Deva, Mono; }`))
-	deva1, hello := ui.Span(ui.Text("नमस्ते")), ui.Span(ui.Text("Hello"))
-	d.Body().Append(ui.Div(deva1), ui.Div(hello))
+	deva1, hello := html.Span(ui.Text("नमस्ते")), html.Span(ui.Text("Hello"))
+	d.Body().Append(html.Div(deva1), html.Div(hello))
 	size := geom.V2(400, 300)
 	require.Eventually(t, func() bool {
 		d.Layout(size)

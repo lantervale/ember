@@ -9,10 +9,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 // alignDeclarations are values of the alignment properties and their shorthands, valid
@@ -114,7 +114,7 @@ return `+string(list)+`.map(d => {
 });`, &want)
 	d := usual.Document()
 	for _, dc := range decls {
-		d.Body().Append(ui.Div(css.Style(dc.Prop + ": " + dc.Value)))
+		d.Body().Append(html.Div(css.Style(dc.Prop + ": " + dc.Value)))
 	}
 	d.Layout(geom.V2(400, 300))
 	for i, n := range d.Body().Children() {
@@ -160,7 +160,7 @@ return `+string(list)+`.map(d => {
 });`, &want)
 	d := usual.Document()
 	for _, dc := range decls {
-		d.Body().Append(ui.Div(css.Style(dc.Prop + ": " + dc.Value)))
+		d.Body().Append(html.Div(css.Style(dc.Prop + ": " + dc.Value)))
 	}
 	d.Layout(geom.V2(400, 300))
 	for i, n := range d.Body().Children() {

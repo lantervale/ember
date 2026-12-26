@@ -3,7 +3,7 @@
 ![Brewed from H2O and moss, the 2 smaller and below the line](sub.png "ember · sub")
 
 ```go
-ui.P(ui.Text("Brewed from H"), ui.Sub(ui.Text("2")), ui.Text("O and moss."))
+html.P(ui.Text("Brewed from H"), html.Sub(ui.Text("2")), ui.Text("O and moss."))
 ```
 
 | Attribute | |

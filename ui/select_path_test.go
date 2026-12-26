@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -29,19 +30,19 @@ func recordedIDs(t *testing.T, nodes ...*ui.Node) []string {
 }
 
 func options() []ui.Arg {
-	return []ui.Arg{ui.Option(ui.Text("windowed")), ui.Option(ui.Text("borderless")), ui.Option(ui.Text("fullscreen"))}
+	return []ui.Arg{html.Option(ui.Text("windowed")), html.Option(ui.Text("borderless")), html.Option(ui.Text("fullscreen"))}
 }
 
 func TestASelectIsNamedByItsLabelNeverItsOptions(t *testing.T) {
-	ids := strings.Join(recordedIDs(t, ui.Label(ui.Text("Display mode"), ui.Select(options()...))), " ")
+	ids := strings.Join(recordedIDs(t, html.Label(ui.Text("Display mode"), html.Select(options()...))), " ")
 	assert.Contains(t, ids, "display-mode")
 	assert.NotContains(t, ids, "windowedborderlessfullscreen")
 }
 
 func TestASelectIsNamedByItsIDThenItsAriaLabel(t *testing.T) {
 	ids := strings.Join(recordedIDs(t,
-		ui.Select(append(options(), ui.ID("mode"))...),
-		ui.Select(append(options(), ui.Attr("aria-label", "Quality"))...)), " ")
+		html.Select(append(options(), ui.ID("mode"))...),
+		html.Select(append(options(), ui.Attr("aria-label", "Quality"))...)), " ")
 	assert.Contains(t, ids, "mode")
 	assert.Contains(t, ids, "quality")
 	assert.NotContains(t, ids, "windowed")

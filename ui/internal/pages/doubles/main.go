@@ -6,6 +6,7 @@ package main
 
 import (
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -37,9 +38,9 @@ body { padding: 12px; margin: 0; }
 func main() {
 	d := usual.Document(css.CSS(sheet))
 	row := func(classes ...string) *ui.Node {
-		r := ui.Div(ui.Class("row"))
+		r := html.Div(ui.Class("row"))
 		for _, c := range classes {
-			r.Append(ui.Div(ui.Class(c)))
+			r.Append(html.Div(ui.Class(c)))
 		}
 		return r
 	}

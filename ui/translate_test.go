@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -46,11 +47,11 @@ func element(t *testing.T, l *live, role string) automation.Element {
 }
 
 func TestATranslatorShowsTheLabelAndAutomationKeepsItsID(t *testing.T) {
-	plain := ui.Span(css.Style("display: inline-block"), ui.Text("Save"))
-	shown := ui.Span(css.Style("display: inline-block"), ui.Text("Save"))
+	plain := html.Span(css.Style("display: inline-block"), ui.Text("Save"))
+	shown := html.Span(css.Style("display: inline-block"), ui.Text("Save"))
 	width := liveDoc(t, plain).doc.Body().Children()[0].Box().W
 
-	tl := liveDocWith(t, []ui.DocumentOption{ui.WithTranslator(newFrench(saveWords()))}, shown, ui.Button(ui.Text("Save")))
+	tl := liveDocWith(t, []ui.DocumentOption{ui.WithTranslator(newFrench(saveWords()))}, shown, html.Button(ui.Text("Save")))
 	assert.Greater(t, shown.Box().W, width, "laid out as Enregistrer")
 	assert.Equal(t, "Save", shown.Text(), "the node keeps its own text")
 	b := element(t, tl, automation.RoleButton)
@@ -59,20 +60,20 @@ func TestATranslatorShowsTheLabelAndAutomationKeepsItsID(t *testing.T) {
 }
 
 func TestTranslateNoOnAnAncestorKeepsTheText(t *testing.T) {
-	plain := ui.Span(css.Style("display: inline-block"), ui.Text("Save"))
-	kept := ui.Span(css.Style("display: inline-block"), ui.Text("Save"))
-	again := ui.Span(css.Style("display: inline-block"), ui.Attr("translate", "yes"), ui.Text("Save"))
+	plain := html.Span(css.Style("display: inline-block"), ui.Text("Save"))
+	kept := html.Span(css.Style("display: inline-block"), ui.Text("Save"))
+	again := html.Span(css.Style("display: inline-block"), ui.Attr("translate", "yes"), ui.Text("Save"))
 	liveDocWith(t, []ui.DocumentOption{ui.WithTranslator(newFrench(saveWords()))},
-		plain, ui.Div(ui.Attr("translate", "no"), ui.P(kept), ui.P(again)))
+		plain, html.Div(ui.Attr("translate", "no"), html.P(kept), html.P(again)))
 	assert.Less(t, kept.Box().W, plain.Box().W)
 	assert.Equal(t, plain.Box().W, again.Box().W, "the nearest translate attribute decides")
 }
 
 func TestThePlaceholderAndASelectsLabelAreTranslatedButNotAFieldsValue(t *testing.T) {
 	f := newFrench(saveWords())
-	search := ui.Input(ui.Type("text"), ui.Attr("placeholder", "Search"))
-	typed := ui.Input(ui.Type("text"), ui.Value("Save"))
-	sel := ui.Select(ui.Attr("placeholder", "Pick"), ui.Option(ui.Text("Red")))
+	search := html.Input(ui.Type("text"), ui.Attr("placeholder", "Search"))
+	typed := html.Input(ui.Type("text"), ui.Value("Save"))
+	sel := html.Select(ui.Attr("placeholder", "Pick"), html.Option(ui.Text("Red")))
 	l := liveDocWith(t, []ui.DocumentOption{ui.WithTranslator(f)}, search, typed, sel)
 	assert.Contains(t, l.roles(automation.RoleTextInput), "Rechercher")
 	assert.Contains(t, l.roles(automation.RoleCombo), "Choisir")
@@ -85,7 +86,7 @@ func TestThePlaceholderAndASelectsLabelAreTranslatedButNotAFieldsValue(t *testin
 }
 
 func TestSetTranslatorLaysALongerTranslationOutAgain(t *testing.T) {
-	p := ui.P(css.Style("width: 80px"), ui.Text("Save"))
+	p := html.P(css.Style("width: 80px"), ui.Text("Save"))
 	l := liveDoc(t, p)
 	one := p.Box().H
 	f := newFrench(map[string]string{"Save": "Enregistrer les modifications du niveau"})
@@ -101,8 +102,8 @@ func TestSetTranslatorLaysALongerTranslationOutAgain(t *testing.T) {
 
 func TestAMessageIsAskedOnceAcrossFrames(t *testing.T) {
 	f := newFrench(saveWords())
-	b := ui.Button(ui.Text("Save"))
-	l := liveDocWith(t, []ui.DocumentOption{ui.WithTranslator(f)}, b, ui.P(ui.Text("Search")))
+	b := html.Button(ui.Text("Save"))
+	l := liveDocWith(t, []ui.DocumentOption{ui.WithTranslator(f)}, b, html.P(ui.Text("Search")))
 	l.frames(10)
 	l.win.Input().SetMouse(b.Box().Center())
 	l.frames(5)
@@ -111,7 +112,7 @@ func TestAMessageIsAskedOnceAcrossFrames(t *testing.T) {
 }
 
 func TestAnOpenSelectListsItsOptionsTranslated(t *testing.T) {
-	sel := ui.Select(ui.Option(ui.Text("Red")), ui.Option(ui.Attr("translate", "no"), ui.Text("Pick")))
+	sel := html.Select(html.Option(ui.Text("Red")), html.Option(ui.Attr("translate", "no"), ui.Text("Pick")))
 	l := liveDocWith(t, []ui.DocumentOption{ui.WithTranslator(newFrench(saveWords()))}, sel)
 	l.clickAt(sel)
 	l.frames(1)
@@ -119,8 +120,8 @@ func TestAnOpenSelectListsItsOptionsTranslated(t *testing.T) {
 }
 
 func TestControlsShowChromesCursors(t *testing.T) {
-	b := ui.Button(ui.Text("Save"))
-	in := ui.Input(ui.Type("text"), ui.Value("x"))
+	b := html.Button(ui.Text("Save"))
+	in := html.Input(ui.Type("text"), ui.Value("x"))
 	l := liveDoc(t, b, in)
 	for n, want := range map[*ui.Node]platform.Cursor{b: platform.CursorArrow, in: platform.CursorText} {
 		l.win.Input().SetMouse(n.Box().Center())

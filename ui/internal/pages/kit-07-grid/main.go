@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -21,7 +22,7 @@ body { background-color: var(--window-color); padding: 16px; display: grid; grid
   padding: 2px 6px; }
 `
 
-func cell(text string) *ui.Node { return ui.Div(ui.Class("cell"), ui.Text(text)) }
+func cell(text string) *ui.Node { return html.Div(ui.Class("cell"), ui.Text(text)) }
 
 func cells(texts ...string) []ui.Arg {
 	args := make([]ui.Arg, len(texts))

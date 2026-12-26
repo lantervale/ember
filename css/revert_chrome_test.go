@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -22,14 +23,14 @@ h1.back { font-size: 30px; font-size: revert; }
 .twice.back { display: revert; }
 `))
 	d.Body().Append(
-		ui.P(ui.Text("inline")),
-		ui.P(ui.Class("back"), ui.Text("a paragraph again")),
-		ui.H1(ui.Class("back"), ui.Text("a heading again")),
-		ui.Ul(ui.Class("back"), ui.Li(ui.Text("a list again"))),
-		ui.P(ui.Class("short"), ui.Text("margins back through the shorthand")),
-		ui.Div(ui.Class("imp"), css.Style("display: inline"), ui.Text("important over inline")),
-		ui.Span(ui.Class("twice", "back"), ui.Text("a span")),
-		ui.Div(css.Style("color: revert; display: revert"), ui.Text("inline revert")),
+		html.P(ui.Text("inline")),
+		html.P(ui.Class("back"), ui.Text("a paragraph again")),
+		html.H1(ui.Class("back"), ui.Text("a heading again")),
+		html.Ul(ui.Class("back"), html.Li(ui.Text("a list again"))),
+		html.P(ui.Class("short"), ui.Text("margins back through the shorthand")),
+		html.Div(ui.Class("imp"), css.Style("display: inline"), ui.Text("important over inline")),
+		html.Span(ui.Class("twice", "back"), ui.Text("a span")),
+		html.Div(css.Style("color: revert; display: revert"), ui.Text("inline revert")),
 	)
 	matchChrome(t, d)
 }
@@ -46,12 +47,12 @@ p.top { display: inline; }
 @layer base { .only { padding-left: revert-layer; } }
 `))
 	d.Body().Append(
-		ui.P(ui.Text("the theme's")),
-		ui.P(ui.Class("up"), ui.Text("the base's")),
-		ui.P(ui.Class("top"), ui.Text("the theme's, then the browser's display")),
-		ui.P(ui.Class("deep"), ui.Text("the theme's padding")),
-		ui.Ul(ui.Class("only"), ui.Li(ui.Text("the browser's padding"))),
-		ui.P(css.Style("color: revert-layer"), ui.Text("an inline revert-layer")),
+		html.P(ui.Text("the theme's")),
+		html.P(ui.Class("up"), ui.Text("the base's")),
+		html.P(ui.Class("top"), ui.Text("the theme's, then the browser's display")),
+		html.P(ui.Class("deep"), ui.Text("the theme's padding")),
+		html.Ul(ui.Class("only"), html.Li(ui.Text("the browser's padding"))),
+		html.P(css.Style("color: revert-layer"), ui.Text("an inline revert-layer")),
 	)
 	matchChrome(t, d)
 }

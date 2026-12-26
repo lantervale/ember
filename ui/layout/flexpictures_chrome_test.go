@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -33,9 +34,9 @@ br { clear: both }`)}}
 	for _, box := range [][]string{{"f"}, {"f", "c"}, {"f", "free"}, {"f", "c", "free"}} {
 		for _, pic := range []string{"sq.png", "tall.png"} {
 			for _, style := range pics {
-				d.Body().Append(ui.Div(ui.Class(box...), ui.Img(ui.Attr("src", pic), css.Style(style))))
+				d.Body().Append(html.Div(ui.Class(box...), html.Img(ui.Attr("src", pic), css.Style(style))))
 			}
-			d.Body().Append(ui.Br())
+			d.Body().Append(html.Br())
 		}
 	}
 	r := uichrome.Match(t, d, geom.Vec2{X: 800, Y: 600})

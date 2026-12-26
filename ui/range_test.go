@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -26,7 +27,7 @@ func slider(args ...ui.Arg) *ui.Node {
 		args...,
 	)
 
-	return ui.Input(given...)
+	return html.Input(given...)
 }
 
 // neutralRanger is an element of no known tag given range.
@@ -155,7 +156,7 @@ func TestADisabledRangeKeepsItsValue(t *testing.T) {
 	onEachRanger(t, func(t *testing.T, build ranger) {
 		off := build(ui.Disabled(), ui.Value("10"))
 		fenced := build(ui.Value("20"))
-		set := ui.Fieldset(ui.Attr("disabled", ""), fenced)
+		set := html.Fieldset(ui.Attr("disabled", ""), fenced)
 		l := liveDoc(t, off, set)
 
 		l.clickAt(off)
@@ -171,8 +172,8 @@ func TestADisabledRangeKeepsItsValue(t *testing.T) {
 func TestRangeIsSetByAutomationAndTheProgram(t *testing.T) {
 	onEachRanger(t, func(t *testing.T, build ranger) {
 		n := build(ui.ID("volume"))
-		words := ui.Span(ui.Text("Volume"))
-		l := liveDoc(t, ui.Label(words, n))
+		words := html.Span(ui.Text("Volume"))
+		l := liveDoc(t, html.Label(words, n))
 		assert.Equal(t, []string{"Volume"}, l.roles(automation.RoleSlider))
 
 		l.auto.Queue(l.idEnding(t, "volume"), automation.ActSet, 40.0)
@@ -193,9 +194,9 @@ func TestRangeIsSetByAutomationAndTheProgram(t *testing.T) {
 
 func TestRangeTakesItsPlaceInTheTabOrder(t *testing.T) {
 	onEachRanger(t, func(t *testing.T, build ranger) {
-		before := ui.Button(ui.Text("before"))
+		before := html.Button(ui.Text("before"))
 		n := build()
-		after := ui.Button(ui.Text("after"))
+		after := html.Button(ui.Text("after"))
 		l := liveDoc(t, before, n, after)
 		l.doc.Focus(before)
 		l.frames(1)
@@ -209,7 +210,7 @@ func TestRangeTakesItsPlaceInTheTabOrder(t *testing.T) {
 }
 
 func TestARangesTrackIsItsContentBoxWhateverItHolds(t *testing.T) {
-	fill := ui.Div(css.Style("width: 30px; height: 20px"), ui.Text("30"))
+	fill := html.Div(css.Style("width: 30px; height: 20px"), ui.Text("30"))
 	n := neutralRanger(css.Style("width: 200px; padding: 0 50px"), fill)
 	l := liveDoc(t, n)
 
@@ -219,7 +220,7 @@ func TestARangesTrackIsItsContentBoxWhateverItHolds(t *testing.T) {
 
 func TestADragOnARangeSelectsNoText(t *testing.T) {
 	n := neutralRanger(ui.Text("one two three"))
-	l := liveDocWith(t, []ui.DocumentOption{css.CSS(selectable)}, n, ui.P(ui.Text("after")))
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS(selectable)}, n, html.P(ui.Text("after")))
 
 	l.drag(alongOf(n, 0.1, 0.5), alongOf(n, 0.9, 0.5))
 
@@ -233,16 +234,16 @@ func TestRangeReadsBackAndGivesNoLook(t *testing.T) {
 
 	plain := ui.Element("x-plain", ui.Text("Volume"))
 	ranged := ui.Element("x-range", ui.Range(), ui.Text("Volume"))
-	liveDoc(t, ui.Div(plain), ui.Div(ranged))
+	liveDoc(t, html.Div(plain), html.Div(ranged))
 	assert.Equal(t, plain.Box().W, ranged.Box().W)
 	assert.Equal(t, plain.Box().H, ranged.Box().H)
 }
 
 func TestARangesPathIsItsLabelsWhateverTextItShows(t *testing.T) {
-	number := ui.Span(ui.Text("50"))
+	number := html.Span(ui.Text("50"))
 	n := neutralRanger(number)
-	words := ui.Span(ui.Text("Volume"))
-	l := liveDoc(t, ui.Label(words, n))
+	words := html.Span(ui.Text("Volume"))
+	l := liveDoc(t, html.Label(words, n))
 
 	l.auto.Queue(l.idEnding(t, "volume"), automation.ActSet, 40.0)
 	l.frames(2)

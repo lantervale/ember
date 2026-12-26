@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -45,10 +46,10 @@ p { width: 260px; margin: 0 0 4px; font: 20px Joined; letter-spacing: 4px; }
 		{"hebrew", "שלום עולם"},
 		{"em", "بتب abc"},
 	} {
-		d.Body().Append(ui.Div(ui.Class(line[0]), ui.Span(ui.Text(line[1]))))
+		d.Body().Append(html.Div(ui.Class(line[0]), html.Span(ui.Text(line[1]))))
 	}
-	d.Body().Append(ui.P(ui.Text("السلام بين الناس سليم. يسير لمن يريد and some Latin words after it.")))
-	d.Body().Append(ui.P(ui.Attr("dir", "rtl"), ui.Text("بسم الله abc السلام بين يدي 123 بتب بمم. ودين")))
+	d.Body().Append(html.P(ui.Text("السلام بين الناس سليم. يسير لمن يريد and some Latin words after it.")))
+	d.Body().Append(html.P(ui.Attr("dir", "rtl"), ui.Text("بسم الله abc السلام بين يدي 123 بتب بمم. ودين")))
 	size := geom.V2(500, 700)
 	landed(t, d, size)
 	r := uichrome.Match(t, d, size)

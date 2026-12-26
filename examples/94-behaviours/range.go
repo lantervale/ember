@@ -5,6 +5,7 @@ import (
 	"log"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -12,7 +13,7 @@ import (
 // whose fill the program sets to its value, which holds a number as a
 // range input does.
 func volume(doc *ui.Document) *ui.Node {
-	fill := ui.Span(
+	fill := html.Span(
 		ui.Class("fill"),
 		css.Style("width: 70%"),
 	)

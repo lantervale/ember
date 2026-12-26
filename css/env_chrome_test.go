@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -27,7 +28,7 @@ func TestEnvMatchesChrome(t *testing.T) {
 	d := usual.Document()
 	for i, v := range vals {
 		src += fmt.Sprintf("#d%d { margin-left: %s; padding-left: %s }\n", i, v, v)
-		d.Body().Append(ui.Div(ui.ID(fmt.Sprint("d", i))))
+		d.Body().Append(html.Div(ui.ID(fmt.Sprint("d", i))))
 	}
 	css.AddSheet(d, src)
 	matchChromeProps(t, d, map[string]func(*computed.Computed) string{

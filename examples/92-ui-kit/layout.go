@@ -2,6 +2,7 @@ package main
 
 import (
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/ui/style"
@@ -129,7 +130,7 @@ func panel(*gallery) *ui.Node {
 func hint(*gallery) *ui.Node {
 	rows := []ui.Arg{kit.Columns(style.TrackOf(style.MaxContent), style.Fr(1)), kit.Gap(10)}
 	for _, device := range []string{"keyboard", "mouse", "gamepad", "touch"} {
-		rows = append(rows, ui.Div(css.Style("display: contents"), ui.Attr("data-input-device", device),
+		rows = append(rows, html.Div(css.Style("display: contents"), ui.Attr("data-input-device", device),
 			kit.Label(device, kit.FormLabel()),
 			kit.Hint(
 				kit.KeyboardHint("Arrows to look · Enter to choose"),

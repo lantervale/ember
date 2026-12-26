@@ -6,11 +6,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestThePagesSelectionFollowsItsWidenedSpaces(t *testing.T) {
-	plain, spaced := ui.P(ui.Text("ab cd\u00a0ef")), ui.P(ui.Class("wide"), ui.Text("ab cd\u00a0ef"))
+	plain, spaced := html.P(ui.Text("ab cd\u00a0ef")), html.P(ui.Class("wide"), ui.Text("ab cd\u00a0ef"))
 	l := selectableDoc(t, ".wide { word-spacing: 10px; }", plain, spaced)
 	for i, gaps := range []float32{0, 0, 0, 1, 1, 1, 2, 2} {
 		assert.InDelta(t, l.at(t, plain, i).X+10*gaps, l.at(t, spaced, i).X, 0.01, "character %d", i)
@@ -26,15 +27,15 @@ func TestThePagesSelectionFollowsItsWidenedSpaces(t *testing.T) {
 }
 
 func TestADragOverWordSpacedTextSelectsTheWordsUnderIt(t *testing.T) {
-	p := ui.P(ui.Text("ab cd ef"))
+	p := html.P(ui.Text("ab cd ef"))
 	l := selectableDoc(t, "p { word-spacing: 40px; }", p)
 	l.dragged(l.at(t, p, 3), l.at(t, p, 5))
 	assert.Equal(t, "cd", l.doc.Selection().Text)
 }
 
 func TestWordSpacingFarBelowZeroDrawsAndSelectsWithoutANegativeBox(t *testing.T) {
-	p := ui.P(ui.Text("a b c"))
-	field := ui.Input(ui.Attr("value", "a b c"))
+	p := html.P(ui.Text("a b c"))
+	field := html.Input(ui.Attr("value", "a b c"))
 	l := selectableDoc(t, "p, input { word-spacing: -100px; } p { width: max-content; }", p, field)
 	assert.GreaterOrEqual(t, p.Box().W, float32(0))
 	l.doc.Select(ui.Position{Node: textOf(p), Offset: 0}, ui.Position{Node: textOf(p), Offset: 5})

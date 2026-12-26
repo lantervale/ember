@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ease"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -32,14 +33,14 @@ type snapPage struct {
 func newSnapPage(t *testing.T, sheet string) *snapPage {
 	t.Helper()
 	p := &snapPage{}
-	p.list = ui.Div(ui.ID("list"))
+	p.list = html.Div(ui.ID("list"))
 	for i := range 10 {
-		label := ui.I()
-		it := ui.Button(ui.Class("it"), ui.Text(fmt.Sprint("item ", i)), label)
+		label := html.I()
+		it := html.Button(ui.Class("it"), ui.Text(fmt.Sprint("item ", i)), label)
 		p.items, p.labels = append(p.items, it), append(p.labels, label)
 		p.list.Append(it)
 	}
-	p.outer = ui.Div(ui.ID("outer"), p.list, ui.Div(css.Style("height: 300px")))
+	p.outer = html.Div(ui.ID("outer"), p.list, html.Div(css.Style("height: 300px")))
 	p.doc = usual.Document(css.CSS(`
 #outer { overflow: auto; width: 240px; height: 150px; }
 #list { overflow: auto; width: 200px; height: 100px; }
@@ -191,8 +192,8 @@ i { display: block; width: 1px; height: 1px; }
 @container scroll-state(snapped: y) { i { width: 2px; } }
 @container scroll-state(snapped: x) { i { height: 2px; } }
 `))
-	row, cell := ui.Div(ui.ID("row"), ui.Class("a"), ui.I()), ui.Div(ui.ID("cell"), ui.Class("a"), ui.I())
-	g := ui.Div(ui.ID("g"), ui.Div(ui.Class("room"), row, cell))
+	row, cell := html.Div(ui.ID("row"), ui.Class("a"), html.I()), html.Div(ui.ID("cell"), ui.Class("a"), html.I())
+	g := html.Div(ui.ID("g"), html.Div(ui.Class("room"), row, cell))
 	doc.Body().Append(g)
 	win := platform.NewWindow(platform.Size(300, 300))
 	win.Add(doc)
@@ -215,11 +216,11 @@ func newScatteredSnap(t *testing.T, kind, align string, places ...geom.Vec2) (*u
 .room { position: relative; width: 600px; height: 600px; }
 .a { position: absolute; width: 50px; height: 50px; scroll-snap-align: ` + align + `; }
 `))
-	room := ui.Div(ui.Class("room"))
+	room := html.Div(ui.Class("room"))
 	for _, at := range places {
-		room.Append(ui.Div(ui.Class("a"), css.Style(fmt.Sprintf("left: %gpx; top: %gpx", at.X, at.Y))))
+		room.Append(html.Div(ui.Class("a"), css.Style(fmt.Sprintf("left: %gpx; top: %gpx", at.X, at.Y))))
 	}
-	g := ui.Div(ui.ID("g"), room)
+	g := html.Div(ui.ID("g"), room)
 	doc.Body().Append(g)
 	win := platform.NewWindow(platform.Size(300, 300))
 	win.Add(doc)
@@ -284,7 +285,7 @@ func TestScrollStateAnswersSnappedAndScrolled(t *testing.T) {
 		@container scroll-state(scrolled: bottom) { #mark { width: 3px; } }
 		@container scroll-state(scrolled: top) { #mark { width: 4px; } }
 		@container scroll-state(scrolled: none) { #mark { width: 5px; } }`)
-	mark := ui.Div(ui.ID("mark"), ui.Class("mk"))
+	mark := html.Div(ui.ID("mark"), ui.Class("mk"))
 	p.list.Append(mark)
 	p.w.RunFrames(2)
 	snapped := func() []float32 {

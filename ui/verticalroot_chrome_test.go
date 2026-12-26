@@ -15,6 +15,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
@@ -37,11 +38,11 @@ const verticalRootPage = `html { margin: 0 30px 0 0; border: 4px solid #335; pad
 func verticalRootDoc(x float32, sheet string, opts ...ui.DocumentOption) *ui.Document {
 	d := usual.Document(append([]ui.DocumentOption{ui.ScrollingViewport(), css.CSS(verticalRootPage + sheet)},
 		opts...)...)
-	list := ui.Div(ui.ID("list"), ui.Div(css.Style("width: 400px")))
-	d.Body().Append(ui.P(ui.Text("Before the head")), ui.Div(ui.ID("head"), ui.Text("Head")),
-		ui.Div(ui.ID("badge"), ui.Div(ui.ID("inner"))), ui.Div(ui.ID("note")), list)
+	list := html.Div(ui.ID("list"), html.Div(css.Style("width: 400px")))
+	d.Body().Append(html.P(ui.Text("Before the head")), html.Div(ui.ID("head"), ui.Text("Head")),
+		html.Div(ui.ID("badge"), html.Div(ui.ID("inner"))), html.Div(ui.ID("note")), list)
 	for i := range 40 {
-		d.Body().Append(ui.Div(ui.Class("row"), ui.Text(fmt.Sprint("row ", i))))
+		d.Body().Append(html.Div(ui.Class("row"), ui.Text(fmt.Sprint("row ", i))))
 	}
 	dom.Data(d.HTML()).Scroll = geom.V2(x, 0)
 	return d

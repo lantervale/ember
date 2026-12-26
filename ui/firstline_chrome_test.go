@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -26,7 +27,7 @@ func words(text string) []ui.Arg {
 			continue
 		}
 		if i > start {
-			out = append(out, ui.Span(ui.Text(text[start:i])))
+			out = append(out, html.Span(ui.Text(text[start:i])))
 		}
 		if i < len(text) {
 			out = append(out, ui.Text(" "))
@@ -56,21 +57,21 @@ li::first-letter { font-size: 22px; }
 .none::first-letter { font-size: 40px; }
 `))
 	d.Body().Append(
-		ui.P(append([]ui.Arg{ui.Class("big")}, words(prose)...)...),
-		ui.P(append([]ui.Arg{ui.Class("drop")}, words(prose+" "+prose)...)...),
-		ui.P(append([]ui.Arg{ui.Class("boxed")}, words(prose)...)...),
-		ui.P(append([]ui.Arg{ui.Class("punct")}, words(`"(Well," said the warden, "go on.")`)...)...),
-		ui.P(append([]ui.Arg{ui.Class("raised")}, words("raised letters "+prose)...)...),
-		ui.P(append([]ui.Arg{ui.Class("cased")}, words("quiet now, "+prose)...)...),
-		ui.P(ui.Class("big"), ui.B(ui.Text("Bold")), ui.Text(" "), ui.Span(ui.Text("start")), ui.Text(" "),
-			ui.Span(ui.Text("here"))),
-		ui.P(append([]ui.Arg{ui.Class("before")}, words("upon a time")...)...),
-		ui.Div(ui.Class("outer"), ui.P(append([]ui.Arg{css.Style("margin: 0")}, words("nested block")...)...)),
-		ui.Ol(ui.Li(words("listed one")...), ui.Li(words("(second) one")...)),
-		ui.Div(ui.Div(ui.Class("cell"), ui.Span(ui.Text("cell")), ui.Text(" "), ui.Span(ui.Text("text")))),
-		ui.Div(ui.Span(ui.Class("ib"), ui.Span(ui.Text("inline")), ui.Text(" "), ui.Span(ui.Text("block")))),
-		ui.P(ui.Class("none"), ui.Img(css.Style("width: 10px; height: 10px")), ui.Span(ui.Text("after")),
-			ui.Text(" "), ui.Span(ui.Text("picture"))),
+		html.P(append([]ui.Arg{ui.Class("big")}, words(prose)...)...),
+		html.P(append([]ui.Arg{ui.Class("drop")}, words(prose+" "+prose)...)...),
+		html.P(append([]ui.Arg{ui.Class("boxed")}, words(prose)...)...),
+		html.P(append([]ui.Arg{ui.Class("punct")}, words(`"(Well," said the warden, "go on.")`)...)...),
+		html.P(append([]ui.Arg{ui.Class("raised")}, words("raised letters "+prose)...)...),
+		html.P(append([]ui.Arg{ui.Class("cased")}, words("quiet now, "+prose)...)...),
+		html.P(ui.Class("big"), html.B(ui.Text("Bold")), ui.Text(" "), html.Span(ui.Text("start")), ui.Text(" "),
+			html.Span(ui.Text("here"))),
+		html.P(append([]ui.Arg{ui.Class("before")}, words("upon a time")...)...),
+		html.Div(ui.Class("outer"), html.P(append([]ui.Arg{css.Style("margin: 0")}, words("nested block")...)...)),
+		html.Ol(html.Li(words("listed one")...), html.Li(words("(second) one")...)),
+		html.Div(html.Div(ui.Class("cell"), html.Span(ui.Text("cell")), ui.Text(" "), html.Span(ui.Text("text")))),
+		html.Div(html.Span(ui.Class("ib"), html.Span(ui.Text("inline")), ui.Text(" "), html.Span(ui.Text("block")))),
+		html.P(ui.Class("none"), html.Img(css.Style("width: 10px; height: 10px")), html.Span(ui.Text("after")),
+			ui.Text(" "), html.Span(ui.Text("picture"))),
 	)
 	r := uichrome.Match(t, d, geom.V2(400, 900))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -91,7 +92,7 @@ p { margin: 0 0 12px; }
 .large::first-letter { initial-letter: 4; }
 `))
 	for _, c := range []string{"i3", "i2", "raise", "up", "boxed", "tall", "large"} {
-		d.Body().Append(ui.P(append([]ui.Arg{ui.Class(c), ui.Text("Down ")}, words(prose+" "+prose)...)...))
+		d.Body().Append(html.P(append([]ui.Arg{ui.Class(c), ui.Text("Down ")}, words(prose+" "+prose)...)...))
 	}
 	// Chrome on Linux and Windows rounds a letter's ink out to whole
 	// pixels, so its box is up to a pixel wider on each side than ui's
@@ -115,7 +116,7 @@ body { margin: 8px; font-size: 16px; width: 360px; }
 p { margin: 0 0 12px; }
 .x::first-letter { initial-letter: ` + size + `; }
 `))
-			d.Body().Append(ui.P(append([]ui.Arg{ui.Class("x"), ui.Text("Down ")}, words(prose+" "+prose)...)...))
+			d.Body().Append(html.P(append([]ui.Arg{ui.Class("x"), ui.Text("Down ")}, words(prose+" "+prose)...)...))
 			within := float32(uichrome.Tolerance)
 			if runtime.GOOS != "darwin" {
 				within = 2
@@ -145,16 +146,16 @@ li::first-line { font-size: 20px; }
 .ib::first-line { font-size: 20px; }
 `))
 	d.Body().Append(
-		ui.P(append([]ui.Arg{ui.Class("big")}, words(prose)...)...),
-		ui.P(append([]ui.Arg{ui.Class("spaced")}, words(prose)...)...),
-		ui.P(append([]ui.Arg{ui.Class("tall")}, words(prose)...)...),
-		ui.P(append([]ui.Arg{ui.Class("small")}, words(prose)...)...),
-		ui.P(append([]ui.Arg{ui.Class("ems")}, words(prose)...)...),
-		ui.P(append([]ui.Arg{ui.Class("cased")}, words(prose)...)...),
-		ui.Div(ui.Class("outer"), ui.P(append([]ui.Arg{css.Style("margin: 0")}, words(prose)...)...)),
-		ui.P(append([]ui.Arg{ui.Class("both")}, words(prose+" "+prose)...)...),
-		ui.Ul(ui.Li(words(prose)...)),
-		ui.Div(ui.Span(append([]ui.Arg{ui.Class("ib")}, words("an inline block of a few words")...)...)),
+		html.P(append([]ui.Arg{ui.Class("big")}, words(prose)...)...),
+		html.P(append([]ui.Arg{ui.Class("spaced")}, words(prose)...)...),
+		html.P(append([]ui.Arg{ui.Class("tall")}, words(prose)...)...),
+		html.P(append([]ui.Arg{ui.Class("small")}, words(prose)...)...),
+		html.P(append([]ui.Arg{ui.Class("ems")}, words(prose)...)...),
+		html.P(append([]ui.Arg{ui.Class("cased")}, words(prose)...)...),
+		html.Div(ui.Class("outer"), html.P(append([]ui.Arg{css.Style("margin: 0")}, words(prose)...)...)),
+		html.P(append([]ui.Arg{ui.Class("both")}, words(prose+" "+prose)...)...),
+		html.Ul(html.Li(words(prose)...)),
+		html.Div(html.Span(append([]ui.Arg{ui.Class("ib")}, words("an inline block of a few words")...)...)),
 	)
 	r := uichrome.Match(t, d, geom.V2(400, 1000))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -183,21 +184,21 @@ p { margin: 0; }
 .after { clear: left; }
 `))
 	d.Body().Append(
-		ui.Div(ui.Class("min"), ui.P(ui.Class("big"), ui.Span(ui.Text("aa")), ui.Text(" "), ui.Span(ui.Text("bbbbbb")))),
-		ui.Div(ui.Class("min"), ui.P(ui.Class("small"), ui.Span(ui.Text("aa")), ui.Text(" "),
-			ui.Span(ui.Text("bbbbbb")))),
-		ui.Div(ui.Class("max"), ui.P(ui.Class("big", "lines"), ui.Span(ui.Text("aa bb")), ui.Text("\n"),
-			ui.Span(ui.Text("cc dddddd")))),
-		ui.Div(ui.Class("fit"), ui.P(ui.Class("small", "lines"), ui.Span(ui.Text("aa bb")), ui.Text("\n"),
-			ui.Span(ui.Text("cc dddddd")))),
-		ui.Div(ui.Class("fit"), ui.P(ui.Class("big", "ems"), ui.Text("aa "), ui.Span(ui.Text("bb")))),
-		ui.Div(ui.Class("min"), ui.P(ui.Class("big", "ems"), ui.Text("aa "), ui.Span(ui.Text("bb")))),
-		ui.P(ui.Class("big", "ems", "after"), ui.Text("aa "), ui.Span(ui.Text("bb")), ui.Text(" cc "),
-			ui.Span(ui.Text("dd")), ui.Text(" over and over past the end of the line "), ui.Span(ui.Text("ee"))),
-		ui.Div(ui.Span(ui.Class("ib"), ui.Span(ui.Text("an")), ui.Text(" "), ui.Span(ui.Text("inline"))),
-			ui.Text(" "), ui.Span(ui.Text("after"))),
-		ui.P(append([]ui.Arg{ui.Class("raised")}, words(prose)...)...),
-		ui.P(append([]ui.Arg{ui.Class("super")}, words(prose)...)...),
+		html.Div(ui.Class("min"), html.P(ui.Class("big"), html.Span(ui.Text("aa")), ui.Text(" "), html.Span(ui.Text("bbbbbb")))),
+		html.Div(ui.Class("min"), html.P(ui.Class("small"), html.Span(ui.Text("aa")), ui.Text(" "),
+			html.Span(ui.Text("bbbbbb")))),
+		html.Div(ui.Class("max"), html.P(ui.Class("big", "lines"), html.Span(ui.Text("aa bb")), ui.Text("\n"),
+			html.Span(ui.Text("cc dddddd")))),
+		html.Div(ui.Class("fit"), html.P(ui.Class("small", "lines"), html.Span(ui.Text("aa bb")), ui.Text("\n"),
+			html.Span(ui.Text("cc dddddd")))),
+		html.Div(ui.Class("fit"), html.P(ui.Class("big", "ems"), ui.Text("aa "), html.Span(ui.Text("bb")))),
+		html.Div(ui.Class("min"), html.P(ui.Class("big", "ems"), ui.Text("aa "), html.Span(ui.Text("bb")))),
+		html.P(ui.Class("big", "ems", "after"), ui.Text("aa "), html.Span(ui.Text("bb")), ui.Text(" cc "),
+			html.Span(ui.Text("dd")), ui.Text(" over and over past the end of the line "), html.Span(ui.Text("ee"))),
+		html.Div(html.Span(ui.Class("ib"), html.Span(ui.Text("an")), ui.Text(" "), html.Span(ui.Text("inline"))),
+			ui.Text(" "), html.Span(ui.Text("after"))),
+		html.P(append([]ui.Arg{ui.Class("raised")}, words(prose)...)...),
+		html.P(append([]ui.Arg{ui.Class("super")}, words(prose)...)...),
 	)
 	r := uichrome.Match(t, d, geom.V2(400, 700))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -219,17 +220,17 @@ p::first-letter { font-size: 32px; }
 .drop::first-letter { float: left; font-size: 40px; line-height: 1; }
 `), ui.WithTranslator(translator{"greeting": "Willkommen", "quote": "«Ça va»", "night": "Úlfur"}))
 	d.Body().Append(
-		ui.P(ui.Class("pre"), ui.Text("   Lantern "), ui.Span(ui.Text("light"))),
-		ui.P(ui.Class("pre"), ui.Text("  “Well” "), ui.Span(ui.Text("said"))),
-		ui.P(ui.Class("wrap"), ui.Text("   Lantern "), ui.Span(ui.Text("light"))),
-		ui.P(ui.Class("line"), ui.Text("   Lantern "), ui.Span(ui.Text("light"))),
-		ui.P(ui.Class("pre", "boxed"), ui.Text("  Every "), ui.Span(ui.Text("step"))),
-		ui.P(ui.Class("pre", "drop"), ui.Text("  Every "), ui.Span(ui.Text("step"))),
-		ui.P(ui.Class("pre"), ui.Span(ui.Text("  ")), ui.Text("  Under "), ui.Span(ui.Text("boots"))),
-		ui.P(ui.Text("greeting"), ui.Text(" "), ui.Span(ui.Text("friend"))),
-		ui.P(ui.Text("quote"), ui.Text(" "), ui.Span(ui.Text("friend"))),
-		ui.P(ui.Class("boxed"), ui.Text("night"), ui.Text(" "), ui.Span(ui.Text("friend"))),
-		ui.P(ui.Attr("translate", "no"), ui.Text("night"), ui.Text(" "), ui.Span(ui.Text("friend"))),
+		html.P(ui.Class("pre"), ui.Text("   Lantern "), html.Span(ui.Text("light"))),
+		html.P(ui.Class("pre"), ui.Text("  “Well” "), html.Span(ui.Text("said"))),
+		html.P(ui.Class("wrap"), ui.Text("   Lantern "), html.Span(ui.Text("light"))),
+		html.P(ui.Class("line"), ui.Text("   Lantern "), html.Span(ui.Text("light"))),
+		html.P(ui.Class("pre", "boxed"), ui.Text("  Every "), html.Span(ui.Text("step"))),
+		html.P(ui.Class("pre", "drop"), ui.Text("  Every "), html.Span(ui.Text("step"))),
+		html.P(ui.Class("pre"), html.Span(ui.Text("  ")), ui.Text("  Under "), html.Span(ui.Text("boots"))),
+		html.P(ui.Text("greeting"), ui.Text(" "), html.Span(ui.Text("friend"))),
+		html.P(ui.Text("quote"), ui.Text(" "), html.Span(ui.Text("friend"))),
+		html.P(ui.Class("boxed"), ui.Text("night"), ui.Text(" "), html.Span(ui.Text("friend"))),
+		html.P(ui.Attr("translate", "no"), ui.Text("night"), ui.Text(" "), html.Span(ui.Text("friend"))),
 	)
 	r := uichrome.Match(t, d, geom.V2(400, 700))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)

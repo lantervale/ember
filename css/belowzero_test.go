@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -21,10 +22,10 @@ const belowZeroPage = `
 // belowZeroBox is a box of two lines under rule, laid out in a body 400 px
 // wide.
 func belowZeroBox(rule string) (*ui.Document, *ui.Node) {
-	box := ui.Div(
+	box := html.Div(
 		ui.Class("box"),
-		ui.Div(ui.Text("one")),
-		ui.Div(ui.Text("two")),
+		html.Div(ui.Text("one")),
+		html.Div(ui.Text("two")),
 	)
 	doc := usual.Document(css.CSS(belowZeroPage + ".box { " + rule + " }"))
 	doc.Body().Append(box)
@@ -187,8 +188,8 @@ func TestACalcSizeTakesALengthOffTheSizeOfItsContent(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.width, func(t *testing.T) {
-			content := ui.Div(css.Style("width: 100px; height: 10px"))
-			box := ui.Div(ui.Class("box"), content)
+			content := html.Div(css.Style("width: 100px; height: 10px"))
+			box := html.Div(ui.Class("box"), content)
 			doc := usual.Document(css.CSS(belowZeroPage + ".box { width: " + c.width + " }"))
 			doc.Body().Append(box)
 			doc.Layout(geom.V2(400, 300))

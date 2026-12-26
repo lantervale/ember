@@ -12,6 +12,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -35,8 +36,8 @@ td { width: 60px; height: 44px; padding: 2px; border: 1px solid #2b2722; }
 `
 
 func line(class string) *ui.Node {
-	return ui.P(ui.Text("Hxg "+class+" "), ui.Span(ui.Class(class), ui.Text("span")), ui.Text(" "), ui.B(ui.Class(class)),
-		ui.Text(" "), ui.I(ui.Class(class)), ui.Text(" "), ui.Img(ui.Attr("src", "tile.png"), ui.Class(class)),
+	return html.P(ui.Text("Hxg "+class+" "), html.Span(ui.Class(class), ui.Text("span")), ui.Text(" "), html.B(ui.Class(class)),
+		ui.Text(" "), html.I(ui.Class(class)), ui.Text(" "), html.Img(ui.Attr("src", "tile.png"), ui.Class(class)),
 		ui.Text(" end"))
 }
 
@@ -63,17 +64,17 @@ func main() {
 		d.Body().Append(line(class))
 	}
 	d.Body().Append(
-		ui.P(ui.Class("tall"), ui.Text("A tall line: "), ui.Span(ui.Class("top"), ui.Text("top")), ui.Text(" "),
-			ui.Span(ui.Class("middle"), ui.Text("middle")), ui.Text(" "), ui.Span(ui.Class("bottom"), ui.Text("bottom")),
-			ui.Text(" "), ui.I(ui.Class("top")), ui.I(ui.Class("middle")), ui.I(ui.Class("bottom"))),
-		ui.P(ui.Text("Nested: "), ui.Span(ui.Class("super", "under"), ui.Text("raised and underlined "),
-			ui.B(ui.Class("middle")), ui.Span(ui.Class("sub", "boxed"), ui.Text("then lowered"))), ui.Text(" back.")),
-		ui.P(ui.Text("Top "), ui.B(ui.Class("top"), css.Style("height: 40px")), ui.Text(" and bottom "),
-			ui.B(ui.Class("bottom"), css.Style("height: 30px")), ui.Text(" boxes, "),
-			ui.Span(ui.Class("top"), ui.Text("a top span holding "), ui.I(css.Style("height: 20px"))), ui.Text(".")),
-		ui.Table(ui.Tr(ui.Td(ui.Text("plain")), ui.Td(ui.Class("top"), ui.Text("top")),
-			ui.Td(ui.Class("middle"), ui.Text("middle")), ui.Td(ui.Class("bottom"), ui.Text("bottom")),
-			ui.Td(ui.Attr("valign", "bottom"), ui.B()))),
+		html.P(ui.Class("tall"), ui.Text("A tall line: "), html.Span(ui.Class("top"), ui.Text("top")), ui.Text(" "),
+			html.Span(ui.Class("middle"), ui.Text("middle")), ui.Text(" "), html.Span(ui.Class("bottom"), ui.Text("bottom")),
+			ui.Text(" "), html.I(ui.Class("top")), html.I(ui.Class("middle")), html.I(ui.Class("bottom"))),
+		html.P(ui.Text("Nested: "), html.Span(ui.Class("super", "under"), ui.Text("raised and underlined "),
+			html.B(ui.Class("middle")), html.Span(ui.Class("sub", "boxed"), ui.Text("then lowered"))), ui.Text(" back.")),
+		html.P(ui.Text("Top "), html.B(ui.Class("top"), css.Style("height: 40px")), ui.Text(" and bottom "),
+			html.B(ui.Class("bottom"), css.Style("height: 30px")), ui.Text(" boxes, "),
+			html.Span(ui.Class("top"), ui.Text("a top span holding "), html.I(css.Style("height: 20px"))), ui.Text(".")),
+		html.Table(html.Tr(html.Td(ui.Text("plain")), html.Td(ui.Class("top"), ui.Text("top")),
+			html.Td(ui.Class("middle"), ui.Text("middle")), html.Td(ui.Class("bottom"), ui.Text("bottom")),
+			html.Td(ui.Attr("valign", "bottom"), html.B()))),
 	)
 	pages.Run(d, 420, 620)
 }

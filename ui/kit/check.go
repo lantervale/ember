@@ -1,14 +1,17 @@
 package kit
 
-import "github.com/lantervale/ember/ui"
+import (
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/ui"
+)
 
 // Check is a label of class "kit-check" holding a checkbox
 // of class "kit-check-box" and its text, so a click on either toggles it. args
 // go to the checkbox, where ui.Checked and ui.Disabled belong; a
 // disabled one greys its text too.
 func Check(text string, args ...ui.Arg) *ui.Node {
-	box := ui.Input(append([]ui.Arg{ui.Type("checkbox"), ui.Class("kit-check-box")}, args...)...)
-	label := ui.Label(ui.Class("kit-check"), box, ui.Span(ui.Class("kit-check-text"), ui.Text(text)))
+	box := html.Input(append([]ui.Arg{ui.Type("checkbox"), ui.Class("kit-check-box")}, args...)...)
+	label := html.Label(ui.Class("kit-check"), box, html.Span(ui.Class("kit-check-text"), ui.Text(text)))
 	if _, off := box.Attr("disabled"); off {
 		label.AddClass("kit-disabled")
 	}

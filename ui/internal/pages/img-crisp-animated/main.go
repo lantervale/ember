@@ -13,6 +13,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -58,10 +59,10 @@ func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "flip.gif": {Data: flip()}},
 		"page.css"))
 	for _, look := range []string{"pixelated", "crisp", "smooth"} {
-		d.Body().Append(ui.Img(ui.Attr("src", "flip.gif"), ui.Class(look)))
+		d.Body().Append(html.Img(ui.Attr("src", "flip.gif"), ui.Class(look)))
 	}
 	for _, look := range []string{"pixelated", "crisp", "smooth"} {
-		d.Body().Append(ui.Div(ui.Class(look)))
+		d.Body().Append(html.Div(ui.Class(look)))
 	}
 	pages.Run(d, 176, 120)
 }

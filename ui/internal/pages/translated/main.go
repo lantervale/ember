@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -39,10 +40,10 @@ func main() {
 			"Crypt 2.0": "La crypte",
 		}))
 	d.Body().Append(
-		ui.P(ui.Text("Your changes to the level are kept until you leave.")),
-		ui.P(ui.Attr("translate", "no"), ui.Text("Crypt 2.0")),
-		ui.Button(ui.Text("Save")),
-		ui.Input(ui.Type("text"), ui.Attr("placeholder", "Search")),
+		html.P(ui.Text("Your changes to the level are kept until you leave.")),
+		html.P(ui.Attr("translate", "no"), ui.Text("Crypt 2.0")),
+		html.Button(ui.Text("Save")),
+		html.Input(ui.Type("text"), ui.Attr("placeholder", "Search")),
 	)
 	pages.Run(d, 300, 200)
 }

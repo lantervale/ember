@@ -7,15 +7,16 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestOverlayIsNoneUnlessInTheTopLayer(t *testing.T) {
-	author := ui.Div(css.Style("overlay: auto"))
-	plain := ui.Div()
-	wrong := ui.Div(css.Style("overlay: normal"))
-	pop := ui.Div(ui.Attr("popover", "manual"), css.Style("overlay: none"))
+	author := html.Div(css.Style("overlay: auto"))
+	plain := html.Div()
+	wrong := html.Div(css.Style("overlay: normal"))
+	pop := html.Div(ui.Attr("popover", "manual"), css.Style("overlay: none"))
 	d := usual.Document()
 	d.Body().Append(author, plain, wrong, pop)
 	d.ShowPopover(pop, nil)

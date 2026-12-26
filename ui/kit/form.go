@@ -2,6 +2,7 @@ package kit
 
 import (
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -12,7 +13,7 @@ import (
 // their column unless SetFieldWidth gives them one width; a field with a
 // width of its own keeps it.
 func Form(rows ...*ui.Node) *ui.Node {
-	f := ui.Div(ui.Class("kit-form"))
+	f := html.Div(ui.Class("kit-form"))
 	f.Append(rows...)
 	return f
 }
@@ -28,8 +29,8 @@ func Field(label string, field *ui.Node) *ui.Node {
 	if control.ID() == "" {
 		control.SetID(automation.Slug(label))
 	}
-	text := ui.Label(ui.Class("kit-label", "kit-form-label"), ui.For(control.ID()), ui.Text(label))
-	return ui.Div(ui.Class("kit-form-row"), text, field)
+	text := html.Label(ui.Class("kit-label", "kit-form-label"), ui.For(control.ID()), ui.Text(label))
+	return html.Div(ui.Class("kit-form-row"), text, field)
 }
 
 // controlIn is the first input, select or textarea from n down, else n.

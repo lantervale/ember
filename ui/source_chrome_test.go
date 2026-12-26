@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -34,7 +35,7 @@ func TestAnImgIsSizedByTheAttributesOfTheSourceItChoseAsChromeSizesIt(t *testing
 		if media != "" {
 			s = append(s, ui.Attr("media", media))
 		}
-		return ui.Picture(ui.Source(s...), ui.Img(attrs(append([]string{"src", "b.png"}, img...)...)...))
+		return html.Picture(html.Source(s...), html.Img(attrs(append([]string{"src", "b.png"}, img...)...)...))
 	}
 	d := usual.Document(ui.Images(files), css.CSS("picture, img { display: block; } source { display: none; }"))
 	d.Body().Append(
@@ -44,7 +45,7 @@ func TestAnImgIsSizedByTheAttributesOfTheSourceItChoseAsChromeSizesIt(t *testing
 		picture(nil, []string{"width", "20", "height", "30"}, ""),
 		picture([]string{"width", "100", "height", "50"}, []string{"width", "20", "height", "30"}, "(max-width: 10px)"),
 		picture([]string{"width", "50%", "height", "12.5"}, nil, ""),
-		ui.Img(attrs("src", "b.png", "width", "15", "height", "15")...),
+		html.Img(attrs("src", "b.png", "width", "15", "height", "15")...),
 	)
 	uichrome.Match(t, d, geom.V2(400, 600))
 }

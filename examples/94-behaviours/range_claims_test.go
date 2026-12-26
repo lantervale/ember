@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -99,7 +100,7 @@ func TestARangeTakesMinMaxAndStep(t *testing.T) {
 
 func TestARangeTakesItsPlaceInTheTabOrder(t *testing.T) {
 	bar := volumeBar()
-	first := ui.Input(ui.Type("text"))
+	first := html.Input(ui.Type("text"))
 	s := stageOf(first, bar)
 	s.click(first)
 
@@ -151,7 +152,7 @@ func TestARangeRunsFromTheRightInADirectionRtlElement(t *testing.T) {
 
 func TestALabelGivesARangeTheFocus(t *testing.T) {
 	bar := volumeBar(ui.ID("volume"))
-	label := ui.Label(ui.For("volume"), ui.Text("Volume"))
+	label := html.Label(ui.For("volume"), ui.Text("Volume"))
 	s := stageOf(label, bar)
 
 	s.click(label)

@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -42,7 +43,7 @@ func main() {
 	const both, stable, tall = "both", "stable", "tall"
 	for i, c := range [][]string{{both}, {both, tall}, {both, "rtl"}, {both, "rtl", tall},
 		{stable}, {stable, tall}, {stable, "scroll"}, {stable, "hidden"}, {"c"}, {"c"}} {
-		s := ui.Div(ui.Class(append([]string{"s"}, c...)...), ui.Div(), ui.Div(ui.Class("under")))
+		s := html.Div(ui.Class(append([]string{"s"}, c...)...), html.Div(), html.Div(ui.Class("under")))
 		d.Body().Append(s)
 		if at, ok := scrolled[i]; ok {
 			dom.Data(s).Scroll = at

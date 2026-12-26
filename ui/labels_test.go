@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -24,15 +25,15 @@ func neutralLabeller(args ...ui.Arg) *ui.Node {
 // labels: what one does, the other does.
 func onEachLabeller(t *testing.T, check func(t *testing.T, build labeller)) {
 	t.Helper()
-	t.Run("label", func(t *testing.T) { check(t, ui.Label) })
+	t.Run("label", func(t *testing.T) { check(t, html.Label) })
 	t.Run("neutral", func(t *testing.T) { check(t, neutralLabeller) })
 }
 
 func TestALabellersClickWorksTheControlItNames(t *testing.T) {
 	onEachLabeller(t, func(t *testing.T, build labeller) {
-		name := ui.Input(ui.ID("name"))
+		name := html.Input(ui.ID("name"))
 		naming := build(ui.For("name"), ui.Text("Name"))
-		send := ui.Button(ui.ID("send"), ui.Text("Send"))
+		send := html.Button(ui.ID("send"), ui.Text("Send"))
 		sending := build(ui.For("send"), ui.Text("Sends the form"))
 		l := liveDoc(t, naming, name, sending, send)
 
@@ -47,7 +48,7 @@ func TestALabellersClickWorksTheControlItNames(t *testing.T) {
 
 func TestALabellerWorksTheFirstControlInIt(t *testing.T) {
 	onEachLabeller(t, func(t *testing.T, build labeller) {
-		words := ui.Span(ui.Text("Torch"))
+		words := html.Span(ui.Text("Torch"))
 		first := neutralChecker()
 		second := neutralChecker()
 		l := liveDoc(t, build(words, first, second))
@@ -81,7 +82,7 @@ func TestALabellerNamesItsControlToAutomation(t *testing.T) {
 func TestALabellerOfADisabledControlDoesNothing(t *testing.T) {
 	onEachLabeller(t, func(t *testing.T, build labeller) {
 		off := checkbox(ui.Disabled())
-		words := ui.Span(ui.Text("Torch"))
+		words := html.Span(ui.Text("Torch"))
 		l := liveDoc(t, build(words, off))
 
 		l.clickAt(words)
@@ -94,7 +95,7 @@ func TestALabellerOfADisabledControlDoesNothing(t *testing.T) {
 func TestADragFromALabellerSelectsNoText(t *testing.T) {
 	onEachLabeller(t, func(t *testing.T, build labeller) {
 		naming := build(ui.Text("one two three"))
-		l := liveDocWith(t, []ui.DocumentOption{css.CSS(selectable)}, naming, ui.P(ui.Text("after")))
+		l := liveDocWith(t, []ui.DocumentOption{css.CSS(selectable)}, naming, html.P(ui.Text("after")))
 
 		l.drag(alongOf(naming, 0.1, 0.5), alongOf(naming, 0.9, 0.5))
 
@@ -116,8 +117,8 @@ func TestALabellerNamingALabellerNamesNothing(t *testing.T) {
 
 func TestALabelGivenAnotherBehaviourLabelsNothing(t *testing.T) {
 	inner := checkbox()
-	words := ui.Span(ui.Text("Torch"))
-	pressing := ui.Label(ui.Press(), words, inner)
+	words := html.Span(ui.Text("Torch"))
+	pressing := html.Label(ui.Press(), words, inner)
 	l := liveDoc(t, pressing)
 
 	l.clickAt(words)
@@ -127,12 +128,12 @@ func TestALabelGivenAnotherBehaviourLabelsNothing(t *testing.T) {
 }
 
 func TestLabelsReadsBackAndGivesNoLook(t *testing.T) {
-	assert.Equal(t, ui.Label().Behaviour(), neutralLabeller().Behaviour())
+	assert.Equal(t, html.Label().Behaviour(), neutralLabeller().Behaviour())
 	assert.Equal(t, "label", neutralLabeller().Behaviour().String())
 
 	plain := ui.Element("x-plain", ui.Text("Torch"))
 	labelling := neutralLabeller(ui.Text("Torch"))
-	liveDoc(t, ui.Div(plain), ui.Div(labelling))
+	liveDoc(t, html.Div(plain), html.Div(labelling))
 	assert.Equal(t, plain.Box().W, labelling.Box().W)
 	assert.Equal(t, plain.Box().H, labelling.Box().H)
 }

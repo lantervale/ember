@@ -3,10 +3,10 @@
 ![A Hero label, a text field holding Aldric and a Create button](form.png "ember · form")
 
 ```go
-ui.Form(ui.ID("new-hero"),
-	ui.Label(ui.For("hero"), ui.Text("Hero")),
-	ui.Input(ui.ID("hero"), ui.Value("Aldric")),
-	ui.Button(ui.Text("Create")),
+html.Form(ui.ID("new-hero"),
+	html.Label(ui.For("hero"), ui.Text("Hero")),
+	html.Input(ui.ID("hero"), ui.Value("Aldric")),
+	html.Button(ui.Text("Create")),
 )
 ```
 

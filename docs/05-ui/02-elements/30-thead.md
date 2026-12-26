@@ -3,9 +3,9 @@
 ![A score table: the header row Player, Score and Time in bold](table.png "ember · table")
 
 ```go
-ui.Table(
-	ui.Thead(ui.Tr(ui.Th(ui.Text("Player")), ui.Th(ui.Text("Score")))),
-	ui.Tbody(…),
+html.Table(
+	html.Thead(html.Tr(html.Th(ui.Text("Player")), html.Th(ui.Text("Score")))),
+	html.Tbody(…),
 )
 ```
 

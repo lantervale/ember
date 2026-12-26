@@ -13,6 +13,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -72,9 +73,9 @@ func mask() []byte {
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "m.png": {Data: mask()}},
 		"page.css"), ui.BrowserSheets())
-	grid := ui.Div()
+	grid := html.Div()
 	for _, c := range []string{"at x", "at y", "at xy", "at yx", "two", "b1", "b2", "b3", "b4", "b5"} {
-		grid.Append(ui.Div(ui.Class(strings.Fields(c)...)))
+		grid.Append(html.Div(ui.Class(strings.Fields(c)...)))
 	}
 	d.Body().Append(grid)
 	pages.Run(d, 380, 180)

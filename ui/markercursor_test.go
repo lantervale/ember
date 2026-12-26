@@ -5,16 +5,17 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestAMarkersCursorShowsOverTheMarker(t *testing.T) {
-	item := ui.Li(ui.Text("an item"))
-	inside := ui.Li(css.Style("list-style-position: inside"), ui.Text("inside"))
+	item := html.Li(ui.Text("an item"))
+	inside := html.Li(css.Style("list-style-position: inside"), ui.Text("inside"))
 	sheet := css.CSS("li::marker { cursor: pointer; font-size: 10px } li { cursor: default }")
-	l := liveDocWith(t, []ui.DocumentOption{sheet}, ui.Ul(item, inside))
+	l := liveDocWith(t, []ui.DocumentOption{sheet}, html.Ul(item, inside))
 	cursor := func(at geom.Vec2) platform.Cursor {
 		l.moveTo(at)
 		l.frames(1)

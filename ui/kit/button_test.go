@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -147,7 +148,7 @@ func TestAButtonsSizeIsItsTextAndEmberUIsPadding(t *testing.T) {
 func TestKitControlsShowTheHandAndFieldsTheText(t *testing.T) {
 	button, off := kit.Button("Save"), kit.Button("Off", ui.Disabled())
 	check, slider, field := kit.Check("Music"), kit.Slider(40), kit.TextInput("Ayla")
-	s := show(t, ui.Div(css.Style("display: flex; flex-direction: column; gap: 8px"), button, off, check, slider, field))
+	s := show(t, html.Div(css.Style("display: flex; flex-direction: column; gap: 8px"), button, off, check, slider, field))
 	for n, want := range map[*ui.Node]platform.Cursor{
 		button: platform.CursorHand, off: platform.CursorArrow, check: platform.CursorHand,
 		slider: platform.CursorHand, field: platform.CursorText,

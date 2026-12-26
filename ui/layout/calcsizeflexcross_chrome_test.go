@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -24,11 +25,11 @@ span { background: #ddd; }
 	classes := [][]string{{}, {"pad"}, {"border"}, {"pad", "border"}, {"pad", "border", "bb"}}
 	for _, s := range []string{"calc-size(auto, size * 0.5)", "calc-size(auto, size - 20px)",
 		"calc-size(stretch, size - 30px)", "calc-size(fit-content, size + 20px)", "calc-size(fit-content, size * 0.5)"} {
-		row := ui.Div(ui.Class("row"))
-		column := ui.Div(ui.Class("column"))
+		row := html.Div(ui.Class("row"))
+		column := html.Div(ui.Class("column"))
 		for _, c := range classes {
-			row.Append(ui.Span(ui.Class(c...), css.Style("height: "+s), ui.Text("Two words")))
-			column.Append(ui.Span(ui.Class(c...), css.Style("width: "+s), ui.Text("Two words")))
+			row.Append(html.Span(ui.Class(c...), css.Style("height: "+s), ui.Text("Two words")))
+			column.Append(html.Span(ui.Class(c...), css.Style("width: "+s), ui.Text("Two words")))
 		}
 		d.Body().Append(row, column)
 	}

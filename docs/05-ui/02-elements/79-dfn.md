@@ -3,7 +3,7 @@
 ![A beacon is a fire that lights a whole floor, beacon in italics](dfn.png "ember · dfn")
 
 ```go
-ui.P(ui.Text("A "), ui.Dfn(ui.Text("beacon")), ui.Text(" is a fire that lights a whole floor."))
+html.P(ui.Text("A "), html.Dfn(ui.Text("beacon")), ui.Text(" is a fire that lights a whole floor."))
 ```
 
 | Attribute | |

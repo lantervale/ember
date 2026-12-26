@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -19,22 +20,22 @@ func article() *ui.Document {
 	d := usual.Document(ui.BrowserSheets())
 	css.AddSheet(d, `body { margin: 0; font: 14px sans-serif } .vector-header { display: flex; gap: 8px }
 .toc a { color: #36c } .mw-body p { line-height: 1.6 } .menu li { padding: 2px }`)
-	toc := ui.Ul(ui.Class("toc"))
-	body := ui.Div(ui.Class("mw-body"))
+	toc := html.Ul(ui.Class("toc"))
+	body := html.Div(ui.Class("mw-body"))
 	for i := range 30 {
-		toc.Append(ui.Li(ui.A(ui.Attr("href", fmt.Sprintf("#s%d", i)), ui.Text(fmt.Sprintf("Section %d", i)))))
-		section := ui.Div(ui.ID(fmt.Sprintf("s%d", i)), ui.Class("section"), ui.H2(ui.Text("Heading")))
+		toc.Append(html.Li(html.A(ui.Attr("href", fmt.Sprintf("#s%d", i)), ui.Text(fmt.Sprintf("Section %d", i)))))
+		section := html.Div(ui.ID(fmt.Sprintf("s%d", i)), ui.Class("section"), html.H2(ui.Text("Heading")))
 		for range 3 {
-			section.Append(ui.P(ui.Text("Words of a paragraph, "), ui.A(ui.Attr("href", "#"), ui.Text("a link")), ui.Text(".")))
+			section.Append(html.P(ui.Text("Words of a paragraph, "), html.A(ui.Attr("href", "#"), ui.Text("a link")), ui.Text(".")))
 		}
 		body.Append(section)
 	}
-	menu := ui.Ul(ui.Class("menu"))
+	menu := html.Ul(ui.Class("menu"))
 	for i := range 20 {
-		menu.Append(ui.Li(ui.Class("menu-item"), ui.Text(fmt.Sprintf("language %d", i))))
+		menu.Append(html.Li(ui.Class("menu-item"), ui.Text(fmt.Sprintf("language %d", i))))
 	}
-	d.Body().Append(ui.Div(ui.Class("vector-header"), ui.Div(ui.Class("logo")), ui.Input(ui.Class("search"))),
-		toc, body, ui.Div(ui.ID("p-lang-btn"), ui.Class("vector-dropdown"), menu))
+	d.Body().Append(html.Div(ui.Class("vector-header"), html.Div(ui.Class("logo")), html.Input(ui.Class("search"))),
+		toc, body, html.Div(ui.ID("p-lang-btn"), ui.Class("vector-dropdown"), menu))
 	return d
 }
 

@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -19,11 +20,11 @@ body { margin: 0; padding: 12px; background-color: #f4f4f4; }
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	body := func(text string) *ui.Node {
-		return ui.Div(ui.Class("body"), ui.Span(ui.Text(text)), ui.Span(ui.Text("more")))
+		return html.Div(ui.Class("body"), html.Span(ui.Text(text)), html.Span(ui.Text("more")))
 	}
 	d.Body().Append(
-		ui.Details(ui.Summary(ui.Text("closed")), body("hidden")),
-		ui.Details(ui.Open(), ui.Summary(ui.Text("open")), body("shown")),
+		html.Details(html.Summary(ui.Text("closed")), body("hidden")),
+		html.Details(ui.Open(), html.Summary(ui.Text("open")), body("shown")),
 	)
 	pages.Run(d, 240, 120)
 }

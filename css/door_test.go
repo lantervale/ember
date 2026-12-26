@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -20,8 +21,8 @@ import (
 // them away: before a frame, after one, and after a change no frame has shown.
 func TestTheDoorReadsWhatUIReads(t *testing.T) {
 	t.Parallel()
-	item := ui.Div(ui.Class("item"), ui.Text("a word"))
-	grid := ui.Div(ui.Class("grid"), item)
+	item := html.Div(ui.Class("item"), ui.Text("a word"))
+	grid := html.Div(ui.Class("grid"), item)
 	doc := usual.Document(css.CSS(`
 :root { --gap: 4px }
 .grid { display: grid; grid-template-columns: 40px 1fr; gap: var(--gap); width: 200px }
@@ -40,7 +41,7 @@ func TestTheDoorReadsWhatUIReads(t *testing.T) {
 
 func TestTheDoorReadsAMovingValueAsUIDoes(t *testing.T) {
 	t.Parallel()
-	animated, changing := ui.Div(ui.Class("animated")), ui.Div(ui.Class("changing"))
+	animated, changing := html.Div(ui.Class("animated")), html.Div(ui.Class("changing"))
 	doc := usual.Document(css.CSS(`
 div { width: 10px }
 .changing { transition: width 1000ms linear }
@@ -70,7 +71,7 @@ div { width: 10px }
 
 func TestTheDoorReadsARegisteredPropertyAsUIDoes(t *testing.T) {
 	t.Parallel()
-	item := ui.Div()
+	item := html.Div()
 	doc := usual.Document(css.CSS(`div { --size: calc(1px + 2px) }`))
 	doc.Body().Append(item)
 	size := css.PropertyDefinition{Name: "--size", Syntax: "<length>", Initial: "0px"}
@@ -99,7 +100,7 @@ func TestAPropertyRegisteredEitherWayIsListedOnce(t *testing.T) {
 
 func TestASheetsTextIsReadAndChanged(t *testing.T) {
 	t.Parallel()
-	item := ui.Div()
+	item := html.Div()
 	doc := usual.Document()
 	doc.Body().Append(item)
 	last := css.AddSheet(doc, `div { width: 3px }`)

@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -25,9 +26,9 @@ func between(rects []geom.Rect) geom.Rect {
 }
 
 func TestAnInlineOnTwoLinesHasARectangleOnEach(t *testing.T) {
-	inline := ui.Span(css.Style("border: 2px solid; padding: 0 5px"), ui.Text("one"), ui.Br(), ui.Text("two words"))
+	inline := html.Span(css.Style("border: 2px solid; padding: 0 5px"), ui.Text("one"), html.Br(), ui.Text("two words"))
 	d := usual.Document()
-	d.Body().Append(ui.P(ui.Text("Before "), inline, ui.Text(" after")))
+	d.Body().Append(html.P(ui.Text("Before "), inline, ui.Text(" after")))
 
 	d.Layout(geom.V2(400, 300))
 	rects := d.BoxRects(inline)
@@ -39,8 +40,8 @@ func TestAnInlineOnTwoLinesHasARectangleOnEach(t *testing.T) {
 }
 
 func TestABlockCutByColumnsHasARectangleInEach(t *testing.T) {
-	cut := ui.Div(css.Style("height: 150px"))
-	columns := ui.Div(css.Style("columns: 2; column-gap: 20px; column-fill: auto; width: 220px; height: 100px"), cut)
+	cut := html.Div(css.Style("height: 150px"))
+	columns := html.Div(css.Style("columns: 2; column-gap: 20px; column-fill: auto; width: 220px; height: 100px"), cut)
 	d := usual.Document(css.CSS("body { margin: 0 }"))
 	d.Body().Append(columns)
 
@@ -53,10 +54,10 @@ func TestABlockCutByColumnsHasARectangleInEach(t *testing.T) {
 }
 
 func TestABoxInOnePieceHasItsBox(t *testing.T) {
-	block := ui.Div(css.Style("width: 80px; height: 30px; margin: 12px; border: 3px solid"))
-	inline := ui.Span(ui.Text("one line"))
+	block := html.Div(css.Style("width: 80px; height: 30px; margin: 12px; border: 3px solid"))
+	inline := html.Span(ui.Text("one line"))
 	d := usual.Document()
-	d.Body().Append(block, ui.P(inline))
+	d.Body().Append(block, html.P(inline))
 
 	d.Layout(geom.V2(400, 300))
 
@@ -65,8 +66,8 @@ func TestABoxInOnePieceHasItsBox(t *testing.T) {
 }
 
 func TestTheRectanglesFollowAScroll(t *testing.T) {
-	inline := ui.Span(ui.Text("one"), ui.Br(), ui.Text("two"))
-	scroller := ui.Div(css.Style("height: 40px; overflow: auto"), ui.P(inline), ui.Div(css.Style("height: 400px")))
+	inline := html.Span(ui.Text("one"), html.Br(), ui.Text("two"))
+	scroller := html.Div(css.Style("height: 40px; overflow: auto"), html.P(inline), html.Div(css.Style("height: 400px")))
 	d := usual.Document(ui.InstantScrolls())
 	d.Body().Append(scroller)
 	d.Layout(geom.V2(400, 300))
@@ -79,11 +80,11 @@ func TestTheRectanglesFollowAScroll(t *testing.T) {
 }
 
 func TestAnElementNotLaidOutHasNoRectangle(t *testing.T) {
-	hidden := ui.Div(ui.Text("hidden"))
-	inside := ui.Span(ui.Text("inside"))
-	boxless := ui.Div(css.Style("display: contents"), ui.Text("boxless"))
+	hidden := html.Div(ui.Text("hidden"))
+	inside := html.Span(ui.Text("inside"))
+	boxless := html.Div(css.Style("display: contents"), ui.Text("boxless"))
 	d := usual.Document()
-	d.Body().Append(hidden, ui.Div(css.Style("display: none"), inside), boxless)
+	d.Body().Append(hidden, html.Div(css.Style("display: none"), inside), boxless)
 
 	assert.Empty(t, d.BoxRects(hidden), "before any layout")
 
@@ -93,6 +94,6 @@ func TestAnElementNotLaidOutHasNoRectangle(t *testing.T) {
 	assert.Empty(t, d.BoxRects(hidden))
 	assert.Empty(t, d.BoxRects(inside))
 	assert.Empty(t, d.BoxRects(boxless))
-	assert.Empty(t, d.BoxRects(ui.Div()), "of no Document")
+	assert.Empty(t, d.BoxRects(html.Div()), "of no Document")
 	assert.Empty(t, d.BoxRects(nil))
 }

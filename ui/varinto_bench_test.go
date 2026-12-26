@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
@@ -14,7 +15,7 @@ import (
 func ringed(given []style.Ruleset, text string) *variablePage {
 	p := newVariablePage(sheetOf(given...), css.CSS(text))
 	for range 1000 {
-		p.outer.Append(ui.Div(ui.Class("line")))
+		p.outer.Append(html.Div(ui.Class("line")))
 	}
 	p.lay()
 
@@ -90,7 +91,7 @@ func BenchmarkAPageLaidOutWithSums(b *testing.B) {
 				p := newVariablePage(sheetOf(c.given...), css.CSS(c.text))
 				b.StopTimer()
 				for i := range 1000 {
-					p.outer.Append(ui.Div(ui.Class("line"), ui.ID(fmt.Sprint("line", i))))
+					p.outer.Append(html.Div(ui.Class("line"), ui.ID(fmt.Sprint("line", i))))
 				}
 				b.StartTimer()
 				p.lay()

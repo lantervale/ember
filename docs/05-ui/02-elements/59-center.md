@@ -3,9 +3,9 @@
 ![Game over and Press Enter to try again, both centred in a dashed box](center.png "ember · center")
 
 ```go
-ui.Center(
-	ui.Div(ui.Text("Game over")),
-	ui.Div(ui.Text("Press Enter to try again")),
+html.Center(
+	html.Div(ui.Text("Game over")),
+	html.Div(ui.Text("Press Enter to try again")),
 )
 ```
 

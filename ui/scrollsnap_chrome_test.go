@@ -14,6 +14,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -83,10 +84,10 @@ func TestScrollSnapLandsWhereChromes(t *testing.T) {
 	var boxes [][]*ui.Node
 	var outer []*ui.Node
 	for i := range scrollers {
-		s := ui.Div(ui.ID(fmt.Sprint("s", i)), ui.Class("s"))
+		s := html.Div(ui.ID(fmt.Sprint("s", i)), ui.Class("s"))
 		var items []*ui.Node
 		for j := range 10 {
-			it := ui.Div(ui.Class("it", fmt.Sprint("i", j)))
+			it := html.Div(ui.Class("it", fmt.Sprint("i", j)))
 			items = append(items, it)
 			s.Append(it)
 		}
@@ -183,7 +184,7 @@ i { display: block; width: 1px; height: 1px; }
 // them taller than the viewport, and those sections.
 func viewportSnapPage() (*ui.Document, []*ui.Node) {
 	d := usual.Document(ui.ScrollingViewport(), css.CSS(viewportSnapSheet))
-	d.Body().Append(ui.Header())
+	d.Body().Append(html.Header())
 
 	var sections []*ui.Node
 	for i := range 6 {
@@ -194,7 +195,7 @@ func viewportSnapPage() (*ui.Document, []*ui.Node) {
 		case 4:
 			args = append(args, ui.Class("after"))
 		}
-		s := ui.Section(append(args, ui.I())...)
+		s := html.Section(append(args, html.I())...)
 		sections = append(sections, s)
 		d.Body().Append(s)
 	}

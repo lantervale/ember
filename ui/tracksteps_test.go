@@ -7,15 +7,15 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 // transitionedTracks is grid-template-columns 40s into a 100s
 // transition from one track list to another.
 func transitionedTracks(t *testing.T, from, to string) string {
 	t.Helper()
-	box := ui.Div(css.Style("grid-template-columns: " + from))
+	box := html.Div(css.Style("grid-template-columns: " + from))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))

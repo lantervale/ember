@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -33,14 +34,14 @@ p { margin: 0; }
 func lines(prefix string, n int) []ui.Arg {
 	var out []ui.Arg
 	for i := range n {
-		out = append(out, ui.P(ui.Text(fmt.Sprintf("%s line %d", prefix, i+1))))
+		out = append(out, html.P(ui.Text(fmt.Sprintf("%s line %d", prefix, i+1))))
 	}
 	return out
 }
 
 func broken(before, after int) []ui.Arg {
 	out := lines("before", before)
-	out = append(out, ui.P(ui.Class("br"), ui.Text("after the break")))
+	out = append(out, html.P(ui.Class("br"), ui.Text("after the break")))
 	return append(out, lines("after", after)...)
 }
 
@@ -48,10 +49,10 @@ func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"column-lanes-more.css": {Data: []byte(sheet)}},
 		"column-lanes-more.css"))
 	d.Body().Append(
-		ui.Div(ui.Class("m"), ui.Div(ui.Class("f"), ui.Div(broken(2, 2)...), ui.Div(lines("whole", 6)...))),
-		ui.Div(ui.Class("m"), ui.Div(ui.Class("g"), ui.Div(broken(1, 3)...), ui.Div(lines("whole", 5)...))),
-		ui.Div(ui.Class("m"), ui.Div(append([]ui.Arg{ui.Class("cb")}, append(lines("flow", 9),
-			ui.Div(append([]ui.Arg{ui.Class("note")}, lines("note", 6)...)...))...)...)),
+		html.Div(ui.Class("m"), html.Div(ui.Class("f"), html.Div(broken(2, 2)...), html.Div(lines("whole", 6)...))),
+		html.Div(ui.Class("m"), html.Div(ui.Class("g"), html.Div(broken(1, 3)...), html.Div(lines("whole", 5)...))),
+		html.Div(ui.Class("m"), html.Div(append([]ui.Arg{ui.Class("cb")}, append(lines("flow", 9),
+			html.Div(append([]ui.Arg{ui.Class("note")}, lines("note", 6)...)...))...)...)),
 	)
 	pages.Run(d, 560, 420)
 }

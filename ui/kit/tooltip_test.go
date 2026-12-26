@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -22,7 +23,7 @@ func tipIn(t *testing.T, state dom.State, tipClass ...string) (*ui.Node, *ui.Nod
 	d := usual.Document(kit.Theme())
 	tip := kit.Label("Saves the tileset", ui.Class(tipClass...))
 	target := kit.Label("Save", kit.Tooltip(tip))
-	d.Body().Append(ui.Div(css.Style("padding: 40px 150px"), target))
+	d.Body().Append(html.Div(css.Style("padding: 40px 150px"), target))
 	if state != 0 {
 		pages.Pin(d, target, state)
 	}
@@ -59,7 +60,7 @@ func TestATooltipShowsBesideItsElementOnHoverOrKeyboardFocus(t *testing.T) {
 func TestATooltipKeepsItsOwnLook(t *testing.T) {
 	d := usual.Document(kit.Theme())
 	tip := kit.Label("plain words")
-	b := ui.Button(css.Style("font-weight: bold; text-align: center; color: #ff0000"), ui.Text("Save"), kit.Tooltip(tip))
+	b := html.Button(css.Style("font-weight: bold; text-align: center; color: #ff0000"), ui.Text("Save"), kit.Tooltip(tip))
 	d.Body().Append(b)
 	pages.Pin(d, b, dom.Hover)
 	d.Layout(geom.V2(400, 300))
@@ -103,7 +104,7 @@ func TestAGamesOwnDisplayDoesntOpenWhatKitKeepsClosed(t *testing.T) {
 	for _, c := range hint.Children() {
 		c.AddClass("x")
 	}
-	d.Body().Append(save, ui.Div(menu), hint)
+	d.Body().Append(save, html.Div(menu), hint)
 	d.Layout(geom.V2(400, 300))
 	assert.Zero(t, tip.Box().W, "a closed tip")
 	assert.Zero(t, menu.Box().W, "a closed menu")
@@ -116,7 +117,7 @@ func TestAGamesOwnDisplayDoesntOpenWhatKitKeepsClosed(t *testing.T) {
 
 func TestATooltipHangsPastAFixedSizeElementAsMeant(t *testing.T) {
 	tip := kit.Label("a tip wider than its slot")
-	slot := ui.Button(css.Style("width: 30px; height: 30px"), ui.Text("·"), kit.Tooltip(tip))
+	slot := html.Button(css.Style("width: 30px; height: 30px"), ui.Text("·"), kit.Tooltip(tip))
 	s := show(t, slot)
 	s.in.SetMouse(slot.Box().Center())
 	s.frames(2)

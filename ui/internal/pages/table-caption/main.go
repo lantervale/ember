@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -30,18 +31,18 @@ func main() {
 		for i := 0; i+1 < len(attrs); i += 2 {
 			args = append(args, ui.Attr(attrs[i], attrs[i+1]))
 		}
-		return ui.Td(args...)
+		return html.Td(args...)
 	}
 	d.Body().Append(
-		ui.Table(ui.Caption(ui.Text("Scores")),
-			ui.Tbody(ui.Tr(cell("Ada"), cell("12")), ui.Tr(cell("Bo"), cell("7")))),
-		ui.Table(ui.Class("below", "round"), ui.Caption(ui.Text("Under the grid")),
-			ui.Tbody(ui.Tr(cell("Cy"), cell("31")))),
-		ui.Table(ui.Caption(ui.Text("Spans")),
-			ui.Tbody(
-				ui.Tr(cell("across two", "colspan", "2"), cell("x")),
-				ui.Tr(cell("down", "rowspan", "2"), cell("a"), cell("b")),
-				ui.Tr(cell("c"), cell("d")))),
+		html.Table(html.Caption(ui.Text("Scores")),
+			html.Tbody(html.Tr(cell("Ada"), cell("12")), html.Tr(cell("Bo"), cell("7")))),
+		html.Table(ui.Class("below", "round"), html.Caption(ui.Text("Under the grid")),
+			html.Tbody(html.Tr(cell("Cy"), cell("31")))),
+		html.Table(html.Caption(ui.Text("Spans")),
+			html.Tbody(
+				html.Tr(cell("across two", "colspan", "2"), cell("x")),
+				html.Tr(cell("down", "rowspan", "2"), cell("a"), cell("b")),
+				html.Tr(cell("c"), cell("d")))),
 	)
 	pages.Run(d, 420, 160)
 }

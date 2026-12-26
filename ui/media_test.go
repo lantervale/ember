@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -20,7 +21,7 @@ const schemes = `.card { height: 10px }
 @media (pointer: coarse) and (hover: none) { .card { width: 40px } }`
 
 func mediaCard(doc *ui.Document) *ui.Node {
-	c := ui.Div(ui.Class("card"))
+	c := html.Div(ui.Class("card"))
 	doc.Body().Append(c)
 	return c
 }
@@ -139,7 +140,7 @@ func TestADocumentAnswersContrastAndForcedColoursAsTheSystem(t *testing.T) {
 
 	framed := usual.Document(css.CSS(sheet))
 	host := usual.Document(ui.Preferences(prefs))
-	host.Body().Append(ui.Iframe(framed))
+	host.Body().Append(html.Iframe(framed))
 	win := platform.NewWindow(platform.Size(320, 200))
 	win.Add(host)
 	ember.New().AddEntities(win).RunFrames(3)
@@ -183,7 +184,7 @@ func TestAnIframesDocumentAnswersAsItsHost(t *testing.T) {
 	child := usual.Document(css.CSS(schemes))
 	inner := mediaCard(child)
 	host := usual.Document(ui.ColorScheme(platform.AppearanceDark), ui.ReducedMotion())
-	host.Body().Append(ui.Iframe(child))
+	host.Body().Append(html.Iframe(child))
 	win.Add(host)
 	w := ember.New().AddEntities(win)
 	w.RunFrames(3)

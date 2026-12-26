@@ -7,13 +7,13 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 )
 
 func TestAStyleArgumentKeepsWhatEarlierArgumentsDeclared(t *testing.T) {
-	child := ui.Div(css.Style("height: 10px"))
+	child := html.Div(css.Style("height: 10px"))
 	p := kit.Panel(kit.Padding(24), css.Style("width: 380px"), css.Style("padding-top: 4px"), child)
 	assert.Equal(t, "width: 380px; padding-top: 4px", p.Style(), "the kit's padding is a setting, not text")
 

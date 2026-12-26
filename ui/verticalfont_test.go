@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -72,10 +73,10 @@ func TestUprightGlyphsTakeTheirVerticalAdvances(t *testing.T) {
 		return float32(pages.VerticalAdvance(uint16(g))) * 20 / 2048
 	}
 	d := verticalDocument(t, false, `p { writing-mode: vertical-rl; font-size: 20px; margin: 0; }`)
-	plain := ui.Span(ui.Text("一丁"))
-	bracket := ui.Span(ui.Text("「"))
-	turned := ui.Span(ui.Text("ab"))
-	d.Body().Append(ui.P(plain, bracket, turned))
+	plain := html.Span(ui.Text("一丁"))
+	bracket := html.Span(ui.Text("「"))
+	turned := html.Span(ui.Text("ab"))
+	d.Body().Append(html.P(plain, bracket, turned))
 	size := geom.V2(400, 300)
 	d.Layout(size)
 	require.Eventually(t, func() bool {
@@ -104,8 +105,8 @@ func TestAGlyphStandingInAFallbackFaceTakesItsMetrics(t *testing.T) {
 	})), css.CSS(`@font-face { font-family: Vertical; src: url(vertical.ttf); }
 @font-face { font-family: Tall; src: url(tall.ttf); }
 p { writing-mode: vertical-rl; font: 20px Vertical, Tall; margin: 0; }`))
-	shape := ui.Span(ui.Text("▲"))
-	d.Body().Append(ui.P(ui.Span(ui.Text("一")), shape))
+	shape := html.Span(ui.Text("▲"))
+	d.Body().Append(html.P(html.Span(ui.Text("一")), shape))
 	size := geom.V2(400, 300)
 	require.Eventually(t, func() bool {
 		d.Layout(size)

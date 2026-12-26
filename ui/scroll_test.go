@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -29,14 +30,14 @@ type scroller struct {
 func newScroller(t *testing.T, opts ...ui.DocumentOption) *scroller {
 	t.Helper()
 	s := &scroller{}
-	s.list = ui.Div(ui.ID("list"), css.Style("overflow: auto; width: 200px; height: 100px"))
+	s.list = html.Div(ui.ID("list"), css.Style("overflow: auto; width: 200px; height: 100px"))
 	for i := range 10 {
-		b := ui.Button(css.Style("display: block; width: 180px; height: 40px"), ui.Text(fmt.Sprint("item ", i)))
+		b := html.Button(css.Style("display: block; width: 180px; height: 40px"), ui.Text(fmt.Sprint("item ", i)))
 		s.items = append(s.items, b)
 		s.list.Append(b)
 	}
-	s.outer = ui.Div(ui.ID("outer"), css.Style("overflow: auto; width: 240px; height: 150px"),
-		s.list, ui.Div(css.Style("height: 300px")))
+	s.outer = html.Div(ui.ID("outer"), css.Style("overflow: auto; width: 240px; height: 150px"),
+		s.list, html.Div(css.Style("height: 300px")))
 	s.doc = usual.Document(opts...)
 	s.doc.Body().Append(s.outer)
 	win := platform.NewWindow(platform.Size(400, 300))
@@ -123,8 +124,8 @@ func TestAtItsEndTheWheelScrollsTheNextScrollerOut(t *testing.T) {
 }
 
 func TestShiftTurnsTheWheelSideways(t *testing.T) {
-	wide := ui.Div(css.Style("width: 600px; height: 20px"))
-	box := ui.Div(css.Style("overflow: auto; width: 200px; height: 60px"), wide)
+	wide := html.Div(css.Style("width: 600px; height: 20px"))
+	box := html.Div(css.Style("overflow: auto; width: 200px; height: 60px"), wide)
 	doc := usual.Document()
 	doc.Body().Append(box)
 	win := platform.NewWindow(platform.Size(400, 300))
@@ -142,8 +143,8 @@ func TestShiftTurnsTheWheelSideways(t *testing.T) {
 }
 
 func TestARightToLeftScrollerScrollsLeftFromZero(t *testing.T) {
-	wide := ui.Div(css.Style("width: 600px; height: 20px"))
-	box := ui.Div(ui.Attr("dir", "rtl"), css.Style("overflow: auto; width: 200px; height: 60px"), wide)
+	wide := html.Div(css.Style("width: 600px; height: 20px"))
+	box := html.Div(ui.Attr("dir", "rtl"), css.Style("overflow: auto; width: 200px; height: 60px"), wide)
 	doc := usual.Document()
 	doc.Body().Append(box)
 	win := platform.NewWindow(platform.Size(400, 300))
@@ -195,7 +196,7 @@ func TestOverlayScrollbarsTakeNoRoomAndScrollAsClassicOnes(t *testing.T) {
 	classic, s := newScroller(t), newScroller(t, ui.OverlayScrollbars())
 	assert.True(t, s.doc.OverlayScrollbars())
 	fill := func(s *scroller) float32 {
-		row := ui.Div(css.Style("height: 1px"))
+		row := html.Div(css.Style("height: 1px"))
 		s.list.Append(row)
 		s.w.RunFrames(2)
 		return row.Box().W
@@ -382,8 +383,8 @@ func TestTheViewportsScrollIsTheRootElements(t *testing.T) {
 
 func TestAScrollSetBeforeTheFirstLayoutIsKept(t *testing.T) {
 	doc := usual.Document(ui.ScrollingViewport(), ui.OverlayScrollbars(), css.CSS("body { margin: 0; }"))
-	low := ui.Div(css.Style("height: 30px"))
-	doc.Body().Append(ui.Div(css.Style("height: 1000px")), low, ui.Div(css.Style("height: 1000px")))
+	low := html.Div(css.Style("height: 30px"))
+	doc.Body().Append(html.Div(css.Style("height: 1000px")), low, html.Div(css.Style("height: 1000px")))
 	doc.SetScroll(doc.HTML(), geom.V2(0, 1000))
 	assert.Equal(t, geom.V2(0, 1000), doc.Scroll(doc.HTML()))
 	win := platform.NewWindow(platform.Size(400, 300))
@@ -399,10 +400,10 @@ func TestAScrollSetBeforeTheFirstLayoutIsKept(t *testing.T) {
 func TestAScriptScrollsNoBoxOfOverflowClip(t *testing.T) {
 	doc := usual.Document(css.CSS("body { margin: 0 } .parent { width: 100px; height: 100px; overflow: clip } " +
 		".child { width: 100px; height: 100px; flex: none }"))
-	first := ui.Div(ui.Class("child"))
-	row := ui.Div(ui.Class("parent"), css.Style("display: flex"), first, ui.Div(ui.Class("child")))
-	second := ui.Div(ui.Class("child"))
-	column := ui.Div(ui.Class("parent"), second, ui.Div(ui.Class("child")))
+	first := html.Div(ui.Class("child"))
+	row := html.Div(ui.Class("parent"), css.Style("display: flex"), first, html.Div(ui.Class("child")))
+	second := html.Div(ui.Class("child"))
+	column := html.Div(ui.Class("parent"), second, html.Div(ui.Class("child")))
 	doc.Body().Append(row, column)
 	win := platform.NewWindow(platform.Size(400, 300))
 	win.Add(doc)

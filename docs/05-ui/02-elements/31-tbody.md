@@ -3,11 +3,11 @@
 ![A score table: the body rows Ayla, Bram and Corin under the header](table.png "ember · table")
 
 ```go
-ui.Table(
-	ui.Thead(…),
-	ui.Tbody(
-		ui.Tr(ui.Td(ui.Text("Ayla")), ui.Td(ui.Text("4210"))),
-		ui.Tr(ui.Td(ui.Text("Bram")), ui.Td(ui.Text("3875"))),
+html.Table(
+	html.Thead(…),
+	html.Tbody(
+		html.Tr(html.Td(ui.Text("Ayla")), html.Td(ui.Text("4210"))),
+		html.Tr(html.Td(ui.Text("Bram")), html.Td(ui.Text("3875"))),
 	),
 )
 ```

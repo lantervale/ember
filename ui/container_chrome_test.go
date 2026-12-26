@@ -15,6 +15,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
@@ -55,18 +56,18 @@ body { margin: 0; font-size: 14px; line-height: 20px; }
 func containerDoc() *ui.Document {
 	d := usual.Document(css.CSS(containerSite))
 	card := func(text string) *ui.Node {
-		return ui.Div(ui.Class("card"), ui.Div(ui.Class("title"), ui.Text(text)), ui.Div(ui.Class("body")))
+		return html.Div(ui.Class("card"), html.Div(ui.Class("title"), ui.Text(text)), html.Div(ui.Class("body")))
 	}
 	d.Body().Append(
-		ui.Div(ui.Class("page"),
-			ui.Div(ui.Class("shell"),
-				ui.Div(ui.Class("side"), card("Side")),
-				ui.Div(ui.Class("main"), card("First"), card("Second"))),
-			ui.Div(ui.Class("row"), ui.Div(ui.Class("chip"), ui.Text("flex item")), ui.Div(ui.Text("after"))),
-			ui.Div(ui.Div(ui.Class("ib"), ui.Text("an inline block")), ui.Div(ui.Class("fl"), ui.Text("a float"))),
-			ui.Div(ui.Class("grid"), ui.Div(ui.Class("ci"), ui.Text("auto column")), ui.Div(ui.Text("fr"))),
-			ui.Div(ui.Class("abs"), ui.Text("placed"))),
-		ui.Div(ui.Class("free")),
+		html.Div(ui.Class("page"),
+			html.Div(ui.Class("shell"),
+				html.Div(ui.Class("side"), card("Side")),
+				html.Div(ui.Class("main"), card("First"), card("Second"))),
+			html.Div(ui.Class("row"), html.Div(ui.Class("chip"), ui.Text("flex item")), html.Div(ui.Text("after"))),
+			html.Div(html.Div(ui.Class("ib"), ui.Text("an inline block")), html.Div(ui.Class("fl"), ui.Text("a float"))),
+			html.Div(ui.Class("grid"), html.Div(ui.Class("ci"), ui.Text("auto column")), html.Div(ui.Text("fr"))),
+			html.Div(ui.Class("abs"), ui.Text("placed"))),
+		html.Div(ui.Class("free")),
 	)
 	return d
 }
@@ -190,7 +191,7 @@ func TestStyleQueriesOnStandardPropertiesNeverHoldAsInChromes(t *testing.T) {
 @container style(--x: 1) and style(padding-left: 4px) { .a { margin-bottom: 15px } }
 @container style(--x: 1) or style(padding-left: 4px) { .a { height: 12px } }
 `))
-	d.Body().Append(ui.Div(ui.Class("c"), ui.Div(ui.Class("a"))))
+	d.Body().Append(html.Div(ui.Class("c"), html.Div(ui.Class("a"))))
 	uichrome.Match(t, d, geom.V2(400, 300))
 	assert.Len(t, d.Warnings(), 6)
 }
@@ -216,8 +217,8 @@ func TestKeyframesInAContainerRuleHoldWhateverTheContainerAsChromes(t *testing.T
 .f { animation-name: k4 }`
 	d := usual.Document(css.CSS(sheet))
 	for _, c := range []string{"c", "n"} {
-		d.Body().Append(ui.Div(ui.Class(c), ui.Div(ui.Class("a")), ui.Div(ui.Class("b")), ui.Div(ui.Class("e")),
-			ui.Div(ui.Class("f"))))
+		d.Body().Append(html.Div(ui.Class(c), html.Div(ui.Class("a")), html.Div(ui.Class("b")), html.Div(ui.Class("e")),
+			html.Div(ui.Class("f"))))
 	}
 	raw, err := uichrome.Eval(usual.Document(), geom.V2(400, 300), `
 const st = document.createElement("style");

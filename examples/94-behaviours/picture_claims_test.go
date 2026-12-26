@@ -6,13 +6,14 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestAPictureTakesNoFocus(t *testing.T) {
 	frame := ui.Element("wall-frame", ui.ShowPicture(), ui.Attr("alt", "A framed panel"))
-	first := ui.Input(ui.Type("text"))
+	first := html.Input(ui.Type("text"))
 	s := stageOf(first, frame)
 	s.click(first)
 
@@ -23,7 +24,7 @@ func TestAPictureTakesNoFocus(t *testing.T) {
 
 func TestAnImgGivenPressPressesAndShowsNoPicture(t *testing.T) {
 	var pressed counter
-	img := ui.Img(ui.Press(), ui.Attr("alt", "Lantern"), ui.Text("x"), ui.OnClick(pressed.call))
+	img := html.Img(ui.Press(), ui.Attr("alt", "Lantern"), ui.Text("x"), ui.OnClick(pressed.call))
 	s := stageOf(img)
 
 	s.click(img)
@@ -34,7 +35,7 @@ func TestAnImgGivenPressPressesAndShowsNoPicture(t *testing.T) {
 
 func TestAPictureOnePressesIsAnElementThatPressesWithThePictureInIt(t *testing.T) {
 	var pressed counter
-	picture := ui.Img(ui.Attr("alt", "Lantern"))
+	picture := html.Img(ui.Attr("alt", "Lantern"))
 	card := ui.Element("shop-card", ui.Press(), ui.Text("x"), ui.OnClick(pressed.call), picture)
 	s := stageOf(card)
 
@@ -66,7 +67,7 @@ func TestAPictureIsAsBigAsItsPictureOrWhatTheStyleGivesKeepingItsRatio(t *testin
 }
 
 func TestWhatIsInsideAPictureIsNotShown(t *testing.T) {
-	caption := ui.Span(ui.Text("A long caption that would be wide"))
+	caption := html.Span(ui.Text("A long caption that would be wide"))
 	frame := ui.Element("wall-frame", ui.ShowPicture(), ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel"), caption)
 	pictureStage(frame)
 

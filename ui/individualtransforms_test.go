@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -18,8 +19,8 @@ func TestAMovedChildGrowsItsScrollerAndATransformChangeLaysItOutAgain(t *testing
 	sheet := `body { margin: 0; } .s { width: 100px; height: 100px; overflow: hidden; }
 .s > div { width: 50px; height: 50px; } .far { translate: 100px 80px; } .turned { rotate: 90deg; scale: 4 1 }`
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"s.css": {Data: []byte(sheet)}}, "s.css"))
-	child := ui.Div(ui.Class("far"))
-	s := ui.Div(ui.Class("s"), child)
+	child := html.Div(ui.Class("far"))
+	s := html.Div(ui.Class("s"), child)
 	d.Body().Append(s)
 	size := geom.V2(400, 300)
 	d.Layout(size)
@@ -44,10 +45,10 @@ func TestATransformHoldsFixedBoxesAndTurnsOverflowInLinesAndVerticalFrames(t *te
 .s { width: 100px; height: 100px; overflow: hidden; } .s > * { width: 50px; height: 50px; }
 .v { writing-mode: vertical-rl; } span { display: inline-block; }`
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"s.css": {Data: []byte(sheet)}}, "s.css"))
-	fixed := ui.Div(ui.Class("f"))
-	inline := ui.Div(ui.Class("s"), ui.Span(css.Style("translate: 100px 80px")))
-	vertical := ui.Div(ui.Class("s", "v"), ui.Div(css.Style("translate: -100px 20px")))
-	d.Body().Append(ui.Div(ui.Class("t"), fixed), inline, vertical)
+	fixed := html.Div(ui.Class("f"))
+	inline := html.Div(ui.Class("s"), html.Span(css.Style("translate: 100px 80px")))
+	vertical := html.Div(ui.Class("s", "v"), html.Div(css.Style("translate: -100px 20px")))
+	d.Body().Append(html.Div(ui.Class("t"), fixed), inline, vertical)
 	d.Layout(geom.V2(400, 400))
 	r, _ := ui.TransformedBox(d, fixed)
 	assert.Equal(t, geom.Rect{X: 55, Y: 45, W: 10, H: 10}, r, "in its transformed parent's padding box, moved with it")

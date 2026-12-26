@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
@@ -94,10 +95,10 @@ li.plain { font-style: italic; }
 div.over::before { color: #333 !important; }
 `))
 	d.Body().Append(
-		ui.Div(ui.Class("card"), ui.Text("one")), ui.Div(ui.Class("card"), ui.Text("two")),
-		ui.Div(ui.Class("row"), ui.Text("row")), ui.P(ui.Text("p")),
-		ui.Ol(ui.Li(ui.Text("styled")), ui.Li(ui.Class("plain"), ui.Text("too"))),
-		ui.Div(ui.ID("over"), ui.Class("over"), ui.Text("over")),
+		html.Div(ui.Class("card"), ui.Text("one")), html.Div(ui.Class("card"), ui.Text("two")),
+		html.Div(ui.Class("row"), ui.Text("row")), html.P(ui.Text("p")),
+		html.Ol(html.Li(ui.Text("styled")), html.Li(ui.Class("plain"), ui.Text("too"))),
+		html.Div(ui.ID("over"), ui.Class("over"), ui.Text("over")),
 	)
 	props := []string{"color", "font-size", "font-weight", "font-style", "letter-spacing", "word-spacing", "display",
 		"position", "padding-left", "margin-top", "opacity", "background-color"}
@@ -175,8 +176,8 @@ p::first-letter { color: #00a; font-size: 2em; float: left; margin-left: 4px; pa
   width: 50px; display: block; line-height: 1; }
 .plain::first-line { color: #070; }
 `))
-	d.Body().Append(ui.P(ui.Text("Lantern light")), ui.P(ui.B(ui.Text("Bold")), ui.Text(" start")),
-		ui.Div(ui.Class("plain"), ui.Text("plain")))
+	d.Body().Append(html.P(ui.Text("Lantern light")), html.P(html.B(ui.Text("Bold")), ui.Text(" start")),
+		html.Div(ui.Class("plain"), ui.Text("plain")))
 	props := []string{"color", "font-size", "font-weight", "font-style", "letter-spacing", "word-spacing",
 		"background-color", "margin-left", "padding-left", "border-left-width", "border-left-color", "opacity",
 		"position", "display", "line-height"}

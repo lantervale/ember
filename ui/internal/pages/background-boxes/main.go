@@ -14,6 +14,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -63,19 +64,19 @@ func mark() []byte {
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"background-boxes.css": {Data: []byte(sheet)},
 		"mark.png": {Data: mark()}}, "background-boxes.css"))
-	box := func(class ...string) *ui.Node { return ui.Div(ui.Class(append([]string{"box"}, class...)...)) }
+	box := func(class ...string) *ui.Node { return html.Div(ui.Class(append([]string{"box"}, class...)...)) }
 	scroller := func(class string) *ui.Node {
-		s := ui.Div(ui.Class(class), ui.Div(ui.Class("tall")))
+		s := html.Div(ui.Class(class), html.Div(ui.Class("tall")))
 		return s
 	}
 	d.Body().Append(
 		box(), box("clip-padding"), box("clip-content"), box("origin-border"), box("origin-content"),
 		box("short"), box("axes"), box("fixed"), box("layers"),
 		scroller("local"), scroller("scroll"),
-		ui.P(ui.Text("A link "), ui.A(ui.Class("external"), ui.Text("that runs over more than one line of its paragraph")),
+		html.P(ui.Text("A link "), html.A(ui.Class("external"), ui.Text("that runs over more than one line of its paragraph")),
 			ui.Text(" has its icon after its last word.")),
-		ui.P(ui.Text("One "), ui.Span(ui.Class("marked"), ui.Text("marked at its start, with a border round all its lines")),
-			ui.Text(" and one "), ui.Span(ui.Class("striped"), ui.Text("with a gradient from its first letter to its last")),
+		html.P(ui.Text("One "), html.Span(ui.Class("marked"), ui.Text("marked at its start, with a border round all its lines")),
+			ui.Text(" and one "), html.Span(ui.Class("striped"), ui.Text("with a gradient from its first letter to its last")),
 			ui.Text(".")),
 	)
 	pages.Run(d, 640, 330)

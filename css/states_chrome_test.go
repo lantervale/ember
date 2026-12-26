@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uitest"
 	"github.com/lantervale/ember/internal/usual"
@@ -38,15 +39,15 @@ input:focus-visible ~ .item { outline: 2px solid #f0f; }
 p:hover input { opacity: 0.75; }
 .menu:hover * { text-transform: uppercase; }
 `))
-	item := ui.Span(ui.Class("item"), ui.B(ui.Text("deep")))
-	row := ui.Div(ui.Class("row"), item)
-	menu := ui.Div(ui.Class("menu"), ui.Span(ui.Class("label"), ui.Text("label")), row, ui.A(ui.Text("link")))
-	field := ui.Input(ui.Type("checkbox"))
+	item := html.Span(ui.Class("item"), html.B(ui.Text("deep")))
+	row := html.Div(ui.Class("row"), item)
+	menu := html.Div(ui.Class("menu"), html.Span(ui.Class("label"), ui.Text("label")), row, html.A(ui.Text("link")))
+	field := html.Input(ui.Type("checkbox"))
 	d.Body().Append(
 		menu,
-		ui.P(ui.Class("after"), ui.Span(ui.Class("item"), ui.B(ui.Text("in")))),
-		ui.P(field, ui.Span(ui.Class("item"), ui.Text("tail")), ui.Span(ui.Class("item"), ui.Text("last"))),
-		ui.Div(ui.Class("menu"), ui.Span(ui.Class("label"), ui.Text("other")), ui.Span(ui.Class("item"), ui.B(ui.Text("b")))),
+		html.P(ui.Class("after"), html.Span(ui.Class("item"), html.B(ui.Text("in")))),
+		html.P(field, html.Span(ui.Class("item"), ui.Text("tail")), html.Span(ui.Class("item"), ui.Text("last"))),
+		html.Div(ui.Class("menu"), html.Span(ui.Class("label"), ui.Text("other")), html.Span(ui.Class("item"), html.B(ui.Text("b")))),
 	)
 	d.Layout(geom.V2(800, 600))
 	for _, n := range []*ui.Node{d.HTML(), d.Body(), menu, row, item} {

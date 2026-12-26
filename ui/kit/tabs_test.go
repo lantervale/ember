@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -33,7 +34,7 @@ func TestTabsShowOnePageAtATime(t *testing.T) {
 }
 
 func TestTabPagesAreNamedByTheirTabs(t *testing.T) {
-	tabs := kit.Tabs(kit.Tab("Floor tiles", ui.Div()), kit.Tab("Walls", ui.Div(), ui.ID("w")))
+	tabs := kit.Tabs(kit.Tab("Floor tiles", html.Div()), kit.Tab("Walls", html.Div(), ui.ID("w")))
 	assert.Equal(t, "floor-tiles-panel", tabs.Children()[1].ID())
 	assert.Equal(t, "w-panel", tabs.Children()[2].ID())
 	v, _ := kit.TabOf(tabs, 0).Attr("aria-controls")

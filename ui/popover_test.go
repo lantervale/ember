@@ -5,6 +5,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
@@ -22,8 +23,8 @@ func popoverDoc(t *testing.T, nodes ...*ui.Node) *live {
 }
 
 func TestAPopovertargetButtonTogglesItsPopoverUnderIt(t *testing.T) {
-	open := ui.Button(ui.Class("b"), css.Style("left: 100px; top: 40px"), ui.Attr("popovertarget", "menu"))
-	menu := ui.Div(ui.ID("menu"), ui.Class("p"), ui.Attr("popover", ""), ui.Text("menu"))
+	open := html.Button(ui.Class("b"), css.Style("left: 100px; top: 40px"), ui.Attr("popovertarget", "menu"))
+	menu := html.Div(ui.ID("menu"), ui.Class("p"), ui.Attr("popover", ""), ui.Text("menu"))
 	l := popoverDoc(t, open, menu)
 	require.Zero(t, menu.Box().W, "hidden, it is not displayed")
 
@@ -41,11 +42,11 @@ func TestAPopovertargetButtonTogglesItsPopoverUnderIt(t *testing.T) {
 }
 
 func TestPopovertargetactionShowsOrHides(t *testing.T) {
-	show := ui.Button(ui.Class("b"), css.Style("left: 0"), ui.Attr("popovertarget", "p"),
+	show := html.Button(ui.Class("b"), css.Style("left: 0"), ui.Attr("popovertarget", "p"),
 		ui.Attr("popovertargetaction", "show"))
-	hide := ui.Button(ui.Class("b"), css.Style("left: 200px"), ui.Attr("popovertarget", "p"),
+	hide := html.Button(ui.Class("b"), css.Style("left: 200px"), ui.Attr("popovertarget", "p"),
 		ui.Attr("popovertargetaction", "hide"))
-	p := ui.Div(ui.ID("p"), ui.Attr("popover", "manual"), ui.Text("p"))
+	p := html.Div(ui.ID("p"), ui.Attr("popover", "manual"), ui.Text("p"))
 	l := popoverDoc(t, show, hide, p)
 	l.clickAt(show)
 	l.clickAt(show)
@@ -55,14 +56,14 @@ func TestPopovertargetactionShowsOrHides(t *testing.T) {
 }
 
 func TestAutoPopoversLightDismissAndEscape(t *testing.T) {
-	outside := ui.Button(ui.Class("b"), css.Style("left: 500px; top: 300px"))
-	inner := ui.Button(ui.Text("in"))
-	a := ui.Div(ui.ID("a"), ui.Attr("popover", "auto"), inner,
-		ui.Button(ui.Attr("popovertarget", "nested"), ui.Text("more")))
-	nested := ui.Div(ui.ID("nested"), ui.Attr("popover", ""), ui.Text("nested"))
-	manual := ui.Div(ui.ID("m"), ui.Attr("popover", "manual"), css.Style("inset: auto; left: 0; top: 0"),
+	outside := html.Button(ui.Class("b"), css.Style("left: 500px; top: 300px"))
+	inner := html.Button(ui.Text("in"))
+	a := html.Div(ui.ID("a"), ui.Attr("popover", "auto"), inner,
+		html.Button(ui.Attr("popovertarget", "nested"), ui.Text("more")))
+	nested := html.Div(ui.ID("nested"), ui.Attr("popover", ""), ui.Text("nested"))
+	manual := html.Div(ui.ID("m"), ui.Attr("popover", "manual"), css.Style("inset: auto; left: 0; top: 0"),
 		ui.Text("manual"))
-	other := ui.Div(ui.ID("o"), ui.Attr("popover", ""), ui.Text("other"))
+	other := html.Div(ui.ID("o"), ui.Attr("popover", ""), ui.Text("other"))
 	l := popoverDoc(t, outside, a, nested, manual, other)
 
 	l.doc.ShowPopover(a, nil)
@@ -86,8 +87,8 @@ func TestAutoPopoversLightDismissAndEscape(t *testing.T) {
 }
 
 func TestAHintLeavesAutoPopoversButNotOtherHints(t *testing.T) {
-	a := ui.Div(ui.Attr("popover", ""), ui.Text("a"))
-	h1, h2 := ui.Div(ui.Attr("popover", "hint"), ui.Text("h1")), ui.Div(ui.Attr("popover", "hint"), ui.Text("h2"))
+	a := html.Div(ui.Attr("popover", ""), ui.Text("a"))
+	h1, h2 := html.Div(ui.Attr("popover", "hint"), ui.Text("h1")), html.Div(ui.Attr("popover", "hint"), ui.Text("h2"))
 	l := popoverDoc(t, a, h1, h2)
 	l.doc.ShowPopover(a, nil)
 	l.doc.ShowPopover(h1, nil)
@@ -95,7 +96,7 @@ func TestAHintLeavesAutoPopoversButNotOtherHints(t *testing.T) {
 	l.doc.ShowPopover(h2, nil)
 	assert.False(t, l.doc.PopoverOpen(h1), "one hint at a time")
 	assert.True(t, l.doc.PopoverOpen(a))
-	l.doc.ShowPopover(ui.Div(), nil)
+	l.doc.ShowPopover(html.Div(), nil)
 	assert.Equal(t, []*ui.Node{a, h2}, l.doc.OpenPopovers(), "a non-popover shows nothing")
 
 	l.frames(2)

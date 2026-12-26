@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -94,7 +95,7 @@ func TestSetOpenSetsItWithoutEvents(t *testing.T) {
 
 func TestOnlyTheFirstDiscloserChildOpensItAndADeeperOneOnlyClicks(t *testing.T) {
 	deep := ui.Element("deep", ui.Discloser(), ui.Text("Deep"))
-	inner := ui.Div(deep)
+	inner := html.Div(deep)
 	quest := ui.Element("quest-entry", ui.Disclose(), ui.Element("title", ui.Discloser(), ui.Text("Title")), inner)
 	s := stageOf(quest)
 	s.doc.SetOpen(quest, true)

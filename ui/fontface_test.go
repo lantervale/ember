@@ -11,6 +11,7 @@ import (
 
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -30,7 +31,7 @@ var fontFiles = fstest.MapFS{
 func inMine(opts ...ui.DocumentOption) (*ui.Document, *ui.Node) {
 	families := []string{"Mine", "sans-serif"}
 	mine := style.Sheet("mine", style.Rule(selector.Tag("span"), style.FontFamily(families)))
-	word := ui.Span(ui.Text("illuminated"))
+	word := html.Span(ui.Text("illuminated"))
 
 	given := []ui.DocumentOption{ui.Styles(mine)}
 	doc := usual.Document(append(given, opts...)...)

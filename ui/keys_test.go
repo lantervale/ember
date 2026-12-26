@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/ui"
@@ -41,7 +42,7 @@ func (k *keyed) typed(key input.Key, text string) {
 }
 
 func TestAKeyNoControlTakesIsPressedOnTheFocusedElement(t *testing.T) {
-	b := ui.Button(ui.Text("Save"))
+	b := html.Button(ui.Text("Save"))
 	l := liveDoc(t, b)
 	k := &keyed{l: l}
 	l.doc.Focus(b)
@@ -55,7 +56,7 @@ func TestAKeyNoControlTakesIsPressedOnTheFocusedElement(t *testing.T) {
 }
 
 func TestTypingInATextFieldPressesNothing(t *testing.T) {
-	field := ui.Input()
+	field := html.Input()
 	l := liveDoc(t, field)
 	k := &keyed{l: l}
 	l.doc.Focus(field)
@@ -87,7 +88,7 @@ func TestAGridTakesItsArrowsButNotCommandUp(t *testing.T) {
 }
 
 func TestAKeyInAModalWithNothingFocusedIsTheDialogs(t *testing.T) {
-	d := ui.Dialog(ui.Div(ui.Text("note")))
+	d := html.Dialog(html.Div(ui.Text("note")))
 	l := liveDoc(t, d)
 	k := &keyed{l: l}
 	l.doc.ShowModal(d)
@@ -98,14 +99,14 @@ func TestAKeyInAModalWithNothingFocusedIsTheDialogs(t *testing.T) {
 }
 
 func TestWithNothingFocusedTheKeysAreTheGames(t *testing.T) {
-	l := liveDoc(t, ui.Button(ui.Text("Save")))
+	l := liveDoc(t, html.Button(ui.Text("Save")))
 	k := &keyed{l: l}
 	k.typed(input.KeyW, "w")
 	assert.Empty(t, k.got)
 }
 
 func TestAStillFrameWithAFocusedButtonAllocatesNothingForKeys(t *testing.T) {
-	b := ui.Button(ui.Text("Save"))
+	b := html.Button(ui.Text("Save"))
 	l := liveDoc(t, b)
 	l.doc.Focus(b)
 	l.frames(3)

@@ -3,10 +3,10 @@
 ![A quest log: its title, its quests in a dashed box, its keys](main.png "ember · main")
 
 ```go
-ui.Main(
-	ui.P(ui.Text("Find the lost key")),
-	ui.P(ui.Text("Light the three beacons")),
-	ui.P(ui.Text("Talk to the smith")),
+html.Main(
+	html.P(ui.Text("Find the lost key")),
+	html.P(ui.Text("Light the three beacons")),
+	html.P(ui.Text("Talk to the smith")),
 )
 ```
 

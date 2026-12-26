@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -27,14 +28,14 @@ pre, p { margin: 0; font: inherit; inline-size: 200px; border: 1px solid #c8473d
 
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"marks.css": {Data: []byte(sheet)}}, "marks.css"))
-	first := ui.Pre(ui.Class("rl"), ui.Text("pre text\n\nwith empty\tlines\n\n\nbetween"))
-	last := ui.Pre(ui.Class("slr", "ink"), ui.Text("up the\tlines\n\nand a\ttab\n\nending"))
+	first := html.Pre(ui.Class("rl"), ui.Text("pre text\n\nwith empty\tlines\n\n\nbetween"))
+	last := html.Pre(ui.Class("slr", "ink"), ui.Text("up the\tlines\n\nand a\ttab\n\nending"))
 	d.Body().Append(
 		first,
-		ui.P(ui.Class("lr"), ui.Text("Before it"), ui.Br(), ui.Br(), ui.Text("after an empty line"), ui.Br(), ui.Br(),
-			ui.Br(), ui.Text("and two")),
+		html.P(ui.Class("lr"), ui.Text("Before it"), html.Br(), html.Br(), ui.Text("after an empty line"), html.Br(), html.Br(),
+			html.Br(), ui.Text("and two")),
 		last,
-		ui.Pre(ui.Class("rl"), ui.Text("After\tthe selection.")),
+		html.Pre(ui.Class("rl"), ui.Text("After\tthe selection.")),
 	)
 	d.Select(ui.Position{Node: first.Children()[0], Offset: 4}, ui.Position{Node: last.Children()[0], Offset: 29})
 	pages.Run(d, 520, 240)

@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -29,33 +30,33 @@ p { margin: 6px 0; }
 	last := func() []ui.Arg {
 		return []ui.Arg{
 			ui.Text("Bring three buckets"),
-			ui.P(ui.Text("of water to the mill")),
-			ui.Summary(ui.Text("The old well")),
+			html.P(ui.Text("of water to the mill")),
+			html.Summary(ui.Text("The old well")),
 		}
 	}
 	two := func() []ui.Arg {
 		return []ui.Arg{
 			ui.Text("\n  "),
-			ui.P(ui.Text("one")),
-			ui.Summary(ui.Text("The first of two")),
-			ui.P(ui.Text("two")),
-			ui.Summary(css.Style("font-size: 24px; line-height: 30px"), ui.Text("The second")),
-			ui.P(ui.Text("three")),
+			html.P(ui.Text("one")),
+			html.Summary(ui.Text("The first of two")),
+			html.P(ui.Text("two")),
+			html.Summary(css.Style("font-size: 24px; line-height: 30px"), ui.Text("The second")),
+			html.P(ui.Text("three")),
 		}
 	}
 	counted := func() []ui.Arg {
 		return []ui.Arg{
 			ui.Class("counted"),
-			ui.P(ui.Text("one")),
-			ui.Summary(ui.Text("two")),
-			ui.P(ui.Text("three")),
+			html.P(ui.Text("one")),
+			html.Summary(ui.Text("two")),
+			html.P(ui.Text("three")),
 		}
 	}
 	page := func(content []ui.Arg, more ...ui.Arg) *ui.Document {
 		d := usual.Document(css.CSS(sheet))
 		d.Body().Append(
-			ui.Details(append(more, content...)...),
-			ui.P(ui.Text("after")),
+			html.Details(append(more, content...)...),
+			html.P(ui.Text("after")),
 		)
 
 		return d

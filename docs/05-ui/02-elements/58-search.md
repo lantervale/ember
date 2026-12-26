@@ -3,9 +3,9 @@
 ![A search field with the placeholder Search the bestiary and a Find button, in one dashed box](search.png "ember · search")
 
 ```go
-ui.Search(
-	ui.Input(ui.Type("search"), ui.Placeholder("Search the bestiary")),
-	ui.Button(ui.Text("Find")),
+html.Search(
+	html.Input(ui.Type("search"), ui.Placeholder("Search the bestiary")),
+	html.Button(ui.Text("Find")),
 )
 ```
 

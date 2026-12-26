@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -71,7 +72,7 @@ func TestACalculationBelowZeroComputesAsChromes(t *testing.T) {
 	doc := usual.Document(css.CSS("body { margin: 0; width: 400px }"))
 	for i, v := range values {
 		properties[i] = v.property
-		boxes[i] = ui.Div(css.Style("border: 0 solid; column-rule-style: solid; outline-style: solid; " +
+		boxes[i] = html.Div(css.Style("border: 0 solid; column-rule-style: solid; outline-style: solid; " +
 			v.property + ": " + v.value))
 		doc.Body().Append(boxes[i])
 	}
@@ -128,10 +129,10 @@ func TestACalculationBelowZeroLaysOutAsChromes(t *testing.T) {
 		"columns: 2; column-gap: " + below,
 		"line-height: " + below,
 	} {
-		box := ui.Div(
+		box := html.Div(
 			css.Style(rule),
-			ui.Div(ui.Text("one")),
-			ui.Div(ui.Text("two")),
+			html.Div(ui.Text("one")),
+			html.Div(ui.Text("two")),
 		)
 		doc.Body().Append(box)
 	}

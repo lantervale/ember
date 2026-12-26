@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
@@ -38,7 +39,7 @@ func TestClipPathsComputeAsInChrome(t *testing.T) {
 	}
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"c.css": {Data: []byte(src)}}, "c.css"))
 	for i := range clipPaths {
-		d.Body().Append(ui.Div(ui.Class(fmt.Sprint("c", i))))
+		d.Body().Append(html.Div(ui.Class(fmt.Sprint("c", i))))
 	}
 	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
 		"clip-path": func(s *computed.Computed) string { return css.ClipPathCSS(s.ClipPath) },
@@ -56,7 +57,7 @@ func TestClipComputesAsInChrome(t *testing.T) {
 	src += ".in { clip: inherit; }\n"
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"c.css": {Data: []byte(src)}}, "c.css"))
 	for i := range clips {
-		d.Body().Append(ui.Div(ui.Class(fmt.Sprint("c", i)), ui.Div(ui.Class("in"))))
+		d.Body().Append(html.Div(ui.Class(fmt.Sprint("c", i)), html.Div(ui.Class("in"))))
 	}
 	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
 		"clip": func(s *computed.Computed) string { return css.ClipCSS(s.Clip) },
@@ -85,7 +86,7 @@ div { width: 100px; height: 50px; transition: clip-path 1s linear; }
 `
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(src)}}, "t.css"))
 	for _, c := range []string{"a", "b", "c", "d", "e", "f", "g", "h"} {
-		d.Body().Append(ui.Div(ui.Class(c)))
+		d.Body().Append(html.Div(ui.Class(c)))
 	}
 	tr := css.NewTransitions()
 	tr.Compute(d.HTML(), d.Sheets())

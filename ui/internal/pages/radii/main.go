@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -22,15 +23,15 @@ body { padding: 12px; }
 
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"radii.css": {Data: []byte(sheet)}}, "radii.css"))
-	box := func(class, style string) *ui.Node { return ui.Div(ui.Class(class), css.Style(style)) }
+	box := func(class, style string) *ui.Node { return html.Div(ui.Class(class), css.Style(style)) }
 	d.Body().Append(
-		ui.Div(ui.Class("row"),
+		html.Div(ui.Class("row"),
 			box("fill", "width: 60px; height: 60px; border-radius: 40px 0 0 0"),
 			box("fill", "width: 80px; height: 60px; border-radius: 50px 50px 10px 10px"),
 			box("fill", "width: 100px; height: 48px; border-radius: 30px 6px"),
 			box("fill", "width: 90px; height: 50px; border-radius: 0 24px 0 24px"),
 		),
-		ui.Div(ui.Class("row"),
+		html.Div(ui.Class("row"),
 			box("ring", "width: 90px; height: 60px; border-radius: 4px 20px 4px 20px"),
 			box("ring", "width: 80px; height: 60px; border-radius: 40px 0 12px 0"),
 			box("thin", "width: 90px; height: 50px; border-radius: 16px 2px 16px 2px"),

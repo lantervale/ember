@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -41,8 +42,8 @@ func TestAChoiceMayStartWithNothingSelected(t *testing.T) {
 }
 
 func TestSetChosenSelectsAnItemAndChoiceItemsCanBeNamed(t *testing.T) {
-	red := kit.ChoiceItem(ui.Span(ui.Class("swatch")), ui.ID("red"), ui.Attr("title", "Red"))
-	c := kit.Choice(0, []*ui.Node{red, kit.ChoiceItem(ui.Span(), ui.ID("blue"))})
+	red := kit.ChoiceItem(html.Span(ui.Class("swatch")), ui.ID("red"), ui.Attr("title", "Red"))
+	c := kit.Choice(0, []*ui.Node{red, kit.ChoiceItem(html.Span(), ui.ID("blue"))})
 	s := show(t, c)
 	kit.SetChosen(c, 1)
 	s.frames(1)

@@ -20,7 +20,7 @@ import (
 // defaults, which make a div a block.
 func itemWidth(t *testing.T, opts ...ui.DocumentOption) float32 {
 	t.Helper()
-	item := ui.Div(ui.Class("item"))
+	item := html.Div(ui.Class("item"))
 	blocks := []ui.DocumentOption{ui.Defaults(html.Defaults())}
 	doc := ui.NewDocument(append(blocks, opts...)...)
 	doc.Body().Append(item)
@@ -69,7 +69,7 @@ func TestAnAuthorRuleStandsAboveEveryDefault(t *testing.T) {
 
 func TestASetStandsAfterThoseBeforeIt(t *testing.T) {
 	t.Parallel()
-	dialog := ui.Dialog(ui.Attr("open", ""))
+	dialog := html.Dialog(ui.Attr("open", ""))
 	doc := ui.NewDocument(
 		ui.Defaults(html.Defaults(), widthOf(selector.Tag("dialog"), 200)),
 		css.CSS("dialog { padding: 0; border: 0 }"),
@@ -85,7 +85,7 @@ func TestASetStandsAfterThoseBeforeIt(t *testing.T) {
 
 func TestARuleOfADefaultIsReportedAsTheUserAgents(t *testing.T) {
 	t.Parallel()
-	item := ui.Div(ui.Class("item"))
+	item := html.Div(ui.Class("item"))
 	doc := ui.NewDocument(ui.Defaults(widthOf(selector.Class("item"), 20)), css.CSS(".item { height: 5px }"))
 	doc.Body().Append(item)
 	doc.Layout(geom.V2(400, 300))
@@ -149,7 +149,7 @@ func TestADefaultSetStylesByAttributes(t *testing.T) {
 		},
 	}
 	set := rules.Hinted(style.Sheet("set"), wide)
-	item := ui.Div(ui.Attr("data-wide", "120"))
+	item := html.Div(ui.Attr("data-wide", "120"))
 	doc := ui.NewDocument(ui.Defaults(html.Defaults(), set))
 	doc.Body().Append(item)
 	doc.Layout(geom.V2(400, 300))
@@ -168,7 +168,7 @@ func TestADocumentHasTheSetsItIsGivenAlone(t *testing.T) {
 	t.Parallel()
 	empty := style.Sheet("empty")
 	displayed := func(options ...ui.DocumentOption) string {
-		heading := ui.H1()
+		heading := html.H1()
 		doc := ui.NewDocument(options...)
 		doc.Body().Append(heading)
 		doc.Layout(geom.V2(400, 300))
@@ -186,7 +186,7 @@ func TestADocumentHasTheSetsItIsGivenAlone(t *testing.T) {
 func TestADocumentGivenNoLookSaysSoOnce(t *testing.T) {
 	t.Parallel()
 	doc := ui.NewDocument()
-	doc.Body().Append(ui.H1(), ui.Div())
+	doc.Body().Append(html.H1(), html.Div())
 	doc.Layout(geom.V2(400, 300))
 	doc.Layout(geom.V2(500, 300))
 
@@ -233,8 +233,8 @@ const needsHTML = "ui: html.Controls needs html.Defaults before it: give the Doc
 func TestTheBoxesUIDrawsItselfKeepTheirRulesUnderAnySet(t *testing.T) {
 	t.Parallel()
 	empty := style.Sheet("empty")
-	menu := ui.Div(ui.Attr("role", "menu"))
-	tip := ui.Div(ui.Class("ember-title-tip"))
+	menu := html.Div(ui.Attr("role", "menu"))
+	tip := html.Div(ui.Class("ember-title-tip"))
 	doc := ui.NewDocument(ui.Defaults(empty))
 	doc.Body().Append(menu, tip)
 	doc.Layout(geom.V2(400, 300))

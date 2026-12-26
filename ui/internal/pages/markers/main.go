@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -24,11 +25,11 @@ func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"markers.css": {Data: []byte(sheet)}}, "markers.css"))
 	details := func(class []string, size int, open bool, title string) *ui.Node {
 		args := []ui.Arg{ui.Class(class...), css.Style(fmt.Sprintf("font-size: %dpx", size)),
-			ui.Summary(ui.Text(title)), ui.Div(ui.Text("inside"))}
+			html.Summary(ui.Text(title)), html.Div(ui.Text("inside"))}
 		if open {
 			args = append(args, ui.Attr("open", ""))
 		}
-		return ui.Details(args...)
+		return html.Details(args...)
 	}
 	for _, size := range []int{13, 16, 24} {
 		d.Body().Append(details(nil, size, false, "Shadows"), details([]string{"light"}, size, true, "Lights"))

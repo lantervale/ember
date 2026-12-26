@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -30,12 +31,12 @@ div {
 `))
 	// paren is an rp round an annotation.
 	paren := func(text string) *ui.Node {
-		return ui.Rp(ui.Text(text))
+		return html.Rp(ui.Text(text))
 	}
 	rt := func(text string) *ui.Node {
-		return ui.Rt(ui.Text(text))
+		return html.Rt(ui.Text(text))
 	}
-	pairs := ui.Ruby(
+	pairs := html.Ruby(
 		ui.Text("one"),
 		paren("("),
 		rt("first"),
@@ -45,23 +46,23 @@ div {
 		rt("2nd"),
 		paren(")"),
 	)
-	wide := ui.Ruby(
+	wide := html.Ruby(
 		ui.Text("base"),
 		rt("annotation"),
 	)
-	narrow := ui.Ruby(
+	narrow := html.Ruby(
 		ui.Text("under"),
 		rt("over"),
 	)
 
 	d.Body().Append(
-		ui.Div(
+		html.Div(
 			ui.Text("a "),
 			pairs,
 			ui.Text(" b"),
 		),
-		ui.Div(wide),
-		ui.Div(
+		html.Div(wide),
+		html.Div(
 			narrow,
 			ui.Text(" text"),
 		),

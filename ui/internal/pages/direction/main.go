@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -36,19 +37,19 @@ func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"direction.css": {Data: []byte(sheet)}}, "direction.css"))
 	rtl := ui.Attr("dir", "rtl")
 	d.Body().Append(
-		ui.P(rtl, ui.Class("box"), ui.Text("Words of a paragraph from the right, "),
-			ui.Span(ui.Class("pad"), ui.Text("a padded span")), ui.Text(" and the rest (in brackets).")),
-		ui.P(ui.Class("box"), ui.Text("Ahead "), ui.Bdo(rtl, ui.Text("reversed (text) here")), ui.Text(" behind.")),
-		ui.P(ui.Class("box"), ui.Span(css.Style("direction: rtl; unicode-bidi: bidi-override"), ui.Text("drawn [backwards]")),
+		html.P(rtl, ui.Class("box"), ui.Text("Words of a paragraph from the right, "),
+			html.Span(ui.Class("pad"), ui.Text("a padded span")), ui.Text(" and the rest (in brackets).")),
+		html.P(ui.Class("box"), ui.Text("Ahead "), html.Bdo(rtl, ui.Text("reversed (text) here")), ui.Text(" behind.")),
+		html.P(ui.Class("box"), html.Span(css.Style("direction: rtl; unicode-bidi: bidi-override"), ui.Text("drawn [backwards]")),
 			ui.Text(" then forwards.")),
-		ui.Ul(rtl, ui.Class("box"), ui.Li(ui.Text("first")), ui.Li(ui.Text("second"))),
-		ui.Ol(rtl, ui.Class("box"), ui.Li(ui.Text("first")), ui.Li(ui.Text("second"))),
-		ui.Ul(rtl, ui.Class("box"), ui.Class("dots"), ui.Li(ui.Text("pictured"))),
-		ui.Ol(rtl, ui.Class("box"), ui.Class("roman"), ui.Attr("start", "4"), ui.Li(ui.Text("fourth"))),
-		ui.Table(rtl, ui.Tr(ui.Td(ui.Text("one")), ui.Td(ui.Text("two")), ui.Td(ui.Text("three")))),
-		ui.Div(rtl, ui.Class("row"), ui.Div(css.Style("width: 40px")), ui.Div(css.Style("width: 80px")),
-			ui.Div(css.Style("flex: 1"))),
-		ui.Div(rtl, ui.Class("grid"), ui.Div(), ui.Div(), ui.Div()),
+		html.Ul(rtl, ui.Class("box"), html.Li(ui.Text("first")), html.Li(ui.Text("second"))),
+		html.Ol(rtl, ui.Class("box"), html.Li(ui.Text("first")), html.Li(ui.Text("second"))),
+		html.Ul(rtl, ui.Class("box"), ui.Class("dots"), html.Li(ui.Text("pictured"))),
+		html.Ol(rtl, ui.Class("box"), ui.Class("roman"), ui.Attr("start", "4"), html.Li(ui.Text("fourth"))),
+		html.Table(rtl, html.Tr(html.Td(ui.Text("one")), html.Td(ui.Text("two")), html.Td(ui.Text("three")))),
+		html.Div(rtl, ui.Class("row"), html.Div(css.Style("width: 40px")), html.Div(css.Style("width: 80px")),
+			html.Div(css.Style("flex: 1"))),
+		html.Div(rtl, ui.Class("grid"), html.Div(), html.Div(), html.Div()),
 	)
 	pages.Run(d, 400, 400)
 }

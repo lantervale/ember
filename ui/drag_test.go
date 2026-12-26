@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -64,9 +65,9 @@ func (h *heard) release(l *live, button input.MouseButton) {
 
 func TestARightClickRunsItsElementsOnContextMenuThenItsAncestors(t *testing.T) {
 	var order []string
-	leaf := ui.Button(ui.Text("Slot 1"), ui.OnContextMenu(func() { order = append(order, "slot") }))
-	other := ui.Button(ui.Text("Slot 2"))
-	row := ui.Div(ui.OnContextMenu(func(e ui.Event) {
+	leaf := html.Button(ui.Text("Slot 1"), ui.OnContextMenu(func() { order = append(order, "slot") }))
+	other := html.Button(ui.Text("Slot 2"))
+	row := html.Div(ui.OnContextMenu(func(e ui.Event) {
 		order = append(order, "row")
 		assert.Same(t, leaf, e.Node, "the event is about the element clicked")
 	}), leaf, other)
@@ -90,12 +91,12 @@ func TestARightClickRunsItsElementsOnContextMenuThenItsAncestors(t *testing.T) {
 // in that order after the page and before the drop events they record.
 func slots(t *testing.T) (*live, *ui.Node, *ui.Node, *ui.Node, *[]ui.Event) {
 	got := &[]ui.Event{}
-	source := ui.Button(ui.Text("Bow"), ui.Draggable(), css.Style("width: 80px; height: 40px"),
+	source := html.Button(ui.Text("Bow"), ui.Draggable(), css.Style("width: 80px; height: 40px"),
 		ui.OnDragEnd(func(e ui.Event) { *got = append(*got, e) }))
-	target := ui.Div(css.Style("width: 80px; height: 40px"), ui.Text("Empty"),
+	target := html.Div(css.Style("width: 80px; height: 40px"), ui.Text("Empty"),
 		ui.OnDrop(func(e ui.Event) { *got = append(*got, e) }))
-	gap := ui.Div(css.Style("width: 80px; height: 40px"))
-	l := liveDoc(t, ui.Div(css.Style("display: flex; gap: 20px"), source, target, gap))
+	gap := html.Div(css.Style("width: 80px; height: 40px"))
+	l := liveDoc(t, html.Div(css.Style("display: flex; gap: 20px"), source, target, gap))
 	return l, source, target, gap, got
 }
 

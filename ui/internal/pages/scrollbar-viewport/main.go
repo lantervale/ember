@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -34,7 +35,7 @@ body::-webkit-scrollbar-corner { background-color: #40e0e0; }
 func main() {
 	d := usual.Document(ui.ScrollingViewport(),
 		css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
-	d.Body().Append(ui.Div(ui.Class("page")))
+	d.Body().Append(html.Div(ui.Class("page")))
 	dom.Data(d.HTML()).Scroll = geom.V2(120, 200)
 	pages.Run(d, 320, 260)
 }

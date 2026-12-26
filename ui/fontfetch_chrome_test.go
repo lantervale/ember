@@ -16,6 +16,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/colourfont/colourtest"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
@@ -94,12 +95,12 @@ p { margin: 0 0 8px; width: 260px; }
 .heavy { font: 17px Heavy, monospace; }
 span { display: inline-block; }`))
 	d.Body().Append(
-		ui.P(ui.Class("woff2"), ui.Text(fetchedProse)),
-		ui.P(ui.Class("woff"), ui.Text(fetchedProse)),
-		ui.P(ui.Class("heavy"), ui.Text(fetchedProse)),
-		ui.Div(ui.Span(ui.Class("woff2"), ui.Text("AVATAR Type, kerned"))),
-		ui.Div(ui.Span(ui.Class("woff"), ui.Text("AVATAR Type, kerned"))),
-		ui.Div(ui.Span(ui.Class("heavy"), ui.Text("AVATAR Type, kerned"))),
+		html.P(ui.Class("woff2"), ui.Text(fetchedProse)),
+		html.P(ui.Class("woff"), ui.Text(fetchedProse)),
+		html.P(ui.Class("heavy"), ui.Text(fetchedProse)),
+		html.Div(html.Span(ui.Class("woff2"), ui.Text("AVATAR Type, kerned"))),
+		html.Div(html.Span(ui.Class("woff"), ui.Text("AVATAR Type, kerned"))),
+		html.Div(html.Span(ui.Class("heavy"), ui.Text("AVATAR Type, kerned"))),
 	)
 	size := geom.V2(600, 700)
 	landed(t, d, size)
@@ -117,8 +118,8 @@ span { display: inline-block; font-size: 18px; }
 .latin { font-family: Latin, Go; }
 .split { font-family: Split, Go; }`))
 	d.Body().Append(
-		ui.Div(ui.Span(ui.Class("latin"), ui.Text("Latin, then Ωμέγα and Привет"))),
-		ui.Div(ui.Span(ui.Class("split"), ui.Text("Letters 0123456789, the rest: (regular)"))),
+		html.Div(html.Span(ui.Class("latin"), ui.Text("Latin, then Ωμέγα and Привет"))),
+		html.Div(html.Span(ui.Class("split"), ui.Text("Letters 0123456789, the rest: (regular)"))),
 	)
 	size := geom.V2(600, 300)
 	landed(t, d, size)
@@ -136,8 +137,8 @@ func TestAnIconFontsGlyphInThePrivateUseAreaIsSizedAsInChrome(t *testing.T) {
 .at::before { content: "\e900"; }
 button { font-size: 14px; }`))
 	d.Body().Append(
-		ui.Div(ui.I(ui.Class("icon", "search")), ui.I(ui.Class("icon", "home")), ui.I(ui.Class("icon", "at"))),
-		ui.Div(ui.Button(ui.I(ui.Class("icon", "search")), ui.Text(" Search"))),
+		html.Div(html.I(ui.Class("icon", "search")), html.I(ui.Class("icon", "home")), html.I(ui.Class("icon", "at"))),
+		html.Div(html.Button(html.I(ui.Class("icon", "search")), ui.Text(" Search"))),
 	)
 	size := geom.V2(400, 300)
 	landed(t, d, size)
@@ -151,9 +152,9 @@ func TestAFetchedFontKernedByGPOSIsMeasuredAsInChrome(t *testing.T) {
 @font-face { font-family: Kerned; src: url(kerned.ttf); }
 span { display: inline-block; font: 40px Kerned, monospace; }`))
 	d.Body().Append(
-		ui.Div(ui.Span(ui.ID("kerned"), ui.Text("AVAVAV"))),
-		ui.Div(ui.Span(ui.ID("plain"), ui.Text("VAVAVA"))),
-		ui.Div(ui.Span(ui.Text("A")), ui.Span(ui.Text("V"))),
+		html.Div(html.Span(ui.ID("kerned"), ui.Text("AVAVAV"))),
+		html.Div(html.Span(ui.ID("plain"), ui.Text("VAVAVA"))),
+		html.Div(html.Span(ui.Text("A")), html.Span(ui.Text("V"))),
 	)
 	size := geom.V2(600, 300)
 	landed(t, d, size)

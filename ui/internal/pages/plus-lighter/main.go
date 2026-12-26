@@ -6,6 +6,7 @@ package main
 
 import (
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -29,8 +30,8 @@ body { margin: 0; padding: 12px; display: grid; grid-template-columns: repeat(4,
 func main() {
 	d := usual.Document(css.CSS(sheet))
 	for _, class := range []string{"plain", "dark", "faded", "empty"} {
-		d.Body().Append(ui.Div(ui.Class("cell", class), ui.Div()))
+		d.Body().Append(html.Div(ui.Class("cell", class), html.Div()))
 	}
-	d.Body().Append(ui.Div(ui.Class("cell", "isolated"), ui.Div(), ui.Div()))
+	d.Body().Append(html.Div(ui.Class("cell", "isolated"), html.Div(), html.Div()))
 	pages.Run(d, 420, 180)
 }

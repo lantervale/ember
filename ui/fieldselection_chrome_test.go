@@ -15,6 +15,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -60,17 +61,17 @@ func TestAFieldsSelectionAndCaretStandWhereChromesDo(t *testing.T) {
 		field    *ui.Node
 		from, to int
 	}{
-		{"from hebrew into latin", ui.Input(focused, ui.Attr("value", mixed)), 2, 8},
-		{"in a right-to-left input", ui.Input(focused, rtl, ui.Attr("value", mixed)), 2, 8},
-		{"the space between the directions", ui.Input(focused, ui.Attr("value", "שלום abc")), 3, 6},
-		{"in a right-to-left textarea", ui.Textarea(focused, rtl, ui.Text("abc שלום")), 1, 6},
-		{"over two right-to-left lines", ui.Textarea(focused, rtl, ui.Text("abc שלום\nעולם def ghi")), 5, 14},
-		{"over two lines", ui.Textarea(focused, ui.Text("abc def\nghi")), 5, 10},
-		{"over an empty line", ui.Textarea(focused, ui.Text("abc\n\nghi")), 2, 7},
-		{"a tab's room", ui.Textarea(focused, ui.Text("a\tb")), 0, 3},
-		{"the caret of a right-to-left textarea", ui.Textarea(focused, rtl, ui.Text("abc שלום")), 6, 6},
-		{"the caret of its second line", ui.Textarea(focused, rtl, ui.Text("abc שלום\nעולם def")), 11, 11},
-		{"no caret beside a selection", ui.Input(focused, ui.Attr("value", "abc def")), 1, 4},
+		{"from hebrew into latin", html.Input(focused, ui.Attr("value", mixed)), 2, 8},
+		{"in a right-to-left input", html.Input(focused, rtl, ui.Attr("value", mixed)), 2, 8},
+		{"the space between the directions", html.Input(focused, ui.Attr("value", "שלום abc")), 3, 6},
+		{"in a right-to-left textarea", html.Textarea(focused, rtl, ui.Text("abc שלום")), 1, 6},
+		{"over two right-to-left lines", html.Textarea(focused, rtl, ui.Text("abc שלום\nעולם def ghi")), 5, 14},
+		{"over two lines", html.Textarea(focused, ui.Text("abc def\nghi")), 5, 10},
+		{"over an empty line", html.Textarea(focused, ui.Text("abc\n\nghi")), 2, 7},
+		{"a tab's room", html.Textarea(focused, ui.Text("a\tb")), 0, 3},
+		{"the caret of a right-to-left textarea", html.Textarea(focused, rtl, ui.Text("abc שלום")), 6, 6},
+		{"the caret of its second line", html.Textarea(focused, rtl, ui.Text("abc שלום\nעולם def")), 11, 11},
+		{"no caret beside a selection", html.Input(focused, ui.Attr("value", "abc def")), 1, 4},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			d := usual.Document(ui.FetchFonts(usual.NoneHeld(func(_, _ string) ([]byte, error) { return font, nil })),

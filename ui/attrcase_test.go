@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	emberhtml "github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -20,10 +21,10 @@ func TestAnAttrNamesAnAttributeWhateverItsCase(t *testing.T) {
 span::before { content: attr(DATA-X, "none") }
 p { width: attr(Data-W px) }
 svg { content: attr(viewBox) }`))
-	div := ui.Div(ui.Attr("title", "PASS"))
-	span := ui.Span(ui.Attr("data-x", "x"))
-	par := ui.P(ui.Attr("data-w", "30"))
-	drawing := ui.Svg(`<svg xmlns="http://www.w3.org/2000/svg"></svg>`, ui.Attr("viewBox", "0 0 10 10"))
+	div := emberhtml.Div(ui.Attr("title", "PASS"))
+	span := emberhtml.Span(ui.Attr("data-x", "x"))
+	par := emberhtml.P(ui.Attr("data-w", "30"))
+	drawing := emberhtml.Svg(`<svg xmlns="http://www.w3.org/2000/svg"></svg>`, ui.Attr("viewBox", "0 0 10 10"))
 	doc.Body().Append(div, span, par, drawing)
 
 	doc.Layout(geom.V2(400, 300))
@@ -44,8 +45,8 @@ svg { content: attr(viewBox) }`))
 func TestAnAttrOnAnHTMLElementLooksForTheLowercaseNameOnly(t *testing.T) {
 	t.Parallel()
 	doc := usual.Document(css.CSS(`div::before { content: attr(RESULT, "none") }`))
-	html := ui.Div(ui.Attr("RESULT", "FAIL"))
-	exact := ui.Div(ui.Attr("RESULT", "PASS"), ui.ExactNames())
+	html := emberhtml.Div(ui.Attr("RESULT", "FAIL"))
+	exact := emberhtml.Div(ui.Attr("RESULT", "PASS"), ui.ExactNames())
 	doc.Body().Append(html, exact)
 
 	doc.Layout(geom.V2(400, 300))
@@ -61,7 +62,7 @@ func TestAnAttrOnAnHTMLElementLooksForTheLowercaseNameOnly(t *testing.T) {
 func TestSayingTheCaseCountsRestylesTheElement(t *testing.T) {
 	t.Parallel()
 	doc := usual.Document(css.CSS(`div::before { content: attr(RESULT, "none") }`))
-	div := ui.Div(ui.Attr("RESULT", "PASS"))
+	div := emberhtml.Div(ui.Attr("RESULT", "PASS"))
 	doc.Body().Append(div)
 	doc.Layout(geom.V2(400, 300))
 

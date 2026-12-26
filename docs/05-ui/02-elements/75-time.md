@@ -3,7 +3,7 @@
 ![Saved on 17 November, 21:40](time.png "ember · time")
 
 ```go
-ui.P(ui.Text("Saved on "), ui.Time(ui.Attr("datetime", "2026-11-17T21:40"), ui.Text("17 November, 21:40")), ui.Text("."))
+html.P(ui.Text("Saved on "), html.Time(ui.Attr("datetime", "2026-11-17T21:40"), ui.Text("17 November, 21:40")), ui.Text("."))
 ```
 
 | Attribute | |

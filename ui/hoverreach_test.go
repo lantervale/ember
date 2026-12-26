@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -28,9 +29,9 @@ const boxes = `div, p, span { display: block; margin: 0; width: 100px; height: 2
 
 func hoverDoc(t *testing.T, sheet string) *hovering {
 	t.Helper()
-	h := &hovering{item: ui.Span(ui.Class("item")), label: ui.Span(ui.Class("label")), inside: ui.Span(ui.Class("item"))}
-	h.menu = ui.Div(ui.Class("menu"), h.item, h.label)
-	h.after = ui.P(ui.Class("after"), h.inside)
+	h := &hovering{item: html.Span(ui.Class("item")), label: html.Span(ui.Class("label")), inside: html.Span(ui.Class("item"))}
+	h.menu = html.Div(ui.Class("menu"), h.item, h.label)
+	h.after = html.P(ui.Class("after"), h.inside)
 	h.live = liveDocWith(t, []ui.DocumentOption{css.CSS(boxes + sheet)}, h.menu, h.after)
 	return h
 }
@@ -106,8 +107,8 @@ func TestASheetReadingHoverAboveIsFollowedFromTheFrameItComes(t *testing.T) {
 }
 
 func TestAMediaRuleTurnsAHoverReadAboveOnAndOff(t *testing.T) {
-	item := ui.Span(ui.Class("item"))
-	menu := ui.Div(ui.Class("menu"), item)
+	item := html.Span(ui.Class("item"))
+	menu := html.Div(ui.Class("menu"), item)
 	d := usual.Document(css.CSS(boxes + `@media (min-width: 500px) { .menu:hover .item { background-color: #f00; } }`))
 	d.Body().Append(menu)
 	hover := func(on bool) {
@@ -132,11 +133,11 @@ func TestAMediaRuleTurnsAHoverReadAboveOnAndOff(t *testing.T) {
 }
 
 func TestThePointerOverABigContainerRestylesOnlyWhatIsUnderIt(t *testing.T) {
-	list := ui.Div(ui.Class("list"))
+	list := html.Div(ui.Class("list"))
 	for range 1500 {
-		list.Append(ui.Div(ui.Class("row"), ui.Span(ui.Class("item"), ui.Text("row")), ui.Span(ui.Class("label"))))
+		list.Append(html.Div(ui.Class("row"), html.Span(ui.Class("item"), ui.Text("row")), html.Span(ui.Class("label"))))
 	}
-	side := ui.Div(ui.Class("side"), ui.Span(ui.Class("item")))
+	side := html.Div(ui.Class("side"), html.Span(ui.Class("item")))
 	l := liveDocWith(t, []ui.DocumentOption{css.CSS(`.side, .row { height: 20px; }
 a:hover, .row:hover { background-color: #eee; }
 .side:hover .item, .tab:hover + .tab, li:hover > ul { background-color: #f00; }`)}, side, list)

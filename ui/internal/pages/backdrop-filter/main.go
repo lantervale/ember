@@ -6,6 +6,7 @@ package main
 
 import (
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -39,8 +40,8 @@ func main() {
 	d := usual.Document(css.CSS(sheet))
 	for _, class := range []string{"blur", "frost", "invert", "gray", "sepia", "faded", "turned", "rooted",
 		"wide", "zero", "none"} {
-		d.Body().Append(ui.Div(ui.Class("cell", class), ui.Div()))
+		d.Body().Append(html.Div(ui.Class("cell", class), html.Div()))
 	}
-	d.Body().Append(ui.Div(ui.Class("cell", "text"), ui.Div(ui.Text("frosted"))))
+	d.Body().Append(html.Div(ui.Class("cell", "text"), html.Div(ui.Text("frosted"))))
 	pages.Run(d, 560, 360)
 }

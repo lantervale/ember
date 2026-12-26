@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/internal/usual"
@@ -21,7 +22,7 @@ func checkItem(text string, on bool, args ...ui.Arg) *ui.Node {
 	if on {
 		v = "true"
 	}
-	return ui.Div(append([]ui.Arg{ui.Attr("role", "menuitemcheckbox"), ui.Attr("aria-checked", v), ui.Text(text)},
+	return html.Div(append([]ui.Arg{ui.Attr("role", "menuitemcheckbox"), ui.Attr("aria-checked", v), ui.Text(text)},
 		args...)...)
 }
 
@@ -52,9 +53,9 @@ func keys(s string) ui.Arg { return ui.Attr("aria-keyshortcuts", s) }
 func TestACheckboxItemTurnsOnAClickAndOnItsShortcut(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
 	grid := checkItem("Pixel grid", true, keys("Cmd+G"))
-	file := ui.Span(ui.Attr("role", "menuitem"), css.Style("position: relative; display: inline-block"),
+	file := html.Span(ui.Attr("role", "menuitem"), css.Style("position: relative; display: inline-block"),
 		ui.Text("View"), menu(grid))
-	l := liveDoc(t, ui.Div(ui.Attr("role", "menubar"), file))
+	l := liveDoc(t, html.Div(ui.Attr("role", "menubar"), file))
 	require.True(t, l.doc.Checked(grid))
 
 	combo(l, input.KeyG, input.KeyLeftSuper)
@@ -86,9 +87,9 @@ func recordedValue(t *testing.T, l *live, label string) any {
 func TestARadioItemChecksItselfAndUnchecksItsGroup(t *testing.T) {
 	small, large := radioItem("Small", true), radioItem("Large", false)
 	other := radioItem("Elsewhere", true)
-	m := menu(ui.Div(ui.Attr("role", "group"), small, large), other)
+	m := menu(html.Div(ui.Attr("role", "group"), small, large), other)
 	m.SetAttr("open", "")
-	l := liveDoc(t, ui.Div(css.Style("position: relative"), m))
+	l := liveDoc(t, html.Div(css.Style("position: relative"), m))
 	l.clickAt(large)
 	assert.True(t, l.doc.Checked(large))
 	assert.False(t, l.doc.Checked(small), "its group's other item unchecks")
@@ -100,13 +101,13 @@ func TestAShortcutStandsAsideForAFieldADisabledItemAndAModal(t *testing.T) {
 	copyItem := item("Copy shapes", keys("Cmd+C"))
 	del := item("Delete shape", keys("Backspace"))
 	save := item("Save", keys("Cmd+S"), ui.Attr("aria-disabled", "true"))
-	field := ui.Input(ui.Value("walls"))
-	other := ui.Button(ui.Text("Other"))
-	ok := ui.Button(ui.Text("OK"))
-	dlg := ui.Dialog(ok)
+	field := html.Input(ui.Value("walls"))
+	other := html.Button(ui.Text("Other"))
+	ok := html.Button(ui.Text("OK"))
+	dlg := html.Dialog(ok)
 	l := liveDoc(t,
-		ui.Div(ui.Attr("role", "menubar"),
-			ui.Span(ui.Attr("role", "menuitem"), ui.Text("Edit"), menu(copyItem, del, save))), field, other, dlg)
+		html.Div(ui.Attr("role", "menubar"),
+			html.Span(ui.Attr("role", "menuitem"), ui.Text("Edit"), menu(copyItem, del, save))), field, other, dlg)
 
 	l.doc.Focus(field)
 	l.frames(1)
@@ -131,7 +132,7 @@ func TestAShortcutStandsAsideForAFieldADisabledItemAndAModal(t *testing.T) {
 func TestAMatchedShortcutIsCapturedFromTheGame(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
 	save := item("Save", keys("Cmd+S"))
-	l := liveDoc(t, ui.Div(ui.Attr("role", "menu"), save))
+	l := liveDoc(t, html.Div(ui.Attr("role", "menu"), save))
 	var seen []bool
 	l.w.AddSystems(&gameKey{key: input.KeyS, seen: &seen, win: l.win})
 	combo(l, input.KeyS, input.KeyLeftSuper)
@@ -151,8 +152,8 @@ func TestOfTwoDocumentsWithOneShortcutTheLastDrawnChooses(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
 	under, over := usual.Document(), usual.Document()
 	a, b := item("Save A", keys("Cmd+S")), item("Save B", keys("Cmd+S"))
-	under.Body().Append(ui.Div(ui.Attr("role", "menu"), a))
-	over.Body().Append(ui.Div(ui.Attr("role", "menu"), b))
+	under.Body().Append(html.Div(ui.Attr("role", "menu"), a))
+	over.Body().Append(html.Div(ui.Attr("role", "menu"), b))
 	win := platform.NewWindow(platform.Size(320, 200))
 	win.Add(under, over)
 	w := ember.New().AddEntities(win)
@@ -181,8 +182,8 @@ func TestAFieldOfAnotherDocumentKeepsItsEditingKeys(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
 	menus, inspector := usual.Document(), usual.Document()
 	del := item("Delete shape", keys("Backspace"))
-	menus.Body().Append(ui.Div(ui.Attr("role", "menu"), del))
-	field := ui.Input(ui.Value("64"))
+	menus.Body().Append(html.Div(ui.Attr("role", "menu"), del))
+	field := html.Input(ui.Value("64"))
 	inspector.Body().Append(field)
 	win := platform.NewWindow(platform.Size(320, 200))
 	win.Add(menus, inspector)
@@ -205,9 +206,9 @@ func TestAFieldOfAnotherDocumentKeepsItsEditingKeys(t *testing.T) {
 
 func TestAFocusedFieldLeavesFunctionKeysToTheirShortcuts(t *testing.T) {
 	tools := item("Developer tools", keys("F12"))
-	field := ui.Input(ui.Value("walls"))
+	field := html.Input(ui.Value("walls"))
 	l := liveDoc(t,
-		ui.Div(ui.Attr("role", "menubar"), ui.Span(ui.Attr("role", "menuitem"), ui.Text("View"), menu(tools))), field)
+		html.Div(ui.Attr("role", "menubar"), html.Span(ui.Attr("role", "menuitem"), ui.Text("View"), menu(tools))), field)
 
 	l.doc.Focus(field)
 	l.frames(1)

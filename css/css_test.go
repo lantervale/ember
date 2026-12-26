@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -43,7 +44,7 @@ func TestASheetGivenToADocumentStylesIt(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			item := ui.Div()
+			item := html.Div()
 			assert.Equal(t, "20px", width(t, page(item, given), item))
 		})
 	}
@@ -51,7 +52,7 @@ func TestASheetGivenToADocumentStylesIt(t *testing.T) {
 
 func TestAStyleOnAnElement(t *testing.T) {
 	t.Parallel()
-	item := ui.Div(css.Style("width: 20px"))
+	item := html.Div(css.Style("width: 20px"))
 	doc := page(item)
 	assert.Equal(t, "20px", width(t, doc, item))
 
@@ -74,7 +75,7 @@ func TestAStyleAddsToThoseBeforeIt(t *testing.T) {
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			item := ui.Div(c.before, css.Style("width: 7px"))
+			item := html.Div(c.before, css.Style("width: 7px"))
 
 			assert.Equal(t, c.want, item.Style())
 			assert.Equal(t, "7px", width(t, page(item), item), "the later value")
@@ -96,7 +97,7 @@ func TestAStyleKeepsWhatTheKitGaveBefore(t *testing.T) {
 
 func TestASheetChangesWhileItsDocumentShows(t *testing.T) {
 	t.Parallel()
-	item := ui.Div()
+	item := html.Div()
 	doc := page(item)
 
 	sheet := css.AddSheet(doc, "div { width: 20px }")
@@ -118,7 +119,7 @@ func TestASheetChangesWhileItsDocumentShows(t *testing.T) {
 
 func TestAPreparedSheetTakesItsPlace(t *testing.T) {
 	t.Parallel()
-	item := ui.Div()
+	item := html.Div()
 	doc := page(item)
 
 	last := css.AddPrepared(doc, css.PrepareSheet("div { width: 20px }"))
@@ -130,7 +131,7 @@ func TestAPreparedSheetTakesItsPlace(t *testing.T) {
 
 func TestTheStyleOfAnElementIsReadBack(t *testing.T) {
 	t.Parallel()
-	item := ui.Div()
+	item := html.Div()
 	doc := page(item, css.CSS("div { width: 20px } div::before { content: ''; color: red }"))
 
 	matched := css.MatchedRules(doc, item)
@@ -149,7 +150,7 @@ func TestTheStyleOfAnElementIsReadBack(t *testing.T) {
 
 func TestACustomPropertyIsRegistered(t *testing.T) {
 	t.Parallel()
-	doc := page(ui.Div())
+	doc := page(html.Div())
 	size := css.PropertyDefinition{Name: "--size", Syntax: "<length>", Initial: "5px"}
 
 	require.NoError(t, css.RegisterProperty(doc, size))
@@ -188,14 +189,14 @@ func TestAnImportedSheetIsFetched(t *testing.T) {
 		return []byte("div { width: 20px }"), nil
 	}
 
-	page(ui.Div(), css.FetchSheets(fetch), css.CSS(`@import "https://example.com/other.css";`))
+	page(html.Div(), css.FetchSheets(fetch), css.CSS(`@import "https://example.com/other.css";`))
 
 	assert.Equal(t, "https://example.com/other.css", <-asked)
 }
 
 func TestAProgramAnimatesAnElement(t *testing.T) {
 	t.Parallel()
-	item := ui.Div()
+	item := html.Div()
 	doc := page(item)
 	frames := []css.ScriptKeyframe{
 		{Offset: 0, Declarations: "width: 0px"},

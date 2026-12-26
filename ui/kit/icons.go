@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 	"unicode"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
@@ -107,7 +108,7 @@ func (i *Icons) glyph(name string) string {
 // NewIcon is a span showing only the icon named name of set, the old ember/ui's
 // NewIcon; empty for a name the set lacks.
 func NewIcon(set *Icons, name string, args ...ui.Arg) *ui.Node {
-	n := ui.Span(ui.Class("kit-icon", set.family), ui.Attr("data-icon", name), ui.Text(set.glyph(name)))
+	n := html.Span(ui.Class("kit-icon", set.family), ui.Attr("data-icon", name), ui.Text(set.glyph(name)))
 	for _, a := range args {
 		a.Apply(n)
 	}

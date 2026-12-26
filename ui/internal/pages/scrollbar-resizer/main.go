@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -32,7 +33,7 @@ body { margin: 0; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	for _, c := range [][]string{{}, {"dark"}, {"rtl"}, {"v"}, {"styled"}, {"lone"}, {"big", "dark"}} {
-		d.Body().Append(ui.Div(ui.Class(append([]string{"r"}, c...)...), ui.Div()))
+		d.Body().Append(html.Div(ui.Class(append([]string{"r"}, c...)...), html.Div()))
 	}
 	pages.Run(d, 480, 160)
 }

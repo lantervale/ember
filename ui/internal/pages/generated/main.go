@@ -12,6 +12,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -75,34 +76,34 @@ q { color: #3c8a4f; }
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "beach.png": {Data: beach}},
 		"page.css"))
-	designs := ui.Ul(ui.Class("designs"))
+	designs := html.Ul(ui.Class("designs"))
 	for i, name := range []string{"Mid Century", "Garments", "Steel", "Apothecary"} {
-		designs.Append(ui.Li(ui.A(ui.Attr("href", "#"), ui.Text(name)), ui.Text(fmt.Sprint("by designer ", i+1))))
+		designs.Append(html.Li(html.A(ui.Attr("href", "#"), ui.Text(name)), ui.Text(fmt.Sprint("by designer ", i+1))))
 	}
 	d.Body().Append(
-		ui.Div(ui.Class("row"),
-			ui.Div(ui.P(ui.Class("note"), ui.Attr("data-by", "the editor"), ui.Text("generated around text")),
-				ui.P(ui.Class("badge"), ui.Text("An inline-block"))),
-			ui.Div(ui.Class("block", "ribbon"), ui.Text("Blocks before and after, a ribbon over the corner")),
-			ui.Div(ui.P(ui.Class("pic"), ui.Text("a picture")),
-				ui.P(ui.Text("She said "), ui.Q(ui.Text("one "), ui.Q(ui.Text("two"))), ui.Text(".")),
-				ui.P(ui.Class("fr"), ui.Q(ui.Text("un "), ui.Q(ui.Text("deux"))))),
+		html.Div(ui.Class("row"),
+			html.Div(html.P(ui.Class("note"), ui.Attr("data-by", "the editor"), ui.Text("generated around text")),
+				html.P(ui.Class("badge"), ui.Text("An inline-block"))),
+			html.Div(ui.Class("block", "ribbon"), ui.Text("Blocks before and after, a ribbon over the corner")),
+			html.Div(html.P(ui.Class("pic"), ui.Text("a picture")),
+				html.P(ui.Text("She said "), html.Q(ui.Text("one "), html.Q(ui.Text("two"))), ui.Text(".")),
+				html.P(ui.Class("fr"), html.Q(ui.Text("un "), html.Q(ui.Text("deux"))))),
 		),
-		ui.Div(ui.Class("row"),
-			ui.Div(ui.H4(ui.Text("Light")), ui.H5(ui.Text("Torches")), ui.H5(ui.Text("Lanterns")),
-				ui.H4(ui.Text("Dark")), ui.H5(ui.Text("Crypts"))),
-			ui.Div(ui.Ol(ui.Class("toc"), ui.Li(ui.Text("Walls")),
-				ui.Li(ui.Text("Floors"), ui.Ol(ui.Li(ui.Text("Stone")), ui.Li(ui.Text("Moss"), ui.Ol(ui.Li(ui.Text("Wet")))))),
-				ui.Li(ui.Text("Doors")))),
-			ui.Div(ui.Ol(ui.Class("marks", "roman"), ui.Attr("start", "3"), ui.Li(ui.Text("three")),
-				ui.Li(ui.Class("star"), ui.Text("starred")), ui.Li(ui.Attr("value", "9"), ui.Text("nine"))),
-				ui.Ol(ui.Class("marks", "alpha"), ui.Attr("reversed", ""), ui.Li(ui.Text("b")), ui.Li(ui.Text("a"))),
-				ui.Ol(ui.Class("marks", "zero"), ui.Li(ui.Text("one")), ui.Li(ui.Text("two")))),
+		html.Div(ui.Class("row"),
+			html.Div(html.H4(ui.Text("Light")), html.H5(ui.Text("Torches")), html.H5(ui.Text("Lanterns")),
+				html.H4(ui.Text("Dark")), html.H5(ui.Text("Crypts"))),
+			html.Div(html.Ol(ui.Class("toc"), html.Li(ui.Text("Walls")),
+				html.Li(ui.Text("Floors"), html.Ol(html.Li(ui.Text("Stone")), html.Li(ui.Text("Moss"), html.Ol(html.Li(ui.Text("Wet")))))),
+				html.Li(ui.Text("Doors")))),
+			html.Div(html.Ol(ui.Class("marks", "roman"), ui.Attr("start", "3"), html.Li(ui.Text("three")),
+				html.Li(ui.Class("star"), ui.Text("starred")), html.Li(ui.Attr("value", "9"), ui.Text("nine"))),
+				html.Ol(ui.Class("marks", "alpha"), ui.Attr("reversed", ""), html.Li(ui.Text("b")), html.Li(ui.Text("a"))),
+				html.Ol(ui.Class("marks", "zero"), html.Li(ui.Text("one")), html.Li(ui.Text("two")))),
 		),
 		designs,
-		ui.Div(ui.Class("main"), ui.Div(ui.Class("requirements"),
-			ui.P(ui.Text("Where possible, we would like to see mostly CSS 1 & 2 usage.")),
-			ui.P(ui.Text("We ask that you submit original artwork.")))),
+		html.Div(ui.Class("main"), html.Div(ui.Class("requirements"),
+			html.P(ui.Text("Where possible, we would like to see mostly CSS 1 & 2 usage.")),
+			html.P(ui.Text("We ask that you submit original artwork.")))),
 	)
 	pages.Run(d, 640, 440)
 }

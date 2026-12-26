@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
@@ -75,43 +76,43 @@ func sideStyle(s *computed.Computed, side int) string {
 
 func TestPresentationalAttributesStyleAsChromes(t *testing.T) {
 	a := ui.Attr
-	cell := func(args ...ui.Arg) *ui.Node { return ui.Td(append(args, ui.Text("x"))...) }
+	cell := func(args ...ui.Arg) *ui.Node { return html.Td(append(args, ui.Text("x"))...) }
 	table := func(args ...ui.Arg) *ui.Node {
-		return ui.Table(append(args, ui.Tbody(ui.Tr(cell(), ui.Th(ui.Text("y")))))...)
+		return html.Table(append(args, html.Tbody(html.Tr(cell(), html.Th(ui.Text("y")))))...)
 	}
 	const tile = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0g" +
 		"AAAABJRU5ErkJggg=="
-	img := func(args ...ui.Arg) *ui.Node { return ui.Img(append(args, ui.Attr("src", tile))...) }
+	img := func(args ...ui.Arg) *ui.Node { return html.Img(append(args, ui.Attr("src", tile))...) }
 	d := usual.Document()
 	d.Body().Append(
 		table(a("border", "2")), table(a("border", "")), table(a("border", "0")), table(a("border", "3px")),
 		table(a("border", "1"), a("bordercolor", "red")), table(a("bordercolor", "#00f")),
 		table(a("rules", "all")), table(a("rules", "rows"), a("border", "1")), table(a("rules", "COLS")),
 		table(a("rules", "none"), a("border", "3")), table(a("rules", "bogus")),
-		ui.Table(a("rules", "groups"), ui.Colgroup(ui.Col()), ui.Thead(ui.Tr(cell())), ui.Tbody(ui.Tr(cell()))),
+		html.Table(a("rules", "groups"), html.Colgroup(html.Col()), html.Thead(html.Tr(cell())), html.Tbody(html.Tr(cell()))),
 		table(a("frame", "box")), table(a("frame", "above")), table(a("frame", "below")), table(a("frame", "hsides")),
 		table(a("frame", "lhs")), table(a("frame", "rhs")), table(a("frame", "vsides")), table(a("frame", "void")),
 		table(a("frame", "border"), a("border", "4")), table(a("border", "4"), a("frame", "lhs")),
 		table(a("frame", "box"), a("rules", "rows")),
 		table(a("align", "left")), table(a("align", "RIGHT")), table(a("background", tile)),
-		ui.Table(ui.Colgroup(a("align", "center"), a("valign", "top"), ui.Col(a("align", "right"), a("valign", "bottom"))),
-			ui.Tbody(a("background", tile), ui.Tr(a("background", tile), cell(a("background", tile))))),
+		html.Table(html.Colgroup(a("align", "center"), a("valign", "top"), html.Col(a("align", "right"), a("valign", "bottom"))),
+			html.Tbody(a("background", tile), html.Tr(a("background", tile), cell(a("background", tile))))),
 		img(a("align", "left")), img(a("align", "right")), img(a("align", "top")), img(a("align", "bottom")),
 		img(a("align", "texttop")), img(a("align", "absmiddle")), img(a("align", "absbottom")),
 		img(a("align", "baseline")), img(a("align", "center")), img(a("border", "3")),
-		ui.Br(a("clear", "all")), ui.Br(a("clear", "left")), ui.Br(a("clear", "Right")), ui.Br(a("clear", "both")),
-		ui.Br(a("clear", "none")),
-		ui.Hr(a("noshade", "")), ui.Hr(a("size", "1")), ui.Hr(a("size", "6")), ui.Hr(a("noshade", ""), a("size", "4")),
-		ui.Hr(a("color", "red")), ui.Hr(a("color", "red"), a("noshade", "")),
-		ui.Font(a("size", "1"), ui.Text("a")), ui.Font(a("size", "2"), ui.Text("a")), ui.Font(a("size", "4"), ui.Text("a")),
-		ui.Font(a("size", "5"), ui.Text("a")), ui.Font(a("size", "6"), ui.Text("a")), ui.Font(a("size", "7"), ui.Text("a")),
-		ui.Font(a("size", "+1"), ui.Text("a")), ui.Font(a("size", "-2"), ui.Text("a")),
-		ui.Font(a("size", "+9"), ui.Text("a")),
-		ui.Font(a("size", "0"), ui.Text("a")), ui.Font(a("size", "x"), ui.Text("a")),
-		ui.Font(a("face", "Go Mono, monospace"), ui.Text("a")), ui.Font(a("color", "#0a0"), ui.Text("a")),
-		ui.Font(a("color", "green"), ui.Text("a"), ui.Span(ui.Text("b"))),
-		ui.Font(a("face", "Go, sans-serif"), a("size", "+2"), ui.Text("a")),
-		ui.Table(ui.Tbody(ui.Tr(
+		html.Br(a("clear", "all")), html.Br(a("clear", "left")), html.Br(a("clear", "Right")), html.Br(a("clear", "both")),
+		html.Br(a("clear", "none")),
+		html.Hr(a("noshade", "")), html.Hr(a("size", "1")), html.Hr(a("size", "6")), html.Hr(a("noshade", ""), a("size", "4")),
+		html.Hr(a("color", "red")), html.Hr(a("color", "red"), a("noshade", "")),
+		html.Font(a("size", "1"), ui.Text("a")), html.Font(a("size", "2"), ui.Text("a")), html.Font(a("size", "4"), ui.Text("a")),
+		html.Font(a("size", "5"), ui.Text("a")), html.Font(a("size", "6"), ui.Text("a")), html.Font(a("size", "7"), ui.Text("a")),
+		html.Font(a("size", "+1"), ui.Text("a")), html.Font(a("size", "-2"), ui.Text("a")),
+		html.Font(a("size", "+9"), ui.Text("a")),
+		html.Font(a("size", "0"), ui.Text("a")), html.Font(a("size", "x"), ui.Text("a")),
+		html.Font(a("face", "Go Mono, monospace"), ui.Text("a")), html.Font(a("color", "#0a0"), ui.Text("a")),
+		html.Font(a("color", "green"), ui.Text("a"), html.Span(ui.Text("b"))),
+		html.Font(a("face", "Go, sans-serif"), a("size", "+2"), ui.Text("a")),
+		html.Table(html.Tbody(html.Tr(
 			cell(a("bgcolor", "fff")), cell(a("bgcolor", "0a0")), cell(a("bgcolor", "red; width: 9px")),
 			cell(a("bgcolor", "chucknorris")), cell(a("bgcolor", "transparent")), cell(a("bgcolor", "#abcd")),
 			cell(a("bgcolor", "RED")), cell(a("bgcolor", " #ff8000 ")), cell(a("bgcolor", "#1234567890ab")),

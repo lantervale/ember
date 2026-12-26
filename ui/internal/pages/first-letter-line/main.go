@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -40,15 +41,15 @@ const story = "The lantern swung over the crypt stairs, and every step below it 
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"first.css": {Data: []byte(sheet)}}, "first.css"))
 	d.Body().Append(
-		ui.P(ui.Class("drop"), ui.Text(story)),
-		ui.P(ui.Class("boxed"), ui.Text(story)),
-		ui.P(ui.Class("quoted"), ui.Text("“Well,” said the warden, “go on then, and mind the third step.”")),
-		ui.P(ui.Class("told"), ui.Text("upon a time there was a crypt beneath the hill, and a lantern in it.")),
-		ui.P(ui.Class("lead"), ui.Text(story)),
-		ui.P(ui.Class("loud"), ui.Text(story)),
-		ui.P(ui.Class("lined"), ui.Text(story)),
-		ui.P(ui.Class("shaded"), ui.Text(story)),
-		ui.P(ui.Class("both"), ui.Text("Every "), ui.Em(ui.Text("lantern")), ui.Text(" "+story)),
+		html.P(ui.Class("drop"), ui.Text(story)),
+		html.P(ui.Class("boxed"), ui.Text(story)),
+		html.P(ui.Class("quoted"), ui.Text("“Well,” said the warden, “go on then, and mind the third step.”")),
+		html.P(ui.Class("told"), ui.Text("upon a time there was a crypt beneath the hill, and a lantern in it.")),
+		html.P(ui.Class("lead"), ui.Text(story)),
+		html.P(ui.Class("loud"), ui.Text(story)),
+		html.P(ui.Class("lined"), ui.Text(story)),
+		html.P(ui.Class("shaded"), ui.Text(story)),
+		html.P(ui.Class("both"), ui.Text("Every "), html.Em(ui.Text("lantern")), ui.Text(" "+story)),
 	)
 	pages.Run(d, 560, 420)
 }

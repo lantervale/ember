@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -30,13 +31,13 @@ func list(n int) (*ui.Node, []*ui.Node) {
 // table is a table of rows of three cells, four elements a row, about n in all.
 func table(n int) (*ui.Node, []*ui.Node) {
 	var cells []*ui.Node
-	body := ui.Tbody()
+	body := html.Tbody()
 	for i := range n / 4 {
-		c := ui.Td(ui.Text("walls"))
+		c := html.Td(ui.Text("walls"))
 		cells = append(cells, c)
-		body.Append(ui.Tr(ui.Td(ui.Text(fmt.Sprintf("tile %d", i))), c, ui.Td(ui.Text("true"))))
+		body.Append(html.Tr(html.Td(ui.Text(fmt.Sprintf("tile %d", i))), c, html.Td(ui.Text("true"))))
 	}
-	return ui.Table(body), cells
+	return html.Table(body), cells
 }
 
 func laidOutDocument(content *ui.Node) *ui.Document {

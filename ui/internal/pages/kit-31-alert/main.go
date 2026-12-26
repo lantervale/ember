@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -23,8 +24,8 @@ func main() {
 		kit.Button("Save", ui.Class("kit-primary")),
 	)
 	d.Body().Append(
-		ui.P(ui.Text("walls.tsj — 48 tiles, 3 edited")),
-		ui.Div(ui.Class("dim")),
+		html.P(ui.Text("walls.tsj — 48 tiles, 3 edited")),
+		html.Div(ui.Class("dim")),
 		alert,
 	)
 	d.Show(alert)

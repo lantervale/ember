@@ -7,12 +7,13 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestAComputedValueIsTheTransitionsValueWhileItRuns(t *testing.T) {
-	box := ui.Div(css.Style("width: 100px"))
+	box := html.Div(css.Style("width: 100px"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -26,7 +27,7 @@ func TestAComputedValueIsTheTransitionsValueWhileItRuns(t *testing.T) {
 func TestAComputedValueIsTheAnimationsValueWhileItRuns(t *testing.T) {
 	sheet := "@keyframes grow { from { text-indent: 10px } to { text-indent: 30% } }\n" +
 		"div { animation: grow 100s linear -25s }"
-	box := ui.Div()
+	box := html.Div()
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -37,7 +38,7 @@ func TestAComputedValueIsTheAnimationsValueWhileItRuns(t *testing.T) {
 }
 
 func TestAComputedClipPathIsTheShapeWhileItMoves(t *testing.T) {
-	box := ui.Div(css.Style("clip-path: circle(10px at 25px 75%)"))
+	box := html.Div(css.Style("clip-path: circle(10px at 25px 75%)"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -49,7 +50,7 @@ func TestAComputedClipPathIsTheShapeWhileItMoves(t *testing.T) {
 }
 
 func TestAComputedClipPathIsWrittenAsItMovesWhenStill(t *testing.T) {
-	box := ui.Div(css.Style("clip-path: ellipse(closest-side farthest-side at 50px center)"))
+	box := html.Div(css.Style("clip-path: ellipse(closest-side farthest-side at 50px center)"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -60,7 +61,7 @@ func TestAComputedClipPathIsWrittenAsItMovesWhenStill(t *testing.T) {
 }
 
 func TestAComputedValueIsTheDeclaredOneOnceNothingMovesIt(t *testing.T) {
-	box := ui.Div(css.Style("width: 10em; font-size: 10px"))
+	box := html.Div(css.Style("width: 10em; font-size: 10px"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -71,7 +72,7 @@ func TestAComputedValueIsTheDeclaredOneOnceNothingMovesIt(t *testing.T) {
 }
 
 func TestAFlexItemsNumbersAreTheTransitionsValuesWhileItRuns(t *testing.T) {
-	box := ui.Div(css.Style("flex-grow: 1; flex-shrink: 1; order: 10"))
+	box := html.Div(css.Style("flex-grow: 1; flex-shrink: 1; order: 10"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -90,7 +91,7 @@ func TestAColumnCountAndRuleWidthAreTheAnimationsValuesWhileItRuns(t *testing.T)
 	sheet := "@keyframes more { from { column-count: 2; column-rule-width: 10px } " +
 		"to { column-count: 6; column-rule-width: 20px } }\n" +
 		"div { column-rule-style: solid; animation: more 100s linear -50s }"
-	box := ui.Div()
+	box := html.Div()
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -103,7 +104,7 @@ func TestAColumnCountAndRuleWidthAreTheAnimationsValuesWhileItRuns(t *testing.T)
 }
 
 func TestAStillColumnCountIsWrittenAsDeclared(t *testing.T) {
-	box := ui.Div(css.Style("column-count: auto"))
+	box := html.Div(css.Style("column-count: auto"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -114,7 +115,7 @@ func TestAStillColumnCountIsWrittenAsDeclared(t *testing.T) {
 }
 
 func TestARuleInsetIsTheTransitionsValueWhileItRuns(t *testing.T) {
-	box := ui.Div(css.Style("column-rule-inset-cap-start: 10px"))
+	box := html.Div(css.Style("column-rule-inset-cap-start: 10px"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -143,7 +144,7 @@ func TestAComputedColourIsTheTransitionsColourWhileItRuns(t *testing.T) {
 		"-webkit-text-fill-color",
 	}
 	for _, name := range longhands {
-		box := ui.Div(css.Style(name + ": red"))
+		box := html.Div(css.Style(name + ": red"))
 		d := usual.Document()
 		d.Body().Append(box)
 		d.Layout(geom.V2(800, 600))
@@ -156,7 +157,7 @@ func TestAComputedColourIsTheTransitionsColourWhileItRuns(t *testing.T) {
 }
 
 func TestAFitToleranceIsTheTransitionsValueWhileItRuns(t *testing.T) {
-	box := ui.Div(css.Style("fit-tolerance: 10px"))
+	box := html.Div(css.Style("fit-tolerance: 10px"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -170,7 +171,7 @@ func TestAFitToleranceIsTheTransitionsValueWhileItRuns(t *testing.T) {
 // A box that is no grid container reads its template; a grid reads its
 // tracks as laid out.
 func TestGridTracksAreTheTransitionsValuesWhileItRuns(t *testing.T) {
-	box := ui.Div(css.Style("grid-template-columns: [a] 10px repeat(2, [b] 1fr minmax(10px, 2fr))"))
+	box := html.Div(css.Style("grid-template-columns: [a] 10px repeat(2, [b] 1fr minmax(10px, 2fr))"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -183,7 +184,7 @@ func TestGridTracksAreTheTransitionsValuesWhileItRuns(t *testing.T) {
 }
 
 func TestAStillGridTemplateIsWrittenAsDeclared(t *testing.T) {
-	box := ui.Div(css.Style("grid-template-rows: [x] 1fr [y]"))
+	box := html.Div(css.Style("grid-template-rows: [x] 1fr [y]"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -194,7 +195,7 @@ func TestAStillGridTemplateIsWrittenAsDeclared(t *testing.T) {
 }
 
 func TestAnOutlinesWidthAndOffsetAreTheTransitionsValuesWhileItRuns(t *testing.T) {
-	box := ui.Div(css.Style("outline: solid 0px; outline-offset: -5px"))
+	box := html.Div(css.Style("outline: solid 0px; outline-offset: -5px"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -208,7 +209,7 @@ func TestAnOutlinesWidthAndOffsetAreTheTransitionsValuesWhileItRuns(t *testing.T
 }
 
 func TestABordersWidthsAndRadiiAreTheTransitionsValuesWhileItRuns(t *testing.T) {
-	box := ui.Div(css.Style("border: solid 0px; border-radius: 0px"))
+	box := html.Div(css.Style("border: solid 0px; border-radius: 0px"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -229,7 +230,7 @@ func TestABordersWidthsAndRadiiAreTheTransitionsValuesWhileItRuns(t *testing.T) 
 func TestABorderWidthAnimationAddsToTheUnderlyingWidth(t *testing.T) {
 	sheet := "@keyframes widen { from { border-top-width: 100px } to { border-top-width: 200px } }\n" +
 		"div { border-top-width: 50px; animation: widen 100s linear -50s; animation-composition: add }"
-	box := ui.Div()
+	box := html.Div()
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -240,7 +241,7 @@ func TestABorderWidthAnimationAddsToTheUnderlyingWidth(t *testing.T) {
 }
 
 func TestACaretOrAccentColourMovingFromAutoIsReadAuto(t *testing.T) {
-	box := ui.Div(css.Style("caret-color: auto; accent-color: auto"))
+	box := html.Div(css.Style("caret-color: auto; accent-color: auto"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -256,7 +257,7 @@ func TestACaretOrAccentColourMovingFromAutoIsReadAuto(t *testing.T) {
 func TestACaretColourAnimationAddsToTheUnderlyingColour(t *testing.T) {
 	sheet := "@keyframes tint { from { caret-color: rgb(100, 100, 100) } to { caret-color: rgb(200, 200, 200) } }\n" +
 		"div { caret-color: rgb(50, 50, 50); animation: tint 100s linear -50s; animation-composition: add }"
-	box := ui.Div()
+	box := html.Div()
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -267,7 +268,7 @@ func TestACaretColourAnimationAddsToTheUnderlyingColour(t *testing.T) {
 }
 
 func TestACaretColourMovesFromCurrentColor(t *testing.T) {
-	box := ui.Div(css.Style("color: black; caret-color: currentColor"))
+	box := html.Div(css.Style("color: black; caret-color: currentColor"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -279,7 +280,7 @@ func TestACaretColourMovesFromCurrentColor(t *testing.T) {
 }
 
 func TestALaidOutTransformResolvesItsPercentagesAgainstItsBox(t *testing.T) {
-	box := ui.Div(css.Style("width: 200px; height: 100px; transform: translate(50%, 10%) rotate(0deg)"))
+	box := html.Div(css.Style("width: 200px; height: 100px; transform: translate(50%, 10%) rotate(0deg)"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -290,7 +291,7 @@ func TestALaidOutTransformResolvesItsPercentagesAgainstItsBox(t *testing.T) {
 }
 
 func TestAMovingTransformResolvesItsPercentagesAgainstItsBox(t *testing.T) {
-	box := ui.Div(css.Style("width: 100px; height: 100px; transform: translateY(70%)"))
+	box := html.Div(css.Style("width: 100px; height: 100px; transform: translateY(70%)"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -302,7 +303,7 @@ func TestAMovingTransformResolvesItsPercentagesAgainstItsBox(t *testing.T) {
 }
 
 func TestABorderImageWidthIsTheTransitionsValueWhileItRuns(t *testing.T) {
-	box := ui.Div(css.Style("border-image-width: 10px 2"))
+	box := html.Div(css.Style("border-image-width: 10px 2"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -314,7 +315,7 @@ func TestABorderImageWidthIsTheTransitionsValueWhileItRuns(t *testing.T) {
 }
 
 func TestABorderImageRepeatIsWrittenAsFewAsSayIt(t *testing.T) {
-	box := ui.Div(css.Style("border-image-repeat: round round"))
+	box := html.Div(css.Style("border-image-repeat: round round"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -325,7 +326,7 @@ func TestABorderImageRepeatIsWrittenAsFewAsSayIt(t *testing.T) {
 }
 
 func TestAStillBorderImageWidthKeepsItsPercentage(t *testing.T) {
-	box := ui.Div(css.Style("border-image-width: calc(20% + 10px)"))
+	box := html.Div(css.Style("border-image-width: calc(20% + 10px)"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -337,7 +338,7 @@ func TestAStillBorderImageWidthKeepsItsPercentage(t *testing.T) {
 
 func TestALaidOutOriginIsInPixelsOfItsBox(t *testing.T) {
 	origins := "transform-origin: right 40% 6px; perspective-origin: right 10% bottom 20px"
-	box := ui.Div(css.Style("width: 200px; height: 300px; " + origins))
+	box := html.Div(css.Style("width: 200px; height: 300px; " + origins))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -350,8 +351,8 @@ func TestALaidOutOriginIsInPixelsOfItsBox(t *testing.T) {
 }
 
 func TestPerspectiveIsNoneOrADistance(t *testing.T) {
-	near := ui.Div(css.Style("perspective: 1em; font-size: 10px"))
-	flat := ui.Div()
+	near := html.Div(css.Style("perspective: 1em; font-size: 10px"))
+	flat := html.Div()
 	d := usual.Document()
 	d.Body().Append(near, flat)
 	d.Layout(geom.V2(800, 600))
@@ -364,7 +365,7 @@ func TestPerspectiveIsNoneOrADistance(t *testing.T) {
 }
 
 func TestAComputedGradientWritesItsMethodAndPositionAsChromeDoes(t *testing.T) {
-	box := ui.Div(css.Style("font-size: 16px; background-image: conic-gradient(in lab at left 10px top 50em, red, blue)"))
+	box := html.Div(css.Style("font-size: 16px; background-image: conic-gradient(in lab at left 10px top 50em, red, blue)"))
 	d := usual.Document(ui.BrowserSheets())
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -382,7 +383,7 @@ func TestABorderImageSliceKeepsItsPercentages(t *testing.T) {
 		{"border-style: solid", "100%"},
 	}
 	for _, c := range cases {
-		box := ui.Div(css.Style(c.declaration))
+		box := html.Div(css.Style(c.declaration))
 		d := usual.Document()
 		d.Body().Append(box)
 		d.Layout(geom.V2(800, 600))
@@ -399,7 +400,7 @@ func TestABorderImageSliceIsTheTransitionsValueWhileItRuns(t *testing.T) {
 		{"0", "10", "5"},
 	}
 	for _, c := range cases {
-		box := ui.Div(css.Style("border-image-slice: " + c.from))
+		box := html.Div(css.Style("border-image-slice: " + c.from))
 		d := usual.Document()
 		d.Body().Append(box)
 		d.Layout(geom.V2(800, 600))
@@ -417,7 +418,7 @@ func TestABorderImageOutsetIsTheTransitionsValueWhileItRuns(t *testing.T) {
 		{"10px 2", "20px 4", "15px 3"},
 	}
 	for _, c := range cases {
-		box := ui.Div(css.Style("border-image-outset: " + c.from))
+		box := html.Div(css.Style("border-image-outset: " + c.from))
 		d := usual.Document()
 		d.Body().Append(box)
 		d.Layout(geom.V2(800, 600))
@@ -430,7 +431,7 @@ func TestABorderImageOutsetIsTheTransitionsValueWhileItRuns(t *testing.T) {
 }
 
 func TestAStillBorderImageOutsetIsItsLengthsAndNumbers(t *testing.T) {
-	box := ui.Div(css.Style("border-image-outset: 1em 2 2"))
+	box := html.Div(css.Style("border-image-outset: 1em 2 2"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))

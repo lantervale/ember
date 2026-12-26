@@ -20,6 +20,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -87,7 +88,7 @@ func TestAnImgChoosesThePictureChromeChoosesAndShowsItAtItsDensity(t *testing.T)
 				for i := 0; i < len(attrs); i += 2 {
 					args = append(args, ui.Attr(attrs[i], attrs[i+1]))
 				}
-				return ui.Img(args...)
+				return html.Img(args...)
 			}
 			set := func(id string, entries ...string) string {
 				var s []string
@@ -119,17 +120,17 @@ func TestAnImgChoosesThePictureChromeChoosesAndShowsItAtItsDensity(t *testing.T)
 				img("between", "srcset", set("between", "100 1.2x", "300 2.5x")),
 				img("over", "srcset", set("over", "150 1.5x", "400 4x")),
 				img("held", "srcset", c.inline("held", 100)+" 1x, "+c.inline("held", 200)+" 2x, "+c.inline("held", 300)+" 3x"),
-				ui.Picture(
-					ui.Source(ui.Attr("srcset", c.png("pic", 400)), ui.Attr("media", "(max-width: 10px)")),
-					ui.Source(ui.Attr("srcset", c.png("pic", 300)), ui.Attr("type", "image/x-foo")),
-					ui.Source(ui.Attr("srcset", "")),
-					ui.Source(ui.Attr("srcset", set("pic", "200 2x")+", "+c.png("pic", 102)+" 1x"),
+				html.Picture(
+					html.Source(ui.Attr("srcset", c.png("pic", 400)), ui.Attr("media", "(max-width: 10px)")),
+					html.Source(ui.Attr("srcset", c.png("pic", 300)), ui.Attr("type", "image/x-foo")),
+					html.Source(ui.Attr("srcset", "")),
+					html.Source(ui.Attr("srcset", set("pic", "200 2x")+", "+c.png("pic", 102)+" 1x"),
 						ui.Attr("type", "IMAGE/PNG; q=1"), ui.Attr("media", "screen and (min-width: 100px)")),
 					img("pic", "src", c.png("pic", 100)),
-					ui.Source(ui.Attr("srcset", c.png("pic", 304))),
+					html.Source(ui.Attr("srcset", c.png("pic", 304))),
 				),
-				ui.Picture(
-					ui.Source(ui.Attr("srcset", set("sized", "200 200w")), ui.Attr("sizes", "50px")),
+				html.Picture(
+					html.Source(ui.Attr("srcset", set("sized", "200 200w")), ui.Attr("sizes", "50px")),
 					img("sized", "src", c.png("sized", 100), "sizes", "100px"),
 				),
 				img("auto", "loading", "lazy", "srcset", set("auto", "100 100w", "200 200w", "400 400w"),

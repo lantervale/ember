@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -43,9 +44,9 @@ func TestResolvedGridTracksMatchChrome(t *testing.T) {
 	for _, c := range gridTrackCases {
 		var kids []ui.Arg
 		if c.items != "" {
-			kids = append(kids, ui.Div(ui.Class(c.items), ui.Text("x")))
+			kids = append(kids, html.Div(ui.Class(c.items), ui.Text("x")))
 		}
-		g := ui.Div(append([]ui.Arg{ui.Class("g"), css.Style(c.style)}, kids...)...)
+		g := html.Div(append([]ui.Arg{ui.Class("g"), css.Style(c.style)}, kids...)...)
 		grids = append(grids, g)
 		d.Body().Append(g)
 	}

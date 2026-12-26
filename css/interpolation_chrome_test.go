@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
@@ -152,7 +153,7 @@ func TestInterpolationMatchesChrome(t *testing.T) {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
 			d := usual.Document(css.Stylesheet(fstest.MapFS{"i.css": {Data: []byte(src.String())}}, "i.css"))
 			for i := range interpolated {
-				d.Body().Append(ui.Div(ui.Class(fmt.Sprintf("k%d", i))), ui.Div(ui.Class(fmt.Sprintf("t%d", i))))
+				d.Body().Append(html.Div(ui.Class(fmt.Sprintf("k%d", i))), html.Div(ui.Class(fmt.Sprintf("t%d", i))))
 			}
 			tr := css.NewTransitions()
 			tr.Compute(d.HTML(), d.Sheets())

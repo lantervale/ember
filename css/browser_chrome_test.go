@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
@@ -345,11 +346,11 @@ for (const type of `+string(typeList)+`) { const e = doc.createElement("input");
 for (const tag of ["textarea", "select", "button"]) align(doc.createElement(tag));
 return out;`, &chromes)
 	d := usual.Document(ui.BrowserSheets())
-	center := ui.Center()
+	center := html.Center()
 	for _, typ := range types {
-		center.Append(ui.Input(ui.Type(typ)))
+		center.Append(html.Input(ui.Type(typ)))
 	}
-	center.Append(ui.Textarea(), ui.Select(), ui.Button())
+	center.Append(html.Textarea(), html.Select(), html.Button())
 	d.Body().Append(center)
 	d.Layout(geom.V2(800, 600))
 	names := []string{"start", "end", "left", "right", "center", "justify", "-webkit-left", "-webkit-right",
@@ -384,9 +385,9 @@ return out;`, &chromes)
 	d := usual.Document(ui.BrowserSheets())
 	css.SetStyle(d.Body(), look)
 	for _, typ := range types {
-		d.Body().Append(ui.Input(ui.Type(typ)))
+		d.Body().Append(html.Input(ui.Type(typ)))
 	}
-	d.Body().Append(ui.Textarea(), ui.Select(), ui.Button(), ui.P())
+	d.Body().Append(html.Textarea(), html.Select(), html.Button(), html.P())
 	d.Layout(geom.V2(800, 600))
 	px := func(v float32) string { return fmt.Sprintf("%gpx", v) }
 	for i, n := range d.Body().Children() {
@@ -433,10 +434,10 @@ return out;`, &chromes)
 	d := usual.Document(ui.BrowserSheets())
 	css.SetStyle(d.Body(), look)
 	for _, typ := range types {
-		d.Body().Append(ui.Input(ui.Type(typ)))
+		d.Body().Append(html.Input(ui.Type(typ)))
 	}
-	opt := ui.Option()
-	d.Body().Append(ui.Textarea(), ui.Button(), ui.P(), ui.Select(opt))
+	opt := html.Option()
+	d.Body().Append(html.Textarea(), html.Button(), html.P(), html.Select(opt))
 	d.Layout(geom.V2(800, 600))
 	nodes := append(d.Body().Children(), opt)
 	for i, n := range nodes {

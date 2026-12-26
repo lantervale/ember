@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -31,18 +32,18 @@ p { margin: 0 0 10px; }
 
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"marks.css": {Data: []byte(sheet)}}, "marks.css"))
-	first := ui.P(ui.Text("Before the selection, then it begins"), ui.Br(), ui.Br(), ui.Text("after an empty line"),
-		ui.Br(), ui.Br(), ui.Br(), ui.Text("and two"))
-	last := ui.P(ui.Class("ink"), ui.Text("The last lines, drawn white on blue with a shadow"))
+	first := html.P(ui.Text("Before the selection, then it begins"), html.Br(), html.Br(), ui.Text("after an empty line"),
+		html.Br(), html.Br(), html.Br(), ui.Text("and two"))
+	last := html.P(ui.Class("ink"), ui.Text("The last lines, drawn white on blue with a shadow"))
 	d.Body().Append(
 		first,
-		ui.P(ui.Class("pre"), ui.Text("pre text\n\nwith empty lines\n\n\nbetween")),
-		ui.P(ui.Class("centred"), ui.Text("centred"), ui.Br(), ui.Br(), ui.Text("lines")),
-		ui.P(ui.Class("shadowed"), ui.Text("Shadowed text, its shadow blue")),
-		ui.P(ui.Class("lined"), ui.Text("Underlined where selected, "), ui.Span(ui.Class("through"),
+		html.P(ui.Class("pre"), ui.Text("pre text\n\nwith empty lines\n\n\nbetween")),
+		html.P(ui.Class("centred"), ui.Text("centred"), html.Br(), html.Br(), ui.Text("lines")),
+		html.P(ui.Class("shadowed"), ui.Text("Shadowed text, its shadow blue")),
+		html.P(ui.Class("lined"), ui.Text("Underlined where selected, "), html.Span(ui.Class("through"),
 			ui.Text("over a line through")), ui.Text(" and on")),
 		last,
-		ui.P(ui.Text("After the selection.")),
+		html.P(ui.Text("After the selection.")),
 	)
 	d.Select(ui.Position{Node: first.Children()[0], Offset: 22}, ui.Position{Node: last.Children()[0], Offset: 30})
 	pages.Run(d, 420, 560)

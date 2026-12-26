@@ -161,7 +161,7 @@ Examples: `examples/27-2d-camera`, `examples/32-y-sort`, `examples/34-pixel-perf
 
 This is how a game draws its board or play area: a twod entity, never ui, so effects, blend modes and lights can go on it.
 It embeds `twod.Item` from `twod.Base()`, is finished by `twod.Build(e, name, opts...)`, and draws in `Draw(c *twod.Canvas)`, in its own space, every frame.
-A HUD widget drawn by `ui.Canvas(func(c *twod.Canvas))` (see ui.md) uses the same methods, but redraws only after `doc.Invalidate(node)`.
+A HUD widget drawn by `html.Canvas(func(c *twod.Canvas))` (see ui.md) uses the same methods, but redraws only after `doc.Invalidate(node)`.
 
 | Canvas method | Draws |
 |---|---|

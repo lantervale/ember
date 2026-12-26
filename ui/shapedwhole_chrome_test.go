@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -80,14 +81,14 @@ func wholeLines(t *testing.T, lines ...string) (*ui.Document, [][]*ui.Node) {
 			cs := strings.Split(classes, "/")
 			for i := len(cs) - 1; i >= 0; i-- {
 				if lang, isLang := strings.CutPrefix(cs[i], "lang="); isLang {
-					el = ui.Span(ui.Attr("lang", lang), el)
+					el = html.Span(ui.Attr("lang", lang), el)
 					continue
 				}
-				el = ui.Span(ui.Class(cs[i]), el)
+				el = html.Span(ui.Class(cs[i]), el)
 			}
 			parts = append(parts, el)
 		}
-		div := ui.Div(append(args, ui.Span(parts...))...)
+		div := html.Div(append(args, html.Span(parts...))...)
 		d.Body().Append(div)
 		var nodes []*ui.Node
 		div.Walk(func(n *ui.Node) bool {

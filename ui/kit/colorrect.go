@@ -1,6 +1,7 @@
 package kit
 
 import (
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -9,7 +10,7 @@ import (
 // that holds one, such as style.Var(AccentColor). It is as large as its box: give it a
 // size with a class or the style of its parent's layout.
 func ColorRect[V style.ColorValue](c V, args ...ui.Arg) *ui.Node {
-	rect := ui.Div(
+	rect := html.Div(
 		ui.Class("kit-color-rect"),
 		ui.Styled(style.BackgroundColor(c)),
 	)

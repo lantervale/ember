@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
@@ -378,21 +379,21 @@ func corpus(t *testing.T) []*computed.Computed {
 			kit.Menu(kit.MenuItem("Open"), kit.CheckMenuItem("Grid", true), kit.SubMenu("More", kit.MenuItem("Less"))),
 			kit.Scroll(kit.Grid(2, kit.Label("a"), kit.Label("b"), kit.Label("c"))),
 		),
-		ui.Div(ui.Class("areas"),
-			ui.H1(ui.Text("Title"), ui.Class("head")),
-			ui.Div(ui.Class("side", "fancy"), ui.Text("side")),
-			ui.Div(ui.Class("main", "moved"), ui.P(ui.Class("prose"),
-				ui.Text("Text with "), ui.A(ui.Attr("href", "#"), ui.Text("a link")), ui.Em(ui.Text(" and ")),
-				ui.Strong(ui.Text("weight")), ui.Sub(ui.Text("2")), ui.Sup(ui.Text("3")), ui.Q(ui.Text("a quote")),
+		html.Div(ui.Class("areas"),
+			html.H1(ui.Text("Title"), ui.Class("head")),
+			html.Div(ui.Class("side", "fancy"), ui.Text("side")),
+			html.Div(ui.Class("main", "moved"), html.P(ui.Class("prose"),
+				ui.Text("Text with "), html.A(ui.Attr("href", "#"), ui.Text("a link")), html.Em(ui.Text(" and ")),
+				html.Strong(ui.Text("weight")), html.Sub(ui.Text("2")), html.Sup(ui.Text("3")), html.Q(ui.Text("a quote")),
 			)),
 		),
-		ui.Ol(ui.Class("counted"), ui.Li(ui.Text("one")), ui.Li(ui.Text("two"), ui.Ul(ui.Li(ui.Text("inner"))))),
-		ui.Details(ui.Open(), ui.Summary(ui.Text("More")), ui.Blockquote(ui.Class("cols"), ui.Text("Columns of text."))),
-		ui.Table(ui.Caption(ui.Text("Sizes")),
-			ui.Tr(ui.Th(ui.Text("w")), ui.Th(ui.Text("h"))),
-			ui.Tr(ui.Td(ui.Text("1")), ui.Td(ui.Text("2"))),
+		html.Ol(ui.Class("counted"), html.Li(ui.Text("one")), html.Li(ui.Text("two"), html.Ul(html.Li(ui.Text("inner"))))),
+		html.Details(ui.Open(), html.Summary(ui.Text("More")), html.Blockquote(ui.Class("cols"), ui.Text("Columns of text."))),
+		html.Table(html.Caption(ui.Text("Sizes")),
+			html.Tr(html.Th(ui.Text("w")), html.Th(ui.Text("h"))),
+			html.Tr(html.Td(ui.Text("1")), html.Td(ui.Text("2"))),
 		),
-		ui.Div(ui.Class("float"), ui.Input(ui.Placeholder("search")), ui.Button(ui.Text("Go"))),
+		html.Div(ui.Class("float"), html.Input(ui.Placeholder("search")), html.Button(ui.Text("Go"))),
 	)
 	d.Layout(geom.V2(640, 480))
 	require.Empty(t, d.Warnings())

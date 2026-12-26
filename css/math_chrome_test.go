@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -36,7 +37,7 @@ func TestMathFunctionsComputeAsInChrome(t *testing.T) {
 		class := "m" + strconv.Itoa(i)
 		css += "." + class + " { width: " + v.width + "; opacity: " + v.opacity + "; line-height: " + v.lineHeight +
 			"; transform: " + v.transform + "; flex-grow: " + v.grow + "; }\n"
-		d.Body().Append(ui.Div(ui.Class(class)))
+		d.Body().Append(html.Div(ui.Class(class)))
 	}
 	embercss.AddSheet(d, css)
 	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
@@ -59,7 +60,7 @@ func TestMathFunctionsInShapesComputeAsInChrome(t *testing.T) {
 	d := usual.Document()
 	for i, s := range shapes {
 		sheet += ".s" + strconv.Itoa(i) + " { clip-path: " + s + "; }\n"
-		d.Body().Append(ui.Div(ui.Class("s" + strconv.Itoa(i))))
+		d.Body().Append(html.Div(ui.Class("s" + strconv.Itoa(i))))
 	}
 	embercss.AddSheet(d, sheet)
 	matchChromeProps(t, d, map[string]func(*computed.Computed) string{

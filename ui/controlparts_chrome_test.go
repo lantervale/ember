@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -22,11 +23,11 @@ progress, meter { width: 60px; height: 14px; } .tall { height: 30px; }
 	d := usual.Document(css.CSS(sheet))
 	none := ui.Class("none")
 	d.Body().Append(
-		ui.Div(ui.Text("xg"), ui.Progress(ui.Value("0.5"), none), ui.Text("xg"), ui.Meter(ui.Value("0.5"), none),
-			ui.Text("xg"), ui.Progress(ui.Value("0.5")), ui.Meter(ui.Value("0.5"))),
-		ui.Div(ui.Text("xg"), ui.Progress(ui.Class("none", "tall")), ui.Meter(ui.Class("none", "small"))),
-		ui.Div(ui.Text("xg"), ui.Input(ui.Type("checkbox"), ui.Attr("switch", ""), none),
-			ui.Input(ui.Type("checkbox"), ui.Attr("switch", ""), ui.Checked(true), none)),
+		html.Div(ui.Text("xg"), html.Progress(ui.Value("0.5"), none), ui.Text("xg"), html.Meter(ui.Value("0.5"), none),
+			ui.Text("xg"), html.Progress(ui.Value("0.5")), html.Meter(ui.Value("0.5"))),
+		html.Div(ui.Text("xg"), html.Progress(ui.Class("none", "tall")), html.Meter(ui.Class("none", "small"))),
+		html.Div(ui.Text("xg"), html.Input(ui.Type("checkbox"), ui.Attr("switch", ""), none),
+			html.Input(ui.Type("checkbox"), ui.Attr("switch", ""), ui.Checked(true), none)),
 	)
 	r := uichrome.Match(t, d, geom.V2(400, 200))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -42,9 +43,9 @@ input { width: 40px; height: 40px; border: 1px solid #000; margin: 4px; }
 .i::before { content: "I"; }`
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(
-		ui.Div(ui.Input(ui.Type("checkbox"), ui.Class("none", "b")), ui.Input(ui.Type("radio"), ui.Class("none", "b", "a")),
-			ui.Input(ui.Type("checkbox"), ui.Class("b")), ui.Input(ui.Type("radio"), ui.Class("a")),
-			ui.Input(ui.Type("checkbox"), ui.Class("none", "i"))),
+		html.Div(html.Input(ui.Type("checkbox"), ui.Class("none", "b")), html.Input(ui.Type("radio"), ui.Class("none", "b", "a")),
+			html.Input(ui.Type("checkbox"), ui.Class("b")), html.Input(ui.Type("radio"), ui.Class("a")),
+			html.Input(ui.Type("checkbox"), ui.Class("none", "i"))),
 	)
 	r := uichrome.Match(t, d, geom.V2(400, 200))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -65,19 +66,19 @@ progress, meter { width: 80px; height: 14px; } input[type="range"] { width: 120p
 .blocky::before { content: "B"; display: block; width: 20px; }`
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(
-		ui.Div(ui.Text("x"), ui.Input(ui.Type("range"), ui.Class("none", "big", "a")), ui.Text("x")),
-		ui.Div(ui.Text("x"), ui.Input(ui.Type("range"), ui.Class("none", "track", "b", "a")), ui.Text("x")),
-		ui.Div(ui.Text("x"), ui.Input(ui.Type("range"), ui.Class("none", "blocky", "a"), ui.Attr("dir", "rtl")),
+		html.Div(ui.Text("x"), html.Input(ui.Type("range"), ui.Class("none", "big", "a")), ui.Text("x")),
+		html.Div(ui.Text("x"), html.Input(ui.Type("range"), ui.Class("none", "track", "b", "a")), ui.Text("x")),
+		html.Div(ui.Text("x"), html.Input(ui.Type("range"), ui.Class("none", "blocky", "a"), ui.Attr("dir", "rtl")),
 			ui.Text("x")),
-		ui.Div(ui.Text("x"), ui.Progress(ui.Class("none", "framed", "b", "a")), ui.Text("x")),
-		ui.Div(ui.Text("x"), ui.Meter(ui.Value("0.2"), ui.Class("none", "auto", "b")), ui.Text("x")),
-		ui.Div(ui.Text("x"), ui.Meter(ui.Value("0.2"), ui.Class("a")), ui.Text("x")),
-		ui.Div(ui.Text("x"), ui.Progress(ui.Value("0.5"), ui.Class("none", "b", "a")), ui.Text("x")),
-		ui.Div(ui.Text("x"), ui.Meter(ui.Value("0.5"), ui.Class("none", "b")), ui.Text("x")),
-		ui.Div(ui.Text("x"), ui.Progress(ui.Value("0.5"), ui.Class("b", "a")), ui.Text("x")),
-		ui.Div(ui.Text("x"), ui.Input(ui.Type("range"), ui.Class("none", "b", "a")), ui.Text("x")),
-		ui.Div(ui.Text("x"), ui.Input(ui.Type("range"), ui.Class("b", "a")), ui.Text("x")),
-		ui.Div(ui.Text("x"), ui.Progress(ui.Value("0.5"), ui.Class("none", "bb")), ui.Text("x")),
+		html.Div(ui.Text("x"), html.Progress(ui.Class("none", "framed", "b", "a")), ui.Text("x")),
+		html.Div(ui.Text("x"), html.Meter(ui.Value("0.2"), ui.Class("none", "auto", "b")), ui.Text("x")),
+		html.Div(ui.Text("x"), html.Meter(ui.Value("0.2"), ui.Class("a")), ui.Text("x")),
+		html.Div(ui.Text("x"), html.Progress(ui.Value("0.5"), ui.Class("none", "b", "a")), ui.Text("x")),
+		html.Div(ui.Text("x"), html.Meter(ui.Value("0.5"), ui.Class("none", "b")), ui.Text("x")),
+		html.Div(ui.Text("x"), html.Progress(ui.Value("0.5"), ui.Class("b", "a")), ui.Text("x")),
+		html.Div(ui.Text("x"), html.Input(ui.Type("range"), ui.Class("none", "b", "a")), ui.Text("x")),
+		html.Div(ui.Text("x"), html.Input(ui.Type("range"), ui.Class("b", "a")), ui.Text("x")),
+		html.Div(ui.Text("x"), html.Progress(ui.Value("0.5"), ui.Class("none", "bb")), ui.Text("x")),
 	)
 	r := uichrome.Match(t, d, geom.V2(400, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -94,7 +95,7 @@ input::before { content: "ab"; background: #f00; } input::after { content: "C"; 
 .sv { appearance: slider-vertical; width: 20px; height: 100px; } .none { appearance: none; }`))
 	for _, c := range [][]string{{"rl"}, {"lr"}, {"sl"}, {"sv"}, {"rl", "b", "a"}, {"lr", "b"}, {"sl", "a"},
 		{"sv", "b", "a"}, {"rl", "none", "b"}} {
-		d.Body().Append(ui.Input(ui.Type("range"), ui.Class(c...)))
+		d.Body().Append(html.Input(ui.Type("range"), ui.Class(c...)))
 	}
 	r := uichrome.Match(t, d, geom.V2(600, 400))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)

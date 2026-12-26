@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
@@ -32,7 +33,7 @@ func TestStyledScrollbarsTakeTheirRoomAsChromes(t *testing.T) {
 	d := usual.Document(css.CSS(sheet))
 	for _, c := range [][]string{{"thick"}, {"thin"}, {"none"}, {"auto", "thick"}, {"auto", "stable"},
 		{"hidden", "stable"}, {"auto", "thin"}} {
-		d.Body().Append(ui.Div(ui.Class(append([]string{"s"}, c...)...), ui.Div(ui.Class("in"))))
+		d.Body().Append(html.Div(ui.Class(append([]string{"s"}, c...)...), html.Div(ui.Class("in"))))
 	}
 	r := uichrome.Match(t, d, geom.V2(640, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -63,8 +64,8 @@ func TestBothEdgesGuttersAsChromes(t *testing.T) {
 	d := usual.Document(css.CSS(sheet))
 	for _, c := range [][]string{{}, {"tall"}, {"scroll"}, {"hidden"}, {"flex"}, {"grid"}, {"rtl"}, {"rtl", "tall"},
 		{"styled"}, {"styled", "tall", "rtl"}, {"flex", "rtl"}, {"inline"}} {
-		d.Body().Append(ui.Div(ui.Class(append([]string{"s"}, c...)...),
-			ui.Div(), ui.Div(ui.Class("wide")), ui.Div(ui.Class("abs"))))
+		d.Body().Append(html.Div(ui.Class(append([]string{"s"}, c...)...),
+			html.Div(), html.Div(ui.Class("wide")), html.Div(ui.Class("abs"))))
 	}
 	r := uichrome.Match(t, d, geom.V2(640, 1400))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -85,9 +86,9 @@ func TestColouredScrollbarsTakeNoRoomAsChromes(t *testing.T) {
 .inherit { scrollbar-color: red blue; }`
 	d := usual.Document(css.CSS(sheet))
 	for _, c := range [][]string{{"c"}, {"c", "styled"}, {"styled"}, {"c", "auto"}, {"c", "stable"}, {"stable"}} {
-		d.Body().Append(ui.Div(ui.Class(append([]string{"s"}, c...)...), ui.Div()))
+		d.Body().Append(html.Div(ui.Class(append([]string{"s"}, c...)...), html.Div()))
 	}
-	d.Body().Append(ui.Div(ui.Class("inherit"), ui.Div(ui.Class("s"), ui.Div())))
+	d.Body().Append(html.Div(ui.Class("inherit"), html.Div(ui.Class("s"), html.Div())))
 	r := uichrome.Match(t, d, geom.V2(640, 900))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
@@ -115,7 +116,7 @@ func TestGuttersBoundTheSidewaysScrollAsChromes(t *testing.T) {
 		{[]string{"stable", "rtl"}, geom.V2(-1e6, 0)}, {[]string{"stable"}, geom.V2(1e6, 0)},
 		{[]string{"stable", "rtl", "styled"}, geom.V2(-1e6, 0)}, {[]string{"stable", "tall"}, geom.V2(1e6, 0)},
 	} {
-		s := ui.Div(ui.Class(append([]string{"s"}, c.classes...)...), ui.Div(), ui.Div())
+		s := html.Div(ui.Class(append([]string{"s"}, c.classes...)...), html.Div(), html.Div())
 		d.Body().Append(s)
 		dom.Data(s).Scroll = c.scroll
 	}
@@ -155,7 +156,7 @@ func TestVerticalGuttersAsChromes(t *testing.T) {
 		{[]string{"long", "styled"}, geom.V2(0, 1e6)}, {[]string{"long", "styled"}, geom.V2(0, 0)},
 		{[]string{"long"}, geom.V2(0, 1e6)}, {[]string{"long"}, geom.V2(0, 0)},
 	} {
-		s := ui.Div(ui.Class(append([]string{"s"}, c.classes...)...), ui.Div(), ui.Div(), ui.Div(ui.Class("abs")))
+		s := html.Div(ui.Class(append([]string{"s"}, c.classes...)...), html.Div(), html.Div(), html.Div(ui.Class("abs")))
 		d.Body().Append(s)
 		dom.Data(s).Scroll = c.scroll
 	}
@@ -174,7 +175,7 @@ func TestThinScrollbarsTakeNoRoomAsChromes(t *testing.T) {
 .auto > div { height: 20px; width: auto; }`
 	d := usual.Document(css.CSS(sheet))
 	for _, c := range [][]string{{}, {"styled"}, {"auto", "styled"}} {
-		d.Body().Append(ui.Div(ui.Class(append([]string{"s"}, c...)...), ui.Div()))
+		d.Body().Append(html.Div(ui.Class(append([]string{"s"}, c...)...), html.Div()))
 	}
 	r := uichrome.Match(t, d, geom.V2(640, 400))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)

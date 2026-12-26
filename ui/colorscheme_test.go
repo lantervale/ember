@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -18,7 +19,7 @@ const followsScheme = `:root { color-scheme: light dark }
 .card { background-color: light-dark(#ff0000, #0000ff); color: FieldText }`
 
 func schemeCard(doc *ui.Document) *ui.Node {
-	c := ui.Div(ui.Class("card"), ui.Text("Heron"))
+	c := html.Div(ui.Class("card"), ui.Text("Heron"))
 	doc.Body().Append(c)
 	doc.Layout(geom.V2(320, 200))
 	return c
@@ -82,7 +83,7 @@ func TestAColourFollowingTheSchemeTransitions(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
 	doc := usual.Document(css.CSS(`:root { color-scheme: light dark }
 .card { height: 20px; background-color: light-dark(#000000, #ffffff); transition: background-color 1s linear }`))
-	card := ui.Div(ui.Class("card"))
+	card := html.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
@@ -101,8 +102,8 @@ func TestAColourFollowingTheSchemeTransitions(t *testing.T) {
 
 func TestABrowsersControlsTakeTheirSchemesText(t *testing.T) {
 	doc := usual.Document(ui.BrowserSheets(), css.CSS(`body { color: #ff0000 } .dark { color-scheme: dark }`))
-	in, btn := ui.Input(), ui.Button(ui.Text("Go"))
-	dark := ui.Input(ui.Class("dark"))
+	in, btn := html.Input(), html.Button(ui.Text("Go"))
+	dark := html.Input(ui.Class("dark"))
 	doc.Body().Append(in, btn, dark)
 	doc.Layout(geom.V2(320, 200))
 	for n, want := range map[*ui.Node]string{in: "#000000", btn: "#000000", dark: "#ffffff"} {
@@ -113,7 +114,7 @@ func TestABrowsersControlsTakeTheirSchemesText(t *testing.T) {
 	assert.Equal(t, "#3b3b3b", bg)
 
 	game := usual.Document(css.CSS(`body { color: #ff0000 }`))
-	field := ui.Input()
+	field := html.Input()
 	game.Body().Append(field)
 	game.Layout(geom.V2(320, 200))
 	got, _ := css.ComputedValue(game, field, "color")

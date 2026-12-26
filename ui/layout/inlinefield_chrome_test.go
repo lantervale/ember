@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -29,40 +30,40 @@ func inlined(nodes ...*ui.Node) *ui.Document {
 func TestATextFieldSetInlineStandsWholeAsChrome(t *testing.T) {
 	cases := map[string]*ui.Document{
 		"of a width, a height and margins": inlined(
-			ui.P(
+			html.P(
 				ui.Text("before "),
-				ui.Input(ui.Class("sized"), ui.Value("Ember")),
+				html.Input(ui.Class("sized"), ui.Value("Ember")),
 				ui.Text(" after"),
 			),
 		),
 		"inside a span": inlined(
-			ui.P(
-				ui.Span(
+			html.P(
+				html.Span(
 					ui.Text("before "),
-					ui.Input(ui.Class("sized")),
+					html.Input(ui.Class("sized")),
 				),
 				ui.Text(" after"),
 			),
 		),
 		"a textarea": inlined(
-			ui.P(
+			html.P(
 				ui.Text("before "),
-				ui.Textarea(ui.Class("sized"), ui.Text("Ember")),
+				html.Textarea(ui.Class("sized"), ui.Text("Ember")),
 				ui.Text(" after"),
 			),
 		),
 		"a select": inlined(
-			ui.P(
+			html.P(
 				ui.Text("before "),
-				ui.Select(ui.Class("sized"), ui.Option(ui.Text("Ember"))),
+				html.Select(ui.Class("sized"), html.Option(ui.Text("Ember"))),
 				ui.Text(" after"),
 			),
 		),
 		"wrapping": inlined(
-			ui.P(
+			html.P(
 				css.Style("width: 150px"),
 				ui.Text("a few words before "),
-				ui.Input(ui.Class("sized")),
+				html.Input(ui.Class("sized")),
 				ui.Text(" and after it"),
 			),
 		),
@@ -78,16 +79,16 @@ func TestATextFieldSetInlineKeepsItsOwnWidthAsChrome(t *testing.T) {
 
 	cases := map[string]*ui.Document{
 		"in a line of text": inlined(
-			ui.P(
+			html.P(
 				ui.Text("before "),
-				ui.Input(ui.Value("Ember")),
+				html.Input(ui.Value("Ember")),
 				ui.Text(" after"),
 			),
 		),
 		"empty": inlined(
-			ui.P(
+			html.P(
 				ui.Text("before "),
-				ui.Input(),
+				html.Input(),
 				ui.Text(" after"),
 			),
 		),

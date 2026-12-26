@@ -7,14 +7,15 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestAPseudoElementsComputedValueIsWhatItsRulesGiveIt(t *testing.T) {
-	item := ui.Li(ui.ID("item"), ui.Text("item"))
-	list := ui.Ul(item)
+	item := html.Li(ui.ID("item"), ui.Text("item"))
+	list := html.Ul(item)
 	win := platform.NewWindow(platform.Size(640, 360))
 	doc := usual.Document(css.CSS(`li { color: rgb(1, 2, 3); text-transform: uppercase;
   text-indent: 1px; text-align: center; }
@@ -56,8 +57,8 @@ func TestAPseudoElementsComputedValueIsWhatItsRulesGiveIt(t *testing.T) {
 }
 
 func TestAPseudoElementTakesWhatCSSPseudoLetsIt(t *testing.T) {
-	item := ui.Li(ui.ID("item"), ui.Text("item"))
-	list := ui.Ul(item)
+	item := html.Li(ui.ID("item"), ui.Text("item"))
+	list := html.Ul(item)
 	win := platform.NewWindow(platform.Size(640, 360))
 	doc := usual.Document(css.CSS(`#item::marker { font-kerning: none; font-variant-caps: small-caps;
   direction: rtl; hyphens: none; word-break: break-all; tab-size: 10; animation-duration: 2s; }
@@ -90,7 +91,7 @@ func TestAPseudoElementTakesWhatCSSPseudoLetsIt(t *testing.T) {
 // the dialog, as Chrome does: display: contents as block, a static
 // position as absolute, and the backdrop the browser's colour.
 func TestABackdropReadsAsItComputes(t *testing.T) {
-	dialog := ui.Dialog(ui.Text("dialog"))
+	dialog := html.Dialog(ui.Text("dialog"))
 	win := platform.NewWindow(platform.Size(640, 360))
 	doc := usual.Document(css.CSS(`dialog { display: contents; position: static }
 dialog::backdrop { display: contents; position: static }`))

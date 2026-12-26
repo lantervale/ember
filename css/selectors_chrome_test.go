@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -21,18 +22,18 @@ import (
 func TestSelectorsMatchWhatChromeMatches(t *testing.T) {
 	d := usual.Document()
 	d.Body().Append(
-		ui.H2(ui.ID("h"), ui.Text("title")),
-		ui.P(ui.ID("p1"), ui.Class("lead"), ui.Text("one")),
-		ui.P(ui.ID("p2"), ui.Text("two")),
-		ui.Div(ui.ID("box"), ui.Attr("lang", "fr-CA"), ui.Attr("data-kind", "Note Wide"),
-			ui.Span(ui.ID("s1"), ui.Class("vector-icon"), ui.Class("mw-ui-icon-menu-progressive"), ui.Text("a")),
+		html.H2(ui.ID("h"), ui.Text("title")),
+		html.P(ui.ID("p1"), ui.Class("lead"), ui.Text("one")),
+		html.P(ui.ID("p2"), ui.Text("two")),
+		html.Div(ui.ID("box"), ui.Attr("lang", "fr-CA"), ui.Attr("data-kind", "Note Wide"),
+			html.Span(ui.ID("s1"), ui.Class("vector-icon"), ui.Class("mw-ui-icon-menu-progressive"), ui.Text("a")),
 			ui.Text(" text "),
-			ui.Span(ui.ID("s2"), ui.Text("b")),
-			ui.A(ui.ID("a"), ui.Attr("href", "https://example.org/a.PDF"), ui.Attr("rel", "nofollow noopener"), ui.Text("c"))),
-		ui.Button(ui.ID("on"), ui.Text("on")),
-		ui.Button(ui.ID("off"), ui.Attr("disabled", ""), ui.Text("off")),
-		ui.Input(ui.ID("in")),
-		ui.P(ui.ID("p3"), ui.Text("three")),
+			html.Span(ui.ID("s2"), ui.Text("b")),
+			html.A(ui.ID("a"), ui.Attr("href", "https://example.org/a.PDF"), ui.Attr("rel", "nofollow noopener"), ui.Text("c"))),
+		html.Button(ui.ID("on"), ui.Text("on")),
+		html.Button(ui.ID("off"), ui.Attr("disabled", ""), ui.Text("off")),
+		html.Input(ui.ID("in")),
+		html.P(ui.ID("p3"), ui.Text("three")),
 	)
 	sels := []string{
 		"h2 + p", "h2 ~ p", "p + p", "p ~ p", "h2 + p + p", "p ~ div > span", "span + span", "span ~ a", "span + a",

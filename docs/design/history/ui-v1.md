@@ -9,7 +9,7 @@ by systems, with interaction arriving as World events. The immediate
 
 ```go
 logs := ui.NewLabel("No logs on the fire", ui.At(16, 16))
-add := ui.NewButton("Add a log", ui.Anchor(ui.Center), ui.Size(160, 36))
+add := ui.NewButton("Add a log", ui.Anchor(html.Center), ui.Size(160, 36))
 
 ember.New(ember.WithTitle("ember · menu"), ember.WithSize(640, 360)).
 	AddEntities(logs, add).
@@ -17,8 +17,8 @@ ember.New(ember.WithTitle("ember · menu"), ember.WithSize(640, 360)).
 	MustRun()
 
 type Fire struct {
-	label  *ui.Label
-	add    *ui.Button
+	label  *html.Label
+	add    *html.Button
 	logs   int
 	clicks world.Reader[ui.Clicked]
 }
@@ -48,7 +48,7 @@ func (s *Fire) Update(f world.Frame) {
 
 The `control` package goes away and its types become the ui entities.
 - **Embedding.** Every ready-made entity embeds `*world.BasicEntity`, `node.Node`, `canvas.CanvasItem` and its ui components.
-- **As a scene node.** It saves and loads as `ui.Button`, `ui.Row`… in a scene file, with the same properties as today's control types.
+- **As a scene node.** It saves and loads as `html.Button`, `ui.Row`… in a scene file, with the same properties as today's control types.
 - **As a plain entity.** Added straight to the World, it works without a tree. The ui system only uses the World's parent/child links, which `node` keeps in step inside a tree.
 - **What moves.** Control's layout, themes, BBCode text, translation (`tr` and `TranslationServer`) and its tests move into `ui`.
 - **Scene files.** Classes are renamed `control.X` → `ui.X`. No scene files are committed, so nothing needs migrating.
@@ -84,7 +84,7 @@ type Hearts struct {
 	Full, Max int
 }
 
-func newHearts(opts ...ui.Option) *Hearts {
+func newHearts(opts ...html.Option) *Hearts {
 	return ui.Build(&Hearts{Element: ui.Base()}, "hearts", opts...)
 }
 
@@ -126,7 +126,7 @@ There are no exported config structs.
 container, so a menu reads as one expression:
 
 ```go
-menu := ui.NewPanel(ui.Anchor(ui.Center), ui.Padding(12)).Add(
+menu := ui.NewPanel(ui.Anchor(html.Center), ui.Padding(12)).Add(
 	ui.NewColumn(ui.Gap(8)).Add(
 		ui.NewLabel("Emberfall"),
 		play, quit,
@@ -212,7 +212,7 @@ func main() {
 		MustRun()
 }
 
-type ShowSize struct{ label *ui.Label }
+type ShowSize struct{ label *html.Label }
 
 func (s *ShowSize) Update(f world.Frame) {
 	size := world.Resource[platform.Window](f.World).Size()
@@ -308,7 +308,7 @@ A menu works by keyboard and pad as well as by mouse, so the tutorial's level-up
   - `ui.AutoFocus()` on a menu's first button focuses it whenever it appears, so a pad player never needs the mouse.
 - **Capture** (decision 0027): while focus is active, ui captures only what it navigates by: the arrows, Tab, Enter, Space and Escape, and the pad's cross, left stick, South and East. Every other key and pad button reaches the game. A focused text field captures the whole keyboard. `Captured(button)` reports it, and `KeyboardCaptured()` means the whole keyboard.
   - Capture set during a frame now applies from the next frame. It used to be reset as each frame began, after the UI had set it late in the previous one, so systems in Update never saw it.
-- **Look:** `For[*ui.Button](ui.FocusOutline(box))` is the box drawn around a focused element. The default theme outlines in its accent colour.
+- **Look:** `For[*html.Button](ui.FocusOutline(box))` is the box drawn around a focused element. The default theme outlines in its accent colour.
 - **Automation:** presses work as before. A snapshot marks the focused element with `focused`.
 - **Alternatives:**
   - A `ui.Cancel` option on a panel instead of the BackPressed event. The event lets a game decide what back means, closing or asking.
