@@ -1,6 +1,7 @@
 package css
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -176,12 +177,60 @@ func (p *parser) functionBody(f *customFunction, body []Component, media []*cond
 }
 
 // frame is a custom function's call: its parameters' values, nil for
-// the guaranteed-invalid value, and its local custom properties.
+// the guaranteed-invalid value, the parameters still to be given their
+// defaults, and its local custom properties as declared. resolving are the
+// defaults and the locals being worked out, the innermost last, and cyclic
+// those of them found in a cycle.
 type frame struct {
 	fn        *customFunction
 	vals      map[string][]Component
+	defaults  map[string]funcParam
 	locals    map[string][]Component
-	resolving map[string]bool
+	resolving []string
+	cyclic    map[string]bool
+}
+
+func newFrame(fn *customFunction) *frame {
+	return &frame{
+		fn:       fn,
+		vals:     map[string][]Component{},
+		defaults: map[string]funcParam{},
+		locals:   map[string][]Component{},
+		cyclic:   map[string]bool{},
+	}
+}
+
+// has reports whether name is a local or a parameter of the call.
+func (fr *frame) has(name string) bool {
+	_, local := fr.locals[name]
+	_, given := fr.vals[name]
+	_, byDefault := fr.defaults[name]
+
+	return local || given || byDefault
+}
+
+// enter begins working name out, false where it is being worked out already:
+// it and all that asked for it since are in a cycle then.
+func (fr *frame) enter(name string) bool {
+	at := slices.Index(fr.resolving, name)
+	if at < 0 {
+		fr.resolving = append(fr.resolving, name)
+		return true
+	}
+	for _, asking := range fr.resolving[at:] {
+		fr.cyclic[asking] = true
+	}
+
+	return false
+}
+
+// leave ends what enter began, and reports whether name was found in a cycle.
+func (fr *frame) leave(name string) bool {
+	fr.resolving = fr.resolving[:len(fr.resolving)-1]
+	inCycle := fr.cyclic[name]
+	delete(fr.cyclic, name)
+
+	return inCycle
 }
 
 // functionEntry is a custom function whose defaults are being worked out: cyclic
@@ -196,7 +245,7 @@ type functionEntry struct {
 // of its name is defined, it calls itself, or its result is invalid.
 func (r reader) call(c Component) ([]Component, bool) {
 	f := registryIn(r.on.Registered()).function(c.Text)
-	if f == nil || len(r.frames)+len(r.entering) >= maxCallDepth {
+	if f == nil || max(len(r.frames), len(r.entering)) >= maxCallDepth {
 		return nil, false
 	}
 	if r.enteredAgain(f) {
@@ -219,7 +268,7 @@ func (r reader) call(c Component) ([]Component, bool) {
 	outer := r.invocation
 	r.invocation = outer + "/" + r.randomProp + "#" + strconv.Itoa(r.calls)
 	defer func() { r.invocation = outer }()
-	fr := &frame{fn: f, vals: map[string][]Component{}, locals: map[string][]Component{}, resolving: map[string]bool{}}
+	fr := newFrame(f)
 	if !r.readArguments(fr, args) {
 		return nil, false
 	}
@@ -272,23 +321,90 @@ func (r reader) enteredAgain(f *customFunction) bool {
 }
 
 // readArguments gives fr the value of each parameter of its function, for
-// args or by default; false when a default calls the function, which makes
-// the whole call invalid. An argument given is the caller's, so a call of
-// the same function in it is no cycle.
+// args or by default; false when a parameter without a default is given none,
+// or when a default calls the function, which makes the whole call invalid. An
+// argument given is the caller's, so a call of the same function in it is no
+// cycle; one that is invalid, or not of the parameter's type, leaves the
+// parameter its default.
 func (r reader) readArguments(fr *frame, args [][]Component) bool {
-	entered := &functionEntry{fn: fr.fn}
 	for i, prm := range fr.fn.params {
+		var value []Component
 		if i < len(args) {
-			fr.vals[prm.name] = r.argument(fr.fn.name, prm, trim(args[i]), true)
+			value = r.argument(fr.fn.name, prm, trim(args[i]))
+		}
+		if value == nil && prm.hasDef {
+			fr.defaults[prm.name] = prm
 			continue
 		}
-
-		r.entering = append(r.entering, entered)
-		fr.vals[prm.name] = r.argument(fr.fn.name, prm, nil, false)
-		r.entering = r.entering[:len(r.entering)-1]
+		if i >= len(args) {
+			return false
+		}
+		fr.vals[prm.name] = value
 	}
 
+	return r.readDefaults(fr)
+}
+
+// readDefaults works out the defaults fr's parameters are left, each in the
+// call itself, where it reads the other parameters but no local; false when
+// one of them calls the function.
+func (r reader) readDefaults(fr *frame) bool {
+	entered := &functionEntry{fn: fr.fn}
+	r.entering = append(r.entering, entered)
+	r.frames = append(r.frames, fr)
+
+	for _, prm := range fr.fn.params {
+		if _, left := fr.defaults[prm.name]; left {
+			r.defaultValue(len(r.frames)-1, prm)
+		}
+	}
+
+	r.frames = r.frames[:len(r.frames)-1]
+	r.entering = r.entering[:len(r.entering)-1]
+
 	return !entered.cyclic
+}
+
+// defaultValue works out the default of prm, a parameter of the call at depth
+// at, and keeps it as the parameter's value.
+func (r reader) defaultValue(at int, prm funcParam) []Component {
+	fr := r.frames[at]
+	if !fr.enter(prm.name) {
+		return nil
+	}
+
+	frames := r.frames
+	r.frames = frames[:at+1]
+	value, ok := r.substitute(prm.def)
+	keyword := wideKeyword(value)
+	if keyword == kwInherit {
+		value, ok = r.fromCaller(at, prm.name)
+	}
+	if ok && (keyword == "" || keyword == kwInherit) {
+		value = r.ofType(fr.fn.name, prm, value)
+	} else {
+		value = nil
+	}
+	r.frames = frames
+
+	if fr.leave(prm.name) {
+		value = nil
+	}
+	delete(fr.defaults, prm.name)
+	fr.vals[prm.name] = value
+
+	return value
+}
+
+// fromCaller is the custom property name where the call at depth at was made:
+// in the function that calls it, else on the element.
+func (r reader) fromCaller(at int, name string) ([]Component, bool) {
+	frames := r.frames
+	r.frames = frames[:at]
+	value, ok := r.named(name)
+	r.frames = frames
+
+	return value, ok
 }
 
 // holds reports whether every query list of media holds.
@@ -301,33 +417,35 @@ func (r reader) holds(media []*conditions.List) bool {
 	return true
 }
 
-// argument is the value of the parameter prm of the function fn for
-// arg, given or not: its default where not, computed as its type says,
-// nil for the guaranteed-invalid value.
-func (r reader) argument(fn string, prm funcParam, arg []Component, given bool) []Component {
+// argument is the value of the parameter prm of the function fn for arg, the
+// argument given, computed as its type says; nil for the guaranteed-invalid
+// value.
+func (r reader) argument(fn string, prm funcParam, arg []Component) []Component {
 	if len(arg) == 1 && arg[0].Kind == LBrace {
 		arg = trim(arg[0].Args)
 	}
-	if !given {
-		if !prm.hasDef {
-			return nil
-		}
-		arg = prm.def
-	}
-	v, ok := r.substitute(arg)
+	value, ok := r.substitute(arg)
 	if !ok {
 		return nil
 	}
+
+	return r.ofType(fn, prm, value)
+}
+
+// ofType is value computed as the type of the parameter prm of the function fn,
+// nil where it is not of that type.
+func (r reader) ofType(fn string, prm funcParam, value []Component) []Component {
 	if prm.syntax.universal {
-		return v
+		return value
 	}
-	r.readFont(v)
+	r.readFont(value)
 	// a typed parameter works out its random()s, keyed to the function
-	v = r.elementMath(v, fn+" "+prm.name)
-	text, typed := r.typed(prm.syntax, v)
+	value = r.elementMath(value, fn+" "+prm.name)
+	text, typed := r.typed(prm.syntax, value)
 	if !typed {
 		return nil
 	}
+
 	return parsedVar(text)
 }
 
@@ -335,28 +453,96 @@ func (r reader) argument(fn string, prm funcParam, arg []Component, given bool) 
 // functions being called, the innermost first: a local, else a
 // parameter. found is false when none of them has it.
 func (r reader) frameVar(name string) ([]Component, bool, bool) {
-	for i := len(r.frames) - 1; i >= 0; i-- {
-		fr := r.frames[i]
-		if raw, local := fr.locals[name]; local {
-			if fr.resolving[name] {
-				return nil, false, true
-			}
-			fr.resolving[name] = true
-			frames := r.frames
-			r.frames = r.frames[:i+1]
-			v, ok := r.substitute(raw)
-			if ok {
-				v, ok = r.typedLocal(fr.fn, name, v)
-			}
-			r.frames = frames
-			fr.resolving[name] = false
-			return v, ok, true
-		}
-		if v, param := fr.vals[name]; param {
-			return v, v != nil, true
+	at := r.frameOf(name)
+	if at < 0 {
+		return nil, false, false
+	}
+
+	fr := r.frames[at]
+	if declared, local := fr.locals[name]; local {
+		value, ok := r.localValue(at, name, declared)
+		return value, ok, true
+	}
+	value := r.parameter(at, name)
+
+	return value, value != nil, true
+}
+
+// frameOf is the depth of the innermost call that has name, -1 when none has.
+func (r reader) frameOf(name string) int {
+	for at := len(r.frames) - 1; at >= 0; at-- {
+		if r.frames[at].has(name) {
+			return at
 		}
 	}
-	return nil, false, false
+
+	return -1
+}
+
+// parameter is the value of name in the call at depth at, for its argument or
+// by default; nil for the guaranteed-invalid value, and where the function has
+// no such parameter.
+func (r reader) parameter(at int, name string) []Component {
+	fr := r.frames[at]
+	if prm, left := fr.defaults[name]; left {
+		return r.defaultValue(at, prm)
+	}
+
+	return fr.vals[name]
+}
+
+// localValue is what the local name of the call at depth at comes to, declared
+// as declared: a keyword every property takes says which other value it has.
+func (r reader) localValue(at int, name string, declared []Component) ([]Component, bool) {
+	fr := r.frames[at]
+	if !fr.enter(name) {
+		return nil, false
+	}
+
+	frames := r.frames
+	r.frames = frames[:at+1]
+	value, ok := r.substitute(declared)
+	if keyword := wideKeyword(value); ok && keyword != "" {
+		value, ok = r.localKeyword(at, name, keyword)
+	}
+	if ok {
+		value, ok = r.typedLocal(fr.fn, name, value)
+	}
+	r.frames = frames
+
+	if fr.leave(name) {
+		return nil, false
+	}
+
+	return value, ok
+}
+
+// localKeyword is the value keyword gives the local name of the call at depth
+// at: a parameter's own for initial, the caller's for inherit. The others leave
+// it invalid, as Chrome 158 does: a function has nothing to roll back to.
+func (r reader) localKeyword(at int, name, keyword string) ([]Component, bool) {
+	switch keyword {
+	case kwInitial:
+		value := r.parameter(at, name)
+		return value, value != nil
+	case kwInherit:
+		return r.fromCaller(at, name)
+	default:
+		return nil, false
+	}
+}
+
+// wideKeyword is the keyword v is alone, one every property takes, in lower
+// case; "" for any other value.
+func wideKeyword(v []Component) string {
+	v = trim(v)
+	isKeyword := len(v) == 1 &&
+		isWord(v[0], kwInitial, kwInherit, kwUnset, kwRevert, kwRevertLayer, kwRevertRule)
+	if !isKeyword {
+		return ""
+	}
+
+	return strings.ToLower(v[0].Text)
 }
 
 // typedLocal is v, the value of the local name of the function fn,

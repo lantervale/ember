@@ -160,10 +160,10 @@ func (r reader) styleQuery(args []Component) (bool, bool) {
 	name := args[0].Text
 	own, has := r.named(name)
 	r.noteTaint(own)
-	registered := registryIn(r.on.Registered()).get(name)
 	rest := trim(args[1:])
 	if len(rest) == 0 {
-		if registered != nil {
+		registered := registryIn(r.on.Registered()).get(name)
+		if registered != nil && r.frameOf(name) < 0 {
 			return has && join(own) != registered.initial, true
 		}
 		return has, true
@@ -175,12 +175,89 @@ func (r reader) styleQuery(args []Component) (bool, bool) {
 	if !ok {
 		return false, true
 	}
+	if keyword := wideKeyword(want); keyword != "" {
+		return r.isKeyword(name, keyword, own, has), true
+	}
 	r.noteTaint(want)
-	if registered != nil {
-		w, typed := r.typed(registered.syntax, want)
-		return typed && has && w == join(own), true
+	if kind, typed := r.typeOfCustom(name); typed {
+		text, fits := r.typed(kind, want)
+		return fits && has && text == join(own), true
 	}
 	return has && normalTokens(own) == normalTokens(want), true
+}
+
+// isKeyword reports whether own, the value of the custom property name where the
+// reader stands, none unless has, is the one keyword stands for there. The
+// keywords that roll the cascade back stand for none in a query.
+func (r reader) isKeyword(name, keyword string, own []Component, has bool) bool {
+	var want []Component
+	var wanted bool
+	at := r.frameOf(name)
+	inCall := at >= 0 && at == len(r.frames)-1
+	registered := registryIn(r.on.Registered()).get(name)
+	isReset := len(r.frames) == 0 && registered != nil && !registered.inherits
+	switch {
+	case keyword == kwInitial, keyword == kwUnset && isReset:
+		want, wanted = r.initialOf(name, inCall)
+	case keyword == kwInherit, keyword == kwUnset && len(r.frames) == 0:
+		want, wanted = r.inheritedOf(name)
+	case keyword == kwUnset:
+		// in a function, no value
+	default:
+		return false
+	}
+	r.noteTaint(want)
+
+	return has == wanted && normalTokens(own) == normalTokens(want)
+}
+
+// initialOf is the initial value of the custom property name where the reader
+// stands: a parameter's own in its call, a registration's on the element.
+func (r reader) initialOf(name string, inCall bool) ([]Component, bool) {
+	if inCall {
+		value := r.parameter(len(r.frames)-1, name)
+		return value, value != nil
+	}
+	registered := registryIn(r.on.Registered()).get(name)
+	if registered == nil || registered.unset || len(r.frames) > 0 {
+		return nil, false
+	}
+
+	return parsedVar(registered.initial), true
+}
+
+// inheritedOf is the custom property name as the reader's place inherits it:
+// the caller's in a custom function, the parent's on an element.
+func (r reader) inheritedOf(name string) ([]Component, bool) {
+	if len(r.frames) > 0 {
+		return r.fromCaller(len(r.frames)-1, name)
+	}
+	custom, has := r.on.ParentCustom(name)
+	if !has {
+		return nil, false
+	}
+
+	return settledTokens(custom), true
+}
+
+// typeOfCustom is the type the custom property name has where the reader stands,
+// that of a parameter or of its registration; false where it takes any value.
+func (r reader) typeOfCustom(name string) (syntax, bool) {
+	if at := r.frameOf(name); at >= 0 {
+		for _, prm := range r.frames[at].fn.params {
+			if prm.name == name {
+				return prm.syntax, !prm.syntax.universal
+			}
+		}
+
+		return syntax{}, false
+	}
+	registered := registryIn(r.on.Registered()).get(name)
+	if registered == nil {
+		return syntax{}, false
+	}
+
+	return registered.syntax, true
 }
 
 // normalTokens writes v with its whitespace runs as one space.
