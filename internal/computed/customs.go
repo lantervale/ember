@@ -22,14 +22,29 @@ type Custom struct {
 // Customs holds none. Inside, the values and the taints are two maps, the
 // taints nil while none is tainted, as the two fields they replace were.
 type Customs struct {
-	values map[string]any
-	taints map[string]bool
+	values   map[string]any
+	taints   map[string]bool
+	identity *Identity
 }
+
+// Identity is what one Customs and its copies point to, and no other
+// Customs. Who remembers one holds it, so its address is given to no other
+// meanwhile, as that of the values could be once the elements drop them.
+// It has a size for each to have an address of its own.
+type Identity struct{ _ byte }
 
 // NewCustoms holds values and taints as an element's custom properties,
 // taking both maps as its own.
 func NewCustoms(values map[string]any, taints map[string]bool) Customs {
-	return Customs{values: values, taints: taints}
+	made := Customs{
+		values: values,
+		taints: taints,
+	}
+	if values != nil {
+		made.identity = new(Identity)
+	}
+
+	return made
 }
 
 // Get is the custom property name, false when the element has none.
@@ -46,10 +61,8 @@ func (c Customs) Len() int {
 
 // Identity tells the Customs the elements alike share from one holding
 // the same values of its own: the two differ in it, and a copy of one is
-// the same. Those holding none share the zero.
-func (c Customs) Identity() uintptr {
-	return reflect.ValueOf(c.values).Pointer()
-}
+// the same. Those holding none share nil.
+func (c Customs) Identity() *Identity { return c.identity }
 
 // Names are the custom properties' names, in no order.
 func (c Customs) Names() iter.Seq[string] {
@@ -138,7 +151,7 @@ func (e *Editing) taint(name string, on bool) {
 
 // Customs is what the editing made, an element's own.
 func (e Editing) Customs() Customs {
-	return Customs(e)
+	return NewCustoms(e.values, e.taints)
 }
 
 // With is a copy of c with name set to v.

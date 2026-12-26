@@ -1,6 +1,9 @@
 package cascade
 
-import "github.com/lantervale/ember/internal/rules"
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/rules"
+)
 
 // A declaration written with var() is settled for each element it applies to: on a
 // page of design tokens, nearly every declaration, for every element restyled. What
@@ -15,7 +18,7 @@ type subCache struct {
 
 type subKey struct {
 	decl    *rules.Declaration
-	customs uintptr
+	customs *computed.Identity
 }
 
 // LateEntry is a late value settled on an element: the specified value, or

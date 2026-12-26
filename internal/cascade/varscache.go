@@ -30,7 +30,7 @@ type varsCache struct {
 }
 
 type varsKey struct {
-	inherited uintptr
+	inherited *computed.Identity
 	hash      uint64
 }
 
