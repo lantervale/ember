@@ -603,9 +603,9 @@ func (p *parser) atRule(t Token, in scope) {
 	case name == computed.PropPositionTry:
 		p.positionTry(t)
 	case name == "property":
-		p.propertyRule(t)
+		p.propertyRule(t, in)
 	case name == "function":
-		p.functionRule(t)
+		p.functionRule(t, in)
 	case name == atSupports && p.browser:
 		p.supports(t, in)
 	case name == atLayer && p.browser:
