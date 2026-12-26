@@ -1132,7 +1132,11 @@ func (d *driver) create(e platform.Windowed) (*native, error) {
 	h.SetSizeCallback(func(*glfw.Window, int, int) { d.resized(n) })
 	h.SetFramebufferSizeCallback(func(*glfw.Window, int, int) { d.resized(n) })
 	h.SetRefreshCallback(func(*glfw.Window) { d.refresh() })
-	h.SetFocusCallback(func(_ *glfw.Window, f bool) { n.focused = f; n.sync() })
+	h.SetFocusCallback(func(_ *glfw.Window, f bool) {
+		n.focused = f
+		n.sync()
+		n.pointerFocus(f)
+	})
 	if !d.scripted {
 		watchPresses()
 		d.listen(h, win)
@@ -1167,9 +1171,18 @@ func (d *driver) listen(h *glfw.Window, win *platform.Window) {
 	h.SetMouseButtonCallback(func(_ *glfw.Window, b glfw.MouseButton, action glfw.Action, _ glfw.ModifierKey) {
 		in.SetMouseButton(input.MouseButton(b), action == glfw.Press)
 	})
-	h.SetCursorPosCallback(func(_ *glfw.Window, x, y float64) { in.SetMouse(geom.V2(float32(x), float32(y))) })
+	h.SetCursorPosCallback(func(_ *glfw.Window, x, y float64) { placePointer(win, x, y) })
+	h.SetCursorEnterCallback(func(h *glfw.Window, entered bool) {
+		if entered {
+			x, y := h.GetCursorPos()
+			placePointer(win, x, y)
+			return
+		}
+		in.SetPointerInside(false)
+	})
 	watchWheels()
 	h.SetScrollCallback(func(_ *glfw.Window, x, y float64) {
+		placeWheel(h, win)
 		if v, precise := wheelTurn(h, x, y); precise {
 			in.AddPreciseWheel(v)
 		} else {

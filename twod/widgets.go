@@ -374,13 +374,13 @@ func (u *Canvas) Screen() geom.Rect {
 // Mouse returns the cursor position in what is drawn next: through the
 // inverse of the current transform, so a moved, turned or scaled element
 // takes clicks where it shows. Under a layer covering the window there
-// (decision 0055) the cursor is far away.
+// (decision 0055), or out of the window (decision 0312), the cursor is far away.
 func (u *Canvas) Mouse() geom.Vec2 {
 	if u.in == nil {
 		return geom.Vec2{}
 	}
 	m := u.Input().Mouse()
-	if !u.takesPointer() {
+	if inputfeed.Of(u.in).PointerGone() || !u.takesPointer() {
 		m = geom.V2(-1e9, -1e9)
 	}
 	return u.Local(m)
