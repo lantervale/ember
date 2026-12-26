@@ -226,7 +226,17 @@ func (t *tree) textTop(n *node, ls []line, top, contentHeight float32) float32 {
 		lh, _ := t.lineBox(n.inline, l)
 		h += l.push + lh
 	}
-	return top + max(contentHeight-h, 0)*share - trim
+	return top + roomAbove(n, contentHeight-h) - trim
+}
+
+// roomAbove is what the box leaves above its text of the free height round it: text
+// taller than its box starts at the top, unless the align-content is unsafe.
+func roomAbove(n *node, free float32) float32 {
+	if free < 0 && !n.st.AlignContent.Unsafe() {
+		return 0
+	}
+
+	return free * contentShare(n)
 }
 
 // contentShare is the share of its free height a box leaves above its text: what its

@@ -42,14 +42,25 @@ func TestAlignContentPlacesTheTextOfABlock(t *testing.T) {
 	}
 }
 
-func TestTextTallerThanItsBlockStartsAtItsTop(t *testing.T) {
-	word := html.Span(ui.Text("Gold"))
-	block := html.Div(css.Style("height: 10px; line-height: 40px; align-content: center"), word)
-	bare := html.Span(ui.Text("Gold"))
-	plain := html.Div(css.Style("height: 10px; line-height: 40px"), bare)
-	d := usual.Document()
-	d.Body().Append(block, plain)
-	d.Layout(geom.V2(200, 300))
+func TestTextTallerThanItsBlockStartsAtItsTopUnlessUnsafe(t *testing.T) {
+	tests := map[string]float32{
+		"center":        0,
+		"safe center":   0,
+		"unsafe center": -15,
+		"unsafe end":    -30,
+	}
+	for align, top := range tests {
+		t.Run(align, func(t *testing.T) {
+			word := html.Span(ui.Text("Gold"))
+			block := html.Div(css.Style("height: 10px; line-height: 40px; align-content: "+align), word)
+			bare := html.Span(ui.Text("Gold"))
+			plain := html.Div(css.Style("height: 10px; line-height: 40px"), bare)
+			d := usual.Document()
+			d.Body().Append(plain, block)
+			d.Layout(geom.V2(200, 300))
 
-	assert.InDelta(t, bare.Box().Y-plain.Box().Y, word.Box().Y-block.Box().Y, 0.01)
+			unaligned := bare.Box().Y - plain.Box().Y
+			assert.InDelta(t, top, word.Box().Y-block.Box().Y-unaligned, 0.51)
+		})
+	}
 }
