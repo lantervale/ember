@@ -114,7 +114,9 @@ func refusedShapedGradients() map[string]style.Declaration {
 	offTheBox := style.RadialGradient(style.Ellipse.At(style.FromStart(style.Auto), style.Centered),
 		style.Stop(red), style.Stop(red))
 	offTheTurn := style.ConicGradient(style.FromTop, style.ConicStopAt(red, style.Dim{}), style.ConicStop(red))
-	widePercent := style.RadialGradient(style.CircleOf(style.Percent(50)), style.Stop(red), style.Stop(red))
+	widePercent := style.RadialGradient(style.CircleOf(style.Percent(0)), style.Stop(red), style.Stop(red))
+	summedPercent := style.RadialGradient(style.CircleOf(style.Sum(style.Px(10), style.Percent(5))),
+		style.Stop(red), style.Stop(red))
 	belowNothing := style.RadialGradient(style.EllipseOf(style.Px(-20), style.Px(20)), style.Stop(red), style.Stop(red))
 	hintFirst := style.LinearGradient(style.ToBottom, style.Hint(style.Percent(20)), style.Stop(red), style.Stop(red))
 	hintsInARow := style.LinearGradient(style.ToBottom,
@@ -133,7 +135,10 @@ func refusedShapedGradients() map[string]style.Declaration {
 		"background-image: conic-gradient(rgb(255, 0, 0) calc(0), rgb(255, 0, 0))": style.BackgroundImage(
 			offTheTurn,
 		),
-		"background-image: radial-gradient(50%, rgb(255, 0, 0), rgb(255, 0, 0))": style.BackgroundImage(widePercent),
+		"background-image: radial-gradient(0%, rgb(255, 0, 0), rgb(255, 0, 0))": style.BackgroundImage(widePercent),
+		"background-image: radial-gradient(calc(10px + 5%), rgb(255, 0, 0), rgb(255, 0, 0))": style.BackgroundImage(
+			summedPercent,
+		),
 		"background-image: radial-gradient(-20px 20px, rgb(255, 0, 0), rgb(255, 0, 0))": style.BackgroundImage(
 			belowNothing,
 		),

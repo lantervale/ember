@@ -1,35 +1,22 @@
 package cascade
 
-import (
-	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/values"
-)
+import "github.com/lantervale/ember/internal/values"
 
 // refusedRadii reports a radial gradient's explicit size CSS has no value
-// for: a radius that is no length or percentage, a negative one, or a
-// circle's in a percentage.
+// for: a radius that is no length or percentage, one written plain below
+// nothing (a calculation that comes to less is held to 0), or a circle's
+// holding a percentage.
 func refusedRadii(sizes []values.Size) bool {
 	for _, size := range sizes {
-		if refusedOffset(size) || negativeSize(size) {
+		if refusedOffset(size) || size.BelowZero() {
 			return true
 		}
 	}
 	if len(sizes) != 1 {
 		return false
 	}
-	pct, isPct := sizes[0].Dim().ConstantPct()
 
-	return isPct && pct != 0
-}
-
-// negativeSize reports a size written below nothing.
-func negativeSize(size values.Size) bool {
-	if size.Kind() != computed.Fixed {
-		return false
-	}
-	d := size.Dim()
-
-	return d.Px < 0 || d.Em < 0 || d.Rem < 0 || d.Pct < 0
+	return sizes[0].Dim().HasPercent()
 }
 
 // misplacedHint reports a transition hint CSS has no place for: before the
