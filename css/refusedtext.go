@@ -59,7 +59,24 @@ func RefusedText(d *rules.Declaration) string {
 	case values.Quotes:
 		return quotesDeclared(value)
 	default:
+		if text := refusedPaintingText(specified); text != "" {
+			return text
+		}
+
 		return refusedSizeText(d.Name(), specified)
+	}
+}
+
+// refusedPaintingText is RefusedText of specified, the shape of a box or how its
+// background is seen.
+func refusedPaintingText(specified any) string {
+	switch value := specified.(type) {
+	case computed.Ratio:
+		return ratioDeclared(value)
+	case []computed.BlendMode:
+		return layerWordsDeclared(blendModes)(value)
+	default:
+		return ""
 	}
 }
 

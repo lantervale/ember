@@ -61,7 +61,7 @@ var languageProps = func() map[string]languageProp {
 		"min-height":             lengthLanguage().prop(),
 		"max-width":              lengthLanguage().prop(),
 		"max-height":             lengthLanguage().prop(),
-		computed.PropAspectRatio: plainly(ratioOf).prop(),
+		computed.PropAspectRatio: plainly(ratioOf).writtenAs(ratioDeclared).prop(),
 		"overflow-x":             keywords(overflows).prop(),
 		"overflow-y":             keywords(overflows).prop(),
 		computed.PropZIndex:      reads(one(readZIndex)).prop(),
@@ -473,10 +473,10 @@ func layerLanguages() map[string]languageProp {
 	return map[string]languageProp{
 		computed.PropBackgroundSize:       layersOf(readLayerSize).language().prop(),
 		computed.PropBackgroundRepeat:     layersOf(readTiling).language().prop(),
-		computed.PropBackgroundAttachment: layersOf(readWordOf(layerAttachments)).language().prop(),
-		computed.PropBackgroundOrigin:     layersOf(readWordOf(layerOrigins)).language().prop(),
-		computed.PropBackgroundClip:       layersOf(readWordOf(layerClips)).language().prop(),
-		computed.PropBackgroundBlend:      layersOf(readWordOf(blendModes)).language().prop(),
+		computed.PropBackgroundAttachment: layersOfWords(layerAttachments).language().prop(),
+		computed.PropBackgroundOrigin:     layersOfWords(layerOrigins).language().prop(),
+		computed.PropBackgroundClip:       layersOfWords(layerClips).language().prop(),
+		computed.PropBackgroundBlend:      layersOfWords(blendModes).language().prop(),
 		computed.PropBackgroundPositionX: layersOf(readAxisPosition).
 			writtenAs(axisPositionsDeclared(kwLeft, kwRight)).language().prop(),
 		computed.PropBackgroundPositionY: layersOf(readAxisPosition).
