@@ -16,19 +16,24 @@ import (
 // stylePackagePath is the engine's style package, which is not public.
 const stylePackagePath = emberModule + "internal/cascade"
 
-// TestTheLanguagePassesNoEngineNameOn reads what css exports, the signatures
-// of its functions and methods, the exported fields of its types and the types
-// of its variables, through pointers, slices, maps, channels, interfaces and
-// aliases, the constraints of type parameters, the terms of a union and the
-// fields a type embeds, exported or not, and fails on a type of internal/cascade among them: one
-// given again there would be public, and a program outside the module could not
-// make its value (decision 0301). A type of css is read once; a type of another
-// package is left to that package.
+// TestTheLanguagePassesNoEngineNameOn reads what css exports, and what ui
+// exports: the signatures of its functions and methods, the exported fields of
+// its types and the types of its variables, through pointers, slices, maps,
+// channels, interfaces and aliases, the constraints of type parameters, the
+// terms of a union and the fields a type embeds, exported or not. It fails on a
+// type of internal/cascade among them: one given again there would be public,
+// and a program outside the module could not make its value (decision 0301). A
+// type of the package is read once; a type of another package is left to that
+// package.
 func TestTheLanguagePassesNoEngineNameOn(t *testing.T) {
-	pkg := typeCheckedFolder(t, "css")
+	for _, folder := range []string{"css", "ui"} {
+		t.Run(folder, func(t *testing.T) {
+			pkg := typeCheckedFolder(t, folder)
 
-	for _, fault := range engineTypesIn(pkg, stylePackagePath) {
-		t.Error(fault)
+			for _, fault := range engineTypesIn(pkg, stylePackagePath) {
+				t.Error(fault)
+			}
+		})
 	}
 }
 
