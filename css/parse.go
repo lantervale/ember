@@ -1099,8 +1099,8 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 		p.warnf(name.Pos, "%s", msg)
 		return Declaration{}, false
 	}
-	if err := checkCalls(d.value); err != nil {
-		p.warnf(d.value[0].Pos, "%s: %v", d.name, err)
+	if err := checkUnsettled(d.name, d.value); err != nil {
+		p.warnf(name.Pos, "%s: %v", d.name, err)
 		return Declaration{}, false
 	}
 	if !custom && !p.keyRandoms(&d) {
