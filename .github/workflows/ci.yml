@@ -2,8 +2,8 @@
 # GPU-free tests, the GPU tests on a software adapter where the runner has
 # no GPU (lavapipe on Linux, WARP on Windows; skipped, saying so, when a
 # macOS runner's Metal is out of reach), the ui pages against a pinned
-# Chrome in shards, one job each, and every example built for the browser
-# and run in Chrome;
+# Chrome in shards, one job each, svg's pictures against that Chrome, and
+# every example built for the browser and run in Chrome;
 # golangci-lint on the whole tree, on each OS and on the browser's build;
 # and a scan for leaked secrets.
 #
@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "The jobs to run, by name, with commas (test, test-other-systems, chrome, chrome-macos, web, lint, secrets); empty for all"
+        description: "The jobs to run, by name, with commas (test, test-other-systems, chrome, chrome-macos, svg, web, lint, secrets); empty for all"
         required: false
         default: ""
 
@@ -355,6 +355,55 @@ jobs:
         with:
           name: chrome-web-stderr
           path: ${{ runner.temp }}/chrome-stderr
+          if-no-files-found: ignore
+
+  # svg's Chrome suite: every picture of svg/testdata as headless Chrome
+  # draws it, held under its threshold (svg/testdata/chrome.txt). No job
+  # ran it before, so a red one on main went unseen (#1223, #1226). The
+  # CPU alone: svg rasterises on the CPU, and headless Chrome needs no
+  # display; nightly and tags, as the shards, never a pull request.
+  svg:
+    name: svg (Chrome)
+    if: ${{ (!inputs.only || contains(format(',{0},', inputs.only), ',svg,')) && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: The Chrome for Testing svg is checked against (internal/chrome/VERSION), the strips' folder
+        run: |
+          {
+            echo "CHROME_VERSION=$(tr -d '[:space:]' < internal/chrome/VERSION)"
+            # Chrome | ember | difference, one strip a picture, kept when the suite fails
+            echo "EMBER_SVG_STRIPS=$RUNNER_TEMP/svg-strips"
+          } >> "$GITHUB_ENV"
+
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+        with:
+          chrome-version: ${{ env.CHROME_VERSION }}
+
+      - name: Chrome's sandbox on Linux
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: svg's pictures against Chrome ${{ env.CHROME_VERSION }}
+        env:
+          EMBER_CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: go test -tags chrome -count=1 -timeout 15m ./svg
+
+      - name: The strips, when the suite failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: svg-strips
+          path: ${{ env.EMBER_SVG_STRIPS }}
           if-no-files-found: ignore
 
   lint:
