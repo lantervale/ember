@@ -21,6 +21,12 @@ static void emberInsertText(id self, SEL _cmd, id string, NSRange replacement) {
 	if (e != nil && [e type] == NSEventTypeKeyDown && ([e modifierFlags] & NSEventModifierFlagCommand)) {
 		return;
 	}
+	if ([(id<NSTextInputClient>)self hasMarkedText]) {
+		// what was composed is finished: this text takes its place
+		[(id<NSTextInputClient>)self setMarkedText:@""
+			selectedRange:NSMakeRange(0, 0)
+			replacementRange:NSMakeRange(NSNotFound, 0)];
+	}
 	emberText((uintptr_t)[(NSView *)self window], (char *)[s UTF8String]);
 }
 
@@ -60,6 +66,7 @@ func listenText(h *glfw.Window, in *input.State) {
 	w := h.GetCocoaWindow()
 	typed[uintptr(w)] = in
 	C.emberListenText(w)
+	listenComposition(h)
 }
 
 func forgetText(h *glfw.Window) { delete(typed, uintptr(h.GetCocoaWindow())) }
@@ -75,5 +82,6 @@ func insert(h *glfw.Window, text string) {
 func emberText(window C.uintptr_t, text *C.char) {
 	if in := typed[uintptr(window)]; in != nil {
 		addText(in, C.GoString(text))
+		wakeLoop()
 	}
 }

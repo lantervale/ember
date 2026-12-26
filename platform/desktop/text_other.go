@@ -11,3 +11,6 @@ import (
 func listenText(*glfw.Window, *input.State) {}
 
 func forgetText(*glfw.Window) {}
+
+// dropCompositions does nothing where the system tells of no text being composed.
+func dropCompositions() {}
