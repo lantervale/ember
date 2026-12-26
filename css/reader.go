@@ -55,7 +55,7 @@ type reading struct {
 	vars map[string][]Component
 	// resolving are the custom properties being resolved, and stack the
 	// same, the innermost last, after font-size or line-height while their
-	// var()s are; cyclic are those found in a cycle, which compute as
+	// var()s are, among the attributes whose value is read; cyclic are those found in a cycle, which compute as
 	// invalid.
 	resolving map[string]bool
 	stack     []string

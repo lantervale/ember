@@ -39,12 +39,12 @@ The engine's files are in `internal/cascade`. The language's reader stays in `ui
 
 **Reading a value back**, for the inspector or a tactic, goes through one type, `ElementRead` (#1174). It places a value in the element's style and gives the result. The engine's working context stays private.
 
-**The contract is these 38 names of the engine, and no other.** A test holds the list of `tools/cssmap` to this table, a second one fails when the language names anything else of the engine, and `go run ./tools/cssmap -contract` prints what it takes. One name more is a widening of the border and is agreed here first; one that is gone leaves the table. A method is written after its type; the methods of an interface count with it.
+**The contract is these 39 names of the engine, and no other.** A test holds the list of `tools/cssmap` to this table, a second one fails when the language names anything else of the engine, and `go run ./tools/cssmap -contract` prints what it takes. One name more is a widening of the border and is agreed here first; one that is gone leaves the table. A method is written after its type; the methods of an interface count with it.
 
 | Group | Names the language uses | For |
 | --- | --- | --- |
 | The plugs (5) | `CustomsWorkerPlug`, `RegistrarPlug`, `StyleReaderPlug`, `TryTurnerPlug`, `ImageWriterPlug` | set the language's own |
-| What the plugs exchange (4) | `FontDeclarations`, `FontReads`, `RegisteredProperties`, `Shares` | the font a custom property reads, the registered properties, a late shorthand's parts |
+| What the plugs exchange (5) | `FontDeclarations`, `FontReads`, `RegisteredProperties`, `LayerRanks`, `Shares` | the font a custom property reads, the registered properties, the layer whose definition wins, a late shorthand's parts |
 | The questions (2) | `Answers`, `ImageElement` | what a value asks of its element |
 | The read of a value (10) | `ElementRead` and its `Style`, `Units`, `Place`, `LonghandOf`, `SettledLate`, `LineCount`, `SnappedWidth`; `BlankElement`, `HeldValue` | place a value and read what it computed to |
 | A styled element (7) | `StyledElement` and its `Styled`, `Style`, `Applying`, `Inspected`, `InspectedPseudo`, `MovingStyle` | what the inspector is handed in place of a node |

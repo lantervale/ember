@@ -1,6 +1,7 @@
 package css
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -303,6 +304,29 @@ func (r reader) attrValue(c Component) ([]Component, bool) {
 	return nil, false
 }
 
+// attributeTokens is v, the value of the attribute name, with its functions
+// replaced where the reader stands; false where one is invalid, and for an
+// attribute in a cycle with itself, other attributes or custom properties.
+func (r reader) attributeTokens(name string, v []Component) ([]Component, bool) {
+	entry := "attr(" + name + ")"
+	if slices.Contains(r.stack, entry) {
+		r.cycle(entry)
+		return nil, false
+	}
+
+	r.stack = append(r.stack, entry)
+	value, ok := r.substitute(v)
+	r.stack = r.stack[:len(r.stack)-1]
+
+	inCycle := r.cyclic[entry]
+	if len(r.frames) > 0 {
+		// another call has other locals for it to read
+		delete(r.cyclic, entry)
+	}
+
+	return trim(value), ok && !inCycle
+}
+
 // attrTyped is the element's attribute name as kind reads it: a string
 // without one, else parsed as type(<syntax>), a number in a unit, a
 // percentage with %, or a plain number with `number`.
@@ -317,8 +341,14 @@ func (r reader) attrTyped(name string, kind Component) ([]Component, bool) {
 	v := trim(componentsOf(text))
 	if kind.Kind == Function && strings.EqualFold(kind.Text, "type") {
 		syn, err := parseSyntax(join(kind.Args))
+		if err != nil {
+			return nil, false
+		}
+		if v, ok = r.attributeTokens(name, v); !ok {
+			return nil, false
+		}
 		// a random() is taken, of the type, keyed by attrValue
-		if err != nil || len(v) == 0 || hasVar(v) && !onlyRandom(v) || checkRandoms(v) != nil {
+		if len(v) == 0 || hasVar(v) && !onlyRandom(v) || checkRandoms(v) != nil {
 			return nil, false
 		}
 		if _, typed := r.typed(syn, randomPlaceholders(v)); !typed {
