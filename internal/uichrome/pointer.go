@@ -73,6 +73,69 @@ func (s *Session) Point(path []Pointer) {
 	}
 }
 
+// pointerTries is how many times Chrome is given the pointer's last place before
+// the test gives up on it.
+const pointerTries = 5
+
+// hoverScript settles, within a second, on whether the innermost element Chrome
+// hovers is the one at a place. A place over no element has none to wait for.
+const hoverScript = `new Promise(settle => {
+	const deadline = performance.now() + 1000;
+
+	const look = () => {
+		const under = document.elementFromPoint(%g, %g);
+		const hovered = [...document.querySelectorAll(':hover')].at(-1);
+
+		if (under === null || under === hovered) {
+			settle(true);
+			return;
+		}
+		if (performance.now() > deadline) {
+			settle(false);
+			return;
+		}
+
+		requestAnimationFrame(look);
+	};
+
+	look();
+})`
+
+// Hovers reports whether Chrome hovers what is at at, waiting a second for it: a
+// mouse event is answered before the page has taken it.
+func (s *Session) Hovers(at geom.Vec2) bool {
+	s.t.Helper()
+
+	var hovered bool
+	s.Eval(fmt.Sprintf(hoverScript, at.X, at.Y), &hovered)
+
+	return hovered
+}
+
+// pointUntilTaken moves Chrome's mouse through path and waits until the page
+// hovers what is at its last place, moving there again when it does not.
+func (s *Session) pointUntilTaken(path []Pointer) {
+	s.t.Helper()
+	s.Point(path)
+
+	last := path[len(path)-1]
+	button := 0
+	if last.Down {
+		button = 1
+	}
+
+	for range pointerTries {
+		if s.Hovers(last.At) {
+			return
+		}
+
+		s.t.Logf("Chrome has not taken the pointer to %v: moved there again", last.At)
+		s.Mouse("mouseMoved", last.At, button)
+	}
+
+	s.t.Fatalf("Chrome never took the pointer to %v, after %d moves", last.At, pointerTries)
+}
+
 // WithinPointing compares the page at pkg with Chrome, as Within does, with
 // the mouse moved through path in both and its left button held where a
 // place says: ember's capture plays it as EMBER_CAPTURE_MOUSE, and
@@ -114,7 +177,7 @@ func WithinPointing(t testing.TB, pkg, name string, w, h int, path []Pointer, th
 	// first frame, such as a box's styled bars, then takes the moves as
 	// they come.
 	s.Eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`, nil)
-	s.Point(path)
+	s.pointUntilTaken(path)
 	s.Eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`, nil)
 	b := s.Shot()
 	if b.Bounds().Size() != a.Bounds().Size() {
