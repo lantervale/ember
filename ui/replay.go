@@ -41,6 +41,9 @@ type replay struct {
 	// scroll glided in this one.
 	live              paint.LiveSet
 	animating, glided bool
+	// dragged is whether a drag that selects scrolled in this frame: the
+	// next one goes on, under a still pointer too.
+	dragged bool
 	// opts are the paint options a frame of live parts takes, made once
 	// for viewport and scale, so such a frame allocates nothing.
 	opts []paint.Option

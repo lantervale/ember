@@ -848,6 +848,7 @@ func (d *Document) window(c *twod.Canvas) {
 
 func (d *Document) draw(c *twod.Canvas) {
 	d.drewKept = false
+	d.replay.dragged = false
 	d.window(c)
 	animating := d.tick(c)
 	if (animating || d.replay.animating) && d.tree != nil {
