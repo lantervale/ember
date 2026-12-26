@@ -25,3 +25,16 @@ func TestAHintedSheetKeepsItsNameItsRulesAndItsHints(t *testing.T) {
 	assert.Empty(t, rules.HintsOf(plain))
 	assert.Empty(t, rules.HintsOf(rules.Stylesheet{}))
 }
+
+func TestWithKeyframesLeavesTheSheetItIsAskedOfAsItWas(t *testing.T) {
+	t.Parallel()
+	first, second := rules.NewKeyframeSet("first", nil), rules.NewKeyframeSet("second", nil)
+	plain := rules.NewStylesheet("sheet", rules.Rule{})
+
+	held := plain.WithKeyframes(first).WithKeyframes(second)
+
+	assert.Empty(t, rules.SetOf(plain).Keyframes)
+	assert.Equal(t, []rules.KeyframeSet{first, second}, rules.SetOf(held).Keyframes)
+	assert.Equal(t, "sheet", held.Name())
+	assert.Len(t, held.Rules(), 1)
+}

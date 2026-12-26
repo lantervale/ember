@@ -72,6 +72,10 @@ func preparedOf(s rules.Stylesheet) prepared {
 func prepare(set rules.Set) prepared {
 	sheet, warns := SheetOfRuns(set.Name, set.Runs)
 	sheet.Hints = set.Hints
+
+	var said []rules.Warning
+	sheet.Keyframes, said = keyframesOf(set.Name, set.Keyframes)
+	warns = append(warns, said...)
 	made := prepared{sheet: sheet, warns: warns}
 
 	if len(set.Family) > 0 {

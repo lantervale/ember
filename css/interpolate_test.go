@@ -3,6 +3,7 @@ package css //nolint:testpackage // reads what the grammar takes and computed st
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
@@ -14,8 +15,8 @@ func TestWhatAKeyframeAndATransitionTake(t *testing.T) {
 		"display": true, "transition-behavior": false, "animation-name": false, "animation": false,
 		"transition": false, "--x": true,
 	} {
-		if animates(name) != want {
-			t.Errorf("animates(%s) = %v", name, !want)
+		if cascade.Animates(name) != want {
+			t.Errorf("Animates(%s) = %v", name, !want)
 		}
 	}
 	for name, want := range map[string]bool{

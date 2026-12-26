@@ -9,7 +9,8 @@ import (
 // KeyframeSet is the frames an animation runs through: Keyframes.
 type KeyframeSet = rules.KeyframeSet
 
-// Keyframes is the set of frames named name, for an AnimationPart to run.
+// Keyframes is the set of frames named name, for an AnimationPart to run and a sheet to
+// hold (Stylesheet.WithKeyframes).
 func Keyframes(name string, frames ...Keyframe) KeyframeSet {
 	return rules.NewKeyframeSet(name, frames)
 }
@@ -17,7 +18,7 @@ func Keyframes(name string, frames ...Keyframe) KeyframeSet {
 // AnimationPart is one of the animations Animation runs.
 type AnimationPart struct {
 	// Keyframes is what it runs through: the frames the sheets of the Document hold under
-	// the name of this set. The zero value runs nothing.
+	// the name of this set (Stylesheet.WithKeyframes). The zero value runs nothing.
 	Keyframes KeyframeSet
 	// Duration is how long an iteration takes, and Delay how long it waits before the
 	// first, in seconds. A Delay below 0 starts it part way through.
