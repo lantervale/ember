@@ -1,6 +1,6 @@
 package css
 
-import "github.com/lantervale/ember/ui/internal/shard"
+import "github.com/lantervale/ember/internal/shard"
 
 const (
 	Still = iota

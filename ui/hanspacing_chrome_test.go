@@ -15,10 +15,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/export"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestAFieldsHanSpacingStandsWhereChromesDoes selects in text fields of
@@ -65,7 +65,7 @@ input, textarea { font: inherit; width: 300px; height: 60px; color: transparent;
 			var page bytes.Buffer
 			require.NoError(t, export.Write(&page, d))
 			out := filepath.Join(t.TempDir(), "field.png")
-			require.NoError(t, chrome.Screenshot(page.Bytes(), size, out))
+			require.NoError(t, uichrome.Screenshot(page.Bytes(), size, out))
 			f, openErr := os.Open(out)
 			require.NoError(t, openErr)
 			img, decodeErr := png.Decode(f)

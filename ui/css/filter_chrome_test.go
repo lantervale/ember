@@ -12,9 +12,9 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // filtersCSS writes filters as getComputedStyle does.
@@ -68,7 +68,7 @@ div { color: #0a0; }
 	for _, class := range classes {
 		d.Body().Append(ui.Div(ui.Class(class)))
 	}
-	raw, err := chrome.Eval(d, geom.V2(800, 600),
+	raw, err := uichrome.Eval(d, geom.V2(800, 600),
 		`return Array.from(document.body.querySelectorAll("div")).map(e => getComputedStyle(e).filter);`)
 	if err != nil {
 		t.Fatal(err)

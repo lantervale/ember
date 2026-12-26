@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestStatusBarCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-27-status-bar", 380, 150, 0.0026)
+	uichrome.Card(t, "../internal/pages/kit-27-status-bar", 380, 150, 0.0026)
 }

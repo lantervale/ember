@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestMenuBarCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-29-menu-bar", 420, 260, 0.0035)
+	uichrome.Card(t, "../internal/pages/kit-29-menu-bar", 420, 260, 0.0035)
 }

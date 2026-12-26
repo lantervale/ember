@@ -19,10 +19,10 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // compared lists the properties checked against Chrome, each with how to
@@ -366,7 +366,7 @@ func matchChromeScaled(t *testing.T, d *ui.Document, scale float32, props map[st
 	skip int, script string, then func(), read func(*dom.Node) *computed.Computed) {
 	t.Helper()
 	names := sortedNames(props)
-	want, err := chrome.StylesAfterScaled(d, geom.V2(800, 600), scale, names, script)
+	want, err := uichrome.StylesAfterScaled(d, geom.V2(800, 600), scale, names, script)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -379,7 +379,7 @@ func matchChromeFocused(t *testing.T, d *ui.Document, props map[string]func(*com
 	script string, then func(), read func(*dom.Node) *computed.Computed) {
 	t.Helper()
 	names := sortedNames(props)
-	want := chrome.StylesFocused(t, d, geom.V2(800, 600), names, script)
+	want := uichrome.StylesFocused(t, d, geom.V2(800, 600), names, script)
 	compareShown(t, d, props, names, want, skip, then, read)
 }
 
@@ -1242,7 +1242,7 @@ textarea::placeholder { color: rebeccapurple; }
 		ui.Textarea(ui.Attr("placeholder", "notes")),
 		ui.Input(ui.Attr("placeholder", "plain")),
 	)
-	raw, err := chrome.Eval(d, geom.V2(800, 600), `return Array.from(document.body.querySelectorAll("*")).map(e => {
+	raw, err := uichrome.Eval(d, geom.V2(800, 600), `return Array.from(document.body.querySelectorAll("*")).map(e => {
 		const s = getComputedStyle(e), p = getComputedStyle(e, "::placeholder");
 		const sel = getComputedStyle(e, "::selection");
 		return [s.backgroundRepeat, s.backgroundPositionX, s.backgroundPositionY, s.backgroundImage, p.color,

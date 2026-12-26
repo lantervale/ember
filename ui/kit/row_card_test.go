@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestRowColumnCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-06-row-column", 420, 680, 0.0026)
+	uichrome.Card(t, "../internal/pages/kit-06-row-column", 420, 680, 0.0026)
 }

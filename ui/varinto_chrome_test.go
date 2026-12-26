@@ -12,7 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui/style"
 )
 
@@ -79,7 +79,7 @@ func TestValuesMadeOfAVariableSettleAsInChrome(t *testing.T) {
 				css.CSS(c.sheet),
 			)
 
-			styles, err := chrome.Styles(p.doc, geom.V2(640, 400), append(laidOut, compared...))
+			styles, err := uichrome.Styles(p.doc, geom.V2(640, 400), append(laidOut, compared...))
 
 			require.NoError(t, err)
 			require.Len(t, styles, 4, "html, body and the two boxes")

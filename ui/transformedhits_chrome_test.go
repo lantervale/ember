@@ -12,9 +12,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestPointsNearTurnedEdgesHitAsInChrome finds the element under points
@@ -47,7 +47,7 @@ func TestPointsNearTurnedEdgesHitAsInChrome(t *testing.T) {
 	}
 	js, err := json.Marshal(points)
 	require.NoError(t, err)
-	out, err := chrome.Eval(d, size, `return `+string(js)+`.map(([x, y]) => {
+	out, err := uichrome.Eval(d, size, `return `+string(js)+`.map(([x, y]) => {
 	const e = document.elementFromPoint(x, y); return e && e.id ? e.id : ""; });`)
 	require.NoError(t, err)
 	var want []string

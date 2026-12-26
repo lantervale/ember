@@ -11,9 +11,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // scrollStateSheet has a sticky header and two scrollers answer
@@ -72,7 +72,7 @@ func TestScrollStateQueriesAnswerAsChromes(t *testing.T) {
 		scrollers = append(scrollers, s)
 	}
 	d.Body().Append(scrollers...)
-	srv, _ := chrome.Serve(t, d, nil, 0)
+	srv, _ := uichrome.Serve(t, d, nil, 0)
 	script := "(async () => { await document.fonts.ready; const offs = ["
 	for _, at := range scrolls {
 		script += fmt.Sprintf("[%g, %g],", at.X, at.Y)
@@ -112,7 +112,7 @@ return {widths: [...document.querySelectorAll("i")].map(e => e.getBoundingClient
 		Widths    []float32    `json:"widths"`
 		Scrollers [][6]float32 `json:"scrollers"`
 	}
-	chrome.Open(t, srv.URL, geom.V2(600, 800), 1).Eval(script, &answer)
+	uichrome.Open(t, srv.URL, geom.V2(600, 800), 1).Eval(script, &answer)
 	want := answer.Widths
 	require.Len(t, got, len(want))
 	for i := range want {

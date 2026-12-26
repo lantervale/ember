@@ -20,6 +20,8 @@ func TestAClipMarginWidensAnOverflowClip(t *testing.T) {
 	}{
 		{"in the margin", computed.Clip, computed.ClipMargin{Px: 20}, geom.V2(135, 40), true},
 		{"past the margin", computed.Clip, computed.ClipMargin{Px: 20}, geom.V2(145, 40), false},
+		{"in a margin below zero", computed.Clip, computed.ClipMargin{Px: -20}, geom.V2(95, 60), true},
+		{"past a margin below zero", computed.Clip, computed.ClipMargin{Px: -20}, geom.V2(105, 60), false},
 		{"hidden takes no margin", computed.Hidden, computed.ClipMargin{Px: 20}, geom.V2(125, 40), false},
 	} {
 		t.Run(c.name, func(t *testing.T) {

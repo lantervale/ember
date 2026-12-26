@@ -7,10 +7,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestAnIframeWithOnlyARatioFillsItsLineAsInChrome(t *testing.T) {
@@ -23,7 +23,7 @@ func TestAnIframeWithOnlyARatioFillsItsLineAsInChrome(t *testing.T) {
 		ui.Iframe(nil, css.Style("aspect-ratio: 2 / 1; margin: 0 30px")),
 		ui.Span(ui.Text("after"))),
 		ui.Div(css.Style("width: 400px"), ui.Iframe(nil, css.Style("display: block; aspect-ratio: 4 / 1"))))
-	chrome.Match(t, d, geom.V2(640, 400))
+	uichrome.Match(t, d, geom.V2(640, 400))
 }
 
 func TestAnIframeWithOnlyARatioAsAFlexItemTakesItsContainersWidthAsInChrome(t *testing.T) {
@@ -40,7 +40,7 @@ func TestAnIframeWithOnlyARatioAsAFlexItemTakesItsContainersWidthAsInChrome(t *t
 			ui.Iframe(nil, css.Style("aspect-ratio: 2 / 1"))),
 		ui.Div(css.Style("display: grid; width: 400px"),
 			ui.Iframe(nil, css.Style("aspect-ratio: 2 / 1"))))
-	chrome.Match(t, d, geom.V2(640, 1200))
+	uichrome.Match(t, d, geom.V2(640, 1200))
 }
 
 func TestAPercentHeightOfAnInlineReplacedBoxIsItsContainersShareAsInChrome(t *testing.T) {
@@ -54,5 +54,5 @@ func TestAPercentHeightOfAnInlineReplacedBoxIsItsContainersShareAsInChrome(t *te
 		ui.Div(css.Style("width: 400px"),
 			ui.Iframe(nil, css.Style("height: 40%")),
 			ui.Canvas(func(*twod.Canvas) {}, css.Style("height: 40%"))))
-	chrome.Match(t, d, geom.V2(640, 800))
+	uichrome.Match(t, d, geom.V2(640, 800))
 }

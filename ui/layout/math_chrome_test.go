@@ -8,8 +8,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestMathFunctionsLayOutAsInChrome(t *testing.T) {
@@ -64,6 +64,6 @@ func TestMathFunctionsLayOutAsInChrome(t *testing.T) {
 				ui.Span(css.Style("vertical-align: calc(-1 * max(20%, 2px))"), ui.Text("down")))),
 	}
 	for name, d := range cases {
-		t.Run(name, func(t *testing.T) { chrome.Match(t, d, geom.V2(640, 400)) })
+		t.Run(name, func(t *testing.T) { uichrome.Match(t, d, geom.V2(640, 400)) })
 	}
 }

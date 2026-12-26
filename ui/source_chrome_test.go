@@ -13,9 +13,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestAnImgIsSizedByTheAttributesOfTheSourceItChoseAsChromeSizesIt(t *testing.T) {
@@ -46,5 +46,5 @@ func TestAnImgIsSizedByTheAttributesOfTheSourceItChoseAsChromeSizesIt(t *testing
 		picture([]string{"width", "50%", "height", "12.5"}, nil, ""),
 		ui.Img(attrs("src", "b.png", "width", "15", "height", "15")...),
 	)
-	chrome.Match(t, d, geom.V2(400, 600))
+	uichrome.Match(t, d, geom.V2(400, 600))
 }

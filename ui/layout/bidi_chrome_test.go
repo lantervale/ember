@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestSpansBidiSplitsMatchChrome has Chrome and ember lay out inline
@@ -26,7 +26,7 @@ func TestSpansBidiSplitsMatchChrome(t *testing.T) {
 			css.Style("border: 2px solid; padding: 0 3px"), ui.Text("abc def ghi"))),
 	)
 	size := geom.V2(800, 600)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 	matchSpanFragments(t, d, size)
 }

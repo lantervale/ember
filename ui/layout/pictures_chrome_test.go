@@ -13,9 +13,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // widePNG is a 400×200 picture, wider than the tracks it is put in.
@@ -76,7 +76,7 @@ func TestPicturesSizedByTheirContainerMatchChrome(t *testing.T) {
 			d := usual.Document(css.Stylesheet(fstest.MapFS{"s.css": {Data: []byte(sheet)}, "wide.png": {Data: widePNG()}},
 				"s.css"))
 			d.Body().Append(nodes(ui.Attr("src", "wide.png"))...)
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 			assert.Empty(t, d.Warnings())
 		})

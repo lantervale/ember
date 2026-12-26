@@ -16,10 +16,10 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 const verticalRootPage = `html { margin: 0 30px 0 0; border: 4px solid #335; padding: 6px; }
@@ -76,7 +76,7 @@ func TestAVerticalRootsViewportMatchesChrome(t *testing.T) {
 		"vertical-rl, tall lines":              {-700, rlRoot + "#head { height: 900px; }", nil},
 	} {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, verticalRootDoc(c.x, c.sheet, c.opts...), geom.V2(640, 400))
+			r := uichrome.Match(t, verticalRootDoc(c.x, c.sheet, c.opts...), geom.V2(640, 400))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -94,7 +94,7 @@ func TestAVerticalRootScrollsAsFarAsChromes(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			d := verticalRootDoc(c.x, c.sheet)
-			out, err := chrome.Eval(d, geom.V2(640, 400), `const e = document.documentElement;
+			out, err := uichrome.Eval(d, geom.V2(640, 400), `const e = document.documentElement;
 				return [e.scrollWidth, e.scrollHeight, e.clientWidth, e.clientHeight, scrollX, scrollY];`)
 			require.NoError(t, err)
 			var want [6]float32
@@ -129,14 +129,14 @@ func TestAVerticalRootScrollsByKeysAndWheelAsChromes(t *testing.T) {
 		"body's vertical-rl": "body { writing-mode: vertical-rl; }"} {
 		t.Run(name, func(t *testing.T) {
 			doc := verticalRootDoc(0, sheet+"#list { display: none; }")
-			srv, _ := chrome.Serve(t, doc, nil, 0)
+			srv, _ := uichrome.Serve(t, doc, nil, 0)
 			win := platform.NewWindow(platform.Size(640, 400))
 			win.Add(doc)
 			w := ember.New().AddEntities(win)
 			in := win.Input()
 			in.SetMouse(at)
 			w.RunFrames(3)
-			s := chrome.Open(t, srv.URL, geom.V2(640, 400), 1)
+			s := uichrome.Open(t, srv.URL, geom.V2(640, 400), 1)
 			s.Move(at.X, at.Y, 0, false)
 			for _, st := range steps {
 				if st.key != "" {
@@ -199,7 +199,7 @@ const rects = () => rows.map(r => { const b = r.getBoundingClientRect(); return 
 				script.WriteString("out.push([[scrollX, scrollY], rects()]);\n")
 			}
 			script.WriteString("return out;")
-			raw, err := chrome.Eval(doc, geom.V2(640, 400), script.String())
+			raw, err := uichrome.Eval(doc, geom.V2(640, 400), script.String())
 			require.NoError(t, err)
 			var want []struct {
 				Scroll [2]float32

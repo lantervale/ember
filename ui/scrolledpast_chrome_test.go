@@ -8,9 +8,9 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // A fixed box and an absolutely positioned one whose containing block is above an element
@@ -36,7 +36,7 @@ func TestBoxesPlacedFromAboveAScrollerMatchChrome(t *testing.T) {
 			d.Body().Append(ui.Div(ui.ID("wrap"), list), ui.Div(css.Style("height: 1200px")))
 			dom.Data(d.HTML()).Scroll = geom.V2(0, c.page)
 			dom.Data(list).Scroll = geom.V2(0, c.list)
-			r := chrome.Match(t, d, geom.V2(640, 400))
+			r := uichrome.Match(t, d, geom.V2(640, 400))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

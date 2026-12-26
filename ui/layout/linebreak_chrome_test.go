@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // breakChars are the characters line-break's values tell apart: small
@@ -162,7 +162,7 @@ func TestLineBreakAnywhereAsChrome(t *testing.T) {
 func matchBreaks(t *testing.T, d *ui.Document) {
 	t.Helper()
 	size := geom.V2(800, 1000)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 	matchText(t, d, size)
 	for _, w := range d.Warnings() {

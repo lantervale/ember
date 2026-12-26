@@ -11,10 +11,10 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestChromeReadsThePseudoElementsOfTheTable(t *testing.T) {
@@ -104,7 +104,7 @@ div.over::before { color: #333 !important; }
 		"position", "padding-left", "margin-top", "opacity", "background-color"}
 	markerProps := []string{"color", "font-size", "font-weight", "font-style", "letter-spacing", "word-spacing"}
 	names, _ := json.Marshal(props)
-	raw, err := chrome.Eval(d, geom.V2(800, 600), fmt.Sprintf(`
+	raw, err := uichrome.Eval(d, geom.V2(800, 600), fmt.Sprintf(`
 return Array.from(document.body.querySelectorAll("*")).map(e => Object.fromEntries(
 	["::before", "::after", "::marker"].map(pe => {
 		const s = getComputedStyle(e, pe);
@@ -182,7 +182,7 @@ p::first-letter { color: #00a; font-size: 2em; float: left; margin-left: 4px; pa
 		"background-color", "margin-left", "padding-left", "border-left-width", "border-left-color", "opacity",
 		"position", "display", "line-height"}
 	names, _ := json.Marshal(props)
-	raw, err := chrome.Eval(d, geom.V2(600, 400), fmt.Sprintf(`
+	raw, err := uichrome.Eval(d, geom.V2(600, 400), fmt.Sprintf(`
 return Array.from(document.body.children).map(e => Object.fromEntries(
 	["::first-line", "::first-letter"].map(pe => {
 		const s = getComputedStyle(e, pe);

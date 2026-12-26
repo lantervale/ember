@@ -294,6 +294,49 @@ func TestAFolderDoesNotMoveOntoAnother(t *testing.T) {
 	assert.Equal(t, before, read(t, dir))
 }
 
+func TestAFolderWhosePackageLeftKeepsWhatIsNoGo(t *testing.T) {
+	dir := filepath.Join(fixtures(t), "paths")
+	computed, _ := folders()
+	_, err := move.Run(dir, []move.Rule{computed}, true)
+	require.NoError(t, err)
+	pin := filepath.Join(dir, "ui/internal/style/VERSION")
+	require.NoError(t, os.MkdirAll(filepath.Dir(pin), 0o750))
+	require.NoError(t, os.WriteFile(pin, []byte("1\n"), 0o600))
+	late := "package ui\n\nimport \"github.com/lantervale/ember/ui/internal/style\"\n\nvar late = style.Look\n"
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "ui/late.go"), []byte(late), 0o600))
+
+	again, err := move.Run(dir, []move.Rule{computed}, true)
+
+	require.NoError(t, err, "a folder keeping what is no Go is not there to move")
+	assert.Equal(t, []move.Change{{File: "ui/late.go", References: 2}}, again.Changed)
+	assert.Contains(t, read(t, dir)["ui/late.go"], "\"github.com/lantervale/ember/ui/internal/computed\"")
+	assert.Contains(t, read(t, dir)["ui/late.go"], "computed.Look", "the late file's qualifier follows the package's name")
+	assert.FileExists(t, pin, "what the package left behind stays")
+	assert.FileExists(t, filepath.Join(dir, "ui/internal/computed/style.go"))
+	vet(t, dir)
+}
+
+func TestALateTestImportingALeftPackageChecksAgainstItsOwnBuild(t *testing.T) {
+	dir := filepath.Join(fixtures(t), "paths")
+	_, kit := folders()
+	_, err := move.Run(dir, []move.Rule{kit}, true)
+	require.NoError(t, err)
+	door := "package ui\n\ntype Door struct{}\n"
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "ui/door.go"), []byte(door), 0o600))
+	opens := "package kit\n\nimport \"github.com/lantervale/ember/ui\"\n\nfunc Open(ui.Door) int { return 2 }\n"
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "kit/door.go"), []byte(opens), 0o600))
+	late := "package ui_test\n\nimport (\n\t\"testing\"\n\n\t\"github.com/lantervale/ember/ui\"\n" +
+		"\t\"github.com/lantervale/ember/ui/kit\"\n)\n\nfunc TestLate(t *testing.T) { _ = kit.Open(ui.Door{}) }\n"
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "ui/late_test.go"), []byte(late), 0o600))
+
+	again, err := move.Run(dir, []move.Rule{kit}, true)
+
+	require.NoError(t, err, "the late test's ui is the one its build of kit imports")
+	assert.Equal(t, []move.Change{{File: "ui/late_test.go", References: 1}}, again.Changed)
+	assert.Contains(t, read(t, dir)["ui/late_test.go"], "\t\"github.com/lantervale/ember/kit\"\n")
+	vet(t, dir)
+}
+
 func TestAMethodBecomesAFunctionOfItsReceiver(t *testing.T) {
 	root := fixtures(t)
 	dir := filepath.Join(root, "methods")

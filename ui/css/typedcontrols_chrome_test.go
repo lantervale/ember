@@ -11,8 +11,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // notInChrome are the values CSS has and Chrome 158 refuses: ember draws them.
@@ -29,8 +29,8 @@ var notInChrome = []string{
 // takes none of the values a sheet drops. A value of notInChrome that it takes one
 // day fails here, for its line to go.
 func TestChromeTakesAControlATableAndALineOfTextWrittenInGo(t *testing.T) {
-	server, _ := chrome.Serve(t, usual.Document(), nil, 0)
-	session := chrome.Open(t, server.URL, geom.V2(200, 200), 1)
+	server, _ := uichrome.Serve(t, usual.Document(), nil, 0)
+	session := uichrome.Open(t, server.URL, geom.V2(200, 200), 1)
 
 	for text := range controlDeclarations() {
 		name, value := nameAndValue(t, text)
@@ -52,8 +52,8 @@ func TestChromeTakesAControlATableAndALineOfTextWrittenInGo(t *testing.T) {
 // textareas stand in an empty frame: the page round it is ember's, whose sheet gives
 // them no resize.
 func TestChromeComputesTheResizeOfATextareaAsBoth(t *testing.T) {
-	server, _ := chrome.Serve(t, usual.Document(), nil, 0)
-	session := chrome.Open(t, server.URL, geom.V2(200, 200), 1)
+	server, _ := uichrome.Serve(t, usual.Document(), nil, 0)
+	session := uichrome.Open(t, server.URL, geom.V2(200, 200), 1)
 
 	var computed map[string]string
 	session.Eval(`(() => {

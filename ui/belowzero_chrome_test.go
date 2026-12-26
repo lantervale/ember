@@ -12,9 +12,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 type belowZeroValue struct{ property, value string }
@@ -40,6 +40,10 @@ func belowZeroValues() []belowZeroValue {
 		{"clip-path", "inset(1px round " + below + ")"},
 		{"flex-grow", "calc(1 - 3)"},
 		{"text-decoration-thickness", "-30px"},
+		{"overflow-clip-margin", "-10px"},
+		{"overflow-clip-margin", "-10px content-box"},
+		{"overflow-clip-margin", "-10px padding-box"},
+		{"overflow-clip-margin", "-10px border-box"},
 	}
 	for _, property := range []string{
 		"width", "height", "min-width", "min-height", "max-width", "max-height",
@@ -50,7 +54,7 @@ func belowZeroValues() []belowZeroValue {
 		"column-height", "fit-tolerance", "perspective", "tab-size", "line-height", "font-size",
 		"border-image-width", "border-image-outset", "mask-border-width", "mask-border-outset",
 		"contain-intrinsic-width", "shape-margin", "grid-auto-columns", "text-decoration-thickness",
-		"overflow-clip-margin", "margin-left", "outline-offset", "letter-spacing", "scroll-margin-top", "text-indent",
+		"margin-left", "outline-offset", "letter-spacing", "scroll-margin-top", "text-indent",
 	} {
 		values = append(values, belowZeroValue{property: property, value: below})
 	}
@@ -78,7 +82,7 @@ func TestACalculationBelowZeroComputesAsChromes(t *testing.T) {
 	read := `const names = ` + string(names) + `;
 		return [...document.querySelectorAll("body > div")].map(
 			(box, i) => getComputedStyle(box).getPropertyValue(names[i]))`
-	out, err := chrome.Eval(doc, size, read)
+	out, err := uichrome.Eval(doc, size, read)
 	require.NoError(t, err)
 	var want []string
 	require.NoError(t, json.Unmarshal(out, &want))
@@ -132,5 +136,5 @@ func TestACalculationBelowZeroLaysOutAsChromes(t *testing.T) {
 		doc.Body().Append(box)
 	}
 
-	chrome.Match(t, doc, geom.V2(400, 600))
+	uichrome.Match(t, doc, geom.V2(400, 600))
 }

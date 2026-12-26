@@ -13,9 +13,9 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func sizeCSS(s computed.BackgroundSize) string {
@@ -119,7 +119,7 @@ div { width: 20px; height: 20px; background-color: #36c; }
 	for _, class := range classes {
 		d.Body().Append(ui.Div(ui.Class(class)))
 	}
-	raw, err := chrome.Eval(d, geom.V2(800, 600), `return Array.from(document.body.querySelectorAll("div")).map(e => {
+	raw, err := uichrome.Eval(d, geom.V2(800, 600), `return Array.from(document.body.querySelectorAll("div")).map(e => {
 		const s = getComputedStyle(e);
 		return [s.maskImage, s.maskPosition, s.maskSize, s.maskRepeat, s.maskOrigin, s.maskClip, s.maskMode,
 			s.maskComposite];

@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestSearchCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-14b-search", 340, 200, 0.0038)
+	uichrome.Card(t, "../internal/pages/kit-14b-search", 340, 200, 0.0038)
 }

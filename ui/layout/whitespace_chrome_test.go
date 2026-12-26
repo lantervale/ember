@@ -8,8 +8,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // squeezed is build's paragraph at each width from 20px to 150px, so every break it can
@@ -32,7 +32,7 @@ func TestSpacesAZeroWidthSpaceKeepsApartMatchChrome(t *testing.T) {
 		ui.P(ui.Text("a"), ui.Span(boxed, ui.Text(" "+zwsp+" "+zwsp+" ")), ui.Text("b")),
 		ui.P(ui.Text("a "+zwsp+" b"), ui.Span(boxed, ui.Text("\u00a0\u00a0\u00a0")), ui.Text("c")),
 	)
-	r := chrome.Match(t, d, geom.V2(800, 600))
+	r := uichrome.Match(t, d, geom.V2(800, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -142,7 +142,7 @@ func TestSpacesAtLineEdgesMatchChrome(t *testing.T) {
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 			matchText(t, d, geom.V2(800, 600))
 			matchSpanFragments(t, d, geom.V2(800, 600))

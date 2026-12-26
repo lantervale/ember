@@ -7,9 +7,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestARubyStandsItsAnnotationsOverItsBasesAsChromes lays rubies out of
@@ -115,7 +115,7 @@ div {
 		ui.Div(ui.Text("plain line")),
 	)
 	size := geom.V2(500, 400)
-	rep := chrome.MatchScaled(t, d, size, 1)
+	rep := uichrome.MatchScaled(t, d, size, 1)
 
 	t.Logf("%d boxes, max delta %.3f pt", rep.Boxes, rep.MaxDelta)
 }

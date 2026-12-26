@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestTablesOfAnyElementsMatchChrome(t *testing.T) {
@@ -100,7 +100,7 @@ func TestTablesOfAnyElementsMatchChrome(t *testing.T) {
 			ui.Div(css.Style("display: flex; width: 300px; gap: 4px"), c("one"), c("two"), c("three"))),
 	}
 	for name, d := range cases {
-		t.Run(name, func(t *testing.T) { chrome.Match(t, d, geom.V2(640, 400)) })
+		t.Run(name, func(t *testing.T) { uichrome.Match(t, d, geom.V2(640, 400)) })
 	}
 }
 
@@ -145,7 +145,7 @@ func TestCellBaselinesMatchChrome(t *testing.T) {
 			ui.P(ui.Span(ui.Text("Before ")), ui.Span(ui.Class("it", "e")), ui.Span(ui.Text(" after.")))),
 	}
 	for name, d := range cases {
-		t.Run(name, func(t *testing.T) { chrome.Match(t, d, geom.V2(640, 400)) })
+		t.Run(name, func(t *testing.T) { uichrome.Match(t, d, geom.V2(640, 400)) })
 	}
 }
 
@@ -162,7 +162,7 @@ func TestGeneratedContentInTablePartsMatchesChrome(t *testing.T) {
 		return ui.Table(ui.Class(class), ui.Tbody(a, b))
 	}
 	for _, class := range []string{"row", "body", "table", "cap"} {
-		t.Run(class, func(t *testing.T) { chrome.Match(t, styled(sheet, grid(class)), geom.V2(640, 400)) })
+		t.Run(class, func(t *testing.T) { uichrome.Match(t, styled(sheet, grid(class)), geom.V2(640, 400)) })
 	}
 }
 
@@ -219,7 +219,7 @@ func TestTableColumnsMatchChrome(t *testing.T) {
 				ui.Tbody(row("one", "two")))),
 	}
 	for name, d := range cases {
-		t.Run(name, func(t *testing.T) { chrome.Match(t, d, geom.V2(640, 400)) })
+		t.Run(name, func(t *testing.T) { uichrome.Match(t, d, geom.V2(640, 400)) })
 	}
 }
 
@@ -238,7 +238,7 @@ func TestTableHeightsMatchChrome(t *testing.T) {
 			ui.Table(css.Style("max-height: 10px"), ui.Tbody(ui.Tr(ui.Td(css.Style("height: 50px"), ui.Text("tall")))))),
 	}
 	for name, d := range cases {
-		t.Run(name, func(t *testing.T) { chrome.Match(t, d, geom.V2(640, 400)) })
+		t.Run(name, func(t *testing.T) { uichrome.Match(t, d, geom.V2(640, 400)) })
 	}
 }
 
@@ -325,7 +325,7 @@ func TestCollapsedBordersMatchChrome(t *testing.T) {
 				ui.Td(ui.Div(css.Style("width: 20%; height: 10px"))))))),
 	}
 	for name, d := range cases {
-		t.Run(name, func(t *testing.T) { chrome.Match(t, d, geom.V2(640, 400)) })
+		t.Run(name, func(t *testing.T) { uichrome.Match(t, d, geom.V2(640, 400)) })
 	}
 }
 
@@ -413,7 +413,7 @@ table { border-spacing: 5px; } td { padding: 4px 8px; border: 2px solid; } .x { 
 					ui.Div(css.Style("display: table-cell"), ui.Text("one")))))),
 	}
 	for name, d := range cases {
-		t.Run(name, func(t *testing.T) { chrome.Match(t, d, geom.V2(640, 400)) })
+		t.Run(name, func(t *testing.T) { uichrome.Match(t, d, geom.V2(640, 400)) })
 	}
 }
 
@@ -436,5 +436,5 @@ func TestAPercentageWidthOnACellSpanningColumnsMatchesChrome(t *testing.T) {
 		ui.Table(ui.Class("s"), ui.Tbody(ui.Tr(td("three wide", "60%", ui.Attr("colspan", "3")), td("x", "")),
 			ui.Tr(td("a", ""), td("bb", ""), td("ccc", ""), td("d", "")))),
 	)
-	chrome.Match(t, d, geom.V2(640, 400))
+	uichrome.Match(t, d, geom.V2(640, 400))
 }

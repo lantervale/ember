@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 const unitsSheet = `html { font: 18px/1.3 "Go Mono"; }
@@ -56,7 +56,7 @@ func TestUnitsOfTheFontMatchChrome(t *testing.T) {
 				ui.Div(ui.Class("b"), css.Style("width: calc(100% - 4ch); margin-top: calc(1lh - 1ex)")))),
 	}
 	for name, d := range cases {
-		t.Run(name, func(t *testing.T) { chrome.Match(t, d, geom.V2(640, 400)) })
+		t.Run(name, func(t *testing.T) { uichrome.Match(t, d, geom.V2(640, 400)) })
 	}
 }
 
@@ -71,7 +71,7 @@ func TestUnitsOfTheViewportMatchChrome(t *testing.T) {
 	for name, size := range map[string]geom.Vec2{
 		"wide": geom.V2(640, 400), "tall": geom.V2(520, 700), "small": geom.V2(500, 300),
 	} {
-		t.Run(name, func(t *testing.T) { chrome.Match(t, page(), size) })
+		t.Run(name, func(t *testing.T) { uichrome.Match(t, page(), size) })
 	}
 }
 
@@ -105,6 +105,6 @@ func TestMinMaxAndClampMatchChrome(t *testing.T) {
 					"width: clamp(20px, 30%, 200px); height: 10px; background: #888")))),
 	}
 	for name, d := range cases {
-		t.Run(name, func(t *testing.T) { chrome.Match(t, d, geom.V2(640, 400)) })
+		t.Run(name, func(t *testing.T) { uichrome.Match(t, d, geom.V2(640, 400)) })
 	}
 }

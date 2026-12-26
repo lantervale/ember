@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestLabelCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-01-label", 340, 360, 0.006)
+	uichrome.Card(t, "../internal/pages/kit-01-label", 340, 360, 0.006)
 }

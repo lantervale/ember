@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 // The parts of styled bars take their :hover and :active as Chrome's
@@ -32,7 +32,7 @@ func TestScrollbarPartsUnderTheMouseAsChromes(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			if c.pkg == hover {
-				chrome.UnlikePinned(t, "a short styled thumb is shorter than 26 points")
+				uichrome.UnlikePinned(t, "a short styled thumb is shorter than 26 points")
 			}
 			mouse := fmt.Sprintf("%g,%g@0", c.at.X, c.at.Y)
 			if c.pressed {
@@ -42,7 +42,7 @@ func TestScrollbarPartsUnderTheMouseAsChromes(t *testing.T) {
 			if c.pkg == viewport {
 				w, h = 320, 260
 			}
-			chrome.WithinUnderMouse(t, c.pkg, "scrollbar-hover-"+c.name, w, h, mouse, func(s *chrome.Session) {
+			uichrome.WithinUnderMouse(t, c.pkg, "scrollbar-hover-"+c.name, w, h, mouse, func(s *uichrome.Session) {
 				s.Mouse("mouseMoved", c.at, 0)
 				if c.pressed {
 					s.Mouse("mousePressed", c.at, 1)

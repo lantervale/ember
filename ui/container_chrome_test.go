@@ -17,9 +17,9 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // containerSite is a page laid out by its containers: a shell that
@@ -79,7 +79,7 @@ func TestContainerQueriesFollowAResizeAsChromes(t *testing.T) {
 	for _, size := range []geom.Vec2{{X: 1100, Y: 700}, {X: 800, Y: 600}, {X: 560, Y: 500}, {X: 900, Y: 400},
 		{X: 520, Y: 800}, {X: 1100, Y: 700}} {
 		t.Run(fmt.Sprintf("%gx%g", size.X, size.Y), func(t *testing.T) {
-			r := chrome.Match(t, d, size)
+			r := uichrome.Match(t, d, size)
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -94,7 +94,7 @@ func TestContainerValuesAreChromes(t *testing.T) {
 	for _, size := range []geom.Vec2{{X: 1000, Y: 700}, {X: 500, Y: 600}} {
 		t.Run(fmt.Sprintf("%gx%g", size.X, size.Y), func(t *testing.T) {
 			d := containerDoc()
-			want, err := chrome.Styles(d, size, props)
+			want, err := uichrome.Styles(d, size, props)
 			require.NoError(t, err)
 			d.Layout(size)
 			var got []*ui.Node
@@ -191,7 +191,7 @@ func TestStyleQueriesOnStandardPropertiesNeverHoldAsInChromes(t *testing.T) {
 @container style(--x: 1) or style(padding-left: 4px) { .a { height: 12px } }
 `))
 	d.Body().Append(ui.Div(ui.Class("c"), ui.Div(ui.Class("a"))))
-	chrome.Match(t, d, geom.V2(400, 300))
+	uichrome.Match(t, d, geom.V2(400, 300))
 	assert.Len(t, d.Warnings(), 6)
 }
 
@@ -219,7 +219,7 @@ func TestKeyframesInAContainerRuleHoldWhateverTheContainerAsChromes(t *testing.T
 		d.Body().Append(ui.Div(ui.Class(c), ui.Div(ui.Class("a")), ui.Div(ui.Class("b")), ui.Div(ui.Class("e")),
 			ui.Div(ui.Class("f"))))
 	}
-	raw, err := chrome.Eval(usual.Document(), geom.V2(400, 300), `
+	raw, err := uichrome.Eval(usual.Document(), geom.V2(400, 300), `
 const st = document.createElement("style");
 st.textContent = `+strconv.Quote(sheet)+`;
 document.head.appendChild(st);

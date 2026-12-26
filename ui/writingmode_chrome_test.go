@@ -18,9 +18,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/pages"
 )
 
@@ -217,11 +217,11 @@ func matchVertical(t *testing.T, cases map[string]func(t *testing.T) *ui.Documen
 			d := build(t)
 			size := geom.V2(800, 600)
 			landed(t, d, size)
-			within := float32(chrome.Tolerance)
+			within := float32(uichrome.Tolerance)
 			if runtime.GOOS != "darwin" && name == fallsBack {
 				within = 1
 			}
-			r := chrome.MatchWithin(t, d, size, within)
+			r := uichrome.MatchWithin(t, d, size, within)
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

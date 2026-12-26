@@ -13,9 +13,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
 )
 
@@ -68,7 +68,7 @@ body { margin: 0 } div { width: 300px; line-height: `+lh+` } .m { display: inlin
 	}
 	size := geom.V2(320, 9000)
 	landed(t, d, size)
-	out, err := chrome.EvalScaled(d, size, scale, `return [...document.querySelectorAll("div")].map(d => {
+	out, err := uichrome.EvalScaled(d, size, scale, `return [...document.querySelectorAll("div")].map(d => {
 	const a = d.getBoundingClientRect();
 	return [a.height, d.querySelector(".m").getBoundingClientRect().top - a.top];
 });`)

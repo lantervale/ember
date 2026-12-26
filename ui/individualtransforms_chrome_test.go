@@ -12,9 +12,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 //nolint:gochecknoglobals // a test sheet
@@ -51,7 +51,7 @@ func turnedDoc() *ui.Document {
 func TestIndividualTransformsTurnBoxesAsChromes(t *testing.T) {
 	d := turnedDoc()
 	size := geom.V2(600, 260)
-	out, err := chrome.Eval(d, size, `return [...document.querySelectorAll(".cell, .cell > div")].map(e => {
+	out, err := uichrome.Eval(d, size, `return [...document.querySelectorAll(".cell, .cell > div")].map(e => {
 	const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });`)
 	require.NoError(t, err)
 	var want [][4]float32
@@ -86,7 +86,7 @@ func TestIndividualTransformsAreHitAsInChrome(t *testing.T) {
 	}
 	js, err := json.Marshal(points)
 	require.NoError(t, err)
-	out, err := chrome.Eval(d, size,
+	out, err := uichrome.Eval(d, size,
 		`return `+string(js)+`.map(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.id : ""; });`)
 	require.NoError(t, err)
 	var want []string
@@ -144,7 +144,7 @@ func TestIndividualTransformsGrowScrollableOverflowAsChromes(t *testing.T) {
 		d.Body().Append(ui.Div(ui.Class("s"), child))
 	}
 	size := geom.V2(400, 1400)
-	out, err := chrome.Eval(d, size, `return [...document.querySelectorAll(".s")].map(e =>
+	out, err := uichrome.Eval(d, size, `return [...document.querySelectorAll(".s")].map(e =>
 	[e.scrollWidth, e.scrollHeight, e.clientWidth, e.clientHeight]);`)
 	require.NoError(t, err)
 	var want [][4]float32

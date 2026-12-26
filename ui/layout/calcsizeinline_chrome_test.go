@@ -7,9 +7,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestCalcSizeWidthsOfInlineBlocksLayOutAsChrome(t *testing.T) {
@@ -27,6 +27,6 @@ span { display: inline-block; margin: 2px 0; background: #ddd; }
 			ui.Span(ui.Class("pad", "bb"), css.Style("width: "+w), ui.Text("Two words")),
 		))
 	}
-	r := chrome.Match(t, d, geom.V2(800, 600))
+	r := uichrome.Match(t, d, geom.V2(800, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

@@ -10,9 +10,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestFlexBalanceValuesAreChromes compares the computed flex-wrap,
@@ -35,7 +35,7 @@ func TestFlexBalanceValuesAreChromes(t *testing.T) {
 		d.Body().Append(ui.Div(css.Style("flex-line-count: 3; " + s)))
 	}
 	props := []string{"flex-wrap", "flex-direction", "flex-line-count"}
-	want, err := chrome.Styles(d, geom.Vec2{X: 400, Y: 300}, props)
+	want, err := uichrome.Styles(d, geom.Vec2{X: 400, Y: 300}, props)
 	require.NoError(t, err)
 	d.Layout(geom.Vec2{X: 400, Y: 300})
 	var got []*ui.Node

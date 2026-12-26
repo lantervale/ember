@@ -101,7 +101,7 @@ func (s *text) repath(keeps []spec) {
 			continue
 		}
 		e := edit{
-			start: s.offset(i.ImportSpec.Pos()),
+			start: s.offset(i.written()),
 			end:   s.offset(i.Path.End()),
 			text:  i.text,
 		}
@@ -125,7 +125,7 @@ func (s *text) redeclare(decl *ast.GenDecl, keeps []spec, gets []addition) {
 			lines = append(lines, i.text)
 			continue
 		}
-		start, end := s.offset(i.ImportSpec.Pos()), s.offset(i.End())
+		start, end := s.offset(i.written()), s.offset(i.End())
 		lines = append(lines, string(s.source[start:end]))
 	}
 	if len(lines) > 0 && len(apart) > 0 {
@@ -171,7 +171,7 @@ func (i spec) Pos() token.Pos {
 		return i.Doc.Pos()
 	}
 
-	return i.ImportSpec.Pos()
+	return i.written()
 }
 
 // lineEnd is where the import ends, the comment after it included.

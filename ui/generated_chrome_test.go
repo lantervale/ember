@@ -11,15 +11,15 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestGeneratedBoxesOfEveryDisplayMatchChrome(t *testing.T) {
 	d, _ := generatedDoc()
-	r := chrome.Match(t, d, geom.V2(400, 600))
+	r := uichrome.Match(t, d, geom.V2(400, 600))
 	assert.Equal(t, 22+9, r.Boxes, "html, body, ten divs and spans, and the nine boxes generated")
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
@@ -47,7 +47,7 @@ legend::before, fieldset::after, a::before, dialog::before, label::after {
 		ui.Ul(ui.Li(ui.Text("item"))), ui.Fieldset(ui.Legend(ui.Text("legend")), ui.Label(ui.Text("label"))),
 		ui.P(ui.A(ui.Attr("href", "#"), ui.Text("link"))),
 	)
-	r := chrome.Match(t, d, geom.V2(600, 800))
+	r := uichrome.Match(t, d, geom.V2(600, 800))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -60,7 +60,7 @@ func TestGeneratedBoxesAreSizedAsChromesInBothSheets(t *testing.T) {
 		d := usual.Document(append(opts, css.CSS(sheet))...)
 		d.Body().Append(ui.Div(ui.Class("a"), ui.Text("x")), ui.Div(ui.Class("b"), ui.Text("x")),
 			ui.Div(ui.Class("c"), ui.Text("x")))
-		chrome.Match(t, d, geom.V2(600, 400))
+		uichrome.Match(t, d, geom.V2(600, 400))
 	}
 }
 
@@ -108,7 +108,7 @@ blockquote::after { content: no-close-quote; }
 		ui.P(ui.Q(ui.Text("after it"))),
 		ui.P(ui.Class("image"), ui.Text("pictures")),
 	)
-	r := chrome.Match(t, d, geom.V2(700, 900))
+	r := uichrome.Match(t, d, geom.V2(700, 900))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -168,7 +168,7 @@ func zenGardenDoc() *ui.Document {
 func TestTheZenGardensNumeralsAndPhotoMatchChrome(t *testing.T) {
 	for _, width := range []float32{1000, 600} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
-			r := chrome.Match(t, zenGardenDoc(), geom.V2(width, 900))
+			r := uichrome.Match(t, zenGardenDoc(), geom.V2(width, 900))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

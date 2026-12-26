@@ -114,7 +114,7 @@ jobs:
     steps: *test-steps
 
   # The ui Chrome suites, pixel pages and kit cards, split into five
-  # shards (task test:chrome, ui/internal/shard), one job each: two
+  # shards (task test:chrome, internal/shard), one job each: two
   # Chromes at once on Linux and Windows, one on a macOS runner, whose
   # three cores leave a second Chrome's pages late.
   chrome:

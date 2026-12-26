@@ -5,7 +5,7 @@ package ui_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 // TestPagesLookLikeChrome compares pages drawn by ember with Chrome's
@@ -156,15 +156,15 @@ func TestPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/vertical-root", 400, 240, 0.004},
 	} {
 		t.Run(c.pkg, func(t *testing.T) {
-			chrome.Shard(t)
+			uichrome.Shard(t)
 			if why := unlikePinned(c.pkg); why != "" {
-				chrome.UnlikePinned(t, why)
+				uichrome.UnlikePinned(t, why)
 			}
 			if c.pkg == "./internal/pages/img-crisp-animated" {
-				chrome.WithinAnimated(t, c.pkg, c.w, c.h, c.mean)
+				uichrome.WithinAnimated(t, c.pkg, c.w, c.h, c.mean)
 				return
 			}
-			chrome.Within(t, c.pkg, c.w, c.h, c.mean)
+			uichrome.Within(t, c.pkg, c.w, c.h, c.mean)
 		})
 	}
 }
@@ -196,7 +196,7 @@ func TestFlaggedPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/line-clamp-past", 420, 360, 0.003, "CSSLineClamp"},
 	} {
 		t.Run(c.pkg, func(t *testing.T) {
-			chrome.WithinWith(t, c.pkg, c.w, c.h, c.mean, c.feature)
+			uichrome.WithinWith(t, c.pkg, c.w, c.h, c.mean, c.feature)
 		})
 	}
 }
@@ -214,7 +214,7 @@ func TestZoomedPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/glyphs", 300, 240, 0.75, 0.0035},
 	} {
 		t.Run(c.pkg, func(t *testing.T) {
-			chrome.WithinZoomed(t, c.pkg, c.w, c.h, c.zoom, c.mean)
+			uichrome.WithinZoomed(t, c.pkg, c.w, c.h, c.zoom, c.mean)
 		})
 	}
 }
@@ -224,9 +224,9 @@ func TestZoomedPagesLookLikeChrome(t *testing.T) {
 // and to the parts a page of them asks every Chrome to draw alike.
 func TestClassicBarsLookLikeChromes(t *testing.T) {
 	t.Run("own", func(t *testing.T) {
-		chrome.WithinClassicBars(t, "./internal/pages/classic-scrollbars", 680, 260, 0.001)
+		uichrome.WithinClassicBars(t, "./internal/pages/classic-scrollbars", 680, 260, 0.001)
 	})
 	t.Run("parts", func(t *testing.T) {
-		chrome.Within(t, "./internal/pages/classic-scrollbars", 680, 260, 0.001)
+		uichrome.Within(t, "./internal/pages/classic-scrollbars", 680, 260, 0.001)
 	})
 }

@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestSwitchCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-11-switch", 360, 200, 0.004)
+	uichrome.Card(t, "../internal/pages/kit-11-switch", 360, 200, 0.004)
 }
