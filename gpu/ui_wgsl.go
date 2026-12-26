@@ -120,10 +120,9 @@ const shadedLightWGSL = `	// lightSpread says how the light is read: (0, 0) not 
 	}
 `
 
-// uiWGSL draws the 2D lists: shapes, images, masks and blends, the
-// colours written in sRGB (decision 0050). Samples are taken at level 0 everywhere,
-// as the branches on a vertex's kind aren't uniform control flow.
-const uiWGSL = srgbWGSL + `
+// uiHeaderWGSL is what every 2D shader shares: the batch's uniforms, its
+// textures, the vertex and how an image is read by its slot.
+const uiHeaderWGSL = `
 struct Draw {
 	screen: vec2f,
 	scale: f32,
@@ -189,25 +188,6 @@ struct Draw {
 // shaded1 to 4 are those of drawings ShadedBy fewer occluder groups or
 // lit by fewer lights (Affects), and shadeMap says which of them each key
 // reads, 0 for lightPicture.
-@group(2) @binding(0) var lightPicture: texture_2d<f32>;
-@group(2) @binding(1) var lightSampler: sampler;
-@group(2) @binding(2) var shaded1: texture_2d<f32>;
-@group(2) @binding(3) var shaded2: texture_2d<f32>;
-@group(2) @binding(4) var shaded3: texture_2d<f32>;
-@group(2) @binding(5) var<uniform> shadeMap: array<vec4f, 32>;
-@group(2) @binding(6) var shaded4: texture_2d<f32>;
-// exposure.x scales the light read, the camera's Exposure.
-@group(2) @binding(7) var<uniform> exposure: vec4f;
-
-fn lightAt(picture: u32, uv: vec2f) -> vec3f {
-	switch picture {
-		case 1u: { return textureSampleLevel(shaded1, lightSampler, uv, 0.0).rgb; }
-		case 2u: { return textureSampleLevel(shaded2, lightSampler, uv, 0.0).rgb; }
-		case 3u: { return textureSampleLevel(shaded3, lightSampler, uv, 0.0).rgb; }
-		case 4u: { return textureSampleLevel(shaded4, lightSampler, uv, 0.0).rgb; }
-		default: { return textureSampleLevel(lightPicture, lightSampler, uv, 0.0).rgb; }
-	}
-}
 
 struct VertexOut {
 	@builtin(position) pos: vec4f,
@@ -232,6 +212,44 @@ fn vs(@location(0) pos: vec2f, @location(1) uv: vec2f, @location(2) color: vec4f
 	out.lightUV = lightUV;
 	out.lightSpread = lightSpread;
 	return out;
+}
+
+fn image(slot: u32, uv: vec2f) -> vec4f {
+	switch slot {
+		case 0u: { return textureSampleLevel(image0, sampler0, uv, 0.0); }
+		case 1u: { return textureSampleLevel(image1, sampler1, uv, 0.0); }
+		case 2u: { return textureSampleLevel(image2, sampler2, uv, 0.0); }
+		case 3u: { return textureSampleLevel(image3, sampler3, uv, 0.0); }
+		case 4u: { return textureSampleLevel(image4, sampler4, uv, 0.0); }
+		case 5u: { return textureSampleLevel(image5, sampler5, uv, 0.0); }
+		case 6u: { return textureSampleLevel(image6, sampler6, uv, 0.0); }
+		default: { return textureSampleLevel(image7, sampler7, uv, 0.0); }
+	}
+}
+`
+
+// uiWGSL draws the 2D lists: shapes, images, masks and blends, the
+// colours written in sRGB (decision 0050). Samples are taken at level 0 everywhere,
+// as the branches on a vertex's kind aren't uniform control flow.
+const uiWGSL = srgbWGSL + uiHeaderWGSL + `
+@group(2) @binding(0) var lightPicture: texture_2d<f32>;
+@group(2) @binding(1) var lightSampler: sampler;
+@group(2) @binding(2) var shaded1: texture_2d<f32>;
+@group(2) @binding(3) var shaded2: texture_2d<f32>;
+@group(2) @binding(4) var shaded3: texture_2d<f32>;
+@group(2) @binding(5) var<uniform> shadeMap: array<vec4f, 32>;
+@group(2) @binding(6) var shaded4: texture_2d<f32>;
+// exposure.x scales the light read, the camera's Exposure.
+@group(2) @binding(7) var<uniform> exposure: vec4f;
+
+fn lightAt(picture: u32, uv: vec2f) -> vec3f {
+	switch picture {
+		case 1u: { return textureSampleLevel(shaded1, lightSampler, uv, 0.0).rgb; }
+		case 2u: { return textureSampleLevel(shaded2, lightSampler, uv, 0.0).rgb; }
+		case 3u: { return textureSampleLevel(shaded3, lightSampler, uv, 0.0).rgb; }
+		case 4u: { return textureSampleLevel(shaded4, lightSampler, uv, 0.0).rgb; }
+		default: { return textureSampleLevel(lightPicture, lightSampler, uv, 0.0).rgb; }
+	}
 }
 
 fn acesInverse(y: vec3f) -> vec3f {
@@ -302,19 +320,6 @@ fn orb(p: vec2f, R: f32, fill: f32, liquid: vec3f) -> vec4f {
 	let hp = (p - vec2f(-0.32, -0.42) * R) / (R * vec2f(0.42, 0.26));
 	c += vec3f(1.0) * pow(max(1.0 - dot(hp, hp), 0.0), 2.0) * 0.55;
 	return vec4f(c, a);
-}
-
-fn image(slot: u32, uv: vec2f) -> vec4f {
-	switch slot {
-		case 0u: { return textureSampleLevel(image0, sampler0, uv, 0.0); }
-		case 1u: { return textureSampleLevel(image1, sampler1, uv, 0.0); }
-		case 2u: { return textureSampleLevel(image2, sampler2, uv, 0.0); }
-		case 3u: { return textureSampleLevel(image3, sampler3, uv, 0.0); }
-		case 4u: { return textureSampleLevel(image4, sampler4, uv, 0.0); }
-		case 5u: { return textureSampleLevel(image5, sampler5, uv, 0.0); }
-		case 6u: { return textureSampleLevel(image6, sampler6, uv, 0.0); }
-		default: { return textureSampleLevel(image7, sampler7, uv, 0.0); }
-	}
 }
 
 fn lum(c: vec3f) -> f32 { return dot(c, vec3f(0.3, 0.59, 0.11)); }

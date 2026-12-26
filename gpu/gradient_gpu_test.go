@@ -20,8 +20,15 @@ import (
 // gradientPage draws a 200×100 page whose body is the background given.
 func gradientPage(t *testing.T, background string) *image.RGBA {
 	t.Helper()
+	return gradientPageWith(t, background, func(*webgpu2D) {})
+}
+
+// gradientPageWith is gradientPage with the renderer set up by set first.
+func gradientPageWith(t *testing.T, background string, set func(r *webgpu2D)) *image.RGBA {
+	t.Helper()
 	d := device(t)
 	r := &webgpu2D{}
+	set(r)
 	if err := r.init(d); err != nil {
 		t.Fatal(err)
 	}

@@ -174,6 +174,10 @@ type Batch struct {
 	// their ramps by the shader that knows them, where every other batch
 	// is drawn by the one that does not, lighter for every pixel.
 	Gradient bool
+	// Lit says a vertex of the batch may read the light: the list drew
+	// lit as the batch took it. A batch of gradients drawn unlit, with no
+	// clip, cut, mask or mix, runs the ramp shader alone.
+	Lit bool
 	// alone keeps the batch to itself: a pass's picture or a render
 	// texture, which the presenter must draw apart.
 	alone bool
@@ -712,6 +716,7 @@ func (c *List) batchImage(atlas *Font, img *render.Texture, verts, n int) {
 		Cut:      c.cut(),
 		Blend:    c.blend,
 		Gradient: c.gradient,
+		Lit:      c.light != Unlit,
 		alone:    alone,
 	}
 	if img != nil {
@@ -742,6 +747,9 @@ func (c *List) joinLast(
 	}
 	if atlas != nil {
 		b.Atlas = atlas
+	}
+	if c.light != Unlit {
+		b.Lit = true
 	}
 	if img != nil && slot == b.ImageCount {
 		b.Images[slot] = img
