@@ -18,8 +18,16 @@ extern void emberText(uintptr_t window, char *text);
 static void emberInsertText(id self, SEL _cmd, id string, NSRange replacement) {
 	NSString *s = [string isKindOfClass:[NSAttributedString class]] ? [string string] : string;
 	NSEvent *e = [NSApp currentEvent];
-	if (e != nil && [e type] == NSEventTypeKeyDown && ([e modifierFlags] & NSEventModifierFlagCommand)) {
+	BOOL command = e != nil && [e type] == NSEventTypeKeyDown && ([e modifierFlags] & NSEventModifierFlagCommand);
+	BOOL composing = [(id<NSTextInputClient>)self hasMarkedText];
+	if (command && !composing) {
 		return;
+	}
+	if (composing) {
+		// what was composed is finished: this text takes its place
+		[(id<NSTextInputClient>)self setMarkedText:@""
+			selectedRange:NSMakeRange(0, 0)
+			replacementRange:NSMakeRange(NSNotFound, 0)];
 	}
 	emberText((uintptr_t)[(NSView *)self window], (char *)[s UTF8String]);
 }
@@ -41,6 +49,44 @@ static void emberInsert(void *nswindow, char *text) {
 			replacementRange:NSMakeRange(NSNotFound, 0)];
 	}
 }
+
+// emberMakeCurrent has AppKit hand event over, as it does one of the person's.
+static void emberMakeCurrent(NSEvent *event) {
+	[NSApp postEvent:event atStart:YES];
+	[NSApp nextEventMatchingMask:NSEventMaskFromType([event type])
+		untilDate:nil
+		inMode:NSDefaultRunLoopMode
+		dequeue:YES];
+}
+
+static void emberInsertAtCommand(void *nswindow, char *text) {
+	@autoreleasepool {
+		NSInteger number = [(NSWindow *)nswindow windowNumber];
+		NSEvent *key = [NSEvent keyEventWithType:NSEventTypeKeyDown
+			location:NSZeroPoint
+			modifierFlags:NSEventModifierFlagCommand
+			timestamp:0
+			windowNumber:number
+			context:nil
+			characters:@"s"
+			charactersIgnoringModifiers:@"s"
+			isARepeat:NO
+			keyCode:1];
+		NSEvent *after = [NSEvent otherEventWithType:NSEventTypeApplicationDefined
+			location:NSZeroPoint
+			modifierFlags:0
+			timestamp:0
+			windowNumber:number
+			context:nil
+			subtype:0
+			data1:0
+			data2:0];
+
+		emberMakeCurrent(key);
+		emberInsert(nswindow, text);
+		emberMakeCurrent(after);
+	}
+}
 */
 import "C"
 
@@ -60,6 +106,7 @@ func listenText(h *glfw.Window, in *input.State) {
 	w := h.GetCocoaWindow()
 	typed[uintptr(w)] = in
 	C.emberListenText(w)
+	listenComposition(h)
 }
 
 func forgetText(h *glfw.Window) { delete(typed, uintptr(h.GetCocoaWindow())) }
@@ -75,5 +122,13 @@ func insert(h *glfw.Window, text string) {
 func emberText(window C.uintptr_t, text *C.char) {
 	if in := typed[uintptr(window)]; in != nil {
 		addText(in, C.GoString(text))
+		wakeLoop()
 	}
+}
+
+// insertAtCommand is insert while a key is pressed with Command, for tests.
+func insertAtCommand(h *glfw.Window, text string) {
+	cs := C.CString(text)
+	defer C.free(unsafe.Pointer(cs))
+	C.emberInsertAtCommand(h.GetCocoaWindow(), cs)
 }
