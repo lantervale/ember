@@ -770,18 +770,48 @@ func (p *painter) caret(e entry, ink color.Color) {
 		// Chrome shows no caret beside selected characters
 		return
 	}
-	if p.record(livePart{kind: liveCaret, e: e, ink: ink}, intersect(caretRect(e, t).Inset(-1), padding(e.b, e.at))) {
+	if p.record(livePart{kind: liveCaret, e: e, ink: ink}, intersect(p.caretRect(e, t).Inset(-1), padding(e.b, e.at))) {
 		p.drawCaret(e, ink)
 		p.endGap()
 	}
 }
 
-// caretRect is the caret's bar: a point wide, its line high, where the
-// editor's caret is.
-func caretRect(e entry, t *control.Text) geom.Rect {
+// caretRect is the caret's bar, where the editor's caret is: a point wide, as tall as the
+// letters of its line, as Chrome's.
+func (p *painter) caretRect(e entry, t *control.Text) geom.Rect {
 	i := t.Caret()
-	lb := lineBox(e, t.Layout, t.Layout.Line(i))
-	return geom.Rect{X: lb.X + t.Layout.X(i), Y: lb.Y, W: 1, H: lb.H}
+	letters := p.lettersIn(e, lineBox(e, t.Layout, t.Layout.Line(i)))
+
+	return p.snap(geom.Rect{
+		X: letters.X + t.Layout.X(i),
+		Y: letters.Y,
+		W: 1,
+		H: letters.H,
+	})
+}
+
+// lettersIn is the room of the letters in row, a line of field e's text; the row itself
+// without fonts, as in a hit test.
+func (p *painter) lettersIn(e entry, row geom.Rect) geom.Rect {
+	if p.fonts == nil {
+		return row
+	}
+
+	origin := e.at.Sub(e.b.Scroll)
+	for _, run := range e.b.Children {
+		if run.Kind != box.TextRun {
+			continue
+		}
+
+		start := origin.Add(run.Pos)
+		row.X, row.Y = row.X-start.X, row.Y-start.Y
+		letters := run.Letters(row, p.fonts.Metrics(e.b.Style.Font))
+		letters.X, letters.Y = letters.X+start.X, letters.Y+start.Y
+
+		return letters
+	}
+
+	return row
 }
 
 // drawCaret draws the caret in its blink's lit half-second.
@@ -791,7 +821,7 @@ func (p *painter) drawCaret(e entry, ink color.Color) {
 		return
 	}
 	p.s.PushClip(padding(e.b, e.at))
-	p.s.Rect(caretRect(e, t), ink)
+	p.s.Rect(p.caretRect(e, t), ink)
 	p.s.PopClip()
 }
 

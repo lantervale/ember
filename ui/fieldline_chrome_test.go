@@ -83,7 +83,7 @@ input {
 				field.setSelectionRange(0, 4);
 				return field.getBoundingClientRect().height;
 			})(document.getElementById("field%d"))`, i), &height)
-			top, bottom := inkedRows(t, page.Shot())
+			top, bottom := inkedRows(t, page.Shot(), selectedInk)
 
 			doc.Focus(field)
 			doc.SetSelectionRange(field, 0, 4)
@@ -102,13 +102,99 @@ input {
 	}
 }
 
-// inkedRows is the first row of img with the selection's green, and the one after its last.
-func inkedRows(t *testing.T, img image.Image) (int, int) {
+// TestACaretIsAsTallAsTheLettersAsChromes puts the caret, red, in fields and text areas
+// whose text is clear, and finds its rows in Chrome's picture.
+func TestACaretIsAsTallAsTheLettersAsChromes(t *testing.T) {
+	type field struct {
+		name, style string
+		caret       int
+		of          func(...ui.Arg) *ui.Node
+		text        ui.Arg
+	}
+	line := func(name, style string) field {
+		return field{name, style, 2, html.Input, ui.Value("xoxo nerve")}
+	}
+	lines := func(name, style string, caret int) field {
+		return field{name, style, caret, html.Textarea, ui.Text("xoxo\nnerve")}
+	}
+	cases := []field{
+		line("a normal line", "font: 20px/normal Arial"),
+		line("a tall line", "font: 20px/40px Arial"),
+		line("a tall line in a taller field", "font: 20px/40px Arial; height: 80px"),
+		line("a tall line in a shorter field", "font: 20px/40px Arial; height: 30px"),
+		line("a serif", "font: 16px/24px Times"),
+		line("a monospace", "font: 13px/20px Courier"),
+		line("large letters", "font: 30px/40px Helvetica; border: 1px solid #888; padding: 4px"),
+		lines("the first line of a text area", "font: 20px/40px Arial; height: 80px", 2),
+		lines("its second line", "font: 20px/40px Arial; height: 80px", 7),
+		lines("the second of close lines", "font: 20px/18px Arial; height: 80px", 7),
+		{"an empty field", "font: 20px/40px Arial", 0, html.Input, ui.Value("")},
+		{"an empty tall field", "font: 20px/40px Arial; height: 80px", 0, html.Input, ui.Value("")},
+		{"a field with a placeholder", "font: 20px/40px Arial", 0, html.Input, ui.Placeholder("Name")},
+		{"an empty text area", "font: 20px/40px Arial; height: 80px", 0, html.Textarea, ui.Text("")},
+	}
+
+	doc := usual.Document(
+		ui.SystemFonts(),
+		css.CSS(`body { margin: 0; padding: 0; }
+input, textarea {
+  display: block;
+  width: 200px;
+  margin: 0 0 10px 10px;
+  padding: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  color: transparent;
+  caret-color: #ff0000;
+}
+::placeholder { color: transparent; }`),
+	)
+	fields := make([]*ui.Node, 0, len(cases))
+	for i, c := range cases {
+		n := c.of(
+			ui.ID(fmt.Sprintf("field%d", i)),
+			c.text,
+			css.Style(c.style),
+		)
+		doc.Body().Append(n)
+		fields = append(fields, n)
+	}
+
+	size := geom.V2(400, 1100)
+	landed(t, doc, size)
+	server, _ := uichrome.Serve(t, doc, nil, 0)
+	page := uichrome.Open(t, server.URL, size, 1)
+
+	for i, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var focused bool
+			page.Eval(fmt.Sprintf(`(field => {
+				field.focus();
+				field.setSelectionRange(%d, %d);
+				return document.activeElement === field;
+			})(document.getElementById("field%d"))`, c.caret, c.caret, i), &focused)
+			require.True(t, focused)
+			top, bottom := inkedRows(t, page.Shot(), caretInk)
+
+			doc.Focus(fields[i])
+			doc.SetSelectionRange(fields[i], c.caret, c.caret)
+			doc.Layout(size)
+			caret := ui.FieldCaretRect(doc, fields[i])
+
+			assert.InDelta(t, top, caret.Y, 1, "where the caret starts")
+			assert.InDelta(t, bottom, caret.Y+caret.H, 1, "where it ends")
+		})
+	}
+}
+
+// inkedRows is the first row of img with ink, and the one after its last.
+func inkedRows(t *testing.T, img image.Image, ink func(r, g, b uint32) bool) (int, int) {
 	t.Helper()
 
 	first, after := -1, -1
 	for y := range img.Bounds().Dy() {
-		if len(spans(img, y, selectedInk)) == 0 {
+		if len(spans(img, y, ink)) == 0 {
 			continue
 		}
 		if first < 0 {
@@ -116,7 +202,7 @@ func inkedRows(t *testing.T, img image.Image) (int, int) {
 		}
 		after = y + 1
 	}
-	require.GreaterOrEqual(t, first, 0, "Chrome's selection")
+	require.GreaterOrEqual(t, first, 0, "Chrome draws it")
 
 	return first, after
 }

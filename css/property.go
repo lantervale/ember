@@ -244,7 +244,7 @@ func dependent(v []Component) bool {
 // propertyRule reads an @property rule into the sheet; one that lacks a
 // descriptor it needs, or whose initial value its syntax refuses, is
 // dropped, as in Chrome.
-func (p *parser) propertyRule(t Token) {
+func (p *parser) propertyRule(t Token, in scope) {
 	prelude, block := p.prelude()
 	if !block {
 		p.warnf(t.Pos, "@property has no { block }")
@@ -299,14 +299,14 @@ func (p *parser) propertyRule(t Token) {
 		return
 	}
 	define(p.sheet, func(d *definitions) {
-		d.properties = append(d.properties, definition[*registration]{rule: r})
+		d.properties = append(d.properties, definition[*registration]{name: r.name, rule: r, layer: in.layer})
 	})
 }
 
 // newRegistry is the custom properties defined registers and those the
 // sheets' @property rules standing do, holds saying which media query lists
-// hold for the medium, the last rule of a name winning, a definition over any
-// rule, and a variable of Go over both.
+// hold for the medium: a definition wins over any rule, and a variable of Go
+// over both.
 func newRegistry(
 	sheets []*Sheet,
 	defined []*registration,
@@ -323,19 +323,19 @@ func newRegistry(
 		made()
 		g.props[r.name] = r
 	}
-	for _, s := range sheets {
-		given := definitionsOf(s)
-		for _, d := range given.properties {
-			if d.holds(s, holds) {
-				add(d.rule)
-			}
-		}
-		for _, d := range given.functions {
-			if d.holds(s, holds) {
-				made()
-				g.functions[d.rule.name] = d.rule
-			}
-		}
+	ranks := cascade.LayerRanks(sheets)
+	properties := standing(sheets, ranks, holds, func(d definitions) []definition[*registration] {
+		return d.properties
+	})
+	for _, r := range properties {
+		add(r)
+	}
+	functions := standing(sheets, ranks, holds, func(d definitions) []definition[*customFunction] {
+		return d.functions
+	})
+	if len(functions) > 0 {
+		made()
+		g.functions = functions
 	}
 	for _, r := range defined {
 		add(r)

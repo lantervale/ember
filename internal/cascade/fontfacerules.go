@@ -7,7 +7,7 @@ import "github.com/lantervale/ember/internal/rules"
 // no layer, which wins over every layer's, else its layer's depth, 1 for
 // the layer that wins over the others.
 func FontFaceRanks(sheets []*rules.Sheet) [][]int32 {
-	ranks := layerRanks(sheets)
+	ranks := LayerRanks(sheets)
 	out := make([][]int32, len(sheets))
 	for si, s := range sheets {
 		out[si] = make([]int32, len(s.Faces))

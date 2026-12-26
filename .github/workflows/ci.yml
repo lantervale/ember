@@ -7,9 +7,9 @@
 # golangci-lint on the whole tree, on each OS and on the browser's build;
 # and a scan for leaked secrets.
 #
-# A pull request runs the Linux tests and the Linux and Windows lint: the
-# merge gate runs the rest on a Mac before merging. The whole set runs
-# every night on main, on a release tag and by hand.
+# A pull request runs the Linux tests, the reftest gate with them, and the
+# Linux and Windows lint. The whole set runs every night on main, on a
+# release tag and by hand.
 name: CI
 
 on:
@@ -97,6 +97,20 @@ jobs:
             cat "$RUNNER_TEMP/golden.md" 2>/dev/null || grep -E "no GPU adapter" "$RUNNER_TEMP/gpu.log" || echo "no goldens compared"
           } >> "$GITHUB_STEP_SUMMARY"
           exit $status
+
+      # The reftest gate: the pages of web-platform-tests ember draws right
+      # still do (ui/internal/reftest/testdata/expected.txt), each against
+      # its reference, both drawn by ember: the runner's fonts and its
+      # software adapter are the same on both sides (#1424).
+      - name: web-platform-tests, at the commit of the reftests' list
+        if: runner.os == 'Linux'
+        run: task reftest:wpt DIR="$RUNNER_TEMP/wpt"
+
+      - name: Reftest gate (${{ matrix.gpu }})
+        if: runner.os == 'Linux'
+        env:
+          EMBER_WPT: ${{ runner.temp }}/wpt
+        run: ${{ matrix.run }} task reftest
 
   test-other-systems:
     # A dispatch may name its jobs: an empty `only` is every job.
