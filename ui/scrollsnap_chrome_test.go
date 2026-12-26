@@ -179,13 +179,13 @@ i { display: block; width: 1px; height: 1px; }
 @container scroll-state(snapped: x) { i { height: 2px; } }
 `
 
-// TestTheViewportSnapsAsChromes snaps a page's own scroll, its sections
-// brought to its start under a sticky header as a fragment brings them,
-// and answers which section it is snapped to at its first layout.
-func TestTheViewportSnapsAsChromes(t *testing.T) {
+// viewportSnapPage is a page of six sections under a sticky header, one of
+// them taller than the viewport, and those sections.
+func viewportSnapPage() (*ui.Document, []*ui.Node) {
 	d := usual.Document(ui.ScrollingViewport(), css.CSS(viewportSnapSheet))
-	var sections []*ui.Node
 	d.Body().Append(ui.Header())
+
+	var sections []*ui.Node
 	for i := range 6 {
 		var args []ui.Arg
 		switch i {
@@ -198,14 +198,49 @@ func TestTheViewportSnapsAsChromes(t *testing.T) {
 		sections = append(sections, s)
 		d.Body().Append(s)
 	}
+
+	return d, sections
+}
+
+// TestThePageIsSnappedAtItsFirstLayoutAsChromes answers which section the page
+// is snapped to before any scroll. Chrome says it from a snapshot it takes as it
+// draws a frame, and the clock Eval runs a page on may pass without one: the
+// page is open in real time, and asked frame by frame.
+func TestThePageIsSnappedAtItsFirstLayoutAsChromes(t *testing.T) {
+	d, sections := viewportSnapPage()
+	size := geom.V2(400, 500)
+	srv, _ := uichrome.Serve(t, d, nil, 0)
+	page := uichrome.Open(t, srv.URL, size, 1)
+	var want []float32
+	page.Eval(`(async () => {
+  const marks = [...document.querySelectorAll("section > i")];
+  const widths = () => marks.map(m => m.getBoundingClientRect().width);
+  for (let i = 0; i < 300 && !widths().includes(2); i++) {
+    await new Promise(r => requestAnimationFrame(r));
+  }
+  return widths();
+})()`, &want)
+
+	d.Layout(size)
+	d.Layout(size)
+
+	var got []float32
+	for _, s := range sections {
+		got = append(got, s.Children()[0].Box().W)
+	}
+	assert.Equal(t, want, got)
+	assert.Empty(t, d.Warnings())
+}
+
+// TestTheViewportSnapsAsChromes snaps a page's own scroll, its sections
+// brought to its start under a sticky header as a fragment brings them.
+func TestTheViewportSnapsAsChromes(t *testing.T) {
+	d, sections := viewportSnapPage()
 	steps := []snapStep{{0, "to", geom.V2(0, 200), 0}, {0, "to", geom.V2(0, 1000), 0},
 		{0, "to", geom.V2(0, 1290), 0}, {0, "start", geom.Vec2{}, 4}, {0, "start", geom.Vec2{}, 1},
 		{0, "by", geom.V2(0, 30), 0}, {0, "near", geom.Vec2{}, 5}, {0, "by", geom.V2(0, -30), 0}}
 	script := `const html = document.documentElement, ss = [...document.querySelectorAll("section")];
-for (let i = 0; i < 20 && !ss.some(s => s.firstChild.getBoundingClientRect().width === 2); i++) {
-  await new Promise(r => setTimeout(r, 50));
-}
-const out = [[html.scrollTop, ss.map(s => s.firstChild.getBoundingClientRect().width)]];
+const out = [html.scrollTop];
 const wait = () => new Promise(r => setTimeout(r, 150));
 `
 	for _, st := range steps {
@@ -219,31 +254,19 @@ const wait = () => new Promise(r => setTimeout(r, 150));
 		case "start":
 			script += fmt.Sprintf("ss[%d].scrollIntoView();\n", st.item)
 		}
-		script += "await wait(); out.push([html.scrollTop]);\n"
+		script += "await wait(); out.push(html.scrollTop);\n"
 	}
 	script += "return out;"
 	size := geom.V2(400, 500)
-	// Headless Chrome answers scroll-state() from a snapshot it may take
-	// after the script on a loaded machine: asked again until it says
-	// some section is snapped.
-	var want [][]json.RawMessage
-	for range 10 {
-		raw, err := uichrome.Eval(d, size, script)
-		require.NoError(t, err)
-		require.NoError(t, json.Unmarshal(raw, &want))
-		if strings.Contains(string(want[0][1]), "2") {
-			break
-		}
-	}
+	raw, err := uichrome.Eval(d, size, script)
+	require.NoError(t, err)
+	var want []float32
+	require.NoError(t, json.Unmarshal(raw, &want))
 
 	win := platform.NewWindow(platform.Size(int(size.X), int(size.Y)))
 	win.Add(d)
 	w := ember.New().AddEntities(win)
 	w.RunFrames(2)
-	var marks []float32
-	for _, s := range sections {
-		marks = append(marks, s.Children()[0].Box().W)
-	}
 	got := []float32{d.Scroll(d.HTML()).Y}
 	for _, st := range steps {
 		switch st.op {
@@ -261,17 +284,12 @@ const wait = () => new Promise(r => setTimeout(r, 150));
 	}
 
 	require.Len(t, want, len(got))
-	var wantMarks []float32
-	require.NoError(t, json.Unmarshal(want[0][1], &wantMarks))
-	assert.Equal(t, wantMarks, marks, "the section snapped to at the first layout")
 	for i := range want {
-		var y float32
-		require.NoError(t, json.Unmarshal(want[i][0], &y))
 		what := "laid out"
 		if i > 0 {
 			what = fmt.Sprintf("step %d: %s %v section %d", i-1, steps[i-1].op, steps[i-1].at, steps[i-1].item)
 		}
-		assert.InDelta(t, y, got[i], 0.5, what)
+		assert.InDelta(t, want[i], got[i], 0.5, what)
 	}
 	assert.Empty(t, d.Warnings())
 }
