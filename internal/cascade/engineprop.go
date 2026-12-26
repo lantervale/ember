@@ -12,7 +12,11 @@ import (
 // It names nothing of the language: no token, no text.
 type engineProp struct {
 	inherit func(dst, src *computed.Computed)
-	anim    anim
+	// inheritIn, where set, is how an element given inherit takes the longhand
+	// from its parent in place of inherit: one part of a value the style keeps
+	// put together, which inherit copies whole.
+	inheritIn func(x *ctx)
+	anim      anim
 	// place resolves and stores a specified value, behind an interface.
 	place func(x *ctx, specified any)
 	// settle is what the late value of a declaration read through variables

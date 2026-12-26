@@ -212,6 +212,10 @@ func (x *ctx) inherit(l *longhand) {
 		x.reset(l)
 		return
 	}
+	if l.prop.inheritIn != nil {
+		l.prop.inheritIn(x)
+		return
+	}
 	l.prop.inherit(x.c, x.parent)
 }
 

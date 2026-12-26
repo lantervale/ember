@@ -311,6 +311,8 @@ func (l *Look) equal(o *Look) bool {
 		l.BackfaceHidden == o.BackfaceHidden &&
 		sameSlice(l.Transitions, o.Transitions) &&
 		sameSlice(l.Animations, o.Animations) &&
+		sameTransitionLists(l.TransitionLists, o.TransitionLists) &&
+		sameAnimationLists(l.AnimationLists, o.AnimationLists) &&
 		l.TextDecoration == o.TextDecoration &&
 		l.highlightsEqual(o)
 }

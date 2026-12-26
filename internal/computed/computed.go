@@ -2113,6 +2113,11 @@ type Look struct {
 	BackfaceHidden bool
 	Transitions    []Transition
 	Animations     []Animation
+	// TransitionLists and AnimationLists are the longhands' lists the element
+	// gives, which Transitions and Animations are put together from; nil where
+	// it gives none. A child given inherit on one longhand takes its list.
+	TransitionLists *TransitionLists
+	AnimationLists  *AnimationLists
 	// TextDecoration is the element's own text-decoration; Text.Decorations
 	// are those drawn on its text.
 	TextDecoration TextDecoration
