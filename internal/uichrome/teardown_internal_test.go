@@ -15,9 +15,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	browser "github.com/lantervale/ember/internal/chrome"
-	"github.com/lantervale/ember/ui/css"
 )
 
 // TestMain lets the test binary stand for Chrome when fakeChrome asks it

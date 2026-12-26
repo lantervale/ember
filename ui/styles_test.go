@@ -6,12 +6,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -89,7 +88,7 @@ func TestAProgramsRuleBeatsTheLookWhateverItsWeight(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			inGo := ui.Styles(style.Sheet("mine", c.rule))
-			asText := embercss.CSS(c.text)
+			asText := css.CSS(c.text)
 
 			for form, option := range map[string]ui.DocumentOption{"in Go": inGo, "as text": asText} {
 				node := c.made()
@@ -102,7 +101,7 @@ func TestAProgramsRuleBeatsTheLookWhateverItsWeight(t *testing.T) {
 
 				require.Empty(t, doc.Warnings())
 				for property, want := range c.want {
-					got, _ := embercss.ComputedValue(doc, node, property)
+					got, _ := css.ComputedValue(doc, node, property)
 					assert.Equal(t, want, got, "%s, %s", property, form)
 				}
 			}
@@ -114,7 +113,7 @@ func TestSheetsInGoAndInTextStandInTheOrderGiven(t *testing.T) {
 	t.Parallel()
 	item := selector.Class("item")
 	ten, twenty := widthOf(item, 10), widthOf(item, 20)
-	thirty := embercss.CSS(".item { width: 30px }")
+	thirty := css.CSS(".item { width: 30px }")
 	heavy := widthOf(selector.Tag("div").Class("item"), 40)
 
 	for name, c := range map[string]struct {
@@ -144,17 +143,17 @@ func TestASheetInGoIsAmongTheDocuments(t *testing.T) {
 	item := ui.Div(ui.Class("item"))
 	doc := ui.NewDocument(
 		ui.Defaults(html.Defaults()),
-		embercss.CSS(".item { height: 5px }"),
+		css.CSS(".item { height: 5px }"),
 		ui.Styles(widthOf(selector.Class("item"), 20)),
 	)
 	doc.Body().Append(item)
 	doc.Layout(geom.V2(400, 300))
 
 	sheets := doc.StyleSheets()
-	matched := embercss.MatchedRules(doc, item)
+	matched := css.MatchedRules(doc, item)
 
 	require.Len(t, sheets, 2)
-	assert.Equal(t, ".item { width: 20px; }", embercss.Text(sheets[1]))
+	assert.Equal(t, ".item { width: 20px; }", css.Text(sheets[1]))
 	assert.Equal(t, []string{".item { width: 20px; }"}, sheets[1].Rules())
 	require.GreaterOrEqual(t, len(matched), 2)
 	assert.Equal(t, css.Author, matched[0].Origin)
@@ -178,18 +177,18 @@ func TestASheetInGoIsChangedAsAnyOther(t *testing.T) {
 		"disabled":    {func(s *ui.Sheet) { s.SetDisabled(true) }, 400},
 		"removed":     {func(s *ui.Sheet) { s.Remove() }, 400},
 		"a rule less": {func(s *ui.Sheet) { _ = s.DeleteRule(1) }, 10},
-		"a rule more": {func(s *ui.Sheet) { _ = embercss.InsertRule(s, 2, ".item { width: 30px }") }, 30},
+		"a rule more": {func(s *ui.Sheet) { _ = css.InsertRule(s, 2, ".item { width: 30px }") }, 30},
 		"another text": {func(s *ui.Sheet) {
-			embercss.Replace(s, ".item { width: 40px }")
+			css.Replace(s, ".item { width: 40px }")
 			s.Rules()
 		}, 40},
-		"a medium that holds": {func(s *ui.Sheet) { embercss.SetMedia(s, "(min-width: 1px)") }, 20},
-		"one that does not":   {func(s *ui.Sheet) { embercss.SetMedia(s, "(max-width: 1px)") }, 400},
+		"a medium that holds": {func(s *ui.Sheet) { css.SetMedia(s, "(min-width: 1px)") }, 20},
+		"one that does not":   {func(s *ui.Sheet) { css.SetMedia(s, "(max-width: 1px)") }, 400},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			node := ui.Div(ui.Class("item"))
-			doc := ui.NewDocument(ui.Defaults(html.Defaults()), ui.Styles(two), embercss.CSS("body { margin: 0 }"))
+			doc := ui.NewDocument(ui.Defaults(html.Defaults()), ui.Styles(two), css.CSS("body { margin: 0 }"))
 			doc.Body().Append(node)
 			doc.Layout(geom.V2(400, 300))
 
@@ -228,10 +227,10 @@ func TestASheetInGoKeepsItsNameOnceChanged(t *testing.T) {
 	doc := ui.NewDocument(ui.Defaults(html.Defaults()), ui.Styles(widthOf(selector.Class("item"), 20)))
 	doc.Body().Append(item)
 
-	embercss.SetMedia(doc.StyleSheets()[0], "(min-width: 1px)")
+	css.SetMedia(doc.StyleSheets()[0], "(min-width: 1px)")
 	doc.Layout(geom.V2(400, 300))
 
-	matched := embercss.MatchedRules(doc, item)
+	matched := css.MatchedRules(doc, item)
 	require.NotEmpty(t, matched)
 	assert.Equal(t, "set", matched[0].Sheet.Name)
 }
@@ -241,7 +240,7 @@ func TestASheetInGoGivenATextIsThatText(t *testing.T) {
 	doc := ui.NewDocument(ui.Defaults(html.Defaults()), ui.Styles(widthOf(selector.Class("item"), 20)))
 	sheet := doc.StyleSheets()[0]
 
-	embercss.Replace(sheet, "/* wide */ .item{width:40px}")
+	css.Replace(sheet, "/* wide */ .item{width:40px}")
 
-	assert.Equal(t, "/* wide */ .item{width:40px}", embercss.Text(sheet))
+	assert.Equal(t, "/* wide */ .item{width:40px}", css.Text(sheet))
 }

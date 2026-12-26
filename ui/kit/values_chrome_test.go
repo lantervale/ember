@@ -7,10 +7,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/ui/style"
 )

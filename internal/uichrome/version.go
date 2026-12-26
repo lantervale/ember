@@ -14,10 +14,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	browser "github.com/lantervale/ember/internal/chrome"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/export"
 )
 
