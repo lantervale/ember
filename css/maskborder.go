@@ -72,6 +72,37 @@ func imageWidthsText(w computed.Sides[computed.ImageWidth]) string {
 	return shortSides(sides)
 }
 
+// imageWidthsDeclared is a border image's widths as declared, as few as say them; ""
+// when one has no text.
+func imageWidthsDeclared(widths [4]values.ImageWidth) string {
+	var sides [4]string
+	for i, width := range widths {
+		sides[i] = imageWidthDeclared(width)
+		if sides[i] == "" {
+			return ""
+		}
+	}
+
+	return shortSides(sides)
+}
+
+// imageWidthDeclared is one side of them: auto, a number of border widths, a
+// percentage or a length.
+func imageWidthDeclared(width values.ImageWidth) string {
+	switch {
+	case width.Auto:
+		return kwAuto
+	case width.Math != nil:
+		return numberDeclared(*width.Math)
+	case width.Times:
+		return decimal(width.Value)
+	case width.Pct:
+		return decimal(width.Value) + "%"
+	default:
+		return sizeDeclared(width.Length)
+	}
+}
+
 func imageWidthText(w computed.ImageWidth) string {
 	switch w.Kind {
 	case computed.WidthAuto:

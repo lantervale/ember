@@ -40,6 +40,10 @@ func RefusedText(d *rules.Declaration) string {
 		return transformsDeclared(value)
 	case values.Area:
 		return areaDeclared(value)
+	case [4]values.ImageWidth:
+		return imageWidthsDeclared(value)
+	case values.Stretch:
+		return stretchDeclared(value)
 	default:
 		return refusedSizeText(d.Name(), specified)
 	}

@@ -33,6 +33,14 @@ func TestASheetDropsAPlaceOnALineAndASchemeThatAreNone(t *testing.T) {
 		"background-image does not take linear-gradient(calc(0), transparent, transparent)": style.BackgroundImage(
 			style.LinearGradient(style.Along(style.Dim{}), style.Stop(style.Transparent), style.Stop(style.Transparent)),
 		),
+		"font-stretch does not take -10%":     style.FontStretch(style.FontStretchPercent(-10)),
+		"border-image-width does not take -1": style.BorderImageWidth(style.BorderImageWidthTimes(-1)),
+		"border-image-width does not take 1 calc(NaN * 1px) 1 1": style.BorderImageWidth([4]style.BorderImageWidthSide{
+			style.BorderImageWidthTimes(1),
+			style.BorderImageWidthOf(style.Px(math.NaN())),
+			style.BorderImageWidthTimes(1),
+			style.BorderImageWidthTimes(1),
+		}),
 		"color-scheme does not take only": style.ColorScheme(style.ColorSchemeOnly),
 	} {
 		t.Run(said, func(t *testing.T) {
