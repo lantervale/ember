@@ -50,7 +50,7 @@ While an input method composes (Japanese, Chinese, Korean, an accent made with a
 - `doc.SetValue` ends it, and the value is the program's.
 - A test plays a person composing with `win.Input().SetComposition(input.Composition{Text: "にほん", From: 3, To: 3})`, then an empty one and the finished text.
 
-No platform tells ember of a composition yet ([ember#914](https://github.com/lantervale/ember/issues/914)): on each, only the finished text arrives.
+macOS tells ember of a composition, and keeps from the program the keys the input method uses meanwhile; the list of candidates opens at the field's caret. Windows, Linux and the browser do not yet ([ember#914](https://github.com/lantervale/ember/issues/914)): there, only the finished text arrives.
 
 ## Several Documents in a window
 
