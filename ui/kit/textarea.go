@@ -1,10 +1,8 @@
 package kit
 
 import (
-	"fmt"
-
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // TextArea is a textarea of class "kit-text-area"
@@ -23,7 +21,9 @@ const (
 
 // Rows makes a TextArea n lines high.
 func Rows(n int) ui.Arg {
-	return css.Style(fmt.Sprintf("height: %dpx", max(n, 1)*areaLine+areaPad))
+	height := max(n, 1)*areaLine + areaPad
+
+	return ui.Styled(style.Height(style.Px(float64(height))))
 }
 
 // NoWrap keeps a TextArea's lines whole, scrolling sideways instead;

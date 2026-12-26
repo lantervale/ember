@@ -30,6 +30,8 @@ func RefusedText(d *rules.Declaration) string {
 		return templateDeclared(value)
 	case values.GridLine:
 		return gridLineDeclared(value)
+	case values.ImageSlice:
+		return imageSliceDeclared(value)
 	default:
 		return refusedSizeText(d.Name(), specified)
 	}
@@ -41,6 +43,8 @@ func refusedSizeText(property string, specified any) string {
 	switch value := specified.(type) {
 	case specifiedLength:
 		return sizeDeclared(value)
+	case values.Indent:
+		return sizeDeclared(value.Length)
 	case values.FontSize:
 		return sizeDeclared(value.Length)
 	case values.Vertical:

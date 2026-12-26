@@ -3,6 +3,7 @@ package style
 import (
 	"slices"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -57,6 +58,34 @@ func MaskImage[V ImagesValue](value V) Declaration {
 // BorderImageSource is the picture cut in nine for an element's border.
 func BorderImageSource[V ImageValue](value V) Declaration {
 	return declare[Image]("border-image-source", value)
+}
+
+// Slice is where a border's picture is cut in nine, as SliceAt makes it. Fill has its
+// middle drawn too, under what the element holds.
+type Slice = values.ImageSlice
+
+// SliceAt cuts a picture that far in from each of its edges, in its own pixels.
+func SliceAt(top, right, bottom, left float64) Slice {
+	return Slice{
+		Sides: computed.Sides[computed.ImageSlice]{
+			Top:    computed.ImageSlice{V: float32(top)},
+			Right:  computed.ImageSlice{V: float32(right)},
+			Bottom: computed.ImageSlice{V: float32(bottom)},
+			Left:   computed.ImageSlice{V: float32(left)},
+		},
+	}
+}
+
+// SliceValue is what BorderImageSlice is given: a Slice, a keyword of the cascade, or
+// a late value.
+type SliceValue interface {
+	Slice | Keyword | *Late[Slice]
+}
+
+// BorderImageSlice is where the picture of BorderImageSource is cut: its corners keep
+// their shape, and its edges and middle stretch.
+func BorderImageSlice[V SliceValue](value V) Declaration {
+	return declare[Slice]("border-image-slice", value)
 }
 
 // MaskBorderSource is the picture cut in nine that masks an element's

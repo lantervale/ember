@@ -3,7 +3,6 @@ package kit
 import (
 	"sync"
 
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -33,7 +32,7 @@ var base = sync.OnceValue(func() style.Stylesheet {
 		),
 		style.Rule(selector.Tag("html"),
 			style.Margin(style.Px(0)),
-			written("user-select: none"),
+			style.UserSelect(style.UserSelectNone),
 		),
 		codeBase(),
 		controlBase(),
@@ -62,7 +61,8 @@ func controlBase() style.Ruleset {
 		style.Margin(style.Px(0)),
 		style.Padding(style.Px(0)),
 		style.Border(style.Px(0), style.BorderNone, style.CurrentColor),
-		written("background: none"),
+		style.BackgroundColor(style.Transparent),
+		style.BackgroundImage(style.NoImage),
 		style.FontFamily(style.Inherit),
 		style.FontSize(style.Inherit),
 		style.FontWeight(style.Inherit),
@@ -70,28 +70,12 @@ func controlBase() style.Ruleset {
 		style.Color(style.Inherit),
 		style.LineHeight(style.Inherit),
 		style.LetterSpacing(style.Inherit),
-		written("word-spacing: inherit"),
+		style.WordSpacing(style.Inherit),
 		style.TextAlign(style.Inherit),
-		written("text-indent: 0px"),
+		style.TextIndent(style.Px(0)),
 	).Also(
 		selector.Tag("input"),
 		selector.Tag("select"),
 		selector.Tag("textarea"),
 	)
-}
-
-// written is the declarations of text, for the properties ui/style has no function for.
-// It panics on what CSS does not read, which is a mistake in kit's own rules.
-func written(text string) style.Group {
-	declarations, warnings := css.ParseInline(text)
-	if len(warnings) > 0 {
-		panic("kit: " + warnings[0].Error())
-	}
-
-	group := make(style.Group, 0, len(declarations))
-	for _, declaration := range declarations {
-		group = append(group, declaration)
-	}
-
-	return group
 }

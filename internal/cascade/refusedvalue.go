@@ -57,6 +57,8 @@ var sizeUses = map[string]sizeUse{
 	"font-size":      {},
 	"line-height":    {},
 	"letter-spacing": {auto: true, negative: true},
+	"word-spacing":   {auto: true, negative: true},
+	"text-indent":    {negative: true},
 
 	"vertical-align": {negative: true},
 
@@ -200,6 +202,8 @@ func refusesValue(property string, specified any) bool {
 		return slices.ContainsFunc(value.Tracks, refusedTracks)
 	case values.GridLine:
 		return refusedLine(value)
+	case values.ImageSlice:
+		return cutsOutside(value)
 	default:
 		return refusesSize(property, specified)
 	}
@@ -272,6 +276,13 @@ func refusedLine(line values.GridLine) bool {
 	return line.N.Num == 0 || line.Span && line.N.Num < 0
 }
 
+// cutsOutside reports whether a slice cuts a picture past one of its edges.
+func cutsOutside(slice values.ImageSlice) bool {
+	sides := slice.Sides
+
+	return sides.Top.V < 0 || sides.Right.V < 0 || sides.Bottom.V < 0 || sides.Left.V < 0
+}
+
 // refusesSize reports whether the property does not take one of the sizes specified
 // is made of.
 func refusesSize(property string, specified any) bool {
@@ -283,6 +294,8 @@ func refusesSize(property string, specified any) bool {
 	switch value := specified.(type) {
 	case values.Size:
 		return !use.takes(value)
+	case values.Indent:
+		return !use.takes(value.Length)
 	case values.LineHeight:
 		negative := value.Kind == values.LineHeightFactor && value.Factor < 0
 		refusedLength := value.Kind == values.LineHeightLength && !use.takes(value.Length)

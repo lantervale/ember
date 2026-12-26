@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
 )
 
 const (
@@ -45,6 +46,14 @@ func imageSliceText(img computed.Image) string {
 		return sides + " fill"
 	}
 	return sides
+}
+
+// imageSliceDeclared is a slice as declared, its sides then its fill.
+func imageSliceDeclared(s values.ImageSlice) string {
+	return imageSliceText(computed.Image{
+		Slice: s.Sides,
+		Fill:  s.Fill,
+	})
 }
 
 // sliceText is one side of a slice: its number, or its percentage.

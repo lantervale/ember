@@ -257,7 +257,7 @@ var languageProps = func() map[string]languageProp {
 			"strict":   computed.LineBreakStrict,
 			"anywhere": computed.LineBreakAnywhere,
 		}).prop(),
-		"scrollbar-width":  reads(one(readScrollbarWidth)).prop(),
+		"scrollbar-width":  reads(one(readScrollbarWidth)).inWords(kwAuto, kwThin, kwNone).prop(),
 		"scrollbar-gutter": reads(readScrollbarGutter).prop(),
 		"scrollbar-color":  reads(readScrollbarColour).prop(),
 		"text-overflow": plainly(func(v []Component) bool {
@@ -418,7 +418,7 @@ func sideLanguages(prefix string) map[string]languageProp {
 func borderImageLanguages() map[string]languageProp {
 	return map[string]languageProp{
 		computed.PropBorderImageSource: reads(readSourceImage).prop(),
-		computed.PropBorderImageSlice:  reads(readImageSlice).prop(),
+		computed.PropBorderImageSlice:  reads(readImageSlice).writtenAs(imageSliceDeclared).prop(),
 		computed.PropBorderImageWidth:  reads(readImageWidths).prop(),
 		computed.PropBorderImageRepeat: plainly(imageRepeatsOf).prop(),
 		computed.PropMaskBoxSource:     reads(readSourceAsWritten).prop(),

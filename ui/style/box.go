@@ -68,6 +68,30 @@ func Overflow[V OverflowValue](both V) Group {
 	}
 }
 
+// ScrollbarKind is what ScrollbarWidth takes: how wide a scroller's bars are.
+type ScrollbarKind = values.ScrollbarWidth
+
+// The widths of scrollbars.
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	ScrollbarAuto = ScrollbarKind{}
+	ScrollbarThin = ScrollbarKind{Thin: true}
+	// ScrollbarNone draws no bar and keeps no room for one: the content still scrolls.
+	ScrollbarNone = ScrollbarKind{None: true}
+)
+
+// ScrollbarValue is what ScrollbarWidth is given: a ScrollbarKind, a keyword of the
+// cascade, or a late value.
+type ScrollbarValue interface {
+	ScrollbarKind | Keyword | *Late[ScrollbarKind]
+}
+
+// ScrollbarWidth is how wide an element's scrollbars are, both of them.
+func ScrollbarWidth[V ScrollbarValue](value V) Declaration {
+	return declare[ScrollbarKind]("scrollbar-width", value)
+}
+
 // VisibilityKind is what Visibility takes: whether an element is drawn.
 type VisibilityKind = values.Visibility
 

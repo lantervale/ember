@@ -11,8 +11,9 @@ import (
 	"testing/fstest"
 	"unicode"
 
-	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // Icons is an icon font and the names of its
@@ -70,15 +71,20 @@ func codePoint(v any) (rune, bool) {
 	return 0, false
 }
 
-// Sheet gives a Document the icon font, as an @font-face of its own
-// family, and the class of the same name its icons carry.
+// Sheet gives a Document the icon font, under a family of its own,
+// and the class of the same name its icons carry.
 func (i *Icons) Sheet() ui.DocumentOption {
-	css := fmt.Sprintf("@font-face { font-family: %q; src: url(%q); }\n.kit-icon.%s { font-family: %q; }\n", i.family,
-		i.file, i.family, i.family)
-	return embercss.Stylesheet(fstest.MapFS{
-		"icons.css": {Data: []byte(css)},
-		i.file:      {Data: i.ttf},
-	}, "icons.css")
+	drawn := style.Rule(
+		selector.Class("kit-icon").Class(i.family),
+		style.FontFamily(i.family),
+	)
+	font := ui.FontFace(i.family, fstest.MapFS{i.file: {Data: i.ttf}}, i.file)
+	rules := ui.Styles(style.Sheet("icons", drawn))
+
+	return func(d *ui.Document) {
+		font(d)
+		rules(d)
+	}
 }
 
 // Family is the font family the icons draw in.

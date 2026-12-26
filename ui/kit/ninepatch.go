@@ -1,10 +1,8 @@
 package kit
 
 import (
-	"fmt"
-
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // NinePatch is a div of class "kit-nine-patch" drawing
@@ -13,10 +11,33 @@ import (
 // children inside them. It is CSS's border-image, the margins its border
 // widths. src is an image of the Document's stylesheets' files.
 //
-// Its style attribute holds the patch, so style it further with classes.
+// The patch is the element's own style, over the rules of a sheet: a class styles the
+// rest of it.
 func NinePatch(src string, left, top, right, bottom float32, args ...ui.Arg) *ui.Node {
-	style := fmt.Sprintf("border-style: solid; border-color: transparent; border-width: %gpx %gpx %gpx %gpx; "+
-		"border-image: url(%q) %g %g %g %g fill",
-		top, right, bottom, left, src, top, right, bottom, left)
-	return ui.Div(append([]ui.Arg{ui.Class("kit-nine-patch"), css.Style(style)}, args...)...)
+	slice := style.SliceAt(
+		float64(top),
+		float64(right),
+		float64(bottom),
+		float64(left),
+	)
+	slice.Fill = true
+
+	patch := ui.Div(
+		ui.Class("kit-nine-patch"),
+		ui.Styled(
+			style.BorderStyle(style.BorderSolid),
+			style.BorderColor(style.Transparent),
+			style.BorderTopWidth(points(top)),
+			style.BorderRightWidth(points(right)),
+			style.BorderBottomWidth(points(bottom)),
+			style.BorderLeftWidth(points(left)),
+			style.BorderImageSource(style.Picture(src)),
+			style.BorderImageSlice(slice),
+		),
+	)
+	for _, arg := range args {
+		arg.Apply(patch)
+	}
+
+	return patch
 }

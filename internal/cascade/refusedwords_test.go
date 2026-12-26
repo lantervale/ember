@@ -19,6 +19,9 @@ func TestASheetDropsAPlaceOnALineAndASchemeThatAreNone(t *testing.T) {
 		"vertical-align does not take none":        style.VerticalAlign(style.RaisedBy(style.NoLimit)),
 		"vertical-align does not take auto":        style.VerticalAlign(style.RaisedBy(style.Auto)),
 		"vertical-align does not take min-content": style.VerticalAlign(style.RaisedBy(style.MinContent)),
+		"text-indent does not take auto":           style.TextIndent(style.Auto),
+		"word-spacing does not take max-content":   style.WordSpacing(style.MaxContent),
+		"border-image-slice does not take 8 -1":    style.BorderImageSlice(style.SliceAt(8, -1, 8, -1)),
 		"color-scheme does not take only":          style.ColorScheme(style.ColorSchemeOnly),
 	} {
 		t.Run(said, func(t *testing.T) {

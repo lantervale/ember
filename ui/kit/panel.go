@@ -1,6 +1,11 @@
 package kit
 
-import "github.com/lantervale/ember/ui"
+import (
+	"fmt"
+
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/ui"
+)
 
 // Panel is a section of class "kit-panel" on the panel colour, with a
 // border and rounded corners. Title gives it a title bar. Classes "kit-checked" (the old ember/ui's
@@ -37,5 +42,5 @@ func Card(args ...ui.Arg) *ui.Node {
 // edge and fading to nothing size px out. ui fades as (1 - d/size)², which a CSS shadow
 // spread by size/4.5 and blurred by size/1.5 follows within a few percent.
 func Glow(c string, size float32) ui.Arg {
-	return declaration{"box-shadow", "0 0 " + pxs(size/1.5) + " " + pxs(size/4.5) + " " + c}
+	return css.Style(fmt.Sprintf("box-shadow: 0 0 %gpx %gpx %s", size/1.5, size/4.5, c))
 }

@@ -199,6 +199,45 @@ func LetterSpacing[V SizeValue](value V) Declaration {
 	return declare[Size]("letter-spacing", value)
 }
 
+// WordSpacing is the room added to each space between words, taken away below 0,
+// Auto for none: a length, or a percentage of a space's width. What an element
+// holds inherits it.
+func WordSpacing[V SizeValue](value V) Declaration {
+	return declare[Size]("word-spacing", value)
+}
+
+// TextIndent is how far the first line of a text starts in from its edge, out below
+// 0: a length, or a percentage of the box's width. What an element holds inherits it.
+func TextIndent[V SizeValue](value V) Declaration {
+	return declareFrom("text-indent", value, indentBy)
+}
+
+func indentBy(length Size) values.Indent {
+	return values.Indent{Length: length}
+}
+
+// UserSelectKind is what UserSelect takes: whether a text can be selected.
+type UserSelectKind = computed.UserSelect
+
+// The ways a text is selected.
+const (
+	UserSelectText = computed.SelectText
+	UserSelectNone = computed.SelectNone
+	// UserSelectAll takes the text whole, or not at all.
+	UserSelectAll = computed.SelectAll
+)
+
+// UserSelectValue is what UserSelect is given: a UserSelectKind, a keyword of the
+// cascade, or a late value.
+type UserSelectValue interface {
+	UserSelectKind | Keyword | *Late[UserSelectKind]
+}
+
+// UserSelect is whether a drag selects an element's text, and what it holds with it.
+func UserSelect[V UserSelectValue](value V) Declaration {
+	return declare[UserSelectKind]("user-select", value)
+}
+
 // TextTransformKind is what TextTransform takes: how the letters of a text are
 // drawn, the text itself unchanged.
 type TextTransformKind = computed.TextTransform

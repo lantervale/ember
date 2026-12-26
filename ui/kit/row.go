@@ -1,10 +1,8 @@
 package kit
 
 import (
-	"strconv"
-
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // Row lines its children up left to right, the old ember/ui's Row: a flex div of class "kit-row",
@@ -23,26 +21,15 @@ func Column(args ...ui.Arg) *ui.Node {
 }
 
 // Gap keeps px points between a row's, column's or grid's children, the old ember/ui's Gap.
-// Gap, Padding and css.Style each add to the style attribute: of two that set one
-// property, the later argument wins.
-func Gap(px float32) ui.Arg { return declare("gap", px) }
+// Gap and Padding are the element's own style, as a css.Style is: of two that set one
+// property, the later argument wins. A second css.Style counts as writing the first again.
+func Gap(px float32) ui.Arg {
+	return ui.Styled(style.Gap(points(px)))
+}
 
 // Padding keeps px points between a container's edge and its children, the old ember/ui's Padding.
-func Padding(px float32) ui.Arg { return declare("padding", px) }
-
-// declaration adds one property to an element's style attribute, beside what it has.
-type declaration struct{ property, value string }
-
-func declare(property string, px float32) declaration {
-	return declaration{property, pxs(px)}
+func Padding(px float32) ui.Arg {
+	return ui.Styled(style.Padding(points(px)))
 }
 
-func pxs(v float32) string { return strconv.FormatFloat(float64(v), 'f', -1, 32) + "px" }
-
-func (d declaration) Apply(n *ui.Node) {
-	s := n.Style()
-	if s != "" {
-		s += "; "
-	}
-	css.SetStyle(n, s+d.property+": "+d.value)
-}
+func points(v float32) style.Size { return style.Px(float64(v)) }

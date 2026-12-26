@@ -16,17 +16,20 @@ import (
 )
 
 // noBackground is background: none as its longhands, which is how internal/agent says it.
+// The kit says the two that show: nothing under its base sets the seven others.
 const noBackground = "background-image: none; background-color: initial; " +
 	"background-repeat: initial; background-position-x: initial; " +
 	"background-position-y: initial; background-size: initial; " +
 	"background-attachment: initial; background-origin: initial; background-clip: initial"
+
+const kitsNoBackground = "background-color: transparent; background-image: none"
 
 // The kit writes its base with public names only, so its rules stand twice.
 func TestTheKitsBaseIsTheLooksWordForWord(t *testing.T) {
 	t.Parallel()
 	kits := ruleTexts(t, rules.SetOf(kit.Base()).Runs)
 	for i, rule := range kits {
-		kits[i] = strings.Replace(rule, "background: none", noBackground, 1)
+		kits[i] = strings.Replace(rule, kitsNoBackground, noBackground, 1)
 	}
 
 	assert.Equal(t, ruleTexts(t, rules.SetOf(agent.Base()).Runs), kits)

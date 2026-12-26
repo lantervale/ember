@@ -1,12 +1,9 @@
 package kit
 
 import (
-	"strconv"
-	"strings"
-
 	"github.com/lantervale/ember/automation"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // Form is a div of class "kit-form", a grid of a column of
@@ -62,33 +59,19 @@ func FieldLabel(field *ui.Node) *ui.Node {
 
 // SetLabelWidth makes form's label column at least w points wide, so
 // forms side by side or one above another line their fields up.
-func SetLabelWidth(form *ui.Node, w float32) { setVar(form, "--label-width", px(w)) }
+func SetLabelWidth(form *ui.Node, w float32) {
+	ui.SetStyled(form, style.Set(labelWidth, points(w)))
+}
 
 // SetFieldWidth gives form's fields without a width of their own w
 // points, 0 to stretch them across their column again.
 func SetFieldWidth(form *ui.Node, w float32) {
 	if w <= 0 {
 		form.RemoveClass("kit-fixed-fields")
-		setVar(form, "--field-width", "")
+		ui.SetStyled(form, style.Set(fieldWidth, style.Auto))
 		return
 	}
+
 	form.AddClass("kit-fixed-fields")
-	setVar(form, "--field-width", px(w))
-}
-
-func px(w float32) string { return strconv.FormatFloat(float64(w), 'f', -1, 32) + "px" }
-
-// setVar sets the custom property name in n's style attribute to value,
-// or removes it when value is empty, keeping its other declarations.
-func setVar(n *ui.Node, name, value string) {
-	var kept []string
-	for _, d := range strings.Split(n.Style(), ";") {
-		if d = strings.TrimSpace(d); d != "" && !strings.HasPrefix(d, name+":") {
-			kept = append(kept, d)
-		}
-	}
-	if value != "" {
-		kept = append(kept, name+": "+value)
-	}
-	css.SetStyle(n, strings.Join(kept, "; "))
+	ui.SetStyled(form, style.Set(fieldWidth, points(w)))
 }
