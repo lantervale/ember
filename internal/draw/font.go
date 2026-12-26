@@ -423,9 +423,12 @@ type Font struct {
 	buf          sfnt.Buffer
 	cell         int
 	penX, penY   int
-	ascent       float32
-	lineHeight   float32
-	size         float32
+	// tallest is the height of the atlas's row being filled: its tallest
+	// glyph's.
+	tallest    int
+	ascent     float32
+	lineHeight float32
+	size       float32
 	// smoothing is how glyphs are rasterized.
 	smoothing smoothing
 	// stroke is how wide the glyphs' outlines are stroked, in pixels of
@@ -738,20 +741,22 @@ func threshold(a *image.Alpha, r image.Rectangle) {
 	}
 }
 
-// place finds room for a w×h glyph in the atlas, row by row, doubling the
+// place finds room for a w×h glyph in the atlas, row by row, each as tall as
+// its tallest glyph and a character's cell at least, doubling the
 // atlas's height when it is full; there is none once the atlas would
 // pass MaxAtlasSide.
 func (f *Font) place(w, h int) (image.Rectangle, bool) {
 	row := max(f.cell, h) + 2
-	penX, penY := f.penX, f.penY
+	penX, penY, tallest := f.penX, f.penY, max(f.tallest, row)
 	if penX+w+2 > f.Atlas.Rect.Dx() {
-		penX, penY = 0, penY+row
+		penX, penY, tallest = 0, penY+f.tallest, row
 	}
-	if w+2 > f.Atlas.Rect.Dx() || penY+row > MaxAtlasSide {
+	if w+2 > f.Atlas.Rect.Dx() || penY+tallest > MaxAtlasSide {
 		return image.Rectangle{}, false
 	}
-	f.penX, f.penY = penX, penY
-	for f.penY+row > f.Atlas.Rect.Dy() {
+
+	f.penX, f.penY, f.tallest = penX, penY, tallest
+	for f.penY+f.tallest > f.Atlas.Rect.Dy() {
 		grown := image.NewAlpha(image.Rect(0, 0, f.Atlas.Rect.Dx(), min(f.Atlas.Rect.Dy()*2, MaxAtlasSide)))
 		draw.Draw(grown, f.Atlas.Rect, f.Atlas, image.Point{}, draw.Src)
 		f.Atlas = grown
