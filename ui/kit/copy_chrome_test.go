@@ -11,7 +11,6 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -21,11 +20,11 @@ import (
 // A copy of a sorted table header and of a glowing panel says the arrow's place and
 // the shadow in words Chrome takes and writes the same.
 func TestChromeKeepsTheStyleOfACopiedKit(t *testing.T) {
-	title := html.Th(ui.Attr("aria-sort", "ascending"), ui.Text("Name"))
-	cell := html.Tr(html.Td(ui.Text("Ember")))
+	title := kit.TableColumn("Name", ui.Attr("aria-sort", "ascending"))
+	row := kit.TableRow("Ember")
 	d := usual.Document(kit.Theme(), css.CSS("* { user-select: text; }"))
 	d.Body().Append(
-		kit.Table([]*ui.Node{title}, []*ui.Node{cell}),
+		kit.Table([]*ui.Node{title}, []*ui.Node{row}),
 		kit.Panel(ui.Class("kit-glow"), ui.Text("Glow")),
 	)
 	d.Layout(geom.V2(400, 400))
@@ -39,7 +38,7 @@ func TestChromeKeepsTheStyleOfACopiedKit(t *testing.T) {
 	session.Eval(`(html => {
 		const page = new DOMParser().parseFromString(html, "text/html");
 		return {
-			arrow: page.querySelector("th").style.backgroundPosition,
+			arrow: page.querySelector("[aria-sort]").style.backgroundPosition,
 			glow: page.querySelector(".kit-glow").style.boxShadow,
 		};
 	})(`+string(copied)+`)`, &pasted)
