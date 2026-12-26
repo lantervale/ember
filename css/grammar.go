@@ -733,7 +733,7 @@ var checks = map[string]check{
 	"animation-direction":        commaList(single(words(animationDirections...))),
 	"animation-fill-mode":        commaList(single(words(animationFills...))),
 	"animation-play-state":       commaList(single(words(kwRunning, kwPaused))),
-	"animation-composition":      commaList(single(words("replace", "add", "accumulate"))),
+	"animation-composition":      commaList(single(words(compositeWords...))),
 
 	"text-decoration-line":        checkDecorationLine,
 	"text-decoration-style":       single(decorationStyle),
