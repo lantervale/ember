@@ -31,6 +31,55 @@ func inlinifiedFixed(out map[string]cascadedValue, c *computed.Computed) {
 	}
 }
 
+// blockifiedWord is the display a blockified box computes to and Chrome's word
+// for it.
+type blockifiedWord struct {
+	display computed.Display
+	word    string
+}
+
+// blockifiedWords are the displays the engine blockifies (CSS Display 3: the root,
+// a box out of the flow, a float, a flex or grid item, a legend), by their word.
+//
+//nolint:gochecknoglobals // lookup table
+var blockifiedWords = blockifiedTable()
+
+func blockifiedTable() map[string]blockifiedWord {
+	words := map[string]blockifiedWord{
+		kwInline:          {computed.Block, kwBlock},
+		"inline-block":    {computed.Block, kwBlock},
+		kwInlineFlex:      {computed.FlexDisplay, kwFlex},
+		"inline-grid":     {computed.GridDisplay, computed.ShortGrid},
+		kwInlineTable:     {computed.Block, kwTable},
+		kwWebkitInlineBox: {computed.FlexDisplay, kwWebkitBox},
+		kwRuby:            {computed.Block, "block ruby"},
+	}
+	for part := range tableParts {
+		words[part] = blockifiedWord{computed.Block, kwBlock}
+	}
+
+	return words
+}
+
+// blockifiedFixed writes the display of a box the engine blockified, c its style,
+// as it computes there: inline and inline-block as block, inline-flex as flex,
+// inline-grid as grid, inline-table as table, a table part as block. A table part
+// still one is left as declared.
+func blockifiedFixed(out map[string]cascadedValue, c *computed.Computed) {
+	v, asked := out[computed.PropDisplay]
+	if !asked {
+		return
+	}
+	to, ok := blockifiedWords[v.text]
+	if !ok || c.Display != to.display {
+		return
+	}
+	if _, part := tableParts[v.text]; part && c.TablePart != computed.NoTablePart {
+		return
+	}
+	out[computed.PropDisplay] = cascadedValue{text: to.word, declared: v.declared}
+}
+
 // topLayerFixed writes the display and position of an element of the top
 // layer, or of a ::backdrop, as they compute there: display: contents as
 // block, a static, relative or sticky position as absolute.

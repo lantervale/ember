@@ -345,12 +345,21 @@ func (r *restyler) may(n *dom.Node, name string) bool {
 func (x *ctx) pseudo(m *matcher, n *dom.Node, sheets []*rules.Sheet, name string,
 	into *computed.Computed) (*computed.Computed,
 	bool) {
+	return x.pseudoFrom(m, n, sheets, name, into, x.c)
+}
+
+// pseudoFrom is pseudo with the style started from base: the element's own
+// style (pseudo), whose values a marker, a placeholder or a selection take, or
+// a blank one, as the box of a ::before or ::after starts in the pipeline.
+func (x *ctx) pseudoFrom(m *matcher, n *dom.Node, sheets []*rules.Sheet, name string,
+	into, base *computed.Computed) (*computed.Computed,
+	bool) {
 	casc := m.cascadeFor(m.matchedFor(n, sheets, nil, name), name, x.c)
 	if !slices.ContainsFunc(casc.longhands, func(d *rules.Declaration) bool { return d != nil }) && len(casc.custom) == 0 {
 		return nil, false
 	}
 	into = computed.Ensure(into)
-	into.Assign(x.c)
+	into.Assign(base)
 	ps := into
 	ps.Opacity, ps.Content, ps.Background = 1, computed.Content{}, color.Color{}
 	ps.TextDecoration, ps.CurrentColor = computed.TextDecoration{}, ps.CurrentColor|computed.DecorationCurrent

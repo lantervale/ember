@@ -136,3 +136,11 @@ const (
 
 // anonymous begins the name a layer without one goes by.
 const anonymous = rules.AnonymousLayer
+
+// Display words the inspector writes back blockified (blockifiedWords).
+const (
+	kwInlineFlex      = "inline-flex"
+	kwInlineTable     = "inline-table"
+	kwWebkitBox       = "-webkit-box"
+	kwWebkitInlineBox = "-webkit-inline-box"
+)
