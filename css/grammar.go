@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/properties"
 )
 
 // items drops whitespace between components; commas and '/' stay. A
@@ -721,7 +720,7 @@ var checks = map[string]check{
 		"menulist", "meter", "progress-bar", "slider-vertical", "searchfield", "textarea", "base-select")),
 	"resize": single(words("none", "both", "horizontal", "vertical", "block", "inline", "auto")),
 
-	"transition-property":        commaList(single(either(words("none", "all"), transitionTarget))),
+	"transition-property":        checkTransitionProperty,
 	"transition-duration":        commaList(single(timeTerm(true))),
 	"transition-delay":           commaList(single(timeTerm(false))),
 	"transition-timing-function": commaList(single(timingFunction)),
@@ -768,18 +767,24 @@ func timeTerm(nonNeg bool) term {
 	}
 }
 
-// transitionTarget is a property transition-property names: any ui
-// knows, as Chrome keeps any; one that doesn't interpolate runs none.
+// checkTransitionProperty takes none alone, or a list of names.
+func checkTransitionProperty(v []Component) error {
+	if len(v) == 1 && isWord(v[0], kwNone) {
+		return nil
+	}
+
+	return commaList(single(transitionTarget))(v)
+}
+
+// transitionTarget is a name in transition-property: all, or any other, as in Chrome.
+// One no property has moves nothing.
 func transitionTarget(c Component) error {
-	if c.Kind == Ident && strings.HasPrefix(c.Text, "--") {
+	isWhole := isWord(c, kwNone, "initial", "inherit", kwUnset, kwRevert, kwRevertLayer, "default")
+	if c.Kind == Ident && !isWhole {
 		return nil
 	}
-	name := strings.ToLower(c.Text)
-	name = properties.Physical(name, properties.Flow{})
-	if _, long := properties.Known[name]; c.Kind == Ident && (long || properties.Shorthands[name] != nil) {
-		return nil
-	}
-	return fmt.Errorf("transition-property: unknown property %q", c.String())
+
+	return fmt.Errorf("expected none, all or a property's name, found %q", c.String())
 }
 
 // keyframesName is an @keyframes name: an identifier other than none,

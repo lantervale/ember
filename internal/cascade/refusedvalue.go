@@ -185,8 +185,13 @@ func refusal(d *rules.Declaration) string {
 	return d.Name() + " does not take " + value
 }
 
-// refuses reports whether d's property does not take its value.
+// refuses reports whether d's property does not take its value. A transition read from a
+// text may name what no property is called, as in Chrome.
 func refuses(d *rules.Declaration) bool {
+	if d.Name() == computed.PropTransitionProperty && d.Source() != nil {
+		return false
+	}
+
 	specified, _ := d.Specified()
 
 	return refusesValue(d.Name(), specified)

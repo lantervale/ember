@@ -4,7 +4,6 @@ import (
 	"iter"
 	"math"
 	"slices"
-	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
@@ -69,20 +68,7 @@ func refusedTargets(names []string) bool {
 		return false
 	}
 
-	return slices.ContainsFunc(names, func(name string) bool { return !movable(name) })
-}
-
-// movable reports whether a transition may name a property so: all, a variable, a
-// longhand or a shorthand, a logical one too.
-func movable(name string) bool {
-	if name == computed.WordAll || strings.HasPrefix(name, "--") {
-		return true
-	}
-
-	physical := properties.Physical(name, properties.Flow{})
-	_, longhand := properties.Known[physical]
-
-	return longhand || properties.Shorthands[physical] != nil
+	return slices.ContainsFunc(names, func(name string) bool { return !properties.Moves(name) })
 }
 
 // refusedTransition reports whether the property does not take specified: durations with
