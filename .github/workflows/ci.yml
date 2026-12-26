@@ -288,7 +288,9 @@ jobs:
       - name: The 2D goldens, saves, input and every example in Chrome
         env:
           EMBER_CHROME: ${{ steps.chrome.outputs.chrome-path }}
-          EMBER_CHROME_FLAGS: --enable-unsafe-swiftshader --use-webgpu-adapter=swiftshader --use-angle=swiftshader
+          # Chrome's own log on its standard error, kept by the launcher and
+          # printed when a page fails: the GPU process's fate under swiftshader (#1324).
+          EMBER_CHROME_FLAGS: --enable-unsafe-swiftshader --use-webgpu-adapter=swiftshader --use-angle=swiftshader --enable-logging=stderr
           EMBER_GOLDEN_SHARE: "0.05"
         run: |
           export EMBER_GOLDEN_REPORT="$RUNNER_TEMP/golden-web.md" EMBER_GOLDEN_WEB_OUT="$RUNNER_TEMP/golden-web"

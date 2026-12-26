@@ -93,7 +93,9 @@ func (r *runner) run() error {
 		return err
 	}
 	view := fitTo(&fitter{canvas: canvas, win: win, surface: surface, dev: dev, scale: scale, own: win.Size()})
-	shared := wgpu.Share(r.world, dev, ad.Info())
+	info := ad.Info()
+	js.Global().Set("emberAdapter", info.Description+" ("+info.Vendor+", "+info.Architecture+")")
+	shared := wgpu.Share(r.world, dev, info)
 
 	capturing := os.Getenv("EMBER_CAPTURE") != ""
 	captureFrame := envInt("EMBER_CAPTURE_FRAME", 120)
