@@ -18,6 +18,48 @@ doc.Body().Append(kit.Button("Save", kit.Primary()))
 - Each page shows the component in every state, its options, its events, the classes a sheet restyles, and how automation records it.
 - Each page also says how close it is to Chrome drawing the same page; [Matches Chrome](../08-chrome.md) has them all.
 
+## Colours and text size
+
+The kit draws from 13 variables. Give one another value with `style.Set`, on a class, on one element (`ui.Styled`) or on the whole page, and every component below follows:
+
+```go
+frost := style.Rule(
+	selector.Class("frost"),
+	style.Set(kit.PanelColor, style.RGBA(26, 43, 69, 0.96)),
+	style.Set(kit.AccentColor, style.Hex("#8cc7f2")),
+)
+
+doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	kit.Theme(),
+	ui.Styles(style.Sheet("frost", frost)),
+)
+doc.Body().Append(kit.Panel(ui.Class("frost"), kit.Button("Save")))
+```
+
+| Go | In a sheet | What it draws |
+|---|---|---|
+| `kit.PanelColor` | `--panel-color` | a panel's background |
+| `kit.BorderColor` | `--border-color` | borders |
+| `kit.LightTextColor` | `--light-text` | text |
+| `kit.MutedColor` | `--muted-color` | quieter text, and a disabled control's |
+| `kit.AccentColor` | `--accent-color` | what is chosen, in focus or under the pointer |
+| `kit.HoverColor` | `--hover-color` | a control's background under the pointer |
+| `kit.ActiveColor` | `--active-color` | a control's background held down |
+| `kit.WindowColor` | `--window-color` | a window's background |
+| `kit.WindowBarColor` | `--window-bar` | a window's title bar |
+| `kit.WindowEdgeColor` | `--window-edge` | a window's edge, and the thin lines of tables, dialogs and thumbnails |
+| `kit.ButtonColor` | `--button-color` | a button's background |
+| `kit.DisabledColor` | `--disabled-color` | a disabled control's background |
+| `kit.FontSize` | `--font-size` | the size of the text |
+
+- **Set the text's size on the page's root,** `selector.Any().Root()`: on a class, `kit.FontSize` reaches only choices, menus and tooltips. `kit.LightTextColor` on a class reaches the components that draw their own text, such as buttons; a plain label keeps the root's.
+- **`style.AccentColor` is not `kit.AccentColor`:** the first sets the `accent-color` property, the second is a variable that holds a colour. `style.AccentColor(style.Var(kit.AccentColor))` gives the property the kit's colour. `BorderColor` and `FontSize` are in both packages too, and one taken for the other does not compile.
+
 ## Text and pictures
 
 | Component | Example |

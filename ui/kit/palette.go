@@ -2,24 +2,54 @@ package kit
 
 import "github.com/lantervale/ember/ui/style"
 
-// The palette is variables, so a program's own sheet can give a page, or a part of
-// one, other colours: --accent-color, and so on.
+// The palette is what the kit's look is drawn from: variables, which style.Set gives
+// another value on a page, a class or one element, for it and all below. A sheet
+// sets them too, as --accent-color and so on.
+//
+// style has functions of three of these names, such as style.AccentColor. Those set a
+// property; these hold a value, which style.Var reads.
 //
 //nolint:gochecknoglobals // made once, never changed: a variable is known by its declaration
 var (
-	panelColor    = style.Custom("panel-color", style.RGBA(29, 25, 25, 0.86))
-	borderColor   = style.Custom("border-color", style.Hex("#ad9773"))
-	lightText     = style.Custom("light-text", style.Hex("#f7efdd"))
-	mutedColor    = style.Custom("muted-color", style.Hex("#b8b1a6"))
-	accentColor   = style.Custom("accent-color", style.Hex("#ffce76"))
-	hoverColor    = style.Custom("hover-color", style.RGBA(111, 89, 63, 0.95))
-	activeColor   = style.Custom("active-color", style.Hex("#957345"))
-	windowColor   = style.Custom("window-color", style.Hex("#26221f"))
-	barColor      = style.Custom("window-bar", style.Hex("#2e2a26"))
-	windowEdge    = style.Custom("window-edge", style.RGBA(255, 255, 255, 0.08))
-	buttonColor   = style.Custom("button-color", style.RGBA(63, 53, 44, 0.95))
-	disabledColor = style.Custom("disabled-color", style.RGBA(48, 48, 48, 0.8))
-	fontSize      = style.Custom("font-size", style.Px(15))
+	// PanelColor is a panel's background, --panel-color.
+	PanelColor = style.Custom("panel-color", style.RGBA(29, 25, 25, 0.86))
+
+	// BorderColor is the borders', --border-color.
+	BorderColor = style.Custom("border-color", style.Hex("#ad9773"))
+
+	// LightTextColor is the text's, --light-text.
+	LightTextColor = style.Custom("light-text", style.Hex("#f7efdd"))
+
+	// MutedColor is quieter text's, and a disabled control's, --muted-color.
+	MutedColor = style.Custom("muted-color", style.Hex("#b8b1a6"))
+
+	// AccentColor is what is chosen, in focus or under the pointer, --accent-color.
+	AccentColor = style.Custom("accent-color", style.Hex("#ffce76"))
+
+	// HoverColor is a control's background under the pointer, --hover-color.
+	HoverColor = style.Custom("hover-color", style.RGBA(111, 89, 63, 0.95))
+
+	// ActiveColor is a control's background held down, --active-color.
+	ActiveColor = style.Custom("active-color", style.Hex("#957345"))
+
+	// WindowColor is a window's background, --window-color.
+	WindowColor = style.Custom("window-color", style.Hex("#26221f"))
+
+	// WindowBarColor is a window's title bar, --window-bar.
+	WindowBarColor = style.Custom("window-bar", style.Hex("#2e2a26"))
+
+	// WindowEdgeColor is a window's edge, and the thin lines of tables, dialogs and
+	// thumbnails, --window-edge.
+	WindowEdgeColor = style.Custom("window-edge", style.RGBA(255, 255, 255, 0.08))
+
+	// ButtonColor is a button's background, --button-color.
+	ButtonColor = style.Custom("button-color", style.RGBA(63, 53, 44, 0.95))
+
+	// DisabledColor is a disabled control's background, --disabled-color.
+	DisabledColor = style.Custom("disabled-color", style.RGBA(48, 48, 48, 0.8))
+
+	// FontSize is the size of the kit's text, --font-size.
+	FontSize = style.Custom("font-size", style.Px(15))
 )
 
 // A form's widths, set on it by SetLabelWidth and SetFieldWidth.

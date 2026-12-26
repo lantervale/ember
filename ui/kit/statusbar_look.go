@@ -20,7 +20,7 @@ func statusBarLook() []rule {
 		typed(bar.Child(selector.Class("kit-status")),
 			style.Flex(1, 1, style.Percent(0)),
 			style.FontSize(style.Px(12)),
-			style.Color(style.Var(mutedColor)),
+			style.Color(style.Var(MutedColor)),
 		),
 		typed(selector.Class("kit-status-dot"),
 			style.Flex(0, 0, style.Auto),
@@ -28,7 +28,7 @@ func statusBarLook() []rule {
 			style.Height(style.Px(8)),
 			style.Margin(style.Px(2)),
 			style.BorderRadius(style.Percent(50)),
-			style.BackgroundColor(style.Var(accentColor)),
+			style.BackgroundColor(style.Var(AccentColor)),
 		),
 	}
 }
