@@ -124,17 +124,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         shard: [0, 1, 2, 3, 4]
         include:
           - os: ubuntu-latest
             gpu: lavapipe
             run: xvfb-run -a
             chromes: "2"
-          - os: macos-latest
-            gpu: metal
-            run: ""
-            chromes: "1"
           - os: windows-latest
             gpu: warp
             run: ""
@@ -145,7 +141,7 @@ jobs:
         shell: bash
     env:
       EMBER_CHROME_SLOTS: ${{ matrix.chromes }}
-    steps:
+    steps: &chrome-steps
       - uses: actions/checkout@v4
 
       - uses: actions/setup-go@v5
@@ -210,6 +206,35 @@ jobs:
           name: chrome-reports-${{ matrix.os }}-${{ matrix.shard }}
           path: ${{ env.EMBER_CHROME_REPORTS }}
           if-no-files-found: ignore
+
+  # The macOS shards, three at once: GitHub gives the organisation five
+  # macOS runners at a time and gives up a job it has queued for twenty
+  # minutes ("The job was not acquired by Runner of type hosted even after
+  # multiple attempts"); with the macOS tests and lint beside them, three
+  # keep the ask at five, and a held shard waits here, not in GitHub's
+  # queue (ember#1318).
+  chrome-macos:
+    name: chrome ${{ matrix.os }} ${{ matrix.shard }}/5
+    if: github.event_name != 'pull_request'
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        os: [macos-latest]
+        shard: [0, 1, 2, 3, 4]
+        include:
+          - os: macos-latest
+            gpu: metal
+            run: ""
+            chromes: "1"
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      EMBER_CHROME_SLOTS: ${{ matrix.chromes }}
+    steps: *chrome-steps
 
   web:
     name: web (Chrome, WebGPU)
