@@ -102,7 +102,7 @@ task docs                           # the guide: plain Markdown in docs/ (served
 
 ```
 
-**What CI runs on a pull request**: on Linux, `task test`, the GPU goldens and the reftest gate (`task reftest`, on lavapipe); lint on Linux and Windows; the scan for secrets. The gate holds the pages of its list alone, from `css/CSS2`, `css-grid`, `css-flexbox` and `css-values`. The rest waits for the nightly on `main`: every Chrome test, the other systems, the browser's build.
+**What CI runs on a pull request**: on Linux, `task test`, the GPU goldens and the reftest gate (`task reftest`, on lavapipe); the Chrome tests of the packages it changes, on two Linux shards (`internal/shard/changed` says which: a package of `ui`, `css`, `kit` or `svg` with Chrome tests that holds a changed file, and `ui` for a page of `ui/internal/pages`); lint on Linux and Windows; the scan for secrets. The gate holds the pages of its list alone, from `css/CSS2`, `css-grid`, `css-flexbox` and `css-values`. The rest waits for the nightly on `main`: the Chrome tests of the packages a pull request does not change (a change of the cascade that breaks a layout test is seen there), the other systems, the browser's build.
 
 In this module, `go mod tidy` drops the Hextra requirement Hugo needs; restore it with `hugo mod get github.com/imfing/hextra@v0.13.0`.
 

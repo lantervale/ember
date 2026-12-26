@@ -7,7 +7,8 @@
 # golangci-lint on the whole tree, on each OS and on the browser's build;
 # and a scan for leaked secrets.
 #
-# A pull request runs the Linux tests, the reftest gate with them, and the
+# A pull request runs the Linux tests, the reftest gate with them, the
+# Chrome tests of the packages it changes on two Linux shards, and the
 # Linux and Windows lint. The whole set runs every night on main, on a
 # release tag and by hand.
 name: CI
@@ -134,34 +135,59 @@ jobs:
         shell: bash
     steps: *test-steps
 
-  # The ui Chrome suites, pixel pages and kit cards, split into five
-  # shards (task test:chrome, internal/shard), one job each: two
-  # Chromes at once on Linux and Windows, one on a macOS runner, whose
-  # three cores leave a second Chrome's pages late.
-  chrome:
-    name: chrome ${{ matrix.os }} ${{ matrix.shard }}/5
-    if: ${{ (!inputs.only || contains(format(',{0},', inputs.only), ',chrome,')) && github.event_name != 'pull_request' }}
+  # The packages with Chrome tests a pull request changes, for the job
+  # after this one (internal/shard/changed). The checkout is the pull
+  # request merged into its base, its first parent.
+  changed:
+    name: changed packages
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.packages.outputs.packages }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: The packages with Chrome tests this changes
+        id: packages
+        run: |
+          git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/files"
+          packages=$(go run ./internal/shard/changed ui css kit svg < "$RUNNER_TEMP/files")
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+          echo "Chrome tests of: ${packages:-no package}" >> "$GITHUB_STEP_SUMMARY"
+
+  # Their Chrome tests, on two Linux shards (Merlin, 26 December 2026,
+  # #1424). What another package's change breaks in them, and the other
+  # systems, wait for the nightly's shards below.
+  chrome-changed:
+    name: chrome, changed packages ${{ matrix.shard }}/${{ matrix.shards }}
+    needs: changed
+    if: needs.changed.outputs.packages != ''
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        shard: [0, 1, 2, 3, 4]
+        os: [ubuntu-latest]
+        shard: [0, 1]
         include:
           - os: ubuntu-latest
             gpu: lavapipe
             run: xvfb-run -a
             chromes: "2"
-          - os: windows-latest
-            gpu: warp
-            run: ""
-            chromes: "2"
+            shards: 2
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: bash
     env:
       EMBER_CHROME_SLOTS: ${{ matrix.chromes }}
+      CHROME_PACKAGES: ${{ needs.changed.outputs.packages }}
     steps: &chrome-steps
       - uses: actions/checkout@v4
 
@@ -222,15 +248,15 @@ jobs:
         continue-on-error: true
         run: icacls "$(dirname "${{ steps.chrome.outputs.chrome-path }}")"
 
-      - name: ui pages against Chrome ${{ env.CHROME_VERSION }}, shard ${{ matrix.shard }} of 5
+      - name: ui pages against Chrome ${{ env.CHROME_VERSION }}, shard ${{ matrix.shard }} of ${{ matrix.shards }}
         env:
           EMBER_CHROME: ${{ steps.chrome.outputs.chrome-path }}
         run: |
           status=0
-          ${{ matrix.run }} task test:chrome SHARDS=5 ONLY=${{ matrix.shard }} JOBS=${{ matrix.chromes }} || status=$?
+          ${{ matrix.run }} task test:chrome SHARDS=${{ matrix.shards }} ONLY=${{ matrix.shard }} JOBS=${{ matrix.chromes }} PACKAGES="$CHROME_PACKAGES" || status=$?
           {
-            echo "### ui against Chrome $CHROME_VERSION on ${{ matrix.os }}, shard ${{ matrix.shard }} of 5"
-            cat "$EMBER_CHROME_REPORTS/summary.md" 2>/dev/null || echo "no summary.md: the pages didn't run"
+            echo "### ui against Chrome $CHROME_VERSION on ${{ matrix.os }}, shard ${{ matrix.shard }} of ${{ matrix.shards }}"
+            cat "$EMBER_CHROME_REPORTS/summary.md" 2>/dev/null || echo "no summary.md: no page was drawn"
           } >> "$GITHUB_STEP_SUMMARY"
           exit $status
 
@@ -249,6 +275,38 @@ jobs:
           name: chrome-stderr-${{ matrix.os }}-${{ matrix.shard }}
           path: ${{ env.EMBER_CHROME_STDERR_DIR }}
           if-no-files-found: ignore
+
+  # The ui Chrome suites, pixel pages and kit cards, split into five
+  # shards (task test:chrome, internal/shard), one job each: two
+  # Chromes at once on Linux and Windows, one on a macOS runner, whose
+  # three cores leave a second Chrome's pages late.
+  chrome:
+    name: chrome ${{ matrix.os }} ${{ matrix.shard }}/5
+    if: ${{ (!inputs.only || contains(format(',{0},', inputs.only), ',chrome,')) && github.event_name != 'pull_request' }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        shard: [0, 1, 2, 3, 4]
+        include:
+          - os: ubuntu-latest
+            gpu: lavapipe
+            run: xvfb-run -a
+            chromes: "2"
+            shards: 5
+          - os: windows-latest
+            gpu: warp
+            run: ""
+            chromes: "2"
+            shards: 5
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      EMBER_CHROME_SLOTS: ${{ matrix.chromes }}
+    steps: *chrome-steps
 
   # The macOS shards, three at once: GitHub gives the organisation five
   # macOS runners at a time and gives up a job it has queued for twenty
@@ -271,6 +329,7 @@ jobs:
             gpu: metal
             run: ""
             chromes: "1"
+            shards: 5
     runs-on: ${{ matrix.os }}
     defaults:
       run:
