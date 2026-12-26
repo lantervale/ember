@@ -216,15 +216,10 @@ func systems(ds ...*diskDialog) []world.System {
 }
 
 // previews serves a dialog's Document the tilesets' pictures as PNGs, at
-// "preview/<the dialog's slash path>.png", and an empty stylesheet that brings it in.
+// "preview/<the dialog's slash path>.png".
 type previews struct{}
 
-const previewSheet = "previews.css"
-
 func (p previews) Open(name string) (fs.File, error) {
-	if name == previewSheet {
-		return fstest.MapFS{name: {Data: nil}}.Open(name)
-	}
 	rel, ok := strings.CutPrefix(name, "preview/")
 	if !ok || !strings.HasSuffix(rel, ".png") {
 		return nil, &fs.PathError{Op: opOpen, Path: name, Err: fs.ErrNotExist}

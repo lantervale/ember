@@ -12,14 +12,12 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"testing/fstest"
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/collide"
 	"github.com/lantervale/ember/collide/tiles"
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
@@ -225,20 +223,15 @@ func build(path string, opts ...ember.Option) (*world.World, *Tool, error) {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.Stylesheet(previews{}, previewSheet),
-	}
-	sheets := fstest.MapFS{
-		"menus.css":     {Data: []byte(menuSheet)},
-		"shell.css":     {Data: []byte(shellSheet)},
-		"inspector.css": {Data: inspectorCSS},
+		ui.Images(previews{}),
 	}
 	t.dialogs = ui.NewDocument(
 		slices.Concat(
 			style,
 			[]ui.DocumentOption{
-				css.Stylesheet(sheets, "menus.css"),
-				css.Stylesheet(sheets, "shell.css"),
-				css.Stylesheet(sheets, "inspector.css"),
+				ui.Styles(menuLook()),
+				ui.Styles(shellLook()),
+				ui.Styles(inspectorLook()),
 			},
 		)...)
 	t.prompt = newPrompt(t.dialogs)
@@ -307,26 +300,6 @@ func (t *Tool) titled() {
 	}
 	t.win.SetTitle("tileset · " + name)
 }
-
-// menuSheet pins the menu bar across the top of the window, and centres
-// the ui shell's start card under it.
-const menuSheet = `#menus { position: absolute; top: 0; left: 0; right: 0; height: 30px; box-sizing: border-box;
-  align-items: center; }
-#welcome { position: absolute; top: 30px; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column;
-  align-items: center; }
-#welcome > .above { flex: 1; }
-#welcome > .below { flex: 2; }
-#welcome.hidden { display: none; }
-#welcome > .kit-card { width: 460px; display: flex; flex-direction: column; gap: 12px; }
-#welcome .start-row { display: flex; align-items: baseline; gap: 10px; }
-#welcome .recent { display: flex; flex-direction: column; gap: 2px; }
-#welcome .recent.hidden { display: none; }
-#welcome .list-row { display: flex; align-items: baseline; gap: 8px; margin: 0 -8px; padding: 5px 8px;
-  border: 1px solid transparent; border-radius: 4px; background-color: transparent; color: var(--light-text);
-  text-align: left; }
-#welcome .list-row:hover { background-color: var(--hover-color); border-color: var(--border-color); }
-#welcome .list-row:focus-visible { outline: 1px solid var(--accent-color); outline-offset: -1px; }
-#welcome .list-row > .path { flex: 1; min-width: 0; }`
 
 // menus are the main window's menu bar, File, Edit and View, at the top of
 // the dialogs Document; each item's name is its automation leaf under

@@ -1,7 +1,6 @@
 package main
 
 import (
-	_ "embed"
 	"fmt"
 	"slices"
 	"strconv"
@@ -13,12 +12,9 @@ import (
 	"github.com/lantervale/ember/world"
 )
 
-//go:embed inspector.css
-var inspectorCSS []byte
-
 // inspectorDoc is the inspector as a ui document: one grid of a name
 // column as wide as its widest name and a value column taking the rest,
-// the properties then the objectgroup, styled by inspector.css. It sits
+// the properties then the objectgroup, styled by inspectorLook. It sits
 // in the shell's tile section, in the shell's Document.
 type inspectorDoc struct {
 	intents inspectorIntents

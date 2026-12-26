@@ -7,12 +7,15 @@ import (
 	"testing"
 )
 
-// parserPrograms are the examples and games whose imports lead to the parser, since
+// parserPrograms are the examples, games and tools whose imports lead to the parser, since
 // they set CSS text of their own. The list only shrinks.
 var parserPrograms = []string{ //nolint:gochecknoglobals // the guarded list
 	"examples/19-themes",
 	"examples/94-behaviours",
 }
+
+// programFolders are the folders whose programs the list is held to.
+var programFolders = []string{"examples", "games", "tools"} //nolint:gochecknoglobals // a fixed list
 
 // parserPackages are the CSS language, in its one package.
 var parserPackages = []string{"css"} //nolint:gochecknoglobals // a fixed list
@@ -32,7 +35,7 @@ func TestOnlyTheListedProgramsReachTheParser(t *testing.T) {
 	}
 	for _, program := range parserPrograms {
 		if !slices.Contains(programs, program) {
-			t.Errorf("%s is no program of examples or games: take it off its list", program)
+			t.Errorf("%s is no program of examples, games or tools: take it off its list", program)
 		}
 	}
 }
@@ -59,7 +62,7 @@ func TestTheWayToTheParserIsTheShortest(t *testing.T) {
 }
 
 // importGraph is what each package of the module imports of it, and the programs
-// among the examples and the games.
+// among the examples, the games and the tools.
 func importGraph(sources []sourceFile) (map[string][]string, []string) {
 	imports := map[string][]string{}
 	var programs []string
@@ -67,8 +70,9 @@ func importGraph(sources []sourceFile) (map[string][]string, []string) {
 		folder := path.Dir(f.path)
 		imports[folder] = append(imports[folder], f.imports...)
 
-		shown := strings.HasPrefix(folder, "examples/") || strings.HasPrefix(folder, "games/")
-		if f.program && shown && !slices.Contains(programs, folder) {
+		top, _, _ := strings.Cut(folder, "/")
+		held := slices.Contains(programFolders, top)
+		if f.program && held && !slices.Contains(programs, folder) {
 			programs = append(programs, folder)
 		}
 	}

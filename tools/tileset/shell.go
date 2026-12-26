@@ -14,44 +14,6 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// shellSheet lays the workspace out under the menu bar: the tiles, the
-// editor over the status line, and the inspector's sections. The boxes
-// the tile grid, the editor and the preview pane draw in only reserve
-// room: transparent, and the pointer passes through them to the widget.
-const shellSheet = `
-#workspace { position: absolute; top: 30px; left: 0; right: 0; bottom: 0; display: flex; gap: 12px; padding: 12px; }
-#workspace.hidden { display: none; }
-.slot { pointer-events: none; }
-.tiles { width: 250px; flex: none; }
-.centre { flex: 1 1 0; min-width: 260px; display: flex; flex-direction: column; gap: 8px; }
-.editor { flex: 1 1 0; min-height: 300px; }
-.status { color: var(--muted-color); }
-.side { width: 440px; flex: none; }
-#inspector-window { inset: auto; top: 42px; right: 12px; bottom: 12px; margin: 0; width: 440px; height: auto;
-  background-color: transparent; }
-#inspector-window > .kit-body { flex: 1 1 0; min-height: 0; padding: 0; background-color: transparent; }
-.sections { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; }
-.sections > .kit-panel { flex: none; background-color: var(--window-color); border: 0;
-  border-bottom: 1px solid var(--window-edge); border-radius: 0; }
-.sections > .filler { flex: 1 0 auto; background-color: var(--window-color); }
-.sections > .kit-panel.see-through { background-color: transparent; }
-.sections > .kit-panel.see-through > .kit-panel-title,
-.see-through > .section-body > :not(.slot) { background-color: var(--window-color); }
-.see-through > .section-body { gap: 0; padding: 0; }
-.see-through > .section-body > :not(.slot) { padding: 8px 12px; }
-.sections > .kit-panel > .kit-panel-title { padding: 6px 12px; background-color: transparent;
-  color: var(--light-text); font-size: 13px; font-weight: bold; }
-.section-body { display: flex; flex-direction: column; gap: 10px; padding: 4px 12px 12px; }
-.preview { height: 230px; }
-.value { width: 48px; text-align: right; }
-.slider-row { display: flex; gap: 8px; align-items: center; }
-.slider-row > .kit-slider { flex: 1 1 0; min-width: 0; }
-#inspector-window > .kit-footer { justify-content: space-between; align-items: center; padding: 6px 12px;
-  border-radius: 0 0 9px 9px; background-color: var(--window-color); font-size: 11px; color: var(--muted-color); }
-.edited-dot { width: 8px; height: 8px; border-radius: 4px; background-color: var(--accent-color); }
-.edited-dot.clean { visibility: hidden; }
-`
-
 // inspectorLabels is the width of every inspector form's label column.
 const inspectorLabels = 120
 
