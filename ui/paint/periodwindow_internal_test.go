@@ -107,10 +107,10 @@ func TestACutOnAHardStopTakesTheColourPastIt(t *testing.T) {
 	}
 }
 
-// Stops at one place repeat nothing: the window is the mean of their
-// colours.
-func TestAPeriodOfNothingIsTheMeanColour(t *testing.T) {
+// Stops at one place repeat nothing: the window is the last one's
+// colour, as Chrome 158 fills it (the specification says the mean).
+func TestAPeriodOfNothingIsTheLastColour(t *testing.T) {
 	window := periodWindow([]placed{{at: 10, rgba: texel(1, 0, 0)}, {at: 10, rgba: texel(0, 0, 1)}})
 
-	assert.Equal(t, []placed{{at: 0, rgba: [4]float32{0.5, 0, 0.5, 1}}}, window)
+	assert.Equal(t, []placed{{at: 0, rgba: texel(0, 0, 1)}}, window)
 }
