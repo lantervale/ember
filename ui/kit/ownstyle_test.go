@@ -97,6 +97,19 @@ func TestOfTheKitsPaddingAndACSSStyleTheLaterWins(t *testing.T) {
 	}
 }
 
+func TestTheKitsPaddingStaysWhenTheStyleAttributeIsSetOrCleared(t *testing.T) {
+	row := kit.Row(kit.Padding(24))
+	s := show(t, row)
+
+	for _, text := range []string{"color: red", ""} {
+		css.SetStyle(row, text)
+		s.frames(1)
+
+		assert.Equal(t, text, row.Style())
+		assert.Equal(t, "24px", computed(s, row, "padding-top"), "beside %q", text)
+	}
+}
+
 func TestAFormsFieldsStretchAgainAfterAWidthOfTheirOwn(t *testing.T) {
 	field := kit.TextInput("Ayla")
 	form := kit.Form(kit.Field("Name", field))
