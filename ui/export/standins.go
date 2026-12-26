@@ -166,10 +166,12 @@ func standIns(d *ui.Document) map[string][]string {
 }
 
 // bareStandIns takes from the stand-ins what Chrome's own sheet gives their tags, under
-// every rule of the page, but for what cuts a picture to its box, which ui does to each.
+// every rule of the page, but for what cuts a picture to its box, which ui does to each. A
+// select puts its text in the middle by itself, and align-content would move it once more.
 const bareStandIns = "@layer ember-stand-ins {\n" +
 	"[" + nameMark + "] { all: unset; }\n" +
 	"img[" + nameMark + "] { overflow: clip; overflow-clip-margin: content-box; }\n" +
+	"select[" + nameMark + "] { align-content: normal !important; }\n" +
 	"}\n"
 
 // typeSelectors finds the type selectors of a rule's prelude, skipping the attribute

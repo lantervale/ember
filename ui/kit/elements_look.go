@@ -69,6 +69,7 @@ func controlElementsLook() []rule {
 		),
 		typed(named(choiceName),
 			style.BackgroundRepeat(style.NoRepeat),
+			style.AlignContent(style.AlignCenter),
 			style.WhiteSpace(style.WhiteSpaceNoWrap),
 			style.Cursor(style.CursorDefault),
 		),
