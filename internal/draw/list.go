@@ -55,6 +55,8 @@ const (
 	// the same with the ramp read round and round: a pixel past the ramp's
 	// end reads it from its start again, the ramp one period of the
 	// stops.
+	// A kind has four bits (Kind, Slot), and 15 is the last: a new kind
+	// needs a bit of the slot's, or a kind that two of these share.
 	KindRepeatingLinear = 13
 	KindRepeatingRadial = 14
 	KindRepeatingConic  = 15
