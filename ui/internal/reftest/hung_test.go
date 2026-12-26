@@ -38,7 +38,7 @@ func TestFakeWorker(t *testing.T) {
 		if page == "always.html" || page == "once.html" && first {
 			hangHere()
 		}
-		fmt.Printf("%s\t%s\t\n", reftest.Drawn, page)
+		fmt.Fprintf(os.Stdout, "%s\t%s\t\n", reftest.Drawn, page)
 	}
 }
 
