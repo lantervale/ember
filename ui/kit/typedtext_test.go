@@ -14,7 +14,8 @@ import (
 func TestTheKitsRulesAreWrittenFromTheirValues(t *testing.T) {
 	t.Parallel()
 	total := 0
-	for name, text := range kit.LooksInGo() {
+	for name, rulesets := range kit.Looks() {
+		text := textOf(t, rulesets)
 		sheet, warns := css.Parse(name, text)
 		require.Empty(t, warns)
 
