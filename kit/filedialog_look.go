@@ -2,6 +2,7 @@ package kit
 
 import (
 	"slices"
+	"sync"
 
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
@@ -298,3 +299,20 @@ func fileDialogOwnWindowLook() []rule {
 		),
 	}
 }
+
+// ownWindowBase is what the page round the dialog needs in a window of its own, under Base:
+// every element in the page but its html and body is the kit's.
+//
+//nolint:gochecknoglobals // made once, shared by every dialog's window
+var ownWindowBase = sync.OnceValue(func() style.Stylesheet {
+	hidden := selector.Any().Attr(selector.Attr("hidden"))
+
+	return style.Sheet("kit-own-window",
+		style.Rule(selector.Tag("html"),
+			style.Display(style.DisplayBlock),
+		).Also(selector.Tag("body")),
+		style.Rule(hidden,
+			style.Display(style.DisplayNone),
+		),
+	)
+})
