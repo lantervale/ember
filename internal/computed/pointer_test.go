@@ -20,6 +20,7 @@ import (
 const (
 	modulePath   = "github.com/lantervale/ember"
 	uiPath       = modulePath + "/ui"
+	cssPath      = modulePath + "/css"
 	internalPath = modulePath + "/internal/"
 	computedPath = internalPath + "computed"
 )
@@ -68,11 +69,14 @@ func TestAComputedStyleIsAlwaysBehindAPointer(t *testing.T) {
 	}
 }
 
-// mayHoldAStyle reports whether the package at path is ui's or the engine's,
-// other than the one that declares Computed.
+// mayHoldAStyle reports whether the package at path is ui's, the language or the
+// engine's, other than the one that declares Computed.
 func mayHoldAStyle(path string) bool {
 	if path == computedPath {
 		return false
+	}
+	if path == cssPath {
+		return true
 	}
 
 	return strings.HasPrefix(path, uiPath) || strings.HasPrefix(path, internalPath)
@@ -82,6 +86,7 @@ func TestTheGuardReadsTheEngineWhereverItLives(t *testing.T) {
 	for path, want := range map[string]bool{
 		uiPath:                    true,
 		uiPath + "/internal/box":  true,
+		cssPath:                   true,
 		internalPath + "dom":      true,
 		computedPath:              false,
 		modulePath + "/platform":  false,
@@ -117,6 +122,7 @@ func uiPackages(t *testing.T, root string) []listed {
 		"-test",
 		"-json",
 		"./ui/...",
+		"./css",
 		"./internal/...",
 	)
 	cmd.Dir = root
@@ -124,7 +130,7 @@ func uiPackages(t *testing.T, root string) []listed {
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
-		t.Fatalf("go list -export ./ui/... ./internal/...: %v\n%s", err, stderr.String())
+		t.Fatalf("go list -export ./ui/... ./css ./internal/...: %v\n%s", err, stderr.String())
 	}
 
 	var packages []listed
