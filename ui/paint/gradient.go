@@ -119,9 +119,13 @@ func (p *painter) conic(area geom.Rect, g *computed.Gradient, alpha float32) {
 }
 
 // radialRadii are a radial gradient's radii across and down in area, as
-// CSS sizes it: to its closest or farthest side, or through its closest
-// or farthest corner, an ellipse keeping its sides' proportions.
+// CSS sizes it: its explicit size, else to its closest or farthest side,
+// or through its closest or farthest corner, an ellipse keeping its sides'
+// proportions.
 func radialRadii(g *computed.Gradient, area geom.Rect, c geom.Vec2) (float32, float32) {
+	if g.Sized {
+		return sizedRadii(g, area)
+	}
 	l, r := abs32(c.X-area.X), abs32(area.X+area.W-c.X)
 	t, b := abs32(c.Y-area.Y), abs32(area.Y+area.H-c.Y)
 	near, far := geom.V2(min(l, r), min(t, b)), geom.V2(max(l, r), max(t, b))

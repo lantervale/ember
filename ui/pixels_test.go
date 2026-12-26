@@ -63,7 +63,7 @@ func TestPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/disabled", 480, 110, 0.0024},
 		{"./internal/pages/gradients", 520, 240, 0.0009},
 		{"./internal/pages/conic", 360, 180, 0.0009},
-		{"./internal/pages/radial", 440, 160, 0.0007},
+		{"./internal/pages/radial", 440, 216, 0.0007},
 		{"./internal/pages/pixel-crisp", 160, 104, 0.0013},
 		{"./internal/pages/field-case", 420, 200, 0.0035},
 		{"./internal/pages/broken-image", 420, 280, 0.008},

@@ -72,6 +72,16 @@ func TestEveryKindOfImageIsResolvedOnTheElement(t *testing.T) {
 	toTheCorner := placed(fromRedToBlue(computed.RadialGradient), pct(10), pct(90))
 	toTheCorner.Size = computed.FarthestSide
 	toTheCorner.At = computed.BackgroundPosition{X: pct(100), Y: pct(100)}
+	sized := fromRedToBlue(computed.RadialGradient)
+	sized.Sized = true
+	sized.Radii = [2]computed.Length{computed.Px(20), computed.Px(30)}
+	disc := fromRedToBlue(computed.RadialGradient)
+	disc.Circle = true
+	disc.Sized = true
+	disc.Radii = [2]computed.Length{computed.Px(10), computed.Px(10)}
+	oval := fromRedToBlue(computed.RadialGradient)
+	oval.Sized = true
+	oval.Radii = [2]computed.Length{pct(60), computed.Px(10)}
 	hinted := line(0)
 	hinted.Stops[0].At, hinted.Stops[0].Placed = pct(10), true
 	clearBlue := hex("blue")
@@ -100,8 +110,9 @@ func TestEveryKindOfImageIsResolvedOnTheElement(t *testing.T) {
 		"-webkit-linear-gradient(left, red, blue)": {Gradient: line(90)},
 		"-webkit-radial-gradient(center, circle cover, red, blue)":                  {Gradient: circle},
 		"radial-gradient(ellipse farthest-side at right bottom, red 10%, blue 90%)": {Gradient: toTheCorner},
-		// drawn to the farthest corner all the same, a gap (docs/05-ui/10-missing.md)
-		"radial-gradient(20px 30px at center, red, blue)": {Gradient: fromRedToBlue(computed.RadialGradient)},
+		"radial-gradient(20px 30px at center, red, blue)":                           {Gradient: sized},
+		"radial-gradient(1em, red, blue)":                                           {Gradient: disc},
+		"radial-gradient(ellipse 60% 1em, red, blue)":                               {Gradient: oval},
 		// the hint at 50% is no stop
 		"linear-gradient(to top in srgb, red 10%, 50%, blue)": {Gradient: hinted},
 		"image(rtl url(a.png), rgb(0 0 255 / 50%))":           {Source: "a.png", Fallback: computed.Solid(clearBlue)},
