@@ -151,6 +151,8 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | Missing | Today |
 |---|---|
 | a positioned box beside the lines of a flex or grid item or a table cell columns cut, their lines not lining up | cut only where none of them has a line across the column's end, where Chrome cuts each where its own content allows |
+| in columns, a box whose content goes on past its own height | what follows it starts after it, as in Chrome, but it has no part in the columns past its end, where Chrome gives it one of no height |
+| a positioned box whose `top` puts it below a column break forced in its containing block | starts in the column the break starts, where Chrome counts the room the break leaves |
 | in columns, a block of no height holding a float they cut, and a float holding lines beside other lines | the block stays in the float's first column, where Chrome gives it a part in each; the float's lines and those beside it stay together, where Chrome cuts each by its own |
 | a `br` ending the last line a `-webkit-line-clamp` or `line-clamp` shows | no wider than before, where Chrome's is as wide as the ellipsis drawn in its place |
 | `line-clamp: auto` whose height holds no line | shows the first, where Chrome shows none and is no taller than its padding |
