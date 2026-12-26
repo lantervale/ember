@@ -83,7 +83,7 @@ h3::after { content: " [" attr(data-tag) "]"; }
 	content: counter(n) counter(n, lower-alpha) counter(n, upper-alpha) counter(n, lower-roman) counter(none-such) ",";
 }
 .set .jump { counter-set: n 40; }
-.bare::before { content: "[" counter(n, none) counters(item, ".", none) counter(none) "]"; }
+.bare::before { content: "[" counter(none) "]"; }
 ol, ul { margin: 4px 0; }
 .alpha { list-style-type: lower-alpha; }
 .fr { quotes: "«" "»" "‹" "›"; }

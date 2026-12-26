@@ -100,8 +100,8 @@ func checkContent(v []Component) error {
 }
 
 // checkCounterFunction checks counter(name, style) or, with fixed 2,
-// counters(name, string, style); the style may be left out, and none writes
-// nothing. A counter can be asked for by the name none, which no property
+// counters(name, string, style); the style may be left out, and none is no
+// style, as the standard has it and Chrome does not. A counter can be asked for by the name none, which no property
 // gives one, as in Chrome.
 func checkCounterFunction(c Component, fixed int) error {
 	parts := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
@@ -115,16 +115,12 @@ func checkCounterFunction(c Component, fixed int) error {
 	if fixed == 2 && (len(parts[1]) != 1 || parts[1][0].Kind != String) {
 		return fmt.Errorf("counters() takes a string second, found %q", join(parts[1]))
 	}
-	if len(parts) > fixed && !onlyNone(parts[fixed]) {
+	if len(parts) > fixed {
 		if err := checkCounterStyleRef(parts[fixed]); err != nil {
 			return fmt.Errorf("%s(): the counter style: %w", name, err)
 		}
 	}
 	return nil
-}
-
-func onlyNone(v []Component) bool {
-	return len(v) == 1 && isWord(v[0], kwNone)
 }
 
 // namesCounter reports whether a counter property can give a counter the name c: a word

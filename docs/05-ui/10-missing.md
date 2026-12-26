@@ -135,6 +135,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 
 | Missing | Today |
 |---|---|
+| `counter(name, none)` and `counters(name, "", none)` | refused with a warning, as the standard and WPT have it; Chrome takes them and writes nothing for the number |
 | `counter(list-item)` in a reversed `ol` with no `start`, or on an item with a `value`, once Chrome counts again | as Chrome first counts: from 1 down, the value numbering the marker alone; Chrome counting again (its comparison harness naming each `::before`, a `@counter-style` in use, at times a font landing) resets the counter to one over the number of items and an item's value as a counter of the item's own, so a page shows either |
 | a list item holding only blocks without a line, an empty `p` say | no outside marker and no line, where Chrome gives the item the marker's line, as it does an empty item, and puts room under it |
 | a list item's inside marker at its min-content width | kept on one line with what follows it, where Chrome breaks after the marker's trailing space (a shrunk flex item of a list) |
