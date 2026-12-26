@@ -4,7 +4,8 @@ package desktop
 
 /*
 #cgo CFLAGS: -x objective-c
-#cgo LDFLAGS: -framework Cocoa
+#cgo LDFLAGS: -framework Cocoa -framework Carbon
+#import <Carbon/Carbon.h>
 #import <Cocoa/Cocoa.h>
 #import <objc/runtime.h>
 #include <stdint.h>
@@ -18,6 +19,10 @@ extern int emberCaret(uintptr_t window, double *x, double *y, double *w, double 
 static void (*emberGLFWKeyDown)(id, SEL, NSEvent *);
 static void (*emberGLFWSetMarked)(id, SEL, id, NSRange, NSRange);
 static void (*emberGLFWUnmark)(id, SEL);
+
+// emberSystemInterpret is what GLFW's view inherits, which hands keys to the input method.
+// It is NSView's: NSResponder's types nothing.
+static void (*emberSystemInterpret)(id, SEL, NSArray<NSEvent *> *);
 
 // emberCommanded is set when the key being read asks for a command, such as a new line,
 // and emberUninterpreted while a key goes to the game alone.
@@ -52,8 +57,7 @@ static void emberInterpret(id self, SEL _cmd, NSArray<NSEvent *> *events) {
 	if (emberUninterpreted) {
 		return;
 	}
-	IMP interpret = [NSResponder instanceMethodForSelector:_cmd];
-	((void (*)(id, SEL, NSArray *))interpret)(self, _cmd, events);
+	emberSystemInterpret(self, _cmd, events);
 }
 
 static void emberCommand(id self, SEL _cmd, SEL command) {
@@ -151,7 +155,10 @@ static void emberListenComposition(void *nswindow) {
 		emberReplace(view, @selector(doCommandBySelector:), (IMP)emberCommand);
 		emberReplace(view, @selector(validAttributesForMarkedText), (IMP)emberMarkedAttributes);
 		emberReplace(view, places, (IMP)emberFirstRect);
-		class_addMethod(view, @selector(interpretKeyEvents:), (IMP)emberInterpret, "v@:@");
+
+		SEL interprets = @selector(interpretKeyEvents:);
+		emberSystemInterpret = (void (*)(id, SEL, NSArray<NSEvent *> *))class_getMethodImplementation(view, interprets);
+		class_addMethod(view, interprets, (IMP)emberInterpret, "v@:@");
 	}
 }
 
@@ -201,7 +208,43 @@ static void emberPress(void *nswindow, unsigned short code, char *characters) {
 			charactersIgnoringModifiers:[NSString stringWithUTF8String:characters]
 			isARepeat:NO
 			keyCode:code];
-		[[window contentView] keyDown:event];
+		[window sendEvent:event];
+	}
+}
+
+// emberDeadKey is the code of a key that starts an accent on the keyboard's layout, pressed
+// with Option if option is set, -1 where it has none.
+static int emberDeadKey(int option) {
+	TISInputSourceRef source = TISCopyCurrentKeyboardLayoutInputSource();
+	CFDataRef data = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData);
+	UInt32 modifiers = option ? (optionKey >> 8) & 0xff : 0;
+	int found = -1;
+	for (UInt16 code = 0; data != NULL && code < kVK_Delete && found < 0; code++) {
+		UInt32 dead = 0;
+		UniCharCount length = 0;
+		UniChar text[4];
+		UCKeyTranslate((const UCKeyboardLayout *)CFDataGetBytePtr(data), code, kUCKeyActionDown, modifiers,
+			LMGetKbdType(), 0, &dead, 4, &length, text);
+		if (dead != 0) {
+			found = code;
+		}
+	}
+	CFRelease(source);
+
+	return found;
+}
+
+// emberPressForInput presses a key as the keyboard does, with the character left to the
+// system, for a view the input method listens to though its window is not the active one.
+static void emberPressForInput(void *nswindow, unsigned short code, int option) {
+	@autoreleasepool {
+		NSWindow *window = nswindow;
+		CGEventRef key = CGEventCreateKeyboardEvent(NULL, code, true);
+		CGEventSetFlags(key, option ? kCGEventFlagMaskAlternate : 0);
+
+		[[[window contentView] inputContext] activate];
+		[[window contentView] keyDown:[NSEvent eventWithCGEvent:key]];
+		CFRelease(key);
 	}
 }
 
@@ -213,10 +256,10 @@ static void emberFinishing(id self, SEL _cmd, NSArray<NSEvent *> *events) {
 }
 
 static void emberPressFinishing(void *nswindow, unsigned short code) {
-	Method interpret = class_getInstanceMethod([NSResponder class], @selector(interpretKeyEvents:));
-	IMP system = method_setImplementation(interpret, (IMP)emberFinishing);
+	void (*system)(id, SEL, NSArray<NSEvent *> *) = emberSystemInterpret;
+	emberSystemInterpret = emberFinishing;
 	emberPress(nswindow, code, "");
-	method_setImplementation(interpret, system);
+	emberSystemInterpret = system;
 }
 
 // emberFirstRectOf is where the candidates go, from the content's top left corner.
@@ -346,6 +389,25 @@ func pressKey(h *glfw.Window, code int, text string) {
 	cs := C.CString(text)
 	defer C.free(unsafe.Pointer(cs))
 	C.emberPress(h.GetCocoaWindow(), C.ushort(code), cs)
+}
+
+// pressDeadKey presses in h a key that starts an accent on the keyboard's layout, with
+// Option where only that has one, for the tests. It reports whether there is one.
+func pressDeadKey(h *glfw.Window) bool {
+	for option := range 2 {
+		code := C.emberDeadKey(C.int(option))
+		if code >= 0 {
+			C.emberPressForInput(h.GetCocoaWindow(), C.ushort(code), C.int(option))
+			return true
+		}
+	}
+
+	return false
+}
+
+// pressForInput presses the key of code in h as the keyboard does, for the tests.
+func pressForInput(h *glfw.Window, code int) {
+	C.emberPressForInput(h.GetCocoaWindow(), C.ushort(code), 0)
 }
 
 // pressFinishing is pressKey with an input method that finishes an accent at the key and

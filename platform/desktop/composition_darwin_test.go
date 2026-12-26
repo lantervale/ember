@@ -15,8 +15,10 @@ import (
 
 // The codes of keys on a Mac's keyboard.
 const (
+	codeE      = 0x0e
 	codeReturn = 0x24
 	codeLeft   = 0x7b
+	codeSpace  = 0x31
 )
 
 // composed is a hidden window whose input the tests read, and the keys it gave the game.
@@ -175,6 +177,42 @@ func TestAKeyPressedWhileComposingIsTheInputMethodsAlone(t *testing.T) {
 		pressKey(c.h, codeReturn, "\r")
 		assert.Equal(t, []input.Key{input.KeyEnter}, c.keys, "the composition is over")
 	})
+}
+
+func TestAPlainKeyIsTyped(t *testing.T) {
+	inAWindow(t, func(c *composed) {
+		pressKey(c.h, codeSpace, " ")
+
+		composition, text := c.frame()
+		assert.Zero(t, composition)
+		assert.Equal(t, " ", text)
+		assert.Equal(t, []input.Key{input.KeySpace}, c.keys)
+	})
+}
+
+func TestADeadKeyComposesAnAccent(t *testing.T) {
+	found := false
+	inAWindow(t, func(c *composed) {
+		found = pressDeadKey(c.h)
+		if !found {
+			return
+		}
+		composition, text := c.frame()
+		assert.NotEmpty(t, composition.Text)
+		assert.Empty(t, text)
+
+		c.keys = nil
+		pressForInput(c.h, codeE)
+
+		composition, text = c.frame()
+		assert.Zero(t, composition)
+		assert.NotEmpty(t, text)
+		assert.NotEqual(t, "e", text, "with its accent")
+		assert.Empty(t, c.keys, "the letter is the input method's")
+	})
+	if !found {
+		t.Skip("this keyboard has no dead key")
+	}
 }
 
 func TestTheCandidatesGoToTheCaret(t *testing.T) {
