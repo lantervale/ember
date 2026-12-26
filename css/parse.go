@@ -415,6 +415,14 @@ func (p *parser) selectors(prelude []Component, n *nesting) ([]Selector, []Compo
 	return sels, trim(prelude), true
 }
 
+// refuse marks the rule being read as one a browser refuses whole, at the top of the
+// sheet, where a script would not find it.
+func (p *parser) refuse() {
+	if p.holding == 0 && p.depth == 0 {
+		sourceText(p.sheet).refused = true
+	}
+}
+
 // nestedRules reads the block of a style rule, or of a group rule in
 // one, up to its end. lead, the style rule, takes the declarations
 // before anything nested; a run of them after a nested rule is a rule of
@@ -1089,6 +1097,10 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 			msg = written + ": " + msg
 		}
 		p.warnf(name.Pos, "%s", msg)
+		return Declaration{}, false
+	}
+	if err := checkCalls(d.value); err != nil {
+		p.warnf(d.value[0].Pos, "%s: %v", d.name, err)
 		return Declaration{}, false
 	}
 	if !custom && !p.keyRandoms(&d) {

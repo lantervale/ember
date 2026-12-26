@@ -199,7 +199,7 @@ func (s *Sheet) insertRule(i int, text string) error {
 		return fmt.Errorf("ui: %q is not one rule", text)
 	}
 	if reader.Refused(parts[0]) {
-		return fmt.Errorf("ui: the selector of %q is none", text)
+		return fmt.Errorf("ui: %q is a rule a browser refuses", text)
 	}
 	for _, w := range warns {
 		s.doc.warn(w)

@@ -18,8 +18,8 @@ type sheetText struct {
 	// where that rule's { stands in it; 0 for none.
 	rule  string
 	block int
-	// refused is set for a sheet ParseRules read whose rule is a style
-	// rule a browser refuses whole, its selector being none.
+	// refused is set for a sheet ParseRules read whose rule a browser refuses
+	// whole: a style rule whose selector is none, or a malformed @function.
 	refused bool
 	// nests are its style rules with rules nested in them, and its
 	// @scope rules, which it writes back as they were written.
@@ -46,8 +46,8 @@ func sourceText(s *Sheet) *sheetText {
 	return kept
 }
 
-// Refused reports whether the one rule of a sheet ParseRules read is a
-// style rule a browser refuses whole, its selector being none: a
+// Refused reports whether the one rule of a sheet ParseRules read is one a browser
+// refuses whole, a malformed @function or a style rule whose selector is none: a
 // selector naming an element ui has none of is no reason.
 func Refused(s *Sheet) bool { return sourceText(s).refused }
 

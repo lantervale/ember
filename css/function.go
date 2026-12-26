@@ -1,6 +1,8 @@
 package css
 
 import (
+	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -42,6 +44,7 @@ func (p *parser) functionRule(t Token, in scope) {
 	prelude, block := p.prelude()
 	if !block {
 		p.warnf(t.Pos, "@function has no { block }")
+		p.refuse()
 		return
 	}
 	var body []Component
@@ -49,9 +52,10 @@ func (p *parser) functionRule(t Token, in scope) {
 		body = append(body, p.component())
 	}
 	p.next()
-	f, ok := functionPrelude(prelude)
-	if !ok {
-		p.warnf(t.Pos, "@function: %q is no function prelude; the rule is dropped", strings.TrimSpace(join(prelude)))
+	f, err := functionPrelude(prelude)
+	if err != nil {
+		p.warnf(t.Pos, "@function %s: %v; the rule is dropped", strings.TrimSpace(join(prelude)), err)
+		p.refuse()
 		return
 	}
 	f.written = "@function " + strings.TrimSpace(join(prelude)) + " {" + join(body) + "}"
@@ -67,17 +71,17 @@ func (p *parser) functionRule(t Token, in scope) {
 }
 
 // functionPrelude reads --name(parameters) returns <type>.
-func functionPrelude(prelude []Component) (customFunction, bool) {
+func functionPrelude(prelude []Component) (customFunction, error) {
 	cs := trim(prelude)
 	if len(cs) == 0 || cs[0].Kind != Function || !strings.HasPrefix(cs[0].Text, "--") {
-		return customFunction{}, false
+		return customFunction{}, errors.New("a function is named --name(")
 	}
 	f := customFunction{name: cs[0].Text, returns: syntax{universal: true}}
 	if args := trim(cs[0].Args); len(args) > 0 {
-		for _, part := range splitOn(args, func(c Component) bool { return c.Kind == Comma }) {
-			prm, ok := functionParam(trim(part))
-			if !ok {
-				return customFunction{}, false
+		for _, part := range splitOn(args, isComma) {
+			prm, err := functionParam(trim(part))
+			if err != nil {
+				return customFunction{}, err
 			}
 			f.params = append(f.params, prm)
 		}
@@ -85,21 +89,21 @@ func functionPrelude(prelude []Component) (customFunction, bool) {
 	rest := trim(cs[1:])
 	if len(rest) > 0 {
 		if !isWord(rest[0], "returns") {
-			return customFunction{}, false
+			return customFunction{}, errors.New("only returns and a type follow the parameters")
 		}
-		syn, ok := typeOf(trim(rest[1:]))
-		if !ok {
-			return customFunction{}, false
+		syn, err := typeOf(trim(rest[1:]))
+		if err != nil {
+			return customFunction{}, err
 		}
 		f.returns = syn
 	}
-	return f, true
+	return f, nil
 }
 
 // functionParam reads --name <type>? (: default)?.
-func functionParam(cs []Component) (funcParam, bool) {
-	if len(cs) == 0 || cs[0].Kind != Ident || !strings.HasPrefix(cs[0].Text, "--") {
-		return funcParam{}, false
+func functionParam(cs []Component) (funcParam, error) {
+	if len(cs) == 0 || !dashed(cs[0]) {
+		return funcParam{}, errors.New("a parameter is named --name")
 	}
 	prm := funcParam{name: cs[0].Text, syntax: syntax{universal: true}}
 	rest := trim(cs[1:])
@@ -110,27 +114,42 @@ func functionParam(cs []Component) (funcParam, bool) {
 			break
 		}
 	}
-	if typ := trim(rest[:colon]); len(typ) > 0 {
-		syn, ok := typeOf(typ)
-		if !ok {
-			return funcParam{}, false
+	typ := trim(rest[:colon])
+	if len(typ) > 0 {
+		syn, err := typeOf(typ)
+		if err != nil {
+			return funcParam{}, err
 		}
 		prm.syntax = syn
 	}
 	if colon < len(rest) {
 		prm.def, prm.hasDef = trim(rest[colon+1:]), true
+		if len(typ) > 0 && wideKeyword(prm.def) != "" {
+			return funcParam{}, fmt.Errorf("the default of %s, which has a type, is %s", prm.name, join(prm.def))
+		}
+		if err := checkDefault(prm.syntax, prm.def); err != nil {
+			return funcParam{}, fmt.Errorf("the default of %s: %w", prm.name, err)
+		}
 	}
-	return prm, true
+	return prm, nil
 }
 
-// typeOf reads a function's type: <type>, *, or type(<syntax>).
-func typeOf(cs []Component) (syntax, bool) {
-	text := join(cs)
+// typeOf reads a function's type: one part of a syntax, as <length> or <length>#, or
+// a whole syntax in type().
+func typeOf(cs []Component) (syntax, error) {
 	if len(cs) == 1 && cs[0].Kind == Function && strings.EqualFold(cs[0].Text, "type") {
-		text = join(cs[0].Args)
+		return parseSyntax(join(cs[0].Args))
 	}
-	syn, err := parseSyntax(text)
-	return syn, err == nil
+
+	syn, err := parseSyntax(join(cs))
+	if err != nil {
+		return syntax{}, err
+	}
+	if len(syn.parts) != 1 {
+		return syntax{}, fmt.Errorf("the type %s stands in type()", syn)
+	}
+
+	return syn, nil
 }
 
 // functionBody reads the declarations of a function's body, those of
@@ -177,7 +196,12 @@ func (p *parser) functionBody(f *customFunction, body []Component, media []*cond
 			p.warnf(part[0].Pos, "@function %s takes result and custom properties, found %q", f.name, join(part))
 			continue
 		}
-		f.decls = append(f.decls, funcDecl{name: name, value: trim(rest[1:]), media: media})
+		value := trim(rest[1:])
+		if err := checkBodyValue(value); err != nil {
+			p.warnf(part[0].Pos, "@function %s: %s: %v", f.name, name, err)
+			continue
+		}
+		f.decls = append(f.decls, funcDecl{name: name, value: value, media: media})
 	}
 }
 
@@ -345,7 +369,7 @@ func (r reader) callUnread(fr *frame) {
 // callsFunction reports whether v calls a custom function.
 func callsFunction(v []Component) bool {
 	return slices.ContainsFunc(v, func(c Component) bool {
-		return c.Kind == Function && strings.HasPrefix(c.Text, "--") || callsFunction(c.Args)
+		return isCall(c) || callsFunction(c.Args)
 	})
 }
 
