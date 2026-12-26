@@ -136,7 +136,7 @@ func (t *tree) buildShadowText(n *node, shadow *dom.Node, kind controlKind) {
 }
 
 // caretWidth is the point a field's caret takes after its text.
-const caretWidth = 1
+const caretWidth = 3
 
 // inputText is how wide an input's text runs as shown (a password's bullets), spaced
 // by text-spacing-trim and text-autospace, its caret after it: what it scrolls along,
