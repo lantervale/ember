@@ -79,3 +79,13 @@ func TestACornerAScriptSetsBelowZeroIsDrawnAsChromes(t *testing.T) {
 
 	uichrome.Match(t, doc, geom.V2(400, 300))
 }
+
+// physicalCorner is the physical longhand a corner's name computes to, in a left-to-right
+// page.
+func physicalCorner(property string) string {
+	if property == "border-end-end-radius" {
+		return "border-bottom-right-radius"
+	}
+
+	return property
+}

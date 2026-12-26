@@ -28,9 +28,10 @@ func scripted(t *testing.T, text string) css.Declaration {
 }
 
 // scriptedBox is a box in a body 400 px wide, given declaration as a script set it.
-func scriptedBox(t *testing.T, declaration css.Declaration) (*ui.Document, *ui.Node) {
+func scriptedBox(t *testing.T, declaration css.Declaration, args ...ui.Arg) (*ui.Document, *ui.Node) {
 	t.Helper()
-	box := ui.Div(ui.Styled(declaration), ui.Text("one"))
+	args = append(args, ui.Styled(declaration), ui.Text("one"))
+	box := ui.Div(args...)
 	doc := usual.Document(css.CSS("body { margin: 0; width: 400px } div { height: 50px }"))
 	doc.Body().Append(box)
 	doc.Layout(geom.V2(400, 300))
@@ -43,36 +44,32 @@ func scriptedBox(t *testing.T, declaration css.Declaration) (*ui.Document, *ui.N
 func TestARadiusAScriptSetsBelowZeroIsKept(t *testing.T) {
 	t.Parallel()
 
-	for _, c := range []struct{ property, value, want string }{
-		{"border-top-left-radius", "calc(-3.14%)", "-3.14%"},
-		{"border-top-left-radius", "calc(-30px)", "-30px"},
-		{"border-bottom-right-radius", "calc(-3.14%)", "-3.14%"},
-		{"border-end-end-radius", "calc(-3.14%)", "-3.14%"},
-		{"border-top-left-radius", "calc(-30px) calc(-3.14%)", "-30px -3.14%"},
-		{"border-top-left-radius", "calc(10px - 40px)", "-30px"},
-		{"border-top-left-radius", "calc(2em)", "32px"},
+	for _, c := range []struct{ property, value, flow, corner, want string }{
+		{"border-top-left-radius", "calc(-3.14%)", "", "border-top-left-radius", "-3.14%"},
+		{"border-top-left-radius", "calc(-30px)", "", "border-top-left-radius", "-30px"},
+		{"border-bottom-right-radius", "calc(-3.14%)", "", "border-bottom-right-radius", "-3.14%"},
+		{"border-end-end-radius", "calc(-3.14%)", "", "border-bottom-right-radius", "-3.14%"},
+		{"border-end-end-radius", "calc(-3.14%)", "direction: rtl", "border-bottom-left-radius", "-3.14%"},
+		{"border-end-end-radius", "calc(-3.14%)", "writing-mode: vertical-rl", "border-bottom-left-radius", "-3.14%"},
+		{"border-top-left-radius", "calc(-30px) calc(-3.14%)", "", "border-top-left-radius", "-30px -3.14%"},
+		{"border-top-left-radius", "calc(10px - 40px)", "", "border-top-left-radius", "-30px"},
+		{"border-top-left-radius", "calc(2em)", "", "border-top-left-radius", "32px"},
 	} {
-		t.Run(c.property+" "+c.value, func(t *testing.T) {
+		t.Run(c.property+" "+c.value+" "+c.flow, func(t *testing.T) {
 			t.Parallel()
-			doc, box := scriptedBox(t, scripted(t, c.property+": "+c.value))
+			var args []ui.Arg
+			if c.flow != "" {
+				args = append(args, css.Style(c.flow))
+			}
+			doc, box := scriptedBox(t, scripted(t, c.property+": "+c.value), args...)
 
-			got, known := css.ComputedValue(doc, box, physicalCorner(c.property))
+			got, known := css.ComputedValue(doc, box, c.corner)
 
 			assert.True(t, known)
 			assert.Equal(t, c.want, got)
 			assert.Empty(t, doc.Warnings())
 		})
 	}
-}
-
-// physicalCorner is the physical longhand a corner's name computes to, in a left-to-right
-// page.
-func physicalCorner(property string) string {
-	if property == "border-end-end-radius" {
-		return "border-bottom-right-radius"
-	}
-
-	return property
 }
 
 // Every other property holds a script's value below zero to 0, as it holds a
