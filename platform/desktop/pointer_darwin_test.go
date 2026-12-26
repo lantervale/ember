@@ -29,7 +29,7 @@ func TestACursorSetWhileLockedWaitsForThePointerToComeBack(t *testing.T) {
 }
 
 func TestOnlyTheActiveWindowHasThePointer(t *testing.T) {
-	inAWindow(t, func(h *glfw.Window) {
+	withHiddenWindow(t, func(h *glfw.Window) {
 		win := platform.NewWindow()
 		size := geom.V2(200, 100)
 		win.Sync(size, size, true)
@@ -57,8 +57,8 @@ func TestOnlyTheActiveWindowHasThePointer(t *testing.T) {
 	})
 }
 
-// inAWindow runs test on the main thread with a hidden window.
-func inAWindow(t *testing.T, test func(h *glfw.Window)) {
+// withHiddenWindow runs test on the main thread with a hidden window.
+func withHiddenWindow(t *testing.T, test func(h *glfw.Window)) {
 	t.Helper()
 	woken(t)
 	var failed error

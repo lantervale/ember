@@ -86,19 +86,24 @@ func TestAPointerThatLeavesTheWindowLeavesAFrameInIt(t *testing.T) {
 func TestTheWheelScrollsUnderAPointerAwayAndHoversNothingAfter(t *testing.T) {
 	b, log := crossed()
 	content := html.Div(ui.Styled(style.Height(style.Px(900))), b)
-	l := liveDoc(t, content)
+	box := html.Div(
+		ui.Styled(
+			style.Height(style.Px(100)),
+			style.Overflow(style.OverflowAuto),
+		),
+		content,
+	)
+	l := liveDoc(t, box)
+	l.doc.SetInstantScrolls(true)
 	in := l.win.Input()
 	in.SetMouse(b.Box().Center())
 	in.SetPointerInside(false)
 	l.frames(2)
 	assert.Empty(t, *log)
 
-	in.SetPointerInside(false)
-	in.AddPreciseWheel(geom.V2(0, 3))
-	l.frames(20)
+	in.AddWheel(geom.V2(0, 2))
+	l.frames(3)
 
-	assert.Positive(t, l.doc.Scroll(l.doc.HTML()).Y)
-	if len(*log) > 0 {
-		assert.Equal(t, "leave", (*log)[len(*log)-1])
-	}
+	assert.Positive(t, l.doc.Scroll(box).Y)
+	assert.Equal(t, []string{"enter", "leave"}, *log, "lit while the wheel turns, no longer")
 }
