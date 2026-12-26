@@ -12,7 +12,7 @@ import (
 	"github.com/lantervale/ember/internal/usual"
 )
 
-// Chrome takes how a border's picture is cut in Go, writes it back
+// Chrome takes how a border's picture is cut and laid out in Go, writes it back
 // the same, and takes none of the values a sheet drops.
 func TestChromeTakesABorderImageWrittenInGo(t *testing.T) {
 	server, _ := uichrome.Serve(t, usual.Document(), nil, 0)
