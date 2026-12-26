@@ -18,7 +18,11 @@ doc := ui.NewDocument(
 	set.Sheet(),
 )
 
-heart := kit.NewIcon(set, "heart", css.Style("color: tomato; font-size: 20px"))
+red := ui.Styled(
+	style.Color(style.Hex("#ff6347")),
+	style.FontSize(style.Px(20)),
+)
+heart := kit.NewIcon(set, "heart", red)
 save := kit.Button("Save", kit.Icon(set, "save"))
 ```
 

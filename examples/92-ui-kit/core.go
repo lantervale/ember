@@ -4,41 +4,59 @@ import (
 	"log"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/lantervale/ember/world"
 )
 
 // settings is a small settings screen: a heading, a form and two buttons.
 func settings(*gallery) *ui.Node {
-	return kit.Panel(css.Style("width: 380px; padding: 20px 24px"),
-		html.H2(ui.Text("Settings"), css.Style("margin: 0 0 12px")),
+	return kit.Panel(screen(),
+		html.H2(ui.Text("Settings"), ui.Styled(margins(0, 0, 12, 0))),
 		kit.Form(
 			kit.Field("Name", kit.TextInput("Ayla", ui.ID("name"))),
 			kit.Field("Volume", kit.Slider(60, ui.ID("volume"))),
 			kit.Field("Music", kit.Switch("", ui.ID("music"), ui.Checked(true))),
 		),
-		kit.Row(kit.Gap(8), kit.JustifyEnd(), css.Style("margin-top: 12px"),
+		kit.Row(kit.Gap(8), kit.JustifyEnd(), ui.Styled(style.MarginTop(style.Px(12))),
 			kit.Button("Cancel"),
 			kit.Button("Save", kit.Primary(), ui.ID("save")),
 		),
 	)
 }
 
-// styled is plain elements given their look by the style attribute.
+// styled is plain elements given their look each in Go, by ui.Styled.
 func styled(*gallery) *ui.Node {
+	columns := style.Tracks(
+		style.TrackOf(style.Px(48)),
+		style.Fr(1),
+	)
+	grid := ui.Styled(
+		card(),
+		style.Width(style.Px(280)),
+		style.Display(style.DisplayGrid),
+		style.GridTemplateColumns(columns),
+		style.RowGap(style.Px(4)),
+		style.ColumnGap(style.Px(12)),
+		style.AlignItems(style.AlignCenter),
+	)
+	sun := sized(
+		48,
+		48,
+		style.GridRow(style.Span(2), style.AutoLine),
+		style.BorderRadius(style.Px(24)),
+		style.BackgroundColor(style.Hex(gold)),
+	)
+
 	return html.Div(
-		css.Style(
-			"display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; align-items: center; padding: 12px; "+
-				"border: 1px solid #8a7a5a; border-radius: 8px; background-color: #2b2f3a; width: 280px",
-		),
-		html.Div(css.Style("grid-row: span 2; width: 48px; height: 48px; border-radius: 24px; background-color: #e0a040")),
-		html.Strong(ui.Text("Ember Quest"), css.Style("color: #f2e6c9; font-size: 18px")),
-		html.Span(ui.Text("Area 2 · 1.5k to home"), css.Style("color: #9a9384; font-size: 13px")),
+		grid,
+		html.Div(sun),
+		html.Strong(ui.Text("Ember Quest"), inked(cream, 18)),
+		html.Span(ui.Text("Area 2 · 1.5k to home"), inked(dim, 13)),
 	)
 }
 
@@ -46,42 +64,98 @@ func styled(*gallery) *ui.Node {
 // left, a tip on the right, each paragraph's first line indented, and a
 // reward that clears them both.
 func floated(*gallery) *ui.Node {
+	quest := ui.Styled(
+		written(),
+		style.Display(style.DisplayFlowRoot),
+		style.TextIndent(style.Px(16)),
+	)
+	portrait := sized(
+		64,
+		64,
+		style.Float(style.FloatLeft),
+		margins(2, 12, 6, 0),
+		style.BorderRadius(style.Px(8)),
+		style.BackgroundColor(style.Hex(gold)),
+	)
+	tip := ui.Styled(
+		style.Float(style.FloatRight),
+		style.Width(style.Px(96)),
+		margins(2, 0, 6, 12),
+		style.PaddingXY(style.Px(8), style.Px(6)),
+		style.BorderRadius(style.Px(6)),
+		style.BackgroundColor(style.Hex("#3a4152")),
+		style.Color(style.Hex(dim)),
+		style.FontSize(style.Px(12)),
+		style.TextIndent(style.Px(0)),
+	)
+	reward := ui.Styled(
+		style.Clear(style.ClearBoth),
+		style.PaddingTop(style.Px(6)),
+		style.BorderTop(style.Px(1), style.BorderSolid, style.Hex(seam)),
+		style.Color(style.Hex(cream)),
+		style.TextIndent(style.Px(0)),
+	)
+	paragraph := ui.Styled(margins(0, 0, 6, 0))
+
 	return html.Div(
-		css.Style("display: flow-root; width: 380px; padding: 12px; border: 1px solid #8a7a5a; border-radius: 8px; "+
-			"background-color: #2b2f3a; color: #d8ceb4; font-size: 13px; line-height: 18px; text-indent: 16px"),
-		html.Div(ui.ID("portrait"), css.Style("float: left; width: 64px; height: 64px; margin: 2px 12px 6px 0; "+
-			"border-radius: 8px; background-color: #e0a040")),
-		html.P(ui.ID("first"), css.Style("margin: 0 0 6px"), ui.Text("The lamplighter of Lantervale has lost her ember. "+
+		quest,
+		html.Div(ui.ID("portrait"), portrait),
+		html.P(ui.ID("first"), paragraph, ui.Text("The lamplighter of Lantervale has lost her ember. "+
 			"She last had it at the mill, before the fog came down from the hills and the road went dark. "+
 			"Find it before the night bell, and the lamps of the old bridge will burn again.")),
-		html.Div(ui.ID("tip"), css.Style("float: right; width: 96px; margin: 2px 0 6px 12px; padding: 6px 8px; "+
-			"border-radius: 6px; background-color: #3a4152; color: #9a9384; font-size: 12px; text-indent: 0"),
-			ui.Text("Tip: the miller only talks after dusk, and never for free.")),
-		html.P(ui.ID("second"), css.Style("margin: 0 0 6px"), ui.Text("Ask at the mill first.")),
-		html.Div(ui.ID("reward"), css.Style("clear: both; padding-top: 6px; border-top: 1px solid #4a4f5c; "+
-			"color: #f2e6c9; text-indent: 0"), html.Strong(ui.Text("Reward")), ui.Text(" · 40 gold and a lit lantern")),
+		html.Div(ui.ID("tip"), tip, ui.Text("Tip: the miller only talks after dusk, and never for free.")),
+		html.P(ui.ID("second"), paragraph, ui.Text("Ask at the mill first.")),
+		html.Div(
+			ui.ID("reward"),
+			reward,
+			html.Strong(ui.Text("Reward")),
+			ui.Text(" · 40 gold and a lit lantern"),
+		),
 	)
 }
 
 // columned is a traveller's journal in two columns with a rule between
-// them: the entries are cut between lines, the one with break-inside:
-// avoid kept whole.
+// them: the entries are cut between lines, the one that avoids a break
+// inside kept whole.
 func columned(*gallery) *ui.Node {
-	entry := func(id, style, day, text string) *ui.Node {
-		return html.P(ui.ID(id), css.Style("margin: 0 0 8px; "+style), html.Strong(ui.Text(day), css.Style("color: #f2e6c9")),
-			ui.Text(" "+text))
+	journal := ui.Styled(
+		written(),
+		style.ColumnCount(2),
+		style.ColumnGap(style.Px(24)),
+		style.ColumnRuleWidth(style.Px(1)),
+		style.ColumnRuleStyle(style.BorderSolid),
+		style.ColumnRuleColor(style.Hex(seam)),
+	)
+	apart := ui.Styled(margins(0, 0, 8, 0))
+	whole := ui.Styled(style.BreakInside(style.BreakInsideAvoid))
+	day := func(name string) *ui.Node {
+		return html.Strong(ui.Text(name), ui.Styled(style.Color(style.Hex(cream))))
 	}
+
 	return html.Div(
 		ui.ID("journal"),
-		css.Style("width: 380px; padding: 12px; border: 1px solid #8a7a5a; border-radius: 8px; "+
-			"background-color: #2b2f3a; color: #d8ceb4; font-size: 13px; line-height: 18px; "+
-			"column-count: 2; column-gap: 24px; column-rule: 1px solid #4a4f5c"),
-		entry("monday", "", "Monday.", "Left the mill at dawn with the lamplighter's map. The fog sat low on the "+
-			"road, and the old bridge was dark from end to end."),
-		entry("tuesday", "", "Tuesday.", "The miller would not talk before dusk. Waited by the weir, counted "+
-			"herons, and paid him two gold for a story about the hills."),
-		entry("wednesday", "break-inside: avoid", "Wednesday.", "Found the ember under the third arch, still "+
-			"warm. The lamps burn again."),
+		journal,
+		html.P(
+			ui.ID("monday"),
+			apart,
+			day("Monday."),
+			ui.Text(" Left the mill at dawn with the lamplighter's map. The fog sat low on the "+
+				"road, and the old bridge was dark from end to end."),
+		),
+		html.P(
+			ui.ID("tuesday"),
+			apart,
+			day("Tuesday."),
+			ui.Text(" The miller would not talk before dusk. Waited by the weir, counted "+
+				"herons, and paid him two gold for a story about the hills."),
+		),
+		html.P(
+			ui.ID("wednesday"),
+			apart,
+			whole,
+			day("Wednesday."),
+			ui.Text(" Found the ember under the third arch, still warm. The lamps burn again."),
+		),
 	)
 }
 
@@ -117,6 +191,10 @@ func selection(g *gallery) *ui.Node {
 // marker where the pointer is, which Pointer redraws each frame.
 func mapCanvas(g *gallery) *ui.Node {
 	d := g.doc
+	framed := ui.Styled(
+		style.Border(style.Px(1), style.BorderSolid, style.Hex(brass)),
+		style.BorderRadius(style.Px(6)),
+	)
 	var minimap *ui.Node
 	minimap = html.Canvas(func(c *twod.Canvas) {
 		c.Rect(geom.Rect{W: c.Size().X, H: c.Size().Y}, color.Hex("#1d2129"))
@@ -130,7 +208,7 @@ func mapCanvas(g *gallery) *ui.Node {
 			c.Circle(at, 5, color.Hex("#e0a040"))
 		}
 	}, ui.ID("minimap"), ui.Attr("width", "200"), ui.Attr("height", "150"),
-		css.Style("border: 1px solid #8a7a5a; border-radius: 6px"))
+		framed)
 	return minimap
 }
 

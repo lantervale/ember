@@ -11,7 +11,6 @@ import (
 // they set CSS text of their own. The list only shrinks.
 var parserPrograms = []string{ //nolint:gochecknoglobals // the guarded list
 	"examples/19-themes",
-	"examples/92-ui-kit",
 	"examples/94-behaviours",
 }
 
