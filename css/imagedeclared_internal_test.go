@@ -57,14 +57,22 @@ func TestAGradientWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 			"rgb(238, 238, 238) 20%, rgb(221, 221, 221))",
 		"linear-gradient(to left, red 0, red 12px)": "linear-gradient(to left, red 0px, red 12px)",
 		"linear-gradient(0.125turn, red, red)":      "linear-gradient(45deg, red, red)",
-		"linear-gradient(to top left, red, red)":    "",
-		"linear-gradient(red, 20%, red)":            "",
-		"radial-gradient(red, red)":                 "radial-gradient(red, red)",
-		"radial-gradient(circle, red, red)":         "",
-		"radial-gradient(closest-side, red, red)":   "",
-		"radial-gradient(at left, red, red)":        "",
-		"radial-gradient(9px 9px, red, red)":        "",
-		"conic-gradient(red, red)":                  "",
+		"linear-gradient(to top left, red, red)":    "linear-gradient(to left top, red, red)",
+		"linear-gradient(to right in oklch longer hue, red, red)": "linear-gradient(to right " +
+			"in oklch longer hue, red, red)",
+		"linear-gradient(in srgb, red, red)":      "linear-gradient(in srgb, red, red)",
+		"linear-gradient(red, 20%, red)":          "",
+		"radial-gradient(red, red)":               "radial-gradient(red, red)",
+		"radial-gradient(circle, red, red)":       "radial-gradient(circle, red, red)",
+		"radial-gradient(closest-side, red, red)": "radial-gradient(closest-side, red, red)",
+		"radial-gradient(at left, red, red)":      "radial-gradient(at 0% 50%, red, red)",
+		"radial-gradient(circle farthest-side at right 10px bottom 20%, red, red)": "radial-gradient(" +
+			"circle farthest-side at right 10px bottom 20%, red, red)",
+		"radial-gradient(9px 9px, red, red)": "",
+		"conic-gradient(red, red)":           "conic-gradient(red, red)",
+		"conic-gradient(from 0.25turn at 10px 20%, red 25%, red 0.5turn)": "conic-gradient(" +
+			"from 90deg at 10px 20%, red 25%, red 180deg)",
+		"conic-gradient(in hsl, red, red)": "conic-gradient(in hsl, red, red)",
 	}
 
 	for source, want := range tests {
