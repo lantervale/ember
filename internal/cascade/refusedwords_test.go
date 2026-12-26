@@ -25,7 +25,15 @@ func TestASheetDropsAPlaceOnALineAndASchemeThatAreNone(t *testing.T) {
 		"border-image-slice does not take -1":      style.BorderImageSlice(style.SlicePixels(-1)),
 		"border-image-slice does not take NaN":     style.BorderImageSlice(style.SlicePixels(math.NaN())),
 		"border-image-slice does not take +Inf":    style.BorderImageSlice(style.SlicePixels(math.Inf(1))),
-		"color-scheme does not take only":          style.ColorScheme(style.ColorSchemeOnly),
+		"font-stretch does not take -10%":          style.FontStretch(style.FontStretchPercent(-10)),
+		"border-image-width does not take -1":      style.BorderImageWidth(style.BorderImageWidthTimes(-1)),
+		"border-image-width does not take 1 calc(NaN * 1px) 1 1": style.BorderImageWidth([4]style.BorderImageWidthSide{
+			style.BorderImageWidthTimes(1),
+			style.BorderImageWidthOf(style.Px(math.NaN())),
+			style.BorderImageWidthTimes(1),
+			style.BorderImageWidthTimes(1),
+		}),
+		"color-scheme does not take only": style.ColorScheme(style.ColorSchemeOnly),
 	} {
 		t.Run(said, func(t *testing.T) {
 			t.Parallel()
