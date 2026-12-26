@@ -3,9 +3,9 @@ package main
 import (
 	"fmt"
 
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // popUp is a video setting's window mode, and a shape not chosen yet.
@@ -32,9 +32,10 @@ func tooltip(*gallery) *ui.Node {
 
 // scroll is a long log of what happened in a run, in a short box.
 func scroll(*gallery) *ui.Node {
-	args := []ui.Arg{css.Style("height: 200px; width: 260px")}
+	args := []ui.Arg{sized(260, 200)}
+	line := ui.Styled(style.Display(style.DisplayBlock))
 	for i := range 30 {
-		args = append(args, kit.Label(fmt.Sprintf("Wave %d cleared", i+1), css.Style("display: block")))
+		args = append(args, kit.Label(fmt.Sprintf("Wave %d cleared", i+1), line))
 	}
 	return kit.Scroll(args...)
 }
@@ -56,7 +57,7 @@ func form(*gallery) *ui.Node {
 	kit.SetLabelWidth(player, 110)
 	kit.SetLabelWidth(tile, 110)
 	kit.SetFieldWidth(tile, 120)
-	return kit.Column(kit.Gap(18), css.Style("width: 320px"), player, tile)
+	return kit.Column(kit.Gap(18), wide(320), player, tile)
 }
 
 // tabs is a settings window's pages.
@@ -98,7 +99,7 @@ func sidebar(g *gallery) *ui.Node {
 		kit.SidebarSection("Places", kit.SidebarItem("Home"), kit.SidebarItem("Desktop"), kit.SidebarItem("Tilesets")),
 		kit.SidebarSection("Recent", kit.SidebarItem("walls.tsj"), kit.SidebarItem("props.tsj")),
 	)
-	css.SetStyle(s, "width: 180px")
+	ui.SetStyled(s, style.Width(style.Px(180)))
 	d.SetSelected(s, 2)
 	return s
 }

@@ -78,7 +78,7 @@ doc.Body().Append(kit.Panel(ui.Class("frost"), kit.Button("Save")))
 | [Row and Column](06-row-and-column.md) | `kit.Footer(kit.JustifyEnd(), cancel, apply)` |
 | [Grid](07-grid.md) | `kit.Grid(2, kit.Columns(style.TrackOf(style.MaxContent), style.Fr(1)), name, grass, solid, no)` |
 | [Panel](08-panel.md) | `kit.Panel(kit.Title("Settings"), content)` |
-| [Scroll](21-scroll.md) | `kit.Scroll(css.Style("height: 200px"), lines...)` |
+| [Scroll](21-scroll.md) | `kit.Scroll(short, lines...)`, `short` being `ui.Styled(style.Height(style.Px(200)))` |
 
 ## Controls
 

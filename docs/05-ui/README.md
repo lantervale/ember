@@ -63,6 +63,8 @@ The kit gallery shows every component alone, its events logged: `go run ./exampl
 
 [main.go](../../examples/92-ui-kit/main.go)
 
+[look.go](../../examples/92-ui-kit/look.go)
+
 [elements.go](../../examples/92-ui-kit/elements.go)
 
 [core.go](../../examples/92-ui-kit/core.go)
