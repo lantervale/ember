@@ -16,10 +16,14 @@ type definitions struct {
 
 // definition is an @property or @function rule where it stands in its sheet.
 type definition[T any] struct {
+	name string
 	rule T
 	// media are the media query lists its sheet was put under, by an @import
 	// or a media attribute, as places in its sheet's list.
 	media []int
+	// layer is the cascade layer it is in, as a place from 1 in its sheet's
+	// list, 0 for none.
+	layer int
 }
 
 // definitionsOf are the definitions of s, empty for a sheet without any.
@@ -43,31 +47,45 @@ func define(s *Sheet, add func(d *definitions)) {
 	add(kept)
 }
 
-// takeDefinitions puts the definitions of from after those of s, which holds
-// the media query lists of from base places further on, each inside the lists
-// outer too.
-func takeDefinitions(s, from *Sheet, outer []int, base int) {
+// placement is where the definitions of a sheet go in another, which holds its
+// media query lists base places further on, each inside the lists outer too, and
+// its layers at the places layers, within for a definition in none.
+type placement struct {
+	outer  []int
+	base   int
+	layers []int
+	within int
+}
+
+// takeDefinitions puts the definitions of from, placed as at says, after those
+// of s.
+func takeDefinitions(s, from *Sheet, at placement) {
 	given := definitionsOf(from)
 	if len(given.properties) == 0 && len(given.functions) == 0 {
 		return
 	}
 
 	define(s, func(d *definitions) {
-		d.properties = append(d.properties, definitionsWithin(given.properties, outer, base)...)
-		d.functions = append(d.functions, definitionsWithin(given.functions, outer, base)...)
+		d.properties = append(d.properties, definitionsWithin(given.properties, at)...)
+		d.functions = append(d.functions, definitionsWithin(given.functions, at)...)
 	})
 }
 
 // definitionsWithin is keyframesWithin for definitions.
-func definitionsWithin[T any](given []definition[T], outer []int, base int) []definition[T] {
+func definitionsWithin[T any](given []definition[T], at placement) []definition[T] {
 	moved := make([]definition[T], len(given))
 	for i, d := range given {
-		media := slices.Clone(outer)
-		for _, at := range d.media {
-			media = append(media, base+at)
+		media := slices.Clone(at.outer)
+		for _, m := range d.media {
+			media = append(media, at.base+m)
 		}
 
-		moved[i] = definition[T]{rule: d.rule, media: media}
+		layer := at.within
+		if d.layer > 0 {
+			layer = at.layers[d.layer-1]
+		}
+
+		moved[i] = definition[T]{name: d.name, rule: d.rule, media: media, layer: layer}
 	}
 
 	return moved
@@ -77,6 +95,38 @@ func definitionsWithin[T any](given []definition[T], outer []int, base int) []de
 // holding saying which lists hold for the medium.
 func (d *definition[T]) holds(s *Sheet, holding func(*conditions.List) bool) bool {
 	return !slices.ContainsFunc(d.media, func(at int) bool { return !holding(s.Media[at]) })
+}
+
+// standing are the definitions of one kind in sheets whose media query lists
+// hold, by name: of those with one name, the last in the strongest layer. ranks
+// are the layers' (cascade.LayerRanks).
+func standing[T any](
+	sheets []*Sheet,
+	ranks [][]int32,
+	holds func(*conditions.List) bool,
+	kind func(definitions) []definition[T],
+) map[string]T {
+	won := map[string]T{}
+	rankOf := map[string]int32{}
+	for si, s := range sheets {
+		for _, d := range kind(definitionsOf(s)) {
+			if !d.holds(s, holds) {
+				continue
+			}
+
+			var rank int32
+			if d.layer > 0 {
+				rank = ranks[si][d.layer-1]
+			}
+
+			if kept, has := rankOf[d.name]; has && kept < rank {
+				continue
+			}
+			won[d.name], rankOf[d.name] = d.rule, rank
+		}
+	}
+
+	return won
 }
 
 // definitionsOn says, rule by rule, which definitions of sheets put under

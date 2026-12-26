@@ -29,7 +29,7 @@ func Compute(root *dom.Node, look, sheets []*rules.Sheet) []rules.Warning {
 		props:     RegistrarPlug.Registry(all, nil, variables.list, holdsFor(conditions.Media{})),
 		variables: variables,
 	}
-	m := &matcher{defaults: len(look), off: mediaOff(all, conditions.Media{}), ranks: layerRanks(all), env: env}
+	m := &matcher{defaults: len(look), off: mediaOff(all, conditions.Media{}), ranks: LayerRanks(all), env: env}
 	pm := &matcher{defaults: len(look), off: m.off, ranks: m.ranks, env: env}
 	r := restyler{sheets: all, hintings: hintingsOf(all), m: m, pm: pm, computed: new(int), env: env}
 	r.run(root, false)
