@@ -8,14 +8,10 @@ import (
 	"strings"
 )
 
-// Dirs are the directories of css/ surveyed by default.
+// Dirs are the directories of the checkout surveyed by default: every one of css/.
 //
 //nolint:gochecknoglobals // the default list
-var Dirs = []string{
-	"css/CSS2", "css/css-flexbox", "css/css-grid", "css/css-backgrounds", "css/css-text",
-	"css/css-writing-modes", "css/css-tables", "css/css-values", "css/css-color", "css/css-position",
-	"css/css-overflow", "css/css-transforms", "css/css-multicol", "css/css-ui", "css/css-fonts",
-}
+var Dirs = []string{"css"}
 
 // Runner surveys the reftests of Dirs in the checkout at Root, only
 // those the expectations file Only lists when it is set.
