@@ -15,12 +15,13 @@ import (
 const helpersWait = time.Second
 
 // command is the browser's process, exe with args: what it prints on its
-// standard error is kept in b.said, through a pipe a helper that outlives
-// the browser holds for helpersWait at most.
+// standard error is kept in b.said (and whole in a file when
+// EMBER_CHROME_STDERR_DIR names a folder), through a pipe a helper that
+// outlives the browser holds for helpersWait at most.
 func (b *Browser) command(exe string, args ...string) *exec.Cmd {
 	//nolint:gosec // the browser the developer names in EMBER_CHROME, with the harness's own flags
 	cmd := exec.CommandContext(context.Background(), exe, args...)
-	cmd.Stderr = &b.said
+	cmd.Stderr = b.stderrSink()
 	cmd.WaitDelay = helpersWait
 
 	return cmd

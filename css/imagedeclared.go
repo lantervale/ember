@@ -41,25 +41,21 @@ func imagesDeclared(layers []values.Image) string {
 	return strings.Join(texts, ", ")
 }
 
-// gradientDeclared is a linear gradient toward a side or at an angle, or a radial one
-// to the farthest corner of an ellipse, its stops each a colour and where it stands; ""
-// for any other gradient.
+// gradientDeclared is a gradient's declaration: its own words, then its stops,
+// each a colour and where it stands; "" for a gradient of an explicit radial size
+// or a hint, which no declaration says.
 func gradientDeclared(g *values.Gradient) string {
-	round := g.Circle || g.Size != computed.FarthestCorner || len(g.Sizes) > 0 || g.At != nil
-	towardCorner := g.Corner != [2]int8{}
-	if g.Kind == computed.ConicGradient || round || towardCorner || g.Method != nil {
+	prelude, ok := preludeDeclared(g)
+	if !ok {
 		return ""
 	}
 
 	var parts []string
-	switch {
-	case g.Angled && g.Angle != nil:
-		parts = append(parts, angleDeclared(*g.Angle))
-	case g.Toward:
-		parts = append(parts, kwTo+" "+sideOfAngle[g.SideAngle])
+	if prelude != "" {
+		parts = append(parts, prelude)
 	}
 	for _, stop := range g.Stops {
-		text := stopDeclared(stop)
+		text := stopDeclared(g.Kind, stop)
 		if text == "" {
 			return ""
 		}
@@ -78,8 +74,9 @@ var sideOfAngle = map[float32]string{
 	270: kwLeft,
 }
 
-// stopDeclared is a stop of a gradient; "" for a hint between two.
-func stopDeclared(stop values.Stop) string {
+// stopDeclared is a stop of a gradient, placed along its line, or round the turn
+// of a conic one; "" for a hint between two.
+func stopDeclared(kind computed.GradientKind, stop values.Stop) string {
 	if stop.Hint {
 		return ""
 	}
@@ -89,6 +86,9 @@ func stopDeclared(stop values.Stop) string {
 		return colour
 	}
 	place := sizeDeclared(stop.At)
+	if kind == computed.ConicGradient {
+		place = turnDeclared(stop.Turn)
+	}
 	if place == "" {
 		return ""
 	}

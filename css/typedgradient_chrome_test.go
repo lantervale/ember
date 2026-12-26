@@ -15,12 +15,19 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// writtenByChrome is what Chrome writes where it says a text in fewer words.
+// writtenByChrome is what Chrome writes where it says a text in fewer words: a
+// gradient's default direction, centre and colour space left out.
 func writtenByChrome() map[string]string {
+	colours := "rgb(255, 0, 0), rgb(0, 0, 255))"
+
 	return map[string]string{
-		"position-area: bottom span-right": "span-right bottom",
-		"position-area: bottom span-all":   "bottom",
-		"position-area: center center":     "center",
+		"position-area: bottom span-right":                      "span-right bottom",
+		"position-area: bottom span-all":                        "bottom",
+		"position-area: center center":                          "center",
+		"background-image: linear-gradient(180deg, " + colours:  "linear-gradient(" + colours,
+		"background-image: linear-gradient(in srgb, " + colours: "linear-gradient(" + colours,
+		"background-image: conic-gradient(from 45deg at 50% 50% in oklab, " + colours: "conic-gradient(" +
+			"from 45deg in oklab, " + colours,
 	}
 }
 
@@ -33,6 +40,7 @@ func TestChromeTakesTheGradientsTurnsAndAreasWrittenInGo(t *testing.T) {
 
 	taken := map[string]style.Declaration{}
 	maps.Copy(taken, gradientDeclarations())
+	maps.Copy(taken, shapedGradientDeclarations())
 	maps.Copy(taken, transformDeclarations())
 	maps.Copy(taken, areaDeclarations())
 	shorter := writtenByChrome()
@@ -45,9 +53,12 @@ func TestChromeTakesTheGradientsTurnsAndAreasWrittenInGo(t *testing.T) {
 		assert.Equal(t, want, session.Written(name, value), text)
 	}
 
-	for text := range refusedGradients() {
+	refused := map[string]style.Declaration{}
+	maps.Copy(refused, refusedGradients())
+	maps.Copy(refused, refusedShapedGradients())
+	for text := range refused {
 		name, value := nameAndValue(t, text)
-		ofOneStop := strings.HasSuffix(value, "linear-gradient(rgb(255, 0, 0))")
+		ofOneStop := strings.HasSuffix(value, "-gradient(rgb(255, 0, 0))")
 		assert.Equal(t, ofOneStop, session.Takes(name, value), text)
 	}
 

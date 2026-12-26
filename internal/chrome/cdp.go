@@ -49,9 +49,11 @@ type Browser struct {
 	cmd  *exec.Cmd
 	dir  string
 	said words
-	conn net.Conn
-	r    *bufio.Reader
-	id   int
+	// stderrFile is the whole copy of said, when a folder asks for one.
+	stderrFile *os.File
+	conn       net.Conn
+	r          *bufio.Reader
+	id         int
 	// bidi is a Firefox driven over WebDriver BiDi, its page the browsing
 	// context ctx.
 	bidi bool
@@ -348,5 +350,6 @@ func (b *Browser) Close() {
 		_ = b.cmd.Process.Kill()
 		_ = b.cmd.Wait()
 	}
+	b.closeStderrFile()
 	os.RemoveAll(b.dir)
 }

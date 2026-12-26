@@ -34,10 +34,16 @@ func StopAt(colour AnyColor, at Size) ColorStop {
 	}
 }
 
-// GradientLine is which way a linear gradient goes: ToBottom, or Along an angle.
+// GradientLine is which way a linear gradient goes: ToBottom, ToTop, ToLeft, ToRight,
+// a corner (ToTopLeft…), or Along an angle; In or InHue names the colour space its
+// colours mix in.
 type GradientLine struct {
 	angle  Angle
 	angled bool
+	toward bool
+	corner [2]int8
+	side   float32
+	method *values.Interpolation
 }
 
 // ToBottom goes down the box, as a linear gradient does where nothing is said.
@@ -57,10 +63,14 @@ func Along(angle Angle) GradientLine {
 // two stops or more.
 func LinearGradient(line GradientLine, stops ...ColorStop) Image {
 	gradient := values.Gradient{
-		Kind:   computed.LinearGradient,
-		Angled: line.angled,
-		Legacy: allLegacy(stops),
-		Stops:  slices.Clone(stops),
+		Kind:      computed.LinearGradient,
+		Angled:    line.angled,
+		Toward:    line.toward,
+		Corner:    line.corner,
+		SideAngle: line.side,
+		Method:    line.method,
+		Legacy:    allLegacy(stops),
+		Stops:     slices.Clone(stops),
 	}
 	if line.angled {
 		angle := line.angle
@@ -70,8 +80,15 @@ func LinearGradient(line GradientLine, stops ...ColorStop) Image {
 	return gradientImage(gradient)
 }
 
-// RadialShape is the shape a radial gradient grows in: Ellipse.
-type RadialShape struct{}
+// RadialShape is the shape a radial gradient grows in and how far: Ellipse or Circle,
+// to the farthest corner, or EllipseTo and CircleTo an extent; At places its centre,
+// In or InHue names the colour space its colours mix in.
+type RadialShape struct {
+	circle bool
+	size   computed.RadialSize
+	at     *values.Position
+	method *values.Interpolation
+}
 
 // Ellipse has the proportions of the box, and reaches its farthest corner.
 //
@@ -80,9 +97,13 @@ var Ellipse = RadialShape{}
 
 // RadialGradient is a picture that goes from colour to colour from its centre out. It
 // takes two stops or more.
-func RadialGradient(_ RadialShape, stops ...ColorStop) Image {
+func RadialGradient(shape RadialShape, stops ...ColorStop) Image {
 	return gradientImage(values.Gradient{
 		Kind:   computed.RadialGradient,
+		Circle: shape.circle,
+		Size:   shape.size,
+		At:     shape.at,
+		Method: shape.method,
 		Legacy: allLegacy(stops),
 		Stops:  slices.Clone(stops),
 	})

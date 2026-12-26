@@ -184,6 +184,7 @@ func TestAResizableWindowFillsThePageAndAFixedOneKeepsItsSize(t *testing.T) {
 	})
 	fluid.until("the page made larger, the window follows", func(r probe) bool { return r.Size == [2]float32{800, 500} })
 	fluid.controls([2]float32{780, 480})
+	skipWithoutCanvas(t)
 	shot, err := fluid.b.Screenshot()
 	if err != nil {
 		t.Fatal(err)
