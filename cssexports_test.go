@@ -19,10 +19,11 @@ const stylePackagePath = emberModule + "internal/cascade"
 // TestTheLanguagePassesNoEngineNameOn reads what css exports, the signatures
 // of its functions and methods, the exported fields of its types and the types
 // of its variables, through pointers, slices, maps, channels, interfaces and
-// aliases, and fails on a type of internal/cascade among them: one given again
-// there would be public, and a program outside the module could not make its
-// value (decision 0301). A type of css is read once; a type of another package
-// is left to that package.
+// aliases, the constraints of type parameters and the fields a type embeds,
+// exported or not, and fails on a type of internal/cascade among them: one
+// given again there would be public, and a program outside the module could not
+// make its value (decision 0301). A type of css is read once; a type of another
+// package is left to that package.
 func TestTheLanguagePassesNoEngineNameOn(t *testing.T) {
 	pkg := typeCheckedFolder(t, "css")
 
@@ -113,6 +114,7 @@ func (w *exportWalk) named(named *types.Named, at string) {
 		return
 	}
 	w.seen[named] = true
+	w.visitTypeParams(named.TypeParams(), at)
 	w.visit(named.Underlying(), at)
 	for i := range named.NumMethods() {
 		method := named.Method(i)
@@ -139,12 +141,13 @@ func (w *exportWalk) visit(t types.Type, at string) {
 		w.visit(typ.Key(), at)
 		w.visit(typ.Elem(), at)
 	case *types.Signature:
+		w.visitTypeParams(typ.TypeParams(), at)
 		w.visitTuple(typ.Params(), at)
 		w.visitTuple(typ.Results(), at)
 	case *types.Struct:
 		for i := range typ.NumFields() {
 			field := typ.Field(i)
-			if field.Exported() {
+			if field.Exported() || field.Embedded() {
 				w.visit(field.Type(), at+"."+field.Name())
 			}
 		}
@@ -173,6 +176,13 @@ func (w *exportWalk) visitNamed(named *types.Named, at string) {
 		}
 	case w.pkg.Path():
 		w.named(named, at)
+	}
+}
+
+// visitTypeParams reads the constraint of each type parameter.
+func (w *exportWalk) visitTypeParams(params *types.TypeParamList, at string) {
+	for i := range params.Len() {
+		w.visit(params.At(i).Constraint(), at)
 	}
 }
 
