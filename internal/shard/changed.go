@@ -18,9 +18,9 @@ var chromeTag = regexp.MustCompile(`(?m)^//go:build .*\bchrome\b`)
 // plainPath is a package's folder that a shell takes as it stands.
 var plainPath = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_/-]*$`)
 
-// Changed is the packages, as "./ui/layout", that hold one of files and have Chrome tests,
-// among those under roots. files are paths in module, as git names them; one that is no
-// longer there counts for the folder it was in.
+// Changed is the packages, as "./ui/layout", whose Chrome tests check one of files, among
+// those under roots. files are paths in module, as git names them; one that is no longer
+// there counts for the folder it was in.
 func Changed(module fs.FS, files, roots []string) []string {
 	var packages []string
 	for _, file := range files {
@@ -28,8 +28,8 @@ func Changed(module fs.FS, files, roots []string) []string {
 			continue
 		}
 
-		folder := packageOf(module, file)
-		if !under(folder, roots) || !plainPath.MatchString(folder) || !hasChromeTests(module, folder) {
+		folder, found := checkedBy(module, file)
+		if !found || !under(folder, roots) || !plainPath.MatchString(folder) {
 			continue
 		}
 		packages = append(packages, "./"+folder)
@@ -39,24 +39,21 @@ func Changed(module fs.FS, files, roots []string) []string {
 	return slices.Compact(packages)
 }
 
-// packageOf is the package file belongs to: the nearest folder above it with Go code, so a
-// fixture is its test's. A page belongs to ui, which draws it.
-func packageOf(module fs.FS, file string) string {
-	if strings.HasPrefix(file, pages) && strings.Contains(strings.TrimPrefix(file, pages), "/") {
-		return "ui"
+// checkedBy is the package whose Chrome tests check file: the nearest folder above it that
+// has some, so ui's pixel pages check ui/paint. A page is ui's, which draws it.
+func checkedBy(module fs.FS, file string) (string, bool) {
+	if page, isPage := strings.CutPrefix(file, pages); isPage && strings.Contains(page, "/") {
+		return "ui", true
 	}
 
-	folder := path.Dir(file)
-	for folder != "." {
-		inTestdata := slices.Contains(strings.Split(folder, "/"), "testdata")
-		code, _ := fs.Glob(module, folder+"/*.go")
-		if len(code) > 0 && !inTestdata {
-			return folder
+	for folder := path.Dir(file); folder != "."; folder = path.Dir(folder) {
+		fixture := slices.Contains(strings.Split(folder, "/"), "testdata")
+		if !fixture && hasChromeTests(module, folder) {
+			return folder, true
 		}
-		folder = path.Dir(folder)
 	}
 
-	return folder
+	return "", false
 }
 
 func under(folder string, roots []string) bool {
