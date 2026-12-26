@@ -115,6 +115,9 @@ func (c *List) extend(b Batch) {
 	if open.ImageCount == 0 {
 		open.Images, open.ImageCount = b.Images, b.ImageCount
 	}
+	if b.Lit {
+		open.Lit = true
+	}
 	open.Count += b.Count
 }
 
