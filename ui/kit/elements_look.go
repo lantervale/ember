@@ -38,6 +38,13 @@ func plainElementsLook() []rule {
 			shown(choiceName),
 		),
 		typed(named(pressName),
+			style.TextIndent(style.Px(0)),
+		).also(
+			named(lineName),
+			named(areaName),
+			named(choiceName),
+		),
+		typed(named(pressName),
 			style.BoxSizing(style.BorderBox),
 			style.AlignContent(style.AlignCenter),
 			style.TextAlign(style.TextAlignCenter),

@@ -15,6 +15,13 @@
   display: inline-block;
 }
 
+:where(kit-press),
+:where(kit-line),
+:where(kit-area),
+:where(kit-choice) {
+  text-indent: 0;
+}
+
 :where(kit-press) {
   box-sizing: border-box;
   align-content: center;

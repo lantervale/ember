@@ -95,10 +95,7 @@ func SetDimmed(row *ui.Node, on bool) {
 // under the body, aligned as its columns; every other arg goes on the
 // div, such as NoHeader.
 func Table(columns, rows []*ui.Node, args ...ui.Arg) *ui.Node {
-	head := newRow()
-	for _, c := range columns {
-		head.Append(c)
-	}
+	head := titlesRow(columns)
 	body := ui.Element(rowsName)
 	align(columns, rows)
 	body.Append(rows...)
@@ -121,6 +118,24 @@ func Table(columns, rows []*ui.Node, args ...ui.Arg) *ui.Node {
 		grid.Append(foot)
 	}
 	return newBox(div...)
+}
+
+// titlesRow is the row of the titles, each a column's header whatever it is made of. Without
+// titles it is no row of the grid.
+func titlesRow(columns []*ui.Node) *ui.Node {
+	if len(columns) == 0 {
+		return ui.Element(rowName)
+	}
+
+	row := newRow()
+	for _, title := range columns {
+		if _, told := title.Attr("role"); !told {
+			title.SetAttr("role", "columnheader")
+		}
+		row.Append(title)
+	}
+
+	return row
 }
 
 // align gives each cell of rows its column's kit-right or kit-center, the

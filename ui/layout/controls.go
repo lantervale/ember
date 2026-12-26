@@ -280,11 +280,11 @@ func compressibleControl(n *node) bool {
 		return false
 	}
 
-	tag := e.Tag()
-	if tag == dom.Select || tag == dom.Textarea || n.ranged() {
+	does := e.Behaviour()
+	if does.EditsText() || does == dom.Choice || n.ranged() {
 		return true
 	}
-	if tag != dom.Input {
+	if e.Tag() != dom.Input {
 		return false
 	}
 

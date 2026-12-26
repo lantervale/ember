@@ -62,7 +62,7 @@ func gridOf(n *Node) *Node {
 	return nil
 }
 
-func inHead(n *Node) bool { return inGroup(n, dom.Thead) }
+func inHead(n *Node) bool { return inGroup(n, computed.TableHeaderGroup) }
 
 // isRow reports a table's row, of its body or not, by its tag or its role.
 func isRow(n *Node) bool { return n.Tag() == dom.Tr || roleOf(n) == roleRow }
@@ -70,31 +70,50 @@ func isRow(n *Node) bool { return n.Tag() == dom.Tr || roleOf(n) == roleRow }
 // isTitle reports a cell that heads a column, by its tag or its role.
 func isTitle(n *Node) bool { return n.Tag() == dom.Th || roleOf(n) == roleColumnHeader }
 
-// holdsTitles reports a row told by its role that heads the columns; a tr is told by
-// the thead it is in.
+// holdsTitles reports a row told by its role that heads the columns wherever it is: all
+// its cells are titles, where a body's row may start with one. A tr is told by the thead
+// it is in.
 func holdsTitles(row *Node) bool {
 	if row.Tag() == dom.Tr {
 		return false
 	}
 
-	return slices.ContainsFunc(row.Children(), isTitle)
+	cells := 0
+	for _, cell := range row.Children() {
+		if cell.IsText() {
+			continue
+		}
+		if !isTitle(cell) {
+			return false
+		}
+		cells++
+	}
+
+	return cells > 0
 }
 
-// inGroup reports whether n is inside a row group of tag within its grid.
-func inGroup(n *Node, tag dom.Tag) bool {
+// inGroup reports whether n is inside a row group of its grid that is part.
+func inGroup(n *Node, part computed.TablePart) bool {
 	for p := n.Parent(); p != nil && !isGrid(p); p = p.Parent() {
-		if p.Tag() == tag {
+		if tablePartOf(p) == part {
 			return true
 		}
 	}
 	return false
 }
 
+// isHeadOrFoot reports a row group that holds none of a grid's body rows.
+func isHeadOrFoot(n *Node) bool {
+	part := tablePartOf(n)
+
+	return part == computed.TableHeaderGroup || part == computed.TableFooterGroup
+}
+
 // gridRows are grid's body rows, in tree order: its head's and foot's are not.
 func gridRows(grid *Node) []*Node {
 	var out []*Node
 	grid.Walk(func(n *Node) bool {
-		if n.IsText() || n != grid && isGrid(n) || n.Tag() == dom.Thead || n.Tag() == dom.Tfoot {
+		if n.IsText() || n != grid && isGrid(n) || isHeadOrFoot(n) {
 			return false
 		}
 		if isRow(n) {
@@ -114,7 +133,7 @@ func isGridRow(n *Node) bool {
 		return false
 	}
 
-	return !inHead(n) && !inGroup(n, dom.Tfoot) && gridOf(n) != nil
+	return !inHead(n) && !inGroup(n, computed.TableFooterGroup) && gridOf(n) != nil
 }
 
 // isSortHeader reports whether n is a grid's header cell that sorts.

@@ -333,3 +333,34 @@ func TestANeutralGridAnswersBeforeItIsShown(t *testing.T) {
 	d.Sort(grid, 0, false)
 	assert.Equal(t, []string{"crypt", "floor.png", "Props.tsj", "walls.tsj"}, firstCells(grid))
 }
+
+func TestARowOfAGridsHeadIsNoneOfItsBodyWhateverItsCells(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		first := of.row(of.cell(ui.Text("walls.tsj")))
+		second := of.row(of.cell(ui.Text("props.tsj")))
+		grid := of.grid(
+			of.head(of.row(of.cell(ui.Text("Name")))),
+			of.body(first, second),
+		)
+		l := liveDoc(t, grid)
+
+		l.clickAt(first)
+
+		assert.Equal(t, 0, l.doc.Selected(grid))
+	})
+}
+
+func TestABodyRowMayStartWithATitle(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		row := of.row(
+			of.title(ui.Text("walls.tsj")),
+			of.cell(ui.Text("24 KB")),
+		)
+		grid := of.grid(of.body(row))
+		l := liveDoc(t, grid)
+
+		l.clickAt(row)
+
+		assert.Equal(t, 0, l.doc.Selected(grid))
+	})
+}
