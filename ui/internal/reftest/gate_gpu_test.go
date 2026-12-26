@@ -54,6 +54,7 @@ func survey(t *testing.T, root, only string) ([]reftest.Result, *reftest.Rendere
 	r := &reftest.Runner{Root: root, Dirs: dirs, Only: only, Renderer: reftest.Renderer{
 		Binary: bin, Args: []string{"-worker", "-wpt", root}, Root: root, Out: out,
 		Workers: min(4, runtime.NumCPU()), Timeout: 30 * time.Second,
+		Hung: func(page, detail string) { t.Logf("%s hung and is drawn again: %s", page, detail) },
 	}}
 	results, _, err := r.Run(context.WithoutCancel(t.Context()))
 	if err != nil {

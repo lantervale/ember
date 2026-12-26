@@ -57,6 +57,9 @@ func main() {
 		Renderer: reftest.Renderer{
 			Binary: self, Args: []string{"-worker", "-wpt", *wpt}, Root: *wpt, Out: *out,
 			Workers: *workers, Timeout: *timeout,
+			Hung: func(page, detail string) {
+				log.Printf("%s hung and is drawn again: %s", page, detail)
+			},
 			Progress: func(done, total int) {
 				if done%200 == 0 || done == total {
 					log.Printf("drawn %d of %d pages", done, total)
