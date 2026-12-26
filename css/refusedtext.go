@@ -42,6 +42,14 @@ func RefusedText(d *rules.Declaration) string {
 		return imagesDeclared(value)
 	case []values.TransformOp:
 		return transformsDeclared(value)
+	case values.Translation:
+		return translationDeclared(value)
+	case values.Rotation:
+		return rotationDeclared(value)
+	case values.Scaling:
+		return scalingDeclared(value)
+	case values.Origin:
+		return originDeclared(value)
 	case values.Area:
 		return areaDeclared(value)
 	case [4]values.ImageWidth:
