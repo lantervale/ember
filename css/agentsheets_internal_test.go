@@ -83,11 +83,9 @@ func TestEveryElementsComputedValuesAreThoseOfTheSheet(t *testing.T) {
 // listed with what keeps them so; one that comes to agree must leave the list.
 func TestEveryElementDeclaresWhatTheSheetDoes(t *testing.T) {
 	stillApart := map[string]string{
-		"html":     "user-select is auto in the text and initial, the same, in Go; Chrome has no such rule",
-		"button":   "the fold's text side keeps background: none whole beside the later background-color (ember#1171)",
-		"input":    "the fold's text side keeps background: none whole beside the later background-color (ember#1171)",
-		"select":   "the fold's text side keeps background: none whole beside the later background-color (ember#1171)",
-		"textarea": "the fold's text side keeps background: none whole beside the later background-color (ember#1171)",
+		"html": "user-select is auto in the text and initial, the same, in Go; Chrome has no such rule",
+		"select": "the look in Go writes background-position 6px center where the text says left 6px center " +
+			"(the same place); both fold into background as Chrome 158 does (ember#1171, its comment)",
 	}
 	inGo := wholeLook(true, false)
 	inText := parsed(t, lookText(t, "default.css")+lookText(t, "browser.css"))
