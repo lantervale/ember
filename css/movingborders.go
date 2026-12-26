@@ -3,18 +3,19 @@ package css
 
 import "github.com/lantervale/ember/internal/computed"
 
-// A border's widths are px held as numbers, and its corners' radii pairs
-// of lengths: they are written from their style while they move.
+// A border's widths are px held as numbers, written from their style while
+// they move, and its corners' radii pairs of lengths, written from their
+// style still or moving: a radius a script set below zero is read as set.
 var (
 	_ = writes("border-top-width", borderWidthText(0), whileMoving)
 	_ = writes("border-right-width", borderWidthText(1), whileMoving)
 	_ = writes("border-bottom-width", borderWidthText(2), whileMoving)
 	_ = writes("border-left-width", borderWidthText(3), whileMoving)
 
-	_ = writes("border-top-left-radius", radiusText(topLeftOf), whileMoving)
-	_ = writes("border-top-right-radius", radiusText(topRightOf), whileMoving)
-	_ = writes("border-bottom-right-radius", radiusText(bottomRightOf), whileMoving)
-	_ = writes("border-bottom-left-radius", radiusText(bottomLeftOf), whileMoving)
+	_ = writes("border-top-left-radius", radiusText(topLeftOf), always)
+	_ = writes("border-top-right-radius", radiusText(topRightOf), always)
+	_ = writes("border-bottom-right-radius", radiusText(bottomRightOf), always)
+	_ = writes("border-bottom-left-radius", radiusText(bottomLeftOf), always)
 )
 
 // borderWidthText writes the computed width of the side i, top first,

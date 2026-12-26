@@ -14,8 +14,9 @@ type Size struct {
 	// percent is set when a percentage is in the value, 0% included.
 	percent bool
 	// summed is set when the value is one length or percentage below 0 that a
-	// calculation came to (Summed).
-	summed           bool
+	// calculation came to (Summed), scripted when a script's typed OM set it
+	// (Scripted).
+	summed, scripted bool
 	px, em, rem, pct float64
 	maths            *Dim
 	sized            *CalcSize
@@ -87,7 +88,7 @@ func (s Size) Sized() *CalcSize { return s.sized }
 func (s Size) InPixels(em, rem float64) Size {
 	s.px += s.em*em + s.rem*rem
 	s.em, s.rem = 0, 0
-	s.summed = false
+	s.summed, s.scripted = false, false
 
 	return s
 }
@@ -142,6 +143,19 @@ func (s Size) Summed() Size {
 
 // IsSummed reports whether s is below 0 by a calculation, which its text has to say.
 func (s Size) IsSummed() bool { return s.summed }
+
+// Scripted is s as a script's typed OM sets it, past the check a text gets: below 0,
+// a property that takes nothing there holds it to 0 as it holds a calculation, but
+// for a corner radius, which Chrome keeps as set and draws as 0.
+func (s Size) Scripted() Size {
+	s = s.Summed()
+	s.scripted = s.summed
+
+	return s
+}
+
+// IsScripted reports whether s is below 0 by a script's typed OM.
+func (s Size) IsScripted() bool { return s.scripted }
 
 // BelowZero reports whether s is written as one length or percentage below 0. A
 // calculation may come to one on an element, and is held to 0 there, as CSS does.

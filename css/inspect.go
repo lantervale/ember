@@ -94,9 +94,9 @@ func valuesOf(
 			out[name] = cascadedValue{text: x.randomComputedText(v), declared: true}
 		case writtenFromStyle[name] && colored[name]:
 			inItsScheme := inScheme(v, c.Dark)
-			out[name] = cascadedValue{text: x.fromStyle(name, inItsScheme), declared: true}
+			out[name] = cascadedValue{text: x.fromStyle(name, inItsScheme, nil), declared: true}
 		case writtenFromStyle[name]:
-			out[name] = cascadedValue{text: x.fromStyle(name, v), declared: true}
+			out[name] = cascadedValue{text: x.fromStyle(name, v, d), declared: true}
 		case colored[name]:
 			current := currentColourOf(c)
 			inItsScheme := inScheme(v, c.Dark)

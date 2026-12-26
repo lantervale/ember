@@ -100,14 +100,34 @@ func (x *readBack) valueInGo(name string, d *Declaration) ([]Component, bool) {
 
 // fromStyle is the value v gives the longhand name, written from the
 // style it computes to, or as declared where its writer cannot write it.
-func (x *readBack) fromStyle(name string, v []Component) string {
-	x.placeRead(name, v)
+func (x *readBack) fromStyle(name string, v []Component, d *Declaration) string {
+	x.placeDeclared(name, v, d)
 	write := movingText[name]
 	text := write(x.Style())
 	if text == "" {
 		return x.written(v)
 	}
 	return text
+}
+
+// placeDeclared computes the longhand name from what d read of it, which holds
+// what its tokens do not say, a script's value past the property's range
+// (Scripted); from the tokens v where d is nil or read nothing, a var() in it.
+// d holds a logical longhand under its left-to-right name, as valueOf reads it.
+func (x *readBack) placeDeclared(name string, v []Component, d *Declaration) {
+	if d == nil {
+		x.placeRead(name, v)
+
+		return
+	}
+	specified, read := d.SpecifiedFor(x.LonghandOf(name, d))
+	if !read {
+		x.placeRead(name, v)
+
+		return
+	}
+
+	x.Place(name, specified)
 }
 
 // placeRead computes the longhand name from the tokens of a value, for one
