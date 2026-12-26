@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 )
 
 func TestWhatAKeyframeAndATransitionTake(t *testing.T) {
@@ -17,13 +18,13 @@ func TestWhatAKeyframeAndATransitionTake(t *testing.T) {
 			t.Errorf("animates(%s) = %v", name, !want)
 		}
 	}
-	for _, name := range []string{"width", "font-size", "margin", "border-radius", "display", "inset"} {
-		if err := transitionTarget(word(name)); err != nil {
-			t.Errorf("transition-property: %s refused: %v", name, err)
+	for name, want := range map[string]bool{
+		"width": true, "font-size": true, "margin": true, "border-radius": true, "display": true, "inset": true,
+		"all": true, "--x": true, "nonsense": false,
+	} {
+		if properties.Moves(name) != want {
+			t.Errorf("properties.Moves(%s) = %v", name, !want)
 		}
-	}
-	if transitionTarget(word("nonsense")) == nil {
-		t.Error("an unknown property is refused")
 	}
 }
 

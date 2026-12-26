@@ -24,9 +24,10 @@ func readTransforms(v []Component) ([]values.TransformOp, bool) {
 }
 
 // readTransformOp reads one transform function: its arguments without
-// their commas, each as its maths and as the plain number it was written.
+// their commas, each as its maths, a matrix's as the plain numbers too.
 func readTransformOp(c Component) values.TransformOp {
 	op := values.TransformOp{Name: strings.ToLower(c.Text)}
+	isMatrix := op.Name == fnMatrix || op.Name == fnMatrix3D
 	for _, a := range items(c.Args) {
 		if a.Kind == Comma {
 			continue
@@ -36,7 +37,9 @@ func readTransformOp(c Component) values.TransformOp {
 		}
 		d, _ := parseDim(a)
 		op.Args = append(op.Args, d)
-		op.Raw = append(op.Raw, float32(a.Num))
+		if isMatrix {
+			op.Raw = append(op.Raw, float32(a.Num))
+		}
 	}
 
 	return op
