@@ -3,7 +3,6 @@
 package svg_test
 
 import (
-	"bufio"
 	"bytes"
 	"context"
 	"fmt"
@@ -15,8 +14,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -120,24 +119,11 @@ func chromeShot(t *testing.T, files []string, s shot) image.Image {
 // its mean difference may be.
 func thresholds(t *testing.T, dir string) map[string]float64 {
 	t.Helper()
-	out := map[string]float64{}
-	f, err := os.Open(filepath.Join(dir, "chrome.txt"))
+	out, err := thresholdsOf(dir, runtime.GOOS)
 	if err != nil {
-		return out
+		t.Fatal(err)
 	}
-	defer f.Close()
-	sc := bufio.NewScanner(f)
-	for sc.Scan() {
-		fields := strings.Fields(sc.Text())
-		if len(fields) != 3 || strings.HasPrefix(fields[0], "#") {
-			continue
-		}
-		v, parseErr := strconv.ParseFloat(fields[2], 64)
-		if parseErr != nil {
-			t.Fatalf("%s/chrome.txt: %q: %v", dir, sc.Text(), parseErr)
-		}
-		out[fields[0]+" "+fields[1]] = v
-	}
+
 	return out
 }
 
