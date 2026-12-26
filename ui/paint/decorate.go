@@ -106,16 +106,38 @@ func around(r, gap geom.Rect) []geom.Rect {
 // cells, over a cell's whole box when it spans rows, as Chrome paints
 // rows (CSS 2.1 §17.5.1): a row below never paints over a cell spanning
 // into it from above, and the gaps border-spacing leaves show what's
-// under the row.
-func (p *painter) rowBackground(row *box.Box, at geom.Vec2, paint func(geom.Rect)) {
+// under the row. A cell columns cut is painted behind each of its parts.
+func (p *painter) rowBackground(row *box.Box, at geom.Vec2, paint cellPaint) {
 	for _, cell := range row.Children {
-		paint(p.snap(geom.Rect{X: at.X + cell.Pos.X, Y: at.Y + cell.Pos.Y, W: cell.Size.X, H: cell.Size.Y}))
+		for _, r := range cellRects(cell, at.Add(cell.Pos)) {
+			paint(p.snap(r), geom.Rect{})
+		}
 	}
+}
+
+// cellPaint paints what a table part shows behind one cell, or one part
+// of a cell columns cut: the cell's rectangle in the root's space, and
+// the box the part's picture is placed in, zero for the part's own box.
+type cellPaint func(cell, place geom.Rect)
+
+// cellRects are the border boxes of a table cell at at, in the root's
+// space: its box, or its parts in the columns that cut it (Broken), each
+// where the cut put it, since Pos and Size are then their union's.
+func cellRects(cell *box.Box, at geom.Vec2) []geom.Rect {
+	if !cell.Broken || len(cell.Fragments) == 0 {
+		return []geom.Rect{{X: at.X, Y: at.Y, W: cell.Size.X, H: cell.Size.Y}}
+	}
+	out := make([]geom.Rect, 0, len(cell.Fragments))
+	for _, f := range cell.Fragments {
+		out = append(out, geom.Rect{X: at.X + f.X, Y: at.Y + f.Y, W: f.W, H: f.H})
+	}
+
+	return out
 }
 
 // groupBackground paints a row group's background behind the cells of
 // its rows, as a row's.
-func (p *painter) groupBackground(group *box.Box, at geom.Vec2, paint func(geom.Rect)) {
+func (p *painter) groupBackground(group *box.Box, at geom.Vec2, paint cellPaint) {
 	for _, row := range group.Children {
 		p.rowBackground(row, at.Add(row.Pos), paint)
 	}
@@ -123,8 +145,11 @@ func (p *painter) groupBackground(group *box.Box, at geom.Vec2, paint func(geom.
 
 // columnBackground paints the background of a table's column, or of a
 // group of them, behind what its cells have between its sides: the
-// layer under the rows' (CSS 2.1 §17.5.1). at is the column's place.
-func (p *painter) columnBackground(col *box.Box, at geom.Vec2, paint func(geom.Rect)) {
+// layer under the rows' (CSS 2.1 §17.5.1). at is the column's place. In
+// a table columns cut, each cell's part is painted behind by the
+// column's piece in the same column of the cut, the picture placed in
+// that piece, as Chrome places it.
+func (p *painter) columnBackground(col *box.Box, at geom.Vec2, paint cellPaint) {
 	table, origin := col.Parent, at.Sub(col.Pos)
 	if table != nil && table.Style != nil && table.Style.TablePart == computed.TableColumnGroup {
 		table, origin = table.Parent, origin.Sub(table.Pos)
@@ -132,11 +157,15 @@ func (p *painter) columnBackground(col *box.Box, at geom.Vec2, paint func(geom.R
 	if table == nil {
 		return
 	}
+	pieces := columnPieces(col, table, at, origin)
 	cells := func(row *box.Box, rowAt geom.Vec2) {
 		for _, cell := range row.Children {
-			l, r := max(rowAt.X+cell.Pos.X, at.X), min(rowAt.X+cell.Pos.X+cell.Size.X, at.X+col.Size.X)
-			if r > l {
-				paint(p.snap(geom.Rect{X: l, Y: rowAt.Y + cell.Pos.Y, W: r - l, H: cell.Size.Y}))
+			for _, part := range cellRects(cell, rowAt.Add(cell.Pos)) {
+				for _, piece := range pieces {
+					if behind := intersect(part, piece); behind.W > 0 && behind.H > 0 {
+						paint(p.snap(behind), piece)
+					}
+				}
 			}
 		}
 	}
@@ -151,6 +180,80 @@ func (p *painter) columnBackground(col *box.Box, at geom.Vec2, paint func(geom.R
 		case computed.TableCell, computed.TableColumn, computed.TableColumnGroup, computed.TableCaption:
 		}
 	}
+}
+
+// columnPieces are the pieces of a table's column col, at at, in the
+// root's space: its box, or, for a table columns cut, its box in each
+// part of the table (Fragments, at tableAt), cut to the flow that part
+// holds and moved where the cut put the part, the column laid out as the
+// table's first part's flow goes on. A piece holding none of the flow is
+// left out.
+func columnPieces(col, table *box.Box, at, tableAt geom.Vec2) []geom.Rect {
+	if !table.Broken || len(table.Fragments) == 0 {
+		return []geom.Rect{{X: at.X, Y: at.Y, W: col.Size.X, H: col.Size.Y}}
+	}
+	own := geom.Rect{X: at.X - tableAt.X, Y: at.Y - tableAt.Y, W: col.Size.X, H: col.Size.Y}
+	vertical := table.Style != nil && table.Style.Mode.Vertical()
+	fromRight := table.Style != nil && table.Style.Mode.BlockFromRight()
+	first := table.Fragments[0]
+	out := make([]geom.Rect, 0, len(table.Fragments))
+	var advance float32
+	for _, f := range table.Fragments {
+		piece, held := columnPiece(own, first, f, advance, vertical, fromRight)
+		if held {
+			out = append(out, moved(piece, tableAt))
+		}
+		advance += blockExtent(f, vertical)
+	}
+
+	return out
+}
+
+// columnPiece is own, a column's box in its table's space, cut to the
+// flow the table's part f holds, which begins advance past the flow's
+// start, the first part's start edge, and moved where f stands. held is
+// false where f holds none of the column.
+func columnPiece(own, first, f geom.Rect, advance float32, vertical, fromRight bool) (geom.Rect, bool) {
+	extent := blockExtent(f, vertical)
+	from, to := advance, advance+extent
+	colFrom, colTo := flowRange(own, first, vertical, fromRight)
+	from, to = max(from, colFrom), min(to, colTo)
+	if to <= from {
+		return geom.Rect{}, false
+	}
+	switch {
+	case vertical && fromRight:
+		right := f.X + f.W - (from - advance)
+		return geom.Rect{X: right - (to - from), Y: f.Y + own.Y - first.Y, W: to - from, H: own.H}, true
+	case vertical:
+		return geom.Rect{X: f.X + from - advance, Y: f.Y + own.Y - first.Y, W: to - from, H: own.H}, true
+	default:
+		return geom.Rect{X: f.X + own.X - first.X, Y: f.Y + from - advance, W: own.W, H: to - from}, true
+	}
+}
+
+// flowRange is where own, a box laid out in the flow the table's first
+// part, first, begins, starts and ends along the flow, from the flow's
+// start; both in the table's space.
+func flowRange(own, first geom.Rect, vertical, fromRight bool) (float32, float32) {
+	switch {
+	case vertical && fromRight:
+		right := first.X + first.W
+		return right - (own.X + own.W), right - own.X
+	case vertical:
+		return own.X - first.X, own.X - first.X + own.W
+	default:
+		return own.Y - first.Y, own.Y - first.Y + own.H
+	}
+}
+
+// blockExtent is how much flow f holds: its height, its width in a
+// vertical writing mode.
+func blockExtent(f geom.Rect, vertical bool) float32 {
+	if vertical {
+		return f.W
+	}
+	return f.H
 }
 
 // hiddenEmpty reports a cell that empty-cells: hide leaves undrawn: its borders apart
@@ -273,7 +376,7 @@ func (p *painter) background(e entry, r, strip geom.Rect, edges box.Edges, radiu
 		c := fade(st.Background, alpha)
 		switch {
 		case paintsCells(st):
-			p.behindCells(b, e.at, st, func(r geom.Rect) { p.fill(r, radii{}, c) })
+			p.behindCellsIn(b, e.at, r, st, func(cell, _ geom.Rect) { p.fill(cell, radii{}, c) })
 		case silhouetted(b, st):
 			p.maskedFill(b, r, edges, radius, st, alpha)
 		default:
@@ -287,9 +390,13 @@ func (p *painter) background(e entry, r, strip geom.Rect, edges box.Edges, radiu
 			layer := func() { p.backgroundLayer(b, r, strip, edges, radius, &l, st, alpha) }
 			if paintsCells(st) && !tracked(b) {
 				mixing.layer(l.Blend, func() {
-					p.behindCells(b, e.at, st, func(cell geom.Rect) {
+					p.behindCellsIn(b, e.at, r, st, func(cell, place geom.Rect) {
+						in, area := r, strip
+						if place != (geom.Rect{}) {
+							in, area = place, place
+						}
 						p.s.PushClip(cell)
-						layer()
+						p.backgroundLayer(b, in, area, edges, radius, &l, st, alpha)
 						p.s.PopClip()
 					})
 				})
@@ -300,9 +407,32 @@ func (p *painter) background(e entry, r, strip geom.Rect, edges box.Edges, radiu
 	}
 }
 
+// behindCellsIn paints, with paint, what a table's row, row group, column
+// or column group b, at at, shows behind each of its cells, drawing piece
+// of b: all of them for a box in one piece, since a cell spanning rows
+// reaches past its row's box; those within the piece for a box columns
+// cut, each of whose pieces is drawn in turn, so a cell's part is painted
+// once, with the piece of its column.
+func (p *painter) behindCellsIn(b *box.Box, at geom.Vec2, piece geom.Rect, st *computed.Computed, paint cellPaint) {
+	if !b.Broken {
+		p.behindCells(b, at, st, paint)
+		return
+	}
+	p.behindCells(b, at, st, func(cell, place geom.Rect) {
+		if cell.Overlaps(piece) {
+			paint(cell, place)
+		}
+	})
+}
+
+// moved is r moved by by.
+func moved(r geom.Rect, by geom.Vec2) geom.Rect {
+	return geom.Rect{X: r.X + by.X, Y: r.Y + by.Y, W: r.W, H: r.H}
+}
+
 // behindCells paints, with paint, what a table's row, row group, column or
 // column group b, at at, shows behind each of its cells.
-func (p *painter) behindCells(b *box.Box, at geom.Vec2, st *computed.Computed, paint func(geom.Rect)) {
+func (p *painter) behindCells(b *box.Box, at geom.Vec2, st *computed.Computed, paint cellPaint) {
 	switch st.TablePart {
 	case computed.TableRow:
 		p.rowBackground(b, at, paint)

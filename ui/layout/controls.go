@@ -71,8 +71,8 @@ func controlOf(e *dom.Node) controlKind {
 // content: on one unwrapped line, except a textarea's, and never a select's options.
 func (t *tree) buildControl(n *node, kind controlKind) {
 	shadow := dom.Data(n.box.Node).Shadow
-	t.buildShadowText(n, shadow, kind)
 	n.control = kind
+	t.buildShadowText(n, shadow, kind)
 }
 
 // buildSelectParts lays out a select of appearance base-select that has a ::before or an
@@ -131,8 +131,53 @@ func (t *tree) buildShadowText(n *node, shadow *dom.Node, kind controlKind) {
 	b := &box.Box{Kind: box.TextRun, Node: shadow, Style: styleOf(shadow)}
 	c := &inlineContent{owner: n, runs: []*textRun{{box: b, parent: n.box, st: st, span: -1, text: text}},
 		unit: unitsPerPoint(t.fonts), height: none}
+	if n.isField() && dropsLineHeight(n.box.Style) {
+		c.field = withNormalLine(n.box.Style)
+		if st.LineHeight == n.box.Style.LineHeight {
+			st.LineHeight = c.field.LineHeight
+		}
+	}
 	c.cut(t.fonts)
 	n.inline = c
+}
+
+// isField reports an input whose text a person writes, on one line.
+func (n *node) isField() bool {
+	return n.control == inputControl && n.box.Node.Tag() == dom.Input && !isButtonInput(n.box.Node)
+}
+
+// dropsLineHeight reports the line-height a field does without, as Chrome's inner editor:
+// one no taller than the font's size, which would cut the letters, and one shorter than
+// the height the field is given, border and padding included. It drops any under a
+// height in percent, and counts the line in whole pixels.
+func dropsLineHeight(st *computed.Computed) bool {
+	if st.LineHeight.Normal {
+		return false
+	}
+
+	line := st.LineHeight.Px
+	if st.LineHeight.Factor != 0 {
+		line = st.LineHeight.Factor * st.Font.Size
+	}
+	line = float32(math.Trunc(float64(line)))
+	if st.Font.Size >= line {
+		return true
+	}
+
+	height := st.Size.Height
+	if st.Mode.Vertical() {
+		height = st.Size.Width
+	}
+
+	return height.Kind == computed.Fixed && (height.IsPercent || height.Px > line)
+}
+
+// withNormalLine is st with a normal line-height.
+func withNormalLine(st *computed.Computed) *computed.Computed {
+	normal := st.Clone()
+	normal.LineHeight = computed.LineHeight{Normal: true}
+
+	return normal
 }
 
 // caretWidth is the point a field's caret takes after its text.
@@ -174,10 +219,14 @@ func centresContent(n *node) bool {
 	return t != "checkbox" && t != "radio"
 }
 
-// contentAlign is where n's content stands in its height: where its align-content says,
-// else in the middle of a button, input or select, and where its vertical-align says in
-// a cell (top, middle or bottom; baseline and the rest as top).
+// contentAlign is where n's content stands in its height: in the middle of a field
+// whatever its align-content, as Chrome's, else where its align-content says, else in the
+// middle of a button, input or select, and where its vertical-align says in a cell (top,
+// middle or bottom; baseline and the rest as top).
 func contentAlign(n *node) computed.Align {
+	if n.isField() {
+		return computed.AlignCenter
+	}
 	if n.st.AlignContent != computed.AlignNormal || !centresContent(n) {
 		return n.st.AlignContent
 	}
@@ -230,9 +279,10 @@ func (t *tree) textTop(n *node, ls []line, top, contentHeight float32) float32 {
 }
 
 // roomAbove is what the box leaves above its text of the free height round it: text
-// taller than its box starts at the top, unless the align-content is unsafe.
+// taller than its box starts at the top, unless the align-content is unsafe, but in a
+// field, which keeps its line's middle in its own.
 func roomAbove(n *node, free float32) float32 {
-	if free < 0 && !n.st.AlignContent.Unsafe() {
+	if free < 0 && !n.isField() && !n.st.AlignContent.Unsafe() {
 		return 0
 	}
 
@@ -316,7 +366,7 @@ func intAttr(e *dom.Node, name string, fallback int) int {
 func (t *tree) measureControl(n *node, known size) (size, float32, float32) {
 	st := n.st
 	e := n.box.Node
-	lh, base := t.lineHeight(n.inline, st)
+	lh, base := t.lineHeight(n.inline, n.inline.rootStyle())
 	avg := t.fonts.Advance(st.Font, "x")
 	rows := 1
 	var w float32

@@ -111,7 +111,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 | the pickers of `input` types `color`, `date`, `datetime-local`, `month`, `time` and `week`, and a `file` input's chooser | a plain one-line text field, as an unknown type is |
 | text shown while an input method composes it (Japanese, Chinese, Korean, an accent made with a dead key), on Windows, Linux and the browser | a field shows it, underlined as Chrome's, on macOS, which tells it; the others do not yet, so only the finished text arrives ([ember#914](https://github.com/lantervale/ember/issues/914)) |
 | a field's value and `Edited` while text is composed | the value without that text, and one `Edited` once it ends, where Chrome's value holds it and `input` fires at each change ([decision 0311](../99-decisions/0311-text-being-composed-is-the-inputs-until-it-ends.md)) |
-| the height of the selection in a one-line `input` with a `height` of its own and a `line-height` taller than its letters | the whole line, 40 points at `20px/40px`, where Chrome's is its letters' 23 |
+| the height of the caret in an `input` or a `textarea` whose lines are taller than its letters | the whole line, 40 points at `20px/40px`, where Chrome's is its letters' 22 |
 | a space typed while finding a select's option, and typing in an open select's list | the space passed over (it opens a dropdown, turns a listbox's option on or off), the open list's highlight moved as a closed select's choice; not compared: Chrome on macOS shows the list as a native menu, and its rule for a space amid type-ahead was not measured ([decision 0206](../99-decisions/0206-a-selects-type-ahead-and-a-listboxs-autoscroll-follow-chromes.md)) |
 | an empty listbox's rows | as tall as ui's line of the font and a point, a point more than Chrome's for Arial at 13.33px |
 | a control's 13.33px Arial under `ui.BrowserSheets()` (a bare `select` dropdown's or a text field's height, a bold select's text) | drawn and measured in Go, ember shipping no Arial and `ui.SystemFonts()` not waited for: Go's normal line is 16 points where Chrome's Arial's is 15, so a bare dropdown or a text field is a point taller than Chrome's, and Go Bold's "Wand" 36.3 points wide where Arial Bold's is 35.8; the listbox geometry test sets its dropdowns' height and names its bold option "Staff" to step round it |
@@ -151,6 +151,8 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | Missing | Today |
 |---|---|
 | a positioned box beside the lines of a flex or grid item or a table cell columns cut, their lines not lining up | cut only where none of them has a line across the column's end, where Chrome cuts each where its own content allows |
+| in columns, a box whose content goes on past its own height | what follows it starts after it, as in Chrome, but it has no part in the columns past its end, where Chrome gives it one of no height |
+| a positioned box whose `top` puts it below a column break forced in its containing block | starts in the column the break starts, where Chrome counts the room the break leaves |
 | in columns, a block of no height holding a float they cut, and a float holding lines beside other lines | the block stays in the float's first column, where Chrome gives it a part in each; the float's lines and those beside it stay together, where Chrome cuts each by its own |
 | a `br` ending the last line a `-webkit-line-clamp` or `line-clamp` shows | no wider than before, where Chrome's is as wide as the ellipsis drawn in its place |
 | `line-clamp: auto` whose height holds no line | shows the first, where Chrome shows none and is no taller than its padding |
@@ -423,6 +425,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | animation-composition `add` and `accumulate` on a custom property | replace |
 | a custom function's typed result or parameter holding a unit of the font, called in `font-size` (`font-size: --f(2em)`) | computed against the parent's font, no cycle looked for; unchecked against Chrome |
 | `@container` inside `@function` | dropped with a warning |
+| `inherit(--name)`, the function | not substituted, as in Chrome 158, which has not got it either |
 | `ident()` (`ident("my" var(--part))`), and an identifier it builds naming the custom property of a `var()` | not substituted: a custom property keeps the function as written, the `var()` and `attr()` inside it worked out, and another property's declaration holding it is dropped, so an earlier one applies, where Chrome builds one identifier and makes a value it cannot take invalid at computed-value time |
 | container queries nested more than eight containers deep, each answer moving the next | answered as far as the eighth in one layout, the rest the next frame |
 

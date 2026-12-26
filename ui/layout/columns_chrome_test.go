@@ -462,3 +462,47 @@ p { margin: 0; } .m { columns: 2; column-gap: 24px; padding: 6px; } .br { break-
 		})
 	}
 }
+
+func TestWhatFollowsABoxCutByColumnsMatchesChrome(t *testing.T) {
+	const base = `.m { column-count: 3; column-gap: 0; column-fill: auto; width: 300px; height: 100px; }
+.m + .m { margin-top: 20px; }
+.col { display: flex; flex-direction: column; } .wrap { display: flex; flex-flow: column wrap; }
+.whole { break-inside: avoid; }`
+	m := func(kids ...ui.Arg) *ui.Node {
+		return html.Div(append([]ui.Arg{ui.Class("m")}, kids...)...)
+	}
+	box := func(style string, kids ...ui.Arg) *ui.Node {
+		return html.Div(append([]ui.Arg{css.Style(style)}, kids...)...)
+	}
+	of := func(class, style string, kids ...ui.Arg) *ui.Node {
+		return html.Div(append([]ui.Arg{ui.Class(class), css.Style(style)}, kids...)...)
+	}
+	cases := map[string]*ui.Document{
+		"the lines of a column flex box": styled(base,
+			m(of("wrap", "height: 200px; width: 100px",
+				box("height: 150px; width: 50px"), box("height: 50px; width: 50px"),
+				box("height: 50px; width: 50px"), box("height: 150px; width: 50px"))),
+			m(of("wrap", "height: 300px; width: 100px",
+				box("height: 130px"), box("height: 170px"), box("height: 300px"))),
+		),
+		"an item after one its breaks make longer": styled(base,
+			m(of("col", "", box("", of("whole", "height: 60px"), of("whole", "height: 60px")), box("height: 40px"))),
+		),
+		"a block after a box of its own height": styled(base,
+			m(box("height: 150px", rows("margin: 0", 9)), box("height: 30px")),
+			m(box("height: 40px", rows("margin: 0", 4)), rows("margin: 0", 2)),
+			m(box("max-height: 30px", rows("margin: 0", 3)), rows("margin: 0", 6)),
+		),
+		"a positioned box in a box of its own height": styled(base,
+			m(box("position: relative; height: 140px",
+				rows("margin: 0", 8),
+				box("position: absolute; top: 20px; height: 120px; width: 50px")), box("height: 30px")),
+		),
+	}
+	for name, page := range cases {
+		t.Run(name, func(t *testing.T) {
+			r := uichrome.Match(t, page, geom.V2(900, 1400))
+			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
+		})
+	}
+}

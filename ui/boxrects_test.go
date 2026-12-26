@@ -148,6 +148,79 @@ func TestABoxCutByColumnsEndsWhereItsOwnHeightDoes(t *testing.T) {
 	}
 }
 
+// What follows a box starts after the box, beside what is left of its content: where Chrome
+// 158 puts it.
+func TestWhatFollowsABoxStartsAfterItWhereverItsContentGoes(t *testing.T) {
+	tests := map[string]struct {
+		cut, content, after string
+		want                geom.Rect
+	}{
+		"content broken in the box": {
+			cut:     "height: 50px",
+			content: "break-before: column; height: 80px",
+			after:   "height: 30px",
+			want:    geom.Rect{Y: 50, W: 100, H: 30},
+		},
+		"content past the box": {
+			cut:     "height: 50px",
+			content: "height: 130px",
+			after:   "height: 40px",
+			want:    geom.Rect{Y: 50, W: 100, H: 40},
+		},
+		"a positioned box": {
+			cut:     "height: 50px; display: flex; flex-direction: column",
+			content: "break-before: column; height: 10px",
+			after:   "position: absolute; height: 50px; width: 50px",
+			want:    geom.Rect{Y: 50, W: 50, H: 50},
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			after := html.Div(css.Style(tt.after))
+			flow := html.Div(
+				css.Style("position: relative"),
+				html.Div(
+					css.Style(tt.cut),
+					html.Div(css.Style("height: 20px")),
+					html.Div(css.Style(tt.content)),
+				),
+				after,
+			)
+			columns := html.Div(css.Style("columns: 3; column-gap: 0; column-fill: auto; width: 300px; height: 100px"), flow)
+			d := usual.Document(css.CSS("body { margin: 0 }"))
+			d.Body().Append(columns)
+
+			d.Layout(geom.V2(800, 600))
+
+			assert.Equal(t, []geom.Rect{tt.want}, d.BoxRects(after))
+		})
+	}
+}
+
+func TestAnItemOfAColumnFlexBoxStartsInTheColumnItsPlaceIsIn(t *testing.T) {
+	item := func(height string) *ui.Node { return html.Div(css.Style("height: " + height)) }
+	second := item("250px")
+	flex := html.Div(
+		css.Style("display: flex; flex-flow: column wrap; height: 500px; width: 20px"),
+		item("250px"),
+		second,
+		item("500px"),
+	)
+	columns := html.Div(css.Style("columns: 5; column-gap: 0; column-fill: auto; width: 100px; height: 100px"), flex)
+	d := usual.Document(css.CSS("body { margin: 0 }"))
+	d.Body().Append(columns)
+
+	d.Layout(geom.V2(800, 600))
+
+	want := []geom.Rect{
+		{X: 40, Y: 50, W: 10, H: 50},
+		{X: 60, W: 10, H: 100},
+		{X: 80, W: 10, H: 100},
+	}
+	assert.Equal(t, want, d.BoxRects(second))
+}
+
 func TestAnElementEndsOnTheLineOfTheBoxItCloses(t *testing.T) {
 	wide := func() *ui.Node {
 		return html.Span(css.Style("display: inline-block; width: 100px; height: 20px"))

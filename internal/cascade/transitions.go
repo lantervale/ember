@@ -387,7 +387,7 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 	t.all = all
 	t.hintings = hintingsOf(t.all)
 	t.styles, t.stylesOn = nil, counterStylesOn(t.all, t.media)
-	t.off, t.ranks, t.queries = mediaOff(t.all, t.media), layerRanks(t.all), containerQueries(t.all)
+	t.off, t.ranks, t.queries = mediaOff(t.all, t.media), LayerRanks(t.all), containerQueries(t.all)
 	t.starts = startingRules(t.all)
 	t.startOff = rulesOff(t.all, t.media, true)
 	t.definedOn = RegistrarPlug.On(t.all, holdsFor(t.media))

@@ -60,14 +60,19 @@ func WithImports(s *Sheet, sheets []*Sheet) *Sheet {
 		put = append(put, placedSheet{imp: imp, sheet: in, media: len(out.Media), nests: len(kept.nests), as: as})
 		out.Palettes = append(out.Palettes, in.Palettes...)
 		out.Keyframes = append(out.Keyframes, keyframesWithin(in.Keyframes, imp.media, len(out.Media))...)
-		takeDefinitions(out, in, imp.media, len(out.Media))
+		takeDefinitions(out, in, placement{
+			outer:  imp.media,
+			base:   len(out.Media),
+			layers: as,
+			within: placeIn(own, imp.layer),
+		})
 		kept.nests = append(kept.nests, sourceText(in).nests...)
 		out.CounterStyles, out.Media, out.PositionTries = append(out.CounterStyles,
 			counterStylesWithin(in.CounterStyles, imp.media, len(out.Media))...), append(out.Media, in.Media...),
 			append(out.PositionTries, in.PositionTries...)
 	}
 	nameOwn(len(s.Layers))
-	takeDefinitions(out, s, nil, 0)
+	takeDefinitions(out, s, placement{layers: own})
 	ownRule := func(r rules.SheetRule) rules.SheetRule {
 		if r.Layer > 0 {
 			r.Layer = own[r.Layer-1]
