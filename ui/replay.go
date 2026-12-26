@@ -287,7 +287,7 @@ const placedTolerance = 1.0 / 256
 // their place.
 func (d *Document) checkKept(c *twod.Canvas, m twod.Mark) {
 	placed := d.replay.chunk.built || d.replay.live.Placed()
-	if kept.Now() != kept.Check || kept.Holding() || placed && !d.glyphsOnPixels() {
+	if kept.Now() != kept.Check || kept.Holding() {
 		return
 	}
 	var scratch paint.LiveSet
@@ -385,17 +385,4 @@ func (d *Document) placedOptions(c *twod.Canvas) {
 
 	d.replay.placedOpts = append(d.replay.placedOpts[:0], opts...)
 	d.replay.placedOpts = append(d.replay.placedOpts, placed)
-}
-
-// glyphsOnPixels reports whether the last paint laid its glyphs on the
-// pixel grid: at a whole number of device pixels a point, with no box
-// under a CSS transform. Elsewhere the glyphs' grid is their own, and a
-// frame placed by a whole number of pixels lays them up to a quarter of a
-// pixel from where a whole paint at the place does: the check holds
-// placed frames where the two grids are one.
-func (d *Document) glyphsOnPixels() bool {
-	s := d.fonts.Scale()
-	whole := s == float32(math.Trunc(float64(s)))
-
-	return whole && !d.replay.live.GlyphsOffGrid()
 }

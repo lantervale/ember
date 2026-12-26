@@ -245,3 +245,45 @@ func TestSameDrawingInsideCutsWhatReachesPastTheRect(t *testing.T) {
 	what, same := c.SameDrawingInside(a, b, c.Mark(), 0, geom.Rect{W: 100, H: 100})
 	assert.True(t, same, what)
 }
+
+func TestSameDrawingHoldsAShapesMeasuresWithinTheTolerance(t *testing.T) {
+	var c List
+	a := c.Mark()
+	c.Border(geom.Rect{X: 10, Y: 10, W: 100, H: 20}, 4, 2, color.White)
+	b := c.Mark()
+	c.Border(geom.Rect{X: 10, Y: 10, W: 100, H: 20.00001}, 4, 2, color.White)
+
+	_, same := c.SameDrawing(a, b, c.Mark(), 0)
+	assert.False(t, same, "a hair taller, exact")
+	what, same := c.SameDrawing(a, b, c.Mark(), 1.0/256)
+	assert.True(t, same, what)
+}
+
+func TestSameDrawingHoldsAPicturesTexelsExactWithinATolerance(t *testing.T) {
+	img := picture()
+	var c List
+	a := c.Mark()
+	c.Image(geom.Rect{W: 8, H: 8}, img, geom.Rect{W: 1, H: 1}, color.White)
+	b := c.Mark()
+	c.Image(geom.Rect{W: 8, H: 8}, img, geom.Rect{W: 1, H: 1.001}, color.White)
+
+	_, same := c.SameDrawing(a, b, c.Mark(), 1.0/256)
+	assert.False(t, same, "the texels read are not a measure in pixels")
+}
+
+func TestSameDrawingHoldsAClipsSizeWithinTheTolerance(t *testing.T) {
+	var c List
+	a := c.Mark()
+	c.PushClip(geom.Rect{W: 400, H: 148})
+	c.Rect(geom.Rect{W: 10, H: 10}, color.White)
+	c.PopClip()
+	b := c.Mark()
+	c.PushClip(geom.Rect{W: 400, H: 148.0001})
+	c.Rect(geom.Rect{W: 10, H: 10}, color.White)
+	c.PopClip()
+
+	_, same := c.SameDrawing(a, b, c.Mark(), 0)
+	assert.False(t, same, "a hair taller, exact")
+	what, same := c.SameDrawing(a, b, c.Mark(), 1.0/256)
+	assert.True(t, same, what)
+}
