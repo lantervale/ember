@@ -39,7 +39,7 @@ func transformDeclarations() map[string]style.Declaration {
 		"transform: scale(2, 0.1)":                  one(style.ScaleXY(2, 0.1)),
 		"transform: scaleZ(3)":                      one(style.ScaleZ(3)),
 		"transform: scale3d(1, 2, 3)":               one(style.Scale3D(1, 2, 3)),
-		"transform: skew(90deg, -22.5deg)":          one(style.Skew(quarter, back)),
+		"transform: skew(30deg, -22.5deg)":          one(style.Skew(style.Deg(30), back)),
 		"transform: skewX(-22.5deg)":                one(style.SkewX(back)),
 		"transform: skewY(-22.5deg)":                one(style.SkewY(back)),
 		"transform: matrix(1, 0.2, 0, 1, 12.5, -4)": one(style.Matrix(1, 0.2, 0, 1, 12.5, -4)),

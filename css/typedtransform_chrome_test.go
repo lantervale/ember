@@ -4,6 +4,8 @@ package css_test
 
 import (
 	"encoding/json"
+	"regexp"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -53,7 +55,26 @@ return read;`, &want)
 		doc.Layout(geom.V2(400, 300))
 
 		got, _ := css.ComputedValue(doc, box, declaration.Name())
-		assert.Equal(t, want[text], got, text)
+		sameButForRounding(t, want[text], got, text)
+	}
+}
+
+// sameButForRounding compares two texts, their numbers to a hundred-thousandth: ember
+// works a matrix out in 32 bits and Chrome in 64.
+func sameButForRounding(t *testing.T, want, got, said string) {
+	t.Helper()
+	number := regexp.MustCompile(`-?\d+(\.\d+)?`)
+	assert.Equal(t, number.ReplaceAllString(want, "#"), number.ReplaceAllString(got, "#"), said)
+
+	wanted, drawn := number.FindAllString(want, -1), number.FindAllString(got, -1)
+	require.Len(t, drawn, len(wanted), said)
+	for i := range wanted {
+		expected, err := strconv.ParseFloat(wanted[i], 64)
+		require.NoError(t, err)
+		actual, err := strconv.ParseFloat(drawn[i], 64)
+		require.NoError(t, err)
+
+		assert.InDelta(t, expected, actual, 1e-5, "%s: %s, %s in Chrome", said, got, want)
 	}
 }
 
