@@ -226,7 +226,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
-| `contain: layout` and `style`, and the layout and style containment `strict`, `content` and `content-visibility` bring | read and computed, and applied to nothing: no formatting context, containing block or stacking context of their own, counters and quotes not kept in |
+| `contain: layout` and `style`, and the layout and style containment `strict`, `content` and `content-visibility` bring | read and computed; style containment keeps the counters a subtree increments or sets inside it (a size container's too), the rest applied to nothing: no formatting context, containing block or stacking context of their own, quotes not kept in |
 | the stacking context and the containing block for positioned boxes that `contain: paint` makes | its clip alone, to the padding box |
 | `content-visibility: auto` | read, and skips nothing: every box is laid out and drawn, none size-contained for being far from the viewport |
 | `overflow-clip-margin` on a box with rounded corners | the widened clip is a rectangle, where Chrome rounds it by the box's radii |
