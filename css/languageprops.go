@@ -84,7 +84,7 @@ var languageProps = func() map[string]languageProp {
 		computed.PropJustifyContent:    reads(readJustifyContent).prop(),
 		"justify-items":                reads(readSelfAlign).prop(),
 		"justify-self":                 reads(readSelfAlign).prop(),
-		computed.PropOrder:             reads(one(readWhole)).prop(),
+		computed.PropOrder:             reads(one(readWhole)).writtenAs(wholeDeclared).prop(),
 		computed.PropColumnCount:       reads(one(readCount)).prop(),
 		"column-width":                 lengthLanguage().prop(),
 		"column-height":                lengthLanguage().prop(),
@@ -259,12 +259,14 @@ var languageProps = func() map[string]languageProp {
 		}).prop(),
 		"scrollbar-width":  reads(one(readScrollbarWidth)).inWords(kwAuto, kwThin, kwNone).prop(),
 		"scrollbar-gutter": reads(readScrollbarGutter).prop(),
-		"scrollbar-color":  reads(readScrollbarColour).prop(),
+		"scrollbar-color":  reads(readScrollbarColour).writtenAs(scrollbarColourDeclared).prop(),
 		"text-overflow": plainly(func(v []Component) bool {
 			return isWord(v[0], "ellipsis")
 		}).inWords("clip", "ellipsis").prop(),
-		"list-style-image":         reads(readSourceAsWritten).prop(),
-		"list-style-position":      plainly(func(v []Component) bool { return isWord(v[0], "inside") }).prop(),
+		"list-style-image": reads(readSourceAsWritten).prop(),
+		"list-style-position": plainly(func(v []Component) bool {
+			return isWord(v[0], "inside")
+		}).inWords("outside", "inside").prop(),
 		computed.PropListStyleType: reads(one(readListStyleType)).writtenAs(listStyleTypeDeclared).prop(),
 		"visibility":               reads(one(readVisibility)).prop(),
 		"pointer-events": plainly(func(v []Component) bool {
