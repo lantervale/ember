@@ -1638,92 +1638,139 @@ func (f *filled) takes(used, h float32) {
 // columns is how many columns f takes.
 func (f *filled) columns() int { return max(len(f.starts), f.beyond) }
 
+// filling is a flow of units being cut into columns of height h.
+type filling struct {
+	filled
+	units []flowUnit
+	h     float32
+	// s is where the column's room starts in the flow, below what a trim raises past it,
+	// and first the unit it starts with.
+	s     float32
+	first int
+	// best is the unit after the best break the column offers, -1 for none.
+	best       int
+	bestAppeal int8
+}
+
 // fillColumns cuts the flow of units, which starts at top, into columns of height h: each
 // column takes the units that fit, and breaks before the first that doesn't, or earlier
 // where a break appeals more, as Chrome's does. Boxes side by side that don't fit are cut
 // each where its own content allows, unless one has no room for its first unit where
 // something comes before them in the column.
 func fillColumns(units []flowUnit, top, h float32) filled {
-	f := filled{starts: []float32{top}, shortage: float32(math.Inf(1)), appeal: appealPerfect}
+	f := &filling{
+		filled: filled{
+			starts:   []float32{top},
+			shortage: float32(math.Inf(1)),
+			appeal:   appealPerfect,
+		},
+		units: units,
+		h:     h,
+		s:     top,
+		best:  -1,
+	}
 	if h <= 0 {
-		return f
-	}
-	// s is where the column's room starts in the flow, below what a trim raises past it
-	s, first, best := top, 0, -1
-	var bestAppeal int8
-	column := func(at int, y float32) {
-		s, first, best = f.column(&units[at], y), at, -1
-	}
-	// offer keeps a break before unit i for a later one that has no room.
-	offer := func(i int) {
-		if i == first || units[i].top <= s+columnEpsilon {
-			return
-		}
-		if a := appealOf(units, i, first); best < 0 || a >= bestAppeal {
-			best, bestAppeal = i, a
-		}
-	}
-	take := func(u *flowUnit) {
-		if !u.room {
-			f.used = fmax(f.used, u.bottom-u.tail-s)
-		}
+		return f.filled
 	}
 	for i := 0; i < len(units); {
-		u := &units[i]
-		// a break where the column starts gives a unit no more room
-		start := i == first || u.top <= s+columnEpsilon
-		if !start && u.sideCut(s, h) {
-			var shortage float32
-			if start, shortage = lanesStart(u.lanes, s, h); !start {
-				f.shortage = fmin(f.shortage, shortage)
-			}
-		}
-		switch {
-		case u.forced && i > first:
-			column(i, u.top-u.keep)
-		case u.bottom-u.tail-s <= h+columnEpsilon && !u.breaks:
-			offer(i)
-			take(u)
-			i++
-		case u.apart && start:
-			offer(i)
-			tall := f.apart(&u.lanes[0], s, h)
-			room := fmax(h, tall[0])
-			for j := 1; u.bottom-s > room+columnEpsilon; j++ {
-				f.takes(room, h)
-				column(i, s+room)
-				room = fmax(h, tall[j])
-			}
-			take(u)
-			i++
-		case u.lanes != nil && start:
-			if end := f.side(u, s, h); end != s {
-				s, first, best = end, i, -1
-				f.used = u.bottom - end
-			} else {
-				take(u)
-			}
-			i++
-		case u.stretch:
-			i++
-		case u.space && u.top < s+h-columnEpsilon:
-			column(i, s+h)
-		case start:
-			f.shortage = fmin(f.shortage, u.bottom-u.tail-s-h)
-			f.takes(u.bottom-u.tail-s, h)
-			take(u)
-			i++
-		default:
-			f.shortage = fmin(f.shortage, u.bottom-u.tail-s-h)
-			appeal := appealOf(units, i, first)
-			if best >= 0 && bestAppeal > appeal {
-				i, appeal = best, bestAppeal
-			}
-			f.appeal = min(f.appeal, appeal)
-			column(i, units[i].top)
+		i = f.unit(i)
+	}
+
+	return f.filled
+}
+
+// unit puts unit i in the column, or starts another where it has no room, and returns the
+// unit to go on with.
+func (f *filling) unit(i int) int {
+	u := &f.units[i]
+	// a break where the column starts gives a unit no more room
+	start := i == f.first || u.top <= f.s+columnEpsilon
+	if !start && u.sideCut(f.s, f.h) {
+		var shortage float32
+		if start, shortage = lanesStart(u.lanes, f.s, f.h); !start {
+			f.shortage = fmin(f.shortage, shortage)
 		}
 	}
-	return f
+	used := u.bottom - u.tail - f.s
+	switch {
+	case u.forced && i > f.first:
+		f.start(i, u.top-u.keep)
+		return i
+	case used <= f.h+columnEpsilon && !u.breaks:
+		f.offer(i)
+		f.take(u)
+	case u.apart && start:
+		f.offer(i)
+		f.goPast(i)
+	case u.lanes != nil && start:
+		if end := f.side(u, f.s, f.h); end != f.s {
+			f.s, f.first, f.best = end, i, -1
+			f.used = u.bottom - end
+		} else {
+			f.take(u)
+		}
+	case u.stretch:
+	case u.space && u.top < f.s+f.h-columnEpsilon:
+		f.start(i, f.s+f.h)
+		return i
+	case start:
+		f.shortage = fmin(f.shortage, used-f.h)
+		f.takes(used, f.h)
+		f.take(u)
+	default:
+		f.shortage = fmin(f.shortage, used-f.h)
+		return f.back(i)
+	}
+
+	return i + 1
+}
+
+// start starts a column at y in the flow with unit i.
+func (f *filling) start(i int, y float32) {
+	f.s, f.first, f.best = f.column(&f.units[i], y), i, -1
+}
+
+// offer keeps a break before unit i for a later one that has no room.
+func (f *filling) offer(i int) {
+	if i == f.first || f.units[i].top <= f.s+columnEpsilon {
+		return
+	}
+	if a := appealOf(f.units, i, f.first); f.best < 0 || a >= f.bestAppeal {
+		f.best, f.bestAppeal = i, a
+	}
+}
+
+func (f *filling) take(u *flowUnit) {
+	if !u.room {
+		f.used = fmax(f.used, u.bottom-u.tail-f.s)
+	}
+}
+
+// back breaks before unit i, which has no room, or at the best break before it, and
+// returns the unit the next column starts with.
+func (f *filling) back(i int) int {
+	appeal := appealOf(f.units, i, f.first)
+	if f.best >= 0 && f.bestAppeal > appeal {
+		i, appeal = f.best, f.bestAppeal
+	}
+	f.appeal = min(f.appeal, appeal)
+	f.start(i, f.units[i].top)
+
+	return i
+}
+
+// goPast cuts unit i, a box laid apart: its content on its own, and the flow where the box
+// fills each column.
+func (f *filling) goPast(i int) {
+	u := &f.units[i]
+	tall := f.apart(&u.lanes[0], f.s, f.h)
+	room := fmax(f.h, tall[0])
+	for j := 1; u.bottom-f.s > room+columnEpsilon; j++ {
+		f.takes(room, f.h)
+		f.start(i, f.s+room)
+		room = fmax(f.h, tall[j])
+	}
+	f.take(u)
 }
 
 // column starts a column at y in the flow with unit u, and returns where its room starts:
@@ -1744,12 +1791,12 @@ func (f *filled) column(u *flowUnit, y float32) float32 {
 
 // sideCut reports boxes side by side, or one laid apart, that start in the column of height
 // h from s and that it cuts.
-func (u *flowUnit) sideCut(s, h float32) bool {
-	if u.lanes == nil || u.top >= s+h-columnEpsilon {
+func (v *flowUnit) sideCut(s, h float32) bool {
+	if v.lanes == nil || v.top >= s+h-columnEpsilon {
 		return false
 	}
 
-	return u.breaks || u.bottom-s > h+columnEpsilon
+	return v.breaks || v.bottom-s > h+columnEpsilon
 }
 
 // lanesStart reports boxes side by side that each have room for their first unit in a
