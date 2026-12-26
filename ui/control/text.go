@@ -33,6 +33,8 @@ type Text struct {
 	// shown is Shown's last string, and shownOf the text it was made for.
 	shown   string
 	shownOf []rune
+	// composing is what an input method has not finished.
+	composing composing
 }
 
 func NewText(value string) *Text { return newText(textedit.New(value), plainText) }
@@ -80,7 +82,7 @@ func (t *Text) Search() bool         { return t.kind == searchText }
 // Shown is the text as drawn: a bullet per character for a password. It
 // is the same string while the text is the same, made only on a change.
 func (t *Text) Shown() string {
-	r := t.Editor.Runes()
+	r := t.Drawn()
 	if t.shownOf != nil && slices.Equal(r, t.shownOf) {
 		return t.shown
 	}

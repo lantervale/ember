@@ -136,7 +136,7 @@ func (x *ctx) writtenColour(s values.ColourValue, env values.Env) values.Colour 
 // stops, mixed as its method says, each transition hint kept at its place.
 func (x *ctx) resolveGradient(s *values.Gradient) *computed.Gradient {
 	middle := computed.BackgroundPosition{X: percentLength(50), Y: percentLength(50)}
-	g := &computed.Gradient{Kind: s.Kind, At: middle, Circle: s.Circle, Size: s.Size}
+	g := &computed.Gradient{Kind: s.Kind, Repeating: s.Repeating, At: middle, Circle: s.Circle, Size: s.Size}
 	switch {
 	case s.Angled:
 		if s.Angle != nil {

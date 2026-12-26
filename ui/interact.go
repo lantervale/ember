@@ -606,6 +606,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 			d.touchSelection(c, in)
 			d.pointer(c, in)
 		}
+		d.tellDropped(in)
 		if entered := d.framed != nil && d.framed.entered; entered {
 			d.framed.entered = false
 		} else if !d.fresh && d.keyed() {
@@ -759,8 +760,12 @@ func (d *Document) fire(n *Node, e control.Events) {
 // left is the focus leaving n: a text field commits its edit.
 func (d *Document) left(n *Node) {
 	d.closeSuggestions(n)
+	t := textOf(d.machine(n))
+	if t != nil {
+		d.keepComposed(n, t)
+	}
 	settle(d.machine(n))
-	if t := textOf(d.machine(n)); t != nil {
+	if t != nil {
 		d.fire(n, t.Blur())
 	}
 }
@@ -1743,6 +1748,20 @@ func (d *Document) intent(n *Node, m any, i control.Intent) bool {
 	return false
 }
 
+// enter types what the player typed in the text field n, whose text is t.
+func (d *Document) enter(n *Node, t *control.Text, typed []rune) {
+	for _, r := range typed {
+		if num, ok := d.machine(n).(*control.Number); ok {
+			d.fire(n, num.Type(string(r)))
+			continue
+		}
+		d.fire(n, t.Type(string(r)))
+		if r == ':' && isShortcodeField(n) {
+			d.expandShortcode(n, t)
+		}
+	}
+}
+
 // edit hands a focused text field the typed text and the editing keys,
 // once its OnKey callbacks heard them.
 func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Text) {
@@ -1760,16 +1779,11 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 		return
 	}
 	if !m.Super && !m.Control {
-		for _, r := range typed {
-			if num, ok := d.machine(n).(*control.Number); ok {
-				d.fire(n, num.Type(string(r)))
-				continue
-			}
-			d.fire(n, t.Type(string(r)))
-			if r == ':' && isShortcodeField(n) {
-				d.expandShortcode(n, t)
-			}
-		}
+		d.enter(n, t, typed)
+	}
+	if d.compose(in, n, t) {
+		// its keys are the input method's until it ends
+		return
 	}
 	if isShortcodeField(n) {
 		defer d.suggest(n, t)

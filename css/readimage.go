@@ -95,7 +95,7 @@ func addressOf(c Component) string {
 // one, its method and its stops, a transition hint between two stops left
 // out, a stop with two positions counted as two.
 func readGradient(kind computed.GradientKind, c Component) *values.Gradient {
-	g := &values.Gradient{Kind: kind}
+	g := &values.Gradient{Kind: kind, Repeating: gradientRepeats(c)}
 	parts := splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma })
 	own, method, _ := splitMethod(parts[0])
 	g.Method = method

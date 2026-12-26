@@ -62,7 +62,7 @@ func gradientDeclared(g *values.Gradient) string {
 		parts = append(parts, text)
 	}
 
-	return gradientNames[g.Kind] + "(" + strings.Join(parts, ", ") + ")"
+	return gradientName(g.Kind, g.Repeating) + "(" + strings.Join(parts, ", ") + ")"
 }
 
 // sideOfAngle is the side a linear gradient goes to, by its angle.

@@ -97,3 +97,95 @@ func TestAnElementNotLaidOutHasNoRectangle(t *testing.T) {
 	assert.Empty(t, d.BoxRects(html.Div()), "of no Document")
 	assert.Empty(t, d.BoxRects(nil))
 }
+
+func TestABoxCutByColumnsEndsWhereItsOwnHeightDoes(t *testing.T) {
+	const wide = 100
+	kinds := map[string]string{
+		"a row flex box":    "display: flex; flex-flow: row wrap; align-content: start",
+		"a column flex box": "display: flex; flex-flow: column nowrap",
+		"a grid":            "display: grid; align-content: start",
+		"a block":           "display: block",
+	}
+	tests := map[string][]float32{
+		"":                                     {100, 100, 20},
+		"max-height: 1000px":                   {100, 100, 20},
+		"max-height: 100px":                    {100},
+		"max-height: 150px":                    {100, 50},
+		"max-height: 200px":                    {100, 100},
+		"min-height: 250px; max-height: 100px": {100, 100, 50},
+		"height: 150px":                        {100, 50},
+		"height: 50px":                         {50},
+		"height: 150px; border: solid 5px":     {100, 50},
+		"max-height: 150px; padding: 10px 0":   {100, 50},
+	}
+
+	for kind, display := range kinds {
+		for sizes, want := range tests {
+			t.Run(kind+", "+sizes, func(t *testing.T) {
+				item := func(after string) *ui.Node {
+					return html.Div(css.Style("flex: none; height: 20px; width: 100%; break-after: " + after))
+				}
+				cut := html.Div(
+					css.Style("box-sizing: border-box; "+display+"; "+sizes),
+					item("column"),
+					item("column"),
+					item("auto"),
+				)
+				columns := html.Div(css.Style("columns: 1; column-gap: 0; column-fill: auto; width: 100px; height: 100px"), cut)
+				d := usual.Document(css.CSS("body { margin: 0 }"))
+				d.Body().Append(columns)
+
+				d.Layout(geom.V2(800, 600))
+
+				var parts []geom.Rect
+				for i, height := range want {
+					part := geom.Rect{X: float32(i) * wide, W: wide, H: height}
+					parts = append(parts, part)
+				}
+				assert.Equal(t, parts, d.BoxRects(cut))
+			})
+		}
+	}
+}
+
+func TestAnElementEndsOnTheLineOfTheBoxItCloses(t *testing.T) {
+	wide := func() *ui.Node {
+		return html.Span(css.Style("display: inline-block; width: 100px; height: 20px"))
+	}
+	tests := map[string]struct {
+		inline *ui.Node
+		width  float32
+	}{
+		"a ruby": {
+			html.Ruby(css.Style("overflow-wrap: normal"), wide(), html.Rt(ui.Text("x"))),
+			100,
+		},
+		"an inline box": {
+			html.Span(wide()),
+			100,
+		},
+		"one with padding": {
+			html.Span(css.Style("padding: 0 10px"), wide()),
+			120,
+		},
+		"two, one in the other": {
+			html.Span(html.Em(css.Style("padding-right: 5px"), wide())),
+			105,
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			line := html.Div(css.Style("width: 60px; overflow-wrap: break-word"), tt.inline)
+			d := usual.Document()
+			d.Body().Append(line)
+
+			d.Layout(geom.V2(400, 300))
+
+			rects := d.BoxRects(tt.inline)
+			assert.Len(t, rects, 1)
+			assert.Equal(t, tt.width, rects[0].W)
+			assert.Less(t, line.Box().H, float32(45), "no line is added for the end alone")
+		})
+	}
+}

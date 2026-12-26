@@ -38,7 +38,7 @@ type State struct {
 	prevComposition             Composition
 	liveComposition             Composition
 	compositionDropped          bool
-	textCaret, nextTextCaret    *geom.Rect
+	textCaret, nextTextCaret    textCaret
 	dropped                     []string
 	pendingDrops                []string
 	pads, livePads              [MaxGamepads]Gamepad

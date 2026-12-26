@@ -41,9 +41,10 @@ func (d *Document) resetField(n *Node) *Node {
 func (d *Document) reset(n *Node) {
 	f := d.resetField(n)
 	t := textOf(d.machine(f))
-	if t == nil || t.Empty() {
+	if t == nil || t.Blank() {
 		return
 	}
+	d.dropComposed(t)
 	t.SetValue("")
 	d.fire(f, control.Input|control.Changed)
 }

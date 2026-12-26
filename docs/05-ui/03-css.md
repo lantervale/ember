@@ -108,6 +108,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 | `radial-gradient([circle or ellipse] [closest-side, closest-corner, farthest-side or farthest-corner, or one or two sizes] [at <position>], <colour> [<length or %>], …)` | an ellipse to the farthest corner from the middle by default; length stops measure along the horizontal radius; an explicit size, one length a circle's radius, two an ellipse's, each a length or a percentage of the box's side |
 | `conic-gradient([from <angle>] [at <position>], <colour> [<angle or %> [<angle or %>]], …)` | stops at angles or percentages of a turn, two positions a hard stop: a cooldown sweep is `conic-gradient(transparent 0 70%, rgba(0,0,0,.72) 70% 100%)` |
 | | all three blend in encoded sRGB as Chrome's and are cut to the box, rounded or not |
+| `repeating-linear-gradient()`, `repeating-radial-gradient()`, `repeating-conic-gradient()` | the same, their stops repeated along the line past the last and before the first; the seam between a period's last colour and the next's first is a hard edge, as Chrome's; stops all at one place fill with the last one's colour, as Chrome does (the specification says their mean) |
 
 ## Properties
 
@@ -768,7 +769,6 @@ What ui refuses on purpose is below; what it does not do yet is in [What is miss
 | `filter: url()`, `backdrop-filter: url()` to another file | a `filter` element in an `svg` element of the page, named `url(#id)` |
 | `mix-blend-mode: plus-darker`, as Chrome refuses it | the other blend modes |
 | `initial-letter-align`, as Chrome refuses it | the drop cap aligned on its capitals, as `initial-letter` sets it |
-| repeating gradients | a gradient's plain stops |
 | at-rules but `@import`, `@font-face`, `@media`, `@container`, `@scope`, `@keyframes`, `@starting-style`, `@counter-style` and `@position-try` | not supported |
 
 ## Anchor positioning

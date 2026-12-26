@@ -157,10 +157,10 @@ func (f *flowFrag) lineShift(y float32) (float32, float32) {
 	return by.x - f.cols.places[f.col].x - f.ox, by.y + f.y - f.oy
 }
 
-// cut gives f a piece in each column from first to last of a box of size w by h at at in
+// cut gives f, n's, a piece in each column from first to last of a box of size w by h at at in
 // the flow, each from the origin it returns: origin moved to the pieces' top-left. ends,
 // when not nil, are where the box's content ends in the flow in each column but the last.
-func (f *flowFrag) cut(at point, w, h float32, first, last int, origin point, ends []float32) point {
+func (f *flowFrag) cut(n *node, at point, w, h float32, first, last int, origin point, ends []float32) point {
 	cs := f.cols
 	for k := first; k <= last; k++ {
 		if cs.places[k].span && k > first && k < last {
@@ -183,6 +183,7 @@ func (f *flowFrag) cut(at point, w, h float32, first, last int, origin point, en
 		}
 		f.pieces = append(f.pieces, geom.Rect{X: at.x + shift.x, Y: top, W: w, H: fmax(bottom-top, 0)})
 	}
+	f.pieces = n.heldTo(f.pieces)
 	left := origin.x
 	for _, p := range f.pieces {
 		origin.x, origin.y = fmin(origin.x, p.X), fmin(origin.y, p.Y)
@@ -193,6 +194,70 @@ func (f *flowFrag) cut(at point, w, h float32, first, last int, origin point, en
 		f.pieces[i].Y -= origin.y
 	}
 	return origin
+}
+
+// heldTo is pieces, the parts columns cut n into, down to where n's own height ends: a
+// part that fills its column counts for all of it, so a height or a max-height may be used
+// up before the content is, which then overflows, as Chrome's.
+func (n *node) heldTo(pieces []geom.Rect) []geom.Rect {
+	var grown float32
+	for _, p := range pieces {
+		grown += p.H
+	}
+	left := n.cutHeight(grown)
+	if left >= grown-columnEpsilon {
+		return pieces
+	}
+
+	for i := range pieces {
+		if i > 0 && left <= columnEpsilon {
+			return pieces[:i]
+		}
+		pieces[i].H = fmin(pieces[i].H, left)
+		left -= pieces[i].H
+	}
+
+	return pieces
+}
+
+// cutHeight is how high n is in all, its parts one under the other, when they would be
+// grown high: a height or a max-height of a percentage says nothing here.
+func (n *node) cutHeight(grown float32) float32 {
+	if n.role != roleNone || wrapsSpanner(n) {
+		return grown
+	}
+	st, laid := n.st, n.unrounded
+	basis := size{n.parent.unrounded.size.w, none}
+	adj := boxSizingAdjustment(st, laid.padding.add(laid.border).sum())
+	if height := resolveSize(st.Size, basis).h; some(height) {
+		return laid.size.h
+	}
+
+	least := mAdd(resolveMinSize(st, basis).h, adj.h)
+	most := mAdd(resolveMaxSize(st, basis).h, adj.h)
+	if some(least) && laid.size.h <= least+columnEpsilon {
+		grown -= n.roomBelow()
+	}
+
+	return mClamp(grown, least, most)
+}
+
+// roomBelow is the room between the lowest of n's children in the flow and its own bottom
+// edges, 0 for a box of lines.
+func (n *node) roomBelow() float32 {
+	low := none
+	for _, k := range n.kids {
+		if k.st.Display == computed.DisplayNone || outOfFlow(k.st.Position) {
+			continue
+		}
+		low = fmax(or(low, negInf), k.unrounded.location.y+k.unrounded.size.h)
+	}
+	if !some(low) {
+		return 0
+	}
+	laid := n.unrounded
+
+	return fmax(laid.size.h-laid.padding.b-laid.border.b-low, 0)
 }
 
 // columnar reports a node laid out as a multi-column container: a block container with
@@ -1781,7 +1846,7 @@ func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
 	}
 	*f = flowFrag{cols: cs, y: at.y, col: first, pieces: f.pieces[:0]}
 	if last > first {
-		origin = f.cut(at, n.unrounded.size.w, h, first, last, origin, cutEnds(n, cs, lc, at, first, last))
+		origin = f.cut(n, at, n.unrounded.size.w, h, first, last, origin, cutEnds(n, cs, lc, at, first, last))
 	}
 	f.oy = origin.y
 	n.absolute = point{m.absolute.x + origin.x + moved.x, m.absolute.y + origin.y + moved.y}

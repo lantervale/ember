@@ -395,6 +395,7 @@ func (g *Gradient) equal(o *Gradient) bool {
 		return false
 	}
 	return g.Kind == o.Kind &&
+		g.Repeating == o.Repeating &&
 		g.Angle == o.Angle &&
 		g.Corner == o.Corner &&
 		g.At == o.At &&

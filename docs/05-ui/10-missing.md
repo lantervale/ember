@@ -109,7 +109,9 @@ Selects, fields, meters, scrollbars, lists and counters.
 | Missing | Today |
 |---|---|
 | the pickers of `input` types `color`, `date`, `datetime-local`, `month`, `time` and `week`, and a `file` input's chooser | a plain one-line text field, as an unknown type is |
-| text shown while an input method composes it (Japanese, Chinese, Korean, an accent made with a dead key) | only the finished text arrives ([ember#914](https://github.com/lantervale/ember/issues/914)); read in the code, not tried with an input method |
+| text shown while an input method composes it (Japanese, Chinese, Korean, an accent made with a dead key) | a field shows it, underlined as Chrome's, but no platform tells it yet, so only the finished text arrives ([ember#914](https://github.com/lantervale/ember/issues/914)) |
+| a field's value and `Edited` while text is composed | the value without that text, and one `Edited` once it ends, where Chrome's value holds it and `input` fires at each change ([decision 0311](../99-decisions/0311-text-being-composed-is-the-inputs-until-it-ends.md)) |
+| the height of the selection in a one-line `input` with a `height` of its own and a `line-height` taller than its letters | the whole line, 40 points at `20px/40px`, where Chrome's is its letters' 23 |
 | a space typed while finding a select's option, and typing in an open select's list | the space passed over (it opens a dropdown, turns a listbox's option on or off), the open list's highlight moved as a closed select's choice; not compared: Chrome on macOS shows the list as a native menu, and its rule for a space amid type-ahead was not measured ([decision 0206](../99-decisions/0206-a-selects-type-ahead-and-a-listboxs-autoscroll-follow-chromes.md)) |
 | an empty listbox's rows | as tall as ui's line of the font and a point, a point more than Chrome's for Arial at 13.33px |
 | a control's 13.33px Arial under `ui.BrowserSheets()` (a bare `select` dropdown's or a text field's height, a bold select's text) | drawn and measured in Go, ember shipping no Arial and `ui.SystemFonts()` not waited for: Go's normal line is 16 points where Chrome's Arial's is 15, so a bare dropdown or a text field is a point taller than Chrome's, and Go Bold's "Wand" 36.3 points wide where Arial Bold's is 35.8; the listbox geometry test sets its dropdowns' height and names its bold option "Staff" to step round it |
@@ -236,6 +238,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `-webkit-text-stroke` | refused |
 | a scaled picture's tile seams, the gaps of `background-repeat: space` | each tile keeps its own edge, where Chrome blends across: about a pixel row; a gap of a fraction of a pixel is a whole pixel or none, where Chrome blends it |
 | a `border-image-slice` of `100%` without `fill` | the picture drawn whole over the border box, where Chrome draws its corners alone |
+| a transition hint in a repeating gradient whose two stops fall on either side of the period's cut (the first stop placed past the line's start, the hint by the last stop) | left out: the blend is even there, where Chrome bends it |
 | a gradient as `border-image-source` | kept and read back, the border drawn as without a border image: only a picture's `url()` is cut in nine |
 | `image(light-dark(…))` given to `mask-border-source`, alone or inside a `cross-fade()`, in the dark scheme | the light side's colour; alone, it is written back as the dark side's, and in a `cross-fade()` a gradient beside it takes the dark side's |
 | `currentcolor` in a gradient, a `cross-fade()` or an `image()` that a child takes by `inherit` | the parent's colour, drawn and written in the child's `getComputedStyle` text, where Chrome gives the child its own colour |

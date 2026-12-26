@@ -15,7 +15,7 @@ import (
 // The ramp shader reads a gradient's ramp and nothing else of the 2D
 // shader: no light, no blend mode, no clip, cut or mix.
 func TestTheRampShaderReadsRampsAndNothingElse(t *testing.T) {
-	src := rampShader()
+	src := rampShader(false)
 
 	assert.Contains(t, src, "fn vs(")
 	assert.Contains(t, src, "fn rampAt(")
