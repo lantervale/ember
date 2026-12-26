@@ -95,3 +95,35 @@ func TestLoadingFontsAsksForTheFaceOfTheStrongestLayerOfASheetJustAdded(t *testi
 		return asked["mono.ttf"]
 	}, time.Second, 5*time.Millisecond, "the face of no layer, as a page's fonts.load asks before any layout")
 }
+
+func TestTextIsMeasuredAgainInAFaceASheetAddsLast(t *testing.T) {
+	const mono = `@font-face { font-family: custom; src: url(mono.ttf); }`
+	const wide = `@font-face { font-family: custom; src: url(wide.ttf); }`
+	const both = wide + mono
+	size := geom.V2(600, 200)
+
+	files := map[string][]byte{"mono.ttf": gomono.TTF, "wide.ttf": goregular.TTF}
+	held := func(url, _ string) ([]byte, func() ([]byte, error)) { return files[url], nil }
+
+	for _, c := range []struct{ name, before string }{
+		{"a face the Document had before", mono},
+		{"a new face", ""},
+	} {
+		d := usual.Document(ui.BrowserSheets(), ui.FetchFonts(held), css.CSS(`span { font: 20px custom; }`))
+		line := html.Span(ui.Text("iiiiiiiiii"))
+		d.Body().Append(html.Div(line))
+		if c.before != "" {
+			first := css.AddSheet(d, c.before)
+			d.Layout(size)
+			first.Remove()
+		}
+		css.AddSheet(d, wide)
+		d.Layout(size)
+
+		css.AddSheet(d, mono)
+		d.LoadFonts([]string{"custom"}, 400, false, "i")
+		d.Layout(size)
+
+		assert.InDelta(t, widthIn(t, both, ""), line.Box().W, 0.01, c.name)
+	}
+}
