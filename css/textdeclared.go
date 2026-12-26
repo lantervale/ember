@@ -114,6 +114,22 @@ func decorationLineDeclared(lines computed.DecorationLine) string {
 	return strings.Join(words, " ")
 }
 
+// scrollbarColourDeclared is scrollbar-color's two colours, the thumb's then the
+// track's, or auto.
+func scrollbarColourDeclared(s values.ScrollbarColour) string {
+	if !s.Coloured {
+		return kwAuto
+	}
+
+	thumb := colourDeclared(s.Thumb)
+	track := colourDeclared(s.Track)
+	if thumb == "" || track == "" {
+		return ""
+	}
+
+	return thumb + " " + track
+}
+
 // indentDeclared is text-indent's length, then its keywords.
 func indentDeclared(s values.Indent) string {
 	length := sizeDeclared(s.Length)

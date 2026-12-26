@@ -174,3 +174,21 @@ func GridColumn[S, E GridLineValue](start S, end E) Group {
 		GridColumnEnd(end),
 	}
 }
+
+// GridRowStart is the line an item starts at, down the grid.
+func GridRowStart[V GridLineValue](value V) Declaration {
+	return declare[GridLine]("grid-row-start", value)
+}
+
+// GridRowEnd is the line an item ends at, down the grid.
+func GridRowEnd[V GridLineValue](value V) Declaration {
+	return declare[GridLine]("grid-row-end", value)
+}
+
+// GridRow is GridRowStart and GridRowEnd in one call.
+func GridRow[S, E GridLineValue](start S, end E) Group {
+	return Group{
+		GridRowStart(start),
+		GridRowEnd(end),
+	}
+}

@@ -17,6 +17,9 @@ import (
 // decision 0299.
 const cssPackage = "github.com/lantervale/ember/css"
 
+// htmlPackage is HTML's elements and their default look.
+const htmlPackage = "github.com/lantervale/ember/html"
+
 // uiImporters are the packages under ui whose code may import the CSS package:
 // what writes a Document out as a page
 // or shows one, the reference tests and the test pages' own package. ui itself is
@@ -80,21 +83,27 @@ func TestOnlyTheListedPackagesImportTheCSSPackage(t *testing.T) {
 	}
 }
 
-// TestTheKitLinksNoCSS asks go list for all that the kit is built from. ui/export,
-// which writes a Document as text, shows that the test sees the language.
-func TestTheKitLinksNoCSS(t *testing.T) {
-	for folder, links := range map[string]bool{
-		"./kit":       false,
-		"./ui/export": true,
-	} {
-		out, err := exec.Command("go", "list", "-deps", folder).CombinedOutput()
+// TestTheKitLinksNoCSSAndNoHTML asks go list for all that the kit is built from. ui/export,
+// which writes a Document as text, and the tests' usual look show that it sees each package.
+func TestTheKitLinksNoCSSAndNoHTML(t *testing.T) {
+	cases := []struct {
+		folder, linked string
+		links          bool
+	}{
+		{"./kit", cssPackage, false},
+		{"./kit", htmlPackage, false},
+		{"./ui/export", cssPackage, true},
+		{"./internal/usual", htmlPackage, true},
+	}
+	for _, c := range cases {
+		out, err := exec.Command("go", "list", "-deps", c.folder).CombinedOutput()
 		if err != nil {
-			t.Fatalf("go list -deps %s: %v\n%s", folder, err, out)
+			t.Fatalf("go list -deps %s: %v\n%s", c.folder, err, out)
 		}
 
 		built := strings.Fields(string(out))
-		if got := slices.Contains(built, cssPackage); got != links {
-			t.Errorf("%s links %s: %v, want %v", folder, cssPackage, got, links)
+		if got := slices.Contains(built, c.linked); got != c.links {
+			t.Errorf("%s links %s: %v, want %v", c.folder, c.linked, got, c.links)
 		}
 	}
 }

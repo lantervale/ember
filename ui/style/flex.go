@@ -1,6 +1,9 @@
 package style
 
-import "github.com/lantervale/ember/internal/values"
+import (
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/values"
+)
 
 // NumberValue is what a property that takes a number is given: the number, a
 // keyword of the cascade, or a late value.
@@ -45,4 +48,24 @@ func declareNumber(name string, value any) Declaration {
 	default:
 		return declare[Dim](name, value)
 	}
+}
+
+// OrderPlace is what a late Order settles to: a whole number.
+type OrderPlace = values.Whole
+
+// OrderValue is what Order is given: a whole number, a keyword of the cascade, or a
+// late value.
+type OrderValue interface {
+	int | Keyword | *Late[OrderPlace]
+}
+
+// Order is where an item of a flex container or a grid is laid out among the others,
+// the lowest first, 0 where it is not given.
+func Order[V OrderValue](value V) Declaration {
+	number, isNumber := any(value).(int)
+	if !isNumber {
+		return declare[OrderPlace](computed.PropOrder, value)
+	}
+
+	return declare[OrderPlace](computed.PropOrder, wholeNumber(number))
 }

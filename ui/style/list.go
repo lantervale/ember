@@ -46,3 +46,33 @@ type ListStyleTypeValue interface {
 func ListStyleType[V ListStyleTypeValue](value V) Declaration {
 	return declare[ListStyle]("list-style-type", value)
 }
+
+// ListStylePositionKind is what ListStylePosition takes: where the marker of a list
+// item stands. It is made by name: ListOutside, ListInside.
+type ListStylePositionKind struct {
+	inside bool
+}
+
+// The places of a marker: beside the item, or at the start of its first line.
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	ListOutside = ListStylePositionKind{}
+	ListInside  = ListStylePositionKind{inside: true}
+)
+
+// ListStylePositionValue is what ListStylePosition is given: a ListStylePositionKind,
+// a keyword of the cascade, or a late value.
+type ListStylePositionValue interface {
+	ListStylePositionKind | Keyword | *Late[ListStylePositionKind]
+}
+
+// ListStylePosition is where the marker of a list item stands, which a list hands its
+// items.
+func ListStylePosition[V ListStylePositionValue](value V) Declaration {
+	return declareFrom("list-style-position", value, markerInside)
+}
+
+func markerInside(kind ListStylePositionKind) bool {
+	return kind.inside
+}
