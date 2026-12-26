@@ -56,7 +56,15 @@ func TestALateColourOrSizeWrittenInGoIsSettledOnTheElement(t *testing.T) {
 			style.GridTemplateRows(settledTo(style.Repeat(2, style.Fr(1)))),
 			style.GridTemplateRows(style.Repeat(2, style.Fr(1))),
 		},
-		"max-width":   {style.MaxWidth(settledTo(wide)), style.MaxWidth(wide)},
+		"max-width": {style.MaxWidth(settledTo(wide)), style.MaxWidth(wide)},
+		"border-collapse": {
+			style.BorderCollapse(settledTo(style.BorderCollapsed)),
+			style.BorderCollapse(style.BorderCollapsed),
+		},
+		"text-overflow": {
+			style.TextOverflow(settledTo(style.TextEllipsis)),
+			style.TextOverflow(style.TextEllipsis),
+		},
 		"caret-color": {style.CaretColor(settledTo(red)), style.CaretColor(red)},
 		"opacity":     {style.Opacity(settledTo(faint)), style.Opacity(0.5)},
 		"z-index":     {style.ZIndex(settledTo(raised)), style.ZIndex(3)},

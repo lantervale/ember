@@ -190,28 +190,15 @@ func noBackground() style.Group {
 
 // shine is a gauge's bar, lit near its top and dark along its middle.
 func shine(edge, light, middle string) style.Group {
-	stop := func(colour string, percent float64) values.Stop {
-		return values.Stop{
-			Colour: style.Hex(colour),
-			At:     style.Percent(percent),
-			Placed: true,
-		}
-	}
-	downward := values.Gradient{
-		Kind:   computed.LinearGradient,
-		Legacy: true,
-		Stops: []values.Stop{
-			{Colour: style.Hex(edge)},
-			stop(light, 20),
-			stop(middle, 45),
-			stop(middle, 55),
-			{Colour: style.Hex(edge)},
-		},
-	}
-	picture := style.Image{
-		Kind:     values.ImageGradient,
-		Gradient: &downward,
-	}
+	ends := style.Hex(edge)
+	dark := style.Hex(middle)
+	picture := style.LinearGradient(style.ToBottom,
+		style.Stop(ends),
+		style.StopAt(style.Hex(light), style.Percent(20)),
+		style.StopAt(dark, style.Percent(45)),
+		style.StopAt(dark, style.Percent(55)),
+		style.Stop(ends),
+	)
 
 	return append(noBackground(), style.BackgroundImage(picture))
 }

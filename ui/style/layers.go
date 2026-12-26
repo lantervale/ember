@@ -127,6 +127,37 @@ func BackgroundPosition(x, y AxisPlace) Group {
 	}
 }
 
+// LayerPlace is where the picture of one layer stands in its area: PlaceOf.
+type LayerPlace struct {
+	x, y AxisPlace
+}
+
+// PlaceOf is a picture placed x along the width and y along the height of its area.
+func PlaceOf(x, y AxisPlace) LayerPlace {
+	return LayerPlace{x: x, y: y}
+}
+
+// BackgroundPositions is BackgroundPosition with a place for each picture of the
+// background, the first on top; places fewer than the pictures start over. With none,
+// each stands at the top left.
+func BackgroundPositions(places ...LayerPlace) Group {
+	if len(places) == 0 {
+		return BackgroundPosition(AtStart, AtStart)
+	}
+
+	across := make([]AxisPlace, len(places))
+	down := make([]AxisPlace, len(places))
+	for i, place := range places {
+		across[i] = place.x
+		down[i] = place.y
+	}
+
+	return Group{
+		declare[[]AxisPlace]("background-position-x", across),
+		declare[[]AxisPlace]("background-position-y", down),
+	}
+}
+
 // ObjectPosition is where a replaced element's picture stands in its box, x
 // along the width and y along the height.
 func ObjectPosition(x, y AxisPlace) Declaration {
