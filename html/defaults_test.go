@@ -15,8 +15,8 @@ import (
 	"github.com/lantervale/ember/internal/agent"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/ui/style"
 )
 

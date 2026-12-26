@@ -8,9 +8,9 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 // state is what the tool remembers between runs, in its folder: the

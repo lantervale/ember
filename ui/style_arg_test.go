@@ -9,7 +9,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/kit"
 )
 
 func TestAStyleArgumentKeepsWhatEarlierArgumentsDeclared(t *testing.T) {
