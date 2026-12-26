@@ -1,7 +1,6 @@
 package main
 
 import (
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
@@ -94,7 +93,7 @@ func h4(*ui.Document) *ui.Node {
 func span(*ui.Document) *ui.Node {
 	return html.P(
 		ui.Text("Gold: "),
-		html.Span(css.Style("color: #b8860b"), ui.Text("1,250")),
+		html.Span(inked("#b8860b"), ui.Text("1,250")),
 	)
 }
 

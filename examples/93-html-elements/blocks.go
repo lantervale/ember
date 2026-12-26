@@ -1,9 +1,9 @@
 package main
 
 import (
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 func blocks() map[string]element {
@@ -32,7 +32,7 @@ func blocks() map[string]element {
 
 // div is a hero's stats: a box holding a box per line, stacked.
 func div(*ui.Document) *ui.Node {
-	return html.Div(css.Style("border: 1px dashed #999; padding: 8px"),
+	return html.Div(framed(),
 		html.Div(ui.Text("Health 80 / 100")),
 		html.Div(ui.Text("Mana 35 / 50")),
 		html.Div(ui.Text("Gold 120")),
@@ -42,11 +42,11 @@ func div(*ui.Document) *ui.Node {
 // section is a settings screen in two themed parts, each with its heading.
 func section(*ui.Document) *ui.Node {
 	return html.Div(
-		html.Section(ui.ID("audio"), css.Style("border: 1px dashed #999; padding: 8px; margin-bottom: 8px"),
+		html.Section(ui.ID("audio"), framed(style.MarginBottom(style.Px(8))),
 			html.H3(ui.Text("Audio")),
 			html.P(ui.Text("Music 80%, effects 60%")),
 		),
-		html.Section(ui.ID("video"), css.Style("border: 1px dashed #999; padding: 8px"),
+		html.Section(ui.ID("video"), framed(),
 			html.H3(ui.Text("Video")),
 			html.P(ui.Text("1920 × 1080, fullscreen")),
 		),
@@ -56,7 +56,12 @@ func section(*ui.Document) *ui.Node {
 // header is the top of an inventory screen: its title and what it holds.
 func header(*ui.Document) *ui.Node {
 	return html.Div(
-		html.Header(css.Style("border-bottom: 1px dashed #999; padding-bottom: 8px; margin-bottom: 8px"),
+		html.Header(
+			ui.Styled(
+				style.BorderBottom(style.Px(1), style.BorderDashed, style.Hex(grey)),
+				style.PaddingBottom(style.Px(8)),
+				style.MarginBottom(style.Px(8)),
+			),
 			html.H2(ui.Text("Inventory")),
 			html.P(ui.Text("12 of 20 slots used")),
 		),
@@ -69,7 +74,12 @@ func footer(*ui.Document) *ui.Node {
 	return html.Div(
 		html.H2(ui.Text("Inventory")),
 		html.P(ui.Text("Iron sword, 3 potions, a map")),
-		html.Footer(css.Style("border-top: 1px dashed #999; padding-top: 8px; margin-top: 8px"),
+		html.Footer(
+			ui.Styled(
+				style.BorderTop(style.Px(1), style.BorderDashed, style.Hex(grey)),
+				style.PaddingTop(style.Px(8)),
+				style.MarginTop(style.Px(8)),
+			),
 			ui.Text("Enter to use, Esc to close"),
 		),
 	)
@@ -77,7 +87,7 @@ func footer(*ui.Document) *ui.Node {
 
 // nav is a pause menu's way to the game's other screens.
 func nav(*ui.Document) *ui.Node {
-	return html.Nav(ui.ID("menu"), css.Style("border: 1px dashed #999; padding: 8px"),
+	return html.Nav(ui.ID("menu"), framed(),
 		html.Button(ui.Text("Resume")),
 		ui.Text(" "),
 		html.Button(ui.Text("Map")),
@@ -92,7 +102,7 @@ func nav(*ui.Document) *ui.Node {
 func mainElement(*ui.Document) *ui.Node {
 	return html.Div(
 		html.H2(ui.Text("Quest log")),
-		html.Main(css.Style("border: 1px dashed #999; padding: 8px; margin: 8px 0"),
+		html.Main(framed(style.MarginXY(style.Px(0), style.Px(8))),
 			html.P(ui.Text("Find the lost key")),
 			html.P(ui.Text("Light the three beacons")),
 			html.P(ui.Text("Talk to the smith")),
@@ -103,14 +113,22 @@ func mainElement(*ui.Document) *ui.Node {
 
 // aside is a tip beside a shop's goods, apart from them.
 func aside(*ui.Document) *ui.Node {
-	return html.Div(css.Style("display: flex; gap: 12px"),
+	return html.Div(
+		ui.Styled(
+			style.Display(style.DisplayFlex),
+			style.Gap(style.Px(12)),
+		),
 		html.Div(
 			html.H3(ui.Text("Shop")),
 			html.P(ui.Text("Potion, 10 gold")),
 			html.P(ui.Text("Rope, 4 gold")),
 			html.P(ui.Text("Lantern, 25 gold")),
 		),
-		html.Aside(css.Style("width: 160px; border: 1px dashed #999; padding: 8px; background-color: #f2f2f2"),
+		html.Aside(
+			framed(
+				style.Width(style.Px(160)),
+				style.BackgroundColor(style.Hex("#f2f2f2")),
+			),
 			html.P(ui.Text("Tip: lanterns light the crypt for ten minutes.")),
 		),
 	)
@@ -119,11 +137,11 @@ func aside(*ui.Document) *ui.Node {
 // article is a quest log's entries, each one whole on its own.
 func article(*ui.Document) *ui.Node {
 	return html.Div(
-		html.Article(ui.ID("key"), css.Style("border: 1px dashed #999; padding: 8px; margin-bottom: 8px"),
+		html.Article(ui.ID("key"), framed(style.MarginBottom(style.Px(8))),
 			html.H3(ui.Text("The lost key")),
 			html.P(ui.Text("The smith dropped it in the well.")),
 		),
-		html.Article(ui.ID("beacons"), css.Style("border: 1px dashed #999; padding: 8px"),
+		html.Article(ui.ID("beacons"), framed(),
 			html.H3(ui.Text("The three beacons")),
 			html.P(ui.Text("Two are lit; one is left.")),
 		),
@@ -144,7 +162,7 @@ func figure(*ui.Document) *ui.Node {
 		html.Img(
 			ui.Attr("src", "panel.png"),
 			ui.Attr("alt", "A panel"),
-			css.Style("width: 72px; image-rendering: pixelated"),
+			enlarged(),
 		),
 		html.Figcaption(ui.Text("The crypt's seal")),
 	)
@@ -172,7 +190,11 @@ func address(*ui.Document) *ui.Node {
 
 // hgroup is a screen's title with the line that goes with it.
 func hgroup(*ui.Document) *ui.Node {
-	return html.Hgroup(css.Style("border: 1px dashed #999; padding: 0 8px"),
+	return html.Hgroup(
+		ui.Styled(
+			dashed(),
+			style.PaddingXY(style.Px(8), style.Px(0)),
+		),
 		html.H2(ui.Text("The Crypt")),
 		html.P(ui.Text("Floor 3, the flooded halls")),
 	)
@@ -180,7 +202,7 @@ func hgroup(*ui.Document) *ui.Node {
 
 // search is the field and button that look through the bestiary.
 func search(*ui.Document) *ui.Node {
-	return html.Search(css.Style("border: 1px dashed #999; padding: 8px"),
+	return html.Search(framed(),
 		html.Input(ui.Type("search"), ui.Placeholder("Search the bestiary")),
 		ui.Text(" "),
 		html.Button(ui.Text("Find")),
@@ -189,7 +211,7 @@ func search(*ui.Document) *ui.Node {
 
 // center is a game over screen's two lines, centred.
 func center(*ui.Document) *ui.Node {
-	return html.Center(css.Style("border: 1px dashed #999; padding: 8px"),
+	return html.Center(framed(),
 		html.Div(ui.Text("Game over")),
 		html.Div(ui.Text("Press Enter to try again")),
 	)

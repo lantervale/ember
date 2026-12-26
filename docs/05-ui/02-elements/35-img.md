@@ -13,7 +13,13 @@ doc := ui.NewDocument(
 )
 
 html.Img(ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel"))
-html.Img(ui.Attr("src", "panel.png"), css.Style("width: 72px; image-rendering: pixelated"))
+html.Img(
+	ui.Attr("src", "panel.png"),
+	ui.Styled(
+		style.Width(style.Px(72)),
+		style.ImageRendering(style.ImageRenderingPixelated),
+	),
+)
 ```
 
 | Attribute | |
