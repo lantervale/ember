@@ -9,5 +9,5 @@ import (
 )
 
 func TestLabelCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-01-label", 340, 360, 0.006)
+	uichrome.Card(t, "../ui/internal/pages/kit-01-label", 340, 360, 0.006)
 }

@@ -9,5 +9,5 @@ import (
 )
 
 func TestPanelCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-08-panel", 420, 720, 0.0034)
+	uichrome.Card(t, "../ui/internal/pages/kit-08-panel", 420, 720, 0.0034)
 }

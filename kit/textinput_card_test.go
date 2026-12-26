@@ -9,5 +9,5 @@ import (
 )
 
 func TestTextInputCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-14-textinput", 470, 370, 0.004)
+	uichrome.Card(t, "../ui/internal/pages/kit-14-textinput", 470, 370, 0.004)
 }

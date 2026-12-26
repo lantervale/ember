@@ -8,7 +8,6 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -46,20 +45,10 @@ func TestSetNoWrapTurnsWrappingOffAndOnAgain(t *testing.T) {
 	s := show(t, area)
 	lines := func() int {
 		s.frames(1)
-		b, _ := dom.Data(area).Placed.(*box.Box)
-		require.NotNil(t, b, "the area is laid out")
-		n := 0
-		var count func(b *box.Box)
-		count = func(b *box.Box) {
-			for _, c := range b.Children {
-				if c.Kind == box.TextRun {
-					n += len(c.Lines)
-				}
-				count(c)
-			}
-		}
-		count(b)
-		return n
+		shown := dom.Data(area).Shadow
+		require.NotNil(t, shown, "the area shows its text")
+
+		return len(s.doc.TextRects(shown, 0, len(shown.Text())))
 	}
 	wrapped := lines()
 	kit.SetNoWrap(area, true)

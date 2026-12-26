@@ -9,5 +9,5 @@ import (
 )
 
 func TestTextAreaCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-15-textarea", 560, 550, 0.0065)
+	uichrome.Card(t, "../ui/internal/pages/kit-15-textarea", 560, 550, 0.0065)
 }

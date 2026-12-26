@@ -9,5 +9,5 @@ import (
 )
 
 func TestSeparatorCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-05-separator", 360, 370, 0.005)
+	uichrome.Card(t, "../ui/internal/pages/kit-05-separator", 360, 370, 0.005)
 }

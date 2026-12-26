@@ -9,5 +9,5 @@ import (
 )
 
 func TestTableSpansCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-24c-table-spans", 412, 220, 0.004)
+	uichrome.Card(t, "../ui/internal/pages/kit-24c-table-spans", 412, 220, 0.004)
 }

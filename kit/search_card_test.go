@@ -9,5 +9,5 @@ import (
 )
 
 func TestSearchCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-14b-search", 340, 200, 0.0038)
+	uichrome.Card(t, "../ui/internal/pages/kit-14b-search", 340, 200, 0.0038)
 }

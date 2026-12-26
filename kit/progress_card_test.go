@@ -9,5 +9,5 @@ import (
 )
 
 func TestProgressCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-13-progress", 400, 230, 0.002)
+	uichrome.Card(t, "../ui/internal/pages/kit-13-progress", 400, 230, 0.002)
 }

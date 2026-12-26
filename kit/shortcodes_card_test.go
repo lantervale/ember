@@ -9,5 +9,5 @@ import (
 )
 
 func TestShortcodesCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-14b-shortcodes", 300, 200, 0.0064)
+	uichrome.Card(t, "../ui/internal/pages/kit-14b-shortcodes", 300, 200, 0.0064)
 }

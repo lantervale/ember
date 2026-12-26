@@ -3,7 +3,7 @@
 package mixedup
 
 import (
-	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui/style"
 )
 

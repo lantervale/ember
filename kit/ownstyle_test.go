@@ -14,7 +14,7 @@ import (
 )
 
 func TestTheKitsOptionsAreTheElementsOwnStyle(t *testing.T) {
-	pictures := os.DirFS("../../examples/26-nine-patch")
+	pictures := os.DirFS("../examples/26-nine-patch")
 	cases := map[string]struct {
 		n    *ui.Node
 		want map[string]string

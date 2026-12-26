@@ -9,5 +9,5 @@ import (
 )
 
 func TestThumbnailsCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-26-thumbnails", 420, 500, 0.002)
+	uichrome.Card(t, "../ui/internal/pages/kit-26-thumbnails", 420, 500, 0.002)
 }

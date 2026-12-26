@@ -9,5 +9,5 @@ import (
 )
 
 func TestGridCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-07-grid", 420, 480, 0.0047)
+	uichrome.Card(t, "../ui/internal/pages/kit-07-grid", 420, 480, 0.0047)
 }

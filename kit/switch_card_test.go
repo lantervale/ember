@@ -9,5 +9,5 @@ import (
 )
 
 func TestSwitchCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-11-switch", 360, 200, 0.004)
+	uichrome.Card(t, "../ui/internal/pages/kit-11-switch", 360, 200, 0.004)
 }

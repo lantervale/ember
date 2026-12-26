@@ -9,5 +9,5 @@ import (
 )
 
 func TestPathPopUpCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-19-path-pop-up", 480, 340, 0.0032)
+	uichrome.Card(t, "../ui/internal/pages/kit-19-path-pop-up", 480, 340, 0.0032)
 }

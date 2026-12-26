@@ -9,5 +9,5 @@ import (
 )
 
 func TestTableCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-24-table", 412, 340, 0.0052)
+	uichrome.Card(t, "../ui/internal/pages/kit-24-table", 412, 340, 0.0052)
 }

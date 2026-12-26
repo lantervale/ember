@@ -9,5 +9,5 @@ import (
 )
 
 func TestStatusBarCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-27-status-bar", 380, 150, 0.0026)
+	uichrome.Card(t, "../ui/internal/pages/kit-27-status-bar", 380, 150, 0.0026)
 }

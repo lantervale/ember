@@ -9,5 +9,5 @@ import (
 )
 
 func TestChoiceCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-17-choice", 380, 330, 0.005)
+	uichrome.Card(t, "../ui/internal/pages/kit-17-choice", 380, 330, 0.005)
 }

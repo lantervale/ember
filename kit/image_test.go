@@ -28,7 +28,7 @@ func TestAColorRectFillsItsBox(t *testing.T) {
 
 func TestANinePatchKeepsItsMarginsAndHoldsItsChildrenInside(t *testing.T) {
 	files := fstest.MapFS{"t.css": {Data: []byte(".narrow { width: 0 }")}}
-	panel, err := os.ReadFile("../../examples/26-nine-patch/panel.png")
+	panel, err := os.ReadFile("../examples/26-nine-patch/panel.png")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func TestANinePatchKeepsItsMarginsAndHoldsItsChildrenInside(t *testing.T) {
 }
 
 func TestAnImageIsAsLargeAsItsPictureUnlessStretched(t *testing.T) {
-	panel, err := os.ReadFile("../../examples/26-nine-patch/panel.png")
+	panel, err := os.ReadFile("../examples/26-nine-patch/panel.png")
 	if err != nil {
 		t.Fatal(err)
 	}

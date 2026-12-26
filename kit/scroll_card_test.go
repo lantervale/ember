@@ -9,5 +9,5 @@ import (
 )
 
 func TestScrollCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-21-scroll", 420, 520, 0.0094)
+	uichrome.Card(t, "../ui/internal/pages/kit-21-scroll", 420, 520, 0.0094)
 }

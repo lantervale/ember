@@ -9,5 +9,5 @@ import (
 )
 
 func TestNumberFieldCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-16-number-field", 420, 260, 0.004)
+	uichrome.Card(t, "../ui/internal/pages/kit-16-number-field", 420, 260, 0.004)
 }

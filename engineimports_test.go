@@ -27,7 +27,6 @@ const (
 	// door is how css reaches the inside of a Document (decision 0302).
 	door        = "internal/documents"
 	kitFolder   = "kit"
-	kitOldHome  = "ui/kit"
 	sharedNames = "internal/properties"
 	// defaultRules are html's rules, written with ui/style as a program writes its own
 	// (decision 0305). They are in the engine's home for the tests inside ui, which html
@@ -179,7 +178,7 @@ func TestWhatTheDoorsGuardRefuses(t *testing.T) {
 		"ui":                 {"ui/door.go", false},
 		"css":                {"css/door.go", false},
 		"a package under ui": {"ui/export/export.go", true},
-		"the kit":            {"ui/kit/button.go", true},
+		"the kit":            {"kit/button.go", true},
 		"another package":    {"automation/a.go", true},
 	}
 	for name, c := range cases {
@@ -319,9 +318,9 @@ func TestWhatTheKitGuardRefuses(t *testing.T) {
 		name, path, imported string
 		want                 []string
 	}{
-		{"dom", "ui/kit/a.go", "internal/dom", []string{"a.go: dom"}},
-		{"what stays in ui", "ui/kit/a.go", "ui/internal/fonts", []string{"a.go: fonts"}},
-		{"a listed engine package from the kit's new home", "kit/a.go", "internal/rules", []string{"a.go: rules"}},
+		{"dom", "kit/a.go", "internal/dom", []string{"a.go: dom"}},
+		{"what stays in ui", "kit/a.go", "ui/internal/fonts", []string{"a.go: fonts"}},
+		{"a listed engine package", "kit/a.go", "internal/rules", []string{"a.go: rules"}},
 		{"a public package", "kit/a.go", "ui/style", nil},
 		{"dom from ui", "ui/a.go", "internal/dom", nil},
 	}
@@ -397,7 +396,7 @@ func importsTheSharedNamesMayNot(f sourceFile) []string {
 // after the file's name.
 func importsTheKitMayNot(f sourceFile) []string {
 	folder := path.Dir(f.path)
-	if folder != kitFolder && folder != kitOldHome {
+	if folder != kitFolder {
 		return nil
 	}
 

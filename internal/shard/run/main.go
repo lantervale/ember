@@ -4,7 +4,7 @@
 // Each go test's output is printed whole once it ends, then the slowest
 // tests; it exits 1 when any go test failed.
 //
-//	go run ./internal/shard/run -tags 'chrome gpu' [-shards n] [-only i] [-p n] ./ui/... ./css
+//	go run ./internal/shard/run -tags 'chrome gpu' [-shards n] [-only i] [-p n] ./ui/... ./css ./kit
 package main
 
 import (

@@ -9,5 +9,5 @@ import (
 )
 
 func TestCheckCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-10-check", 360, 240, 0.0052)
+	uichrome.Card(t, "../ui/internal/pages/kit-10-check", 360, 240, 0.0052)
 }

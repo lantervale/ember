@@ -9,5 +9,5 @@ import (
 )
 
 func TestIconsCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-03-icons", 340, 400, 0.005)
+	uichrome.Card(t, "../ui/internal/pages/kit-03-icons", 340, 400, 0.005)
 }

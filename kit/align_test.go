@@ -31,7 +31,7 @@ func alignSkip(name string) (string, bool) {
 // text of a row shares a baseline. A failure names each offender by its
 // automation path, with the numbers.
 func TestKitPagesLineUp(t *testing.T) {
-	pages, err := filepath.Glob("../internal/pages/kit-*")
+	pages, err := filepath.Glob("../ui/internal/pages/kit-*")
 	require.NoError(t, err)
 	bin := t.TempDir()
 	build := exec.Command("go", append([]string{"build", "-o", bin + "/"}, pages...)...)

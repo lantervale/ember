@@ -8,11 +8,11 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uitest"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/align"
-	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -25,7 +25,7 @@ func tipIn(t *testing.T, state dom.State, tipClass ...string) (*ui.Node, *ui.Nod
 	target := kit.Label("Save", kit.Tooltip(tip))
 	d.Body().Append(html.Div(css.Style("padding: 40px 150px"), target))
 	if state != 0 {
-		pages.Pin(d, target, state)
+		uitest.Pin(d, target, state)
 	}
 	d.Layout(geom.V2(400, 300))
 	d.Layout(geom.V2(400, 300))
@@ -62,7 +62,7 @@ func TestATooltipKeepsItsOwnLook(t *testing.T) {
 	tip := kit.Label("plain words")
 	b := html.Button(css.Style("font-weight: bold; text-align: center; color: #ff0000"), ui.Text("Save"), kit.Tooltip(tip))
 	d.Body().Append(b)
-	pages.Pin(d, b, dom.Hover)
+	uitest.Pin(d, b, dom.Hover)
 	d.Layout(geom.V2(400, 300))
 	d.Layout(geom.V2(400, 300))
 	assert.Equal(t, "tooltip", tip.Attrs()[len(tip.Attrs())-1].Value)
@@ -110,7 +110,7 @@ func TestAGamesOwnDisplayDoesntOpenWhatKitKeepsClosed(t *testing.T) {
 	assert.Zero(t, menu.Box().W, "a closed menu")
 	assert.Zero(t, hint.Children()[1].Box().W, "another device's hint")
 
-	pages.Pin(d, save, dom.Hover)
+	uitest.Pin(d, save, dom.Hover)
 	d.Layout(geom.V2(400, 300))
 	assert.Positive(t, tip.Box().W, "hovered, the tip shows")
 }

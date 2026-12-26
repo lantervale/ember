@@ -9,5 +9,5 @@ import (
 )
 
 func TestHintCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-33-hint", 420, 180, 0.004)
+	uichrome.Card(t, "../ui/internal/pages/kit-33-hint", 420, 180, 0.004)
 }

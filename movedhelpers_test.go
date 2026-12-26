@@ -6,22 +6,23 @@ import (
 	"testing"
 )
 
-// oldHelperFolders are the folders the tests' helpers left for the engine's
-// home (ember#1308): the Chrome comparisons, now internal/uichrome, the pin of
+// oldFolders are the folders whose packages moved. The kit is now ember/kit
+// (ember#867). The tests' helpers went to the engine's home (ember#1308): the Chrome comparisons, now internal/uichrome, the pin of
 // Chrome for Testing their folder kept now in internal/chrome; the sheet
 // helper, now internal/sheettest; the shards, now internal/shard.
-var oldHelperFolders = []string{ //nolint:gochecknoglobals // the guarded list
+var oldFolders = []string{ //nolint:gochecknoglobals // the guarded list
 	"ui/internal/chrome",
 	"ui/internal/sheettest",
 	"ui/internal/shard",
+	"ui/kit",
 }
 
-// TestTheMovedHelpersLeftNoGoFileBehind fails on a Go file added to a folder a
-// helper left, which a pull request from before the move brings back.
-func TestTheMovedHelpersLeftNoGoFileBehind(t *testing.T) {
-	for _, folder := range oldHelperFolders {
+// TestTheMovedPackagesLeftNoGoFileBehind fails on a Go file added to a folder a
+// package left, which a pull request from before the move brings back.
+func TestTheMovedPackagesLeftNoGoFileBehind(t *testing.T) {
+	for _, folder := range oldFolders {
 		if left := goFilesUnder(t, folder); len(left) > 0 {
-			t.Errorf("%s holds %v: its package moved to the engine's home", folder, left)
+			t.Errorf("%s holds %v: its package moved", folder, left)
 		}
 	}
 }

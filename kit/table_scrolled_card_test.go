@@ -9,5 +9,5 @@ import (
 )
 
 func TestTableScrolledCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-24b-table-scrolled", 412, 232, 0.0075)
+	uichrome.Card(t, "../ui/internal/pages/kit-24b-table-scrolled", 412, 232, 0.0075)
 }

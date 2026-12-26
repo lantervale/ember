@@ -9,5 +9,5 @@ import (
 )
 
 func TestMenuCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-28-menu", 420, 320, 0.0031)
+	uichrome.Card(t, "../ui/internal/pages/kit-28-menu", 420, 320, 0.0031)
 }

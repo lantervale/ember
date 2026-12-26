@@ -9,5 +9,5 @@ import (
 )
 
 func TestSidebarCard(t *testing.T) {
-	uichrome.Card(t, "../internal/pages/kit-25-sidebar", 420, 250, 0.0029)
+	uichrome.Card(t, "../ui/internal/pages/kit-25-sidebar", 420, 250, 0.0029)
 }

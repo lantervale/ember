@@ -5,7 +5,7 @@ Proposals and design records behind the engine. A proposal waits here for the us
 | Note | Status |
 |---|---|
 | [The rewrite tool: the mechanical changes of ember without CSS](rewrite-tool.md) | Built (ember#870) |
-| [Windows, dialogs and their components](ui-windows.md) | Built in ui/kit and the tileset tool |
+| [Windows, dialogs and their components](ui-windows.md) | Built in kit and the tileset tool |
 | [Tiled maps: the whole map, and nothing ignored silently](tiled-maps.md) | Approved (decision 0068); step A built |
 | [Tints, recolours and masks: variants of a picture without a new picture](masks-and-recolours.md) | Built (decision 0069) |
 | [Tiled tile properties](tiled-tile-properties.md) | Built (decision 0043) |
