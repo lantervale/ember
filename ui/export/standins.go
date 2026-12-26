@@ -166,8 +166,11 @@ func standIns(d *ui.Document) map[string][]string {
 }
 
 // bareStandIns takes from the stand-ins what Chrome's own sheet gives their tags, under
-// every rule of the page.
-const bareStandIns = "@layer ember-stand-ins { [" + nameMark + "] { all: unset; } }\n"
+// every rule of the page, but for what cuts a picture to its box, which ui does to each.
+const bareStandIns = "@layer ember-stand-ins {\n" +
+	"[" + nameMark + "] { all: unset; }\n" +
+	"img[" + nameMark + "] { overflow: clip; overflow-clip-margin: content-box; }\n" +
+	"}\n"
 
 // typeSelectors finds the type selectors of a rule's prelude, skipping the attribute
 // selectors, whose values may read as one.
