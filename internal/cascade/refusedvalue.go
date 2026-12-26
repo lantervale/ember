@@ -143,18 +143,26 @@ func (u sizeUse) takes(size values.Size) bool {
 // withoutRefused is decls without those whose property does not take their value,
 // and what to say of each.
 func withoutRefused(decls []rules.Declaration) ([]rules.Declaration, []refusedValue) {
+	given := make([]*rules.Declaration, len(decls))
+	for i := range decls {
+		given[i] = &decls[i]
+	}
+
 	var kept []rules.Declaration
 	var refused []refusedValue
-	for _, d := range decls {
-		if !refuses(&d) {
-			kept = append(kept, d)
+	for together := range keptTogether(given) {
+		if d := refusedOf(together); d != nil {
+			refused = append(refused, refusedValue{
+				declaration: *d,
+				said:        refusal(d),
+			})
+
 			continue
 		}
 
-		refused = append(refused, refusedValue{
-			declaration: d,
-			said:        refusal(&d),
-		})
+		for _, d := range together {
+			kept = append(kept, *d)
+		}
 	}
 
 	return kept, refused
@@ -192,9 +200,7 @@ func refusesValue(property string, specified any) bool {
 	case computed.ColorScheme:
 		return value == computed.SchemeOnly
 	case []string:
-		unnamed := len(value) == 0 || slices.Contains(value, "")
-
-		return property == computed.PropFontFamily && unnamed
+		return refusedNames(property, value)
 	case []values.Shadow:
 		return slices.ContainsFunc(value, refusedShadow(property))
 	case values.Weight:
@@ -222,7 +228,20 @@ func refusesValue(property string, specified any) bool {
 	case values.Area:
 		return value.Count == 2 && !value.Words[0].PairsWith(value.Words[1])
 	default:
-		return refusesFont(property, specified) || refusesSize(property, specified)
+		return refusedTransition(property, specified) || refusesFont(property, specified) || refusesSize(property, specified)
+	}
+}
+
+// refusedNames reports whether property does not take names: font-family one that is
+// missing, transition-property one that nothing moves by.
+func refusedNames(property string, names []string) bool {
+	switch property {
+	case computed.PropFontFamily:
+		return len(names) == 0 || slices.Contains(names, "")
+	case computed.PropTransitionProperty:
+		return refusedTargets(names)
+	default:
+		return false
 	}
 }
 

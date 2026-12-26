@@ -2,11 +2,51 @@
 package css
 
 import (
+	"math"
 	"strconv"
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
 )
+
+// namesDeclared is a list of names as a declaration says it.
+func namesDeclared(names []string) string {
+	return strings.Join(names, ", ")
+}
+
+// timesDeclared is a list of times in seconds as a declaration says it.
+func timesDeclared(seconds []float32) string {
+	texts := make([]string, len(seconds))
+	for i, time := range seconds {
+		texts[i] = timeDeclared(time)
+	}
+
+	return strings.Join(texts, ", ")
+}
+
+// timeDeclared is a time in seconds, the calculation of one that is no number.
+func timeDeclared(seconds float32) string {
+	exact := float64(seconds)
+	if math.IsNaN(exact) || math.IsInf(exact, 0) {
+		return fnCalc + "(" + calcNumber(exact) + " * 1s)"
+	}
+
+	return strconv.FormatFloat(exact, 'f', -1, 32) + "s"
+}
+
+// behavioursDeclared is a list of transition-behavior as a declaration says it, each
+// whether it is allow-discrete.
+func behavioursDeclared(discrete []bool) string {
+	texts := make([]string, len(discrete))
+	for i, allowed := range discrete {
+		texts[i] = kwNormal
+		if allowed {
+			texts[i] = kwAllowDiscrete
+		}
+	}
+
+	return strings.Join(texts, ", ")
+}
 
 // easingsDeclared is a list of timing functions as a declaration says it.
 func easingsDeclared(easings []computed.Easing) string {

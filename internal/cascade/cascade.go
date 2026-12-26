@@ -612,9 +612,9 @@ func appendOwn(list []*rules.Declaration, n *dom.Node, text []rules.Declaration)
 
 // appendTaken adds to list the typed declarations their property takes.
 func appendTaken(list, typed []*rules.Declaration) []*rules.Declaration {
-	for _, d := range typed {
-		if !refuses(d) {
-			list = append(list, d)
+	for together := range keptTogether(typed) {
+		if refusedOf(together) == nil {
+			list = append(list, together...)
 		}
 	}
 

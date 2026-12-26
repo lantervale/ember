@@ -93,3 +93,12 @@ func TestAKeyframesEasingAndCompositionAreReadAtParse(t *testing.T) {
 		assert.Equal(t, want != nil, read, source)
 	}
 }
+
+func TestATransitionsBehavioursReadBackAsWritten(t *testing.T) {
+	t.Parallel()
+	text := "allow-discrete, normal"
+	behaviours, read := languageProps[computed.PropTransitionBehavior].read(items(componentsOf(text)))
+	require.True(t, read)
+
+	assert.Equal(t, text, specifiedInGo(computed.PropTransitionBehavior, behaviours))
+}

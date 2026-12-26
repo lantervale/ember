@@ -575,8 +575,9 @@ func (r *restyler) inlineOf(n *dom.Node) []rules.Declaration {
 func (r *restyler) warnRefused(n *dom.Node) {
 	before, after := rules.Styled(n)
 	for _, typed := range [][]*rules.Declaration{before, after} {
-		for _, d := range typed {
-			if !refuses(d) {
+		for together := range keptTogether(typed) {
+			d := refusedOf(together)
+			if d == nil {
 				continue
 			}
 
