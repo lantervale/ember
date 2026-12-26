@@ -285,6 +285,19 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	if name, value, ok := controlState(d, n, typ); ok {
 		write(name, value)
 	}
+	if focusedOnlyByEmber(n) {
+		write("tabindex", "0")
+	}
+}
+
+// focusedOnlyByEmber reports an element that takes the focus by the press it was given,
+// which Chrome gives to its own buttons alone.
+func focusedOnlyByEmber(n *dom.Node) bool {
+	if n.Behaviour() != dom.Press || n.Tag() == dom.Button || n.Tag() == dom.Input {
+		return false
+	}
+
+	return !hasAttr(n, "tabindex") && !n.State().Has(dom.Disabled)
 }
 
 // popoverAttrs marks n when it is a popover the Document shows, and when
