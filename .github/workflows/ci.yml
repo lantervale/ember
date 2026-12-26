@@ -295,16 +295,20 @@ jobs:
       - name: The 2D goldens, saves, input and every example in Chrome
         env:
           EMBER_CHROME: ${{ steps.chrome.outputs.chrome-path }}
-          # Chrome's whole log, the GPU process's included, kept as an
-          # artifact: the device's fate under swiftshader (#1324).
-          EMBER_CHROME_FLAGS: --enable-unsafe-swiftshader --use-webgpu-adapter=swiftshader --use-angle=swiftshader --enable-logging --v=1 --log-file=${{ runner.temp }}/chrome-web.log
+          SWIFTSHADER: --enable-unsafe-swiftshader --use-webgpu-adapter=swiftshader --use-angle=swiftshader
           EMBER_GOLDEN_SHARE: "0.05"
         run: |
           export EMBER_GOLDEN_REPORT="$RUNNER_TEMP/golden-web.md" EMBER_GOLDEN_WEB_OUT="$RUNNER_TEMP/golden-web"
           mkdir -p "$EMBER_GOLDEN_WEB_OUT"
           status=0
-          go test -tags 'chrome gpu' -count=1 ./gpu -run GoldenInTheBrowser || status=$?
-          EMBER_WEB_EXAMPLES=1 go test -tags chrome -count=1 -timeout 40m ./internal/chrome || status=$?
+          # The goldens' one Chrome writes its whole log, the GPU process's
+          # included, to a file kept as an artifact: the device's fate under
+          # swiftshader (#1324). The other tests launch many Chromes, which
+          # would each overwrite it: theirs goes to their standard error.
+          EMBER_CHROME_FLAGS="$SWIFTSHADER --enable-logging --v=1 --log-file=$RUNNER_TEMP/chrome-web.log" \
+            go test -tags 'chrome gpu' -count=1 ./gpu -run GoldenInTheBrowser || status=$?
+          EMBER_CHROME_FLAGS="$SWIFTSHADER --enable-logging=stderr" \
+            EMBER_WEB_EXAMPLES=1 go test -tags chrome -count=1 -timeout 40m ./internal/chrome || status=$?
           {
             echo "### 2D goldens in Chrome $CHROME_VERSION"
             cat "$EMBER_GOLDEN_REPORT" 2>/dev/null || echo "no goldens compared"
