@@ -566,6 +566,11 @@ func newArea(text []rune, run *box.Box, st *computed.Computed, fonts box.Fonts, 
 		}
 	}
 	next := float32(0)
+	if len(rows) > 0 {
+		// the run starts at its first line with text, under the blank ones before it
+		blank := strings.Count(string(text[:rows[0].start]), "\n")
+		next = rows[0].rect.Y - float32(blank)*lh
+	}
 	add := func(start, end int, r row) {
 		xs, cells := measureLine(text[start:end], st, fonts, rowSpacing(text, r, start))
 		if cells == nil && slices.Contains(text[start:end], '\t') {
