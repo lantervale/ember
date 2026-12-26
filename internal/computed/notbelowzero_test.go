@@ -14,6 +14,7 @@ func TestALengthNotBelowZero(t *testing.T) {
 	noTrack := computed.Length{Kind: computed.FitContent}
 	lessThanItsContent := computed.Length{Kind: computed.FitContent, Sized: true, Scale: 1, Px: -40}
 	lessAPercentage := computed.Length{Kind: computed.FitContent, Sized: true, Scale: 2, Percent: -10, IsPercent: true}
+	floored := computed.Length{Kind: computed.Fixed, Px: -30, Floored: true}
 
 	cases := []struct {
 		name         string
@@ -28,6 +29,7 @@ func TestALengthNotBelowZero(t *testing.T) {
 		{"a size less a length", lessThanItsContent, lessThanItsContent},
 		{"a size less a percentage", lessAPercentage, lessAPercentage},
 		{"a keyword", computed.Length{Kind: computed.Auto}, computed.Length{Kind: computed.Auto}},
+		{"a length below, floored where it is used", floored, floored},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

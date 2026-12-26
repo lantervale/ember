@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/values"
 )
 
 // Declaration is one property and its value, as the engine applies it
@@ -208,6 +209,8 @@ type draft struct {
 	value     []Component
 	important bool
 	pos       Pos
+	// scripted is set for a declaration a script's typed OM made (Scripted).
+	scripted bool
 }
 
 // withoutImportant is value without the !important it may end with, and whether
@@ -266,10 +269,27 @@ func (d *draft) declaration(origin *rules.Origin, late bool, kept *source) Decla
 	default:
 		kept.vals = items(d.value)
 		parts.Specified, parts.Read = readLonghand(d.name, kept.vals)
+		if d.scripted {
+			parts.Specified = scriptedValue(parts.Specified)
+		}
 	}
 	parts.Source = kept
 
 	return rules.NewDeclaration(parts)
+}
+
+// scriptedValue is specified as a script's typed OM set it: a corner's radii marked
+// so, which the engine keeps below zero as Chrome does; any other value as it is,
+// held to its range as a calculation is.
+func scriptedValue(specified any) any {
+	corner, isCorner := specified.(values.Corner)
+	if !isCorner {
+		return specified
+	}
+	corner[0] = corner[0].Scripted()
+	corner[1] = corner[1].Scripted()
+
+	return corner
 }
 
 // lateOnce is the late value of the longhand or the shorthand d names; nil for a

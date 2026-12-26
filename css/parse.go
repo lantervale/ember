@@ -99,6 +99,15 @@ func Browser() ParseOption { return func(p *parser) { p.browser = true } }
 // without one names files beside its own.
 func From(address string) ParseOption { return func(p *parser) { p.from = address } }
 
+// Scripted reads a style attribute's declarations as a script's typed OM
+// sets them, past the check a text gets: a corner radius below zero,
+// written calc(-3.14%) as the attribute holds it, is kept as its computed
+// value, -3.14%, and drawn as 0, as Chrome keeps it; every other property
+// holds a value below its range to 0, as it holds a calculation. The
+// declarations stand beside the attribute's text through ui.SetStyled,
+// which is how light hands ember what attributeStyleMap.set is given.
+func Scripted() ParseOption { return func(p *parser) { p.scripted = true } }
+
 // Load reads and parses the stylesheet name in fsys. The error is only for
 // reading; what the sheet gets wrong comes back as warnings.
 func Load(fsys fs.FS, name string, opts ...ParseOption) (*Sheet, []Warning, error) {
@@ -171,12 +180,13 @@ type parser struct {
 	toks  []Token
 	i     int
 	warns []Warning
-	// browser reads what is written for browsers (Browser), and from is
-	// the sheet's address (From).
-	browser bool
-	from    string
-	sheet   *Sheet
-	origin  *rules.Origin
+	// browser reads what is written for browsers (Browser), scripted what a
+	// script's typed OM set (Scripted), and from is the sheet's address (From).
+	browser  bool
+	scripted bool
+	from     string
+	sheet    *Sheet
+	origin   *rules.Origin
 	// sources holds what the language keeps of the declarations read, by
 	// the chunk.
 	sources sources
@@ -1048,7 +1058,7 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 		p.warnf(name.Pos, "expected ':' after %q", name.Text)
 		return Declaration{}, false
 	}
-	d := draft{pos: name.Pos}
+	d := draft{pos: name.Pos, scripted: p.scripted}
 	d.value, d.important = withoutImportant(trim(rest[1:]))
 	d.name = name.Text
 	custom := strings.HasPrefix(d.name, "--")
