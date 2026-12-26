@@ -19,6 +19,11 @@ on:
   schedule:
     - cron: "0 2 * * *"
   workflow_dispatch:
+    inputs:
+      only:
+        description: "The jobs to run, by name, with commas (test, test-other-systems, chrome, chrome-macos, web, lint, secrets); empty for all"
+        required: false
+        default: ""
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -30,6 +35,7 @@ permissions:
 jobs:
   test:
     name: ${{ matrix.os }}
+    if: ${{ !inputs.only || contains(format(',{0},', inputs.only), ',test,') }}
     strategy:
       fail-fast: false
       matrix:
@@ -93,8 +99,9 @@ jobs:
           exit $status
 
   test-other-systems:
+    # A dispatch may name its jobs: an empty `only` is every job.
     name: ${{ matrix.os }}
-    if: github.event_name != 'pull_request'
+    if: ${{ (!inputs.only || contains(format(',{0},', inputs.only), ',test-other-systems,')) && github.event_name != 'pull_request' }}
     strategy:
       fail-fast: false
       matrix:
@@ -119,7 +126,7 @@ jobs:
   # three cores leave a second Chrome's pages late.
   chrome:
     name: chrome ${{ matrix.os }} ${{ matrix.shard }}/5
-    if: github.event_name != 'pull_request'
+    if: ${{ (!inputs.only || contains(format(',{0},', inputs.only), ',chrome,')) && github.event_name != 'pull_request' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -215,7 +222,7 @@ jobs:
   # queue (ember#1318).
   chrome-macos:
     name: chrome ${{ matrix.os }} ${{ matrix.shard }}/5
-    if: github.event_name != 'pull_request'
+    if: ${{ (!inputs.only || contains(format(',{0},', inputs.only), ',chrome-macos,')) && github.event_name != 'pull_request' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -238,7 +245,7 @@ jobs:
 
   web:
     name: web (Chrome, WebGPU)
-    if: github.event_name != 'pull_request'
+    if: ${{ (!inputs.only || contains(format(',{0},', inputs.only), ',web,')) && github.event_name != 'pull_request' }}
     # Allowed to fail until the first run on GitHub shows how a runner's
     # Chrome draws WebGPU without a GPU (decision 0054).
     continue-on-error: true
@@ -288,9 +295,9 @@ jobs:
       - name: The 2D goldens, saves, input and every example in Chrome
         env:
           EMBER_CHROME: ${{ steps.chrome.outputs.chrome-path }}
-          # Chrome's own log on its standard error, kept by the launcher and
-          # printed when a page fails: the GPU process's fate under swiftshader (#1324).
-          EMBER_CHROME_FLAGS: --enable-unsafe-swiftshader --use-webgpu-adapter=swiftshader --use-angle=swiftshader --enable-logging=stderr
+          # Chrome's whole log, the GPU process's included, kept as an
+          # artifact: the device's fate under swiftshader (#1324).
+          EMBER_CHROME_FLAGS: --enable-unsafe-swiftshader --use-webgpu-adapter=swiftshader --use-angle=swiftshader --enable-logging --v=1 --log-file=${{ runner.temp }}/chrome-web.log
           EMBER_GOLDEN_SHARE: "0.05"
         run: |
           export EMBER_GOLDEN_REPORT="$RUNNER_TEMP/golden-web.md" EMBER_GOLDEN_WEB_OUT="$RUNNER_TEMP/golden-web"
@@ -312,8 +319,17 @@ jobs:
           path: ${{ runner.temp }}/golden-web
           if-no-files-found: ignore
 
+      - name: Chrome's log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chrome-web-log
+          path: ${{ runner.temp }}/chrome-web.log
+          if-no-files-found: ignore
+
   lint:
     name: lint (${{ matrix.os }})
+    if: ${{ !inputs.only || contains(format(',{0},', inputs.only), ',lint,') }}
     # ember lints at zero: every pull request is held to it on Linux and
     # Windows, which a Mac's lint does not see, and the whole set on each
     # desktop's build, with the Chrome and GPU tests, and on the browser's.
@@ -364,6 +380,7 @@ jobs:
 
   secrets:
     name: secrets
+    if: ${{ !inputs.only || contains(format(',{0},', inputs.only), ',secrets,') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
