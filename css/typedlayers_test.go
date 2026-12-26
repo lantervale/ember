@@ -54,7 +54,7 @@ func TestABackgroundPositionWrittenInGoSaysWhatItsTextDoes(t *testing.T) {
 	saysAsWritten(t, map[string]style.Declaration{
 		"background-position-x: 0%":        leftTop[0],
 		"background-position-y: 0%":        leftTop[1],
-		"background-position-x: 6px":       leftByCenter[0],
+		"background-position-x: left 6px":  leftByCenter[0],
 		"background-position-y: center":    leftByCenter[1],
 		"background-position-x: right 9px": rightByCenter[0],
 	})

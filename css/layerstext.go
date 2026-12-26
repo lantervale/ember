@@ -2,6 +2,8 @@
 package css
 
 import (
+	"strings"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -25,11 +27,13 @@ func layerSizeDeclared(s values.LayerSize) string {
 	return sizeDeclared(s.Width) + " " + sizeDeclared(s.Height)
 }
 
-// axisPositionsDeclared writes the layers of a position along one axis, end
-// the word of the axis's end (right, bottom): each an offset, after its end
-// where it is from there, the middle center: beside an offset from an end, Chrome
+// axisPositionsDeclared writes the layers of a position along one axis, start
+// and end the words of the axis's ends (left and right, top and bottom): each
+// an offset after the word of the end it is from, the middle center, a
+// percentage or auto from the start alone (0%), as a sheet writes them (left
+// 6px center, right 6px center, 0% 0%); beside an offset from an end, Chrome
 // takes no percentage (right 6px 50%).
-func axisPositionsDeclared(end string) func(layers []values.AxisPosition) string {
+func axisPositionsDeclared(start, end string) func(layers []values.AxisPosition) string {
 	middle := values.AxisPosition{Offset: values.NewSize(computed.Fixed, values.Pct(50))}
 
 	return func(layers []values.AxisPosition) string {
@@ -38,14 +42,16 @@ func axisPositionsDeclared(end string) func(layers []values.AxisPosition) string
 				return kwCenter
 			}
 			offset := sizeDeclared(layers[i].Offset)
-			if offset == "" {
+			switch {
+			case offset == "":
 				return ""
-			}
-			if layers[i].FromEnd {
+			case layers[i].FromEnd:
 				return end + " " + offset
+			case offset == kwAuto, strings.HasSuffix(offset, "%"):
+				return offset
 			}
 
-			return offset
+			return start + " " + offset
 		})
 	}
 }

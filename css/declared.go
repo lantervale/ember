@@ -485,6 +485,9 @@ func specifiedComponent(name string, c Component) string {
 	switch c.Kind {
 	case Ident:
 		return selectors.Identifier(identCase(name, c.Text))
+	case URL:
+		// as Chrome serialises a specified url(): its address in quotes
+		return "url(" + cssQuoted(c.Text) + ")"
 	case Hash:
 		if col, err := values.ParseHex(c.Text); err == nil {
 			return rgbText(col)
@@ -541,7 +544,7 @@ func specifiedComponent(name string, c Component) string {
 			}
 		}
 		return fn + "(" + specified(name, args) + ")"
-	case EOF, AtKeyword, BadString, URL, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma, LBracket,
+	case EOF, AtKeyword, BadString, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma, LBracket,
 		RBracket, LParen, RParen, LBrace, RBrace:
 		// as written
 	}

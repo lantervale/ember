@@ -110,7 +110,7 @@ func refusedSizeText(property string, specified any) string {
 	case []values.LayerSize:
 		return layerSizesDeclared(value)
 	case []values.AxisPosition:
-		return axisPositionsDeclared(endWordOf(property))(value)
+		return axisPositionsDeclared(axisWordsOf(property))(value)
 	case values.Position:
 		return positionDeclared(value)
 	default:
@@ -118,12 +118,12 @@ func refusedSizeText(property string, specified any) string {
 	}
 }
 
-// endWordOf is the word of the end of the axis a position longhand places
+// axisWordsOf are the words of the ends of the axis a position longhand places
 // along: bottom for one along y, right otherwise.
-func endWordOf(property string) string {
+func axisWordsOf(property string) (string, string) {
 	if strings.HasSuffix(property, "-y") {
-		return kwBottom
+		return kwTop, kwBottom
 	}
 
-	return kwRight
+	return kwLeft, kwRight
 }
