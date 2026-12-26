@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -67,9 +68,9 @@ func TestADragOutOfTheWindowGoesOnUntilItLetsGo(t *testing.T) {
 
 func TestAPointerThatLeavesTheWindowLeavesAFrameInIt(t *testing.T) {
 	b, log := crossed()
-	child := ui.NewDocument()
+	child := usual.Document()
 	child.Body().Append(b)
-	frame := ui.Iframe(child)
+	frame := html.Iframe(child)
 	l := liveDoc(t, frame)
 	l.frames(2)
 	in := l.win.Input()
