@@ -31,9 +31,4 @@ func TestChromeTakesTheGeneratedTextWrittenInGo(t *testing.T) {
 		name, value := nameAndValue(t, text)
 		assert.False(t, session.Takes(name, value), text)
 	}
-
-	for text := range unstyledCounters() {
-		name, value := nameAndValue(t, text)
-		assert.True(t, session.Takes(name, value), "%s: refused by Chrome too now, it can move to refusedContent", text)
-	}
 }

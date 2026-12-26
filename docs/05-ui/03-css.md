@@ -902,7 +902,7 @@ go run ./examples/92-ui-kit -element generated
 | `"text"` | a string; several values side by side are joined |
 | `attr(name)` | the element's attribute, empty without it; it follows the attribute |
 | `url(picture.png)` | the picture at its own size, an inline box |
-| `counter(name)`, `counter(name, style)` | the counter's value, in a list style (`decimal` by default; `none` is no counter style, so it is refused, where Chrome takes it) |
+| `counter(name)`, `counter(name, style)` | the counter's value, in a list style (`decimal` by default, nothing in `none`) |
 | `counters(name, "separator")`, `counters(name, "separator", style)` | every counter of that name from the outermost in, joined |
 | `open-quote`, `close-quote`, `no-open-quote`, `no-close-quote` | a quotation mark of `quotes` at the depth, and one level deeper or back |
 | `<values> / "alternative text"` | the values; the alternative text is read and not used |
