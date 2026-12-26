@@ -68,13 +68,12 @@ func TestAPointerThatDragsIsNotGoneUntilItLetsGo(t *testing.T) {
 	assert.True(t, inputfeed.Of(in).OnlyPointerMoved())
 }
 
-func TestTheWheelTurnsWhatIsUnderAPointerAway(t *testing.T) {
+func TestTheWheelDoesNotBringAPointerBack(t *testing.T) {
 	in := &input.State{}
 	in.SetPointerInside(false)
 	in.AddWheel(geom.V2(0, 1))
 	begin(in)
-	assert.False(t, inputfeed.Of(in).PointerGone())
 
-	begin(in)
+	assert.Equal(t, geom.V2(0, 1), in.Wheel())
 	assert.True(t, inputfeed.Of(in).PointerGone())
 }
