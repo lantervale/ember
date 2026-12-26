@@ -20,7 +20,7 @@ func periodWindow(stops []placed) []placed {
 	first, last := stops[0].at, stops[len(stops)-1].at
 	period := last - first
 	if period <= 0 {
-		return []placed{{at: 0, rgba: meanColour(stops)}}
+		return []placed{{at: 0, rgba: lastColour(stops)}}
 	}
 	seam := float32(math.Mod(float64(first), float64(period)))
 	if seam < 0 {
@@ -72,23 +72,15 @@ func cutColour(kept, round placed, period float32) [4]float32 {
 	return mix(kept.rgba, round.rgba, (period-kept.at)/gap)
 }
 
-// meanColour is the mean of the colour stops, what a repeating gradient
-// of a period of nothing shows.
-func meanColour(stops []placed) [4]float32 {
-	var sum [4]float32
-	n := float32(0)
-	for _, s := range stops {
-		if s.hint {
-			continue
+// lastColour is the last colour stop's, what a repeating gradient of a
+// period of nothing shows: Chrome 158 fills with it, where the
+// specification says the mean of the stops.
+func lastColour(stops []placed) [4]float32 {
+	for i := len(stops) - 1; i >= 0; i-- {
+		if !stops[i].hint {
+			return stops[i].rgba
 		}
-		for k, v := range s.rgba {
-			sum[k] += v
-		}
-		n++
-	}
-	for k := range sum {
-		sum[k] /= max(n, 1)
 	}
 
-	return sum
+	return [4]float32{}
 }
