@@ -36,6 +36,10 @@ func TestTheKitsOptionsAreTheElementsOwnStyle(t *testing.T) {
 			n:    kit.Grid(0, kit.Label("a")),
 			want: map[string]string{"display": "grid"},
 		},
+		"tile image": {
+			n:    kit.TileImage("panel.png"),
+			want: map[string]string{"background-image": `url("panel.png")`},
+		},
 		"nine-patch": {
 			n: kit.NinePatch("panel.png", 1, 2, 3, 4),
 			want: map[string]string{
