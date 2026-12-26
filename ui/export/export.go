@@ -430,7 +430,7 @@ func inline(d *ui.Document, src string, resolve func(string) string) string {
 // the track, in the element's colour, at its start or, checked, its end,
 // as paint draws it.
 func switchThumb(d *ui.Document, n *dom.Node) string {
-	if n.Tag() != dom.Input {
+	if n.Behaviour() != dom.Check {
 		return ""
 	}
 	if _, ok := n.Attr("switch"); !ok {
@@ -578,8 +578,8 @@ func bare(n *dom.Node) bool {
 // radio's ring in it.
 func accentLook(d *ui.Document, n *dom.Node) string {
 	st := dom.Data(n).Style
-	typ, _ := n.Attr("type")
-	if st == nil || st.AccentAuto || !st.Appearance.Native() || n.Tag() != dom.Input || !d.Checked(n) {
+	typ := typeOf(n)
+	if st == nil || st.AccentAuto || !st.Appearance.Native() || writtenAs(n) != dom.Input || !d.Checked(n) {
 		return ""
 	}
 	a := computed.AccentShade(st.AccentColor, n.State().Shade(dom.Hover, dom.Active),

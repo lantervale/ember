@@ -9,6 +9,24 @@ const (
 	boxName   = "kit-box"
 	textName  = "kit-text"
 	pressName = "kit-press"
+
+	lineName    = "kit-line"
+	areaName    = "kit-area"
+	checkName   = "kit-tick"
+	labelName   = "kit-caption"
+	choiceName  = "kit-choice"
+	offerName   = "kit-option"
+	pictureName = "kit-picture"
+	dialogName  = "kit-dialog"
+	foldName    = "kit-fold"
+	foldBarName = "kit-fold-bar"
+
+	gridName   = "kit-table-grid"
+	titlesName = "kit-table-titles"
+	rowsName   = "kit-table-rows"
+	rowName    = "kit-table-row"
+	cellName   = "kit-table-cell"
+	titleName  = "kit-table-title"
 )
 
 // newBox is a kit-box, a block that holds others.
@@ -18,11 +36,57 @@ func newBox(args ...ui.Arg) *ui.Node { return ui.Element(boxName, args...) }
 func newText(args ...ui.Arg) *ui.Node { return ui.Element(textName, args...) }
 
 // newPress is a kit-press, a box in a line that does what a button does.
-func newPress(args ...ui.Arg) *ui.Node {
-	pressed := ui.Element(pressName, ui.Press())
+func newPress(args ...ui.Arg) *ui.Node { return doing(pressName, ui.Press(), args) }
+
+// newLine is a kit-line, a box in a line that holds a line of text to edit.
+func newLine(args ...ui.Arg) *ui.Node { return doing(lineName, ui.EditLine(), args) }
+
+// newArea is a kit-area, a box in a line that holds text to edit.
+func newArea(args ...ui.Arg) *ui.Node { return doing(areaName, ui.EditText(), args) }
+
+// newTick is a kit-tick, a box in a line that is checked and unchecked, its mark drawn by
+// the engine.
+func newTick(args ...ui.Arg) *ui.Node { return doing(checkName, ui.Check(), args) }
+
+// newLabel is a kit-caption, a text that names a control and passes it its click.
+func newLabel(args ...ui.Arg) *ui.Node { return doing(labelName, ui.Labels(), args) }
+
+// newChoice is a kit-choice, a box in a line that offers the kit-options in it.
+func newChoice(args ...ui.Arg) *ui.Node { return doing(choiceName, ui.Choose(), args) }
+
+// newOffer is a kit-option, what a kit-choice offers.
+func newOffer(args ...ui.Arg) *ui.Node { return doing(offerName, ui.Option(), args) }
+
+// newPicture is a kit-picture, a box in a line that shows a picture.
+func newPicture(args ...ui.Arg) *ui.Node { return doing(pictureName, ui.ShowPicture(), args) }
+
+// newDialog is a kit-dialog, a box the program opens over the page.
+func newDialog(args ...ui.Arg) *ui.Node { return doing(dialogName, ui.Modal(), args) }
+
+// newFold is a kit-fold, a box that its kit-fold-bar opens and closes.
+func newFold(args ...ui.Arg) *ui.Node { return doing(foldName, ui.Disclose(), args) }
+
+func newFoldBar(args ...ui.Arg) *ui.Node { return doing(foldBarName, ui.Discloser(), args) }
+
+// newRow is a kit-table-row, whose cells are kit-table-cells, or kit-table-titles over the
+// columns.
+func newRow(args ...ui.Arg) *ui.Node { return playing(rowName, "row", args) }
+
+func newCell(args ...ui.Arg) *ui.Node { return playing(cellName, "gridcell", args) }
+
+func newTitle(args ...ui.Arg) *ui.Node { return playing(titleName, "columnheader", args) }
+
+// doing is an element called name given a behaviour, before args, which may give another.
+func doing(name string, behaviour ui.Arg, args []ui.Arg) *ui.Node {
+	n := ui.Element(name, behaviour)
 	for _, arg := range args {
-		arg.Apply(pressed)
+		arg.Apply(n)
 	}
 
-	return pressed
+	return n
+}
+
+// playing is an element called name of an ARIA role, before args.
+func playing(name, role string, args []ui.Arg) *ui.Node {
+	return doing(name, ui.Attr("role", role), args)
 }

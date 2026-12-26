@@ -4,15 +4,14 @@ import (
 	"strconv"
 
 	"github.com/lantervale/ember/automation"
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
-// TextInput is an input of class "kit-text-input"
+// TextInput is a line of text to edit, of class "kit-text-input",
 // holding text. the old ember/ui's options are args here: Password, Search,
 // ReadOnly, MaxLength, and ui.Placeholder.
 func TextInput(text string, args ...ui.Arg) *ui.Node {
-	return html.Input(append([]ui.Arg{ui.Type("text"), ui.Class("kit-text-input"), ui.Value(text)}, args...)...)
+	return newLine(append([]ui.Arg{ui.Type("text"), ui.Class("kit-text-input"), ui.Value(text)}, args...)...)
 }
 
 // Password hides a TextInput's text behind bullets and never copies it.

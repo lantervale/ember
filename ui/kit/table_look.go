@@ -20,10 +20,10 @@ func tableLook() []rule {
 // tableBoxLook draws the well, its caption and its footer.
 func tableBoxLook() []rule {
 	well := selector.Class("kit-table")
-	table := selector.Tag("table")
+	table := selector.Tag(gridName)
 	caption := selector.Tag("caption")
-	title := selector.Tag("th")
-	cell := selector.Tag("td")
+	title := tableTitles()
+	cell := tableCells()
 
 	return []rule{
 		typed(well,
@@ -43,7 +43,7 @@ func tableBoxLook() []rule {
 			style.Outline(style.Px(2), style.OutlineSolid, style.Var(AccentColor)),
 			style.OutlineOffset(style.Px(-2)),
 		),
-		typed(well.Class("kit-no-header").Descendant(selector.Tag("thead")),
+		typed(well.Class("kit-no-header").Descendant(selector.Tag(titlesName)),
 			style.Display(style.DisplayNone),
 		),
 		// A caption over the titles, or under the rows with Below, ruled off; a footer's rows ruled
@@ -77,9 +77,9 @@ func tableBoxLook() []rule {
 // tableRowsLook draws the cells and the rows.
 func tableRowsLook() []rule {
 	well := selector.Class("kit-table")
-	title := selector.Tag("th")
-	cell := selector.Tag("td")
-	row := well.Descendant(selector.Tag("tbody")).Child(selector.Tag("tr"))
+	title := tableTitles()
+	cell := tableCells()
+	row := well.Descendant(selector.Tag(rowsName)).Child(tableRows())
 	selected := row.Attr(selector.Attr("aria-selected").Equals("true"))
 
 	return []rule{
@@ -120,7 +120,7 @@ func tableRowsLook() []rule {
 // tableTitlesLook draws the columns' titles and their sort arrows.
 func tableTitlesLook() []rule {
 	well := selector.Class("kit-table")
-	title := selector.Tag("th")
+	title := tableTitles()
 	ascending := well.Descendant(title.Attr(selector.Attr("aria-sort").Equals("ascending")))
 	descending := well.Descendant(title.Attr(selector.Attr("aria-sort").Equals("descending")))
 
@@ -149,11 +149,25 @@ func tableTitlesLook() []rule {
 			style.BorderLeft(style.Px(1), style.BorderSolid, style.Var(WindowEdgeColor)),
 		),
 		// The titles stay above the rows as they scroll, as the old ember/ui's do.
-		typed(well.Descendant(selector.Tag("thead")).Descendant(title),
+		typed(well.Descendant(selector.Tag(titlesName)).Descendant(title),
 			style.Position(style.PositionSticky),
 			style.Top(style.Px(0)),
 			style.ZIndex(1),
 			style.BackgroundColor(style.Hex("#1f1b18")),
 		),
 	}
+}
+
+// tableRows, tableCells and tableTitles are what a Table is made of, and the rows of HTML a
+// program puts in it.
+func tableRows() selector.Selector {
+	return selector.Any().Is(selector.Tag(rowName), selector.Tag("tr"))
+}
+
+func tableCells() selector.Selector {
+	return selector.Any().Is(selector.Tag(cellName), selector.Tag("td"))
+}
+
+func tableTitles() selector.Selector {
+	return selector.Any().Is(selector.Tag(titleName), selector.Tag("th"))
 }

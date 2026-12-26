@@ -867,11 +867,11 @@ func (d *FileDialog) row(e *fileEntry) *ui.Node {
 	if e.dir {
 		size, glyph = "—", folderGlyph()
 	}
-	r := html.Tr(
-		html.Td(ui.Class("kit-file-name"), glyph, newText(ui.Text(path.Base(e.path)))),
-		html.Td(ui.Text(d.date(e.mod))),
-		html.Td(ui.Text(size)),
-		html.Td(ui.Text(d.fileKind(*e))),
+	r := newRow(
+		newCell(ui.Class("kit-file-name"), glyph, newText(ui.Text(path.Base(e.path)))),
+		newCell(ui.Text(d.date(e.mod))),
+		newCell(ui.Text(size)),
+		newCell(ui.Text(d.fileKind(*e))),
 	)
 	if !e.dir && !d.accepts(e.path) {
 		SetDimmed(r, true)

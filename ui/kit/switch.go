@@ -1,7 +1,6 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -10,9 +9,9 @@ import (
 // and its text, so a click on either flips it. args go to the checkbox; a
 // disabled one greys its text too.
 func Switch(text string, args ...ui.Arg) *ui.Node {
-	track := html.Input(append([]ui.Arg{ui.Type("checkbox"), ui.Attr("switch", ""), ui.Class("kit-switch-track")},
+	track := newTick(append([]ui.Arg{ui.Type("checkbox"), ui.Attr("switch", ""), ui.Class("kit-switch-track")},
 		args...)...)
-	label := html.Label(ui.Class("kit-switch"), track, newText(ui.Class("kit-switch-text"), ui.Text(text)))
+	label := newLabel(ui.Class("kit-switch"), track, newText(ui.Class("kit-switch-text"), ui.Text(text)))
 	if _, off := track.Attr("disabled"); off {
 		label.AddClass("kit-disabled")
 	}

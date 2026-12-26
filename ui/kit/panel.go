@@ -1,7 +1,6 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -19,16 +18,16 @@ func Title(text string) ui.Arg {
 	return newBox(ui.Class("kit-panel-title"), ui.Text(text))
 }
 
-// CollapsiblePanel is the old ember/ui's Collapsible titled panel: a details of class "kit-panel"
-// whose summary is its title bar. A click on the bar, or Enter or Space on it, folds the
+// CollapsiblePanel is the old ember/ui's Collapsible titled panel: a box of class "kit-panel"
+// that its title bar folds. A click on the bar, or Enter or Space on it, folds the
 // panel to its bar or opens it, emitting ui.Toggled for the panel; a click also emits
 // ui.Clicked for the bar.
 func CollapsiblePanel(title string, open bool, args ...ui.Arg) *ui.Node {
-	head := []ui.Arg{ui.Class("kit-panel"), html.Summary(ui.Class("kit-panel-title"), ui.Text(title))}
+	head := []ui.Arg{ui.Class("kit-panel"), newFoldBar(ui.Class("kit-panel-title"), ui.Text(title))}
 	if open {
 		head = append(head, ui.Open())
 	}
-	return html.Details(append(head, args...)...)
+	return newFold(append(head, args...)...)
 }
 
 // Card is the old ember/ui's Pressable panel of class "kit-card": a button of class "panel card" on

@@ -3,11 +3,10 @@ package kit
 import (
 	"strconv"
 
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
-// NumberField is an input of type number and
+// NumberField is a line of text to edit of type number and
 // class "kit-number-field" holding value. Up and Down step it, ten steps
 // with Shift, as the wheel does over it while it has the focus; what is
 // typed is taken on Enter or when the focus leaves, kept within its
@@ -15,7 +14,7 @@ import (
 // Each step, by key or wheel, emits ui.Edited, and ui.Changed comes
 // on Enter or when the focus leaves, as a range input's do.
 func NumberField(value float64, args ...ui.Arg) *ui.Node {
-	return html.Input(
+	return newLine(
 		append([]ui.Arg{ui.Type("number"), ui.Class("kit-number-field"), ui.Value(format(value))}, args...)...,
 	)
 }

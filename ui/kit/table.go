@@ -3,15 +3,14 @@ package kit
 import (
 	"strconv"
 
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
 
-// TableColumn is a Table's column: a th reading title. ColumnWidth,
+// TableColumn is a Table's column: a cell reading title. ColumnWidth,
 // ColumnAlign and Sortable set it up.
 func TableColumn(title string, args ...ui.Arg) *ui.Node {
-	return html.Th(append([]ui.Arg{ui.Text(title)}, args...)...)
+	return newTitle(append([]ui.Arg{ui.Text(title)}, args...)...)
 }
 
 // ColumnWidth gives a column at least w points; the others share the
@@ -34,9 +33,9 @@ func NoHeader() ui.Arg { return ui.Class("kit-no-header") }
 
 // TableRow is a row of a Table, one cell per text.
 func TableRow(cells ...string) *ui.Node {
-	r := html.Tr()
+	r := newRow()
 	for _, c := range cells {
-		r.Append(html.Td(ui.Text(c)))
+		r.Append(newCell(ui.Text(c)))
 	}
 	return r
 }
@@ -96,14 +95,14 @@ func SetDimmed(row *ui.Node, on bool) {
 // under the body, aligned as its columns; every other arg goes on the
 // div, such as NoHeader.
 func Table(columns, rows []*ui.Node, args ...ui.Arg) *ui.Node {
-	head := html.Tr()
+	head := newRow()
 	for _, c := range columns {
 		head.Append(c)
 	}
-	body := html.Tbody()
+	body := ui.Element(rowsName)
 	align(columns, rows)
 	body.Append(rows...)
-	grid := html.Table(ui.Attr("role", "grid"))
+	grid := playing(gridName, "grid", nil)
 	var foot *ui.Node
 	div := []ui.Arg{ui.Class("kit-table"), grid}
 	for _, a := range args {
@@ -117,7 +116,7 @@ func Table(columns, rows []*ui.Node, args ...ui.Arg) *ui.Node {
 			div = append(div, a)
 		}
 	}
-	grid.Append(html.Thead(head), body)
+	grid.Append(ui.Element(titlesName, head), body)
 	if foot != nil {
 		grid.Append(foot)
 	}
@@ -168,7 +167,7 @@ func align(columns, rows []*ui.Node) {
 // TableGrid is table's grid, whose events a Table's are.
 func TableGrid(table *ui.Node) *ui.Node {
 	for _, c := range table.Children() {
-		if c.TagName() == "table" {
+		if c.TagName() == gridName {
 			return c
 		}
 	}
@@ -178,10 +177,10 @@ func TableGrid(table *ui.Node) *ui.Node {
 // TableRows are table's rows, in the order they show.
 func TableRows(table *ui.Node) []*ui.Node { return tableBody(TableGrid(table)).Children() }
 
-// tableBody is grid's tbody, wherever its caption puts it.
+// tableBody is what holds grid's rows, wherever its caption puts it.
 func tableBody(grid *ui.Node) *ui.Node {
 	for _, c := range grid.Children() {
-		if c.TagName() == "tbody" {
+		if c.TagName() == rowsName {
 			return c
 		}
 	}

@@ -23,7 +23,7 @@ func panelLook() []rule {
 			style.BackgroundColor(style.Var(HoverColor)),
 			style.Color(style.Var(AccentColor)),
 		),
-		typed(selector.Tag("details").Class("kit-panel").Child(selector.Tag("summary").Class("kit-panel-title")),
+		typed(selector.Tag(foldName).Class("kit-panel").Child(selector.Tag(foldBarName).Class("kit-panel-title")),
 			style.Display(style.DisplayListItem),
 			style.Cursor(style.CursorPointer),
 		),

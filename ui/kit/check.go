@@ -1,7 +1,6 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -10,8 +9,8 @@ import (
 // go to the checkbox, where ui.Checked and ui.Disabled belong; a
 // disabled one greys its text too.
 func Check(text string, args ...ui.Arg) *ui.Node {
-	box := html.Input(append([]ui.Arg{ui.Type("checkbox"), ui.Class("kit-check-box")}, args...)...)
-	label := html.Label(ui.Class("kit-check"), box, newText(ui.Class("kit-check-text"), ui.Text(text)))
+	box := newTick(append([]ui.Arg{ui.Type("checkbox"), ui.Class("kit-check-box")}, args...)...)
+	label := newLabel(ui.Class("kit-check"), box, newText(ui.Class("kit-check-text"), ui.Text(text)))
 	if _, off := box.Attr("disabled"); off {
 		label.AddClass("kit-disabled")
 	}

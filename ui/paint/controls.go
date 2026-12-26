@@ -70,7 +70,7 @@ func marked(b *box.Box) bool {
 		return false
 	}
 	does := b.Node.Behaviour()
-	if does.EditsText() || does == dom.Choice || does == dom.ShowsPicture {
+	if does.EditsText() || does == dom.Check || does == dom.Choice || does == dom.ShowsPicture {
 		return true
 	}
 	t := b.Node.Tag()
@@ -184,13 +184,15 @@ func (p *painter) marks(e entry, alpha float32) {
 		p.open(e)
 		return
 	}
+	if n.Behaviour() == dom.Check {
+		if own {
+			p.checkbox(n, c, p.accented(e, st, alpha, ink))
+		}
+		return
+	}
 	switch n.Tag() {
 	case dom.Input:
 		switch inputType(n) {
-		case "checkbox":
-			if own {
-				p.checkbox(n, c, p.accented(e, st, alpha, ink))
-			}
 		case "radio":
 			if own {
 				p.radio(n, c, p.accented(e, st, alpha, ink))

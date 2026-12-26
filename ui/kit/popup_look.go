@@ -6,7 +6,7 @@ import (
 )
 
 func popUpLook() []rule {
-	popUp := selector.Tag("select").Class("kit-pop-up")
+	popUp := selector.Class("kit-pop-up")
 
 	return []rule{
 		typed(popUp,
