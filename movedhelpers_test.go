@@ -7,9 +7,10 @@ import (
 )
 
 // oldFolders are the folders whose packages moved. The kit is now ember/kit
-// (ember#867). The tests' helpers went to the engine's home (ember#1308): the Chrome comparisons, now internal/uichrome, the pin of
-// Chrome for Testing their folder kept now in internal/chrome; the sheet
-// helper, now internal/sheettest; the shards, now internal/shard.
+// (ember#867). The tests' helpers left for the engine's home (ember#1308):
+// the Chrome comparisons, now internal/uichrome, the pin of Chrome for
+// Testing their folder kept now in internal/chrome; the sheet helper, now
+// internal/sheettest; the shards, now internal/shard.
 var oldFolders = []string{ //nolint:gochecknoglobals // the guarded list
 	"ui/internal/chrome",
 	"ui/internal/sheettest",
