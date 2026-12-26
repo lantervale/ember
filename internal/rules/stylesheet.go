@@ -34,6 +34,8 @@ type Set struct {
 	// Browsers are the rules of a Document whose sheets are read as a browser's, after
 	// those of every set it is given.
 	Browsers []Run
+	// Keyframes are the frames its animations run through.
+	Keyframes []KeyframeSet
 	// Hints are the attributes that style their element.
 	Hints []Hint
 	// Needs is the set these rules correct, given before this one; the zero value is
@@ -74,6 +76,16 @@ func SetOf(s Stylesheet) Set {
 func Hinted(s Stylesheet, hints ...Hint) Stylesheet {
 	set := SetOf(s)
 	set.Hints = slices.Concat(set.Hints, hints)
+
+	return NewSet(set)
+}
+
+// WithKeyframes is a sheet of the rules of s, under its name, that holds the frames of
+// sets too, after those s has, for the animations of any sheet of a Document to run
+// through. Of the sets of one name in a Document's sheets, the last is run.
+func (s Stylesheet) WithKeyframes(sets ...KeyframeSet) Stylesheet {
+	set := SetOf(s)
+	set.Keyframes = slices.Concat(set.Keyframes, sets)
 
 	return NewSet(set)
 }

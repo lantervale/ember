@@ -751,32 +751,18 @@ func (p *parser) keyframe(sel, block []Component) []rules.Keyframe {
 	}
 	var decls []Declaration
 	for _, d := range p.declarations(block) {
-		switch {
-		case d.Important():
-			p.warnf(d.Pos(), "!important in a keyframe is ignored, as in Chrome: %s dropped", d.Name())
-		case !animates(d.Name()):
-			p.warnf(d.Pos(), "%s does not animate in a keyframe", d.Name())
-		default:
-			decls = append(decls, d)
+		if why := cascade.NoKeyframeSets(&d); why != "" {
+			p.warnf(d.Pos(), "%s", why)
+
+			continue
 		}
+		decls = append(decls, d)
 	}
 	out := make([]rules.Keyframe, len(at))
 	for i, a := range at {
 		out[i] = rules.NewKeyframe(a, decls)
 	}
 	return out
-}
-
-// animates reports whether a keyframe may set the property name: one of
-// its longhands takes part in animations.
-func animates(name string) bool {
-	if name == computed.PropAnimationTiming || name == computed.PropAnimationComposition {
-		return true
-	}
-	if strings.HasPrefix(name, "--") {
-		return true
-	}
-	return slices.ContainsFunc(properties.Longhands(name), cascade.TakesPart)
 }
 
 // supports reads an @supports rule's block where ui supports what it

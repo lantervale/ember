@@ -10,15 +10,36 @@ import (
 	"github.com/lantervale/ember/internal/rules"
 )
 
+// writtenTogether are the longhands style.Transition and style.Animation give, in their
+// order, by the first of them.
+//
+//nolint:gochecknoglobals // lookup table
+var writtenTogether = map[string][]string{
+	computed.PropTransitionProperty: properties.Shorthands["transition"],
+	computed.PropAnimationName: {
+		computed.PropAnimationName,
+		computed.PropAnimationDuration,
+		computed.PropAnimationTiming,
+		computed.PropAnimationDelay,
+		computed.PropAnimationCount,
+		computed.PropAnimationDir,
+		computed.PropAnimationFill,
+		computed.PropAnimationPlay,
+		computed.PropAnimationComposition,
+	},
+}
+
 // keptTogether are the declarations of decls, in order, that are kept or dropped as one:
-// the longhands of a transition written in Go, as its text is, and any other alone. A
-// transition that lost its transition-property alone would move every property.
+// the longhands of a transition or an animation written in Go, as its text is, and any
+// other alone. A transition that lost its transition-property alone would move every
+// property.
 func keptTogether(decls []*rules.Declaration) iter.Seq[[]*rules.Declaration] {
 	return func(yield func([]*rules.Declaration) bool) {
 		for len(decls) > 0 {
 			count := 1
-			if startsATransition(decls) {
-				count = len(properties.Shorthands["transition"])
+			longhands := writtenTogether[decls[0].Name()]
+			if startsWith(decls, longhands) {
+				count = max(count, len(longhands))
 			}
 
 			if !yield(decls[:count]) {
@@ -29,19 +50,13 @@ func keptTogether(decls []*rules.Declaration) iter.Seq[[]*rules.Declaration] {
 	}
 }
 
-// startsATransition reports whether decls begin with the longhands of a transition, in
-// the order style.Transition gives them.
-func startsATransition(decls []*rules.Declaration) bool {
-	if decls[0].Name() != computed.PropTransitionProperty {
+// startsWith reports whether decls begin with those of the properties names, in order.
+func startsWith(decls []*rules.Declaration, names []string) bool {
+	if len(decls) < len(names) {
 		return false
 	}
 
-	longhands := properties.Shorthands["transition"]
-	if len(decls) < len(longhands) {
-		return false
-	}
-
-	for i, name := range longhands {
+	for i, name := range names {
 		if decls[i].Name() != name {
 			return false
 		}
@@ -71,19 +86,43 @@ func refusedTargets(names []string) bool {
 	return slices.ContainsFunc(names, func(name string) bool { return !properties.Moves(name) })
 }
 
-// refusedTransition reports whether the property does not take specified: durations with
-// one that is no time from 0, or easings with one that is no timing function.
+// refusedTransition reports whether the property, a longhand of transition or animation,
+// does not take specified: durations with one that is no time from 0, a wait that is no
+// time, iterations under 0, easings with one that is no timing function, or a word CSS
+// has not.
 func refusedTransition(property string, specified any) bool {
 	switch value := specified.(type) {
 	case []float32:
-		untimed := slices.ContainsFunc(value, func(seconds float32) bool { return !fromZero(seconds) })
-
-		return property == computed.PropTransitionDuration && untimed
+		return refusedNumbers(property, value)
 	case []computed.Easing:
 		return slices.ContainsFunc(value, refusedEasing)
+	case []computed.AnimationDirection:
+		return slices.Max(value) > computed.AnimateAlternateReverse
+	case []computed.AnimationFill:
+		return slices.Max(value) > computed.FillBoth
+	case []computed.Composite:
+		return slices.Max(value) > computed.ComposeAccumulate
 	default:
 		return false
 	}
+}
+
+// refusedNumbers reports whether the property does not take one of numbers.
+func refusedNumbers(property string, numbers []float32) bool {
+	return slices.ContainsFunc(numbers, func(number float32) bool {
+		switch property {
+		case computed.PropTransitionDuration, computed.PropAnimationDuration:
+			return !fromZero(number)
+		case computed.PropAnimationDelay:
+			return !fromZero(max(number, -number))
+		case computed.PropAnimationCount:
+			forever := math.IsInf(float64(number), 1)
+
+			return !forever && !fromZero(number)
+		default:
+			return false
+		}
+	})
 }
 
 // refusedEasing reports whether easing is no timing function: steps under 1, or a curve

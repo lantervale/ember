@@ -21,7 +21,7 @@ func RefusedText(d *rules.Declaration) string {
 	case []string:
 		return refusedNamesText(d.Name(), value)
 	case []float32:
-		return timesDeclared(value)
+		return refusedNumbersText(d.Name(), value)
 	case []computed.Easing:
 		return easingsDeclared(value)
 	case []values.Shadow:
@@ -69,6 +69,16 @@ func refusedNamesText(property string, names []string) string {
 	}
 
 	return `""`
+}
+
+// refusedNumbersText is RefusedText of numbers, a value of the longhand property: how
+// many times an animation runs, or times in seconds.
+func refusedNumbersText(property string, numbers []float32) string {
+	if property == computed.PropAnimationCount {
+		return iterationsDeclared(numbers)
+	}
+
+	return timesDeclared(numbers)
 }
 
 // refusedSizeText is RefusedText of specified, a value of the longhand property

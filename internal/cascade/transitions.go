@@ -101,6 +101,10 @@ type Transitions struct {
 	anims  map[*dom.Node]*nodeAnims
 	events []AnimationEvent
 	frames map[string]*rules.Keyframes
+	// frameless are the names of animations no sheet has keyframes for, warned of once,
+	// and unframed the warnings Compute has not given yet.
+	frameless map[string]bool
+	unframed  []rules.Warning
 	// told are what the transitions did since TransitionEvents.
 	told  []TransitionEvent
 	rekey bool
@@ -453,7 +457,10 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	}
 	t.refresh()
 
-	return append(t.variables.warnings(), r.warns...)
+	unframed := t.unframed
+	t.unframed = nil
+
+	return slices.Concat(t.variables.warnings(), r.warns, unframed)
 }
 
 // Why a Compute restyles the whole tree, as WholeRestyles names them.

@@ -817,6 +817,26 @@ Decision [0114](../99-decisions/0114-animations-run-on-transitions-clock-over-th
 .spinner::before { content: ""; animation: spin 1s linear infinite; }
 ```
 
+In Go, `style.Keyframes` names the frames, `style.Animation` runs them, and the sheet holds them:
+
+```go
+pulse := style.Keyframes("pulse",
+	style.Frame(0, style.Opacity(1)),
+	style.Frame(0.5, style.Opacity(0.4)),
+	style.Frame(1, style.Opacity(1)),
+)
+low := style.Rule(selector.Class("low"), style.Animation(
+	style.AnimationPart{
+		Keyframes:  pulse,
+		Duration:   0.8,
+		Iterations: float32(math.Inf(1)),
+	},
+))
+sheet := style.Sheet("hud", low).WithKeyframes(pulse)
+```
+
+An animation whose frames no sheet of the Document holds runs nothing, with a warning, but in a page's own sheets.
+
 An `@keyframes` rule (`@-webkit-keyframes` under `ui.BrowserSheets()`) names keyframes at `from`, `to` and percentages, a list of them sharing a block; the last rule of a name wins, one inside an `@media` while its query holds.
 
 - An element runs it once its name is in `animation-name`, with every longhand and the `animation` shorthand: `animation-duration`, `-timing-function` (any easing `transition` takes, `steps()` included, and a keyframe's own for the interval it begins), `-delay` (a negative one starts partway), `-iteration-count` (a number or `infinite`), `-direction`, `-fill-mode` and `-play-state`.
