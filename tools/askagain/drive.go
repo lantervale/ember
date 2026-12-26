@@ -21,6 +21,7 @@ const (
 	refusedAgain  = "refused again: a person runs it until it has run"
 	vanished      = "not in the latest attempt: a person looks"
 	notAsked      = "not asked"
+	unread        = "the run could not be read: a person looks"
 	completedRun  = "completed"
 	firstAttempt  = 1
 	reportHeading = "## Jobs GitHub never started\n\n"
@@ -38,7 +39,7 @@ type outcome struct {
 func drive(a api, run int64, ask bool) (string, []string) {
 	state, err := a.Run(run)
 	if err != nil {
-		return reportHeading + fmt.Sprintf("Run %d could not be read: %v\n", run, err), nil
+		return reportHeading + fmt.Sprintf("Run %d could not be read: %v\n", run, err), []string{unread}
 	}
 	if state.Attempt != firstAttempt {
 		return reportHeading + fmt.Sprintf(
@@ -48,17 +49,21 @@ func drive(a api, run int64, ask bool) (string, []string) {
 
 	jobs, err := a.Jobs(run, firstAttempt)
 	if err != nil {
-		return reportHeading + fmt.Sprintf("Run %d's jobs could not be read: %v\n", run, err), nil
+		return reportHeading + fmt.Sprintf("Run %d's jobs could not be read: %v\n", run, err), []string{unread}
 	}
+	var unreadNotes []string
 	notes := func(id int64) []string {
 		found, noteErr := a.Annotations(id)
 		if noteErr != nil {
-			return nil
+			unreadNotes = append(unreadNotes, fmt.Sprintf("job %d's annotations could not be read: %v", id, noteErr))
 		}
 
 		return found
 	}
 	never := neverStarted(jobs, notes)
+	if len(unreadNotes) > 0 {
+		return reportHeading + strings.Join(unreadNotes, "\n") + "\n", []string{unread}
+	}
 
 	var outcomes []outcome
 	var left []string

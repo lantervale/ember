@@ -157,8 +157,26 @@ func (brokenRun) Run(int64) (Run, error) {
 func TestAnAPIErrorIsReported(t *testing.T) {
 	report, left := drive(&brokenRun{}, 42, true)
 
-	require.Empty(t, left)
+	require.Equal(t, []string{unread}, left)
 	assert.Contains(t, report, "HTTP 502")
+}
+
+type noNotes struct{ fakeRun }
+
+func (noNotes) Annotations(int64) ([]string, error) {
+	return nil, errors.New("HTTP 403: Resource not accessible by integration")
+}
+
+func TestUnreadableAnnotationsAreNamedNotTakenForNoNote(t *testing.T) {
+	run := &noNotes{fakeRun{attempts: [][]Job{{
+		{ID: 1, Name: "chrome macos-latest 4/5", Conclusion: "cancelled", Steps: 0},
+	}}}}
+
+	report, left := drive(run, 42, true)
+
+	assert.Empty(t, run.reruns)
+	assert.Equal(t, []string{unread}, left)
+	assert.Contains(t, report, "job 1's annotations could not be read: HTTP 403")
 }
 
 func TestWithoutAskingTheNeverStartedJobsAreOnlyNamed(t *testing.T) {

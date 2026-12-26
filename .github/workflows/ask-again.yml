@@ -14,6 +14,7 @@ on:
 
 permissions:
   actions: write
+  checks: read
   contents: read
 
 concurrency:
@@ -22,9 +23,13 @@ concurrency:
 jobs:
   ask:
     name: the jobs GitHub never started
-    # Only the first completion of a run that failed: a later attempt is
-    # whoever started it's, and a run cancelled by a newer one is gone.
-    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1
+    # Only the first completion of a run that did not pass: a run whose one
+    # trouble is a never-started job ends cancelled, one with a failed job
+    # too ends failure. A later attempt is whoever started it's; a run
+    # cancelled by a newer one has no never-started job and asks for nothing.
+    if: >-
+      (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled')
+      && github.event.workflow_run.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
@@ -35,10 +40,11 @@ jobs:
           go-version-file: go.mod
 
       - name: ask once more, one job at a time, and count
+        shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           status=0
-          go run ./tools/askagain -run ${{ github.event.workflow_run.id }} | tee "$RUNNER_TEMP/ask-again.md" || status=$?
-          cat "$RUNNER_TEMP/ask-again.md" >> "$GITHUB_STEP_SUMMARY"
+          go run ./tools/askagain -run ${{ github.event.workflow_run.id }} > "$RUNNER_TEMP/ask-again.md" || status=$?
+          cat "$RUNNER_TEMP/ask-again.md" | tee -a "$GITHUB_STEP_SUMMARY"
           exit $status
