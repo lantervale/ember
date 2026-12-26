@@ -44,6 +44,8 @@ type Image struct {
 // first part, its colour interpolation method and its stops.
 type Gradient struct {
 	Kind computed.GradientKind
+	// Repeating says the function is a repeating-*-gradient().
+	Repeating bool
 	// Sizes are a radial gradient's explicit size, one length for a
 	// circle or two for an ellipse, kept for the text; drawn as the
 	// farthest corner.

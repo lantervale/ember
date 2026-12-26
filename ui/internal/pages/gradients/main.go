@@ -1,6 +1,7 @@
 // Linear gradients: angles, sides and corners, three stops and more,
-// positioned and hard stops, gradients under rounded borders, and
-// transition hints, in sRGB and in Oklab, on a linear and a radial one.
+// positioned and hard stops, gradients under rounded borders,
+// transition hints, in sRGB and in Oklab, on a linear and a radial one,
+// and the repeating forms of the three kinds.
 package main
 
 import (
@@ -58,6 +59,13 @@ func main() {
 			g("", "radial-gradient(circle, #16a085, 25%, #f39c12)"),
 			g("", "linear-gradient(to bottom, #2980b9 20%, 30%, #ecf0f1 80%)"),
 		),
+		html.Div(ui.Class("row"),
+			g("", "repeating-linear-gradient(#e63946, #1d3557 20px)"),
+			g("", "repeating-linear-gradient(30deg, #333 0 8px, #ddd 8px 16px)"),
+			g("", "repeating-linear-gradient(to right, #f1c40f 10px, #8e44ad 30px, #f1c40f 50px)"),
+			g("", "repeating-radial-gradient(circle at 30% 40%, #16a085 0 5px, #f39c12 5px 12px)"),
+			g("", "repeating-conic-gradient(from 20deg, #2980b9 0 30deg, #ecf0f1 30deg 60deg)"),
+		),
 	)
-	pages.Run(d, 520, 308)
+	pages.Run(d, 520, 376)
 }

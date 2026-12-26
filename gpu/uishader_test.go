@@ -11,8 +11,8 @@ import (
 // them reads ramps as before.
 func TestTheUIShaderReadsRampsOnlyWithGradients(t *testing.T) {
 	for _, shaded := range []bool{false, true} {
-		without := uiShader(shaded, false)
-		with := uiShader(shaded, true)
+		without := uiShader(shaded, false, false)
+		with := uiShader(shaded, true, false)
 
 		assert.NotContains(t, without, "rampAt", "no ramp read")
 		assert.NotContains(t, without, "atan2", "no conic turn")
@@ -25,4 +25,25 @@ func TestTheUIShaderReadsRampsOnlyWithGradients(t *testing.T) {
 		assert.NotContains(t, without, "{{", "every placeholder filled")
 		assert.NotContains(t, with, "{{", "every placeholder filled")
 	}
+}
+
+// The repeating gradient kinds are in a shader only for a batch holding
+// one: the whole shader with gradients and the ramp shader know them
+// then, and run the plain text, to the letter, for every other batch.
+func TestTheShadersKnowTheRepeatingKindsOnlyWhenAsked(t *testing.T) {
+	for _, shaded := range []bool{false, true} {
+		plain := uiShader(shaded, true, false)
+		repeating := uiShader(shaded, true, true)
+
+		assert.NotContains(t, plain, "kind == 13u", "no repeating kind")
+		assert.NotContains(t, plain, "fract(dot(", "no wound read")
+		assert.NotContains(t, plain, "{{", "every placeholder filled")
+		assert.Contains(t, repeating, "kind == 13u")
+		assert.Contains(t, repeating, "kind == 15u")
+		assert.Contains(t, repeating, "return fract(dot(p, shape.yz));")
+		assert.NotContains(t, repeating, "{{", "every placeholder filled")
+	}
+	assert.NotContains(t, rampShader(false), "kind == 13u")
+	assert.Contains(t, rampShader(true), "kind == 14u")
+	assert.NotContains(t, rampShader(true), "{{")
 }

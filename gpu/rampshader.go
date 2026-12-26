@@ -46,8 +46,8 @@ func rampOnly(b *draw.Batch, t target2D) bool {
 // would, operation for operation, so the two draw the same pixels: a
 // white-tinted texel out as the ramp holds it, encoded (#1304), any other
 // decoded, tinted and encoded as every image.
-func rampShader() string {
-	return srgbWGSL + uiHeaderWGSL + gradientFunctionsWGSL + rampFragmentWGSL
+func rampShader(repeating bool) string {
+	return srgbWGSL + uiHeaderWGSL + gradientFunctions(repeating) + rampFragmentWGSL
 }
 
 const rampFragmentWGSL = `

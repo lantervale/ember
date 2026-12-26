@@ -326,12 +326,19 @@ func hardStops(stops []placed, width int) map[int]color.RGBA {
 // rampOf is g's ramp, its stops placed on a line of line, the ramp
 // length long from the line's start (past the line for a radial
 // gradient, to the farthest corner) and rampTexelsPerPixel texels a
-// device pixel of px, and its width.
-func (p *painter) rampOf(g *computed.Gradient, line, length, px float32) (*twod.Texture, float32) {
+// device pixel of px; its width, and its length: for a repeating
+// gradient one period of its stops, wound round (periodWindow), and the
+// texels a period holds of px.
+func (p *painter) rampOf(g *computed.Gradient, line, length, px float32) (*twod.Texture, float32, float32) {
+	stops := placedStops(g, line)
+	if g.Repeating {
+		period := stops[len(stops)-1].at - stops[0].at
+		stops, length, px = periodWindow(stops), period, px*period/length
+	}
 	width := rampWidth(px * max(p.scale, 1))
-	tex := ramps.ramp(placedStops(g, line), length, width)
+	tex := ramps.ramp(stops, length, width)
 
-	return tex, float32(width)
+	return tex, float32(width), length
 }
 
 // cornerReach is how far the farthest corner of area lies from c, in

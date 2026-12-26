@@ -267,6 +267,7 @@ func (w *fieldWriter) gradient(g *Gradient) {
 		return
 	}
 	w.int(int(g.Kind))
+	w.flag(g.Repeating)
 	w.float(g.Angle)
 	w.int(int(g.Corner[0]))
 	w.int(int(g.Corner[1]))

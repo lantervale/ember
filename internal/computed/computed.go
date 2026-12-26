@@ -1882,6 +1882,9 @@ func Solid(c color.Color) *Gradient {
 // radial-gradient(): its kind, its geometry and its colour stops.
 type Gradient struct {
 	Kind GradientKind
+	// Repeating says the stops repeat along the line past the last and
+	// before the first, a repeating-*-gradient().
+	Repeating bool
 	// Angle is a linear gradient's line, in degrees, 0 up and 90 to the
 	// right, while Corner is zero; a conic gradient's from angle.
 	Angle float32
