@@ -9,18 +9,56 @@ package main
 
 import (
 	"github.com/lantervale/ember"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // page centres the 600 × 400 notes panel, sets the title's larger text,
 // and lets the title and the note take the panel's width.
-const page = `html, body { height: 100%; } body { display: flex; align-items: center; justify-content: center; }
-#notes { width: 600px; height: 400px; box-sizing: border-box; } #title { font-size: 20px; }
-#title, #note { width: 100%; box-sizing: border-box; }`
+func page() style.Stylesheet {
+	whole := style.Rule(
+		selector.Tag("html"),
+		style.Height(style.Percent(100)),
+	).Also(selector.Tag("body"))
+
+	centred := style.Rule(
+		selector.Tag("body"),
+		style.Display(style.DisplayFlex),
+		style.AlignItems(style.AlignCenter),
+		style.JustifyContent(style.AlignCenter),
+	)
+
+	panel := style.Rule(
+		selector.ID("notes"),
+		style.Width(style.Px(600)),
+		style.Height(style.Px(400)),
+		style.BoxSizing(style.BorderBox),
+	)
+
+	title := style.Rule(
+		selector.ID("title"),
+		style.FontSize(style.Px(20)),
+	)
+
+	fields := style.Rule(
+		selector.ID("title"),
+		style.Width(style.Percent(100)),
+		style.BoxSizing(style.BorderBox),
+	).Also(selector.ID("note"))
+
+	return style.Sheet(
+		"page",
+		whole,
+		centred,
+		panel,
+		title,
+		fields,
+	)
+}
 
 // note is what the app opens with.
 //
@@ -54,7 +92,7 @@ func notes() *ui.Document {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.CSS(page),
+		ui.Styles(page()),
 	)
 	title := kit.TextInput("Ideas", ui.ID("title"), ui.Placeholder("Title"))
 	count := kit.Label(countOf(note), ui.ID("count"), kit.Expand())

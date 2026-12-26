@@ -14,12 +14,13 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 //go:embed fonts emoji
@@ -64,11 +65,33 @@ func main() {
 }
 
 // page lays the input along the window's foot, over the game's background.
-const page = `
-body { background-color: transparent; }
-.kit-shortcode-field { position: absolute; left: 20px; top: 366px; }
-#message { width: 600px; height: 34px; font-size: 18px; }
-`
+func page() style.Stylesheet {
+	seeThrough := style.Rule(
+		selector.Tag("body"),
+		style.BackgroundColor(style.Transparent),
+	)
+
+	field := style.Rule(
+		selector.Class("kit-shortcode-field"),
+		style.Position(style.PositionAbsolute),
+		style.Left(style.Px(20)),
+		style.Top(style.Px(366)),
+	)
+
+	message := style.Rule(
+		selector.ID("message"),
+		style.Width(style.Px(600)),
+		style.Height(style.Px(34)),
+		style.FontSize(style.Px(18)),
+	)
+
+	return style.Sheet(
+		"page",
+		seeThrough,
+		field,
+		message,
+	)
+}
 
 // inputPage is the Document holding the chat's input: the kit's look, the
 // colour pictures for its emoji, and a text input whose :shortcodes: turn
@@ -81,7 +104,7 @@ func inputPage(pictures *twod.EmojiSet, chat *Chat) *ui.Document {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.CSS(page),
+		ui.Styles(page()),
 		ui.Emoji(pictures),
 	)
 	input := kit.TextInput(
