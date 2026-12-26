@@ -171,8 +171,12 @@ jobs:
 
       - name: Tool settings and reports in the runner's temp
         run: |
+          mkdir -p "$RUNNER_TEMP/chrome-stderr"
           {
             echo "EMBER_CHROME_REPORTS=$RUNNER_TEMP/chrome-reports"
+            # every Chrome's whole standard error, kept when the shard fails:
+            # a page's fate is often in Chrome's own log (#1318)
+            echo "EMBER_CHROME_STDERR_DIR=$RUNNER_TEMP/chrome-stderr"
             echo "CHROME_VERSION=$(tr -d '[:space:]' < internal/chrome/VERSION)"
             case "${{ matrix.gpu }}" in
               lavapipe | warp) echo "EMBER_WGPU_FALLBACK=1" ;;
@@ -194,6 +198,16 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
+      # Chrome's network service runs in a Less Privileged AppContainer,
+      # which must be allowed to read chrome.exe's folder; a run of 26
+      # December saw it refused ("Sandbox cannot access executable", the
+      # service dead, every page ERR_ABORTED, #1318). The folder's ACL is
+      # printed so the next occurrence is read, not guessed.
+      - name: The ACL of Chrome's folder on Windows
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        run: icacls "$(dirname "${{ steps.chrome.outputs.chrome-path }}")"
+
       - name: ui pages against Chrome ${{ env.CHROME_VERSION }}, shard ${{ matrix.shard }} of 5
         env:
           EMBER_CHROME: ${{ steps.chrome.outputs.chrome-path }}
@@ -212,6 +226,14 @@ jobs:
         with:
           name: chrome-reports-${{ matrix.os }}-${{ matrix.shard }}
           path: ${{ env.EMBER_CHROME_REPORTS }}
+          if-no-files-found: ignore
+
+      - name: Every Chrome's standard error, when the shard failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chrome-stderr-${{ matrix.os }}-${{ matrix.shard }}
+          path: ${{ env.EMBER_CHROME_STDERR_DIR }}
           if-no-files-found: ignore
 
   # The macOS shards, three at once: GitHub gives the organisation five
