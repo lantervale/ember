@@ -19,6 +19,9 @@ func TestTheUIShaderReadsRampsOnlyWithGradients(t *testing.T) {
 		assert.NotContains(t, without, "kind >= 10u", "no gradient kind")
 		assert.Contains(t, with, "fn rampAt(")
 		assert.Contains(t, with, "uv = rampAt(slot, gradientAt(kind, in.uv, in.shape), in.extra);")
+		assert.NotContains(t, without, "var encoded", "no colour kept encoded")
+		assert.NotContains(t, without, "rgb = enc;")
+		assert.Contains(t, with, "rgb = enc;", "a gradient's colour goes out as its ramp holds it")
 		assert.NotContains(t, without, "{{", "every placeholder filled")
 		assert.NotContains(t, with, "{{", "every placeholder filled")
 	}
