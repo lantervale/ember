@@ -2,8 +2,11 @@ package reftest
 
 import (
 	"bufio"
+	"bytes"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"slices"
 	"sort"
@@ -79,6 +82,51 @@ func WriteExpectations(w io.Writer, header string, results []Result) error {
 		}
 	}
 	return nil
+}
+
+// RewriteExpectations writes the tests of results that pass to the expectations file at
+// path, as WriteExpectations does. It refuses, and leaves the file as it is, where a test
+// the file holds would lose its line or a word of it, as after a run of some of the tests
+// or one without Chrome, unless shrink says that is meant.
+func RewriteExpectations(path, header string, results []Result, shrink bool) error {
+	var list bytes.Buffer
+	if err := WriteExpectations(&list, header, results); err != nil {
+		return err
+	}
+
+	if !shrink {
+		held, err := ReadExpectations(path)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		if lost := lostFrom(held, results); lost > 0 {
+			return fmt.Errorf("%s is left as it is: %d of the %d tests it holds would be lost, or lose ref or chrome",
+				path, lost, len(held))
+		}
+	}
+
+	return os.WriteFile(path, list.Bytes(), 0o600)
+}
+
+// lostFrom is how many tests of held pass less in results than held says.
+func lostFrom(held map[string]Expectation, results []Result) int {
+	now := make(map[string]Expectation, len(results))
+	for _, r := range results {
+		now[r.Path] = Expectation{
+			Ref:    r.Status == Pass,
+			Chrome: r.Chrome != nil && r.Chrome.OK,
+		}
+	}
+
+	lost := 0
+	for path, was := range held {
+		is := now[path]
+		if was.Ref && !is.Ref || was.Chrome && !is.Chrome {
+			lost++
+		}
+	}
+
+	return lost
 }
 
 // Summary is what a survey's summary says besides its results.
