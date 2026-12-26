@@ -152,11 +152,11 @@ func (r *restyler) counterStyles() *counterstyles.Set {
 	return r.styles
 }
 
-func (r *restyler) run(root *dom.Node, stale bool) {
-	selectors.BeginPass()
-	defer selectors.EndPass()
-	defer r.dropAncestors()
-
+// readSheets gathers from the indexes of the sheets what the pass reads of every
+// element: which pseudo-elements and states some selector reads, and the subjects of
+// the selectors reading their place among siblings. Only a sheet with a last-child read
+// above its subject joins lastOn, so the list stays nil for most pages.
+func (r *restyler) readSheets() {
 	for _, s := range r.sheets {
 		x := indexed(s)
 		r.before = r.before || x.pseudos["before"] != nil
@@ -166,7 +166,9 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 		r.firstLetter = r.firstLetter || x.pseudos["first-letter"] != nil
 		r.siblings = r.siblings || x.siblings
 		r.places |= x.places
-		r.lastOn = append(r.lastOn, &x.lastOn)
+		if x.lastOn.some() {
+			r.lastOn = append(r.lastOn, &x.lastOn)
+		}
 		r.treeStates |= x.aboveStates
 		r.besideStates |= x.besideStates
 		r.anchors = r.anchors || len(x.has) > 0
@@ -175,6 +177,14 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 		r.hasAwayStates |= x.hasAwayStates
 		r.empty = r.empty || x.empty
 	}
+}
+
+func (r *restyler) run(root *dom.Node, stale bool) {
+	selectors.BeginPass()
+	defer selectors.EndPass()
+	defer r.dropAncestors()
+
+	r.readSheets()
 	if r.env == nil {
 		r.env = &measures{}
 	}
