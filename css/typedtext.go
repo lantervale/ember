@@ -695,6 +695,15 @@ func wholeDeclared(s values.Whole) string {
 	return numberDeclared(s.Math)
 }
 
+// countDeclared is a column-count: auto, or its whole number as written.
+func countDeclared(s values.Count) string {
+	if s.Auto {
+		return kwAuto
+	}
+
+	return wholeDeclared(s.Whole)
+}
+
 // zIndexDeclared is a z-index: auto, or its whole number as written.
 func zIndexDeclared(s values.ZIndex) string {
 	if s.Auto {

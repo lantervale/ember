@@ -1,6 +1,7 @@
 package kit_test
 
 import (
+	"fmt"
 	"runtime"
 	"strings"
 	"testing"
@@ -10,7 +11,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
@@ -432,16 +435,92 @@ func TestTheDialogsOwnWindowIsGivenItsLook(t *testing.T) {
 	fd.Open("pictures")
 	s.frames(2)
 
-	var own *ui.Document
+	assert.NotEmpty(t, ownDocument(t, s).DefaultSheets())
+}
+
+// ownDocument is the Document of the dialog's own window.
+func ownDocument(t *testing.T, s *shown) *ui.Document {
+	t.Helper()
+
 	for _, entity := range s.w.Entities() {
 		doc, isDocument := entity.(*ui.Document)
 		if isDocument && doc != s.doc {
-			own = doc
+			return doc
 		}
 	}
+	require.Fail(t, "no Document but the game's")
 
-	require.NotNil(t, own, "a Document of its own")
-	assert.NotEmpty(t, own.DefaultSheets())
+	return nil
+}
+
+func TestTheDialogsOwnWindowLooksAsWithHTMLsSets(t *testing.T) {
+	cases := map[string]func(s *shown, fd *kit.FileDialog){
+		"open": func(_ *shown, fd *kit.FileDialog) {
+			fd.Open("pictures")
+		},
+		"save": func(_ *shown, fd *kit.FileDialog) {
+			fd.Save("pictures", "dawn.png")
+		},
+		"a file selected": func(_ *shown, fd *kit.FileDialog) {
+			fd.Open("pictures")
+			fd.Select("pictures/sunset.png")
+		},
+		"its path open": func(s *shown, fd *kit.FileDialog) {
+			fd.Open("pictures")
+			s.frames(2)
+			clickIn(s, fd.Window(), fd.PathPopUp())
+		},
+		"a search": func(s *shown, fd *kit.FileDialog) {
+			fd.Open("pictures")
+			s.frames(2)
+			clickIn(s, fd.Window(), kit.SearchInput(fd.SearchField()))
+			for _, letter := range "sun" {
+				fd.Window().Input().AddText(letter)
+			}
+		},
+	}
+	withHTML := kit.OwnWindow(
+		ui.Defaults(
+			html.Defaults(),
+			kit.Base(),
+			html.Controls(),
+		),
+		kit.Theme(),
+	)
+
+	for name, act := range cases {
+		t.Run(name, func(t *testing.T) {
+			got := drawnInItsWindow(t, act, kit.OwnWindow())
+			want := drawnInItsWindow(t, act, withHTML)
+
+			require.Greater(t, len(want), 50, "the dialog is in its window")
+			assert.Equal(t, want, got)
+		})
+	}
+}
+
+// drawnInItsWindow is the box and the computed style of every element of the dialog's own
+// window once act has opened it.
+func drawnInItsWindow(t *testing.T, act func(*shown, *kit.FileDialog), window kit.FileDialogOption) []string {
+	t.Helper()
+
+	s, fd := dialog(t, window)
+	act(s, fd)
+	s.frames(3)
+
+	var drawn []string
+	doc := ownDocument(t, s)
+	doc.HTML().Walk(func(n *ui.Node) bool {
+		if n.IsText() {
+			return true
+		}
+		line := fmt.Sprint(n.TagName(), n.Box(), css.ComputedStyle(doc, n))
+		drawn = append(drawn, line)
+
+		return true
+	})
+
+	return drawn
 }
 
 func TestAFileChosenInItsOwnWindowClosesIt(t *testing.T) {

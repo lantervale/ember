@@ -67,6 +67,9 @@ var sizeUses = map[string]sizeUse{
 
 	"vertical-align": {negative: true},
 
+	"text-decoration-thickness": {auto: true, negative: true},
+	"text-underline-offset":     {auto: true, negative: true},
+
 	"top":    {auto: true, negative: true},
 	"right":  {auto: true, negative: true},
 	"bottom": {auto: true, negative: true},
@@ -95,6 +98,8 @@ var sizeUses = map[string]sizeUse{
 	"border-bottom-width": {lengthOnly: true},
 	"border-left-width":   {lengthOnly: true},
 	"border-spacing":      {lengthOnly: true},
+	"column-rule-width":   {lengthOnly: true},
+	"column-width":        {auto: true, lengthOnly: true},
 	"outline-width":       {lengthOnly: true},
 	"outline-offset":      {lengthOnly: true, negative: true},
 
@@ -232,7 +237,7 @@ func refusesValue(property string, specified any) bool {
 		return value.Count == 2 && !value.Words[0].PairsWith(value.Words[1])
 	default:
 		return refusedTransition(property, specified) || refusedTransform(specified) ||
-			refusesFont(property, specified) || refusesSize(property, specified)
+			refusesFont(property, specified) || refusesWriting(property, specified) || refusesSize(property, specified)
 	}
 }
 
@@ -266,6 +271,34 @@ func refusesFont(property string, specified any) bool {
 	}
 
 	return false
+}
+
+// refusesWriting reports whether specified, how a text is read, broken, underlined or
+// laid out in columns or what an element is to its window, is none of the kinds its
+// type has.
+func refusesWriting(property string, specified any) bool {
+	switch value := specified.(type) {
+	case values.Count:
+		return !value.Auto && value.Whole.Plain && value.Whole.Num < 1
+	case computed.BorderStyle:
+		ofOutline := value == computed.BorderAuto && property == "outline-style"
+
+		return value > computed.BorderDouble && !ofOutline
+	case computed.DecorationStyle:
+		return value > computed.DecorationDashed
+	case computed.WordBreak:
+		return value > computed.WordBreakBreakWord
+	case computed.FontKerning:
+		return value > computed.KerningNone
+	case computed.Direction:
+		return value > computed.RTL
+	case computed.UnicodeBidi:
+		return value > computed.BidiPlaintext
+	case computed.AppRegion:
+		return value == computed.AppRegionNone || value > computed.AppRegionNoDrag
+	default:
+		return false
+	}
 }
 
 // refusedVariant reports whether words, the value of a longhand of font-variant
@@ -436,8 +469,12 @@ func refusesSize(property string, specified any) bool {
 		return value.Kind == values.FontSizeLength && !use.takes(value.Length)
 	case values.Vertical:
 		return value.Align == computed.AlignLength && !use.takes(value.Shift)
+	case values.Thickness:
+		return !value.FromFont && !use.takes(value.Length)
 	case values.Width:
-		return !value.Named && !use.takes(value.Length)
+		return refusedWidth(use, value)
+	case values.RuleList[values.Width]:
+		return refusedWidth(use, value.First)
 	case values.BorderSpacing:
 		return !use.takes(value[0]) || !use.takes(value[1])
 	case values.Corner:
@@ -459,6 +496,11 @@ func refusesSize(property string, specified any) bool {
 	}
 
 	return false
+}
+
+// refusedWidth reports whether width is a size use does not take.
+func refusedWidth(use sizeUse, width values.Width) bool {
+	return !width.Named && !use.takes(width.Length)
 }
 
 // refusedImageWidth reports whether use does not take width, one side of a border

@@ -14,6 +14,7 @@ The rules are plain Go, so their tests are plain Go: no window, no World.
 | advance time | `w.RunFrames(n)`: one frame each, a fixed DT; input set before shows from the next frame |
 | hold or release a key | `win.Input().SetKey(input.KeyLeft, true)` / `false` |
 | type text | `in.AddText(r)` per rune |
+| compose text (input method) | `in.SetComposition(input.Composition{Text: "にほん", From: 3, To: 3})`; the zero one ends it |
 | move and click the mouse | `in.SetMouse(geom.Vec2)` (window points), `in.SetMouseButton(input.MouseLeft, true)` |
 | wheel, drop, gamepad, touch | `AddWheel`, `AddDrop`, `SetGamepadButton(id, b, down)`, `SetGamepadStick`, `AddTouch` |
 
