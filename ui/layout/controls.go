@@ -241,9 +241,10 @@ func roomAbove(n *node, free float32) float32 {
 
 // contentShare is the share of its free height a box leaves above its text: what its
 // align-content says, else half for one that centres its content, or what a cell's
-// vertical-align says.
+// vertical-align says. Text in columns has none: align-content places the columns.
 func contentShare(n *node) float32 {
-	if !centresContent(n) && fromTheTop(n.st.AlignContent.Position()) {
+	inColumns := n.st.Multicol() && n.columnar()
+	if !centresContent(n) && (inColumns || fromTheTop(n.st.AlignContent.Position())) {
 		return 0
 	}
 	switch contentAlign(n).Position() {

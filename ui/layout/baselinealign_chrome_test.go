@@ -158,6 +158,7 @@ func TestSafeAlignmentMatchesChrome(t *testing.T) {
 			el("height: 60px; align-content: stretch", html.Span(ui.Text("start"))),
 			el("height: 60px; align-content: space-between", html.Span(ui.Text("start"))),
 			el("height: 60px; align-content: space-evenly", html.Span(ui.Text("middle"))),
+			el("columns: 2; height: 60px; align-content: center", html.Span(ui.Text("columns"))),
 			el("height: 5px; align-content: center", html.Span(ui.Text("over"))),
 			el("height: 5px; align-content: unsafe center", html.Span(ui.Text("over")))),
 		"a block's justify-self": styled(alignSheet,

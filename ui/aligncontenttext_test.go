@@ -42,6 +42,28 @@ func TestAlignContentPlacesTheTextOfABlock(t *testing.T) {
 	}
 }
 
+func TestAlignContentPlacesTheTextOfColumnsOnce(t *testing.T) {
+	tests := map[string]float32{
+		"normal": 0,
+		"center": 40,
+		"end":    80,
+	}
+	for align, top := range tests {
+		t.Run(align, func(t *testing.T) {
+			word := html.Span(ui.Text("Gold"))
+			block := html.Div(css.Style("columns: 2; height: 100px; line-height: 20px; align-content: "+align), word)
+			bare := html.Span(ui.Text("Gold"))
+			plain := html.Div(css.Style("columns: 2; height: 100px; line-height: 20px"), bare)
+			d := usual.Document()
+			d.Body().Append(block, plain)
+			d.Layout(geom.V2(200, 300))
+
+			unaligned := bare.Box().Y - plain.Box().Y
+			assert.InDelta(t, top, word.Box().Y-block.Box().Y-unaligned, 0.51)
+		})
+	}
+}
+
 func TestTextTallerThanItsBlockStartsAtItsTopUnlessUnsafe(t *testing.T) {
 	tests := map[string]float32{
 		"center":        0,
