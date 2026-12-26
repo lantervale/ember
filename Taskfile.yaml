@@ -42,8 +42,8 @@ tasks:
       GOARCH: {sh: 'echo ${GOARCH:-$(go env GOARCH)}'}
 
   chrome:
-    desc: 'Fetch the Chrome for Testing build CI checks ui against (ui/internal/chrome/VERSION) into ui/internal/chrome/lib, ignored by git; every Chrome test then runs against it rather than the system''s Chrome (EMBER_CHROME still wins). DRY_RUN=1 says what it would fetch; GOOS/GOARCH pick another platform''s'
-    cmds: ['sh ui/internal/chrome/scripts/fetch.sh {{.GOOS}} {{.GOARCH}}']
+    desc: 'Fetch the Chrome for Testing build CI checks ui against (internal/chrome/VERSION) into internal/chrome/lib, ignored by git; every Chrome test then runs against it rather than the system''s Chrome (EMBER_CHROME still wins). DRY_RUN=1 says what it would fetch; GOOS/GOARCH pick another platform''s'
+    cmds: ['sh internal/chrome/scripts/fetch.sh {{.GOOS}} {{.GOARCH}}']
     vars:
       GOOS: {sh: 'echo ${GOOS:-$(go env GOOS)}'}
       GOARCH: {sh: 'echo ${GOARCH:-$(go env GOARCH)}'}

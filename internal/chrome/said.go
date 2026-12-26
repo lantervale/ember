@@ -64,12 +64,12 @@ func (w *words) keepTail(p []byte) {
 	}
 }
 
-// Said is what Chrome printed, its two ends, without the blank around them.
 // Said is what Chrome wrote on its standard error so far, head and tail.
 func (b *Browser) Said() string {
 	return b.said.Said()
 }
 
+// Said is what Chrome printed, its two ends, without the blank around them.
 func (w *words) Said() string {
 	w.mu.Lock()
 	defer w.mu.Unlock()
