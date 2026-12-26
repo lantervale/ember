@@ -2114,10 +2114,15 @@ func (c *inlineContent) wrapsAt(i int) bool {
 }
 
 // unitEnd is where the unit starting at piece i ends: a word, edge, marker or anchor
-// takes the pieces glued after it, and the space or tab break-spaces holds after them.
+// takes the pieces glued after it, and the space or tab break-spaces holds after them. An
+// atomic box keeps the ends of the elements it closes, as Chrome does: no line breaks
+// before them.
 func (c *inlineContent) unitEnd(i int) int {
 	if end, ok := c.rubyEnd(i); ok {
 		return end
+	}
+	if c.pieces[i].kind == atomic {
+		return c.endsAfter(i + 1)
 	}
 	end := i + 1
 	if k := c.pieces[i].kind; k == word || k == edge || k == marker || k == anchor {
@@ -2160,10 +2165,19 @@ func (c *inlineContent) rubyEnd(i int) (int, bool) {
 		end++
 	}
 	if end < len(c.pieces) && c.pieces[end].kind == atomic {
-		end++
+		end = c.endsAfter(end + 1)
 	}
 
 	return end, true
+}
+
+// endsAfter is the first piece from i on that is not the end edge of an element.
+func (c *inlineContent) endsAfter(i int) int {
+	for i < len(c.pieces) && c.edgeAt(i, false) {
+		i++
+	}
+
+	return i
 }
 
 // held reports whether piece i is a space or a tab of text under white-space:
