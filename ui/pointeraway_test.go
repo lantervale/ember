@@ -175,14 +175,15 @@ func TestTheWheelInAWindowBehindFollowsTheZoom(t *testing.T) {
 	l.doc.SetZoom(1.5)
 	l.frames(2)
 	in := l.win.Input()
-	at, _ := l.doc.BoxOf(second)
-	in.SetMouse(geom.V2(at.X+20, at.Y+20))
+	at, _ := l.doc.BoxOf(first)
+	nearItsEnd := geom.V2(at.X+20, at.Y+at.H-10)
+	in.SetMouse(nearItsEnd)
 	in.SetPointerInside(false)
 	l.frames(2)
 
 	in.AddWheel(geom.V2(0, 1))
 	l.frames(2)
 
-	assert.Positive(t, l.doc.Scroll(second).Y)
-	assert.Zero(t, l.doc.Scroll(first).Y)
+	assert.Positive(t, l.doc.Scroll(first).Y)
+	assert.Zero(t, l.doc.Scroll(second).Y)
 }
