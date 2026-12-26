@@ -34,6 +34,11 @@ type State struct {
 	pendingTurns                turns
 	text                        []rune
 	pendingText                 []rune
+	composition                 Composition
+	prevComposition             Composition
+	liveComposition             Composition
+	compositionDropped          bool
+	textCaret, nextTextCaret    *geom.Rect
 	dropped                     []string
 	pendingDrops                []string
 	pads, livePads              [MaxGamepads]Gamepad
@@ -337,6 +342,7 @@ func (f feed) BeginFrame() {
 	s.wheel, s.pendingWheel = s.pendingWheel, geom.Vec2{}
 	s.wheelPrecise, s.pendingTurns = s.pendingTurns == precise, 0
 	s.text, s.pendingText = append(s.text[:0], s.pendingText...), s.pendingText[:0]
+	s.beginComposition()
 	s.dropped, s.pendingDrops = append(s.dropped[:0], s.pendingDrops...), s.pendingDrops[:0]
 	clear(s.repeated[:])
 	for _, k := range s.pendingRepeats {
@@ -365,7 +371,7 @@ func (f feed) changedBesidesThePointer() bool {
 		len(s.touches) > 0 || s.pinch != 0 || s.rotation != 0 || s.pan != (geom.Vec2{}) || s.swipe != (geom.Vec2{}) {
 		return true
 	}
-	if slices.Contains(s.repeated[:], true) {
+	if slices.Contains(s.repeated[:], true) || s.compositionChanged() {
 		return true
 	}
 	for i := range s.pads {
