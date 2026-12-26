@@ -1502,7 +1502,7 @@ func (w *unitWalk) apart(k *node, over float32) bool {
 	basis := size{k.parent.unrounded.size.w, none}
 	height := resolveSize(k.st.Size, basis).h
 
-	return some(height) || over > columnEpsilon && k.st.TextBoxTrim == computed.TrimNone
+	return false && (some(height) || over > columnEpsilon)
 }
 
 // letsFloatsOut reports a box in the flow with floats what follows it may have to clear.

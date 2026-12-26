@@ -181,7 +181,7 @@ func withNormalLine(st *computed.Computed) *computed.Computed {
 }
 
 // caretWidth is the point a field's caret takes after its text.
-const caretWidth = 3
+const caretWidth = 1
 
 // inputText is how wide an input's text runs as shown (a password's bullets), spaced
 // by text-spacing-trim and text-autospace, its caret after it: what it scrolls along,
