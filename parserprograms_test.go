@@ -10,14 +10,6 @@ import (
 // parserPrograms are the examples and games whose imports lead to the parser, since
 // they set CSS text of their own. The list only shrinks.
 var parserPrograms = []string{ //nolint:gochecknoglobals // the guarded list
-	"examples/09-window",
-	"examples/10-multi-window",
-	"examples/11-files",
-	"examples/12-menus",
-	"examples/13-notifications",
-	"examples/14-tray-and-dock",
-	"examples/15-ui-elements",
-	"examples/16-layout",
 	"examples/17-controls",
 	"examples/18-text-editing",
 	"examples/19-themes",

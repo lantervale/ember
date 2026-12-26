@@ -4,17 +4,32 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/platform/menu"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/lantervale/ember/world"
 )
 
 // page puts what the body holds in the middle of the window.
-const page = `html, body { height: 100%; } body { display: flex; align-items: center; justify-content: center; }`
+func page() style.Stylesheet {
+	whole := style.Rule(
+		selector.Tag("html"),
+		style.Height(style.Percent(100)),
+	).Also(selector.Tag("body"))
+
+	centred := style.Rule(
+		selector.Tag("body"),
+		style.Display(style.DisplayFlex),
+		style.AlignItems(style.AlignCenter),
+		style.JustifyContent(style.AlignCenter),
+	)
+
+	return style.Sheet("page", whole, centred)
+}
 
 // callDelay is how long Call me waits before asking for attention, in
 // seconds.
@@ -57,7 +72,7 @@ func newForge() *Forge {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.CSS(page),
+		ui.Styles(page()),
 	)
 	call := kit.Button("Call me", ui.ID("call"), ui.OnClick(f.Call))
 	column := kit.Column(kit.Gap(12), f.swords, call)

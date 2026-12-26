@@ -3,16 +3,31 @@ package main
 import (
 	"fmt"
 
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/lantervale/ember/world"
 )
 
 // page puts what the body holds in the middle of the window.
-const page = `html, body { height: 100%; } body { display: flex; align-items: center; justify-content: center; }`
+func page() style.Stylesheet {
+	whole := style.Rule(
+		selector.Tag("html"),
+		style.Height(style.Percent(100)),
+	).Also(selector.Tag("body"))
+
+	centred := style.Rule(
+		selector.Tag("body"),
+		style.Display(style.DisplayFlex),
+		style.AlignItems(style.AlignCenter),
+		style.JustifyContent(style.AlignCenter),
+	)
+
+	return style.Sheet("page", whole, centred)
+}
 
 // Forge notifies when the user asks, and shows what the system answers
 // and which notification was clicked.
@@ -40,7 +55,7 @@ func forgePage(notes *platform.Notifier) (*ui.Document, *Forge) {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.CSS(page),
+		ui.Styles(page()),
 	)
 	notify := kit.Button(
 		"Notify me",
