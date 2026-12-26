@@ -12,7 +12,6 @@ import (
 var parserPrograms = []string{ //nolint:gochecknoglobals // the guarded list
 	"examples/19-themes",
 	"examples/92-ui-kit",
-	"examples/93-html-elements",
 	"examples/94-behaviours",
 }
 

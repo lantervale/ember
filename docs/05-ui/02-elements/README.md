@@ -69,6 +69,8 @@ Each element alone, in its default look: `-element` takes its tag.
 
 [elements.go](../../../examples/93-html-elements/elements.go)
 
+[look.go](../../../examples/93-html-elements/look.go)
+
 [blocks.go](../../../examples/93-html-elements/blocks.go)
 
 [text.go](../../../examples/93-html-elements/text.go)

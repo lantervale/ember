@@ -5,12 +5,12 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/lantervale/ember/world"
 )
 
@@ -114,7 +114,7 @@ func img(*ui.Document) *ui.Node {
 	return html.Div(
 		html.Img(ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel")),
 		ui.Text(" "),
-		html.Img(ui.Attr("src", "panel.png"), css.Style("width: 72px; image-rendering: pixelated")),
+		html.Img(ui.Attr("src", "panel.png"), enlarged()),
 	)
 }
 
@@ -122,9 +122,11 @@ func img(*ui.Document) *ui.Node {
 // offering it at half a pixel a point where the window is wide, so
 // drawn twice its size, else the img's own.
 func picture(*ui.Document) *ui.Node {
+	sharp := ui.Styled(style.ImageRendering(style.ImageRenderingPixelated))
+
 	return html.Picture(
 		html.Source(ui.Attr("media", "(min-width: 100px)"), ui.Attr("srcset", "panel.png 0.5x")),
-		html.Img(ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel"), css.Style("image-rendering: pixelated")),
+		html.Img(ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel"), sharp),
 	)
 }
 
@@ -133,10 +135,12 @@ func picture(*ui.Document) *ui.Node {
 func svg(*ui.Document) *ui.Node {
 	const compass = `<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>` +
 		`<path d="M12 4l3 8-3 8-3-8z" fill="currentColor"/>`
-	return html.Div(css.Style("color: #e0a040"),
+	large := ui.Styled(style.Width(style.Px(72)))
+
+	return html.Div(inked("#e0a040"),
 		html.Svg(compass, ui.Attr("viewBox", "0 0 24 24"), ui.Attr("width", "24")),
 		ui.Text(" "),
-		html.Svg(compass, ui.Attr("viewBox", "0 0 24 24"), css.Style("width: 72px; color: #7fb0d8")),
+		html.Svg(compass, ui.Attr("viewBox", "0 0 24 24"), large, inked("#7fb0d8")),
 	)
 }
 
@@ -150,11 +154,7 @@ func iframe(*ui.Document) *ui.Node {
 			html.Controls(),
 		),
 		ui.ScrollingViewport(),
-		css.CSS(`
-		html { background-color: #1d2129; color: #d8d2c4; }
-		body { margin: 12px; }
-		h3 { margin: 0 0 8px; color: #e0a040; }
-		p { margin: 0 0 8px; }`),
+		ui.Styles(helpPage()),
 	)
 	help.Body().Append(
 		html.H3(ui.Text("How to play")),
@@ -168,7 +168,9 @@ func iframe(*ui.Document) *ui.Node {
 
 // hr is a pause menu split in two by a rule.
 func hr(*ui.Document) *ui.Node {
-	return html.Div(css.Style("width: 120px"),
+	narrow := ui.Styled(style.Width(style.Px(120)))
+
+	return html.Div(narrow,
 		html.Div(ui.Text("Resume")),
 		html.Div(ui.Text("Settings")),
 		html.Hr(),

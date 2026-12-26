@@ -13,11 +13,11 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 	_ "github.com/lantervale/ember/ui/svg" // the svg element's pictures
 )
 
@@ -55,7 +55,8 @@ func page(e element) *ui.Document {
 	)
 	shown := e.build(doc)
 	logEvents(shown)
-	doc.Body().Append(html.Div(css.Style("padding: 8px"), shown))
+	padded := ui.Styled(style.Padding(style.Px(8)))
+	doc.Body().Append(html.Div(padded, shown))
 	return doc
 }
 

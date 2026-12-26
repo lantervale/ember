@@ -1,9 +1,9 @@
 package main
 
 import (
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 func controls() map[string]element {
@@ -32,39 +32,43 @@ func button(*ui.Document) *ui.Node {
 // width; a label sits on its control's text, or centred beside a control
 // with none.
 func form(cells ...ui.Arg) *ui.Node {
-	return html.Div(
-		append(
-			[]ui.Arg{
-				css.Style(
-					"display: grid; width: max-content; grid-template-columns: max-content 180px; " +
-						"gap: 6px 10px; align-items: baseline",
-				),
-			},
-			cells...)...)
-}
+	columns := style.Tracks(
+		style.TrackOf(style.MaxContent),
+		style.TrackOf(style.Px(180)),
+	)
+	grid := ui.Styled(
+		style.Display(style.DisplayGrid),
+		style.Width(style.MaxContent),
+		style.GridTemplateColumns(columns),
+		style.RowGap(style.Px(6)),
+		style.ColumnGap(style.Px(10)),
+		style.AlignItems(style.AlignBaseline),
+	)
 
-const (
-	field   = "width: 100%"
-	beside  = "align-self: center"
-	ownSize = "align-self: center; justify-self: start"
-)
+	laidOut := html.Div(grid)
+	for _, cell := range cells {
+		cell.Apply(laidOut)
+	}
+
+	return laidOut
+}
 
 // input is a settings form with one input of each type.
 func input(*ui.Document) *ui.Node {
 	return form(
 		html.Label(ui.For("name"), ui.Text("Name")),
-		html.Input(ui.ID("name"), css.Style(field), ui.Value("Ayla")),
+		html.Input(ui.ID("name"), field(), ui.Value("Ayla")),
 		html.Label(ui.For("gold"), ui.Text("Gold")),
-		html.Input(ui.ID("gold"), css.Style(field), ui.Type("number"), ui.Value("250"), ui.Attr("min", "0")),
-		html.Label(ui.For("volume"), ui.Text("Volume"), css.Style(beside)),
-		html.Input(ui.ID("volume"), css.Style(ownSize+"; width: 100%"), ui.Type("range"), ui.Value("70")),
-		html.Label(ui.For("subtitles"), ui.Text("Subtitles"), css.Style(beside)),
-		html.Input(ui.ID("subtitles"), css.Style(ownSize), ui.Type("checkbox"), ui.Checked(true)),
-		html.Label(ui.For("music"), ui.Text("Music"), css.Style(beside)),
-		html.Input(ui.ID("music"), css.Style(ownSize), ui.Type("checkbox"), ui.Attr("switch", ""), ui.Checked(true)),
-		html.Label(ui.Text("Camera"), css.Style(beside)),
+		html.Input(ui.ID("gold"), field(), ui.Type("number"), ui.Value("250"), ui.Attr("min", "0")),
+		html.Label(ui.For("volume"), ui.Text("Volume"), beside()),
+		html.Input(ui.ID("volume"), ownSize(style.Width(style.Percent(100))), ui.Type("range"), ui.Value("70")),
+		html.Label(ui.For("subtitles"), ui.Text("Subtitles"), beside()),
+		html.Input(ui.ID("subtitles"), ownSize(), ui.Type("checkbox"), ui.Checked(true)),
+		html.Label(ui.For("music"), ui.Text("Music"), beside()),
+		html.Input(ui.ID("music"), ownSize(), ui.Type("checkbox"), ui.Attr("switch", ""), ui.Checked(true)),
+		html.Label(ui.Text("Camera"), beside()),
 		html.Div(
-			css.Style(beside),
+			beside(),
 			html.Label(
 				html.Input(ui.Type("radio"), ui.Attr("name", "camera"), ui.Value("follow"), ui.Checked(true)),
 				ui.Text(" Follow "),
@@ -72,9 +76,9 @@ func input(*ui.Document) *ui.Node {
 			html.Label(html.Input(ui.Type("radio"), ui.Attr("name", "camera"), ui.Value("free")), ui.Text(" Free")),
 		),
 		html.Label(ui.For("search"), ui.Text("Search")),
-		html.Input(ui.ID("search"), css.Style(field), ui.Type("search"), ui.Placeholder("Item name")),
+		html.Input(ui.ID("search"), field(), ui.Type("search"), ui.Placeholder("Item name")),
 		html.Label(ui.For("password"), ui.Text("Password")),
-		html.Input(ui.ID("password"), css.Style(field), ui.Type("password"), ui.Value("dragon")),
+		html.Input(ui.ID("password"), field(), ui.Type("password"), ui.Value("dragon")),
 	)
 }
 
@@ -82,13 +86,13 @@ func input(*ui.Document) *ui.Node {
 func selectElement(*ui.Document) *ui.Node {
 	return form(
 		html.Label(ui.For("difficulty"), ui.Text("Difficulty")),
-		html.Select(ui.ID("difficulty"), css.Style(field),
+		html.Select(ui.ID("difficulty"), field(),
 			html.Option(ui.Text("Easy")),
 			html.Option(ui.Text("Normal"), ui.Selected()),
 			html.Option(ui.Text("Hard")),
 		),
 		html.Label(ui.For("class"), ui.Text("Class")),
-		html.Select(ui.ID("class"), css.Style(field), ui.Placeholder("Pick one"),
+		html.Select(ui.ID("class"), field(), ui.Placeholder("Pick one"),
 			html.Option(ui.Value("warrior"), ui.Text("Warrior")),
 			html.Option(ui.Value("mage"), ui.Text("Mage")),
 			html.Option(ui.Value("rogue"), ui.Text("Rogue")),
@@ -108,7 +112,12 @@ func option(*ui.Document) *ui.Node {
 // optgroup is a hero's weapon, chosen among groups, one of them locked,
 // with room below for its open list.
 func optgroup(*ui.Document) *ui.Node {
-	return html.Label(css.Style("display: block; height: 220px"), ui.Text("Weapon "), html.Select(
+	roomBelow := ui.Styled(
+		style.Display(style.DisplayBlock),
+		style.Height(style.Px(220)),
+	)
+
+	return html.Label(roomBelow, ui.Text("Weapon "), html.Select(
 		html.Option(ui.Text("Fists")),
 		html.Optgroup("Blades", html.Option(ui.Text("Sword")), html.Option(ui.Text("Dagger"), ui.Selected())),
 		html.Optgroup("Magic", html.Option(ui.Text("Wand")), html.Option(ui.Text("Staff"))),
@@ -125,10 +134,10 @@ func textarea(*ui.Document) *ui.Node {
 // progress is a download at 70% and a wait of unknown length.
 func progress(*ui.Document) *ui.Node {
 	return form(
-		html.Label(ui.For("download"), ui.Text("Download"), css.Style(beside)),
-		html.Progress(ui.ID("download"), css.Style(ownSize), ui.Value("70"), ui.Attr("max", "100")),
-		html.Label(ui.For("waiting"), ui.Text("Waiting"), css.Style(beside)),
-		html.Progress(ui.ID("waiting"), css.Style(ownSize)),
+		html.Label(ui.For("download"), ui.Text("Download"), beside()),
+		html.Progress(ui.ID("download"), ownSize(), ui.Value("70"), ui.Attr("max", "100")),
+		html.Label(ui.For("waiting"), ui.Text("Waiting"), beside()),
+		html.Progress(ui.ID("waiting"), ownSize()),
 	)
 }
 
@@ -141,10 +150,10 @@ func meter(*ui.Document) *ui.Node {
 	for _, need := range needs {
 		cells = append(
 			cells,
-			html.Label(ui.For(need.id), ui.Text(need.name), css.Style(beside)),
+			html.Label(ui.For(need.id), ui.Text(need.name), beside()),
 			html.Meter(
 				ui.ID(need.id),
-				css.Style(ownSize),
+				ownSize(),
 				ui.Value(need.value),
 				ui.Attr("low", "0.3"),
 				ui.Attr("high", "0.7"),
