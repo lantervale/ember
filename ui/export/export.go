@@ -352,6 +352,9 @@ func liveStyle(d *ui.Document, n *dom.Node) string {
 	if accent := accentLook(d, n); accent != "" {
 		style = strings.TrimPrefix(strings.TrimSpace(style+"; "+accent), "; ")
 	}
+	if middle := middleOfChoice(n); middle != "" {
+		style = strings.TrimPrefix(strings.TrimSpace(style+"; "+middle), "; ")
+	}
 	if sized := controlSized(n); sized != "" {
 		style = strings.TrimPrefix(strings.TrimSpace(style+"; "+sized), "; ")
 	}

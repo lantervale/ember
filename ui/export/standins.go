@@ -166,13 +166,25 @@ func standIns(d *ui.Document) map[string][]string {
 }
 
 // bareStandIns takes from the stand-ins what Chrome's own sheet gives their tags, under
-// every rule of the page, but for what cuts a picture to its box, which ui does to each. A
-// select puts its text in the middle by itself, and align-content would move it once more.
+// every rule of the page, but for what cuts a picture to its box, which ui does to each.
 const bareStandIns = "@layer ember-stand-ins {\n" +
 	"[" + nameMark + "] { all: unset; }\n" +
 	"img[" + nameMark + "] { overflow: clip; overflow-clip-margin: content-box; }\n" +
-	"select[" + nameMark + "] { align-content: normal !important; }\n" +
 	"}\n"
+
+// middleOfChoice is what puts the text of a select's stand-in in its middle, where n's
+// align-content does here: Chrome heeds only a select's align-items.
+func middleOfChoice(n *dom.Node) string {
+	st := dom.Data(n).Style
+	if st == nil || writtenAs(n) != dom.Select || n.Tag() == dom.Select {
+		return ""
+	}
+	if st.AlignContent.Position() != computed.AlignCenter {
+		return ""
+	}
+
+	return "align-items: center"
+}
 
 // typeSelectors finds the type selectors of a rule's prelude, skipping the attribute
 // selectors, whose values may read as one.

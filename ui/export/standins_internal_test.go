@@ -46,6 +46,10 @@ func TestAnElementGivenABehaviourIsWrittenUnderTheTagThatHasIt(t *testing.T) {
 			want: `<select data-ember-name="x-pick"><option data-ember-name="x-offer">Bow</option>` +
 				`<option data-ember-name="x-offer" selected="">Wand</option></select>`,
 		},
+		"a choice with its text in the middle": {
+			built: ui.Element("x-pick", ui.Choose(), ui.Styled(style.AlignContent(style.AlignCenter))),
+			want:  `<select style="align-content: center; align-items: center" data-ember-name="x-pick"></select>`,
+		},
 		"a disclosure": {
 			built: ui.Element("x-fold", ui.Disclose(), ui.Element("x-bar", ui.Discloser())),
 			want:  `<details data-ember-name="x-fold"><summary data-ember-name="x-bar"></summary></details>`,
