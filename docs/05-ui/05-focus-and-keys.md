@@ -41,6 +41,17 @@ A key nothing takes is a `KeyPressed` on the focused element. With nothing focus
 - The event says which modifiers were held, `e.Shift`, `e.Alt`, `e.Control`, `e.Super`, and `e.Command` the shortcut one (Super on macOS, Control elsewhere), even while the field has the keyboard and `win.Input()` reads them up.
 - A callback of the field's own events sets its value with `doc.SetValue` at once, the caret at the end. The game's other `SetValue`s wait while the player types ([decision 0142](../99-decisions/0142-the-pointer-and-the-keys-reach-callbacks-as-a-pages-dom-events.md)).
 
+### Text an input method composes
+
+While an input method composes (Japanese, Chinese, Korean, an accent made with a dead key), the focused field shows the unfinished text at its caret, underlined, in place of the selection. `doc.Value(field)` has none of it until it ends. The part being converted is shown selected.
+
+- While it composes, the keys are the input method's: the field acts on none of them.
+- When the focus leaves the field, or a press falls in it, the field keeps the text as it stands.
+- `doc.SetValue` ends it, and the value is the program's.
+- A test plays a person composing with `win.Input().SetComposition(input.Composition{Text: "にほん", From: 3, To: 3})`, then an empty one and the finished text.
+
+No platform tells ember of a composition yet ([ember#914](https://github.com/lantervale/ember/issues/914)): on each, only the finished text arrives.
+
 ## Several Documents in a window
 
 A window can hold several Documents: a screen and a dialog of its own, for instance. While a modal dialog of another Document is open in the window, a Document's focused element keeps the focus: `doc.Focused(n)` stays true and no event is sent. It matches neither `:focus` nor `:focus-visible`, though, so it doesn't look focused under the dialog. Both return when the dialog closes or its Document is hidden ([decision 0073](../99-decisions/0073-a-focused-element-under-anothers-modal-looks-unfocused.md)).

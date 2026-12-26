@@ -622,7 +622,6 @@ func (p *painter) selection(e entry, alpha float32) {
 	}
 	if t.Composes() {
 		p.composed(e, t, alpha)
-		return
 	}
 	from, to := t.Selection()
 	if from == to {
@@ -643,33 +642,44 @@ func (p *painter) selection(e entry, alpha float32) {
 	p.s.PopClip()
 }
 
-// composed underlines what an input method has not finished in a focused text field, the
-// part it is converting by a thicker line.
+// composed underlines what an input method has not finished in a focused text field as
+// Chrome does: a point thick, at the bottom of the letters, a point short of each end.
 func (p *painter) composed(e entry, t *control.Text, alpha float32) {
-	whole, converted := t.Composed()
-	ink := fade(shown(e.b).Color, alpha)
+	style := shown(e.b)
+	ink := fade(style.Color, alpha)
+	descent := p.fonts.Metrics(style.Font).Descent
+	l := t.Layout
+	from, to := t.Composed()
 
 	p.s.PushClip(padding(e.b, e.at))
-	p.underlined(e, t.Layout, whole, 1, ink)
-	p.underlined(e, t.Layout, converted, 2, ink)
+	for line := l.Line(from); line <= l.Line(to); line++ {
+		row := lineBox(e, l, line)
+		bottom := baselineIn(e, row) + descent
+		for _, stretch := range fieldRanges(l, line, from, to) {
+			p.s.Rect(p.snap(geom.Rect{
+				X: row.X + stretch[0] + 1,
+				Y: bottom - 1,
+				W: stretch[1] - stretch[0] - 2,
+				H: 1,
+			}), ink)
+		}
+	}
 	p.s.PopClip()
 }
 
-// underlined draws a line thick points thick along the bottom of the text from part's
-// first position up to its second.
-func (p *painter) underlined(e entry, l textedit.Layout, part [2]int, thick float32, ink color.Color) {
-	from, to := part[0], part[1]
-	for line := l.Line(from); line <= l.Line(to); line++ {
-		row := lineBox(e, l, line)
-		for _, stretch := range fieldRanges(l, line, from, to) {
-			p.s.Rect(geom.Rect{
-				X: row.X + stretch[0],
-				Y: row.Y + row.H - thick,
-				W: stretch[1] - stretch[0],
-				H: thick,
-			}, ink)
+// baselineIn is the baseline of e's text on the line row holds, row's bottom without text.
+func baselineIn(e entry, row geom.Rect) float32 {
+	origin := e.at.Sub(e.b.Scroll)
+	for _, c := range e.b.Children {
+		for _, f := range c.Lines {
+			baseline := origin.Y + c.Pos.Y + f.Baseline
+			if c.Kind == box.TextRun && baseline >= row.Y && baseline <= row.Y+row.H {
+				return baseline
+			}
 		}
 	}
+
+	return row.Y + row.H
 }
 
 // ranged is a text layout that knows the stretches of a line a selection

@@ -94,14 +94,21 @@ func TestACompositionStandsForTheSelection(t *testing.T) {
 	composes(w, in, kana())
 	assert.Equal(t, "one にほん", drawnText(field))
 
-	composes(w, in, input.Composition{})
-	assert.Equal(t, "one two", drawnText(field), "given up, the selection is back")
-	from, to := d.SelectionRange(field)
-	assert.Equal(t, [2]int{4, 7}, [2]int{from, to})
-
-	composes(w, in, kana())
 	finish(w, in, "日本")
 	assert.Equal(t, "one 日本", d.Value(field))
+}
+
+func TestACompositionGivenUpTakesTheSelectionItStoodFor(t *testing.T) {
+	field := Input(Value("one two"))
+	d, w, in := typed(t, field)
+	d.SetSelectionRange(field, 4, 7)
+	composes(w, in, kana())
+	require.Equal(t, "one two", d.Value(field))
+
+	composes(w, in, input.Composition{})
+
+	assert.Equal(t, "one ", d.Value(field))
+	assert.Equal(t, "one ", drawnText(field))
 }
 
 func TestTheCaretStandsInTheComposition(t *testing.T) {

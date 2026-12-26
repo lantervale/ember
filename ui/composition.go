@@ -4,19 +4,27 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/inputfeed"
+	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 )
 
-// compose shows in the focused text field t what in's input method has not finished, and
-// reports whether there is any.
-func (d *Document) compose(in *input.State, t *control.Text) bool {
+// compose shows in the focused text field n, whose text is t, what in's input method has
+// not finished, and reports whether there is any. Given up, it takes the selection it
+// stood for with it, as Chrome.
+func (d *Document) compose(in *input.State, n *Node, t *control.Text) bool {
+	composed := t.Composes()
 	c := in.Composition()
 	if t.Compose(c.Text, c.From, c.To) {
 		d.replay.repaint = true
 	}
+	composes := t.Composes()
 
-	return t.Composes()
+	if from, to := t.Editor.Selection(); composed && !composes && from != to {
+		d.fire(n, t.Key(textedit.Backspace, false, nil))
+	}
+
+	return composes
 }
 
 // keepComposed ends the composition of n's field t by typing what it shows, as Chrome does

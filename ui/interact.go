@@ -1748,6 +1748,20 @@ func (d *Document) intent(n *Node, m any, i control.Intent) bool {
 	return false
 }
 
+// enter types what the player typed in the text field n, whose text is t.
+func (d *Document) enter(n *Node, t *control.Text, typed []rune) {
+	for _, r := range typed {
+		if num, ok := d.machine(n).(*control.Number); ok {
+			d.fire(n, num.Type(string(r)))
+			continue
+		}
+		d.fire(n, t.Type(string(r)))
+		if r == ':' && isShortcodeField(n) {
+			d.expandShortcode(n, t)
+		}
+	}
+}
+
 // edit hands a focused text field the typed text and the editing keys,
 // once its OnKey callbacks heard them.
 func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Text) {
@@ -1765,18 +1779,9 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 		return
 	}
 	if !m.Super && !m.Control {
-		for _, r := range typed {
-			if num, ok := d.machine(n).(*control.Number); ok {
-				d.fire(n, num.Type(string(r)))
-				continue
-			}
-			d.fire(n, t.Type(string(r)))
-			if r == ':' && isShortcodeField(n) {
-				d.expandShortcode(n, t)
-			}
-		}
+		d.enter(n, t, typed)
 	}
-	if d.compose(in, t) {
+	if d.compose(in, n, t) {
 		// its keys are the input method's until it ends
 		return
 	}

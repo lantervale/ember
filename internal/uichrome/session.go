@@ -357,6 +357,18 @@ func (s *Session) ShiftArrow(key string) {
 	s.Key(key, Shift)
 }
 
+// Compose has an input method show text in the focused field, the part from up to to, in
+// UTF-16 units, being converted; no text gives it up.
+func (s *Session) Compose(text string, from, to int) {
+	s.t.Helper()
+	params := map[string]any{
+		"text":           text,
+		"selectionStart": from,
+		"selectionEnd":   to,
+	}
+	s.call("Input.imeSetComposition", params, nil)
+}
+
 // Shot is the viewport as Chrome shows it now, in device pixels.
 func (s *Session) Shot() image.Image {
 	s.t.Helper()

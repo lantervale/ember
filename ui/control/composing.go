@@ -65,21 +65,19 @@ func (t *Text) Caret() int {
 	return from + t.composing.to
 }
 
-// Selection is what Drawn shows selected, nothing while a composition stands for it.
+// Selection is what Drawn shows selected: while composing, the part being converted.
 func (t *Text) Selection() (int, int) {
+	from, to := t.Editor.Selection()
 	if !t.Composes() {
-		return t.Editor.Selection()
+		return from, to
 	}
-	caret := t.Caret()
 
-	return caret, caret
+	return from + t.composing.from, from + t.composing.to
 }
 
-// Composed is where Drawn holds what is composed, and the part of it being converted.
-func (t *Text) Composed() (whole, converted [2]int) {
+// Composed is where Drawn holds what is composed.
+func (t *Text) Composed() (int, int) {
 	from, _ := t.Editor.Selection()
-	whole = [2]int{from, from + len(t.composing.text)}
-	converted = [2]int{from + t.composing.from, from + t.composing.to}
 
-	return whole, converted
+	return from, from + len(t.composing.text)
 }
