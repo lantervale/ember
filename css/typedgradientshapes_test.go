@@ -91,11 +91,24 @@ func refusedShapedGradients() map[string]style.Declaration {
 	empty := style.RadialGradient(style.CircleTo(style.ClosestSide))
 
 	hued := "background-image: linear-gradient(to top in srgb longer hue, rgb(255, 0, 0), rgb(255, 0, 0))"
+	nowhere := style.LinearGradient(style.ToBottom.In(style.MixSpace("nowhere")), style.Stop(red), style.Stop(red))
+	offTheBox := style.RadialGradient(style.Ellipse.At(style.FromStart(style.Auto), style.Centered),
+		style.Stop(red), style.Stop(red))
+	offTheTurn := style.ConicGradient(style.FromTop, style.ConicStopAt(red, style.Dim{}), style.ConicStop(red))
 
 	return map[string]style.Declaration{
 		hued: style.BackgroundImage(hueless),
 		"background-image: conic-gradient(rgb(255, 0, 0))":       style.BackgroundImage(alone),
 		"background-image: radial-gradient(circle closest-side)": style.BackgroundImage(empty),
+		"background-image: linear-gradient(in nowhere, rgb(255, 0, 0), rgb(255, 0, 0))": style.BackgroundImage(
+			nowhere,
+		),
+		"background-image: radial-gradient(at auto 50%, rgb(255, 0, 0), rgb(255, 0, 0))": style.BackgroundImage(
+			offTheBox,
+		),
+		"background-image: conic-gradient(rgb(255, 0, 0) calc(0), rgb(255, 0, 0))": style.BackgroundImage(
+			offTheTurn,
+		),
 	}
 }
 

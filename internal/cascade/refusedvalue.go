@@ -402,7 +402,7 @@ func refusedImage(image values.Image) bool {
 	if len(gradient.Stops) < fewestStops || gradient.Angle != nil && !gradient.Angle.IsAngle() {
 		return true
 	}
-	if huedInHuelessSpace(gradient.Method) {
+	if refusedGradientParts(gradient) {
 		return true
 	}
 
