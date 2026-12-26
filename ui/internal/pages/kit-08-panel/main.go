@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/style"
 )
 
 const sheet = `
@@ -31,7 +32,7 @@ func main() {
 	row("title", kit.Panel(kit.Title("Settings"), inside("Volume, language")))
 	row("checked", kit.Panel(ui.Class("kit-checked"), inside("Selected slot")))
 	row("glow", kit.Panel(ui.Class("kit-glow", "halo"), inside("Floating panel")))
-	row("glow accent 18", kit.Panel(ui.Class("halo"), kit.Glow("rgba(240, 192, 96, 0.6)", 18), inside("Glow(accent, 18)")))
+	row("glow accent 18", kit.Panel(ui.Class("halo"), kit.Glow(style.RGBA(240, 192, 96, 0.6), 18), inside("Glow(accent, 18)")))
 	row("collapsible open", kit.CollapsiblePanel("Lights", true, inside("Torch radius 64")))
 	row("collapsible folded", kit.CollapsiblePanel("Shadows", false, inside("hidden")))
 	row("card", kit.Card(kit.Label("New game")))

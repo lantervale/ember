@@ -17,7 +17,7 @@ newGame := kit.Card(kit.Label("New game"))
 | `kit.Title(text)` | none | a title bar, first |
 | `kit.Checked()` | | the toggled look: accent border |
 | `ui.Class("kit-glow")` | | a dark halo |
-| `kit.Glow(c, size)` | | a halo of colour `c`, fading over `size` points |
+| `kit.Glow(c, size)` | | a halo of colour `c`, such as `style.RGBA(240, 192, 96, 0.6)`, fading over `size` points |
 | `kit.CollapsiblePanel(title, open)` | | the title bar folds and opens it |
 | `kit.Card(args…)` | | a pressable panel on the window colour, with a glow |
 

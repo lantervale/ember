@@ -18,6 +18,7 @@ import (
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/style"
 )
 
 const sentence = "The quick brown fox jumps over the lazy dog, then naps in the warm afternoon sun."
@@ -34,7 +35,16 @@ func numberGrid() *ui.Document {
 	sheet := ".x, .y { column-gap: 12px; row-gap: 4px; } .x { align-items: center; }"
 	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	for _, class := range []string{"x", "y"} {
-		g := kit.Grid(6, ui.Class(class), kit.Columns("max-content 1fr 64px repeat(3, max-content)"))
+		widest := style.TrackOf(style.MaxContent)
+		columns := kit.Columns(
+			widest,
+			style.Fr(1),
+			style.TrackOf(style.Px(64)),
+			widest,
+			widest,
+			widest,
+		)
+		g := kit.Grid(6, ui.Class(class), columns)
 		for _, h := range []string{"Weapon", "Stat", "Value", "Min", "Max", "Step"} {
 			g.Append(kit.Label(h))
 		}
@@ -55,7 +65,13 @@ func squeezedGrid() *ui.Document {
 .slots { column-gap: 12px; row-gap: 4px; }
 .fill { width: 100%; }`
 	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
-	g := kit.Grid(3, kit.Columns("max-content 1fr 64px"), ui.Class("slots"))
+	widest := style.TrackOf(style.MaxContent)
+	columns := kit.Columns(
+		widest,
+		style.Fr(1),
+		style.TrackOf(style.Px(64)),
+	)
+	g := kit.Grid(3, columns, ui.Class("slots"))
 	for i := range 4 {
 		g.Append(kit.Label(fmt.Sprint(i)), kit.Label("Bow"), kit.NumberField(float64(i), ui.Class("fill")))
 	}

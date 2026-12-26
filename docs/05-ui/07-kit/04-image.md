@@ -10,7 +10,7 @@ Matches Chrome within 0.15% of its pixels (threshold 0.18%).
 portrait := kit.Image("panel.png", kit.KeepAspectCentered())
 dialog := kit.NinePatch("panel.png", 8, 8, 8, 8, kit.Padding(4), title, message)
 floor := kit.TileImage("panel.png", ui.Class("tiles"))
-swatch := kit.ColorRect("var(--accent-color)", ui.Class("swatch"))
+swatch := kit.ColorRect(style.Var(kit.AccentColor), ui.Class("swatch"))
 ```
 
 `src` is a file of the Document's stylesheets (`css.Stylesheet(fsys, …)`).
@@ -23,7 +23,7 @@ swatch := kit.ColorRect("var(--accent-color)", ui.Class("swatch"))
 | `kit.KeepAspectCovered()` | | covers the box, cut to it |
 | `kit.NinePatch(src, left, top, right, bottom)` | | corners and edges kept at those margins (image pixels), the rest stretched; children inside |
 | `kit.TileImage(src)` | no size | repeated from the top left |
-| `kit.ColorRect(c)` | no size | filled with a CSS colour |
+| `kit.ColorRect(c)` | no size | filled with a colour, `style.Hex("#ffce76")`, or a variable that holds one; `style.ParseColor(text)` reads a colour that comes from data |
 
 Changing it:
 

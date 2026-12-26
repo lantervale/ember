@@ -1,13 +1,21 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
-// ColorRect is a div of class "kit-color-rect" filled
-// with c, a CSS colour. It is as large as its box: give it a size with a
-// class or the style of its parent's layout.
-func ColorRect(c string, args ...ui.Arg) *ui.Node {
-	return ui.Div(append([]ui.Arg{ui.Class("kit-color-rect"), css.Style("background-color: " + c)}, args...)...)
+// ColorRect is a div of class "kit-color-rect" filled with c: a colour, or a variable
+// that holds one, such as style.Var(AccentColor). It is as large as its box: give it a
+// size with a class or the style of its parent's layout.
+func ColorRect[V style.ColorValue](c V, args ...ui.Arg) *ui.Node {
+	rect := ui.Div(
+		ui.Class("kit-color-rect"),
+		ui.Styled(style.BackgroundColor(c)),
+	)
+	for _, arg := range args {
+		arg.Apply(rect)
+	}
+
+	return rect
 }

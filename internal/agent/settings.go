@@ -1,8 +1,6 @@
 package agent
 
 import (
-	"fmt"
-
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/values"
@@ -23,12 +21,10 @@ var (
 
 // named is CSS's colour of that name, which a copy of an element writes by it.
 func named(name string) style.AnyColor {
-	rgb, known := values.NamedColour(name)
-	if !known {
-		panic("agent: no colour is named " + name)
+	colour, err := style.ParseColor(name)
+	if err != nil {
+		panic("agent: " + err.Error())
 	}
-	colour := style.Hex(fmt.Sprintf("#%06x", rgb))
-	colour.Name = name
 
 	return colour
 }

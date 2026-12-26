@@ -13,35 +13,45 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// shape writes n's tree as tags and text, to compare structures.
-func shape(n *ui.Node) string {
+// shape writes n's tree as tags and text, to compare structures, with the colour of an
+// element that has another one than its parent.
+func shape(s *shown, n *ui.Node) string {
 	if n.IsText() {
 		return n.Text()
 	}
-	s := "<" + n.Tag().String()
-	if st := n.Style(); st != "" {
-		s += " " + st
+
+	text := "<" + n.Tag().String()
+	colour := computed(s, n, "color")
+	if colour != computed(s, n.Parent(), "color") {
+		text += " " + colour
 	}
-	s += ">"
+	text += ">"
 	for _, c := range n.Children() {
-		s += shape(c)
+		text += shape(s, c)
 	}
-	return s + "</" + n.Tag().String() + ">"
+
+	return text + "</" + n.Tag().String() + ">"
 }
 
 func TestRichTextReadsItsTags(t *testing.T) {
 	cases := map[string]string{
 		"plain":              "<span>plain</span>",
 		"a [b]bold[/b] word": "<span>a <strong>bold</strong> word</span>",
-		"[i]it[/i] and [color=#ffce76]gold[/color]": "<span><em>it</em> and <span color: #ffce76>gold</span></span>",
+		"[i]it[/i] and [color=#ffce76]gold[/color]": "<span><em>it</em> and <span #ffce76>gold</span></span>",
 		"[b]a[i]b[/b]c[/i]":                         "<span><strong>a<em>b</em></strong><em>c</em></span>",
-		"[color=rebeccapurple]x[/color]":            "<span><span color: rebeccapurple>x</span></span>",
+		"[color=rebeccapurple]x[/color]":            "<span><span #663399>x</span></span>",
+		"[color= Tomato ]x[/color]":                 "<span><span #ff6347>x</span></span>",
+		"[color=canvastext]x[/color]":               "<span>[color=canvastext]x[/color]</span>",
+		"[color=rgb(1, 2, 3)]x[/color]":             "<span>[color=rgb(1, 2, 3)]x[/color]</span>",
 		"[u]under[/u] [color=nope]x[/color]":        "<span>[u]under[/u] [color=nope]x[/color]</span>",
 		"[/b]stray":                                 "<span>[/b]stray</span>",
 		"[b]unclosed":                               "<span><strong>unclosed</strong></span>",
 	}
 	for src, want := range cases {
-		assert.Equal(t, want, shape(kit.RichText(src)), src)
+		text := kit.RichText(src)
+		s := show(t, text)
+
+		assert.Equal(t, want, shape(s, text), src)
 	}
 }
 

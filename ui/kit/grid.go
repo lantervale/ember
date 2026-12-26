@@ -1,7 +1,6 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -24,8 +23,10 @@ func Grid(columns int, args ...ui.Arg) *ui.Node {
 	return grid
 }
 
-// Columns sets a grid's column tracks as CSS writes them, such as "max-content 1fr". It
-// adds to the style attribute, so it goes after a css.Style.
-func Columns(tracks string) ui.Arg {
-	return css.Style("grid-template-columns: " + tracks)
+// Columns sets a grid's column tracks: style.Fr(1) for a share of the room left,
+// style.TrackOf(style.MaxContent) for the width of the widest cell.
+func Columns(tracks ...style.Track) ui.Arg {
+	list := style.Tracks(tracks...)
+
+	return ui.Styled(style.GridTemplateColumns(list))
 }

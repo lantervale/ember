@@ -66,7 +66,7 @@ Each returns `*ui.Node` unless said; `args ...ui.Arg` go on the element.
 | CollapsiblePanel | `kit.CollapsiblePanel(title, open, args...)` | a panel that folds to its title |
 | Card | `kit.Card(args...)` | a pressable panel, clicked by pointer or keys |
 | Row, Column | `kit.Row(args...)`, `kit.Column(args...)` | flex lines, 4 points apart by default |
-| Grid | `kit.Grid(columns int, args...)`, `kit.Columns(tracks string)` | children in rows of columns |
+| Grid | `kit.Grid(columns int, args...)`, `kit.Columns(tracks ...style.Track)` | children in rows of columns; `kit.Columns(style.TrackOf(style.MaxContent), style.Fr(1))` |
 | spacing | `kit.Gap(px)`, `kit.Padding(px)` | the gap and padding of any box |
 | placement | `kit.Expand()`, `kit.Fill()`, `kit.AlignStart/Center/End()`, `kit.JustifyStart/Center/End/Between()` | flex children and their line |
 | Label | `kit.Label(text, args...)`, `kit.Wrap()`, `kit.Truncate()`, `kit.Center()`, `kit.Right()`, `kit.Caps()` | one line of text unless Wrap |

@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/style"
 )
 
 func TestATitledPanelPutsItsTitleAboveItsChildren(t *testing.T) {
@@ -60,9 +61,11 @@ func TestACardIsPaddedAsEmberUIs(t *testing.T) {
 }
 
 func TestGlowFollowsEmberUIsFalloff(t *testing.T) {
-	p := kit.Panel(kit.Glow("rgba(240, 192, 96, 0.6)", 18))
-	assert.Equal(t, "box-shadow: 0 0 12px 4px rgba(240, 192, 96, 0.6)", p.Style(), "full at the edge, gone 18 out")
-	show(t, p)
+	p := kit.Panel(kit.Glow(style.RGBA(240, 192, 96, 0.6), 18))
+
+	s := show(t, p)
+
+	assert.Equal(t, "#f0c06099 0px 0px 12px 4px", computed(s, p, "box-shadow"), "full at the edge, gone 18 out")
 }
 
 func TestACollapsiblePanelOpenedFromCodeStaysOpen(t *testing.T) {

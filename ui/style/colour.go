@@ -1,6 +1,7 @@
 package style
 
 import (
+	"fmt"
 	"math"
 	"strings"
 
@@ -51,12 +52,48 @@ func Hex(text string) AnyColor {
 	if !marked {
 		panic("style: " + text + " is no hex colour: it starts with #")
 	}
-	read, err := values.ParseHex(digits)
+	colour, err := parseHex(digits)
 	if err != nil {
-		panic("style: " + err.Error())
+		panic(err.Error())
 	}
 
-	return inSRGB(read)
+	return colour
+}
+
+// ParseColor is the colour text names, for text that comes from data: a hex colour as
+// Hex takes it, a colour name of CSS such as "tomato", "transparent" or "currentcolor",
+// in either case. It reads no function, such as rgb().
+func ParseColor(text string) (AnyColor, error) {
+	if digits, marked := strings.CutPrefix(text, "#"); marked {
+		return parseHex(digits)
+	}
+
+	name := strings.ToLower(text)
+	switch name {
+	case "transparent":
+		return Transparent, nil
+	case "currentcolor":
+		return CurrentColor, nil
+	}
+
+	rgb, known := values.NamedColour(name)
+	if !known {
+		return AnyColor{}, fmt.Errorf("style: %q is no colour", text)
+	}
+
+	colour := RGB(uint8(rgb>>16), uint8(rgb>>8), uint8(rgb))
+	colour.Name = name
+
+	return colour, nil
+}
+
+func parseHex(digits string) (AnyColor, error) {
+	read, err := values.ParseHex(digits)
+	if err != nil {
+		return AnyColor{}, fmt.Errorf("style: %w", err)
+	}
+
+	return inSRGB(read), nil
 }
 
 func inSRGB(c SRGB) AnyColor {

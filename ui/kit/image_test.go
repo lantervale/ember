@@ -10,12 +10,13 @@ import (
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestAColorRectFillsItsBox(t *testing.T) {
 	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(".swatch { flex: 1 }")}}, "t.css"))
-	r := kit.ColorRect("#ffce76", ui.Class("swatch"))
+	r := kit.ColorRect(style.Hex("#ffce76"), ui.Class("swatch"))
 	d.Body().Append(ui.Div(css.Style("width: 40px; height: 20px; display: flex"), r))
 	d.Layout(geom.V2(200, 100))
 	assert.Empty(t, d.Warnings())
