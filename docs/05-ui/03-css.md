@@ -519,7 +519,7 @@ A `border-image` draws its corners and sides `border-image-width` thick and lays
 - `background-position` places the picture at that size and `background-repeat` tiles it at that size.
 - The `background` shorthand takes the size after the position and a slash: `background: url(beach.png) no-repeat center / cover`.
 - An SVG picture may have no size of its own either ([SVG pictures](01-document.md#svg-pictures)): with a `viewBox` alone `auto` is `contain`, with nothing it is the whole padding box, and it is drawn at the tile's size whatever that is.
-- A gradient has no size of its own: `auto`, `cover` and `contain` are the whole padding box, and a length or a percentage sizes the box the gradient is drawn in, which then repeats, so `background-size: 20px 20px` over a radial gradient makes dots.
+- A gradient has no size of its own: `auto`, `cover` and `contain` are the whole padding box, and a length or a percentage sizes the box the gradient is drawn in, which then repeats, so `background-size: 20px 20px` over a radial gradient makes dots. A batch of plain gradients, with nothing lit, rounded, masked or mixed, is drawn by a shader of its own that reads the same ramp and draws the same pixels, for less GPU time (#1378).
 - Where two tiles of a scaled picture meet, each keeps its own edge, where Chrome blends the two over a pixel.
 
 A background shows in the box `background-clip` names (the border box, so it shows between the dashes of a border), and its picture is placed in the one `background-origin` names (the padding box).
