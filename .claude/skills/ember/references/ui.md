@@ -52,7 +52,7 @@ Every element is `func(args ...ui.Arg) *ui.Node`: `html.Div`, `Section`, `Header
 | `ui.EditLine()` | what a text `input` does, on any element, with no look: a line the user edits, its text its `ui.Value` and never its children; give it `overflow: hidden` so a long line follows the caret |
 | `ui.EditText()` | the same on several lines, what a `textarea` does; give it `overflow: auto` so tall text scrolls to the caret |
 | `ui.Modal()` | what a `dialog` does, on any element, opened by `doc.ShowModal(n)`; its sheet must hide it closed (`:not([open]) { display: none }`) and place it |
-| `ui.Choose()` | what a `select` does, on any element, its options `html.Option` children: `doc.Selected(n)`, `doc.Value(n)`; no arrow of its own |
+| `ui.Choose()` | what a `select` does, on any element, its options children given `ui.Option()` or `html.Option`: `doc.Selected(n)`, `doc.Value(n)`; no arrow of its own |
 | `ui.Disclose()`, `ui.Discloser()` | what a `details` and its `summary` do: closed, the first shows only its first `ui.Discloser()` child, whose press opens it; `doc.Open(n)`, `doc.SetOpen(n, on)` |
 | `ui.ShowProgress()` | what a `progress` says, on any element: `value` out of `max` to automation, `:indeterminate` without a value; its sheet draws it |
 | `ui.ShowPicture()` | what an `img` shows, on any element: `src`, `srcset`, `alt`; sized by its picture or its sheet, never by `width`/`height` attributes |
