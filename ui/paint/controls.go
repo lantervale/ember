@@ -73,11 +73,14 @@ func marked(b *box.Box) bool {
 	if does.EditsText() || does == dom.Choice || does == dom.ShowsPicture {
 		return true
 	}
-	t := b.Node.Tag()
 	if _, replaced := dom.ContentPicture(b.Node); replaced {
 		return true
 	}
-	return t == dom.Input || t == dom.Progress || t == dom.Meter ||
+	if st := shown(b); dom.DrawnAsRange(b.Node, st) || dom.DrawnAsProgress(b.Node, st) {
+		return true
+	}
+	t := b.Node.Tag()
+	return t == dom.Input || t == dom.Meter ||
 		t == dom.Svg || t == dom.Canvas || t == dom.Iframe
 }
 
@@ -140,9 +143,9 @@ func partRect(e entry, c geom.Rect) geom.Rect {
 	return c
 }
 
-// rangeInput draws a range input in its content box c: its own look, or its
+// rangeControl draws a range in its content box c: its own look, or its
 // parts where its sheet gives it one.
-func (p *painter) rangeInput(e entry, c geom.Rect, st *computed.Computed, alpha float32) {
+func (p *painter) rangeControl(e entry, c geom.Rect, st *computed.Computed, alpha float32) {
 	n := e.b.Node
 	if st.Appearance.Native() {
 		p.rangeMarks(n, c, st, alpha)
@@ -184,6 +187,14 @@ func (p *painter) marks(e entry, alpha float32) {
 		p.open(e)
 		return
 	}
+	if dom.DrawnAsRange(n, st) {
+		p.rangeControl(e, c, st, alpha)
+		return
+	}
+	if dom.DrawnAsProgress(n, st) {
+		p.progress(e, c, st, alpha)
+		return
+	}
 	switch n.Tag() {
 	case dom.Input:
 		switch inputType(n) {
@@ -195,13 +206,9 @@ func (p *painter) marks(e entry, alpha float32) {
 			if own {
 				p.radio(n, c, p.accented(e, st, alpha, ink))
 			}
-		case rangeType:
-			p.rangeInput(e, c, st, alpha)
 		default:
 			p.caret(e, caretInk(st, alpha))
 		}
-	case dom.Progress:
-		p.progress(e, c, st, alpha)
 	case dom.Meter:
 		if !own {
 			c = partRect(e, c)
@@ -224,7 +231,8 @@ func (p *painter) marks(e entry, alpha float32) {
 		dom.Ruby, dom.Rb, dom.Rt, dom.Rtc, dom.Rp,
 		dom.Br,
 		dom.Center, dom.Big, dom.Font, dom.Sub, dom.Sup, dom.Q, dom.Fieldset, dom.Legend,
-		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup, dom.Img: // only marked controls come here
+		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup, dom.Progress,
+		dom.Img: // only marked controls come here
 	}
 }
 
@@ -403,9 +411,6 @@ func (p *painter) rangeAt(n *dom.Node) *control.Range {
 	return rangeOf(n)
 }
 
-// rangeType is a range input's type.
-const rangeType = "range"
-
 // rangeTrack and rangeThumb are a range's track height and thumb size.
 const (
 	rangeTrack = 6
@@ -429,26 +434,7 @@ func tracked(b *box.Box) bool {
 	if b.Node == nil || b.Style != nil && !b.Style.Appearance.Native() {
 		return false
 	}
-	switch b.Node.Tag() {
-	case dom.Progress, dom.Meter:
-		return true
-	case dom.Input:
-		return inputType(b.Node) == rangeType
-	// Elements that track nothing.
-	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
-		dom.Unknown,
-		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label, dom.Button,
-		dom.Select, dom.Option, dom.Textarea, dom.Details, dom.Summary, dom.Dialog, dom.Table, dom.Thead, dom.Tbody, dom.Tr,
-		dom.Th, dom.Td, dom.Img, dom.Svg, dom.Hr, dom.Canvas, dom.Kbd, dom.Samp, dom.Pre, dom.Caption, dom.Tfoot,
-		dom.Ul, dom.Ol, dom.Li, dom.Dl, dom.Dt, dom.Dd, dom.H5, dom.H6, dom.Blockquote, dom.Figure, dom.Figcaption,
-		dom.Form, dom.Address, dom.Hgroup, dom.Menu, dom.Search, dom.A, dom.B, dom.I, dom.U, dom.S, dom.Small,
-		dom.Abbr, dom.Cite, dom.Mark, dom.Time, dom.Var, dom.Del, dom.Ins, dom.Dfn, dom.Bdi, dom.Bdo, dom.DataElement,
-		dom.Ruby, dom.Rb, dom.Rt, dom.Rtc, dom.Rp,
-		dom.Br,
-		dom.Center, dom.Big, dom.Font, dom.Sub, dom.Sup, dom.Q, dom.Fieldset, dom.Legend, dom.Iframe,
-		dom.Col, dom.Colgroup, dom.PictureElement, dom.Source, dom.Optgroup:
-	}
-	return false
+	return b.Node.Tag() == dom.Meter || dom.DrawnAsRange(b.Node, b.Style) || dom.DrawnAsProgress(b.Node, b.Style)
 }
 
 // trackInk is a track's colour: the background-color, else the ink

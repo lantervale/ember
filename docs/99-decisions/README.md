@@ -282,6 +282,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0307 | [A program's own look and fonts are given in Go](0307-a-programs-own-look-and-fonts-are-given-in-go.md) | api |
 | 0308 | [A font fetcher hands over what it holds, or its fetch](0308-a-font-fetcher-hands-over-what-it-holds-or-its-fetch.md) | api |
 | 0309 | [A script's value past its property's range is kept where Chrome keeps it](0309-a-scripts-value-past-its-propertys-range-is-kept-where-chrome-keeps-it.md) | api |
+| 0310 | [An element is drawn as the gauge it is where its appearance is auto](0310-an-element-is-drawn-as-the-gauge-it-is-where-its-appearance-is-auto.md) | api |
 
 ## Writing one
 

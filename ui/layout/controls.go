@@ -272,7 +272,7 @@ func fromTheTop(a computed.Align) bool {
 
 // compressibleControl reports a form control whose percentage size counts as nothing at its
 // narrowest in a flex line, as Chrome sizes CSS Sizing 3's compressible elements there: a
-// select, a textarea, and an input but a button, a checkbox or a radio. A picture keeps its
+// select, a textarea, a range, and an input but a button, a checkbox or a radio. A picture keeps its
 // percentage.
 func compressibleControl(n *node) bool {
 	e := n.box.Node
@@ -281,7 +281,7 @@ func compressibleControl(n *node) bool {
 	}
 
 	tag := e.Tag()
-	if tag == dom.Select || tag == dom.Textarea {
+	if tag == dom.Select || tag == dom.Textarea || n.ranged() {
 		return true
 	}
 	if tag != dom.Input {

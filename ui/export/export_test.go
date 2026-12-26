@@ -336,6 +336,23 @@ func TestAProgressIsItsTrackAndAccentFillForChrome(t *testing.T) {
 	assert.Contains(t, svg, `<rect x="0" y="0" width="50" height="8" fill="#ff0000"`)
 }
 
+func TestAnElementDrawnAsAGaugeIsDrawnForChromeToo(t *testing.T) {
+	d := usual.Document(embercss.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(
+		`x-gauge { display: block; appearance: auto; width: 100px; height: 20px; ` +
+			`background-color: #000000; accent-color: #ff0000; }`)}}, "a.css"))
+	volume := ui.Element("x-gauge", ui.Range(), ui.Value("25"))
+	d.Body().Append(volume)
+	d.Layout(geom.V2(400, 300))
+	ranged := svgOf(t, written(t, d))
+	assert.Contains(t, ranged, `<rect x="7" y="7" width="25" height="6" rx="3" fill="#ff0000"`, "the fill to the value")
+	assert.Contains(t, ranged, `<circle cx="32" cy="10" r="7" fill="#ff0000"`, "the thumb")
+
+	d.Body().Remove(volume)
+	d.Body().Append(ui.Element("x-gauge", ui.ShowProgress(), ui.Value("30"), ui.Attr("max", "120")))
+	d.Layout(geom.V2(400, 300))
+	assert.Contains(t, svgOf(t, written(t, d)), `<rect x="0" y="0" width="25" height="20" fill="#ff0000"`)
+}
+
 func TestAScrolledBoxScrollsTheSameInChrome(t *testing.T) {
 	d := usual.Document()
 	sc := html.Div(embercss.Style("height: 50px; overflow: auto"), html.Div(embercss.Style("height: 500px")))

@@ -6,9 +6,16 @@ import (
 )
 
 func sliderLook() []rule {
-	slider := selector.Class("kit-slider").Attr(selector.Attr("type").Equals("range"))
+	slider := selector.Class("kit-slider")
 
 	return []rule{
+		typed(shown(rangeName),
+			style.Display(style.DisplayInlineBlock),
+		),
+		typed(selector.Any().Where(selector.Tag(rangeName)),
+			style.Appearance(style.AppearanceAuto),
+			style.BorderRadius(style.Px(2)),
+		),
 		typed(slider,
 			style.Width(style.Px(160)),
 			style.Height(style.Px(20)),

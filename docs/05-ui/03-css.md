@@ -567,6 +567,8 @@ A `url()` whose address is a `data:` one, base64 or percent-encoded, is read fro
 
 A control keeps ui's own look while its `appearance` is `auto` (or one of the old keywords, `checkbox`, `menulist`…, which compute as written). With `appearance: none` it is drawn from its CSS alone, as Chrome draws it ([decision 0160](../99-decisions/0160-a-control-of-appearance-none-is-drawn-from-its-css-and-its-parts.md)): the user agent's rules of its look hold no more, so a checkbox or a radio is an empty box, 0 by 0 until sized, with no tick or dot; a select has no chevron; a text field takes a 2-point inset border and a button a 2-point outset one, as in Chrome's sheet. A checked checkbox or radio of ui's own look whose `accent-color` is set is filled (ringed) in it, the tick white or dark grey, whichever shows more.
 
+An element of no HTML tag is drawn from its CSS alone, whatever it does. With `appearance: auto`, one given `ui.Range()` or `ui.ShowProgress()` has the look of a range or a progress ([decision 0310](../99-decisions/0310-an-element-is-drawn-as-the-gauge-it-is-where-its-appearance-is-auto.md)).
+
 A range, a progress and a meter of `appearance: none` are drawn as boxes of their parts, styled as real pages style them:
 
 ```css

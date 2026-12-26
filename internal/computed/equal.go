@@ -429,9 +429,9 @@ func sameSliceFunc[T any](a, b []T, equal func(a, b *T) bool) bool {
 // not in colours, backgrounds, borders' looks, shadows or opacity, which
 // paint reads through Shown. Transforms are read by both: their own
 // values grow a scroller's overflow, and their animations repaint. So is
-// image-orientation: none swaps a turned picture's sides, and
-// object-view-box is a picture's natural size. The groups are compared
-// by pointer first.
+// image-orientation: none swaps a turned picture's sides,
+// object-view-box is a picture's natural size, and a range's goes with
+// its appearance. The groups are compared by pointer first.
 func (s *Computed) LayoutEqual(o *Computed) bool {
 	if s == o {
 		return true
@@ -468,9 +468,10 @@ func (t *Text) withoutPaint() {
 }
 
 // layoutEqual is equal on the fields layout reads of the group: the
-// transforms and object-view-box.
+// transforms, object-view-box and the appearance.
 func (l *Look) layoutEqual(o *Look) bool {
-	return sameSlice(l.Transform, o.Transform) &&
+	return l.Appearance == o.Appearance &&
+		sameSlice(l.Transform, o.Transform) &&
 		l.TransformOrigin == o.TransformOrigin &&
 		l.Translate == o.Translate &&
 		l.Rotate == o.Rotate &&

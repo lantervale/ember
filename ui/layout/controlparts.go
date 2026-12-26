@@ -1,8 +1,6 @@
 package layout
 
 import (
-	"strings"
-
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
@@ -52,20 +50,17 @@ func controlPartOf(e *dom.Node) partKind {
 	if e.Tag() == dom.Progress || e.Tag() == dom.Meter {
 		return innerPart
 	}
-	if isRange(e) {
+	if e.Tag() == dom.Input && dom.DrawnAsRange(e, d.Style) {
 		return sliderPart
 	}
 	return noPart
 }
 
-func isRange(e *dom.Node) bool {
-	t, _ := e.Attr("type")
-	return e.Tag() == dom.Input && strings.EqualFold(strings.TrimSpace(t), "range")
-}
-
 // ranged reports a range, which a block shrinks to its natural width as Chrome does a
 // form control.
-func (n *node) ranged() bool { return n.box.Node != nil && isRange(n.box.Node) }
+func (n *node) ranged() bool {
+	return n.box.Node != nil && dom.DrawnAsRange(n.box.Node, n.box.Style)
+}
 
 // Chrome's range: its track's length, its own thumb's side.
 const trackLength, nativeThumb = 129, 16
