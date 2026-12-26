@@ -75,19 +75,19 @@ var sideOfAngle = map[float32]string{
 }
 
 // stopDeclared is a stop of a gradient, placed along its line, or round the turn
-// of a conic one; "" for a hint between two.
+// of a conic one; a transition hint is its place alone.
 func stopDeclared(kind computed.GradientKind, stop values.Stop) string {
+	place := sizeDeclared(stop.At)
+	if kind == computed.ConicGradient {
+		place = turnDeclared(stop.Turn)
+	}
 	if stop.Hint {
-		return ""
+		return place
 	}
 
 	colour := colourDeclared(stop.Colour)
 	if colour == "" || !stop.Placed {
 		return colour
-	}
-	place := sizeDeclared(stop.At)
-	if kind == computed.ConicGradient {
-		place = turnDeclared(stop.Turn)
 	}
 	if place == "" {
 		return ""
