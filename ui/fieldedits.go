@@ -50,6 +50,8 @@ func (d *Document) editField(n, field *Node) {
 	}
 	d.moveFocus(func() bool { return d.focus.Set(field, d.focus.Active()) })
 
+	d.keepComposed(field, t)
+
 	var clip textedit.Clipboard
 	if win := d.owner.win; win != nil {
 		clip = win

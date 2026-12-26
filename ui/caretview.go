@@ -22,7 +22,7 @@ func (d *Document) followCaret(size geom.Vec2) {
 		d.caretSeen = caretState{}
 		return
 	}
-	now := caretState{n: n, caret: t.Editor.Caret(), length: len(t.Editor.Runes())}
+	now := caretState{n: n, caret: t.Caret(), length: len(t.Drawn())}
 	if now == d.caretSeen {
 		return
 	}

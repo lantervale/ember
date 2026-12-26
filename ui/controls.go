@@ -287,7 +287,7 @@ func (d *Document) sync(n *Node, m any) {
 		if _, num := m.(*control.Number); !num {
 			t.SetMaxLength(max(int(number(n, "maxlength", 0)), 0))
 		}
-		if t.Empty() {
+		if t.Blank() {
 			p, _ := n.Attr("placeholder")
 			n.SetShadow(p, true)
 		} else {
@@ -360,6 +360,7 @@ func (d *Document) SetValue(n *Node, v string) {
 			if d.typing == n {
 				d.typing = nil
 			}
+			d.dropComposed(t)
 			t.SetValue(v)
 			d.used(n, set)
 			d.uses[n] &^= edited
@@ -384,6 +385,7 @@ func (d *Document) SelectionRange(n *Node) (int, int) {
 // at to. It moves no focus and emits no event.
 func (d *Document) SetSelectionRange(n *Node, from, to int) {
 	if t := textOf(d.machine(n)); t != nil {
+		d.keepComposed(n, t)
 		t.Editor.Select(from, to)
 	}
 }

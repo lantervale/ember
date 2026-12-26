@@ -215,7 +215,7 @@ func (d *Document) layText() {
 		if s == nil {
 			continue
 		}
-		src := t.Editor.Runes()
+		src := t.Drawn()
 		if t.Multiline() {
 			d.layArea(n, t, s)
 			continue
@@ -225,7 +225,7 @@ func (d *Document) layText() {
 			continue
 		}
 		shown, cases := d.shownText(n, t)
-		if !t.Empty() {
+		if !t.Blank() {
 			n.SetShadow(shown, false)
 		}
 		l := newLine([]rune(shown), s, d.fonts)
@@ -246,7 +246,7 @@ func (d *Document) layArea(n *Node, t *control.Text, st *computed.Computed) {
 	if b == nil {
 		return
 	}
-	src := t.Editor.Runes()
+	src := t.Drawn()
 	width := b.ContentRect().W
 	tt := st.TextTransform
 	if a, ok := t.Layout.(*area); ok && a.width == width && slices.Equal(a.src, src) && sameFont(a.font, f) &&
@@ -266,7 +266,7 @@ func (d *Document) layArea(n *Node, t *control.Text, st *computed.Computed) {
 		rows = int(b.ContentRect().H / max(run.Lines[0].Rect.H, 1))
 	}
 	shown, cases := d.shownText(n, t)
-	if sh := dom.Data(n).Shadow; !t.Empty() && sh != nil && sh.Text() != shown {
+	if sh := dom.Data(n).Shadow; !t.Blank() && sh != nil && sh.Text() != shown {
 		n.SetShadow(shown, false)
 		return
 	}
@@ -337,6 +337,7 @@ const clickSlop = 4
 // keeping the selection's other end; the second press of a run selects
 // the word there instead and the third the line, as Chrome does.
 func (d *Document) pressText(n *Node, t *control.Text, at geom.Vec2, extend bool) {
+	d.keepComposed(n, t)
 	i, ok := d.positionAt(n, t, at)
 	if !ok {
 		return

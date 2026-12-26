@@ -491,6 +491,7 @@ func (d *Document) actSet(n *Node, m any, v any) {
 	if !ok || t == nil {
 		return
 	}
+	d.dropComposed(t)
 	t.Focus()
 	t.Editor.Do(textedit.SelectAll, false, nil, nil)
 	e := t.Type(s)

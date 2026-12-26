@@ -39,20 +39,26 @@ func (c Composition) within() Composition {
 // beginComposition shows the frame what is composed and where text is written.
 func (s *State) beginComposition() {
 	s.prevComposition, s.composition = s.composition, s.liveComposition
-	s.textCaret, s.nextTextCaret = s.nextTextCaret, nil
+	s.textCaret, s.nextTextCaret = s.nextTextCaret, textCaret{}
 }
 
 func (s *State) compositionChanged() bool { return s.composition != s.prevComposition }
 
-func (f feed) SetTextCaret(caret geom.Rect) { f.s.textCaret, f.s.nextTextCaret = &caret, &caret }
-
-func (f feed) TextCaret() (geom.Rect, bool) {
-	if f.s.textCaret == nil {
-		return geom.Rect{}, false
-	}
-
-	return *f.s.textCaret, true
+// textCaret is where the text field with the keyboard has its caret, if there is one.
+type textCaret struct {
+	at      geom.Rect
+	writing bool
 }
+
+func (f feed) SetTextCaret(caret geom.Rect) {
+	said := textCaret{
+		at:      caret,
+		writing: true,
+	}
+	f.s.textCaret, f.s.nextTextCaret = said, said
+}
+
+func (f feed) TextCaret() (geom.Rect, bool) { return f.s.textCaret.at, f.s.textCaret.writing }
 
 func (f feed) DropComposition() {
 	if f.s.liveComposition == (Composition{}) {
