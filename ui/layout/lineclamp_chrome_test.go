@@ -54,7 +54,12 @@ func TestWebkitLineClampMatchesChrome(t *testing.T) {
 			clamp("s", ui.Text(long)), clamp("m", ui.Text(long)),
 			clamp("one", ui.Text("first line second line third line "), html.B(ui.Text("bold")))),
 		"an inline box clamped": styled(clampSheet+` .ib { display: -webkit-inline-box; width: 100px }`,
-			html.Div(ui.Class("ib", "one"), css.Style("-webkit-box-orient: vertical"), ui.Text(long)), html.Span(ui.Text(" after"))),
+			html.Div(
+				ui.Class("ib", "one"),
+				css.Style("-webkit-box-orient: vertical"),
+				ui.Text(long),
+			),
+			html.Span(ui.Text(" after"))),
 		"no clamp without a vertical box": styled(`div { width: 100px; -webkit-line-clamp: 1 }
 .v { -webkit-box-orient: vertical } .w { display: -webkit-box }`,
 			html.Div(ui.Class("v"), ui.Text("one two three four five six")),

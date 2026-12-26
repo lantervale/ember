@@ -48,8 +48,14 @@ func TestPicturesSizedByTheirContainerMatchChrome(t *testing.T) {
 		},
 		"a placeholder over a picture": func(src ui.Arg) []*ui.Node {
 			return []*ui.Node{html.Div(ui.Class("grid"),
-				html.Div(ui.Class("lead"), html.Div(ui.Class("card"), html.Img(src, ui.Class("cover")), html.Img(src, ui.Class("full")))),
-				html.Div(ui.Class("side"), html.Div(ui.Class("card"), html.Img(src, ui.Class("cover")), html.Img(src, ui.Class("full")))))}
+				html.Div(
+					ui.Class("lead"),
+					html.Div(ui.Class("card"), html.Img(src, ui.Class("cover")), html.Img(src, ui.Class("full"))),
+				),
+				html.Div(
+					ui.Class("side"),
+					html.Div(ui.Class("card"), html.Img(src, ui.Class("cover")), html.Img(src, ui.Class("full"))),
+				))}
 		},
 		"in a grid no narrower than its content": func(src ui.Arg) []*ui.Node {
 			card := func() *ui.Node {

@@ -189,7 +189,12 @@ func longGrid() (*ui.Node, *ui.Node, *ui.Node, []*ui.Node) {
 		body.Append(r)
 		rows = append(rows, r)
 	}
-	grid := html.Table(ui.Attr("role", "grid"), css.Style("border-spacing: 0; width: 200px"), html.Thead(html.Tr(head)), body)
+	grid := html.Table(
+		ui.Attr("role", "grid"),
+		css.Style("border-spacing: 0; width: 200px"),
+		html.Thead(html.Tr(head)),
+		body,
+	)
 	sc := html.Div(css.Style("height: 120px; overflow: auto"), grid)
 	return sc, grid, head, rows
 }

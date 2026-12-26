@@ -388,7 +388,11 @@ func corpus(t *testing.T) []*computed.Computed {
 			)),
 		),
 		html.Ol(ui.Class("counted"), html.Li(ui.Text("one")), html.Li(ui.Text("two"), html.Ul(html.Li(ui.Text("inner"))))),
-		html.Details(ui.Open(), html.Summary(ui.Text("More")), html.Blockquote(ui.Class("cols"), ui.Text("Columns of text."))),
+		html.Details(
+			ui.Open(),
+			html.Summary(ui.Text("More")),
+			html.Blockquote(ui.Class("cols"), ui.Text("Columns of text.")),
+		),
 		html.Table(html.Caption(ui.Text("Sizes")),
 			html.Tr(html.Th(ui.Text("w")), html.Th(ui.Text("h"))),
 			html.Tr(html.Td(ui.Text("1")), html.Td(ui.Text("2"))),

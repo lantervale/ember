@@ -34,7 +34,10 @@ func TestContentKeywordMinAndMaxSizesOfEveryBoxLayOutAsChrome(t *testing.T) {
 			html.Div(html.Div(ui.Class("box", "float"), css.Style(s), ui.Text("Two words here"))),
 			html.Div(html.Span(ui.Class("box", "inline"), css.Style(s), ui.Text("Two words here"))),
 			html.Div(ui.Class("flex"), item()),
-			html.Div(ui.Class("grid"), html.Div(ui.Class("box"), css.Style(s+"; justify-self: start"), ui.Text("Two words here"))),
+			html.Div(
+				ui.Class("grid"),
+				html.Div(ui.Class("box"), css.Style(s+"; justify-self: start"), ui.Text("Two words here")),
+			),
 			html.Div(ui.Class("cb"), html.Div(ui.Class("box", "abs"), css.Style(s), ui.Text("Two words here"))),
 			html.Div(item()),
 		)

@@ -240,7 +240,10 @@ type chromeHit struct {
 }
 
 func TestABoxsRightAndBottomEdgesAreOutsideAsInChrome(t *testing.T) {
-	cell := html.Div(ui.ID("cell"), embercss.Style("position: absolute; left: 100px; top: 10px; width: 40px; height: 40px"))
+	cell := html.Div(
+		ui.ID("cell"),
+		embercss.Style("position: absolute; left: 100px; top: 10px; width: 40px; height: 40px"),
+	)
 	clip := html.Div(
 		ui.ID("clip"),
 		embercss.Style("position: absolute; left: 200px; top: 10px; width: 40px; height: 40px; overflow: hidden"),
@@ -285,7 +288,10 @@ func TestAPointerEventsNoneOverlayLetsClicksThroughAsInChrome(t *testing.T) {
 			embercss.Style("position: absolute; left: 10px; top: 100px; width: 100px; height: 40px; pointer-events: auto"),
 		),
 	)
-	solid := html.Div(ui.ID("solid"), embercss.Style("position: absolute; left: 200px; top: 0; width: 100px; height: 100px"))
+	solid := html.Div(
+		ui.ID("solid"),
+		embercss.Style("position: absolute; left: 200px; top: 0; width: 100px; height: 100px"),
+	)
 	d := usual.Document()
 	d.Body().Append(under, glass, solid)
 	points := []geom.Vec2{{X: 60, Y: 30}, {X: 60, Y: 120}, {X: 250, Y: 50}}

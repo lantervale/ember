@@ -115,7 +115,9 @@ func TestAFocusedFieldReplaysRoundItsCaret(t *testing.T) {
 
 func TestAPopoverOverAFocusedFieldReplaysRoundTheCaret(t *testing.T) {
 	in := html.Input(ui.Value("Heron"))
-	pop := html.Div(css.Style("position: absolute; left: 0; top: 0; width: 200px; height: 60px; background-color: #222222"))
+	pop := html.Div(
+		css.Style("position: absolute; left: 0; top: 0; width: 200px; height: 60px; background-color: #222222"),
+	)
 	p := replayPage(t, in, pop)
 	p.doc.Focus(in)
 	p.frames(3)

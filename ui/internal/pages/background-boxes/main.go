@@ -73,11 +73,18 @@ func main() {
 		box(), box("clip-padding"), box("clip-content"), box("origin-border"), box("origin-content"),
 		box("short"), box("axes"), box("fixed"), box("layers"),
 		scroller("local"), scroller("scroll"),
-		html.P(ui.Text("A link "), html.A(ui.Class("external"), ui.Text("that runs over more than one line of its paragraph")),
-			ui.Text(" has its icon after its last word.")),
-		html.P(ui.Text("One "), html.Span(ui.Class("marked"), ui.Text("marked at its start, with a border round all its lines")),
-			ui.Text(" and one "), html.Span(ui.Class("striped"), ui.Text("with a gradient from its first letter to its last")),
-			ui.Text(".")),
+		html.P(
+			ui.Text("A link "),
+			html.A(ui.Class("external"), ui.Text("that runs over more than one line of its paragraph")),
+			ui.Text(" has its icon after its last word."),
+		),
+		html.P(
+			ui.Text("One "),
+			html.Span(ui.Class("marked"), ui.Text("marked at its start, with a border round all its lines")),
+			ui.Text(" and one "),
+			html.Span(ui.Class("striped"), ui.Text("with a gradient from its first letter to its last")),
+			ui.Text("."),
+		),
 	)
 	pages.Run(d, 640, 330)
 }

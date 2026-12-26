@@ -25,7 +25,11 @@ func groupedSelects() []*ui.Node {
 		html.Select(html.Option(ui.Text("Sword"))),
 		html.Select(html.Optgroup("Cursed", ui.Disabled(), html.Option(ui.Text("Skull")), html.Option(ui.Text("Bone"))),
 			html.Option(ui.Text("Bow"))),
-		html.Select(html.Option(ui.Text("Sword")), html.Optgroup("Empty"), html.Optgroup("Long", html.Option(ui.Text("Wandwandwand")))),
+		html.Select(
+			html.Option(ui.Text("Sword")),
+			html.Optgroup("Empty"),
+			html.Optgroup("Long", html.Option(ui.Text("Wandwandwand"))),
+		),
 		html.Select(css.Style("font-size: 20px"), html.Optgroup("", html.Option(ui.Text("Aa"))), html.Option(ui.Text("Bb"))),
 		html.Select(ui.Attr("required", ""), html.Optgroup("G", html.Option(ui.Value(""), ui.Text("none")))),
 		html.Select(ui.Placeholder("Pick one"), html.Optgroup("Ranged", html.Option(ui.Text("Bow")))),

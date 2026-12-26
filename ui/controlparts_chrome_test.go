@@ -43,9 +43,13 @@ input { width: 40px; height: 40px; border: 1px solid #000; margin: 4px; }
 .i::before { content: "I"; }`
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(
-		html.Div(html.Input(ui.Type("checkbox"), ui.Class("none", "b")), html.Input(ui.Type("radio"), ui.Class("none", "b", "a")),
-			html.Input(ui.Type("checkbox"), ui.Class("b")), html.Input(ui.Type("radio"), ui.Class("a")),
-			html.Input(ui.Type("checkbox"), ui.Class("none", "i"))),
+		html.Div(
+			html.Input(ui.Type("checkbox"), ui.Class("none", "b")),
+			html.Input(ui.Type("radio"), ui.Class("none", "b", "a")),
+			html.Input(ui.Type("checkbox"), ui.Class("b")),
+			html.Input(ui.Type("radio"), ui.Class("a")),
+			html.Input(ui.Type("checkbox"), ui.Class("none", "i")),
+		),
 	)
 	r := uichrome.Match(t, d, geom.V2(400, 200))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)

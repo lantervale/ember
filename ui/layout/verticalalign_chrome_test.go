@@ -105,7 +105,10 @@ func TestVerticalAlignMatchesChrome(t *testing.T) {
 		html.P(ui.Text("x"), html.Label(css.Style("width: 10px; height: 60px; margin: 3px 0 5px; vertical-align: bottom"))),
 		html.P(ui.Text("x"), html.Label(css.Style("vertical-align: middle; padding: 4px; border: 2px solid"), ui.Text("a"),
 			html.Br(), ui.Text("b"))),
-		html.P(ui.Text("x"), html.Label(css.Style("display: inline-flex; vertical-align: text-top"), html.Label(ui.Text("flex")))),
+		html.P(
+			ui.Text("x"),
+			html.Label(css.Style("display: inline-flex; vertical-align: text-top"), html.Label(ui.Text("flex"))),
+		),
 		html.P(ui.Text("x"), html.Input(css.Style("vertical-align: middle; width: 120px")),
 			html.Button(css.Style("vertical-align: top"), ui.Text("go")),
 			html.Input(ui.Attr("type", "checkbox"), css.Style("vertical-align: -3px"))),

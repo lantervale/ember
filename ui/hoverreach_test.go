@@ -29,7 +29,11 @@ const boxes = `div, p, span { display: block; margin: 0; width: 100px; height: 2
 
 func hoverDoc(t *testing.T, sheet string) *hovering {
 	t.Helper()
-	h := &hovering{item: html.Span(ui.Class("item")), label: html.Span(ui.Class("label")), inside: html.Span(ui.Class("item"))}
+	h := &hovering{
+		item:   html.Span(ui.Class("item")),
+		label:  html.Span(ui.Class("label")),
+		inside: html.Span(ui.Class("item")),
+	}
 	h.menu = html.Div(ui.Class("menu"), h.item, h.label)
 	h.after = html.P(ui.Class("after"), h.inside)
 	h.live = liveDocWith(t, []ui.DocumentOption{css.CSS(boxes + sheet)}, h.menu, h.after)

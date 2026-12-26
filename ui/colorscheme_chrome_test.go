@@ -171,7 +171,8 @@ func TestChromeColoursABrowsersControlsInTheirScheme(t *testing.T) {
 			doc.Body().Append(
 				html.Button(ui.Text("Go")), html.Button(off, ui.Text("Go")), html.Input(), html.Input(off),
 				html.Input(ui.Type("checkbox"), ui.Attr("checked", "")), html.Input(ui.Type("radio"), ui.Attr("checked", "")),
-				html.Input(ui.Type("range")), html.Input(ui.Type("submit")), html.Textarea(), html.Select(html.Option(ui.Text("a"))),
+				html.Input(ui.Type("range")), html.Input(ui.Type("submit")), html.Textarea(),
+				html.Select(html.Option(ui.Text("a"))),
 				html.A(ui.Attr("href", "#x"), ui.Text("link")), html.Mark(ui.Text("mark")), html.Progress(),
 				html.Input(ui.Type("checkbox"), ui.Attr("switch", ""), ui.Attr("checked", "")),
 			)

@@ -33,7 +33,12 @@ func TestBoxesPlacedFromAboveAScrollerMatchChrome(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			d := usual.Document(ui.ScrollingViewport(), css.CSS(sheet))
 			list := html.Div(ui.ID("list"), html.Div(ui.Class("row")), html.Div(ui.ID("fixed")), html.Div(ui.ID("abs")),
-				html.Div(ui.ID("static")), html.Div(ui.ID("inside"), html.Div(ui.ID("inner"))), html.Div(css.Style("height: 400px")))
+				html.Div(ui.ID("static")),
+				html.Div(
+					ui.ID("inside"),
+					html.Div(ui.ID("inner")),
+				),
+				html.Div(css.Style("height: 400px")))
 			d.Body().Append(html.Div(ui.ID("wrap"), list), html.Div(css.Style("height: 1200px")))
 			dom.Data(d.HTML()).Scroll = geom.V2(0, c.page)
 			dom.Data(list).Scroll = geom.V2(0, c.list)

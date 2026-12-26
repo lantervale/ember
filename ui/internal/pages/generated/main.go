@@ -93,7 +93,10 @@ func main() {
 			html.Div(html.H4(ui.Text("Light")), html.H5(ui.Text("Torches")), html.H5(ui.Text("Lanterns")),
 				html.H4(ui.Text("Dark")), html.H5(ui.Text("Crypts"))),
 			html.Div(html.Ol(ui.Class("toc"), html.Li(ui.Text("Walls")),
-				html.Li(ui.Text("Floors"), html.Ol(html.Li(ui.Text("Stone")), html.Li(ui.Text("Moss"), html.Ol(html.Li(ui.Text("Wet")))))),
+				html.Li(
+					ui.Text("Floors"),
+					html.Ol(html.Li(ui.Text("Stone")), html.Li(ui.Text("Moss"), html.Ol(html.Li(ui.Text("Wet"))))),
+				),
 				html.Li(ui.Text("Doors")))),
 			html.Div(html.Ol(ui.Class("marks", "roman"), ui.Attr("start", "3"), html.Li(ui.Text("three")),
 				html.Li(ui.Class("star"), ui.Text("starred")), html.Li(ui.Attr("value", "9"), ui.Text("nine"))),

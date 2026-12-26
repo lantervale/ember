@@ -145,7 +145,7 @@ Callbacks go on the element: `ui.OnClick(fn)`, `OnInput`, `OnChange`, `OnSubmit`
 | redraw a canvas | `doc.Invalidate(canvas)` |
 | a tag that follows a 2D entity | `ui.Follow(target twod.Entity, offset geom.Vec2) ui.Arg`, `ui.SetFollow(n, target, offset)` (`examples/20-hud-over-world`) |
 
-## Draw your own: ui.Canvas
+## Draw your own: html.Canvas
 
 `html.Canvas(draw func(c *twod.Canvas), args ...ui.Arg) *ui.Node` is an element the game draws (`examples/21-custom-elements`).
 
@@ -158,7 +158,7 @@ Callbacks go on the element: `ui.OnClick(fn)`, `OnInput`, `OnChange`, `OnSubmit`
 - `ui.OnClick` on a canvas runs on a click on it; `doc.PointerOn(n) (geom.Vec2, bool)` is then the pointer in the canvas's own points, false when it is off the canvas.
 - Tell automation what a canvas shows with `ui.Attr("role", "meter")` and `ui.Attr("aria-valuenow", v)`.
 
-## A Document in another: ui.Iframe
+## A Document in another: html.Iframe
 
 `html.Iframe(child *ui.Document, args ...ui.Arg) *ui.Node` shows a Document the program built in an `iframe` element: 300 by 150 with an inset border unless CSS or its `width`, `height` and `frameborder` attributes say otherwise.
 

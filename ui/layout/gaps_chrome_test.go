@@ -67,7 +67,11 @@ img { display: block } .full { width: 100% } .most { max-width: 100% }`,
 			html.Div(css.Style("clear: both")),
 			html.Div(ui.Class("narrow"), html.Div(ui.Class("f"), html.Img(wide, ui.Class("most")), ui.Text("a few words"))),
 			html.Div(css.Style("clear: both")),
-			html.Div(ui.Class("row"), html.Div(html.Img(wide, ui.Class("full")), ui.Text("one")), html.Div(ui.Text("two words here"))),
+			html.Div(
+				ui.Class("row"),
+				html.Div(html.Img(wide, ui.Class("full")), ui.Text("one")),
+				html.Div(ui.Text("two words here")),
+			),
 			html.Div(ui.Class("grid"), html.Div(html.Img(small, ui.Class("full")), ui.Text("one")), html.Div(ui.Text("two")))),
 		"a block picture of a percentage width in a flex item and a grid track": pictured(`img { display: block; width: 100% }
 .row { display: flex; width: 600px } .grid { display: grid; grid-template-columns: auto auto; width: 600px }`,
@@ -119,17 +123,26 @@ func TestInlinesCutByBlocksAndAfterBreaksMatchChrome(t *testing.T) {
 		"an empty framed inline after an ending br": styled(page,
 			html.Div(ui.Class("wide"), ui.Text("one"), html.Br(), html.Span(ui.Class("f")))),
 		"a framed inline with no text before its block": styled(page,
-			html.Div(ui.Class("wide"), html.Span(ui.Class("f"), html.Div(ui.Class("b"), ui.Text("The block.")), ui.Text("after")))),
+			html.Div(
+				ui.Class("wide"),
+				html.Span(ui.Class("f"), html.Div(ui.Class("b"), ui.Text("The block.")), ui.Text("after")),
+			)),
 		"a framed inline with no text after its block": styled(page,
-			html.Div(ui.Class("wide"), html.Span(ui.Class("f"), ui.Text("before"), html.Div(ui.Class("b"), ui.Text("The block."))))),
+			html.Div(
+				ui.Class("wide"),
+				html.Span(ui.Class("f"), ui.Text("before"), html.Div(ui.Class("b"), ui.Text("The block."))),
+			)),
 		"a framed inline holding only a block": styled(page,
 			html.Div(ui.Class("wide"), html.Span(ui.Class("f"), html.Div(ui.Class("b"), ui.Text("The block."))))),
 		"a padded inline with no text round its block": styled(`.p { padding: 4px }`,
 			html.Div(html.Span(ui.Class("p"), html.Div(ui.Text("The block."))))),
 		"an inline holding blocks moved by position relative": styled(page+`
 .m { position: relative; left: 20px; top: 10px }`,
-			html.Div(ui.Class("wide"), html.Span(ui.Class("m"), ui.Text("before"), html.Div(ui.Class("b"), ui.Text("The block.")),
-				ui.Text("after")))),
+			html.Div(
+				ui.Class("wide"),
+				html.Span(ui.Class("m"), ui.Text("before"), html.Div(ui.Class("b"), ui.Text("The block.")),
+					ui.Text("after")),
+			)),
 		"inlines moved by position relative, nested and in percentages": styled(page+`
 .m { position: relative; left: 10%; bottom: 6px } .n { position: relative; right: 5px; top: 3px }`,
 			html.Div(ui.Class("wide"), ui.Text("Head "), html.Span(ui.Class("m"), ui.Text("moved "),

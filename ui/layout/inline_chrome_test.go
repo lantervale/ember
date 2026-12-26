@@ -263,7 +263,11 @@ func TestInlineTextMatchesChrome(t *testing.T) {
 		"word-spacing and kept spaces": page(
 			html.Div(css.Style("width: 200px; white-space: pre-wrap; word-spacing: 5px"), ui.Text("one  two\n  three   four "),
 				html.Span(ui.Text("five  six")), ui.Text("  seven")),
-			html.Div(css.Style("white-space: pre; word-spacing: 5px"), ui.Text("  pre  keeps   each "), html.Span(ui.Text(" one "))),
+			html.Div(
+				css.Style("white-space: pre; word-spacing: 5px"),
+				ui.Text("  pre  keeps   each "),
+				html.Span(ui.Text(" one ")),
+			),
 			html.Div(css.Style("width: 100px; white-space: pre-wrap; word-spacing: 30px"), ui.Text("aaa   bbb")),
 		),
 		"word-spacing and content widths": page(

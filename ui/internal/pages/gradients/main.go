@@ -43,7 +43,10 @@ func main() {
 		html.Div(ui.Class("row"),
 			g("ring", "linear-gradient(#ff7e5f, #feb47b)"),
 			g("ring", "linear-gradient(to right, #43cea2, #185a9d)"),
-			html.Div(ui.Class("g"), css.Style("border-radius: 22px; background-image: linear-gradient(135deg, #667eea, #764ba2)")),
+			html.Div(
+				ui.Class("g"),
+				css.Style("border-radius: 22px; background-image: linear-gradient(135deg, #667eea, #764ba2)"),
+			),
 			html.Div(ui.Class("g"),
 				css.Style("border-radius: 10px; background: linear-gradient(to top, #000 0%, #555 40%, #eee 100%)")),
 		),

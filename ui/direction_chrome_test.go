@@ -32,11 +32,19 @@ func TestChromeComputesDirection(t *testing.T) {
 		html.Span(ui.Class("r"), html.Span(ui.Class("e")), html.Span(ui.Class("o"), ui.Class("l"))),
 		html.Textarea(ui.Attr("dir", "auto")), html.Pre(ui.Attr("dir", "AUTO")),
 		html.Section(), html.Article(), html.Footer(), html.Ul(html.Li()),
-		html.Header(), html.Nav(), html.Main(), html.Aside(), html.H1(), html.H6(), html.Details(html.Summary()), html.Dialog(),
+		html.Header(), html.Nav(), html.Main(), html.Aside(), html.H1(), html.H6(), html.Details(html.Summary()),
+		html.Dialog(),
 		html.Hr(), html.Ol(), html.Menu(), html.Dl(html.Dt(), html.Dd()), html.Blockquote(), html.Figure(html.Figcaption()),
 		html.Form(), html.Address(), html.Hgroup(), html.Search(), html.Center(), html.Fieldset(html.Legend()),
-		html.Table(html.Caption(), html.Colgroup(html.Col()), html.Thead(html.Tr(html.Th())), html.Tbody(html.Tr(html.Td())), html.Tfoot()),
-		html.Button(), html.Input(), html.Select(), html.Img(), html.Label(), html.A(), html.Em(), html.Progress(), html.Meter(),
+		html.Table(
+			html.Caption(),
+			html.Colgroup(html.Col()),
+			html.Thead(html.Tr(html.Th())),
+			html.Tbody(html.Tr(html.Td())),
+			html.Tfoot(),
+		),
+		html.Button(), html.Input(), html.Select(), html.Img(), html.Label(), html.A(), html.Em(), html.Progress(),
+		html.Meter(),
 	)
 	size := geom.V2(400, 300)
 	doc.Layout(size)
@@ -276,8 +284,12 @@ func TestChromeScrollsRightToLeft(t *testing.T) {
 		box := func(style string) *ui.Node { return html.Div(css.Style("height: 20px; " + style)) }
 		s := []*ui.Node{
 			html.Div(rtl, css.Style("overflow-x: auto; width: 200px; height: 60px"), box("width: 350px"), box("width: 50px")),
-			html.Div(rtl, css.Style("overflow: scroll; width: 200px; height: 60px; padding: 4px 10px 6px 7px; border: 3px solid"),
-				box("width: 300px; margin-left: 15px"), box("height: 90px")),
+			html.Div(
+				rtl,
+				css.Style("overflow: scroll; width: 200px; height: 60px; padding: 4px 10px 6px 7px; border: 3px solid"),
+				box("width: 300px; margin-left: 15px"),
+				box("height: 90px"),
+			),
 			html.Div(rtl, css.Style("overflow-x: auto; width: 150px; white-space: nowrap; padding: 0 5px"),
 				html.Span(ui.Text("a line of text far too long for its box")), ui.Text(" and more")),
 			html.Div(rtl, css.Style("overflow-x: auto; width: 200px; display: flex; gap: 10px"),

@@ -32,8 +32,14 @@ p { background: #888; margin: 0; }
 .e { position: relative; block-size: 50px; }
 .e span { position: absolute; inset-inline-end: 10px; inset-block-start: 5px; inline-size: 20px; block-size: 20px; }
 .f span { position: absolute; inset-inline: 10px 30px; inset-block: 5px; }`,
-			html.Div(html.P(ui.Class("a"), ui.Text("a")), html.P(ui.Class("b"), ui.Text("b")), html.P(ui.Class("c"), ui.Text("c")),
-				html.P(ui.Class("d"), ui.Text("d")), html.P(ui.Class("e"), html.Span()), html.P(ui.Class("e", "f"), html.Span())),
+			html.Div(
+				html.P(ui.Class("a"), ui.Text("a")),
+				html.P(ui.Class("b"), ui.Text("b")),
+				html.P(ui.Class("c"), ui.Text("c")),
+				html.P(ui.Class("d"), ui.Text("d")),
+				html.P(ui.Class("e"), html.Span()),
+				html.P(ui.Class("e", "f"), html.Span()),
+			),
 		),
 		"the last declared wins, logical or not": styled(`p { width: 200px; margin: 0; background: #888; }
 .a { margin-left: 10px; margin-inline-start: 30px; } .b { margin-inline-start: 30px; margin-left: 10px; }

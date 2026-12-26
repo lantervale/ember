@@ -161,7 +161,9 @@ func TestOrthogonalPicturesInFlowAsChrome(t *testing.T) {
 		return func(_ *testing.T) *ui.Document {
 			d := usual.Document(css.CSS(`.c { width: 120px; height: 90px; border: 2px solid; margin: 10px 20px; }
 				img { background: teal; }` + sheet))
-			d.Body().Append(html.Div(ui.Class("c"), html.Img(ui.Attr("src", wide)), ui.Text("x"), html.Img(ui.Attr("src", wide))))
+			d.Body().Append(
+				html.Div(ui.Class("c"), html.Img(ui.Attr("src", wide)), ui.Text("x"), html.Img(ui.Attr("src", wide))),
+			)
 			return d
 		}
 	}

@@ -184,7 +184,10 @@ p { margin: 0; }
 .after { clear: left; }
 `))
 	d.Body().Append(
-		html.Div(ui.Class("min"), html.P(ui.Class("big"), html.Span(ui.Text("aa")), ui.Text(" "), html.Span(ui.Text("bbbbbb")))),
+		html.Div(
+			ui.Class("min"),
+			html.P(ui.Class("big"), html.Span(ui.Text("aa")), ui.Text(" "), html.Span(ui.Text("bbbbbb"))),
+		),
 		html.Div(ui.Class("min"), html.P(ui.Class("small"), html.Span(ui.Text("aa")), ui.Text(" "),
 			html.Span(ui.Text("bbbbbb")))),
 		html.Div(ui.Class("max"), html.P(ui.Class("big", "lines"), html.Span(ui.Text("aa bb")), ui.Text("\n"),

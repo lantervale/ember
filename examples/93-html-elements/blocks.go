@@ -141,7 +141,11 @@ func blockquote(*ui.Document) *ui.Node {
 // figure is the panel picture with its caption under it.
 func figure(*ui.Document) *ui.Node {
 	return html.Figure(
-		html.Img(ui.Attr("src", "panel.png"), ui.Attr("alt", "A panel"), css.Style("width: 72px; image-rendering: pixelated")),
+		html.Img(
+			ui.Attr("src", "panel.png"),
+			ui.Attr("alt", "A panel"),
+			css.Style("width: 72px; image-rendering: pixelated"),
+		),
 		html.Figcaption(ui.Text("The crypt's seal")),
 	)
 }

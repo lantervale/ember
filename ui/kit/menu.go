@@ -51,7 +51,11 @@ func RadioMenuItem(text string, on bool, args ...ui.Arg) *ui.Node {
 func checkable(role, text string, on bool, args []ui.Arg) *ui.Node {
 	return html.Div(append([]ui.Arg{ui.Class("kit-menu-item"), ui.Attr("role", role),
 		ui.Attr("aria-checked", strconv.FormatBool(on)), ui.Attr("aria-label", text),
-		html.Span(ui.Class("kit-menu-check"), ui.Text("✓")), html.Span(ui.Class("kit-menu-label"), ui.Text(text))}, args...)...)
+		html.Span(
+			ui.Class("kit-menu-check"),
+			ui.Text("✓"),
+		),
+		html.Span(ui.Class("kit-menu-label"), ui.Text(text))}, args...)...)
 }
 
 // Shortcut is a menu item's shortcut, such as "Cmd+S" or "Cmd+Shift+Z" or "Backspace", Cmd
@@ -74,9 +78,15 @@ func (s shortcut) Apply(n *ui.Node) {
 // SubMenu is a menu item opening a menu of items beside it, an arrow at
 // its right.
 func SubMenu(text string, items ...*ui.Node) *ui.Node {
-	return html.Div(ui.Class("kit-menu-item", "kit-submenu"), ui.Attr("role", "menuitem"), ui.Attr("aria-haspopup", "menu"),
-		ui.Attr("aria-label", text), html.Span(ui.Class("kit-menu-label"), ui.Text(text)),
-		html.Span(ui.Class("kit-submenu-arrow"), ui.Text("▸")), Menu(items...))
+	return html.Div(
+		ui.Class("kit-menu-item", "kit-submenu"),
+		ui.Attr("role", "menuitem"),
+		ui.Attr("aria-haspopup", "menu"),
+		ui.Attr("aria-label", text),
+		html.Span(ui.Class("kit-menu-label"), ui.Text(text)),
+		html.Span(ui.Class("kit-submenu-arrow"), ui.Text("▸")),
+		Menu(items...),
+	)
 }
 
 // MenuBar is a div of class "kit-menu-bar" and role

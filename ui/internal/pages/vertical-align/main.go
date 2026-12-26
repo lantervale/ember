@@ -36,9 +36,17 @@ td { width: 60px; height: 44px; padding: 2px; border: 1px solid #2b2722; }
 `
 
 func line(class string) *ui.Node {
-	return html.P(ui.Text("Hxg "+class+" "), html.Span(ui.Class(class), ui.Text("span")), ui.Text(" "), html.B(ui.Class(class)),
-		ui.Text(" "), html.I(ui.Class(class)), ui.Text(" "), html.Img(ui.Attr("src", "tile.png"), ui.Class(class)),
-		ui.Text(" end"))
+	return html.P(
+		ui.Text("Hxg "+class+" "),
+		html.Span(ui.Class(class), ui.Text("span")),
+		ui.Text(" "),
+		html.B(ui.Class(class)),
+		ui.Text(" "),
+		html.I(ui.Class(class)),
+		ui.Text(" "),
+		html.Img(ui.Attr("src", "tile.png"), ui.Class(class)),
+		ui.Text(" end"),
+	)
 }
 
 // tile is a green picture, 14 by 22.

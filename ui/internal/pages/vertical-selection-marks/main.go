@@ -32,8 +32,17 @@ func main() {
 	last := html.Pre(ui.Class("slr", "ink"), ui.Text("up the\tlines\n\nand a\ttab\n\nending"))
 	d.Body().Append(
 		first,
-		html.P(ui.Class("lr"), ui.Text("Before it"), html.Br(), html.Br(), ui.Text("after an empty line"), html.Br(), html.Br(),
-			html.Br(), ui.Text("and two")),
+		html.P(
+			ui.Class("lr"),
+			ui.Text("Before it"),
+			html.Br(),
+			html.Br(),
+			ui.Text("after an empty line"),
+			html.Br(),
+			html.Br(),
+			html.Br(),
+			ui.Text("and two"),
+		),
 		last,
 		html.Pre(ui.Class("rl"), ui.Text("After\tthe selection.")),
 	)

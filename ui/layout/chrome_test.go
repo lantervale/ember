@@ -94,7 +94,10 @@ func TestLayoutMatchesChrome(t *testing.T) {
 				html.Span(css.Style("font-size: 24px"), ui.Text("large")), ui.Text(" and small words that wrap.")),
 		),
 		"nowrap with an ellipsis": page(
-			html.Div(css.Style("width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"), ui.Text(sentence)),
+			html.Div(
+				css.Style("width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"),
+				ui.Text(sentence),
+			),
 		),
 		"a flex toolbar": page(
 			html.Div(css.Style("display: flex; gap: 8px; align-items: center; width: 300px; padding: 6px"),
@@ -114,12 +117,15 @@ func TestLayoutMatchesChrome(t *testing.T) {
 			),
 		),
 		"a grid of names and values": page(
-			html.Div(css.Style("display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; width: 260px; padding: 8px"),
+			html.Div(
+				css.Style("display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; width: 260px; padding: 8px"),
 				html.Span(ui.Text("name")),
 				html.Div(css.Style("min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"),
 					ui.Text("grass_corner_north_east_long")),
-				html.Span(ui.Text("solid")), html.Div(ui.Text("true")),
-				html.Span(ui.Text("occluder group")), html.Div(ui.Text(sentence)),
+				html.Span(ui.Text("solid")),
+				html.Div(ui.Text("true")),
+				html.Span(ui.Text("occluder group")),
+				html.Div(ui.Text(sentence)),
 			),
 		),
 		"a grid with fixed, auto and fr tracks": page(
@@ -153,7 +159,10 @@ func TestLayoutMatchesChrome(t *testing.T) {
 		"auto scrollers make room for their bars": page(
 			html.Div(css.Style("overflow: auto; width: 160px; height: 60px"), html.P(ui.Text(sentence))),
 			html.Div(css.Style("overflow: auto; width: 160px; height: 60px"), html.P(ui.Text("Fits."))),
-			html.Div(css.Style("overflow: auto; width: 160px; height: 60px"), html.Div(css.Style("width: 150px; height: 100px"))),
+			html.Div(
+				css.Style("overflow: auto; width: 160px; height: 60px"),
+				html.Div(css.Style("width: 150px; height: 100px")),
+			),
 			html.Div(css.Style("overflow-y: auto; overflow-x: hidden; width: 160px; height: 60px; display: flex; "+
 				"flex-direction: column"),
 				html.Div(css.Style("flex: none; height: 30px")), html.Div(css.Style("flex: none; height: 40px"))),
@@ -272,7 +281,10 @@ func TestLayoutMatchesChrome(t *testing.T) {
 		),
 		"border-spacing": page(
 			html.Table(css.Style("border-spacing: 4px 0"), html.Tbody(
-				html.Tr(html.Td(css.Style("padding: 1px"), ui.Text("Name")), html.Td(css.Style("padding: 1px"), ui.Text("walls.tsj"))),
+				html.Tr(
+					html.Td(css.Style("padding: 1px"), ui.Text("Name")),
+					html.Td(css.Style("padding: 1px"), ui.Text("walls.tsj")),
+				),
 				html.Tr(html.Td(css.Style("padding: 1px"), ui.Text("Size")), html.Td(css.Style("padding: 1px"), ui.Text("24 KB"))),
 			)),
 			html.Table(css.Style("border-spacing: 0; width: 240px"), html.Tbody(
@@ -349,11 +361,15 @@ func TestLayoutMatchesChrome(t *testing.T) {
 		),
 		"captions above and below": page(
 			html.Table(css.Style("border-spacing: 4px"), html.Caption(ui.Text("Scores this week")),
-				html.Tbody(html.Tr(html.Td(css.Style("padding: 1px"), ui.Text("Ada")), html.Td(css.Style("padding: 1px"), ui.Text("12")))),
+				html.Tbody(
+					html.Tr(html.Td(css.Style("padding: 1px"), ui.Text("Ada")), html.Td(css.Style("padding: 1px"), ui.Text("12"))),
+				),
 			),
 			html.Table(css.Style("border-spacing: 4px; caption-side: bottom"),
 				html.Caption(css.Style("padding: 2px"), ui.Text("a caption longer than the table it sits under")),
-				html.Tbody(html.Tr(html.Td(css.Style("padding: 1px"), ui.Text("Bo")), html.Td(css.Style("padding: 1px"), ui.Text("7")))),
+				html.Tbody(
+					html.Tr(html.Td(css.Style("padding: 1px"), ui.Text("Bo")), html.Td(css.Style("padding: 1px"), ui.Text("7"))),
+				),
 			),
 		),
 		"a footer group written first": page(
@@ -364,7 +380,9 @@ func TestLayoutMatchesChrome(t *testing.T) {
 				)),
 				html.Thead(html.Tr(html.Td(css.Style("padding: 1px"), ui.Text("name")),
 					html.Td(css.Style("padding: 1px"), ui.Text("score")))),
-				html.Tbody(html.Tr(html.Td(css.Style("padding: 1px"), ui.Text("Ada")), html.Td(css.Style("padding: 1px"), ui.Text("12")))),
+				html.Tbody(
+					html.Tr(html.Td(css.Style("padding: 1px"), ui.Text("Ada")), html.Td(css.Style("padding: 1px"), ui.Text("12"))),
+				),
 			),
 		),
 		"a shrink-to-fit box whose body scrolls": page(
@@ -372,7 +390,11 @@ func TestLayoutMatchesChrome(t *testing.T) {
 				"min-width: 120px; max-height: 120px; border: 1px solid #000"),
 				html.Div(css.Style("overflow-y: auto; flex: 1; min-height: 0"),
 					html.P(css.Style("margin: 0; white-space: nowrap"), ui.Text(sentence)),
-					html.P(css.Style("margin: 0; white-space: nowrap"), ui.Text("two")), html.P(css.Style("margin: 0"), ui.Text("three")),
+					html.P(
+						css.Style("margin: 0; white-space: nowrap"),
+						ui.Text("two"),
+					),
+					html.P(css.Style("margin: 0"), ui.Text("three")),
 					html.P(css.Style("margin: 0"), ui.Text("four")), html.P(css.Style("margin: 0"), ui.Text("five")),
 					html.P(css.Style("margin: 0"), ui.Text("six")), html.P(css.Style("margin: 0"), ui.Text("seven")),
 					html.P(css.Style("margin: 0"), ui.Text("eight")),
@@ -388,8 +410,10 @@ func TestLayoutMatchesChrome(t *testing.T) {
 				html.Div(css.Style("width: 40px; min-width: 32px; flex-shrink: 1; aspect-ratio: 1; background-color: #888"))),
 			html.Div(css.Style("display: flex; align-items: flex-start; width: 120px; margin-bottom: 8px"),
 				html.Div(css.Style("width: 20px; flex-grow: 1; aspect-ratio: 2; background-color: #888"))),
-			html.Div(css.Style("display: flex; flex-direction: column; align-items: flex-start; height: 32px; margin-bottom: 8px"),
-				html.Div(css.Style("height: 40px; min-height: 32px; flex-shrink: 1; aspect-ratio: 1; background-color: #888"))),
+			html.Div(
+				css.Style("display: flex; flex-direction: column; align-items: flex-start; height: 32px; margin-bottom: 8px"),
+				html.Div(css.Style("height: 40px; min-height: 32px; flex-shrink: 1; aspect-ratio: 1; background-color: #888")),
+			),
 			html.Div(css.Style("display: flex; flex-direction: column; height: 32px; width: 80px"),
 				html.Div(css.Style("height: 40px; min-height: 32px; flex-shrink: 1; aspect-ratio: 1; background-color: #888"))),
 		),

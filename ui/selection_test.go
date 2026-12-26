@@ -217,7 +217,11 @@ func TestAPressOnAButtonALinkOrUnselectableTextKeepsTheSelection(t *testing.T) {
 
 func TestUserSelectNoneIsSkippedAndAllIsTakenWhole(t *testing.T) {
 	p := html.P(ui.Text("keep "), html.Span(embercss.Style("user-select: none"), ui.Text("skip")), ui.Text(" this"))
-	all := html.P(ui.Text("an "), html.Code(embercss.Style("user-select: all"), ui.Text("install --all")), ui.Text(" line"))
+	all := html.P(
+		ui.Text("an "),
+		html.Code(embercss.Style("user-select: all"), ui.Text("install --all")),
+		ui.Text(" line"),
+	)
 	l := selectableDoc(t, "", p, all)
 
 	require.True(t, l.doc.SelectContents(p))
@@ -242,7 +246,13 @@ func TestTheSelectionCopiesAsChromeWritesIt(t *testing.T) {
 		html.Ul(html.Li(ui.Text("first")), html.Li(ui.Text("second"))),
 		html.Table(html.Tbody(
 			html.Tr(html.Td(ui.Text("a1")), html.Td(ui.Text("b1"))), html.Tr(html.Td(ui.Text("a2")), html.Td(ui.Text("b2"))))),
-		html.Div(ui.Text("x "), html.Input(ui.Attr("value", "typed")), ui.Text(" y "), html.Button(ui.Text("btn")), ui.Text(" z")),
+		html.Div(
+			ui.Text("x "),
+			html.Input(ui.Attr("value", "typed")),
+			ui.Text(" y "),
+			html.Button(ui.Text("btn")),
+			ui.Text(" z"),
+		),
 		html.Pre(ui.Text("pre  two\n  lines")),
 	)
 	require.True(t, l.doc.SelectAll())

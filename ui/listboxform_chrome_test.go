@@ -100,7 +100,12 @@ func TestAListBoxSubmitsAndValidatesAsChromes(t *testing.T) {
 		html.Select(multiple(), ui.Attr("name", "a"), opt("a", ui.Value("1"), ui.Selected()), opt("b", ui.Selected()),
 			opt("c")),
 		html.Select(multiple(), ui.Attr("name", "b"), ui.Attr("required", ""), opt("a"), opt("b")),
-		html.Select(ui.Attr("size", "2"), ui.Attr("name", "c"), ui.Attr("required", ""), opt("", ui.Value(""), ui.Selected())),
+		html.Select(
+			ui.Attr("size", "2"),
+			ui.Attr("name", "c"),
+			ui.Attr("required", ""),
+			opt("", ui.Value(""), ui.Selected()),
+		),
 		html.Select(ui.Attr("size", "2"), ui.Attr("name", "d"), ui.Attr("required", ""), opt("e", ui.Value(""))),
 		html.Select(ui.Attr("size", "3"), ui.Attr("name", "e"), opt("x", ui.Selected()), opt("y", ui.Selected())),
 		html.Select(multiple(), ui.Attr("name", "f"), html.Optgroup("G", ui.Disabled(), opt("g", ui.Selected())), opt("h")),

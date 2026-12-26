@@ -26,7 +26,9 @@ func article() *ui.Document {
 		toc.Append(html.Li(html.A(ui.Attr("href", fmt.Sprintf("#s%d", i)), ui.Text(fmt.Sprintf("Section %d", i)))))
 		section := html.Div(ui.ID(fmt.Sprintf("s%d", i)), ui.Class("section"), html.H2(ui.Text("Heading")))
 		for range 3 {
-			section.Append(html.P(ui.Text("Words of a paragraph, "), html.A(ui.Attr("href", "#"), ui.Text("a link")), ui.Text(".")))
+			section.Append(
+				html.P(ui.Text("Words of a paragraph, "), html.A(ui.Attr("href", "#"), ui.Text("a link")), ui.Text(".")),
+			)
 		}
 		body.Append(section)
 	}

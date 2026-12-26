@@ -101,7 +101,12 @@ func TestSvgElementsAreSizedAsChromeSizesThem(t *testing.T) {
 					ui.Text(" on a line")),
 				html.Div(ui.Class("row"), css.Style("display: flex"), html.Svg(shape, box...),
 					html.Svg(shape, append(slices.Clone(box), ui.Attr("width", "60"))...)),
-				html.Div(ui.Class("row"), css.Style("display: flex; width: 700px"), html.Svg(shape, box...), html.Svg(shape, box...)),
+				html.Div(
+					ui.Class("row"),
+					css.Style("display: flex; width: 700px"),
+					html.Svg(shape, box...),
+					html.Svg(shape, box...),
+				),
 				html.Div(css.Style("display: inline-block"), html.Svg(shape, append(slices.Clone(box), ui.Attr("width", "40"))...)),
 			)
 			r := uichrome.Match(t, d, geom.V2(800, 600))

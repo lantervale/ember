@@ -686,7 +686,11 @@ func glyphed(n, glyph *ui.Node) *ui.Node {
 }
 
 func folderGlyph() *ui.Node {
-	return html.Span(ui.Class("kit-folder-glyph"), html.Span(ui.Class("kit-folder-tab")), html.Span(ui.Class("kit-folder-body")))
+	return html.Span(
+		ui.Class("kit-folder-glyph"),
+		html.Span(ui.Class("kit-folder-tab")),
+		html.Span(ui.Class("kit-folder-body")),
+	)
 }
 
 func fileGlyph() *ui.Node {

@@ -41,7 +41,11 @@ func TestAProgressAndAMeterAreRecordedWithTheirValues(t *testing.T) {
 }
 
 func TestAnImageIsNamedByItsAlt(t *testing.T) {
-	l := liveDoc(t, html.Img(ui.Attr("alt", "Crate"), ui.Attr("src", "missing.png")), html.Img(ui.Attr("src", "missing.png")))
+	l := liveDoc(
+		t,
+		html.Img(ui.Attr("alt", "Crate"), ui.Attr("src", "missing.png")),
+		html.Img(ui.Attr("src", "missing.png")),
+	)
 	img := recordedAs(t, l, "crate")
 	assert.Equal(t, automation.RoleLabel, img.Role)
 	assert.Equal(t, "Crate", img.Label)

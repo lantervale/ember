@@ -55,7 +55,11 @@ br.start { clear: inline-start } br.end { clear: inline-end }`
 		"no clear inside a span": styled(sheet, html.Div(ui.Class("wide"),
 			html.Span(css.Style("padding-right: 5px; border: 1px solid"), word("One"), html.Br()), word("Two"))),
 		"no clear inside nested spans": styled(sheet, html.Div(ui.Class("wide"), html.Span(css.Style("padding: 0 3px"),
-			html.Span(css.Style("padding: 0 4px"), word("One"), html.Br())), html.Span(css.Style("padding: 0 2px"), word("Two")))),
+			html.Span(
+				css.Style("padding: 0 4px"),
+				word("One"),
+				html.Br(),
+			)), html.Span(css.Style("padding: 0 2px"), word("Two")))),
 		"no floats": styled(sheet, html.Div(ui.Class("wide"), word("One"), html.Br(ui.Class("both")), word("Two"))),
 		"a float from a block before": styled(sheet, html.Div(ui.Class("wide"), box("l"),
 			html.P(css.Style("margin: 0"), word("One"), html.Br(ui.Class("both")), word("Two")),

@@ -34,8 +34,11 @@ background: #c00 } .r { position: relative; left: 20px; top: 10px; padding: 2px 
 		"in inline elements moved inside each other": styled(page,
 			html.Div(ui.Class("w"), html.Span(ui.Class("r"), ui.Text("outer "), html.Span(ui.Class("r", "i"),
 				ui.Text("inner"), html.Span(ui.Class("a"), css.Style("left: 2px; top: 1px"))))),
-			html.Div(ui.Class("w"), html.Span(ui.Class("r"), ui.Text("outer "), html.Span(css.Style("position: relative; top: 4px"),
-				ui.Text("inner "), html.Span(ui.Class("a")), ui.Text("tail"))))),
+			html.Div(
+				ui.Class("w"),
+				html.Span(ui.Class("r"), ui.Text("outer "), html.Span(css.Style("position: relative; top: 4px"),
+					ui.Text("inner "), html.Span(ui.Class("a")), ui.Text("tail"))),
+			)),
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {

@@ -40,7 +40,11 @@ func TestFloatsMatchChrome(t *testing.T) {
 .wide { width: 240px; margin: 0; }`
 	cases := map[string]*ui.Document{
 		"text wraps round a left float": styled(boxes,
-			html.Div(ui.Class("wide"), html.Div(ui.Class("l", "box")), html.P(css.Style("margin: 0"), ui.Text(sentence+" "+sentence))),
+			html.Div(
+				ui.Class("wide"),
+				html.Div(ui.Class("l", "box")),
+				html.P(css.Style("margin: 0"), ui.Text(sentence+" "+sentence)),
+			),
 		),
 		"text wraps round a right float with margins": styled(boxes,
 			html.Div(ui.Class("wide"),
@@ -282,7 +286,11 @@ func TestTextIndentMatchesChrome(t *testing.T) {
 				html.Span(css.Style("display: inline-block; width: 120px"), ui.Text("An inline-block indents its own."))),
 		),
 		"shrink-to-fit boxes count it": styled(`span { display: inline-block; text-indent: 30px; border: 1px solid #000; }`,
-			html.Div(html.Span(ui.Text("Indented")), ui.Text(" "), html.Span(css.Style("width: min-content"), ui.Text("Two words"))),
+			html.Div(
+				html.Span(ui.Text("Indented")),
+				ui.Text(" "),
+				html.Span(css.Style("width: min-content"), ui.Text("Two words")),
+			),
 		),
 		"every word of indented lines": styled(`p { width: 180px; }`,
 			words("text-indent: 30px", sentence),

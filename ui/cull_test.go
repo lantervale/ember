@@ -115,7 +115,11 @@ func newCullPage(t *testing.T, zoom float32) *cullPage {
 		html.Div(ui.Class("shift"), ui.Text("translated up")),
 		html.Div(ui.Class("turn"), ui.Text("turned"), html.Div()),
 		html.Div(ui.Class("clipped-turn"), html.Div(embercss.Style("height: 400px"), ui.Text("translated and clipped"))),
-		html.Div(ui.Class("held"), html.Div(ui.Class("rel"), ui.Text("relative")), html.Div(ui.Class("abs"), ui.Text("absolute"))),
+		html.Div(
+			ui.Class("held"),
+			html.Div(ui.Class("rel"), ui.Text("relative")),
+			html.Div(ui.Class("abs"), ui.Text("absolute")),
+		),
 		html.Div(ui.Class("free"), ui.Text("free")),
 		html.Div(ui.Class("fixed"), ui.Text("fixed")),
 		html.Div(ui.Class("float"), html.Div(ui.Text("a float taller than its parent"))),
@@ -130,7 +134,10 @@ func newCullPage(t *testing.T, zoom float32) *cullPage {
 		html.Div(ui.Class("under"), ui.Text("under the flow")),
 		html.Div(ui.Class("over"), ui.Text("over the flow")),
 		html.P(ui.Text("a paragraph with "), html.Span(ui.Class("split"), ui.Text(words)), ui.Text(" a split inline")),
-		html.Table(html.Tr(html.Td(ui.Text("a")), html.Td(ui.Text("b"))), html.Tr(html.Td(ui.Text("c")), html.Td(ui.Text("d")))),
+		html.Table(
+			html.Tr(html.Td(ui.Text("a")), html.Td(ui.Text("b"))),
+			html.Tr(html.Td(ui.Text("c")), html.Td(ui.Text("d"))),
+		),
 		html.Div(p.choice, p.note, html.Progress(), html.Input(ui.Type("checkbox"), ui.Checked(true))),
 		orb,
 	}

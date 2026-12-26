@@ -42,14 +42,24 @@ li { margin: 0 30% 0 15%; padding: 1em 0; border-top: 1px solid #999; } li a { d
 			html.Div(ui.Class("wide"), html.Nav(ui.Text("\n"), html.Ul(
 				html.Li(html.A(ui.Attr("href", "#"), ui.Text("Mid Century Modern")), ui.Text(" by "),
 					html.A(ui.Attr("href", "#"), ui.Text("Andrew"))),
-				html.Li(html.A(ui.Attr("href", "#"), ui.Text("Garments")), ui.Text(" by "), html.A(ui.Attr("href", "#"), ui.Text("Dan"))),
+				html.Li(
+					html.A(ui.Attr("href", "#"), ui.Text("Garments")),
+					ui.Text(" by "),
+					html.A(ui.Attr("href", "#"), ui.Text("Dan")),
+				),
 			), ui.Text("\n"))),
 		),
 		"position: relative moves atomic inlines and those its inlines hold": styled(
 			`.a { display: inline-block; width: 20px; height: 20px; background: #134; } img { width: 20px; height: 20px; }
 .r { position: relative; left: 2px; top: 5px; } .p { position: relative; left: 10%; top: -3px; }`,
 			html.Div(ui.Class("wide"), html.Span(ui.Class("a")), html.Span(ui.Class("a", "r")), html.Img(ui.Class("r")),
-				ui.Text(" text "), html.Span(ui.Class("p"), ui.Text("in "), html.Span(ui.Class("a")), html.Span(ui.Class("a", "r")))),
+				ui.Text(" text "),
+				html.Span(
+					ui.Class("p"),
+					ui.Text("in "),
+					html.Span(ui.Class("a")),
+					html.Span(ui.Class("a", "r")),
+				)),
 		),
 		"a footer clears the floats of the inline holding them": styled(
 			`main { display: inline; } main div { float: left; clear: left; width: 66%; padding: 8px 5% 8px 10%; }
@@ -57,7 +67,11 @@ footer { clear: both; padding: 20px 10%; text-align: center; background: #134; }
 			html.Div(css.Style("width: 600px"),
 				html.Main(ui.Text("\n"),
 					html.Div(ui.Text(sentence)), ui.Text("\n"), html.Div(ui.Text(sentence+" "+sentence)), ui.Text("\n"),
-					html.Footer(html.A(ui.Attr("href", "#"), ui.Text("One")), ui.Text(" "), html.A(ui.Attr("href", "#"), ui.Text("Two"))),
+					html.Footer(
+						html.A(ui.Attr("href", "#"), ui.Text("One")),
+						ui.Text(" "),
+						html.A(ui.Attr("href", "#"), ui.Text("Two")),
+					),
 					ui.Text("\n")),
 				html.Aside(ui.Text("The aside."))),
 		),

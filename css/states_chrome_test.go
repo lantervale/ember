@@ -47,7 +47,11 @@ p:hover input { opacity: 0.75; }
 		menu,
 		html.P(ui.Class("after"), html.Span(ui.Class("item"), html.B(ui.Text("in")))),
 		html.P(field, html.Span(ui.Class("item"), ui.Text("tail")), html.Span(ui.Class("item"), ui.Text("last"))),
-		html.Div(ui.Class("menu"), html.Span(ui.Class("label"), ui.Text("other")), html.Span(ui.Class("item"), html.B(ui.Text("b")))),
+		html.Div(
+			ui.Class("menu"),
+			html.Span(ui.Class("label"), ui.Text("other")),
+			html.Span(ui.Class("item"), html.B(ui.Text("b"))),
+		),
 	)
 	d.Layout(geom.V2(800, 600))
 	for _, n := range []*ui.Node{d.HTML(), d.Body(), menu, row, item} {

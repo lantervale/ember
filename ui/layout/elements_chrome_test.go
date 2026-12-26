@@ -86,7 +86,10 @@ func TestTheTextElementsDefaultsMatchChromes(t *testing.T) {
 		"blocks": styled("",
 			html.H5(ui.Text("The fifth")), html.H6(ui.Text("The sixth")),
 			html.Blockquote(ui.Text(sentence)),
-			html.Figure(html.Div(css.Style("width: 80px; height: 40px; background: #888")), html.Figcaption(ui.Text("A grey box"))),
+			html.Figure(
+				html.Div(css.Style("width: 80px; height: 40px; background: #888")),
+				html.Figcaption(ui.Text("A grey box")),
+			),
 			html.Address(ui.Text("The gatehouse")), html.Hgroup(html.H5(ui.Text("Title")), html.P(ui.Text("Subtitle"))),
 			html.Form(html.P(ui.Text("A form"))), html.Search(ui.Text("A search")),
 			html.Center(ui.Text("Centred"), html.P(ui.Text("and its paragraph"))),

@@ -63,7 +63,11 @@ func SetFolder(p *ui.Node, path string) {
 	}
 	p.SetAttr("data-path", path)
 	p.Append(
-		html.Span(ui.Class("kit-folder-glyph"), html.Span(ui.Class("kit-folder-tab")), html.Span(ui.Class("kit-folder-body"))),
+		html.Span(
+			ui.Class("kit-folder-glyph"),
+			html.Span(ui.Class("kit-folder-tab")),
+			html.Span(ui.Class("kit-folder-body")),
+		),
 		html.Span(ui.Class("kit-path-label"), html.Strong(ui.Class("kit-path-name"), ui.Text(names[0])),
 			html.Span(ui.Class("kit-path-rest"), ui.Text(rest))),
 		html.Span(ui.Class("kit-pop-up-chevron"), ui.Attr("aria-hidden", "true"), ui.Text("▾")),

@@ -136,7 +136,9 @@ func TestAFaceGoesWithItsSheetAsInChrome(t *testing.T) {
 span { display: inline-block; font: 20px Heavy, Packed, monospace; }`))
 	d.Body().Append(
 		html.Div(html.Span(ui.ID("heavy"), ui.Text("AVATAR, heavy until its sheet goes"))),
-		html.Div(html.Span(css.Style("font-family: Inserted, Packed, monospace"), ui.Text("AVATAR, from a rule inserted alone"))),
+		html.Div(
+			html.Span(css.Style("font-family: Inserted, Packed, monospace"), ui.Text("AVATAR, from a rule inserted alone")),
+		),
 		html.Div(html.Span(css.Style("font-family: Disabled, Packed, monospace"), ui.Text("AVATAR, of a disabled sheet"))),
 		html.Div(html.Span(css.Style("font-family: Replaced, Packed, monospace"), ui.Text("AVATAR, of a replaced text"))),
 	)

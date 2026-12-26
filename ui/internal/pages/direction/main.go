@@ -40,8 +40,11 @@ func main() {
 		html.P(rtl, ui.Class("box"), ui.Text("Words of a paragraph from the right, "),
 			html.Span(ui.Class("pad"), ui.Text("a padded span")), ui.Text(" and the rest (in brackets).")),
 		html.P(ui.Class("box"), ui.Text("Ahead "), html.Bdo(rtl, ui.Text("reversed (text) here")), ui.Text(" behind.")),
-		html.P(ui.Class("box"), html.Span(css.Style("direction: rtl; unicode-bidi: bidi-override"), ui.Text("drawn [backwards]")),
-			ui.Text(" then forwards.")),
+		html.P(
+			ui.Class("box"),
+			html.Span(css.Style("direction: rtl; unicode-bidi: bidi-override"), ui.Text("drawn [backwards]")),
+			ui.Text(" then forwards."),
+		),
 		html.Ul(rtl, ui.Class("box"), html.Li(ui.Text("first")), html.Li(ui.Text("second"))),
 		html.Ol(rtl, ui.Class("box"), html.Li(ui.Text("first")), html.Li(ui.Text("second"))),
 		html.Ul(rtl, ui.Class("box"), ui.Class("dots"), html.Li(ui.Text("pictured"))),

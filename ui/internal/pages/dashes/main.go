@@ -26,8 +26,10 @@ func main() {
 		for _, w := range []int{1, 2, 3, 4} {
 			row := html.Div(ui.Class("row"))
 			for _, size := range [][2]int{{40, 24}, {73, 31}, {120, 40}} {
-				row.Append(html.Div(ui.Class("box"), css.Style(fmt.Sprintf("border: %dpx %s #222; width: %dpx; height: %dpx", w, kind,
-					size[0], size[1]))))
+				row.Append(
+					html.Div(ui.Class("box"), css.Style(fmt.Sprintf("border: %dpx %s #222; width: %dpx; height: %dpx", w, kind,
+						size[0], size[1]))),
+				)
 			}
 			d.Body().Append(row)
 		}

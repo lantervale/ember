@@ -51,7 +51,12 @@ func TestATranslatorShowsTheLabelAndAutomationKeepsItsID(t *testing.T) {
 	shown := html.Span(css.Style("display: inline-block"), ui.Text("Save"))
 	width := liveDoc(t, plain).doc.Body().Children()[0].Box().W
 
-	tl := liveDocWith(t, []ui.DocumentOption{ui.WithTranslator(newFrench(saveWords()))}, shown, html.Button(ui.Text("Save")))
+	tl := liveDocWith(
+		t,
+		[]ui.DocumentOption{ui.WithTranslator(newFrench(saveWords()))},
+		shown,
+		html.Button(ui.Text("Save")),
+	)
 	assert.Greater(t, shown.Box().W, width, "laid out as Enregistrer")
 	assert.Equal(t, "Save", shown.Text(), "the node keeps its own text")
 	b := element(t, tl, automation.RoleButton)

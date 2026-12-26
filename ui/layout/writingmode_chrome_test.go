@@ -77,8 +77,12 @@ func TestVerticalFormattingContextsMatchChrome(t *testing.T) {
 .v > div { padding: 2px; border: 1px solid; background: #ccc; }
 .v > .grow { flex: 1; }
 .v > .end { align-self: flex-end; inline-size: 40px; block-size: 30px; }`,
-			html.Div(ui.Class("v"), html.Div(words("margin: 0", "one two")), html.Div(ui.Class("grow"), words("margin: 0", "grows")),
-				html.Div(ui.Class("end"))),
+			html.Div(
+				ui.Class("v"),
+				html.Div(words("margin: 0", "one two")),
+				html.Div(ui.Class("grow"), words("margin: 0", "grows")),
+				html.Div(ui.Class("end")),
+			),
 		),
 		"a flex column stacks across a vertical-lr box": styled(`
 .v { writing-mode: vertical-lr; height: 200px; display: flex; flex-direction: column; align-items: center; }

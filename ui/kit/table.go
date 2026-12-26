@@ -91,7 +91,7 @@ func SetDimmed(row *ui.Node, on bool) {
 // (ui.Changed for TableGrid), Enter or a double click activate it
 // (ui.Submitted for TableGrid), and a Sortable title sorts the rows
 // (ui.Clicked for the title); Document.Selected and SetSelected of
-// TableGrid read and set the selected row. A ui.Caption or ui.Tfoot
+// TableGrid read and set the selected row. An html.Caption or html.Tfoot
 // among args goes in the grid, the caption over it and the footer's rows
 // under the body, aligned as its columns; every other arg goes on the
 // div, such as NoHeader.

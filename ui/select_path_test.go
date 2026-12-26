@@ -30,7 +30,11 @@ func recordedIDs(t *testing.T, nodes ...*ui.Node) []string {
 }
 
 func options() []ui.Arg {
-	return []ui.Arg{html.Option(ui.Text("windowed")), html.Option(ui.Text("borderless")), html.Option(ui.Text("fullscreen"))}
+	return []ui.Arg{
+		html.Option(ui.Text("windowed")),
+		html.Option(ui.Text("borderless")),
+		html.Option(ui.Text("fullscreen")),
+	}
 }
 
 func TestASelectIsNamedByItsLabelNeverItsOptions(t *testing.T) {

@@ -1300,7 +1300,8 @@ func TestTheUASheetMatchesChrome(t *testing.T) {
 	d := usual.Document()
 	d.Body().Append(html.Div(css.Style("display: none"),
 		html.Hr(),
-		html.P(ui.Text("p")), html.H1(ui.Text("h1 "), html.Code(ui.Text("code"))), html.H2(ui.Text("h2")), html.H3(ui.Text("h3")),
+		html.P(ui.Text("p")), html.H1(ui.Text("h1 "), html.Code(ui.Text("code"))), html.H2(ui.Text("h2")),
+		html.H3(ui.Text("h3")),
 		html.H4(ui.Text("h4")),
 		html.Code(ui.Text("code")), html.Kbd(ui.Text("kbd")), html.Samp(ui.Text("samp")), html.Pre(ui.Text("pre")),
 		html.Button(ui.Disabled(), ui.Text("b")), html.Input(ui.Type("text"), ui.Disabled(), ui.Value("x")),

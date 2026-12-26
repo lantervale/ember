@@ -254,7 +254,13 @@ div, p, span, b { color: #000; }
 	second := html.Div(ui.Attr("dir", "auto"), ui.Text("שלום"), html.Span(ui.Text("abc")), html.B(ui.Text("b")))
 	bdi := html.Bdi(ui.Text("abc"), html.B(ui.Text("b")))
 	before := html.P(ui.Text("before"))
-	wrap := html.Div(ui.ID("w"), ui.Class("wrap"), field, before, html.Div(ui.Class("card"), html.Img(), html.B(ui.Text("b"))))
+	wrap := html.Div(
+		ui.ID("w"),
+		ui.Class("wrap"),
+		field,
+		before,
+		html.Div(ui.Class("card"), html.Img(), html.B(ui.Text("b"))),
+	)
 	d.Body().Append(wrap,
 		html.Div(ui.Attr("dir", "auto"), auto, html.B(ui.Text("b"))),
 		second,

@@ -55,10 +55,17 @@ var richCopyCases = []richCopyCase{
 		at: "one item", from: 2, till: "two item", to: 3},
 	{name: "part of an item", body: []*ui.Node{html.Ul(html.Li(ui.Text("one item")))},
 		at: "one item", from: 1, till: "one item", to: 5},
-	{name: "a nested item", body: []*ui.Node{html.Ul(html.Li(ui.Text("one")), html.Li(html.Ul(html.Li(ui.Text("nested")))))},
+	{name: "a nested item", body: []*ui.Node{html.Ul(
+		html.Li(ui.Text("one")),
+		html.Li(html.Ul(html.Li(ui.Text("nested")))),
+	)},
 		at: "nested", from: 0, till: "nested", to: 6},
 	{name: "across cells", body: []*ui.Node{html.Table(html.Tbody(
-		html.Tr(html.Td(ui.Text("cell one")), html.Td(ui.Text("cell two"))), html.Tr(html.Td(ui.Text("c3")), html.Td(ui.Text("c4")))))},
+		html.Tr(
+			html.Td(ui.Text("cell one")),
+			html.Td(ui.Text("cell two")),
+		),
+		html.Tr(html.Td(ui.Text("c3")), html.Td(ui.Text("c4")))))},
 		at: "cell one", from: 2, till: "c4", to: 1},
 	{name: "a whole cell", body: []*ui.Node{html.Table(html.Tbody(html.Tr(html.Td(ui.Text("cell one")),
 		html.Td(ui.Text("cell two")))))},

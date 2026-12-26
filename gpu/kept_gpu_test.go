@@ -79,7 +79,10 @@ func TestAReplayedFrameUploadsNothingAndDrawsTheSame(t *testing.T) {
 	w := world.New().AddPlugins(wm.Plugin{}, twod.Plugin{})
 	win := platform.NewWindow(platform.Size(200, 100), platform.Background(color.Black))
 	doc := usual.Document(css.CSS("body { color: #fff; font-size: 14px; margin: 8px }"))
-	doc.Body().Append(html.P(ui.Text("Kept on the GPU")), html.Div(css.Style("width: 60px; height: 20px; background: #c33")))
+	doc.Body().Append(
+		html.P(ui.Text("Kept on the GPU")),
+		html.Div(css.Style("width: 60px; height: 20px; background: #c33")),
+	)
 	win.Add(doc)
 	w.AddEntities(win)
 	target := d.CreateTexture(200, 100, wgpu.RGBA8Unorm, wgpu.UsageRenderAttachment|wgpu.UsageCopySrc)

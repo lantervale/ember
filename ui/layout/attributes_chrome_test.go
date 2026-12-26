@@ -60,9 +60,13 @@ p { font-size: 10pt; line-height: 14pt; padding: 0 1pc }`,
 		),
 		"percentage columns": page(
 			search("560px"), search("700px"), search("340px"),
-			html.Table(cells(nil, html.Td(ui.Attr("width", "20%"), ui.Text("one")), html.Td(ui.Attr("width", "30%"), ui.Text("two")))),
-			html.Table(cells(nil, html.Td(ui.Attr("width", "60%"), ui.Text("one")), html.Td(ui.Attr("width", "60%"), ui.Text("two")),
-				html.Td(ui.Text("three")))),
+			html.Table(
+				cells(nil, html.Td(ui.Attr("width", "20%"), ui.Text("one")), html.Td(ui.Attr("width", "30%"), ui.Text("two"))),
+			),
+			html.Table(
+				cells(nil, html.Td(ui.Attr("width", "60%"), ui.Text("one")), html.Td(ui.Attr("width", "60%"), ui.Text("two")),
+					html.Td(ui.Text("three"))),
+			),
 			html.Table(ui.Attr("width", "500"), cells(nil, html.Td(ui.Attr("width", "30%"), ui.Text("one")),
 				html.Td(ui.Attr("width", "120"), ui.Text("two")), html.Td(ui.Text("three")), html.Td(ui.Text("and four")))),
 			html.Table(ui.Attr("width", "500"), cells(nil, html.Td(ui.Attr("width", "30%"), ui.Text("one")),

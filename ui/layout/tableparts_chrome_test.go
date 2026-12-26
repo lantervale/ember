@@ -46,8 +46,14 @@ func TestTablesOfAnyElementsMatchChrome(t *testing.T) {
 		"cells in a table without a row": styled(parts, html.Div(ui.Class("t", "sp"), c("one"), c("two"), c("three"))),
 		"what is no cell in a row": styled(parts,
 			html.Div(ui.Class("t", "sp"),
-				html.Div(ui.Class("r"), c("cell"), html.Div(ui.Text("a block")), html.Span(ui.Text("a span")), ui.Text(" and text "),
-					c("cell")),
+				html.Div(
+					ui.Class("r"),
+					c("cell"),
+					html.Div(ui.Text("a block")),
+					html.Span(ui.Text("a span")),
+					ui.Text(" and text "),
+					c("cell"),
+				),
 				html.Div(ui.Class("r"), c("x"), c("y"), c("z")))),
 		"what is no row in a table": styled(parts,
 			html.Div(ui.Class("t", "sp"),
@@ -91,8 +97,11 @@ func TestTablesOfAnyElementsMatchChrome(t *testing.T) {
 			html.P(html.Span(css.Style("white-space: pre"), ui.Text("kept "), html.Span(ui.Class("c"), ui.Text("cell")),
 				ui.Text(" kept")))),
 		"rows in an inline": styled(parts,
-			html.P(ui.Text("Lines "), html.Span(html.Span(ui.Class("r"), sc("a"), sc("b")), html.Span(ui.Class("r"), sc("c"), sc("d"))),
-				ui.Text(" go on."))),
+			html.P(
+				ui.Text("Lines "),
+				html.Span(html.Span(ui.Class("r"), sc("a"), sc("b")), html.Span(ui.Class("r"), sc("c"), sc("d"))),
+				ui.Text(" go on."),
+			)),
 		"white space alone in a row of pre": styled(parts+` .pre { white-space: pre; }`,
 			html.Div(ui.Class("t", "pre"),
 				html.Div(ui.Class("r"), ui.Text("\n  "), c("one"), ui.Text("\t "), c("two"), ui.Text("  ")),
@@ -133,7 +142,10 @@ func TestCellBaselinesMatchChrome(t *testing.T) {
 				html.Tr(html.Td(ui.Attr("rowspan", "2"), html.Span(ui.Text("spans"))), td("Big", "big"), td("small")),
 				html.Tr(td("a"), td("B", "big"))))),
 		"a wrapped cell": styled(sheet,
-			html.Table(css.Style("width: 160px"), html.Tbody(html.Tr(td("some words that wrap in their cell"), td("Big", "big"))))),
+			html.Table(
+				css.Style("width: 160px"),
+				html.Tbody(html.Tr(td("some words that wrap in their cell"), td("Big", "big"))),
+			)),
 		"an inline table on its first row's baseline": styled(sheet,
 			html.Div(html.Span(ui.Text("Before ")), html.Table(ui.Class("it"), html.Tbody(
 				html.Tr(td("one", "pad"), td("two")), html.Tr(td("three"), td("four")))), html.Span(ui.Text(" after.")))),
@@ -142,8 +154,11 @@ func TestCellBaselinesMatchChrome(t *testing.T) {
 				html.Tr(td("one", "mid", "pad"), td("Two", "mid", "big")), html.Tr(td("three"), td("four")))),
 				html.Span(ui.Text(" after.")))),
 		"an inline table of a block alone": styled(sheet,
-			html.Div(html.Span(ui.Text("Before ")), html.Table(ui.Class("it"), html.Tbody(html.Tr(html.Td(html.Div(ui.Class("box")))))),
-				html.Span(ui.Text(" after.")))),
+			html.Div(
+				html.Span(ui.Text("Before ")),
+				html.Table(ui.Class("it"), html.Tbody(html.Tr(html.Td(html.Div(ui.Class("box")))))),
+				html.Span(ui.Text(" after.")),
+			)),
 		"an empty inline table": styled(sheet+` .e { width: 30px; height: 20px; }`,
 			html.P(html.Span(ui.Text("Before ")), html.Span(ui.Class("it", "e")), html.Span(ui.Text(" after.")))),
 	}
@@ -186,8 +201,11 @@ func TestTableColumnsMatchChrome(t *testing.T) {
 			html.Table(html.Col(), html.Col(ui.Class("w")), html.Col(),
 				html.Tbody(row("one", "two", "three"), row("four", "five", "six")))),
 		"a column spanning two, in a group": styled(sheet,
-			html.Table(html.Colgroup(html.Col(ui.Attr("span", "2")), html.Col(ui.Class("w"))), html.Colgroup(ui.Attr("span", "2")),
-				html.Tbody(row("one", "two", "three", "four", "five"), row("a", "b", "c", "d", "e")))),
+			html.Table(
+				html.Colgroup(html.Col(ui.Attr("span", "2")), html.Col(ui.Class("w"))),
+				html.Colgroup(ui.Attr("span", "2")),
+				html.Tbody(row("one", "two", "three", "four", "five"), row("a", "b", "c", "d", "e")),
+			)),
 		"a group's width is its columns'": styled(sheet,
 			html.Table(html.Colgroup(ui.Class("w"), html.Col(), html.Col()), html.Tbody(row("one", "two", "three")))),
 		"a percentage column": styled(sheet,
@@ -196,7 +214,11 @@ func TestTableColumnsMatchChrome(t *testing.T) {
 			html.Table(ui.Class("fixed"), html.Col(ui.Class("w")), html.Col(), html.Col(),
 				html.Tbody(row("one", "two", "three")))),
 		"a column's width attribute": styled(sheet,
-			html.Table(html.Col(ui.Attr("width", "120")), html.Col(ui.Attr("width", "30%")), html.Tbody(row("one", "two", "three")))),
+			html.Table(
+				html.Col(ui.Attr("width", "120")),
+				html.Col(ui.Attr("width", "30%")),
+				html.Tbody(row("one", "two", "three")),
+			)),
 		"more columns than cells": styled(sheet,
 			html.Table(html.Col(), html.Col(ui.Class("w")), html.Col(ui.Class("w")), html.Tbody(row("one", "two")))),
 		"columns of divs": styled(sheet,
@@ -208,7 +230,11 @@ func TestTableColumnsMatchChrome(t *testing.T) {
 				html.Thead(row("h", "i")), html.Tbody(row("one", "two")), html.Tfoot(row("f", "g")))),
 		"a fixed table's first row with padding and borders": styled(sheet+` .p td { padding: 0 30px; border: 3px solid; }`,
 			html.Table(ui.Class("fixed", "p"), html.Tbody(
-				html.Tr(html.Td(), html.Td(ui.Class("w"), ui.Text("sized")), html.Td(css.Style("box-sizing: border-box; width: 80px"))),
+				html.Tr(
+					html.Td(),
+					html.Td(ui.Class("w"), ui.Text("sized")),
+					html.Td(css.Style("box-sizing: border-box; width: 80px")),
+				),
 				row("one", "two", "three")))),
 		"a fixed table's percentages": styled(sheet+` .p td { padding: 0 25px; }`,
 			html.Table(ui.Class("fixed", "p"), css.Style("width: 200px"), html.Col(ui.Class("pc")), html.Col(),
@@ -288,16 +314,22 @@ func TestCollapsedBordersMatchChrome(t *testing.T) {
 			html.Table(html.Tbody(row("", td("one"), td("two"), td("three")),
 				row("", td("four", ui.Class("wide")), td("five"), td("six"))))),
 		"hidden wins, none loses": styled(sheet,
-			html.Table(ui.Class("b3"), html.Tbody(row("", td("one", ui.Class("hidden")), td("two"), td("three", ui.Class("none"))),
-				row("", td("four"), td("five", ui.Class("none")), td("six", ui.Class("hidden")))))),
+			html.Table(
+				ui.Class("b3"),
+				html.Tbody(row("", td("one", ui.Class("hidden")), td("two"), td("three", ui.Class("none"))),
+					row("", td("four"), td("five", ui.Class("none")), td("six", ui.Class("hidden")))),
+			)),
 		"a row's border": styled(sheet,
 			html.Table(html.Tbody(row("rb", td("one"), td("two")), row("", td("three"), td("four"))))),
 		"a row group's border": styled(sheet,
 			html.Table(html.Thead(ui.Class("rb"), row("", td("h"), td("i"))), html.Tbody(row("", td("one"), td("two")),
 				row("", td("three"), td("four"))))),
 		"a column's border": styled(sheet,
-			html.Table(html.Colgroup(html.Col(), html.Col(ui.Class("rb"))), html.Tbody(row("", td("one"), td("two"), td("three")),
-				row("", td("four"), td("five"), td("six"))))),
+			html.Table(
+				html.Colgroup(html.Col(), html.Col(ui.Class("rb"))),
+				html.Tbody(row("", td("one"), td("two"), td("three")),
+					row("", td("four"), td("five"), td("six"))),
+			)),
 		"a column group's border": styled(sheet,
 			html.Table(html.Colgroup(ui.Class("rb"), html.Col(), html.Col()), html.Colgroup(html.Col()),
 				html.Tbody(row("", td("one"), td("two"), td("three")), row("", td("four"), td("five"), td("six"))))),
@@ -315,8 +347,11 @@ func TestCollapsedBordersMatchChrome(t *testing.T) {
 		"right to left, each side its width":   styled(sheet, grid("odd", "rtl")),
 		"right to left, the table's own sides": styled(sheet, grid("tl", "rtl")),
 		"right to left, a cell's start wins": styled(sheet,
-			html.Table(ui.Class("rtl"), html.Tbody(row("", td("one", ui.Class("start")), td("two"), td("three", ui.Class("start"))),
-				row("", td("four"), td("five", ui.Class("wide")), td("six"))))),
+			html.Table(
+				ui.Class("rtl"),
+				html.Tbody(row("", td("one", ui.Class("start")), td("two"), td("three", ui.Class("start"))),
+					row("", td("four"), td("five", ui.Class("wide")), td("six"))),
+			)),
 		"right to left, rows, columns and spans": styled(sheet,
 			html.Table(ui.Class("rtl", "b3"), html.Colgroup(html.Col(ui.Class("start")), html.Col(ui.Class("rb"))),
 				html.Tbody(row("tl", td("one", ui.Attr("colspan", "2")), td("three")),
@@ -397,9 +432,12 @@ table { border-spacing: 5px; } td { padding: 4px 8px; border: 2px solid; } .x { 
 			for _, style := range []string{"display: flex; align-items: flex-start", "display: flex",
 				"display: flex; flex-direction: column", "display: flex; flex-direction: column; height: 200px",
 				"display: grid", "display: grid; grid-template-rows: 150px 150px"} {
-				boxes = append(boxes, html.Div(ui.Class("c"), css.Style(style), html.Table(html.Tbody(html.Tr(td("head"), td("of it"))),
-					html.Tbody(ui.Class("x"), html.Tr(td("gone"), td("too"))), html.Tbody(html.Tr(td("body"), td("stays")))),
-					html.Div(ui.Text("after"))))
+				boxes = append(
+					boxes,
+					html.Div(ui.Class("c"), css.Style(style), html.Table(html.Tbody(html.Tr(td("head"), td("of it"))),
+						html.Tbody(ui.Class("x"), html.Tr(td("gone"), td("too"))), html.Tbody(html.Tr(td("body"), td("stays")))),
+						html.Div(ui.Text("after"))),
+				)
 			}
 			return boxes
 		}()...),
@@ -436,8 +474,12 @@ func TestAPercentageWidthOnACellSpanningColumnsMatchesChrome(t *testing.T) {
 	}
 	span := ui.Attr("colspan", "2")
 	d := styled(sheet,
-		html.Table(html.Tbody(html.Tr(td("aa", "50%", span), td("b", "")), html.Tr(td("c", ""), td("dddd", ""), td("e", "")))),
-		html.Table(html.Tbody(html.Tr(td("aa", "75%", span), td("b", "10%")), html.Tr(td("c", "20%"), td("dddd", ""), td("e", "")))),
+		html.Table(
+			html.Tbody(html.Tr(td("aa", "50%", span), td("b", "")), html.Tr(td("c", ""), td("dddd", ""), td("e", ""))),
+		),
+		html.Table(
+			html.Tbody(html.Tr(td("aa", "75%", span), td("b", "10%")), html.Tr(td("c", "20%"), td("dddd", ""), td("e", ""))),
+		),
 		html.Table(ui.Class("a"), html.Tbody(html.Tr(td("aa", "50%", span), td("a longer cell", "")),
 			html.Tr(td("c", ""), td("dd", ""), td("e", "")))),
 		html.Table(ui.Class("s"), html.Tbody(html.Tr(td("three wide", "60%", ui.Attr("colspan", "3")), td("x", "")),

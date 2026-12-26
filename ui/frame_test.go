@@ -64,7 +64,15 @@ func newFramePage(t *testing.T, opts ...ember.Option) *framePage {
 	p.field = html.Input(ui.ID("field"))
 	p.last = html.Button(ui.ID("last"), ui.Text("last"), count("last"))
 	p.childText = html.P(ui.ID("words"), ui.Text("words of the frame"))
-	p.child.Body().Append(p.first, p.wide, p.field, p.last, p.childText, html.Div(ui.ID("narrow")), html.Div(ui.ID("tall")))
+	p.child.Body().Append(
+		p.first,
+		p.wide,
+		p.field,
+		p.last,
+		p.childText,
+		html.Div(ui.ID("narrow")),
+		html.Div(ui.ID("tall")),
+	)
 
 	p.host = usual.Document(ui.ScrollingViewport(), css.CSS(frameHostSheet))
 	p.before = html.Button(ui.ID("before"), ui.Text("before"), count("before"))
