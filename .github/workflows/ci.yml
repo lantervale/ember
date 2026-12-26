@@ -300,7 +300,7 @@ jobs:
           # canvas and the compositor can both use on a Linux runner without a
           # GPU, so the canvas is never drawn and a read-back loses the device
           # (#1324).
-          SWIFTSHADER: --enable-unsafe-swiftshader --use-webgpu-adapter=swiftshader --use-angle=swiftshader --enable-features=Vulkan,SkiaGraphite
+          SWIFTSHADER: --enable-unsafe-swiftshader --use-webgpu-adapter=swiftshader --use-angle=swiftshader --enable-features=Vulkan --disable-gpu-compositing
           EMBER_GOLDEN_SHARE: "0.05"
         run: |
           export EMBER_GOLDEN_REPORT="$RUNNER_TEMP/golden-web.md" EMBER_GOLDEN_WEB_OUT="$RUNNER_TEMP/golden-web"
