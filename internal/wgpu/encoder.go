@@ -11,6 +11,7 @@ import "C"
 import (
 	"fmt"
 	"image"
+	"time"
 	"unsafe"
 )
 
@@ -165,6 +166,17 @@ func (e *Encoder) Submit() {
 func (d *Device) Read(t *Texture) (*image.RGBA, error) {
 	row := (t.Width*4 + 255) &^ 255
 	size := row * t.Height
+	// The wait outlives the buffer: releasing a buffer with its map pending
+	// runs the map's callback at once, into the wait, so the wait is freed
+	// after the buffer and only once the callback has run (a read that
+	// gave up with the callback still to come leaves its KiB, as Readback
+	// does).
+	w := newWait()
+	defer func() {
+		if w.done != 0 {
+			freeWait(w)
+		}
+	}()
 	buf := d.CreateBuffer(size, BufferCopyDst|BufferMapRead)
 	defer buf.Release()
 	var a arena
@@ -181,12 +193,17 @@ func (d *Device) Read(t *Texture) (*image.RGBA, error) {
 	e := d.CreateEncoder()
 	C.e_wgpuCommandEncoderCopyTextureToBuffer(e.h, src, dst, extent)
 	e.Submit()
-	w := newWait()
-	defer freeWait(w)
 	C.ember_map_read(buf.h, C.size_t(size), w)
-	for w.done == 0 {
-		C.e_wgpuDevicePoll(d.h, 1, nil)
-		C.e_wgpuInstanceProcessEvents(d.inst.h)
+	wait := readWait{
+		done:    func() bool { return w.done != 0 },
+		poll:    d.pollOnce,
+		said:    lastErrorText,
+		timeout: readTimeout(),
+		now:     time.Now,
+		pause:   func() { time.Sleep(readPollPause) },
+	}
+	if err := wait.await(); err != nil {
+		return nil, err
 	}
 	if w.status != C.WGPUMapAsyncStatus_Success {
 		return nil, fmt.Errorf("wgpu: read back: %s", C.GoString(&w.message[0]))
@@ -213,4 +230,24 @@ func (d *Device) Read(t *Texture) (*image.RGBA, error) {
 func (d *Device) Poll() {
 	C.e_wgpuDevicePoll(d.h, 1, nil)
 	C.e_wgpuInstanceProcessEvents(d.inst.h)
+}
+
+// pollOnce polls the device without waiting, runs the callbacks that are
+// due, and says whether the queue is empty.
+func (d *Device) pollOnce() bool {
+	empty := C.e_wgpuDevicePoll(d.h, 0, nil)
+	C.e_wgpuInstanceProcessEvents(d.inst.h)
+
+	return empty != 0
+}
+
+// lastErrorText is what the device reported since the last TakeError, ""
+// for nothing.
+func lastErrorText() string {
+	err := TakeError()
+	if err == nil {
+		return ""
+	}
+
+	return err.Error()
 }
