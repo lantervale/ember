@@ -107,3 +107,7 @@ var flexWrapText = map[computed.FlexWrap]string{
 	computed.NoWrap: kwNowrap, computed.Wrap: kwWrap, computed.WrapReverse: kwWrapReverse,
 	computed.BalanceWrap: kwBalance, computed.BalanceWrapReverse: kwWrapReverse + " " + kwBalance,
 }
+
+// flexWrapDeclared is a flex-wrap as a declaration says it, as getComputedStyle
+// writes it.
+func flexWrapDeclared(w computed.FlexWrap) string { return flexWrapText[w] }

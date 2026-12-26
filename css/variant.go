@@ -12,17 +12,7 @@ import (
 // back in this order.
 //
 //nolint:gochecknoglobals // a grammar table
-var variantGroups = map[string][][]string{
-	computed.PropLigatures: {{"common-ligatures", "no-common-ligatures"},
-		{"discretionary-ligatures", "no-discretionary-ligatures"}, {"historical-ligatures", "no-historical-ligatures"},
-		{"contextual", "no-contextual"}},
-	computed.PropNumeric: {{"lining-nums", "oldstyle-nums"}, {"proportional-nums", "tabular-nums"},
-		{"diagonal-fractions", "stacked-fractions"}, {"ordinal"}, {"slashed-zero"}},
-	computed.PropEastAsian: {{"jis78", "jis83", "jis90", "jis04", "simplified", "traditional"},
-		{"full-width", "proportional-width"}, {"ruby"}},
-	computed.PropAlternates: {{"historical-forms"}},
-	computed.PropPosition:   {{kwSub, kwSuper}},
-}
+var variantGroups = computed.VariantGroups
 
 // capsWords are font-variant-caps' keywords.
 //
