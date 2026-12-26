@@ -30,12 +30,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	browser "github.com/lantervale/ember/internal/chrome"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uitest"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/export"
 )
 

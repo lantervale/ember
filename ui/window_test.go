@@ -18,7 +18,6 @@ import (
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	uicss "github.com/lantervale/ember/ui/css"
 )
 
 const windowSheet = `
@@ -76,7 +75,7 @@ func typedOf(n *ui.Node, property string) string {
 	before, after := rules.Styled(n)
 	for _, d := range slices.Concat(before, after) {
 		if d.Name() == property {
-			text := uicss.OwnText(nil, "", []*rules.Declaration{d})
+			text := css.OwnText(nil, "", []*rules.Declaration{d})
 
 			return strings.TrimPrefix(text, property+": ")
 		}
