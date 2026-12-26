@@ -1,0 +1,44 @@
+# The names of internal/cascade the stylesheet language, ember/css, may use:
+# the contract of decision 0301. One name a line, a method after its type; a
+# field counts with the type the language holds, the methods of an interface
+# with it; constants are not listed. A test at the module's root holds the language's code to this
+# list, and this list to the record.
+CustomsWorkerPlug
+RegistrarPlug
+StyleReaderPlug
+TryTurnerPlug
+ImageWriterPlug
+FontDeclarations
+FontReads
+RegisteredProperties
+Shares
+LateEntry
+Answers
+ImageElement
+ElementRead
+ElementRead.Style
+ElementRead.Units
+ElementRead.Place
+ElementRead.LonghandOf
+ElementRead.SettledLate
+ElementRead.LineCount
+ElementRead.SnappedWidth
+BlankElement
+HeldValue
+StyledElement
+StyledElement.Styled
+StyledElement.Style
+StyledElement.Applying
+StyledElement.Inspected
+StyledElement.InspectedPseudo
+StyledElement.MovingStyle
+InspectedElement
+InspectedElement.Read
+InspectedElement.Declaration
+InspectedElement.InheritsFrom
+InspectedElement.OwnInitial
+InspectedElement.InTopLayer
+Found
+Transitions
+Transitions.Redefine
+NoKeyframeSets

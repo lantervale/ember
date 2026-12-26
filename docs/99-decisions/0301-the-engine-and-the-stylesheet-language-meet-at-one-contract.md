@@ -39,19 +39,21 @@ The engine's files are in `internal/cascade`. The language's reader stays in `ui
 
 **Reading a value back**, for the inspector or a tactic, goes through one type, `ElementRead` (#1174). It places a value in the element's style and gives the result. The engine's working context stays private.
 
-**The contract is these 38 names of the engine, and no other.** A test holds the list of `tools/cssmap` to this table, a second one fails when the language names anything else of the engine, and `go run ./tools/cssmap -contract` prints what it takes. One name more is a widening of the border and is agreed here first; one that is gone leaves the table. A method is written after its type; the methods of an interface count with it.
+**The contract is these 39 names of the engine, and no other.** The list is `internal/cascade/contract.txt`. Two tests at the module's root hold it: `TestTheLanguageTakesTheContractAlone` type-checks the language's code, its tests apart, and fails on a name of the engine the list does not hold, and on a name of the list the code no longer uses; `TestTheContractIsTheRecords` holds the list to this table. One name more is a widening of the border and is agreed here first; one that is gone leaves the table. A method is written after its type, the type that declares it; a field counts with the type the language holds the value as, the methods of an interface with it; a type the language reaches through a value, as a method's answer, counts as one it names. Constants are not counted. Until 26 December 2026 the list was `tools/cssmap`'s, and went with the tool (#1308); the guard came back the same day.
 
 | Group | Names the language uses | For |
 | --- | --- | --- |
 | The plugs (5) | `CustomsWorkerPlug`, `RegistrarPlug`, `StyleReaderPlug`, `TryTurnerPlug`, `ImageWriterPlug` | set the language's own |
-| What the plugs exchange (4) | `FontDeclarations`, `FontReads`, `RegisteredProperties`, `Shares` | the font a custom property reads, the registered properties, a late shorthand's parts |
+| What the plugs exchange (5) | `FontDeclarations`, `FontReads`, `RegisteredProperties`, `Shares`, `LateEntry` | the font a custom property reads, the registered properties, a late shorthand's parts, a late value settled on an element |
 | The questions (2) | `Answers`, `ImageElement` | what a value asks of its element |
 | The read of a value (10) | `ElementRead` and its `Style`, `Units`, `Place`, `LonghandOf`, `SettledLate`, `LineCount`, `SnappedWidth`; `BlankElement`, `HeldValue` | place a value and read what it computed to |
 | A styled element (7) | `StyledElement` and its `Styled`, `Style`, `Applying`, `Inspected`, `InspectedPseudo`, `MovingStyle` | what the inspector is handed in place of a node |
 | Its inspection (7) | `InspectedElement` and its `Read`, `Declaration`, `InheritsFrom`, `OwnInitial`, `InTopLayer`; `Found` | the cascade of that element, worked out again |
-| The style engine (3) | `Transitions` and its `Redefine`; `TakesPart` | what a script registers, and whether a longhand takes part in animations |
+| The style engine (3) | `Transitions` and its `Redefine`; `NoKeyframeSets` | what a script registers, and why no keyframe may set a declaration |
 
 They are exported from `internal/cascade`, since 24 December 2026. Types and functions of the packages the language may import (0299) are not listed: they are plain values, not a border.
+
+Amended 26 December 2026, as the guard came back: `TakesPart` left and `NoKeyframeSets` joined with #1373; `LateEntry`, what `SettledLate` answers, was in use and uncounted, since the old guard counted the names the language wrote, not the types it reached through a value.
 
 None of these names is part of ember's public API.
 
