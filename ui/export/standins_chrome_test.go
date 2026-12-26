@@ -84,7 +84,7 @@ input, textarea, select, dialog, details, summary, table, td {
 `
 
 func TestControlsOfNoTagStandInChromeWhereEmberPutsThem(t *testing.T) {
-	line := func(nodes ...ui.Arg) *ui.Node { return html.Div(nodes...) }
+	line := html.Div
 	cell := func(text string, args ...ui.Arg) *ui.Node {
 		return ui.Element("x-cell", append(args, ui.Text(text))...)
 	}
