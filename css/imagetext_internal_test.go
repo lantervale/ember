@@ -17,8 +17,8 @@ import (
 // rgb() colours in the hexadecimal the inspector writes, its absolute
 // addresses relative), but for what ember has of its own: a url() as
 // written, cross-fade() and image() where Chrome has none, the -webkit-
-// forms read into the standard ones, repeating gradients and image-set()
-// as none, and colour channels to its own six digits.
+// forms read into the standard ones, image-set() as none, and colour
+// channels to its own six digits.
 //
 //nolint:gochecknoglobals // a test corpus
 var imageTexts = []struct{ value, light, dark string }{
@@ -93,7 +93,11 @@ var imageTexts = []struct{ value, light, dark string }{
 		"linear-gradient(100deg, #ff0000, #0000ff)",
 		"linear-gradient(100deg, #ff0000, #0000ff)",
 	},
-	{"repeating-linear-gradient(45deg, red 0 10px, blue 10px 20px)", "none", "none"},
+	{
+		"repeating-linear-gradient(45deg, red 0px 10px, blue 10px 20px)",
+		"repeating-linear-gradient(45deg, #ff0000 0px, #ff0000 10px, #0000ff 10px, #0000ff 20px)",
+		"repeating-linear-gradient(45deg, #ff0000 0px, #ff0000 10px, #0000ff 10px, #0000ff 20px)",
+	},
 	{"radial-gradient(red, blue)", "radial-gradient(#ff0000, #0000ff)", "radial-gradient(#ff0000, #0000ff)"},
 	{
 		"radial-gradient(circle, red, blue)",
@@ -125,7 +129,11 @@ var imageTexts = []struct{ value, light, dark string }{
 		"radial-gradient(at 30% 40%, #ff0000, #0000ff)",
 		"radial-gradient(at 30% 40%, #ff0000, #0000ff)",
 	},
-	{"repeating-radial-gradient(circle closest-corner, red, blue 10%)", "none", "none"},
+	{
+		"repeating-radial-gradient(circle closest-corner, red, blue 10%)",
+		"repeating-radial-gradient(circle closest-corner, #ff0000, #0000ff 10%)",
+		"repeating-radial-gradient(circle closest-corner, #ff0000, #0000ff 10%)",
+	},
 	{"conic-gradient(red, blue)", "conic-gradient(#ff0000, #0000ff)", "conic-gradient(#ff0000, #0000ff)"},
 	{
 		"conic-gradient(from 0.25turn at 50%, red 0.5turn, blue)",
@@ -142,7 +150,11 @@ var imageTexts = []struct{ value, light, dark string }{
 		"conic-gradient(in oklch, #ff0000, #0000ff)",
 		"conic-gradient(in oklch, #ff0000, #0000ff)",
 	},
-	{"repeating-conic-gradient(from 45deg, red 0 10%, blue 10% 20%)", "none", "none"},
+	{
+		"repeating-conic-gradient(from 45deg, red 0deg 36deg, blue 36deg 72deg)",
+		"repeating-conic-gradient(from 45deg, #ff0000 0deg, #ff0000 36deg, #0000ff 36deg, #0000ff 72deg)",
+		"repeating-conic-gradient(from 45deg, #ff0000 0deg, #ff0000 36deg, #0000ff 36deg, #0000ff 72deg)",
+	},
 	{"-webkit-linear-gradient(top, red, blue)", "linear-gradient(#ff0000, #0000ff)", "linear-gradient(#ff0000, #0000ff)"},
 	{
 		"-webkit-linear-gradient(left, red, blue)",

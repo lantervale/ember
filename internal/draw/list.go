@@ -51,6 +51,13 @@ const (
 	KindGradientLinear = 10
 	KindGradientRadial = 11
 	KindGradientConic  = 12
+	// KindRepeatingLinear, KindRepeatingRadial and KindRepeatingConic are
+	// the same with the ramp read round and round: a pixel past the ramp's
+	// end reads it from its start again, the ramp one period of the
+	// stops.
+	KindRepeatingLinear = 13
+	KindRepeatingRadial = 14
+	KindRepeatingConic  = 15
 	// KindRegionImage is an image sampled only inside the bounds of its UV
 	// in Shape.Y, Z, W and Extra, half a texel in (RegionImage).
 	KindRegionImage = 9

@@ -76,7 +76,7 @@ func gradientTextOf(el cascade.ImageElement, g *values.Gradient) string {
 		args = append(args, stopTextOf(el, g.Kind, stop))
 	}
 
-	return gradientNames[g.Kind] + "(" + strings.Join(args, ", ") + ")"
+	return gradientName(g.Kind, g.Repeating) + "(" + strings.Join(args, ", ") + ")"
 }
 
 // gradientNames are the gradient functions by kind.
@@ -86,6 +86,16 @@ var gradientNames = [...]string{
 	computed.LinearGradient: fnLinearGradient,
 	computed.ConicGradient:  fnConicGradient,
 	computed.RadialGradient: fnRadialGradient,
+}
+
+// gradientName is the function of a gradient of kind, repeating or not.
+func gradientName(kind computed.GradientKind, repeating bool) string {
+	name := gradientNames[kind]
+	if repeating {
+		return fnRepeating + name
+	}
+
+	return name
 }
 
 // gradientWords are a gradient's own words before its stops: a linear

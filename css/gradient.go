@@ -12,15 +12,26 @@ const (
 	fnLinearGradient = "linear-gradient"
 	fnRadialGradient = "radial-gradient"
 	fnConicGradient  = "conic-gradient"
+	// fnRepeating prefixes the three, their stops repeated along the line.
+	fnRepeating = "repeating-"
 )
 
 // gradientKinds are the gradient functions in the subset, by name.
 //
 //nolint:gochecknoglobals // lookup table
 var gradientKinds = map[string]computed.GradientKind{
-	fnLinearGradient: computed.LinearGradient,
-	fnConicGradient:  computed.ConicGradient,
-	fnRadialGradient: computed.RadialGradient,
+	fnLinearGradient:               computed.LinearGradient,
+	fnConicGradient:                computed.ConicGradient,
+	fnRadialGradient:               computed.RadialGradient,
+	fnRepeating + fnLinearGradient: computed.LinearGradient,
+	fnRepeating + fnConicGradient:  computed.ConicGradient,
+	fnRepeating + fnRadialGradient: computed.RadialGradient,
+}
+
+// gradientRepeats says whether the gradient function c is a repeating
+// one.
+func gradientRepeats(c Component) bool {
+	return strings.HasPrefix(strings.ToLower(c.Text), fnRepeating)
 }
 
 // gradientKind is the kind of gradient c is, false when it is none.
@@ -37,8 +48,8 @@ func gradientKind(c Component) (computed.GradientKind, bool) {
 // angle and at a position; a shape, a size keyword and at a position),
 // then two colour stops or more, each a colour with up to two positions
 // (a colour with two is two stops),
-// lengths or percentages, a conic one's angles or percentages.
-// Transition hints and repeating gradients aren't in the subset.
+// lengths or percentages, a conic one's angles or percentages; the
+// repeating forms take the same.
 //
 //nolint:gochecknoglobals // a grammar term, built once
 var gradientTerm = term(func(c Component) error {

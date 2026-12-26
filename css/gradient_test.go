@@ -69,7 +69,6 @@ func TestABadLinearGradientIsDropped(t *testing.T) {
 		"#g { background-image: radial-gradient(ellipse 10px, red, blue) }",
 		"#g { background-image: radial-gradient(ellipse 10%, red, blue) }",
 		"#g { background-image: radial-gradient(10%, red, blue) }",
-		"#g { background-image: repeating-linear-gradient(red, blue) }",
 	} {
 		_, warns := Parse("t.css", src)
 		assert.NotEmpty(t, warns, src)
