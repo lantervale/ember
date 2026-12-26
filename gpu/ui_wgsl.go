@@ -55,21 +55,26 @@ const gradientFunctionsWGSL = `
 // direction over the length), a radial one's distance from the centre in
 // radii (shape.yz the radii's inverses, shape.w the radius over the
 // length), a conic one's turn from its angle (shape.y), 0 up and
-// clockwise, over the length in turns (shape.z). A repeating gradient
-// (kinds 13 to 15) reads its ramp, one period long, round and round.
+// clockwise. A repeating gradient (kinds 13 to 15) reads its ramp, one
+// period long, round and round, a conic one's over its length in turns
+// (shape.z); the plain kinds' arithmetic is as before them.
 fn gradientAt(kind: u32, p: vec2f, shape: vec4f) -> f32 {
-	var along = 0.0;
-	if (kind == 10u || kind == 13u) {
-		along = dot(p, shape.yz);
-	} else if (kind == 11u || kind == 14u) {
-		along = length(p * shape.yz) * shape.w;
-	} else {
-		along = fract((atan2(p.x, -p.y) - shape.y) / 6.2831853) * shape.z;
+	if (kind == 10u) {
+		return dot(p, shape.yz);
 	}
-	if (kind >= 13u) {
-		return fract(along);
+	if (kind == 11u) {
+		return length(p * shape.yz) * shape.w;
 	}
-	return along;
+	if (kind == 12u) {
+		return fract((atan2(p.x, -p.y) - shape.y) / 6.2831853);
+	}
+	if (kind == 13u) {
+		return fract(dot(p, shape.yz));
+	}
+	if (kind == 14u) {
+		return fract(length(p * shape.yz) * shape.w);
+	}
+	return fract(fract((atan2(p.x, -p.y) - shape.y) / 6.2831853) * shape.z);
 }
 
 // rampAt is where a ramp width texels long is read at along its line, 0
