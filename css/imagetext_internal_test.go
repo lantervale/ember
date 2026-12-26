@@ -1,6 +1,7 @@
 package css
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -424,20 +425,36 @@ func TestTheImageLonghandsWriteOneText(t *testing.T) {
 }
 
 // A transition hint, a lone position between two stops, is written where
-// it stands and is no stop: the gradient draws as without it, its two
-// colours mixed as the method says.
-func TestAHintIsWrittenAndIsNoStop(t *testing.T) {
+// it stands and bends the mix of its two colours: at the hint, the blend
+// is halfway, where without it the blend is still nearer the first.
+func TestAHintIsWrittenAndBendsTheMix(t *testing.T) {
 	t.Parallel()
 
 	n, tr := imageUnder(t, "background-image", "linear-gradient(in oklch, red, 30%, oklch(0.5 0.1 30))", "light")
 	text, _ := Inspect(tr.Element(n)).ComputedValue("background-image")
 	assert.Equal(t, "linear-gradient(in oklch, #ff0000, 30%, oklch(0.5 0.1 30))", text)
 	plain, _ := imageUnder(t, "background-image", "linear-gradient(in oklch, red, oklch(0.5 0.1 30))", "light")
-	assert.Equal(t, styleOf(plain).BackgroundImages[0].Gradient, styleOf(n).BackgroundImages[0].Gradient)
+	bent := stopNear(styleOf(n).BackgroundImages[0].Gradient, 30)
+	even := stopNear(styleOf(plain).BackgroundImages[0].Gradient, 30)
+	halfway := stopNear(styleOf(plain).BackgroundImages[0].Gradient, 50)
+	assert.InDelta(t, halfway.Color.R, bent.Color.R, 0.02, "at the hint the blend is halfway")
+	assert.Greater(t, even.Color.R, bent.Color.R+0.05, "without the hint it is still nearer red")
 }
 
-// A radial gradient's explicit size is kept in the tree and written, the
-// drawing still to the farthest corner (10-missing).
+// stopNear is the stop of g placed nearest percent of the line.
+func stopNear(g *computed.Gradient, percent float32) computed.Stop {
+	nearest := g.Stops[0]
+	for _, s := range g.Stops {
+		if math.Abs(float64(s.At.Percent-percent)) < math.Abs(float64(nearest.At.Percent-percent)) {
+			nearest = s
+		}
+	}
+
+	return nearest
+}
+
+// A radial gradient's explicit size is kept in the tree and written, and
+// drawn at that size.
 func TestARadialGradientsExplicitSizeIsWritten(t *testing.T) {
 	t.Parallel()
 

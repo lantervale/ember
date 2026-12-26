@@ -1,5 +1,6 @@
 // Linear gradients: angles, sides and corners, three stops and more,
-// positioned and hard stops, and gradients under rounded borders.
+// positioned and hard stops, gradients under rounded borders, and
+// transition hints, in sRGB and in Oklab, on a linear and a radial one.
 package main
 
 import (
@@ -50,6 +51,13 @@ func main() {
 			html.Div(ui.Class("g"),
 				css.Style("border-radius: 10px; background: linear-gradient(to top, #000 0%, #555 40%, #eee 100%)")),
 		),
+		html.Div(ui.Class("row"),
+			g("", "linear-gradient(to right, #e63946, 20%, #1d3557)"),
+			g("", "linear-gradient(to right, #000, 80%, #fff)"),
+			g("", "linear-gradient(to right in oklab, #f1c40f, 30%, #8e44ad)"),
+			g("", "radial-gradient(circle, #16a085, 25%, #f39c12)"),
+			g("", "linear-gradient(to bottom, #2980b9 20%, 30%, #ecf0f1 80%)"),
+		),
 	)
-	pages.Run(d, 520, 240)
+	pages.Run(d, 520, 308)
 }

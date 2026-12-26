@@ -61,7 +61,7 @@ func TestPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/bevels", 480, 120, 0.0001},
 		{"./internal/pages/mitres", 560, 90, 0.0002},
 		{"./internal/pages/disabled", 480, 110, 0.0024},
-		{"./internal/pages/gradients", 520, 240, 0.0009},
+		{"./internal/pages/gradients", 520, 308, 0.0009},
 		{"./internal/pages/conic", 360, 180, 0.0009},
 		{"./internal/pages/radial", 440, 216, 0.0007},
 		{"./internal/pages/pixel-crisp", 160, 104, 0.0013},
