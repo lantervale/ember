@@ -3,17 +3,17 @@
 ![A score table under its caption: Player over both header rows, Run over Score and Time, three rows and a Total footer](table.png "ember · table")
 
 ```go
-scores := ui.Table(ui.Attr("role", "grid"),
-	ui.Caption(ui.Text("Arena, week 12")),
-	ui.Thead(
-		ui.Tr(ui.Th(ui.Text("Player"), ui.Attr("rowspan", "2")), ui.Th(ui.Text("Run"), ui.Attr("colspan", "2"))),
-		ui.Tr(ui.Th(ui.Text("Score"), ui.Attr("aria-sort", "descending")), ui.Th(ui.Text("Time"), ui.Attr("aria-sort", "none"))),
+scores := html.Table(ui.Attr("role", "grid"),
+	html.Caption(ui.Text("Arena, week 12")),
+	html.Thead(
+		html.Tr(html.Th(ui.Text("Player"), ui.Attr("rowspan", "2")), html.Th(ui.Text("Run"), ui.Attr("colspan", "2"))),
+		html.Tr(html.Th(ui.Text("Score"), ui.Attr("aria-sort", "descending")), html.Th(ui.Text("Time"), ui.Attr("aria-sort", "none"))),
 	),
-	ui.Tbody(
-		ui.Tr(ui.Td(ui.Text("Ayla")), ui.Td(ui.Text("4210")), ui.Td(ui.Text("12:40"))),
-		ui.Tr(ui.Td(ui.Text("Bram")), ui.Td(ui.Text("3875")), ui.Td(ui.Text("11:02"))),
+	html.Tbody(
+		html.Tr(html.Td(ui.Text("Ayla")), html.Td(ui.Text("4210")), html.Td(ui.Text("12:40"))),
+		html.Tr(html.Td(ui.Text("Bram")), html.Td(ui.Text("3875")), html.Td(ui.Text("11:02"))),
 	),
-	ui.Tfoot(ui.Tr(ui.Td(ui.Text("Total")), ui.Td(ui.Text("8085")), ui.Td(ui.Text("23:42")))),
+	html.Tfoot(html.Tr(html.Td(ui.Text("Total")), html.Td(ui.Text("8085")), html.Td(ui.Text("23:42")))),
 )
 doc.Sort(scores, 1, true) // as a press on Score does, without events
 doc.SortBy(scores, func(a, b *ui.Node, column int, descending bool) int { … })

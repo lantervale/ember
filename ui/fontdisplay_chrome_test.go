@@ -22,6 +22,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -127,7 +128,7 @@ func lateWidths(t *testing.T, sheet string) map[string]float32 {
 		return gobold.TTF, nil
 	})), css.CSS(sheet))
 	for _, f := range lateFaces {
-		d.Body().Append(ui.Div(ui.Span(ui.ID(f.id()), ui.Text(lateText))))
+		d.Body().Append(html.Div(html.Span(ui.ID(f.id()), ui.Text(lateText))))
 	}
 	win := platform.NewWindow(platform.Size(600, 400))
 	win.Add(d)

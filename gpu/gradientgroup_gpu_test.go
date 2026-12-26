@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/internal/wgpu"
@@ -43,7 +44,7 @@ func TestAGradientInAFadedGroupDrawsTheSameOnEveryReplayedFrame(t *testing.T) {
 	ramp := redRamp()
 	w := world.New().AddPlugins(wm.Plugin{}, twod.Plugin{})
 	win := platform.NewWindow(platform.Size(200, 100), platform.Background(color.White))
-	canvas := ui.Canvas(func(c *twod.Canvas) {
+	canvas := html.Canvas(func(c *twod.Canvas) {
 		c.GradientRamp(
 			geom.Rect{W: 200, H: 100},
 			[4]float32{0, 0, 200, 100},
@@ -61,8 +62,8 @@ body { margin: 0 }
 .fill { position: absolute; width: 200px; height: 100px; background: #00f }
 canvas { position: absolute; display: block; width: 200px; height: 100px }
 `))
-	fill := ui.Div(ui.Class("fill"))
-	doc.Body().Append(ui.Div(ui.Class("g"), fill, canvas))
+	fill := html.Div(ui.Class("fill"))
+	doc.Body().Append(html.Div(ui.Class("g"), fill, canvas))
 	win.Add(doc)
 	w.AddEntities(win)
 

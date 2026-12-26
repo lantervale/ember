@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui"
+import (
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/ui"
+)
 
 // PopUp is a select of class "kit-pop-up" showing items,
 // item selected shown (-1 for none, which shows a ui.Placeholder), with
@@ -14,7 +17,7 @@ func PopUp(selected int, items []string, args ...ui.Arg) *ui.Node {
 		if i == selected {
 			o = append(o, ui.Selected())
 		}
-		opts = append(opts, ui.Option(o...))
+		opts = append(opts, html.Option(o...))
 	}
-	return ui.Select(append(opts, args...)...)
+	return html.Select(append(opts, args...)...)
 }

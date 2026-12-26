@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -34,16 +35,16 @@ const kept = "The lantern   swings over  the gate,    all night long. "
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"break-spaces.css": {Data: []byte(sheet)}}, "break-spaces.css"))
 	d.Body().Append(
-		ui.P(ui.Class("bs", "under"), ui.Text(kept)),
-		ui.P(ui.Class("pw", "under"), ui.Text(kept)),
-		ui.P(ui.Class("bs", "right"), ui.Text(kept)),
-		ui.P(ui.Class("bs", "center"), ui.Text(kept)),
-		ui.P(ui.Class("bs", "just"), ui.Text(kept)),
-		ui.P(ui.Class("bs"), ui.Text("Brass "), ui.Span(ui.Class("mark"), ui.Text("lanterns   ")),
-			ui.Text("and "), ui.Span(ui.Class("mark", "under"), ui.Text("  iron ones  ")), ui.Text("glow.")),
-		ui.P(ui.Class("pre"), ui.Text("Kept\rreturns\r\rdraw nothing.")),
-		ui.P(ui.Class("all"), ui.Text("Open assets/(dungeon_walls).tsj, 12.5% off “now”! "),
-			ui.B(ui.Text("lantern")), ui.Text("making")),
+		html.P(ui.Class("bs", "under"), ui.Text(kept)),
+		html.P(ui.Class("pw", "under"), ui.Text(kept)),
+		html.P(ui.Class("bs", "right"), ui.Text(kept)),
+		html.P(ui.Class("bs", "center"), ui.Text(kept)),
+		html.P(ui.Class("bs", "just"), ui.Text(kept)),
+		html.P(ui.Class("bs"), ui.Text("Brass "), html.Span(ui.Class("mark"), ui.Text("lanterns   ")),
+			ui.Text("and "), html.Span(ui.Class("mark", "under"), ui.Text("  iron ones  ")), ui.Text("glow.")),
+		html.P(ui.Class("pre"), ui.Text("Kept\rreturns\r\rdraw nothing.")),
+		html.P(ui.Class("all"), ui.Text("Open assets/(dungeon_walls).tsj, 12.5% off “now”! "),
+			html.B(ui.Text("lantern")), ui.Text("making")),
 	)
 	pages.Run(d, 420, 520)
 }

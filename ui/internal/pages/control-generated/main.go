@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -42,20 +43,20 @@ input[type="range"] { width: 160px; }
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(
-		ui.Div(ui.Text("Saved "), ui.Progress(ui.Value("0.4"), ui.Class("none", "p")), ui.Text(" then "),
-			ui.Meter(ui.Value("0.7"), ui.Class("none", "m")), ui.Text(" and "), ui.Progress(ui.Value("0.4")),
+		html.Div(ui.Text("Saved "), html.Progress(ui.Value("0.4"), ui.Class("none", "p")), ui.Text(" then "),
+			html.Meter(ui.Value("0.7"), ui.Class("none", "m")), ui.Text(" and "), html.Progress(ui.Value("0.4")),
 			ui.Text(" end")),
-		ui.Div(ui.Text("Bar "), ui.Progress(ui.Value("0.6"), ui.Class("none", "p", "lo", "hi")), ui.Text(" after")),
-		ui.Div(ui.Text("Fetch "), ui.Progress(ui.Value("0.3"), ui.Class("none", "p", "label")),
-			ui.Text(" and "), ui.Meter(ui.Value("0.5"), ui.Class("none", "m", "hi")), ui.Text(" end")),
-		ui.Div(ui.Text("Level "), ui.Input(ui.Type("range"), ui.Value("30"), ui.Class("none", "r", "ends")),
+		html.Div(ui.Text("Bar "), html.Progress(ui.Value("0.6"), ui.Class("none", "p", "lo", "hi")), ui.Text(" after")),
+		html.Div(ui.Text("Fetch "), html.Progress(ui.Value("0.3"), ui.Class("none", "p", "label")),
+			ui.Text(" and "), html.Meter(ui.Value("0.5"), ui.Class("none", "m", "hi")), ui.Text(" end")),
+		html.Div(ui.Text("Level "), html.Input(ui.Type("range"), ui.Value("30"), ui.Class("none", "r", "ends")),
 			ui.Text(" after")),
-		ui.Div(ui.Text("Mix "), ui.Input(ui.Type("range"), ui.Value("70"), ui.Class("none", "r", "big")),
-			ui.Input(ui.Type("range"), ui.Value("50"), ui.Class("none", "r", "ends"), ui.Attr("dir", "rtl"))),
-		ui.Div(ui.Text("Own "), ui.Input(ui.Type("range"), ui.Value("40"), ui.Class("ends")), ui.Text(" look")),
-		ui.Div(ui.Text("Pick "), ui.Input(ui.Type("checkbox"), ui.Class("none", "box")),
-			ui.Input(ui.Type("checkbox"), ui.Checked(true), ui.Class("none", "box", "tick")),
-			ui.Input(ui.Type("radio"), ui.Checked(true), ui.Class("none", "box")), ui.Text(" end")),
+		html.Div(ui.Text("Mix "), html.Input(ui.Type("range"), ui.Value("70"), ui.Class("none", "r", "big")),
+			html.Input(ui.Type("range"), ui.Value("50"), ui.Class("none", "r", "ends"), ui.Attr("dir", "rtl"))),
+		html.Div(ui.Text("Own "), html.Input(ui.Type("range"), ui.Value("40"), ui.Class("ends")), ui.Text(" look")),
+		html.Div(ui.Text("Pick "), html.Input(ui.Type("checkbox"), ui.Class("none", "box")),
+			html.Input(ui.Type("checkbox"), ui.Checked(true), ui.Class("none", "box", "tick")),
+			html.Input(ui.Type("radio"), ui.Checked(true), ui.Class("none", "box")), ui.Text(" end")),
 	)
 	pages.Run(d, 420, 280)
 }

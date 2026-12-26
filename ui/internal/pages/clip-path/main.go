@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -49,8 +50,8 @@ func main() {
 		"circle", "farthest", "ellipse", "inset", "xywh", "rect", "star", "star-hole", "path", "curve",
 		"padding", "content", "margin", "turned", "scroller", "nested", "faded", "empty", "over",
 	} {
-		d.Body().Append(ui.Div(ui.Class(append([]string{"cell"}, strings.Fields(class)...)...),
-			ui.Div(ui.Text(fmt.Sprint(i+1)))))
+		d.Body().Append(html.Div(ui.Class(append([]string{"cell"}, strings.Fields(class)...)...),
+			html.Div(ui.Text(fmt.Sprint(i+1)))))
 	}
 	pages.Run(d, 680, 470)
 }

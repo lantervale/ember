@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 // A node out of the Document has no box, though no layout ran since its
@@ -16,8 +16,8 @@ import (
 // auto-006.
 func TestANodeOutOfTheDocumentHasNoBox(t *testing.T) {
 	doc := usual.Document()
-	target := ui.Div(css.Style("width: 100px; height: 50px"))
-	parent := ui.Div(target)
+	target := html.Div(css.Style("width: 100px; height: 50px"))
+	parent := html.Div(target)
 	doc.Body().Append(parent)
 	doc.Layout(geom.V2(800, 600))
 

@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -50,14 +51,14 @@ func TestAHintReadsForTheDeviceUsedLast(t *testing.T) {
 
 func TestAPanelsOwnDeviceWinsOverTheWindows(t *testing.T) {
 	inner, outer := pickHint(), pickHint()
-	d := hintDoc(outer, ui.Div(ui.Attr("data-input-device", "gamepad"), inner))
+	d := hintDoc(outer, html.Div(ui.Attr("data-input-device", "gamepad"), inner))
 	d.HTML().SetAttr("data-input-device", "mouse")
 	d.Layout(geom.V2(400, 300))
 	assert.Equal(t, "Click a card", shownHint(t, outer))
 	assert.Equal(t, "South to choose", shownHint(t, inner))
 
 	keys := pickHint()
-	d.Body().Append(ui.Div(ui.Attr("data-input-device", "keyboard"), keys))
+	d.Body().Append(html.Div(ui.Attr("data-input-device", "keyboard"), keys))
 	d.HTML().SetAttr("data-input-device", "gamepad")
 	d.Layout(geom.V2(400, 300))
 	assert.Equal(t, "Enter to choose", shownHint(t, keys), "a keyboard panel inside a gamepad window")

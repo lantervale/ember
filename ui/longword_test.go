@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember"
 	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -17,7 +18,7 @@ import (
 // wide, and returns the box's height.
 func wrapWord(n int, css string) float32 {
 	doc := usual.Document(embercss.CSS("p { width: 400px; margin: 0; font: 13px/20px monospace; " + css + " }"))
-	p := ui.P(ui.Text(strings.Repeat("abcdefghij", n/10)))
+	p := html.P(ui.Text(strings.Repeat("abcdefghij", n/10)))
 	doc.Body().Append(p)
 	win := platform.NewWindow(platform.Size(800, 600))
 	win.Add(doc)

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -38,8 +39,8 @@ func keysFirstDoc(t *testing.T, h *keysHeard, nodes ...*ui.Node) *live {
 // focus moves, which it moves still.
 func TestAPageHearingKeysFirstHearsTabBeforeTheFocusMoves(t *testing.T) {
 	h := &keysHeard{}
-	a := ui.Button(ui.Text("A"))
-	b := ui.Button(ui.Text("B"))
+	a := html.Button(ui.Text("A"))
+	b := html.Button(ui.Text("B"))
 	l := keysFirstDoc(t, h, a, b)
 	l.doc.Focus(a)
 	l.frames(1)
@@ -53,8 +54,8 @@ func TestAPageHearingKeysFirstHearsTabBeforeTheFocusMoves(t *testing.T) {
 // Prevented, Tab leaves the focus where it was and Enter presses nothing.
 func TestAPreventedKeyKeepsUIFromActing(t *testing.T) {
 	h := &keysHeard{prevent: []input.Key{input.KeyTab, input.KeyEnter}}
-	a := ui.Button(ui.Text("A"))
-	b := ui.Button(ui.Text("B"))
+	a := html.Button(ui.Text("A"))
+	b := html.Button(ui.Text("B"))
 	l := keysFirstDoc(t, h, a, b)
 	l.doc.Focus(a)
 	l.frames(1)
@@ -71,7 +72,7 @@ func TestAPreventedKeyKeepsUIFromActing(t *testing.T) {
 // on as no KeyPressed.
 func TestAKeyHeardFirstIsNoKeyPressed(t *testing.T) {
 	h := &keysHeard{}
-	a := ui.Button(ui.Text("A"))
+	a := html.Button(ui.Text("A"))
 	l := keysFirstDoc(t, h, a)
 	l.doc.Focus(a)
 	l.frames(1)
@@ -90,7 +91,7 @@ func TestAKeyHeardFirstIsNoKeyPressed(t *testing.T) {
 // closes nothing, as a page's keydown prevented keeps its close request.
 func TestAPreventedEscapeKeepsAModalOpen(t *testing.T) {
 	h := &keysHeard{prevent: []input.Key{input.KeyEscape}}
-	dlg := ui.Dialog(ui.Button(ui.Text("OK")))
+	dlg := html.Dialog(html.Button(ui.Text("OK")))
 	l := keysFirstDoc(t, h, dlg)
 	l.doc.ShowModal(dlg)
 	l.frames(2)
@@ -105,7 +106,7 @@ func TestAPreventedEscapeKeepsAModalOpen(t *testing.T) {
 // With nothing focused the body hears the keys first.
 func TestWithNothingFocusedTheBodyHearsTheKeysFirst(t *testing.T) {
 	h := &keysHeard{}
-	l := keysFirstDoc(t, h, ui.P(ui.Text("Page")))
+	l := keysFirstDoc(t, h, html.P(ui.Text("Page")))
 
 	l.key(input.KeyDown)
 
@@ -115,8 +116,8 @@ func TestWithNothingFocusedTheBodyHearsTheKeysFirst(t *testing.T) {
 // Without KeysFirst a Document's OnKey hears only the keys ui leaves.
 func TestWithoutKeysFirstTabIsTheFocusMoveAlone(t *testing.T) {
 	h := &keysHeard{}
-	a := ui.Button(ui.Text("A"))
-	b := ui.Button(ui.Text("B"))
+	a := html.Button(ui.Text("A"))
+	b := html.Button(ui.Text("B"))
 	l := liveDoc(t, a, b)
 	h.handler().Apply(l.doc.Body())
 	l.doc.Focus(a)
@@ -132,7 +133,7 @@ func TestWithoutKeysFirstTabIsTheFocusMoveAlone(t *testing.T) {
 // as a page does on Escape, by taking its open attribute off: ui follows
 // that within the frame, rather than writing the attribute back.
 func TestAModalClosedInTheKeyHeardFirstStaysClosed(t *testing.T) {
-	dlg := ui.Dialog(ui.Button(ui.Text("OK")))
+	dlg := html.Dialog(html.Button(ui.Text("OK")))
 	l := liveDocWith(t, []ui.DocumentOption{ui.KeysFirst()}, dlg)
 	ui.OnKey(func(e ui.Event) {
 		if e.Key == input.KeyEscape {

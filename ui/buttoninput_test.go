@@ -6,15 +6,16 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestAnInputOfAButtonTypeIsAButton(t *testing.T) {
-	submit := ui.Input(ui.ID("a"), ui.Type("submit"), ui.Value("Search"))
-	bare, reset := ui.Input(ui.ID("b"), ui.Type("submit")), ui.Input(ui.ID("c"), ui.Type("reset"))
-	plain := ui.Input(ui.ID("d"), ui.Type("button"))
-	off := ui.Input(ui.ID("e"), ui.Type("submit"), ui.Value("Off"), ui.Attr("disabled", ""))
+	submit := html.Input(ui.ID("a"), ui.Type("submit"), ui.Value("Search"))
+	bare, reset := html.Input(ui.ID("b"), ui.Type("submit")), html.Input(ui.ID("c"), ui.Type("reset"))
+	plain := html.Input(ui.ID("d"), ui.Type("button"))
+	off := html.Input(ui.ID("e"), ui.Type("submit"), ui.Value("Off"), ui.Attr("disabled", ""))
 	l := liveDoc(t, submit, bare, reset, plain, off)
 	labels := []string{"Search", "Submit", "Reset", "", "Off"}
 	assert.Equal(t, labels, l.roles(automation.RoleButton), "each shows its value, else what its type says")

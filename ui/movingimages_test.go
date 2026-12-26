@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -17,7 +18,7 @@ func imageAt(t *testing.T, property, to string, at float64) string {
 	win := platform.NewWindow(platform.Size(320, 200))
 	sheet := `.card { width: 80px; height: 20px; ` + property + `: url(own.png) }`
 	doc := usual.Document(css.CSS(sheet))
-	card := ui.Div(ui.Class("card"))
+	card := html.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
@@ -52,7 +53,7 @@ func stillImage(t *testing.T, property, value string) string {
 	t.Helper()
 	win := platform.NewWindow(platform.Size(320, 200))
 	doc := usual.Document(css.CSS(`.card { ` + property + `: ` + value + ` }`))
-	card := ui.Div(ui.Class("card"))
+	card := html.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	win.Add(doc)
 	ember.New().AddEntities(win).RunFrames(1)

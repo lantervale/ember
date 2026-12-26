@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -30,10 +31,10 @@ span { display: inline-block; font: 30px Layered, monospace; }
 .drawn { font-family: Drawn, monospace; }
 .blue { font-palette: --blue; }`))
 	d.Body().Append(
-		ui.Div(ui.Span(ui.Text("ABC xAx")), ui.Span(ui.Class("blue"), ui.Text("ABC"))),
-		ui.Div(ui.Span(ui.Class("painted"), ui.Text("ABCDEFGHIJKLMN"))),
-		ui.Div(ui.Span(ui.Class("struck"), ui.Text("ABC abc")), ui.Span(ui.Class("bitmapped"), ui.Text("ABC abc"))),
-		ui.Div(ui.Span(ui.Class("drawn"), ui.Text("ABC, of the next source"))),
+		html.Div(html.Span(ui.Text("ABC xAx")), html.Span(ui.Class("blue"), ui.Text("ABC"))),
+		html.Div(html.Span(ui.Class("painted"), ui.Text("ABCDEFGHIJKLMN"))),
+		html.Div(html.Span(ui.Class("struck"), ui.Text("ABC abc")), html.Span(ui.Class("bitmapped"), ui.Text("ABC abc"))),
+		html.Div(html.Span(ui.Class("drawn"), ui.Text("ABC, of the next source"))),
 	)
 	size := geom.V2(600, 400)
 	landed(t, d, size)
@@ -57,8 +58,8 @@ func TestACollectionDrawsItsFirstFontAsInChrome(t *testing.T) {
 span { display: inline-block; font: 24px First, monospace; }
 .second { font-family: Second, monospace; }`))
 	d.Body().Append(
-		ui.Div(ui.Span(ui.ID("first"), ui.Text("AVATAR, the first font"))),
-		ui.Div(ui.Span(ui.ID("second"), ui.Class("second"), ui.Text("AVATAR, the first font"))),
+		html.Div(html.Span(ui.ID("first"), ui.Text("AVATAR, the first font"))),
+		html.Div(html.Span(ui.ID("second"), ui.Class("second"), ui.Text("AVATAR, the first font"))),
 	)
 	size := geom.V2(600, 200)
 	landed(t, d, size)
@@ -78,7 +79,7 @@ div { width: 10px; height: 10px; }
 @supports font-tech(color-SVG) { .svg { width: 20px; } }
 @supports not font-tech(color-SVG) { .not-svg { width: 30px; } }`), ui.BrowserSheets())
 	for _, c := range []string{"colrv0", "colrv1", "sbix", "cbdt", "svg", "not-svg"} {
-		d.Body().Append(ui.Div(ui.Class(c)))
+		d.Body().Append(html.Div(ui.Class(c)))
 	}
 	size := geom.V2(200, 200)
 	d.Layout(size)

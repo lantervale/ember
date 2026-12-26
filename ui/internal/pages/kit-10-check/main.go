@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -55,7 +56,7 @@ func main() {
 			}
 		}
 	}
-	d.Body().Append(ui.Div(ui.Class("beside"), kit.Label("beside a button", ui.Class("kit-form-label")),
+	d.Body().Append(html.Div(ui.Class("beside"), kit.Label("beside a button", ui.Class("kit-form-label")),
 		kit.Check("Shadows"), kit.Button("Reset")))
 	pages.Run(d, 360, 240)
 }

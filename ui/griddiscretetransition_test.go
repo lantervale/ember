@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 // A grid longhand transitioned from its initial value, allowed to be discrete, shows that
@@ -21,7 +21,7 @@ func TestAGridLonghandTransitionsFromItsInitialValue(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			box := ui.Div()
+			box := html.Div()
 			d := usual.Document()
 			d.Body().Append(box)
 			d.Layout(geom.V2(800, 600))

@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -15,7 +16,7 @@ import (
 // once laid out.
 func laidOutTracks(t *testing.T, style string, items ...ui.Arg) (string, string) {
 	t.Helper()
-	box := ui.Div(append([]ui.Arg{css.Style(style)}, items...)...)
+	box := html.Div(append([]ui.Arg{css.Style(style)}, items...)...)
 	d := usual.Document(css.CSS("body { margin: 0 }"))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -26,7 +27,7 @@ func laidOutTracks(t *testing.T, style string, items ...ui.Arg) (string, string)
 }
 
 func TestAGridsTemplateReadsAsItsLaidOutTracks(t *testing.T) {
-	item := ui.Div(css.Style("height: 10px"))
+	item := html.Div(css.Style("height: 10px"))
 	columns, rows := laidOutTracks(t, "display: grid; width: 400px; grid-template-columns: [a] 100px [b] 1fr [c]", item)
 
 	assert.Equal(t, "[a] 100px [b] 300px [c]", columns)

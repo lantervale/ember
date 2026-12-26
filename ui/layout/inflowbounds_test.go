@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -29,7 +30,7 @@ func TestAScrollerHoldsOpenWhereTheFlowPutItsChildren(t *testing.T) {
 		{"width: 0; height: 200px; margin-bottom: 50px", geom.V2(10, 270)},
 		{"width: 0; height: 50px", geom.V2(10, 70)},
 	} {
-		sc := ui.Div(ui.Class("sc"), ui.Div(css.Style(c.style)))
+		sc := html.Div(ui.Class("sc"), html.Div(css.Style(c.style)))
 		d := usual.Document(ui.BrowserSheets(), ui.OverlayScrollbars(),
 			css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css"))
 		d.Body().Append(sc)

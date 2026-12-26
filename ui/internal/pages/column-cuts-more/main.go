@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -33,7 +34,7 @@ td { padding: 2px 6px; vertical-align: top; background-color: #c8d8ee; }
 func lines(prefix string, n int) []ui.Arg {
 	var out []ui.Arg
 	for i := range n {
-		out = append(out, ui.P(ui.Text(fmt.Sprintf("%s line %d", prefix, i+1))))
+		out = append(out, html.P(ui.Text(fmt.Sprintf("%s line %d", prefix, i+1))))
 	}
 	return out
 }
@@ -42,10 +43,10 @@ func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"column-cuts-more.css": {Data: []byte(sheet)}},
 		"column-cuts-more.css"))
 	d.Body().Append(
-		ui.Div(ui.Class("m"), ui.Div(append(append([]ui.Arg{ui.Class("note")}, lines("before", 3)...),
-			append([]ui.Arg{ui.H3(ui.Text("A heading across the columns"))}, lines("after", 5)...)...)...)),
-		ui.Div(ui.Class("m"), ui.Table(ui.Tr(ui.Td(lines("long", 8)...), ui.Td(lines("short", 3)...)))),
-		ui.Div(ui.Class("m"), ui.Div(ui.Class("f"), ui.Div(lines("left", 9)...), ui.Div(lines("right", 5)...))),
+		html.Div(ui.Class("m"), html.Div(append(append([]ui.Arg{ui.Class("note")}, lines("before", 3)...),
+			append([]ui.Arg{html.H3(ui.Text("A heading across the columns"))}, lines("after", 5)...)...)...)),
+		html.Div(ui.Class("m"), html.Table(html.Tr(html.Td(lines("long", 8)...), html.Td(lines("short", 3)...)))),
+		html.Div(ui.Class("m"), html.Div(ui.Class("f"), html.Div(lines("left", 9)...), html.Div(lines("right", 5)...))),
 	)
 	pages.Run(d, 560, 420)
 }

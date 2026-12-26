@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -60,7 +61,7 @@ func TestAPatternConstrainsAsInChrome(t *testing.T) {
 	}
 	d := usual.Document()
 	for i, p := range pairs {
-		d.Body().Append(ui.Input(ui.ID(fmt.Sprint("p", i)), ui.Attr("pattern", p[0]), ui.Value(p[1])))
+		d.Body().Append(html.Input(ui.ID(fmt.Sprint("p", i)), ui.Attr("pattern", p[0]), ui.Value(p[1])))
 	}
 	want := chromeValid(t, d, "p")
 	d.Layout(geom.V2(800, 600))
@@ -80,9 +81,9 @@ func TestAnEmailsDomainIsTurnedToPunycodeAsInChrome(t *testing.T) {
 	}
 	d := usual.Document()
 	for i, a := range addresses {
-		d.Body().Append(ui.Input(ui.ID(fmt.Sprint("m", i)), ui.Type("email"), ui.Value(a)))
+		d.Body().Append(html.Input(ui.ID(fmt.Sprint("m", i)), ui.Type("email"), ui.Value(a)))
 	}
-	d.Body().Append(ui.Input(ui.ID("many"), ui.Type("email"), ui.Attr("multiple", ""), ui.Value("x@bücher.de, y@é.fr")))
+	d.Body().Append(html.Input(ui.ID("many"), ui.Type("email"), ui.Attr("multiple", ""), ui.Value("x@bücher.de, y@é.fr")))
 	want := chromeValid(t, d, "m")
 	d.Layout(geom.V2(800, 600))
 	for i, a := range addresses {
@@ -103,17 +104,17 @@ func TestASubmittedFormsFieldsAreUserInvalidAsInChrome(t *testing.T) {
 	d := usual.Document()
 	req := ui.Attr("required", "")
 	nodes := []*ui.Node{
-		ui.Form(ui.ID("f"),
-			ui.Input(ui.ID("name"), req), ui.Input(ui.ID("code"), ui.Attr("pattern", "[a-z]+"), ui.Value("9")),
-			ui.Input(ui.ID("mail"), ui.Type("email"), ui.Value("x@bücher.de")), ui.Input(ui.ID("note"), ui.Value("ok")),
-			ui.Input(ui.ID("agree"), ui.Type("checkbox"), req), ui.Textarea(ui.ID("bio"), req),
-			ui.Select(ui.ID("pick"), req, ui.Option(ui.Value(""), ui.Text("Choose")), ui.Option(ui.Text("One"))),
-			ui.Input(ui.ID("off"), req, ui.Disabled()), ui.Input(ui.ID("ro"), req, ui.Attr("readonly", "")),
-			ui.Button(ui.ID("go"), ui.Text("Go")), ui.Button(ui.ID("plain"), ui.Type("button"), ui.Text("b"))),
-		ui.Input(ui.ID("owned"), req, ui.Attr("form", "f")),
-		ui.Input(ui.ID("outside"), req),
-		ui.Form(ui.ID("g"), ui.Attr("novalidate", ""), ui.Input(ui.ID("loose"), req), ui.Input(ui.ID("fine"))),
-		ui.Form(ui.ID("h"), ui.Input(ui.ID("good"), ui.Value("a"))),
+		html.Form(ui.ID("f"),
+			html.Input(ui.ID("name"), req), html.Input(ui.ID("code"), ui.Attr("pattern", "[a-z]+"), ui.Value("9")),
+			html.Input(ui.ID("mail"), ui.Type("email"), ui.Value("x@bücher.de")), html.Input(ui.ID("note"), ui.Value("ok")),
+			html.Input(ui.ID("agree"), ui.Type("checkbox"), req), html.Textarea(ui.ID("bio"), req),
+			html.Select(ui.ID("pick"), req, html.Option(ui.Value(""), ui.Text("Choose")), html.Option(ui.Text("One"))),
+			html.Input(ui.ID("off"), req, ui.Disabled()), html.Input(ui.ID("ro"), req, ui.Attr("readonly", "")),
+			html.Button(ui.ID("go"), ui.Text("Go")), html.Button(ui.ID("plain"), ui.Type("button"), ui.Text("b"))),
+		html.Input(ui.ID("owned"), req, ui.Attr("form", "f")),
+		html.Input(ui.ID("outside"), req),
+		html.Form(ui.ID("g"), ui.Attr("novalidate", ""), html.Input(ui.ID("loose"), req), html.Input(ui.ID("fine"))),
+		html.Form(ui.ID("h"), html.Input(ui.ID("good"), ui.Value("a"))),
 	}
 	d.Body().Append(nodes...)
 	sels := []string{":user-invalid", ":user-valid", "form:user-invalid", "form:user-valid"}

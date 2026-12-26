@@ -30,7 +30,7 @@ func TestAProgramsRuleBeatsTheLookWhateverItsWeight(t *testing.T) {
 		want map[string]string
 	}{
 		"a button's border and background": {
-			made: func() *ui.Node { return ui.Button(ui.Class("mine")) },
+			made: func() *ui.Node { return html.Button(ui.Class("mine")) },
 			rule: style.Rule(named, style.Border(style.Px(4), style.BorderSolid, clay), style.BackgroundColor(clay)),
 			text: ".mine { border: 4px solid rgb(180, 90, 60); background-color: rgb(180, 90, 60) }",
 			want: map[string]string{
@@ -42,7 +42,7 @@ func TestAProgramsRuleBeatsTheLookWhateverItsWeight(t *testing.T) {
 			},
 		},
 		"an input's": {
-			made: func() *ui.Node { return ui.Input(ui.Class("mine")) },
+			made: func() *ui.Node { return html.Input(ui.Class("mine")) },
 			rule: style.Rule(named, style.Border(style.Px(4), style.BorderSolid, clay), style.BackgroundColor(clay)),
 			text: ".mine { border: 4px solid rgb(180, 90, 60); background-color: rgb(180, 90, 60) }",
 			want: map[string]string{
@@ -52,13 +52,13 @@ func TestAProgramsRuleBeatsTheLookWhateverItsWeight(t *testing.T) {
 			},
 		},
 		"a disabled button's background": {
-			made: func() *ui.Node { return ui.Button(ui.Class("mine"), ui.Attr("disabled", "")) },
+			made: func() *ui.Node { return html.Button(ui.Class("mine"), ui.Attr("disabled", "")) },
 			rule: style.Rule(named, style.BackgroundColor(clay)),
 			text: ".mine { background-color: rgb(180, 90, 60) }",
 			want: map[string]string{"background-color": "#b45a3c"},
 		},
 		"a modal dialog's limits": {
-			made: func() *ui.Node { return ui.Dialog(ui.Class("mine")) },
+			made: func() *ui.Node { return html.Dialog(ui.Class("mine")) },
 			rule: style.Rule(selector.Tag("dialog"), style.MaxWidth(style.NoLimit), style.MaxHeight(style.NoLimit)),
 			text: "dialog { max-width: none; max-height: none }",
 			want: map[string]string{
@@ -67,7 +67,7 @@ func TestAProgramsRuleBeatsTheLookWhateverItsWeight(t *testing.T) {
 			},
 		},
 		"a modal dialog's overflow": {
-			made: func() *ui.Node { return ui.Dialog(ui.Class("mine")) },
+			made: func() *ui.Node { return html.Dialog(ui.Class("mine")) },
 			rule: style.Rule(named, style.Overflow(style.OverflowHidden)),
 			text: ".mine { overflow: hidden }",
 			want: map[string]string{
@@ -76,7 +76,7 @@ func TestAProgramsRuleBeatsTheLookWhateverItsWeight(t *testing.T) {
 			},
 		},
 		"a select's padding": {
-			made: func() *ui.Node { return ui.Select(ui.Class("mine")) },
+			made: func() *ui.Node { return html.Select(ui.Class("mine")) },
 			rule: style.Rule(named, style.PaddingXY(style.Px(12), style.Px(3))),
 			text: ".mine { padding: 3px 12px }",
 			want: map[string]string{
@@ -140,7 +140,7 @@ func TestSheetsInGoAndInTextStandInTheOrderGiven(t *testing.T) {
 
 func TestASheetInGoIsAmongTheDocuments(t *testing.T) {
 	t.Parallel()
-	item := ui.Div(ui.Class("item"))
+	item := html.Div(ui.Class("item"))
 	doc := ui.NewDocument(
 		ui.Defaults(html.Defaults()),
 		css.CSS(".item { height: 5px }"),
@@ -187,7 +187,7 @@ func TestASheetInGoIsChangedAsAnyOther(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			node := ui.Div(ui.Class("item"))
+			node := html.Div(ui.Class("item"))
 			doc := ui.NewDocument(ui.Defaults(html.Defaults()), ui.Styles(two), css.CSS("body { margin: 0 }"))
 			doc.Body().Append(node)
 			doc.Layout(geom.V2(400, 300))
@@ -223,7 +223,7 @@ func TestWhatASheetInGoGetsWrongIsAWarning(t *testing.T) {
 
 func TestASheetInGoKeepsItsNameOnceChanged(t *testing.T) {
 	t.Parallel()
-	item := ui.Div(ui.Class("item"))
+	item := html.Div(ui.Class("item"))
 	doc := ui.NewDocument(ui.Defaults(html.Defaults()), ui.Styles(widthOf(selector.Class("item"), 20)))
 	doc.Body().Append(item)
 

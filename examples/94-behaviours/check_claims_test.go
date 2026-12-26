@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -28,7 +29,7 @@ func TestACheckIsCheckedAndUncheckedByAClickAndBySpaceAndTellsIt(t *testing.T) {
 
 func TestACheckTakesItsPlaceInTheTabOrder(t *testing.T) {
 	torch := ui.Element("torch-toggle", ui.Check(), ui.Text("Torch"))
-	first := ui.Input(ui.Type("text"))
+	first := html.Input(ui.Type("text"))
 	s := stageOf(first, torch)
 	s.click(first)
 
@@ -39,7 +40,7 @@ func TestACheckTakesItsPlaceInTheTabOrder(t *testing.T) {
 
 func TestALabelRoundACheckChecksIt(t *testing.T) {
 	box := ui.Element("check-box", ui.Check(), ui.Text("x"))
-	row := ui.Label(ui.Span(ui.Text("Fullscreen")), box)
+	row := html.Label(html.Span(ui.Text("Fullscreen")), box)
 	s := stageOf(row)
 
 	s.click(row.Children()[0])
@@ -56,7 +57,7 @@ func TestACheckStartsCheckedByUiChecked(t *testing.T) {
 
 func TestADisabledCheckKeepsItsStateAndTakesNoFocus(t *testing.T) {
 	torch := ui.Element("torch-toggle", ui.Check(), ui.Checked(true), ui.Disabled(), ui.Text("Torch"))
-	first := ui.Input(ui.Type("text"))
+	first := html.Input(ui.Type("text"))
 	s := stageOf(first, torch)
 	s.click(first)
 
@@ -95,8 +96,8 @@ func TestAnIndeterminateCheckShowsAsNeitherUntilItsNextClick(t *testing.T) {
 func TestARequiredCheckHoldsItsFormUntilItIsChecked(t *testing.T) {
 	var submitted counter
 	torch := ui.Element("torch-toggle", ui.Check(), ui.Attr("required", ""), ui.Text("Torch"))
-	send := ui.Button(ui.Text("Send"))
-	form := ui.Form(ui.OnSubmit(submitted.call), torch, send)
+	send := html.Button(ui.Text("Send"))
+	form := html.Form(ui.OnSubmit(submitted.call), torch, send)
 	s := stageOf(form)
 	assert.True(t, s.matches(selector.Any().Invalid(), torch))
 
@@ -112,8 +113,8 @@ func TestARequiredCheckHoldsItsFormUntilItIsChecked(t *testing.T) {
 
 func TestAButtonGivenCheckSubmitsNoForm(t *testing.T) {
 	var submitted counter
-	toggle := ui.Button(ui.Check(), ui.Text("Torch"))
-	form := ui.Form(ui.OnSubmit(submitted.call), toggle)
+	toggle := html.Button(ui.Check(), ui.Text("Torch"))
+	form := html.Form(ui.OnSubmit(submitted.call), toggle)
 	s := stageOf(form)
 
 	s.click(toggle)

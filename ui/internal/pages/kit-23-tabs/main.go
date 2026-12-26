@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -27,7 +28,7 @@ func main() {
 		kit.Tab("Game", kit.Label("Difficulty and language")),
 	)
 	toggle := kit.Choice(0, []*ui.Node{kit.Label("List"), kit.Label("Grid")}, ui.Class("kit-segmented", "kit-view-toggle"))
-	d.Body().Append(tabs, ui.Div(toggle))
+	d.Body().Append(tabs, html.Div(toggle))
 	kit.SetSelectedTab(d, tabs, 1)
 	pages.Pin(d, kit.TabOf(tabs, 2), dom.Hover)
 	pages.Run(d, 440, 200)

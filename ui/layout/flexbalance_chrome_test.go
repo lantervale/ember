@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -15,7 +16,7 @@ import (
 func boxes(n int, style string) []ui.Arg {
 	out := make([]ui.Arg, n)
 	for i := range out {
-		out[i] = ui.Div(css.Style(style))
+		out[i] = html.Div(css.Style(style))
 	}
 	return out
 }
@@ -24,17 +25,17 @@ func boxes(n int, style string) []ui.Arg {
 func sized(prop, style string, lengths ...string) []ui.Arg {
 	out := make([]ui.Arg, len(lengths))
 	for i, l := range lengths {
-		out[i] = ui.Div(css.Style(prop + ": " + l + "px; " + style))
+		out[i] = html.Div(css.Style(prop + ": " + l + "px; " + style))
 	}
 	return out
 }
 
 func inline(style ui.Arg, kids ...ui.Arg) *ui.Node {
-	return ui.Div(append([]ui.Arg{style}, kids...)...)
+	return html.Div(append([]ui.Arg{style}, kids...)...)
 }
 
 func flexBox(style string, kids []ui.Arg) *ui.Node {
-	return ui.Div(append([]ui.Arg{css.Style("display: flex; margin-bottom: 8px; background: #eee; " + style)},
+	return html.Div(append([]ui.Arg{css.Style("display: flex; margin-bottom: 8px; background: #eee; " + style)},
 		kids...)...)
 }
 
@@ -45,14 +46,14 @@ func flexBox(style string, kids []ui.Arg) *ui.Node {
 func TestFlexWrapBalanceMatchesChrome(t *testing.T) {
 	const sheet = `body { width: 600px } .s > div { width: 25px; height: 25px; background: green }`
 	square := "width: 25px; height: 25px; background: green"
-	sixteen := append(boxes(7, square), ui.Div(css.Style("width: 100px; height: 25px")))
+	sixteen := append(boxes(7, square), html.Div(css.Style("width: 100px; height: 25px")))
 	sixteen = append(sixteen, boxes(8, square)...)
 	text := func(n int) []ui.Arg {
 		out := make([]ui.Arg, n)
 		for i := range out {
-			out[i] = ui.Div(css.Style("background: green; line-height: 0"),
-				ui.Span(css.Style("display: inline-block; width: 100px; height: 50px")), ui.Text(" "),
-				ui.Span(css.Style("display: inline-block; width: 100px; height: 50px")))
+			out[i] = html.Div(css.Style("background: green; line-height: 0"),
+				html.Span(css.Style("display: inline-block; width: 100px; height: 50px")), ui.Text(" "),
+				html.Span(css.Style("display: inline-block; width: 100px; height: 50px")))
 		}
 		return out
 	}
@@ -73,8 +74,8 @@ func TestFlexWrapBalanceMatchesChrome(t *testing.T) {
 			flexBox("flex-wrap: balance; width: 100px",
 				sized("width", "height: 50px; flex-grow: 1", "150", "0")),
 			flexBox("flex-wrap: balance; width: 100px; height: 100px",
-				[]ui.Arg{ui.Div(css.Style("width: 150px; height: 50px; flex-grow: 1")),
-					ui.Div(css.Style("width: 0; height: 50px; flex-grow: 1; margin: 0 -50px"))}),
+				[]ui.Arg{html.Div(css.Style("width: 150px; height: 50px; flex-grow: 1")),
+					html.Div(css.Style("width: 0; height: 50px; flex-grow: 1; margin: 0 -50px"))}),
 			flexBox("flex-wrap: balance; width: 100px; column-gap: 10px; row-gap: 10px",
 				sized("width", "height: 20px; flex-shrink: 0", "50", "300", "20", "20")),
 			flexBox("flex-wrap: balance; width: 100px", sized("width", "height: 20px", "60", "40", "0", "30", "0"))),

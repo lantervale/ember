@@ -3,9 +3,12 @@
 ![A compass drawn twice, small in amber and large in blue](svg.png "ember · svg")
 
 ```go
-import _ "github.com/lantervale/ember/ui/svg"
+import (
+	"github.com/lantervale/ember/html"
+	_ "github.com/lantervale/ember/ui/svg"
+)
 
-ui.Svg(`<circle cx="12" cy="12" r="10" fill="currentColor"/>`,
+html.Svg(`<circle cx="12" cy="12" r="10" fill="currentColor"/>`,
 	ui.Attr("viewBox", "0 0 24 24"), ui.Attr("width", "24"))
 ```
 

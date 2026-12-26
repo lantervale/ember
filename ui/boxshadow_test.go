@@ -7,12 +7,12 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 func TestABoxShadowIsWrittenColourFirstWithItsFourLengths(t *testing.T) {
-	box := ui.Div(css.Style("box-shadow: 1px 2px rgb(10, 20, 30), inset 3px 4px 5px 6px blue"))
+	box := html.Div(css.Style("box-shadow: 1px 2px rgb(10, 20, 30), inset 3px 4px 5px 6px blue"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -23,7 +23,7 @@ func TestABoxShadowIsWrittenColourFirstWithItsFourLengths(t *testing.T) {
 }
 
 func TestABoxShadowIsTheTransitionsValueWhileItRuns(t *testing.T) {
-	box := ui.Div(css.Style("box-shadow: 0px 0px black"))
+	box := html.Div(css.Style("box-shadow: 0px 0px black"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -37,7 +37,7 @@ func TestABoxShadowIsTheTransitionsValueWhileItRuns(t *testing.T) {
 func TestABoxShadowAnimationAddsAShadowToTheUnderlyingOnes(t *testing.T) {
 	sheet := "@keyframes lift { from { box-shadow: 10px 10px red } to { box-shadow: 20px 20px red } }\n" +
 		"div { box-shadow: 1px 1px blue; animation: lift 100s linear -50s; animation-composition: add }"
-	box := ui.Div()
+	box := html.Div()
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))

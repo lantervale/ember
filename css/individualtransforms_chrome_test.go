@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
@@ -73,7 +74,7 @@ func TestIndividualTransformsMatchChrome(t *testing.T) {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(src)}}, "t.css"))
 	for _, c := range []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q",
 		"r", "s", "u", "v", "none"} {
-		d.Body().Append(ui.Div(ui.Class(c)))
+		d.Body().Append(html.Div(ui.Class(c)))
 	}
 	matchChromeProps(t, d, individualTransforms, 2)
 }
@@ -113,7 +114,7 @@ div { width: 100px; height: 20px; translate: 5px; rotate: 5deg; scale: 2 }
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
 			build := func(body *dom.Node) {
 				for _, c := range []string{"r", "a", "c", "h", "m"} {
-					body.Append(ui.Div(ui.Class(c)), ui.Div(ui.Class(c, "none")))
+					body.Append(html.Div(ui.Class(c)), html.Div(ui.Class(c, "none")))
 				}
 			}
 			matchMovedAt(t, src, build, individualTransforms, at, 1)
@@ -146,7 +147,7 @@ div { width: 100px; height: 20px; translate: 5px; rotate: 30deg; scale: 2; trans
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
 			build := func(body *dom.Node) {
 				for _, c := range []string{"ta", "tc", "fa", "fc", "ma", "p"} {
-					body.Append(ui.Div(ui.Class(c)), ui.Div(ui.Class(c, "none")))
+					body.Append(html.Div(ui.Class(c)), html.Div(ui.Class(c, "none")))
 				}
 			}
 			matchMovedAt(t, src, build, individualTransforms, at, 1)

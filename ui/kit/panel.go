@@ -1,6 +1,7 @@
 package kit
 
 import (
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -9,13 +10,13 @@ import (
 // border and rounded corners. Title gives it a title bar. Classes "kit-checked" (the old ember/ui's
 // toggled look) and "kit-glow" (its Glow) change it.
 func Panel(args ...ui.Arg) *ui.Node {
-	return ui.Section(append([]ui.Arg{ui.Class("kit-panel")}, args...)...)
+	return html.Section(append([]ui.Arg{ui.Class("kit-panel")}, args...)...)
 }
 
 // Title is a panel's title bar, the old ember/ui's Title: a header of class "kit-panel-title". It goes
 // first, before the panel's children.
 func Title(text string) ui.Arg {
-	return ui.Header(ui.Class("kit-panel-title"), ui.Text(text))
+	return html.Header(ui.Class("kit-panel-title"), ui.Text(text))
 }
 
 // CollapsiblePanel is the old ember/ui's Collapsible titled panel: a details of class "kit-panel"
@@ -23,17 +24,17 @@ func Title(text string) ui.Arg {
 // panel to its bar or opens it, emitting ui.Toggled for the panel; a click also emits
 // ui.Clicked for the bar.
 func CollapsiblePanel(title string, open bool, args ...ui.Arg) *ui.Node {
-	head := []ui.Arg{ui.Class("kit-panel"), ui.Summary(ui.Class("kit-panel-title"), ui.Text(title))}
+	head := []ui.Arg{ui.Class("kit-panel"), html.Summary(ui.Class("kit-panel-title"), ui.Text(title))}
 	if open {
 		head = append(head, ui.Open())
 	}
-	return ui.Details(append(head, args...)...)
+	return html.Details(append(head, args...)...)
 }
 
 // Card is the old ember/ui's Pressable panel of class "kit-card": a button of class "panel card" on
 // the window colour, with a glow, that a click, Enter or Space presses (ui.Clicked).
 func Card(args ...ui.Arg) *ui.Node {
-	return ui.Button(append([]ui.Arg{ui.Class("kit-panel", "kit-card")}, args...)...)
+	return html.Button(append([]ui.Arg{ui.Class("kit-panel", "kit-card")}, args...)...)
 }
 
 // HaloColor is what Glow is given: a colour, or a variable that holds one, such as

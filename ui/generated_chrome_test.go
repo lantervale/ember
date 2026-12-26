@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/twod"
@@ -39,13 +40,13 @@ legend::before, fieldset::after, a::before, dialog::before, label::after {
   content: "+"; display: inline-block; width: 12px; height: 12px; }
 `))
 	d.Body().Append(
-		ui.Img(css.Style("width: 20px; height: 20px")), ui.Div(ui.Text("a"), ui.Br(), ui.Text("b")),
-		ui.Input(), ui.Textarea(), ui.Select(ui.Option(ui.Text("one"))), ui.Canvas(func(*twod.Canvas) {}),
-		ui.Hr(), ui.Button(ui.Text("go")),
-		ui.Details(ui.Attr("open", ""), ui.Summary(ui.Text("more")), ui.P(ui.Text("less"))),
-		ui.Table(ui.Caption(ui.Text("cap")), ui.Tr(ui.Td(ui.Text("cell")))),
-		ui.Ul(ui.Li(ui.Text("item"))), ui.Fieldset(ui.Legend(ui.Text("legend")), ui.Label(ui.Text("label"))),
-		ui.P(ui.A(ui.Attr("href", "#"), ui.Text("link"))),
+		html.Img(css.Style("width: 20px; height: 20px")), html.Div(ui.Text("a"), html.Br(), ui.Text("b")),
+		html.Input(), html.Textarea(), html.Select(html.Option(ui.Text("one"))), html.Canvas(func(*twod.Canvas) {}),
+		html.Hr(), html.Button(ui.Text("go")),
+		html.Details(ui.Attr("open", ""), html.Summary(ui.Text("more")), html.P(ui.Text("less"))),
+		html.Table(html.Caption(ui.Text("cap")), html.Tr(html.Td(ui.Text("cell")))),
+		html.Ul(html.Li(ui.Text("item"))), html.Fieldset(html.Legend(ui.Text("legend")), html.Label(ui.Text("label"))),
+		html.P(html.A(ui.Attr("href", "#"), ui.Text("link"))),
 	)
 	r := uichrome.Match(t, d, geom.V2(600, 800))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -58,8 +59,8 @@ func TestGeneratedBoxesAreSizedAsChromesInBothSheets(t *testing.T) {
 .c::after { content: ""; display: inline-block; width: 28px; height: 28px; padding: 2px 6px; }`
 	for _, opts := range [][]ui.DocumentOption{nil, {ui.BrowserSheets()}} {
 		d := usual.Document(append(opts, css.CSS(sheet))...)
-		d.Body().Append(ui.Div(ui.Class("a"), ui.Text("x")), ui.Div(ui.Class("b"), ui.Text("x")),
-			ui.Div(ui.Class("c"), ui.Text("x")))
+		d.Body().Append(html.Div(ui.Class("a"), ui.Text("x")), html.Div(ui.Class("b"), ui.Text("x")),
+			html.Div(ui.Class("c"), ui.Text("x")))
 		uichrome.Match(t, d, geom.V2(600, 400))
 	}
 }
@@ -92,21 +93,25 @@ blockquote::before { content: open-quote; }
 blockquote::after { content: no-close-quote; }
 .image::before { content: url(dot.png) " then " url(dot.png); }
 `), ui.Images(fstest.MapFS{"dot.png": {Data: pngOf(12, 9)}}))
-	toc := func(args ...ui.Arg) *ui.Node { return ui.Ol(append([]ui.Arg{ui.Class("toc")}, args...)...) }
+	toc := func(args ...ui.Arg) *ui.Node { return html.Ol(append([]ui.Arg{ui.Class("toc")}, args...)...) }
 	d.Body().Append(
-		ui.H2(ui.Text("One")), ui.H3(ui.Attr("data-tag", "new"), ui.Text("First")), ui.H3(ui.Text("Second")),
-		ui.H2(ui.Text("Two")), ui.H3(ui.Attr("data-tag", "x"), ui.Text("Third")),
-		toc(ui.Li(ui.Text("a")),
-			ui.Li(ui.Text("b"), toc(ui.Li(ui.Text("b1")), ui.Li(ui.Text("b2"), toc(ui.Li(ui.Text("deep")))))),
-			ui.Li(ui.Text("c"))),
-		ui.P(ui.Class("set"), ui.Span(ui.Text("x")), ui.Span(ui.Class("jump"), ui.Text("y")), ui.Span(ui.Text("z"))),
-		ui.P(ui.Text("He said "), ui.Q(ui.Text("one "), ui.Q(ui.Text("two "), ui.Q(ui.Text("three")))), ui.Text(" and "),
-			ui.Q(ui.Text("again"))),
-		ui.P(ui.Class("fr"), ui.Q(ui.Text("un "), ui.Q(ui.Text("deux "), ui.Q(ui.Text("trois"))))),
-		ui.P(ui.Class("noq"), ui.Q(ui.Text("bare"))),
-		ui.Blockquote(ui.Text("left open "), ui.Q(ui.Text("inside"))),
-		ui.P(ui.Q(ui.Text("after it"))),
-		ui.P(ui.Class("image"), ui.Text("pictures")),
+		html.H2(ui.Text("One")), html.H3(ui.Attr("data-tag", "new"), ui.Text("First")), html.H3(ui.Text("Second")),
+		html.H2(ui.Text("Two")), html.H3(ui.Attr("data-tag", "x"), ui.Text("Third")),
+		toc(html.Li(ui.Text("a")),
+			html.Li(ui.Text("b"), toc(html.Li(ui.Text("b1")), html.Li(ui.Text("b2"), toc(html.Li(ui.Text("deep")))))),
+			html.Li(ui.Text("c"))),
+		html.P(ui.Class("set"), html.Span(ui.Text("x")), html.Span(ui.Class("jump"), ui.Text("y")), html.Span(ui.Text("z"))),
+		html.P(
+			ui.Text("He said "),
+			html.Q(ui.Text("one "), html.Q(ui.Text("two "), html.Q(ui.Text("three")))),
+			ui.Text(" and "),
+			html.Q(ui.Text("again")),
+		),
+		html.P(ui.Class("fr"), html.Q(ui.Text("un "), html.Q(ui.Text("deux "), html.Q(ui.Text("trois"))))),
+		html.P(ui.Class("noq"), html.Q(ui.Text("bare"))),
+		html.Blockquote(ui.Text("left open "), html.Q(ui.Text("inside"))),
+		html.P(html.Q(ui.Text("after it"))),
+		html.P(ui.Class("image"), ui.Text("pictures")),
 	)
 	r := uichrome.Match(t, d, geom.V2(700, 900))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -151,17 +156,17 @@ body { margin: 0; font-size: 12px; line-height: 1.5; }
 
 func zenGardenDoc() *ui.Document {
 	d := usual.Document(css.CSS(zenGarden), ui.Images(fstest.MapFS{"photo.png": {Data: pngOf(40, 30)}}))
-	list := ui.Ul()
+	list := html.Ul()
 	for i, name := range []string{"Mid Century Modern", "Garments", "Steel", "Apothecary", "Screen Filler"} {
-		list.Append(ui.Li(ui.A(ui.Attr("href", "#"), ui.Text(name)), ui.Text(fmt.Sprint(" by designer ", i+1))))
+		list.Append(html.Li(html.A(ui.Attr("href", "#"), ui.Text(name)), ui.Text(fmt.Sprint(" by designer ", i+1))))
 	}
-	reqs := ui.Div(ui.Class("requirements"))
+	reqs := html.Div(ui.Class("requirements"))
 	for range 4 {
-		reqs.Append(ui.P(ui.Text("Where possible, we would like to see mostly CSS 1 & 2 usage. CSS 3 & 4 should be " +
+		reqs.Append(html.P(ui.Text("Where possible, we would like to see mostly CSS 1 & 2 usage. CSS 3 & 4 should be " +
 			"limited to widely-supported elements only, or strong fallbacks should be provided.")))
 	}
-	d.Body().Append(ui.Div(ui.Class("sidebar"), ui.Div(ui.Class("design-selection"), ui.Nav(list))),
-		ui.Div(ui.Class("main"), reqs))
+	d.Body().Append(html.Div(ui.Class("sidebar"), html.Div(ui.Class("design-selection"), html.Nav(list))),
+		html.Div(ui.Class("main"), reqs))
 	return d
 }
 

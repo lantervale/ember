@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -28,8 +29,8 @@ div { display: flex; color: black; }
 
 func inspected(t *testing.T) (*ui.Document, *ui.Node, *ui.Node) {
 	t.Helper()
-	inner := ui.Span(ui.Text("text"))
-	one := ui.Div(ui.ID("one"), ui.Class("card"), css.Style("width: 100px; padding-left: 9px"), inner)
+	inner := html.Span(ui.Text("text"))
+	one := html.Div(ui.ID("one"), ui.Class("card"), css.Style("width: 100px; padding-left: 9px"), inner)
 	win := platform.NewWindow(platform.Size(640, 360))
 	doc := usual.Document(css.CSS(inspectedSheet))
 	doc.Body().Append(one)
@@ -103,7 +104,7 @@ func TestMatchedRulesAreTheRulesOfAnElementTheStrongestFirst(t *testing.T) {
 }
 
 func TestMatchedRulesNameTheLayerOfARule(t *testing.T) {
-	box := ui.Div(ui.ID("box"))
+	box := html.Div(ui.ID("box"))
 	l := liveDocWith(t, []ui.DocumentOption{ui.BrowserSheets(),
 		css.CSS("@layer base { #box { color: red; } }\n@layer { #box { color: blue; } }\ndiv { color: green; }")}, box)
 	var layers []string
@@ -119,9 +120,9 @@ func TestMatchedRulesNameTheLayerOfARule(t *testing.T) {
 }
 
 func TestMatchedRulesGiveWhatAnAttributeStandsFor(t *testing.T) {
-	cell := ui.Td(ui.Attr("bgcolor", "red"), ui.Attr("background", "a.png"), ui.Attr("width", "40"))
+	cell := html.Td(ui.Attr("bgcolor", "red"), ui.Attr("background", "a.png"), ui.Attr("width", "40"))
 	l := liveDocWith(t, []ui.DocumentOption{css.CSS("td { background-color: blue }")},
-		ui.Table(ui.Tbody(ui.Tr(cell))))
+		html.Table(html.Tbody(html.Tr(cell))))
 
 	var hinted []css.Match
 	for _, m := range css.MatchedRules(l.doc, cell) {
@@ -144,7 +145,7 @@ func TestMatchedRulesGiveWhatAnAttributeStandsFor(t *testing.T) {
 func TestMatchedRulesOfWhatHasNoneAreEmpty(t *testing.T) {
 	doc, _, inner := inspected(t)
 	assert.Empty(t, css.MatchedRules(doc, inner.Children()[0]), "a text node matches no rule")
-	assert.Empty(t, css.MatchedRules(doc, ui.Div()), "nor an element outside the Document")
+	assert.Empty(t, css.MatchedRules(doc, html.Div()), "nor an element outside the Document")
 	assert.Empty(t, css.MatchedRules(doc, nil))
 	for _, m := range css.MatchedRules(doc, inner) {
 		assert.Equal(t, css.Agent, m.Origin, "a span has only the agent's rules here: %s", m.Selector)
@@ -199,7 +200,7 @@ func TestComputedStyleIsEveryLonghandAfterTheCascade(t *testing.T) {
 	padding, _ := valueOf(child, "padding-left")
 	assert.Equal(t, "0px", padding.Value, "padding is not")
 
-	assert.Empty(t, css.ComputedStyle(doc, ui.Div()), "an element outside the Document has none")
+	assert.Empty(t, css.ComputedStyle(doc, html.Div()), "an element outside the Document has none")
 }
 
 func TestComputedValueIsOnePropertyOfComputedStyle(t *testing.T) {
@@ -213,14 +214,14 @@ func TestComputedValueIsOnePropertyOfComputedStyle(t *testing.T) {
 	}
 	_, ok := css.ComputedValue(doc, one, "no-such-property")
 	assert.False(t, ok)
-	_, ok = css.ComputedValue(doc, ui.Div(), "display")
+	_, ok = css.ComputedValue(doc, html.Div(), "display")
 	assert.False(t, ok)
 }
 
 func TestTheComputedValueBeforeLayoutKeepsWhatLayoutWouldResolve(t *testing.T) {
-	anchor := ui.Div(css.Style("anchor-name: --a; width: 50px; height: 50px"))
-	placed := ui.Div(css.Style("position: absolute; position-anchor: --a; position-area: bottom; width: 20px"))
-	moved := ui.Div(css.Style("width: 200px; height: 100px; margin-left: 10%; transform: translate(50%, 10%)"))
+	anchor := html.Div(css.Style("anchor-name: --a; width: 50px; height: 50px"))
+	placed := html.Div(css.Style("position: absolute; position-anchor: --a; position-area: bottom; width: 20px"))
+	moved := html.Div(css.Style("width: 200px; height: 100px; margin-left: 10%; transform: translate(50%, 10%)"))
 	d := usual.Document()
 	d.Body().Append(anchor, placed, moved)
 	d.Layout(geom.V2(800, 600))
@@ -240,14 +241,14 @@ func TestTheComputedValueBeforeLayoutOfWhatIsNoPropertyIsFalse(t *testing.T) {
 	doc, one, _ := inspected(t)
 
 	_, named := css.ComputedValueBeforeLayout(doc, one, "no-such-property")
-	_, styled := css.ComputedValueBeforeLayout(doc, ui.Div(), "display")
+	_, styled := css.ComputedValueBeforeLayout(doc, html.Div(), "display")
 
 	assert.False(t, named)
 	assert.False(t, styled)
 }
 
 func TestAVendorsNameOfAPropertyReadsThePlainOnesComputedValue(t *testing.T) {
-	box := ui.Div(css.Style("appearance: none"))
+	box := html.Div(css.Style("appearance: none"))
 	d := usual.Document(ui.BrowserSheets())
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -272,16 +273,16 @@ func TestBoxesOfAreAnElementsFourBoxes(t *testing.T) {
 	assert.Equal(t, geom.Rect{X: 0, Y: 0, W: 116, H: boxes.Border.H + 8}, boxes.Margin)
 	assert.InDelta(t, 13, boxes.Content.X, 0.01, "past the important padding")
 
-	_, ok = doc.BoxesOf(ui.Div())
+	_, ok = doc.BoxesOf(html.Div())
 	assert.False(t, ok, "an element outside the Document has no box")
 }
 
 func TestBoxesOfTellWhatScrollsInThePaddingBox(t *testing.T) {
-	inner := ui.Div(css.Style("margin: -100px; width: 300px; height: 300px"))
+	inner := html.Div(css.Style("margin: -100px; width: 300px; height: 300px"))
 	framed := "width: 80px; height: 80px; padding: 1px 4px 8px 16px; " +
 		"border: solid; border-width: 1px 50px 40px 4px; overflow: hidden"
-	wrapper := ui.Div(css.Style(framed), inner)
-	scrolled := ui.Div(css.Style("width: 80px; height: 80px; overflow: scroll"))
+	wrapper := html.Div(css.Style(framed), inner)
+	scrolled := html.Div(css.Style("width: 80px; height: 80px; overflow: scroll"))
 	d := usual.Document(ui.BrowserSheets())
 	d.Body().Append(wrapper, scrolled)
 	d.Layout(geom.V2(800, 600))
@@ -312,7 +313,7 @@ func TestAComputedColourIsItsValueInSRGB(t *testing.T) {
 	}
 	for written, want := range cases {
 		doc := usual.Document(css.CSS("#t { color: " + written + " }"))
-		target := ui.Div(ui.ID("t"))
+		target := html.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
 
@@ -339,7 +340,7 @@ func TestAComputedColourOfAnotherSpaceIsWrittenInIt(t *testing.T) {
 	}
 	for written, want := range cases {
 		doc := usual.Document(css.CSS("#t { color: " + written + " }"))
-		target := ui.Div(ui.ID("t"))
+		target := html.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
 
@@ -360,7 +361,7 @@ func TestAComputedCurrentColourIsTheElementsColour(t *testing.T) {
 	}
 	for _, c := range cases {
 		doc := usual.Document(css.CSS("#t { color: green; " + c.declaration + " }"))
-		target := ui.Div(ui.ID("t"))
+		target := html.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
 
@@ -382,7 +383,7 @@ func TestAComputedColourMixIsTheMixedColour(t *testing.T) {
 	}
 	for _, c := range cases {
 		doc := usual.Document(css.CSS("#t { color: " + c.mix + " }"))
-		target := ui.Div(ui.ID("t"))
+		target := html.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
 
@@ -405,7 +406,7 @@ func TestAComputedRelativeColourIsTheColourItMakes(t *testing.T) {
 	}
 	for _, c := range cases {
 		doc := usual.Document(css.CSS("#t { color: " + c.relative + " }"))
-		target := ui.Div(ui.ID("t"))
+		target := html.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
 
@@ -426,7 +427,7 @@ func TestAComputedAlphaFunctionIsItsColourWithThatAlpha(t *testing.T) {
 	}
 	for _, c := range cases {
 		doc := usual.Document(css.CSS("#t { color: " + c.written + " }"))
-		target := ui.Div(ui.ID("t"))
+		target := html.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
 
@@ -446,7 +447,7 @@ func TestAComputedContrastColourIsBlackOrWhite(t *testing.T) {
 	}
 	for _, c := range cases {
 		doc := usual.Document(css.CSS("#t { background-color: " + c.written + " }"))
-		target := ui.Div(ui.ID("t"))
+		target := html.Div(ui.ID("t"))
 		doc.Body().Append(target)
 		doc.Layout(geom.V2(320, 200))
 

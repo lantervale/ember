@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -41,33 +42,39 @@ func TestPicturesSizedByTheirContainerMatchChrome(t *testing.T) {
 .fit > div { grid-column: 1 / span 2; display: grid; grid-template-columns: 1fr }`
 	cases := map[string]func(src ui.Arg) []*ui.Node{
 		"a full width picture in fr tracks": func(src ui.Arg) []*ui.Node {
-			return []*ui.Node{ui.Div(ui.Class("grid"),
-				ui.Div(ui.Class("lead"), ui.Text("lead")),
-				ui.Div(ui.Class("side"), ui.Div(ui.Img(src, ui.Class("full"))), ui.Text("side")))}
+			return []*ui.Node{html.Div(ui.Class("grid"),
+				html.Div(ui.Class("lead"), ui.Text("lead")),
+				html.Div(ui.Class("side"), html.Div(html.Img(src, ui.Class("full"))), ui.Text("side")))}
 		},
 		"a placeholder over a picture": func(src ui.Arg) []*ui.Node {
-			return []*ui.Node{ui.Div(ui.Class("grid"),
-				ui.Div(ui.Class("lead"), ui.Div(ui.Class("card"), ui.Img(src, ui.Class("cover")), ui.Img(src, ui.Class("full")))),
-				ui.Div(ui.Class("side"), ui.Div(ui.Class("card"), ui.Img(src, ui.Class("cover")), ui.Img(src, ui.Class("full")))))}
+			return []*ui.Node{html.Div(ui.Class("grid"),
+				html.Div(
+					ui.Class("lead"),
+					html.Div(ui.Class("card"), html.Img(src, ui.Class("cover")), html.Img(src, ui.Class("full"))),
+				),
+				html.Div(
+					ui.Class("side"),
+					html.Div(ui.Class("card"), html.Img(src, ui.Class("cover")), html.Img(src, ui.Class("full"))),
+				))}
 		},
 		"in a grid no narrower than its content": func(src ui.Arg) []*ui.Node {
 			card := func() *ui.Node {
-				return ui.Div(ui.Class("fit"), ui.Div(ui.Div(ui.Class("card"), ui.Img(src, ui.Class("cover")),
-					ui.Img(src, ui.Class("full"))), ui.Text("a headline under the picture")))
+				return html.Div(ui.Class("fit"), html.Div(html.Div(ui.Class("card"), html.Img(src, ui.Class("cover")),
+					html.Img(src, ui.Class("full"))), ui.Text("a headline under the picture")))
 			}
-			return []*ui.Node{ui.Div(ui.Class("grid"), ui.Div(ui.Class("lead"), card()), ui.Div(ui.Class("side"), card()))}
+			return []*ui.Node{html.Div(ui.Class("grid"), html.Div(ui.Class("lead"), card()), html.Div(ui.Class("side"), card()))}
 		},
 		"a picture no wider than its track": func(src ui.Arg) []*ui.Node {
-			return []*ui.Node{ui.Div(ui.Class("grid"),
-				ui.Div(ui.Class("lead"), ui.Img(src, ui.Class("half"))),
-				ui.Div(ui.Class("side"), ui.Img(src, ui.Class("most"))))}
+			return []*ui.Node{html.Div(ui.Class("grid"),
+				html.Div(ui.Class("lead"), html.Img(src, ui.Class("half"))),
+				html.Div(ui.Class("side"), html.Img(src, ui.Class("most"))))}
 		},
 		"in flex items, a float and an inline block": func(src ui.Arg) []*ui.Node {
 			return []*ui.Node{
-				ui.Div(ui.Class("row"), ui.Div(ui.Img(src, ui.Class("full"))), ui.Div(ui.Img(src, ui.Class("most")))),
-				ui.Div(ui.Class("float"), ui.Img(src, ui.Class("full"))),
-				ui.Div(ui.Class("clear")),
-				ui.Div(ui.Class("inline"), ui.Img(src, ui.Class("half"))),
+				html.Div(ui.Class("row"), html.Div(html.Img(src, ui.Class("full"))), html.Div(html.Img(src, ui.Class("most")))),
+				html.Div(ui.Class("float"), html.Img(src, ui.Class("full"))),
+				html.Div(ui.Class("clear")),
+				html.Div(ui.Class("inline"), html.Img(src, ui.Class("half"))),
 			}
 		},
 	}

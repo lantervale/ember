@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -38,18 +39,18 @@ select { line-height: 20px; }
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"direction.css": {Data: []byte(sheet)}}, "direction.css"))
 	rtl := ui.Attr("dir", "rtl")
-	mirrored := ui.Bdo(rtl, ui.Text("a < b ≤ c « d » [e] {f}"))
-	scrolled := ui.Div(rtl, ui.Class("scroller"), ui.Div(ui.Class("wide")))
+	mirrored := html.Bdo(rtl, ui.Text("a < b ≤ c « d » [e] {f}"))
+	scrolled := html.Div(rtl, ui.Class("scroller"), html.Div(ui.Class("wide")))
 	d.Body().Append(
-		ui.P(ui.Class("box"), mirrored),
-		ui.P(rtl, ui.Class("box", "cut"), ui.Text("A line far too long for its box, cut at its end.")),
-		ui.Div(rtl, ui.Class("cols"), ui.Text("Words from the right in three columns, each one ruled from "+
+		html.P(ui.Class("box"), mirrored),
+		html.P(rtl, ui.Class("box", "cut"), ui.Text("A line far too long for its box, cut at its end.")),
+		html.Div(rtl, ui.Class("cols"), ui.Text("Words from the right in three columns, each one ruled from "+
 			"its neighbour, the first of them on the right and the last on the left.")),
-		ui.Table(rtl, ui.Tr(ui.Td(ui.Class("start"), ui.Text("one")), ui.Td(ui.Text("two")),
-			ui.Td(ui.Class("start"), ui.Text("three")))),
-		ui.Input(rtl, ui.Attr("value", "a value from the right")),
-		ui.Select(rtl, ui.Option(ui.Text("an option"))),
-		ui.Div(rtl, ui.Class("scroller"), ui.Div(ui.Class("wide"))),
+		html.Table(rtl, html.Tr(html.Td(ui.Class("start"), ui.Text("one")), html.Td(ui.Text("two")),
+			html.Td(ui.Class("start"), ui.Text("three")))),
+		html.Input(rtl, ui.Attr("value", "a value from the right")),
+		html.Select(rtl, html.Option(ui.Text("an option"))),
+		html.Div(rtl, ui.Class("scroller"), html.Div(ui.Class("wide"))),
 		scrolled,
 	)
 	d.SetScroll(scrolled, geom.V2(-60, 0))

@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -60,13 +61,13 @@ input {
 	}
 	inputs := make([]*ui.Node, len(cases))
 	for i, c := range cases {
-		inputs[i] = ui.Input(
+		inputs[i] = html.Input(
 			ui.Type(c.kind),
 			ui.Class(c.width),
 		)
-		row := ui.Div(
+		row := html.Div(
 			ui.Class("row"),
-			ui.Div(ui.Class("spacer")),
+			html.Div(ui.Class("spacer")),
 			inputs[i],
 		)
 		doc.Body().Append(row)

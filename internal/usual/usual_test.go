@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -15,7 +16,7 @@ import (
 
 func TestADocumentHasTheUsualLookAndItsOptions(t *testing.T) {
 	d := usual.Document(ui.Language("fr-BE"))
-	box := ui.Div()
+	box := html.Div()
 	d.Body().Append(box)
 	d.Layout(geom.V2(200, 100))
 
@@ -33,7 +34,7 @@ func TestASetOfTheTestsOwnWinsOverTheUsualLook(t *testing.T) {
 		),
 	)
 	d := usual.Document(ui.Defaults(mine))
-	line := ui.P(ui.Text("a line"))
+	line := html.P(ui.Text("a line"))
 	d.Body().Append(line)
 	d.Layout(geom.V2(200, 100))
 

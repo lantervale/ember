@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
@@ -41,11 +42,11 @@ func newListBoxDriver(t *testing.T) *listBoxDriver {
 			ui.OnInput(func() { p.inputs[i]++ })}
 	}
 	p.sels = []*ui.Node{
-		ui.Select(append(count(0), multiple(), ui.Attr("size", "5"), opt("Sword"), opt("Bow", ui.Selected()), opt("Wand"),
+		html.Select(append(count(0), multiple(), ui.Attr("size", "5"), opt("Sword"), opt("Bow", ui.Selected()), opt("Wand"),
 			opt("Skull", ui.Disabled()), opt("Staff"))...),
-		ui.Select(append(count(1), multiple(), opt("Fists"),
-			ui.Optgroup("Blades", opt("Sword"), opt("Dagger", ui.Disabled())), opt("Bow"))...),
-		ui.Select(append(count(2), ui.Attr("size", "3"), opt("One"), opt("Two"), opt("Three"), opt("Four"),
+		html.Select(append(count(1), multiple(), opt("Fists"),
+			html.Optgroup("Blades", opt("Sword"), opt("Dagger", ui.Disabled())), opt("Bow"))...),
+		html.Select(append(count(2), ui.Attr("size", "3"), opt("One"), opt("Two"), opt("Three"), opt("Four"),
 			opt("Five"), opt("Six"))...),
 	}
 	p.changes, p.inputs = make([]int, len(p.sels)), make([]int, len(p.sels))

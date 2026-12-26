@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -19,11 +20,11 @@ import (
 // scrolls: walls, floor, props / flags, old (dimmed), dungeon / crypt.
 func pictures() (*ui.Node, []*ui.Node) {
 	var opts []*ui.Node
-	lb := ui.Div(ui.Attr("role", "listbox"),
+	lb := html.Div(ui.Attr("role", "listbox"),
 		css.Style("display: grid; grid-template-columns: repeat(3, 80px); grid-auto-rows: 60px; "+
 			"width: 260px; height: 100px; overflow-y: auto"))
 	for _, name := range []string{"walls", "floor", "props", "flags", "old", "dungeon", "crypt"} {
-		o := ui.Div(ui.Attr("role", "option"), ui.Span(ui.Text(name)))
+		o := html.Div(ui.Attr("role", "option"), html.Span(ui.Text(name)))
 		if name == "old" {
 			o.SetAttr("aria-disabled", "true")
 		}
@@ -87,11 +88,11 @@ func TestAListboxsOptionsAreSelectablesForAutomation(t *testing.T) {
 func TestALineOfOptionsLeavesUpAndDownToTheFocus(t *testing.T) {
 	opts := []ui.Arg{ui.Attr("role", "listbox"), ui.TabIndex(0), css.Style("display: flex; gap: 4px")}
 	for _, name := range []string{"Fox", "Gladiator", "+"} {
-		opts = append(opts, ui.Div(ui.Attr("role", "option"), css.Style("width: 40px; height: 40px"), ui.Text(name)))
+		opts = append(opts, html.Div(ui.Attr("role", "option"), css.Style("width: 40px; height: 40px"), ui.Text(name)))
 	}
-	lb := ui.Div(opts...)
-	play := ui.Button(ui.Text("Play"))
-	l := liveDoc(t, ui.Div(css.Style("display: flex; flex-direction: column; align-items: center; gap: 12px"), lb, play))
+	lb := html.Div(opts...)
+	play := html.Button(ui.Text("Play"))
+	l := liveDoc(t, html.Div(css.Style("display: flex; flex-direction: column; align-items: center; gap: 12px"), lb, play))
 	l.doc.Focus(lb)
 	l.frames(1)
 	l.key(input.KeyRight)
@@ -114,12 +115,12 @@ func TestAListboxsCheckedOptionKeepsTheSelectionsColours(t *testing.T) {
 }`)
 	doc := usual.Document(sheet)
 
-	plain := ui.Option(ui.Text("option"))
-	checked := ui.Option(
+	plain := html.Option(ui.Text("option"))
+	checked := html.Option(
 		ui.Text("focused and checked"),
 		ui.Attr("selected", ""),
 	)
-	lb := ui.Select(
+	lb := html.Select(
 		ui.Attr("multiple", ""),
 		ui.Attr("size", "4"),
 		plain,
@@ -149,19 +150,19 @@ func TestAListboxsCheckedOptionKeepsTheSelectionsColours(t *testing.T) {
 func TestAListboxCountsTheOptionsInItsWrappers(t *testing.T) {
 	doc := usual.Document()
 
-	group := ui.Optgroup(
+	group := html.Optgroup(
 		"group",
-		ui.Option(ui.Text("five")),
+		html.Option(ui.Text("five")),
 	)
-	lb := ui.Select(
+	lb := html.Select(
 		ui.Attr("multiple", ""),
-		ui.Option(ui.Text("one")),
-		ui.Div(
-			ui.Option(ui.Text("two")),
-			ui.Div(ui.Option(ui.Text("three"))),
-			ui.Option(ui.Text("four")),
+		html.Option(ui.Text("one")),
+		html.Div(
+			html.Option(ui.Text("two")),
+			html.Div(html.Option(ui.Text("three"))),
+			html.Option(ui.Text("four")),
 		),
-		ui.Div(group),
+		html.Div(group),
 	)
 	doc.Body().Append(lb)
 	doc.Layout(geom.V2(400, 300))

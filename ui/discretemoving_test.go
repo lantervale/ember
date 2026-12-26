@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 // flippedAt is the longhand name at progress at through an animation from
@@ -17,7 +17,7 @@ func flippedAt(t *testing.T, name, value, delay string) string {
 	t.Helper()
 	sheet := "@keyframes flip { from { " + name + ": initial } to { " + name + ": " + value + " } }\n" +
 		"div { animation: flip 100s linear " + delay + " }"
-	box := ui.Div()
+	box := html.Div()
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))

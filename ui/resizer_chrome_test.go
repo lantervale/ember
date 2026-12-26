@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
@@ -38,10 +39,10 @@ textarea { resize: both; }`))
 		"resize: both; direction: rtl", "resize: block; writing-mode: vertical-rl", "resize: both; padding: 0; border: 0"}
 	var boxes []*ui.Node
 	for _, st := range styles {
-		boxes = append(boxes, ui.Div(ui.Class("r"), css.Style(st), ui.Text("x")))
+		boxes = append(boxes, html.Div(ui.Class("r"), css.Style(st), ui.Text("x")))
 	}
-	boxes = append(boxes, ui.Div(ui.Class("r", "styled"), css.Style("resize: both"), ui.Div()),
-		ui.Textarea(css.Style("margin: 5px 7px")))
+	boxes = append(boxes, html.Div(ui.Class("r", "styled"), css.Style("resize: both"), html.Div()),
+		html.Textarea(css.Style("margin: 5px 7px")))
 	for _, b := range boxes {
 		d.Body().Append(b)
 	}
@@ -132,11 +133,11 @@ func TestTextareasResizeAsChromes(t *testing.T) {
 				opts = append(opts, ui.BrowserSheets())
 			}
 			d := usual.Document(append(opts, css.CSS(`body { margin: 10px; } textarea { margin: 6px; font: 14px/18px Go; }`))...)
-			boxes := []*ui.Node{ui.Textarea(), ui.Textarea(ui.Attr("rows", "4"), ui.Attr("cols", "10")),
-				ui.Textarea(ui.Attr("dir", "rtl")), ui.Textarea(css.Style("writing-mode: vertical-lr")),
-				ui.Textarea(ui.Text(strings.Repeat("line\n", 12))), ui.Textarea(ui.Attr("disabled", ""))}
+			boxes := []*ui.Node{html.Textarea(), html.Textarea(ui.Attr("rows", "4"), ui.Attr("cols", "10")),
+				html.Textarea(ui.Attr("dir", "rtl")), html.Textarea(css.Style("writing-mode: vertical-lr")),
+				html.Textarea(ui.Text(strings.Repeat("line\n", 12))), html.Textarea(ui.Attr("disabled", ""))}
 			for _, b := range boxes {
-				d.Body().Append(ui.Div(b))
+				d.Body().Append(html.Div(b))
 			}
 			size := geom.V2(500, 900)
 			srv, _ := uichrome.Serve(t, d, nil, 0)

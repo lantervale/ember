@@ -77,8 +77,8 @@ func pickedBy(doc *ui.Document, s selector.Selector) string {
 
 // This program links no CSS parser, so it is where a style attribute goes unread.
 func TestAStyleAttributeWithoutTheLanguageIsToldOnce(t *testing.T) {
-	first := ui.Div(ui.Attr("style", "width: 40px"))
-	second := ui.Div(ui.Attr("style", "height: 2px"))
+	first := html.Div(ui.Attr("style", "width: 40px"))
+	second := html.Div(ui.Attr("style", "height: 2px"))
 	doc := ui.NewDocument(
 		ui.Defaults(
 			html.Defaults(),

@@ -13,6 +13,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -46,7 +47,7 @@ func main() {
 		"page.css":     {Data: []byte(sheet)},
 		"featured.ttf": {Data: featured},
 	}, "page.css"))
-	line := func(class, text string) *ui.Node { return ui.Div(ui.Class(strings.Fields(class)...), ui.Text(text)) }
+	line := func(class, text string) *ui.Node { return html.Div(ui.Class(strings.Fields(class)...), ui.Text(text)) }
 	const ink = "g†‡j y_q/p\\j _Q| §¶"
 	d.Body().Append(
 		line("under thick", ink),
@@ -58,18 +59,18 @@ func main() {
 		line("f under caps", "Small Capitals, jumpy"),
 		line("f under all-caps all", "All Small Quips"),
 		line("under caps", "Made up in Go, jumpy"),
-		ui.Div(ui.Class("row"),
-			ui.Input(ui.Type("text"), ui.Class("caps"), ui.Value("Field of Small caps")),
-			ui.Input(ui.Type("text"), ui.Class("all-caps", "f"), ui.Value("Featured Field")),
+		html.Div(ui.Class("row"),
+			html.Input(ui.Type("text"), ui.Class("caps"), ui.Value("Field of Small caps")),
+			html.Input(ui.Type("text"), ui.Class("all-caps", "f"), ui.Value("Featured Field")),
 		),
-		ui.Div(ui.Class("row"),
-			ui.Textarea(ui.Class("caps"), ui.Attr("rows", "2"), ui.Text("a textarea\nin Small caps")),
-			ui.Select(ui.Class("caps"), ui.Option(ui.Text("Closed select")), ui.Option(ui.Text("Second"))),
+		html.Div(ui.Class("row"),
+			html.Textarea(ui.Class("caps"), ui.Attr("rows", "2"), ui.Text("a textarea\nin Small caps")),
+			html.Select(ui.Class("caps"), html.Option(ui.Text("Closed select")), html.Option(ui.Text("Second"))),
 		),
-		ui.Div(ui.Class("row"),
-			ui.Img(ui.Attr("src", "missing.png"), ui.Class("caps"), ui.Attr("alt", "Broken in Small caps"),
+		html.Div(ui.Class("row"),
+			html.Img(ui.Attr("src", "missing.png"), ui.Class("caps"), ui.Attr("alt", "Broken in Small caps"),
 				css.Style("width: 170px; height: 40px")),
-			ui.Img(ui.Attr("src", "missing.png"), ui.Class("caps"), ui.Attr("alt", "Unsized caps")),
+			html.Img(ui.Attr("src", "missing.png"), ui.Class("caps"), ui.Attr("alt", "Unsized caps")),
 		),
 	)
 	pages.Run(d, 440, 420)

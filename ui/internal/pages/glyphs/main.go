@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -35,7 +36,7 @@ func main() {
 	)
 	for _, tone := range []string{"dark", "light"} {
 		for _, size := range []int{13, 16, 24} {
-			d.Body().Append(ui.Div(ui.Class("case", tone), css.Style(fmt.Sprintf("font-size: %dpx", size)),
+			d.Body().Append(html.Div(ui.Class("case", tone), css.Style(fmt.Sprintf("font-size: %dpx", size)),
 				ui.Text("Handgloves")))
 		}
 	}

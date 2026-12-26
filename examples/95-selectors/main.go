@@ -76,17 +76,17 @@ func shop() *ui.Document {
 		),
 	)
 
-	menu := ui.Ul(
+	menu := html.Ul(
 		ui.ID("menu"),
 		named("menu"),
-		ui.Li(ui.Class("item"), named("lantern")),
-		ui.Li(ui.Class("item"), ui.Class("off"), named("torch")),
-		ui.Li(ui.Class("item"), named("rope")),
-		ui.Button(ui.Class("item"), ui.Disabled(), named("buy")),
+		html.Li(ui.Class("item"), named("lantern")),
+		html.Li(ui.Class("item"), ui.Class("off"), named("torch")),
+		html.Li(ui.Class("item"), named("rope")),
+		html.Button(ui.Class("item"), ui.Disabled(), named("buy")),
 	)
 	doc.Body().Append(menu)
 
-	gift := ui.Input(
+	gift := html.Input(
 		ui.Type("checkbox"),
 		ui.Checked(true),
 		named("gift"),

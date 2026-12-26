@@ -3,7 +3,7 @@
 ![Damage is strength times level, strength and level in italics](var.png "ember · var")
 
 ```go
-ui.P(ui.Text("Damage is "), ui.Var(ui.Text("strength")), ui.Text(" times "), ui.Var(ui.Text("level")), ui.Text("."))
+html.P(ui.Text("Damage is "), html.Var(ui.Text("strength")), ui.Text(" times "), html.Var(ui.Text("level")), ui.Text("."))
 ```
 
 | Attribute | |

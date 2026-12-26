@@ -15,6 +15,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
@@ -136,8 +137,8 @@ func textDragNodes(c textDragCase) (map[string]*ui.Node, []*ui.Node) {
 		value = "one two three"
 	}
 	nodes := map[string]*ui.Node{
-		"p": ui.P(ui.ID("p"), ui.Text("The quick brown fox")), "q": ui.P(ui.ID("q"), ui.Text("jumps over")),
-		"t": ui.Textarea(ui.ID("t"), ui.Text(value)), "i": ui.Input(ui.ID("i"), ui.Attr("value", "field")),
+		"p": html.P(ui.ID("p"), ui.Text("The quick brown fox")), "q": html.P(ui.ID("q"), ui.Text("jumps over")),
+		"t": html.Textarea(ui.ID("t"), ui.Text(value)), "i": html.Input(ui.ID("i"), ui.Attr("value", "field")),
 	}
 	return nodes, []*ui.Node{nodes["p"], nodes["q"], nodes["t"], nodes["i"]}
 }

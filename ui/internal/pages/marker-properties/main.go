@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -35,16 +36,16 @@ func main() {
 	items := func(n int) []ui.Arg {
 		var out []ui.Arg
 		for i := range n {
-			out = append(out, ui.Li(ui.Text([]string{"first item", "second item", "third item"}[i])))
+			out = append(out, html.Li(ui.Text([]string{"first item", "second item", "third item"}[i])))
 		}
 		return out
 	}
 	d.Body().Append(
-		ui.Ol(append([]ui.Arg{ui.Class("tall")}, items(2)...)...),
-		ui.Ul(append([]ui.Arg{ui.Class("spaces")}, items(3)...)...),
-		ui.Ul(append([]ui.Arg{ui.Class("wrap")}, items(2)...)...),
-		ui.Ul(append([]ui.Arg{ui.Class("quoted")}, items(2)...)...),
-		ui.Ol(append([]ui.Arg{ui.Class("shadow")}, items(2)...)...),
+		html.Ol(append([]ui.Arg{ui.Class("tall")}, items(2)...)...),
+		html.Ul(append([]ui.Arg{ui.Class("spaces")}, items(3)...)...),
+		html.Ul(append([]ui.Arg{ui.Class("wrap")}, items(2)...)...),
+		html.Ul(append([]ui.Arg{ui.Class("quoted")}, items(2)...)...),
+		html.Ol(append([]ui.Arg{ui.Class("shadow")}, items(2)...)...),
 	)
 	pages.Run(d, 420, 360)
 }

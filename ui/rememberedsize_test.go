@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -54,8 +55,8 @@ const rememberedSheet = `body {
 // classes around a box of 100 by 50.
 func remembering(classes ...string) (*ui.Document, *ui.Node, *ui.Node) {
 	doc := usual.Document(css.CSS(rememberedSheet))
-	contents := ui.Div(ui.Class("big"))
-	target := ui.Div(ui.Class(append([]string{"test"}, classes...)...), contents)
+	contents := html.Div(ui.Class("big"))
+	target := html.Div(ui.Class(append([]string{"test"}, classes...)...), contents)
 	doc.Body().Append(target)
 
 	return doc, target, contents

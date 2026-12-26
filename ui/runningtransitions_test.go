@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -19,7 +20,7 @@ func TestAProgramListsAndSeeksAnElementsTransitions(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
 	doc := usual.Document(css.CSS(".card { width: 10px; transition: width 1s linear }" +
 		" .card.wide { width: 110px }"))
-	card := ui.Div(ui.Class("card"))
+	card := html.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
@@ -43,7 +44,7 @@ func TestATransitionSeekedToItsEndTellsItEnded(t *testing.T) {
 	win := platform.NewWindow(platform.Size(320, 200))
 	doc := usual.Document(css.CSS(".card { width: 10px; transition: width 1s linear }" +
 		" .card.wide { width: 110px }"))
-	card := ui.Div(ui.Class("card"))
+	card := html.Div(ui.Class("card"))
 	doc.Body().Append(card)
 	win.Add(doc)
 	w := ember.New().AddEntities(win)

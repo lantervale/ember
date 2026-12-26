@@ -9,6 +9,7 @@ import (
 
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
@@ -34,7 +35,7 @@ div { color: #0a0; }
 	d := usual.Document(embercss.CSS(css))
 	classes := []string{"all", "modes", "bad", "none", "layers"}
 	for _, class := range classes {
-		d.Body().Append(ui.Div(ui.Class(class)))
+		d.Body().Append(html.Div(ui.Class(class)))
 	}
 	raw, err := uichrome.Eval(d, geom.V2(800, 600), `return Array.from(document.body.querySelectorAll("div")).map(e => {
   const s = getComputedStyle(e);

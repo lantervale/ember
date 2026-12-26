@@ -14,6 +14,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
@@ -38,26 +39,26 @@ func selectionPage() (*ui.Document, map[string]*ui.Node) {
 		return ui.Text(s)
 	}
 	d.Body().Append(
-		ui.H2(named("title", "A title")),
-		ui.P(named("long", "The quick brown fox jumps over the lazy dog and then runs on past the end of its line"),
-			ui.Br(), named("after", "after the break")),
-		ui.P(ui.Text("  spaces   between\n   words  "), ui.Span(ui.Class("up"), named("shout", "shout it out")),
-			ui.Text(" "), ui.Span(ui.Class("cap"), ui.Text("hello world"))),
-		ui.P(named("keep", "keep "), ui.Span(ui.Class("none"), ui.Text("skip")), ui.Text(" this "),
-			ui.Span(ui.Class("gone"), ui.Text("gone")), ui.Span(ui.Class("ghost"), ui.Text("ghost")), named("end", "end")),
-		ui.Div(ui.Class("none"), ui.Text("none of this "), ui.Span(ui.Class("text"), ui.Text("but this")),
-			ui.Span(ui.Text(" nor this"))),
-		ui.P(ui.Text("an "), ui.Code(ui.Class("all"), named("all", "install --all")), ui.Text(" line")),
-		ui.Ul(ui.Li(ui.Text("first")), ui.Li(ui.Text("second"), ui.Ul(ui.Li(ui.Text("nested"))))),
-		ui.Table(ui.Tbody(ui.Tr(ui.Th(ui.Text("h1")), ui.Th(ui.Text("h2"))),
-			ui.Tr(ui.Td(ui.Text("a1")), ui.Td(ui.Text("b1"))))),
-		ui.Div(ui.Text("x "), ui.Input(ui.Attr("value", "typed")), ui.Text(" y "), ui.Button(ui.Text("btn")),
-			ui.Text(" z "), ui.Textarea(ui.Text("area")), ui.Text(" w")),
-		ui.Div(ui.Text("in "), ui.Span(ui.Class("box"), ui.Text("a box")), ui.Text(" line"),
-			ui.Img(ui.Attr("alt", "a picture"), css.Style("width: 10px; height: 10px")), ui.Text("tail")),
-		ui.Div(ui.Class("row"), ui.Div(ui.Text("flex one")), ui.Div(ui.Text("flex two"))),
-		ui.Pre(ui.Class("pre"), ui.Text("pre  two\n  lines")),
-		ui.Div(ui.Text("non breaking"), ui.Div(ui.Text("a block in a div")), named("last", "the last")),
+		html.H2(named("title", "A title")),
+		html.P(named("long", "The quick brown fox jumps over the lazy dog and then runs on past the end of its line"),
+			html.Br(), named("after", "after the break")),
+		html.P(ui.Text("  spaces   between\n   words  "), html.Span(ui.Class("up"), named("shout", "shout it out")),
+			ui.Text(" "), html.Span(ui.Class("cap"), ui.Text("hello world"))),
+		html.P(named("keep", "keep "), html.Span(ui.Class("none"), ui.Text("skip")), ui.Text(" this "),
+			html.Span(ui.Class("gone"), ui.Text("gone")), html.Span(ui.Class("ghost"), ui.Text("ghost")), named("end", "end")),
+		html.Div(ui.Class("none"), ui.Text("none of this "), html.Span(ui.Class("text"), ui.Text("but this")),
+			html.Span(ui.Text(" nor this"))),
+		html.P(ui.Text("an "), html.Code(ui.Class("all"), named("all", "install --all")), ui.Text(" line")),
+		html.Ul(html.Li(ui.Text("first")), html.Li(ui.Text("second"), html.Ul(html.Li(ui.Text("nested"))))),
+		html.Table(html.Tbody(html.Tr(html.Th(ui.Text("h1")), html.Th(ui.Text("h2"))),
+			html.Tr(html.Td(ui.Text("a1")), html.Td(ui.Text("b1"))))),
+		html.Div(ui.Text("x "), html.Input(ui.Attr("value", "typed")), ui.Text(" y "), html.Button(ui.Text("btn")),
+			ui.Text(" z "), html.Textarea(ui.Text("area")), ui.Text(" w")),
+		html.Div(ui.Text("in "), html.Span(ui.Class("box"), ui.Text("a box")), ui.Text(" line"),
+			html.Img(ui.Attr("alt", "a picture"), css.Style("width: 10px; height: 10px")), ui.Text("tail")),
+		html.Div(ui.Class("row"), html.Div(ui.Text("flex one")), html.Div(ui.Text("flex two"))),
+		html.Pre(ui.Class("pre"), ui.Text("pre  two\n  lines")),
+		html.Div(ui.Text("non breaking"), html.Div(ui.Text("a block in a div")), named("last", "the last")),
 	)
 	d.Body().Walk(func(n *ui.Node) bool {
 		if name, ok := wanted[n.Text()]; ok && n.IsText() {
@@ -104,13 +105,13 @@ func TestUserSelectResolvesAsChromes(t *testing.T) {
 		d := usual.Document(append(opts, css.CSS(`.none { user-select: none; } .all { user-select: all; }
 .text { user-select: text; } .auto { user-select: auto; }`))...)
 		d.Body().Append(
-			ui.P(ui.Text("plain"), ui.Span(ui.Text("span"))),
-			ui.Div(ui.Class("none"), ui.Span(ui.Text("in none")), ui.Span(ui.Class("text"), ui.Text("text in none")),
-				ui.Span(ui.Class("auto"), ui.Text("auto in none")), ui.Span(ui.Class("all"), ui.B(ui.Text("all in none")))),
-			ui.Div(ui.Class("all"), ui.Span(ui.Text("in all")), ui.Span(ui.Class("none"), ui.Text("none in all")),
-				ui.Span(ui.Class("text"), ui.I(ui.Text("text in all")))),
-			ui.Div(ui.Class("text"), ui.Span(ui.Class("auto"), ui.Text("auto in text")), ui.Button(ui.Text("button")),
-				ui.A(ui.Attr("href", "#"), ui.Text("link"))),
+			html.P(ui.Text("plain"), html.Span(ui.Text("span"))),
+			html.Div(ui.Class("none"), html.Span(ui.Text("in none")), html.Span(ui.Class("text"), ui.Text("text in none")),
+				html.Span(ui.Class("auto"), ui.Text("auto in none")), html.Span(ui.Class("all"), html.B(ui.Text("all in none")))),
+			html.Div(ui.Class("all"), html.Span(ui.Text("in all")), html.Span(ui.Class("none"), ui.Text("none in all")),
+				html.Span(ui.Class("text"), html.I(ui.Text("text in all")))),
+			html.Div(ui.Class("text"), html.Span(ui.Class("auto"), ui.Text("auto in text")), html.Button(ui.Text("button")),
+				html.A(ui.Attr("href", "#"), ui.Text("link"))),
 		)
 		d.Layout(geom.V2(400, 400))
 		// Chrome's computed value keeps auto; what a selection takes is
@@ -197,10 +198,10 @@ func TestARightToLeftSelectionsRectanglesAreChromes(t *testing.T) {
 	font := hebrewFont(t)
 	d := usual.Document(ui.FetchFonts(usual.NoneHeld(func(_, _ string) ([]byte, error) { return font, nil })),
 		css.CSS(selectionSheet+`@font-face { font-family: Hebrew; src: url(hebrew.ttf); } body { font-family: Hebrew; }`))
-	d.Body().Append(ui.P(ui.Attr("dir", "rtl"), ui.Text("אבג דהו זחט יכל מנס עפצ קרש תאב גדה וזח טיכ")),
-		ui.P(ui.Attr("dir", "rtl"), ui.Text("שלום abc def עולם")),
-		ui.P(ui.Text("abc "), ui.Span(ui.Attr("dir", "rtl"), ui.Text("שלום עולם")), ui.Text(" def")),
-		ui.P(ui.Attr("dir", "rtl"), ui.Text("abc שלום")))
+	d.Body().Append(html.P(ui.Attr("dir", "rtl"), ui.Text("אבג דהו זחט יכל מנס עפצ קרש תאב גדה וזח טיכ")),
+		html.P(ui.Attr("dir", "rtl"), ui.Text("שלום abc def עולם")),
+		html.P(ui.Text("abc "), html.Span(ui.Attr("dir", "rtl"), ui.Text("שלום עולם")), ui.Text(" def")),
+		html.P(ui.Attr("dir", "rtl"), ui.Text("abc שלום")))
 	size := geom.V2(400, 800)
 	landed(t, d, size)
 	var texts []*ui.Node
@@ -276,8 +277,8 @@ func abs32(v float32) float32 { return max(v, -v) }
 // with the one Chrome's Selection.modify reaches from the same place, a
 // word back then a word on: headless Chrome takes no clicks.
 func TestADoubleClickTakesChromesWord(t *testing.T) {
-	p := ui.P(ui.Text("a wo"), ui.B(ui.Text("rd")), ui.Text(" sp"), ui.I(ui.Text("l"), ui.Span(ui.Text("it"))),
-		ui.Text("s and"), ui.Br(), ui.Text("x "), ui.Em(ui.Text("tail")), ui.Text("ed."))
+	p := html.P(ui.Text("a wo"), html.B(ui.Text("rd")), ui.Text(" sp"), html.I(ui.Text("l"), html.Span(ui.Text("it"))),
+		ui.Text("s and"), html.Br(), ui.Text("x "), html.Em(ui.Text("tail")), ui.Text("ed."))
 	l := selectableDoc(t, "", p)
 	kids := p.Children()
 	for _, c := range []struct {
@@ -321,8 +322,8 @@ func TestADoubleClickTakesChromesWord(t *testing.T) {
 func TestASelectedTabsRoomIsChromes(t *testing.T) {
 	d := usual.Document(css.CSS(`body { margin: 8px; user-select: text; font-size: 16px; }
 pre { margin: 0 0 6px; font: inherit; } .wrap { white-space: pre-wrap; } .line { white-space: pre-line; }`))
-	d.Body().Append(ui.Pre(ui.Text("a\tb")), ui.Div(ui.Class("wrap"), ui.Text("one\t\ttwo")),
-		ui.Div(ui.Class("line"), ui.Text("x\ty")))
+	d.Body().Append(html.Pre(ui.Text("a\tb")), html.Div(ui.Class("wrap"), ui.Text("one\t\ttwo")),
+		html.Div(ui.Class("line"), ui.Text("x\ty")))
 	sameSelections(t, d, geom.V2(400, 300), map[string][3]int{
 		"a tab whole":     {0, 0, 3},
 		"the tab alone":   {0, 1, 2},
@@ -343,9 +344,9 @@ p { margin: 0 0 8px; }
 .drop::first-letter { float: left; font-size: 40px; line-height: 34px; margin-right: 4px; }
 .boxed::first-letter { font-size: 22px; padding: 1px 5px; margin-right: 3px; border: 2px solid #234; }
 .quoted::first-letter { font-size: 24px; }`))
-	d.Body().Append(ui.P(ui.Class("drop"), ui.Text("Lantern light over the crypt stairs")),
-		ui.P(ui.Class("boxed"), ui.Text("Every step rang hollow")),
-		ui.P(ui.Class("quoted"), ui.Text("  “Well,” said the warden")))
+	d.Body().Append(html.P(ui.Class("drop"), ui.Text("Lantern light over the crypt stairs")),
+		html.P(ui.Class("boxed"), ui.Text("Every step rang hollow")),
+		html.P(ui.Class("quoted"), ui.Text("  “Well,” said the warden")))
 	sameSelections(t, d, geom.V2(400, 300), map[string][3]int{
 		"a drop cap and its word":   {0, 0, 7},
 		"from inside the word":      {0, 3, 10},

@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -18,8 +19,8 @@ import (
 func TestAPopoverClosingWithAnOverlayTransitionStaysInTheTopLayer(t *testing.T) {
 	const page = `.p { display: block; border: none; width: 100vw; height: 100vh }
 .late.fading { transition: overlay 60s step-end; transition-behavior: allow-discrete }`
-	under := ui.Div(ui.Class("p"), ui.Attr("popover", "manual"))
-	late := ui.Div(ui.Class("p", "late"), ui.Attr("popover", "manual"))
+	under := html.Div(ui.Class("p"), ui.Attr("popover", "manual"))
+	late := html.Div(ui.Class("p", "late"), ui.Attr("popover", "manual"))
 	sheet := css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(page)}}, "page.css")
 	l := liveDocWith(t, []ui.DocumentOption{sheet}, under, late)
 	l.doc.ShowPopover(under, nil)

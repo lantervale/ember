@@ -3,9 +3,9 @@
 ![Lantervale studio over a second line, both in italics](address.png "ember · address")
 
 ```go
-ui.Address(
+html.Address(
 	ui.Text("Lantervale studio"),
-	ui.Br(),
+	html.Br(),
 	ui.Text("Made by two leads and their agents"),
 )
 ```

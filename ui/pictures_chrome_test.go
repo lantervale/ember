@@ -23,6 +23,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -109,8 +110,8 @@ func TestAnAnimationOutOfViewStandsAndComesBackAsChromes(t *testing.T) {
 		d := usual.Document(append(opts, ui.ScrollingViewport(), css.CSS(`
 			body { margin: 0; height: 10000px; position: relative; }
 			img { position: absolute; left: 0; width: 40px; height: 40px; }`))...)
-		d.Body().Append(ui.Img(ui.Attr("src", "top.gif"), css.Style("top: 0")),
-			ui.Img(ui.Attr("src", "below.gif"), css.Style("top: 3000px")))
+		d.Body().Append(html.Img(ui.Attr("src", "top.gif"), css.Style("top: 0")),
+			html.Img(ui.Attr("src", "below.gif"), css.Style("top: 3000px")))
 		return d
 	}
 	// Each step scrolls to its offset s seconds after the page loaded,
@@ -220,7 +221,7 @@ func TestALazyPictureIsAskedForNearTheViewportAsChromes(t *testing.T) {
 	files := map[string][]byte{}
 	lazyImg := func(name string, x, y int) *ui.Node {
 		files[name] = b.Bytes()
-		return ui.Img(ui.Attr("src", name), ui.Attr("loading", "lazy"),
+		return html.Img(ui.Attr("src", name), ui.Attr("loading", "lazy"),
 			css.Style(fmt.Sprintf("left: %dpx; top: %dpx", x, y)))
 	}
 	build := func(opts ...ui.DocumentOption) *ui.Document {
@@ -234,7 +235,7 @@ func TestALazyPictureIsAskedForNearTheViewportAsChromes(t *testing.T) {
 			top = append(top, lazyImg(fmt.Sprintf("y%d.png", y), 0, y))
 		}
 		d.Body().Append(top...)
-		d.Body().Append(ui.Div(ui.Class("list"), ui.Div(ui.Class("room")),
+		d.Body().Append(html.Div(ui.Class("list"), html.Div(ui.Class("room")),
 			lazyImg("in-1340.png", 0, 1340), lazyImg("in-1360.png", 0, 1360),
 			lazyImg("in-x800.png", 800, 0), lazyImg("in-x830.png", 830, 0)))
 		return d
@@ -290,14 +291,14 @@ func TestAnImgChoosesAgainWhenChromesDoes(t *testing.T) {
 	build := func(opts ...ui.DocumentOption) *ui.Document {
 		d := usual.Document(opts...)
 		d.Body().Append(
-			ui.Img(ui.ID("x"), ui.Attr("srcset", pic("x1.png", 100)+" 1x, "+pic("x2.png", 200)+" 2x, "+
+			html.Img(ui.ID("x"), ui.Attr("srcset", pic("x1.png", 100)+" 1x, "+pic("x2.png", 200)+" 2x, "+
 				pic("x4.png", 400)+" 4x")),
-			ui.Img(ui.ID("w"), ui.Attr("sizes", "25vw"), ui.Attr("srcset", pic("w100.png", 100)+" 100w, "+
+			html.Img(ui.ID("w"), ui.Attr("sizes", "25vw"), ui.Attr("srcset", pic("w100.png", 100)+" 100w, "+
 				pic("w200.png", 200)+" 200w, "+pic("w400.png", 400)+" 400w")),
-			ui.Picture(ui.Source(ui.Attr("media", "(min-resolution: 2dppx)"), ui.Attr("srcset", pic("m2.png", 200))),
-				ui.Img(ui.ID("m"), ui.Attr("src", pic("m1.png", 100)))),
-			ui.Picture(ui.Source(ui.Attr("media", "(prefers-color-scheme: dark)"), ui.Attr("srcset", pic("dark.png", 100))),
-				ui.Img(ui.ID("d"), ui.Attr("src", pic("light.png", 100)))),
+			html.Picture(html.Source(ui.Attr("media", "(min-resolution: 2dppx)"), ui.Attr("srcset", pic("m2.png", 200))),
+				html.Img(ui.ID("m"), ui.Attr("src", pic("m1.png", 100)))),
+			html.Picture(html.Source(ui.Attr("media", "(prefers-color-scheme: dark)"), ui.Attr("srcset", pic("dark.png", 100))),
+				html.Img(ui.ID("d"), ui.Attr("src", pic("light.png", 100)))),
 		)
 		return d
 	}
@@ -357,7 +358,7 @@ func TestAPictureOfHighFetchPriorityIsAskedForFirstAsChromes(t *testing.T) {
 		for i := range 22 {
 			name := fmt.Sprintf("p%d.png", i)
 			files[name] = b.Bytes()
-			img := ui.Img(ui.Attr("src", name))
+			img := html.Img(ui.Attr("src", name))
 			if i >= 20 {
 				img.SetAttr("fetchpriority", "high")
 			}

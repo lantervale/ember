@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
@@ -31,7 +32,7 @@ import (
 func TestTypingFindsASelectsOptionAsChromes(t *testing.T) {
 	var changes, inputs [3]int
 	pantry := func(i int, args ...ui.Arg) *ui.Node {
-		return ui.Select(append([]ui.Arg{ui.ID(fmt.Sprintf("s%d", i)),
+		return html.Select(append([]ui.Arg{ui.ID(fmt.Sprintf("s%d", i)),
 			ui.OnChange(func() { changes[i]++ }), ui.OnInput(func() { inputs[i]++ }),
 			opt("Apple"), opt("Avocado"), opt("Banana"), opt("Bx", ui.Disabled()), opt("Blueberry"),
 			opt("Apricot"), opt("  Cherry"), opt("Ab"), opt("aa")}, args...)...)

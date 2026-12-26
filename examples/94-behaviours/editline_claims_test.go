@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -34,7 +35,7 @@ func TestAnEditLineHoldsItsStartingTextAndTakesTyping(t *testing.T) {
 func TestAnEditLineTellsEachEditAndTheLeavingAfterOne(t *testing.T) {
 	var edited, changed counter
 	tag := nameTag(ui.OnInput(edited.call), ui.OnChange(changed.call))
-	other := ui.Input(ui.Type("text"))
+	other := html.Input(ui.Type("text"))
 	s := stageOf(tag, other)
 
 	s.click(tag)
@@ -50,7 +51,7 @@ func TestAnEditLineTellsEachEditAndTheLeavingAfterOne(t *testing.T) {
 func TestEnterInAnEditLineSubmitsItsForm(t *testing.T) {
 	var submitted counter
 	tag := nameTag(ui.Value("Ember"))
-	form := ui.Form(ui.OnSubmit(submitted.call), tag)
+	form := html.Form(ui.OnSubmit(submitted.call), tag)
 	s := stageOf(form)
 
 	s.click(tag)
@@ -61,7 +62,7 @@ func TestEnterInAnEditLineSubmitsItsForm(t *testing.T) {
 
 func TestAnEditLineTakesItsPlaceInTheTabOrder(t *testing.T) {
 	tag := nameTag()
-	first := ui.Input(ui.Type("text"))
+	first := html.Input(ui.Type("text"))
 	s := stageOf(first, tag)
 	s.click(first)
 
@@ -115,8 +116,8 @@ func TestReadonlyKeepsAnEditLineAsItIs(t *testing.T) {
 func TestARequiredEditLineHoldsItsFormWhileEmpty(t *testing.T) {
 	var submitted counter
 	tag := nameTag(ui.Attr("required", ""))
-	send := ui.Button(ui.Text("Send"))
-	form := ui.Form(ui.OnSubmit(submitted.call), tag, send)
+	send := html.Button(ui.Text("Send"))
+	form := html.Form(ui.OnSubmit(submitted.call), tag, send)
 	s := stageOf(form)
 	assert.True(t, s.matches(selector.Any().Invalid(), tag))
 
@@ -153,7 +154,7 @@ func TestSetValueSetsAnEditLineWithoutEvents(t *testing.T) {
 }
 
 func TestAnEditLineShowsItsValueNeverItsChildren(t *testing.T) {
-	tag := nameTag(ui.Value("Ember"), ui.Span(ui.Text("icon")))
+	tag := nameTag(ui.Value("Ember"), html.Span(ui.Text("icon")))
 	s := stageOf(tag)
 
 	assert.Equal(t, "Ember", s.doc.Value(tag))

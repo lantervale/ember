@@ -13,6 +13,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
 	"github.com/lantervale/ember/ui"
@@ -55,13 +56,13 @@ func main() {
 		"page.css":    {Data: []byte(sheet)},
 		"weighty.ttf": {Data: varfonttest.Weighty()},
 	}, "page.css"))
-	line := func(class, text string) *ui.Node { return ui.Div(ui.Class(strings.Fields(class)...), ui.Text(text)) }
+	line := func(class, text string) *ui.Node { return html.Div(ui.Class(strings.Fields(class)...), ui.Text(text)) }
 	vert := func(class, text string, args ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), ui.Text(text)}, args...)...)
+		return html.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), ui.Text(text)}, args...)...)
 	}
 	d.Body().Append(
-		ui.Div(ui.Class("rows"),
-			ui.Div(
+		html.Div(ui.Class("rows"),
+			html.Div(
 				line("none", "auto gyp"),
 				line("none o3", "offset 3px"),
 				line("none o0", "offset 0 gyp"),
@@ -73,19 +74,19 @@ func main() {
 				line("none under", "under gyp"),
 				line("none under o3 big", "under 3px Qj"),
 			),
-			ui.Div(
+			html.Div(
 				line("none thin", "from-font thin"),
 				line("none thin big font", "thin, from-font"),
 				line("none thin under", "thin, under"),
 				line("thick o3", "3px thick, gyp"),
 				line("none double o3", "double at 3px"),
 				line("none double under small", "double under"),
-				ui.Div(ui.Class("none", "pc", "keep"), ui.Text("20% "), ui.Span(ui.Text("its own"))),
+				html.Div(ui.Class("none", "pc", "keep"), ui.Text("20% "), html.Span(ui.Text("its own"))),
 				line("weighty", "gjpq ygg"),
-				ui.Div(ui.Class("weighty"), css.Style("font-weight: 900"), ui.Text("gjpq ygg")),
+				html.Div(ui.Class("weighty"), css.Style("font-weight: 900"), ui.Text("gjpq ygg")),
 			),
 		),
-		ui.Div(ui.Class("vert"),
+		html.Div(ui.Class("vert"),
 			vert("", "vertical lines"),
 			vert("right", "on the right"),
 			vert("o3", "offset 3px"),

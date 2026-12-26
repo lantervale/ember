@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -29,7 +30,7 @@ func press(l *live, k input.Key) {
 }
 
 func TestEscapeOnAFocusedElementIsBack(t *testing.T) {
-	b := ui.Button(ui.Text("Resume"))
+	b := html.Button(ui.Text("Resume"))
 	l := liveDoc(t, b)
 	l.doc.Focus(b)
 	l.frames(1)
@@ -43,7 +44,7 @@ func TestEscapeOnAFocusedElementIsBack(t *testing.T) {
 }
 
 func TestThePadsEastIsBack(t *testing.T) {
-	b := ui.Button(ui.Text("Resume"))
+	b := html.Button(ui.Text("Resume"))
 	l := liveDoc(t, b)
 	in := l.win.Input()
 	in.ConnectGamepad(0, "pad")
@@ -56,7 +57,7 @@ func TestThePadsEastIsBack(t *testing.T) {
 }
 
 func TestBackWithNothingFocusedIsTheGames(t *testing.T) {
-	l := liveDoc(t, ui.Button(ui.Text("Resume")))
+	l := liveDoc(t, html.Button(ui.Text("Resume")))
 	var r world.Reader[ui.BackPressed]
 	press(l, input.KeyEscape)
 	l.frames(1)
@@ -64,8 +65,8 @@ func TestBackWithNothingFocusedIsTheGames(t *testing.T) {
 }
 
 func TestBackClosingAModalIsNotReported(t *testing.T) {
-	ok := ui.Button(ui.Text("OK"))
-	dlg := ui.Dialog(ok)
+	ok := html.Button(ui.Text("OK"))
+	dlg := html.Dialog(ok)
 	l := liveDoc(t, dlg)
 	l.doc.ShowModal(dlg)
 	l.frames(2)
@@ -77,9 +78,9 @@ func TestBackClosingAModalIsNotReported(t *testing.T) {
 }
 
 func TestTheFirstAutofocusTakesTheFocusOnce(t *testing.T) {
-	a := ui.Button(ui.Text("Continue"))
-	b := ui.Button(ui.Text("New game"), ui.Attr("autofocus", ""))
-	c := ui.Button(ui.Text("Quit"), ui.Attr("autofocus", ""))
+	a := html.Button(ui.Text("Continue"))
+	b := html.Button(ui.Text("New game"), ui.Attr("autofocus", ""))
+	c := html.Button(ui.Text("Quit"), ui.Attr("autofocus", ""))
 	l := liveDoc(t, a, b, c)
 	assert.True(t, l.doc.Focused(b), "the first autofocus in tree order")
 
@@ -89,15 +90,15 @@ func TestTheFirstAutofocusTakesTheFocusOnce(t *testing.T) {
 }
 
 func TestAnAutofocusAddedLaterTakesTheFocusWhenNothingHasIt(t *testing.T) {
-	l := liveDoc(t, ui.Button(ui.Text("Back")))
-	b := ui.Button(ui.Text("Retry"), ui.Attr("autofocus", ""))
+	l := liveDoc(t, html.Button(ui.Text("Back")))
+	b := html.Button(ui.Text("Retry"), ui.Attr("autofocus", ""))
 	l.doc.Body().Append(b)
 	l.frames(2)
 	assert.True(t, l.doc.Focused(b))
 }
 
 func TestTheDocumentMarksTheLastDevice(t *testing.T) {
-	l := liveDoc(t, ui.Button(ui.Text("Play")))
+	l := liveDoc(t, html.Button(ui.Text("Play")))
 	html := l.doc.Body().Parent()
 	in := l.win.Input()
 	in.ConnectGamepad(0, "pad")
@@ -114,7 +115,7 @@ func TestTheDocumentMarksTheLastDevice(t *testing.T) {
 }
 
 func TestATextAreaIsNamedByItsPlaceholderNotItsText(t *testing.T) {
-	area := ui.Textarea(ui.Placeholder("Notes"), ui.Text("Bring the torch"))
+	area := html.Textarea(ui.Placeholder("Notes"), ui.Text("Bring the torch"))
 	l := liveDoc(t, area)
 	_, all := l.auto.Snapshot("", "")
 	var ids []string
@@ -125,7 +126,7 @@ func TestATextAreaIsNamedByItsPlaceholderNotItsText(t *testing.T) {
 }
 
 func TestAKeyPressedAsTheDocumentShowsIsNotItsOwn(t *testing.T) {
-	b := ui.Button(ui.Text("Resume"))
+	b := html.Button(ui.Text("Resume"))
 	l := liveDoc(t, b)
 	l.doc.Focus(b)
 	l.frames(1)
@@ -146,7 +147,7 @@ func TestAKeyPressedAsTheDocumentShowsIsNotItsOwn(t *testing.T) {
 }
 
 func TestAFieldTheGameSetsKeepsTypingButTakesItsAnswerToASubmit(t *testing.T) {
-	say := ui.Input(ui.Type("text"))
+	say := html.Input(ui.Type("text"))
 	l := liveDoc(t, say)
 	l.doc.Focus(say)
 	l.frames(1)

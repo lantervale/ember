@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -25,8 +26,8 @@ div { margin: 2px 0; background: #ddd; }
 		"max-width: calc-size(min-content, size * 2)", "max-width: calc-size(fit-content, size + 5px)",
 	} {
 		d.Body().Append(
-			ui.Div(css.Style(s), ui.Text("Two words here")),
-			ui.Div(ui.Class("pad"), css.Style(s), ui.Text("Two words here")),
+			html.Div(css.Style(s), ui.Text("Two words here")),
+			html.Div(ui.Class("pad"), css.Style(s), ui.Text("Two words here")),
 		)
 	}
 	r := uichrome.Match(t, d, geom.V2(800, 1000))

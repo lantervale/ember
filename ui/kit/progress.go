@@ -4,6 +4,7 @@ import (
 	"math"
 	"strconv"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -12,7 +13,7 @@ import (
 // and the value as a percentage over it unless ShowValue(false). args
 // go to the progress element.
 func Progress(value float64, args ...ui.Arg) *ui.Node {
-	bar := ui.Progress(append([]ui.Arg{ui.Class("kit-progress-bar")}, args...)...)
+	bar := html.Progress(append([]ui.Arg{ui.Class("kit-progress-bar")}, args...)...)
 	lo, hi := attr(bar, "min", 0), attr(bar, "max", 100)
 	bar.RemoveAttr("min")
 	t := 0.0
@@ -21,12 +22,12 @@ func Progress(value float64, args ...ui.Arg) *ui.Node {
 	}
 	bar.SetAttr("value", format(value-lo))
 	bar.SetAttr("max", format(hi-lo))
-	p := ui.Div(ui.Class("kit-progress"), ui.Attr("data-min", format(lo)), bar)
+	p := html.Div(ui.Class("kit-progress"), ui.Attr("data-min", format(lo)), bar)
 	if _, hidden := bar.Attr("data-hide-value"); hidden {
 		bar.RemoveAttr("data-hide-value")
 		return p
 	}
-	p.Append(ui.Span(ui.Class("kit-progress-value"), ui.Text(percent(t))))
+	p.Append(html.Span(ui.Class("kit-progress-value"), ui.Text(percent(t))))
 	return p
 }
 

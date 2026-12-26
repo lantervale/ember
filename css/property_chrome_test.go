@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
@@ -39,8 +40,8 @@ func TestRegisteredPropertiesComputeAsInChrome(t *testing.T) {
 	d := usual.Document()
 	css.AddSheet(d, registeredSheet)
 	d.Body().Append(
-		ui.Div(ui.Class("a"), ui.Div(ui.Class("b"), ui.Span(ui.Text("x")))),
-		ui.Div(ui.Class("a", "c"), ui.Div(ui.Class("d"))),
+		html.Div(ui.Class("a"), html.Div(ui.Class("b"), html.Span(ui.Text("x")))),
+		html.Div(ui.Class("a", "c"), html.Div(ui.Class("d"))),
 	)
 	matchChromeProps(t, d, varsCompared(registeredNames), 1)
 }
@@ -59,7 +60,7 @@ func TestPropertiesOfASheetUnderMediaRegisterAsInChrome(t *testing.T) {
 		`@property --len { syntax: "<length>"; inherits: false; initial-value: 90px; }`,
 		css.InMedia("print"),
 	)
-	d.Body().Append(ui.Div(ui.Class("a"), ui.Div(ui.Text("x"))))
+	d.Body().Append(html.Div(ui.Class("a"), html.Div(ui.Text("x"))))
 
 	compared := ""
 	for _, sheet := range d.Sheets() {
@@ -88,7 +89,7 @@ div { --w: 2em; --g: calc(1em * 2); font-size: 12px; }`)
 			t.Fatal(err)
 		}
 	}
-	d.Body().Append(ui.Div(ui.Span(ui.Text("x"))))
+	d.Body().Append(html.Div(html.Span(ui.Text("x"))))
 	matchChromeProps(t, d, varsCompared([]string{"--w", "--g"}), 0)
 }
 
@@ -114,7 +115,7 @@ func TestRegisteredPropertiesTransitionAsInChrome(t *testing.T) {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
 			d := usual.Document()
 			css.AddSheet(d, src)
-			d.Body().Append(ui.Div(ui.Class("a", "e")), ui.Div(ui.Class("a", "f")))
+			d.Body().Append(html.Div(ui.Class("a", "e")), html.Div(ui.Class("a", "f")))
 			tr := css.NewTransitions()
 			tr.Compute(d.HTML(), d.Sheets())
 			script := fmt.Sprintf(`els.forEach(e => getComputedStyle(e).color);
@@ -155,7 +156,7 @@ func TestCustomPropertiesAnimateAsInChrome(t *testing.T) {
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
 			d := usual.Document()
 			css.AddSheet(d, src)
-			d.Body().Append(ui.Div(ui.Class("g"), ui.Span(ui.Text("x"))))
+			d.Body().Append(html.Div(ui.Class("g"), html.Span(ui.Text("x"))))
 			tr := css.NewTransitions()
 			tr.Compute(d.HTML(), d.Sheets())
 			script := fmt.Sprintf(`document.getAnimations().forEach(a => { a.pause(); a.currentTime = %v; });`, at*1000)

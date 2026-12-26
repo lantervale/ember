@@ -7,12 +7,12 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 func TestCornerShapesComputeToSuperellipses(t *testing.T) {
-	box := ui.Div(css.Style("corner-shape: bevel superellipse(0.1) round square"))
+	box := html.Div(css.Style("corner-shape: bevel superellipse(0.1) round square"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))

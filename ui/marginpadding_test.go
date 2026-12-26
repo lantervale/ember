@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 // A laid out box's percentage margins and paddings read in px, resolved
@@ -30,7 +30,7 @@ func TestAPercentageMarginOrPaddingReadsAsLaidOut(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			parent, item := ui.Div(), ui.Div()
+			parent, item := html.Div(), html.Div()
 			css.SetStyle(parent, c.parent)
 			css.SetStyle(item, c.item)
 			parent.Append(item)
@@ -48,7 +48,7 @@ func TestAPercentageMarginOrPaddingReadsAsLaidOut(t *testing.T) {
 // A display: none element has no box: its percentage padding reads as
 // computed.
 func TestAPercentagePaddingOfNoBoxStays(t *testing.T) {
-	item := ui.Div()
+	item := html.Div()
 	css.SetStyle(item, "display: none; padding-left: 10%")
 	d := usual.Document()
 	d.Body().Append(item)

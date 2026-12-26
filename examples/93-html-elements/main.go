@@ -55,7 +55,7 @@ func page(e element) *ui.Document {
 	)
 	shown := e.build(doc)
 	logEvents(shown)
-	doc.Body().Append(ui.Div(css.Style("padding: 8px"), shown))
+	doc.Body().Append(html.Div(css.Style("padding: 8px"), shown))
 	return doc
 }
 

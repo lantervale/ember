@@ -7,15 +7,15 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 // computedTracks is the longhand name of a box that is no grid, of font
 // size 40px, given value.
 func computedTracks(t *testing.T, name, value string) string {
 	t.Helper()
-	box := ui.Div(css.Style("font-size: 40px; " + name + ": " + value))
+	box := html.Div(css.Style("font-size: 40px; " + name + ": " + value))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))

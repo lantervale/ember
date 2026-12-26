@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -20,7 +21,7 @@ body { background-color: var(--window-color); padding: 16px; display: flex; flex
 
 func main() {
 	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
-	footer := func(bar *ui.Node) *ui.Node { return ui.Div(ui.Class("window-footer"), bar) }
+	footer := func(bar *ui.Node) *ui.Node { return html.Div(ui.Class("window-footer"), bar) }
 	edited := kit.StatusBar("walls.tsj · 41 tiles · 3 shapes", kit.Label("100%", ui.Class("kit-caps")))
 	kit.SetDot(edited, true)
 	long := kit.StatusBar("rooms-of-the-long-forgotten-ossuary.tsj · 412 tiles · 38 shapes · edited")

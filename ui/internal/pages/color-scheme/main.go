@@ -6,6 +6,7 @@ package main
 
 import (
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -27,25 +28,25 @@ func controls(off bool) *ui.Node {
 		}
 		return args
 	}
-	return ui.Div(ui.Class("row"),
-		ui.Input(arg(ui.Type("checkbox"), ui.Attr("checked", ""))...),
-		ui.Input(arg(ui.Type("checkbox"))...),
-		ui.Input(arg(ui.Type("radio"), ui.Attr("checked", ""))...),
-		ui.Input(arg(ui.Type("radio"))...),
-		ui.Input(arg(ui.Type("range"), ui.Value("30"))...),
-		ui.Input(arg(ui.Type("checkbox"), ui.Attr("switch", ""), ui.Attr("checked", ""))...),
-		ui.Input(arg(ui.Type("checkbox"), ui.Attr("switch", ""))...),
-		ui.Input(arg(css.Style("width: 60px"))...),
-		ui.Button(arg(css.Style("width: 40px; height: 22px"))...),
+	return html.Div(ui.Class("row"),
+		html.Input(arg(ui.Type("checkbox"), ui.Attr("checked", ""))...),
+		html.Input(arg(ui.Type("checkbox"))...),
+		html.Input(arg(ui.Type("radio"), ui.Attr("checked", ""))...),
+		html.Input(arg(ui.Type("radio"))...),
+		html.Input(arg(ui.Type("range"), ui.Value("30"))...),
+		html.Input(arg(ui.Type("checkbox"), ui.Attr("switch", ""), ui.Attr("checked", ""))...),
+		html.Input(arg(ui.Type("checkbox"), ui.Attr("switch", ""))...),
+		html.Input(arg(css.Style("width: 60px"))...),
+		html.Button(arg(css.Style("width: 40px; height: 22px"))...),
 	)
 }
 
 func main() {
 	d := usual.Document(ui.BrowserSheets(), css.CSS(sheet))
 	d.Body().Append(
-		ui.Div(ui.Class("row"), ui.Div(ui.Class("card")), ui.Div(ui.Class("light")),
-			ui.Mark(css.Style("display: inline-block; width: 30px; height: 16px")),
-			ui.Progress(ui.Value("40"), ui.Attr("max", "100"))),
+		html.Div(ui.Class("row"), html.Div(ui.Class("card")), html.Div(ui.Class("light")),
+			html.Mark(css.Style("display: inline-block; width: 30px; height: 16px")),
+			html.Progress(ui.Value("40"), ui.Attr("max", "100"))),
 		controls(false), controls(true),
 	)
 	pages.Run(d, 560, 160)

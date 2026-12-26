@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -40,11 +41,11 @@ td {
 	width: 60px;
 	height: 20px;
 }`))
-			table := ui.Table(
+			table := html.Table(
 				css.Style("width: "+width),
-				ui.Tr(ui.Td()),
+				html.Tr(html.Td()),
 			)
-			shrink := ui.Div(
+			shrink := html.Div(
 				ui.Class("shrink"),
 				table,
 			)
@@ -65,11 +66,11 @@ td {
 	width: 60px;
 	height: 20px;
 }`))
-			block := ui.Div(
+			block := html.Div(
 				css.Style("width: "+width),
-				ui.Span(ui.Class("cell")),
+				html.Span(ui.Class("cell")),
 			)
-			shrink := ui.Div(
+			shrink := html.Div(
 				ui.Class("shrink"),
 				block,
 			)

@@ -7,13 +7,14 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
 )
 
 func chip(w, h int) *ui.Node {
-	return ui.Div(css.Style("width: " + itoa(w) + "px; height: " + itoa(h) + "px"))
+	return html.Div(css.Style("width: " + itoa(w) + "px; height: " + itoa(h) + "px"))
 }
 
 func itoa(v int) string {
@@ -53,7 +54,7 @@ func TestAColumnStacksItsChildren(t *testing.T) {
 }
 
 func TestExpandTakesTheRoomLeft(t *testing.T) {
-	a, grow := chip(20, 10), ui.Div(ui.Class("kit-expand"))
+	a, grow := chip(20, 10), html.Div(ui.Class("kit-expand"))
 	row := kit.Row(css.Style("width: 200px"), kit.Gap(0), a, grow)
 	laidOut(row)
 	assert.Equal(t, float32(180), grow.Box().W)

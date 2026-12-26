@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -31,17 +32,17 @@ span { display: inline-block; font: 24px Auto, monospace; }
 		"font-stretch: 50%", "font-stretch: condensed", "font-stretch: 150%", "font-weight: 777; font-stretch: 66%",
 		`font-variation-settings: "wght" 650, "wdth" 75`, `font-variation-settings: "wdth" 140, "wdth" 60`,
 		`font-weight: 200; font-variation-settings: "wght" 800`, `font-variation-settings: "XXXX" 3, "wght" 500`} {
-		d.Body().Append(ui.Div(ui.Span(css.Style(s), ui.Text("AVOHé "+s))))
+		d.Body().Append(html.Div(html.Span(css.Style(s), ui.Text("AVOHé "+s))))
 	}
 	for _, s := range []string{"font-weight: 900", "font-weight: 200; font-stretch: 150%", "font-stretch: 60%"} {
-		d.Body().Append(ui.Div(ui.Span(ui.Class("ranged"), css.Style(s), ui.Text("Ranged "+s))))
+		d.Body().Append(html.Div(html.Span(ui.Class("ranged"), css.Style(s), ui.Text("Ranged "+s))))
 	}
 	d.Body().Append(
-		ui.Div(ui.Span(ui.Class("fixed"), css.Style("font-weight: 900"), ui.Text("Fixed at 400, made bold"))),
-		ui.Div(ui.Span(ui.Class("phantom"), css.Style("font-weight: 650; font-stretch: 125%"),
+		html.Div(html.Span(ui.Class("fixed"), css.Style("font-weight: 900"), ui.Text("Fixed at 400, made bold"))),
+		html.Div(html.Span(ui.Class("phantom"), css.Style("font-weight: 650; font-stretch: 125%"),
 			ui.Text("Phantom points, no HVAR"))),
-		ui.P(css.Style("font-weight: 650"), ui.Text(variableProse)),
-		ui.P(css.Style(`font-variation-settings: "wdth" 70`), ui.Text(variableProse)),
+		html.P(css.Style("font-weight: 650"), ui.Text(variableProse)),
+		html.P(css.Style(`font-variation-settings: "wdth" 70`), ui.Text(variableProse)),
 	)
 	size := geom.V2(600, 1000)
 	landed(t, d, size)
@@ -62,11 +63,11 @@ span { display: inline-block; font: 24px Varied, monospace; }`))
 		"font-weight: 550", "font-weight: 650", "font-weight: 900", "font-stretch: 120%", "font-stretch: 125%",
 		"font-stretch: 150%", "font-weight: 700; font-stretch: 150%", "font-weight: 380; font-stretch: 140%",
 		`font-variation-settings: "wght" 800, "wdth" 60`, `font-weight: 900; font-kerning: none`} {
-		d.Body().Append(ui.Div(ui.Span(css.Style(s), ui.Text("AV To LY x^x^ $z "+s))))
+		d.Body().Append(html.Div(html.Span(css.Style(s), ui.Text("AV To LY x^x^ $z "+s))))
 	}
 	d.Body().Append(
-		ui.P(css.Style("font-weight: 777"), ui.Text(variedProse)),
-		ui.P(css.Style("font-weight: 150; font-stretch: 130%"), ui.Text(variedProse)),
+		html.P(css.Style("font-weight: 777"), ui.Text(variedProse)),
+		html.P(css.Style("font-weight: 150; font-stretch: 130%"), ui.Text(variedProse)),
 	)
 	size := geom.V2(760, 1000)
 	landed(t, d, size)
@@ -86,7 +87,7 @@ span { display: inline-block; font: 20px Plain, monospace; font-variant-caps: sm
 .caps { font-synthesis: small-caps; }
 .all { font-variant-caps: all-small-caps; font-synthesis: weight; }`))
 	for _, class := range []string{"", "none", "weight", "caps", "all"} {
-		d.Body().Append(ui.Div(ui.Span(ui.Class(class), ui.Text("Small Capitals, made up or not"))))
+		d.Body().Append(html.Div(html.Span(ui.Class(class), ui.Text("Small Capitals, made up or not"))))
 	}
 	size := geom.V2(600, 300)
 	landed(t, d, size)

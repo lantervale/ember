@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -85,13 +86,13 @@ type counter struct{ n int }
 func (c *counter) call() { c.n++ }
 
 func TestAnElementHasOneBehaviourAndTheLastGivenHolds(t *testing.T) {
-	button := ui.Button(ui.Check())
+	button := html.Button(ui.Check())
 
 	assert.Equal(t, "check", button.Behaviour().String())
 }
 
 func TestATagAsksForItsBehaviourTheSameWay(t *testing.T) {
-	assert.Equal(t, "press", ui.Button().Behaviour().String())
+	assert.Equal(t, "press", html.Button().Behaviour().String())
 	assert.Equal(t, "press", ui.Element("card", ui.Press()).Behaviour().String())
 }
 
@@ -110,32 +111,32 @@ func TestEachTagAsksForTheBehaviourTheTableSays(t *testing.T) {
 		node *ui.Node
 		want string
 	}{
-		{"button", ui.Button(), "press"},
-		{"input button", ui.Input(ui.Type("button")), "press"},
-		{"input submit", ui.Input(ui.Type("submit")), "press"},
-		{"input reset", ui.Input(ui.Type("reset")), "press"},
-		{"input checkbox", ui.Input(ui.Type("checkbox")), "check"},
-		{"input range", ui.Input(ui.Type("range")), "range"},
-		{"label", ui.Label(), "label"},
-		{"input text", ui.Input(ui.Type("text")), "edit-line"},
-		{"input search", ui.Input(ui.Type("search")), "edit-line"},
-		{"input password", ui.Input(ui.Type("password")), "edit-line"},
-		{"input email", ui.Input(ui.Type("email")), "edit-line"},
-		{"input url", ui.Input(ui.Type("url")), "edit-line"},
-		{"input tel", ui.Input(ui.Type("tel")), "edit-line"},
-		{"input number", ui.Input(ui.Type("number")), "edit-line"},
-		{"input of a type HTML does not know", ui.Input(ui.Type("lantern")), "edit-line"},
-		{"textarea", ui.Textarea(), "edit-text"},
-		{"dialog", ui.Dialog(), "modal"},
-		{"select", ui.Select(), "choice"},
-		{"details", ui.Details(), "disclosure"},
-		{"summary", ui.Summary(), "discloser"},
-		{"progress", ui.Progress(), "progress"},
-		{"img", ui.Img(), "picture"},
-		{"input radio", ui.Input(ui.Type("radio")), ""},
-		{"input file", ui.Input(ui.Type("file")), ""},
-		{"input color", ui.Input(ui.Type("color")), ""},
-		{"div", ui.Div(), ""},
+		{"button", html.Button(), "press"},
+		{"input button", html.Input(ui.Type("button")), "press"},
+		{"input submit", html.Input(ui.Type("submit")), "press"},
+		{"input reset", html.Input(ui.Type("reset")), "press"},
+		{"input checkbox", html.Input(ui.Type("checkbox")), "check"},
+		{"input range", html.Input(ui.Type("range")), "range"},
+		{"label", html.Label(), "label"},
+		{"input text", html.Input(ui.Type("text")), "edit-line"},
+		{"input search", html.Input(ui.Type("search")), "edit-line"},
+		{"input password", html.Input(ui.Type("password")), "edit-line"},
+		{"input email", html.Input(ui.Type("email")), "edit-line"},
+		{"input url", html.Input(ui.Type("url")), "edit-line"},
+		{"input tel", html.Input(ui.Type("tel")), "edit-line"},
+		{"input number", html.Input(ui.Type("number")), "edit-line"},
+		{"input of a type HTML does not know", html.Input(ui.Type("lantern")), "edit-line"},
+		{"textarea", html.Textarea(), "edit-text"},
+		{"dialog", html.Dialog(), "modal"},
+		{"select", html.Select(), "choice"},
+		{"details", html.Details(), "disclosure"},
+		{"summary", html.Summary(), "discloser"},
+		{"progress", html.Progress(), "progress"},
+		{"img", html.Img(), "picture"},
+		{"input radio", html.Input(ui.Type("radio")), ""},
+		{"input file", html.Input(ui.Type("file")), ""},
+		{"input color", html.Input(ui.Type("color")), ""},
+		{"div", html.Div(), ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

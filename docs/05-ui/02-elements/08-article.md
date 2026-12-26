@@ -3,9 +3,9 @@
 ![A quest log of two dashed entries, each with its title](article.png "ember · article")
 
 ```go
-ui.Article(ui.ID("key"),
-	ui.H3(ui.Text("The lost key")),
-	ui.P(ui.Text("The smith dropped it in the well.")),
+html.Article(ui.ID("key"),
+	html.H3(ui.Text("The lost key")),
+	html.P(ui.Text("The smith dropped it in the well.")),
 )
 ```
 

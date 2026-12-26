@@ -20,7 +20,7 @@ A height in percent needs its parents' heights. So the page's sheet, written in 
 
 ## The menu
 
-One padded column holds the title, the grid and the footer. Two empty `ui.Div(kit.Expand())` share the height between them, so the grid stays in the middle; `kit.Grid(4, …)` lays the levels out in rows of four. The footer fills the width, and its label expands, pushing the buttons to the ends.
+One padded column holds the title, the grid and the footer. Two empty `html.Div(kit.Expand())` share the height between them, so the grid stays in the middle; `kit.Grid(4, …)` lays the levels out in rows of four. The footer fills the width, and its label expands, pushing the buttons to the ends.
 
 [main.go](../../../examples/16-layout/main.go)
 

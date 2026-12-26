@@ -3,10 +3,10 @@
 ![A pause menu's four buttons in a dashed box](nav.png "ember · nav")
 
 ```go
-ui.Nav(ui.ID("menu"),
-	ui.Button(ui.Text("Resume")),
+html.Nav(ui.ID("menu"),
+	html.Button(ui.Text("Resume")),
 	ui.Text(" "),
-	ui.Button(ui.Text("Map")),
+	html.Button(ui.Text("Map")),
 )
 ```
 

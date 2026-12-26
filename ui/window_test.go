@@ -13,6 +13,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/usual"
@@ -32,12 +33,12 @@ dialog.w[data-zoomed] { left: 0; top: 0; width: auto; height: auto; right: 0; bo
 // body.
 func win(extra ...ui.Arg) (*ui.Node, *ui.Node, map[string]*ui.Node) {
 	lights := map[string]*ui.Node{}
-	bar := ui.Header(ui.Class("bar"), ui.Attr("data-window-bar", ""))
+	bar := html.Header(ui.Class("bar"), ui.Attr("data-window-bar", ""))
 	for _, a := range []string{"close", "minimise", "zoom"} {
-		lights[a] = ui.Button(ui.Attr("data-window-action", a), ui.Attr("aria-label", a))
+		lights[a] = html.Button(ui.Attr("data-window-action", a), ui.Attr("aria-label", a))
 		bar.Append(lights[a])
 	}
-	w := ui.Dialog(append([]ui.Arg{ui.Class("w"), bar, ui.Div(ui.Text("body"))}, extra...)...)
+	w := html.Dialog(append([]ui.Arg{ui.Class("w"), bar, html.Div(ui.Text("body"))}, extra...)...)
 	return w, bar, lights
 }
 
@@ -279,8 +280,8 @@ func TestTheZoomLightFillsTheWindowOverMinimised(t *testing.T) {
 func hasAttr(n *ui.Node, name string) bool { _, ok := n.Attr(name); return ok }
 
 func TestACSSCursorShowsOverAnyElement(t *testing.T) {
-	link := ui.Div(css.Style("width: 80px; height: 20px; cursor: pointer"))
-	plain := ui.Div(css.Style("width: 80px; height: 20px"))
+	link := html.Div(css.Style("width: 80px; height: 20px; cursor: pointer"))
+	plain := html.Div(css.Style("width: 80px; height: 20px"))
 	l := liveDoc(t, link, plain)
 	l.win.Input().SetMouse(link.Box().Center())
 	l.frames(2)
@@ -292,7 +293,7 @@ func TestACSSCursorShowsOverAnyElement(t *testing.T) {
 
 func TestAPressOnAControlInTheBarClicksItRatherThanDragging(t *testing.T) {
 	w, bar, _ := win()
-	back := ui.Button(ui.Text("Back"), css.Style("width: 40px; height: 16px"))
+	back := html.Button(ui.Text("Back"), css.Style("width: 40px; height: 16px"))
 	bar.Append(back)
 	l := windowDoc(t, w)
 	b := back.Box()

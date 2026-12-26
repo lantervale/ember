@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -32,23 +33,25 @@ col.tint { background-color: #9cf; }
 
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"table-collapse.css": {Data: []byte(sheet)}}, "table-collapse.css"))
-	td := func(text string, args ...ui.Arg) *ui.Node { return ui.Td(append([]ui.Arg{ui.Text(text)}, args...)...) }
+	td := func(text string, args ...ui.Arg) *ui.Node {
+		return html.Td(append([]ui.Arg{ui.Text(text)}, args...)...)
+	}
 	d.Body().Append(
-		ui.Table(ui.Class("hide"), ui.Colgroup(ui.Col(), ui.Col(ui.Class("lit")), ui.Col()),
-			ui.Tbody(
-				ui.Tr(td("one"), ui.Td(), td("three")),
-				ui.Tr(ui.Class("lit"), ui.Td(), td(" "), td(" ")),
-				ui.Tr(td("seven"), td("eight"), ui.Td(ui.Span())))),
-		ui.Table(ui.Class("bare"), ui.Colgroup(ui.Col(), ui.Col(ui.Class("gone")), ui.Col(ui.Class("tint"))),
-			ui.Tbody(
-				ui.Tr(td("one"), td("two"), td("three")),
-				ui.Tr(ui.Class("gone"), td("four"), td("five"), td("six")),
-				ui.Tr(td("seven", ui.Attr("rowspan", "2")), td("eight", ui.Attr("colspan", "2"))),
-				ui.Tr(td("ten"), td("eleven")))),
-		ui.Table(ui.Thead(ui.Tr(td("head"), td("of it"))), ui.Tbody(ui.Class("gone"), ui.Tr(td("gone"), td("too"))),
-			ui.Tbody(ui.Tr(td("body"), td("stays")))),
-		ui.Div(ui.Class("area"), ui.Table(ui.Col(), ui.Col(ui.Class("gone")), ui.Col(ui.Class("tint")),
-			ui.Tbody(ui.Tr(td("a"), td("b"), td("c")), ui.Tr(td("d", ui.Attr("colspan", "2")), td("e"))))),
+		html.Table(ui.Class("hide"), html.Colgroup(html.Col(), html.Col(ui.Class("lit")), html.Col()),
+			html.Tbody(
+				html.Tr(td("one"), html.Td(), td("three")),
+				html.Tr(ui.Class("lit"), html.Td(), td(" "), td(" ")),
+				html.Tr(td("seven"), td("eight"), html.Td(html.Span())))),
+		html.Table(ui.Class("bare"), html.Colgroup(html.Col(), html.Col(ui.Class("gone")), html.Col(ui.Class("tint"))),
+			html.Tbody(
+				html.Tr(td("one"), td("two"), td("three")),
+				html.Tr(ui.Class("gone"), td("four"), td("five"), td("six")),
+				html.Tr(td("seven", ui.Attr("rowspan", "2")), td("eight", ui.Attr("colspan", "2"))),
+				html.Tr(td("ten"), td("eleven")))),
+		html.Table(html.Thead(html.Tr(td("head"), td("of it"))), html.Tbody(ui.Class("gone"), html.Tr(td("gone"), td("too"))),
+			html.Tbody(html.Tr(td("body"), td("stays")))),
+		html.Div(ui.Class("area"), html.Table(html.Col(), html.Col(ui.Class("gone")), html.Col(ui.Class("tint")),
+			html.Tbody(html.Tr(td("a"), td("b"), td("c")), html.Tr(td("d", ui.Attr("colspan", "2")), td("e"))))),
 	)
 	pages.Run(d, 520, 240)
 }

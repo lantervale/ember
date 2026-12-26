@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -67,9 +68,9 @@ func TestSubstitutionFunctionsComputeAsInChrome(t *testing.T) {
 }
 .a + .a { --n: 4; }
 `)
-	list := ui.Div()
+	list := html.Div()
 	for range 3 {
-		list.Append(ui.Div(ui.Class("a"), ui.Attr("data-x", "12"), ui.Attr("data-l", "3em")))
+		list.Append(html.Div(ui.Class("a"), ui.Attr("data-x", "12"), ui.Attr("data-l", "3em")))
 	}
 	d.Body().Append(list)
 	props := varsCompared([]string{"--w", "--w2", "--w3", "--w4", "--w5", "--w6", "--w7", "--w8", "--w9", "--w10",
@@ -86,14 +87,14 @@ func TestSubstitutionFunctionsComputeAsInChrome(t *testing.T) {
 func TestSiblingFunctionsFollowTheTree(t *testing.T) {
 	d := usual.Document()
 	css.AddSheet(d, `li { width: calc(10px * sibling-index()); height: calc(1px * sibling-count()); }`)
-	list := ui.Ul()
+	list := html.Ul()
 	for range 3 {
-		list.Append(ui.Li(ui.Text("x")))
+		list.Append(html.Li(ui.Text("x")))
 	}
 	d.Body().Append(list)
 	d.Layout(geom.V2(800, 600))
 	list.Remove(list.Children()[0])
-	list.Append(ui.Li(), ui.Li())
+	list.Append(html.Li(), html.Li())
 	props := map[string]func(*computed.Computed) string{"width": everything["width"], "height": everything["height"]}
 	matchChromeProps(t, d, props, 3)
 }

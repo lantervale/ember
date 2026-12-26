@@ -8,8 +8,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 // tracksAt is grid-template-columns at progress at through an animation
@@ -20,7 +20,7 @@ func tracksAt(t *testing.T, from, to string, at float64) string {
 	sheet := "@keyframes move { from { grid-template-columns: " + from + " } " +
 		"to { grid-template-columns: " + to + " } }\n" +
 		"div { animation: move 100s linear " + delay + "s }"
-	box := ui.Div()
+	box := html.Div()
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -56,7 +56,7 @@ func TestGridTracksAddUpTrackByTrack(t *testing.T) {
 	sheet := "@keyframes more { from { grid-template-columns: 100px 1fr } " +
 		"to { grid-template-columns: 100px 1fr } }\n" +
 		"div { grid-template-columns: 50px 2fr; animation: more 100s linear -50s; animation-composition: add }"
-	box := ui.Div()
+	box := html.Div()
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))

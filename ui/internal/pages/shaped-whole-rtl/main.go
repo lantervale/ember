@@ -13,6 +13,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -53,7 +54,7 @@ func parts(args []ui.Arg, line string) []ui.Arg {
 			args = append(args, ui.Text(part))
 			continue
 		}
-		args = append(args, ui.Span(ui.Class(class), ui.Text(text)))
+		args = append(args, html.Span(ui.Class(class), ui.Text(text)))
 	}
 	return args
 }
@@ -80,7 +81,7 @@ func main() {
 		for c := range strings.FieldsSeq(classes) {
 			args = append(args, ui.Class(c))
 		}
-		d.Body().Append(ui.Div(parts(args, text)...))
+		d.Body().Append(html.Div(parts(args, text)...))
 	}
 	var boxes []ui.Arg
 	for _, box := range []string{
@@ -91,8 +92,8 @@ func main() {
 		for c := range strings.FieldsSeq(classes) {
 			args = append(args, ui.Class(c))
 		}
-		boxes = append(boxes, ui.Span(parts(args, text)...))
+		boxes = append(boxes, html.Span(parts(args, text)...))
 	}
-	d.Body().Append(ui.Div(boxes...))
+	d.Body().Append(html.Div(boxes...))
 	pages.Run(d, 460, 480)
 }

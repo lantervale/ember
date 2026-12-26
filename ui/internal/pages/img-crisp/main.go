@@ -12,6 +12,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -51,7 +52,7 @@ func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}, "checker.png": {Data: checker()}},
 		"page.css"))
 	for _, at := range []string{"a", "b", "c", "d"} {
-		d.Body().Append(ui.Img(ui.Attr("src", "checker.png"), ui.Class(at)), ui.Div(ui.Class("bg", at)))
+		d.Body().Append(html.Img(ui.Attr("src", "checker.png"), ui.Class(at)), html.Div(ui.Class("bg", at)))
 	}
 	pages.Run(d, 160, 104)
 }

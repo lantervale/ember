@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
@@ -36,9 +37,9 @@ func tree(d *ui.Document, src string) {
 		if id != "" {
 			args = append(args, ui.ID(id))
 		}
-		n := ui.Div(args...)
+		n := html.Div(args...)
 		if parts[0] == "span" {
-			n = ui.Span(append(args, ui.Text("x"))...)
+			n = html.Span(append(args, ui.Text("x"))...)
 		}
 		for stack[len(stack)-1].depth >= depth {
 			stack = stack[:len(stack)-1]

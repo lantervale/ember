@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -42,19 +43,19 @@ func prose(n int) ui.Arg { return ui.Text(strings.TrimSpace(strings.Repeat(sente
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"multicol.css": {Data: []byte(sheet)}}, "multicol.css"))
 	d.Body().Append(
-		ui.Div(ui.Class("m", "three"),
-			ui.P(prose(2)),
-			ui.Div(ui.Class("note"), ui.P(css.Style("margin: 0"), prose(3))),
-			ui.P(ui.Class("tint"), prose(3)),
+		html.Div(ui.Class("m", "three"),
+			html.P(prose(2)),
+			html.Div(ui.Class("note"), html.P(css.Style("margin: 0"), prose(3))),
+			html.P(ui.Class("tint"), prose(3)),
 		),
-		ui.Div(ui.Class("pair"),
-			ui.Div(ui.Class("m", "dashed"), ui.P(prose(2))),
-			ui.Div(ui.Class("m", "dotted"), ui.P(prose(2))),
+		html.Div(ui.Class("pair"),
+			html.Div(ui.Class("m", "dashed"), html.P(prose(2))),
+			html.Div(ui.Class("m", "dotted"), html.P(prose(2))),
 		),
-		ui.Div(ui.Class("main"),
-			ui.Div(ui.Class("requirements"),
-				ui.H3(ui.Text("Requirements")),
-				ui.P(prose(1)), ui.P(prose(2)), ui.P(prose(1)), ui.P(prose(1)),
+		html.Div(ui.Class("main"),
+			html.Div(ui.Class("requirements"),
+				html.H3(ui.Text("Requirements")),
+				html.P(prose(1)), html.P(prose(2)), html.P(prose(1)), html.P(prose(1)),
 			),
 		),
 	)

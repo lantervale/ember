@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
@@ -117,7 +118,7 @@ div { width: 20px; height: 20px; background-color: #36c; }
 	classes := []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t",
 		"u", "v", "w", "x", "y", ""}
 	for _, class := range classes {
-		d.Body().Append(ui.Div(ui.Class(class)))
+		d.Body().Append(html.Div(ui.Class(class)))
 	}
 	raw, err := uichrome.Eval(d, geom.V2(800, 600), `return Array.from(document.body.querySelectorAll("div")).map(e => {
 		const s = getComputedStyle(e);

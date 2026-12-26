@@ -8,13 +8,14 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestTheRectanglesOfTextAreItsCharactersOnEachLine(t *testing.T) {
 	d := usual.Document(css.CSS(`body { margin: 8px; font-size: 20px; } div { width: 30px; }`))
-	box := ui.Div(ui.Text("ab cd"))
+	box := html.Div(ui.Text("ab cd"))
 	d.Body().Append(box)
 	text := box.Children()[0]
 	d.Layout(geom.V2(200, 200))
@@ -36,6 +37,6 @@ func TestTheRectanglesOfTextAreItsCharactersOnEachLine(t *testing.T) {
 	assert.InDelta(t, whole.X, both[1].X, 1e-3, "the second line's part starts it")
 
 	assert.Empty(t, d.TextRects(text, 2, 2), "no character")
-	out := ui.Div(ui.Text("out"))
+	out := html.Div(ui.Text("out"))
 	assert.Empty(t, d.TextRects(out.Children()[0], 0, 1), "a node not in the Document")
 }

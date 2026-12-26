@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
@@ -23,28 +24,28 @@ import (
 func TestTheNewPseudoClassesMatchWhatChromeMatches(t *testing.T) {
 	d := usual.Document(ui.Language("fr-BE"))
 	d.Body().Append(
-		ui.Div(ui.ID("card"), ui.Class("card"),
-			ui.Img(ui.ID("img")),
-			ui.P(ui.ID("p"), ui.Span(ui.ID("deep"), ui.Class("x"), ui.Text("deep"))),
-			ui.P(ui.ID("blank"))),
-		ui.P(ui.ID("next"), ui.Text(" ")),
-		ui.Div(ui.ID("us"), ui.Attr("lang", "en-US"), ui.Span(ui.ID("inner"), ui.Text("in"))),
-		ui.Div(ui.ID("ch"), ui.Attr("lang", "de-Latn-CH")),
-		ui.Div(ui.ID("odd"), ui.Attr("lang", "en_US")),
-		ui.Div(ui.ID("unset"), ui.Attr("lang", ""), ui.Text("x")),
-		ui.Input(ui.ID("text")),
-		ui.Input(ui.ID("ro"), ui.Attr("readonly", "")),
-		ui.Input(ui.ID("off"), ui.Attr("disabled", "")),
-		ui.Input(ui.ID("num"), ui.Type("number")),
-		ui.Input(ui.ID("upper"), ui.Type("EMAIL")),
-		ui.Input(ui.ID("check"), ui.Type("checkbox")),
-		ui.Input(ui.ID("range"), ui.Type("range")),
-		ui.Textarea(ui.ID("area")),
-		ui.Div(ui.ID("edit"), ui.Attr("contenteditable", ""),
-			ui.Span(ui.ID("editIn"), ui.Text("e")),
-			ui.Div(ui.ID("still"), ui.Attr("contenteditable", "false"), ui.Span(ui.ID("stillIn"), ui.Text("s")))),
-		ui.Div(ui.ID("plain"), ui.Attr("contenteditable", "plaintext-only"), ui.B(ui.ID("plainIn"), ui.Text("p"))),
-		ui.Div(ui.ID("last"), ui.Class("tail")),
+		html.Div(ui.ID("card"), ui.Class("card"),
+			html.Img(ui.ID("img")),
+			html.P(ui.ID("p"), html.Span(ui.ID("deep"), ui.Class("x"), ui.Text("deep"))),
+			html.P(ui.ID("blank"))),
+		html.P(ui.ID("next"), ui.Text(" ")),
+		html.Div(ui.ID("us"), ui.Attr("lang", "en-US"), html.Span(ui.ID("inner"), ui.Text("in"))),
+		html.Div(ui.ID("ch"), ui.Attr("lang", "de-Latn-CH")),
+		html.Div(ui.ID("odd"), ui.Attr("lang", "en_US")),
+		html.Div(ui.ID("unset"), ui.Attr("lang", ""), ui.Text("x")),
+		html.Input(ui.ID("text")),
+		html.Input(ui.ID("ro"), ui.Attr("readonly", "")),
+		html.Input(ui.ID("off"), ui.Attr("disabled", "")),
+		html.Input(ui.ID("num"), ui.Type("number")),
+		html.Input(ui.ID("upper"), ui.Type("EMAIL")),
+		html.Input(ui.ID("check"), ui.Type("checkbox")),
+		html.Input(ui.ID("range"), ui.Type("range")),
+		html.Textarea(ui.ID("area")),
+		html.Div(ui.ID("edit"), ui.Attr("contenteditable", ""),
+			html.Span(ui.ID("editIn"), ui.Text("e")),
+			html.Div(ui.ID("still"), ui.Attr("contenteditable", "false"), html.Span(ui.ID("stillIn"), ui.Text("s")))),
+		html.Div(ui.ID("plain"), ui.Attr("contenteditable", "plaintext-only"), html.B(ui.ID("plainIn"), ui.Text("p"))),
+		html.Div(ui.ID("last"), ui.Class("tail")),
 	)
 	sels := []string{
 		".card:has(img)", ":has(> img)", ":has(> span)", ":has(span)", ":has(p > .x)", ":has(> p > .x)", ":has(img + p)",
@@ -105,11 +106,11 @@ input.i { background-color: #0f0; }
 i:empty { padding-left: 5px; }
 `))
 	d.Body().Append(
-		ui.Div(ui.Class("card"), ui.Img(ui.ID("img"))),
-		ui.Div(ui.Class("box"), ui.Span(ui.ID("b"), ui.Text("b"))),
-		ui.P(ui.Span(ui.Class("s"), ui.Attr("lang", "fr"), ui.Text("s"))),
-		ui.Input(ui.Class("i")),
-		ui.I(),
+		html.Div(ui.Class("card"), html.Img(ui.ID("img"))),
+		html.Div(ui.Class("box"), html.Span(ui.ID("b"), ui.Text("b"))),
+		html.P(html.Span(ui.Class("s"), ui.Attr("lang", "fr"), ui.Text("s"))),
+		html.Input(ui.Class("i")),
+		html.I(),
 	)
 	props := map[string]func(*computed.Computed) string{
 		"color": compared["color"], "background-color": compared["background-color"],
@@ -134,15 +135,15 @@ ul:has(> li:nth-child(2n).pick) { color: #0f0; }
 :has(> [data-x]) { padding-top: 3px; }
 body:has(input:checked) b { color: #f0f; }
 `))
-	deep := ui.Span(ui.Class("deep"), ui.Text("deep"))
-	img := ui.Img()
-	p := ui.P(ui.Span(ui.Class("gone"), ui.Text("gone")))
-	card := ui.Div(ui.Class("card"), img, ui.P(deep), p)
-	items := []*ui.Node{ui.Li(ui.Text("one")), ui.Li(ui.Text("two")), ui.Li(ui.Span(ui.Text("three"))),
-		ui.Li(ui.Text("four"))}
-	list := ui.Ul(items[0], items[1], items[2], items[3])
-	box := ui.Input(ui.Type("checkbox"))
-	d.Body().Append(card, list, ui.Div(box, ui.B(ui.Text("b"))))
+	deep := html.Span(ui.Class("deep"), ui.Text("deep"))
+	img := html.Img()
+	p := html.P(html.Span(ui.Class("gone"), ui.Text("gone")))
+	card := html.Div(ui.Class("card"), img, html.P(deep), p)
+	items := []*ui.Node{html.Li(ui.Text("one")), html.Li(ui.Text("two")), html.Li(html.Span(ui.Text("three"))),
+		html.Li(ui.Text("four"))}
+	list := html.Ul(items[0], items[1], items[2], items[3])
+	box := html.Input(ui.Type("checkbox"))
+	d.Body().Append(card, list, html.Div(box, html.B(ui.Text("b"))))
 	d.Layout(geom.V2(800, 600))
 	script := `
 document.querySelector(".deep").classList.add("on");
@@ -171,7 +172,7 @@ return [document.documentElement, document.body, ...document.body.querySelectorA
 	}
 	deep.AddClass("on")
 	card.Remove(img)
-	card.Append(ui.B())
+	card.Append(html.B())
 	p.Remove(p.Children()[0])
 	items[3].AddClass("pick")
 	items[2].Children()[0].AddClass("pick")
@@ -208,11 +209,11 @@ form:focus-within { color: #00f; }
 :focus-within > p { background-color: #ff0; }
 section:has(:target) p { padding-left: 4px; }
 `))
-	field := ui.Input()
-	target := ui.Div(ui.ID("t"), ui.Span(ui.Text("t")))
+	field := html.Input()
+	target := html.Div(ui.ID("t"), html.Span(ui.Text("t")))
 	d.Body().Append(
-		ui.Section(target, ui.P(ui.Text("p"))),
-		ui.Form(ui.Div(ui.P(ui.Text("q")), field), ui.P(ui.Text("r"))),
+		html.Section(target, html.P(ui.Text("p"))),
+		html.Form(html.Div(html.P(ui.Text("q")), field), html.P(ui.Text("r"))),
 	)
 	d.Layout(geom.V2(800, 600))
 	then := func() {
@@ -248,16 +249,22 @@ div, p, span, b { color: #000; }
 .card:has(:is(.on ~ div img)) { padding-top: 3px; }
 :dir(rtl) > b { color: #00f; }
 `))
-	field := ui.Input()
-	auto := ui.Span(ui.Text("hello"))
-	second := ui.Div(ui.Attr("dir", "auto"), ui.Text("שלום"), ui.Span(ui.Text("abc")), ui.B(ui.Text("b")))
-	bdi := ui.Bdi(ui.Text("abc"), ui.B(ui.Text("b")))
-	before := ui.P(ui.Text("before"))
-	wrap := ui.Div(ui.ID("w"), ui.Class("wrap"), field, before, ui.Div(ui.Class("card"), ui.Img(), ui.B(ui.Text("b"))))
+	field := html.Input()
+	auto := html.Span(ui.Text("hello"))
+	second := html.Div(ui.Attr("dir", "auto"), ui.Text("שלום"), html.Span(ui.Text("abc")), html.B(ui.Text("b")))
+	bdi := html.Bdi(ui.Text("abc"), html.B(ui.Text("b")))
+	before := html.P(ui.Text("before"))
+	wrap := html.Div(
+		ui.ID("w"),
+		ui.Class("wrap"),
+		field,
+		before,
+		html.Div(ui.Class("card"), html.Img(), html.B(ui.Text("b"))),
+	)
 	d.Body().Append(wrap,
-		ui.Div(ui.Attr("dir", "auto"), auto, ui.B(ui.Text("b"))),
+		html.Div(ui.Attr("dir", "auto"), auto, html.B(ui.Text("b"))),
 		second,
-		ui.P(bdi))
+		html.P(bdi))
 	d.Layout(geom.V2(800, 600))
 	then := func() {
 		win := platform.NewWindow(platform.Size(800, 600))

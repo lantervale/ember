@@ -166,9 +166,16 @@ func (d *Document) showSuggestions(n *Node, sg *suggestions) {
 			list.Remove(o)
 		}
 		for _, m := range sg.matches {
-			list.Append(Div(Class("ember-suggestion"), Attr("role", roleOption),
-				Span(Class("ember-suggestion-emoji"), Text(m.Emoji)), Text(" "),
-				Span(Class("ember-suggestion-name"), Text(":"+m.Name+":"))))
+			emoji := element(dom.Span, Class("ember-suggestion-emoji"), Text(m.Emoji))
+			name := element(dom.Span, Class("ember-suggestion-name"), Text(":"+m.Name+":"))
+			list.Append(element(
+				dom.Div,
+				Class("ember-suggestion"),
+				Attr("role", roleOption),
+				emoji,
+				Text(" "),
+				name,
+			))
 		}
 	}
 	for i, o := range list.Children() {

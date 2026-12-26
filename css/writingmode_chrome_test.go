@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -58,12 +59,12 @@ func TestLogicalPropertiesInEachWritingModeMatchChrome(t *testing.T) {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(src)}}, "a.css"))
 	for _, mode := range []string{"horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr"} {
 		for _, dir := range []string{"ltr", "rtl"} {
-			box := ui.Div(css.Style(fmt.Sprintf("writing-mode: %s; direction: %s", mode, dir)),
-				ui.Div(ui.Class("a")), ui.Div(ui.Class("b")), ui.Div(ui.Class("c")),
-				ui.Span(ui.Class("combine"), ui.Text("12")), ui.Span(ui.Class("sideways"), ui.Text("ab")))
+			box := html.Div(css.Style(fmt.Sprintf("writing-mode: %s; direction: %s", mode, dir)),
+				html.Div(ui.Class("a")), html.Div(ui.Class("b")), html.Div(ui.Class("c")),
+				html.Span(ui.Class("combine"), ui.Text("12")), html.Span(ui.Class("sideways"), ui.Text("ab")))
 			d.Body().Append(box)
 		}
 	}
-	d.Body().Append(ui.Div(ui.Class("legacy"), ui.Div(ui.Class("a"))))
+	d.Body().Append(html.Div(ui.Class("legacy"), html.Div(ui.Class("a"))))
 	matchChromeProps(t, d, props, 2)
 }

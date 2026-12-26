@@ -13,6 +13,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
@@ -30,11 +31,11 @@ func TestVerticalRangesAreSizedAsChromes(t *testing.T) {
 .t::-webkit-slider-runnable-track { width: 6px; height: 6px; }
 .th::-webkit-slider-thumb { appearance: none; width: 12px; height: 4px; }`
 	d := usual.Document(css.CSS(sheet))
-	rng := func(class ...string) *ui.Node { return ui.Input(ui.Type("range"), ui.Class(class...)) }
+	rng := func(class ...string) *ui.Node { return html.Input(ui.Type("range"), ui.Class(class...)) }
 	d.Body().Append(
-		ui.Div(ui.Text("x"), rng("lr"), rng("rl"), rng("sl"), rng("sv"), ui.Text("x")),
-		ui.Div(ui.Text("x"), rng("none", "lr"), rng("none", "rl", "t"), rng("none", "lr", "th", "c"), ui.Text("x")),
-		ui.Div(ui.Text("x"), rng("none", "c"), rng("none", "c", "t", "th"), ui.Text("x")),
+		html.Div(ui.Text("x"), rng("lr"), rng("rl"), rng("sl"), rng("sv"), ui.Text("x")),
+		html.Div(ui.Text("x"), rng("none", "lr"), rng("none", "rl", "t"), rng("none", "lr", "th", "c"), ui.Text("x")),
+		html.Div(ui.Text("x"), rng("none", "c"), rng("none", "c", "t", "th"), ui.Text("x")),
 	)
 	r := uichrome.Match(t, d, geom.V2(500, 500))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -84,8 +85,8 @@ func TestRangesOfAnAutoSizeAreChromes(t *testing.T) {
 			class, s = "tall", rest
 		}
 		fmt.Fprintf(&page, `<div><input type="range" class="%s" style="%s"></div>`, class, s)
-		ranges[i] = ui.Input(ui.Type("range"), ui.Class(class), css.Style(s))
-		d.Body().Append(ui.Div(ranges[i]))
+		ranges[i] = html.Input(ui.Type("range"), ui.Class(class), css.Style(s))
+		d.Body().Append(html.Div(ranges[i]))
 	}
 	page.WriteString("</body></html>")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -127,12 +128,12 @@ body { margin: 8px; }
 .v { writing-mode: vertical-lr; display: flex; height: 200px; }
 `))
 	d.Body().Append(
-		ui.Div(ui.Class("g"), ui.Span(ui.Text("a")), ui.Input(ui.Type("range"))),
-		ui.Div(ui.Class("g"), ui.Span(ui.Text("a")), ui.Input(ui.Type("range"), css.Style("height: auto"))),
-		ui.Div(ui.Class("c"), ui.Input(ui.Type("range"))),
-		ui.Div(ui.Class("r"), ui.Input(ui.Type("range"), css.Style("flex-grow: 1"))),
-		ui.Div(ui.Class("v"), ui.Input(ui.Type("range"))),
-		ui.Div(ui.Input(ui.Type("range"), css.Style("display: block"))),
+		html.Div(ui.Class("g"), html.Span(ui.Text("a")), html.Input(ui.Type("range"))),
+		html.Div(ui.Class("g"), html.Span(ui.Text("a")), html.Input(ui.Type("range"), css.Style("height: auto"))),
+		html.Div(ui.Class("c"), html.Input(ui.Type("range"))),
+		html.Div(ui.Class("r"), html.Input(ui.Type("range"), css.Style("flex-grow: 1"))),
+		html.Div(ui.Class("v"), html.Input(ui.Type("range"))),
+		html.Div(html.Input(ui.Type("range"), css.Style("display: block"))),
 	)
 	r := uichrome.Match(t, d, geom.V2(400, 500))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)

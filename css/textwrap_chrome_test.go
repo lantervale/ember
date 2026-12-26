@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -37,26 +38,26 @@ func TestTextWrapPropertiesMatchChrome(t *testing.T) {
 .bsw { white-space: nowrap break-spaces; }
 `))
 	d.Body().Append(
-		ui.Div(ui.Class("balance"), ui.Text("balance"), ui.Span(ui.Text("inherited"))),
-		ui.Div(ui.Class("pretty"), ui.Text("pretty")),
-		ui.Div(ui.Class("after"), ui.Text("after")),
-		ui.Div(ui.Class("before"), ui.Text("before")),
-		ui.Div(ui.Class("breaks"), ui.Text("breaks")),
-		ui.Div(ui.Class("mode"), ui.Text("mode"), ui.Span(ui.Class("wrap"), ui.Text("wrap"))),
-		ui.Div(ui.Class("collapse"), ui.Text("collapse")),
-		ui.Div(ui.Class("stable"), ui.Text("stable")),
-		ui.Div(ui.Class("hy"), ui.Text("hy"), ui.Span(ui.Text("inherited"))),
-		ui.Div(ui.Class("hy2"), ui.Text("hy2")),
-		ui.Div(ui.Class("box"), ui.Text("box"), ui.Span(ui.Text("not inherited"))),
-		ui.Div(ui.Class("trim"), ui.Text("trim")),
-		ui.Div(ui.Class("edge"), ui.Text("edge")),
-		ui.Div(ui.Class("end"), ui.Text("end")),
-		ui.Div(ui.Class("box normal"), ui.Text("normal")),
-		ui.Div(ui.Class("spacing"), ui.Text("spacing"), ui.Span(ui.Text("inherited"))),
-		ui.Div(ui.Class("first"), ui.Text("first")),
-		ui.Div(ui.Class("bs"), ui.Text("bs"), ui.Span(ui.Class("wrap"), ui.Text("inherited"))),
-		ui.Div(ui.Class("bsn"), ui.Text("bsn")),
-		ui.Div(ui.Class("bsw"), ui.Text("bsw"), ui.Span(css.Style("text-wrap-mode: wrap"), ui.Text("wrap"))),
+		html.Div(ui.Class("balance"), ui.Text("balance"), html.Span(ui.Text("inherited"))),
+		html.Div(ui.Class("pretty"), ui.Text("pretty")),
+		html.Div(ui.Class("after"), ui.Text("after")),
+		html.Div(ui.Class("before"), ui.Text("before")),
+		html.Div(ui.Class("breaks"), ui.Text("breaks")),
+		html.Div(ui.Class("mode"), ui.Text("mode"), html.Span(ui.Class("wrap"), ui.Text("wrap"))),
+		html.Div(ui.Class("collapse"), ui.Text("collapse")),
+		html.Div(ui.Class("stable"), ui.Text("stable")),
+		html.Div(ui.Class("hy"), ui.Text("hy"), html.Span(ui.Text("inherited"))),
+		html.Div(ui.Class("hy2"), ui.Text("hy2")),
+		html.Div(ui.Class("box"), ui.Text("box"), html.Span(ui.Text("not inherited"))),
+		html.Div(ui.Class("trim"), ui.Text("trim")),
+		html.Div(ui.Class("edge"), ui.Text("edge")),
+		html.Div(ui.Class("end"), ui.Text("end")),
+		html.Div(ui.Class("box normal"), ui.Text("normal")),
+		html.Div(ui.Class("spacing"), ui.Text("spacing"), html.Span(ui.Text("inherited"))),
+		html.Div(ui.Class("first"), ui.Text("first")),
+		html.Div(ui.Class("bs"), ui.Text("bs"), html.Span(ui.Class("wrap"), ui.Text("inherited"))),
+		html.Div(ui.Class("bsn"), ui.Text("bsn")),
+		html.Div(ui.Class("bsw"), ui.Text("bsw"), html.Span(css.Style("text-wrap-mode: wrap"), ui.Text("wrap"))),
 	)
 	matchChrome(t, d)
 }

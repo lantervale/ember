@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -37,21 +38,21 @@ const sentence = "The quick brown fox jumps over the lazy dog, then naps in the 
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"word-spacing.css": {Data: []byte(sheet)}}, "word-spacing.css"))
 	d.Body().Append(
-		ui.P(ui.Text("Words as the font spaces them, for scale.")),
-		ui.P(ui.Class("wide"), ui.Text("Words twelve points further apart.")),
-		ui.P(ui.Class("tight"), ui.Text("Words two points closer than the font has them.")),
-		ui.P(ui.Class("half"), ui.Text("Half an em more, "),
-			ui.Span(ui.Class("big"), ui.Text("half a bigger em")), ui.Text(" and back.")),
-		ui.P(ui.Class("wide"), ui.Text("No\u00a0break\u00a0spaces widen, "),
-			ui.Span(ui.Class("red"), ui.Text("a span's spaces too, ")),
-			ui.Span(css.Style("word-spacing: normal"), ui.Text("and these do not."))),
-		ui.P(ui.Class("wide", "under"), ui.Text("A line under "),
-			ui.Span(ui.Class("through"), ui.Text("the wider spaces")), ui.Text(" as well.")),
-		ui.P(ui.Class("wide", "shadow"), ui.Text("A shadow spaced as its text.")),
-		ui.P(ui.Class("tracked"), ui.Text("Letters and words apart.")),
-		ui.P(ui.Class("just"), ui.Text(sentence+" "+sentence)),
-		ui.Pre(ui.Text("kept  spaces   each\n  six points   wider")),
-		ui.Ol(ui.Li(ui.Text("A number before its wider space")), ui.Li(ui.Text("And the next one"))),
+		html.P(ui.Text("Words as the font spaces them, for scale.")),
+		html.P(ui.Class("wide"), ui.Text("Words twelve points further apart.")),
+		html.P(ui.Class("tight"), ui.Text("Words two points closer than the font has them.")),
+		html.P(ui.Class("half"), ui.Text("Half an em more, "),
+			html.Span(ui.Class("big"), ui.Text("half a bigger em")), ui.Text(" and back.")),
+		html.P(ui.Class("wide"), ui.Text("No\u00a0break\u00a0spaces widen, "),
+			html.Span(ui.Class("red"), ui.Text("a span's spaces too, ")),
+			html.Span(css.Style("word-spacing: normal"), ui.Text("and these do not."))),
+		html.P(ui.Class("wide", "under"), ui.Text("A line under "),
+			html.Span(ui.Class("through"), ui.Text("the wider spaces")), ui.Text(" as well.")),
+		html.P(ui.Class("wide", "shadow"), ui.Text("A shadow spaced as its text.")),
+		html.P(ui.Class("tracked"), ui.Text("Letters and words apart.")),
+		html.P(ui.Class("just"), ui.Text(sentence+" "+sentence)),
+		html.Pre(ui.Text("kept  spaces   each\n  six points   wider")),
+		html.Ol(html.Li(ui.Text("A number before its wider space")), html.Li(ui.Text("And the next one"))),
 	)
 	pages.Run(d, 420, 440)
 }

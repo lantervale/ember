@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
@@ -57,7 +58,7 @@ const frame = 0.05
 func divs(classes ...string) func(*dom.Node) {
 	return func(body *dom.Node) {
 		for _, c := range classes {
-			body.Append(ui.Div(ui.Class(c)))
+			body.Append(html.Div(ui.Class(c)))
 		}
 	}
 }
@@ -245,8 +246,8 @@ func TestOwnTransitionOfAnInheritedValueMatchesChrome(t *testing.T) {
 	src := `.tp { font-size: 10px; transition: font-size 1s linear } .tp.on { font-size: 20px }
 .tk { transition: font-size 2s linear } .tk.on { color: blue }`
 	build := func(body *dom.Node) {
-		body.Append(ui.Div(ui.ID("parent"), ui.Class("tp"), ui.Div(ui.ID("own"), ui.Class("tk")),
-			ui.Div(ui.ID("inherits"), ui.Class("f"))))
+		body.Append(html.Div(ui.ID("parent"), ui.Class("tp"), html.Div(ui.ID("own"), ui.Class("tk")),
+			html.Div(ui.ID("inherits"), ui.Class("f"))))
 	}
 	props := map[string]func(*computed.Computed) string{"font-size": compared["font-size"]}
 	for _, at := range []float32{0.1, 0.35, 0.65, 0.9} {

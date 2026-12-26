@@ -13,6 +13,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -57,28 +58,28 @@ func main() {
 		}))
 	list := func(tag func(...ui.Arg) *ui.Node, n int, args ...ui.Arg) *ui.Node {
 		for range n {
-			args = append(args, ui.Li(ui.Text("item")))
+			args = append(args, html.Li(ui.Text("item")))
 		}
 		return tag(args...)
 	}
 	d.Body().Append(
-		list(ui.Ul, 3, ui.Class("big")),
-		list(ui.Ul, 3, ui.Class("c")),
-		list(ui.Ul, 3, ui.Class("s")),
-		list(ui.Ol, 3, ui.Class("d"), ui.Attr("start", "9")),
-		list(ui.Ol, 3, ui.Class("r")),
-		list(ui.Ul, 2, ui.Class("str")),
-		list(ui.Ul, 2, ui.Class("m")),
-		list(ui.Ul, 2, ui.Class("img")),
-		list(ui.Ul, 2, ui.Class("g")),
-		list(ui.Ul, 2, ui.Class("rg")),
-		list(ui.Ul, 2, ui.Class("out")),
-		ui.Ol(ui.Class("d", "blk"), ui.Li(ui.P(ui.Text("a block"))), ui.Li(), ui.Li(ui.Text("lead"),
-			ui.P(ui.Text("a block")))),
-		ui.Ol(ui.Class("d", "narrow"), ui.Li(ui.Text("words that wrap past the first line"))),
-		list(ui.Ul, 3, ui.Class("sym")),
-		list(ui.Ol, 3, ui.Class("alpha")),
-		list(ui.Ol, 3, ui.Class("fix")),
+		list(html.Ul, 3, ui.Class("big")),
+		list(html.Ul, 3, ui.Class("c")),
+		list(html.Ul, 3, ui.Class("s")),
+		list(html.Ol, 3, ui.Class("d"), ui.Attr("start", "9")),
+		list(html.Ol, 3, ui.Class("r")),
+		list(html.Ul, 2, ui.Class("str")),
+		list(html.Ul, 2, ui.Class("m")),
+		list(html.Ul, 2, ui.Class("img")),
+		list(html.Ul, 2, ui.Class("g")),
+		list(html.Ul, 2, ui.Class("rg")),
+		list(html.Ul, 2, ui.Class("out")),
+		html.Ol(ui.Class("d", "blk"), html.Li(html.P(ui.Text("a block"))), html.Li(), html.Li(ui.Text("lead"),
+			html.P(ui.Text("a block")))),
+		html.Ol(ui.Class("d", "narrow"), html.Li(ui.Text("words that wrap past the first line"))),
+		list(html.Ul, 3, ui.Class("sym")),
+		list(html.Ol, 3, ui.Class("alpha")),
+		list(html.Ol, 3, ui.Class("fix")),
 	)
 	pages.Run(d, 520, 360)
 }

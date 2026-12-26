@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -34,7 +35,7 @@ func TestAWidthKeywordComputesToItsLength(t *testing.T) {
 	doc := usual.Document(ui.BrowserSheets())
 	nodes := make([]*ui.Node, len(cases))
 	for i, c := range cases {
-		nodes[i] = ui.Div(css.Style(c.style))
+		nodes[i] = html.Div(css.Style(c.style))
 		doc.Body().Append(nodes[i])
 	}
 
@@ -47,7 +48,7 @@ func TestAWidthKeywordComputesToItsLength(t *testing.T) {
 		}
 		assert.Equal(t, c.widths, got, c.because)
 	}
-	thin := ui.Div(css.Style("scrollbar-width: thin"))
+	thin := html.Div(css.Style("scrollbar-width: thin"))
 	doc.Body().Append(thin)
 	doc.Layout(geom.V2(800, 600))
 	scrollbar, _ := css.ComputedValue(doc, thin, "scrollbar-width")

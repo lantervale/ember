@@ -17,6 +17,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
@@ -472,27 +473,27 @@ input[type=range][title] { background-color: RebeccaPurple; border-top: 2px soli
 `)}}
 	d := usual.Document(css.Stylesheet(fsys, "cascade.css"))
 	d.Body().Append(
-		ui.Div(ui.ID("spec"), ui.Class("card", "hot"), ui.Text("id beats classes")),
-		ui.Div(ui.Class("card", "hot"), ui.ID("imp"), css.Style("color: #abc; opacity: 0.5"),
-			ui.P(ui.Text("first")),
-			ui.P(ui.Text("middle"), ui.Span(ui.Class("reset"), ui.Text("reset"))),
-			ui.P(ui.Text("last")),
+		html.Div(ui.ID("spec"), ui.Class("card", "hot"), ui.Text("id beats classes")),
+		html.Div(ui.Class("card", "hot"), ui.ID("imp"), css.Style("color: #abc; opacity: 0.5"),
+			html.P(ui.Text("first")),
+			html.P(ui.Text("middle"), html.Span(ui.Class("reset"), ui.Text("reset"))),
+			html.P(ui.Text("last")),
 		),
-		ui.Div(ui.Class("flex"),
-			ui.Span(ui.Text("item")),
-			ui.Span(ui.Class("abs"), ui.Text("abs")),
-			ui.Button(ui.Text("button inherits")),
+		html.Div(ui.Class("flex"),
+			html.Span(ui.Text("item")),
+			html.Span(ui.Class("abs"), ui.Text("abs")),
+			html.Button(ui.Text("button inherits")),
 		),
-		ui.Div(ui.Class("vars", "cycle"), ui.Span(ui.Class("hidden"), ui.Text("vars"))),
-		ui.Div(ui.Class("folded"), ui.Span(ui.Text("inherits collapse and hide, not the span"))),
-		ui.Div(
+		html.Div(ui.Class("vars", "cycle"), html.Span(ui.Class("hidden"), ui.Text("vars"))),
+		html.Div(ui.Class("folded"), html.Span(ui.Text("inherits collapse and hide, not the span"))),
+		html.Div(
 			css.Style("font-size: 20px; --ink: #0ff"),
-			ui.P(css.Style("color: var(--ink)"), ui.Text("inline var")),
+			html.P(css.Style("color: var(--ink)"), ui.Text("inline var")),
 		),
-		ui.Div(
-			ui.Input(ui.Type("checkbox")),
-			ui.Input(ui.Type("range"), ui.Attr("title", "tip")),
-			ui.Input(ui.Type("range"), ui.Attr("hidden-ish", "")),
+		html.Div(
+			html.Input(ui.Type("checkbox")),
+			html.Input(ui.Type("range"), ui.Attr("title", "tip")),
+			html.Input(ui.Type("range"), ui.Attr("hidden-ish", "")),
 		),
 	)
 	matchChrome(t, d)
@@ -858,7 +859,7 @@ func TestTheBordersOfTwoSidesMatchChrome(t *testing.T) {
 .d { border-block: 6px double green; border-top-width: 1px; border-inline: medium; }
 `)}}
 	d := usual.Document(css.Stylesheet(fsys, "sides.css"))
-	d.Body().Append(ui.Div(ui.Class("a")), ui.Div(ui.Class("b")), ui.Div(ui.Class("c")), ui.Div(ui.Class("d")))
+	d.Body().Append(html.Div(ui.Class("a")), html.Div(ui.Class("b")), html.Div(ui.Class("c")), html.Div(ui.Class("d")))
 	props := map[string]func(s *computed.Computed) string{}
 	for _, name := range []string{"overflow-x", "overflow-y"} {
 		props[name] = compared[name]
@@ -925,18 +926,18 @@ func TestComputedValuesMatchChrome(t *testing.T) {
 `)}}
 	d := usual.Document(css.Stylesheet(fsys, "values.css"))
 	d.Body().Append(
-		ui.Div(css.Style("display: none"),
-			ui.Div(ui.Class("a"), ui.Span(ui.Class("i"))),
-			ui.Div(ui.Class("g")), ui.Div(ui.Class("g2")), ui.Div(ui.Class("g3")),
-			ui.P(ui.Class("t"), ui.Span()),
-			ui.Div(ui.Class("l"), ui.Span(ui.Class("i"))),
-			ui.Div(ui.Class("l2")),
-			ui.Button(ui.Class("t", "l")),
-			ui.Div(ui.Class("x1")), ui.Div(ui.Class("x2")),
-			ui.Div(ui.Class("f1")), ui.Div(ui.Class("f2")),
-			ui.Div(ui.Class("ts"), ui.Span(css.Style("color: #0f0"))),
-			ui.Details(ui.Summary(ui.Text("list item"))),
-			ui.Details(ui.Summary(css.Style("display: block"), ui.Text("block"))),
+		html.Div(css.Style("display: none"),
+			html.Div(ui.Class("a"), html.Span(ui.Class("i"))),
+			html.Div(ui.Class("g")), html.Div(ui.Class("g2")), html.Div(ui.Class("g3")),
+			html.P(ui.Class("t"), html.Span()),
+			html.Div(ui.Class("l"), html.Span(ui.Class("i"))),
+			html.Div(ui.Class("l2")),
+			html.Button(ui.Class("t", "l")),
+			html.Div(ui.Class("x1")), html.Div(ui.Class("x2")),
+			html.Div(ui.Class("f1")), html.Div(ui.Class("f2")),
+			html.Div(ui.Class("ts"), html.Span(css.Style("color: #0f0"))),
+			html.Details(html.Summary(ui.Text("list item"))),
+			html.Details(html.Summary(css.Style("display: block"), ui.Text("block"))),
 		),
 	)
 	matchChromeProps(t, d, everything, 2)
@@ -1027,7 +1028,7 @@ div { width: 100px; height: 20px; }
 `)}}
 	d := usual.Document(css.Stylesheet(fsys, "t.css"))
 	for _, c := range []string{"x1", "x2", "x3", "x4", "x5"} {
-		d.Body().Append(ui.Div(ui.Class(c)))
+		d.Body().Append(html.Div(ui.Class(c)))
 	}
 	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
 		"transform": func(s *computed.Computed) string { return matrixCSS(s.Transform) },
@@ -1069,7 +1070,7 @@ div.x { transform: rotate(10deg); }
 div.x.on { transform: scale(2, 1.5) skewX(20deg) translate(30px, -6px); }
 `)}}
 	d := usual.Document(css.Stylesheet(fsys, "t.css"))
-	d.Body().Append(ui.Div(ui.Span(ui.Text("label"))), ui.Div(ui.Class("x")))
+	d.Body().Append(html.Div(html.Span(ui.Text("label"))), html.Div(ui.Class("x")))
 	d.Layout(geom.V2(800, 600))
 	tr := css.NewTransitions()
 	tr.Compute(d.HTML(), d.Sheets())
@@ -1138,7 +1139,7 @@ div { width: 100px; height: 10px; position: relative; color: #000; background-co
 		t.Run(fmt.Sprint(at), func(t *testing.T) {
 			d := usual.Document(css.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(src)}}, "a.css"))
 			for _, c := range []string{"a", "b", "c", "d", "e", "f", "g", "h", "i", "j"} {
-				d.Body().Append(ui.Div(ui.Class(c), ui.Span(ui.Text(c))))
+				d.Body().Append(html.Div(ui.Class(c), html.Span(ui.Text(c))))
 			}
 			tr := css.NewTransitions()
 			tr.Compute(d.HTML(), d.Sheets())
@@ -1187,9 +1188,9 @@ div { width: 100px; height: 10px; position: relative; left: 0; right: 0; border:
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(src)}}, "a.css"))
 	for _, dir := range []string{"ltr", "rtl"} {
 		for _, c := range []string{"a", "b", "c", "t"} {
-			d.Body().Append(ui.Div(ui.Class(c, dir)))
+			d.Body().Append(html.Div(ui.Class(c, dir)))
 		}
-		d.Body().Append(ui.Div(ui.Class("rtl"), ui.Div(ui.Class("t", dir))))
+		d.Body().Append(html.Div(ui.Class("rtl"), html.Div(ui.Class("t", dir))))
 	}
 	tr := css.NewTransitions()
 	tr.Compute(d.HTML(), d.Sheets())
@@ -1235,11 +1236,11 @@ textarea::placeholder { color: rebeccapurple; }
 `)}}
 	d := usual.Document(css.Stylesheet(fsys, "b.css"))
 	d.Body().Append(
-		ui.Div(ui.Class("a")), ui.Div(ui.Class("b")), ui.Div(ui.Class("c")),
-		ui.Select(ui.Option(ui.Text("one"))),
-		ui.Div(ui.Class("form"), ui.Input(ui.Attr("placeholder", "who"))),
-		ui.Textarea(ui.Attr("placeholder", "notes")),
-		ui.Input(ui.Attr("placeholder", "plain")),
+		html.Div(ui.Class("a")), html.Div(ui.Class("b")), html.Div(ui.Class("c")),
+		html.Select(html.Option(ui.Text("one"))),
+		html.Div(ui.Class("form"), html.Input(ui.Attr("placeholder", "who"))),
+		html.Textarea(ui.Attr("placeholder", "notes")),
+		html.Input(ui.Attr("placeholder", "plain")),
 	)
 	raw, err := uichrome.Eval(d, geom.V2(800, 600), `return Array.from(document.body.querySelectorAll("*")).map(e => {
 		const s = getComputedStyle(e), p = getComputedStyle(e, "::placeholder");
@@ -1297,14 +1298,15 @@ textarea::placeholder { color: rebeccapurple; }
 // display: none box, as the computed-values test does).
 func TestTheUASheetMatchesChrome(t *testing.T) {
 	d := usual.Document()
-	d.Body().Append(ui.Div(css.Style("display: none"),
-		ui.Hr(),
-		ui.P(ui.Text("p")), ui.H1(ui.Text("h1 "), ui.Code(ui.Text("code"))), ui.H2(ui.Text("h2")), ui.H3(ui.Text("h3")),
-		ui.H4(ui.Text("h4")),
-		ui.Code(ui.Text("code")), ui.Kbd(ui.Text("kbd")), ui.Samp(ui.Text("samp")), ui.Pre(ui.Text("pre")),
-		ui.Button(ui.Disabled(), ui.Text("b")), ui.Input(ui.Type("text"), ui.Disabled(), ui.Value("x")),
-		ui.Select(ui.Disabled(), ui.Option(ui.Disabled(), ui.Text("o"))), ui.Textarea(ui.Disabled(), ui.Text("t")),
-		ui.Dialog(ui.Open(), ui.Text("dialog")),
+	d.Body().Append(html.Div(css.Style("display: none"),
+		html.Hr(),
+		html.P(ui.Text("p")), html.H1(ui.Text("h1 "), html.Code(ui.Text("code"))), html.H2(ui.Text("h2")),
+		html.H3(ui.Text("h3")),
+		html.H4(ui.Text("h4")),
+		html.Code(ui.Text("code")), html.Kbd(ui.Text("kbd")), html.Samp(ui.Text("samp")), html.Pre(ui.Text("pre")),
+		html.Button(ui.Disabled(), ui.Text("b")), html.Input(ui.Type("text"), ui.Disabled(), ui.Value("x")),
+		html.Select(ui.Disabled(), html.Option(ui.Disabled(), ui.Text("o"))), html.Textarea(ui.Disabled(), ui.Text("t")),
+		html.Dialog(ui.Open(), ui.Text("dialog")),
 	))
 	matchChromeProps(t, d, uaProps, 3)
 }
@@ -1334,7 +1336,7 @@ var uaProps = func() map[string]func(*computed.Computed) string {
 // Chrome's: fixed, held inside the viewport, and its ::backdrop.
 func TestAModalDialogMatchesChromes(t *testing.T) {
 	d := usual.Document()
-	modal := ui.Dialog(ui.Text("modal"))
+	modal := html.Dialog(ui.Text("modal"))
 	d.Body().Append(modal)
 	d.Layout(geom.V2(800, 600))
 	d.ShowModal(modal)
@@ -1363,10 +1365,10 @@ func TestAFocusedElementRestylesItsDescendantsAsChrome(t *testing.T) {
 .lb:focus .deep { display: block; }
 `)}}
 	d := usual.Document(css.Stylesheet(fsys, "t.css"))
-	lb := ui.Div(ui.Class("lb"), ui.Attr("tabindex", "0"),
-		ui.Span(ui.Class("child"), ui.Text("child")),
-		ui.Div(ui.Class("b"), ui.Span(ui.Class("grand"), ui.Text("grand")),
-			ui.Div(ui.Span(ui.Class("deep"), ui.Text("deep")))))
+	lb := html.Div(ui.Class("lb"), ui.Attr("tabindex", "0"),
+		html.Span(ui.Class("child"), ui.Text("child")),
+		html.Div(ui.Class("b"), html.Span(ui.Class("grand"), ui.Text("grand")),
+			html.Div(html.Span(ui.Class("deep"), ui.Text("deep")))))
 	d.Body().Append(lb)
 	d.Layout(geom.V2(800, 600))
 	then := func() {

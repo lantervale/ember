@@ -218,7 +218,7 @@ doc := ui.NewDocument(
 	css.CSS(`#banner { background-image: url(https://art.example/banner.jpg); }`),
 	ui.FetchImages(web.Images("https://art.example/news/")),
 )
-doc.Body().Append(ui.Div(ui.ID("banner")), ui.Img(ui.Attr("src", "today.png")))
+doc.Body().Append(html.Div(ui.ID("banner")), html.Img(ui.Attr("src", "today.png")))
 ```
 
 | | |
@@ -238,8 +238,8 @@ doc := ui.NewDocument(
 	kit.Theme(),
 	ui.FetchImages(pictures.fetch),
 )
-portrait := ui.Img(ui.Attr("src", "portrait.png"), css.Style("width: 72px"))
-wall := ui.Div(css.Style("height: 72px; background-image: url(wall.png)"))
+portrait := html.Img(ui.Attr("src", "portrait.png"), css.Style("width: 72px"))
+wall := html.Div(css.Style("height: 72px; background-image: url(wall.png)"))
 ```
 
 ```
@@ -345,7 +345,7 @@ import _ "github.com/lantervale/ember/ui/svg"
 
 - The import registers ember's `svg` reader with ui (`ui.RegisterVectorFormat`). A game that never imports it carries none of the reader, and an SVG is then a broken image with a warning.
 - A file is an SVG by its name ending in `.svg`, or by its bytes: an `svg` element after an optional XML declaration, doctype and comments. So a fetched picture needs no content type: `web.Images` asks for `image/svg+xml` and hands the bytes over as they are.
-- An SVG written in the page itself is an [`svg` element](02-elements/85-svg.md), `ui.Svg(markup, args…)`: the same reader, with `currentColor` the colour of the element's text.
+- An SVG written in the page itself is an [`svg` element](02-elements/85-svg.md), `html.Svg(markup, args…)`: the same reader, with `currentColor` the colour of the element's text.
 
 ### What size it takes
 

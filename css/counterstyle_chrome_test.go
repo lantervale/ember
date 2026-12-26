@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -42,9 +43,9 @@ func TestComplexCounterStylesWriteAsChromes(t *testing.T) {
 		for _, n := range values {
 			text := css.Represent(name, n)
 			pairs = append(pairs, pair{name, n, text})
-			ps = append(ps, ui.P(
-				ui.Span(ui.Class(fmt.Sprintf("s%d", i)), css.Style(fmt.Sprintf("counter-reset: n %d", n))),
-				ui.Span(ui.Text(text))))
+			ps = append(ps, html.P(
+				html.Span(ui.Class(fmt.Sprintf("s%d", i)), css.Style(fmt.Sprintf("counter-reset: n %d", n))),
+				html.Span(ui.Text(text))))
 		}
 	}
 	d := usual.Document(css.CSS(sheet))

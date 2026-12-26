@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -30,16 +31,16 @@ func TestItemsPastASubgridAreClampedBeforeTheyArePlaced(t *testing.T) {
 	grid-auto-rows: 8px;
 }`)
 	doc := usual.Document(sheet)
-	last := ui.Div(css.Style("grid-column: 4"))
-	past := ui.Div(css.Style("grid-column: 5"))
-	further := ui.Div(css.Style("grid-column: 6"))
-	subgrid := ui.Div(
+	last := html.Div(css.Style("grid-column: 4"))
+	past := html.Div(css.Style("grid-column: 5"))
+	further := html.Div(css.Style("grid-column: 6"))
+	subgrid := html.Div(
 		ui.Class("subgrid"),
 		last,
 		past,
 		further,
 	)
-	doc.Body().Append(ui.Div(ui.Class("grid"), subgrid))
+	doc.Body().Append(html.Div(ui.Class("grid"), subgrid))
 
 	doc.Layout(geom.V2(800, 600))
 

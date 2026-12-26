@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/internal/usual"
@@ -36,10 +37,10 @@ func newWidePage(t *testing.T, sheet string) *widePage {
 .col { width: 30px; }
 #badge { position: fixed; left: 10px; bottom: 10px; width: 20px; height: 20px; }
 `+sheet))}
-	p.badge = ui.Div(ui.ID("badge"))
+	p.badge = html.Div(ui.ID("badge"))
 	p.doc.Body().Append(p.badge)
 	for i := range 40 {
-		c := ui.Div(ui.Class("col"), ui.Text(fmt.Sprint(i)))
+		c := html.Div(ui.Class("col"), ui.Text(fmt.Sprint(i)))
 		p.cols = append(p.cols, c)
 		p.doc.Body().Append(c)
 	}

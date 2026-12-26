@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
@@ -38,13 +39,13 @@ func blank(c *twod.Canvas) {
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(
-		ui.Canvas(blank),
-		ui.Canvas(blank, ui.Attr("width", "120"), ui.Attr("height", "60")),
-		ui.Canvas(blank, ui.Class("half"), ui.Attr("width", "120"), ui.Attr("height", "60")),
-		ui.Div(ui.Class("flow"), ui.Canvas(blank, ui.Class("half"), ui.Attr("width", "120"), ui.Attr("height", "60"))),
-		ui.Div(ui.Class("row"),
-			ui.Canvas(blank, ui.Attr("width", "40"), ui.Attr("height", "20")),
-			ui.Canvas(blank, ui.Attr("width", "40"), ui.Attr("height", "20"))),
+		html.Canvas(blank),
+		html.Canvas(blank, ui.Attr("width", "120"), ui.Attr("height", "60")),
+		html.Canvas(blank, ui.Class("half"), ui.Attr("width", "120"), ui.Attr("height", "60")),
+		html.Div(ui.Class("flow"), html.Canvas(blank, ui.Class("half"), ui.Attr("width", "120"), ui.Attr("height", "60"))),
+		html.Div(ui.Class("row"),
+			html.Canvas(blank, ui.Attr("width", "40"), ui.Attr("height", "20")),
+			html.Canvas(blank, ui.Attr("width", "40"), ui.Attr("height", "20"))),
 	)
 	pages.Run(d, 520, 300)
 }

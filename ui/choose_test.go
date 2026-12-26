@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -22,7 +23,7 @@ func choiceSelect(args ...ui.Arg) *ui.Node {
 		args...,
 	)
 
-	return ui.Select(given...)
+	return html.Select(given...)
 }
 
 // neutralChoice is an element of no known tag given a choice.
@@ -50,9 +51,9 @@ func onEachChoice(t *testing.T, check func(t *testing.T, build liner)) {
 func classOptions(args ...ui.Arg) []ui.Arg {
 	return append(
 		args,
-		ui.Option(ui.Value("w"), ui.Text("Warrior")),
-		ui.Option(ui.Value("m"), ui.Text("Mage")),
-		ui.Option(ui.Value("t"), ui.Text("Thief")),
+		html.Option(ui.Value("w"), ui.Text("Warrior")),
+		html.Option(ui.Value("m"), ui.Text("Mage")),
+		html.Option(ui.Value("t"), ui.Text("Thief")),
 	)
 }
 
@@ -129,7 +130,7 @@ func TestADisabledChoiceDoesNotOpen(t *testing.T) {
 	onEachChoice(t, func(t *testing.T, build liner) {
 		off := build(classOptions(ui.Disabled())...)
 		fenced := build(classOptions()...)
-		l := liveDoc(t, off, ui.Fieldset(ui.Attr("disabled", ""), fenced))
+		l := liveDoc(t, off, html.Fieldset(ui.Attr("disabled", ""), fenced))
 
 		for _, n := range []*ui.Node{off, fenced} {
 			l.clickAt(n)
@@ -145,8 +146,8 @@ func TestADisabledChoiceDoesNotOpen(t *testing.T) {
 func TestAClickOnItsLabelFocusesAChoice(t *testing.T) {
 	onEachChoice(t, func(t *testing.T, build liner) {
 		n := build(classOptions()...)
-		words := ui.Span(ui.Text("Class"))
-		l := liveDoc(t, ui.Label(words, n))
+		words := html.Span(ui.Text("Class"))
+		l := liveDoc(t, html.Label(words, n))
 
 		l.clickAt(words)
 
@@ -157,7 +158,7 @@ func TestAClickOnItsLabelFocusesAChoice(t *testing.T) {
 func TestAutomationSelectsAChoiceAndNamesItByItsLabel(t *testing.T) {
 	onEachChoice(t, func(t *testing.T, build liner) {
 		n := build(classOptions()...)
-		l := liveDoc(t, ui.Label(ui.Span(ui.Text("Class")), n))
+		l := liveDoc(t, html.Label(html.Span(ui.Text("Class")), n))
 		assert.Equal(t, []string{"Warrior"}, l.roles(automation.RoleCombo), "what it shows")
 
 		l.auto.Queue(l.idEnding(t, "class"), automation.ActSelect, "Mage")
@@ -169,12 +170,12 @@ func TestAutomationSelectsAChoiceAndNamesItByItsLabel(t *testing.T) {
 
 func TestAChoiceIsAsWideAsItsWidestOption(t *testing.T) {
 	const natural = "width: auto"
-	wide := func() ui.Arg { return ui.Option(ui.Text("A much longer option")) }
+	wide := func() ui.Arg { return html.Option(ui.Text("A much longer option")) }
 
 	short := neutralChoice(classOptions(css.Style(natural))...)
 	long := neutralChoice(classOptions(css.Style(natural), wide())...)
 	tag := choiceSelect(classOptions(css.Style(natural), wide())...)
-	liveDoc(t, ui.Div(short), ui.Div(long), ui.Div(tag))
+	liveDoc(t, html.Div(short), html.Div(long), html.Div(tag))
 
 	assert.Greater(t, long.Box().W, short.Box().W)
 	assert.InDelta(t, tag.Box().W, long.Box().W, 0.01)
@@ -183,14 +184,14 @@ func TestAChoiceIsAsWideAsItsWidestOption(t *testing.T) {
 
 func TestAChoiceOfSeveralRowsSelectsInThePage(t *testing.T) {
 	onEachChoice(t, func(t *testing.T, build liner) {
-		bow := ui.Option(ui.Text("Bow"))
-		wand := ui.Option(ui.Text("Wand"))
-		staff := ui.Option(ui.Text("Staff"))
+		bow := html.Option(ui.Text("Bow"))
+		wand := html.Option(ui.Text("Wand"))
+		staff := html.Option(ui.Text("Staff"))
 		n := build(
 			ui.Attr("multiple", ""),
 			ui.Attr("size", "3"),
 			bow,
-			ui.Optgroup("Magic", wand, staff),
+			html.Optgroup("Magic", wand, staff),
 		)
 		l := liveDoc(t, n)
 		require.Positive(t, wand.Box().H, "its options are rows of the page")
@@ -209,7 +210,7 @@ func TestAChoiceOfSeveralRowsSelectsInThePage(t *testing.T) {
 
 func TestAChoiceInsideAnotherKeepsItsOptions(t *testing.T) {
 	inner := neutralChoice(classOptions()...)
-	n := neutralChoice(ui.Attr("multiple", ""), ui.Option(ui.Text("One")), ui.Div(inner))
+	n := neutralChoice(ui.Attr("multiple", ""), html.Option(ui.Text("One")), html.Div(inner))
 	l := liveDoc(t, n)
 
 	l.doc.SetSelectedOptions(n, 0, 1, 2)
@@ -218,24 +219,24 @@ func TestAChoiceInsideAnotherKeepsItsOptions(t *testing.T) {
 }
 
 func TestChooseReadsBackAndGivesNoLook(t *testing.T) {
-	assert.Equal(t, ui.Select().Behaviour(), neutralChoice().Behaviour())
+	assert.Equal(t, html.Select().Behaviour(), neutralChoice().Behaviour())
 	assert.Equal(t, "choice", neutralChoice().Behaviour().String())
 
-	bare := ui.Element("x-bare", ui.Choose(), css.Style("font: 16px Go"), ui.Option(ui.Text("Mage")))
-	word := ui.Span(css.Style("font: 16px Go"), ui.Text("Mage"))
-	liveDoc(t, ui.Div(bare), ui.Div(word))
+	bare := ui.Element("x-bare", ui.Choose(), css.Style("font: 16px Go"), html.Option(ui.Text("Mage")))
+	word := html.Span(css.Style("font: 16px Go"), ui.Text("Mage"))
+	liveDoc(t, html.Div(bare), html.Div(word))
 	assert.InDelta(t, word.Box().W, bare.Box().W, 1, "no room for an arrow, no border")
 }
 
 func TestAnInlineFieldKeepsTheBlocksInsideItOffThePage(t *testing.T) {
 	inlined := css.Style("display: inline")
-	block := func() *ui.Node { return ui.Div(css.Style("height: 90px"), ui.Text("inside")) }
-	floated := func() *ui.Node { return ui.Div(css.Style("float: left; height: 90px"), ui.Text("inside")) }
+	block := func() *ui.Node { return html.Div(css.Style("height: 90px"), ui.Text("inside")) }
+	floated := func() *ui.Node { return html.Div(css.Style("float: left; height: 90px"), ui.Text("inside")) }
 
 	for name, inside := range map[string]*ui.Node{"block": block(), "float": floated()} {
 		t.Run(name, func(t *testing.T) {
-			pick := neutralChoice(inlined, ui.Option(ui.Text("Mage")), inside)
-			line := ui.Div(ui.Text("before "), pick, ui.Text(" after"))
+			pick := neutralChoice(inlined, html.Option(ui.Text("Mage")), inside)
+			line := html.Div(ui.Text("before "), pick, ui.Text(" after"))
 			liveDoc(t, line)
 
 			assert.Less(t, line.Box().H, float32(40), "one line")

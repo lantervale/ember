@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
@@ -15,7 +16,7 @@ import (
 // stays as typed. It takes Label's classes (wrap, truncate, center,
 // right) and ExpandShortcodes; SetRich changes its text.
 func RichText(text string, args ...ui.Arg) *ui.Node {
-	n := ui.Span(ui.Class("kit-label", "kit-rich-text"))
+	n := html.Span(ui.Class("kit-label", "kit-rich-text"))
 	appendBBCode(n, text)
 	for _, a := range args {
 		a.Apply(n)
@@ -52,12 +53,12 @@ type bbTag struct {
 func (t bbTag) open() *ui.Node {
 	switch t.name {
 	case "b":
-		return ui.Strong()
+		return html.Strong()
 	case "i":
-		return ui.Em()
+		return html.Em()
 	}
 
-	return ui.Span(ui.Styled(style.Color(t.color)))
+	return html.Span(ui.Styled(style.Color(t.color)))
 }
 
 // appendBBCode adds text's runs under n, nesting the tags as elements. A

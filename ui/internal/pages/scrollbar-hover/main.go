@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -35,7 +36,7 @@ body { margin: 0; padding: 8px; }
 
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
-	s := ui.Div(ui.Class("s"), ui.Div())
+	s := html.Div(ui.Class("s"), html.Div())
 	d.Body().Append(s)
 	dom.Data(s).Scroll = geom.V2(100, 0)
 	pages.Run(d, 200, 140)

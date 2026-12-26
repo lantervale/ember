@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/twod/light"
 	"github.com/lantervale/ember/ui"
@@ -126,13 +127,13 @@ func named(name string) ui.Arg { return ui.Attr("data-name", name) }
 // window, in the dialogs Document.
 func (t *Tool) workspaceNode() *ui.Node {
 	d := t.dialogs
-	t.gridSlot = ui.Div(ui.Class("slot", "tiles"), named("tiles"))
-	t.editorSlot = ui.Div(ui.Class("slot", "editor"), named("editor"))
-	t.paneSlot = ui.Div(ui.Class("slot", "preview"), named("preview"))
+	t.gridSlot = html.Div(ui.Class("slot", "tiles"), named("tiles"))
+	t.editorSlot = html.Div(ui.Class("slot", "editor"), named("editor"))
+	t.paneSlot = html.Div(ui.Class("slot", "preview"), named("preview"))
 	status := kit.Label("", ui.Class("status"), kit.Truncate(), named("status"))
 	t.status = part{d, status}
-	ws := ui.Div(ui.ID("workspace"), named("panel"), t.gridSlot,
-		ui.Div(ui.Class("centre"), t.editorSlot, status), ui.Div(ui.Class("side")))
+	ws := html.Div(ui.ID("workspace"), named("panel"), t.gridSlot,
+		html.Div(ui.Class("centre"), t.editorSlot, status), html.Div(ui.Class("side")))
 	t.workspace = part{d, ws}
 	return ws
 }
@@ -149,10 +150,10 @@ func (t *Tool) inspectorWindow() *ui.Node {
 		kit.Label("Click it, WASD walks; drag to move the lamp", kit.FormLabel()), t.lampForm())
 	preview.AddClass("see-through")
 	t.previewPanel = part{d, t.folding(preview)}
-	sections := kit.Scroll(ui.Class("sections"), named("sections"), tile, preview, ui.Div(ui.Class("filler")))
+	sections := kit.Scroll(ui.Class("sections"), named("sections"), tile, preview, html.Div(ui.Class("filler")))
 	t.inspector = part{d, sections}
 	t.fileStatus = kit.Label("", kit.Truncate(), named("file"))
-	t.editedDot = ui.Span(ui.Class("edited-dot", "clean"))
+	t.editedDot = html.Span(ui.Class("edited-dot", "clean"))
 	t.inspectorWin = t.closing(kit.Window("Inspector", kit.Compact(), ui.ID("inspector-window"), sections,
 		kit.Footer(t.fileStatus, t.editedDot)))
 	return t.inspectorWin
@@ -200,7 +201,7 @@ func (t *Tool) section(name, title string, children ...*ui.Node) *ui.Node {
 		title,
 		open,
 		named(name),
-		ui.Div(append([]ui.Arg{ui.Class("section-body")}, args(children)...)...),
+		html.Div(append([]ui.Arg{ui.Class("section-body")}, args(children)...)...),
 	)
 	p.Children()[0].SetAttr("data-name", "title")
 	return p
@@ -239,7 +240,7 @@ func (t *Tool) lampForm() *ui.Node {
 		)
 		l := kit.Label("", ui.Class("value"), named(name+"-label"))
 		t.sliders[name], t.labels[name] = part{d, s}, part{d, l}
-		return ui.Div(ui.Class("slider-row"), s, l)
+		return html.Div(ui.Class("slider-row"), s, l)
 	}
 	shadows := kit.Switch("", ui.Checked(true), ui.ID("shadows"))
 	t.checks["shadows"] = part{d, t.toggling(kit.SwitchTrack(shadows))}

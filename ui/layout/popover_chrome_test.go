@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
 )
@@ -18,10 +19,10 @@ func TestPopoversMatchChrome(t *testing.T) {
 .beside { position-anchor: auto; left: anchor(right); top: anchor(top); margin: 0 }
 .tip { position-area: top span-right; width: 120px }`
 	button := func(target, style string) *ui.Node {
-		return ui.Button(ui.Class("b"), ui.Attr("popovertarget", target), css.Style(style), ui.Text("open"))
+		return html.Button(ui.Class("b"), ui.Attr("popovertarget", target), css.Style(style), ui.Text("open"))
 	}
 	pop := func(id, kind, class string, text string) *ui.Node {
-		return ui.Div(ui.ID(id), ui.Attr("popover", kind), ui.Class(class), ui.Text(text))
+		return html.Div(ui.ID(id), ui.Attr("popover", kind), ui.Class(class), ui.Text(text))
 	}
 	show := func(d *ui.Document, pairs ...*ui.Node) *ui.Document {
 		for i := 0; i < len(pairs); i += 2 {

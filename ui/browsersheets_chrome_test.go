@@ -11,6 +11,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -54,22 +55,22 @@ progress, meter { display: block; width: 100px; height: 10px; padding: 2px; }
 func browserDoc() *ui.Document {
 	d := usual.Document(ui.BrowserSheets(), css.CSS(browserSite))
 	d.Body().Append(
-		ui.Div(ui.ID("first"), ui.Class("card")),
-		ui.Div(ui.Class("card", "border"), css.Style("-webkit-box-shadow: none; -moz-opacity: 0.5; padding-left: 30px")),
-		ui.Div(ui.Class("calc")),
-		ui.Div(ui.Class("min"), ui.Text("the narrowest it can be")),
-		ui.Div(ui.Class("fit"), ui.Text("as wide as its text")),
-		ui.Div(ui.Class("grid"), ui.Div(ui.Text("one")), ui.Div(ui.Text("two"))),
-		ui.Div(ui.Class("row"), ui.Div(), ui.Div(), ui.Div()),
-		ui.Div(ui.Class("imp")),
-		ui.Div(ui.Button(ui.Text("Go"))),
-		ui.Div(ui.Input(ui.Attr("placeholder", "name"))),
-		ui.Div(ui.Input(ui.Type("checkbox"))),
-		ui.Div(ui.Input(ui.Type("search"))),
-		ui.Div(ui.Textarea()),
-		ui.Div(ui.Select(ui.Option(ui.Text("one")))),
-		ui.Div(ui.Progress(ui.Attr("value", "0.5"))),
-		ui.Div(ui.Meter(ui.Attr("value", "0.5"))),
+		html.Div(ui.ID("first"), ui.Class("card")),
+		html.Div(ui.Class("card", "border"), css.Style("-webkit-box-shadow: none; -moz-opacity: 0.5; padding-left: 30px")),
+		html.Div(ui.Class("calc")),
+		html.Div(ui.Class("min"), ui.Text("the narrowest it can be")),
+		html.Div(ui.Class("fit"), ui.Text("as wide as its text")),
+		html.Div(ui.Class("grid"), html.Div(ui.Text("one")), html.Div(ui.Text("two"))),
+		html.Div(ui.Class("row"), html.Div(), html.Div(), html.Div()),
+		html.Div(ui.Class("imp")),
+		html.Div(html.Button(ui.Text("Go"))),
+		html.Div(html.Input(ui.Attr("placeholder", "name"))),
+		html.Div(html.Input(ui.Type("checkbox"))),
+		html.Div(html.Input(ui.Type("search"))),
+		html.Div(html.Textarea()),
+		html.Div(html.Select(html.Option(ui.Text("one")))),
+		html.Div(html.Progress(ui.Attr("value", "0.5"))),
+		html.Div(html.Meter(ui.Attr("value", "0.5"))),
 	)
 	return d
 }
@@ -105,8 +106,8 @@ const mediaSite = `
 
 func mediaDoc(opts ...ui.DocumentOption) *ui.Document {
 	d := usual.Document(append(opts, css.CSS(mediaSite))...)
-	d.Body().Append(ui.Div(ui.Class("side")), ui.Div(ui.Class("main")), ui.Div(ui.Class("note")),
-		ui.Div(ui.Class("em")), ui.Div(ui.Class("nested")))
+	d.Body().Append(html.Div(ui.Class("side")), html.Div(ui.Class("main")), html.Div(ui.Class("note")),
+		html.Div(ui.Class("em")), html.Div(ui.Class("nested")))
 	return d
 }
 
@@ -137,7 +138,7 @@ func TestMediaRulesFollowAResizeAsChromes(t *testing.T) {
 func TestABrowsersMonospaceSizesAsChromes(t *testing.T) {
 	d := usual.Document(ui.BrowserSheets(), css.CSS(`.b { width: 10em; height: 1em; }`))
 	box := func(style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class("b"), css.Style(style)}, kids...)...)
+		return html.Div(append([]ui.Arg{ui.Class("b"), css.Style(style)}, kids...)...)
 	}
 	d.Body().Append(
 		box("font-family: monospace", box("font-size: 2em"), box("font-family: serif")),
@@ -147,8 +148,8 @@ func TestABrowsersMonospaceSizesAsChromes(t *testing.T) {
 		box("font-family: monospace; font-size: x-large"), box("font-family: monospace; font-size: small"),
 		box("font-family: monospace; font-size: larger"), box("font-family: monospace; font-size: 1rem"),
 		box("font-family: monospace", box("font-size: 150%", box("font-family: serif"))),
-		ui.Pre(ui.Class("b")), box("font-size: 12px", ui.Pre(ui.Class("b"))),
-		box("", ui.Code(css.Style("display: block; width: 10em; height: 1em"))),
+		html.Pre(ui.Class("b")), box("font-size: 12px", html.Pre(ui.Class("b"))),
+		box("", html.Code(css.Style("display: block; width: 10em; height: 1em"))),
 	)
 	r := uichrome.Match(t, d, geom.V2(800, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)

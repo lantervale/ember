@@ -14,6 +14,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/uichrome"
@@ -85,7 +86,7 @@ var aheadOfChrome = []string{
 func TestColourFunctionsComputeAsInChrome(t *testing.T) {
 	d := usual.Document(css.CSS("body { color: rgb(0 128 255) }"))
 	for _, c := range colourFunctions {
-		d.Body().Append(ui.Div(css.Style("color: " + c)))
+		d.Body().Append(html.Div(css.Style("color: " + c)))
 	}
 	refused, _ := json.Marshal(refusedColours)
 	ahead, _ := json.Marshal(aheadOfChrome)
@@ -182,7 +183,7 @@ func TestMathFunctionsInTimesComputeAsInChrome(t *testing.T) {
 	d := usual.Document()
 	for i, v := range times {
 		sheet += ".t" + strconv.Itoa(i) + " { " + v + " }\n"
-		d.Body().Append(ui.Div(ui.Class("t" + strconv.Itoa(i))))
+		d.Body().Append(html.Div(ui.Class("t" + strconv.Itoa(i))))
 	}
 	css.AddSheet(d, sheet)
 	matchChromeProps(t, d, map[string]func(*computed.Computed) string{
@@ -222,7 +223,7 @@ func TestPercentagesInSignInALineHeightComputeAsInChrome(t *testing.T) {
 	d := usual.Document()
 	for i, v := range values {
 		sheet += ".l" + strconv.Itoa(i) + " { line-height: " + v + " }\n"
-		d.Body().Append(ui.Div(ui.Class("l" + strconv.Itoa(i))))
+		d.Body().Append(html.Div(ui.Class("l" + strconv.Itoa(i))))
 	}
 	css.AddSheet(d, sheet)
 	matchChromeProps(t, d, map[string]func(*computed.Computed) string{"line-height": compared["line-height"]}, 2)
