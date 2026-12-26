@@ -81,5 +81,9 @@ func TestABlockifiedDisplayReadsAsItComputes(t *testing.T) {
 		got, _ := css.ComputedPseudoValue(d, named[key], "before", "display")
 		assert.Equal(t, want, got, key+"::before")
 	}
+	for name, want := range map[string]string{"border-top-width": "0px", "opacity": "1", "display": "inline"} {
+		got, _ := css.ComputedPseudoValue(d, named["abs"], "before", name)
+		assert.Equal(t, want, got, "a ::before no rule styles reads as a blank child: "+name)
+	}
 	assert.Empty(t, d.Warnings())
 }

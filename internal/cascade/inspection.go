@@ -235,7 +235,10 @@ func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *InspectedElemen
 	}
 	own, styled := of.pseudoFrom(&in.m, n, t.all, pseudo, nil, base)
 	if !styled {
+		// What no rule styles reads as the blank style, its borders of no style
+		// zero as on a box (usedBorders).
 		own = base
+		usedBorders(own)
 	}
 	if boxed {
 		// The box is blockified as an element's would be, which the pipeline does
