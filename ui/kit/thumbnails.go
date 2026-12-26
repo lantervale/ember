@@ -5,7 +5,7 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// Thumbnails is a div of class "kit-thumbnails", a listbox of Thumbnail
+// Thumbnails is a box of class "kit-thumbnails", a listbox of Thumbnail
 // cells laid out in lines, 118 by 112 points each, that scrolls when they run past its
 // height. ui gives it WAI-ARIA's listbox behaviour: a click or the arrows select a cell,
 // emitting Changed for the Thumbnails (Document.Selected reads it); a double click,

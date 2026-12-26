@@ -5,7 +5,7 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// Row lines its children up left to right, the old ember/ui's Row: a flex div of class "kit-row",
+// Row lines its children up left to right, the old ember/ui's Row: a flex box of class "kit-row",
 // 4 points apart, stretched to its height. Classes change it: "kit-justify-start",
 // "kit-justify-center", "kit-justify-end" and "kit-justify-between" place the children along it,
 // "kit-align-start", "kit-align-center" and "kit-align-end" across it, and "kit-toolbar", "kit-body" and

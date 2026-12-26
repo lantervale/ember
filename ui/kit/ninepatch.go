@@ -5,7 +5,7 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// NinePatch is a div of class "kit-nine-patch" drawing
+// NinePatch is a box of class "kit-nine-patch" drawing
 // the image src stretched, its corners and edges kept at the margins
 // left, top, right and bottom (in image pixels, one per point), its
 // children inside them. It is CSS's border-image, the margins its border

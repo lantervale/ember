@@ -6,7 +6,7 @@ import (
 )
 
 // ShortcodeField is the old ember/ui's Shortcodes for a TextInput or TextArea: a
-// span of class "kit-shortcode-field" holding field, which then turns :name:
+// text of class "kit-shortcode-field" holding field, which then turns :name:
 // into its emoji at the closing colon, and the list of class
 // "kit-suggestions" under it, which offers up to six emoji whose names start
 // with the one being typed and that the field's face draws. ui gives

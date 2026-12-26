@@ -6,14 +6,14 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// Panel is a section of class "kit-panel" on the panel colour, with a
+// Panel is a box of class "kit-panel" on the panel colour, with a
 // border and rounded corners. Title gives it a title bar. Classes "kit-checked" (the old ember/ui's
 // toggled look) and "kit-glow" (its Glow) change it.
 func Panel(args ...ui.Arg) *ui.Node {
 	return newBox(append([]ui.Arg{ui.Class("kit-panel")}, args...)...)
 }
 
-// Title is a panel's title bar, the old ember/ui's Title: a header of class "kit-panel-title". It goes
+// Title is a panel's title bar, the old ember/ui's Title: a box of class "kit-panel-title". It goes
 // first, before the panel's children.
 func Title(text string) ui.Arg {
 	return newBox(ui.Class("kit-panel-title"), ui.Text(text))

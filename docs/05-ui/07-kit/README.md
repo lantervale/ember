@@ -15,6 +15,7 @@ doc.Body().Append(kit.Button("Save", kit.Primary()))
 ```
 
 - A component takes `ui.Arg`s like any element, and kit's own options are `Arg`s too: `kit.Button("Save", kit.Primary(), ui.ID("save"))`.
+- The kit's boxes, texts and buttons are elements of its own, not a `div`, a `span` or a `button`: `kit-box`, `kit-text` and `kit-press`, which `kit.Theme()` lays out. Restyle one by its class: a rule for `button` leaves `kit.Button` as it is, and a rule for `.kit-button` reaches it. Fields, checks, sliders, progress bars, tables, images and dialogs are still HTML elements.
 - Each page shows the component in every state, its options, its events, the classes a sheet restyles, and how automation records it.
 - Each page also says how close it is to Chrome drawing the same page; [Matches Chrome](../08-chrome.md) has them all.
 

@@ -8,7 +8,7 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// Menu is a div of class "kit-menu" and role menu holding
+// Menu is a box of class "kit-menu" and role menu holding
 // MenuItems, SubMenus and Separators. ui gives it WAI-ARIA's menu
 // behaviour: it opens from its MenuBarItem, SubMenu or MenuButton (or by
 // its open attribute), the arrows, Home, End and typing move in it,
@@ -27,7 +27,7 @@ func Menu(items ...*ui.Node) *ui.Node {
 	return m
 }
 
-// MenuItem is a div of class "kit-menu-item" and role
+// MenuItem is a box of class "kit-menu-item" and role
 // menuitem showing text, and a Shortcut if given;
 // ui.Attr("aria-disabled", "true") greys it out and skips it.
 func MenuItem(text string, args ...ui.Arg) *ui.Node {
@@ -88,7 +88,7 @@ func SubMenu(text string, items ...*ui.Node) *ui.Node {
 	)
 }
 
-// MenuBar is a div of class "kit-menu-bar" and role
+// MenuBar is a box of class "kit-menu-bar" and role
 // menubar holding MenuBarItems, one Tab stop, the arrows moving along it
 // and between its open menus, a hovered item switching the open one.
 func MenuBar(items ...*ui.Node) *ui.Node {

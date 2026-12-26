@@ -18,8 +18,8 @@ func Tab(title string, page *ui.Node, args ...ui.Arg) TabPage {
 	return TabPage{tab: tab, page: page, title: title}
 }
 
-// Tabs is a div of class "kit-tabs" holding a centred
-// segmented bar of tabs, role tablist, and each tab's page in a div of
+// Tabs is a box of class "kit-tabs" holding a centred
+// segmented bar of tabs, role tablist, and each tab's page in a box of
 // role tabpanel, the first tab chosen. ui gives it WAI-ARIA's tabs
 // behaviour: only the chosen tab's page shows, a click or the arrows
 // choose another, and a change emits ui.Changed for the bar. A page's

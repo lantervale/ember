@@ -10,7 +10,7 @@ import (
 )
 
 // RichText is a Label whose text reads [b]…[/b],
-// [i]…[/i] and [color=…]…[/color] as strong, em and coloured spans. A
+// [i]…[/i] and [color=…]…[/color] as bold, italic and coloured texts. A
 // color is one style.ParseColor reads, #rrggbb or a CSS colour name; a tag it doesn't know
 // stays as typed. It takes Label's classes (wrap, truncate, center,
 // right) and ExpandShortcodes; SetRich changes its text.

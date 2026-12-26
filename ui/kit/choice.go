@@ -7,7 +7,7 @@ import (
 )
 
 // Choice is one of its items selected, as tabs, cards
-// or swatches. It is a div of class "kit-choice" and role radiogroup, each
+// or swatches. It is a box of class "kit-choice" and role radiogroup, each
 // item in a button of class "kit-choice-item" and role radio, item selected
 // checked (-1 for none); a click or Enter, Space or the pad's south button
 // selects one, the arrows move the selection, and each change emits

@@ -6,7 +6,7 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// Sidebar is a div of class "kit-sidebar" listing places
+// Sidebar is a box of class "kit-sidebar" listing places
 // in titled SidebarSections, one chosen at a time. ui gives it
 // WAI-ARIA's listbox behaviour: a click or Up and Down choose an item,
 // emitting ui.Changed for the sidebar (Document.Selected reads it);

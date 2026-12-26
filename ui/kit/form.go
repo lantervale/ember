@@ -7,7 +7,7 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// Form is a div of class "kit-form", a grid of a column of
+// Form is a box of class "kit-form", a grid of a column of
 // labels, right-aligned and muted, beside a column of fields, each row a
 // Field, with Separators (class "kit-divider") across. Fields stretch across
 // their column unless SetFieldWidth gives them one width; a field with a

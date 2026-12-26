@@ -6,7 +6,7 @@ import (
 )
 
 // Hint is a line of help that reads for the device the player used last:
-// a span of class "kit-hint" holding a span of class hint-<device> per text
+// a text of class "kit-hint" holding a text of class hint-<device> per text
 // given, shown by kit's stylesheet from the data-input-device that ui
 // keeps on html, a game may also set on a panel to show it for one device
 // whatever was used (an ancestor's own attribute wins over html's). Give
