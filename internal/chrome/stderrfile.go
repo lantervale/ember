@@ -6,28 +6,27 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"time"
 )
 
 // stderrDirEnv names a folder that gets a whole copy of what each Chrome
-// prints on its standard error, chrome-<time>.log, beside the two ends the
+// prints on its standard error, chrome-<time>-<random>.log, beside the two ends the
 // launcher keeps in memory: a job keeps the folder as an artifact when a
 // page's fate is in Chrome's own log (#1324).
 const stderrDirEnv = "EMBER_CHROME_STDERR_DIR"
 
 // StderrFile is a new file for the whole of one Chrome's standard error
-// in the folder EMBER_CHROME_STDERR_DIR names, chrome-<time>.log, nil
-// when no folder is named or the file cannot be made: the one-shot
-// Chromes of uichrome keep theirs there too, as the browser does.
+// in the folder EMBER_CHROME_STDERR_DIR names, chrome-<time>-<random>.log
+// (two Chromes started in one clock tick get two files), nil when no
+// folder is named or the file cannot be made: the one-shot Chromes of
+// uichrome keep theirs there too, as the browser does.
 func StderrFile() *os.File {
 	dir := os.Getenv(stderrDirEnv)
 	if dir == "" {
 		return nil
 	}
-	name := fmt.Sprintf("chrome-%s.log", time.Now().UTC().Format("150405.000000"))
-	//nolint:gosec // the folder the developer names in EMBER_CHROME_STDERR_DIR, as EMBER_CHROME
-	f, err := os.Create(filepath.Join(dir, name))
+	pattern := fmt.Sprintf("chrome-%s-*.log", time.Now().UTC().Format("150405.000000"))
+	f, err := os.CreateTemp(dir, pattern)
 	if err != nil {
 		return nil
 	}
