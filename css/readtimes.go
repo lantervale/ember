@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -120,14 +121,16 @@ func readEasingText(text string) (computed.Easing, bool) {
 	return readEasing(written[0])
 }
 
-// readTransitionTarget reads what one entry of transition-property names, a
-// custom property's name as written.
+// readTransitionTarget reads what one entry of transition-property names: a
+// property in small letters, a custom one or a name no property has as written.
 func readTransitionTarget(c Component) (string, bool) {
-	if strings.HasPrefix(c.Text, "--") {
-		return c.Text, true
+	name := strings.ToLower(c.Text)
+	isCustom := strings.HasPrefix(name, "--")
+	if !isCustom && (properties.Moves(name) || name == kwNone) {
+		return name, true
 	}
 
-	return strings.ToLower(c.Text), true
+	return c.Text, true
 }
 
 // readDiscrete reads one entry of transition-behavior: whether it is

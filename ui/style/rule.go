@@ -16,7 +16,7 @@ type Setting = rules.Setting
 type Group = rules.Group
 
 // Ruleset is a style rule: the declarations it gives the elements its selectors
-// designate. Also and While each give another, and leave the first as it was.
+// designate. Also, While and When each give another, and leave the first as it was.
 type Ruleset = rules.Rule
 
 // Rule gives the elements subject designates the settings. Of two settings of
