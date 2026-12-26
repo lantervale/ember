@@ -18,8 +18,9 @@ type definitions struct {
 type definition[T any] struct {
 	name string
 	rule T
-	// media are the media query lists its sheet was put under, by an @import
-	// or a media attribute, as places in its sheet's list.
+	// media are the media query lists it is under, those of the @media rules
+	// round it and of the @import or the media attribute its sheet came by,
+	// as places in its sheet's list.
 	media []int
 	// layer is the cascade layer it is in, as a place from 1 in its sheet's
 	// list, 0 for none.
