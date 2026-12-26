@@ -84,8 +84,6 @@ func TestEveryElementsComputedValuesAreThoseOfTheSheet(t *testing.T) {
 func TestEveryElementDeclaresWhatTheSheetDoes(t *testing.T) {
 	stillApart := map[string]string{
 		"html": "user-select is auto in the text and initial, the same, in Go; Chrome has no such rule",
-		"select": "the look in Go writes background-position 6px center where the text says left 6px center " +
-			"(the same place); both fold into background as Chrome 158 does (ember#1171, its comment)",
 	}
 	inGo := wholeLook(true, false)
 	inText := parsed(t, lookText(t, "default.css")+lookText(t, "browser.css"))
@@ -112,7 +110,6 @@ func TestEveryRuleDeclaresWhatTheSheetDoes(t *testing.T) {
 	inGoAs := map[Declared]string{
 		{Name: "border", Value: "0"}:                                "0px",
 		{Name: "border", Value: "1px solid currentcolor"}:           "1px solid",
-		{Name: "background-position", Value: "left 6px center"}:     "6px center",
 		{Name: "outline", Value: "2px solid rgb(0, 117, 255)"}:      "rgb(0, 117, 255) solid 2px",
 		{Name: "box-shadow", Value: "0 2px 6px rgba(0, 0, 0, 0.2)"}: "rgba(0, 0, 0, 0.2) 0px 2px 6px",
 		{Name: "user-select", Value: "auto"}:                        "initial",
@@ -130,23 +127,12 @@ func TestEveryRuleDeclaresWhatTheSheetDoes(t *testing.T) {
 				if value, given := inGoAs[declared]; given {
 					want[at].Value = value
 				}
-				want[at].Value = quotedURL(want[at].Value)
 				want[at].Value = strings.Replace(want[at].Value, "(to bottom, ", "(", 1)
 			}
 
 			assert.Equal(t, want, ruleDeclared(inGo))
 		})
 	}
-}
-
-// quotedURL is value with the address of a url() in quotes, as Chrome writes it.
-func quotedURL(value string) string {
-	address, isURL := strings.CutPrefix(value, "url(data:")
-	if !isURL {
-		return value
-	}
-
-	return `url("data:` + strings.TrimSuffix(address, ")") + `")`
 }
 
 // ruleDeclared is what r declares, a shorthand as one.
