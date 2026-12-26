@@ -41,7 +41,7 @@ func (f *frameAsker) ask() {
 // askFrames asks the window for the next frame when this one leaves
 // something moving: a transition or an animation, stepped or just
 // started, a scroll gliding or a wheel gesture settling, a drag
-// scrolling the text it selects, a picture playing, a live part drawn
+// scrolling what it selects, a picture playing, a live part drawn
 // each frame, a repaint or a canvas invalidated for the next frame; a
 // caret alone asks for its next blink.
 // An iframe asks nothing: the Document in it asks for its own.
@@ -58,7 +58,7 @@ func (d *Document) askFrames(c *twod.Canvas) {
 		why = "a transition or an animation"
 	case d.replay.glided, d.scrollsSettling():
 		why = "a scroll"
-	case d.textDragged.scrolling:
+	case d.replay.dragged:
 		why = "a drag's scroll"
 	case d.playsPictures():
 		why = "a playing picture"

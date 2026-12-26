@@ -178,3 +178,65 @@ func TestADragHeldPastAnEdgeAsksForFramesWhileItScrolls(t *testing.T) {
 		})
 	}
 }
+
+func TestADragHeldPastAListBoxAsksForFramesWhileItScrolls(t *testing.T) {
+	args := []ui.Arg{ui.Attr("multiple", ""), ui.Attr("size", "4")}
+	for range 60 {
+		args = append(args, html.Option(ui.Text("an option")))
+	}
+	list := html.Select(args...)
+	o := newOnDemand(t, nil, list)
+	in := o.win.Input()
+	shown := list.Box()
+	in.SetMouse(shown.Center())
+	o.frame()
+	in.SetMouseButton(input.MouseLeft, true)
+	o.w.RunFrames(2)
+	in.SetMouse(shown.Center().Add(geom.V2(0, 5)))
+	o.w.RunFrames(2)
+
+	in.SetMouse(geom.V2(shown.Center().X, shown.Y+shown.H+10))
+	for range 10 {
+		now, _ := o.frame()
+		require.True(t, now, "it scrolls on under a still pointer")
+	}
+
+	o.doc.SetScroll(list, geom.V2(0, 1e6))
+	o.w.RunFrames(3)
+	o.win.TakeFrameRequest()
+	now, _ := o.frame()
+	assert.False(t, now, "at its end")
+
+	o.doc.SetScroll(list, geom.Vec2{})
+	now, _ = o.frame()
+	require.True(t, now)
+	in.SetMouseButton(input.MouseLeft, false)
+	o.w.RunFrames(2)
+	o.win.TakeFrameRequest()
+	now, _ = o.frame()
+	assert.False(t, now, "let go")
+}
+
+func TestADragWhoseBoxGoesAsksForNoFrame(t *testing.T) {
+	box := html.Div(
+		css.Style("width: 200px; height: 100px; white-space: pre; overflow: auto; user-select: text"),
+		ui.Text(strings.Repeat("a line of text\n", 60)),
+	)
+	o := newOnDemand(t, nil, box)
+	in := o.win.Input()
+	shown := box.Box()
+	in.SetMouse(shown.Center())
+	o.frame()
+	in.SetMouseButton(input.MouseLeft, true)
+	o.frame()
+	in.SetMouse(geom.V2(shown.Center().X, shown.Y+shown.H+10))
+	now, _ := o.frame()
+	require.True(t, now)
+
+	o.doc.Body().Remove(box)
+	o.w.RunFrames(3)
+	o.win.TakeFrameRequest()
+	now, _ = o.frame()
+
+	assert.False(t, now, "the button still down")
+}

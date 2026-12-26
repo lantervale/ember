@@ -131,8 +131,12 @@ func (d *Document) autoscrollListBox(lb *Node, at geom.Vec2) {
 		return
 	}
 	bars := paint.BarsOf(b, origin(b))
+	if !canScroll(bars, geom.V2(0, by)) {
+		return
+	}
 	off := bars.Scroll
 	off.Y += by * dt * 60
+	d.replay.dragged = true
 	d.scrollerOf(lb).glide = nil
 	d.setScroll(b, bars.Clamp(off))
 }
