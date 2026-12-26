@@ -25,11 +25,12 @@ import (
 type webgpu2D struct {
 	dev *wgpu.Device
 	// shaders are the 2D shader reading the light picture alone, and
-	// shaded, each without and with gradients (see uiShader).
-	shaders [2][2]*wgpu.Shader
-	// ramp is the shader of a batch of gradients asking nothing else of
-	// the 2D shader (rampOnly).
-	ramp *wgpu.Shader
+	// shaded, each without and with gradients, each without and with the
+	// repeating kinds (see uiShader).
+	shaders [2][2][2]*wgpu.Shader
+	// ramps are the shader of a batch of gradients asking nothing else of
+	// the 2D shader (rampOnly), without and with the repeating kinds.
+	ramps [2]*wgpu.Shader
 	// wholeShaderOnly keeps every batch on the whole shader: a test holds
 	// the ramp shader's pixels to it.
 	wholeShaderOnly bool
@@ -139,6 +140,7 @@ type pipelineKey struct {
 	shaded    bool
 	gradients bool
 	ramp      bool
+	repeating bool
 }
 
 // target2D is what a list draws into: its format, samples and depth, and
@@ -194,18 +196,23 @@ func (r *webgpu2D) init(d *wgpu.Device) error {
 	r.dev = d
 	for i, shaded := range [2]bool{false, true} {
 		for j, gradients := range [2]bool{false, true} {
-			sh, err := d.CreateShader("ui", uiShader(shaded, gradients))
-			if err != nil {
-				return err
+			for k, repeating := range [2]bool{false, true} {
+				sh, err := d.CreateShader("ui", uiShader(shaded, gradients, repeating))
+				if err != nil {
+					return err
+				}
+				r.shaders[i][j][k] = sh
 			}
-			r.shaders[i][j] = sh
 		}
 	}
-	ramp, err := d.CreateShader("ui ramp", rampShader())
-	if err != nil {
-		return err
+	for k, repeating := range [2]bool{false, true} {
+		ramp, err := d.CreateShader("ui ramp", rampShader(repeating))
+		if err != nil {
+			return err
+		}
+		r.ramps[k] = ramp
 	}
-	r.ramp = ramp
+	var err error
 	if r.drawSet, err = d.CreateBindGroupLayout(
 		wgpu.LayoutEntry{
 			Binding:    0,
@@ -246,16 +253,16 @@ func (r *webgpu2D) init(d *wgpu.Device) error {
 }
 
 // pipeline is the pipeline drawing in blend mode m into t with shader s,
-// made the first time.
-func (r *webgpu2D) pipeline(m draw.Blend, t target2D, s uiShading) (*wgpu.RenderPipeline, error) {
+// knowing the repeating gradient kinds or not, made the first time.
+func (r *webgpu2D) pipeline(m draw.Blend, t target2D, s uiShading, repeating bool) (*wgpu.RenderPipeline, error) {
 	shaded := r.lights.shading
-	k := pipelineKey{m, t.format, max(t.samples, 1), t.depth, shaded, s == gradientShading, s == rampShading}
+	k := pipelineKey{m, t.format, max(t.samples, 1), t.depth, shaded, s == gradientShading, s == rampShading, repeating}
 	if p, ok := r.pipelines[k]; ok {
 		return p, nil
 	}
-	shader := r.shaders[boolIndex(shaded)][boolIndex(s == gradientShading)]
+	shader := r.shaders[boolIndex(shaded)][boolIndex(s == gradientShading)][boolIndex(repeating)]
 	if s == rampShading {
-		shader = r.ramp
+		shader = r.ramps[boolIndex(repeating)]
 	}
 	var v draw.Vertex
 	b := blendOf(m)

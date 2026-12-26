@@ -118,6 +118,9 @@ func (c *List) extend(b Batch) {
 	if b.Lit {
 		open.Lit = true
 	}
+	if b.Repeating {
+		open.Repeating = true
+	}
 	open.Count += b.Count
 }
 

@@ -6,15 +6,16 @@ import "strings"
 // the light picture each vertex's occluder groups pick: the window's
 // lists drew something ShadedBy fewer groups. With gradients it reads
 // their ramps too, for the batches holding one (Batch.Gradient); without,
-// the pixels of every other batch run it lighter.
-func uiShader(shaded, gradients bool) string {
+// the pixels of every other batch run it lighter; the repeating kinds
+// are in it only for a batch holding one (Batch.Repeating).
+func uiShader(shaded, gradients, repeating bool) string {
 	light := plainLightWGSL
 	if shaded {
 		light = shadedLightWGSL
 	}
 	src := strings.Replace(uiWGSL, "{{light}}", light, 1)
 	parts := map[string]string{
-		"{{gradientFunctions}}": gradientFunctionsWGSL,
+		"{{gradientFunctions}}": gradientFunctions(repeating),
 		"{{gradientKinds}}":     " || kind >= 10u",
 		"{{gradientVars}}":      gradientVarsWGSL,
 		"{{gradientRead}}":      gradientReadWGSL,
@@ -46,6 +47,33 @@ const gradientOutWGSL = `if (encoded) {
 		rgb = enc;
 	} else `
 
+// repeatingKindsWGSL is the repeating kinds' way through gradientAt
+// (kinds 13 to 15): the ramp, one period long, read round and round, a
+// conic one's over its length in turns (shape.z). Spliced in only for a
+// batch holding one (gradientFunctions), so every other gradient pixel
+// runs the plain text.
+const repeatingKindsWGSL = `	if (kind == 13u) {
+		return fract(dot(p, shape.yz));
+	}
+	if (kind == 14u) {
+		return fract(length(p * shape.yz) * shape.w);
+	}
+	if (kind == 15u) {
+		return fract(fract((atan2(p.x, -p.y) - shape.y) / 6.2831853) * shape.z);
+	}
+`
+
+// gradientFunctions is gradientFunctionsWGSL, with the repeating kinds
+// where a batch holds one and without them, to the letter, where none.
+func gradientFunctions(repeating bool) string {
+	kinds := ""
+	if repeating {
+		kinds = repeatingKindsWGSL
+	}
+
+	return strings.Replace(gradientFunctionsWGSL, "{{repeatingKinds}}", kinds, 1)
+}
+
 // gradientFunctionsWGSL places a gradient's pixel on its line and reads
 // its ramp there.
 const gradientFunctionsWGSL = `
@@ -53,11 +81,8 @@ const gradientFunctionsWGSL = `
 // gradient's space, lies, 0 at the first texel of its ramp and 1 at the
 // last: a linear gradient's projection on its line (shape.yz the
 // direction over the length), a radial one's distance from the centre in
-// radii (shape.yz the radii's inverses, shape.w the radius over the
-// length), a conic one's turn from its angle (shape.y), 0 up and
-// clockwise. A repeating gradient (kinds 13 to 15) reads its ramp, one
-// period long, round and round, a conic one's over its length in turns
-// (shape.z); the plain kinds' arithmetic is as before them.
+// radii (shape.yz the radii's inverses, shape.w one over the reach), a
+// conic one's turn from its angle (shape.y), 0 up and clockwise.
 fn gradientAt(kind: u32, p: vec2f, shape: vec4f) -> f32 {
 	if (kind == 10u) {
 		return dot(p, shape.yz);
@@ -65,16 +90,7 @@ fn gradientAt(kind: u32, p: vec2f, shape: vec4f) -> f32 {
 	if (kind == 11u) {
 		return length(p * shape.yz) * shape.w;
 	}
-	if (kind == 12u) {
-		return fract((atan2(p.x, -p.y) - shape.y) / 6.2831853);
-	}
-	if (kind == 13u) {
-		return fract(dot(p, shape.yz));
-	}
-	if (kind == 14u) {
-		return fract(length(p * shape.yz) * shape.w);
-	}
-	return fract(fract((atan2(p.x, -p.y) - shape.y) / 6.2831853) * shape.z);
+{{repeatingKinds}}	return fract((atan2(p.x, -p.y) - shape.y) / 6.2831853);
 }
 
 // rampAt is where a ramp width texels long is read at along its line, 0

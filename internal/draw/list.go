@@ -187,6 +187,10 @@ type Batch struct {
 	// lit as the batch took it. A batch of gradients drawn unlit, with no
 	// clip, cut, mask or mix, runs the ramp shader alone.
 	Lit bool
+	// Repeating says a gradient of the batch repeats (a kind of 13 to 15):
+	// drawn by the shader knowing those kinds, where every other batch of
+	// gradients runs the plain one, lighter for every pixel.
+	Repeating bool
 	// alone keeps the batch to itself: a pass's picture or a render
 	// texture, which the presenter must draw apart.
 	alone bool
@@ -222,6 +226,9 @@ type List struct {
 	// batch of gradients, and nothing else joins one, so the shader that
 	// reads ramps draws gradients alone.
 	gradient bool
+	// repeating is set while a repeating gradient's quad is batched: the
+	// batch taking it is marked Repeating.
+	repeating bool
 	// SnapVertices rounds every vertex to a whole pixel, for pixel art.
 	SnapVertices bool
 	time         float32
@@ -716,17 +723,18 @@ func (c *List) batchImage(atlas *Font, img *render.Texture, verts, n int) {
 		return
 	}
 	b := Batch{
-		Atlas:    atlas,
-		First:    len(c.Indices) - n,
-		Count:    n,
-		Clip:     clip,
-		Clipped:  clipped,
-		Round:    round,
-		Cut:      c.cut(),
-		Blend:    c.blend,
-		Gradient: c.gradient,
-		Lit:      c.light != Unlit,
-		alone:    alone,
+		Atlas:     atlas,
+		First:     len(c.Indices) - n,
+		Count:     n,
+		Clip:      clip,
+		Clipped:   clipped,
+		Round:     round,
+		Cut:       c.cut(),
+		Blend:     c.blend,
+		Gradient:  c.gradient,
+		Lit:       c.light != Unlit,
+		Repeating: c.repeating,
+		alone:     alone,
 	}
 	if img != nil {
 		b.Images[0], b.ImageCount = img, 1
@@ -759,6 +767,9 @@ func (c *List) joinLast(
 	}
 	if c.light != Unlit {
 		b.Lit = true
+	}
+	if c.repeating {
+		b.Repeating = true
 	}
 	if img != nil && slot == b.ImageCount {
 		b.Images[slot] = img
@@ -826,9 +837,9 @@ func (c *List) GradientRamp(
 	for i := len(c.Vertices) - 4; i < len(c.Vertices); i++ {
 		c.Vertices[i].Extra = width
 	}
-	c.gradient = true
+	c.gradient, c.repeating = true, kind >= KindRepeatingLinear
 	c.batchImage(nil, ramp, 4, 6)
-	c.gradient = false
+	c.gradient, c.repeating = false, false
 }
 
 // SmoothImage draws as Image, but where a rotation or a skew slants its
