@@ -46,6 +46,9 @@ type counting struct {
 	lists []list
 	// quotes is how many quotes are open.
 	quotes int
+	// bounds are the depths of the elements open whose style containment scopes
+	// counter-increment and counter-set to their subtree, the innermost last.
+	bounds []int
 }
 
 // count works out, once the tree is styled, what stands where an element
@@ -72,6 +75,9 @@ func (c *counting) element(n *dom.Node, depth int) {
 	if st == nil || st.Display == computed.DisplayNone {
 		return
 	}
+	if containsStyle(st) {
+		c.bounds = append(c.bounds, depth)
+	}
 	c.apply(n, st, depth)
 	if st.ListItem {
 		c.item(n, data, st, c.number(n, st, depth))
@@ -95,6 +101,21 @@ func (c *counting) element(n *dom.Node, depth int) {
 	for len(c.lists) > 0 && c.lists[len(c.lists)-1].depth >= depth {
 		c.lists = c.lists[:len(c.lists)-1]
 	}
+	for len(c.bounds) > 0 && c.bounds[len(c.bounds)-1] >= depth {
+		c.bounds = c.bounds[:len(c.bounds)-1]
+	}
+}
+
+// containsStyle reports whether st has style containment, which scopes the
+// counters its element's subtree increments or sets to that subtree (CSS
+// Containment): contain: style, or a size container, which contains its style
+// too (css-conditional-5).
+func containsStyle(st *computed.Computed) bool {
+	if st.Contain&computed.ContainStyle != 0 {
+		return true
+	}
+
+	return st.ContainerType == computed.ContainerSize || st.ContainerType == computed.ContainerInlineSize
 }
 
 // generated counts a ::before or ::after box, a child of its element, and
@@ -237,14 +258,28 @@ func (c *counting) reset(name string, value, depth int) {
 	c.stack = append(c.stack, counter{name: name, depth: depth, value: value, nested: i >= 0})
 }
 
-// touch is the innermost counter name's place, made at 0 when none is
-// in scope.
+// touch is the innermost counter name's place a box depth deep may add
+// to or set, made at 0 when none is in scope: one made outside the style
+// containment the box is under is out of its reach, and the box makes its
+// own, which stays inside that containment.
 func (c *counting) touch(name string, depth int) int {
-	if i := c.find(name); i >= 0 {
+	if i := c.find(name); i >= 0 && c.reaches(i) {
 		return i
 	}
-	c.stack = append(c.stack, counter{name: name, depth: depth})
+	inside := len(c.bounds) > 0 && c.bounds[len(c.bounds)-1] == depth
+	c.stack = append(c.stack, counter{name: name, depth: depth, nested: inside})
+
 	return len(c.stack) - 1
+}
+
+// reaches reports whether counter i is within the innermost style containment
+// open: made on its element or below it.
+func (c *counting) reaches(i int) bool {
+	if len(c.bounds) == 0 {
+		return true
+	}
+
+	return c.stack[i].depth >= c.bounds[len(c.bounds)-1]
 }
 
 func (c *counting) find(name string) int {
