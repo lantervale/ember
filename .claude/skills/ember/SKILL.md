@@ -23,7 +23,7 @@ ember is a Go game engine on its own ECS. Read this page first, then the referen
 - **Options, not structs.** Constructors take options (`platform.Size(640, 360)`, `twod.At(x, y)`); every option has a getter of the same name, setters exist where change at run time is meant.
 - **`Add` returns the parent**, so windows, twod entities and ui containers chain: `win.Add(doc)`, `ember.New().AddEntities(win)`.
 - **ui reacts by callbacks** on the element (`ui.OnClick(fn)`), not by reading `ui.Clicked` events in a loop.
-- **`ui.Defaults(html.Defaults(), kit.Base(), html.Controls())` goes first** in `ui.NewDocument`, what elements look like before any sheet; then `kit.Theme()`, then the game's `css.CSS` or `Stylesheet`.
+- **`ui.Defaults(html.Defaults(), kit.Base(), html.Controls())` goes first** in `ui.NewDocument`, what elements look like before any sheet; then `kit.Theme()`, then the game's own sheet: `ui.Styles(style.Sheet(…))`, its rules in Go. `css.CSS` and `css.Stylesheet` read CSS text instead, and link the parser (6 MB).
 - **A plain div takes `OnClick` only with `ui.TabIndex(0)`**; controls, canvases, labels and summaries take it as they are.
 - **A `html.Canvas` (a HUD widget only) draws again only after `doc.Invalidate(node)`**; a twod entity's `Draw` runs every frame.
 - **Input is read in `PreUpdate` or `Update`**; `Pressed` is true for one frame, `Down` while held.
@@ -55,7 +55,6 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
@@ -63,14 +62,30 @@ import (
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/lantervale/ember/world"
 )
 
 const cell, cols, rows = 32, 8, 8
 
 // The HUD sits right; the board is drawn left of it, in the 2D world.
-const page = `html, body { height: 100%; }
-body { display: flex; align-items: center; justify-content: flex-end; padding-right: 48px; }`
+func page() style.Stylesheet {
+	whole := style.Rule(
+		selector.Tag("html"),
+		style.Height(style.Percent(100)),
+	).Also(selector.Tag("body"))
+
+	beside := style.Rule(
+		selector.Tag("body"),
+		style.Display(style.DisplayFlex),
+		style.AlignItems(style.AlignCenter),
+		style.JustifyContent(style.AlignFlexEnd),
+		style.PaddingRight(style.Px(48)),
+	)
+
+	return style.Sheet("page", whole, beside)
+}
 
 // Game is the rules, plain Go: no ember type, so tests need no window.
 type Game struct {
@@ -130,7 +145,7 @@ func main() {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.CSS(page),
+		ui.Styles(page()),
 	)
 	play := &Play{game: game, in: win.Input(), moves: kit.Label("0", ui.ID("moves"))}
 	hud.Body().Append(kit.Panel(kit.Padding(16), kit.Column(kit.Gap(8),

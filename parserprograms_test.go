@@ -14,10 +14,6 @@ var parserPrograms = []string{ //nolint:gochecknoglobals // the guarded list
 	"examples/92-ui-kit",
 	"examples/93-html-elements",
 	"examples/94-behaviours",
-	"games/2048",
-	"games/flap",
-	"games/snake",
-	"games/tetris",
 }
 
 // parserPackages are the CSS language, in its one package.
