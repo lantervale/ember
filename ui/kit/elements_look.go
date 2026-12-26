@@ -68,6 +68,7 @@ func controlElementsLook() []rule {
 			style.Cursor(style.CursorDefault),
 		),
 		typed(named(choiceName),
+			style.BackgroundRepeat(style.NoRepeat),
 			style.AlignContent(style.AlignCenter),
 			style.WhiteSpace(style.WhiteSpaceNoWrap),
 			style.Cursor(style.CursorDefault),
@@ -79,6 +80,9 @@ func controlElementsLook() []rule {
 			style.Margin(style.Auto),
 			style.Width(style.FitContent),
 			style.Height(style.FitContent),
+		),
+		typed(named(dialogName).Backdrop(),
+			style.BackgroundColor(style.RGBA(0, 0, 0, 0.1)),
 		),
 		typed(selector.Any().Where(selector.Tag(dialogName).Not(open)),
 			style.Display(style.DisplayNone),
@@ -104,8 +108,11 @@ func tableElementsLook() []rule {
 		typed(shown(cellName),
 			style.Display(style.DisplayTableCell),
 		).also(shown(titleName)),
-		typed(named(rowName),
+		typed(named(rowsName),
 			style.VerticalAlign(style.VerticalMiddle),
+		).also(named(titlesName)),
+		typed(named(rowName),
+			style.VerticalAlign(style.Inherit),
 		).also(
 			named(cellName),
 			named(titleName),
@@ -114,7 +121,7 @@ func tableElementsLook() []rule {
 }
 
 // named is the elements called name.
-func named(name string) selector.Subject {
+func named(name string) selector.Selector {
 	return selector.Any().Where(selector.Tag(name))
 }
 

@@ -23,7 +23,9 @@ func Title(text string) ui.Arg {
 // panel to its bar or opens it, emitting ui.Toggled for the panel; a click also emits
 // ui.Clicked for the bar.
 func CollapsiblePanel(title string, open bool, args ...ui.Arg) *ui.Node {
-	head := []ui.Arg{ui.Class("kit-panel"), newFoldBar(ui.Class("kit-panel-title"), ui.Text(title))}
+	arrow := newText(ui.Class("kit-fold-arrow"))
+	bar := newFoldBar(ui.Class("kit-panel-title"), arrow, ui.Text(title))
+	head := []ui.Arg{ui.Class("kit-panel"), bar}
 	if open {
 		head = append(head, ui.Open())
 	}

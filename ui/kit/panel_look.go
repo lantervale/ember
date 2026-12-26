@@ -8,6 +8,7 @@ import (
 func panelLook() []rule {
 	panel := selector.Class("kit-panel")
 	card := panel.Class("kit-card")
+	arrow := selector.Class("kit-fold-arrow")
 
 	return []rule{
 		typed(panel,
@@ -24,8 +25,27 @@ func panelLook() []rule {
 			style.Color(style.Var(AccentColor)),
 		),
 		typed(selector.Tag(foldName).Class("kit-panel").Child(selector.Tag(foldBarName).Class("kit-panel-title")),
-			style.Display(style.DisplayListItem),
 			style.Cursor(style.CursorPointer),
+		),
+		// The arrow is a border's corner in the title's colour, to the right while the panel is
+		// folded and down while it is open.
+		typed(arrow,
+			style.Display(style.DisplayInlineBlock),
+			style.Width(style.Px(0)),
+			style.Height(style.Px(0)),
+			style.BorderTop(style.Em(0.3285), style.BorderSolid, style.Transparent),
+			style.BorderBottom(style.Em(0.3285), style.BorderSolid, style.Transparent),
+			style.BorderLeft(style.Em(0.565), style.BorderSolid, style.CurrentColor),
+			style.MarginRight(style.Em(0.368)),
+			style.MarginBottom(style.Em(0.013)),
+		),
+		typed(selector.Tag(foldName).Attr(selector.Attr("open")).Child(selector.Tag(foldBarName)).Child(arrow),
+			style.BorderTop(style.Em(0.565), style.BorderSolid, style.CurrentColor),
+			style.BorderRight(style.Em(0.3285), style.BorderSolid, style.Transparent),
+			style.BorderBottom(style.BorderMedium, style.BorderNone, style.CurrentColor),
+			style.BorderLeft(style.Em(0.3285), style.BorderSolid, style.Transparent),
+			style.MarginRight(style.Em(0.276)),
+			style.MarginBottom(style.Em(0.059)),
 		),
 
 		typed(panel.Class("kit-checked"),
