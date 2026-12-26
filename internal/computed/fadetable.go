@@ -276,6 +276,9 @@ func (w *fieldWriter) gradient(g *Gradient) {
 	w.flag(g.At.FromBottom)
 	w.flag(g.Circle)
 	w.int(int(g.Size))
+	w.flag(g.Sized)
+	w.length(g.Radii[0])
+	w.length(g.Radii[1])
 	w.int(len(g.Stops))
 	for _, s := range g.Stops {
 		w.colour(s.Color)

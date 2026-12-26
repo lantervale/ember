@@ -1,5 +1,7 @@
 // Radial gradients: the pixel HUD's two, each size keyword for a circle
-// and an ellipse, a centre off the middle, and rings of hard stops.
+// and an ellipse, a centre off the middle, rings of hard stops, and
+// explicit sizes: a circle's radius, an ellipse's two, in lengths and
+// percentages.
 package main
 
 import (
@@ -37,6 +39,12 @@ func main() {
 				css.Style("border-radius: 16px; background-image: radial-gradient(circle at 70% 30%, #fff 0, #e9c46a 30%, "+
 					"#9b5f2b 100%)")),
 		),
+		html.Div(ui.Class("row"),
+			g("radial-gradient(20px 40px, #f1c40f, #c0392b)"),
+			g("radial-gradient(30px at 70% 30%, #2a9d8f, #264653)"),
+			g("radial-gradient(60% 30% at 50% 50%, #fff, #000)"),
+			g("radial-gradient(circle 24px at 20px 20px, #e63946 0 50%, #f1faee 50% 75%, #457b9d 75%)"),
+		),
 	)
-	pages.Run(d, 440, 160)
+	pages.Run(d, 440, 216)
 }

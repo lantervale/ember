@@ -400,6 +400,8 @@ func (g *Gradient) equal(o *Gradient) bool {
 		g.At == o.At &&
 		g.Circle == o.Circle &&
 		g.Size == o.Size &&
+		g.Sized == o.Sized &&
+		g.Radii == o.Radii &&
 		sameSlice(g.Stops, o.Stops)
 }
 
