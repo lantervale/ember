@@ -138,10 +138,10 @@
 <path class="edge" d="M612 896V928" marker-end="url(#pkg-arrow)"/>
 <rect class="going" x="198" y="428" width="150" height="60" rx="8"/>
 <text class="name ink" x="273" y="452" text-anchor="middle">kit</text>
-<text class="small ink" x="273" y="472" text-anchor="middle">widgets; kit.Base is on main</text>
+<text class="small ink" x="273" y="472" text-anchor="middle">widgets; Base on main</text>
 <rect class="going" x="386" y="428" width="170" height="60" rx="8"/>
 <text class="name ink" x="471" y="452" text-anchor="middle">html</text>
-<text class="small ink" x="471" y="472" text-anchor="middle">Defaults, Controls; no tags yet</text>
+<text class="small ink" x="471" y="472" text-anchor="middle">Defaults, Controls</text>
 <rect class="done" x="580" y="428" width="156" height="60" rx="8"/>
 <text class="name ink" x="658" y="452" text-anchor="middle">css</text>
 <text class="small ink" x="658" y="472" text-anchor="middle">the language, moved in</text>
