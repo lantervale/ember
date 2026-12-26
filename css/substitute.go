@@ -308,14 +308,16 @@ func (r reader) attrValue(c Component) ([]Component, bool) {
 // replaced where the reader stands; false where one is invalid, and for an
 // attribute in a cycle with itself, other attributes or custom properties.
 func (r reader) attributeTokens(name string, v []Component) ([]Component, bool) {
-	entry := "attr(" + name + ")"
+	entry := attributeEntry(name)
 	if slices.Contains(r.stack, entry) {
 		r.cycle(entry)
 		return nil, false
 	}
 
 	r.stack = append(r.stack, entry)
+	r.within = append(r.within, name)
 	value, ok := r.substitute(v)
+	r.within = r.within[:len(r.within)-1]
 	r.stack = r.stack[:len(r.stack)-1]
 
 	inCycle := r.cyclic[entry]
@@ -327,10 +329,28 @@ func (r reader) attributeTokens(name string, v []Component) ([]Component, bool) 
 	return trim(value), ok && !inCycle
 }
 
+// attributeEntry is the attribute name on the stack of what is being resolved.
+func attributeEntry(name string) string { return "attr(" + name + ")" }
+
+// outsideAttributes is v with its functions replaced, v being written elsewhere
+// than in the attributes being read: a plain attr() of one of them is no cycle.
+func (r reader) outsideAttributes(v []Component) ([]Component, bool) {
+	within := r.within
+	r.within = nil
+	replaced, ok := r.substitute(v)
+	r.within = within
+
+	return replaced, ok
+}
+
 // attrTyped is the element's attribute name as kind reads it: a string
 // without one, else parsed as type(<syntax>), a number in a unit, a
 // percentage with %, or a plain number with `number`.
 func (r reader) attrTyped(name string, kind Component) ([]Component, bool) {
+	if slices.Contains(r.within, name) {
+		r.cycle(attributeEntry(name))
+		return nil, false
+	}
 	text, ok := r.on.Attribute(name)
 	if !ok {
 		return nil, false

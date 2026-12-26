@@ -105,6 +105,36 @@ func TestAttrReplacesTheFunctionsOfTheAttributesValue(t *testing.T) {
 			want:       "none none",
 		},
 		{
+			name:       "an attribute that reads itself as a string",
+			sheet:      `#target { --actual: attr(data-foo type(*), abc); }`,
+			attributes: map[string]string{"data-foo": "attr(data-foo)"},
+			want:       "abc",
+		},
+		{
+			name:  "an attribute read as a string by the one it reads",
+			sheet: `#target { --actual: attr(data-foo type(*), abc); }`,
+			attributes: map[string]string{
+				"data-foo": "attr(data-bar type(*), fallback)",
+				"data-bar": "attr(data-foo) attr(data-bar)",
+			},
+			want: "abc",
+		},
+		{
+			name:  "a string of an attribute, through a property, is no cycle",
+			sheet: `#target { --x: attr(data-foo); --actual: attr(data-foo type(*)); }`,
+			attributes: map[string]string{
+				"data-foo": "attr(data-bar, 11) var(--x, 3)",
+				"data-bar": "var(--x)",
+			},
+			want: `"var(--x)" "attr(data-bar, 11) var(--x, 3)"`,
+		},
+		{
+			name:       "a string of an attribute, through a local, is no cycle",
+			sheet:      `@function --f() { --x: attr(data-foo); result: attr(data-foo type(*)); } #target { --actual: --f(); }`,
+			attributes: map[string]string{"data-foo": "var(--x)"},
+			want:       `"var(--x)"`,
+		},
+		{
 			name:       "a cycle in a fallback no one takes",
 			sheet:      `#target { --actual: attr(data-foo type(*), var(--actual)); }`,
 			attributes: map[string]string{"data-foo": "3"},

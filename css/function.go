@@ -291,7 +291,7 @@ func (r reader) call(c Component) ([]Component, bool) {
 		return nil, false
 	}
 	r.frames = append(r.frames, fr)
-	v, ok := r.substitute(result)
+	v, ok := r.outsideAttributes(result)
 	r.callUnread(fr)
 	r.frames = r.frames[:len(r.frames)-1]
 	if !ok || fr.again {
@@ -412,7 +412,7 @@ func (r reader) defaultValue(at int, prm funcParam) []Component {
 
 	frames := r.frames
 	r.frames = frames[:at+1]
-	value, ok := r.substitute(prm.def)
+	value, ok := r.outsideAttributes(prm.def)
 	keyword := wideKeyword(value)
 	if keyword == kwInherit {
 		value, ok = r.fromCaller(at, prm.name)
@@ -539,7 +539,7 @@ func (r reader) localValue(at int, name string, declared []Component) ([]Compone
 
 	frames := r.frames
 	r.frames = frames[:at+1]
-	value, ok := r.substitute(declared)
+	value, ok := r.outsideAttributes(declared)
 	if keyword := wideKeyword(value); ok && keyword != "" {
 		value, ok = r.localKeyword(at, name, keyword)
 	}

@@ -60,6 +60,10 @@ type reading struct {
 	resolving map[string]bool
 	stack     []string
 	cyclic    map[string]bool
+	// within are the attributes whose own text is being read, the innermost
+	// last: none in the custom property, the local or the function that text
+	// names (outsideAttributes).
+	within []string
 	// fontRead is set once a registered custom property read a unit of
 	// the element's font, lineRead once one read lh.
 	fontRead, lineRead bool
