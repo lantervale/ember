@@ -35,10 +35,11 @@ func TestTheUIShaderCompilesAndEveryBlendMakesAPipeline(t *testing.T) {
 	if len(r.pipelines) != 10 {
 		t.Fatalf("one pipeline per blend and format, cached: %d", len(r.pipelines))
 	}
-	if _, err := r.pipeline(draw.Add, target2D{format: wgpu.RGBA8Unorm}, plainShading); err != nil || len(r.pipelines) != 10 {
+	_, err := r.pipeline(draw.Add, target2D{format: wgpu.RGBA8Unorm}, plainShading)
+	if err != nil || len(r.pipelines) != 10 {
 		t.Fatal("asked again, it comes from the cache")
 	}
-	_, err := r.pipeline(draw.Add, target2D{format: wgpu.RGBA8Unorm}, gradientShading)
+	_, err = r.pipeline(draw.Add, target2D{format: wgpu.RGBA8Unorm}, gradientShading)
 	if err != nil || len(r.pipelines) != 11 {
 		t.Fatal("a batch holding a gradient draws with a pipeline of its own")
 	}
