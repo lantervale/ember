@@ -299,15 +299,18 @@ jobs:
           EMBER_GOLDEN_SHARE: "0.05"
         run: |
           export EMBER_GOLDEN_REPORT="$RUNNER_TEMP/golden-web.md" EMBER_GOLDEN_WEB_OUT="$RUNNER_TEMP/golden-web"
-          mkdir -p "$EMBER_GOLDEN_WEB_OUT"
+          export EMBER_CHROME_STDERR_DIR="$RUNNER_TEMP/chrome-stderr"
+          mkdir -p "$EMBER_GOLDEN_WEB_OUT" "$EMBER_CHROME_STDERR_DIR"
+          df -h /dev/shm
           status=0
-          # The goldens' one Chrome writes its whole log, the GPU process's
-          # included, to a file kept as an artifact: the device's fate under
-          # swiftshader (#1324). The other tests launch many Chromes, which
-          # would each overwrite it: theirs goes to their standard error.
-          EMBER_CHROME_FLAGS="$SWIFTSHADER --enable-logging --v=1 --log-file=$RUNNER_TEMP/chrome-web.log" \
+          # Every Chrome's whole standard error, the GPU process's lines
+          # included, is kept as an artifact: the device's fate under
+          # swiftshader (#1324). A capture's read-back maps a buffer the
+          # size of the canvas through shared memory: /dev/shm is small on
+          # some runners, so Chrome is told to use its temp folder instead.
+          EMBER_CHROME_FLAGS="$SWIFTSHADER --disable-dev-shm-usage --enable-logging=stderr --v=1" \
             go test -tags 'chrome gpu' -count=1 ./gpu -run GoldenInTheBrowser || status=$?
-          EMBER_CHROME_FLAGS="$SWIFTSHADER --enable-logging=stderr" \
+          EMBER_CHROME_FLAGS="$SWIFTSHADER --disable-dev-shm-usage --enable-logging=stderr" \
             EMBER_WEB_EXAMPLES=1 go test -tags chrome -count=1 -timeout 40m ./internal/chrome || status=$?
           {
             echo "### 2D goldens in Chrome $CHROME_VERSION"
@@ -323,12 +326,12 @@ jobs:
           path: ${{ runner.temp }}/golden-web
           if-no-files-found: ignore
 
-      - name: Chrome's log
+      - name: Every Chrome's standard error
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: chrome-web-log
-          path: ${{ runner.temp }}/chrome-web.log
+          name: chrome-web-stderr
+          path: ${{ runner.temp }}/chrome-stderr
           if-no-files-found: ignore
 
   lint:
