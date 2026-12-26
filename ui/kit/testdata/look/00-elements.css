@@ -1,4 +1,106 @@
 /* What the kit's own elements are before their classes say more: no weight, and a hidden one left alone. */
-:where(kit-box:not([hidden])) { display: block; }
-:where(kit-press:not([hidden])) { display: inline-block; }
-:where(kit-press) { box-sizing: border-box; align-content: center; text-align: center; cursor: default; }
+:where(kit-box:not([hidden])),
+:where(kit-fold:not([hidden])),
+:where(kit-fold-bar:not([hidden])),
+:where(kit-option:not([hidden])),
+:where(kit-dialog:not([hidden])) {
+  display: block;
+}
+
+:where(kit-press:not([hidden])),
+:where(kit-line:not([hidden])),
+:where(kit-area:not([hidden])),
+:where(kit-tick:not([hidden])),
+:where(kit-choice:not([hidden])) {
+  display: inline-block;
+}
+
+:where(kit-press) {
+  box-sizing: border-box;
+  align-content: center;
+  text-align: center;
+  cursor: default;
+}
+
+:where(kit-line) {
+  align-content: center;
+  overflow: clip;
+  white-space: nowrap;
+  cursor: text;
+}
+
+:where(kit-area) {
+  overflow: auto;
+  white-space: pre-wrap;
+  cursor: text;
+}
+
+:where(kit-tick) {
+  appearance: auto;
+  cursor: default;
+}
+
+:where(kit-choice) {
+  background-repeat: no-repeat;
+  align-content: center;
+  white-space: nowrap;
+  cursor: default;
+}
+
+:where(kit-dialog) {
+  position: absolute;
+  left: 0px;
+  right: 0px;
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+}
+
+:where(kit-dialog):modal {
+  position: fixed;
+  top: 0px;
+  bottom: 0px;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: auto;
+}
+
+:where(kit-dialog)::backdrop {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+:where(kit-dialog:not([open])) {
+  display: none;
+}
+
+:where(kit-table-grid:not([hidden])) {
+  display: table;
+}
+
+:where(kit-table-titles:not([hidden])) {
+  display: table-header-group;
+}
+
+:where(kit-table-rows:not([hidden])) {
+  display: table-row-group;
+}
+
+:where(kit-table-row:not([hidden])) {
+  display: table-row;
+}
+
+:where(kit-table-cell:not([hidden])),
+:where(kit-table-title:not([hidden])) {
+  display: table-cell;
+}
+
+:where(kit-table-rows),
+:where(kit-table-titles) {
+  vertical-align: middle;
+}
+
+:where(kit-table-row),
+:where(kit-table-cell),
+:where(kit-table-title) {
+  vertical-align: inherit;
+}

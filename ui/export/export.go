@@ -353,7 +353,7 @@ func liveStyle(d *ui.Document, n *dom.Node) string {
 // natural ones: Chrome's range of no look of its own has no thickness.
 func controlSized(n *dom.Node) string {
 	st := dom.Data(n).Style
-	if t, _ := n.Attr("type"); st == nil || bare(n) || n.Tag() != dom.Input || !strings.EqualFold(t, "range") {
+	if st == nil || bare(n) || !dom.DrawnAsRange(n, st) {
 		return ""
 	}
 	s := layout.RangeNatural(st)
@@ -430,13 +430,13 @@ func inline(d *ui.Document, src string, resolve func(string) string) string {
 // the track, in the element's colour, at its start or, checked, its end,
 // as paint draws it.
 func switchThumb(d *ui.Document, n *dom.Node) string {
-	if n.Behaviour() != dom.Check {
+	st := dom.Data(n).Style
+	if !dom.DrawnAsCheck(n, st) {
 		return ""
 	}
 	if _, ok := n.Attr("switch"); !ok {
 		return ""
 	}
-	st := dom.Data(n).Style
 	if st == nil {
 		return ""
 	}
@@ -623,9 +623,8 @@ func barLook(d *ui.Document, n *dom.Node) string {
 	if st == nil || bare(n) {
 		return ""
 	}
-	typ, _ := n.Attr("type")
-	isRange := n.Tag() == dom.Input && strings.EqualFold(typ, "range")
-	if !isRange && n.Tag() != dom.Progress {
+	isRange := dom.DrawnAsRange(n, st)
+	if !isRange && !dom.DrawnAsProgress(n, st) {
 		return ""
 	}
 	r := n.Box()

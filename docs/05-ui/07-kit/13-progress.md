@@ -20,12 +20,12 @@ xp := kit.Progress(340, kit.Range(0, 500))
 kit.SetProgress(xp, 420) // in its own units: 84%, the percentage with it
 ```
 
-`kit.ProgressBar(loading)` is its `progress` element.
+`kit.ProgressBar(loading)` is its bar, whose `value` and `max` a sheet can read.
 
 | CSS | |
 |---|---|
 | `.kit-progress` | the box: 200×20 |
-| `progress.kit-progress-bar` | the bar, its fill in `accent-color` |
+| `.kit-progress-bar` | the bar, its fill in `accent-color`; an element of its own, `kit-bar`, which a rule for `progress` doesn't reach |
 | `.kit-progress-value` | the percentage, centred over it |
 
 Automation: not recorded; it only shows.

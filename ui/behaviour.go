@@ -30,7 +30,8 @@ func Check() Arg { return behaviour(dom.Check) }
 // from the right in a right-to-left element, down a vertical one. It reads
 // a range's attributes: min (0), max (100), step (1), Value and Disabled.
 // Document.Value and SetValue read and set it. It gives the element no
-// look: what shows the value is the program's.
+// look: what shows the value is the program's, or the engine's own track
+// and thumb where the element's appearance is auto.
 func Range() Arg { return behaviour(dom.Range) }
 
 // Labels has an element of any tag do what a label does: a click on it
@@ -111,7 +112,8 @@ func Discloser() Arg { return behaviour(dom.Discloser) }
 // how far something is, its Value out of its max (1), to automation, and
 // its label names it. Without a Value it only says that it goes on, and
 // :indeterminate matches it. It takes no focus and no press. It gives the
-// element no look: what shows the value is the program's.
+// element no look: what shows the value is the program's, or the engine's
+// own bar where the element's appearance is auto.
 func ShowProgress() Arg { return behaviour(dom.ShowsProgress) }
 
 // ShowPicture has an element of any tag do what an img does: it shows the
