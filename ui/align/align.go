@@ -584,11 +584,17 @@ func across(a, b geom.Rect) bool {
 }
 
 // separates reports whether n is a line between two parts: an hr, or an element of role
-// separator.
+// separator. One that takes the focus is a bar that resizes what it stands between, a
+// control and no line.
 func separates(n *dom.Node) bool {
-	role, _ := n.Attr("role")
+	if n.Tag() == dom.Hr {
+		return true
+	}
 
-	return n.Tag() == dom.Hr || role == "separator"
+	role, _ := n.Attr("role")
+	_, focusable := n.Attr("tabindex")
+
+	return role == "separator" && !focusable
 }
 
 // separators checks the vertical separators of a flex row:

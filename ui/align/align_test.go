@@ -189,6 +189,36 @@ func TestTheSeparatorsOfARowStandInTheSameSpace(t *testing.T) {
 	assert.InDelta(t, 6, fs[0].Got, 0.01)
 }
 
+func TestABarThatResizesPanelsIsNoLineBetweenThem(t *testing.T) {
+	separator := func(id string, args ...ui.Arg) *ui.Node {
+		n := html.Div(
+			ui.ID(id),
+			ui.Attr("role", "separator"),
+		)
+		for _, arg := range args {
+			arg.Apply(n)
+		}
+
+		return n
+	}
+	row := func(second *ui.Node) *ui.Node {
+		return html.Div(css.Style("display: flex; align-items: center"),
+			html.Span(ui.Text("Folders")),
+			separator("first", css.Style("width: 1px; height: 12px; margin: 0 4px")),
+			html.Span(ui.Text("Pictures")),
+			second,
+			html.Span(ui.Text("Details")),
+		)
+	}
+	wide := css.Style("width: 1px; height: 12px; margin: 0 12px")
+
+	line := align.Check(laid(row(separator("second", wide))))
+	grip := align.Check(laid(row(separator("second", wide, ui.TabIndex(0)))))
+
+	assert.Equal(t, []string{"separator second"}, rules(line))
+	assert.Empty(t, grip)
+}
+
 func TestInkPastItsBoxIsAnOverflow(t *testing.T) {
 	bar := html.Div(ui.ID("bar"), css.Style("display: flex; width: 60px; white-space: nowrap"),
 		html.Span(ui.Text("Cut")), html.Span(ui.Text("Copy")), html.Span(ui.Text("Paste")))
