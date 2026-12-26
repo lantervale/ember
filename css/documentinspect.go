@@ -68,9 +68,15 @@ func ComputedValueBeforeLayout(d *ui.Document, n *ui.Node, name string) (string,
 	return Inspect(element).ComputedValue(name)
 }
 
-// ComputedPseudoValue is ComputedValue for a pseudo-element of n.
+// ComputedPseudoValue is ComputedValue for a pseudo-element of n, named without its
+// colons: the width and height of a ::before or ::after box laid out, other than an
+// inline one, are the used size in px, as Chrome's getComputedStyle gives them.
 func ComputedPseudoValue(d *ui.Document, n *ui.Node, pseudo, name string) (string, bool) {
-	element := door.Inside(d).Restyled(n)
+	inside := door.Inside(d)
+	element := inside.Restyled(n)
+	if value, resolved := inside.ResolvedPseudo(n, pseudo, name); resolved {
+		return value, true
+	}
 
 	return Inspect(element).PseudoValue(pseudo, name)
 }
