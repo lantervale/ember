@@ -55,7 +55,7 @@ func TestRegisteringBeforeAnySheetKeepsTheDefinition(t *testing.T) {
 	t.Parallel()
 	tr := NewTransitions()
 
-	require.NoError(t, DefineProperty(tr, PropertyDefinition{Name: "--gap", Syntax: "<length>", Initial: "3px"}))
+	require.NoError(t, defineProperty(tr, PropertyDefinition{Name: "--gap", Syntax: "<length>", Initial: "3px"}))
 	tr.SetSheets(nil)
 	box := el(dom.Div, "box")
 	tr.Compute(page(box), []*Sheet{sheet(t, `#box { width: var(--gap) }`)})

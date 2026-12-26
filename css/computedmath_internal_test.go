@@ -43,7 +43,7 @@ func TestAComputedMathFunctionIsWrittenAsChromeSimplifiesIt(t *testing.T) {
 		tr := NewTransitions()
 		tr.Compute(page(p), []*Sheet{sh})
 
-		got, has := Inspect(tr.Element(p)).ComputedValue(name)
+		got, has := inspect(tr.Element(p)).ComputedValue(name)
 
 		require.True(t, has, c.declaration)
 		assert.Equal(t, c.want, got, c.declaration)

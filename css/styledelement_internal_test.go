@@ -26,7 +26,7 @@ func TestOnlyAStyledElementIsHandedToAReader(t *testing.T) {
 
 func TestNoElementHasNoValues(t *testing.T) {
 	t.Parallel()
-	none := Inspect(cascade.StyledElement{})
+	none := inspect(cascade.StyledElement{})
 
 	_, longhand := none.ComputedValue("color")
 	_, custom := none.ComputedValue("--ink")

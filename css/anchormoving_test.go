@@ -20,7 +20,7 @@ func TestAnchorPropertiesReadTheirValueWhileTheyMove(t *testing.T) {
 		tr, _, d, _ := animationPage(t, `@keyframes k { from { `+c.name+`: `+c.from+` } to { `+c.name+`: `+c.to+` } }
 div { animation: k 2s linear -1.5s paused }`)
 
-		got, _ := Inspect(tr.Element(d)).ComputedValue(c.name)
+		got, _ := inspect(tr.Element(d)).ComputedValue(c.name)
 
 		assert.Equal(t, c.want, got, c.name)
 	}
@@ -37,7 +37,7 @@ func TestPositionAreaReadsItsPhysicalValueWhileItMoves(t *testing.T) {
 		tr, _, d, _ := animationPage(t, `@keyframes k { from { position-area: none } to { position-area: `+c.to+` } }
 div { animation: k 2s linear -1.5s paused }`)
 
-		got, _ := Inspect(tr.Element(d)).ComputedValue(computed.PropPositionArea)
+		got, _ := inspect(tr.Element(d)).ComputedValue(computed.PropPositionArea)
 
 		assert.Equal(t, c.want, got, c.to)
 	}

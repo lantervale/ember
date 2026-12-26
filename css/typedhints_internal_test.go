@@ -24,7 +24,7 @@ func hints(n *dom.Node) []MatchedDeclaration {
 
 	styles := NewTransitions()
 	styles.Compute(root, nil)
-	for _, match := range Inspect(styles.Element(n)).Matched() {
+	for _, match := range inspect(styles.Element(n)).Matched() {
 		if match.Origin == Hint {
 			return match.Declarations
 		}

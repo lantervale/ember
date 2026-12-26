@@ -30,8 +30,8 @@ func sizesUnder(media Media, sheet *Sheet) (*cascade.Transitions, func() [2]stri
 	tr.SetMedia(media)
 	size := func() [2]string {
 		tr.Compute(root, []*Sheet{sheet})
-		width, _ := Inspect(tr.Element(n)).ComputedValue("width")
-		height, _ := Inspect(tr.Element(n)).ComputedValue("height")
+		width, _ := inspect(tr.Element(n)).ComputedValue("width")
+		height, _ := inspect(tr.Element(n)).ComputedValue("height")
 
 		return [2]string{width, height}
 	}

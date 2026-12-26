@@ -41,7 +41,7 @@ func TestPropertiesReadOneAtATimeEachGiveTheirValue(t *testing.T) {
 		{"margin-left", "8px"},
 	}
 	for _, w := range want {
-		value, known := Inspect(tr.Element(p)).ComputedValue(w.name)
+		value, known := inspect(tr.Element(p)).ComputedValue(w.name)
 		assert.True(t, known, w.name)
 		assert.Equal(t, w.value, value, w.name)
 	}
@@ -63,7 +63,7 @@ p.go { animation: k 10s linear }`)}
 	tr.Compute(root, sheets)
 
 	read := func(name string) string {
-		v, _ := Inspect(tr.Element(p)).ComputedValue(name)
+		v, _ := inspect(tr.Element(p)).ComputedValue(name)
 		return v
 	}
 	assert.Equal(t, "visible", read("overflow-x"))
@@ -98,7 +98,7 @@ func TestAComputedValueReadAgainFollowsItsContainer(t *testing.T) {
 	tr := NewTransitions()
 	tr.Compute(root, sheets)
 	read := func() string {
-		v, _ := Inspect(tr.Element(p)).ComputedValue("z-index")
+		v, _ := inspect(tr.Element(p)).ComputedValue("z-index")
 		return v
 	}
 	requery(tr, root, sheets, boxes{box: {200, 100}})

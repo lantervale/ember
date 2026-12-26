@@ -45,8 +45,8 @@ func TestGetComputedStyleWritesTheInitialFamily(t *testing.T) {
 	tr.SetInitialFamily([]string{"Times New Roman"})
 	tr.Compute(root, sheets)
 
-	resetFamily, _ := Inspect(tr.Element(reset)).ComputedValue("font-family")
-	rootFamily, _ := Inspect(tr.Element(root)).ComputedValue("font-family")
+	resetFamily, _ := inspect(tr.Element(reset)).ComputedValue("font-family")
+	rootFamily, _ := inspect(tr.Element(root)).ComputedValue("font-family")
 
 	assert.Equal(t, `"Times New Roman"`, resetFamily)
 	assert.Equal(t, `"Times New Roman"`, rootFamily)

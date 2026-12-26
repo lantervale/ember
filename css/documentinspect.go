@@ -16,7 +16,7 @@ import (
 func MatchedRules(d *ui.Document, n *ui.Node) []Match {
 	element := door.Inside(d).Styled(n)
 
-	return Inspect(element).Matched()
+	return inspect(element).Matched()
 }
 
 // ComputedStyle is every property of the element n after the cascade, by name, its
@@ -30,7 +30,7 @@ func MatchedRules(d *ui.Document, n *ui.Node) []Match {
 // it.
 func ComputedStyle(d *ui.Document, n *ui.Node) []Property {
 	inside := door.Inside(d)
-	properties := Inspect(inside.Restyled(n)).Computed()
+	properties := inspect(inside.Restyled(n)).Computed()
 	for i, property := range properties {
 		if value, resolved := resolvedValue(inside, n, property.Name); resolved {
 			properties[i].Value = value
@@ -56,7 +56,7 @@ func ComputedValue(d *ui.Document, n *ui.Node, name string) (string, bool) {
 		return value, true
 	}
 
-	return Inspect(element).ComputedValue(name)
+	return inspect(element).ComputedValue(name)
 }
 
 // ComputedValueBeforeLayout is ComputedValue as the cascade computes it, before layout
@@ -65,7 +65,7 @@ func ComputedValue(d *ui.Document, n *ui.Node, name string) (string, bool) {
 func ComputedValueBeforeLayout(d *ui.Document, n *ui.Node, name string) (string, bool) {
 	element := door.Inside(d).Restyled(n)
 
-	return Inspect(element).ComputedValue(name)
+	return inspect(element).ComputedValue(name)
 }
 
 // ComputedPseudoValue is ComputedValue for a pseudo-element of n, named without its
@@ -78,7 +78,7 @@ func ComputedPseudoValue(d *ui.Document, n *ui.Node, pseudo, name string) (strin
 		return value, true
 	}
 
-	return Inspect(element).PseudoValue(pseudo, name)
+	return inspect(element).PseudoValue(pseudo, name)
 }
 
 // resolvedValue is the property name of n as layout resolves it, a transform as the
