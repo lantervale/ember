@@ -18,8 +18,6 @@ func controlDeclarations() map[string]style.Declaration {
 	atLeast := style.MinMax(style.Px(20), style.Fr(1))
 	wideCapitals := style.TextTransformUppercase
 	wideCapitals.FullWidth = true
-	framed := style.SliceAt(8, 12, 16, 20)
-	framed.Fill = true
 
 	return map[string]style.Declaration{
 		"line-height: normal":  style.LineHeight(style.LineHeightNormal),
@@ -81,12 +79,6 @@ func controlDeclarations() map[string]style.Declaration {
 		"word-spacing: 50%":     style.WordSpacing(style.Percent(50)),
 		"word-spacing: inherit": style.WordSpacing(style.Inherit),
 
-		"text-indent: 0px":     style.TextIndent(style.Px(0)),
-		"text-indent: 2em":     style.TextIndent(style.Em(2)),
-		"text-indent: -12px":   style.TextIndent(style.Px(-12)),
-		"text-indent: 10%":     style.TextIndent(style.Percent(10)),
-		"text-indent: inherit": style.TextIndent(style.Inherit),
-
 		"user-select: text":    style.UserSelect(style.UserSelectText),
 		"user-select: none":    style.UserSelect(style.UserSelectNone),
 		"user-select: all":     style.UserSelect(style.UserSelectAll),
@@ -96,11 +88,6 @@ func controlDeclarations() map[string]style.Declaration {
 		"scrollbar-width: thin":    style.ScrollbarWidth(style.ScrollbarThin),
 		"scrollbar-width: none":    style.ScrollbarWidth(style.ScrollbarNone),
 		"scrollbar-width: inherit": style.ScrollbarWidth(style.Inherit),
-
-		"border-image-slice: 8":               style.BorderImageSlice(style.SliceAt(8, 8, 8, 8)),
-		"border-image-slice: 0":               style.BorderImageSlice(style.SliceAt(0, 0, 0, 0)),
-		"border-image-slice: 8 12 16 20 fill": style.BorderImageSlice(framed),
-		"border-image-slice: initial":         style.BorderImageSlice(style.Initial),
 
 		"grid-auto-rows: 112px":                   style.GridAutoRows(card),
 		"grid-auto-rows: auto":                    style.GridAutoRows(style.TrackOf(style.Auto)),
@@ -135,9 +122,8 @@ func refusedDeclarations() map[string]style.Declaration {
 		"letter-spacing: stretch":              style.LetterSpacing(style.Stretch),
 		"word-spacing: none":                   style.WordSpacing(style.NoLimit),
 		"word-spacing: max-content":            style.WordSpacing(style.MaxContent),
-		"text-indent: auto":                    style.TextIndent(style.Auto),
-		"text-indent: none":                    style.TextIndent(style.NoLimit),
-		"border-image-slice: 8 -1 8 8":         style.BorderImageSlice(style.SliceAt(8, -1, 8, 8)),
+		"user-select: 3":                       style.UserSelect(style.UserSelectAll + 1),
+		"user-select: 255":                     style.UserSelect(style.UserSelectKind(255)),
 		"grid-auto-rows: ":                     style.GridAutoRows([]style.Track{}),
 		"grid-auto-rows: -4px":                 style.GridAutoRows(negative),
 		"grid-auto-rows: -1fr":                 style.GridAutoRows(style.Fr(-1)),

@@ -206,24 +206,50 @@ func WordSpacing[V SizeValue](value V) Declaration {
 	return declare[Size]("word-spacing", value)
 }
 
-// TextIndent is how far the first line of a text starts in from its edge, out below
-// 0: a length, or a percentage of the box's width. What an element holds inherits it.
-func TextIndent[V SizeValue](value V) Declaration {
-	return declareFrom("text-indent", value, indentBy)
+// TextIndentKind is what TextIndent takes: how far a block's first line starts in
+// from the others, a length or a percentage of the block's width, taken back below
+// 0. Hanging indents every line but the first; EachLine also the first after each
+// line break. The length is always needed: one left out is Auto, which a sheet
+// drops, as CSS refuses hanging alone.
+type TextIndentKind = values.Indent
+
+// TextIndentValue is what TextIndent is given: a Size, a TextIndentKind, a keyword
+// of the cascade, or a late value of either.
+type TextIndentValue interface {
+	Size | TextIndentKind | Keyword | *Late[Size] | *Late[TextIndentKind]
 }
 
-func indentBy(length Size) values.Indent {
-	return values.Indent{Length: length}
+// TextIndent is how far the first line of an element's text starts in, which what
+// it holds inherits.
+func TextIndent[V TextIndentValue](value V) Declaration {
+	const name = "text-indent"
+
+	switch given := any(value).(type) {
+	case Size:
+		return declare[TextIndentKind](name, indentOf(given))
+	case *Late[Size]:
+		return declare[TextIndentKind](name, lateFrom(given, indentOf))
+	default:
+		return declare[TextIndentKind](name, value)
+	}
 }
 
-// UserSelectKind is what UserSelect takes: whether a text can be selected.
+// indentOf is the indent of the first line alone by size.
+func indentOf(size Size) TextIndentKind {
+	return TextIndentKind{Length: size}
+}
+
+// UserSelectKind is what UserSelect takes: whether a selection takes the text of an
+// element.
 type UserSelectKind = computed.UserSelect
 
-// The ways a text is selected.
+// The ways a selection takes a text.
 const (
+	// UserSelectText lets a selection take the text.
 	UserSelectText = computed.SelectText
+	// UserSelectNone leaves the text out of any selection.
 	UserSelectNone = computed.SelectNone
-	// UserSelectAll takes the text whole, or not at all.
+	// UserSelectAll takes the element's text whole, or none of it.
 	UserSelectAll = computed.SelectAll
 )
 
@@ -233,7 +259,8 @@ type UserSelectValue interface {
 	UserSelectKind | Keyword | *Late[UserSelectKind]
 }
 
-// UserSelect is whether a drag selects an element's text, and what it holds with it.
+// UserSelect is whether a selection takes the text of an element, which what it
+// holds inherits. Initial is auto, which is UserSelectText where it is set.
 func UserSelect[V UserSelectValue](value V) Declaration {
 	return declare[UserSelectKind]("user-select", value)
 }
