@@ -120,6 +120,7 @@ ui.OnSelectionChange(func() { copyButton.SetAttr("data-count", strconv.Itoa(len(
 | Input | Does |
 |---|---|
 | a press and a drag | selects from the place nearest the press to the place nearest the pointer, over elements, lines, blocks, columns and scrollers. Held within 20 points of an edge of a box that scrolls the text, or past it, it scrolls it, up, down or sideways, the faster the farther out, as Chrome; a text field too |
+| a press or a drag above a text field's lines, or below them | goes to the start of its text, or to the end; on Windows to the character under the pointer, on the nearest line, as Chrome |
 | a double click, a triple click | selects the word, the block; a drag then goes on by words or blocks |
 | Shift and a click | moves the selection's end there |
 | a click in text or beside it | clears the selection |
