@@ -19,7 +19,11 @@ func RefusedText(d *rules.Declaration) string {
 	case computed.ColorScheme:
 		return colorSchemeDeclared(value)
 	case []string:
-		return `""`
+		return refusedNamesText(d.Name(), value)
+	case []float32:
+		return timesDeclared(value)
+	case []computed.Easing:
+		return easingsDeclared(value)
 	case []values.Shadow:
 		return shadowsDeclared(value)
 	case values.Weight:
@@ -47,6 +51,16 @@ func RefusedText(d *rules.Declaration) string {
 	default:
 		return refusedSizeText(d.Name(), specified)
 	}
+}
+
+// refusedNamesText is RefusedText of names, a value of the longhand property:
+// font-family is refused for a name it lacks, transition-property for what it names.
+func refusedNamesText(property string, names []string) string {
+	if property == computed.PropTransitionProperty {
+		return namesDeclared(names)
+	}
+
+	return `""`
 }
 
 // refusedSizeText is RefusedText of specified, a value of the longhand property

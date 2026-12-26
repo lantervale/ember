@@ -567,11 +567,11 @@ func textWrapLanguages() map[string]languageProp {
 // timesLanguages are the longhands of transition and animation.
 func timesLanguages() map[string]languageProp {
 	return map[string]languageProp{
-		computed.PropTransitionProperty:   entriesOf(readTransitionTarget).prop(),
-		computed.PropTransitionDuration:   entriesOf(readTime).prop(),
+		computed.PropTransitionProperty:   entriesOf(readTransitionTarget).writtenAs(namesDeclared).prop(),
+		computed.PropTransitionDuration:   entriesOf(readTime).writtenAs(timesDeclared).prop(),
 		computed.PropTransitionTiming:     entriesOf(readEasing).prop(),
-		computed.PropTransitionDelay:      entriesOf(readTime).prop(),
-		computed.PropTransitionBehavior:   entriesOf(readDiscrete).prop(),
+		computed.PropTransitionDelay:      entriesOf(readTime).writtenAs(timesDeclared).prop(),
+		computed.PropTransitionBehavior:   entriesOf(readDiscrete).writtenAs(behavioursDeclared).prop(),
 		computed.PropAnimationName:        entriesOf(readAnimationName).prop(),
 		computed.PropAnimationDuration:    entriesOf(readTime).prop(),
 		computed.PropAnimationTiming:      entriesOf(readEasing).prop(),

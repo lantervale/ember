@@ -67,6 +67,21 @@ doc := ui.NewDocument(
 )
 ```
 
+A rule moves a property from its old value to its new one with `style.Transition`, a part for each property, its time in seconds:
+
+```go
+style.Rule(
+	selector.Class("play"),
+	style.Transition(style.TransitionPart{
+		Property: "background-color",
+		Duration: 0.2,
+		Easing:   style.Easing{Kind: style.EaseOut},
+	}),
+)
+```
+
+With no `Property` the part is for all of them, and `style.Transition()` moves nothing. A sheet drops a transition whose property ember does not know, with a warning in `doc.Warnings()`.
+
 What the program's rules leave out stays as the sets have it: this button keeps its corners. See [decision 0307](../99-decisions/0307-a-programs-own-look-and-fonts-are-given-in-go.md).
 
 ### What no file system holds
