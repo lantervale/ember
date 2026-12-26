@@ -176,14 +176,12 @@ func buttonRules() []style.Ruleset {
 		style.BoxShadow(style.NoShadow),
 	).Also(selector.Class("item").Active())
 
+	// drawn on the button's wood: round it, the menu's parchment is as cream as the ring
 	focused := style.Rule(
 		selector.Class("new").FocusVisible(),
-		style.Outline(style.Px(2), style.OutlineSolid, style.Hex(Ink)),
-		style.OutlineOffset(style.Px(2)),
-	).Also(
-		selector.Class("item").FocusVisible(),
-		selector.Tag("input").Class("volume").FocusVisible(),
-	)
+		style.Outline(style.Px(3), style.OutlineSolid, style.Hex(Ink)),
+		style.OutlineOffset(style.Px(-7)),
+	).Also(selector.Class("item").FocusVisible())
 
 	return []style.Ruleset{
 		wooden,
@@ -235,6 +233,12 @@ func plateRules() []style.Ruleset {
 		style.AccentColor(style.Hex(parchmentInk)),
 	)
 
+	volumeFocused := style.Rule(
+		selector.Tag("input").Class("volume").FocusVisible(),
+		style.Outline(style.Px(2), style.OutlineSolid, style.Hex(parchmentInk)),
+		style.OutlineOffset(style.Px(2)),
+	)
+
 	return []style.Ruleset{
 		over,
 		behind,
@@ -242,5 +246,6 @@ func plateRules() []style.Ruleset {
 		lines,
 		small,
 		volume,
+		volumeFocused,
 	}
 }
