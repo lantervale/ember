@@ -41,7 +41,8 @@ func TestTheUIShaderCompilesAndEveryBlendMakesAPipeline(t *testing.T) {
 	if _, err := r.pipeline(draw.Add, target2D{format: wgpu.RGBA8Unorm}, gradientShading); err != nil || len(r.pipelines) != 11 {
 		t.Fatal("a batch holding a gradient draws with a pipeline of its own")
 	}
-	if _, err := r.pipeline(draw.Alpha, target2D{format: wgpu.RGBA8Unorm}, rampShading); err != nil || len(r.pipelines) != 12 {
+	_, err := r.pipeline(draw.Alpha, target2D{format: wgpu.RGBA8Unorm}, rampShading)
+	if err != nil || len(r.pipelines) != 12 {
 		t.Fatal("a batch of gradients asking nothing else draws with the ramp shader's pipeline")
 	}
 }

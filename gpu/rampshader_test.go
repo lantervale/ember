@@ -18,7 +18,8 @@ func TestTheRampShaderReadsRampsAndNothingElse(t *testing.T) {
 	assert.Contains(t, src, "fn gradientAt(")
 	assert.Contains(t, src, "fn image(")
 	assert.Contains(t, src, "fn srgbEncode(")
-	for _, absent := range []string{"lightAt", "fn blended(", "fn mixed(", "fn roundedClip(", "fn cut(", "fn orb(", "acesInverse", "{{"} {
+	absent := []string{"lightAt", "fn blended(", "fn mixed(", "fn roundedClip(", "fn cut(", "fn orb(", "acesInverse", "{{"}
+	for _, absent := range absent {
 		assert.NotContains(t, src, absent)
 	}
 }
@@ -57,5 +58,6 @@ func TestABatchOfGradientsAskingNothingElseRunsTheRampShader(t *testing.T) {
 	}
 
 	r.wholeShaderOnly = true
-	assert.Equal(t, gradientShading, r.shadingOf(gradients(asIs), plain), "a test holding the ramp shader to the whole one")
+	assert.Equal(t, gradientShading, r.shadingOf(gradients(asIs), plain),
+		"a test holding the ramp shader to the whole one")
 }
