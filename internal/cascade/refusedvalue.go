@@ -67,6 +67,9 @@ var sizeUses = map[string]sizeUse{
 
 	"vertical-align": {negative: true},
 
+	"text-decoration-thickness": {auto: true, negative: true},
+	"text-underline-offset":     {auto: true, negative: true},
+
 	"top":    {auto: true, negative: true},
 	"right":  {auto: true, negative: true},
 	"bottom": {auto: true, negative: true},
@@ -232,7 +235,7 @@ func refusesValue(property string, specified any) bool {
 		return value.Count == 2 && !value.Words[0].PairsWith(value.Words[1])
 	default:
 		return refusedTransition(property, specified) || refusedTransform(specified) ||
-			refusesFont(property, specified) || refusesSize(property, specified)
+			refusesFont(property, specified) || refusesWriting(specified) || refusesSize(property, specified)
 	}
 }
 
@@ -266,6 +269,27 @@ func refusesFont(property string, specified any) bool {
 	}
 
 	return false
+}
+
+// refusesWriting reports whether specified, how a text is read, broken or underlined or
+// what an element is to its window, is none of the kinds its type has.
+func refusesWriting(specified any) bool {
+	switch value := specified.(type) {
+	case computed.DecorationStyle:
+		return value > computed.DecorationDashed
+	case computed.WordBreak:
+		return value > computed.WordBreakBreakWord
+	case computed.FontKerning:
+		return value > computed.KerningNone
+	case computed.Direction:
+		return value > computed.RTL
+	case computed.UnicodeBidi:
+		return value > computed.BidiPlaintext
+	case computed.AppRegion:
+		return value == computed.AppRegionNone || value > computed.AppRegionNoDrag
+	default:
+		return false
+	}
 }
 
 // refusedVariant reports whether words, the value of a longhand of font-variant
@@ -436,6 +460,8 @@ func refusesSize(property string, specified any) bool {
 		return value.Kind == values.FontSizeLength && !use.takes(value.Length)
 	case values.Vertical:
 		return value.Align == computed.AlignLength && !use.takes(value.Shift)
+	case values.Thickness:
+		return !value.FromFont && !use.takes(value.Length)
 	case values.Width:
 		return !value.Named && !use.takes(value.Length)
 	case values.BorderSpacing:

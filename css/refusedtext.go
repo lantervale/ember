@@ -93,6 +93,8 @@ func refusedSizeText(property string, specified any) string {
 		return sizeDeclared(value.Length)
 	case values.Vertical:
 		return sizeDeclared(value.Shift)
+	case values.Thickness:
+		return thicknessDeclared(value)
 	case values.Width:
 		return widthDeclared(value)
 	case values.BorderSpacing:
