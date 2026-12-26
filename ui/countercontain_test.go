@@ -50,9 +50,11 @@ body { margin: 0; }
 	assert.Empty(t, d.Warnings())
 }
 
-// contain: style scopes counter-increment and counter-set to the element's subtree:
-// what is after the element reads the counter as it was before it; a counter() inside the
-// element still reads a counter made outside, as only the increments are scoped.
+// contain: style scopes counter-increment and counter-set to the element's subtree, the
+// element's own reaching outside: what is after the element reads the counter as the
+// element itself left it; a counter() inside the element still reads a counter made
+// outside, as only the increments are scoped. An element of display: contents makes no
+// box and contains nothing.
 func TestStyleContainmentScopesTheCountersASubtreeIncrementsOrSets(t *testing.T) {
 	d := usual.Document(css.CSS(`
 body { counter-reset: n 1 chapter 7; }
@@ -60,6 +62,7 @@ body { counter-reset: n 1 chapter 7; }
 .up { counter-increment: n; }
 .set { counter-set: n 40; }
 .shows::after { content: counter(n) "/" counter(chapter); }
+.contents { display: contents; }
 `))
 	inside := html.Div(ui.Class("up", "shows"))
 	set := html.Div(ui.Class("set", "shows"))
@@ -67,7 +70,10 @@ body { counter-reset: n 1 chapter 7; }
 	after := html.Div(ui.Class("shows"))
 	plain := html.Div(ui.Class("up"), html.Div(ui.Class("up", "shows")))
 	afterPlain := html.Div(ui.Class("shows"))
-	d.Body().Append(box, after, plain, afterPlain)
+	inContents := html.Div(ui.Class("up", "shows"))
+	contents := html.Div(ui.Class("box", "contents", "up"), inContents)
+	afterContents := html.Div(ui.Class("shows"))
+	d.Body().Append(box, after, plain, afterPlain, contents, afterContents)
 
 	d.Layout(geom.V2(300, 300))
 
@@ -75,10 +81,14 @@ body { counter-reset: n 1 chapter 7; }
 	_, setText, _ := ui.Generated(d, set, true)
 	_, afterText, _ := ui.Generated(d, after, true)
 	_, afterPlainText, _ := ui.Generated(d, afterPlain, true)
-	assert.Equal(t, "2/7", insideText,
-		"the box's own increment makes a counter from 0 and its child adds one; chapter is read from outside")
-	assert.Equal(t, "40/7", setText, "the set works on the box's own counter")
-	assert.Equal(t, "1/7", afterText, "after the box, the body's counter stands as before it")
-	assert.Equal(t, "3/7", afterPlainText, "without containment two increments reach the body's counter")
+	_, inContentsText, _ := ui.Generated(d, inContents, true)
+	_, afterContentsText, _ := ui.Generated(d, afterContents, true)
+	assert.Equal(t, "1/7", insideText,
+		"the child's increment makes a counter of its own from 0; chapter is read from outside")
+	assert.Equal(t, "40/7", setText, "the set works on that counter")
+	assert.Equal(t, "2/7", afterText, "after the box, the body's counter holds the box's own increment alone")
+	assert.Equal(t, "4/7", afterPlainText, "without containment two increments reach the body's counter")
+	assert.Equal(t, "6/7", inContentsText, "a display: contents element contains nothing")
+	assert.Equal(t, "6/7", afterContentsText)
 	assert.Empty(t, d.Warnings())
 }

@@ -75,10 +75,10 @@ func (c *counting) element(n *dom.Node, depth int) {
 	if st == nil || st.Display == computed.DisplayNone {
 		return
 	}
+	c.apply(n, st, depth)
 	if containsStyle(st) {
 		c.bounds = append(c.bounds, depth)
 	}
-	c.apply(n, st, depth)
 	if st.ListItem {
 		c.item(n, data, st, c.number(n, st, depth))
 	}
@@ -107,10 +107,14 @@ func (c *counting) element(n *dom.Node, depth int) {
 }
 
 // containsStyle reports whether st has style containment, which scopes the
-// counters its element's subtree increments or sets to that subtree (CSS
-// Containment): contain: style, or a size container, which contains its style
-// too (css-conditional-5).
+// counters its element's subtree increments or sets to that subtree, the
+// element's own out of it (CSS Containment): contain: style, or a size
+// container, which contains its style too (css-conditional-5). An element of
+// display: contents makes no box, so it contains nothing.
 func containsStyle(st *computed.Computed) bool {
+	if st.Display == computed.Contents {
+		return false
+	}
 	if st.Contain&computed.ContainStyle != 0 {
 		return true
 	}
@@ -266,8 +270,7 @@ func (c *counting) touch(name string, depth int) int {
 	if i := c.find(name); i >= 0 && c.reaches(i) {
 		return i
 	}
-	inside := len(c.bounds) > 0 && c.bounds[len(c.bounds)-1] == depth
-	c.stack = append(c.stack, counter{name: name, depth: depth, nested: inside})
+	c.stack = append(c.stack, counter{name: name, depth: depth})
 
 	return len(c.stack) - 1
 }
@@ -279,7 +282,7 @@ func (c *counting) reaches(i int) bool {
 		return true
 	}
 
-	return c.stack[i].depth >= c.bounds[len(c.bounds)-1]
+	return c.stack[i].depth > c.bounds[len(c.bounds)-1]
 }
 
 func (c *counting) find(name string) int {
