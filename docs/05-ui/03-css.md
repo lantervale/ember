@@ -469,6 +469,8 @@ The `font` shorthand is `[style] [small-caps] [weight] [stretch] size[/line-heig
 
 A line's height and its baseline are Chrome's to the layout unit, at every size and device scale ([decision 0217](../99-decisions/0217-line-metrics-round-to-device-pixels-as-chromes.md)): `line-height: normal` is the face's ascent, descent and line gap rounded each to whole device pixels (on macOS the machine's Times, Helvetica and Courier stand 15% taller, as Chrome has them there), a number or a length floors to 1/64 of a device pixel, and the line's baseline stands below the ascent by half the leading floored to device pixels; `sub` and `super` move a box by a fifth or a third of its parent's font size and a device pixel more.
 
+A one-line field (`input`) has Chrome's line: it stands in the middle of the field whatever its `align-content`, also when the field is too short for it. It does without its `line-height`, as if it were `normal`, where that is no taller than the font's size, shorter than the field's own `height` (not its `min-height`), or where that `height` is a percentage.
+
 ### Font faces
 
 An `@font-face` says more of its face than its family, weight, style and `unicode-range`, as in Chrome ([decision 0143](../99-decisions/0143-a-faces-look-and-the-faces-a-family-has-follow-its-sheets.md)): `font-stretch` (one width or a variable font's range) chooses among a family's faces by `font-stretch`, before style and weight; `size-adjust` scales its glyphs, advances and metrics; `ascent-override`, `descent-override` and `line-gap-override` set its metrics as a percentage of the font size; `font-feature-settings` shapes its text with those features ([below](#opentype-features)).

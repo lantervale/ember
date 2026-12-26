@@ -25,6 +25,9 @@ import (
 // laid out in lines.
 type inlineContent struct {
 	owner *node
+	// field is the style of a one-line field's line where it is not its owner's: with a
+	// normal line-height (dropsLineHeight).
+	field *computed.Computed
 	runs  []*textRun
 	spans []*inlineSpan
 	// pieces is the content cut at break opportunities, text measured once.
@@ -1211,6 +1214,9 @@ func (c *inlineContent) hasFirst() bool { return c.firstPieces != nil && !c.unin
 func (c *inlineContent) rootStyle() *computed.Computed {
 	if c.firstOn {
 		return c.line
+	}
+	if c.field != nil {
+		return c.field
 	}
 	return c.owner.st
 }
