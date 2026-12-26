@@ -43,6 +43,9 @@ type Result struct {
 	Pixels    int     `json:"pixels"`
 	Total     int     `json:"total"`
 	OK        bool    `json:"ok"`
+	// Note is a "retry" row's reading: the X server's sockets at the refusal
+	// and at the second run, and what that run did.
+	Note string `json:"note,omitempty"`
 }
 
 // ResultsFile is the file in EMBER_UI_RESULTS that each comparison adds a
@@ -105,13 +108,17 @@ func check(t testing.TB, kind, name string, d Diff, threshold float64) {
 	if !ok {
 		t.Errorf("mean difference %.4f, more than %.4f", d.Mean, threshold)
 	}
+	record(t, Result{Kind: kind, Name: name, Mean: d.Mean, Threshold: threshold, Pixels: d.Pixels, Total: d.Total, OK: ok})
+}
+
+// record adds r to EMBER_UI_RESULTS's file, when that folder is set.
+func record(t testing.TB, r Result) {
+	t.Helper()
 	dir := os.Getenv("EMBER_UI_RESULTS")
 	if dir == "" {
 		return
 	}
-	line, err := json.Marshal(
-		Result{Kind: kind, Name: name, Mean: d.Mean, Threshold: threshold, Pixels: d.Pixels, Total: d.Total, OK: ok},
-	)
+	line, err := json.Marshal(r)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -133,10 +133,14 @@ func pixelsAt(t testing.TB, pkg string, w, h int, zoom float32, shots int, thres
 	}
 	shot, page := filepath.Join(dir, "ember.png"), filepath.Join(dir, "page.html")
 	run := func(env ...string) {
-		cmd := exec.CommandContext(t.Context(), "go", "run", pkg)
-		cmd.Env = append(pageEnv(os.Environ(), filepath.Join(dir, "crash")), fmt.Sprintf("EMBER_UI_ZOOM=%g", zoom))
-		cmd.Env = append(cmd.Env, env...)
-		if out, err := cmd.CombinedOutput(); err != nil {
+		out, err := onceMore(t, filepath.Base(pkg), func() ([]byte, error) {
+			cmd := exec.CommandContext(t.Context(), "go", "run", pkg)
+			cmd.Env = append(pageEnv(os.Environ(), filepath.Join(dir, "crash")), fmt.Sprintf("EMBER_UI_ZOOM=%g", zoom))
+			cmd.Env = append(cmd.Env, env...)
+
+			return cmd.CombinedOutput()
+		})
+		if err != nil {
 			t.Fatalf("%s: %v: %s", pkg, err, out)
 		}
 	}
