@@ -7,16 +7,48 @@ package main
 
 import (
 	"github.com/lantervale/ember"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // page centres the panel and gives the orb and the buttons their size.
-const page = `html, body { height: 100%; } body { display: flex; align-items: center; justify-content: center; }
-#orb { width: 96px; height: 96px; } #hurt, #heal { width: 100px; height: 32px; }`
+func page() style.Stylesheet {
+	whole := style.Rule(
+		selector.Tag("html"),
+		style.Height(style.Percent(100)),
+	).Also(selector.Tag("body"))
+
+	centred := style.Rule(
+		selector.Tag("body"),
+		style.Display(style.DisplayFlex),
+		style.AlignItems(style.AlignCenter),
+		style.JustifyContent(style.AlignCenter),
+	)
+
+	orb := style.Rule(
+		selector.ID("orb"),
+		style.Width(style.Px(96)),
+		style.Height(style.Px(96)),
+	)
+
+	buttons := style.Rule(
+		selector.ID("hurt"),
+		style.Width(style.Px(100)),
+		style.Height(style.Px(32)),
+	).Also(selector.ID("heal"))
+
+	return style.Sheet(
+		"page",
+		whole,
+		centred,
+		orb,
+		buttons,
+	)
+}
 
 func main() {
 	win := platform.NewWindow(
@@ -39,7 +71,7 @@ func orbPage() (*ui.Document, *Health) {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.CSS(page),
+		ui.Styles(page()),
 	)
 	health := &Health{orb: NewOrb(doc, 100, ui.ID("orb")), label: kit.Label("Health: 100", ui.ID("label"))}
 	hurt := kit.Button("Hurt", ui.ID("hurt"), ui.OnClick(health.Hurt))

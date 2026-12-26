@@ -14,21 +14,47 @@ import (
 	"fmt"
 
 	"github.com/lantervale/ember"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // page places the settings under the window's top, at most 560 points
 // wide and 375 high, so resizing them never covers the status line at the
 // bottom left, and the slots' list 100 points high.
-const page = `
-#settings { top: 30px; bottom: auto; width: 380px; max-width: 560px; max-height: 375px; }
-#slots { height: 100px; padding: 8px; }
-#status { position: fixed; left: 20px; bottom: 12px; }
-`
+func page() style.Stylesheet {
+	settings := style.Rule(
+		selector.ID("settings"),
+		style.Top(style.Px(30)),
+		style.Bottom(style.Auto),
+		style.Width(style.Px(380)),
+		style.MaxWidth(style.Px(560)),
+		style.MaxHeight(style.Px(375)),
+	)
+
+	slots := style.Rule(
+		selector.ID("slots"),
+		style.Height(style.Px(100)),
+		style.Padding(style.Px(8)),
+	)
+
+	status := style.Rule(
+		selector.ID("status"),
+		style.Position(style.PositionFixed),
+		style.Left(style.Px(20)),
+		style.Bottom(style.Px(12)),
+	)
+
+	return style.Sheet(
+		"page",
+		settings,
+		slots,
+		status,
+	)
+}
 
 func main() {
 	win := platform.NewWindow(
@@ -63,7 +89,7 @@ func newSettings() *settings {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.CSS(page),
+		ui.Styles(page()),
 	)
 
 	s := &settings{doc: doc}
