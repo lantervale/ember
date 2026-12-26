@@ -378,7 +378,9 @@ func runAt(dir, address string, size geom.Vec2, action string, m css.Media) ([]b
 	}
 	cmd := browserCommand(ctx, helpersWait, browser.Checked(), args...)
 	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
+	sink, closeSink := stderrCopy(&stderr)
+	defer closeSink()
+	cmd.Stderr = sink
 	out, err := cmd.Output()
 	if err != nil {
 		if bytes.Contains(stderr.Bytes(), []byte("Teardown watchdog expired")) && done(action, out) {

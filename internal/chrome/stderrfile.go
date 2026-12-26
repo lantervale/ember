@@ -16,17 +16,30 @@ import (
 // page's fate is in Chrome's own log (#1324).
 const stderrDirEnv = "EMBER_CHROME_STDERR_DIR"
 
-// stderrSink is where a Chrome's standard error goes: the kept ends, and
-// the whole of it to a file in stderrDirEnv's folder when one is named.
-func (b *Browser) stderrSink() io.Writer {
+// StderrFile is a new file for the whole of one Chrome's standard error
+// in the folder EMBER_CHROME_STDERR_DIR names, chrome-<time>.log, nil
+// when no folder is named or the file cannot be made: the one-shot
+// Chromes of uichrome keep theirs there too, as the browser does.
+func StderrFile() *os.File {
 	dir := os.Getenv(stderrDirEnv)
 	if dir == "" {
-		return &b.said
+		return nil
 	}
 	name := fmt.Sprintf("chrome-%s.log", time.Now().UTC().Format("150405.000000"))
 	//nolint:gosec // the folder the developer names in EMBER_CHROME_STDERR_DIR, as EMBER_CHROME
 	f, err := os.Create(filepath.Join(dir, name))
 	if err != nil {
+		return nil
+	}
+
+	return f
+}
+
+// stderrSink is where a Chrome's standard error goes: the kept ends, and
+// the whole of it to a file in stderrDirEnv's folder when one is named.
+func (b *Browser) stderrSink() io.Writer {
+	f := StderrFile()
+	if f == nil {
 		return &b.said
 	}
 	b.stderrFile = f
