@@ -31,6 +31,51 @@ func inlinifiedFixed(out map[string]cascadedValue, c *computed.Computed) {
 	}
 }
 
+// blockifiedWords are the displays the engine blockifies (CSS Display 3: the root,
+// a box out of the flow, a float, a flex or grid item, a legend), each with the
+// display it computes to then and Chrome's word for it.
+//
+//nolint:gochecknoglobals // lookup table
+var blockifiedWords = map[string]struct {
+	display computed.Display
+	word    string
+}{
+	kwInline:             {computed.Block, kwBlock},
+	"inline-block":       {computed.Block, kwBlock},
+	"inline-flex":        {computed.FlexDisplay, kwFlex},
+	"inline-grid":        {computed.GridDisplay, computed.ShortGrid},
+	"inline-table":       {computed.Block, kwTable},
+	"-webkit-inline-box": {computed.FlexDisplay, "-webkit-box"},
+	kwRuby:               {computed.Block, "block ruby"},
+	"table-row":          {computed.Block, kwBlock},
+	"table-cell":         {computed.Block, kwBlock},
+	"table-row-group":    {computed.Block, kwBlock},
+	"table-header-group": {computed.Block, kwBlock},
+	"table-footer-group": {computed.Block, kwBlock},
+	"table-column":       {computed.Block, kwBlock},
+	"table-column-group": {computed.Block, kwBlock},
+	"table-caption":      {computed.Block, kwBlock},
+}
+
+// blockifiedFixed writes the display of a box the engine blockified, c its style,
+// as it computes there: inline and inline-block as block, inline-flex as flex,
+// inline-grid as grid, inline-table as table, a table part as block. A table part
+// still one is left as declared.
+func blockifiedFixed(out map[string]cascadedValue, c *computed.Computed) {
+	v, asked := out[computed.PropDisplay]
+	if !asked {
+		return
+	}
+	to, ok := blockifiedWords[v.text]
+	if !ok || c.Display != to.display {
+		return
+	}
+	if _, part := tableParts[v.text]; part && c.TablePart != computed.NoTablePart {
+		return
+	}
+	out[computed.PropDisplay] = cascadedValue{text: to.word, declared: v.declared}
+}
+
 // topLayerFixed writes the display and position of an element of the top
 // layer, or of a ::backdrop, as they compute there: display: contents as
 // block, a static, relative or sticky position as absolute.

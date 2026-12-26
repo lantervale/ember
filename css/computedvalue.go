@@ -101,6 +101,7 @@ func (ins Inspector) cascaded(names []string) map[string]cascadedValue {
 	out, inherited := valuesOf(on, set, names)
 	inherit(set, inherited, out)
 	inlinifiedFixed(out, on.Style())
+	blockifiedFixed(out, on.Style())
 	ins.moved(names, out)
 	if set.InTopLayer() {
 		topLayerFixed(out)
@@ -130,8 +131,10 @@ func (ins Inspector) pseudoCascaded(pseudo string, names []string) map[string]ca
 	defer selectors.EndPass()
 
 	set := ins.of.InspectedPseudo(pseudo)
-	out, inherited := valuesOf(set.Read(), set, names)
+	on := set.Read()
+	out, inherited := valuesOf(on, set, names)
 	inherit(set, inherited, out)
+	blockifiedFixed(out, on.Style())
 	if pseudo == kwMarker {
 		for name, text := range markerFixed {
 			if _, asked := out[name]; asked {

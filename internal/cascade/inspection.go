@@ -225,9 +225,23 @@ func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *InspectedElemen
 	rem := dom.Data(root).Style.Font.Size
 
 	of := &ctx{c: parent, em: parent.Font.Size, rem: rem, env: &t.env, sized: true, lined: true}
-	own, styled := of.pseudo(&in.m, n, t.all, pseudo, nil)
+	boxed := pseudo == "before" || pseudo == "after"
+	base := parent
+	if boxed {
+		// A ::before or ::after starts from a blank style, as the pipeline has it
+		// (generated); a marker, a placeholder or a selection from its element's.
+		base = computed.Bare()
+		base.Start(initial, parent)
+	}
+	own, styled := of.pseudoFrom(&in.m, n, t.all, pseudo, nil, base)
 	if !styled {
 		own = parent
+	}
+	if styled && boxed {
+		// The box is blockified as an element's would be, which the pipeline does
+		// for it in finish.
+		box := ctx{c: own, parent: parent, env: &t.env, node: n, self: true}
+		box.display(false)
 	}
 	set := &InspectedElement{c: own.Clone(), above: StyledElement{t: t, n: n}}
 
