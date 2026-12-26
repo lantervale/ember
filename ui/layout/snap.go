@@ -68,7 +68,7 @@ func (p *pen) step(q piece, perGap float32) float32 {
 	if !isText(q.kind) {
 		p.close()
 		at := p.start
-		if q.kind == tab {
+		if q.kind == tab && q.stop > 0 {
 			p.start += tabAdvance(at-p.origin, q.stop, q.least)
 		} else if q.kind != newline {
 			p.start += q.width

@@ -2038,6 +2038,9 @@ type line struct {
 	indent float32
 	// hyphen is the soft hyphen the line breaks after, showing its hyphen, -1 for none.
 	hyphen int
+	// hang is how far the kept spaces hanging at the line's end, before the edges hung
+	// after them, reach past its width.
+	hang float32
 	// start is how the line starts, which sets the trim of an opening bracket starting
 	// it, and closed is set when its last closing bracket is trimmed to fit
 	// (text-spacing-trim).
@@ -2280,7 +2283,7 @@ func (c *inlineContent) fitEnd(i, end int, width float32) int {
 // end there, the spaces would be dropped. hung is false for a unit that begins otherwise.
 func (c *inlineContent) hangEnd(pending, i, end int) (int, bool) {
 	for k := pending; k < i; k++ {
-		if !c.passes(c.pieces[k]) {
+		if !c.passes(c.pieces[k]) && !c.hangs(k) {
 			return end, false
 		}
 	}
@@ -2297,6 +2300,18 @@ func (c *inlineContent) hangEnd(pending, i, end int) (int, bool) {
 		return last + 1, true
 	}
 	return end, false
+}
+
+// hangs reports whether piece i is a space or a tab of text that keeps its spaces and
+// wraps (white-space: pre-wrap): at a line's end it hangs, taking no room of the line.
+func (c *inlineContent) hangs(i int) bool {
+	p := c.pieces[i]
+	if p.kind != gap && p.kind != tab {
+		return false
+	}
+	ws := c.runs[p.run].st.WhiteSpace
+
+	return !collapses(ws) && wraps(ws)
 }
 
 // shown is line l's pieces as they are placed: the collapsible spaces before its first
@@ -2560,14 +2575,12 @@ func (b *breaker) one(i int, width float32) (int, bool) {
 				next, alone = c.measureUnit(b.at, b.pending, i, end, lead)
 			}
 		}
-		kept := next
+		h := hungUnit{kept: next}
 		if hung {
-			kept = b.kept
-			for k := i; k < end; k++ {
-				kept.step(lead.of(c.pieces, k), 0)
-			}
+			h = b.hang(i, end, lead, next, width)
 		}
-		if !b.blank && !hung && b.wrapsBefore(i) && !b.ligatureOpens() && b.endsBefore(i, end, next, width) {
+		if !b.blank && !h.hung && !h.fits && b.wrapsBefore(i) && !b.ligatureOpens() &&
+			b.endsBefore(i, end, next, width) {
 			b.finish(i)
 			return i, true
 		}
@@ -2576,9 +2589,13 @@ func (b *breaker) one(i int, width float32) (int, bool) {
 				return after, true
 			}
 		}
-		b.at, b.kept = next, kept
+		b.at, b.kept = next, h.kept
+		b.cur.hang = 0
+		if h.hangs {
+			b.cur.hang = next.end() - h.kept.end()
+		}
 		b.spaced = -1
-		if hung {
+		if h.hung {
 			b.spaced = b.pending
 		}
 		b.pending = -1
@@ -2590,6 +2607,34 @@ func (b *breaker) one(i int, width float32) (int, bool) {
 		i = end
 	}
 	return i, false
+}
+
+// hungUnit is how a unit of edges after the spaces pending before it stands on its line:
+// kept is the pen the line's width reaches past it, hung is set where the unit hangs
+// after those spaces, hangs where the spaces are kept ones that hang too, and fits where
+// kept spaces take their room instead, the unit fitting after them.
+type hungUnit struct {
+	kept  pen
+	hung  bool
+	hangs bool
+	fits  bool
+}
+
+// hang is how the unit [i, end), measured to next with the spaces pending before it and
+// hung after them, stands on the open line: the spaces a sheet keeps take their room
+// where the unit fits in width after them, and hang where it does not.
+func (b *breaker) hang(i, end int, lead leadWord, next pen, width float32) hungUnit {
+	c := b.c
+	hangs := c.hangs(b.pending)
+	if hangs && !b.endsBefore(i, end, next, width) {
+		return hungUnit{kept: next, fits: true}
+	}
+	kept := b.kept
+	for k := i; k < end; k++ {
+		kept.step(lead.of(c.pieces, k), 0)
+	}
+
+	return hungUnit{kept: kept, hung: true, hangs: hangs}
 }
 
 // closingAfter takes the newline at i and the span ends right after it onto the open
@@ -3977,6 +4022,10 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 		}
 		off, perGap := c.align(n.st, l, li == len(ls)-1, l.avail-l.width)
 		x := inset.l + l.x + off
+		if c.direction(n.st) == computed.RTL {
+			// what hangs at the line's end shows past it, on the left
+			x -= l.hang
+		}
 		if c.outside {
 			c.markerLine.X, c.markerLine.W = inset.l+l.x, l.avail
 		}
@@ -4468,14 +4517,7 @@ func (t *tree) ellipsizeStart(c *inlineContent, pieces []piece, width float32, t
 // align is where line l starts in free room and how much each of its spaces grows: justify
 // spreads the room over the spaces of every line but the last and those a newline ends.
 func (c *inlineContent) align(st *computed.Computed, l line, last bool, free float32) (float32, float32) {
-	dir := st.Dir
-	if st.Bidi == computed.BidiPlaintext {
-		// the paragraph's own direction, read from its text
-		dir = computed.LTR
-		if c.base%2 == 1 {
-			dir = computed.RTL
-		}
-	}
+	dir := c.direction(st)
 	if free < 0 && dir == computed.RTL {
 		// a line too long for its box is start aligned, and overflows its end
 		return free, 0
@@ -4497,6 +4539,19 @@ func (c *inlineContent) align(st *computed.Computed, l line, last bool, free flo
 		return start, 0
 	}
 	return 0, free / float32(gaps)
+}
+
+// direction is the direction the lines of a block styled st are aligned in: its own,
+// or under unicode-bidi: plaintext the paragraph's own, read from its text.
+func (c *inlineContent) direction(st *computed.Computed) computed.Direction {
+	if st.Bidi != computed.BidiPlaintext {
+		return st.Dir
+	}
+	if c.base%2 == 1 {
+		return computed.RTL
+	}
+
+	return computed.LTR
 }
 
 // fitPrefix is the longest run of whole graphemes at the start of text no wider than room,

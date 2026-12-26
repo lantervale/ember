@@ -426,7 +426,7 @@ type matcher struct {
 	long   []*rules.Declaration
 	custom []*rules.Declaration
 	// off are, sheet by sheet, the rules whose @media rules don't hold
-	// (mediaOff), and ranks each sheet's layers' depths (layerRanks);
+	// (mediaOff), and ranks each sheet's layers' depths (LayerRanks);
 	// both nil when no sheet has any.
 	off   [][]bool
 	ranks [][]int32
@@ -837,12 +837,12 @@ func setsLonghand(d *rules.Declaration, name string) bool {
 // longhand name.
 func (m *matcher) declared(name string) bool { return m.long[properties.Index[name]] != nil }
 
-// layerRanks gives the cascade layers of sheets their depths, sheet by
+// LayerRanks gives the cascade layers of sheets their depths, sheet by
 // sheet in the order of Sheet.layers: 1 for the layer that wins over the
 // others, more for each it wins over. Layers are ordered as they are
 // first named across the sheets, a layer inside another under that
 // one's own rules; nil when no sheet has a layer.
-func layerRanks(sheets []*rules.Sheet) [][]int32 {
+func LayerRanks(sheets []*rules.Sheet) [][]int32 {
 	type node struct {
 		kids []string
 		rank int32

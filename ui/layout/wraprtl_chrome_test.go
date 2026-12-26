@@ -22,7 +22,11 @@ func TestLatinLinesWrappingInAnRTLParagraphMatchChrome(t *testing.T) {
 			html.Span(ui.Text("beta   ")), ui.Text("    "),
 			html.Span(ui.Text("gamma")))
 	}
-	d := page(spans("normal"), spans("pre-wrap"))
+	tabs := html.P(css.Style("direction: rtl; width: 110px; font-size: 16px; white-space: pre-wrap"),
+		html.Span(ui.Text("alpha")), ui.Text("\t"),
+		html.Span(ui.Text("beta\t")), ui.Text("\t"),
+		html.Span(ui.Text("gamma")))
+	d := page(spans("normal"), spans("pre-wrap"), tabs)
 	css.AddSheet(d, "span { padding: 0 3px }")
 	size := geom.V2(800, 600)
 	r := uichrome.Match(t, d, size)

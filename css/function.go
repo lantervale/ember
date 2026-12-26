@@ -38,7 +38,7 @@ const maxCallDepth = 32
 
 // functionRule reads an @function rule into the sheet; one whose
 // prelude or a parameter's type doesn't read is dropped, as in Chrome.
-func (p *parser) functionRule(t Token) {
+func (p *parser) functionRule(t Token, in scope) {
 	prelude, block := p.prelude()
 	if !block {
 		p.warnf(t.Pos, "@function has no { block }")
@@ -57,7 +57,7 @@ func (p *parser) functionRule(t Token) {
 	f.written = "@function " + strings.TrimSpace(join(prelude)) + " {" + join(body) + "}"
 	p.functionBody(&f, body, nil)
 	define(p.sheet, func(d *definitions) {
-		d.functions = append(d.functions, definition[*customFunction]{rule: &f})
+		d.functions = append(d.functions, definition[*customFunction]{name: f.name, rule: &f, layer: in.layer})
 	})
 }
 
