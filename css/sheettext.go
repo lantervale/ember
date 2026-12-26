@@ -128,7 +128,7 @@ func SheetText(s *Sheet) string {
 		for _, m := range k.Media {
 			b.WriteString("@media " + mediaWritten(s.Media[m]) + " { ")
 		}
-		b.WriteString("@keyframes " + k.Written + " {")
+		b.WriteString("@keyframes " + keyframesNameWritten(&k) + " {")
 		for _, f := range k.Frames() {
 			b.WriteString(" " + strconv.FormatFloat(float64(f.At())*100, 'f', -1, 32) + "% {")
 			for _, d := range f.Declarations() {
@@ -159,6 +159,16 @@ func SheetText(s *Sheet) string {
 		b.WriteString(withinMedia(s, d.media, d.rule.written) + "\n")
 	}
 	return b.String()
+}
+
+// keyframesNameWritten is the name of k as it was written, from what it is for one
+// written in Go.
+func keyframesNameWritten(k *rules.SheetKeyframes) string {
+	if k.Written == "" {
+		return keyframesNameDeclared(k.Name())
+	}
+
+	return k.Written
 }
 
 // withinMedia is rule in the @media rules of s at the places media.

@@ -1,6 +1,7 @@
 package cascade
 
 import (
+	"fmt"
 	"math"
 	"slices"
 	"strings"
@@ -283,6 +284,8 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	for _, spec := range list {
 		frames := t.keyframes(spec.Name)
 		if frames == nil {
+			t.warnOfNoFrames(n, spec.Name)
+
 			continue
 		}
 		i := slices.IndexFunc(old, func(an *animation) bool { return an != nil && an.Name == spec.Name })
@@ -303,6 +306,25 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	}
 }
 
+// warnOfNoFrames warns once that no sheet holds the frames named name, an animation of
+// them running nothing. A page's sheets may name what they like, as in Chrome, and one
+// still fetching another may get them from it.
+func (t *Transitions) warnOfNoFrames(n *dom.Node, name string) {
+	fetching := slices.ContainsFunc(t.all, func(s *rules.Sheet) bool { return s.Importing })
+	if t.browser || fetching || t.frameless[name] {
+		return
+	}
+
+	if t.frameless == nil {
+		t.frameless = map[string]bool{}
+	}
+	t.frameless[name] = true
+	t.unframed = append(t.unframed, rules.Warning{
+		File: describe(n) + " animation",
+		Msg:  fmt.Sprintf("no sheet holds the keyframes %q, so the animation runs nothing", name),
+	})
+}
+
 // cancel tells of the animations of list that were running.
 func (t *Transitions) cancel(n *dom.Node, list []*animation) {
 	for _, an := range list {
@@ -314,11 +336,11 @@ func (t *Transitions) cancel(n *dom.Node, list []*animation) {
 }
 
 // keyframes is the @keyframes rule the name runs: the last of the
-// sheets' whose @media rules hold.
+// sheets' whose @media rules hold, those of the defaults first.
 func (t *Transitions) keyframes(name string) *rules.Keyframes {
 	if t.frames == nil {
 		t.frames = map[string]*rules.Keyframes{}
-		for _, s := range t.given {
+		for _, s := range t.all {
 			for i := range s.Keyframes {
 				k := &s.Keyframes[i]
 				if !slices.ContainsFunc(k.Media, func(m int) bool { return !conditions.MatchesMedium(s.Media[m], t.media) }) {
