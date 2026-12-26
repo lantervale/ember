@@ -480,10 +480,8 @@ func expandTransition(v []Component, out map[string][]Component) error {
 			case isWord(c, kwNormal, kwAllowDiscrete) && one[computed.PropTransitionBehavior].Kind == EOF:
 				one[computed.PropTransitionBehavior] = c
 			case c.Kind == Ident && one["transition-property"].Kind == EOF:
-				if !isWord(c, kwAll, kwNone) {
-					if err := transitionTarget(c); err != nil {
-						return err
-					}
+				if err := checkTransitionProperty([]Component{c}); err != nil {
+					return err
 				}
 				one["transition-property"] = c
 			default:
@@ -500,6 +498,9 @@ func expandTransition(v []Component, out map[string][]Component) error {
 			}
 			lists[l] = append(lists[l], c)
 		}
+	}
+	if err := checkTransitionProperty(items(lists[computed.PropTransitionProperty])); err != nil {
+		return err
 	}
 	for l, c := range lists {
 		out[l] = c

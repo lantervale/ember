@@ -329,6 +329,9 @@ func (x *readBack) computedText(name string, v []Component) string {
 	if name == computed.PropTemplateAreas {
 		return areasSpecified(v)
 	}
+	if name == computed.PropTransitionProperty {
+		return transitionNamesText(v)
+	}
 	if len(v) == 1 && v[0].Kind == Ident {
 		if width, ok := keywordWidth(name, v[0].Text); ok {
 			return width
