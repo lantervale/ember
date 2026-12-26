@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui"
+import (
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // Thumbnails is a div of class "kit-thumbnails", a listbox of Thumbnail
 // cells laid out in lines, 118 by 112 points each, that scrolls when they run past its
@@ -28,8 +31,11 @@ func Thumbnail(name, src string, args ...ui.Arg) *ui.Node {
 // ThumbnailSize sizes Thumbnails' cells, the old ember/ui's ThumbnailSize: w by h points, the
 // picture above, the name under it.
 func ThumbnailSize(w, h float32) ui.Arg {
-	return declarations{
-		{gridTemplateColumns, "repeat(auto-fill, " + pxs(w) + ")"},
-		{"grid-auto-rows", pxs(h)},
-	}
+	width := style.TrackOf(points(w))
+	height := style.TrackOf(points(h))
+
+	return ui.Styled(
+		style.GridTemplateColumns(style.AutoFill(width)),
+		style.GridAutoRows(height),
+	)
 }

@@ -1,6 +1,7 @@
 package cascade
 
 import (
+	"math"
 	"slices"
 
 	"github.com/lantervale/ember/internal/computed"
@@ -57,6 +58,8 @@ var sizeUses = map[string]sizeUse{
 	"font-size":      {},
 	"line-height":    {},
 	"letter-spacing": {auto: true, negative: true},
+	"word-spacing":   {auto: true, negative: true},
+	"text-indent":    {negative: true},
 
 	"vertical-align": {negative: true},
 
@@ -194,12 +197,16 @@ func refusesValue(property string, specified any) bool {
 		return flexFactors[property] && !countsFromZero(value)
 	case computed.TextTransform:
 		return value.Case == computed.MathAuto && (value.FullWidth || value.FullSizeKana)
+	case computed.UserSelect:
+		return value > computed.SelectAll
 	case []values.Track:
 		return len(value) == 0 || slices.ContainsFunc(value, refusedTrack)
 	case values.Template:
 		return slices.ContainsFunc(value.Tracks, refusedTracks)
 	case values.GridLine:
 		return refusedLine(value)
+	case values.ImageSlice:
+		return cutsOutside(value)
 	default:
 		return refusesSize(property, specified)
 	}
@@ -272,6 +279,23 @@ func refusedLine(line values.GridLine) bool {
 	return line.N.Num == 0 || line.Span && line.N.Num < 0
 }
 
+// cutsOutside reports whether a slice cuts a picture past one of its edges, or at no
+// place at all: NaN or an infinity.
+func cutsOutside(slice values.ImageSlice) bool {
+	sides := []computed.ImageSlice{
+		slice.Sides.Top,
+		slice.Sides.Right,
+		slice.Sides.Bottom,
+		slice.Sides.Left,
+	}
+
+	return slices.ContainsFunc(sides, func(cut computed.ImageSlice) bool {
+		inside := cut.V >= 0 && cut.V <= math.MaxFloat32
+
+		return !inside
+	})
+}
+
 // refusesSize reports whether the property does not take one of the sizes specified
 // is made of.
 func refusesSize(property string, specified any) bool {
@@ -283,6 +307,8 @@ func refusesSize(property string, specified any) bool {
 	switch value := specified.(type) {
 	case values.Size:
 		return !use.takes(value)
+	case values.Indent:
+		return !use.takes(value.Length)
 	case values.LineHeight:
 		negative := value.Kind == values.LineHeightFactor && value.Factor < 0
 		refusedLength := value.Kind == values.LineHeightLength && !use.takes(value.Length)

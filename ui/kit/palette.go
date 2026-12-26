@@ -48,7 +48,8 @@ var (
 	// DisabledColor is a disabled control's background, --disabled-color.
 	DisabledColor = style.Custom("disabled-color", style.RGBA(48, 48, 48, 0.8))
 
-	// FontSize is the size of the kit's text, --font-size.
+	// FontSize is the size of the kit's text, --font-size. It is set on the page's
+	// root: on a class it reaches only choices, menus and tooltips.
 	FontSize = style.Custom("font-size", style.Px(15))
 )
 

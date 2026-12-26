@@ -15,8 +15,7 @@ import (
 func TestAStyleArgumentKeepsWhatEarlierArgumentsDeclared(t *testing.T) {
 	child := ui.Div(css.Style("height: 10px"))
 	p := kit.Panel(kit.Padding(24), css.Style("width: 380px"), css.Style("padding-top: 4px"), child)
-	assert.Contains(t, p.Style(), "padding: 24px")
-	assert.Contains(t, p.Style(), "width: 380px")
+	assert.Equal(t, "width: 380px; padding-top: 4px", p.Style(), "the kit's padding is a setting, not text")
 
 	d := usual.Document()
 	d.Body().Append(p)

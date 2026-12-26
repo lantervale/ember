@@ -73,6 +73,22 @@ func controlDeclarations() map[string]style.Declaration {
 		"caption-side: bottom":  style.CaptionSide(style.CaptionBottom),
 		"caption-side: inherit": style.CaptionSide(style.Inherit),
 
+		"word-spacing: normal":  style.WordSpacing(style.Auto),
+		"word-spacing: 4px":     style.WordSpacing(style.Px(4)),
+		"word-spacing: -0.1em":  style.WordSpacing(style.Em(-0.1)),
+		"word-spacing: 50%":     style.WordSpacing(style.Percent(50)),
+		"word-spacing: inherit": style.WordSpacing(style.Inherit),
+
+		"user-select: text":    style.UserSelect(style.UserSelectText),
+		"user-select: none":    style.UserSelect(style.UserSelectNone),
+		"user-select: all":     style.UserSelect(style.UserSelectAll),
+		"user-select: initial": style.UserSelect(style.Initial),
+
+		"scrollbar-width: auto":    style.ScrollbarWidth(style.ScrollbarAuto),
+		"scrollbar-width: thin":    style.ScrollbarWidth(style.ScrollbarThin),
+		"scrollbar-width: none":    style.ScrollbarWidth(style.ScrollbarNone),
+		"scrollbar-width: inherit": style.ScrollbarWidth(style.Inherit),
+
 		"grid-auto-rows: 112px":                   style.GridAutoRows(card),
 		"grid-auto-rows: auto":                    style.GridAutoRows(style.TrackOf(style.Auto)),
 		"grid-auto-rows: 2fr":                     style.GridAutoRows(style.Fr(2)),
@@ -104,6 +120,10 @@ func refusedDeclarations() map[string]style.Declaration {
 		"line-height: max-content":             style.LineHeight(style.LineHeightOf(style.MaxContent)),
 		"letter-spacing: none":                 style.LetterSpacing(style.NoLimit),
 		"letter-spacing: stretch":              style.LetterSpacing(style.Stretch),
+		"word-spacing: none":                   style.WordSpacing(style.NoLimit),
+		"word-spacing: max-content":            style.WordSpacing(style.MaxContent),
+		"user-select: 3":                       style.UserSelect(style.UserSelectAll + 1),
+		"user-select: 255":                     style.UserSelect(style.UserSelectKind(255)),
 		"grid-auto-rows: ":                     style.GridAutoRows([]style.Track{}),
 		"grid-auto-rows: -4px":                 style.GridAutoRows(negative),
 		"grid-auto-rows: -1fr":                 style.GridAutoRows(style.Fr(-1)),
