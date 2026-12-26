@@ -7,9 +7,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/style"
 )
 
 func TestATitledPanelPutsItsTitleAboveItsChildren(t *testing.T) {
@@ -60,9 +62,23 @@ func TestACardIsPaddedAsEmberUIs(t *testing.T) {
 }
 
 func TestGlowFollowsEmberUIsFalloff(t *testing.T) {
-	p := kit.Panel(kit.Glow("rgba(240, 192, 96, 0.6)", 18))
-	assert.Equal(t, "box-shadow: 0 0 12px 4px rgba(240, 192, 96, 0.6)", p.Style(), "full at the edge, gone 18 out")
-	show(t, p)
+	p := kit.Panel(kit.Glow(style.RGBA(240, 192, 96, 0.6), 18))
+
+	s := show(t, p)
+
+	assert.Equal(t, "#f0c06099 0px 0px 12px 4px", computed(s, p, "box-shadow"), "full at the edge, gone 18 out")
+}
+
+func TestAGlowInAVariablesColourFollowsIt(t *testing.T) {
+	lit := kit.Panel(kit.Glow(style.Var(kit.AccentColor), 18))
+	screen := html.Div(lit)
+	s := show(t, screen)
+	assert.Equal(t, "#ffce76 0px 0px 12px 4px", computed(s, lit, "box-shadow"), "the theme's accent")
+
+	ui.SetStyled(screen, style.Set(kit.AccentColor, style.Hex("#8cc7f2")))
+	s.frames(1)
+
+	assert.Equal(t, "#8cc7f2 0px 0px 12px 4px", computed(s, lit, "box-shadow"))
 }
 
 func TestACollapsiblePanelOpenedFromCodeStaysOpen(t *testing.T) {

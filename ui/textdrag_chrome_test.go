@@ -15,10 +15,11 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 const textDragSheet = `@font-face { font-family: Go; src: url(go.ttf); }
@@ -127,7 +128,7 @@ func TestADragOfSelectedTextIsChromes(t *testing.T) {
 
 func textDragOptions() []ui.DocumentOption {
 	return []ui.DocumentOption{css.CSS(textDragSheet),
-		ui.FetchFonts(func(_, _ string) ([]byte, error) { return goregular.TTF, nil })}
+		ui.FetchFonts(usual.NoneHeld(func(_, _ string) ([]byte, error) { return goregular.TTF, nil }))}
 }
 
 func textDragNodes(c textDragCase) (map[string]*ui.Node, []*ui.Node) {
@@ -136,8 +137,8 @@ func textDragNodes(c textDragCase) (map[string]*ui.Node, []*ui.Node) {
 		value = "one two three"
 	}
 	nodes := map[string]*ui.Node{
-		"p": ui.P(ui.ID("p"), ui.Text("The quick brown fox")), "q": ui.P(ui.ID("q"), ui.Text("jumps over")),
-		"t": ui.Textarea(ui.ID("t"), ui.Text(value)), "i": ui.Input(ui.ID("i"), ui.Attr("value", "field")),
+		"p": html.P(ui.ID("p"), ui.Text("The quick brown fox")), "q": html.P(ui.ID("q"), ui.Text("jumps over")),
+		"t": html.Textarea(ui.ID("t"), ui.Text(value)), "i": html.Input(ui.ID("i"), ui.Attr("value", "field")),
 	}
 	return nodes, []*ui.Node{nodes["p"], nodes["q"], nodes["t"], nodes["i"]}
 }
@@ -186,9 +187,9 @@ func textDragPoints(t *testing.T, c textDragCase) []geom.Vec2 {
 
 func copyMods() (int, input.Key) {
 	if runtime.GOOS == "darwin" {
-		return chrome.Alt, input.KeyLeftAlt
+		return uichrome.Alt, input.KeyLeftAlt
 	}
-	return chrome.Ctrl, input.KeyLeftControl
+	return uichrome.Ctrl, input.KeyLeftControl
 }
 
 func emberTextDrag(t *testing.T, c textDragCase) textDragState {
@@ -239,8 +240,8 @@ func chromeTextDrag(t *testing.T, c textDragCase) textDragState {
 	_, order := textDragNodes(c)
 	d := usual.Document(textDragOptions()...)
 	d.Body().Append(order...)
-	srv, _ := chrome.Serve(t, d, map[string][]byte{"go.ttf": goregular.TTF}, 0)
-	s := chrome.Open(t, srv.URL, geom.V2(640, 360), 1)
+	srv, _ := uichrome.Serve(t, d, map[string][]byte{"go.ttf": goregular.TTF}, 0)
+	s := uichrome.Open(t, srv.URL, geom.V2(640, 360), 1)
 	s.Eval(`document.fonts.ready.then(() => 1)`, nil)
 	s.InterceptDrags()
 	if c.field != "" {

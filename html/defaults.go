@@ -1,6 +1,7 @@
-// Package html is what HTML adds to ember's interface: how its elements look before
-// a program says anything. A program gives its Documents the sets it wants with
-// ui.Defaults (decision 0305).
+// Package html is what HTML adds to ember's interface: the names of its elements, and
+// how they look before a program says anything. html.Div builds a div, as
+// ui.Element("card") builds an element with no look of its own. A program gives its
+// Documents the looks it wants with ui.Defaults (decision 0305).
 package html
 
 import (

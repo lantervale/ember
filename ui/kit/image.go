@@ -1,10 +1,9 @@
 package kit
 
 import (
-	"fmt"
-
-	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // Image is an img of class "kit-image" showing src, an image
@@ -16,13 +15,20 @@ import (
 // "kit-keep-aspect-covered" covers the box with it, cut to it. Tiling is
 // TileImage.
 func Image(src string, args ...ui.Arg) *ui.Node {
-	return ui.Img(append([]ui.Arg{ui.Class("kit-image"), ui.Attr("src", src)}, args...)...)
+	return html.Img(append([]ui.Arg{ui.Class("kit-image"), ui.Attr("src", src)}, args...)...)
 }
 
-// TileImage is the old ember/ui's Image in its tile mode: a div of class
+// TileImage is the old ember/ui's Image in its tile mode: a box of class
 // "kit-tile-image" repeating src across its box. Give it a size: tiles have
 // none of their own.
 func TileImage(src string, args ...ui.Arg) *ui.Node {
-	return ui.Div(append([]ui.Arg{ui.Class("kit-tile-image"), css.Style(fmt.Sprintf("background-image: url(%q)", src))},
-		args...)...)
+	tile := newBox(
+		ui.Class("kit-tile-image"),
+		ui.Styled(style.BackgroundImage(style.Picture(src))),
+	)
+	for _, arg := range args {
+		arg.Apply(tile)
+	}
+
+	return tile
 }

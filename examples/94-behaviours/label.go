@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -21,7 +22,7 @@ func setting(doc *ui.Document) *ui.Node {
 	}
 	ui.OnChange(say).Apply(box)
 
-	words := ui.Span(
+	words := html.Span(
 		ui.Class("name"),
 		ui.Text("Fullscreen"),
 	)

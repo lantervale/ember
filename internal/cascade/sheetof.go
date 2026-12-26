@@ -1,6 +1,9 @@
 package cascade
 
 import (
+	"slices"
+
+	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 )
@@ -31,7 +34,12 @@ func SheetOf(name string, given ...rules.Rule) (*rules.Sheet, []rules.Warning) {
 			})
 		}
 
-		sheet.Rules = append(sheet.Rules, rules.SheetRule{Rule: rule.WithDeclarations(valid)})
+		placed := rules.SheetRule{Rule: rule.WithDeclarations(valid)}
+		if condition := rule.Condition(); condition != nil {
+			sheet.Media = append(sheet.Media, conditions.Asking(*condition))
+			placed.Media = []int{len(sheet.Media) - 1}
+		}
+		sheet.Rules = append(sheet.Rules, placed)
 	}
 
 	return sheet, warns
@@ -64,6 +72,10 @@ func preparedOf(s rules.Stylesheet) prepared {
 func prepare(set rules.Set) prepared {
 	sheet, warns := SheetOfRuns(set.Name, set.Runs)
 	sheet.Hints = set.Hints
+
+	var said []rules.Warning
+	sheet.Keyframes, said = keyframesOf(set.Name, set.Keyframes)
+	warns = append(warns, said...)
 	made := prepared{sheet: sheet, warns: warns}
 
 	if len(set.Family) > 0 {
@@ -86,13 +98,22 @@ func SheetOfRuns(name string, runs []rules.Run) (*rules.Sheet, []rules.Warning) 
 		read, said := SheetOf(name, run.Rules...)
 		warns = append(warns, said...)
 
+		var around []int
 		if run.Media != nil {
 			sheet.Media = append(sheet.Media, run.Media)
-			for i := range read.Rules {
-				read.Rules[i].Media = []int{len(sheet.Media) - 1}
-			}
+			around = []int{len(sheet.Media) - 1}
 		}
-		sheet.Rules = append(sheet.Rules, read.Rules...)
+
+		base := len(sheet.Media)
+		sheet.Media = append(sheet.Media, read.Media...)
+		for _, rule := range read.Rules {
+			media := slices.Clone(around)
+			for _, at := range rule.Media {
+				media = append(media, base+at)
+			}
+			rule.Media = media
+			sheet.Rules = append(sheet.Rules, rule)
+		}
 	}
 
 	return sheet, warns

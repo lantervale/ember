@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -34,15 +35,15 @@ p { margin: 0 0 8px; white-space: nowrap; }
 
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"stroke.css": {Data: []byte(sheet)}}, "stroke.css"))
-	sel := ui.P(ui.Class("sel"), ui.Text("Selected in the middle"))
+	sel := html.P(ui.Class("sel"), ui.Text("Selected in the middle"))
 	d.Body().Append(
-		ui.P(ui.Class("thin"), ui.Text("A one pixel red stroke on dark text")),
-		ui.P(ui.Class("wide"), ui.Text("Wide stroke, yellow fill")),
-		ui.P(ui.Class("outlined"), ui.Text("Outlined Ego")),
-		ui.P(ui.Class("mitres"), ui.Text("MAW VIA 47")),
-		ui.P(ui.Class("fill"), ui.Text("Green fill and underline, red color")),
-		ui.P(ui.Class("shadowed"), ui.Text("Stroked and shadowed")),
-		ui.P(ui.Class("current"), ui.Text("Thick, in currentColor")),
+		html.P(ui.Class("thin"), ui.Text("A one pixel red stroke on dark text")),
+		html.P(ui.Class("wide"), ui.Text("Wide stroke, yellow fill")),
+		html.P(ui.Class("outlined"), ui.Text("Outlined Ego")),
+		html.P(ui.Class("mitres"), ui.Text("MAW VIA 47")),
+		html.P(ui.Class("fill"), ui.Text("Green fill and underline, red color")),
+		html.P(ui.Class("shadowed"), ui.Text("Stroked and shadowed")),
+		html.P(ui.Class("current"), ui.Text("Thick, in currentColor")),
 		sel,
 	)
 	d.Select(ui.Position{Node: sel.Children()[0], Offset: 4}, ui.Position{Node: sel.Children()[0], Offset: 15})

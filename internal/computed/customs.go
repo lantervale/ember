@@ -22,14 +22,29 @@ type Custom struct {
 // Customs holds none. Inside, the values and the taints are two maps, the
 // taints nil while none is tainted, as the two fields they replace were.
 type Customs struct {
-	values map[string]any
-	taints map[string]bool
+	values   map[string]any
+	taints   map[string]bool
+	identity *Identity
 }
+
+// Identity is what one Customs and its copies point to, and no other
+// Customs. Who remembers one holds it, so its address is given to no other
+// meanwhile, as that of the values could be once the elements drop them.
+// It has a size for each to have an address of its own.
+type Identity struct{ _ byte }
 
 // NewCustoms holds values and taints as an element's custom properties,
 // taking both maps as its own.
 func NewCustoms(values map[string]any, taints map[string]bool) Customs {
-	return Customs{values: values, taints: taints}
+	made := Customs{
+		values: values,
+		taints: taints,
+	}
+	if values != nil {
+		made.identity = new(Identity)
+	}
+
+	return made
 }
 
 // Get is the custom property name, false when the element has none.
@@ -46,10 +61,8 @@ func (c Customs) Len() int {
 
 // Identity tells the Customs the elements alike share from one holding
 // the same values of its own: the two differ in it, and a copy of one is
-// the same. Those holding none share the zero.
-func (c Customs) Identity() uintptr {
-	return reflect.ValueOf(c.values).Pointer()
-}
+// the same. Those holding none share nil.
+func (c Customs) Identity() *Identity { return c.identity }
 
 // Names are the custom properties' names, in no order.
 func (c Customs) Names() iter.Seq[string] {
@@ -77,17 +90,19 @@ func (c Customs) All() iter.Seq2[string, Custom] {
 // same taints: at once for one shared by both, and the zero Customs equal
 // to one holding none.
 func (c Customs) Equal(o Customs) bool {
-	return sameEntries(c.values, o.values) && sameEntries(c.taints, o.taints)
+	same := func(a, b bool) bool { return a == b }
+
+	return sameEntries(c.values, o.values, SameCustom) && sameEntries(c.taints, o.taints, same)
 }
 
 // sameEntries is true at once for one map held by both, and for two
 // empty ones, nil or not.
-func sameEntries[V comparable](a, b map[string]V) bool {
+func sameEntries[V any](a, b map[string]V, same func(a, b V) bool) bool {
 	if len(a) != len(b) {
 		return false
 	}
 
-	return len(a) == 0 || reflect.ValueOf(a).Pointer() == reflect.ValueOf(b).Pointer() || maps.Equal(a, b)
+	return len(a) == 0 || reflect.ValueOf(a).Pointer() == reflect.ValueOf(b).Pointer() || maps.EqualFunc(a, b, same)
 }
 
 // Editing is a copy of a Customs being changed, before an element holds
@@ -136,7 +151,7 @@ func (e *Editing) taint(name string, on bool) {
 
 // Customs is what the editing made, an element's own.
 func (e Editing) Customs() Customs {
-	return Customs(e)
+	return NewCustoms(e.values, e.taints)
 }
 
 // With is a copy of c with name set to v.

@@ -8,9 +8,12 @@ A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subse
 |---|---|
 | a Document | `ui.NewDocument(opts ...ui.DocumentOption) *ui.Document` |
 | ember's look (kit components need it) | `kit.Theme() ui.DocumentOption` |
+| the kit in other colours | `style.Set(kit.AccentColor, style.Hex("#8cc7f2"))` in a rule of `ui.Styles` or in `ui.Styled`: `kit.PanelColor`, `BorderColor`, `LightTextColor`, `MutedColor`, `AccentColor`, `HoverColor`, `ActiveColor`, `WindowColor`, `WindowBarColor`, `WindowEdgeColor`, `ButtonColor`, `DisabledColor`; `FontSize` and `LightTextColor` on the root. Variables, not `style.AccentColor`'s property |
 | what elements look like before any sheet | `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())`, in this order: what HTML says, what a game's screen wants, the look of bare controls. A Document has only those it is given (decision 0305): with none every element is an inline line of text, and `Warnings` says so. A test with a set of its own gives `html.Defaults()` first; `html.Controls()` without it panics |
+| the program's own look, in Go | `ui.Styles(sheets ...style.Stylesheet) ui.DocumentOption`: beats every set of `ui.Defaults` whatever the weight, stands with `css.CSS` and `css.Stylesheet` in the order given (decision 0307); each from `style.Sheet(name, style.Rule(subject, settings...), ...)` |
 | a sheet written in the code | `css.CSS(text string, opts ...ui.SheetOption) ui.DocumentOption`: an `@font-face` in it is a warning; `ui.From(address string) ui.SheetOption` for a sheet fetched from elsewhere, its `url()` fetched from that address |
 | a CSS file, with its fonts | `css.Stylesheet(fsys fs.FS, name string) ui.DocumentOption`: `@font-face` `src` files read from `fsys` |
+| a font file, without a text sheet | `ui.FontFace(family string, files fs.FS, file string) ui.DocumentOption`, then `style.FontFamily(family)`; a missing file is a warning |
 | pictures for `url()` and `img` | `ui.Images(fsys fs.FS) ui.DocumentOption` |
 | sheets an `@import` names | `css.FetchSheets(fetch css.SheetFetcher) ui.DocumentOption`: `func(url, sheet string) ([]byte, error)`, called off the frame, each sheet spliced where its import stands (media, `layer()`); `web.Sheets(base string)` fetches over HTTP; a `Stylesheet`'s imports are read from its `fsys` first; `doc.SheetsLoading()` |
 | pictures no file system holds | `ui.FetchImages(fetch ui.ImageFetcher) ui.DocumentOption`: `func(url string) ([]byte, error)`, called off the frame; `web.Images(base string)` (package `ui/web`) fetches over HTTP and adds JPEG and GIF |
@@ -21,14 +24,17 @@ A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subse
 | a page written for browsers | `ui.BrowserSheets() ui.DocumentOption`, `doc.BrowserSheets()`: sheets and style attributes read as Chrome reads them (`-webkit-` aliases, other engines' names dropped in silence, `@supports` answered, `@layer`, `box-sizing: content-box`); off by default, never for a game's own sheet, whose warnings it hides |
 | everything bigger, as browser zoom | `ui.Zoom(f float32) ui.DocumentOption`, `doc.SetZoom(f)`, `doc.Zoom()` |
 | show it | `doc.Body().Append(nodes...)`, then `win.Add(doc)`: it lays out at the window's size |
+| an element's rectangle on each line or in each column | `doc.BoxRects(n) []geom.Rect`: its border box in parts, in the space of `node.Box()`, as a browser's `getClientRects`; `doc.TextRects(n, from, to)` for the characters of a text node |
+| sizes read between two frames | `doc.Measure(size geom.Vec2)`, then `node.Box()`: as `doc.Layout`, but what has arrived (fonts, pictures, imported sheets) waits for the next frame, so two measures agree |
 
 - Sheets apply in the order given: `kit.Theme()` first, the game's sheet after it.
+- The kit's boxes, texts and buttons are its own elements (`kit-box`, `kit-text`, `kit-press`): restyle them by class (`.kit-button`), a rule for `button` or `span` does not reach them.
 - `html, body { height: 100%; }` lets the body centre or stretch what it holds.
 - A sheet's mistakes go to `doc.Warnings()`, never a crash.
 
 ## Elements and arguments
 
-Every element is `func(args ...ui.Arg) *ui.Node`: `ui.Div`, `Section`, `Header`, `Footer`, `Nav`, `Main`, `Aside`, `Article`, `P`, `H1`–`H4`, `Span`, `Strong`, `Em`, `Code`, `Kbd`, `Samp`, `Pre`, `Label`, `Button`, `Input`, `Select`, `Option`, `Textarea`, `Details`, `Summary`, `Dialog`, `Table`, `Thead`, `Tbody`, `Tfoot`, `Caption`, `Tr`, `Th`, `Td`, `Progress`, `Meter`, `Img`, `Hr`, and the text elements in Chrome's default look: `Ul`, `Ol`, `Li`, `Menu`, `Dl`, `Dt`, `Dd`, `H5`, `H6`, `Blockquote`, `Figure`, `Figcaption`, `Form`, `Fieldset`, `Legend`, `Address`, `Hgroup`, `Search`, `Center`, `Br`, `A` (with an `href` it takes the focus and its `OnClick`), `B`, `I`, `U`, `S`, `Small`, `Big`, `Sub`, `Sup`, `Abbr`, `Cite`, `Q`, `Mark`, `Time`, `Var`, `Del`, `Ins`, `Dfn`, `Bdi`, `Bdo`, `Data`, `Font`. A `*ui.Node` is itself an Arg: as an argument, it becomes a child.
+Every element is `func(args ...ui.Arg) *ui.Node`: `html.Div`, `Section`, `Header`, `Footer`, `Nav`, `Main`, `Aside`, `Article`, `P`, `H1`–`H4`, `Span`, `Strong`, `Em`, `Code`, `Kbd`, `Samp`, `Pre`, `Label`, `Button`, `Input`, `Select`, `Option`, `Textarea`, `Details`, `Summary`, `Dialog`, `Table`, `Thead`, `Tbody`, `Tfoot`, `Caption`, `Tr`, `Th`, `Td`, `Progress`, `Meter`, `Img`, `Hr`, and the text elements in Chrome's default look: `Ul`, `Ol`, `Li`, `Menu`, `Dl`, `Dt`, `Dd`, `H5`, `H6`, `Blockquote`, `Figure`, `Figcaption`, `Form`, `Fieldset`, `Legend`, `Address`, `Hgroup`, `Search`, `Center`, `Br`, `A` (with an `href` it takes the focus and its `OnClick`), `B`, `I`, `U`, `S`, `Small`, `Big`, `Sub`, `Sup`, `Abbr`, `Cite`, `Q`, `Mark`, `Time`, `Var`, `Del`, `Ins`, `Dfn`, `Bdi`, `Bdo`, `Data`, `Font`. A `*ui.Node` is itself an Arg: as an argument, it becomes a child.
 
 | Arg | For |
 |---|---|
@@ -46,7 +52,7 @@ Every element is `func(args ...ui.Arg) *ui.Node`: `ui.Div`, `Section`, `Header`,
 | `ui.EditLine()` | what a text `input` does, on any element, with no look: a line the user edits, its text its `ui.Value` and never its children; give it `overflow: hidden` so a long line follows the caret |
 | `ui.EditText()` | the same on several lines, what a `textarea` does; give it `overflow: auto` so tall text scrolls to the caret |
 | `ui.Modal()` | what a `dialog` does, on any element, opened by `doc.ShowModal(n)`; its sheet must hide it closed (`:not([open]) { display: none }`) and place it |
-| `ui.Choose()` | what a `select` does, on any element, its options `ui.Option` children: `doc.Selected(n)`, `doc.Value(n)`; no arrow of its own |
+| `ui.Choose()` | what a `select` does, on any element, its options `html.Option` children: `doc.Selected(n)`, `doc.Value(n)`; no arrow of its own |
 | `ui.Disclose()`, `ui.Discloser()` | what a `details` and its `summary` do: closed, the first shows only its first `ui.Discloser()` child, whose press opens it; `doc.Open(n)`, `doc.SetOpen(n, on)` |
 | `ui.ShowProgress()` | what a `progress` says, on any element: `value` out of `max` to automation, `:indeterminate` without a value; its sheet draws it |
 | `ui.ShowPicture()` | what an `img` shows, on any element: `src`, `srcset`, `alt`; sized by its picture or its sheet, never by `width`/`height` attributes |
@@ -61,7 +67,7 @@ Each returns `*ui.Node` unless said; `args ...ui.Arg` go on the element.
 | CollapsiblePanel | `kit.CollapsiblePanel(title, open, args...)` | a panel that folds to its title |
 | Card | `kit.Card(args...)` | a pressable panel, clicked by pointer or keys |
 | Row, Column | `kit.Row(args...)`, `kit.Column(args...)` | flex lines, 4 points apart by default |
-| Grid | `kit.Grid(columns int, args...)`, `kit.Columns(tracks string)` | children in rows of columns |
+| Grid | `kit.Grid(columns int, args...)`, `kit.Columns(tracks ...style.Track)` | children in rows of columns; `kit.Columns(style.TrackOf(style.MaxContent), style.Fr(1))` |
 | spacing | `kit.Gap(px)`, `kit.Padding(px)` | the gap and padding of any box |
 | placement | `kit.Expand()`, `kit.Fill()`, `kit.AlignStart/Center/End()`, `kit.JustifyStart/Center/End/Between()` | flex children and their line |
 | Label | `kit.Label(text, args...)`, `kit.Wrap()`, `kit.Truncate()`, `kit.Center()`, `kit.Right()`, `kit.Caps()` | one line of text unless Wrap |
@@ -130,16 +136,19 @@ Callbacks go on the element: `ui.OnClick(fn)`, `OnInput`, `OnChange`, `OnSubmit`
 |---|---|
 | text | `n.SetText(s)`, read with `n.Text()` |
 | attributes, style | `n.SetAttr(name, v)`, `n.RemoveAttr(name)`, `css.SetStyle(n, text)` (replaces the text), `ui.SetStyled(n, style.Left(style.Px(x)))` (replaces those properties; `style.RevertLayer` gives one back to the sheets) |
+| a variable, from Go | `var Gap = style.Custom("gap", style.Px(12))` once for the package (a colour or a size); `style.Set(Gap, style.Px(20))` in a rule or `ui.SetStyled`, for the element and all below; `style.Var(Gap)` reads it, `var(--gap)` in a sheet |
+| a value made of a variable | `style.BoxShadow(style.VarInto(Accent, func(c style.AnyColor) []style.Shadow { … }))`: the function only builds, it never asks what the variable holds; `style.Into(style.Var(Accent), …)` when you are given the late value. Given to `ui.SetStyled` every frame, keep the declaration |
+| `calc()` of lengths and percentages | `style.Sum(style.Percent(100), style.Px(-40))`; it panics on a keyword such as `style.Auto` |
 | classes | `n.AddClass(c)`, `n.RemoveClass(c)`, `n.HasClass(c)` |
 | hide, show | `n.SetAttr("hidden", "")`, `n.RemoveAttr("hidden")` |
 | add, remove | `n.Append(children...)`, `n.Remove(child)` |
-| dialogs | `doc.ShowModal(d)`, `doc.Show(d)`, `doc.Close(d, value)`, `doc.Open(d)`: a `kit.Alert` or `ui.Dialog` appended to the body first; a modal ignores keys and pad buttons still held from before it opened, until they're released |
+| dialogs | `doc.ShowModal(d)`, `doc.Show(d)`, `doc.Close(d, value)`, `doc.Open(d)`: a `kit.Alert` or `html.Dialog` appended to the body first; a modal ignores keys and pad buttons still held from before it opened, until they're released |
 | redraw a canvas | `doc.Invalidate(canvas)` |
 | a tag that follows a 2D entity | `ui.Follow(target twod.Entity, offset geom.Vec2) ui.Arg`, `ui.SetFollow(n, target, offset)` (`examples/20-hud-over-world`) |
 
-## Draw your own: ui.Canvas
+## Draw your own: html.Canvas
 
-`ui.Canvas(draw func(c *twod.Canvas), args ...ui.Arg) *ui.Node` is an element the game draws (`examples/21-custom-elements`).
+`html.Canvas(draw func(c *twod.Canvas), args ...ui.Arg) *ui.Node` is an element the game draws (`examples/21-custom-elements`).
 
 - For HUD widgets only (an orb, a minimap); a game's play area is twod entities (SKILL.md), so effects, particles and lights can go on it.
 
@@ -150,16 +159,16 @@ Callbacks go on the element: `ui.OnClick(fn)`, `OnInput`, `OnChange`, `OnSubmit`
 - `ui.OnClick` on a canvas runs on a click on it; `doc.PointerOn(n) (geom.Vec2, bool)` is then the pointer in the canvas's own points, false when it is off the canvas.
 - Tell automation what a canvas shows with `ui.Attr("role", "meter")` and `ui.Attr("aria-valuenow", v)`.
 
-## A Document in another: ui.Iframe
+## A Document in another: html.Iframe
 
-`ui.Iframe(child *ui.Document, args ...ui.Arg) *ui.Node` shows a Document the program built in an `iframe` element: 300 by 150 with an inset border unless CSS or its `width`, `height` and `frameborder` attributes say otherwise.
+`html.Iframe(child *ui.Document, args ...ui.Arg) *ui.Node` shows a Document the program built in an `iframe` element: 300 by 150 with an inset border unless CSS or its `width`, `height` and `frameborder` attributes say otherwise.
 
 - The child lays out in the frame's content box (its `@media` follows it), is clipped to it, and scrolls there with `ui.ScrollingViewport()`.
 - `doc.SetFrame(n, child)` swaps what it shows (nil for nothing), `doc.Frame(n)` reads it, `doc.FrameShown(n)` says whether it was drawn last frame.
 - The pointer reaches the child only where nothing of the page lies over the frame; the wheel scrolls the child first, then the page; keys go to the child while the frame has the page's focus; Tab walks in and out.
 - `doc.FramePoint(n, at) (geom.Vec2, bool)` turns a page point into the child's, for `child.ElementAt`.
 - Taken out of its Document, the iframe lets go of the child at the next frame; put back later it shows nothing until `SetFrame`.
-- A child the program does not trust (a page it loaded): `ui.Iframe(child, ui.Guarded())` stops a panic of its layout, input, callbacks or paint at the frame, which empties; `doc.FrameBroken(n) error` (a `*ui.FrameError`: `Value`, `Stack`) says so until `SetFrame`, and the stack is in `errors.log`. Without it a panic is the program's.
+- A child the program does not trust (a page it loaded): `html.Iframe(child, ui.Guarded())` stops a panic of its layout, input, callbacks or paint at the frame, which empties; `doc.FrameBroken(n) error` (a `*ui.FrameError`: `Value`, `Stack`) says so until `SetFrame`, and the stack is in `errors.log`. Without it a panic is the program's.
 - In tests, drive it through the window's input as any screen; automation ids of the child are under the frame's id.
 
 ## Focus and keys

@@ -3,7 +3,7 @@
 ![As told in The Lantern Keeper's Almanac, the book's title in italics](cite.png "ember · cite")
 
 ```go
-ui.P(ui.Text("As told in "), ui.Cite(ui.Text("The Lantern Keeper's Almanac")), ui.Text("."))
+html.P(ui.Text("As told in "), html.Cite(ui.Text("The Lantern Keeper's Almanac")), ui.Text("."))
 ```
 
 | Attribute | |

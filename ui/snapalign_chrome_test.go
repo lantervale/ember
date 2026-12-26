@@ -15,10 +15,11 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // snapAlignSheet has two-axis containers whose areas align differently
@@ -64,9 +65,9 @@ func TestSnapAlignsLandWhereChromes(t *testing.T) {
 	for _, kind := range snapAlignTypes {
 		for _, pad := range []bool{false, true} {
 			for _, align := range snapAligns {
-				room := ui.Div(ui.Class("room"))
+				room := html.Div(ui.Class("room"))
 				for _, at := range [][2]float32{{200, 300}, {350, 100}} {
-					room.Append(ui.Div(ui.Class("a"),
+					room.Append(html.Div(ui.Class("a"),
 						css.Style(fmt.Sprintf("left: %gpx; top: %gpx; scroll-snap-align: %s", at[0], at[1], align))))
 				}
 				classes := []string{"g"}
@@ -76,7 +77,7 @@ func TestSnapAlignsLandWhereChromes(t *testing.T) {
 				if kind != "" {
 					classes = append(classes, kind)
 				}
-				outer = append(outer, ui.Div(ui.Class(classes...), room))
+				outer = append(outer, html.Div(ui.Class(classes...), room))
 				names = append(names, fmt.Sprintf("%v %q", classes, align))
 			}
 		}
@@ -97,7 +98,7 @@ for (const g of s) {
 	out.push(row);
 }
 return out;`)
-	raw, err := chrome.Eval(d, geom.V2(200, 6000), script.String())
+	raw, err := uichrome.Eval(d, geom.V2(200, 6000), script.String())
 	require.NoError(t, err)
 	var want [][][2]float32
 	require.NoError(t, json.Unmarshal(raw, &want))
@@ -162,13 +163,13 @@ func TestScatteredSnapsLandWhereChromes(t *testing.T) {
 	var names []string
 	var scrolls [][]snapStep
 	for i := range containers {
-		room := ui.Div(ui.Class("room"))
+		room := html.Div(ui.Class("room"))
 		var areas []string
 		for range 2 + r.IntN(6) {
 			x, y := r.IntN(55)*10, r.IntN(55)*10
 			w, h := 20+r.IntN(8)*10, 20+r.IntN(8)*10
 			align := aligns[r.IntN(len(aligns))]
-			room.Append(ui.Div(ui.Class("a"), css.Style(fmt.Sprintf(
+			room.Append(html.Div(ui.Class("a"), css.Style(fmt.Sprintf(
 				"left: %dpx; top: %dpx; width: %dpx; height: %dpx; scroll-snap-align: %s", x, y, w, h, align))))
 			areas = append(areas, fmt.Sprintf("%d,%d %dx%d %s", x, y, w, h, align))
 		}
@@ -176,7 +177,7 @@ func TestScatteredSnapsLandWhereChromes(t *testing.T) {
 		if i%5 == 4 {
 			classes = append(classes, "p")
 		}
-		outer = append(outer, ui.Div(ui.Class(classes...), room))
+		outer = append(outer, html.Div(ui.Class(classes...), room))
 		names = append(names, fmt.Sprint(classes, areas))
 		var ss []snapStep
 		for range steps {
@@ -210,7 +211,7 @@ for (let i = 0; i < s.length; i++) {
 	out.push(row);
 }
 return out;`)
-	raw, err := chrome.Eval(d, geom.V2(200, 9600), script.String())
+	raw, err := uichrome.Eval(d, geom.V2(200, 9600), script.String())
 	require.NoError(t, err)
 	var want [][][2]float32
 	require.NoError(t, json.Unmarshal(raw, &want))

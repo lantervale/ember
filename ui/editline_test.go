@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 )
@@ -24,7 +25,7 @@ func textInput(args ...ui.Arg) *ui.Node {
 		args...,
 	)
 
-	return ui.Input(given...)
+	return html.Input(given...)
 }
 
 // neutralLiner is an element of no known tag given a line to edit.
@@ -56,7 +57,7 @@ func TestALineIsTypedInOnceClicked(t *testing.T) {
 			ui.OnInput(func() { edited++ }),
 			ui.OnChange(func() { changed++ }),
 		)
-		next := ui.Button(ui.Text("next"))
+		next := html.Button(ui.Text("next"))
 		l := liveDoc(t, n, next)
 
 		l.clickAt(n)
@@ -96,7 +97,7 @@ func TestALinesTextIsSelectedByADoubleClickAndReplaced(t *testing.T) {
 func TestADragSelectsALinesTextAlone(t *testing.T) {
 	onEachLiner(t, func(t *testing.T, build liner) {
 		n := build(ui.Value("one"))
-		l := liveDocWith(t, []ui.DocumentOption{css.CSS(selectable)}, ui.P(ui.Text("before")), n)
+		l := liveDocWith(t, []ui.DocumentOption{css.CSS(selectable)}, html.P(ui.Text("before")), n)
 
 		l.drag(alongOf(n, 0, 0.5), alongOf(n, 0.9, 0.5))
 		assert.Empty(t, l.doc.Selection().Text, "the page's selection leaves it out")
@@ -161,8 +162,8 @@ func TestEnterInALineSubmitsItsForm(t *testing.T) {
 		submitted := 0
 		n := build(ui.OnSubmit(func() { submitted++ }))
 		pressed := 0
-		send := ui.Button(ui.Text("Send"), ui.OnClick(func() { pressed++ }))
-		l := liveDoc(t, ui.Form(n, send))
+		send := html.Button(ui.Text("Send"), ui.OnClick(func() { pressed++ }))
+		l := liveDoc(t, html.Form(n, send))
 		l.doc.Focus(n)
 		l.frames(1)
 
@@ -176,8 +177,8 @@ func TestEnterInALineSubmitsItsForm(t *testing.T) {
 func TestALineIsSetByAutomationAndNamedByItsLabel(t *testing.T) {
 	onEachLiner(t, func(t *testing.T, build liner) {
 		n := build(ui.ID("name"), ui.Placeholder("Who"))
-		words := ui.Span(ui.Text("Name"))
-		l := liveDoc(t, ui.Label(words, n))
+		words := html.Span(ui.Text("Name"))
+		l := liveDoc(t, html.Label(words, n))
 		assert.Equal(t, []string{"Name"}, l.roles(automation.RoleTextInput))
 
 		l.auto.Queue(l.idEnding(t, "name"), automation.ActSet, "Ada")
@@ -229,7 +230,7 @@ func TestANeutralLineStandsWholeInAnySituation(t *testing.T) {
 	for name, style := range cases {
 		t.Run(name, func(t *testing.T) {
 			n := ui.Element("x-line", ui.EditLine(), css.Style(style))
-			l := liveDoc(t, ui.Div(ui.Text("Name "), n))
+			l := liveDoc(t, html.Div(ui.Text("Name "), n))
 			require.Positive(t, n.Box().W)
 			require.Positive(t, n.Box().H, "a line high while it is empty")
 			empty := n.Box()
@@ -252,9 +253,9 @@ func TestALineIsAsWideAsAnInputUntilItsStyleSaysOtherwise(t *testing.T) {
 	}
 	for name, args := range sizes {
 		t.Run(name, func(t *testing.T) {
-			in := ui.Input(args...)
+			in := html.Input(args...)
 			n := ui.Element("x-line", append([]ui.Arg{ui.EditLine()}, args...)...)
-			liveDoc(t, ui.Div(in), ui.Div(n))
+			liveDoc(t, html.Div(in), html.Div(n))
 
 			require.Positive(t, n.Box().W)
 			assert.InDelta(t, in.Box().W, n.Box().W, 0.01)
@@ -265,7 +266,7 @@ func TestALineIsAsWideAsAnInputUntilItsStyleSaysOtherwise(t *testing.T) {
 func TestADisabledFieldsetDisablesItsLines(t *testing.T) {
 	onEachLiner(t, func(t *testing.T, build liner) {
 		n := build(ui.Value("kept"))
-		l := liveDoc(t, ui.Fieldset(ui.Attr("disabled", ""), n))
+		l := liveDoc(t, html.Fieldset(ui.Attr("disabled", ""), n))
 
 		l.clickAt(n)
 
@@ -275,13 +276,13 @@ func TestADisabledFieldsetDisablesItsLines(t *testing.T) {
 
 func TestABlockLineFillsItsContainer(t *testing.T) {
 	n := ui.Element("x-line", ui.EditLine(), css.Style("display: block"))
-	liveDoc(t, ui.Div(css.Style("width: 300px"), n))
+	liveDoc(t, html.Div(css.Style("width: 300px"), n))
 
 	assert.InDelta(t, 300, n.Box().W, 0.01)
 }
 
 func TestALineShowsItsValueAndNotItsChildren(t *testing.T) {
-	inside := ui.Span(ui.Text("inside"))
+	inside := html.Span(ui.Text("inside"))
 	n := neutralLiner(ui.Value("value"), inside)
 	l := liveDoc(t, n)
 

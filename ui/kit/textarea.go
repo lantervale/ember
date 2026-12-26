@@ -1,17 +1,16 @@
 package kit
 
 import (
-	"fmt"
-
-	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // TextArea is a textarea of class "kit-text-area"
 // holding text, five lines high unless Rows says otherwise; NoWrap keeps
 // its lines whole, scrolling sideways.
 func TextArea(text string, args ...ui.Arg) *ui.Node {
-	return ui.Textarea(append([]ui.Arg{ui.Class("kit-text-area"), ui.Text(text)}, args...)...)
+	return html.Textarea(append([]ui.Arg{ui.Class("kit-text-area"), ui.Text(text)}, args...)...)
 }
 
 // areaLine is a TextArea's line height, the old ember/ui's for its 15-point text,
@@ -23,7 +22,9 @@ const (
 
 // Rows makes a TextArea n lines high.
 func Rows(n int) ui.Arg {
-	return css.Style(fmt.Sprintf("height: %dpx", max(n, 1)*areaLine+areaPad))
+	height := max(n, 1)*areaLine + areaPad
+
+	return ui.Styled(style.Height(style.Px(float64(height))))
 }
 
 // NoWrap keeps a TextArea's lines whole, scrolling sideways instead;

@@ -16,10 +16,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/animated"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // chromeFrames is what Chrome's ImageDecoder reads of each picture of
@@ -81,9 +82,9 @@ func TestAnimationsDecodeToChromesFramesTimesAndLoops(t *testing.T) {
 	d := usual.Document(ui.Images(files))
 	for name, data := range pictures {
 		files[name] = &fstest.MapFile{Data: data}
-		d.Body().Append(ui.Img(ui.Attr("src", name), ui.Attr("title", name)))
+		d.Body().Append(html.Img(ui.Attr("src", name), ui.Attr("title", name)))
 	}
-	out, err := chrome.Eval(d, geom.V2(400, 300), chromeFrames)
+	out, err := uichrome.Eval(d, geom.V2(400, 300), chromeFrames)
 	require.NoError(t, err)
 	var failed struct {
 		Error string `json:"error"`
@@ -152,8 +153,8 @@ func TestAnAnimationPastTheMostPixelsPlaysEveryFrameAsChromes(t *testing.T) {
 		samples = append(samples, image.Pt(i, i), image.Pt(i, 0), image.Pt(1023-i, i))
 	}
 	d := usual.Document(ui.Images(fstest.MapFS{"heavy.gif": {Data: data}}))
-	d.Body().Append(ui.Img(ui.Attr("src", "heavy.gif"), ui.Attr("title", "heavy")))
-	out, err := chrome.Eval(d, geom.V2(400, 300), sampled(samples))
+	d.Body().Append(html.Img(ui.Attr("src", "heavy.gif"), ui.Attr("title", "heavy")))
+	out, err := uichrome.Eval(d, geom.V2(400, 300), sampled(samples))
 	require.NoError(t, err)
 	var want map[string]chromeAnimation
 	require.NoError(t, json.Unmarshal(out, &want))

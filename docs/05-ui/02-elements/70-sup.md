@@ -3,7 +3,7 @@
 ![You finished 3rd of 40, the rd smaller and above the line](sup.png "ember · sup")
 
 ```go
-ui.P(ui.Text("You finished 3"), ui.Sup(ui.Text("rd")), ui.Text(" of 40."))
+html.P(ui.Text("You finished 3"), html.Sup(ui.Text("rd")), ui.Text(" of 40."))
 ```
 
 | Attribute | |

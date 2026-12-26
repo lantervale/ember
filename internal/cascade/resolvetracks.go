@@ -5,9 +5,12 @@ import (
 	"github.com/lantervale/ember/internal/values"
 )
 
-// resolveTrack is one track size on the element.
+// resolveTrack is one track size on the element, never below zero.
 func (x *ctx) resolveTrack(s values.Track) computed.Track {
-	return computed.Track{Min: x.resolveLength(s.Min), Max: x.resolveLength(s.Max)}
+	return computed.Track{
+		Min: x.resolveLength(s.Min).NotBelowZero(),
+		Max: x.resolveLength(s.Max).NotBelowZero(),
+	}
 }
 
 // resolveAutoTracks is grid-auto-columns or grid-auto-rows on the element.

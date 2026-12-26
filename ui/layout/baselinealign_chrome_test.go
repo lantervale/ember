@@ -7,8 +7,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // el is a div of style holding kids: nodes, or text for a string.
@@ -22,7 +23,7 @@ func el(style string, kids ...any) *ui.Node {
 			args = append(args, k)
 		}
 	}
-	return ui.Div(args...)
+	return html.Div(args...)
 }
 
 const alignSheet = `body { font: 12px/15px Go; margin: 8px }
@@ -34,7 +35,7 @@ func matchAll(t *testing.T, cases map[string]*ui.Document, size geom.Vec2) {
 	t.Helper()
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, size)
+			r := uichrome.Match(t, d, size)
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -42,11 +43,11 @@ func matchAll(t *testing.T, cases map[string]*ui.Document, size geom.Vec2) {
 
 func items() []any {
 	return []any{
-		ui.Div(ui.Class("a"), ui.Text("one")),
-		ui.Div(ui.Class("b", "w"), ui.Text("two lines here")),
-		ui.Div(ui.Class("c"), ui.Text("x")),
-		ui.Div(ui.Class("n")),
-		ui.Div(ui.Class("a", "w"), ui.Text("three lines of small text")),
+		html.Div(ui.Class("a"), ui.Text("one")),
+		html.Div(ui.Class("b", "w"), ui.Text("two lines here")),
+		html.Div(ui.Class("c"), ui.Text("x")),
+		html.Div(ui.Class("n")),
+		html.Div(ui.Class("a", "w"), ui.Text("three lines of small text")),
 	}
 }
 
@@ -57,7 +58,7 @@ func TestLastBaselineFlexItemsMatchChrome(t *testing.T) {
 			row("align-items: last baseline; height: 200px"), row("align-items: first baseline")),
 		"first and last baselines in one line": styled(alignSheet+` .f > :nth-child(odd) { align-self: last baseline }`,
 			el("display: flex; align-items: baseline", items()...),
-			ui.Div(ui.Class("f"), css.Style("display: flex; align-items: baseline; height: 150px"),
+			html.Div(ui.Class("f"), css.Style("display: flex; align-items: baseline; height: 150px"),
 				el("", "a"), el("font: 32px/45px Go", "b"), el("width: 50px", "c d e f"), el("", "g"))),
 		"wrapped lines": styled(alignSheet, row("align-items: last baseline; flex-wrap: wrap; width: 160px"),
 			row("align-items: last baseline; flex-wrap: wrap-reverse; width: 160px")),
@@ -85,7 +86,7 @@ func TestLastBaselineFlexItemsMatchChrome(t *testing.T) {
 			el("display: flex; align-items: last baseline; height: 100px",
 				el("width: 30px; height: 40px; background: #ccc; padding: 2px; border: 3px solid; margin: 4px"),
 				el("", "text"), el("overflow: hidden; height: 30px", "never shown text"),
-				ui.Img(css.Style("width: 20px; height: 25px; margin-bottom: 6px")))),
+				html.Img(css.Style("width: 20px; height: 25px; margin-bottom: 6px")))),
 	}
 	matchAll(t, cases, geom.V2(600, 1000))
 }
@@ -98,7 +99,7 @@ func TestLastBaselineGridItemsMatchChrome(t *testing.T) {
 		"align-items": styled(alignSheet, grid("align-items: last baseline"), grid("align-items: baseline"),
 			grid("align-items: last baseline; grid-auto-rows: 120px")),
 		"mixed in a row": styled(alignSheet+` .g > :nth-child(2n) { align-self: last baseline }`,
-			ui.Div(ui.Class("g"), css.Style("display: grid; grid-template-columns: repeat(4, 60px); align-items: baseline"),
+			html.Div(ui.Class("g"), css.Style("display: grid; grid-template-columns: repeat(4, 60px); align-items: baseline"),
 				el("", "a"), el("font: 32px/45px Go", "b"), el("", "c d e f g h"), el("line-height: 21px", "i j k l m"))),
 		"spanning rows": styled(alignSheet,
 			el("display: grid; grid-template-columns: 60px 60px; align-items: last baseline",
@@ -151,6 +152,15 @@ func TestSafeAlignmentMatchesChrome(t *testing.T) {
 			el("height: 30px; align-content: safe center", el("height: 60px", "tall")),
 			el("height: 30px; align-content: center", el("height: 60px", "tall")),
 			el("height: 30px; align-content: safe end", el("height: 60px", "tall"))),
+		"a block's text": styled(alignSheet,
+			el("height: 60px; align-content: center", html.Span(ui.Text("middle"))),
+			el("height: 60px; align-content: end", html.Span(ui.Text("end"))),
+			el("height: 60px; align-content: stretch", html.Span(ui.Text("start"))),
+			el("height: 60px; align-content: space-between", html.Span(ui.Text("start"))),
+			el("height: 60px; align-content: space-evenly", html.Span(ui.Text("middle"))),
+			el("columns: 2; height: 60px; align-content: center", html.Span(ui.Text("columns"))),
+			el("height: 5px; align-content: center", html.Span(ui.Text("over"))),
+			el("height: 5px; align-content: unsafe center", html.Span(ui.Text("over")))),
 		"a block's justify-self": styled(alignSheet,
 			el("width: 100px", el("width: 140px; justify-self: safe center", "wide"),
 				el("width: 140px; justify-self: center", "wide"), el("width: 60px; justify-self: safe end", "fits"),

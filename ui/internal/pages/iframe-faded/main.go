@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -30,16 +31,16 @@ body { margin: 8px; }
 
 func framed() *ui.Document {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(inner)}}, "page.css"))
-	d.Body().Append(ui.Div(ui.Class("bar")), ui.Div(ui.Class("bar")))
+	d.Body().Append(html.Div(ui.Class("bar")), html.Div(ui.Class("bar")))
 	return d
 }
 
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(
-		ui.Div(ui.Class("cell"), ui.Div(ui.Class("half"), ui.Iframe(framed()))),
-		ui.Div(ui.Class("cell"), ui.Iframe(framed(), ui.Class("half"))),
-		ui.Div(ui.Class("cell"), ui.Div(ui.Class("half"), ui.Div(ui.Class("more"), ui.Iframe(framed())))),
-		ui.Div(ui.Class("cell"), ui.Iframe(framed())))
+		html.Div(ui.Class("cell"), html.Div(ui.Class("half"), html.Iframe(framed()))),
+		html.Div(ui.Class("cell"), html.Iframe(framed(), ui.Class("half"))),
+		html.Div(ui.Class("cell"), html.Div(ui.Class("half"), html.Div(ui.Class("more"), html.Iframe(framed())))),
+		html.Div(ui.Class("cell"), html.Iframe(framed())))
 	pages.Run(d, 640, 140)
 }

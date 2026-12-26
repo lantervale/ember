@@ -10,6 +10,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -22,10 +23,10 @@ func TestAnImportedSheetsFontFaceIsAskedForByTheTextNamingIt(t *testing.T) {
 		return []byte("@font-face { font-family: Later; src: url(later.ttf); }"), nil
 	}
 	fonts := func(_, _ string) ([]byte, error) { return gomono.TTF, nil }
-	d := usual.Document(ui.FetchFonts(fonts), css.FetchSheets(sheets),
+	d := usual.Document(ui.FetchFonts(usual.NoneHeld(fonts)), css.FetchSheets(sheets),
 		css.CSS(`@import "later.css"; span { font: 20px Later, sans-serif }`))
-	text := ui.Span(ui.Text("iiii"))
-	d.Body().Append(ui.P(text))
+	text := html.Span(ui.Text("iiii"))
+	d.Body().Append(html.P(text))
 	size := geom.V2(800, 600)
 	d.Layout(size)
 	narrow, _ := d.BoxOf(text)

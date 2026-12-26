@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
@@ -149,7 +150,7 @@ func TestAPressDraggedOffAMenuAndReleasedOnNothingClosesIt(t *testing.T) {
 }
 
 func TestASelectOpensOnAPressAndChoosesTheOptionReleasedOn(t *testing.T) {
-	pick := ui.Select(ui.Option(ui.Text("Box")), ui.Option(ui.Text("Picture")), ui.Option(ui.Text("None")))
+	pick := html.Select(html.Option(ui.Text("Box")), html.Option(ui.Text("Picture")), html.Option(ui.Text("None")))
 	s := show(t, pick)
 	s.in.SetMouse(pick.Box().Center())
 	s.frames(1)

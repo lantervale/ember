@@ -3,7 +3,7 @@
 ![HP 80, MP 35, HP and MP over a dotted line](abbr.png "ember · abbr")
 
 ```go
-ui.P(ui.Abbr(ui.Attr("title", "Hit points"), ui.Text("HP")), ui.Text(" 80"))
+html.P(html.Abbr(ui.Attr("title", "Hit points"), ui.Text("HP")), ui.Text(" 80"))
 ```
 
 | Attribute | |

@@ -27,7 +27,7 @@ func ControlPartsAt(b *box.Box, origin, at geom.Vec2, opts ...Option) dom.State 
 	c := content(e)
 	var container, track, thumb geom.Rect
 	switch {
-	case rangeInput(n):
+	case dom.DrawnAsRange(n, st):
 		f := float32(p.rangeAt(n).Fraction())
 		if st.Appearance.Native() {
 			track, _, thumb = ownRange(c, st, f)
@@ -73,8 +73,8 @@ func ControlPartsAt(b *box.Box, origin, at geom.Vec2, opts ...Option) dom.State 
 // start to 1 at its end, as Chrome moves it: the thumb's middle under
 // the pointer, across a range of appearance none's track less the
 // thumb's length, down a vertical range and from the end of a reversed
-// one. An element of another tag given a range's behaviour has no thumb:
-// its track is its content box.
+// one. An element the engine doesn't draw as a range has no thumb: its
+// track is its content box.
 func RangeAlong(b *box.Box, origin, at geom.Vec2, opts ...Option) float64 {
 	p := &painter{}
 	for _, o := range opts {
@@ -85,7 +85,7 @@ func RangeAlong(b *box.Box, origin, at geom.Vec2, opts ...Option) float64 {
 	c := content(e)
 	fl := flowOfRange(st)
 	lo, length := c.X, c.W
-	if rangeInput(b.Node) && !st.Appearance.Native() {
+	if dom.DrawnAsRange(b.Node, st) && !st.Appearance.Native() {
 		part := partRect(e, c)
 		c.X, c.W = part.X, part.W
 		l := rangeRects(c, st, 0)
@@ -107,12 +107,6 @@ func RangeAlong(b *box.Box, origin, at geom.Vec2, opts ...Option) float64 {
 		f = 1 - f
 	}
 	return f
-}
-
-// rangeInput reports whether n is an input of type range, which has a
-// range's look.
-func rangeInput(n *dom.Node) bool {
-	return n.Tag() == dom.Input && inputType(n) == rangeType
 }
 
 // trackOf is st's range track, nil where no rule styles it.

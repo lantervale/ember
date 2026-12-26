@@ -8,8 +8,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // pairsPage is every pair of printable ASCII characters whose first is
@@ -19,10 +20,10 @@ func pairsPage(firsts string, wordBreak string) *ui.Document {
 	cells := []ui.Arg{ui.Class("pairs")}
 	for _, a := range firsts {
 		for b := '!'; b <= '~'; b++ {
-			cells = append(cells, ui.Div(ui.Text(string(a)+string(b))))
+			cells = append(cells, html.Div(ui.Text(string(a)+string(b))))
 		}
 	}
-	d := page(ui.Div(cells...))
+	d := page(html.Div(cells...))
 	css.AddSheet(d, fmt.Sprintf(`.pairs { display: grid; grid-template-columns: repeat(32, 24px);
 word-break: %s; }
 .pairs > div { width: 0; }`, wordBreak))
@@ -44,7 +45,7 @@ func TestASCIIPairsBreakAsChrome(t *testing.T) {
 func matchPairs(t *testing.T, d *ui.Document) {
 	t.Helper()
 	size := geom.V2(800, 2000)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 	matchText(t, d, size)
 }
@@ -68,27 +69,27 @@ func TestASCIIBreaksInTextAsChrome(t *testing.T) {
 			var ps []*ui.Node
 			for _, w := range widths {
 				for _, s := range texts {
-					ps = append(ps, ui.P(css.Style("width: "+w), ui.Text(s)))
+					ps = append(ps, html.P(css.Style("width: "+w), ui.Text(s)))
 				}
 			}
 			return page(ps...)
 		},
 		"across elements": func() *ui.Document {
 			return page(
-				ui.P(css.Style("width: 0"), ui.Text("ab!"), ui.Span(ui.Text("cd")), ui.Text("}ef")),
-				ui.P(css.Style("width: 0"), ui.Text("ab,"), ui.B(ui.Text("(cd)")), ui.Text("ef")),
-				ui.P(css.Style("width: 0"), ui.Text("ab-"), ui.Span(ui.Text("12")), ui.Text(" x"), ui.Span(ui.Text("-3"))),
-				ui.P(css.Style("width: 0"), ui.Text("$"), ui.Span(css.Style("padding: 0 2px"), ui.Text("$")), ui.Text("%%")),
+				html.P(css.Style("width: 0"), ui.Text("ab!"), html.Span(ui.Text("cd")), ui.Text("}ef")),
+				html.P(css.Style("width: 0"), ui.Text("ab,"), html.B(ui.Text("(cd)")), ui.Text("ef")),
+				html.P(css.Style("width: 0"), ui.Text("ab-"), html.Span(ui.Text("12")), ui.Text(" x"), html.Span(ui.Text("-3"))),
+				html.P(css.Style("width: 0"), ui.Text("$"), html.Span(css.Style("padding: 0 2px"), ui.Text("$")), ui.Text("%%")),
 			)
 		},
 		"beside other characters": func() *ui.Document {
 			return page(
-				ui.P(css.Style("width: 0"), ui.Text("é!a ab!é é-1 a-é «a!b» a\u00a0!b a!\u00a0b a/é é/a")),
+				html.P(css.Style("width: 0"), ui.Text("é!a ab!é é-1 a-é «a!b» a\u00a0!b a!\u00a0b a/é é/a")),
 			)
 		},
 		"min-content": func() *ui.Document {
 			cell := func(s string) *ui.Node {
-				return ui.Div(css.Style("display: inline-block; width: min-content; border: 1px solid; margin: 2px; "+
+				return html.Div(css.Style("display: inline-block; width: min-content; border: 1px solid; margin: 2px; "+
 					"vertical-align: top"), ui.Text(s))
 			}
 			return page(cell("ab!cd"), cell("ab-12"), cell("ab,(cd)"), cell("$$$$"), cell("what?yes"),
@@ -107,7 +108,7 @@ func TestASCIIBreaksInTextAsChrome(t *testing.T) {
 			var ps []*ui.Node
 			for _, w := range []string{"0", "73px"} {
 				for _, s := range texts {
-					ps = append(ps, ui.P(css.Style(st+"; width: "+w), ui.Text(s)))
+					ps = append(ps, html.P(css.Style(st+"; width: "+w), ui.Text(s)))
 				}
 			}
 			matchBreaks(t, page(ps...))

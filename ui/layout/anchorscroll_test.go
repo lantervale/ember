@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -26,7 +27,7 @@ func TestBoxesFollowTheirScrolledAnchor(t *testing.T) {
 .a { width: 80px; height: 40px; margin-left: 90px; anchor-name: --a }
 .p { position: absolute; position-anchor: --a; width: 50px; height: 30px }`
 	el := func(class, style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), css.Style(style)}, kids...)...)
+		return html.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), css.Style(style)}, kids...)...)
 	}
 	size := geom.V2(800, 600)
 	scrolled := func(by geom.Vec2, positioned ...*ui.Node) {
@@ -57,7 +58,7 @@ func TestPositionVisibilityHidesTheBox(t *testing.T) {
 .a { width: 80px; height: 40px; margin-top: 20px; anchor-name: --a }
 .p { position: absolute; position-anchor: --a; top: anchor(bottom); left: anchor(left); width: 50px; height: 30px }`
 	el := func(class, style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), css.Style(style)}, kids...)...)
+		return html.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), css.Style(style)}, kids...)...)
 	}
 	sc := el("sc", "", el("tall", "", el("a", "")))
 	visible := el("p", "")
@@ -93,7 +94,7 @@ func TestAnchorsFollowTheScrollTheDefaultAnchorShares(t *testing.T) {
 .a { position: absolute; top: 100px; left: 100px }
 .p { position: fixed }`
 	el := func(class, style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), css.Style(style)}, kids...)...)
+		return html.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), css.Style(style)}, kids...)...)
 	}
 	size := geom.V2(800, 600)
 	at := func(n *ui.Node) geom.Vec2 {
@@ -136,7 +137,7 @@ func TestAScrollNeverGrowsTheOverflowItScrollsThrough(t *testing.T) {
 .a { position: sticky; top: 0; width: 10px; height: 10px; anchor-name: --foo }
 .p { position: absolute; position-anchor: --foo; position-area: bottom right; width: 16px; height: 300px }`
 	el := func(class string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class(class)}, kids...)...)
+		return html.Div(append([]ui.Arg{ui.Class(class)}, kids...)...)
 	}
 	size := geom.V2(800, 600)
 	tall := el("p")

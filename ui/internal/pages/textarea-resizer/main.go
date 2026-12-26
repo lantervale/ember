@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -25,11 +26,11 @@ textarea { font: 14px/18px Go; width: 120px; height: 60px; margin: 0; color: #2b
 func main() {
 	d := usual.Document(ui.BrowserSheets(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	d.Body().Append(
-		ui.Textarea(ui.Text("a page's textarea")),
-		ui.Textarea(ui.Attr("dir", "rtl"), ui.Text("right to left")),
-		ui.Textarea(ui.Text(strings.Repeat("scrolled\n", 8))),
-		ui.Textarea(ui.Class("dark"), ui.Text("dark")),
-		ui.Textarea(ui.Class("none"), ui.Text("no grip")),
+		html.Textarea(ui.Text("a page's textarea")),
+		html.Textarea(ui.Attr("dir", "rtl"), ui.Text("right to left")),
+		html.Textarea(ui.Text(strings.Repeat("scrolled\n", 8))),
+		html.Textarea(ui.Class("dark"), ui.Text("dark")),
+		html.Textarea(ui.Class("none"), ui.Text("no grip")),
 	)
 	pages.Run(d, 420, 170)
 }

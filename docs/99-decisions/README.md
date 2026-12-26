@@ -278,6 +278,11 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0303 | [An element is styled from Go, beside its style attribute](0303-an-element-is-styled-from-go-beside-its-style-attribute.md) | api |
 | 0304 | [A variable and a sum are written in Go](0304-a-variable-and-a-sum-are-written-in-go.md) | api |
 | 0305 | [A program gives its Documents their default look](0305-a-program-gives-its-documents-their-default-look.md) | api |
+| 0306 | [A measure between two frames takes in nothing that arrived](0306-a-measure-between-two-frames-takes-in-nothing-that-arrived.md) | api |
+| 0307 | [A program's own look and fonts are given in Go](0307-a-programs-own-look-and-fonts-are-given-in-go.md) | api |
+| 0308 | [A font fetcher hands over what it holds, or its fetch](0308-a-font-fetcher-hands-over-what-it-holds-or-its-fetch.md) | api |
+| 0309 | [A script's value past its property's range is kept where Chrome keeps it](0309-a-scripts-value-past-its-propertys-range-is-kept-where-chrome-keeps-it.md) | api |
+| 0310 | [An element is drawn as the gauge it is where its appearance is auto](0310-an-element-is-drawn-as-the-gauge-it-is-where-its-appearance-is-auto.md) | api |
 
 ## Writing one
 

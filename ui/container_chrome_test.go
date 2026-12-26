@@ -15,11 +15,12 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // containerSite is a page laid out by its containers: a shell that
@@ -55,18 +56,18 @@ body { margin: 0; font-size: 14px; line-height: 20px; }
 func containerDoc() *ui.Document {
 	d := usual.Document(css.CSS(containerSite))
 	card := func(text string) *ui.Node {
-		return ui.Div(ui.Class("card"), ui.Div(ui.Class("title"), ui.Text(text)), ui.Div(ui.Class("body")))
+		return html.Div(ui.Class("card"), html.Div(ui.Class("title"), ui.Text(text)), html.Div(ui.Class("body")))
 	}
 	d.Body().Append(
-		ui.Div(ui.Class("page"),
-			ui.Div(ui.Class("shell"),
-				ui.Div(ui.Class("side"), card("Side")),
-				ui.Div(ui.Class("main"), card("First"), card("Second"))),
-			ui.Div(ui.Class("row"), ui.Div(ui.Class("chip"), ui.Text("flex item")), ui.Div(ui.Text("after"))),
-			ui.Div(ui.Div(ui.Class("ib"), ui.Text("an inline block")), ui.Div(ui.Class("fl"), ui.Text("a float"))),
-			ui.Div(ui.Class("grid"), ui.Div(ui.Class("ci"), ui.Text("auto column")), ui.Div(ui.Text("fr"))),
-			ui.Div(ui.Class("abs"), ui.Text("placed"))),
-		ui.Div(ui.Class("free")),
+		html.Div(ui.Class("page"),
+			html.Div(ui.Class("shell"),
+				html.Div(ui.Class("side"), card("Side")),
+				html.Div(ui.Class("main"), card("First"), card("Second"))),
+			html.Div(ui.Class("row"), html.Div(ui.Class("chip"), ui.Text("flex item")), html.Div(ui.Text("after"))),
+			html.Div(html.Div(ui.Class("ib"), ui.Text("an inline block")), html.Div(ui.Class("fl"), ui.Text("a float"))),
+			html.Div(ui.Class("grid"), html.Div(ui.Class("ci"), ui.Text("auto column")), html.Div(ui.Text("fr"))),
+			html.Div(ui.Class("abs"), ui.Text("placed"))),
+		html.Div(ui.Class("free")),
 	)
 	return d
 }
@@ -79,7 +80,7 @@ func TestContainerQueriesFollowAResizeAsChromes(t *testing.T) {
 	for _, size := range []geom.Vec2{{X: 1100, Y: 700}, {X: 800, Y: 600}, {X: 560, Y: 500}, {X: 900, Y: 400},
 		{X: 520, Y: 800}, {X: 1100, Y: 700}} {
 		t.Run(fmt.Sprintf("%gx%g", size.X, size.Y), func(t *testing.T) {
-			r := chrome.Match(t, d, size)
+			r := uichrome.Match(t, d, size)
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -94,7 +95,7 @@ func TestContainerValuesAreChromes(t *testing.T) {
 	for _, size := range []geom.Vec2{{X: 1000, Y: 700}, {X: 500, Y: 600}} {
 		t.Run(fmt.Sprintf("%gx%g", size.X, size.Y), func(t *testing.T) {
 			d := containerDoc()
-			want, err := chrome.Styles(d, size, props)
+			want, err := uichrome.Styles(d, size, props)
 			require.NoError(t, err)
 			d.Layout(size)
 			var got []*ui.Node
@@ -190,8 +191,8 @@ func TestStyleQueriesOnStandardPropertiesNeverHoldAsInChromes(t *testing.T) {
 @container style(--x: 1) and style(padding-left: 4px) { .a { margin-bottom: 15px } }
 @container style(--x: 1) or style(padding-left: 4px) { .a { height: 12px } }
 `))
-	d.Body().Append(ui.Div(ui.Class("c"), ui.Div(ui.Class("a"))))
-	chrome.Match(t, d, geom.V2(400, 300))
+	d.Body().Append(html.Div(ui.Class("c"), html.Div(ui.Class("a"))))
+	uichrome.Match(t, d, geom.V2(400, 300))
 	assert.Len(t, d.Warnings(), 6)
 }
 
@@ -216,10 +217,10 @@ func TestKeyframesInAContainerRuleHoldWhateverTheContainerAsChromes(t *testing.T
 .f { animation-name: k4 }`
 	d := usual.Document(css.CSS(sheet))
 	for _, c := range []string{"c", "n"} {
-		d.Body().Append(ui.Div(ui.Class(c), ui.Div(ui.Class("a")), ui.Div(ui.Class("b")), ui.Div(ui.Class("e")),
-			ui.Div(ui.Class("f"))))
+		d.Body().Append(html.Div(ui.Class(c), html.Div(ui.Class("a")), html.Div(ui.Class("b")), html.Div(ui.Class("e")),
+			html.Div(ui.Class("f"))))
 	}
-	raw, err := chrome.Eval(usual.Document(), geom.V2(400, 300), `
+	raw, err := uichrome.Eval(usual.Document(), geom.V2(400, 300), `
 const st = document.createElement("style");
 st.textContent = `+strconv.Quote(sheet)+`;
 document.head.appendChild(st);

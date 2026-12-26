@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -21,10 +22,10 @@ body { background: var(--bg) }
 .card { background: var(--card); transition: box-shadow .6s ease }
 :root.dark .card { box-shadow: 0 4px 8px #000 }
 `))
-	card := ui.Div(ui.Class("card"), css.Style("height: 20px"))
-	inner := ui.Div(css.Style("height: 10px; background: var(--bg)"))
+	card := html.Div(ui.Class("card"), css.Style("height: 20px"))
+	inner := html.Div(css.Style("height: 10px; background: var(--bg)"))
 	card.Append(inner)
-	doc.Body().Append(ui.Div(card))
+	doc.Body().Append(html.Div(card))
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 	w.RunFrames(2)
@@ -49,8 +50,8 @@ func TestComputedStyleReadsAClassTheRootTookSinceTheLastFrame(t *testing.T) {
 :root { --bg: #f7f4ee } :root.dark { --bg: #0b0c0f }
 body { background: var(--bg) } p { color: var(--bg) }
 `))
-	p := ui.P(ui.Text("hi"))
-	doc.Body().Append(ui.Div(p))
+	p := html.P(ui.Text("hi"))
+	doc.Body().Append(html.Div(p))
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 	w.RunFrames(2)

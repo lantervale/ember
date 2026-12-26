@@ -3,7 +3,7 @@
 ![Slot 1, Aldric, then saved two hours ago in smaller text](small.png "ember · small")
 
 ```go
-ui.P(ui.Text("Slot 1, Aldric "), ui.Small(ui.Text("saved two hours ago")))
+html.P(ui.Text("Slot 1, Aldric "), html.Small(ui.Text("saved two hours ago")))
 ```
 
 | Attribute | |

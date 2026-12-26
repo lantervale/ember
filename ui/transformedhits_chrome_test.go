@@ -12,9 +12,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestPointsNearTurnedEdgesHitAsInChrome finds the element under points
@@ -35,8 +36,8 @@ func TestPointsNearTurnedEdgesHitAsInChrome(t *testing.T) {
 		x, y := 30+float32(i%4)*100, 30+float32(i/4)*100
 		id := fmt.Sprint("c", i)
 		ids = append(ids, id, id+"-in")
-		d.Body().Append(ui.Div(ui.ID(id), ui.Class("c"), css.Style(fmt.Sprintf("left: %gpx; top: %gpx; %s", x, y, c)),
-			ui.Div(ui.ID(id+"-in"))))
+		d.Body().Append(html.Div(ui.ID(id), ui.Class("c"), css.Style(fmt.Sprintf("left: %gpx; top: %gpx; %s", x, y, c)),
+			html.Div(ui.ID(id+"-in"))))
 	}
 	size := geom.V2(420, 220)
 	var points [][2]float32
@@ -47,7 +48,7 @@ func TestPointsNearTurnedEdgesHitAsInChrome(t *testing.T) {
 	}
 	js, err := json.Marshal(points)
 	require.NoError(t, err)
-	out, err := chrome.Eval(d, size, `return `+string(js)+`.map(([x, y]) => {
+	out, err := uichrome.Eval(d, size, `return `+string(js)+`.map(([x, y]) => {
 	const e = document.elementFromPoint(x, y); return e && e.id ? e.id : ""; });`)
 	require.NoError(t, err)
 	var want []string

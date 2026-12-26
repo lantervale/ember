@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -15,9 +16,9 @@ func TestSeparatorsTakeEmberUIsSlots(t *testing.T) {
 	d := usual.Document(kit.Theme())
 	menu := kit.Separator()
 	divider := kit.Separator(ui.Class("kit-divider"))
-	col := ui.Div(css.Style("width: 100px"), kit.Label("Open"), menu, kit.Label("Save"), divider)
+	col := html.Div(css.Style("width: 100px"), kit.Label("Open"), menu, kit.Label("Save"), divider)
 	vertical := kit.Separator(ui.Class("kit-vertical"))
-	row := ui.Div(css.Style("display: flex; height: 30px"), kit.Label("Cut"), vertical, kit.Label("Paste"))
+	row := html.Div(css.Style("display: flex; height: 30px"), kit.Label("Cut"), vertical, kit.Label("Paste"))
 	d.Body().Append(col, row)
 	d.Layout(geom.V2(200, 200))
 	assert.Empty(t, d.Warnings())

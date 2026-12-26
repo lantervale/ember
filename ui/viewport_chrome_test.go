@@ -13,10 +13,11 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 const chromePage = `html { margin: 0 0 30px; border: 4px solid #335; padding: 6px; }
@@ -33,11 +34,11 @@ const chromePage = `html { margin: 0 0 30px; border: 4px solid #335; padding: 6p
 // flow and a list that scrolls on its own, its viewport scrolled to y.
 func chromeDoc(y float32, sheet string, opts ...ui.DocumentOption) *ui.Document {
 	d := usual.Document(append([]ui.DocumentOption{ui.ScrollingViewport(), css.CSS(chromePage + sheet)}, opts...)...)
-	list := ui.Div(ui.ID("list"), ui.Div(css.Style("height: 400px")))
-	d.Body().Append(ui.P(ui.Text("Above the head")), ui.Div(ui.ID("head"), ui.Text("Head")),
-		ui.Div(ui.ID("badge"), ui.Div(ui.ID("inner"))), ui.Div(ui.ID("note")), list)
+	list := html.Div(ui.ID("list"), html.Div(css.Style("height: 400px")))
+	d.Body().Append(html.P(ui.Text("Above the head")), html.Div(ui.ID("head"), ui.Text("Head")),
+		html.Div(ui.ID("badge"), html.Div(ui.ID("inner"))), html.Div(ui.ID("note")), list)
 	for i := range 40 {
-		d.Body().Append(ui.Div(ui.Class("row"), ui.Text(fmt.Sprint("row ", i))))
+		d.Body().Append(html.Div(ui.Class("row"), ui.Text(fmt.Sprint("row ", i))))
 	}
 	dom.Data(d.HTML()).Scroll = geom.V2(0, y)
 	dom.Data(list).Scroll = geom.V2(0, 120)
@@ -68,9 +69,9 @@ func TestAScrolledViewportMatchesChrome(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			if strings.Contains(c.sheet, "html { scrollbar-gutter") {
-				chrome.UnlikePinned(t, "the root keeps a stable gutter without a bar, and a start one")
+				uichrome.UnlikePinned(t, "the root keeps a stable gutter without a bar, and a start one")
 			}
-			r := chrome.Match(t, chromeDoc(c.y, c.sheet, c.opts...), geom.V2(640, 400))
+			r := uichrome.Match(t, chromeDoc(c.y, c.sheet, c.opts...), geom.V2(640, 400))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -84,7 +85,7 @@ func TestAViewportScrollsAsFarAsChromes(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			d := chromeDoc(1e6, sheet)
-			out, err := chrome.Eval(d, geom.V2(640, 400), `const e = document.documentElement;
+			out, err := uichrome.Eval(d, geom.V2(640, 400), `const e = document.documentElement;
 				return [e.scrollWidth, e.scrollHeight, e.clientWidth, e.clientHeight, scrollX, scrollY];`)
 			require.NoError(t, err)
 			var want [6]float32
@@ -105,7 +106,7 @@ func TestAScrolledViewportIsHitAsInChrome(t *testing.T) {
 		script += fmt.Sprintf(`(e => e.id || e.className || e.tagName)(document.elementFromPoint(%g, %g)),`, p.X, p.Y)
 	}
 	d := chromeDoc(1205, "", ui.OverlayScrollbars())
-	out, err := chrome.Eval(d, geom.V2(640, 400), script+"];")
+	out, err := uichrome.Eval(d, geom.V2(640, 400), script+"];")
 	require.NoError(t, err)
 	var want []string
 	require.NoError(t, json.Unmarshal(out, &want))

@@ -4,19 +4,18 @@ import (
 	"slices"
 	"strings"
 
-	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // RichText is a Label whose text reads [b]…[/b],
-// [i]…[/i] and [color=…]…[/color] as strong, em and coloured spans. A
-// color is #rrggbb, #rrggbbaa or a CSS colour name; a tag it doesn't know
+// [i]…[/i] and [color=…]…[/color] as bold, italic and coloured texts. A
+// color is one style.ParseColor reads, #rrggbb or a CSS colour name; a tag it doesn't know
 // stays as typed. It takes Label's classes (wrap, truncate, center,
 // right) and ExpandShortcodes; SetRich changes its text.
 func RichText(text string, args ...ui.Arg) *ui.Node {
-	n := ui.Span(ui.Class("kit-label", "kit-rich-text"))
+	n := newText(ui.Class("kit-label", "kit-rich-text"))
 	appendBBCode(n, text)
 	for _, a := range args {
 		a.Apply(n)
@@ -47,17 +46,18 @@ func expand(n *ui.Node) {
 
 type bbTag struct {
 	name  string
-	color string
+	color style.AnyColor
 }
 
 func (t bbTag) open() *ui.Node {
 	switch t.name {
 	case "b":
-		return ui.Strong()
+		return newText(ui.Class("kit-bold"))
 	case "i":
-		return ui.Em()
+		return newText(ui.Class("kit-italic"))
 	}
-	return ui.Span(embercss.Style("color: " + t.color))
+
+	return newText(ui.Styled(style.Color(t.color)))
 }
 
 // appendBBCode adds text's runs under n, nesting the tags as elements. A
@@ -103,8 +103,8 @@ func (p *bbcode) tag(tag string) bool {
 	case tag == "/b" || tag == "/i" || tag == "/color":
 		return p.closeTag(tag[1:])
 	case strings.HasPrefix(tag, "color="):
-		c := tag[len("color="):]
-		if !isColor(c) {
+		c, err := style.ParseColor(strings.TrimSpace(tag[len("color="):]))
+		if err != nil {
 			return false
 		}
 		p.flush()
@@ -151,15 +151,6 @@ func (p *bbcode) closeTag(name string) bool {
 		p.push(t)
 	}
 	return true
-}
-
-// isColor reports whether c is a colour a [color=…] tag takes.
-func isColor(c string) bool {
-	if c == "" || strings.ContainsAny(c, ";:{}()\"'") {
-		return false
-	}
-	_, warns := css.ParseInline("color: " + c)
-	return len(warns) == 0
 }
 
 // SetRich makes the RichText n read text, its tags read as RichText's,

@@ -12,7 +12,7 @@ The same dialog in four looks, switched with T: the kit's own, a warm one writte
 
 ## A look written in Go
 
-A look is a rule for a class. The kit draws from custom properties, `--panel-color`, `--border-color`, `--button-color`, `--hover-color`, `--accent-color` and the rest of its palette ([Kit](../07-kit/README.md)), so setting them on `.ember` recolours every kit control inside, as CSS variables inherit. The sheet goes in with `css.CSS(emberLook)`.
+A look is a rule for a class. The kit draws from custom properties, `--panel-color`, `--border-color`, `--button-color`, `--hover-color`, `--accent-color` and the rest of its palette ([Kit](../07-kit/README.md)), so setting them on `.ember` recolours every kit control inside, as CSS variables inherit. The sheet goes in with `css.CSS(emberLook)`. The same variables have Go names, `kit.PanelColor` and so on, for a look made with `style.Set`.
 
 [themes.go](../../../examples/19-themes/themes.go)
 

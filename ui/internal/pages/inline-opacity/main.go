@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -24,10 +25,10 @@ body { margin: 0; padding: 10px; font-size: 14px; line-height: 20px; color: #2b2
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"inline-opacity.css": {Data: []byte(sheet)}}, "inline-opacity.css"))
 	d.Body().Append(
-		ui.Div(ui.Text("Before "), ui.Span(ui.Class("f"), ui.Text("a faded span"),
-			ui.Div(ui.Class("b"), ui.Text("a block inside it")), ui.Text("and its last line")), ui.Text(" after.")),
-		ui.Div(ui.Span(ui.Class("f"), ui.Text("outer "), ui.Span(ui.Class("g"), ui.Text("inner"),
-			ui.Div(ui.Class("b"), ui.Text("faded twice")), ui.Text("inner end")), ui.Text(" outer end"))),
+		html.Div(ui.Text("Before "), html.Span(ui.Class("f"), ui.Text("a faded span"),
+			html.Div(ui.Class("b"), ui.Text("a block inside it")), ui.Text("and its last line")), ui.Text(" after.")),
+		html.Div(html.Span(ui.Class("f"), ui.Text("outer "), html.Span(ui.Class("g"), ui.Text("inner"),
+			html.Div(ui.Class("b"), ui.Text("faded twice")), ui.Text("inner end")), ui.Text(" outer end"))),
 	)
 	pages.Run(d, 420, 240)
 }

@@ -7,12 +7,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -21,7 +20,7 @@ import (
 // defaults, which make a div a block.
 func itemWidth(t *testing.T, opts ...ui.DocumentOption) float32 {
 	t.Helper()
-	item := ui.Div(ui.Class("item"))
+	item := html.Div(ui.Class("item"))
 	blocks := []ui.DocumentOption{ui.Defaults(html.Defaults())}
 	doc := ui.NewDocument(append(blocks, opts...)...)
 	doc.Body().Append(item)
@@ -60,20 +59,20 @@ func TestAmongDefaultsWeightDecidesThenOrder(t *testing.T) {
 func TestAnAuthorRuleStandsAboveEveryDefault(t *testing.T) {
 	t.Parallel()
 	heavy := ui.Defaults(widthOf(selector.Tag("div").Class("item"), 20))
-	author := embercss.CSS("div { width: 50px }")
+	author := css.CSS("div { width: 50px }")
 
 	assert.Equal(t, float32(50), itemWidth(t, heavy, author))
 	assert.Equal(t, float32(50), itemWidth(t, author, heavy), "wherever the option stands")
-	assert.Equal(t, float32(20), itemWidth(t, heavy, embercss.CSS("div { width: 50px } .item { width: revert }")),
+	assert.Equal(t, float32(20), itemWidth(t, heavy, css.CSS("div { width: 50px } .item { width: revert }")),
 		"what the author gives up is the default's")
 }
 
 func TestASetStandsAfterThoseBeforeIt(t *testing.T) {
 	t.Parallel()
-	dialog := ui.Dialog(ui.Attr("open", ""))
+	dialog := html.Dialog(ui.Attr("open", ""))
 	doc := ui.NewDocument(
 		ui.Defaults(html.Defaults(), widthOf(selector.Tag("dialog"), 200)),
-		embercss.CSS("dialog { padding: 0; border: 0 }"),
+		css.CSS("dialog { padding: 0; border: 0 }"),
 	)
 	doc.Body().Append(dialog)
 	doc.Layout(geom.V2(400, 300))
@@ -86,12 +85,12 @@ func TestASetStandsAfterThoseBeforeIt(t *testing.T) {
 
 func TestARuleOfADefaultIsReportedAsTheUserAgents(t *testing.T) {
 	t.Parallel()
-	item := ui.Div(ui.Class("item"))
-	doc := ui.NewDocument(ui.Defaults(widthOf(selector.Class("item"), 20)), embercss.CSS(".item { height: 5px }"))
+	item := html.Div(ui.Class("item"))
+	doc := ui.NewDocument(ui.Defaults(widthOf(selector.Class("item"), 20)), css.CSS(".item { height: 5px }"))
 	doc.Body().Append(item)
 	doc.Layout(geom.V2(400, 300))
 
-	matched := embercss.MatchedRules(doc, item)
+	matched := css.MatchedRules(doc, item)
 
 	require.GreaterOrEqual(t, len(matched), 2)
 	assert.Equal(t, css.Author, matched[0].Origin)
@@ -125,7 +124,7 @@ func TestADocumentListsItsDefaultSheetsApartFromItsAuthors(t *testing.T) {
 	first := style.Sheet("first", style.Rule(selector.Class("item"), style.Width(style.Px(1))))
 	second := style.Sheet("second", style.Rule(selector.Class("item"), style.Width(style.Px(2))))
 
-	doc := ui.NewDocument(embercss.CSS("div { width: 50px }"), ui.Defaults(first, second))
+	doc := ui.NewDocument(css.CSS("div { width: 50px }"), ui.Defaults(first, second))
 
 	defaults := doc.DefaultSheets()
 	require.Len(t, defaults, 2)
@@ -150,7 +149,7 @@ func TestADefaultSetStylesByAttributes(t *testing.T) {
 		},
 	}
 	set := rules.Hinted(style.Sheet("set"), wide)
-	item := ui.Div(ui.Attr("data-wide", "120"))
+	item := html.Div(ui.Attr("data-wide", "120"))
 	doc := ui.NewDocument(ui.Defaults(html.Defaults(), set))
 	doc.Body().Append(item)
 	doc.Layout(geom.V2(400, 300))
@@ -169,11 +168,11 @@ func TestADocumentHasTheSetsItIsGivenAlone(t *testing.T) {
 	t.Parallel()
 	empty := style.Sheet("empty")
 	displayed := func(options ...ui.DocumentOption) string {
-		heading := ui.H1()
+		heading := html.H1()
 		doc := ui.NewDocument(options...)
 		doc.Body().Append(heading)
 		doc.Layout(geom.V2(400, 300))
-		display, _ := embercss.ComputedValue(doc, heading, "display")
+		display, _ := css.ComputedValue(doc, heading, "display")
 
 		return display
 	}
@@ -187,7 +186,7 @@ func TestADocumentHasTheSetsItIsGivenAlone(t *testing.T) {
 func TestADocumentGivenNoLookSaysSoOnce(t *testing.T) {
 	t.Parallel()
 	doc := ui.NewDocument()
-	doc.Body().Append(ui.H1(), ui.Div())
+	doc.Body().Append(html.H1(), html.Div())
 	doc.Layout(geom.V2(400, 300))
 	doc.Layout(geom.V2(500, 300))
 
@@ -234,14 +233,14 @@ const needsHTML = "ui: html.Controls needs html.Defaults before it: give the Doc
 func TestTheBoxesUIDrawsItselfKeepTheirRulesUnderAnySet(t *testing.T) {
 	t.Parallel()
 	empty := style.Sheet("empty")
-	menu := ui.Div(ui.Attr("role", "menu"))
-	tip := ui.Div(ui.Class("ember-title-tip"))
+	menu := html.Div(ui.Attr("role", "menu"))
+	tip := html.Div(ui.Class("ember-title-tip"))
 	doc := ui.NewDocument(ui.Defaults(empty))
 	doc.Body().Append(menu, tip)
 	doc.Layout(geom.V2(400, 300))
 
-	closed, _ := embercss.ComputedValue(doc, menu, "display")
-	placed, _ := embercss.ComputedValue(doc, tip, "position")
+	closed, _ := css.ComputedValue(doc, menu, "display")
+	placed, _ := css.ComputedValue(doc, tip, "position")
 
 	assert.Equal(t, "none", closed)
 	assert.Equal(t, "fixed", placed)

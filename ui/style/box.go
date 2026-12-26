@@ -68,6 +68,30 @@ func Overflow[V OverflowValue](both V) Group {
 	}
 }
 
+// ScrollbarKind is what ScrollbarWidth takes: how wide a scroller's bars are.
+type ScrollbarKind = values.ScrollbarWidth
+
+// The widths of scrollbars.
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	ScrollbarAuto = ScrollbarKind{}
+	ScrollbarThin = ScrollbarKind{Thin: true}
+	// ScrollbarNone draws no bar and keeps no room for one: the content still scrolls.
+	ScrollbarNone = ScrollbarKind{None: true}
+)
+
+// ScrollbarValue is what ScrollbarWidth is given: a ScrollbarKind, a keyword of the
+// cascade, or a late value.
+type ScrollbarValue interface {
+	ScrollbarKind | Keyword | *Late[ScrollbarKind]
+}
+
+// ScrollbarWidth is how wide an element's scrollbars are, both of them.
+func ScrollbarWidth[V ScrollbarValue](value V) Declaration {
+	return declare[ScrollbarKind]("scrollbar-width", value)
+}
+
 // VisibilityKind is what Visibility takes: whether an element is drawn.
 type VisibilityKind = values.Visibility
 
@@ -132,4 +156,37 @@ func wholeNumber(number int) values.Whole {
 // Opacity is how opaque an element and all it holds are, from 0, not seen, to 1.
 func Opacity[V NumberValue](value V) Declaration {
 	return declareNumber("opacity", value)
+}
+
+// PointerEventsKind is what PointerEvents takes: whether the pointer finds an
+// element. It is made by name: PointerEventsAuto, PointerEventsNone.
+type PointerEventsKind struct {
+	none bool
+}
+
+// The ways the pointer finds an element: as its box is, or never, its clicks and
+// its hover going to what is under it.
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	PointerEventsAuto = PointerEventsKind{}
+	PointerEventsNone = PointerEventsKind{none: true}
+)
+
+// PointerEventsValue is what PointerEvents is given: a PointerEventsKind, a keyword
+// of the cascade, or a late value.
+type PointerEventsValue interface {
+	PointerEventsKind | Keyword | *Late[PointerEventsKind]
+}
+
+// PointerEvents is whether the pointer finds an element, which what it holds
+// inherits: a child given PointerEventsAuto is found inside a parent the pointer
+// passes through.
+func PointerEvents[V PointerEventsValue](value V) Declaration {
+	return declareFrom("pointer-events", value, pointerNone)
+}
+
+// pointerNone is the engine's value of kind: whether the pointer passes through.
+func pointerNone(kind PointerEventsKind) bool {
+	return kind.none
 }

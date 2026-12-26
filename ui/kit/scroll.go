@@ -1,11 +1,14 @@
 package kit
 
-import "github.com/lantervale/ember/ui"
+import (
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
+)
 
-// Scroll is a div of class "kit-scroll" that clips its content and scrolls
+// Scroll is a box of class "kit-scroll" that clips its content and scrolls
 // it, with bars while it overflows. It may shrink below its content in a row or column.
 func Scroll(args ...ui.Arg) *ui.Node {
-	return ui.Div(append([]ui.Arg{ui.Class("kit-scroll")}, args...)...)
+	return newBox(append([]ui.Arg{ui.Class("kit-scroll")}, args...)...)
 }
 
 // BarMode is when a scrollbar shows, the old ember/ui's.
@@ -24,25 +27,30 @@ const (
 
 // VerticalBar and HorizontalBar set when a Scroll's bars show, as overflow-y and
 // overflow-x.
-func VerticalBar(m BarMode) ui.Arg   { return bar("overflow-y", m) }
-func HorizontalBar(m BarMode) ui.Arg { return bar("overflow-x", m) }
+func VerticalBar(m BarMode) ui.Arg {
+	overflow := style.OverflowY(overflowOf(m))
 
-func bar(property string, m BarMode) ui.Arg {
-	switch m {
-	case BarAlways:
-		return declaration{property, "scroll"}
-	case BarNever:
-		return declarations{{property, "auto"}, {"scrollbar-width", "none"}}
-	case BarAuto:
-		// auto, as below
-	}
-	return declaration{property, "auto"}
+	return bar(overflow, m)
 }
 
-type declarations []declaration
+func HorizontalBar(m BarMode) ui.Arg {
+	overflow := style.OverflowX(overflowOf(m))
 
-func (ds declarations) Apply(n *ui.Node) {
-	for _, d := range ds {
-		d.Apply(n)
+	return bar(overflow, m)
+}
+
+func overflowOf(m BarMode) style.OverflowKind {
+	if m == BarAlways {
+		return style.OverflowScroll
 	}
+
+	return style.OverflowAuto
+}
+
+func bar(overflow style.Declaration, m BarMode) ui.Arg {
+	if m == BarNever {
+		return ui.Styled(overflow, style.ScrollbarWidth(style.ScrollbarNone))
+	}
+
+	return ui.Styled(overflow)
 }

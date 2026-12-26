@@ -8,14 +8,14 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 func TestASafeAbsoluteBoxThatOverflowsStaysInItsContainingBlock(t *testing.T) {
-	item := ui.Div(css.Style("position: absolute; inset: 5px; margin: 10px; width: 30px; height: 30px; " +
+	item := html.Div(css.Style("position: absolute; inset: 5px; margin: 10px; width: 30px; height: 30px; " +
 		"box-sizing: content-box; justify-self: safe end"))
-	container := ui.Div(css.Style("position: relative; display: inline-block; width: 40px; height: 40px; " +
+	container := html.Div(css.Style("position: relative; display: inline-block; width: 40px; height: 40px; " +
 		"border: solid 4px; box-sizing: content-box"))
 	container.Append(item)
 	d := usual.Document()

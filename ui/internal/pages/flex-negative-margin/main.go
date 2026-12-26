@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -30,11 +31,11 @@ body { margin: 0; height: 220px; display: flex; align-items: center; justify-con
 `
 
 func panel(kind string, plate ...string) *ui.Node {
-	return ui.Div(ui.Class("panel", kind),
-		ui.Div(ui.Class(append([]string{"plate"}, plate...)...), ui.Text("Title")),
-		ui.Div(ui.Class("tabs"), ui.Div(ui.Class("tab")), ui.Div(ui.Class("tab"))),
-		ui.Div(ui.Class("rows")),
-		ui.Div(ui.Class("back"), ui.Div(ui.Class("button"))))
+	return html.Div(ui.Class("panel", kind),
+		html.Div(ui.Class(append([]string{"plate"}, plate...)...), ui.Text("Title")),
+		html.Div(ui.Class("tabs"), html.Div(ui.Class("tab")), html.Div(ui.Class("tab"))),
+		html.Div(ui.Class("rows")),
+		html.Div(ui.Class("back"), html.Div(ui.Class("button"))))
 }
 
 func main() {

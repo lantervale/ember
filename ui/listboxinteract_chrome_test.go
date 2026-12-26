@@ -11,12 +11,13 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/world"
 )
 
@@ -27,7 +28,7 @@ type listBoxDriver struct {
 	doc     *ui.Document
 	win     *platform.Window
 	w       *world.World
-	s       *chrome.Session
+	s       *uichrome.Session
 	sels    []*ui.Node
 	changes []int
 	inputs  []int
@@ -41,22 +42,22 @@ func newListBoxDriver(t *testing.T) *listBoxDriver {
 			ui.OnInput(func() { p.inputs[i]++ })}
 	}
 	p.sels = []*ui.Node{
-		ui.Select(append(count(0), multiple(), ui.Attr("size", "5"), opt("Sword"), opt("Bow", ui.Selected()), opt("Wand"),
+		html.Select(append(count(0), multiple(), ui.Attr("size", "5"), opt("Sword"), opt("Bow", ui.Selected()), opt("Wand"),
 			opt("Skull", ui.Disabled()), opt("Staff"))...),
-		ui.Select(append(count(1), multiple(), opt("Fists"),
-			ui.Optgroup("Blades", opt("Sword"), opt("Dagger", ui.Disabled())), opt("Bow"))...),
-		ui.Select(append(count(2), ui.Attr("size", "3"), opt("One"), opt("Two"), opt("Three"), opt("Four"),
+		html.Select(append(count(1), multiple(), opt("Fists"),
+			html.Optgroup("Blades", opt("Sword"), opt("Dagger", ui.Disabled())), opt("Bow"))...),
+		html.Select(append(count(2), ui.Attr("size", "3"), opt("One"), opt("Two"), opt("Three"), opt("Four"),
 			opt("Five"), opt("Six"))...),
 	}
 	p.changes, p.inputs = make([]int, len(p.sels)), make([]int, len(p.sels))
 	p.doc.Body().Append(p.sels...)
-	srv, _ := chrome.Serve(t, p.doc, nil, 0)
+	srv, _ := uichrome.Serve(t, p.doc, nil, 0)
 	p.win = platform.NewWindow(platform.Size(640, 300))
 	p.win.Add(p.doc)
 	p.w = ember.New().AddEntities(p.win)
 	p.win.Input().SetMouse(geom.V2(630, 290))
 	p.w.RunFrames(3)
-	p.s = chrome.Open(t, srv.URL, geom.V2(640, 300), 1)
+	p.s = uichrome.Open(t, srv.URL, geom.V2(640, 300), 1)
 	p.s.Eval(`window.ev = {}; document.querySelectorAll("select").forEach(s => {
 	for (const k of ["change", "input"]) s.addEventListener(k, () => { ev[s.id + k] = (ev[s.id + k] || 0) + 1; });
 }); 1`, nil)
@@ -66,14 +67,14 @@ func newListBoxDriver(t *testing.T) *listBoxDriver {
 // command is the platform's toggling modifier, Command on macOS.
 func command() (int, input.Key) {
 	if runtime.GOOS == "darwin" {
-		return chrome.Meta, input.KeyLeftSuper
+		return uichrome.Meta, input.KeyLeftSuper
 	}
-	return chrome.Ctrl, input.KeyLeftControl
+	return uichrome.Ctrl, input.KeyLeftControl
 }
 
 func (p *listBoxDriver) hold(mods int, down bool) {
 	in := p.win.Input()
-	if mods&chrome.Shift != 0 {
+	if mods&uichrome.Shift != 0 {
 		in.SetKey(input.KeyLeftShift, down)
 	}
 	if c, k := command(); mods&c != 0 {
@@ -185,16 +186,16 @@ func TestAListBoxSelectsAsChromesUnderThePointerAndTheKeys(t *testing.T) {
 		{"command Sword", func() { p.click(p.at(0, 0), cmd) }},
 		{"command Sword again", func() { p.click(p.at(0, 0), cmd) }},
 		{"command Wand", func() { p.click(p.at(0, 2), cmd) }},
-		{"shift Staff", func() { p.click(p.at(0, 4), chrome.Shift) }},
+		{"shift Staff", func() { p.click(p.at(0, 4), uichrome.Shift) }},
 		{"press Skull", func() { p.click(p.at(0, 3), 0) }},
 		{"press Wand", func() { p.click(p.at(0, 2), 0) }},
 		{"Up", func() { p.key("ArrowUp", 0) }},
-		{"Shift Up", func() { p.key("ArrowUp", chrome.Shift) }},
+		{"Shift Up", func() { p.key("ArrowUp", uichrome.Shift) }},
 		{"Down", func() { p.key("ArrowDown", 0) }},
 		{"command Down", func() { p.key("ArrowDown", cmd) }},
 		{"Space", func() { p.key(" ", 0) }},
 		{"Home", func() { p.key("Home", 0) }},
-		{"Shift End", func() { p.key("End", chrome.Shift) }},
+		{"Shift End", func() { p.key("End", uichrome.Shift) }},
 		{"type w", func() { p.key("w", 0) }},
 		{"drag Sword to Wand", func() { p.drag(0, p.at(0, 0), p.at(0, 1), p.at(0, 2)) }},
 		{"press Blades", func() {

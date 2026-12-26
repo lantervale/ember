@@ -7,16 +7,8 @@ import (
 	"testing"
 )
 
-// proofsOfTheCut are the programs that set no CSS text and get the parser all the
-// same. Both leave the list at the cut of decision 0299, which they prove.
-var proofsOfTheCut = []string{ //nolint:gochecknoglobals // the guarded list
-	// The kit and typed styles only: free once the kit's look is not text.
-	"examples/53-pointer-lock",
-	// ui alone: free once ui does not import the parser.
-}
-
-// parserPrograms are the other examples and games whose imports lead to the parser.
-// They set CSS text of their own, or their kit does. The list only shrinks.
+// parserPrograms are the examples and games whose imports lead to the parser, since
+// they set CSS text of their own. The list only shrinks.
 var parserPrograms = []string{ //nolint:gochecknoglobals // the guarded list
 	"examples/09-window",
 	"examples/10-multi-window",
@@ -43,16 +35,15 @@ var parserPrograms = []string{ //nolint:gochecknoglobals // the guarded list
 	"games/tetris",
 }
 
-// parserPackages are the CSS language: the folder it is in, and the name it keeps.
-var parserPackages = []string{"ui/css", "css"} //nolint:gochecknoglobals // a fixed list
+// parserPackages are the CSS language, in its one package.
+var parserPackages = []string{"css"} //nolint:gochecknoglobals // a fixed list
 
 func TestOnlyTheListedProgramsReachTheParser(t *testing.T) {
 	imports, programs := importGraph(sourceFiles(t))
-	listed := slices.Concat(proofsOfTheCut, parserPrograms)
 
 	for _, program := range programs {
 		chain := wayToTheParser(imports, program)
-		isListed := slices.Contains(listed, program)
+		isListed := slices.Contains(parserPrograms, program)
 		if len(chain) > 0 && !isListed {
 			t.Errorf("%s reaches the CSS parser: %s", program, strings.Join(chain, " > "))
 		}
@@ -60,7 +51,7 @@ func TestOnlyTheListedProgramsReachTheParser(t *testing.T) {
 			t.Errorf("%s no longer reaches the CSS parser: take it off its list", program)
 		}
 	}
-	for _, program := range listed {
+	for _, program := range parserPrograms {
 		if !slices.Contains(programs, program) {
 			t.Errorf("%s is no program of examples or games: take it off its list", program)
 		}
@@ -73,13 +64,12 @@ func TestTheWayToTheParserIsTheShortest(t *testing.T) {
 		"examples/kit":   {"world", "kit", "look"},
 		"look":           {"css"},
 		"kit":            {"ui"},
-		"ui":             {"ui/style", "ui/css"},
-		"ui/css":         {"ui/style"},
+		"ui":             {"ui/style", "css"},
 	}
 	ways := map[string][]string{
 		"examples/typed": nil,
 		"examples/kit":   {"examples/kit", "look", "css"},
-		"ui":             {"ui", "ui/css"},
+		"ui":             {"ui", "css"},
 	}
 
 	for from, want := range ways {

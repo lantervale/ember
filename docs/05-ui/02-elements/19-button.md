@@ -3,8 +3,8 @@
 ![Two buttons in the default look, Save and a disabled Delete](button.png "ember · button")
 
 ```go
-save := ui.Button(ui.ID("save"), ui.Text("Save"))
-ui.Button(ui.Text("Delete"), ui.Disabled())
+save := html.Button(ui.ID("save"), ui.Text("Save"))
+html.Button(ui.Text("Delete"), ui.Disabled())
 ```
 
 | Attribute | |

@@ -19,7 +19,7 @@ Every example built for the browser (`-trimpath -ldflags "-s -w"`), 56 of them (
 
 Published (2026-12-14, read off the guide's host): 66 builds, every windowed example and game, 302 MB gzipped in all, at `live/` on GitHub Pages, whose limit for a published site is 1 GB. A page downloads none until the reader clicks its picture or its "Play in your browser" link, and then only that one. The console examples 02 to 08 and 93-html-elements have no window and no frame.
 
-What's left in a ui example (17-controls, 13.8 MB raw, 3.7 MB gzipped): 7.7 MB of code, mostly the engine's own (ui/css, layout, paint, gpu, twod; the Go runtime 1.2 MB), and 6.1 MB of data, mostly the runtime's tables; embedded fonts are about 0.76 MB, uniseg's tables 0.27 MB, emoji names 0.08 MB. The guide builds every example, gzipped, and loads one on click (architect, 2026-11-03). Later, if size matters more: binaryen's `wasm-opt -Oz` usually saves 10–20% of a Go wasm, at the cost of one more build tool; not used for now.
+What's left in a ui example (17-controls, 13.8 MB raw, 3.7 MB gzipped): 7.7 MB of code, mostly the engine's own (css, layout, paint, gpu, twod; the Go runtime 1.2 MB), and 6.1 MB of data, mostly the runtime's tables; embedded fonts are about 0.76 MB, uniseg's tables 0.27 MB, emoji names 0.08 MB. The guide builds every example, gzipped, and loads one on click (architect, 2026-11-03). Later, if size matters more: binaryen's `wasm-opt -Oz` usually saves 10–20% of a Go wasm, at the cost of one more build tool; not used for now.
 
 ## Goal
 

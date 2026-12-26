@@ -6,13 +6,14 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestAFocusAskedBeforeAnElementShowsTakesOnceItIsLaidOut(t *testing.T) {
-	ok := ui.Button(ui.Text("OK"))
-	other := ui.Button(ui.Text("Other"))
-	panel := ui.Div(css.Style("display: none"), ok, other)
+	ok := html.Button(ui.Text("OK"))
+	other := html.Button(ui.Text("Other"))
+	panel := html.Div(css.Style("display: none"), ok, other)
 	l := liveDoc(t, panel)
 	css.SetStyle(panel, "display: block")
 	l.doc.Focus(ok)
@@ -30,8 +31,8 @@ func TestAFocusAskedBeforeAnElementShowsTakesOnceItIsLaidOut(t *testing.T) {
 }
 
 func TestAPendingFocusIsDroppedWhenItsElementLeaves(t *testing.T) {
-	ok := ui.Button(ui.Text("OK"))
-	l := liveDoc(t, ui.Div())
+	ok := html.Button(ui.Text("OK"))
+	l := liveDoc(t, html.Div())
 	body := l.doc.Body()
 	body.Append(ok)
 	l.doc.Focus(ok)

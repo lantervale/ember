@@ -46,6 +46,9 @@ type Sheet struct {
 
 	once    sync.Once
 	indexed any
+
+	named     sync.Once
+	variables []*Variable
 }
 
 // SheetRule is a style rule where it stands in its sheet.
@@ -69,7 +72,7 @@ type SheetKeyframes struct {
 	Keyframes
 	// Media are the @media rules it stands in, as a SheetRule's.
 	Media []int
-	// Written is its name as written.
+	// Written is its name as written, "" for one written in Go.
 	Written string
 }
 
@@ -123,4 +126,28 @@ func (s *Sheet) Index(build func(s *Sheet) any) any {
 	s.once.Do(func() { s.indexed = build(s) })
 
 	return s.indexed
+}
+
+// Split is s, a sheet written in Go, as one sheet a rule, in order, then one for each of
+// its keyframes. Each has all of the queries of s, so a rule's Media still say their
+// places. A sheet from Go holds rules, queries and keyframes alone: what else it comes
+// to hold is to be split here and joined by a Reader too.
+func (s *Sheet) Split() []*Sheet {
+	parts := make([]*Sheet, 0, len(s.Rules)+len(s.Keyframes))
+	for _, rule := range s.Rules {
+		parts = append(parts, &Sheet{
+			Name:  s.Name,
+			Rules: []SheetRule{rule},
+			Media: s.Media,
+		})
+	}
+	for _, frames := range s.Keyframes {
+		parts = append(parts, &Sheet{
+			Name:      s.Name,
+			Keyframes: []SheetKeyframes{frames},
+			Media:     s.Media,
+		})
+	}
+
+	return parts
 }

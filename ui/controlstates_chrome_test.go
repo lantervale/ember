@@ -13,10 +13,11 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // Ranges whose lines are vertical, and of appearance slider-vertical, are
@@ -30,13 +31,13 @@ func TestVerticalRangesAreSizedAsChromes(t *testing.T) {
 .t::-webkit-slider-runnable-track { width: 6px; height: 6px; }
 .th::-webkit-slider-thumb { appearance: none; width: 12px; height: 4px; }`
 	d := usual.Document(css.CSS(sheet))
-	rng := func(class ...string) *ui.Node { return ui.Input(ui.Type("range"), ui.Class(class...)) }
+	rng := func(class ...string) *ui.Node { return html.Input(ui.Type("range"), ui.Class(class...)) }
 	d.Body().Append(
-		ui.Div(ui.Text("x"), rng("lr"), rng("rl"), rng("sl"), rng("sv"), ui.Text("x")),
-		ui.Div(ui.Text("x"), rng("none", "lr"), rng("none", "rl", "t"), rng("none", "lr", "th", "c"), ui.Text("x")),
-		ui.Div(ui.Text("x"), rng("none", "c"), rng("none", "c", "t", "th"), ui.Text("x")),
+		html.Div(ui.Text("x"), rng("lr"), rng("rl"), rng("sl"), rng("sv"), ui.Text("x")),
+		html.Div(ui.Text("x"), rng("none", "lr"), rng("none", "rl", "t"), rng("none", "lr", "th", "c"), ui.Text("x")),
+		html.Div(ui.Text("x"), rng("none", "c"), rng("none", "c", "t", "th"), ui.Text("x")),
 	)
-	r := chrome.Match(t, d, geom.V2(500, 500))
+	r := uichrome.Match(t, d, geom.V2(500, 500))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -84,8 +85,8 @@ func TestRangesOfAnAutoSizeAreChromes(t *testing.T) {
 			class, s = "tall", rest
 		}
 		fmt.Fprintf(&page, `<div><input type="range" class="%s" style="%s"></div>`, class, s)
-		ranges[i] = ui.Input(ui.Type("range"), ui.Class(class), css.Style(s))
-		d.Body().Append(ui.Div(ranges[i]))
+		ranges[i] = html.Input(ui.Type("range"), ui.Class(class), css.Style(s))
+		d.Body().Append(html.Div(ranges[i]))
 	}
 	page.WriteString("</body></html>")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -94,12 +95,12 @@ func TestRangesOfAnAutoSizeAreChromes(t *testing.T) {
 	}))
 	defer srv.Close()
 	size := geom.V2(400, 300)
-	s := chrome.Open(t, srv.URL, size, 1)
+	s := uichrome.Open(t, srv.URL, size, 1)
 	var want [][2]float32
 	s.Eval(`[...document.querySelectorAll("input")].map(e => { const r = e.getBoundingClientRect(); `+
 		`return [r.width, r.height]; })`, &want)
 	d.Layout(size)
-	pinned, err := chrome.Pinned()
+	pinned, err := uichrome.Pinned()
 	if err != nil {
 		t.Fatalf("Chrome's version: %v", err)
 	}
@@ -127,14 +128,14 @@ body { margin: 8px; }
 .v { writing-mode: vertical-lr; display: flex; height: 200px; }
 `))
 	d.Body().Append(
-		ui.Div(ui.Class("g"), ui.Span(ui.Text("a")), ui.Input(ui.Type("range"))),
-		ui.Div(ui.Class("g"), ui.Span(ui.Text("a")), ui.Input(ui.Type("range"), css.Style("height: auto"))),
-		ui.Div(ui.Class("c"), ui.Input(ui.Type("range"))),
-		ui.Div(ui.Class("r"), ui.Input(ui.Type("range"), css.Style("flex-grow: 1"))),
-		ui.Div(ui.Class("v"), ui.Input(ui.Type("range"))),
-		ui.Div(ui.Input(ui.Type("range"), css.Style("display: block"))),
+		html.Div(ui.Class("g"), html.Span(ui.Text("a")), html.Input(ui.Type("range"))),
+		html.Div(ui.Class("g"), html.Span(ui.Text("a")), html.Input(ui.Type("range"), css.Style("height: auto"))),
+		html.Div(ui.Class("c"), html.Input(ui.Type("range"))),
+		html.Div(ui.Class("r"), html.Input(ui.Type("range"), css.Style("flex-grow: 1"))),
+		html.Div(ui.Class("v"), html.Input(ui.Type("range"))),
+		html.Div(html.Input(ui.Type("range"), css.Style("display: block"))),
 	)
-	r := chrome.Match(t, d, geom.V2(400, 500))
+	r := uichrome.Match(t, d, geom.V2(400, 500))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -166,7 +167,7 @@ input { position: absolute; margin: 0; } [type=checkbox] { width: 20px; height: 
 		_, _ = w.Write([]byte(page.String()))
 	}))
 	defer srv.Close()
-	s := chrome.Open(t, srv.URL, geom.V2(400, float32(len(accents)*30)), 1)
+	s := uichrome.Open(t, srv.URL, geom.V2(400, float32(len(accents)*30)), 1)
 	at := func(at geom.Vec2) color.Color {
 		s.Eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`, nil)
 		r, g, b, _ := s.Shot().At(int(at.X), int(at.Y)).RGBA()

@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -27,7 +28,7 @@ select {
 }`
 	doc := usual.Document(ui.BrowserSheets(), css.CSS(sheet))
 	text := "this is a long long long long text this is a long long long long text"
-	scroller := ui.Div(ui.Class("scroller"), ui.Div(ui.Select(ui.Option(ui.Text(text)))))
+	scroller := html.Div(ui.Class("scroller"), html.Div(html.Select(html.Option(ui.Text(text)))))
 	doc.Body().Append(scroller)
 
 	doc.Layout(geom.V2(800, 600))

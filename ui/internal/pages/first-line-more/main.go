@@ -9,6 +9,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -38,13 +39,13 @@ const story = "The lantern swung over the crypt stairs, and every step below it 
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"first.css": {Data: []byte(sheet)}}, "first.css"))
 	d.Body().Append(
-		ui.P(ui.Class("shadow"), ui.Text(story)),
-		ui.P(ui.Class("bare"), ui.Text(story)),
-		ui.P(ui.Class("hidden"), ui.Text("Hidden but "), ui.B(ui.Text("this word")), ui.Text(" "+story)),
-		ui.P(ui.Class("faded"), ui.Text(story)),
-		ui.P(ui.Class("raised"), ui.Text("Raised "), ui.B(ui.Text("nothing")), ui.Text(" "+story)),
-		ui.P(ui.Class("pre"), ui.Text("   Lantern light\n  and its stairs")),
-		ui.P(ui.Class("wrap"), ui.Text("  “Every” step below it rang hollow under the boots of the three.")),
+		html.P(ui.Class("shadow"), ui.Text(story)),
+		html.P(ui.Class("bare"), ui.Text(story)),
+		html.P(ui.Class("hidden"), ui.Text("Hidden but "), html.B(ui.Text("this word")), ui.Text(" "+story)),
+		html.P(ui.Class("faded"), ui.Text(story)),
+		html.P(ui.Class("raised"), ui.Text("Raised "), html.B(ui.Text("nothing")), ui.Text(" "+story)),
+		html.P(ui.Class("pre"), ui.Text("   Lantern light\n  and its stairs")),
+		html.P(ui.Class("wrap"), ui.Text("  “Every” step below it rang hollow under the boots of the three.")),
 	)
 	pages.Run(d, 560, 420)
 }

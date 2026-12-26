@@ -6,6 +6,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -23,7 +24,7 @@ body { background-color: var(--window-color); padding: 16px; display: grid; grid
 `
 
 func chip(classes ...string) *ui.Node {
-	return ui.Div(ui.Class(append([]string{"chip"}, classes...)...))
+	return html.Div(ui.Class(append([]string{"chip"}, classes...)...))
 }
 
 func main() {

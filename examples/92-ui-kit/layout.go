@@ -2,8 +2,10 @@ package main
 
 import (
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // label is a character sheet's header: a caption, a name, a muted line, a
@@ -55,9 +57,9 @@ func image(*gallery) *ui.Node {
 			kit.Image("panel.png", kit.KeepAspectCentered(), css.Style("width: 96px; height: 40px")),
 			kit.Column(css.Style("width: 96px; height: 40px"), kit.TileImage("panel.png", kit.Expand())),
 		),
-		kit.Grid(2, css.Style("height: 8px"), kit.Columns("7fr 3fr"), kit.Gap(0),
-			kit.ColorRect("tomato"),
-			kit.ColorRect("rgba(255, 255, 255, 0.15)"),
+		kit.Grid(2, css.Style("height: 8px"), kit.Columns(style.Fr(7), style.Fr(3)), kit.Gap(0),
+			kit.ColorRect(style.RGB(255, 99, 71)),
+			kit.ColorRect(style.RGBA(255, 255, 255, 0.15)),
 		),
 	)
 }
@@ -102,7 +104,7 @@ func grid(*gallery) *ui.Node {
 	prop := func(name, value string) []ui.Arg {
 		return []ui.Arg{kit.Label(name, kit.FormLabel()), kit.Label(value)}
 	}
-	args := []ui.Arg{kit.Columns("max-content 1fr"), kit.Gap(8), kit.Padding(12)}
+	args := []ui.Arg{kit.Columns(style.TrackOf(style.MaxContent), style.Fr(1)), kit.Gap(8), kit.Padding(12)}
 	args = append(args, prop("name", "grass")...)
 	args = append(args, prop("solid", "false")...)
 	args = append(args, prop("light radius", "64")...)
@@ -126,9 +128,9 @@ func panel(*gallery) *ui.Node {
 // device by its own data-input-device; touch has none and reads the
 // keyboard's.
 func hint(*gallery) *ui.Node {
-	rows := []ui.Arg{kit.Columns("max-content 1fr"), kit.Gap(10)}
+	rows := []ui.Arg{kit.Columns(style.TrackOf(style.MaxContent), style.Fr(1)), kit.Gap(10)}
 	for _, device := range []string{"keyboard", "mouse", "gamepad", "touch"} {
-		rows = append(rows, ui.Div(css.Style("display: contents"), ui.Attr("data-input-device", device),
+		rows = append(rows, html.Div(css.Style("display: contents"), ui.Attr("data-input-device", device),
 			kit.Label(device, kit.FormLabel()),
 			kit.Hint(
 				kit.KeyboardHint("Arrows to look · Enter to choose"),

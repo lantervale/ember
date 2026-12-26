@@ -8,8 +8,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestMathFunctionsLayOutAsInChrome(t *testing.T) {
@@ -30,40 +31,40 @@ func TestMathFunctionsLayOutAsInChrome(t *testing.T) {
 	cases := map[string]*ui.Document{
 		"widths": styled(unitsSheet, bars("outer", widths...)),
 		"widths in a narrower box": styled(unitsSheet,
-			ui.Div(css.Style("width: 180px"), bars("", widths...))),
+			html.Div(css.Style("width: 180px"), bars("", widths...))),
 		"margins and paddings": styled(unitsSheet,
-			ui.Div(ui.Class("outer"), css.Style("padding: mod(10%, 13px) rem(7%, 6px) abs(-2%) round(up, 3%, 4px)"),
-				ui.Div(ui.Class("b"), css.Style("margin: hypot(1%, 2px) calc(10px * sign(10% - 30px))")))),
+			html.Div(ui.Class("outer"), css.Style("padding: mod(10%, 13px) rem(7%, 6px) abs(-2%) round(up, 3%, 4px)"),
+				html.Div(ui.Class("b"), css.Style("margin: hypot(1%, 2px) calc(10px * sign(10% - 30px))")))),
 		"infinities": styled(unitsSheet,
-			ui.Div(ui.Class("outer"),
-				ui.Div(ui.Class("b"), css.Style("width: 50%; max-width: calc(infinity * 1px)")),
-				ui.Div(ui.Class("b"), css.Style("width: calc(NaN * 1px + 40px)")),
-				ui.Div(ui.Class("b"), css.Style("width: 120px; margin-left: max(calc(-infinity * 1px), 30px)")),
-				ui.Div(ui.Class("b"), css.Style("width: calc(1px / sign(-0) + 1px); min-width: 15px")),
-				ui.Div(ui.Class("b"), css.Style("width: min(calc(infinity * 1%), 90px)")))),
+			html.Div(ui.Class("outer"),
+				html.Div(ui.Class("b"), css.Style("width: 50%; max-width: calc(infinity * 1px)")),
+				html.Div(ui.Class("b"), css.Style("width: calc(NaN * 1px + 40px)")),
+				html.Div(ui.Class("b"), css.Style("width: 120px; margin-left: max(calc(-infinity * 1px), 30px)")),
+				html.Div(ui.Class("b"), css.Style("width: calc(1px / sign(-0) + 1px); min-width: 15px")),
+				html.Div(ui.Class("b"), css.Style("width: min(calc(infinity * 1%), 90px)")))),
 		"line heights": styled(unitsSheet,
-			ui.Div(css.Style("font-size: 20px"),
-				ui.Div(css.Style("line-height: min(150%, 40px)"), ui.Text("Lines a and b")),
-				ui.Div(css.Style("line-height: max(120%, 10px)"), ui.Text("Lines c")),
-				ui.Div(css.Style("line-height: clamp(10px, 200%, 50px)"), ui.Text("Lines d")),
-				ui.Div(css.Style("line-height: round(150%, 4px)"), ui.Text("Lines e")),
-				ui.Div(css.Style("line-height: calc(1em / 10px)"), ui.Text("Lines f")),
-				ui.Div(css.Style("line-height: calc(2 * sign(50% - 1px))"), ui.Text("Lines g")),
-				ui.Div(css.Style("line-height: abs(-80%)"), ui.Text("Lines h")))),
+			html.Div(css.Style("font-size: 20px"),
+				html.Div(css.Style("line-height: min(150%, 40px)"), ui.Text("Lines a and b")),
+				html.Div(css.Style("line-height: max(120%, 10px)"), ui.Text("Lines c")),
+				html.Div(css.Style("line-height: clamp(10px, 200%, 50px)"), ui.Text("Lines d")),
+				html.Div(css.Style("line-height: round(150%, 4px)"), ui.Text("Lines e")),
+				html.Div(css.Style("line-height: calc(1em / 10px)"), ui.Text("Lines f")),
+				html.Div(css.Style("line-height: calc(2 * sign(50% - 1px))"), ui.Text("Lines g")),
+				html.Div(css.Style("line-height: abs(-80%)"), ui.Text("Lines h")))),
 		"word spacings": styled(unitsSheet,
-			ui.Div(css.Style("width: 600px"),
-				ui.Span(css.Style("word-spacing: max(50%, 2px)"), ui.Text("one two three four")), ui.Br(),
-				ui.Span(css.Style("word-spacing: min(100%, 3px)"), ui.Text("one two three four")), ui.Br(),
-				ui.Span(css.Style("word-spacing: round(30%, 2px)"), ui.Text("one two three four")), ui.Br(),
-				ui.Span(css.Style("word-spacing: calc(10px * sign(10% - 1px))"), ui.Text("one two three four")))),
+			html.Div(css.Style("width: 600px"),
+				html.Span(css.Style("word-spacing: max(50%, 2px)"), ui.Text("one two three four")), html.Br(),
+				html.Span(css.Style("word-spacing: min(100%, 3px)"), ui.Text("one two three four")), html.Br(),
+				html.Span(css.Style("word-spacing: round(30%, 2px)"), ui.Text("one two three four")), html.Br(),
+				html.Span(css.Style("word-spacing: calc(10px * sign(10% - 1px))"), ui.Text("one two three four")))),
 		"vertical aligns": styled(unitsSheet,
-			ui.Div(css.Style("line-height: 30px"), ui.Text("Base "),
-				ui.Span(css.Style("vertical-align: min(50%, 4px)"), ui.Text("up")), ui.Text(" "),
-				ui.Span(css.Style("vertical-align: max(50%, 4px)"), ui.Text("upper")), ui.Text(" "),
-				ui.Span(css.Style("vertical-align: round(up, 30%, 4px)"), ui.Text("rounded")), ui.Text(" "),
-				ui.Span(css.Style("vertical-align: calc(-1 * max(20%, 2px))"), ui.Text("down")))),
+			html.Div(css.Style("line-height: 30px"), ui.Text("Base "),
+				html.Span(css.Style("vertical-align: min(50%, 4px)"), ui.Text("up")), ui.Text(" "),
+				html.Span(css.Style("vertical-align: max(50%, 4px)"), ui.Text("upper")), ui.Text(" "),
+				html.Span(css.Style("vertical-align: round(up, 30%, 4px)"), ui.Text("rounded")), ui.Text(" "),
+				html.Span(css.Style("vertical-align: calc(-1 * max(20%, 2px))"), ui.Text("down")))),
 	}
 	for name, d := range cases {
-		t.Run(name, func(t *testing.T) { chrome.Match(t, d, geom.V2(640, 400)) })
+		t.Run(name, func(t *testing.T) { uichrome.Match(t, d, geom.V2(640, 400)) })
 	}
 }

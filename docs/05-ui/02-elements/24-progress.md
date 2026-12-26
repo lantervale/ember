@@ -3,9 +3,9 @@
 ![A download bar at 70%, and a waiting bar with its sliding segment](progress.png "ember · progress")
 
 ```go
-ui.Label(ui.For("download"), ui.Text("Download"))
-ui.Progress(ui.ID("download"), ui.Value("70"), ui.Attr("max", "100"))
-ui.Progress() // no value: indeterminate
+html.Label(ui.For("download"), ui.Text("Download"))
+html.Progress(ui.ID("download"), ui.Value("70"), ui.Attr("max", "100"))
+html.Progress() // no value: indeterminate
 ```
 
 | Attribute | |

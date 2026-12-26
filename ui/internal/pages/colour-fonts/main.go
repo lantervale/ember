@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/colourfont/colourtest"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -39,18 +40,18 @@ func main() {
 		"drawn.ttf":     {Data: colourtest.SVG(false)},
 	}, "faces.css"))
 	d.Body().Append(
-		ui.Div(ui.Class("layered"), ui.Text("ABC xAx "),
-			ui.Span(css.Style("font-palette: light"), ui.Text("ABC ")),
-			ui.Span(css.Style("font-palette: dark"), ui.Text("ABC ")),
-			ui.Span(css.Style("font-palette: --blue"), ui.Text("ABC"))),
-		ui.Div(ui.Class("painted"), ui.Text("ABCDEFG")),
-		ui.Div(ui.Class("painted"), ui.Text("HIJKLMN")),
-		ui.Div(ui.Class("painted"), css.Style("font-palette: --second; color: #c0c"), ui.Text("ABCHJK")),
-		ui.Div(ui.Class("painted"), css.Style("-webkit-text-stroke: 2px #000"), ui.Text("ABDx")),
-		ui.Div(css.Style("font-family: Struck"), ui.Text("ABC "),
-			ui.Span(css.Style("font-size: 20px"), ui.Text("ABC "))),
-		ui.Div(css.Style("font-family: Bitmapped"), ui.Text("ABC "),
-			ui.Span(css.Style("font-family: Drawn; color: #a00"), ui.Text("ABC"))),
+		html.Div(ui.Class("layered"), ui.Text("ABC xAx "),
+			html.Span(css.Style("font-palette: light"), ui.Text("ABC ")),
+			html.Span(css.Style("font-palette: dark"), ui.Text("ABC ")),
+			html.Span(css.Style("font-palette: --blue"), ui.Text("ABC"))),
+		html.Div(ui.Class("painted"), ui.Text("ABCDEFG")),
+		html.Div(ui.Class("painted"), ui.Text("HIJKLMN")),
+		html.Div(ui.Class("painted"), css.Style("font-palette: --second; color: #c0c"), ui.Text("ABCHJK")),
+		html.Div(ui.Class("painted"), css.Style("-webkit-text-stroke: 2px #000"), ui.Text("ABDx")),
+		html.Div(css.Style("font-family: Struck"), ui.Text("ABC "),
+			html.Span(css.Style("font-size: 20px"), ui.Text("ABC "))),
+		html.Div(css.Style("font-family: Bitmapped"), ui.Text("ABC "),
+			html.Span(css.Style("font-family: Drawn; color: #a00"), ui.Text("ABC"))),
 	)
 	pages.Run(d, 520, 340)
 }

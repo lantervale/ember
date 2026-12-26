@@ -8,7 +8,7 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// Menu is a div of class "kit-menu" and role menu holding
+// Menu is a box of class "kit-menu" and role menu holding
 // MenuItems, SubMenus and Separators. ui gives it WAI-ARIA's menu
 // behaviour: it opens from its MenuBarItem, SubMenu or MenuButton (or by
 // its open attribute), the arrows, Home, End and typing move in it,
@@ -16,7 +16,7 @@ import (
 // closes the menus. A menu holding a CheckMenuItem or RadioMenuItem lines
 // its other items' text up with theirs, past the check.
 func Menu(items ...*ui.Node) *ui.Node {
-	m := ui.Div(ui.Class("kit-menu"), ui.Attr("role", "menu"))
+	m := newBox(ui.Class("kit-menu"), ui.Attr("role", "menu"))
 	m.Append(items...)
 	for _, it := range items {
 		if r, _ := it.Attr("role"); r == "menuitemcheckbox" || r == "menuitemradio" {
@@ -27,12 +27,12 @@ func Menu(items ...*ui.Node) *ui.Node {
 	return m
 }
 
-// MenuItem is a div of class "kit-menu-item" and role
+// MenuItem is a box of class "kit-menu-item" and role
 // menuitem showing text, and a Shortcut if given;
 // ui.Attr("aria-disabled", "true") greys it out and skips it.
 func MenuItem(text string, args ...ui.Arg) *ui.Node {
-	return ui.Div(append([]ui.Arg{ui.Class("kit-menu-item"), ui.Attr("role", "menuitem"), ui.Attr("aria-label", text),
-		ui.Span(ui.Class("kit-menu-label"), ui.Text(text))}, args...)...)
+	return newBox(append([]ui.Arg{ui.Class("kit-menu-item"), ui.Attr("role", "menuitem"), ui.Attr("aria-label", text),
+		newText(ui.Class("kit-menu-label"), ui.Text(text))}, args...)...)
 }
 
 // CheckMenuItem is a MenuItem of role menuitemcheckbox, a check before its text while on:
@@ -48,9 +48,13 @@ func RadioMenuItem(text string, on bool, args ...ui.Arg) *ui.Node {
 }
 
 func checkable(role, text string, on bool, args []ui.Arg) *ui.Node {
-	return ui.Div(append([]ui.Arg{ui.Class("kit-menu-item"), ui.Attr("role", role),
+	return newBox(append([]ui.Arg{ui.Class("kit-menu-item"), ui.Attr("role", role),
 		ui.Attr("aria-checked", strconv.FormatBool(on)), ui.Attr("aria-label", text),
-		ui.Span(ui.Class("kit-menu-check"), ui.Text("✓")), ui.Span(ui.Class("kit-menu-label"), ui.Text(text))}, args...)...)
+		newText(
+			ui.Class("kit-menu-check"),
+			ui.Text("✓"),
+		),
+		newText(ui.Class("kit-menu-label"), ui.Text(text))}, args...)...)
 }
 
 // Shortcut is a menu item's shortcut, such as "Cmd+S" or "Cmd+Shift+Z" or "Backspace", Cmd
@@ -67,29 +71,35 @@ func (s shortcut) Apply(n *ui.Node) {
 	if runtime.GOOS != "darwin" {
 		label = strings.ReplaceAll(label, "Cmd", "Ctrl")
 	}
-	n.Append(ui.Span(ui.Class("kit-shortcut"), ui.Text(label)))
+	n.Append(newText(ui.Class("kit-shortcut"), ui.Text(label)))
 }
 
 // SubMenu is a menu item opening a menu of items beside it, an arrow at
 // its right.
 func SubMenu(text string, items ...*ui.Node) *ui.Node {
-	return ui.Div(ui.Class("kit-menu-item", "kit-submenu"), ui.Attr("role", "menuitem"), ui.Attr("aria-haspopup", "menu"),
-		ui.Attr("aria-label", text), ui.Span(ui.Class("kit-menu-label"), ui.Text(text)),
-		ui.Span(ui.Class("kit-submenu-arrow"), ui.Text("▸")), Menu(items...))
+	return newBox(
+		ui.Class("kit-menu-item", "kit-submenu"),
+		ui.Attr("role", "menuitem"),
+		ui.Attr("aria-haspopup", "menu"),
+		ui.Attr("aria-label", text),
+		newText(ui.Class("kit-menu-label"), ui.Text(text)),
+		newText(ui.Class("kit-submenu-arrow"), ui.Text("▸")),
+		Menu(items...),
+	)
 }
 
-// MenuBar is a div of class "kit-menu-bar" and role
+// MenuBar is a box of class "kit-menu-bar" and role
 // menubar holding MenuBarItems, one Tab stop, the arrows moving along it
 // and between its open menus, a hovered item switching the open one.
 func MenuBar(items ...*ui.Node) *ui.Node {
-	b := ui.Div(ui.Class("kit-menu-bar"), ui.Attr("role", "menubar"))
+	b := newBox(ui.Class("kit-menu-bar"), ui.Attr("role", "menubar"))
 	b.Append(items...)
 	return b
 }
 
 // MenuBarItem is a menu bar's title, such as File, opening menu under it.
 func MenuBarItem(title string, menu *ui.Node) *ui.Node {
-	return ui.Span(ui.Class("kit-menu-bar-item"), ui.Attr("role", "menuitem"), ui.Attr("aria-haspopup", "menu"),
+	return newText(ui.Class("kit-menu-bar-item"), ui.Attr("role", "menuitem"), ui.Attr("aria-haspopup", "menu"),
 		ui.Text(title), menu)
 }
 

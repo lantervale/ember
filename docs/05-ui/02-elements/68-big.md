@@ -3,7 +3,7 @@
 ![Critical hit: 128 damage, the number larger than the words](big.png "ember · big")
 
 ```go
-ui.P(ui.Text("Critical hit: "), ui.Big(ui.Text("128")), ui.Text(" damage"))
+html.P(ui.Text("Critical hit: "), html.Big(ui.Text("128")), ui.Text(" damage"))
 ```
 
 | Attribute | |

@@ -3,7 +3,7 @@
 An element tells what the player did through callbacks you give it when you build it. Screens, tools and examples use them, so the reaction reads beside the element:
 
 ```go
-ui.Button(ui.Text("Save"), ui.OnClick(save))
+html.Button(ui.Text("Save"), ui.OnClick(save))
 ```
 
 Every event is also a World event, for code that isn't the element's builder: a system elsewhere, or a test.
@@ -210,7 +210,7 @@ card := kit.Panel(ui.OnContextMenu(func(e ui.Event) { doc.ShowModal(menu) }))
 A drag of the page's own, such as a panel's edge, takes the pointer from its `OnPointerDown`. `doc.SetPointerCapture(n)` sends `n` the pointer's moves and its release wherever the pointer goes, and lets go once no button is down; `doc.PointerCapture()` reads it.
 
 ```go
-edge := ui.Div(ui.Class("edge"), ui.OnPointerDown(func(e ui.Event) { doc.SetPointerCapture(e.Node) }),
+edge := html.Div(ui.Class("edge"), ui.OnPointerDown(func(e ui.Event) { doc.SetPointerCapture(e.Node) }),
 	ui.OnPointerMove(func(e ui.Event) {
 		if doc.PointerCapture() == e.Node {
 			resize(e.At.X)

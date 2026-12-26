@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -33,7 +34,7 @@ tr:nth-child(even) td { background-color: #c8d8ee; }
 func lines(prefix string, n int) []ui.Arg {
 	var out []ui.Arg
 	for i := range n {
-		out = append(out, ui.P(ui.Text(fmt.Sprintf("%s line %d", prefix, i+1))))
+		out = append(out, html.P(ui.Text(fmt.Sprintf("%s line %d", prefix, i+1))))
 	}
 	return out
 }
@@ -42,13 +43,13 @@ func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"column-cuts.css": {Data: []byte(sheet)}}, "column-cuts.css"))
 	var rows []ui.Arg
 	for i := range 9 {
-		rows = append(rows, ui.Tr(ui.Td(ui.Text(fmt.Sprint("Row ", i+1))), ui.Td(ui.Text("a cell"))))
+		rows = append(rows, html.Tr(html.Td(ui.Text(fmt.Sprint("Row ", i+1))), html.Td(ui.Text("a cell"))))
 	}
 	d.Body().Append(
-		ui.Div(ui.Class("m"), ui.Table(ui.Tbody(rows...))),
-		ui.Div(ui.Class("m"), ui.Div(ui.Class("f"), ui.Div(lines("left", 7)...), ui.Div(lines("right", 4)...))),
-		ui.Div(ui.Class("m"), ui.Div(append([]ui.Arg{ui.Class("r")},
-			append(lines("held", 4), ui.Div(append([]ui.Arg{ui.Class("note")}, lines("note", 5)...)...))...)...)),
+		html.Div(ui.Class("m"), html.Table(html.Tbody(rows...))),
+		html.Div(ui.Class("m"), html.Div(ui.Class("f"), html.Div(lines("left", 7)...), html.Div(lines("right", 4)...))),
+		html.Div(ui.Class("m"), html.Div(append([]ui.Arg{ui.Class("r")},
+			append(lines("held", 4), html.Div(append([]ui.Arg{ui.Class("note")}, lines("note", 5)...)...))...)...)),
 	)
 	pages.Run(d, 560, 420)
 }

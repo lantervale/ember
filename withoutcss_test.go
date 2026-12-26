@@ -5,6 +5,7 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -12,32 +13,37 @@ import (
 	"testing"
 )
 
-// cssPackage is the stylesheet language, on its way out of ui (decision 0299).
-const cssPackage = "github.com/lantervale/ember/ui/css"
+// cssPackage is the stylesheet language, in its own package since the cut of
+// decision 0299.
+const cssPackage = "github.com/lantervale/ember/css"
 
-// cssImporters are the packages whose code may import the CSS package. The list
-// only shrinks: the cut of decision 0299 ends with ui off it. ember/css is the
-// language under the name it keeps, and forwards to ui/css until that folder
-// moves to it.
-var cssImporters = []string{ //nolint:gochecknoglobals // the guarded list
-	"css", "ui/export", "ui/internal/chrome", "ui/internal/reftest", "ui/internal/sheettest",
-	"ui/kit",
+// uiImporters are the packages under ui whose code may import the CSS package:
+// what writes a Document out as a page
+// or shows one, the reference tests and the test pages' own package. ui itself is
+// off it since the cut (decision 0299), and the list only shrinks.
+var uiImporters = []string{ //nolint:gochecknoglobals // the guarded list
+	"ui/export", "ui/internal/pages", "ui/internal/reftest", "ui/web",
 }
 
-// tokenFreeMark is the line, above its package clause, of a file of ui/css that
+// testPagesFolder holds the pages styling is tested on, each a program of its own
+// that writes its style as CSS text.
+const testPagesFolder = "ui/internal/pages/"
+
+// tokenFreeMark is the line, above its package clause, of a file of css that
 // touches no CSS token: it names neither Token nor Component, so it belongs to
 // the engine, not to the language. Each file carries its own mark, so that two
 // pull requests freeing two files change nothing in common.
 const tokenFreeMark = "//ember:token-free"
 
-// TestOnlyTheListedPackagesImportTheCSSPackage reads every Go file of the
-// module but the tests, whatever its build tags, and compares the packages that
-// import ui/css with cssImporters: one more fails, as a dependency the target
-// layout does not allow, and one less fails too, so the list stays the measure.
+// TestOnlyTheListedPackagesImportTheCSSPackage reads every Go file under ui but
+// the tests, whatever its build tags, and compares the packages that import the
+// CSS package with uiImporters: one more fails, as a dependency the cut does not
+// allow back, and one less fails too, so the list stays the measure. The test
+// pages are programs, each allowed.
 func TestOnlyTheListedPackagesImportTheCSSPackage(t *testing.T) {
 	importers := map[string]bool{}
 	files := token.NewFileSet()
-	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir("ui", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -63,22 +69,41 @@ func TestOnlyTheListedPackagesImportTheCSSPackage(t *testing.T) {
 	}
 
 	for pkg := range importers {
-		if !slices.Contains(cssImporters, pkg) {
-			t.Errorf("%s imports %s, which the target layout does not allow", pkg, cssPackage)
+		if !slices.Contains(uiImporters, pkg) && !strings.HasPrefix(pkg, testPagesFolder) {
+			t.Errorf("%s imports %s, which the cut of decision 0299 does not allow back", pkg, cssPackage)
 		}
 	}
-	for _, pkg := range cssImporters {
+	for _, pkg := range uiImporters {
 		if !importers[pkg] {
-			t.Errorf("%s no longer imports %s: take it off cssImporters", pkg, cssPackage)
+			t.Errorf("%s no longer imports %s: take it off uiImporters", pkg, cssPackage)
 		}
 	}
 }
 
-// TestTheTokenFreeFilesOfTheCSSPackageAreMarked parses every file of ui/css but
+// TestTheKitLinksNoCSS asks go list for all that the kit is built from. ui/export,
+// which writes a Document as text, shows that the test sees the language.
+func TestTheKitLinksNoCSS(t *testing.T) {
+	for folder, links := range map[string]bool{
+		"./ui/kit":    false,
+		"./ui/export": true,
+	} {
+		out, err := exec.Command("go", "list", "-deps", folder).CombinedOutput()
+		if err != nil {
+			t.Fatalf("go list -deps %s: %v\n%s", folder, err, out)
+		}
+
+		built := strings.Fields(string(out))
+		if got := slices.Contains(built, cssPackage); got != links {
+			t.Errorf("%s links %s: %v, want %v", folder, cssPackage, got, links)
+		}
+	}
+}
+
+// TestTheTokenFreeFilesOfTheCSSPackageAreMarked parses every file of css but
 // the tests: a marked file that took a token up fails, as a step back, and one
 // free of them without the mark fails too, so the marks stay the measure.
 func TestTheTokenFreeFilesOfTheCSSPackageAreMarked(t *testing.T) {
-	paths, err := filepath.Glob(filepath.FromSlash("ui/css/*.go"))
+	paths, err := filepath.Glob(filepath.FromSlash("css/*.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +124,7 @@ func TestTheTokenFreeFilesOfTheCSSPackageAreMarked(t *testing.T) {
 		}
 	}
 	if read == 0 {
-		t.Error("ui/css has no file to read: move this guard with it")
+		t.Error("css has no file to read: move this guard with it")
 	}
 }
 
@@ -134,7 +159,7 @@ func TestAMarkIsHeldToWhatTheFileNames(t *testing.T) {
 	}
 }
 
-// markFault is what is wrong with the mark of a file of ui/css, or with its
+// markFault is what is wrong with the mark of a file of css, or with its
 // absence, "" when it says what the file is.
 func markFault(f *ast.File) string {
 	marked := hasTokenFreeMark(f)
@@ -157,7 +182,7 @@ func hasTokenFreeMark(f *ast.File) bool {
 	return slices.ContainsFunc(f.Doc.List, func(c *ast.Comment) bool { return c.Text == tokenFreeMark })
 }
 
-// namesAToken reports whether a file of ui/css uses the type of a CSS token or
+// namesAToken reports whether a file of css uses the type of a CSS token or
 // of a component value, by name. A method called Token is another's, as
 // encoding/xml's Decoder.Token.
 func namesAToken(f *ast.File) bool {

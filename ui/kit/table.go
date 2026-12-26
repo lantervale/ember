@@ -3,20 +3,21 @@ package kit
 import (
 	"strconv"
 
-	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // TableColumn is a Table's column: a th reading title. ColumnWidth,
 // ColumnAlign and Sortable set it up.
 func TableColumn(title string, args ...ui.Arg) *ui.Node {
-	return ui.Th(append([]ui.Arg{ui.Text(title)}, args...)...)
+	return html.Th(append([]ui.Arg{ui.Text(title)}, args...)...)
 }
 
 // ColumnWidth gives a column at least w points; the others share the
 // rest.
 func ColumnWidth(w float32) ui.Arg {
-	return css.Style("width: " + strconv.FormatFloat(float64(w), 'f', -1, 32) + "px")
+	return ui.Styled(style.Width(points(w)))
 }
 
 // ColumnAlign aligns a column's title and cells: "right" for sizes, or
@@ -33,9 +34,9 @@ func NoHeader() ui.Arg { return ui.Class("kit-no-header") }
 
 // TableRow is a row of a Table, one cell per text.
 func TableRow(cells ...string) *ui.Node {
-	r := ui.Tr()
+	r := html.Tr()
 	for _, c := range cells {
-		r.Append(ui.Td(ui.Text(c)))
+		r.Append(html.Td(ui.Text(c)))
 	}
 	return r
 }
@@ -84,25 +85,25 @@ func SetDimmed(row *ui.Node, on bool) {
 	}
 }
 
-// Table is a div of class "kit-table" that scrolls, holding
+// Table is a box of class "kit-table" that scrolls, holding
 // a table of role grid with columns' titles over rows. ui gives it
 // WAI-ARIA's grid behaviour: a click or the arrows select a row
 // (ui.Changed for TableGrid), Enter or a double click activate it
 // (ui.Submitted for TableGrid), and a Sortable title sorts the rows
 // (ui.Clicked for the title); Document.Selected and SetSelected of
-// TableGrid read and set the selected row. A ui.Caption or ui.Tfoot
+// TableGrid read and set the selected row. An html.Caption or html.Tfoot
 // among args goes in the grid, the caption over it and the footer's rows
 // under the body, aligned as its columns; every other arg goes on the
 // div, such as NoHeader.
 func Table(columns, rows []*ui.Node, args ...ui.Arg) *ui.Node {
-	head := ui.Tr()
+	head := html.Tr()
 	for _, c := range columns {
 		head.Append(c)
 	}
-	body := ui.Tbody()
+	body := html.Tbody()
 	align(columns, rows)
 	body.Append(rows...)
-	grid := ui.Table(ui.Attr("role", "grid"))
+	grid := html.Table(ui.Attr("role", "grid"))
 	var foot *ui.Node
 	div := []ui.Arg{ui.Class("kit-table"), grid}
 	for _, a := range args {
@@ -116,11 +117,11 @@ func Table(columns, rows []*ui.Node, args ...ui.Arg) *ui.Node {
 			div = append(div, a)
 		}
 	}
-	grid.Append(ui.Thead(head), body)
+	grid.Append(html.Thead(head), body)
 	if foot != nil {
 		grid.Append(foot)
 	}
-	return ui.Div(div...)
+	return newBox(div...)
 }
 
 // align gives each cell of rows its column's kit-right or kit-center, the

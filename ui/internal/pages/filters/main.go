@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -48,8 +49,8 @@ func main() {
 		"brightness", "contrast", "grayscale", "invert", "opacity", "saturate", "sepia", "hue", "blur", "shadow",
 		"list", "after", "before", "half", "clipped",
 	} {
-		d.Body().Append(ui.Div(ui.Class(append([]string{"card"}, strings.Fields(class)...)...), ui.Div()))
+		d.Body().Append(html.Div(ui.Class(append([]string{"card"}, strings.Fields(class)...)...), html.Div()))
 	}
-	d.Body().Append(ui.Div(ui.Class("group"), ui.Span(), ui.Span()), ui.Div(ui.Class("cut"), ui.Div()))
+	d.Body().Append(html.Div(ui.Class("group"), html.Span(), html.Span()), html.Div(ui.Class("cut"), html.Div()))
 	pages.Run(d, 600, 420)
 }

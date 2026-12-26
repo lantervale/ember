@@ -8,8 +8,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestScopedAndChainedAnchorsMatchChrome(t *testing.T) {
@@ -19,7 +20,7 @@ func TestScopedAndChainedAnchorsMatchChrome(t *testing.T) {
 .c { position: relative; width: 200px; height: 100px; margin: 10px; anchor-scope: --a }
 .c .a { margin-left: 20px }`
 	el := func(class, style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), css.Style(style)}, kids...)...)
+		return html.Div(append([]ui.Arg{ui.Class(strings.Fields(class)...), css.Style(style)}, kids...)...)
 	}
 	cases := map[string]*ui.Document{
 		"anchor-scope keeps a name to a subtree": styled(page,
@@ -38,7 +39,7 @@ func TestScopedAndChainedAnchorsMatchChrome(t *testing.T) {
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

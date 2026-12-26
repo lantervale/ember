@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -49,7 +50,7 @@ func rightDragDoc(t *testing.T, opts []ui.DocumentOption, nodes ...*ui.Node) (*l
 }
 
 func TestARightDragSelectsNothingByDefault(t *testing.T) {
-	p := ui.P(ui.Text("The quick brown fox"))
+	p := html.P(ui.Text("The quick brown fox"))
 	l, heard := rightDragDoc(t, nil, p)
 	require.False(t, l.doc.RightDragSelects())
 
@@ -60,7 +61,7 @@ func TestARightDragSelectsNothingByDefault(t *testing.T) {
 }
 
 func TestARightDragSelectsTheTextBetweenItsEnds(t *testing.T) {
-	first, second := ui.P(ui.Text("The quick brown fox")), ui.P(ui.Text("jumps over the dog"))
+	first, second := html.P(ui.Text("The quick brown fox")), html.P(ui.Text("jumps over the dog"))
 	l, heard := rightDragDoc(t, []ui.DocumentOption{ui.RightDragSelects()}, first, second)
 	require.True(t, l.doc.RightDragSelects())
 	var r world.Reader[ui.RightDragSelected]
@@ -92,7 +93,7 @@ func TestARightDragSelectsTheTextBetweenItsEnds(t *testing.T) {
 }
 
 func TestARightClickStaysARightClickWhereARightDragSelects(t *testing.T) {
-	p := ui.P(ui.Text("The quick brown fox"))
+	p := html.P(ui.Text("The quick brown fox"))
 	l, heard := rightDragDoc(t, []ui.DocumentOption{ui.RightDragSelects()}, p)
 	in := l.win.Input()
 
@@ -118,10 +119,10 @@ func TestARightClickStaysARightClickWhereARightDragSelects(t *testing.T) {
 }
 
 func TestARightDragBeginsOnlyWhereALeftOneWould(t *testing.T) {
-	p := ui.P(ui.Text("The quick brown fox"))
-	link := ui.A(ui.Attr("href", "#"), ui.Text("a link to follow"))
-	fixed := ui.P(css.Style("user-select: none"), ui.Text("not to be selected"))
-	l, heard := rightDragDoc(t, []ui.DocumentOption{ui.RightDragSelects()}, p, ui.P(link), fixed)
+	p := html.P(ui.Text("The quick brown fox"))
+	link := html.A(ui.Attr("href", "#"), ui.Text("a link to follow"))
+	fixed := html.P(css.Style("user-select: none"), ui.Text("not to be selected"))
+	l, heard := rightDragDoc(t, []ui.DocumentOption{ui.RightDragSelects()}, p, html.P(link), fixed)
 	in := l.win.Input()
 
 	box := link.Box()
@@ -152,9 +153,9 @@ func TestARightDragBeginsOnlyWhereALeftOneWould(t *testing.T) {
 func TestARightDragPastAScrollersEdgeScrollsIt(t *testing.T) {
 	var lines []ui.Arg
 	for range 30 {
-		lines = append(lines, ui.P(ui.Text("a line of text")))
+		lines = append(lines, html.P(ui.Text("a line of text")))
 	}
-	scroller := ui.Div(append(lines, css.Style("height: 100px; overflow: auto"))...)
+	scroller := html.Div(append(lines, css.Style("height: 100px; overflow: auto"))...)
 	l, heard := rightDragDoc(t, []ui.DocumentOption{ui.RightDragSelects()}, scroller)
 	first := scroller.Children()[0]
 	in := l.win.Input()
@@ -191,15 +192,15 @@ func newRightFrames(t *testing.T, host ...ui.DocumentOption) *rightFrames {
 iframe { display: block; border: 0; width: 300px; height: 100px; margin: 20px 0 0 40px }`
 	p := &rightFrames{}
 	p.inner = usual.Document(css.CSS(sheet), ui.RightDragSelects())
-	p.deep = ui.P(ui.Text("words of the innermost frame"))
+	p.deep = html.P(ui.Text("words of the innermost frame"))
 	p.inner.Body().Append(p.deep)
 	p.child = usual.Document(css.CSS(sheet), ui.RightDragSelects())
-	p.childWords = ui.P(ui.Text("words of the frame"))
-	p.nested = ui.Iframe(p.inner, ui.ID("nested"))
+	p.childWords = html.P(ui.Text("words of the frame"))
+	p.nested = html.Iframe(p.inner, ui.ID("nested"))
 	p.child.Body().Append(p.childWords, p.nested)
 	p.host = usual.Document(append([]ui.DocumentOption{css.CSS(sheet), css.CSS("#slot { height: 200px }")}, host...)...)
-	p.words = ui.P(ui.Text("words of the page"))
-	p.slot = ui.Iframe(p.child, ui.ID("slot"))
+	p.words = html.P(ui.Text("words of the page"))
+	p.slot = html.Iframe(p.child, ui.ID("slot"))
 	p.host.Body().Append(p.words, p.slot)
 	p.heard, p.inChild, p.inDeep = hearRight(p.host), hearRight(p.child), hearRight(p.inner)
 	win := platform.NewWindow(platform.Size(800, 500))

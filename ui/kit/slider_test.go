@@ -6,7 +6,9 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
@@ -27,7 +29,7 @@ func slider(t *testing.T, s *shown) automation.Element {
 }
 
 func TestASliderIsASliderForAutomationAtItsValue(t *testing.T) {
-	s := show(t, ui.Label(ui.Text("Volume"), kit.Slider(30)))
+	s := show(t, html.Label(ui.Text("Volume"), kit.Slider(30)))
 	e := slider(t, s)
 	assert.Equal(t, "Volume", e.Label, "named by its label")
 	assert.EqualValues(t, 30, e.Value)
@@ -112,4 +114,18 @@ func paintsOf(s *shown) int {
 		}
 	}
 	return n
+}
+
+func TestASliderIsNoInputYetLooksAsOne(t *testing.T) {
+	sl := kit.Slider(50)
+	s := show(t, sl)
+
+	drawn := map[string]string{}
+	for _, p := range css.ComputedStyle(s.doc, sl) {
+		drawn[p.Name] = p.Value
+	}
+
+	assert.Equal(t, "kit-range", sl.TagName())
+	assert.Equal(t, "auto", drawn["appearance"])
+	assert.Equal(t, "2px", drawn["border-top-left-radius"], "its focus ring is round, as an input's")
 }

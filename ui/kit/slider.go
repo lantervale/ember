@@ -2,9 +2,21 @@ package kit
 
 import "github.com/lantervale/ember/ui"
 
-// Slider is a range input of class "kit-slider" at value,
-// between 0 and 100 unless Range bounds it and on its Step, dragged,
-// clicked or stepped by the arrow keys.
+// rangeName is the name of the kit's element that holds a number.
+const rangeName = "kit-range"
+
+// Slider is an element of class "kit-slider" that holds a number, value
+// at first, between 0 and 100 unless Range bounds it and on its Step,
+// dragged, clicked or stepped by the arrow keys.
 func Slider(value float64, args ...ui.Arg) *ui.Node {
-	return ui.Input(append([]ui.Arg{ui.Type("range"), ui.Class("kit-slider"), ui.Value(format(value))}, args...)...)
+	slider := ui.Element(rangeName,
+		ui.Range(),
+		ui.Class("kit-slider"),
+		ui.Value(format(value)),
+	)
+	for _, arg := range args {
+		arg.Apply(slider)
+	}
+
+	return slider
 }

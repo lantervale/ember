@@ -12,10 +12,11 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestTransformsHoldFixedAndAbsoluteBoxesAsChromes has an element moved,
@@ -48,13 +49,13 @@ func TestTransformsHoldFixedAndAbsoluteBoxesAsChromes(t *testing.T) {
 			for i, tr := range transforms {
 				id := ids(i)
 				all = append(all, id...)
-				list := ui.Div(ui.Class("list"), ui.Div(ui.Class("row")),
-					ui.Div(ui.ID(id[3]), ui.Class("fixed")), ui.Div(ui.ID(id[4]), ui.Class("abs")), ui.Div(ui.Class("row")))
+				list := html.Div(ui.Class("list"), html.Div(ui.Class("row")),
+					html.Div(ui.ID(id[3]), ui.Class("fixed")), html.Div(ui.ID(id[4]), ui.Class("abs")), html.Div(ui.Class("row")))
 				lists = append(lists, list)
-				d.Body().Append(ui.Div(ui.ID(id[0]), ui.Class("t"), css.Style(tr),
-					ui.Div(ui.ID(id[1]), ui.Class("fixed")), ui.Div(ui.ID(id[2]), ui.Class("abs")), list))
+				d.Body().Append(html.Div(ui.ID(id[0]), ui.Class("t"), css.Style(tr),
+					html.Div(ui.ID(id[1]), ui.Class("fixed")), html.Div(ui.ID(id[2]), ui.Class("abs")), list))
 			}
-			d.Body().Append(ui.Div(ui.Class("tall")))
+			d.Body().Append(html.Div(ui.Class("tall")))
 			dom.Data(d.HTML()).Scroll = geom.V2(0, page)
 			for _, l := range lists {
 				dom.Data(l).Scroll = geom.V2(0, 25)
@@ -62,7 +63,7 @@ func TestTransformsHoldFixedAndAbsoluteBoxesAsChromes(t *testing.T) {
 			size := geom.V2(500, 300)
 			js, err := json.Marshal(all)
 			require.NoError(t, err)
-			out, err := chrome.Eval(d, size, `return `+string(js)+`.map(id => {
+			out, err := uichrome.Eval(d, size, `return `+string(js)+`.map(id => {
 	const r = document.getElementById(id).getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });`)
 			require.NoError(t, err)
 			var want [][4]float32
@@ -111,22 +112,22 @@ func TestTransformsGrowOverflowInLinesAndVerticalScrollersAsChromes(t *testing.T
 	}
 	d := usual.Document(css.CSS(sheet))
 	for _, c := range cases {
-		child := ui.Div(css.Style(c.style))
+		child := html.Div(css.Style(c.style))
 		if c.inline {
-			child = ui.Span(css.Style(c.style))
+			child = html.Span(css.Style(c.style))
 		}
 		if c.wide {
-			child.Append(ui.Div(ui.Class("wide")))
+			child.Append(html.Div(ui.Class("wide")))
 		}
-		s := ui.Div(ui.Class("s", c.mode))
+		s := html.Div(ui.Class("s", c.mode))
 		if c.text {
-			s.Append(ui.Span(css.Style("display: inline; width: auto; height: auto"), ui.Text("text ")))
+			s.Append(html.Span(css.Style("display: inline; width: auto; height: auto"), ui.Text("text ")))
 		}
 		s.Append(child)
 		d.Body().Append(s)
 	}
 	size := geom.V2(500, 1400)
-	out, err := chrome.Eval(d, size, `return [...document.querySelectorAll(".s")].map(e =>
+	out, err := uichrome.Eval(d, size, `return [...document.querySelectorAll(".s")].map(e =>
 	[e.scrollWidth, e.scrollHeight, e.clientWidth, e.clientHeight]);`)
 	require.NoError(t, err)
 	var want [][4]float32
@@ -156,9 +157,9 @@ func TestTheRootsTransformGrowsTheViewportsOverflowAsChromes(t *testing.T) {
 	} {
 		t.Run(c, func(t *testing.T) {
 			d := usual.Document(ui.ScrollingViewport(), css.CSS("body { margin: 0; } .b { width: 400px; height: 250px; } "+c))
-			d.Body().Append(ui.Div(ui.Class("b")))
+			d.Body().Append(html.Div(ui.Class("b")))
 			size := geom.V2(500, 300)
-			out, err := chrome.Eval(d, size, `const e = document.scrollingElement; return [e.scrollWidth, e.scrollHeight];`)
+			out, err := uichrome.Eval(d, size, `const e = document.scrollingElement; return [e.scrollWidth, e.scrollHeight];`)
 			require.NoError(t, err)
 			var want [2]float32
 			require.NoError(t, json.Unmarshal(out, &want))

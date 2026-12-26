@@ -9,14 +9,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/agent"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -71,10 +70,10 @@ func TestTheKitsBaseGivesTheLookOfAgents(t *testing.T) {
 		"a page's":                      {ui.BrowserSheets()},
 		"a game's of its own family":    {pageFont},
 		"a page's of its own family":    {ui.BrowserSheets(), pageFont},
-		"in the dark":                   {ui.BrowserSheets(), embercss.CSS(":root { color-scheme: dark }")},
+		"in the dark":                   {ui.BrowserSheets(), css.CSS(":root { color-scheme: dark }")},
 		"where the colours are forced":  {ui.BrowserSheets(), ui.ForcedColors()},
-		"with controls of no look":      {embercss.CSS("* { appearance: none }")},
-		"with a select of its own look": {ui.BrowserSheets(), embercss.CSS("select { appearance: base-select }")},
+		"with controls of no look":      {css.CSS("* { appearance: none }")},
+		"with a select of its own look": {ui.BrowserSheets(), css.CSS("select { appearance: base-select }")},
 	}
 
 	for name, options := range kinds {
@@ -185,7 +184,7 @@ func sampledAttributes(tag string) [][]string {
 
 func computed(doc *ui.Document, element *ui.Node) string {
 	var written strings.Builder
-	for _, property := range embercss.ComputedStyle(doc, element) {
+	for _, property := range css.ComputedStyle(doc, element) {
 		fmt.Fprintf(&written, "%s: %s\n", property.Name, property.Value)
 	}
 
@@ -206,12 +205,12 @@ func TestOnlyADocumentReadAsABrowsersHasABrowsersRules(t *testing.T) {
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			element := ui.Div()
+			element := html.Div()
 			doc := ui.NewDocument(append(test.options, threeSets())...)
 			doc.Body().Append(element)
 			doc.Layout(geom.V2(100, 100))
 
-			sizing, _ := embercss.ComputedValue(doc, element, "box-sizing")
+			sizing, _ := css.ComputedValue(doc, element, "box-sizing")
 
 			assert.Equal(t, test.want, sizing)
 		})

@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -54,7 +55,7 @@ func main() {
 			if k == "text" {
 				args = append(args, ui.Text("Ab"))
 			}
-			d.Body().Append(ui.Div(args...))
+			d.Body().Append(html.Div(args...))
 		}
 	}
 	pages.Run(d, 640, 560)

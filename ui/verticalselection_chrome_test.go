@@ -15,10 +15,11 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 const verticalSelectionSheet = `@font-face { font-family: CJK; src: url(cjk.ttf); }
@@ -34,14 +35,16 @@ func verticalSelectionPage(t *testing.T) (*live, []*ui.Node) {
 	t.Helper()
 	font := cjkFont(t)
 	ps := []*ui.Node{
-		ui.P(ui.Class("rl"), ui.Text("The quick brown fox jumps over the lazy dog")),
-		ui.P(ui.Class("lr"), ui.Text("Lantern light over the crypt stairs")),
-		ui.P(ui.Class("slr"), ui.Text("Every step rang hollow below")),
-		ui.P(ui.Class("srl"), ui.Text("Sideways down the wall")),
-		ui.P(ui.Class("rl"), ui.Text("一丁丂七 丄丅丆 Ab 万丈三上下 不与丏丐丑")),
-		ui.P(ui.Class("lr"), ui.Text("丏丐 mixed 丑丒 lines 专且丕世")),
+		html.P(ui.Class("rl"), ui.Text("The quick brown fox jumps over the lazy dog")),
+		html.P(ui.Class("lr"), ui.Text("Lantern light over the crypt stairs")),
+		html.P(ui.Class("slr"), ui.Text("Every step rang hollow below")),
+		html.P(ui.Class("srl"), ui.Text("Sideways down the wall")),
+		html.P(ui.Class("rl"), ui.Text("一丁丂七 丄丅丆 Ab 万丈三上下 不与丏丐丑")),
+		html.P(ui.Class("lr"), ui.Text("丏丐 mixed 丑丒 lines 专且丕世")),
 	}
-	l := liveDocWith(t, []ui.DocumentOption{ui.FetchFonts(func(_, _ string) ([]byte, error) { return font, nil }),
+	l := liveDocWith(t, []ui.DocumentOption{ui.FetchFonts(usual.NoneHeld(func(_, _ string) ([]byte, error) {
+		return font, nil
+	})),
 		css.CSS(verticalSelectionSheet)}, ps...)
 	require.Eventually(t, func() bool {
 		l.frames(1)
@@ -108,7 +111,7 @@ func chromeCarets(t *testing.T, d *ui.Document, at []geom.Vec2) []verticalCaret 
 	t.Helper()
 	points, err := json.Marshal(at)
 	require.NoError(t, err)
-	out, err := chrome.Eval(d, geom.V2(640, 360), fmt.Sprintf(`
+	out, err := uichrome.Eval(d, geom.V2(640, 360), fmt.Sprintf(`
 		const texts = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 		while (w.nextNode()) texts.push(w.currentNode);
 		return %s.map(p => {
@@ -142,10 +145,10 @@ func characterAt(d *ui.Document, p *ui.Node, i int) geom.Vec2 {
 }
 
 // chromeSession opens d in Chrome, its fonts loaded and nothing selected.
-func chromeSession(t *testing.T, d *ui.Document) *chrome.Session {
+func chromeSession(t *testing.T, d *ui.Document) *uichrome.Session {
 	t.Helper()
-	srv, _ := chrome.Serve(t, d, map[string][]byte{"cjk.ttf": cjkFont(t)}, 0)
-	s := chrome.Open(t, srv.URL, geom.V2(640, 360), 1)
+	srv, _ := uichrome.Serve(t, d, map[string][]byte{"cjk.ttf": cjkFont(t)}, 0)
+	s := uichrome.Open(t, srv.URL, geom.V2(640, 360), 1)
 	s.Eval(`document.fonts.ready`, nil)
 	// Chrome takes the first press of a page as one at the next place the
 	// pointer goes: a click on the margin takes it.
@@ -157,7 +160,7 @@ func chromeSession(t *testing.T, d *ui.Document) *chrome.Session {
 
 // chromeAct runs act on s from nothing selected, and returns
 // getSelection().toString() after it.
-func chromeAct(s *chrome.Session, act func()) string {
+func chromeAct(s *uichrome.Session, act func()) string {
 	s.Eval(`getSelection().removeAllRanges();
 		new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`, nil)
 	act()
@@ -307,7 +310,7 @@ func TestASelectionOfVerticalLinesIsDrawnInChromesRects(t *testing.T) {
 		n := p.Children()[0]
 		for _, span := range [][2]int{{2, 7}, {4, 26}, {0, 1}} {
 			l.doc.Select(ui.Position{Node: n, Offset: span[0]}, ui.Position{Node: n, Offset: span[1]})
-			out, err := chrome.Eval(l.doc, geom.V2(640, 360), `
+			out, err := uichrome.Eval(l.doc, geom.V2(640, 360), `
 				return [...getSelection().getRangeAt(0).getClientRects()].map(r => [r.x, r.y, r.width, r.height])`)
 			require.NoError(t, err)
 			var all [][4]float32
@@ -352,15 +355,15 @@ func TestTheMarksOfVerticalLinesAreChromes(t *testing.T) {
 pre, p { margin: 0; font: inherit; block-size: 120px; } .wrap { white-space: pre-wrap; }
 .rl { writing-mode: vertical-rl; } .lr { writing-mode: vertical-lr; } .slr { writing-mode: sideways-lr; }`))
 	d.Body().Append(
-		ui.Pre(ui.Class("rl"), ui.Text("a\tb")),
-		ui.Pre(ui.Class("lr", "wrap"), ui.Text("one\t\ttwo")),
-		ui.Pre(ui.Class("slr"), ui.Text("x\ty")),
-		ui.Pre(ui.Class("rl"), ui.Text("ab\n\ncd\n\n\nef")),
-		ui.Pre(ui.Class("lr"), ui.Text("ab\n\ncd")),
-		ui.Pre(ui.Class("slr"), ui.Text("ab\n\n\ncd")),
-		ui.P(ui.Class("rl"), ui.Text("ab"), ui.Br(), ui.Br(), ui.Text("cd")),
-		ui.P(ui.Class("lr"), ui.Text("ab"), ui.Br(), ui.Br(), ui.Br(), ui.Text("cd")),
-		ui.P(ui.Class("slr"), ui.Text("ab"), ui.Br(), ui.Br(), ui.Text("cd")),
+		html.Pre(ui.Class("rl"), ui.Text("a\tb")),
+		html.Pre(ui.Class("lr", "wrap"), ui.Text("one\t\ttwo")),
+		html.Pre(ui.Class("slr"), ui.Text("x\ty")),
+		html.Pre(ui.Class("rl"), ui.Text("ab\n\ncd\n\n\nef")),
+		html.Pre(ui.Class("lr"), ui.Text("ab\n\ncd")),
+		html.Pre(ui.Class("slr"), ui.Text("ab\n\n\ncd")),
+		html.P(ui.Class("rl"), ui.Text("ab"), html.Br(), html.Br(), ui.Text("cd")),
+		html.P(ui.Class("lr"), ui.Text("ab"), html.Br(), html.Br(), html.Br(), ui.Text("cd")),
+		html.P(ui.Class("slr"), ui.Text("ab"), html.Br(), html.Br(), ui.Text("cd")),
 	)
 	size := geom.V2(400, 300)
 	d.Layout(size)
@@ -382,7 +385,7 @@ pre, p { margin: 0; font: inherit; block-size: 120px; } .wrap { white-space: pre
 	}
 	for name, span := range spans {
 		d.Select(ui.Position{Node: texts[span[0]], Offset: span[1]}, ui.Position{Node: texts[span[2]], Offset: span[3]})
-		out, err := chrome.Eval(d, size, `
+		out, err := uichrome.Eval(d, size, `
 			return [...getSelection().getRangeAt(0).getClientRects()].map(r => [r.x, r.y, r.width, r.height])`)
 		require.NoError(t, err)
 		var all [][4]float32

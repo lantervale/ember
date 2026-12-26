@@ -28,7 +28,7 @@ The game and light need the version of ember that has the names' new home, throu
 | `orient` | The folder `ui/internal/orient` is `internal/orient`. |
 | `computed-internal`, `dom` | The folders `ui/internal/computed` and `ui/internal/dom` are `internal/computed` and `internal/dom`: run together, as `dom` imports `computed`. |
 | `values`, `counterstyles`, `fontfaces`, `conditions`, `selectors`, `rules` | The last of the engine's folders leave `ui/internal` for `internal`: run together, as they import each other. |
-| `css` | The folder `ui/css` is `css`. |
+| `css` | The folder `ui/css` went into the package `css`, which existed: a merge, [below](#a-folder-into-a-package-that-exists) (ember#1329). |
 | `kit` | The folder `ui/kit` is `kit`. |
 | `text` | What takes or gives CSS text leaves `ui` for `css`. Functions: `ui.Style`, `ui.CSS` and `ui.Stylesheet` are `css.Style`, `css.CSS` and `css.Stylesheet`. Methods become functions: `n.SetStyle(s)` is `css.SetStyle(n, s)`, and so are a Document's `AddSheet`, `InsertSheet`, `ComputedStyle`, `ComputedValue`, `ComputedValueBeforeLayout` and `ComputedPseudoValue`, and a Sheet's `Replace`, `InsertRule`, `SetMedia` and `Text`. So does what reads, fetches or inspects a sheet: `PrepareSheet`, `PreparedSheet`, `CSSPrepared`, `FetchSheets`, `SheetFetcher`, `KeepParsedSheets`, `KeptSheets`, and a Document's `AddPrepared`, `InsertPrepared`, `MatchedRules`, `RegisterProperty`, `RegisteredProperties` and `Animate`. Three change name, where `css` has another meaning for it: `ui.Media(q)` is `css.InMedia(q)`, `sheet.Media()` is `css.MediaText(sheet)`, `ui.Keyframe` is `css.ScriptKeyframe`. A Sheet's `Rule` and `Rules`, and `n.Style()`, stay. |
 | `elements` | The 96 constructors named after a tag leave `ui` for `html`: `ui.Div` is `html.Div`, `ui.Canvas` is `html.Canvas`. `ui.Element` stays. |
@@ -37,7 +37,23 @@ Rules run alone or together. They are a table, `tools/rewrite/rules.go`: a rule 
 
 **`text` is run on a module before the module takes the cut**, on an ember where `ui` still has these names: once they are gone, the module no longer type-checks and the tool refuses it. `css` had them all before the cut, so the changed module builds on both sides of it.
 
-`css` and `kit` cannot build outside `ui` while they import `ui/internal`: they wait for phases 6 and 8.
+`kit` cannot build outside `ui` while it imports `ui/internal`: it waits for phase 8.
+
+### A folder into a package that exists
+
+A folder rule with a `Merge` moves its files one by one beside those of the package that is there, so that git follows each. It runs alone. The two packages become one:
+
+- **What only passed a name on goes**: in the destination, an alias, a constant or a function of the same name whose body is one call with its own arguments. A file left with nothing is removed. A function that does more stays.
+- **One import is left of the two**, under the package's name, `css`, or `embercss` where something nearer has that name. In the package itself the import goes, and the name before each use with it. Its external tests, as any other package, keep the one.
+- **A clash is told to the rule**: `Files` and `Names` give another name to the files and the unexported names of the destination that meet one that comes. The run finds the others, names of every build and of the tests included: it lists them, and with `-w` refuses to write.
+- **A path that climbs to the module's folder**, `"../../docs"` or `Join("..", "..", "docs")`, is cut to the new depth.
+
+It lists, for a person to settle, before or after the run:
+
+- an import of an `internal` package the new place may not have;
+- a package the destination imports, itself or by others, whose tests import the folder: they would make a circle;
+- another path that climbs out of the folder;
+- a page whose code imports both packages.
 
 ## What it can be trusted with
 
@@ -61,6 +77,7 @@ A reference it cannot rewrite is listed with its place and the reason:
 - a package the new home imports cannot import it back;
 - a name used through a dot import;
 - a method used as a value, not called;
+- in a merge, what the section above lists;
 - a folder that moves, named in a string, a comment, a page or a script: what stands there may be about a file that went elsewhere;
 - in a page, a method called on anything but a name, and code where `ui`, or the name of the new home, is also a variable, and blocks that are not Go.
 

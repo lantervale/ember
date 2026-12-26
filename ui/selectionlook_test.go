@@ -9,14 +9,15 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/ui"
 )
 
 func TestAnInactiveWindowRestylesTheSelectionsWindowInactiveRules(t *testing.T) {
-	p := ui.P(ui.Text("The quick brown fox"))
-	plain := ui.P(ui.Text("jumps over"))
+	p := html.P(ui.Text("The quick brown fox"))
+	plain := html.P(ui.Text("jumps over"))
 	l := selectableDoc(t, `p::selection { background-color: #00ff00 }
 p:first-child::selection:window-inactive { background-color: #ff0000 }`, p, plain)
 	look := func(n *ui.Node) color.Color { return dom.Data(n).Style.SelectionColor }
@@ -36,8 +37,8 @@ func TestADoubleClickTakesAWordInlineElementsCut(t *testing.T) {
 	spaces := map[textedit.Platform]string{textedit.Mac: "", textedit.Others: "", textedit.Windows: " "}
 	for platform, spaced := range spaces {
 		ui.SetPlatform(t, platform)
-		p := ui.P(ui.Text("a wo"), ui.B(ui.Text("rd")), ui.Text(" sp"), ui.I(ui.Text("l"), ui.Span(ui.Text("it"))),
-			ui.Text("s and"), ui.Br(), ui.Text("x"))
+		p := html.P(ui.Text("a wo"), html.B(ui.Text("rd")), ui.Text(" sp"), html.I(ui.Text("l"), html.Span(ui.Text("it"))),
+			ui.Text("s and"), html.Br(), ui.Text("x"))
 		l := selectableDoc(t, "", p)
 		double := func(n *ui.Node, i int) string {
 			l.doc.Select(ui.Position{Node: n, Offset: i}, ui.Position{Node: n, Offset: i + 1})
@@ -61,8 +62,8 @@ func TestADoubleClickTakesAWordInlineElementsCut(t *testing.T) {
 }
 
 func TestAnEmptyLinesBreakIsMarkedASpaceWide(t *testing.T) {
-	p := ui.P(ui.Text("a"), ui.Br(), ui.Br(), ui.Br(), ui.Text("b"))
-	pre := ui.P(css.Style("white-space: pre"), ui.Text("x\n\n\ny"))
+	p := html.P(ui.Text("a"), html.Br(), html.Br(), html.Br(), ui.Text("b"))
+	pre := html.P(css.Style("white-space: pre"), ui.Text("x\n\n\ny"))
 	l := selectableDoc(t, "", p, pre)
 	space := func() float32 {
 		l.doc.Select(ui.Position{Node: textOf(pre), Offset: 0}, ui.Position{Node: textOf(pre), Offset: 1})
@@ -96,8 +97,8 @@ func TestAnEmptyLinesBreakIsMarkedASpaceWide(t *testing.T) {
 }
 
 func TestADragPastAScrollersSideScrollsItSideways(t *testing.T) {
-	long := ui.P(ui.Text("a line far too long for the scroller it is in, so it scrolls sideways"))
-	scroller := ui.Div(css.Style("width: 120px; overflow: auto; white-space: nowrap"), long)
+	long := html.P(ui.Text("a line far too long for the scroller it is in, so it scrolls sideways"))
+	scroller := html.Div(css.Style("width: 120px; overflow: auto; white-space: nowrap"), long)
 	l := selectableDoc(t, "", scroller)
 	l.down(l.at(t, long, 2))
 	for range 30 {

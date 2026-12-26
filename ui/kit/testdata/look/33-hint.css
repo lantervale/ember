@@ -1,5 +1,5 @@
 /* A Hint shows its keyboard text, or the text of the device the nearest data-input-device names: html's, kept by ui, or a panel's own, which wins. */
-.kit-hint > span { display: none; }
+.kit-hint > kit-text { display: none; }
 .kit-hint > .kit-hint-keyboard { display: inline; }
 [data-input-device="mouse"] .kit-hint.kit-has-mouse > .kit-hint-keyboard { display: none; }
 [data-input-device="mouse"] .kit-hint.kit-has-mouse > .kit-hint-mouse { display: inline; }

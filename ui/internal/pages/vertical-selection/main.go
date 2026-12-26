@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -27,13 +28,13 @@ p { margin: 0; block-size: 92px; inline-size: 190px; border: 1px solid #c8473d; 
 
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"vertical.css": {Data: []byte(sheet)}}, "vertical.css"))
-	first := ui.P(ui.Class("rl"), ui.Text("Lantern light over the crypt stairs, © § ± signs standing"))
-	last := ui.P(ui.Class("slr"), ui.Text("Every step rang hollow below the hall"))
+	first := html.P(ui.Class("rl"), ui.Text("Lantern light over the crypt stairs, © § ± signs standing"))
+	last := html.P(ui.Class("slr"), ui.Text("Every step rang hollow below the hall"))
 	d.Body().Append(
 		first,
-		ui.P(ui.Class("lr", "ink"), ui.Text("Left to right the blocks go on, ± × in between")),
+		html.P(ui.Class("lr", "ink"), ui.Text("Left to right the blocks go on, ± × in between")),
 		last,
-		ui.P(ui.Class("rl"), ui.Text("After the selection.")),
+		html.P(ui.Class("rl"), ui.Text("After the selection.")),
 	)
 	d.Select(ui.Position{Node: first.Children()[0], Offset: 9}, ui.Position{Node: last.Children()[0], Offset: 24})
 	pages.Run(d, 420, 240)

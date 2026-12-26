@@ -36,10 +36,10 @@ func TestAViewportThatChangesStylesNothingWhereNoLengthReadsIt(t *testing.T) {
 
 func TestLengthsOfAFontFollowTheFontThatLands(t *testing.T) {
 	held := make(chan struct{})
-	d := usualDocument(FetchFonts(func(string, string) ([]byte, error) {
+	d := usualDocument(FetchFonts(noneHeld(func(string, string) ([]byte, error) {
 		<-held
 		return gomono.TTF, nil
-	}), sheetText(`@font-face { font-family: Landing; src: url(landing.ttf); }
+	})), sheetText(`@font-face { font-family: Landing; src: url(landing.ttf); }
 div { font: 20px Landing; width: 10ch; height: 5px; }`))
 	box := Div(Text("0"))
 	d.Body().Append(box)

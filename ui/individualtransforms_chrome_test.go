@@ -12,9 +12,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 //nolint:gochecknoglobals // a test sheet
@@ -40,7 +41,7 @@ var turnedCells = []string{"moved", "turned", "scaled", "all", "nested", "axis",
 func turnedDoc() *ui.Document {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"t.css": {Data: []byte(turnedSheet)}}, "t.css"))
 	for _, c := range turnedCells {
-		d.Body().Append(ui.Div(ui.ID(c), ui.Class("cell"), ui.Div(ui.ID(c+"-in"))))
+		d.Body().Append(html.Div(ui.ID(c), ui.Class("cell"), html.Div(ui.ID(c+"-in"))))
 	}
 	return d
 }
@@ -51,7 +52,7 @@ func turnedDoc() *ui.Document {
 func TestIndividualTransformsTurnBoxesAsChromes(t *testing.T) {
 	d := turnedDoc()
 	size := geom.V2(600, 260)
-	out, err := chrome.Eval(d, size, `return [...document.querySelectorAll(".cell, .cell > div")].map(e => {
+	out, err := uichrome.Eval(d, size, `return [...document.querySelectorAll(".cell, .cell > div")].map(e => {
 	const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });`)
 	require.NoError(t, err)
 	var want [][4]float32
@@ -86,7 +87,7 @@ func TestIndividualTransformsAreHitAsInChrome(t *testing.T) {
 	}
 	js, err := json.Marshal(points)
 	require.NoError(t, err)
-	out, err := chrome.Eval(d, size,
+	out, err := uichrome.Eval(d, size,
 		`return `+string(js)+`.map(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.id : ""; });`)
 	require.NoError(t, err)
 	var want []string
@@ -137,14 +138,14 @@ func TestIndividualTransformsGrowScrollableOverflowAsChromes(t *testing.T) {
 	}
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"s.css": {Data: []byte(sheet)}}, "s.css"))
 	for i, k := range kids {
-		child := ui.Div(css.Style(k))
+		child := html.Div(css.Style(k))
 		if i == 6 || i == 7 {
-			child.Append(ui.Div(ui.Class("wide")))
+			child.Append(html.Div(ui.Class("wide")))
 		}
-		d.Body().Append(ui.Div(ui.Class("s"), child))
+		d.Body().Append(html.Div(ui.Class("s"), child))
 	}
 	size := geom.V2(400, 1400)
-	out, err := chrome.Eval(d, size, `return [...document.querySelectorAll(".s")].map(e =>
+	out, err := uichrome.Eval(d, size, `return [...document.querySelectorAll(".s")].map(e =>
 	[e.scrollWidth, e.scrollHeight, e.clientWidth, e.clientHeight]);`)
 	require.NoError(t, err)
 	var want [][4]float32

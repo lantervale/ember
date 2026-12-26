@@ -97,6 +97,9 @@ func mayName(path string, text []byte, rules []Rule) bool {
 	folder := filepath.ToSlash(filepath.Dir(path))
 
 	return slices.ContainsFunc(rules, func(r Rule) bool {
+		if r.Merge != nil && strings.HasSuffix(folder, "/"+packageName(r.To)) {
+			return true
+		}
 		if strings.HasSuffix(folder, "/"+packageName(r.From)) || bytes.Contains(text, []byte(r.From)) {
 			return true
 		}

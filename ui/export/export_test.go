@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/color"
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 
 	"github.com/stretchr/testify/assert"
@@ -19,6 +20,9 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 func written(t *testing.T, d *ui.Document, opts ...Option) string {
@@ -29,9 +33,9 @@ func written(t *testing.T, d *ui.Document, opts ...Option) string {
 
 func TestWritesTheTreeWithItsAttributes(t *testing.T) {
 	d := usual.Document()
-	d.Body().Append(ui.Div(ui.ID("a"), ui.Class("x", "y"), embercss.Style("width: 10px"),
-		ui.P(ui.Text("1 < 2 & \"q\"")),
-		ui.Input(ui.Type("text"), ui.Value("v")),
+	d.Body().Append(html.Div(ui.ID("a"), ui.Class("x", "y"), embercss.Style("width: 10px"),
+		html.P(ui.Text("1 < 2 & \"q\"")),
+		html.Input(ui.Type("text"), ui.Value("v")),
 	))
 	got := written(t, d)
 	assert.Contains(t, got,
@@ -42,7 +46,7 @@ func TestWritesTheTreeWithItsAttributes(t *testing.T) {
 
 func TestAPlacedWindowKeepsItsPlaceInThePage(t *testing.T) {
 	d := usual.Document()
-	w := ui.Dialog(embercss.Style("color: red; left: 1px"))
+	w := html.Dialog(embercss.Style("color: red; left: 1px"))
 	d.Body().Append(w)
 
 	d.PlaceWindow(w, geom.V2(90, 40))
@@ -52,15 +56,15 @@ func TestAPlacedWindowKeepsItsPlaceInThePage(t *testing.T) {
 
 func TestACarriageReturnIsWrittenAsAReference(t *testing.T) {
 	d := usual.Document()
-	d.Body().Append(ui.Pre(ui.Text("a\rb\r\nc")))
+	d.Body().Append(html.Pre(ui.Text("a\rb\r\nc")))
 	assert.Contains(t, written(t, d), "<pre>a&#13;b&#13;\nc</pre>",
 		"a parser turns a carriage return it reads into a newline")
 }
 
 func TestWritesATablesCaptionAndFooter(t *testing.T) {
 	d := usual.Document()
-	d.Body().Append(ui.Table(ui.Caption(ui.Text("Scores")), ui.Tbody(ui.Tr(ui.Td(ui.Text("12")))),
-		ui.Tfoot(ui.Tr(ui.Td(ui.Text("12"))))))
+	d.Body().Append(html.Table(html.Caption(ui.Text("Scores")), html.Tbody(html.Tr(html.Td(ui.Text("12")))),
+		html.Tfoot(html.Tr(html.Td(ui.Text("12"))))))
 	assert.Contains(t, written(t, d),
 		`<table><caption>Scores</caption><tbody><tr><td>12</td></tr></tbody><tfoot><tr><td>12</td></tr></tfoot></table>`)
 }
@@ -83,10 +87,10 @@ func TestOverlayScrollbarsAreWrittenTakingNoRoom(t *testing.T) {
 
 func TestControlsAreWrittenAsTheyAreNow(t *testing.T) {
 	d := usual.Document()
-	name := ui.Input(ui.Value("old"))
-	solid := ui.Input(ui.Type("checkbox"))
-	shadow := ui.Select(ui.Placeholder("cast (default)"), ui.Option(ui.Text("cast")), ui.Option(ui.Text("none")))
-	shape := ui.Select(ui.Option(ui.Text("rectangle"), ui.Selected()), ui.Option(ui.Text("ellipse")))
+	name := html.Input(ui.Value("old"))
+	solid := html.Input(ui.Type("checkbox"))
+	shadow := html.Select(ui.Placeholder("cast (default)"), html.Option(ui.Text("cast")), html.Option(ui.Text("none")))
+	shape := html.Select(html.Option(ui.Text("rectangle"), ui.Selected()), html.Option(ui.Text("ellipse")))
 	d.Body().Append(name, solid, shadow, shape)
 	d.SetValue(name, "Heron")
 	d.SetChecked(solid, true)
@@ -121,7 +125,7 @@ func TestImagesTravelInThePageAsDataURLs(t *testing.T) {
 		"ui/img/panel.png": {Data: png},
 	}
 	d := usual.Document(embercss.Stylesheet(fsys, "ui/tool.css"))
-	d.Body().Append(ui.Div(ui.Class("panel")))
+	d.Body().Append(html.Div(ui.Class("panel")))
 	got := written(t, d)
 	data := "url(data:image/png;base64," + base64.StdEncoding.EncodeToString(png) + ")"
 	assert.Contains(t, got, ".panel { background-image: "+data)
@@ -131,8 +135,8 @@ func TestImagesTravelInThePageAsDataURLs(t *testing.T) {
 
 func TestASelectShowingItsPlaceholderTakesThePlaceholderColour(t *testing.T) {
 	d := usual.Document()
-	d.Body().Append(ui.Select(ui.Placeholder("cast (default)"), ui.Option(ui.Text("cast"))),
-		ui.Select(ui.Placeholder("p"), ui.Option(ui.Text("a"), ui.Selected())))
+	d.Body().Append(html.Select(ui.Placeholder("cast (default)"), html.Option(ui.Text("cast"))),
+		html.Select(ui.Placeholder("p"), html.Option(ui.Text("a"), ui.Selected())))
 	got := written(t, d)
 	assert.Contains(t, got,
 		`<select style="color: #757575"><option value="" disabled selected hidden data-ember-implied="">`+
@@ -144,7 +148,7 @@ func TestStatesTravelForChrome(t *testing.T) {
 	sheet := "button:hover { color: #f00; } span:focus-visible, p:focus { color: #0f0; }"
 	fsys := fstest.MapFS{"a.css": {Data: []byte(sheet)}}
 	d := usual.Document(embercss.Stylesheet(fsys, "a.css"))
-	b := ui.Button(ui.Text("x"))
+	b := html.Button(ui.Text("x"))
 	d.Body().Append(b)
 	b.SetState(dom.Hover|dom.FocusVisible, true)
 	got := written(t, d)
@@ -158,8 +162,8 @@ func TestTheTargetTheFocusWithinAndTheLanguageTravelForChrome(t *testing.T) {
 	sheet := "form:focus-within p, :target { color: #f00; }"
 	fsys := fstest.MapFS{"a.css": {Data: []byte(sheet)}}
 	d := usual.Document(embercss.Stylesheet(fsys, "a.css"), ui.Language("fr-BE"))
-	h := ui.H2(ui.Text("x"))
-	f := ui.Form(h)
+	h := html.H2(ui.Text("x"))
+	f := html.Form(h)
 	d.Body().Append(f)
 	d.SetTarget(h)
 	f.SetState(dom.FocusWithin, true)
@@ -173,7 +177,7 @@ func TestTheTargetTheFocusWithinAndTheLanguageTravelForChrome(t *testing.T) {
 func TestAnImgSourceTravelsAsADataURL(t *testing.T) {
 	png := selectArrow(t)
 	d := usual.Document(embercss.Stylesheet(fstest.MapFS{"s.css": {Data: []byte("")}, "tile.png": {Data: png}}, "s.css"))
-	d.Body().Append(ui.Img(ui.Attr("src", "tile.png")), ui.Img(ui.Attr("src", "missing.png")))
+	d.Body().Append(html.Img(ui.Attr("src", "tile.png")), html.Img(ui.Attr("src", "missing.png")))
 	got := written(t, d)
 	assert.Contains(t, got, `src="data:image/png;base64,`+base64.StdEncoding.EncodeToString(png)+`"`)
 	assert.Contains(t, got, `src="missing.png"`, "an unknown source is kept as written")
@@ -182,9 +186,9 @@ func TestAnImgSourceTravelsAsADataURL(t *testing.T) {
 func TestTheCandidatesOfASrcsetTravelAsDataURLs(t *testing.T) {
 	png := selectArrow(t)
 	d := usual.Document(embercss.Stylesheet(fstest.MapFS{"s.css": {Data: []byte("")}, "tile.png": {Data: png}}, "s.css"))
-	d.Body().Append(ui.Picture(
-		ui.Source(ui.Attr("srcset", "tile.png 2x, missing.png"), ui.Attr("media", "(min-width: 1px)")),
-		ui.Img(ui.Attr("srcset", "missing.png 100w, tile.png 200w"), ui.Attr("sizes", "50vw")),
+	d.Body().Append(html.Picture(
+		html.Source(ui.Attr("srcset", "tile.png 2x, missing.png"), ui.Attr("media", "(min-width: 1px)")),
+		html.Img(ui.Attr("srcset", "missing.png 100w, tile.png 200w"), ui.Attr("sizes", "50vw")),
 	))
 	got := written(t, d)
 	data := "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)
@@ -192,9 +196,42 @@ func TestTheCandidatesOfASrcsetTravelAsDataURLs(t *testing.T) {
 	assert.Contains(t, got, `<img srcset="missing.png 100w, `+data+` 200w" sizes="50vw">`)
 }
 
+func TestAnElementGivenAPressTakesTheFocusInChrome(t *testing.T) {
+	tests := map[string]struct {
+		pressed *ui.Node
+		want    string
+	}{
+		"no tag of HTML's": {
+			pressed: ui.Element("x-press", ui.Press()),
+			want:    `<x-press tabindex="0">`,
+		},
+		"its own tab index": {
+			pressed: ui.Element("x-press", ui.Press(), ui.Attr("tabindex", "-1")),
+			want:    `<x-press tabindex="-1">`,
+		},
+		"disabled": {
+			pressed: ui.Element("x-press", ui.Press(), ui.Disabled()),
+			want:    `<x-press data-ember-disabled="" disabled="">`,
+		},
+		"a button": {
+			pressed: html.Button(),
+			want:    `<button>`,
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			d := usual.Document()
+			d.Body().Append(tt.pressed)
+			d.Layout(geom.V2(200, 100))
+
+			assert.Contains(t, written(t, d), tt.want)
+		})
+	}
+}
+
 func TestAModalDialogOpensModalInChrome(t *testing.T) {
 	d := usual.Document()
-	modal, plain, over := ui.Dialog(ui.Text("Delete?")), ui.Dialog(ui.Text("Note")), ui.Dialog(ui.Text("Sure?"))
+	modal, plain, over := html.Dialog(ui.Text("Delete?")), html.Dialog(ui.Text("Note")), html.Dialog(ui.Text("Sure?"))
 	d.Body().Append(over, modal, plain)
 	d.ShowModal(modal)
 	d.ShowModal(over)
@@ -211,7 +248,7 @@ func TestAModalDialogOpensModalInChrome(t *testing.T) {
 
 func TestAModalShownAgainOpensOnTopInChrome(t *testing.T) {
 	d := usual.Document()
-	first, second := ui.Dialog(ui.Text("first")), ui.Dialog(ui.Text("second"))
+	first, second := html.Dialog(ui.Text("first")), html.Dialog(ui.Text("second"))
 	d.Body().Append(first, second)
 	d.ShowModal(first)
 	d.ShowModal(second)
@@ -234,7 +271,7 @@ func layer(t *testing.T, page, text string) uint64 {
 
 func TestTruncateStartCutsTheStartInChrome(t *testing.T) {
 	d := usual.Document()
-	d.Body().Append(ui.P(ui.Class("truncate-start"), ui.Text("/assets/"), ui.Strong(ui.Text("crypt"))))
+	d.Body().Append(html.P(ui.Class("truncate-start"), ui.Text("/assets/"), html.Strong(ui.Text("crypt"))))
 	got := written(t, d)
 	assert.Contains(t, got,
 		`<p class="truncate-start"><bdi dir="ltr" data-ember-implied="">/assets/<strong>crypt</strong></bdi></p>`,
@@ -258,7 +295,7 @@ func TestARangeIsDrawnForChromeAsEmbersConventionHasIt(t *testing.T) {
 	d := usual.Document(embercss.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(
 		`input { width: 100px; height: 20px; background-color: #000000; color: #ffffff; ` +
 			`accent-color: #ff0000; }`)}}, "a.css"))
-	r := ui.Input(ui.Type("range"), ui.Value("25"))
+	r := html.Input(ui.Type("range"), ui.Value("25"))
 	d.Body().Append(r)
 	d.Layout(geom.V2(400, 300))
 	got := written(t, d)
@@ -289,7 +326,7 @@ func TestARangeIsDrawnForChromeAsEmbersConventionHasIt(t *testing.T) {
 func TestAProgressIsItsTrackAndAccentFillForChrome(t *testing.T) {
 	d := usual.Document(embercss.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(
 		`progress { width: 200px; height: 8px; background-color: #000000; accent-color: #ff0000; }`)}}, "a.css"))
-	d.Body().Append(ui.Progress(ui.Attr("value", "30"), ui.Attr("max", "120")))
+	d.Body().Append(html.Progress(ui.Attr("value", "30"), ui.Attr("max", "120")))
 	d.Layout(geom.V2(400, 300))
 	got := written(t, d)
 	assert.Contains(t, got, ":where(progress:not([data-ember-bare]))::-webkit-progress-bar")
@@ -299,9 +336,26 @@ func TestAProgressIsItsTrackAndAccentFillForChrome(t *testing.T) {
 	assert.Contains(t, svg, `<rect x="0" y="0" width="50" height="8" fill="#ff0000"`)
 }
 
+func TestAnElementDrawnAsAGaugeIsDrawnForChromeToo(t *testing.T) {
+	d := usual.Document(embercss.Stylesheet(fstest.MapFS{"a.css": {Data: []byte(
+		`x-gauge { display: block; appearance: auto; width: 100px; height: 20px; ` +
+			`background-color: #000000; accent-color: #ff0000; }`)}}, "a.css"))
+	volume := ui.Element("x-gauge", ui.Range(), ui.Value("25"))
+	d.Body().Append(volume)
+	d.Layout(geom.V2(400, 300))
+	ranged := svgOf(t, written(t, d))
+	assert.Contains(t, ranged, `<rect x="7" y="7" width="25" height="6" rx="3" fill="#ff0000"`, "the fill to the value")
+	assert.Contains(t, ranged, `<circle cx="32" cy="10" r="7" fill="#ff0000"`, "the thumb")
+
+	d.Body().Remove(volume)
+	d.Body().Append(ui.Element("x-gauge", ui.ShowProgress(), ui.Value("30"), ui.Attr("max", "120")))
+	d.Layout(geom.V2(400, 300))
+	assert.Contains(t, svgOf(t, written(t, d)), `<rect x="0" y="0" width="25" height="20" fill="#ff0000"`)
+}
+
 func TestAScrolledBoxScrollsTheSameInChrome(t *testing.T) {
 	d := usual.Document()
-	sc := ui.Div(embercss.Style("height: 50px; overflow: auto"), ui.Div(embercss.Style("height: 500px")))
+	sc := html.Div(embercss.Style("height: 50px; overflow: auto"), html.Div(embercss.Style("height: 500px")))
 	d.Body().Append(sc)
 	dom.Data(sc).Scroll = geom.V2(0, 137.5)
 	got := written(t, d)
@@ -311,7 +365,7 @@ func TestAScrolledBoxScrollsTheSameInChrome(t *testing.T) {
 
 func TestAScrollingViewportIsWrittenForChromeToScroll(t *testing.T) {
 	d := usual.Document(ui.ScrollingViewport())
-	d.Body().Append(ui.Div(embercss.Style("height: 5000px")))
+	d.Body().Append(html.Div(embercss.Style("height: 5000px")))
 	dom.Data(d.HTML()).Scroll = geom.V2(0, 420)
 	got := written(t, d)
 	assert.Contains(t, got, `<html data-ember-scroll="0 420" `+ScrollingViewport+`>`)
@@ -335,11 +389,11 @@ func (m words) Tr(s string) string {
 func TestThePageCarriesWhatTheTranslatorSays(t *testing.T) {
 	d := usual.Document(ui.WithTranslator(words{"Save": "Enregistrer", "Search": "Rechercher", "Pick": "Choisir"}))
 	d.Body().Append(
-		ui.Button(ui.Text("Save")),
-		ui.P(ui.Attr("translate", "no"), ui.Text("Save")),
-		ui.Input(ui.Type("text"), ui.Attr("placeholder", "Search")),
-		ui.Input(ui.Type("text"), ui.Value("Save")),
-		ui.Select(ui.Attr("placeholder", "Pick"), ui.Option(ui.Text("Save"))),
+		html.Button(ui.Text("Save")),
+		html.P(ui.Attr("translate", "no"), ui.Text("Save")),
+		html.Input(ui.Type("text"), ui.Attr("placeholder", "Search")),
+		html.Input(ui.Type("text"), ui.Value("Save")),
+		html.Select(ui.Attr("placeholder", "Pick"), html.Option(ui.Text("Save"))),
 	)
 	d.Layout(geom.V2(400, 300))
 	got := written(t, d)
@@ -352,7 +406,7 @@ func TestThePageCarriesWhatTheTranslatorSays(t *testing.T) {
 
 func TestACanvasCarriesItsSnapshotToChrome(t *testing.T) {
 	d := usual.Document()
-	shot, bare := ui.Canvas(nil, ui.Attr("width", "40")), ui.Canvas(nil)
+	shot, bare := html.Canvas(nil, ui.Attr("width", "40")), html.Canvas(nil)
 	d.Body().Append(shot, bare)
 	got := written(t, d, Snapshots(func(n *ui.Node) ([]byte, bool) { return []byte("png"), n == shot }))
 	assert.Contains(t, got,
@@ -364,8 +418,8 @@ func TestACanvasCarriesItsSnapshotToChrome(t *testing.T) {
 
 func TestACheckedRadioIsWrittenChecked(t *testing.T) {
 	d := usual.Document()
-	on, off := ui.Input(ui.Type("radio"), ui.Attr("name", "mode"),
-		ui.Attr("checked", "")), ui.Input(ui.Type("radio"), ui.Attr("name", "mode"))
+	on, off := html.Input(ui.Type("radio"), ui.Attr("name", "mode"),
+		ui.Attr("checked", "")), html.Input(ui.Type("radio"), ui.Attr("name", "mode"))
 	d.Body().Append(on, off)
 	got := written(t, d)
 	assert.Contains(t, got, `<input type="radio" name="mode" checked="">`)
@@ -376,6 +430,38 @@ func TestMediaRulesTravelForChromeToAnswer(t *testing.T) {
 	d := usual.Document(embercss.CSS(`p { color: #100; } @media (max-width: 600px) { p { color: #200; colour: red; } }`))
 	got := written(t, d)
 	assert.Contains(t, got, "p { color: #100; }\n@media (max-width: 600px) { p { color: #200; } }\n")
+}
+
+func TestASheetWrittenInGoTravelsAmongTheTextOnes(t *testing.T) {
+	inGo := style.Sheet("mine", style.Rule(selector.Class("play"), style.Width(style.Px(20))))
+	d := usual.Document(
+		embercss.CSS(".play { width: 10px }"),
+		ui.Styles(inGo),
+		embercss.CSS(".play { width: 30px }"),
+	)
+
+	got := written(t, d)
+
+	first := strings.Index(got, ".play { width: 10px; }")
+	second := strings.Index(got, ".play { width: 20px; }")
+	third := strings.Index(got, ".play { width: 30px; }")
+	require.Positive(t, first)
+	assert.Greater(t, second, first)
+	assert.Greater(t, third, second)
+}
+
+func TestTheFramesOfASheetWrittenInGoTravel(t *testing.T) {
+	mine := style.Keyframes("mine", style.Frame(0.5, style.Width(style.Px(20))))
+	base := style.Keyframes("base", style.Frame(1, style.Width(style.Px(30))))
+	d := usual.Document(
+		ui.Defaults(style.Sheet("base").WithKeyframes(base)),
+		ui.Styles(style.Sheet("mine").WithKeyframes(mine)),
+	)
+
+	got := written(t, d)
+
+	assert.Contains(t, got, "@keyframes base { 100% { width: 30px; } }")
+	assert.Contains(t, got, "@keyframes mine { 50% { width: 20px; } }")
 }
 
 func TestAScrollbarPartsStatesAreLeftToChromesPointer(t *testing.T) {
@@ -414,7 +500,7 @@ func TestColumnsTravelForChromeToLayOut(t *testing.T) {
 	d := usual.Document(embercss.CSS(`
 .m { columns: 2 120px; column-gap: 2em; column-rule: 1px solid #888; column-fill: auto; }
 p { break-inside: avoid; orphans: 3; widows: 3; page-break-inside: avoid; break-before: column; }`))
-	d.Body().Append(ui.Div(embercss.Style("column-count: 3")))
+	d.Body().Append(html.Div(embercss.Style("column-count: 3")))
 	got := written(t, d)
 	assert.Contains(t, got,
 		".m { columns: 2 120px; column-gap: 2em; column-rule: 1px solid #888; column-fill: auto; }")
@@ -426,7 +512,7 @@ p { break-inside: avoid; orphans: 3; widows: 3; page-break-inside: avoid; break-
 func TestPseudoElementRulesTravelAsWritten(t *testing.T) {
 	d := usual.Document(embercss.CSS(`li:nth-child(2)::before { content: counter(n) " " attr(title); }
 li::marker { color: red; }`))
-	d.Body().Append(ui.Ul(ui.Li(ui.Text("a")), ui.Li(ui.Text("b"))))
+	d.Body().Append(html.Ul(html.Li(ui.Text("a")), html.Li(ui.Text("b"))))
 	got := written(t, d)
 	assert.Contains(t, got, `li:nth-child(2)::before { content: counter(n) " " attr(title); }`)
 	assert.Contains(t, got, "li::marker { color: red; }")
@@ -437,8 +523,8 @@ li::marker { color: red; }`))
 
 func TestTheSelectionTravelsForChromeToSelect(t *testing.T) {
 	d := usual.Document(embercss.CSS("body { user-select: text; }"))
-	first := ui.P(ui.Text("one "), ui.Text("twó three"), ui.B(ui.Text("bold")), ui.Text("after"))
-	second := ui.P(ui.Text("second"))
+	first := html.P(ui.Text("one "), ui.Text("twó three"), html.B(ui.Text("bold")), ui.Text("after"))
+	second := html.P(ui.Text("second"))
 	d.Body().Append(first, second)
 	assert.NotContains(t, written(t, d), "data-ember-anchor", "nothing selected, nothing written")
 
@@ -452,4 +538,77 @@ func TestTheSelectionTravelsForChromeToSelect(t *testing.T) {
 	got = written(t, d)
 	assert.Contains(t, got, `<p data-ember-focus="0 1">`)
 	assert.Contains(t, got, `<p data-ember-anchor="0 3">`, "backwards as it was made")
+}
+
+func TestAPageRegistersTheVariablesOfGoItNames(t *testing.T) {
+	gap := style.Custom("gap", style.Px(12))
+	tone := style.Custom("tone", style.Hex("#ffce76"))
+	style.Custom("unused", style.Px(1))
+	d := ui.NewDocument(ui.Defaults(
+		style.Sheet("test", style.Rule(selector.Class("box"), style.Width(style.Var(gap)))),
+	))
+	d.Body().Append(html.Div(
+		ui.Class("box"),
+		ui.Styled(
+			style.Set(gap, style.Em(2)),
+			style.Set(tone, style.CurrentColor),
+			style.Color(style.Var(tone)),
+		),
+	))
+
+	got := written(t, d)
+
+	assert.Contains(t, got, `CSS.registerProperty({"inherits":true,"initialValue":"12px","name":"--gap",`)
+	assert.Contains(t, got, `"initialValue":"rgb(255, 206, 118)","name":"--tone"`)
+	assert.Contains(t, got, `style="--gap: 2em; --tone: currentcolor; color: var(--tone)"`)
+	assert.NotContains(t, got, "--unused")
+}
+
+// A function of a variable is written with var() where the variable stands, so the page
+// follows it as the Document does.
+func TestAPageHoldsAValueMadeOfAVariable(t *testing.T) {
+	gap := style.Custom("gap", style.Px(12))
+	tone := style.Custom("tone", style.Hex("#ffce76"))
+	d := ui.NewDocument(ui.Defaults(
+		style.Sheet("test", style.Rule(selector.Class("box"),
+			style.Width(style.VarInto(gap, func(size style.Size) style.Size {
+				return style.Sum(style.Percent(100), size, style.Px(-8))
+			})),
+			style.Height(style.Sum(style.Px(10), style.Px(-40))),
+			style.BorderTopLeftRadius(style.VarInto(gap, func(size style.Size) style.Size { return size })),
+			style.BoxShadow(style.VarInto(tone, func(colour style.AnyColor) []style.Shadow {
+				return []style.Shadow{{Spread: style.Px(3), Color: colour, Inset: true}}
+			})),
+			style.GridTemplateColumns(style.VarInto(gap, func(size style.Size) style.TrackList {
+				return style.Tracks(style.MinMax(size, style.TrackOf(style.MaxContent)), style.Fr(1))
+			})),
+		)),
+	))
+	d.Body().Append(html.Div(ui.Class("box")))
+
+	got := written(t, d)
+
+	assert.Contains(t, got, "width: calc(100% - 8px + var(--gap));")
+	assert.Contains(t, got, "height: calc(-30px);")
+	assert.Contains(t, got, "border-top-left-radius: var(--gap);")
+	assert.Contains(t, got, "box-shadow: var(--tone) 0px 0px 0px 3px inset;")
+	assert.Contains(t, got, "grid-template-columns: minmax(var(--gap), max-content) 1fr;")
+}
+
+func TestAPageHoldsAGlowInAVariablesColour(t *testing.T) {
+	d := usual.Document(kit.Theme())
+	lit := kit.Glow(style.Var(kit.AccentColor), 18)
+	twice := style.Into(
+		style.VarInto(kit.AccentColor, func(c style.AnyColor) style.AnyColor { return c }),
+		func(c style.AnyColor) []style.Shadow { return []style.Shadow{{Blur: style.Px(2), Color: c}} },
+	)
+	d.Body().Append(
+		kit.Panel(lit),
+		kit.Panel(ui.Styled(style.BoxShadow(twice))),
+	)
+
+	got := written(t, d)
+
+	assert.Contains(t, got, `style="box-shadow: var(--accent-color) 0px 0px 12px 4px"`)
+	assert.Contains(t, got, `style="box-shadow: var(--accent-color) 0px 0px 2px"`)
 }

@@ -9,6 +9,7 @@ import (
 
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/textedit"
@@ -76,7 +77,7 @@ func (l *live) held(mod, k input.Key) {
 }
 
 func TestADragSelectsTheTextBetweenItsEnds(t *testing.T) {
-	first, second := ui.P(ui.Text("The quick brown fox")), ui.P(ui.Text("jumps over the dog"))
+	first, second := html.P(ui.Text("The quick brown fox")), html.P(ui.Text("jumps over the dog"))
 	l := selectableDoc(t, "", first, second)
 
 	l.dragged(l.at(t, first, 4), l.at(t, first, 9))
@@ -94,7 +95,7 @@ func TestADragSelectsTheTextBetweenItsEnds(t *testing.T) {
 }
 
 func TestNothingIsSelectedOnAGameScreenByDefault(t *testing.T) {
-	p := ui.P(ui.Text("The quick brown fox"))
+	p := html.P(ui.Text("The quick brown fox"))
 	label := kit.Label("A kit label")
 	l := liveDocWith(t, []ui.DocumentOption{kit.Theme()}, p, label)
 	box := p.Box()
@@ -109,7 +110,7 @@ func TestNothingIsSelectedOnAGameScreenByDefault(t *testing.T) {
 }
 
 func TestBrowserSheetsLetAPageBeSelected(t *testing.T) {
-	p := ui.P(ui.Text("The quick brown fox"))
+	p := html.P(ui.Text("The quick brown fox"))
 	l := liveDocWith(t, []ui.DocumentOption{ui.BrowserSheets()}, p)
 	l.dragged(l.at(t, p, 0), l.at(t, p, 3))
 	assert.Equal(t, "The", l.doc.Selection().Text)
@@ -117,8 +118,8 @@ func TestBrowserSheetsLetAPageBeSelected(t *testing.T) {
 
 func TestADoubleClickTakesTheWordAndATripleTheBlock(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
-	p := ui.P(ui.Text("The quick "), ui.Strong(ui.Text("brown")), ui.Text(" fox"))
-	next := ui.P(ui.Text("jumps over"))
+	p := html.P(ui.Text("The quick "), html.Strong(ui.Text("brown")), ui.Text(" fox"))
+	next := html.P(ui.Text("jumps over"))
 	l := selectableDoc(t, "", p, next)
 	at := l.at(t, p, 6)
 
@@ -155,7 +156,7 @@ func TestADoubleClickTakesTheSpacesAfterTheWordOnWindowsOnly(t *testing.T) {
 		{textedit.Windows, 3, " "},
 	} {
 		ui.SetPlatform(t, c.platform)
-		p := ui.P(ui.Text("The qu"), ui.Strong(ui.Text("ick")), ui.Text("   brown"))
+		p := html.P(ui.Text("The qu"), html.Strong(ui.Text("ick")), ui.Text("   brown"))
 		l := selectableDoc(t, "", p)
 		at := l.at(t, p, c.at)
 		for range 2 {
@@ -168,7 +169,7 @@ func TestADoubleClickTakesTheSpacesAfterTheWordOnWindowsOnly(t *testing.T) {
 
 func TestADoubleClickOnWindowsStopsAtTheLineBreak(t *testing.T) {
 	ui.SetPlatform(t, textedit.Windows)
-	p := ui.P(embercss.Style("white-space: pre"), ui.Text("fox  \njumps"))
+	p := html.P(embercss.Style("white-space: pre"), ui.Text("fox  \njumps"))
 	l := selectableDoc(t, "", p)
 	for range 2 {
 		l.down(l.at(t, p, 1))
@@ -178,7 +179,7 @@ func TestADoubleClickOnWindowsStopsAtTheLineBreak(t *testing.T) {
 }
 
 func TestShiftClickMovesTheFocusAndAClickElsewhereClears(t *testing.T) {
-	p := ui.P(ui.Text("The quick brown fox"))
+	p := html.P(ui.Text("The quick brown fox"))
 	l := selectableDoc(t, "", p)
 	l.dragged(l.at(t, p, 4), l.at(t, p, 9))
 	in := l.win.Input()
@@ -195,12 +196,12 @@ func TestShiftClickMovesTheFocusAndAClickElsewhereClears(t *testing.T) {
 }
 
 func TestAPressOnAButtonALinkOrUnselectableTextKeepsTheSelection(t *testing.T) {
-	p := ui.P(ui.Text("The quick brown fox"))
+	p := html.P(ui.Text("The quick brown fox"))
 	clicked := 0
-	button := ui.Button(ui.Text("Press"), ui.OnClick(func() { clicked++ }))
-	link := ui.A(ui.Attr("href", "#x"), ui.Text("a link"))
-	none := ui.P(embercss.Style("user-select: none"), ui.Text("not for selecting"))
-	l := selectableDoc(t, "", p, button, ui.P(link), none)
+	button := html.Button(ui.Text("Press"), ui.OnClick(func() { clicked++ }))
+	link := html.A(ui.Attr("href", "#x"), ui.Text("a link"))
+	none := html.P(embercss.Style("user-select: none"), ui.Text("not for selecting"))
+	l := selectableDoc(t, "", p, button, html.P(link), none)
 	l.dragged(l.at(t, p, 4), l.at(t, p, 9))
 
 	l.clickAt(button)
@@ -215,8 +216,12 @@ func TestAPressOnAButtonALinkOrUnselectableTextKeepsTheSelection(t *testing.T) {
 }
 
 func TestUserSelectNoneIsSkippedAndAllIsTakenWhole(t *testing.T) {
-	p := ui.P(ui.Text("keep "), ui.Span(embercss.Style("user-select: none"), ui.Text("skip")), ui.Text(" this"))
-	all := ui.P(ui.Text("an "), ui.Code(embercss.Style("user-select: all"), ui.Text("install --all")), ui.Text(" line"))
+	p := html.P(ui.Text("keep "), html.Span(embercss.Style("user-select: none"), ui.Text("skip")), ui.Text(" this"))
+	all := html.P(
+		ui.Text("an "),
+		html.Code(embercss.Style("user-select: all"), ui.Text("install --all")),
+		ui.Text(" line"),
+	)
 	l := selectableDoc(t, "", p, all)
 
 	require.True(t, l.doc.SelectContents(p))
@@ -234,15 +239,21 @@ func TestUserSelectNoneIsSkippedAndAllIsTakenWhole(t *testing.T) {
 func TestTheSelectionCopiesAsChromeWritesIt(t *testing.T) {
 	l := selectableDoc(t, `.up { text-transform: uppercase; } .gone { display: none; } .ghost { visibility: hidden; }
 		li::before { content: "> "; }`,
-		ui.H2(ui.Text("Title")),
-		ui.P(ui.Text("  one\n   two  "), ui.Br(), ui.Text("three")),
-		ui.Div(ui.Text("a "), ui.Span(ui.Class("up"), ui.Text("shout")), ui.Span(ui.Class("gone"), ui.Text("gone")),
-			ui.Span(ui.Class("ghost"), ui.Text("ghost")), ui.Text(" b")),
-		ui.Ul(ui.Li(ui.Text("first")), ui.Li(ui.Text("second"))),
-		ui.Table(ui.Tbody(
-			ui.Tr(ui.Td(ui.Text("a1")), ui.Td(ui.Text("b1"))), ui.Tr(ui.Td(ui.Text("a2")), ui.Td(ui.Text("b2"))))),
-		ui.Div(ui.Text("x "), ui.Input(ui.Attr("value", "typed")), ui.Text(" y "), ui.Button(ui.Text("btn")), ui.Text(" z")),
-		ui.Pre(ui.Text("pre  two\n  lines")),
+		html.H2(ui.Text("Title")),
+		html.P(ui.Text("  one\n   two  "), html.Br(), ui.Text("three")),
+		html.Div(ui.Text("a "), html.Span(ui.Class("up"), ui.Text("shout")), html.Span(ui.Class("gone"), ui.Text("gone")),
+			html.Span(ui.Class("ghost"), ui.Text("ghost")), ui.Text(" b")),
+		html.Ul(html.Li(ui.Text("first")), html.Li(ui.Text("second"))),
+		html.Table(html.Tbody(
+			html.Tr(html.Td(ui.Text("a1")), html.Td(ui.Text("b1"))), html.Tr(html.Td(ui.Text("a2")), html.Td(ui.Text("b2"))))),
+		html.Div(
+			ui.Text("x "),
+			html.Input(ui.Attr("value", "typed")),
+			ui.Text(" y "),
+			html.Button(ui.Text("btn")),
+			ui.Text(" z"),
+		),
+		html.Pre(ui.Text("pre  two\n  lines")),
 	)
 	require.True(t, l.doc.SelectAll())
 	assert.Equal(t, "Title\none two\nthree\n\na SHOUT b\nfirst\nsecond\na1\tb1\na2\tb2\nx  y btn z\npre  two\n  lines",
@@ -251,8 +262,8 @@ func TestTheSelectionCopiesAsChromeWritesIt(t *testing.T) {
 
 func TestSelectAllAndCopyAreTheKeysWhenNoFieldHasTheFocus(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
-	p := ui.P(ui.Text("The quick\u00a0brown fox"))
-	field := ui.Input(ui.Attr("value", "typed here"))
+	p := html.P(ui.Text("The quick\u00a0brown fox"))
+	field := html.Input(ui.Attr("value", "typed here"))
 	l := selectableDoc(t, "", p, field)
 
 	l.held(input.KeyLeftSuper, input.KeyA)
@@ -273,7 +284,7 @@ func TestSelectAllAndCopyAreTheKeysWhenNoFieldHasTheFocus(t *testing.T) {
 
 func TestShiftAndTheMovingKeysMoveTheFocus(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
-	p := ui.P(embercss.Style("width: 150px"), ui.Text("The quick brown fox jumps over the lazy dog"))
+	p := html.P(embercss.Style("width: 150px"), ui.Text("The quick brown fox jumps over the lazy dog"))
 	l := selectableDoc(t, "", p)
 	text := textOf(p)
 	l.doc.Select(ui.Position{Node: text, Offset: 4}, ui.Position{Node: text, Offset: 5})
@@ -299,7 +310,7 @@ func TestShiftAndTheMovingKeysMoveTheFocus(t *testing.T) {
 }
 
 func TestTheSelectionSaysWhenItChanges(t *testing.T) {
-	p := ui.P(ui.Text("The quick brown fox"))
+	p := html.P(ui.Text("The quick brown fox"))
 	l := selectableDoc(t, "", p)
 	var heard []string
 	ui.OnSelectionChange(func() { heard = append(heard, l.doc.Selection().Text) }).Apply(l.doc.Body())
@@ -327,7 +338,7 @@ func TestTheSelectionSaysWhenItChanges(t *testing.T) {
 }
 
 func TestTheSelectionOutlivesARestyleAndGoesWithItsNodes(t *testing.T) {
-	first, second := ui.P(ui.Text("The quick brown fox")), ui.P(ui.Text("jumps over the dog"))
+	first, second := html.P(ui.Text("The quick brown fox")), html.P(ui.Text("jumps over the dog"))
 	l := selectableDoc(t, ".wide { letter-spacing: 2px; width: 120px; }", first, second)
 	l.doc.Select(ui.Position{Node: textOf(first), Offset: 4}, ui.Position{Node: textOf(second), Offset: 5})
 	l.frames(1)
@@ -345,9 +356,9 @@ func TestTheSelectionOutlivesARestyleAndGoesWithItsNodes(t *testing.T) {
 }
 
 func TestTheTextCursorShowsOverSelectableText(t *testing.T) {
-	p := ui.P(ui.Text("The quick brown fox"))
-	styled := ui.P(embercss.Style("cursor: pointer"), ui.Text("an author's cursor"))
-	none := ui.P(embercss.Style("user-select: none"), ui.Text("not for selecting"))
+	p := html.P(ui.Text("The quick brown fox"))
+	styled := html.P(embercss.Style("cursor: pointer"), ui.Text("an author's cursor"))
+	none := html.P(embercss.Style("user-select: none"), ui.Text("not for selecting"))
 	l := selectableDoc(t, "", p, styled, none)
 	cursor := func(n *ui.Node) platform.Cursor {
 		l.moveTo(l.at(t, n, 2))
@@ -368,9 +379,9 @@ func TestTheTextCursorShowsOverSelectableText(t *testing.T) {
 func TestADragPastAScrollersEdgeScrollsIt(t *testing.T) {
 	var lines []ui.Arg
 	for range 30 {
-		lines = append(lines, ui.P(ui.Text("a line of text")))
+		lines = append(lines, html.P(ui.Text("a line of text")))
 	}
-	scroller := ui.Div(append(lines, embercss.Style("height: 100px; overflow: auto"))...)
+	scroller := html.Div(append(lines, embercss.Style("height: 100px; overflow: auto"))...)
 	l := selectableDoc(t, "", scroller)
 	first := scroller.Children()[0]
 	l.down(l.at(t, first, 2))
@@ -390,12 +401,12 @@ func TestADragPastAScrollersEdgeScrollsIt(t *testing.T) {
 func TestADragPastASnapContainersEdgeSnapsItOnceItEnds(t *testing.T) {
 	var lines []ui.Arg
 	for range 30 {
-		lines = append(lines, ui.P(
+		lines = append(lines, html.P(
 			embercss.Style("margin: 0; height: 40px; scroll-snap-align: start"),
 			ui.Text("a line of text"),
 		))
 	}
-	scroller := ui.Div(append(lines, embercss.Style("height: 100px; overflow: auto; scroll-snap-type: y mandatory"))...)
+	scroller := html.Div(append(lines, embercss.Style("height: 100px; overflow: auto; scroll-snap-type: y mandatory"))...)
 	l := selectableDoc(t, "", scroller)
 	first := scroller.Children()[0]
 	l.down(l.at(t, first, 2))
@@ -413,8 +424,8 @@ func TestADragPastASnapContainersEdgeSnapsItOnceItEnds(t *testing.T) {
 }
 
 func TestAutomationSelectsALabelsText(t *testing.T) {
-	note := ui.P(ui.ID("note"), ui.Text("The quick brown fox"))
-	fixed := ui.P(ui.ID("fixed"), embercss.Style("user-select: none"), ui.Text("not for selecting"))
+	note := html.P(ui.ID("note"), ui.Text("The quick brown fox"))
+	fixed := html.P(ui.ID("fixed"), embercss.Style("user-select: none"), ui.Text("not for selecting"))
 	l := selectableDoc(t, "", note, fixed)
 	acts := map[string][]string{}
 	_, all := l.auto.Snapshot("", "")
@@ -430,7 +441,7 @@ func TestAutomationSelectsALabelsText(t *testing.T) {
 }
 
 func TestAPressFindsTheTextOfATurnedBoxAndOfAColumn(t *testing.T) {
-	turned := ui.P(embercss.Style("width: 200px; transform: translate(100px, 50px)"), ui.Text("The quick brown fox"))
+	turned := html.P(embercss.Style("width: 200px; transform: translate(100px, 50px)"), ui.Text("The quick brown fox"))
 	l := selectableDoc(t, "", turned)
 	l.doc.Select(ui.Position{Node: textOf(turned), Offset: 4}, ui.Position{Node: textOf(turned), Offset: 9})
 	r := l.doc.SelectionRects()[0]
@@ -438,16 +449,16 @@ func TestAPressFindsTheTextOfATurnedBoxAndOfAColumn(t *testing.T) {
 	l.dragged(geom.V2(r.X+100.5, r.Y+60), geom.V2(r.X+r.W+100.5, r.Y+60))
 	assert.Equal(t, "quick", l.doc.Selection().Text, "where the transform shows it")
 
-	cols := ui.Div(embercss.Style("width: 400px; column-count: 2; column-gap: 40px; white-space: pre"),
-		ui.P(ui.Text("one\ntwo\nthree\nfour")), ui.P(ui.Text("five\nsix")))
+	cols := html.Div(embercss.Style("width: 400px; column-count: 2; column-gap: 40px; white-space: pre"),
+		html.P(ui.Text("one\ntwo\nthree\nfour")), html.P(ui.Text("five\nsix")))
 	l = selectableDoc(t, "p { margin: 0 }", cols)
 	l.dragged(geom.V2(2, 50), geom.V2(260, 30))
 	assert.Equal(t, "three\nfour\n\nfive\nsix", l.doc.Selection().Text, "from the first column into the second")
 }
 
 func TestTypingInAFieldLeavesThePageUnselected(t *testing.T) {
-	p := ui.P(ui.Text("The quick brown fox"))
-	field := ui.Input(ui.Attr("value", "typed here"))
+	p := html.P(ui.Text("The quick brown fox"))
+	field := html.Input(ui.Attr("value", "typed here"))
 	l := selectableDoc(t, "", p, field)
 	require.True(t, l.doc.SelectContents(p))
 	l.doc.Focus(field)
@@ -461,7 +472,7 @@ func TestTypingInAFieldLeavesThePageUnselected(t *testing.T) {
 func TestADragPastTheWindowsEdgeScrollsAScrollingViewport(t *testing.T) {
 	var lines []*ui.Node
 	for range 40 {
-		lines = append(lines, ui.P(ui.Text("a line of text")))
+		lines = append(lines, html.P(ui.Text("a line of text")))
 	}
 	l := liveDocWith(t, []ui.DocumentOption{embercss.CSS(selectable), ui.ScrollingViewport()}, lines...)
 	l.down(l.at(t, lines[0], 2))
@@ -475,8 +486,8 @@ func TestADragPastTheWindowsEdgeScrollsAScrollingViewport(t *testing.T) {
 
 func TestSelectAllWorksWithAButtonFocused(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
-	p := ui.P(ui.Text("The quick brown fox"))
-	button := ui.Button(ui.Text("Press"))
+	p := html.P(ui.Text("The quick brown fox"))
+	button := html.Button(ui.Text("Press"))
 	l := selectableDoc(t, "", p, button)
 	l.clickAt(button)
 	l.held(input.KeyLeftSuper, input.KeyA)
@@ -484,7 +495,7 @@ func TestSelectAllWorksWithAButtonFocused(t *testing.T) {
 }
 
 func TestASelectedTabIsCopiedAndDrawnInItsRoom(t *testing.T) {
-	pre := ui.Pre(ui.Text("one\t\ttwo"))
+	pre := html.Pre(ui.Text("one\t\ttwo"))
 	l := selectableDoc(t, "pre { margin: 0; font: inherit; }", pre)
 	n := textOf(pre)
 	l.doc.Select(ui.Position{Node: n, Offset: 4}, ui.Position{Node: n, Offset: 5})
@@ -504,8 +515,8 @@ func unstyled(html string) string {
 }
 
 func TestTheCopiedHTMLKeepsWhatAPasteNeedsRoundTheSelection(t *testing.T) {
-	link := ui.A(ui.Attr("href", `a"b`), ui.B(ui.Text("bold & <brave>")))
-	p := ui.P(ui.Text("a "), link, ui.Text(" end"))
+	link := html.A(ui.Attr("href", `a"b`), html.B(ui.Text("bold & <brave>")))
+	p := html.P(ui.Text("a "), link, ui.Text(" end"))
 	l := selectableDoc(t, "", p)
 	word := textOf(link.Children()[0])
 	assert.Empty(t, l.doc.SelectionHTML(), "nothing selected")
@@ -519,7 +530,7 @@ func TestTheCopiedHTMLKeepsWhatAPasteNeedsRoundTheSelection(t *testing.T) {
 }
 
 func TestTheCopiedHTMLWritesTheStylesTheTextShowsIn(t *testing.T) {
-	p := ui.P(ui.Class("p"), ui.Text("plain "), ui.Span(ui.Class("hot"), ui.Text("hot")), ui.Text(" end"))
+	p := html.P(ui.Class("p"), ui.Text("plain "), html.Span(ui.Class("hot"), ui.Text("hot")), ui.Text(" end"))
 	l := selectableDoc(t, ".p { color: #102030; letter-spacing: 2px; } .hot { color: red; font-size: 150%; }", p)
 	l.doc.Select(ui.Position{Node: textOf(p), Offset: 2}, ui.Position{Node: p.Children()[2], Offset: 2})
 	got := l.doc.SelectionHTML()
@@ -532,7 +543,7 @@ func TestTheCopiedHTMLWritesTheStylesTheTextShowsIn(t *testing.T) {
 }
 
 func TestTheCopiedHTMLEndsWithANewlineAtAParagraphsStart(t *testing.T) {
-	first, second := ui.P(ui.Text("first")), ui.P(ui.Text("second"))
+	first, second := html.P(ui.Text("first")), html.P(ui.Text("second"))
 	l := selectableDoc(t, "", first, second)
 	l.doc.Select(ui.Position{Node: textOf(first), Offset: 0}, ui.Position{Node: textOf(second), Offset: 0})
 	assert.Equal(t, `<p>first</p><br class="Apple-interchange-newline">`, unstyled(l.doc.SelectionHTML()))
@@ -541,8 +552,8 @@ func TestTheCopiedHTMLEndsWithANewlineAtAParagraphsStart(t *testing.T) {
 }
 
 func TestTheCopiedHTMLKeepsTheListOfAWholeItem(t *testing.T) {
-	item := ui.Li(ui.Text("one item"))
-	l := selectableDoc(t, "", ui.Ul(item, ui.Li(ui.Text("two"))))
+	item := html.Li(ui.Text("one item"))
+	l := selectableDoc(t, "", html.Ul(item, html.Li(ui.Text("two"))))
 	require.True(t, l.doc.SelectContents(item))
 	assert.Equal(t, `<ul><li>one item</li></ul>`, unstyled(l.doc.SelectionHTML()))
 	l.doc.Select(ui.Position{Node: textOf(item), Offset: 1}, ui.Position{Node: textOf(item), Offset: 5})
@@ -551,7 +562,7 @@ func TestTheCopiedHTMLKeepsTheListOfAWholeItem(t *testing.T) {
 
 func TestACopyPutsTheSelectionsHTMLBesideItsText(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
-	p := ui.P(ui.Text("plain "), ui.B(ui.Text("bold")))
+	p := html.P(ui.Text("plain "), html.B(ui.Text("bold")))
 	l := selectableDoc(t, "", p)
 	require.True(t, l.doc.SelectContents(p))
 	l.held(input.KeyLeftSuper, input.KeyC)
@@ -560,7 +571,7 @@ func TestACopyPutsTheSelectionsHTMLBesideItsText(t *testing.T) {
 }
 
 func TestAFirstLetterIsSelectedWithItsText(t *testing.T) {
-	p := ui.P(ui.Class("drop"), ui.Text("Lantern light"))
+	p := html.P(ui.Class("drop"), ui.Text("Lantern light"))
 	l := selectableDoc(t, ".drop::first-letter { float: left; font-size: 40px; }", p)
 	require.True(t, l.doc.SelectContents(p))
 	assert.Equal(t, "Lantern light", l.doc.Selection().Text)
@@ -575,7 +586,7 @@ func TestAFirstLetterIsSelectedWithItsText(t *testing.T) {
 }
 
 func TestATextOfItsFirstLetterAloneIsPressedAndSelected(t *testing.T) {
-	p := ui.P(ui.Class("big"), ui.Text("A"), ui.B(ui.Text("lone")))
+	p := html.P(ui.Class("big"), ui.Text("A"), html.B(ui.Text("lone")))
 	l := selectableDoc(t, ".big::first-letter { font-size: 40px; }", p)
 	n := textOf(p)
 	l.doc.Select(ui.Position{Node: n, Offset: 0}, ui.Position{Node: n, Offset: 1})
@@ -591,7 +602,7 @@ func TestATextOfItsFirstLetterAloneIsPressedAndSelected(t *testing.T) {
 
 func TestTextOfVerticalLinesIsSelectedDownThem(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
-	p := ui.P(ui.Text("The quick brown fox jumps"))
+	p := html.P(ui.Text("The quick brown fox jumps"))
 	l := selectableDoc(t, `p { writing-mode: vertical-rl; height: 100px; }`, p)
 	n := textOf(p)
 	l.doc.Select(ui.Position{Node: n, Offset: 4}, ui.Position{Node: n, Offset: 9})
@@ -623,8 +634,8 @@ func TestTextOfVerticalLinesIsSelectedDownThem(t *testing.T) {
 }
 
 func TestTheMarksOfVerticalLinesGoAcrossThem(t *testing.T) {
-	pre := ui.Pre(ui.Text("ab\n\ncd\ta"))
-	br := ui.P(ui.Text("ab"), ui.Br(), ui.Br(), ui.Text("cd"))
+	pre := html.Pre(ui.Text("ab\n\ncd\ta"))
+	br := html.P(ui.Text("ab"), html.Br(), html.Br(), ui.Text("cd"))
 	l := selectableDoc(t, `pre, p { writing-mode: vertical-rl; height: 100px; margin: 0; font: inherit; }`, pre, br)
 	n := textOf(pre)
 	l.doc.Select(ui.Position{Node: n, Offset: 1}, ui.Position{Node: n, Offset: 6})
@@ -652,8 +663,8 @@ func TestTheMarksOfVerticalLinesGoAcrossThem(t *testing.T) {
 // A drag over the text of a modal dialog selects it, as on a page, though
 // the dialog holds no control to take the press.
 func TestADragOverTheTextOfAModalDialogSelectsIt(t *testing.T) {
-	said := ui.P(ui.Text("The quick brown fox"))
-	dlg := ui.Dialog(said)
+	said := html.P(ui.Text("The quick brown fox"))
+	dlg := html.Dialog(said)
 	l := selectableDoc(t, "", dlg)
 	l.doc.ShowModal(dlg, ui.CallerCloses())
 	l.frames(2)
@@ -668,8 +679,8 @@ func TestADragOverTheTextOfAModalDialogSelectsIt(t *testing.T) {
 // a shorthand of sides back from its sides, custom properties left out of
 // both the rules' and the attribute's.
 func TestTheCopiedStyleFoldsTheCascadesOrderAndLeavesCustomPropertiesOut(t *testing.T) {
-	hot := ui.Span(ui.Class("hot"), embercss.Style("--x: 2; margin: 1px 2px"), ui.Text("hot"))
-	p := ui.P(ui.Text("a "), hot, ui.Text(" z"))
+	hot := html.Span(ui.Class("hot"), embercss.Style("--x: 2; margin: 1px 2px"), ui.Text("hot"))
+	p := html.P(ui.Text("a "), hot, ui.Text(" z"))
 	l := selectableDoc(t, ".hot { color: red !important; --x: 1 } p .hot { color: blue }", p)
 	require.True(t, l.doc.SelectContents(p))
 
@@ -685,9 +696,9 @@ func TestTheCopiedStyleFoldsTheCascadesOrderAndLeavesCustomPropertiesOut(t *test
 // the style attribute's, both blocks of the element's own; the one written
 // last wins on a property both give (decision 0299).
 func TestTheCopiedStyleWritesADeclarationWrittenInGoBesideTheAttributes(t *testing.T) {
-	hot := ui.Span(ui.Class("hot"), embercss.Style("margin: 1px 2px; color: red"), ui.Text("hot"))
+	hot := html.Span(ui.Class("hot"), embercss.Style("margin: 1px 2px; color: red"), ui.Text("hot"))
 	rules.SetStyled(hot, style.PaddingLeft(style.Px(3)), style.MarginLeft(style.Px(4)))
-	p := ui.P(ui.Text("a "), hot, ui.Text(" z"))
+	p := html.P(ui.Text("a "), hot, ui.Text(" z"))
 	l := selectableDoc(t, "", p)
 	require.True(t, l.doc.SelectContents(p))
 

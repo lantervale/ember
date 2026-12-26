@@ -44,9 +44,26 @@ func (x *ctx) resolveThickness(s values.Thickness) computed.Length {
 	return x.resolveLength(s.Length)
 }
 
-// resolveCorner is a corner's two radii on the element.
+// resolveCorner is a corner's two radii on the element, never below zero.
 func (x *ctx) resolveCorner(s values.Corner) computed.Size[computed.Length] {
-	return computed.Size[computed.Length]{Width: x.resolveLength(s[0]), Height: x.resolveLength(s[1])}
+	return computed.Size[computed.Length]{
+		Width:  x.resolveRadius(s[0]),
+		Height: x.resolveRadius(s[1]),
+	}
+}
+
+// resolveRadius is one radius of a corner, held to 0 as a calculation is; one a
+// script's typed OM set below zero keeps its value, as Chrome's does, and is drawn
+// as 0 (Floored).
+func (x *ctx) resolveRadius(s values.Size) computed.Length {
+	radius := x.resolveLength(s)
+	if s.IsScripted() {
+		radius.Floored = true
+
+		return radius
+	}
+
+	return radius.NotBelowZero()
 }
 
 // resolveTabSize is a tab size: its count of spaces worked out, or its

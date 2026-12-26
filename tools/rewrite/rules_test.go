@@ -83,11 +83,13 @@ func named(t *testing.T, name string) move.Rule {
 	return rules()[at]
 }
 
-func TestTheElementsRuleNamesWhatUIHas(t *testing.T) {
-	ui := declaredIn(t, "ui", "internal/dom")
+func TestWhatTheElementsRuleMovesIsInHTMLAndHasLeftUI(t *testing.T) {
+	ui := declaredIn(t, "ui")
+	html := declaredIn(t, "html")
 
-	for name := range named(t, "elements").Names {
-		assert.True(t, ui[name], "ui has no %s", name)
+	for from, to := range named(t, "elements").Names {
+		assert.True(t, html[to], "html has no %s, for ui's %s", to, from)
+		assert.False(t, ui[from], "ui still has %s", from)
 	}
 }
 
@@ -141,15 +143,15 @@ func TestTheTextRuleRenamesWhatCSSHasUnderThatName(t *testing.T) {
 	assert.Equal(t, "MediaText", text.Names["Sheet.Media"])
 }
 
-// The language keeps its names when ui's join them: none may meet another.
+// Each name the text rule gives is the language's own, and no two of ui's land on one.
 func TestTheTextRuleGivesEachNameAPlaceOfItsOwn(t *testing.T) {
-	language := declaredIn(t, "ui/css")
+	language := declaredIn(t, "css")
 	taken := map[string]string{}
 
 	for from, to := range named(t, "text").Names {
 		assert.Empty(t, taken[to], "%s and %s are both css.%s", from, taken[to], to)
 		taken[to] = from
-		assert.False(t, language[to], "%s: ui/css has another %s", from, to)
+		assert.True(t, language[to], "%s: css has no %s", from, to)
 	}
 }
 
@@ -170,5 +172,38 @@ func TestAnEnginePackageGoesToTheEnginesHome(t *testing.T) {
 		assert.Equal(t, "github.com/lantervale/ember/ui/internal/"+name, rule.From)
 		assert.Equal(t, "github.com/lantervale/ember/internal/"+name, rule.To)
 		assert.Empty(t, rule.Names, "%s moves whole", name)
+	}
+}
+
+func TestATestHelperGoesWhereEveryTestReaches(t *testing.T) {
+	for name, to := range map[string]string{
+		"shard":     "shard",
+		"sheettest": "sheettest",
+		"uichrome":  "uichrome",
+	} {
+		rule := named(t, name)
+
+		from := strings.TrimSuffix(name, "ui")
+		if name == "uichrome" {
+			from = "chrome"
+		}
+		assert.Equal(t, "github.com/lantervale/ember/ui/internal/"+from, rule.From)
+		assert.Equal(t, "github.com/lantervale/ember/internal/"+to, rule.To)
+		assert.Empty(t, rule.Names, "%s moves whole", name)
+	}
+}
+
+// What landed in either of the language's two folders before the move may meet a name or a file of the
+// other: the rule is to be told of it.
+func TestTheLanguageMeetsNothingInThePackageItGoesTo(t *testing.T) {
+	t.Setenv("GOWORK", "off")
+
+	report, err := move.Run(filepath.Join("..", ".."), []move.Rule{named(t, "css")}, false)
+
+	require.NoError(t, err)
+	for _, left := range report.Left {
+		assert.NotContains(t, left.Why, "both packages declare it", left.String())
+		assert.NotContains(t, left.Why, "the other package", left.String())
+		assert.NotContains(t, left.Why, "to be given another", left.String())
 	}
 }

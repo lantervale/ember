@@ -9,9 +9,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
 )
 
@@ -26,13 +27,13 @@ p { width: 300px; margin: 0 0 12px; }
 	cases := map[string][]*ui.Node{
 		"a paragraph": {words("", sentence+" "+sentence)},
 		"sizes": {
-			words("", sentence), ui.Div(ui.Class("small"), words("", sentence)),
-			ui.Div(ui.Class("big"), words("", sentence)),
+			words("", sentence), html.Div(ui.Class("small"), words("", sentence)),
+			html.Div(ui.Class("big"), words("", sentence)),
 		},
 		"bold, italic and both": {
-			ui.Div(ui.Class("bold"), words("", sentence)),
-			ui.Div(ui.Class("italic"), words("", sentence)),
-			ui.Div(ui.Class("bold", "italic"), words("", sentence)),
+			html.Div(ui.Class("bold"), words("", sentence)),
+			html.Div(ui.Class("italic"), words("", sentence)),
+			html.Div(ui.Class("bold", "italic"), words("", sentence)),
 		},
 	}
 	for _, embedded := range []bool{false, true} {
@@ -48,7 +49,7 @@ p { width: 300px; margin: 0 0 12px; }
 				if embedded {
 					d.Layout(geom.V2(800, 600))
 				}
-				r := chrome.Match(t, d, geom.V2(800, 600))
+				r := uichrome.Match(t, d, geom.V2(800, 600))
 				t.Logf("%d boxes, max delta %.3f", r.Boxes, r.MaxDelta)
 				for _, w := range d.Warnings() {
 					t.Error(w)

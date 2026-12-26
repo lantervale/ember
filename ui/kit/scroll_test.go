@@ -42,11 +42,34 @@ func TestAScrollFillsTheWidthAndClipsItsContent(t *testing.T) {
 }
 
 func TestBarModesAreOverflows(t *testing.T) {
-	for mode, want := range map[kit.BarMode]string{kit.BarAuto: "auto", kit.BarAlways: "scroll",
-		kit.BarNever: "auto; scrollbar-width: none"} {
-		assert.Equal(t, "overflow-y: "+want, kit.Scroll(kit.VerticalBar(mode)).Style())
-		assert.Equal(t, "overflow-x: "+want, kit.Scroll(kit.HorizontalBar(mode)).Style())
+	modes := map[string]struct {
+		mode           kit.BarMode
+		overflow, bars string
+	}{
+		"auto":   {mode: kit.BarAuto, overflow: "auto", bars: "auto"},
+		"always": {mode: kit.BarAlways, overflow: "scroll", bars: "auto"},
+		"never":  {mode: kit.BarNever, overflow: "auto", bars: "none"},
 	}
+
+	for name, want := range modes {
+		t.Run(name, func(t *testing.T) {
+			down := kit.Scroll(kit.VerticalBar(want.mode))
+			across := kit.Scroll(kit.HorizontalBar(want.mode))
+			s := show(t, down, across)
+
+			assert.Equal(t, want.overflow, computed(s, down, "overflow-y"))
+			assert.Equal(t, want.bars, computed(s, down, "scrollbar-width"))
+			assert.Equal(t, want.overflow, computed(s, across, "overflow-x"))
+			assert.Equal(t, want.bars, computed(s, across, "scrollbar-width"))
+		})
+	}
+}
+
+// computed is what a page's script reads of the property name on n.
+func computed(s *shown, n *ui.Node, name string) string {
+	value, _ := css.ComputedValue(s.doc, n, name)
+
+	return value
 }
 
 func TestBarNeverStillTurnsByTheWheel(t *testing.T) {

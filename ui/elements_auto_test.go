@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/automation"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 )
@@ -25,10 +26,10 @@ func recordedAs(t *testing.T, l *live, id string) automation.Element {
 
 func TestAProgressAndAMeterAreRecordedWithTheirValues(t *testing.T) {
 	l := liveDoc(t,
-		ui.Label(ui.For("load"), ui.Text("Loading")), ui.Progress(ui.ID("load"), ui.Attr("value", "30"),
+		html.Label(ui.For("load"), ui.Text("Loading")), html.Progress(ui.ID("load"), ui.Attr("value", "30"),
 			ui.Attr("max", "120")),
-		ui.Progress(ui.Attr("aria-label", "Waiting")),
-		ui.Meter(ui.Attr("aria-label", "Health"), ui.Attr("value", "0.6")))
+		html.Progress(ui.Attr("aria-label", "Waiting")),
+		html.Meter(ui.Attr("aria-label", "Health"), ui.Attr("value", "0.6")))
 	load := recordedAs(t, l, "load")
 	assert.Equal(t, automation.RoleBar, load.Role)
 	assert.Equal(t, "Loading", load.Label, "named by its label")
@@ -40,18 +41,22 @@ func TestAProgressAndAMeterAreRecordedWithTheirValues(t *testing.T) {
 }
 
 func TestAnImageIsNamedByItsAlt(t *testing.T) {
-	l := liveDoc(t, ui.Img(ui.Attr("alt", "Crate"), ui.Attr("src", "missing.png")), ui.Img(ui.Attr("src", "missing.png")))
+	l := liveDoc(
+		t,
+		html.Img(ui.Attr("alt", "Crate"), ui.Attr("src", "missing.png")),
+		html.Img(ui.Attr("src", "missing.png")),
+	)
 	img := recordedAs(t, l, "crate")
 	assert.Equal(t, automation.RoleLabel, img.Role)
 	assert.Equal(t, "Crate", img.Label)
 }
 
 func TestAnElementWithAnARIAWidgetRoleIsRecordedWithItsValue(t *testing.T) {
-	orb := ui.Canvas(func(*twod.Canvas) {}, ui.ID("orb"), ui.Attr("role", "meter"),
+	orb := html.Canvas(func(*twod.Canvas) {}, ui.ID("orb"), ui.Attr("role", "meter"),
 		ui.Attr("aria-label", "Health"), ui.Attr("aria-valuenow", "85"))
-	bar := ui.Div(ui.Attr("role", "progressbar"), ui.Attr("aria-label", "Loading"), ui.Attr("aria-valuemin", "0"),
+	bar := html.Div(ui.Attr("role", "progressbar"), ui.Attr("aria-label", "Loading"), ui.Attr("aria-valuemin", "0"),
 		ui.Attr("aria-valuemax", "60"), ui.Attr("aria-valuenow", "30"))
-	knob := ui.Div(ui.Attr("role", "slider"), ui.Attr("aria-label", "Volume"), ui.Attr("aria-valuenow", "0.4"))
+	knob := html.Div(ui.Attr("role", "slider"), ui.Attr("aria-label", "Volume"), ui.Attr("aria-valuenow", "0.4"))
 	l := liveDoc(t, orb, bar, knob)
 
 	o := recordedAs(t, l, "orb")

@@ -7,12 +7,22 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// Progress is a block of class "kit-progress" holding a
-// progress element of class "kit-progress-bar" at value, between 0 and 100 unless Range bounds it,
+// barName is the name of the kit's element that shows how far something is.
+const barName = "kit-bar"
+
+// Progress is a block of class "kit-progress" holding a bar of class
+// "kit-progress-bar" at value, between 0 and 100 unless Range bounds it,
 // and the value as a percentage over it unless ShowValue(false). args
-// go to the progress element.
+// go to the bar.
 func Progress(value float64, args ...ui.Arg) *ui.Node {
-	bar := ui.Progress(append([]ui.Arg{ui.Class("kit-progress-bar")}, args...)...)
+	bar := ui.Element(barName,
+		ui.ShowProgress(),
+		ui.Class("kit-progress-bar"),
+	)
+	for _, arg := range args {
+		arg.Apply(bar)
+	}
+
 	lo, hi := attr(bar, "min", 0), attr(bar, "max", 100)
 	bar.RemoveAttr("min")
 	t := 0.0
@@ -21,12 +31,12 @@ func Progress(value float64, args ...ui.Arg) *ui.Node {
 	}
 	bar.SetAttr("value", format(value-lo))
 	bar.SetAttr("max", format(hi-lo))
-	p := ui.Div(ui.Class("kit-progress"), ui.Attr("data-min", format(lo)), bar)
+	p := newBox(ui.Class("kit-progress"), ui.Attr("data-min", format(lo)), bar)
 	if _, hidden := bar.Attr("data-hide-value"); hidden {
 		bar.RemoveAttr("data-hide-value")
 		return p
 	}
-	p.Append(ui.Span(ui.Class("kit-progress-value"), ui.Text(percent(t))))
+	p.Append(newText(ui.Class("kit-progress-value"), ui.Text(percent(t))))
 	return p
 }
 
@@ -60,7 +70,7 @@ func ShowValue(on bool) ui.Arg {
 	return ui.Attr("data-hide-value", "")
 }
 
-// ProgressBar is the progress element of a Progress.
+// ProgressBar is the bar of a Progress.
 func ProgressBar(p *ui.Node) *ui.Node {
 	for _, c := range p.Children() {
 		if c.HasClass("kit-progress-bar") {

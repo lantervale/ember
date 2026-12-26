@@ -5,6 +5,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -34,7 +35,7 @@ func main() {
 		{dark, "0 2px 3px rgba(0,0,0,0.4)"},
 		{dark, "-1px 0 #3a6fd8, 1px 0 #c8473d"},
 	} {
-		d.Body().Append(ui.Div(
+		d.Body().Append(html.Div(
 			ui.Class("case", c.tone),
 			css.Style("text-shadow: "+c.shadow),
 			ui.Text("Handgloves "+c.shadow),

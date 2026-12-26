@@ -419,8 +419,12 @@ type matcher struct {
 	best     map[int]ranked
 	rules    []int
 	out      []applied
-	long     []*rules.Declaration
-	custom   []*rules.Declaration
+	// groups are the matched declarations by what they share, decls those of all the
+	// groups in a row.
+	groups []group
+	decls  []*rules.Declaration
+	long   []*rules.Declaration
+	custom []*rules.Declaration
 	// off are, sheet by sheet, the rules whose @media rules don't hold
 	// (mediaOff), and ranks each sheet's layers' depths (layerRanks);
 	// both nil when no sheet has any.
@@ -467,13 +471,10 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 	if m.best == nil {
 		m.best = map[int]ranked{}
 	}
-	m.out, m.self, m.native = m.out[:0], pseudo != "", false
-	order := 0
+	m.out, m.groups, m.decls = m.out[:0], m.groups[:0], m.decls[:0]
+	m.self, m.native = pseudo != "", false
 	if pseudo == "" {
-		for _, hint := range m.hints {
-			m.out = append(m.out, applied{Decl: hint, level: authorNormal, layer: math.MaxInt32, order: order})
-			order++
-		}
+		m.grouped(m.hints, applied{level: authorNormal, layer: math.MaxInt32})
 	}
 	for si, s := range sheets {
 		x := &indexed(s).buckets
@@ -507,32 +508,92 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 			if l := s.Rules[r].Layer; l > 0 && m.ranks != nil {
 				layer = m.ranks[si][l-1]
 			}
-			decls := s.Rules[r].Declarations()
-			for di := range decls {
-				d := &decls[di]
-				m.out = append(m.out, applied{Decl: d, level: levelOf(si < m.defaults, d.Important()), layer: layer,
-					spec: m.best[r].spec, near: m.best[r].near, order: order})
-				order++
-			}
+			rank := applied{layer: layer, spec: m.best[r].spec, near: m.best[r].near}
+			m.groupedByLevel(s.Rules[r].Declarations(), si < m.defaults, rank)
 		}
 	}
 	if pseudo == "" {
 		m.own = appendOwn(m.own[:0], e, inline)
-		for _, d := range m.own {
-			m.out = append(m.out, applied{Decl: d, level: levelOf(false, d.Important()), Inline: true, order: order})
-			order++
-		}
+		m.ownByLevel(m.own, applied{Inline: true})
 	}
-	slices.SortStableFunc(m.out, func(a, b applied) int {
+	slices.SortFunc(m.groups, func(a, b group) int {
 		switch {
-		case a.less(b):
+		case a.rank.less(b.rank):
 			return -1
-		case b.less(a):
+		case b.rank.less(a.rank):
 			return 1
 		}
 		return 0
 	})
+	for _, g := range m.groups {
+		for _, d := range m.decls[g.from:g.to] {
+			one := g.rank
+			one.Decl = d
+			m.out = append(m.out, one)
+		}
+	}
 	return m.out
+}
+
+// group is the declarations of one source that apply to an element and rank alike:
+// those of one rule at one level, the hints, or the element's own at one level. The
+// matcher sorts the groups, few against many declarations, then lays their
+// declarations out, each group in its own order.
+type group struct {
+	// rank is what the declarations share, its Decl nil.
+	rank     applied
+	from, to int
+}
+
+// grouped adds decls to the matched as one group of rank, in their order; nothing for
+// none.
+func (m *matcher) grouped(decls []*rules.Declaration, rank applied) {
+	if len(decls) == 0 {
+		return
+	}
+	from := len(m.decls)
+	m.decls = append(m.decls, decls...)
+	m.group(from, rank)
+}
+
+// group closes the group of the declarations added since from, of rank; nothing for
+// none.
+func (m *matcher) group(from int, rank applied) {
+	if from == len(m.decls) {
+		return
+	}
+	rank.order = len(m.groups)
+	m.groups = append(m.groups, group{rank: rank, from: from, to: len(m.decls)})
+}
+
+// groupedByLevel adds the declarations of one rule as a group a level: the normal
+// ones, then those !important, each in their order, each written to the matched once.
+// The sheet's being the default's (agent) says which levels.
+func (m *matcher) groupedByLevel(decls []rules.Declaration, agent bool, rank applied) {
+	for _, important := range [2]bool{false, true} {
+		from := len(m.decls)
+		for i := range decls {
+			if decls[i].Important() == important {
+				m.decls = append(m.decls, &decls[i])
+			}
+		}
+		rank.level = levelOf(agent, important)
+		m.group(from, rank)
+	}
+}
+
+// ownByLevel adds the element's own declarations as groupedByLevel adds a rule's.
+func (m *matcher) ownByLevel(decls []*rules.Declaration, rank applied) {
+	for _, important := range [2]bool{false, true} {
+		from := len(m.decls)
+		for _, d := range decls {
+			if d.Important() == important {
+				m.decls = append(m.decls, d)
+			}
+		}
+		rank.level = levelOf(false, important)
+		m.group(from, rank)
+	}
 }
 
 // appendOwn adds to list the declarations n alone is given, in the order they
@@ -551,9 +612,9 @@ func appendOwn(list []*rules.Declaration, n *dom.Node, text []rules.Declaration)
 
 // appendTaken adds to list the typed declarations their property takes.
 func appendTaken(list, typed []*rules.Declaration) []*rules.Declaration {
-	for _, d := range typed {
-		if !refuses(d) {
-			list = append(list, d)
+	for together := range keptTogether(typed) {
+		if refusedOf(together) == nil {
+			list = append(list, together...)
 		}
 	}
 

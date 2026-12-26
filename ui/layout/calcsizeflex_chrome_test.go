@@ -7,9 +7,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestCalcSizeSizesOfFlexItemsLayOutAsChrome(t *testing.T) {
@@ -25,18 +26,18 @@ span { background: #ddd; flex-shrink: 0; }
 		"width: calc-size(max-content, size + 10%)", "width: calc-size(any, 30px)",
 		"flex-basis: calc-size(max-content, size * 2)",
 	} {
-		d.Body().Append(ui.Div(ui.Class("row"),
-			ui.Span(css.Style(s), ui.Text("Two words")),
-			ui.Span(ui.Class("pad"), css.Style(s), ui.Text("Two words")),
-			ui.Span(ui.Class("pad", "bb"), css.Style(s), ui.Text("Two words")),
+		d.Body().Append(html.Div(ui.Class("row"),
+			html.Span(css.Style(s), ui.Text("Two words")),
+			html.Span(ui.Class("pad"), css.Style(s), ui.Text("Two words")),
+			html.Span(ui.Class("pad", "bb"), css.Style(s), ui.Text("Two words")),
 		))
 	}
 	for _, s := range []string{"height: calc-size(auto, size + 20px)", "flex-basis: calc-size(max-content, size * 2)"} {
-		d.Body().Append(ui.Div(ui.Class("column"),
-			ui.Span(css.Style(s), ui.Text("Two words")),
-			ui.Span(ui.Class("pad"), css.Style(s), ui.Text("Two words")),
+		d.Body().Append(html.Div(ui.Class("column"),
+			html.Span(css.Style(s), ui.Text("Two words")),
+			html.Span(ui.Class("pad"), css.Style(s), ui.Text("Two words")),
 		))
 	}
-	r := chrome.Match(t, d, geom.V2(800, 1000))
+	r := uichrome.Match(t, d, geom.V2(800, 1000))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

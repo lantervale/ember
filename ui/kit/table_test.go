@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -79,7 +80,7 @@ func TestATablesTitlesAreSeparatedAndKeepTheirColumns(t *testing.T) {
 }
 
 func TestCellOfAndAlignmentFollowASpanningCell(t *testing.T) {
-	total := ui.Tr(ui.Td(ui.Attr("colspan", "2"), ui.Text("total")), ui.Td(ui.Text("153 KB")))
+	total := html.Tr(html.Td(ui.Attr("colspan", "2"), ui.Text("total")), html.Td(ui.Text("153 KB")))
 	plain := kit.TableRow("walls.tsj", "Tileset", "24 KB")
 	kit.Table([]*ui.Node{kit.TableColumn("Name"), kit.TableColumn("Kind"),
 		kit.TableColumn("Size", kit.ColumnAlign("right"))}, []*ui.Node{plain, total})
@@ -100,9 +101,9 @@ func TestAColumnUnderASpanningTitleKeepsItsAlignment(t *testing.T) {
 }
 
 func TestACellUnderARowspanTakesItsColumnsAlignment(t *testing.T) {
-	first := ui.Tr(ui.Td(ui.Attr("rowspan", "2"), ui.Text("walls.tsj")), ui.Td(ui.Text("collision")),
-		ui.Td(ui.Text("24 KB")))
-	second := ui.Tr(ui.Td(ui.Text("light")), ui.Td(ui.Text("6 KB")))
+	first := html.Tr(html.Td(ui.Attr("rowspan", "2"), ui.Text("walls.tsj")), html.Td(ui.Text("collision")),
+		html.Td(ui.Text("24 KB")))
+	second := html.Tr(html.Td(ui.Text("light")), html.Td(ui.Text("6 KB")))
 	kit.Table([]*ui.Node{kit.TableColumn("Tileset", ui.Attr("colspan", "2")),
 		kit.TableColumn("Size", kit.ColumnAlign("right"))}, []*ui.Node{first, second})
 	assert.True(t, second.Children()[1].HasClass("kit-right"), "6 KB stands in Size's column, past the cell spanning down")
@@ -110,11 +111,11 @@ func TestACellUnderARowspanTakesItsColumnsAlignment(t *testing.T) {
 }
 
 func TestATablesCaptionAndFooterGoInItsGridAndTheRestOnItsDiv(t *testing.T) {
-	caption := ui.Caption(ui.Text("Tilesets"))
-	total := ui.Tr(ui.Td(ui.Attr("colspan", "2"), ui.Text("Total")), ui.Td(ui.Text("51 KB")))
+	caption := html.Caption(ui.Text("Tilesets"))
+	total := html.Tr(html.Td(ui.Attr("colspan", "2"), ui.Text("Total")), html.Td(ui.Text("51 KB")))
 	rows := []*ui.Node{kit.TableRow("walls.tsj", "Tileset", "24 KB"), kit.TableRow("floor.tsj", "Tileset", "9 KB")}
 	table := kit.Table([]*ui.Node{kit.TableColumn("Name"), kit.TableColumn("Kind"),
-		kit.TableColumn("Size", kit.ColumnAlign("right"))}, rows, caption, ui.Tfoot(total), kit.NoHeader())
+		kit.TableColumn("Size", kit.ColumnAlign("right"))}, rows, caption, html.Tfoot(total), kit.NoHeader())
 	grid := kit.TableGrid(table)
 	require.NotNil(t, grid)
 	assert.Same(t, caption, grid.Children()[0], "the caption heads the grid")
@@ -126,7 +127,7 @@ func TestATablesCaptionAndFooterGoInItsGridAndTheRestOnItsDiv(t *testing.T) {
 }
 
 func TestBelowPutsATablesCaptionUnderItsRows(t *testing.T) {
-	caption := ui.Caption(ui.Text("Under"), kit.Below())
+	caption := html.Caption(ui.Text("Under"), kit.Below())
 	rows := []*ui.Node{kit.TableRow("walls.tsj")}
 	d := usual.Document(kit.Theme())
 	d.Body().Append(kit.Table([]*ui.Node{kit.TableColumn("Name")}, rows, caption))

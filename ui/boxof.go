@@ -20,12 +20,7 @@ func (d *Document) BoxOf(n *Node) (geom.Rect, bool) {
 	if b == nil {
 		return geom.Rect{}, false
 	}
-	for p := n; p != nil; p = p.Parent() {
-		if st := dom.Data(p).Style; st != nil && st.Display == computed.DisplayNone {
-			return geom.Rect{}, false
-		}
-	}
-	if !d.holds(n) {
+	if undisplayed(n) || !d.holds(n) {
 		return geom.Rect{}, false
 	}
 	r := n.Box()
@@ -33,6 +28,17 @@ func (d *Document) BoxOf(n *Node) (geom.Rect, bool) {
 	w := r.W - l - b.Border.Right - b.Padding.Right
 	h := r.H - t - b.Border.Bottom - b.Padding.Bottom
 	return d.toWindow(geom.Rect{X: r.X + l, Y: r.Y + t, W: max(w, 0), H: max(h, 0)}), true
+}
+
+// undisplayed reports a node that is display: none or in an element that is.
+func undisplayed(n *Node) bool {
+	for p := n; p != nil; p = p.Parent() {
+		if st := dom.Data(p).Style; st != nil && st.Display == computed.DisplayNone {
+			return true
+		}
+	}
+
+	return false
 }
 
 // ElementAt is the innermost element under at, a point in the space BoxOf

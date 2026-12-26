@@ -12,9 +12,9 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/ui/layout"
@@ -32,18 +32,18 @@ div { margin: 2px 0; background: #ddd; }
 		"calc-size(min-content, size - 4px)", "calc-size(calc-size(auto, size + 10px), size * 0.5)",
 		"calc-size(auto, size * 0.5 + 10%)"} {
 		d.Body().Append(
-			ui.Div(embercss.Style("height: "+h), ui.Text(sentence)),
-			ui.Div(ui.Class("pad"), embercss.Style("height: "+h+"; width: 200px; overflow: hidden"), ui.Text(sentence)),
-			ui.Div(ui.Class("pad", "bb"), embercss.Style("height: "+h+"; width: 200px"), ui.Text(sentence)),
+			html.Div(embercss.Style("height: "+h), ui.Text(sentence)),
+			html.Div(ui.Class("pad"), embercss.Style("height: "+h+"; width: 200px; overflow: hidden"), ui.Text(sentence)),
+			html.Div(ui.Class("pad", "bb"), embercss.Style("height: "+h+"; width: 200px"), ui.Text(sentence)),
 		)
 	}
 	wrap := usual.Document()
-	wrap.Body().Append(ui.Div(
+	wrap.Body().Append(html.Div(
 		embercss.Style("height: 300px"),
-		ui.Div(embercss.Style("height: calc-size(auto, size + 10%)"), ui.Text(sentence)),
+		html.Div(embercss.Style("height: calc-size(auto, size + 10%)"), ui.Text(sentence)),
 	))
 	for _, doc := range []*ui.Document{d, wrap} {
-		r := chrome.Match(t, doc, geom.V2(800, 600))
+		r := uichrome.Match(t, doc, geom.V2(800, 600))
 		t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 	}
 }
@@ -69,11 +69,11 @@ func TestHeightsTransitionToAndFromAutoAsChrome(t *testing.T) {
 			d := usual.Document(embercss.CSS(sheet))
 			var nodes []*ui.Node
 			for _, c := range classes {
-				n := ui.Div(ui.Class(append([]string{"t"}, strings.Fields(c)...)...), ui.Text(sentence+" "+sentence))
+				n := html.Div(ui.Class(append([]string{"t"}, strings.Fields(c)...)...), ui.Text(sentence+" "+sentence))
 				nodes = append(nodes, n)
 				d.Body().Append(n)
 			}
-			raw, err := chrome.Eval(d, geom.V2(400, 600), fmt.Sprintf(`
+			raw, err := uichrome.Eval(d, geom.V2(400, 600), fmt.Sprintf(`
 const els = Array.from(document.querySelectorAll(".t"));
 els.forEach(e => getComputedStyle(e).height);
 els.forEach(e => e.classList.add("on"));

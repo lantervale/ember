@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -14,7 +15,7 @@ import (
 func quitPanel() (*ui.Node, *ui.Node, *ui.Node) {
 	stay := ui.Element("stay", ui.Press(), ui.Attr("formmethod", "dialog"), ui.Value("stay"), ui.Text("Stay"))
 	quit := ui.Element("quit", ui.Press(), ui.Attr("formmethod", "dialog"), ui.Value("quit"), ui.Text("Quit"))
-	panel := ui.Element("quit-panel", ui.Modal(), ui.Span(ui.Text("Put it out?")), stay, quit)
+	panel := ui.Element("quit-panel", ui.Modal(), html.Span(ui.Text("Put it out?")), stay, quit)
 
 	return panel, stay, quit
 }

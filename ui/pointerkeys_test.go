@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/ui"
@@ -28,7 +29,7 @@ func (l *live) focusField(t *testing.T, field *ui.Node) {
 }
 
 func TestBlurTakesTheFocusAndCommitsTheField(t *testing.T) {
-	field := ui.Input(ui.ID("address"))
+	field := html.Input(ui.ID("address"))
 	l := liveDoc(t, field)
 	l.focusField(t, field)
 	l.win.Input().AddText('a')
@@ -49,14 +50,14 @@ func TestBlurTakesTheFocusAndCommitsTheField(t *testing.T) {
 
 func TestOnKeyHearsTheKeysOfAFocusedFieldBeforeIt(t *testing.T) {
 	var heard []ui.Event
-	field := ui.Input(ui.ID("console"), ui.OnKey(func(e ui.Event) {
+	field := html.Input(ui.ID("console"), ui.OnKey(func(e ui.Event) {
 		heard = append(heard, e)
 		if e.Key == input.KeyEnter || e.Key == input.KeyB {
 			e.PreventDefault()
 		}
 	}))
 	var rooted []input.Key
-	l := liveDoc(t, ui.Div(field, ui.OnKey(func(e ui.Event) { rooted = append(rooted, e.Key) })))
+	l := liveDoc(t, html.Div(field, ui.OnKey(func(e ui.Event) { rooted = append(rooted, e.Key) })))
 	var keys world.Reader[ui.KeyPressed]
 	l.focusField(t, field)
 	pressed := 0
@@ -95,8 +96,8 @@ func TestOnKeyHearsTheKeysOfAFocusedFieldBeforeIt(t *testing.T) {
 }
 
 func TestOnKeyPreventingTabOrEscapeKeepsTheFocus(t *testing.T) {
-	field := ui.Input(ui.OnKey(func(e ui.Event) { e.PreventDefault() }))
-	l := liveDoc(t, field, ui.Button(ui.Text("next")))
+	field := html.Input(ui.OnKey(func(e ui.Event) { e.PreventDefault() }))
+	l := liveDoc(t, field, html.Button(ui.Text("next")))
 	l.focusField(t, field)
 	l.key(input.KeyTab)
 	assert.True(t, l.doc.Focused(field))
@@ -109,7 +110,7 @@ func TestSetValueFromAFieldsOwnCallbackSetsItWhileTypedIn(t *testing.T) {
 	var field *ui.Node
 	var doc *ui.Document
 	at := len(history)
-	field = ui.Input(ui.OnKey(func(e ui.Event) {
+	field = html.Input(ui.OnKey(func(e ui.Event) {
 		if e.Key == input.KeyUp && at > 0 {
 			at--
 			doc.SetValue(field, history[at])
@@ -138,7 +139,7 @@ func TestSetValueFromAFieldsOwnCallbackSetsItWhileTypedIn(t *testing.T) {
 func TestAControlClickOnMacOSIsAContextClick(t *testing.T) {
 	ui.SetPlatform(t, textedit.Mac)
 	var at []geom.Vec2
-	button := ui.Button(ui.Text("Slot"), css.Style("width: 80px; height: 40px"),
+	button := html.Button(ui.Text("Slot"), css.Style("width: 80px; height: 40px"),
 		ui.OnContextMenu(func(e ui.Event) { at = append(at, e.At) }))
 	l := liveDoc(t, button)
 	var h heard
@@ -164,7 +165,7 @@ func TestAControlClickOnMacOSIsAContextClick(t *testing.T) {
 }
 
 func TestARightClickCarriesWhereItWas(t *testing.T) {
-	button := ui.Button(ui.Text("Slot"), css.Style("width: 80px; height: 40px"), ui.OnContextMenu(func() {}))
+	button := html.Button(ui.Text("Slot"), css.Style("width: 80px; height: 40px"), ui.OnContextMenu(func() {}))
 	l := liveDoc(t, button)
 	var h heard
 	where := button.Box().Center().Add(geom.V2(-7, 2))
@@ -178,8 +179,8 @@ func TestPointerCallbacksAndCaptureDragAnEdge(t *testing.T) {
 	var log []string
 	var moves []geom.Vec2
 	var doc *ui.Document
-	edge := ui.Div(ui.ID("edge"), css.Style("width: 6px; height: 200px"))
-	panel := ui.Div(css.Style("display: flex"), edge, ui.Div(css.Style("width: 300px; height: 200px")),
+	edge := html.Div(ui.ID("edge"), css.Style("width: 6px; height: 200px"))
+	panel := html.Div(css.Style("display: flex"), edge, html.Div(css.Style("width: 300px; height: 200px")),
 		ui.OnPointerDown(func(e ui.Event) {
 			log = append(log, "down")
 			assert.Equal(t, input.MouseLeft, e.Button)

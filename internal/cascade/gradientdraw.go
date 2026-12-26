@@ -21,9 +21,11 @@ const mixedSteps = 64
 const pairSteps = 16
 
 // mixedStops are stops as a gradient interpolating by method draws them,
-// written their colours as written, one a stop, mixed unclipped. With no
-// method, legacy colours blend in sRGB and stops are left as they are;
-// others mix in Oklab, CSS's default for them.
+// written their colours as written, one a stop, mixed unclipped, the
+// transition hints bending the mix and then left out. With no method,
+// legacy colours blend in sRGB and stops are left as they are, hints
+// included, for the paint to bend; others mix in Oklab, CSS's default for
+// them.
 func mixedStops(
 	stops []computed.Stop,
 	written []values.Colour,
@@ -38,9 +40,11 @@ func mixedStops(
 		return stops
 	}
 
+	colours, writtenColours, hints := withoutHints(placeStops(stops), written)
 	m := stopMixer{
-		placed:  placeStops(stops),
-		written: written,
+		placed:  colours,
+		written: writtenColours,
+		hints:   hints,
 		sp:      sp,
 		hue:     max(slices.Index(values.HueMethodNames[:], method.Hue), 0),
 	}
@@ -55,15 +59,19 @@ func mixedStops(
 type stopMixer struct {
 	placed  []computed.Stop
 	written []values.Colour
-	sp      values.Space
-	hue     int
+	// hints are the transition hints, by the stop each follows.
+	hints map[int]computed.Length
+	sp    values.Space
+	hue   int
 }
 
-// at is the colour t of the way from stop i to stop j, mixed in the space.
+// at is the colour t of the way from stop i to stop j, mixed in the space,
+// the way bent by the hint between them where there is one.
 func (m stopMixer) at(i, j int, t float32) computed.Stop {
 	a := m.placed[i]
 	b := m.placed[j]
-	mixed := values.MixPair(m.written[i], m.written[j], float64(t), m.sp, m.hue)
+	bent := hintedWay(m.hints, i, a.At, b.At, t)
+	mixed := values.MixPair(m.written[i], m.written[j], float64(bent), m.sp, m.hue)
 
 	return computed.Stop{
 		Color:  mixed.Linear(),

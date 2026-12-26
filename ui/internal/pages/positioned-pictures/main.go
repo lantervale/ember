@@ -14,6 +14,7 @@ import (
 	"image/png"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -61,8 +62,10 @@ func stripes() string {
 
 func main() {
 	src := stripes()
-	pic := func(class ...string) *ui.Node { return ui.Img(ui.Class(class...), ui.Attr("src", src)) }
-	box := func(mode string, kid *ui.Node) *ui.Node { return ui.Div(ui.Class("v", mode), ui.P(), kid, ui.P()) }
+	pic := func(class ...string) *ui.Node { return html.Img(ui.Class(class...), ui.Attr("src", src)) }
+	box := func(mode string, kid *ui.Node) *ui.Node {
+		return html.Div(ui.Class("v", mode), html.P(), kid, html.P())
+	}
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(
 		box("rl", pic("a")),
@@ -70,10 +73,10 @@ func main() {
 		box("up", pic("a", "square")),
 		box("rl", pic("a", "fit")),
 		box("rl", pic("flat")),
-		ui.Div(ui.Class("v", "rl", "rel"), ui.P(), ui.Div(ui.Class("across"), pic("a")), ui.P()),
-		box("lr", ui.Canvas(nil, ui.Class("a"), ui.Attr("width", "40"), ui.Attr("height", "16"))),
-		ui.Div(ui.Input(ui.Type("range"), css.Style("appearance: slider-vertical")),
-			ui.Input(ui.Type("range"), ui.Class("thin"), css.Style("appearance: slider-vertical"))),
+		html.Div(ui.Class("v", "rl", "rel"), html.P(), html.Div(ui.Class("across"), pic("a")), html.P()),
+		box("lr", html.Canvas(nil, ui.Class("a"), ui.Attr("width", "40"), ui.Attr("height", "16"))),
+		html.Div(html.Input(ui.Type("range"), css.Style("appearance: slider-vertical")),
+			html.Input(ui.Type("range"), ui.Class("thin"), css.Style("appearance: slider-vertical"))),
 	)
 	pages.Run(d, 560, 260)
 }

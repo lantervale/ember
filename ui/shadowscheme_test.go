@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -34,9 +35,9 @@ func TestATextShadowsSystemColourComputesInItsScheme(t *testing.T) {
 	text-shadow: inherit;
 }`
 	doc := usual.Document(ui.BrowserSheets(), css.CSS(sheet))
-	specified := ui.Div(ui.Class("specified", "child"))
-	inherited := ui.Div(ui.Class("inherit", "child"))
-	parent := ui.Div(ui.Class("specified", "parent"), specified, inherited)
+	specified := html.Div(ui.Class("specified", "child"))
+	inherited := html.Div(ui.Class("inherit", "child"))
+	parent := html.Div(ui.Class("specified", "parent"), specified, inherited)
 	doc.Body().Append(parent)
 
 	doc.Layout(geom.V2(800, 600))

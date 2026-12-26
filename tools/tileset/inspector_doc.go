@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/world"
@@ -45,16 +46,16 @@ func newInspectorDoc(intents inspectorIntents, doc *ui.Document, section *ui.Nod
 	v := &inspectorDoc{intents: intents, doc: doc, title: section.Children()[0],
 		props: map[string]*ui.Node{}, propOf: map[*ui.Node]string{}, hints: map[string]*ui.Node{},
 		objField: map[*ui.Node]objectField{}, objRow: map[*ui.Node]int{}}
-	v.objects = ui.Div(ui.ID("objects"))
-	v.add = v.onChange(ui.Select(ui.ID("add-object"), ui.Placeholder("+ Add object")))
+	v.objects = html.Div(ui.ID("objects"))
+	v.add = v.onChange(html.Select(ui.ID("add-object"), ui.Placeholder("+ Add object")))
 	for _, k := range objectKinds {
-		v.add.Append(ui.Option(ui.Text(k)))
+		v.add.Append(html.Option(ui.Text(k)))
 	}
-	v.del = v.onClick(ui.Button(ui.ID("delete"), ui.Text("Delete object")))
-	section.Children()[1].Append(ui.Div(ui.ID("inspector"), ui.Class("inspector"),
+	v.del = v.onClick(html.Button(ui.ID("delete"), ui.Text("Delete object")))
+	section.Children()[1].Append(html.Div(ui.ID("inspector"), ui.Class("inspector"),
 		v.properties(),
 		v.objects,
-		ui.Div(ui.Class("actions"), v.add, ui.Span(ui.Class("spacer")), v.del),
+		html.Div(ui.Class("actions"), v.add, html.Span(ui.Class("spacer")), v.del),
 	))
 	return v
 }
@@ -71,41 +72,41 @@ func (v *inspectorDoc) onClick(n *ui.Node) *ui.Node {
 }
 
 func caption(text string, classes ...string) *ui.Node {
-	return ui.Span(ui.ID("caption"), ui.Class(append([]string{"caption"}, classes...)...), ui.Text(text))
+	return html.Span(ui.ID("caption"), ui.Class(append([]string{"caption"}, classes...)...), ui.Text(text))
 }
 
 // properties is the table's head and the engine's tile properties: a
 // switch for a bool, a select for an enum and the occluder group, else a
 // field; then the animation and the near misses.
 func (v *inspectorDoc) properties() *ui.Node {
-	p := ui.Div(ui.ID("properties"),
-		ui.Span(ui.ID("name-heading"), ui.Class("head"), ui.Text("NAME")),
-		ui.Span(ui.ID("value-heading"), ui.Class("head"), ui.Text("VALUE")),
-		ui.Span(ui.ID("caption"), ui.Class("group", "full"), ui.Text("properties")),
+	p := html.Div(ui.ID("properties"),
+		html.Span(ui.ID("name-heading"), ui.Class("head"), ui.Text("NAME")),
+		html.Span(ui.ID("value-heading"), ui.Class("head"), ui.Text("VALUE")),
+		html.Span(ui.ID("caption"), ui.Class("group", "full"), ui.Text("properties")),
 	)
 	for _, d := range engineProperties() {
 		var field *ui.Node
 		switch values := valuesOf(d); {
 		case d.Kind == twod.KindBool:
-			sw := ui.Input(ui.ID(d.Name), ui.Type("checkbox"), ui.Attr("switch", ""), ui.Attr("title", d.Doc))
-			hint := ui.Span(ui.ID(d.Name+"-default"), ui.Class("hint"), ui.Text("(default)"))
+			sw := html.Input(ui.ID(d.Name), ui.Type("checkbox"), ui.Attr("switch", ""), ui.Attr("title", d.Doc))
+			hint := html.Span(ui.ID(d.Name+"-default"), ui.Class("hint"), ui.Text("(default)"))
 			v.props[d.Name], v.hints[d.Name] = sw, hint
-			field = ui.Div(ui.Class("row"), sw, hint)
+			field = html.Div(ui.Class("row"), sw, hint)
 		case values != nil:
-			sel := ui.Select(ui.ID(d.Name), ui.Placeholder(""), ui.Attr("title", d.Doc))
+			sel := html.Select(ui.ID(d.Name), ui.Placeholder(""), ui.Attr("title", d.Doc))
 			for _, item := range values {
-				sel.Append(ui.Option(ui.Text(item)))
+				sel.Append(html.Option(ui.Text(item)))
 			}
 			v.props[d.Name], field = sel, sel
 		default:
-			in := ui.Input(ui.ID(d.Name), ui.Placeholder(placeholder(d)), ui.Attr("title", d.Doc))
+			in := html.Input(ui.ID(d.Name), ui.Placeholder(placeholder(d)), ui.Attr("title", d.Doc))
 			v.props[d.Name], field = in, in
 		}
 		v.propOf[v.onChange(v.props[d.Name])] = d.Name
 		p.Append(caption(d.Name), field)
 	}
-	v.animation = ui.Span(ui.ID("animation"), ui.Class("hint"))
-	v.nearMiss = ui.Span(ui.ID("near-misses"), ui.Class("hint", "lines"))
+	v.animation = html.Span(ui.ID("animation"), ui.Class("hint"))
+	v.nearMiss = html.Span(ui.ID("near-misses"), ui.Class("hint", "lines"))
 	p.Append(caption("animation"), v.animation, caption(""), v.nearMiss)
 	return p
 }
@@ -238,20 +239,20 @@ func (v *inspectorDoc) rebuildObjects(s inspectorState) {
 	}
 	clear(v.objField)
 	clear(v.objRow)
-	v.objects.Append(ui.Span(ui.ID("caption"), ui.Class("group", "full"), ui.Text("objectgroup")))
+	v.objects.Append(html.Span(ui.ID("caption"), ui.Class("group", "full"), ui.Text("objectgroup")))
 	if len(s.Objects) == 0 {
-		v.objects.Append(caption(""), ui.Span(ui.Class("hint"), ui.Text("none: the tile blocks as its properties say")))
+		v.objects.Append(caption(""), html.Span(ui.Class("hint"), ui.Text("none: the tile blocks as its properties say")))
 	}
 	for i, o := range s.Objects {
 		name := fmt.Sprintf("object-%d", i+1)
 		if i != s.Selected {
-			title := ui.Div(
+			title := html.Div(
 				ui.ID(name),
 				ui.Class("fold", "caption"),
 				ui.TabIndex(0),
 				ui.Text(fmt.Sprintf("▸ object %d", o.ID)),
 			)
-			line := ui.Div(ui.ID(name+"-summary"), ui.Class("fold", "summary"), ui.TabIndex(-1), ui.Text(summary(o)))
+			line := html.Div(ui.ID(name+"-summary"), ui.Class("fold", "summary"), ui.TabIndex(-1), ui.Text(summary(o)))
 			v.objRow[v.onClick(title)], v.objRow[v.onClick(line)] = i, i
 			v.objects.Append(title, line)
 			continue
@@ -261,28 +262,28 @@ func (v *inspectorDoc) rebuildObjects(s inspectorState) {
 			return n
 		}
 		choice := func(key string, items []string) *ui.Node {
-			sel := ui.Select(ui.ID(key))
+			sel := html.Select(ui.ID(key))
 			for _, item := range items {
-				sel.Append(ui.Option(ui.Text(item)))
+				sel.Append(html.Option(ui.Text(item)))
 			}
 			return field(key, sel)
 		}
-		input := func(key string) *ui.Node { return field(key, ui.Input(ui.ID(key))) }
-		band := ui.Div(
+		input := func(key string) *ui.Node { return field(key, html.Input(ui.ID(key))) }
+		band := html.Div(
 			ui.Class("band"),
-			ui.Div(
+			html.Div(
 				ui.ID(name),
 				ui.Class("full", "object-title"),
-				ui.Span(ui.ID("title"), ui.Text(fmt.Sprintf("▾ object %d", o.ID))),
+				html.Span(ui.ID("title"), ui.Text(fmt.Sprintf("▾ object %d", o.ID))),
 			),
 			caption(keyType, "sub"),
 			choice(keyType, objectTypes),
 			caption("shape", "sub"),
 			choice("shape", objectKinds),
 			caption("x · y", "sub"),
-			ui.Div(ui.Class("pair"), input("x"), input("y")),
+			html.Div(ui.Class("pair"), input("x"), input("y")),
 			caption("width · height", "sub"),
-			ui.Div(ui.Class("pair"), input("width"), input(keyHeight)),
+			html.Div(ui.Class("pair"), input("width"), input(keyHeight)),
 		)
 		if o.Shape == keyPolygon {
 			band.Append(caption("points", "sub"), input("points"))

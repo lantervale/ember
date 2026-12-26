@@ -14,10 +14,11 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // twoAxisSnapSheet has containers snapping on both axes whose areas
@@ -63,11 +64,11 @@ func TestTwoAxisSnapsLandWhereChromes(t *testing.T) {
 	d := usual.Document(css.CSS(twoAxisSnapSheet))
 	var outer []*ui.Node
 	for i, areas := range twoAxisAreas {
-		room := ui.Div(ui.Class("room"))
+		room := html.Div(ui.Class("room"))
 		for _, at := range areas {
-			room.Append(ui.Div(ui.Class("a"), css.Style(fmt.Sprintf("left: %gpx; top: %gpx", at[0], at[1]))))
+			room.Append(html.Div(ui.Class("a"), css.Style(fmt.Sprintf("left: %gpx; top: %gpx", at[0], at[1]))))
 		}
-		g := ui.Div(ui.ID(fmt.Sprint("g", i)), ui.Class("g"), room)
+		g := html.Div(ui.ID(fmt.Sprint("g", i)), ui.Class("g"), room)
 		outer = append(outer, g)
 	}
 	d.Body().Append(outer...)
@@ -89,7 +90,7 @@ const wait = () => new Promise(r => setTimeout(r, 150));
 		fmt.Fprintf(&script, "await wait(); out.push([at(%s)]);\n", el)
 	}
 	script.WriteString("return out;")
-	raw, err := chrome.Eval(d, geom.V2(300, 600), script.String())
+	raw, err := uichrome.Eval(d, geom.V2(300, 600), script.String())
 	require.NoError(t, err)
 	var want [][][2]float32
 	require.NoError(t, json.Unmarshal(raw, &want))

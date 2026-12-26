@@ -181,7 +181,7 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 		n.clamp = clamp.out(lines)
 	}
 	if some(first) {
-		shift := fmax(s.h-inset.vertical()-measured.h, 0)*contentShare(n) + n.lowered
+		shift := roomAbove(n, s.h-inset.vertical()-measured.h) + n.lowered
 		out.firstBaseline = pb.t + shift + first
 		out.lastBaseline = pb.t + shift + last
 	}

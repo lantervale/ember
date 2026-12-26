@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/ui"
@@ -85,7 +86,7 @@ func TestAFocusedFieldsOnKeyHearsEachModifierHeld(t *testing.T) {
 	for _, field := range []struct {
 		name string
 		make func(...ui.Arg) *ui.Node
-	}{{"input", ui.Input}, {"textarea", ui.Textarea}} {
+	}{{"input", html.Input}, {"textarea", html.Textarea}} {
 		t.Run(field.name, func(t *testing.T) {
 			eachPlatform(t, func(t *testing.T, want func(mac, pc mods) mods) {
 				for _, c := range modifierCases() {
@@ -113,7 +114,7 @@ func TestAKeyOnAPlainElementCarriesEachModifierHeld(t *testing.T) {
 		for _, c := range modifierCases() {
 			t.Run(c.name, func(t *testing.T) {
 				var heard []ui.Event
-				b := ui.Button(ui.Text("Save"), ui.OnKey(func(e ui.Event) { heard = append(heard, e) }))
+				b := html.Button(ui.Text("Save"), ui.OnKey(func(e ui.Event) { heard = append(heard, e) }))
 				l := liveDoc(t, b)
 				k := &keyed{l: l}
 				l.doc.Focus(b)
@@ -132,7 +133,7 @@ func TestAKeyOnAPlainElementCarriesEachModifierHeld(t *testing.T) {
 
 func TestShiftEnterInATextareaIsHeardWithShift(t *testing.T) {
 	var heard []ui.Event
-	area := ui.Textarea(ui.OnKey(func(e ui.Event) {
+	area := html.Textarea(ui.OnKey(func(e ui.Event) {
 		if e.Key == input.KeyEnter {
 			heard = append(heard, e)
 		}

@@ -38,10 +38,12 @@ const (
 const rampRows = 2
 
 // placed is a stop placed on the gradient line: at from its start, its
-// colour in encoded sRGB, premultiplied.
+// colour in encoded sRGB, premultiplied; or a transition hint, a place
+// with no colour where the two stops round it are blended halfway.
 type placed struct {
 	at   float32
 	rgba [4]float32
+	hint bool
 }
 
 // placedStops are g's stops on a line span long, placed as CSS places
@@ -82,7 +84,7 @@ func placedStops(g *computed.Gradient, span float32) []placed {
 	}
 	out := make([]placed, n)
 	for i, s := range g.Stops {
-		out[i] = placed{at: at[i], rgba: encoded(s.Color)}
+		out[i] = placed{at: at[i], rgba: encoded(s.Color), hint: s.Hint}
 	}
 
 	return out
@@ -90,24 +92,38 @@ func placedStops(g *computed.Gradient, span float32) []placed {
 
 // colourAt is the gradient's colour at u along its line: the first stop's
 // before it, the last's after it, blended between two stops, the later of
-// two standing together winning past them.
+// two standing together winning past them, and the blend bent by the hint
+// between them where there is one.
 func colourAt(stops []placed, u float32) [4]float32 {
 	if u <= stops[0].at {
 		return stops[0].rgba
 	}
+	a := stops[0]
+	var hint *placed
 	for i := 1; i < len(stops); i++ {
-		a, b := stops[i-1], stops[i]
+		b := stops[i]
+		if b.hint {
+			hint = &stops[i]
+
+			continue
+		}
 		if u > b.at {
+			a, hint = b, nil
+
 			continue
 		}
 		if b.at <= a.at {
 			return b.rgba
 		}
+		t := (u - a.at) / (b.at - a.at)
+		if hint != nil {
+			t = computed.HintWeight(t, (hint.at-a.at)/(b.at-a.at))
+		}
 
-		return mix(a.rgba, b.rgba, (u-a.at)/(b.at-a.at))
+		return mix(a.rgba, b.rgba, t)
 	}
 
-	return stops[len(stops)-1].rgba
+	return a.rgba
 }
 
 func mix(a, b [4]float32, t float32) [4]float32 {
@@ -137,6 +153,9 @@ func rampKeyOf(stops []placed, length float32, width int) rampKey {
 		b = binary.LittleEndian.AppendUint32(b, math.Float32bits(s.at/length))
 		for _, v := range s.rgba {
 			b = binary.LittleEndian.AppendUint32(b, math.Float32bits(v))
+		}
+		if s.hint {
+			b = append(b, 'h')
 		}
 	}
 
@@ -244,11 +263,11 @@ func drawRamp(stops []placed, length float32, width int) *twod.Texture {
 	onTexels := make([]placed, len(stops))
 	for i, s := range stops {
 		at := s.at / length * float32(width-1)
-		onTexels[i] = placed{at: at, rgba: s.rgba}
+		onTexels[i] = placed{at: at, rgba: s.rgba, hint: s.hint}
 	}
 
 	rows := 1
-	hard := hardStops(onTexels, width)
+	hard := hardStops(colourStops(onTexels), width)
 	if len(hard) > 0 {
 		rows = rampRows
 	}
@@ -264,6 +283,19 @@ func drawRamp(stops []placed, length float32, width int) *twod.Texture {
 	}
 
 	return twod.NewTexture(img, twod.Encoded())
+}
+
+// colourStops are the stops without the transition hints, which no hard
+// stop is made of.
+func colourStops(stops []placed) []placed {
+	out := make([]placed, 0, len(stops))
+	for _, s := range stops {
+		if !s.hint {
+			out = append(out, s)
+		}
+	}
+
+	return out
 }
 
 // hardStops is where the colour of stops, placed in texels on a ramp

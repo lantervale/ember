@@ -461,10 +461,10 @@ func (t *Tool) shell() {
 func (t *Tool) welcomeCard() *ui.Node {
 	t.welcomeRows = map[*ui.Node]string{}
 	t.welcomeOpen = t.choosing(kit.Button("Open…", kit.Primary(), ui.Attr("data-name", "start-open")))
-	t.welcomeList = ui.Div(ui.Class("recent"), ui.Attr("data-name", "recent"))
-	t.welcome = ui.Div(
+	t.welcomeList = html.Div(ui.Class("recent"), ui.Attr("data-name", "recent"))
+	t.welcome = html.Div(
 		ui.ID("welcome"),
-		ui.Div(ui.Class("above")),
+		html.Div(ui.Class("above")),
 		kit.Panel(
 			ui.Class("kit-card"),
 			ui.Attr("data-name", "start"),
@@ -474,11 +474,11 @@ func (t *Tool) welcomeCard() *ui.Node {
 				kit.Wrap(),
 				kit.FormLabel(),
 			),
-			ui.Div(ui.Class("start-row"), t.welcomeOpen, kit.Label(shortcutText("Cmd+O"), kit.FormLabel())),
+			html.Div(ui.Class("start-row"), t.welcomeOpen, kit.Label(shortcutText("Cmd+O"), kit.FormLabel())),
 			kit.Label("RECENT", kit.Caps(), ui.Attr("data-name", "recent-title")),
 			t.welcomeList,
 		),
-		ui.Div(ui.Class("below")),
+		html.Div(ui.Class("below")),
 	)
 	return t.welcome
 }
@@ -493,7 +493,7 @@ func (t *Tool) fillWelcome() {
 	hide(t.welcomeList, len(others) == 0)
 	for i, p := range others {
 		row := t.choosing(
-			ui.Button(
+			html.Button(
 				ui.Class("list-row"),
 				ui.Attr("data-name", fmt.Sprintf("recent-row-%d", i+1)),
 				ui.Attr("aria-label", filepath.Base(p)),

@@ -581,13 +581,21 @@ func across(a, b geom.Rect) bool {
 	return mid >= b.Y-Tolerance && mid <= b.Y+b.H+Tolerance
 }
 
-// separators checks the vertical separators (hr elements) of a flex row:
+// separates reports whether n is a line between two parts: an hr, or an element of role
+// separator.
+func separates(n *dom.Node) bool {
+	role, _ := n.Attr("role")
+
+	return n.Tag() == dom.Hr || role == "separator"
+}
+
+// separators checks the vertical separators of a flex row:
 // the space between each and the ink beside it, before and after, is the
 // same for all of them, the first one's.
 func (c *checker) separators(kids []child) {
 	want, has := float32(0), false
 	for i, k := range kids {
-		if k.n.Tag() != dom.Hr || i == 0 || i == len(kids)-1 {
+		if !separates(k.n) || i == 0 || i == len(kids)-1 {
 			continue
 		}
 		r := k.b.Rect()

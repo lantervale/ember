@@ -7,9 +7,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestCalcSizeSizesOfGridItemsLayOutAsChrome(t *testing.T) {
@@ -24,12 +25,12 @@ span { background: #ddd; }
 		"width: calc-size(fit-content, size + 20px)", "width: calc-size(max-content, size * 2)",
 		"height: calc-size(auto, size * 0.5)", "height: calc-size(fit-content, size + 10px)",
 	} {
-		d.Body().Append(ui.Div(ui.Class("grid"),
-			ui.Span(css.Style(s), ui.Text("Two words")),
-			ui.Span(ui.Class("pad"), css.Style(s), ui.Text("Two words")),
-			ui.Span(ui.Class("pad", "bb"), css.Style(s), ui.Text("Two words")),
+		d.Body().Append(html.Div(ui.Class("grid"),
+			html.Span(css.Style(s), ui.Text("Two words")),
+			html.Span(ui.Class("pad"), css.Style(s), ui.Text("Two words")),
+			html.Span(ui.Class("pad", "bb"), css.Style(s), ui.Text("Two words")),
 		))
 	}
-	r := chrome.Match(t, d, geom.V2(800, 1200))
+	r := uichrome.Match(t, d, geom.V2(800, 1200))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

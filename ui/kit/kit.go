@@ -6,14 +6,10 @@ package kit
 
 import (
 	"embed"
-	"io/fs"
-	"path"
-	"strings"
 	"sync"
-	"testing/fstest"
 
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 //go:embed images/*.png
@@ -22,7 +18,13 @@ var pictures embed.FS
 // Theme is ember's look for a Document: the palette as CSS variables
 // named as the old ember/ui's theme names them, then each component's rules.
 func Theme() ui.DocumentOption {
-	return css.Stylesheet(themeFS(), "ember.css")
+	files := ui.Images(pictures)
+	rules := ui.Styles(theme())
+
+	return func(d *ui.Document) {
+		files(d)
+		rules(d)
+	}
 }
 
 // componentLook is the rules of one component, under its name.
@@ -35,6 +37,7 @@ type componentLook struct {
 // rules of one weight, the later wins.
 func looks() []componentLook {
 	return []componentLook{
+		{"00-elements", elementsLook()},
 		{"00-base", baseLook()},
 		{"01-label", labelLook()},
 		{"03-icons", iconLook()},
@@ -72,39 +75,16 @@ func looks() []componentLook {
 	}
 }
 
-// lookText is look, written once for every Document that takes Theme.
+// theme is kit's rules as one sheet, component after component.
 //
-//nolint:gochecknoglobals // made once, never changed
-var lookText = sync.OnceValue(look)
-
-// look is kit's rules as one CSS text.
-func look() string {
-	var b strings.Builder
+//nolint:gochecknoglobals // made once, shared by every Document that takes it
+var theme = sync.OnceValue(func() style.Stylesheet {
+	var rulesets []style.Ruleset
 	for _, component := range looks() {
-		b.WriteString("/* " + component.name + " */\n")
-		b.WriteString(textOf(component.rules))
-		b.WriteString("\n")
-	}
-
-	return b.String()
-}
-
-// themeFS is one sheet, ember.css, holding kit's look, and the pictures it
-// names, under images/.
-func themeFS() fs.FS {
-	files := fstest.MapFS{"ember.css": {Data: []byte(lookText())}}
-	entries, err := fs.ReadDir(pictures, "images")
-	if err != nil {
-		panic(err)
-	}
-	for _, e := range entries {
-		name := path.Join("images", e.Name())
-		var data []byte
-		data, err = fs.ReadFile(pictures, name)
-		if err != nil {
-			panic(err)
+		for _, r := range component.rules {
+			rulesets = append(rulesets, r.ruleset())
 		}
-		files[name] = &fstest.MapFile{Data: data}
 	}
-	return files
-}
+
+	return style.Sheet("kit", rulesets...)
+})

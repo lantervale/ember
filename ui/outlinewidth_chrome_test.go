@@ -11,9 +11,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // An outline's width computes as a border's does: a width under a pixel
@@ -25,10 +26,10 @@ func TestAnOutlineWidthComputesToChromesPixels(t *testing.T) {
 	d := usual.Document()
 	nodes := make([]*ui.Node, len(widths))
 	for i, w := range widths {
-		nodes[i] = ui.Div(css.Style("outline: solid " + w + " green"))
+		nodes[i] = html.Div(css.Style("outline: solid " + w + " green"))
 		d.Body().Append(nodes[i])
 	}
-	out, err := chrome.Eval(d, geom.V2(400, 600),
+	out, err := uichrome.Eval(d, geom.V2(400, 600),
 		`return [...document.querySelectorAll("body > div")].map(d => getComputedStyle(d).outlineWidth)`)
 	require.NoError(t, err)
 	var want []string

@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -39,13 +40,13 @@ const tallSheet = `body { margin: 0; }
 func newTallPage(t *testing.T, sheet string, opts ...ui.DocumentOption) *tallPage {
 	t.Helper()
 	p := &tallPage{
-		top: ui.Button(ui.Text("Top")), header: ui.Div(ui.ID("header")), badge: ui.Div(ui.ID("badge")),
-		list:   ui.Div(ui.ID("list"), ui.Div(css.Style("height: 400px"))),
-		filler: ui.Div(ui.ID("filler")),
+		top: html.Button(ui.Text("Top")), header: html.Div(ui.ID("header")), badge: html.Div(ui.ID("badge")),
+		list:   html.Div(ui.ID("list"), html.Div(css.Style("height: 400px"))),
+		filler: html.Div(ui.ID("filler")),
 	}
-	p.end = ui.Button(ui.ID("end"), ui.Text("End"), ui.OnClick(func() { p.clicks++ }))
+	p.end = html.Button(ui.ID("end"), ui.Text("End"), ui.OnClick(func() { p.clicks++ }))
 	p.doc = usual.Document(append([]ui.DocumentOption{css.CSS(tallSheet + sheet)}, opts...)...)
-	p.doc.Body().Append(ui.Div(ui.ID("lead"), p.top), p.header, p.badge, p.list, p.filler, p.end)
+	p.doc.Body().Append(html.Div(ui.ID("lead"), p.top), p.header, p.badge, p.list, p.filler, p.end)
 	win := platform.NewWindow(platform.Size(400, 300))
 	win.Add(p.doc)
 	p.w = ember.New().AddEntities(win)
@@ -116,7 +117,7 @@ func TestTheWheelScrollsThePageFromAnywhereInTheViewport(t *testing.T) {
 	const shortPage = "#filler { height: 10px; } " +
 		"#low { position: absolute; top: 900px; width: 10px; height: 10px; }"
 	short := newScrollingPage(t, shortPage)
-	short.doc.Body().Append(ui.Div(ui.ID("low")))
+	short.doc.Body().Append(html.Div(ui.ID("low")))
 	short.w.RunFrames(2)
 	require.Less(t, short.doc.HTML().Box().H, float32(300))
 	short.wheel(geom.V2(300, 280), 1)
@@ -278,8 +279,8 @@ func TestFocusAndScrollIntoViewRevealThroughTheViewport(t *testing.T) {
 
 func TestAutomationSeesAnElementWhereThePageScrolledIt(t *testing.T) {
 	doc := usual.Document(ui.ScrollingViewport(), ui.OverlayScrollbars(), css.CSS("body { margin: 0; }"))
-	low := ui.Button(ui.ID("low"), css.Style("display: block; width: 80px; height: 30px"), ui.Text("Low"))
-	doc.Body().Append(ui.Div(css.Style("height: 1000px")), low)
+	low := html.Button(ui.ID("low"), css.Style("display: block; width: 80px; height: 30px"), ui.Text("Low"))
+	doc.Body().Append(html.Div(css.Style("height: 1000px")), low)
 	win := platform.NewWindow(platform.Size(400, 300))
 	win.Add(doc)
 	auto := automation.New(automation.Recording())

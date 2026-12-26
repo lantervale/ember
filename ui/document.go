@@ -16,6 +16,7 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/uitest"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
@@ -119,6 +120,10 @@ type Document struct {
 	// look are the sets Defaults gave; lookGiven is set by Defaults, of no set too.
 	look      []style.Stylesheet
 	lookGiven bool
+	// measuring is set during a Measure, which takes in nothing that arrived.
+	measuring bool
+	// tookHeld is set once a font the program holds was taken (FontFetcher).
+	tookHeld bool
 	// registered are the definitions RegisterProperty registered, the language's.
 	registered []any
 	emoji      *twod.EmojiSet
@@ -437,15 +442,54 @@ func (d *Document) Body() *Node { return d.body }
 // and sticky boxes are redone. Controls
 // show their state before styling, so their pseudo-classes restyle them
 // the same frame.
-func (d *Document) Layout(size geom.Vec2) {
+func (d *Document) Layout(size geom.Vec2) { d.layOut(size) }
+
+// Measure lays the tree out as Layout does, for a program that reads sizes between two
+// frames, and takes in no font, picture or imported sheet that has arrived since the
+// last Layout: they wait for the next one, the frame's. So all it measures between two
+// frames is measured with the same fonts and the same pictures, whenever they arrive
+// (decision 0306). What the program changed is restyled, and what the tree needs is
+// asked for.
+func (d *Document) Measure(size geom.Vec2) {
+	d.measuring = true
+	defer func() { d.measuring = false }()
+
+	d.layOut(size)
+}
+
+// land takes in what has arrived since the last frame's layout, unless this one is a
+// measure's.
+func (d *Document) land() {
+	if d.measuring {
+		return
+	}
+
+	d.landImages()
+	d.landFonts()
+	d.landSheets()
+}
+
+func (d *Document) layOut(size geom.Vec2) {
 	defer d.laidOut(d.begin("layout", ""), d.costs.now.Style)
 	d.fetching.mu.Lock()
 	d.fetching.holding = true
 	d.fetching.mu.Unlock()
 	defer d.fetchQueued()
-	d.landImages()
-	d.landFonts()
-	d.landSheets()
+	d.land()
+
+	// a font the program holds is used by the layout that asked for it: each round
+	// takes one more at least, asked for once
+	for {
+		d.tookHeld = false
+		d.layOutOnce(size)
+		if !d.tookHeld {
+			return
+		}
+	}
+}
+
+// layOutOnce is layOut with the fonts the Document has.
+func (d *Document) layOutOnce(size geom.Vec2) {
 	if d.relayout && d.trans.FontsChanged() {
 		dom.Data(d.html).Dirty |= dom.DirtyStyle
 	}
@@ -495,7 +539,11 @@ func (d *Document) lay(size geom.Vec2) {
 	d.tree = layout.Layout(d.html, size, d.fonts, layout.Images(d), layout.Retain(&d.kept), layout.Translate(d.tr()),
 		layout.ImplicitAnchors(d.implicitAnchor), layout.Timed(d.layoutRun))
 	d.costs.now.LaidOut += len(d.tree.Written)
-	d.landFonts()
+	if d.measuring {
+		d.fetchFonts()
+	} else {
+		d.landFonts()
+	}
 	for _, n := range d.tree.Dropped {
 		if d.inDocument(n) {
 			dom.Data(n).Placed = nil
@@ -724,6 +772,9 @@ func init() {
 	assets.Tree = func(d any) *box.Tree { return docOf(d).tree }
 	assets.Viewport = func(d any) geom.Vec2 { return docOf(d).laidAt }
 	assets.Medium = func(d any) conditions.Media { return docOf(d).medium() }
+	uitest.Medium = assets.Medium
+	uitest.Scale = func(d any, pixels float32) { docOf(d).fonts.SetScale(pixels) }
+	uitest.Parts = func(_ any, n *dom.Node) []geom.Rect { return cutParts(n) }
 	assets.Path = func(doc any, n *dom.Node) string {
 		leaf := docOf(doc).leaf(n)
 		if leaf == "" {
@@ -738,6 +789,24 @@ func init() {
 		}
 		d.pinned[n] |= s
 	}
+	uitest.Pin = assets.Pin
+}
+
+// cutParts are the parts columns cut n's box into, in the box's own space:
+// what Chrome's getClientRects gives for a block cut between columns, where
+// its getBoundingClientRect is their union. None for a box that is whole.
+func cutParts(n *dom.Node) []geom.Rect {
+	b, ok := dom.Data(n).Placed.(*box.Box)
+	if !ok || !b.Broken {
+		return nil
+	}
+
+	parts := make([]geom.Rect, len(b.Fragments))
+	for i, f := range b.Fragments {
+		parts[i] = geom.Rect{X: f.X, Y: f.Y, W: f.W, H: f.H}
+	}
+
+	return parts
 }
 
 // Draw advances the transitions by the real time since the last frame,

@@ -16,11 +16,12 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // counterStyles define a style of each system and each descriptor, and
@@ -60,16 +61,16 @@ func TestCounterStylesWriteEachValueAsChromes(t *testing.T) {
 	sheet := ""
 	var ps []*ui.Node
 	for _, name := range names {
-		p := ui.P()
+		p := html.P()
 		for v := -3; v <= 14; v++ {
-			p.Append(ui.Span(ui.Class("c-"+name), css.Style(fmt.Sprintf("counter-reset: n %d", v)), ui.Text("|")))
+			p.Append(html.Span(ui.Class("c-"+name), css.Style(fmt.Sprintf("counter-reset: n %d", v)), ui.Text("|")))
 		}
 		ps = append(ps, p)
 		sheet += fmt.Sprintf(".c-%s::before { content: counter(n, %s); }\n", name, name)
 	}
 	d := usual.Document(css.CSS(counterStyles + sheet))
 	d.Body().Append(ps...)
-	r := chrome.Match(t, d, geom.V2(900, 1400))
+	r := uichrome.Match(t, d, geom.V2(900, 1400))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -85,23 +86,23 @@ func TestSymbolsWriteEachValueAsChromes(t *testing.T) {
 		"ol { padding-left: 60px; list-style-type: lower-roman; }\n"
 	var nodes []*ui.Node
 	for i, f := range funcs {
-		p := ui.P()
+		p := html.P()
 		for v := -3; v <= 14; v++ {
-			p.Append(ui.Span(ui.Class(fmt.Sprintf("c%d", i)), css.Style(fmt.Sprintf("counter-reset: n %d", v)),
+			p.Append(html.Span(ui.Class(fmt.Sprintf("c%d", i)), css.Style(fmt.Sprintf("counter-reset: n %d", v)),
 				ui.Text("|")))
 		}
-		ol := ui.Ol(ui.Class(fmt.Sprintf("l%d", i)), ui.Attr("start", "-1"))
+		ol := html.Ol(ui.Class(fmt.Sprintf("l%d", i)), ui.Attr("start", "-1"))
 		for range 5 {
-			ol.Append(ui.Li(ui.Text("item")))
+			ol.Append(html.Li(ui.Text("item")))
 		}
 		nodes = append(nodes, p, ol)
 		sheet += fmt.Sprintf(".c%d::before { content: counter(n, %s); }\n.l%d { list-style-type: %s; }\n", i, f, i, f)
 	}
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(nodes...)
-	r := chrome.Match(t, d, geom.V2(700, 1400))
+	r := uichrome.Match(t, d, geom.V2(700, 1400))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
-	want, err := chrome.Styles(d, geom.V2(700, 1400), []string{"list-style-type"})
+	want, err := uichrome.Styles(d, geom.V2(700, 1400), []string{"list-style-type"})
 	require.NoError(t, err)
 	i := 0
 	d.HTML().Walk(func(n *ui.Node) bool {
@@ -137,17 +138,17 @@ ul { margin: 0; padding: 0 0 0 40px; list-style-position: inside; }
 .narrow { width: 90px; }
 `), ui.Images(fstest.MapFS{"pic.png": {Data: pngOf(12, 9)}}))
 	li := func(class string, kids ...ui.Arg) *ui.Node {
-		return ui.Li(append([]ui.Arg{ui.Class(strings.Fields(class)...)}, kids...)...)
+		return html.Li(append([]ui.Arg{ui.Class(strings.Fields(class)...)}, kids...)...)
 	}
 	x := func() ui.Arg { return ui.Text("item text") }
-	d.Body().Append(ui.Ul(
+	d.Body().Append(html.Ul(
 		li("", x()), li("big", x()), li("c", x()), li("s", x()), li("d", x()), li("str", x()), li("g", x()),
 		li("gb", x()), li("pic", x()), li("m", x()), li("big-marker d", x()), li(""), li("d"),
-		li("blk", ui.P(x())), li("d blk", ui.Text("lead"), ui.P(x())), li("o", x()),
+		li("blk", html.P(x())), li("d blk", ui.Text("lead"), html.P(x())), li("o", x()),
 		li("d narrow", ui.Text("words that wrap past the first line")),
-		li("", ui.Span(ui.Text("in a span"))),
+		li("", html.Span(ui.Text("in a span"))),
 	))
-	r := chrome.Match(t, d, geom.V2(500, 700))
+	r := uichrome.Match(t, d, geom.V2(500, 700))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -165,13 +166,13 @@ div { display: list-item; margin-left: 96px; }
 .small { list-style-image: url(tall.png); font-size: 10px; }
 `), ui.Images(fstest.MapFS{"pic.png": {Data: pngOf(15, 15)}, "tall.png": {Data: pngOf(20, 30)}}))
 		d.Body().Append(
-			ui.Div(ui.Class("pic")),
-			ui.Div(ui.Class("pic"), ui.Text("\u00a0")),
-			ui.Div(ui.Class("pic"), ui.Text("item text")),
-			ui.Div(ui.Class("tall"), ui.Text("item text")),
-			ui.Div(ui.Class("small"), ui.Text("item text")),
+			html.Div(ui.Class("pic")),
+			html.Div(ui.Class("pic"), ui.Text("\u00a0")),
+			html.Div(ui.Class("pic"), ui.Text("item text")),
+			html.Div(ui.Class("tall"), ui.Text("item text")),
+			html.Div(ui.Class("small"), ui.Text("item text")),
 		)
-		r := chrome.MatchScaled(t, d, geom.V2(400, 300), scale)
+		r := uichrome.MatchScaled(t, d, geom.V2(400, 300), scale)
 		t.Logf("%gx: %d boxes, max delta %.3f pt", scale, r.Boxes, r.MaxDelta)
 	}
 }
@@ -195,17 +196,17 @@ li::before { content: counter(list-item) " " counter(c) "|"; display: inline-blo
 `))
 	items := func(n int, args ...ui.Arg) []ui.Arg {
 		for range n {
-			args = append(args, ui.Li(ui.Text("x")))
+			args = append(args, html.Li(ui.Text("x")))
 		}
 		return args
 	}
 	d.Body().Append(
-		ui.Ol(items(3, ui.Attr("reversed", ""), ui.Attr("start", "10"))...),
-		ui.Ul(items(3, ui.Class("r"))...),
-		ui.Ul(items(3, ui.Class("r2"))...),
-		ui.Ul(append(items(2, ui.Class("set")), ui.Li(ui.Class("to"), ui.Text("x")), ui.Li(ui.Text("x")))...),
+		html.Ol(items(3, ui.Attr("reversed", ""), ui.Attr("start", "10"))...),
+		html.Ul(items(3, ui.Class("r"))...),
+		html.Ul(items(3, ui.Class("r2"))...),
+		html.Ul(append(items(2, ui.Class("set")), html.Li(ui.Class("to"), ui.Text("x")), html.Li(ui.Text("x")))...),
 	)
-	r := chrome.Match(t, d, geom.V2(600, 800))
+	r := uichrome.Match(t, d, geom.V2(600, 800))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 	assert.Len(t, d.Warnings(), 3, "each reversed() is refused")
 }
@@ -225,7 +226,7 @@ li::before { content: counter(list-item) " " counter(c) "|"; display: inline-blo
 // TestReversedListsCountTheirMarkersApart).
 func TestReversedListItemCountersAsChromes(t *testing.T) {
 	d := listItemCounters()
-	r := chrome.Match(t, d, geom.V2(700, 900))
+	r := uichrome.Match(t, d, geom.V2(700, 900))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -243,7 +244,7 @@ li::before {
 .m::marker { content: counter(list-item, upper-roman) ") "; }
 .bare li::before { content: none; }
 `))
-	li := func(args ...ui.Arg) *ui.Node { return ui.Li(append(args, ui.Text("x"))...) }
+	li := func(args ...ui.Arg) *ui.Node { return html.Li(append(args, ui.Text("x"))...) }
 	items := func(n int, args ...ui.Arg) []ui.Arg {
 		for range n {
 			args = append(args, li())
@@ -252,33 +253,33 @@ li::before {
 	}
 	style := css.Style
 	rev := func(start string, args ...ui.Arg) *ui.Node {
-		return ui.Ol(append([]ui.Arg{ui.Attr("reversed", ""), ui.Attr("start", start)}, args...)...)
+		return html.Ol(append([]ui.Arg{ui.Attr("reversed", ""), ui.Attr("start", start)}, args...)...)
 	}
 	d.Body().Append(
-		ui.Ol(items(4, ui.Class("bare"), ui.Attr("reversed", ""))...),
-		ui.Ol(ui.Class("bare"), ui.Attr("reversed", ""), li(style("counter-increment: list-item 0")), li(),
-			li(style("display: none")), ui.Div(li()), li(ui.Attr("value", "9")), li()),
+		html.Ol(items(4, ui.Class("bare"), ui.Attr("reversed", ""))...),
+		html.Ol(ui.Class("bare"), ui.Attr("reversed", ""), li(style("counter-increment: list-item 0")), li(),
+			li(style("display: none")), html.Div(li()), li(ui.Attr("value", "9")), li()),
 		rev("7", items(4)...),
 		rev("0", items(2)...),
 		rev("-3", items(2)...),
 		rev("3", li(ui.Class("m")), li(ui.Class("m")), li(ui.Class("m"))),
 		rev("3", ui.Class("bare"), li(), li(ui.Attr("value", "7")), li()),
-		ui.Ol(ui.Class("bare"), li(), li(ui.Attr("value", "7")), li()),
-		ui.Ol(ui.Class("bare"), ui.Attr("start", "3"), li(), li(ui.Attr("value", "0")), li()),
+		html.Ol(ui.Class("bare"), li(), li(ui.Attr("value", "7")), li()),
+		html.Ol(ui.Class("bare"), ui.Attr("start", "3"), li(), li(ui.Attr("value", "0")), li()),
 		rev("4", li(style("counter-increment: list-item 0")), li(), li()),
 		rev("4", li(style("counter-increment: none")), li(), li()),
 		rev("5", li(style("counter-increment: list-item -2")), li(), li()),
-		ui.Ol(ui.Attr("start", "5"), li(style("counter-increment: list-item 3")), li(), li()),
+		html.Ol(ui.Attr("start", "5"), li(style("counter-increment: list-item 3")), li(), li()),
 		rev("3", li(), li(style("counter-set: list-item 6")), li()),
-		ui.Ol(ui.Class("bare"), li(), li(ui.Attr("value", "9"), style("counter-set: list-item 3")), li()),
+		html.Ol(ui.Class("bare"), li(), li(ui.Attr("value", "9"), style("counter-set: list-item 3")), li()),
 		rev("3", ui.Class("bare"), li(), li(ui.Attr("value", "5"), style("counter-increment: list-item 3")), li()),
 		rev("3", li(), li(style("counter-increment: list-item 2; counter-set: list-item 9")), li()),
 		rev("3", li(), li(style("counter-reset: list-item 4; counter-increment: list-item 2")), li()),
-		ui.Ol(append(items(5, ui.Attr("reversed", "")), style("counter-reset: list-item 3"))...),
-		rev("6", ui.Div(li()), li(), li(style("display: none")), li()),
-		rev("6", li(), li(), ui.Ol(li(), li()), li()),
-		rev("6", li(), li(), ui.Div(style("counter-reset: list-item 20")), li()),
-		ui.Ul(items(2, ui.Attr("reversed", ""))...),
+		html.Ol(append(items(5, ui.Attr("reversed", "")), style("counter-reset: list-item 3"))...),
+		rev("6", html.Div(li()), li(), li(style("display: none")), li()),
+		rev("6", li(), li(), html.Ol(li(), li()), li()),
+		rev("6", li(), li(), html.Div(style("counter-reset: list-item 20")), li()),
+		html.Ul(items(2, ui.Attr("reversed", ""))...),
 	)
 	return d
 }
@@ -299,20 +300,20 @@ ul, ol { margin: 0 0 6px; padding: 0 40px 0 0; list-style-position: inside; }
 .center { text-align: center; } .start { text-align: left; }
 `), ui.Images(fstest.MapFS{"pic.png": {Data: pngOf(12, 9)}}))
 	li := func(class string, kids ...ui.Arg) *ui.Node {
-		return ui.Li(append([]ui.Arg{ui.Class(strings.Fields(class)...)}, kids...)...)
+		return html.Li(append([]ui.Arg{ui.Class(strings.Fields(class)...)}, kids...)...)
 	}
-	x := func() ui.Arg { return ui.Span(ui.Text("item text")) }
+	x := func() ui.Arg { return html.Span(ui.Text("item text")) }
 	d.Body().Append(
-		ui.Ul(ui.Attr("dir", "rtl"),
+		html.Ul(ui.Attr("dir", "rtl"),
 			li("", x()), li("c", x()), li("d", x()), li("str", x()), li("m", x()), li("pic", x()),
-			li("", ui.Span(ui.Text("(item) text!"))), li("d", ui.Span(ui.Text("12 item, text"))), li(""), li("d"),
-			li("blk", ui.P(x())), li("d blk", ui.Span(ui.Text("lead")), ui.P(x())),
-			li("d narrow", ui.Span(ui.Text("words that wrap past the first line"))),
+			li("", html.Span(ui.Text("(item) text!"))), li("d", html.Span(ui.Text("12 item, text"))), li(""), li("d"),
+			li("blk", html.P(x())), li("d blk", html.Span(ui.Text("lead")), html.P(x())),
+			li("d narrow", html.Span(ui.Text("words that wrap past the first line"))),
 			li("d center", x()), li("d start", x()),
 		),
-		ui.Ol(li("", ui.Attr("dir", "rtl"), x()), li("", css.Style("direction: rtl"), ui.Text("item"))),
+		html.Ol(li("", ui.Attr("dir", "rtl"), x()), li("", css.Style("direction: rtl"), ui.Text("item"))),
 	)
-	r := chrome.Match(t, d, geom.V2(500, 800))
+	r := uichrome.Match(t, d, geom.V2(500, 800))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -334,14 +335,14 @@ li { margin-bottom: 4px; }
 `), ui.Images(fstest.MapFS{"pic.png": {Data: pngOf(12, 9)}}))
 	var items []*ui.Node
 	li := func(class string) *ui.Node {
-		n := ui.Li(ui.ID(fmt.Sprintf("i%d", len(items))), ui.Class(strings.Fields(class)...), ui.Text("item"))
+		n := html.Li(ui.ID(fmt.Sprintf("i%d", len(items))), ui.Class(strings.Fields(class)...), ui.Text("item"))
 		items = append(items, n)
 		return n
 	}
 	d.Body().Append(
-		ui.Ul(ui.ID("u"), li(""), li("c"), li("s"), li("big"), li("tall"), li("small"), li("str"), li("m"), li("pic")),
-		ui.Ol(ui.ID("o"), li("d"), li("d big")),
-		ui.Ul(ui.ID("r"), ui.Class("rtl"), li(""), li("big"), li("d"), li("pic"), li("str"), li("tall")),
+		html.Ul(ui.ID("u"), li(""), li("c"), li("s"), li("big"), li("tall"), li("small"), li("str"), li("m"), li("pic")),
+		html.Ol(ui.ID("o"), li("d"), li("d big")),
+		html.Ul(ui.ID("r"), ui.Class("rtl"), li(""), li("big"), li("d"), li("pic"), li("str"), li("tall")),
 	)
 	size := geom.V2(400, 700)
 	d.Layout(size)
@@ -360,7 +361,7 @@ li { margin-bottom: 4px; }
 	}
 	js, err := json.Marshal(points)
 	require.NoError(t, err)
-	out, err := chrome.Eval(d, size,
+	out, err := uichrome.Eval(d, size,
 		`return `+string(js)+`.map(([x, y]) => {
 const e = document.elementFromPoint(Math.floor(x), Math.floor(y));
 return e ? e.id : "";
@@ -427,22 +428,22 @@ return e ? e.id : "";
 // type attributes of ol, ul and li give with getComputedStyle's.
 func TestListTypeAttributesStyleAsChromes(t *testing.T) {
 	d := usual.Document(css.CSS(".greek { list-style-type: lower-greek; }"))
-	li := func(args ...ui.Arg) *ui.Node { return ui.Li(append(args, ui.Text("x"))...) }
+	li := func(args ...ui.Arg) *ui.Node { return html.Li(append(args, ui.Text("x"))...) }
 	d.Body().Append(
-		ui.Ol(ui.Attr("type", "a"), li(), li(ui.Attr("type", "I")), li(ui.Attr("type", "disc"))),
-		ui.Ol(ui.Attr("type", "A"), li(ui.Attr("type", "i")), li(ui.Attr("type", "1"))),
-		ui.Ol(ui.Attr("type", "i"), li(ui.Attr("type", "A"))),
-		ui.Ol(ui.Attr("type", "I"), li(ui.Attr("type", "Circle"))),
-		ui.Ol(ui.Attr("type", "1"), ui.Class("greek"), li()),
-		ui.Ol(ui.Attr("type", "x"), li(ui.Attr("type", "SQUARE")), li(ui.Attr("type", "none"))),
-		ui.Ol(ui.Attr("type", "disc"), li(ui.Attr("type", ""))),
-		ui.Ul(ui.Attr("type", "SQUARE"), li(ui.Attr("type", "a")), li(ui.Attr("type", "circle"))),
-		ui.Ul(ui.Attr("type", "circle"), li(ui.Attr("type", "disc"))),
-		ui.Ul(ui.Attr("type", "none"), li(), ui.Ul(ui.Attr("type", "a"), li())),
-		ui.Ul(ui.Attr("type", "1"), li()),
+		html.Ol(ui.Attr("type", "a"), li(), li(ui.Attr("type", "I")), li(ui.Attr("type", "disc"))),
+		html.Ol(ui.Attr("type", "A"), li(ui.Attr("type", "i")), li(ui.Attr("type", "1"))),
+		html.Ol(ui.Attr("type", "i"), li(ui.Attr("type", "A"))),
+		html.Ol(ui.Attr("type", "I"), li(ui.Attr("type", "Circle"))),
+		html.Ol(ui.Attr("type", "1"), ui.Class("greek"), li()),
+		html.Ol(ui.Attr("type", "x"), li(ui.Attr("type", "SQUARE")), li(ui.Attr("type", "none"))),
+		html.Ol(ui.Attr("type", "disc"), li(ui.Attr("type", ""))),
+		html.Ul(ui.Attr("type", "SQUARE"), li(ui.Attr("type", "a")), li(ui.Attr("type", "circle"))),
+		html.Ul(ui.Attr("type", "circle"), li(ui.Attr("type", "disc"))),
+		html.Ul(ui.Attr("type", "none"), li(), html.Ul(ui.Attr("type", "a"), li())),
+		html.Ul(ui.Attr("type", "1"), li()),
 	)
 	props := []string{"list-style-type"}
-	want, err := chrome.Styles(d, geom.V2(400, 800), props)
+	want, err := uichrome.Styles(d, geom.V2(400, 800), props)
 	require.NoError(t, err)
 	d.Layout(geom.V2(400, 800))
 	i := 0
@@ -486,16 +487,16 @@ body { margin: 8px; font-size: 16px; }
 .both { content: url(pic.png) "and"; }
 `), ui.Images(fstest.MapFS{"pic.png": {Data: pngOf(30, 20)}}))
 	d.Body().Append(
-		ui.Div(ui.Class("pic"), ui.Text("gone"), ui.Span(ui.Text("inside"))),
-		ui.Div(ui.Class("pic", "framed"), ui.Text("gone")),
-		ui.P(ui.Text("a "), ui.Span(ui.Class("pic"), ui.Text("word")), ui.Text(" in a line")),
-		ui.Div(ui.Class("pic", "wide"), ui.Text("gone")),
-		ui.Span(ui.Class("pic", "tall"), ui.Text("gone")),
-		ui.Div(ui.Class("text"), ui.Text("kept")),
-		ui.Div(ui.Class("both"), ui.Text("kept")),
-		ui.Img(ui.Class("pic"), ui.Attr("width", "50")),
+		html.Div(ui.Class("pic"), ui.Text("gone"), html.Span(ui.Text("inside"))),
+		html.Div(ui.Class("pic", "framed"), ui.Text("gone")),
+		html.P(ui.Text("a "), html.Span(ui.Class("pic"), ui.Text("word")), ui.Text(" in a line")),
+		html.Div(ui.Class("pic", "wide"), ui.Text("gone")),
+		html.Span(ui.Class("pic", "tall"), ui.Text("gone")),
+		html.Div(ui.Class("text"), ui.Text("kept")),
+		html.Div(ui.Class("both"), ui.Text("kept")),
+		html.Img(ui.Class("pic"), ui.Attr("width", "50")),
 	)
-	r := chrome.Match(t, d, geom.V2(500, 500))
+	r := uichrome.Match(t, d, geom.V2(500, 500))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -516,12 +517,12 @@ input::after { content: "A"; display: ` + display + `; }
 input:checked::after { content: "checked"; }
 `))
 			for _, c := range []*ui.Node{
-				ui.Input(ui.Attr("type", "checkbox")), ui.Input(ui.Attr("type", "radio")),
-				ui.Input(ui.Attr("type", "checkbox"), ui.Attr("checked", "")), ui.Input(ui.Attr("type", "text")),
+				html.Input(ui.Attr("type", "checkbox")), html.Input(ui.Attr("type", "radio")),
+				html.Input(ui.Attr("type", "checkbox"), ui.Attr("checked", "")), html.Input(ui.Attr("type", "text")),
 			} {
-				d.Body().Append(ui.P(ui.Text("x "), c, ui.Text(" y")))
+				d.Body().Append(html.P(ui.Text("x "), c, ui.Text(" y")))
 			}
-			r := chrome.Match(t, d, geom.V2(500, 300))
+			r := uichrome.Match(t, d, geom.V2(500, 300))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

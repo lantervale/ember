@@ -28,13 +28,72 @@ win.Add(doc)
 |---|---|
 | `kit.Theme()` | ember's look: the kit's stylesheet and pictures |
 | `ui.Defaults(sets…)` | what elements look like before any sheet: `html.Defaults()`, `kit.Base()` and `html.Controls()`, in this order. A Document has only the sets it is given: without `html.Defaults()` every element is a line of text. One given no `ui.Defaults` has a warning, `ui.Defaults()` says that is meant; `html.Controls()` without `html.Defaults()` before it panics |
+| `ui.Styles(sheets…)` | the program's own look written in Go: each a `style.Sheet`, after the sheets before it. Its rules beat every set of `ui.Defaults`, whatever the weight of their selectors, and stand with the text sheets below in the order given ([which is for what](#defaults-or-styles)) |
 | `css.Stylesheet(fsys, name)` | a CSS file, after the sheets before it. Its `@font-face` files are read from `fsys`: TrueType, OpenType, WOFF or WOFF2 |
 | `css.CSS(text)` | a sheet written in the code, as a `<style>` element, after the sheets before it. An `@font-face` in it is a warning unless `ui.FetchFonts` fetches its file |
 | `css.CSS(text, ui.From(address))` | a sheet fetched from elsewhere: its `url()`s are fetched from its address ([CSS](03-css.md#where-a-sheet-came-from)) |
 | `css.CSS(text, css.InMedia(query))` | a sheet whose rules apply only while the query holds, as a `style` element's `media` |
+| `ui.FontFace(family, fsys, name)` | a font for the text, under the family name `font-family` and `style.FontFamily` take: TrueType, OpenType, WOFF or WOFF2. It draws every weight and style, a bold or an italic made up from it. An `@font-face` of the same family in a sheet wins over it. A missing file is a warning |
 | `ui.Images(fsys)` | where `url()` and an `img`'s `src` find pictures, by name, the last added first. It holds no rules: `ui.Images(crypt.Art)` when a game's art lives apart from its sheets |
 | `ui.BrowserSheets()` | every sheet and style attribute is read as a browser reads it ([below](#browser-sheets)) |
 | `ui.Emoji(set)` | colour emoji in text, from `twod.LoadEmoji` |
+
+### Defaults or styles
+
+`ui.Defaults` and `ui.Styles` both take sheets written in Go. They differ by what beats what:
+
+| | `ui.Defaults(sets…)` | `ui.Styles(sheets…)` |
+|---|---|---|
+| For | what elements look like before the program says anything | the program's own look |
+| Against ember's look | the heavier selector wins | the program's rule wins, whatever its selector |
+| Against `css.CSS` and `css.Stylesheet` | they win | at the same weight, the one given later wins |
+
+```go
+buttons := style.Sheet("buttons",
+	style.Rule(
+		selector.Class("play"),
+		style.BackgroundColor(style.RGB(180, 90, 60)),
+	),
+)
+
+doc := ui.NewDocument(
+	ui.Defaults(
+		html.Defaults(),
+		kit.Base(),
+		html.Controls(),
+	),
+	kit.Theme(),
+	ui.Styles(buttons),
+)
+```
+
+A rule moves a property from its old value to its new one with `style.Transition`, a part for each property, its time in seconds:
+
+```go
+style.Rule(
+	selector.Class("play"),
+	style.Transition(style.TransitionPart{
+		Property: "background-color",
+		Duration: 0.2,
+		Easing:   style.Easing{Kind: style.EaseOut},
+	}),
+)
+```
+
+With no `Property` the part is for all of them, and `style.Transition()` moves nothing. A sheet drops a transition whose property ember does not know, with a warning in `doc.Warnings()`.
+
+What the program's rules leave out stays as the sets have it: this button keeps its corners. See [decision 0307](../99-decisions/0307-a-programs-own-look-and-fonts-are-given-in-go.md).
+
+A rule holds only for some windows, or for what the user prefers, with `When` and a condition of `ui/media`:
+
+```go
+style.Rule(
+	selector.Class("play"),
+	style.Width(style.Px(120)),
+).When(media.MaxWidth(880))
+```
+
+The conditions are `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight` (in points), `Dark`, `ReducedMotion` and `ForcedColors`, joined by `media.All`, `media.Any` and `media.Not`. A condition adds nothing to a rule's weight, so a rule that must win over another at the same weight comes after it.
 
 ### What no file system holds
 
@@ -130,18 +189,20 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 | `doc.ByID(id)` | the first element with that `id` in tree order, or nil, as `getElementById` |
 | `doc.Warnings()` | what the stylesheets and style attributes got wrong |
 | `doc.Layout(size)` | lays it out now, as each frame does; for tests |
+| `doc.Measure(size)` | lays it out now for sizes read between two frames: the fonts, pictures and imported sheets that have arrived wait for the next frame, so two measures agree ([decision 0306](../99-decisions/0306-a-measure-between-two-frames-takes-in-nothing-that-arrived.md)) |
 
 | Boxes on screen | |
 |---|---|
 | `node.Box()` | an element's place on screen, after layout |
 | `doc.BoxOf(n)` | its content box in window points; false until laid out or while hidden. A resize reaches it the frame after. Use it to draw over an element that only holds room, and give that element `pointer-events: none` so the game's own widget gets the pointer |
+| `doc.BoxRects(n)` | an element's border box in parts, in the space of `node.Box()`: one rectangle on each line an inline spans, one in each column that cuts a block, one for a box in one piece, as a browser's `getClientRects`; none for an element with no box |
 | `doc.BoxesOf(n)` | an element's four boxes, margin, border, padding and content (`ui.Boxes`), in the points of `BoxOf`; false as `BoxOf` |
 | `doc.ElementAt(at)` | the innermost element under a point in window points, as `elementFromPoint`: what a click there finds, through `pointer-events: none`; nil where no box takes the pointer. For a Document drawn in another's canvas, `host.PointerOn(canvas)` is the point to ask it |
 
 | Styles, for tools | |
 |---|---|
 | `css.MatchedRules(doc, n)` | the rules that match an element, the strongest first, as a browser's tools show them. Each is a `css.Match`: its origin (`css.Author`, `Agent`, `Inline` for the style attribute, `Hint` for presentational attributes), its sheet, selector, place in the sheet, `@media`, `@container`, `@scope` and `@layer`, and its declarations as written, `Overridden` on those another one wins over. Read-only and made when asked, so not for a frame's work |
-| `css.ComputedStyle(doc, n)`, `css.ComputedValue(doc, n, name)` | every longhand of an element after the cascade, by name, then its custom properties (`css.Property`): the winning declaration's value with `var()` replaced and lengths in `px`, else an inherited or initial value; `Declared` tells a declared one. `ComputedValue` is one of them. Colours and keywords stay as written. While a transition or an animation moves a longhand, it is that value now (`calc(7.5% + 7.5px)` a quarter of the way from `10px` to `30%`), for every longhand held as a length and every one with a writer in `movingText` (`ui/css/moving.go`); the others read as declared. A grid container's `grid-template-columns` and `-rows` read as its tracks as the last layout sized them, in px with the names of their lines, as Chrome resolves them, and a laid out element's `transform` as one `matrix()` or `matrix3d()` with its percentages resolved against its border box, and a positioned element's `top`, `right`, `bottom` and `left` in px as CSSOM resolves them: an absolutely or fixed positioned box's auto side where layout placed it, a relative box's the negation of the side across, a sticky box's auto kept |
+| `css.ComputedStyle(doc, n)`, `css.ComputedValue(doc, n, name)` | every longhand of an element after the cascade, by name, then its custom properties (`css.Property`): the winning declaration's value with `var()` replaced and lengths in `px`, else an inherited or initial value; `Declared` tells a declared one. `ComputedValue` is one of them. Colours and keywords stay as written. While a transition or an animation moves a longhand, it is that value now (`calc(7.5% + 7.5px)` a quarter of the way from `10px` to `30%`), for every longhand held as a length and every one with a writer in `movingText` (`css/moving.go`); the others read as declared. A grid container's `grid-template-columns` and `-rows` read as its tracks as the last layout sized them, in px with the names of their lines, as Chrome resolves them, and a laid out element's `transform` as one `matrix()` or `matrix3d()` with its percentages resolved against its border box, and a positioned element's `top`, `right`, `bottom` and `left` in px as CSSOM resolves them: an absolutely or fixed positioned box's auto side where layout placed it, a relative box's the negation of the side across, a sticky box's auto kept |
 | `css.AddSheet(doc, text, opts…)`, `css.InsertSheet(doc, before, text, opts…)`, `doc.StyleSheets()` | a stylesheet added while the Document shows, after the others or before one of them, and all of them in cascade order, each a `*ui.Sheet` to change ([CSS](03-css.md#sheets-changed-while-a-document-shows)) |
 
 | Costs, for profilers | |
@@ -183,7 +244,7 @@ doc := ui.NewDocument(
 	css.CSS(`#banner { background-image: url(https://art.example/banner.jpg); }`),
 	ui.FetchImages(web.Images("https://art.example/news/")),
 )
-doc.Body().Append(ui.Div(ui.ID("banner")), ui.Img(ui.Attr("src", "today.png")))
+doc.Body().Append(html.Div(ui.ID("banner")), html.Img(ui.Attr("src", "today.png")))
 ```
 
 | | |
@@ -203,8 +264,8 @@ doc := ui.NewDocument(
 	kit.Theme(),
 	ui.FetchImages(pictures.fetch),
 )
-portrait := ui.Img(ui.Attr("src", "portrait.png"), css.Style("width: 72px"))
-wall := ui.Div(css.Style("height: 72px; background-image: url(wall.png)"))
+portrait := html.Img(ui.Attr("src", "portrait.png"), css.Style("width: 72px"))
+wall := html.Div(css.Style("height: 72px; background-image: url(wall.png)"))
 ```
 
 ```
@@ -260,7 +321,7 @@ doc := ui.NewDocument(
 
 | | |
 |---|---|
-| `ui.FontFetcher` | `func(url, sheet string) ([]byte, error)`: the font's bytes for the address its `src` names, in full when the sheet says where it came from (`ui.From`); `sheet` is that address, what a request gives as its referrer |
+| `ui.FontFetcher` | `func(url, sheet string) (held []byte, fetch func() ([]byte, error))`: for the address its `src` names, in full when the sheet says where it came from (`ui.From`), the bytes the program holds in memory, which the layout that asked uses at once, or `nil` and the fetch that gets them, run off the frame. The fetcher itself is called on the frame and must not wait ([decision 0308](../99-decisions/0308-a-font-fetcher-hands-over-what-it-holds-or-its-fetch.md)). `sheet` is the sheet's address, what a request gives as its referrer |
 | `web.Fonts(base)` (package `ui/web`) | a fetcher over HTTP, as `web.Images`: a font over `web.MaxFontBytes` (16 MB) or slower than `web.Timeout` is an error |
 | `doc.FontsLoading()` | how many fonts are on their way |
 | `doc.FontsReady(families, weight, italic, text)`, `doc.LoadFonts(…)` | whether that text waits for no font, and the same after asking for those it needs: what a browser's `document.fonts.check` and `load` answer |
@@ -310,7 +371,7 @@ import _ "github.com/lantervale/ember/ui/svg"
 
 - The import registers ember's `svg` reader with ui (`ui.RegisterVectorFormat`). A game that never imports it carries none of the reader, and an SVG is then a broken image with a warning.
 - A file is an SVG by its name ending in `.svg`, or by its bytes: an `svg` element after an optional XML declaration, doctype and comments. So a fetched picture needs no content type: `web.Images` asks for `image/svg+xml` and hands the bytes over as they are.
-- An SVG written in the page itself is an [`svg` element](02-elements/85-svg.md), `ui.Svg(markup, args…)`: the same reader, with `currentColor` the colour of the element's text.
+- An SVG written in the page itself is an [`svg` element](02-elements/85-svg.md), `html.Svg(markup, args…)`: the same reader, with `currentColor` the colour of the element's text.
 
 ### What size it takes
 

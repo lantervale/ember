@@ -8,8 +8,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 // stretchedWidth is the border-box width of an absolutely positioned box
@@ -17,9 +17,9 @@ import (
 // containing block padded 5px a side, the box styled extra besides.
 func stretchedWidth(t *testing.T, extra string) float32 {
 	t.Helper()
-	box := ui.Div(css.Style("position: absolute; width: 0; min-width: stretch; height: 20px; " +
+	box := html.Div(css.Style("position: absolute; width: 0; min-width: stretch; height: 20px; " +
 		"margin: 0 3px 0 2px; border: 3px solid; padding: 2px; box-sizing: content-box; " + extra))
-	cb := ui.Div(css.Style("position: relative; display: inline-block; width: 50px; height: 40px; padding: 0 5px; " +
+	cb := html.Div(css.Style("position: relative; display: inline-block; width: 50px; height: 40px; padding: 0 5px; " +
 		"box-sizing: content-box"))
 	cb.Append(box)
 	d := usual.Document()

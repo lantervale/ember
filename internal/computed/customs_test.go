@@ -2,6 +2,7 @@ package computed_test
 
 import (
 	"maps"
+	"runtime"
 	"slices"
 	"testing"
 
@@ -19,7 +20,7 @@ func TestTheZeroCustomsHoldNothing(t *testing.T) {
 
 	assert.False(t, has)
 	assert.Zero(t, none.Len())
-	assert.Zero(t, none.Identity())
+	assert.Nil(t, none.Identity())
 	assert.Empty(t, slices.Collect(none.Names()))
 	assert.True(t, none.Equal(computed.Customs{}))
 	assert.True(t, none.Equal(computed.NewCustoms(map[string]any{}, nil)), "none, nil or not")
@@ -61,7 +62,7 @@ func TestEditingLeavesTheCustomsAsTheyWere(t *testing.T) {
 	assert.Equal(t,
 		map[string]computed.Custom{"--b": {Value: "20"}, "--c": {Value: "3", Tainted: true}},
 		maps.Collect(changed.All()))
-	assert.NotEqual(t, c.Identity(), changed.Identity())
+	assert.NotSame(t, c.Identity(), changed.Identity())
 	assert.False(t, c.Equal(changed))
 }
 
@@ -88,11 +89,29 @@ func TestTheIdentityTellsSharedCustomsFromEqualOnes(t *testing.T) {
 	tainted := computed.NewCustoms(map[string]any{"--a": "1"}, map[string]bool{"--a": true})
 	other := computed.NewCustoms(map[string]any{"--a": "2"}, nil)
 
-	assert.Equal(t, a.Identity(), shared.Identity())
-	assert.NotEqual(t, a.Identity(), same.Identity())
+	assert.Same(t, a.Identity(), shared.Identity())
+	assert.NotSame(t, a.Identity(), same.Identity())
 	assert.True(t, a.Equal(shared))
 	assert.True(t, a.Equal(same))
 	assert.False(t, a.Equal(tainted))
 	assert.False(t, a.Equal(other))
 	assert.False(t, a.Equal(computed.Customs{}))
+}
+
+func TestAnIdentityIsNotGivenAgainOnceItsCustomsAreGone(t *testing.T) {
+	t.Parallel()
+	const made, collectEvery = 2_000, 100
+
+	seen := map[*computed.Identity]bool{}
+	for i := range made {
+		c := computed.NewCustoms(map[string]any{"--a": i}, nil)
+		identity := c.Identity()
+
+		require.False(t, seen[identity], "customs %d has the identity of one before it", i)
+		seen[identity] = true
+
+		if i%collectEvery == 0 {
+			runtime.GC()
+		}
+	}
 }

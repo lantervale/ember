@@ -6,13 +6,13 @@ What a control does can be given to any element. An element of a name of your ow
 
 ```go
 ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
-	ui.Span(ui.Text("Lantern")),
-	ui.Span(ui.Text("12 embers")),
+	html.Span(ui.Text("Lantern")),
+	html.Span(ui.Text("12 embers")),
 )
 ```
 
 - An element has one behaviour at most. The last one given holds, over its tag's own.
-- A tag asks for its behaviour the same way: `ui.Button` is an element that presses, with the look of a button.
+- A tag asks for its behaviour the same way: `html.Button` is an element that presses, with the look of a button.
 - A behaviour gives no look. The element stays inline, as any element ui has no tag for, until its style says otherwise.
 - `n.Behaviour()` reads it back; its `String()` is its name, `"press"`.
 
@@ -59,8 +59,8 @@ Two things are a `button`'s alone:
 
 ```go
 torch := ui.Element("torch-toggle", ui.Check(), ui.Checked(true), ui.OnChange(say),
-	ui.Span(ui.Class("flame")),
-	ui.Span(ui.Text("Torch")),
+	html.Span(ui.Class("flame")),
+	html.Span(ui.Text("Torch")),
 )
 ```
 
@@ -90,7 +90,7 @@ A click, Space while it has the focus, the pad's South and automation's `press` 
 ![A volume bar filled in orange to seven tenths](range.png "ember · range")
 
 ```go
-fill := ui.Span(ui.Class("fill"), css.Style("width: 70%"))
+fill := html.Span(ui.Class("fill"), css.Style("width: 70%"))
 bar := ui.Element("volume-bar", ui.Range(), ui.Value("70"), fill)
 
 show := func() { css.SetStyle(fill, fmt.Sprintf("width: %s%%", doc.Value(bar))) }
@@ -107,7 +107,8 @@ It holds a number. A press or a drag puts the number where the pointer is along 
 
 `doc.Value(n)` reads the number and `doc.SetValue(n, v)` sets it, without events.
 
-- What shows the number is yours: ui draws neither track nor thumb, and the parts (`::-webkit-slider-thumb`…) are the `input`'s. Set your own fill in `OnInput`, and after a `SetValue`.
+- What shows the number is yours, unless you ask for ui's own slider with `appearance: auto` (`style.Appearance(style.AppearanceAuto)`): it draws the track in `background-color`, the fill and the thumb in `accent-color`, and the element takes a slider's size, 129 by 16 points, where your sheet gives none.
+- Without it, set your own fill in `OnInput`, and after a `SetValue`. The parts (`::-webkit-slider-thumb`…) are the `input`'s.
 - It runs as its text does: from the right in a `direction: rtl` element, down one whose `writing-mode` is vertical.
 - Automation names it by its label or its `aria-label`, not by the text in it.
 
@@ -117,7 +118,7 @@ It holds a number. A press or a drag puts the number where the pointer is along 
 
 ```go
 ui.Element("setting-row", ui.Labels(),
-	ui.Span(ui.Text("Fullscreen")),
+	html.Span(ui.Text("Fullscreen")),
 	ui.Element("check-box", ui.Check()),
 )
 ```
@@ -127,7 +128,7 @@ A click anywhere on it gives the focus to the control it labels and clicks it. T
 - It takes no focus itself, and sends no `ui.Clicked` of its own.
 - A click on the control inside works it once.
 - A label cannot name another label: such a `for` names nothing, as in HTML.
-- The argument is `ui.Labels()`, for what the element does. `ui.Label(args…)` builds HTML's `label`.
+- The argument is `ui.Labels()`, for what the element does. `html.Label(args…)` builds HTML's `label`.
 
 ## Edit line
 
@@ -225,7 +226,7 @@ It is [edit line](#edit-line) on several lines, wrapped in its width, as a `text
 
 ```go
 question := ui.Element("quit-panel", ui.Modal(),
-	ui.Span(ui.Text("Put the lantern out?")),
+	html.Span(ui.Text("Put the lantern out?")),
 	ui.Element("quit-answer", ui.Press(),
 		ui.Attr("formmethod", "dialog"), ui.Value("quit"), ui.Text("Quit")),
 )
@@ -264,8 +265,8 @@ Escape or the pad's East while it is modal, `doc.Close(n, value)`, or a button i
 
 ```go
 class := ui.Element("class-pick", ui.Choose(), ui.Placeholder("Pick a class"),
-	ui.Option(ui.Value("warrior"), ui.Text("Warrior")),
-	ui.Option(ui.Value("mage"), ui.Text("Mage")),
+	html.Option(ui.Value("warrior"), ui.Text("Warrior")),
+	html.Option(ui.Value("mage"), ui.Text("Mage")),
 	ui.OnChange(changed),
 )
 doc.Value(class)
@@ -331,7 +332,7 @@ It says how far something is. Automation records it as a bar, its value from 0 t
 | `ui.Value(v)` | how far, from 0 to `max`; without it nothing is known but that it goes on, and `:indeterminate` matches |
 | `max` | the end (1) |
 
-What shows it is yours: ui draws neither track nor fill. Your sheet can size a fill from the attributes alone, and follows them as they change:
+`appearance: auto` (`style.Appearance(style.AppearanceAuto)`) has ui draw its own bar in the element's box, the track in `background-color` and the fill in `accent-color`. Without it, what shows it is yours. Your sheet can size a fill from the attributes alone, and follows them as they change:
 
 ```css
 load-bar {
@@ -360,22 +361,22 @@ It shows a picture at the picture's own size, or at the size your sheet gives it
 | Attribute | |
 |---|---|
 | `src` | the picture, found as an `img`'s ([img](02-elements/35-img.md)); changed, the element shows the new one |
-| `srcset`, `sizes` | pictures to choose from, by the screen's density or the width it takes. The `ui.Source`s before it in a `ui.Picture` are read too |
+| `srcset`, `sizes` | pictures to choose from, by the screen's density or the width it takes. The `html.Source`s before it in a `html.Picture` are read too |
 | `loading`, `fetchpriority` | when its picture is asked for, as an `img`'s |
 | `alt` | its name, and its words while it has no picture |
 
 - What is inside it is not shown: a caption goes beside it.
-- An element has one behaviour, so `ui.Img(ui.Press())` presses and shows no picture, which leaves it no size either. A picture one presses is an element that presses, with the picture in it:
+- An element has one behaviour, so `html.Img(ui.Press())` presses and shows no picture, which leaves it no size either. A picture one presses is an element that presses, with the picture in it:
 
   ```go
   card := ui.Element("shop-card", ui.Press(), ui.OnClick(buy),
-  	ui.Img(ui.Attr("src", "lantern.png"), ui.Attr("alt", "Lantern")),
+  	html.Img(ui.Attr("src", "lantern.png"), ui.Attr("alt", "Lantern")),
   )
   ```
 
 - `width` and `height` as attributes size an `img` alone. Write them in your sheet.
 - `object-fit`, `object-position` and `image-rendering` place and draw it.
-- A copy as HTML writes the element as it is, which a browser shows no picture for. Use `ui.Img` for what is meant to be copied.
+- A copy as HTML writes the element as it is, which a browser shows no picture for. Use `html.Img` for what is meant to be copied.
 
 ## Try it
 

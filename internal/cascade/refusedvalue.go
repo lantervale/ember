@@ -1,7 +1,9 @@
 package cascade
 
 import (
+	"math"
 	"slices"
+	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/rules"
@@ -23,6 +25,9 @@ var refusedAligns = map[string][]computed.Align{
 	},
 	"align-self": {
 		computed.AlignSpaceBetween, computed.AlignSpaceAround, computed.AlignSpaceEvenly,
+	},
+	"align-content": {
+		computed.AlignAuto, computed.AlignLastBaseline, computed.AlignAnchorCenter,
 	},
 	"justify-self": {
 		computed.AlignSpaceBetween, computed.AlignSpaceAround, computed.AlignSpaceEvenly,
@@ -57,6 +62,8 @@ var sizeUses = map[string]sizeUse{
 	"font-size":      {},
 	"line-height":    {},
 	"letter-spacing": {auto: true, negative: true},
+	"word-spacing":   {auto: true, negative: true},
+	"text-indent":    {negative: true},
 
 	"vertical-align": {negative: true},
 
@@ -90,6 +97,8 @@ var sizeUses = map[string]sizeUse{
 	"border-spacing":      {lengthOnly: true},
 	"outline-width":       {lengthOnly: true},
 	"outline-offset":      {lengthOnly: true, negative: true},
+
+	"border-image-width": {},
 
 	"background-size":       {auto: true},
 	"background-position-x": {negative: true},
@@ -127,48 +136,33 @@ func (u sizeUse) takes(size values.Size) bool {
 	case size.Keyword():
 		return u.sizing
 	default:
-		return u.negative || !belowZero(size)
+		return u.negative || !size.BelowZero()
 	}
-}
-
-// belowZero reports whether size is one length or percentage below 0. A sum may
-// come to more on an element, and is held to 0 there, as CSS does.
-func belowZero(size values.Size) bool {
-	if size.Maths() != nil {
-		return false
-	}
-
-	percent, _ := size.Percent()
-	below := false
-	for _, part := range []float64{size.Px(), size.Em(), size.Rem(), percent} {
-		switch {
-		case part > 0:
-			return false
-		case part < 0 && below:
-			return false
-		case part < 0:
-			below = true
-		}
-	}
-
-	return below
 }
 
 // withoutRefused is decls without those whose property does not take their value,
 // and what to say of each.
 func withoutRefused(decls []rules.Declaration) ([]rules.Declaration, []refusedValue) {
+	given := make([]*rules.Declaration, len(decls))
+	for i := range decls {
+		given[i] = &decls[i]
+	}
+
 	var kept []rules.Declaration
 	var refused []refusedValue
-	for _, d := range decls {
-		if !refuses(&d) {
-			kept = append(kept, d)
+	for together := range keptTogether(given) {
+		if d := refusedOf(together); d != nil {
+			refused = append(refused, refusedValue{
+				declaration: *d,
+				said:        refusal(d),
+			})
+
 			continue
 		}
 
-		refused = append(refused, refusedValue{
-			declaration: d,
-			said:        refusal(&d),
-		})
+		for _, d := range together {
+			kept = append(kept, *d)
+		}
 	}
 
 	return kept, refused
@@ -191,35 +185,129 @@ func refusal(d *rules.Declaration) string {
 	return d.Name() + " does not take " + value
 }
 
-// refuses reports whether d's property does not take its value.
+// refuses reports whether d's property does not take its value. The language that read
+// one from a text has checked it.
 func refuses(d *rules.Declaration) bool {
+	if d.Source() != nil {
+		return false
+	}
+
 	specified, _ := d.Specified()
+
+	return refusesValue(d.Name(), specified)
+}
+
+// refusesValue reports whether the property does not take specified.
+func refusesValue(property string, specified any) bool {
 	switch value := specified.(type) {
 	case computed.Align:
-		return slices.Contains(refusedAligns[d.Name()], value.Position())
+		return slices.Contains(refusedAligns[property], value.Position())
 	case computed.ColorScheme:
 		return value == computed.SchemeOnly
 	case []string:
-		unnamed := len(value) == 0 || slices.Contains(value, "")
-
-		return d.Name() == computed.PropFontFamily && unnamed
+		return refusedNames(property, value)
 	case []values.Shadow:
-		return slices.ContainsFunc(value, refusedShadow(d.Name()))
+		return slices.ContainsFunc(value, refusedShadow(property))
 	case values.Weight:
 		return value.Kind == values.WeightNumber && (value.Number < minWeight || value.Number > maxWeight)
 	case values.Dim:
-		return flexFactors[d.Name()] && !countsFromZero(value)
+		return flexFactors[property] && !countsFromZero(value)
 	case computed.TextTransform:
 		return value.Case == computed.MathAuto && (value.FullWidth || value.FullSizeKana)
+	case computed.UserSelect:
+		return value > computed.SelectAll
 	case []values.Track:
 		return len(value) == 0 || slices.ContainsFunc(value, refusedTrack)
 	case values.Template:
 		return slices.ContainsFunc(value.Tracks, refusedTracks)
 	case values.GridLine:
 		return refusedLine(value)
+	case values.ImageSlice:
+		return cutsOutside(value)
+	case values.Image:
+		return refusedImage(value)
+	case []values.Image:
+		return slices.ContainsFunc(value, refusedImage)
+	case values.Area:
+		return value.Count == 2 && !value.Words[0].PairsWith(value.Words[1])
 	default:
-		return refusesSize(d.Name(), specified)
+		return refusedTransition(property, specified) || refusedTransform(specified) ||
+			refusesFont(property, specified) || refusesSize(property, specified)
 	}
+}
+
+// refusedNames reports whether property does not take names: font-family one that is
+// missing, transition-property one that nothing moves by.
+func refusedNames(property string, names []string) bool {
+	switch property {
+	case computed.PropFontFamily:
+		return len(names) == 0 || slices.Contains(names, "")
+	case computed.PropTransitionProperty:
+		return refusedTargets(names)
+	default:
+		return false
+	}
+}
+
+// refusesFont reports whether the property does not take specified, a value of how
+// the glyphs of a text are chosen and drawn, or of the lines drawn with them.
+func refusesFont(property string, specified any) bool {
+	switch value := specified.(type) {
+	case values.Stretch:
+		return value.Kind == values.StretchPercent && !fromZero(value.Percent)
+	case computed.FontCaps:
+		return value > computed.TitlingCaps
+	case string:
+		return refusedVariant(property, value)
+	case computed.DecorationLine:
+		return value&^(computed.Underline|computed.Overline|computed.LineThrough) != 0
+	case values.Smoothing:
+		return refusedSmoothing(value)
+	}
+
+	return false
+}
+
+// refusedVariant reports whether words, the value of a longhand of font-variant
+// kept as its words, is none the longhand takes: "" is normal, none the
+// ligatures' alone, and the rest one keyword at most of each group, in the
+// groups' order, as a text is written back.
+func refusedVariant(property, words string) bool {
+	groups, ofWords := computed.VariantGroups[property]
+	alone := words == "" || property == computed.PropLigatures && words == "none"
+	if !ofWords || alone {
+		return false
+	}
+
+	last := -1
+	for word := range strings.SplitSeq(words, " ") {
+		group := slices.IndexFunc(groups, func(choices []string) bool {
+			return slices.Contains(choices, word)
+		})
+		if group <= last {
+			return true
+		}
+		last = group
+	}
+
+	return false
+}
+
+// refusedSmoothing reports whether s says more than one way to draw a glyph's edges.
+func refusedSmoothing(s values.Smoothing) bool {
+	ways := 0
+	for _, way := range []bool{s.Pixel, s.Exact, s.Subpixel} {
+		if way {
+			ways++
+		}
+	}
+
+	return ways > 1
+}
+
+// fromZero reports whether number is 0 or more: not NaN, nor an infinity.
+func fromZero(number float32) bool {
+	return number >= 0 && number <= math.MaxFloat32
 }
 
 // refusedTracks reports whether a grid's template refuses an entry: one with no
@@ -258,7 +346,7 @@ func boundsATrack(size values.Size) bool {
 	case flexible(size):
 		return size.Maths().Fr >= 0
 	case size.Kind() == computed.Fixed:
-		return !belowZero(size)
+		return !size.BelowZero()
 	default:
 		return size.Sized() == nil && slices.Contains(intrinsic, size.Kind())
 	}
@@ -289,6 +377,43 @@ func refusedLine(line values.GridLine) bool {
 	return line.N.Num == 0 || line.Span && line.N.Num < 0
 }
 
+// cutsOutside reports whether a slice cuts a picture past one of its edges, or at no
+// place at all: NaN or an infinity.
+func cutsOutside(slice values.ImageSlice) bool {
+	sides := []computed.ImageSlice{
+		slice.Sides.Top,
+		slice.Sides.Right,
+		slice.Sides.Bottom,
+		slice.Sides.Left,
+	}
+
+	return slices.ContainsFunc(sides, func(cut computed.ImageSlice) bool {
+		return !fromZero(cut.V)
+	})
+}
+
+// refusedImage reports whether image is a gradient with fewer than two stops, along no
+// angle, or with a stop at no length or percentage.
+func refusedImage(image values.Image) bool {
+	gradient := image.Gradient
+	if image.Kind != values.ImageGradient || gradient == nil {
+		return false
+	}
+	if len(gradient.Stops) < fewestStops || gradient.Angle != nil && !gradient.Angle.IsAngle() {
+		return true
+	}
+	if refusedGradientParts(gradient) {
+		return true
+	}
+
+	return gradient.Kind != computed.ConicGradient && slices.ContainsFunc(gradient.Stops, func(stop values.Stop) bool {
+		return stop.Placed && (stop.At.Sized() != nil || stop.At.Kind() != computed.Fixed || flexible(stop.At))
+	})
+}
+
+// fewestStops is how many colours a gradient goes between at least.
+const fewestStops = 2
+
 // refusesSize reports whether the property does not take one of the sizes specified
 // is made of.
 func refusesSize(property string, specified any) bool {
@@ -300,6 +425,8 @@ func refusesSize(property string, specified any) bool {
 	switch value := specified.(type) {
 	case values.Size:
 		return !use.takes(value)
+	case values.Indent:
+		return !use.takes(value.Length)
 	case values.LineHeight:
 		negative := value.Kind == values.LineHeightFactor && value.Factor < 0
 		refusedLength := value.Kind == values.LineHeightLength && !use.takes(value.Length)
@@ -325,9 +452,36 @@ func refusesSize(property string, specified any) bool {
 		return slices.ContainsFunc(value, func(p values.AxisPosition) bool { return !use.takes(p.Offset) })
 	case values.Position:
 		return !use.takes(value.X) || !use.takes(value.Y)
+	case [4]values.ImageWidth:
+		return slices.ContainsFunc(value[:], func(width values.ImageWidth) bool {
+			return refusedImageWidth(use, width)
+		})
 	}
 
 	return false
+}
+
+// refusedImageWidth reports whether use does not take width, one side of a border
+// image's: a number or a percentage that is not from 0, or a length it does not take.
+func refusedImageWidth(use sizeUse, width values.ImageWidth) bool {
+	switch {
+	case width.Auto || width.Math != nil:
+		return false
+	case width.Times || width.Pct:
+		return !fromZero(width.Value)
+	default:
+		return !use.takes(width.Length) || !finite(width.Length)
+	}
+}
+
+// finite reports whether every part of size is a number, and none an infinity.
+func finite(size values.Size) bool {
+	percent, _ := size.Percent()
+	parts := []float64{size.Px(), size.Em(), size.Rem(), percent}
+
+	return !slices.ContainsFunc(parts, func(part float64) bool {
+		return math.IsNaN(part) || math.IsInf(part, 0)
+	})
 }
 
 // countsFromZero reports whether number is 0 or more. A sum left to the element

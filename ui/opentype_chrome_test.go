@@ -9,9 +9,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // featured lays out spans of features.ttf, Go with ligatures, small
@@ -25,11 +26,11 @@ div { margin: 0 0 4px; }
 span { display: inline-block; font: 24px Featured, monospace; }
 `+sheet))
 	for _, s := range spans {
-		d.Body().Append(ui.Div(ui.Span(css.Style(s[0]), ui.Text(s[1]))))
+		d.Body().Append(html.Div(html.Span(css.Style(s[0]), ui.Text(s[1]))))
 	}
 	size := geom.V2(700, 900)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

@@ -14,6 +14,7 @@ import (
 
 	"github.com/lantervale/ember"
 	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -26,7 +27,7 @@ func costedPage() (*world.World, *ui.Document) {
 	win := platform.NewWindow(platform.Size(400, 300))
 	doc := usual.Document()
 	for i := range 300 {
-		line := ui.P(embercss.Style("color: rgb(10, 20, 30); padding: 2px"), ui.Text(fmt.Sprint("line ", i)))
+		line := html.P(embercss.Style("color: rgb(10, 20, 30); padding: 2px"), ui.Text(fmt.Sprint("line ", i)))
 		doc.Body().Append(line)
 	}
 	win.Add(doc)
@@ -77,7 +78,7 @@ func TestAFrameCountsThePicturesThatArrivedInIt(t *testing.T) {
 	require.NoError(t, png.Encode(&file, image.NewNRGBA(image.Rect(0, 0, 4, 4))))
 	win := platform.NewWindow(platform.Size(400, 300))
 	doc := usual.Document(ui.FetchImages(func(string) ([]byte, error) { return file.Bytes(), nil }))
-	doc.Body().Append(ui.Img(ui.Attr("src", "dot.png")))
+	doc.Body().Append(html.Img(ui.Attr("src", "dot.png")))
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 
@@ -98,7 +99,7 @@ func TestAPictureDecodedOnTheFrameCountsItsTime(t *testing.T) {
 	address := "data:image/png;base64," + base64.StdEncoding.EncodeToString(file.Bytes())
 	win := platform.NewWindow(platform.Size(400, 300))
 	doc := usual.Document()
-	doc.Body().Append(ui.Img(ui.Attr("src", address)))
+	doc.Body().Append(html.Img(ui.Attr("src", address)))
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 
@@ -145,11 +146,11 @@ func TestAFramesRunsTellWhenEachPartRanAndForHowLong(t *testing.T) {
 func profiledPage() (*world.World, *ui.Document) {
 	win := platform.NewWindow(platform.Size(400, 300))
 	doc := usual.Document()
-	hero := ui.Section(ui.ID("hero"))
+	hero := html.Section(ui.ID("hero"))
 	for i := range 5 {
-		hero.Append(ui.P(ui.Text(fmt.Sprint("line ", i))))
+		hero.Append(html.P(ui.Text(fmt.Sprint("line ", i))))
 	}
-	card := ui.Div(ui.Class("card"), embercss.Style("position: relative; z-index: 1; opacity: 0.9"), ui.Text("card"))
+	card := html.Div(ui.Class("card"), embercss.Style("position: relative; z-index: 1; opacity: 0.9"), ui.Text("card"))
 	doc.Body().Append(hero, card)
 	win.Add(doc)
 	w := ember.New().AddEntities(win)

@@ -15,10 +15,11 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/export"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestAFieldsHanSpacingStandsWhereChromesDoes selects in text fields of
@@ -35,16 +36,16 @@ func TestAFieldsHanSpacingStandsWhereChromesDoes(t *testing.T) {
 		field    *ui.Node
 		from, to int
 	}{
-		{"trimmed in an input", ui.Input(focused, ui.Attr("value", "漢」「漢。「漢、」漢")), 2, 8},
-		{"after a trimmed bracket", ui.Input(focused, ui.Attr("value", "漢」「漢。「漢")), 3, 6},
-		{"autospace in an input", ui.Input(focused, ui.Class("auto"), ui.Attr("value", "漢Ember字 1966か")), 1, 9},
-		{"space-all", ui.Input(focused, ui.Class("all"), ui.Attr("value", "漢」「漢。「漢")), 2, 6},
-		{"the caret after a trimmed bracket", ui.Input(focused, ui.Attr("value", "漢」「漢。「漢")), 6, 6},
-		{"along a textarea's lines", ui.Textarea(focused, ui.Text("漢」「漢。「漢\n字」」字（「字")), 2, 13},
-		{"in a wrapped textarea", ui.Textarea(focused, ui.Class("narrow"), ui.Text("漢字漢字」「漢字漢字」「字")), 3, 8},
-		{"on a wrapped textarea's last line", ui.Textarea(focused, ui.Class("narrow"), ui.Text("漢字漢字」「漢字漢字」「字")),
+		{"trimmed in an input", html.Input(focused, ui.Attr("value", "漢」「漢。「漢、」漢")), 2, 8},
+		{"after a trimmed bracket", html.Input(focused, ui.Attr("value", "漢」「漢。「漢")), 3, 6},
+		{"autospace in an input", html.Input(focused, ui.Class("auto"), ui.Attr("value", "漢Ember字 1966か")), 1, 9},
+		{"space-all", html.Input(focused, ui.Class("all"), ui.Attr("value", "漢」「漢。「漢")), 2, 6},
+		{"the caret after a trimmed bracket", html.Input(focused, ui.Attr("value", "漢」「漢。「漢")), 6, 6},
+		{"along a textarea's lines", html.Textarea(focused, ui.Text("漢」「漢。「漢\n字」」字（「字")), 2, 13},
+		{"in a wrapped textarea", html.Textarea(focused, ui.Class("narrow"), ui.Text("漢字漢字」「漢字漢字」「字")), 3, 8},
+		{"on a wrapped textarea's last line", html.Textarea(focused, ui.Class("narrow"), ui.Text("漢字漢字」「漢字漢字」「字")),
 			10, 12},
-		{"the caret of a textarea", ui.Textarea(focused, ui.Text("漢」「漢\n字」」字")), 7, 7},
+		{"the caret of a textarea", html.Textarea(focused, ui.Text("漢」「漢\n字」」字")), 7, 7},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(`
@@ -65,7 +66,7 @@ input, textarea { font: inherit; width: 300px; height: 60px; color: transparent;
 			var page bytes.Buffer
 			require.NoError(t, export.Write(&page, d))
 			out := filepath.Join(t.TempDir(), "field.png")
-			require.NoError(t, chrome.Screenshot(page.Bytes(), size, out))
+			require.NoError(t, uichrome.Screenshot(page.Bytes(), size, out))
 			f, openErr := os.Open(out)
 			require.NoError(t, openErr)
 			img, decodeErr := png.Decode(f)

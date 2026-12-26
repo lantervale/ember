@@ -11,6 +11,7 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -48,15 +49,15 @@ func main() {
 		"origins.ttf":  {Data: origins},
 	}, "glyphs.css"))
 	d.Body().Append(
-		ui.Div(ui.Class("box"), ui.P(ui.Text("Signs © § ± × ÷ ¼ stand up."))),
-		ui.Div(ui.Class("box", "vertical"), ui.P(ui.Span(ui.Class("pad"), ui.Text("©§±×÷¼")), ui.Text(" Abc ©"))),
-		ui.Div(ui.Class("box", "origins"), ui.P(ui.Span(ui.Class("pad"), ui.Text("©§±×÷¼")), ui.Text(" Abc ©"))),
-		ui.Div(ui.Class("box"), ui.P(ui.Text("Of "), ui.Span(ui.Class("big"), ui.Text("big ©")),
-			ui.Text(" and "), ui.Span(ui.Class("small", "pad"), ui.Text("small §")), ui.Text(" sizes"))),
-		ui.Div(ui.Class("box", "lr"), ui.P(ui.Text("Left "), ui.Span(ui.Class("ib")), ui.Text(" to "),
-			ui.Span(ui.Class("ib", "top")), ui.Text(" right "), ui.Span(ui.Class("ib")), ui.Text(" blocks"))),
-		ui.Div(ui.Class("box"), ui.P(ui.Text("Right "), ui.Span(ui.Class("ib")), ui.Text(" to "),
-			ui.Span(ui.Class("ib", "top")), ui.Text(" left"))),
+		html.Div(ui.Class("box"), html.P(ui.Text("Signs © § ± × ÷ ¼ stand up."))),
+		html.Div(ui.Class("box", "vertical"), html.P(html.Span(ui.Class("pad"), ui.Text("©§±×÷¼")), ui.Text(" Abc ©"))),
+		html.Div(ui.Class("box", "origins"), html.P(html.Span(ui.Class("pad"), ui.Text("©§±×÷¼")), ui.Text(" Abc ©"))),
+		html.Div(ui.Class("box"), html.P(ui.Text("Of "), html.Span(ui.Class("big"), ui.Text("big ©")),
+			ui.Text(" and "), html.Span(ui.Class("small", "pad"), ui.Text("small §")), ui.Text(" sizes"))),
+		html.Div(ui.Class("box", "lr"), html.P(ui.Text("Left "), html.Span(ui.Class("ib")), ui.Text(" to "),
+			html.Span(ui.Class("ib", "top")), ui.Text(" right "), html.Span(ui.Class("ib")), ui.Text(" blocks"))),
+		html.Div(ui.Class("box"), html.P(ui.Text("Right "), html.Span(ui.Class("ib")), ui.Text(" to "),
+			html.Span(ui.Class("ib", "top")), ui.Text(" left"))),
 	)
 	pages.Run(d, 420, 240)
 }

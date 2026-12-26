@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/web"
@@ -40,13 +41,23 @@ func foundry(t *testing.T) (*httptest.Server, *sync.Map) {
 	return srv, asked
 }
 
+// got is what fetch gets for ref, which it holds nothing of.
+func got(t *testing.T, fetch ui.FontFetcher, ref string) ([]byte, error) {
+	t.Helper()
+	held, get := fetch(ref, "")
+	require.Nil(t, held)
+	require.NotNil(t, get)
+
+	return get()
+}
+
 func TestFontsResolvesAReferenceFromItsBaseAndAsksForAFont(t *testing.T) {
 	srv, asked := foundry(t)
 	fetch := web.Fonts(srv.URL + "/pages/crypt.html")
 	for _, ref := range []string{
 		"../fonts/go-regular-latin.woff2", "/fonts/go-regular-latin.woff", srv.URL + "/fonts/go-regular-latin.ttf",
 	} {
-		data, err := fetch(ref, "")
+		data, err := got(t, fetch, ref)
 		require.NoError(t, err, ref)
 		assert.NotEmpty(t, data, ref)
 	}
@@ -58,14 +69,23 @@ func TestFontsResolvesAReferenceFromItsBaseAndAsksForAFont(t *testing.T) {
 func TestFontsSaysWhyThereIsNoFont(t *testing.T) {
 	srv, _ := foundry(t)
 	fetch := web.Fonts(srv.URL + "/")
-	_, err := fetch("fonts/gone.woff2", "")
+	_, err := got(t, fetch, "fonts/gone.woff2")
 	assert.ErrorContains(t, err, "404")
-	_, err = fetch("fonts/huge.woff2", "")
+	_, err = got(t, fetch, "fonts/huge.woff2")
 	assert.ErrorContains(t, err, "over")
-	_, err = fetch("file:///System/Library/Fonts/Helvetica.ttc", "")
+	_, err = got(t, fetch, "file:///System/Library/Fonts/Helvetica.ttc")
 	assert.ErrorContains(t, err, "no http or https address")
-	_, err = web.Fonts("crypt/pages")("door.woff2", "")
+	_, err = got(t, web.Fonts("crypt/pages"), "door.woff2")
 	assert.ErrorContains(t, err, "no http or https address")
+}
+
+func TestFontsAsksForNothingUntilItsFetchRuns(t *testing.T) {
+	srv, asked := foundry(t)
+
+	web.Fonts(srv.URL+"/")("fonts/go-regular-latin.woff2", "")
+
+	_, sent := asked.Load("/fonts/go-regular-latin.woff2")
+	assert.False(t, sent, "a fetcher is called on the frame")
 }
 
 func TestADocumentShowsTheFontsOfTheWeb(t *testing.T) {
@@ -78,8 +98,8 @@ func TestADocumentShowsTheFontsOfTheWeb(t *testing.T) {
 		ui.From(srv.URL+"/fonts/site.css")))
 	spans := map[string]*ui.Node{}
 	for _, class := range []string{"web", "plain", "mono"} {
-		spans[class] = ui.Span(ui.Class(class), ui.Text("the fonts of the web"))
-		d.Body().Append(ui.Div(spans[class]))
+		spans[class] = html.Span(ui.Class(class), ui.Text("the fonts of the web"))
+		d.Body().Append(html.Div(spans[class]))
 	}
 	size := geom.V2(400, 300)
 	d.Layout(size)

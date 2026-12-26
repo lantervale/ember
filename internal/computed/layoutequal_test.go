@@ -34,6 +34,7 @@ var paintOnlyFields = map[string]bool{
 var layoutLook = map[string]bool{
 	"Computed.Look.Transform": true, "Computed.Look.TransformOrigin": true, "Computed.Look.Translate": true,
 	"Computed.Look.Rotate": true, "Computed.Look.Scale": true, "Computed.Look.Rare.ObjectViewBox": true,
+	"Computed.Look.Appearance": true,
 }
 
 // paintOnly reports whether the field at path (Computed.Group.Field…) is

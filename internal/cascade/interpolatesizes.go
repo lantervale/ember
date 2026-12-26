@@ -151,4 +151,9 @@ var tolerances = interp[computed.FitTolerance]{
 		l, ok := sizeLength.add(a.Length, b.Length, accumulate)
 		return computed.FitTolerance{Length: l}, ok
 	},
+	hold: func(v computed.FitTolerance) computed.FitTolerance {
+		v.Length = sizeLength.within(v.Length)
+
+		return v
+	},
 }

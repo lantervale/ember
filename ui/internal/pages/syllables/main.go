@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -41,7 +42,7 @@ func main() {
 		{"", "नमस्ते। उद्ध्व द्य ह्म"},
 		{"nohalf", "क्षत्रिय स्त्री"},
 	} {
-		d.Body().Append(ui.Div(ui.Class(line[0]), ui.Text(line[1])))
+		d.Body().Append(html.Div(ui.Class(line[0]), ui.Text(line[1])))
 	}
 	pages.Run(d, 420, 400)
 }

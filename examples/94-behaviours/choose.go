@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -16,9 +17,9 @@ func calling(doc *ui.Document) *ui.Node {
 		ui.Attr("aria-label", "Class"),
 		ui.Choose(),
 		ui.Placeholder("Pick a class"),
-		ui.Option(ui.Value("warrior"), ui.Text("Warrior")),
-		ui.Option(ui.Value("mage"), ui.Text("Mage")),
-		ui.Option(ui.Value("thief"), ui.Text("Thief")),
+		html.Option(ui.Value("warrior"), ui.Text("Warrior")),
+		html.Option(ui.Value("mage"), ui.Text("Mage")),
+		html.Option(ui.Value("thief"), ui.Text("Thief")),
 	)
 
 	say := func() {

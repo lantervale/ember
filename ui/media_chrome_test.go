@@ -7,10 +7,11 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestChromeLaysOutWhatADocumentPrefersAsIt has Chrome emulate each
@@ -49,8 +50,8 @@ func TestChromeLaysOutWhatADocumentPrefersAsIt(t *testing.T) {
 		"over the system": usual.Document(css.CSS(sheet), ui.Preferences(dark), ui.ColorScheme(platform.AppearanceLight)),
 	} {
 		t.Run(name, func(t *testing.T) {
-			d.Body().Append(ui.Div(ui.Class("card")))
-			chrome.Match(t, d, geom.V2(400, 300))
+			d.Body().Append(html.Div(ui.Class("card")))
+			uichrome.Match(t, d, geom.V2(400, 300))
 		})
 	}
 }

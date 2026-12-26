@@ -7,14 +7,14 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 func TestASubgridOutsideAGridComputesToNone(t *testing.T) {
-	alone := ui.Div(css.Style("display: grid; grid-template-columns: subgrid [a]"))
-	inside := ui.Div(css.Style("display: grid; grid-column: span 2; grid-template-columns: subgrid [a]"))
-	grid := ui.Div(css.Style("display: grid; grid-template-columns: 10px 20px"))
+	alone := html.Div(css.Style("display: grid; grid-template-columns: subgrid [a]"))
+	inside := html.Div(css.Style("display: grid; grid-column: span 2; grid-template-columns: subgrid [a]"))
+	grid := html.Div(css.Style("display: grid; grid-template-columns: 10px 20px"))
 	grid.Append(inside)
 	d := usual.Document()
 	d.Body().Append(alone, grid)
@@ -28,7 +28,7 @@ func TestASubgridOutsideAGridComputesToNone(t *testing.T) {
 }
 
 func TestASubgridOfNoGridContainerKeepsItsValue(t *testing.T) {
-	box := ui.Div(css.Style("grid-template-columns: subgrid [a]"))
+	box := html.Div(css.Style("grid-template-columns: subgrid [a]"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))

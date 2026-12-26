@@ -7,9 +7,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // browsed is a Document of nodes styled by sheet read as a browser's.
@@ -24,22 +25,22 @@ func TestStretchSizesMatchChrome(t *testing.T) {
 .s { width: stretch; margin: 0 10px; padding: 4px; border: 2px solid } .w { width: -webkit-fill-available }
 .h { height: stretch; margin: 6px 0 } .wh { height: -webkit-fill-available } .b { box-sizing: border-box }`
 	cases := map[string]*ui.Document{
-		"an inline block": browsed(page, ui.Div(ui.Class("box"),
-			ui.Span(ui.Class("s"), css.Style("display: inline-block"), ui.Text("one")),
-			ui.Span(ui.Class("w", "b"), css.Style("display: inline-block; margin-left: 30px"), ui.Text("two")))),
+		"an inline block": browsed(page, html.Div(ui.Class("box"),
+			html.Span(ui.Class("s"), css.Style("display: inline-block"), ui.Text("one")),
+			html.Span(ui.Class("w", "b"), css.Style("display: inline-block; margin-left: 30px"), ui.Text("two")))),
 		"a block, a table and a float": browsed(page+` .t { display: table } .f { float: left }`,
-			ui.Div(ui.Class("box"), ui.Div(ui.Class("s"), ui.Text("block")), ui.Div(ui.Class("s", "t"), ui.Text("table")),
-				ui.Div(ui.Class("s", "f"), ui.Text("float")))),
-		"a block's height": browsed(page, ui.Div(ui.Class("box"), ui.Div(ui.Class("h"), ui.Text("tall"))),
-			ui.Div(ui.Class("box"), ui.Div(ui.Class("wh", "b"), css.Style("padding: 5px"), ui.Text("tall")))),
+			html.Div(ui.Class("box"), html.Div(ui.Class("s"), ui.Text("block")), html.Div(ui.Class("s", "t"), ui.Text("table")),
+				html.Div(ui.Class("s", "f"), ui.Text("float")))),
+		"a block's height": browsed(page, html.Div(ui.Class("box"), html.Div(ui.Class("h"), ui.Text("tall"))),
+			html.Div(ui.Class("box"), html.Div(ui.Class("wh", "b"), css.Style("padding: 5px"), ui.Text("tall")))),
 		"an absolutely positioned box": browsed(page+` .a { position: absolute; left: 20px; top: 30px }`,
-			ui.Div(ui.Class("box"), ui.Div(ui.Class("a", "s", "h"), ui.Text("placed")))),
+			html.Div(ui.Class("box"), html.Div(ui.Class("a", "s", "h"), ui.Text("placed")))),
 		"a height without a definite containing block": browsed(page,
-			ui.Div(ui.Div(ui.Class("h"), ui.Text("auto")))),
+			html.Div(html.Div(ui.Class("h"), ui.Text("auto")))),
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -53,10 +54,10 @@ func TestStretchOnItemsAndLimitsMatchesChrome(t *testing.T) {
 		for _, k := range kids {
 			args = append(args, k)
 		}
-		return ui.Div(args...)
+		return html.Div(args...)
 	}
-	s := func(style, text string) *ui.Node { return ui.Div(ui.Class("s"), css.Style(style), ui.Text(text)) }
-	plain := func(style, text string) *ui.Node { return ui.Div(css.Style(style), ui.Text(text)) }
+	s := func(style, text string) *ui.Node { return html.Div(ui.Class("s"), css.Style(style), ui.Text(text)) }
+	plain := func(style, text string) *ui.Node { return html.Div(css.Style(style), ui.Text(text)) }
 	long := "aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa"
 	cases := map[string]*ui.Document{
 		"a flex item": browsed(page,
@@ -77,17 +78,17 @@ func TestStretchOnItemsAndLimitsMatchesChrome(t *testing.T) {
 			c("height: 60px", s("min-height: stretch", "a")),
 			c("height: 60px", s("max-height: stretch; height: 900px", "a"))),
 		"a table cell and a column, as auto": browsed(page,
-			ui.Table(ui.Class("c"), css.Style("width: 300px"),
-				ui.Tr(ui.Td(ui.Class("s"), css.Style("width: stretch"), ui.Text("a")), ui.Td(ui.Text("b")))),
-			ui.Table(ui.Class("c"), css.Style("width: 300px"),
-				ui.Colgroup(ui.Col(css.Style("width: stretch")), ui.Col()),
-				ui.Tr(ui.Td(ui.Text("a")), ui.Td(ui.Text("b")))),
-			ui.Table(ui.Class("c"), css.Style("width: 300px; height: 80px"),
-				ui.Tr(ui.Td(ui.Class("s"), css.Style("height: stretch"), ui.Text("a")), ui.Td(ui.Text("b"))))),
+			html.Table(ui.Class("c"), css.Style("width: 300px"),
+				html.Tr(html.Td(ui.Class("s"), css.Style("width: stretch"), ui.Text("a")), html.Td(ui.Text("b")))),
+			html.Table(ui.Class("c"), css.Style("width: 300px"),
+				html.Colgroup(html.Col(css.Style("width: stretch")), html.Col()),
+				html.Tr(html.Td(ui.Text("a")), html.Td(ui.Text("b")))),
+			html.Table(ui.Class("c"), css.Style("width: 300px; height: 80px"),
+				html.Tr(html.Td(ui.Class("s"), css.Style("height: stretch"), ui.Text("a")), html.Td(ui.Text("b"))))),
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 800))
+			r := uichrome.Match(t, d, geom.V2(800, 800))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

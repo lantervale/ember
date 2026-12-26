@@ -9,9 +9,11 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/style"
 )
 
 func TestAGridOfFieldsAtTheTopOfAnOverflowingColumnKeepsItsRows(t *testing.T) {
@@ -19,14 +21,20 @@ func TestAGridOfFieldsAtTheTopOfAnOverflowingColumnKeepsItsRows(t *testing.T) {
 .slots { column-gap: 12px; row-gap: 4px; }
 .fill { width: 100%; }`
 	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"p.css": {Data: []byte(sheet)}}, "p.css"))
-	g := kit.Grid(3, kit.Columns("max-content 1fr 64px"), ui.Class("slots"))
+	widest := style.TrackOf(style.MaxContent)
+	columns := kit.Columns(
+		widest,
+		style.Fr(1),
+		style.TrackOf(style.Px(64)),
+	)
+	g := kit.Grid(3, columns, ui.Class("slots"))
 	var fields []*ui.Node
 	for i := range 4 {
 		f := kit.NumberField(float64(i), ui.Class("fill"))
 		g.Append(kit.Label(fmt.Sprint(i)), kit.Label("Bow"), f)
 		fields = append(fields, f)
 	}
-	d.Body().Append(ui.Div(ui.Class("body"), g, ui.Div(css.Style("height: 400px; flex: none"))))
+	d.Body().Append(html.Div(ui.Class("body"), g, html.Div(css.Style("height: 400px; flex: none"))))
 	d.Layout(geom.V2(640, 360))
 	for i := 1; i < len(fields); i++ {
 		above, below := fields[i-1].Box(), fields[i].Box()

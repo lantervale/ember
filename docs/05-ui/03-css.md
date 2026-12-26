@@ -20,10 +20,10 @@ ui styles its elements with a subset of CSS, laid out and drawn as Chrome draws 
 ![A card styled by its style attribute: a grid of an orange disc beside a title and a muted line](styled.png "ember · styled")
 
 ```go
-ui.Div(css.Style("display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; border-radius: 8px"),
-	ui.Div(css.Style("grid-row: span 2; width: 48px; height: 48px; border-radius: 24px; background-color: #e0a040")),
-	ui.Strong(ui.Text("Ember Quest")),
-	ui.Span(ui.Text("Area 2 · 1.5k to home")),
+html.Div(css.Style("display: grid; grid-template-columns: 48px 1fr; gap: 4px 12px; border-radius: 8px"),
+	html.Div(css.Style("grid-row: span 2; width: 48px; height: 48px; border-radius: 24px; background-color: #e0a040")),
+	html.Strong(ui.Text("Ember Quest")),
+	html.Span(ui.Text("Area 2 · 1.5k to home")),
 )
 ```
 
@@ -104,8 +104,8 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 | hex, named colours, `transparent`, `currentColor`, `rgb()`, `hsl()`, `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()`, `color()` (`srgb`, `srgb-linear`, `display-p3`, `a98-rgb`, `prophoto-rgb`, `rec2020`, `xyz`, `xyz-d50`, `xyz-d65`) | colours, their channels numbers, percentages, `none` or math (`rgb(calc(255 / 2) 0 0)`); `rgb()` and `hsl()` take the legacy commas too. Whatever the space, a colour is drawn in sRGB, clipped to it as Chrome clips ([decision 0139](../99-decisions/0139-colours-in-any-space-are-worked-out-in-srgb-as-the-cascade-reads-them.md)) |
 | `rgb(from <colour> r g b / alpha)` and the other functions' (`hsl(from teal calc(h + 120) s l)`, `color(from red srgb r g b)`) | a relative colour: each channel's name is the origin's channel in the function's space, a number, in math too |
 | `color-mix(in <space> [shorter, longer, increasing or decreasing hue], <colour> [<%>], <colour> [<%>])` | the two mixed in any space above, premultiplied, a missing channel taking the other's; percentages under 100% in all fade the mix. `currentColor` in a mix or an origin is the element's colour |
-| `linear-gradient(<angle> or to <side or corner>, <colour> [<length or %> [<length or %>]], …)` | in `background-image` or `background`: two stops or more, two positions on one stop a hard edge; `deg`, `rad`, `grad` or `turn`; `to` a corner follows the box's shape; colours blend in encoded sRGB, as Chrome's; a transition hint between two stops is read and computed; a colour interpolation method (`in lab`, `in hsl longer hue`, before or after the direction) is drawn, colours given without one in a non-legacy syntax mixing in Oklab, as CSS says |
-| `radial-gradient([circle or ellipse] [closest-side, closest-corner, farthest-side or farthest-corner, or one or two sizes] [at <position>], <colour> [<length or %>], …)` | an ellipse to the farthest corner from the middle by default; length stops measure along the horizontal radius; an explicit size is read and computed, but drawn as the farthest corner |
+| `linear-gradient(<angle> or to <side or corner>, <colour> [<length or %> [<length or %>]], …)` | in `background-image` or `background`: two stops or more, two positions on one stop a hard edge; `deg`, `rad`, `grad` or `turn`; `to` a corner follows the box's shape; colours blend in encoded sRGB, as Chrome's; a transition hint between two stops bends their blend, halfway where it stands; a colour interpolation method (`in lab`, `in hsl longer hue`, before or after the direction) is drawn, colours given without one in a non-legacy syntax mixing in Oklab, as CSS says |
+| `radial-gradient([circle or ellipse] [closest-side, closest-corner, farthest-side or farthest-corner, or one or two sizes] [at <position>], <colour> [<length or %>], …)` | an ellipse to the farthest corner from the middle by default; length stops measure along the horizontal radius; an explicit size, one length a circle's radius, two an ellipse's, each a length or a percentage of the box's side |
 | `conic-gradient([from <angle>] [at <position>], <colour> [<angle or %> [<angle or %>]], …)` | stops at angles or percentages of a turn, two positions a hard stop: a cooldown sweep is `conic-gradient(transparent 0 70%, rgba(0,0,0,.72) 70% 100%)` |
 | | all three blend in encoded sRGB as Chrome's and are cut to the box, rounded or not |
 
@@ -237,7 +237,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `perspective` and `perspective-origin`, and `transform-origin`'s z: computed, animated and read back as Chrome's, a laid out element's origins in pixels of its border box, drawing nothing ([decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md))
 - `transform` `transform-origin` (2D and 3D functions; a 3D one is drawn flattened, the box as seen along z without perspective, and `perspective()` as nothing, [decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md))
 - `translate`, `rotate` and `scale` (applied in that order, then `transform`, about `transform-origin`; a z and an axis other than z are kept and drawn flattened, the box as seen along z without perspective, [decision 0267](../99-decisions/0267-3d-transform-values-are-kept-and-drawn-flattened.md); each grows its scroller's scrollable overflow and is hit where it is drawn, decision [0214](../99-decisions/0214-translate-rotate-and-scale-are-their-own-values-before-transform.md); any of the four makes its element the containing block of its fixed and absolute descendants, turns the overflow it adds to a vertical scroller, a line or the viewport, and is hit by a point whose pixel square reaches it, as Chrome's, decision [0219](../99-decisions/0219-a-transform-holds-fixed-boxes-and-a-point-hits-through-it-as-its-pixel-square.md); turned or skewed, a picture's, a border's and a border-image's edges are anti-aliased as Chrome's, decision [0220](../99-decisions/0220-a-turned-pictures-and-borders-edges-are-covered-by-their-distance.md))
-- `filter` (`blur()`, `brightness()`, `contrast()`, `grayscale()`, `hue-rotate()`, `invert()`, `opacity()`, `saturate()`, `sepia()`, `drop-shadow()`, in any list: the element and its content filtered as one picture, a stacking context holding its absolute and fixed descendants, decision 0118; and `url(#id)`, a `filter` element inside an `svg` element of the Document (`ui.Svg`, with `ui/svg` imported), its primitives run on the GPU over the element's picture, before or after functions in the same list, a list naming no such element left out as Chrome leaves it, a `url()` to another file refused as ui fetches none, decision [0165](../99-decisions/0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-and-a-drop-cap-is-a-trimmed-float.md))
+- `filter` (`blur()`, `brightness()`, `contrast()`, `grayscale()`, `hue-rotate()`, `invert()`, `opacity()`, `saturate()`, `sepia()`, `drop-shadow()`, in any list: the element and its content filtered as one picture, a stacking context holding its absolute and fixed descendants, decision 0118; and `url(#id)`, a `filter` element inside an `svg` element of the Document (`html.Svg`, with `ui/svg` imported), its primitives run on the GPU over the element's picture, before or after functions in the same list, a list naming no such element left out as Chrome leaves it, a `url()` to another file refused as ui fetches none, decision [0165](../99-decisions/0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-and-a-drop-cap-is-a-trimmed-float.md))
 - `backdrop-filter` (the same functions and `url(#id)` on what lies behind the element in its rounded border box, up to its backdrop root)
 - `mix-blend-mode` and `background-blend-mode` (`normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `difference`, `exclusion`, `hue`, `saturation`, `color`, `luminosity`; `mix-blend-mode` also `plus-lighter`, the element's colours and alpha added to its backdrop's up to white, as Chrome adds them)
 - `isolation` (decision 0130)
@@ -567,6 +567,8 @@ A `url()` whose address is a `data:` one, base64 or percent-encoded, is read fro
 
 A control keeps ui's own look while its `appearance` is `auto` (or one of the old keywords, `checkbox`, `menulist`…, which compute as written). With `appearance: none` it is drawn from its CSS alone, as Chrome draws it ([decision 0160](../99-decisions/0160-a-control-of-appearance-none-is-drawn-from-its-css-and-its-parts.md)): the user agent's rules of its look hold no more, so a checkbox or a radio is an empty box, 0 by 0 until sized, with no tick or dot; a select has no chevron; a text field takes a 2-point inset border and a button a 2-point outset one, as in Chrome's sheet. A checked checkbox or radio of ui's own look whose `accent-color` is set is filled (ringed) in it, the tick white or dark grey, whichever shows more.
 
+An element of no HTML tag is drawn from its CSS alone, whatever it does. With `appearance: auto`, one given `ui.Range()` or `ui.ShowProgress()` has the look of a range or a progress ([decision 0310](../99-decisions/0310-an-element-is-drawn-as-the-gauge-it-is-where-its-appearance-is-auto.md)).
+
 A range, a progress and a meter of `appearance: none` are drawn as boxes of their parts, styled as real pages style them:
 
 ```css
@@ -766,7 +768,7 @@ What ui refuses on purpose is below; what it does not do yet is in [What is miss
 | `filter: url()`, `backdrop-filter: url()` to another file | a `filter` element in an `svg` element of the page, named `url(#id)` |
 | `mix-blend-mode: plus-darker`, as Chrome refuses it | the other blend modes |
 | `initial-letter-align`, as Chrome refuses it | the drop cap aligned on its capitals, as `initial-letter` sets it |
-| repeating gradients, colour hints | a gradient's plain stops |
+| repeating gradients | a gradient's plain stops |
 | at-rules but `@import`, `@font-face`, `@media`, `@container`, `@scope`, `@keyframes`, `@starting-style`, `@counter-style` and `@position-try` | not supported |
 
 ## Anchor positioning
@@ -800,8 +802,8 @@ An element with the `popover` attribute is hidden until shown: `doc.ShowPopover(
 - The element that showed a popover is its implicit anchor: `position-area` (or `position-anchor: auto` with `anchor()`) places a menu under its button.
 
 ```go
-open := ui.Button(ui.Attr("popovertarget", "menu"), ui.Text("Options"))
-menu := ui.Div(ui.ID("menu"), ui.Attr("popover", ""), css.Style("position-area: bottom span-right"), items)
+open := html.Button(ui.Attr("popovertarget", "menu"), ui.Text("Options"))
+menu := html.Div(ui.ID("menu"), ui.Attr("popover", ""), css.Style("position-area: bottom span-right"), items)
 ```
 
 ## Animations
@@ -814,6 +816,26 @@ Decision [0114](../99-decisions/0114-animations-run-on-transitions-clock-over-th
 .card { animation: in 250ms ease-out both; }
 .spinner::before { content: ""; animation: spin 1s linear infinite; }
 ```
+
+In Go, `style.Keyframes` names the frames, `style.Animation` runs them, and the sheet holds them:
+
+```go
+pulse := style.Keyframes("pulse",
+	style.Frame(0, style.Opacity(1)),
+	style.Frame(0.5, style.Opacity(0.4)),
+	style.Frame(1, style.Opacity(1)),
+)
+low := style.Rule(selector.Class("low"), style.Animation(
+	style.AnimationPart{
+		Keyframes:  pulse,
+		Duration:   0.8,
+		Iterations: float32(math.Inf(1)),
+	},
+))
+sheet := style.Sheet("hud", low).WithKeyframes(pulse)
+```
+
+An animation whose frames no sheet of the Document holds runs nothing, with a warning, but in a page's own sheets.
 
 An `@keyframes` rule (`@-webkit-keyframes` under `ui.BrowserSheets()`) names keyframes at `from`, `to` and percentages, a list of them sharing a block; the last rule of a name wins, one inside an `@media` while its query holds.
 
@@ -831,7 +853,7 @@ Each property runs on the keyframes that set it; a missing 0% or 100% is the ele
 - Custom properties animate in keyframes, and transition when `transition-property` names them (`all` leaves them out, as in Chrome): a registered one (`@property`) interpolates as its type, item by item in a list of as many, `currentColor` as the element's colour, a `<transform-list>` function by function when both lists have the same; the rest, and every unregistered one, flip halfway, a transition of them running only under `transition-behavior: allow-discrete`.
 - What reads them with `var()` follows.
 
-A transition runs on any of those properties `transition-property` names, a shorthand standing for its longhands, between two values that interpolate; between two that don't, the new one shows at once, as in Chrome, unless the entry has `transition-behavior: allow-discrete` (also a word of the `transition` shorthand): then it flips halfway, and `display` keeps the box all along, so `transition: opacity 0.3s, display 0.3s allow-discrete` fades an element out before it goes to `none`.
+A transition runs on any of those properties `transition-property` names, a shorthand standing for its longhands, between two values that interpolate; between two that don't, the new one shows at once, as in Chrome, unless the entry has `transition-behavior: allow-discrete` (also a word of the `transition` shorthand): then it flips halfway, and `display` keeps the box all along, so `transition: opacity 0.3s, display 0.3s allow-discrete` fades an element out before it goes to `none`. A name no property has is kept and moves nothing, as in Chrome; a sheet that is not read as a browser's warns of it, as it is most often misspelt.
 
 - An element that showed no box (its first style, or one out of `display: none`) transitions nothing, unless an `@starting-style` rule matches it: its transitions then start from the style those rules give it, which fades an element in as it appears.
 - A child's own transition of a value it inherits runs to its parent's end value, whatever the parent's transition shows meanwhile.
@@ -1269,7 +1291,7 @@ What ui can't do stays a warning with the option too: a property or value Chrome
 
 ### Vendor prefixes
 
-One table for each vendor, as `ui/css/vendors.go` has them. `-webkit-`'s lists are Chrome's own: a test asks the Chrome the suite runs which plain property each `-webkit-` name sets (`TestChromeReadsWebkitPropertiesAsTheTable`), and another that it knows no name of the other four.
+One table for each vendor, as `css/vendors.go` has them. `-webkit-`'s lists are Chrome's own: a test asks the Chrome the suite runs which plain property each `-webkit-` name sets (`TestChromeReadsWebkitPropertiesAsTheTable`), and another that it knows no name of the other four.
 
 #### `-webkit-`
 

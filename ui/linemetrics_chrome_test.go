@@ -13,9 +13,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
 )
 
@@ -60,15 +61,15 @@ body { margin: 0 } div { width: 300px; line-height: `+lh+` } .m { display: inlin
 	var lines []line
 	for _, family := range families {
 		for size := float32(8); size <= 48; size += 0.5 {
-			l := line{family: family, size: size, mark: ui.Span(ui.Class("m"))}
-			l.div = ui.Div(css.Style(fmt.Sprintf("font-family: %q; font-size: %gpx", family, size)), ui.Text("Hxg"), l.mark)
+			l := line{family: family, size: size, mark: html.Span(ui.Class("m"))}
+			l.div = html.Div(css.Style(fmt.Sprintf("font-family: %q; font-size: %gpx", family, size)), ui.Text("Hxg"), l.mark)
 			d.Body().Append(l.div)
 			lines = append(lines, l)
 		}
 	}
 	size := geom.V2(320, 9000)
 	landed(t, d, size)
-	out, err := chrome.EvalScaled(d, size, scale, `return [...document.querySelectorAll("div")].map(d => {
+	out, err := uichrome.EvalScaled(d, size, scale, `return [...document.querySelectorAll("div")].map(d => {
 	const a = d.getBoundingClientRect();
 	return [a.height, d.querySelector(".m").getBoundingClientRect().top - a.top];
 });`)

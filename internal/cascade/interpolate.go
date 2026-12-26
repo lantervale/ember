@@ -62,11 +62,22 @@ func (p *engineProp) blend(dst, a, b *computed.Computed, t float32) {
 
 // interp is how two values of one type interpolate: lerp's false where
 // they don't. A nil lerp flips halfway. add sums or accumulates two,
-// false where they don't add up; nil where none do.
+// false where they don't add up; nil where none do. hold keeps a value to the
+// property's range, nil where it has none to keep to.
 type interp[T any] struct {
 	lerp  func(a, b T, t float32) (T, bool)
 	equal func(a, b T) bool
 	add   func(a, b T, accumulate bool) (T, bool)
+	hold  func(v T) T
+}
+
+// within is v kept to the range of h: what a rule's calculation past it
+// computes to.
+func (h interp[T]) within(v T) T {
+	if h.hold == nil {
+		return v
+	}
+	return h.hold(v)
 }
 
 // flips is the interpolation of a value that flips halfway.
@@ -117,6 +128,7 @@ func numbers(lo, hi float32) interp[float32] {
 		lerp:  func(a, b, t float32) (float32, bool) { return clampf(lerpf(a, b, t), lo, hi), true },
 		equal: same[float32],
 		add:   func(a, b float32, _ bool) (float32, bool) { return clampf(a+b, lo, hi), true },
+		hold:  func(v float32) float32 { return clampf(v, lo, hi) },
 	}
 }
 
@@ -164,6 +176,12 @@ var counts = interp[int]{
 //nolint:gochecknoglobals // an interpolation, fixed
 var widths = numbers(0, math.MaxFloat32)
 
+// strokeWidths is -webkit-text-stroke-width, never below none, which flips
+// halfway.
+//
+//nolint:gochecknoglobals // an interpolation, fixed
+var strokeWidths = interp[float32]{hold: widths.hold}
+
 //nolint:gochecknoglobals // an interpolation, fixed
 var colors = interp[color.Color]{
 	lerp:  func(a, b color.Color, t float32) (color.Color, bool) { return lerpColor(a, b, t), true },
@@ -208,14 +226,19 @@ func lerpColor(a, b color.Color, t float32) color.Color {
 // keyword flips unless both are the same one. A fr interpolates with a
 // fr.
 func lengths(nonNegative bool) interp[computed.Length] {
-	return interp[computed.Length]{
+	how := interp[computed.Length]{
 		lerp:  func(a, b computed.Length, t float32) (computed.Length, bool) { return lerpLength(a, b, t, nonNegative) },
 		equal: same[computed.Length],
 		add:   func(a, b computed.Length, _ bool) (computed.Length, bool) { return addLength(a, b) },
 	}
+	if nonNegative {
+		how.hold = computed.Length.NotBelowZero
+	}
+	return how
 }
 
-// addLength sums two lengths of one kind; keywords don't add up.
+// addLength sums two lengths of one kind, held to 0 where both are; keywords
+// don't add up.
 func addLength(a, b computed.Length) (computed.Length, bool) {
 	switch {
 	case a.Kind != b.Kind:
@@ -225,7 +248,10 @@ func addLength(a, b computed.Length) (computed.Length, bool) {
 	case a.Kind != computed.Fixed:
 		return a, false
 	}
-	return a.Plus(b), true
+	sum := a.Plus(b)
+	sum.Floored = a.Floored || b.Floored
+
+	return sum, true
 }
 
 //nolint:gochecknoglobals // interpolations, fixed
@@ -247,22 +273,21 @@ func lerpLength(a, b computed.Length, t float32, nonNegative bool) (computed.Len
 	}
 	var none unique.Handle[computed.Calc]
 	if a.Calc != none || b.Calc != none {
-		return a.Mix(b, t), true
+		l := a.Mix(b, t)
+		l.Floored = nonNegative
+
+		return l, true
 	}
 	l := computed.Length{Kind: computed.Fixed, Px: lerpf(a.Px, b.Px, t), Percent: lerpf(a.Percent, b.Percent, t),
 		IsPercent: a.IsPercent || b.IsPercent}
 	if nonNegative {
-		switch {
-		case !l.IsPercent:
-			l.Px = max(l.Px, 0)
-		case l.Px == 0:
-			l.Percent = max(l.Percent, 0)
-		}
+		l = l.NotBelowZero()
 	}
 	return l, true
 }
 
-// pairs interpolates a pair of values both ways or not at all.
+// pairs interpolates a pair of values both ways or not at all, each kept to
+// its range.
 func pairs[T any](each interp[T]) interp[computed.Size[T]] {
 	return interp[computed.Size[T]]{
 		lerp: func(a, b computed.Size[T], t float32) (computed.Size[T], bool) {
@@ -281,10 +306,14 @@ func pairs[T any](each interp[T]) interp[computed.Size[T]] {
 			h, okH := each.add(a.Height, b.Height, accumulate)
 			return computed.Size[T]{Width: w, Height: h}, okW && okH
 		},
+		hold: func(v computed.Size[T]) computed.Size[T] {
+			return computed.Size[T]{Width: each.within(v.Width), Height: each.within(v.Height)}
+		},
 	}
 }
 
-// sides interpolates the four sides of a value, all or none.
+// sides interpolates the four sides of a value, all or none, each kept to its
+// range.
 func sides[T any](each interp[T]) interp[computed.Sides[T]] {
 	return interp[computed.Sides[T]]{
 		lerp: func(a, b computed.Sides[T], t float32) (computed.Sides[T], bool) {
@@ -311,6 +340,12 @@ func sides[T any](each interp[T]) interp[computed.Sides[T]] {
 				*out.Side(i), ok = each.add(*a.Side(i), *b.Side(i), accumulate)
 			}
 			return out, ok
+		},
+		hold: func(v computed.Sides[T]) computed.Sides[T] {
+			for i := range 4 {
+				*v.Side(i) = each.within(*v.Side(i))
+			}
+			return v
 		},
 	}
 }
@@ -653,9 +688,16 @@ var lineHeights = interp[computed.LineHeight]{
 		return a, false
 	},
 	equal: same[computed.LineHeight],
+	hold: func(v computed.LineHeight) computed.LineHeight {
+		v.Factor = max(v.Factor, 0)
+		v.Px = max(v.Px, 0)
+
+		return v
+	},
 }
 
-// tabSizes interpolate numbers with numbers and lengths with lengths.
+// tabSizes interpolate numbers with numbers and lengths with lengths, never
+// below zero.
 //
 //nolint:gochecknoglobals // an interpolation, fixed
 var tabSizes = interp[computed.TabSize]{
@@ -663,9 +705,20 @@ var tabSizes = interp[computed.TabSize]{
 		if a.Length != b.Length {
 			return a, false
 		}
-		return computed.TabSize{Spaces: lerpf(a.Spaces, b.Spaces, t), Px: lerpf(a.Px, b.Px, t), Length: a.Length}, true
+		moved := computed.TabSize{Spaces: lerpf(a.Spaces, b.Spaces, t), Px: lerpf(a.Px, b.Px, t), Length: a.Length}
+
+		return heldTabSize(moved), true
 	},
 	equal: same[computed.TabSize],
+	hold:  heldTabSize,
+}
+
+// heldTabSize is v, never below zero.
+func heldTabSize(v computed.TabSize) computed.TabSize {
+	v.Spaces = max(v.Spaces, 0)
+	v.Px = max(v.Px, 0)
+
+	return v
 }
 
 //nolint:gochecknoglobals // an interpolation, fixed
@@ -686,6 +739,9 @@ var spacings = interp[[2]float32]{
 		return [2]float32{x, y}, true
 	},
 	equal: same[[2]float32],
+	hold: func(v [2]float32) [2]float32 {
+		return [2]float32{widths.within(v[0]), widths.within(v[1])}
+	},
 }
 
 // imageSlices interpolates border-image-slice side by side, a number with
@@ -738,6 +794,12 @@ var imageWidths = sides(interp[computed.ImageWidth]{
 			return a, false
 		}
 		return computed.ImageWidth{Kind: a.Kind, V: a.V + b.V}, true
+	},
+	hold: func(v computed.ImageWidth) computed.ImageWidth {
+		if v.Kind != computed.WidthMixed {
+			v.V = max(v.V, 0)
+		}
+		return v
 	},
 })
 

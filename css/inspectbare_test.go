@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
@@ -30,7 +31,7 @@ func TestTheInspectorLeavesTheNativeLookOutOfAControlOfAppearanceNone(t *testing
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			button := ui.Button(ui.Text("go"))
+			button := html.Button(ui.Text("go"))
 			d := usual.Document(css.CSS(c.sheet))
 			d.Body().Append(button)
 			d.Layout(geom.V2(200, 100))
@@ -56,7 +57,7 @@ func TestAPseudoElementOfAControlOfAppearanceNoneKeepsTheNativeLook(t *testing.T
 			style.Color(style.Hex("#ff0000")),
 		).While(style.NativeLook),
 	)
-	button := ui.Button(ui.Text("go"))
+	button := html.Button(ui.Text("go"))
 	d := usual.Document(
 		ui.Defaults(native),
 		css.CSS("button { appearance: none; color: #0000ff } button::before { content: 'x' }"),

@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -25,16 +26,16 @@ func main() {
 		for i := 0; i+1 < len(attrs); i += 2 {
 			args = append(args, ui.Attr(attrs[i], attrs[i+1]))
 		}
-		return ui.Td(args...)
+		return html.Td(args...)
 	}
 	rows := []*ui.Node{
-		ui.Tr(cell("walls.tsj", "rowspan", "2"), cell("collision"), cell("24 KB")),
-		ui.Tr(cell("light"), cell("6 KB")),
-		ui.Tr(cell("floor.tsj"), cell("picture"), cell("9 KB")),
-		ui.Tr(cell("props.tsj"), cell("objects"), cell("12 KB")),
+		html.Tr(cell("walls.tsj", "rowspan", "2"), cell("collision"), cell("24 KB")),
+		html.Tr(cell("light"), cell("6 KB")),
+		html.Tr(cell("floor.tsj"), cell("picture"), cell("9 KB")),
+		html.Tr(cell("props.tsj"), cell("objects"), cell("12 KB")),
 	}
 	d.Body().Append(kit.Table([]*ui.Node{kit.TableColumn("Tileset", ui.Attr("colspan", "2")), kit.TableColumn("Size",
 		kit.ColumnWidth(70), kit.ColumnAlign("right"))}, rows,
-		ui.Caption(ui.Text("Tilesets in the crypt")), ui.Tfoot(ui.Tr(cell("Total", "colspan", "2"), cell("51 KB")))))
+		html.Caption(ui.Text("Tilesets in the crypt")), html.Tfoot(html.Tr(cell("Total", "colspan", "2"), cell("51 KB")))))
 	pages.Run(d, 412, 220)
 }

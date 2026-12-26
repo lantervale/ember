@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/emojinames"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/twod"
@@ -35,9 +36,9 @@ func main() {
 		if i == 1 {
 			selected = "true"
 		}
-		list.Append(ui.Div(ui.Class("ember-suggestion"), ui.Attr("role", "option"), ui.Attr("aria-selected", selected),
-			ui.Span(ui.Class("ember-suggestion-emoji"),
-				ui.Text(m.Emoji)), ui.Text(" "), ui.Span(ui.Class("ember-suggestion-name"), ui.Text(":"+m.Name+":"))))
+		list.Append(html.Div(ui.Class("ember-suggestion"), ui.Attr("role", "option"), ui.Attr("aria-selected", selected),
+			html.Span(ui.Class("ember-suggestion-emoji"),
+				ui.Text(m.Emoji)), ui.Text(" "), html.Span(ui.Class("ember-suggestion-name"), ui.Text(":"+m.Name+":"))))
 	}
 	list.RemoveAttr("hidden")
 	field.Children()[0].SetAttr("aria-expanded", "true")

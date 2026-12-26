@@ -9,9 +9,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
 )
 
@@ -40,7 +41,7 @@ func fallbackPage(t *testing.T, family string, texts map[string]string) *ui.Docu
 		if lang == "ar" {
 			args = append(args, ui.Attr("dir", "rtl"))
 		}
-		d.Body().Append(ui.P(args...))
+		d.Body().Append(html.P(args...))
 	}
 	fonts.Of(d).Await()
 	d.Layout(geom.V2(400, 600))
@@ -95,19 +96,19 @@ func TestTextNoFaceOfTheListHasFallsBackAsInChrome(t *testing.T) {
 		texts        map[string]string
 		within       float32
 	}{
-		{"Japanese", "", map[string]string{"ja": japanese, "": japanese}, chrome.Tolerance},
-		{"Japanese in sans-serif", "sans-serif", map[string]string{"ja": japanese}, chrome.Tolerance},
-		{"Japanese in serif", "serif", map[string]string{"ja": japanese}, chrome.Tolerance},
-		{"Korean", "", map[string]string{"ko": korean}, chrome.Tolerance},
+		{"Japanese", "", map[string]string{"ja": japanese, "": japanese}, uichrome.Tolerance},
+		{"Japanese in sans-serif", "sans-serif", map[string]string{"ja": japanese}, uichrome.Tolerance},
+		{"Japanese in serif", "serif", map[string]string{"ja": japanese}, uichrome.Tolerance},
+		{"Korean", "", map[string]string{"ko": korean}, uichrome.Tolerance},
 		// Chrome's serif is Times, whose ascent stands below AppleMyungjo's
 		// line where ui's, Go, sets it a point taller (10-missing.md).
 		{"Korean in serif", "serif", map[string]string{"ko": korean}, 2},
-		{"Arabic", "", map[string]string{"ar": arabic}, chrome.Tolerance},
-		{"Arabic in sans-serif", "sans-serif", map[string]string{"ar": arabic}, chrome.Tolerance},
+		{"Arabic", "", map[string]string{"ar": arabic}, uichrome.Tolerance},
+		{"Arabic in sans-serif", "sans-serif", map[string]string{"ar": arabic}, uichrome.Tolerance},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			d := fallbackPage(t, c.family, withoutPingFang(t, c.texts))
-			r := chrome.MatchWithin(t, d, geom.V2(400, 600), c.within)
+			r := uichrome.MatchWithin(t, d, geom.V2(400, 600), c.within)
 			t.Logf("%d boxes, max delta %.3f", r.Boxes, r.MaxDelta)
 			for _, w := range d.Warnings() {
 				t.Error(w)
@@ -126,12 +127,12 @@ func TestSimplifiedChineseFallsBackAsInChrome(t *testing.T) {
 		name, family string
 		within       float32
 	}{
-		{"in serif", "serif", chrome.Tolerance},
+		{"in serif", "serif", uichrome.Tolerance},
 		{"in the engine's face", "", 6},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			d := fallbackPage(t, c.family, map[string]string{"zh-Hans": chinese})
-			r := chrome.MatchWithin(t, d, geom.V2(400, 600), c.within)
+			r := uichrome.MatchWithin(t, d, geom.V2(400, 600), c.within)
 			t.Logf("%d boxes, max delta %.3f", r.Boxes, r.MaxDelta)
 		})
 	}

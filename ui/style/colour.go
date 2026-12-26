@@ -1,6 +1,7 @@
 package style
 
 import (
+	"fmt"
 	"math"
 	"strings"
 
@@ -23,6 +24,66 @@ var (
 	// Transparent lets what is behind show through.
 	Transparent = AnyColor{Name: "transparent"}
 )
+
+// The system colours: each is a colour of the light scheme and one of the dark,
+// the one of the scheme the element is drawn in where it is declared, as Chrome
+// resolves them. What the element holds inherits the colour, not its name.
+//
+//nolint:gochecknoglobals // constants of a struct type
+var (
+	// SystemCanvas is the background of a page.
+	SystemCanvas = system("canvas")
+	// SystemCanvasText is the text on SystemCanvas.
+	SystemCanvasText = system("canvastext")
+	// SystemField is the background of a field.
+	SystemField = system("field")
+	// SystemFieldText is the text of a field.
+	SystemFieldText = system("fieldtext")
+	// SystemButtonFace is the background of a button.
+	SystemButtonFace = system("buttonface")
+	// SystemButtonText is the text of a button.
+	SystemButtonText = system("buttontext")
+	// SystemButtonBorder is the border of a button.
+	SystemButtonBorder = system("buttonborder")
+	// SystemLinkText is the text of a link not yet visited.
+	SystemLinkText = system("linktext")
+	// SystemVisitedText is the text of a link visited.
+	SystemVisitedText = system("visitedtext")
+	// SystemActiveText is the text of a link pressed.
+	SystemActiveText = system("activetext")
+	// SystemGrayText is the text of what is disabled.
+	SystemGrayText = system("graytext")
+	// SystemHighlight is the background of a selected text.
+	SystemHighlight = system("highlight")
+	// SystemHighlightText is a selected text.
+	SystemHighlightText = system("highlighttext")
+	// SystemMark is the background of a text marked, as a mark element is.
+	SystemMark = system("mark")
+	// SystemMarkText is the text on SystemMark.
+	SystemMarkText = system("marktext")
+	// SystemSelectedItem is the background of an item chosen, as an option.
+	SystemSelectedItem = system("selecteditem")
+	// SystemSelectedItemText is the text on SystemSelectedItem.
+	SystemSelectedItemText = system("selecteditemtext")
+	// SystemAccentColor is the background of a control marked by its accent,
+	// as a check.
+	SystemAccentColor = system("accentcolor")
+	// SystemAccentColorText is the text on SystemAccentColor.
+	SystemAccentColorText = system("accentcolortext")
+)
+
+// system is the system colour of that name, in lower case.
+func system(name string) AnyColor {
+	named, known := values.SystemColour(name)
+	if !known {
+		panic("style: no system colour is named " + name)
+	}
+
+	return AnyColor{
+		Kind: values.ColourWritten,
+		Expr: named,
+	}
+}
 
 // RGB is an opaque colour by its red, green and blue in sRGB, each 0 to 255.
 func RGB(red, green, blue uint8) AnyColor {
@@ -51,12 +112,51 @@ func Hex(text string) AnyColor {
 	if !marked {
 		panic("style: " + text + " is no hex colour: it starts with #")
 	}
-	read, err := values.ParseHex(digits)
+	colour, err := parseHex(digits)
 	if err != nil {
-		panic("style: " + err.Error())
+		panic(err.Error())
 	}
 
-	return inSRGB(read)
+	return colour
+}
+
+// ParseColor is the colour text names, for text that comes from data: a hex colour as
+// Hex takes it, a colour name of CSS such as "tomato", "transparent" or "currentcolor",
+// in either case. It reads no function, such as rgb(), and no space around the colour.
+func ParseColor(text string) (AnyColor, error) {
+	if digits, marked := strings.CutPrefix(text, "#"); marked {
+		return parseHex(digits)
+	}
+
+	name := strings.ToLower(text)
+	switch name {
+	case "transparent":
+		return Transparent, nil
+	case "currentcolor":
+		return CurrentColor, nil
+	}
+
+	rgb, known := values.NamedColour(name)
+	if !known {
+		return AnyColor{}, fmt.Errorf("style: %q is no colour", text)
+	}
+
+	red := uint8(rgb >> 16 & 0xff)
+	green := uint8(rgb >> 8 & 0xff)
+	blue := uint8(rgb & 0xff)
+	colour := RGB(red, green, blue)
+	colour.Name = name
+
+	return colour, nil
+}
+
+func parseHex(digits string) (AnyColor, error) {
+	read, err := values.ParseHex(digits)
+	if err != nil {
+		return AnyColor{}, fmt.Errorf("style: %w", err)
+	}
+
+	return inSRGB(read), nil
 }
 
 func inSRGB(c SRGB) AnyColor {

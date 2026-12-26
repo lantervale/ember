@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/ui/style"
 )
@@ -26,4 +27,30 @@ func TestAHexThatIsNoColourPanics(t *testing.T) {
 	assert.Panics(t, func() { style.Hex("ffce76") }, "with no #")
 	assert.Panics(t, func() { style.Hex("#ffce7") })
 	assert.Panics(t, func() { style.Hex("#red") })
+}
+
+func TestAColourIsReadFromTextOfData(t *testing.T) {
+	t.Parallel()
+
+	for text, want := range map[string]style.AnyColor{
+		"#fc7":         style.RGB(255, 204, 119),
+		"#FFCE7680":    style.Hex("#ffce7680"),
+		"transparent":  style.Transparent,
+		"currentColor": style.CurrentColor,
+	} {
+		got, err := style.ParseColor(text)
+
+		require.NoError(t, err, text)
+		assert.Equal(t, want, got, text)
+	}
+}
+
+func TestAColourOfNoSenseIsAnErrorThatNamesIt(t *testing.T) {
+	t.Parallel()
+
+	for _, text := range []string{"", "#", "#red", "nope", "rgb(1, 2, 3)", "var(--x)", "canvastext", "red ", "inherit"} {
+		_, err := style.ParseColor(text)
+
+		assert.ErrorContains(t, err, text)
+	}
 }

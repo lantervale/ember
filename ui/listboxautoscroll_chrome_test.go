@@ -11,11 +11,12 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestAListBoxsKeysScrollItAtOnceAsChromes: the option a key reaches is
@@ -27,17 +28,17 @@ func TestAListBoxsKeysScrollItAtOnceAsChromes(t *testing.T) {
 	for i := range 30 {
 		args = append(args, opt(fmt.Sprintf("Option %d", i)))
 	}
-	lb := ui.Select(args...)
+	lb := html.Select(args...)
 	doc := usual.Document(ui.BrowserSheets(), css.CSS(`body { margin: 10px; }`))
 	doc.Body().Append(lb)
-	srv, _ := chrome.Serve(t, doc, nil, 0)
+	srv, _ := uichrome.Serve(t, doc, nil, 0)
 	win := platform.NewWindow(platform.Size(640, 300))
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 	w.RunFrames(3)
 	doc.Focus(lb)
 	w.RunFrames(2)
-	s := chrome.Open(t, srv.URL, geom.V2(640, 300), 1)
+	s := uichrome.Open(t, srv.URL, geom.V2(640, 300), 1)
 	s.Eval(`document.getElementById("k").focus(), 1`, nil)
 	for _, k := range []string{"ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "PageDown", "End",
 		"ArrowUp", "Home"} {
@@ -79,17 +80,17 @@ func TestADragNearAListBoxsEdgeScrollsItAsChromes(t *testing.T) {
 	for i := range 300 {
 		args = append(args, opt(fmt.Sprintf("Option %d", i)))
 	}
-	lb := ui.Select(args...)
+	lb := html.Select(args...)
 	doc := usual.Document(ui.BrowserSheets(), css.CSS(`body { margin: 10px; } #k { margin-top: 150px; }`))
 	doc.Body().Append(lb)
-	srv, _ := chrome.Serve(t, doc, nil, 0)
+	srv, _ := uichrome.Serve(t, doc, nil, 0)
 	win := platform.NewWindow(platform.Size(640, 400))
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 	in := win.Input()
 	in.SetMouse(geom.V2(630, 390))
 	w.RunFrames(3)
-	s := chrome.Open(t, srv.URL, geom.V2(640, 400), 1)
+	s := uichrome.Open(t, srv.URL, geom.V2(640, 400), 1)
 	r, _ := doc.BoxOf(lb)
 	x := r.X + 20
 	for _, c := range []struct {
@@ -163,6 +164,6 @@ func TestADragNearAListBoxsEdgeScrollsItAsChromes(t *testing.T) {
 
 // twoFrames waits for two of Chrome's animation frames, so the work of the
 // first, as a press's scroll to its option, is done.
-func twoFrames(s *chrome.Session) {
+func twoFrames(s *uichrome.Session) {
 	s.Eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`, nil)
 }

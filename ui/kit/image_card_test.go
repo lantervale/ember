@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestImageCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-04-image", 400, 720, 0.0018)
+	uichrome.Card(t, "../internal/pages/kit-04-image", 400, 720, 0.0018)
 }

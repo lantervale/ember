@@ -10,9 +10,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // scripted lays out spans in the fonts of internal/shape/testdata, each
@@ -34,11 +35,11 @@ div { margin: 0 0 4px; }
 span { display: inline-block; font-size: 24px; }
 `))
 	for _, s := range spans {
-		d.Body().Append(ui.Div(ui.Span(css.Style("font-family: "+s[0]), ui.Text(s[1]))))
+		d.Body().Append(html.Div(html.Span(css.Style("font-family: "+s[0]), ui.Text(s[1]))))
 	}
 	size := geom.V2(700, 900)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
@@ -119,16 +120,16 @@ div { margin: 0 0 4px; font: 24px Joined, monospace; }
 		var parts []ui.Arg
 		for _, part := range line {
 			if class, text, ok := strings.Cut(part, ":"); ok {
-				parts = append(parts, ui.Span(ui.Class(class), ui.Text(text)))
+				parts = append(parts, html.Span(ui.Class(class), ui.Text(text)))
 			} else {
 				parts = append(parts, ui.Text(part))
 			}
 		}
-		d.Body().Append(ui.Div(parts...))
+		d.Body().Append(html.Div(parts...))
 	}
 	size := geom.V2(500, 400)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

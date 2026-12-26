@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -32,17 +33,17 @@ const story = "The lantern swung over the crypt stairs, and every step below it 
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"floats.css": {Data: []byte(sheet)}}, "floats.css"))
 	d.Body().Append(
-		ui.P(ui.Text("The lantern "), ui.Span(ui.Class("l", "tag"), ui.Text("Crypt")), ui.Text(" swung over "+story)),
-		ui.P(ui.Text("Every step "), ui.Span(ui.Class("r", "tag"), ui.Text("Stairs")), ui.Text(" rang hollow "+story)),
-		ui.P(ui.Text("The lantern swung over the crypt "), ui.Span(ui.Class("l", "wide")),
+		html.P(ui.Text("The lantern "), html.Span(ui.Class("l", "tag"), ui.Text("Crypt")), ui.Text(" swung over "+story)),
+		html.P(ui.Text("Every step "), html.Span(ui.Class("r", "tag"), ui.Text("Stairs")), ui.Text(" rang hollow "+story)),
+		html.P(ui.Text("The lantern swung over the crypt "), html.Span(ui.Class("l", "wide")),
 			ui.Text(" stairs, "+story)),
-		ui.P(ui.Text("One "), ui.Span(ui.Class("l", "seal")), ui.Text(" two "), ui.Span(ui.Class("r", "tag"),
+		html.P(ui.Text("One "), html.Span(ui.Class("l", "seal")), ui.Text(" two "), html.Span(ui.Class("r", "tag"),
 			ui.Text("Three")), ui.Text(" "+story)),
-		ui.P(ui.Text("Down the stairs"), ui.Br(), ui.Span(ui.Class("l", "seal")), ui.Text(story)),
-		ui.P(ui.Text(story+" At last "), ui.Span(ui.Class("r", "tag"), ui.Text("End"))),
-		ui.P(ui.Class("rtl"), ui.Text("The lantern "), ui.Span(ui.Class("r", "tag"), ui.Text("Crypt")),
+		html.P(ui.Text("Down the stairs"), html.Br(), html.Span(ui.Class("l", "seal")), ui.Text(story)),
+		html.P(ui.Text(story+" At last "), html.Span(ui.Class("r", "tag"), ui.Text("End"))),
+		html.P(ui.Class("rtl"), ui.Text("The lantern "), html.Span(ui.Class("r", "tag"), ui.Text("Crypt")),
 			ui.Text(" swung over "+story)),
-		ui.P(ui.Class("rtl"), ui.Text("The lantern swung over the crypt "), ui.Span(ui.Class("l", "wide")),
+		html.P(ui.Class("rtl"), ui.Text("The lantern swung over the crypt "), html.Span(ui.Class("l", "wide")),
 			ui.Text(" stairs, "+story)),
 	)
 	pages.Run(d, 560, 420)

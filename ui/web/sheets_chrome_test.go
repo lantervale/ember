@@ -17,9 +17,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/web"
 )
 
@@ -97,7 +98,7 @@ func TestImportsCascadeAsChromes(t *testing.T) {
 	sheet := `@import url(css/site.css); body { margin: 0; }`
 	mux.HandleFunc("/index.html", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html")
-		_, _ = w.Write([]byte(`<!DOCTYPE html><html><head><style>` + sheet + `</style>` + chrome.EvalScript(`return {
+		_, _ = w.Write([]byte(`<!DOCTYPE html><html><head><style>` + sheet + `</style>` + uichrome.EvalScript(`return {
 	boxes: [...document.body.children].map(e => { const r = e.getBoundingClientRect(); return [r.width, r.y]; }),
 	fetched: performance.getEntriesByType("resource").map(e => [new URL(e.name).pathname, e.responseStatus]),
 };`) + `</head><body>` + body.String() + `</body></html>`))
@@ -111,7 +112,7 @@ func TestImportsCascadeAsChromes(t *testing.T) {
 			mu.Lock()
 			served = nil
 			mu.Unlock()
-			out, err := chrome.EvalPage(srv.URL+"/index.html", size)
+			out, err := uichrome.EvalPage(srv.URL+"/index.html", size)
 			require.NoError(t, err)
 			want = chromePage{}
 			require.NoError(t, json.Unmarshal(out, &want))
@@ -128,7 +129,7 @@ func TestImportsCascadeAsChromes(t *testing.T) {
 			css.CSS(sheet, ui.From(srv.URL+"/index.html")))
 		var els []*ui.Node
 		for _, id := range ids {
-			els = append(els, ui.Div(ui.ID(id)))
+			els = append(els, html.Div(ui.ID(id)))
 		}
 		d.Body().Append(els...)
 		require.Eventually(t, func() bool {
@@ -138,8 +139,8 @@ func TestImportsCascadeAsChromes(t *testing.T) {
 		d.Layout(size)
 		require.Len(t, want.Boxes, len(els))
 		for i, n := range els {
-			assert.InDelta(t, want.Boxes[i][0], n.Box().W, chrome.Tolerance, "%v #%s", size, ids[i])
-			assert.InDelta(t, want.Boxes[i][1], n.Box().Y, chrome.Tolerance, "%v #%s", size, ids[i])
+			assert.InDelta(t, want.Boxes[i][0], n.Box().W, uichrome.Tolerance, "%v #%s", size, ids[i])
+			assert.InDelta(t, want.Boxes[i][1], n.Box().Y, uichrome.Tolerance, "%v #%s", size, ids[i])
 		}
 	}
 }

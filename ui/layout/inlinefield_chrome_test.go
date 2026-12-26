@@ -3,80 +3,93 @@
 package layout_test
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
+
+const inlineFieldSheet = `body { font: 16px Go; line-height: 20px }
+input, textarea, select { display: inline; font: 16px Go }
+.sized { width: 80px; height: 30px; margin: 5px 7px; padding: 4px }`
+
+func inlined(nodes ...*ui.Node) *ui.Document {
+	d := usual.Document(css.CSS(inlineFieldSheet))
+	d.Body().Append(nodes...)
+
+	return d
+}
 
 // TestATextFieldSetInlineStandsWholeAsChrome holds a text field or a select a page
 // sets to display: inline to Chrome's, which lays it out as an inline-block: its own width and
 // height, its margins and padding taking room on the line.
 func TestATextFieldSetInlineStandsWholeAsChrome(t *testing.T) {
-	const sheet = `body { font: 16px Go; line-height: 20px }
-input, textarea, select { display: inline; font: 16px Go }
-.sized { width: 80px; height: 30px; margin: 5px 7px; padding: 4px }`
-
-	inlined := func(nodes ...*ui.Node) *ui.Document {
-		d := usual.Document(css.CSS(sheet))
-		d.Body().Append(nodes...)
-
-		return d
-	}
-
 	cases := map[string]*ui.Document{
-		"in a line of text": inlined(
-			ui.P(
-				ui.Text("before "),
-				ui.Input(ui.Value("Ember")),
-				ui.Text(" after"),
-			),
-		),
-		"empty": inlined(
-			ui.P(
-				ui.Text("before "),
-				ui.Input(),
-				ui.Text(" after"),
-			),
-		),
 		"of a width, a height and margins": inlined(
-			ui.P(
+			html.P(
 				ui.Text("before "),
-				ui.Input(ui.Class("sized"), ui.Value("Ember")),
+				html.Input(ui.Class("sized"), ui.Value("Ember")),
 				ui.Text(" after"),
 			),
 		),
 		"inside a span": inlined(
-			ui.P(
-				ui.Span(
+			html.P(
+				html.Span(
 					ui.Text("before "),
-					ui.Input(ui.Class("sized")),
+					html.Input(ui.Class("sized")),
 				),
 				ui.Text(" after"),
 			),
 		),
 		"a textarea": inlined(
-			ui.P(
+			html.P(
 				ui.Text("before "),
-				ui.Textarea(ui.Class("sized"), ui.Text("Ember")),
+				html.Textarea(ui.Class("sized"), ui.Text("Ember")),
 				ui.Text(" after"),
 			),
 		),
 		"a select": inlined(
-			ui.P(
+			html.P(
 				ui.Text("before "),
-				ui.Select(ui.Class("sized"), ui.Option(ui.Text("Ember"))),
+				html.Select(ui.Class("sized"), html.Option(ui.Text("Ember"))),
 				ui.Text(" after"),
 			),
 		),
 		"wrapping": inlined(
-			ui.P(
+			html.P(
 				css.Style("width: 150px"),
 				ui.Text("a few words before "),
-				ui.Input(ui.Class("sized")),
+				html.Input(ui.Class("sized")),
 				ui.Text(" and after it"),
+			),
+		),
+	}
+
+	matchAll(t, cases, geom.V2(400, 200))
+}
+
+func TestATextFieldSetInlineKeepsItsOwnWidthAsChrome(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("controls' default sizes are Chrome on macOS's")
+	}
+
+	cases := map[string]*ui.Document{
+		"in a line of text": inlined(
+			html.P(
+				ui.Text("before "),
+				html.Input(ui.Value("Ember")),
+				ui.Text(" after"),
+			),
+		),
+		"empty": inlined(
+			html.P(
+				ui.Text("before "),
+				html.Input(),
+				ui.Text(" after"),
 			),
 		),
 	}

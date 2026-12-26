@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -24,18 +25,18 @@ body { padding: 12px; }
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"conic.css": {Data: []byte(sheet)}}, "conic.css"))
 	sweep := func(done string) *ui.Node {
-		return ui.Div(ui.Class("slot"), ui.Div(ui.Class("sweep"),
+		return html.Div(ui.Class("slot"), html.Div(ui.Class("sweep"),
 			css.Style("background-image: conic-gradient(transparent 0 "+done+", rgba(0,0,0,.72) "+done+" 100%)")))
 	}
-	g := func(bg string) *ui.Node { return ui.Div(ui.Class("g"), css.Style("background-image: "+bg)) }
+	g := func(bg string) *ui.Node { return html.Div(ui.Class("g"), css.Style("background-image: "+bg)) }
 	d.Body().Append(
-		ui.Div(ui.Class("row"), sweep("10%"), sweep("35%"), sweep("50%"), sweep("70%"), sweep("95%")),
-		ui.Div(ui.Class("row"),
+		html.Div(ui.Class("row"), sweep("10%"), sweep("35%"), sweep("50%"), sweep("70%"), sweep("95%")),
+		html.Div(ui.Class("row"),
 			g("conic-gradient(red, yellow, lime, cyan, blue, magenta, red)"),
 			g("conic-gradient(from 90deg, #222, #eee)"),
 			g("conic-gradient(from 45deg at 25% 75%, #e63946 0 90deg, #1d3557 90deg 180deg, #f1c40f 180deg 270deg, #2a9d8f "+
 				"270deg)"),
-			ui.Div(ui.Class("g"),
+			html.Div(ui.Class("g"),
 				css.Style("border-radius: 50%; background-image: conic-gradient(#8f6cf0 0 62%, #2a2230 62% 100%)")),
 		),
 	)

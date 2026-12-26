@@ -13,9 +13,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 const wholeSheet = `
@@ -80,14 +81,14 @@ func wholeLines(t *testing.T, lines ...string) (*ui.Document, [][]*ui.Node) {
 			cs := strings.Split(classes, "/")
 			for i := len(cs) - 1; i >= 0; i-- {
 				if lang, isLang := strings.CutPrefix(cs[i], "lang="); isLang {
-					el = ui.Span(ui.Attr("lang", lang), el)
+					el = html.Span(ui.Attr("lang", lang), el)
 					continue
 				}
-				el = ui.Span(ui.Class(cs[i]), el)
+				el = html.Span(ui.Class(cs[i]), el)
 			}
 			parts = append(parts, el)
 		}
-		div := ui.Div(append(args, ui.Span(parts...))...)
+		div := html.Div(append(args, html.Span(parts...))...)
 		d.Body().Append(div)
 		var nodes []*ui.Node
 		div.Walk(func(n *ui.Node) bool {
@@ -106,7 +107,7 @@ func matchWhole(t *testing.T, lines ...string) {
 	d, _ := wholeLines(t, lines...)
 	size := geom.V2(500, 140*float32(len(lines)))
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
@@ -190,7 +191,7 @@ func TestCaretsInAndBesideALigatureCutByElementsAreChromes(t *testing.T) {
 	d, texts := wholeLines(t, lines...)
 	size := geom.V2(500, 60*float32(len(lines)))
 	landed(t, d, size)
-	out, err := chrome.Eval(d, size, `
+	out, err := uichrome.Eval(d, size, `
 const res = [];
 for (const div of document.querySelectorAll("div")) {
   const walker = document.createTreeWalker(div, NodeFilter.SHOW_TEXT);
@@ -232,7 +233,7 @@ func matchCharacters(t *testing.T, lines ...string) {
 	d, texts := wholeLines(t, lines...)
 	size := geom.V2(500, 140*float32(len(lines)))
 	landed(t, d, size)
-	out, err := chrome.Eval(d, size, `
+	out, err := uichrome.Eval(d, size, `
 const res = [];
 for (const div of document.querySelectorAll("div")) {
   const walker = document.createTreeWalker(div, NodeFilter.SHOW_TEXT);

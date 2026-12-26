@@ -650,3 +650,82 @@ func TestAChunkTreeSaysWhatFramesItNeeds(t *testing.T) {
 	blink, move = still.NeedsFrames()
 	assert.False(t, blink || move, "the bars of a paint ahead move only with a scroll")
 }
+
+// drawnOps is everything a surface was asked to draw, in order.
+func drawnOps(b *box.Box) []op {
+	return paintOne(b).ops
+}
+
+// like is b's twin on an element of no HTML tag that does what does says.
+func like(b *box.Box, does dom.Behaviour) *box.Box {
+	twin := *b
+	twin.Node = dom.NewNamedElement("x-gauge")
+	twin.Node.SetBehaviour(does)
+
+	for _, name := range []string{"min", "max", "value"} {
+		if v, given := b.Node.Attr(name); given {
+			twin.Node.SetAttr(name, v)
+		}
+	}
+
+	return &twin
+}
+
+func TestAnElementGivenARangeIsDrawnAsARangeInputWhereItsAppearanceIsAuto(t *testing.T) {
+	bounds := []string{"min", "2", "max", "8", "value", "5"}
+	input := ctl(dom.Input, 100, 20, append(bounds, "type", "range")...)
+	input.Style.Background = blue
+	input.Style.AccentColor, input.Style.AccentAuto = red, false
+
+	assert.NotEmpty(t, drawnOps(input))
+	assert.Equal(t, drawnOps(input), drawnOps(like(input, dom.Range)))
+
+	input.Style.Appearance = computed.AppearanceSliderVertical
+	assert.Equal(t, drawnOps(input), drawnOps(like(input, dom.Range)), "running upwards")
+}
+
+func TestAnElementGivenAProgressIsDrawnAsAProgressWhereItsAppearanceIsAuto(t *testing.T) {
+	progress := ctl(dom.Progress, 100, 20, "max", "120", "value", "30")
+	progress.Style.Background = blue
+	progress.Style.AccentColor, progress.Style.AccentAuto = red, false
+
+	assert.NotEmpty(t, drawnOps(progress))
+	assert.Equal(t, drawnOps(progress), drawnOps(like(progress, dom.ShowsProgress)))
+}
+
+func TestAnElementThatOnlyHoldsAValueIsLeftToItsRules(t *testing.T) {
+	for _, does := range []dom.Behaviour{dom.Range, dom.ShowsProgress} {
+		t.Run(does.String(), func(t *testing.T) {
+			b := like(ctl(dom.Input, 100, 20, "value", "50"), does)
+			b.Style.Background = blue
+			b.Style.Appearance = computed.AppearanceNone
+
+			drawn := paintOne(b)
+
+			assert.Len(t, drawn.of("rect"), 1, "its background, behind its box")
+			assert.Empty(t, drawn.of("round"))
+			assert.Empty(t, drawn.of("circle"))
+		})
+	}
+}
+
+func TestATagWithALookOfItsOwnKeepsItWhateverItDoes(t *testing.T) {
+	button := ctl(dom.Button, 100, 20, "value", "50")
+	button.Node.SetBehaviour(dom.Range)
+
+	assert.Empty(t, paintOne(button).of("circle"), "a button given a range is still a button")
+}
+
+func TestThePointerIsOverThePartsOfAnElementDrawnAsARange(t *testing.T) {
+	input := ctl(dom.Input, 100, 20, "type", "range", "value", "50")
+	drawn := like(input, dom.Range)
+
+	for _, x := range []float32{20, 60, 108} {
+		at := geom.V2(x, 20)
+		assert.Equal(t, ControlPartsAt(input, geom.V2(10, 10), at), ControlPartsAt(drawn, geom.V2(10, 10), at))
+	}
+	assert.Equal(t, dom.PartHover, ControlPartsAt(drawn, geom.V2(10, 10), geom.V2(60, 20)), "over its thumb")
+
+	drawn.Style.Appearance = computed.AppearanceNone
+	assert.Zero(t, ControlPartsAt(drawn, geom.V2(10, 10), geom.V2(60, 20)), "it has no thumb of the engine's")
+}

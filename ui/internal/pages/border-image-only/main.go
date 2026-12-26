@@ -12,6 +12,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -54,9 +55,9 @@ func main() {
 	files := fstest.MapFS{"page.css": {Data: []byte(sheet)}, "frame.png": {Data: frame()}}
 	d := usual.Document(css.Stylesheet(files, "page.css"))
 	d.Body().Append(
-		ui.Div(ui.Class("framed", "box")),
-		ui.Button(ui.Class("framed")),
-		ui.Div(ui.Class("framed", "box", "lost")),
+		html.Div(ui.Class("framed", "box")),
+		html.Button(ui.Class("framed")),
+		html.Div(ui.Class("framed", "box", "lost")),
 	)
 	pages.Run(d, 320, 100)
 }

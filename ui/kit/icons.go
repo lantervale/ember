@@ -11,12 +11,13 @@ import (
 	"testing/fstest"
 	"unicode"
 
-	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // Icons is an icon font and the names of its
-// glyphs. An icon is a span of class "kit-icon" drawn in the font, at its
+// glyphs. An icon is a text of class "kit-icon" drawn in the font, at its
 // element's font size and colour. The engine ships none; a game loads one
 // such as Lucide with LoadIcons, and gives it to its Document with Sheet.
 type Icons struct {
@@ -70,15 +71,20 @@ func codePoint(v any) (rune, bool) {
 	return 0, false
 }
 
-// Sheet gives a Document the icon font, as an @font-face of its own
-// family, and the class of the same name its icons carry.
+// Sheet gives a Document the icon font, under a family of its own,
+// and the class of the same name its icons carry.
 func (i *Icons) Sheet() ui.DocumentOption {
-	css := fmt.Sprintf("@font-face { font-family: %q; src: url(%q); }\n.kit-icon.%s { font-family: %q; }\n", i.family,
-		i.file, i.family, i.family)
-	return embercss.Stylesheet(fstest.MapFS{
-		"icons.css": {Data: []byte(css)},
-		i.file:      {Data: i.ttf},
-	}, "icons.css")
+	drawn := style.Rule(
+		selector.Class("kit-icon").Class(i.family),
+		style.FontFamily(i.family),
+	)
+	font := ui.FontFace(i.family, fstest.MapFS{i.file: {Data: i.ttf}}, i.file)
+	rules := ui.Styles(style.Sheet("icons", drawn))
+
+	return func(d *ui.Document) {
+		font(d)
+		rules(d)
+	}
 }
 
 // Family is the font family the icons draw in.
@@ -98,10 +104,10 @@ func (i *Icons) glyph(name string) string {
 	return ""
 }
 
-// NewIcon is a span showing only the icon named name of set, the old ember/ui's
+// NewIcon is a text showing only the icon named name of set, the old ember/ui's
 // NewIcon; empty for a name the set lacks.
 func NewIcon(set *Icons, name string, args ...ui.Arg) *ui.Node {
-	n := ui.Span(ui.Class("kit-icon", set.family), ui.Attr("data-icon", name), ui.Text(set.glyph(name)))
+	n := newText(ui.Class("kit-icon", set.family), ui.Attr("data-icon", name), ui.Text(set.glyph(name)))
 	for _, a := range args {
 		a.Apply(n)
 	}

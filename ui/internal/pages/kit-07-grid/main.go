@@ -6,10 +6,12 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
 	"github.com/lantervale/ember/ui/kit"
+	"github.com/lantervale/ember/ui/style"
 )
 
 const sheet = `
@@ -20,7 +22,7 @@ body { background-color: var(--window-color); padding: 16px; display: grid; grid
   padding: 2px 6px; }
 `
 
-func cell(text string) *ui.Node { return ui.Div(ui.Class("cell"), ui.Text(text)) }
+func cell(text string) *ui.Node { return html.Div(ui.Class("cell"), ui.Text(text)) }
 
 func cells(texts ...string) []ui.Arg {
 	args := make([]ui.Arg, len(texts))
@@ -40,9 +42,14 @@ func main() {
 	row("3 columns", kit.Grid(3, cells("a", "bb", "ccc", "dddd", "e", "ff", "g")...))
 	row("gap 10", kit.Grid(2, append([]ui.Arg{kit.Gap(10)}, cells("one", "two", "three", "four")...)...))
 	row("padding 8", kit.Grid(2, append([]ui.Arg{kit.Padding(8)}, cells("one", "two", "three", "four")...)...))
-	row("max-content 1fr", kit.Grid(2, append([]ui.Arg{kit.Columns("max-content 1fr")}, cells("name", "grass",
-		"occluder group", "walls")...)...))
-	row("1fr 1fr", kit.Grid(2, append([]ui.Arg{kit.Columns("1fr 1fr")}, cells("left", "right", "a longer cell",
-		"b")...)...))
+
+	named := kit.Grid(2, cells("name", "grass", "occluder group", "walls")...)
+	kit.Columns(style.TrackOf(style.MaxContent), style.Fr(1)).Apply(named)
+	row("max-content 1fr", named)
+
+	halves := kit.Grid(2, cells("left", "right", "a longer cell", "b")...)
+	kit.Columns(style.Fr(1), style.Fr(1)).Apply(halves)
+	row("1fr 1fr", halves)
+
 	pages.Run(d, 420, 480)
 }

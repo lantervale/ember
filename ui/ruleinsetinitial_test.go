@@ -7,15 +7,15 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 func TestARuleInsetMovesFromItsInitialValue(t *testing.T) {
 	sheet := "@keyframes move { from { column-rule-inset-cap-start: initial } " +
 		"to { column-rule-inset-cap-start: 10px } }\n" +
 		"div { animation: move 100s linear -50s }"
-	box := ui.Div()
+	box := html.Div()
 	d := usual.Document(css.CSS(sheet))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))

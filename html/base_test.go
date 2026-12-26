@@ -8,6 +8,7 @@ import (
 
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/agent"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/usual"
@@ -16,17 +17,20 @@ import (
 )
 
 // noBackground is background: none as its longhands, which is how internal/agent says it.
+// The kit says the two that show: nothing under its base sets the seven others.
 const noBackground = "background-image: none; background-color: initial; " +
 	"background-repeat: initial; background-position-x: initial; " +
 	"background-position-y: initial; background-size: initial; " +
 	"background-attachment: initial; background-origin: initial; background-clip: initial"
+
+const kitsNoBackground = "background-color: transparent; background-image: none"
 
 // The kit writes its base with public names only, so its rules stand twice.
 func TestTheKitsBaseIsTheLooksWordForWord(t *testing.T) {
 	t.Parallel()
 	kits := ruleTexts(t, rules.SetOf(kit.Base()).Runs)
 	for i, rule := range kits {
-		kits[i] = strings.Replace(rule, "background: none", noBackground, 1)
+		kits[i] = strings.Replace(rule, kitsNoBackground, noBackground, 1)
 	}
 
 	assert.Equal(t, ruleTexts(t, rules.SetOf(agent.Base()).Runs), kits)
@@ -50,18 +54,18 @@ func listBoxes(options ...ui.DocumentOption) []string {
 		ui.Attr("disabled", ""),
 		ui.Attr("dir", "rtl"),
 	} {
-		chosen := ui.Option(
+		chosen := html.Option(
 			ui.Attr("selected", ""),
 			ui.Text("a"),
 		)
-		off := ui.Option(
+		off := html.Option(
 			ui.Attr("disabled", ""),
 			ui.Attr("selected", ""),
 			ui.Text("b"),
 		)
-		inGroup := ui.Option(ui.Text("c"))
-		group := ui.Optgroup("group", inGroup)
-		list := ui.Select(
+		inGroup := html.Option(ui.Text("c"))
+		group := html.Optgroup("group", inGroup)
+		list := html.Select(
 			ui.Attr("multiple", ""),
 			ui.Attr("size", "4"),
 			attribute,

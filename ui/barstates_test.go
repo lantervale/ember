@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
@@ -21,7 +22,7 @@ import (
 // 90, its thumb 26 long at its top.
 func buttonedBox(t *testing.T) (*ui.Node, *input.State, func(int)) {
 	t.Helper()
-	s := ui.Div(ui.Class("s"), ui.Div(css.Style("height: 300px")))
+	s := html.Div(ui.Class("s"), html.Div(css.Style("height: 300px")))
 	d := usual.Document(css.CSS(`body { margin: 0; }
 .s { width: 100px; height: 100px; overflow-y: scroll; }
 .s::-webkit-scrollbar { width: 12px; }
@@ -68,7 +69,7 @@ func TestAPressOnAStyledButtonScrollsALine(t *testing.T) {
 }
 
 func TestAnInactiveWindowRestylesTheBarsWindowInactiveRules(t *testing.T) {
-	s := ui.Div(ui.Class("s"), ui.Div(css.Style("height: 300px")))
+	s := html.Div(ui.Class("s"), html.Div(css.Style("height: 300px")))
 	d := usual.Document(css.CSS(`.s { width: 100px; height: 100px; overflow-y: scroll; }
 .s::-webkit-scrollbar { width: 12px; }
 .s::-webkit-scrollbar-thumb { background-color: #0000ff; }

@@ -10,6 +10,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -62,19 +63,19 @@ input, progress, meter { position: absolute; margin: 0; }
 func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	rng := func(value string, class ...string) *ui.Node {
-		return ui.Input(ui.Type("range"), ui.Value(value), ui.Class(class...))
+		return html.Input(ui.Type("range"), ui.Value(value), ui.Class(class...))
 	}
 	d.Body().Append(
 		rng("20", "none", "a"),
-		ui.Progress(ui.Value("0.5"), ui.Class("none", "p")),
-		ui.Meter(ui.Value("0.5"), ui.Class("none", "m")),
+		html.Progress(ui.Value("0.5"), ui.Class("none", "p")),
+		html.Meter(ui.Value("0.5"), ui.Class("none", "m")),
 		rng("30", "none", "v1"),
 		rng("30", "none", "v2"),
 		rng("30", "v3"),
 		rng("30", "v4"),
 		rng("30", "none", "v5"),
-		ui.Progress(ui.Class("none", "i1")),
-		ui.Progress(ui.Class("none", "i2")),
+		html.Progress(ui.Class("none", "i1")),
+		html.Progress(ui.Class("none", "i2")),
 	)
 	pages.Run(d, 440, 240)
 }

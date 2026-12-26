@@ -40,7 +40,7 @@ func (x *ctx) resolveIntrinsicSize(s values.IntrinsicSize) computed.IntrinsicSiz
 	return size
 }
 
-// resolveClipMargin is s on the element.
+// resolveClipMargin is s on the element: below zero it draws the clip in.
 func (x *ctx) resolveClipMargin(s values.Clipping) computed.ClipMargin {
 	margin := computed.ClipMargin{Box: s.Box}
 	if s.Sized {
@@ -226,6 +226,11 @@ var intrinsicSizes = interp[computed.IntrinsicSize]{
 		sum := a
 		sum.Px += b.Px
 		return sum, true
+	},
+	hold: func(v computed.IntrinsicSize) computed.IntrinsicSize {
+		v.Px = max(v.Px, 0)
+
+		return v
 	},
 }
 

@@ -21,7 +21,7 @@ const SystemPath = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome
 // Path is the Chrome the tests run: EMBER_CHROME, else the pinned Chrome for
 // Testing task chrome fetched, else the system's.
 func Path() string {
-	return PathIn(os.Getenv("EMBER_CHROME"), filepath.Join(pinFolder(), "lib"), runtime.GOOS, runtime.GOARCH)
+	return PathIn(os.Getenv("EMBER_CHROME"), filepath.Join(PinFolder(), "lib"), runtime.GOOS, runtime.GOARCH)
 }
 
 // PathIn is Path where EMBER_CHROME is named and task chrome fetches into lib.
@@ -56,8 +56,9 @@ func PinnedIn(lib, goos, goarch string) string {
 	return filepath.Join(lib, PinnedVersion(), "chrome-"+platform, filepath.FromSlash(exe))
 }
 
-// pinFolder is where the pin is, its VERSION and what task chrome fetches.
-func pinFolder() string {
+// PinFolder is where the pin is, its VERSION and MD5SUMS and what task chrome fetches:
+// ui/internal/chrome, the folder the comparisons left for internal/uichrome.
+func PinFolder() string {
 	_, file, _, _ := runtime.Caller(0)
 	module := filepath.Dir(filepath.Dir(filepath.Dir(file)))
 
@@ -69,7 +70,7 @@ func pinFolder() string {
 //
 //nolint:gochecknoglobals // read once
 var PinnedVersion = sync.OnceValue(func() string {
-	version, err := os.ReadFile(filepath.Join(pinFolder(), "VERSION"))
+	version, err := os.ReadFile(filepath.Join(PinFolder(), "VERSION"))
 	if err != nil {
 		panic(fmt.Sprintf("chrome: no pinned version: %v", err))
 	}

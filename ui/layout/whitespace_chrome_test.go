@@ -8,8 +8,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // squeezed is build's paragraph at each width from 20px to 150px, so every break it can
@@ -28,11 +29,11 @@ func TestSpacesAZeroWidthSpaceKeepsApartMatchChrome(t *testing.T) {
 	const zwsp = "\u200b"
 	boxed := css.Style("background: #ddd")
 	d := page(
-		ui.P(ui.Text("a"), ui.Span(boxed, ui.Text(zwsp+" "+zwsp+" "+zwsp+" "+zwsp)), ui.Text("b")),
-		ui.P(ui.Text("a"), ui.Span(boxed, ui.Text(" "+zwsp+" "+zwsp+" ")), ui.Text("b")),
-		ui.P(ui.Text("a "+zwsp+" b"), ui.Span(boxed, ui.Text("\u00a0\u00a0\u00a0")), ui.Text("c")),
+		html.P(ui.Text("a"), html.Span(boxed, ui.Text(zwsp+" "+zwsp+" "+zwsp+" "+zwsp)), ui.Text("b")),
+		html.P(ui.Text("a"), html.Span(boxed, ui.Text(" "+zwsp+" "+zwsp+" ")), ui.Text("b")),
+		html.P(ui.Text("a "+zwsp+" b"), html.Span(boxed, ui.Text("\u00a0\u00a0\u00a0")), ui.Text("c")),
 	)
-	r := chrome.Match(t, d, geom.V2(800, 600))
+	r := uichrome.Match(t, d, geom.V2(800, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -43,106 +44,106 @@ func TestSpacesAtLineEdgesMatchChrome(t *testing.T) {
 	const boxed = "background: #ddd"
 	cases := map[string]*ui.Document{
 		"a leading space at the line's start": page(
-			ui.P(ui.Span(ui.Text("  lead")), ui.Text(" after")),
-			ui.P(ui.Span(css.Style(padded), ui.Text("  lead")), ui.Text(" after")),
+			html.P(html.Span(ui.Text("  lead")), ui.Text(" after")),
+			html.P(html.Span(css.Style(padded), ui.Text("  lead")), ui.Text(" after")),
 		),
 		"a trailing space at the line's end": page(
-			ui.P(ui.Text("before "), ui.Span(ui.Text("trail   "))),
-			ui.P(ui.Text("before "), ui.Span(css.Style(padded), ui.Text("trail   "))),
-			ui.P(ui.Text("before "), ui.Span(ui.Text("trail")), ui.Text(" ")),
-			ui.P(ui.Text("before "), ui.Span(ui.Text("trail ")), ui.Text(" "), ui.Span(ui.Text(" "))),
+			html.P(ui.Text("before "), html.Span(ui.Text("trail   "))),
+			html.P(ui.Text("before "), html.Span(css.Style(padded), ui.Text("trail   "))),
+			html.P(ui.Text("before "), html.Span(ui.Text("trail")), ui.Text(" ")),
+			html.P(ui.Text("before "), html.Span(ui.Text("trail ")), ui.Text(" "), html.Span(ui.Text(" "))),
 		),
 		"both": page(
-			ui.P(ui.Span(ui.Text(" both "))),
-			ui.P(ui.Span(css.Style(padded), ui.Text(" both "))),
-			ui.Div(ui.Span(ui.Text(" one ")), ui.Span(ui.Text(" two "))),
+			html.P(html.Span(ui.Text(" both "))),
+			html.P(html.Span(css.Style(padded), ui.Text(" both "))),
+			html.Div(html.Span(ui.Text(" one ")), html.Span(ui.Text(" two "))),
 		),
 		"in the middle of a line": page(
-			ui.P(ui.Text("a"), ui.Span(ui.Text(" mid ")), ui.Text("b")),
-			ui.P(ui.Text("a "), ui.Span(ui.Text(" mid ")), ui.Text(" b")),
-			ui.P(ui.Text("a"), ui.Span(css.Style(padded), ui.Text(" mid ")), ui.Text("b")),
-			ui.P(ui.Text("a"), ui.Span(ui.Text("mid ")), ui.Span(ui.Text(" next ")), ui.Text("b")),
+			html.P(ui.Text("a"), html.Span(ui.Text(" mid ")), ui.Text("b")),
+			html.P(ui.Text("a "), html.Span(ui.Text(" mid ")), ui.Text(" b")),
+			html.P(ui.Text("a"), html.Span(css.Style(padded), ui.Text(" mid ")), ui.Text("b")),
+			html.P(ui.Text("a"), html.Span(ui.Text("mid ")), html.Span(ui.Text(" next ")), ui.Text("b")),
 		),
 		"nested spans": page(
-			ui.P(ui.Span(ui.Text(" "), ui.Span(ui.Text(" in ")), ui.Text(" "))),
-			ui.P(ui.Span(ui.Span(ui.Span(ui.Text(" deep "))))),
-			ui.P(ui.Span(css.Style(padded), ui.Text(" out "), ui.Span(css.Style(padded), ui.Text(" in ")))),
-			ui.P(ui.Text("a "), ui.Span(css.Style(boxed), ui.Text("out "), ui.Span(ui.Text("in "))), ui.Text("b"),
-				ui.Span(css.Style(boxed), ui.Text(" c "), ui.Span(ui.Text(" d ")))),
+			html.P(html.Span(ui.Text(" "), html.Span(ui.Text(" in ")), ui.Text(" "))),
+			html.P(html.Span(html.Span(html.Span(ui.Text(" deep "))))),
+			html.P(html.Span(css.Style(padded), ui.Text(" out "), html.Span(css.Style(padded), ui.Text(" in ")))),
+			html.P(ui.Text("a "), html.Span(css.Style(boxed), ui.Text("out "), html.Span(ui.Text("in "))), ui.Text("b"),
+				html.Span(css.Style(boxed), ui.Text(" c "), html.Span(ui.Text(" d ")))),
 		),
 		"a trailing space at a soft wrap": page(squeezed(func(width string) *ui.Node {
-			return ui.P(css.Style(width), ui.Text("aaa "), ui.Span(ui.Text(" bbb ccc ")), ui.Text("ddd eee"))
+			return html.P(css.Style(width), ui.Text("aaa "), html.Span(ui.Text(" bbb ccc ")), ui.Text("ddd eee"))
 		})...),
 		"a leading space at a soft wrap": page(squeezed(func(width string) *ui.Node {
-			return ui.P(css.Style(width), ui.Text("aaa"), ui.Span(ui.Text(" bbb ccc")), ui.Text(" ddd"),
-				ui.Span(css.Style("padding: 0 4px"), ui.Text(" eee ")), ui.Text("fff"))
+			return html.P(css.Style(width), ui.Text("aaa"), html.Span(ui.Text(" bbb ccc")), ui.Text(" ddd"),
+				html.Span(css.Style("padding: 0 4px"), ui.Text(" eee ")), ui.Text("fff"))
 		})...),
 		"only white space": page(
-			ui.P(ui.Text("a"), ui.Span(ui.Text(" ")), ui.Text("b")),
-			ui.P(ui.Span(ui.Text(" ")), ui.Text("b")),
-			ui.P(ui.Text("a"), ui.Span(ui.Text("  "))),
-			ui.P(ui.Text("a"), ui.Span(css.Style(padded), ui.Text("  "))),
-			ui.P(ui.Text("a "), ui.Span(ui.Text(" ")), ui.Text(" b")),
-			ui.P(ui.Text("a"), ui.Span(ui.Span(ui.Text(" "))), ui.Span(ui.Text(" "))),
+			html.P(ui.Text("a"), html.Span(ui.Text(" ")), ui.Text("b")),
+			html.P(html.Span(ui.Text(" ")), ui.Text("b")),
+			html.P(ui.Text("a"), html.Span(ui.Text("  "))),
+			html.P(ui.Text("a"), html.Span(css.Style(padded), ui.Text("  "))),
+			html.P(ui.Text("a "), html.Span(ui.Text(" ")), ui.Text(" b")),
+			html.P(ui.Text("a"), html.Span(html.Span(ui.Text(" "))), html.Span(ui.Text(" "))),
 		),
 		"pre": page(
-			ui.Div(css.Style("white-space: pre"), ui.Span(ui.Text("  pre  "))),
-			ui.Div(css.Style("white-space: pre"), ui.Text("a"), ui.Span(ui.Text("  pre  ")), ui.Text("b")),
-			ui.Div(ui.Span(css.Style("white-space: pre"), ui.Text("  pre  "))),
+			html.Div(css.Style("white-space: pre"), html.Span(ui.Text("  pre  "))),
+			html.Div(css.Style("white-space: pre"), ui.Text("a"), html.Span(ui.Text("  pre  ")), ui.Text("b")),
+			html.Div(html.Span(css.Style("white-space: pre"), ui.Text("  pre  "))),
 		),
 		"pre-wrap": page(
-			ui.Div(css.Style("white-space: pre-wrap"), ui.Span(css.Style(boxed), ui.Text("  kept  "))),
-			ui.Div(css.Style("white-space: pre-wrap"), ui.Text("a"), ui.Span(ui.Text("  kept  ")), ui.Text("b")),
-			ui.Div(ui.Span(css.Style("white-space: pre-wrap; "+boxed), ui.Text("  kept  "))),
+			html.Div(css.Style("white-space: pre-wrap"), html.Span(css.Style(boxed), ui.Text("  kept  "))),
+			html.Div(css.Style("white-space: pre-wrap"), ui.Text("a"), html.Span(ui.Text("  kept  ")), ui.Text("b")),
+			html.Div(html.Span(css.Style("white-space: pre-wrap; "+boxed), ui.Text("  kept  "))),
 		),
 		"pre-line and nowrap": page(
-			ui.Div(css.Style("white-space: pre-line"), ui.Span(css.Style(boxed), ui.Text("  one  \n  two  "))),
-			ui.Div(css.Style("white-space: nowrap"), ui.Span(ui.Text("  one  ")), ui.Span(ui.Text("  two  "))),
+			html.Div(css.Style("white-space: pre-line"), html.Span(css.Style(boxed), ui.Text("  one  \n  two  "))),
+			html.Div(css.Style("white-space: nowrap"), html.Span(ui.Text("  one  ")), html.Span(ui.Text("  two  "))),
 		),
 		"an inline-block shrinks to fit": page(
-			ui.Div(ui.Div(css.Style("display: inline-block; border: 1px solid"), ui.Span(ui.Text(" shrink ")))),
-			ui.Div(ui.Div(css.Style("display: inline-block; border: 1px solid"),
-				ui.Text("a "), ui.Span(ui.Text(" shrink to fit ")), ui.Text(" "))),
-			ui.Div(css.Style("display: flex"), ui.Div(ui.Span(ui.Text(" item "))), ui.Div(ui.Span(ui.Text(" item ")))),
-			ui.Div(css.Style("width: min-content; border: 1px solid"), ui.Span(ui.Text(" two words "))),
-			ui.Div(css.Style("float: left; border: 1px solid"), ui.Span(css.Style(padded), ui.Text(" floated "))),
-			ui.Div(css.Style("clear: left; width: min-content"),
-				ui.Text("aaa"), ui.Span(css.Style("padding-left: 20px"), ui.Text(" b"))),
-			ui.Div(css.Style("width: min-content"),
-				ui.Text("a "), ui.Span(css.Style("padding-right: 30px"), ui.Text("b ")), ui.Text("c")),
-			ui.Div(css.Style("width: min-content"),
-				ui.Text("a "), ui.Span(css.Style("padding: 0 30px"), ui.Text(" b ")), ui.Text(" c")),
+			html.Div(html.Div(css.Style("display: inline-block; border: 1px solid"), html.Span(ui.Text(" shrink ")))),
+			html.Div(html.Div(css.Style("display: inline-block; border: 1px solid"),
+				ui.Text("a "), html.Span(ui.Text(" shrink to fit ")), ui.Text(" "))),
+			html.Div(css.Style("display: flex"), html.Div(html.Span(ui.Text(" item "))), html.Div(html.Span(ui.Text(" item ")))),
+			html.Div(css.Style("width: min-content; border: 1px solid"), html.Span(ui.Text(" two words "))),
+			html.Div(css.Style("float: left; border: 1px solid"), html.Span(css.Style(padded), ui.Text(" floated "))),
+			html.Div(css.Style("clear: left; width: min-content"),
+				ui.Text("aaa"), html.Span(css.Style("padding-left: 20px"), ui.Text(" b"))),
+			html.Div(css.Style("width: min-content"),
+				ui.Text("a "), html.Span(css.Style("padding-right: 30px"), ui.Text("b ")), ui.Text("c")),
+			html.Div(css.Style("width: min-content"),
+				ui.Text("a "), html.Span(css.Style("padding: 0 30px"), ui.Text(" b ")), ui.Text(" c")),
 		),
 		"text-align": page(
-			ui.P(css.Style("text-align: right"), ui.Span(ui.Text(" right "))),
-			ui.P(css.Style("text-align: center"), ui.Span(ui.Text(" center "))),
-			ui.P(
+			html.P(css.Style("text-align: right"), html.Span(ui.Text(" right "))),
+			html.P(css.Style("text-align: center"), html.Span(ui.Text(" center "))),
+			html.P(
 				css.Style("text-align: right; width: 90px"),
 				ui.Text("aaa "),
-				ui.Span(ui.Text(" bbb ccc ")),
+				html.Span(ui.Text(" bbb ccc ")),
 				ui.Text("ddd eee"),
 			),
-			ui.P(css.Style("text-align: center; width: 90px"), ui.Text("aaa "), ui.Span(ui.Text(" bbb ccc ")),
+			html.P(css.Style("text-align: center; width: 90px"), ui.Text("aaa "), html.Span(ui.Text(" bbb ccc ")),
 				ui.Text("ddd eee")),
-			ui.P(css.Style("text-align: justify; width: 90px"), ui.Text("aaa "), ui.Span(ui.Text(" bbb ccc ")),
-				ui.Text("ddd eee "), ui.Span(ui.Text(" fff ggg hhh ")), ui.Text("iii")),
-			ui.P(css.Style("text-align: justify; width: 120px"), ui.Span(ui.Text(" "+sentence+" "))),
+			html.P(css.Style("text-align: justify; width: 90px"), ui.Text("aaa "), html.Span(ui.Text(" bbb ccc ")),
+				ui.Text("ddd eee "), html.Span(ui.Text(" fff ggg hhh ")), ui.Text("iii")),
+			html.P(css.Style("text-align: justify; width: 120px"), html.Span(ui.Text(" "+sentence+" "))),
 		),
 		"a link alone in a list item": page(
-			ui.Div(css.Style("width: 200px"),
-				ui.Div(ui.Span(ui.Text("\n\t\t\t\t\tView All Designs\t\t\t\t"))),
-				ui.Div(ui.Span(ui.Text("\n\t\t\t\t\tCSS Resources\t\t\t\t")), ui.Text("\n\t\t\t")),
-				ui.Div(ui.Text("\n\t\t\t"), ui.Span(ui.Text("\n\t\t\t\t\tFAQ\t\t\t\t")), ui.Text("\n\t\t\t"))),
+			html.Div(css.Style("width: 200px"),
+				html.Div(html.Span(ui.Text("\n\t\t\t\t\tView All Designs\t\t\t\t"))),
+				html.Div(html.Span(ui.Text("\n\t\t\t\t\tCSS Resources\t\t\t\t")), ui.Text("\n\t\t\t")),
+				html.Div(ui.Text("\n\t\t\t"), html.Span(ui.Text("\n\t\t\t\t\tFAQ\t\t\t\t")), ui.Text("\n\t\t\t"))),
 		),
 		"beside a float": styled(".l { float: left; width: 60px; height: 50px; }",
-			ui.Div(css.Style("width: 200px"), ui.Div(ui.Class("l")),
-				ui.P(css.Style("margin: 0"), ui.Span(ui.Text(" aaa bbb ")), ui.Span(ui.Text(" ccc ddd eee fff ")),
-					ui.Text("ggg hhh "), ui.Span(ui.Text(" iii jjj kkk lll mmm nnn ")))),
+			html.Div(css.Style("width: 200px"), html.Div(ui.Class("l")),
+				html.P(css.Style("margin: 0"), html.Span(ui.Text(" aaa bbb ")), html.Span(ui.Text(" ccc ddd eee fff ")),
+					ui.Text("ggg hhh "), html.Span(ui.Text(" iii jjj kkk lll mmm nnn ")))),
 		),
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 			matchText(t, d, geom.V2(800, 600))
 			matchSpanFragments(t, d, geom.V2(800, 600))

@@ -40,15 +40,33 @@ func folders() []move.Rule {
 		engineFolder("rules"),
 		{
 			Name:  "css",
-			About: "the folder ui/css is css",
+			About: "the folder ui/css goes in the package css, which no longer passes its names on",
 			From:  ember + "ui/css",
 			To:    ember + "css",
+			Merge: &move.Merge{
+				Files: map[string]string{
+					"inspect.go": "documentinspect.go",
+				},
+				Names: map[string]string{
+					"blockOf":         "copiedBlockOf",
+					"decorationLines": "copiedDecorationLines",
+					"spacingText":     "copiedSpacingText",
+				},
+			},
 		},
 		{
 			Name:  "kit",
 			About: "the folder ui/kit is kit",
 			From:  ember + "ui/kit",
 			To:    ember + "kit",
+		},
+		engineFolder("shard"),
+		engineFolder("sheettest"),
+		{
+			Name:  "uichrome",
+			About: "the folder ui/internal/chrome is internal/uichrome, where the tests of css reach it",
+			From:  ember + "ui/internal/chrome",
+			To:    ember + "internal/uichrome",
 		},
 	}
 }

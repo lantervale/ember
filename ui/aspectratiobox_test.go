@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -29,8 +30,8 @@ func TestAnAspectRatioSizesTheBoxBoxSizingNames(t *testing.T) {
 	leaves := make([]*ui.Node, len(cases))
 	blocks := make([]*ui.Node, len(cases))
 	for i, c := range cases {
-		leaves[i] = ui.Div(css.Style("width: 50px; padding-left: 50px; " + c.style))
-		blocks[i] = ui.Div(css.Style("width: 50px; padding-left: 50px; "+c.style), ui.Div())
+		leaves[i] = html.Div(css.Style("width: 50px; padding-left: 50px; " + c.style))
+		blocks[i] = html.Div(css.Style("width: 50px; padding-left: 50px; "+c.style), html.Div())
 		doc.Body().Append(leaves[i], blocks[i])
 	}
 
@@ -48,13 +49,13 @@ func TestAnAspectRatioSizesTheBoxBoxSizingNames(t *testing.T) {
 // content grows it past. From WPT's block-aspect-ratio-050.
 func TestContentGrowsABlockPastItsRatio(t *testing.T) {
 	doc := usual.Document(ui.BrowserSheets())
-	box := ui.Div(
+	box := html.Div(
 		css.Style("width: 100px; aspect-ratio: auto 1/1; box-sizing: border-box; padding-top: 10px; padding-left: 50px"),
-		ui.Div(css.Style("height: 90px")),
+		html.Div(css.Style("height: 90px")),
 	)
-	scroller := ui.Div(
+	scroller := html.Div(
 		css.Style("width: 100px; aspect-ratio: 1/1; overflow: hidden"),
-		ui.Div(css.Style("height: 300px")),
+		html.Div(css.Style("height: 300px")),
 	)
 	doc.Body().Append(box, scroller)
 

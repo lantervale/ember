@@ -7,12 +7,12 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
-	"github.com/lantervale/ember/ui"
 )
 
 func TestACornerShorthandComputes(t *testing.T) {
-	box := ui.Div(css.Style("font-size: 16px; corner: 3% 5rem superellipse(0.4)"))
+	box := html.Div(css.Style("font-size: 16px; corner: 3% 5rem superellipse(0.4)"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
@@ -23,7 +23,7 @@ func TestACornerShorthandComputes(t *testing.T) {
 }
 
 func TestACornerShorthandsRadiiComputeAsFewAsSayThem(t *testing.T) {
-	box := ui.Div(css.Style("corner-top-left: 2% notch; corner-bottom-right: 0 bevel"))
+	box := html.Div(css.Style("corner-top-left: 2% notch; corner-bottom-right: 0 bevel"))
 	d := usual.Document()
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))

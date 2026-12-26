@@ -13,6 +13,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -73,7 +74,7 @@ func main() {
 		"over", "stack", "lists", "cycled", "clips", "origins", "space", "space-x", "round", "round-x",
 		"space-round", "lone", "fixed", "rounded", "sized",
 	} {
-		d.Body().Append(ui.Div(ui.Class(strings.Fields(class)...)))
+		d.Body().Append(html.Div(ui.Class(strings.Fields(class)...)))
 	}
 	pages.Run(d, 640, 330)
 }

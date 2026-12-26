@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -34,16 +35,16 @@ func contextsPage() *ui.Document {
 p { margin: 0; }
 `))
 	for i := range 400 {
-		section := ui.Div(ui.Class("s"))
+		section := html.Div(ui.Class("s"))
 		for j := range i * 7 % 5 {
-			section.Append(ui.Div(ui.Class("n"), ui.Text(fmt.Sprint("note ", i, " ", j))))
+			section.Append(html.Div(ui.Class("n"), ui.Text(fmt.Sprint("note ", i, " ", j))))
 		}
 		lines := 1
 		if i%9 == 0 {
 			lines = 60
 		}
 		for range lines {
-			section.Append(ui.P(ui.Text("The quick brown fox jumps over the lazy dog, and the dog sleeps on in the sun.")))
+			section.Append(html.P(ui.Text("The quick brown fox jumps over the lazy dog, and the dog sleeps on in the sun.")))
 		}
 		doc.Body().Append(section)
 	}

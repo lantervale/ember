@@ -16,6 +16,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
@@ -75,18 +76,18 @@ func main() {
 		"background-text.css": {Data: []byte(sheet)}, "mark.png": {Data: mark()},
 		"frame.svg": {Data: []byte(frame)},
 	}, "background-text.css"))
-	div := func(class, text string) *ui.Node { return ui.Div(ui.Class(class), ui.Text(text)) }
+	div := func(class, text string) *ui.Node { return html.Div(ui.Class(class), ui.Text(text)) }
 	d.Body().Append(
 		div("gradient", "Lantern"),
 		div("picture", "Vale"),
 		div("webkit", "Ember"),
-		ui.Div(ui.Class("held"), ui.Text("Held "), ui.Span(ui.Text("and its child"))),
+		html.Div(ui.Class("held"), ui.Text("Held "), html.Span(ui.Text("and its child"))),
 		div("layers", "Layers"),
 		div("fill", "Filled apart"),
 		div("caps", "Glyphs in Caps"),
-		ui.Div(ui.Class("turned"), ui.Div(ui.Class("fixed"))),
-		ui.Div(ui.Class("frame")), ui.Div(ui.Class("frame", "filled")),
-		ui.Ol(ui.Li(ui.Text("a shadowed marker")), ui.Li(ui.Text("and another"))),
+		html.Div(ui.Class("turned"), html.Div(ui.Class("fixed"))),
+		html.Div(ui.Class("frame")), html.Div(ui.Class("frame", "filled")),
+		html.Ol(html.Li(ui.Text("a shadowed marker")), html.Li(ui.Text("and another"))),
 	)
 	pages.Run(d, 640, 300)
 }

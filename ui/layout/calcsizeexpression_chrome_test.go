@@ -7,9 +7,10 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestCalcSizeOfMathFunctionsOfSizeLaysOutAsChrome(t *testing.T) {
@@ -24,12 +25,12 @@ div { margin: 2px 0; background: #ddd; }
 		for _, s := range []string{"width: calc-size(auto, " + c + ")", "width: calc-size(fit-content, " + c + ")",
 			"height: calc-size(auto, " + c + ")"} {
 			d.Body().Append(
-				ui.Div(css.Style(s), ui.Text("Two words and some more of them")),
-				ui.Div(ui.Class("pad"), css.Style(s), ui.Text("Two words and some more of them")),
-				ui.Div(ui.Class("float"), css.Style(s), ui.Text("Two words")),
+				html.Div(css.Style(s), ui.Text("Two words and some more of them")),
+				html.Div(ui.Class("pad"), css.Style(s), ui.Text("Two words and some more of them")),
+				html.Div(ui.Class("float"), css.Style(s), ui.Text("Two words")),
 			)
 		}
 	}
-	r := chrome.Match(t, d, geom.V2(800, 3000))
+	r := uichrome.Match(t, d, geom.V2(800, 3000))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

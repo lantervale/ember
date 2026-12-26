@@ -7,8 +7,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestWebkitBoxMatchesChrome(t *testing.T) {
@@ -16,13 +17,13 @@ func TestWebkitBoxMatchesChrome(t *testing.T) {
 .b > div { width: 40px; height: 30px; background: #888 } .b > .a { width: auto; height: auto }
 .v { -webkit-box-orient: vertical } .n { width: 100px }`
 	box := func(style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{ui.Class("b"), css.Style(style)}, kids...)...)
+		return html.Div(append([]ui.Arg{ui.Class("b"), css.Style(style)}, kids...)...)
 	}
 	item := func(style string, kids ...ui.Arg) *ui.Node {
-		return ui.Div(append([]ui.Arg{css.Style(style)}, kids...)...)
+		return html.Div(append([]ui.Arg{css.Style(style)}, kids...)...)
 	}
 	auto := func(style, text string) *ui.Node {
-		return ui.Div(ui.Class("a"), css.Style(style), ui.Text(text))
+		return html.Div(ui.Class("a"), css.Style(style), ui.Text(text))
 	}
 	cases := map[string]*ui.Document{
 		"-webkit-box-pack": styled(sheet,
@@ -71,18 +72,18 @@ func TestWebkitBoxMatchesChrome(t *testing.T) {
 			box("", ui.Class("n"), auto("-webkit-box-flex: 1; flex: 0 0 auto", "longwordhere"),
 				item("width: 80px; flex: 1"))),
 		"inline content as one item": styled(sheet+` .i { display: inline-block; width: 30px; height: 10px }`,
-			box("", ui.Class("n"), ui.Text("some text "), ui.Span(ui.Text("inline span")), ui.Text(" "),
-				ui.B(ui.Text("bold"))),
-			box("", ui.Class("n"), ui.Text("ab "), ui.Span(ui.Class("i")), ui.Text(" cd"), item("")),
-			box("width: 200px", ui.I(ui.Text("some")), ui.Text(" "), ui.I(ui.Text("text")), ui.Text(" "),
-				ui.Span(ui.I(ui.Text("inline")), ui.Text(" "), ui.I(ui.Text("span"))), ui.Text(" "), ui.B(ui.Text("bold"))),
+			box("", ui.Class("n"), ui.Text("some text "), html.Span(ui.Text("inline span")), ui.Text(" "),
+				html.B(ui.Text("bold"))),
+			box("", ui.Class("n"), ui.Text("ab "), html.Span(ui.Class("i")), ui.Text(" cd"), item("")),
+			box("width: 200px", html.I(ui.Text("some")), ui.Text(" "), html.I(ui.Text("text")), ui.Text(" "),
+				html.Span(html.I(ui.Text("inline")), ui.Text(" "), html.I(ui.Text("span"))), ui.Text(" "), html.B(ui.Text("bold"))),
 			box("width: 200px", ui.Text("some text inline span bold"), auto("", "blk"), ui.Text("more text here")),
-			ui.Span(ui.Class("b"), css.Style("display: -webkit-inline-box; width: auto; height: auto"),
+			html.Span(ui.Class("b"), css.Style("display: -webkit-inline-box; width: auto; height: auto"),
 				item("-webkit-box-flex: 1", ui.Text("a")), item("", ui.Text("b")))),
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 1200))
+			r := uichrome.Match(t, d, geom.V2(800, 1200))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

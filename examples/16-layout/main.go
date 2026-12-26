@@ -61,9 +61,9 @@ func newMenu() *ui.Document {
 
 	doc.Body().Append(kit.Column(ui.Class("menu"), kit.Padding(24), kit.Gap(16), kit.AlignCenter(),
 		kit.Label("Ember Quest", ui.ID("title")),
-		ui.Div(kit.Expand()),
+		html.Div(kit.Expand()),
 		levels,
-		ui.Div(kit.Expand()),
+		html.Div(kit.Expand()),
 		footer,
 	))
 	return doc
