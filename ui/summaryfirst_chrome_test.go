@@ -9,9 +9,9 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestTabGoesToASummaryFirstAsChrome tabs through a details whose summary is
@@ -28,8 +28,8 @@ func TestTabGoesToASummaryFirstAsChrome(t *testing.T) {
 
 	d := usual.Document()
 	d.Body().Append(ui.Button(ui.ID("start"), ui.Text("Start")), page())
-	srv, _ := chrome.Serve(t, d, nil, 0)
-	s := chrome.Open(t, srv.URL, geom.V2(400, 300), 1)
+	srv, _ := uichrome.Serve(t, d, nil, 0)
+	s := uichrome.Open(t, srv.URL, geom.V2(400, 300), 1)
 
 	var chromes []string
 	for range 4 {

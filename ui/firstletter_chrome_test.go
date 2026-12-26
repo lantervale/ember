@@ -14,9 +14,9 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestAPressOnAFirstLetterIsChromes presses across the box of a
@@ -56,7 +56,7 @@ func TestAPressOnAFirstLetterIsChromes(t *testing.T) {
 		t.Helper()
 		points, err := json.Marshal(at)
 		require.NoError(t, err)
-		out, err := chrome.Eval(l.doc, geom.V2(640, 360), fmt.Sprintf(`
+		out, err := uichrome.Eval(l.doc, geom.V2(640, 360), fmt.Sprintf(`
 			const texts = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 			while (w.nextNode()) texts.push(w.currentNode);
 			return %s.map(p => {
@@ -116,6 +116,6 @@ p::first-letter { font-size: 40px; color: #a00; }
 		"T est", "( x", "\" est"} {
 		d.Body().Append(ui.P(ui.Text(s)))
 	}
-	r := chrome.Match(t, d, geom.V2(400, 1200))
+	r := uichrome.Match(t, d, geom.V2(400, 1200))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

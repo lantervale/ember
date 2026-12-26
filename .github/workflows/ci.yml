@@ -114,7 +114,7 @@ jobs:
     steps: *test-steps
 
   # The ui Chrome suites, pixel pages and kit cards, split into five
-  # shards (task test:chrome, ui/internal/shard), one job each: two
+  # shards (task test:chrome, internal/shard), one job each: two
   # Chromes at once on Linux and Windows, one on a macOS runner, whose
   # three cores leave a second Chrome's pages late.
   chrome:
@@ -242,6 +242,12 @@ jobs:
         id: chrome
         with:
           chrome-version: ${{ env.CHROME_VERSION }}
+
+      # The ubuntu runner keeps unprivileged user namespaces from the AppArmor
+      # profile Chrome's sandbox needs ("No usable sandbox!", Chrome aborts
+      # before it writes its DevTools port): allow them, as the shards do.
+      - name: Chrome's sandbox on Linux
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       - name: Every example builds for js/wasm
         env:

@@ -7,8 +7,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // matchPages lays each page out in ui and in Chrome, a WPT test beside its reference.
@@ -16,7 +16,7 @@ func matchPages(t *testing.T, size geom.Vec2, pages map[string]*ui.Document) {
 	t.Helper()
 	for name, d := range pages {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, size)
+			r := uichrome.Match(t, d, size)
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

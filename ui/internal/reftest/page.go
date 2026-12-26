@@ -17,7 +17,7 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
-	"github.com/lantervale/ember/ui/css"
+	"github.com/lantervale/ember/css"
 )
 
 // The namespaces html gives SVG and MathML elements.

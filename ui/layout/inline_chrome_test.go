@@ -14,10 +14,10 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	"github.com/lantervale/ember/ui/layout"
 )
@@ -125,7 +125,7 @@ func ourLines(d *ui.Document, size geom.Vec2) ([][]chromeLine, []*dom.Node) {
 // its glyphs' top (baseline minus ascent) within it vertically.
 func matchText(t *testing.T, d *ui.Document, size geom.Vec2) {
 	t.Helper()
-	raw, err := chrome.Eval(d, size, textLines)
+	raw, err := uichrome.Eval(d, size, textLines)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -332,7 +332,7 @@ func TestInlineTextMatchesChrome(t *testing.T) {
 	}
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 			matchText(t, d, geom.V2(800, 600))
 			if name != "ellipses" {
@@ -356,7 +356,7 @@ const spanRects = `return Array.from(document.body.querySelectorAll("span"))
 // getClientRects, within textTolerance points.
 func matchSpanFragments(t *testing.T, d *ui.Document, size geom.Vec2) {
 	t.Helper()
-	raw, err := chrome.Eval(d, size, spanRects)
+	raw, err := uichrome.Eval(d, size, spanRects)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -404,7 +404,7 @@ func TestKeepAllKeepsIdeographsTogetherAsChrome(t *testing.T) {
 		ui.P(css.Style("width: 40px; word-break: keep-all"), ui.Text("日本語 テキスト 한국어 단어")),
 		ui.P(css.Style("width: 40px; word-break: keep-all"), ui.Text("中文，文字。再见")),
 	)
-	raw, err := chrome.Eval(d, geom.V2(800, 600), textLines)
+	raw, err := uichrome.Eval(d, geom.V2(800, 600), textLines)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -436,7 +436,7 @@ func TestACarriageReturnTakesNoRoomAsChrome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := chrome.Eval(d, geom.V2(800, 600), `const texts = `+string(list)+`;
+	raw, err := uichrome.Eval(d, geom.V2(800, 600), `const texts = `+string(list)+`;
 return Array.from(document.body.querySelectorAll("span")).map((e, i) => {
 	e.textContent = texts[i]; const r = e.getBoundingClientRect(); return [r.width, r.height]; });`)
 	if err != nil {

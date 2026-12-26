@@ -23,10 +23,10 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/internal/fonts"
 	_ "github.com/lantervale/ember/ui/web" // reads animated GIFs
 	"github.com/lantervale/ember/world"
@@ -128,8 +128,8 @@ func TestAnAnimationOutOfViewStandsAndComesBackAsChromes(t *testing.T) {
 		scroll float32
 		url    string
 	}{{1.0, 3000, "below.gif"}, {2.4, 0, "top.gif"}, {2.7, 3000, ""}, {3.4, 0, "top.gif"}}
-	srv, _ := chrome.Serve(t, build(), files, 0)
-	s := chrome.Open(t, srv.URL, geom.V2(400, 300), 1)
+	srv, _ := uichrome.Serve(t, build(), files, 0)
+	s := uichrome.Open(t, srv.URL, geom.V2(400, 300), 1)
 	var want []int
 	var scrolled, shotFrom, shotTo []float64
 	play := func() {
@@ -240,8 +240,8 @@ func TestALazyPictureIsAskedForNearTheViewportAsChromes(t *testing.T) {
 		return d
 	}
 	size := geom.V2(400, 300)
-	srv, requests := chrome.Serve(t, build(), files, 0)
-	s := chrome.Open(t, srv.URL, size, 1)
+	srv, requests := uichrome.Serve(t, build(), files, 0)
+	s := uichrome.Open(t, srv.URL, size, 1)
 	settle := func() []string {
 		s.Eval(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 300))))`, nil)
 		got := slices.Clone(requests())
@@ -312,8 +312,8 @@ func TestAnImgChoosesAgainWhenChromesDoes(t *testing.T) {
 		{"dark", geom.V2(400, 300), 2, true},
 		{"wider", geom.V2(800, 300), 2, true},
 	}
-	srv, _ := chrome.Serve(t, build(), files, 0)
-	s := chrome.Open(t, srv.URL, steps[0].size, steps[0].scale)
+	srv, _ := uichrome.Serve(t, build(), files, 0)
+	s := uichrome.Open(t, srv.URL, steps[0].size, steps[0].scale)
 	want := make([]map[string]string, len(steps))
 	for i, step := range steps {
 		s.Resize(step.size, step.scale)
@@ -365,8 +365,8 @@ func TestAPictureOfHighFetchPriorityIsAskedForFirstAsChromes(t *testing.T) {
 		}
 		return d
 	}
-	srv, requests := chrome.Serve(t, build(), files, 300*time.Millisecond)
-	chrome.Open(t, srv.URL, geom.V2(400, 300), 1)
+	srv, requests := uichrome.Serve(t, build(), files, 300*time.Millisecond)
+	uichrome.Open(t, srv.URL, geom.V2(400, 300), 1)
 	asked := requests()
 	require.Len(t, asked, 22)
 	first := asked[:12]

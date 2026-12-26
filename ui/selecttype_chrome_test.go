@@ -12,10 +12,10 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestTypingFindsASelectsOptionAsChromes: letters typed within a second
@@ -39,12 +39,12 @@ func TestTypingFindsASelectsOptionAsChromes(t *testing.T) {
 	sels := []*ui.Node{pantry(0, multiple(), ui.Attr("size", "4")), pantry(1, ui.Attr("size", "4")), pantry(2)}
 	doc := usual.Document(ui.BrowserSheets())
 	doc.Body().Append(sels...)
-	srv, _ := chrome.Serve(t, doc, nil, 0)
+	srv, _ := uichrome.Serve(t, doc, nil, 0)
 	win := platform.NewWindow(platform.Size(640, 300))
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 	w.RunFrames(3)
-	s := chrome.Open(t, srv.URL, geom.V2(640, 300), 1)
+	s := uichrome.Open(t, srv.URL, geom.V2(640, 300), 1)
 	s.Eval(`window.ev = {}; document.querySelectorAll("select").forEach(s => {
 	for (const k of ["change", "input"]) s.addEventListener(k, () => { ev[s.id + k] = (ev[s.id + k] || 0) + 1; });
 }); 1`, nil)

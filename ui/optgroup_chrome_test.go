@@ -7,13 +7,12 @@ import (
 	"runtime"
 	"testing"
 
-	embercss "github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func groupedSelects() []*ui.Node {
@@ -26,7 +25,7 @@ func groupedSelects() []*ui.Node {
 		ui.Select(ui.Optgroup("Cursed", ui.Disabled(), ui.Option(ui.Text("Skull")), ui.Option(ui.Text("Bone"))),
 			ui.Option(ui.Text("Bow"))),
 		ui.Select(ui.Option(ui.Text("Sword")), ui.Optgroup("Empty"), ui.Optgroup("Long", ui.Option(ui.Text("Wandwandwand")))),
-		ui.Select(embercss.Style("font-size: 20px"), ui.Optgroup("", ui.Option(ui.Text("Aa"))), ui.Option(ui.Text("Bb"))),
+		ui.Select(css.Style("font-size: 20px"), ui.Optgroup("", ui.Option(ui.Text("Aa"))), ui.Option(ui.Text("Bb"))),
 		ui.Select(ui.Attr("required", ""), ui.Optgroup("G", ui.Option(ui.Value(""), ui.Text("none")))),
 		ui.Select(ui.Placeholder("Pick one"), ui.Optgroup("Ranged", ui.Option(ui.Text("Bow")))),
 		ui.Select(ui.Optgroup("Empty"), ui.Optgroup("Long", ui.Option(ui.Text("Bone flail of the crypt")))),
@@ -42,11 +41,11 @@ func TestASelectWithOptgroupsIsAsWideAsChromes(t *testing.T) {
 	d.Body().Append(groupedSelects()...)
 	// Chrome on Linux makes a select of the system font a point shorter
 	// (21 for ui's and macOS's 22), the rows below it two higher.
-	within := float32(chrome.Tolerance)
+	within := float32(uichrome.Tolerance)
 	if runtime.GOOS != "darwin" {
 		within = 2
 	}
-	r := chrome.MatchWithin(t, d, geom.V2(640, 200), within)
+	r := uichrome.MatchWithin(t, d, geom.V2(640, 200), within)
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -59,7 +58,7 @@ func TestOptgroupsChooseAndDisableAsChromes(t *testing.T) {
 	d := usual.Document()
 	sels := groupedSelects()
 	d.Body().Append(sels...)
-	raw, err := chrome.Eval(d, geom.V2(640, 200), `const sels = [...document.querySelectorAll("select")];
+	raw, err := uichrome.Eval(d, geom.V2(640, 200), `const sels = [...document.querySelectorAll("select")];
 const items = [...document.querySelectorAll("optgroup, option:not([data-ember-implied])")];
 return {
 	index: sels.map(s => {

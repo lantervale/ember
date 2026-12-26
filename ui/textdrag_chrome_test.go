@@ -16,9 +16,9 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 const textDragSheet = `@font-face { font-family: Go; src: url(go.ttf); }
@@ -186,9 +186,9 @@ func textDragPoints(t *testing.T, c textDragCase) []geom.Vec2 {
 
 func copyMods() (int, input.Key) {
 	if runtime.GOOS == "darwin" {
-		return chrome.Alt, input.KeyLeftAlt
+		return uichrome.Alt, input.KeyLeftAlt
 	}
-	return chrome.Ctrl, input.KeyLeftControl
+	return uichrome.Ctrl, input.KeyLeftControl
 }
 
 func emberTextDrag(t *testing.T, c textDragCase) textDragState {
@@ -239,8 +239,8 @@ func chromeTextDrag(t *testing.T, c textDragCase) textDragState {
 	_, order := textDragNodes(c)
 	d := usual.Document(textDragOptions()...)
 	d.Body().Append(order...)
-	srv, _ := chrome.Serve(t, d, map[string][]byte{"go.ttf": goregular.TTF}, 0)
-	s := chrome.Open(t, srv.URL, geom.V2(640, 360), 1)
+	srv, _ := uichrome.Serve(t, d, map[string][]byte{"go.ttf": goregular.TTF}, 0)
+	s := uichrome.Open(t, srv.URL, geom.V2(640, 360), 1)
 	s.Eval(`document.fonts.ready.then(() => 1)`, nil)
 	s.InterceptDrags()
 	if c.field != "" {

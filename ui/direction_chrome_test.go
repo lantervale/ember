@@ -8,9 +8,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestChromeComputesDirection has Chrome compute direction and
@@ -39,7 +39,7 @@ func TestChromeComputesDirection(t *testing.T) {
 	)
 	size := geom.V2(400, 300)
 	doc.Layout(size)
-	styles, err := chrome.Styles(doc, size, []string{"direction", "unicode-bidi"})
+	styles, err := uichrome.Styles(doc, size, []string{"direction", "unicode-bidi"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +223,7 @@ func TestChromeOrdersMixedTextAsChrome(t *testing.T) {
 	)
 	size := geom.V2(800, 600)
 	landed(t, doc, size)
-	r := chrome.Match(t, doc, size)
+	r := uichrome.Match(t, doc, size)
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -232,7 +232,7 @@ func TestChromeLaysOutRightToLeft(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			doc := usual.Document()
 			doc.Body().Append(nodes()...)
-			r := chrome.Match(t, doc, geom.V2(800, 600))
+			r := uichrome.Match(t, doc, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -262,7 +262,7 @@ p { margin: 0 0 10px; }
 	)
 	size := geom.V2(400, 900)
 	landed(t, doc, size)
-	r := chrome.Match(t, doc, size)
+	r := uichrome.Match(t, doc, size)
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -298,7 +298,7 @@ func TestChromeScrollsRightToLeft(t *testing.T) {
 			for _, n := range s {
 				d.SetScroll(n, geom.V2(by, 0))
 			}
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -334,6 +334,6 @@ select { line-height: 18px; }`))
 	)
 	size := geom.V2(400, 500)
 	landed(t, doc, size)
-	r := chrome.Match(t, doc, size)
+	r := uichrome.Match(t, doc, size)
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

@@ -7,9 +7,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // Pictures and svg elements positioned out of a vertical box into the
@@ -30,7 +30,7 @@ func TestPicturesAcrossWritingModesAreSizedAsChromeSizesThem(t *testing.T) {
 				block-size: 14px; }`+sheet), "page.css"))
 			d.Body().Append(ui.Div(ui.Class("v"), ui.P(), ui.Img(ui.Class("a"), ui.Attr("src", "sized.svg")),
 				ui.Svg(markup, ui.Class("a")), ui.P()))
-			r := chrome.Match(t, d, geom.V2(800, 600))
+			r := uichrome.Match(t, d, geom.V2(800, 600))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}
@@ -54,7 +54,7 @@ func TestAPictureWithARatioAloneIsSizedAsChromeSizesIt(t *testing.T) {
 					img(css.Style("position: absolute; left: 10px; right: 30px")),
 					img(css.Style("position: absolute; top: 0; bottom: 100px; left: 0"))),
 			)
-			r := chrome.Match(t, d, geom.V2(800, 900))
+			r := uichrome.Match(t, d, geom.V2(800, 900))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})
 	}

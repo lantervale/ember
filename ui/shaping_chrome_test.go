@@ -9,9 +9,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // joined lays out spans of arabic.ttf, Go with stand-ins for Arabic
@@ -29,7 +29,7 @@ span { display: inline-block; font: 24px Joined, monospace; }
 	}
 	size := geom.V2(700, 900)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
@@ -96,7 +96,7 @@ span { display: inline-block; font: 24px Deva, Mono, monospace; }
 	}
 	size := geom.V2(700, 900)
 	landed(t, d, size)
-	r := chrome.Match(t, d, size)
+	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

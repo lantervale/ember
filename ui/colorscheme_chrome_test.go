@@ -14,10 +14,10 @@ import (
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // systemColourNames are the system colours compared with Chrome's. ui's
@@ -130,7 +130,7 @@ func TestChromeResolvesSystemColoursInEachScheme(t *testing.T) {
 				size := geom.V2(400, 300)
 				doc.Layout(size)
 				props := []string{"color", "background-color", "border-top-color"}
-				styles, err := chrome.Styles(doc, size, props)
+				styles, err := uichrome.Styles(doc, size, props)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -177,7 +177,7 @@ func TestChromeColoursABrowsersControlsInTheirScheme(t *testing.T) {
 			size := geom.V2(600, 300)
 			doc.Layout(size)
 			props := []string{"color", "background-color", "border-top-color"}
-			styles, err := chrome.Styles(doc, size, props)
+			styles, err := uichrome.Styles(doc, size, props)
 			if err != nil {
 				t.Fatal(err)
 			}

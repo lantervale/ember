@@ -105,7 +105,7 @@ tasks:
       - go run ./ui/internal/parity -dir '{{.REPORT}}' -reset
       - |
         tests=0; table=0
-        EMBER_UI_RESULTS='{{.REPORT}}' EMBER_UI_REPORTS='{{.REPORT}}' go run ./ui/internal/shard/run -tags 'chrome gpu' -timeout 40m -split '{{.SPLIT}}' {{if .SHARDS}}-shards {{.SHARDS}}{{end}} {{if .ONLY}}-only {{.ONLY}}{{end}} {{if .JOBS}}-p {{.JOBS}}{{end}} -json '{{.REPORT}}/tests.jsonl' ./ui/... || tests=1
+        EMBER_UI_RESULTS='{{.REPORT}}' EMBER_UI_REPORTS='{{.REPORT}}' go run ./internal/shard/run -tags 'chrome gpu' -timeout 40m -split '{{.SPLIT}}' {{if .SHARDS}}-shards {{.SHARDS}}{{end}} {{if .ONLY}}-only {{.ONLY}}{{end}} {{if .JOBS}}-p {{.JOBS}}{{end}} -json '{{.REPORT}}/tests.jsonl' ./ui/... ./css || tests=1
         go run ./ui/internal/parity -dir '{{.REPORT}}' -json '{{.REPORT}}/report.json' -summary '{{.REPORT}}/summary.md' {{if .DOCS}}-docs docs/05-ui{{end}} || table=1
         exit $(( tests || table ))
 

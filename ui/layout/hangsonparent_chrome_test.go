@@ -7,9 +7,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestAShrinkToFitBoxHoldingAPercentageInlineBlockShrinksAsChrome(t *testing.T) {
@@ -31,6 +31,6 @@ func TestAShrinkToFitBoxHoldingAPercentageInlineBlockShrinksAsChrome(t *testing.
 			d.Body().Append(ui.Div(box))
 		}
 	}
-	r := chrome.Match(t, d, geom.V2(800, 600))
+	r := uichrome.Match(t, d, geom.V2(800, 600))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

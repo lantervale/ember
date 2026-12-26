@@ -8,9 +8,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // aligning is a page of sheet with a picture to show.
@@ -137,7 +137,7 @@ td { width: 70px; padding: 2px; }
 	)
 	for name, d := range cases {
 		t.Run(name, func(t *testing.T) {
-			r := chrome.Match(t, d, geom.V2(800, 1400))
+			r := uichrome.Match(t, d, geom.V2(800, 1400))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 			matchText(t, d, geom.V2(800, 1400))
 			matchSpanFragments(t, d, geom.V2(800, 1400))
@@ -165,6 +165,6 @@ func TestAnInlineBlockOfBlocksStandsOnItsLastLineAsChromes(t *testing.T) {
 		ui.P(ui.Text("Hxg"), ui.Label(ib, block("overflow: hidden; height: 30px", ui.Text("one")),
 			block("height: 20px")), ui.Text("end")),
 	)
-	r := chrome.Match(t, d, geom.V2(400, 400))
+	r := uichrome.Match(t, d, geom.V2(400, 400))
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

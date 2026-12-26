@@ -14,10 +14,10 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // scrollSnapSheet has snap containers of each kind: mandatory and by
@@ -116,7 +116,7 @@ const wait = () => new Promise(r => setTimeout(r, 150));
 	}
 	script.WriteString("return out;")
 
-	raw, err := chrome.Eval(d, geom.V2(600, 900), script.String())
+	raw, err := uichrome.Eval(d, geom.V2(600, 900), script.String())
 	require.NoError(t, err)
 	var want [][][2]float32
 	require.NoError(t, json.Unmarshal(raw, &want))
@@ -228,7 +228,7 @@ const wait = () => new Promise(r => setTimeout(r, 150));
 	// some section is snapped.
 	var want [][]json.RawMessage
 	for range 10 {
-		raw, err := chrome.Eval(d, size, script)
+		raw, err := uichrome.Eval(d, size, script)
 		require.NoError(t, err)
 		require.NoError(t, json.Unmarshal(raw, &want))
 		if strings.Contains(string(want[0][1]), "2") {

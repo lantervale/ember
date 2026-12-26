@@ -1,3 +1,4 @@
+//ember:token-free
 package css
 
 import (
@@ -11,25 +12,49 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/styletext"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/css"
 )
 
 // The properties and keywords a copied style names.
 const (
-	cssTextDecoration       = "text-decoration"
-	cssWhiteSpace           = "white-space"
-	cssFontStyle            = "font-style"
-	cssFontWeight           = "font-weight"
-	cssFontFamily           = "font-family"
-	cssFontSize             = "font-size"
-	cssBackgroundColor      = "background-color"
-	cssNormal               = "normal"
-	cssColor                = "color"
-	cssTextAlign            = "text-align"
-	cssNone                 = "none"
-	cssInitial              = "initial"
-	cssFontVariantLigatures = "font-variant-ligatures"
-	cssFontVariantCaps      = "font-variant-caps"
+	cssTextDecoration          = "text-decoration"
+	cssWhiteSpace              = "white-space"
+	cssFontStyle               = "font-style"
+	cssFontWeight              = "font-weight"
+	cssAllPetiteCaps           = "all-petite-caps"
+	cssAllSmallCaps            = "all-small-caps"
+	cssPetiteCaps              = "petite-caps"
+	cssPreserveBreaks          = "preserve-breaks"
+	cssTextDecorationThickness = "text-decoration-thickness"
+	cssTextTransform           = "text-transform"
+	cssTitlingCaps             = "titling-caps"
+	kwEm                       = "em"
+	kwSmall                    = "small"
+	kwUnderline                = "underline"
+	kwUnicase                  = "unicase"
+	kwVar                      = "var"
+	cssTextDecorationLine      = "text-decoration-line"
+	cssTextDecorationColor     = "text-decoration-color"
+	cssTextDecorationStyle     = "text-decoration-style"
+	cssFontStretch             = "font-stretch"
+	cssLineHeight              = "line-height"
+	cssBackgroundImage         = "background-image"
+	cssDisplay                 = "display"
+	cssFloat                   = "float"
+	cssLetterSpacing           = "letter-spacing"
+	cssTextIndent              = "text-indent"
+	cssWordSpacing             = "word-spacing"
+	cssTextStrokeWidth         = "-webkit-text-stroke-width"
+	cssTransform               = "transform"
+	cssFontFamily              = "font-family"
+	cssFontSize                = "font-size"
+	cssBackgroundColor         = "background-color"
+	cssNormal                  = "normal"
+	cssColor                   = "color"
+	cssTextAlign               = "text-align"
+	cssNone                    = "none"
+	cssInitial                 = "initial"
+	cssFontVariantLigatures    = "font-variant-ligatures"
+	cssFontVariantCaps         = "font-variant-caps"
 )
 
 // decl is one property of a copied element's style attribute.
@@ -67,21 +92,21 @@ func (b *block) remove(name string) {
 
 // covers are the properties name sets: a shorthand's longhands with it.
 func covers(name string) []string {
-	if long, ok := css.SideShorthands()[name]; ok {
+	if long, ok := SideShorthands()[name]; ok {
 		return append([]string{name}, long...)
 	}
 	switch name {
 	case cssTextDecoration:
-		return []string{name, "text-decoration-line", "text-decoration-thickness", "text-decoration-style",
-			"text-decoration-color"}
+		return []string{name, cssTextDecorationLine, cssTextDecorationThickness, cssTextDecorationStyle,
+			cssTextDecorationColor}
 	case cssWhiteSpace:
 		return []string{name, "white-space-collapse", "text-wrap-mode"}
 	case "font":
 		return []string{name, cssFontStyle, cssFontVariantLigatures, cssFontVariantCaps, "font-variant-numeric",
-			"font-variant-east-asian", "font-variant-alternates", "font-variant-position", cssFontWeight, "font-stretch",
-			cssFontSize, "line-height", cssFontFamily, "font-kerning", "font-size-adjust", "font-optical-sizing"}
+			"font-variant-east-asian", "font-variant-alternates", "font-variant-position", cssFontWeight, cssFontStretch,
+			cssFontSize, cssLineHeight, cssFontFamily, "font-kerning", "font-size-adjust", "font-optical-sizing"}
 	case "background":
-		return []string{name, cssBackgroundColor, "background-image", "background-position", "background-size",
+		return []string{name, cssBackgroundColor, cssBackgroundImage, "background-position", "background-size",
 			"background-repeat", "background-attachment", "background-origin", "background-clip"}
 	}
 	return []string{name}
@@ -91,7 +116,7 @@ func covers(name string) []string {
 // b holds whole folded into it, as Chrome writes them.
 func (b block) text() string {
 	sideOf := map[string]string{}
-	for short, long := range css.SideShorthands() {
+	for short, long := range SideShorthands() {
 		for _, l := range long {
 			sideOf[l] = short
 		}
@@ -104,9 +129,9 @@ func (b block) text() string {
 		}
 		name, value := d.name, d.value
 		if short, side := sideOf[d.name]; side {
-			if v, ok := b.fold(css.SideShorthands()[short], d.important); ok {
+			if v, ok := b.fold(SideShorthands()[short], d.important); ok {
 				name, value = short, v
-				for _, l := range css.SideShorthands()[short] {
+				for _, l := range SideShorthands()[short] {
 					done[l] = true
 				}
 			}
@@ -159,7 +184,7 @@ func (htmlText) CopiedStyle(c styletext.Copied) string {
 
 	var mine block
 	if c.Wraps {
-		mine = blockOf(c.Wrapping).clone()
+		mine = copiedBlockOf(c.Wrapping).clone()
 		for _, name := range chromeDefaults(c.Element) {
 			mine.remove(name)
 		}
@@ -184,14 +209,14 @@ func (htmlText) CopiedStyle(c styletext.Copied) string {
 		switch x.name {
 		case cssFontSize:
 			out[i].value = px(c.Style.Font.Size)
-		case "line-height":
+		case cssLineHeight:
 			if !c.Style.LineHeight.Normal {
 				out[i].value = px(c.Style.LineHeight.Px + c.Style.LineHeight.Factor*c.Style.Font.Size)
 			}
 		}
 	}
 	if !c.KeepFloat {
-		out.remove("float")
+		out.remove(cssFloat)
 	}
 
 	return out.text()
@@ -200,35 +225,35 @@ func (htmlText) CopiedStyle(c styletext.Copied) string {
 // WrappedTextStyle is styletext.Language's: the span's style round a
 // text beside the highest node written, the wrapping styles shown inline.
 func (htmlText) WrappedTextStyle(wrapping any) string {
-	st := blockOf(wrapping).clone()
-	st.set(decl{name: "display", value: "inline", important: true})
-	st.set(decl{name: "float", value: cssNone})
+	st := copiedBlockOf(wrapping).clone()
+	st.set(decl{name: cssDisplay, value: kwInline, important: true})
+	st.set(decl{name: cssFloat, value: cssNone})
 
 	return st.text()
 }
 
-// blockOf is the block an opaque wrapping value holds, none for nil.
-func blockOf(wrapping any) block {
+// copiedBlockOf is the block an opaque wrapping value holds, none for nil.
+func copiedBlockOf(wrapping any) block {
 	b, _ := wrapping.(block)
 
 	return b
 }
 
-func fromDeclared(x css.Declared) decl {
+func fromDeclared(x Declared) decl {
 	return decl{name: x.Name, value: x.Value, important: x.Important, percent: x.Percent}
 }
 
 // foldedDeclared is what an element's rules, then its style attribute,
 // declare, each folded as a copy writes a style attribute (css.DeclaredOf).
 type foldedDeclared struct {
-	rules, inline []css.Declared
+	rules, inline []Declared
 }
 
 // folded is d, its two lists folded.
 func folded(d styletext.Declared) foldedDeclared {
 	return foldedDeclared{
-		rules:  css.DeclaredOf(d.Rules),
-		inline: css.DeclaredOf(d.Inline),
+		rules:  DeclaredOf(d.Rules),
+		inline: DeclaredOf(d.Inline),
 	}
 }
 
@@ -262,41 +287,41 @@ func (htmlText) WrappingStyle(st *computed.Computed, background color.Color) any
 	if st == nil {
 		return nil
 	}
-	italic := map[bool]string{true: "italic", false: cssNormal}[st.Font.Italic]
+	italic := map[bool]string{true: kwItalic, false: cssNormal}[st.Font.Italic]
 	b := block{
 		{name: cssColor, value: rgb(st.Color)},
-		{name: cssFontFamily, value: css.FontFamily(st.Font.Family)},
+		{name: cssFontFamily, value: FontFamily(st.Font.Family)},
 		{name: cssFontSize, value: px(st.Font.Size)},
 		{name: cssFontStyle, value: italic},
 		{name: cssFontVariantLigatures, value: orNormal(st.FontVariant.Ligatures)},
-		{name: cssFontVariantCaps, value: [...]string{cssNormal, "small-caps", "all-small-caps", "petite-caps",
-			"all-petite-caps", "unicase", "titling-caps"}[st.Font.Caps]},
+		{name: cssFontVariantCaps, value: [...]string{cssNormal, kwSmallCaps, cssAllSmallCaps, cssPetiteCaps,
+			cssAllPetiteCaps, kwUnicase, cssTitlingCaps}[st.Font.Caps]},
 		{name: cssFontWeight, value: num(st.Font.Weight)},
-		{name: "letter-spacing", value: spacingText(st.LetterSpacing, cssNormal)},
+		{name: cssLetterSpacing, value: copiedSpacingText(st.LetterSpacing, cssNormal)},
 		{name: "orphans", value: strconv.Itoa(st.Orphans)},
-		{name: cssTextAlign, value: [...]string{"start", "end", "left", "right", "center", "justify", "-webkit-left",
+		{name: cssTextAlign, value: [...]string{kwStart, kwEnd, kwLeft, kwRight, kwCenter, kwJustify, "-webkit-left",
 			"-webkit-right", "-webkit-center"}[st.TextAlign]},
-		{name: "text-indent", value: indent(st.TextIndent)},
-		{name: "text-transform", value: st.TextTransform.String()},
+		{name: cssTextIndent, value: indent(st.TextIndent)},
+		{name: cssTextTransform, value: st.TextTransform.String()},
 		{name: "widows", value: strconv.Itoa(st.Widows)},
-		{name: "word-spacing", value: spacingText(st.WordSpacing, "0px")},
-		{name: "-webkit-text-stroke-width", value: px(st.TextStroke.Width)},
-		{name: cssWhiteSpace, value: [...]string{cssNormal, "nowrap", "pre", "pre-wrap", "pre-line",
-			"preserve-breaks nowrap", "break-spaces", "break-spaces nowrap"}[st.WhiteSpace]},
+		{name: cssWordSpacing, value: copiedSpacingText(st.WordSpacing, "0px")},
+		{name: cssTextStrokeWidth, value: px(st.TextStroke.Width)},
+		{name: cssWhiteSpace, value: [...]string{cssNormal, kwNowrap, kwPre, kwPreWrap, kwPreLine,
+			"preserve-breaks nowrap", kwBreakSpaces, "break-spaces nowrap"}[st.WhiteSpace]},
 	}
 	if background.A > 0 {
 		b = append(b, decl{name: cssBackgroundColor, value: rgb(background)})
 	}
-	if lines := decorationLines(st); lines != "" {
+	if lines := copiedDecorationLines(st); lines != "" {
 		return append(b, decl{name: cssTextDecoration, value: lines})
 	}
-	return append(b, decl{name: "text-decoration-thickness", value: cssInitial},
-		decl{name: "text-decoration-style", value: cssInitial}, decl{name: "text-decoration-color", value: cssInitial})
+	return append(b, decl{name: cssTextDecorationThickness, value: cssInitial},
+		decl{name: cssTextDecorationStyle, value: cssInitial}, decl{name: cssTextDecorationColor, value: cssInitial})
 }
 
-// decorationLines are the lines st's text takes from its ancestors and
+// copiedDecorationLines are the lines st's text takes from its ancestors and
 // its own text-decoration, as text-decoration-line writes them.
-func decorationLines(st *computed.Computed) string {
+func copiedDecorationLines(st *computed.Computed) string {
 	var on computed.DecorationLine
 	for _, dec := range st.Decorations {
 		on |= dec.Line
@@ -306,7 +331,7 @@ func decorationLines(st *computed.Computed) string {
 	for _, l := range []struct {
 		line computed.DecorationLine
 		name string
-	}{{computed.Underline, "underline"}, {computed.Overline, "overline"}, {computed.LineThrough, "line-through"}} {
+	}{{computed.Underline, kwUnderline}, {computed.Overline, "overline"}, {computed.LineThrough, "line-through"}} {
 		if on&l.line != 0 {
 			names = append(names, l.name)
 		}
@@ -323,21 +348,21 @@ func chromeDefaults(e *ui.Node) []string {
 	switch e.TagName() {
 	case "b", "strong", "h4":
 		return []string{cssFontWeight}
-	case "i", "em", "cite", "var", "dfn", "address":
+	case "i", kwEm, "cite", kwVar, "dfn", "address":
 		return []string{cssFontStyle}
 	case "code", "kbd", "samp":
 		return []string{cssFontFamily}
-	case "pre":
+	case kwPre:
 		return []string{cssFontFamily, cssWhiteSpace}
 	case "h1", "h2", "h3", "h5", "h6":
 		return []string{cssFontSize, cssFontWeight}
 	case "th":
 		return []string{cssFontWeight, cssTextAlign}
-	case "caption", "center":
+	case "caption", kwCenter:
 		return []string{cssTextAlign}
-	case "table":
-		return []string{"text-indent"}
-	case "small", "big", "sub", "sup":
+	case kwTable:
+		return []string{cssTextIndent}
+	case kwSmall, "big", kwSub, "sup":
 		return []string{cssFontSize}
 	case "u", "ins", "s", "del":
 		return []string{cssTextDecoration}
@@ -354,9 +379,9 @@ func chromeDefaults(e *ui.Node) []string {
 	case "hr":
 		return []string{cssColor}
 	case "input", "select", "button":
-		return append(font, cssColor, "letter-spacing", "word-spacing", "text-transform", "text-indent", cssTextAlign)
+		return append(font, cssColor, cssLetterSpacing, cssWordSpacing, cssTextTransform, cssTextIndent, cssTextAlign)
 	case "textarea":
-		return append(font, cssColor, "letter-spacing", "word-spacing", "text-transform", "text-indent", cssTextAlign,
+		return append(font, cssColor, cssLetterSpacing, cssWordSpacing, cssTextTransform, cssTextIndent, cssTextAlign,
 			cssWhiteSpace)
 	}
 	return nil
@@ -382,8 +407,8 @@ func orNormal(s string) string {
 	return s
 }
 
-// spacingText writes a letter-spacing or a word-spacing, zero as none.
-func spacingText(s computed.Spacing, none string) string {
+// copiedSpacingText writes a letter-spacing or a word-spacing, zero as none.
+func copiedSpacingText(s computed.Spacing, none string) string {
 	switch {
 	case s.Px == 0 && s.Percent == 0:
 		return none

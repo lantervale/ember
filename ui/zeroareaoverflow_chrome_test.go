@@ -11,9 +11,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 func TestChromeCountsZeroAreaBoxesAsTheTableSays(t *testing.T) {
@@ -22,7 +22,7 @@ func TestChromeCountsZeroAreaBoxesAsTheTableSays(t *testing.T) {
 		d := usual.Document(ui.BrowserSheets(), ui.OverlayScrollbars(), css.CSS("body { margin: 0 } div { line-height: 0 }"))
 		d.Body().Append(box)
 
-		got, err := chrome.Eval(d, geom.V2(800, 600),
+		got, err := uichrome.Eval(d, geom.V2(800, 600),
 			`const t = document.getElementById("t"); return [t.scrollWidth, t.scrollHeight].join()`)
 		require.NoError(t, err)
 

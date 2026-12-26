@@ -6,8 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lantervale/ember/ui/css"
-	"github.com/lantervale/ember/ui/internal/sheettest"
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/sheettest"
 	"github.com/lantervale/ember/ui/kit"
 )
 

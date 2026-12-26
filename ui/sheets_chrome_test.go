@@ -11,9 +11,9 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // TestSheetsChangedWhileADocumentShowsLayOutAsChromes changes one
@@ -38,7 +38,7 @@ func TestSheetsChangedWhileADocumentShowsLayOutAsChromes(t *testing.T) {
 			size := geom.V2(800, 600)
 			step := func(name string) {
 				t.Run(name, func(t *testing.T) {
-					r := chrome.Match(t, d, size)
+					r := uichrome.Match(t, d, size)
 					t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 				})
 			}
@@ -99,7 +99,7 @@ func TestNestedRulesInsertedAndDeletedLayOutAsChromes(t *testing.T) {
 			)
 			step := func(name string) {
 				t.Run(name, func(t *testing.T) {
-					r := chrome.Match(t, d, geom.V2(800, 600))
+					r := uichrome.Match(t, d, geom.V2(800, 600))
 					t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 				})
 			}
@@ -144,7 +144,7 @@ func TestImportedSheetsExportAsChromeLaysThemOut(t *testing.T) {
 			d.Layout(size)
 			return d.SheetsLoading() == 0
 		}, 5*time.Second, time.Millisecond)
-		r := chrome.Match(t, d, size)
+		r := uichrome.Match(t, d, size)
 		t.Logf("%v: %d boxes, max delta %.3f pt", size, r.Boxes, r.MaxDelta)
 	}
 	assert.Empty(t, d.Warnings())

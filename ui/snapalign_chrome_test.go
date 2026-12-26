@@ -15,10 +15,10 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 )
 
 // snapAlignSheet has two-axis containers whose areas align differently
@@ -97,7 +97,7 @@ for (const g of s) {
 	out.push(row);
 }
 return out;`)
-	raw, err := chrome.Eval(d, geom.V2(200, 6000), script.String())
+	raw, err := uichrome.Eval(d, geom.V2(200, 6000), script.String())
 	require.NoError(t, err)
 	var want [][][2]float32
 	require.NoError(t, json.Unmarshal(raw, &want))
@@ -210,7 +210,7 @@ for (let i = 0; i < s.length; i++) {
 	out.push(row);
 }
 return out;`)
-	raw, err := chrome.Eval(d, geom.V2(200, 9600), script.String())
+	raw, err := uichrome.Eval(d, geom.V2(200, 9600), script.String())
 	require.NoError(t, err)
 	var want [][][2]float32
 	require.NoError(t, json.Unmarshal(raw, &want))

@@ -5,9 +5,9 @@ package kit_test
 import (
 	"testing"
 
-	"github.com/lantervale/ember/ui/internal/chrome"
+	"github.com/lantervale/ember/internal/uichrome"
 )
 
 func TestSliderCard(t *testing.T) {
-	chrome.Card(t, "../internal/pages/kit-12-slider", 360, 296, 0.0011)
+	uichrome.Card(t, "../internal/pages/kit-12-slider", 360, 296, 0.0011)
 }

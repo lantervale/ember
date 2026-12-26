@@ -13,8 +13,8 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/internal/chrome"
 	"github.com/lantervale/ember/ui/style"
 )
 
@@ -116,7 +116,7 @@ func TestVariablesSettleAsChromesProperties(t *testing.T) {
 			w := p.frames()
 			w.RunFrames(2)
 
-			styles, err := chrome.Styles(p.doc, geom.V2(640, 400), append([]string{"width"}, variableReaders...))
+			styles, err := uichrome.Styles(p.doc, geom.V2(640, 400), append([]string{"width"}, variableReaders...))
 
 			require.NoError(t, err)
 			require.Len(t, styles, 4, "html, body and the two boxes")
