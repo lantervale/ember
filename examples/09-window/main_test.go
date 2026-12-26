@@ -9,8 +9,8 @@ import (
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 func TestTheLabelShowsTheWindowsSize(t *testing.T) {

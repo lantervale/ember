@@ -14,9 +14,9 @@ import (
 	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/uichrome"
 	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/fonts"
-	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/ui/layout"
 )
 

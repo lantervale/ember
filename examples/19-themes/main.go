@@ -11,9 +11,9 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 // page centres the dialog and puts the look's name at the top left.

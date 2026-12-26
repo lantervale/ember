@@ -10,8 +10,8 @@ package main
 
 import (
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 func main() {

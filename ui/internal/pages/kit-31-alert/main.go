@@ -8,9 +8,9 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/internal/pages"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 const sheet = `body { background-color: var(--window-color); padding: 16px; color: var(--light-text); }

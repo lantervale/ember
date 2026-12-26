@@ -1,6 +1,6 @@
 # Kit
 
-The kit (`ember/ui/kit`) is ember's own components, so a screen needs no stylesheet of its own: buttons, fields, forms, tables, menus, windows and dialogs. Each component is a ui element with a `kit-…` class, or a small composite where HTML has none, and `kit.Theme()` styles them all.
+The kit (`ember/kit`) is ember's own components, so a screen needs no stylesheet of its own: buttons, fields, forms, tables, menus, windows and dialogs. Each component is a ui element with a `kit-…` class, or a small composite where HTML has none, and `kit.Theme()` styles them all.
 
 ```go
 doc := ui.NewDocument(

@@ -84,7 +84,7 @@ func TestOnlyTheListedPackagesImportTheCSSPackage(t *testing.T) {
 // which writes a Document as text, shows that the test sees the language.
 func TestTheKitLinksNoCSS(t *testing.T) {
 	for folder, links := range map[string]bool{
-		"./ui/kit":    false,
+		"./kit":       false,
 		"./ui/export": true,
 	} {
 		out, err := exec.Command("go", "list", "-deps", folder).CombinedOutput()

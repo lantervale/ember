@@ -3,8 +3,8 @@ package main
 import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 )
 
 // check is a map editor's view options, one checked and one disabled.

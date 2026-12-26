@@ -1,6 +1,6 @@
 # ui: screens of HTML elements and CSS
 
-A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subset checked against Chrome, added to a window as an entity. `ui/kit` builds ember's components on it. Guide: `docs/05-ui`; examples `examples/15-ui-elements` to `examples/22-testing-ui`, every kit component alone in `examples/92-ui-kit -element <name>`.
+A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subset checked against Chrome, added to a window as an entity. `kit` builds ember's components on it. Guide: `docs/05-ui`; examples `examples/15-ui-elements` to `examples/22-testing-ui`, every kit component alone in `examples/92-ui-kit -element <name>`.
 
 ## Make a screen
 
@@ -203,10 +203,10 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui"
-	"github.com/lantervale/ember/ui/kit"
 	"github.com/lantervale/ember/world"
 )
 
