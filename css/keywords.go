@@ -49,6 +49,7 @@ const (
 	nameResolution  = "resolution"
 	kwRevert        = "revert"
 	kwRevertLayer   = "revert-layer"
+	kwRevertRule    = "revert-rule"
 	kwBaseline      = "baseline"
 	kwRepeat        = "repeat"
 	kwSubgrid       = "subgrid"
