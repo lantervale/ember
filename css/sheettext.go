@@ -126,7 +126,7 @@ func SheetText(s *Sheet) string {
 	}
 	for _, k := range s.Keyframes {
 		for _, m := range k.Media {
-			b.WriteString("@media " + s.Media[m].Written() + " { ")
+			b.WriteString("@media " + mediaWritten(s.Media[m]) + " { ")
 		}
 		b.WriteString("@keyframes " + k.Written + " {")
 		for _, f := range k.Frames() {
@@ -147,7 +147,7 @@ func SheetText(s *Sheet) string {
 	}
 	for _, cs := range s.CounterStyles {
 		for _, m := range cs.Media {
-			b.WriteString("@media " + s.Media[m].Written() + " { ")
+			b.WriteString("@media " + mediaWritten(s.Media[m]) + " { ")
 		}
 		b.WriteString(cs.Written + strings.Repeat(" }", len(cs.Media)) + "\n")
 	}
@@ -165,7 +165,7 @@ func SheetText(s *Sheet) string {
 func withinMedia(s *Sheet, media []int, rule string) string {
 	open := ""
 	for _, at := range media {
-		open += "@media " + s.Media[at].Written() + " { "
+		open += "@media " + mediaWritten(s.Media[at]) + " { "
 	}
 
 	return open + rule + strings.Repeat(" }", len(media))
@@ -186,7 +186,7 @@ func writeRule(b *strings.Builder, s *Sheet, r rules.SheetRule) {
 		}
 	}
 	for _, m := range r.Media {
-		b.WriteString("@media " + s.Media[m].Written() + " { ")
+		b.WriteString("@media " + mediaWritten(s.Media[m]) + " { ")
 	}
 	closing := len(r.Media) + len(containers)
 	if starting {
@@ -244,7 +244,7 @@ func importedText(s *Sheet) string {
 			open, closing = "@layer "+name+"{\n", "}\n"
 		}
 		for _, m := range sp.imp.media {
-			open += "@media " + s.Media[m].Written() + " {\n"
+			open += "@media " + mediaWritten(s.Media[m]) + " {\n"
 			closing += "}\n"
 		}
 		b.WriteString(open + strings.TrimSpace(SheetText(sp.sheet)) + "\n" + closing)
