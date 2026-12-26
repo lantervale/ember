@@ -7,65 +7,120 @@ import (
 )
 
 // timed is the engine's half of a longhand of comma-separated entries that is
-// one part of a list of the computed style: list is where the element keeps
-// them until the longhands beside it are known, and inherit copies the whole
-// list of the computed style. It never moves.
+// one part of a list of the computed style: own is where the element keeps
+// its entries until the longhands beside it are known, parents the list its
+// parent gave the longhand, nil for none, which inherit on the longhand alone
+// takes, and inherit copies the whole of the computed style's, lists and
+// list. It never moves.
 type timed[T any] struct {
-	list    func(x *ctx) *[]T
+	own     func(x *ctx) *[]T
+	parents func(x *ctx) []T
 	inherit func(dst, src *computed.Computed)
 }
 
-// transitionTimes is a part of the element's transitions.
-func transitionTimes[T any](list func(x *ctx) *[]T) timed[T] {
-	inherit := func(dst, src *computed.Computed) { dst.Transitions = src.Transitions }
+// transitionTimes is a part of the element's transitions: list is its list
+// among the transition longhands'.
+func transitionTimes[T any](list func(s *computed.TransitionLists) *[]T) timed[T] {
+	own := func(x *ctx) *[]T { return list(&x.trans) }
+	parents := func(x *ctx) []T {
+		given := x.parent.TransitionLists
+		if given == nil {
+			return nil
+		}
 
-	return timed[T]{list: list, inherit: inherit}
+		return *list(given)
+	}
+	inherit := func(dst, src *computed.Computed) {
+		dst.Transitions = src.Transitions
+		dst.TransitionLists = src.TransitionLists
+	}
+
+	return timed[T]{own: own, parents: parents, inherit: inherit}
 }
 
-// animationTimes is a part of the element's animations.
-func animationTimes[T any](list func(x *ctx) *[]T) timed[T] {
-	inherit := func(dst, src *computed.Computed) { dst.Animations = src.Animations }
+// animationTimes is a part of the element's animations: list is its list
+// among the animation longhands'.
+func animationTimes[T any](list func(s *computed.AnimationLists) *[]T) timed[T] {
+	own := func(x *ctx) *[]T { return list(&x.anims) }
+	parents := func(x *ctx) []T {
+		given := x.parent.AnimationLists
+		if given == nil {
+			return nil
+		}
 
-	return timed[T]{list: list, inherit: inherit}
+		return *list(given)
+	}
+	inherit := func(dst, src *computed.Computed) {
+		dst.Animations = src.Animations
+		dst.AnimationLists = src.AnimationLists
+	}
+
+	return timed[T]{own: own, parents: parents, inherit: inherit}
 }
 
 // engine is d as the table holds it, as described.engine is.
 func (d timed[T]) engine() engineProp {
 	place := func(x *ctx, entries []T) {
-		*d.list(x) = entries
+		*d.own(x) = entries
+	}
+	inheritIn := func(x *ctx) {
+		*d.own(x) = d.parents(x)
 	}
 
 	return engineProp{
-		inherit: d.inherit,
-		anim:    anim{kind: still},
-		place:   placing(place),
-		settle:  settlesTo[[]T],
+		inherit:   d.inherit,
+		inheritIn: inheritIn,
+		anim:      anim{kind: still},
+		place:     placing(place),
+		settle:    settlesTo[[]T],
 	}
 }
 
 // timesProps are the longhands of transition and animation.
 func timesProps() map[string]engineProp {
 	return map[string]engineProp{
-		computed.PropTransitionProperty: transitionTimes(func(x *ctx) *[]string { return &x.trans.Properties }).engine(),
-		computed.PropTransitionDuration: transitionTimes(func(x *ctx) *[]float32 { return &x.trans.Durations }).engine(),
-		computed.PropTransitionTiming: transitionTimes(func(x *ctx) *[]computed.Easing { return &x.trans.Easings }).
-			engine(),
-		computed.PropTransitionDelay:    transitionTimes(func(x *ctx) *[]float32 { return &x.trans.Delays }).engine(),
-		computed.PropTransitionBehavior: transitionTimes(func(x *ctx) *[]bool { return &x.trans.Discrete }).engine(),
-		computed.PropAnimationName: animationTimes(func(x *ctx) *[]values.AnimationName { return &x.anims.Names }).
-			engine(),
-		computed.PropAnimationDuration: animationTimes(func(x *ctx) *[]float32 { return &x.anims.Durations }).engine(),
-		computed.PropAnimationTiming:   animationTimes(func(x *ctx) *[]computed.Easing { return &x.anims.Easings }).engine(),
-		computed.PropAnimationDelay:    animationTimes(func(x *ctx) *[]float32 { return &x.anims.Delays }).engine(),
-		computed.PropAnimationCount:    animationTimes(func(x *ctx) *[]float32 { return &x.anims.Iterations }).engine(),
-		computed.PropAnimationDir: animationTimes(func(x *ctx) *[]computed.AnimationDirection {
-			return &x.anims.Directions
+		computed.PropTransitionProperty: transitionTimes(func(s *computed.TransitionLists) *[]string {
+			return &s.Properties
 		}).engine(),
-		computed.PropAnimationFill: animationTimes(func(x *ctx) *[]computed.AnimationFill { return &x.anims.Fills }).
-			engine(),
-		computed.PropAnimationPlay: animationTimes(func(x *ctx) *[]bool { return &x.anims.Paused }).engine(),
-		computed.PropAnimationComposition: animationTimes(func(x *ctx) *[]computed.Composite { return &x.anims.Composites }).
-			engine(),
+		computed.PropTransitionDuration: transitionTimes(func(s *computed.TransitionLists) *[]float32 {
+			return &s.Durations
+		}).engine(),
+		computed.PropTransitionTiming: transitionTimes(func(s *computed.TransitionLists) *[]computed.Easing {
+			return &s.Easings
+		}).engine(),
+		computed.PropTransitionDelay: transitionTimes(func(s *computed.TransitionLists) *[]float32 {
+			return &s.Delays
+		}).engine(),
+		computed.PropTransitionBehavior: transitionTimes(func(s *computed.TransitionLists) *[]bool {
+			return &s.Discrete
+		}).engine(),
+		computed.PropAnimationName: animationTimes(func(s *computed.AnimationLists) *[]computed.AnimationName {
+			return &s.Names
+		}).engine(),
+		computed.PropAnimationDuration: animationTimes(func(s *computed.AnimationLists) *[]float32 {
+			return &s.Durations
+		}).engine(),
+		computed.PropAnimationTiming: animationTimes(func(s *computed.AnimationLists) *[]computed.Easing {
+			return &s.Easings
+		}).engine(),
+		computed.PropAnimationDelay: animationTimes(func(s *computed.AnimationLists) *[]float32 {
+			return &s.Delays
+		}).engine(),
+		computed.PropAnimationCount: animationTimes(func(s *computed.AnimationLists) *[]float32 {
+			return &s.Iterations
+		}).engine(),
+		computed.PropAnimationDir: animationTimes(func(s *computed.AnimationLists) *[]computed.AnimationDirection {
+			return &s.Directions
+		}).engine(),
+		computed.PropAnimationFill: animationTimes(func(s *computed.AnimationLists) *[]computed.AnimationFill {
+			return &s.Fills
+		}).engine(),
+		computed.PropAnimationPlay: animationTimes(func(s *computed.AnimationLists) *[]bool {
+			return &s.Paused
+		}).engine(),
+		computed.PropAnimationComposition: animationTimes(func(s *computed.AnimationLists) *[]computed.Composite {
+			return &s.Composites
+		}).engine(),
 	}
 }
 

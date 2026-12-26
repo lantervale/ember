@@ -1,4 +1,4 @@
-package css //nolint:testpackage // reads Style off dom with the package's test helpers
+package css
 
 import (
 	"testing"

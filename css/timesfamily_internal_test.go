@@ -92,7 +92,11 @@ func TestShorterListsRepeatToReachTheNamesAndUnsetOnesAreInitial(t *testing.T) {
 		{Name: "b", Duration: 0, Iterations: 1, Composite: computed.ComposeAdd},
 		{Name: "c", Duration: 1, Iterations: 1},
 	}, animated.Animations)
-	assert.Equal(t, animated.Animations, inheriting(t, animated, "animation-name").Animations)
+	assert.Equal(t, []computed.Animation{
+		{Name: "a", Iterations: 1},
+		{Name: "b", Iterations: 1},
+		{Name: "c", Iterations: 1},
+	}, inheriting(t, animated, "animation-name").Animations, "inherit on the names alone: the names, the rest initial")
 
 	moved := resolvedOn(t, cascade.Element{}, "transition-property: opacity, width; transition-behavior: allow-discrete")
 

@@ -387,23 +387,33 @@ func describe(n *dom.Node) string {
 	return s + ">"
 }
 
+// transitions is the transition list from the transition longhands' values,
+// the lists kept beside it for a child inheriting one longhand.
 func (x *ctx) transitions() {
 	if !x.trans.Given() {
 		x.c.Transitions = initialTransitions()
+		x.c.TransitionLists = nil
 		return
 	}
+	given := x.trans
 
-	x.c.Transitions = transitionList(&x.trans)
+	x.c.TransitionLists = &given
+	x.c.Transitions = transitionList(&given)
 }
 
-// animations is the animation list from the animation longhands' values; what
-// is inherited stays where the element sets no name.
+// animations is the animation list from the animation longhands' values, the
+// lists kept beside it as transitions keeps its own; none where the element
+// sets no animation longhand.
 func (x *ctx) animations() {
-	if x.anims.Names == nil {
+	if !x.anims.Given() {
+		x.c.Animations = nil
+		x.c.AnimationLists = nil
 		return
 	}
+	given := x.anims
 
-	x.c.Animations = animationList(&x.anims)
+	x.c.AnimationLists = &given
+	x.c.Animations = animationList(&given)
 }
 
 // initialTransitions is the transition list of an element that sets
