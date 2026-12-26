@@ -410,13 +410,25 @@ func expandImageSlice(long []string, v []Component, i int, out map[string][]Comp
 	return i, nil
 }
 
+// sourceTerm says whether c is a source of the border-image or mask-box
+// shorthand name: any image for a border image, a gradient drawn at the
+// border image area's size; only a picture's address for a mask box,
+// which keeps an address alone.
+func sourceTerm(name string, c Component) bool {
+	if name == computed.ShortMaskBox {
+		return urlTerm(c) == nil
+	}
+
+	return imageTerm(c) == nil
+}
+
 func expandBorderImage(name string, long []string, v []Component, out map[string][]Component) error {
 	source, slice, repeat := long[0], long[1], long[4]
 	i := 0
 	for i < len(v) {
 		c := v[i]
 		switch {
-		case isWord(c, kwNone) || urlTerm(c) == nil:
+		case isWord(c, kwNone) || sourceTerm(name, c):
 			if out[source] != nil {
 				return fmt.Errorf("%s has two sources", name)
 			}
