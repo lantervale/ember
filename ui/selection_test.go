@@ -708,3 +708,31 @@ func TestTheCopiedStyleWritesADeclarationWrittenInGoBesideTheAttributes(t *testi
 	assert.Contains(t, got, `color: red;`, "written in the attribute")
 	assert.Contains(t, got, `margin: 1px 2px 1px 4px;`, "the typed left side, written last, over the attribute's")
 }
+
+func TestATableOfNoTagIsCopiedInRowsAndColumns(t *testing.T) {
+	part := func(name string, display style.DisplayKind, args ...ui.Arg) *ui.Node {
+		n := ui.Element(name, ui.Styled(style.Display(display)))
+		for _, arg := range args {
+			arg.Apply(n)
+		}
+
+		return n
+	}
+	cell := func(text string) *ui.Node {
+		return part("x-cell", style.DisplayTableCell, ui.Text(text))
+	}
+	row := func(cells ...ui.Arg) *ui.Node {
+		return part("x-row", style.DisplayTableRow, cells...)
+	}
+	table := part("x-table", style.DisplayTable,
+		part("x-rows", style.DisplayTableRowGroup,
+			row(cell("a1"), cell("b1")),
+			row(cell("a2"), cell("b2")),
+		),
+	)
+	l := selectableDoc(t, "", table)
+
+	require.True(t, l.doc.SelectAll())
+
+	assert.Equal(t, "a1\tb1\na2\tb2", l.doc.Selection().Text)
+}

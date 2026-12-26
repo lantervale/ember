@@ -36,7 +36,7 @@ func panelLook() []rule {
 			style.BorderTop(style.Em(0.3334), style.BorderSolid, style.Transparent),
 			style.BorderBottom(style.Em(0.3334), style.BorderSolid, style.Transparent),
 			style.BorderLeft(style.Em(0.567), style.BorderSolid, style.CurrentColor),
-			style.MarginRight(style.Em(0.3446)),
+			style.MarginRight(style.Em(0.3113)),
 			style.MarginBottom(style.Em(0)),
 		),
 		typed(selector.Tag(foldName).Attr(selector.Attr("open")).Child(selector.Tag(foldBarName)).Child(arrow),
