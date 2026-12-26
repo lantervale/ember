@@ -51,6 +51,10 @@ type Document interface {
 	// Resolved is a property of n as layout resolves it, false where its computed
 	// value stands.
 	Resolved(n *dom.Node, property string) (string, bool)
+	// ResolvedPseudo is a property of n's pseudo-element pseudo, before or after, as
+	// layout resolves it: its width and height as used, false where its computed
+	// value stands.
+	ResolvedPseudo(n *dom.Node, pseudo, property string) (string, bool)
 	// Transformed is the style n shows with and the size its transform is resolved
 	// against, false for an element with no box.
 	Transformed(n *dom.Node) (*computed.Computed, geom.Vec2, bool)
