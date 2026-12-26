@@ -68,6 +68,25 @@ func TestGlowFollowsEmberUIsFalloff(t *testing.T) {
 	assert.Equal(t, "#f0c06099 0px 0px 12px 4px", computed(s, p, "box-shadow"), "full at the edge, gone 18 out")
 }
 
+func TestAHaloMadeOfAVariableFollowsIt(t *testing.T) {
+	halo := func(c style.AnyColor) []style.Shadow {
+		return []style.Shadow{{Blur: style.Px(12), Spread: style.Px(4), Color: c}}
+	}
+	lit := kit.Panel(
+		ui.Styled(style.BoxShadow(style.VarInto(kit.AccentColor, halo))),
+	)
+	glowing := kit.Panel(kit.Glow(style.Hex("#ffce76"), 18))
+	screen := ui.Div(lit, glowing)
+	s := show(t, screen)
+
+	assert.Equal(t, computed(s, glowing, "box-shadow"), computed(s, lit, "box-shadow"), "Glow's own falloff, in the accent")
+
+	ui.SetStyled(screen, style.Set(kit.AccentColor, style.Hex("#8cc7f2")))
+	s.frames(1)
+
+	assert.Equal(t, "#8cc7f2 0px 0px 12px 4px", computed(s, lit, "box-shadow"))
+}
+
 func TestACollapsiblePanelOpenedFromCodeStaysOpen(t *testing.T) {
 	body := chip(100, 40)
 	p := kit.CollapsiblePanel("Lights", false, body)

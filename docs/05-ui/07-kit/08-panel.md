@@ -21,6 +21,20 @@ newGame := kit.Card(kit.Label("New game"))
 | `kit.CollapsiblePanel(title, open)` | | the title bar folds and opens it |
 | `kit.Card(args…)` | | a pressable panel on the window colour, with a glow |
 
+`kit.Glow` takes a colour, not a variable. For a halo that follows one, such as the accent, make the shadow of it:
+
+```go
+halo := func(c style.AnyColor) []style.Shadow {
+	return []style.Shadow{{Blur: style.Px(12), Spread: style.Px(4), Color: c}}
+}
+
+lit := kit.Panel(
+	ui.Styled(style.BoxShadow(style.VarInto(kit.AccentColor, halo))),
+)
+```
+
+`kit.Glow(c, 18)` has this blur and spread: `size/1.5` and `size/4.5`.
+
 Reading and changing it:
 
 ```go
