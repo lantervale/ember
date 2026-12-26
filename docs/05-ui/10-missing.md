@@ -6,7 +6,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 53 |
+| [Text](#text) | 52 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 22 |
 | [Layout](#layout) | 50 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 16 |
@@ -31,7 +31,6 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | a drag of selected text between Documents, or to and from other programs, and its drop caret | dragged within a Document alone, its ghost ui's own picture of the text; the field it would fall in shows no caret before the drop, and a move within one field undoes in two steps where Chrome's undoes in one. On macOS, a first move short of a drag in the press's first 0.15 s selects from the press, which Chrome does or has the caret follow the pointer as its frames fall: not compared |
 | a rich copy on a Linux desktop | the plain text alone: GLFW owns the X11 `CLIPBOARD` selection and the Wayland data source and offers text targets only, and a `text/html` one needs ember to own the selection itself (answering `TARGETS` and `text/html`, with `INCR` for a long one, on X11; a `wl_data_source` set with the serial of GLFW's seat on Wayland) ([decision 0224](../99-decisions/0224-a-rich-copy-writes-chromes-markup.md)) |
 | the rest of Chrome's rich copy | a link's or a picture's address as written, where Chrome resolves it against the page's; a `font-size` from a keyword (`small`) written in px, where Chrome writes the keyword; a percentage but a `font-size`'s or `line-height`'s, and a shorthand but those of sides (`font`, `background`, `border`…), written as declared, where Chrome writes the computed value and folds the longhands again; `-webkit-text-fill-color`, `-webkit-text-stroke-color` and `caret-color` other than the text's colour left out; the web's copy not compared with a browser's, no test running js/wasm ([decision 0224](../99-decisions/0224-a-rich-copy-writes-chromes-markup.md)) |
-| a drag's scroll sideways | a drag past an edge scrolls up and down only |
 | a selection over a tab that starts a line of kept white space, horizontal or vertical ([decision 0210](../99-decisions/0210-marks-of-vertical-lines-are-measured-in-their-flow-and-a-fallback-stands-by-its-own-metrics.md)) | the tab's room unmarked, the line's part and an empty line's mark before it starting where its text starts, where Chrome marks from the line's start |
 | a double click on ideographs | takes one ideograph, where Chrome takes the word ICU's dictionary finds (一丁) |
 

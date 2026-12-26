@@ -190,6 +190,8 @@ type interaction struct {
 	raisedZ int
 	// sel is the text selected outside the fields (decision 0090).
 	sel selecting
+	// textDragged is what the drag selecting text, in a field or not, scrolls.
+	textDragged dragScroll
 	// textDrag is a press inside a selection and the drag of its text
 	// (decision 0222).
 	textDrag textDrag
@@ -962,7 +964,7 @@ func (d *Document) heldSelection(in *input.State, at geom.Vec2) {
 		return
 	}
 	d.sel.held = false
-	d.dragScrollEnded()
+	d.endDragScroll()
 }
 
 // leftHeld moves what the held left button drags: the selection of the
@@ -1097,6 +1099,7 @@ func (d *Document) leftPress(in *input.State, at geom.Vec2, open *control.Select
 // leftRelease ends a press: a range drag, a press that opened something,
 // else a click on what was pressed if the pointer is still over it.
 func (d *Document) leftRelease(open *control.Select, pick paint.Pick) {
+	d.endDragScroll()
 	if held, r := d.dragged(); r != nil {
 		d.fire(held, r.Release())
 	}
