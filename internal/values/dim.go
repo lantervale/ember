@@ -171,6 +171,8 @@ const (
 	UnitVh
 	UnitVmin
 	UnitVmax
+	UnitVi
+	UnitVb
 	UnitCqw
 	UnitCqh
 	UnitCqmin
@@ -181,19 +183,19 @@ const (
 // The relative units by what measures them, as masks of RelMask.
 const (
 	FontUnits      = 1<<(UnitRlh+1) - 1
-	ViewportUnits  = 1<<UnitVw | 1<<UnitVh | 1<<UnitVmin | 1<<UnitVmax
+	ViewportUnits  = 1<<UnitVw | 1<<UnitVh | 1<<UnitVmin | 1<<UnitVmax | 1<<UnitVi | 1<<UnitVb
 	ContainerUnits = 1<<UnitCqw | 1<<UnitCqh | 1<<UnitCqmin | 1<<UnitCqmax
 )
 
 // RelativeUnits are the units of Rel by name: the small, large and
-// dynamic viewports are the one viewport, and the inline and block axes
-// the horizontal and the vertical, a container's as the viewport's.
+// dynamic viewports are the one viewport, and a container's inline and block
+// axes the horizontal and the vertical.
 //
 //nolint:gochecknoglobals // lookup table
 var RelativeUnits = func() map[string]RelUnit {
 	units := map[string]RelUnit{"ex": UnitEx, "ch": UnitCh, "cap": UnitCap, "ic": UnitIc, "lh": UnitLh,
 		"rex": UnitRex, "rch": UnitRch, "rcap": UnitRcap, "ric": UnitRic, "rlh": UnitRlh}
-	for name, u := range map[string]RelUnit{"vw": UnitVw, "vh": UnitVh, "vi": UnitVw, "vb": UnitVh,
+	for name, u := range map[string]RelUnit{"vw": UnitVw, "vh": UnitVh, "vi": UnitVi, "vb": UnitVb,
 		"vmin": UnitVmin, "vmax": UnitVmax} {
 		for _, size := range []string{"", "s", "l", "d"} {
 			units[size+name] = u

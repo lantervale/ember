@@ -570,7 +570,7 @@ func specifiedPicture(name string, c Component) (string, bool) {
 // style's in lower case, any other in lower case.
 func identCase(name, text string) string {
 	switch {
-	case keepsCase(name):
+	case keepsCase(name), strings.HasPrefix(text, "--"):
 		return text
 	case strings.EqualFold(text, kwNaN):
 		return kwNaN
