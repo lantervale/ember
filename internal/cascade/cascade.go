@@ -551,8 +551,8 @@ type matcher struct {
 	best     map[int]ranked
 	// tried are the split selectors tried for the element in the sheet.
 	tried map[[2]int]bool
-	rules    []int
-	out      []applied
+	rules []int
+	out   []applied
 	// groups are the matched declarations by what they share, decls those of all the
 	// groups in a row.
 	groups []group
