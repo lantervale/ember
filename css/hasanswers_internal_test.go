@@ -94,8 +94,8 @@ func TestARandomPageUnderHasRestylesAsAFreshPageHas(t *testing.T) {
 		away := []*dom.Node{}
 		r := rand.New(rand.NewPCG(seed, 9))
 		for range steps {
-			said := ""
 			for range 1 + r.IntN(3) {
+				var said string
 				said, away = randomChange(r, root, away)
 				log = append(log, said)
 			}
@@ -222,7 +222,10 @@ func randomHasSheets(r *rand.Rand) []string {
 
 func randomHasSelector(r *rand.Rand) string {
 	simple := func() string {
-		return []string{"." + randomClass(r), "." + randomClass(r), ":hover", "p", "span:not(." + randomClass(r) + ")"}[r.IntN(5)]
+		class := "." + randomClass(r)
+		other := "." + randomClass(r)
+
+		return []string{class, other, ":hover", "p", "span:not(" + class + ")"}[r.IntN(5)]
 	}
 	inner := simple()
 	switch r.IntN(7) {

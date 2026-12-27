@@ -186,7 +186,8 @@ func KeepAnswers(root *dom.Node) {
 
 // Turned reports whether has(rels, a) answers otherwise than when the styles that read it
 // were worked out. Where none did, no answer is kept, and none has turned. In a restyle
-// that keeps the answers it says so once: the styles are then to be worked out again.
+// that keeps the answers it says so once: the styles are then to be worked out again
+// (decision 0319).
 func Turned(rels []Selector, a *dom.Node) bool {
 	if len(rels) == 0 {
 		return false
