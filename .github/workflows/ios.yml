@@ -1,0 +1,75 @@
+# Runs examples/17-controls in an iPhone's simulator and works it as a finger
+# does: a slider, a check, a panel, a list that scrolls and the keyboard
+# (platform/ios/simulator). Its pictures are the run's artifact.
+#
+# By hand only: a macOS minute costs ten of Linux's, and a run takes some ten
+# of them. Run it for a change to platform/ios or to what a finger does.
+name: iOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    name: simulator
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Make the app
+        run: |
+          mkdir -p "$OUT"
+          xcodebuild -version
+          sh internal/wgpu/scripts/package-ios.sh ./examples/17-controls controls simulator
+
+      - name: Start a simulator
+        run: |
+          newest='[.runtimes[] | select(.isAvailable and .platform == "iOS")] | last | .identifier'
+          runtime=$(xcrun simctl list runtimes -j | jq -r "$newest")
+          echo "$runtime"
+          id=$(xcrun simctl create ember "iPhone 17" "$runtime")
+          echo "DEVICE=$id" >> "$GITHUB_ENV"
+
+          xcrun simctl bootstatus "$id" -b
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl spawn "$id" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true
+          xcrun simctl install "$id" dist/controls-ios-simulator/controls.app
+
+      - name: Draw a frame, and say with what
+        run: |
+          export SIMCTL_CHILD_EMBER_CAPTURE="$OUT/0-capture.png"
+          export SIMCTL_CHILD_EMBER_STATS=1
+          perl -e 'alarm 120; exec @ARGV' xcrun simctl launch --console-pty "$DEVICE" dev.ember.controls 2>&1 | tail -60 || true
+          test -s "$OUT/0-capture.png"
+
+      - name: Work it with a finger
+        run: |
+          set -o pipefail
+          export TEST_RUNNER_EMBER_OUT="$OUT"
+          xcodebuild test \
+            -project platform/ios/simulator/Touch.xcodeproj \
+            -scheme Touch \
+            -destination "id=$DEVICE" 2>&1 | tail -80
+
+      - name: Keep what the program said
+        if: always()
+        run: |
+          xcrun simctl spawn "$DEVICE" log show --last 15m --predicate 'process == "controls"' --style compact \
+            > "$OUT/log.txt" 2>/dev/null || true
+          cp ~/Library/Logs/DiagnosticReports/controls* "$OUT/" 2>/dev/null || true
+          ls -l "$OUT"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios
+          path: out
