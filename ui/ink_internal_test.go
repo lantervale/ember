@@ -86,7 +86,7 @@ body { margin: 0; font-size: 14px; }
 .float { float: left; }
 .hidden { display: none; }
 .wide { padding: 9px; box-shadow: 0 0 0 30px green; }
-li.in { list-style-position: inside; }
+.in { list-style-position: inside; }
 `
 
 // inkBlocks builds each block of the page round said.
@@ -99,20 +99,20 @@ func inkBlocks() []func(said Arg) *Node {
 		func(said Arg) *Node { return Div(Class("held"), P(said), Div(Div(Class("free"), Text("free")))) },
 		func(said Arg) *Node { return Div(Class("held"), P(Text("beside")), Div(Div(Class("free"), said))) },
 		func(said Arg) *Node {
-			return P(Text("a "), Element("b", Class("raised"), said, Text(" of ")), Text("line"))
+			return P(Text("a "), B(Class("raised"), said, Text(" of ")), Text("line"))
 		},
 		func(said Arg) *Node {
-			return P(Text("an "), Element("i", Class("shadow"), Element("span", Class("atom"), said)), Text(" atom"))
+			return P(Text("an "), I(Class("shadow"), Span(Class("atom"), said)), Text(" atom"))
 		},
 		func(said Arg) *Node {
-			return Div(Element("span", Class("raised"), Text("cut by "), Div(said), Text(" a block")))
+			return Div(Span(Class("raised"), Text("cut by "), Div(said), Text(" a block")))
 		},
 		func(said Arg) *Node {
-			return Element("ul", Element("li", said), Element("li", Class("in"), Text("inside")))
+			return Ul(Li(said), Li(Class("in"), Text("inside")))
 		},
 		func(said Arg) *Node { return Table(Tbody(Tr(Td(said), Td(Text("cell"))), Tr(Td(Text("next")), Td()))) },
 		func(said Arg) *Node { return Div(Class("alone"), Div(Class("mix"), said)) },
-		func(said Arg) *Node { return Element("details", Element("summary", said), P(Text("closed"))) },
+		func(said Arg) *Node { return element(dom.Details, element(dom.Summary, said), P(Text("closed"))) },
 	}
 	for _, class := range []string{
 		"shadow", "stuck", "fixed", "cut", "across", "margin", "scroll", "turned", "shape", "blur", "cols", "down",
