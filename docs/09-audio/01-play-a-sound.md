@@ -6,7 +6,7 @@ Play a short sound when something happens, as many times at once as needed, high
 
 ## Loading a clip and adding the mixer
 
-`audio.Load` reads a clip, here a WAV file embedded with the example, which the `audio/wav` import decodes. The mixer is an entity, added to the World with the window.
+`audio.Load` reads a clip, here a WAV file embedded with the example, which the `audio/wav` import decodes. The mixer is an entity, added to the World with the window. Forget the import and `Load` names it; forget to add the mixer and nothing sounds, which it logs once a second sound is played.
 
 `audio.NewMixer` takes options of its own:
 

@@ -1,6 +1,7 @@
 package audio
 
 import (
+	"log"
 	"slices"
 	"strings"
 	"sync"
@@ -41,7 +42,17 @@ type Mixer struct {
 	recorder  *Recorder
 	carry     float64
 	pulled    atomic.Bool
+	// heard is set once something advances, reads or records the mixer;
+	// unheardSince is when it first played with nothing to hear it, and
+	// saidUnheard is set once a later sound has said so.
+	heard        atomic.Bool
+	unheardSince time.Time
+	saidUnheard  bool
 }
+
+// unheardFor is how long a mixer plays with nothing to hear it before it
+// says so: a game may start its music before it makes its World.
+const unheardFor = time.Second
 
 // masterBus is the name of the bus over every other.
 const masterBus = "master"
@@ -166,7 +177,25 @@ func (m *Mixer) StopMusic(opts ...Option) {
 
 func (m *Mixer) frames(d time.Duration) int { return int(d.Seconds() * float64(m.rate)) }
 
+// sayUnheard logs, once, that the mixer plays and is in no World.
+func (m *Mixer) sayUnheard() {
+	if m.heard.Load() || m.saidUnheard {
+		return
+	}
+	if m.unheardSince.IsZero() {
+		m.unheardSince = time.Now()
+		return
+	}
+	if time.Since(m.unheardSince) < unheardFor {
+		return
+	}
+	m.saidUnheard = true
+
+	log.Print("audio: no sound: the mixer is in no World. Add it beside the window: AddEntities(mixer)")
+}
+
 func (m *Mixer) play(s Sound, set settings) *Voice {
+	m.sayUnheard()
 	m.serial++
 	v := &Voice{mixer: m, id: m.serial, set: set, spatialGain: 1}
 	if !m.makeRoom(set.priority) {
@@ -227,6 +256,7 @@ func (m *Mixer) Read(p []float32) (int, error) {
 }
 
 func (m *Mixer) mix(p []float32) {
+	m.heard.Store(true)
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	clear(p)
@@ -293,6 +323,7 @@ func grow(buf []float32, n int) []float32 {
 
 // advance mixes dt seconds into the null output, unless a device reads.
 func (m *Mixer) advance(dt float32) {
+	m.heard.Store(true)
 	if m.pulled.Load() {
 		return
 	}
