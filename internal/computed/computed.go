@@ -308,6 +308,7 @@ func Initial() *Computed {
 		Text: &Text{
 			Font:       Font{Family: []string{"sans-serif"}, Size: 16, Keyword: 4, Weight: 400, Stretch: 100},
 			LineHeight: LineHeight{Normal: true},
+			TextIndent: Px(0),
 			Color:      color.Color{A: 1},
 			TextAlign:  Start,
 			Orphans:    2, Widows: 2,
