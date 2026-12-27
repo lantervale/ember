@@ -1,4 +1,4 @@
-package main
+package wgpufetch_test
 
 import (
 	"archive/zip"
@@ -14,10 +14,12 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/internal/wgpufetch"
 )
 
 // released serves one archive that holds file, and is the release that names it.
-func released(t *testing.T, file string) release {
+func released(t *testing.T, file string) wgpufetch.Release {
 	t.Helper()
 	var zipped bytes.Buffer
 	z := zip.NewWriter(&zipped)
@@ -37,10 +39,10 @@ func released(t *testing.T, file string) release {
 	t.Cleanup(host.Close)
 
 	sum := sha256.Sum256(zipped.Bytes())
-	return release{
+	return wgpufetch.Release{
 		Host:    host.URL,
 		Version: "v1",
-		Archives: map[string]archive{
+		Archives: map[string]wgpufetch.Archive{
 			"linux-amd64": {Name: "wgpu.zip", SHA256: hex.EncodeToString(sum[:])},
 		},
 	}
@@ -50,7 +52,7 @@ func TestTheLibraryIsFetchedWhereAProgramLooksForIt(t *testing.T) {
 	r := released(t, "libwgpu_native.so")
 	file := filepath.Join(t.TempDir(), "v1", "libwgpu_native.so")
 
-	require.NoError(t, r.fetch(t.Context(), file, "linux", "amd64"))
+	require.NoError(t, r.Fetch(t.Context(), file, "linux", "amd64"))
 
 	data, err := os.ReadFile(file)
 	require.NoError(t, err)
@@ -61,7 +63,7 @@ func TestTheLibraryIsFetchedWhereAProgramLooksForIt(t *testing.T) {
 }
 
 func TestWhatIsNotTheExpectedLibraryIsRefused(t *testing.T) {
-	other := func(change func(*archive)) release {
+	other := func(change func(*wgpufetch.Archive)) wgpufetch.Release {
 		r := released(t, "libwgpu_native.so")
 		a := r.Archives["linux-amd64"]
 		change(&a)
@@ -69,17 +71,17 @@ func TestWhatIsNotTheExpectedLibraryIsRefused(t *testing.T) {
 		return r
 	}
 	for name, c := range map[string]struct {
-		release release
+		release wgpufetch.Release
 		goos    string
 		says    string
 	}{
 		"another archive": {
-			other(func(a *archive) { a.SHA256 = strings.Repeat("0", 64) }),
+			other(func(a *wgpufetch.Archive) { a.SHA256 = strings.Repeat("0", 64) }),
 			"linux",
 			"is not the archive ember expects",
 		},
 		"an address that is gone": {
-			other(func(a *archive) { a.Name = "gone.zip" }),
+			other(func(a *wgpufetch.Archive) { a.Name = "gone.zip" }),
 			"linux",
 			"answers 404 Not Found",
 		},
@@ -97,7 +99,7 @@ func TestWhatIsNotTheExpectedLibraryIsRefused(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			file := filepath.Join(t.TempDir(), "lib")
 
-			err := c.release.fetch(t.Context(), file, c.goos, "amd64")
+			err := c.release.Fetch(t.Context(), file, c.goos, "amd64")
 
 			require.ErrorContains(t, err, c.says)
 			assert.NoFileExists(t, file)
@@ -106,10 +108,10 @@ func TestWhatIsNotTheExpectedLibraryIsRefused(t *testing.T) {
 }
 
 func TestThePinnedReleaseIsTheOneTheHeadersComeFrom(t *testing.T) {
-	version, err := os.ReadFile(filepath.Join("..", "..", "internal", "wgpu", "include", "VERSION"))
+	version, err := os.ReadFile(filepath.Join("..", "wgpu", "include", "VERSION"))
 	require.NoError(t, err)
 
-	r := pinned()
+	r := wgpufetch.Pinned()
 
 	assert.Equal(t, strings.TrimSpace(string(version)), r.Version)
 	assert.Len(t, r.Archives, 6)

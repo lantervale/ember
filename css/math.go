@@ -31,7 +31,7 @@ var roundings = map[string]computed.CalcOp{
 
 //nolint:gochecknoglobals // lookup table
 var mathOps = map[string]computed.CalcOp{
-	"min": computed.CalcMin, "max": computed.CalcMax, "hypot": computed.CalcHypot, "mod": computed.CalcMod,
+	fnMin: computed.CalcMin, fnMax: computed.CalcMax, "hypot": computed.CalcHypot, "mod": computed.CalcMod,
 	"rem": computed.CalcRem, "abs": computed.CalcAbs, "sign": computed.CalcSign, "sin": computed.CalcSin,
 	"cos": computed.CalcCos,
 	"tan": computed.CalcTan, "asin": computed.CalcAsin, "acos": computed.CalcAcos, "atan": computed.CalcAtan,
@@ -65,7 +65,7 @@ func parseMath(name string, args []Component) (Dim, error) {
 	switch {
 	case name == fnClamp:
 		return parseClamp(parts)
-	case name == "progress":
+	case name == fnProgress:
 		return parseProgress(parts)
 	case name == fnRandom:
 		return parseRandom(parts)

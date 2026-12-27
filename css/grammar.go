@@ -408,8 +408,8 @@ var checks = map[string]check{
 	"height":     single(either(anchorSizeLP, words("auto"), boxSizes, calcSizeTerm)),
 	"min-width":  single(either(anchorSizeLP, words("auto"), boxSizes, calcSizeTerm)),
 	"min-height": single(either(anchorSizeLP, words("auto"), boxSizes, calcSizeTerm)),
-	"max-width":  single(either(anchorSizeLP, words("none"), boxSizes, calcSizeTerm)),
-	"max-height": single(either(anchorSizeLP, words("none"), boxSizes, calcSizeTerm)),
+	"max-width":  single(either(anchorSizeLP, words("none"), boxSizes, mostCalcSizeTerm)),
+	"max-height": single(either(anchorSizeLP, words("none"), boxSizes, mostCalcSizeTerm)),
 
 	"margin-top":     single(either(marginLP, words("auto"))),
 	"margin-right":   single(either(marginLP, words("auto"))),
@@ -829,7 +829,10 @@ func timingFunction(c Component) error {
 		}
 		return nil
 	case fnSteps:
-		if len(args) < 1 || len(args) > 2 || len(args[0]) != 1 || integer(args[0][0]) != nil || args[0][0].Num < 1 {
+		if len(args) < 1 || len(args) > 2 || len(args[0]) != 1 {
+			return fmt.Errorf("steps() takes a positive integer")
+		}
+		if !counts(args[0][0]) {
 			return fmt.Errorf("steps() takes a positive integer")
 		}
 		if len(args) == 2 &&
@@ -1035,7 +1038,7 @@ func checkLineNameList(v []Component) error {
 		switch {
 		case isWord(args[0], "auto-fill"):
 			autos++
-		case integer(args[0]) != nil || args[0].Num < 1:
+		case !counts(args[0]):
 			return fmt.Errorf("a subgrid's repeat() counts a positive integer or auto-fill")
 		}
 		for _, n := range args[2:] {
@@ -1148,7 +1151,7 @@ func checkRepeat(c Component) error {
 	if len(args) < 3 || args[1].Kind != Comma {
 		return fmt.Errorf("repeat() takes a count, a comma and tracks")
 	}
-	if !isWord(args[0], "auto-fill", "auto-fit") && (integer(args[0]) != nil || args[0].Num < 1) {
+	if !isWord(args[0], "auto-fill", "auto-fit") && !counts(args[0]) {
 		return fmt.Errorf("repeat()'s count is a positive integer, auto-fill or auto-fit")
 	}
 	return trackList(args[2:], func(t Component) error {

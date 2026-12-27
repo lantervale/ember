@@ -1,4 +1,7 @@
-package main
+// Package wgpufetch downloads wgpu-native, the graphics library a windowed
+// program loads as it starts. It is apart from wgpulib, which every program
+// links, so that only the tools link Go's web client.
+package wgpufetch
 
 import (
 	"archive/zip"
@@ -20,29 +23,29 @@ import (
 // maxArchive is more than any archive of wgpu-native weighs, the largest being 17 MB.
 const maxArchive = 128 << 20
 
-// errNoBuild is returned for a system wgpu-native has no build for.
-var errNoBuild = errors.New("wgpu-native has no build for this system")
+// ErrNoBuild is returned for a system wgpu-native has no build for.
+var ErrNoBuild = errors.New("wgpu-native has no build for this system")
 
-// archive is the build of wgpu-native for one system.
-type archive struct {
+// Archive is the build of wgpu-native for one system.
+type Archive struct {
 	Name   string
 	SHA256 string
 }
 
-// release is a version of wgpu-native, where it is downloaded from, and its archives by
+// Release is a version of wgpu-native, where it is downloaded from, and its archives by
 // system, "darwin-arm64" for instance.
-type release struct {
+type Release struct {
 	Host     string
 	Version  string
-	Archives map[string]archive
+	Archives map[string]Archive
 }
 
-// pinned is the release ember is written for.
-func pinned() release {
-	return release{
+// Pinned is the release ember is written for.
+func Pinned() Release {
+	return Release{
 		Host:    "https://github.com/gfx-rs/wgpu-native/releases/download",
 		Version: wgpulib.Version,
-		Archives: map[string]archive{
+		Archives: map[string]Archive{
 			"darwin-arm64": {
 				Name:   "wgpu-macos-aarch64-release.zip",
 				SHA256: "e3e3f6144f9b197b8199681e956391631cfc6d1cef057a1e8c5a1c6aedef5054",
@@ -71,12 +74,12 @@ func pinned() release {
 	}
 }
 
-// fetch downloads r's library for a system and writes it to file. An archive that is not the
+// Fetch downloads r's library for a system and writes it to file. An archive that is not the
 // one r names by its checksum is refused, and file is left as it was.
-func (r release) fetch(ctx context.Context, file, goos, goarch string) error {
+func (r Release) Fetch(ctx context.Context, file, goos, goarch string) error {
 	asked, ok := r.Archives[goos+"-"+goarch]
 	if !ok {
-		return fmt.Errorf("%w: %s-%s", errNoBuild, goos, goarch)
+		return fmt.Errorf("%w: %s-%s", ErrNoBuild, goos, goarch)
 	}
 
 	address := r.Host + "/" + r.Version + "/" + asked.Name

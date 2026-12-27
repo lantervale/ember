@@ -16,8 +16,7 @@ func checkInitialLetter(v []Component) error {
 	if len(v) == 0 || len(v) > 2 || v[0].Kind != Number || v[0].Num < 1 {
 		return fmt.Errorf("expected normal, or a size of 1 or more and a sink")
 	}
-	if len(v) == 2 && !isWord(v[1], "drop", "raise") &&
-		(v[1].Kind != Number || v[1].Num < 1 || v[1].Num != math.Trunc(v[1].Num)) {
+	if len(v) == 2 && !isWord(v[1], "drop", "raise") && !counts(v[1]) {
 		return fmt.Errorf("a sink is a whole number of lines from 1, drop or raise")
 	}
 	return nil
@@ -36,7 +35,7 @@ func initialLetterOf(v []Component) computed.InitialLetter {
 	case isWord(v[1], "raise"):
 		sink = 1
 	default:
-		sink = int(v[1].Num)
+		sink, _ = countOf(v[1])
 	}
 	return computed.InitialLetter{Size: size, Sink: sink}
 }

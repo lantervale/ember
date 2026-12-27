@@ -507,6 +507,9 @@ func specifiedComponent(name string, c Component) string {
 		if written, ok := specifiedMath(c); ok {
 			return written
 		}
+		if written, ok := calcSizeWritten(c); ok {
+			return written
+		}
 		if written, ok := specifiedRelative(name, c); ok {
 			return written
 		}

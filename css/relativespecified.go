@@ -40,9 +40,9 @@ func specifiedRelative(name string, c Component) (string, bool) {
 	if sp == values.SRGB && fn != fnColor {
 		fn = fnRGB
 	}
-	scope := mathScope{channels: map[string]bool{kwAlpha: true}}
+	scope := mathScope{names: map[string]bool{kwAlpha: true}}
 	for _, n := range values.Spaces[sp].Names {
-		scope.channels[n] = true
+		scope.names[n] = true
 	}
 	for _, t := range toks {
 		if isSlash(t) {
