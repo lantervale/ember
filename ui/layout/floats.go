@@ -147,11 +147,9 @@ func (s segment) floatInsets() [2]float32 {
 }
 
 // place puts a float's margin box in the context, at or below minY, and returns its
-// top-left corner. Margins that leave the box less than nothing wide or tall make it
-// nothing, as Chrome's exclusion does: a band cannot end above its top.
+// top-left corner.
 func (c *floatContext) place(box size, minY float32, cbInsets [2]float32, side floatSide,
 	clearing computed.Clear) point {
-	box = size{fmax(box.w, 0), fmax(box.h, 0)}
 	c.has = true
 	c.placed++
 	p := c.placeInner(box, minY, cbInsets, side, clearing)
@@ -485,7 +483,9 @@ func (c *blockContext) seenFrom(reach float32) *floatsSeen {
 		}
 	}
 	for _, seg := range f.segments {
-		if seg.bottom < from {
+		// a band ending above its own top, a float whose margins leave it less than
+		// nothing tall, lies at its top: seen from there
+		if seg.bottom < from && seg.top < from {
 			continue
 		}
 		s.segments = append(s.segments, seenSegment{

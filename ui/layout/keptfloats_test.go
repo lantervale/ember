@@ -494,3 +494,48 @@ func TestAReachCountsTheContextsMoveBeforeTheChild(t *testing.T) {
 
 	assert.Equal(t, fresh, kept)
 }
+
+// TestAFloatLessThanNothingTallIsSeenWhereItLies: a float whose margins leave its
+// margin box less than nothing tall makes a band ending above its own top; a block
+// whose lines lie between the two sees it, as its lines were laid out with it there.
+// engine-core's single-restyle seed 7,037,007 on #1505.
+func TestAFloatLessThanNothingTallIsSeenWhereItLies(t *testing.T) {
+	plain := func(st *computed.Computed) { st.Display = computed.Block }
+	floating := func(side computed.Float, top, bottom float32) func(*computed.Computed) {
+		return func(st *computed.Computed) {
+			plain(st)
+			st.Float = side
+			st.Size.Width = computed.Px(70)
+			st.Margin.Top = computed.Px(top)
+			st.Margin.Bottom = computed.Px(bottom)
+		}
+	}
+	clearing := func(st *computed.Computed) {
+		plain(st)
+		st.Clear = computed.ClearRight
+	}
+	pulled := func(st *computed.Computed) {
+		plain(st)
+		st.Margin.Top = computed.Px(-32)
+	}
+	prose := "some words of prose to wrap over lines"
+	short := el(dom.Div, floating(computed.FloatLeft, -24, -16))
+	root := el(dom.Div, block,
+		el(dom.Div, floating(computed.FloatRight, 0, 0), text(prose)),
+		el(dom.Div, clearing),
+		short,
+		el(dom.Div, pulled, text(prose)),
+	)
+
+	var r Retained
+	layKept(&r, root, 200)
+	restyle(short, func(st *computed.Computed) {
+		st.Float = computed.FloatNone
+		st.Size.Width = computed.Length{}
+		st.Margin.Top, st.Margin.Bottom = computed.Px(0), computed.Px(0)
+	})
+	kept := drawn(layKept(&r, root, 200))
+	fresh := drawn(lay(root, 200))
+
+	assert.Equal(t, fresh, kept)
+}
