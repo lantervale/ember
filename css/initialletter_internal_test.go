@@ -51,6 +51,32 @@ func TestAnInitialLetterIsAFloatAsTallAsItsLines(t *testing.T) {
 	assert.InDelta(t, 20+(20-12)/2+10-40, h.Margin.Top.Px, 1e-4, "its baseline on the second line's")
 }
 
+// The box of a drop cap ends at its baseline, or at the bottom of its ink
+// where the letter reaches under it; its baseline stays where it was.
+func TestADropCapsBoxReachesTheInkUnderItsBaseline(t *testing.T) {
+	t.Parallel()
+	standing := with(el(dom.P, ""), txt("Down the stairs"))
+	tailed := with(el(dom.P, ""), txt("Queens of the stairs"))
+	root := page(standing, tailed)
+	tr := NewTransitions()
+	tr.MeasureInk(func(_ computed.Font, text string, _ computed.TextOrientation) (computed.Ink, bool) {
+		if text == "Q" {
+			return computed.Ink{Start: 1, Length: 30, Below: 8}, true
+		}
+		return computed.Ink{Start: 1, Length: 30}, true
+	})
+	tr.Compute(root, []*Sheet{sheet(t, `p { font-size: 10px; line-height: 20px; }
+		p::first-letter { initial-letter: 3; }`)})
+
+	down := dom.Data(dom.Data(standing).FirstLetter).Style
+	queens := dom.Data(dom.Data(tailed).FirstLetter).Style
+	assert.Equal(t, computed.Px(50), down.Size.Height, "its capitals alone")
+	assert.Equal(t, computed.Px(58), queens.Size.Height, "its capitals and its tail")
+	assert.Equal(t, computed.Px(30), queens.Size.Width)
+	assert.Equal(t, down.Margin.Top, queens.Margin.Top, "one baseline")
+	assert.Equal(t, down.LineHeight, queens.LineHeight, "one place in the box")
+}
+
 // A drop cap's style starts from its paragraph's and shares its text
 // group until it writes one: sizing the letter leaves the paragraph's
 // font and line height as they were.
@@ -96,4 +122,35 @@ func TestAVerticalInitialLetterIsTheHorizontalOneTurned(t *testing.T) {
 	st = dom.Data(dom.Data(lr).FirstLetter).Style
 	assert.Equal(t, computed.Px(50), st.Size.Width)
 	assert.InDelta(t, top-4, st.Margin.Left.Px, 1e-4, "from the left")
+}
+
+// Turned in a line of mixed text, a letter's ink is centered on its capitals, and its box
+// ends with it, before their baseline or past it.
+func TestAVerticalDropCapEndsWhereItsInkCenteredOnTheCapitalsDoes(t *testing.T) {
+	t.Parallel()
+	inks := map[string]computed.Ink{
+		"D": {Length: 30, Above: 50},
+		"x": {Length: 30, Above: 36},
+		"p": {Length: 30, Above: 36, Below: 16},
+		"京": {Length: 30},
+	}
+	across := func(mode, letter string) computed.Length {
+		p := with(el(dom.P, ""), txt(letter+" and more"))
+		tr := NewTransitions()
+		tr.MeasureInk(func(_ computed.Font, text string, _ computed.TextOrientation) (computed.Ink, bool) {
+			return inks[text], true
+		})
+		tr.Compute(page(p), []*Sheet{sheet(t, `p { font-size: 10px; line-height: 20px; writing-mode: `+mode+`; }
+			p::first-letter { initial-letter: 3; }`)})
+
+		return dom.Data(dom.Data(p).FirstLetter).Style.Size.Width
+	}
+
+	for _, mode := range []string{"vertical-rl", "vertical-lr"} {
+		assert.Equal(t, computed.Px(50), across(mode, "D"), mode)
+		assert.Equal(t, computed.Px(43), across(mode, "x"), mode)
+		assert.Equal(t, computed.Px(51), across(mode, "p"), mode)
+		assert.Equal(t, computed.Px(50), across(mode, "京"), "%s: an upright letter keeps its capitals' box", mode)
+	}
+	assert.Equal(t, computed.Px(66), across("sideways-rl", "p"), "down to its tail")
 }
