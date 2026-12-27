@@ -1,7 +1,6 @@
 package css
 
 import (
-	"errors"
 	"math"
 	"strings"
 
@@ -54,7 +53,7 @@ var namedEasings = map[string]computed.Easing{
 	kwEaseIn:    {Kind: computed.EaseIn},
 	kwEaseOut:   {Kind: computed.EaseOut},
 	kwEaseInOut: {Kind: computed.EaseInOut},
-	kwStepStart: {Kind: computed.Stepped, Steps: 1, Jump: computed.StartWord},
+	kwStepStart: {Kind: computed.Stepped, Steps: 1, Jump: computed.JumpStart},
 	kwStepEnd:   {Kind: computed.Stepped, Steps: 1, Jump: computed.JumpEnd},
 }
 
@@ -62,7 +61,7 @@ var namedEasings = map[string]computed.Easing{
 //
 //nolint:gochecknoglobals // lookup table
 var stepJumps = map[string]computed.StepJump{
-	kwStart:     computed.StartWord,
+	kwStart:     computed.JumpStart,
 	kwJumpStart: computed.JumpStart,
 	kwEnd:       computed.JumpEnd,
 	kwJumpEnd:   computed.JumpEnd,
@@ -91,52 +90,17 @@ func readEasing(c Component) (computed.Easing, bool) {
 		return curve, true
 	}
 
-	stepped, err := stepsOf(args)
-
-	return stepped, err == nil
-}
-
-// stepsOf is the easing steps() writes with args: a count from 1, and where it jumps.
-// With jump-none the count goes from 2, one step being none: a math function is held at 2,
-// and refused where it makes no number, as in Chrome.
-func stepsOf(args [][]Component) (computed.Easing, error) {
-	if len(args) < 1 || len(args) > 2 || len(args[0]) != 1 {
-		return computed.Easing{}, errors.New("steps() takes a positive integer")
-	}
-
-	written := args[0][0]
-	count, isCount := countOf(written)
-	if !isCount {
-		return computed.Easing{}, errors.New("steps() takes a positive integer")
-	}
-
+	steps, _ := countOf(args[0][0])
 	stepped := computed.Easing{
 		Kind:  computed.Stepped,
-		Steps: count,
+		Steps: steps,
 	}
-	if len(args) == 1 {
-		return stepped, nil
+	if len(args) == 2 {
+		position := strings.ToLower(args[1][0].Text)
+		stepped.Jump = stepJumps[position]
 	}
 
-	if len(args[1]) != 1 || args[1][0].Kind != Ident {
-		return computed.Easing{}, errors.New("bad steps() position")
-	}
-	jump, isPosition := stepJumps[strings.ToLower(args[1][0].Text)]
-	if !isPosition {
-		return computed.Easing{}, errors.New("bad steps() position")
-	}
-	stepped.Jump = jump
-
-	if jump != computed.JumpNone {
-		return stepped, nil
-	}
-	isMath := written.Kind == Function
-	if count < 2 && !isMath || makesNoNumber(written) {
-		return computed.Easing{}, errors.New("steps() with jump-none takes an integer from 2")
-	}
-	stepped.Steps = max(count, 2)
-
-	return stepped, nil
+	return stepped, true
 }
 
 // easingOf is the timing function text writes, ease where it writes none

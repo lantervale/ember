@@ -149,15 +149,11 @@ func refusedNumbers(property string, numbers []float32) bool {
 	})
 }
 
-// refusedEasing reports whether easing is no timing function: steps under 1, or under 2
-// with jump-none, or a curve with a time outside 0 to 1 or a number that is none.
+// refusedEasing reports whether easing is no timing function: steps under 1, or a curve
+// with a time outside 0 to 1 or a number that is none.
 func refusedEasing(easing computed.Easing) bool {
 	switch easing.Kind {
 	case computed.Stepped:
-		if easing.Jump == computed.JumpNone {
-			return easing.Steps < 2
-		}
-
 		return easing.Steps < 1
 	case computed.CubicBezier:
 		return refusedCurve(easing.Curve)

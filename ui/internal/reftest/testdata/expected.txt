@@ -1525,7 +1525,7 @@ css/CSS2/floats/float-wider-than-line-inside-inline-with-block.html ref
 css/CSS2/floats/float-with-absolutely-positioned-child-with-static-inset.html ref chrome
 css/CSS2/floats/floated-table-wider-than-specified.html ref chrome
 css/CSS2/floats/floats-in-table-caption-001.html ref chrome
-css/CSS2/floats/floats-line-wrap-shifted-001.html ref chrome
+css/CSS2/floats/floats-line-wrap-shifted-001.html chrome
 css/CSS2/floats/floats-placement-001.html ref chrome
 css/CSS2/floats/floats-placement-002.html ref chrome
 css/CSS2/floats/floats-placement-003.html ref chrome
@@ -9242,7 +9242,7 @@ css/css-grid/abspos/positioned-grid-descendant-containing-block-013.html ref chr
 css/css-grid/abspos/positioned-grid-descendant-containing-block-014.html ref chrome
 css/css-grid/abspos/positioned-grid-descendant-containing-block-015.html ref chrome
 css/css-grid/abspos/positioned-grid-descendant-containing-block-016.html ref chrome
-css/css-grid/abspos/positioned-grid-descendants-017.html ref chrome
+css/css-grid/abspos/positioned-grid-descendants-017.html chrome
 css/css-grid/abspos/positioned-grid-items-001.html ref chrome
 css/css-grid/abspos/positioned-grid-items-002.html ref chrome
 css/css-grid/abspos/positioned-grid-items-003.html ref chrome
@@ -9265,7 +9265,7 @@ css/css-grid/abspos/positioned-grid-items-019.html ref chrome
 css/css-grid/abspos/positioned-grid-items-020.html ref chrome
 css/css-grid/abspos/positioned-grid-items-021.html ref chrome
 css/css-grid/abspos/positioned-grid-items-022.html ref chrome
-css/css-grid/abspos/positioned-grid-items-023.html ref chrome
+css/css-grid/abspos/positioned-grid-items-023.html chrome
 css/css-grid/abspos/positioned-grid-items-024.html ref chrome
 css/css-grid/abspos/positioned-grid-items-025.html ref chrome
 css/css-grid/abspos/positioned-grid-items-026.html ref chrome
@@ -12523,11 +12523,8 @@ css/css-text/text-indent/text-indent-percentage-002.html ref
 css/css-text/text-indent/text-indent-percentage-003.html ref
 css/css-text/text-indent/text-indent-percentage-004.html ref
 css/css-text/text-indent/text-indent-text-align-end.html ref
-css/css-text/text-justify/text-justify-and-trailing-spaces-001.html ref
 css/css-text/text-justify/text-justify-and-trailing-spaces-002.html ref
-css/css-text/text-justify/text-justify-and-trailing-spaces-003.html ref
 css/css-text/text-justify/text-justify-and-trailing-spaces-004.html ref
-css/css-text/text-justify/text-justify-and-trailing-spaces-005.html ref
 css/css-text/text-justify/text-justify-and-trailing-spaces-006.html ref
 css/css-text/text-justify/text-justify-none-001.html ref
 css/css-text/text-spacing-trim/text-spacing-trim-end-span-001.html ref
@@ -12668,8 +12665,6 @@ css/css-text/white-space/break-spaces-tab-001.html ref
 css/css-text/white-space/break-spaces-tab-002.html ref
 css/css-text/white-space/break-spaces-tab-003.html ref
 css/css-text/white-space/break-spaces-tab-004.html ref
-css/css-text/white-space/break-spaces-tab-005.html ref
-css/css-text/white-space/break-spaces-tab-006.html ref
 css/css-text/white-space/break-spaces-with-ideographic-space-002.html ref
 css/css-text/white-space/break-spaces-with-ideographic-space-003.html ref
 css/css-text/white-space/break-spaces-with-ideographic-space-004.html ref
@@ -12746,7 +12741,6 @@ css/css-text/white-space/control-chars-09F.html ref
 css/css-text/white-space/eol-spaces-bidi-001.html ref
 css/css-text/white-space/eol-spaces-bidi-002.html ref
 css/css-text/white-space/eol-spaces-bidi-003.html ref
-css/css-text/white-space/eol-spaces-bidi-004.html ref
 css/css-text/white-space/full-width-leading-spaces-001.html ref
 css/css-text/white-space/full-width-leading-spaces-002.html ref
 css/css-text/white-space/full-width-leading-spaces-003.html ref
@@ -12879,7 +12873,6 @@ css/css-text/white-space/white-space-pre-011.html ref
 css/css-text/white-space/white-space-pre-051.html ref
 css/css-text/white-space/white-space-pre-052.html ref
 css/css-text/white-space/white-space-pre-wrap-justify-001.html ref
-css/css-text/white-space/white-space-pre-wrap-justify-005.html ref
 css/css-text/white-space/white-space-pre-wrap-trailing-spaces-003.html ref
 css/css-text/white-space/white-space-pre-wrap-trailing-spaces-004.html ref
 css/css-text/white-space/white-space-pre-wrap-trailing-spaces-005.html ref

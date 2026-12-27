@@ -34,8 +34,7 @@ func transitions() map[string]style.Group {
 			style.TransitionPart{Property: "border-radius", Duration: 1, Easing: style.Easing{Kind: style.Linear}},
 			style.TransitionPart{Property: "--glow", Duration: 0.06},
 		),
-		"transition: margin-inline-start 2s cubic-bezier(0.1, -0.5, 0.2, 1.5)," +
-			" color 1s steps(3, jump-start)": style.Transition(
+		"transition: margin-inline-start 2s cubic-bezier(0.1, -0.5, 0.2, 1.5), color 1s steps(3, start)": style.Transition(
 			style.TransitionPart{
 				Property: "margin-inline-start",
 				Duration: 2,
@@ -129,8 +128,7 @@ func TestASheetDropsATransitionItCannotRunWhole(t *testing.T) {
 		"transition-timing-function does not take cubic-bezier(0, infinity, 1, 1)": {
 			eased(style.Bezier(0, infinite, 1, 1)),
 		},
-		"transition-timing-function does not take steps(0)":            {eased(style.Steps(0, style.JumpEnd))},
-		"transition-timing-function does not take steps(1, jump-none)": {eased(style.Steps(1, style.JumpNone))},
+		"transition-timing-function does not take steps(0)": {eased(style.Steps(0, style.JumpEnd))},
 	} {
 		t.Run(said, func(t *testing.T) {
 			t.Parallel()

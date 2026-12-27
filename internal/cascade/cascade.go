@@ -15,16 +15,36 @@ import (
 )
 
 // buckets hold selectors by their rightmost compound's id, else a class,
-// else its type, so an element only tries selectors that can match it.
+// else its type, else :root, so an element only tries selectors that can
+// match it (decision 0316).
 type buckets struct {
 	byID, byClass map[string][]entry
 	byTag         map[dom.Tag][]entry
-	any           []entry
+	// root holds the selectors of the root element alone, any those every
+	// element must try.
+	root, any []entry
+}
+
+// flatBuckets files every selector under any: the tests hold the buckets
+// to the flat list (FlatBuckets).
+//
+//nolint:gochecknoglobals // a test's switch
+var flatBuckets bool
+
+// FlatBuckets has every selector filed under the bucket every element
+// tries, so that a test may hold the buckets to it: the indexes made while
+// it is on stay flat. It returns what puts the buckets back.
+func FlatBuckets() func() {
+	flatBuckets = true
+
+	return func() { flatBuckets = false }
 }
 
 func (b *buckets) add(sel selectors.Selector, e entry) {
 	last := selectors.SubjectCompound(sel)
 	switch {
+	case flatBuckets:
+		b.any = append(b.any, e)
 	case len(last.IDs()) > 0:
 		if b.byID == nil {
 			b.byID = map[string][]entry{}
@@ -40,14 +60,31 @@ func (b *buckets) add(sel selectors.Selector, e entry) {
 			b.byTag = make(map[dom.Tag][]entry)
 		}
 		b.byTag[selectors.TagOf(last)] = append(b.byTag[selectors.TagOf(last)], e)
+	case asksRoot(last):
+		b.root = append(b.root, e)
 	default:
 		b.any = append(b.any, e)
 	}
 }
 
+// asksRoot reports whether c holds :root, which the root element alone
+// matches.
+func asksRoot(c *selectors.Compound) bool {
+	for _, p := range selectors.PseudoClasses(c) {
+		if p.Kind() == selectors.KindRoot {
+			return true
+		}
+	}
+
+	return false
+}
+
 // may reports whether some selector of b can match e, by its bucket.
 func (b *buckets) may(e *dom.Node) bool {
 	if len(b.any) > 0 || len(b.byTag[e.Tag()]) > 0 {
+		return true
+	}
+	if e.Parent() == nil && len(b.root) > 0 {
 		return true
 	}
 	if id := e.ID(); id != "" && len(b.byID[id]) > 0 {
@@ -488,16 +525,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 		if m.off != nil {
 			off = m.off[si]
 		}
-		if id := e.ID(); id != "" {
-			m.try(s, x.byID[id], e, off)
-		}
-		if len(x.byClass) > 0 {
-			for _, c := range e.Classes() {
-				m.try(s, x.byClass[c], e, off)
-			}
-		}
-		m.try(s, x.byTag[e.Tag()], e, off)
-		m.try(s, x.any, e, off)
+		m.tryBuckets(s, x, e, off)
 		m.rules = m.rules[:0]
 		for r := range m.best {
 			m.rules = append(m.rules, r)
@@ -619,6 +647,25 @@ func appendTaken(list, typed []*rules.Declaration) []*rules.Declaration {
 	}
 
 	return list
+}
+
+// tryBuckets tries on e the selectors of every bucket of x that e can
+// match: those of its id, its classes, its tag, the root's where it is the
+// root, and every element's.
+func (m *matcher) tryBuckets(s *rules.Sheet, x *buckets, e *dom.Node, off []bool) {
+	if id := e.ID(); id != "" {
+		m.try(s, x.byID[id], e, off)
+	}
+	if len(x.byClass) > 0 {
+		for _, c := range e.Classes() {
+			m.try(s, x.byClass[c], e, off)
+		}
+	}
+	m.try(s, x.byTag[e.Tag()], e, off)
+	if e.Parent() == nil {
+		m.try(s, x.root, e, off)
+	}
+	m.try(s, x.any, e, off)
 }
 
 // try keeps, for each rule of s with a selector among es matching e, its
