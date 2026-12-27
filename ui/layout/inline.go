@@ -3801,7 +3801,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 	ls := c.lines(content)
 	y := t.textTop(n, ls, inset.t, s.h-inset.vertical())
 	// the spans' parts on the lines place the out-of-flow boxes they hold (containingSpan)
-	gathers := len(c.oofs) > 0
+	gathers := len(c.oofs) > 0 || c.atomicsHandUp()
 	if gathers {
 		c.parts.reset(len(c.spans))
 		c.lineBoxes = c.lineBoxes[:0]
@@ -3855,6 +3855,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 	for _, o := range c.oofs {
 		c.containingSpan(o, size{content, none})
 	}
+	c.containHandedUp(size{content, none})
 }
 
 // staticOf is the static place of out-of-flow box k anchored at at on line l, which
@@ -3902,25 +3903,35 @@ func (c *inlineContent) framedStart(sp *inlineSpan) bool {
 	return sp.margin.l != 0 || sp.border.l != 0 || sp.padding.l != 0
 }
 
-// containingSpan makes the nearest positioned span holding o its containing block: the
-// box from the start of its first fragment's padding box to the end of its last one's,
-// as CSS defines it for an inline element, moved with the spans position: relative moves
-// round it. o's static place moves with the spans holding it; cb is what their offsets'
-// percentages are of.
+// containingSpan makes the nearest positioned span holding o its containing block. o's
+// static place moves with the spans holding it; cb is what their offsets' percentages
+// are of.
 func (c *inlineContent) containingSpan(o *inlineOOF, cb size) {
 	o.positioned = false
 	for k := o.span; k >= 0; k = c.spans[k].up {
 		moved := inlineOffset(c.spans[k].st, cb)
 		o.static = point{o.static.x + moved.X, o.static.y + moved.Y}
 	}
-	for k := o.span; k >= 0; k = c.spans[k].up {
+	if area, ok := c.positionedArea(o.span, cb); ok {
+		o.areaAt = area.offset
+		o.areaSize = area.size
+		o.positioned = true
+	}
+}
+
+// positionedArea is the containing block the nearest positioned span from span k up
+// makes, false where none is or where it is on no line: the box from the start of its
+// first fragment's padding box to the end of its last one's, as CSS defines it for an
+// inline element, moved with the spans position: relative moves round it.
+func (c *inlineContent) positionedArea(k int, cb size) (oofArea, bool) {
+	for ; k >= 0; k = c.spans[k].up {
 		sp := c.spans[k]
 		if sp.st.Position == computed.Static {
 			continue
 		}
 		frags := c.parts.lines[k]
 		if len(frags) == 0 {
-			return
+			return oofArea{}, false
 		}
 		mode := frameOf(c.owner)
 		first := c.acrossLine(frags[0].r, mode)
@@ -3933,11 +3944,15 @@ func (c *inlineContent) containingSpan(o *inlineOOF, cb size) {
 		for j := k; j >= 0; j = c.spans[j].up {
 			moved = moved.Add(inlineOffset(c.spans[j].st, cb))
 		}
-		o.areaAt = point{x0 + moved.X, y0 + moved.Y}
-		o.areaSize = size{max(x1-x0, 0), max(y1-y0, 0)}
-		o.positioned = true
-		return
+		area := oofArea{
+			size:   size{max(x1-x0, 0), max(y1-y0, 0)},
+			offset: point{x0 + moved.X, y0 + moved.Y},
+		}
+
+		return area, true
 	}
+
+	return oofArea{}, false
 }
 
 // writeText writes the fragments of the laid-out text into the box tree.
