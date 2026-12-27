@@ -637,8 +637,14 @@ func (t *tree) element(e *dom.Node, parent *node) *node {
 	return n
 }
 
-// place gives k the box b in the tree's Of.
+// place gives k the box b in the tree's Of, and takes the scroll offset k has from when it
+// was a scroll container. The root's is the viewport's.
 func (t *tree) place(k *dom.Node, b *box.Box) {
+	data := dom.Data(k)
+	if data.Scroll() != (geom.Vec2{}) && k.Parent() != nil && !isScrollContainer(b.Style) {
+		data.SetScroll(geom.Vec2{})
+	}
+
 	t.out.Of[k] = b
 	t.out.Written = append(t.out.Written, k)
 }
