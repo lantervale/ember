@@ -15,7 +15,7 @@ func heldHeap() int {
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)
 
-	return int(m.HeapAlloc) //nolint:gosec // a test's heap
+	return int(m.HeapAlloc)
 }
 
 // TestTheMeasuredTextHoldsWhatItCounts fills a store with words and with texts between

@@ -450,7 +450,8 @@ func (s *Set) advanceAmid(f computed.Font, text, lead, trail, before, after stri
 
 	counted := s.counted
 	w := s.measureIn(f, lead+text+trail, before, after, part{len(lead), len(lead) + len(text)})
-	s.advances.put(key, measured{width: w, counted: int32(s.counted - counted)})
+	glyphs := int32(s.counted - counted) //nolint:gosec // the glyphs of a text
+	s.advances.put(key, measured{width: w, counted: glyphs})
 
 	return w
 }
@@ -469,7 +470,8 @@ func (s *Set) advanceIn(f computed.Font, text, before, after string, own part) f
 
 	counted := s.counted
 	w := s.measureIn(f, text, before, after, own)
-	s.advances.put(key, measured{width: w, counted: int32(s.counted - counted)})
+	glyphs := int32(s.counted - counted) //nolint:gosec // the glyphs of a text
+	s.advances.put(key, measured{width: w, counted: glyphs})
 
 	return w
 }

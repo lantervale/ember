@@ -57,7 +57,7 @@ func (h *measures) bytes() int {
 	}
 
 	needed := max(len(h.texts)*8/7, 8)
-	places := 1 << bits.Len(uint(needed-1)) //nolint:gosec // positive
+	places := 1 << bits.Len(uint(needed-1))
 
 	return places*slotCost + h.blocks
 }
