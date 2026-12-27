@@ -103,6 +103,9 @@ var compared = map[string]func(s *computed.Computed) string{
 		if l := s.LetterSpacing; l.Percent != 0 && l.Px == 0 {
 			return num(l.Percent) + "%"
 		}
+		if s.LetterSpacing.Px == 0 {
+			return "normal"
+		}
 		return px(s.LetterSpacing.Px)
 	},
 	"word-spacing": func(s *computed.Computed) string {
