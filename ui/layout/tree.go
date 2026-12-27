@@ -310,6 +310,9 @@ type node struct {
 	// each of its block layouts (blockItems).
 	items    []blockItem
 	itemRefs []*blockItem
+	// steps are what the node's block layout noted of each child, for a kept layout to
+	// place a still one again without laying it out (blockSteps).
+	steps *blockSteps
 
 	cache cache
 	// limiting is set while the node's content-keyword min and max sizes
@@ -625,7 +628,7 @@ func (t *tree) element(e *dom.Node, parent *node) *node {
 		*b = box.Box{Kind: box.Element, Node: e, Style: st, Children: b.Children[:0]}
 		*n = node{box: b, st: st, parent: parent, fresh: true, readsParent: n.readsParent,
 			kids: n.kids[:0], children: n.children, gutter: n.gutter, reached: t.gen,
-			items: n.items[:0], itemRefs: n.itemRefs[:0]}
+			items: n.items[:0], itemRefs: n.itemRefs[:0], steps: n.steps}
 		t.frame(n, st, outerFrame(parent, st))
 		t.place(e, b)
 		t.nodes[e] = n
@@ -638,7 +641,7 @@ func (t *tree) element(e *dom.Node, parent *node) *node {
 	if t.nodes != nil {
 		if old != nil {
 			t.retire(old, true)
-			n.gutter = old.gutter
+			n.gutter, n.steps = old.gutter, old.steps
 		}
 		t.nodes[e] = n
 		n.children = slices.Clone(e.Flow())

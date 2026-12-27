@@ -175,12 +175,12 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 			trial.lines = lines
 			c := newRootContext()
 			c.setContentInset(inset.l, inset.r)
-			r := t.blockChildren(computeSize, items, outerW, percentH, inset.l, rInset,
+			r := t.blockChildren(n, computeSize, items, outerW, percentH, inset.l, rInset,
 				rBorder, rPadding, st, ownCollapse, isScrollContainer(st), c, trial)
 			return fmax(r.height, c.floatHeight+rInset.b), r.lines
 		})
 	}
-	res := t.blockChildren(in.run, items, outerW, percentH, inset.l, rInset,
+	res := t.blockChildren(n, in.run, items, outerW, percentH, inset.l, rInset,
 		rBorder, rPadding, st, ownCollapse, isScrollContainer(st), ctx, clamp)
 	if ctx.root || newBFC {
 		res.height = fmax(res.height, ctx.floatHeight+rInset.b)
@@ -636,7 +636,7 @@ func (t *tree) slotBesideFloats(ctx *blockContext, it *blockItem, parent size, m
 }
 
 //nolint:cyclop,funlen,gocognit,gocyclo,maintidx // Taffy's perform_final_layout_on_in_flow_children, kept in its shape
-func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, insetL float32,
+func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, percentH, insetL float32,
 	rInset, rBorder, rPadding rect, st *computed.Computed, ownCollapse [2]bool, scroll bool,
 	ctx *blockContext, clamp clampIn) blockResult {
 	innerW := fmax(outerW-rInset.horizontal(), 0)
@@ -682,10 +682,46 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 	floats := 0
 	// inLines are the floats since the last block in the flow that its lines place.
 	var inLines []lineFloatItem
+	// steps are the children's steps of a kept layout, when the block is plain
+	// (blockSteps), at is where the loop stands and set puts it there.
+	frame := blockFrame{outerW: outerW, percentH: percentH, insetL: insetL, rInset: rInset, rBorder: rBorder,
+		rPadding: rPadding, st: st, ownCollapse: ownCollapse, scroll: scroll}
+	steps := t.stepsOf(n, run, clamp, ctx, frame, len(items))
+	at := func() blockCursor {
+		return blockCursor{committed: committed, yForAbsolute: yForAbsolute, active: active, firstTop: firstTop,
+			collapsingWithFirst: collapsingWithFirst, hasActive: hasActive, activeHasClearance: activeHasClearance,
+			firstBaseline: firstBaseline, lastBaseline: lastBaseline, ctxY: ctx.y}
+	}
+	set := func(c blockCursor) {
+		committed, yForAbsolute, active, firstTop = c.committed, c.yForAbsolute, c.active, c.firstTop
+		collapsingWithFirst, hasActive, activeHasClearance = c.collapsingWithFirst, c.hasActive, c.activeHasClearance
+		firstBaseline, lastBaseline, ctx.y = c.firstBaseline, c.lastBaseline, c.ctxY
+	}
+	// resume takes the loop past the ith child replayed from its step, which left it
+	// at exit: the child adds to the overflow where it stands now.
+	resume := func(i int, it *blockItem, exit blockCursor) {
+		f := it.final
+		overflow = overflow.union(contributionOf(it, f.location, f.size, f.overflow, f.margin, steps.inset(i),
+			container, rInset, rBorder, rPadding))
+		set(exit)
+		if !it.collapsesThrough {
+			ctx.commitStrut()
+		}
+	}
 	for i, it := range items {
 		if outOfFlow(it.position) {
 			it.staticPosition = point{rInset.l, yForAbsolute}
 			continue
+		}
+		var enter blockCursor
+		if steps != nil {
+			enter = at()
+			plain := floats == 0 && len(inLines) == 0 && !ctx.hasFloats()
+			if exit, ok := steps.replay(i, it, enter, t.gen, plain); ok {
+				resume(i, it, exit)
+				continue
+			}
+			steps.steps[i].valid = false
 		}
 		cst := it.node.st
 		margin := optionalEdges(cst.Margin, innerW)
@@ -1001,11 +1037,8 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			border:    it.border,
 			margin:    resolved,
 		}
-		contributionLoc := point{loc.x - rInset.l + rPadding.l, loc.y - rBorder.t}
-		contribution := overflowContribution(contributionLoc, finalSize,
-			lo.overflow.rect, it.border, it.overflow, it.node, container, negativeEdges(resolved))
-		flowLoc := point{contributionLoc.x - insetOffset.x, contributionLoc.y - insetOffset.y}
-		contribution = contribution.union(inFlowBounds(it.node, flowLoc, finalSize, container, resolved))
+		contribution := contributionOf(it, loc, finalSize, lo.overflow, resolved, insetOffset,
+			container, rInset, rBorder, rPadding)
 		overflow = overflow.union(contribution)
 		if run == performLayout && floats > 0 {
 			t.raiseFloats(items[:i], floats, it.node, finalSize.w)
@@ -1031,6 +1064,9 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		if it.collapsesThrough {
 			active = active.collapseWithSet(topSet).collapseWithSet(bottomSet)
 			yForAbsolute = committed + finalSize.h + yMarginOffset
+			if steps != nil && !ctx.hasFloats() {
+				steps.record(i, it, enter, at(), insetOffset, true)
+			}
 			continue
 		}
 		committed = loc.y - insetOffset.y + finalSize.h
@@ -1055,6 +1091,9 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		}
 		yForAbsolute = committed + active.resolve()
 		ctx.commitStrut()
+		if steps != nil && !ctx.hasFloats() {
+			steps.record(i, it, enter, at(), insetOffset, false)
+		}
 	}
 	if some(clampEnd) {
 		// the floats after the clamp make the block no taller, as Chrome's
@@ -1180,4 +1219,40 @@ func (t *tree) placeLineFloats(ctx *blockContext, floats []lineFloatItem, corner
 			f.out.overflow.rect, f.it.border, f.it.overflow, f.it.node, container, negativeEdges(f.margin)))
 	}
 	return overflow
+}
+
+// stepsOf is the steps n's children take in this layout, readied for its frame, when the
+// block records them: a kept layout laid out for good, without a clamp or a float in its
+// formatting context; nil otherwise.
+func (t *tree) stepsOf(n *node, run runMode, clamp clampIn, ctx *blockContext, f blockFrame, count int) *blockSteps {
+	if t.keep == nil || n == nil || run != performLayout || clamp.lines != 0 || ctx.hasFloats() {
+		return nil
+	}
+	if n.steps == nil {
+		n.steps = &blockSteps{}
+	}
+	n.steps.begin(f, count)
+
+	return n.steps
+}
+
+// contributionOf is what a child of a block adds to its overflow: placed at loc, of size
+// and overflowing by over, its margins resolved and inset its relative offset, in the
+// block's padding box.
+func contributionOf(
+	it *blockItem,
+	loc point,
+	size size,
+	over overflowRect,
+	resolved rect,
+	inset point,
+	container overflowContainer,
+	rInset, rBorder, rPadding rect,
+) rect {
+	contributionLoc := point{loc.x - rInset.l + rPadding.l, loc.y - rBorder.t}
+	contribution := overflowContribution(contributionLoc, size,
+		over.rect, it.border, it.overflow, it.node, container, negativeEdges(resolved))
+	flowLoc := point{contributionLoc.x - inset.x, contributionLoc.y - inset.y}
+
+	return contribution.union(inFlowBounds(it.node, flowLoc, size, container, resolved))
 }
