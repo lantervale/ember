@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -279,11 +280,23 @@ func TestATouchTheSystemTakesBackClicksNothing(t *testing.T) {
 
 			finger.down(button.Box().Center())
 			finger.w.RunFrames(2)
-			finger.in.SetPointerInside(false)
-			finger.up()
+			finger.in.EndTouch(1)
+			inputfeed.Of(finger.in).CancelPress()
 			finger.w.RunFrames(2)
 
 			assert.Zero(t, clicks)
 		})
 	}
+}
+
+func TestATouchTheSystemTakesBackFocusesNothingInWhatScrolls(t *testing.T) {
+	s := newScroller(t)
+	finger := s.finger()
+
+	finger.down(s.items[1].Box().Center())
+	finger.in.EndTouch(1)
+	inputfeed.Of(finger.in).CancelPress()
+	finger.w.RunFrames(2)
+
+	assert.False(t, s.doc.Focused(s.items[1]))
 }

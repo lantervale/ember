@@ -86,6 +86,15 @@ type PointerReleased struct {
 	Button input.MouseButton
 }
 
+// PointerCanceled is a press the system took for itself, as iOS does a finger
+// for a swipe to another app: over Node, or on the element holding the pointer,
+// which then lets go of it. No PointerReleased follows, and nothing is clicked
+// or dropped.
+type PointerCanceled struct {
+	Node *Node
+	At   geom.Vec2
+}
+
 // Dropped is Dragged, a draggable element, let go over Target, the drop
 // target under the pointer (decision 0062).
 type Dropped struct{ Target, Dragged *Node }

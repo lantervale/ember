@@ -714,6 +714,8 @@ func emitPointer(w *world.World, e any) {
 		world.Emit(w, e)
 	case PointerReleased:
 		world.Emit(w, e)
+	case PointerCanceled:
+		world.Emit(w, e)
 	default:
 		emitTransition(w, e)
 	}
@@ -929,6 +931,9 @@ func (d *Document) pointer(c *twod.Canvas, in *input.State) {
 		d.selectionCursor(c, hit, at)
 	}
 	d.pointerEvents(in, at, n)
+	if inputfeed.Of(in).PressCancelled() {
+		d.forgetPress()
+	}
 	if d.rightClick(in, at) {
 		return
 	}
@@ -956,6 +961,15 @@ func (d *Document) pointer(c *twod.Canvas, in *input.State) {
 	if in.Released(input.MouseLeft) {
 		d.leftRelease(in, open, pick)
 	}
+}
+
+// forgetPress gives up what a press began that its release would end by a click, a drop or
+// a menu: the system took the pointer. What is held then lets go as at any release.
+func (d *Document) forgetPress() {
+	d.rightPressed = nil
+	d.pressOpened = nil
+	d.endDrag(false)
+	d.endTextDrag()
 }
 
 // pointerTaken reports the pointer taken before the elements get it: by
@@ -1112,8 +1126,8 @@ func (d *Document) leftPress(in *input.State, at geom.Vec2, open *control.Select
 }
 
 // leftRelease ends a press: a range drag, a press that opened something,
-// else a click on what was pressed if the pointer is still over it, and in the
-// window: the system takes a finger back by taking the pointer out first.
+// else a click on what was pressed if the pointer is still over it, and the
+// system did not take the press.
 func (d *Document) leftRelease(in *input.State, open *control.Select, pick paint.Pick) {
 	d.endDragScroll()
 	if held, r := d.dragged(); r != nil {
@@ -1128,7 +1142,7 @@ func (d *Document) leftRelease(in *input.State, open *control.Select, pick paint
 		d.pressed = nil
 		return
 	}
-	if t := d.target(d.pressed); t != nil && in.PointerInside() && contains(d.hovered, t) {
+	if t := d.target(d.pressed); t != nil && !inputfeed.Of(in).PressCancelled() && contains(d.hovered, t) {
 		d.pointerClick = t
 		d.click(t)
 		d.pointerClick = nil
@@ -1284,6 +1298,10 @@ func (d *Document) pointerEvents(in *input.State, at geom.Vec2, n *Node) {
 	if d.capture != nil {
 		to = d.capture
 	}
+	if inputfeed.Of(in).PressCancelled() {
+		d.cancelPointer(to, at)
+		return
+	}
 	if moved && to != nil {
 		d.events = append(d.events, PointerMoved{Node: to, At: at})
 	}
@@ -1302,6 +1320,15 @@ func (d *Document) pointerEvents(in *input.State, at geom.Vec2, n *Node) {
 	}) {
 		d.releasing = true
 	}
+}
+
+// cancelPointer tells to, nil for none, that the system took the pointer, and has what
+// holds it let go.
+func (d *Document) cancelPointer(to *Node, at geom.Vec2) {
+	if to != nil {
+		d.events = append(d.events, PointerCanceled{Node: to, At: at})
+	}
+	d.releasing = d.capture != nil
 }
 
 // SetPointerCapture has n hold the pointer while a button is down, as the
