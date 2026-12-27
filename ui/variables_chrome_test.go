@@ -34,66 +34,66 @@ var variableReaders = []string{
 func TestVariablesSettleAsChromesProperties(t *testing.T) {
 	gap := style.Custom("gap", style.Px(12))
 	tone := style.Custom("tone", style.Hex("#ffce76"))
-	read := []style.Setting{
+	read := []style.Given{
 		style.Width(style.Var(gap)),
 		style.MarginLeft(style.Var(gap)),
 		style.BackgroundColor(style.Var(tone)),
 	}
 
 	for name, c := range map[string]struct {
-		outer, inner []style.Setting
+		outer, inner []style.Given
 		sheet        string
 	}{
 		"the first values":     {},
-		"set above, in pixels": {outer: []style.Setting{style.Set(gap, style.Px(40))}},
+		"set above, in pixels": {outer: []style.Given{style.Set(gap, style.Px(40))}},
 		"set above, in em": {
-			outer: []style.Setting{style.FontSize(style.Px(10)), style.Set(gap, style.Em(2))},
-			inner: []style.Setting{style.FontSize(style.Px(30))},
+			outer: []style.Given{style.FontSize(style.Px(10)), style.Set(gap, style.Em(2))},
+			inner: []style.Given{style.FontSize(style.Px(30))},
 		},
-		"set above, in rem":     {outer: []style.Setting{style.Set(gap, style.Rem(2))}},
-		"set above, in percent": {outer: []style.Setting{style.Set(gap, style.Percent(25))}},
-		"a keyword":             {outer: []style.Setting{style.Set(gap, style.Auto)}},
-		"below zero":            {outer: []style.Setting{style.Set(gap, style.Px(-5))}},
+		"set above, in rem":     {outer: []style.Given{style.Set(gap, style.Rem(2))}},
+		"set above, in percent": {outer: []style.Given{style.Set(gap, style.Percent(25))}},
+		"a keyword":             {outer: []style.Given{style.Set(gap, style.Auto)}},
+		"below zero":            {outer: []style.Given{style.Set(gap, style.Px(-5))}},
 		"on the reader, in its em": {
-			inner: []style.Setting{style.FontSize(style.Px(10)), style.Set(gap, style.Em(3))},
+			inner: []style.Given{style.FontSize(style.Px(10)), style.Set(gap, style.Em(3))},
 		},
 		"a font size of its own em": {
-			inner: []style.Setting{style.Set(gap, style.Em(2)), style.FontSize(style.Var(gap))},
+			inner: []style.Given{style.Set(gap, style.Em(2)), style.FontSize(style.Var(gap))},
 		},
 		"a font size of its own em, read in text": {
-			inner: []style.Setting{style.Set(gap, style.Em(2))},
+			inner: []style.Given{style.Set(gap, style.Em(2))},
 			sheet: ".inner { font-size: var(--gap) }",
 		},
 		"a font size of its own em, set in text": {
-			inner: []style.Setting{style.FontSize(style.Var(gap))},
+			inner: []style.Given{style.FontSize(style.Var(gap))},
 			sheet: ".inner { --gap: 2em }",
 		},
 		"a font size from above": {
-			outer: []style.Setting{style.FontSize(style.Px(10)), style.Set(gap, style.Em(2))},
-			inner: []style.Setting{style.FontSize(style.Var(gap))},
+			outer: []style.Given{style.FontSize(style.Px(10)), style.Set(gap, style.Em(2))},
+			inner: []style.Given{style.FontSize(style.Var(gap))},
 		},
-		"a colour":              {outer: []style.Setting{style.Set(tone, style.Hex("#123456"))}},
-		"a colour seen through": {outer: []style.Setting{style.Set(tone, style.RGBA(255, 0, 0, 0.4))}},
+		"a colour":              {outer: []style.Given{style.Set(tone, style.Hex("#123456"))}},
+		"a colour seen through": {outer: []style.Given{style.Set(tone, style.RGBA(255, 0, 0, 0.4))}},
 		"the current colour": {
-			outer: []style.Setting{style.Color(style.Hex("#111111")), style.Set(tone, style.CurrentColor)},
-			inner: []style.Setting{style.Color(style.Hex("#222222"))},
+			outer: []style.Given{style.Color(style.Hex("#111111")), style.Set(tone, style.CurrentColor)},
+			inner: []style.Given{style.Color(style.Hex("#222222"))},
 		},
 		"set by a sheet": {sheet: ".outer { font-size: 10px; --gap: 2em; --tone: blue } .inner { font-size: 30px }"},
 		"read by a sheet": {
-			outer: []style.Setting{style.Set(gap, style.Px(40))},
+			outer: []style.Given{style.Set(gap, style.Px(40))},
 			sheet: ".inner { padding-left: var(--gap) }",
 		},
 		"text of another kind": {
-			outer: []style.Setting{style.Set(gap, style.Px(40))},
+			outer: []style.Given{style.Set(gap, style.Px(40))},
 			sheet: ".inner { --gap: #ff0000; --tone: 3px }",
 		},
 		"keywords of the cascade": {
-			outer: []style.Setting{style.Set(gap, style.Px(40)), style.Set(tone, style.Hex("#123456"))},
+			outer: []style.Given{style.Set(gap, style.Px(40)), style.Set(tone, style.Hex("#123456"))},
 			sheet: ".inner { --gap: initial; --tone: unset }",
 		},
 		"a sum in a sheet": {sheet: ".outer { --gap: calc(10% + 1em) }"},
 		"a style query": {
-			outer: []style.Setting{style.Set(gap, style.Px(40))},
+			outer: []style.Given{style.Set(gap, style.Px(40))},
 			sheet: ".inner { padding-left: 1px } @container style(--gap: 40px) { .inner { padding-left: 33px } }",
 		},
 		"before a flip": {
@@ -111,8 +111,8 @@ func TestVariablesSettleAsChromesProperties(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			p := newVariablePage(css.CSS(c.sheet))
-			ui.SetStyled(p.outer, append([]style.Setting{style.Width(style.Px(400))}, c.outer...)...)
-			ui.SetStyled(p.inner, append(append([]style.Setting{}, read...), c.inner...)...)
+			ui.SetStyled(p.outer, append([]style.Given{style.Width(style.Px(400))}, c.outer...)...)
+			ui.SetStyled(p.inner, append(append([]style.Given{}, read...), c.inner...)...)
 			w := p.frames()
 			w.RunFrames(2)
 

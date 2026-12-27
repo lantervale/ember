@@ -479,12 +479,11 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	if t.stale {
 		t.wholes = append(t.wholes, t.cause())
 	}
-	r.run(root, t.stale)
+	r.learnBelow(root, false)
+	learned := t.registerLearned()
+	r.run(root, t.stale || learned)
 	t.restyles = r.restyles
 	t.stale = false
-	if t.registerLearned() {
-		r.run(root, true)
-	}
 	if (len(t.anims) > 0 || t.rekey) && t.animate() {
 		r.run(root, false)
 	}

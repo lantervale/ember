@@ -56,8 +56,8 @@ func margins(top, right, bottom, left float64) style.Group {
 }
 
 // sized is an element width by height points, with more of its own.
-func sized(width, height float64, more ...style.Setting) ui.Arg {
-	size := []style.Setting{
+func sized(width, height float64, more ...style.Given) ui.Arg {
+	size := []style.Given{
 		style.Width(style.Px(width)),
 		style.Height(style.Px(height)),
 	}
