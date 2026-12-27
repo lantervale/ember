@@ -61,10 +61,19 @@ func TestBreakSpacesBreakAsChrome(t *testing.T) {
 			bs("width: 30px; line-break: anywhere", "abc  defg"),
 			bs("width: min-content; overflow-wrap: anywhere", "ab  cd"),
 			bs("width: min-content; overflow-wrap: break-word", "ab  cd"),
-			bs("width: 41px; font-family: monospace; overflow-wrap: break-word", "abcde fg abcd   efghi\tj"),
-			html.P(css.Style("white-space: break-spaces; width: 40px; overflow-wrap: anywhere; font-family: monospace"),
-				ui.Text("abcde"), html.B(ui.Text(" fg")), ui.Text("abc"), html.B(ui.Text(" fg"))),
 		),
+		"breaking words, a sweep of widths": func() *ui.Document {
+			var ps []*ui.Node
+			for w := 20; w < 60; w += 3 {
+				style := fmt.Sprintf("white-space: break-spaces; margin: 0; overflow-wrap: anywhere; width: %dpx", w)
+				ps = append(ps,
+					html.P(css.Style(style), ui.Text("lantern  gate   night\tj")),
+					html.P(css.Style(style), ui.Text("lantern"), html.B(ui.Text(" gate")), ui.Text("night"), html.B(ui.Text(" j"))),
+				)
+			}
+
+			return page(ps...)
+		}(),
 		"nowrap": page(
 			bs("width: 30px; text-wrap-mode: nowrap", "abc   def  "),
 			html.P(css.Style("white-space-collapse: break-spaces; width: 30px"), ui.Text("abc   def")),
