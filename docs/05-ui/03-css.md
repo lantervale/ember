@@ -1099,7 +1099,7 @@ An `@media` rule applies, its `@property` and `@function` rules too, while its q
 | `all`, `screen` | hold; `print` and any other type never do |
 | `width`, `height`, `aspect-ratio`, `resolution`, each with `min-` and `max-` | the viewport and the window's pixel ratio; lengths in `px`, `em` and `rem` (16px), the other absolute units too, the viewport's (`vw`, `vh`, `vmin`, `vmax`, and their `s`, `l` and `d` forms), the initial font's (`ex`, `ch`, `cap`, `ic`, `lh` and their root ones, measured in the Document's initial family at 16px), and a `calc()`, `min()`, `max()` or `clamp()` of them, as `(max-width: calc(1120px - 1px))` or `(min-width: calc(50vh + 100px))`; ranges as `(width >= 600px)` and `(400px <= width < 900px)` |
 | `orientation` | `portrait` when the viewport is as high as wide or higher |
-| `device-width`, `device-height`, `device-aspect-ratio` | the viewport's: ui knows no screen |
+| `device-width`, `device-height`, `device-aspect-ratio` | the viewport's; in an iframe, that of the outermost Document |
 | `hover`, `pointer` | `hover` and `fine`: a mouse; `none` and `coarse` while the pointer last used is a finger on a touchscreen, until the mouse moves (a trackpad's fingers are the mouse's) |
 | `any-hover`, `any-pointer` | `hover` and `fine`, and `coarse` too after a finger on a touchscreen; `none` and `coarse` alone on a Document with `ui.TouchOnly()` |
 | `prefers-color-scheme` | `light`; [the program's or the system's](#the-users-preferences) |

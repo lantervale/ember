@@ -106,7 +106,7 @@ func boundText(said conditions.Said) string {
 // featureName is the name a media query asks feature by.
 func featureName(feature *conditions.Feature) string {
 	for name, named := range mediaFeatures {
-		if named == feature && !strings.HasPrefix(name, "device-") {
+		if named == feature {
 			return name
 		}
 	}
