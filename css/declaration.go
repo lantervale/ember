@@ -12,23 +12,37 @@ import (
 )
 
 // Declaration is one property and its value, as the engine applies it
-// (decision 0299). The value's tokens are the language's: sourceOf.
+// (decision 0299). The value as it was written is the language's: sourceOf.
 type Declaration = rules.Declaration
 
 // source is what the language keeps of a declaration's value.
 type source struct {
-	// value has no surrounding whitespace and no !important.
-	value []Component
-	// longhands is a shorthand's expansion, and vals a longhand's value
-	// without whitespace, when it has no var().
-	longhands map[string][]Component
-	vals      []Component
+	// text is the value as it stands in the text it was read from, "" for one kept in
+	// tokens. It is split again when a script or the inspector asks (value): the tokens
+	// of a value weigh far more than it, and no style is computed from them.
+	text string
+	// tokens is the value of a custom property and of what each element settles (late),
+	// which the cascade reads for elements, and any whose text says something else.
+	tokens []Component
+	late   bool
 	// computed is a custom property's value as the computed value css
 	// keeps, its text, once an element took it as it is written
 	// (customValue).
 	computed    any
 	hasComputed bool
 }
+
+// value is the value in tokens, without surrounding whitespace and !important.
+func (s *source) value() []Component {
+	if s.text != "" {
+		return componentsOf(s.text)
+	}
+
+	return s.tokens
+}
+
+// substituted reports whether the value holds a function each element replaces.
+func (s *source) substituted() bool { return s.late && hasVar(s.tokens) }
 
 // unwritten is the source of a declaration the language did not write.
 var unwritten = &source{} //nolint:gochecknoglobals // never written to
@@ -108,7 +122,7 @@ func declaredValue(d *Declaration) string {
 		return typedValueText(d)
 	}
 
-	return join(sourceOf(d).value)
+	return join(sourceOf(d).value())
 }
 
 // typedValueText is the value of d from what it is, not from its tokens; "" for
@@ -137,7 +151,7 @@ func typedValueText(d *Declaration) string {
 // text for one written in Go, none where that has no text.
 func writtenValue(d *Declaration) []Component {
 	if d.Source() != nil {
-		return sourceOf(d).value
+		return sourceOf(d).value()
 	}
 
 	return componentsOf(typedValueText(d))
@@ -206,7 +220,9 @@ type draft struct {
 	logical string
 	flow    bool
 
-	value     []Component
+	value []Component
+	// text is value as it was written, "" where it reads as something else.
+	text      string
 	important bool
 	pos       Pos
 	// scripted is set for a declaration a script's typed OM made (Scripted).
@@ -258,17 +274,25 @@ func (d *draft) declaration(origin *rules.Origin, late bool, kept *source) Decla
 		MayInherit: namesInherit(d.value),
 	}
 
-	kept.value = d.value
+	kept.late = late
+	if late {
+		d.value = slices.Clone(d.value) // of its own, not the end of all the declaration's
+	}
+	if late || d.text == "" {
+		kept.tokens = d.value
+	} else {
+		kept.text = d.text
+	}
+
 	_, shorthand := properties.Shorthands[d.name]
 	switch {
 	case late:
 		parts.Late = d.lateOnce()
 	case shorthand:
-		kept.longhands, _ = expand(d.name, items(d.value))
-		parts.Longhands = readLonghands(kept.longhands)
+		longhands, _ := expand(d.name, items(d.value))
+		parts.Longhands = readLonghands(longhands)
 	default:
-		kept.vals = items(d.value)
-		parts.Specified, parts.Read = readLonghand(d.name, kept.vals)
+		parts.Specified, parts.Read = readLonghand(d.name, items(d.value))
 		if d.scripted {
 			parts.Specified = scriptedValue(parts.Specified)
 		}
