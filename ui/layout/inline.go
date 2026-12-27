@@ -535,7 +535,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 			it.cut.parts = append(it.cut.parts, b)
 		} else {
 			t.place(it.element, b)
-			inside = t.flatten(c.owner, shownFlow(it.element))
+			inside = t.boxed(c.owner, it.element)
 		}
 		first, inner := len(c.runs), len(c.spans)
 		t.gather(c, b, inside)
@@ -566,7 +566,7 @@ func (t *tree) gatherTable(c *inlineContent, parent *box.Box, items []item, at i
 
 // droppedSpace reports a text of collapsible white space alone.
 func droppedSpace(text *dom.Node) bool {
-	p := text.Parent()
+	p := dom.DrawnIn(text)
 	return isCollapsibleSpace(text.Text()) && (p == nil || collapses(styleOf(p).WhiteSpace))
 }
 
@@ -640,7 +640,7 @@ func letterOf(text *dom.Node, shown string) (*dom.Node, int) {
 // first letter.
 func (t *tree) gatherText(c *inlineContent, parent *box.Box, n *dom.Node) {
 	st := c.owner.st
-	if p := n.Parent(); p != nil && p != c.owner.box.Node {
+	if p := dom.DrawnIn(n); p != nil && p != c.owner.box.Node {
 		st = styleOf(p)
 	}
 	text, skip := Translated(n, t.translate), int32(0)
@@ -652,10 +652,10 @@ func (t *tree) gatherText(c *inlineContent, parent *box.Box, n *dom.Node) {
 	}
 	b := &box.Box{Kind: box.TextRun, Node: n, Style: st}
 	r := &textRun{box: b, parent: parent, st: st, span: -1, skip: skip, lineSt: st,
-		text: shownText(text, st, n.Parent(), &c.inWord)}
+		text: shownText(text, st, dom.DrawnIn(n), &c.inWord)}
 	if c.line != nil {
-		r.lineSt = c.lineStyle(n.Parent(), st)
-		r.lineText = shownText(text, r.lineSt, n.Parent(), &c.firstInWord)
+		r.lineSt = c.lineStyle(dom.DrawnIn(n), st)
+		r.lineText = shownText(text, r.lineSt, dom.DrawnIn(n), &c.firstInWord)
 	}
 	c.runs = append(c.runs, r)
 }
@@ -919,11 +919,11 @@ func languageOf(n *dom.Node) string {
 	if n == nil {
 		return ""
 	}
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	for p := dom.DrawnIn(n); p != nil; p = dom.DrawnIn(p) {
 		if v, ok := p.Attr("lang"); ok {
 			return v
 		}
-		if p.Parent() == nil {
+		if dom.DrawnIn(p) == nil {
 			return dom.Data(p).Language()
 		}
 	}

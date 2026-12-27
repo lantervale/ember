@@ -86,7 +86,7 @@ func (r *restyler) forgetAnswers(root *dom.Node) {
 			live[&h.asked[0]] = true
 		}
 	}
-	root.Walk(func(n *dom.Node) bool {
+	dom.WalkStyled(root, func(n *dom.Node) bool {
 		selectors.ForgetAnswers(n, live)
 		return true
 	})

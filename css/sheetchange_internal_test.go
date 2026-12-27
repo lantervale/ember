@@ -1,6 +1,7 @@
 package css
 
 import (
+	"slices"
 	"strconv"
 	"testing"
 
@@ -87,7 +88,7 @@ func sheetChange(t *testing.T, before, after []string) (int, int) {
 			t.Errorf("%s#%s: the change computes another style than a page with its sheets from the start",
 				got[i].TagName(), got[i].ID())
 		}
-		if g, w := len(got[i].Flow()), len(want[i].Flow()); g != w {
+		if g, w := len(slices.Collect(dom.Drawn(got[i]))), len(slices.Collect(dom.Drawn(want[i]))); g != w {
 			t.Errorf("%s#%s: %d generated boxes, %d from the start", got[i].TagName(), got[i].ID(), g, w)
 		}
 	}

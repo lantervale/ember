@@ -65,7 +65,7 @@ func (r *restyler) firstsOf(n *dom.Node, line *computed.Computed, rem float32) {
 // first line it is. open is set while nothing of the line came before: a
 // block then starts it.
 func (r *restyler) lineContent(n, block *dom.Node, line *computed.Computed, rem float32, open *bool) {
-	for _, k := range n.Flow() {
+	for k := range dom.Drawn(n) {
 		if k.IsText() {
 			if strings.TrimLeft(k.Text(), " \t\n\r\f") != "" {
 				*open = false
@@ -173,7 +173,7 @@ func (r *restyler) backOf(n *dom.Node, data *dom.Pipeline, line *computed.Comput
 
 // dropFirsts forgets what n's subtree kept of first lines and letters.
 func (r *restyler) dropFirsts(n *dom.Node) {
-	n.Walk(func(k *dom.Node) bool {
+	dom.WalkStyled(n, func(k *dom.Node) bool {
 		if k.IsText() {
 			return false
 		}
@@ -314,7 +314,7 @@ func (r *restyler) textOf(n *dom.Node) string {
 // control, an inline block or a br before any text has none taken. stop
 // is set once the search is over, found or not.
 func letterIn(n *dom.Node, textOf func(*dom.Node) string) (*dom.Node, int, bool) {
-	for _, k := range n.Flow() {
+	for k := range dom.Drawn(n) {
 		if k.IsText() {
 			s := textOf(k)
 			if strings.TrimLeft(s, " \t\n\r\f") == "" {

@@ -164,6 +164,9 @@ func (r *restyler) learnBelow(n *dom.Node, moved bool) {
 	for _, child := range n.Children() {
 		r.learnBelow(child, moved)
 	}
+	for _, c := range dom.Carried(n) {
+		r.learnBelow(c, moved)
+	}
 }
 
 // learnStyled learns the variables the typed style of n names.
