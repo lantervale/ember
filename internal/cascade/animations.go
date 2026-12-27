@@ -47,6 +47,9 @@ type nodeAnims struct {
 	// animations were matched to it, and hidden when they were matched
 	// under display: none.
 	restyled, hidden bool
+	// placed is set when a keyframe read the element's place among its
+	// siblings, which moves without its style (recounted).
+	placed bool
 }
 
 type animation struct {
@@ -298,11 +301,30 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	}
 	t.cancel(n, old)
 	a.list = next
+
+	t.env.placeRead = false
 	for _, an := range next {
 		t.resolve(n, an)
 	}
 	for _, an := range a.scripted {
 		t.resolve(n, an)
+	}
+	a.placed = t.env.placeRead
+}
+
+// recounted has the animations of n, worked out again, and of its
+// pseudo-elements matched again where a keyframe counts n's siblings: its
+// style may stay as it was when one comes or goes.
+func (t *Transitions) recounted(n *dom.Node) {
+	if len(t.anims) == 0 {
+		return
+	}
+
+	data := dom.Data(n)
+	for _, on := range [...]*dom.Node{n, data.Before, data.After} {
+		if a := t.anims[on]; a != nil && a.placed {
+			a.restyled = true
+		}
 	}
 }
 
