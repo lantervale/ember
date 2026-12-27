@@ -256,6 +256,29 @@ func TestAreasNoLongerSeenTogetherKeepTheFocusedElseTheBlockAxis(t *testing.T) {
 	assert.Equal(t, geom.V2(0, 150), d.Scroll(list), "the block axis of vertical text runs across")
 }
 
+func TestALayoutHoldsAnAreaBiggerThanTheViewWhereItCoversIt(t *testing.T) {
+	d, w, list, areas := alikePage(`
+.first { scroll-snap-align: none; }
+.left { height: 400px; scroll-snap-align: end; }
+`)
+	d.SetScroll(list, geom.V2(0, 300))
+	w.RunFrames(2)
+
+	areas[1].SetAttr("style", "left: 70px")
+	w.RunFrames(2)
+	assert.InDelta(t, 300, d.Scroll(list).Y, 0.01, "not sent to its end, which lines up at 500")
+
+	areas[0].SetAttr("style", "top: 340px")
+	w.RunFrames(2)
+	assert.InDelta(t, 340, d.Scroll(list).Y, 0.01, "its top went below the view's")
+
+	d.SetScroll(list, geom.V2(0, 450))
+	w.RunFrames(2)
+	areas[0].SetAttr("style", "top: 320px")
+	w.RunFrames(2)
+	assert.InDelta(t, 450, d.Scroll(list).Y, 0.01, "still covered")
+}
+
 func TestAnAxisWhoseAreaIsGoneSnapsBesideTheOneKeptAndRests(t *testing.T) {
 	d, w, list, areas := alikePage(`
 #list { scroll-snap-type: both mandatory; }

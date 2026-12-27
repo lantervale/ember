@@ -349,21 +349,39 @@ type snapPick struct {
 	ok   bool
 }
 
-// pick is where a scroll on l sent from from to to lands: target's
-// position when it is one of l's areas, else an area covering the
-// snapport there, else by kind a snap position, which a proximity
-// container takes only within its share of the scrollport. Only areas
+// held is where l at from stays on target after a layout: where it
+// stands while target covers the snapport there, else at the nearest of
+// target's positions. It reports no pick once target is no area of l.
+func (l *snapLine) held(target *Node, from float32) snapPick {
+	for _, c := range l.covers {
+		if c.node == target && from >= c.lo && from <= c.hi {
+			return snapPick{from, target, c.seen, true}
+		}
+	}
+
+	var nearest snapPick
+	for _, p := range l.points {
+		if p.node != target {
+			continue
+		}
+		if !nearest.ok || abs32(p.at-from) < abs32(nearest.at-from) {
+			nearest = snapPick{p.at, target, p.seen, true}
+		}
+	}
+
+	return nearest
+}
+
+// pick is where a scroll on l sent from from to to lands: an area
+// covering the snapport there, else by kind a snap position, which a
+// proximity container takes only within its share of the scrollport. Only areas
 // that meet the snapport at cross on the other axis are candidates, and
 // with along only those whose position it holds, as Chrome's search in
 // the corridor of a two-axis container. It reports no pick where the
 // scroll doesn't snap.
-func (l *snapLine) pick(from, to float32, kind snapKind, target *Node, cross float32, along *span) snapPick {
+func (l *snapLine) pick(from, to float32, kind snapKind, cross float32, along *span) snapPick {
 	const eps = 0.5
 	valid := func(at float32, seen span) bool { return seen.has(cross) && (along == nil || along.has(at)) }
-	if i := slices.IndexFunc(l.points, func(p snapPoint) bool { return target != nil && p.node == target }); i >= 0 {
-		p := l.points[i]
-		return snapPick{p.at, p.node, p.seen, true}
-	}
 	ahead := func(at float32) bool {
 		return kind == snapEnd || to > from && at > from+eps || to < from && at < from-eps || to == from
 	}
@@ -393,7 +411,7 @@ func (l *snapLine) pick(from, to float32, kind snapKind, target *Node, cross flo
 	if best < 0 {
 		if kind != snapEnd && l.mandatory {
 			// none ahead: the nearest to where it began, as Chrome's relaxed search
-			return l.pick(from, from, snapEnd, nil, cross, along)
+			return l.pick(from, from, snapEnd, cross, along)
 		}
 		return snapPick{}
 	}
@@ -479,7 +497,7 @@ func (d *Document) snapFollowing(b *box.Box, from, to geom.Vec2, kind snapKind, 
 		if with != nil {
 			cross, along = with.at, &with.seen
 		}
-		return g.lines[axis].pick(axisOf(from, axis), axisOf(to, axis), kind, nil, cross, along)
+		return g.lines[axis].pick(axisOf(from, axis), axisOf(to, axis), kind, cross, along)
 	}
 	// a scroll that goes ahead snaps only the axes it moves on
 	var searched [2]bool
@@ -810,8 +828,7 @@ func (d *Document) relaid(b *box.Box, s *scrollerState, g snapGrid) geom.Vec2 {
 		if l == nil || s.targets[axis] == nil {
 			continue
 		}
-		f := axisOf(off, axis)
-		if p := l.pick(f, f, snapEnd, s.targets[axis], 0, nil); p.ok && p.node == s.targets[axis] {
+		if p := l.held(s.targets[axis], axisOf(off, axis)); p.ok {
 			setAxis(&off, axis, p.at)
 			held[axis] = p
 		}
@@ -842,7 +859,8 @@ func (d *Document) keepLead(b *box.Box, s *scrollerState, g snapGrid, kept snapP
 	other := 1 - lead
 	from := axisOf(b.Scroll, other)
 	var picks [2]snapPick
-	picks[other] = g.lines[other].pick(from, from, snapEnd, nil, kept.at, &kept.seen)
+	picks[lead] = kept
+	picks[other] = g.lines[other].pick(from, from, snapEnd, kept.at, &kept.seen)
 
 	off := b.Scroll
 	setAxis(&off, lead, kept.at)

@@ -251,3 +251,70 @@ out.push([...was, el.scrollLeft, el.scrollTop]); document.activeElement.blur(); 
 	}
 	assert.Empty(t, d.Warnings())
 }
+
+// TestAnAreaBiggerThanTheViewIsHeldWhereChromeHoldsIt has b, 400 tall and
+// end-aligned in a view 200 tall, inside a, start-aligned at its top.
+func TestAnAreaBiggerThanTheViewIsHeldWhereChromeHoldsIt(t *testing.T) {
+	cases := []struct {
+		name   string
+		alone  bool
+		scroll float32
+		moves  [2]float32
+	}{
+		{"at both tops", false, 300, [2]float32{300, 340}},
+		{"b alone, at its top", true, 300, [2]float32{300, 340}},
+		{"b alone, inside it", true, 400, [2]float32{340, 420}},
+		{"inside b", false, 400, [2]float32{340, 280}},
+		{"b alone, at its end", true, 500, [2]float32{310, 200}},
+	}
+	d := usual.Document(css.CSS(snapFollowSheet + ".s { scroll-snap-type: y mandatory; }"))
+	var outer []*ui.Node
+	for i, c := range cases {
+		b := html.Div(ui.Class("t"), css.Style("left: 0; top: 0; height: 400px; scroll-snap-align: end"))
+		align := "start"
+		if c.alone {
+			align = "none"
+		}
+		place := css.Style("left: 0; top: 300px; scroll-snap-align: " + align)
+		a := html.Div(ui.Class("t"), ui.ID(fmt.Sprint("a", i)), place, b)
+		outer = append(outer, a)
+		d.Body().Append(html.Div(ui.Class("s"), html.Div(ui.Class("space")), a))
+	}
+
+	var script strings.Builder
+	script.WriteString(`const s = [...document.querySelectorAll(".s")], out = [];
+`)
+	for i, c := range cases {
+		fmt.Fprintf(&script, `{ const el = s[%d], a = document.getElementById("a%d");
+el.scrollTo(0, 0); el.scrollTo(0, %v); const got = [el.scrollTop];
+for (const top of [%v, %v]) { a.style.top = top + "px"; got.push(el.scrollTop); }
+out.push(got); }
+`, i, i, c.scroll, c.moves[0], c.moves[1])
+	}
+	script.WriteString("return out;")
+
+	size := geom.V2(400, 600)
+	raw, err := uichrome.Eval(d, size, script.String())
+	require.NoError(t, err)
+	var want [][3]float32
+	require.NoError(t, json.Unmarshal(raw, &want))
+	require.Len(t, want, len(cases))
+
+	d.Layout(size)
+	for i, c := range cases {
+		s := outer[i].Parent()
+		d.SetScroll(s, geom.V2(0, c.scroll))
+		got := [3]float32{d.Scroll(s).Y}
+		for k, top := range c.moves {
+			align := "start"
+			if c.alone {
+				align = "none"
+			}
+			outer[i].SetAttr("style", fmt.Sprintf("left: 0; top: %vpx; scroll-snap-align: %s", top, align))
+			d.Layout(size)
+			got[k+1] = d.Scroll(s).Y
+		}
+		assert.Equal(t, want[i], got, c.name)
+	}
+	assert.Empty(t, d.Warnings())
+}
