@@ -319,7 +319,7 @@ Lay a screen out with flex or grid; tables are for tabular data, floats for text
 go run ./examples/92-ui-kit -element floated
 ```
 
-A float leaves the flow for the left or right edge of its container, and the lines after it take the room beside it; a line whose first word is wider than that room goes below the float.
+A float leaves the flow for the left or right edge of its container, and the lines after it take the room beside it; a line whose first word is wider than that room goes below the float. In a block whose lines do not wrap (`white-space: nowrap` or `pre`), it stays beside the float and overflows.
 
 - `clear` puts a block below the floats of a side.
 - On a `br` (or `<br clear="all|left|right">`) it starts the next line below them, or, where the `br` ends its block's lines, has the block reach below them, as Chrome does; a `br` just before the end of an element clears nothing, as in Chrome ([decision 0218](../99-decisions/0218-a-br-clears-from-the-end-of-its-line-and-blocks-follow-the-floats-where-they-were-laid-out.md)).
