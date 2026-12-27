@@ -4,6 +4,7 @@ package css
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -85,7 +86,7 @@ func (t Token) String() string {
 	case Hash:
 		return "#" + t.Text
 	case String:
-		return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\a `).Replace(t.Text) + `"`
+		return cssString(t.Text)
 	case URL:
 		return "url(" + t.Text + ")"
 	case Number:
@@ -105,14 +106,30 @@ func (t Token) String() string {
 // Tokenize splits src into tokens, ending with EOF. Comments are dropped.
 func Tokenize(src string) []Token {
 	z := tokenizer{src: preprocess(src), line: 1, col: 1}
-	var out []Token
+	out := make([]Token, 0, min(len(z.src)/3+2, firstTokens))
 	for {
+		if len(out) == cap(out) {
+			out = slices.Grow(out, z.tokensLeft(len(out)))
+		}
 		t := z.next()
 		out = append(out, t)
 		if t.Kind == EOF {
 			return out
 		}
 	}
+}
+
+// firstTokens is how many tokens a text is given room for before how close they stand in
+// it is known.
+const firstTokens = 256
+
+// tokensLeft is about how many tokens are still to come after the read ones, standing as
+// close as those, and a quarter more: the list of a sheet grows once, as a rule, where
+// doubling it from nothing makes five times its size.
+func (z *tokenizer) tokensLeft(read int) int {
+	left := (len(z.src) - z.i) * read / max(z.i, 1)
+
+	return left + left/4 + 8
 }
 
 func preprocess(s string) string {
@@ -251,12 +268,46 @@ func (z *tokenizer) consume() Token {
 	case isNameStart(r):
 		return z.identLike()
 	}
+	start := z.i
 	z.read()
-	return Token{Kind: Delim, Text: string(r)}
+
+	return Token{Kind: Delim, Text: z.taken(start)}
+}
+
+// taken is the text from start to z, in the sheet's own, where it holds neither an escape
+// nor a byte that is no UTF-8, each of which reads as U+FFFD.
+func (z *tokenizer) taken(start int) string {
+	text := z.src[start:z.i]
+	if utf8.ValidString(text) {
+		return text
+	}
+
+	return string([]rune(text))
 }
 
 func (z *tokenizer) string(quote rune) Token {
+	start := z.i
+	for r := z.peek(); r != eof && r != quote && r != '\n' && r != '\\'; r = z.peek() {
+		z.read()
+	}
+	plain := z.taken(start)
+	switch z.peek() {
+	case eof:
+		return Token{Kind: String, Text: plain}
+	case quote:
+		z.read()
+		return Token{Kind: String, Text: plain}
+	case '\n':
+		return Token{Kind: BadString, Text: plain}
+	}
+
+	return z.escapedString(quote, plain)
+}
+
+// escapedString is the rest of a string that starts with plain, then an escape.
+func (z *tokenizer) escapedString(quote rune, plain string) Token {
 	var b strings.Builder
+	b.WriteString(plain)
 	for {
 		switch z.peek() {
 		case eof:
@@ -307,7 +358,17 @@ func (z *tokenizer) escape() rune {
 }
 
 func (z *tokenizer) name() string {
+	start := z.i
+	for isName(z.peek()) {
+		z.read()
+	}
+	plain := z.taken(start)
+	if !validEscape(z.peek(), z.peekAt(1)) {
+		return plain
+	}
+
 	var b strings.Builder
+	b.WriteString(plain)
 	for {
 		r := z.peek()
 		switch {
@@ -348,7 +409,18 @@ func (z *tokenizer) url() Token {
 	for isSpace(z.peek()) {
 		z.read()
 	}
+	start := z.i
+	for r := z.peek(); plainInURL(r); r = z.peek() {
+		z.read()
+	}
+	plain := z.taken(start)
+	if z.peek() == ')' {
+		z.read()
+		return Token{Kind: URL, Text: plain}
+	}
+
 	var b strings.Builder
+	b.WriteString(plain)
 	for {
 		r := z.read()
 		switch {
@@ -378,6 +450,16 @@ func (z *tokenizer) url() Token {
 			b.WriteRune(r)
 		}
 	}
+}
+
+// plainInURL reports whether r stands for itself in an address written without quotes.
+func plainInURL(r rune) bool {
+	switch r {
+	case eof, ')', '(', '"', '\'', '\\':
+		return false
+	}
+
+	return !isSpace(r) && !isNonPrintable(r)
 }
 
 func (z *tokenizer) badURL() {

@@ -123,6 +123,7 @@ func Load(fsys fs.FS, name string, opts ...ParseOption) (*Sheet, []Warning, erro
 // Parse reads a stylesheet. name only labels warnings. What it can't use
 // is dropped with a warning, as browsers drop it, and the rest is kept.
 func Parse(name, src string, opts ...ParseOption) (*Sheet, []Warning) {
+	src = preprocess(src) // the names of the sheet are parts of the text it keeps
 	p := parser{file: name, toks: Tokenize(src)}
 	for _, o := range opts {
 		o(&p)
