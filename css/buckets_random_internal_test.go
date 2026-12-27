@@ -81,7 +81,12 @@ func randomSelector(r *rand.Rand) string {
 		":root", "html", ":root:first-child", "div:root",
 		".c" + strconv.Itoa(r.IntN(6)), "#e" + strconv.Itoa(1+r.IntN(30)), "p", "span", "li",
 		"[data-a]", "[data-a=x]", "[data-b~=y]", "[data-a][data-b]", "[data-a].c1", "[class~=c2]",
+		"[DATA-A]", "[data-b][data-a=x]", "[data-c]", "[id=e" + strconv.Itoa(1+r.IntN(30)) + "]", "[style]",
+		"[data-a]:first-child", ":not([data-a])", "[data-a]:root", "[title]", "[title=t]",
 		":is(.c1, p)", ":where(span, .c2)", ":is(:root, .c3)", ":not(.c3)", ":not(:root)",
+		":is([data-a], #e3)", ":is(.c1 > p, span)", ":is(:is(.c1), p)", ":is(*, .c1)", ":is(.c1):is(.c2)",
+		":where(.c0 .c1, [data-b])", ":is(.c1, .c1 p)", ":is(.c4, .c4)", ":is(:root, [title])", ":is(li, [data-c])",
+		":is(.c2, &)", ":is(div, p) > :is(.c1, .c2)",
 		"*", ":first-child", ":last-child", ":nth-child(2)",
 	}
 	subject := subjects[r.IntN(len(subjects))]
@@ -123,6 +128,12 @@ func randomBucketTree(r *rand.Rand) *dom.Node {
 			}
 			if r.IntN(3) == 0 {
 				n.SetAttr("data-b", []string{"y", "y z"}[r.IntN(2)])
+			}
+			if r.IntN(6) == 0 {
+				n.SetAttr("title", "t")
+			}
+			if r.IntN(6) == 0 {
+				n.SetAttr("style", "margin-left: 1px")
 			}
 			if depth < 3 {
 				n.Append(build(depth + 1)...)

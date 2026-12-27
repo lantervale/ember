@@ -97,6 +97,9 @@ func Nests(c *Compound) bool { return c.nesting }
 // PseudoClasses are the pseudo-classes of c.
 func PseudoClasses(c *Compound) []PseudoClass { return c.pseudos }
 
+// Attributes are c's attribute selectors, in their order.
+func Attributes(c *Compound) []Attribute { return c.attributes }
+
 func (c *Compound) matches(e, scope *dom.Node) bool {
 	if !Names(c, e) {
 		return false

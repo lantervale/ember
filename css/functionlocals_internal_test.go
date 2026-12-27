@@ -64,6 +64,30 @@ func TestAParameterTakesItsDefault(t *testing.T) {
 			want: "5px 5px",
 		},
 		{
+			name: "default referencing a later parameter",
+			sheet: `
+@function --f(--a: var(--b), --b: 3px) {
+	result: var(--a, invalid) var(--b);
+}
+#target {
+	--b: FAIL;
+	--actual: --f();
+}`,
+			want: "invalid 3px",
+		},
+		{
+			name: "default referencing a later parameter, with a fallback",
+			sheet: `
+@function --f(--a: var(--b, 7px), --b: 3px) {
+	result: var(--a) var(--b);
+}
+#target {
+	--b: FAIL;
+	--actual: --f();
+}`,
+			want: "7px 3px",
+		},
+		{
 			name: "typed default with reference",
 			sheet: `
 @function --f(--x: 5px, --y <length>: calc(var(--x) + 1px)) {
