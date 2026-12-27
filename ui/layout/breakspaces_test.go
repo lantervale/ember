@@ -113,6 +113,52 @@ func TestAFloatNarrowerThanItsWordIsAsTallAsItsLines(t *testing.T) {
 	}
 }
 
+func TestABoxItsMaxWidthNarrowsIsAsTallAsItsLines(t *testing.T) {
+	t.Parallel()
+	const word = "HHHHHH"
+	row := func(*computed.Computed) {}
+	column := func(st *computed.Computed) {
+		st.Display, st.Direction = computed.FlexDisplay, computed.Column
+		st.AlignItems = computed.AlignStart
+	}
+	grid := func(st *computed.Computed) {
+		st.Display = computed.GridDisplay
+		st.JustifyItems, st.AlignItems = computed.AlignStart, computed.AlignStart
+	}
+	float := func(st *computed.Computed) { st.Float = computed.FloatLeft }
+	shrinks := func(st *computed.Computed) { st.Display = computed.InlineBlock }
+
+	for name, c := range map[string]struct {
+		parent func(*computed.Computed)
+		own    func(*computed.Computed)
+	}{
+		"a float":              {row, float},
+		"an inline block":      {row, shrinks},
+		"a column flex item":   {column, row},
+		"a grid item at start": {grid, row},
+	} {
+		for minimum, want := range map[float32]geom.Vec2{
+			0:  {X: 20, Y: 30},
+			30: {X: 30, Y: 20},
+		} {
+			box := el(dom.P, func(st *computed.Computed) {
+				st.Display = computed.Block
+				c.own(st)
+				st.BreakWord = true
+				st.MinSize.Width = computed.Px(minimum)
+				st.MaxSize.Width = computed.Px(20)
+			}, text(word))
+
+			tr := lay(el(dom.Div, block, el(dom.Div, func(st *computed.Computed) {
+				width(300)(st)
+				c.parent(st)
+			}, box)), 300)
+
+			assert.Equal(t, want, tr.Of[box].Size, "%s, min-width %v", name, minimum)
+		}
+	}
+}
+
 func TestBreakSpacesAreInTheContentSizes(t *testing.T) {
 	p := el(dom.P, func(st *computed.Computed) {
 		st.Display, st.WhiteSpace = computed.InlineBlock, computed.BreakSpaces

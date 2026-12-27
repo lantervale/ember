@@ -120,6 +120,8 @@ type inlineContent struct {
 	// height is the owner's content height its atomic inlines' percentages are of, none
 	// where it depends on the content.
 	height float32
+	// widest is the content width the owner's max-width allows, none without one.
+	widest float32
 	// space is the advance of a space in the owner's font.
 	space float32
 	// lineBoxes are the tops and bottoms of the lines last placed or written.
@@ -3764,10 +3766,10 @@ func asciiText(s string) bool {
 
 // lineRoom is how wide the lines are broken in avail, for content minW to maxW wide. sized
 // tells the box has a width of its own; one that takes its content's is no narrower than
-// minW, nor are its lines.
+// minW, nor are its lines, unless its max-width is.
 func (c *inlineContent) lineRoom(avail, minW, maxW float32, sized bool) float32 {
 	if !sized {
-		return max(min(avail, maxW), minW)
+		return max(min(avail, maxW), fmin(minW, c.widest))
 	}
 	if c.hangsOnParent() {
 		return avail
