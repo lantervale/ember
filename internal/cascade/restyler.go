@@ -317,11 +317,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	r.recountFor(tree, data.Changed)
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
 	data.Settle(kidsChanged)
-	// A container Requery found resized restyles what it holds.
-	requeried := r.env.requery[n]
-	if requeried {
-		delete(r.env.requery, n)
-	}
+	requeried := r.requeried(n)
 	kidsDeep := deep || tree && r.readAbove(data.Changed) || kidsChanged && r.movesAll(n) || requeried || recontained
 	deepFrom := r.deepFrom(n, data, kidsChanged && !kidsDeep)
 	slotted := reopened(n, moved, tree, data.Changed)
@@ -410,6 +406,17 @@ func (r *restyler) unstyled(n *dom.Node, data *dom.Pipeline, moved dom.State) bo
 func dirMoved(n *dom.Node, data *dom.Pipeline) bool {
 	return data.StyledDir != "" && data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) != 0 &&
 		selectors.AutoDirection(n) != data.StyledDir
+}
+
+// requeried reports, once, whether n is a container Requery found resized, which
+// restyles what it holds.
+func (r *restyler) requeried(n *dom.Node) bool {
+	found := r.env.requery[n]
+	if found {
+		delete(r.env.requery, n)
+	}
+
+	return found
 }
 
 // recountFor has the counters read again when a tree change (tree) of
