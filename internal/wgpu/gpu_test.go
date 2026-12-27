@@ -248,3 +248,12 @@ func TestAReadBackThatGivesUpLeavesTheDeviceWhole(t *testing.T) {
 		t.Fatalf("the picture is %d wide, want 2048", img.Bounds().Dx())
 	}
 }
+
+func TestADeviceSaysHowLongAUniformBufferItBinds(t *testing.T) {
+	limit := device(t).UniformLimit()
+
+	t.Log(limit, "bytes")
+	if limit < 16<<10 {
+		t.Fatalf("WebGPU's smallest devices bind 16 KB: %d", limit)
+	}
+}

@@ -1,6 +1,7 @@
 # Runs examples/17-controls in an iPhone's simulator and works it as a finger
 # does: a slider, a check, a panel, a list that scrolls and the keyboard
-# (platform/ios/simulator). Its pictures are the run's artifact.
+# (platform/ios/simulator). Then examples/40-point-lights draws its night, and
+# neither may have had an error of the GPU. The pictures are the run's artifact.
 #
 # By hand only: a macOS minute costs ten of Linux's, and a run takes some ten
 # of them. Run it for a change to platform/ios or to what a finger does.
@@ -30,6 +31,7 @@ jobs:
           mkdir -p "$OUT"
           xcodebuild -version
           sh internal/wgpu/scripts/package-ios.sh ./examples/17-controls controls simulator
+          sh internal/wgpu/scripts/package-ios.sh ./examples/40-point-lights lights simulator
 
       - name: Start a simulator
         run: |
@@ -42,6 +44,7 @@ jobs:
           xcrun simctl bootstatus "$id" -b
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
           xcrun simctl install "$id" dist/controls-ios-simulator/controls.app
+          xcrun simctl install "$id" dist/lights-ios-simulator/lights.app
 
       - name: Draw a frame, and say with what
         run: |
@@ -58,6 +61,21 @@ jobs:
             -project platform/ios/simulator/Touch.xcodeproj \
             -scheme Touch \
             -destination "id=$DEVICE" 2>&1 | tail -80
+
+      - name: Draw 2D lights
+        run: |
+          export SIMCTL_CHILD_EMBER_CAPTURE="$OUT/8-lights.png"
+          perl -e 'alarm 120; exec @ARGV' xcrun simctl launch --console-pty "$DEVICE" dev.ember.lights 2>&1 | tee "$OUT/lights.txt" | tail -60 || true
+          test -s "$OUT/8-lights.png"
+
+      - name: Find no error
+        run: |
+          for app in controls lights; do
+            data=$(xcrun simctl get_app_container "$DEVICE" "dev.ember.$app" data)
+            find "$data" -name errors.log -exec cp {} "$OUT/$app-errors.log" \;
+          done
+          ! grep -H . "$OUT"/*-errors.log
+          ! grep "Validation Error" "$OUT/lights.txt"
 
       - name: Keep what the program said
         if: always()
