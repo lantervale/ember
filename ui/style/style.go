@@ -32,7 +32,8 @@ type Given = rules.Given
 //	)
 func New(parts ...Part) *Style { return rules.NewStyle(parts...) }
 
-// Condition is what When asks of an element: a State, a Place, or Attribute.
+// Condition is what When asks of an element: a State, a Place, Class or
+// Attribute.
 type Condition interface {
 	condition() rules.Condition
 }
@@ -80,22 +81,25 @@ func (p Place) condition() rules.Condition {
 	return rules.Condition{}
 }
 
-type attribute struct{ is selectors.Selector }
+type written struct{ is selectors.Selector }
 
-func (a attribute) condition() rules.Condition { return matching(a.is) }
+func (w written) condition() rules.Condition { return matching(w.is) }
+
+// Class is an element that has the class name.
+func Class(name string) Condition { return written{is: selectors.Class(name)} }
 
 // Attribute is an element whose attribute name has the value.
 func Attribute(name, value string) Condition {
 	asked := selectors.Attr(name).Equals(value)
 
-	return attribute{is: selectors.Any().Attr(asked)}
+	return written{is: selectors.Any().Attr(asked)}
 }
 
 // NoAttribute is an element without the attribute name.
 func NoAttribute(name string) Condition {
 	having := selectors.Any().Attr(selectors.Attr(name))
 
-	return attribute{is: selectors.Any().Not(having)}
+	return written{is: selectors.Any().Not(having)}
 }
 
 func matching(s selectors.Selector) rules.Condition {
