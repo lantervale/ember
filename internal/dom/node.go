@@ -132,6 +132,35 @@ func (n *Node) Apply(parent *Node) { parent.Append(n) }
 
 func (n *Node) HasClass(c string) bool { return slices.Contains(n.classes, c) }
 
+// HasClassHashed reports whether c, whose NameHash is h, is one of the
+// element's classes: the hashes are compared first, the names on a hit.
+func (n *Node) HasClassHashed(h uint32, c string) bool {
+	for i, have := range n.classHashes {
+		if have == h && n.classes[i] == c {
+			return true
+		}
+	}
+
+	return false
+}
+
+// AttrHashed is Attr for name, whose NameHash is h: the attributes' hashes
+// are compared first, the names on a hit; id, class and style are read
+// from their own fields.
+func (n *Node) AttrHashed(h uint32, name string) (string, bool) {
+	switch name {
+	case "id", "class", "style":
+		return n.Attr(name)
+	}
+	for i, have := range n.attrHashes {
+		if have == h && n.attrs[i].Name == name {
+			return n.attrs[i].Value, true
+		}
+	}
+
+	return "", false
+}
+
 // Text is a text node's text, or the text of an element's subtree.
 func (n *Node) Text() string {
 	if n.tag == TextTag {

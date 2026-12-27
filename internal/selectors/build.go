@@ -1,6 +1,10 @@
 package selectors
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/lantervale/ember/internal/dom"
+)
 
 // Any selects every element, * in CSS.
 func Any() Selector { return NewSelector(Complex{Compounds: []Compound{{}}}) }
@@ -18,7 +22,10 @@ func ID(name string) Selector { return Any().ID(name) }
 
 // Class asks for the class too.
 func (s Selector) Class(name string) Selector {
-	return s.refined(func(c *Compound) { c.classes = append(slices.Clip(c.classes), name) })
+	return s.refined(func(c *Compound) {
+		c.classes = append(slices.Clip(c.classes), name)
+		c.classHashes = append(slices.Clip(c.classHashes), dom.NameHash('c', name))
+	})
 }
 
 // ID asks for the id too.

@@ -5,11 +5,13 @@ import "github.com/lantervale/ember/internal/dom"
 // Compound is a compound selector: a type (TextTag for any) with ids,
 // classes, attributes and pseudo-classes, all of which must match.
 type Compound struct {
-	tag        dom.Tag
-	ids        []string
-	classes    []string
-	attributes []Attribute
-	pseudos    []PseudoClass
+	tag     dom.Tag
+	ids     []string
+	classes []string
+	// classHashes are dom.NameHash of the classes, compared before them.
+	classHashes []uint32
+	attributes  []Attribute
+	pseudos     []PseudoClass
 	// written is the compound as CSSOM writes it, empty for one built in Go.
 	written string
 	// name is the element name a type selector of dom.Unknown matches: one
@@ -36,18 +38,32 @@ type Parts struct {
 // NewCompound is the compound selector of the parts p.
 func NewCompound(p Parts) Compound {
 	c := Compound{
-		ids:        p.IDs,
-		classes:    p.Classes,
-		attributes: p.Attributes,
-		pseudos:    p.PseudoClasses,
-		written:    p.Written,
-		nesting:    p.Nesting,
+		ids:         p.IDs,
+		classes:     p.Classes,
+		classHashes: hashesOf(p.Classes),
+		attributes:  p.Attributes,
+		pseudos:     p.PseudoClasses,
+		written:     p.Written,
+		nesting:     p.Nesting,
 	}
 	if p.Type != "" {
 		c.setType(p.Type)
 	}
 
 	return c
+}
+
+// hashesOf is dom.NameHash of each class.
+func hashesOf(classes []string) []uint32 {
+	if len(classes) == 0 {
+		return nil
+	}
+	hashes := make([]uint32, len(classes))
+	for i, class := range classes {
+		hashes[i] = dom.NameHash('c', class)
+	}
+
+	return hashes
 }
 
 func (c *Compound) setType(name string) {
@@ -126,8 +142,8 @@ func Names(c *Compound, e *dom.Node) bool {
 			return false
 		}
 	}
-	for _, cl := range c.classes {
-		if !e.HasClass(cl) {
+	for i, cl := range c.classes {
+		if !e.HasClassHashed(c.classHashes[i], cl) {
 			return false
 		}
 	}

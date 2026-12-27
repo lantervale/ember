@@ -14,8 +14,10 @@ import (
 // a changed copy.
 type Attribute struct {
 	name, value string
-	comparison  Comparison
-	letterCase  Case
+	// nameHash is dom.NameHash of name, compared before it.
+	nameHash   uint32
+	comparison Comparison
+	letterCase Case
 	// caseless is set for the attributes whose values HTML compares whatever
 	// the case on its elements.
 	caseless bool
@@ -52,6 +54,7 @@ func Attr(name string) Attribute {
 
 	return Attribute{
 		name:     name,
+		nameHash: dom.NameHash('a', name),
 		caseless: caselessAttributes[name],
 	}
 }
@@ -113,7 +116,7 @@ func (a Attribute) Case() Case { return a.letterCase }
 // Matches reports whether e has the attribute, with a value that compares as
 // asked.
 func (a Attribute) Matches(e *dom.Node) bool {
-	value, ok := e.Attr(a.name)
+	value, ok := e.AttrHashed(a.nameHash, a.name)
 	if !ok {
 		return false
 	}
