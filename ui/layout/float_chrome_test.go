@@ -81,6 +81,12 @@ func TestFloatsMatchChrome(t *testing.T) {
 				html.P(css.Style("clear: both; margin: 8px 0"), ui.Text("Below both, with margins.")),
 			),
 		),
+		"a cleared block that starts with a float": styled(boxes,
+			html.Div(ui.Class("wide"), html.Div(ui.Class("l", "box"), css.Style("height: 10px")), ui.Text(sentence)),
+			html.Div(ui.Class("wide"), css.Style("clear: both"), html.Div(ui.Class("l", "box")), ui.Text(sentence)),
+			html.Div(ui.Class("wide"), css.Style("clear: left; margin-top: 5px"), html.Div(ui.Class("r", "box")),
+				ui.Text(sentence)),
+		),
 		"containers hold their floats or not": styled(boxes+` .held { overflow: hidden; } .root { display: flow-root; }
 .frame { border: 2px solid #000; padding: 4px; margin-bottom: 8px; }`,
 			html.Div(ui.Class("wide", "frame"), html.Div(ui.Class("l", "box")), ui.Text("Not held.")),
