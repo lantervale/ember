@@ -1,0 +1,309 @@
+package ios
+
+/*
+#cgo LDFLAGS: -framework UIKit -framework QuartzCore -framework CoreGraphics -framework Foundation
+#include <stdint.h>
+#include "view_ios.h"
+*/
+import "C"
+
+import (
+	"errors"
+	"fmt"
+	"image/png"
+	"os"
+	"runtime"
+	"slices"
+	"strconv"
+	"time"
+	"unsafe"
+
+	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/audiodevice"
+	"github.com/lantervale/ember/internal/wgpu"
+	"github.com/lantervale/ember/internal/wm"
+	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/world"
+)
+
+//nolint:gochecknoinits // UIKit must run on the main OS thread, locked before main runs
+func init() { runtime.LockOSThread() }
+
+// Plugin makes the app's screen the World's runner.
+type Plugin struct{}
+
+func (Plugin) Build(w *world.World) {
+	r := &runner{world: w, sound: audiodevice.New()}
+	w.AddView(r.sound)
+	w.SetRunner(func(*world.World) error { return r.run() })
+}
+
+type runner struct {
+	world   *world.World
+	sound   *audiodevice.Output
+	window  *platform.Window
+	fingers *fingers
+	shot    shot
+
+	device  *wgpu.Device
+	shared  *wgpu.Shared
+	surface *wgpu.Surface
+	format  wgpu.TextureFormat
+
+	size, pixels geom.Vec2
+	configured   geom.Vec2
+	focused      bool
+
+	frames int
+	last   time.Time
+}
+
+// shot is the picture a capture takes: where it goes, and of which frame.
+type shot struct {
+	path  string
+	frame int
+}
+
+// app is the runner UIKit calls: a process has one app and one main thread.
+var app *runner //nolint:gochecknoglobals // UIKit calls back with no state of ours
+
+func (r *runner) run() error {
+	if app != nil {
+		return errors.New("ios: an app runs one World")
+	}
+
+	r.window = wm.Primary(r.world)
+	if r.window == nil {
+		r.window = platform.NewWindow()
+		r.world.AddEntity(r.window)
+	}
+	in := r.window.Input()
+	r.fingers = newFingers(in)
+	r.window.Attach(screen{in: in})
+	r.shot = shotFromEnv()
+
+	app = r
+	C.ember_run()
+
+	return nil
+}
+
+func shotFromEnv() shot {
+	frame, err := strconv.Atoi(os.Getenv("EMBER_CAPTURE_FRAME"))
+	if err != nil {
+		frame = 120
+	}
+
+	return shot{path: os.Getenv("EMBER_CAPTURE"), frame: frame}
+}
+
+// open makes the device and the surface that draws into the view's layer.
+func (r *runner) open(layer unsafe.Pointer) error {
+	instance, err := wgpu.NewInstance()
+	if err != nil {
+		return err
+	}
+	surface, err := instance.Surface(wgpu.MetalLayer{Layer: layer})
+	if err != nil {
+		return err
+	}
+	adapter, err := instance.RequestAdapter(surface)
+	if err != nil {
+		return err
+	}
+	device, err := adapter.RequestDevice()
+	if err != nil {
+		return err
+	}
+
+	r.device = device
+	r.surface = surface
+	r.shared = wgpu.Share(r.world, device, adapter.Info())
+	r.format = wgpu.BGRA8Unorm
+	formats := surface.Formats(adapter)
+	if len(formats) > 0 && !slices.Contains(formats, r.format) {
+		r.format = formats[0]
+	}
+
+	return nil
+}
+
+// frame runs the World once and shows it.
+func (r *runner) frame() error {
+	if r.surface == nil || r.pixels.X < 1 || r.pixels.Y < 1 {
+		return nil
+	}
+
+	r.frames++
+	if r.frames == 1 && r.shot.path == "" {
+		r.sound.Start()
+	}
+
+	r.world.Tick(r.elapsed())
+	r.fingers.frameSeen()
+	if r.world.ShouldQuit() {
+		r.quit()
+	}
+
+	if r.shot.path != "" && r.frames == r.shot.frame {
+		if err := r.capture(); err != nil {
+			return err
+		}
+		r.quit()
+	}
+	err := r.show()
+	r.world.EndFrame()
+
+	return err
+}
+
+// elapsed is the time since the frame before: none for the first one and the first back
+// from the background, and a fixed step in a capture.
+func (r *runner) elapsed() float32 {
+	const step = 1.0 / 60
+
+	now := time.Now()
+	since := now.Sub(r.last)
+	first := r.last.IsZero()
+	r.last = now
+	if first || r.shot.path != "" {
+		return step
+	}
+
+	return float32(since.Seconds())
+}
+
+// show draws the World into the surface's next texture and presents it. A surface that has
+// none, the view hidden or of a new size, skips the frame.
+func (r *runner) show() error {
+	if r.configured != r.pixels {
+		r.surface.Configure(r.device, int(r.pixels.X), int(r.pixels.Y), r.format, true)
+		r.configured = r.pixels
+	}
+
+	target, err := r.surface.Current()
+	if errors.Is(err, wgpu.ErrOccluded) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if target == nil {
+		r.configured = geom.Vec2{}
+		return nil
+	}
+	defer target.Release()
+
+	if err = r.draw(target); err != nil {
+		return err
+	}
+	r.surface.Present()
+
+	return nil
+}
+
+// draw draws the World's frame into target, and gives the error no scope caught.
+func (r *runner) draw(target *wgpu.Texture) error {
+	r.shared.SetTarget(r.window, target)
+	defer r.shared.SetTarget(r.window, nil)
+
+	wm.SetCurrent(r.world, r.window)
+	r.world.Present()
+	wm.SetCurrent(r.world, nil)
+
+	return wgpu.TakeError()
+}
+
+// capture draws the frame into a texture of its own, as the surface's can only be shown,
+// and saves it.
+func (r *runner) capture() error {
+	target := r.device.CreateTexture(
+		int(r.pixels.X),
+		int(r.pixels.Y),
+		r.format,
+		wgpu.UsageRenderAttachment|wgpu.UsageCopySrc,
+	)
+	defer target.Release()
+
+	if err := r.draw(target); err != nil {
+		return err
+	}
+	img, err := r.device.Read(target)
+	if err != nil {
+		return err
+	}
+
+	file, err := os.Create(r.shot.path)
+	if err != nil {
+		return err
+	}
+	if err = png.Encode(file, img); err != nil {
+		_ = file.Close()
+		return err
+	}
+
+	return file.Close()
+}
+
+// quit ends the app: UIKit's own loop never returns.
+func (r *runner) quit() {
+	r.sound.Close()
+	os.Exit(0)
+}
+
+// sync tells the window its size and whether it is in front.
+func (r *runner) sync() {
+	r.window.Sync(r.size, r.pixels, r.focused)
+}
+
+// must ends the app for an error no frame gets past, saying it where the system's log and
+// Xcode read it.
+func must(err error) {
+	if err == nil {
+		return
+	}
+
+	fmt.Fprintln(os.Stderr, "ios:", err)
+	os.Exit(1)
+}
+
+//export emberLaidOut
+func emberLaidOut(layer unsafe.Pointer, width, height, scale C.double) {
+	app.size = geom.V2(float32(width), float32(height))
+	app.pixels = geom.V2(float32(int(width*scale+0.5)), float32(int(height*scale+0.5)))
+	app.sync()
+
+	if app.surface == nil {
+		must(app.open(layer))
+	}
+}
+
+//export emberFrame
+func emberFrame() { must(app.frame()) }
+
+//export emberFocused
+func emberFocused(on C.int) {
+	app.focused = on != 0
+	app.sync()
+}
+
+//export emberBack
+func emberBack() { app.last = time.Time{} }
+
+//export emberTouchDown
+func emberTouchDown(key C.uintptr_t, x, y C.double) {
+	app.fingers.down(uintptr(key), geom.V2(float32(x), float32(y)))
+}
+
+//export emberTouchMove
+func emberTouchMove(key C.uintptr_t, x, y C.double) {
+	app.fingers.move(uintptr(key), geom.V2(float32(x), float32(y)))
+}
+
+//export emberTouchUp
+func emberTouchUp(key C.uintptr_t, x, y C.double) {
+	app.fingers.up(uintptr(key), geom.V2(float32(x), float32(y)))
+}
+
+//export emberTouchCancel
+func emberTouchCancel(key C.uintptr_t) { app.fingers.cancel(uintptr(key)) }

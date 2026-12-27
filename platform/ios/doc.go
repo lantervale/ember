@@ -1,0 +1,17 @@
+// Package ios runs a World in an iOS app: the primary window is the app's one
+// full-screen view, drawn through WebGPU on Metal, a frame at each refresh of
+// the display. ember.New picks it for a program built with GOOS=ios.
+//
+// Every finger is a touch of the window's input (input.Touchscreen, in
+// points). The first one down is also the pointer and its left button, so
+// what is made for a mouse works by touch.
+//
+// In the background the World stands still: iOS ends an app that draws there.
+// An app does not end itself for its user, but a World that quits ends it.
+//
+// UIKit never gives the program its thread back, so nothing after the World's
+// Run is reached, deferred calls neither.
+//
+//	EMBER_CAPTURE=shot.png  save frame EMBER_CAPTURE_FRAME (default 120), drawn
+//	                        at a fixed step, then quit, as on desktop
+package ios
