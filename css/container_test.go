@@ -266,6 +266,66 @@ func TestARequeryRestylesOnlyWhereAnAnswerMoved(t *testing.T) {
 	}
 }
 
+// A container whose answer moved restyles what the moved @container
+// rules' selectors key under it, not everything it holds, each element
+// as a page laid out at the new size from the start computes it. A rule
+// whose selector has no key restyles everything under the container, as
+// before.
+func TestARequeryRestylesWhatTheMovedRulesKey(t *testing.T) {
+	build := func() (*dom.Node, *dom.Node, []*dom.Node) {
+		box := el(dom.Div, "box")
+		var kids []*dom.Node
+		for i := range 10 {
+			kid := el(dom.P, "")
+			if i%5 == 0 {
+				kid.AddClass("wide")
+			}
+			kids = append(kids, kid)
+		}
+		root := page(with(box, kids...))
+		return root, box, kids
+	}
+	const base = `#box { container-type: inline-size; }`
+	for _, c := range []struct {
+		name     string
+		rule     string
+		restyled int
+	}{
+		{"a class, the two of it", `@container (width > 300px) { .wide { color: #f00; } }`, 3},
+		{"no key, everything under the container", `@container (width > 300px) { * { color: #f00; } }`, 11},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root, box, kids := build()
+			sheets := []*Sheet{sheet(t, base+c.rule)}
+			tr := NewTransitions()
+			tr.Compute(root, sheets)
+			requery(tr, root, sheets, boxes{box: {400, 10}})
+			if styleOf(kids[0]).Color != hex("#f00") {
+				t.Fatal("400 is over 300")
+			}
+
+			before := tr.Restyled()
+			if !requery(tr, root, sheets, boxes{box: {250, 10}}) {
+				t.Fatal("box crossed 300")
+			}
+			if n := tr.Restyled() - before; n != c.restyled {
+				t.Errorf("%d restyled, want %d", n, c.restyled)
+			}
+
+			fresh, freshBox, freshKids := build()
+			full := NewTransitions()
+			freshSheets := []*Sheet{sheet(t, base+c.rule)}
+			full.Compute(fresh, freshSheets)
+			requery(full, fresh, freshSheets, boxes{freshBox: {250, 10}})
+			for i := range kids {
+				if !styleOf(kids[i]).Equal(styleOf(freshKids[i])) {
+					t.Errorf("child %d: the requery computes another style than a page at the new size from the start", i)
+				}
+			}
+		})
+	}
+}
+
 func TestASheetWritesItsContainerRulesForChrome(t *testing.T) {
 	s := sheet(t, `@container card (min-width: 400px) , (height > 0) { p { color: #100; }
 @media (hover) { @container style(--a: 1) { a { color: #200; } } } }`)
