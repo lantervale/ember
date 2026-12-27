@@ -137,3 +137,51 @@ func TestASCIITableBreaksAcrossElements(t *testing.T) {
 	tr := Layout(el(dom.Div, block, p), geom.V2(200, 600), ahemFonts{})
 	assert.Equal(t, float32(10), tr.Of[p].Size.Y, "no break after ! before the span's letter")
 }
+
+// rowsOf are the lines of content in a paragraph five characters wide of the style
+// set gives, the fragments of a line in the order they are drawn.
+func rowsOf(set func(*computed.Computed), content string) []string {
+	p := el(dom.P, func(st *computed.Computed) {
+		width(50)(st)
+		set(st)
+	}, text(content))
+	tr := Layout(el(dom.Div, block, p), geom.V2(200, 600), ahemFonts{})
+
+	var rows []string
+	last := float32(-1)
+	for _, c := range tr.Of[p].Children {
+		for _, f := range c.Lines {
+			if f.Baseline != last {
+				rows = append(rows, "")
+				last = f.Baseline
+			}
+			rows[len(rows)-1] += f.Text
+		}
+	}
+
+	return rows
+}
+
+func TestALineBreaksWhereTheDirectionOfAWordChanges(t *testing.T) {
+	plain := func(*computed.Computed) {}
+	anywhere := func(st *computed.Computed) { st.BreakWord = true }
+	all := func(st *computed.Computed) { st.WordBreak = computed.BreakAll }
+
+	for _, c := range []struct {
+		name, content string
+		set           func(*computed.Computed)
+		want          []string
+	}{
+		{"after a Hebrew hyphen between Latin letters", "aaa\u05bebbb", plain, []string{"aaa\u05be", "bbb"}},
+		{"after a Kharoshthi dot", "aaa\U00010a50bbb", plain, []string{"aaa\U00010a50", "bbb"}},
+		{"after a hyphen between Hebrew and Latin", "\u05d0\u05d1\u05d2-abc", plain, []string{"\u05d0\u05d1\u05d2-", "abc"}},
+		{"before an ideograph after Hebrew", "\u05d0\u05d1\u05d2\u05d3字字字", plain,
+			[]string{"\u05d0\u05d1\u05d2\u05d3字", "字字"}},
+		{"not between letters", "\u05d0\u05d1\u05d2abc", plain, []string{"\u05d0\u05d1\u05d2abc"}},
+		{"between letters where a word breaks", "\u05d0\u05d1\u05d2\u05d3\u05d4abc", anywhere,
+			[]string{"\u05d0\u05d1\u05d2\u05d3\u05d4", "abc"}},
+		{"between letters under break-all", "a \u05d0\u05d1\u05d2abc", all, []string{"a \u05d0\u05d1\u05d2", "abc"}},
+	} {
+		assert.Equal(t, c.want, rowsOf(c.set, c.content), c.name)
+	}
+}
