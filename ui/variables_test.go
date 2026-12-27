@@ -440,10 +440,16 @@ func TestAVariableFollowsAnotherUntilItIsSet(t *testing.T) {
 		sheet string
 		want  string
 	}{
-		"nothing set":         {want: "#0000ff"},
-		"the one followed":    {above: []style.Given{style.Set(all, style.Hex("#ff0000"))}, want: "#ff0000"},
-		"the one between":     {above: []style.Given{style.Set(buttons, style.Hex("#ffd700"))}, want: "#ffd700"},
-		"both, itself last":   {above: []style.Given{style.Set(all, style.Hex("#ff0000")), style.Set(primary, style.Hex("#808080"))}, want: "#808080"},
+		"nothing set":      {want: "#0000ff"},
+		"the one followed": {above: []style.Given{style.Set(all, style.Hex("#ff0000"))}, want: "#ff0000"},
+		"the one between":  {above: []style.Given{style.Set(buttons, style.Hex("#ffd700"))}, want: "#ffd700"},
+		"both": {
+			above: []style.Given{
+				style.Set(primary, style.Hex("#808080")),
+				style.Set(all, style.Hex("#ff0000")),
+			},
+			want: "#808080",
+		},
 		"followed, a sheet's": {sheet: ".above { --test-all-color: #ff0000 }", want: "#ff0000"},
 		"itself, a sheet's":   {sheet: ".above { --test-primary-color: #808080 }", want: "#808080"},
 	} {
