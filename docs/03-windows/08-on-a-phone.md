@@ -12,7 +12,7 @@ A program made with ember builds as an iOS app and runs in the iOS simulator. Th
 
 - **A real phone.** Nothing has run on one: a phone takes an app signed with an Apple account.
 - **The keyboard.** No keyboard comes up when a text field has the caret, so nothing can be typed in on a phone.
-- **A finger scrolling a page.** A page does not scroll under a finger yet; a pull request for it is open (ember#1493).
+- **A finger scrolling a page, and a swipe to another app.** A page does not scroll under a finger yet, and a swipe that takes the touch back still clicks; a pull request for both is open (ember#1493).
 - **What UIKit says of the notch and the home bar.** The insets were tested by hand-made values; the first run in the simulator will show what the system gives.
 - **A change that breaks the iOS app.** A pull request's CI has no Mac, so it does not build the app: a change to `platform.Backend` can break it unseen until a workflow run by hand.
 - **Hovering, a right button, the wheel and dark mode.** A phone has no gesture for them yet, and the app draws every frame, `FramesOnDemand` or not.
@@ -34,7 +34,6 @@ A program's `main` is the same as on a desktop: `ember.New()` takes the phone's 
 
 - **One view.** The primary window is the whole screen, whatever size the program asked for.
 - **Fingers.** Every finger is a touch, in window points (`input.Touchscreen`; [Touch](../08-input/06-touch.md)). The first finger down is also the pointer, with its left button, so what works with one mouse button works at once; when it lifts, nothing stays hovered.
-- **A swipe to another app** lets the button go outside the window: nothing is clicked.
 - **The background.** The World stands still, and time does not pass for it.
 - **The notch and the home bar.** `win.SafeArea()` says how many points of each edge the phone covers (all zero on a desktop), and `env(safe-area-inset-top)` and the three others read it in a sheet, following the phone when it is turned.
 - **No mouse.** A page answers `pointer: coarse` and `hover: none` from its first frame.
