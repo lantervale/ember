@@ -157,3 +157,19 @@ func TestARightToLeftScrollersBarStandsOnItsLeft(t *testing.T) {
 	clip, _ := clipRect(b, geom.Vec2{})
 	assert.Equal(t, geom.Rect{X: barSize, W: 100 - barSize, H: 100 - barSize}, clip, "the content right of the bar")
 }
+
+func TestAStableGutterCutsTheContentOnlyWhereItsBarStands(t *testing.T) {
+	const size = 100
+	for long, cut := range map[float32]float32{size: 0, size + 0.4: 0, size + 0.5: barSize} {
+		b := el(0, 0, size, size, func(s *computed.Computed) {
+			s.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.OverflowAuto}
+			s.GutterStable = true
+		})
+		b.Content, b.Scrollbar = geom.V2(size, long), geom.V2(barSize, 0)
+
+		clip, _ := clipRect(b, geom.Vec2{})
+
+		assert.Equal(t, geom.Rect{W: size - cut, H: size}, clip, "content %v long", long)
+		assert.Equal(t, cut > 0, BarsOf(b, geom.Vec2{}).V, "the bar over content %v long", long)
+	}
+}

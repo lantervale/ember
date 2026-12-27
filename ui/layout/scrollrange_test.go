@@ -48,3 +48,21 @@ func TestAStableGuttersSidewaysRangeIsChromes(t *testing.T) {
 		t.Errorf("content that fits keeps its overflow: %v from %v", content, start)
 	}
 }
+
+func TestAStableGutterHoldsNoBarForLessThanAPixelOfOverflow(t *testing.T) {
+	const wide, port, gutter = 300, 105, 15
+	st := computed.Initial()
+	st.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
+	st.GutterStable, st.ScrollbarWidth, st.ScrollbarHeight = true, gutter, gutter
+
+	for long, bar := range map[float32]float32{80: 0, 80.4: 0, 80.5: gutter} {
+		f := placed{size: size{w: port + gutter, h: 80}, scrollbar: size{w: gutter},
+			overflow: overflowRect{rect: rect{r: wide, b: long}}}
+
+		content, _ := scrollRange(st, f)
+
+		if want := wide - (port + gutter - bar) + port; content.X != want {
+			t.Errorf("content %v long scrolls across %v, want %v", long, content.X, want)
+		}
+	}
+}

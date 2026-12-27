@@ -1273,7 +1273,7 @@ func clipRect(b *box.Box, at geom.Vec2) (geom.Rect, bool) {
 	// A stable gutter no bar stands in clips nothing: the content shows
 	// under it, as in Chrome.
 	if oy := shown(b).Overflow.Height; b.Kind == box.Element && oy != computed.Scroll &&
-		(oy != computed.OverflowAuto || b.Content.Y <= r.H-bar.Y) {
+		(oy != computed.OverflowAuto || !box.Overflows(b.Content.Y, r.H-bar.Y)) {
 		bar.X = 0
 	}
 	r.W, r.H = max(r.W-bar.X, 0), max(r.H-bar.Y, 0)
