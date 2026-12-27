@@ -717,6 +717,7 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 		f := it.final
 		overflow = overflow.union(contributionOf(it, f.location, f.size, f.overflow, f.margin, steps.inset(i),
 			container, rInset, rBorder, rPadding))
+		reach = fmin(reach, ctx.y-blockEntered+committed+steps.steps[i].above)
 		set(exit)
 		if !it.collapsesThrough {
 			ctx.commitStrut()
@@ -728,6 +729,8 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 			continue
 		}
 		var enter blockCursor
+		// childReach is how high the child read the floats from, from the block's top.
+		childReach := float32(0)
 		if steps != nil {
 			enter = at()
 			plain := floats == 0 && len(inLines) == 0
@@ -925,7 +928,8 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 			}
 			// laid out from where its own margin alone estimated it, a float clearing
 			// to below that raising it: the floats read from there
-			reach = fmin(reach, ctx.y-blockEntered+estimated+lo.reach)
+			childReach = ctx.y - blockEntered + estimated + lo.reach
+			reach = fmin(reach, childReach)
 			overflow = t.placeLineFloats(ctx, inLines, point{left, childY}, rInset, rBorder, rPadding, container,
 				overflow)
 			inLines = nil
@@ -972,7 +976,8 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 		// where it was when lower. A float whose place still moves with these margins
 		// forces it.
 		hasClearance := false
-		reach = fmin(reach, ctx.y-blockEntered+committed+active.collapseWithSet(topSet).resolve()+lo.reach)
+		childReach = fmin(childReach, ctx.y-blockEntered+committed+active.collapseWithSet(topSet).resolve()+lo.reach)
+		reach = fmin(reach, childReach)
 		if it.inSameBFC && some(clearThreshold) {
 			hypothetical := committed + active.collapseWithSet(topSet).resolve()
 			if ctx.hasAdjoining(it.clear) || hypothetical < clearThreshold {
@@ -1094,6 +1099,7 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 			if steps != nil {
 				steps.record(i, it, enter, at(), insetOffset, true,
 					stepSeen(ctx, entered, childEntry, lo), reachOf(lo), childAt, childInsets)
+				steps.steps[i].above = childReach - (enter.ctxY - blockEntered + enter.committed)
 			}
 			continue
 		}
@@ -1122,6 +1128,7 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 		if steps != nil {
 			steps.record(i, it, enter, at(), insetOffset, false,
 				stepSeen(ctx, entered, childEntry, lo), reachOf(lo), childAt, childInsets)
+			steps.steps[i].above = childReach - (enter.ctxY - blockEntered + enter.committed)
 		}
 	}
 	if some(clampEnd) {

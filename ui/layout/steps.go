@@ -112,6 +112,9 @@ type blockStep struct {
 	reach  float32
 	top    float32
 	insets [2]float32
+	// above is how high the child's layout reached, from the committed height at its
+	// entry: a replayed child lowers its block's reach as far as it did when laid out.
+	above float32
 }
 
 // begin readies the steps of a block of n children in frame f for one layout: the kept

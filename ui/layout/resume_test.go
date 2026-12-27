@@ -93,6 +93,45 @@ func TestABlockBelowAFloatThatEndedKeepsItsSteps(t *testing.T) {
 	assert.NotNil(t, r.nodes[below].steps, "the block below the float keeps its steps")
 }
 
+// A child moved down by a relative offset, whose text reaches a float above its parent,
+// is replayed from its step while a sibling changes; the parent's reach must count how
+// far the replayed child reached, or its own cache is keyed on too short a view of the
+// floats, and the float growing wider above goes unseen. engine-core's case on #1486.
+func TestAReplayedChildTellsItsParentHowFarItReached(t *testing.T) {
+	f := el(dom.Div, float(computed.FloatLeft, 60, 30))
+	before := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Size.Height = computed.Px(40)
+	})
+	high := el(dom.P, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Margin.Top = computed.Px(-30)
+	}, text("one two three four five six seven eight nine ten eleven"))
+	moved := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Position = computed.Relative
+		st.Inset.Top = computed.Px(60)
+		st.Padding.Top = computed.Px(1)
+	}, high)
+	words := text("last words")
+	parent := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Padding.Top = computed.Px(1)
+	}, moved, el(dom.P, block, words))
+	root := el(dom.Div, block, f, before, parent)
+
+	var r Retained
+	layKept(&r, root, 200)
+	words.SetText("other words at the end")
+	kept := drawn(layKept(&r, root, 200))
+	require.Equal(t, drawn(lay(root, 200)), kept, "the sibling changed")
+
+	restyle(f, float(computed.FloatLeft, 120, 30))
+	kept = drawn(layKept(&r, root, 200))
+
+	assert.Equal(t, drawn(lay(root, 200)), kept, "the float above grew wider")
+}
+
 // stretchedBy gives a block a height of share times the room its container leaves, a
 // calc-size(stretch, size * share).
 func stretchedBy(share float32) func(*computed.Computed) {
