@@ -311,9 +311,9 @@ func TestEveryOtherRowIsShaded(t *testing.T) {
 	s := show(t, "zebra", 480, false)
 	rows := s.all("row")
 
-	s.expect(rows[0], "background-color", "transparent")
+	s.expect(rows[0], "background-color", "#00000000")
 	s.expect(rows[1], "background-color", "#2a2f3a")
-	s.expect(rows[2], "background-color", "transparent")
+	s.expect(rows[2], "background-color", "#00000000")
 }
 
 func TestAVariableGivenAnotherValueRepaintsWhatReadsIt(t *testing.T) {
