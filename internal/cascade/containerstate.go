@@ -145,8 +145,8 @@ func containerQueries(sheets []*rules.Sheet) []*conditions.ContainerRule {
 // its conditions.
 func (t *Transitions) Requery(size func(n *dom.Node) (w, h float32, ok bool)) bool {
 	env := &t.env
-	w, h := env.viewport(nil)
-	viewport := [2]float32{w, h}
+	var viewport [2]float32
+	viewport[0], viewport[1] = env.viewport(nil)
 	moved := viewport != t.queried && slices.ContainsFunc(t.queries, conditions.ReadsViewport)
 	t.queried = viewport
 	changed := false
