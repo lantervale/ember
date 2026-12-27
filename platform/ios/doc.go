@@ -6,6 +6,10 @@
 // points). The first one down is also the pointer and its left button, so
 // what is made for a mouse works by touch.
 //
+// The screen's keyboard shows while a text field has the caret. Text an input method
+// composes, Japanese among others, comes only once finished. A plugged-in keyboard's
+// keys are the window's at any time.
+//
 // In the background the World stands still: iOS ends an app that draws there.
 // An app does not end itself for its user, but a World that quits ends it.
 //
