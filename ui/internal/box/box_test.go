@@ -29,3 +29,19 @@ func TestContentRectInsetsBorderAndPadding(t *testing.T) {
 	b := &box.Box{Size: geom.V2(100, 50), Border: box.Edges{1, 2, 3, 4}, Padding: box.Edges{10, 10, 10, 10}}
 	assert.Equal(t, geom.Rect{X: 14, Y: 11, W: 74, H: 26}, b.ContentRect())
 }
+
+// What Chrome 158 answers for boxes of these widths and content wider by 64ths of a px.
+func TestContentOverflowsByWholePixels(t *testing.T) {
+	const step = 1.0 / 64
+	for port, first := range map[float32]float32{100: 32, 100.25: 16, 100.45: 4, 100.5: 64, 100.75: 48} {
+		fits, over := port+(first-1)*step, port+first*step
+		size := geom.V2(port, port)
+
+		assert.False(t, box.Overflows(fits, port), "%v in %v", fits, port)
+		assert.True(t, box.Overflows(over, port), "%v in %v", over, port)
+
+		far := geom.V2(1000, 1000)
+		assert.Zero(t, box.ClampScroll(far, geom.Vec2{}, geom.V2(fits, fits), size), "%v in %v scrolls", fits, port)
+		assert.NotZero(t, box.ClampScroll(far, geom.Vec2{}, geom.V2(over, over), size), "%v in %v", over, port)
+	}
+}

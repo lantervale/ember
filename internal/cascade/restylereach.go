@@ -3,6 +3,7 @@ package cascade
 import (
 	"slices"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
@@ -41,18 +42,23 @@ func (r *restyler) reaches(n *dom.Node, moved dom.State, beside bool) {
 // :has() a change may turn: round an element whose class, id, attribute
 // or state some :has() reads changed, and round one whose children
 // changed (flagAround). An element never styled is left with what is
-// under it: it is styled whole, and its parent's children changed.
-func (r *restyler) anchor(n *dom.Node) {
+// under it: it is styled whole, and its parent's children changed. Not so in
+// a hidden part, under an element that shows no box: what has no style there
+// may be no newcomer, and turn a :has() above that part or before it. A part whose
+// children changed need not be looked into: flagAround asked every :has() round it.
+func (r *restyler) anchor(n *dom.Node, inHidden bool) {
 	data := dom.Data(n)
-	if data.Style == nil {
+	if data.Style == nil && !inHidden {
 		return
 	}
+	hidden := inHidden || data.Style.Display == computed.DisplayNone
 	tree := data.Dirty&dom.DirtyTree != 0
 	turn := turning{moved: movedStates(n)}
 	if tree {
 		turn.changed = data.Changed
 	}
-	if tree && slices.Contains(data.Changed, dom.Children) {
+	kids := tree && slices.Contains(data.Changed, dom.Children)
+	if kids {
 		r.flagAround(n, turning{kids: true})
 	}
 	if turn.moved&r.hasStates != 0 || slices.ContainsFunc(turn.changed, r.readInHas) {
@@ -66,7 +72,7 @@ func (r *restyler) anchor(n *dom.Node) {
 	}
 	for _, c := range n.Children() {
 		if !c.IsText() {
-			r.anchor(c)
+			r.anchor(c, hidden && !kids)
 		}
 	}
 }
@@ -74,7 +80,7 @@ func (r *restyler) anchor(n *dom.Node) {
 // flagTurned flags the elements under root whose :has() turned (anchor).
 func (r *restyler) flagTurned(root *dom.Node) {
 	r.looked = map[lookedAt]bool{}
-	r.anchor(root)
+	r.anchor(root, false)
 	r.looked = nil
 }
 
@@ -86,7 +92,7 @@ func (r *restyler) forgetAnswers(root *dom.Node) {
 			live[&h.asked[0]] = true
 		}
 	}
-	root.Walk(func(n *dom.Node) bool {
+	dom.WalkStyled(root, func(n *dom.Node) bool {
 		selectors.ForgetAnswers(n, live)
 		return true
 	})

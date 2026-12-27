@@ -290,7 +290,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	data := dom.Data(n)
 	if n.IsText() {
 		data.Style = parent
-		data.Shown = dom.Data(n.Parent()).Shown
+		data.Shown = dom.Data(dom.DrawnIn(n)).Shown
 		data.Dirty &^= dom.DirtyStyle | dom.DirtyTree
 		return data.Dirty&dom.DirtyLayout != 0
 	}
@@ -429,7 +429,7 @@ func (r *restyler) recountFor(tree bool, changed []string) {
 	}
 }
 
-// children visits n's children, whose parent's style is parent, and
+// children visits n's children, and what it carries, whose parent's style is parent, and
 // reports whether one or a node below needs layout. What a sibling
 // combinator reads on one restyles those after it: all of them and
 // their subtrees for an id, a class or an attribute, those in reach for
@@ -451,6 +451,11 @@ func (r *restyler) children(
 		defer a.pop()
 	}
 	below := false
+	for _, c := range dom.Carried(n) {
+		if r.visit(c, parent, rem, force, deep) {
+			below = true
+		}
+	}
 	for i, c := range n.Children() {
 		if i == deepFrom {
 			force, deep = true, true

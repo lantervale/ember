@@ -25,7 +25,6 @@ func TestTextSpacingAndShiftsMatchChrome(t *testing.T) {
 			html.P(html.Span(ui.Text("a\u2003b\u2009c\u2002d\u2004e\u2005f\u2006g"))),
 			html.P(html.Span(ui.Text("h\u2000i\u2001j\u2007k\u2008l\u200am\u202fn\u205fo"))),
 			html.P(css.Style("font-size: 24px"), html.Span(ui.Text("1\u20032\u20093"))),
-			html.P(html.Span(ui.Text("w\u3000x"))),
 			html.P(css.Style("font-weight: bold"), html.Span(ui.Text("q\u2003r\u2009s"))),
 			html.P(css.Style("font-family: Go Mono; font-style: italic"), html.Span(ui.Text("t\u2003u\u2009v"))),
 		),

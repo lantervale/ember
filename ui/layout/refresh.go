@@ -71,10 +71,8 @@ func (t *tree) collectLive(b *box.Box) {
 	from := len(t.out.Live)
 	_, past := scrolledPast(b)
 	moves := isSticky(b) || held(b) != nil || past
-	if scrollsItself(b) || moves {
-		refreshBox(b)
-	}
 	if scrollsItself(b) && b.Style != nil && isScrollContainer(b.Style) || moves {
+		refreshBox(b)
 		t.live(b)
 	}
 	for _, c := range b.Children {

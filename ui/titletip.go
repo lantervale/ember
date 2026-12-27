@@ -98,15 +98,13 @@ func (d *Document) showTitle(text string) {
 	b.SetText(text)
 	tt.box, tt.shownAt, tt.pointer, tt.placed = b, d.clock, d.pointerAt, false
 	styleAt(b, d.pointerAt.X+titleOffsetX, d.pointerAt.Y+titleOffsetY)
-	d.html.Append(b)
+	dom.Carry(d.html, b)
 }
 
 func (d *Document) hideTitle() {
 	if b := d.title.box; b != nil {
 		d.title.box = nil
-		if b.Parent() != nil {
-			b.Parent().Remove(b)
-		}
+		dom.Drop(b)
 	}
 }
 

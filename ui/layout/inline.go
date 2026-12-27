@@ -74,6 +74,8 @@ type inlineContent struct {
 	// measured and laid out at its width and at none several times.
 	broken, unbroken []line
 	brokenAt         float32
+	// clamp is how many of the lines a line clamp shows, 0 for all.
+	clamp int
 	// flow is the formatting context whose floats the lines go round, set while the
 	// owner is laid out among them, with where its content box starts in its border box;
 	// flowed marks broken as lines broken round floats.
@@ -533,7 +535,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 			it.cut.parts = append(it.cut.parts, b)
 		} else {
 			t.place(it.element, b)
-			inside = t.flatten(c.owner, shownFlow(it.element))
+			inside = t.boxed(c.owner, it.element)
 		}
 		first, inner := len(c.runs), len(c.spans)
 		t.gather(c, b, inside)
@@ -564,7 +566,7 @@ func (t *tree) gatherTable(c *inlineContent, parent *box.Box, items []item, at i
 
 // droppedSpace reports a text of collapsible white space alone.
 func droppedSpace(text *dom.Node) bool {
-	p := text.Parent()
+	p := dom.DrawnIn(text)
 	return isCollapsibleSpace(text.Text()) && (p == nil || collapses(styleOf(p).WhiteSpace))
 }
 
@@ -638,7 +640,7 @@ func letterOf(text *dom.Node, shown string) (*dom.Node, int) {
 // first letter.
 func (t *tree) gatherText(c *inlineContent, parent *box.Box, n *dom.Node) {
 	st := c.owner.st
-	if p := n.Parent(); p != nil && p != c.owner.box.Node {
+	if p := dom.DrawnIn(n); p != nil && p != c.owner.box.Node {
 		st = styleOf(p)
 	}
 	text, skip := Translated(n, t.translate), int32(0)
@@ -650,10 +652,10 @@ func (t *tree) gatherText(c *inlineContent, parent *box.Box, n *dom.Node) {
 	}
 	b := &box.Box{Kind: box.TextRun, Node: n, Style: st}
 	r := &textRun{box: b, parent: parent, st: st, span: -1, skip: skip, lineSt: st,
-		text: shownText(text, st, n.Parent(), &c.inWord)}
+		text: shownText(text, st, dom.DrawnIn(n), &c.inWord)}
 	if c.line != nil {
-		r.lineSt = c.lineStyle(n.Parent(), st)
-		r.lineText = shownText(text, r.lineSt, n.Parent(), &c.firstInWord)
+		r.lineSt = c.lineStyle(dom.DrawnIn(n), st)
+		r.lineText = shownText(text, r.lineSt, dom.DrawnIn(n), &c.firstInWord)
 	}
 	c.runs = append(c.runs, r)
 }
@@ -917,11 +919,11 @@ func languageOf(n *dom.Node) string {
 	if n == nil {
 		return ""
 	}
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	for p := dom.DrawnIn(n); p != nil; p = dom.DrawnIn(p) {
 		if v, ok := p.Attr("lang"); ok {
 			return v
 		}
-		if p.Parent() == nil {
+		if dom.DrawnIn(p) == nil {
 			return dom.Data(p).Language()
 		}
 	}
@@ -2170,6 +2172,8 @@ type line struct {
 	push     float32
 	// indent is the part of x text-indent is, which tab stops are not measured from.
 	indent float32
+	// beside is the room the floats at the line's start take, nor are they from there.
+	beside float32
 	// hyphen is the soft hyphen the line breaks after, showing its hyphen, -1 for none.
 	hyphen int
 	// hang is how far the kept spaces hanging at the line's end, before the edges hung
@@ -2189,7 +2193,7 @@ type line struct {
 // pen is a pen at x walking l, its tab stops measured from l's start.
 func (l line) pen(unit, x float32) pen {
 	p := newPen(unit, x)
-	p.origin = x - l.indent
+	p.origin = x - l.indent - l.beside
 	return p
 }
 
@@ -2223,6 +2227,15 @@ func (c *inlineContent) lead() float32 {
 	}
 
 	return n.lead + n.parent.lead
+}
+
+// besideStart is the room floats take before a line, at the start of its direction: the
+// line has room from x on, in a content box width wide.
+func (c *inlineContent) besideStart(x, room, width float32) float32 {
+	if c.owner.st.Dir == computed.RTL {
+		return max(width-x-room, 0)
+	}
+	return max(x, 0)
 }
 
 // startInset is how far right of its room's left a line indented by indent starts: the
@@ -2725,7 +2738,7 @@ func (b *breaker) open(i int, x, avail, push float32) {
 // indent has the open line start in by indent, text-indent.
 func (b *breaker) indent(indent float32) {
 	b.cur.indent = indent
-	b.at.origin = -indent - b.c.lead()
+	b.at.origin = -indent - b.cur.beside - b.c.lead()
 	b.kept, b.hung = b.at, b.at
 }
 
@@ -3118,6 +3131,8 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 	indent := c.indent(width)
 	y, bottom := c.flowTop, c.flowTop
 	floats := c.restartFloats()
+	// as in Chrome, a line too wide for its room only looks for more below where lines wrap
+	lower := wraps(c.owner.st.WhiteSpace)
 	for i := 0; i < len(c.pieces); {
 		kept := len(b.out)
 		if kept > 0 {
@@ -3129,6 +3144,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 			room -= indent
 			b.out = b.out[:kept]
 			b.open(i, x-c.flowLeft+c.startInset(indent), room, y-bottom)
+			b.cur.beside = c.besideStart(x-c.flowLeft, room+indent, width)
 			b.indent(indent)
 			was := c.useFirst(b.cur.first)
 			after, ended := b.one(i, room)
@@ -3139,7 +3155,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 				l = b.out[kept]
 			}
 			last := tries >= 16
-			if !last && some(next) && l.width > room+fitTolerance {
+			if !last && lower && some(next) && l.width > room+fitTolerance {
 				y, h = next, strut
 				continue
 			}
@@ -3149,7 +3165,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 				continue
 			}
 			on := c.floatsOn(floats, l, after, ended)
-			if len(on) > 0 && c.besideLine(on[0], l, y, room, kept == 0) {
+			if len(on) > 0 && c.besideLine(on[0], l, y, room, kept) {
 				floats = floats[1:]
 				continue
 			}
@@ -3161,7 +3177,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 				top, _ := t.trims(c, []line{l})
 				y -= top
 			}
-			c.placeFloats(on, y)
+			c.placeFloats(on, y, kept)
 			floats = floats[len(on):]
 			bottom = y
 			y = c.clearedBelow(l, y)
@@ -3169,15 +3185,16 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 		}
 	}
 	// after the last line's content, as one after a br ending the lines: below it
-	c.placeFloats(floats, y)
+	c.placeFloats(floats, y, len(b.out))
 	c.clearedAfter = y - bottom
-	return c.reshaped(b.close())
+	return c.reshaped(t.styledBeside(c, width, b.close()))
 }
 
-// placeFloats places floats in c's flow at y.
-func (c *inlineContent) placeFloats(floats []*lineFloat, y float32) {
+// placeFloats places floats, which stand on line, in c's flow at y.
+func (c *inlineContent) placeFloats(floats []*lineFloat, y float32, line int) {
 	for _, f := range floats {
-		f.at, f.placed = c.flow.place(f.box, y, f.side, f.clearing, false), true
+		f.at = c.flow.place(f.box, y, f.side, f.clearing, false)
+		f.placed, f.line = true, line
 	}
 }
 
@@ -3232,15 +3249,17 @@ func (c *inlineContent) floatsOn(floats []*lineFloat, l line, after int, ended b
 	return floats[:n]
 }
 
-// besideLine places f on line l, at y in room wide, when it fits beside what stands
-// before it there, or nothing does, and reports whether it did: the line is then broken
-// again round it. A float that doesn't goes below the line, and the floats after it too.
-func (c *inlineContent) besideLine(f *lineFloat, l line, y, room float32, first bool) bool {
+// besideLine places f on l, the line numbered line, at y in room wide, when it fits
+// beside what stands before it there, or nothing does, and reports whether it did: the
+// line is then broken again round it. A float that doesn't goes below the line, and the
+// floats after it too.
+func (c *inlineContent) besideLine(f *lineFloat, l line, y, room float32, line int) bool {
 	used := c.widthBefore(l, c.pieceOf(f.run))
 	if used > 0 && used+f.box.w > room+fitTolerance {
 		return false
 	}
-	f.at, f.placed, f.first = c.flow.place(f.box, y, f.side, f.clearing, false), true, first
+	f.at = c.flow.place(f.box, y, f.side, f.clearing, false)
+	f.placed, f.line, f.first = true, line, line == 0
 	return true
 }
 
@@ -3861,6 +3880,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 		parent.w = w
 	}
 	t.sizeAtomics(c, def(lineW), parent)
+	c.clampTo(clamp)
 	var cleared float32
 	if c.flow != nil {
 		c.broken, c.brokenAt = t.flowLines(c, lineW), lineW
@@ -4325,6 +4345,7 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 	c.parts.reset(len(c.spans))
 	c.back = nil
 	c.lineBoxes = c.lineBoxes[:0]
+	c.clampTo(n.clamp.shown)
 	ls := c.lines(content)
 	y := t.textTop(n, ls, inset.t, f.size.h-inset.vertical()-f.scrollbar.h)
 	for li, l := range ls {
@@ -4368,7 +4389,7 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 		case ellipsis && l.width > l.avail && len(c.runs) > 0:
 			pieces, x = t.ellipsizeLine(n, c, pieces, x, inset.l+l.x, l.avail)
 		}
-		t.writeRuns(c, pieces, geom.Rect{X: x, Y: y, H: lh}, lb, l.indent, perGap, runRects, seen, c.tailOf(l))
+		t.writeRuns(c, pieces, geom.Rect{X: x, Y: y, H: lh}, lb, l.indent+l.beside, perGap, runRects, seen, c.tailOf(l))
 		c.lineBoxes = append(c.lineBoxes, span{y, y + lh})
 		c.useFirst(was)
 		y = flowY + lh

@@ -327,6 +327,12 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	if paddedOverflow(st) {
 		res.overflow = res.overflow.union(rect{r: rPadding.r, b: rPadding.b})
 	}
+	if lines, _ := st.Clamp(); lines != 0 && res.clamped && !isScrollContainer(st) {
+		// nothing past the clamp is scrolled to in the boxes above, as in Chrome; a scroller
+		// that clamps its own lines still scrolls to them all
+		end := fmax(final.h, res.height) - rBorder.vertical() - gutter.vertical()
+		res.overflow.b = fmin(res.overflow.b, end)
+	}
 	out.overflow = finalizeOverflow(res.overflow,
 		final.sub(rBorder.sum()).sub(gutter.sum()), fromEnd(st), isScrollContainer(st))
 	for i, k := range n.kids {
@@ -696,8 +702,8 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 	// stood committed and active after it.
 	left, clampEnd := clamp.lines, none
 	var clampHeld struct {
-		committed, floats float32
-		active            marginSet
+		committed float32
+		active    marginSet
 	}
 	lastInFlow := -1
 	for i, it := range items {
@@ -873,6 +879,8 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			it.node.discarded = clamp.hides && some(clampEnd)
 		}
 		clearThreshold := ctx.clearedThreshold(it.clear)
+		// asked before the block is laid out: a float it starts with is none it clears
+		clearsAdjoining := ctx.hasAdjoining(it.clear)
 		clearPos := or(clearThreshold, negInf)
 		// childFloats is how far down the floats under a block of this context reach,
 		// from its border top.
@@ -902,6 +910,9 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			// laid out from where its own margin alone estimated it, a float clearing
 			// to below that raising it: the floats read from there
 			reach = fmin(reach, ctx.y-entered+estimated+lo.reach)
+			if in.clamp.hides && lo.clamped {
+				hideFloats(inLines, in.clamp.lines, run)
+			}
 			overflow = t.placeLineFloats(ctx, inLines, point{left, childY}, rInset, rBorder, rPadding, container,
 				overflow)
 			inLines = nil
@@ -957,7 +968,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		reach = fmin(reach, ctx.y-entered+committed+active.collapseWithSet(topSet).resolve()+lo.reach)
 		if it.inSameBFC && some(clearThreshold) {
 			hypothetical := committed + active.collapseWithSet(topSet).resolve()
-			if ctx.hasAdjoining(it.clear) || hypothetical < clearThreshold {
+			if clearsAdjoining || hypothetical < clearThreshold {
 				hasClearance = true
 				escaped := float32(0)
 				if collapsingWithFirst && ownCollapse[0] {
@@ -1060,7 +1071,6 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			left -= lo.lines
 			if lo.clamped {
 				left, clampEnd = 0, loc.y-insetOffset.y+finalSize.h
-				clampHeld.floats = ctx.floatHeight
 			}
 		}
 		if collapsingWithFirst && (pushedBelow || hasClearance) {
@@ -1102,8 +1112,8 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		ctx.commitStrut()
 	}
 	if some(clampEnd) {
-		// the floats after the clamp make the block no taller, as Chrome's
-		ctx.floatHeight = clampHeld.floats
+		// a box that clamps ends with its last line, whatever its floats reach, as Chrome's
+		ctx.floatHeight = 0
 	}
 	if some(clampEnd) && clamp.hides {
 		committed, active, activeHasClearance = clampHeld.committed, clampHeld.active, false
@@ -1206,11 +1216,24 @@ type lineFloatItem struct {
 	margin rect
 	off    point
 	out    output
+	// hidden is set on one of a line past the last a line-clamp shows.
+	hidden bool
+}
+
+// hideFloats hides those of floats that stand on a line past the first shown.
+func hideFloats(floats []lineFloatItem, shown int, run runMode) {
+	for i := range floats {
+		f := &floats[i]
+		f.hidden = f.lf.line >= shown
+		if f.hidden && run == performLayout {
+			f.it.node.discarded = true
+		}
+	}
 }
 
 // placeLineFloats gives the floats the lines of the block at corner placed their places
 // in its parent, and places at its top those they did not, and returns the parent's
-// overflow with theirs.
+// overflow with that of the ones not hidden.
 func (t *tree) placeLineFloats(ctx *blockContext, floats []lineFloatItem, corner point,
 	rInset, rBorder, rPadding rect, container overflowContainer, overflow rect) rect {
 	for _, f := range floats {
@@ -1221,6 +1244,9 @@ func (t *tree) placeLineFloats(ctx *blockContext, floats []lineFloatItem, corner
 		f.lf.pending = false
 		loc := point{at.x + f.margin.l + f.off.x, at.y + f.margin.t + f.off.y}
 		f.it.final.location = loc
+		if f.hidden {
+			continue
+		}
 		contributionLoc := point{loc.x - rInset.l + rPadding.l, loc.y - rBorder.t}
 		overflow = overflow.union(overflowContribution(contributionLoc, f.out.size,
 			f.out.overflow.rect, f.it.border, f.it.overflow, f.it.node, container, negativeEdges(f.margin)))
