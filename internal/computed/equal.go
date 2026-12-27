@@ -107,7 +107,8 @@ func (b *Box) equal(o *Box) bool {
 		b.TableLayout == o.TableLayout &&
 		b.Ellipsis == o.Ellipsis &&
 		b.EllipsisStart == o.EllipsisStart &&
-		b.TextBoxTrim == o.TextBoxTrim
+		b.TextBoxTrim == o.TextBoxTrim &&
+		b.MarginTrim == o.MarginTrim
 }
 
 func (g *Grid) equal(o *Grid) bool {
