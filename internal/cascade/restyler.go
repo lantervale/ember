@@ -44,6 +44,8 @@ type restyler struct {
 	env *measures
 	// m matches and cascades elements, pm their pseudo-elements.
 	m, pm *matcher
+	// selecting is the list selectionRules gives.
+	selecting []*rules.Declaration
 	// treeStates are the states some selector reads above its subject,
 	// and besideStates those read before a sibling combinator: only a
 	// change of those restyles an element's descendants, or the elements
@@ -604,6 +606,7 @@ func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) 
 		x.over = r.over(n)
 	}
 	r.transitOf(x, n)
+	casc.selection = r.selectionRules(n)
 	if s, ok := r.cached(x, n, casc, inline); ok {
 		r.spare = c
 		r.counting(s)
