@@ -149,8 +149,8 @@ func readAnimationName(c Component) (values.AnimationName, bool) {
 
 // readIterations reads one iteration count, +Inf for infinite.
 func readIterations(c Component) (float32, bool) {
-	if c.Kind == Number {
-		return float32(c.Num), true
+	if count, ok := knownNumber(c); ok {
+		return float32(count), true
 	}
 
 	return float32(math.Inf(1)), isWord(c, kwInfinite)
