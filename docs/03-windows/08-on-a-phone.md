@@ -5,7 +5,9 @@ A program made with ember builds as an iOS app and runs in the iOS simulator. Th
 ## What is proven
 
 - **In the simulator.** `examples/17-controls`, built as an iOS app, ran on an iPhone 17 with iOS 26.5 on GitHub's macOS machine, drawn on Metal ([the latest run](https://github.com/lantervale/ember/actions/runs/52045677164)). The example fills the screen, clear of the notch and the home bar; a finger throws a list to its end; the phone's keyboard comes up and types. An earlier run had three taps from Apple's UI test tool move the slider, tick a box and open the save slots ([that run](https://github.com/lantervale/ember/actions/runs/52031886800)). A workflow named "iOS", started by hand, makes `17-controls` an app, starts it in an iPhone's simulator and works it as a finger does: the slider, a check, the panel, a throw of the list, the keyboard, each step changing its own part of the screen, its pictures kept as the run's artifact (ember#1512). The keyboard's height and a field sliding clear of it were seen in a later run, 52051390646, which GitHub marks failed for a check of a temporary branch of the author's, not for the app (ember#1519, #1522).
-- **Drawing on demand.** A program with `FramesOnDemand` works on iOS, and was seen in the simulator ([run 52063880338](https://github.com/lantervale/ember/actions/runs/52063880338)): an app at rest draws no frame, wakes at a touch, takes typing, and still answers after a trip to the home screen (ember#1527). What it saves of a battery is not measured.
+- **Drawing on demand.** A program with `FramesOnDemand` works on iOS, and was seen in the simulator ([run 52063880338](https://github.com/lantervale/ember/actions/runs/52063880338)): an app at rest draws almost no frame (159 frames in 67 s in that run), wakes at a touch, takes typing, and still answers after a trip to the home screen (ember#1527). What it saves of a battery is not measured.
+- **The user's settings.** A program knows dark mode, less motion, more contrast and the preferred languages, as on the Mac and the web, through `platform.Preferences`, so rules written for them (`prefers-color-scheme` and the others) apply on a phone. In the simulator ([run 52069327644](https://github.com/lantervale/ember/actions/runs/52069327644)) the program logged what it was told: light, then dark, then more contrast, then less motion, each changed from outside while it ran, and all three kept at the next launch; the language was en-US. A change of language while the program runs was not tried (ember#1583).
+- **2D lights.** A game lit by 2D lights draws in the iPhone's simulator: the renderer asks the device how long a uniform buffer it binds and draws as many lights as fit, 128 at the simulator's 16 KB, 256 where there is room as on a desktop, and a program with more is told once ([run 52066544547](https://github.com/lantervale/ember/actions/runs/52066544547); ember#1572). What a real phone allows is not measured.
 - **The build.** On a Mac with Xcode, the app builds, links and is signed ad hoc, for the simulator and for a phone.
 - **The plain Go.** The fingers, a finger scrolling and throwing, the notch's insets and a page at an iPhone's size are tested on a desktop, with no phone.
 
@@ -21,7 +23,6 @@ A program made with ember builds as an iOS app and runs in the iOS simulator. Th
 
 - The system's corrections and capitals on the keyboard.
 - Text being composed, in the languages that compose it.
-- Dark mode.
 - Hovering and a right button, which a finger has no gesture for.
 
 ## The keyboard and the logs

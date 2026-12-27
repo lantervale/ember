@@ -70,19 +70,12 @@ func (in *inspection) found(n *dom.Node) []Found {
 	}
 	for si, s := range in.t.all {
 		x := &indexed(s).buckets
-		clear(m.best)
+		m.nextSheet()
 		var off []bool
 		if m.off != nil {
 			off = m.off[si]
 		}
-		if id := n.ID(); id != "" {
-			m.try(s, x.byID[id], n, off)
-		}
-		for _, c := range n.Classes() {
-			m.try(s, x.byClass[c], n, off)
-		}
-		m.try(s, x.byTag[n.Tag()], n, off)
-		m.try(s, x.any, n, off)
+		m.tryBuckets(s, x, n, off)
 		for _, r := range slices.Sorted(maps.Keys(m.best)) {
 			var layer int32
 			if l := s.Rules[r].Layer; l > 0 && m.ranks != nil {
