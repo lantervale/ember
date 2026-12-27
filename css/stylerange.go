@@ -192,8 +192,8 @@ func (r reader) rangeSide(side []Component) (Dim, bool) {
 	if !ok {
 		return Dim{}, false
 	}
-	if hasRandom(v) {
-		// keyed by the declaration's property and the place in it
+	if readsElement(v) {
+		// a random() is keyed by the declaration's property and the place in it
 		v = r.elementMath(keyRandomsAt(v, r.randomProp, &r.randomAt), r.randomProp)
 	}
 	r.noteTaint(v)
