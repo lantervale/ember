@@ -3597,9 +3597,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 	first, last := none, none
 	ls := c.lines(lineW)
 	for range 3 {
-		styled := t.styleColumns(c, ls, def(lineW), parent)
-		led := t.leadColumns(c, ls, def(lineW), parent)
-		if !styled && !led {
+		if !t.settleColumns(c, ls, def(lineW), parent) {
 			break
 		}
 		if c.flow != nil {

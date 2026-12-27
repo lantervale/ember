@@ -157,6 +157,15 @@ func (c *inlineContent) pastFirst() bool {
 	return false
 }
 
+// settleColumns gives the ruby columns on the lines ls of c what their line
+// says, its style and its lead, and reports whether any was laid out again.
+func (t *tree) settleColumns(c *inlineContent, ls []line, avail space, parent size) bool {
+	styled := t.styleColumns(c, ls, avail, parent)
+	led := t.leadColumns(c, ls, avail, parent)
+
+	return styled || led
+}
+
 // styleColumns gives each ruby column on the lines ls of c its style there, the
 // first line's where a ::first-line styles it, and lays those whose style
 // changed out again in avail, against parent. It reports whether any did, the
