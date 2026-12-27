@@ -1343,7 +1343,9 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 	defer func() { n.rememberedBelow = append(n.rememberedBelow[:0], t.out.Remembering[remembered:]...) }()
 	if !rewrite {
 		for _, c := range n.kids {
-			t.writeIn(c, n, false)
+			// an out-of-flow child stands where its containing block put it, so it moves
+			// in n's box when n moves: placed, as that block placed it, n or not
+			t.writeIn(c, n, outOfFlow(c.st.Position))
 		}
 		n.placeCuts(t.out.Of)
 		return

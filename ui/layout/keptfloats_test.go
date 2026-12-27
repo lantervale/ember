@@ -112,6 +112,61 @@ var richTrees = treeFamily{name: "rich", build: func(seed int64) (*dom.Node, []*
 	return root, *all, step
 }}
 
+// insetTrees are the rich trees with insets: a relative element is moved by an inset too,
+// and keeps it when a change makes it absolute, placed by it then (#1594). engine-core's
+// generator.
+//
+//nolint:gochecknoglobals // a test's table
+var insetTrees = treeFamily{name: "inset", build: func(seed int64) (*dom.Node, []*dom.Node, func() float32) {
+	rng := rand.New(rand.NewSource(seed + 7000000))
+	style := func(st *computed.Computed) {
+		st.Display = computed.Block
+		m := func() computed.Length { return computed.Px(float32(rng.Intn(9)*8 - 32)) }
+		st.Margin.Top, st.Margin.Bottom = m(), m()
+		st.Padding.Top, st.Size.Height, st.Size.Width = computed.Px(0), computed.Length{}, computed.Length{}
+		st.Overflow = computed.Size[computed.Overflow]{}
+		if rng.Intn(4) == 0 {
+			st.Padding.Top = computed.Px(float32(rng.Intn(4)))
+		}
+		if rng.Intn(8) == 0 {
+			st.Size.Height = computed.Px(float32(rng.Intn(3) * 10))
+		}
+		st.Float, st.Position, st.Clear = computed.FloatNone, computed.Static, computed.ClearNone
+		switch rng.Intn(14) {
+		case 0:
+			st.Float = computed.FloatLeft
+			st.Size.Width = computed.Px(50)
+		case 1:
+			st.Position = computed.Absolute
+		case 2:
+			st.Position = computed.Relative
+			st.Inset.Top = computed.Px(float32(rng.Intn(9)*20 - 80))
+		case 3:
+			st.Clear = computed.ClearBoth
+		case 4:
+			st.Float = computed.FloatRight
+			st.Size.Width = computed.Px(70)
+		case 5:
+			st.Clear = computed.ClearLeft
+		case 6:
+			st.Clear = computed.ClearRight
+		case 7:
+			st.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
+		}
+	}
+	root, all, change := growing(rng, style)
+	width := float32(200)
+	step := func() float32 {
+		if rng.Intn(4) == 0 {
+			width = float32(120 + 40*rng.Intn(5))
+		}
+		change(*all)
+		return width
+	}
+
+	return root, *all, step
+}}
+
 // growing builds the tree of a family from rng, each element styled by style, and
 // gives a change on one of the elements given: the first family changes those built,
 // the second every element there is, appended ones too.
@@ -178,8 +233,10 @@ func drawn(tr *box.Tree) string {
 
 // keptMatchesFresh lays seed's tree of the family out kept through steps changes, each
 // against a fresh layout of the same tree.
-func keptMatchesFresh(t *testing.T, family treeFamily, seed int64, steps int) {
+// keptMatchesFresh lays a tree of the family out kept and fresh through eight changes.
+func keptMatchesFresh(t *testing.T, family treeFamily, seed int64) {
 	t.Helper()
+	const steps = 8
 	root, _, step := family.build(seed)
 	var r Retained
 	layKept(&r, root, 200)
@@ -208,13 +265,19 @@ func trees() int {
 // family took three minutes on a Mac Studio, 0 differing.
 func TestAKeptLayoutHoldsAmongRandomFloats(t *testing.T) {
 	for seed := range int64(trees()) {
-		keptMatchesFresh(t, plainTrees, seed, 8)
+		keptMatchesFresh(t, plainTrees, seed)
 	}
 }
 
 func TestAKeptLayoutHoldsAmongRicherTrees(t *testing.T) {
 	for seed := range int64(trees()) {
-		keptMatchesFresh(t, richTrees, seed, 8)
+		keptMatchesFresh(t, richTrees, seed)
+	}
+}
+
+func TestAKeptLayoutHoldsAmongInsets(t *testing.T) {
+	for seed := range int64(trees()) {
+		keptMatchesFresh(t, insetTrees, seed)
 	}
 }
 
@@ -238,10 +301,18 @@ func TestTheTreesThatCaughtAKeptLayoutOut(t *testing.T) {
 		{richTrees, 7504, "a child is laid out from its own margin's estimate, a clear bottom below that raising it"},
 		{richTrees, 14137, "a float whose margins leave it less than nothing tall is a band of nothing"},
 		{richTrees, 41369, "floats inside a float, one less than nothing tall"},
+		{insetTrees, 424, "an absolute box with an inset under a block from the cache is written where its containing " +
+			"block put it, as the block moves"},
+		{insetTrees, 1232, "the same, engine-core's second seed"},
+		{insetTrees, 1401, "the same, engine-core's third seed"},
+		{insetTrees, 1854, "the same, engine-core's fourth seed"},
+		{insetTrees, 2361, "the same, engine-core's fifth seed"},
+		{insetTrees, 3662, "the same, engine-core's sixth seed"},
+		{insetTrees, 3796, "the same, engine-core's seventh seed"},
 	} {
 		t.Run(fmt.Sprint(c.family.name, " ", c.seed), func(t *testing.T) {
 			t.Log(c.what)
-			keptMatchesFresh(t, c.family, c.seed, 8)
+			keptMatchesFresh(t, c.family, c.seed)
 		})
 	}
 }
@@ -255,8 +326,11 @@ func TestShrinkAKeptLayoutTree(t *testing.T) {
 		t.Skip("EMBER_LAYOUT_SHRINK=plain:28 shrinks a tree")
 	}
 	f := plainTrees
-	if family == richTrees.name {
+	switch family {
+	case richTrees.name:
 		f = richTrees
+	case insetTrees.name:
+		f = insetTrees
 	}
 	n, err := strconv.ParseInt(seed, 10, 64)
 	require.NoError(t, err)
@@ -327,9 +401,9 @@ func describeTree(n *dom.Node, indent string) string {
 	st := dom.Data(n).Style
 	out := indent + "block"
 	if st != nil {
-		out = fmt.Sprintf("%sfloat=%v pos=%v clear=%v hidden=%v mt=%v mb=%v pt=%v h=%v",
-			indent, st.Float, st.Position, st.Clear, st.Overflow.Width == computed.Hidden,
-			st.Margin.Top.Px, st.Margin.Bottom.Px, st.Padding.Top.Px, st.Size.Height.Px)
+		out = fmt.Sprintf("%sfloat=%v pos=%v top=%v clear=%v hidden=%v mt=%v mb=%v pt=%v h=%v",
+			indent, st.Float, st.Position, st.Inset.Top.Px, st.Clear, st.Overflow.Width == computed.Hidden,
+			st.Margin.Top.Px, st.Margin.Bottom.Px, st.Padding.Top, st.Size.Height)
 	}
 	out += "\n"
 	for _, k := range n.Children() {
