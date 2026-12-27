@@ -76,55 +76,18 @@ func preferredMacOn(
 
 func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, kanaInPingFang bool) []preferredFamily {
 	serif := class == classSerif
-	hiraSans := families(w300600, "Hiragino Sans")
-	kaku := families(w300600, "Hiragino Kaku Gothic ProN", "Hiragino Sans")
-	mincho := families(w300600, "Hiragino Mincho ProN")
-	gothic := families(w400700, "Apple SD Gothic Neo")
-	myungjo := families(w400700, "AppleMyungjo")
-	simplified := append(families(w400700, "PingFang SC"), families(w300600, "Hiragino Sans GB")...)
-	traditional := append(families(w400700, "PingFang TC"), families(w300600, "Hiragino Sans GB")...)
-	songSC, songTC := families(w400700, "Songti SC"), families(w400700, "Songti TC", "Songti SC")
-	kaku = append(kaku, simplified...)
-	hiraSans = append(hiraSans, simplified...)
-	mincho = append(mincho, songSC...)
 	switch {
 	case script == tagHani || script == tagKana || cjk:
-		switch loc {
-		case localeJa:
-			if serif {
-				return mincho
-			}
-			return kaku
-		case localeKo:
-			if serif {
-				return append(myungjo, songSC...)
-			}
-			return append(gothic, simplified...)
-		case localeNone, localeZhHans, localeZhHant:
-		}
+		kana := script == tagKana
 		if serif {
-			if loc == localeZhHant {
-				return songTC
-			}
-			return songSC
+			return macSerifCJK(loc)
 		}
-		switch {
-		case loc == localeNone && (script == tagKana || cjk):
-			if kanaInPingFang {
-				return simplified
-			}
-			return hiraSans
-		case script == tagKana:
-			return hiraSans
-		case loc == localeZhHant:
-			return traditional
-		}
-		return simplified
+		return macSansCJK(loc, kana, kana || cjk, kanaInPingFang)
 	case script == tagHang:
 		if serif {
-			return myungjo
+			return families(w400700, "AppleMyungjo")
 		}
-		return gothic
+		return families(w400700, "Apple SD Gothic Neo")
 	case script == tagArab:
 		if class == classMono {
 			return families(w400700, "Courier New", "Geeza Pro")
@@ -138,6 +101,48 @@ func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, k
 		return families(w400700, "Kohinoor Devanagari")
 	}
 	return nil
+}
+
+// macSerifCJK are macOS's serif faces for Han, kana and the shared
+// punctuation in loc.
+func macSerifCJK(loc locale) []preferredFamily {
+	songti := families(w400700, "Songti SC")
+	switch loc {
+	case localeJa:
+		return append(families(w300600, "Hiragino Mincho ProN"), songti...)
+	case localeKo:
+		return append(families(w400700, "AppleMyungjo"), songti...)
+	case localeZhHant:
+		return append(families(w400700, "Songti TC"), songti...)
+	case localeNone, localeZhHans:
+	}
+	return songti
+}
+
+// macSansCJK are macOS's sans-serif faces in loc for Han, for kana, and
+// for what Japanese shares: kana and the shared punctuation.
+func macSansCJK(loc locale, kana, shared, kanaInPingFang bool) []preferredFamily {
+	simplified := append(families(w400700, "PingFang SC"), families(w300600, "Hiragino Sans GB")...)
+	hiragino := append(families(w300600, "Hiragino Sans"), simplified...)
+	switch loc {
+	case localeJa:
+		return append(families(w300600, "Hiragino Kaku Gothic ProN"), hiragino...)
+	case localeKo:
+		return append(families(w400700, "Apple SD Gothic Neo"), simplified...)
+	case localeNone:
+		if shared && !kanaInPingFang {
+			return hiragino
+		}
+		return simplified
+	case localeZhHans, localeZhHant:
+	}
+	switch {
+	case kana:
+		return hiragino
+	case loc == localeZhHant:
+		return append(families(w400700, "PingFang TC"), families(w300600, "Hiragino Sans GB")...)
+	}
+	return simplified
 }
 
 // preferredLinux is fontconfig's fallback with the fonts distributions
