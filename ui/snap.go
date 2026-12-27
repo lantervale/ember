@@ -501,6 +501,7 @@ func (d *Document) snapFollowing(b *box.Box, from, to geom.Vec2, kind snapKind, 
 			setAxis(&out, axis, p.at)
 		}
 	}
+	d.prefer(g, &picks, out)
 	s := d.scrollerOf(b.Node)
 	for axis := range g.lines {
 		if searched[axis] {
@@ -531,7 +532,6 @@ func (g snapGrid) together(picks *[2]snapPick, base, to geom.Vec2, kind snapKind
 	case !x.ok && !y.ok && kind == snapEnd:
 		*picks = g.mutual(to)
 	}
-	g.preferBoth(picks)
 }
 
 // mutual is the snap of a two-axis container that found no area in
@@ -567,26 +567,70 @@ func outside(v, size float32) float32 {
 	return 0
 }
 
-// preferBoth has each axis snapped to an area aligned on both axes where
-// it is snapped on the other axis too, among the areas at its position:
-// of areas lined up alike, Chrome's alternative.
-func (g snapGrid) preferBoth(picks *[2]snapPick) {
-	if !picks[0].ok || !picks[1].ok || picks[0].node == picks[1].node {
-		return
-	}
-	for axis := range 2 {
-		p, q := &picks[axis], picks[1-axis]
-		at := func(a snapBoth, axis int) float32 { return axisOf(a.at, axis) }
-		if slices.ContainsFunc(g.both, func(a snapBoth) bool { return a.node == p.node && abs32(at(a, 1-axis)-q.at) <= 1 }) {
+// prefer has each axis snapped, of the areas lined up alike where the
+// scroll lands, off, to the one Chrome follows from there.
+func (d *Document) prefer(g snapGrid, picks *[2]snapPick, off geom.Vec2) {
+	for axis, l := range g.lines {
+		p := &picks[axis]
+		if l == nil || !p.ok {
 			continue
 		}
-		for _, a := range g.both {
-			if abs32(at(a, axis)-p.at) <= 0.5 && abs32(at(a, 1-axis)-q.at) <= 1 {
-				p.node = a.node
-				break
+
+		cross := axisOf(off, 1-axis)
+		var alike []*Node
+		for _, q := range l.points {
+			if abs32(q.at-p.at) <= 0.5 && q.seen.has(cross) && !slices.Contains(alike, q.node) {
+				alike = append(alike, q.node)
 			}
 		}
+		if len(alike) == 0 {
+			continue
+		}
+
+		both := func(n *Node) bool { return picks[1-axis].ok && g.alignedOnBoth(n, off) }
+		p.node = d.followed(alike, both)
 	}
+}
+
+// followed is the area of alike, in tree order, that Chrome follows: one
+// holding the focus before one holding the Document's target before the
+// others; of those left, the innermost inside the first, else the first
+// aligned on both axes, else the first.
+func (d *Document) followed(alike []*Node, both func(*Node) bool) *Node {
+	for _, wanted := range []*Node{d.focused(), d.fragment} {
+		var holding []*Node
+		for _, n := range alike {
+			if nodeInside(wanted, n) {
+				holding = append(holding, n)
+			}
+		}
+		if len(holding) > 0 {
+			alike = holding
+			break
+		}
+	}
+
+	inner := alike[0]
+	for _, n := range alike[1:] {
+		if nodeInside(n, inner) {
+			inner = n
+		}
+	}
+	if inner != alike[0] {
+		return inner
+	}
+	if i := slices.IndexFunc(alike, both); i >= 0 {
+		return alike[i]
+	}
+
+	return inner
+}
+
+// alignedOnBoth reports whether n is aligned on both axes at off.
+func (g snapGrid) alignedOnBoth(n *Node, off geom.Vec2) bool {
+	return slices.ContainsFunc(g.both, func(a snapBoth) bool {
+		return a.node == n && abs32(a.at.X-off.X) <= 1 && abs32(a.at.Y-off.Y) <= 1
+	})
 }
 
 // setTarget makes node the area s is snapped to on axis, and has the
@@ -756,16 +800,12 @@ func (d *Document) resnap() {
 // relaid is where b, whose areas moved, snaps again: on each axis to
 // the area it was snapped to while that still is one of its areas, the
 // other axes as a scrollTo where it stands, except that areas found on
-// both axes not seen together keep the one on the axis b was snapped on
-// alone, else the block axis's, as Chrome's snap after a layout, its
-// first included.
+// both axes not seen together keep the one on the axis leading names, as
+// Chrome's snap after a layout, its first included.
 func (d *Document) relaid(b *box.Box, s *scrollerState, g snapGrid) geom.Vec2 {
 	off := b.Scroll
-	follow := 1
-	if s.targets[0] != nil && s.targets[1] == nil {
-		follow = 0
-	}
-	var held [2]*Node
+	lead := d.leading(b, s)
+	var held [2]snapPick
 	for axis, l := range g.lines {
 		if l == nil || s.targets[axis] == nil {
 			continue
@@ -773,23 +813,75 @@ func (d *Document) relaid(b *box.Box, s *scrollerState, g snapGrid) geom.Vec2 {
 		f := axisOf(off, axis)
 		if p := l.pick(f, f, snapEnd, s.targets[axis], 0, nil); p.ok && p.node == s.targets[axis] {
 			setAxis(&off, axis, p.at)
-			held[axis] = p.node
+			held[axis] = p
 		}
 	}
-	if (g.lines[0] == nil || held[0] != nil) && (g.lines[1] == nil || held[1] != nil) {
+	if held[0].ok && held[1].ok && !(held[0].seen.has(held[1].at) && held[1].seen.has(held[0].at)) {
+		return d.keepLead(b, s, g, held[lead], lead)
+	}
+	if (g.lines[0] == nil || held[0].ok) && (g.lines[1] == nil || held[1].ok) {
 		return off
 	}
-	to := d.snapFollowing(b, off, off, snapEnd, follow)
+	to := d.snapFollowing(b, off, off, snapEnd, lead)
 	for axis, l := range g.lines {
 		switch {
 		case l == nil:
-		case held[axis] != nil:
-			d.setTarget(s, axis, held[axis])
+		case held[axis].ok:
+			d.setTarget(s, axis, held[axis].node)
 		default:
 			setAxis(&off, axis, axisOf(to, axis))
 		}
 	}
 	return off
+}
+
+// keepLead is where b lands on kept, its area on the axis lead, the
+// other axis snapped again from where it stands among the areas seen
+// with it.
+func (d *Document) keepLead(b *box.Box, s *scrollerState, g snapGrid, kept snapPick, lead int) geom.Vec2 {
+	other := 1 - lead
+	from := axisOf(b.Scroll, other)
+	var picks [2]snapPick
+	picks[other] = g.lines[other].pick(from, from, snapEnd, nil, kept.at, &kept.seen)
+
+	off := b.Scroll
+	setAxis(&off, lead, kept.at)
+	if picks[other].ok {
+		setAxis(&off, other, picks[other].at)
+	}
+
+	d.prefer(g, &picks, off)
+	d.setTarget(s, other, picks[other].node)
+
+	return off
+}
+
+// leading is the axis whose area b keeps when a layout has those on its
+// two axes no longer seen together: the one whose area holds the focus,
+// else the Document's target, else the one b was snapped on alone, else
+// the block axis.
+func (d *Document) leading(b *box.Box, s *scrollerState) int {
+	for _, wanted := range []*Node{d.focused(), d.fragment} {
+		x := s.targets[0] != nil && nodeInside(wanted, s.targets[0])
+		y := s.targets[1] != nil && nodeInside(wanted, s.targets[1])
+		if x && !y {
+			return 0
+		}
+		if y && !x {
+			return 1
+		}
+	}
+
+	switch x, y := s.targets[0] != nil, s.targets[1] != nil; {
+	case x && !y:
+		return 0
+	case y && !x:
+		return 1
+	case blocksOf(b).Vertical():
+		return 0
+	}
+
+	return 1
 }
 
 // snappedOf is the axes n is snapped to by its snap container, as
