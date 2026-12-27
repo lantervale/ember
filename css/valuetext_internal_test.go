@@ -40,7 +40,8 @@ func TestAValueKeepsItsTextInPlaceOfItsTokens(t *testing.T) {
 // Each declaration of a sheet has its own words, wherever the lines of the sheet end.
 func TestEachValueOfASheetHasItsOwnText(t *testing.T) {
 	t.Parallel()
-	const src = "/* é */ .a { color: red;\r\n margin: 0 auto }\r\n@media screen { .b { width: 3px } .c { .d & { top: 4px } } }"
+	const src = "/* é */ .a { color: red;\r\n margin: 0 auto }\r\n" +
+		"@media screen { .b { width: 3px } .c { .d & { top: 4px } } }"
 	sheet, warns := Parse("a.css", src, Browser())
 	require.Empty(t, warns)
 
