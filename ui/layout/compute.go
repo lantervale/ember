@@ -375,7 +375,9 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	if ctx != nil {
 		placed, entered = ctx.bfc.floats.placed, ctx.y
 	}
+	laidOut := t.laidOut
 	if in.run == performLayout {
+		t.laidOut++
 		n.performed = t.gen
 		t.touch(n)
 		if done := t.timing(n); done != nil {
@@ -393,6 +395,10 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	}
 	if in.run == performLayout {
 		t.oofLayout(n, &out)
+	} else if t.laidOut != laidOut {
+		// measuring n has laid out boxes in it (an inline block, to know its baseline):
+		// they no longer stand as its last layout left them
+		n.cache.hasFinal = false
 	}
 	if ctx != nil {
 		out.moved = ctx.y - entered

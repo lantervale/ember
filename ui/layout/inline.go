@@ -83,7 +83,8 @@ type inlineContent struct {
 	flowTop, flowLeft float32
 	flowed            bool
 	// laid are the lines the owner's layout broke round floats at laidAt. They stay as the
-	// owner is measured after it, away from the floats.
+	// owner is measured after it, away from the floats: flowAmong lets go of broken, the
+	// same memory, before other lines are written over it.
 	laid   []line
 	laidAt float32
 	// byFirst and byEnd are the spans in the order cut opens and closes them, nextFirst

@@ -267,6 +267,8 @@ type tree struct {
 	// regutter are the elements whose scrollbar gutter changed in this
 	// retained layout.
 	regutter []*dom.Node
+	// laidOut counts the nodes laid out, not measured.
+	laidOut int
 	// lookups, when set, counts the cache lookups of a layout, for tests.
 	lookups *int
 	// asciiFallback remembers, by style, whether ASCII text of it draws with a fallback
