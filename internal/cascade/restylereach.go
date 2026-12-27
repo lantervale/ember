@@ -44,7 +44,8 @@ func (r *restyler) reaches(n *dom.Node, moved dom.State, beside bool) {
 // changed (flagAround). An element never styled is left with what is
 // under it: it is styled whole, and its parent's children changed. Not so in
 // a hidden part, under an element that shows no box: what has no style there
-// may be no newcomer, and turn a :has() above that part or before it.
+// may be no newcomer, and turn a :has() above that part or before it. A part whose
+// children changed need not be looked into: flagAround asked every :has() round it.
 func (r *restyler) anchor(n *dom.Node, inHidden bool) {
 	data := dom.Data(n)
 	if data.Style == nil && !inHidden {
