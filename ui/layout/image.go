@@ -337,6 +337,16 @@ func replacedSize(natural size, ratio float32, minSize, maxSize size) size {
 	return size{w, h}
 }
 
+// replacedCalcHeight is the height a calc-size() of a keyword gives a replaced box,
+// padding and border pb included: its calculation worked on the natural height, or on the
+// one its own width gives it through its proportions, none for no width.
+func (n *node) replacedCalcHeight(width float32, pb, adj size, parent float32) float32 {
+	set := size{width, none}.mSub(pb)
+	content := measureReplaced(n, set, maxContentSpace)
+
+	return sizedLength(n.st.Size.Height, content.h+pb.h, adj.h, parent)
+}
+
 // measureReplaced is a replaced box's content size: its natural size, or the side it is
 // given and the other through its aspect-ratio, else its natural ratio. A picture that
 // fills is as wide as room.

@@ -3,6 +3,7 @@ package css
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -188,6 +189,27 @@ func (x *readBack) declaredValue(name string, d *Declaration) ([]Component, stri
 func elementColour(s *computed.Computed) string {
 	write := colourOf(textColorOf)
 	return write(s)
+}
+
+// clearBlack is transparent as a colour computes to.
+const clearBlack = "#00000000"
+
+// unsetColourText is text, the value of the longhand name on the element whose style s
+// is, with an initial colour no declaration replaced as what it computes to there: a
+// script reads a background no one set as rgba(0, 0, 0, 0).
+func unsetColourText(name, text string, s *computed.Computed) string {
+	if !colored[name] {
+		return text
+	}
+
+	switch text {
+	case kwTransparent:
+		return clearBlack
+	case kwCurrentColor, properties.Known["color"].Initial:
+		return elementColour(s)
+	}
+
+	return text
 }
 
 // currentColourOf is elementColour as a hash component.
@@ -397,7 +419,7 @@ func (x *readBack) computedText(name string, v []Component) string {
 			return text
 		}
 	}
-	return x.written(zeroAsLength(name, v))
+	return x.written(zeroAsLength(name, inItsCase(name, v)))
 }
 
 // attrStrings is content's value v with each attr() of a name alone,
@@ -530,6 +552,19 @@ func (x *readBack) resolvedWidth(name string, c Component) Component {
 	return Component{Token: Token{Kind: Dimension, Text: decimal(float32(px)), Num: px, Unit: "px"}}
 }
 
+// inItsCase is v, a value of the property name, with each word in the case it computes
+// to: a keyword's lower one, a name's own.
+func inItsCase(name string, v []Component) []Component {
+	cased := slices.Clone(v)
+	for i, c := range cased {
+		if c.Kind == Ident {
+			cased[i].Text = identCase(name, c.Text)
+		}
+	}
+
+	return cased
+}
+
 // written is v as CSS, its lengths in px.
 func (x *readBack) written(v []Component) string {
 	var b strings.Builder
@@ -551,5 +586,5 @@ func (x *readBack) written(v []Component) string {
 // pixels writes a computed length in px as Chrome does, six significant
 // digits.
 func pixels(px float64) string {
-	return decimal(float32(px)) + "px"
+	return heldText(px, "px")
 }

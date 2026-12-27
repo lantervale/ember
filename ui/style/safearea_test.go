@@ -19,6 +19,7 @@ func (phone) Environment(name string) (any, bool) {
 		"safe-area-inset-right":  1,
 		"safe-area-inset-bottom": 34,
 		"safe-area-inset-left":   2,
+		"keyboard-inset-height":  336,
 	}[name]
 
 	return points, known
@@ -28,10 +29,11 @@ func TestAnInsetIsWhatThePhoneCovers(t *testing.T) {
 	t.Parallel()
 
 	for points, inset := range map[float64]*style.Late[style.Size]{
-		59: style.SafeTop(),
-		1:  style.SafeRight(),
-		34: style.SafeBottom(),
-		2:  style.SafeLeft(),
+		59:  style.SafeTop(),
+		1:   style.SafeRight(),
+		34:  style.SafeBottom(),
+		2:   style.SafeLeft(),
+		336: style.KeyboardHeight(),
 	} {
 		covered, valid := inset.For(phone{})
 

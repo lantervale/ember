@@ -113,7 +113,7 @@ func (x *readBack) fromStyle(name string, v []Component, d *Declaration) string 
 		}
 	}
 
-	return x.written(v)
+	return x.written(inItsCase(name, v))
 }
 
 // placeDeclared computes the longhand name from what d read of it, which holds

@@ -16,6 +16,12 @@ func SheetOf(name string, given ...rules.Rule) (*rules.Sheet, []rules.Warning) {
 	sheet := &rules.Sheet{Name: name}
 	var warns []rules.Warning
 	for _, rule := range given {
+		for _, selector := range rule.Selectors() {
+			if doubt := selector.Doubt(); doubt != "" {
+				warns = append(warns, rules.Warning{File: name, Msg: doubt})
+			}
+		}
+
 		kept, refused := properties.TakenBy(rule.Selectors(), rule.Declarations())
 		for _, d := range refused {
 			warns = append(warns, rules.Warning{

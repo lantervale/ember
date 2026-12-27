@@ -22,12 +22,13 @@ type dimType = values.Type
 
 //nolint:gochecknoglobals // the types of the values a Dim may end as
 var (
-	typeNumber  = values.Number
-	typeLength  = values.Length
-	typeAngle   = values.Angle
-	typeTime    = values.Time
-	typePercent = values.Percent
-	typeFlex    = values.Flex
+	typeNumber     = values.Number
+	typeLength     = values.Length
+	typeAngle      = values.Angle
+	typeTime       = values.Time
+	typeResolution = values.Resolution
+	typePercent    = values.Percent
+	typeFlex       = values.Flex
 )
 
 const (
@@ -123,6 +124,9 @@ func dimOf(c Component) (Dim, error) {
 		}
 		if deg, ok := angleUnits[unit]; ok {
 			return values.Degrees(c.Num * deg), nil
+		}
+		if dppx, ok := resolutionUnits[unit]; ok {
+			return values.Resolutions(c.Num * dppx), nil
 		}
 		switch unit {
 		case "s":

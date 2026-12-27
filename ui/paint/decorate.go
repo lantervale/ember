@@ -671,14 +671,24 @@ func (p *painter) borderImage(img computed.Image, st *computed.Computed, area ge
 	}
 	v := p.shapes(img.Source)
 	if v == nil {
-		return p.find(img, st), 1
+		return p.find(img, st), img.Scale()
 	}
-	natural := v.Intrinsic().Natural(geom.V2(defaultWidth, defaultHeight))
+	asked := v.Intrinsic().Natural(geom.V2(defaultWidth, defaultHeight))
+	natural := asked.Scale(1 / img.Scale())
 	tex := p.drawn(v, natural)
 	if tex == nil || natural.X <= 0 {
 		return nil, 1
 	}
 	return tex, tex.Size().X / natural.X
+}
+
+// scaled is what a picture of shapes asks for where density of its pixels
+// make one point: its lengths divided, its proportions kept.
+func scaled(in box.Intrinsic, density float32) box.Intrinsic {
+	in.Width /= density
+	in.Height /= density
+
+	return in
 }
 
 // defaultWidth and defaultHeight are the size CSS gives a picture that
@@ -760,12 +770,12 @@ func (p *painter) tiled(view, area geom.Rect, radius radii, l *computed.Backgrou
 	switch {
 	case g != nil:
 	case vec != nil:
-		natural = vec.Intrinsic()
+		natural = scaled(vec.Intrinsic(), l.Image.Scale())
 	default:
 		if tex = p.find(l.Image, st); tex == nil {
 			return
 		}
-		if natural = box.Sized(tex.Size()); natural.Ratio <= 0 {
+		if natural = box.Sized(tex.Size().Scale(1 / l.Image.Scale())); natural.Ratio <= 0 {
 			return
 		}
 	}

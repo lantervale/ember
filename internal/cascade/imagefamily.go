@@ -45,13 +45,14 @@ func imageLayersProp(get func(*computed.Computed) *[]computed.Image, text imageT
 // resolveImage works an image out on the element, the reading of its
 // scheme (values.Image.Dark): a url()'s address joined to its sheet's, a
 // gradient's geometry and stops, a cross-fade()'s pictures and its address
-// made of them, an image()'s picture and colour; its text is the
+// made of them, an image()'s picture and colour, the picture an image-set()
+// has for the element (pictured); its text is the
 // language's to write (imageText).
 func (x *ctx) resolveImage(s values.Image) computed.Image {
-	s = x.schemed(s)
-	var img computed.Image
+	s, density := x.pictured(x.schemed(s))
+	img := computed.Image{Density: density}
 	switch s.Kind {
-	case values.ImageNone, values.ImageColour:
+	case values.ImageNone, values.ImageColour, values.ImageSet:
 	case values.ImageAddress:
 		img.Source = x.base.Resolve(s.Address)
 	case values.ImageGradient:
@@ -220,7 +221,7 @@ func (x *ctx) resolveFadePicture(s values.Image) computed.Fade {
 		return computed.Fade{Gradient: x.resolveGradient(s.Gradient)}
 	case values.ImageAddress:
 		return computed.Fade{Source: x.base.Resolve(s.Address)}
-	case values.ImageNone, values.ImageFade, values.ImageColour:
+	case values.ImageNone, values.ImageFade, values.ImageColour, values.ImageSet:
 	}
 
 	return computed.Fade{Color: x.drawnColour(s.Colour), Colored: true}

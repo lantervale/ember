@@ -286,6 +286,15 @@ func Ensure(c *Computed) *Computed {
 //nolint:gochecknoglobals // the one zero style Zero copies
 var zero = Blank()
 
+func unlimitedHyphenation() Hyphenation {
+	auto := HyphenLimit{Auto: true}
+
+	return Hyphenation{
+		Chars: HyphenChars{Limits: [3]HyphenLimit{auto, auto, auto}, Count: 1},
+		Lines: HyphenLines{NoLimit: true},
+	}
+}
+
 // Initial is CSS's initial values, with ui's box-sizing: border-box.
 func Initial() *Computed {
 	c := Blank()
@@ -308,11 +317,13 @@ func Initial() *Computed {
 		Text: &Text{
 			Font:       Font{Family: []string{"sans-serif"}, Size: 16, Keyword: 4, Weight: 400, Stretch: 100},
 			LineHeight: LineHeight{Normal: true},
+			TextIndent: Px(0),
 			Color:      color.Color{A: 1},
 			TextAlign:  Start,
 			Orphans:    2, Widows: 2,
-			TabSize: TabSize{Spaces: 8},
-			Visible: true,
+			TabSize:     TabSize{Spaces: 8},
+			Visible:     true,
+			Hyphenation: unlimitedHyphenation(),
 		},
 		Look: &Look{
 			Opacity: 1, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
@@ -1332,15 +1343,11 @@ type HyphenLines struct {
 	NoLimit bool
 }
 
-// Hyphenation is how words break with hyphens: hyphens, and
-// hyphenate-character as getComputedStyle writes it, then the limits of
-// hyphenate-limit-chars and hyphenate-limit-lines. Nothing hyphenates
-// yet.
+// Hyphenation is the limits of hyphenate-limit-chars and
+// hyphenate-limit-lines. Nothing hyphenates yet.
 type Hyphenation struct {
-	Hyphens   string
-	Character string
-	Chars     HyphenChars
-	Lines     HyphenLines
+	Chars HyphenChars
+	Lines HyphenLines
 }
 
 // FontMetric is the measure of a font font-size-adjust keeps in
@@ -1550,8 +1557,10 @@ type Text struct {
 	ListName  string
 	// ListImage is list-style-image: the address of the picture a list
 	// item's marker shows in place of its list-style-type, "" for none;
-	// ListGradient the gradient it shows in its place.
+	// ListGradient the gradient it shows in its place. ListDensity is how many
+	// of the picture's pixels make one point, 0 for 1.
 	ListImage    string
+	ListDensity  float32
 	ListGradient *Gradient
 	// ListInside is list-style-position: inside, the marker the first
 	// inline box of the item's first line.
@@ -1863,9 +1872,26 @@ type Image struct {
 	// Fallback is the colour an image() shows while its picture is not
 	// there, as a gradient of that one colour; nil for none.
 	Fallback *Gradient
+	// Density is how many pixels of the picture make one point, an
+	// image-set()'s resolution; 0 stands for 1.
+	Density float32
 	// Text is the source as getComputedStyle writes it, "" where no
 	// cascade wrote it.
 	Text string
+}
+
+// Scale is how many pixels of the picture make one point (Density).
+func (i *Image) Scale() float32 { return densityOr1(i.Density) }
+
+// ListScale is how many pixels of list-style-image's picture make one point.
+func (t *Text) ListScale() float32 { return densityOr1(t.ListDensity) }
+
+func densityOr1(density float32) float32 {
+	if density <= 0 {
+		return 1
+	}
+
+	return density
 }
 
 // Solid is a picture of one colour: a linear gradient from c to c, drawn

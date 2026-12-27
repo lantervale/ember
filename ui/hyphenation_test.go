@@ -57,6 +57,29 @@ func TestHyphenationLimitsInterpolateAsIntegers(t *testing.T) {
 	assert.Equal(t, "13", computedHyphenation(t, lines, "hyphenate-limit-lines"))
 }
 
+func TestAFlippedHyphenationIsWrittenAsItShows(t *testing.T) {
+	for _, c := range []struct{ property, to, before, after string }{
+		{"hyphens", "auto", "manual", "auto"},
+		{"hyphenate-character", `"e"`, "auto", `"e"`},
+		{"hyphenate-limit-chars", "10", "auto", "10"},
+		{"hyphenate-limit-lines", "4", "no-limit", "4"},
+	} {
+		keyframes := "@keyframes flips { from { " + c.property + ": initial } to { " + c.property + ": " + c.to + " } }\n"
+		early := keyframes + "div { animation: flips 100s linear -30s }"
+		late := keyframes + "div { animation: flips 100s linear -60s }"
+
+		assert.Equal(t, c.before, computedHyphenation(t, early, c.property), c.property)
+		assert.Equal(t, c.after, computedHyphenation(t, late, c.property), c.property)
+	}
+}
+
+func TestHyphenationIsTheInitialOneWhereNothingIsDeclared(t *testing.T) {
+	assert.Equal(t, "manual", computedHyphenation(t, "", "hyphens"))
+	assert.Equal(t, "auto", computedHyphenation(t, "", "hyphenate-character"))
+	assert.Equal(t, "auto", computedHyphenation(t, "", "hyphenate-limit-chars"))
+	assert.Equal(t, "no-limit", computedHyphenation(t, "", "hyphenate-limit-lines"))
+}
+
 func TestHyphenateLimitLinesIsInherited(t *testing.T) {
 	sheet := "body { hyphenate-limit-lines: 30 }"
 

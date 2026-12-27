@@ -39,7 +39,15 @@ To write a program of your own with a screen in it, [A first screen](02-first-sc
 
 ## Ship a game
 
-`task package` builds a game into `dist/` with its WebGPU library beside it:
+On a Mac, in the folder of a program of your own, one command makes it an app to give to others:
+
+```sh
+go run github.com/lantervale/ember/tools/package
+```
+
+It writes `dist/<name>-darwin-<arch>/<name>.app`, which holds the program and the WebGPU library, runs on macOS 11 and later, and opens with a double click. `-name`, `-id com.example.notes` and `-version 1.2` say what it is called, `-arch amd64` makes it for an Intel Mac, and a folder at the end names a main package elsewhere, `./cmd/notes`. It makes macOS apps only.
+
+In ember's own clone, `task package` builds a game into `dist/` with its WebGPU library beside it, for the three systems:
 
 ```sh
 task package PKG=./examples/23-sprites NAME=sprites
@@ -92,7 +100,15 @@ style.Rule(
 
 `17-controls` fills a phone's screen that way ([phone.go](../../examples/17-controls/phone.go)). In CSS, these are `@media (any-hover: none)` and `env(safe-area-inset-top)`.
 
-A finger does not scroll a page yet.
+A finger scrolls what is under it, and throws it ([Touch](../08-input/06-touch.md#a-finger-on-a-page)).
+
+The phone's keyboard comes up while a text field has the caret, and goes with it. A page whose field would be under it slides up until the field is clear, and back. It covers the bottom of the window: `style.KeyboardHeight()` in Go and `env(keyboard-inset-height)` in CSS are how much. It holds the home bar's height too, so what stands at the bottom takes the larger of it and `style.SafeBottom()`. Text an input method composes, Japanese for one, comes once it is finished.
+
+The errors ember prints are kept in `errors.log`, and a crash in `crash.log`, both in the app's `Library/Application Support`. On a simulator, `xcrun simctl get_app_container booted dev.ember.controls data` says where that is.
+
+The workflow "iOS" (`.github/workflows/ios.yml`), started by hand on GitHub, runs `17-controls` in a simulator and works it as a finger does; its pictures are the run's artifact.
+
+[ember on a phone](../03-windows/08-on-a-phone.md) says what is proven and what is not.
 
 ## Run in the browser
 

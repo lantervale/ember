@@ -1,6 +1,10 @@
 package values
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"math"
+
+	"github.com/lantervale/ember/internal/computed"
+)
 
 // ImageKind is which kind of image an Image is.
 type ImageKind uint8
@@ -17,11 +21,13 @@ const (
 	// ImageColour is a colour where an image goes: a picture of a
 	// cross-fade().
 	ImageColour
+	// ImageSet is an image-set().
+	ImageSet
 )
 
 // Image is an image read with nothing of the element: none, a url() by
-// its address as written, a gradient, a cross-fade(), an image(), or, as a
-// picture of a cross-fade(), a colour. The zero value is none. It is the
+// its address as written, a gradient, a cross-fade(), an image(), an
+// image-set(), or, as a picture of a cross-fade(), a colour. The zero value is none. It is the
 // type at the seam between the language and a picture given from Go, as
 // ColourValue is for a colour.
 type Image struct {
@@ -34,6 +40,7 @@ type Image struct {
 	Gradient  *Gradient
 	Fades     []Fade
 	Function  *ImageFn
+	Choices   []ImageChoice
 	Colour    ColourValue
 	// Dark is the image read in the dark scheme, where light-dark() or a
 	// system colour makes it another; nil where the scheme changes nothing.
@@ -99,6 +106,28 @@ type ImageFn struct {
 	Colour    ColourValue
 	HasSrc    bool
 	HasFill   bool
+}
+
+// ImageChoice is one picture of an image-set(): the picture, the
+// resolution it is for, 1x where none is written, and the media type its
+// type() names, Typed where it has one.
+type ImageChoice struct {
+	Picture    Image
+	Resolution Dim
+	Typed      bool
+	Type       string
+}
+
+// Density is the choice's resolution worked out on the element el, in
+// device pixels a CSS pixel: none under 0, NaN 0, an infinity the greatest
+// number.
+func (c ImageChoice) Density(el ElementUnits) float64 {
+	dppx := el.Absolute(c.Resolution).Resolve(0)
+	if math.IsNaN(dppx) {
+		return 0
+	}
+
+	return min(max(dppx, 0), math.MaxFloat64)
 }
 
 // Interpolation is a gradient's colour interpolation method: its space,

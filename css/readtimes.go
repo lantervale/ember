@@ -90,9 +90,10 @@ func readEasing(c Component) (computed.Easing, bool) {
 		return curve, true
 	}
 
+	steps, _ := countOf(args[0][0])
 	stepped := computed.Easing{
 		Kind:  computed.Stepped,
-		Steps: int(args[0][0].Num),
+		Steps: steps,
 	}
 	if len(args) == 2 {
 		position := strings.ToLower(args[1][0].Text)
@@ -149,8 +150,8 @@ func readAnimationName(c Component) (values.AnimationName, bool) {
 
 // readIterations reads one iteration count, +Inf for infinite.
 func readIterations(c Component) (float32, bool) {
-	if c.Kind == Number {
-		return float32(c.Num), true
+	if count, ok := knownNumber(c); ok {
+		return float32(count), true
 	}
 
 	return float32(math.Inf(1)), isWord(c, kwInfinite)

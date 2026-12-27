@@ -222,6 +222,9 @@ type List struct {
 	// before a reference never takes what is drawn after it.
 	Refs   []Ref
 	sealed int
+	// version counts the times the List was emptied, so the GPU knows
+	// when a picture it drew of it is stale (decision 0314).
+	version uint64
 	// gradient is set while a gradient's quad is batched: it joins only a
 	// batch of gradients, and nothing else joins one, so the shader that
 	// reads ramps draws gradients alone.
@@ -486,7 +489,12 @@ func (c *List) Triangles(points []geom.Vec2, indices []int, col color.Color) {
 	c.batch(nil, len(c.Vertices)-first, len(indices))
 }
 
+// Version counts the times the List was emptied or cut back: two reads of
+// the same version saw the same drawing.
+func (c *List) Version() uint64 { return c.version }
+
 func (c *List) Reset(time float32) {
+	c.version++
 	c.Vertices, c.Indices, c.Batches, c.clips = c.Vertices[:0], c.Indices[:0], c.Batches[:0], c.clips[:0]
 	clear(c.Refs)
 	c.Refs, c.sealed = c.Refs[:0], 0

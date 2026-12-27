@@ -163,7 +163,7 @@ func (d *Document) unframe(n *Node) {
 		return
 	}
 	d.framed = nil
-	d.hovered, d.pressed = nil, nil
+	d.hovered, d.pressed, d.finger = nil, nil, nil
 	d.moveFocus(func() bool {
 		d.focus.Blur()
 		return true
@@ -337,7 +337,8 @@ func (d *Document) shielded() bool {
 	if f == nil {
 		return false
 	}
-	if len(d.pressed) > 0 || d.capture != nil || d.dragging != nil || d.drag != nil || d.held != nil || d.sel.held ||
+	if len(d.pressed) > 0 || d.finger != nil || d.capture != nil ||
+		d.dragging != nil || d.drag != nil || d.held != nil || d.sel.held ||
 		d.sel.rightArmed || d.selectOpen() {
 		return false
 	}

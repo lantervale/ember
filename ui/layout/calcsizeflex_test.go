@@ -29,3 +29,22 @@ func TestCalcSizeWorksOnAFlexItemsMainSize(t *testing.T) {
 	assert.InDelta(t, tr.Of[plain].Size.X+20, tr.Of[wider].Size.X, 0.001, "its content's width and 20 more")
 	assert.InDelta(t, tr.Of[plain].Size.X*2, tr.Of[based].Size.X, 0.001, "a basis of twice its max-content width")
 }
+
+func TestAFlexBasisCalcSizeOfAutoWorksOnTheMainSizesCalcSize(t *testing.T) {
+	doubled := computed.Length{Kind: computed.Auto, Sized: true, Scale: 2}
+	andFour := computed.Length{Kind: computed.Auto, Sized: true, Scale: 1, Px: 4}
+	auto := computed.Length{Kind: computed.Auto}
+	plain := el(dom.Div, flexItemOf(auto, auto), text("HH"))
+	both := el(dom.Div, flexItemOf(doubled, andFour), text("HH"))
+	row := func(st *computed.Computed) { st.Display = computed.FlexDisplay }
+	tr := lay(el(dom.Div, block, el(dom.Div, row, plain), el(dom.Div, row, both)), 400)
+
+	assert.InDelta(t, tr.Of[plain].Size.X*2+4, tr.Of[both].Size.X, 0.001, "twice its content, and 4px")
+}
+
+func TestACalcSizeIsWorkedWithoutRoundingItsScaleFirst(t *testing.T) {
+	l := computed.Length{Kind: computed.Auto, Sized: true, Scale: 1.6, Px: 23}
+
+	assert.Equal(t, float32(103), sizedLength(l, 50, 0, none))  //nolint:testifylint // exact on purpose
+	assert.Equal(t, float32(343), sizedLength(l, 200, 0, none)) //nolint:testifylint // exact on purpose
+}
