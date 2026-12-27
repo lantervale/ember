@@ -325,7 +325,8 @@ func (t *Transitions) SetTitleBarArea(a conditions.TitleBarArea) bool {
 	return t.stale
 }
 
-// SetSafeArea gives env(safe-area-inset-*) what the phone covers, and reports
+// SetSafeArea gives env(safe-area-inset-*) and env(keyboard-inset-height) what
+// the phone and its keyboard cover, and reports
 // whether the next Compute restyles the tree: one that read them since it was
 // last styled whole, when the area changed.
 func (t *Transitions) SetSafeArea(a conditions.SafeArea) bool {
@@ -443,6 +444,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		hintings:      t.hintings,
 		styles:        t.styles,
 		changed:       t.changed,
+		again:         t.recounted,
 		m:             &t.m,
 		pm:            &t.pm,
 		over:          t.overrides,

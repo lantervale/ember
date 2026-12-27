@@ -73,7 +73,9 @@ type Document struct {
 	sheets   []*rules.Sheet
 	resheet  bool
 	warns    []error
-	warned   map[string]bool
+	// warnsSaid is how many of them the running program printed.
+	warnsSaid int
+	warned    map[string]bool
 	// files are the stylesheets' file systems, where their images are;
 	// images the textures decoded from them.
 	files  []fs.FS
@@ -325,6 +327,11 @@ func (d *Document) ScrollingViewport() bool { return d.scrollingViewport }
 // Warnings.
 func sheetFile(fsys fs.FS, name string) DocumentOption {
 	return later(func(d *Document) {
+		if fsys == nil {
+			d.warns = append(d.warns, fmt.Errorf("css: %s: the file system given is nil", name))
+			return
+		}
+
 		data, err := fs.ReadFile(fsys, name)
 		if err != nil {
 			d.warns = append(d.warns, fmt.Errorf("css: %w", err))
@@ -425,8 +432,10 @@ func (d *Document) Sheets() []*rules.Sheet {
 	return d.sheets
 }
 
-// Warnings is what the stylesheets and style attributes got wrong, and
-// files that could not be read.
+// Warnings is what the stylesheets and style attributes got wrong, files
+// that could not be read, and calls that could do nothing. A program that
+// runs prints them too, the first twenty, unless the Document reads its
+// sheets as a browser does (BrowserSheets).
 func (d *Document) Warnings() []error { return d.warns }
 
 // HTML is the root element.
@@ -768,6 +777,7 @@ func docOf(d any) *Document {
 func init() {
 	assets.Of = func(d any, url string) ([]byte, bool) { return docOf(d).imageBytes(url) }
 	assets.MediaType = mediaType
+	cascade.ReadsPictureType = readsType
 	fonts.Of = func(d any) *fonts.Set { return docOf(d).fonts }
 	assets.Styled = func(d any) { docOf(d).style() }
 	assets.Modal = func(doc any, n *dom.Node) (uint64, bool) {
@@ -819,16 +829,19 @@ func cutParts(n *dom.Node) []geom.Rect {
 // it: at the window's size, or at c.Size() when an element hosting the
 // document draws it in its own space.
 func (d *Document) Draw(c *twod.Canvas) {
-	d.scaled(c, func() {
-		d.draw(c)
-		if d.framed == nil {
-			d.drawLists(c)
-		} else {
-			d.showLists()
-		}
+	d.slid(c, func() {
+		d.scaled(c, func() {
+			d.draw(c)
+			if d.framed == nil {
+				d.drawLists(c)
+			} else {
+				d.showLists()
+			}
+		})
 	})
 	d.fitPictures()
 	d.remember()
+	d.sayWarnings()
 	if d.drewKept {
 		d.keptWhole(c)
 	}

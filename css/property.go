@@ -117,6 +117,7 @@ func parseSyntax(src string) (syntax, error) {
 		if n := len(alt); n > 0 && (alt[n-1] == '+' || alt[n-1] == '#') {
 			p.mult, alt = alt[n-1], alt[:n-1]
 		}
+		word, isWord := syntaxWord(alt)
 		switch {
 		case strings.HasPrefix(alt, "<") && strings.HasSuffix(alt, ">"):
 			kind, ok := syntaxTypes[alt[1:len(alt)-1]]
@@ -127,8 +128,8 @@ func parseSyntax(src string) (syntax, error) {
 				return syntax{}, fmt.Errorf("<transform-list> takes no multiplier")
 			}
 			p.kind = kind
-		case keywordName(alt):
-			p.keyword = alt
+		case isWord:
+			p.keyword = word
 		default:
 			return syntax{}, fmt.Errorf("%q is no syntax component", alt)
 		}
@@ -137,14 +138,32 @@ func parseSyntax(src string) (syntax, error) {
 	return s, nil
 }
 
-// keywordName reports whether s is an identifier a syntax may name: no
-// CSS-wide keyword, nor default.
-func keywordName(s string) bool {
+// syntaxText is cs as a syntax string, each identifier with its escapes.
+func syntaxText(cs []Component) string {
+	var text strings.Builder
+	for _, c := range cs {
+		if c.Kind == Ident {
+			text.WriteString(identDeclared(c.Text))
+			continue
+		}
+		text.WriteString(c.String())
+	}
+
+	return text.String()
+}
+
+// syntaxWord is the identifier s is, its escapes read, and whether a syntax may
+// name it: no CSS-wide keyword, nor default.
+func syntaxWord(s string) (string, bool) {
 	toks := Tokenize(s)
 	if n := len(toks); n > 0 && toks[n-1].Kind == EOF {
 		toks = toks[:n-1]
 	}
-	return len(toks) == 1 && toks[0].Kind == Ident && !cssWide(toks[0].Text)
+	if len(toks) != 1 || toks[0].Kind != Ident || cssWide(toks[0].Text) {
+		return "", false
+	}
+
+	return toks[0].Text, true
 }
 
 func cssWide(s string) bool {
@@ -162,8 +181,8 @@ func (s syntax) String() string {
 	}
 	parts := make([]string, len(s.parts))
 	for i, p := range s.parts {
-		w := p.keyword
-		if w == "" {
+		w := identDeclared(p.keyword)
+		if p.keyword == "" {
 			for name, k := range syntaxTypes {
 				if k == p.kind {
 					w = "<" + name + ">"

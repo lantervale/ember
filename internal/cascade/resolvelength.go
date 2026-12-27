@@ -67,6 +67,7 @@ func (x *ctx) resolveCalcSize(s *values.CalcSize) computed.Length {
 	scale := one.Px - zero.Px
 	rest := computed.Length{Kind: computed.Fixed, Px: zero.Px, Percent: zero.Percent, IsPercent: zero.IsPercent}
 	if s.Any() {
+		rest.Sized = true
 		return rest
 	}
 

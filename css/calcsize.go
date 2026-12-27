@@ -1,6 +1,7 @@
 package css
 
 import (
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -13,6 +14,9 @@ import (
 // with it, worked on by a calculation in which size stands for it. ui reads the
 // calculations whose size is a sum of a multiple of size and a length-percentage,
 // and lays it out in height.
+
+// sizeWord stands for the basis's size in a calc-size()'s calculation.
+const sizeWord = "size"
 
 func isCalcSize(c Component) bool {
 	return c.Kind == Function && strings.EqualFold(c.Text, "calc-size")
@@ -30,6 +34,50 @@ func calcSizeArgs(c Component) (Component, []Component, bool) {
 		}
 	}
 	return Component{}, nil, false
+}
+
+// calcSizeWritten writes c, a calc-size(), as its specified value serializes: its
+// basis, then its calculation simplified as another is, size in it left as it is;
+// false for anything else, and for one that holds what a specified calculation does
+// not simplify.
+func calcSizeWritten(c Component) (string, bool) {
+	if !isCalcSize(c) {
+		return "", false
+	}
+	basis, calc, ok := calcSizeArgs(c)
+	if !ok {
+		return "", false
+	}
+
+	from, ok := specifiedBasis(basis)
+	if !ok {
+		return "", false
+	}
+	scope := mathScope{names: map[string]bool{sizeWord: true}}
+	size, ok := scope.sumOf(calc)
+	if !ok {
+		return "", false
+	}
+
+	return "calc-size(" + from + ", " + calcText(simplifyCalc(size), true) + ")", true
+}
+
+// specifiedBasis writes a calc-size()'s basis: a word, another calc-size(), or a
+// length with no calc() around it.
+func specifiedBasis(basis Component) (string, bool) {
+	if basis.Kind == Ident {
+		return strings.ToLower(basis.Text), true
+	}
+	if isCalcSize(basis) {
+		return calcSizeWritten(basis)
+	}
+
+	length, ok := mathScope{}.sumOf([]Component{basis})
+	if !ok {
+		return "", false
+	}
+
+	return calcText(simplifyCalc(length), true), true
 }
 
 // indexAfterComma is where the arguments after their first comma start.
@@ -51,7 +99,7 @@ func substituteSize(cs []Component, px float64) []Component {
 	out := make([]Component, len(cs))
 	for i, c := range cs {
 		switch {
-		case isWord(c, "size"):
+		case isWord(c, sizeWord):
 			out[i] = Component{Token: Token{Kind: Dimension, Num: px, Unit: "px",
 				Text: strconv.FormatFloat(px, 'g', -1, 64)}}
 		case len(c.Args) > 0:
@@ -85,7 +133,7 @@ func sizeAsTerm(cs []Component) []Component {
 	out := make([]Component, len(cs))
 	for i, c := range cs {
 		switch {
-		case isWord(c, "size"):
+		case isWord(c, sizeWord):
 			out[i] = Component{Token: Token{Kind: Function, Text: computed.CalcSizeName}}
 		case len(c.Args) > 0:
 			c.Args = sizeAsTerm(c.Args)
@@ -102,7 +150,7 @@ func sizeTerm() Dim { return values.SizeTerm() }
 
 func mentionsSize(cs []Component) bool {
 	for _, c := range cs {
-		if isWord(c, "size") || mentionsSize(c.Args) {
+		if isWord(c, sizeWord) || mentionsSize(c.Args) {
 			return true
 		}
 	}
@@ -130,12 +178,25 @@ func calcSizeTerm(c Component) error {
 		if err := calcSizeTerm(basis); err != nil {
 			return err
 		}
+	case basis.Kind == Number:
+		return fmt.Errorf("calc-size() takes a basis with a unit, found %q", basis.String())
 	default:
 		if err := sizeLP(basis); err != nil {
 			return err
 		}
 	}
 	return lengthPercent(withSize(calc, 1))
+}
+
+// mostCalcSizeTerm checks a max-width's or a max-height's calc-size(), which has no
+// auto to start from.
+func mostCalcSizeTerm(c Component) error {
+	basis, _, ok := calcSizeArgs(c)
+	if isCalcSize(c) && ok && isWord(basis, kwAuto) {
+		return errors.New("a max size's calc-size() takes no auto")
+	}
+
+	return calcSizeTerm(c)
 }
 
 // contentCalcSize checks a flex-basis's calc-size() of content, the one

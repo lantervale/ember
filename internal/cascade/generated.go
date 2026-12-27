@@ -338,14 +338,15 @@ func contentText(c computed.Content, counting func(computed.ContentItem) string)
 // picture, and reports whether they changed.
 func (r *restyler) fill(g *dom.Node, st *computed.Computed, counting func(computed.ContentItem) string) bool {
 	type part struct {
-		text  string
-		image bool
+		text    string
+		image   bool
+		density float32
 	}
 	var parts []part
 	for _, it := range st.Content.Items {
 		switch it.Kind {
 		case computed.ContentImage:
-			parts = append(parts, part{text: it.Text, image: true})
+			parts = append(parts, part{text: it.Text, image: true, density: it.Scale()})
 			continue
 		case computed.ContentString:
 		case computed.ContentCounter, computed.ContentCounters, computed.ContentOpenQuote, computed.ContentCloseQuote,
@@ -363,7 +364,7 @@ func (r *restyler) fill(g *dom.Node, st *computed.Computed, counting func(comput
 	for i := 0; same && i < len(kids); i++ {
 		src, _ := kids[i].Attr("src")
 		same = kids[i].IsText() != parts[i].image && (kids[i].IsText() && kids[i].Text() == parts[i].text ||
-			!kids[i].IsText() && src == parts[i].text)
+			!kids[i].IsText() && src == parts[i].text && dom.Density(kids[i]) == parts[i].density)
 	}
 	gd := dom.Data(g)
 	if same {
@@ -384,6 +385,9 @@ func (r *restyler) fill(g *dom.Node, st *computed.Computed, counting func(comput
 		}
 		kids[i] = dom.NewElement(dom.Img)
 		kids[i].SetAttr("src", p.text)
+		if p.density != 1 {
+			dom.Choose(kids[i], p.text, p.density, nil)
+		}
 	}
 	g.SetGenerated(kids)
 	for _, k := range kids {

@@ -32,6 +32,7 @@ func (c *List) refer(r *Recording, p Placement) {
 // Truncate takes back what c drew since m, its references included. The
 // state is left as it is.
 func (c *List) Truncate(m Mark) {
+	c.version++
 	c.Vertices, c.Indices, c.Batches = c.Vertices[:m.vertices], c.Indices[:m.indices], c.Batches[:m.batches]
 	clear(c.Refs[m.refs:])
 	c.Refs = c.Refs[:m.refs]

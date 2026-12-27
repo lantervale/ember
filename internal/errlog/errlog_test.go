@@ -1,6 +1,7 @@
 package errlog //nolint:testpackage // tests the unexported line limit
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -44,5 +45,33 @@ func TestOnlyTheLastLinesAreKept(t *testing.T) {
 	}
 	if n := len(Lines()); n != keep {
 		t.Fatalf("%d kept", n)
+	}
+}
+
+func TestAWarningIsPrintedWhileAProgramRunsAndKeptInNoLog(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "errors.log")
+	read, write, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	was := os.Stderr
+	os.Stderr = write
+	defer func() { os.Stderr = was }()
+
+	Warn("before the run")
+	stop := To(path)
+	Warn("in the run")
+	kept := Lines()
+	stop()
+	Warn("after the run")
+	write.Close()
+
+	said, err := io.ReadAll(read)
+	if err != nil || string(said) != "in the run\n" {
+		t.Fatalf("printed %q %v", said, err)
+	}
+	_, err = os.Stat(path)
+	if len(kept) != 0 || !os.IsNotExist(err) {
+		t.Fatalf("kept %q, file %v", kept, err)
 	}
 }

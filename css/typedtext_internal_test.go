@@ -167,7 +167,7 @@ func TestAValueIsWrittenByItsType(t *testing.T) {
 		"border-top-left-radius: 4px 4px":                         "4px",
 		"border-top-left-radius: 50% 1em":                         "50% 1em",
 		"object-position: center":                                 "50% 50%",
-		"object-position: right 10px top":                         "right 10px top 0%",
+		"object-position: right 10px top 0%":                      "right 10px top 0%",
 		"background-size: cover, contain":                         "cover, contain",
 		"background-size: auto, 2em 50%":                          "auto auto, 2em 50%",
 		"mask-size: 10px":                                         "10px auto",

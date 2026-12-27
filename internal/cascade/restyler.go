@@ -110,6 +110,9 @@ type restyler struct {
 	// changed, when set, is told of every element whose style changed
 	// from an earlier one, and sets its Shown.
 	changed func(n *dom.Node, old, next *computed.Computed)
+	// again, when set, is told of every element worked out, its style
+	// changed or not.
+	again func(n *dom.Node)
 	// over, when set, is what an element's animations set on its style;
 	// keyframe, when set, are a keyframe's declarations to compute over
 	// the cascade, under its !important declarations.
@@ -403,6 +406,9 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 	}
 	s := r.compute(n, parent, rem)
 	*r.computed++
+	if r.again != nil {
+		r.again(n)
+	}
 	if s.ContainerType != computed.ContainerNormal || s.ContainerScrollState {
 		r.env.contain(n)
 	}

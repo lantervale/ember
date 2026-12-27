@@ -5,6 +5,7 @@
 package dom
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -401,7 +402,10 @@ func (n *Node) SetState(f State, on bool) {
 // parser places them.
 func (n *Node) Append(children ...*Node) {
 	n.moved(len(n.children))
-	for _, c := range children {
+	for i, c := range children {
+		if c == nil {
+			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is nil", n.TagName(), i+1, len(children)))
+		}
 		if wrap, ok := impliedIn(n.tag, c.tag); ok {
 			body := n.lastChild()
 			if body == nil || body.tag != wrap {
