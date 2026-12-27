@@ -155,6 +155,10 @@ func (ins Inspector) pseudoCascaded(pseudo string, names []string) map[string]ca
 	if pseudo == kwFirstLine {
 		firstLineFixed(out)
 	}
+	if pseudo == kwFirstLetter {
+		floated, _ := valuesOf(on, set, []string{cssFloat})
+		firstLetterFixed(out, floated[cssFloat].text)
+	}
 	if pseudo == kwBackdrop {
 		topLayerFixed(out)
 	}

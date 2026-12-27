@@ -121,6 +121,21 @@ func firstLineFixed(out map[string]cascadedValue) {
 	out[computed.PropDisplay] = cascadedValue{text: kwInline}
 }
 
+// firstLetterFixed writes the display of a ::first-letter, whose rule may float
+// it and declares no display that applies: block where floated, by the float its
+// own rule declares (floated, empty for none), inline otherwise.
+func firstLetterFixed(out map[string]cascadedValue, floated string) {
+	if _, asked := out[computed.PropDisplay]; !asked {
+		return
+	}
+	display := kwInline
+	if floated != "" && floated != kwNone {
+		display = kwBlock
+	}
+
+	out[computed.PropDisplay] = cascadedValue{text: display}
+}
+
 // markerFixed are the values a ::marker computes to whatever its list
 // item's: Chrome neither inherits them nor lets a rule set them.
 //
