@@ -42,6 +42,48 @@ var inlineBlockTrees = treeFamily{
 	},
 }
 
+// containerTrees hold the same among flex and grid containers and tables, which measure
+// what they hold before they lay it out.
+//
+//nolint:gochecknoglobals // a test's table
+var containerTrees = treeFamily{
+	name: "container",
+	build: func(seed int64) (*dom.Node, []*dom.Node, func() float32) {
+		rng := rand.New(rand.NewSource(seed + 12000000))
+		style := func(st *computed.Computed) {
+			st.Display = computed.Block
+			st.Table = false
+			st.Float = computed.FloatNone
+			st.Position = computed.Static
+			switch rng.Intn(9) {
+			case 0, 1, 2:
+				st.Display = computed.InlineBlock
+			case 3:
+				st.Display = computed.FlexDisplay
+			case 4:
+				st.Display = computed.GridDisplay
+			case 5:
+				st.Table = true
+			case 6:
+				st.Float = computed.FloatLeft
+			}
+		}
+		root, all, change := growing(rng, style)
+		step := func() float32 {
+			change(*all)
+			return float32(120 + 40*rng.Intn(5))
+		}
+
+		return root, *all, step
+	},
+}
+
+func TestAKeptLayoutHoldsAmongContainers(t *testing.T) {
+	for seed := range int64(trees()) {
+		keptMatchesFresh(t, containerTrees, seed)
+	}
+}
+
 func TestAKeptLayoutHoldsAmongInlineBlocks(t *testing.T) {
 	for seed := range int64(trees()) {
 		keptMatchesFresh(t, inlineBlockTrees, seed)
