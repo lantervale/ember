@@ -34,7 +34,7 @@ func (t *tree) buildOptgroup(n *node) {
 		c.cut(t.fonts)
 		part.inline = c
 	}
-	flow := append([]item{{part: part}}, t.flatten(n, dom.Drawn(e))...)
+	flow := append([]item{{part: part}}, t.drawn(n, e)...)
 	t.buildItems(n, t.lift(n, flow))
 }
 

@@ -2,7 +2,6 @@ package layout
 
 import (
 	"cmp"
-	"iter"
 	"slices"
 	"strconv"
 
@@ -56,18 +55,18 @@ func partOf(e *dom.Node) computed.TablePart {
 
 func shown(e *dom.Node) bool { return !e.IsText() && styleOf(e).Display != computed.DisplayNone }
 
-// flat lists children with those of display: contents in their place, noted on owner.
-func (t *tree) flat(owner *node, children iter.Seq[*dom.Node]) []*dom.Node {
-	items := t.flatten(owner, children)
-	out := make([]*dom.Node, 0, len(items))
+// nodesIn are the nodes of items, which hold no part.
+func nodesIn(items []item) []*dom.Node {
+	nodes := make([]*dom.Node, 0, len(items))
 	for _, it := range items {
 		if it.text != nil {
-			out = append(out, it.text)
+			nodes = append(nodes, it.text)
 		} else {
-			out = append(out, it.element)
+			nodes = append(nodes, it.element)
 		}
 	}
-	return out
+
+	return nodes
 }
 
 // loose gathers the children of a table part that are none of its own, for the
@@ -120,7 +119,7 @@ func (l *loose) flush(wrap func([]*dom.Node)) {
 // anonymous row or cell it misses. The columns and their groups go first, under the rows
 // that are drawn over them, then the row groups as Chrome draws them: the first header
 // group on top, the bodies and loose rows, then the first footer group.
-func (t *tree) buildTable(n *node, children iter.Seq[*dom.Node]) {
+func (t *tree) buildTable(n *node, children []item) {
 	n.role = roleTable
 	var head, foot *node
 	var body, columns []*node
@@ -129,7 +128,7 @@ func (t *tree) buildTable(n *node, children iter.Seq[*dom.Node]) {
 		body = append(body, t.anonymousRow(n, run))
 		n.anonymous = true
 	}
-	for _, c := range t.flat(n, children) {
+	for _, c := range nodesIn(children) {
 		switch partOf(c) {
 		case computed.TableCaption:
 			rest.flush(wrap)
@@ -162,7 +161,7 @@ func (t *tree) buildTable(n *node, children iter.Seq[*dom.Node]) {
 		case computed.TableColumnGroup:
 			rest.flush(wrap)
 			g := t.leafBox(c, n, roleColumnGroup)
-			for _, k := range t.flat(g, dom.Drawn(c)) {
+			for _, k := range nodesIn(t.drawn(g, c)) {
 				if partOf(k) == computed.TableColumn {
 					g.kids = append(g.kids, t.leafBox(k, g, roleColumn))
 				}
@@ -198,7 +197,7 @@ func (t *tree) buildGroup(c *dom.Node, parent *node) *node {
 		g.kids = append(g.kids, t.anonymousRow(g, run))
 		g.anonymous = true
 	}
-	for _, r := range t.flat(g, dom.Drawn(c)) {
+	for _, r := range nodesIn(t.drawn(g, c)) {
 		if partOf(r) == computed.TableRow {
 			rest.flush(wrap)
 			g.kids = append(g.kids, t.buildRow(r, g))
@@ -217,7 +216,7 @@ func (t *tree) buildRow(r *dom.Node, parent *node) *node {
 		return k
 	}
 	rn := t.leafBox(r, parent, roleRow)
-	t.buildCells(rn, t.flat(rn, dom.Drawn(r)))
+	t.buildCells(rn, nodesIn(t.drawn(rn, r)))
 	return rn
 }
 
@@ -228,7 +227,7 @@ func (t *tree) buildCells(rn *node, children []*dom.Node) {
 	wrap := func(run []*dom.Node) {
 		cn := t.anonymous(rn)
 		cn.cell = true
-		t.buildChildren(cn, slices.Values(run))
+		t.buildChildren(cn, t.flat(cn, run...))
 		rn.kids = append(rn.kids, cn)
 		rn.anonymous = true
 	}
@@ -293,7 +292,7 @@ func (t *tree) wrapParts(parent *node, from *computed.Computed, inline bool, par
 		t.anonymousTables[key] = st
 	}
 	n := &node{box: &box.Box{Kind: box.AnonymousBlock, Style: st}, st: st, parent: parent, fresh: true}
-	t.buildTable(n, slices.Values(parts))
+	t.buildTable(n, t.flat(n, parts...))
 	return n
 }
 

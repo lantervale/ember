@@ -120,7 +120,7 @@ func (t *tree) buildParts(n *node, k partKind) {
 	d := dom.Data(n.box.Node)
 	var flow []item
 	if d.Before != nil {
-		flow = append(flow, t.flatten(n, only(d.Before))...)
+		flow = append(flow, t.flat(n, d.Before)...)
 	}
 	st := partStyles[k]
 	part := &node{box: &box.Box{Kind: box.ControlPart, Style: st}, st: st, parent: n, fresh: true}
@@ -130,7 +130,7 @@ func (t *tree) buildParts(n *node, k partKind) {
 	}
 	flow = append(flow, item{part: part})
 	if d.After != nil {
-		flow = append(flow, t.flatten(n, only(d.After))...)
+		flow = append(flow, t.flat(n, d.After)...)
 	}
 	n.slider = k == sliderPart
 	t.buildItems(n, t.lift(n, flow))

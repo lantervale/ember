@@ -1,7 +1,6 @@
 package layout
 
 import (
-	"iter"
 	"math"
 	"slices"
 	"strings"
@@ -561,7 +560,7 @@ func (t *tree) build(e *dom.Node, parent *node) *node {
 		return n
 	}
 	if isTable(e) {
-		t.buildTable(n, dom.Drawn(e))
+		t.buildTable(n, t.drawn(n, e))
 		return n
 	}
 	if pictured(e) {
@@ -582,27 +581,8 @@ func (t *tree) build(e *dom.Node, parent *node) *node {
 		t.buildOptgroup(n)
 		return n
 	}
-	t.buildChildren(n, boxed(e))
+	t.buildChildren(n, t.boxed(n, e))
 	return n
-}
-
-// boxed is what e's boxes hold of what is drawn in it: all of it, but a closed
-// disclosure's own text, which has no style to hide it by.
-func boxed(e *dom.Node) iter.Seq[*dom.Node] {
-	if e.Behaviour() != dom.Disclosure {
-		return dom.Drawn(e)
-	}
-	if _, open := e.Attr("open"); open || e.State().Has(dom.Open) {
-		return dom.Drawn(e)
-	}
-
-	return func(yield func(*dom.Node) bool) {
-		for c := range dom.Drawn(e) {
-			if !c.IsText() && !yield(c) {
-				return
-			}
-		}
-	}
 }
 
 // kept is e's node from the last layout when nothing under e changed since.
@@ -790,8 +770,8 @@ func (t *tree) adopt(n *node, parent *node) {
 
 // buildChildren gives n its in-flow children: elements, and the text between them either
 // as n's own inline content or wrapped in anonymous blocks.
-func (t *tree) buildChildren(n *node, children iter.Seq[*dom.Node]) {
-	t.buildItems(n, spaced(n, n.flexOrGrid(), t.lift(n, t.flatten(n, children))))
+func (t *tree) buildChildren(n *node, children []item) {
+	t.buildItems(n, spaced(n, n.flexOrGrid(), t.lift(n, children)))
 }
 
 // buildItems gives n its in-flow children from items.
@@ -1064,7 +1044,7 @@ func (t *tree) lift(owner *node, items []item) []item {
 		owner.cuts = append(owner.cuts, cut)
 		owner.contents = append(owner.contents, keyed{it.element, b})
 		part := item{element: it.element, cut: cut, first: true}
-		for _, in := range t.lift(owner, t.flatten(owner, boxed(it.element))) {
+		for _, in := range t.lift(owner, t.boxed(owner, it.element)) {
 			if in.cut != nil || in.element == nil || !inFlowBlock(in.element) || partOf(in.element) != computed.NoTablePart {
 				part.inside = append(part.inside, in)
 				continue
@@ -1195,29 +1175,67 @@ func holdsBlock(e *dom.Node) bool {
 	return false
 }
 
-// flatten lists children with display: contents replaced by theirs, noted on owner.
-func (t *tree) flatten(owner *node, children iter.Seq[*dom.Node]) []item {
-	var items []item
-	for c := range children {
-		if c.IsText() {
-			items = append(items, item{text: c})
-			continue
-		}
-		if styleOf(c).Display == computed.Contents {
-			b := &box.Box{Kind: box.Element, Node: c, Style: styleOf(c)}
-			t.place(c, b)
-			owner.contents = append(owner.contents, keyed{c, b})
-			items = append(items, t.flatten(owner, boxed(c))...)
-			continue
-		}
-		items = append(items, item{element: c})
+// boxed lists what e's boxes hold of what is drawn in it: all of it, but a closed
+// disclosure's own text, which has no style to hide it by.
+func (t *tree) boxed(owner *node, e *dom.Node) []item {
+	if !closed(e) {
+		return t.drawn(owner, e)
 	}
+
+	var items []item
+	for c := range dom.Drawn(e) {
+		if !c.IsText() {
+			items = t.flatten(items, owner, c)
+		}
+	}
+
 	return items
 }
 
-// only gives c alone.
-func only(c *dom.Node) iter.Seq[*dom.Node] {
-	return func(yield func(*dom.Node) bool) { yield(c) }
+// closed reports a disclosure that shows its summary alone.
+func closed(e *dom.Node) bool {
+	if e.Behaviour() != dom.Disclosure {
+		return false
+	}
+	_, open := e.Attr("open")
+
+	return !open && !e.State().Has(dom.Open)
+}
+
+// drawn lists all that is drawn in e.
+func (t *tree) drawn(owner *node, e *dom.Node) []item {
+	var items []item
+	for c := range dom.Drawn(e) {
+		items = t.flatten(items, owner, c)
+	}
+
+	return items
+}
+
+// flat lists nodes.
+func (t *tree) flat(owner *node, nodes ...*dom.Node) []item {
+	var items []item
+	for _, c := range nodes {
+		items = t.flatten(items, owner, c)
+	}
+
+	return items
+}
+
+// flatten adds c to items, or what it holds, noted on owner, when it is display: contents.
+func (t *tree) flatten(items []item, owner *node, c *dom.Node) []item {
+	if c.IsText() {
+		return append(items, item{text: c})
+	}
+	if styleOf(c).Display != computed.Contents {
+		return append(items, item{element: c})
+	}
+
+	b := &box.Box{Kind: box.Element, Node: c, Style: styleOf(c)}
+	t.place(c, b)
+	owner.contents = append(owner.contents, keyed{c, b})
+
+	return append(items, t.boxed(owner, c)...)
 }
 
 func isBlockLevel(st *computed.Computed) bool {
