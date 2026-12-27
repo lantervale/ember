@@ -90,9 +90,10 @@ func readEasing(c Component) (computed.Easing, bool) {
 		return curve, true
 	}
 
+	steps, _ := countOf(args[0][0])
 	stepped := computed.Easing{
 		Kind:  computed.Stepped,
-		Steps: int(args[0][0].Num),
+		Steps: steps,
 	}
 	if len(args) == 2 {
 		position := strings.ToLower(args[1][0].Text)

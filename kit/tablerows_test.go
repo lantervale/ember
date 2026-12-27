@@ -59,6 +59,38 @@ func TestAnAddedRowUnderACellThatSpansDownKeepsItsColumns(t *testing.T) {
 	assert.True(t, kit.CellOf(second, 0).HasClass("kit-right"), "it stands in Size's column")
 }
 
+func TestARowKeepsNoAlignmentOfARemovedCellThatSpannedDown(t *testing.T) {
+	first := html.Tr(
+		html.Td(ui.Attr("rowspan", "2"), ui.Text("walls.tsj")),
+		html.Td(ui.Text("24 KB")),
+	)
+	table := fileTable(first)
+	second := kit.TableRow("6 KB")
+	kit.AddRow(table, second)
+
+	kit.RemoveRow(table, first)
+
+	assert.False(t, kit.CellOf(second, 0).HasClass("kit-right"), "it stands in Name's column now")
+}
+
+func TestACellAlignedByItsProgramStaysSo(t *testing.T) {
+	first := kit.TableRow("walls.tsj", "24 KB")
+	kit.CellOf(first, 0).AddClass("kit-center")
+	second := kit.TableRow("props.tsj", "9 KB")
+	table := fileTable(first, second)
+
+	kit.RemoveRow(table, second)
+
+	assert.True(t, kit.CellOf(first, 0).HasClass("kit-center"))
+}
+
+func BenchmarkAddRow(b *testing.B) {
+	table := fileTable()
+	for b.Loop() {
+		kit.AddRow(table, kit.TableRow("walls.tsj", "24 KB"))
+	}
+}
+
 func TestARowIsAddedOverTheFooter(t *testing.T) {
 	columns := []*ui.Node{kit.TableColumn("Name")}
 	total := kit.TableRow("1 file")

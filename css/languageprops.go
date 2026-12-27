@@ -334,7 +334,7 @@ var languageProps = func() map[string]languageProp {
 		"accent-color":            colourLanguage(true).prop(),
 		"caret-color":             colourLanguage(true).prop(),
 		"-webkit-text-fill-color": reads(one(readColourValue(false))).prop(),
-		"object-position":         reads(readPosition).prop(),
+		propObjectPosition:        reads(readPosition).prop(),
 		"object-view-box":         reads(readViewBoxValue).prop(),
 		"object-fit": keywords(map[string]computed.ObjectFit{
 			kwFill:       computed.FitFill,
@@ -526,7 +526,7 @@ func textWrapLanguages() map[string]languageProp {
 			"break-spaces",
 		).prop(),
 		computed.PropTextWrapMode: reads(one(readWrapMode)).inWords("wrap", "nowrap").prop(),
-		"text-wrap-style": keywords(map[string]computed.WrapStyle{
+		propTextWrapStyle: keywords(map[string]computed.WrapStyle{
 			"auto":    computed.WrapAuto,
 			"balance": computed.WrapBalance,
 			"pretty":  computed.WrapPretty,

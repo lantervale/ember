@@ -97,7 +97,9 @@ func SetDimmed(row *ui.Node, on bool) {
 func Table(columns, rows []*ui.Node, args ...ui.Arg) *ui.Node {
 	head := titlesRow(columns)
 	body := ui.Element(rowsName)
-	align(columns, rows)
+	if align(columns, rows) {
+		body.SetAttr(spansDown, "")
+	}
 	body.Append(rows...)
 	grid := playing(gridName, "grid", nil)
 	var foot *ui.Node
@@ -138,16 +140,30 @@ func titlesRow(columns []*ui.Node) *ui.Node {
 	return row
 }
 
-// align gives each cell of rows its column's kit-right or kit-center, the
-// columns found past titles spanning several and cells spanning down from
-// the rows above.
-func align(columns, rows []*ui.Node) {
+// align gives each cell of rows its column's kit-right or kit-center, and
+// reports whether one of them spans down into the rows under it.
+func align(columns, rows []*ui.Node) bool {
+	return eachCell(columns, rows, func(cell *ui.Node, alignment string) { cell.AddClass(alignment) })
+}
+
+// unalign takes back from the cells of rows what align gave them.
+func unalign(columns, rows []*ui.Node) {
+	eachCell(columns, rows, func(cell *ui.Node, alignment string) { cell.RemoveClass(alignment) })
+}
+
+// eachCell gives f each cell of rows that stands in an aligned column, and
+// that column's class: the columns found past titles spanning several and
+// cells spanning down from the rows above. It reports whether a cell of
+// rows spans down.
+func eachCell(columns, rows []*ui.Node, f func(cell *ui.Node, alignment string)) bool {
 	var heads []*ui.Node
 	for _, c := range columns {
 		for range colspan(c) {
 			heads = append(heads, c)
 		}
 	}
+
+	spans := false
 	var busy []int
 	for _, r := range rows {
 		col := 0
@@ -164,10 +180,11 @@ func align(columns, rows []*ui.Node) {
 			for k := col; k < col+colspan(cell); k++ {
 				busy[k] = rowspan(cell)
 			}
+			spans = spans || rowspan(cell) > 1
 			if col < len(heads) {
-				for _, a := range []string{"kit-right", "kit-center"} {
-					if heads[col].HasClass(a) {
-						cell.AddClass(a)
+				for _, alignment := range []string{"kit-right", "kit-center"} {
+					if heads[col].HasClass(alignment) {
+						f(cell, alignment)
 					}
 				}
 			}
@@ -177,7 +194,14 @@ func align(columns, rows []*ui.Node) {
 			busy[k] = max(busy[k]-1, 0)
 		}
 	}
+
+	return spans
 }
+
+// spansDown is the attribute of a table's rows when a cell of one spans into
+// those under it: a row that comes or goes can then move the cells of others
+// to another column, and all of them are aligned again.
+const spansDown = "data-spans-down"
 
 // TableGrid is table's grid, whose events a Table's are.
 func TableGrid(table *ui.Node) *ui.Node {
@@ -196,23 +220,43 @@ func TableRows(table *ui.Node) []*ui.Node { return partOf(TableGrid(table), rows
 // columns. A sorted table is not sorted again: call SortedBy after.
 func AddRow(table *ui.Node, rows ...*ui.Node) {
 	grid := TableGrid(table)
+	columns := columnsOf(grid)
 	body := partOf(grid, rowsName)
 	body.Append(rows...)
 
-	titles := partOf(grid, titlesName).Children()[0]
-	align(titles.Children(), body.Children())
+	if align(columns, rows) {
+		body.SetAttr(spansDown, "")
+	}
+	if _, spanned := body.Attr(spansDown); spanned {
+		unalign(columns, rows)
+		align(columns, body.Children())
+	}
 }
 
 // RemoveRow takes row out of table, and its selection with it: no row is
 // selected then. A row that is not table's stays where it is.
 func RemoveRow(table, row *ui.Node) {
-	body := partOf(TableGrid(table), rowsName)
+	grid := TableGrid(table)
+	body := partOf(grid, rowsName)
 	if row.Parent() != body {
 		return
 	}
 
 	row.RemoveAttr("aria-selected")
+	if _, spanned := body.Attr(spansDown); !spanned {
+		body.Remove(row)
+		return
+	}
+
+	columns := columnsOf(grid)
+	unalign(columns, body.Children())
 	body.Remove(row)
+	align(columns, body.Children())
+}
+
+// columnsOf are the titles of grid's columns.
+func columnsOf(grid *ui.Node) []*ui.Node {
+	return partOf(grid, titlesName).Children()[0].Children()
 }
 
 // partOf is the part of grid of this name, its titles or its rows,

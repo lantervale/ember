@@ -48,3 +48,10 @@ type scaledFonts struct{ s float32 }
 func (f scaledFonts) Scale() float32                      { return f.s }
 func (scaledFonts) Metrics(computed.Font) box.Metrics     { return box.Metrics{} }
 func (scaledFonts) Advance(computed.Font, string) float32 { return 0 }
+
+func TestALineTakesALayoutUnitMoreThanItsWidth(t *testing.T) {
+	assert.InDelta(t, 10+1.0/64, roomToFit(10, 64), 0)
+	assert.InDelta(t, 18+4.0/64, roomToFit(18.0615, 64), 0, "cut to the unit first")
+	assert.InDelta(t, 10+1.0/128, roomToFit(10, 128), 0, "a unit of the device's pixels")
+	assert.InDelta(t, unbounded, roomToFit(unbounded, 64), 0)
+}
