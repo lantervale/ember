@@ -208,7 +208,7 @@ func TestAKeptSpaceThatDoesNotWrapWidensBesideTextThatDoes(t *testing.T) {
 // a pseudo-element of its own.
 func TestASpaceThatCollapsesAtTheEndOfALineAddsNoWidth(t *testing.T) {
 	breaks := func() *dom.Node { return el(dom.Span, whiteSpace(computed.PreLine), text("\n")) }
-	empty := func() *dom.Node { return el(dom.Span, whiteSpace(computed.NormalSpace)) }
+	empty := func() *dom.Node { return el(dom.Span, whiteSpace(computed.Normal)) }
 	for _, c := range []struct {
 		name    string
 		content []*dom.Node
