@@ -51,6 +51,39 @@ func TestASpecifiedMathFunctionIsSimplifiedAsChromeWritesIt(t *testing.T) {
 		"opacity: calc(sin(30deg) + cos(60deg) + tan(45deg))":                   "calc(2)",
 		"opacity: tan(50grad)":                                                  "calc(1)",
 		"opacity: cos(0.16666666666turn)":                                       "calc(0.5)",
+		"margin-top: clamp(none, 2px, 3em)":                                     "min(2px, 3em)",
+		"margin-top: clamp(1em, 2px, none)":                                     "max(1em, 2px)",
+		"margin-top: clamp(none, 2em, none)":                                    "calc(2em)",
+		"margin-top: calc(1px + clamp(none, 2px, 3em))":                         "calc(1px + min(2px, 3em))",
+		"margin-top: clamp(1px, 2px, clamp(none, 4px, 5em))":                    "clamp(1px, 2px, min(4px, 5em))",
+		"margin-top: calc(300px - 1 * (0% + 100px))":                            "calc(0% + 200px)",
+		"margin-top: calc(300px - (1em + max(1%, 2px)))":                        "calc(-1em + 300px - max(1%, 2px))",
+		"margin-top: calc(1px - (2px - 3em))":                                   "calc(3em - 1px)",
+		"scale: progress(300px, 0px, 100px)":                                    "calc(1)",
+		"scale: progress(1rad, 1rad, 1rad)":                                     "calc(NaN)",
+		"scale: progress(1%, 0%, 100%)":                                         "calc(0.01)",
+		"scale: progress(5, 10, 0)":                                             "calc(0.5)",
+		"scale: progress(1em + 1px + 2px, 0px, 10rem)":                          "progress(1em + 3px, 0px, 10rem)",
+		"scale: calc(2 * progress(1em, 0px, 10em) * 3)":                         "calc(6 * progress(1em, 0px, 10em))",
+		"z-index: calc(sibling-index( ))":                                       "sibling-index()",
+		"z-index: calc(sibling-index() + 1)":                                    "calc(1 + sibling-index())",
+		"z-index: calc(2 * (sibling-index() + 1))":                              "calc(2 * (1 + sibling-index()))",
+		"z-index: calc(-1 * sibling-index())":                                   "calc(-1 * sibling-index())",
+		"z-index: calc(sibling-index() / 2)":                                    "calc(0.5 * sibling-index())",
+		"z-index: calc(1 / sibling-index())":                                    "calc(1 / sibling-index())",
+		"z-index: max(sibling-index(), 2)":                                      "max(sibling-index(), 2)",
+		"left: calc(sibling-index() * 1in)":                                     "calc(96px * sibling-index())",
+		"left: calc(10% + 2px * sibling-index() + 3px)":                         "calc(10% + 3px + (2px * sibling-index()))",
+		"left: calc((1px + 1em) * sibling-index())":                             "calc((1em + 1px) * sibling-index())",
+		"rotate: calc(sibling-index() * 2rad * pi)":                             "calc(360deg * sibling-index())",
+		"transition-delay: calc(sibling-index() * 100ms)":                       "calc(0.1s * sibling-index())",
+		"width: calc-size(min-content, size * 2)":                               "calc-size(min-content, 2 * size)",
+		"width: calc-size(any, 50px + 30%)":                                     "calc-size(any, 30% + 50px)",
+		"width: calc-size(calc-size(2in, 30px), 25em)":                          "calc-size(calc-size(192px, 30px), 25em)",
+		"width: calc-size(auto, (size + 1in) * 2)":                              "calc-size(auto, 2 * (96px + size))",
+		"width: calc-size(auto, max(size, 1in + 1px))":                          "calc-size(auto, max(size, 97px))",
+		"width: calc-size(calc(1in + 1px), size)":                               "calc-size(97px, size)",
+		"width: calc-size(AUTO, SIZE)":                                          "calc-size(auto, size)",
 		"margin-top: clamp(none, 33px, 30px)":                                   "calc(30px)",
 		"margin-top: clamp(33px, 30px, none)":                                   "calc(33px)",
 		"margin-top: calc(0px - clamp(30px, 100px, 20px))":                      "calc(-30px)",
@@ -64,11 +97,39 @@ func TestASpecifiedMathFunctionIsSimplifiedAsChromeWritesIt(t *testing.T) {
 		"orphans: calc(pow(2, sign(1em - 18px)))":                               "calc(pow(2, sign(1em - 18px)))",
 		"width: hypot(2px, 40%)":                                                "hypot(2px, 40%)",
 		"width: calc(var(--a) + 1px)":                                           "calc(var(--a) + 1px)",
+
+		"z-index: calc(sibling-index() - 1 - sibling-count())": "calc(-1 + sibling-index() - sibling-count())",
+		"width: calc-size(fit-content, 30px + size / 2)":       "calc-size(fit-content, 30px + (0.5 * size))",
 	}
 	for declaration, want := range cases {
 		decls, warns := css.ParseInline(declaration, css.Browser())
 		require.Empty(t, warns, declaration)
 		require.Len(t, decls, 1, declaration)
 		assert.Equal(t, want, css.SpecifiedOf(decls[0]), declaration)
+	}
+}
+
+// Chrome 158 refuses each.
+func TestAMathFunctionOfAnotherTypeIsRefusedWhereItIsDeclared(t *testing.T) {
+	t.Parallel()
+
+	for _, declaration := range []string{
+		"z-index: sibling-index(1)",
+		"z-index: calc(1px * sibling-index())",
+		"left: calc(1px * sibling-index(1))",
+		"left: calc(10 * sibling-index())",
+		"left: calc(1s * sibling-index())",
+		"rotate: calc(1px * sibling-index())",
+		"transition-delay: calc(1px * sibling-index())",
+		"color: color(srgb calc(1px * sibling-index()) 0 0)",
+		"color: oklch(calc(1px * sibling-index()) 0 0)",
+		"width: calc-size(0, 0px)",
+		"width: calc-size(auto, size + 1)",
+		"max-width: calc-size(auto, size)",
+		"max-height: calc-size(auto, size)",
+	} {
+		_, warnings := css.Parse("t.css", "p { "+declaration+" }")
+
+		assert.Len(t, warnings, 1, declaration)
 	}
 }

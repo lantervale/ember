@@ -2547,6 +2547,7 @@ func (b *breaker) indent(indent float32) {
 // left open.
 func (b *breaker) one(i int, width float32) (int, bool) {
 	c := b.c
+	width = roomToFit(width, c.unit)
 	for i < len(c.pieces) {
 		p := c.pieces[i]
 		if p.kind == newline {

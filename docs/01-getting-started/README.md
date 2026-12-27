@@ -39,7 +39,15 @@ To write a program of your own with a screen in it, [A first screen](02-first-sc
 
 ## Ship a game
 
-`task package` builds a game into `dist/` with its WebGPU library beside it:
+On a Mac, in the folder of a program of your own, one command makes it an app to give to others:
+
+```sh
+go run github.com/lantervale/ember/tools/package
+```
+
+It writes `dist/<name>-darwin-<arch>/<name>.app`, which holds the program and the WebGPU library, runs on macOS 11 and later, and opens with a double click. `-name`, `-id com.example.notes` and `-version 1.2` say what it is called, `-arch amd64` makes it for an Intel Mac, and a folder at the end names a main package elsewhere, `./cmd/notes`. It makes macOS apps only.
+
+In ember's own clone, `task package` builds a game into `dist/` with its WebGPU library beside it, for the three systems:
 
 ```sh
 task package PKG=./examples/23-sprites NAME=sprites
@@ -97,6 +105,8 @@ A finger scrolls what is under it, and throws it ([Touch](../08-input/06-touch.m
 The phone's keyboard comes up while a text field has the caret, and goes with it. It covers the bottom of the window: a program is not told how much of it yet, so keep a field in the upper half. Text an input method composes, Japanese for one, comes once it is finished.
 
 The workflow "iOS" (`.github/workflows/ios.yml`), started by hand on GitHub, runs `17-controls` in a simulator and works it as a finger does; its pictures are the run's artifact.
+
+[ember on a phone](../03-windows/08-on-a-phone.md) says what is proven and what is not.
 
 ## Run in the browser
 

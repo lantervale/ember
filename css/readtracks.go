@@ -67,7 +67,8 @@ func readTrackList(v []Component) []values.TrackRepeat {
 // names round them.
 func readRepeat(c Component, before []string) values.TrackRepeat {
 	args := items(c.Args)
-	r := values.TrackRepeat{Count: int(args[0].Num), Repeated: true, Before: before}
+	count, _ := countOf(args[0])
+	r := values.TrackRepeat{Count: count, Repeated: true, Before: before}
 	switch {
 	case isWord(args[0], "auto-fill"):
 		r.Count = computed.AutoFill
@@ -115,7 +116,8 @@ func subgridNames(v []Component) []computed.TrackRepeat {
 			continue
 		}
 		args := items(c.Args)
-		r := computed.TrackRepeat{Count: int(args[0].Num)}
+		count, _ := countOf(args[0])
+		r := computed.TrackRepeat{Count: count}
 		if isWord(args[0], "auto-fill") {
 			r.Count = computed.AutoFill
 		}

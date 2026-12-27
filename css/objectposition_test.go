@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/internal/computed"
 )
@@ -47,4 +48,52 @@ func TestPositionsAddUp(t *testing.T) {
 
 		assert.Equal(t, c.want, got, c.name+" "+c.under)
 	}
+}
+
+// As Chrome 158 writes each.
+func TestAnObjectPositionIsWrittenAcrossThenDown(t *testing.T) {
+	for written, want := range map[string]string{
+		"10%":                  "10% center",
+		"left":                 "left center",
+		"top":                  "center top",
+		"center":               "center center",
+		"center left":          "left center",
+		"top center":           "center top",
+		"bottom right":         "right bottom",
+		"10% bottom":           "10% bottom",
+		"center 10%":           "center 10%",
+		"left 1px top 2px":     "left 1px top 2px",
+		"bottom 10% right 20%": "right 20% bottom 10%",
+		"inherit":              "inherit",
+	} {
+		declarations, warnings := ParseInline("object-position: "+written, Browser())
+		require.Empty(t, warnings, written)
+
+		assert.Equal(t, want, SpecifiedOf(declarations[0]), written)
+	}
+}
+
+// Chrome 158 refuses each, but takes three values in a background.
+func TestAPositionGoesAcrossThenDownInOneTwoOrFourValues(t *testing.T) {
+	for _, refused := range []string{
+		"object-position: bottom 10%",
+		"object-position: 10% left",
+		"object-position: top 10%",
+		"object-position: center left 1px",
+		"object-position: right 3% center",
+		"object-position: left 4px top",
+		"object-position: bottom right 8%",
+		"background-position: bottom 10%",
+		"background-position: 10% left",
+		"perspective-origin: right 3% center",
+		"offset-position: right 3% center",
+		"offset-anchor: bottom 10%",
+		"background-image: radial-gradient(at right 3% center, red, blue)",
+	} {
+		_, warnings := ParseInline(refused, Browser())
+		assert.Len(t, warnings, 1, refused)
+	}
+
+	_, warnings := ParseInline("background-position: right 3% center", Browser())
+	assert.Empty(t, warnings)
 }

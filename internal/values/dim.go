@@ -163,6 +163,8 @@ const (
 	UnitVh
 	UnitVmin
 	UnitVmax
+	UnitVi
+	UnitVb
 	UnitCqw
 	UnitCqh
 	UnitCqmin
@@ -173,19 +175,19 @@ const (
 // The relative units by what measures them, as masks of RelMask.
 const (
 	FontUnits      = 1<<(UnitRlh+1) - 1
-	ViewportUnits  = 1<<UnitVw | 1<<UnitVh | 1<<UnitVmin | 1<<UnitVmax
+	ViewportUnits  = 1<<UnitVw | 1<<UnitVh | 1<<UnitVmin | 1<<UnitVmax | 1<<UnitVi | 1<<UnitVb
 	ContainerUnits = 1<<UnitCqw | 1<<UnitCqh | 1<<UnitCqmin | 1<<UnitCqmax
 )
 
 // RelativeUnits are the units of Rel by name: the small, large and
-// dynamic viewports are the one viewport, and the inline and block axes
-// the horizontal and the vertical, a container's as the viewport's.
+// dynamic viewports are the one viewport, and a container's inline and block
+// axes the horizontal and the vertical.
 //
 //nolint:gochecknoglobals // lookup table
 var RelativeUnits = func() map[string]RelUnit {
 	units := map[string]RelUnit{"ex": UnitEx, "ch": UnitCh, "cap": UnitCap, "ic": UnitIc, "lh": UnitLh,
 		"rex": UnitRex, "rch": UnitRch, "rcap": UnitRcap, "ric": UnitRic, "rlh": UnitRlh}
-	for name, u := range map[string]RelUnit{"vw": UnitVw, "vh": UnitVh, "vi": UnitVw, "vb": UnitVh,
+	for name, u := range map[string]RelUnit{"vw": UnitVw, "vh": UnitVh, "vi": UnitVi, "vb": UnitVb,
 		"vmin": UnitVmin, "vmax": UnitVmax} {
 		for _, size := range []string{"", "s", "l", "d"} {
 			units[size+name] = u
@@ -231,17 +233,27 @@ func Degrees(deg float64) Dim { return Dim{Deg: deg, typ: Angle} }
 func Seconds(s float64) Dim { return Dim{Num: s, typ: Time} }
 
 // Ems is a length of n em.
-func Ems(n float64) Dim { return Dim{Em: n, typ: Length} }
+func Ems(n float64) Dim { return Dim{Px: zeroOf(n), Em: n, typ: Length} }
 
 // Rems is a length of n rem.
-func Rems(n float64) Dim { return Dim{Rem: n, typ: Length} }
+func Rems(n float64) Dim { return Dim{Px: zeroOf(n), Rem: n, typ: Length} }
 
 // Flexes is a flex value of n fr.
 func Flexes(n float64) Dim { return Dim{Fr: n, typ: Flex} }
 
+// zeroOf is 0 with the sign of n where n is a zero: the pixels a length of n in a unit
+// not known yet comes to, so that 1 / sign(-0em) is an infinity below 0.
+func zeroOf(n float64) float64 {
+	if n == 0 {
+		return n
+	}
+
+	return 0
+}
+
 // Relative is a length of n in the relative unit u.
 func Relative(u RelUnit, n float64) Dim {
-	d := Dim{rel: 1 << u, typ: Length}
+	d := Dim{Px: zeroOf(n), rel: 1 << u, typ: Length}
 	d.Rel[u] = n
 
 	return d
@@ -299,14 +311,24 @@ func (d Dim) Value() float64 {
 	return d.Num
 }
 
+// addValue adds v to d's part in the unit of its type. A part of 0 is one d does not
+// have, so a v of -0 keeps its sign.
 func (d *Dim) addValue(v float64) {
+	if before := d.Value(); before != 0 {
+		v += before
+	}
+
+	d.setValue(v)
+}
+
+func (d *Dim) setValue(v float64) {
 	switch d.typ {
 	case Length:
-		d.Px += v
+		d.Px = v
 	case Angle:
-		d.Deg += v
+		d.Deg = v
 	default:
-		d.Num += v
+		d.Num = v
 	}
 }
 

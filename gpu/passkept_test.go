@@ -124,15 +124,38 @@ func TestAHeldTargetKeepsItsStampAndCountsItsDrawings(t *testing.T) {
 	s := stamps(t, r, p)
 	held := &passTarget{}
 
-	held.hold(&s, true)
+	held.hold(&s, true, 7)
 	again := stamps(t, r, p)
 
 	assert.True(t, held.held)
 	assert.True(t, held.drawn.same(&again))
-	assert.Equal(t, uint64(1), held.result)
+	assert.Equal(t, uint64(7), held.result)
 
-	held.hold(&s, false)
+	held.hold(&s, false, 8)
 
 	assert.False(t, held.held, "a pass that cannot be stamped is drawn each frame")
-	assert.Equal(t, uint64(2), held.result)
+	assert.Equal(t, uint64(8), held.result)
+}
+
+func TestATargetMadeAgainDoesNotRepeatAnOldDrawingNumber(t *testing.T) {
+	r := stamper()
+	inner := squarePass()
+	outer := draw.NewPass()
+	outer.Width, outer.Height, outer.Screen = 100, 100, geom.V2(100, 100)
+	outer.List.Reset(0)
+	outer.List.Picture(geom.Rect{W: 100, H: 100}, inner, draw.Alpha, nil)
+	first := &passTarget{}
+	r.drawings++
+	first.hold(&passStamp{}, true, r.drawings)
+	r.targets[inner.Target] = first
+	before := stamps(t, r, outer)
+
+	// the inner pass's target is made again, at another size, and drawn once
+	again := &passTarget{}
+	r.drawings++
+	again.hold(&passStamp{}, true, r.drawings)
+	r.targets[inner.Target] = again
+	after := stamps(t, r, outer)
+
+	assert.False(t, before.same(&after), "what read the old target does not match the new one's first drawing")
 }

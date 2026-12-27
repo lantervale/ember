@@ -18,6 +18,7 @@ import (
 	"os/signal"
 	"runtime"
 
+	"github.com/lantervale/ember/internal/wgpufetch"
 	"github.com/lantervale/ember/internal/wgpulib"
 )
 
@@ -27,7 +28,7 @@ func main() {
 
 	file, err := wgpulib.Path(runtime.GOOS, runtime.GOARCH)
 	if err == nil {
-		err = fetch(ctx, os.Stdout, pinned(), file)
+		err = fetch(ctx, os.Stdout, wgpufetch.Pinned(), file)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "wgpu:", err)
@@ -37,14 +38,14 @@ func main() {
 }
 
 // fetch puts r's library at file and says so, or says that it is there already.
-func fetch(ctx context.Context, out io.Writer, r release, file string) error {
+func fetch(ctx context.Context, out io.Writer, r wgpufetch.Release, file string) error {
 	if _, err := os.Stat(file); err == nil {
 		_, err = fmt.Fprintf(out, "wgpu-native %s is already there: %s\n", r.Version, file)
 		return err
 	}
 
 	_, _ = fmt.Fprintf(out, "fetching wgpu-native %s…\n", r.Version)
-	if err := r.fetch(ctx, file, runtime.GOOS, runtime.GOARCH); err != nil {
+	if err := r.Fetch(ctx, file, runtime.GOOS, runtime.GOARCH); err != nil {
 		return err
 	}
 
