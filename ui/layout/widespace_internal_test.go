@@ -121,13 +121,13 @@ func TestAnIdeographicSpaceInTheContentSizes(t *testing.T) {
 	}
 
 	for content, want := range map[string]map[computed.WhiteSpace][2]float32{
-		"X_":   {computed.Normal: {20, 20}, computed.PreWrap: {20, 20}, computed.BreakSpaces: {20, 20}, computed.Nowrap: {20, 20}},
-		"_X":   {computed.Normal: {10, 20}, computed.PreWrap: {10, 20}, computed.BreakSpaces: {10, 20}, computed.Nowrap: {20, 20}},
-		"X_X":  {computed.Normal: {20, 30}, computed.PreWrap: {20, 30}, computed.BreakSpaces: {20, 30}, computed.Nowrap: {30, 30}},
-		"X__X": {computed.Normal: {30, 40}, computed.PreWrap: {30, 40}, computed.BreakSpaces: {20, 40}, computed.Nowrap: {40, 40}},
-		"X_ ":  {computed.Normal: {20, 20}, computed.PreWrap: {20, 30}, computed.BreakSpaces: {20, 30}, computed.Nowrap: {20, 20}},
-		"X _X": {computed.Normal: {10, 40}, computed.PreWrap: {10, 40}, computed.BreakSpaces: {20, 40}, computed.Nowrap: {40, 40}},
-		"_":    {computed.Normal: {10, 10}, computed.PreWrap: {10, 10}, computed.BreakSpaces: {10, 10}, computed.Nowrap: {10, 10}},
+		"X_":   {computed.Normal: {20, 20}, computed.PreWrap: {20, 20}, computed.BreakSpaces: {20, 20}, computed.NoWrapSpace: {20, 20}},
+		"_X":   {computed.Normal: {10, 20}, computed.PreWrap: {10, 20}, computed.BreakSpaces: {10, 20}, computed.NoWrapSpace: {20, 20}},
+		"X_X":  {computed.Normal: {20, 30}, computed.PreWrap: {20, 30}, computed.BreakSpaces: {20, 30}, computed.NoWrapSpace: {30, 30}},
+		"X__X": {computed.Normal: {30, 40}, computed.PreWrap: {30, 40}, computed.BreakSpaces: {20, 40}, computed.NoWrapSpace: {40, 40}},
+		"X_ ":  {computed.Normal: {20, 20}, computed.PreWrap: {20, 30}, computed.BreakSpaces: {20, 30}, computed.NoWrapSpace: {20, 20}},
+		"X _X": {computed.Normal: {10, 40}, computed.PreWrap: {10, 40}, computed.BreakSpaces: {20, 40}, computed.NoWrapSpace: {40, 40}},
+		"_":    {computed.Normal: {10, 10}, computed.PreWrap: {10, 10}, computed.BreakSpaces: {10, 10}, computed.NoWrapSpace: {10, 10}},
 	} {
 		for ws, size := range want {
 			assert.Equal(t, size, sizes(ws, content), "%q under %v", content, ws)
@@ -138,7 +138,7 @@ func TestAnIdeographicSpaceInTheContentSizes(t *testing.T) {
 func TestAnIdeographicSpaceAtTheEndLeavesTheLineAligned(t *testing.T) {
 	t.Parallel()
 
-	for _, ws := range []computed.WhiteSpace{computed.Normal, computed.PreLine, computed.Nowrap} {
+	for _, ws := range []computed.WhiteSpace{computed.Normal, computed.PreLine, computed.NoWrapSpace} {
 		content := wideText("XX_")
 		p := el(dom.P, func(st *computed.Computed) {
 			width(50)(st)
