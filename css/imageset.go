@@ -165,11 +165,12 @@ func readImageChoice(part imageSetPart) values.ImageChoice {
 
 // specifiedImageSet writes image-set() as the CSSOM serializes it specified,
 // by its standard name: each picture, a string as the url() it stands for,
-// its resolution, 1x where none is written, then its type().
-func specifiedImageSet(name string, c Component) (string, bool) {
+// its resolution, 1x where none is written, then its type(). One that waits for the
+// element, for sibling-index() in a resolution, keeps its arguments as written.
+func specifiedImageSet(name string, c Component) string {
 	parts, err := imageSetParts(c)
 	if err != nil {
-		return "", false
+		return fnImageSet + "(" + specifiedText(name, c.Args) + ")"
 	}
 
 	texts := make([]string, len(parts))
@@ -188,5 +189,5 @@ func specifiedImageSet(name string, c Component) (string, bool) {
 		}
 	}
 
-	return fnImageSet + "(" + strings.Join(texts, ", ") + ")", true
+	return fnImageSet + "(" + strings.Join(texts, ", ") + ")"
 }

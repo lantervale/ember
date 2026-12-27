@@ -21,6 +21,9 @@ func readOf(x *ctx) ElementRead { return ElementRead{Answers: x, on: x} }
 // Style is the element's, which place writes to.
 func (e ElementRead) Style() *computed.Computed { return e.on.c }
 
+// Image is the element as the writer of an image's text asks it.
+func (e ElementRead) Image() ImageElement { return e.on }
+
 // Units is the element's own answer, asked here without the interface: through it
 // each length measured would be an allocation.
 func (e ElementRead) Units(d *values.Dim) *values.Units { return e.on.Units(d) }

@@ -556,7 +556,7 @@ func specifiedComponent(name string, c Component) string {
 // where c is neither, or holds what waits for the element.
 func specifiedPicture(name string, c Component) (string, bool) {
 	if isImageSet(c) {
-		return specifiedImageSet(name, c)
+		return specifiedImageSet(name, c), true
 	}
 	if isFn(c, fnImage) {
 		return specifiedImageFunction(c)
