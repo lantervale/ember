@@ -100,6 +100,10 @@ func TestAScrollersBarsComeAfterTheLastBoxItScrolls(t *testing.T) {
 			[]*box.Box{overlaid(200, nil, el(0, 0, 50, 50, seeThrough(red)), el(0, 0, 50, 50, absolute(green)))},
 			"red, bar, green",
 		},
+		"an absolute box in a faint group that does not hold it": {
+			[]*box.Box{overlaid(200, relative, el(0, 0, 50, 0, seeThrough(blue), el(0, 0, 50, 50, absolute(red))))},
+			"red, bar",
+		},
 		"only a box under it": {
 			[]*box.Box{overlaid(200, relative, el(0, 0, 50, 50, above(red, -1)))}, "red, bar",
 		},

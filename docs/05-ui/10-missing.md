@@ -10,7 +10,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
 | [Layout](#layout) | 50 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 16 |
-| [Styles](#styles) | 110 |
+| [Styles](#styles) | 109 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 14 |
@@ -410,7 +410,6 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `scroll-state(scrollable: …)` asked of the root, for the viewport's scroll | answers none: ui answers it for scroll containers only |
 | a snap area under a `transform` that columns cut | snapped to with each of its parts turned on itself, as CSS Fragmentation has it, where Chrome snaps to it turned as if no column cut it |
 | the snap events `scrollsnapchanging` and `scrollsnapchange` (CSS Scroll Snap 2) | not fired, and `onscrollsnapchanging` not an attribute of an element |
-| a positioned box in an `opacity` group (a stacking context that is not its containing block) inside a scroller | drawn over the scroller's bars, where Chrome draws the bars over it |
 | an atomic inline in a scroller, moved out of reach or of no size | holds the scrollable overflow open by what it shows alone, where Chrome counts it where the flow put it, its end margin and the scroller's end padding past it, as ui does for a block |
 
 ### Custom properties, functions and queries
