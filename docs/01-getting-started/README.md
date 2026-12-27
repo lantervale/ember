@@ -80,15 +80,17 @@ xcrun simctl launch --console booted dev.ember.controls
 
 The window fills the screen, whatever size the program asks for. A finger is the pointer and its left button, and every finger is one of the [touches](../08-input/06-touch.md).
 
-A phone has no title bar, and its notch and home bar cover a part of the window. A style sheet asks whether there is no mouse, and keeps clear of what is covered:
+A phone has no title bar, and its notch and home bar cover a part of the window. A program asks whether there is a mouse, and keeps clear of what is covered:
 
-```css
-@media (pointer: coarse) and (any-hover: none) {
-	#menu {
-		padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-	}
-}
+```go
+style.Rule(
+	selector.ID("menu"),
+	style.PaddingTop(style.SafeTop()),
+	style.PaddingBottom(style.SafeBottom()),
+).When(media.Not(media.CanHover()))
 ```
+
+`17-controls` fills a phone's screen that way ([phone.go](../../examples/17-controls/phone.go)). In CSS, these are `@media (any-hover: none)` and `env(safe-area-inset-top)`.
 
 A finger does not scroll a page yet.
 
