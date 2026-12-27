@@ -2820,6 +2820,9 @@ func (b *breaker) wrapsBefore(i int) bool {
 	if b.spaced >= 0 {
 		return b.c.wrapsAt(b.spaced) || b.c.wrapsAt(i)
 	}
+	if b.c.followsWrappingMark(b.cur.from, i) {
+		return true
+	}
 	if before, after, ok := b.c.runsRound(b.cur.from, i); ok {
 		return b.c.wrapsBetween(before, after)
 	}

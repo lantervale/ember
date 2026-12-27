@@ -62,6 +62,19 @@ func (c *inlineContent) runsRound(from, i int) (int, int, bool) {
 	return first, second, first != second
 }
 
+// followsWrappingMark reports whether a zero-width space, as a wbr's, is the last text of
+// the line from piece from before piece i, and in text that wraps: the break is its own,
+// whatever stands on its two sides.
+func (c *inlineContent) followsWrappingMark(from, i int) bool {
+	for k := i - 1; k >= from && !c.showsAt(k); k-- {
+		if c.pieces[k].text == zeroWidthSpace {
+			return c.wrapsAt(k)
+		}
+	}
+
+	return false
+}
+
 // wrapsBetween reports whether a line may break between runs a and b, where their text
 // lets it: where the element that holds both wraps, or each is in one that does, as in
 // Chrome.

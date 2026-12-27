@@ -81,6 +81,15 @@ func TestALineBreaksBetweenTwoElementsWhereTheOneThatHoldsBothOrEachWraps(t *tes
 			content: []ui.Arg{html.Span(ui.Class("box", "wide")), html.Br(), html.Span(ui.Class("box", "wide"))},
 			height:  20,
 		},
+		"a zero-width space that wraps, in an element that does not": {
+			content: []ui.Arg{html.Span(
+				nowrap,
+				ui.Text("breakable"),
+				html.Span(normal, ui.Text("\u200b")),
+				ui.Text("breakable"),
+			)},
+			height: 20,
+		},
 	} {
 		assert.InDelta(t, c.height, heightInLine(c.content...), 0.01, name)
 	}
