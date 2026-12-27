@@ -24,6 +24,14 @@ type RegisteredProperties interface {
 	Refused(name string) (rules.Warning, bool)
 }
 
+// copyKeeper is a registry that keeps the copies InheritedCustoms made
+// for the elements under each parent, and takes an earlier registry's
+// where its resets are the same: a sheet landing remakes the registry, and
+// the elements keep sharing their maps across it.
+type copyKeeper interface {
+	AdoptCopies(from any)
+}
+
 // registrar is how the language reads what a page registers: the
 // @property rules of its sheets that stand for a medium, and what its
 // scripts registered (defined, the language's own list, which the

@@ -12,6 +12,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	emberhtml "github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	_ "github.com/lantervale/ember/ui/svg" // SVG pictures in an img or a url()
@@ -140,10 +141,7 @@ func (b builder) children(n *html.Node, into *ui.Node) {
 }
 
 func (b builder) element(n *html.Node) *ui.Node {
-	e := emberhtml.Div()
-	if build, ok := elements[n.Data]; ok {
-		e = build()
-	}
+	e := elementNamed(n.Data)
 	if b.xml() {
 		e.SetExactNames(true)
 	}
@@ -198,36 +196,12 @@ var dropped = map[atom.Atom]bool{
 	atom.Title: true, atom.Template: true,
 }
 
-// elements are ui's elements by tag; any other is a div.
-//
-//nolint:gochecknoglobals // the builder's table
-var elements = map[string]func(...ui.Arg) *ui.Node{
-	"div": emberhtml.Div, "section": emberhtml.Section, "header": emberhtml.Header, "footer": emberhtml.Footer,
-	"nav":  emberhtml.Nav,
-	"main": emberhtml.Main, "aside": emberhtml.Aside, "article": emberhtml.Article, "p": emberhtml.P, "h1": emberhtml.H1,
-	"h2": emberhtml.H2,
-	"h3": emberhtml.H3, "h4": emberhtml.H4, "span": emberhtml.Span, "strong": emberhtml.Strong, "em": emberhtml.Em,
-	"code": emberhtml.Code,
-	"kbd":  emberhtml.Kbd, "samp": emberhtml.Samp, "pre": emberhtml.Pre, "label": emberhtml.Label,
-	"button": emberhtml.Button,
-	"input":  emberhtml.Input, "select": emberhtml.Select, "option": emberhtml.Option, "textarea": emberhtml.Textarea,
-	"details": emberhtml.Details, "summary": emberhtml.Summary, "table": emberhtml.Table, "thead": emberhtml.Thead,
-	"tbody": emberhtml.Tbody, "tfoot": emberhtml.Tfoot, "caption": emberhtml.Caption, "tr": emberhtml.Tr,
-	"th": emberhtml.Th, "td": emberhtml.Td,
-	"progress": emberhtml.Progress, "meter": emberhtml.Meter, "img": emberhtml.Img, "hr": emberhtml.Hr,
-	"ul": emberhtml.Ul, "ol": emberhtml.Ol,
-	"li": emberhtml.Li, "menu": emberhtml.Menu, "dl": emberhtml.Dl, "dt": emberhtml.Dt, "dd": emberhtml.Dd,
-	"h5": emberhtml.H5, "h6": emberhtml.H6,
-	"blockquote": emberhtml.Blockquote, "figure": emberhtml.Figure, "figcaption": emberhtml.Figcaption,
-	"form":     emberhtml.Form,
-	"fieldset": emberhtml.Fieldset, "legend": emberhtml.Legend, "address": emberhtml.Address, "center": emberhtml.Center,
-	"hgroup": emberhtml.Hgroup, "search": emberhtml.Search, "br": emberhtml.Br, "a": emberhtml.A, "b": emberhtml.B,
-	"i": emberhtml.I, "u": emberhtml.U,
-	"s": emberhtml.S, "small": emberhtml.Small, "big": emberhtml.Big, "sub": emberhtml.Sub, "sup": emberhtml.Sup,
-	"abbr": emberhtml.Abbr,
-	"cite": emberhtml.Cite, "q": emberhtml.Q, "mark": emberhtml.Mark, "time": emberhtml.Time, "var": emberhtml.Var,
-	"font": emberhtml.Font,
-	"del":  emberhtml.Del, "ins": emberhtml.Ins, "dfn": emberhtml.Dfn, "bdi": emberhtml.Bdi, "bdo": emberhtml.Bdo,
-	"data":    emberhtml.Data,
-	"picture": emberhtml.Picture, "source": emberhtml.Source, "col": emberhtml.Col, "colgroup": emberhtml.Colgroup,
+// elementNamed is the element of an HTML name: ui's own, or one that carries the name, as
+// a page's unknown or custom element, inline and matched by a type selector of that name.
+func elementNamed(name string) *ui.Node {
+	if tag, ok := dom.TagNamed(name); ok {
+		return dom.NewElement(tag)
+	}
+
+	return ui.Element(name)
 }
