@@ -597,7 +597,7 @@ var checks = map[string]check{
 	"-webkit-text-stroke-color":     single(colorTerm),
 	"white-space-collapse":          single(words("collapse", "preserve", "preserve-breaks", "break-spaces")),
 	"text-wrap-mode":                single(words("wrap", "nowrap")),
-	"text-wrap-style":               single(words("auto", "balance", "pretty", "stable")),
+	propTextWrapStyle:               single(words("auto", "balance", "pretty", "stable")),
 	computed.PropHyphens:            single(words("manual", "none", "auto")),
 	computed.PropRubyPosition:       single(words("over", "under")),
 	computed.PropHyphenateCharacter: single(either(words("auto"), quoted)),
