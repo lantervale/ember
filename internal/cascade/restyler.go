@@ -304,6 +304,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	tree := dirty&dom.DirtyTree != 0
 	r.recountFor(tree, data.Changed)
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
+	data.Settle(kidsChanged)
 	// A container Requery found resized restyles what it holds.
 	requeried := r.env.requery[n]
 	if requeried {
