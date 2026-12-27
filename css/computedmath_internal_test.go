@@ -17,7 +17,7 @@ func TestAComputedMathFunctionIsWrittenAsChromeSimplifiesIt(t *testing.T) {
 		{"width: min(1px + 1%)", "calc(1% + 1px)"},
 		{"width: calc(1% - 1px)", "calc(1% - 1px)"},
 		{"width: hypot(0% + 3px, 0% + 4px)", "calc(5px)"},
-		{"width: abs(10%)", "abs(10%)"},
+		{"width: abs(10%)", "10%"},
 		{"width: calc(10px + abs(10%))", "calc(10px + abs(10%))"},
 		{"width: min(1px + 1%, 50px)", "min(1% + 1px, 50px)"},
 		{"width: max(10%, 5px)", "max(10%, 5px)"},

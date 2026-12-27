@@ -134,7 +134,7 @@ func typed(name string, op computed.CalcOp, typ dimType, ds []Dim) (Dim, error) 
 			return Dim{}, fmt.Errorf("%s() takes numbers, found %s", name, typ)
 		}
 	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcMin,
-		computed.CalcMax,
+		computed.CalcMax, computed.CalcClamp,
 		computed.CalcMod, computed.CalcRem, computed.CalcAbs, computed.CalcHypot,
 		computed.CalcAnchor, computed.CalcAnchorSize, computed.CalcRandom:
 	}
@@ -174,6 +174,9 @@ func parseClamp(parts [][]Component) (Dim, error) {
 		}
 	}
 	v := ds[1]
+	if !none[0] && !none[2] {
+		return values.Node(computed.CalcClamp, typ, ds[:]...), nil
+	}
 	if !none[2] {
 		v = values.Node(computed.CalcMin, typ, v, ds[2])
 	}
@@ -418,6 +421,8 @@ func mathArity(op computed.CalcOp) (int, int) {
 		return 1, 2
 	case computed.CalcMod, computed.CalcRem, computed.CalcAtan2, computed.CalcPow:
 		return 2, 2
+	case computed.CalcClamp:
+		return 3, 3
 	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcAbs,
 		computed.CalcSign, computed.CalcSin, computed.CalcCos, computed.CalcTan, computed.CalcAsin, computed.CalcAcos,
 		computed.CalcAtan,
