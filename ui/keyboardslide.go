@@ -84,7 +84,7 @@ func (d *Document) slideWanted(c *twod.Canvas) float32 {
 		return 0
 	}
 	keyboard := win.SafeArea().Keyboard
-	written, writing := d.writtenIn()
+	written, writing := d.writtenWithin()
 	if keyboard <= 0 || !writing {
 		return 0
 	}
@@ -102,6 +102,38 @@ func (d *Document) slideWanted(c *twod.Canvas) float32 {
 // writing is a text field with the caret, and the caret's line, in the Document's points.
 type writing struct {
 	field, line geom.Rect
+}
+
+// moved is w of a Document at zoom, in the points of the one round it, where at is the
+// corner of its iframe's content.
+func (w writing) moved(at geom.Vec2, zoom float32) writing {
+	place := func(r geom.Rect) geom.Rect {
+		return geom.Rect{
+			X: at.X + r.X*zoom,
+			Y: at.Y + r.Y*zoom,
+			W: r.W * zoom,
+			H: r.H * zoom,
+		}
+	}
+
+	return writing{field: place(w.field), line: place(w.line)}
+}
+
+// writtenWithin is writtenIn, a field in an iframe that has the focus included.
+func (d *Document) writtenWithin() (writing, bool) {
+	n := d.focused()
+	child := frameOf(n)
+	if child == nil || child.framed == nil || child.framed.host != d {
+		return d.writtenIn()
+	}
+
+	within, writes := child.writtenWithin()
+	content, shown := d.contentBox(n)
+	if !writes || !shown {
+		return writing{}, false
+	}
+
+	return within.moved(geom.V2(content.X, content.Y), child.Zoom()), true
 }
 
 // writtenIn is where text goes in the last layout, false when no field takes any.
