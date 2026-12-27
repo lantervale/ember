@@ -210,8 +210,8 @@ func OnPointerMove[F Handler](fn F) Arg { return on(EventPointerMove, fn) }
 func OnPointerUp[F Handler](fn F) Arg { return on(EventPointerUp, fn) }
 
 // OnPointerCancel runs fn when the system takes for itself a press over the
-// element or one inside it, innermost first, as pointercancel: iOS does a
-// finger for a swipe to another app. It comes in place of OnPointerUp, and
+// element or one inside it, innermost first, as pointercancel: iOS does
+// when another app opens over it. It comes in place of OnPointerUp, and
 // nothing is clicked or dropped; while an element holds the pointer, on that
 // element.
 func OnPointerCancel[F Handler](fn F) Arg { return on(EventPointerCancel, fn) }
