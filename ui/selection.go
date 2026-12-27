@@ -918,12 +918,12 @@ func (d *Document) selectedParts() map[*box.Box][]paint.Selected {
 		}
 		if l, ok := d.letterOf(n); ok && from < l.end && to > l.lead {
 			a, z := max(from, l.lead)-l.lead, min(to, l.end)-l.lead
-			if ps := d.partsOf(l.text, l.run, nil, a, z, false); len(ps) > 0 {
+			if ps := d.partsOf(l.text, l.run, a, z, false, d.tailTo(l.run, nil)); len(ps) > 0 {
 				s.parts[l.run] = ps
 				s.order = append(s.order, l.run)
 			}
 		}
-		if ps := d.partsOf(n, b, next, from, to, n != end.Node); len(ps) > 0 {
+		if ps := d.partsOf(n, b, from, to, n != end.Node, d.tailTo(b, next)); len(ps) > 0 {
 			s.parts[b] = ps
 			s.order = append(s.order, b)
 		}
@@ -1019,10 +1019,9 @@ func (d *Document) letterOf(n *Node) (letter, bool) {
 // on each line from the first selected character to the last, as high as
 // the line and its glyphs, and where the selection goes on past the
 // fragment's end, on to the next fragment of the line, or a space wide
-// past the line's end, as Chrome draws a selected line break. next is
-// the run after b in the text, and on whether the selection goes on
-// past n.
-func (d *Document) partsOf(n *Node, b, next *box.Box, from, to int, on bool) []paint.Selected {
+// past the line's end, as Chrome draws a selected line break: tail is that
+// much past a fragment. on is whether the selection goes on past n.
+func (d *Document) partsOf(n *Node, b *box.Box, from, to int, on bool, tail tailOf) []paint.Selected {
 	whole := from == 0 && to == math.MaxInt
 	var m *runMap
 	if !whole {
@@ -1059,9 +1058,9 @@ func (d *Document) partsOf(n *Node, b, next *box.Box, from, to int, on bool) []p
 		case tabs:
 			x0, x1 = t0, t1
 		case f.RTL:
-			x0 -= d.tail(b, k, next)
+			x0 -= tail(k)
 		default:
-			x1 += d.tail(b, k, next)
+			x1 += tail(k)
 		}
 		if x1 <= x0 {
 			continue
@@ -1149,6 +1148,19 @@ func (d *Document) emptyLines(n *Node, b *box.Box, k, from, to int) []paint.Sele
 	}
 	return out
 }
+
+// tailOf is how far past its end the fragment k of a run is taken where the
+// characters asked for go on.
+type tailOf func(k int) float32
+
+// tailTo is the tail a selection draws past the fragments of b, next being the
+// run after it in the text.
+func (d *Document) tailTo(b, next *box.Box) tailOf {
+	return func(k int) float32 { return d.tail(b, k, next) }
+}
+
+// noTail takes a fragment to its end alone.
+func noTail(int) float32 { return 0 }
 
 // tail is how far past its end fragment k of b is selected when the
 // selection goes on: up to the fragment after it on its line, the gap a

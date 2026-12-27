@@ -64,3 +64,29 @@ func TestAnImagesRatioHoldsBetweenContentBoxesToo(t *testing.T) {
 	})
 	assert.Equal(t, geom.V2(60, 36), layImages(el(dom.P, block, i))[i])
 }
+
+func TestAReplacedBoxsCalcSizeHeightCarriesItsWidth(t *testing.T) {
+	doubled := computed.Length{Kind: computed.Auto, Sized: true, Scale: 2}
+	attrs := map[string]string{"width": "60", "height": "20"}
+
+	both := canvas(attrs, func(s *computed.Computed) { s.Size.Height = doubled })
+	assert.Equal(t, geom.V2(120, 40), layCanvas(both), "through its proportions")
+
+	asBlock := canvas(attrs, func(s *computed.Computed) {
+		s.Display = computed.Block
+		s.Size.Height = doubled
+	})
+	assert.Equal(t, geom.V2(120, 40), layCanvas(asBlock), "a block's too")
+
+	wide := canvas(attrs, func(s *computed.Computed) {
+		s.Size.Width = computed.Px(90)
+		s.Size.Height = doubled
+	})
+	assert.Equal(t, geom.V2(90, 60), layCanvas(wide), "twice the height its width gives it")
+
+	padded := canvas(attrs, func(s *computed.Computed) {
+		s.Padding = computed.Sides[computed.Length]{Left: computed.Px(5), Top: computed.Px(3)}
+		s.Size.Height = doubled
+	})
+	assert.Equal(t, geom.V2(134, 46), layCanvas(padded), "twice the box with its padding, as border-box has it")
+}
