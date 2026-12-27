@@ -1,12 +1,12 @@
 package fonts
 
 import (
+	"bytes"
 	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
-	"math"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -459,7 +459,7 @@ func (f *installedFace) read(without ...uint32) ([]byte, error) {
 }
 
 // readFile is read: a file of a font alone as fileBytes has it, a font of a
-// collection, or one without some tables, put together.
+// collection, or one without some tables, as mapFont or copyFont do.
 func (f *installedFace) readFile(without ...uint32) ([]byte, error) {
 	if !f.collection && len(without) == 0 {
 		return fileBytes(f.path)
@@ -473,32 +473,77 @@ func (f *installedFace) readFile(without ...uint32) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", f.path, err)
 	}
+
 	var tables []tableRecord
-	size := uint32(0)
 	for _, t := range all {
 		if !contains(without, t.tag) {
 			tables = append(tables, t)
-			size += (t.length + 3) &^ 3
 		}
 	}
-	// A directory counts its tables in 16 bits.
-	count := uint16(min(len(tables), math.MaxUint16))
-	head := 12 + 16*uint32(count)
-	out := make([]byte, head+size)
-	binary.BigEndian.PutUint32(out, version)
-	binary.BigEndian.PutUint16(out[4:], count)
-	at := head
+	if ttf, mapped := mapFont(file, version, tables); mapped {
+		return ttf, nil
+	}
+
+	ttf, err := copyFont(file, version, tables)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", f.path, err)
+	}
+
+	return ttf, nil
+}
+
+// copyFont is the font of those tables of file, put together as a file of its own.
+func copyFont(file io.ReaderAt, version uint32, tables []tableRecord) ([]byte, error) {
+	at := directorySize(tables)
+	placed := make([]tableRecord, len(tables))
 	for i, t := range tables {
-		if _, err = file.ReadAt(out[at:at+t.length], int64(t.offset)); err != nil {
-			return nil, fmt.Errorf("%s: %w", f.path, err)
-		}
-		rec := out[12+16*i:]
-		binary.BigEndian.PutUint32(rec, t.tag)
-		binary.BigEndian.PutUint32(rec[8:], at)
-		binary.BigEndian.PutUint32(rec[12:], t.length)
+		placed[i] = tableRecord{tag: t.tag, offset: at, length: t.length}
 		at += (t.length + 3) &^ 3
 	}
+
+	out := make([]byte, at)
+	writeDirectory(out, version, placed)
+	for i, t := range tables {
+		to := placed[i].offset
+		if _, err := file.ReadAt(out[to:to+t.length], int64(t.offset)); err != nil {
+			return nil, err
+		}
+	}
+
 	return out, nil
+}
+
+// directorySize is how many bytes the directory of tables takes, at the start of a font.
+func directorySize(tables []tableRecord) uint32 {
+	return 12 + 16*uint32(len(tables)) //nolint:gosec // a directory counts its tables in 16 bits
+}
+
+// writeDirectory writes at the start of out the directory of a font of those tables.
+func writeDirectory(out []byte, version uint32, tables []tableRecord) {
+	binary.BigEndian.PutUint32(out, version)
+	binary.BigEndian.PutUint16(out[4:], uint16(len(tables))) //nolint:gosec // as read, from 16 bits
+	for i, t := range tables {
+		record := out[12+16*i:]
+		binary.BigEndian.PutUint32(record, t.tag)
+		binary.BigEndian.PutUint32(record[8:], t.offset)
+		binary.BigEndian.PutUint32(record[12:], t.length)
+	}
+}
+
+// Alone is the face's font as a file of its own and nothing else, to be written out: TTF
+// holds the whole collection behind a font mapped from one.
+func (c *Face) Alone() ([]byte, error) {
+	if c.file == nil || !c.file.collection {
+		return c.TTF, nil
+	}
+
+	whole := bytes.NewReader(c.TTF)
+	version, tables, err := tableDirectory(whole, 0)
+	if err != nil {
+		return nil, err
+	}
+
+	return copyFont(whole, version, tables)
 }
 
 func contains(tags []uint32, tag uint32) bool {
