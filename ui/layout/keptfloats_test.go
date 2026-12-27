@@ -409,6 +409,8 @@ func TestShrinkAKeptLayoutTree(t *testing.T) {
 		f = insetTrees
 	case pinnedTrees.name:
 		f = pinnedTrees
+	case inlineBlockTrees.name:
+		f = inlineBlockTrees
 	}
 	n, err := strconv.ParseInt(seed, 10, 64)
 	require.NoError(t, err)
