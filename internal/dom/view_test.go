@@ -136,7 +136,7 @@ func TestWhatIsCarriedElsewhereIsStyledAgainWhole(t *testing.T) {
 	one, two, tip := dom.NewElement(dom.Div), dom.NewElement(dom.Div), dom.NewElement(dom.Div)
 	dom.Carry(one, tip)
 	data := dom.Data(tip)
-	data.Style = &computed.Computed{}
+	data.Style = computed.Initial()
 	data.Settle(false)
 	data.Dirty = 0
 
