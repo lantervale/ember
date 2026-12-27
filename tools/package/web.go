@@ -68,7 +68,7 @@ func (p page) build(ctx context.Context, wasm string) error {
 	if err != nil {
 		return err
 	}
-	build := exec.CommandContext( //nolint:gosec // the program its author asks to build
+	build := exec.CommandContext(
 		ctx,
 		"go",
 		"build",
@@ -89,7 +89,7 @@ func (p page) build(ctx context.Context, wasm string) error {
 
 // writePage writes ember's page at to, the program's name for its title.
 func (p page) writePage(to, from string) error {
-	text, err := os.ReadFile(from) //nolint:gosec // ember's page, where go list says it is
+	text, err := os.ReadFile(from)
 	if err != nil {
 		return err
 	}
@@ -102,7 +102,7 @@ func (p page) writePage(to, from string) error {
 
 // said is the one line the go command answers.
 func said(ctx context.Context, args ...string) (string, error) {
-	line, err := exec.CommandContext(ctx, "go", args...).Output() //nolint:gosec // the arguments are the tool's own
+	line, err := exec.CommandContext(ctx, "go", args...).Output()
 	if exit := new(exec.ExitError); errors.As(err, &exit) {
 		return "", fmt.Errorf("go %s: %s", args[0], bytes.TrimSpace(exit.Stderr))
 	}

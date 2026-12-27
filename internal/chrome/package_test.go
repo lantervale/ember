@@ -5,6 +5,7 @@ package chrome_test
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"image"
 	"image/png"
 	"net/http"
@@ -49,22 +50,17 @@ func TestTheFirstScreenOutsideTheCloneIsAPageThatDraws(t *testing.T) {
 	b, err := chrome.Launch(480, 300, 1)
 	require.NoError(t, err)
 	defer b.Close()
-	require.NoError(t, b.Navigate(srv.URL))
+	require.NoError(t, b.Navigate(srv.URL+"/?EMBER_CAPTURE=first.png&EMBER_CAPTURE_FRAME=20"))
 
-	drawn := func() bool {
-		shot, failed := b.Screenshot()
-		if failed != nil {
-			return false
-		}
-		picture, failed := png.Decode(bytes.NewReader(shot))
+	taken, err := b.Wait(`window.emberError ? "error: " + window.emberError : (window.emberCapture || "")`, time.Minute)
+	require.NoError(t, err)
+	require.NotContains(t, taken, "error: ")
+	data, err := base64.StdEncoding.DecodeString(taken)
+	require.NoError(t, err)
+	picture, err := png.Decode(bytes.NewReader(data))
+	require.NoError(t, err)
 
-		return failed == nil && coloursOf(picture) > 20
-	}
-	assert.Eventually(t, drawn, time.Minute, time.Second, "the text's edges alone have more colours than a blank page")
-
-	var stopped string
-	require.NoError(t, b.Eval(`window.emberError || ""`, &stopped))
-	assert.Empty(t, stopped)
+	assert.Greater(t, coloursOf(picture), 20, "a blank page has one, the edges of a text alone more")
 }
 
 func coloursOf(picture image.Image) int {
