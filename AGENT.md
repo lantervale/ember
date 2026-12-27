@@ -108,7 +108,13 @@ In this module, `go mod tidy` drops the Hextra requirement Hugo needs; restore i
 
 ## Merging
 
-One feature per pull request, branched from `main`: no integration branches batching several. A pull request merges, with a merge commit, on two things at its head: the reviewer's line, a comment `<seat>: nothing blocking at <sha>` from the seat that owns the area, and a green CI, which holds the reftest gate and the Chrome tests of the packages it changes (above). The CTO merges: `gh pr merge --merge --match-head-commit <the head the line and the CI name>`. A push after the line voids it, and the reviewer is asked again for the new head. Never `--auto`: it would merge on a green CI alone, before the line. The gate runs on every pull request, so a page of its list that a change breaks turns the check red (#1426); a seat may run `task reftest` before a push, and need not. light follows ember's `main` by itself (its hourly bump workflow), so a merged change reaches it without a hand-made pin bump.
+One feature per pull request, branched from `main`: no integration branches batching several. A pull request merges, with a merge commit, on two things at its head: the reviewer's line, a comment `<seat>: nothing blocking at <sha>` from the seat that owns the area, and a green CI, which holds the reftest gate and the Chrome tests of the packages it changes (above). The CTO merges: `gh pr merge --merge --match-head-commit <the head the line and the CI name>`. A push after the line voids it, and the reviewer is asked again for the new head. Never `--auto`: it would merge on a green CI alone, before the line. The gate runs on every pull request, so a page of its list that a change breaks turns the check red (#1426); a seat may run `task reftest` before a push, and need not.
+
+Two kinds of change wait for more than that. A change to a shader, the glyph atlas or a kept frame gets the M4's clock first, an A/A run beside the A/B one: a difference under 0.1 ms of `gpu.ms` is not evidence. A change to how keys reach a program is typed in by a person on a real keyboard before it merges (since #1398).
+
+A seat runs the root and `tools` tests before each push to ember and reads the CI after it.
+
+light's pin follows ember's `main` by a pull request: its hourly workflow (`bump-ember.yml`) opens it, and when that fails, which it does at times, light-dev makes the pin by hand (light#421 is one). A merged change reaches light by that pull request.
 
 ## A full WPT run on the shared Mac
 
