@@ -37,6 +37,34 @@ func TestSpacesAZeroWidthSpaceKeepsApartMatchChrome(t *testing.T) {
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
+// TestSpacesOfTextThatDoesNotWrapMatchChrome holds each width a tab or a space under
+// white-space: pre may wrap at to Chrome's, spaces round it or not.
+func TestSpacesOfTextThatDoesNotWrapMatchChrome(t *testing.T) {
+	const kept = "white-space: pre; tab-size: 40px; background: #ddd"
+	for name, texts := range map[string][3]string{
+		"spaces round it":     {"ab ", "\t", " cd"},
+		"no space round it":   {"ab", "\t", "cd"},
+		"words in its text":   {"ab ", "c\td", " ef"},
+		"two in a row":        {"ab ", "\t\t", " cd"},
+		"kept spaces with it": {"ab ", "  \t", " cd"},
+		"kept spaces, a word": {"ab ", "  c", " de"},
+		"kept spaces alone":   {"ab", "   ", "cd"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			d := page(squeezed(func(width string) *ui.Node {
+				return html.P(
+					css.Style(width),
+					ui.Text(texts[0]),
+					html.Span(css.Style(kept), ui.Text(texts[1])),
+					ui.Text(texts[2]),
+				)
+			})...)
+			r := uichrome.Match(t, d, geom.V2(800, 1800))
+			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
+		})
+	}
+}
+
 func TestSpacesAtLineEdgesMatchChrome(t *testing.T) {
 	const padded = "padding: 0 5px; border: 1px solid #888; margin: 0 3px"
 	// Chrome gives a span that paints nothing of its own a rectangle per child on a line,

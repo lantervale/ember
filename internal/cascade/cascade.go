@@ -617,6 +617,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 	m.out, m.groups, m.decls = m.out[:0], m.groups[:0], m.decls[:0]
 	m.self, m.native = pseudo != "", false
 	if pseudo == "" {
+		m.baseStyles(e)
 		m.grouped(m.hints, applied{level: authorNormal, layer: math.MaxInt32})
 	}
 	for si, s := range sheets {
@@ -728,31 +729,6 @@ func (m *matcher) ownByLevel(decls []*rules.Declaration, rank applied) {
 		rank.level = levelOf(false, important)
 		m.group(from, rank)
 	}
-}
-
-// appendOwn adds to list the declarations n alone is given, in the order they
-// were written: those of its style attribute (text) among the typed ones
-// (rules.Styled), without any whose property does not take its value.
-func appendOwn(list []*rules.Declaration, n *dom.Node, text []rules.Declaration) []*rules.Declaration {
-	before, after := rules.Styled(n)
-
-	list = appendTaken(list, before)
-	for i := range text {
-		list = append(list, &text[i])
-	}
-
-	return appendTaken(list, after)
-}
-
-// appendTaken adds to list the typed declarations their property takes.
-func appendTaken(list, typed []*rules.Declaration) []*rules.Declaration {
-	for together := range keptTogether(typed) {
-		if refusedOf(together) == nil {
-			list = append(list, together...)
-		}
-	}
-
-	return list
 }
 
 // tryBuckets tries on e the selectors of every bucket of x that e can

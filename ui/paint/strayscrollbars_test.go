@@ -18,6 +18,7 @@ func TestAnOverlayBarShowsForNoRoundingOfItsContent(t *testing.T) {
 		"content that fits":         {},
 		"rounded up across":         {over: geom.V2(0.0069, 0)},
 		"rounded up down":           {over: geom.V2(0, 0.0069)},
+		"under half a pixel wider":  {over: geom.V2(0.4, 0)},
 		"content that is wider":     {over: geom.V2(20, 0), h: true},
 		"content that is longer":    {over: geom.V2(0, 20), v: true},
 		"content larger both ways":  {over: geom.V2(20, 20), v: true, h: true},

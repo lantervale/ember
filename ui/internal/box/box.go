@@ -3,6 +3,8 @@
 package box
 
 import (
+	"math"
+
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
@@ -138,6 +140,10 @@ type Box struct {
 	// not Loose where its Ink is out of view or misses the pointer.
 	Ink   geom.Rect
 	Loose bool
+	// Settled is set while Ink and what paint sets with it stand for the
+	// box as laid out. A box that is not has none above it that is
+	// (Unsettle).
+	Settled bool
 	// Group is set with Ink on an element paint draws, with all it holds,
 	// as one picture its descendants read: one an element under it mixes
 	// with (mix-blend-mode), or the backdrop root an element under it
@@ -150,6 +156,12 @@ type Box struct {
 	// Blends and Backdrops are set with Ink where the box, or one under
 	// it, mixes or filters its backdrop in a group above the box.
 	Blends, Backdrops bool
+	// Rise and HeldRise are set with Ink. Rise is how high the box, or one
+	// under it, may stack in the stacking context round it: one more than
+	// the highest z-index, zero where all of it paints with the flow or
+	// under it. HeldRise is that of the boxes under it alone. Paint finds
+	// by them where a scroller's bars go without a walk of what it scrolls.
+	Rise, HeldRise uint32
 	// Lines is a TextRun's text, laid out.
 	Lines []Fragment
 	// Picture is the address of the picture a Marker shows, its item's
@@ -203,6 +215,9 @@ type Box struct {
 	// with that element, at its z-index StackZ (0 for auto), as Chrome paints it.
 	Stacked bool
 	StackZ  int
+	// Parts are those of an inline element blocks cut, this box only saying where the
+	// element is: nil for any other.
+	Parts *Parts
 	// Collapsed is the borders of a table that collapses them, which it
 	// draws over its cells: nil for any other box.
 	Collapsed []Edge
@@ -237,23 +252,50 @@ type ColumnRow struct {
 	Top, Height float32
 }
 
-// Overflows reports whether content of a length is more than a scrollport of
-// length port shows, for a bar: by more than 1/64 px, which layout may round
-// the content up by.
-func Overflows(content, port float32) bool {
-	const rounding = 1.0 / 64
-
-	return content > port+rounding
+// Parts are the boxes that draw an inline element blocks cut in parts, behind one pointer
+// as few boxes have any.
+type Parts struct {
+	Boxes []*Box
 }
+
+// Overflows reports whether content of a length is more than a scrollport of
+// length port shows, for it to scroll and have a bar: longer once both are
+// rounded to whole pixels, halves up, as measured in Chrome 158.
+func Overflows(content, port float32) bool {
+	return wholePixels(content) > wholePixels(port)
+}
+
+func wholePixels(length float32) float64 { return math.Floor(float64(length) + 0.5) }
 
 // ClampScroll is off kept within what a scrollport of size port scrolls
-// over content of size content starting at start, a box's ScrollStart.
+// over content of size content starting at start, a box's ScrollStart: not
+// at all along an axis its content does not overflow.
 func ClampScroll(off, start, content, port geom.Vec2) geom.Vec2 {
+	room := geom.Vec2{}
+	if Overflows(content.X, port.X) {
+		room.X = max(content.X-port.X, 0)
+	}
+	if Overflows(content.Y, port.Y) {
+		room.Y = max(content.Y-port.Y, 0)
+	}
+
 	return geom.Vec2{
-		X: min(max(off.X, start.X), start.X+max(content.X-port.X, 0)),
-		Y: min(max(off.Y, start.Y), start.Y+max(content.Y-port.Y, 0)),
+		X: min(max(off.X, start.X), start.X+room.X),
+		Y: min(max(off.Y, start.Y), start.Y+room.Y),
 	}
 }
+
+// Unsettle has paint work the ink of b out again, and that of the boxes
+// above it, which hold it.
+func (b *Box) Unsettle() {
+	b.Settled = false
+	for a := b.Parent; a != nil && a.Settled; a = a.Parent {
+		a.Settled = false
+	}
+}
+
+// DropInk has paint work the ink of every box of t out again.
+func (t *Tree) DropInk() { t.Inked, t.InkKept = false, false }
 
 // Append adds children to b.
 func (b *Box) Append(children ...*Box) {
@@ -336,8 +378,12 @@ type Tree struct {
 	// Inked is set once paint has worked out every box's Ink and Loose
 	// for the tree as it stands. A layout's tree starts without; whatever
 	// else changes a box's size, its place or the style it is shown with,
-	// but a scroll, clears it.
+	// but a scroll, clears it (DropInk).
 	Inked bool
+	// InkKept is set while the ink of the tree's Settled boxes is right:
+	// with Inked, and on the tree of a retained layout that followed one,
+	// whose other boxes alone paint then works out.
+	InkKept bool
 	// NoTopLayer is set by the Document while nothing is in the top layer:
 	// paint then never walks the tree looking for its boxes.
 	NoTopLayer bool

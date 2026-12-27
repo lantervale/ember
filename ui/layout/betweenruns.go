@@ -128,7 +128,7 @@ func (c *inlineContent) wrapsRound(i int) bool {
 func (c *inlineContent) showsAt(i int) bool {
 	kind := c.pieces[i].kind
 
-	return kind == word || kind == atomic
+	return kind == word || kind == atomic || c.solid(i)
 }
 
 // wrapsBetweenRuns reports whether a line may break beside an atomic inline.
@@ -152,7 +152,7 @@ func (c *inlineContent) sharedStyle(a, b int) *computed.Computed {
 		return c.owner.st
 	}
 
-	for e := first.Parent(); e != nil && e != c.owner.box.Node; e = e.Parent() {
+	for e := dom.DrawnIn(first); e != nil && e != c.owner.box.Node; e = dom.DrawnIn(e) {
 		if holds(e, second) {
 			return styleOf(e)
 		}
@@ -163,7 +163,7 @@ func (c *inlineContent) sharedStyle(a, b int) *computed.Computed {
 
 // holds reports whether n is inside e.
 func holds(e, n *dom.Node) bool {
-	for up := n.Parent(); up != nil; up = up.Parent() {
+	for up := dom.DrawnIn(n); up != nil; up = dom.DrawnIn(up) {
 		if up == e {
 			return true
 		}

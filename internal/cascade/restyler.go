@@ -290,7 +290,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	data := dom.Data(n)
 	if n.IsText() {
 		data.Style = parent
-		data.Shown = dom.Data(n.Parent()).Shown
+		data.Shown = dom.Data(dom.DrawnIn(n)).Shown
 		data.Dirty &^= dom.DirtyStyle | dom.DirtyTree
 		return data.Dirty&dom.DirtyLayout != 0
 	}
@@ -323,7 +323,8 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	kidsDeep := deep || tree && r.readAbove(data.Changed) || kidsChanged && r.movesAll(n) || requeried || recontained
 	deepFrom := r.deepFrom(n, data, kidsChanged && !kidsDeep)
 	slotted := reopened(n, moved, tree, data.Changed)
-	kidsForce := inherits || kidsDeep || kidsChanged || slotted
+	turned := turnedBelow(n)
+	kidsForce := inherits || kidsDeep || kidsChanged || slotted || turned
 	named := len(r.named)
 	if tree && !kidsDeep {
 		r.names(data.Changed)
@@ -337,7 +338,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	if !kidsForce && dirty&dom.DirtyDescendant == 0 && !force && len(r.reach) == 0 && len(r.named) == 0 {
 		return data.Dirty&dom.DirtyLayout != 0
 	}
-	below := r.passingDown(passed, kidsDeep, kidsChanged, slotted, func() bool {
+	below := r.passingDown(passed, kidsDeep, kidsChanged, slotted || turned, func() bool {
 		return r.children(n, data.Style, rem, changed, kidsForce, kidsDeep, deepFrom)
 	})
 	r.reach = r.reach[:reach]
@@ -429,7 +430,7 @@ func (r *restyler) recountFor(tree bool, changed []string) {
 	}
 }
 
-// children visits n's children, whose parent's style is parent, and
+// children visits n's children, and what it carries, whose parent's style is parent, and
 // reports whether one or a node below needs layout. What a sibling
 // combinator reads on one restyles those after it: all of them and
 // their subtrees for an id, a class or an attribute, those in reach for
@@ -451,6 +452,11 @@ func (r *restyler) children(
 		defer a.pop()
 	}
 	below := false
+	for _, c := range dom.Carried(n) {
+		if r.visit(c, parent, rem, force, deep) {
+			below = true
+		}
+	}
 	for i, c := range n.Children() {
 		if i == deepFrom {
 			force, deep = true, true
@@ -600,7 +606,6 @@ func (r *restyler) dropCtx() { r.depth-- }
 func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) *computed.Computed {
 	inline := r.inlineOf(n)
 	r.warnRefused(n)
-	r.learnStyled(n)
 	r.m.hints = r.hintsOf(r.m.hints[:0], n)
 	r.inCache, r.stored = false, nil
 	root := parent == nil
@@ -694,26 +699,6 @@ func (r *restyler) inlineOf(n *dom.Node) []rules.Declaration {
 		r.warns = append(r.warns, w)
 	}
 	return decls
-}
-
-// warnRefused warns of the typed declarations of n whose property does not take
-// their value, which the cascade leaves out (appendOwn).
-func (r *restyler) warnRefused(n *dom.Node) {
-	before, after := rules.Styled(n)
-	for _, typed := range [][]*rules.Declaration{before, after} {
-		for together := range keptTogether(typed) {
-			d := refusedOf(together)
-			if d == nil {
-				continue
-			}
-
-			r.warns = append(r.warns, rules.Warning{
-				File: describe(n) + " style",
-				Pos:  d.Pos(),
-				Msg:  refusal(d),
-			})
-		}
-	}
 }
 
 // hintsOf adds to list the declarations of n's presentational attributes

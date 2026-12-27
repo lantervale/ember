@@ -19,9 +19,9 @@ const sheet = `body { background-color: var(--window-color); padding: 16px; colo
 func main() {
 	d := usual.Document(kit.Theme(), css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	alert := kit.Alert("Save the tileset?", "Your changes to walls.tsj will be lost if you close it without saving.",
-		kit.Button("Don't save", ui.Class("kit-destructive")),
+		kit.Button("Don't save", kit.Destructive()),
 		kit.Button("Cancel"),
-		kit.Button("Save", ui.Class("kit-primary")),
+		kit.Button("Save", kit.Primary()),
 	)
 	d.Body().Append(
 		html.P(ui.Text("walls.tsj — 48 tiles, 3 edited")),

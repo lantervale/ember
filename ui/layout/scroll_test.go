@@ -116,3 +116,22 @@ func TestAClippedAxisDoesNotScroll(t *testing.T) {
 	assert.Equal(t, geom.V2(0, 60), dom.Data(b).Scroll(), "kept offset")
 	assert.Equal(t, geom.V2(0, 60), tr.Of[b].Scroll, "box offset")
 }
+
+func TestAnElementThatStopsScrollingLosesItsOffset(t *testing.T) {
+	b, _ := scroller(geom.V2(0, 60))
+	root := el(dom.Div, block, b)
+	var kept Retained
+	Layout(root, geom.V2(400, 300), ahemFonts{}, Retain(&kept))
+	assert.Equal(t, geom.V2(0, 60), dom.Data(b).Scroll())
+
+	data := dom.Data(b)
+	visible := data.Style.Clone()
+	visible.Overflow = computed.Size[computed.Overflow]{}
+	data.Style = visible
+	data.Dirty |= dom.DirtyLayout
+	dom.Data(root).Dirty |= dom.DirtyDescendant
+
+	tr := Layout(root, geom.V2(400, 300), ahemFonts{}, Retain(&kept))
+	assert.Equal(t, geom.Vec2{}, tr.Of[b].Scroll)
+	assert.Equal(t, geom.Vec2{}, data.Scroll())
+}

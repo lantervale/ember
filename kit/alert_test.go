@@ -12,9 +12,9 @@ import (
 )
 
 func TestAnAlertIsAnsweredByItsButtonsOrEscape(t *testing.T) {
-	dont := kit.Button("Don't save", ui.Class("kit-destructive"))
+	dont := kit.Button("Don't save", kit.Destructive())
 	cancel := kit.Button("Cancel")
-	save := kit.Button("Save", ui.Class("kit-primary"), ui.Value("save"))
+	save := kit.Button("Save", kit.Primary(), ui.Value("save"))
 	a := kit.Alert("Save the tileset?", "Your changes will be lost otherwise.", dont, cancel, save)
 	behind := kit.Button("Behind")
 	s := show(t, behind, a)
@@ -48,7 +48,7 @@ func TestAnAlertIsAnsweredByItsButtonsOrEscape(t *testing.T) {
 
 func TestADestructiveAlertFocusesItsSafeButtonAndIsNamedByItsTitle(t *testing.T) {
 	keep := kit.Button("Keep")
-	replace := kit.Button("Replace", ui.Class("kit-destructive"))
+	replace := kit.Button("Replace", kit.Destructive())
 	a := kit.Alert("Replace it?", "It overwrites what it holds.", keep, replace)
 	s := show(t, a)
 	s.doc.ShowModal(a)
@@ -59,7 +59,7 @@ func TestADestructiveAlertFocusesItsSafeButtonAndIsNamedByItsTitle(t *testing.T)
 }
 
 func TestSetAlertAsksAgainAboutSomethingElse(t *testing.T) {
-	ok, cancel := kit.Button("OK", ui.Class("kit-primary")), kit.Button("Cancel")
+	ok, cancel := kit.Button("OK", kit.Primary()), kit.Button("Cancel")
 	a := kit.Alert("Save walls?", "Lost otherwise.", cancel, ok)
 	s := show(t, a)
 	kit.SetAlert(a, "Save floor?", "Still lost otherwise.")

@@ -339,7 +339,7 @@ func offAt(off [][]bool, si, ri int) bool {
 // after an element taken out since.
 func invalidate(root *dom.Node, reaches []reach) {
 	all := func(n *dom.Node) {
-		n.Walk(func(d *dom.Node) bool {
+		dom.WalkStyled(n, func(d *dom.Node) bool {
 			if !d.IsText() {
 				restyle(d)
 			}
@@ -351,7 +351,7 @@ func invalidate(root *dom.Node, reaches []reach) {
 			all(n)
 		}
 	}
-	root.Walk(func(n *dom.Node) bool {
+	dom.WalkStyled(root, func(n *dom.Node) bool {
 		if n.IsText() {
 			return true
 		}
@@ -365,9 +365,8 @@ func invalidate(root *dom.Node, reaches []reach) {
 			if r.under.of(n) || r.under.lost(data.Changed) {
 				all(n)
 			}
-			if (r.after.of(n) || r.after.lost(data.Changed)) && n.Parent() != nil {
-				kids := n.Parent().Children()
-				allOf(kids[slices.Index(kids, n)+1:])
+			if at := n.Index(); at >= 0 && (r.after.of(n) || r.after.lost(data.Changed)) {
+				allOf(n.Parent().Children()[at+1:])
 			}
 			if taken && r.after.some() {
 				kids := n.Children()

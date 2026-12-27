@@ -23,8 +23,17 @@ func variableSyntax(kind rules.VariableKind) string {
 	return "<color>"
 }
 
-// VariableDefinition is v as the @property rule that would declare it.
+// VariableDefinition is v as the @property rule that would declare it. One that follows
+// another has no first value, which @property allows for any syntax alone.
 func VariableDefinition(v *rules.Variable) PropertyDefinition {
+	if v.Follows() != nil {
+		return PropertyDefinition{
+			Name:     v.Name(),
+			Syntax:   "*",
+			Inherits: true,
+		}
+	}
+
 	return PropertyDefinition{
 		Name:     v.Name(),
 		Syntax:   variableSyntax(v.Kind()),
@@ -38,6 +47,13 @@ func ofVariable(v *rules.Variable) *registration {
 	r, err := register(VariableDefinition(v))
 	if err != nil {
 		return nil
+	}
+	if v.Follows() != nil {
+		kept, kindErr := parseSyntax(variableSyntax(v.Kind()))
+		if kindErr != nil {
+			return nil
+		}
+		r.syntax = kept
 	}
 	r.variable = v
 
@@ -193,7 +209,7 @@ func overVariable(d *Declaration, v *rules.Variable) string {
 	late, _ := d.Late().(interface{ Written() (any, bool) })
 	written, ofFunction := late.Written()
 	if !ofFunction {
-		return readingText(v.Name())
+		return readingText(v.Reading())
 	}
 
 	write := languageProps[d.Name()].naming

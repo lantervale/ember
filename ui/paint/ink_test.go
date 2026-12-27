@@ -195,7 +195,7 @@ func TestInkIsWorkedOutOnceForATreeAndAgainWhenItSaysSo(t *testing.T) {
 	assert.Empty(t, r.of("rect"), "below the viewport")
 
 	late.Style.Shadows = []computed.Shadow{{Y: -900, Color: blue}}
-	tr.Inked = false
+	tr.DropInk()
 	r = newRecorder()
 	Paint(r, tr)
 	assert.Equal(t, 1, drawn(r, "rect", blue), "its shadow now reaches into view")

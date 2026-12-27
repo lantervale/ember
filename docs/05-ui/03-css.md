@@ -201,7 +201,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `text-orientation` and `text-combine-upright` ([below](#writing-modes))
 - `text-transform` (in text fields too: drawn cased, the value kept as typed, the caret and selection following what's drawn)
 - small capitals (in text fields, a select's list and a broken picture's alt text too)
-- `white-space` (a tab it keeps goes to the next stop, `tab-size` spaces of the font apart or a length, measured from the line's start before its indent, and a carriage return takes no room and breaks no line; under `break-spaces` the spaces and tabs take room at a line's end too, a line may break after any of them but not before the first after a word, unless `overflow-wrap` or `word-break: break-word` lets words break and it does not fit, and `justify` widens those between words alone, [decision 0178](../99-decisions/0178-spaces-break-spaces-keeps-are-units-of-a-line-and-break-all-reads-letters-as-ideographs.md)) and its longhands `white-space-collapse` (`collapse`, `preserve`, `preserve-breaks`, `break-spaces`) and `text-wrap-mode` (`wrap`, `nowrap`)
+- `white-space` (a tab it keeps goes to the next stop, `tab-size` spaces of the font apart or a length, measured from the line's start before its indent; under `pre` spaces and tabs do not hang: they wrap as a word does where they do not fit; and a carriage return takes no room and breaks no line; under `break-spaces` the spaces and tabs take room at a line's end too, a line may break after any of them but not before the first after a word, unless `overflow-wrap` or `word-break: break-word` lets words break and it does not fit, and `justify` widens those between words alone, [decision 0178](../99-decisions/0178-spaces-break-spaces-keeps-are-units-of-a-line-and-break-all-reads-letters-as-ideographs.md)) and its longhands `white-space-collapse` (`collapse`, `preserve`, `preserve-breaks`, `break-spaces`) and `text-wrap-mode` (`wrap`, `nowrap`)
 - An ideographic space (U+3000) never collapses. A line may break after it, and at a line's end it hangs, with the spaces between it and another; `break-spaces` has it take room there, and `pre` keeps it on its line. It counts in a box's `max-content` width, and `justify` widens it, as in Chrome.
 - `text-wrap` and `text-wrap-style` ([below](#balanced-and-pretty-lines))
 - `hyphens` and `hyphenate-character` (a soft hyphen takes no room and shows nothing, but where its line breaks, which then ends in the hyphen; `none` breaks at none)
@@ -319,7 +319,7 @@ Lay a screen out with flex or grid; tables are for tabular data, floats for text
 go run ./examples/92-ui-kit -element floated
 ```
 
-A float leaves the flow for the left or right edge of its container, and the lines after it take the room beside it; a line whose first word is wider than that room goes below the float.
+A float leaves the flow for the left or right edge of its container, and the lines after it take the room beside it; a line whose first word is wider than that room goes below the float. In a block whose lines do not wrap (`white-space: nowrap` or `pre`), it stays beside the float and overflows.
 
 - `clear` puts a block below the floats of a side.
 - On a `br` (or `<br clear="all|left|right">`) it starts the next line below them, or, where the `br` ends its block's lines, has the block reach below them, as Chrome does; a `br` just before the end of an element clears nothing, as in Chrome ([decision 0218](../99-decisions/0218-a-br-clears-from-the-end-of-its-line-and-blocks-follow-the-floats-where-they-were-laid-out.md)).
@@ -644,7 +644,9 @@ A card's text cut after a few lines, its last ending in an ellipsis, is the web'
 
 - `balance` breaks the block's first paragraph so, when it has up to six lines and at least three places to break, else narrows the width the whole block breaks at, to within a pixel, as far as it keeps as many lines, when it holds no forced break; its lines are still aligned in the block's width.
 - `pretty` breaks so the last four lines of each paragraph whose last line is a single word under a third of the line, or whose two lines before the last end in hyphens.
-- Both keep the lines as they were where the new ones would be more or fewer, where a word is too wide for its line, cut or not, and in a block under a `line-clamp` or whose lines go round floats.
+- Both keep the lines as they were where the new ones would be more or fewer, and where a word is too wide for its line, cut or not.
+- Under a `line-clamp` or a `-webkit-line-clamp`, both take the lines it shows for the whole paragraph, ending where they did.
+- Beside floats, `pretty` keeps the lines as they were. `balance` evens them where the text starts beside the floats, their room changes once, below them, and every line is as high as the block's own text: no image, no float among the words, nothing raised or lowered.
 - Under a `::first-line`, `balance` only narrows the width, and `pretty` keeps the lines as they were.
 - `text-wrap: nowrap` is `white-space`'s `nowrap`; `stable` breaks as `auto`.
 - Vertical lines balance, wrap pretty and break at soft hyphens the same way.

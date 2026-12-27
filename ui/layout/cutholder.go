@@ -42,7 +42,7 @@ func (t *tree) containInCuts(n, kid *node, waiting []oofCandidate, content geom.
 // positionedCut is the nearest positioned inline element round e that n's blocks cut, nil
 // for none.
 func (n *node) positionedCut(e *dom.Node) *cutInline {
-	for p := e.Parent(); p != nil && p != n.box.Node; p = p.Parent() {
+	for p := dom.DrawnIn(e); p != nil && p != n.box.Node; p = dom.DrawnIn(p) {
 		for _, c := range n.cuts {
 			if c.box.Node == p && c.box.Style.Position != computed.Static {
 				return c
@@ -131,7 +131,7 @@ func (t *tree) cutEnds(k *node, cut *cutInline) (geom.Rect, geom.Rect, bool) {
 // to the element upTo; cb is what their offsets' percentages are of.
 func movedAround(e, upTo *dom.Node, cb size) geom.Vec2 {
 	var moved geom.Vec2
-	for p := e; p != nil && p != upTo; p = p.Parent() {
+	for p := e; p != nil && p != upTo; p = dom.DrawnIn(p) {
 		if isInline(p) {
 			moved = moved.Add(inlineOffset(styleOf(p), cb))
 		}

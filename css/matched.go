@@ -33,6 +33,8 @@ const (
 	// Hint is what the element's presentational attributes stand for, a
 	// picture's width and height.
 	Hint
+	// BaseStyle is what the element's control gives it by ui.BaseStyle.
+	BaseStyle
 )
 
 // Match is one source of declarations that apply to an element: a rule
@@ -103,14 +105,14 @@ func (ins Inspector) Matched() []Match {
 		}
 	}
 	type key struct {
-		sheet        *Sheet
-		rule         int
-		inline, hint bool
+		sheet  *Sheet
+		rule   int
+		origin Origin
 	}
 	at := map[key]int{}
 	var out []Match
 	for _, f := range slices.Backward(list) {
-		k := key{f.Sheet, f.Rule, f.Inline, f.Hint}
+		k := key{f.Sheet, f.Rule, originOf(f)}
 		if _, seen := at[k]; seen {
 			continue
 		}
@@ -118,7 +120,7 @@ func (ins Inspector) Matched() []Match {
 		out = append(out, matchOf(f))
 	}
 	for _, f := range list {
-		m := &out[at[key{f.Sheet, f.Rule, f.Inline, f.Hint}]]
+		m := &out[at[key{f.Sheet, f.Rule, originOf(f)}]]
 		d := f.Decl
 		m.Declarations = append(m.Declarations, MatchedDeclaration{
 			Name: d.Name(), Value: declaredValue(d), Important: d.Important(), Pos: d.Pos(),
@@ -142,21 +144,30 @@ func winsAny(winner map[string]*Declaration, d *Declaration) bool {
 	return slices.ContainsFunc(properties.Longhands(d.Name()), func(name string) bool { return winner[name] == d })
 }
 
+func originOf(f cascade.Found) Origin {
+	switch {
+	case f.BaseStyle:
+		return BaseStyle
+	case f.Inline:
+		return Inline
+	case f.Hint:
+		return Hint
+	case f.Agent:
+		return Agent
+	}
+
+	return Author
+}
+
 // matchOf is the Match f's declaration is of, without its declarations.
 func matchOf(f cascade.Found) Match {
-	switch {
-	case f.Inline:
-		return Match{Origin: Inline}
-	case f.Hint:
-		return Match{Origin: Hint}
+	if f.Sheet == nil {
+		return Match{Origin: originOf(f)}
 	}
 	s, r := f.Sheet, &f.Sheet.Rules[f.Rule]
-	m := Match{Sheet: s, Pos: r.Pos()}
+	m := Match{Sheet: s, Pos: r.Pos(), Origin: originOf(f)}
 	if r.In != nil {
 		m.Sheet = r.In
-	}
-	if f.Agent {
-		m.Origin = Agent
 	}
 	written := make([]string, len(r.Selectors()))
 	for place, sel := range r.Selectors() {

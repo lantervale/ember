@@ -137,7 +137,7 @@ func (d *Document) showHandles() {
 				Attr("data-side", side),
 				Attr("aria-hidden", "true"),
 			)
-			d.html.Append(ts.handles[i])
+			dom.Carry(d.html, ts.handles[i])
 		}
 	}
 	ts.shownFor = [2]Position{d.sel.anchor, d.sel.focus}
@@ -146,8 +146,8 @@ func (d *Document) showHandles() {
 func (d *Document) hideHandles() {
 	ts := &d.touchSel
 	for i, h := range ts.handles {
-		if h != nil && h.Parent() != nil {
-			h.Parent().Remove(h)
+		if h != nil {
+			dom.Drop(h)
 		}
 		ts.handles[i] = nil
 	}
