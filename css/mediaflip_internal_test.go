@@ -77,6 +77,12 @@ func TestAMediaFlipRestylesWhatTheFlippedRulesCanMatch(t *testing.T) {
 		{"a rule turned off", []string{base, `@media (max-width: 700px) { .note { margin: 3px } }`}, 2},
 		{"a viewport reader beside a flip", []string{base, `.box { width: 10vw }`, narrow + `.note { color: red }` + closes},
 			3},
+		{":root, its own box", []string{base, narrow + `:root { margin: 2px }` + closes}, 1},
+		{"an attribute", []string{base, narrow + `[data-state] { margin: 2px }` + closes}, 2},
+		{"an :is() of classes", []string{base, narrow + `:is(.box, .note) { margin: 2px }` + closes}, 3},
+		{"a @container rule, by its selectors", []string{base, `.box { container-type: inline-size }`,
+			narrow + `@container (min-width: 10px) { .note { margin: 2px } }` + closes}, 2},
+		{"a @scope rule, by its selectors", []string{base, narrow + `@scope (.box) { p { margin: 2px } }` + closes}, 2},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			restyled, all := mediaChange(t, c.sheets, smallScreen(), wideScreen())
@@ -101,7 +107,7 @@ func TestAMediaChangeRestylesNothingOrTheWholePageAtItsReach(t *testing.T) {
 		sheets []string
 	}{
 		{"no key", []string{base, narrow + `* { margin: 1px }` + closes}},
-		{":root", []string{base, narrow + `:root { --x: 1px }` + closes}},
+		{"an :is() holding no key", []string{base, narrow + `:is(.box, *) { margin: 1px }` + closes}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			if restyled, all := mediaChange(t, c.sheets, smallScreen(), wideScreen()); restyled < all {

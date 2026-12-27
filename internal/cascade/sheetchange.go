@@ -9,44 +9,125 @@ import (
 	"github.com/lantervale/ember/internal/selectors"
 )
 
-// keys are the ids, classes and tags of compounds: a key of an element
-// is one it has.
+// keys are what compounds name: ids, classes, tags, attributes by their
+// name, the root, and the subjects an :is() or a :where() holds. A key
+// of an element is one it has.
 type keys struct {
-	ids, classes map[string]bool
-	tags         map[dom.Tag]bool
+	ids, classes, attributes map[string]bool
+	tags                     map[dom.Tag]bool
+	root                     bool
 }
 
 // add keys c by its first id, else its first class, else its tag, as the
-// sheets' buckets do, and reports whether c has one.
+// sheets' buckets do; else by the name of its first attribute, else by
+// the root for :root, else by the subjects of the selectors its :is() or
+// :where() holds, each keyed in turn. It reports whether c has a key.
 func (k *keys) add(c selectors.Compound) bool {
 	switch {
 	case len(c.IDs()) > 0:
-		if k.ids == nil {
-			k.ids = map[string]bool{}
-		}
-		k.ids[c.IDs()[0]] = true
+		k.ids = marked(k.ids, c.IDs()[0])
 	case len(c.Classes()) > 0:
-		if k.classes == nil {
-			k.classes = map[string]bool{}
-		}
-		k.classes[c.Classes()[0]] = true
+		k.classes = marked(k.classes, c.Classes()[0])
 	case selectors.TagOf(&c) != dom.TextTag:
-		if k.tags == nil {
-			k.tags = make(map[dom.Tag]bool)
-		}
-		k.tags[selectors.TagOf(&c)] = true
+		k.tags = marked(k.tags, selectors.TagOf(&c))
+	case len(c.Attributes()) > 0:
+		k.attributes = marked(k.attributes, c.Attributes()[0].Name())
+	case isRoot(c):
+		k.root = true
 	default:
+		return k.addHeld(c)
+	}
+	return true
+}
+
+// addHeld keys c by the subjects of the selectors its :is() and :where()
+// hold, and reports whether it holds one and each subject has a key: an
+// element c matches is one of those subjects.
+func (k *keys) addHeld(c selectors.Compound) bool {
+	subjects, held := heldSubjects(c)
+	if !held {
 		return false
+	}
+	for _, subject := range subjects {
+		if !k.add(subject) {
+			return false
+		}
+	}
+	return true
+}
+
+// marked is m with key set, made where m is nil.
+func marked[K comparable](m map[K]bool, key K) map[K]bool {
+	if m == nil {
+		m = map[K]bool{}
+	}
+	m[key] = true
+	return m
+}
+
+// isRoot reports whether c asks for the root element, :root.
+func isRoot(c selectors.Compound) bool {
+	return slices.ContainsFunc(selectors.PseudoClasses(&c), func(p selectors.PseudoClass) bool {
+		return p.Kind() == selectors.KindRoot
+	})
+}
+
+// heldSubjects are the subjects of the selectors c's :is() and :where()
+// hold, and whether c holds one.
+func heldSubjects(c selectors.Compound) ([]selectors.Compound, bool) {
+	var subjects []selectors.Compound
+	held := false
+	for _, p := range selectors.PseudoClasses(&c) {
+		if p.Kind() != selectors.KindIs && p.Kind() != selectors.KindWhere {
+			continue
+		}
+		held = true
+		for _, sel := range p.Selectors() {
+			subjects = append(subjects, subjectOf(sel))
+		}
+	}
+	return subjects, held
+}
+
+// subjectOf is the compound an element sel matches is, its last.
+func subjectOf(sel selectors.Selector) selectors.Compound {
+	compounds := sel.Compounds()
+	return compounds[len(compounds)-1]
+}
+
+// named reports whether c narrows to an id or a class, itself or through
+// every subject its :is() or :where() holds: a key narrower than a tag or
+// an attribute.
+func named(c selectors.Compound) bool {
+	if len(c.IDs()) > 0 || len(c.Classes()) > 0 {
+		return true
+	}
+	subjects, held := heldSubjects(c)
+	if !held {
+		return false
+	}
+	for _, subject := range subjects {
+		if !named(subject) {
+			return false
+		}
 	}
 	return true
 }
 
 // of reports whether n has one of k.
 func (k *keys) of(n *dom.Node) bool {
-	if k.tags[n.Tag()] || n.ID() != "" && k.ids[n.ID()] {
+	if k.tags[n.Tag()] || n.ID() != "" && k.ids[n.ID()] || k.root && n.Parent() == nil {
 		return true
 	}
-	return len(k.classes) > 0 && slices.ContainsFunc(n.Classes(), func(c string) bool { return k.classes[c] })
+	if len(k.classes) > 0 && slices.ContainsFunc(n.Classes(), func(c string) bool { return k.classes[c] }) {
+		return true
+	}
+	for name := range k.attributes {
+		if _, has := n.Attr(name); has {
+			return true
+		}
+	}
+	return false
 }
 
 // reach is what a sheet added or removed can restyle: the elements its
@@ -75,7 +156,7 @@ func reachOf(s *rules.Sheet) reach {
 		r.frames[k.Name()] = true
 	}
 	for _, rule := range s.Rules {
-		if rule.Starting() || len(rule.Containers()) > 0 || rule.Scope() != nil {
+		if rule.Starting() {
 			return reach{full: true}
 		}
 		for _, sel := range rule.Selectors() {
@@ -90,16 +171,16 @@ func reachOf(s *rules.Sheet) reach {
 // keyed keys sel in r and reports whether it could: by an id or a class
 // of its subject; else by the nearest compound above or before it with
 // one, whose subtree or later siblings then restyle; else by its
-// subject's tag, else the nearest tag above or before it. An id or a
-// class anywhere narrows more than a tag: .menu a keys .menu, not every
-// link.
+// subject's tag, attribute or root, else the nearest above or before it.
+// An id or a class anywhere narrows more than a tag: .menu a keys .menu,
+// not every link. A rule of an @container or an @scope keys as any: what
+// it matches is among what its selectors alone match.
 func (r *reach) keyed(sel selectors.Selector) bool {
 	if sel.PseudoElement() == "slotted" || sel.PseudoElement() == "part" ||
 		slices.ContainsFunc(sel.Compounds(), func(c selectors.Compound) bool { return selectors.Nests(&c) }) {
 		return false
 	}
 	last := len(sel.Compounds()) - 1
-	named := func(c selectors.Compound) bool { return len(c.IDs()) > 0 || len(c.Classes()) > 0 }
 	above := func(i int) *keys {
 		if sel.Combinators()[i].Sibling() {
 			return &r.after
@@ -160,8 +241,7 @@ func sheetsReach(old, now []*rules.Sheet) ([]reach, bool) {
 // can restyle, old and now the rules off before and after: one reach a
 // sheet with a flipped rule, keyed by the flipped rules alone, as a sheet
 // added is by all of its rules. It is false when a flipped rule reaches
-// further, a container or scope rule or a selector without a key: the
-// whole page restyles then.
+// further, a selector without a key: the whole page restyles then.
 func flippedReach(sheets []*rules.Sheet, old, now [][]bool) ([]reach, bool) {
 	var out []reach
 	for si, s := range sheets {
@@ -172,9 +252,6 @@ func flippedReach(sheets []*rules.Sheet, old, now [][]bool) ([]reach, bool) {
 				continue
 			}
 			rule := &s.Rules[ri]
-			if len(rule.Containers()) > 0 || rule.Scope() != nil {
-				return nil, false
-			}
 			for _, sel := range rule.Selectors() {
 				if !r.keyed(sel) {
 					return nil, false
