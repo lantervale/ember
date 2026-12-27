@@ -57,9 +57,12 @@ func (s *passStamp) take(o *passStamp) {
 	s.inputs, s.effects = inputs, effects
 }
 
-// hold notes that the target was drawn now, with stamp when stamped.
-func (t *passTarget) hold(stamp *passStamp, stamped bool) {
-	t.result++
+// hold notes that the target was drawn now, the drawing-th of the renderer, with stamp
+// when stamped. The renderer counts the drawings, not the target: a target made again
+// at another size would count from one again, and a stamp that read the old one at
+// its first drawing would match the new one at its first.
+func (t *passTarget) hold(stamp *passStamp, stamped bool, drawing uint64) {
+	t.result = drawing
 	t.held = stamped
 	if stamped {
 		t.drawn.take(stamp)

@@ -21,6 +21,10 @@ type calcKind uint8
 const (
 	fnClamp = "clamp"
 	fnRound = "round"
+	fnMin   = "min"
+	fnMax   = "max"
+	// fnProgress is not among mathOps, which it is made of.
+	fnProgress = "progress"
 	// unitDppx is a resolution's canonical unit.
 	unitDppx = "dppx"
 )
@@ -32,9 +36,10 @@ const (
 	calcNegate
 	calcInvert
 	calcFunction
-	// calcChannel is a relative colour's channel named in its math, its
-	// name in name: a number not known until the colour computes.
-	calcChannel
+	// calcNamed is a value not known where it is declared, written as name: a
+	// relative colour's channel, the element's place among its siblings, the size
+	// of a calc-size().
+	calcNamed
 )
 
 // calcNode is a node of a calculation tree: a numeric value (num in
@@ -85,12 +90,12 @@ func specifiedMath(c Component) (string, bool) {
 }
 
 // mathScope is what a calculation may name besides numbers and
-// constants: a relative colour's channels.
+// constants: a relative colour's channels, a calc-size()'s size.
 type mathScope struct {
-	channels map[string]bool
+	names map[string]bool
 }
 
-// specified is specifiedMath with the scope's channels read as numbers.
+// specified is specifiedMath with the scope's names left as they are.
 func (s mathScope) specified(c Component) (string, bool) {
 	if c.Kind != Function {
 		return "", false
@@ -107,7 +112,11 @@ func (s mathScope) specified(c Component) (string, bool) {
 		if minOrMax(root) || root.name == fnClamp || !strings.EqualFold(c.Text, fnCalc) {
 			return calcText(root, true), true // Chrome keeps calc() round the others
 		}
-	case calcSumNode, calcProductNode, calcNegate, calcInvert, calcChannel:
+	case calcNamed:
+		if !s.names[root.name] {
+			return root.name, true
+		}
+	case calcSumNode, calcProductNode, calcNegate, calcInvert:
 	}
 
 	return "calc(" + calcText(root, true) + ")", true
@@ -120,7 +129,10 @@ func (s mathScope) nodeOf(c Component) (*calcNode, bool) {
 	if fn == fnCalc {
 		return s.sumOf(c.Args)
 	}
-	if _, known := mathOps[fn]; !known && fn != fnClamp && fn != fnRound {
+	if isSiblingPlace(c) {
+		return &calcNode{kind: calcNamed, name: fn + "()"}, true
+	}
+	if _, known := mathOps[fn]; !known && fn != fnClamp && fn != fnRound && fn != fnProgress {
 		return nil, false
 	}
 	n := &calcNode{kind: calcFunction, name: fn}
@@ -142,7 +154,7 @@ func (s mathScope) nodeOf(c Component) (*calcNode, bool) {
 		}
 		n.kids = append(n.kids, kid)
 	}
-	if len(n.kids) == 0 {
+	if len(n.kids) == 0 || fn == fnProgress && len(n.kids) != 3 {
 		return nil, false
 	}
 
@@ -257,8 +269,8 @@ func (p *calcReader) value() (*calcNode, bool) {
 		return p.scope.nodeOf(c)
 	case Ident:
 		name := strings.ToLower(c.Text)
-		if p.scope.channels[name] {
-			return &calcNode{kind: calcChannel, name: name}, true
+		if p.scope.names[name] {
+			return &calcNode{kind: calcNamed, name: name}, true
 		}
 		if v, ok := mathConstants[name]; ok {
 			return &calcNode{num: v}, true
@@ -284,7 +296,7 @@ func (p *calcReader) value() (*calcNode, bool) {
 
 // simplifyCalc simplifies a calculation tree as CSS Values 4 does.
 func simplifyCalc(n *calcNode) *calcNode {
-	if n.kind == calcLeaf || n.kind == calcChannel {
+	if n.kind == calcLeaf || n.kind == calcNamed {
 		return n
 	}
 	for i, k := range n.kids {
@@ -292,6 +304,10 @@ func simplifyCalc(n *calcNode) *calcNode {
 	}
 	switch n.kind {
 	case calcFunction:
+		n = halfClamp(n)
+		if n.kind != calcFunction {
+			return n
+		}
 		if minOrMax(n) && len(n.kids) == 1 {
 			return n.kids[0] // the least or the most of one value is it
 		}
@@ -304,7 +320,9 @@ func simplifyCalc(n *calcNode) *calcNode {
 			return &calcNode{num: -k.num, unit: k.unit}
 		case calcNegate:
 			return k.kids[0]
-		case calcSumNode, calcProductNode, calcInvert, calcFunction, calcChannel:
+		case calcSumNode:
+			return negatedSum(k)
+		case calcProductNode, calcInvert, calcFunction, calcNamed:
 		}
 	case calcInvert:
 		switch k := n.kids[0]; {
@@ -317,10 +335,41 @@ func simplifyCalc(n *calcNode) *calcNode {
 		return simplifySum(n)
 	case calcProductNode:
 		return simplifyProduct(n)
-	case calcLeaf, calcChannel:
+	case calcLeaf, calcNamed:
 	}
 
 	return n
+}
+
+// halfClamp is a clamp() with a bound left none as the min(), the max() or the value
+// it comes to; any other function as it is.
+func halfClamp(n *calcNode) *calcNode {
+	if n.name != fnClamp || len(n.kids) != 3 {
+		return n
+	}
+
+	least, value, most := n.kids[0], n.kids[1], n.kids[2]
+	switch {
+	case least.none && most.none:
+		return value
+	case least.none:
+		return &calcNode{kind: calcFunction, name: fnMin, kids: []*calcNode{value, most}}
+	case most.none:
+		return &calcNode{kind: calcFunction, name: fnMax, kids: []*calcNode{least, value}}
+	default:
+		return n
+	}
+}
+
+// negatedSum is a sum with each of its terms negated.
+func negatedSum(sum *calcNode) *calcNode {
+	negated := &calcNode{kind: calcSumNode}
+	for _, term := range sum.kids {
+		opposite := simplifyCalc(&calcNode{kind: calcNegate, kids: []*calcNode{term}})
+		negated.kids = append(negated.kids, opposite)
+	}
+
+	return negated
 }
 
 // flattened are n's kids with those of its kids of its own kind in
@@ -374,6 +423,7 @@ func simplifyProduct(n *calcNode) *calcNode {
 		}
 		kids = append(kids, k)
 	}
+	kids, numbers = withoutNumber(kids, numbers)
 	if len(kids) == 1 {
 		return kids[0]
 	}
@@ -392,6 +442,23 @@ func simplifyProduct(n *calcNode) *calcNode {
 	}
 
 	return &calcNode{kind: calcProductNode, kids: kids}
+}
+
+// withoutNumber is a product's kids with the number at numbers, -1 for none, multiplied
+// into the first of its values with a unit, and where the number stands then.
+func withoutNumber(kids []*calcNode, numbers int) ([]*calcNode, int) {
+	value := slices.IndexFunc(kids, func(k *calcNode) bool {
+		return k.kind == calcLeaf && k.unit != ""
+	})
+	if numbers < 0 || value < 0 {
+		return kids, numbers
+	}
+
+	product := &calcNode{num: kids[numbers].num * kids[value].num, unit: kids[value].unit}
+	merged := slices.Clone(kids)
+	merged[value] = product
+
+	return slices.Delete(merged, numbers, numbers+1), -1
 }
 
 func allLeaves(kids []*calcNode) bool {
@@ -457,6 +524,9 @@ func workedOut(n *calcNode) (*calcNode, bool) {
 		unit, seen = k.unit, true
 		args[i] = k.num
 	}
+	if n.name == fnProgress {
+		return &calcNode{num: progressOf(args)}, true
+	}
 	if unit == "%" {
 		return nil, false // a function of percentages waits for what they are of
 	}
@@ -497,6 +567,13 @@ func workedOut(n *calcNode) (*calcNode, bool) {
 	return nil, false
 }
 
+// progressOf is how far args[0] is from args[1] to args[2], held between 0 and 1.
+func progressOf(args []float64) float64 {
+	way := (args[0] - args[1]) / (args[2] - args[1])
+
+	return max(0, min(way, 1))
+}
+
 // leafText writes a numeric value of a calculation: an infinite one or
 // NaN as a product with 1 of its unit.
 func leafText(n *calcNode) string {
@@ -531,7 +608,7 @@ func calcText(n *calcNode, root bool) string {
 	switch n.kind {
 	case calcLeaf:
 		return leafText(n)
-	case calcChannel:
+	case calcNamed:
 		return n.name
 	case calcFunction:
 		args := make([]string, 0, len(n.kids)+1)

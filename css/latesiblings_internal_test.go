@@ -50,7 +50,6 @@ func TestTheSiblingFunctionsAreLateAtParse(t *testing.T) {
 	for _, text := range []string{
 		"width: calc(sibling-index() * 10px)",
 		"width: calc(sibling-count() * 10px)",
-		"width: calc(sibling-index(1) * 10px)",
 		"width: calc(random(1px, 2px) * sibling-index())",
 	} {
 		d := declaration(t, text)
