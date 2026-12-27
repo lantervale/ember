@@ -306,6 +306,10 @@ type lighting struct {
 	lightVerts                    *wgpu.Buffer
 	sampler                       *wgpu.Sampler
 	pictures                      map[*platform.Window]*lightPictures
+	// most is how many lights a window draws, as many as the device binds; 0 until init asks
+	// it. toldMost is whether a program that asked for more was told.
+	most     int
+	toldMost bool
 	// rows, lights, points, suns and vertices are this frame's, in memory
 	// of their own, as cgo reads them.
 	rows     [][4]float32
@@ -340,6 +344,9 @@ type glowTexture struct {
 func (r *webgpu2D) initLights(d *wgpu.Device) error {
 	b := &gpuBuild{d: d}
 	l := &r.lights
+	if l.most == 0 {
+		l.most = lightsWithin(d.UniformLimit())
+	}
 	if err := l.initLayouts(b); err != nil {
 		return err
 	}
@@ -472,7 +479,7 @@ func (l *lighting) initPipes(b *gpuBuild) error {
 	maxed := wgpu.BlendComponent{Op: wgpu.Max, Src: wgpu.One, Dst: wgpu.One}
 	l.silMaskPipe = pipe(
 		"light silhouette mask",
-		silhouetteMaskWGSL,
+		holdingLights(silhouetteMaskWGSL, l.most),
 		wgpu.PipelineSpec{Layouts: []*wgpu.BindGroupLayout{l.castSet, l.pictureSetLayout},
 			Vertex: "mask_vs", Fragment: "mask_fs",
 			Buffers: []wgpu.VertexBuffer{{Stride: unsafe.Sizeof(si), Instance: true, Attributes: []wgpu.Attribute{
@@ -495,7 +502,7 @@ func (l *lighting) initPipes(b *gpuBuild) error {
 	for i := range l.subtractPipe {
 		l.subtractPipe[i] = pipe(
 			"light subtract",
-			stretching(lightPictureWGSL, i == 1),
+			stretching(holdingLights(lightPictureWGSL, l.most), i == 1),
 			wgpu.PipelineSpec{Layouts: []*wgpu.BindGroupLayout{l.pictureSet},
 				Vertex: lightVS, Fragment: lightFS, Stride: unsafe.Sizeof(v),
 				Attributes: lightAttributes(),
@@ -505,7 +512,7 @@ func (l *lighting) initPipes(b *gpuBuild) error {
 	for i := range l.picturePipe {
 		l.picturePipe[i] = pipe(
 			"light picture",
-			stretching(lightPictureWGSL, i == 1),
+			stretching(holdingLights(lightPictureWGSL, l.most), i == 1),
 			wgpu.PipelineSpec{Layouts: []*wgpu.BindGroupLayout{l.pictureSet},
 				Vertex: lightVS, Fragment: lightFS, Stride: unsafe.Sizeof(v),
 				Attributes: lightAttributes(),
@@ -525,7 +532,7 @@ func (l *lighting) initSilhouettePipes(b *gpuBuild, add *wgpu.Blend) {
 		for back, blend := range []*wgpu.Blend{&subtracted, add} {
 			pl := pipe(
 				"light silhouette",
-				silhouetted(stretching(lightPictureWGSL, i == 1)),
+				silhouetted(stretching(holdingLights(lightPictureWGSL, l.most), i == 1)),
 				wgpu.PipelineSpec{Layouts: []*wgpu.BindGroupLayout{l.pictureSet, l.maskSet},
 					Vertex: lightVS, Fragment: lightFS, Stride: unsafe.Sizeof(v),
 					Attributes: lightAttributes(),
@@ -559,7 +566,7 @@ func (r *webgpu2D) initLightBuffers(b *gpuBuild) error {
 	d, l := b.d, &r.lights
 	uniform := b.uniform
 	l.rows = make([][4]float32, draw.MaxShadowLights)
-	l.lights = make([]gpuLight, max2DLights)
+	l.lights = make([]gpuLight, l.most)
 	l.points = make([][4]float32, maxLightPoints)
 	l.suns = make([][4]float32, 3*maxSuns)
 	l.rowsBuf = uniform(len(l.rows) * 16)
@@ -576,7 +583,7 @@ func (r *webgpu2D) initLightBuffers(b *gpuBuild) error {
 		}
 	}
 	l.shadeData = make([][4]float32, len(l.rows)+maxShades*maxSuns)
-	l.casts = make([][4]float32, 2*len(l.lights))
+	l.casts = make([][4]float32, 2*max2DLights)
 	l.castsBuf = uniform(len(l.casts) * 16)
 	l.pageSide = make([]float32, 4)
 	l.pageBuf = uniform(16)
@@ -945,7 +952,11 @@ func (l *lighting) layout(li *draw.Lighting, rect geom.Rect) lightFrame {
 			}
 			continue
 		}
-		if f.lights >= len(l.lights) || len(li.Points) > len(l.points)-f.points {
+		if f.lights >= len(l.lights) {
+			l.tellMost()
+			continue
+		}
+		if len(li.Points) > len(l.points)-f.points {
 			continue
 		}
 		at := li.At.Sub(origin)

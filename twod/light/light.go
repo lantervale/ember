@@ -13,7 +13,9 @@
 //
 // Limits: a window draws 256 lights, of which 256 shadow rows (a shape
 // light with shadows takes 8), and 4 directional lights; occluders come in
-// 3 groups. A camera drawing Into a render texture draws lit layers unlit.
+// 3 groups. A phone's GPU may take fewer lights, 128 in Apple's simulator:
+// the program then draws the first ones and says so once. A camera drawing
+// Into a render texture draws lit layers unlit.
 // The ambient is one colour (Ambient), or a tiled picture the game paints
 // (AmbientMap).
 package light
