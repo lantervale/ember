@@ -226,7 +226,7 @@ A Document works each frame only for what changed since the last one. `doc.Costs
 - **Layout** runs again only where something changed, and a word measured before is not shaped again ([fonts](#while-it-loads-and-when-it-fails), [decision 0289](../99-decisions/0289-layout-runs-only-where-something-changed.md)). A stylesheet is parsed once, wherever its text arrives, and kept for every Document ([CSS](03-css.md#where-styles-come-from), [decision 0288](../99-decisions/0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md)).
 - **A still Document** asks for no frame at all in a window given `platform.FramesOnDemand()` ([A window](../03-windows/01-a-window.md)).
 
-Keeping the drawing on the GPU, so that a replay uploads nothing and a scroll or a hover draws only what it changed, is [decision 0286](../99-decisions/0286-paint-keeps-what-it-drew-in-chunks-the-gpu-holds.md), being built after [its plan](../design/kept-paint.md): today a replay uploads the frame's drawing again, and a scroll or a hover paints the whole page.
+Keeping the drawing on the GPU, so that a replay uploads nothing and a scroll or a hover draws only what it changed, is [decision 0286](../99-decisions/0286-paint-keeps-what-it-drew-in-chunks-the-gpu-holds.md), built after [its plan](../design/kept-paint.md): a replay draws the frame by reference from buffers the GPU keeps, a scroll places the chunk painted ahead, and a change draws again the chunks that own it, the rest replayed round them.
 
 ## Pictures that aren't files
 
