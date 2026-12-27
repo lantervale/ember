@@ -23,7 +23,7 @@ func tableBoxLook() []rule {
 	table := selector.Tag(gridName)
 	caption := selector.Tag("caption")
 	title := tableTitles()
-	cell := tableCells()
+	footer := well.Descendant(selector.Tag("tfoot"))
 
 	return []rule{
 		typed(well,
@@ -59,7 +59,11 @@ func tableBoxLook() []rule {
 			style.BorderBottom(style.BorderMedium, style.BorderNone, style.CurrentColor),
 			style.BorderTop(style.Px(1), style.BorderSolid, style.Var(WindowEdgeColor)),
 		),
-		typed(well.Descendant(selector.Tag("tfoot")).Descendant(cell),
+		typed(footer,
+			style.Set(RowStripeColor, style.RGBA(0, 0, 0, 0)),
+			style.Set(RowHoverColor, style.RGBA(0, 0, 0, 0)),
+		),
+		typed(footer.Descendant(tableCells()),
 			style.BorderTop(style.Px(1), style.BorderSolid, style.Var(WindowEdgeColor)),
 			style.Color(style.Var(MutedColor)),
 		),
@@ -74,16 +78,20 @@ func tableBoxLook() []rule {
 	}
 }
 
-// tableRowsLook draws the cells and the rows.
+// tableRowsLook draws the rows of HTML a program puts in a table, a tr and its tds, as the
+// kit's own (rowStyle, cellStyle), and aligns the cells of both.
 func tableRowsLook() []rule {
 	well := selector.Class("kit-table")
 	title := tableTitles()
 	cell := tableCells()
-	row := well.Descendant(selector.Tag(rowsName)).Child(tableRows())
+	td := selector.Tag("td")
+	body := well.Descendant(selector.Tag(rowsName))
+	tr := body.Child(selector.Tag("tr"))
+	row := body.Child(tableRows())
 	selected := row.Attr(selector.Attr("aria-selected").Equals("true"))
 
 	return []rule{
-		typed(well.Descendant(cell),
+		typed(well.Descendant(td),
 			style.PaddingXY(style.Px(8), style.Px(4)),
 			style.WhiteSpace(style.WhiteSpaceNoWrap),
 		),
@@ -93,26 +101,26 @@ func tableRowsLook() []rule {
 		typed(well.Descendant(title.Class("kit-center")),
 			style.TextAlign(style.TextAlignCenter),
 		).also(well.Descendant(cell.Class("kit-center"))),
-		typed(row.NthChild(2, 0),
-			style.BackgroundColor(style.RGBA(255, 255, 255, 0.025)),
+		typed(tr.NthChild(2, 0),
+			style.BackgroundColor(style.Var(RowStripeColor)),
 		),
-		typed(row.Hover(),
-			style.BackgroundColor(style.RGBA(255, 255, 255, 0.05)),
+		typed(tr.Hover(),
+			style.BackgroundColor(style.Var(RowHoverColor)),
 		),
-		typed(selected.Child(cell),
-			style.BackgroundColor(style.Hex("#e0a040")),
-			style.Color(style.Hex("#2a1a08")),
+		typed(selected.Child(td),
+			style.BackgroundColor(style.Var(RowSelectedColor)),
+			style.Color(style.Var(RowSelectedTextColor)),
 		),
-		typed(selected.Child(cell.FirstChild()),
+		typed(selected.Child(td.FirstChild()),
 			style.BorderTopLeftRadius(style.Px(4)),
 			style.BorderBottomLeftRadius(style.Px(4)),
 		),
-		typed(selected.Child(cell.LastChild()),
+		typed(selected.Child(td.LastChild()),
 			style.BorderTopRightRadius(style.Px(4)),
 			style.BorderBottomRightRadius(style.Px(4)),
 		),
-		typed(row.Attr(selector.Attr("aria-disabled").Equals("true")).Child(cell),
-			style.Color(style.Hex("#6b635a")),
+		typed(row.Attr(selector.Attr("aria-disabled").Equals("true")).Child(td),
+			style.Color(style.Var(RowDimmedTextColor)),
 		),
 	}
 }

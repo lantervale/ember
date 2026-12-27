@@ -82,6 +82,27 @@ var (
 	ButtonTextShadowColor = style.Custom("button-text-shadow-color", style.RGBA(0, 0, 0, 0.8))
 )
 
+// The colours of a table's rows.
+//
+//nolint:gochecknoglobals // as the palette
+var (
+	// RowStripeColor is every second row of a table, --row-stripe-color.
+	RowStripeColor = style.Custom("row-stripe-color", style.RGBA(255, 255, 255, 0.025))
+
+	// RowHoverColor is a row under the pointer, --row-hover-color.
+	RowHoverColor = style.Custom("row-hover-color", style.RGBA(255, 255, 255, 0.05))
+
+	// RowSelectedColor is the selected row, --row-selected-color.
+	RowSelectedColor = style.Custom("row-selected-color", style.Hex("#e0a040"))
+
+	// RowSelectedTextColor is the text of the selected row, --row-selected-text-color.
+	RowSelectedTextColor = style.Custom("row-selected-text-color", style.Hex("#2a1a08"))
+
+	// RowDimmedTextColor is the text of a row SetDimmed greys out,
+	// --row-dimmed-text-color.
+	RowDimmedTextColor = style.Custom("row-dimmed-text-color", style.Hex("#6b635a"))
+)
+
 // A form's widths, set on it by SetLabelWidth and SetFieldWidth.
 //
 //nolint:gochecknoglobals // as the palette

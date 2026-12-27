@@ -33,7 +33,7 @@ func NoHeader() ui.Arg { return ui.Class("kit-no-header") }
 
 // TableRow is a row of a Table, one cell per text.
 func TableRow(cells ...string) *ui.Node {
-	r := newRow()
+	r := newDataRow()
 	for _, c := range cells {
 		r.Append(newCell(ui.Text(c)))
 	}
