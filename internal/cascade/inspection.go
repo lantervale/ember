@@ -68,8 +68,9 @@ func (in *inspection) found(n *dom.Node) []Found {
 	for _, hint := range m.hints {
 		add(Found{applied: applied{Decl: hint, level: authorNormal, layer: hintLayer}, Hint: true, Rule: -1})
 	}
+	xs := m.indexesOf(in.t.all)
 	for si, s := range in.t.all {
-		x := &indexed(s).buckets
+		x := &xs[si].buckets
 		m.nextSheet()
 		var off []bool
 		if m.off != nil {

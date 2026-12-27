@@ -416,6 +416,27 @@ type entry struct {
 	split bool
 }
 
+// indexesOf is the index of each of the sheets, kept from one element to
+// the next while the slice is the same one: the sheets a Transitions holds
+// are a new slice each time they are set, never changed in place, and
+// holding first keeps the array it points into from being another's.
+func (m *matcher) indexesOf(sheets []*rules.Sheet) []*index {
+	if len(sheets) == 0 {
+		return nil
+	}
+	if len(m.indexes) == len(sheets) && m.first == &sheets[0] {
+		return m.indexes
+	}
+
+	m.indexes = m.indexes[:0]
+	for _, s := range sheets {
+		m.indexes = append(m.indexes, indexed(s))
+	}
+	m.first = &sheets[0]
+
+	return m.indexes
+}
+
 // indexed is what the cascade finds the rules of s by, made once.
 func indexed(s *rules.Sheet) *index {
 	made, _ := s.Index(newIndex).(*index)
@@ -593,6 +614,11 @@ type matcher struct {
 	// baseSelect takes in the rules of a select of appearance base-select,
 	// left out otherwise.
 	baseSelect bool
+	// indexes are the indexes of the sheets last matched against, read
+	// once for the slice (indexesOf): a restyle asks for the same sheets
+	// element after element.
+	indexes []*index
+	first   **rules.Sheet
 	// anc, set while a restyle walks the tree, holds the names of the
 	// ancestors of the children of its top: a selector naming one none of
 	// them has is turned down before it is matched.
@@ -616,10 +642,11 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 	if pseudo == "" {
 		m.grouped(m.hints, applied{level: authorNormal, layer: math.MaxInt32})
 	}
+	xs := m.indexesOf(sheets)
 	for si, s := range sheets {
-		x := &indexed(s).buckets
+		x := &xs[si].buckets
 		if pseudo != "" {
-			if x = indexed(s).pseudos[pseudo]; x == nil {
+			if x = xs[si].pseudos[pseudo]; x == nil {
 				continue
 			}
 		}
