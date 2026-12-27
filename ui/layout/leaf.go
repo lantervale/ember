@@ -42,7 +42,12 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 	} else {
 		ratio := n.styledRatio()
 		through := ratioInset(st, pbSum)
-		styleSize := ratioThrough(resolveSize(st.Size, in.parent).mAdd(adj), ratio, through)
+		own := resolveSize(st.Size, in.parent).mAdd(adj)
+		if n.replaced && !some(own.h) && calcOfContent(st.Size.Height) {
+			own.h = n.replacedCalcHeight(own.w, pbSum, adj, in.parent.h)
+			n.intrinsic = true
+		}
+		styleSize := ratioThrough(own, ratio, through)
 		ownMin := resolveMinSize(st, in.parent).mAdd(adj)
 		styledMin := ratioThrough(ownMin, ratio, through)
 		minSize = stretched(styledMin, st.MinSize, st, in.parent)

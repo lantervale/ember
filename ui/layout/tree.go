@@ -343,8 +343,10 @@ type node struct {
 	// lead is how far the line a ruby column stands on starts before it, its
 	// content's tab stops measured from there; tabbed marks a column whose
 	// base holds a tab.
-	lead    float32
-	tabbed  bool
+	lead   float32
+	tabbed bool
+	// column is set on the column of a ruby's pair.
+	column  *rubyColumn
 	control controlKind
 	role    tableRole
 	// slider marks a range laid out as Chrome's: a row of its ::before, its
@@ -1552,7 +1554,7 @@ func (t *tree) markerOf(n *node) (markerContent, bool) {
 			return m, true
 		case n.st.ListImage != "" && t.images != nil:
 			if s, ok := t.images.ImageSize(n.st.ListImage); ok && s.X > 0 && s.Y > 0 {
-				m.picture, m.source = s, n.st.ListImage
+				m.picture, m.source = s.Scale(1/n.st.ListScale()), n.st.ListImage
 				return m, true
 			}
 		}

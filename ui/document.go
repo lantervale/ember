@@ -777,6 +777,7 @@ func docOf(d any) *Document {
 func init() {
 	assets.Of = func(d any, url string) ([]byte, bool) { return docOf(d).imageBytes(url) }
 	assets.MediaType = mediaType
+	cascade.ReadsPictureType = readsType
 	fonts.Of = func(d any) *fonts.Set { return docOf(d).fonts }
 	assets.Styled = func(d any) { docOf(d).style() }
 	assets.Modal = func(doc any, n *dom.Node) (uint64, bool) {
@@ -828,13 +829,15 @@ func cutParts(n *dom.Node) []geom.Rect {
 // it: at the window's size, or at c.Size() when an element hosting the
 // document draws it in its own space.
 func (d *Document) Draw(c *twod.Canvas) {
-	d.scaled(c, func() {
-		d.draw(c)
-		if d.framed == nil {
-			d.drawLists(c)
-		} else {
-			d.showLists()
-		}
+	d.slid(c, func() {
+		d.scaled(c, func() {
+			d.draw(c)
+			if d.framed == nil {
+				d.drawLists(c)
+			} else {
+				d.showLists()
+			}
+		})
 	})
 	d.fitPictures()
 	d.remember()

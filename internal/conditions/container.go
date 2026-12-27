@@ -52,6 +52,14 @@ func NewContainerRule(written string, queries ...ContainerQuery) *ContainerRule 
 // Written is the rule's prelude as its author wrote it.
 func (r *ContainerRule) Written() string { return r.written }
 
+// ReadsStyle reports whether one of r's queries reads the container's
+// custom properties: style(--x), style(--x: v) or a comparison of them.
+func (r *ContainerRule) ReadsStyle() bool {
+	return slices.ContainsFunc(r.queries, func(q ContainerQuery) bool {
+		return q.condition != nil && q.condition.readsStyle()
+	})
+}
+
 // Containers gives what a condition asks of each container.
 type Containers interface {
 	Subject(container *dom.Node) *Subject

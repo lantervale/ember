@@ -52,7 +52,7 @@ func urlTainted(v []Component, under bool) bool {
 			if inside || anyTainted(c.Args) {
 				return true
 			}
-		case c.Kind == Function && (isFn(c, "image-set") || isFn(c, "image")):
+		case c.Kind == Function && (isImageSet(c) || isFn(c, "image")):
 			if stringTainted(c.Args, inside) {
 				return true
 			}

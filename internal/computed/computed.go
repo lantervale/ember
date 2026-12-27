@@ -32,6 +32,10 @@ type Computed struct {
 	// Customs are the custom properties (--name), their text and taint, set
 	// and inherited by css; shared by the elements alike.
 	Customs Customs
+	// Reads are the names of the custom properties its values read
+	// (var()), sorted, nil for none: what a change of the inherited ones
+	// it must be worked out again for.
+	Reads []string
 	// own is the allocation the style was made in, whose slots its
 	// groups fill when they are its own.
 	own *groups
@@ -117,6 +121,19 @@ func (s *Computed) Clone() *Computed {
 	return c
 }
 
+// WithCustoms is s with the custom properties customs and all else the
+// same, sharing s's groups, which neither writes again: the style of an
+// element whose parent passed down other custom properties, none of
+// which its values read.
+func (s *Computed) WithCustoms(customs Customs) *Computed {
+	c := new(Computed)
+	*c = *s
+	c.Customs = customs
+	c.own, c.rare, c.text, c.flex, c.grid = nil, nil, nil, nil, nil
+
+	return c
+}
+
 // Assign gives s the values of o, group by group, into groups of its
 // own: a group s shared is left as it was, and s's and o's groups stay
 // apart.
@@ -140,6 +157,7 @@ func (s *Computed) Assign(o *Computed) {
 	s.ColorInherited = o.ColorInherited
 	s.CurrentColor = o.CurrentColor
 	s.Customs = o.Customs
+	s.Reads = o.Reads
 }
 
 // OwnRare gives s a rare look of its own, a copy of the one it shared,
@@ -185,6 +203,7 @@ func (s *Computed) Start(initial, parent *Computed) {
 	s.ColorInherited = initial.ColorInherited
 	s.CurrentColor = initial.CurrentColor
 	s.Customs = initial.Customs
+	s.Reads = nil
 }
 
 // Starting is a style of initial's values whose text group is parent's
@@ -1557,8 +1576,10 @@ type Text struct {
 	ListName  string
 	// ListImage is list-style-image: the address of the picture a list
 	// item's marker shows in place of its list-style-type, "" for none;
-	// ListGradient the gradient it shows in its place.
+	// ListGradient the gradient it shows in its place. ListDensity is how many
+	// of the picture's pixels make one point, 0 for 1.
 	ListImage    string
+	ListDensity  float32
 	ListGradient *Gradient
 	// ListInside is list-style-position: inside, the marker the first
 	// inline box of the item's first line.
@@ -1870,9 +1891,26 @@ type Image struct {
 	// Fallback is the colour an image() shows while its picture is not
 	// there, as a gradient of that one colour; nil for none.
 	Fallback *Gradient
+	// Density is how many pixels of the picture make one point, an
+	// image-set()'s resolution; 0 stands for 1.
+	Density float32
 	// Text is the source as getComputedStyle writes it, "" where no
 	// cascade wrote it.
 	Text string
+}
+
+// Scale is how many pixels of the picture make one point (Density).
+func (i *Image) Scale() float32 { return densityOr1(i.Density) }
+
+// ListScale is how many pixels of list-style-image's picture make one point.
+func (t *Text) ListScale() float32 { return densityOr1(t.ListDensity) }
+
+func densityOr1(density float32) float32 {
+	if density <= 0 {
+		return 1
+	}
+
+	return density
 }
 
 // Solid is a picture of one colour: a linear gradient from c to c, drawn

@@ -92,7 +92,7 @@ func (p *pen) step(q piece, perGap float32) float32 {
 	}
 	at := p.at()
 	p.raw += float64(q.width)
-	if q.kind == gap {
+	if q.kind == gap && !q.still {
 		p.extra += perGap
 	}
 	return at

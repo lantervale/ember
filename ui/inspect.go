@@ -152,7 +152,7 @@ func (d *Document) BoxesOf(n *Node) (Boxes, bool) {
 		W: border.W + b.Margin.Horizontal(), H: border.H + b.Margin.Vertical()}
 	zoom := d.Zoom()
 
-	return Boxes{Margin: d.toWindow(margin), Border: d.toWindow(border), Padding: d.toWindow(padding),
+	return Boxes{Margin: d.shownAt(margin), Border: d.shownAt(border), Padding: d.shownAt(padding),
 		Content: content, Scrollable: b.Content.Scale(zoom), Scrollbar: b.Scrollbar.Scale(zoom)}, true
 }
 

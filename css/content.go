@@ -78,12 +78,8 @@ func checkContent(v []Component) error {
 			}
 		case alt:
 			return fmt.Errorf("expected a string, attr() or counter() after /, found %q", c.String())
-		case isCrossFade(c):
-			if err := crossFadeTerm(c); err != nil {
-				return err
-			}
-		case c.Kind == URL || c.Kind == Function && strings.EqualFold(c.Text, "url"):
-			if err := urlTerm(c); err != nil {
+		case isContentPicture(c):
+			if err := contentPicture(c); err != nil {
 				return err
 			}
 		case c.Kind == Ident && quoteWords[strings.ToLower(c.Text)] != 0:
@@ -97,6 +93,23 @@ func checkContent(v []Component) error {
 		return fmt.Errorf("content ends with /")
 	}
 	return nil
+}
+
+// isContentPicture reports whether c names a picture among the parts of content.
+func isContentPicture(c Component) bool {
+	return isCrossFade(c) || isImageSet(c) || c.Kind == URL || isFn(c, fnURL)
+}
+
+// contentPicture checks c, a picture among the parts of content.
+func contentPicture(c Component) error {
+	if isCrossFade(c) {
+		return crossFadeTerm(c)
+	}
+	if isImageSet(c) {
+		return imageSetTerm(c)
+	}
+
+	return urlTerm(c)
 }
 
 // checkCounterFunction checks counter(name, style) or, with fixed 2,

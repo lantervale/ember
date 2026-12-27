@@ -1,17 +1,25 @@
 // Command package makes a program written with ember into one to give to
-// others: on macOS, an app that holds the graphics library it loads. Run it
-// in the program's folder:
+// others: on macOS, an app that holds the graphics library it loads, or
+// with -web, on any system, a page for the browser. Run it in the program's
+// folder:
 //
 //	go run github.com/lantervale/ember/tools/package
+//	go run github.com/lantervale/ember/tools/package -web
 //
-// It writes dist/<name>-darwin-<arch>/<name>.app. A folder after it names the
-// program's main package, "." without one. The options say the rest:
+// The first writes dist/<name>-darwin-<arch>/<name>.app, the second
+// dist/<name>-web, a folder to put on a web server. A folder after the
+// options names the program's main package, "." without one. The options say
+// the rest:
 //
-//	-name     the app's name; without it, that of the program's folder
-//	-id       the app's identifier, such as com.example.notes
-//	-version  the app's version, 0.0.0 without it
-//	-arch     arm64 or amd64; without it, this Mac's
+//	-name     the program's name; without it, that of its folder
 //	-into     the folder it is written in, dist without it
+//	-web      make a page for the browser, not an app
+//
+// and, for an app alone:
+//
+//	-id       its identifier, such as com.example.notes
+//	-version  its version, 0.0.0 without it
+//	-arch     arm64 or amd64; without it, this Mac's
 //
 // The app is signed for this machine only: one downloaded elsewhere needs a
 // Developer ID and Apple's notarization before it opens without a warning.
@@ -27,6 +35,8 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"slices"
+	"strings"
 
 	"github.com/lantervale/ember/internal/wgpufetch"
 	"github.com/lantervale/ember/internal/wgpulib"
@@ -46,22 +56,68 @@ func main() {
 }
 
 func run(ctx context.Context, out io.Writer, goos string, args []string) error {
-	a, into, err := asked(args)
+	o, err := asked(args)
 	if err != nil {
 		return err
 	}
-	if goos != "darwin" {
-		return fmt.Errorf("it makes macOS apps only, on a Mac; on %s, give the program with %s beside it: %s fetches it",
-			goos, wgpulib.Name(goos), wgpulib.Command)
+	if o.web {
+		return runWeb(ctx, out, o)
+	}
+	return runApp(ctx, out, goos, o)
+}
+
+func runWeb(ctx context.Context, out io.Writer, o order) error {
+	p := page{
+		program: o.program,
+		name:    o.name,
 	}
 
+	_, _ = fmt.Fprintf(out, "building %s for the browser…\n", p.name)
+	made, err := p.make(ctx, o.into)
+	if err != nil {
+		return err
+	}
+
+	_, err = fmt.Fprintf(out, `%s is ready: %s
+Put the folder on a web server, over https. To try it here:
+	python3 -m http.server -d %q
+then open http://localhost:8000
+`, p.name, made, made)
+	return err
+}
+
+func runApp(ctx context.Context, out io.Writer, goos string, o order) error {
+	a := app{
+		program: o.program,
+		name:    o.name,
+		id:      o.id,
+		version: o.version,
+		arch:    o.arch,
+	}
+	if a.id == "" {
+		a.id = "dev.ember." + identifier(a.name)
+	}
+	if err := a.check(); err != nil {
+		return err
+	}
+	if goos != "darwin" {
+		return fmt.Errorf(
+			"it makes macOS apps on a Mac only, and pages for the browser anywhere, with -web; "+
+				"on %s, give the program with %s beside it: %s fetches it",
+			goos,
+			wgpulib.Name(goos),
+			wgpulib.Command,
+		)
+	}
+
+	var err error
 	a.library, err = library(ctx, out, a.arch)
 	if err != nil {
 		return err
 	}
 
 	_, _ = fmt.Fprintf(out, "building %s…\n", a.name)
-	made, err := a.make(ctx, into)
+	made, err := a.make(ctx, o.into)
 	if err != nil {
 		return err
 	}
@@ -69,38 +125,62 @@ func run(ctx context.Context, out io.Writer, goos string, args []string) error {
 	return err
 }
 
-// asked is the app the arguments ask for, and the folder it goes in.
-func asked(args []string) (app, string, error) {
-	a := app{program: "."}
+// order is what the arguments ask for.
+type order struct {
+	program string
+	name    string
+	into    string
+	web     bool
+	// id, version and arch are an app's alone.
+	id      string
+	version string
+	arch    string
+}
+
+func asked(args []string) (order, error) {
+	o := order{program: "."}
 	flags := flag.NewFlagSet("package", flag.ContinueOnError)
-	flags.StringVar(&a.name, "name", "", "the app's name; without it, that of the program's folder")
-	flags.StringVar(&a.id, "id", "", "the app's identifier, such as com.example.notes")
-	flags.StringVar(&a.version, "version", "0.0.0", "the app's version")
-	flags.StringVar(&a.arch, "arch", runtime.GOARCH, "arm64 or amd64")
-	into := flags.String("into", "dist", "the folder it is written in")
+	flags.StringVar(&o.name, "name", "", "the program's name; without it, that of its folder")
+	flags.StringVar(&o.into, "into", "dist", "the folder it is written in")
+	flags.BoolVar(&o.web, "web", false, "make a page for the browser, not an app")
+	flags.StringVar(&o.id, "id", "", "the app's identifier, such as com.example.notes")
+	flags.StringVar(&o.version, "version", "0.0.0", "the app's version")
+	flags.StringVar(&o.arch, "arch", runtime.GOARCH, "the app's Mac, arm64 or amd64")
 	if err := flags.Parse(args); err != nil {
-		return app{}, "", err
+		return order{}, err
 	}
 
 	switch flags.NArg() {
 	case 0:
 	case 1:
-		a.program = flags.Arg(0)
+		o.program = flags.Arg(0)
 	default:
-		return app{}, "", fmt.Errorf("one program at a time, not %q; options go before it", flags.Args())
+		return order{}, fmt.Errorf("one program at a time, not %q; options go before it", flags.Args())
 	}
 
-	if a.name == "" {
-		folder, err := filepath.Abs(a.program)
+	if o.name == "" {
+		folder, err := filepath.Abs(o.program)
 		if err != nil {
-			return app{}, "", err
+			return order{}, err
 		}
-		a.name = filepath.Base(folder)
+		o.name = filepath.Base(folder)
 	}
-	if a.id == "" {
-		a.id = "dev.ember." + identifier(a.name)
+	if o.name == "." || strings.ContainsAny(o.name, `/\:`) {
+		return order{}, fmt.Errorf("%q is no name for a program: give one with -name", o.name)
 	}
-	return a, *into, a.check()
+
+	return o, appOnly(flags, o.web)
+}
+
+// appOnly is an error for an option of an app given for the browser.
+func appOnly(flags *flag.FlagSet, web bool) error {
+	var err error
+	flags.Visit(func(given *flag.Flag) {
+		if web && slices.Contains([]string{"id", "version", "arch"}, given.Name) {
+			err = fmt.Errorf("-%s is for an app: leave it out with -web", given.Name)
+		}
+	})
+	return err
 }
 
 // library is the graphics library for a Mac of arch, fetched into the user's caches the

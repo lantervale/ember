@@ -142,6 +142,8 @@ func valuesOf(
 		case percentRandom(v) && !colored[name]:
 			// a random() left for a percentage, as Chrome keeps it
 			out[name] = cascadedValue{text: x.randomComputedText(v), declared: true}
+		case len(v) == 1 && isCalcSize(v[0]) && (!writtenFromStyle[name] || !calcSizeMultipliesOut(v[0])):
+			out[name] = cascadedValue{text: x.computedText(name, v), declared: true}
 		case writtenFromStyle[name] && colored[name]:
 			inItsScheme := inScheme(v, c.Dark)
 			out[name] = cascadedValue{text: x.fromStyle(name, inItsScheme, nil), declared: true}
@@ -189,6 +191,27 @@ func (x *readBack) declaredValue(name string, d *Declaration) ([]Component, stri
 func elementColour(s *computed.Computed) string {
 	write := colourOf(textColorOf)
 	return write(s)
+}
+
+// clearBlack is transparent as a colour computes to.
+const clearBlack = "#00000000"
+
+// unsetColourText is text, the value of the longhand name on the element whose style s
+// is, with an initial colour no declaration replaced as what it computes to there: a
+// script reads a background no one set as rgba(0, 0, 0, 0).
+func unsetColourText(name, text string, s *computed.Computed) string {
+	if !colored[name] {
+		return text
+	}
+
+	switch text {
+	case kwTransparent:
+		return clearBlack
+	case kwCurrentColor, properties.Known["color"].Initial:
+		return elementColour(s)
+	}
+
+	return text
 }
 
 // currentColourOf is elementColour as a hash component.
@@ -394,7 +417,13 @@ func (x *readBack) computedText(name string, v []Component) string {
 		return x.writtenWidths(name, v)
 	}
 	if len(v) == 1 {
+		if text, ok := unspacedText(name, v[0]); ok {
+			return text
+		}
 		if text, ok := x.mathValueText(name, v[0]); ok {
+			return text
+		}
+		if text, ok := x.calcSizeComputed(v[0]); ok {
 			return text
 		}
 	}
@@ -565,5 +594,25 @@ func (x *readBack) written(v []Component) string {
 // pixels writes a computed length in px as Chrome does, six significant
 // digits.
 func pixels(px float64) string {
-	return decimal(float32(px)) + "px"
+	return heldText(px, "px")
+}
+
+// unspacedText is c, a letter-spacing or a word-spacing that adds nothing, as Chrome's
+// computed value has it: normal between letters, 0px between words, whichever its author
+// wrote; false for any other value.
+func unspacedText(name string, c Component) (string, bool) {
+	unset := isWord(c, kwNormal)
+	nothing := (c.Kind == Number || c.Kind == Dimension) && c.Num == 0
+	if !unset && !nothing {
+		return "", false
+	}
+
+	switch name {
+	case cssLetterSpacing:
+		return kwNormal, true
+	case cssWordSpacing:
+		return zeroPx, true
+	}
+
+	return "", false
 }

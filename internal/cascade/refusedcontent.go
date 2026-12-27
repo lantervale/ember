@@ -39,7 +39,7 @@ func refusedContentPart(part values.ContentPart) bool {
 	case values.ContentAttribute:
 		return part.Attribute == ""
 	case values.ContentPicture:
-		return part.Picture.Address == ""
+		return part.Picture.Address == "" && len(part.Picture.Choices) == 0
 	case values.ContentSaid:
 	}
 
