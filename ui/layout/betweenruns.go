@@ -42,6 +42,82 @@ func (c *inlineContent) splitStyle(i int) *computed.Computed {
 	return c.owner.st
 }
 
+// runsRound is the run of the last word or atomic inline of the line from piece from
+// before piece i, and the run of the first from i on; false where the two are one run,
+// or one is missing, as before a forced break.
+func (c *inlineContent) runsRound(from, i int) (int, int, bool) {
+	before := i - 1
+	for before >= from && !c.showsAt(before) {
+		before--
+	}
+	after := i
+	for after < len(c.pieces) && !c.showsAt(after) && c.pieces[after].kind != newline {
+		after++
+	}
+	if before < from || after == len(c.pieces) || c.pieces[after].kind == newline {
+		return 0, 0, false
+	}
+	first, second := c.pieces[before].run, c.pieces[after].run
+
+	return first, second, first != second
+}
+
+// followsWrappingMark reports whether a zero-width space, as a wbr's, is the last text of
+// the line from piece from before piece i, and in text that wraps: the break is its own,
+// whatever stands on its two sides.
+func (c *inlineContent) followsWrappingMark(from, i int) bool {
+	for k := i - 1; k >= from && !c.showsAt(k); k-- {
+		if c.pieces[k].text == zeroWidthSpace {
+			return c.wrapsAt(k)
+		}
+	}
+
+	return false
+}
+
+// wrapsBetween reports whether a line may break between runs a and b, where their text
+// lets it: where the element that holds both wraps, or each is in one that does, as in
+// Chrome.
+func (c *inlineContent) wrapsBetween(a, b int) bool {
+	if wraps(c.sharedStyle(a, b).WhiteSpace) {
+		return true
+	}
+
+	return c.wrapsRound(a) && c.wrapsRound(b)
+}
+
+// wrapsRound reports whether the element that holds run i wraps.
+func (c *inlineContent) wrapsRound(i int) bool {
+	r := c.runs[i]
+	if r.atomic == nil {
+		return wraps(r.st.WhiteSpace)
+	}
+	if r.span >= 0 {
+		return wraps(c.spans[r.span].st.WhiteSpace)
+	}
+
+	return wraps(c.owner.st.WhiteSpace)
+}
+
+// showsAt reports whether piece i is a word or an atomic inline.
+func (c *inlineContent) showsAt(i int) bool {
+	kind := c.pieces[i].kind
+
+	return kind == word || kind == atomic
+}
+
+// wrapsBetweenRuns reports whether a line may break beside an atomic inline.
+func (c *inlineContent) wrapsBetweenRuns() bool {
+	for i := 1; i < len(c.runs); i++ {
+		isBeside := c.runs[i-1].atomic != nil || c.runs[i].atomic != nil
+		if isBeside && c.wrapsBetween(i-1, i) {
+			return true
+		}
+	}
+
+	return false
+}
+
 // sharedStyle is the style of the nearest element that holds the text of runs a and b,
 // the owner's where it holds them itself.
 func (c *inlineContent) sharedStyle(a, b int) *computed.Computed {

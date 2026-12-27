@@ -31,12 +31,17 @@ type Tracker struct {
 	unowned []*Body
 }
 
-// NewTracker returns the system keeping space up to date.
+// NewTracker returns the system keeping space up to date. Without it in the
+// World the space knows no body, and Move stops at nothing.
 func NewTracker(space *Space) *Tracker {
 	return &Tracker{space: space, inside: map[[2]*Body]bool{}, now: map[[2]*Body]bool{}}
 }
 
-func (t *Tracker) New(w *world.World) { t.world = w }
+func (t *Tracker) New(w *world.World) {
+	t.world = w
+	t.space.tracked = true
+}
+
 func (t *Tracker) Phase() world.Phase { return world.FixedUpdate }
 func (t *Tracker) Priority() int      { return -1000 }
 

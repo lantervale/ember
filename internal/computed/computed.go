@@ -646,6 +646,8 @@ type Box struct {
 	EllipsisStart bool
 	// TextBoxTrim is text-box-trim.
 	TextBoxTrim TextBoxTrim
+	// MarginTrim is margin-trim.
+	MarginTrim MarginTrim
 }
 
 // ClampByHeight is the line count Clamp gives a box that shows as many lines
@@ -1316,6 +1318,20 @@ const (
 	TrimEnd
 	TrimBoth
 )
+
+// MarginTrim is margin-trim: which edges of a block take the margins of its children
+// that meet them.
+type MarginTrim uint8
+
+const (
+	TrimMarginStart MarginTrim = 1 << iota
+	TrimMarginEnd
+
+	TrimMarginBlock = TrimMarginStart | TrimMarginEnd
+)
+
+// Has reports whether t trims at edge.
+func (t MarginTrim) Has(edge MarginTrim) bool { return t&edge != 0 }
 
 // TextEdge is an edge text-box-edge names.
 type TextEdge uint8

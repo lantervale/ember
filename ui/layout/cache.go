@@ -93,6 +93,9 @@ func modeOf(in input) cacheMode {
 	if in.collapsible[1] {
 		m |= 4
 	}
+	if in.trimEnd {
+		m |= 8
+	}
 	return m
 }
 

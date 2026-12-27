@@ -50,6 +50,7 @@ func groups() []group {
 		{forHTML, quotesAndLines()},
 		{forHTML, headings()},
 		{forHTML, phrases()},
+		{forHTML, oldElements()},
 		{forHTML, groupsOfFields()},
 		{forHTML, annotations()},
 		{forHTML, links()},
