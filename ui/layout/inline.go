@@ -228,7 +228,7 @@ const (
 	// the content beside it.
 	edge
 	// emergency is a break between two graphemes of a word whose run has overflow-wrap:
-	// taken only when the word fits no line whole.
+	// taken only when the word fits no line whole. One between two runs has start set.
 	emergency
 	// marker is a summary's disclosure triangle and the space after it, first on its first
 	// line and stuck to what follows.
@@ -1289,6 +1289,8 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			} else {
 				c.breakBeforeEdges(i, piece{kind: breakHere, run: i, level: level})
 			}
+		} else if n == 1 && c.splitsBefore(i, ch) {
+			c.breakBeforeEdges(i, piece{kind: emergency, run: i, level: level, start: true})
 		}
 		switch {
 		case ch == '\n' || ch == '\t' || ch == lineSeparator || ch == paragraphSeparator:
@@ -1963,7 +1965,7 @@ func (c *inlineContent) minContent() float32 {
 				cur, hung = c.pen(0), false
 			}
 		case emergency:
-			if c.runs[p.run].st.MinAnywhere() {
+			if c.splitStyle(i).MinAnywhere() {
 				cur = c.pen(0)
 			}
 		case atomic:
@@ -1980,6 +1982,8 @@ func (c *inlineContent) minContent() float32 {
 				cur.step(p, 0)
 				minW = max(minW, cur.end())
 				cur = c.pen(0)
+			case !c.wrapsAt(i):
+				cur.step(p, 0)
 			case !collapses(c.runs[p.run].st.WhiteSpace):
 				cur = c.pen(0)
 			case c.edgeAt(i+1, false):
@@ -2012,6 +2016,9 @@ func (c *inlineContent) edgeAt(i int, start bool) bool {
 }
 
 func (c *inlineContent) anyWraps() bool {
+	if slices.ContainsFunc(c.pieces, func(p piece) bool { return p.kind == emergency }) {
+		return true
+	}
 	for _, r := range c.runs {
 		if r.atomic == nil && wraps(r.st.WhiteSpace) {
 			return true
@@ -2441,19 +2448,27 @@ func (c *inlineContent) reshaped(ls []line) []line {
 // joined is the pen from at past the pieces from end no line may end among: the units
 // joined by the spaces of text that does not wrap.
 func (c *inlineContent) joined(at pen, end int) pen {
+	for last := c.joinedEnd(end); end < last; end++ {
+		at.step(c.pieces[end], 0)
+	}
+
+	return at
+}
+
+// joinedEnd is where the pieces that joined takes from end stop.
+func (c *inlineContent) joinedEnd(end int) int {
 	for end < len(c.pieces) && c.pieces[end].kind == gap && !c.wrapsAt(end) {
-		from := end
-		for end < len(c.pieces) && c.pieces[end].kind == gap {
-			end++
+		next := end
+		for next < len(c.pieces) && c.pieces[next].kind == gap {
+			next++
 		}
-		if end == len(c.pieces) || !c.joins(end) {
+		if next == len(c.pieces) || !c.joins(next) {
 			break
 		}
-		for end = c.unitEnd(end); from < end; from++ {
-			at.step(c.pieces[from], 0)
-		}
+		end = c.unitEnd(next)
 	}
-	return at
+
+	return end
 }
 
 // joins reports whether piece i is of a unit a line holds: not a break.
@@ -2585,8 +2600,8 @@ func (b *breaker) one(i int, width float32) (int, bool) {
 			b.finish(i)
 			return i, true
 		}
-		if b.empty && alone.end() > width {
-			if after, ok := b.breakInside(i, end, width); ok {
+		if b.empty && (alone.end() > width || c.joined(alone, end).end() > width) {
+			if after, ok := b.breakInside(i, c.joinedEnd(end), width); ok {
 				return after, true
 			}
 		}
