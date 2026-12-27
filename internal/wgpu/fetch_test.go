@@ -25,14 +25,7 @@ func tools() []string {
 // else with the tar on PATH: on a Windows runner the tar on PATH is GNU's,
 // which reads no zip (issue #566).
 func TestTaskWgpuUnzipsWithUnzipElseWindowsTarByItsPathElseTheTarOnPath(t *testing.T) {
-	for _, tool := range tools() {
-		if _, err := exec.LookPath(tool); err != nil {
-			t.Skipf("no %s", tool)
-		}
-	}
-	if _, err := exec.LookPath("unzip"); err != nil {
-		t.Skip("no unzip")
-	}
+	needsTools(t)
 	for _, c := range []struct {
 		name            string
 		unzip, windows  bool
@@ -45,7 +38,7 @@ func TestTaskWgpuUnzipsWithUnzipElseWindowsTarByItsPathElseTheTarOnPath(t *testi
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			m := newMachine(t, c.unzip, c.windows, c.tarOnPathUnzips)
-			out, err := m.fetch()
+			out, err := m.fetch("windows", "amd64")
 			require.NoError(t, err, out)
 			lib := filepath.Join(m.into, "windows-amd64", "wgpu_native.dll")
 			data, err := os.ReadFile(lib)
@@ -53,6 +46,35 @@ func TestTaskWgpuUnzipsWithUnzipElseWindowsTarByItsPathElseTheTarOnPath(t *testi
 			assert.Equal(t, "the library\n", string(data))
 			assert.Equal(t, c.want, m.unzippedBy(), out)
 		})
+	}
+}
+
+// The iOS simulator's library is its own build, for GOOS=ios all the
+// same: fetch.sh takes "iossimulator" as the os and fills a folder of
+// that name, which the binding reads in the simulator.
+func TestTaskWgpuFetchesTheSimulatorsLibraryIntoItsOwnFolder(t *testing.T) {
+	needsTools(t)
+	m := newMachine(t, true, false, false)
+
+	out, err := m.fetch("iossimulator", "arm64")
+
+	require.NoError(t, err, out)
+	lib := filepath.Join(m.into, "iossimulator-arm64", "libwgpu_native.dylib")
+	data, err := os.ReadFile(lib)
+	require.NoError(t, err, out)
+	assert.Equal(t, "the simulator's library\n", string(data))
+}
+
+// needsTools skips the test on a machine without fetch.sh's tools or unzip.
+func needsTools(t *testing.T) {
+	t.Helper()
+	for _, tool := range tools() {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("no %s", tool)
+		}
+	}
+	if _, err := exec.LookPath("unzip"); err != nil {
+		t.Skip("no unzip")
 	}
 }
 
@@ -91,8 +113,18 @@ func newMachine(t *testing.T, unzip, windows, tarOnPathUnzips bool) *machine {
 
 	host := filepath.Join(dir, "releases")
 	version := pinnedVersion(t)
-	archive := filepath.Join(host, version, "wgpu-windows-x86_64-gnu-release.zip")
-	fakeRelease(t, archive)
+	fakeRelease(
+		t,
+		filepath.Join(host, version, "wgpu-windows-x86_64-gnu-release.zip"),
+		"lib/wgpu_native.dll",
+		"the library\n",
+	)
+	fakeRelease(
+		t,
+		filepath.Join(host, version, "wgpu-ios-aarch64-simulator-release.zip"),
+		"lib/libwgpu_native.dylib",
+		"the simulator's library\n",
+	)
 	m.base = (&url.URL{Scheme: "file", Path: filepath.ToSlash(host)}).String()
 	return m
 }
@@ -122,9 +154,9 @@ func (m *machine) fakeTar(path, name string, unzips bool) {
 	require.NoError(m.t, os.WriteFile(path, []byte(script), 0o700))
 }
 
-// fetch runs fetch.sh for windows-amd64 on the machine.
-func (m *machine) fetch() (string, error) {
-	cmd := exec.Command("sh", filepath.Join("scripts", "fetch.sh"), "windows", "amd64")
+// fetch runs fetch.sh for goos-goarch on the machine.
+func (m *machine) fetch(goos, goarch string) (string, error) {
+	cmd := exec.Command("sh", filepath.Join("scripts", "fetch.sh"), goos, goarch)
 	cmd.Env = []string{
 		"PATH=" + m.bin,
 		"HOME=" + m.t.TempDir(),
@@ -155,15 +187,16 @@ func pinnedVersion(t *testing.T) string {
 	return strings.TrimSpace(string(data))
 }
 
-func fakeRelease(t *testing.T, path string) {
+// fakeRelease writes a release zip at path holding one member, the library.
+func fakeRelease(t *testing.T, path, member, library string) {
 	t.Helper()
 	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o750))
 	f, err := os.Create(path)
 	require.NoError(t, err)
 	z := zip.NewWriter(f)
-	w, err := z.Create("lib/wgpu_native.dll")
+	w, err := z.Create(member)
 	require.NoError(t, err)
-	_, err = w.Write([]byte("the library\n"))
+	_, err = w.Write([]byte(library))
 	require.NoError(t, err)
 	require.NoError(t, z.Close())
 	require.NoError(t, f.Close())
