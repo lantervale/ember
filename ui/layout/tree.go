@@ -40,7 +40,7 @@ type Retained struct {
 	unit  float32
 	// escaped are the boxes the last layout marked Escapes, cleared before
 	// the next marks its own, as kept boxes aren't written again.
-	escaped []*box.Box
+	escaped, escapedBefore []*box.Box
 	// replaced and gone are the sweep's lists, kept for their room, as are written and
 	// dropped, the last layout's Written and Dropped: the tree handed back lists them in
 	// that room, read before the next layout.
@@ -65,6 +65,8 @@ type Retained struct {
 	// unpadded are the styles tables whose borders collapse are laid out with, by their
 	// own.
 	unpadded map[*computed.Computed]*computed.Computed
+	// tree is the last layout's, whose InkKept the next takes on.
+	tree *box.Tree
 }
 
 // Retain lays out reusing r's nodes, and keeps this layout's in r.
@@ -152,6 +154,7 @@ func layoutOnce(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, an
 	if k := t.keep; k != nil {
 		if k.unit == unitsPerPoint(fonts) && k.nodes != nil {
 			t.prevNodes, t.nodes, t.out.Of = k.nodes, k.nodes, k.of
+			t.out.InkKept = k.tree != nil && k.tree.InkKept
 		} else {
 			t.nodes, t.lost = map[*dom.Node]*node{}, k.of
 		}
@@ -159,6 +162,7 @@ func layoutOnce(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, an
 		t.replaced, t.gone = k.replaced[:0], k.gone[:0]
 		t.out.Written, t.out.Dropped = k.written[:0], k.dropped[:0]
 		k.nodes, k.of, k.gen, k.unit = t.nodes, t.out.Of, t.gen, unitsPerPoint(fonts)
+		k.tree = t.out
 		defer func() { k.written, k.dropped = t.out.Written, t.out.Dropped }()
 		t.prevTurns = k.turns
 		defer func() { k.turns = t.turns }()
@@ -1070,6 +1074,7 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 		for _, e := range c.blocks {
 			if b := of[e]; b != nil && b.Parent == n.box && !moved[b] {
 				moved[b] = true
+				b.Unsettle()
 				b.Pos = b.Pos.Add(movedAround(dom.DrawnIn(e), n.box.Node, cb))
 				b.Dim = dimOf(e, n.box.Node)
 				b.Stacked, b.StackZ = stackOf(e, n.box.Node)
@@ -1106,6 +1111,7 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 			}
 		}
 		c.box.Parent = n.box
+		c.box.Unsettle()
 		c.box.Pos, c.box.Size = geom.Vec2{X: r.X, Y: r.Y}, geom.Vec2{X: r.W, Y: r.H}
 	}
 }
@@ -1372,6 +1378,7 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 		return
 	}
 	b := n.box
+	b.Unsettle()
 	b.Children = b.Children[:0]
 	if n.inline != nil {
 		t.writeText(n)
@@ -1392,6 +1399,7 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 // placement in the node's own frame, for what the node holds to be written in.
 func (t *tree) writeBox(n *node, parent *node, placed bool) {
 	b := n.box
+	was, stood := inkShapeOf(b), b.Pos.Sub(b.Sticky)
 	outer, in := frameOf(parent), size{}
 	if parent != nil {
 		in = parent.final.size
@@ -1438,6 +1446,36 @@ func (t *tree) writeBox(n *node, parent *node, placed bool) {
 		turnBroken(b, framed, in, outer)
 	}
 	n.final = turnPlaced(n.final, outer, frameOf(n))
+
+	if b.Broken || was != inkShapeOf(b) {
+		b.Unsettle()
+	}
+	if b.Pos != stood && b.Parent != nil {
+		b.Parent.Unsettle()
+	}
+}
+
+// inkShape is what the ink of a box is worked out from that writeBox
+// writes, but the pieces columns break it into. Its place is not in it:
+// the ink of the box above alone counts it.
+type inkShape struct {
+	size, content, scrollbar      geom.Vec2
+	margin, border, padding, wrap box.Edges
+	cut, broken                   bool
+}
+
+func inkShapeOf(b *box.Box) inkShape {
+	return inkShape{
+		size:      b.Size,
+		content:   b.Content,
+		scrollbar: b.Scrollbar,
+		margin:    b.Margin,
+		border:    b.Border,
+		padding:   b.Padding,
+		wrap:      b.Wrap,
+		cut:       b.Cut,
+		broken:    b.Broken,
+	}
 }
 
 // scrollRange is the size of what a box of style st, placed as f, scrolls
@@ -1813,12 +1851,12 @@ func isCollapsibleSpace(s string) bool { return strings.TrimLeft(s, " \t\n\r\f")
 // above and the boxes between it and that block, the last layout's marks
 // cleared first when the tree is kept.
 func (t *tree) markEscapes(root *node) {
-	var marked []*box.Box
+	var marked, before []*box.Box
 	if k := t.keep; k != nil {
-		for _, b := range k.escaped {
-			b.Escapes = false
-		}
-		marked = k.escaped[:0]
+		marked, before = k.escapedBefore[:0], k.escaped
+	}
+	for _, b := range before {
+		b.Escapes = false
 	}
 	var walk func(n *node) bool
 	walk = func(n *node) bool {
@@ -1828,6 +1866,9 @@ func (t *tree) markEscapes(root *node) {
 		for _, h := range n.hoisted {
 			for b := h.box; b != nil && b != n.box; b = b.Parent {
 				b.Escapes = true
+				if !b.Loose {
+					b.Unsettle()
+				}
 				marked = append(marked, b)
 			}
 		}
@@ -1842,7 +1883,12 @@ func (t *tree) markEscapes(root *node) {
 		return hoists
 	}
 	walk(root)
-	if t.keep != nil {
-		t.keep.escaped = marked
+	for _, b := range before {
+		if !b.Escapes {
+			b.Unsettle()
+		}
+	}
+	if k := t.keep; k != nil {
+		k.escaped, k.escapedBefore = marked, before
 	}
 }

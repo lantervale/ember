@@ -4192,10 +4192,17 @@ func (t *tree) writeText(n *node) {
 	c := n.inline
 	for _, s := range c.spans {
 		s.box.Children = s.box.Children[:0]
+		s.box.Settled = false
 	}
 	for _, r := range c.runs {
 		if r.atomic == nil {
 			r.box.Lines = r.box.Lines[:0]
+			r.box.Settled = false
+		}
+	}
+	for _, m := range []*box.Box{c.back, c.marker} {
+		if m != nil {
+			m.Settled = false
 		}
 	}
 	f := n.final

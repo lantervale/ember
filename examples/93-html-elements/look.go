@@ -15,8 +15,8 @@ func dashed() style.Group {
 }
 
 // framed shows an element's box, its content 8 points in, with more of its own.
-func framed(more ...style.Setting) ui.Arg {
-	frame := []style.Setting{
+func framed(more ...style.Given) ui.Arg {
+	frame := []style.Given{
 		dashed(),
 		style.Padding(style.Px(8)),
 	}
@@ -48,8 +48,8 @@ func beside() ui.Arg {
 }
 
 // ownSize is a control of its own size, centred on its row, with more of its own.
-func ownSize(more ...style.Setting) ui.Arg {
-	placed := []style.Setting{
+func ownSize(more ...style.Given) ui.Arg {
+	placed := []style.Given{
 		style.AlignSelf(style.AlignCenter),
 		style.JustifySelf(style.AlignStart),
 	}

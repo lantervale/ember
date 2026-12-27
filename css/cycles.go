@@ -24,8 +24,10 @@ func (r reader) readUnder(name string, d *Declaration) {
 		return
 	}
 	r.stack = append(r.stack, name)
-	for _, v := range d.Variables() {
-		r.lookup(v.Name())
+	for _, read := range d.Variables() {
+		for v := range read.Chain() {
+			r.lookup(v.Name())
+		}
 	}
 	r.substitute(sourceOf(d).value)
 	r.stack = r.stack[:len(r.stack)-1]

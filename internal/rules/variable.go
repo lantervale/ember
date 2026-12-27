@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"iter"
 	"slices"
 
 	"github.com/lantervale/ember/internal/computed"
@@ -30,6 +31,8 @@ type Variable struct {
 	name  string
 	kind  VariableKind
 	first *computed.Settled
+	// follows is the variable it is where nothing sets it, nil for one that is first.
+	follows *Variable
 }
 
 // NewVariable is the variable name of a kind, first its value where nothing sets it.
@@ -41,13 +44,48 @@ func NewVariable(name string, kind VariableKind, first any) *Variable {
 	}
 }
 
+// NewFollower is the variable name that is, where nothing sets it, what followed is
+// there.
+func NewFollower(name string, followed *Variable) *Variable {
+	return &Variable{
+		name:    name,
+		kind:    followed.kind,
+		first:   followed.first,
+		follows: followed,
+	}
+}
+
 // Name is its name in a sheet, "--" included.
 func (v *Variable) Name() string { return v.name }
 
 // Kind is what it holds.
 func (v *Variable) Kind() VariableKind { return v.kind }
 
-// First is its value where nothing sets it.
+// Follows is the variable v is where nothing sets it, nil for one with a first value.
+func (v *Variable) Follows() *Variable { return v.follows }
+
+// Chain is v, then the variable it follows, and so on to the one with a first value.
+func (v *Variable) Chain() iter.Seq[*Variable] {
+	return func(yield func(*Variable) bool) {
+		for at := v; at != nil; at = at.follows {
+			if !yield(at) {
+				return
+			}
+		}
+	}
+}
+
+// Reading is what var() holds to read v: its name, and for one that follows another,
+// that one's reading.
+func (v *Variable) Reading() string {
+	if v.follows == nil {
+		return v.name
+	}
+
+	return v.name + ", var(" + v.follows.Reading() + ")"
+}
+
+// First is its value where nothing sets it, nor one it follows.
 func (v *Variable) First() *computed.Settled { return v.first }
 
 // LateOver is a late value that settle works out from variables.

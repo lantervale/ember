@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // titled is a page whose tip shows, and the tip.
@@ -96,4 +97,17 @@ func TestATipsGeneratedBoxCountsAndQuotes(t *testing.T) {
 	require.NotNil(t, tip)
 
 	assert.Equal(t, "1“", dom.Data(tip).Before.Text())
+}
+
+func TestAVariableNamedByATipsOwnStyleIsKnownFromItsFirstStyle(t *testing.T) {
+	gap := style.Custom("tip-gap", style.Px(13))
+	l, tip := titled(t)
+	css.AddSheet(l.doc, ".ember-title-tip { padding-left: var(--tip-gap) }")
+	l.frames(2)
+
+	ui.Styled(style.PaddingRight(style.Var(gap))).Apply(tip)
+	l.doc.Layout(geom.V2(800, 600))
+
+	assert.Equal(t, "13px", shownValue(l, tip, "padding-right"))
+	assert.Equal(t, "13px", shownValue(l, tip, "padding-left"), "a sheet reads it")
 }
