@@ -64,7 +64,7 @@ jobs:
       - name: The guide, its pictures and its live examples
         env:
           EMBER_WGPU_FALLBACK: "1"
-        run: xvfb-run -a task docs:build
+        run: xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" task docs:build
 
       - uses: actions/upload-pages-artifact@v3
         with:
