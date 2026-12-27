@@ -30,11 +30,33 @@ func firstSibling(v []Component) []Component {
 			continue
 		}
 		if len(c.Args) > 0 {
-			placed[i].Args = firstSibling(c.Args)
+			counted := countsAsMath(c, c.Args)
+			placed[i].Args = firstSibling(counted)
 		}
 	}
 
 	return placed
+}
+
+// countsAsMath is args, a function's, with each sibling function that is a whole argument
+// in a calc() where the function is steps(): a count a function makes is held at the least
+// steps() takes, where one written below it is refused.
+func countsAsMath(function Component, args []Component) []Component {
+	if !isFn(function, fnSteps) {
+		return args
+	}
+
+	counted := slices.Clone(args)
+	for i, c := range counted {
+		if isSiblingPlace(c) {
+			counted[i] = Component{
+				Token: Token{Kind: Function, Text: fnCalc},
+				Args:  []Component{c},
+			}
+		}
+	}
+
+	return counted
 }
 
 // onlyPlaced reports whether the functions the cascade replaces in v are all of the

@@ -264,6 +264,16 @@ type handlers struct {
 	next int
 }
 
+// hears reports whether n has a handler of its own for t.
+func hears(n *Node, t EventType) bool {
+	hs := handlersOf(n, false)
+	if hs == nil {
+		return false
+	}
+
+	return slices.ContainsFunc(hs.list, func(h handler) bool { return h.t == t })
+}
+
 func handlersOf(n *Node, create bool) *handlers {
 	hs, _ := dom.Data(n).Handlers.(*handlers)
 	if hs == nil && create {

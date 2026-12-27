@@ -157,7 +157,7 @@ var (
 			return nil
 		}
 		if c.Kind == Function && strings.EqualFold(c.Text, "url") {
-			return checkURLParams(c)
+			return checkURLModifiers(c)
 		}
 		return fmt.Errorf("expected url(), found %q", c.String())
 	})

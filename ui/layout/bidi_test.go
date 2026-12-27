@@ -170,6 +170,44 @@ func TestTheSpacesEndingALatinLineOfAnRTLParagraphHangAtItsEnd(t *testing.T) {
 	assert.Len(t, tr.Of[beta].Fragments, 2)
 }
 
+func TestASpaceHangingFromASpanStaysApartFromItsTextOfTheOtherDirection(t *testing.T) {
+	type part struct {
+		text  string
+		start int32
+		rtl   bool
+		x     float32
+	}
+	for name, c := range map[string]struct {
+		dir         computed.Direction
+		held, after string
+		want        []part
+	}{
+		"Latin in a right-to-left paragraph": {
+			computed.RTL, "HHHH ", "HHHHH",
+			[]part{{" ", 4, true, 0}, {"HHHH", 0, false, 10}},
+		},
+		"Hebrew in a left-to-right paragraph": {
+			computed.LTR, "אבגד ", "הוזחט",
+			[]part{{"אבגד", 0, true, 0}, {" ", 4, false, 40}},
+		},
+	} {
+		held := text(c.held)
+		p := el(dom.P, func(st *computed.Computed) {
+			st.Display = computed.Block
+			st.Dir = c.dir
+			st.WhiteSpace = computed.PreWrap
+			st.Size.Width = computed.Px(60)
+		}, el(dom.Span, whiteSpace(computed.PreWrap), held), text(c.after))
+
+		var got []part
+		for _, f := range lay(p, 60).Of[held].Lines {
+			got = append(got, part{f.Text, f.Start, f.RTL, f.Rect.X})
+		}
+
+		assert.Equal(t, c.want, got, name)
+	}
+}
+
 func TestAKeptTabEndingALatinLineOfAnRTLParagraphHangsAtItsEnd(t *testing.T) {
 	padded := rtl(func(st *computed.Computed) {
 		st.Padding.Left, st.Padding.Right = computed.Px(3), computed.Px(3)

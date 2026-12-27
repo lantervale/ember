@@ -10978,6 +10978,7 @@ css/css-multicol/multicol-nested-margin-001.xht ref
 css/css-multicol/multicol-nested-margin-002.xht ref
 css/css-multicol/multicol-nested-margin-003.xht ref
 css/css-multicol/multicol-oof-inline-cb-001.html ref
+css/css-multicol/multicol-oof-inline-cb-002.html ref
 css/css-multicol/multicol-overflow-000.xht ref
 css/css-multicol/multicol-overflow-clip-auto-sized.html ref
 css/css-multicol/multicol-overflow-clip-positioned.html ref
@@ -11362,6 +11363,7 @@ css/css-position/position-absolute-center-006.html ref
 css/css-position/position-absolute-center-007.html ref
 css/css-position/position-absolute-fieldset.html ref
 css/css-position/position-absolute-fit-content.html ref
+css/css-position/position-absolute-in-inline-003.html ref
 css/css-position/position-absolute-in-inline-margin-top.html ref
 css/css-position/position-absolute-large-negative-inset.html ref
 css/css-position/position-absolute-multicol-001.html ref

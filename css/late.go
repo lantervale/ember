@@ -133,7 +133,8 @@ func replaceVariables(el rules.Element, v []Component) ([]Component, bool) {
 			}
 			out = append(out, value...)
 		case len(c.Args) > 0:
-			args, ok := replaceVariables(el, c.Args)
+			counted := countsAsMath(c, c.Args)
+			args, ok := replaceVariables(el, counted)
 			if !ok {
 				return nil, false
 			}
@@ -352,7 +353,8 @@ func replaceSiblings(el rules.Element, v []Component) []Component {
 		case c.Kind == Function && (isFn(c, fnSiblingIndex) || isFn(c, fnSiblingCount)) && len(trim(c.Args)) == 0:
 			out = append(out, siblingValue(el, c)...)
 		case len(c.Args) > 0:
-			c.Args = replaceSiblings(el, c.Args)
+			counted := countsAsMath(c, c.Args)
+			c.Args = replaceSiblings(el, counted)
 			out = append(out, c)
 		default:
 			out = append(out, c)

@@ -28,8 +28,13 @@ const (
 	DirtyState
 )
 
-// Children is the Changed key of a child added or removed.
-const Children = "+"
+const (
+	// Children is the Changed key of a child added or removed.
+	Children = "+"
+	// Moved is the Changed key of an element styled in another place than the one it is
+	// put in: what stands above the elements it holds is not what they were styled under.
+	Moved = "moved"
+)
 
 // Pipeline is what the stages keep per node. css writes Style and clears
 // DirtyStyle, DirtyTree and DirtyState; layout clears DirtyLayout and
@@ -44,6 +49,14 @@ type Pipeline struct {
 	// before it kept theirs.
 	FirstMoved int
 	Dirty      Dirty
+	// childrenStyled counts the times css restyled the node's children for one added or
+	// removed.
+	childrenStyled uint16
+	// left is where an element was styled, once it is taken out from there.
+	left *place
+	// HasAnswers is what each :has() asked of the node answered when the styles that
+	// read it were worked out, kept by package selectors.
+	HasAnswers any
 	// StyledState is the node's state when css last styled it.
 	StyledState State
 	// StyledDir is, for an element of dir="auto" or a bdi, the direction
@@ -176,6 +189,46 @@ type Pipeline struct {
 	// Edit is the edit a menu item makes to the text field the menus took
 	// the focus from, kept by ui (Edits); 0 for none.
 	Edit int
+}
+
+// place is where an element was styled: under parent, the times its children had been
+// restyled when the element left it.
+type place struct {
+	parent *Node
+	styled uint16
+}
+
+// leaves notes that n, styled under parent, is taken out from there.
+func (n *Node) leaves(parent *Node) {
+	if n.IsText() || n.pipe.Style == nil || n.pipe.left != nil {
+		return
+	}
+	n.pipe.left = &place{parent: parent, styled: parent.pipe.childrenStyled}
+}
+
+// enters flags n, just put under parent, as moved, unless it is back under the parent it
+// was styled under before css saw it gone: nothing above it changed that css was not told.
+func (n *Node) enters(parent *Node) {
+	left := n.pipe.left
+	if left == nil {
+		return
+	}
+	if left.parent == parent && left.styled == parent.pipe.childrenStyled {
+		n.pipe.left = nil
+		return
+	}
+
+	n.changed(Moved)
+	n.mark(DirtyTree)
+}
+
+// Settle notes that css styled the node where it is, and its children, one added or
+// removed, when children is set.
+func (p *Pipeline) Settle(children bool) {
+	p.left = nil
+	if children {
+		p.childrenStyled++
+	}
 }
 
 // Data is the pipeline data of n.

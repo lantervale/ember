@@ -274,6 +274,7 @@ func (n *Node) SetText(s string) {
 		return
 	}
 	for _, c := range n.children {
+		c.leaves(n)
 		c.parent, c.pipe.Placed = nil, nil
 	}
 	n.children = nil
@@ -419,11 +420,20 @@ func (n *Node) SetState(f State, on bool) {
 // A row given to a table goes in its last child when that is a tbody,
 // else in a new tbody, and a col in a colgroup the same way, as HTML's
 // parser places them.
+//
+// It panics when a child is nil, n itself or a node that holds n.
 func (n *Node) Append(children ...*Node) {
 	n.moved(len(n.children))
 	for i, c := range children {
 		if c == nil {
 			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is nil", n.TagName(), i+1, len(children)))
+		}
+		if c == n {
+			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is that %[1]s itself", n.TagName(), i+1, len(children)))
+		}
+		if n.isIn(c) {
+			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is a %s that holds it",
+				n.TagName(), i+1, len(children), c.TagName()))
 		}
 		if wrap, ok := impliedIn(n.tag, c.tag); ok {
 			body := n.lastChild()
@@ -439,11 +449,23 @@ func (n *Node) Append(children ...*Node) {
 		}
 		c.parent = n
 		n.children = append(n.children, c)
+		c.enters(n)
 		c.mark(DirtyStyle)
 	}
 	n.changed(Children)
 	n.mark(DirtyTree | DirtyLayout)
 	n.settle()
+}
+
+// isIn reports whether n is below above, at any depth.
+func (n *Node) isIn(above *Node) bool {
+	for p := n.parent; p != nil; p = p.parent {
+		if p == above {
+			return true
+		}
+	}
+
+	return false
 }
 
 // impliedIn is the element HTML's parser puts between a parent and a
@@ -470,6 +492,7 @@ func (n *Node) Remove(c *Node) {
 	if i := slices.Index(n.children, c); i >= 0 {
 		n.moved(i)
 		n.children = slices.Delete(n.children, i, i+1)
+		c.leaves(n)
 		c.parent, c.pipe.Placed = nil, nil
 		n.changed(Children)
 		n.mark(DirtyTree | DirtyLayout)
