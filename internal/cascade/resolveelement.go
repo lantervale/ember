@@ -187,10 +187,10 @@ func (x *ctx) resolveWeight(s values.Weight) float32 {
 // up.
 func (x *ctx) resolveWhole(s values.Whole) int {
 	if s.Plain {
-		return int(s.Num)
+		return computed.Whole(math.Trunc(s.Num))
 	}
 
-	return int(math.Floor(float64(x.resolveNumber(s.Math)) + 0.5))
+	return computed.Whole(float64(x.resolveNumber(s.Math)))
 }
 
 // resolveAtLeastOne is an integer on the element, never below 1.

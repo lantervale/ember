@@ -1,8 +1,6 @@
 package cascade
 
 import (
-	"math"
-
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -28,7 +26,7 @@ func (x *ctx) resolveTransformOp(s values.TransformOp) computed.TransformOp {
 	a := s.Args
 	length := func(i int) computed.Length { return x.resolveLength(values.NewSize(computed.Fixed, a[i])) }
 	num := func(i int) float32 { return x.resolveNumber(a[i]) }
-	rad := func(i int) float32 { return float32(x.resolveAngle(a[i]) * math.Pi / 180) }
+	rad := func(i int) float32 { return float32(computed.Radians(x.resolveAngle(a[i]))) }
 
 	var op computed.TransformOp
 	switch s.Name {
@@ -87,7 +85,7 @@ func (x *ctx) resolveTransformOp3D(s values.TransformOp) computed.TransformOp {
 	a := s.Args
 	length := func(i int) computed.Length { return x.resolveLength(values.NewSize(computed.Fixed, a[i])) }
 	num := func(i int) float32 { return x.resolveNumber(a[i]) }
-	rad := func(i int) float32 { return float32(x.resolveAngle(a[i]) * math.Pi / 180) }
+	rad := func(i int) float32 { return float32(computed.Radians(x.resolveAngle(a[i]))) }
 
 	op := computed.TransformOp{X: computed.Px(0), Y: computed.Px(0)}
 	switch s.Name {

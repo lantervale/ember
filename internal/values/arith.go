@@ -72,11 +72,8 @@ func (d Dim) Multiply(o Dim, divide bool) (Dim, bool) {
 		sign, op = -1, computed.CalcDiv
 	}
 	typ := d.typ.Times(o.typ, sign)
-	if factor, ok := o.factor(divide); ok && d.scalesBy(factor) {
-		return d.Scale(factor), true
-	}
-	if factor, ok := d.factor(false); ok && !divide && o.scalesBy(factor) {
-		return o.Scale(factor), true
+	if scaled, ok := scaledProduct(op, []Dim{d, o}); ok {
+		return scaled, true
 	}
 
 	return Node(op, typ, d, o), true
@@ -250,14 +247,39 @@ func (d Dim) folded(f func(Dim) Dim) Dim {
 			d = d.withRandom(term{factor: t.factor, op: t.op, args: args, random: t.random})
 			continue
 		}
-		if !known {
-			d.terms = append(d.terms, term{factor: t.factor, op: t.op, args: args, anchor: t.anchor, name: t.name})
+		if known {
+			d.addValue(t.factor * t.op.Apply(vals))
 			continue
 		}
-		d.addValue(t.factor * t.op.Apply(vals))
+		if product, scaled := scaledProduct(t.op, args); scaled {
+			if sum, ok := d.Add(product.Scale(t.factor), 1); ok {
+				d = sum
+				continue
+			}
+		}
+		d.terms = append(d.terms, term{factor: t.factor, op: t.op, args: args, anchor: t.anchor, name: t.name})
 	}
 
 	return d
+}
+
+// scaledProduct is op over args, a product or a quotient whose number is known by now,
+// as the other side scaled by it: 100% * sign(1em) is 100%. False for any other.
+func scaledProduct(op computed.CalcOp, args []Dim) (Dim, bool) {
+	divide := op == computed.CalcDiv
+	if op != computed.CalcMul && !divide {
+		return Dim{}, false
+	}
+
+	left, right := args[0], args[1]
+	if factor, ok := right.factor(divide); ok && left.scalesBy(factor) {
+		return left.Scale(factor), true
+	}
+	if factor, ok := left.factor(false); ok && !divide && right.scalesBy(factor) {
+		return right.Scale(factor), true
+	}
+
+	return Dim{}, false
 }
 
 // withRandom is d plus the random() term t, its arguments worked out
