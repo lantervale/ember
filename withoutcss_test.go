@@ -93,6 +93,7 @@ func TestTheKitLinksNoCSSAndNoHTML(t *testing.T) {
 		{"./kit", cssPackage, false},
 		{"./kit", htmlPackage, false},
 		{"./examples/61-first-screen", cssPackage, false},
+		{"./examples/62-style-by-example", cssPackage, false},
 		{"./ui/export", cssPackage, true},
 		{"./internal/usual", htmlPackage, true},
 	}

@@ -23,8 +23,8 @@ import (
 // rule matching it…) is never cached (cacheable, perNode); a style attribute or presentational attributes count as
 // declarations once parsed once per text (inlineOf, hintsOf), which
 // keeps their pointers stable. The cache lives in
-// Transitions, empties with its sheets, media and fonts (open), and lets
-// go of the entries a restyle did not use once it holds too many (sweep).
+// Transitions, empties with its sheets, media and fonts (open) and with the
+// root's font (deepUnder), and lets go of the entries a restyle did not use once it holds too many (sweep).
 type styleCache struct {
 	entries map[cacheKey][]*cacheEntry
 	count   int

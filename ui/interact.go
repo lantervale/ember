@@ -135,6 +135,8 @@ type interaction struct {
 	// rightPressed the element the right button went down on (decision 0062).
 	drag         *dragState
 	rightPressed *Node
+	// slide is how far up the page is drawn, clear of a phone's keyboard.
+	slide keyboardSlide
 	// finger is a finger down in what scrolls, nil for none.
 	finger *fingerPress
 	// controlClick is a left press with Control on macOS, a right one.

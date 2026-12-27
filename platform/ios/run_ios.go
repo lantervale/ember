@@ -9,7 +9,6 @@ import "C"
 
 import (
 	"errors"
-	"fmt"
 	"image/png"
 	"os"
 	"runtime"
@@ -20,6 +19,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/audiodevice"
+	"github.com/lantervale/ember/internal/errlog"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/wgpu"
 	"github.com/lantervale/ember/internal/wm"
@@ -44,6 +44,9 @@ type runner struct {
 	sound   *audiodevice.Output
 	window  *platform.Window
 	fingers *fingers
+	typing  *typing
+	// writing is whether the screen's keyboard shows, for a text field with the caret.
+	writing bool
 	shot    shot
 
 	device  *wgpu.Device
@@ -81,8 +84,11 @@ func (r *runner) run() error {
 	in := r.window.Input()
 	inputfeed.Of(in).SetTouchOnly()
 	r.fingers = newFingers(in)
+	r.typing = newTyping(in)
 	r.window.Attach(screen{in: in})
 	r.shot = shotFromEnv()
+
+	keepLogs(logsFolder())
 
 	app = r
 	C.ember_run()
@@ -143,6 +149,7 @@ func (r *runner) frame() error {
 
 	r.world.Tick(r.elapsed())
 	r.fingers.frameSeen()
+	r.showKeyboard()
 	if r.world.ShouldQuit() {
 		r.quit()
 	}
@@ -157,6 +164,21 @@ func (r *runner) frame() error {
 	r.world.EndFrame()
 
 	return err
+}
+
+// showKeyboard has the screen's keyboard follow the text field that has the caret.
+func (r *runner) showKeyboard() {
+	_, writing := inputfeed.Of(r.window.Input()).TextCaret()
+	if writing == r.writing {
+		return
+	}
+
+	r.writing = writing
+	shown := C.int(0)
+	if writing {
+		shown = 1
+	}
+	C.ember_keyboard(shown)
 }
 
 // elapsed is the time since the frame before: none for the first one and the first back
@@ -258,14 +280,14 @@ func (r *runner) sync() {
 	r.window.Sync(r.size, r.pixels, r.focused)
 }
 
-// must ends the app for an error no frame gets past, saying it where the system's log and
-// Xcode read it.
+// must ends the app for an error no frame gets past, saying it in errors.log and where
+// Xcode reads it.
 func must(err error) {
 	if err == nil {
 		return
 	}
 
-	fmt.Fprintln(os.Stderr, "ios:", err)
+	errlog.Print("ios: " + err.Error())
 	os.Exit(1)
 }
 
@@ -282,12 +304,17 @@ func emberLaidOut(layer unsafe.Pointer, width, height, scale C.double) {
 
 //export emberCovered
 func emberCovered(left, top, right, bottom C.double) {
-	app.window.SyncSafeArea(platform.SafeArea{
-		Left:   float32(left),
-		Top:    float32(top),
-		Right:  float32(right),
-		Bottom: float32(bottom),
-	})
+	area := app.window.SafeArea()
+	area.Left, area.Top = float32(left), float32(top)
+	area.Right, area.Bottom = float32(right), float32(bottom)
+	app.window.SyncSafeArea(area)
+}
+
+//export emberKeyboardCovers
+func emberKeyboardCovers(height C.double) {
+	area := app.window.SafeArea()
+	area.Keyboard = float32(height)
+	app.window.SyncSafeArea(area)
 }
 
 //export emberFrame
@@ -319,3 +346,12 @@ func emberTouchUp(key C.uintptr_t, x, y C.double) {
 
 //export emberTouchCancel
 func emberTouchCancel(key C.uintptr_t) { app.fingers.cancel(uintptr(key)) }
+
+//export emberInsert
+func emberInsert(text *C.char) { app.typing.insert(C.GoString(text)) }
+
+//export emberErase
+func emberErase() { app.typing.erase() }
+
+//export emberKey
+func emberKey(usage, down C.int) { app.typing.key(int(usage), down != 0) }

@@ -65,20 +65,14 @@ func (d *Document) tellDropped(in *input.State) {
 // method to put its list of candidates there.
 func (d *Document) tellCaret(c *twod.Canvas) {
 	in := c.Input()
-	n := d.focused()
-	t := textOf(d.machine(n))
-	if in == nil || t == nil || t.Editor.ReadOnly || t.Layout == nil || !d.keyed() {
-		return
-	}
-	b := d.tree.Of[n]
-	if b == nil {
+	written, writing := d.writtenIn()
+	if in == nil || !writing {
 		return
 	}
 
-	caret := d.lettersCaret(b, t.Layout, t.Caret())
-	corner := geom.V2(n.Box().X, n.Box().Y).Sub(b.Scroll)
-	top := d.inWindow(c, corner.Add(geom.V2(caret.X, caret.Y)))
-	bottom := d.inWindow(c, corner.Add(geom.V2(caret.X+caret.W, caret.Y+caret.H)))
+	caret := written.line
+	top := d.inWindow(c, geom.V2(caret.X, caret.Y))
+	bottom := d.inWindow(c, geom.V2(caret.X+caret.W, caret.Y+caret.H))
 	inputfeed.Of(in).SetTextCaret(geom.Rect{
 		X: top.X,
 		Y: top.Y,
