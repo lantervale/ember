@@ -2172,6 +2172,8 @@ type line struct {
 	push     float32
 	// indent is the part of x text-indent is, which tab stops are not measured from.
 	indent float32
+	// beside is the room the floats at the line's start take, nor are they from there.
+	beside float32
 	// hyphen is the soft hyphen the line breaks after, showing its hyphen, -1 for none.
 	hyphen int
 	// hang is how far the kept spaces hanging at the line's end, before the edges hung
@@ -2191,7 +2193,7 @@ type line struct {
 // pen is a pen at x walking l, its tab stops measured from l's start.
 func (l line) pen(unit, x float32) pen {
 	p := newPen(unit, x)
-	p.origin = x - l.indent
+	p.origin = x - l.indent - l.beside
 	return p
 }
 
@@ -2225,6 +2227,15 @@ func (c *inlineContent) lead() float32 {
 	}
 
 	return n.lead + n.parent.lead
+}
+
+// besideStart is the room floats take before a line, at the start of its direction: the
+// line has room from x on, in a content box width wide.
+func (c *inlineContent) besideStart(x, room, width float32) float32 {
+	if c.owner.st.Dir == computed.RTL {
+		return max(width-x-room, 0)
+	}
+	return max(x, 0)
 }
 
 // startInset is how far right of its room's left a line indented by indent starts: the
@@ -2727,7 +2738,7 @@ func (b *breaker) open(i int, x, avail, push float32) {
 // indent has the open line start in by indent, text-indent.
 func (b *breaker) indent(indent float32) {
 	b.cur.indent = indent
-	b.at.origin = -indent - b.c.lead()
+	b.at.origin = -indent - b.cur.beside - b.c.lead()
 	b.kept, b.hung = b.at, b.at
 }
 
@@ -3133,6 +3144,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 			room -= indent
 			b.out = b.out[:kept]
 			b.open(i, x-c.flowLeft+c.startInset(indent), room, y-bottom)
+			b.cur.beside = c.besideStart(x-c.flowLeft, room+indent, width)
 			b.indent(indent)
 			was := c.useFirst(b.cur.first)
 			after, ended := b.one(i, room)
@@ -4374,7 +4386,7 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 		case ellipsis && l.width > l.avail && len(c.runs) > 0:
 			pieces, x = t.ellipsizeLine(n, c, pieces, x, inset.l+l.x, l.avail)
 		}
-		t.writeRuns(c, pieces, geom.Rect{X: x, Y: y, H: lh}, lb, l.indent, perGap, runRects, seen, c.tailOf(l))
+		t.writeRuns(c, pieces, geom.Rect{X: x, Y: y, H: lh}, lb, l.indent+l.beside, perGap, runRects, seen, c.tailOf(l))
 		c.lineBoxes = append(c.lineBoxes, span{y, y + lh})
 		c.useFirst(was)
 		y = flowY + lh
