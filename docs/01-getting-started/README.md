@@ -35,6 +35,8 @@ Each page shows its example's source as it is in `examples`, included when the s
 
 Start with [Hello cube](01-hello-cube.md), then [The World](../02-world/README.md).
 
+To write a program of your own with a screen in it, [A first screen](02-first-screen.md) starts from an empty folder.
+
 ## Ship a game
 
 `task package` builds a game into `dist/` with its WebGPU library beside it:
