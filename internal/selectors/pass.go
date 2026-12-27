@@ -21,6 +21,9 @@ var pass = struct {
 	depth   int
 	answers map[hasKey]bool
 	places  map[*dom.Node]int
+	// restyled is the root of the tree whose elements keep their answers
+	// (KeepAnswers), nil for none.
+	restyled *dom.Node
 	// evaluated counts the answers has() worked out, and searched the
 	// places looked for one by one among many siblings outside a pass,
 	// for the tests of the memo.
@@ -55,6 +58,37 @@ func EndPass() {
 	if pass.depth == 0 {
 		pass.answers = nil
 		pass.places = nil
+	}
+}
+
+// restyling is held through a restyle, so that two documents restyled at once take turns.
+//
+//nolint:gochecknoglobals // one restyle runs at a time
+var restyling sync.Mutex
+
+// BeginRestyle is BeginPass for a restyle, which starts with no answer: one under way
+// around it may be of another document, changed since. It returns what ends it.
+func BeginRestyle() func() {
+	restyling.Lock()
+
+	pass.Lock()
+	defer pass.Unlock()
+
+	answers, places := pass.answers, pass.places
+	pass.answers, pass.places = map[hasKey]bool{}, map[*dom.Node]int{}
+	pass.depth++
+
+	return func() {
+		defer restyling.Unlock()
+
+		pass.Lock()
+		defer pass.Unlock()
+
+		pass.answers, pass.places, pass.restyled = answers, places, nil
+		pass.depth--
+		if pass.depth == 0 {
+			pass.answers, pass.places = nil, nil
+		}
 	}
 }
 
@@ -111,8 +145,70 @@ func hasOnce(rels []Selector, a *dom.Node) bool {
 	if remembering && pass.answers != nil {
 		pass.answers[key] = answered
 	}
+	if pass.restyled != nil && rootOf(a) == pass.restyled {
+		key.keep(answered)
+	}
 	pass.Unlock()
 	return answered
+}
+
+// keptAnswers are the answers an element keeps from one restyle to the next, by the first
+// of the relative selectors asked.
+type keptAnswers map[*Selector]bool
+
+// keep has the element asked keep answered.
+func (k hasKey) keep(answered bool) {
+	data := dom.Data(k.anchor)
+	kept, _ := data.HasAnswers.(keptAnswers)
+	if kept == nil {
+		kept = keptAnswers{}
+		data.HasAnswers = kept
+	}
+	kept[k.rels] = answered
+}
+
+func rootOf(n *dom.Node) *dom.Node {
+	for n.Parent() != nil {
+		n = n.Parent()
+	}
+
+	return n
+}
+
+// KeepAnswers has the elements under root keep what their :has() answer until the restyle
+// ends: the styles worked out in it read them.
+func KeepAnswers(root *dom.Node) {
+	pass.Lock()
+	defer pass.Unlock()
+
+	pass.restyled = rootOf(root)
+}
+
+// Turned reports whether has(rels, a) answers otherwise than when the styles that read it
+// were worked out. Where none did, no answer is kept, and none has turned. In a restyle
+// that keeps the answers it says so once: the styles are then to be worked out again.
+func Turned(rels []Selector, a *dom.Node) bool {
+	if len(rels) == 0 {
+		return false
+	}
+	kept, _ := dom.Data(a).HasAnswers.(keptAnswers)
+	before, asked := kept[&rels[0]]
+
+	return asked && hasOnce(rels, a) != before
+}
+
+// ForgetAnswers drops the answers a keeps to the :has() that live does not hold.
+func ForgetAnswers(a *dom.Node, live map[*Selector]bool) {
+	data := dom.Data(a)
+	kept, _ := data.HasAnswers.(keptAnswers)
+	for rels := range kept {
+		if !live[rels] {
+			delete(kept, rels)
+		}
+	}
+	if len(kept) == 0 {
+		data.HasAnswers = nil
+	}
 }
 
 // has reports whether one of rels, relative selectors, matches an element
@@ -167,7 +263,8 @@ func has(rels []Selector, a *dom.Node) bool {
 
 // Evaluated is how many answers to a :has() were worked out so far, and
 // Searched how many places among many siblings were looked for one by one,
-// outside a pass, for the tests of the memory.
+// outside a pass, for the tests of the memory; AnswersKept is how many
+// answers a keeps.
 func Evaluated() int {
 	pass.Lock()
 	defer pass.Unlock()
@@ -180,4 +277,10 @@ func Searched() int {
 	defer pass.Unlock()
 
 	return pass.searched
+}
+
+func AnswersKept(a *dom.Node) int {
+	kept, _ := dom.Data(a).HasAnswers.(keptAnswers)
+
+	return len(kept)
 }
