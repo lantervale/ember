@@ -68,8 +68,8 @@ func TestADropCapsBoxReachesTheInkUnderItsBaseline(t *testing.T) {
 	tr.Compute(root, []*Sheet{sheet(t, `p { font-size: 10px; line-height: 20px; }
 		p::first-letter { initial-letter: 3; }`)})
 
-	down := dom.Data(dom.Data(standing).FirstLetter).Style
-	queens := dom.Data(dom.Data(tailed).FirstLetter).Style
+	down := dom.Data(dom.Data(standing).FirstLetter()).Style
+	queens := dom.Data(dom.Data(tailed).FirstLetter()).Style
 	assert.Equal(t, computed.Px(50), down.Size.Height, "its capitals alone")
 	assert.Equal(t, computed.Px(58), queens.Size.Height, "its capitals and its tail")
 	assert.Equal(t, computed.Px(30), queens.Size.Width)
@@ -143,7 +143,7 @@ func TestAVerticalDropCapEndsWhereItsInkCenteredOnTheCapitalsDoes(t *testing.T) 
 		tr.Compute(page(p), []*Sheet{sheet(t, `p { font-size: 10px; line-height: 20px; writing-mode: `+mode+`; }
 			p::first-letter { initial-letter: 3; }`)})
 
-		return dom.Data(dom.Data(p).FirstLetter).Style.Size.Width
+		return dom.Data(dom.Data(p).FirstLetter()).Style.Size.Width
 	}
 
 	for _, mode := range []string{"vertical-rl", "vertical-lr"} {
