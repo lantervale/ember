@@ -133,7 +133,8 @@ func replaceVariables(el rules.Element, v []Component) ([]Component, bool) {
 			}
 			out = append(out, value...)
 		case len(c.Args) > 0:
-			args, ok := replaceVariables(el, c.Args)
+			counted := countsAsMath(c, c.Args)
+			args, ok := replaceVariables(el, counted)
 			if !ok {
 				return nil, false
 			}
