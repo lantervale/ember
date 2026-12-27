@@ -72,7 +72,7 @@
 <rect class="done" x="598.2" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="631.2" y="90" text-anchor="middle">8</text>
 <text class="tiny ink" x="631.2" y="106" text-anchor="middle">The look</text>
-<rect class="going" x="670.0" y="72" width="66" height="44" rx="8"/>
+<rect class="done" x="670.0" y="72" width="66" height="44" rx="8"/>
 <text class="name ink" x="703.0" y="90" text-anchor="middle">9</text>
 <text class="tiny ink" x="703.0" y="106" text-anchor="middle">The proof</text>
 <line class="rule" x1="24" x2="736" y1="124" y2="124"/>
