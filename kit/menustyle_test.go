@@ -41,7 +41,7 @@ func TestACheckShowsWhileItsItemIsChecked(t *testing.T) {
 	assert.Equal(t, "visible", computed(s, check, "visibility"))
 }
 
-func TestAPlainItemLinesUpWithTheItemsThatHaveAnother(t *testing.T) {
+func TestAPlainItemLinesUpWithTheItemsThatHaveACheck(t *testing.T) {
 	const pastTheCheck, atTheEdge = "46px", "8px"
 	check, plain, late := kit.CheckMenuItem("Grid", true), kit.MenuItem("Copy"), kit.MenuItem("Paste")
 	within := kit.MenuItem("Walls")
