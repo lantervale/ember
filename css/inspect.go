@@ -394,6 +394,9 @@ func (x *readBack) computedText(name string, v []Component) string {
 		return x.writtenWidths(name, v)
 	}
 	if len(v) == 1 {
+		if text, ok := unspacedText(name, v[0]); ok {
+			return text
+		}
 		if text, ok := x.mathValueText(name, v[0]); ok {
 			return text
 		}
