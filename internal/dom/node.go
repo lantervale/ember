@@ -274,6 +274,7 @@ func (n *Node) SetText(s string) {
 		return
 	}
 	for _, c := range n.children {
+		c.leaves(n)
 		c.parent, c.pipe.Placed = nil, nil
 	}
 	n.children = nil

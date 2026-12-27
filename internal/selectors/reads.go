@@ -69,6 +69,20 @@ func (p *PseudoClass) Nested() []Selector {
 	return p.sels
 }
 
+// within calls visit with each compound of the selectors the pseudo-classes of c hold
+// (Nested), and of those that theirs hold.
+func (c *Compound) within(visit func(*Compound)) {
+	for i := range c.pseudos {
+		for _, n := range c.pseudos[i].Nested() {
+			for j := range n.compounds {
+				held := &n.compounds[j]
+				visit(held)
+				held.within(visit)
+			}
+		}
+	}
+}
+
 // beside reports whether the compound at i stands before a sibling
 // combinator: what it reads on an element says what the elements after
 // that one match.
@@ -82,15 +96,11 @@ func BesideKeys(s Selector, add func(string)) {
 	for i, c := range s.compounds {
 		if s.beside(i) {
 			Keys(c, add)
+			c.within(func(held *Compound) { Keys(*held, add) })
 		}
 		for _, p := range c.pseudos {
 			for _, n := range p.Nested() {
 				BesideKeys(n, add)
-				if s.beside(i) {
-					for _, nc := range n.compounds {
-						Keys(nc, add)
-					}
-				}
 			}
 		}
 	}
@@ -118,16 +128,12 @@ func PlacesAbove(s Selector) Places {
 	var out Places
 	for i, c := range s.compounds {
 		above := i < len(s.compounds)-1
+		if above {
+			out |= placesOf(c)
+			c.within(func(held *Compound) { out |= placesOf(*held) })
+		}
 		for _, p := range c.pseudos {
-			if above {
-				out |= p.place()
-			}
 			for _, n := range p.Nested() {
-				if above {
-					for _, nc := range n.compounds {
-						out |= placesOf(nc)
-					}
-				}
 				out |= PlacesAbove(n)
 			}
 		}
@@ -142,18 +148,17 @@ func LastAbove(s Selector, add func(*Compound)) {
 	for i := range s.compounds {
 		c := &s.compounds[i]
 		above := i < len(s.compounds)-1
-		if above && placesOf(*c)&PlaceLast != 0 {
-			add(c)
+		addLast := func(read *Compound) {
+			if placesOf(*read)&PlaceLast != 0 {
+				add(read)
+			}
+		}
+		if above {
+			addLast(c)
+			c.within(addLast)
 		}
 		for _, p := range c.pseudos {
 			for _, n := range p.Nested() {
-				if above {
-					for j := range n.compounds {
-						if placesOf(n.compounds[j])&PlaceLast != 0 {
-							add(&n.compounds[j])
-						}
-					}
-				}
 				LastAbove(n, add)
 			}
 		}
@@ -210,16 +215,12 @@ func AboveKeys(s Selector, add func(string)) {
 		above := i < len(s.compounds)-1
 		if above {
 			Keys(c, add)
+			c.within(func(held *Compound) { Keys(*held, add) })
+			continue
 		}
 		for _, p := range c.pseudos {
 			for _, n := range p.Nested() {
-				if above {
-					for _, nc := range n.compounds {
-						Keys(nc, add)
-					}
-				} else {
-					AboveKeys(n, add)
-				}
+				AboveKeys(n, add)
 			}
 		}
 	}
