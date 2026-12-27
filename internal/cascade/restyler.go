@@ -191,7 +191,7 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 	r.env.root, r.env.browser = root, r.browser
 	if stale {
 		r.env.used, r.env.prefersRead, r.env.titleBarRead, r.env.inactiveRead = 0, false, false, false
-		r.env.mediaRead = false
+		r.env.mediaRead, r.env.safeRead = false, false
 		clear(r.env.viewportReaders)
 		r.env.viewportUnplaced = false
 	} else if r.anchors && dom.Data(root).Style != nil {
