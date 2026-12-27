@@ -93,6 +93,9 @@ func (r *restyler) lineContent(n, block *dom.Node, line *computed.Computed, rem 
 				*open = false
 			}
 			r.lineContent(k, block, in, rem, open)
+		case st.Ruby == computed.RubyText:
+			*open = false
+			r.annotationFirsts(k, block, line, rem)
 		default:
 			var first *computed.Computed
 			if *open {
@@ -102,6 +105,22 @@ func (r *restyler) lineContent(n, block *dom.Node, line *computed.Computed, rem 
 			r.firstsOf(k, first, rem)
 		}
 	}
+}
+
+// annotationFirsts keeps the first line's styles of k, a ruby's annotation on
+// block's first line, line being its ruby's there, nil elsewhere: its own
+// ::first-line is none of its business, as in Chrome.
+func (r *restyler) annotationFirsts(k, block *dom.Node, line *computed.Computed, rem float32) {
+	var in *computed.Computed
+	if line != nil {
+		in = r.underLine(k.Parent(), k, line, rem)
+	}
+	r.setLine(k, block, in)
+	r.backOf(k, dom.Data(k), nil)
+
+	open := false
+	r.lineContent(k, block, in, rem, &open)
+	r.letterOf(k, dom.Data(k), rem)
 }
 
 // underLine is the style of k, an inline element or a ::before or ::after

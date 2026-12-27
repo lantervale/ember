@@ -120,3 +120,38 @@ func TestOnlyContentHoldingATabbedRubyColumnLooksForItsColumnsLeads(t *testing.T
 	moved := (&tree{}).leadColumns(c, []line{past}, def(200), size{200, none})
 	assert.False(t, moved, "its lines are never walked: one reaching past its pieces is not read")
 }
+
+func TestARubyOnTheFirstLineIsLaidOutInItsStyle(t *testing.T) {
+	ruby := func() *dom.Node {
+		return el(dom.Ruby, func(st *computed.Computed) { st.Ruby = computed.RubyRoot },
+			text("base"),
+			el(dom.Rt, rubyPart(computed.RubyText), text("an")),
+		)
+	}
+	under := func(n *dom.Node) {
+		line := dom.Data(n).Style.Clone()
+		line.RubyPosition = computed.RubyUnder
+		dom.Data(n).FirstLine = line
+	}
+	first, second := ruby(), ruby()
+	paragraph := el(dom.P, width(60), first, text(" "), second)
+	under(paragraph)
+	under(first)
+	under(second)
+
+	c := laidNodes(el(dom.Div, block, paragraph), 600)[paragraph].inline
+	columns := map[*dom.Node]*node{}
+	for _, r := range c.runs {
+		if r.atomic != nil {
+			columns[r.atomic.node.column.ruby] = r.atomic.node
+		}
+	}
+
+	annotationBelow := func(n *node) bool {
+		return n.kids[0].final.location.y > n.kids[1].final.location.y
+	}
+	assert.True(t, columns[first].column.onFirst)
+	assert.True(t, annotationBelow(columns[first]), "the first line's ruby-position: under")
+	assert.False(t, columns[second].column.onFirst)
+	assert.False(t, annotationBelow(columns[second]), "the second line's keeps its own")
+}

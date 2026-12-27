@@ -57,6 +57,12 @@ func contentKeyword(l computed.Length) bool {
 	return false
 }
 
+// calcOfContent reports a calc-size() worked on the size the content gives its box: of
+// auto or of a content keyword.
+func calcOfContent(l computed.Length) bool {
+	return l.Sized && (l.Kind == computed.Auto || contentKeyword(l))
+}
+
 // contentLimits are n's content-keyword min and max sizes in the layout in
 // asks of it, a width of w; none on an axis whose limit is no content
 // keyword.

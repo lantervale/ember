@@ -35,8 +35,26 @@ func TestTheRectanglesOfTextAreItsCharactersOnEachLine(t *testing.T) {
 	require.Len(t, both, 2, "a part on each line: \"ab cd\" wraps after its space")
 	assert.Greater(t, both[1].Y, both[0].Y)
 	assert.InDelta(t, whole.X, both[1].X, 1e-3, "the second line's part starts it")
+	assert.InDelta(t, b[0].W, both[0].W, 1e-3, "the space the line wraps at takes no room")
 
 	assert.Empty(t, d.TextRects(text, 2, 2), "no character")
 	out := html.Div(ui.Text("out"))
 	assert.Empty(t, d.TextRects(out.Children()[0], 0, 1), "a node not in the Document")
+}
+
+func TestASpaceBeforeABlockTakesNoRoomInTheRectanglesOfItsText(t *testing.T) {
+	d := usual.Document(css.CSS(`div { font-size: 20px; }`))
+	nested := html.Div(ui.Text("1 "), html.Span(html.Div(ui.Text("2"))), ui.Text("2"))
+	sibling := html.Div(ui.Text("1 "), html.Div(ui.Text("2")), ui.Text("2"))
+	alone := html.Div(ui.Text("1"))
+	d.Body().Append(nested, sibling, alone)
+	d.Layout(geom.V2(200, 200))
+
+	want := d.TextRects(alone.Children()[0], 0, 1)
+	require.Len(t, want, 1)
+	for name, box := range map[string]*ui.Node{"nested": nested, "sibling": sibling} {
+		got := d.TextRects(box.Children()[0], 0, 2)
+		require.Len(t, got, 1, name)
+		assert.InDelta(t, want[0].W, got[0].W, 1e-3, name)
+	}
 }
