@@ -133,7 +133,7 @@ func offsetPlaceText(p computed.OffsetPlace) string {
 		return kwNormal
 	case computed.PlaceAt:
 	}
-	return lengthValue(p.At[0]) + " " + lengthValue(p.At[1])
+	return lengthsValue(p.At[0], p.At[1])
 }
 
 // offsetRotateText is offset-rotate as getComputedStyle writes it: auto

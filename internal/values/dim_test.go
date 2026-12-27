@@ -121,12 +121,27 @@ func TestSimplifiedWorksOutWhatChromeWritesAsAValue(t *testing.T) {
 	assert.InDelta(t, 5, simple.Px, 1e-9)
 	assert.True(t, simple.HasPercent())
 
-	least := values.Node(computed.CalcMin, values.Length, values.Pct(10), values.Pct(20)).Simplified()
-	assert.False(t, least.HasTerms(), "the least of percentages of one thing is known")
-	assert.InDelta(t, 10, least.Pct, 1e-9)
+	kept := values.Node(computed.CalcMin, values.Length, values.Pct(10), values.Pixels(20))
+	least := values.Node(computed.CalcMin, values.Length, kept)
+	terms := least.Scale(2).Simplified().Terms()
+	require.Len(t, terms, 1, "the least of one value is that value")
+	assert.InDelta(t, 2, terms[0].Factor, 1e-9, "times what the function was")
+}
 
-	sign := values.Node(computed.CalcSign, values.Number, values.Pct(10)).Simplified()
-	assert.True(t, sign.HasTerms(), "sign(10%) waits for the thing")
+func TestAPercentageAloneIsWorkedOut(t *testing.T) {
+	t.Parallel()
+	least := values.Node(computed.CalcMin, values.Length, values.Pct(10), values.Pct(20))
+
+	percent, whole := sum(t, least.Scale(2), values.Pct(1)).Percentage()
+	assert.True(t, whole, "the least of percentages of one thing is known")
+	assert.InDelta(t, 21, percent, 1e-9)
+
+	_, whole = sum(t, least, values.Pixels(1)).Percentage()
+	assert.False(t, whole, "beside a length it is left")
+
+	sign := values.Node(computed.CalcSign, values.Number, values.Pct(10))
+	_, whole = sign.Percentage()
+	assert.False(t, whole, "sign(10%) waits for the thing")
 }
 
 func TestTheStepsOfACalculationEvaluateAsResolveDoes(t *testing.T) {

@@ -3,6 +3,7 @@ package css
 
 import (
 	"reflect"
+	"strings"
 	"unique"
 
 	"github.com/lantervale/ember/internal/computed"
@@ -63,11 +64,17 @@ var movingByType = map[reflect.Type]func(value any) string{
 	},
 }
 
-// lengthValue is l as getComputedStyle writes it, "" for a math
-// function over percentages and a calc-size() of a keyword.
+// lengthValue is l as getComputedStyle writes it, "" for a calc-size() of a
+// keyword and a calculation calcValue cannot write.
 func lengthValue(l computed.Length) string {
-	if l.Calc != (unique.Handle[computed.Calc]{}) || l.Sized && l.Kind != computed.Fixed {
+	if l.Sized && l.Kind != computed.Fixed {
 		return ""
+	}
+	if l.Kind == computed.FitContent {
+		return fitContentValue(l)
+	}
+	if l.Calc != (unique.Handle[computed.Calc]{}) {
+		return calcValue(l.Calc.Value())
 	}
 	switch l.Kind {
 	case computed.Auto:
@@ -82,19 +89,37 @@ func lengthValue(l computed.Length) string {
 		return kwStretch
 	case computed.Fr:
 		return decimal(l.Px) + "fr"
-	case computed.FitContent:
-		return fitContentValue(l)
-	case computed.Fixed:
+	case computed.Fixed, computed.FitContent:
 	}
 	return lengthPercentValue(l.Px, l.Percent, l.IsPercent)
 }
 
+// lengthsValue is the lengths ls, a space apart; "" where one cannot be written.
+func lengthsValue(ls ...computed.Length) string {
+	words := make([]string, len(ls))
+	for i, l := range ls {
+		words[i] = lengthValue(l)
+		if words[i] == "" {
+			return ""
+		}
+	}
+
+	return strings.Join(words, " ")
+}
+
 func fitContentValue(l computed.Length) string {
-	if l.Px == 0 && l.Percent == 0 {
+	calculated := l.Calc != (unique.Handle[computed.Calc]{})
+	if !calculated && l.Px == 0 && l.Percent == 0 {
 		return kwFitContent
 	}
-	limit := lengthPercentValue(l.Px, l.Percent, l.IsPercent)
-	return "fit-content(" + limit + ")"
+
+	l.Kind = computed.Fixed
+	limit := lengthValue(l)
+	if limit == "" {
+		return ""
+	}
+
+	return kwFitContent + "(" + limit + ")"
 }
 
 // lengthPercentValue is px plus percent%, the percentage written when
