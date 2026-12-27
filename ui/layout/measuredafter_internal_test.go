@@ -29,14 +29,18 @@ func TestABoxInAnInlineBlockIsAsWideOnceMeasuredNarrower(t *testing.T) {
 func TestAnInlineBlockInACellIsAsWideOnceMeasuredNarrower(t *testing.T) {
 	t.Parallel()
 	shrunk := func(st *computed.Computed) { st.Display = computed.InlineBlock }
-	words := el(dom.Div, block, text("some to wrap over"))
-	inner := el(dom.Div, shrunk, words)
 	middle := func(st *computed.Computed) { st.VerticalAlign = computed.AlignMiddle }
-	inCell := el(dom.Table, nil, el(dom.Tr, nil, el(dom.Td, middle, inner)))
-	outer := el(dom.Div, shrunk, inCell, el(dom.Div, block, text("changed")))
+	for room := float32(10); room <= 200; room += 10 {
+		for _, beside := range []string{"c", "changed", "changed to more"} {
+			words := el(dom.Div, block, text("some to wrap over"))
+			inner := el(dom.Div, shrunk, words)
+			cell := el(dom.Td, middle, inner)
+			inCell := el(dom.Table, nil, el(dom.Tr, nil, cell, el(dom.Td, middle, text("b"))))
+			outer := el(dom.Div, shrunk, inCell, el(dom.Div, block, text(beside)))
 
-	tr := lay(el(dom.Div, block, el(dom.Div, width(50), outer)), 200)
+			tr := lay(el(dom.Div, block, el(dom.Div, width(room), outer)), 300)
 
-	assert.Equal(t, float32(70), tr.Of[inCell].Rect().W)
-	assert.Equal(t, tr.Of[inner].Rect().W, tr.Of[words].Rect().W, "the block fills the inline block")
+			assert.Equal(t, tr.Of[inner].Rect(), tr.Of[words].Rect(), "in %v, beside %q", room, beside)
+		}
+	}
 }
