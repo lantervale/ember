@@ -85,7 +85,7 @@ tasks:
       - go run ./ui/internal/emberdiff -base '{{.BASE}}'
 
   reftest:
-    desc: "The WPT reftests ui passes (ui/internal/reftest/testdata/expected.txt, marked ref), each drawn by ember beside its references and held to them (decision 0229; needs task wgpu, a GPU and a WPT checkout: EMBER_WPT, else light's, task wpt:setup in light); about two and a half minutes for its 14,370 tests on an M-series Mac, four on CI"
+    desc: "The WPT reftests ui passes (ui/internal/reftest/testdata/expected.txt, marked ref), each drawn by ember beside its references and held to them (decision 0229; needs task wgpu, a GPU and a WPT checkout: EMBER_WPT, else light's, task wpt:setup in light); about two and a half minutes for its 14,287 tests on an M-series Mac, four on CI"
     cmds: [go test -tags gpu -run ReftestsStillPass -count=1 -timeout 30m -v ./ui/internal/reftest]
 
   reftest:wpt:
