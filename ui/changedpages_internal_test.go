@@ -155,7 +155,18 @@ func samePlaces(t *testing.T, want, got *Node, at string) {
 		return
 	}
 
-	require.Equal(t, want.Box(), got.Box(), "%s: %s %v", at, got.TagName(), got.Classes())
+	wanted, is := want.Box(), got.Box()
+	const rounding = 0.01
+	require.InDeltaSlice(
+		t,
+		[]float32{wanted.X, wanted.Y, wanted.W, wanted.H},
+		[]float32{is.X, is.Y, is.W, is.H},
+		rounding,
+		"%s: %s %v",
+		at,
+		got.TagName(),
+		got.Classes(),
+	)
 	for i, c := range got.Children() {
 		samePlaces(t, want.Children()[i], c, at)
 	}
