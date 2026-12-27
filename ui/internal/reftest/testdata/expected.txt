@@ -12932,8 +12932,10 @@ css/css-text/white-space/text-wrap-balance-before-after-001.html ref
 css/css-text/white-space/text-wrap-balance-before-after-002.html ref
 css/css-text/white-space/text-wrap-balance-float-006.html ref
 css/css-text/white-space/text-wrap-balance-line-clamp-001.html ref
+css/css-text/white-space/text-wrap-balance-overflow-001.html ref
 css/css-text/white-space/text-wrap-balance-overflow-002.html ref
 css/css-text/white-space/text-wrap-balance-text-indent-001.html ref
+css/css-text/white-space/text-wrap-balance-word-spacing-001.html ref
 css/css-text/white-space/text-wrap-nowrap-001.html ref
 css/css-text/white-space/textarea-pre-wrap-013.html ref
 css/css-text/white-space/trailing-ideographic-space-003.html ref
