@@ -90,6 +90,10 @@ type interaction struct {
 	// pointerAt is where the pointer was this frame, in the Document's
 	// space.
 	pointerAt geom.Vec2
+	// letGoFurther is whether the left button came up this frame further than where the
+	// last one saw it: what it held goes there first, as a browser has the move before
+	// the release.
+	letGoFurther bool
 	// stated are the elements states() gave a pointer or focus state, and
 	// within those the focus is in, its own and its ancestors.
 	stated   []*Node
@@ -714,6 +718,8 @@ func emitPointer(w *world.World, e any) {
 		world.Emit(w, e)
 	case PointerReleased:
 		world.Emit(w, e)
+	case PointerCanceled:
+		world.Emit(w, e)
 	default:
 		emitTransition(w, e)
 	}
@@ -909,6 +915,7 @@ func (d *Document) target(c []*Node) *Node {
 
 func (d *Document) pointer(c *twod.Canvas, in *input.State) {
 	at := d.mouse(c)
+	d.letGoFurther = in.Released(input.MouseLeft) && at != d.pointerAt
 	d.pointerAt = at
 	hit, n := d.hitAt(at)
 	if !d.replay.quiet || len(d.hovered) == 0 || d.hovered[0] != n {
@@ -929,6 +936,9 @@ func (d *Document) pointer(c *twod.Canvas, in *input.State) {
 		d.selectionCursor(c, hit, at)
 	}
 	d.pointerEvents(in, at, n)
+	if inputfeed.Of(in).PressCancelled() {
+		d.forgetPress()
+	}
 	if d.rightClick(in, at) {
 		return
 	}
@@ -950,12 +960,27 @@ func (d *Document) pointer(c *twod.Canvas, in *input.State) {
 	if in.Pressed(input.MouseLeft) && d.leftPress(in, at, open, pick) {
 		return
 	}
-	if in.Down(input.MouseLeft) && !in.Pressed(input.MouseLeft) && len(d.pressed) > 0 {
+	if d.leftHolds(in) && !in.Pressed(input.MouseLeft) && len(d.pressed) > 0 {
 		d.leftHeld(at)
 	}
 	if in.Released(input.MouseLeft) {
 		d.leftRelease(in, open, pick)
 	}
+}
+
+// leftHolds reports whether the left button moves what it holds this frame: it is down, or
+// it was let go of further on.
+func (d *Document) leftHolds(in *input.State) bool {
+	return in.Down(input.MouseLeft) || d.letGoFurther
+}
+
+// forgetPress gives up what a press began that its release would end by a click, a drop or
+// a menu: the system took the pointer. What is held then lets go as at any release.
+func (d *Document) forgetPress() {
+	d.rightPressed = nil
+	d.pressOpened = nil
+	d.endDrag(false)
+	d.endTextDrag()
 }
 
 // pointerTaken reports the pointer taken before the elements get it: by
@@ -974,8 +999,10 @@ func (d *Document) heldSelection(in *input.State, at geom.Vec2) {
 	if !d.sel.held || in.Pressed(input.MouseLeft) {
 		return
 	}
-	if in.Down(input.MouseLeft) {
+	if d.leftHolds(in) {
 		d.dragSelection(at)
+	}
+	if in.Down(input.MouseLeft) {
 		return
 	}
 	d.sel.held = false
@@ -1112,8 +1139,8 @@ func (d *Document) leftPress(in *input.State, at geom.Vec2, open *control.Select
 }
 
 // leftRelease ends a press: a range drag, a press that opened something,
-// else a click on what was pressed if the pointer is still over it, and in the
-// window: the system takes a finger back by taking the pointer out first.
+// else a click on what was pressed if the pointer is still over it, and the
+// system did not take the press.
 func (d *Document) leftRelease(in *input.State, open *control.Select, pick paint.Pick) {
 	d.endDragScroll()
 	if held, r := d.dragged(); r != nil {
@@ -1128,7 +1155,7 @@ func (d *Document) leftRelease(in *input.State, open *control.Select, pick paint
 		d.pressed = nil
 		return
 	}
-	if t := d.target(d.pressed); t != nil && in.PointerInside() && contains(d.hovered, t) {
+	if t := d.target(d.pressed); t != nil && !inputfeed.Of(in).PressCancelled() && contains(d.hovered, t) {
 		d.pointerClick = t
 		d.click(t)
 		d.pointerClick = nil
@@ -1170,7 +1197,7 @@ func (d *Document) dragPointer(c *twod.Canvas, in *input.State, at geom.Vec2) bo
 		return false
 	}
 	if !g.on {
-		if !in.Down(input.MouseLeft) || at.Sub(g.from).Len() < dragStart {
+		if !d.leftHolds(in) || at.Sub(g.from).Len() < dragStart {
 			if !in.Down(input.MouseLeft) {
 				d.drag = nil
 			}
@@ -1284,6 +1311,10 @@ func (d *Document) pointerEvents(in *input.State, at geom.Vec2, n *Node) {
 	if d.capture != nil {
 		to = d.capture
 	}
+	if inputfeed.Of(in).PressCancelled() {
+		d.cancelPointer(to, at)
+		return
+	}
 	if moved && to != nil {
 		d.events = append(d.events, PointerMoved{Node: to, At: at})
 	}
@@ -1302,6 +1333,15 @@ func (d *Document) pointerEvents(in *input.State, at geom.Vec2, n *Node) {
 	}) {
 		d.releasing = true
 	}
+}
+
+// cancelPointer tells to, nil for none, that the system took the pointer, and has what
+// holds it let go.
+func (d *Document) cancelPointer(to *Node, at geom.Vec2) {
+	if to != nil {
+		d.events = append(d.events, PointerCanceled{Node: to, At: at})
+	}
+	d.releasing = d.capture != nil
 }
 
 // SetPointerCapture has n hold the pointer while a button is down, as the
@@ -2000,6 +2040,30 @@ func (d *Document) pin() {
 	}
 }
 
+// dragThumb scrolls the container whose thumb the pointer, at at, drags; let go, it snaps.
+func (d *Document) dragThumb(in *input.State, at geom.Vec2) {
+	n := d.dragging
+	b := d.scroller(n)
+	if b == nil {
+		d.dragging = nil
+		return
+	}
+
+	s := d.scrolling(n)
+	held := paint.Pointer{At: at, Down: d.leftHolds(in)}
+	off, _ := s.Input(paint.BarsOf(b, origin(b)), held, d.lineStep(b))
+	if d.letGoFurther {
+		s.LetGo()
+	}
+	d.noteScrolled(d.scrollerOf(n), b.Scroll, off)
+	d.setScroll(b, off)
+
+	if !s.Dragging() {
+		d.dragging = nil
+		d.scrollBoxTo(b, b.Scroll, snapEnd, true, false)
+	}
+}
+
 // scrollPointer scrolls by the pointer, before anything else takes it: a
 // held thumb drags its container, a press on a bar takes the pointer for
 // its container, and the wheel (Shift+wheel sideways) turns the innermost
@@ -2014,20 +2078,8 @@ func (d *Document) scrollPointer(c *twod.Canvas, in *input.State, hit *box.Box) 
 		d.dragResize(in, at)
 		return true
 	}
-	if n := d.dragging; n != nil {
-		b := d.scroller(n)
-		s := d.scrolling(n)
-		if b != nil {
-			off, _ := s.Input(paint.BarsOf(b, origin(b)), paint.Pointer{At: at, Down: in.Down(input.MouseLeft)}, d.lineStep(b))
-			d.noteScrolled(d.scrollerOf(n), b.Scroll, off)
-			d.setScroll(b, off)
-		}
-		if b == nil || !s.Dragging() {
-			d.dragging = nil
-			if b != nil {
-				d.scrollBoxTo(b, b.Scroll, snapEnd, true, false)
-			}
-		}
+	if d.dragging != nil {
+		d.dragThumb(in, at)
 		return true
 	}
 	if d.trackHeld != nil {

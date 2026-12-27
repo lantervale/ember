@@ -63,6 +63,8 @@ type runner struct {
 	size, pixels geom.Vec2
 	configured   geom.Vec2
 	focused      bool
+	// resting is whether the screen's refreshes are stopped, for want of a frame to run.
+	resting bool
 
 	frames int
 	last   time.Time
@@ -148,7 +150,7 @@ func (r *runner) frame() error {
 	if r.surface == nil || r.pixels.X < 1 || r.pixels.Y < 1 {
 		return nil
 	}
-	if !r.due() {
+	if !r.due() && r.rest() {
 		return nil
 	}
 
@@ -183,6 +185,39 @@ func (r *runner) due() bool {
 	waiting := changed || r.world.EventsWaiting()
 
 	return r.demand.due(time.Now(), waiting) || r.shot.path != ""
+}
+
+// rest stops the screen's refreshes until something wants a frame, and reports whether it
+// did: not when a frame was asked for just now, by a goroutine that saw the loop awake.
+func (r *runner) rest() bool {
+	r.window.LoopSleeps(true)
+	if r.due() {
+		r.window.LoopSleeps(false)
+		return false
+	}
+
+	r.resting = true
+	wait := r.demand.wait(time.Now())
+	C.ember_rest(C.double(wait.Seconds()))
+
+	return true
+}
+
+// awake has the screen's refreshes come again.
+func (r *runner) awake() {
+	if !r.resting {
+		return
+	}
+
+	r.resting = false
+	r.window.LoopSleeps(false)
+	C.ember_awake()
+}
+
+// heard notes that the system said something, which a frame reads.
+func (r *runner) heard() {
+	r.demand.heard()
+	r.awake()
 }
 
 // tellSettings gives the World the user's settings. A capture says nothing of them, so that
@@ -324,7 +359,7 @@ func must(err error) {
 
 //export emberLaidOut
 func emberLaidOut(layer unsafe.Pointer, width, height, scale C.double) {
-	app.demand.heard()
+	app.heard()
 	app.size = geom.V2(float32(width), float32(height))
 	app.pixels = geom.V2(float32(int(width*scale+0.5)), float32(int(height*scale+0.5)))
 	app.sync()
@@ -336,7 +371,7 @@ func emberLaidOut(layer unsafe.Pointer, width, height, scale C.double) {
 
 //export emberCovered
 func emberCovered(left, top, right, bottom C.double) {
-	app.demand.heard()
+	app.heard()
 	area := app.window.SafeArea()
 	area.Left, area.Top = float32(left), float32(top)
 	area.Right, area.Bottom = float32(right), float32(bottom)
@@ -345,13 +380,13 @@ func emberCovered(left, top, right, bottom C.double) {
 
 //export emberSettings
 func emberSettings(appearance, motion, contrast C.int, languages *C.char) {
-	app.demand.heard()
+	app.heard()
 	app.system = settings(int(appearance), int(motion), int(contrast), C.GoString(languages))
 }
 
 //export emberKeyboardCovers
 func emberKeyboardCovers(height C.double) {
-	app.demand.heard()
+	app.heard()
 	area := app.window.SafeArea()
 	area.Keyboard = float32(height)
 	app.window.SyncSafeArea(area)
@@ -360,9 +395,12 @@ func emberKeyboardCovers(height C.double) {
 //export emberFrame
 func emberFrame() { must(app.frame()) }
 
+//export emberWoken
+func emberWoken() { app.awake() }
+
 //export emberFocused
 func emberFocused(on C.int) {
-	app.demand.heard()
+	app.heard()
 	app.focused = on != 0
 	app.sync()
 }
@@ -370,47 +408,47 @@ func emberFocused(on C.int) {
 //export emberBack
 func emberBack() {
 	app.last = time.Time{}
-	app.demand.heard()
+	app.heard()
 }
 
 //export emberTouchDown
 func emberTouchDown(key C.uintptr_t, x, y C.double) {
-	app.demand.heard()
+	app.heard()
 	app.fingers.down(uintptr(key), geom.V2(float32(x), float32(y)))
 }
 
 //export emberTouchMove
 func emberTouchMove(key C.uintptr_t, x, y C.double) {
-	app.demand.heard()
+	app.heard()
 	app.fingers.move(uintptr(key), geom.V2(float32(x), float32(y)))
 }
 
 //export emberTouchUp
 func emberTouchUp(key C.uintptr_t, x, y C.double) {
-	app.demand.heard()
+	app.heard()
 	app.fingers.up(uintptr(key), geom.V2(float32(x), float32(y)))
 }
 
 //export emberTouchCancel
 func emberTouchCancel(key C.uintptr_t) {
-	app.demand.heard()
+	app.heard()
 	app.fingers.cancel(uintptr(key))
 }
 
 //export emberInsert
 func emberInsert(text *C.char) {
-	app.demand.heard()
+	app.heard()
 	app.typing.insert(C.GoString(text))
 }
 
 //export emberErase
 func emberErase() {
-	app.demand.heard()
+	app.heard()
 	app.typing.erase()
 }
 
 //export emberKey
 func emberKey(usage, down C.int) {
-	app.demand.heard()
+	app.heard()
 	app.typing.key(int(usage), down != 0)
 }

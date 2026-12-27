@@ -60,6 +60,7 @@ type State struct {
 	pointerLocked, rebase          bool
 	outside, liveOutside           bool
 	pointerGone, prevPointerGone   bool
+	cancelling, cancelled          bool
 	keyboardCaptured, nextKeyboard bool
 	capturedKeys, nextKeys         [keyCount]bool
 	capturedPad, nextPadButtons    [gamepadButtonCount]bool
@@ -345,6 +346,7 @@ func (f feed) BeginFrame() {
 		s.rebase = false
 	}
 	s.outside = s.liveOutside
+	s.noteCancel()
 	s.pointerCaptured, s.nextPointer = s.nextPointer, false
 	s.keyboardCaptured, s.nextKeyboard = s.nextKeyboard, false
 	s.capturedKeys, s.nextKeys = s.nextKeys, [keyCount]bool{}
@@ -379,6 +381,30 @@ func (f feed) pointerMoved() bool {
 }
 
 func (f feed) PointerGone() bool { return f.s.pointerGone }
+
+func (f feed) CancelPress() {
+	s := f.s
+	var none [mouseButtonCount]bool
+	s.cancelling = s.liveButtons != none
+
+	for b := range s.liveButtons {
+		s.SetMouseButton(MouseButton(b), false)
+	}
+	s.SetPointerInside(false)
+}
+
+func (f feed) PressCancelled() bool { return f.s.cancelled }
+
+// noteCancel has the frame that sees a cancelled press let go of tell so.
+func (s *State) noteCancel() {
+	var none [mouseButtonCount]bool
+	letGo := s.buttons == none && s.prevButtons != none
+
+	s.cancelled = s.cancelling && letGo
+	if s.cancelled {
+		s.cancelling = false
+	}
+}
 
 func (f feed) SetTouchOnly()   { f.s.touchOnly = true }
 func (f feed) TouchOnly() bool { return f.s.touchOnly }

@@ -633,7 +633,8 @@ func (f *Font) glyphAt(r rune, phase int) glyph {
 }
 
 // raster rasterizes r at phase into the atlas, from the first face that
-// has it; '?' when none has it, nothing in no room for a default ignorable
+// has it; '?' when none has it, in the room of the first face's missing
+// glyph, as layout measures it; nothing in no room for a default ignorable
 // character (a bidi control, a joiner…), as HarfBuzz draws one.
 func (f *Font) raster(r rune, phase int) glyph {
 	face, idx := -1, sfnt.GlyphIndex(0)
@@ -653,7 +654,11 @@ func (f *Font) raster(r rune, phase int) glyph {
 		if a, ok := SpaceAdvance(r, f.size*f.looks[0].scale(), f.ownAdvance); ok {
 			return glyph{advance: a, face: -1, r: r}
 		}
-		return f.glyphAt('?', phase)
+		question := f.glyphAt('?', phase)
+		question.idx = 0
+		question.advance = f.advance(0, 0)
+
+		return question
 	}
 	return f.rasterIndex(face, idx, r, phase)
 }

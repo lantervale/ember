@@ -37,19 +37,6 @@ type ancestors struct {
 	marks []int
 }
 
-// nameHash is the hash a type name, an id or a class (kind 't', 'i' or
-// 'c') is filed under: FNV-1a over the kind then the name.
-func nameHash(kind byte, name string) uint32 {
-	h := uint32(2166136261)
-	h ^= uint32(kind)
-	h *= 16777619
-	for i := range len(name) {
-		h ^= uint32(name[i])
-		h *= 16777619
-	}
-	return h
-}
-
 // slots are the two counters of the filter a hash stands for.
 func slots(h uint32) (uint32, uint32) {
 	const mask = 1<<ancestorBits - 1
@@ -62,12 +49,12 @@ func (a *ancestors) push(n *dom.Node) {
 	a.marks = append(a.marks, len(a.stack))
 	a.nodes = append(a.nodes, a.top)
 	a.top = n
-	a.add(nameHash('t', n.TagName()))
+	a.add(dom.NameHash('t', n.TagName()))
 	if id := n.ID(); id != "" {
-		a.add(nameHash('i', id))
+		a.add(dom.NameHash('i', id))
 	}
 	for _, c := range n.Classes() {
-		a.add(nameHash('c', c))
+		a.add(dom.NameHash('c', c))
 	}
 }
 
@@ -129,13 +116,13 @@ func ancestorHashes(sel selectors.Selector) []uint32 {
 			break
 		}
 		if name := c.Type(); name != "" {
-			out = append(out, nameHash('t', name))
+			out = append(out, dom.NameHash('t', name))
 		}
 		for _, id := range c.IDs() {
-			out = append(out, nameHash('i', id))
+			out = append(out, dom.NameHash('i', id))
 		}
 		for _, cl := range c.Classes() {
-			out = append(out, nameHash('c', cl))
+			out = append(out, dom.NameHash('c', cl))
 		}
 	}
 	return out

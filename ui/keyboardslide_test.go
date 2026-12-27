@@ -221,3 +221,72 @@ func TestAProgramIsToldWhereASlidFieldShows(t *testing.T) {
 	}
 	assert.True(t, recorded.Contains(shown.Center()), "automation: %v", recorded)
 }
+
+// framedForm is a form with a field, 40 high, in an iframe that is in the iframe of outer:
+// its middle is 180 down in outer, which is 500 down in the form.
+func framedForm(t *testing.T) (form, *ui.Document) {
+	t.Helper()
+	f := newForm(t)
+
+	inner := usual.Document(css.CSS("input { position: fixed; top: 60px; left: 0 }"))
+	inner.Body().Append(html.Input(css.Style("box-sizing: border-box; height: 40px")))
+	outer := usual.Document()
+	outer.Body().Append(html.Iframe(
+		inner,
+		css.Style("position: fixed; top: 100px; left: 0; border: 0"),
+	))
+	f.doc.Body().Append(html.Iframe(
+		outer,
+		css.Style("position: fixed; top: 500px; left: 0; height: 290px; border: 0"),
+	))
+	f.w.RunFrames(3)
+
+	return f, outer
+}
+
+func TestAFieldInAnIframeSlidesClearOfTheKeyboard(t *testing.T) {
+	f, _ := framedForm(t)
+	f.finger.tap(geom.V2(40, 500+180))
+	f.w.RunFrames(2)
+	before := f.caret(t)
+	assert.InDelta(t, 500+180, before.Center().Y, 2)
+
+	f.keyboardShows(keyboard)
+	assert.InDelta(t, 800-keyboard-12-20, f.caret(t).Center().Y, 2, "its field stands over the keyboard")
+
+	f.keyboardShows(0)
+	assert.InDelta(t, before.Y, f.caret(t).Y, 0.01, "back once the keyboard is gone")
+}
+
+func TestAFieldInAnIframeSlidesClearAtEachZoom(t *testing.T) {
+	const page, within = 0.8, 1.5
+	f, outer := framedForm(t)
+	f.doc.SetZoom(page)
+	outer.SetZoom(within)
+	f.w.RunFrames(3)
+	middle := float32(page * (500 + within*180))
+	f.finger.tap(geom.V2(40, middle))
+	f.w.RunFrames(2)
+	assert.InDelta(t, middle, f.caret(t).Center().Y, 2)
+
+	f.keyboardShows(keyboard)
+
+	assert.InDelta(t, 800-keyboard-12-page*within*20, f.caret(t).Center().Y, 2)
+}
+
+func TestAnIframeWithNoFieldWrittenInMovesNothing(t *testing.T) {
+	f := newForm(t)
+	button := html.Button(ui.Text("Send"))
+	child := usual.Document()
+	child.Body().Append(button)
+	frame := html.Iframe(child, css.Style("position: fixed; top: 700px; left: 0; border: 0"))
+	f.doc.Body().Append(frame)
+	f.w.RunFrames(3)
+	before, _ := f.doc.BoxOf(frame)
+	f.finger.tap(geom.V2(before.X, before.Y).Add(button.Box().Center()))
+
+	f.keyboardShows(keyboard)
+
+	after, _ := f.doc.BoxOf(frame)
+	assert.Equal(t, before, after)
+}

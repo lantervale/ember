@@ -38,6 +38,7 @@ func (s *Settings) Update(f world.Frame) {
 | `ui.OnPointerDown` | `ui.PointerPressed{Node, At, Button}` | a mouse button pressed over it (pointerdown); the press then focuses, clicks and selects as ever |
 | `ui.OnPointerMove` | `ui.PointerMoved{Node, At}` | the pointer moved over it, or anywhere while it holds the pointer (pointermove) |
 | `ui.OnPointerUp` | `ui.PointerReleased{Node, At, Button}` | a mouse button released over it, or anywhere while it holds the pointer (pointerup) |
+| `ui.OnPointerCancel` | `ui.PointerCanceled{Node, At}` | the system took the press for itself, as iOS does when another app opens over it (pointercancel). It comes in place of `ui.OnPointerUp`, and nothing is clicked or dropped |
 | `ui.OnContextMenu` | `ui.ContextClicked{Node, At}` | the right button pressed and released on it, or on macOS the left one with Control held. `At` is the pointer's place |
 | `ui.OnDrop` | `ui.Dropped{Target, Dragged}` | a draggable element let go over it, a drop target |
 | `ui.OnDragEnd` | `ui.DragEnded{Source, Dropped}` | its drag ended, taken by a target or cancelled |

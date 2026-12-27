@@ -35,10 +35,10 @@ func TestAnInitialLetterIsAFloatAsTallAsItsLines(t *testing.T) {
 		p::first-letter { initial-letter: 3; } .up::first-letter { initial-letter: 3 1; padding-top: 2px; }
 		.half::first-letter { initial-letter: 2.5; }`)})
 	st := dom.Data(dom.Data(p).FirstLetter).Style
-	// without fonts, a cap is an em tall, the ascent an em and the descent a fifth
+	// without fonts, a cap is an em tall and the ascent an em
 	assert.Equal(t, computed.FloatLeft, st.Float)
 	assert.InDelta(t, 50, st.Font.Size, 1e-4, "two lines and a cap of the paragraph")
-	assert.Equal(t, computed.Px(60), st.Size.Height, "trimmed to its capitals and its descent")
+	assert.Equal(t, computed.Px(50), st.Size.Height, "trimmed to its capitals")
 	assert.InDelta(t, 2*20+(20-12)/2+10-50, st.Margin.Top.Px, 1e-4, "its baseline on the third line's")
 	assert.Zero(t, st.InitialLetter.Raise)
 
@@ -88,12 +88,12 @@ func TestAVerticalInitialLetterIsTheHorizontalOneTurned(t *testing.T) {
 		.rl { writing-mode: vertical-rl; } .lr { writing-mode: vertical-lr; }`)})
 	top := float32(2*20 + (20-12)/2 + 10 - 50)
 	st := dom.Data(dom.Data(rl).FirstLetter).Style
-	assert.Equal(t, computed.Px(60), st.Size.Width, "its capitals and its descent across the lines")
+	assert.Equal(t, computed.Px(50), st.Size.Width, "its capitals across the lines")
 	assert.Zero(t, st.Size.Height.Px)
 	assert.InDelta(t, top-2, st.Margin.Right.Px, 1e-4, "its baseline on the third line's, from the right")
 	assert.Zero(t, st.Margin.Top.Px)
 
 	st = dom.Data(dom.Data(lr).FirstLetter).Style
-	assert.Equal(t, computed.Px(60), st.Size.Width)
+	assert.Equal(t, computed.Px(50), st.Size.Width)
 	assert.InDelta(t, top-4, st.Margin.Left.Px, 1e-4, "from the left")
 }

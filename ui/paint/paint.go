@@ -174,6 +174,27 @@ func TransformOf(b *box.Box) (geom.Transform2D, bool) {
 	return st.TransformAt(geom.V2(r.X, r.Y), b.Size), true
 }
 
+// TransformOver is TransformOf for r, a rectangle b holds, or b itself, in
+// the root's space: of a box columns cut, about the part r lies in, as
+// Chrome turns each part on itself.
+func TransformOver(b *box.Box, r geom.Rect) (geom.Transform2D, bool) {
+	whole, ok := TransformOf(b)
+	if !ok || !b.Broken {
+		return whole, ok
+	}
+
+	at := b.Rect()
+	for _, f := range b.Fragments {
+		f.X += at.X
+		f.Y += at.Y
+		if f.Contains(r.Center()) {
+			return shown(b).TransformAt(geom.V2(f.X, f.Y), geom.V2(f.W, f.H)), true
+		}
+	}
+
+	return whole, true
+}
+
 // Each has every paint take f as it stands when the paint starts, as
 // Time, Live and Keep would.
 func Each(f *Frame) Option {

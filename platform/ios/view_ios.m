@@ -220,9 +220,47 @@ static EmberTyping *emberTyping;
 
 @end
 
+// The refreshes come while the app shows and does not rest. An app in the background must
+// not draw: iOS ends one that does.
+static CADisplayLink *emberLink;
+static BOOL emberResting;
+static BOOL emberAway;
+static uint64_t emberRest;
+
+static void emberSetLink(void) {
+	emberLink.paused = emberResting || emberAway;
+}
+
+void ember_rest(double seconds) {
+	emberResting = YES;
+	emberSetLink();
+
+	uint64_t rest = ++emberRest;
+	if (seconds < 0) {
+		return;
+	}
+	dispatch_time_t end = dispatch_time(DISPATCH_TIME_NOW, (int64_t)(seconds * NSEC_PER_SEC));
+	dispatch_after(end, dispatch_get_main_queue(), ^{
+		if (rest == emberRest) {
+			emberWoken();
+		}
+	});
+}
+
+void ember_awake(void) {
+	emberRest++;
+	emberResting = NO;
+	emberSetLink();
+}
+
+void ember_wake(void) {
+	dispatch_async(dispatch_get_main_queue(), ^{
+		emberWoken();
+	});
+}
+
 @interface EmberScene : UIResponder <UIWindowSceneDelegate>
 @property(nonatomic, strong) UIWindow *window;
-@property(nonatomic, strong) CADisplayLink *link;
 @end
 
 @implementation EmberScene
@@ -238,8 +276,8 @@ static EmberTyping *emberTyping;
 	[emberTyping.superview becomeFirstResponder];
 	[(EmberView *)controller.view tellSettings];
 
-	self.link = [CADisplayLink displayLinkWithTarget:self selector:@selector(refreshed:)];
-	[self.link addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
+	emberLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(refreshed:)];
+	[emberLink addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
 }
 
 - (void)refreshed:(CADisplayLink *)link {
@@ -255,12 +293,14 @@ static EmberTyping *emberTyping;
 }
 
 - (void)sceneDidEnterBackground:(UIScene *)scene {
-	self.link.paused = YES;
+	emberAway = YES;
+	emberSetLink();
 }
 
 - (void)sceneWillEnterForeground:(UIScene *)scene {
+	emberAway = NO;
+	emberSetLink();
 	emberBack();
-	self.link.paused = NO;
 }
 
 @end
