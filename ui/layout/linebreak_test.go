@@ -57,6 +57,10 @@ func TestTheCJKRulesBreakBeforeHyphensPunctuationAndPostfixes(t *testing.T) {
 		"字字字字A＄":  {"字字字字A", "＄"},
 		"字字字字＄1":  {"字字字字＄", "1"},
 		"字字字字‐A字": {"字字字字", "‐A字"},
+		"字字字字字℉":  {"字字字字字", "℉"},
+		"字字字字字‵":  {"字字字字字", "‵"},
+		"字字字字字﹪":  {"字字字字字", "﹪"},
+		"字字字字字･字": {"字字字字字", "･字"},
 	} {
 		assert.Equal(t, want, strictLines(computed.StrictnessLooseCJK, text), text)
 	}
