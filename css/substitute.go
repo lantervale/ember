@@ -489,7 +489,8 @@ func (r reader) rewriteMath(v []Component, prop string, at *int) {
 			*at++
 			c.Args = r.randomKey(c.Args, prop, *at)
 		}
-		c.Args = r.rewritten(c.Args, prop, at)
+		counted := countsAsMath(*c, c.Args)
+		c.Args = r.rewritten(counted, prop, at)
 		if isFn(*c, fnRandom) {
 			if v, ok := r.randomLiteral(*c, r.wrapNumbers); ok {
 				*c = v
