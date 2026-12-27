@@ -15,9 +15,10 @@ import (
 // asks (decision 0316), and an element tries the buckets it can match. A
 // random page under random sheets must get every style the flat list
 // gives it, the selectors tried whatever their bucket: the buckets may
-// leave a selector out only where it cannot match.
+// leave a selector out only where it cannot match. The test runs alone:
+// FlatBuckets is the package's switch, and a parallel test making its
+// indexes meanwhile would make them flat.
 func TestARandomPageIsStyledAlikeWhateverTheBuckets(t *testing.T) {
-	t.Parallel()
 	const rounds = 300
 	for seed := range uint64(rounds) {
 		r := rand.New(rand.NewPCG(seed, 5))
