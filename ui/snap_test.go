@@ -256,6 +256,26 @@ func TestAreasNoLongerSeenTogetherKeepTheFocusedElseTheBlockAxis(t *testing.T) {
 	assert.Equal(t, geom.V2(0, 150), d.Scroll(list), "the block axis of vertical text runs across")
 }
 
+func TestAnAxisWhoseAreaIsGoneSnapsBesideTheOneKeptAndRests(t *testing.T) {
+	d, w, list, areas := alikePage(`
+#list { scroll-snap-type: both mandatory; }
+.first { left: 100px; }
+.left { left: 200px; top: 600px; scroll-snap-align: end; }
+.right { scroll-snap-align: none; }
+`)
+	d.SetScroll(list, geom.V2(0, 450))
+	w.RunFrames(2)
+	require.Equal(t, geom.V2(0, 450), d.Scroll(list))
+
+	areas[0].SetAttr("style", "left: 600px; top: 700px; scroll-snap-align: start none")
+	w.RunFrames(2)
+	assert.Equal(t, geom.V2(0, 700), d.Scroll(list), "no area across is seen with the one kept")
+
+	areas[1].SetAttr("style", "left: 2000px; top: 2000px; scroll-snap-align: start")
+	w.RunFrames(2)
+	assert.Equal(t, geom.V2(0, 700), d.Scroll(list), "the next layout has nothing left to move")
+}
+
 func TestASnapStopAlwaysHoldsTheScrollThatPassesIt(t *testing.T) {
 	p := newSnapPage(t, "#list { scroll-snap-type: y mandatory; } .it:nth-child(3) { scroll-snap-stop: always; }")
 	p.doc.ScrollBy(p.list, geom.V2(0, 400))

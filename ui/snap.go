@@ -797,14 +797,14 @@ func (d *Document) resnap() {
 	}
 }
 
-// relaid is where b, whose areas moved, snaps again: on each axis to
-// the area it was snapped to while that still is one of its areas, the
-// other axes as a scrollTo where it stands, except that areas found on
-// both axes not seen together keep the one on the axis leading names, as
-// Chrome's snap after a layout, its first included.
+// relaid is where b, whose areas moved, snaps again: on each axis to the
+// area it was snapped to while that still is one of its areas. Areas no
+// longer seen together keep the one on the axis leading names, and an
+// axis whose area is gone is snapped again beside the one kept; with
+// neither left, b snaps as a scrollTo where it stands would, as Chrome's
+// snap after a layout, its first included.
 func (d *Document) relaid(b *box.Box, s *scrollerState, g snapGrid) geom.Vec2 {
 	off := b.Scroll
-	lead := d.leading(b, s)
 	var held [2]snapPick
 	for axis, l := range g.lines {
 		if l == nil || s.targets[axis] == nil {
@@ -816,23 +816,23 @@ func (d *Document) relaid(b *box.Box, s *scrollerState, g snapGrid) geom.Vec2 {
 			held[axis] = p
 		}
 	}
-	if held[0].ok && held[1].ok && !(held[0].seen.has(held[1].at) && held[1].seen.has(held[0].at)) {
-		return d.keepLead(b, s, g, held[lead], lead)
-	}
-	if (g.lines[0] == nil || held[0].ok) && (g.lines[1] == nil || held[1].ok) {
+
+	x, y := held[0], held[1]
+	switch {
+	case g.lines[0] == nil && y.ok, g.lines[1] == nil && x.ok:
 		return off
+	case x.ok && y.ok && x.seen.has(y.at) && y.seen.has(x.at):
+		return off
+	case x.ok && y.ok:
+		lead := d.leading(b, s)
+		return d.keepLead(b, s, g, held[lead], lead)
+	case x.ok:
+		return d.keepLead(b, s, g, x, 0)
+	case y.ok:
+		return d.keepLead(b, s, g, y, 1)
 	}
-	to := d.snapFollowing(b, off, off, snapEnd, lead)
-	for axis, l := range g.lines {
-		switch {
-		case l == nil:
-		case held[axis].ok:
-			d.setTarget(s, axis, held[axis].node)
-		default:
-			setAxis(&off, axis, axisOf(to, axis))
-		}
-	}
-	return off
+
+	return d.snapFollowing(b, off, off, snapEnd, d.leading(b, s))
 }
 
 // keepLead is where b lands on kept, its area on the axis lead, the
