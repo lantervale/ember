@@ -41,6 +41,8 @@ const (
 	JumpStart
 	JumpNone
 	JumpBoth
+	// StartWord jumps as JumpStart, and is written with the older word, start.
+	StartWord
 )
 
 //nolint:gochecknoglobals // the curves of the named easings
@@ -80,9 +82,9 @@ func steps(n int, jump StepJump) ease.Func {
 		jumps = n + 1
 	case JumpNone:
 		jumps = max(n-1, 1)
-	case JumpEnd, JumpStart:
+	case JumpEnd, JumpStart, StartWord:
 	}
-	atStart := jump == JumpStart || jump == JumpBoth
+	atStart := jump == JumpStart || jump == StartWord || jump == JumpBoth
 
 	return func(t float32) float32 {
 		step := math.Floor(float64(t) * float64(n))
