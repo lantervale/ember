@@ -73,8 +73,19 @@ type restyler struct {
 	// some selector reads :empty, whose change on an element restyles it.
 	anchors, hasBeside, empty bool
 	hasStates, hasAwayStates  dom.State
-	// computed counts the elements whose style was worked out.
-	computed *int
+	// computed counts the elements whose style was worked out, and
+	// recustomed those that took their old one with other custom
+	// properties (customspass.go).
+	computed, retaken *int
+	// recustom, while an element's children are visited, is the change
+	// of custom properties alone it passed them, nil for none or more;
+	// reclones are the styles taken for it this run, by the old style
+	// they stand for, so that the elements alike stay alike; and
+	// stylesQueried is set when a container rule reads style, which the
+	// pass must not skip.
+	recustom      *customsChange
+	reclones      map[*computed.Computed]*computed.Computed
+	stylesQueried bool
 	// la and lb are scratch styles for comparing what layout or
 	// inheritance reads of two.
 	la, lb *computed.Computed
@@ -200,6 +211,7 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 	r.walkAncestors(root)
 	r.visit(root, nil, 0, stale, stale)
 	r.dropAncestors()
+	clear(r.reclones)
 	r.recount = r.recount || stale
 	r.count(root)
 	r.firsts(root)
@@ -263,8 +275,9 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		force, deep = true, true
 	}
 	inherits := false
-	if force || deep || r.unstyled(n, data, moved) {
-		inherits = r.restyle(n, data, parent, rem)
+	var passed *customsChange
+	if own := r.unstyled(n, data, moved); force || deep || own {
+		inherits, passed = r.restyle(n, data, parent, rem, r.byCustomsAlone(force, deep, own))
 		data.StyledDir = selectors.AutoDirection(n)
 	}
 	data.StyledState = n.State()
@@ -273,9 +286,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		rem = data.Style.Font.Size
 	}
 	tree := dirty&dom.DirtyTree != 0
-	if tree && slices.ContainsFunc(data.Changed, countsOn) {
-		r.recount = true
-	}
+	r.recountFor(tree, data.Changed)
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
 	// A container Requery found resized restyles what it holds.
 	requeried := r.env.requery[n]
@@ -298,7 +309,9 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	if !kidsForce && dirty&dom.DirtyDescendant == 0 && !force && len(r.reach) == 0 && len(r.named) == 0 {
 		return data.Dirty&dom.DirtyLayout != 0
 	}
-	below := r.children(n, data.Style, rem, kidsForce, kidsDeep, deepFrom)
+	below := r.passingDown(passed, kidsDeep, kidsChanged, slotted, func() bool {
+		return r.children(n, data.Style, rem, kidsForce, kidsDeep, deepFrom)
+	})
 	r.reach = r.reach[:reach]
 	r.named = r.named[:named]
 	if below {
@@ -332,6 +345,14 @@ func dirMoved(n *dom.Node, data *dom.Pipeline) bool {
 		selectors.AutoDirection(n) != data.StyledDir
 }
 
+// recountFor has the counters read again when a tree change (tree) of
+// an element's changed names counts (countsOn).
+func (r *restyler) recountFor(tree bool, changed []string) {
+	if tree && slices.ContainsFunc(changed, countsOn) {
+		r.recount = true
+	}
+}
+
 // children visits n's children, whose parent's style is parent, and
 // reports whether one or a node below needs layout. What a sibling
 // combinator reads on one restyles those after it: all of them and
@@ -363,8 +384,17 @@ func (r *restyler) children(n *dom.Node, parent *computed.Computed, rem float32,
 }
 
 // restyle computes n's style again, and reports whether what its
-// children inherit changed.
-func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Computed, rem float32) bool {
+// children inherit changed, and the change of custom properties alone
+// it passes them (customspass.go). With byCustoms, n is visited for its
+// parent's such change alone, and takes its old style when it can.
+func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Computed, rem float32,
+	byCustoms bool) (bool, *customsChange) {
+	if byCustoms {
+		if taken := r.recustomed(data.Style, parent); taken != nil {
+			r.retook(n, data, taken, rem)
+			return true, r.recustom
+		}
+	}
 	s := r.compute(n, parent, rem)
 	*r.computed++
 	if s.ContainerType != computed.ContainerNormal || s.ContainerScrollState {
@@ -379,7 +409,7 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 			r.spare = s
 		}
 		r.generate(n, data, rem)
-		return false
+		return false, nil
 	}
 	data.Style = s
 	if r.changed != nil {
@@ -387,13 +417,16 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 	} else {
 		data.Shown = s
 	}
-	inherits := old == nil || r.inheritedChanged(old, s) || old.OverflowPropagated != s.OverflowPropagated
+	change := inheritsAll
+	if old != nil {
+		change = r.inheritedChange(old, s)
+	}
 	if old == nil || r.layoutChanged(old, s) {
 		data.Dirty |= dom.DirtyLayout
 		r.recount = true
 	}
 	r.generate(n, data, rem)
-	return inherits
+	return change != inheritsSame, r.passed(old, s, change)
 }
 
 // layoutChanged reports whether a and b differ in what layout reads: not
@@ -407,20 +440,9 @@ func (r *restyler) layoutChanged(a, b *computed.Computed) bool {
 }
 
 // inheritedChanged reports whether a and b differ in what an element's
-// children take from it: its inherited properties and custom properties,
-// the longhands some declaration inherits explicitly, or anything at all
-// where a shorthand does.
+// children take from it (inheritedChange).
 func (r *restyler) inheritedChanged(a, b *computed.Computed) bool {
-	if explicitInherit(r.sheets) {
-		return true
-	}
-	if a.Text != b.Text && !a.Text.Equal(b.Text) {
-		return true
-	}
-	if (a.CurrentColor^b.CurrentColor)&inheritedCurrent != 0 || !a.Customs.Equal(b.Customs) {
-		return true
-	}
-	return r.explicitlyInheritedChanged(a, b)
+	return r.inheritedChange(a, b) != inheritsSame
 }
 
 // explicitlyInheritedChanged reports whether a and b differ in a longhand
@@ -535,6 +557,7 @@ func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) 
 	r.scrollbars(c, n, rem, x.toViewport, parent)
 	r.controlParts(c, n, rem)
 	r.counting(c)
+	c.Reads = x.readNames()
 	r.remember(x, casc, c)
 	return c
 }

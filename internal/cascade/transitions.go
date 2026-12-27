@@ -42,7 +42,10 @@ type Transitions struct {
 	watcher func(n *dom.Node)
 	m, pm   matcher
 	// computed counts the elements restyled, for tests.
-	computed int
+	computed   int
+	recustomed int
+	// stylesQueried is set when a container rule reads style (customspass.go).
+	stylesQueried bool
 	// cache answers an element like one restyled before (stylecache.go),
 	// and inlines keeps the parsed style attributes.
 	cache   styleCache
@@ -405,6 +408,7 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 	t.hintings = hintingsOf(t.all)
 	t.styles, t.stylesOn = nil, counterStylesOn(t.all, t.media)
 	t.off, t.ranks, t.queries = mediaOff(t.all, t.media), LayerRanks(t.all), containerQueries(t.all)
+	t.stylesQueried = slices.ContainsFunc(t.queries, (*conditions.ContainerRule).ReadsStyle)
 	t.starts = startingRules(t.all)
 	t.startOff = rulesOff(t.all, t.media, true)
 	t.definedOn = RegistrarPlug.On(t.all, holdsFor(t.media))
@@ -433,25 +437,27 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		t.styles = authorStyles(t.all, t.media)
 	}
 	r := restyler{
-		sheets:      t.all,
-		hintings:    t.hintings,
-		styles:      t.styles,
-		changed:     t.changed,
-		m:           &t.m,
-		pm:          &t.pm,
-		over:        t.overrides,
-		transit:     t.transition,
-		transits:    t.Running,
-		afterChange: t.after,
-		computed:    &t.computed,
-		overlay:     t.overlay,
-		viewport:    t.viewport,
-		browser:     t.browser,
-		shown:       t.shown,
-		env:         &t.env,
-		cache:       &t.cache,
-		inlines:     &t.inlines,
-		vars:        &t.vars,
+		sheets:        t.all,
+		hintings:      t.hintings,
+		styles:        t.styles,
+		changed:       t.changed,
+		m:             &t.m,
+		pm:            &t.pm,
+		over:          t.overrides,
+		transit:       t.transition,
+		transits:      t.Running,
+		afterChange:   t.after,
+		computed:      &t.computed,
+		retaken:       &t.recustomed,
+		stylesQueried: t.stylesQueried,
+		overlay:       t.overlay,
+		viewport:      t.viewport,
+		browser:       t.browser,
+		shown:         t.shown,
+		env:           &t.env,
+		cache:         &t.cache,
+		inlines:       &t.inlines,
+		vars:          &t.vars,
 	}
 	if t.cache.open(t.all, t.stale) {
 		t.vars.clear()
@@ -567,6 +573,11 @@ func (t *Transitions) WholeRestyles() []string {
 // Restyled is how many elements Compute has worked the style of out so
 // far: what a change cost, for tests and tools.
 func (t *Transitions) Restyled() int { return t.computed }
+
+// Recustomed is how many elements took their old style with the custom
+// properties their parent passed down, worked out again for nothing else
+// (customspass.go).
+func (t *Transitions) Recustomed() int { return t.recustomed }
 
 // Cached is how many of them its cache answered (decision 0285).
 func (t *Transitions) Cached() int { return t.cache.hits }

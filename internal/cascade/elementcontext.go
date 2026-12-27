@@ -26,8 +26,10 @@ type ctx struct {
 	// line-height are known: until then the units of the font and lh read
 	// the parent's. root is set for the root, whose root units are its own.
 	sized, lined, root bool
-	// inherited are the custom properties the element starts from.
+	// inherited are the custom properties the element starts from, and
+	// reads the names of those its values asked for (Computed.Reads).
 	inherited computed.Customs
+	reads     []string
 	trans     values.Transitions
 	anims     values.Animations
 	// over is what the element's animations set on its style; transit is
@@ -143,7 +145,10 @@ func (x *ctx) cascaded(casc cascaded, root bool) {
 		over = x.transit(x.moving, next)
 	}
 	if len(over) > 0 {
+		// the names read stay read: the style is worked out again
+		reads := x.reads
 		*x = start
+		x.reads = reads
 		x.c.Assign(c)
 		// the style holds the element's own transitions' values: another
 		// element's, with the same declarations, starts from its own
