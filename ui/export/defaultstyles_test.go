@@ -1,6 +1,7 @@
 package export_test
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -16,8 +17,8 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// The page holds a control's default style once for all alike, as they look now, between
-// the default look and the program's sheets.
+// The page holds a control's default style once for all alike, its states with it, between the
+// default look and the program's sheets.
 func TestDefaultStylesTravelBetweenTheDefaultLookAndTheSheets(t *testing.T) {
 	t.Parallel()
 	button := style.New(
@@ -37,7 +38,7 @@ func TestDefaultStylesTravelBetweenTheDefaultLookAndTheSheets(t *testing.T) {
 	written := page.String()
 
 	assert.Equal(t, 1, strings.Count(written, "{ width: 41px }"))
-	assert.Equal(t, 1, strings.Count(written, "{ width: 41px; width: 43px }"))
+	assert.Equal(t, 1, strings.Count(written, ":where(:is(:hover, [data-ember-hover])) { width: 43px }"))
 	assert.Equal(t, 3, strings.Count(written, "<button data-ember-default=")+
 		strings.Count(written, `<button data-ember-hover="" data-ember-default=`))
 	look := strings.Index(written, "@layer ember-user-agent")
@@ -45,6 +46,42 @@ func TestDefaultStylesTravelBetweenTheDefaultLookAndTheSheets(t *testing.T) {
 	sheet := strings.Index(written, ".mine")
 	assert.Less(t, look, defaults)
 	assert.Less(t, defaults, sheet)
+}
+
+func TestTheConditionsOfADefaultStyleTravelInTheirOrder(t *testing.T) {
+	t.Parallel()
+	cell := style.New(
+		style.Width(style.Px(1)),
+		style.When(
+			style.FocusShown,
+			style.Width(style.Px(2)),
+		),
+		style.When(
+			style.Class("a:b"),
+			style.When(
+				style.Even,
+				style.Width(style.Px(3)),
+			),
+		),
+		style.When(
+			style.NoAttribute("open"),
+			style.Width(style.Px(4)),
+		),
+	)
+	doc := usual.Document()
+	doc.Body().Append(html.Div(ui.DefaultStyle(cell)))
+
+	var page strings.Builder
+	require.NoError(t, export.Write(&page, doc))
+
+	_, rules, _ := strings.Cut(page.String(), "@layer ember-default-style {\n")
+	rules, _, _ = strings.Cut(rules, "\n}\n")
+	name := regexp.MustCompile(`\[data-ember-default="\w+"\]`)
+	want := `N { width: 1px }
+N:where(:is(:focus-visible, [data-ember-focus-visible])) { width: 2px }
+N:where(.a\:b):where(:nth-child(2n)) { width: 3px }
+N:where(:not([open])) { width: 4px }`
+	assert.Equal(t, want, name.ReplaceAllString(rules, "N"))
 }
 
 func TestAVariableThatFollowsAnotherTravelsWithIt(t *testing.T) {

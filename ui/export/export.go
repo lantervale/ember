@@ -249,8 +249,8 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 			write("data-ember-"+p.name, "")
 		}
 	}
-	if text := defaultStyleText(d, n); text != "" {
-		write(defaultAttribute, defaultName(text))
+	if parts := defaultParts(d, n); len(parts) > 0 {
+		write(defaultAttribute, defaultName(parts))
 	}
 	if s := dom.Data(n).Scroll; s.X != 0 || s.Y != 0 {
 		write("data-ember-scroll", fmt.Sprintf("%g %g", s.X, s.Y))
@@ -1042,9 +1042,10 @@ func variables(d *ui.Document) []css.PropertyDefinition {
 	}
 	for n := range withDescendants(d.HTML()) {
 		before, after := rules.Styled(n)
-		for _, declaration := range slices.Concat(before, after, rules.DefaultStyled(n)) {
+		for _, declaration := range slices.Concat(before, after) {
 			learn(declaration.Variables())
 		}
+		rules.Defaults(n, func(s *rules.Style) { learn(s.Variables()) })
 	}
 
 	return defs

@@ -91,14 +91,6 @@ func Defaults(n *dom.Node, yield func(s *Style)) {
 	}
 }
 
-// DefaultStyled is the declarations of n's default styles that hold now.
-func DefaultStyled(n *dom.Node) []*Declaration {
-	var held []*Declaration
-	Defaults(n, func(s *Style) { held = append(held, s.holding(n)...) })
-
-	return held
-}
-
 // AddDefault gives n the default style s, over those it has.
 func AddDefault(n *dom.Node, s *Style) {
 	kept := typedOf(n)

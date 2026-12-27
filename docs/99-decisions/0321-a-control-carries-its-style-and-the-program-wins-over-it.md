@@ -38,4 +38,4 @@ Times are within the noise of each other on a busy machine (`BenchmarkAThousandB
 
 ## Consequences
 
-A kit without a sheet can move control by control: a rule left in its sheet for a control that moved wins over the control's own style, so a test looks for such rules. A style has no place for a pseudo-element, a media query or a keyframe; they stay in sheets until a control needs one. An exported page writes the default styles as they are at that moment, in a layer between the default look and the program's sheets.
+A kit without a sheet can move control by control: a rule left in its sheet for a control that moved wins over the control's own style, so a test looks for such rules. A style has no place for a pseudo-element, a media query or a keyframe; they stay in sheets until a control needs one. An exported page writes the default styles with their conditions, in a layer between the default look and the program's sheets; a style given by `ui.Styled` is in its `style` attribute, as it is at that moment.
