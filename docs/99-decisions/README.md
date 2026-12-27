@@ -287,6 +287,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0312 | [A pointer out of the window is over nothing](0312-a-pointer-out-of-the-window-is-over-nothing.md) | api |
 | 0313 | [On a phone a program is one view, and the first finger its pointer](0313-on-a-phone-a-program-is-one-view-and-the-first-finger-its-pointer.md) | core |
 | 0314 | [A picture drawn again unchanged keeps its texture](0314-a-picture-drawn-again-unchanged-keeps-its-texture.md) | rendering |
+| 0315 | [A batch of plain colours runs a solid shader](0315-a-batch-of-plain-colours-runs-a-solid-shader.md) | rendering |
 
 ## Writing one
 
