@@ -119,7 +119,7 @@ func numberText(name string, d Dim) (string, bool) {
 		}
 		v = min(max(v, 0), 1)
 	case wholeNumbered[name]:
-		return strconv.Itoa(computed.Whole(v)), true
+		return wholeText(name, computed.Whole(v)), true
 	}
 	if math.IsNaN(v) || math.IsInf(v, 0) {
 		return "", false
@@ -129,6 +129,16 @@ func numberText(name string, d Dim) (string, bool) {
 	}
 
 	return decimal(float32(v)), true
+}
+
+// wholeText is v, the integer the property name computes to: z-index's in full, any
+// other's with six digits, as Chrome writes them.
+func wholeText(name string, v int) string {
+	if name == computed.PropZIndex {
+		return strconv.Itoa(v)
+	}
+
+	return decimal(float32(v))
 }
 
 // unitRanged are the properties whose number is clamped to 0..1 as it

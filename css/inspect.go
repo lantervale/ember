@@ -551,5 +551,5 @@ func (x *readBack) written(v []Component) string {
 // pixels writes a computed length in px as Chrome does, six significant
 // digits.
 func pixels(px float64) string {
-	return decimal(float32(px)) + "px"
+	return heldText(px, "px")
 }
