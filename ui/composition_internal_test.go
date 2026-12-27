@@ -31,7 +31,7 @@ func finish(w *world.World, in *input.State, text string) {
 }
 
 // drawnText is what field shows.
-func drawnText(field *Node) string { return dom.Data(field).Shadow.Text() }
+func drawnText(field *Node) string { return dom.Data(field).Shadow().Text() }
 
 // tellings are what the frames to come tell of field.
 func tellings(w *world.World) *[]string {

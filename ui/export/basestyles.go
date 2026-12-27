@@ -1,0 +1,89 @@
+package export
+
+import (
+	"fmt"
+	"hash/fnv"
+	"strconv"
+	"strings"
+
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/ui"
+)
+
+// baseAttribute marks the elements of one base style (ui.BaseStyle).
+const baseAttribute = "data-ember-base"
+
+// stated is what the base styles of an element declare while it is what asked says, a
+// selector that weighs nothing, "" for always.
+type stated struct {
+	asked string
+	text  string
+}
+
+// baseParts are the base styles of n, in the order they apply.
+func baseParts(d *ui.Document, n *dom.Node) []stated {
+	var parts []stated
+	rules.BaseStyles(n, func(s *rules.Style) {
+		for _, part := range s.StyleParts() {
+			text := css.OwnText(nil, "", part.Declarations)
+			parts = append(parts, stated{
+				asked: conditionText(part.Condition),
+				text:  inline(d, text, nil),
+			})
+		}
+	})
+
+	return parts
+}
+
+// conditionText is c as a selector, in :where() so that of two parts the later wins, as
+// in the style.
+func conditionText(c rules.Condition) string {
+	var b strings.Builder
+	for _, p := range pseudo {
+		if c.State.Has(p.state) {
+			fmt.Fprintf(&b, ":where(%s)", states(":"+p.name))
+		}
+	}
+	for _, s := range c.Is {
+		fmt.Fprintf(&b, ":where(%s)", s)
+	}
+
+	return b.String()
+}
+
+// baseName is what baseAttribute holds on the elements whose base styles are
+// parts.
+func baseName(parts []stated) string {
+	sum := fnv.New64a()
+	for _, part := range parts {
+		fmt.Fprintf(sum, "%s { %s }\n", part.asked, part.text)
+	}
+
+	return strconv.FormatUint(sum.Sum64(), 36)
+}
+
+// baseStyles writes the base styles of d's elements over the default look and under
+// the program's sheets, as the cascade has them: the rules of each that differs.
+func baseStyles(b *strings.Builder, d *ui.Document) {
+	written := map[string]bool{}
+	for n := range withDescendants(d.HTML()) {
+		parts := baseParts(d, n)
+		name := baseName(parts)
+		if len(parts) == 0 || written[name] {
+			continue
+		}
+		if len(written) == 0 {
+			b.WriteString("@layer ember-base-style {\n")
+		}
+		written[name] = true
+		for _, part := range parts {
+			fmt.Fprintf(b, "[%s=%q]%s { %s }\n", baseAttribute, name, part.asked, part.text)
+		}
+	}
+	if len(written) > 0 {
+		b.WriteString("}\n")
+	}
+}

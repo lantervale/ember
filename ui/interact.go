@@ -308,7 +308,7 @@ func (d *Document) Scroll(n *Node) geom.Vec2 {
 			return b.Scroll
 		}
 	}
-	return dom.Data(n).Scroll
+	return dom.Data(n).Scroll()
 }
 
 // SetScroll scrolls n's content to off, kept within what n scrolls, as
@@ -335,10 +335,10 @@ func (d *Document) Scrolled() []*Node {
 // noteMoved adds n to what Scrolled lists.
 func (d *Document) noteMoved(n *Node) {
 	data := dom.Data(n)
-	if data.Moved {
+	if data.Moved() {
 		return
 	}
-	data.Moved = true
+	data.SetMoved(true)
 	d.moved = append(d.moved, n)
 }
 
@@ -347,7 +347,7 @@ func (d *Document) forgetMoved() {
 	d.moved = slices.DeleteFunc(d.moved, func(n *Node) bool {
 		gone := !d.inDocument(n)
 		if gone {
-			dom.Data(n).Moved = false
+			dom.Data(n).SetMoved(false)
 		}
 		return gone
 	})
@@ -384,7 +384,7 @@ func (d *Document) scrollNode(n *Node, off geom.Vec2, relative bool) {
 		b = d.scroller(n)
 	}
 	if b == nil {
-		dom.Data(n).Scroll = off
+		dom.Data(n).SetScroll(off)
 		d.noteMoved(n)
 		d.scrolled = true
 		return
@@ -2432,7 +2432,7 @@ func (d *Document) scrolling(n *Node) *paint.Scrolling {
 // setScroll scrolls b's node to off: kept on the node for later layouts,
 // which clamp it, and on the box for this frame's paint.
 func (d *Document) setScroll(b *box.Box, off geom.Vec2) {
-	dom.Data(b.Node).Scroll = off
+	dom.Data(b.Node).SetScroll(off)
 	b.Scroll = off
 	d.noteMoved(b.Node)
 	d.scrolled = true

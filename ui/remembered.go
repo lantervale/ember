@@ -19,7 +19,7 @@ func (d *Document) remember() {
 	}
 	for n := range d.remembered {
 		data := dom.Data(n)
-		if !data.Remembers {
+		if !data.Remembers() {
 			delete(d.remembered, n)
 			continue
 		}
@@ -46,8 +46,8 @@ func (d *Document) rememberBox(b *box.Box) {
 	}
 
 	data := dom.Data(b.Node)
-	data.Remembered = content
-	data.Remembers = true
+	data.SetRemembered(content)
+	data.SetRemembers(true)
 	if d.remembered == nil {
 		d.remembered = map[*dom.Node]struct{}{}
 	}

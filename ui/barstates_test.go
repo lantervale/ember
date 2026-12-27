@@ -41,20 +41,20 @@ func TestThePartUnderThePointerAndThePartPressedAreKept(t *testing.T) {
 	s, in, run := buttonedBox(t)
 	in.SetMouse(geom.V2(94, 20))
 	run(1)
-	assert.Equal(t, computed.BarThumb, dom.Data(s).BarHover)
+	assert.Equal(t, computed.BarThumb, dom.Data(s).BarHover())
 	in.SetMouseButton(input.MouseLeft, true)
 	run(1)
-	assert.Equal(t, computed.BarThumb, dom.Data(s).BarPressed)
+	assert.Equal(t, computed.BarThumb, dom.Data(s).BarPressed())
 	in.SetMouse(geom.V2(150, 150))
 	run(1)
-	assert.Equal(t, computed.BarThumb, dom.Data(s).BarHover, "a thumb dragged stays the part hovered, as Chrome's")
+	assert.Equal(t, computed.BarThumb, dom.Data(s).BarHover(), "a thumb dragged stays the part hovered, as Chrome's")
 	in.SetMouseButton(input.MouseLeft, false)
 	run(1)
-	assert.Equal(t, computed.NoBarPart, dom.Data(s).BarPressed)
-	assert.Equal(t, computed.NoBarPart, dom.Data(s).BarHover, "off the bars, no part")
+	assert.Equal(t, computed.NoBarPart, dom.Data(s).BarPressed())
+	assert.Equal(t, computed.NoBarPart, dom.Data(s).BarHover(), "off the bars, no part")
 	in.SetMouse(geom.V2(94, 30))
 	run(1)
-	assert.Equal(t, computed.BarBackTrack, dom.Data(s).BarHover, "the drag took the thumb to the end")
+	assert.Equal(t, computed.BarBackTrack, dom.Data(s).BarHover(), "the drag took the thumb to the end")
 }
 
 func TestAPressOnAStyledButtonScrollsALine(t *testing.T) {
@@ -65,7 +65,7 @@ func TestAPressOnAStyledButtonScrollsALine(t *testing.T) {
 	run(1)
 	in.SetMouseButton(input.MouseLeft, false)
 	run(20)
-	assert.InDelta(t, 40, dom.Data(s).Scroll.Y, 1e-3, "forty points, as Chrome's line")
+	assert.InDelta(t, 40, dom.Data(s).Scroll().Y, 1e-3, "forty points, as Chrome's line")
 }
 
 func TestAnInactiveWindowRestylesTheBarsWindowInactiveRules(t *testing.T) {

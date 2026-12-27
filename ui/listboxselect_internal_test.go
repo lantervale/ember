@@ -77,7 +77,7 @@ func TestAListBoxShownAsADropdownAgainKeepsItsFirstOption(t *testing.T) {
 	l.sel.RemoveAttr("multiple")
 	l.w.RunFrames(2)
 	assert.Equal(t, []int{1}, l.doc.SelectedOptions(l.sel))
-	assert.NotNil(t, dom.Data(l.sel).Shadow, "a dropdown shows its choice")
+	assert.NotNil(t, dom.Data(l.sel).Shadow(), "a dropdown shows its choice")
 	assert.False(t, dom.ListBox(l.sel))
 }
 

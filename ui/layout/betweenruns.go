@@ -14,7 +14,7 @@ import (
 // CSS Text gives the boundary to their nearest common ancestor. A mark stays with the
 // letter it is over.
 func (c *inlineContent) splitsBefore(i int, first rune) bool {
-	if first == ' ' || unicode.IsMark(first) {
+	if first == ' ' || string(first) == ideographicSpace || unicode.IsMark(first) {
 		return false
 	}
 	k := c.wordBefore()
@@ -27,11 +27,11 @@ func (c *inlineContent) splitsBefore(i int, first rune) bool {
 	return wraps(st.WhiteSpace) && st.WrapsAnywhere()
 }
 
-// splitBeforeSpace adds the emergency break a space or a tab ch that run i keeps under
+// splitBeforeSpace adds the emergency break a space, wide or not, or a tab ch that run i keeps under
 // break-spaces may stand after: it takes its room at a line's end, so a line the word
 // before it fills has none for it.
 func (c *inlineContent) splitBeforeSpace(i int, ch rune, level bidi.Level) {
-	if ch != ' ' && ch != '\t' || c.runs[i].st.WhiteSpace != computed.BreakSpaces {
+	if ch != ' ' && ch != '\t' && string(ch) != ideographicSpace || c.runs[i].st.WhiteSpace != computed.BreakSpaces {
 		return
 	}
 	k := c.wordBefore()
@@ -152,7 +152,7 @@ func (c *inlineContent) sharedStyle(a, b int) *computed.Computed {
 		return c.owner.st
 	}
 
-	for e := first.Parent(); e != nil && e != c.owner.box.Node; e = e.Parent() {
+	for e := dom.DrawnIn(first); e != nil && e != c.owner.box.Node; e = dom.DrawnIn(e) {
 		if holds(e, second) {
 			return styleOf(e)
 		}
@@ -163,7 +163,7 @@ func (c *inlineContent) sharedStyle(a, b int) *computed.Computed {
 
 // holds reports whether n is inside e.
 func holds(e, n *dom.Node) bool {
-	for up := n.Parent(); up != nil; up = up.Parent() {
+	for up := dom.DrawnIn(n); up != nil; up = dom.DrawnIn(up) {
 		if up == e {
 			return true
 		}

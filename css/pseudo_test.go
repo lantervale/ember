@@ -1,6 +1,7 @@
 package css //nolint:testpackage // reads the generated nodes and the counters off dom
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -121,8 +122,8 @@ img::before { content: "never"; }
 	if dom.Data(img).Before != nil {
 		t.Error("an img has no ::before, as in Chrome")
 	}
-	if flow := p.Flow(); len(flow) != 2 || flow[0] != before {
-		t.Errorf("layout's children start with ::before: %v", flow)
+	if drawn := slices.Collect(dom.Drawn(p)); len(drawn) != 2 || drawn[0] != before {
+		t.Errorf("what is drawn starts with ::before: %v", drawn)
 	}
 
 	p.RemoveClass("on")
@@ -243,7 +244,7 @@ func TestReversedListsCountTheirMarkersApart(t *testing.T) {
 	check := func(name string, items []*dom.Node, markers []int, counters ...string) {
 		t.Helper()
 		for i, n := range items {
-			if got := dom.Data(n).Ordinal; got != markers[i] {
+			if got := dom.Data(n).Ordinal(); got != markers[i] {
 				t.Errorf("%s: item %d's marker %d, want %d", name, i, got, markers[i])
 			}
 			if got := generatedText(n, dom.Before); got != counters[i] {
@@ -274,7 +275,7 @@ func TestListItemsCountOnTheListItemCounter(t *testing.T) {
 	ordinals := func(items ...*dom.Node) []int {
 		var out []int
 		for _, n := range items {
-			out = append(out, dom.Data(n).Ordinal)
+			out = append(out, dom.Data(n).Ordinal())
 		}
 		return out
 	}
@@ -357,7 +358,7 @@ li { color: #00f; }
 li, li::marker { padding-left: 4px; }
 #c::marker { content: none; }
 `)})
-	m := dom.Data(a).Marker
+	m := dom.Data(a).Marker()
 	if m == nil || m.Color != hex("#f00") || m.Font.Size != 30 || m.Font.Weight != 700 {
 		t.Fatalf("::marker's style: %+v", m)
 	}
@@ -365,14 +366,14 @@ li, li::marker { padding-left: 4px; }
 		// the copy keeps the item's own padding, which no marker reads
 		t.Errorf("padding: %v", m.Padding.Left)
 	}
-	if d := dom.Data(a); d.MarkerText != "1. " || d.Ordinal != 1 {
-		t.Errorf("#a keeps its number: %d %q", d.Ordinal, d.MarkerText)
+	if d := dom.Data(a); d.MarkerText() != "1. " || d.Ordinal() != 1 {
+		t.Errorf("#a keeps its number: %d %q", d.Ordinal(), d.MarkerText())
 	}
-	if d := dom.Data(b); !d.HasMarkerText || d.MarkerText != "(B) " {
-		t.Errorf("#b's content: %q", d.MarkerText)
+	if d := dom.Data(b); !d.HasMarkerText() || d.MarkerText() != "(B) " {
+		t.Errorf("#b's content: %q", d.MarkerText())
 	}
-	if d := dom.Data(c); !d.HasMarkerText || d.MarkerText != "" {
-		t.Errorf("content: none: %q %v", d.MarkerText, d.HasMarkerText)
+	if d := dom.Data(c); !d.HasMarkerText() || d.MarkerText() != "" {
+		t.Errorf("content: none: %q %v", d.MarkerText(), d.HasMarkerText())
 	}
 }
 

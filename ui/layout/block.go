@@ -879,6 +879,8 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			it.node.discarded = clamp.hides && some(clampEnd)
 		}
 		clearThreshold := ctx.clearedThreshold(it.clear)
+		// asked before the block is laid out: a float it starts with is none it clears
+		clearsAdjoining := ctx.hasAdjoining(it.clear)
 		clearPos := or(clearThreshold, negInf)
 		// childFloats is how far down the floats under a block of this context reach,
 		// from its border top.
@@ -966,7 +968,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		reach = fmin(reach, ctx.y-entered+committed+active.collapseWithSet(topSet).resolve()+lo.reach)
 		if it.inSameBFC && some(clearThreshold) {
 			hypothetical := committed + active.collapseWithSet(topSet).resolve()
-			if ctx.hasAdjoining(it.clear) || hypothetical < clearThreshold {
+			if clearsAdjoining || hypothetical < clearThreshold {
 				hasClearance = true
 				escaped := float32(0)
 				if collapsingWithFirst && ownCollapse[0] {

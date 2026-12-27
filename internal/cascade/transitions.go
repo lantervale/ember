@@ -479,12 +479,11 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	if t.stale {
 		t.wholes = append(t.wholes, t.cause())
 	}
-	r.run(root, t.stale)
+	r.learnBelow(root, false)
+	learned := t.registerLearned()
+	r.run(root, t.stale || learned)
 	t.restyles = r.restyles
 	t.stale = false
-	if t.registerLearned() {
-		r.run(root, true)
-	}
 	if (len(t.anims) > 0 || t.rekey) && t.animate() {
 		r.run(root, false)
 	}
@@ -1060,34 +1059,38 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 // carry shows c as the colour of n's children that inherit it, and of
 // theirs, its ::marker's among them.
 func (t *Transitions) carry(n *dom.Node, c color.Color) {
-	kids := n.Flow()
-	if g := dom.Data(n).MarkerNode; g != nil {
-		kids = append(slices.Clip(kids), g)
+	for k := range dom.Drawn(n) {
+		t.carryTo(k, c)
 	}
-	for _, k := range kids {
-		if k.IsText() {
-			continue
-		}
-		s := dom.Data(k).Style
-		if s == nil || !s.ColorInherited {
-			continue
-		}
-		a := t.nodes[k]
-		if a == nil {
-			a = &nodeAnim{runs: map[int]*run{}}
-			t.nodes[k] = a
-		}
-		if t.ownColor(k, a) {
-			continue
-		}
-		if !a.touched {
-			t.build(k, a)
-		}
-		a.follows = !t.own(k, a)
-		a.shown.Color = c
-		a.shown.FollowColor(c)
-		t.carry(k, c)
+	if g := dom.Data(n).MarkerNode(); g != nil {
+		t.carryTo(g, c)
 	}
+}
+
+// carryTo is carry for k, drawn in the element that shows c.
+func (t *Transitions) carryTo(k *dom.Node, c color.Color) {
+	if k.IsText() {
+		return
+	}
+	s := dom.Data(k).Style
+	if s == nil || !s.ColorInherited {
+		return
+	}
+	a := t.nodes[k]
+	if a == nil {
+		a = &nodeAnim{runs: map[int]*run{}}
+		t.nodes[k] = a
+	}
+	if t.ownColor(k, a) {
+		return
+	}
+	if !a.touched {
+		t.build(k, a)
+	}
+	a.follows = !t.own(k, a)
+	a.shown.Color = c
+	a.shown.FollowColor(c)
+	t.carry(k, c)
 }
 
 // setShown points n and its text nodes at s.

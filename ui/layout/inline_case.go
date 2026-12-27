@@ -23,15 +23,24 @@ func Translate(tr func(message string) string) Option {
 // when the node is what an edit field holds; an edit field's placeholder and a
 // select's label are translated.
 func Translated(text *dom.Node, tr func(message string) string) string {
-	owner := text.Parent()
+	owner := dom.DrawnIn(text)
 	if owner != nil && owner.Generated() {
 		return text.Text()
 	}
-	if owner != nil && dom.Data(owner).Shadow == text && !dom.Data(owner).Placeholder && owner.Behaviour() != dom.Choice &&
-		owner.Tag() != dom.Optgroup {
+	if owner != nil && isValue(text, owner) {
 		return text.Text()
 	}
 	return TranslatedAt(owner, text.Text(), tr)
+}
+
+// isValue reports whether text is what the edit field owner holds.
+func isValue(text, owner *dom.Node) bool {
+	data := dom.Data(owner)
+	if data.Shadow() != text || data.Placeholder() {
+		return false
+	}
+
+	return owner.Behaviour() != dom.Choice && owner.Tag() != dom.Optgroup
 }
 
 // TranslatedAt is s, a text shown in element e, as tr says it, or as it is when tr is
@@ -41,7 +50,7 @@ func TranslatedAt(e *dom.Node, s string, tr func(message string) string) string 
 	if tr == nil || strings.TrimSpace(s) == "" {
 		return s
 	}
-	for ; e != nil; e = e.Parent() {
+	for ; e != nil; e = dom.DrawnIn(e) {
 		if v, ok := e.Attr("translate"); ok {
 			if strings.EqualFold(strings.TrimSpace(v), "no") {
 				return s
@@ -125,7 +134,7 @@ func endsInWord(text string, inWord bool) bool {
 // continues a word may differ in case.
 func Shown(text *dom.Node, st *computed.Computed, tr func(message string) string) string {
 	inWord := false
-	return shownText(Translated(text, tr), st, text.Parent(), &inWord)
+	return shownText(Translated(text, tr), st, dom.DrawnIn(text), &inWord)
 }
 
 // ShownCharacters is how many characters start, the start of a text node's text, is shown
@@ -133,7 +142,7 @@ func Shown(text *dom.Node, st *computed.Computed, tr func(message string) string
 // upper case as "SS".
 func ShownCharacters(text *dom.Node, start string, st *computed.Computed) int {
 	inWord := false
-	shown := shownText(start, st, text.Parent(), &inWord)
+	shown := shownText(start, st, dom.DrawnIn(text), &inWord)
 
 	return utf8.RuneCountInString(shown)
 }

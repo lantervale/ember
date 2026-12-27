@@ -202,6 +202,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `text-transform` (in text fields too: drawn cased, the value kept as typed, the caret and selection following what's drawn)
 - small capitals (in text fields, a select's list and a broken picture's alt text too)
 - `white-space` (a tab it keeps goes to the next stop, `tab-size` spaces of the font apart or a length, measured from the line's start before its indent, and a carriage return takes no room and breaks no line; under `break-spaces` the spaces and tabs take room at a line's end too, a line may break after any of them but not before the first after a word, unless `overflow-wrap` or `word-break: break-word` lets words break and it does not fit, and `justify` widens those between words alone, [decision 0178](../99-decisions/0178-spaces-break-spaces-keeps-are-units-of-a-line-and-break-all-reads-letters-as-ideographs.md)) and its longhands `white-space-collapse` (`collapse`, `preserve`, `preserve-breaks`, `break-spaces`) and `text-wrap-mode` (`wrap`, `nowrap`)
+- An ideographic space (U+3000) never collapses. A line may break after it, and at a line's end it hangs, with the spaces between it and another; `break-spaces` has it take room there, and `pre` keeps it on its line. It counts in a box's `max-content` width, and `justify` widens it, as in Chrome.
 - `text-wrap` and `text-wrap-style` ([below](#balanced-and-pretty-lines))
 - `hyphens` and `hyphenate-character` (a soft hyphen takes no room and shows nothing, but where its line breaks, which then ends in the hyphen; `none` breaks at none)
 - `text-box`
@@ -643,7 +644,10 @@ A card's text cut after a few lines, its last ending in an ellipsis, is the web'
 
 - `balance` breaks the block's first paragraph so, when it has up to six lines and at least three places to break, else narrows the width the whole block breaks at, to within a pixel, as far as it keeps as many lines, when it holds no forced break; its lines are still aligned in the block's width.
 - `pretty` breaks so the last four lines of each paragraph whose last line is a single word under a third of the line, or whose two lines before the last end in hyphens.
-- Both keep the lines as they were where the new ones would be more or fewer, where a word is too wide for its line, and in a block under a `line-clamp`, a `::first-line`, or whose lines go round floats.
+- Both keep the lines as they were where the new ones would be more or fewer, and where a word is too wide for its line, cut or not.
+- Under a `line-clamp` or a `-webkit-line-clamp`, both take the lines it shows for the whole paragraph, ending where they did.
+- Beside floats, `pretty` keeps the lines as they were. `balance` evens them where the text starts beside the floats, their room changes once, below them, and every line is as high as the block's own text: no image, no float among the words, nothing raised or lowered.
+- Under a `::first-line`, `balance` only narrows the width, and `pretty` keeps the lines as they were.
 - `text-wrap: nowrap` is `white-space`'s `nowrap`; `stable` breaks as `auto`.
 - Vertical lines balance, wrap pretty and break at soft hyphens the same way.
 
@@ -772,7 +776,7 @@ A logical property is a physical one, chosen by the element's `writing-mode` and
 - `text-overflow: ellipsis` cuts a line at its left, a select holds its arrow on its left, and a field's text and caret stand from its right.
 - Logical properties in `@keyframes` and `transition-property` move the side the element's direction gives them. ui's sheet gives `dir` its direction and a `bdo` and the block elements their `unicode-bidi`, as Chrome's.
 
-Each line is ordered by the Unicode Bidirectional Algorithm: Hebrew and Arabic letters are shown right to left among others, numbers and brackets take their place as UAX #9 says, every character with a mirrored glyph (brackets, `<`, `≤`, `«`…) drawn as it, and an inline element's `unicode-bidi` (`embed`, `isolate`, `bidi-override`, `isolate-override`, `plaintext`) opens and closes its part of the text as the bidi controls would; a block of `unicode-bidi: plaintext` takes its direction from its text. An inline element's margin, border and padding stay on the side its own direction gives them. Text is not shaped: Arabic shows each letter in its own form.
+Each line is ordered by the Unicode Bidirectional Algorithm: Hebrew and Arabic letters are shown right to left among others, numbers and brackets take their place as UAX #9 says, every character with a mirrored glyph (brackets, `<`, `≤`, `«`…) drawn as it, and an inline element's `unicode-bidi` (`embed`, `isolate`, `bidi-override`, `isolate-override`, `plaintext`) opens and closes its part of the text as the bidi controls would; a block of `unicode-bidi: plaintext` takes its direction from its text, each paragraph its own, so a line after a forced break may start on the other side. An inline element's margin, border and padding stay on the side its own direction gives them. Text is not shaped: Arabic shows each letter in its own form.
 
 ```css
 .chat { direction: rtl; }
@@ -1099,7 +1103,7 @@ An `@media` rule applies, its `@property` and `@function` rules too, while its q
 | `all`, `screen` | hold; `print` and any other type never do |
 | `width`, `height`, `aspect-ratio`, `resolution`, each with `min-` and `max-` | the viewport and the window's pixel ratio; lengths in `px`, `em` and `rem` (16px), the other absolute units too, the viewport's (`vw`, `vh`, `vmin`, `vmax`, and their `s`, `l` and `d` forms), the initial font's (`ex`, `ch`, `cap`, `ic`, `lh` and their root ones, measured in the Document's initial family at 16px), and a `calc()`, `min()`, `max()` or `clamp()` of them, as `(max-width: calc(1120px - 1px))` or `(min-width: calc(50vh + 100px))`; ranges as `(width >= 600px)` and `(400px <= width < 900px)` |
 | `orientation` | `portrait` when the viewport is as high as wide or higher |
-| `device-width`, `device-height`, `device-aspect-ratio` | the viewport's: ui knows no screen |
+| `device-width`, `device-height`, `device-aspect-ratio` | the viewport's; in an iframe, that of the outermost Document |
 | `hover`, `pointer` | `hover` and `fine`: a mouse; `none` and `coarse` while the pointer last used is a finger on a touchscreen, until the mouse moves (a trackpad's fingers are the mouse's) |
 | `any-hover`, `any-pointer` | `hover` and `fine`, and `coarse` too after a finger on a touchscreen; `none` and `coarse` alone on a Document with `ui.TouchOnly()` |
 | `prefers-color-scheme` | `light`; [the program's or the system's](#the-users-preferences) |

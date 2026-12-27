@@ -76,29 +76,45 @@ const (
 // written in Taiwan, Hong Kong or Macao, or said to be Traditional, is
 // Traditional, other Chinese Simplified.
 func localeOf(lang string) locale {
-	if lang == "" {
-		return localeNone
-	}
-	tags := strings.Split(strings.ToLower(strings.ReplaceAll(lang, "_", "-")), "-")
-	switch tags[0] {
-	case "ja":
+	language, rest := cutTag(lang)
+	switch {
+	case strings.EqualFold(language, "ja"):
 		return localeJa
-	case "ko":
+	case strings.EqualFold(language, "ko"):
 		return localeKo
-	case "yue":
+	case strings.EqualFold(language, "yue"):
 		return localeZhHant
-	case "zh":
-		for _, t := range tags[1:] {
-			switch t {
-			case "hant", "tw", "hk", "mo":
-				return localeZhHant
-			case "hans", "cn", "sg":
-				return localeZhHans
-			}
-		}
-		return localeZhHans
+	case strings.EqualFold(language, "zh"):
+		return chineseLocale(rest)
 	}
 	return localeNone
+}
+
+// chineseLocale is the locale of Chinese as the parts of its tag after the language say:
+// the first of them that names a script or a place.
+func chineseLocale(parts string) locale {
+	for parts != "" {
+		var part string
+		part, parts = cutTag(parts)
+		named := func(tag string) bool { return strings.EqualFold(part, tag) }
+
+		switch {
+		case named("hant"), named("tw"), named("hk"), named("mo"):
+			return localeZhHant
+		case named("hans"), named("cn"), named("sg"):
+			return localeZhHans
+		}
+	}
+	return localeZhHans
+}
+
+// cutTag is the first part of a language tag, and the parts after it.
+func cutTag(tag string) (string, string) {
+	end := strings.IndexAny(tag, "-_")
+	if end < 0 {
+		return tag, ""
+	}
+	return tag[:end], tag[end+1:]
 }
 
 // fallbackClass is the kind of face the font list stands on, which Chrome's

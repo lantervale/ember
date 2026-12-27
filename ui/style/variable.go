@@ -41,6 +41,23 @@ func Custom[T VariableValue](name string, first T) *Variable[T] {
 	}
 }
 
+// CustomFrom declares the variable name, "--" left out, that is what followed is on the
+// element that reads it, until something sets it: a colour of buttons that is the kit's
+// own colour, wherever that one is set, unless the program gives the buttons another. A
+// sheet that reads it writes both, var(--name, var(--followed)).
+func CustomFrom[T VariableValue](name string, followed *Variable[T]) *Variable[T] {
+	if !variableName(name) {
+		panic("style: " + name + " is no name of a variable: it is a word, without its --")
+	}
+
+	declared := rules.NewFollower("--"+name, followed.of)
+
+	return &Variable[T]{
+		of:   declared,
+		read: reading[T](declared),
+	}
+}
+
 // Var is the value of v on the element that reads it: the one set nearest above it, or
 // on itself. An Em in it was measured on the element that set it.
 func Var[T VariableValue](v *Variable[T]) *Late[T] { return v.read }
@@ -120,9 +137,9 @@ func catchNoSum() {
 
 // nameOf is the value a language writes as a reading of v.
 func nameOf[T VariableValue](v *rules.Variable) T {
-	var stand any = values.ColourValue{Name: v.Name()}
+	var stand any = values.ColourValue{Name: v.Reading()}
 	if v.Kind() == rules.SizeVariable {
-		stand = values.NewSize(computed.Fixed, values.VariableName(v.Name()))
+		stand = values.NewSize(computed.Fixed, values.VariableName(v.Reading()))
 	}
 	named, _ := stand.(T)
 
@@ -142,22 +159,32 @@ func Set[T VariableValue](v *Variable[T], value T) Declaration {
 func reading[T VariableValue](v *rules.Variable) *Late[T] {
 	first, _ := v.First().Value.(T)
 	settle := func(el Element) (Value[T], bool) {
-		kept, _ := el.Custom(v.Name())
-		custom, _ := kept.(computed.Custom)
-		settled, typed := custom.Value.(*computed.Settled)
-		if !typed {
-			return Value[T]{Specified: first}, true
+		for at := range v.Chain() {
+			value, set := settledOn[T](el, at)
+			if set {
+				return Value[T]{Specified: value}, true
+			}
 		}
 
-		value, ofKind := settled.Value.(T)
-		if !ofKind {
-			value = first
-		}
-
-		return Value[T]{Specified: value}, true
+		return Value[T]{Specified: first}, true
 	}
 
 	return rules.LateOver([]*rules.Variable{v}, settle)
+}
+
+// settledOn is the value v is set to for el, false where nothing sets it to one of its
+// kind.
+func settledOn[T VariableValue](el Element, v *rules.Variable) (T, bool) {
+	var none T
+	kept, _ := el.Custom(v.Name())
+	custom, _ := kept.(computed.Custom)
+	settled, typed := custom.Value.(*computed.Settled)
+	if !typed {
+		return none, false
+	}
+	value, ofKind := settled.Value.(T)
+
+	return value, ofKind
 }
 
 // computedFirst is first as a registered property holds it: a sum is the length it
