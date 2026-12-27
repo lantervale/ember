@@ -11953,7 +11953,6 @@ css/css-tables/zero-rowspan-002.html ref
 css/css-text-decor/decorating-box/text-decoration-decorating-box-thickness-001.html ref
 css/css-text-decor/line-through-vertical.html ref
 css/css-text-decor/text-decoration-decorating-box-002.html ref
-css/css-text-decor/text-decoration-inset-010.html ref
 css/css-text-decor/text-decoration-inset-025.html ref
 css/css-text-decor/text-decoration-inset-bidi-seam.html ref
 css/css-text-decor/text-decoration-inset-not-inherited.html ref
