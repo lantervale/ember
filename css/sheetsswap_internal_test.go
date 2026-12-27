@@ -20,8 +20,9 @@ func TestASheetSwappedForAnotherIsMatchedAfresh(t *testing.T) {
 		css  string
 		want float32
 	}{
-		{".a { opacity: 0.2 }", 0.2},
-		{".b { opacity: 0.3 }", 1},
+		{".b { opacity: 0.2 }", 1},
+		{".a { opacity: 0.3 }", 0.3},
+		{".b { opacity: 0.2 }", 1},
 		{".a { opacity: 0.4 }", 0.4},
 	} {
 		tr.Compute(root, []*Sheet{sheet(t, step.css)})
