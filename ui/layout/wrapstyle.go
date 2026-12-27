@@ -2,6 +2,7 @@ package layout
 
 import (
 	"math"
+	"slices"
 	"unicode/utf8"
 
 	"github.com/lantervale/ember/internal/computed"
@@ -82,8 +83,14 @@ func (t *tree) styledBeside(c *inlineContent, width float32, lines []line) []lin
 	if _, _, below := c.flow.lineSlot(c.flowTop, unbounded); !some(below) {
 		return c.styled(width, lines)
 	}
-	if c.owner.st.WrapStyle != computed.WrapBalance || !c.restyles(width, lines) || c.hasFirst() ||
-		!c.widensOnce() || !t.sameHeights(c, lines) {
+	if c.owner.st.WrapStyle != computed.WrapBalance || !c.restyles(width, lines) || c.hasFirst() {
+		return lines
+	}
+	// a line pushed below the float starts with a word too wide beside it, which overflows
+	// the room Chrome scores it in
+	pushed := func(l line) bool { return l.push > 0 }
+	first := lines[:paragraphEnd(lines, 0)]
+	if slices.ContainsFunc(first, pushed) || !c.widensOnce() || !t.sameHeights(c, lines) {
 		return lines
 	}
 

@@ -85,6 +85,15 @@ func TestBalanceEvensTheLinesBesideAFloat(t *testing.T) {
 	}
 }
 
+func TestBalanceKeepsLinesAWordTooWideBesideAFloatPushedBelowIt(t *testing.T) {
+	t.Parallel()
+	p := el(dom.P, wrapped(100, computed.WrapBalance), sideBox(50, 30), text("aa bb ccccccc dd ee ff"))
+
+	tr := lay(el(dom.Div, block, p), 300)
+
+	assert.Equal(t, []string{"aa bb", "ccccccc dd", "ee ff"}, spaceless(rows(tr.Of[p])))
+}
+
 func TestBalanceEvensTheLinesOfABlockBelowAFloat(t *testing.T) {
 	t.Parallel()
 	above := el(dom.P, width(200), text("aa"))
