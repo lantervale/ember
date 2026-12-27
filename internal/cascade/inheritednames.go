@@ -50,7 +50,7 @@ func rememberInherited(n *dom.Node, declarations []*rules.Declaration) {
 	}
 
 	for _, d := range declarations {
-		if !d.MayInherit() {
+		if !d.MayInherit() || properties.Known[d.Name()].Inherited {
 			continue
 		}
 		kept := inheritedBelow(parent)
