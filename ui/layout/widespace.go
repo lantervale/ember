@@ -6,16 +6,25 @@ import "strings"
 // after it, and it hangs at a line's end, but under white-space: pre and break-spaces.
 const ideographicSpace = "\u3000"
 
-// breaksAfterWide reports whether a line may break after the ideographic spaces of text
-// from byte at on: soft says where one breaks between two characters. One that may not, as
-// before a closing bracket, is a character of its word.
-func breaksAfterWide(text string, soft map[int]bool, at int) bool {
-	rest := strings.TrimLeft(text[at:], ideographicSpace)
-	if rest == "" || strings.HasPrefix(rest, zeroWidthSpace) || strings.ContainsRune(" \t\n", rune(rest[0])) {
+// breaksAfterWide reports whether a line may break after the ideographic spaces of run i's
+// text shown from byte at on: soft says, run by run, where one breaks between two
+// characters. One that may not, as before a closing bracket, is a character of its word,
+// also where the bracket is in another element.
+func (c *inlineContent) breaksAfterWide(shown string, soft []map[int]bool, i, at int) bool {
+	rest := strings.TrimLeft(shown[at:], ideographicSpace)
+	for rest == "" {
+		i++
+		if i == len(c.runs) || c.runs[i].atomic != nil {
+			return true
+		}
+		shown = collapsedBlanks(c.runs[i].text, c.runs[i].st.WhiteSpace)
+		rest = strings.TrimLeft(shown, ideographicSpace)
+	}
+	if strings.HasPrefix(rest, zeroWidthSpace) || strings.ContainsRune(" \t\n", rune(rest[0])) {
 		return true
 	}
 
-	return soft[len(text)-len(rest)]
+	return soft[i][len(shown)-len(rest)]
 }
 
 // joinWide has the collapsible spaces that end the pieces hang with the ideographic space

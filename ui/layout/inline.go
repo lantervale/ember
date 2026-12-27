@@ -736,7 +736,7 @@ func (c *inlineContent) cut(fonts box.Fonts) {
 				width: r.st.Font.Size})
 			afterSpace = false
 		} else {
-			afterSpace = c.cutRun(fonts, i, r, soft[i], afterSpace, lv)
+			afterSpace = c.cutRun(fonts, i, r, soft, afterSpace, lv)
 		}
 		c.closeSpans(i)
 	}
@@ -1289,7 +1289,7 @@ func (c *inlineContent) addText(fonts box.Fonts, p piece) {
 // cutRun cuts run i's text into pieces, afterSpace saying whether a collapsible space
 // came last before it, and reports the same after it. levels are its characters' bidi
 // levels, nil for none: a word is cut where they change, its parts glued.
-func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]bool, afterSpace bool,
+func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft []map[int]bool, afterSpace bool,
 	levels []bidi.Level) bool {
 	ws := r.st.WhiteSpace
 	defer c.tieSpaces(fonts, r.st, len(c.pieces))
@@ -1318,7 +1318,7 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			from = n
 		}
 		n++
-		if inWord := b.Len() > 0; c.softBreakAt(soft, r, at, ch, inWord) {
+		if inWord := b.Len() > 0; c.softBreakAt(soft[i], r, at, ch, inWord) {
 			if inWord {
 				emit(word)
 				from = n - 1
@@ -1333,7 +1333,7 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			emit(word)
 			c.splitBeforeSpace(i, ch, level)
 			afterSpace = c.control(fonts, r.st, i, n-1, ch, level)
-		case ch == ' ' || string(ch) == ideographicSpace && breaksAfterWide(shown, soft, at):
+		case ch == ' ' || string(ch) == ideographicSpace && c.breaksAfterWide(shown, soft, i, at):
 			emit(word)
 			if ch == ' ' && collapses(ws) && afterSpace {
 				continue

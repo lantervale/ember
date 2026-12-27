@@ -196,3 +196,29 @@ func TestAnIdeographicSpaceBeforeALineBreakCountsInTheMaxContentWidth(t *testing
 
 	assert.InDelta(t, 40, tr.Of[p].Size.X, 0.01)
 }
+
+func TestAnIdeographicSpaceBeforeAnotherElementReadsWhatFollows(t *testing.T) {
+	t.Parallel()
+
+	span := func(s string) *dom.Node { return el(dom.Span, nil, wideText(s)) }
+	before := wideText
+	for _, c := range []struct {
+		name    string
+		content []*dom.Node
+		want    []string
+	}{
+		{"a bracket", []*dom.Node{before("ああ_"), span("」い")}, []string{"あ", "あ_」", "い"}},
+		{"a bracket past an empty element", []*dom.Node{before("ああ_"), span(""), span("」い")}, []string{"あ", "あ_」", "い"}},
+		{"a bracket past another space", []*dom.Node{before("あ_"), span("_」い")}, []string{"あ__」", "い"}},
+		{"a letter", []*dom.Node{before("ああ_"), span("いい")}, []string{"ああ", "いい"}},
+	} {
+		p := el(dom.P, width(35), c.content...)
+		tr := lay(el(dom.Div, block, p), 300)
+
+		var got []string
+		for _, row := range rows(tr.Of[p]) {
+			got = append(got, strings.TrimRight(strings.ReplaceAll(row, ideographicSpace, "_"), "_"))
+		}
+		assert.Equal(t, c.want, got, c.name)
+	}
+}
