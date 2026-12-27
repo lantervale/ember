@@ -142,6 +142,8 @@ func valuesOf(
 		case percentRandom(v) && !colored[name]:
 			// a random() left for a percentage, as Chrome keeps it
 			out[name] = cascadedValue{text: x.randomComputedText(v), declared: true}
+		case len(v) == 1 && isCalcSize(v[0]) && (!writtenFromStyle[name] || !calcSizeMultipliesOut(v[0])):
+			out[name] = cascadedValue{text: x.computedText(name, v), declared: true}
 		case writtenFromStyle[name] && colored[name]:
 			inItsScheme := inScheme(v, c.Dark)
 			out[name] = cascadedValue{text: x.fromStyle(name, inItsScheme, nil), declared: true}
@@ -419,6 +421,9 @@ func (x *readBack) computedText(name string, v []Component) string {
 			return text
 		}
 		if text, ok := x.mathValueText(name, v[0]); ok {
+			return text
+		}
+		if text, ok := x.calcSizeComputed(v[0]); ok {
 			return text
 		}
 	}
