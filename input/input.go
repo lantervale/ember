@@ -63,6 +63,7 @@ type State struct {
 	keyboardCaptured, nextKeyboard bool
 	capturedKeys, nextKeys         [keyCount]bool
 	capturedPad, nextPadButtons    [gamepadButtonCount]bool
+	touchOnly                      bool
 	lastDevice                     Device
 }
 
@@ -377,6 +378,9 @@ func (f feed) pointerMoved() bool {
 }
 
 func (f feed) PointerGone() bool { return f.s.pointerGone }
+
+func (f feed) SetTouchOnly()   { f.s.touchOnly = true }
+func (f feed) TouchOnly() bool { return f.s.touchOnly }
 
 // leftAlone is whether the pointer is out of the window, and no button held or let go this
 // frame keeps it the window's.

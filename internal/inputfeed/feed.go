@@ -33,6 +33,10 @@ type Feed interface {
 	// frame after a change reads no movement, whatever jump the pointer
 	// made as it was locked or given back.
 	SetPointerLocked(on bool)
+	// SetTouchOnly says that the device has a touchscreen and no mouse, a phone, for as
+	// long as the window lives. TouchOnly reports it.
+	SetTouchOnly()
+	TouchOnly() bool
 	// PointerGone reports whether the pointer is out of the window, over nothing in
 	// it. One that drags something out of the window is not gone until its button is
 	// let go.

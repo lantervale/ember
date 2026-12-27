@@ -75,7 +75,19 @@ xcrun simctl launch --console booted dev.ember.controls
 
 `DEVICE=phone` makes it for a phone, which takes only an app signed with an Apple account: `SIGN_AS` names the certificate, `PROFILE` the provisioning profile's file.
 
-The window fills the screen, whatever size the program asks for. A finger is the pointer and its left button, and every finger is one of the [touches](../08-input/06-touch.md). A finger does not scroll a page yet.
+The window fills the screen, whatever size the program asks for. A finger is the pointer and its left button, and every finger is one of the [touches](../08-input/06-touch.md).
+
+A phone has no title bar, and its notch and home bar cover a part of the window. A style sheet asks whether there is no mouse, and keeps clear of what is covered:
+
+```css
+@media (pointer: coarse) and (any-hover: none) {
+	#menu {
+		padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+	}
+}
+```
+
+A finger does not scroll a page yet.
 
 ## Run in the browser
 
