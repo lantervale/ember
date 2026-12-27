@@ -101,17 +101,17 @@ func movedNames(was, now computed.Customs) map[string]bool {
 	return names
 }
 
-// inheritedChange is what changed, of what an element's children take
-// from it, from a to b.
-func (r *restyler) inheritedChange(a, b *computed.Computed) inheritance {
+// inheritedChange is what changed, of what the children of n take from it, from its style
+// a to b.
+func (r *restyler) inheritedChange(n *dom.Node, a, b *computed.Computed) inheritance {
 	switch {
-	case explicitInherit(r.sheets):
+	case r.explicitInherit(n):
 		r.restyles.Why.Explicit++
 	case a.Text != b.Text && !a.Text.Equal(b.Text):
 		r.restyles.Why.Text++
 	case (a.CurrentColor^b.CurrentColor)&inheritedCurrent != 0:
 		r.restyles.Why.Color++
-	case r.explicitlyInheritedChanged(a, b):
+	case r.explicitlyInheritedChanged(n, a, b):
 		r.restyles.Why.Longhand++
 	case a.OverflowPropagated != b.OverflowPropagated || !a.HighlightsEqual(b):
 		r.restyles.Why.Look++

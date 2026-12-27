@@ -15,7 +15,7 @@ func hidesBelow(st *computed.Computed) bool { return st != nil && st.Display == 
 func (r *restyler) hide(n *dom.Node, data *dom.Pipeline, settled bool) {
 	if !settled {
 		r.unstyleBelow(n)
-		data.SetAskedBelow(nil)
+		forgetChildren(data)
 	}
 	data.Changed = data.Changed[:0]
 	data.Dirty &^= dom.DirtyDescendant
@@ -63,7 +63,7 @@ func (r *restyler) forget(n *dom.Node, data *dom.Pipeline) {
 	data.SetMarkerText("")
 	data.SetHasMarkerText(false)
 	data.SetHasAnswers(nil)
-	data.SetAskedBelow(nil)
+	forgetChildren(data)
 	data.SetStyledDir("")
 	data.SetBarsShown(nil)
 	data.SetBarsOwn(nil)
@@ -72,6 +72,12 @@ func (r *restyler) forget(n *dom.Node, data *dom.Pipeline) {
 	if r.hid != nil {
 		r.hid(n)
 	}
+}
+
+// forgetChildren drops what an element kept of what its children asked or read of it.
+func forgetChildren(data *dom.Pipeline) {
+	data.SetAskedBelow(nil)
+	data.SetInheritedBelow(nil)
 }
 
 // forget drops n from the elements to restyle once what their style read changes, and what
@@ -160,7 +166,7 @@ func (t *Transitions) placing(n *dom.Node, ask func()) {
 		t.aside.lending = false
 		for _, k := range path {
 			dom.Data(k).Style = nil
-			dom.Data(k).SetAskedBelow(nil)
+			forgetChildren(dom.Data(k))
 		}
 	}()
 	for i := len(path) - 1; i >= 0; i-- {
