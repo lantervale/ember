@@ -20,8 +20,11 @@ func sheetPage(n int) *dom.Node {
 		if i == 2 {
 			classes = append(classes, "grid", "on")
 		}
-		kids = append(kids, with(el(dom.Div, "s"+strconv.Itoa(i), classes...),
-			with(el(dom.H2, ""), dom.NewText("heading")), list))
+		section := el(dom.Div, "s"+strconv.Itoa(i), classes...)
+		if i == 2 {
+			section.SetAttr("data-state", "on")
+		}
+		kids = append(kids, with(section, with(el(dom.H2, ""), dom.NewText("heading")), list))
 	}
 	kids = append(kids, with(el(dom.Aside, "side", "box"), with(el(dom.P, "", "note"), dom.NewText("aside"))))
 	return page(kids...)
@@ -117,6 +120,14 @@ func TestASheetChangeRestylesWhatItsRulesCanMatch(t *testing.T) {
 		{"a sheet removed", []string{base, `.box { color: red }`}, []string{base}, 2},
 		{"keyframes an element names", []string{base, `.note { animation: k 1s }`},
 			[]string{base, `.note { animation: k 1s }`, `@keyframes k { to { opacity: 0 } }`}, 1},
+		{":root, its own box", []string{base}, []string{base, `:root { margin: 2px }`}, 1},
+		{"an attribute, by its name", []string{base}, []string{base, `[data-state="off"] { margin: 2px }`}, 1},
+		{"an attribute the element keeps apart", []string{base}, []string{base, `[id="s3"] { margin: 5px }`}, 13},
+		{"an :is() of classes", []string{base}, []string{base, `:is(.box, .note) { margin: 2px }`}, 2},
+		{"a :where() above a tag subject", []string{base}, []string{base, `:where(.grid, .box) li { margin: 2px }`}, 9},
+		{"a @container rule, by its selectors", []string{base, `.box { container-type: inline-size }`},
+			[]string{base, `.box { container-type: inline-size }`, `@container (min-width: 10px) { .note { margin: 2px } }`}, 1},
+		{"a @scope rule, by its selectors", []string{base}, []string{base, `@scope (.box) { p { margin: 2px } }`}, 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			restyled, all := sheetChange(t, c.before, c.after)
@@ -130,7 +141,7 @@ func TestASheetChangeRestylesWhatItsRulesCanMatch(t *testing.T) {
 // What a sheet's rules reach beyond their keys restyles the whole page,
 // as before: the cascade's order (@layer, a sheet moved), @import, fonts,
 // registered properties, :has(), ::slotted() and ::part(), and a
-// selector with no key at all.
+// selector with no key at all, alone or among what an :is() holds.
 func TestASheetChangeBeyondItsKeysRestylesTheWholePage(t *testing.T) {
 	other := `.note { color: green }`
 	for _, c := range []struct {
@@ -144,7 +155,8 @@ func TestASheetChangeBeyondItsKeysRestylesTheWholePage(t *testing.T) {
 		{"a :has()", []string{base}, []string{base, `.section:has(.on) { color: red }`}},
 		{"no key", []string{base}, []string{base, `* { margin: 1px }`}},
 		{"a pseudo-element alone", []string{base}, []string{base, `::before { content: "a" }`}},
-		{":root", []string{base}, []string{base, `:root { --x: 1px }`}},
+		{"an :is() holding no key", []string{base}, []string{base, `:is(.box, *) { margin: 1px }`}},
+		{"a @scope rule on :scope", []string{base}, []string{base, `@scope (.box) { :scope { margin: 1px } }`}},
 		{"sheets reordered", []string{base, other}, []string{other, base}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

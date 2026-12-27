@@ -282,3 +282,23 @@ func (d *Document) titleBarArea(size geom.Vec2) media.TitleBarArea {
 	z := d.Zoom()
 	return media.TitleBarArea{X: a.Left / z, Width: max(size.X-(a.Left+a.Right)/z, 0), Height: a.Height / z}
 }
+
+// safeArea is what env(safe-area-inset-*) reads: what the phone covers of the
+// Document's window, in the Document's points; nothing for a Document in an
+// iframe.
+func (d *Document) safeArea() media.SafeArea {
+	win := d.owner.win
+	if d.framed != nil || win == nil {
+		return media.SafeArea{}
+	}
+
+	area := win.SafeArea()
+	zoom := d.Zoom()
+
+	return media.SafeArea{
+		Top:    area.Top / zoom,
+		Right:  area.Right / zoom,
+		Bottom: area.Bottom / zoom,
+		Left:   area.Left / zoom,
+	}
+}

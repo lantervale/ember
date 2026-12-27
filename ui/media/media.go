@@ -13,6 +13,10 @@ type FontUnits = conditions.FontUnits
 // has for its own. Its zero value is none.
 type TitleBarArea = conditions.TitleBarArea
 
+// SafeArea is how far a phone's notch, round corners and home bar reach over a
+// Document from each of its edges.
+type SafeArea = conditions.SafeArea
+
 // ScrollState is how a container is scrolled, stuck and snapped, as the last
 // layout or scroll left it.
 type ScrollState = conditions.ScrollState

@@ -22,6 +22,34 @@ func TestTheLibraryIsLookedForWhereTaskWgpuPutsIt(t *testing.T) {
 	}
 }
 
+func TestAnIOSAppFindsTheLibraryInItsFrameworks(t *testing.T) {
+	t.Setenv(LibraryEnv, "")
+	app := "/Containers/Bundle/Application/1/Survivors.app"
+	got := candidatesFor("ios", app+"/Survivors")
+	beside := filepath.FromSlash(app + "/libwgpu_native.dylib")
+	frameworks := filepath.FromSlash(app + "/Frameworks/libwgpu_native.dylib")
+	if len(got) != 3 || got[0] != beside || got[1] != frameworks {
+		t.Fatalf("beside the executable, then the app's Frameworks, an iOS app being flat: %v", got)
+	}
+}
+
+func TestTheSimulatorsLibraryHasItsOwnFolder(t *testing.T) {
+	for _, c := range []struct {
+		goos, goarch string
+		simulator    bool
+		want         string
+	}{
+		{"darwin", "arm64", false, "darwin-arm64"},
+		{"ios", "arm64", false, "ios-arm64"},
+		{"ios", "arm64", true, "iossimulator-arm64"},
+		{"ios", "amd64", true, "iossimulator-amd64"},
+	} {
+		if got := libraryFolder(c.goos, c.goarch, c.simulator); got != c.want {
+			t.Errorf("%s %s simulator=%v: %s, want %s", c.goos, c.goarch, c.simulator, got, c.want)
+		}
+	}
+}
+
 func TestAMacAppFindsTheLibraryInItsFrameworks(t *testing.T) {
 	t.Setenv(LibraryEnv, "")
 	got := candidatesFor("darwin", "/Applications/Survivors.app/Contents/MacOS/survivors")

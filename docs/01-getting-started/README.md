@@ -59,7 +59,7 @@ A game looks for wgpu-native in this order:
 
 1. the path in `EMBER_WGPU_LIB`;
 2. beside its executable;
-3. in a macOS app's `Contents/Frameworks`;
+3. in a macOS app's `Contents/Frameworks`, in an iOS app's `Frameworks`;
 4. in the source tree, where `task wgpu` put it (not for a build made with `-trimpath`).
 
 Run a game with `EMBER_STATS=1` to see what it drew with: when it quits, it prints a line such as `graphics: WebGPU (wgpu-native 29.0.0.0, Metal)` and the graphics card.
