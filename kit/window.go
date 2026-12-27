@@ -73,7 +73,7 @@ func windowBar(title string) *ui.Node {
 func windowLights() *ui.Node {
 	lights := newText(ui.Class("kit-window-lights", "own-height"))
 	for _, action := range []string{"close", "minimise", "zoom"} {
-		lights.Append(newPress(ui.Class("kit-light", "kit-"+action), ui.Attr("data-window-action", action),
+		lights.Append(newPress(pressStyle, ui.Class("kit-light", "kit-"+action), ui.Attr("data-window-action", action),
 			ui.Attr("aria-label", action)))
 	}
 	return lights

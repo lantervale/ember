@@ -19,8 +19,8 @@ import (
 // with the folders it shows.
 func PathPopUp(path string, args ...ui.Arg) *ui.Node {
 	p := newPress(
+		buttonStyle,
 		ui.Class("kit-button", "kit-menu-button", "kit-path-pop-up"),
-		ui.BaseStyle(buttonStyle),
 		ui.Attr("aria-haspopup", "menu"),
 		ui.Attr("data-name", "path"),
 	)

@@ -70,7 +70,7 @@ func appendPieces(list []*rules.Declaration, pieces []rules.Piece, n *dom.Node) 
 			continue
 		}
 		for _, part := range takenOf(p.Style).parts {
-			if part.Condition.Holds(n) {
+			if holdsOn(n, part.Condition) {
 				list = append(list, part.Declarations...)
 			}
 		}
@@ -95,7 +95,7 @@ func appendTaken(list, typed []*rules.Declaration) []*rules.Declaration {
 func appendBaseStyles(list []*rules.Declaration, n *dom.Node) []*rules.Declaration {
 	rules.BaseStyles(n, func(s *rules.Style) {
 		for _, part := range takenOf(s).parts {
-			if part.Condition.Holds(n) {
+			if holdsOn(n, part.Condition) {
 				list = append(list, part.Declarations...)
 			}
 		}
