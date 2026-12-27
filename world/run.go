@@ -57,6 +57,10 @@ type Stats struct {
 	// Passes2D the offscreen pictures it drew first: cameras with a
 	// Resolution or Into a texture, masks and blended layers.
 	Draws2D, Binds2D, Vertices2D, Passes2D int
+	// PassesKept2D are the offscreen pictures the 2D renderer kept from the
+	// frame before instead of drawing again: their drawing, their effects
+	// and what they read had not changed (decision 0314).
+	PassesKept2D int
 	// Uploaded2D is how many bytes of vertices and indices the 2D renderer
 	// sent to the GPU in the last frame: a frame that replays a recording
 	// the GPU holds sends none of it (decision 0286).

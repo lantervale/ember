@@ -47,6 +47,7 @@ const (
 	byProgram motion = iota
 	byKeys
 	byWheel
+	byFinger
 )
 
 // lineScroll is how far an arrow scrolls, Chrome's kPixelsPerLineStep.
@@ -99,7 +100,7 @@ func glideTime(by motion, delta geom.Vec2) float32 {
 	case byWheel:
 		// 12 frames up to 120 points, 6 from 480, a line between
 		return float32(min(max(14-d/60, 6), 12) * frame)
-	case byProgram:
+	case byProgram, byFinger:
 	}
 	return float32(math.Min(math.Sqrt(d), 90) * frame)
 }

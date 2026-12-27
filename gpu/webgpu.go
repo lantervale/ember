@@ -54,6 +54,8 @@ type webgpu2D struct {
 	// targets are the textures passes draw into, by the texture their
 	// pictures show, kept while their window draws them.
 	targets map[*render.Texture]*passTarget
+	// stamp is room for the stamp of the pass being drawn (passStamp).
+	stamp   passStamp
 	effects map[*render.Effect]*webgpuEffect
 	// scene draws the 3D view of a window that has one.
 	scene *scene3D
@@ -117,6 +119,11 @@ type passTarget struct {
 	gpu, spare *wgpu.Texture
 	win        *platform.Window
 	used       bool
+	// drawn is the stamp of what gpu holds, when held is set, and result
+	// counts the times the pass was drawn: what reads it stamps that.
+	drawn  passStamp
+	held   bool
+	result uint64
 }
 
 func (t *passTarget) release() {
@@ -783,6 +790,7 @@ func (r *webgpu2D) count(w *world.World) {
 		r.frame = f
 		r.sweep()
 		r.stats.Draws2D, r.stats.Binds2D, r.stats.Vertices2D, r.stats.Passes2D, r.stats.Uploaded2D = 0, 0, 0, 0, 0
+		r.stats.PassesKept2D = 0
 	}
 }
 
@@ -905,7 +913,15 @@ func (r *webgpu2D) drawPasses(
 	timers *wgpu.Timers,
 ) {
 	for _, p := range passes {
-		t := r.targets[p.Target].gpu
+		held := r.targets[p.Target]
+		stamped := r.stampOf(p, &r.stamp)
+		if stamped && held.held && held.drawn.same(&r.stamp) {
+			if r.stats != nil {
+				r.stats.PassesKept2D++
+			}
+			continue
+		}
+		t := held.gpu
 		pass := e.BeginPass(t.View(), &wgpu.Color{}, timers.Span("pass "+p.Name))
 		if s, ok := at(p.List); ok {
 			r.record(
@@ -918,7 +934,8 @@ func (r *webgpu2D) drawPasses(
 			)
 		}
 		pass.End()
-		r.affect(e, r.targets[p.Target], p, timers)
+		r.affect(e, held, p, timers)
+		held.hold(&r.stamp, stamped)
 		if r.stats != nil {
 			r.stats.Passes2D++
 		}

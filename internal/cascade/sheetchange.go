@@ -141,12 +141,13 @@ type reach struct {
 	full                  bool
 }
 
-// reachOf is s's reach.
+// reachOf is s's reach. A rule with a :has() keys as any: the element it
+// matches is its subject, tested when it is restyled. A sheet's layers
+// are the change's to weigh (layersKept).
 func reachOf(s *rules.Sheet) reach {
 	var r reach
-	if len(s.Layers) > 0 || s.Importing || len(s.Faces) > 0 || len(s.Palettes) > 0 ||
-		len(s.CounterStyles) > 0 || len(s.PositionTries) > 0 || s.Definitions != nil ||
-		len(indexed(s).has) > 0 {
+	if s.Importing || len(s.Faces) > 0 || len(s.Palettes) > 0 ||
+		len(s.CounterStyles) > 0 || len(s.PositionTries) > 0 || s.Definitions != nil {
 		return reach{full: true}
 	}
 	for _, k := range s.Keyframes {
@@ -219,8 +220,9 @@ func (r *reach) keyedBySubject(sel selectors.Selector) bool {
 
 // sheetsReach is what changing the sheets from old to now can restyle,
 // one reach a sheet added or removed; false when the change reaches the
-// whole page: a sheet's own reach, or the sheets both keep in another
-// order, which moves the cascade of every rule they hold.
+// whole page: a sheet's own reach, the sheets both keep in another
+// order, or their cascade layers in another order, which moves the
+// cascade of every rule they hold.
 func sheetsReach(old, now []*rules.Sheet) ([]reach, bool) {
 	kept := func(of, in []*rules.Sheet) []*rules.Sheet {
 		var out []*rules.Sheet
@@ -231,7 +233,7 @@ func sheetsReach(old, now []*rules.Sheet) ([]reach, bool) {
 		}
 		return out
 	}
-	if !slices.Equal(kept(old, now), kept(now, old)) {
+	if !slices.Equal(kept(old, now), kept(now, old)) || !layersKept(old, now) {
 		return nil, false
 	}
 	var out []reach
@@ -246,6 +248,32 @@ func sheetsReach(old, now []*rules.Sheet) ([]reach, bool) {
 		out = append(out, r)
 	}
 	return out, true
+}
+
+// layersKept reports whether the sheets kept from old to now keep the
+// order of their cascade layers: a layer the sheets added or removed name
+// after theirs, or among them in the order they have, moves no rule of
+// theirs; one named before them does.
+func layersKept(old, now []*rules.Sheet) bool {
+	type ranked struct{ was, is int32 }
+	before, after := LayerRanks(old), LayerRanks(now)
+	var layers []ranked
+	for si, s := range old {
+		ni := slices.Index(now, s)
+		if ni < 0 {
+			continue
+		}
+		for li := range s.Layers {
+			layers = append(layers, ranked{was: before[si][li], is: after[ni][li]})
+		}
+	}
+	slices.SortFunc(layers, func(a, b ranked) int { return int(a.was - b.was) })
+	for i := 1; i < len(layers); i++ {
+		if layers[i-1].is > layers[i].is {
+			return false
+		}
+	}
+	return true
 }
 
 // flippedReach is what the rules a change of the media turned on or off
