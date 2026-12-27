@@ -116,5 +116,7 @@ func Draggable() Arg { return Attr("draggable", attrTrue) }
 func Selected() Arg { return flag("selected", true) }
 
 // TabIndex makes any element focusable in tab order i (-1 for click
-// only), read back with Node.Attr("tabindex").
+// only), read back with Node.Attr("tabindex"). It gives the focus alone:
+// an element presses as a button does, by the pointer, Enter, Space, a pad
+// or automation, when it also has an OnClick.
 func TabIndex(i int) Arg { return Attr("tabindex", strconv.Itoa(i)) }
