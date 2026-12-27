@@ -66,6 +66,7 @@ func TestALongWordBreaksWhereReadingItWholeBreaksIt(t *testing.T) {
 		}
 		width := float32(random.IntN(60))
 		c := emergencies(widths)
+		room := roomToFit(width, c.unit)
 
 		var want [][2]int
 		for from := 0; from < len(c.pieces); {
@@ -73,8 +74,8 @@ func TestALongWordBreaksWhereReadingItWholeBreaksIt(t *testing.T) {
 			for _, p := range c.pieces[from:] {
 				whole.step(p, 0)
 			}
-			take, ok := c.emergencyBreak(from, len(c.pieces), width)
-			if whole.end() <= width || !ok {
+			take, ok := c.emergencyBreak(from, len(c.pieces), room)
+			if whole.end() <= room || !ok {
 				want = append(want, [2]int{from, len(c.pieces)})
 				break
 			}
