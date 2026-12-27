@@ -16,13 +16,13 @@ type marginTrim struct {
 }
 
 // noTrim trims nothing.
-var noTrim = marginTrim{endFrom: math.MaxInt}
+func noTrim() marginTrim { return marginTrim{endFrom: math.MaxInt} }
 
 // trimOf is the trim of a block of style st, whose end meets one trimmed further out
 // where endMeets is set. laid lays the children out with the trim given, to tell which
 // stand at the end.
 func trimOf(st *computed.Computed, endMeets bool, laid func(trial marginTrim) []*blockItem) marginTrim {
-	trim := noTrim
+	trim := noTrim()
 	trim.start = st.MarginTrim.Has(computed.TrimMarginStart)
 	if !endMeets && !st.MarginTrim.Has(computed.TrimMarginEnd) {
 		return trim

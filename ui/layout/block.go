@@ -176,7 +176,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 			c := newRootContext()
 			c.setContentInset(inset.l, inset.r)
 			r := t.blockChildren(computeSize, items, outerW, percentH, inset.l, rInset,
-				rBorder, rPadding, st, ownCollapse, isScrollContainer(st), c, trial, noTrim)
+				rBorder, rPadding, st, ownCollapse, isScrollContainer(st), c, trial, noTrim())
 			return fmax(r.height, c.floatHeight+rInset.b), r.lines
 		})
 	}

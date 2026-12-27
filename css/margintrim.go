@@ -12,14 +12,18 @@ var _ = func() bool {
 		return marginTrimDeclared(readMarginTrim(v))
 	})
 
-	return writes("margin-trim", marginTrimText, always)
+	_ = writes("margin-trim", marginTrimText, always)
+
+	return true
 }()
 
 func marginTrimText(s *computed.Computed) string { return marginTrimDeclared(s.MarginTrim) }
 
 // blockEdge is a block's edge as margin-trim names it.
+//
+//nolint:gochecknoglobals // lookup table
 var blockEdge = map[string]computed.MarginTrim{
-	"block":       computed.TrimMarginBlock,
+	kwBlock:       computed.TrimMarginBlock,
 	"block-start": computed.TrimMarginStart,
 	"block-end":   computed.TrimMarginEnd,
 }
@@ -28,7 +32,7 @@ var blockEdge = map[string]computed.MarginTrim{
 // either order. The inline edges are refused, as in Chrome.
 func checkMarginTrim(v []Component) error {
 	switch {
-	case len(v) == 1 && isWord(v[0], kwNone, "block", "block-start", "block-end"):
+	case len(v) == 1 && isWord(v[0], kwNone, kwBlock, "block-start", "block-end"):
 		return nil
 	case len(v) == 2 && isWord(v[0], "block-start") && isWord(v[1], "block-end"):
 		return nil
