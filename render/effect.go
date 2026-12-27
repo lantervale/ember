@@ -33,6 +33,9 @@ type Effect struct {
 	disabled bool
 	uniforms map[string]any
 	err      error
+	// version counts the changes to the effect, so the GPU knows when a
+	// picture it ran it on is stale (decision 0314).
+	version uint64
 }
 
 // EffectOption sets up an Effect.
@@ -57,23 +60,39 @@ func Name(name string) EffectOption { return func(e *Effect) { e.name = name } }
 // skipped. A 2D layer ignores it.
 func Screen() EffectOption { return func(e *Effect) { e.screen = true } }
 
-func (e *Effect) Name() string            { return e.name }
-func (e *Effect) SetName(name string)     { e.name = name }
-func (e *Effect) Shader() string          { return e.shader }
-func (e *Effect) SetShader(shader string) { e.shader = shader }
-func (e *Effect) Screen() bool            { return e.screen }
-func (e *Effect) Enabled() bool           { return !e.disabled }
-func (e *Effect) SetEnabled(on bool)      { e.disabled = !on }
+func (e *Effect) Name() string        { return e.name }
+func (e *Effect) SetName(name string) { e.name = name }
+func (e *Effect) Shader() string      { return e.shader }
+func (e *Effect) SetShader(shader string) {
+	e.shader = shader
+	e.version++
+}
+func (e *Effect) Screen() bool  { return e.screen }
+func (e *Effect) Enabled() bool { return !e.disabled }
+func (e *Effect) SetEnabled(on bool) {
+	e.disabled = !on
+	e.version++
+}
 
-func (e *Effect) SetFloat(name string, v float32)     { e.uniforms[name] = v }
-func (e *Effect) SetVec2(name string, v geom.Vec2)    { e.uniforms[name] = v }
-func (e *Effect) SetVec3(name string, v geom.Vec3)    { e.uniforms[name] = v }
-func (e *Effect) SetVec4(name string, v geom.Vec4)    { e.uniforms[name] = v }
-func (e *Effect) SetColor(name string, c color.Color) { e.uniforms[name] = c }
-func (e *Effect) SetFloats(name string, v []float32)  { e.uniforms[name] = slices.Clone(v) }
-func (e *Effect) SetVec2s(name string, v []geom.Vec2) { e.uniforms[name] = slices.Clone(v) }
-func (e *Effect) SetVec3s(name string, v []geom.Vec3) { e.uniforms[name] = slices.Clone(v) }
-func (e *Effect) SetVec4s(name string, v []geom.Vec4) { e.uniforms[name] = slices.Clone(v) }
+// Version counts the changes to the effect's shader, uniforms and
+// enabling: two reads of the same version saw the same effect.
+func (e *Effect) Version() uint64 { return e.version }
+
+// set gives the uniform name the value v.
+func (e *Effect) set(name string, v any) {
+	e.uniforms[name] = v
+	e.version++
+}
+
+func (e *Effect) SetFloat(name string, v float32)     { e.set(name, v) }
+func (e *Effect) SetVec2(name string, v geom.Vec2)    { e.set(name, v) }
+func (e *Effect) SetVec3(name string, v geom.Vec3)    { e.set(name, v) }
+func (e *Effect) SetVec4(name string, v geom.Vec4)    { e.set(name, v) }
+func (e *Effect) SetColor(name string, c color.Color) { e.set(name, c) }
+func (e *Effect) SetFloats(name string, v []float32)  { e.set(name, slices.Clone(v)) }
+func (e *Effect) SetVec2s(name string, v []geom.Vec2) { e.set(name, slices.Clone(v)) }
+func (e *Effect) SetVec3s(name string, v []geom.Vec3) { e.set(name, slices.Clone(v)) }
+func (e *Effect) SetVec4s(name string, v []geom.Vec4) { e.set(name, slices.Clone(v)) }
 
 // Uniform is the value last set for name.
 func (e *Effect) Uniform(name string) (any, bool) {
