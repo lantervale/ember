@@ -36,6 +36,9 @@ func (screen) SetClipboard(text string) {
 	C.ember_set_clipboard(held)
 }
 
+// Wake has a frame asked for on another goroutine run: UIKit hears of it on its own.
+func (screen) Wake() { C.ember_wake() }
+
 func (s screen) ScreenCursor() (float64, float64) {
 	at := s.in.Mouse()
 
@@ -60,4 +63,7 @@ func (screen) SetIcon([]image.Image)        {}
 func (screen) StartDrag()                   {}
 func (screen) DoubleClickTitleBar()         {}
 
-var _ platform.Backend = screen{}
+var (
+	_ platform.Backend = screen{}
+	_ platform.Waker   = screen{}
+)

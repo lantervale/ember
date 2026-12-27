@@ -41,6 +41,11 @@ type Feed interface {
 	// it. One that drags something out of the window is not gone until its button is
 	// let go.
 	PointerGone() bool
+	// CancelPress says that the system took the pointer for itself, as iOS does a finger
+	// for a swipe to another app: what it holds is let go of out of the window.
+	// PressCancelled reports it, for the frame that sees the buttons up.
+	CancelPress()
+	PressCancelled() bool
 	// SetTextCaret says that a text field has the keyboard, for the rest of
 	// this frame and all of the next, and where its caret is in window
 	// points: an input method puts its list of candidates there.

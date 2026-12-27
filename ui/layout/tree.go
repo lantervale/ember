@@ -389,8 +389,11 @@ type node struct {
 	// and stands where the last layout left it, as laid then (at, as): the passes after
 	// leave its subtree as it is, with what they gathered under it last time
 	// (liveBelow, rememberedBelow) or skip it (hoistsBelow unset).
-	touched         uint32
-	still           bool
+	touched uint32
+	still   bool
+	// strayed is whether a box under the node, placed by a containing block above it, may
+	// stand elsewhere than in the last layout: still, the node is written to reach it.
+	strayed         bool
 	at              point
 	as              placed
 	liveBelow       []*box.Box
@@ -1327,7 +1330,9 @@ func (n *node) gridTracks() *box.GridTracks {
 // box is written when its parent placed it, as the parent's atoms move into their spans
 // from where the write puts them.
 func (t *tree) writeIn(n *node, parent *node, placed bool) {
-	if n.still && !placed {
+	strayed := n.strayed
+	n.strayed = false
+	if n.still && !placed && !strayed {
 		t.out.Remembering = append(t.out.Remembering, n.rememberedBelow...)
 		return
 	}
@@ -1335,7 +1340,7 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 	rewrite := t.keep == nil || n.fresh || n.performed == t.gen
 	n.fresh = false
 	t.writeBox(n, parent, placed)
-	if n.still {
+	if n.still && !strayed {
 		t.out.Remembering = append(t.out.Remembering, n.rememberedBelow...)
 		return
 	}
@@ -1343,7 +1348,9 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 	defer func() { n.rememberedBelow = append(n.rememberedBelow[:0], t.out.Remembering[remembered:]...) }()
 	if !rewrite {
 		for _, c := range n.kids {
-			t.writeIn(c, n, false)
+			// an out-of-flow child stands where its containing block put it, so it moves
+			// in n's box when n moves: placed, as that block placed it, n or not
+			t.writeIn(c, n, outOfFlow(c.st.Position))
 		}
 		n.placeCuts(t.out.Of)
 		return
@@ -1769,6 +1776,18 @@ func (t *tree) keepIn(n *node, cumulative point, hidden bool) {
 	}
 	for _, c := range n.hoisted {
 		t.keepIn(c, n.absolute, hidden)
+		if !c.still {
+			t.strayUnder(n, c)
+		}
+	}
+}
+
+// strayUnder marks what lies between n and c, a box n placed anew.
+func (t *tree) strayUnder(n, c *node) {
+	for b := c.box.Parent; b != nil && b != n.box; b = b.Parent {
+		if p := t.nodeOf(b); p != nil {
+			p.strayed = true
+		}
 	}
 }
 
