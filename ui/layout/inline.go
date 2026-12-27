@@ -124,6 +124,9 @@ type inlineContent struct {
 	// tabbed marks content holding a ruby column whose base holds a tab,
 	// which leadColumns lays out again at its line's lead.
 	tabbed bool
+	// ruled marks content holding a ruby column that a ::first-line styles, which
+	// styleColumns lays out again on its line.
+	ruled bool
 }
 
 // inlineOOF is an absolutely positioned (or fixed) element inside inline content: its
@@ -549,6 +552,9 @@ func droppedSpace(text *dom.Node) bool {
 // firstLineOf is the style of the first line of owner's block, nil where no
 // ::first-line styles it.
 func firstLineOf(owner *node) *computed.Computed {
+	if ruby := rubyOfBase(owner); ruby != nil {
+		return dom.Data(ruby).FirstLine
+	}
 	e := owner.box.Node
 	if e == nil && owner.parent != nil {
 		e = owner.parent.box.Node
@@ -1182,7 +1188,7 @@ func (c *inlineContent) cutFirst(fonts box.Fonts) {
 // span's style there in place of their own.
 func (c *inlineContent) useFirst(on bool) bool {
 	was := c.firstOn
-	if on == was || c.firstPieces == nil {
+	if on == was || c.firstPieces == nil || on && c.pastFirst() {
 		return was
 	}
 	c.firstOn = on
@@ -1208,7 +1214,9 @@ func (c *inlineContent) swapStyles() {
 
 // hasFirst reports whether the content's first line is its block's styled by a
 // ::first-line.
-func (c *inlineContent) hasFirst() bool { return c.firstPieces != nil && !c.unindented }
+func (c *inlineContent) hasFirst() bool {
+	return c.firstPieces != nil && !c.unindented && !c.pastFirst()
+}
 
 // rootStyle is the style of the line's own box: the owner's, or its first line's.
 func (c *inlineContent) rootStyle() *computed.Computed {
@@ -3604,7 +3612,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 	first, last := none, none
 	ls := c.lines(lineW)
 	for range 3 {
-		if !t.leadColumns(c, ls, def(lineW), parent) {
+		if !t.settleColumns(c, ls, def(lineW), parent) {
 			break
 		}
 		if c.flow != nil {
