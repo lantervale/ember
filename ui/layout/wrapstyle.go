@@ -66,9 +66,16 @@ func (c *inlineContent) styled(width float32, lines []line) []line {
 // restyles reports whether lines, broken greedily at width, are ones a text-wrap-style
 // may break again.
 func (c *inlineContent) restyles(width float32, lines []line) bool {
-	clamp, _ := c.owner.st.Clamp()
+	return width < unbounded && len(lines) >= 2 && c.owner.control == noControl
+}
 
-	return width < unbounded && len(lines) >= 2 && c.owner.control == noControl && clamp == 0
+// clampTo has c's lines broken for a line clamp that shows n of them, 0 for all.
+func (c *inlineContent) clampTo(n int) {
+	restyled := c.owner.st.WrapStyle == computed.WrapBalance || c.owner.st.WrapStyle == computed.WrapPretty
+	if restyled && n != c.clamp && !c.flowed {
+		c.broken = nil
+	}
+	c.clamp = n
 }
 
 // styledBeside is lines, broken greedily at width round the floats of c's flow, broken
@@ -89,7 +96,7 @@ func (t *tree) styledBeside(c *inlineContent, width float32, lines []line) []lin
 	// a line pushed below the float starts with a word too wide beside it, which overflows
 	// the room Chrome scores it in
 	pushed := func(l line) bool { return l.push > 0 }
-	first := lines[:paragraphEnd(lines, 0)]
+	first := lines[:c.shownEnd(lines, 0)]
 	if slices.ContainsFunc(first, pushed) || !c.widensOnce() || !t.sameHeights(c, lines) {
 		return lines
 	}
@@ -138,6 +145,16 @@ func (t *tree) sameHeights(c *inlineContent, lines []line) bool {
 	return true
 }
 
+// shownEnd is the index after the last line of the paragraph starting at line k: where it
+// ends, or the last line a line clamp shows, which Chrome takes for its end.
+func (c *inlineContent) shownEnd(lines []line, k int) int {
+	end := paragraphEnd(lines, k)
+	if c.clamp > k {
+		return min(end, c.clamp)
+	}
+	return end
+}
+
 // paragraphEnd is the index past the last line of the paragraph starting
 // at line k: the one a forced break ends, or the block's last.
 func paragraphEnd(lines []line, k int) int {
@@ -172,7 +189,7 @@ func (c *inlineContent) balance(width float32, lines []line) []line {
 }
 
 func (c *inlineContent) balanceByScore(width float32, lines []line) ([]line, bool) {
-	end := paragraphEnd(lines, 0)
+	end := c.shownEnd(lines, 0)
 	if end > maxBalanced || c.overflows(lines[:end]) {
 		return nil, false
 	}
@@ -183,7 +200,10 @@ func (c *inlineContent) balanceByScore(width float32, lines []line) ([]line, boo
 // is short: under a third of its room, one word.
 func (c *inlineContent) pretty(width float32, lines []line) []line {
 	for k := 0; k < len(lines); {
-		end := paragraphEnd(lines, k)
+		if c.clamp > 0 && k >= c.clamp {
+			break
+		}
+		end := c.shownEnd(lines, k)
 		from := max(k, end-maxPretty)
 		k = end
 		if end-from < 2 || c.overflows(lines[from:end]) {
@@ -413,26 +433,35 @@ func scoreBreaks(cands []candidate, fit func(int) float32, balanced, justified b
 // ParagraphLineBreaker for a block of one paragraph of up to maxBalanced
 // lines.
 func (c *inlineContent) bisect(width float32, lines []line) []line {
-	if len(lines) > maxBalanced || paragraphEnd(lines, 0) != len(lines) || c.overflows(lines) {
+	if paragraphEnd(lines, 0) != len(lines) {
 		return lines
 	}
-	if c.space > 0 {
+	shown, rest := lines, lines[len(lines):]
+	if end := c.shownEnd(lines, 0); end < len(lines) {
+		shown, rest = lines[:end], lines[end:]
+	}
+	if len(shown) < 2 || len(shown) > maxBalanced || c.overflows(shown) {
+		return lines
+	}
+	if c.space > 0 && len(rest) == 0 {
 		chars := int(width / c.space)
 		if chars <= 0 || (c.textLength()+chars-1)/chars > maxBalanced*2 {
 			return lines
 		}
 	}
 	var sum float32
-	for _, l := range lines {
+	for _, l := range shown {
 		sum += snapUp(l.width, c.unit)
 	}
 	unit := c.unit
-	lower := float32(math.Round(float64(sum/float32(len(lines))*0.8*unit))) / unit
+	lower := float32(math.Round(float64(sum/float32(len(shown))*0.8*unit))) / unit
 	upper := width
 	for lower+1 < upper {
 		middle := float32(math.Floor(float64((upper+lower)*unit/2))) / unit
 		b := breaker{c: c}
-		if ls := b.breakAll(middle); len(ls) <= len(lines) && !c.overflows(ls) {
+		ls := b.breakAll(middle)
+		fits := len(ls) <= len(shown) || len(rest) > 0 && ls[len(shown)].from == rest[0].from
+		if fits && !c.overflows(ls[:min(len(ls), len(shown))]) {
 			upper = middle
 		} else {
 			lower = middle
@@ -443,10 +472,11 @@ func (c *inlineContent) bisect(width float32, lines []line) []line {
 	}
 	b := breaker{c: c}
 	out := b.breakAll(upper)
+	out = out[:min(len(out), len(shown))]
 	for k := range out {
 		out[k].avail += width - upper
 	}
-	return out
+	return append(out, rest...)
 }
 
 // textLength is how many characters the content's text holds, an atomic
