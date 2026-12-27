@@ -59,6 +59,11 @@ func TestBreakSpacesBreakAsChrome(t *testing.T) {
 			bs("width: 20px; overflow-wrap: anywhere", "abcdef  ghij"),
 			bs("width: 20px; word-break: break-all", "abcdef  ghij"),
 			bs("width: 30px; line-break: anywhere", "abc  defg"),
+			bs("width: min-content; overflow-wrap: anywhere", "ab  cd"),
+			bs("width: min-content; overflow-wrap: break-word", "ab  cd"),
+			bs("width: 41px; font-family: monospace; overflow-wrap: break-word", "abcde fg abcd   efghi\tj"),
+			html.P(css.Style("white-space: break-spaces; width: 40px; overflow-wrap: anywhere; font-family: monospace"),
+				ui.Text("abcde"), html.B(ui.Text(" fg")), ui.Text("abc"), html.B(ui.Text(" fg"))),
 		),
 		"nowrap": page(
 			bs("width: 30px; text-wrap-mode: nowrap", "abc   def  "),

@@ -1321,12 +1321,14 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 		case removed[at]:
 		case ch == '\n' || ch == '\t' || ch == lineSeparator || ch == paragraphSeparator:
 			emit(word)
+			c.splitBeforeSpace(i, ch, level)
 			afterSpace = c.control(fonts, r.st, i, n-1, ch, level)
 		case ch == ' ':
 			emit(word)
 			if collapses(ws) && afterSpace {
 				continue
 			}
+			c.splitBeforeSpace(i, ch, level)
 			from = n - 1
 			b.WriteRune(' ')
 			emit(gap)
@@ -3761,8 +3763,8 @@ func asciiText(s string) bool {
 }
 
 // measure is the inline content's size and baselines, Taffy's measure function for text.
-// Lines break at the available width; content wider than that (a word that breaks only
-// with overflow-wrap, or not at all) widens the size it reports, not the lines.
+// Lines break at the available width, or at the min-content width where that is wider (a
+// word that breaks only with overflow-wrap, or not at all), as the box is no narrower.
 func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, clamp int) (size, float32, float32,
 	int) {
 	minW, maxW := t.contentWidths(c, parent)
@@ -3779,6 +3781,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 			if some(parent.w) && c.hangsOnParent() {
 				lineW = avail.w.v
 			}
+			lineW = max(lineW, minW)
 		}
 		w = max(lineW, minW)
 	}
