@@ -10,7 +10,8 @@ import (
 // BoxOf is n's content box in its window's points (the Document's, times its zoom), for a
 // Document drawn in a window, where a game places what it draws itself
 // over an element that only reserves room; false while n isn't laid out,
-// isn't shown or isn't in the Document. It is the last layout's: a resize reaches it the frame
+// isn't shown or isn't in the Document. A page slid up, clear of a phone's keyboard, has it
+// where it shows. It is the last layout's: a resize reaches it the frame
 // after.
 func (d *Document) BoxOf(n *Node) (geom.Rect, bool) {
 	if d.tree == nil || n == nil {
@@ -27,7 +28,9 @@ func (d *Document) BoxOf(n *Node) (geom.Rect, bool) {
 	l, t := b.Border.Left+b.Padding.Left, b.Border.Top+b.Padding.Top
 	w := r.W - l - b.Border.Right - b.Padding.Right
 	h := r.H - t - b.Border.Bottom - b.Padding.Bottom
-	return d.toWindow(geom.Rect{X: r.X + l, Y: r.Y + t, W: max(w, 0), H: max(h, 0)}), true
+	content := geom.Rect{X: r.X + l, Y: r.Y + t, W: max(w, 0), H: max(h, 0)}
+
+	return d.shownAt(content), true
 }
 
 // undisplayed reports a node that is display: none or in an element that is.
@@ -49,6 +52,7 @@ func (d *Document) ElementAt(at geom.Vec2) *Node {
 	if d.tree == nil {
 		return nil
 	}
+	at.Y += d.slide.drawn
 	hit := paint.HitTest(d.inked(), at.Scale(1/d.Zoom()), paint.Controls(d.machine), paint.Viewport(d.viewport),
 		paint.Scale(d.fonts.Scale()))
 	for b := hit; b != nil; b = b.Parent {
