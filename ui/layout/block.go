@@ -256,6 +256,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	}
 	out := output{
 		size:             final,
+		reach:            res.reach,
 		firstBaseline:    res.firstBaseline,
 		lastBaseline:     res.lastBaseline,
 		collapsesThrough: !preventsCollapse && outerH == 0 && allCollapse,
@@ -595,8 +596,12 @@ func sizedContribution(it *blockItem, basisW float32) float32 {
 }
 
 type blockResult struct {
-	overflow      rect
-	height        float32
+	overflow rect
+	height   float32
+	// reach is the highest a child's border top was placed by its margins alone, from
+	// the block's top: above it, negative, where margins collapse through the top. The
+	// floats are read from there (reachOf).
+	reach         float32
 	firstTop      marginSet
 	lastBottom    marginSet
 	firstBaseline float32
@@ -653,6 +658,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 	}
 	var overflow rect
 	committed := rInset.t
+	reach := float32(0)
 	yForAbsolute := rInset.t
 	var firstTop, active marginSet
 	collapsingWithFirst := true
@@ -910,6 +916,9 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		// where it was when lower. A float whose place still moves with these margins
 		// forces it.
 		hasClearance := false
+		if it.inSameBFC {
+			reach = fmin(reach, committed+active.collapseWithSet(topSet).resolve())
+		}
 		if it.inSameBFC && some(clearThreshold) {
 			hypothetical := committed + active.collapseWithSet(topSet).resolve()
 			if ctx.hasAdjoining(it.clear) || hypothetical < clearThreshold {
@@ -1084,6 +1093,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 	res := blockResult{
 		overflow:      overflow,
 		height:        fmax(0, committed),
+		reach:         reach,
 		firstTop:      firstTop,
 		lastBottom:    lastBottom,
 		firstBaseline: firstBaseline,

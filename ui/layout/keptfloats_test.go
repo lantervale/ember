@@ -137,6 +137,9 @@ func TestTheTreesThatCaughtAKeptLayoutOut(t *testing.T) {
 		{28, "a block from the cache before a cleared one: the context's move it made must be replayed"},
 		{45, "a size measured beside two floats, reused beside one: the size cache keys on the floats seen"},
 		{88, "a float ending at a block's top is among the floats it sees, as its lines go round it"},
+		{1845, "a float still moving with the margins forces clearance from its bottom, above the block too"},
+		{3958, "a block whose margins collapse through its top reads floats from above its top"},
+		{7117, "a float ending exactly at a block's top is one its cleared child reads, not none"},
 		{74, "an element appended inside an absolutely positioned child that holds floats"},
 		{103, "a restyle under floats"},
 		{121, "a restyle under floats"},
@@ -164,13 +167,47 @@ func TestAFloatThatComesAndGoesLeavesAKeptLayoutFresh(t *testing.T) {
 func TestASizeCacheEntryHoldsAmongTheFloatsItWasMeasuredAmong(t *testing.T) {
 	var c cache
 	in := input{run: computeSize, sizing: inherentSize, axis: axisBoth}
-	beside := &floatsSeen{width: 200, segments: []seenSegment{{top: 0, bottom: 50, insets: [2]float32{50, 0}}}}
-	c.store(in, sizeOutput(size{200, 50}), beside)
+	beside := newRootContext()
+	beside.bfc.floats.width = 200
+	beside.place(size{50, 50}, 0, floatLeft, computed.ClearNone, false)
+	beside.y = 10
+	c.store(in, sizeOutput(size{200, 50}), floatsView{ctx: *beside, among: true})
 
-	_, among := c.get(in, nil)
-	got, ok := c.get(in, beside)
+	_, among := c.get(in, floatsView{})
+	got, ok := c.get(in, floatsView{ctx: *beside, among: true})
 
 	assert.False(t, among, "measured beside a float, it says nothing of the block among none")
 	assert.True(t, ok)
 	assert.Equal(t, float32(50), got.size.h)
+}
+
+func TestAFloatEndingAtTheBlocksTopIsSeenAsOne(t *testing.T) {
+	c := newRootContext()
+	c.bfc.floats.width = 200
+	c.place(size{50, 50}, 0, floatLeft, computed.ClearNone, false)
+	c.y = 50
+
+	at := c.seenFrom(-5)
+	c.y = 60
+	past := c.seenFrom(-5)
+
+	assert.True(t, at.cleared[0], "a child placed above the top by its margins clears it")
+	assert.Equal(t, float32(0), at.clears[0])
+	assert.False(t, past.cleared[0])
+	assert.False(t, at.same(past))
+}
+
+func TestABlockReachingAboveItsTopSeesTheFloatsThere(t *testing.T) {
+	c := newRootContext()
+	c.bfc.floats.width = 200
+	c.place(size{50, 50}, 0, floatLeft, computed.ClearNone, false)
+	c.y = 60
+
+	below := c.seenFrom(0)
+	above := c.seenFrom(-20)
+
+	assert.Empty(t, below.segments, "the float ends above the block's top")
+	require.Len(t, above.segments, 1, "its content, reaching 20 above, is beside the float")
+	assert.Equal(t, float32(-10), above.segments[0].bottom, "measured from the block's top")
+	assert.False(t, below.same(above))
 }
