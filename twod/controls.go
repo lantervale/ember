@@ -55,12 +55,14 @@ func (u *Canvas) Interact(r geom.Rect, name string) Interaction {
 	return in
 }
 
-// Record publishes an element's final state for automation.
-func (u *Canvas) Record(name, role, label string, value any, enabled bool, r geom.Rect, acts ...string) {
+// Record publishes an element's final state for automation, and returns the ID it is listed
+// by: the second of one name in a frame is "name#2". "" while nothing is recorded.
+func (u *Canvas) Record(name, role, label string, value any, enabled bool, r geom.Rect, acts ...string) string {
 	if !u.registry().Recording() {
-		return
+		return ""
 	}
-	u.record(
+
+	return u.record(
 		automation.Element{
 			ID:      u.ID(name),
 			Role:    role,

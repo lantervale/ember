@@ -75,7 +75,9 @@ type Document struct {
 	warns    []error
 	// warnsSaid is how many of them the running program printed.
 	warnsSaid int
-	warned    map[string]bool
+	// listed are the names automation listed elements by in the last frame.
+	listed map[*Node]string
+	warned map[string]bool
 	// files are the stylesheets' file systems, where their images are;
 	// images the textures decoded from them.
 	files  []fs.FS

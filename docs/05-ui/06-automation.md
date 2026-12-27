@@ -31,7 +31,7 @@ The first name it has is its ID:
 | else the slug of its text, label or placeholder | `kit.Button("Save tileset")` → `save-tileset` |
 
 - The ID is prefixed by its ancestors' ids and data-names: `settings/save`.
-- The second element of one ID is `save#2`, the third `save#3`, in the order they show. Give each an `id` for a name that does not move.
+- The second element of one ID is `save#2`, the third `save#3`, in the order they show, counted over every Document of the World. Give each an `id` for a name that does not move.
 - An act goes to an element that shows before one that is hidden.
 - Text that a `data-name` names is a label: `html.Span(ui.Attr("data-name", "stock"), ui.Text("12"))` is a label `stock` reading `12`. A named box of elements only scopes the IDs inside it.
 - An element with none of these is not recorded: a pop-up with neither id nor label, for instance.

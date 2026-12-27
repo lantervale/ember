@@ -180,18 +180,22 @@ func (u *Canvas) registry() *automation.Registry {
 	return slot.Get[automation.Registry](u.windows.world)
 }
 
-func (u *Canvas) record(e automation.Element) {
-	if r := u.registry(); r.Recording() {
-		e.Bounds = draw.Bounds(u.list.Transform(), e.Bounds)
-		if u.scaled != nil {
-			e.Bounds = draw.Bounds(u.scaled.screen, e.Bounds)
-		}
-		if u.win != nil {
-			e.Window = u.win.Title()
-		}
-		e.Focused = e.Focused || u.focused
-		r.Record(e)
+func (u *Canvas) record(e automation.Element) string {
+	r := u.registry()
+	if !r.Recording() {
+		return ""
 	}
+
+	e.Bounds = draw.Bounds(u.list.Transform(), e.Bounds)
+	if u.scaled != nil {
+		e.Bounds = draw.Bounds(u.scaled.screen, e.Bounds)
+	}
+	if u.win != nil {
+		e.Window = u.win.Title()
+	}
+	e.Focused = e.Focused || u.focused
+
+	return r.Record(e)
 }
 
 // Expose publishes a custom-drawn element (an orb, a minimap marker) so
