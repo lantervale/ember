@@ -274,14 +274,14 @@ func (d *Document) showGhost() {
 	}
 	styleAt(b, g.from.X-g.grab.X, g.from.Y-g.grab.Y)
 	g.ghost = b
-	d.html.Append(b)
+	dom.Carry(d.html, b)
 }
 
 // endTextDrag ends the drag, its ghost gone.
 func (d *Document) endTextDrag() {
 	g := &d.textDrag
-	if b := g.ghost; b != nil && b.Parent() != nil {
-		b.Parent().Remove(b)
+	if b := g.ghost; b != nil {
+		dom.Drop(b)
 	}
 	*g = textDrag{}
 }
@@ -359,7 +359,7 @@ func smartDelete(r []rune, from, end int) (int, int) {
 // inkOf is the font and the colour st draws text in, as settings. As the font
 // shorthand does, it leaves nothing of the page's: its line height, or how its
 // letters are spread and varied.
-func inkOf(st *computed.Computed) []rules.Setting {
+func inkOf(st *computed.Computed) []rules.Given {
 	font := st.Font
 	slant := style.FontStyleNormal
 	if font.Italic {
@@ -379,7 +379,7 @@ func inkOf(st *computed.Computed) []rules.Setting {
 		},
 	}
 
-	ink := []rules.Setting{
+	ink := []rules.Given{
 		style.FontFamily(font.Family),
 		style.FontSize(sizeOf(font.Size)),
 		style.FontWeight(weight),

@@ -40,6 +40,41 @@ func TestBalanceBisectsAFewBreaks(t *testing.T) {
 		"two places to break are too few to score: the narrowest width keeping two lines")
 }
 
+func TestBalanceCutsNoWordToEvenTheLines(t *testing.T) {
+	t.Parallel()
+	cuts := func(st *computed.Computed) { st.BreakWord = true }
+
+	for _, c := range []struct {
+		name, content string
+		w             float32
+		want          []string
+	}{
+		{"a word that fits its line", "aaaaaaaaaaa bbbb cc", 150, []string{"aaaaaaaaaaa", "bbbb cc"}},
+		{"a word cut already", "aaaaaaaaaaaa bb cc dd ee ff gg", 100, []string{"aaaaaaaaaa", "aa bb cc", "dd ee ff", "gg"}},
+	} {
+		p := el(dom.P, func(st *computed.Computed) {
+			wrapped(c.w, computed.WrapBalance)(st)
+			cuts(st)
+		}, text(c.content))
+		tr := lay(el(dom.Div, block, p), 300)
+
+		assert.Equal(t, c.want, spaceless(lines(tr.Of[p])), c.name)
+	}
+}
+
+func TestBalanceBisectsUnderAFirstLine(t *testing.T) {
+	t.Parallel()
+	p := el(dom.P, wrapped(240, computed.WrapBalance), text("aa bb cc dd ee ff gg hh ii jj"))
+	spaced := dom.Data(p).Style.Clone()
+	spaced.OwnText()
+	spaced.WordSpacing = computed.Spacing{Px: 20}
+	dom.Data(p).SetFirstLine(spaced)
+
+	tr := lay(el(dom.Div, block, p), 300)
+
+	assert.Equal(t, []string{"aa bb cc dd", "ee ff gg hh ii jj"}, spaceless(lines(tr.Of[p])))
+}
+
 func TestBalanceLeavesLongParagraphs(t *testing.T) {
 	words := strings.Repeat("aa bb ", 12)
 	p := el(dom.P, wrapped(80, computed.WrapBalance), text(words))

@@ -228,3 +228,20 @@ func TestLocales(t *testing.T) {
 		assert.Equal(t, want, localeOf(lang), lang)
 	}
 }
+
+func TestAnIdeographicSpaceNoFaceHasIsAnEmWide(t *testing.T) {
+	for _, installed := range []bool{false, true} {
+		s := fallbackSet(t, installed)
+		f := goFont("")
+
+		assert.InDelta(t, f.Size, s.Advance(f, "\u3000"), 0.001, "with the machine's faces: %t", installed)
+	}
+}
+
+func TestALocaleIsReadWithoutAllocating(t *testing.T) {
+	for _, lang := range []string{"", "en", "fr-FR", "ja-JP", "zh_Hant_TW", "ZH-Latn-HK"} {
+		allocs := testing.AllocsPerRun(100, func() { localeOf(lang) })
+
+		assert.Zero(t, allocs, lang)
+	}
+}

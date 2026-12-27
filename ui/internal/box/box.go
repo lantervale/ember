@@ -138,6 +138,10 @@ type Box struct {
 	// not Loose where its Ink is out of view or misses the pointer.
 	Ink   geom.Rect
 	Loose bool
+	// Settled is set while Ink and what paint sets with it stand for the
+	// box as laid out. A box that is not has none above it that is
+	// (Unsettle).
+	Settled bool
 	// Group is set with Ink on an element paint draws, with all it holds,
 	// as one picture its descendants read: one an element under it mixes
 	// with (mix-blend-mode), or the backdrop root an element under it
@@ -237,6 +241,15 @@ type ColumnRow struct {
 	Top, Height float32
 }
 
+// Overflows reports whether content of a length is more than a scrollport of
+// length port shows, for a bar: by more than 1/64 px, which layout may round
+// the content up by.
+func Overflows(content, port float32) bool {
+	const rounding = 1.0 / 64
+
+	return content > port+rounding
+}
+
 // ClampScroll is off kept within what a scrollport of size port scrolls
 // over content of size content starting at start, a box's ScrollStart.
 func ClampScroll(off, start, content, port geom.Vec2) geom.Vec2 {
@@ -245,6 +258,18 @@ func ClampScroll(off, start, content, port geom.Vec2) geom.Vec2 {
 		Y: min(max(off.Y, start.Y), start.Y+max(content.Y-port.Y, 0)),
 	}
 }
+
+// Unsettle has paint work the ink of b out again, and that of the boxes
+// above it, which hold it.
+func (b *Box) Unsettle() {
+	b.Settled = false
+	for a := b.Parent; a != nil && a.Settled; a = a.Parent {
+		a.Settled = false
+	}
+}
+
+// DropInk has paint work the ink of every box of t out again.
+func (t *Tree) DropInk() { t.Inked, t.InkKept = false, false }
 
 // Append adds children to b.
 func (b *Box) Append(children ...*Box) {
@@ -327,8 +352,12 @@ type Tree struct {
 	// Inked is set once paint has worked out every box's Ink and Loose
 	// for the tree as it stands. A layout's tree starts without; whatever
 	// else changes a box's size, its place or the style it is shown with,
-	// but a scroll, clears it.
+	// but a scroll, clears it (DropInk).
 	Inked bool
+	// InkKept is set while the ink of the tree's Settled boxes is right:
+	// with Inked, and on the tree of a retained layout that followed one,
+	// whose other boxes alone paint then works out.
+	InkKept bool
 	// NoTopLayer is set by the Document while nothing is in the top layer:
 	// paint then never walks the tree looking for its boxes.
 	NoTopLayer bool

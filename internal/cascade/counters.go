@@ -90,13 +90,16 @@ func (c *counting) element(n *dom.Node, depth int) {
 	if g := data.Before; g != nil {
 		c.generated(n, g, depth+1)
 	}
-	for _, k := range dom.ShownChildren(n) {
+	for k := range dom.Shown(n) {
 		if !k.IsText() {
 			c.element(k, depth+1)
 		}
 	}
 	if g := data.After; g != nil {
 		c.generated(n, g, depth+1)
+	}
+	for _, k := range dom.Carried(n) {
+		c.element(k, depth+1)
 	}
 	c.leave(depth)
 	for len(c.lists) > 0 && c.lists[len(c.lists)-1].depth >= depth {

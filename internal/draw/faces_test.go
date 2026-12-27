@@ -71,3 +71,15 @@ func TestAFaceKernedByGPOSDrawsItsPairsCloser(t *testing.T) {
 		t.Errorf("AV is %v wide, want %v: a pair GPOS does not hold must not hide the one it does", got, want)
 	}
 }
+
+// HarfBuzz stands an em of nothing for an ideographic space a face lacks, as for an em
+// space. Chrome has it drawn by another of the machine's faces, whose line is taller.
+func TestAnIdeographicSpaceNoFaceHasIsAnEmOfNothing(t *testing.T) {
+	const size = 16
+	f := Regular.Size(size)
+
+	g := f.glyph('\u3000')
+
+	assert.InDelta(t, size, g.advance, 0.001)
+	assert.True(t, g.rect.Empty(), "it draws %v", g.rect)
+}
