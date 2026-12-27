@@ -33,20 +33,19 @@ func sizeProp(get func(*computed.Computed) *computed.Length) engineProp {
 
 // lerpSizes interpolates two sizes, through calc-size() where either is one or,
 // keywords allowing, a sizing keyword: both of one basis, or one a
-// length-percentage.
+// length-percentage. Beside a calc-size() a keyword is calc-size() of itself,
+// whether keywords are allowed or not.
 func lerpSizes(a, b computed.Length, t float32, keywords bool) (computed.Length, bool) {
-	if !a.Sized && !b.Sized {
-		if l, ok := lerpLength(a, b, t, true); ok || !keywords {
+	fixed := a.Kind == computed.Fixed && b.Kind == computed.Fixed
+	if fixed || !a.Sized && !b.Sized {
+		if l, ok := lerpLength(a, b, t, true); ok || fixed || !keywords {
 			return l, ok
 		}
 	}
-	basis := a.Kind
-	if !a.Sized && !sizingKeyword(a) {
-		basis = b.Kind
-	}
-	sa, oka := asSized(a, basis, keywords)
-	sb, okb := asSized(b, basis, keywords)
-	if !oka || !okb || !sa.Sized && !sb.Sized {
+	basis := basisOf(a, b)
+	sa, oka := asSized(a, basis)
+	sb, okb := asSized(b, basis)
+	if !oka || !okb {
 		return a, false
 	}
 	if computed.KeepsCalc(sa) || computed.KeepsCalc(sb) {
@@ -62,15 +61,13 @@ func lerpSizes(a, b computed.Length, t float32, keywords bool) (computed.Length,
 // both of one basis, or one a length-percentage. Otherwise a keyword adds
 // up with nothing, as Chrome has it: the keyframe's value replaces.
 func addSizes(a, b computed.Length, keywords bool) (computed.Length, bool) {
-	if !a.Sized && !b.Sized && (!keywords || !sizingKeyword(a) && !sizingKeyword(b)) {
+	fixed := a.Kind == computed.Fixed && b.Kind == computed.Fixed
+	if fixed || !a.Sized && !b.Sized && (!keywords || !sizingKeyword(a) && !sizingKeyword(b)) {
 		return addLength(a, b)
 	}
-	basis := a.Kind
-	if !a.Sized && !sizingKeyword(a) {
-		basis = b.Kind
-	}
-	sa, oka := asSized(a, basis, true)
-	sb, okb := asSized(b, basis, true)
+	basis := basisOf(a, b)
+	sa, oka := asSized(a, basis)
+	sb, okb := asSized(b, basis)
 	if !oka || !okb {
 		return a, false
 	}
@@ -82,15 +79,27 @@ func addSizes(a, b computed.Length, keywords bool) (computed.Length, bool) {
 		Percent: sa.Percent + sb.Percent, IsPercent: sa.IsPercent || sb.IsPercent}, true
 }
 
-// asSized is l as calc-size() of basis: a keyword its own size when keywords
-// interpolate, a length-percentage no multiple of size; false where it isn't
-// one of either.
-func asSized(l computed.Length, basis computed.LengthKind, keywords bool) (computed.Length, bool) {
+// basisOf is the basis a and b move on: the keyword one of them names, else a
+// length's.
+func basisOf(a, b computed.Length) computed.LengthKind {
+	if sizingKeyword(a) {
+		return a.Kind
+	}
+
+	return b.Kind
+}
+
+// asSized is l as calc-size() of basis: a keyword its own size, a
+// length-percentage no multiple of size; false where it isn't one of either, or
+// is a calc-size() of a percentage, whose basis is no keyword's.
+func asSized(l computed.Length, basis computed.LengthKind) (computed.Length, bool) {
 	switch {
-	case l.Sized:
-		return l, l.Kind == basis
+	case l.Sized && l.Kind == basis:
+		return l, true
+	case l.Sized && l.IsPercent:
+		return l, false
 	case sizingKeyword(l):
-		return computed.Length{Kind: l.Kind, Sized: true, Scale: 1}, keywords && l.Kind == basis
+		return computed.Length{Kind: l.Kind, Sized: true, Scale: 1}, l.Kind == basis
 	case l.Kind == computed.Fixed && l.Calc == computed.Length{}.Calc:
 		return computed.Length{Kind: basis, Sized: true, Px: l.Px, Percent: l.Percent, IsPercent: l.IsPercent}, true
 	}
