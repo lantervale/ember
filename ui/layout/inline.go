@@ -3125,22 +3125,6 @@ func (c *inlineContent) placeFloats(floats []*lineFloat, y float32, line int) {
 	}
 }
 
-// clampFloats has the block of c's lines reach no lower than the floats of its first
-// lines, so many, make it.
-func (c *inlineContent) clampFloats(lines int) {
-	if c.floatsFrom == nil || !c.pendingFloats() {
-		return
-	}
-
-	reach := c.floatsFrom.floatHeight
-	for _, f := range c.lineFloats {
-		if f.line < lines {
-			reach = fmax(reach, f.at.y+f.box.h)
-		}
-	}
-	c.flow.floatHeight = reach
-}
-
 // clearedBelow is where the line after l starts, l ending at y: below the floats a br
 // ending l clears.
 func (c *inlineContent) clearedBelow(l line, y float32) float32 {
@@ -3194,7 +3178,8 @@ func (c *inlineContent) floatsOn(floats []*lineFloat, l line, after int, ended b
 
 // besideLine places f on l, the line numbered line, at y in room wide, when it fits
 // beside what stands before it there, or nothing does, and reports whether it did: the
-// line is then broken again round it. A float that doesn't goes below the line, and the floats after it too.
+// line is then broken again round it. A float that doesn't goes below the line, and the
+// floats after it too.
 func (c *inlineContent) besideLine(f *lineFloat, l line, y, room float32, line int) bool {
 	used := c.widthBefore(l, c.pieceOf(f.run))
 	if used > 0 && used+f.box.w > room+fitTolerance {
@@ -3858,7 +3843,6 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 	shown := ls
 	if clamp > 0 && clamp < len(ls) {
 		shown = ls[:clamp]
-		c.clampFloats(clamp)
 	} else {
 		h += cleared
 	}
