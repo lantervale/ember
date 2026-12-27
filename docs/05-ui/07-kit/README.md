@@ -54,7 +54,7 @@ doc.Body().Append(kit.Panel(ui.Class("frost"), kit.Button("Save")))
 | `kit.WindowColor` | `--window-color` | a window's background |
 | `kit.WindowBarColor` | `--window-bar` | a window's title bar |
 | `kit.WindowEdgeColor` | `--window-edge` | a window's edge, and the thin lines of tables, dialogs and thumbnails |
-| `kit.ButtonColor` | `--button-color` | a button's background |
+| `kit.ButtonColor` | `--button-color` | a button's background; its other colours are on [its page](09-button.md) |
 | `kit.DisabledColor` | `--disabled-color` | a disabled control's background |
 | `kit.FontSize` | `--font-size` | the size of the text |
 

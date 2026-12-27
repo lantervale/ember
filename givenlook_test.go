@@ -20,6 +20,7 @@ var looksGivenElsewhere = map[string]string{ //nolint:gochecknoglobals // the gu
 	"internal/usual/usual.go":   "makes the Documents of the tests",
 	"ui/toldwarnings_test.go":   "tests what a Document of no look prints",
 	"ui/usual_internal_test.go": "makes those of the tests inside ui",
+	"kit/buttonstyle_test.go":   "tests that the theme alone is no look",
 	"kit/filedialog.go":         "the sets are in the style of its window",
 	"tools/tileset/tool.go":     "the sets are in the style its windows share",
 	"ui/defaults_test.go":       "tests the look of a Document given no set",

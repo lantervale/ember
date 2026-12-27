@@ -22,7 +22,7 @@ func TestTextWidthsRoundUpToChromesLayoutUnit(t *testing.T) {
 		t.Run(fmt.Sprint(scale), func(t *testing.T) {
 			d := usual.Document(kit.Theme())
 			d.Body().Append(
-				kit.Button("Save"), kit.Button("Delete", ui.Class("kit-primary")), kit.Label("default"),
+				kit.Button("Save"), kit.Button("Delete", kit.Primary()), kit.Label("default"),
 				html.P(css.Style("width: 230px; text-align: right"), ui.Text("The quick brown fox "),
 					html.Span(css.Style("padding: 0 3px"), ui.Text("jumps")), ui.Text(" over the lazy dog, then naps.")),
 				html.Div(css.Style("display: inline-block"), ui.Text("shrink to fit")),

@@ -104,7 +104,7 @@ func (s *shown) key(k input.Key) {
 }
 
 func TestAButtonIsAPressableButtonForAutomation(t *testing.T) {
-	s := show(t, kit.Button("Save"), kit.Button("Delete", ui.Class("kit-destructive")), kit.Button("Off", ui.Disabled()))
+	s := show(t, kit.Button("Save"), kit.Button("Delete", kit.Destructive()), kit.Button("Off", ui.Disabled()))
 	save := s.element(t, "Save")
 	assert.Equal(t, automation.RoleButton, save.Role)
 	assert.True(t, save.Enabled)
@@ -114,7 +114,7 @@ func TestAButtonIsAPressableButtonForAutomation(t *testing.T) {
 }
 
 func TestAButtonIsClickedByThePointerAndByEnterOrSpace(t *testing.T) {
-	b := kit.Button("Save", ui.Class("kit-primary"))
+	b := kit.Button("Save", kit.Primary())
 	s := show(t, b)
 	clicks := watch[ui.Clicked](s)
 	s.click(b)
