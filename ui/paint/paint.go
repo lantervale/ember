@@ -1034,12 +1034,12 @@ func skipsContents(b *box.Box) bool {
 	return st != nil && st.ContentVisibility == computed.ContentHidden && st.Display != computed.Inline
 }
 
-// standing is how a box paints among those of the context it stands in.
-type standing uint8
+// placing is how a box paints among those of the context it stands in.
+type placing uint8
 
 const (
 	// standsNowhere is a box of the top layer or a backdrop, painted by page.
-	standsNowhere standing = iota
+	standsNowhere placing = iota
 	// standsThrough is a box of no element: its own drawing in the flow,
 	// what it holds as if its parent held it.
 	standsThrough
@@ -1053,9 +1053,9 @@ const (
 	standsInFlow
 )
 
-// standingOf is how c, a box under b with style st, paints, and the
+// placingOf is how c, a box under b with style st, paints, and the
 // z-index it stacks at.
-func (p *painter) standingOf(c *box.Box, st *computed.Computed, b *box.Box) (standing, int) {
+func (p *painter) placingOf(c *box.Box, st *computed.Computed, b *box.Box) (placing, int) {
 	switch {
 	case isBackdrop(c), p.topLayer(c):
 		return standsNowhere, 0
@@ -1088,7 +1088,7 @@ func (p *painter) standingOf(c *box.Box, st *computed.Computed, b *box.Box) (sta
 // outer it paints in, then collects what it holds; items says b lays out
 // flex or grid items.
 func (p *painter) sortChild(ce entry, st *computed.Computed, b *box.Box, items bool, own, outer *layers) {
-	how, z := p.standingOf(ce.b, st, b)
+	how, z := p.placingOf(ce.b, st, b)
 	switch how {
 	case standsNowhere:
 	case standsThrough:

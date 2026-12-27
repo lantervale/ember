@@ -192,7 +192,7 @@ func (w *heldWalk) under(b *box.Box, around containing, past bool) {
 
 	for _, c := range b.Children {
 		st := shown(c)
-		how, z := w.p.standingOf(c, st, b)
+		how, z := w.p.placingOf(c, st, b)
 		if how == standsNowhere {
 			continue
 		}
