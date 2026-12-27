@@ -12930,6 +12930,8 @@ css/css-text/white-space/text-wrap-balance-005.html ref
 css/css-text/white-space/text-wrap-balance-align-001.html ref
 css/css-text/white-space/text-wrap-balance-before-after-001.html ref
 css/css-text/white-space/text-wrap-balance-before-after-002.html ref
+css/css-text/white-space/text-wrap-balance-float-001.html ref
+css/css-text/white-space/text-wrap-balance-float-002.html ref
 css/css-text/white-space/text-wrap-balance-float-006.html ref
 css/css-text/white-space/text-wrap-balance-line-clamp-001.html ref
 css/css-text/white-space/text-wrap-balance-overflow-001.html ref
