@@ -50,7 +50,8 @@ type Fragment struct {
 	// characters: the text translated and cased, its white space not yet
 	// collapsed, so a selection finds a fragment's characters in the node.
 	Start int32
-	// Ellipsis is set when Text was cut and ends with "…".
+	// Ellipsis is set on the "…" of a line cut there, a fragment of its own that shows
+	// no character of the node: Start is where the text is cut.
 	Ellipsis bool
 	// Hyphen is shown after Text where its line breaks at a soft hyphen:
 	// hyphenate-character's string, its room in Rect.

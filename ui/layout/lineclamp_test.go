@@ -39,15 +39,16 @@ func TestALineClampEndsItsLastLineInAnEllipsis(t *testing.T) {
 	tr := lay(el(dom.Div, block, d), 200)
 	assert.Equal(t, float32(20), tr.Of[d].Size.Y, "two lines of 10")
 	frags := tr.Of[d].Children[0].Lines
-	require.Len(t, frags, 3, "-webkit-line-clamp draws the lines after its own")
-	assert.Equal(t, "HH HH…", frags[1].Text, "the line fits with its ellipsis")
-	assert.True(t, frags[1].Ellipsis)
-	assert.Equal(t, "HH HH", frags[2].Text)
+	require.Len(t, frags, 4, "-webkit-line-clamp draws the lines after its own")
+	assert.Equal(t, "HH HH", frags[1].Text, "the line fits with its ellipsis")
+	assert.Equal(t, "…", frags[2].Text)
+	assert.True(t, frags[2].Ellipsis)
+	assert.Equal(t, "HH HH", frags[3].Text)
 }
 
 func TestALineClampCutsItsLastLineForTheEllipsis(t *testing.T) {
 	d := el(dom.Div, clamped(1, false), text("HHHHHH HH"))
-	assert.Equal(t, []string{"HHHHH…"}, textsOf(el(dom.Div, block, d), d),
+	assert.Equal(t, []string{"HHHHH", "…"}, textsOf(el(dom.Div, block, d), d),
 		"six glyphs and the ellipsis are wider than 60; line-clamp draws nothing after its lines")
 }
 
@@ -68,7 +69,7 @@ func TestALineClampCountsTheLinesOfTheBlocksInIt(t *testing.T) {
 	assert.Equal(t, float32(34), tr.Of[d].Size.Y, "two lines, one, and the padding below it")
 	assert.Equal(t, float32(14), tr.Of[second].Size.Y, "the block holding the clamp ends below its line")
 	assert.Equal(t, float32(34), tr.Of[after].Pos.Y, "a block after it stands after it")
-	assert.Equal(t, "HH HH…", tr.Of[second].Children[0].Lines[0].Text, "more follows the clamp")
+	assert.Equal(t, []string{"HH HH", "…"}, lines(tr.Of[second])[:2], "more follows the clamp")
 }
 
 func TestLineClampDiscardsTheBlocksAfterItsLastLine(t *testing.T) {
@@ -134,7 +135,7 @@ func TestLineClampAutoShowsTheLinesItsHeightHolds(t *testing.T) {
 	d := el(dom.Div, auto(func(st *computed.Computed) { st.MaxSize.Height = computed.Px(25) }), text("HH HH HH HH HH HH"))
 	tr := lay(el(dom.Div, block, d), 200)
 	assert.Equal(t, float32(20), tr.Of[d].Size.Y, "the two lines 25 holds")
-	assert.Equal(t, []string{"HH HH", "HH HH…"}, lines(tr.Of[d]))
+	assert.Equal(t, []string{"HH HH", "HH HH", "…"}, lines(tr.Of[d]))
 
 	p := el(dom.P, block, text("HH HH HH HH"))
 	d = el(dom.Div, auto(func(st *computed.Computed) { st.Size.Height = computed.Px(15) }), p, el(dom.P, block,
