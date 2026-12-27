@@ -43,17 +43,24 @@ type candidate struct {
 // text-wrap-style asks.
 func (c *inlineContent) styled(width float32, lines []line) []line {
 	st := c.owner.st
-	if width >= unbounded || len(lines) < 2 || c.hasFirst() || c.owner.control != noControl {
+	if width >= unbounded || len(lines) < 2 || c.owner.control != noControl {
 		return lines
 	}
 	if n, _ := st.Clamp(); n != 0 {
 		return lines
 	}
+	// a ::first-line may give a line other widths than the score is counted in
+	scores := !c.hasFirst()
 	switch st.WrapStyle {
 	case computed.WrapBalance:
+		if !scores {
+			return c.bisect(width, lines)
+		}
 		return c.balance(width, lines)
 	case computed.WrapPretty:
-		return c.pretty(width, lines)
+		if scores {
+			return c.pretty(width, lines)
+		}
 	case computed.WrapAuto, computed.WrapStable:
 	}
 	return lines
@@ -70,11 +77,12 @@ func paragraphEnd(lines []line, k int) int {
 	return len(lines)
 }
 
-// overflows reports whether a line of lines is wider than its room: Chrome
-// scores and bisects no paragraph its words overflow.
-func overflows(lines []line) bool {
+// overflows reports whether a line of lines is wider than its room, or cuts a word that
+// would be: Chrome scores and bisects no paragraph its words overflow.
+func (c *inlineContent) overflows(lines []line) bool {
 	for _, l := range lines {
-		if l.width > l.avail+layoutEpsilon {
+		cuts := l.to < len(c.pieces) && c.pieces[l.to].kind == emergency
+		if cuts || l.width > l.avail+layoutEpsilon {
 			return true
 		}
 	}
@@ -86,7 +94,7 @@ func overflows(lines []line) bool {
 // width its lines are broken at.
 func (c *inlineContent) balance(width float32, lines []line) []line {
 	end := paragraphEnd(lines, 0)
-	if end <= maxBalanced && !overflows(lines[:end]) {
+	if end <= maxBalanced && !c.overflows(lines[:end]) {
 		if out, ok := c.optimize(width, lines, 0, end, true); ok {
 			return out
 		}
@@ -101,7 +109,7 @@ func (c *inlineContent) pretty(width float32, lines []line) []line {
 		end := paragraphEnd(lines, k)
 		from := max(k, end-maxPretty)
 		k = end
-		if end-from < 2 || overflows(lines[from:end]) {
+		if end-from < 2 || c.overflows(lines[from:end]) {
 			continue
 		}
 		last := lines[end-1]
@@ -333,7 +341,7 @@ func scoreBreaks(cands []candidate, fit func(int) float32, balanced, justified b
 // ParagraphLineBreaker for a block of one paragraph of up to maxBalanced
 // lines.
 func (c *inlineContent) bisect(width float32, lines []line) []line {
-	if len(lines) > maxBalanced || paragraphEnd(lines, 0) != len(lines) || overflows(lines) {
+	if len(lines) > maxBalanced || paragraphEnd(lines, 0) != len(lines) || c.overflows(lines) {
 		return lines
 	}
 	if c.space > 0 {
@@ -352,7 +360,7 @@ func (c *inlineContent) bisect(width float32, lines []line) []line {
 	for lower+1 < upper {
 		middle := float32(math.Floor(float64((upper+lower)*unit/2))) / unit
 		b := breaker{c: c}
-		if ls := b.breakAll(middle); len(ls) <= len(lines) && !overflows(ls) {
+		if ls := b.breakAll(middle); len(ls) <= len(lines) && !c.overflows(ls) {
 			upper = middle
 		} else {
 			lower = middle
