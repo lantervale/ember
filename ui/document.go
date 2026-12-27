@@ -507,6 +507,9 @@ func (d *Document) layOutOnce(size geom.Vec2) {
 	if d.trans.SetTitleBarArea(d.titleBarArea(size)) {
 		dom.Data(d.html).Dirty |= dom.DirtyStyle
 	}
+	if d.trans.SetSafeArea(d.safeArea()) {
+		dom.Data(d.html).Dirty |= dom.DirtyStyle
+	}
 	d.style()
 	if d.choosePictures(media, false) {
 		d.style()

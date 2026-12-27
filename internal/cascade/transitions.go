@@ -321,6 +321,23 @@ func (t *Transitions) SetTitleBarArea(a conditions.TitleBarArea) bool {
 	return t.stale
 }
 
+// SetSafeArea gives env(safe-area-inset-*) what the phone covers, and reports
+// whether the next Compute restyles the tree: one that read them since it was
+// last styled whole, when the area changed.
+func (t *Transitions) SetSafeArea(a conditions.SafeArea) bool {
+	if a == t.env.safe {
+		return false
+	}
+
+	t.touch()
+	t.env.safe = a
+	if t.env.safeRead {
+		t.restyleWhole(WholeSafeArea)
+	}
+
+	return t.stale
+}
+
 // MeasureFonts has the units that read a font (ex, ch, cap, ic, lh and
 // the root's) ask font what they stand for; without it they are CSS's
 // fallbacks off the font size. Set it before the first Compute.
@@ -484,6 +501,8 @@ const (
 	WholeFocus = "focus"
 	// WholeTitleBar: the title bar area changed and a value had read it.
 	WholeTitleBar = "title-bar"
+	// WholeSafeArea: what the phone covers changed and a value had read it.
+	WholeSafeArea = "safe-area"
 	// WholeFonts: a font landed and a length reads one.
 	WholeFonts = "fonts"
 	// WholeSheets: the sheets changed further than their keys reach.
