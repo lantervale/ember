@@ -84,6 +84,9 @@ func randomSelector(r *rand.Rand) string {
 		"[DATA-A]", "[data-b][data-a=x]", "[data-c]", "[id=e" + strconv.Itoa(1+r.IntN(30)) + "]", "[style]",
 		"[data-a]:first-child", ":not([data-a])", "[data-a]:root", "[title]", "[title=t]",
 		":is(.c1, p)", ":where(span, .c2)", ":is(:root, .c3)", ":not(.c3)", ":not(:root)",
+		":is([data-a], #e3)", ":is(.c1 > p, span)", ":is(:is(.c1), p)", ":is(*, .c1)", ":is(.c1):is(.c2)",
+		":where(.c0 .c1, [data-b])", ":is(.c1, .c1 p)", ":is(.c4, .c4)", ":is(:root, [title])", ":is(li, [data-c])",
+		":is(.c2, &)", ":is(div, p) > :is(.c1, .c2)",
 		"*", ":first-child", ":last-child", ":nth-child(2)",
 	}
 	subject := subjects[r.IntN(len(subjects))]
