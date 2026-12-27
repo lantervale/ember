@@ -66,3 +66,22 @@ func TestAStableGutterHoldsNoBarForLessThanAPixelOfOverflow(t *testing.T) {
 		}
 	}
 }
+
+func TestAVerticalBoxsStableGutterHoldsNoBarForLessThanAPixelOfOverflow(t *testing.T) {
+	const long, port, gutter = 300, 105, 15
+	st := computed.Initial()
+	st.Mode = computed.VerticalLR
+	st.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
+	st.GutterStable, st.ScrollbarWidth, st.ScrollbarHeight = true, gutter, gutter
+
+	for wide, bar := range map[float32]float32{80: 0, 80.4: 0, 80.5: gutter} {
+		f := placed{size: size{w: 80, h: port + gutter}, scrollbar: size{h: gutter},
+			overflow: overflowRect{rect: rect{r: wide, b: long}}}
+
+		content, _ := scrollRange(st, f)
+
+		if want := long - (port + gutter - bar) + port; content.Y != want {
+			t.Errorf("content %v wide scrolls down %v, want %v", wide, content.Y, want)
+		}
+	}
+}
