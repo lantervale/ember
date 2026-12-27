@@ -123,13 +123,14 @@ func Tokenize(src string) []Token {
 // it is known.
 const firstTokens = 256
 
-// tokensLeft is about how many tokens are still to come after the read ones, standing as
-// close as those, and a quarter more: the list of a sheet grows once, as a rule, where
-// doubling it from nothing makes five times its size.
+// tokensLeft is room for the tokens still to come after the read ones, standing as close as
+// those, and a quarter more: the list of a sheet then grows a few times, and ends near its
+// size. It is held to eight times the read ones, as what is left of a text may be a font or
+// a comment, one token of megabytes.
 func (z *tokenizer) tokensLeft(read int) int {
 	left := (len(z.src) - z.i) * read / max(z.i, 1)
 
-	return left + left/4 + 8
+	return min(left+left/4, 8*read) + 8
 }
 
 func preprocess(s string) string {

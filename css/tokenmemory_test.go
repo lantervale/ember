@@ -40,6 +40,23 @@ func TestTheTokensOfASheetAreMadeOnce(t *testing.T) {
 	assert.LessOrEqual(t, testing.AllocsPerRun(3, func() { css.Tokenize(src) }), float64(few))
 }
 
+// A font inside a sheet is one token, however long: it says nothing of those to come.
+func TestALongTokenMakesNoRoomForOthers(t *testing.T) {
+	const megabytes = 4 << 20
+	short := strings.Repeat(".a { color: red }\n", 60)
+	for name, src := range map[string]string{
+		"a font":    short + "@font-face { src: url(data:font/woff2;base64," + strings.Repeat("A", megabytes) + ") }",
+		"a comment": short + "/*" + strings.Repeat("A", megabytes) + "*/",
+	} {
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		css.Tokenize(src)
+		runtime.ReadMemStats(&after)
+
+		assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(1<<20), name)
+	}
+}
+
 func TestATextIsReadTheSameWithAnEscapeInIt(t *testing.T) {
 	t.Parallel()
 	for src, want := range map[string]string{
