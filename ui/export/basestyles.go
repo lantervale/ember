@@ -50,6 +50,9 @@ func conditionText(c rules.Condition) string {
 	for _, s := range c.Is {
 		fmt.Fprintf(&b, ":where(%s)", s)
 	}
+	for _, p := range c.Parents {
+		fmt.Fprintf(&b, ":where(*%s > *)", conditionText(p.Condition))
+	}
 
 	return b.String()
 }

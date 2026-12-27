@@ -47,7 +47,7 @@ func MaxLength(n int) ui.Arg { return ui.Attr("maxlength", strconv.Itoa(n)) }
 // input; the button clears the input beside it, by its id when args give one.
 func SearchField(text string, args ...ui.Arg) *ui.Node {
 	in := TextInput(text, append([]ui.Arg{Search()}, args...)...)
-	clearButton := newPress(ui.Type("reset"), ui.Class("kit-search-clear"), ui.Attr("aria-label", "clear"),
+	clearButton := newPress(pressStyle, ui.Type("reset"), ui.Class("kit-search-clear"), ui.Attr("aria-label", "clear"),
 		ui.TabIndex(-1), ui.Text("×"))
 	if in.ID() != "" {
 		clearButton.SetAttr("aria-controls", in.ID())

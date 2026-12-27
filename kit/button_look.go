@@ -9,6 +9,7 @@ import (
 //nolint:gochecknoglobals // made once, shared by every button
 var (
 	buttonStyle = style.New(
+		pressStyle,
 		style.PaddingXY(style.Px(10), style.Px(4)),
 		style.Border(style.Px(1), style.BorderSolid, style.Var(BorderColor)),
 		style.BorderRadius(style.Px(4)),

@@ -21,9 +21,10 @@ func TestANodeTakesNoMoreThanItsSize(t *testing.T) {
 }
 
 // TestTheRarePartTakesNoMoreThanItsSize holds what an element pays for a typed style, or for
-// the answers of a :has(). A field another kind of element uses goes in a part of its own.
+// the answers of a :has(): Go gives 128 for it. A field another kind of element uses goes in
+// a part of its own.
 func TestTheRarePartTakesNoMoreThanItsSize(t *testing.T) {
-	assert.Equal(t, uintptr(112), unsafe.Sizeof(rare{}))
+	assert.Equal(t, uintptr(120), unsafe.Sizeof(rare{}))
 }
 
 func TestATypedStyleAloneMakesNoOtherPart(t *testing.T) {

@@ -8,8 +8,8 @@ import (
 // Primary and Destructive are the call to action and the dangerous one; ui.Disabled() greys it out.
 func Button(text string, args ...ui.Arg) *ui.Node {
 	button := newPress(
+		buttonStyle,
 		ui.Class("kit-button"),
-		ui.BaseStyle(buttonStyle),
 		ui.Type("submit"),
 		ui.Text(text),
 	)

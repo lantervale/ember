@@ -20,6 +20,7 @@ type rare struct {
 	scroll                  geom.Vec2
 	shadow                  *Node
 
+	below   *belowPart
 	bars    *barsPart
 	item    *itemPart
 	lines   *linesPart
@@ -30,6 +31,11 @@ type rare struct {
 	edit        int32
 	moved       bool
 	placeholder bool
+}
+
+// belowPart is of a parent that the styles of its children ask or read.
+type belowPart struct {
+	asked any
 }
 
 // barsPart is of a scroll container whose bars are styled, or that remembers its size.
@@ -105,6 +111,10 @@ type overPart struct {
 // write is some, one that is not zero.
 func (p *Pipeline) keeps(some bool) bool { return made(&p.rare, some) }
 
+func (p *Pipeline) keepsBelow(some bool) bool {
+	return p.keeps(some) && made(&p.rare.below, some)
+}
+
 func (p *Pipeline) keepsBars(some bool) bool {
 	return p.keeps(some) && made(&p.rare.bars, some)
 }
@@ -151,6 +161,22 @@ func (p *Pipeline) HasAnswers() any {
 func (p *Pipeline) SetHasAnswers(kept any) {
 	if p.keeps(kept != nil) {
 		p.rare.hasAnswers = kept
+	}
+}
+
+// AskedBelow is what the styles of the node's children asked of it, with its answers, kept
+// by package cascade.
+func (p *Pipeline) AskedBelow() any {
+	if p.rare == nil || p.rare.below == nil {
+		return nil
+	}
+
+	return p.rare.below.asked
+}
+
+func (p *Pipeline) SetAskedBelow(kept any) {
+	if p.keepsBelow(kept != nil) {
+		p.rare.below.asked = kept
 	}
 }
 

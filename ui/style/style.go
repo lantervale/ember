@@ -32,7 +32,7 @@ type Given = rules.Given
 //	)
 func New(parts ...Part) *Style { return rules.NewStyle(parts...) }
 
-// Condition is what When asks of an element: a State, a Place, or Attribute.
+// Condition is what When asks of an element: a State, a Place, Attribute, or Parent.
 type Condition interface {
 	condition() rules.Condition
 }
@@ -95,6 +95,22 @@ func Attribute(name, value string) Condition {
 		value: value,
 	}
 }
+
+type parent struct{ asked Condition }
+
+func (p parent) condition() rules.Condition { return rules.OfParent(p.asked.condition()) }
+
+// Parent is an element directly in one that is what condition asks: a cell of a selected
+// row. It asks that one alone, not those further up, so a table in a selected row has
+// cells of its own. Parent of a Parent asks two levels up.
+//
+//	var cell = style.New(
+//		style.When(
+//			style.Parent(style.Attribute("aria-selected", "true")),
+//			style.BackgroundColor(gold),
+//		),
+//	)
+func Parent(condition Condition) Condition { return parent{asked: condition} }
 
 func matching(s selectors.Selector) rules.Condition {
 	return rules.Condition{Is: []selectors.Selector{s}}
