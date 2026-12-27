@@ -31,7 +31,8 @@ func TestAnInlineBlockInACellIsAsWideOnceMeasuredNarrower(t *testing.T) {
 	shrunk := func(st *computed.Computed) { st.Display = computed.InlineBlock }
 	words := el(dom.Div, block, text("some to wrap over"))
 	inner := el(dom.Div, shrunk, words)
-	inCell := el(dom.Table, nil, el(dom.Tr, nil, el(dom.Td, nil, inner)))
+	middle := func(st *computed.Computed) { st.VerticalAlign = computed.AlignMiddle }
+	inCell := el(dom.Table, nil, el(dom.Tr, nil, el(dom.Td, middle, inner)))
 	outer := el(dom.Div, shrunk, inCell, el(dom.Div, block, text("changed")))
 
 	tr := lay(el(dom.Div, block, el(dom.Div, width(50), outer)), 200)

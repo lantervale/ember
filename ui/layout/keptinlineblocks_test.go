@@ -53,9 +53,11 @@ var containerTrees = treeFamily{
 		style := func(st *computed.Computed) {
 			st.Display = computed.Block
 			st.Table = false
+			st.TablePart = computed.NoTablePart
+			st.VerticalAlign = computed.AlignBaselineText
 			st.Float = computed.FloatNone
 			st.Position = computed.Static
-			switch rng.Intn(9) {
+			switch rng.Intn(11) {
 			case 0, 1, 2:
 				st.Display = computed.InlineBlock
 			case 3:
@@ -66,6 +68,10 @@ var containerTrees = treeFamily{
 				st.Table = true
 			case 6:
 				st.Float = computed.FloatLeft
+			case 7, 8:
+				// a cell as a page's: a table remembers the places of those alone
+				st.TablePart = computed.TableCell
+				st.VerticalAlign = computed.AlignMiddle
 			}
 		}
 		root, all, change := growing(rng, style)
