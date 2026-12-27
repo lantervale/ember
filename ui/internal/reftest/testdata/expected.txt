@@ -12882,6 +12882,7 @@ css/css-text/white-space/object-replacement-1.html ref
 css/css-text/white-space/object-replacement-2.html ref
 css/css-text/white-space/pre-line-051.html ref
 css/css-text/white-space/pre-line-052.html ref
+css/css-text/white-space/pre-tab-001.html ref
 css/css-text/white-space/pre-wrap-001.html ref
 css/css-text/white-space/pre-wrap-002.html ref
 css/css-text/white-space/pre-wrap-003.html ref

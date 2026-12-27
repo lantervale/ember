@@ -2086,7 +2086,15 @@ func (c *inlineContent) minContent() float32 {
 				minW = max(minW, cur.end()+p.hyphen)
 				cur = c.pen(0)
 			}
-		case tab, breakHere, newline, anchor:
+		case tab:
+			if c.solidTab(i) {
+				cur.step(p, 0)
+				minW = max(minW, cur.end())
+			}
+			if !c.solidTab(i) || c.breaksAfterTab(i) {
+				cur = c.pen(0)
+			}
+		case breakHere, newline, anchor:
 			cur = c.pen(0)
 		}
 	}
@@ -2274,9 +2282,15 @@ func (c *inlineContent) unitEnd(i int) int {
 		return c.endsAfter(i + 1)
 	}
 	end := i + 1
-	if k := c.pieces[i].kind; k == word || k == edge || k == marker || k == anchor {
+	if c.breaksAfterTab(i) {
+		return c.endsAfter(end)
+	}
+	if k := c.pieces[i].kind; k == word || k == edge || k == marker || k == anchor || c.solidTab(i) {
 		hyphen := false
-		for end < len(c.pieces) && (glued(c.pieces[end].kind) || c.held(end) && !c.anywhere(end)) {
+		for end < len(c.pieces) && (glued(c.pieces[end].kind) || c.solidTab(end) || c.held(end) && !c.anywhere(end)) {
+			if c.breaksAfterTab(end) {
+				return c.endsAfter(end + 1)
+			}
 			if after, ok := c.rubyEnd(end); ok {
 				end = after
 				continue
@@ -2327,6 +2341,36 @@ func (c *inlineContent) endsAfter(i int) int {
 	}
 
 	return i
+}
+
+// solidTab reports whether piece i is a tab of text that keeps its spaces and does not
+// wrap (white-space: pre): it does not hang, but takes its room as a word does.
+func (c *inlineContent) solidTab(i int) bool {
+	p := c.pieces[i]
+	if p.kind != tab {
+		return false
+	}
+	ws := c.runs[p.run].st.WhiteSpace
+
+	return !collapses(ws) && !wraps(ws)
+}
+
+// breaksAfterTab reports whether piece i is a solid tab a line may end after, with no space
+// after it: what follows is of another run, and the text round the two wraps.
+func (c *inlineContent) breaksAfterTab(i int) bool {
+	if !c.solidTab(i) {
+		return false
+	}
+	next := i + 1
+	for next < len(c.pieces) && (c.pieces[next].kind == edge || c.pieces[next].kind == anchor) {
+		next++
+	}
+	if next == len(c.pieces) || c.solidTab(next) || !c.showsAt(next) {
+		return false
+	}
+	tabRun, nextRun := c.pieces[i].run, c.pieces[next].run
+
+	return tabRun != nextRun && c.wrapsBetween(tabRun, nextRun)
 }
 
 // held reports whether piece i is a space or a tab of text under white-space:
@@ -2955,7 +2999,10 @@ func (b *breaker) endsBefore(i, end int, next pen, width float32) bool {
 // or between two runs as wrapsBetween says.
 func (b *breaker) wrapsBefore(i int) bool {
 	if b.pending >= 0 {
-		return b.c.wrapsAt(b.pending)
+		return b.c.wrapsAt(b.pending) && (!b.c.solidTab(i) || b.c.wrapsAt(i-1))
+	}
+	if b.c.solidTab(i) {
+		return false
 	}
 	if b.spaced >= 0 {
 		return b.c.wrapsAt(b.spaced) || b.c.wrapsAt(i)
@@ -2974,7 +3021,7 @@ func (b *breaker) wrapsBefore(i int) bool {
 // break at.
 func (b *breaker) between(i int) bool {
 	p := b.c.pieces[i]
-	if b.c.held(i) {
+	if b.c.held(i) || b.c.solidTab(i) {
 		return false
 	}
 	switch p.kind {
