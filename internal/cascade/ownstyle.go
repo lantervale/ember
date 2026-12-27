@@ -1,6 +1,8 @@
 package cascade
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 )
@@ -142,23 +144,25 @@ func (r *restyler) warnOf(n *dom.Node, refused []*rules.Declaration) {
 }
 
 // learnBelow learns the variables named by the elements to restyle under n, itself
-// among them: the registry is made once, before any of them is styled.
-func (r *restyler) learnBelow(n *dom.Node) {
+// among them: the registry is made once, before any of them is styled. All under an
+// element that moved are read, as they may come from another Document (moved).
+func (r *restyler) learnBelow(n *dom.Node, moved bool) {
 	if n.IsText() {
 		return
 	}
 
 	data := dom.Data(n)
-	unstyled := data.Style == nil
-	if unstyled || data.Dirty&dom.DirtyStyle != 0 {
+	moved = moved || slices.Contains(data.Changed, dom.Moved)
+	unknown := moved || data.Style == nil
+	if unknown || data.Dirty&dom.DirtyStyle != 0 {
 		r.learnStyled(n)
 	}
-	if !unstyled && data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) == 0 {
+	if !unknown && data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) == 0 {
 		return
 	}
 
 	for _, child := range n.Children() {
-		r.learnBelow(child)
+		r.learnBelow(child, moved)
 	}
 }
 

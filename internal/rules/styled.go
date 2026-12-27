@@ -30,12 +30,12 @@ type typedStyle struct {
 	bases  []*Style
 }
 
-// onlyBase is a typedStyle of one base style, which a node holds without a word of
-// memory of its own: most of a kit's elements are such.
+// onlyBase is a typedStyle of one base style, held without a typedStyle made for the
+// node: most of a kit's elements are such.
 type onlyBase struct{ style *Style }
 
 func typedOf(n *dom.Node) typedStyle {
-	switch kept := dom.Data(n).Styled.(type) {
+	switch kept := dom.Data(n).Styled().(type) {
 	case onlyBase:
 		return typedStyle{bases: []*Style{kept.style}}
 	case *typedStyle:
@@ -49,11 +49,11 @@ func typedOf(n *dom.Node) typedStyle {
 // the text of its style attribute, then those after it. They have the rank of the
 // attribute; read them, never write them.
 func Pieces(n *dom.Node) ([]Piece, []Piece) {
-	kept, _ := dom.Data(n).Styled.(*typedStyle)
+	kept, _ := dom.Data(n).Styled().(*typedStyle)
 	if kept == nil {
 		return nil, nil
 	}
-	at := dom.Data(n).BeforeText
+	at := dom.Data(n).BeforeText()
 
 	return kept.pieces[:at], kept.pieces[at:]
 }
@@ -81,7 +81,7 @@ func holding(pieces []Piece, n *dom.Node) []*Declaration {
 // BaseStyles calls yield with each base style n is given, the later one winning over
 // those before it. They stand over the sets of the default look, and under every sheet.
 func BaseStyles(n *dom.Node, yield func(s *Style)) {
-	switch kept := dom.Data(n).Styled.(type) {
+	switch kept := dom.Data(n).Styled().(type) {
 	case onlyBase:
 		yield(kept.style)
 	case *typedStyle:
@@ -100,7 +100,7 @@ func AddBaseStyle(n *dom.Node, s *Style) {
 
 	others := slices.DeleteFunc(slices.Clone(kept.bases), func(had *Style) bool { return had == s })
 	kept.bases = slices.Concat(others, []*Style{s})
-	keep(n, kept, int(dom.Data(n).BeforeText))
+	keep(n, kept, int(dom.Data(n).BeforeText()))
 }
 
 // SetStyled gives n what is given: a setting in place of the one n had of its

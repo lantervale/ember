@@ -4,6 +4,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
 )
 
@@ -16,12 +17,35 @@ import (
 // its opener's aria-expanded follows. Choosing an item that opens nothing
 // emits Clicked for it and closes every menu.
 
+// roleOf is the role that gives n a behaviour, "" for none. In a Document read as a
+// browser's no role gives one.
 func roleOf(n *Node) string {
 	if n == nil || n.IsText() {
 		return ""
 	}
-	r, _ := n.Attr("role")
-	return r
+
+	role, _ := n.Attr("role")
+	if role == "" || namesAreSilent(n) {
+		return ""
+	}
+
+	return role
+}
+
+// gives reports whether n has the data- attribute name and gets its behaviour. In a
+// Document read as a browser's none gives one: the name is the page's own.
+func gives(n *Node, name string) bool { return has(n, name) && !namesAreSilent(n) }
+
+// namesAreSilent reports whether the roles and the data- attributes of n's Document give
+// no behaviour.
+func namesAreSilent(n *Node) bool {
+	for p := n; p != nil; p = p.Parent() {
+		if data := dom.Data(p); data.Root() {
+			return data.SilentNames()
+		}
+	}
+
+	return false
 }
 
 // isMenuItem reports whether n is a menu item of any kind.
@@ -40,8 +64,13 @@ func opensMenu(n *Node) bool {
 	if isMenuItem(n) {
 		return true
 	}
-	p, _ := n.Attr("aria-haspopup")
-	return p == roleMenu || p == attrTrue
+
+	popup, _ := n.Attr("aria-haspopup")
+	if popup != roleMenu && popup != attrTrue {
+		return false
+	}
+
+	return !namesAreSilent(n)
 }
 
 // submenu is the menu n opens, nil for none.

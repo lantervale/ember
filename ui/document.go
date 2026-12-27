@@ -237,7 +237,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 		initialFont: initialFont,
 	}
 	d.html.Append(d.body)
-	dom.Data(d.html).Root = true
+	dom.Data(d.html).SetRoot(true)
 	d.keepMeasuredText()
 	d.fonts.AddCaches(d.cacheList)
 	d.cacheList.Add(pageAtlases{d})
@@ -273,10 +273,19 @@ func NewDocument(opts ...DocumentOption) *Document {
 // own sheet says what it gets wrong, and a width is the border box's.
 // It reads every sheet of the Document, wherever it stands among the
 // options.
+//
+// A role then gives an element no behaviour and no look: a role="menu" is
+// shown and no key moves in it, as in a browser, where the page's scripts
+// work it. What an element does by its tag stays, and automation still
+// says the role. Nor do the data- attributes ui knows (data-window-bar,
+// data-window-action, data-resizable, data-shortcodes) do anything: in a
+// page, such a name is the page's own.
 func BrowserSheets() DocumentOption {
 	return func(d *Document) {
 		d.browserSheets = true
 		d.trans.BrowserSheets()
+		d.trans.StartFrom(browserBoxes())
+		dom.Data(d.html).SetSilentNames(true)
 	}
 }
 
@@ -583,7 +592,7 @@ func (d *Document) lay(size geom.Vec2) {
 				d.tips = dropNode(d.tips, n)
 			}
 		}
-		if dom.Data(n).Follow != nil && !slices.Contains(d.followers, n) {
+		if dom.Data(n).Follow() != nil && !slices.Contains(d.followers, n) {
 			d.followers = append(d.followers, n)
 		}
 	}
@@ -696,14 +705,14 @@ func (d *Document) style() {
 		d.warn(w)
 	}
 	for _, n := range d.controls {
-		if sh := dom.Data(n).Shadow; sh != nil {
+		if sh := dom.Data(n).Shadow(); sh != nil {
 			dom.Data(sh).Style = dom.Data(n).Style
 		}
 		if !dom.ListBox(n) {
 			continue
 		}
 		for _, g := range n.Children() {
-			if sh := dom.Data(g).Shadow; sh != nil && g.Tag() == dom.Optgroup {
+			if sh := dom.Data(g).Shadow(); sh != nil && g.Tag() == dom.Optgroup {
 				dom.Data(sh).Style = dom.Data(g).Style
 			}
 		}

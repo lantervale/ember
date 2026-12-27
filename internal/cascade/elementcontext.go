@@ -90,7 +90,7 @@ func setLanguage(c *computed.Computed, n *dom.Node, parent *computed.Computed, r
 	if v, ok := n.Attr("lang"); ok {
 		lang = v
 	} else if root {
-		lang = dom.Data(n).Language
+		lang = dom.Data(n).Language()
 	}
 	if lang == c.Font.Lang {
 		return

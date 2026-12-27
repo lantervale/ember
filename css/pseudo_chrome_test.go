@@ -149,7 +149,7 @@ return Array.from(document.body.querySelectorAll("*")).map(e => Object.fromEntri
 				check(n, pe, dom.Data(g).Style, want[i][pe], props)
 			}
 		}
-		if m := data.Marker; m != nil {
+		if m := data.Marker(); m != nil {
 			check(n, "::marker", m, want[i]["::marker"], markerProps)
 		} else if data.Style.ListItem {
 			check(n, "::marker", data.Style, want[i]["::marker"], markerProps)
@@ -205,9 +205,9 @@ return Array.from(document.body.children).map(e => Object.fromEntries(
 	checked := 0
 	for i, n := range els {
 		data := dom.Data(n)
-		styles := map[string]*computed.Computed{"::first-line": data.FirstLine}
-		if data.FirstLetter != nil {
-			styles["::first-letter"] = dom.Data(data.FirstLetter).Style
+		styles := map[string]*computed.Computed{"::first-line": data.FirstLine()}
+		if data.FirstLetter() != nil {
+			styles["::first-letter"] = dom.Data(data.FirstLetter()).Style
 		}
 		for pe, st := range styles {
 			if st == nil {

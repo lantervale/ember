@@ -33,6 +33,6 @@ func main() {
 	d.SetSelected(kit.TableGrid(table), 25)
 	d.Layout(geom.V2(412, 232))
 	head := kit.TableGrid(table).Children()[0].Box()
-	dom.Data(table).Scroll = geom.V2(0, rows[25].Box().Y-head.Y-head.H)
+	dom.Data(table).SetScroll(geom.V2(0, rows[25].Box().Y-head.Y-head.H))
 	pages.Run(d, 412, 232)
 }

@@ -23,10 +23,7 @@ const (
 	tipMargin = 4
 )
 
-func isTip(n *Node) bool {
-	r, _ := n.Attr("role")
-	return r == "tooltip"
-}
+func isTip(n *Node) bool { return roleOf(n) == "tooltip" }
 
 // placeTips places the tips that showed since the last layout and frees
 // those that hid, and reports whether a tip moved, which needs a layout.

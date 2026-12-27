@@ -4,8 +4,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/usual"
@@ -62,4 +65,26 @@ func TestAVariableFirstSeenOnAShownPageRestylesItOnce(t *testing.T) {
 	w.RunFrames(1)
 
 	assert.Nil(t, doc.Costs().WholeRestyles, "the variable is known")
+}
+
+func TestTheVariablesOfAnElementFollowItToAnotherDocument(t *testing.T) {
+	t.Parallel()
+	gap := style.Custom("moved-gap", style.Px(12))
+	box := html.Div(ui.Class("reader"), ui.Styled(style.Width(style.Var(gap))))
+	held := html.Div(html.Div(box))
+	from, to := usual.Document(), usual.Document()
+	for _, doc := range []*ui.Document{from, to} {
+		css.AddSheet(doc, ".reader { height: var(--moved-gap) }")
+	}
+	from.Body().Append(held)
+	from.Layout(geom.V2(640, 400))
+	to.Layout(geom.V2(640, 400))
+	require.InDelta(t, 12, box.Box().H, 0.01)
+
+	from.Body().Remove(held)
+	to.Body().Append(held)
+	to.Layout(geom.V2(640, 400))
+
+	assert.InDelta(t, 12, box.Box().W, 0.01)
+	assert.InDelta(t, 12, box.Box().H, 0.01, "read by a sheet of the document it came to")
 }

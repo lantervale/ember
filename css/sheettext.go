@@ -19,8 +19,12 @@ type sheetText struct {
 	rule  string
 	block int
 	// refused is set for a sheet ParseRules read whose rule a browser refuses
-	// whole: a style rule whose selector is none, or a malformed @function.
+	// whole: a style rule whose selector is none, or a malformed @function or
+	// @import.
 	refused bool
+	// written is the rule as CSSOM writes it, for an @import whose url() has
+	// modifiers; "" for one written as it was.
+	written string
 	// nests are its style rules with rules nested in them, and its
 	// @scope rules, which it writes back as they were written.
 	nests []nest
@@ -47,7 +51,7 @@ func sourceText(s *Sheet) *sheetText {
 }
 
 // Refused reports whether the one rule of a sheet ParseRules read is one a browser
-// refuses whole, a malformed @function or a style rule whose selector is none: a
+// refuses whole, a malformed @function or @import or a style rule whose selector is none: a
 // selector naming an element ui has none of is no reason.
 func Refused(s *Sheet) bool { return sourceText(s).refused }
 
@@ -67,6 +71,9 @@ func RuleWritten(s *Sheet) string {
 	}
 
 	kept := sourceText(s)
+	if kept.written != "" {
+		return kept.written
+	}
 	atRule := strings.HasPrefix(kept.rule, "@")
 
 	holdsRules := len(kept.nests) == 1 && len(s.Rules) > 0 && s.Rules[0].Nest == 1

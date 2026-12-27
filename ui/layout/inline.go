@@ -120,6 +120,8 @@ type inlineContent struct {
 	// height is the owner's content height its atomic inlines' percentages are of, none
 	// where it depends on the content.
 	height float32
+	// widest is the content width the owner's max-width allows, none without one.
+	widest float32
 	// space is the advance of a space in the owner's font.
 	space float32
 	// lineBoxes are the tops and bottoms of the lines last placed or written.
@@ -268,7 +270,11 @@ type piece struct {
 	// unspaced marks a gap whose first space starts the content's text, and so takes no
 	// word-spacing.
 	unspaced bool
-	// still marks a kept space hanging at its line's end, which justify does not widen.
+	// wide marks an ideographic space a line may break after, and between a collapsible
+	// space with one before it and one after it (widespace.go).
+	wide, between bool
+	// still marks a space justify does not widen: a kept one hanging at its line's end,
+	// or one of text-justify: none.
 	still bool
 	// hyphen is a soft hyphen's width at a line's end; shows marks the one that ends
 	// the line it is shown in.
@@ -561,7 +567,7 @@ func droppedSpace(text *dom.Node) bool {
 // ::first-line styles it.
 func firstLineOf(owner *node) *computed.Computed {
 	if ruby := rubyOfBase(owner); ruby != nil {
-		return dom.Data(ruby).FirstLine
+		return dom.Data(ruby).FirstLine()
 	}
 	e := owner.box.Node
 	if e == nil && owner.parent != nil {
@@ -570,7 +576,7 @@ func firstLineOf(owner *node) *computed.Computed {
 	if e == nil || e.IsText() {
 		return nil
 	}
-	return dom.Data(e).FirstLine
+	return dom.Data(e).FirstLine()
 }
 
 // lineBack is the node of the box behind the first line of owner's block, nil for none.
@@ -582,7 +588,7 @@ func lineBack(owner *node) *dom.Node {
 	if e == nil || e.IsText() {
 		return nil
 	}
-	return dom.Data(e).LineBack
+	return dom.Data(e).LineBack()
 }
 
 // lineStyle is the style on the first line of what e holds, of style st: the block's
@@ -594,7 +600,7 @@ func (c *inlineContent) lineStyle(e *dom.Node, st *computed.Computed) *computed.
 	if b := c.owner.box.Node; e == b || b == nil && c.owner.parent != nil && e == c.owner.parent.box.Node {
 		return c.line
 	}
-	if s := dom.Data(e).FirstLine; s != nil {
+	if s := dom.Data(e).FirstLine(); s != nil {
 		return s
 	}
 	return st
@@ -602,8 +608,8 @@ func (c *inlineContent) lineStyle(e *dom.Node, st *computed.Computed) *computed.
 
 // letterNode is the ::first-letter node that takes text's first letter, nil for none.
 func letterNode(text *dom.Node) *dom.Node {
-	g := dom.Data(text).Letter
-	if g == nil || dom.Data(g).Style == nil || dom.Data(g).Letter != text {
+	g := dom.Data(text).Letter()
+	if g == nil || dom.Data(g).Style == nil || dom.Data(g).Letter() != text {
 		return nil
 	}
 	return g
@@ -616,7 +622,7 @@ func letterOf(text *dom.Node, shown string) (*dom.Node, int) {
 	if g == nil {
 		return nil, 0
 	}
-	end := dom.Data(text).LetterEnd
+	end := dom.Data(text).LetterEnd()
 	if kids := g.Children(); end > len(shown) || len(kids) != 1 || !strings.HasSuffix(shown[:end], kids[0].Text()) {
 		return nil, 0
 	}
@@ -730,7 +736,7 @@ func (c *inlineContent) cut(fonts box.Fonts) {
 				width: r.st.Font.Size})
 			afterSpace = false
 		} else {
-			afterSpace = c.cutRun(fonts, i, r, soft[i], afterSpace, lv)
+			afterSpace = c.cutRun(fonts, i, r, soft, afterSpace, lv)
 		}
 		c.closeSpans(i)
 	}
@@ -911,7 +917,7 @@ func languageOf(n *dom.Node) string {
 			return v
 		}
 		if p.Parent() == nil {
-			return dom.Data(p).Language
+			return dom.Data(p).Language()
 		}
 	}
 	return ""
@@ -1272,13 +1278,18 @@ func (c *inlineContent) addText(fonts box.Fonts, p piece) {
 	}
 
 	c.measure(fonts, st, &p)
+	p.still = p.kind == gap && st.Justify == computed.JustifyNone
+	if p.kind == gap && p.text == ideographicSpace {
+		c.joinWide()
+		p.wide = true
+	}
 	c.pieces = append(c.pieces, p)
 }
 
 // cutRun cuts run i's text into pieces, afterSpace saying whether a collapsible space
 // came last before it, and reports the same after it. levels are its characters' bidi
 // levels, nil for none: a word is cut where they change, its parts glued.
-func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]bool, afterSpace bool,
+func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft []map[int]bool, afterSpace bool,
 	levels []bidi.Level) bool {
 	ws := r.st.WhiteSpace
 	defer c.tieSpaces(fonts, r.st, len(c.pieces))
@@ -1296,7 +1307,8 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 		c.addText(fonts, read)
 	}
 	removed := removedBreaks(r.text, ws)
-	for at, ch := range collapsedBlanks(r.text, ws) {
+	shown := collapsedBlanks(r.text, ws)
+	for at, ch := range shown {
 		turned := levels != nil && levels[n] != level
 		if turned {
 			emit(word)
@@ -1306,14 +1318,12 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			from = n
 		}
 		n++
-		if c.softBreakAt(soft, r, at, ch, b.Len() > 0) {
-			if b.Len() > 0 {
+		if inWord := b.Len() > 0; c.softBreakAt(soft[i], r, at, ch, inWord) {
+			if inWord {
 				emit(word)
 				from = n - 1
-				c.pieces = append(c.pieces, piece{kind: breakHere, run: i, level: level})
-			} else {
-				c.breakBeforeEdges(i, piece{kind: breakHere, run: i, level: level})
 			}
+			c.breakBetween(i, inWord, level)
 		} else {
 			c.splitAt(i, n == 1, turned, ch, level)
 		}
@@ -1321,16 +1331,18 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 		case removed[at]:
 		case ch == '\n' || ch == '\t' || ch == lineSeparator || ch == paragraphSeparator:
 			emit(word)
+			c.splitBeforeSpace(i, ch, level)
 			afterSpace = c.control(fonts, r.st, i, n-1, ch, level)
-		case ch == ' ':
+		case ch == ' ' || string(ch) == ideographicSpace && c.breaksAfterWide(shown, soft, i, at):
 			emit(word)
-			if collapses(ws) && afterSpace {
+			if ch == ' ' && collapses(ws) && afterSpace {
 				continue
 			}
+			c.splitBeforeSpace(i, ch, level)
 			from = n - 1
-			b.WriteRune(' ')
+			b.WriteRune(ch)
 			emit(gap)
-			afterSpace = true
+			afterSpace = ch == ' '
 		case string(ch) == zeroWidthSpace || ch == softHyphenChar && r.st.Hyphens != computed.HyphensNone:
 			emit(word)
 			// a space after it follows no space: the spaces round it never collapse
@@ -1342,6 +1354,18 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 	}
 	emit(word)
 	return afterSpace
+}
+
+// breakBetween lets a line break in run i's text where it goes on, inWord, or where it
+// starts, before the start edges it opens.
+func (c *inlineContent) breakBetween(i int, inWord bool, level bidi.Level) {
+	p := piece{kind: breakHere, run: i, level: level}
+	if inWord {
+		c.pieces = append(c.pieces, p)
+		return
+	}
+
+	c.breakBeforeEdges(i, p)
 }
 
 // splitWhereTurned lets a line break inside a word of run i cut where its bidi level
@@ -2047,20 +2071,9 @@ func (c *inlineContent) minContent() float32 {
 			}
 			cur = c.pen(0)
 		case gap:
-			switch {
-			case !c.wrapsAt(i):
-				loose = c.looseAfter(&cur, p, loose)
-				if !collapses(c.runs[p.run].st.WhiteSpace) {
-					minW = max(minW, cur.end())
-				}
-			case !collapses(c.runs[p.run].st.WhiteSpace):
-				cur = c.pen(0)
-			case c.edgeAt(i+1, false):
-				// the span's end stays with the word before the space
-				hung = true
-			default:
-				cur = c.pen(0)
-			}
+			var held float32
+			held, loose, hung = c.stepSpace(&cur, i, loose, hung)
+			minW = max(minW, held)
 		case softHyphen:
 			if c.wrapsAt(i) {
 				minW = max(minW, cur.end()+p.hyphen)
@@ -2073,13 +2086,46 @@ func (c *inlineContent) minContent() float32 {
 	return minW
 }
 
+// stepSpace steps walk over the space i, or starts it again where a line may break there.
+// It returns how wide the line must be to hold what the space does not leave, the room
+// loose at the line's end after it, and whether a span's end hangs after the space,
+// hung before it.
+func (c *inlineContent) stepSpace(walk *pen, i int, loose float32, hung bool) (float32, float32, bool) {
+	p := c.pieces[i]
+	if !c.wrapsAt(i) {
+		loose = c.looseAfter(walk, p, loose)
+		if c.drops(p) {
+			return 0, loose, hung
+		}
+		return walk.end(), loose, hung
+	}
+
+	closes := c.edgeAt(i+1, false)
+	if p.wide {
+		// it stays with the word before it, and the next begins after it
+		walk.step(p, 0)
+		held := walk.end()
+		if !closes && !c.wideAt(i+1) {
+			*walk = c.pen(0)
+		}
+		return held, loose, closes
+	}
+	if closes && c.drops(p) {
+		// the span's end stays with the word before the space
+		return 0, loose, true
+	}
+	*walk = c.pen(0)
+
+	return 0, loose, hung
+}
+
 // looseAfter steps walk over p, a space the line may not break at, and returns the room
 // that goes if the line ends there: p's added to loose where p collapses, none where it
 // is kept.
 func (c *inlineContent) looseAfter(walk *pen, p piece, loose float32) float32 {
 	before := walk.end()
 	walk.step(p, 0)
-	if !collapses(c.runs[p.run].st.WhiteSpace) {
+	if !c.drops(p) {
 		return 0
 	}
 
@@ -2337,7 +2383,7 @@ func (c *inlineContent) passes(p piece) bool {
 	case edge, anchor, breakHere:
 		return true
 	case gap:
-		return collapses(c.runs[p.run].st.WhiteSpace)
+		return c.drops(p)
 	case word, atomic, newline, emergency, marker, tab, softHyphen:
 	}
 	return false
@@ -2390,13 +2436,17 @@ func (c *inlineContent) hangEnd(pending, i, end int) (int, bool) {
 }
 
 // hangs reports whether piece i is a space or a tab of text that keeps its spaces and
-// wraps (white-space: pre-wrap): at a line's end it hangs, taking no room of the line.
+// wraps (white-space: pre-wrap), or an ideographic space, unless under white-space: pre:
+// at a line's end it hangs, taking no room of the line.
 func (c *inlineContent) hangs(i int) bool {
 	p := c.pieces[i]
 	if p.kind != gap && p.kind != tab {
 		return false
 	}
 	ws := c.runs[p.run].st.WhiteSpace
+	if p.wide || p.between {
+		return collapses(ws) || wraps(ws)
+	}
 
 	return !collapses(ws) && wraps(ws)
 }
@@ -2421,7 +2471,7 @@ func (c *inlineContent) endsLine(i int) bool {
 		return true
 	}
 
-	return c.owner.st.TextAlign == computed.Justify && c.hangs(i)
+	return c.justifies() && c.hangs(i)
 }
 
 // keptAtEnd is the kept space i as the end of its line shows it: text, which nothing
@@ -2689,6 +2739,10 @@ func (b *breaker) one(i int, width float32) (int, bool) {
 			b.finish(end)
 			return end, true
 		}
+		if b.wideWraps(i, width) {
+			b.finish(i)
+			return i, true
+		}
 		if b.between(i) {
 			i++
 			continue
@@ -2749,7 +2803,8 @@ type hungUnit struct {
 
 // hang is how the unit [i, end), measured to next with the spaces pending before it and
 // hung after them, stands on the open line: the spaces a sheet keeps take their room
-// where the unit fits in width after them, and hang where it does not.
+// where the unit fits in width after them, and hang where it does not, or beside a space
+// that hangs whatever the room (alwaysHangs).
 func (b *breaker) hang(i, end int, lead leadWord, next pen, width float32) hungUnit {
 	c := b.c
 	hangs := c.hangs(b.pending)
@@ -2757,7 +2812,7 @@ func (b *breaker) hang(i, end int, lead leadWord, next pen, width float32) hungU
 	for k := i; k < end; k++ {
 		kept.step(lead.of(c.pieces, k), 0)
 	}
-	if hangs && !b.endsBefore(i, end, next, width) {
+	if hangs && !c.alwaysHangs(i-1) && !c.alwaysHangs(end) && !b.endsBefore(i, end, next, width) {
 		return hungUnit{kept: next, ending: kept, fits: true}
 	}
 
@@ -2814,9 +2869,12 @@ func (b *breaker) take(next pen, h hungUnit) {
 		b.cur.hang = next.end() - h.kept.end()
 	}
 
-	b.spaced = -1
+	b.spaced, b.cur.trail = -1, 0
 	if h.hung {
 		b.spaced = b.pending
+	}
+	if h.hung && b.c.endsHanging(b.pending) {
+		b.cur.trail = next.end() - h.kept.end()
 	}
 	b.pending = -1
 }
@@ -2914,7 +2972,7 @@ func (b *breaker) between(i int) bool {
 	}
 	switch p.kind {
 	case gap:
-		if (b.empty || b.blank) && collapses(b.c.runs[p.run].st.WhiteSpace) {
+		if (b.empty || b.blank) && b.c.drops(p) {
 			if b.empty {
 				b.cur.from, b.cur.to = i+1, i+1
 			}
@@ -2982,9 +3040,9 @@ func (b *breaker) keepPreserved(end int) {
 	if b.pending < 0 {
 		return
 	}
-	if c.allHang(b.pending, end) {
-		b.cur.trail = b.pendingRoom(end)
-		b.takeSpaces(end)
+	if hung := c.endOfWide(b.pending, end); c.allHang(b.pending, hung) {
+		b.cur.trail = b.pendingRoom(hung)
+		b.takeSpaces(hung)
 		return
 	}
 	for _, p := range c.pieces[b.pending:end] {
@@ -3591,10 +3649,10 @@ func (t *tree) outsidePictureTop(c *inlineContent) float32 {
 func (c *inlineContent) listMarker() *computed.Computed {
 	n := c.owner.box.Node
 	if n == nil || !c.owner.st.ListItem || n.Tag() == dom.Summary || c.owner.st.ListStyle == computed.ListNone &&
-		!dom.Data(n).HasMarkerText {
+		!dom.Data(n).HasMarkerText() {
 		return nil
 	}
-	return dom.Data(n).Marker
+	return dom.Data(n).Marker()
 }
 
 // styleAt is the style of span k, the owner's for -1.
@@ -3760,9 +3818,24 @@ func asciiText(s string) bool {
 	return true
 }
 
+// lineRoom is how wide the lines are broken in avail, for content minW to maxW wide. sized
+// tells the box has a width of its own; one that takes its content's is no narrower than
+// minW, nor are its lines, unless its max-width is.
+func (c *inlineContent) lineRoom(avail, minW, maxW float32, sized bool) float32 {
+	if !sized {
+		return max(min(avail, maxW), fmin(minW, c.widest))
+	}
+	if c.hangsOnParent() {
+		return avail
+	}
+
+	return min(avail, maxW)
+}
+
 // measure is the inline content's size and baselines, Taffy's measure function for text.
 // Lines break at the available width; content wider than that (a word that breaks only
-// with overflow-wrap, or not at all) widens the size it reports, not the lines.
+// with overflow-wrap, or not at all) widens the size it reports; lineRoom says whether it
+// widens the lines too.
 func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, clamp int) (size, float32, float32,
 	int) {
 	minW, maxW := t.contentWidths(c, parent)
@@ -3775,10 +3848,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 		case maxContent:
 			lineW = maxW
 		case definite:
-			lineW = min(avail.w.v, maxW)
-			if some(parent.w) && c.hangsOnParent() {
-				lineW = avail.w.v
-			}
+			lineW = c.lineRoom(avail.w.v, minW, maxW, some(parent.w))
 		}
 		w = max(lineW, minW)
 	}
@@ -4814,11 +4884,15 @@ func (c *inlineContent) align(st *computed.Computed, l line, last bool, free flo
 		// a line too long for its box is start aligned, and overflows its end
 		return free, 0
 	}
-	start := alignOffset(computed.Start.Resolve(dir), free)
-	if a := st.TextAlign; a != computed.Justify {
-		return alignOffset(a.Resolve(dir), free), 0
+	side := st.TextAlign
+	if last || l.forced {
+		side = lastLineAlign(st)
 	}
-	if last || l.forced || free <= 0 {
+	if side != computed.Justify {
+		return alignOffset(side.Resolve(dir), free), 0
+	}
+	start := alignOffset(computed.Start.Resolve(dir), free)
+	if free <= 0 {
 		return start, 0
 	}
 	gaps := 0

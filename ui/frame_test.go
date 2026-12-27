@@ -8,6 +8,8 @@ import (
 	"testing"
 	"weak"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
@@ -892,4 +894,34 @@ func TestAModalShownInAnIframeTakesThePagesFocus(t *testing.T) {
 	if !p.host.Focused(p.slot) {
 		t.Error("the page's focus is not on the iframe")
 	}
+}
+
+// Every iframe answers device-* with the window's size, whatever its own.
+func TestAnIframeAnswersTheDeviceAsTheOutermostDocument(t *testing.T) {
+	sheet := css.CSS(`p { margin: 0; height: 1px }
+		iframe { width: 200px; height: 80px }
+		@media (device-width: 800px) and (device-height: 500px) { p { height: 2px } }
+		@media (device-aspect-ratio: 2/1) { p { height: 3px } }`)
+	line := html.P()
+	inner := usual.Document(sheet)
+	inner.Body().Append(line)
+	middle := usual.Document(sheet)
+	middle.Body().Append(html.Iframe(inner))
+	outer := usual.Document(sheet)
+	outer.Body().Append(html.Iframe(middle))
+	win := platform.NewWindow(platform.Size(800, 500))
+	win.Add(outer)
+	w := ember.New().AddEntities(win)
+	height := func() float32 {
+		w.RunFrames(3)
+		box, _ := inner.BoxOf(line)
+
+		return box.H
+	}
+
+	assert.InDelta(t, 2, height(), 0.01)
+
+	win.SetSize(geom.V2(800, 400))
+
+	assert.InDelta(t, 3, height(), 0.01, "a resize of the window reaches them")
 }

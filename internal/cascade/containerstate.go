@@ -60,7 +60,7 @@ func (m *measures) UnitsAt(a *dom.Node) *values.Units {
 		u.Rel[at+values.UnitIc] = float64(in.Ic)
 		u.Rel[at+values.UnitLh] = float64(line)
 	}
-	w, h := m.viewport()
+	w, h := m.viewport(a)
 	u.Rel[values.UnitVw], u.Rel[values.UnitVh] = float64(w)/100, float64(h)/100
 	u.Rel[values.UnitVmin], u.Rel[values.UnitVmax] = float64(min(w, h))/100, float64(max(w, h))/100
 	u.Rel[values.UnitVi], u.Rel[values.UnitVb] = u.Rel[values.UnitVw], u.Rel[values.UnitVh]
@@ -107,7 +107,7 @@ func (m *measures) containerUnit(e *dom.Node, self bool, u values.RelUnit) float
 		m.used |= 1 << values.UnitVw
 		m.readViewport(e)
 	}
-	w, h := m.viewport()
+	w, h := m.viewport(e)
 	return [2]float32{w, h}[at]
 }
 
@@ -145,7 +145,8 @@ func containerQueries(sheets []*rules.Sheet) []*conditions.ContainerRule {
 // its conditions.
 func (t *Transitions) Requery(size func(n *dom.Node) (w, h float32, ok bool)) bool {
 	env := &t.env
-	viewport := [2]float32{env.width, env.height}
+	var viewport [2]float32
+	viewport[0], viewport[1] = env.viewport(nil)
 	moved := viewport != t.queried && slices.ContainsFunc(t.queries, conditions.ReadsViewport)
 	t.queried = viewport
 	changed := false
