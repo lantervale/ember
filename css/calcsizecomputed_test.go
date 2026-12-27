@@ -31,3 +31,22 @@ func TestAComputedCalcSizeIsItsCalculationSimplifiedInPixels(t *testing.T) {
 		}
 	}
 }
+
+// WPT's composition tests compare it with a moving one, which is kept multiplied out.
+func TestAMinOrMaxSizeThatMultipliesASumReadsMultipliedOut(t *testing.T) {
+	t.Parallel()
+
+	for written, want := range map[string]string{
+		"calc-size(fit-content, (100px + size) * 0.5 + (200px + size) * 0.5)": "calc-size(fit-content, 150px + (1 * size))",
+		"calc-size(max-content, (100px + size) * 0.5 + 100px)":                "calc-size(max-content, 150px + (0.5 * size))",
+		"calc-size(fit-content, 200px + (100px + size) * 0)":                  "calc-size(fit-content, 200px + (0 * size))",
+	} {
+		for _, name := range []string{"min-width", "max-height"} {
+			declaration := name + ": " + written
+			sheet, warns := css.Parse("t.css", "p { "+declaration+" }")
+
+			assert.Empty(t, warns, declaration)
+			assert.Equal(t, want, computedUnder(sheet, name), declaration)
+		}
+	}
+}

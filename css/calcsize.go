@@ -42,10 +42,7 @@ func calcSizeArgs(c Component) (Component, []Component, bool) {
 // false for anything else, and for one that holds what a specified calculation does
 // not simplify.
 func calcSizeWritten(c Component) (string, bool) {
-	if !isCalcSize(c) {
-		return "", false
-	}
-	basis, calc, ok := calcSizeArgs(c)
+	basis, calculation, ok := calcSizeTree(c)
 	if !ok {
 		return "", false
 	}
@@ -54,13 +51,47 @@ func calcSizeWritten(c Component) (string, bool) {
 	if !ok {
 		return "", false
 	}
+
+	return "calc-size(" + from + ", " + calcText(calculation, true) + ")", true
+}
+
+// calcSizeTree is the basis of c, a calc-size(), and its calculation simplified; false
+// for anything else, and for a calculation that is not read.
+func calcSizeTree(c Component) (Component, *calcNode, bool) {
+	if !isCalcSize(c) {
+		return Component{}, nil, false
+	}
+	basis, calc, ok := calcSizeArgs(c)
+	if !ok {
+		return Component{}, nil, false
+	}
+
 	scope := mathScope{names: map[string]bool{sizeWord: true}}
 	size, ok := scope.sumOf(calc)
 	if !ok {
-		return "", false
+		return Component{}, nil, false
 	}
 
-	return "calc-size(" + from + ", " + calcText(simplifyCalc(size), true) + ")", true
+	return basis, simplifyCalc(size), true
+}
+
+// calcSizeMultipliesASum reports whether c is a calc-size() that multiplies a sum with
+// size in it, (100px + size) * 1.3, which a style keeps multiplied out.
+func calcSizeMultipliesASum(c Component) bool {
+	_, calculation, ok := calcSizeTree(c)
+
+	return ok && multipliesASum(calculation)
+}
+
+func multipliesASum(n *calcNode) bool {
+	isProduct := n.kind == calcProductNode
+	for _, kid := range n.kids {
+		if isProduct && kid.kind == calcSumNode || multipliesASum(kid) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // calcSizeComputed writes c, a calc-size(), as its computed value serializes: as its
