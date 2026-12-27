@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/ui/internal/bidi"
 )
 
 // splitsBefore reports whether a line may break in an emergency between run i, whose
@@ -24,6 +25,30 @@ func (c *inlineContent) splitsBefore(i int, first rune) bool {
 	st := c.sharedStyle(c.pieces[k].run, i)
 
 	return wraps(st.WhiteSpace) && st.WrapsAnywhere()
+}
+
+// splitBeforeSpace adds the emergency break a space or a tab ch that run i keeps under
+// break-spaces may stand after: it takes its room at a line's end, so a line the word
+// before it fills has none for it.
+func (c *inlineContent) splitBeforeSpace(i int, ch rune, level bidi.Level) {
+	if ch != ' ' && ch != '\t' || c.runs[i].st.WhiteSpace != computed.BreakSpaces {
+		return
+	}
+	k := c.wordBefore()
+	if k < 0 {
+		return
+	}
+
+	before := c.pieces[k].run
+	st := c.sharedStyle(before, i)
+	if !wraps(st.WhiteSpace) || !st.WrapsAnywhere() || st.LineBreak == computed.LineBreakAnywhere {
+		return
+	}
+	if before == i {
+		c.pieces = append(c.pieces, piece{kind: emergency, run: i, level: level})
+		return
+	}
+	c.breakBeforeEdges(i, piece{kind: emergency, run: i, level: level, start: true})
 }
 
 // splitStyle is the style that lets a line break at piece i, an emergency: its run's, or

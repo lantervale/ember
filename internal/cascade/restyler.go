@@ -368,10 +368,15 @@ func containerMoved(old, now *computed.Computed) bool {
 }
 
 // deepUnder is deep, or true where a node without a parent, the root, went from the
-// style old to now and its units (rem, rlh, rex and the like) with it. The cache of
-// styles, whose keys say nothing of the root, is emptied then.
+// style old to now and its units (rem, rlh, rex and the like) with it, or the viewport's,
+// by the bars it always shows. The cache of styles, whose keys say nothing of the root,
+// is emptied where its font moved; it holds no style that read the viewport's.
 func (r *restyler) deepUnder(parent, old, now *computed.Computed, deep bool) bool {
-	if parent != nil || old == nil || old == now {
+	if parent != nil {
+		return deep
+	}
+	deep = r.env.showsBars(now) && old != nil || deep
+	if old == nil || old == now {
 		return deep
 	}
 	if old.LineHeight == now.LineHeight && old.Font.Equal(now.Font) {
