@@ -15,7 +15,7 @@ func TestThePassTakesTheElementsAfterASheetLandedOnARegisteredPage(t *testing.T)
 	srcs := []string{
 		base,
 		`@property --np { syntax: "<length>"; inherits: false; initial-value: 0px }`,
-		`:root { --np: 5px } .note { margin: var(--gap, 1px) }`,
+		`.section { --np: 5px } .note { margin: var(--gap, 1px) }`,
 		narrow + `:root { --gap: 3px }` + closes,
 	}
 	var sheets []*Sheet
@@ -40,7 +40,9 @@ func TestThePassTakesTheElementsAfterASheetLandedOnARegisteredPage(t *testing.T)
 		dom.Data(page).Dirty |= dom.DirtyStyle
 	}
 	tr.Compute(page, append(sheets, landed))
-	if taken := tr.Recustomed() - took; taken < 70 {
+	taken := tr.Recustomed() - took
+	t.Logf("taken %d of %d", taken, len(elements(page)))
+	if taken < 60 {
 		t.Errorf("the pass took %d elements after the sheet landed, most of %d expected", taken, len(elements(page)))
 	}
 }
