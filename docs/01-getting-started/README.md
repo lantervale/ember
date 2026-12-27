@@ -45,7 +45,16 @@ On a Mac, in the folder of a program of your own, one command makes it an app to
 go run github.com/lantervale/ember/tools/package
 ```
 
-It writes `dist/<name>-darwin-<arch>/<name>.app`, which holds the program and the WebGPU library, runs on macOS 11 and later, and opens with a double click. `-name`, `-id com.example.notes` and `-version 1.2` say what it is called, `-arch amd64` makes it for an Intel Mac, and a folder at the end names a main package elsewhere, `./cmd/notes`. It makes macOS apps only.
+It writes `dist/<name>-darwin-<arch>/<name>.app`, which holds the program and the WebGPU library, runs on macOS 11 and later, and opens with a double click. `-name`, `-id com.example.notes` and `-version 1.2` say what it is called, `-arch amd64` makes it for an Intel Mac, and a folder at the end names a main package elsewhere, `./cmd/notes`.
+
+With `-web`, the same command makes a page for the browser, on any system:
+
+```sh
+go run github.com/lantervale/ember/tools/package -web
+python3 -m http.server -d dist/<name>-web
+```
+
+Open <http://localhost:8000> to try it, then put the folder on any web server that serves https, one that compresses what it sends if you can: the first screen is 32 MB, 8 compressed. [Run in the browser](#run-in-the-browser) says what the browser needs.
 
 In ember's own clone, `task package` builds a game into `dist/` with its WebGPU library beside it, for the three systems:
 
