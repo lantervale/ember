@@ -407,7 +407,6 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `overscroll-behavior` on a touch's scroll, `overscroll-behavior: none`'s bounce | ui scrolls by no touch and bounces nothing: `contain` and `none` stop the chain alike |
 | `scroll-state(scrollable: …)` asked of the root, for the viewport's scroll | answers none: ui answers it for scroll containers only |
 | a snap area under a `transform` that columns cut | snapped to with each of its parts turned on itself, as CSS Fragmentation has it, where Chrome snaps to it turned as if no column cut it |
-| a snap container laid out again | stays at its offset, where Chrome snaps again to its focused area, else to its `:target` one, where the new layout put it |
 | the snap events `scrollsnapchanging` and `scrollsnapchange` (CSS Scroll Snap 2) | not fired, and `onscrollsnapchanging` not an attribute of an element |
 | a positioned box in an `opacity` group (a stacking context that is not its containing block) inside a scroller | drawn over the scroller's bars, where Chrome draws the bars over it |
 | an atomic inline in a scroller, moved out of reach or of no size | holds the scrollable overflow open by what it shows alone, where Chrome counts it where the flow put it, its end margin and the scroller's end padding past it, as ui does for a block |
