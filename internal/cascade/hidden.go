@@ -10,6 +10,16 @@ import (
 // display in it.
 func hidesBelow(st *computed.Computed) bool { return st != nil && st.Display == computed.DisplayNone }
 
+// hide settles n, whose style hides what it holds: that has no style, already so where
+// nothing in it changed since n was last styled (settled).
+func (r *restyler) hide(n *dom.Node, data *dom.Pipeline, settled bool) {
+	if !settled {
+		r.unstyleBelow(n)
+	}
+	data.Changed = data.Changed[:0]
+	data.Dirty &^= dom.DirtyDescendant
+}
+
 // unstyleBelow takes from all that n draws its style, and the notes of its changes: once n
 // shows again it is styled as if it were new. What has none already is passed over.
 func (r *restyler) unstyleBelow(n *dom.Node) {

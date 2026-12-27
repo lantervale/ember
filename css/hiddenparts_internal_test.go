@@ -3,6 +3,7 @@ package css
 import (
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"testing"
 
@@ -79,7 +80,7 @@ func TestARandomPageWhosePartsHideAndShowIsStyledAsAFreshOne(t *testing.T) {
 	for seed := range uint64(rounds) {
 		srcs := twoSheetsOf(rand.New(rand.NewPCG(seed, 23)), randomHasSelector)
 		srcs = append(srcs, hiding)
-		still := append(srcs[:len(srcs):len(srcs)], "* { transition: none !important; animation: none !important }")
+		still := slices.Concat(srcs, []string{"* { transition: none !important; animation: none !important }"})
 		root := randomPage(rand.New(rand.NewPCG(seed, 25)))
 		r := rand.New(rand.NewPCG(seed, 29))
 		moving, stopped := NewTransitions(), parsedSheets(t, still)
