@@ -7,6 +7,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/ui/control"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -91,7 +92,9 @@ func TestAControlShowsItsStateBesideATextChange(t *testing.T) {
 	size := geom.V2(400, 300)
 	d.Layout(size)
 
-	d.SetChecked(box, true)
+	machine, isCheckbox := d.machine(box).(*control.Checkbox)
+	require.True(t, isCheckbox)
+	machine.Checked = true
 	said.SetText("a text changed in the same frame")
 	d.Layout(size)
 
