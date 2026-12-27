@@ -32,6 +32,15 @@ kit.CellOf(row, 0)
 kit.TableRows(files)                    // in the order they show
 ```
 
+A table changes while it shows:
+
+```go
+kit.AddRow(files, kit.TableRow("doors.tsj", "3 KB", "Tileset"))
+kit.RemoveRow(files, row)
+```
+
+`AddRow` puts its rows at the end and aligns their cells as the columns. A sorted table is not sorted again: call `kit.SortedBy` after. The selection stays on its row; removing that row leaves none selected.
+
 | Event | When |
 |---|---|
 | `ui.Changed{Node}` | a row selected by a click or Up, Down, Home, End, `Node` the `TableGrid` |
