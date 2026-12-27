@@ -47,9 +47,10 @@ var loaded struct {
 }
 
 // Load opens wgpu-native once: from EMBER_WGPU_LIB, else beside the
-// executable, else, in a macOS app, from its Contents/Frameworks, else
-// from internal/wgpu/lib in the source tree, where task wgpu puts it (not
-// for a build made with -trimpath, which knows no source tree).
+// executable, else, in a macOS app, from its Contents/Frameworks, in an
+// iOS app from its Frameworks, else from internal/wgpu/lib in the source
+// tree, where task wgpu puts it (not for a build made with -trimpath,
+// which knows no source tree).
 func Load() error {
 	loaded.once.Do(func() {
 		var tried []string
@@ -78,9 +79,11 @@ func Load() error {
 // Library is the path Load opened.
 func Library() string { return loaded.path }
 
-// goosDarwin is macOS's GOOS; the backends are wgpu's, by name.
+// goosDarwin is macOS's GOOS and goosIOS the iPhone's; the backends are
+// wgpu's, by name.
 const (
 	goosDarwin    = "darwin"
+	goosIOS       = "ios"
 	backendOpenGL = "OpenGL"
 	backendVulkan = "Vulkan"
 )
@@ -91,10 +94,21 @@ func libraryFor(goos string) string {
 	switch goos {
 	case "windows":
 		return "wgpu_native.dll"
-	case goosDarwin:
+	case goosDarwin, goosIOS:
 		return "libwgpu_native.dylib"
 	}
 	return "libwgpu_native.so"
+}
+
+// libraryFolder is the folder of internal/wgpu/lib that task wgpu fills
+// for a platform, <os>-<arch>; the iOS simulator's library is its own
+// build, so in the simulator it is iossimulator-<arch>.
+func libraryFolder(goos, goarch string, simulator bool) string {
+	if goos == goosIOS && simulator {
+		return "iossimulator-" + goarch
+	}
+
+	return goos + "-" + goarch
 }
 
 func candidates() []string {
@@ -111,12 +125,16 @@ func candidatesFor(goos, exe string) []string {
 	}
 	if exe != "" {
 		out = append(out, filepath.Join(filepath.Dir(exe), libraryFor(goos)))
-		if goos == goosDarwin {
+		switch goos {
+		case goosDarwin:
 			out = append(out, filepath.Join(filepath.Dir(exe), "..", "Frameworks", libraryFor(goos)))
+		case goosIOS:
+			out = append(out, filepath.Join(filepath.Dir(exe), "Frameworks", libraryFor(goos)))
 		}
 	}
 	if _, file, _, ok := runtime.Caller(0); ok && filepath.IsAbs(file) {
-		out = append(out, filepath.Join(filepath.Dir(file), "lib", runtime.GOOS+"-"+runtime.GOARCH, libraryName()))
+		folder := libraryFolder(runtime.GOOS, runtime.GOARCH, simulator())
+		out = append(out, filepath.Join(filepath.Dir(file), "lib", folder, libraryName()))
 	}
 	return out
 }
@@ -234,7 +252,7 @@ func (i *Instance) RequestAdapter(compatible *Surface) (*Adapter, error) {
 // platform, in its order.
 func Backends() []string {
 	switch runtime.GOOS {
-	case goosDarwin, "ios":
+	case goosDarwin, goosIOS:
 		return []string{"Metal"}
 	case "windows":
 		return []string{"Direct3D 12", backendVulkan, backendOpenGL}
