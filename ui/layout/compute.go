@@ -258,8 +258,10 @@ type output struct {
 	clamped bool
 	// moved is how far down the block's own layout moved its place in its formatting
 	// context, its blocks' margins collapsed through its top: what follows it reads the
-	// context from there, a layout from the cache as much as one performed.
+	// context from there, a layout from the cache as much as one performed. reach is
+	// the highest a child's margins alone placed it, from the block's top (blockResult).
 	moved float32
+	reach float32
 }
 
 func sizeOutput(s size) output {
@@ -352,14 +354,14 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	}
 	// Among floats a layout is the context's as much as the node's: a node that places
 	// floats for what follows is laid out each time, one that reads them alone holds
-	// among the same floats, seen from where it stands.
+	// among the same floats, seen from where its content reaches.
 	places := ctx != nil && (n.holdsFloats || n.inline.pendingFloats())
-	var seen *floatsSeen
+	var floats floatsView
 	if ctx != nil && !places && ctx.hasFloats() {
-		seen = ctx.seen()
+		floats = floatsView{ctx: *ctx, among: true}
 	}
 	if !places {
-		if out, ok := n.cache.get(key, seen); ok {
+		if out, ok := n.cache.get(key, floats); ok {
 			if ctx != nil {
 				ctx.y += out.moved
 			}
@@ -393,7 +395,7 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 		out.moved = ctx.y - entered
 	}
 	if !places && (ctx == nil || ctx.bfc.floats.placed == placed) {
-		n.cache.store(key, out, seen)
+		n.cache.store(key, out, floats)
 	}
 	return out
 }

@@ -100,8 +100,34 @@ type cacheEntry struct {
 	ok   bool
 	key  cacheKey
 	size size
-	// seen is the floats the size was measured among, nil for none.
-	seen *floatsSeen
+	// seen is the floats the size was measured among, nil for none, from reach below
+	// the block's top (reachOf).
+	seen  *floatsSeen
+	reach float32
+}
+
+// floatsView is the floats a block's layout can see from its place in its formatting
+// context as it enters it, none when among is unset: at gives those its content
+// reaches, from reach below its top. The context is copied, since the layout moves it.
+type floatsView struct {
+	ctx   blockContext
+	among bool
+}
+
+func (v floatsView) at(reach float32) *floatsSeen {
+	if !v.among {
+		return nil
+	}
+
+	return v.ctx.seenFrom(reach)
+}
+
+// reachOf is how far below its top a block's layout out reaches, from where it reads
+// its formatting context's floats: above it, negative, when its children's margins
+// place one above it, its own margins collapse through its top, or its content
+// overflows there.
+func reachOf(out output) float32 {
+	return min(0, out.reach, out.moved+min(0, out.overflow.rect.t))
 }
 
 // cache keeps entries of every sizing and margin-collapsing mode side by side, keyed by
@@ -127,9 +153,9 @@ type cache struct {
 	empty    bool
 }
 
-// get is the layout kept for in among the floats seen, nil for none: the
-// final layout kept holds among the same floats alone.
-func (c *cache) get(in input, seen *floatsSeen) (output, bool) {
+// get is the layout kept for in among the floats in view: the final layout kept holds
+// among the same floats alone, seen from where its content reached.
+func (c *cache) get(in input, floats floatsView) (output, bool) {
 	key := keyOf(in)
 	switch {
 	case in.run == performLayout && in.probe:
@@ -137,7 +163,7 @@ func (c *cache) get(in input, seen *floatsSeen) (output, bool) {
 			return c.probe, true
 		}
 	case in.run == performLayout:
-		if c.hasFinal && c.finalKey == key && c.finalSeen.same(seen) {
+		if c.hasFinal && c.finalKey == key && c.finalSeen.same(floats.at(reachOf(c.final))) {
 			return c.final, true
 		}
 	case in.run == computeSize:
@@ -147,7 +173,7 @@ func (c *cache) get(in input, seen *floatsSeen) (output, bool) {
 			}
 			if e.key.knownAvail == key.knownAvail && e.key.knownIsDefinite == key.knownIsDefinite && e.key.mode == key.mode &&
 				e.key.clamp == key.clamp && e.key.parentSize() == key.parentSize() && e.key.sizeValidFor(key) &&
-				e.seen.same(seen) {
+				e.seen.same(floats.at(e.reach)) {
 				c.recent |= 1 << i
 				return sizeOutput(e.size), true
 			}
@@ -156,12 +182,14 @@ func (c *cache) get(in input, seen *floatsSeen) (output, bool) {
 	return output{}, false
 }
 
-// store keeps out as in's layout, among the floats seen, nil for none.
-func (c *cache) store(in input, out output, seen *floatsSeen) {
+// store keeps out as in's layout, among the floats in view that its content reached.
+func (c *cache) store(in input, out output, floats floatsView) {
 	if in.run == performHiddenLayout {
 		return
 	}
 	key := keyOf(in)
+	reach := reachOf(out)
+	seen := floats.at(reach)
 	switch {
 	case in.run == performLayout && in.probe:
 		c.empty = false
@@ -177,7 +205,7 @@ func (c *cache) store(in input, out output, seen *floatsSeen) {
 		}
 		c.empty = false
 		for i := range c.measures {
-			if c.measures[i].ok && c.measures[i].key == key && c.measures[i].seen.same(seen) {
+			if c.measures[i].ok && c.measures[i].key == key && c.measures[i].reach == reach && c.measures[i].seen.same(seen) {
 				c.measures[i].size = out.size
 				c.recent |= 1 << i
 				return
@@ -187,7 +215,7 @@ func (c *cache) store(in input, out output, seen *floatsSeen) {
 			c.recent &^= 1 << c.next
 			c.next = (c.next + 1) % cacheSize
 		}
-		c.measures[c.next] = cacheEntry{ok: true, key: key, size: out.size, seen: seen}
+		c.measures[c.next] = cacheEntry{ok: true, key: key, size: out.size, seen: seen, reach: reach}
 		c.recent |= 1 << c.next
 		c.next = (c.next + 1) % cacheSize
 	}
