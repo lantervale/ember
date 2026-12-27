@@ -387,7 +387,7 @@ func (x *readBack) computedText(name string, v []Component) string {
 		}
 	}
 	if name == kwContent {
-		v = x.picturesAsComputed(x.attrStrings(v))
+		v = x.attrStrings(v)
 	}
 	if name == computed.PropColumnRuleWidth || name == computed.PropRowRuleWidth {
 		return x.writtenWidths(name, v)
@@ -414,27 +414,6 @@ func (x *readBack) attrStrings(v []Component) []Component {
 		text, _ := x.Attribute(args[0].Text)
 		out[i] = Component{Token: Token{Kind: String, Text: text}}
 	}
-	return out
-}
-
-// picturesAsComputed is content's value v with each picture that is a function
-// written as it computes on the element, a url() left as it is.
-func (x *readBack) picturesAsComputed(v []Component) []Component {
-	out := make([]Component, len(v))
-	for i, c := range v {
-		out[i] = c
-		if !isCrossFade(c) && !isImageSet(c) {
-			continue
-		}
-
-		picture, read := readImageAsWritten([]Component{c})
-		if !read {
-			continue
-		}
-		text := imageTextOf(x.Image(), picture)
-		out[i] = Component{Token: Token{Kind: Ident, Text: text}}
-	}
-
 	return out
 }
 
