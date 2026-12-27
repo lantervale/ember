@@ -91,6 +91,10 @@ var (
 //nolint:gochecknoglobals // made once, shared by every row
 var (
 	rowStyle = style.New(
+		// a table inside a selected row has cells of its own
+		style.Set(cellColor, style.RGBA(0, 0, 0, 0)),
+		style.Set(cellCorner, style.Px(0)),
+
 		style.When(
 			style.Even,
 			style.BackgroundColor(style.Var(RowStripeColor)),

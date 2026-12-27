@@ -221,3 +221,21 @@ func TestTheCellsOfASelectedRowTakeTheProgramsColour(t *testing.T) {
 
 	assert.Equal(t, "#0000ff", value)
 }
+
+func TestATableInsideASelectedRowKeepsItsOwnColours(t *testing.T) {
+	inside := kit.TableRow("a tile")
+	holder := kit.TableRow("walls")
+	kit.CellOf(holder, 0).Append(kit.Table([]*ui.Node{kit.TableColumn("Tile")}, []*ui.Node{inside}))
+	table := kit.Table([]*ui.Node{kit.TableColumn("Name")}, []*ui.Node{holder})
+	d := usual.Document(kit.Theme())
+	d.Body().Append(table)
+	d.SetSelected(kit.TableGrid(table), 0)
+	d.Layout(geom.V2(400, 400))
+
+	cell := kit.CellOf(inside, 0)
+	background, _ := css.ComputedValue(d, cell, "background-color")
+	corner, _ := css.ComputedValue(d, cell, "border-top-left-radius")
+
+	assert.Equal(t, "#00000000", background)
+	assert.Equal(t, "0px", corner)
+}

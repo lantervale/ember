@@ -96,6 +96,7 @@ var (
 	// checkItemStyle is what an item with a check has besides.
 	checkItemStyle = style.New(
 		style.PaddingLeft(style.Px(8)),
+		style.Set(menuCheckCut, style.Px(-4)),
 
 		style.When(
 			style.Attribute("aria-checked", "false"),
