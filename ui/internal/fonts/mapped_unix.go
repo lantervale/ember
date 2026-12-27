@@ -38,13 +38,12 @@ func fileBytes(path string) ([]byte, error) {
 	return syscall.Mmap(int(f.Fd()), 0, size, syscall.PROT_READ, syscall.MAP_SHARED)
 }
 
-// onReadOnlyDisk reports whether f is on a disk that cannot be written, as the one macOS
-// keeps its fonts on, false where the system does not say.
-func onReadOnlyDisk(f *os.File) bool {
+// diskOf is what the system says of the disk f is on, nothing where it does not say.
+func diskOf(f *os.File) syscall.Statfs_t {
 	var disk syscall.Statfs_t
 	if err := syscall.Fstatfs(int(f.Fd()), &disk); err != nil {
-		return false
+		return syscall.Statfs_t{}
 	}
 
-	return disk.Flags&readOnlyDisk != 0
+	return disk
 }

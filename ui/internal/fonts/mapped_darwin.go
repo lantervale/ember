@@ -8,9 +8,16 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// staysWhole reports whether no program can cut f short: it is on a disk that cannot be
-// written, the one macOS keeps its own fonts on.
-func staysWhole(f *os.File) bool { return onReadOnlyDisk(f) }
+// localDisk is the flag of a disk of this computer, MNT_LOCAL: no other one writes it.
+const localDisk = 0x1000
+
+// staysWhole reports whether no program can cut f short: it is on a disk of this computer
+// that cannot be written, as the one macOS keeps its own fonts on.
+func staysWhole(f *os.File) bool {
+	const both = readOnlyDisk | localDisk
+
+	return diskOf(f).Flags&both == both
+}
 
 // mapFont is the font of those tables of file, a collection, as a file of its own: the
 // font's directory in memory of ours, and the collection mapped right behind it, so every
@@ -34,7 +41,7 @@ func mapFont(file *os.File, version uint32, tables []tableRecord) ([]byte, bool)
 		if int(t.offset)+int(t.length) > size {
 			return nil, false
 		}
-		placed[i] = tableRecord{tag: t.tag, offset: uint32(front) + t.offset, length: t.length}
+		placed[i] = tableRecord{tag: t.tag, offset: uint32(front) + t.offset, length: t.length} //nolint:gosec // whole fits
 	}
 
 	ttf, err := mapBehind(file, front, size)

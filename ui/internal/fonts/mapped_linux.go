@@ -10,9 +10,13 @@ import (
 // cannot be written, or it is root's, as the fonts a package brings. A package manager
 // gives a new version of one in a file of its own, and what is mapped stays.
 func staysWhole(f *os.File) bool {
+	if diskOf(f).Flags&readOnlyDisk != 0 {
+		return true
+	}
+
 	path := f.Name()
 
-	return onReadOnlyDisk(f) || isRoots(path) && isRoots(filepath.Dir(path))
+	return isRoots(path) && isRoots(filepath.Dir(path))
 }
 
 // isRoots reports whether path belongs to root and is not ours to write.

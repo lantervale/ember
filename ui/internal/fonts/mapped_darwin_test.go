@@ -21,8 +21,8 @@ func TestAFontMappedFromACollectionIsTheOneCopied(t *testing.T) {
 	const largest = 30 << 20
 	tried := 0
 	for _, path := range paths {
-		info, err := os.Stat(path)
-		require.NoError(t, err)
+		info, statErr := os.Stat(path)
+		require.NoError(t, statErr)
 		if info.Size() > largest {
 			continue
 		}
@@ -38,15 +38,15 @@ func mappedAsCopied(t *testing.T, path string) {
 	require.NoError(t, err)
 	defer file.Close()
 	for _, face := range scanFile(path) {
-		version, tables, err := tableDirectory(file, face.offset)
-		require.NoError(t, err)
-		copied, err := copyFont(file, version, tables)
-		require.NoError(t, err)
+		version, tables, readErr := tableDirectory(file, face.offset)
+		require.NoError(t, readErr)
+		copied, copyErr := copyFont(file, version, tables)
+		require.NoError(t, copyErr)
 
 		ttf, mapped := mapFont(file, version, tables)
 		require.True(t, mapped, path)
-		alone, err := (&Face{file: &face.installedFace, TTF: ttf}).Alone()
-		require.NoError(t, err)
+		alone, aloneErr := (&Face{file: &face.installedFace, TTF: ttf}).Alone()
+		require.NoError(t, aloneErr)
 		assert.True(t, string(copied) == string(alone), "%s at %d", path, face.offset)
 	}
 }
