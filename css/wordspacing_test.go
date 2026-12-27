@@ -87,7 +87,7 @@ func TestAMarkerTakesWordSpacing(t *testing.T) {
 	if len(warns) > 0 {
 		t.Fatal(warnings(warns))
 	}
-	if m := dom.Data(li).Marker; m == nil || m.WordSpacing.Px != 4 {
+	if m := dom.Data(li).Marker(); m == nil || m.WordSpacing.Px != 4 {
 		t.Errorf("marker: %+v", m)
 	}
 }

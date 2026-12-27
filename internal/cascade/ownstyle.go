@@ -1,6 +1,8 @@
 package cascade
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 )
@@ -88,10 +90,10 @@ func appendTaken(list, typed []*rules.Declaration) []*rules.Declaration {
 	return list
 }
 
-// appendDefaults adds to list the declarations of n's default styles that hold, the
+// appendBaseStyles adds to list the declarations of n's base styles that hold, the
 // later winning.
-func appendDefaults(list []*rules.Declaration, n *dom.Node) []*rules.Declaration {
-	rules.Defaults(n, func(s *rules.Style) {
+func appendBaseStyles(list []*rules.Declaration, n *dom.Node) []*rules.Declaration {
+	rules.BaseStyles(n, func(s *rules.Style) {
 		for _, part := range takenOf(s).parts {
 			if part.Condition.Holds(n) {
 				list = append(list, part.Declarations...)
@@ -102,11 +104,11 @@ func appendDefaults(list []*rules.Declaration, n *dom.Node) []*rules.Declaration
 	return list
 }
 
-// defaultStyles adds n's default styles to the matched: over every rule of the default
+// baseStyles adds n's base styles to the matched: over every rule of the default
 // look and under all that is the author's, the important declarations as the others.
-func (m *matcher) defaultStyles(n *dom.Node) {
+func (m *matcher) baseStyles(n *dom.Node) {
 	from := len(m.decls)
-	m.decls = appendDefaults(m.decls, n)
+	m.decls = appendBaseStyles(m.decls, n)
 	m.group(from, applied{level: agentNormal, Inline: true})
 }
 
@@ -128,7 +130,7 @@ func (r *restyler) warnRefused(n *dom.Node) {
 		}
 	}
 
-	rules.Defaults(n, func(s *rules.Style) { r.warnOf(n, takenOf(s).refused) })
+	rules.BaseStyles(n, func(s *rules.Style) { r.warnOf(n, takenOf(s).refused) })
 }
 
 func (r *restyler) warnOf(n *dom.Node, refused []*rules.Declaration) {
@@ -138,6 +140,29 @@ func (r *restyler) warnOf(n *dom.Node, refused []*rules.Declaration) {
 			Pos:  d.Pos(),
 			Msg:  refusal(d),
 		})
+	}
+}
+
+// learnBelow learns the variables named by the elements to restyle under n, itself
+// among them: the registry is made once, before any of them is styled. All under an
+// element that moved are read, as they may come from another Document (moved).
+func (r *restyler) learnBelow(n *dom.Node, moved bool) {
+	if n.IsText() {
+		return
+	}
+
+	data := dom.Data(n)
+	moved = moved || slices.Contains(data.Changed, dom.Moved)
+	unknown := moved || data.Style == nil
+	if unknown || data.Dirty&dom.DirtyStyle != 0 {
+		r.learnStyled(n)
+	}
+	if !unknown && data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) == 0 {
+		return
+	}
+
+	for _, child := range n.Children() {
+		r.learnBelow(child, moved)
 	}
 }
 
@@ -160,5 +185,5 @@ func (r *restyler) learnStyled(n *dom.Node) {
 		}
 	}
 
-	rules.Defaults(n, func(s *rules.Style) { r.env.variables.learn(s.Variables()) })
+	rules.BaseStyles(n, func(s *rules.Style) { r.env.variables.learn(s.Variables()) })
 }

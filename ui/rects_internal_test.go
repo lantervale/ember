@@ -51,7 +51,7 @@ func TestAScrollMovesTheBoxesAndTouchesNoNode(t *testing.T) {
 	d.Layout(geom.V2(300, 200))
 	top, placed := items[0].Box().Y, d.placed
 
-	dom.Data(list).Scroll = geom.V2(0, 60)
+	dom.Data(list).SetScroll(geom.V2(0, 60))
 	d.Layout(geom.V2(300, 200))
 
 	assert.Equal(t, placed, d.placed)

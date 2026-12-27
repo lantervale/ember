@@ -366,10 +366,10 @@ func (t *Transitions) SetInitialFamily(family []string) {
 
 // MeasureInk has a drop cap (initial-letter) ask ink where its glyphs
 // draw, as Chrome sizes the box round their ink; without it the box is
-// as long as the letters' advance.
-func (t *Transitions) MeasureInk(ink func(f computed.Font, text string, o computed.TextOrientation) (start,
-	length float32,
-	ok bool)) {
+// as long as the letters' advance, and ends at their baseline.
+func (t *Transitions) MeasureInk(
+	ink func(f computed.Font, text string, o computed.TextOrientation) (computed.Ink, bool),
+) {
 	t.touch()
 	t.env.ink = ink
 }
@@ -479,12 +479,11 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	if t.stale {
 		t.wholes = append(t.wholes, t.cause())
 	}
-	r.run(root, t.stale)
+	r.learnBelow(root, false)
+	learned := t.registerLearned()
+	r.run(root, t.stale || learned)
 	t.restyles = r.restyles
 	t.stale = false
-	if t.registerLearned() {
-		r.run(root, true)
-	}
 	if (len(t.anims) > 0 || t.rekey) && t.animate() {
 		r.run(root, false)
 	}
@@ -1061,7 +1060,7 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 // theirs, its ::marker's among them.
 func (t *Transitions) carry(n *dom.Node, c color.Color) {
 	kids := n.Flow()
-	if g := dom.Data(n).MarkerNode; g != nil {
+	if g := dom.Data(n).MarkerNode(); g != nil {
 		kids = append(slices.Clip(kids), g)
 	}
 	for _, k := range kids {

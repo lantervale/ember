@@ -533,8 +533,10 @@ func (c *inlineContent) spaceHan(fonts box.Fonts) {
 			continue
 		case word:
 		case gap, newline, atomic, marker, tab, softHyphen:
-			have = false
-			continue
+			if !p.wide {
+				have = false
+				continue
+			}
 		}
 		st := c.runs[p.run].st
 		if st.Mode.Vertical() && st.Combine {

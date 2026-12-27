@@ -121,9 +121,6 @@ func (x *ctx) sharable(decls []*rules.Declaration) bool {
 			}
 			continue
 		}
-		if d.SetFrom() != nil {
-			continue
-		}
 		if x.env.props != nil && x.env.props.Registered(d.Name()) {
 			return false
 		}

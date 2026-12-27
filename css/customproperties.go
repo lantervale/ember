@@ -94,7 +94,7 @@ func (r reader) lookup(name string) ([]Component, bool) {
 	}
 	r.resolving[name] = true
 	r.stack = append(r.stack, name)
-	v, ok := r.outOfCalls(name, customTokens(d))
+	v, ok := r.outOfCalls(name, sourceOf(d).value)
 	registered := registryIn(r.on.Registered()).get(name)
 	if ok && registered != nil && len(r.stack) > 1 {
 		r.unitCycle(v)
@@ -120,16 +120,6 @@ func (r reader) lookup(name string) ([]Component, bool) {
 	}
 	r.vars[name] = v
 	return v, ok
-}
-
-// customTokens is what d gives a custom property, as tokens: those it was written with, or
-// a reading of the variable whose value it gives.
-func customTokens(d *Declaration) []Component {
-	if source := d.SetFrom(); source != nil {
-		return parsedVar(readingText(source.Reading()))
-	}
-
-	return sourceOf(d).value
 }
 
 // settledTokens is a custom property an element settled on, as tokens.

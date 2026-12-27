@@ -306,7 +306,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		inherits, passed = r.restyle(n, data, parent, rem, r.byCustomsAlone(force, deep, own))
 		deep = r.deepUnder(parent, old, data.Style, deep)
 		recontained = containerMoved(old, data.Style)
-		data.StyledDir = selectors.AutoDirection(n)
+		data.SetStyledDir(selectors.AutoDirection(n))
 	}
 	data.StyledState = n.State()
 	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree | dom.DirtyState
@@ -367,10 +367,15 @@ func containerMoved(old, now *computed.Computed) bool {
 }
 
 // deepUnder is deep, or true where a node without a parent, the root, went from the
-// style old to now and its units (rem, rlh, rex and the like) with it. The cache of
-// styles, whose keys say nothing of the root, is emptied then.
+// style old to now and its units (rem, rlh, rex and the like) with it, or the viewport's,
+// by the bars it always shows. The cache of styles, whose keys say nothing of the root,
+// is emptied where its font moved; it holds no style that read the viewport's.
 func (r *restyler) deepUnder(parent, old, now *computed.Computed, deep bool) bool {
-	if parent != nil || old == nil || old == now {
+	if parent != nil {
+		return deep
+	}
+	deep = r.env.showsBars(now) && old != nil || deep
+	if old == nil || old == now {
 		return deep
 	}
 	if old.LineHeight == now.LineHeight && old.Font.Equal(now.Font) {
@@ -402,8 +407,8 @@ func (r *restyler) unstyled(n *dom.Node, data *dom.Pipeline, moved dom.State) bo
 // direction from the text below it than when it was styled: what :dir()
 // answers in its subtree changed.
 func dirMoved(n *dom.Node, data *dom.Pipeline) bool {
-	return data.StyledDir != "" && data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) != 0 &&
-		selectors.AutoDirection(n) != data.StyledDir
+	return data.StyledDir() != "" && data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) != 0 &&
+		selectors.AutoDirection(n) != data.StyledDir()
 }
 
 // recountFor has the counters read again when a tree change (tree) of
@@ -574,7 +579,6 @@ func (r *restyler) dropCtx() { r.depth-- }
 func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) *computed.Computed {
 	inline := r.inlineOf(n)
 	r.warnRefused(n)
-	r.learnStyled(n)
 	r.m.hints = r.hintsOf(r.m.hints[:0], n)
 	r.inCache, r.stored = false, nil
 	root := parent == nil

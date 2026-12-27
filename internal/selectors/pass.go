@@ -159,10 +159,10 @@ type keptAnswers map[*Selector]bool
 // keep has the element asked keep answered.
 func (k hasKey) keep(answered bool) {
 	data := dom.Data(k.anchor)
-	kept, _ := data.HasAnswers.(keptAnswers)
+	kept, _ := data.HasAnswers().(keptAnswers)
 	if kept == nil {
 		kept = keptAnswers{}
-		data.HasAnswers = kept
+		data.SetHasAnswers(kept)
 	}
 	kept[k.rels] = answered
 }
@@ -192,7 +192,7 @@ func Turned(rels []Selector, a *dom.Node) bool {
 	if len(rels) == 0 {
 		return false
 	}
-	kept, _ := dom.Data(a).HasAnswers.(keptAnswers)
+	kept, _ := dom.Data(a).HasAnswers().(keptAnswers)
 	before, asked := kept[&rels[0]]
 
 	return asked && hasOnce(rels, a) != before
@@ -201,14 +201,14 @@ func Turned(rels []Selector, a *dom.Node) bool {
 // ForgetAnswers drops the answers a keeps to the :has() that live does not hold.
 func ForgetAnswers(a *dom.Node, live map[*Selector]bool) {
 	data := dom.Data(a)
-	kept, _ := data.HasAnswers.(keptAnswers)
+	kept, _ := data.HasAnswers().(keptAnswers)
 	for rels := range kept {
 		if !live[rels] {
 			delete(kept, rels)
 		}
 	}
 	if len(kept) == 0 {
-		data.HasAnswers = nil
+		data.SetHasAnswers(nil)
 	}
 }
 
@@ -281,7 +281,7 @@ func Searched() int {
 }
 
 func AnswersKept(a *dom.Node) int {
-	kept, _ := dom.Data(a).HasAnswers.(keptAnswers)
+	kept, _ := dom.Data(a).HasAnswers().(keptAnswers)
 
 	return len(kept)
 }

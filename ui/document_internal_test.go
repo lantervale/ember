@@ -71,7 +71,7 @@ func TestAnUnchangedDocumentKeepsItsBoxes(t *testing.T) {
 	d.Layout(size)
 	tree := d.tree
 
-	dom.Data(box).Scroll = geom.V2(0, 30)
+	dom.Data(box).SetScroll(geom.V2(0, 30))
 	d.Layout(size)
 	assert.Same(t, tree, d.tree, "nothing to lay out again")
 	assert.Equal(t, geom.V2(0, 30), d.tree.Of[box].Scroll, "the scroll offset still moves")

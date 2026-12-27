@@ -33,8 +33,8 @@ const (
 	// Hint is what the element's presentational attributes stand for, a
 	// picture's width and height.
 	Hint
-	// DefaultStyle is what the element's control gives it by ui.DefaultStyle.
-	DefaultStyle
+	// BaseStyle is what the element's control gives it by ui.BaseStyle.
+	BaseStyle
 )
 
 // Match is one source of declarations that apply to an element: a rule
@@ -146,8 +146,8 @@ func winsAny(winner map[string]*Declaration, d *Declaration) bool {
 
 func originOf(f cascade.Found) Origin {
 	switch {
-	case f.DefaultStyle:
-		return DefaultStyle
+	case f.BaseStyle:
+		return BaseStyle
 	case f.Inline:
 		return Inline
 	case f.Hint:
