@@ -26,12 +26,12 @@ func SetStyled(n *Node, given ...style.Given) {
 	rules.SetStyled(n, given...)
 }
 
-// DefaultStyle gives an element the style it has before the program says anything of it:
+// BaseStyle gives an element the style it has before the program says anything of it:
 // what a control of a kit looks like. It stands over the sets of Defaults and under all
 // the rest, so a class, a rule of any sheet and Styled each win over it, whatever their
 // weight. Of two on one element the later wins, property by property.
-func DefaultStyle(s *style.Style) Arg {
+func BaseStyle(s *style.Style) Arg {
 	return option(func(n *Node) {
-		rules.AddDefault(n, s)
+		rules.AddBaseStyle(n, s)
 	})
 }

@@ -12,20 +12,20 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// defaultAttribute marks the elements of one default style (ui.DefaultStyle).
-const defaultAttribute = "data-ember-default"
+// baseAttribute marks the elements of one base style (ui.BaseStyle).
+const baseAttribute = "data-ember-base"
 
-// stated is what the default styles of an element declare while it is what asked says, a
+// stated is what the base styles of an element declare while it is what asked says, a
 // selector that weighs nothing, "" for always.
 type stated struct {
 	asked string
 	text  string
 }
 
-// defaultParts are the default styles of n, in the order they apply.
-func defaultParts(d *ui.Document, n *dom.Node) []stated {
+// baseParts are the base styles of n, in the order they apply.
+func baseParts(d *ui.Document, n *dom.Node) []stated {
 	var parts []stated
-	rules.Defaults(n, func(s *rules.Style) {
+	rules.BaseStyles(n, func(s *rules.Style) {
 		for _, part := range s.StyleParts() {
 			text := css.OwnText(nil, "", part.Declarations)
 			parts = append(parts, stated{
@@ -54,9 +54,9 @@ func conditionText(c rules.Condition) string {
 	return b.String()
 }
 
-// defaultName is what defaultAttribute holds on the elements whose default styles are
+// baseName is what baseAttribute holds on the elements whose base styles are
 // parts.
-func defaultName(parts []stated) string {
+func baseName(parts []stated) string {
 	sum := fnv.New64a()
 	for _, part := range parts {
 		fmt.Fprintf(sum, "%s { %s }\n", part.asked, part.text)
@@ -65,22 +65,22 @@ func defaultName(parts []stated) string {
 	return strconv.FormatUint(sum.Sum64(), 36)
 }
 
-// defaultStyles writes the default styles of d's elements over the default look and under
+// baseStyles writes the base styles of d's elements over the default look and under
 // the program's sheets, as the cascade has them: the rules of each that differs.
-func defaultStyles(b *strings.Builder, d *ui.Document) {
+func baseStyles(b *strings.Builder, d *ui.Document) {
 	written := map[string]bool{}
 	for n := range withDescendants(d.HTML()) {
-		parts := defaultParts(d, n)
-		name := defaultName(parts)
+		parts := baseParts(d, n)
+		name := baseName(parts)
 		if len(parts) == 0 || written[name] {
 			continue
 		}
 		if len(written) == 0 {
-			b.WriteString("@layer ember-default-style {\n")
+			b.WriteString("@layer ember-base-style {\n")
 		}
 		written[name] = true
 		for _, part := range parts {
-			fmt.Fprintf(b, "[%s=%q]%s { %s }\n", defaultAttribute, name, part.asked, part.text)
+			fmt.Fprintf(b, "[%s=%q]%s { %s }\n", baseAttribute, name, part.asked, part.text)
 		}
 	}
 	if len(written) > 0 {

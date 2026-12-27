@@ -131,7 +131,7 @@ func sheets(b *strings.Builder, d *ui.Document) error {
 	}
 	b.WriteString("@layer ember-user-agent {\n" + states(inline(d, renamed(look, names), nil)) + "}\n")
 	b.WriteString(truncateStart)
-	defaultStyles(b, d)
+	baseStyles(b, d)
 	for _, s := range d.Sheets() {
 		b.WriteString(states(inline(d, renamed(css.SheetText(s), names), s.URL)))
 	}
@@ -249,8 +249,8 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 			write("data-ember-"+p.name, "")
 		}
 	}
-	if parts := defaultParts(d, n); len(parts) > 0 {
-		write(defaultAttribute, defaultName(parts))
+	if parts := baseParts(d, n); len(parts) > 0 {
+		write(baseAttribute, baseName(parts))
 	}
 	if s := dom.Data(n).Scroll; s.X != 0 || s.Y != 0 {
 		write("data-ember-scroll", fmt.Sprintf("%g %g", s.X, s.Y))
@@ -1045,7 +1045,7 @@ func variables(d *ui.Document) []css.PropertyDefinition {
 		for _, declaration := range slices.Concat(before, after) {
 			learn(declaration.Variables())
 		}
-		rules.Defaults(n, func(s *rules.Style) { learn(s.Variables()) })
+		rules.BaseStyles(n, func(s *rules.Style) { learn(s.Variables()) })
 	}
 
 	return defs

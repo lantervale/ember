@@ -31,7 +31,7 @@ var keyColor = style.Custom("test-key-color", keyBlue)
 // key is a control as a kit makes one: its own style, a variable for what can change,
 // then what the program adds.
 func key(args ...ui.Arg) *ui.Node {
-	args = append([]ui.Arg{ui.DefaultStyle(keyStyle)}, args...)
+	args = append([]ui.Arg{ui.BaseStyle(keyStyle)}, args...)
 
 	return html.Button(args...)
 }
@@ -74,7 +74,7 @@ func TestAStyleHoldsInEachOfItsStates(t *testing.T) {
 	t.Parallel()
 
 	for name, arg := range map[string]ui.Arg{
-		"a default style":   ui.DefaultStyle(keyStyle),
+		"a base style":      ui.BaseStyle(keyStyle),
 		"the program's own": ui.Styled(keyStyle),
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -121,7 +121,7 @@ func TestAWhenInAnotherAsksForBothStates(t *testing.T) {
 
 // Whatever a program says of a control wins over what the control's kit gave it, in every
 // state, with no weight to count.
-func TestTheProgramAlwaysWinsOverADefaultStyle(t *testing.T) {
+func TestTheProgramAlwaysWinsOverABaseStyle(t *testing.T) {
 	t.Parallel()
 	ofClass := css.CSS(".mine { background-color: #ff0000 }")
 	ofTag := css.CSS("button { background-color: #ff0000 }")
@@ -154,17 +154,17 @@ func TestTheProgramAlwaysWinsOverADefaultStyle(t *testing.T) {
 	}
 }
 
-func TestAnImportantDefaultStyleLosesToTheProgramToo(t *testing.T) {
+func TestAnImportantBaseStyleLosesToTheProgramToo(t *testing.T) {
 	t.Parallel()
 	important := style.New(rules.Important(style.BackgroundColor(keyBlue)))
-	n := html.Button(ui.DefaultStyle(important), ui.Class("mine"))
+	n := html.Button(ui.BaseStyle(important), ui.Class("mine"))
 	doc := usual.Document(css.CSS(".mine { background-color: #ff0000 }"))
 	doc.Body().Append(n)
 
 	assert.Equal(t, redShown, backgroundOf(t, doc, n))
 }
 
-func TestAVariableReachesADefaultStyle(t *testing.T) {
+func TestAVariableReachesABaseStyle(t *testing.T) {
 	t.Parallel()
 	danger := style.New(style.Set(keyColor, keyRed))
 
@@ -180,7 +180,7 @@ func TestAVariableReachesADefaultStyle(t *testing.T) {
 	}
 }
 
-func TestADefaultStyleWinsOverTheDefaultLook(t *testing.T) {
+func TestABaseStyleWinsOverTheDefaultLook(t *testing.T) {
 	t.Parallel()
 	look := style.Sheet("look",
 		style.Rule(
@@ -195,10 +195,10 @@ func TestADefaultStyleWinsOverTheDefaultLook(t *testing.T) {
 	assert.Equal(t, blueShown, backgroundOf(t, doc, n))
 }
 
-func TestOfTwoDefaultStylesTheLaterWinsPropertyByProperty(t *testing.T) {
+func TestOfTwoBaseStylesTheLaterWinsPropertyByProperty(t *testing.T) {
 	t.Parallel()
 	variant := style.New(style.BackgroundColor(keyRed))
-	n := key(ui.DefaultStyle(variant))
+	n := key(ui.BaseStyle(variant))
 	doc := usual.Document()
 	doc.Body().Append(n)
 
@@ -280,7 +280,7 @@ func TestAStyleAsksForAttributesAndPlaces(t *testing.T) {
 	)
 	rows := html.Div()
 	for range 3 {
-		rows.Append(html.Div(ui.DefaultStyle(row)))
+		rows.Append(html.Div(ui.BaseStyle(row)))
 	}
 	menu := html.Div(ui.Styled(closed))
 	doc := usual.Document()
@@ -318,8 +318,8 @@ func TestAVariableSetInAStateReachesTheControlAndItsParts(t *testing.T) {
 			style.Set(keyColor, keyGold),
 		),
 	)
-	part := html.Span(ui.DefaultStyle(style.New(style.BackgroundColor(style.Var(keyColor)))))
-	n := html.Button(ui.DefaultStyle(button), part)
+	part := html.Span(ui.BaseStyle(style.New(style.BackgroundColor(style.Var(keyColor)))))
+	n := html.Button(ui.BaseStyle(button), part)
 	doc := usual.Document()
 	doc.Body().Append(n)
 
@@ -331,7 +331,7 @@ func TestAVariableSetInAStateReachesTheControlAndItsParts(t *testing.T) {
 	assert.Equal(t, blueShown, backgroundOf(t, doc, part))
 }
 
-func TestTheRulesOfAnElementNameItsDefaultStyle(t *testing.T) {
+func TestTheRulesOfAnElementNameItsBaseStyle(t *testing.T) {
 	t.Parallel()
 	n := key(ui.Styled(style.Height(style.Px(20))))
 	doc := usual.Document()
@@ -345,7 +345,7 @@ func TestTheRulesOfAnElementNameItsDefaultStyle(t *testing.T) {
 		}
 	}
 
-	assert.Equal(t, []css.Origin{css.Inline, css.DefaultStyle}, origins, "the strongest first")
+	assert.Equal(t, []css.Origin{css.Inline, css.BaseStyle}, origins, "the strongest first")
 }
 
 // BenchmarkAThousandButtons is a list of a thousand buttons styled for the first time,
@@ -365,7 +365,7 @@ func BenchmarkAThousandButtons(b *testing.B) {
 		arg  func() ui.Arg
 	}{
 		{"class", func() ui.Arg { return ui.Class("key") }},
-		{"style", func() ui.Arg { return ui.DefaultStyle(keyStyle) }},
+		{"style", func() ui.Arg { return ui.BaseStyle(keyStyle) }},
 	} {
 		page := func() (*ui.Document, *ui.Node) {
 			list := html.Div()

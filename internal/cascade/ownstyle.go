@@ -88,10 +88,10 @@ func appendTaken(list, typed []*rules.Declaration) []*rules.Declaration {
 	return list
 }
 
-// appendDefaults adds to list the declarations of n's default styles that hold, the
+// appendBaseStyles adds to list the declarations of n's base styles that hold, the
 // later winning.
-func appendDefaults(list []*rules.Declaration, n *dom.Node) []*rules.Declaration {
-	rules.Defaults(n, func(s *rules.Style) {
+func appendBaseStyles(list []*rules.Declaration, n *dom.Node) []*rules.Declaration {
+	rules.BaseStyles(n, func(s *rules.Style) {
 		for _, part := range takenOf(s).parts {
 			if part.Condition.Holds(n) {
 				list = append(list, part.Declarations...)
@@ -102,11 +102,11 @@ func appendDefaults(list []*rules.Declaration, n *dom.Node) []*rules.Declaration
 	return list
 }
 
-// defaultStyles adds n's default styles to the matched: over every rule of the default
+// baseStyles adds n's base styles to the matched: over every rule of the default
 // look and under all that is the author's, the important declarations as the others.
-func (m *matcher) defaultStyles(n *dom.Node) {
+func (m *matcher) baseStyles(n *dom.Node) {
 	from := len(m.decls)
-	m.decls = appendDefaults(m.decls, n)
+	m.decls = appendBaseStyles(m.decls, n)
 	m.group(from, applied{level: agentNormal, Inline: true})
 }
 
@@ -128,7 +128,7 @@ func (r *restyler) warnRefused(n *dom.Node) {
 		}
 	}
 
-	rules.Defaults(n, func(s *rules.Style) { r.warnOf(n, takenOf(s).refused) })
+	rules.BaseStyles(n, func(s *rules.Style) { r.warnOf(n, takenOf(s).refused) })
 }
 
 func (r *restyler) warnOf(n *dom.Node, refused []*rules.Declaration) {
@@ -181,5 +181,5 @@ func (r *restyler) learnStyled(n *dom.Node) {
 		}
 	}
 
-	rules.Defaults(n, func(s *rules.Style) { r.env.variables.learn(s.Variables()) })
+	rules.BaseStyles(n, func(s *rules.Style) { r.env.variables.learn(s.Variables()) })
 }

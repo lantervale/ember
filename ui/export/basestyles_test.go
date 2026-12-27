@@ -17,9 +17,9 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// The page holds a control's default style once for all alike, its states with it, between the
+// The page holds a control's base style once for all alike, its states with it, between the
 // default look and the program's sheets.
-func TestDefaultStylesTravelBetweenTheDefaultLookAndTheSheets(t *testing.T) {
+func TestBaseStylesTravelBetweenTheDefaultLookAndTheSheets(t *testing.T) {
 	t.Parallel()
 	button := style.New(
 		style.Width(style.Px(41)),
@@ -28,9 +28,9 @@ func TestDefaultStylesTravelBetweenTheDefaultLookAndTheSheets(t *testing.T) {
 			style.Width(style.Px(43)),
 		),
 	)
-	hovered := html.Button(ui.DefaultStyle(button))
+	hovered := html.Button(ui.BaseStyle(button))
 	doc := usual.Document(css.CSS(".mine { width: 47px }"))
-	doc.Body().Append(html.Button(ui.DefaultStyle(button)), html.Button(ui.DefaultStyle(button)), hovered)
+	doc.Body().Append(html.Button(ui.BaseStyle(button)), html.Button(ui.BaseStyle(button)), hovered)
 	hovered.SetState(dom.Hover, true)
 
 	var page strings.Builder
@@ -39,16 +39,16 @@ func TestDefaultStylesTravelBetweenTheDefaultLookAndTheSheets(t *testing.T) {
 
 	assert.Equal(t, 1, strings.Count(written, "{ width: 41px }"))
 	assert.Equal(t, 1, strings.Count(written, ":where(:is(:hover, [data-ember-hover])) { width: 43px }"))
-	assert.Equal(t, 3, strings.Count(written, "<button data-ember-default=")+
-		strings.Count(written, `<button data-ember-hover="" data-ember-default=`))
+	assert.Equal(t, 3, strings.Count(written, "<button data-ember-base=")+
+		strings.Count(written, `<button data-ember-hover="" data-ember-base=`))
 	look := strings.Index(written, "@layer ember-user-agent")
-	defaults := strings.Index(written, "@layer ember-default-style")
+	defaults := strings.Index(written, "@layer ember-base-style")
 	sheet := strings.Index(written, ".mine")
 	assert.Less(t, look, defaults)
 	assert.Less(t, defaults, sheet)
 }
 
-func TestTheConditionsOfADefaultStyleTravelInTheirOrder(t *testing.T) {
+func TestTheConditionsOfABaseStyleTravelInTheirOrder(t *testing.T) {
 	t.Parallel()
 	cell := style.New(
 		style.Width(style.Px(1)),
@@ -57,7 +57,7 @@ func TestTheConditionsOfADefaultStyleTravelInTheirOrder(t *testing.T) {
 			style.Width(style.Px(2)),
 		),
 		style.When(
-			style.Class("a:b"),
+			style.Attribute("a:b", "c"),
 			style.When(
 				style.Even,
 				style.Width(style.Px(3)),
@@ -69,17 +69,17 @@ func TestTheConditionsOfADefaultStyleTravelInTheirOrder(t *testing.T) {
 		),
 	)
 	doc := usual.Document()
-	doc.Body().Append(html.Div(ui.DefaultStyle(cell)))
+	doc.Body().Append(html.Div(ui.BaseStyle(cell)))
 
 	var page strings.Builder
 	require.NoError(t, export.Write(&page, doc))
 
-	_, rules, _ := strings.Cut(page.String(), "@layer ember-default-style {\n")
+	_, rules, _ := strings.Cut(page.String(), "@layer ember-base-style {\n")
 	rules, _, _ = strings.Cut(rules, "\n}\n")
-	name := regexp.MustCompile(`\[data-ember-default="\w+"\]`)
+	name := regexp.MustCompile(`\[data-ember-base="\w+"\]`)
 	want := `N { width: 1px }
 N:where(:is(:focus-visible, [data-ember-focus-visible])) { width: 2px }
-N:where(.a\:b):where(:nth-child(2n)) { width: 3px }
+N:where([a\:b="c"]):where(:nth-child(2n)) { width: 3px }
 N:where(:not([open])) { width: 4px }`
 	assert.Equal(t, want, name.ReplaceAllString(rules, "N"))
 }

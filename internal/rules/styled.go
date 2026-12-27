@@ -24,20 +24,20 @@ type Piece struct {
 func (s *Style) Own() Piece { return Piece{Style: s} }
 
 // typedStyle is what a node keeps of its typed style (dom.Pipeline.Styled): its own
-// pieces, in the order they were written, and its default styles.
+// pieces, in the order they were written, and its base styles.
 type typedStyle struct {
-	pieces   []Piece
-	defaults []*Style
+	pieces []Piece
+	bases  []*Style
 }
 
-// onlyDefault is a typedStyle of one default style, which a node holds without a word of
+// onlyBase is a typedStyle of one base style, which a node holds without a word of
 // memory of its own: most of a kit's elements are such.
-type onlyDefault struct{ style *Style }
+type onlyBase struct{ style *Style }
 
 func typedOf(n *dom.Node) typedStyle {
 	switch kept := dom.Data(n).Styled.(type) {
-	case onlyDefault:
-		return typedStyle{defaults: []*Style{kept.style}}
+	case onlyBase:
+		return typedStyle{bases: []*Style{kept.style}}
 	case *typedStyle:
 		return *kept
 	}
@@ -78,28 +78,28 @@ func holding(pieces []Piece, n *dom.Node) []*Declaration {
 	return held
 }
 
-// Defaults calls yield with each default style n is given, the later one winning over
+// BaseStyles calls yield with each base style n is given, the later one winning over
 // those before it. They stand over the sets of the default look, and under every sheet.
-func Defaults(n *dom.Node, yield func(s *Style)) {
+func BaseStyles(n *dom.Node, yield func(s *Style)) {
 	switch kept := dom.Data(n).Styled.(type) {
-	case onlyDefault:
+	case onlyBase:
 		yield(kept.style)
 	case *typedStyle:
-		for _, s := range kept.defaults {
+		for _, s := range kept.bases {
 			yield(s)
 		}
 	}
 }
 
-// AddDefault gives n the default style s, over those it has.
-func AddDefault(n *dom.Node, s *Style) {
+// AddBaseStyle gives n the base style s, over those it has.
+func AddBaseStyle(n *dom.Node, s *Style) {
 	kept := typedOf(n)
-	if last := len(kept.defaults) - 1; last >= 0 && kept.defaults[last] == s {
+	if last := len(kept.bases) - 1; last >= 0 && kept.bases[last] == s {
 		return
 	}
 
-	others := slices.DeleteFunc(slices.Clone(kept.defaults), func(had *Style) bool { return had == s })
-	kept.defaults = slices.Concat(others, []*Style{s})
+	others := slices.DeleteFunc(slices.Clone(kept.bases), func(had *Style) bool { return had == s })
+	kept.bases = slices.Concat(others, []*Style{s})
 	keep(n, kept, int(dom.Data(n).BeforeText))
 }
 
@@ -145,10 +145,10 @@ func restyle(n *dom.Node, before, after []Piece) {
 // its style attribute.
 func keep(n *dom.Node, typed typedStyle, beforeText int) {
 	switch {
-	case len(typed.pieces) > 0 || len(typed.defaults) > 1:
+	case len(typed.pieces) > 0 || len(typed.bases) > 1:
 		n.SetStyled(&typed, len(typed.pieces), beforeText)
-	case len(typed.defaults) == 1:
-		n.SetStyled(onlyDefault{style: typed.defaults[0]}, 0, 0)
+	case len(typed.bases) == 1:
+		n.SetStyled(onlyBase{style: typed.bases[0]}, 0, 0)
 	default:
 		n.SetStyled(nil, 0, 0)
 	}

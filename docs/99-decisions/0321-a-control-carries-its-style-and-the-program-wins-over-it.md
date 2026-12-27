@@ -1,6 +1,6 @@
 # 0321. A control carries its style, and the program wins over it
 
-- Status: Accepted once Merlin has seen the button, the table row and the menu written with it (ember#1652), a draft until then. The names may change.
+- Status: Accepted. Merlin has the whole kit written with `style.New`, and named `ui.BaseStyle` (ember#1652, 27 December 2026).
 - Date: 2026-12-27
 - Area: api
 - Owner: user
@@ -15,7 +15,7 @@ The kit is a sheet: a control has a class, and a rule names the class. The look 
 - **The last one written that holds wins.** A style has no weights: what always holds comes first, then the states in the order that matters, such as disabled last.
 - **A condition asks about the element alone**: a state (hovered, pressed, focus shown, disabled), an attribute, or its place among its siblings (first, last, every second). A change of any of them has the element styled again already, so a style adds nothing to track. What stands above an element reaches it by a variable, which a `When` may set.
 - **`ui.Styled` takes a style** as it takes a setting, at the rank it had.
-- **`ui.DefaultStyle` gives a control the look its kit made for it.** It wins over `ui.Defaults` and loses to all the program says: any rule of any sheet, any class, `ui.Styled`, the `style` attribute, whatever the weights. `!important` in it counts for nothing more. Of two on one element the later wins, property by property, so a control builds on another.
+- **`ui.BaseStyle` gives a control the look its kit made for it.** It wins over `ui.Defaults` and loses to all the program says: any rule of any sheet, any class, `ui.Styled`, the `style` attribute, whatever the weights. `!important` in it counts for nothing more. Of two on one element the later wins, property by property, so a control builds on another.
 - **A variable is still not set from another** (0304). A selected row cannot hand its cells a colour the program may set, only a fixed one; whether to open that is asked with this decision.
 - **`style.CustomFrom(name, other)` is a variable that is `other` until something sets it**, wherever it is read: `var(--name, var(--other))`. A kit gives a control its own colour without cutting it from the theme's.
 
@@ -32,10 +32,10 @@ Times are within the noise of each other on a busy machine (`BenchmarkAThousandB
 
 ## Alternatives
 
-- **The default style as a rule of a sheet**, with a class made for it: no new rank, but the program's rule has to weigh more, which is what this ends.
-- **The default style at the rank of `ui.Styled`**, given first: a class of the program would lose to the kit.
+- **The base style as a rule of a sheet**, with a class made for it: no new rank, but the program's rule has to weigh more, which is what this ends.
+- **The base style at the rank of `ui.Styled`**, given first: a class of the program would lose to the kit.
 - **Any selector as a condition:** a style would have to be tracked as a sheet is, and would again depend on where the element stands.
 
 ## Consequences
 
-A kit without a sheet can move control by control: a rule left in its sheet for a control that moved wins over the control's own style, so a test looks for such rules. A style has no place for a pseudo-element, a media query or a keyframe; they stay in sheets until a control needs one. An exported page writes the default styles with their conditions, in a layer between the default look and the program's sheets; a style given by `ui.Styled` is in its `style` attribute, as it is at that moment.
+A kit without a sheet can move control by control: a rule left in its sheet for a control that moved wins over the control's own style, so a test looks for such rules. A style has no place for a pseudo-element, a media query or a keyframe; they stay in sheets until a control needs one. An exported page writes the base styles with their conditions, in a layer between the default look and the program's sheets; a style given by `ui.Styled` is in its `style` attribute, as it is at that moment.
