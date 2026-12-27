@@ -12321,6 +12321,7 @@ css/css-text/line-breaking/line-breaking-018.html ref
 css/css-text/line-breaking/line-breaking-021.html ref
 css/css-text/line-breaking/line-breaking-030.html ref
 css/css-text/line-breaking/line-breaking-031.html ref
+css/css-text/line-breaking/line-breaking-032.html ref
 css/css-text/line-breaking/line-breaking-atomic-001.html ref
 css/css-text/line-breaking/line-breaking-atomic-002.html ref
 css/css-text/line-breaking/line-breaking-atomic-007.html ref
