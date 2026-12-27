@@ -80,7 +80,7 @@ tasks:
 
   reftest:
     desc: "The WPT reftests ui passes (ui/internal/reftest/testdata/expected.txt, marked ref), each drawn by ember beside its references and held to them (decision 0229; needs task wgpu, a GPU and a WPT checkout: EMBER_WPT, else light's, task wpt:setup in light); about two and a half minutes for its 14,370 tests on an M-series Mac, four on CI"
-    cmds: [go test -tags gpu -run ReftestsStillPass -count=1 -timeout 30m ./ui/internal/reftest]
+    cmds: [go test -tags gpu -run ReftestsStillPass -count=1 -timeout 30m -v ./ui/internal/reftest]
 
   reftest:wpt:
     desc: "The part of web-platform-tests the reftests need, at the commit the gate's list names, checked out into DIR (default the temp folder's ember-wpt), its manifest written: then EMBER_WPT=DIR task reftest. For a machine without light's checkout, as CI's; needs git and Python"
