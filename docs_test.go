@@ -315,6 +315,7 @@ func reference(source string) bool {
 		strings.HasPrefix(source, filepath.Join("docs", "10-games")+string(filepath.Separator)) ||
 		slices.Contains([]string{
 			filepath.Join("docs", "03-windows", "07-what-each-system-gives.md"),
+			filepath.Join("docs", "03-windows", "08-on-a-phone.md"),
 			filepath.Join("docs", "06-2d", "12-classes-and-properties.md"),
 			filepath.Join("docs", "06-2d", "19-lights", "01-lit-layers.md"),
 			filepath.Join("docs", "06-2d", "19-lights", "08-debugging.md"),
