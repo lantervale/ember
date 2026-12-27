@@ -268,7 +268,8 @@ type piece struct {
 	// unspaced marks a gap whose first space starts the content's text, and so takes no
 	// word-spacing.
 	unspaced bool
-	// still marks a kept space hanging at its line's end, which justify does not widen.
+	// still marks a space justify does not widen: a kept one hanging at its line's end,
+	// or one of text-justify: none.
 	still bool
 	// hyphen is a soft hyphen's width at a line's end; shows marks the one that ends
 	// the line it is shown in.
@@ -1272,6 +1273,7 @@ func (c *inlineContent) addText(fonts box.Fonts, p piece) {
 	}
 
 	c.measure(fonts, st, &p)
+	p.still = p.kind == gap && st.Justify == computed.JustifyNone
 	c.pieces = append(c.pieces, p)
 }
 

@@ -11239,7 +11239,6 @@ css/css-overflow/line-clamp/webkit-line-clamp-039.html ref
 css/css-overflow/line-clamp/webkit-line-clamp-043.html ref
 css/css-overflow/line-clamp/webkit-line-clamp-045.html ref
 css/css-overflow/line-clamp/webkit-line-clamp-046.html ref
-css/css-overflow/line-clamp/webkit-line-clamp-053.html ref
 css/css-overflow/line-clamp/webkit-line-clamp-abspos-001.html ref
 css/css-overflow/line-clamp/webkit-line-clamp-block-in-inline-001.html ref
 css/css-overflow/line-clamp/webkit-line-clamp-with-line-height.html ref

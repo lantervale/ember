@@ -95,3 +95,36 @@ func TestTextAlignLastRunsDownAVerticalLine(t *testing.T) {
 
 	assert.InDelta(t, 80, b.Pos.Y+b.Lines[0].Rect.Y, 0.01, "at the bottom, the end of its line")
 }
+
+func TestTextJustifyNoneKeepsItsSpacesAsWideAsTheyAre(t *testing.T) {
+	t.Parallel()
+	justified := func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.TextAlign = computed.Justify
+		st.Size.Width = computed.Px(110)
+	}
+	none := func(st *computed.Computed) { st.Justify = "none" }
+
+	for name, c := range map[string]struct {
+		outer func(*computed.Computed)
+		inner func(*computed.Computed)
+		want  []float32
+	}{
+		"nowhere":         {func(*computed.Computed) {}, func(*computed.Computed) {}, []float32{0, 33.3333, 100}},
+		"on the block":    {none, none, []float32{0, 20, 50}},
+		"on a span alone": {func(*computed.Computed) {}, none, []float32{0, 40, 100}},
+	} {
+		// the first line is "H H H H", 70 wide of 110
+		before, after := text("H "), text(" H HHHHHHHHHHH")
+		span := el(dom.Span, c.inner, text("H H"))
+		p := el(dom.P, func(st *computed.Computed) {
+			justified(st)
+			c.outer(st)
+		}, before, span, after)
+
+		tr := lay(el(dom.Div, block, p), 300)
+
+		got := []float32{lineStarts(tr, before)[0], tr.Of[span].Pos.X, lineStarts(tr, after)[0]}
+		assert.InDeltaSlice(t, c.want, got, 0.01, name)
+	}
+}
