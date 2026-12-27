@@ -32,7 +32,7 @@ func TestTheMeasuredTextHoldsWhatItCounts(t *testing.T) {
 		key   func(int) advanceKey
 		texts int
 	}{
-		{"words", word, 1000},
+		{"words", word, 20000},
 		{"words", word, 40000},
 		{"words", word, 125000},
 		{"words", word, 600000},
