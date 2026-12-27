@@ -59,7 +59,9 @@ var (
 
 // preferredMacOn is CoreText's fallback as Chrome on macOS gets it:
 // Hiragino for Japanese, PingFang (Songti in serif) for Han, Apple SD
-// Gothic Neo (AppleMyungjo in serif) for Korean. Kana and the shared
+// Gothic Neo (AppleMyungjo in serif) for Korean, the Simplified Chinese
+// face behind the Japanese and the Korean ones for what they lack, as the
+// small forms (﹪). Kana and the shared
 // punctuation without a language go to Hiragino Sans, or to PingFang
 // where the machine's cascade puts it first (kanaInPingFang, macOS 26.6
 // on). PingFang's outlines are Apple's own (hvgl), which no reader but
@@ -82,6 +84,9 @@ func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, k
 	simplified := append(families(w400700, "PingFang SC"), families(w300600, "Hiragino Sans GB")...)
 	traditional := append(families(w400700, "PingFang TC"), families(w300600, "Hiragino Sans GB")...)
 	songSC, songTC := families(w400700, "Songti SC"), families(w400700, "Songti TC", "Songti SC")
+	kaku = append(kaku, simplified...)
+	hiraSans = append(hiraSans, simplified...)
+	mincho = append(mincho, songSC...)
 	switch {
 	case script == tagHani || script == tagKana || cjk:
 		switch loc {
@@ -92,9 +97,9 @@ func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, k
 			return kaku
 		case localeKo:
 			if serif {
-				return myungjo
+				return append(myungjo, songSC...)
 			}
-			return gothic
+			return append(gothic, simplified...)
 		case localeNone, localeZhHans, localeZhHant:
 		}
 		if serif {

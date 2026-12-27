@@ -383,12 +383,12 @@ func scriptOf(r rune) (shape.Tag, bool) {
 }
 
 // cjkCommon reports whether r is a character of no script that Chinese,
-// Japanese and Korean share: their punctuation, symbols and full-width
-// forms, and the kana's prolonged sound mark.
+// Japanese and Korean share: their punctuation, symbols, vertical, small
+// and full-width forms, and the kana's prolonged sound mark.
 func cjkCommon(r rune) bool {
 	switch {
-	case r >= 0x3000 && r <= 0x303F, r >= 0x3200 && r <= 0x33FF, r >= 0xFE30 && r <= 0xFE4F,
-		r >= 0xFF00 && r <= 0xFFEF, r == 0x30FB, r == 0x30FC:
+	case r >= 0x3000 && r <= 0x303F, r >= 0x3200 && r <= 0x33FF, r >= 0xFE10 && r <= 0xFE1F,
+		r >= 0xFE30 && r <= 0xFE6F, r >= 0xFF00 && r <= 0xFFEF, r == 0x30FB, r == 0x30FC:
 		return true
 	}
 	return false
