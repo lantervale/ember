@@ -386,7 +386,8 @@ func (l *Look) highlightsEqual(o *Look) bool {
 
 func (i *Image) equal(o *Image) bool {
 	sameSource := i.Source == o.Source && i.Text == o.Text
-	return sameSource && i.Density == o.Density && i.Slice == o.Slice && i.Fill == o.Fill && i.Gradient.equal(o.Gradient) &&
+	sameSize := i.Density == o.Density && i.Slice == o.Slice
+	return sameSource && sameSize && i.Fill == o.Fill && i.Gradient.equal(o.Gradient) &&
 		i.Fallback.equal(o.Fallback) && sameSliceFunc(i.Fades, o.Fades, (*Fade).equal)
 }
 
