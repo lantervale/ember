@@ -71,6 +71,27 @@ func (r *restyler) anchor(n *dom.Node) {
 	}
 }
 
+// flagTurned flags the elements under root whose :has() turned (anchor).
+func (r *restyler) flagTurned(root *dom.Node) {
+	r.looked = map[lookedAt]bool{}
+	r.anchor(root)
+	r.looked = nil
+}
+
+// forgetAnswers drops, under root, the answers to the :has() of the sheets that went.
+func (r *restyler) forgetAnswers(root *dom.Node) {
+	live := map[*selectors.Selector]bool{}
+	for _, s := range r.sheets {
+		for _, h := range indexed(s).has {
+			live[&h.asked[0]] = true
+		}
+	}
+	root.Walk(func(n *dom.Node) bool {
+		selectors.ForgetAnswers(n, live)
+		return true
+	})
+}
+
 // flagAround flags for their :has() the ancestors of e, and when some
 // :has() reads after its element, the elements before e and before each
 // ancestor, for what changed on e (turn); when e's children changed, e
@@ -102,8 +123,17 @@ func (r *restyler) flagAround(e *dom.Node, turn turning) {
 
 // flag has a restyled for its :has() when a has what one reading below
 // it (beside unset), or after it, is on, that what changed (turn) can
-// turn, in a rule no @media rule has off.
+// turn and did, in a rule no @media rule has off. Children added or
+// removed can turn any of them: an element looked at for that is not
+// looked at again in the pass.
 func (r *restyler) flag(a *dom.Node, beside bool, turn turning) {
+	looked := lookedAt{element: a, beside: beside}
+	if r.looked[looked] {
+		return
+	}
+	if turn.kids {
+		r.looked[looked] = true
+	}
 	for si, s := range r.sheets {
 		var off []bool
 		if r.m.off != nil {
@@ -112,12 +142,22 @@ func (r *restyler) flag(a *dom.Node, beside bool, turn turning) {
 		x := indexed(s)
 		for i := range x.has {
 			h := &x.has[i]
-			if h.beside == beside && (off == nil || !off[h.rule]) && h.turnedBy(turn) && h.names(a) {
+			if h.beside != beside || off != nil && off[h.rule] || !h.turnedBy(turn) || !h.names(a) {
+				continue
+			}
+			if selectors.Turned(h.asked, a) {
 				dom.Invalidate(a, ":has")
 				return
 			}
 		}
 	}
+}
+
+// lookedAt is an element flag has looked at for its :has() reading below it, or
+// after it (beside).
+type lookedAt struct {
+	element *dom.Node
+	beside  bool
 }
 
 // flagUnder flags for their :has() the elements under e's parent, the

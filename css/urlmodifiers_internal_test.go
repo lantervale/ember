@@ -66,16 +66,71 @@ func TestAURLsRequestModifiersAreWrittenInOrder(t *testing.T) {
 	}
 }
 
-// A modifier written as a plain word, which css-values allows, is kept
-// as written after the named ones, as the token path kept it.
-func TestAURLsPlainWordModifierIsKept(t *testing.T) {
+// The keyword a modifier takes is written in lowercase, as its name is.
+func TestAURLsModifiersAreWrittenInLowercase(t *testing.T) {
+	t.Parallel()
+	value := `url("a.png" CROSS-ORIGIN(Anonymous) integrity("sha384-Foo"))`
+
+	assert.Equal(t,
+		`url("a.png" cross-origin(anonymous) integrity("sha384-Foo"))`,
+		imageTextUnder(t, "background-image", value, "light"),
+	)
+}
+
+// What a url() refuses after its address (WPT
+// css/css-values/urls/url-request-modifiers-invalid), and a plain word.
+func TestAURLRefusesWhatIsNoModifier(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, `url("a.png" foo)`, imageTextUnder(t, "background-image", `url("a.png" foo)`, "light"))
-	assert.Equal(t,
-		`url("a.png" cross-origin(anonymous) foo)`,
-		imageTextUnder(t, "background-image", `url("a.png" foo cross-origin(anonymous))`, "light"),
-	)
+	for _, after := range []string{
+		`cross-origin()`,
+		`cross-origin(,)`,
+		`cross-origin(anonymous,)`,
+		`cross-origin(,anonymous)`,
+		`cross-origin(anonymous foobar)`,
+		`cross-origin("anonymous")`,
+		`cross-origin(anonymous) cross-origin(anonymous)`,
+		`cross-origin(anonymous) referrer-policy(origin) cross-origin(use-credentials)`,
+		`integrity()`,
+		`integrity("sha384-foobar",)`,
+		`integrity(sha384-foobar)`,
+		`integrity("sha384-foobar") integrity("sha384-barbaz")`,
+		`referrer-policy()`,
+		`referrer-policy(no-referrer same-origin)`,
+		`referrer-policy(anonymous)`,
+		`referrer-policy(origin) REFERRER-POLICY(origin)`,
+		`crossorigin(anonymous)`,
+		`referrerpolicy(no-referrer)`,
+		`foo`,
+		`"b.png"`,
+	} {
+		value := `url("a.png" ` + after + `)`
+
+		declarations, warnings := ParseInline("background-image: "+value, Browser())
+
+		assert.Empty(t, declarations, value)
+		assert.Len(t, warnings, 1, value)
+	}
+}
+
+// The declared text has the modifiers in the computed text's order (WPT
+// css/css-values/urls/url-request-modifiers-serialize), and param()s last.
+func TestAURLsModifiersAreDeclaredInOrder(t *testing.T) {
+	t.Parallel()
+
+	for value, want := range map[string]string{
+		`url("a.png" integrity("x") cross-origin(anonymous))`: `url("a.png" cross-origin(anonymous) integrity("x"))`,
+		`url("a.png" referrer-policy(origin) cross-origin(use-credentials) integrity("x"))`: `url("a.png" ` +
+			`cross-origin(use-credentials) integrity("x") referrer-policy(origin))`,
+		`url("a.png" param(--c: green) Cross-Origin(ANONYMOUS))`: `url("a.png" cross-origin(anonymous) ` +
+			`param(--c: green))`,
+	} {
+		declarations, warnings := ParseInline("background-image: "+value, Browser())
+
+		if assert.Len(t, declarations, 1, value) && assert.Empty(t, warnings, value) {
+			assert.Equal(t, want, SpecifiedOf(declarations[0]), value)
+		}
+	}
 }
 
 // A url() inside cross-fade() or image() keeps its modifiers too, and the

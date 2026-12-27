@@ -316,9 +316,8 @@ func TestAChangeHasReadsRestylesOnlyItsAnchors(t *testing.T) {
 		{"the rows before it", ".row:has(~ .row :hover) { background-color: #f00 }", 1 + rows/2},
 		{"under its row", ".row:has(:hover) .label { background-color: #f00 }", 3},
 		{"the labels under the menu", ".menu:has(:hover) .label { background-color: #f00 }", 2 + rows},
-		{"nothing under the menu", ".menu:has(:hover) .nothing { background-color: #f00 }", 2},
-		// flag names no :root, so each ancestor of the item is an anchor
-		{"the labels under the page", ":root:has(.item:hover) .label { background-color: #f00 }", 5 + rows},
+		{"nothing under the menu", ".menu:has(:hover) .nothing { background-color: #f00 }", 1},
+		{"the labels under the page", ":root:has(.item:hover) .label { background-color: #f00 }", 2 + rows},
 		{"an :is() anchor", ":is(.row, .other):has(.item:hover) { background-color: #f00 }", 2},
 		{"a :has() reading hover elsewhere, a bare one reading a class",
 			".pop:has([popover]:hover) { color: #f00 } .menu :has(.item[data-x]) { color: #00f }", 1},
