@@ -45,8 +45,7 @@ func mappedAsCopied(t *testing.T, path string) {
 
 		ttf, mapped := mapFont(file, version, tables)
 		require.True(t, mapped, path)
-		alone, aloneErr := (&Face{file: &face.installedFace, TTF: ttf}).Alone()
-		require.NoError(t, aloneErr)
+		alone := (&Face{TTF: ttf}).Alone()
 		assert.True(t, string(copied) == string(alone), "%s at %d", path, face.offset)
 	}
 }

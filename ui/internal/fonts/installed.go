@@ -530,20 +530,30 @@ func writeDirectory(out []byte, version uint32, tables []tableRecord) {
 	}
 }
 
-// Alone is the face's font as a file of its own and nothing else, to be written out: TTF
-// holds the whole collection behind a font mapped from one.
-func (c *Face) Alone() ([]byte, error) {
-	if c.file == nil || !c.file.collection {
-		return c.TTF, nil
-	}
-
+// Alone is the face's font as a file of its own and nothing else, to be written out: behind
+// a font mapped from a collection, TTF holds the whole of it. It is TTF where that is no
+// longer than its tables, or does not read as a font.
+func (c *Face) Alone() []byte {
 	whole := bytes.NewReader(c.TTF)
 	version, tables, err := tableDirectory(whole, 0)
 	if err != nil {
-		return nil, err
+		return c.TTF
 	}
 
-	return copyFont(whole, version, tables)
+	size := int(directorySize(tables))
+	for _, t := range tables {
+		size += (int(t.length) + 3) &^ 3
+	}
+	if len(c.TTF) <= size {
+		return c.TTF
+	}
+
+	alone, err := copyFont(whole, version, tables)
+	if err != nil {
+		return c.TTF
+	}
+
+	return alone
 }
 
 func contains(tags []uint32, tag uint32) bool {

@@ -19,9 +19,9 @@ func staysWhole(f *os.File) bool {
 	return diskOf(f).Flags&both == both
 }
 
-// mapFont is the font of those tables of file, a collection, as a file of its own: the
-// font's directory in memory of ours, and the collection mapped right behind it, so every
-// reader of fonts takes it for one. It reports false where file may be cut short, or does
+// mapFont is the font of those tables of file, a collection or a font with tables to leave
+// out, as a file of its own: the font's directory in memory of ours, and file mapped right
+// behind it, so every reader of fonts takes it for one. It reports false where file may be cut short, or does
 // not hold the tables whole.
 func mapFont(file *os.File, version uint32, tables []tableRecord) ([]byte, bool) {
 	info, err := file.Stat()
