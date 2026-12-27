@@ -174,7 +174,7 @@ func snapLines(b *box.Box) snapGrid {
 	y := bars.Scroll.Y - port.Y
 	for _, a := range snapAreas(b) {
 		ast := a.Style.Snap
-		r := a.Rect()
+		r := turnedRect(a, b)
 		m := ast.Margin
 		alignX := ast.AlignX
 		if rtl {
@@ -189,6 +189,62 @@ func snapLines(b *box.Box) snapGrid {
 		}
 	}
 	return g
+}
+
+// turnedRect is the rectangle round a's border box as its own transform
+// and those of the boxes round it, up to its snap container b, turn it:
+// round each of its parts, turned on its own, where columns cut it.
+func turnedRect(a, b *box.Box) geom.Rect {
+	whole := a.Rect()
+	if !a.Broken || len(a.Fragments) == 0 {
+		return turnedWithin(whole, a, b)
+	}
+
+	var out geom.Rect
+	for i, part := range a.Fragments {
+		part.X += whole.X
+		part.Y += whole.Y
+		part = turnedWithin(part, a, b)
+		if i == 0 {
+			out = part
+			continue
+		}
+		out = around(out, part)
+	}
+
+	return out
+}
+
+// turnedWithin is the rectangle round r, a's box or a part of it, turned
+// by the transforms from a up to b.
+func turnedWithin(r geom.Rect, a, b *box.Box) geom.Rect {
+	var xf geom.Transform2D
+	turned := false
+	for p := a; p != nil && p != b; p = p.Parent {
+		own, ok := paint.TransformOver(p, r)
+		if !ok {
+			continue
+		}
+		if turned {
+			own = own.Mul(xf)
+		}
+		xf, turned = own, true
+	}
+	if !turned {
+		return r
+	}
+
+	return boundsUnder(xf, r)
+}
+
+// around is the rectangle round both a and b.
+func around(a, b geom.Rect) geom.Rect {
+	x := min(a.X, b.X)
+	y := min(a.Y, b.Y)
+	right := max(a.X+a.W, b.X+b.W)
+	bottom := max(a.Y+a.H, b.Y+b.H)
+
+	return geom.Rect{X: x, Y: y, W: right - x, H: bottom - y}
 }
 
 // seen is the scrolls along l at which an area from lo to hi meets its

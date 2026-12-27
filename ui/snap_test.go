@@ -142,6 +142,41 @@ func TestAClickHeldOnTheTrackSnapsOnceLetGo(t *testing.T) {
 	assert.GreaterOrEqual(t, p.at(), held, "ahead of where it was let go")
 }
 
+func TestAnAreaSnapsWhereItsTransformShowsIt(t *testing.T) {
+	p := newSnapPage(t, "#list { scroll-snap-type: y mandatory; } .it { scroll-snap-align: none; }")
+	third := p.items[2]
+	third.SetAttr("style", "scroll-snap-align: start; transform: translateY(100px)")
+	p.w.RunFrames(2)
+	assert.InDelta(t, 220, p.at(), 0.01, "120 where it is laid out, 100 further where it shows")
+
+	third.SetAttr("style", "scroll-snap-align: start; transform: translateY(30px)")
+	p.w.RunFrames(2)
+	assert.InDelta(t, 150, p.at(), 0.01, "a transform that changes takes the scroll with it")
+
+	third.SetAttr("style", "scroll-snap-align: start")
+	p.w.RunFrames(2)
+	assert.InDelta(t, 120, p.at(), 0.01)
+}
+
+// Chrome 158 and 159 snap to 350, 150 and 250: they turn the area as if no
+// column cut it. CSS Fragmentation has each part turn on itself, as the web
+// platform test css-scroll-snap/multicol-003 asks.
+func TestAnAreaColumnsCutSnapsByItsPartsEachTurnedOnItself(t *testing.T) {
+	area := html.Div()
+	list := html.Div(ui.ID("list"), html.Div(ui.Class("beside")), area, html.Div(ui.Class("beside")))
+	d := usual.Document(css.CSS(`
+#list { overflow: hidden; scroll-snap-type: x mandatory; width: 300px; height: 100px; }
+#list { columns: 3; column-gap: 0; column-fill: auto; }
+.beside { height: 300px; }`))
+	d.Body().Append(list)
+
+	for align, want := range map[string]float32{"start": 300, "end": 200, "center": 250} {
+		area.SetAttr("style", "height: 200px; transform: rotate(90deg); scroll-snap-align: "+align)
+		d.Layout(geom.V2(400, 300))
+		assert.InDelta(t, want, d.Scroll(list).X, 0.01, align)
+	}
+}
+
 func TestASnapStopAlwaysHoldsTheScrollThatPassesIt(t *testing.T) {
 	p := newSnapPage(t, "#list { scroll-snap-type: y mandatory; } .it:nth-child(3) { scroll-snap-stop: always; }")
 	p.doc.ScrollBy(p.list, geom.V2(0, 400))
