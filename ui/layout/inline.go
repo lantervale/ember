@@ -91,6 +91,9 @@ type inlineContent struct {
 	// the context they are placed from while pending.
 	lineFloats []*lineFloat
 	floatsFrom *floatsFrom
+	// placesCut has placeText gather where the lines hold the spans blocks cut, for their
+	// container's layout to ask (cutCorners).
+	placesCut bool
 	// unindented is set where the first line is not its block container's: an anonymous
 	// block after other content.
 	unindented bool
@@ -210,8 +213,9 @@ type inlineSpan struct {
 	extent extent
 	// holds is the stamp of the last line the span holds an atomic inline on.
 	holds int
-	// noStart and noEnd are set on a part of an element blocks cut that is not its
-	// first or not its last: it has no edge there.
+	// cut is set on a part of an element blocks cut. noStart and noEnd are set on one that
+	// is not its first or not its last: it has no edge there.
+	cut            *cutInline
 	noStart, noEnd bool
 	// lineSt is the span's style on its block's first line, and lineMargin, lineBorder and
 	// linePadding its edges there.
@@ -523,7 +527,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 		first, inner := len(c.runs), len(c.spans)
 		t.gather(c, b, inside)
 		mode := frameOf(c.owner)
-		s := &inlineSpan{box: b, parent: parent, st: t.turned(st, mode), first: first, end: len(c.runs),
+		s := &inlineSpan{box: b, parent: parent, st: t.turned(st, mode), first: first, end: len(c.runs), cut: it.cut,
 			noStart: it.cut != nil && !it.first, noEnd: it.cut != nil && !it.last}
 		s.lineSt = t.turned(c.lineStyle(it.element, st), mode)
 		for i := first; i < len(c.runs); i++ {
@@ -3919,7 +3923,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 	ls := c.lines(content)
 	y := t.textTop(n, ls, inset.t, s.h-inset.vertical())
 	// the spans' parts on the lines place the out-of-flow boxes they hold (containingSpan)
-	gathers := len(c.oofs) > 0 || c.atomicsHandUp()
+	gathers := len(c.oofs) > 0 || c.placesCut || c.atomicsHandUp()
 	if gathers {
 		c.parts.reset(len(c.spans))
 		c.lineBoxes = c.lineBoxes[:0]
@@ -4038,7 +4042,8 @@ func (c *inlineContent) containingSpan(o *inlineOOF, cb size) {
 }
 
 // positionedArea is the containing block the nearest positioned span from span k up
-// makes, false where none is or where it is on no line: the box from the start of its
+// makes, false where none is, where it is on no line, or where blocks cut it, which its
+// container's layout then answers for (containInCuts): the box from the start of its
 // first fragment's padding box to the end of its last one's, as CSS defines it for an
 // inline element, moved with the spans position: relative moves round it.
 func (c *inlineContent) positionedArea(k int, cb size) (oofArea, bool) {
@@ -4047,30 +4052,46 @@ func (c *inlineContent) positionedArea(k int, cb size) (oofArea, bool) {
 		if sp.st.Position == computed.Static {
 			continue
 		}
-		frags := c.parts.lines[k]
-		if len(frags) == 0 {
+		start, end, ok := c.cornersOf(k)
+		if !ok || sp.cut != nil {
 			return oofArea{}, false
 		}
-		mode := frameOf(c.owner)
-		first := c.acrossLine(frags[0].r, mode)
-		last := c.acrossLine(frags[len(frags)-1].r, mode)
-		x0 := first.X + sp.border.l
-		x1 := last.X + last.W - sp.border.r
-		y0 := first.Y + sp.border.t
-		y1 := last.Y + last.H - sp.border.b
 		moved := geom.Vec2{}
 		for j := k; j >= 0; j = c.spans[j].up {
 			moved = moved.Add(inlineOffset(c.spans[j].st, cb))
 		}
 		area := oofArea{
-			size:   size{max(x1-x0, 0), max(y1-y0, 0)},
-			offset: point{x0 + moved.X, y0 + moved.Y},
+			size:   size{max(end.x-start.x, 0), max(end.y-start.y, 0)},
+			offset: point{start.x + moved.X, start.y + moved.Y},
 		}
 
 		return area, true
 	}
 
 	return oofArea{}, false
+}
+
+// cornersOf is where span k's first fragment starts and its last one ends, inside its
+// borders, false where it is on no line.
+func (c *inlineContent) cornersOf(k int) (point, point, bool) {
+	frags := c.parts.lines[k]
+	if len(frags) == 0 {
+		return point{}, point{}, false
+	}
+	sp := c.spans[k]
+	mode := frameOf(c.owner)
+	first := c.acrossLine(frags[0].r, mode)
+	last := c.acrossLine(frags[len(frags)-1].r, mode)
+	start := point{
+		x: first.X + sp.border.l,
+		y: first.Y + sp.border.t,
+	}
+	end := point{
+		x: last.X + last.W - sp.border.r,
+		y: last.Y + last.H - sp.border.b,
+	}
+
+	return start, end, true
 }
 
 // writeText writes the fragments of the laid-out text into the box tree.
