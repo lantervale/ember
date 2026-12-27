@@ -72,6 +72,9 @@ type measures struct {
 	// element, which restyles the whole tree.
 	viewportReaders  map[*dom.Node]bool
 	viewportUnplaced bool
+	// bars is the room of the viewport's bars the root always shows, which its units
+	// leave out.
+	bars computed.Size[float32]
 }
 
 // readViewport notes that the style of n read a unit of the viewport.
@@ -200,11 +203,50 @@ func (m *measures) layoutUnits(v float32) float32 {
 	return float32(units) / 64 / d
 }
 
-func (m *measures) viewport() (float32, float32) {
+// viewport is the size n reads the viewport's units of: without the bars the root always
+// shows, but the whole of it for the root itself, whose style says which it shows.
+func (m *measures) viewport(n *dom.Node) (float32, float32) {
 	if m == nil {
 		return 0, 0
 	}
-	return m.width, m.height
+	if n != nil && n == m.root {
+		return m.width, m.height
+	}
+
+	return max(m.width-m.bars.Width, 0), max(m.height-m.bars.Height, 0)
+}
+
+// showsBars takes the bars the root's style root always shows, and reports whether they
+// moved.
+func (m *measures) showsBars(root *computed.Computed) bool {
+	bars := alwaysShown(root)
+	moved := bars != m.bars
+	m.bars = bars
+
+	return moved
+}
+
+// alwaysShown is the room of the bars a viewport takes from the root's style root whether
+// its content overflows or not: those of overflow: scroll, none that lie over the content.
+func alwaysShown(root *computed.Computed) computed.Size[float32] {
+	view := root.Viewport
+	if view == nil {
+		return computed.Size[float32]{}
+	}
+	width, height := view.ScrollbarWidth, view.ScrollbarHeight
+	if styled := root.ViewportBars; styled != nil {
+		width, height = styled.Width, styled.Height
+	}
+
+	var room computed.Size[float32]
+	if view.Overflow.Height == computed.Scroll {
+		room.Width = width
+	}
+	if view.Overflow.Width == computed.Scroll {
+		room.Height = height
+	}
+
+	return room
 }
 
 func (m *measures) rootStyle() *computed.Computed {
