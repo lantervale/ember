@@ -17,6 +17,7 @@ func TestACountFromAMathFunctionIsRoundedAndHeldAtOne(t *testing.T) {
 		{"animation-timing-function", "steps(calc(10.5))", "steps(11)"},
 		{"animation-timing-function", "steps(calc(0))", "steps(1)"},
 		{"transition-timing-function", "steps(calc(10.1), start)", "steps(10, start)"},
+		{"animation-timing-function", "steps(calc(1), jump-none)", "steps(2, jump-none)"},
 		{"grid-template-rows", "repeat(calc(3), 10px)", "repeat(3, 10px)"},
 		{"grid-template-rows", "repeat(calc(2.5), 10px)", "repeat(3, 10px)"},
 		{"grid-template-rows", "repeat(calc(-1), 10px)", "repeat(1, 10px)"},

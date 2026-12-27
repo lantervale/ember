@@ -125,7 +125,8 @@ func TestASheetDropsATransitionItCannotRunWhole(t *testing.T) {
 		"transition-timing-function does not take cubic-bezier(0, infinity, 1, 1)": {
 			eased(style.Bezier(0, infinite, 1, 1)),
 		},
-		"transition-timing-function does not take steps(0)": {eased(style.Steps(0, style.JumpEnd))},
+		"transition-timing-function does not take steps(0)":            {eased(style.Steps(0, style.JumpEnd))},
+		"transition-timing-function does not take steps(1, jump-none)": {eased(style.Steps(1, style.JumpNone))},
 	} {
 		t.Run(said, func(t *testing.T) {
 			t.Parallel()
