@@ -3120,6 +3120,8 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 	indent := c.indent(width)
 	y, bottom := c.flowTop, c.flowTop
 	floats := c.restartFloats()
+	// as in Chrome, a line too wide for its room only looks for more below where lines wrap
+	lower := wraps(c.owner.st.WhiteSpace)
 	for i := 0; i < len(c.pieces); {
 		kept := len(b.out)
 		if kept > 0 {
@@ -3141,7 +3143,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 				l = b.out[kept]
 			}
 			last := tries >= 16
-			if !last && some(next) && l.width > room+fitTolerance {
+			if !last && lower && some(next) && l.width > room+fitTolerance {
 				y, h = next, strut
 				continue
 			}
