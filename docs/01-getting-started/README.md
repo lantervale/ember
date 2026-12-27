@@ -92,7 +92,7 @@ style.Rule(
 
 `17-controls` fills a phone's screen that way ([phone.go](../../examples/17-controls/phone.go)). In CSS, these are `@media (any-hover: none)` and `env(safe-area-inset-top)`.
 
-A finger does not scroll a page yet.
+A finger scrolls what is under it, and throws it ([Touch](../08-input/06-touch.md#a-finger-on-a-page)).
 
 ## Run in the browser
 
