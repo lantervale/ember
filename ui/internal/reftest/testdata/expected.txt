@@ -10917,6 +10917,7 @@ css/css-multicol/multicol-nested-column-rule-001.xht ref
 css/css-multicol/multicol-nested-margin-001.xht ref
 css/css-multicol/multicol-nested-margin-002.xht ref
 css/css-multicol/multicol-nested-margin-003.xht ref
+css/css-multicol/multicol-oof-inline-cb-001.html ref
 css/css-multicol/multicol-overflow-000.xht ref
 css/css-multicol/multicol-overflow-clip-auto-sized.html ref
 css/css-multicol/multicol-overflow-clip-positioned.html ref
