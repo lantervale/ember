@@ -21,7 +21,7 @@ func Name(goos string) string {
 	switch goos {
 	case "windows":
 		return "wgpu_native.dll"
-	case "darwin":
+	case "darwin", "ios":
 		return "libwgpu_native.dylib"
 	}
 	return "libwgpu_native.so"

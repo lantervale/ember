@@ -33,6 +33,8 @@ Each page shows its example's source as it is in `examples`, included when the s
 
 Start with [Hello cube](01-hello-cube.md), then [The World](../02-world/README.md).
 
+To write a program of your own with a screen in it, [A first screen](02-first-screen.md) starts from an empty folder.
+
 ## Ship a game
 
 `task package` builds a game into `dist/` with its WebGPU library beside it:
@@ -55,7 +57,7 @@ A game looks for wgpu-native in this order:
 
 1. the path in `EMBER_WGPU_LIB`;
 2. beside its executable;
-3. in a macOS app's `Contents/Frameworks`;
+3. in a macOS app's `Contents/Frameworks`, in an iOS app's `Frameworks`;
 4. in the source tree, where `task wgpu` put it (not for a build made with `-trimpath`);
 5. in your own caches, where `go run github.com/lantervale/ember/tools/wgpu` put it, a folder for each version.
 
