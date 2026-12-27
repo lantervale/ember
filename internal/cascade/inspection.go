@@ -39,10 +39,10 @@ func (t *Transitions) ready(n *dom.Node) bool {
 	return dom.Data(n).Style != nil || t.hidingAbove(n) != nil
 }
 
-// measuresOf is what the style of n is measured against: a copy of its own for an answer
-// on the side, whose notes nothing reads.
-func (t *Transitions) measuresOf(n *dom.Node) *measures {
-	if _, onTheSide := t.aside.styles[n]; onTheSide {
+// measuring is what a style is measured against: a copy for an answer on the side, whose
+// notes nothing reads.
+func (t *Transitions) measuring() *measures {
+	if t.aside.lending {
 		return &t.aside.env
 	}
 
@@ -54,7 +54,7 @@ func (t *Transitions) inspect(n *dom.Node) *inspection {
 		defaults: t.defaultCount,
 		off:      t.off,
 		ranks:    t.ranks,
-		env:      t.measuresOf(n),
+		env:      t.measuring(),
 		best:     map[int]ranked{},
 	}}
 	if src := n.Style(); src != "" {

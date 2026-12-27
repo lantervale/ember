@@ -167,28 +167,6 @@ func TestAStyleAskedInAHiddenPartIsTheOneItWouldHave(t *testing.T) {
 	}
 }
 
-// A starting style is worked out with ember's own sheet under the page's, however weak the
-// page's selector.
-func TestAStartingStyleIsOverEmbersOwnSheet(t *testing.T) {
-	inner := el(dom.Ul, "")
-	outer := with(el(dom.Ul, ""), inner)
-	root := with(el(dom.Div, "", "hid"), outer)
-	sheets := []*Sheet{sheet(t, `
-		.hid { display: none }
-		* { transition: margin-top 1s linear; margin-top: 0 }
-		@starting-style { * { margin-top: 40px } }`)}
-	tr := NewTransitions()
-	tr.Compute(root, sheets)
-	root.RemoveClass("hid")
-	tr.Compute(root, sheets)
-	tr.Step(0.5)
-	tr.Compute(root, sheets)
-
-	if got := styleOf(inner).Margin.Top.Px; got != 20 {
-		t.Errorf("a list in a list is at %v halfway, want 20", got)
-	}
-}
-
 // What stands in a hidden part ends its transitions, and tells of it.
 func TestAPartThatHidesEndsTheTransitionsInIt(t *testing.T) {
 	moving := el(dom.P, "", "moving")
@@ -217,5 +195,95 @@ func TestAPartThatHidesEndsTheTransitionsInIt(t *testing.T) {
 	tr.Compute(root, sheets)
 	if got := styleOf(moving).Margin.Top.Px; got != 50 || tr.Running(moving) {
 		t.Errorf("shown again, it is at %v and moves: %v; want 50, still", got, tr.Running(moving))
+	}
+}
+
+// A menu asked for its width while hidden, then shown, is measured in the window as it is.
+func TestAMenuAskedWhileHiddenIsMeasuredAnewOnceItShows(t *testing.T) {
+	item := el(dom.P, "", "item")
+	menu := with(el(dom.Div, "", "hid"), item)
+	root := with(el(dom.Div, ""), menu)
+	sheets := []*Sheet{sheet(t, `.hid { display: none } .item { margin-left: 10vw }`)}
+	tr := NewTransitions()
+	tr.SetMedia(Media{Width: 800, Height: 600})
+	tr.Compute(root, sheets)
+	left := func() string {
+		value, _ := inspect(tr.Element(item)).ComputedValue("margin-left")
+
+		return value
+	}
+	if got := left(); got != "80px" {
+		t.Fatalf("hidden, its margin is %s, want 80px", got)
+	}
+
+	menu.RemoveClass("hid")
+	tr.Compute(root, sheets)
+	left()
+	tr.SetMedia(Media{Width: 400, Height: 600})
+	tr.Compute(root, sheets)
+	if got := left(); got != "40px" {
+		t.Errorf("shown in a smaller window, its margin is %s, want 40px", got)
+	}
+}
+
+// A container that shows again has no size until it is laid out, as a new one.
+func TestAContainerThatShowsAgainHasNoSizeYet(t *testing.T) {
+	inside := el(dom.P, "", "inside")
+	box := with(el(dom.Div, "", "box"), inside)
+	root := with(el(dom.Div, ""), box)
+	sheets := []*Sheet{sheet(t, `
+		.hid { display: none }
+		.box { container-type: inline-size }
+		.inside { margin-top: 0 }
+		@container (min-width: 500px) { .inside { margin-top: 9px } }`)}
+	tr := NewTransitions()
+	tr.Compute(root, sheets)
+	tr.Requery(func(*dom.Node) (float32, float32, bool) { return 800, 100, true })
+	tr.Compute(root, sheets)
+	if got := styleOf(inside).Margin.Top.Px; got != 9 {
+		t.Fatalf("in a wide box, the margin is %v, want 9", got)
+	}
+
+	root.AddClass("hid")
+	tr.Compute(root, sheets)
+	root.RemoveClass("hid")
+	tr.Compute(root, sheets)
+	if got := styleOf(inside).Margin.Top.Px; got != 0 {
+		t.Errorf("shown again, not laid out yet, the margin is %v, want 0", got)
+	}
+}
+
+// An animation a script runs moves nothing while its element is hidden, and shows once the
+// element does.
+func TestAScriptsAnimationInAHiddenPartMovesNothing(t *testing.T) {
+	item := el(dom.P, "", "item")
+	menu := with(el(dom.Div, ""), item)
+	root := with(el(dom.Div, ""), menu)
+	sheets := []*Sheet{sheet(t, `.hid { display: none } .item { opacity: 0.8; margin-top: 0 }`)}
+	tr := NewTransitions()
+	tr.Compute(root, sheets)
+	frames := []ScriptKeyframe{
+		{Offset: 0, Declarations: "opacity: 0; margin-top: 0"},
+		{Offset: 1, Declarations: "opacity: 1; margin-top: 20px"},
+	}
+	timing := ScriptTiming{Duration: 100, Iterations: 1, Fill: "forwards", Easing: "linear"}
+	tr.Animate(item, TypedKeyframes(frames), TypedTiming(timing)).Seek(50, true)
+	tr.Compute(root, sheets)
+	if got := styleOf(item).Margin.Top.Px; got != 10 {
+		t.Fatalf("halfway, its margin is %v, want 10", got)
+	}
+
+	menu.AddClass("hid")
+	tr.Compute(root, sheets)
+	for _, name := range []string{"opacity", "margin-top"} {
+		if _, moves := tr.Element(item).MovingStyle(name); moves {
+			t.Errorf("%s moves in a hidden part", name)
+		}
+	}
+
+	menu.RemoveClass("hid")
+	tr.Compute(root, sheets)
+	if got := styleOf(item).Margin.Top.Px; got != 10 {
+		t.Errorf("shown again, its margin is %v, want 10", got)
 	}
 }

@@ -58,11 +58,15 @@ func (r *restyler) forget(n *dom.Node, data *dom.Pipeline) {
 	}
 }
 
-// forget drops n from the elements to restyle once what their style read changes.
+// forget drops n from the elements to restyle once what their style read changes, and what
+// is known of it as a container.
 func (m *measures) forget(n *dom.Node) {
 	delete(m.viewportReaders, n)
 	delete(m.containers, n)
 	delete(m.requery, n)
+	delete(m.sizes, n)
+	delete(m.scroll, n)
+	delete(m.read, n)
 }
 
 // hid ends the transitions and the animations of n, which shows nothing any more. Those a
@@ -78,7 +82,7 @@ func (t *Transitions) hid(n *dom.Node) {
 		return
 	}
 	t.cancel(n, a.list)
-	a.list, a.paints = nil, nil
+	a.list, a.paints, a.over = nil, nil, nil
 	if len(a.scripted) == 0 {
 		delete(t.anims, n)
 	}
@@ -91,6 +95,8 @@ type aside struct {
 	at     [2]uint64
 	env    measures
 	styles map[*dom.Node]*computed.Computed
+	// lending is set while a question is answered, the styles on their nodes.
+	lending bool
 }
 
 // hidingAbove is the element with a style nearest above n when it hides what it holds, nil
@@ -133,7 +139,9 @@ func (t *Transitions) placing(n *dom.Node, ask func()) {
 	for k := n; k != hiding; k = k.Parent() {
 		path = append(path, k)
 	}
+	t.aside.lending = true
 	defer func() {
+		t.aside.lending = false
 		for _, k := range path {
 			dom.Data(k).Style = nil
 		}
