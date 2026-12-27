@@ -273,7 +273,7 @@ var calcFolds = map[CalcOp]func(a, b float64) float64{
 	CalcDiv:   func(a, b float64) float64 { return a / b },
 	CalcMin:   func(a, b float64) float64 { return min(a, b) },
 	CalcMax:   func(a, b float64) float64 { return max(a, b) },
-	CalcHypot: math.Hypot,
+	CalcHypot: hypot,
 }
 
 //nolint:gochecknoglobals,exhaustive // what the ops of two arguments do to them
@@ -282,8 +282,42 @@ var calcBinary = map[CalcOp]func(a, b float64) float64{
 	CalcRoundUp:      func(a, b float64) float64 { return round(CalcRoundUp, a, b) },
 	CalcRoundDown:    func(a, b float64) float64 { return round(CalcRoundDown, a, b) },
 	CalcRoundToZero:  func(a, b float64) float64 { return round(CalcRoundToZero, a, b) },
-	CalcMod:          mod, CalcRem: math.Mod, CalcAtan2: math.Atan2, CalcPow: math.Pow,
-	CalcLog: func(a, b float64) float64 { return math.Log(a) / math.Log(b) },
+	CalcMod:          mod, CalcRem: math.Mod, CalcAtan2: math.Atan2, CalcPow: pow,
+	CalcLog: logarithm,
+}
+
+// hypot is the root of the sum of the squares of a and b, NaN where one is: IEEE 754
+// has it infinite beside an infinity.
+func hypot(a, b float64) float64 {
+	if math.IsNaN(a) || math.IsNaN(b) {
+		return math.NaN()
+	}
+
+	return math.Hypot(a, b)
+}
+
+// pow is a to the power b, NaN where one is, and for 1 or -1 to an infinite power:
+// IEEE 754 has those 1.
+func pow(a, b float64) float64 {
+	isUndecided := math.Abs(a) == 1 && math.IsInf(b, 0)
+	if math.IsNaN(a) || math.IsNaN(b) || isUndecided {
+		return math.NaN()
+	}
+
+	return math.Pow(a, b)
+}
+
+// logarithm is the logarithm of a in base b: NaN for a base no logarithm has, 1, 0 or
+// less, and a zero above 0 for a of 1, whatever the base.
+func logarithm(a, b float64) float64 {
+	if b <= 0 || b == 1 {
+		return math.NaN()
+	}
+	if a == 1 && !math.IsNaN(b) {
+		return 0
+	}
+
+	return math.Log(a) / math.Log(b)
 }
 
 func sign(a float64) float64 {
