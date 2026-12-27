@@ -18,10 +18,8 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// keptInTheTheme are the rules that style a control with its own style on purpose.
-var keptInTheTheme = []string{
-	".kit-menu:not([open])",
-}
+// closedMenu is the one rule the theme keeps for such a control, on purpose.
+const closedMenu = ".kit-menu:not([open])"
 
 // A rule left in the theme would win over the control's own style without a word.
 func TestTheThemeHasNoRuleForAControlWithItsOwnStyle(t *testing.T) {
@@ -74,7 +72,7 @@ func TestTheThemeHasNoRuleForAControlWithItsOwnStyle(t *testing.T) {
 				}
 				for _, match := range css.MatchedRules(d, n) {
 					if match.Origin == css.Author {
-						assert.Contains(t, keptInTheTheme, match.Selector, "on a %s %v", n.TagName(), n.Classes())
+						assert.Equal(t, closedMenu, match.Selector, "on a %s %v", n.TagName(), n.Classes())
 					}
 				}
 				return true
