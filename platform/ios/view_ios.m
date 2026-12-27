@@ -28,6 +28,13 @@
 	emberLaidOut((void *)self.layer, size.width, size.height, scale);
 }
 
+- (void)safeAreaInsetsDidChange {
+	[super safeAreaInsetsDidChange];
+
+	UIEdgeInsets covered = self.safeAreaInsets;
+	emberCovered(covered.left, covered.top, covered.right, covered.bottom);
+}
+
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
 	for (UITouch *touch in touches) {
 		CGPoint at = [touch locationInView:self];

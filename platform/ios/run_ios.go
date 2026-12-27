@@ -20,6 +20,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/audiodevice"
+	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/wgpu"
 	"github.com/lantervale/ember/internal/wm"
 	"github.com/lantervale/ember/platform"
@@ -78,6 +79,7 @@ func (r *runner) run() error {
 		r.world.AddEntity(r.window)
 	}
 	in := r.window.Input()
+	inputfeed.Of(in).SetTouchOnly()
 	r.fingers = newFingers(in)
 	r.window.Attach(screen{in: in})
 	r.shot = shotFromEnv()
@@ -276,6 +278,16 @@ func emberLaidOut(layer unsafe.Pointer, width, height, scale C.double) {
 	if app.surface == nil {
 		must(app.open(layer))
 	}
+}
+
+//export emberCovered
+func emberCovered(left, top, right, bottom C.double) {
+	app.window.SyncSafeArea(platform.SafeArea{
+		Left:   float32(left),
+		Top:    float32(top),
+		Right:  float32(right),
+		Bottom: float32(bottom),
+	})
 }
 
 //export emberFrame

@@ -5,6 +5,7 @@ import (
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
@@ -219,9 +220,18 @@ func (d *Document) systemHighlight() paint.Highlight {
 func TouchOnly() DocumentOption { return func(d *Document) { d.touchOnly = true } }
 
 // TouchOnly reports whether the Document answers as on a device with no
-// mouse: as the program said, or its host in an iframe.
+// mouse: as the program said, or its host in an iframe, or its window on a
+// phone.
 func (d *Document) TouchOnly() bool {
-	return d.touchOnly || d.framed != nil && d.framed.host.TouchOnly()
+	switch {
+	case d.touchOnly:
+		return true
+	case d.framed != nil:
+		return d.framed.host.TouchOnly()
+	case d.owner.win != nil:
+		return inputfeed.Of(d.owner.win.Input()).TouchOnly()
+	}
+	return false
 }
 
 // SetTouchOnly changes the answer from the next layout.
