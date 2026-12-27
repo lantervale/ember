@@ -239,3 +239,27 @@ func TestATableInsideASelectedRowKeepsItsOwnColours(t *testing.T) {
 	assert.Equal(t, "#00000000", background)
 	assert.Equal(t, "0px", corner)
 }
+
+func TestACellTheProgramAlignsIsAligned(t *testing.T) {
+	for name, c := range map[string]struct {
+		look ui.Arg
+		want string
+	}{
+		"center": {look: kit.Center(), want: "center"},
+		"right":  {look: kit.Right(), want: "right"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			row := kit.TableRow("walls", "24 KB")
+			cell := kit.CellOf(row, 1)
+			c.look.Apply(cell)
+			columns := []*ui.Node{kit.TableColumn("Name"), kit.TableColumn("Size")}
+			d := usual.Document(kit.Theme())
+			d.Body().Append(kit.Table(columns, []*ui.Node{row}))
+			d.Layout(geom.V2(400, 400))
+
+			value, _ := css.ComputedValue(d, cell, "text-align")
+
+			assert.Equal(t, c.want, value)
+		})
+	}
+}

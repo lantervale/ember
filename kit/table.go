@@ -140,15 +140,11 @@ func titlesRow(columns []*ui.Node) *ui.Node {
 	return row
 }
 
-// alignAttribute holds a cell's alignment, for its style.
-const alignAttribute = "data-align"
-
 // align gives each cell of rows its column's kit-right or kit-center, and
 // reports whether one of them spans down into the rows under it.
 func align(columns, rows []*ui.Node) bool {
 	return eachCell(columns, rows, func(cell *ui.Node, alignment string) {
 		cell.AddClass("kit-" + alignment)
-		cell.SetAttr(alignAttribute, alignment)
 	})
 }
 
@@ -156,7 +152,6 @@ func align(columns, rows []*ui.Node) bool {
 func unalign(columns, rows []*ui.Node) {
 	eachCell(columns, rows, func(cell *ui.Node, alignment string) {
 		cell.RemoveClass("kit-" + alignment)
-		cell.RemoveAttr(alignAttribute)
 	})
 }
 

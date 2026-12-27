@@ -121,11 +121,11 @@ var (
 		style.BackgroundColor(style.Var(cellColor)),
 
 		style.When(
-			style.Attribute(alignAttribute, "right"),
+			style.Class("kit-right"),
 			style.TextAlign(style.TextAlignRight),
 		),
 		style.When(
-			style.Attribute(alignAttribute, "center"),
+			style.Class("kit-center"),
 			style.TextAlign(style.TextAlignCenter),
 		),
 		style.When(
