@@ -1273,7 +1273,8 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 		c.pieces = append(c.pieces, p)
 	}
 	for at, ch := range collapsedBlanks(r.text, ws) {
-		if levels != nil && levels[n] != level {
+		turned := levels != nil && levels[n] != level
+		if turned {
 			emit(word)
 			level = levels[n]
 		}
@@ -1289,6 +1290,8 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			} else {
 				c.breakBeforeEdges(i, piece{kind: breakHere, run: i, level: level})
 			}
+		} else if turned {
+			c.splitWhereTurned(i, ch, level)
 		}
 		switch {
 		case ch == '\n' || ch == '\t' || ch == lineSeparator || ch == paragraphSeparator:
@@ -1316,14 +1319,36 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 	return afterSpace
 }
 
+// splitWhereTurned lets a line break inside a word of run i cut where its bidi level
+// becomes level, before character next, as graphemes does between two others.
+func (c *inlineContent) splitWhereTurned(i int, next rune, level bidi.Level) {
+	st := c.runs[i].st
+	k := len(c.pieces) - 1
+	inWord := k >= 0 && c.pieces[k].kind == word && c.pieces[k].run == i
+	if !inWord || !wraps(st.WhiteSpace) || unicode.IsSpace(next) || unicode.Is(unicode.Cf, next) {
+		return
+	}
+
+	p := piece{kind: emergency, run: i, level: level}
+	last := c.pieces[k].text
+	switch {
+	case st.LineBreak == computed.LineBreakAnywhere,
+		st.WordBreak == computed.BreakAll && breaksAll(last, string(next), st.Strictness):
+		p.kind = breakHere
+	case !st.WrapsAnywhere():
+		return
+	}
+	c.pieces = append(c.pieces, p)
+}
+
 // softBreakAt reports whether a line breaks before character ch at byte at of run r's
-// text where it is no space: inside a word, when inWord, or after the word before the run.
+// text where it is no space: inside a word, when inWord, or right after a word.
 func (c *inlineContent) softBreakAt(soft map[int]bool, r *textRun, at int, ch rune, inWord bool) bool {
 	if ch == ' ' || ch == '\n' || string(ch) == zeroWidthSpace ||
 		!soft[at] && (at != 0 || !c.breaksAllBefore(collapsedBlanks(r.text, r.st.WhiteSpace))) {
 		return false
 	}
-	return inWord || at == 0 && c.wordBefore() >= 0
+	return inWord || c.wordBefore() >= 0
 }
 
 // breakBeforeEdges adds break p, where run i's text starts, before the start edges of the
