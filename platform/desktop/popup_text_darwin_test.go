@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/lantervale/ember/clock"
@@ -100,21 +101,41 @@ func TestAMenuOverTextTakesWhateverAPageSelects(t *testing.T) {
 
 func TestAMenuOverALongTextSharesItWholeAndReadsItsStart(t *testing.T) {
 	const long = 2_000_000
-	text := strings.Repeat("é", long)
 	var shown, shared int
-	var took time.Duration
 	inWindow(t, func(h *glfw.Window) {
-		window := h.GetCocoaWindow()
-		_ = popUpTitles(window, nil, "warm up", geom.Vec2{})
-		start := clock.Now()
-		_ = popUpTitles(window, nil, text, geom.Vec2{})
-		took = clock.Since(start)
+		text := strings.Repeat("é", long)
+		_ = popUpTitles(h.GetCocoaWindow(), nil, text, geom.Vec2{})
 		shown, shared = selectedLengths()
 	})
 
 	assert.Equal(t, longestShown, shown, "Look Up and Translate read its start")
 	assert.Equal(t, long, shared, "Share and Services have it all")
-	assert.Less(t, took, time.Second, "laid out whole it took three")
+}
+
+func TestAMenuOverALongTextOpensAboutAsFastAsOverAShortOne(t *testing.T) {
+	var short, long time.Duration
+	inWindow(t, func(h *glfw.Window) {
+		window := h.GetCocoaWindow()
+		_ = popUpTitles(window, nil, "warm up", geom.Vec2{})
+		short = quickestMenu(window, 50_000)
+		long = quickestMenu(window, 2_000_000)
+	})
+
+	assert.Less(t, long, 5*short, "laid out whole it takes twenty times as long")
+}
+
+// quickestMenu is the shortest of three times a menu took over a text of
+// length characters.
+func quickestMenu(window unsafe.Pointer, length int) time.Duration {
+	text := strings.Repeat("é", length)
+	var times []time.Duration
+	for range 3 {
+		start := clock.Now()
+		_ = popUpTitles(window, nil, text, geom.Vec2{})
+		times = append(times, clock.Since(start))
+	}
+
+	return slices.Min(times)
 }
 
 func TestTheTextOfAMenuIsNoPartOfTheWindowForVoiceOver(t *testing.T) {
