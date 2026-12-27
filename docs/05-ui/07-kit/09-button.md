@@ -48,7 +48,7 @@ To change the buttons of a page or a panel, set the variables they are drawn fro
 | `kit.ButtonActiveTextColor` | `--button-active-text-color` | the text held down | `kit.AccentColor` |
 | `kit.ButtonTextShadowColor` | `--button-text-shadow-color` | the shadow under the text | black, a little clear |
 
-- **`kit.Primary()` and `kit.Destructive()` set these variables on the button,** so a value set above does not reach a button of either role.
+- **`kit.Primary()` and `kit.Destructive()` set these variables on the button,** so a value set above does not reach a button of either role. What such a button holds takes them too, as the plain buttons in the menu of a `kit.MenuButton`.
 - **Every kit button has the class `kit-button`,** for a rule of a sheet. `kit.Primary()` and `kit.Destructive()` add `kit-primary` and `kit-destructive`. Those two classes written by hand change nothing.
 
 Automation: its `id`, else the slug of its text (`save`); `press`.

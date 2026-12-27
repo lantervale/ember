@@ -1,6 +1,7 @@
 package kit_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -19,7 +20,11 @@ import (
 )
 
 // A rule left in the theme would win over the control's own style without a word.
-func TestTheThemeHasNoRuleForAButton(t *testing.T) {
+// laysAPress is the one rule the theme keeps for a button, on purpose: a hidden one is left to
+// the rule that hides it.
+const laysAPress = ":where(kit-press:not([hidden]))"
+
+func TestTheThemeOnlyLaysAButtonOut(t *testing.T) {
 	buttons := []*ui.Node{
 		kit.Button("Save"),
 		kit.Button("Save", kit.Primary()),
@@ -37,7 +42,9 @@ func TestTheThemeHasNoRuleForAButton(t *testing.T) {
 
 		for _, button := range buttons {
 			for _, match := range css.MatchedRules(d, button) {
-				assert.NotEqual(t, css.Author, match.Origin, "%s, on %v", match.Selector, button.Classes())
+				if match.Origin == css.Author {
+					assert.Contains(t, match.Selector, laysAPress, "on %v", button.Classes())
+				}
 			}
 		}
 	}
@@ -150,4 +157,28 @@ func TestADisabledButtonStaysGreyUnderThePointer(t *testing.T) {
 			assert.Equal(t, atRest, pressed)
 		})
 	}
+}
+
+func TestAHiddenButtonShowsNothing(t *testing.T) {
+	button := kit.Button("Save", ui.Attr("hidden", ""))
+	d := usual.Document(kit.Theme())
+	d.Body().Append(button)
+	d.Layout(geom.V2(300, 300))
+
+	assert.Zero(t, button.Box())
+}
+
+// The theme styles the kit's own controls: the program still has to choose what the elements
+// of HTML look like.
+func TestTheThemeAloneIsNoLookOfADocument(t *testing.T) {
+	d := ui.NewDocument(kit.Theme())
+	d.Body().Append(kit.Button("Save"))
+	d.Layout(geom.V2(300, 300))
+
+	var said []string
+	for _, warning := range d.Warnings() {
+		said = append(said, warning.Error())
+	}
+
+	assert.Contains(t, strings.Join(said, "\n"), "a Document with no look")
 }

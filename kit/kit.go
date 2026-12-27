@@ -19,12 +19,10 @@ var pictures embed.FS
 // named as the old ember/ui's theme names them, then each component's rules.
 func Theme() ui.DocumentOption {
 	files := ui.Images(pictures)
-	base := ui.Defaults(elements())
 	rules := ui.Styles(theme())
 
 	return func(d *ui.Document) {
 		files(d)
-		base(d)
 		rules(d)
 	}
 }
@@ -39,6 +37,7 @@ type componentLook struct {
 // rules of one weight, the later wins.
 func looks() []componentLook {
 	return []componentLook{
+		{"00-elements", elementsLook()},
 		{"00-base", baseLook()},
 		{"01-label", labelLook()},
 		{"03-icons", iconLook()},
@@ -74,18 +73,6 @@ func looks() []componentLook {
 		{"33-hint", hintLook()},
 	}
 }
-
-// elements is what the kit's own elements are, under the style each control is given.
-//
-//nolint:gochecknoglobals // made once, shared by every Document that takes it
-var elements = sync.OnceValue(func() style.Stylesheet {
-	var rulesets []style.Ruleset
-	for _, r := range elementsLook() {
-		rulesets = append(rulesets, r.ruleset())
-	}
-
-	return style.Sheet("kit-elements", rulesets...)
-})
 
 // theme is kit's rules as one sheet, component after component.
 //
