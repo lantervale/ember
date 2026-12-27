@@ -22,11 +22,21 @@ hello is ready:
 
 ## What the app holds
 
-`dist/<name>-darwin-<arch>/<name>.app` holds, as any Mac app does:
+`dist/<name>-darwin-<arch>/<name>.app` holds, from a run on an Apple-silicon Mac of a program named `hello`:
 
-- `Contents/MacOS/<name>`: the program.
-- `Contents/Frameworks/libwgpu_native.dylib`: wgpu-native, the library the program loads when it starts, with its licences beside it. The program finds it there ([where a game finds the library](README.md#where-a-game-finds-the-library)), so the app runs on a Mac that never ran `tools/wgpu`.
-- `Contents/Info.plist`: the app's name, identifier and version, and the oldest macOS it runs on: **macOS 11**. The command refuses a program or a library that asks for a later one.
+```
+hello.app/Contents/Info.plist
+hello.app/Contents/MacOS/hello
+hello.app/Contents/Frameworks/libwgpu_native.dylib
+hello.app/Contents/Resources/LICENSE-wgpu-native.APACHE
+hello.app/Contents/Resources/LICENSE-wgpu-native.MIT
+hello.app/Contents/_CodeSignature/CodeResources
+```
+
+- `MacOS/hello` is the program, 8 MB for the README's Hello.
+- `Frameworks/libwgpu_native.dylib` is wgpu-native, the library the program loads when it starts, 6.9 MB. The program finds it there ([where a game finds the library](README.md#where-a-game-finds-the-library)), so the app runs on a Mac that never ran `tools/wgpu`. Its two licences are in `Resources`.
+- `Info.plist` holds the app's name, identifier and version, and `LSMinimumSystemVersion` of **11.0**: the oldest macOS it runs on. The command refuses a program or a library that asks for a later one.
+- `_CodeSignature` is the ad hoc signature below: `codesign --verify --strict` accepts the app.
 
 ## What you can say
 
