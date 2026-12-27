@@ -362,7 +362,11 @@ func sizedLength(l computed.Length, v, adj, parent float32) float32 {
 	if l.Calc != (computed.Length{}).Calc {
 		return calcOfSize(l, v-adj, parent) + adj
 	}
-	return l.Scale*(v-adj) + l.Px + l.Percent*or(parent, 0)/100 + adj
+	// in float64, or 1.6 times 50px and 23px come to 103.00001px
+	worked := float64(l.Scale)*float64(v-adj) + float64(l.Px)
+	share := float64(l.Percent) * float64(or(parent, 0)) / 100
+
+	return float32(worked + share + float64(adj))
 }
 
 // calcOfSize is the calculation a calc-size() keeps, worked with size, its
