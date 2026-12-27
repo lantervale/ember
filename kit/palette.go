@@ -53,8 +53,8 @@ var (
 	FontSize = style.Custom("font-size", style.Px(15))
 )
 
-// The colours of the button, of a table's rows and of the menu. Those that say what
-// they follow are that colour until one is set; ButtonColor is in the palette.
+// The colours of the button besides ButtonColor. Those that say what they follow are that
+// colour until one is set.
 //
 //nolint:gochecknoglobals // as the palette
 var (
@@ -80,33 +80,6 @@ var (
 	// ButtonTextShadowColor is the shadow under a button's text,
 	// --button-text-shadow-color.
 	ButtonTextShadowColor = style.Custom("button-text-shadow-color", style.RGBA(0, 0, 0, 0.8))
-
-	// RowStripeColor is every second row of a table, --row-stripe-color.
-	RowStripeColor = style.Custom("row-stripe-color", style.RGBA(255, 255, 255, 0.025))
-
-	// RowHoverColor is a row under the pointer, --row-hover-color.
-	RowHoverColor = style.Custom("row-hover-color", style.RGBA(255, 255, 255, 0.05))
-
-	// RowSelectedColor is the selected row, --row-selected-color.
-	RowSelectedColor = style.Custom("row-selected-color", style.Hex("#e0a040"))
-
-	// RowSelectedTextColor is the text of the selected row, --row-selected-text-color.
-	RowSelectedTextColor = style.Custom("row-selected-text-color", style.Hex("#2a1a08"))
-
-	// RowDimmedTextColor is the text of a row SetDimmed greys out,
-	// --row-dimmed-text-color.
-	RowDimmedTextColor = style.Custom("row-dimmed-text-color", style.Hex("#6b635a"))
-
-	// MenuColor is a menu's background, --menu-color.
-	MenuColor = style.Custom("menu-color", style.RGB(52, 48, 44))
-
-	// MenuItemHoverColor is a menu item under the pointer, --menu-item-hover-color. It
-	// follows HoverColor.
-	MenuItemHoverColor = style.CustomFrom("menu-item-hover-color", HoverColor)
-
-	// MenuItemHoverTextColor is its text, --menu-item-hover-text-color. It follows
-	// AccentColor.
-	MenuItemHoverTextColor = style.CustomFrom("menu-item-hover-text-color", AccentColor)
 )
 
 // A form's widths, set on it by SetLabelWidth and SetFieldWidth.

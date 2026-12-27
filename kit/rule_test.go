@@ -53,12 +53,6 @@ func standIns(t *testing.T, text string) string {
 		"--font-size":      "1001px",
 		"--label-width":    "1002px",
 		"--field-width":    "1003px",
-
-		"--row-stripe-color":        "#0d0d0d",
-		"--row-hover-color":         "#0e0e0e",
-		"--row-selected-color":      "#0f0f0f",
-		"--row-selected-text-color": "#101010",
-		"--row-dimmed-text-color":   "#111111",
 	}
 
 	return variableRead.ReplaceAllStringFunc(text, func(read string) string {

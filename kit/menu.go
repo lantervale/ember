@@ -16,16 +16,11 @@ import (
 // closes the menus. A menu holding a CheckMenuItem or RadioMenuItem lines
 // its other items' text up with theirs, past the check.
 func Menu(items ...*ui.Node) *ui.Node {
-	m := newBox(
-		ui.Class("kit-menu"),
-		ui.DefaultStyle(menuStyle),
-		ui.Attr("role", "menu"),
-	)
+	m := newBox(ui.Class("kit-menu"), ui.Attr("role", "menu"))
 	m.Append(items...)
 	for _, it := range items {
 		if r, _ := it.Attr("role"); r == "menuitemcheckbox" || r == "menuitemradio" {
 			m.AddClass("kit-checks")
-			ui.DefaultStyle(menuOfChecksStyle).Apply(m)
 			break
 		}
 	}
@@ -36,47 +31,8 @@ func Menu(items ...*ui.Node) *ui.Node {
 // menuitem showing text, and a Shortcut if given;
 // ui.Attr("aria-disabled", "true") greys it out and skips it.
 func MenuItem(text string, args ...ui.Arg) *ui.Node {
-	item := newMenuItem(
-		"menuitem",
-		text,
-		newMenuLabel(text),
-	)
-	for _, arg := range args {
-		arg.Apply(item)
-	}
-
-	return item
-}
-
-// newMenuItem is an item of a menu playing role, named text.
-func newMenuItem(role, text string, args ...ui.Arg) *ui.Node {
-	item := newBox(
-		ui.Class("kit-menu-item"),
-		ui.DefaultStyle(menuItemStyle),
-		ui.Attr("role", role),
-		ui.Attr("aria-label", text),
-	)
-	for _, arg := range args {
-		arg.Apply(item)
-	}
-
-	return item
-}
-
-func newMenuLabel(text string) *ui.Node {
-	return newText(
-		ui.Class("kit-menu-label"),
-		ui.DefaultStyle(menuLabelStyle),
-		ui.Text(text),
-	)
-}
-
-func newMenuCheck(tick string) *ui.Node {
-	return newText(
-		ui.Class("kit-menu-check"),
-		ui.DefaultStyle(menuCheckStyle),
-		ui.Text(tick),
-	)
+	return newBox(append([]ui.Arg{ui.Class("kit-menu-item"), ui.Attr("role", "menuitem"), ui.Attr("aria-label", text),
+		newText(ui.Class("kit-menu-label"), ui.Text(text))}, args...)...)
 }
 
 // CheckMenuItem is a MenuItem of role menuitemcheckbox, a check before its text while on:
@@ -92,19 +48,13 @@ func RadioMenuItem(text string, on bool, args ...ui.Arg) *ui.Node {
 }
 
 func checkable(role, text string, on bool, args []ui.Arg) *ui.Node {
-	item := newMenuItem(
-		role,
-		text,
-		ui.DefaultStyle(checkItemStyle),
-		ui.Attr("aria-checked", strconv.FormatBool(on)),
-		newMenuCheck("✓"),
-		newMenuLabel(text),
-	)
-	for _, arg := range args {
-		arg.Apply(item)
-	}
-
-	return item
+	return newBox(append([]ui.Arg{ui.Class("kit-menu-item"), ui.Attr("role", role),
+		ui.Attr("aria-checked", strconv.FormatBool(on)), ui.Attr("aria-label", text),
+		newText(
+			ui.Class("kit-menu-check"),
+			ui.Text("✓"),
+		),
+		newText(ui.Class("kit-menu-label"), ui.Text(text))}, args...)...)
 }
 
 // Shortcut is a menu item's shortcut, such as "Cmd+S" or "Cmd+Shift+Z" or "Backspace", Cmd
@@ -121,30 +71,19 @@ func (s shortcut) Apply(n *ui.Node) {
 	if runtime.GOOS != "darwin" {
 		label = strings.ReplaceAll(label, "Cmd", "Ctrl")
 	}
-	shown := newText(
-		ui.Class("kit-shortcut"),
-		ui.DefaultStyle(menuAsideStyle),
-		ui.Text(label),
-	)
-	n.Append(shown)
+	n.Append(newText(ui.Class("kit-shortcut"), ui.Text(label)))
 }
 
 // SubMenu is a menu item opening a menu of items beside it, an arrow at
 // its right.
 func SubMenu(text string, items ...*ui.Node) *ui.Node {
-	arrow := newText(
-		ui.Class("kit-submenu-arrow"),
-		ui.DefaultStyle(menuAsideStyle),
-		ui.Text("▸"),
-	)
-
-	return newMenuItem(
-		"menuitem",
-		text,
-		ui.Class("kit-submenu"),
+	return newBox(
+		ui.Class("kit-menu-item", "kit-submenu"),
+		ui.Attr("role", "menuitem"),
 		ui.Attr("aria-haspopup", "menu"),
-		newMenuLabel(text),
-		arrow,
+		ui.Attr("aria-label", text),
+		newText(ui.Class("kit-menu-label"), ui.Text(text)),
+		newText(ui.Class("kit-submenu-arrow"), ui.Text("▸")),
 		Menu(items...),
 	)
 }
@@ -166,16 +105,5 @@ func MenuBarItem(title string, menu *ui.Node) *ui.Node {
 
 // MenuButton is a kit Button opening menu under it, as a pop-up menu.
 func MenuButton(text string, menu *ui.Node, args ...ui.Arg) *ui.Node {
-	button := Button(
-		text,
-		ui.Class("kit-menu-button"),
-		ui.DefaultStyle(menuButtonStyle),
-		ui.Attr("aria-haspopup", "menu"),
-		menu,
-	)
-	for _, arg := range args {
-		arg.Apply(button)
-	}
-
-	return button
+	return Button(text, append([]ui.Arg{ui.Class("kit-menu-button"), ui.Attr("aria-haspopup", "menu"), menu}, args...)...)
 }

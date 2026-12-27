@@ -31,5 +31,8 @@ func menuBarLook() []rule {
 			style.Outline(style.Px(1), style.OutlineSolid, style.Var(AccentColor)),
 			style.OutlineOffset(style.Px(-1)),
 		),
+		typed(item.Child(selector.Class("kit-menu")),
+			style.Color(style.Var(LightTextColor)),
+		),
 	}
 }

@@ -36,7 +36,7 @@ type variant struct {
 
 func (v variant) Apply(n *ui.Node) {
 	n.AddClass(v.class)
-	ui.DefaultStyle(v.style).Apply(n)
+	ui.BaseStyle(v.style).Apply(n)
 }
 
 // Divider makes a Separator the plain line across forms and dialogs;

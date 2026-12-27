@@ -59,11 +59,6 @@ var (
 		style.Set(ButtonActiveTextColor, style.Hex("#fff")),
 		style.Set(ButtonTextShadowColor, style.RGBA(0, 0, 0, 0)),
 	)
-
-	// menuButtonStyle has a button's menu open against it.
-	menuButtonStyle = style.New(
-		style.Position(style.PositionRelative),
-	)
 )
 
 // textShadow is the shadow under a button's text, in colour.

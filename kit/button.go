@@ -9,7 +9,7 @@ import (
 func Button(text string, args ...ui.Arg) *ui.Node {
 	button := newPress(
 		ui.Class("kit-button"),
-		ui.DefaultStyle(buttonStyle),
+		ui.BaseStyle(buttonStyle),
 		ui.Type("submit"),
 		ui.Text(text),
 	)

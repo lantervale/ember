@@ -865,7 +865,7 @@ func (d *FileDialog) row(e *fileEntry) *ui.Node {
 	if e.dir {
 		size, glyph = "—", folderGlyph()
 	}
-	r := newDataRow(
+	r := newRow(
 		newCell(ui.Class("kit-file-name"), glyph, newText(ui.Text(path.Base(e.path)))),
 		newCell(ui.Text(d.date(e.mod))),
 		newCell(ui.Text(size)),

@@ -18,65 +18,27 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// closedMenu is the one rule the theme keeps for such a control, on purpose.
-const closedMenu = ".kit-menu:not([open])"
-
 // A rule left in the theme would win over the control's own style without a word.
-func TestTheThemeHasNoRuleForAControlWithItsOwnStyle(t *testing.T) {
-	off := ui.Attr("aria-disabled", "true")
-	rows := []*ui.Node{
-		kit.TableRow("walls", "24 KB"),
-		kit.TableRow("floors", "9 KB"),
-		kit.TableRow("props", "2 KB"),
-	}
-	kit.SetDimmed(rows[2], true)
-	table := kit.Table([]*ui.Node{
-		kit.TableColumn("Name"),
-		kit.TableColumn("Size", kit.ColumnAlign("right")),
-	}, rows)
-	items := []*ui.Node{
-		kit.MenuItem("Copy", kit.Shortcut("Cmd+C")),
-		kit.MenuItem("Paste", off),
-		kit.CheckMenuItem("Grid", true),
-		kit.CheckMenuItem("Shadows", false),
-		kit.RadioMenuItem("Small", true),
-		kit.SubMenu("Move to", kit.MenuItem("Walls")),
-	}
-	controls := []*ui.Node{
+func TestTheThemeHasNoRuleForAButton(t *testing.T) {
+	buttons := []*ui.Node{
 		kit.Button("Save"),
 		kit.Button("Save", kit.Primary()),
 		kit.Button("Delete", kit.Destructive()),
 		kit.Button("Save", ui.Disabled()),
-		kit.MenuButton("Actions", kit.Menu(items...)),
 	}
 	d := usual.Document(kit.Theme())
-	d.Body().Append(controls...)
-	d.Body().Append(table)
-	d.SetSelected(kit.TableGrid(table), 1)
+	d.Body().Append(buttons...)
 
 	for _, state := range []dom.State{0, dom.Hover | dom.Active | dom.Focus | dom.FocusVisible} {
-		for _, control := range append(controls, rows...) {
-			control.Walk(func(n *ui.Node) bool {
-				if !n.IsText() && state != 0 {
-					uitest.Pin(d, n, state)
-				}
-				return true
-			})
+		for _, button := range buttons {
+			uitest.Pin(d, button, state)
 		}
 		d.Layout(geom.V2(600, 600))
 
-		for _, control := range append(controls, rows...) {
-			control.Walk(func(n *ui.Node) bool {
-				if n.IsText() {
-					return true
-				}
-				for _, match := range css.MatchedRules(d, n) {
-					if match.Origin == css.Author {
-						assert.Equal(t, closedMenu, match.Selector, "on a %s %v", n.TagName(), n.Classes())
-					}
-				}
-				return true
-			})
+		for _, button := range buttons {
+			for _, match := range css.MatchedRules(d, button) {
+				assert.NotEqual(t, css.Author, match.Origin, "%s, on %v", match.Selector, button.Classes())
+			}
 		}
 	}
 }
@@ -186,80 +148,6 @@ func TestADisabledButtonStaysGreyUnderThePointer(t *testing.T) {
 			pressed, _ := css.ComputedValue(d, button, "background-color")
 
 			assert.Equal(t, atRest, pressed)
-		})
-	}
-}
-
-func TestTheRowsOfAFooterHaveNoStripes(t *testing.T) {
-	last := kit.TableRow("Total", "35 KB")
-	footer := html.Tfoot(kit.TableRow("Files", "3"), last)
-	table := kit.Table(
-		[]*ui.Node{kit.TableColumn("Name"), kit.TableColumn("Size")},
-		[]*ui.Node{kit.TableRow("walls", "24 KB")},
-		footer,
-	)
-	d := usual.Document(kit.Theme())
-	d.Body().Append(table)
-	uitest.Pin(d, last, dom.Hover)
-	d.Layout(geom.V2(300, 300))
-
-	value, _ := css.ComputedValue(d, last, "background-color")
-
-	assert.Equal(t, "#00000000", value)
-}
-
-func TestTheCellsOfASelectedRowTakeTheProgramsColour(t *testing.T) {
-	row := kit.TableRow("walls")
-	table := kit.Table([]*ui.Node{kit.TableColumn("Name")}, []*ui.Node{row})
-	blue := style.Set(kit.RowSelectedColor, style.RGB(0, 0, 255))
-	d := usual.Document(kit.Theme())
-	d.Body().Append(html.Div(ui.Styled(blue), table))
-	d.SetSelected(kit.TableGrid(table), 0)
-	d.Layout(geom.V2(300, 300))
-
-	value, _ := css.ComputedValue(d, kit.CellOf(row, 0), "background-color")
-
-	assert.Equal(t, "#0000ff", value)
-}
-
-func TestATableInsideASelectedRowKeepsItsOwnColours(t *testing.T) {
-	inside := kit.TableRow("a tile")
-	holder := kit.TableRow("walls")
-	kit.CellOf(holder, 0).Append(kit.Table([]*ui.Node{kit.TableColumn("Tile")}, []*ui.Node{inside}))
-	table := kit.Table([]*ui.Node{kit.TableColumn("Name")}, []*ui.Node{holder})
-	d := usual.Document(kit.Theme())
-	d.Body().Append(table)
-	d.SetSelected(kit.TableGrid(table), 0)
-	d.Layout(geom.V2(400, 400))
-
-	cell := kit.CellOf(inside, 0)
-	background, _ := css.ComputedValue(d, cell, "background-color")
-	corner, _ := css.ComputedValue(d, cell, "border-top-left-radius")
-
-	assert.Equal(t, "#00000000", background)
-	assert.Equal(t, "0px", corner)
-}
-
-func TestACellTheProgramAlignsIsAligned(t *testing.T) {
-	for name, c := range map[string]struct {
-		look ui.Arg
-		want string
-	}{
-		"center": {look: kit.Center(), want: "center"},
-		"right":  {look: kit.Right(), want: "right"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			row := kit.TableRow("walls", "24 KB")
-			cell := kit.CellOf(row, 1)
-			c.look.Apply(cell)
-			columns := []*ui.Node{kit.TableColumn("Name"), kit.TableColumn("Size")}
-			d := usual.Document(kit.Theme())
-			d.Body().Append(kit.Table(columns, []*ui.Node{row}))
-			d.Layout(geom.V2(400, 400))
-
-			value, _ := css.ComputedValue(d, cell, "text-align")
-
-			assert.Equal(t, c.want, value)
 		})
 	}
 }

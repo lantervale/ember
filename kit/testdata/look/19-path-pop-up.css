@@ -8,3 +8,5 @@
 .kit-path-name { font-weight: bold; }
 .kit-path-rest { color: var(--muted-color); text-shadow: none; }
 .kit-pop-up-chevron { flex: none; color: var(--muted-color); text-shadow: none; }
+.kit-path-pop-up .kit-menu-item { gap: 6px; }
+.kit-menu-check { flex: none; width: 14px; }
