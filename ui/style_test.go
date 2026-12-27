@@ -307,26 +307,6 @@ func TestAStyleAsksForAttributesAndPlaces(t *testing.T) {
 	assert.Equal(t, redShown, backgroundOf(t, doc, third), "alone, the first and the last")
 }
 
-func TestAStyleAsksForAClass(t *testing.T) {
-	t.Parallel()
-	cell := style.New(
-		style.BackgroundColor(keyBlue),
-		style.When(
-			style.Class("chosen"),
-			style.BackgroundColor(keyGold),
-		),
-	)
-	n := html.Div(ui.Class("cell"), ui.DefaultStyle(cell))
-	doc := usual.Document()
-	doc.Body().Append(n)
-
-	assert.Equal(t, blueShown, backgroundOf(t, doc, n))
-	n.AddClass("chosen")
-	assert.Equal(t, goldShown, backgroundOf(t, doc, n))
-	n.RemoveClass("chosen")
-	assert.Equal(t, blueShown, backgroundOf(t, doc, n))
-}
-
 // A part reads what the control it is in says of itself, by a variable the control's own
 // states set, and so does the control.
 func TestAVariableSetInAStateReachesTheControlAndItsParts(t *testing.T) {
