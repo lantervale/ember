@@ -14,6 +14,16 @@ import (
 // where it shows. It is the last layout's: a resize reaches it the frame
 // after. BoxesOf has the border box too, the one Width sets under kit.Base.
 func (d *Document) BoxOf(n *Node) (geom.Rect, bool) {
+	content, ok := d.contentBox(n)
+	if !ok {
+		return geom.Rect{}, false
+	}
+
+	return d.shownAt(content), true
+}
+
+// contentBox is n's content box in the Document's points, false as BoxOf is.
+func (d *Document) contentBox(n *Node) (geom.Rect, bool) {
 	if d.tree == nil || n == nil {
 		return geom.Rect{}, false
 	}
@@ -28,9 +38,8 @@ func (d *Document) BoxOf(n *Node) (geom.Rect, bool) {
 	l, t := b.Border.Left+b.Padding.Left, b.Border.Top+b.Padding.Top
 	w := r.W - l - b.Border.Right - b.Padding.Right
 	h := r.H - t - b.Border.Bottom - b.Padding.Bottom
-	content := geom.Rect{X: r.X + l, Y: r.Y + t, W: max(w, 0), H: max(h, 0)}
 
-	return d.shownAt(content), true
+	return geom.Rect{X: r.X + l, Y: r.Y + t, W: max(w, 0), H: max(h, 0)}, true
 }
 
 // undisplayed reports a node that is display: none or in an element that is.

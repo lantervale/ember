@@ -105,6 +105,10 @@ func ourLines(d *ui.Document, size geom.Vec2) ([][]chromeLine, []*dom.Node) {
 				}
 				tw := fs.Advance(font, trail) + b.Style.Spacing(trail)
 				r := [4]float32{o.X + f.Rect.X + lw, o.Y + f.Baseline - ascent, f.Rect.W - lw - tw, 0}
+				if f.Ellipsis && len(ls) > 0 {
+					ls[len(ls)-1].Text += trimmed
+					continue
+				}
 				if n := len(ls); n > 0 && ls[n-1].Rect[1] == r[1] {
 					// a justified line: one fragment a word
 					prev := &ls[n-1]

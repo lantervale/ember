@@ -142,6 +142,163 @@ func TestAClickHeldOnTheTrackSnapsOnceLetGo(t *testing.T) {
 	assert.GreaterOrEqual(t, p.at(), held, "ahead of where it was let go")
 }
 
+func TestAnAreaSnapsWhereItsTransformShowsIt(t *testing.T) {
+	p := newSnapPage(t, "#list { scroll-snap-type: y mandatory; } .it { scroll-snap-align: none; }")
+	third := p.items[2]
+	third.SetAttr("style", "scroll-snap-align: start; transform: translateY(100px)")
+	p.w.RunFrames(2)
+	assert.InDelta(t, 220, p.at(), 0.01, "120 where it is laid out, 100 further where it shows")
+
+	third.SetAttr("style", "scroll-snap-align: start; transform: translateY(30px)")
+	p.w.RunFrames(2)
+	assert.InDelta(t, 150, p.at(), 0.01, "a transform that changes takes the scroll with it")
+
+	third.SetAttr("style", "scroll-snap-align: start")
+	p.w.RunFrames(2)
+	assert.InDelta(t, 120, p.at(), 0.01)
+}
+
+// Chrome 158 and 159 snap to 350, 150 and 250: they turn the area as if no
+// column cut it. CSS Fragmentation has each part turn on itself, as the web
+// platform test css-scroll-snap/multicol-003 asks.
+func TestAnAreaColumnsCutSnapsByItsPartsEachTurnedOnItself(t *testing.T) {
+	area := html.Div()
+	list := html.Div(ui.ID("list"), html.Div(ui.Class("beside")), area, html.Div(ui.Class("beside")))
+	d := usual.Document(css.CSS(`
+#list { overflow: hidden; scroll-snap-type: x mandatory; width: 300px; height: 100px; }
+#list { columns: 3; column-gap: 0; column-fill: auto; }
+.beside { height: 300px; }`))
+	d.Body().Append(list)
+
+	for align, want := range map[string]float32{"start": 300, "end": 200, "center": 250} {
+		area.SetAttr("style", "height: 200px; transform: rotate(90deg); scroll-snap-align: "+align)
+		d.Layout(geom.V2(400, 300))
+		assert.InDelta(t, want, d.Scroll(list).X, 0.01, align)
+	}
+}
+
+// alikePage is a scroller, 300×200, of two areas side by side at top, each
+// a button, below one at its very top.
+func alikePage(sheet string) (*ui.Document, *world.World, *ui.Node, [2]*ui.Node) {
+	left := html.Button(ui.Class("t", "left"))
+	right := html.Button(ui.Class("t", "right"))
+	list := html.Div(ui.ID("list"), html.Div(ui.Class("space")), html.Div(ui.Class("t", "first")), left, right)
+	d := usual.Document(css.CSS(`
+#list { overflow: hidden; position: relative; width: 300px; height: 200px; scroll-snap-type: y mandatory; }
+.space { position: absolute; width: 3000px; height: 3000px; }
+.t { position: absolute; width: 50px; height: 50px; top: 300px; scroll-snap-align: start; }
+.first { top: 0; left: 0; }
+.left { left: 0; }
+.right { left: 60px; }
+` + sheet))
+	d.Body().Append(list)
+
+	win := platform.NewWindow(platform.Size(400, 300))
+	win.Add(d)
+	w := ember.New().AddEntities(win)
+	w.RunFrames(2)
+
+	return d, w, list, [2]*ui.Node{left, right}
+}
+
+func TestOfAreasLinedUpAlikeTheScrollerFollowsTheFocusedThenTheTarget(t *testing.T) {
+	for name, c := range map[string]struct {
+		focused, target bool
+		want            float32
+	}{
+		"neither: the first":            {want: 300},
+		"the focused":                   {focused: true, want: 340},
+		"the target":                    {target: true, want: 340},
+		"both, on the one that follows": {focused: true, target: true, want: 340},
+	} {
+		t.Run(name, func(t *testing.T) {
+			d, w, list, areas := alikePage("")
+			if c.focused {
+				d.Focus(areas[1])
+			}
+			if c.target {
+				d.SetTarget(areas[1])
+			}
+			w.RunFrames(2)
+			d.SetScroll(list, geom.V2(0, 300))
+			w.RunFrames(2)
+			d.Blur()
+
+			areas[1].SetAttr("style", "top: 340px")
+			w.RunFrames(2)
+			assert.InDelta(t, c.want, d.Scroll(list).Y, 0.01, "the one it snapped to, though the focus left since")
+		})
+	}
+}
+
+func TestAreasNoLongerSeenTogetherKeepTheFocusedElseTheBlockAxis(t *testing.T) {
+	const apart = `
+#list { scroll-snap-type: both mandatory; }
+.first { scroll-snap-align: none; }
+.left { left: 150px; top: 0; }
+.right { left: 0; top: 150px; }
+`
+	d, w, list, areas := alikePage(apart)
+	areas[0].SetAttr("style", "left: 400px")
+	w.RunFrames(2)
+	assert.Equal(t, geom.V2(400, 0), d.Scroll(list), "the block axis keeps the area it is snapped down to")
+
+	d, w, list, areas = alikePage(apart)
+	d.Focus(areas[1])
+	w.RunFrames(2)
+	areas[0].SetAttr("style", "left: 400px")
+	w.RunFrames(2)
+	assert.Equal(t, geom.V2(0, 150), d.Scroll(list), "the focused one is kept")
+
+	d, w, list, areas = alikePage(apart + "#list { writing-mode: vertical-lr; }")
+	areas[0].SetAttr("style", "left: 400px")
+	w.RunFrames(2)
+	assert.Equal(t, geom.V2(0, 150), d.Scroll(list), "the block axis of vertical text runs across")
+}
+
+func TestALayoutHoldsAnAreaBiggerThanTheViewWhereItCoversIt(t *testing.T) {
+	d, w, list, areas := alikePage(`
+.first { scroll-snap-align: none; }
+.left { height: 400px; scroll-snap-align: end; }
+`)
+	d.SetScroll(list, geom.V2(0, 300))
+	w.RunFrames(2)
+
+	areas[1].SetAttr("style", "left: 70px")
+	w.RunFrames(2)
+	assert.InDelta(t, 300, d.Scroll(list).Y, 0.01, "not sent to its end, which lines up at 500")
+
+	areas[0].SetAttr("style", "top: 340px")
+	w.RunFrames(2)
+	assert.InDelta(t, 340, d.Scroll(list).Y, 0.01, "its top went below the view's")
+
+	d.SetScroll(list, geom.V2(0, 450))
+	w.RunFrames(2)
+	areas[0].SetAttr("style", "top: 320px")
+	w.RunFrames(2)
+	assert.InDelta(t, 450, d.Scroll(list).Y, 0.01, "still covered")
+}
+
+func TestAnAxisWhoseAreaIsGoneSnapsBesideTheOneKeptAndRests(t *testing.T) {
+	d, w, list, areas := alikePage(`
+#list { scroll-snap-type: both mandatory; }
+.first { left: 100px; }
+.left { left: 200px; top: 600px; scroll-snap-align: end; }
+.right { scroll-snap-align: none; }
+`)
+	d.SetScroll(list, geom.V2(0, 450))
+	w.RunFrames(2)
+	require.Equal(t, geom.V2(0, 450), d.Scroll(list))
+
+	areas[0].SetAttr("style", "left: 600px; top: 700px; scroll-snap-align: start none")
+	w.RunFrames(2)
+	assert.Equal(t, geom.V2(0, 700), d.Scroll(list), "no area across is seen with the one kept")
+
+	areas[1].SetAttr("style", "left: 2000px; top: 2000px; scroll-snap-align: start")
+	w.RunFrames(2)
+	assert.Equal(t, geom.V2(0, 700), d.Scroll(list), "the next layout has nothing left to move")
+}
+
 func TestASnapStopAlwaysHoldsTheScrollThatPassesIt(t *testing.T) {
 	p := newSnapPage(t, "#list { scroll-snap-type: y mandatory; } .it:nth-child(3) { scroll-snap-stop: always; }")
 	p.doc.ScrollBy(p.list, geom.V2(0, 400))

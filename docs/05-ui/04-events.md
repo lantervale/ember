@@ -24,7 +24,7 @@ func (s *Settings) Update(f world.Frame) {
 
 | Callback | World event | When |
 |---|---|---|
-| `ui.OnClick` | `ui.Clicked{Node, Clicks}` | a button, an element given [`ui.Press()`](12-behaviours.md), a summary, a canvas or an element with a `tabindex` pressed: by the pointer, a key, a pad or automation. `Clicks` is 2 or 3 for a double or triple click |
+| `ui.OnClick` | `ui.Clicked{Node, Clicks}` | a button, an element given [`ui.Press()`](12-behaviours.md), a summary, a canvas, or an element with a `tabindex` and an `OnClick` of its own, pressed: by the pointer, a key, a pad or automation. `Clicks` is 2 or 3 for a double or triple click |
 | `ui.OnInput` | `ui.Edited{Node}` | a value changing while edited: each keystroke, each step of a range, a checkbox toggled |
 | `ui.OnChange` | `ui.Changed{Node}` | a value committed: a checkbox, or an element given [`ui.Check()`](12-behaviours.md#check), toggled, an option chosen, a text field left or submitted after an edit |
 | `ui.OnSubmit` | `ui.Submitted{Node}` | Enter in a one-line text field, or a textarea's submit shortcut; on a `form`, the form submitted and valid ([below](#forms)) |
@@ -38,6 +38,7 @@ func (s *Settings) Update(f world.Frame) {
 | `ui.OnPointerDown` | `ui.PointerPressed{Node, At, Button}` | a mouse button pressed over it (pointerdown); the press then focuses, clicks and selects as ever |
 | `ui.OnPointerMove` | `ui.PointerMoved{Node, At}` | the pointer moved over it, or anywhere while it holds the pointer (pointermove) |
 | `ui.OnPointerUp` | `ui.PointerReleased{Node, At, Button}` | a mouse button released over it, or anywhere while it holds the pointer (pointerup) |
+| `ui.OnPointerCancel` | `ui.PointerCanceled{Node, At}` | the system took the press for itself, as iOS does when another app opens over it (pointercancel). It comes in place of `ui.OnPointerUp`, and nothing is clicked or dropped |
 | `ui.OnContextMenu` | `ui.ContextClicked{Node, At}` | the right button pressed and released on it, or on macOS the left one with Control held. `At` is the pointer's place |
 | `ui.OnDrop` | `ui.Dropped{Target, Dragged}` | a draggable element let go over it, a drop target |
 | `ui.OnDragEnd` | `ui.DragEnded{Source, Dropped}` | its drag ended, taken by a target or cancelled |
@@ -127,7 +128,7 @@ ui.OnSelectionChange(func() { copyButton.SetAttr("data-count", strconv.Itoa(len(
 | a press inside the selection, moved 3 points | drags its text ([below](#dragging-selected-text)) |
 | a press inside the selection, let go | clears it, as a click elsewhere |
 | a finger held half a second on a touchscreen | selects the word under it, in the page or a field. The page's selection shows a handle at each end that a finger drags along, and a tap clears it |
-| a press on a button, a link, a control, a `summary`, a `label` or an element given [`ui.Labels()`](12-behaviours.md#label), an element with a `tabindex`, or on `user-select: none` text | selects nothing and keeps the selection, as Chrome; the click does what it does |
+| a press on a button, a link, a control, a `summary`, a `label` or an element given [`ui.Labels()`](12-behaviours.md#label), an element with a `tabindex` and an `OnClick`, or on `user-select: none` text | selects nothing and keeps the selection, as Chrome; the click does what it does |
 | Cmd+C (Ctrl+C elsewhere) | copies it, while no field has the focus |
 | Cmd+A (Ctrl+A elsewhere) | selects all the Document's text that can be, while no field has the focus |
 | Shift and an arrow, Home or End (with the platform's word and line keys) | moves the end of a selection that exists, by a character, a word, a line, to the line's or the text's end |

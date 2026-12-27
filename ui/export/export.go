@@ -525,6 +525,10 @@ func agentSheet(d *ui.Document) (string, error) {
 // defaultText is the default look d starts from, as CSS.
 func defaultText(d *ui.Document) (string, error) {
 	runs := agent.Own()
+	if d.BrowserSheets() {
+		runs = agent.BrowserOwn()
+	}
+
 	frames := &rules.Sheet{}
 	for _, sheet := range d.DefaultSheets() {
 		runs = append(runs, runsOf(sheet)...)

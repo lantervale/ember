@@ -163,8 +163,9 @@ func TestAnEllipsisCutsWordSpacedTextWhereItFits(t *testing.T) {
 	}), text("H H H H H"))
 	tr := lay(el(dom.Div, block, p), 200)
 	frags := tr.Of[p].Children[0].Lines
-	require.Len(t, frags, 1)
-	assert.Equal(t, "H H…", frags[0].Text, "H H and its space are 50 wide, the ellipsis 10 more")
+	require.Len(t, frags, 2)
+	assert.True(t, frags[1].Ellipsis)
+	assert.Equal(t, "H H", frags[0].Text, "H H and its space are 50 wide, the ellipsis 10 more")
 }
 
 func TestANumberedMarkerIsAsWideAsItsWordSpacedText(t *testing.T) {

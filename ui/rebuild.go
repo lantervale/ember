@@ -31,11 +31,11 @@ func (d *Document) rebuilds(why string, animating bool) bool {
 		// elements show (a sought animation), a script's animation
 		return false
 	}
+	paint.Inked(d.inked())
 	if !d.replay.live.Rebuild(boxes) {
 		return false
 	}
 	d.replay.changed = false
-	paint.Inked(d.inked())
 	d.replay.rebuilt = true
 
 	return true

@@ -22,7 +22,8 @@ import (
 // field, Up and Down or the pad walk the options, Tab, Enter, the pad's
 // south button or a click choose one, and Escape or east close the list
 // until the name changes. While the list is open, Tab and the arrows
-// don't move the focus.
+// don't move the focus. In a Document read as a browser's the attribute does
+// nothing (gives).
 
 // maxSuggestions is how many emoji the list offers.
 const maxSuggestions = 6
@@ -36,7 +37,7 @@ type suggestions struct {
 	closed  string
 }
 
-func isShortcodeField(n *Node) bool { return n != nil && !n.IsText() && has(n, "data-shortcodes") }
+func isShortcodeField(n *Node) bool { return n != nil && !n.IsText() && gives(n, "data-shortcodes") }
 
 // suggestionList is the listbox the shortcode field n offers its matches
 // in, nil for none.

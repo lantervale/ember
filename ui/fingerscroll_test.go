@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -71,15 +72,15 @@ func TestAFingerScrollsWhatIsUnderIt(t *testing.T) {
 	assert.InDelta(t, 0, s.scrolled(), 0.01, "it may still be a tap")
 
 	finger.move(geom.V2(0, -5), 6)
-	assert.InDelta(t, 25, s.scrolled(), 0.01, "the list follows the finger from where it began to scroll")
+	assert.InDelta(t, 30, s.scrolled(), 0.01, "the list follows the finger from where it was no tap any more")
 
 	finger.move(geom.V2(0, 5), 3)
-	assert.InDelta(t, 10, s.scrolled(), 0.01, "and back")
+	assert.InDelta(t, 15, s.scrolled(), 0.01, "and back")
 
 	finger.move(geom.Vec2{}, 10)
 	finger.up()
 	s.w.RunFrames(30)
-	assert.InDelta(t, 10, s.scrolled(), 0.01, "a finger that rested before it lifted throws nothing")
+	assert.InDelta(t, 15, s.scrolled(), 0.01, "a finger that rested before it lifted throws nothing")
 	assert.Zero(t, clicks, "a scroll is no click")
 }
 
@@ -279,11 +280,23 @@ func TestATouchTheSystemTakesBackClicksNothing(t *testing.T) {
 
 			finger.down(button.Box().Center())
 			finger.w.RunFrames(2)
-			finger.in.SetPointerInside(false)
-			finger.up()
+			finger.in.EndTouch(1)
+			inputfeed.Of(finger.in).CancelPress()
 			finger.w.RunFrames(2)
 
 			assert.Zero(t, clicks)
 		})
 	}
+}
+
+func TestATouchTheSystemTakesBackFocusesNothingInWhatScrolls(t *testing.T) {
+	s := newScroller(t)
+	finger := s.finger()
+
+	finger.down(s.items[1].Box().Center())
+	finger.in.EndTouch(1)
+	inputfeed.Of(finger.in).CancelPress()
+	finger.w.RunFrames(2)
+
+	assert.False(t, s.doc.Focused(s.items[1]))
 }

@@ -289,6 +289,9 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0314 | [A picture drawn again unchanged keeps its texture](0314-a-picture-drawn-again-unchanged-keeps-its-texture.md) | rendering |
 | 0315 | [A batch of plain colours runs a solid shader](0315-a-batch-of-plain-colours-runs-a-solid-shader.md) | rendering |
 | 0316 | [Selectors are filed by what their subject asks](0316-selectors-are-filed-by-what-their-subject-asks.md) | core |
+| 0317 | [A drop cap's box reaches its ink](0317-a-drop-caps-box-reaches-its-ink.md) | rendering |
+| 0318 | [Selector buckets are keyed by name hashes](0318-selector-buckets-are-keyed-by-name-hashes.md) | core |
+| 0319 | [A :has() restyles when its answer turns](0319-a-has-restyles-when-its-answer-turns.md) | core |
 
 ## Writing one
 

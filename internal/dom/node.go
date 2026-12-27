@@ -24,16 +24,22 @@ type Node struct {
 	// tag's own (Behaviour).
 	behaviour Behaviour
 	// name is an Unknown element's own tag name, in lower case.
-	name     string
-	text     string
-	id       string
-	classes  []string
-	attrs    []Attr
-	style    string
-	state    State
-	parent   *Node
-	children []*Node
-	pipe     Pipeline
+	name    string
+	text    string
+	id      string
+	classes []string
+	attrs   []Attr
+	// idHash, classHashes and attrHashes are NameHash of the id, of each
+	// class and of each attribute's name, kept beside them for the
+	// cascade's buckets.
+	idHash      uint32
+	classHashes []uint32
+	attrHashes  []uint32
+	style       string
+	state       State
+	parent      *Node
+	children    []*Node
+	pipe        Pipeline
 	// gen is set on a generated node (NewGenerated).
 	gen Pseudo
 	// exactNames is set where the case of the element's attributes' names
@@ -93,10 +99,17 @@ func (n *Node) IsText() bool      { return n.tag == TextTag }
 func (n *Node) ID() string        { return n.id }
 func (n *Node) Classes() []string { return n.classes }
 func (n *Node) Attrs() []Attr     { return n.attrs }
-func (n *Node) Style() string     { return n.style }
-func (n *Node) State() State      { return n.state }
-func (n *Node) Parent() *Node     { return n.parent }
-func (n *Node) Children() []*Node { return n.children }
+
+// IDHash, ClassHashes and AttrHashes are NameHash of the id, of each
+// class and of each attribute's name, in their order; IDHash says
+// nothing of an element without an id.
+func (n *Node) IDHash() uint32        { return n.idHash }
+func (n *Node) ClassHashes() []uint32 { return n.classHashes }
+func (n *Node) AttrHashes() []uint32  { return n.attrHashes }
+func (n *Node) Style() string         { return n.style }
+func (n *Node) State() State          { return n.state }
+func (n *Node) Parent() *Node         { return n.parent }
+func (n *Node) Children() []*Node     { return n.children }
 
 // Box is the element's border box after the last layout, in the
 // document's space, the rectangle Chrome's getBoundingClientRect gives:
@@ -261,6 +274,7 @@ func (n *Node) SetText(s string) {
 		return
 	}
 	for _, c := range n.children {
+		c.leaves(n)
 		c.parent, c.pipe.Placed = nil, nil
 	}
 	n.children = nil
@@ -279,6 +293,7 @@ func (n *Node) SetID(id string) {
 	if n.id != id {
 		n.changed("#"+n.id, "#"+id, IDChanged)
 		n.id = id
+		n.idHash = NameHash('i', id)
 		n.mark(DirtyStyle | DirtyTree)
 	}
 }
@@ -302,6 +317,7 @@ func (n *Node) SetAttr(name, value string) {
 			}
 		}
 		n.classes = now
+		n.classHashes = classHashesOf(now)
 		n.mark(DirtyStyle | DirtyTree)
 		return
 	case "style":
@@ -330,6 +346,7 @@ func (n *Node) setAttr(name, value string, dirty Dirty) {
 		}
 	}
 	n.attrs = append(n.attrs, Attr{name, value})
+	n.attrHashes = append(n.attrHashes, NameHash('a', name))
 	n.changed("[" + name)
 	n.mark(dirty)
 }
@@ -338,6 +355,7 @@ func (n *Node) RemoveAttr(name string) {
 	i := slices.IndexFunc(n.attrs, func(a Attr) bool { return a.Name == name })
 	if i >= 0 {
 		n.attrs = slices.Delete(n.attrs, i, i+1)
+		n.attrHashes = slices.Delete(n.attrHashes, i, i+1)
 		n.changed("[" + name)
 		n.mark(DirtyStyle | DirtyTree | DirtyLayout)
 	}
@@ -370,6 +388,7 @@ func (n *Node) SetStyled(declarations any, count, beforeText int) {
 func (n *Node) AddClass(c string) {
 	if !n.HasClass(c) {
 		n.classes = append(n.classes, c)
+		n.classHashes = append(n.classHashes, NameHash('c', c))
 		n.changed("."+c, ClassChanged)
 		n.mark(DirtyStyle | DirtyTree)
 	}
@@ -378,6 +397,7 @@ func (n *Node) AddClass(c string) {
 func (n *Node) RemoveClass(c string) {
 	if i := slices.Index(n.classes, c); i >= 0 {
 		n.classes = slices.Delete(n.classes, i, i+1)
+		n.classHashes = slices.Delete(n.classHashes, i, i+1)
 		n.changed("."+c, ClassChanged)
 		n.mark(DirtyStyle | DirtyTree)
 	}
@@ -400,11 +420,20 @@ func (n *Node) SetState(f State, on bool) {
 // A row given to a table goes in its last child when that is a tbody,
 // else in a new tbody, and a col in a colgroup the same way, as HTML's
 // parser places them.
+//
+// It panics when a child is nil, n itself or a node that holds n.
 func (n *Node) Append(children ...*Node) {
 	n.moved(len(n.children))
 	for i, c := range children {
 		if c == nil {
 			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is nil", n.TagName(), i+1, len(children)))
+		}
+		if c == n {
+			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is that %[1]s itself", n.TagName(), i+1, len(children)))
+		}
+		if n.isIn(c) {
+			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is a %s that holds it",
+				n.TagName(), i+1, len(children), c.TagName()))
 		}
 		if wrap, ok := impliedIn(n.tag, c.tag); ok {
 			body := n.lastChild()
@@ -420,11 +449,23 @@ func (n *Node) Append(children ...*Node) {
 		}
 		c.parent = n
 		n.children = append(n.children, c)
+		c.enters(n)
 		c.mark(DirtyStyle)
 	}
 	n.changed(Children)
 	n.mark(DirtyTree | DirtyLayout)
 	n.settle()
+}
+
+// isIn reports whether n is below above, at any depth.
+func (n *Node) isIn(above *Node) bool {
+	for p := n.parent; p != nil; p = p.parent {
+		if p == above {
+			return true
+		}
+	}
+
+	return false
 }
 
 // impliedIn is the element HTML's parser puts between a parent and a
@@ -451,6 +492,7 @@ func (n *Node) Remove(c *Node) {
 	if i := slices.Index(n.children, c); i >= 0 {
 		n.moved(i)
 		n.children = slices.Delete(n.children, i, i+1)
+		c.leaves(n)
 		c.parent, c.pipe.Placed = nil, nil
 		n.changed(Children)
 		n.mark(DirtyTree | DirtyLayout)
