@@ -116,6 +116,9 @@ func (t *Transitions) register() RegisteredProperties {
 	if props == nil {
 		return nil
 	}
+	if keeper, ok := props.(copyKeeper); ok && t.env.props != nil {
+		keeper.AdoptCopies(t.env.props)
+	}
 	for _, v := range t.variables.list {
 		if w, refused := props.Refused(v.Name()); refused {
 			t.variables.warn(v.Name(), w)

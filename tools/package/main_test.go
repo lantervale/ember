@@ -5,27 +5,31 @@ import (
 	"encoding/binary"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestAnAppIsNamedAfterTheFolderOfItsProgram(t *testing.T) {
+func TestAProgramIsNamedAfterItsFolder(t *testing.T) {
 	t.Chdir(folderOf(t, "My Notes"))
 
-	a, into, err := asked(nil)
+	o, err := asked(nil)
 
 	require.NoError(t, err)
-	assert.Equal(t, "dist", into)
-	assert.Equal(t, ".", a.program)
-	assert.Equal(t, "My Notes", a.name)
-	assert.Equal(t, "dev.ember.my-notes", a.id)
-	assert.Equal(t, "0.0.0", a.version)
+	assert.Equal(t, order{
+		program: ".",
+		name:    "My Notes",
+		into:    "dist",
+		version: "0.0.0",
+		arch:    runtime.GOARCH,
+	}, o)
+	assert.Equal(t, "my-notes", identifier(o.name))
 }
 
 func TestTheOptionsNameTheApp(t *testing.T) {
-	a, into, err := asked([]string{
+	o, err := asked([]string{
 		"-name", "Notes",
 		"-id", "com.example.notes",
 		"-version", "1.2",
@@ -35,26 +39,27 @@ func TestTheOptionsNameTheApp(t *testing.T) {
 	})
 
 	require.NoError(t, err)
-	assert.Equal(t, "out", into)
-	assert.Equal(t, app{
+	assert.Equal(t, order{
 		program: "./cmd/notes",
 		name:    "Notes",
+		into:    "out",
 		id:      "com.example.notes",
 		version: "1.2",
 		arch:    "amd64",
-	}, a)
+	}, o)
 }
 
-func TestWhatMacOSWouldRefuseIsRefusedFirst(t *testing.T) {
+func TestWhatCannotBeMadeIsRefusedFirst(t *testing.T) {
 	for says, args := range map[string][]string{
-		"no name for an app: give one with -name": {"-name", "a/b"},
-		"such as com.example.notes with -id":      {"-id", "notes"},
-		"such as 1.2.0 with -version":             {"-version", "1.x"},
-		"-arch is arm64 or amd64":                 {"-arch", "riscv64"},
-		"one program at a time":                   {"./a", "./b"},
+		"no name for a program: give one with -name":     {"-name", "a/b"},
+		"such as com.example.notes with -id":             {"-id", "notes"},
+		"such as 1.2.0 with -version":                    {"-version", "1.x"},
+		"-arch is arm64 or amd64":                        {"-arch", "riscv64"},
+		"one program at a time":                          {"./a", "./b"},
+		"-version is for an app: leave it out with -web": {"-web", "-version", "1.2"},
 	} {
 		t.Run(says, func(t *testing.T) {
-			_, _, err := asked(args)
+			err := run(t.Context(), &bytes.Buffer{}, "darwin", args)
 
 			assert.ErrorContains(t, err, says)
 		})

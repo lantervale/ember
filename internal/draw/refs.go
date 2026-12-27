@@ -122,6 +122,9 @@ func (c *List) extend(b Batch) {
 	if b.Repeating {
 		open.Repeating = true
 	}
+	if !b.Solid {
+		open.Solid = false
+	}
 	open.Count += b.Count
 }
 
@@ -215,7 +218,7 @@ func trianglesOf(vs []Vertex, is []uint32, b Batch) triangle {
 	for i := range t.v {
 		t.v[i].Shape.X = float32(Kind(t.v[i].Shape.X))
 	}
-	b.First, b.Count = 0, 0
+	b.First, b.Count, b.Solid = 0, 0, false
 	if kind != KindText {
 		b.Atlas = nil
 	}

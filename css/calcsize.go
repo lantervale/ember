@@ -3,6 +3,7 @@ package css
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -41,10 +42,7 @@ func calcSizeArgs(c Component) (Component, []Component, bool) {
 // false for anything else, and for one that holds what a specified calculation does
 // not simplify.
 func calcSizeWritten(c Component) (string, bool) {
-	if !isCalcSize(c) {
-		return "", false
-	}
-	basis, calc, ok := calcSizeArgs(c)
+	basis, calculation, ok := calcSizeTree(c)
 	if !ok {
 		return "", false
 	}
@@ -53,13 +51,86 @@ func calcSizeWritten(c Component) (string, bool) {
 	if !ok {
 		return "", false
 	}
+
+	return "calc-size(" + from + ", " + calcText(calculation, true) + ")", true
+}
+
+// calcSizeTree is the basis of c, a calc-size(), and its calculation simplified; false
+// for anything else, and for a calculation that is not read.
+func calcSizeTree(c Component) (Component, *calcNode, bool) {
+	if !isCalcSize(c) {
+		return Component{}, nil, false
+	}
+	basis, calc, ok := calcSizeArgs(c)
+	if !ok {
+		return Component{}, nil, false
+	}
+
 	scope := mathScope{names: map[string]bool{sizeWord: true}}
 	size, ok := scope.sumOf(calc)
 	if !ok {
-		return "", false
+		return Component{}, nil, false
 	}
 
-	return "calc-size(" + from + ", " + calcText(simplifyCalc(size), true) + ")", true
+	return basis, simplifyCalc(size), true
+}
+
+// calcSizeMultipliesOut reports whether c is a calc-size() a style keeps in fewer steps
+// than written: one that multiplies a sum with size in it, (100px + size) * 1.3, or
+// something by one.
+func calcSizeMultipliesOut(c Component) bool {
+	_, calculation, ok := calcSizeTree(c)
+
+	return ok && multipliesOut(calculation)
+}
+
+func multipliesOut(n *calcNode) bool {
+	isProduct := n.kind == calcProductNode
+	for _, kid := range n.kids {
+		isSum := kid.kind == calcSumNode
+		isOne := kid.kind == calcLeaf && kid.unit == "" && kid.num == 1
+		if isProduct && (isSum || isOne) || multipliesOut(kid) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// calcSizeComputed writes c, a calc-size(), as its computed value serializes: as its
+// specified value with its lengths in px on the element; false where calcSizeWritten is.
+func (x *readBack) calcSizeComputed(c Component) (string, bool) {
+	if !isCalcSize(c) {
+		return "", false
+	}
+	c.Args = x.inPixels(c.Args)
+
+	return calcSizeWritten(c)
+}
+
+// inPixels is v with each length in it, its functions' included, in px on the element.
+func (x *readBack) inPixels(v []Component) []Component {
+	out := slices.Clone(v)
+	for i, c := range out {
+		out[i].Args = x.inPixels(c.Args)
+		if c.Kind != Dimension {
+			continue
+		}
+
+		d, err := parseDim(c)
+		if err != nil || d.Type() != typeLength {
+			continue
+		}
+		px := d.Absolute(x.Units(&d)).Px
+		out[i].Token = Token{
+			Kind: Dimension,
+			Text: decimal(float32(px)),
+			Num:  px,
+			Unit: "px",
+		}
+	}
+
+	return out
 }
 
 // specifiedBasis writes a calc-size()'s basis: a word, another calc-size(), or a

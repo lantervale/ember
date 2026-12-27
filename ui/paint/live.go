@@ -676,7 +676,7 @@ func (p *painter) placedMove(part livePart) geom.Vec2 {
 	}
 	at := At(part.e.b, p.scale)
 	was := part.xf.Xform(part.e.at)
-	now := outerNow(part, at.Sub(part.e.at), p.scale).Xform(at)
+	now := p.outerNow(part, at.Sub(part.e.at)).Xform(at)
 
 	return now.Sub(was)
 }
@@ -687,8 +687,14 @@ func (p *painter) placedMove(part livePart) geom.Vec2 {
 // transformed ancestor of its own tree taken back from where it stood at
 // the paint, moved as the box was, and put where it stands now. A turned
 // ancestor scrolled with the page turns about its new place, so the box
-// under it moves by the scroll alone.
-func outerNow(part livePart, moved geom.Vec2, scale float32) geom.Transform2D {
+// under it moves by the scroll alone. A box of the top layer, or a
+// ::backdrop, is painted under the base, free of its ancestors' transforms
+// (page), so none of them counts for it: one of scale(0) has no inverse
+// and would send it to the ancestor's origin.
+func (p *painter) outerNow(part livePart, moved geom.Vec2) geom.Transform2D {
+	if isBackdrop(part.e.b) || p.topLayer(part.e.b) {
+		return part.xf
+	}
 	was := geom.Identity2D()
 	now := geom.Identity2D()
 	for _, a := range ancestorsOf(part.e.b) {
@@ -696,7 +702,7 @@ func outerNow(part livePart, moved geom.Vec2, scale float32) geom.Transform2D {
 		if !a.Transformable() || !st.Transformed() {
 			continue
 		}
-		at := At(a, scale)
+		at := At(a, p.scale)
 		was = was.Mul(st.TransformAt(at.Sub(moved), a.Size))
 		now = now.Mul(st.TransformAt(at, a.Size))
 	}
