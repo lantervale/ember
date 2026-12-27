@@ -5,6 +5,7 @@
 package agent
 
 import (
+	"slices"
 	"sync"
 
 	"github.com/lantervale/ember/internal/rules"
@@ -26,6 +27,8 @@ const (
 	forLight
 	// forUI are the rules of the boxes ui makes itself, which stay in ui.
 	forUI
+	// forRoles are the rules of the widgets ui works by their roles, which stay in ui.
+	forRoles
 )
 
 // group is a run of rules of one home.
@@ -69,7 +72,7 @@ func groups() []group {
 		{forControls, gauges()},
 		{forHTML, disclosures()},
 		{forHTML, overlays()},
-		{forUI, closedMenus()},
+		{forRoles, closedMenus()},
 		{forGames, focusRing()},
 		{forUI, drawnByUI()},
 	}
@@ -95,10 +98,13 @@ func Default() []rules.Run { return runsOf(groups()) }
 // browser's.
 func BrowserDefault() []rules.Run { return runsOf(browserGroups()) }
 
-// Own are the rules of the boxes ui makes itself, which every Document has. They stand
-// before the sets a program gives, so a set wins at the same weight: [popover] over a
-// drag's box, had ui ever made that box a popover.
-func Own() []rules.Run { return runsFor(forUI) }
+// Own are the rules of the boxes ui makes itself and of the widgets it works by their
+// roles. They stand before the sets a program gives, so a set wins at the same weight:
+// [popover] over a drag's box, had ui ever made that box a popover.
+func Own() []rules.Run { return runsFor(forRoles, forUI) }
+
+// BrowserOwn is Own for a Document read as a browser's, where a role gives no look.
+func BrowserOwn() []rules.Run { return runsFor(forUI) }
 
 // Defaults is html's set of what the standard says elements look like.
 //
@@ -140,11 +146,11 @@ var Base = sync.OnceValue(func() rules.Stylesheet {
 // them.
 const sheetName = "user-agent.css"
 
-// runsFor are the rules of one home, in the order of groups.
-func runsFor(wanted home) []rules.Run {
+// runsFor are the rules of the homes wanted, in the order of groups.
+func runsFor(wanted ...home) []rules.Run {
 	var chosen []group
 	for _, g := range groups() {
-		if g.home == wanted {
+		if slices.Contains(wanted, g.home) {
 			chosen = append(chosen, g)
 		}
 	}

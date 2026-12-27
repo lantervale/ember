@@ -173,6 +173,9 @@ type Pipeline struct {
 	// Root marks the html element of a Document, which an iframe moved
 	// into keeps what it showed.
 	Root bool
+	// SilentRoles is set on the Root of a Document whose elements get no
+	// behaviour from their roles, a page's scripts giving them theirs.
+	SilentRoles bool
 	// Handlers are the node's callbacks (decision 0057), kept by ui.
 	Handlers any
 	// Styled is the declarations the node is given typed, StyledCount of
