@@ -16,6 +16,10 @@
 // UIKit never gives the program its thread back, so nothing after the World's
 // Run is reached, deferred calls neither.
 //
+// The errors the engine prints are in errors.log and a crash in crash.log, in the app's
+// Library/Application Support; the crash before that one is in crash.last.log.
+//
+//	EMBER_CRASH_DIR=folder  keep those logs in folder
 //	EMBER_CAPTURE=shot.png  save frame EMBER_CAPTURE_FRAME (default 120), drawn
 //	                        at a fixed step, then quit, as on desktop
 package ios
