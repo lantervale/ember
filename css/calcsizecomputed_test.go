@@ -33,12 +33,13 @@ func TestAComputedCalcSizeIsItsCalculationSimplifiedInPixels(t *testing.T) {
 }
 
 // WPT's composition tests compare it with a moving one, which is kept multiplied out.
-func TestAMinOrMaxSizeThatMultipliesASumReadsMultipliedOut(t *testing.T) {
+func TestAMinOrMaxSizeReadsMultipliedOut(t *testing.T) {
 	t.Parallel()
 
 	for written, want := range map[string]string{
-		"calc-size(fit-content, (100px + size) * 0.5 + (200px + size) * 0.5)": "calc-size(fit-content, 150px + (1 * size))",
+		"calc-size(fit-content, (100px + size) * 0.5 + (200px + size) * 0.5)": "calc-size(fit-content, 150px + size)",
 		"calc-size(max-content, (100px + size) * 0.5 + 100px)":                "calc-size(max-content, 150px + (0.5 * size))",
+		"calc-size(fit-content, 97.5px + size * 1)":                           "calc-size(fit-content, 97.5px + size)",
 		"calc-size(fit-content, 200px + (100px + size) * 0)":                  "calc-size(fit-content, 200px + (0 * size))",
 	} {
 		for _, name := range []string{"min-width", "max-height"} {

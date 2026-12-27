@@ -34,6 +34,9 @@ func lineThroughSize(px, scale float32) *calcNode {
 	factor := &calcNode{kind: calcLeaf, num: shortest(scale)}
 	size := &calcNode{kind: calcNamed, name: sizeWord}
 	multiple := &calcNode{kind: calcProductNode, kids: []*calcNode{size, factor}}
+	if scale == 1 {
+		multiple = size
+	}
 
 	return &calcNode{kind: calcSumNode, kids: []*calcNode{length, multiple}}
 }

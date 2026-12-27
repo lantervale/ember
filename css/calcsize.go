@@ -75,18 +75,21 @@ func calcSizeTree(c Component) (Component, *calcNode, bool) {
 	return basis, simplifyCalc(size), true
 }
 
-// calcSizeMultipliesASum reports whether c is a calc-size() that multiplies a sum with
-// size in it, (100px + size) * 1.3, which a style keeps multiplied out.
-func calcSizeMultipliesASum(c Component) bool {
+// calcSizeMultipliesOut reports whether c is a calc-size() a style keeps in fewer steps
+// than written: one that multiplies a sum with size in it, (100px + size) * 1.3, or
+// something by one.
+func calcSizeMultipliesOut(c Component) bool {
 	_, calculation, ok := calcSizeTree(c)
 
-	return ok && multipliesASum(calculation)
+	return ok && multipliesOut(calculation)
 }
 
-func multipliesASum(n *calcNode) bool {
+func multipliesOut(n *calcNode) bool {
 	isProduct := n.kind == calcProductNode
 	for _, kid := range n.kids {
-		if isProduct && kid.kind == calcSumNode || multipliesASum(kid) {
+		isSum := kid.kind == calcSumNode
+		isOne := kid.kind == calcLeaf && kid.unit == "" && kid.num == 1
+		if isProduct && (isSum || isOne) || multipliesOut(kid) {
 			return true
 		}
 	}
