@@ -270,6 +270,9 @@ type piece struct {
 	// unspaced marks a gap whose first space starts the content's text, and so takes no
 	// word-spacing.
 	unspaced bool
+	// wide marks an ideographic space a line may break after, and between a collapsible
+	// space with one before it and one after it (widespace.go).
+	wide, between bool
 	// still marks a kept space hanging at its line's end, which justify does not widen.
 	still bool
 	// hyphen is a soft hyphen's width at a line's end; shows marks the one that ends
@@ -1294,11 +1297,13 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			return
 		}
 		read := piece{kind: kind, run: i, text: b.String(), at: from, level: level}
+		read.wide = kind == gap && read.text == ideographicSpace
 		b.Reset()
 		c.addText(fonts, read)
 	}
 	removed := removedBreaks(r.text, ws)
-	for at, ch := range collapsedBlanks(r.text, ws) {
+	shown := collapsedBlanks(r.text, ws)
+	for at, ch := range shown {
 		turned := levels != nil && levels[n] != level
 		if turned {
 			emit(word)
@@ -1335,6 +1340,14 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			b.WriteRune(' ')
 			emit(gap)
 			afterSpace = true
+		case string(ch) == ideographicSpace && breaksAfterWide(shown, soft, at):
+			emit(word)
+			c.splitBeforeSpace(i, ch, level)
+			c.joinWide()
+			from = n - 1
+			b.WriteRune(ch)
+			emit(gap)
+			afterSpace = false
 		case string(ch) == zeroWidthSpace || ch == softHyphenChar && r.st.Hyphens != computed.HyphensNone:
 			emit(word)
 			// a space after it follows no space: the spaces round it never collapse
@@ -2054,10 +2067,18 @@ func (c *inlineContent) minContent() float32 {
 			switch {
 			case !c.wrapsAt(i):
 				loose = c.looseAfter(&cur, p, loose)
-				if !collapses(c.runs[p.run].st.WhiteSpace) {
+				if !c.drops(p) {
 					minW = max(minW, cur.end())
 				}
-			case !collapses(c.runs[p.run].st.WhiteSpace):
+			case p.wide:
+				// it stays with the word before it, and the next begins after it
+				cur.step(p, 0)
+				minW = max(minW, cur.end())
+				hung = c.edgeAt(i+1, false)
+				if !hung && !c.wideAt(i+1) {
+					cur = c.pen(0)
+				}
+			case !c.drops(p):
 				cur = c.pen(0)
 			case c.edgeAt(i+1, false):
 				// the span's end stays with the word before the space
@@ -2083,7 +2104,7 @@ func (c *inlineContent) minContent() float32 {
 func (c *inlineContent) looseAfter(walk *pen, p piece, loose float32) float32 {
 	before := walk.end()
 	walk.step(p, 0)
-	if !collapses(c.runs[p.run].st.WhiteSpace) {
+	if !c.drops(p) {
 		return 0
 	}
 
@@ -2341,7 +2362,7 @@ func (c *inlineContent) passes(p piece) bool {
 	case edge, anchor, breakHere:
 		return true
 	case gap:
-		return collapses(c.runs[p.run].st.WhiteSpace)
+		return c.drops(p)
 	case word, atomic, newline, emergency, marker, tab, softHyphen:
 	}
 	return false
@@ -2394,13 +2415,17 @@ func (c *inlineContent) hangEnd(pending, i, end int) (int, bool) {
 }
 
 // hangs reports whether piece i is a space or a tab of text that keeps its spaces and
-// wraps (white-space: pre-wrap): at a line's end it hangs, taking no room of the line.
+// wraps (white-space: pre-wrap), or an ideographic space, unless under white-space: pre:
+// at a line's end it hangs, taking no room of the line.
 func (c *inlineContent) hangs(i int) bool {
 	p := c.pieces[i]
 	if p.kind != gap && p.kind != tab {
 		return false
 	}
 	ws := c.runs[p.run].st.WhiteSpace
+	if p.wide || p.between {
+		return collapses(ws) || wraps(ws)
+	}
 
 	return !collapses(ws) && wraps(ws)
 }
@@ -2693,6 +2718,10 @@ func (b *breaker) one(i int, width float32) (int, bool) {
 			b.finish(end)
 			return end, true
 		}
+		if b.wideWraps(i, width) {
+			b.finish(i)
+			return i, true
+		}
 		if b.between(i) {
 			i++
 			continue
@@ -2918,7 +2947,7 @@ func (b *breaker) between(i int) bool {
 	}
 	switch p.kind {
 	case gap:
-		if (b.empty || b.blank) && collapses(b.c.runs[p.run].st.WhiteSpace) {
+		if (b.empty || b.blank) && b.c.drops(p) {
 			if b.empty {
 				b.cur.from, b.cur.to = i+1, i+1
 			}
@@ -2986,9 +3015,9 @@ func (b *breaker) keepPreserved(end int) {
 	if b.pending < 0 {
 		return
 	}
-	if c.allHang(b.pending, end) {
-		b.cur.trail = b.pendingRoom(end)
-		b.takeSpaces(end)
+	if hung := c.endOfWide(b.pending, end); c.allHang(b.pending, hung) {
+		b.cur.trail = b.pendingRoom(hung)
+		b.takeSpaces(hung)
 		return
 	}
 	for _, p := range c.pieces[b.pending:end] {
