@@ -665,7 +665,7 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 	committed := rInset.t
 	// reach is measured from where the block entered its context: its own blocks'
 	// margins move the context's place as they collapse through its top.
-	entered := ctx.y
+	blockEntered := ctx.y
 	reach := float32(0)
 	yForAbsolute := rInset.t
 	var firstTop, active marginSet
@@ -700,7 +700,7 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 	// (blockSteps), at is where the loop stands and set puts it there.
 	frame := blockFrame{outerW: outerW, percentH: percentH, insetL: insetL, rInset: rInset, rBorder: rBorder,
 		rPadding: rPadding, st: st, ownCollapse: ownCollapse, scroll: scroll}
-	steps := t.stepsOf(n, run, clamp, ctx, frame, len(items))
+	steps := t.stepsOf(n, run, clamp, frame, len(items))
 	at := func() blockCursor {
 		return blockCursor{committed: committed, yForAbsolute: yForAbsolute, active: active, firstTop: firstTop,
 			collapsingWithFirst: collapsingWithFirst, hasActive: hasActive, activeHasClearance: activeHasClearance,
@@ -730,8 +730,8 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 		var enter blockCursor
 		if steps != nil {
 			enter = at()
-			plain := floats == 0 && len(inLines) == 0 && !ctx.hasFloats()
-			if exit, ok := steps.replay(i, it, enter, t.gen, plain); ok {
+			plain := floats == 0 && len(inLines) == 0
+			if exit, ok := steps.replay(i, it, enter, t.gen, plain, ctx); ok {
 				resume(i, it, exit)
 				continue
 			}
@@ -897,6 +897,12 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 		// out, and laidTop where it ended up there, its own blocks' margins collapsed.
 		var childTop, laidTop float32
 		var lo output
+		// childEntry is the child's context as it entered, childInsets its insets in
+		// this block's, and childAt its top from the committed height, for its step.
+		var childEntry blockContext
+		var childInsets [2]float32
+		var childAt float32
+		entered := false
 		if it.inSameBFC {
 			// Where the block's border box stands in the context, its auto margins
 			// sharing the room left; its top is estimated, the margins it collapses
@@ -906,7 +912,9 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 			estimated := committed + active.collapseWithMargin(nonAuto.t).resolve()
 			childY := fmax(estimated, clearPos)
 			child := &it.ctx
-			ctx.sub(child, childY, [2]float32{left, outerW - width - left})
+			childInsets = [2]float32{left, outerW - width - left}
+			ctx.sub(child, childY, childInsets)
+			childEntry, childAt, entered = *child, childY-committed, true
 			c := it.node.inline
 			if c.pendingFloats() {
 				c.floatsFrom = &floatsFrom{floats: ctx.bfc.floats.clone(), floatHeight: child.floatHeight}
@@ -917,7 +925,7 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 			}
 			// laid out from where its own margin alone estimated it, a float clearing
 			// to below that raising it: the floats read from there
-			reach = fmin(reach, ctx.y-entered+estimated+lo.reach)
+			reach = fmin(reach, ctx.y-blockEntered+estimated+lo.reach)
 			overflow = t.placeLineFloats(ctx, inLines, point{left, childY}, rInset, rBorder, rPadding, container,
 				overflow)
 			inLines = nil
@@ -964,7 +972,7 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 		// where it was when lower. A float whose place still moves with these margins
 		// forces it.
 		hasClearance := false
-		reach = fmin(reach, ctx.y-entered+committed+active.collapseWithSet(topSet).resolve()+lo.reach)
+		reach = fmin(reach, ctx.y-blockEntered+committed+active.collapseWithSet(topSet).resolve()+lo.reach)
 		if it.inSameBFC && some(clearThreshold) {
 			hypothetical := committed + active.collapseWithSet(topSet).resolve()
 			if ctx.hasAdjoining(it.clear) || hypothetical < clearThreshold {
@@ -1083,8 +1091,9 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 		if it.collapsesThrough {
 			active = active.collapseWithSet(topSet).collapseWithSet(bottomSet)
 			yForAbsolute = committed + finalSize.h + yMarginOffset
-			if steps != nil && !ctx.hasFloats() {
-				steps.record(i, it, enter, at(), insetOffset, true)
+			if steps != nil {
+				steps.record(i, it, enter, at(), insetOffset, true,
+					stepSeen(ctx, entered, childEntry, lo), reachOf(lo), childAt, childInsets)
 			}
 			continue
 		}
@@ -1110,8 +1119,9 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 		}
 		yForAbsolute = committed + active.resolve()
 		ctx.commitStrut()
-		if steps != nil && !ctx.hasFloats() {
-			steps.record(i, it, enter, at(), insetOffset, false)
+		if steps != nil {
+			steps.record(i, it, enter, at(), insetOffset, false,
+				stepSeen(ctx, entered, childEntry, lo), reachOf(lo), childAt, childInsets)
 		}
 	}
 	if some(clampEnd) {
@@ -1242,13 +1252,13 @@ func (t *tree) placeLineFloats(ctx *blockContext, floats []lineFloatItem, corner
 }
 
 // stepsOf is the steps n's children take in this layout, readied for its frame, when the
-// block records them: a kept layout laid out for good, without a clamp or a float in its
-// formatting context; nil otherwise.
-func (t *tree) stepsOf(n *node, run runMode, clamp clampIn, ctx *blockContext, f blockFrame, count int) *blockSteps {
+// block records them: a kept layout laid out for good, without a clamp or a float that
+// reaches its children; nil otherwise.
+func (t *tree) stepsOf(n *node, run runMode, clamp clampIn, f blockFrame, count int) *blockSteps {
 	if t.keep == nil || n == nil || run != performLayout {
 		return nil
 	}
-	if clamp.lines != 0 || ctx.hasFloats() {
+	if clamp.lines != 0 || floatsReach(n) {
 		// laid out beside a float, or clamped: the steps taken before would place
 		// its children where they stood without, once the float is gone
 		n.steps = nil
@@ -1260,6 +1270,25 @@ func (t *tree) stepsOf(n *node, run runMode, clamp clampIn, ctx *blockContext, f
 	n.steps.begin(f, count)
 
 	return n.steps
+}
+
+// floatsReach reports whether n's own content places floats in the formatting context:
+// its children's places move with them as they are placed, so no step of theirs holds.
+// The floats placed before n are each child's own affair: its step keeps those its
+// layout could see (stepSeen), and replays only among the same.
+func floatsReach(n *node) bool {
+	return n.holdsFloats
+}
+
+// stepSeen is what a child's layout, entering the formatting context at entry and
+// reaching as lo says, could see of its floats, as the child's cache keys on them; nil
+// where the context has none, or the child was not laid out in it.
+func stepSeen(ctx *blockContext, entered bool, entry blockContext, lo output) *floatsSeen {
+	if !entered || !ctx.hasFloats() {
+		return nil
+	}
+
+	return entry.seenFrom(reachOf(lo))
 }
 
 // contributionOf is what a child of a block adds to its overflow: placed at loc, of size

@@ -69,6 +69,30 @@ func TestABlockPlacedBesideAFloatForgetsItsSteps(t *testing.T) {
 	}
 }
 
+// A block below a float that ended above it keeps its steps: the float cannot reach its
+// children, so their steps replay, where a page with one float anywhere lost them all.
+// A float still reaching below the block's top, or one of its own, holds them back.
+func TestABlockBelowAFloatThatEndedKeepsItsSteps(t *testing.T) {
+	f := el(dom.Div, float(computed.FloatLeft, 60, 40))
+	spacer := func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Size.Height = computed.Px(100)
+	}
+	p := el(dom.P, block, text("one two three four five six seven eight nine ten eleven"))
+	q := el(dom.P, block, text("one two three four five six seven eight nine ten eleven"))
+	below := el(dom.Div, block, p, q)
+	root := el(dom.Div, block, f, el(dom.Div, spacer), below)
+	var r Retained
+	kept := layKept(&r, root, 200)
+	require.Equal(t, boxes(lay(root, 200)), boxes(kept))
+
+	q.Children()[0].SetText("twelve thirteen fourteen fifteen sixteen seventeen eighteen")
+	kept = layKept(&r, root, 200)
+
+	assert.Equal(t, boxes(lay(root, 200)), boxes(kept), "as a fresh layout")
+	assert.NotNil(t, r.nodes[below].steps, "the block below the float keeps its steps")
+}
+
 // stretchedBy gives a block a height of share times the room its container leaves, a
 // calc-size(stretch, size * share).
 func stretchedBy(share float32) func(*computed.Computed) {

@@ -105,6 +105,13 @@ type blockStep struct {
 	inset    point
 	baseline float32
 	oof      []oofCandidate
+	// seen is what the child's layout could see of the formatting context's floats,
+	// entering it at top from the committed height with insets in the block's, and
+	// reaching reach (stepSeen): the step replays among the same.
+	seen   *floatsSeen
+	reach  float32
+	top    float32
+	insets [2]float32
 }
 
 // begin readies the steps of a block of n children in frame f for one layout: the kept
@@ -128,9 +135,11 @@ func (s *blockSteps) begin(f blockFrame, n int) {
 
 // replay places the ith child again from its step when it can: the block plain so far (no
 // float placed, none waiting), the child still, in the block's formatting context with
-// nothing to clear, its step valid and recorded from the same entry. It returns the cursor
-// the child left, at this layout's height.
-func (s *blockSteps) replay(i int, it *blockItem, enter blockCursor, gen uint32, plain bool) (blockCursor, bool) {
+// nothing to clear, its step valid and recorded from the same entry, among the same
+// floats as its layout could see. It returns the cursor the child left, at this layout's
+// height.
+func (s *blockSteps) replay(i int, it *blockItem, enter blockCursor, gen uint32, plain bool,
+	ctx *blockContext) (blockCursor, bool) {
 	if s == nil || !plain || i >= len(s.steps) {
 		return blockCursor{}, false
 	}
@@ -145,6 +154,13 @@ func (s *blockSteps) replay(i int, it *blockItem, enter blockCursor, gen uint32,
 	}
 	if !enter.relative(enter.committed).sameEntry(step.enter) {
 		return blockCursor{}, false
+	}
+	if ctx.hasFloats() || step.seen != nil {
+		var entry blockContext
+		ctx.sub(&entry, enter.committed+step.top, step.insets)
+		if !step.seen.same(stepSeen(ctx, true, entry, output{reach: step.reach})) {
+			return blockCursor{}, false
+		}
 	}
 	dy := enter.committed
 	s.finals[i] = step.final
@@ -163,8 +179,10 @@ func (s *blockSteps) replay(i int, it *blockItem, enter blockCursor, gen uint32,
 func (s *blockSteps) inset(i int) point { return s.steps[i].inset }
 
 // record notes the ith child's step: the loop's entry and exit, the child's place and
-// its relative offset, each height from the one committed at the entry.
-func (s *blockSteps) record(i int, it *blockItem, enter, exit blockCursor, inset point, through bool) {
+// its relative offset, each height from the one committed at the entry, and the floats
+// its layout could see from reach.
+func (s *blockSteps) record(i int, it *blockItem, enter, exit blockCursor, inset point, through bool,
+	seen *floatsSeen, reach, top float32, insets [2]float32) {
 	if s == nil || i >= len(s.steps) || it.final == nil {
 		return
 	}
@@ -183,6 +201,10 @@ func (s *blockSteps) record(i int, it *blockItem, enter, exit blockCursor, inset
 		inset:    inset,
 		baseline: it.baseline,
 		oof:      it.oof,
+		seen:     seen,
+		reach:    reach,
+		top:      top,
+		insets:   insets,
 	}
 	// ctxY is kept as the loop had it, its shift being its own
 	s.steps[i].enter.ctxY = enter.ctxY
