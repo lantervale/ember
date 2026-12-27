@@ -78,7 +78,7 @@ func TestALineBreaksBetweenTwoElementsWhereTheOneThatHoldsBothOrEachWraps(t *tes
 			height:  20,
 		},
 		"an image wider than the line, before a forced break": {
-			content: []ui.Arg{html.Span(ui.Class("box wide")), html.Br(), html.Span(ui.Class("box wide"))},
+			content: []ui.Arg{html.Span(ui.Class("box", "wide")), html.Br(), html.Span(ui.Class("box", "wide"))},
 			height:  20,
 		},
 	} {
