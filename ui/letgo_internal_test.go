@@ -44,7 +44,11 @@ func TestWhatHidesInAnElementThatTurnedInlineStaysHidden(t *testing.T) {
 
 func TestAnElementThatTurnedToContentsHasNoPlaceLeft(t *testing.T) {
 	size := geom.V2(400, 300)
-	d := usualDocument(sheetText(`.gone { display: none; } .contents { display: contents; } .inline { display: inline-block; }`))
+	d := usualDocument(sheetText(`
+		.gone { display: none; }
+		.contents { display: contents; }
+		.inline { display: inline-block; }
+	`))
 	inner := Div()
 	block := Div(Div(inner))
 	span := Span(block)
