@@ -46,7 +46,6 @@ func looks() []componentLook {
 		{"06-row-column", rowColumnLook()},
 		{"07-grid", gridLook()},
 		{"08-panel", panelLook()},
-		{"09-button", buttonLook()},
 		{"10-check", checkLook()},
 		{"11-switch", switchLook()},
 		{"12-slider", sliderLook()},

@@ -53,6 +53,35 @@ var (
 	FontSize = style.Custom("font-size", style.Px(15))
 )
 
+// The colours of the button besides ButtonColor. Those that say what they follow are that
+// colour until one is set.
+//
+//nolint:gochecknoglobals // as the palette
+var (
+	// ButtonTextColor is a button's text, --button-text-color. It follows LightTextColor.
+	ButtonTextColor = style.CustomFrom("button-text-color", LightTextColor)
+
+	// ButtonHoverColor is a button's background under the pointer, --button-hover-color.
+	// It follows HoverColor.
+	ButtonHoverColor = style.CustomFrom("button-hover-color", HoverColor)
+
+	// ButtonHoverTextColor is a button's text under the pointer,
+	// --button-hover-text-color. It follows AccentColor.
+	ButtonHoverTextColor = style.CustomFrom("button-hover-text-color", AccentColor)
+
+	// ButtonActiveColor is a button's background held down, --button-active-color. It
+	// follows ActiveColor.
+	ButtonActiveColor = style.CustomFrom("button-active-color", ActiveColor)
+
+	// ButtonActiveTextColor is a button's text held down, --button-active-text-color. It
+	// follows AccentColor.
+	ButtonActiveTextColor = style.CustomFrom("button-active-text-color", AccentColor)
+
+	// ButtonTextShadowColor is the shadow under a button's text,
+	// --button-text-shadow-color.
+	ButtonTextShadowColor = style.Custom("button-text-shadow-color", style.RGBA(0, 0, 0, 0.8))
+)
+
 // A form's widths, set on it by SetLabelWidth and SetFieldWidth.
 //
 //nolint:gochecknoglobals // as the palette

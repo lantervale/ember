@@ -104,3 +104,18 @@ func BenchmarkStartup(b *testing.B) {
 		})
 	}
 }
+
+// BenchmarkAThousandButtons measures building a page of buttons and its first layout: what
+// a button carries is paid for each.
+func BenchmarkAThousandButtons(b *testing.B) {
+	const count = 1000
+	b.ReportAllocs()
+	for range b.N {
+		buttons := make([]ui.Arg, count)
+		for i := range buttons {
+			buttons[i] = kit.Button("OK")
+		}
+
+		laidOutDocument(html.Div(buttons...))
+	}
+}

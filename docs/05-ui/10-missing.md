@@ -8,9 +8,9 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 |---|---|
 | [Text](#text) | 53 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
-| [Layout](#layout) | 50 |
+| [Layout](#layout) | 51 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 16 |
-| [Styles](#styles) | 110 |
+| [Styles](#styles) | 109 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 14 |
@@ -160,7 +160,8 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `line-clamp: auto` whose height holds no line | shows the first, where Chrome shows none and is no taller than its padding |
 | `line-clamp: auto` whose last line fits but the padding below it in its block doesn't | the blocks after the clamp laid out whole, where Chrome's keep the clamp it first tried, one line lower |
 | `-webkit-line-clamp` and `line-clamp` on one element | `line-clamp` wins whatever their order, where Chrome reads them as one property, the last declared winning |
-| past a `line-clamp`'s last line, a float inside its lines, an inline block | still drawn, where Chrome hides them |
+| a float of a line a `line-clamp` shows, reaching below its last line | drawn whole, where Chrome cuts it at the end of that line |
+| `line-clamp` or `-webkit-line-clamp` on a scroller itself | it scrolls to its last line shown alone, where Chrome counts the lines it hides too, which a page reads to tell that a text is cut |
 | `column-height` and `column-wrap` (CSS Multi-column 2): columns of a set height, and the columns that do not fit going on in a new row of them | read, computed, interpolated and set by `columns`, but no column is cut by a height nor wrapped |
 
 ### Flex, grid and subgrid
@@ -411,7 +412,6 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | `scroll-state(scrollable: …)` asked of the root, for the viewport's scroll | answers none: ui answers it for scroll containers only |
 | a snap area under a `transform` that columns cut | snapped to with each of its parts turned on itself, as CSS Fragmentation has it, where Chrome snaps to it turned as if no column cut it |
 | the snap events `scrollsnapchanging` and `scrollsnapchange` (CSS Scroll Snap 2) | not fired, and `onscrollsnapchanging` not an attribute of an element |
-| a positioned box in an `opacity` group (a stacking context that is not its containing block) inside a scroller | drawn over the scroller's bars, where Chrome draws the bars over it |
 | an atomic inline in a scroller, moved out of reach or of no size | holds the scrollable overflow open by what it shows alone, where Chrome counts it where the flow put it, its end margin and the scroller's end padding past it, as ui does for a block |
 
 ### Custom properties, functions and queries

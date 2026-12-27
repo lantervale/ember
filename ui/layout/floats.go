@@ -608,13 +608,15 @@ type lineFloat struct {
 	run int
 	// pending is set while its block's layout places it among the lines, with its margin
 	// box and the context the lines start from; at is then its margin box's corner from
-	// the lines' block, and first marks one on their first line.
+	// the lines' block, line the line it stands on, their number after them all, and
+	// first marks one on their first line.
 	pending  bool
 	box      size
 	side     floatSide
 	clearing computed.Clear
 	placed   bool
 	at       point
+	line     int
 	first    bool
 }
 

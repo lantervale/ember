@@ -1117,6 +1117,7 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 			}
 		}
 		c.box.Parent = n.box
+		c.box.Parts = &box.Parts{Boxes: c.parts}
 		c.box.Unsettle()
 		c.box.Pos, c.box.Size = geom.Vec2{X: r.X, Y: r.Y}, geom.Vec2{X: r.W, Y: r.H}
 	}
@@ -1467,7 +1468,7 @@ func (t *tree) writeBox(n *node, parent *node, placed bool) {
 type inkShape struct {
 	size, content, scrollbar      geom.Vec2
 	margin, border, padding, wrap box.Edges
-	cut, broken                   bool
+	cut, broken, discarded        bool
 }
 
 func inkShapeOf(b *box.Box) inkShape {
@@ -1481,6 +1482,7 @@ func inkShapeOf(b *box.Box) inkShape {
 		wrap:      b.Wrap,
 		cut:       b.Cut,
 		broken:    b.Broken,
+		discarded: b.Discarded,
 	}
 }
 
@@ -1523,7 +1525,7 @@ func scrollRange(st *computed.Computed, f placed) (geom.Vec2, geom.Vec2) {
 	w := f.size.w - f.border.l - f.border.r
 	bar := float32(0)
 	if h := st.Overflow.Height; h == computed.Scroll ||
-		h == computed.OverflowAuto && content.Y > f.size.h-f.border.t-f.border.b-f.scrollbar.h {
+		h == computed.OverflowAuto && box.Overflows(content.Y, f.size.h-f.border.t-f.border.b-f.scrollbar.h) {
 		bar = st.ScrollbarWidth
 	}
 	port := w - (f.scrollbar.w - fmin(startGutter(st), f.scrollbar.w))
@@ -1563,7 +1565,7 @@ func verticalScrollRange(st *computed.Computed, f placed, content, start geom.Ve
 		content.X, start.X = over+port.X, -over
 	}
 	bar := float32(0)
-	if o := st.Overflow.Width; o == computed.Scroll || o == computed.OverflowAuto && content.X > port.X {
+	if o := st.Overflow.Width; o == computed.Scroll || o == computed.OverflowAuto && box.Overflows(content.X, port.X) {
 		bar = st.ScrollbarHeight
 	}
 	if content.Y > port.Y {

@@ -178,15 +178,9 @@ func (x *ctx) snapWidths() {
 func (x *ctx) display(root bool) {
 	c := x.c
 	x.webkitBox()
-	switch x.parent.Display {
-	case computed.FlexDisplay, computed.InlineFlex, computed.GridDisplay, computed.InlineGrid:
-		// A -webkit-box's inline-level children stay inline, its lines wrapped in one item.
-		if !root && !x.parent.WebkitBox {
-			c.Display, c.TablePart = blockified(c.Display), computed.NoTablePart
-			c.Float = computed.FloatNone
-		}
-	case computed.Inline, computed.Block, computed.InlineBlock, computed.DisplayNone, computed.Contents:
-		// not a flex or grid container
+	if !root && blockifies(x.parent) {
+		c.Display, c.TablePart = blockified(c.Display), computed.NoTablePart
+		c.Float = computed.FloatNone
 	}
 	if x.node != nil && !x.self && x.node.Tag() == dom.Legend {
 		c.Display, c.TablePart = blockified(c.Display), computed.NoTablePart
@@ -252,6 +246,20 @@ func inlinifies(parent *computed.Computed) bool {
 	part := parent.Ruby
 
 	return part == computed.RubyRoot || part == computed.RubyText
+}
+
+// blockifies reports whether the children of an element of style parent are flex or grid
+// items, blocks whatever their display. A -webkit-box's inline-level children stay inline,
+// its lines wrapped in one item.
+func blockifies(parent *computed.Computed) bool {
+	switch parent.Display {
+	case computed.FlexDisplay, computed.InlineFlex, computed.GridDisplay, computed.InlineGrid:
+		return !parent.WebkitBox
+	case computed.Inline, computed.Block, computed.InlineBlock, computed.DisplayNone, computed.Contents:
+		return false
+	}
+
+	return false
 }
 
 // inlinified is d made inline-level: a block an inline-block, a flex or

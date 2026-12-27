@@ -115,6 +115,8 @@ func (r *restyler) inheritedChange(a, b *computed.Computed) inheritance {
 		r.restyles.Why.Longhand++
 	case a.OverflowPropagated != b.OverflowPropagated || !a.HighlightsEqual(b):
 		r.restyles.Why.Look++
+	case blockifies(a) != blockifies(b) || inlinifies(a) != inlinifies(b):
+		r.restyles.Why.Display++
 	case !a.Customs.Equal(b.Customs):
 		return inheritsCustoms
 	default:
@@ -231,8 +233,9 @@ type Restyles struct {
 	// Why counts the parents whose change had their whole subtree worked
 	// out: a sheet with inherit on a property ui can't read so (Explicit),
 	// their text properties (Text), their colour (Color), a property some
-	// declaration inherits (Longhand), their overflow or highlights (Look).
-	Why struct{ Explicit, Text, Color, Longhand, Look int }
+	// declaration inherits (Longhand), their overflow or highlights (Look), what they
+	// make of a child's display (Display).
+	Why struct{ Explicit, Text, Color, Longhand, Look, Display int }
 	// Missed counts the elements the pass could not take: their map was
 	// not their parent's (Map), their values read a name moved (Reads).
 	Missed struct{ Map, Reads int }
