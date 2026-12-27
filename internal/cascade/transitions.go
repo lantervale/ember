@@ -112,6 +112,8 @@ type Transitions struct {
 	// told are what the transitions did since TransitionEvents.
 	told  []TransitionEvent
 	rekey bool
+	// resheeted is set when the sheets are not those Compute last restyled by.
+	resheeted bool
 	// km and kpm match the elements whose keyframes are worked out,
 	// probed counting them.
 	km, kpm matcher
@@ -364,10 +366,10 @@ func (t *Transitions) SetInitialFamily(family []string) {
 
 // MeasureInk has a drop cap (initial-letter) ask ink where its glyphs
 // draw, as Chrome sizes the box round their ink; without it the box is
-// as long as the letters' advance.
-func (t *Transitions) MeasureInk(ink func(f computed.Font, text string, o computed.TextOrientation) (start,
-	length float32,
-	ok bool)) {
+// as long as the letters' advance, and ends at their baseline.
+func (t *Transitions) MeasureInk(
+	ink func(f computed.Font, text string, o computed.TextOrientation) (computed.Ink, bool),
+) {
 	t.touch()
 	t.env.ink = ink
 }
@@ -402,6 +404,7 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 		}
 	}
 	t.rekey = true
+	t.resheeted = t.all != nil
 	t.given = slices.Clone(sheets)
 	all := t.defaultSheets()
 	t.defaultCount = len(all)
@@ -462,7 +465,9 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		cache:         &t.cache,
 		inlines:       &t.inlines,
 		vars:          &t.vars,
+		resheeted:     t.resheeted,
 	}
+	t.resheeted = false
 	if t.cache.open(t.all, t.stale) {
 		t.vars.clear()
 	}

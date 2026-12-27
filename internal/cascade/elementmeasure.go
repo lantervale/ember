@@ -50,7 +50,7 @@ func (x *ctx) unit(u values.RelUnit) float32 {
 		return x.env.containerUnit(x.node, x.self, u) / 100
 	}
 	if u >= values.UnitVw {
-		w, h := x.env.viewport()
+		w, h := x.env.viewport(x.node)
 		inline, block := w, h
 		if x.flow.Mode.Vertical() {
 			inline, block = h, w

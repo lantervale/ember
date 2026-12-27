@@ -12,7 +12,7 @@ import (
 // rest of its group, the arrows move the check along the group, wrapping,
 // and only the group's checked one (else its first) is in the Tab order.
 
-func isAriaRadio(n *Node) bool { r, _ := n.Attr("role"); return r == "radio" }
+func isAriaRadio(n *Node) bool { return roleOf(n) == "radio" }
 
 // isRadio reports whether n is a radio of either kind.
 func (d *Document) isRadio(n *Node) bool {
@@ -28,7 +28,7 @@ func (d *Document) radioGroup(n *Node) []*Node {
 	if isAriaRadio(n) {
 		scope := n.Parent()
 		for ; scope != nil; scope = scope.Parent() {
-			if r, _ := scope.Attr("role"); r == "radiogroup" {
+			if roleOf(scope) == "radiogroup" {
 				break
 			}
 		}
