@@ -132,9 +132,9 @@ func TestARandomPageWithHiddenPartsRestylesAsAFreshPageHas(t *testing.T) {
 		steps  = 12
 	)
 	for seed := range uint64(rounds) {
-		srcs := randomHasSheets(rand.New(rand.NewPCG(seed, 13)))
+		srcs := twoSheetsOf(rand.New(rand.NewPCG(seed, 13)), randomHasSelector)
 		srcs = append(srcs, ".hid { display: none }")
-		sheets := parsedHas(t, srcs)
+		sheets := parsedSheets(t, srcs)
 		root := randomPage(rand.New(rand.NewPCG(seed, 15)))
 		r := rand.New(rand.NewPCG(seed, 19))
 		for _, n := range elements(root)[1:] {
@@ -156,7 +156,7 @@ func TestARandomPageWithHiddenPartsRestylesAsAFreshPageHas(t *testing.T) {
 
 			tr.Compute(root, sheets)
 			fresh := likeOf(root)
-			NewTransitions().Compute(fresh, parsedHas(t, srcs))
+			NewTransitions().Compute(fresh, parsedSheets(t, srcs))
 			unstyleHidden(root, false)
 			unstyleHidden(fresh, false)
 			if unlike := unlikeIn(root, fresh); unlike != "" {
