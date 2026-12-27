@@ -1,0 +1,13 @@
+<!DOCTYPE html><style>@font-face{font-family:A;src:url(ahem.ttf)} *{margin:0} .c{font:20px/1 A;width:160px;text-align:justify;position:relative}</style><body><pre id=out></pre><script>
+const say = s => out.textContent += s + "\n";
+document.fonts.load("20px A").then(() => {
+const K = "display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;";
+for (const [css, html] of [[K,"XXX XXX XX XX XXXXX"],[K+"text-align-last:justify","XXX XXX XX XX XXXXX"],["","XXX XXX XX XX XXXXX"],["","XXX XXX XX XX…"],["text-align-last:justify","XXX XXX XX XX…"],
+ ["text-justify:none","X XX XX XXXXX"],["text-justify:none","X <b>XX XX</b> XXXXX"],["","X <b style='text-justify:none'>X X</b> X XXXXX"],["text-justify:none","X <b style='text-justify:auto'>X X</b> X XXXXX"],["text-justify:none;text-align-last:justify","X X"],["text-justify:none;text-align-last:justify;direction:rtl","X X"],["text-justify:none;direction:rtl","X XX XX XXXXX"],["text-justify:inter-word","X XX XX XXXXX"],["text-justify:inter-character","X XX XX XXXXX"]]) {
+  const d = document.createElement("div"); d.className = "c"; d.style.cssText = css; d.innerHTML = html; document.body.append(d);
+  const b = d.getBoundingClientRect(), w = document.createTreeWalker(d, 4), r = []; let n;
+  while (n = w.nextNode()) for (let k = 0; k < n.length; k++) { const g = document.createRange(); g.setStart(n, k); g.setEnd(n, k + 1); const q = g.getBoundingClientRect(); r.push(n.data[k].replace(" ", "~") + (q.left - b.left).toFixed(0) + "," + (q.top - b.top).toFixed(0)); }
+  say((css.startsWith(K) ? "CLAMP " + css.slice(K.length) : css) + " [" + html + "] " + r.join(" "));
+}
+say("DONE"); });
+</script></body>
