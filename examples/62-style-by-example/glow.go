@@ -11,9 +11,7 @@ import (
 func glow() look {
 	page := style.Rule(
 		selector.Tag("body"),
-		style.Display(style.DisplayFlex),
-		style.AlignItems(style.AlignCenter),
-		style.JustifyContent(style.AlignCenter),
+		style.CenterChildren(),
 	)
 
 	word := style.Rule(
