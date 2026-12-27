@@ -32,6 +32,18 @@ func TestACountFromAMathFunctionIsRoundedAndHeldAtOne(t *testing.T) {
 	}
 }
 
+func TestStepsInACustomPropertyTakesThePlaceOfTheElement(t *testing.T) {
+	t.Parallel()
+
+	sheet, warnings := css.Parse(
+		"t.css",
+		"p { --e: steps(sibling-index(), jump-none); transition-timing-function: var(--e) }",
+	)
+
+	assert.Empty(t, warnings)
+	assert.Equal(t, "steps(2, jump-none)", computedUnder(sheet, "transition-timing-function"))
+}
+
 func TestAFeatureTakesTheIntegerOfAMathFunction(t *testing.T) {
 	t.Parallel()
 
