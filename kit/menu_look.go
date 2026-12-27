@@ -20,7 +20,7 @@ func menuLook() []rule {
 			style.FlexDirection(style.FlexColumn),
 			style.MinWidth(style.Px(150)),
 			style.Padding(style.Px(4)),
-			style.BackgroundColor(style.RGB(52, 48, 44)),
+			style.BackgroundColor(style.Var(WindowBarColor)),
 			style.Border(style.Px(1), style.BorderSolid, style.Var(BorderColor)),
 			style.BorderRadius(style.Px(4)),
 			style.Color(style.Var(LightTextColor)),

@@ -22,11 +22,7 @@ func popUpLook() []rule {
 			style.Color(style.Var(LightTextColor)),
 			style.AccentColor(style.Var(HoverColor)),
 			style.FontSize(style.Px(13)),
-			style.TextShadow(style.Shadow{
-				X:     style.Px(1),
-				Y:     style.Px(1.5),
-				Color: style.RGBA(0, 0, 0, 0.8),
-			}),
+			style.TextShadow(style.VarInto(WindowColor, textShadow)),
 		),
 		typed(popUp.Hover(),
 			style.BackgroundColor(style.Var(HoverColor)),

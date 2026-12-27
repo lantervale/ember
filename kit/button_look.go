@@ -17,11 +17,7 @@ func buttonLook() []rule {
 			style.BorderRadius(style.Px(4)),
 			style.BackgroundColor(style.Var(ButtonColor)),
 			style.Color(style.Var(LightTextColor)),
-			style.TextShadow(style.Shadow{
-				X:     style.Px(1),
-				Y:     style.Px(1.5),
-				Color: style.RGBA(0, 0, 0, 0.8),
-			}),
+			style.TextShadow(style.VarInto(WindowColor, textShadow)),
 		),
 		typed(button.Hover(),
 			style.BackgroundColor(style.Var(HoverColor)),

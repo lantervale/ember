@@ -1,7 +1,7 @@
 /* Menu: a dark box, items hovered in the hover colour with the accent text. */
 .kit-menu {
   position: absolute; top: 100%; left: 0; z-index: 200; display: flex; flex-direction: column; min-width: 150px;
-  padding: 4px; background-color: rgb(52, 48, 44); border: 1px solid var(--border-color); border-radius: 4px;
+  padding: 4px; background-color: var(--window-bar); border: 1px solid var(--border-color); border-radius: 4px;
   color: var(--light-text); font-size: var(--font-size); font-weight: normal; text-align: left; white-space: nowrap;
 }
 /* Author rules outrank the user-agent's: a closed menu is hidden here too. */

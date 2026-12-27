@@ -51,14 +51,15 @@ doc.Body().Append(kit.Panel(ui.Class("frost"), kit.Button("Save")))
 | `kit.AccentColor` | `--accent-color` | what is chosen, in focus or under the pointer |
 | `kit.HoverColor` | `--hover-color` | a control's background under the pointer |
 | `kit.ActiveColor` | `--active-color` | a control's background held down |
-| `kit.WindowColor` | `--window-color` | a window's background |
-| `kit.WindowBarColor` | `--window-bar` | a window's title bar |
-| `kit.WindowEdgeColor` | `--window-edge` | a window's edge, and the thin lines of tables, dialogs and thumbnails |
-| `kit.ButtonColor` | `--button-color` | a button's background |
+| `kit.WindowColor` | `--window-color` | a window's background, those of fields, tables, thumbnails and progress bars, and the shadow of a button's text |
+| `kit.WindowBarColor` | `--window-bar` | a window's title bar, and a menu's background |
+| `kit.WindowEdgeColor` | `--window-edge` | a window's edge, and the thin lines of tables, dialogs and thumbnails; the tint of a chosen tab and of a row under the pointer |
+| `kit.ButtonColor` | `--button-color` | a button's background, a switch's that is off, and that of a place chosen in a sidebar |
 | `kit.DisabledColor` | `--disabled-color` | a disabled control's background |
 | `kit.FontSize` | `--font-size` | the size of the text |
 
 - **Set the text's size on the page's root,** `selector.Any().Root()`: on a class, `kit.FontSize` reaches only choices, menus and tooltips. `kit.LightTextColor` on a class reaches the components that draw their own text, such as buttons; a plain label keeps the root's.
+- **A light palette** gives all of them: dark `kit.LightTextColor`, which is the text's whatever its name says, on light backgrounds, and a dark, nearly clear `kit.WindowEdgeColor`. A pop-up's chevron, a search field's magnifier and a slider's track keep their colours.
 - **`style.AccentColor` is not `kit.AccentColor`:** the first sets the `accent-color` property, the second is a variable that holds a colour. `style.AccentColor(style.Var(kit.AccentColor))` gives the property the kit's colour. `BorderColor` and `FontSize` are in both packages too, and one taken for the other does not compile.
 
 ## Text and pictures

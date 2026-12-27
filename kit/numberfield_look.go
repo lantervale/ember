@@ -16,7 +16,7 @@ func numberFieldLook() []rule {
 			style.PaddingXY(style.Px(7), style.Px(4)),
 			style.Border(style.Px(1), style.BorderSolid, style.Var(BorderColor)),
 			style.BorderRadius(style.Px(4)),
-			style.BackgroundColor(style.RGBA(40, 33, 25, 0.95)),
+			style.BackgroundColor(style.Var(WindowColor)),
 			style.Color(style.Var(LightTextColor)),
 			style.Appearance(style.AppearanceTextfield),
 		),

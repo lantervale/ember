@@ -4,7 +4,7 @@
   border-radius: 4px;
   background-color: var(--button-color);
   color: var(--light-text);
-  text-shadow: 1px 1.5px rgba(0, 0, 0, 0.8);
+  text-shadow: 1px 1.5px var(--window-color);
 }
 .kit-button:hover { background-color: var(--hover-color); color: var(--accent-color); }
 .kit-button:active { background-color: var(--active-color); color: var(--accent-color); }

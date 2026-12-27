@@ -22,7 +22,7 @@ func progressLook() []rule {
 			style.Height(style.Percent(100)),
 			style.Border(style.Px(1), style.BorderSolid, style.Var(BorderColor)),
 			style.BorderRadius(style.Px(4)),
-			style.BackgroundColor(style.RGBA(0, 0, 0, 0.7)),
+			style.BackgroundColor(style.Var(WindowColor)),
 			style.AccentColor(style.Var(AccentColor)),
 		),
 		typed(selector.Class("kit-progress-value"),
@@ -35,11 +35,7 @@ func progressLook() []rule {
 			style.AlignItems(style.AlignCenter),
 			style.JustifyContent(style.AlignCenter),
 			style.Color(style.Var(LightTextColor)),
-			style.TextShadow(style.Shadow{
-				X:     style.Px(1),
-				Y:     style.Px(1.5),
-				Color: style.RGBA(0, 0, 0, 0.8),
-			}),
+			style.TextShadow(style.VarInto(WindowColor, textShadow)),
 		),
 	}
 }

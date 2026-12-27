@@ -26,17 +26,16 @@ func tabsLook() []rule {
 			style.PaddingXY(style.Px(10), style.Px(4)),
 		),
 		typed(bar.Child(item.Attr(selector.Attr("aria-selected").Equals("true"))),
-			style.BackgroundColor(style.Hex("#4a3826")),
+			style.BackgroundColor(style.Var(WindowEdgeColor)),
 			style.BorderColor(style.Transparent),
 			style.Color(style.Var(LightTextColor)),
 		),
-		// The old ember/ui's FileDialog list/grid switch: a segmented Choice, the chosen cell a grey
-		// tint.
+		// The old ember/ui's FileDialog list/grid switch: a segmented Choice, the chosen cell a tint.
 		typed(viewToggle.Child(item),
 			style.PaddingXY(style.Px(8), style.Px(4)),
 		),
 		typed(viewToggle.Child(item.Attr(selector.Attr("aria-checked").Equals("true"))),
-			style.BackgroundColor(style.Hex("#4a423a")),
+			style.BackgroundColor(style.Var(WindowEdgeColor)),
 			style.BorderColor(style.Transparent),
 			style.Color(style.Var(LightTextColor)),
 		),

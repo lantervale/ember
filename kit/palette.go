@@ -32,17 +32,19 @@ var (
 	// ActiveColor is a control's background held down, --active-color.
 	ActiveColor = style.Custom("active-color", style.Hex("#957345"))
 
-	// WindowColor is a window's background, --window-color.
+	// WindowColor is a window's background, those of fields, tables, thumbnails and
+	// progress bars, and the shadow of a button's text, --window-color.
 	WindowColor = style.Custom("window-color", style.Hex("#26221f"))
 
-	// WindowBarColor is a window's title bar, --window-bar.
+	// WindowBarColor is a window's title bar, and a menu's background, --window-bar.
 	WindowBarColor = style.Custom("window-bar", style.Hex("#2e2a26"))
 
 	// WindowEdgeColor is a window's edge, and the thin lines of tables, dialogs and
-	// thumbnails, --window-edge.
+	// thumbnails; it tints a chosen tab and a row under the pointer, --window-edge.
 	WindowEdgeColor = style.Custom("window-edge", style.RGBA(255, 255, 255, 0.08))
 
-	// ButtonColor is a button's background, --button-color.
+	// ButtonColor is a button's background, a switch's that is off, and that of a place
+	// chosen in a sidebar, --button-color.
 	ButtonColor = style.Custom("button-color", style.RGBA(63, 53, 44, 0.95))
 
 	// DisabledColor is a disabled control's background, --disabled-color.
@@ -72,6 +74,18 @@ func innerRing(width float64) func(style.AnyColor) []style.Shadow {
 
 		return []style.Shadow{ring}
 	}
+}
+
+// textShadow is the shadow of a text on a button, down and right of it, in the colour it is
+// given.
+func textShadow(colour style.AnyColor) []style.Shadow {
+	shadow := style.Shadow{
+		X:     style.Px(1),
+		Y:     style.Px(1.5),
+		Color: colour,
+	}
+
+	return []style.Shadow{shadow}
 }
 
 // formColumns is a form's two columns: its labels', at least width wide,

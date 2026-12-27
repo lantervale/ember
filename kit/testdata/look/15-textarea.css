@@ -4,7 +4,7 @@
   line-height: 18px;
   border: 1px solid var(--border-color);
   border-radius: 4px;
-  background-color: rgba(40, 33, 25, 0.95);
+  background-color: var(--window-color);
   color: var(--light-text);
   caret-color: var(--accent-color);
   white-space: pre-wrap;
