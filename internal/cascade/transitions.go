@@ -15,6 +15,7 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/internal/selectors"
 	"github.com/lantervale/ember/internal/values"
 )
 
@@ -469,6 +470,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	defer t.cache.sweep()
 	if !t.stale && len(t.reaches) > 0 {
 		invalidate(root, t.reaches)
+		t.wholes = append(t.wholes, "part sheets added or removed")
 	}
 	t.reaches = nil
 	if t.stale {
@@ -484,6 +486,9 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		r.run(root, false)
 	}
 	t.refresh()
+	t.wholes = append(t.wholes, r.trace.lines()...)
+	t.wholes = append(t.wholes, r.trace.readers...)
+	t.wholes = append(t.wholes, selectors.TakeHasTrace()...)
 
 	unframed := t.unframed
 	t.unframed = nil

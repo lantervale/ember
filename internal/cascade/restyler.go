@@ -1,6 +1,7 @@
 package cascade
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -92,6 +93,7 @@ type restyler struct {
 	partReads []string
 	// restyles counts why the elements were visited (Transitions.Restyles).
 	restyles Restyles
+	trace    restyleTrace
 	// la and lb are scratch styles for comparing what layout or
 	// inheritance reads of two.
 	la, lb *computed.Computed
@@ -282,6 +284,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	}
 	dirty := data.Dirty
 	moved := movedStates(n)
+	forcedAbove, deepAbove := force, deep
 	if dirMoved(n, data) {
 		force, deep = true, true
 	}
@@ -290,6 +293,9 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	var passed *customsChange
 	if own := r.unstyled(n, data, moved); force || deep || own {
 		r.restyles.count(own, deep, r.recustom != nil)
+		if own && !force && !deep {
+			r.trace.ownRestyle(data, r.namedBy(n), r.reached(n))
+		}
 		old := data.Style
 		inherits, passed = r.restyle(n, data, parent, rem, r.byCustomsAlone(force, deep, own))
 		deep = r.deepUnder(parent, old, data.Style, deep)
@@ -317,6 +323,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	if tree && !kidsDeep {
 		r.names(data.Changed)
 	}
+	tracedChanged, tracedNames := tracedKeys(data.Changed), slices.Clone(data.Changed)
 	data.Changed = data.Changed[:0]
 	reach := len(r.reach)
 	if moved&r.treeStates != 0 {
@@ -325,9 +332,35 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	if !kidsForce && dirty&dom.DirtyDescendant == 0 && !force && len(r.reach) == 0 && len(r.named) == 0 {
 		return data.Dirty&dom.DirtyLayout != 0
 	}
+	tracedFrom := *r.computed
 	below := r.passingDown(passed, kidsDeep, kidsChanged, slotted, func() bool {
 		return r.children(n, data.Style, rem, kidsForce, kidsDeep, deepFrom)
 	})
+	var why []string
+	for _, w := range []struct {
+		said string
+		is   bool
+	}{
+		{"everything under", kidsDeep && !deepAbove},
+		{"inherited", inherits && !forcedAbove},
+		{"children changed", kidsChanged},
+		{fmt.Sprintf("children from %d on, whole", deepFrom), deepFrom >= 0},
+		{"named under", len(r.named) > named},
+		{"state read under", len(r.reach) > reach},
+		{"container resized", requeried},
+		{"container changed", recontained},
+		{"root font", deep && !deepAbove && parent == nil},
+	} {
+		if w.is {
+			why = append(why, w.said)
+		}
+	}
+	if len(r.named) > named && *r.computed-tracedFrom >= traceUnder {
+		r.traceReaders(tracedNames)
+	}
+	if len(why) > 0 {
+		r.trace.cause(tracedElement(n)+" "+tracedChanged+" "+strings.Join(why, ", "), *r.computed-tracedFrom)
+	}
 	r.reach = r.reach[:reach]
 	r.named = r.named[:named]
 	if below {
@@ -412,21 +445,31 @@ func (r *restyler) children(n *dom.Node, parent *computed.Computed, rem float32,
 		defer a.pop()
 	}
 	below := false
+	tracedSibling, tracedFrom := "", 0
 	for i, c := range n.Children() {
 		if i == deepFrom {
 			force, deep = true, true
 		}
 		after := r.siblings && r.movesSiblings(c)
 		beside := movedStates(c) & r.besideStates
+		if after && tracedSibling == "" {
+			tracedSibling = tracedElement(c) + " " + tracedKeys(dom.Data(c).Changed) + " siblings after it, whole"
+		}
 		if r.visit(c, parent, rem, force, deep) {
 			below = true
 		}
 		if after {
 			force, deep = true, true
+			if tracedFrom == 0 {
+				tracedFrom = *r.computed
+			}
 		}
 		if beside != 0 {
 			r.reaches(c, beside, true)
 		}
+	}
+	if tracedSibling != "" {
+		r.trace.cause(tracedSibling, *r.computed-tracedFrom)
 	}
 	return below
 }

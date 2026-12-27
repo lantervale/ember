@@ -110,6 +110,7 @@ func hasOnce(rels []Selector, a *dom.Node) bool {
 	pass.evaluated++
 	if remembering && pass.answers != nil {
 		pass.answers[key] = answered
+		traceAnswer(key, answered)
 	}
 	pass.Unlock()
 	return answered
