@@ -4,7 +4,7 @@ A program made with ember builds as an iOS app and runs in the iOS simulator. Th
 
 ## What is proven
 
-- **In the simulator.** `examples/17-controls`, built as an iOS app, ran on an iPhone 17 with iOS 26.5 on GitHub's macOS machine, drawn on Metal ([the latest run](https://github.com/lantervale/ember/actions/runs/52045677164)). The example fills the screen, clear of the notch and the home bar; a finger throws a list to its end; the phone's keyboard comes up and types. An earlier run had three taps from Apple's UI test tool move the slider, tick a box and open the save slots ([that run](https://github.com/lantervale/ember/actions/runs/52031886800)). A workflow named "iOS", started by hand, makes `17-controls` an app, starts it in an iPhone's simulator and works it as a finger does: the slider, a check, the panel, a throw of the list, the keyboard, each step changing its own part of the screen, its pictures kept as the run's artifact (ember#1512).
+- **In the simulator.** `examples/17-controls`, built as an iOS app, ran on an iPhone 17 with iOS 26.5 on GitHub's macOS machine, drawn on Metal ([the latest run](https://github.com/lantervale/ember/actions/runs/52045677164)). The example fills the screen, clear of the notch and the home bar; a finger throws a list to its end; the phone's keyboard comes up and types. An earlier run had three taps from Apple's UI test tool move the slider, tick a box and open the save slots ([that run](https://github.com/lantervale/ember/actions/runs/52031886800)). A workflow named "iOS", started by hand, makes `17-controls` an app, starts it in an iPhone's simulator and works it as a finger does: the slider, a check, the panel, a throw of the list, the keyboard, each step changing its own part of the screen, its pictures kept as the run's artifact (ember#1512). The keyboard's height and a field sliding clear of it were seen in a later run, 52051390646, which GitHub marks failed for a check of a temporary branch of the author's, not for the app (ember#1519, #1522).
 - **The build.** On a Mac with Xcode, the app builds, links and is signed ad hoc, for the simulator and for a phone.
 - **The plain Go.** The fingers, a finger scrolling and throwing, the notch's insets and a page at an iPhone's size are tested on a desktop, with no phone.
 
@@ -18,7 +18,7 @@ A program made with ember builds as an iOS app and runs in the iOS simulator. Th
 
 ## What is not there
 
-- The keyboard's height, so a field low on the screen can end up under it, and the system's corrections and capitals.
+- The system's corrections and capitals on the keyboard.
 - Text being composed, in the languages that compose it.
 - Dark mode.
 - Hovering and a right button, which a finger has no gesture for.
@@ -27,6 +27,8 @@ A program made with ember builds as an iOS app and runs in the iOS simulator. Th
 ## The keyboard and the logs
 
 The phone's keyboard comes up while a text field has the caret, and goes with it. What it types, its erase and its return reach the window's input as on a desktop; a plugged-in keyboard gives its keys too, held and repeated (ember#1512). Japanese and the other languages that compose come once the word is finished: composing is not there.
+
+A page can stand on the keyboard: `style.KeyboardHeight()` in Go and `env(keyboard-inset-height)` in CSS are its whole height from the window's bottom edge, the home bar's included, and 0 with no keyboard and on a desktop; a program reads it as `win.SafeArea().Keyboard` (ember#1519). A keyboard that floats or is split, on an iPad, counts for 0. A page that does not stand on it does not need to: a page whose text field is under the keyboard slides up until the field is clear, and back when the keyboard goes; only the drawing moves, and `BoxOf` answers in the window's points, the slide counted (ember#1522).
 
 An app keeps the errors ember prints in `errors.log` and a crash in `crash.log`, in its own `Library/Application Support`, and the crash of the run before in `crash.last.log`; `EMBER_CRASH_DIR` names another folder, as on a desktop. An empty `crash.log` stays after a good run, since iOS ends an app without a word. A Document's warnings (`doc.Warnings()`) are printed on iOS too, and show while the error log is open (ember#1514). `crash.log` holds what the Go runtime says, without the machine's description a desktop's has.
 
