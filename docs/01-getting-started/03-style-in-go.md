@@ -108,7 +108,7 @@ A line kept to one line and ended with an ellipsis: no wrapping, a box that cuts
 
 ## 13. A picture cut to a circle
 
-`ClipPath` with a `CircleShape`: its radius and its centre along the width and the height, from the box's start. What falls outside is neither drawn nor hit.
+`ClipPath` with a `CircleShape`: its radius, here half the box's size, and its centre along the width and the height. What falls outside is neither drawn nor hit.
 
 ![A picture cut to a circle](style/clip.png "ember · clip")
 
