@@ -514,7 +514,7 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 	}
 	change := inheritsAll
 	if old != nil {
-		change = r.inheritedChange(old, s)
+		change = r.inheritedChange(n, old, s)
 	}
 	if old == nil || r.layoutChanged(old, s) {
 		data.Dirty |= dom.DirtyLayout
@@ -534,19 +534,18 @@ func (r *restyler) layoutChanged(a, b *computed.Computed) bool {
 	return !a.LayoutEqual(b)
 }
 
-// inheritedChanged reports whether a and b differ in what an element's
-// children take from it (inheritedChange).
-func (r *restyler) inheritedChanged(a, b *computed.Computed) bool {
-	return r.inheritedChange(a, b) != inheritsSame
+// inheritedChanged reports whether a and b, styles of n, differ in what its children take
+// from it (inheritedChange).
+func (r *restyler) inheritedChanged(n *dom.Node, a, b *computed.Computed) bool {
+	return r.inheritedChange(n, a, b) != inheritsSame
 }
 
-// explicitlyInheritedChanged reports whether a and b differ in a longhand
-// that isn't inherited and that some sheet sets to inherit, which a
-// child reads off its parent as if it were.
-func (r *restyler) explicitlyInheritedChanged(a, b *computed.Computed) bool {
+// explicitlyInheritedChanged reports whether a and b, styles of n, differ in a longhand
+// that isn't inherited and that some sheet, or a child of n for itself, sets to inherit.
+func (r *restyler) explicitlyInheritedChanged(n *dom.Node, a, b *computed.Computed) bool {
 	started := false
-	for _, s := range r.sheets {
-		for _, name := range indexed(s).inherited {
+	compare := func(longhands []string) {
+		for _, name := range longhands {
 			if !started {
 				computed.Reset(&r.la)
 				computed.Reset(&r.lb)
@@ -557,13 +556,25 @@ func (r *restyler) explicitlyInheritedChanged(a, b *computed.Computed) bool {
 			p.inherit(r.lb, b)
 		}
 	}
+
+	for _, s := range r.sheets {
+		compare(indexed(s).inheriting.longhands)
+	}
+	if below := inheritedBelow(n); below != nil {
+		compare(below.longhands)
+	}
+
 	return started && !r.la.Equal(r.lb)
 }
 
-// explicitInherit reports whether some declaration in sheets (the user
-// agent's first) sets a shorthand or a custom property to inherit.
-func explicitInherit(sheets []*rules.Sheet) bool {
-	return slices.ContainsFunc(sheets, func(s *rules.Sheet) bool { return indexed(s).inherits })
+// explicitInherit reports whether some declaration of a sheet, or of a child of n for
+// itself, sets to inherit what is neither a longhand nor a shorthand.
+func (r *restyler) explicitInherit(n *dom.Node) bool {
+	if below := inheritedBelow(n); below != nil && below.whole {
+		return true
+	}
+
+	return slices.ContainsFunc(r.sheets, func(s *rules.Sheet) bool { return indexed(s).inheriting.whole })
 }
 
 // blank is a style set to the initial values, its text group the

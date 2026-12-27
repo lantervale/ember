@@ -11,6 +11,7 @@ import (
 // what it is. A node without this part reads as zero, and a zero set on it makes none.
 type rare struct {
 	hasAnswers           any
+	inheritedBelow       any
 	carried              []*Node
 	styledDir            string
 	topLayer             uint64
@@ -86,6 +87,22 @@ func (p *Pipeline) HasAnswers() any {
 func (p *Pipeline) SetHasAnswers(kept any) {
 	if p.keeps(kept != nil) {
 		p.rare.hasAnswers = kept
+	}
+}
+
+// InheritedBelow is what the node's children read off it by an inherit of their own, kept
+// by package cascade.
+func (p *Pipeline) InheritedBelow() any {
+	if p.rare == nil {
+		return nil
+	}
+
+	return p.rare.inheritedBelow
+}
+
+func (p *Pipeline) SetInheritedBelow(kept any) {
+	if p.keeps(kept != nil) {
+		p.rare.inheritedBelow = kept
 	}
 }
 
