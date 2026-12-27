@@ -659,6 +659,9 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 	}
 	var overflow rect
 	committed := rInset.t
+	// reach is measured from where the block entered its context: its own blocks'
+	// margins move the context's place as they collapse through its top.
+	entered := ctx.y
 	reach := float32(0)
 	yForAbsolute := rInset.t
 	var firstTop, active marginSet
@@ -873,7 +876,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			}
 			// laid out from where its own margin alone estimated it, a float clearing
 			// to below that raising it: the floats read from there
-			reach = fmin(reach, estimated+lo.reach)
+			reach = fmin(reach, ctx.y-entered+estimated+lo.reach)
 			overflow = t.placeLineFloats(ctx, inLines, point{left, childY}, rInset, rBorder, rPadding, container,
 				overflow)
 			inLines = nil
@@ -920,7 +923,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		// where it was when lower. A float whose place still moves with these margins
 		// forces it.
 		hasClearance := false
-		reach = fmin(reach, committed+active.collapseWithSet(topSet).resolve()+lo.reach)
+		reach = fmin(reach, ctx.y-entered+committed+active.collapseWithSet(topSet).resolve()+lo.reach)
 		if it.inSameBFC && some(clearThreshold) {
 			hypothetical := committed + active.collapseWithSet(topSet).resolve()
 			if ctx.hasAdjoining(it.clear) || hypothetical < clearThreshold {

@@ -104,6 +104,9 @@ type cacheEntry struct {
 	// the block's top (reachOf).
 	seen  *floatsSeen
 	reach float32
+	// moved is how far the layout moved its context's place (output.moved): a size
+	// from the cache moves it as far.
+	moved float32
 }
 
 // floatsView is the floats a block's layout can see from its place in its formatting
@@ -175,7 +178,10 @@ func (c *cache) get(in input, floats floatsView) (output, bool) {
 				e.key.clamp == key.clamp && e.key.parentSize() == key.parentSize() && e.key.sizeValidFor(key) &&
 				e.seen.same(floats.at(e.reach)) {
 				c.recent |= 1 << i
-				return sizeOutput(e.size), true
+				out := sizeOutput(e.size)
+				out.moved = e.moved
+
+				return out, true
 			}
 		}
 	}
@@ -207,6 +213,7 @@ func (c *cache) store(in input, out output, floats floatsView) {
 		for i := range c.measures {
 			if c.measures[i].ok && c.measures[i].key == key && c.measures[i].reach == reach && c.measures[i].seen.same(seen) {
 				c.measures[i].size = out.size
+				c.measures[i].moved = out.moved
 				c.recent |= 1 << i
 				return
 			}
@@ -215,7 +222,7 @@ func (c *cache) store(in input, out output, floats floatsView) {
 			c.recent &^= 1 << c.next
 			c.next = (c.next + 1) % cacheSize
 		}
-		c.measures[c.next] = cacheEntry{ok: true, key: key, size: out.size, seen: seen, reach: reach}
+		c.measures[c.next] = cacheEntry{ok: true, key: key, size: out.size, seen: seen, reach: reach, moved: out.moved}
 		c.recent |= 1 << c.next
 		c.next = (c.next + 1) % cacheSize
 	}
