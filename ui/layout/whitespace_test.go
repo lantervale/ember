@@ -209,6 +209,8 @@ func TestAKeptSpaceThatDoesNotWrapWidensBesideTextThatDoes(t *testing.T) {
 func TestASpaceThatCollapsesAtTheEndOfALineAddsNoWidth(t *testing.T) {
 	breaks := func() *dom.Node { return el(dom.Span, whiteSpace(computed.PreLine), text("\n")) }
 	empty := func() *dom.Node { return el(dom.Span, whiteSpace(computed.Normal)) }
+	kept := el(dom.Span, whiteSpace(computed.Pre), text(" "))
+	padded := el(dom.Span, padLeft5)
 	for _, c := range []struct {
 		name    string
 		content []*dom.Node
@@ -217,6 +219,7 @@ func TestASpaceThatCollapsesAtTheEndOfALineAddsNoWidth(t *testing.T) {
 		{"before a break in an element", []*dom.Node{text("H "), breaks(), text("H")}, 10},
 		{"before an empty element, last", []*dom.Node{breaks(), text("H "), empty()}, 10},
 		{"before an element with text", []*dom.Node{breaks(), text("H "), el(dom.Span, nil, text("H"))}, 30},
+		{"before a kept space, an edge after it", []*dom.Node{breaks(), text("H "), kept, padded}, 35},
 	} {
 		shrunk := el(dom.Div, func(st *computed.Computed) {
 			st.Display = computed.InlineBlock

@@ -2050,6 +2050,7 @@ func (c *inlineContent) minContent() float32 {
 				if collapses(c.runs[p.run].st.WhiteSpace) {
 					loose += cur.end() - before
 				} else {
+					loose = 0
 					minW = max(minW, cur.end())
 				}
 			case !collapses(c.runs[p.run].st.WhiteSpace):
