@@ -226,8 +226,8 @@ func (p *Page) meta(n *html.Node) {
 }
 
 // dataSheet is the text of a sheet a link holds in its own address,
-// "data:text/css,…", percent-decoded. ok is false for any other address.
-func dataSheet(href string) (text string, ok bool) {
+// "data:text/css,…", percent-decoded; false for any other address.
+func dataSheet(href string) (string, bool) {
 	const scheme = "data:text/css,"
 	href = strings.TrimSpace(href)
 	if len(href) < len(scheme) || !strings.EqualFold(href[:len(scheme)], scheme) {
