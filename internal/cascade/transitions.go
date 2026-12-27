@@ -437,6 +437,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		hintings:    t.hintings,
 		styles:      t.styles,
 		changed:     t.changed,
+		again:       t.recounted,
 		m:           &t.m,
 		pm:          &t.pm,
 		over:        t.overrides,
