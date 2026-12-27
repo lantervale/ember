@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<style>
+body { margin: 0; font: 16px/20px Arial; }
+.block { display: flow-root; height: 400px; width: 400px; }
+.block.across { writing-mode: horizontal-tb; }
+p { margin: 0; }
+p::first-letter { initial-letter: var(--letter); }
+</style>
+<pre id="said"></pre>
+<div id="stage"></div>
+<script>
+const stage = document.getElementById("stage");
+const rows = [];
+for (const mode of ["horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl"]) {
+  const vertical = mode !== "horizontal-tb";
+  for (const letter of ["2", "3", "4", "3 2"]) {
+    for (const text of ["H", "D", "O", "Q", "J", "C", "p", "y", "x", "g", "l", "T"]) {
+      const block = document.createElement("div");
+      block.style.cssText = `writing-mode: ${mode}; display: flow-root; ${vertical ? "height" : "width"}: 400px;` +
+        `position: absolute; --letter: ${letter}`;
+      block.innerHTML = `<p>${text}</p><div style="clear: both; block-size: 1px"></div>`;
+      stage.replaceChildren(block);
+      const outer = block.getBoundingClientRect();
+      const after = block.lastChild.getBoundingClientRect();
+      const reach = { "horizontal-tb": after.top - outer.top, "vertical-lr": after.left - outer.left }[mode] ??
+        outer.right - after.right;
+
+      const long = document.createElement("div");
+      long.style.cssText = block.style.cssText;
+      long.innerHTML = `<p>${text}${" <i>ab</i>".repeat(200)}</p>`;
+      stage.replaceChildren(long);
+      const starts = new Map();
+      for (const word of long.querySelectorAll("i")) {
+        const r = word.getBoundingClientRect();
+        const line = Math.round(vertical ? r.left : r.top);
+        const at = vertical ? r.top : r.left;
+        starts.set(line, Math.min(starts.get(line) ?? Infinity, at));
+      }
+      const beside = [...starts.values()].filter((at) => at > 5).length;
+      const letterBox = `${reach.toFixed(2)}`;
+      rows.push([mode, letter, text, letterBox, beside].join("\t"));
+    }
+  }
+}
+stage.remove();
+document.getElementById("said").textContent = "mode\tletter\ttext\treach\tlines beside\n" + rows.join("\n");
+</script>
