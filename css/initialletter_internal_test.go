@@ -51,6 +51,32 @@ func TestAnInitialLetterIsAFloatAsTallAsItsLines(t *testing.T) {
 	assert.InDelta(t, 20+(20-12)/2+10-40, h.Margin.Top.Px, 1e-4, "its baseline on the second line's")
 }
 
+// The box of a drop cap ends at its baseline, or at the bottom of its ink
+// where the letter reaches under it; its baseline stays where it was.
+func TestADropCapsBoxReachesTheInkUnderItsBaseline(t *testing.T) {
+	t.Parallel()
+	standing := with(el(dom.P, ""), txt("Down the stairs"))
+	tailed := with(el(dom.P, ""), txt("Queens of the stairs"))
+	root := page(standing, tailed)
+	tr := NewTransitions()
+	tr.MeasureInk(func(_ computed.Font, text string, _ computed.TextOrientation) (computed.Ink, bool) {
+		if text == "Q" {
+			return computed.Ink{Start: 1, Length: 30, Below: 8}, true
+		}
+		return computed.Ink{Start: 1, Length: 30}, true
+	})
+	tr.Compute(root, []*Sheet{sheet(t, `p { font-size: 10px; line-height: 20px; }
+		p::first-letter { initial-letter: 3; }`)})
+
+	down := dom.Data(dom.Data(standing).FirstLetter).Style
+	queens := dom.Data(dom.Data(tailed).FirstLetter).Style
+	assert.Equal(t, computed.Px(50), down.Size.Height, "its capitals alone")
+	assert.Equal(t, computed.Px(58), queens.Size.Height, "its capitals and its tail")
+	assert.Equal(t, computed.Px(30), queens.Size.Width)
+	assert.Equal(t, down.Margin.Top, queens.Margin.Top, "one baseline")
+	assert.Equal(t, down.LineHeight, queens.LineHeight, "one place in the box")
+}
+
 // A drop cap's style starts from its paragraph's and shares its text
 // group until it writes one: sizing the letter leaves the paragraph's
 // font and line height as they were.

@@ -9,8 +9,9 @@ import (
 // Chrome does in its block of style block: a float at the line's start
 // whose capitals reach from the cap height of the first line to the
 // baseline of the size-th, its own baseline on that of the sink-th line,
-// its content box trimmed to its capitals' height. It reads the fonts'
-// capitals, so a font landing styles it again.
+// its content box from its capitals' height down to its baseline, or to
+// the bottom of its ink where the letter reaches lower (decision 0317).
+// It reads the fonts' capitals, so a font landing styles it again.
 func (r *restyler) dropCap(st, block *computed.Computed, letter string) {
 	r.env.used |= 1 << values.UnitCap
 	st.OwnText()
@@ -44,9 +45,10 @@ func (r *restyler) dropCap(st, block *computed.Computed, letter string) {
 		if !block.Mode.Vertical() || block.Mode == computed.SidewaysRL || block.Mode == computed.SidewaysLR {
 			o = computed.OrientSideways
 		}
-		if start, length, ok := r.env.ink(st.Font, letter, o); ok {
-			*side.along = computed.Px(length)
-			st.TextIndent = computed.Px(-start)
+		if ink, ok := r.env.ink(st.Font, letter, o); ok {
+			*side.across = computed.Px(own.Cap + ink.Below)
+			*side.along = computed.Px(ink.Length)
+			st.TextIndent = computed.Px(-ink.Start)
 		}
 	}
 	firstBaseline := (lh-para.Ascent-para.Descent)/2 + para.Ascent

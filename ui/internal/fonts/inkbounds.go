@@ -7,20 +7,19 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-// Ink is where text's glyphs in f's own face draw along its line, text
-// of a vertical line in text-orientation o (a horizontal one's is
-// OrientSideways): from the first value, past the pen's start, as long as
-// the second, glyph after glyph by their advances, kerning left out; a
-// cluster standing upright draws down its room, from its top; false when
-// the face draws none of it.
-func (s *Set) Ink(f computed.Font, text string, o computed.TextOrientation) (float32, float32, bool) {
+// Ink is where text's glyphs in f's own face draw, text of a vertical
+// line in text-orientation o (a horizontal one's is OrientSideways):
+// glyph after glyph by their advances, kerning left out; a cluster
+// standing upright draws down its room, from its top, and has nothing
+// under a baseline; false when the face draws none of it.
+func (s *Set) Ink(f computed.Font, text string, o computed.TextOrientation) (computed.Ink, bool) {
 	c := s.Face(f)
 	if c == nil || c.font == nil || c.upem <= 0 {
-		return 0, 0, false
+		return computed.Ink{}, false
 	}
 	scale := f.Size * c.Look.adjust() / c.upem
 	ppem := fixed.I(int(c.upem))
-	var pen, lo, hi float32
+	var pen, lo, hi, below float32
 	ok := false
 	take := func(a, b float32) {
 		if !ok {
@@ -55,9 +54,15 @@ func (s *Set) Ink(f computed.Font, text string, o computed.TextOrientation) (flo
 			}
 			if b.Max.X > b.Min.X {
 				take(pen+float32(b.Min.X)/64*scale, pen+float32(b.Max.X)/64*scale)
+				below = max(below, float32(b.Max.Y)/64*scale)
 			}
 			pen += float32(adv) / 64 * scale
 		}
 	})
-	return lo, hi - lo, ok
+
+	return computed.Ink{
+		Start:  lo,
+		Length: hi - lo,
+		Below:  below,
+	}, ok
 }

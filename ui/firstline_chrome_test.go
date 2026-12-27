@@ -105,6 +105,33 @@ p { margin: 0 0 12px; }
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
+// A letter whose ink goes under its baseline, a round one by its
+// overshoot, a Q, a J or a p by its tail, ends the lines beside it where
+// Chrome's does.
+func TestInitialLettersReachingUnderTheirBaselineMatchChrome(t *testing.T) {
+	d := usual.Document(css.CSS(`
+body { margin: 8px; font-size: 16px; width: 360px; }
+p { margin: 0 0 12px; }
+p::first-letter { initial-letter: 3; }
+.tight { line-height: 16px; }
+.boxed::first-letter { padding: 2px 4px; border: 2px solid #357; }
+`))
+	for _, class := range []string{"plain", "tight", "boxed"} {
+		for _, opening := range []string{"Over ", "Queens ", "Jumping ", "over ", "pages "} {
+			args := []ui.Arg{ui.Class(class), ui.Text(opening)}
+			args = append(args, words(prose+" "+prose)...)
+			d.Body().Append(html.P(args...))
+		}
+	}
+	within := float32(uichrome.Tolerance)
+	if runtime.GOOS != "darwin" {
+		within = 2
+	}
+
+	r := uichrome.MatchWithin(t, d, geom.V2(400, 2600), within)
+	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
+}
+
 // A drop cap of a fractional size sinks its size rounded down and rises
 // over the first line by the rest, pushing the lines down, as Chrome 158.
 func TestFractionalInitialLettersMatchChrome(t *testing.T) {
