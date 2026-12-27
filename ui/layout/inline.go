@@ -3762,10 +3762,24 @@ func asciiText(s string) bool {
 	return true
 }
 
+// lineRoom is how wide the lines are broken in avail, for content minW to maxW wide. sized
+// tells the box has a width of its own; one that takes its content's is no narrower than
+// minW, nor are its lines.
+func (c *inlineContent) lineRoom(avail, minW, maxW float32, sized bool) float32 {
+	if !sized {
+		return max(min(avail, maxW), minW)
+	}
+	if c.hangsOnParent() {
+		return avail
+	}
+
+	return min(avail, maxW)
+}
+
 // measure is the inline content's size and baselines, Taffy's measure function for text.
 // Lines break at the available width; content wider than that (a word that breaks only
-// with overflow-wrap, or not at all) widens the size it reports, not the lines, but where
-// the box takes its content's width, no width of parent known: they are as wide as it.
+// with overflow-wrap, or not at all) widens the size it reports; lineRoom says whether it
+// widens the lines too.
 func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, clamp int) (size, float32, float32,
 	int) {
 	minW, maxW := t.contentWidths(c, parent)
@@ -3778,13 +3792,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 		case maxContent:
 			lineW = maxW
 		case definite:
-			lineW = min(avail.w.v, maxW)
-			if some(parent.w) && c.hangsOnParent() {
-				lineW = avail.w.v
-			}
-			if !some(parent.w) {
-				lineW = max(lineW, minW)
-			}
+			lineW = c.lineRoom(avail.w.v, minW, maxW, some(parent.w))
 		}
 		w = max(lineW, minW)
 	}
