@@ -6,7 +6,7 @@ ember reads the fingers on a trackpad: where each one is, and when it lands, mov
 
 ## Try it first
 
-1. Use a Mac with a trackpad. Touch works on macOS only for now.
+1. Use a Mac with a trackpad. The example reads the trackpad; on an iPhone every finger is a touch too, in window points ([ember on a phone](../03-windows/08-on-a-phone.md)).
 2. Run the example from the `ember` folder:
 
    ```sh
@@ -26,8 +26,8 @@ A trackpad touch is **not** a point in the window. Its `At` runs from 0 to 1 acr
 `in.Touches()` lists the fingers down this frame. Each `input.Touch` has:
 
 - `ID`: the same number for one finger, from the moment it lands until it lifts.
-- `Source`: `input.Trackpad`.
-- `At`: where it is, 0 to 1 on the pad.
+- `Source`: `input.Trackpad` on the trackpad, `input.Touchscreen` on a phone.
+- `At`: where it is, 0 to 1 on the pad; in window points for a touchscreen.
 - `Phase`: `input.TouchBegan` on the frame it lands, `TouchMoving` while it moves, `TouchResting` while it stays still, and `TouchLifted` on the one frame it leaves. The example prints them as `began`, `moving`, `resting` and `lifted`.
 
 A tap too quick to last a frame still shows: began on one frame, lifted on the next.
@@ -51,7 +51,7 @@ The next frame sees them.
 ## What isn't supported
 
 - **Windows and Linux.** There are no touches there yet; `Touches()` stays empty.
-- **Touchscreens.** `input.Touchscreen` exists, with `At` in window points, but nothing produces those touches yet.
+- **Touchscreens.** On an iPhone every finger is an `input.Touchscreen` touch, with `At` in window points, and the first one down is also the pointer ([ember on a phone](../03-windows/08-on-a-phone.md)). Nothing else produces them yet.
 
 ## Try it
 

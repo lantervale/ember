@@ -94,6 +94,8 @@ style.Rule(
 
 A finger does not scroll a page yet.
 
+[ember on a phone](../03-windows/08-on-a-phone.md) says what is proven and what is not.
+
 ## Run in the browser
 
 The guide's windowed examples also run in the page, built for WebAssembly and drawn with WebGPU. When a page can't run them, it shows the screenshot and says why.
