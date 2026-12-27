@@ -87,6 +87,9 @@ jobs:
         run: task wgpu
 
       - name: Tests
+        env:
+          # each night 400 new pages of changes (ui/changedpages_internal_test.go), numbered from the run's
+          EMBER_CHANGED_PAGES: "0:400"
         run: task test
 
       - name: GPU tests (${{ matrix.gpu }})
