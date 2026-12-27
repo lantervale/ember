@@ -233,17 +233,27 @@ func Degrees(deg float64) Dim { return Dim{Deg: deg, typ: Angle} }
 func Seconds(s float64) Dim { return Dim{Num: s, typ: Time} }
 
 // Ems is a length of n em.
-func Ems(n float64) Dim { return Dim{Em: n, typ: Length} }
+func Ems(n float64) Dim { return Dim{Px: zeroOf(n), Em: n, typ: Length} }
 
 // Rems is a length of n rem.
-func Rems(n float64) Dim { return Dim{Rem: n, typ: Length} }
+func Rems(n float64) Dim { return Dim{Px: zeroOf(n), Rem: n, typ: Length} }
 
 // Flexes is a flex value of n fr.
 func Flexes(n float64) Dim { return Dim{Fr: n, typ: Flex} }
 
+// zeroOf is 0 with the sign of n where n is a zero: the pixels a length of n in a unit
+// not known yet comes to, so that 1 / sign(-0em) is an infinity below 0.
+func zeroOf(n float64) float64 {
+	if n == 0 {
+		return n
+	}
+
+	return 0
+}
+
 // Relative is a length of n in the relative unit u.
 func Relative(u RelUnit, n float64) Dim {
-	d := Dim{rel: 1 << u, typ: Length}
+	d := Dim{Px: zeroOf(n), rel: 1 << u, typ: Length}
 	d.Rel[u] = n
 
 	return d
@@ -301,14 +311,24 @@ func (d Dim) Value() float64 {
 	return d.Num
 }
 
+// addValue adds v to d's part in the unit of its type. A part of 0 is one d does not
+// have, so a v of -0 keeps its sign.
 func (d *Dim) addValue(v float64) {
+	if before := d.Value(); before != 0 {
+		v += before
+	}
+
+	d.setValue(v)
+}
+
+func (d *Dim) setValue(v float64) {
 	switch d.typ {
 	case Length:
-		d.Px += v
+		d.Px = v
 	case Angle:
-		d.Deg += v
+		d.Deg = v
 	default:
-		d.Num += v
+		d.Num = v
 	}
 }
 
