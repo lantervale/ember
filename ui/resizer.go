@@ -49,9 +49,12 @@ func (d *Document) pressResizer(hit *box.Box, at geom.Vec2) bool {
 func (d *Document) dragResize(in *input.State, at geom.Vec2) {
 	g := d.resizing
 	b := d.tree.Of[g.n]
-	if b == nil || b.Style == nil || !b.Style.Resizable() || !in.Down(input.MouseLeft) {
+	if b == nil || b.Style == nil || !b.Style.Resizable() || !d.leftHolds(in) {
 		d.resizing = nil
 		return
+	}
+	if !in.Down(input.MouseLeft) {
+		d.resizing = nil
 	}
 	move := at.Sub(g.from)
 	if b.Style.Dir == computed.RTL {

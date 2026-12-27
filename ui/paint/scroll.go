@@ -541,7 +541,7 @@ func (s *Scrolling) Input(l Bars, p Pointer, step float32) (geom.Vec2, bool) {
 	}
 	switch {
 	case !p.Down:
-		s.dragV, s.dragH = false, false
+		s.LetGo()
 	case s.dragV:
 		if travel := l.VTrack.H - l.VThumb.H; travel > 0 {
 			offset.Y = l.Start.Y + (p.At.Y-s.grab-l.VTrack.Y)/travel*(l.Content.Y-l.View.H)
@@ -555,6 +555,9 @@ func (s *Scrolling) Input(l Bars, p Pointer, step float32) (geom.Vec2, bool) {
 	}
 	return l.Clamp(offset), took
 }
+
+// LetGo has the pointer let go of the thumb it drags.
+func (s *Scrolling) LetGo() { s.dragV, s.dragH = false, false }
 
 // press is offset after p presses l's bars, and whether they took the
 // press: on a thumb to drag it, on a track to page it, on a styled button

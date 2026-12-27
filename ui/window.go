@@ -140,12 +140,14 @@ func edgeCursorOf(m windowMode) (platform.Cursor, bool) {
 // bar or an edge. It reports whether it took the pointer.
 func (d *Document) windowPointer(in *input.State, at geom.Vec2) bool {
 	if g := d.held; g != nil {
-		if !in.Down(input.MouseLeft) || !d.Open(g.win) {
+		open := d.Open(g.win)
+		if open && d.leftHolds(in) {
+			d.dragWindow(g, at)
+		}
+		if !open || !in.Down(input.MouseLeft) {
 			d.held = nil
 			d.dropped(g)
-			return true
 		}
-		d.dragWindow(g, at)
 		return true
 	}
 	w := windowOf(firstOf(d.hovered))
