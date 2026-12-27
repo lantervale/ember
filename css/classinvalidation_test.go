@@ -59,7 +59,7 @@ func TestAClassChangeRestylesWhatItsSelectorsCanMatchAndStylesAsWhole(t *testing
 		{"a subject named by a class attribute's word", ".open [class~=label] { color: #f00 }", 1 + rows},
 		{"with a :has()", ".open:has(.item) .label { color: #f00 }", 1 + rows},
 		{"what follows", ".open + p { background-color: #f00 }", 1 + 2},
-		{"under what follows", ".open ~ p .item { color: #f00 }", 1 + rows + 2},
+		{"under what follows, where none of its items is", ".open ~ p .item { color: #f00 }", 1 + 2},
 		{"nested", ".open { & .item { color: #f00 } }", 1 + rows},
 		{"read as an attribute", "[class~=open] .item { color: #f00 }", 1 + 3*rows},
 		{"read as a part of an attribute", "[class*=pen] .label, [class^=menu] .item { color: #f00 }", 1 + 3*rows},

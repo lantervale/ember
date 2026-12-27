@@ -1,6 +1,8 @@
 package cascade
 
 import (
+	"strings"
+
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/selectors"
 )
@@ -55,6 +57,19 @@ func (a *ancestors) push(n *dom.Node) {
 	}
 	for _, c := range n.Classes() {
 		a.add(dom.NameHash('c', c))
+	}
+}
+
+// addChanged files the ids and classes among changed, the keys of what changed on the
+// element pushed last (dom.Pipeline.Changed).
+func (a *ancestors) addChanged(changed []string) {
+	for _, key := range changed {
+		if id, ok := strings.CutPrefix(key, "#"); ok {
+			a.add(dom.NameHash('i', id))
+		}
+		if class, ok := strings.CutPrefix(key, "."); ok {
+			a.add(dom.NameHash('c', class))
+		}
 	}
 }
 
