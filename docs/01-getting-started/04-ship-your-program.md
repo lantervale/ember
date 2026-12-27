@@ -1,6 +1,6 @@
 # Ship your program
 
-A program of your own, built from an empty folder, becomes a macOS app that opens with a double click: one command, and the app holds the graphics library it needs. This page says what the command does, what is in the app, how it is signed today, and what does not exist yet.
+A program of your own, built from an empty folder, becomes a macOS app that opens with a double click, or a page for the browser: one command, and the app holds the graphics library it needs. This page says what the command does, what is in the app, how it is signed today, and what does not exist yet.
 
 ## From an empty folder
 
@@ -50,13 +50,30 @@ The options go before a folder, which names a main package elsewhere (`./cmd/not
 | `-arch` | `arm64` or `amd64`, for an Intel Mac | this Mac's |
 | `-into` | the folder it is written in | `dist` |
 
+## For the browser
+
+On any system, the same command with `-web` makes a page for the browser instead of an app:
+
+```sh
+go run github.com/lantervale/ember/tools/package -web
+```
+
+```
+building hello for the browser…
+hello is ready: dist/hello-web
+Put the folder on a web server, over https. To try it here:
+	python3 -m http.server -d "dist/hello-web"
+then open http://localhost:8000
+```
+
+`dist/<name>-web` holds `index.html` with the program's name as its title, `main.wasm` (the program built for WebAssembly), `fs.js`, and `wasm_exec.js` from your own Go, so the two always agree. For the README's Hello, `main.wasm` is 11 MB, and 3 MB compressed with `gzip`; the page can read a `.wasm.gz`, but the command does not write one, so put the folder on a server that compresses what it sends. A browser gives WebGPU only to a page served over https or from localhost ([Run in the browser](README.md#run-in-the-browser)). `-id`, `-version` and `-arch` are an app's: with `-web` they are refused.
+
 ## Signing, as it is today
 
 The app is signed for the machine that made it, ad hoc: it runs there. A copy downloaded to another Mac shows macOS's warning about an unidentified developer. Opening it without a warning takes an Apple Developer ID and Apple's notarization, which the command does not do, and nothing in ember does. The app has no icon of its own either.
 
 ## What does not exist yet
 
-- **Windows and Linux, from a program of your own.** The command makes macOS apps only; on another system it says so and names what to give beside the program: the library, which `go run github.com/lantervale/ember/tools/wgpu` fetches. Windows and Linux builds of a game exist inside ember's own clone, with `task package` ([Ship a game](README.md#ship-a-game)).
-- **The web, outside ember's clone.** `task web` builds an example for the browser in the clone; a command for a program of your own is being written.
+- **Windows and Linux apps, from a program of your own.** An app is made on a Mac only; on another system the command says so, tells you `-web` makes a page anywhere, and names what to give beside the program: the library, which `go run github.com/lantervale/ember/tools/wgpu` fetches. Windows and Linux builds of a game exist inside ember's own clone, with `task package` ([Ship a game](README.md#ship-a-game)).
 - **An iOS app of your own.** `task package:ios` is the clone's too ([ember on a phone](../03-windows/08-on-a-phone.md)).
 - **An icon, a Developer ID and notarization** for the Mac app.
