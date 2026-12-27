@@ -2004,9 +2004,15 @@ func (c *inlineContent) minContent() float32 {
 	cur := c.pen(c.indent(unbounded))
 	cur.origin = -c.lead()
 	hung, bare := false, true
+	// loose is the room of the spaces last on the line, that go with its end if nothing
+	// follows them
+	var loose float32
 	for i, p := range c.pieces {
 		if p.kind != edge && p.kind != atomic {
 			bare = false
+		}
+		if p.kind != edge && (p.kind != gap || c.held(i) || c.wrapsAt(i)) {
+			loose = 0
 		}
 		if c.held(i) {
 			cur.step(p, 0)
@@ -2020,7 +2026,7 @@ func (c *inlineContent) minContent() float32 {
 			minW = max(minW, cur.end())
 		case edge:
 			cur.step(p, 0)
-			minW = max(minW, cur.end())
+			minW = max(minW, cur.end()-loose)
 			if hung && !c.edgeAt(i+1, false) {
 				cur, hung = c.pen(0), false
 			}
@@ -2039,8 +2045,11 @@ func (c *inlineContent) minContent() float32 {
 		case gap:
 			switch {
 			case !c.wrapsAt(i):
+				before := cur.end()
 				cur.step(p, 0)
-				if !collapses(c.runs[p.run].st.WhiteSpace) {
+				if collapses(c.runs[p.run].st.WhiteSpace) {
+					loose += cur.end() - before
+				} else {
 					minW = max(minW, cur.end())
 				}
 			case !collapses(c.runs[p.run].st.WhiteSpace):
