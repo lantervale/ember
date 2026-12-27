@@ -101,8 +101,8 @@ func (n *Node) Classes() []string { return n.classes }
 func (n *Node) Attrs() []Attr     { return n.attrs }
 
 // IDHash, ClassHashes and AttrHashes are NameHash of the id, of each
-// class and of each attribute's name, in their order; IDHash is of ""
-// without an id.
+// class and of each attribute's name, in their order; IDHash says
+// nothing of an element without an id.
 func (n *Node) IDHash() uint32        { return n.idHash }
 func (n *Node) ClassHashes() []uint32 { return n.classHashes }
 func (n *Node) AttrHashes() []uint32  { return n.attrHashes }
