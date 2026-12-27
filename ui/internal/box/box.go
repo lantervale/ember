@@ -209,6 +209,9 @@ type Box struct {
 	// with that element, at its z-index StackZ (0 for auto), as Chrome paints it.
 	Stacked bool
 	StackZ  int
+	// Parts are the boxes that draw an inline element blocks cut in parts, this one
+	// only saying where the element is: nil for any other.
+	Parts []*Box
 	// Collapsed is the borders of a table that collapses them, which it
 	// draws over its cells: nil for any other box.
 	Collapsed []Edge

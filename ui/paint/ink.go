@@ -36,15 +36,23 @@ func Reink(t *box.Tree, moved []*box.Box) {
 		return
 	}
 	for _, b := range moved {
-		bound(b)
-		for a := b.Parent; a != nil; a = a.Parent {
-			settle(a)
+		reinkBox(b)
+		for _, part := range b.Parts {
+			reinkBox(part)
 		}
 	}
 	t.Grouped = t.Root.Blends || t.Root.Backdrops
 
 	if cull.Now() == cull.Check {
 		checkInk(t)
+	}
+}
+
+// reinkBox works b's ink out again, with that of the boxes under and above it.
+func reinkBox(b *box.Box) {
+	bound(b)
+	for a := b.Parent; a != nil; a = a.Parent {
+		settle(a)
 	}
 }
 
