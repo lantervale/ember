@@ -41,7 +41,6 @@ jobs:
 
           xcrun simctl bootstatus "$id" -b
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
-          xcrun simctl spawn "$id" defaults write com.apple.Preferences DidShowContinuousPathIntroduction -bool true
           xcrun simctl install "$id" dist/controls-ios-simulator/controls.app
 
       - name: Draw a frame, and say with what

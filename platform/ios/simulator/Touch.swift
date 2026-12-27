@@ -36,12 +36,22 @@ final class Touch: XCTestCase {
 		try step("5-type", changes: afterTheName) {
 			place(CGPoint(x: 300, y: 111)).tap()
 			XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 20), "the keyboard came up")
+			passTheIntroduction()
 			for letter in ["m", "e", "m"] {
 				app.keyboards.keys[letter].tap()
 			}
 		}
 
 		XCTAssertEqual(app.state, .runningForeground)
+	}
+
+	// passTheIntroduction closes what a new simulator shows over its keyboard's keys.
+	private func passTheIntroduction() {
+		let go = app.buttons["Continue"]
+		if go.waitForExistence(timeout: 5) {
+			go.tap()
+			sleep(1)
+		}
 	}
 
 	private func place(_ point: CGPoint) -> XCUICoordinate {
