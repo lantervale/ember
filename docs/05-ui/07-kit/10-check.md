@@ -16,9 +16,8 @@ grid := kit.Check("Show grid", ui.Checked(true))
 | `ui.Disabled()` | enabled | box and text greyed out, takes no press |
 
 ```go
-box := kit.CheckBox(grid)
-on := d.Checked(box)
-d.SetChecked(box, false)
+on := d.Checked(grid)
+d.SetChecked(grid, false)
 ```
 
 | Event | When |
