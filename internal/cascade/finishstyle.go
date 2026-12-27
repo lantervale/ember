@@ -199,6 +199,10 @@ func (x *ctx) display(root bool) {
 		c.Display, c.TablePart = blockified(c.Display), computed.NoTablePart
 		c.Ruby = outOfRuby(c.Ruby)
 	}
+	if !root && c.Display == computed.Contents {
+		c.HoldsItems = blockifies(x.parent)
+		c.HoldsRuby = inlinifies(x.parent)
+	}
 }
 
 // webkitBox lays display: -webkit-box out as Chrome does: a vertical one
@@ -245,7 +249,7 @@ func outOfRuby(part computed.RubyPart) computed.RubyPart {
 func inlinifies(parent *computed.Computed) bool {
 	part := parent.Ruby
 
-	return part == computed.RubyRoot || part == computed.RubyText
+	return part == computed.RubyRoot || part == computed.RubyText || parent.HoldsRuby
 }
 
 // blockifies reports whether the children of an element of style parent are flex or grid
@@ -255,7 +259,9 @@ func blockifies(parent *computed.Computed) bool {
 	switch parent.Display {
 	case computed.FlexDisplay, computed.InlineFlex, computed.GridDisplay, computed.InlineGrid:
 		return !parent.WebkitBox
-	case computed.Inline, computed.Block, computed.InlineBlock, computed.DisplayNone, computed.Contents:
+	case computed.Contents:
+		return parent.HoldsItems
+	case computed.Inline, computed.Block, computed.InlineBlock, computed.DisplayNone:
 		return false
 	}
 
