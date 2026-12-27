@@ -277,13 +277,15 @@ func NewDocument(opts ...DocumentOption) *Document {
 // A role then gives an element no behaviour and no look: a role="menu" is
 // shown and no key moves in it, as in a browser, where the page's scripts
 // work it. What an element does by its tag stays, and automation still
-// says the role.
+// says the role. Nor do the data- attributes ui knows (data-window-bar,
+// data-window-action, data-resizable, data-shortcodes) do anything: in a
+// page, such a name is the page's own.
 func BrowserSheets() DocumentOption {
 	return func(d *Document) {
 		d.browserSheets = true
 		d.trans.BrowserSheets()
 		d.trans.StartFrom(browserBoxes())
-		dom.Data(d.html).SilentRoles = true
+		dom.Data(d.html).SilentNames = true
 	}
 }
 

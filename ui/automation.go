@@ -159,10 +159,10 @@ func (d *Document) saidRow(n *Node) bool {
 // its elements are.
 func (d *Document) withRoles(read func()) {
 	root := dom.Data(d.html)
-	silent := root.SilentRoles
-	root.SilentRoles = false
+	silent := root.SilentNames
+	root.SilentNames = false
 	read()
-	root.SilentRoles = silent
+	root.SilentNames = silent
 }
 
 //nolint:gocyclo,cyclop,funlen // one branch per kind of element automation records
