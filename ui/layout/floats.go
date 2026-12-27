@@ -476,7 +476,7 @@ func (c *blockContext) seen() *floatsSeen {
 		}
 	}
 	for _, seg := range f.segments {
-		if seg.bottom <= c.y {
+		if seg.bottom < c.y {
 			continue
 		}
 		s.segments = append(s.segments, seenSegment{

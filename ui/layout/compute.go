@@ -256,6 +256,10 @@ type output struct {
 	// clamp fell in it: its height then ends below the clamp's line.
 	lines   int
 	clamped bool
+	// moved is how far down the block's own layout moved its place in its formatting
+	// context, its blocks' margins collapsed through its top: what follows it reads the
+	// context from there, a layout from the cache as much as one performed.
+	moved float32
 }
 
 func sizeOutput(s size) output {
@@ -356,12 +360,15 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	}
 	if !places {
 		if out, ok := n.cache.get(key, seen); ok {
+			if ctx != nil {
+				ctx.y += out.moved
+			}
 			return out
 		}
 	}
-	placed := 0
+	placed, entered := 0, float32(0)
 	if ctx != nil {
-		placed = ctx.bfc.floats.placed
+		placed, entered = ctx.bfc.floats.placed, ctx.y
 	}
 	if in.run == performLayout {
 		n.performed = t.gen
@@ -381,6 +388,9 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	}
 	if in.run == performLayout {
 		t.oofLayout(n, &out)
+	}
+	if ctx != nil {
+		out.moved = ctx.y - entered
 	}
 	if !places && (ctx == nil || ctx.bfc.floats.placed == placed) {
 		n.cache.store(key, out, seen)

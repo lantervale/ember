@@ -100,6 +100,8 @@ type cacheEntry struct {
 	ok   bool
 	key  cacheKey
 	size size
+	// seen is the floats the size was measured among, nil for none.
+	seen *floatsSeen
 }
 
 // cache keeps entries of every sizing and margin-collapsing mode side by side, keyed by
@@ -144,7 +146,8 @@ func (c *cache) get(in input, seen *floatsSeen) (output, bool) {
 				continue
 			}
 			if e.key.knownAvail == key.knownAvail && e.key.knownIsDefinite == key.knownIsDefinite && e.key.mode == key.mode &&
-				e.key.clamp == key.clamp && e.key.parentSize() == key.parentSize() && e.key.sizeValidFor(key) {
+				e.key.clamp == key.clamp && e.key.parentSize() == key.parentSize() && e.key.sizeValidFor(key) &&
+				e.seen.same(seen) {
 				c.recent |= 1 << i
 				return sizeOutput(e.size), true
 			}
@@ -174,7 +177,7 @@ func (c *cache) store(in input, out output, seen *floatsSeen) {
 		}
 		c.empty = false
 		for i := range c.measures {
-			if c.measures[i].ok && c.measures[i].key == key {
+			if c.measures[i].ok && c.measures[i].key == key && c.measures[i].seen.same(seen) {
 				c.measures[i].size = out.size
 				c.recent |= 1 << i
 				return
@@ -184,7 +187,7 @@ func (c *cache) store(in input, out output, seen *floatsSeen) {
 			c.recent &^= 1 << c.next
 			c.next = (c.next + 1) % cacheSize
 		}
-		c.measures[c.next] = cacheEntry{ok: true, key: key, size: out.size}
+		c.measures[c.next] = cacheEntry{ok: true, key: key, size: out.size, seen: seen}
 		c.recent |= 1 << c.next
 		c.next = (c.next + 1) % cacheSize
 	}
