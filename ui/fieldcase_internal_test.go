@@ -35,12 +35,12 @@ func TestAnUppercaseFieldDrawsCasedTextAndKeepsTheValueAsTyped(t *testing.T) {
 	field := Input(Type("text"), styleText("text-transform: uppercase"), Value("straße"))
 	d, w, in := typed(t, field)
 	w.RunFrames(1)
-	assert.Equal(t, "STRASSE", dom.Data(field).Shadow.Text(), "drawn cased")
+	assert.Equal(t, "STRASSE", dom.Data(field).Shadow().Text(), "drawn cased")
 	assert.Equal(t, "straße", d.Value(field), "the value as typed")
 	in.AddText('x')
 	w.RunFrames(2)
 	assert.Equal(t, "straßex", d.Value(field))
-	assert.Equal(t, "STRASSEX", dom.Data(field).Shadow.Text())
+	assert.Equal(t, "STRASSEX", dom.Data(field).Shadow().Text())
 }
 
 func TestAClickOnCasedTextPutsTheCaretWhereItFallsInTheValue(t *testing.T) {
@@ -80,7 +80,7 @@ func TestACapitalizedTextareaWalksItsLinesInTheValuesPositions(t *testing.T) {
 	note := Textarea(Attr("rows", "4"), styleText("text-transform: capitalize"), Text("hello world\nfoo"))
 	d, w, _ := typed(t, note)
 	w.RunFrames(1)
-	assert.Equal(t, "Hello World\nFoo", dom.Data(note).Shadow.Text())
+	assert.Equal(t, "Hello World\nFoo", dom.Data(note).Shadow().Text())
 	assert.Equal(t, "hello world\nfoo", d.Value(note))
 	m := textOf(d.machine(note))
 	assert.Equal(t, 1, m.Layout.Line(13), "the second line's second letter")

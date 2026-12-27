@@ -26,7 +26,7 @@ func TestAPartsHoverAndActiveFollowThePartThePointerIsOn(t *testing.T) {
 	}
 	sheets := []*Sheet{s}
 	root := page(n)
-	dom.Data(n).BarHover = computed.BarThumb
+	dom.Data(n).SetBarHover(computed.BarThumb)
 	Compute(root, sheets)
 	p := styleOf(n).Scrollbar
 	for name, c := range map[string][2]color.Color{
@@ -48,11 +48,12 @@ func TestAPartsHoverAndActiveFollowThePartThePointerIsOn(t *testing.T) {
 		t.Errorf("buttons %v, want the one going forward at the end alone", b)
 	}
 	data := dom.Data(n)
-	for _, p := range []computed.BarPart{data.BarHover, computed.BarThumb | computed.BarHorizontal} {
-		data.BarsStale.Mark(p)
-	}
-	data.BarHover = computed.BarThumb | computed.BarHorizontal
-	data.BarPressed = computed.BarThumb | computed.BarHorizontal
+	stale := data.BarsStale()
+	stale.Mark(data.BarHover())
+	stale.Mark(computed.BarThumb | computed.BarHorizontal)
+	data.SetBarsStale(stale)
+	data.SetBarHover(computed.BarThumb | computed.BarHorizontal)
+	data.SetBarPressed(computed.BarThumb | computed.BarHorizontal)
 	dom.Invalidate(n, ":scrollbar")
 	Compute(root, sheets)
 	p = styleOf(n).Scrollbar
@@ -116,8 +117,10 @@ func TestABoxsHoverRestylesItsPartsAsThePointerReachesThem(t *testing.T) {
 		t.Errorf("box hovered, pointer off the bars: thumb %v, piece %v", p.V.Thumb.Background, p.V.End.Background)
 	}
 	data := dom.Data(n)
-	data.BarsStale.Mark(computed.BarForwardTrack)
-	data.BarHover = computed.BarForwardTrack
+	stale := data.BarsStale()
+	stale.Mark(computed.BarForwardTrack)
+	data.SetBarsStale(stale)
+	data.SetBarHover(computed.BarForwardTrack)
 	dom.Invalidate(n, ":scrollbar")
 	Compute(root, sheets)
 	p = styleOf(n).Scrollbar

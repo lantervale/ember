@@ -139,9 +139,9 @@ func TestTheFormPseudoClassesWeighAsAClass(t *testing.T) {
 
 func TestAFieldWhoseValueIsNoTextTakesNoDirectionFromIt(t *testing.T) {
 	date := attrs(el(dom.Input, "date"), "type", "date", "dir", "auto")
-	dom.Data(date).Shadow = dom.NewText("שלום")
+	dom.Data(date).SetShadow(dom.NewText("שלום"))
 	text := attrs(el(dom.Input, "text"), "dir", "auto")
-	dom.Data(text).Shadow = dom.NewText("שלום")
+	dom.Data(text).SetShadow(dom.NewText("שלום"))
 	page(date, text)
 
 	if mustSelector(t, ":dir(rtl)").Matches(date) {

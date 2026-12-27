@@ -40,18 +40,18 @@ func Follow(target twod.Entity, offset geom.Vec2) Arg {
 // where it was, shown.
 func SetFollow(n *Node, target twod.Entity, offset geom.Vec2) {
 	if target == nil {
-		if f, _ := dom.Data(n).Follow.(*following); f != nil && f.hidden {
+		if f, _ := dom.Data(n).Follow().(*following); f != nil && f.hidden {
 			rules.Unstyle(n, "visibility")
 		}
-		dom.Data(n).Follow = nil
+		dom.Data(n).SetFollow(nil)
 		followings.Add(1)
 		return
 	}
-	if f, _ := dom.Data(n).Follow.(*following); f != nil {
+	if f, _ := dom.Data(n).Follow().(*following); f != nil {
 		f.target, f.offset = target, offset
 		return
 	}
-	dom.Data(n).Follow = &following{target: target, offset: offset}
+	dom.Data(n).SetFollow(&following{target: target, offset: offset})
 	followings.Add(1)
 }
 
@@ -70,7 +70,7 @@ func (d *Document) findFollowers() {
 	}
 	d.followingsSeen, d.followers = seen, d.followers[:0]
 	for n := range d.tree.Of {
-		if dom.Data(n).Follow != nil {
+		if dom.Data(n).Follow() != nil {
 			d.followers = append(d.followers, n)
 		}
 	}
@@ -88,7 +88,7 @@ func (d *Document) follow(c *twod.Canvas) bool {
 	screen, zoom := c.Screen(), d.Zoom()
 	moved := false
 	for _, n := range d.followers {
-		f, _ := dom.Data(n).Follow.(*following)
+		f, _ := dom.Data(n).Follow().(*following)
 		b := d.tree.Of[n]
 		if f == nil || b == nil {
 			continue

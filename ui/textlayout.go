@@ -267,7 +267,7 @@ func (d *Document) layArea(n *Node, t *control.Text, st *computed.Computed) {
 		rows = int(b.ContentRect().H / max(run.Lines[0].Rect.H, 1))
 	}
 	shown, cases := d.shownText(n, t)
-	if sh := dom.Data(n).Shadow; !t.Blank() && sh != nil && sh.Text() != shown {
+	if sh := dom.Data(n).Shadow(); !t.Blank() && sh != nil && sh.Text() != shown {
 		n.SetShadow(shown, false)
 		return
 	}

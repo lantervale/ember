@@ -19,6 +19,6 @@ import (
 // which holds whatever ember painted over it there too.
 func Canvas(draw func(c *twod.Canvas), args ...ui.Arg) *ui.Node {
 	n := element(dom.Canvas, args)
-	dom.Data(n).Canvas = &control.Canvas{Draw: draw}
+	dom.Data(n).SetCanvas(&control.Canvas{Draw: draw})
 	return n
 }

@@ -30,6 +30,6 @@ func main() {
 	for i := range 24 {
 		d.Body().Append(html.Div(ui.Class("col"), ui.Text(fmt.Sprint("column ", i))))
 	}
-	dom.Data(d.HTML()).Scroll = geom.V2(-300, 0)
+	dom.Data(d.HTML()).SetScroll(geom.V2(-300, 0))
 	pages.Run(d, 400, 240)
 }

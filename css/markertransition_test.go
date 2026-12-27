@@ -14,7 +14,7 @@ func TestAMarkersTransitionRunsOnItsOwnNode(t *testing.T) {
 li.on::marker { color: #fff; font-size: 20px }`)}
 	tr := NewTransitions()
 	tr.Compute(root, sheets)
-	g := dom.Data(li).MarkerNode
+	g := dom.Data(li).MarkerNode()
 	if g == nil {
 		t.Fatal("a styled ::marker has a node")
 	}
@@ -23,13 +23,13 @@ li.on::marker { color: #fff; font-size: 20px }`)}
 	tr.Step(0.5)
 	tr.Compute(root, sheets)
 	srgbNear(t, "halfway", shown(g).Color, [4]float32{0.5, 0.5, 0.5, 1})
-	if got := dom.Data(li).Marker.Font.Size; !nearf(got, 15) {
+	if got := dom.Data(li).Marker().Font.Size; !nearf(got, 15) {
 		t.Errorf("font-size halfway: %v", got)
 	}
 	tr.Step(1)
 	tr.Compute(root, sheets)
 	srgbNear(t, "done", shown(g).Color, [4]float32{1, 1, 1, 1})
-	if got := dom.Data(li).Marker.Font.Size; got != 20 {
+	if got := dom.Data(li).Marker().Font.Size; got != 20 {
 		t.Errorf("font-size done: %v", got)
 	}
 }

@@ -40,8 +40,8 @@ func chromeDoc(y float32, sheet string, opts ...ui.DocumentOption) *ui.Document 
 	for i := range 40 {
 		d.Body().Append(html.Div(ui.Class("row"), ui.Text(fmt.Sprint("row ", i))))
 	}
-	dom.Data(d.HTML()).Scroll = geom.V2(0, y)
-	dom.Data(list).Scroll = geom.V2(0, 120)
+	dom.Data(d.HTML()).SetScroll(geom.V2(0, y))
+	dom.Data(list).SetScroll(geom.V2(0, 120))
 	return d
 }
 

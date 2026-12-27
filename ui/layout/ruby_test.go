@@ -131,7 +131,7 @@ func TestARubyOnTheFirstLineIsLaidOutInItsStyle(t *testing.T) {
 	under := func(n *dom.Node) {
 		line := dom.Data(n).Style.Clone()
 		line.RubyPosition = computed.RubyUnder
-		dom.Data(n).FirstLine = line
+		dom.Data(n).SetFirstLine(line)
 	}
 	first, second := ruby(), ruby()
 	paragraph := el(dom.P, width(60), first, text(" "), second)

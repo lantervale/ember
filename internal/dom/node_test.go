@@ -129,7 +129,7 @@ func TestAShadowIsOutsideTheChildren(t *testing.T) {
 	n := NewElement(Input)
 	clean(n)
 	n.SetShadow("Heron", false)
-	s := Data(n).Shadow
+	s := Data(n).Shadow()
 	assert.Equal(t, "Heron", s.Text())
 	assert.Same(t, n, s.Parent())
 	assert.Empty(t, n.Children())
@@ -139,8 +139,8 @@ func TestAShadowIsOutsideTheChildren(t *testing.T) {
 	n.SetShadow("Heron", false)
 	assert.Zero(t, Data(n).Dirty)
 	n.SetShadow("who", true)
-	assert.True(t, Data(n).Placeholder)
-	assert.Same(t, s, Data(n).Shadow)
+	assert.True(t, Data(n).Placeholder())
+	assert.Same(t, s, Data(n).Shadow())
 }
 
 func TestRowsGivenToATableGoInATbody(t *testing.T) {
@@ -229,7 +229,7 @@ func TestTheRootKeepsTheLanguageAndWhatCssMustRedo(t *testing.T) {
 	clean(root)
 	Data(root).Changed = nil
 	SetLanguage(root, "fr")
-	assert.Equal(t, "fr", Data(root).Language)
+	assert.Equal(t, "fr", Data(root).Language())
 	assert.Equal(t, DirtyStyle|DirtyTree, Data(root).Dirty)
 	assert.Equal(t, []string{"[lang"}, Data(root).Changed)
 	clean(root)

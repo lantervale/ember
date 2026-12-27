@@ -25,7 +25,7 @@ func scrollBox(scroll float32, children ...*dom.Node) *dom.Node {
 		st.Size.Width = computed.Px(100)
 		st.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
 	}, children...)
-	dom.Data(b).Scroll = geom.V2(0, scroll)
+	dom.Data(b).SetScroll(geom.V2(0, scroll))
 	return b
 }
 
@@ -97,12 +97,12 @@ func TestStickySkipsTheAxesAScrollerClips(t *testing.T) {
 		st.Size.Width = computed.Px(100)
 		st.Overflow = computed.Size[computed.Overflow]{Width: computed.Scroll, Height: computed.Clip}
 	}, sticky, spacer)
-	dom.Data(inner).Scroll = geom.V2(50, 0)
+	dom.Data(inner).SetScroll(geom.V2(50, 0))
 	outer := blockOf(100, func(st *computed.Computed) {
 		st.Size.Width = computed.Px(100)
 		st.Overflow = computed.Size[computed.Overflow]{Width: computed.Clip, Height: computed.Scroll}
 	}, inner)
-	dom.Data(outer).Scroll = geom.V2(0, 60)
+	dom.Data(outer).SetScroll(geom.V2(0, 60))
 
 	tr := lay(el(dom.Div, block, outer), 400)
 
@@ -136,7 +136,7 @@ func TestStickyBottomHoldsInAReversedScroller(t *testing.T) {
 		st.ScrollbarNone = true
 		st.ScrollbarWidth = 0
 	}, sticky, tall)
-	dom.Data(sc).Scroll = geom.V2(0, -400)
+	dom.Data(sc).SetScroll(geom.V2(0, -400))
 
 	tr := lay(el(dom.Div, block, sc), 400)
 
@@ -187,7 +187,7 @@ func TestAStickyBoxTooWideForItsInsetsKeepsItsContainersStartOne(t *testing.T) {
 		st.Dir = computed.RTL
 	}, pad(), wide, pad())
 	sc := scrollBox(0, row)
-	dom.Data(sc).Scroll = geom.V2(180, 0)
+	dom.Data(sc).SetScroll(geom.V2(180, 0))
 
 	tr := lay(el(dom.Div, block, sc), 400)
 
@@ -223,11 +223,11 @@ func TestAStickyBoxStaysInsideItsScrollersPadding(t *testing.T) {
 		st.Padding.Top, st.Padding.Bottom = computed.Px(20), computed.Px(20)
 	}, contents)
 
-	dom.Data(sc).Scroll = geom.V2(0, 250)
+	dom.Data(sc).SetScroll(geom.V2(0, 250))
 	tr := lay(el(dom.Div, block, sc), 400)
 	assert.Equal(t, float32(150), tr.Of[sticky].Pos.Y, "stuck 20px under the scrolled top: 270 in the scroller")
 
-	dom.Data(sc).Scroll = geom.V2(0, 315)
+	dom.Data(sc).SetScroll(geom.V2(0, 315))
 	tr = lay(el(dom.Div, block, sc), 400)
 	assert.Equal(t, float32(200), tr.Of[sticky].Pos.Y, "held at its container's end")
 }

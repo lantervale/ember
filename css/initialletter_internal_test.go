@@ -34,7 +34,7 @@ func TestAnInitialLetterIsAFloatAsTallAsItsLines(t *testing.T) {
 	Compute(root, []*Sheet{sheet(t, `p { font-size: 10px; line-height: 20px; }
 		p::first-letter { initial-letter: 3; } .up::first-letter { initial-letter: 3 1; padding-top: 2px; }
 		.half::first-letter { initial-letter: 2.5; }`)})
-	st := dom.Data(dom.Data(p).FirstLetter).Style
+	st := dom.Data(dom.Data(p).FirstLetter()).Style
 	// without fonts, a cap is an em tall and the ascent an em
 	assert.Equal(t, computed.FloatLeft, st.Float)
 	assert.InDelta(t, 50, st.Font.Size, 1e-4, "two lines and a cap of the paragraph")
@@ -42,11 +42,11 @@ func TestAnInitialLetterIsAFloatAsTallAsItsLines(t *testing.T) {
 	assert.InDelta(t, 2*20+(20-12)/2+10-50, st.Margin.Top.Px, 1e-4, "its baseline on the third line's")
 	assert.Zero(t, st.InitialLetter.Raise)
 
-	up := dom.Data(dom.Data(raised).FirstLetter).Style
+	up := dom.Data(dom.Data(raised).FirstLetter()).Style
 	assert.Equal(t, float32(40), up.InitialLetter.Raise, "two lines over the first")
 	assert.InDelta(t, (20-12)/2+10-50-2, up.Margin.Top.Px, 1e-4)
 
-	h := dom.Data(dom.Data(half).FirstLetter).Style
+	h := dom.Data(dom.Data(half).FirstLetter()).Style
 	assert.Equal(t, float32(10), h.InitialLetter.Raise, "half a line over the first, sunk two")
 	assert.InDelta(t, 20+(20-12)/2+10-40, h.Margin.Top.Px, 1e-4, "its baseline on the second line's")
 }
@@ -59,7 +59,7 @@ func TestADropCapLeavesItsParagraphsTextAlone(t *testing.T) {
 	root := page(p)
 	Compute(root, []*Sheet{sheet(t, `p { font-size: 10px; line-height: 20px; }
 		p::first-letter { initial-letter: 3; }`)})
-	letter := dom.Data(dom.Data(p).FirstLetter).Style
+	letter := dom.Data(dom.Data(p).FirstLetter()).Style
 	para := dom.Data(p).Style
 	assert.InDelta(t, 50, letter.Font.Size, 1e-4)
 	assert.InDelta(t, 10, para.Font.Size, 1e-4, "the paragraph keeps its font size")
@@ -87,13 +87,13 @@ func TestAVerticalInitialLetterIsTheHorizontalOneTurned(t *testing.T) {
 		p::first-letter { initial-letter: 3; padding: 1px 2px 3px 4px; }
 		.rl { writing-mode: vertical-rl; } .lr { writing-mode: vertical-lr; }`)})
 	top := float32(2*20 + (20-12)/2 + 10 - 50)
-	st := dom.Data(dom.Data(rl).FirstLetter).Style
+	st := dom.Data(dom.Data(rl).FirstLetter()).Style
 	assert.Equal(t, computed.Px(50), st.Size.Width, "its capitals across the lines")
 	assert.Zero(t, st.Size.Height.Px)
 	assert.InDelta(t, top-2, st.Margin.Right.Px, 1e-4, "its baseline on the third line's, from the right")
 	assert.Zero(t, st.Margin.Top.Px)
 
-	st = dom.Data(dom.Data(lr).FirstLetter).Style
+	st = dom.Data(dom.Data(lr).FirstLetter()).Style
 	assert.Equal(t, computed.Px(50), st.Size.Width)
 	assert.InDelta(t, top-4, st.Margin.Left.Px, 1e-4, "from the left")
 }
