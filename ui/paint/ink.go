@@ -56,9 +56,6 @@ func Reink(t *box.Tree, moved []*box.Box) {
 		for _, part := range b.Parts.Boxes {
 			reinkBox(part)
 		}
-		for _, block := range b.Parts.Blocks {
-			reinkBox(block)
-		}
 	}
 	t.Grouped = t.Root.Blends || t.Root.Backdrops
 
