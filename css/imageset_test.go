@@ -57,7 +57,7 @@ func TestAnImageSetThatCountsTheSiblingsIsWrittenByItsStandardName(t *testing.T)
 func TestContentWritesItsImageSetAsItComputes(t *testing.T) {
 	s := sheet(t, `p { content: image-set(url("a.png") 192dpi, linear-gradient(black, white) 1x) }`)
 
-	want := `image-set(url("a.png") 2dppx, linear-gradient(rgb(0, 0, 0), rgb(255, 255, 255)) 1dppx)`
+	want := `image-set(url("a.png") 2dppx, linear-gradient(#000000, #ffffff) 1dppx)`
 	paragraph := el(dom.P, "")
 	transitions := NewTransitions()
 	transitions.Compute(page(paragraph), []*Sheet{s})
