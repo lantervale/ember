@@ -98,9 +98,10 @@ type inlineContent struct {
 	// block after other content.
 	unindented bool
 	// reorders is set when the pieces' bidi levels may order a line otherwise than its
-	// text, and base is the level of its first paragraph.
+	// text, base is the level of its first paragraph, and bases are those of all.
 	reorders bool
 	base     bidi.Level
+	bases    []bidi.Level
 	// isolated is, for each span that isolates its content (unicode-bidi isolate,
 	// isolate-override or plaintext), the level it stands at in the text round it: its
 	// isolate initiator's.
@@ -264,6 +265,10 @@ type piece struct {
 	start bool
 	// level is its bidi embedding level: odd ones are shown right to left.
 	level bidi.Level
+	// base is the level of the paragraph the piece is in, set where the content reorders,
+	// and closes marks a newline that ends one.
+	base   bidi.Level
+	closes bool
 	// stop is a tab's distance between tab stops, none under tab-size: 0, and least
 	// the room it takes at the least.
 	stop, least float32
@@ -1482,7 +1487,7 @@ func splitsWords(st *computed.Computed) bool {
 func (c *inlineContent) control(fonts box.Fonts, st *computed.Computed, i int, at int32, ch rune,
 	level bidi.Level) bool {
 	if ch != '\t' {
-		c.pieces = append(c.pieces, piece{kind: newline, run: i, level: level})
+		c.pieces = append(c.pieces, piece{kind: newline, run: i, level: level, closes: ch != lineSeparator})
 		return true
 	}
 	space := advance(fonts, st, " ")
@@ -4327,7 +4332,7 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 		}
 		off, perGap := c.align(n.st, l, li == len(ls)-1, l.avail-l.width)
 		x := inset.l + l.x + off
-		if c.direction(n.st) == computed.RTL {
+		if c.direction(n.st, l) == computed.RTL {
 			// what hangs at the line's end shows past it, on the left
 			x -= l.hang
 		}
@@ -4879,7 +4884,7 @@ func (p *piece) right() int32 {
 // align is where line l starts in free room and how much each of its spaces grows: justify
 // spreads the room over the spaces of every line but the last and those a newline ends.
 func (c *inlineContent) align(st *computed.Computed, l line, last bool, free float32) (float32, float32) {
-	dir := c.direction(st)
+	dir := c.direction(st, l)
 	if free < 0 && dir == computed.RTL {
 		// a line too long for its box is start aligned, and overflows its end
 		return free, 0
@@ -4907,13 +4912,18 @@ func (c *inlineContent) align(st *computed.Computed, l line, last bool, free flo
 	return 0, free / float32(gaps)
 }
 
-// direction is the direction the lines of a block styled st are aligned in: its own,
-// or under unicode-bidi: plaintext the paragraph's own, read from its text.
-func (c *inlineContent) direction(st *computed.Computed) computed.Direction {
+// direction is the direction line l of a block styled st is aligned in: the block's, or
+// under unicode-bidi: plaintext that of the line's paragraph, read from its text.
+func (c *inlineContent) direction(st *computed.Computed, l line) computed.Direction {
 	if st.Bidi != computed.BidiPlaintext {
 		return st.Dir
 	}
-	if c.base%2 == 1 {
+
+	base := c.base
+	if len(c.pieces) > 0 {
+		base = c.pieces[min(l.from, len(c.pieces)-1)].base
+	}
+	if base%2 == 1 {
 		return computed.RTL
 	}
 

@@ -12085,6 +12085,8 @@ css/css-text-decor/text-underline-position-001a.html ref
 css/css-text-decor/text-underline-position-001b.html ref
 css/css-text-decor/text-underline-position-horizontal.html ref
 css/css-text-decor/text-underline-position-horizontal2.html ref
+css/css-text/bidi/bidi-lines-001.html ref
+css/css-text/bidi/bidi-plaintext-001.html ref
 css/css-text/bidi/bidi-tab-001.html ref
 css/css-text/boundary-shaping/boundary-shaping-001.html ref
 css/css-text/boundary-shaping/boundary-shaping-002.html ref
@@ -12519,9 +12521,11 @@ css/css-text/tab-size/tab-size-percent-001.html ref
 css/css-text/text-align/text-align-006.html ref
 css/css-text/text-align/text-align-007.html ref
 css/css-text/text-align/text-align-center-last-center.html ref
+css/css-text/text-align/text-align-center-last-default.html ref
 css/css-text/text-align/text-align-center-last-end.html ref
 css/css-text/text-align/text-align-center-last-justify.html ref
 css/css-text/text-align/text-align-center-last-start.html ref
+css/css-text/text-align/text-align-default-last-default.html ref
 css/css-text/text-align/text-align-end-001.html ref
 css/css-text/text-align/text-align-end-002.html ref
 css/css-text/text-align/text-align-end-003.html ref
@@ -12534,8 +12538,10 @@ css/css-text/text-align/text-align-end-009.html ref
 css/css-text/text-align/text-align-end-010.html ref
 css/css-text/text-align/text-align-end-014.html ref
 css/css-text/text-align/text-align-end-015.html ref
+css/css-text/text-align/text-align-end-016.html ref
 css/css-text/text-align/text-align-end-017.html ref
 css/css-text/text-align/text-align-end-last-center.html ref
+css/css-text/text-align/text-align-end-last-default.html ref
 css/css-text/text-align/text-align-end-last-end.html ref
 css/css-text/text-align/text-align-end-last-justify.html ref
 css/css-text/text-align/text-align-end-last-start.html ref
@@ -12547,6 +12553,7 @@ css/css-text/text-align/text-align-justify-005.html ref
 css/css-text/text-align/text-align-justify-006.html ref
 css/css-text/text-align/text-align-justify-block-in-inline.html ref
 css/css-text/text-align/text-align-justify-last-center.html ref
+css/css-text/text-align/text-align-justify-last-default.html ref
 css/css-text/text-align/text-align-justify-last-end.html ref
 css/css-text/text-align/text-align-justify-last-justify.html ref
 css/css-text/text-align/text-align-justify-last-start.html ref
@@ -12578,8 +12585,10 @@ css/css-text/text-align/text-align-start-009.html ref
 css/css-text/text-align/text-align-start-010.html ref
 css/css-text/text-align/text-align-start-014.html ref
 css/css-text/text-align/text-align-start-015.html ref
+css/css-text/text-align/text-align-start-016.html ref
 css/css-text/text-align/text-align-start-017.html ref
 css/css-text/text-align/text-align-start-last-center.html ref
+css/css-text/text-align/text-align-start-last-default.html ref
 css/css-text/text-align/text-align-start-last-end.html ref
 css/css-text/text-align/text-align-start-last-justify.html ref
 css/css-text/text-align/text-align-start-last-start.html ref
@@ -12930,6 +12939,8 @@ css/css-text/white-space/text-wrap-balance-005.html ref
 css/css-text/white-space/text-wrap-balance-align-001.html ref
 css/css-text/white-space/text-wrap-balance-before-after-001.html ref
 css/css-text/white-space/text-wrap-balance-before-after-002.html ref
+css/css-text/white-space/text-wrap-balance-bidi-001.html ref
+css/css-text/white-space/text-wrap-balance-bidi-002.html ref
 css/css-text/white-space/text-wrap-balance-float-001.html ref
 css/css-text/white-space/text-wrap-balance-float-002.html ref
 css/css-text/white-space/text-wrap-balance-float-006.html ref
@@ -14178,6 +14189,8 @@ css/css-writing-modes/bidi-plaintext-002.html ref
 css/css-writing-modes/bidi-plaintext-006.html ref
 css/css-writing-modes/bidi-plaintext-007.html ref
 css/css-writing-modes/bidi-plaintext-010.html ref
+css/css-writing-modes/bidi-plaintext-br-001.html ref
+css/css-writing-modes/bidi-plaintext-br-002.html ref
 css/css-writing-modes/bidi-table-001.html ref
 css/css-writing-modes/bidi-unset-007.html ref
 css/css-writing-modes/bidi-unset-010.html ref
