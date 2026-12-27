@@ -176,12 +176,20 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 			c := newRootContext()
 			c.setContentInset(inset.l, inset.r)
 			r := t.blockChildren(computeSize, items, outerW, percentH, inset.l, rInset,
-				rBorder, rPadding, st, ownCollapse, isScrollContainer(st), c, trial)
+				rBorder, rPadding, st, ownCollapse, isScrollContainer(st), c, trial, noTrim)
 			return fmax(r.height, c.floatHeight+rInset.b), r.lines
 		})
 	}
+	trim := trimOf(st, in.trimEnd && ownCollapse[1], func(trial marginTrim) []*blockItem {
+		c := newRootContext()
+		c.setContentInset(inset.l, inset.r)
+		t.blockChildren(computeSize, items, outerW, percentH, inset.l, rInset,
+			rBorder, rPadding, st, ownCollapse, isScrollContainer(st), c, clamp, trial)
+
+		return items
+	})
 	res := t.blockChildren(in.run, items, outerW, percentH, inset.l, rInset,
-		rBorder, rPadding, st, ownCollapse, isScrollContainer(st), ctx, clamp)
+		rBorder, rPadding, st, ownCollapse, isScrollContainer(st), ctx, clamp, trim)
 	if ctx.root || newBFC {
 		res.height = fmax(res.height, ctx.floatHeight+rInset.b)
 	}
@@ -648,7 +656,7 @@ func (t *tree) slotBesideFloats(ctx *blockContext, it *blockItem, parent size, m
 //nolint:cyclop,funlen,gocognit,gocyclo,maintidx // Taffy's perform_final_layout_on_in_flow_children, kept in its shape
 func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, insetL float32,
 	rInset, rBorder, rPadding rect, st *computed.Computed, ownCollapse [2]bool, scroll bool,
-	ctx *blockContext, clamp clampIn) blockResult {
+	ctx *blockContext, clamp clampIn, trim marginTrim) blockResult {
 	innerW := fmax(outerW-rInset.horizontal(), 0)
 	container := overflowContainer{scroll: scroll, padded: scroll || paddedOverflow(st),
 		size: size{innerW + rPadding.horizontal(), 0}, padding: rPadding, reversed: fromEnd(st)}
@@ -703,6 +711,11 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		}
 		cst := it.node.st
 		margin := optionalEdges(cst.Margin, innerW)
+		trimmed := trimmedEdges{}
+		if it.float == computed.FloatNone {
+			trimmed = trim.at(i, collapsingWithFirst)
+			margin = trimmed.margin(margin)
+		}
 		nonAuto := rect{or(margin.l, 0), or(margin.r, 0), or(margin.t, 0), or(margin.b, 0)}
 		g := scrollbarGutter(cst)
 		gutter := size{g.x, g.y}
@@ -845,6 +858,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			parent:          parent,
 			avail:           spaces{def(stretchW), availH},
 			collapsible:     collapsibleIf(it.inSameBFC),
+			trimEnd:         trimmed.end,
 		}
 		if left > 0 && it.inSameBFC {
 			in.clamp = clampIn{lines: left, more: clamp.more || i < lastInFlow, hides: clamp.hides, bare: clamp.bare}
@@ -895,6 +909,12 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		overflow = t.placeLineFloats(ctx, inLines, point{rInset.l, committed}, rInset, rBorder, rPadding, container,
 			overflow)
 		inLines = nil
+		if trimmed.start && lo.collapsesThrough {
+			// it stands at the start whole, its end with it
+			trimmed.end = true
+			margin = trimmed.margin(margin)
+		}
+		lo = trimmed.output(lo)
 		it.oof = lo.oof
 		finalSize := lo.size
 		topSet := lo.topMargin.collapseWithMargin(or(margin.t, 0))
