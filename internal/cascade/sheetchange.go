@@ -2,6 +2,7 @@ package cascade
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
@@ -128,6 +129,27 @@ func (k *keys) of(n *dom.Node) bool {
 		}
 	}
 	return false
+}
+
+// lost reports whether changed, the keys of what changed on an element
+// (dom.Pipeline.Changed), has one of k: the element may have had it.
+func (k *keys) lost(changed []string) bool {
+	return slices.ContainsFunc(changed, func(key string) bool {
+		if id, ok := strings.CutPrefix(key, "#"); ok {
+			return k.ids[id]
+		}
+		if class, ok := strings.CutPrefix(key, "."); ok {
+			return k.classes[class]
+		}
+		attribute, ok := strings.CutPrefix(key, "[")
+
+		return ok && k.attributes[attribute]
+	})
+}
+
+// some reports whether k holds a key.
+func (k *keys) some() bool {
+	return k.root || len(k.ids) > 0 || len(k.classes) > 0 || len(k.attributes) > 0 || len(k.tags) > 0
 }
 
 // reach is what a sheet added or removed can restyle: the elements its
@@ -312,7 +334,9 @@ func offAt(off [][]bool, si, ri int) bool {
 }
 
 // invalidate flags for restyling the elements under root that reaches can
-// restyle.
+// restyle. What changed on an element since the last restyle counts too: a
+// sheet that went styled the page as it was, by a name lost since, or
+// after an element taken out since.
 func invalidate(root *dom.Node, reaches []reach) {
 	all := func(n *dom.Node) {
 		n.Walk(func(d *dom.Node) bool {
@@ -322,23 +346,32 @@ func invalidate(root *dom.Node, reaches []reach) {
 			return true
 		})
 	}
+	allOf := func(nodes []*dom.Node) {
+		for _, n := range nodes {
+			all(n)
+		}
+	}
 	root.Walk(func(n *dom.Node) bool {
 		if n.IsText() {
 			return true
 		}
+		data := dom.Data(n)
+		taken := slices.Contains(data.Changed, dom.Children)
 		for i := range reaches {
 			r := &reaches[i]
-			if r.subject.of(n) || runs(n, r.frames) {
+			if r.subject.of(n) || r.subject.lost(data.Changed) || runs(n, r.frames) {
 				restyle(n)
 			}
-			if r.under.of(n) {
+			if r.under.of(n) || r.under.lost(data.Changed) {
 				all(n)
 			}
-			if r.after.of(n) && n.Parent() != nil {
+			if (r.after.of(n) || r.after.lost(data.Changed)) && n.Parent() != nil {
 				kids := n.Parent().Children()
-				for _, later := range kids[slices.Index(kids, n)+1:] {
-					all(later)
-				}
+				allOf(kids[slices.Index(kids, n)+1:])
+			}
+			if taken && r.after.some() {
+				kids := n.Children()
+				allOf(kids[min(data.FirstMoved, len(kids)):])
 			}
 		}
 		return true
