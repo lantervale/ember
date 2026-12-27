@@ -11189,7 +11189,9 @@ css/css-overflow/line-clamp/line-clamp-auto-065.html ref
 css/css-overflow/line-clamp/line-clamp-auto-067.html ref
 css/css-overflow/line-clamp/line-clamp-auto-with-ruby-002.html ref
 css/css-overflow/line-clamp/line-clamp-balance-001.html ref
+css/css-overflow/line-clamp/line-clamp-balance-002.html ref
 css/css-overflow/line-clamp/line-clamp-balance-003.html ref
+css/css-overflow/line-clamp/line-clamp-balance-006.html ref
 css/css-overflow/line-clamp/line-clamp-balance-010.html ref
 css/css-overflow/line-clamp/line-clamp-balance-011.html ref
 css/css-overflow/line-clamp/line-clamp-balance-012.html ref
@@ -12945,6 +12947,9 @@ css/css-text/white-space/text-wrap-balance-float-001.html ref
 css/css-text/white-space/text-wrap-balance-float-002.html ref
 css/css-text/white-space/text-wrap-balance-float-006.html ref
 css/css-text/white-space/text-wrap-balance-line-clamp-001.html ref
+css/css-text/white-space/text-wrap-balance-line-clamp-005.html ref
+css/css-text/white-space/text-wrap-balance-line-clamp-006.html ref
+css/css-text/white-space/text-wrap-balance-line-clamp-012.html ref
 css/css-text/white-space/text-wrap-balance-overflow-001.html ref
 css/css-text/white-space/text-wrap-balance-overflow-002.html ref
 css/css-text/white-space/text-wrap-balance-text-indent-001.html ref

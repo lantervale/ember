@@ -644,7 +644,8 @@ A card's text cut after a few lines, its last ending in an ellipsis, is the web'
 
 - `balance` breaks the block's first paragraph so, when it has up to six lines and at least three places to break, else narrows the width the whole block breaks at, to within a pixel, as far as it keeps as many lines, when it holds no forced break; its lines are still aligned in the block's width.
 - `pretty` breaks so the last four lines of each paragraph whose last line is a single word under a third of the line, or whose two lines before the last end in hyphens.
-- Both keep the lines as they were where the new ones would be more or fewer, where a word is too wide for its line, cut or not, and in a block under a `line-clamp`.
+- Both keep the lines as they were where the new ones would be more or fewer, and where a word is too wide for its line, cut or not.
+- Under a `line-clamp` or a `-webkit-line-clamp`, both take the lines it shows for the whole paragraph, ending where they did.
 - Beside floats, `pretty` keeps the lines as they were. `balance` evens them where the text starts beside the floats, their room changes once, below them, and every line is as high as the block's own text: no image, no float among the words, nothing raised or lowered.
 - Under a `::first-line`, `balance` only narrows the width, and `pretty` keeps the lines as they were.
 - `text-wrap: nowrap` is `white-space`'s `nowrap`; `stable` breaks as `auto`.

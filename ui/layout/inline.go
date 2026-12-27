@@ -74,6 +74,8 @@ type inlineContent struct {
 	// measured and laid out at its width and at none several times.
 	broken, unbroken []line
 	brokenAt         float32
+	// clamp is how many of the lines a line clamp shows, 0 for all.
+	clamp int
 	// flow is the formatting context whose floats the lines go round, set while the
 	// owner is laid out among them, with where its content box starts in its border box;
 	// flowed marks broken as lines broken round floats.
@@ -3861,6 +3863,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 		parent.w = w
 	}
 	t.sizeAtomics(c, def(lineW), parent)
+	c.clampTo(clamp)
 	var cleared float32
 	if c.flow != nil {
 		c.broken, c.brokenAt = t.flowLines(c, lineW), lineW
@@ -4325,6 +4328,7 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 	c.parts.reset(len(c.spans))
 	c.back = nil
 	c.lineBoxes = c.lineBoxes[:0]
+	c.clampTo(n.clamp.shown)
 	ls := c.lines(content)
 	y := t.textTop(n, ls, inset.t, f.size.h-inset.vertical()-f.scrollbar.h)
 	for li, l := range ls {
