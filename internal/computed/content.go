@@ -44,7 +44,13 @@ type ContentItem struct {
 	Text  string
 	Name  string
 	Style string
+	// Density is how many pixels of a ContentImage make one point, an
+	// image-set()'s resolution; 0 stands for 1.
+	Density float32
 }
+
+// Scale is how many pixels of the item's picture make one point (Density).
+func (i ContentItem) Scale() float32 { return densityOr1(i.Density) }
 
 // Dynamic reports content whose text depends on where its element stands
 // in the document: counters and quotes.

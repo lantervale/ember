@@ -47,8 +47,8 @@ func borderImageSourceProp() engineProp {
 	get := func(c *computed.Computed) *computed.Image { return &c.OwnRare().BorderImage }
 	resolve := func(x *ctx, s values.Image) computed.Image {
 		img := x.resolveImage(s)
-		if s.Kind == values.ImageFunction {
-			img.Source, img.Gradient = x.imageFunctionAddress(s.Function), nil
+		if chosen, _ := x.pictured(s); chosen.Kind == values.ImageFunction {
+			img.Source, img.Gradient = x.imageFunctionAddress(chosen.Function), nil
 		}
 
 		return img
@@ -56,6 +56,7 @@ func borderImageSourceProp() engineProp {
 	store := func(c *computed.Computed, img computed.Image) {
 		border := get(c)
 		border.Source, border.Gradient, border.Text = img.Source, img.Gradient, img.Text
+		border.Density = img.Density
 	}
 	inherit := func(dst, src *computed.Computed) {
 		store(dst, src.BorderImage)
@@ -70,11 +71,14 @@ func borderImageSourceProp() engineProp {
 func maskBorderSourceProp() engineProp {
 	get := func(c *computed.Computed) *computed.Image { return &c.OwnRare().MaskBorder.Image }
 	resolve := func(x *ctx, s values.Image) computed.Image {
-		return computed.Image{Source: x.sourceAddress(s)}
+		address, density := x.sourceAddress(s)
+
+		return computed.Image{Source: address, Density: density}
 	}
 	store := func(c *computed.Computed, img computed.Image) {
 		mask := get(c)
 		mask.Source, mask.Text = img.Source, img.Text
+		mask.Density = img.Density
 	}
 	inherit := func(dst, src *computed.Computed) {
 		store(dst, src.MaskBorder.Image)
@@ -87,14 +91,20 @@ func maskBorderSourceProp() engineProp {
 // maskBoxSourceProp is -webkit-mask-box-image-source: a picture's address.
 func maskBoxSourceProp() engineProp {
 	get := func(c *computed.Computed) *string { return &c.OwnRare().MaskBoxImage.Image.Source }
+	resolve := func(x *ctx, s values.Image) string {
+		address, _ := x.sourceAddress(s)
 
-	return describedOn(get, (*ctx).sourceAddress, flips[string]()).engine()
+		return address
+	}
+
+	return describedOn(get, resolve, flips[string]()).engine()
 }
 
 // listImage is list-style-image computed: the marker's picture by its
-// address, or its gradient.
+// address, with its density, or its gradient.
 type listImage struct {
 	address  string
+	density  float32
 	gradient *computed.Gradient
 }
 
@@ -102,21 +112,23 @@ type listImage struct {
 // shows, or a picture by its address.
 func listStyleImageProp() engineProp {
 	resolve := func(x *ctx, s values.Image) listImage {
-		switch s.Kind {
+		chosen, _ := x.pictured(s)
+		switch chosen.Kind {
 		case values.ImageNone:
 			return listImage{}
 		case values.ImageGradient:
-			return listImage{gradient: x.resolveGradient(s.Gradient)}
-		case values.ImageAddress, values.ImageFade, values.ImageFunction, values.ImageColour:
+			return listImage{gradient: x.resolveGradient(chosen.Gradient)}
+		case values.ImageAddress, values.ImageFade, values.ImageFunction, values.ImageColour, values.ImageSet:
 		}
+		address, density := x.sourceAddress(s)
 
-		return listImage{address: x.sourceAddress(s)}
+		return listImage{address: address, density: density}
 	}
 	store := func(c *computed.Computed, l listImage) {
-		c.ListImage, c.ListGradient = l.address, l.gradient
+		c.ListImage, c.ListDensity, c.ListGradient = l.address, l.density, l.gradient
 	}
 	inherit := func(dst, src *computed.Computed) {
-		dst.ListImage, dst.ListGradient = src.ListImage, src.ListGradient
+		dst.ListImage, dst.ListDensity, dst.ListGradient = src.ListImage, src.ListDensity, src.ListGradient
 	}
 
 	return describedFlagged[values.Image, listImage]{
@@ -124,19 +136,24 @@ func listStyleImageProp() engineProp {
 	}.engine()
 }
 
-// sourceAddress is an image as an address for the places that keep one: a
+// sourceAddress is an image as an address for the places that keep one, and
+// how many of the picture's pixels make one point, 0 for 1: a
 // url()'s joined to its sheet's, a cross-fade()'s own, an image()'s
-// picture's or its colour's, a gradient's first word (readSourceAsWritten).
-func (x *ctx) sourceAddress(s values.Image) string {
+// picture's or its colour's, the picture's an image-set() has for the
+// element, a gradient's first word (readSourceAsWritten).
+func (x *ctx) sourceAddress(s values.Image) (string, float32) {
+	s, density := x.pictured(s)
 	switch s.Kind {
 	case values.ImageFade:
-		return computed.FadeAddress(x.resolveFades(s.Fades))
+		return computed.FadeAddress(x.resolveFades(s.Fades)), density
 	case values.ImageFunction:
-		return x.imageFunctionAddress(s.Function)
-	case values.ImageNone, values.ImageAddress, values.ImageGradient, values.ImageColour:
+		return x.imageFunctionAddress(s.Function), density
+	case values.ImageNone:
+		return "", 0
+	case values.ImageAddress, values.ImageGradient, values.ImageColour, values.ImageSet:
 	}
 
-	return x.base.Resolve(s.Address)
+	return x.base.Resolve(s.Address), density
 }
 
 // imageFunctionAddress is image() as an address: its picture's, or, of a

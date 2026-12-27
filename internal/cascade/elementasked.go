@@ -30,6 +30,7 @@ func (x *ctx) Attribute(name string) (string, bool) {
 // element's (perNode).
 func (x *ctx) SiblingPlace() (int, int) {
 	x.perNode = true
+	x.env.placeRead = true
 	x.late.unshared = true
 
 	return siblings(x.node)

@@ -2,6 +2,7 @@ package css
 
 import (
 	"math"
+	"strconv"
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
@@ -118,7 +119,7 @@ func numberText(name string, d Dim) (string, bool) {
 		}
 		v = min(max(v, 0), 1)
 	case wholeNumbered[name]:
-		v = math.Floor(v + 0.5)
+		return wholeText(name, computed.Whole(v)), true
 	}
 	if math.IsNaN(v) || math.IsInf(v, 0) {
 		return "", false
@@ -128,6 +129,16 @@ func numberText(name string, d Dim) (string, bool) {
 	}
 
 	return decimal(float32(v)), true
+}
+
+// wholeText is v, the integer the property name computes to: z-index's in full, any
+// other's with six digits, as Chrome writes them.
+func wholeText(name string, v int) string {
+	if name == computed.PropZIndex {
+		return strconv.Itoa(v)
+	}
+
+	return decimal(float32(v))
 }
 
 // unitRanged are the properties whose number is clamped to 0..1 as it
@@ -162,7 +173,7 @@ func dimText(d Dim, unit string) string {
 	d = d.Simplified()
 	var parts []string
 	if d.HasPercent() && d.Pct != 0 {
-		parts = append(parts, decimal(float32(d.Pct))+"%")
+		parts = append(parts, heldText(d.Pct, "%"))
 	}
 	value := d.Value()
 	if value == 0 {
@@ -170,7 +181,7 @@ func dimText(d Dim, unit string) string {
 	}
 	terms := d.Terms()
 	if value != 0 || len(parts)+len(terms) == 0 {
-		parts = append(parts, decimal(float32(value))+unit)
+		parts = append(parts, heldText(value, unit))
 	}
 	for _, t := range terms {
 		parts = append(parts, termText(t, unit))
@@ -183,6 +194,20 @@ func dimText(d Dim, unit string) string {
 	}
 
 	return joined
+}
+
+// heldText is a value in unit as Chrome writes it computed: an infinity the greatest it
+// holds of that unit, NaN 0.
+func heldText(value float64, unit string) string {
+	greatest := math.MaxFloat32
+	switch unit {
+	case "px":
+		greatest = computed.MaxLength
+	case unitDeg:
+		greatest = computed.MaxAngle
+	}
+
+	return decimal(computed.Finite(value, greatest)) + unit
 }
 
 // calcValue writes a calculation kept for the layout as Chrome does; "" for one that

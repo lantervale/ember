@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/cascade"
 )
 
 // sized are pictures named by their width, each half as tall.
@@ -212,6 +213,7 @@ func TestASourcesTypeIsOneUIReads(t *testing.T) {
 		assert.Equal(t, want, readsType(typ), typ)
 	}
 	assert.True(t, readsType(" image/png ; x=1"), "spaces round it")
+	assert.False(t, cascade.ReadsPictureType("image/avif"), "an image-set()'s type() asks the same")
 }
 
 func TestAnImgTakesTheSizeOfTheSourceItChoseByWhenThatSaysOne(t *testing.T) {

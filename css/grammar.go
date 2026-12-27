@@ -797,7 +797,7 @@ func keyframesName(c Component) error {
 }
 
 func iterationCount(c Component) error {
-	if c.Kind == Number && c.Num >= 0 {
+	if _, ok := knownNumber(c); ok {
 		return nil
 	}
 	return fmt.Errorf("an iteration count is a number from 0 or infinite, found %q", c.String())
@@ -854,7 +854,7 @@ func checkImageSlice(v []Component) error {
 			}
 			continue
 		}
-		if c.Kind != Number && c.Kind != Percentage || c.Num < 0 {
+		if _, ok := sliceSide(c); !ok {
 			return fmt.Errorf("border-image-slice takes numbers or percentages, found %q", c.String())
 		}
 		n++

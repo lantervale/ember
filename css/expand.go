@@ -375,12 +375,23 @@ func expandGridLines(long []string, v []Component, out map[string][]Component) e
 	return nil
 }
 
+// isSlicePart reports whether c is of a border image's slice in its shorthand: fill, or
+// a side, one out of the range being the slice's to refuse.
+func isSlicePart(c Component) bool {
+	if c.Kind == Number || c.Kind == Percentage || isWord(c, kwFill) {
+		return true
+	}
+	_, ok := sliceSide(c)
+
+	return ok
+}
+
 // expandImageSlice reads a border image's slice from v[i] into long[1],
 // then its width and outset after slashes into long[2] and long[3], and
 // returns where it stopped.
 func expandImageSlice(long []string, v []Component, i int, out map[string][]Component) (int, error) {
 	j := i
-	for j < len(v) && (v[j].Kind == Number || v[j].Kind == Percentage || isWord(v[j], kwFill)) {
+	for j < len(v) && isSlicePart(v[j]) {
 		j++
 	}
 	if err := checkImageSlice(v[i:j]); err != nil {
@@ -444,7 +455,7 @@ func expandBorderImage(name string, long []string, v []Component, out map[string
 			}
 			out[repeat] = v[i:j]
 			i = j
-		case c.Kind == Number || c.Kind == Percentage || isWord(c, kwFill):
+		case isSlicePart(c):
 			if out[slice] != nil {
 				return fmt.Errorf("%s has two slices", name)
 			}
@@ -616,7 +627,7 @@ func animationPart(c Component, free func(string) bool) (string, error) {
 			return computed.PropAnimationDelay, nil
 		}
 		return "", fmt.Errorf("an animation has at most two times")
-	case c.Kind == Number && free(computed.PropAnimationCount):
+	case (c.Kind == Number || iterationCount(c) == nil) && free(computed.PropAnimationCount):
 		return computed.PropAnimationCount, iterationCount(c)
 	case timingFunction(c) == nil && free(computed.PropAnimationTiming):
 		return computed.PropAnimationTiming, nil
