@@ -2008,9 +2008,7 @@ func (c *inlineContent) minContent() float32 {
 	// follows them
 	var loose float32
 	for i, p := range c.pieces {
-		if p.kind != edge && p.kind != atomic {
-			bare = false
-		}
+		bare = bare && (p.kind == edge || p.kind == atomic)
 		if p.kind != edge && (p.kind != gap || c.held(i) || c.wrapsAt(i)) {
 			loose = 0
 		}
@@ -2045,12 +2043,8 @@ func (c *inlineContent) minContent() float32 {
 		case gap:
 			switch {
 			case !c.wrapsAt(i):
-				before := cur.end()
-				cur.step(p, 0)
-				if collapses(c.runs[p.run].st.WhiteSpace) {
-					loose += cur.end() - before
-				} else {
-					loose = 0
+				loose = c.looseAfter(&cur, p, loose)
+				if !collapses(c.runs[p.run].st.WhiteSpace) {
 					minW = max(minW, cur.end())
 				}
 			case !collapses(c.runs[p.run].st.WhiteSpace):
@@ -2071,6 +2065,19 @@ func (c *inlineContent) minContent() float32 {
 		}
 	}
 	return minW
+}
+
+// looseAfter steps walk over p, a space the line may not break at, and returns the room
+// that goes if the line ends there: p's added to loose where p collapses, none where it
+// is kept.
+func (c *inlineContent) looseAfter(walk *pen, p piece, loose float32) float32 {
+	before := walk.end()
+	walk.step(p, 0)
+	if !collapses(c.runs[p.run].st.WhiteSpace) {
+		return 0
+	}
+
+	return loose + walk.end() - before
 }
 
 // edgeAt reports whether piece i is a span's edge, its start or its end.
