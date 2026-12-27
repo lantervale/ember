@@ -20,11 +20,14 @@ import (
 // property inheriting or not, a ::before, a ::selection, a scrollbar
 // part, a container style query, a transition, inherit on a shorthand.
 // The pass must have been taken for a good part of the elements, else
-// the test proves nothing of it.
+// the test proves nothing of it; and the children must have shared their
+// parent's change where their maps are its (shared), and had one of their
+// own where they set a custom property (changes), else one of the two
+// ways was never tried.
 func TestARandomPageTakesItsCustomPropertiesAsAFreshPageHas(t *testing.T) {
 	t.Parallel()
 	const rounds = 300
-	elements, taken := 0, 0
+	elements, taken, shared, changes := 0, 0, 0, 0
 	for seed := range uint64(rounds) {
 		r := rand.New(rand.NewPCG(seed, 7))
 		sheets := randomSheets(r)
@@ -44,16 +47,21 @@ func TestARandomPageTakesItsCustomPropertiesAsAFreshPageHas(t *testing.T) {
 			}
 			elements += counted.elements
 			taken += counted.taken
+			shared += counted.shared
+			changes += counted.changes
 		}
 	}
 	if taken < elements/5 {
 		t.Errorf("the pass was taken for %d of %d elements: the pages exercise it too little", taken, elements)
 	}
+	if shared < rounds || changes < rounds {
+		t.Errorf("the children shared their parent's change %d times and had their own %d times: too few", shared, changes)
+	}
 }
 
 // flipCounts are what a flip cost: the elements of the page, and those
 // that took their old style with the custom properties passed down.
-type flipCounts struct{ elements, taken int }
+type flipCounts struct{ elements, taken, shared, changes int }
 
 // customsFlip computes a page under from, then under to, and names the
 // first element whose style, or ::before, is not the one a page computed
@@ -82,6 +90,7 @@ func customsFlip(t *testing.T, srcs []string, from, to Media, page func() *dom.N
 	}
 	tr.Compute(changed, sheets)
 	counts := flipCounts{taken: tr.Recustomed() - taken}
+	counts.shared, counts.changes = tr.Restyles().Shared, tr.Restyles().Changes
 
 	full := NewTransitions()
 	full.SetMedia(to)
