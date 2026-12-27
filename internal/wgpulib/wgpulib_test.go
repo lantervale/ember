@@ -20,7 +20,7 @@ func TestEachVersionAndSystemHasAFolderOfItsOwn(t *testing.T) {
 	assert.True(t, strings.HasSuffix(file, want), "%s, want …%s", file, want)
 }
 
-// Every program made with ember links the binding, and none but tools/wgpu downloads.
+// Every program made with ember links the binding, and none but ember's tools downloads.
 func TestTheBindingLinksNoWebClient(t *testing.T) {
 	built, err := exec.CommandContext(t.Context(), "go", "list", "-deps", "../wgpu").CombinedOutput()
 

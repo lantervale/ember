@@ -507,6 +507,9 @@ func specifiedComponent(name string, c Component) string {
 		if written, ok := specifiedMath(c); ok {
 			return written
 		}
+		if written, ok := calcSizeWritten(c); ok {
+			return written
+		}
 		if written, ok := specifiedRelative(name, c); ok {
 			return written
 		}
@@ -556,7 +559,7 @@ func specifiedComponent(name string, c Component) string {
 // style's in lower case, any other in lower case.
 func identCase(name, text string) string {
 	switch {
-	case keepsCase(name):
+	case keepsCase(name), strings.HasPrefix(text, "--"):
 		return text
 	case strings.EqualFold(text, kwNaN):
 		return kwNaN

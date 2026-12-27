@@ -31,7 +31,8 @@ func InitialUnits(m Media) *values.Units {
 	w, h := float64(m.Width), float64(m.Height)
 	u.Rel[values.UnitVw], u.Rel[values.UnitVh] = w/100, h/100
 	u.Rel[values.UnitVmin], u.Rel[values.UnitVmax] = min(w, h)/100, max(w, h)/100
-	copy(u.Rel[values.UnitCqw:], u.Rel[values.UnitVw:values.UnitCqw])
+	u.Rel[values.UnitVi], u.Rel[values.UnitVb] = w/100, h/100
+	copy(u.Rel[values.UnitCqw:], u.Rel[values.UnitVw:values.UnitVi])
 
 	return u
 }

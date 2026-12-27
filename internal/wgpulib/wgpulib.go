@@ -2,7 +2,7 @@
 // program loads as it starts: the version ember is written for, the file
 // each system names it by, and the folder of the user's own caches where
 // go run finds it, whatever program it runs. Every program links it, so
-// what downloads the library is in tools/wgpu.
+// what downloads the library is in wgpufetch.
 package wgpulib
 
 import (
