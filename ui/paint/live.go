@@ -664,18 +664,55 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 	p.shift = geom.Vec2{}
 }
 
-// placedMove is how far part's box moved in the surface's pixels since the
-// paint, when the frame is placed: the page's scroll, a sticky box's
-// hold. The move shifts the part's transform origin and places its
-// recording, both in the surface's space, whatever the part's own
-// transform turns or scales. An open list has no box: it is placed by
-// its own place().
+// placedMove is how far part's box moved on the surface since the paint,
+// when the frame is placed: the page's scroll, a sticky box's hold. The
+// move shifts the part's transform origin and places its recording, both
+// in the surface's space: where the box stands now under the transform
+// it is drawn under now, less where it stood under the paint's. An open
+// list has no box: it is placed by its own place().
 func (p *painter) placedMove(part livePart) geom.Vec2 {
 	if !p.placing || part.e.b == nil {
 		return geom.Vec2{}
 	}
+	at := At(part.e.b, p.scale)
+	was := part.xf.Xform(part.e.at)
+	now := outerNow(part, at.Sub(part.e.at), p.scale).Xform(at)
 
-	return At(part.e.b, p.scale).Sub(part.e.at)
+	return now.Sub(was)
+}
+
+// outerNow is the transform part's box is drawn under now, its own left
+// out: the one it was painted under, part.xf (the base, a Document's
+// zoom, an iframe's turn, its ancestors' transforms), with each
+// transformed ancestor of its own tree taken back from where it stood at
+// the paint, moved as the box was, and put where it stands now. A turned
+// ancestor scrolled with the page turns about its new place, so the box
+// under it moves by the scroll alone.
+func outerNow(part livePart, moved geom.Vec2, scale float32) geom.Transform2D {
+	was := geom.Identity2D()
+	now := geom.Identity2D()
+	for _, a := range ancestorsOf(part.e.b) {
+		st := shown(a)
+		if !a.Transformable() || !st.Transformed() {
+			continue
+		}
+		at := At(a, scale)
+		was = was.Mul(st.TransformAt(at.Sub(moved), a.Size))
+		now = now.Mul(st.TransformAt(at, a.Size))
+	}
+
+	return part.xf.Mul(was.Inverse()).Mul(now)
+}
+
+// ancestorsOf is b's ancestors from the root down.
+func ancestorsOf(b *box.Box) []*box.Box {
+	var up []*box.Box
+	for a := b.Parent; a != nil; a = a.Parent {
+		up = append(up, a)
+	}
+	slices.Reverse(up)
+
+	return up
 }
 
 // Placed reports whether the last replay placed a chunk by reference: a
@@ -686,8 +723,9 @@ func (l *LiveSet) Placed() bool { return l.placed }
 // translated is how far, in the surface's pixels, the transform of k's
 // box moved its drawing since the paint, and whether that is all it
 // changed by: a translating chunk is placed by it; one whose transform
-// turned or scaled since is drawn again whole. An untransformed chunk
-// moved nothing.
+// turned or scaled since is drawn again whole. The translation is in the
+// box's own space, under its ancestors' transforms and the zoom (part.xf),
+// which take it to the surface. An untransformed chunk moved nothing.
 func (p *painter) translated(k *chunk) (geom.Vec2, bool) {
 	part := &k.part
 	if !part.transformed {
@@ -698,7 +736,7 @@ func (p *painter) translated(k *chunk) (geom.Vec2, bool) {
 		return geom.Vec2{}, false
 	}
 
-	return now.Origin.Sub(part.local.Origin), true
+	return part.xf.BasisXform(now.Origin.Sub(part.local.Origin)), true
 }
 
 // Chunks calls f with the box of each stacking context the tree holds

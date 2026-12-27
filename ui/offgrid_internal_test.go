@@ -13,11 +13,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// zoomedTallPage is tallPage at zoom, its glyphs on the window's grid
-// of a fraction of a point each.
-func zoomedTallPage(t *testing.T, zoom float32) (*Document, *platform.Window, *world.World) {
+// zoomedTallPage is tallPageStyled at zoom, its glyphs on the window's
+// grid of a fraction of a point each.
+func zoomedTallPage(t *testing.T, zoom float32, sheet string) (*Document, *world.World) {
 	t.Helper()
-	doc := NewDocument(ScrollingViewport(), Zoom(zoom), CSS(`body { margin: 0 } p { margin: 0; height: 30px }`))
+	page := `body { margin: 0 } p { margin: 0; height: 30px } ` + sheet
+	doc := usualDocument(ScrollingViewport(), Zoom(zoom), sheetText(page))
 	for i := range 100 {
 		doc.Body().Append(P(Text(fmt.Sprintf("row %d of the page", i))))
 	}
@@ -27,14 +28,14 @@ func zoomedTallPage(t *testing.T, zoom float32) (*Document, *platform.Window, *w
 	win.Input().SetMouse(geom.V2(290, 190))
 	w.RunFrames(3)
 
-	return doc, win, w
+	return doc, w
 }
 
 func TestTheCheckHoldsAPlacedFrameWhoseGlyphsLieOffThePixelGrid(t *testing.T) {
 	for _, zoom := range []float32{0.75, 1.25, 1.5} {
 		t.Run(fmt.Sprintf("zoom %v", zoom), func(t *testing.T) {
 			checked(t)
-			doc, _, w := zoomedTallPage(t, zoom)
+			doc, w := zoomedTallPage(t, zoom, ``)
 			held := kept.Held()
 
 			doc.setScroll(doc.scroller(doc.HTML()), geom.V2(0, 37))

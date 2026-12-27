@@ -1405,10 +1405,15 @@ func (p *painter) onPixel(v, origin float32) float32 {
 }
 
 // snapScale is how many device pixels a point of what is drawn takes, 0
-// where snap leaves things as they are.
+// where snap leaves things as they are: under a transform past the base,
+// the base moved by the shift of a part drawn again in a placed frame
+// excepted, a move of whole device pixels, on which snapping lands as a
+// whole paint's does.
 func (p *painter) snapScale() float32 {
 	xf := p.s.Transform()
-	if p.scale <= 0 || xf != p.base || xf.X.Y != 0 || xf.Y.X != 0 || xf.X.X <= 0 || xf.X.X != xf.Y.Y {
+	base := p.base
+	base.Origin = base.Origin.Add(p.shift)
+	if p.scale <= 0 || xf != base || xf.X.Y != 0 || xf.Y.X != 0 || xf.X.X <= 0 || xf.X.X != xf.Y.Y {
 		return 0
 	}
 	return p.scale
