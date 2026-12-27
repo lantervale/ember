@@ -4,6 +4,8 @@ body { margin: 0; font: 16px/20px Arial; }
 .block { display: flow-root; height: 400px; width: 400px; }
 .block.across { writing-mode: horizontal-tb; }
 p { margin: 0; }
+.fine { display: block; font-size: 0; line-height: 1px; }
+.fine i { display: inline-block; vertical-align: top; inline-size: 300px; block-size: 1px; }
 p::first-letter { initial-letter: var(--letter); }
 </style>
 <pre id="said"></pre>
@@ -18,30 +20,23 @@ for (const mode of ["horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl"
       const block = document.createElement("div");
       block.style.cssText = `writing-mode: ${mode}; display: flow-root; ${vertical ? "height" : "width"}: 400px;` +
         `position: absolute; --letter: ${letter}`;
-      block.innerHTML = `<p>${text}</p><div style="clear: both; block-size: 1px"></div>`;
-      stage.replaceChildren(block);
-      const outer = block.getBoundingClientRect();
-      const after = block.lastChild.getBoundingClientRect();
-      const reach = { "horizontal-tb": after.top - outer.top, "vertical-lr": after.left - outer.left }[mode] ??
-        outer.right - after.right;
-
-      const long = document.createElement("div");
-      long.style.cssText = block.style.cssText;
-      long.innerHTML = `<p>${text}${" <i>ab</i>".repeat(200)}</p>`;
-      stage.replaceChildren(long);
-      const starts = new Map();
-      for (const word of long.querySelectorAll("i")) {
-        const r = word.getBoundingClientRect();
-        const line = Math.round(vertical ? r.left : r.top);
-        const at = vertical ? r.top : r.left;
-        starts.set(line, Math.min(starts.get(line) ?? Infinity, at));
+      const fine = document.createElement("div");
+      fine.style.cssText = block.style.cssText;
+      fine.innerHTML = `<p>${text}<span class="fine">${"<i></i>".repeat(150)}</span></p>`;
+      stage.replaceChildren(fine);
+      const from = fine.getBoundingClientRect();
+      let beside = 0;
+      for (const mark of fine.querySelectorAll("i")) {
+        const r = mark.getBoundingClientRect();
+        const indent = vertical ? r.top - from.top : r.left - from.left;
+        const down = { "horizontal-tb": r.bottom - from.top, "vertical-lr": r.right - from.left }[mode] ??
+          from.right - r.left;
+        if (indent > 1) beside = Math.max(beside, down);
       }
-      const beside = [...starts.values()].filter((at) => at > 5).length;
-      const letterBox = `${reach.toFixed(2)}`;
-      rows.push([mode, letter, text, letterBox, beside].join("\t"));
+      rows.push([mode, letter, text, beside.toFixed(2)].join("\t"));
     }
   }
 }
 stage.remove();
-document.getElementById("said").textContent = "mode\tletter\ttext\treach\tlines beside\n" + rows.join("\n");
+document.getElementById("said").textContent = "mode\tletter\ttext\treach\n" + rows.join("\n");
 </script>
