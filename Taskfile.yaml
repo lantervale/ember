@@ -63,6 +63,12 @@ tasks:
     requires:
       vars: [PKG, NAME]
 
+  run:ios:
+    desc: 'Run a program in the iOS simulator until Ctrl-C (needs a Mac with Xcode); PKG=<package>, WINDOW=1 to see it, NAME=<name> in place of its folder''s'
+    cmds: ['go run ./tools/ios {{if .WINDOW}}-window{{end}} {{if .NAME}}-name "{{.NAME}}"{{end}} "{{.PKG}}"']
+    requires:
+      vars: [PKG]
+
   golden:
     desc: Capture a few examples and the 3D ones, and compare them with their reference pictures (needs task wgpu and a GPU)
     cmds: [go test -tags gpu ./gpu -run Golden -count=1]

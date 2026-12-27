@@ -35,14 +35,15 @@ An app keeps the errors ember prints in `errors.log` and a crash in `crash.log`,
 
 ## Build and run
 
-On a Mac with Xcode, `task package:ios PKG=./examples/17-controls NAME=controls` makes the app for the simulator, in `dist/controls-ios-simulator`. With a simulator started from Xcode:
+On a Mac with Xcode and an iOS simulator, one command in ember's clone builds a program, starts it in the simulator and shows what it prints until Ctrl-C:
 
 ```sh
-xcrun simctl install booted dist/controls-ios-simulator/controls.app
-xcrun simctl launch --console booted dev.ember.controls
+task run:ios PKG=./examples/17-controls WINDOW=1
 ```
 
-`DEVICE=phone` makes it for a phone: `SIGN_AS` names the certificate and `PROFILE` the provisioning profile's file. The packaging script fetches the WebGPU library for the simulator or the phone when it is not there, and the app carries it in its `Frameworks` ([where a game finds the library](../01-getting-started/README.md#where-a-game-finds-the-library)).
+It takes the simulator that runs; with none, it starts the first iPhone of the newest iOS. Without `WINDOW=1` no window opens, and a simulator it started is shut down with the program. A Mac that lacks Xcode or a simulator is told what to install.
+
+`task package:ios PKG=./examples/17-controls NAME=controls` makes the app alone, in `dist/controls-ios-simulator`. `DEVICE=phone` makes it for a phone: `SIGN_AS` names the certificate and `PROFILE` the provisioning profile's file. The packaging script fetches the WebGPU library for the simulator or the phone when it is not there, and the app carries it in its `Frameworks` ([where a game finds the library](../01-getting-started/README.md#where-a-game-finds-the-library)).
 
 ## What a program sees
 

@@ -86,14 +86,15 @@ Run a game with `EMBER_STATS=1` to see what it drew with: when it quits, it prin
 
 A program made with ember builds as an iOS app, on a Mac with Xcode. Its `main` stays the same ([decision 0313](../99-decisions/0313-on-a-phone-a-program-is-one-view-and-the-first-finger-its-pointer.md)).
 
-`task package:ios PKG=./examples/17-controls NAME=controls` makes the app for the simulator, in `dist/controls-ios-simulator`. With a simulator started from Xcode:
+In ember's own clone, one command builds a program, starts it in the iOS simulator and shows what it prints until Ctrl-C:
 
 ```sh
-xcrun simctl install booted dist/controls-ios-simulator/controls.app
-xcrun simctl launch --console booted dev.ember.controls
+task run:ios PKG=./examples/17-controls WINDOW=1
 ```
 
-`DEVICE=phone` makes it for a phone, which takes only an app signed with an Apple account: `SIGN_AS` names the certificate, `PROFILE` the provisioning profile's file.
+It says what to install when Xcode or the simulator is missing ([Build and run](../03-windows/08-on-a-phone.md#build-and-run)).
+
+`task package:ios PKG=./examples/17-controls NAME=controls` makes the app alone, in `dist/controls-ios-simulator`. `DEVICE=phone` makes it for a phone, which takes only an app signed with an Apple account: `SIGN_AS` names the certificate, `PROFILE` the provisioning profile's file.
 
 The window fills the screen, whatever size the program asks for. A finger is the pointer and its left button, and every finger is one of the [touches](../08-input/06-touch.md).
 

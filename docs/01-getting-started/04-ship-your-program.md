@@ -77,5 +77,5 @@ The app is signed for the machine that made it, ad hoc: it runs there. A copy do
 ## What does not exist yet
 
 - **Windows and Linux apps, from a program of your own.** An app is made on a Mac only; on another system the command says so, tells you `-web` makes a page anywhere, and names what to give beside the program: the library, which `go run github.com/lantervale/ember/tools/wgpu` fetches. Windows and Linux builds of a game exist inside ember's own clone, with `task package` ([Ship a game](README.md#ship-a-game)).
-- **An iOS app of your own.** `task package:ios` is the clone's too ([ember on a phone](../03-windows/08-on-a-phone.md)).
+- **An iOS app of your own.** `task run:ios` and `task package:ios` are the clone's too ([ember on a phone](../03-windows/08-on-a-phone.md)).
 - **An icon, a Developer ID and notarization** for the Mac app.
