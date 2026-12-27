@@ -9,7 +9,6 @@ import "C"
 
 import (
 	"errors"
-	"fmt"
 	"image/png"
 	"os"
 	"runtime"
@@ -20,6 +19,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/audiodevice"
+	"github.com/lantervale/ember/internal/errlog"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/wgpu"
 	"github.com/lantervale/ember/internal/wm"
@@ -87,6 +87,8 @@ func (r *runner) run() error {
 	r.typing = newTyping(in)
 	r.window.Attach(screen{in: in})
 	r.shot = shotFromEnv()
+
+	keepLogs(logsFolder())
 
 	app = r
 	C.ember_run()
@@ -278,14 +280,14 @@ func (r *runner) sync() {
 	r.window.Sync(r.size, r.pixels, r.focused)
 }
 
-// must ends the app for an error no frame gets past, saying it where the system's log and
-// Xcode read it.
+// must ends the app for an error no frame gets past, saying it in errors.log and where
+// Xcode reads it.
 func must(err error) {
 	if err == nil {
 		return
 	}
 
-	fmt.Fprintln(os.Stderr, "ios:", err)
+	errlog.Print("ios: " + err.Error())
 	os.Exit(1)
 }
 
