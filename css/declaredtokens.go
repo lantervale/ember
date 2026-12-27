@@ -99,15 +99,21 @@ func (x *readBack) valueInGo(name string, d *Declaration) ([]Component, bool) {
 }
 
 // fromStyle is the value v gives the longhand name, written from the
-// style it computes to, or as declared where its writer cannot write it.
+// style it computes to, or as declared where its writer cannot write it,
+// a math function simplified as the longhands without a writer have it.
 func (x *readBack) fromStyle(name string, v []Component, d *Declaration) string {
 	x.placeDeclared(name, v, d)
 	write := movingText[name]
-	text := write(x.Style())
-	if text == "" {
-		return x.written(v)
+	if text := write(x.Style()); text != "" {
+		return text
 	}
-	return text
+	if len(v) == 1 {
+		if text, isMath := x.mathValueText(name, v[0]); isMath {
+			return text
+		}
+	}
+
+	return x.written(v)
 }
 
 // placeDeclared computes the longhand name from what d read of it, which holds
