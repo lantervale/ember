@@ -12,7 +12,7 @@ import (
 // over an element that only reserves room; false while n isn't laid out,
 // isn't shown or isn't in the Document. A page slid up, clear of a phone's keyboard, has it
 // where it shows. It is the last layout's: a resize reaches it the frame
-// after.
+// after. BoxesOf has the border box too, the one Width sets under kit.Base.
 func (d *Document) BoxOf(n *Node) (geom.Rect, bool) {
 	if d.tree == nil || n == nil {
 		return geom.Rect{}, false

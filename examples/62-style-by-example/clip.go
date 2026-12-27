@@ -26,9 +26,9 @@ func clip() look {
 			style.Stop(style.Hex("#8a3b5e")),
 		)),
 		style.ClipPath(style.CircleShape(
-			style.Px(70),
-			style.FromStart(style.Px(80)),
-			style.FromStart(style.Px(80)),
+			style.Percent(50),
+			style.Centered,
+			style.Centered,
 		)),
 	)
 

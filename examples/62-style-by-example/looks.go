@@ -2,7 +2,7 @@ package main
 
 import "slices"
 
-// looks are the examples by name, in the order the guide shows them.
+// looks are the examples by name.
 func looks() map[string]look {
 	return map[string]look{
 		"column":        column(),

@@ -20,6 +20,13 @@ The second test asks automation instead. `automation.Recording()` records the Do
 
 [main_test.go](../../../examples/22-testing-ui/main_test.go)
 
+Four things to know when a test reads or drives a Document:
+
+- **Tab** moves the focus only once something has it; until then the key is the game's. Give the focus first, with `doc.Focus(node)` or a click.
+- **`in.AddWheel(geom.V2(0, 3))`** scrolls down by three notches, the box under the pointer; a negative Y scrolls up.
+- **`doc.BoxOf`** is the content box, inside the padding. With `kit.Base()` a `Width` counts the padding and the border: read it back from `doc.BoxesOf(node)`, in `Border`.
+- **`css.ComputedValue`** writes a colour as `#3b6ea5`, with two more digits when it is partly clear, a clear one as `#00000000`, where Chrome writes `rgb(59, 110, 165)`.
+
 The IDs and acts are those of [Automation](../06-automation.md).
 
 ## Lining up
