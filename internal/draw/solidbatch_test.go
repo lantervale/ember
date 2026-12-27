@@ -57,3 +57,52 @@ func TestAPlainBatchAfterAClipIsPlainAgain(t *testing.T) {
 	assert.False(t, c.Batches[0].Solid)
 	assert.True(t, c.Batches[1].Solid)
 }
+
+// A replayed batch of shapes joining an open batch of fills (Inline) ends
+// its plainness, as the shapes would have had they been drawn into it.
+func TestAReplayedShapeJoiningABatchOfFillsEndsItsPlainness(t *testing.T) {
+	r := geom.Rect{X: 10, Y: 20, W: 100, H: 50}
+	var shape List
+	shape.Reset(0)
+	from := shape.Mark()
+	shape.RoundRect(r, 8, color.White)
+	var rec Recording
+	require.True(t, shape.Record(from, &rec))
+
+	var c List
+	c.Reset(0)
+	c.Rect(r, color.Black)
+	require.True(t, c.Replay(&rec))
+	c.Inline()
+
+	for i, b := range c.Batches {
+		plain := true
+		for _, v := range c.Indices[b.First : b.First+b.Count] {
+			plain = plain && Kind(c.Vertices[v].Shape.X) == KindSolid
+		}
+		assert.Equal(t, plain, b.Solid, "batch %d of %d", i, len(c.Batches))
+	}
+}
+
+// Two drawings are the same whether a fill came replayed in a batch of its
+// own or was painted into one with a shape: the mark says which shader
+// draws the batch, not what it draws.
+func TestTheSameDrawingIsTheSameInAPlainBatchOrNot(t *testing.T) {
+	r := geom.Rect{X: 10, Y: 20, W: 100, H: 50}
+	var fill List
+	from := fill.Mark()
+	fill.Rect(r, color.Black)
+	var rec Recording
+	require.True(t, fill.Record(from, &rec))
+
+	var c List
+	a := c.Mark()
+	require.True(t, c.Replay(&rec))
+	c.RoundRect(r, 8, color.White)
+	b := c.Mark()
+	c.Rect(r, color.Black)
+	c.RoundRect(r, 8, color.White)
+
+	what, same := c.SameDrawing(a, b, c.Mark(), 0)
+	assert.True(t, same, what)
+}
