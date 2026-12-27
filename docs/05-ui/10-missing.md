@@ -6,7 +6,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 54 |
+| [Text](#text) | 53 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
 | [Layout](#layout) | 50 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 16 |
