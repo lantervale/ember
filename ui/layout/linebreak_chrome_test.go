@@ -15,7 +15,7 @@ import (
 // breakChars are the characters line-break's values tell apart: small
 // kana and prolonged sound marks, iteration marks, CJK hyphens,
 // inseparable characters, centred punctuation, postfixes and prefixes.
-const breakChars = "ぁァゃッㇰｧーｰ々〻ゝゞヽヾ‐–〜゠…‥・：；‼⁇！？％°℃‰′″￠＄¥￥€£"
+const breakChars = "ぁァゃッㇰｧーｰ々〻ゝゞヽヾ‐–〜゠…‥・･：；‼⁇！？％﹪°℃℉‰′″‵￠＄¥￥€£"
 
 // strictnessPage is a paragraph per character of breakChars and context,
 // each 100px wide so that the character comes at the end of its first
