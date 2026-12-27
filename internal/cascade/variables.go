@@ -132,7 +132,9 @@ func (t *Transitions) registerLearned() bool {
 	}
 
 	t.rekey = true
-	t.wholes = append(t.wholes, WholeProperty)
+	if !t.stale {
+		t.wholes = append(t.wholes, WholeProperty)
+	}
 	t.cache.open(t.all, true)
 	t.vars.clear()
 

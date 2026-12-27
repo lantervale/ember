@@ -574,7 +574,6 @@ func (r *restyler) dropCtx() { r.depth-- }
 func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) *computed.Computed {
 	inline := r.inlineOf(n)
 	r.warnRefused(n)
-	r.learnStyled(n)
 	r.m.hints = r.hintsOf(r.m.hints[:0], n)
 	r.inCache, r.stored = false, nil
 	root := parent == nil
