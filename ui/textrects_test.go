@@ -58,3 +58,23 @@ func TestASpaceBeforeABlockTakesNoRoomInTheRectanglesOfItsText(t *testing.T) {
 		assert.InDelta(t, want[0].W, got[0].W, 1e-3, name)
 	}
 }
+
+func TestTheLettersOfARightToLeftLineEndingWithAKeptSpaceHaveTheirRectangles(t *testing.T) {
+	d := usual.Document(css.CSS(`
+body { margin: 0; font-size: 20px; }
+p { margin: 0; width: 80px; white-space: pre-wrap; }
+`))
+	span := html.Span(ui.Text("aaaa "))
+	d.Body().Append(html.P(ui.Attr("dir", "rtl"), span, ui.Text("bbbbb")))
+	d.Layout(geom.V2(200, 200))
+	text := span.Children()[0]
+
+	letters := d.TextRects(text, 0, 4)
+	space := d.TextRects(text, 4, 5)
+
+	require.Len(t, letters, 1)
+	require.Len(t, space, 1)
+	assert.InDelta(t, 80, letters[0].X+letters[0].W, 0.1, "the letters start at the line's right")
+	assert.InDelta(t, letters[0].X, space[0].X+space[0].W, 0.1, "the space hangs at their left")
+	assert.Less(t, space[0].W, letters[0].W)
+}
