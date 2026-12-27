@@ -57,10 +57,15 @@ var (
 	Width       = &Feature{kind: Length, axes: InlineAxis, of: width}
 	Height      = &Feature{kind: Length, axes: BlockAxis, of: height}
 	AspectRatio = &Feature{kind: Ratio, axes: bothAxes, of: aspectRatio}
-	Resolution  = &Feature{kind: Density, of: Media.dppx}
-	ColorBits   = &Feature{kind: Integer, of: fixed(8)}
-	Monochrome  = &Feature{kind: Integer, of: fixed(0)}
-	Grid        = &Feature{kind: Integer, of: fixed(0)}
+
+	DeviceWidth       = &Feature{kind: Length, of: ofScreen(width)}
+	DeviceHeight      = &Feature{kind: Length, of: ofScreen(height)}
+	DeviceAspectRatio = &Feature{kind: Ratio, of: ofScreen(aspectRatio)}
+
+	Resolution = &Feature{kind: Density, of: Media.dppx}
+	ColorBits  = &Feature{kind: Integer, of: fixed(8)}
+	Monochrome = &Feature{kind: Integer, of: fixed(0)}
+	Grid       = &Feature{kind: Integer, of: fixed(0)}
 
 	Orientation = &Feature{
 		kind:  Word,
@@ -128,6 +133,11 @@ func aspectRatio(m Media) float64 {
 	}
 
 	return float64(m.Width) / float64(m.Height)
+}
+
+// ofScreen is what size answers with the screen as the viewport.
+func ofScreen(size func(Media) float64) func(Media) float64 {
+	return func(m Media) float64 { return size(m.screen()) }
 }
 
 func fixed(n float64) func(Media) float64 {
