@@ -39,7 +39,15 @@ To write a program of your own with a screen in it, [A first screen](02-first-sc
 
 ## Ship a game
 
-`task package` builds a game into `dist/` with its WebGPU library beside it:
+On a Mac, in the folder of a program of your own, one command makes it an app to give to others:
+
+```sh
+go run github.com/lantervale/ember/tools/package
+```
+
+It writes `dist/<name>-darwin-<arch>/<name>.app`, which holds the program and the WebGPU library, runs on macOS 11 and later, and opens with a double click. `-name`, `-id com.example.notes` and `-version 1.2` say what it is called, `-arch amd64` makes it for an Intel Mac, and a folder at the end names a main package elsewhere, `./cmd/notes`. It makes macOS apps only.
+
+In ember's own clone, `task package` builds a game into `dist/` with its WebGPU library beside it, for the three systems:
 
 ```sh
 task package PKG=./examples/23-sprites NAME=sprites
