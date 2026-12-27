@@ -20,6 +20,10 @@ import (
 type buckets struct {
 	byID, byClass map[string][]entry
 	byTag         map[dom.Tag][]entry
+	// byAttr holds, by the name of its first attribute, a selector whose
+	// subject has no id, class or type: an element tries those of the
+	// attributes it has.
+	byAttr map[string][]entry
 	// root holds the selectors of the root element alone, any those every
 	// element must try.
 	root, any []entry
@@ -62,8 +66,38 @@ func (b *buckets) add(sel selectors.Selector, e entry) {
 		b.byTag[selectors.TagOf(last)] = append(b.byTag[selectors.TagOf(last)], e)
 	case asksRoot(last):
 		b.root = append(b.root, e)
+	case bucketAttribute(last) != "":
+		if b.byAttr == nil {
+			b.byAttr = map[string][]entry{}
+		}
+		name := bucketAttribute(last)
+		b.byAttr[name] = append(b.byAttr[name], e)
 	default:
 		b.any = append(b.any, e)
+	}
+}
+
+// The attributes an element holds apart from the rest: by a field, not in
+// its list.
+const (
+	attrID    = "id"
+	attrClass = "class"
+	attrStyle = "style"
+)
+
+// bucketAttribute is the name of c's first attribute selector, empty when
+// c has none or when the first is id, class or style, which an element
+// holds apart from its attributes.
+func bucketAttribute(c *selectors.Compound) string {
+	attrs := selectors.Attributes(c)
+	if len(attrs) == 0 {
+		return ""
+	}
+	switch name := attrs[0].Name(); name {
+	case attrID, attrClass, attrStyle:
+		return ""
+	default:
+		return name
 	}
 }
 
@@ -93,6 +127,13 @@ func (b *buckets) may(e *dom.Node) bool {
 	if len(b.byClass) > 0 {
 		for _, c := range e.Classes() {
 			if len(b.byClass[c]) > 0 {
+				return true
+			}
+		}
+	}
+	if len(b.byAttr) > 0 {
+		for _, a := range e.Attrs() {
+			if len(b.byAttr[a.Name]) > 0 {
 				return true
 			}
 		}
@@ -665,6 +706,11 @@ func (m *matcher) tryBuckets(s *rules.Sheet, x *buckets, e *dom.Node, off []bool
 	if e.Parent() == nil {
 		m.try(s, x.root, e, off)
 	}
+	if len(x.byAttr) > 0 {
+		for _, a := range e.Attrs() {
+			m.try(s, x.byAttr[a.Name], e, off)
+		}
+	}
 	m.try(s, x.any, e, off)
 }
 
@@ -999,7 +1045,7 @@ func (s *subjects) add(c *selectors.Compound) {
 		s.ids = addTo(s.ids, c.Attributes()[0].Value())
 	case len(c.Attributes()) > 0 && namesClass(c.Attributes()[0]):
 		s.classes = addTo(s.classes, c.Attributes()[0].Value())
-	case len(c.Attributes()) > 0 && c.Attributes()[0].Name() != "class" && c.Attributes()[0].Name() != "id":
+	case len(c.Attributes()) > 0 && c.Attributes()[0].Name() != attrClass && c.Attributes()[0].Name() != attrID:
 		s.attrs = addTo(s.attrs, c.Attributes()[0].Name())
 	case s.addAlternatives(c):
 	default:
@@ -1010,13 +1056,13 @@ func (s *subjects) add(c *selectors.Compound) {
 // namesID reports whether a is [id=value] as written: the element of that
 // id, as #value names it.
 func namesID(a selectors.Attribute) bool {
-	return a.Name() == "id" && a.Comparison() == selectors.Equals && a.Case() != selectors.CaseInsensitive
+	return a.Name() == attrID && a.Comparison() == selectors.Equals && a.Case() != selectors.CaseInsensitive
 }
 
 // namesClass reports whether a is [class~=value] as written: the elements
 // of that class, as .value names them.
 func namesClass(a selectors.Attribute) bool {
-	return a.Name() == "class" && a.Comparison() == selectors.Word && a.Case() != selectors.CaseInsensitive
+	return a.Name() == attrClass && a.Comparison() == selectors.Word && a.Case() != selectors.CaseInsensitive
 }
 
 // addAlternatives has s hold what the subjects of an :is() or a :where()
