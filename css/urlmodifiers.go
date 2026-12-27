@@ -1,6 +1,7 @@
 package css
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 )
@@ -13,28 +14,38 @@ const (
 	fnReferrerPolicy = "referrer-policy"
 )
 
-// modifiersOf is the request modifiers the url() c holds after its
-// address, each as the computed text writes it: cross-origin(), then
-// integrity(), then referrer-policy(), whatever order they were written
-// in, then any other modifier, a function or a plain word, in its place.
+//nolint:gochecknoglobals // what each request modifier of a url() takes
+var (
+	crossOriginWord    = words("anonymous", "use-credentials")
+	referrerPolicyWord = words(
+		"no-referrer",
+		"no-referrer-when-downgrade",
+		"same-origin",
+		"origin",
+		"strict-origin",
+		"origin-when-cross-origin",
+		"strict-origin-when-cross-origin",
+		"unsafe-url",
+	)
+	integrityText = term(func(c Component) error {
+		if c.Kind == String {
+			return nil
+		}
+
+		return fmt.Errorf("expected a string, found %q", c.String())
+	})
+)
+
+// modifiersOf is the modifiers the url() c holds after its address, each
+// as the computed text writes it, in the order of modifiersInOrder.
 func modifiersOf(c Component) []string {
 	if c.Kind != Function {
 		return nil
 	}
-	args := items(c.Args)
-	if len(args) < 2 {
+	modifiers := modifiersInOrder(c)
+	if len(modifiers) == 0 {
 		return nil
 	}
-
-	var modifiers []Component
-	for _, arg := range args[1:] {
-		if arg.Kind == Function || arg.Kind == Ident {
-			modifiers = append(modifiers, arg)
-		}
-	}
-	slices.SortStableFunc(modifiers, func(a, b Component) int {
-		return modifierRank(a) - modifierRank(b)
-	})
 
 	texts := make([]string, len(modifiers))
 	for i, m := range modifiers {
@@ -44,7 +55,24 @@ func modifiersOf(c Component) []string {
 	return texts
 }
 
-// modifierRank is where the modifier c stands in the computed text: the
+// modifiersInOrder is the modifiers the url() c holds after its address:
+// cross-origin(), then integrity(), then referrer-policy(), whatever order
+// they were written in, then each param() in its place.
+func modifiersInOrder(c Component) []Component {
+	args := items(c.Args)
+	if len(args) < 2 {
+		return nil
+	}
+
+	modifiers := slices.Clone(args[1:])
+	slices.SortStableFunc(modifiers, func(a, b Component) int {
+		return modifierRank(a) - modifierRank(b)
+	})
+
+	return modifiers
+}
+
+// modifierRank is where the modifier c stands in the written text: the
 // three the specification names in its order, any other after them.
 func modifierRank(c Component) int {
 	switch strings.ToLower(c.Text) {
@@ -59,20 +87,74 @@ func modifierRank(c Component) int {
 	return 3
 }
 
-// modifierText is the modifier c as the computed text writes it: a word
-// as written; a function's name in lowercase round its argument, a string
-// quoted, the rest as written.
+// modifierText is the modifier c as the computed text writes it: its name
+// in lowercase round its argument, a string quoted, a keyword in
+// lowercase, the rest as written.
 func modifierText(c Component) string {
-	if c.Kind == Ident {
-		return c.Text
-	}
 	args := items(c.Args)
 	inner := asWritten(trimSpace(c.Args))
 	if len(args) == 1 && args[0].Kind == String {
 		inner = cssQuoted(args[0].Text)
 	}
+	if len(args) == 1 && args[0].Kind == Ident {
+		inner = strings.ToLower(args[0].Text)
+	}
 
 	return strings.ToLower(c.Text) + "(" + inner + ")"
+}
+
+// checkURLModifiers refuses a url() with anything after its address but
+// the modifiers css-values names, each at most once and with one argument
+// it takes, and param().
+func checkURLModifiers(c Component) error {
+	args := items(c.Args)
+	if len(args) < 2 {
+		return nil
+	}
+
+	seen := map[string]bool{}
+	for _, modifier := range args[1:] {
+		if isParam(modifier) {
+			continue
+		}
+		if err := checkRequestModifier(modifier); err != nil {
+			return err
+		}
+		name := strings.ToLower(modifier.Text)
+		if seen[name] {
+			return fmt.Errorf("url(): %s() is written twice", name)
+		}
+		seen[name] = true
+	}
+
+	return checkURLParams(c)
+}
+
+// checkRequestModifier refuses c unless it is cross-origin(), integrity()
+// or referrer-policy() round the one argument it takes.
+func checkRequestModifier(c Component) error {
+	if c.Kind != Function {
+		return fmt.Errorf("url(): %q is no modifier", c.String())
+	}
+
+	var takes term
+	switch strings.ToLower(c.Text) {
+	case fnCrossOrigin:
+		takes = crossOriginWord
+	case fnIntegrity:
+		takes = integrityText
+	case fnReferrerPolicy:
+		takes = referrerPolicyWord
+	default:
+		return fmt.Errorf("url(): %s() is no modifier", c.Text)
+	}
+
+	args := items(c.Args)
+	if len(args) != 1 {
+		return fmt.Errorf("url(): %s() takes one argument", c.Text)
+	}
+
+	return takes(args[0])
 }
 
 // modifiedURLText is a url() as the computed text writes it: its address quoted,
