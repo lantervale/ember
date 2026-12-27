@@ -1,6 +1,7 @@
 package css //nolint:testpackage // reads the generated nodes and the counters off dom
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -121,8 +122,8 @@ img::before { content: "never"; }
 	if dom.Data(img).Before != nil {
 		t.Error("an img has no ::before, as in Chrome")
 	}
-	if flow := p.Flow(); len(flow) != 2 || flow[0] != before {
-		t.Errorf("layout's children start with ::before: %v", flow)
+	if drawn := slices.Collect(dom.Drawn(p)); len(drawn) != 2 || drawn[0] != before {
+		t.Errorf("what is drawn starts with ::before: %v", drawn)
 	}
 
 	p.RemoveClass("on")

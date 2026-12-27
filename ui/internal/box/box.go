@@ -269,7 +269,7 @@ func (b *Box) HeldIn() iter.Seq[*dom.Node] {
 		for drawnIn != nil && drawnIn.Node == nil {
 			drawnIn = drawnIn.Parent
 		}
-		for n := b.Node.Parent(); n != nil && (drawnIn == nil || n != drawnIn.Node); n = n.Parent() {
+		for n := dom.DrawnIn(b.Node); n != nil && (drawnIn == nil || n != drawnIn.Node); n = dom.DrawnIn(n) {
 			st := dom.Data(n).Shown
 			if st != nil && st.Display == computed.Inline && !yield(n) {
 				return

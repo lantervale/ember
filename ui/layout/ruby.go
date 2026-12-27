@@ -78,7 +78,7 @@ func (t *tree) gatherRuby(c *inlineContent, parent *box.Box, e *dom.Node, st *co
 	inner := len(c.spans)
 
 	lineSt := c.lineStyle(e, st)
-	children := t.flatten(c.owner, e.Flow())
+	children := t.drawn(c.owner, e)
 	for _, p := range rubyPairs(children) {
 		if p.annotation == nil {
 			// a base without an annotation stands on the line as any inline content

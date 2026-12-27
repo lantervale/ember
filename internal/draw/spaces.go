@@ -3,9 +3,11 @@ package draw
 // SpaceAdvance is the advance of the space character r in a face that
 // lacks it, as HarfBuzz falls back to its own space and Chrome draws it
 // in that face rather than in another: a fraction of em, the face's size,
-// for the em, en and ideographic spaces and those cut from them, a digit's advance for
+// for the em and en spaces and those cut from them, a digit's advance for
 // the figure space, a full stop's (else a comma's) for the punctuation
-// space, half a space for the narrow no-break space. advance is the
+// space, half a space for the narrow no-break space. An ideographic space
+// is an em too, but Chrome takes it from another of the machine's faces,
+// which may make its line taller. advance is the
 // face's advance of a character, false where it lacks it; the result is
 // false for a character that is no such space, or whose measure the face
 // lacks too.

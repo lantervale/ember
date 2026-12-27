@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"iter"
 	"math"
 	"slices"
 
@@ -779,16 +780,7 @@ func (d *Document) resnap() {
 		return
 	}
 	moved := false
-	for n, b := range d.tree.Of {
-		if b == nil || b.Kind != box.Element && b.Kind != box.Viewport {
-			continue
-		}
-		if n == d.html && d.tree.Root != nil && d.tree.Root.Kind == box.Viewport {
-			b = d.tree.Root
-		}
-		if st := snapStyle(b); st == nil || st.Snap.Type == 0 {
-			continue
-		}
+	for b := range d.snapContainers() {
 		g := snapLines(b)
 		var laid []float32
 		for _, l := range g.lines {
@@ -799,8 +791,8 @@ func (d *Document) resnap() {
 				laid = append(laid, math.MaxFloat32)
 			}
 		}
-		s := d.scrollerOf(n)
-		if slices.Equal(laid, s.laid) || s.wheeling || s.glide != nil || d.dragging == n {
+		s := d.scrollerOf(b.Node)
+		if slices.Equal(laid, s.laid) || s.wheeling || s.glide != nil || d.dragging == b.Node {
 			continue
 		}
 		s.laid = laid
@@ -812,6 +804,20 @@ func (d *Document) resnap() {
 	}
 	if moved {
 		layout.Refresh(d.tree, d.html)
+	}
+}
+
+// snapContainers are the scroll containers that snap, among those the last layout listed.
+func (d *Document) snapContainers() iter.Seq[*box.Box] {
+	return func(yield func(*box.Box) bool) {
+		for _, b := range d.tree.Live {
+			if b.Kind != box.Element && b.Kind != box.Viewport || !scrollContainer(b.Style.Overflow) {
+				continue
+			}
+			if st := snapStyle(b); st != nil && st.Snap.Type != 0 && !yield(b) {
+				return
+			}
+		}
 	}
 }
 

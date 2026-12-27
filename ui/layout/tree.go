@@ -117,7 +117,7 @@ func layoutIn(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, opts
 		}
 		for _, e := range again {
 			dom.Data(e).Dirty |= dom.DirtyLayout
-			for p := e.Parent(); p != nil; p = p.Parent() {
+			for p := dom.DrawnIn(e); p != nil; p = dom.DrawnIn(p) {
 				dom.Data(p).Dirty |= dom.DirtyDescendant
 			}
 		}
@@ -213,6 +213,9 @@ func clean(n *dom.Node) {
 	d.Dirty &^= dom.DirtyLayout | dom.DirtyDescendant
 	if below {
 		for _, c := range n.Children() {
+			clean(c)
+		}
+		for _, c := range dom.Carried(n) {
 			clean(c)
 		}
 	}
@@ -561,7 +564,7 @@ func (t *tree) build(e *dom.Node, parent *node) *node {
 		return n
 	}
 	if isTable(e) {
-		t.buildTable(n, e.Flow())
+		t.buildTable(n, t.drawn(n, e))
 		return n
 	}
 	if pictured(e) {
@@ -582,29 +585,8 @@ func (t *tree) build(e *dom.Node, parent *node) *node {
 		t.buildOptgroup(n)
 		return n
 	}
-	t.buildChildren(n, shownFlow(e))
+	t.buildChildren(n, t.boxed(n, e))
 	return n
-}
-
-// shownFlow is what e's boxes hold of its Flow: all of it, but a closed disclosure's own
-// text, which has no style to hide it by.
-func shownFlow(e *dom.Node) []*dom.Node {
-	flow := e.Flow()
-	if e.Behaviour() != dom.Disclosure {
-		return flow
-	}
-	if _, open := e.Attr("open"); open || e.State().Has(dom.Open) {
-		return flow
-	}
-
-	shown := make([]*dom.Node, 0, len(flow))
-	for _, c := range flow {
-		if !c.IsText() {
-			shown = append(shown, c)
-		}
-	}
-
-	return shown
 }
 
 // kept is e's node from the last layout when nothing under e changed since.
@@ -615,7 +597,7 @@ func (t *tree) kept(e *dom.Node, parent *node) *node {
 	}
 	d := dom.Data(e)
 	if d.Dirty&(dom.DirtyLayout|dom.DirtyDescendant) != 0 || n.box.Style != t.styleFor(e) ||
-		n.st != t.turned(t.styleFor(e), outerFrame(parent, t.styleFor(e))) || !e.SameFlow(n.children) {
+		n.st != t.turned(t.styleFor(e), outerFrame(parent, t.styleFor(e))) || !dom.SameDrawn(e, n.children) {
 		return nil
 	}
 	return n
@@ -628,7 +610,7 @@ func (t *tree) element(e *dom.Node, parent *node) *node {
 	st := t.unpaddedTable(t.styleFor(e))
 	old := t.prevNodes[e]
 	if n := old; n != nil && n.box.Style == st && dom.Data(e).Dirty&dom.DirtyLayout == 0 &&
-		e.SameFlow(n.children) {
+		dom.SameDrawn(e, n.children) {
 		t.retire(n, false)
 		b := n.box
 		*b = box.Box{Kind: box.Element, Node: e, Style: st, Children: b.Children[:0]}
@@ -650,13 +632,19 @@ func (t *tree) element(e *dom.Node, parent *node) *node {
 			n.gutter = old.gutter
 		}
 		t.nodes[e] = n
-		n.children = slices.Clone(e.Flow())
+		n.children = slices.Collect(dom.Drawn(e))
 	}
 	return n
 }
 
-// place gives k the box b in the tree's Of.
+// place gives k the box b in the tree's Of, and takes the scroll offset k has from when it
+// was a scroll container. The root's is the viewport's.
 func (t *tree) place(k *dom.Node, b *box.Box) {
+	data := dom.Data(k)
+	if data.Scroll() != (geom.Vec2{}) && k.Parent() != nil && !isScrollContainer(b.Style) {
+		data.SetScroll(geom.Vec2{})
+	}
+
 	t.out.Of[k] = b
 	t.out.Written = append(t.out.Written, k)
 }
@@ -792,8 +780,8 @@ func (t *tree) adopt(n *node, parent *node) {
 
 // buildChildren gives n its in-flow children: elements, and the text between them either
 // as n's own inline content or wrapped in anonymous blocks.
-func (t *tree) buildChildren(n *node, children []*dom.Node) {
-	t.buildItems(n, spaced(n, n.flexOrGrid(), t.lift(n, t.flatten(n, children))))
+func (t *tree) buildChildren(n *node, children []item) {
+	t.buildItems(n, spaced(n, n.flexOrGrid(), t.lift(n, children)))
 }
 
 // buildItems gives n its in-flow children from items.
@@ -990,7 +978,7 @@ func onlyCollapsibleSpace(run []item) bool {
 			return false
 		}
 		st := styleOf(it.text)
-		if p := it.text.Parent(); p != nil {
+		if p := dom.DrawnIn(it.text); p != nil {
 			st = styleOf(p)
 		}
 		if !collapses(st.WhiteSpace) || !isCollapsibleSpace(it.text.Text()) {
@@ -1066,7 +1054,7 @@ func (t *tree) lift(owner *node, items []item) []item {
 		owner.cuts = append(owner.cuts, cut)
 		owner.contents = append(owner.contents, keyed{it.element, b})
 		part := item{element: it.element, cut: cut, first: true}
-		for _, in := range t.lift(owner, t.flatten(owner, shownFlow(it.element))) {
+		for _, in := range t.lift(owner, t.boxed(owner, it.element)) {
 			if in.cut != nil || in.element == nil || !inFlowBlock(in.element) || partOf(in.element) != computed.NoTablePart {
 				part.inside = append(part.inside, in)
 				continue
@@ -1093,7 +1081,7 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 			if b := of[e]; b != nil && b.Parent == n.box && !moved[b] {
 				moved[b] = true
 				b.Unsettle()
-				b.Pos = b.Pos.Add(movedAround(e.Parent(), n.box.Node, cb))
+				b.Pos = b.Pos.Add(movedAround(dom.DrawnIn(e), n.box.Node, cb))
 				b.Cuts = true
 				b.Stacked, b.StackZ = stackOf(e, n.box.Node)
 			}
@@ -1123,7 +1111,7 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 		}
 		for _, e := range c.blocks {
 			if b := of[e]; b != nil && b.Parent == n.box {
-				at := b.Pos.Sub(movedAround(e.Parent(), c.box.Node, cb))
+				at := b.Pos.Sub(movedAround(dom.DrawnIn(e), c.box.Node, cb))
 				r = unionRect(r, geom.Rect{X: at.X, Y: at.Y, W: b.Size.X, H: b.Size.Y}, found)
 				found = true
 			}
@@ -1144,7 +1132,7 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 // stackOf is whether the nearest positioned inline element holding e below upTo stacks
 // it, and at which z-index.
 func stackOf(e, upTo *dom.Node) (bool, int) {
-	for p := e.Parent(); p != nil && p != upTo; p = p.Parent() {
+	for p := dom.DrawnIn(e); p != nil && p != upTo; p = dom.DrawnIn(p) {
 		if st := styleOf(p); isInline(p) && st.Position != computed.Static {
 			if st.ZAuto {
 				return true, 0
@@ -1179,7 +1167,7 @@ func cutByBlocks(e *dom.Node) bool { return isInline(e) && holdsBlock(e) }
 // contents children and those of the inline elements it holds; a table part is none,
 // standing in the inline table its inline element wraps round it.
 func holdsBlock(e *dom.Node) bool {
-	for _, c := range e.Flow() {
+	for c := range dom.Drawn(e) {
 		switch {
 		case c.IsText():
 		case styleOf(c).Display == computed.Contents:
@@ -1195,24 +1183,67 @@ func holdsBlock(e *dom.Node) bool {
 	return false
 }
 
-// flatten lists children with display: contents replaced by theirs, noted on owner.
-func (t *tree) flatten(owner *node, children []*dom.Node) []item {
-	var items []item
-	for _, c := range children {
-		if c.IsText() {
-			items = append(items, item{text: c})
-			continue
-		}
-		if styleOf(c).Display == computed.Contents {
-			b := &box.Box{Kind: box.Element, Node: c, Style: styleOf(c)}
-			t.place(c, b)
-			owner.contents = append(owner.contents, keyed{c, b})
-			items = append(items, t.flatten(owner, shownFlow(c))...)
-			continue
-		}
-		items = append(items, item{element: c})
+// boxed lists what e's boxes hold of what is drawn in it: all of it, but a closed
+// disclosure's own text, which has no style to hide it by.
+func (t *tree) boxed(owner *node, e *dom.Node) []item {
+	if !closed(e) {
+		return t.drawn(owner, e)
 	}
+
+	var items []item
+	for c := range dom.Drawn(e) {
+		if !c.IsText() {
+			items = t.flatten(items, owner, c)
+		}
+	}
+
 	return items
+}
+
+// closed reports a disclosure that shows its summary alone.
+func closed(e *dom.Node) bool {
+	if e.Behaviour() != dom.Disclosure {
+		return false
+	}
+	_, open := e.Attr("open")
+
+	return !open && !e.State().Has(dom.Open)
+}
+
+// drawn lists all that is drawn in e.
+func (t *tree) drawn(owner *node, e *dom.Node) []item {
+	var items []item
+	for c := range dom.Drawn(e) {
+		items = t.flatten(items, owner, c)
+	}
+
+	return items
+}
+
+// flat lists nodes.
+func (t *tree) flat(owner *node, nodes ...*dom.Node) []item {
+	var items []item
+	for _, c := range nodes {
+		items = t.flatten(items, owner, c)
+	}
+
+	return items
+}
+
+// flatten adds c to items, or what it holds, noted on owner, when it is display: contents.
+func (t *tree) flatten(items []item, owner *node, c *dom.Node) []item {
+	if c.IsText() {
+		return append(items, item{text: c})
+	}
+	if styleOf(c).Display != computed.Contents {
+		return append(items, item{element: c})
+	}
+
+	b := &box.Box{Kind: box.Element, Node: c, Style: styleOf(c)}
+	t.place(c, b)
+	owner.contents = append(owner.contents, keyed{c, b})
+
+	return append(items, t.boxed(owner, c)...)
 }
 
 func isBlockLevel(st *computed.Computed) bool {
@@ -1260,7 +1291,7 @@ func floatInside(e *dom.Node) bool {
 	if isField(e) {
 		return false
 	}
-	for _, c := range e.Flow() {
+	for c := range dom.Drawn(e) {
 		if c.IsText() {
 			if floatedLetter(c) {
 				return true

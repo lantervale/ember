@@ -60,6 +60,13 @@ func TestWebkitLineClampMatchesChrome(t *testing.T) {
 				ui.Text(long),
 			),
 			html.Span(ui.Text(" after"))),
+		"balanced and pretty lines": styled(clampSheet+` .b { text-wrap: balance } .p { text-wrap: pretty }`,
+			clamp("b three", ui.Text("one two three four five six")),
+			clamp("b", ui.Text(long)),
+			clamp("b three", ui.Text("a b c d e f g h i "+long)),
+			clamp("b", ui.Text("one two extraordinarily incomprehensible")),
+			clamp("p", ui.Text("one two three four extraordinarily")),
+			clamp("three", html.P(ui.Text("above")), html.P(ui.Class("b"), ui.Text(long)))),
 		"no clamp without a vertical box": styled(`div { width: 100px; -webkit-line-clamp: 1 }
 .v { -webkit-box-orient: vertical } .w { display: -webkit-box }`,
 			html.Div(ui.Class("v"), ui.Text("one two three four five six")),
