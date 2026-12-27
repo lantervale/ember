@@ -12972,7 +12972,12 @@ css/css-text/white-space/trailing-ideographic-space-022.html ref
 css/css-text/white-space/trailing-ideographic-space-023.html ref
 css/css-text/white-space/trailing-ideographic-space-024.html ref
 css/css-text/white-space/trailing-ideographic-space-025.html ref
-css/css-text/white-space/trailing-ideographic-space-028.html ref
+css/css-text/white-space/trailing-ideographic-space-break-spaces-001.html ref
+css/css-text/white-space/trailing-ideographic-space-break-spaces-002.html ref
+css/css-text/white-space/trailing-ideographic-space-break-spaces-003.html ref
+css/css-text/white-space/trailing-ideographic-space-break-spaces-004.html ref
+css/css-text/white-space/trailing-ideographic-space-break-spaces-005.html ref
+css/css-text/white-space/trailing-ideographic-space-break-spaces-006.html ref
 css/css-text/white-space/trailing-ideographic-space-break-spaces-007.html ref
 css/css-text/white-space/trailing-ideographic-space-break-spaces-008.html ref
 css/css-text/white-space/trailing-other-space-separators-break-spaces-001.html ref
