@@ -1954,6 +1954,12 @@ func (c *inlineContent) minContent() float32 {
 		if p.kind != edge && p.kind != atomic {
 			bare = false
 		}
+		if c.held(i) {
+			cur.step(p, 0)
+			minW = max(minW, cur.end())
+			cur = c.pen(0)
+			continue
+		}
 		switch p.kind {
 		case word, marker:
 			cur.step(p, 0)
@@ -1978,10 +1984,6 @@ func (c *inlineContent) minContent() float32 {
 			cur = c.pen(0)
 		case gap:
 			switch {
-			case c.held(i):
-				cur.step(p, 0)
-				minW = max(minW, cur.end())
-				cur = c.pen(0)
 			case !c.wrapsAt(i):
 				cur.step(p, 0)
 				if !collapses(c.runs[p.run].st.WhiteSpace) {
@@ -2000,13 +2002,7 @@ func (c *inlineContent) minContent() float32 {
 				minW = max(minW, cur.end()+p.hyphen)
 				cur = c.pen(0)
 			}
-		case tab:
-			if c.held(i) {
-				cur.step(p, 0)
-				minW = max(minW, cur.end())
-			}
-			cur = c.pen(0)
-		case breakHere, newline, anchor:
+		case tab, breakHere, newline, anchor:
 			cur = c.pen(0)
 		}
 	}
