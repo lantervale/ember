@@ -203,3 +203,29 @@ func TestAKeptSpaceThatDoesNotWrapWidensBesideTextThatDoes(t *testing.T) {
 	tr := lay(el(dom.Div, width(0), shrunk), 800)
 	assert.Equal(t, geom.V2(20, 20), tr.Of[shrunk].Size)
 }
+
+// The first is a line of css-text/white-space/white-space-intrinsic-size-021, its break in
+// a pseudo-element of its own.
+func TestASpaceThatCollapsesAtTheEndOfALineAddsNoWidth(t *testing.T) {
+	breaks := func() *dom.Node { return el(dom.Span, whiteSpace(computed.PreLine), text("\n")) }
+	empty := func() *dom.Node { return el(dom.Span, whiteSpace(computed.Normal)) }
+	kept := el(dom.Span, whiteSpace(computed.Pre), text(" "))
+	padded := el(dom.Span, padLeft5)
+	for _, c := range []struct {
+		name    string
+		content []*dom.Node
+		want    float32
+	}{
+		{"before a break in an element", []*dom.Node{text("H "), breaks(), text("H")}, 10},
+		{"before an empty element, last", []*dom.Node{breaks(), text("H "), empty()}, 10},
+		{"before an element with text", []*dom.Node{breaks(), text("H "), el(dom.Span, nil, text("H"))}, 30},
+		{"before a kept space, an edge after it", []*dom.Node{breaks(), text("H "), kept, padded}, 35},
+	} {
+		shrunk := el(dom.Div, func(st *computed.Computed) {
+			st.Display = computed.InlineBlock
+			st.WhiteSpace = computed.NoWrapSpace
+		}, c.content...)
+		tr := lay(el(dom.Div, width(0), shrunk), 800)
+		assert.InDelta(t, c.want, tr.Of[shrunk].Size.X, 1e-3, c.name)
+	}
+}
