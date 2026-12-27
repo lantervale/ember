@@ -444,13 +444,13 @@ func (s *Set) advanceAmid(f computed.Font, text, lead, trail, before, after stri
 	key := s.advances.keyOf(f, text, before, after, all)
 	key.lead, key.trail = lead, trail
 	if m, ok := s.advances.get(key); ok {
-		s.counted += m.counted
+		s.counted += int(m.counted)
 		return m.width
 	}
 
 	counted := s.counted
 	w := s.measureIn(f, lead+text+trail, before, after, part{len(lead), len(lead) + len(text)})
-	s.advances.put(key, measured{width: w, counted: s.counted - counted})
+	s.advances.put(key, measured{width: w, counted: int32(s.counted - counted)})
 
 	return w
 }
@@ -463,13 +463,13 @@ func (s *Set) advanceIn(f computed.Font, text, before, after string, own part) f
 	}
 	key := s.advances.keyOf(f, text, before, after, own)
 	if m, ok := s.advances.get(key); ok {
-		s.counted += m.counted
+		s.counted += int(m.counted)
 		return m.width
 	}
 
 	counted := s.counted
 	w := s.measureIn(f, text, before, after, own)
-	s.advances.put(key, measured{width: w, counted: s.counted - counted})
+	s.advances.put(key, measured{width: w, counted: int32(s.counted - counted)})
 
 	return w
 }
