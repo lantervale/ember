@@ -5,6 +5,13 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
+// folderItemStyle is what an item of the path pop-up's menu has besides.
+//
+//nolint:gochecknoglobals // made once, shared by every path pop-up
+var folderItemStyle = style.New(
+	style.Gap(style.Px(6)),
+)
+
 // pathPopUpLook draws a folder glyph, the folder in bold, the two above it dimmer, cut at 300px.
 func pathPopUpLook() []rule {
 	popUp := selector.Class("kit-path-pop-up")
@@ -60,13 +67,6 @@ func pathPopUpLook() []rule {
 			style.Flex(0, 0, style.Auto),
 			style.Color(style.Var(MutedColor)),
 			style.TextShadow(style.NoShadow),
-		),
-		typed(popUp.Descendant(selector.Class("kit-menu-item")),
-			style.Gap(style.Px(6)),
-		),
-		typed(selector.Class("kit-menu-check"),
-			style.Flex(0, 0, style.Auto),
-			style.Width(style.Px(14)),
 		),
 	}
 }

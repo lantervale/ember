@@ -34,10 +34,10 @@ func main() {
 	}
 	for _, s := range states {
 		d.Body().Append(kit.Label(s.name, ui.Class("kit-form-label")))
-		for _, class := range []string{"", "kit-primary", "kit-destructive"} {
+		for _, variant := range []ui.Arg{nil, kit.Primary(), kit.Destructive()} {
 			args := []ui.Arg{}
-			if class != "" {
-				args = append(args, ui.Class(class))
+			if variant != nil {
+				args = append(args, variant)
 			}
 			if s.state == dom.Disabled {
 				args = append(args, ui.Disabled())

@@ -72,7 +72,23 @@ func newFoldBar(args ...ui.Arg) *ui.Node { return doing(foldBarName, ui.Disclose
 // columns.
 func newRow(args ...ui.Arg) *ui.Node { return playing(rowName, "row", args) }
 
-func newCell(args ...ui.Arg) *ui.Node { return playing(cellName, "gridcell", args) }
+// newDataRow is a row under the titles.
+func newDataRow(cells ...*ui.Node) *ui.Node {
+	row := newRow(ui.DefaultStyle(rowStyle))
+	row.Append(cells...)
+
+	return row
+}
+
+func newCell(args ...ui.Arg) *ui.Node {
+	cell := playing(cellName, "gridcell", nil)
+	ui.DefaultStyle(cellStyle).Apply(cell)
+	for _, arg := range args {
+		arg.Apply(cell)
+	}
+
+	return cell
+}
 
 func newTitle(args ...ui.Arg) *ui.Node { return playing(titleName, "columnheader", args) }
 

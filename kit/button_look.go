@@ -1,76 +1,78 @@
 package kit
 
 import (
-	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
 
-func buttonLook() []rule {
-	button := selector.Class("kit-button")
-	primary := button.Class("kit-primary")
-	destructive := button.Class("kit-destructive")
+// The button's own style, and its variants, which only give its colours other values.
+//
+//nolint:gochecknoglobals // made once, shared by every button
+var (
+	buttonStyle = style.New(
+		style.PaddingXY(style.Px(10), style.Px(4)),
+		style.Border(style.Px(1), style.BorderSolid, style.Var(BorderColor)),
+		style.BorderRadius(style.Px(4)),
+		style.BackgroundColor(style.Var(ButtonColor)),
+		style.Color(style.Var(ButtonTextColor)),
+		style.TextShadow(style.VarInto(ButtonTextShadowColor, textShadow)),
+		style.Cursor(style.CursorPointer),
 
-	return []rule{
-		typed(button,
-			style.PaddingXY(style.Px(10), style.Px(4)),
-			style.Border(style.Px(1), style.BorderSolid, style.Var(BorderColor)),
-			style.BorderRadius(style.Px(4)),
-			style.BackgroundColor(style.Var(ButtonColor)),
-			style.Color(style.Var(LightTextColor)),
-			style.TextShadow(style.Shadow{
-				X:     style.Px(1),
-				Y:     style.Px(1.5),
-				Color: style.RGBA(0, 0, 0, 0.8),
-			}),
+		style.When(
+			style.Hovered,
+			style.BackgroundColor(style.Var(ButtonHoverColor)),
+			style.Color(style.Var(ButtonHoverTextColor)),
 		),
-		typed(button.Hover(),
-			style.BackgroundColor(style.Var(HoverColor)),
-			style.Color(style.Var(AccentColor)),
+		style.When(
+			style.Pressed,
+			style.BackgroundColor(style.Var(ButtonActiveColor)),
+			style.Color(style.Var(ButtonActiveTextColor)),
 		),
-		typed(button.Active(),
-			style.BackgroundColor(style.Var(ActiveColor)),
-			style.Color(style.Var(AccentColor)),
-		),
-		typed(button.FocusVisible(),
+		style.When(
+			style.FocusShown,
 			style.Outline(style.Px(2), style.OutlineSolid, style.Var(AccentColor)),
 			style.OutlineOffset(style.Px(0)),
 		),
-
-		typed(primary,
-			style.BackgroundColor(style.Hex("#e0a040")),
-			style.Color(style.Hex("#2a1a08")),
-			style.TextShadow(style.NoShadow),
-		),
-		typed(primary.Hover(),
-			style.BackgroundColor(style.Hex("#eab25a")),
-		),
-		typed(primary.Active(),
-			style.BackgroundColor(style.Hex("#c88a2c")),
-		),
-
-		typed(destructive,
-			style.BackgroundColor(style.Hex("#c8473d")),
-			style.Color(style.Hex("#fff2ee")),
-			style.TextShadow(style.NoShadow),
-		),
-		typed(destructive.Hover(),
-			style.BackgroundColor(style.Hex("#d65a4f")),
-			style.Color(style.Hex("#fff")),
-		),
-		typed(destructive.Active(),
-			style.BackgroundColor(style.Hex("#a83a31")),
-			style.Color(style.Hex("#fff")),
-		),
-
-		typed(button.Disabled(),
+		style.When(
+			style.Disabled,
 			style.BackgroundColor(style.Var(DisabledColor)),
 			style.Color(style.Var(MutedColor)),
-		),
-		typed(button,
-			style.Cursor(style.CursorPointer),
-		),
-		typed(button.Disabled(),
 			style.Cursor(style.CursorDefault),
 		),
+	)
+
+	primaryStyle = style.New(
+		style.Set(ButtonColor, style.Hex("#e0a040")),
+		style.Set(ButtonHoverColor, style.Hex("#eab25a")),
+		style.Set(ButtonActiveColor, style.Hex("#c88a2c")),
+		style.Set(ButtonTextColor, style.Hex("#2a1a08")),
+		style.Set(ButtonHoverTextColor, style.Hex("#2a1a08")),
+		style.Set(ButtonActiveTextColor, style.Hex("#2a1a08")),
+		style.Set(ButtonTextShadowColor, style.RGBA(0, 0, 0, 0)),
+	)
+
+	destructiveStyle = style.New(
+		style.Set(ButtonColor, style.Hex("#c8473d")),
+		style.Set(ButtonHoverColor, style.Hex("#d65a4f")),
+		style.Set(ButtonActiveColor, style.Hex("#a83a31")),
+		style.Set(ButtonTextColor, style.Hex("#fff2ee")),
+		style.Set(ButtonHoverTextColor, style.Hex("#fff")),
+		style.Set(ButtonActiveTextColor, style.Hex("#fff")),
+		style.Set(ButtonTextShadowColor, style.RGBA(0, 0, 0, 0)),
+	)
+
+	// menuButtonStyle has a button's menu open against it.
+	menuButtonStyle = style.New(
+		style.Position(style.PositionRelative),
+	)
+)
+
+// textShadow is the shadow under a button's text, in colour.
+func textShadow(colour style.AnyColor) []style.Shadow {
+	under := style.Shadow{
+		X:     style.Px(1),
+		Y:     style.Px(1.5),
+		Color: colour,
 	}
+
+	return []style.Shadow{under}
 }

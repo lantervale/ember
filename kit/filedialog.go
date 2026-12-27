@@ -269,7 +269,7 @@ func (d *FileDialog) build() {
 	d.info = newBox(ui.Class("kit-file-info"), ui.Attr("hidden", ""))
 	d.hint = Label("", ui.Class("kit-file-hint"))
 	d.cancel = Button("Cancel", ui.Class("kit-file-cancel"), ui.Attr("data-name", "cancel"))
-	d.ok = Button(openTitle, ui.Class("kit-primary", "kit-file-ok"), ui.Attr("data-name", "ok"))
+	d.ok = Button(openTitle, Primary(), ui.Class("kit-file-ok"), ui.Attr("data-name", "ok"))
 	labels := make([]string, len(d.types))
 	for i, t := range d.types {
 		labels[i] = t.label()
@@ -865,7 +865,7 @@ func (d *FileDialog) row(e *fileEntry) *ui.Node {
 	if e.dir {
 		size, glyph = "—", folderGlyph()
 	}
-	r := newRow(
+	r := newDataRow(
 		newCell(ui.Class("kit-file-name"), glyph, newText(ui.Text(path.Base(e.path)))),
 		newCell(ui.Text(d.date(e.mod))),
 		newCell(ui.Text(size)),
@@ -1072,7 +1072,7 @@ func (d *FileDialog) confirm(p string) {
 	d.replacing = p
 	d.alert = Alert("Replace “"+path.Base(p)+"”?",
 		"A file with that name already exists in "+d.folderLabel(path.Dir(p))+". Replacing it overwrites what it holds.",
-		Button("Keep"), Button("Replace", ui.Class("kit-destructive")))
+		Button("Keep"), Button("Replace", Destructive()))
 	ui.On(d.alert, ui.EventClose, func(w *world.World, e ui.Event) {
 		d.node.Remove(d.alert)
 		d.alert = nil

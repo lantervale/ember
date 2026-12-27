@@ -6,17 +6,18 @@
 /* A caption over the titles, or under the rows with Below, ruled off; a footer's rows ruled off under the body, muted. */
 .kit-table caption { padding: 6px 8px; border-bottom: 1px solid var(--window-edge); font-size: 12px; text-align: start; }
 .kit-table caption.kit-below { caption-side: bottom; border-bottom: none; border-top: 1px solid var(--window-edge); }
+.kit-table tfoot { --row-stripe-color: rgba(0, 0, 0, 0); --row-hover-color: rgba(0, 0, 0, 0); }
 .kit-table tfoot :is(kit-table-cell, td) { border-top: 1px solid var(--window-edge); color: var(--muted-color); }
 .kit-table :is(kit-table-title, th) { padding: 5px 8px; color: var(--muted-color); font-size: 11px; font-weight: normal; text-align: left; white-space: nowrap; }
-.kit-table :is(kit-table-cell, td) { padding: 4px 8px; white-space: nowrap; }
-.kit-table .kit-right:is(kit-table-title, th), .kit-table .kit-right:is(kit-table-cell, td) { text-align: right; }
-.kit-table .kit-center:is(kit-table-title, th), .kit-table .kit-center:is(kit-table-cell, td) { text-align: center; }
-.kit-table kit-table-rows > :is(kit-table-row, tr):nth-child(2n) { background-color: rgba(255, 255, 255, 0.025); }
-.kit-table kit-table-rows > :is(kit-table-row, tr):hover { background-color: rgba(255, 255, 255, 0.05); }
-.kit-table kit-table-rows > [aria-selected="true"]:is(kit-table-row, tr) > :is(kit-table-cell, td) { background-color: #e0a040; color: #2a1a08; }
-.kit-table kit-table-rows > [aria-selected="true"]:is(kit-table-row, tr) > :is(kit-table-cell, td):first-child { border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
-.kit-table kit-table-rows > [aria-selected="true"]:is(kit-table-row, tr) > :is(kit-table-cell, td):last-child { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
-.kit-table kit-table-rows > [aria-disabled="true"]:is(kit-table-row, tr) > :is(kit-table-cell, td) { color: #6b635a; }
+.kit-table td { padding: 4px 8px; white-space: nowrap; }
+.kit-table .kit-right:is(kit-table-title, th), .kit-table td.kit-right { text-align: right; }
+.kit-table .kit-center:is(kit-table-title, th), .kit-table td.kit-center { text-align: center; }
+.kit-table kit-table-rows > tr:nth-child(2n) { background-color: var(--row-stripe-color); }
+.kit-table kit-table-rows > tr:hover { background-color: var(--row-hover-color); }
+.kit-table kit-table-rows > tr[aria-selected="true"] > td { background-color: var(--row-selected-color); color: var(--row-selected-text-color); }
+.kit-table kit-table-rows > tr[aria-selected="true"] > td:first-child { border-top-left-radius: 4px; border-bottom-left-radius: 4px; }
+.kit-table kit-table-rows > tr[aria-selected="true"] > td:last-child { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
+.kit-table kit-table-rows > tr[aria-disabled="true"] > td { color: var(--row-dimmed-text-color); }
 .kit-table [aria-sort="ascending"]:is(kit-table-title, th), .kit-table [aria-sort="descending"]:is(kit-table-title, th) { color: var(--light-text); }
 /* The sort arrow, the old ember/ui's 8×4 triangle at the title's right, drawn from a 2x picture; the title keeps clear of it. */
 .kit-table [aria-sort]:is(kit-table-title, th) { padding-right: 22px; }

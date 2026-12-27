@@ -26,7 +26,8 @@ body { background-color: var(--window-color); padding: 16px; display: grid; grid
 .swatch { height: 24px; }
 .half { width: 50%; }
 .dialog { width: 200px; padding: 0; }
-.kit-button { width: 90px; text-align: center; }
+.button { width: 90px; padding: 4px 10px; border-radius: 4px; background-color: var(--button-color);
+  text-align: center; text-shadow: 1px 1.5px rgba(0, 0, 0, 0.8); }
 .pillar { width: 16px; height: 80px; }
 .bar { width: 200px; height: 16px; }
 .frame { display: block; width: 96px; height: 40px; }
@@ -45,7 +46,7 @@ func main() {
 	row("nine-patch", kit.NinePatch("panel.png", 8, 8, 8, 8, ui.Class("dialog"),
 		kit.Label("Delete this file?", ui.Class("kit-alert-title")),
 		kit.Label("This can't be undone.", ui.Class("kit-alert-message", "kit-wrap"))), "text")
-	row("nine-patch button", kit.NinePatch("panel.png", 8, 8, 8, 8, ui.Class("kit-button"), kit.Label("Save")), "text")
+	row("nine-patch button", kit.NinePatch("panel.png", 8, 8, 8, 8, ui.Class("button"), kit.Label("Save")), "text")
 	row("nine-patch bar", kit.NinePatch("panel.png", 8, 8, 8, 8, ui.Class("bar")))
 	row("image", kit.Image("panel.png"))
 	row("scale", kit.Image("panel.png", ui.Class("frame")))

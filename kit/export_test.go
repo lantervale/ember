@@ -23,5 +23,9 @@ func Looks() map[string][]style.Ruleset {
 		}
 	}
 
+	for _, r := range elementsLook() {
+		rulesets["00-elements"] = append(rulesets["00-elements"], r.ruleset())
+	}
+
 	return rulesets
 }

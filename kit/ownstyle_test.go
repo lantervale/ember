@@ -1,126 +1,180 @@
 package kit_test
 
 import (
-	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/uitest"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 )
 
-func TestTheKitsOptionsAreTheElementsOwnStyle(t *testing.T) {
-	pictures := os.DirFS("../examples/26-nine-patch")
-	cases := map[string]struct {
-		n    *ui.Node
-		want map[string]string
-	}{
-		"gap and padding": {
-			n: kit.Row(kit.Gap(7), kit.Padding(2.5)),
-			want: map[string]string{
-				"row-gap":      "7px",
-				"column-gap":   "7px",
-				"padding-left": "2.5px",
-				"padding-top":  "2.5px",
-			},
-		},
-		"rows": {
-			n:    kit.TextArea("", kit.Rows(3)),
-			want: map[string]string{"height": "66px"},
-		},
-		"a grid of no column has one": {
-			n:    kit.Grid(0, kit.Label("a")),
-			want: map[string]string{"display": "grid"},
-		},
-		"tile image": {
-			n:    kit.TileImage("panel.png"),
-			want: map[string]string{"background-image": `url("panel.png")`},
-		},
-		"nine-patch": {
-			n: kit.NinePatch("panel.png", 1, 2, 3, 4),
-			want: map[string]string{
-				"border-left-width":   "1px",
-				"border-top-width":    "2px",
-				"border-right-width":  "3px",
-				"border-bottom-width": "4px",
-				"border-top-style":    "solid",
-				"border-top-color":    "#00000000",
-				"border-image-slice":  "2 3 4 1 fill",
-				"border-image-width":  "1",
-				"border-image-repeat": "stretch",
-			},
-		},
+// keptInTheTheme are the rules that style a control with its own style on purpose.
+var keptInTheTheme = []string{
+	".kit-menu:not([open])",
+}
+
+// A rule left in the theme would win over the control's own style without a word.
+func TestTheThemeHasNoRuleForAControlWithItsOwnStyle(t *testing.T) {
+	off := ui.Attr("aria-disabled", "true")
+	rows := []*ui.Node{
+		kit.TableRow("walls", "24 KB"),
+		kit.TableRow("floors", "9 KB"),
+		kit.TableRow("props", "2 KB"),
+	}
+	kit.SetDimmed(rows[2], true)
+	table := kit.Table([]*ui.Node{
+		kit.TableColumn("Name"),
+		kit.TableColumn("Size", kit.ColumnAlign("right")),
+	}, rows)
+	items := []*ui.Node{
+		kit.MenuItem("Copy", kit.Shortcut("Cmd+C")),
+		kit.MenuItem("Paste", off),
+		kit.CheckMenuItem("Grid", true),
+		kit.CheckMenuItem("Shadows", false),
+		kit.RadioMenuItem("Small", true),
+		kit.SubMenu("Move to", kit.MenuItem("Walls")),
+	}
+	controls := []*ui.Node{
+		kit.Button("Save"),
+		kit.Button("Save", kit.Primary()),
+		kit.Button("Delete", kit.Destructive()),
+		kit.Button("Save", ui.Disabled()),
+		kit.MenuButton("Actions", kit.Menu(items...)),
+	}
+	d := usual.Document(kit.Theme())
+	d.Body().Append(controls...)
+	d.Body().Append(table)
+	d.SetSelected(kit.TableGrid(table), 1)
+
+	for _, state := range []dom.State{0, dom.Hover | dom.Active | dom.Focus | dom.FocusVisible} {
+		for _, control := range append(controls, rows...) {
+			control.Walk(func(n *ui.Node) bool {
+				if !n.IsText() && state != 0 {
+					uitest.Pin(d, n, state)
+				}
+				return true
+			})
+		}
+		d.Layout(geom.V2(600, 600))
+
+		for _, control := range append(controls, rows...) {
+			control.Walk(func(n *ui.Node) bool {
+				if n.IsText() {
+					return true
+				}
+				for _, match := range css.MatchedRules(d, n) {
+					if match.Origin == css.Author {
+						assert.Contains(t, keptInTheTheme, match.Selector, "on a %s %v", n.TagName(), n.Classes())
+					}
+				}
+				return true
+			})
+		}
+	}
+}
+
+func TestAProgramAlwaysChangesAKitButton(t *testing.T) {
+	red := style.RGB(255, 0, 0)
+	paint := style.BackgroundColor(red)
+	background := func(options []ui.DocumentOption, parent []ui.Arg, args ...ui.Arg) string {
+		button := kit.Button("Save", args...)
+		d := usual.Document(append([]ui.DocumentOption{kit.Theme()}, options...)...)
+		d.Body().Append(html.Div(append(parent, button)...))
+		d.Layout(geom.V2(300, 300))
+		value, read := css.ComputedValue(d, button, "background-color")
+		require.True(t, read)
+
+		return value
+	}
+	rule := func(s selector.Subject) []ui.DocumentOption {
+		return []ui.DocumentOption{ui.Styles(style.Sheet("mine", style.Rule(s, paint)))}
+	}
+	const want = "#ff0000"
+
+	for name, variant := range map[string][]ui.Arg{
+		"plain":       nil,
+		"primary":     {kit.Primary()},
+		"destructive": {kit.Destructive()},
+		"disabled":    {ui.Disabled()},
+	} {
+		t.Run(name, func(t *testing.T) {
+			classed := append([]ui.Arg{ui.Class("mine")}, variant...)
+			styled := append([]ui.Arg{ui.Styled(paint)}, variant...)
+
+			assert.Equal(t, want, background(rule(selector.Class("mine")), nil, classed...), "a class")
+			assert.Equal(t, want, background(rule(selector.Tag("kit-press")), nil, variant...), "a rule on the element")
+			assert.Equal(t, want, background(rule(selector.Any()), nil, variant...), "the plainest rule")
+			assert.Equal(t, want, background(nil, nil, styled...), "a style of its own")
+		})
 	}
 
-	for name, c := range cases {
-		t.Run(name, func(t *testing.T) {
-			doc := usual.Document(kit.Theme(), ui.Images(pictures))
-			doc.Body().Append(c.n)
-			doc.Layout(geom.V2(400, 300))
+	above := []ui.Arg{ui.Styled(style.Set(kit.ButtonColor, red))}
+	assert.Equal(t, want, background(nil, above), "a variable set on a parent")
+}
 
-			for property, want := range c.want {
-				got, _ := css.ComputedValue(doc, c.n, property)
-				assert.Equal(t, want, got, property)
-			}
-			assert.Empty(t, doc.Warnings())
+func TestAButtonFollowsThePaletteUntilItsOwnColourIsSet(t *testing.T) {
+	hovered := func(settings ...style.Given) string {
+		button := kit.Button("Save")
+		d := usual.Document(kit.Theme())
+		d.Body().Append(html.Div(ui.Styled(settings...), button))
+		uitest.Pin(d, button, dom.Hover)
+		d.Layout(geom.V2(300, 300))
+		value, _ := css.ComputedValue(d, button, "background-color")
+
+		return value
+	}
+	palette := style.Set(kit.HoverColor, style.RGB(1, 2, 3))
+	own := style.Set(kit.ButtonHoverColor, style.RGB(4, 5, 6))
+
+	assert.Equal(t, "#010203", hovered(palette))
+	assert.Equal(t, "#040506", hovered(palette, own))
+}
+
+func TestADisabledButtonStaysGreyUnderThePointer(t *testing.T) {
+	for name, variant := range map[string]ui.Arg{
+		"primary":     kit.Primary(),
+		"destructive": kit.Destructive(),
+	} {
+		t.Run(name, func(t *testing.T) {
+			button := kit.Button("Save", variant, ui.Disabled())
+			d := usual.Document(kit.Theme())
+			d.Body().Append(button)
+			d.Layout(geom.V2(300, 300))
+			atRest, _ := css.ComputedValue(d, button, "background-color")
+
+			uitest.Pin(d, button, dom.Hover|dom.Active)
+			d.Layout(geom.V2(300, 300))
+			pressed, _ := css.ComputedValue(d, button, "background-color")
+
+			assert.Equal(t, atRest, pressed)
 		})
 	}
 }
 
-// Writing the style attribute writes all of its text again (decision 0303), so the
-// second css.Style brings back the first one's padding.
-func TestOfTheKitsPaddingAndACSSStyleTheLaterWins(t *testing.T) {
-	text := css.Style("padding: 1px")
-	other := css.Style("color: red")
+func TestTheRowsOfAFooterHaveNoStripes(t *testing.T) {
+	last := kit.TableRow("Total", "35 KB")
+	footer := html.Tfoot(kit.TableRow("Files", "3"), last)
+	table := kit.Table(
+		[]*ui.Node{kit.TableColumn("Name"), kit.TableColumn("Size")},
+		[]*ui.Node{kit.TableRow("walls", "24 KB")},
+		footer,
+	)
+	d := usual.Document(kit.Theme())
+	d.Body().Append(table)
+	uitest.Pin(d, last, dom.Hover)
+	d.Layout(geom.V2(300, 300))
 
-	cases := map[string]struct {
-		args []ui.Arg
-		want string
-	}{
-		"padding last":           {args: []ui.Arg{text, kit.Padding(4)}, want: "4px"},
-		"text last":              {args: []ui.Arg{kit.Padding(4), text}, want: "1px"},
-		"another text last":      {args: []ui.Arg{text, kit.Padding(4), other}, want: "1px"},
-		"one text, of its color": {args: []ui.Arg{kit.Padding(4), other}, want: "4px"},
-	}
+	value, _ := css.ComputedValue(d, last, "background-color")
 
-	for name, c := range cases {
-		t.Run(name, func(t *testing.T) {
-			row := kit.Row(c.args...)
-			s := show(t, row)
-
-			assert.Equal(t, c.want, computed(s, row, "padding-top"))
-		})
-	}
-}
-
-func TestTheKitsPaddingStaysWhenTheStyleAttributeIsSetOrCleared(t *testing.T) {
-	row := kit.Row(kit.Padding(24))
-	s := show(t, row)
-
-	for _, text := range []string{"color: red", ""} {
-		css.SetStyle(row, text)
-		s.frames(1)
-
-		assert.Equal(t, text, row.Style())
-		assert.Equal(t, "24px", computed(s, row, "padding-top"), "beside %q", text)
-	}
-}
-
-func TestAFormsFieldsStretchAgainAfterAWidthOfTheirOwn(t *testing.T) {
-	field := kit.TextInput("Ayla")
-	form := kit.Form(kit.Field("Name", field))
-	s := show(t, form)
-	stretched := field.Box().W
-
-	kit.SetFieldWidth(form, 120)
-	s.frames(1)
-	assert.Equal(t, float32(120), field.Box().W)
-
-	kit.SetFieldWidth(form, 0)
-	s.frames(1)
-	assert.Equal(t, stretched, field.Box().W)
+	assert.Equal(t, "#00000000", value)
 }

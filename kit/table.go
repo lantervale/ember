@@ -33,7 +33,7 @@ func NoHeader() ui.Arg { return ui.Class("kit-no-header") }
 
 // TableRow is a row of a Table, one cell per text.
 func TableRow(cells ...string) *ui.Node {
-	r := newRow()
+	r := newDataRow()
 	for _, c := range cells {
 		r.Append(newCell(ui.Text(c)))
 	}
@@ -140,19 +140,28 @@ func titlesRow(columns []*ui.Node) *ui.Node {
 	return row
 }
 
+// alignAttribute holds a cell's alignment, for its style.
+const alignAttribute = "data-align"
+
 // align gives each cell of rows its column's kit-right or kit-center, and
 // reports whether one of them spans down into the rows under it.
 func align(columns, rows []*ui.Node) bool {
-	return eachCell(columns, rows, func(cell *ui.Node, alignment string) { cell.AddClass(alignment) })
+	return eachCell(columns, rows, func(cell *ui.Node, alignment string) {
+		cell.AddClass("kit-" + alignment)
+		cell.SetAttr(alignAttribute, alignment)
+	})
 }
 
 // unalign takes back from the cells of rows what align gave them.
 func unalign(columns, rows []*ui.Node) {
-	eachCell(columns, rows, func(cell *ui.Node, alignment string) { cell.RemoveClass(alignment) })
+	eachCell(columns, rows, func(cell *ui.Node, alignment string) {
+		cell.RemoveClass("kit-" + alignment)
+		cell.RemoveAttr(alignAttribute)
+	})
 }
 
 // eachCell gives f each cell of rows that stands in an aligned column, and
-// that column's class: the columns found past titles spanning several and
+// that column's alignment: the columns found past titles spanning several and
 // cells spanning down from the rows above. It reports whether a cell of
 // rows spans down.
 func eachCell(columns, rows []*ui.Node, f func(cell *ui.Node, alignment string)) bool {
@@ -182,8 +191,8 @@ func eachCell(columns, rows []*ui.Node, f func(cell *ui.Node, alignment string))
 			}
 			spans = spans || rowspan(cell) > 1
 			if col < len(heads) {
-				for _, alignment := range []string{"kit-right", "kit-center"} {
-					if heads[col].HasClass(alignment) {
+				for _, alignment := range []string{"right", "center"} {
+					if heads[col].HasClass("kit-" + alignment) {
 						f(cell, alignment)
 					}
 				}

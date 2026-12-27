@@ -23,7 +23,7 @@ func tableBoxLook() []rule {
 	table := selector.Tag(gridName)
 	caption := selector.Tag("caption")
 	title := tableTitles()
-	cell := tableCells()
+	footer := well.Descendant(selector.Tag("tfoot"))
 
 	return []rule{
 		typed(well,
@@ -59,7 +59,11 @@ func tableBoxLook() []rule {
 			style.BorderBottom(style.BorderMedium, style.BorderNone, style.CurrentColor),
 			style.BorderTop(style.Px(1), style.BorderSolid, style.Var(WindowEdgeColor)),
 		),
-		typed(well.Descendant(selector.Tag("tfoot")).Descendant(cell),
+		typed(footer,
+			style.Set(RowStripeColor, style.RGBA(0, 0, 0, 0)),
+			style.Set(RowHoverColor, style.RGBA(0, 0, 0, 0)),
+		),
+		typed(footer.Descendant(tableCells()),
 			style.BorderTop(style.Px(1), style.BorderSolid, style.Var(WindowEdgeColor)),
 			style.Color(style.Var(MutedColor)),
 		),
@@ -74,12 +78,72 @@ func tableBoxLook() []rule {
 	}
 }
 
-// tableRowsLook draws the cells and the rows.
+// What a row gives its cells.
+//
+//nolint:gochecknoglobals // as the palette
+var (
+	cellColor  = style.Custom("cell-color", style.RGBA(0, 0, 0, 0))
+	cellCorner = style.Custom("cell-corner", style.Px(0))
+)
+
+// The style of a row under the titles, and of its cells.
+//
+//nolint:gochecknoglobals // made once, shared by every row
+var (
+	rowStyle = style.New(
+		style.When(
+			style.Even,
+			style.BackgroundColor(style.Var(RowStripeColor)),
+		),
+		style.When(
+			style.Hovered,
+			style.BackgroundColor(style.Var(RowHoverColor)),
+		),
+		style.When(
+			style.Attribute("aria-selected", "true"),
+			style.Color(style.Var(RowSelectedTextColor)),
+			style.Set(cellCorner, style.Px(4)),
+			style.Set(cellColor, style.Hex("#e0a040")),
+		),
+		style.When(
+			style.Attribute("aria-disabled", "true"),
+			style.Color(style.Var(RowDimmedTextColor)),
+		),
+	)
+
+	cellStyle = style.New(
+		style.PaddingXY(style.Px(8), style.Px(4)),
+		style.WhiteSpace(style.WhiteSpaceNoWrap),
+		style.BackgroundColor(style.Var(cellColor)),
+
+		style.When(
+			style.Attribute(alignAttribute, "right"),
+			style.TextAlign(style.TextAlignRight),
+		),
+		style.When(
+			style.Attribute(alignAttribute, "center"),
+			style.TextAlign(style.TextAlignCenter),
+		),
+		style.When(
+			style.First,
+			style.BorderTopLeftRadius(style.Var(cellCorner)),
+			style.BorderBottomLeftRadius(style.Var(cellCorner)),
+		),
+		style.When(
+			style.Last,
+			style.BorderTopRightRadius(style.Var(cellCorner)),
+			style.BorderBottomRightRadius(style.Var(cellCorner)),
+		),
+	)
+)
+
+// tableRowsLook draws the rows of HTML a program puts in a table, a tr and its tds, as the
+// kit's own (rowStyle).
 func tableRowsLook() []rule {
 	well := selector.Class("kit-table")
 	title := tableTitles()
-	cell := tableCells()
-	row := well.Descendant(selector.Tag(rowsName)).Child(tableRows())
+	cell := selector.Tag("td")
+	row := well.Descendant(selector.Tag(rowsName)).Child(selector.Tag("tr"))
 	selected := row.Attr(selector.Attr("aria-selected").Equals("true"))
 
 	return []rule{
@@ -94,14 +158,14 @@ func tableRowsLook() []rule {
 			style.TextAlign(style.TextAlignCenter),
 		).also(well.Descendant(cell.Class("kit-center"))),
 		typed(row.NthChild(2, 0),
-			style.BackgroundColor(style.RGBA(255, 255, 255, 0.025)),
+			style.BackgroundColor(style.Var(RowStripeColor)),
 		),
 		typed(row.Hover(),
-			style.BackgroundColor(style.RGBA(255, 255, 255, 0.05)),
+			style.BackgroundColor(style.Var(RowHoverColor)),
 		),
 		typed(selected.Child(cell),
-			style.BackgroundColor(style.Hex("#e0a040")),
-			style.Color(style.Hex("#2a1a08")),
+			style.BackgroundColor(style.Var(RowSelectedColor)),
+			style.Color(style.Var(RowSelectedTextColor)),
 		),
 		typed(selected.Child(cell.FirstChild()),
 			style.BorderTopLeftRadius(style.Px(4)),
@@ -112,7 +176,7 @@ func tableRowsLook() []rule {
 			style.BorderBottomRightRadius(style.Px(4)),
 		),
 		typed(row.Attr(selector.Attr("aria-disabled").Equals("true")).Child(cell),
-			style.Color(style.Hex("#6b635a")),
+			style.Color(style.Var(RowDimmedTextColor)),
 		),
 	}
 }
@@ -158,12 +222,8 @@ func tableTitlesLook() []rule {
 	}
 }
 
-// tableRows, tableCells and tableTitles are what a Table is made of, and the rows of HTML a
-// program puts in it.
-func tableRows() selector.Selector {
-	return selector.Any().Is(selector.Tag(rowName), selector.Tag("tr"))
-}
-
+// tableCells and tableTitles are what a Table is made of, and the cells of HTML a program
+// puts in it.
 func tableCells() selector.Selector {
 	return selector.Any().Is(selector.Tag(cellName), selector.Tag("td"))
 }
