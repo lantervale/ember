@@ -141,6 +141,27 @@ func (r *restyler) warnOf(n *dom.Node, refused []*rules.Declaration) {
 	}
 }
 
+// learnBelow learns the variables named by the elements to restyle under n, itself
+// among them: the registry is made once, before any of them is styled.
+func (r *restyler) learnBelow(n *dom.Node) {
+	if n.IsText() {
+		return
+	}
+
+	data := dom.Data(n)
+	unstyled := data.Style == nil
+	if unstyled || data.Dirty&dom.DirtyStyle != 0 {
+		r.learnStyled(n)
+	}
+	if !unstyled && data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) == 0 {
+		return
+	}
+
+	for _, child := range n.Children() {
+		r.learnBelow(child)
+	}
+}
+
 // learnStyled learns the variables the typed style of n names.
 func (r *restyler) learnStyled(n *dom.Node) {
 	if r.env.variables == nil {
