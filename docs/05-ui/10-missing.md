@@ -159,7 +159,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `line-clamp: auto` whose height holds no line | shows the first, where Chrome shows none and is no taller than its padding |
 | `line-clamp: auto` whose last line fits but the padding below it in its block doesn't | the blocks after the clamp laid out whole, where Chrome's keep the clamp it first tried, one line lower |
 | `-webkit-line-clamp` and `line-clamp` on one element | `line-clamp` wins whatever their order, where Chrome reads them as one property, the last declared winning |
-| past a `line-clamp`'s last line, a float inside its lines, an inline block | still drawn, where Chrome hides them |
+| `line-clamp` or `-webkit-line-clamp` on a scroller itself | it scrolls to its last line shown alone, where Chrome counts the lines it hides too, which a page reads to tell that a text is cut |
 | `column-height` and `column-wrap` (CSS Multi-column 2): columns of a set height, and the columns that do not fit going on in a new row of them | read, computed, interpolated and set by `columns`, but no column is cut by a height nor wrapped |
 
 ### Flex, grid and subgrid

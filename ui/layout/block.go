@@ -327,6 +327,12 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	if paddedOverflow(st) {
 		res.overflow = res.overflow.union(rect{r: rPadding.r, b: rPadding.b})
 	}
+	if lines, _ := st.Clamp(); lines != 0 && res.clamped && !isScrollContainer(st) {
+		// nothing past the clamp is scrolled to in the boxes above, as in Chrome; a scroller
+		// that clamps its own lines still scrolls to them all
+		end := fmax(final.h, res.height) - rBorder.vertical() - gutter.vertical()
+		res.overflow.b = fmin(res.overflow.b, end)
+	}
 	out.overflow = finalizeOverflow(res.overflow,
 		final.sub(rBorder.sum()).sub(gutter.sum()), fromEnd(st), isScrollContainer(st))
 	for i, k := range n.kids {
@@ -696,8 +702,8 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 	// stood committed and active after it.
 	left, clampEnd := clamp.lines, none
 	var clampHeld struct {
-		committed, floats float32
-		active            marginSet
+		committed float32
+		active    marginSet
 	}
 	lastInFlow := -1
 	for i, it := range items {
@@ -1063,7 +1069,6 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			left -= lo.lines
 			if lo.clamped {
 				left, clampEnd = 0, loc.y-insetOffset.y+finalSize.h
-				clampHeld.floats = ctx.floatHeight
 			}
 		}
 		if collapsingWithFirst && (pushedBelow || hasClearance) {
@@ -1105,8 +1110,8 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		ctx.commitStrut()
 	}
 	if some(clampEnd) {
-		// the floats after the clamp make the block no taller, as Chrome's
-		ctx.floatHeight = clampHeld.floats
+		// a box that clamps ends with its last line, whatever its floats reach, as Chrome's
+		ctx.floatHeight = 0
 	}
 	if some(clampEnd) && clamp.hides {
 		committed, active, activeHasClearance = clampHeld.committed, clampHeld.active, false
