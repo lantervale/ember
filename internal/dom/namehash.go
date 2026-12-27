@@ -18,8 +18,8 @@ func NameHash(kind byte, name string) uint32 {
 	return h
 }
 
-// classHashesOf is NameHash of each class.
-func classHashesOf(classes []string) []uint32 {
+// ClassHashesOf is NameHash of each class.
+func ClassHashesOf(classes []string) []uint32 {
 	if len(classes) == 0 {
 		return nil
 	}

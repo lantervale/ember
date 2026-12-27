@@ -148,9 +148,8 @@ func (n *Node) HasClassHashed(h uint32, c string) bool {
 // are compared first, the names on a hit; id, class and style are read
 // from their own fields.
 func (n *Node) AttrHashed(h uint32, name string) (string, bool) {
-	switch name {
-	case "id", "class", "style":
-		return n.Attr(name)
+	if value, set, kept := n.fieldAttr(name); kept {
+		return value, set
 	}
 	for i, have := range n.attrHashes {
 		if have == h && n.attrs[i].Name == name {
@@ -178,13 +177,8 @@ func (n *Node) Text() string {
 
 // Attr is an attribute's value, with id, class and style among them.
 func (n *Node) Attr(name string) (string, bool) {
-	switch name {
-	case "id":
-		return n.id, n.id != ""
-	case "class":
-		return strings.Join(n.classes, " "), len(n.classes) > 0
-	case "style":
-		return n.style, n.style != ""
+	if value, set, kept := n.fieldAttr(name); kept {
+		return value, set
 	}
 	for _, a := range n.attrs {
 		if a.Name == name {
@@ -192,6 +186,22 @@ func (n *Node) Attr(name string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+// fieldAttr is the value of an attribute kept in a field of its own, id,
+// class or style, then whether it is set, then whether the name is one of
+// the three.
+func (n *Node) fieldAttr(name string) (string, bool, bool) {
+	switch name {
+	case "id":
+		return n.id, n.id != "", true
+	case "class":
+		return strings.Join(n.classes, " "), len(n.classes) > 0, true
+	case "style":
+		return n.style, n.style != "", true
+	}
+
+	return "", false, false
 }
 
 // Index is the node's place among its parent's children, -1 without one.
@@ -345,7 +355,7 @@ func (n *Node) SetAttr(name, value string) {
 			}
 		}
 		n.classes = now
-		n.classHashes = classHashesOf(now)
+		n.classHashes = ClassHashesOf(now)
 		n.mark(DirtyStyle | DirtyTree)
 		return
 	case "style":

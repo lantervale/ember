@@ -40,7 +40,7 @@ func NewCompound(p Parts) Compound {
 	c := Compound{
 		ids:         p.IDs,
 		classes:     p.Classes,
-		classHashes: hashesOf(p.Classes),
+		classHashes: dom.ClassHashesOf(p.Classes),
 		attributes:  p.Attributes,
 		pseudos:     p.PseudoClasses,
 		written:     p.Written,
@@ -51,19 +51,6 @@ func NewCompound(p Parts) Compound {
 	}
 
 	return c
-}
-
-// hashesOf is dom.NameHash of each class.
-func hashesOf(classes []string) []uint32 {
-	if len(classes) == 0 {
-		return nil
-	}
-	hashes := make([]uint32, len(classes))
-	for i, class := range classes {
-		hashes[i] = dom.NameHash('c', class)
-	}
-
-	return hashes
 }
 
 func (c *Compound) setType(name string) {
