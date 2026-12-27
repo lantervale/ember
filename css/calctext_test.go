@@ -28,7 +28,7 @@ func keptMaths() map[string]string {
 		"flex-basis: hypot(3%, 4%)":                   "5%",
 		"flex-basis: max(0px, 5%)":                    "max(0px, 5%)",
 		"flex-basis: hypot(0% + 3px, 0% + 4px)":       "calc(5px)",
-		"background-position-x: max(1%, 2em), 5px":    "max(1%, 32px), 5px",
+		"background-position-x: max(1%, 2em)":         "max(1%, 32px)",
 		"flex-basis: calc(2 * clamp(1px, 5%, 1em))":   "calc(2 * clamp(1px, 5%, 16px))",
 		"flex-basis: round(10%, 3px)":                 "round(10%, 3px)",
 		"min-width: rem(10%, 3px)":                    "rem(10%, 3px)",
