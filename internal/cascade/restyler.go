@@ -286,12 +286,14 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		force, deep = true, true
 	}
 	inherits := false
+	recontained := false
 	var passed *customsChange
 	if own := r.unstyled(n, data, moved); force || deep || own {
 		r.restyles.count(own, deep, r.recustom != nil)
 		old := data.Style
 		inherits, passed = r.restyle(n, data, parent, rem, r.byCustomsAlone(force, deep, own))
 		deep = r.deepUnder(parent, old, data.Style, deep)
+		recontained = containerMoved(old, data.Style)
 		data.StyledDir = selectors.AutoDirection(n)
 	}
 	data.StyledState = n.State()
@@ -307,7 +309,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	if requeried {
 		delete(r.env.requery, n)
 	}
-	kidsDeep := deep || tree && r.readAbove(data.Changed) || kidsChanged && r.movesAll(n) || requeried
+	kidsDeep := deep || tree && r.readAbove(data.Changed) || kidsChanged && r.movesAll(n) || requeried || recontained
 	deepFrom := r.deepFrom(n, data, kidsChanged && !kidsDeep)
 	slotted := reopened(n, moved, tree, data.Changed)
 	kidsForce := inherits || kidsDeep || kidsChanged || slotted
@@ -339,6 +341,21 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 // deepUnder is deep, or true where a node without a parent, the root, went from the
 // style old to now and its units (rem, rlh, rex and the like) with it. The cache of
 // styles, whose keys say nothing of the root, is emptied then.
+// containerMoved reports whether the element became, or stopped being, a
+// container some @container rule can name: by its type, its names or its
+// scroll state. What it holds is restyled then, as under a container
+// whose answers moved: every @container rule may answer otherwise for it.
+func containerMoved(old, now *computed.Computed) bool {
+	if old == nil || old == now {
+		return false
+	}
+	if old.ContainerType != now.ContainerType || old.ContainerScrollState != now.ContainerScrollState {
+		return true
+	}
+
+	return !slices.Equal(old.ContainerNames, now.ContainerNames)
+}
+
 func (r *restyler) deepUnder(parent, old, now *computed.Computed, deep bool) bool {
 	if parent != nil || old == nil || old == now {
 		return deep
