@@ -294,6 +294,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0319 | [A :has() restyles when its answer turns](0319-a-has-restyles-when-its-answer-turns.md) | core |
 | 0320 | [A name read above restyles where the others are](0320-a-name-read-above-asks-for-the-others.md) | core |
 | 0321 | [A control carries its style, and the program wins over it](0321-a-control-carries-its-style-and-the-program-wins-over-it.md) | api |
+| 0322 | [One tree, in package dom, for apps and for web pages](0322-one-tree-in-package-dom.md) | api |
 
 ## Writing one
 
