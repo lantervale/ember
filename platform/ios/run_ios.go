@@ -45,6 +45,7 @@ type runner struct {
 	window  *platform.Window
 	fingers *fingers
 	typing  *typing
+	demand  *demand
 	// writing is whether the screen's keyboard shows, for a text field with the caret.
 	writing bool
 	shot    shot
@@ -85,6 +86,7 @@ func (r *runner) run() error {
 	inputfeed.Of(in).SetTouchOnly()
 	r.fingers = newFingers(in)
 	r.typing = newTyping(in)
+	r.demand = &demand{win: r.window}
 	r.window.Attach(screen{in: in})
 	r.shot = shotFromEnv()
 
@@ -141,6 +143,9 @@ func (r *runner) frame() error {
 	if r.surface == nil || r.pixels.X < 1 || r.pixels.Y < 1 {
 		return nil
 	}
+	if !r.due() {
+		return nil
+	}
 
 	r.frames++
 	if r.frames == 1 && r.shot.path == "" {
@@ -164,6 +169,14 @@ func (r *runner) frame() error {
 	r.world.EndFrame()
 
 	return err
+}
+
+// due reports whether a frame is run at this refresh of the screen. A capture runs them all.
+func (r *runner) due() bool {
+	changed := inputfeed.Of(r.window.Input()).Changed()
+	waiting := changed || r.world.EventsWaiting()
+
+	return r.demand.due(time.Now(), waiting) || r.shot.path != ""
 }
 
 // showKeyboard has the screen's keyboard follow the text field that has the caret.
@@ -198,7 +211,7 @@ func (r *runner) elapsed() float32 {
 }
 
 // show draws the World into the surface's next texture and presents it. A surface that has
-// none, the view hidden or of a new size, skips the frame.
+// none, the view hidden or of a new size, skips the frame and asks for another.
 func (r *runner) show() error {
 	if r.configured != r.pixels {
 		r.surface.Configure(r.device, int(r.pixels.X), int(r.pixels.Y), r.format, true)
@@ -207,12 +220,14 @@ func (r *runner) show() error {
 
 	target, err := r.surface.Current()
 	if errors.Is(err, wgpu.ErrOccluded) {
+		r.window.RequestFrame()
 		return nil
 	}
 	if err != nil {
 		return err
 	}
 	if target == nil {
+		r.window.RequestFrame()
 		r.configured = geom.Vec2{}
 		return nil
 	}
@@ -293,6 +308,7 @@ func must(err error) {
 
 //export emberLaidOut
 func emberLaidOut(layer unsafe.Pointer, width, height, scale C.double) {
+	app.demand.heard()
 	app.size = geom.V2(float32(width), float32(height))
 	app.pixels = geom.V2(float32(int(width*scale+0.5)), float32(int(height*scale+0.5)))
 	app.sync()
@@ -304,6 +320,7 @@ func emberLaidOut(layer unsafe.Pointer, width, height, scale C.double) {
 
 //export emberCovered
 func emberCovered(left, top, right, bottom C.double) {
+	app.demand.heard()
 	area := app.window.SafeArea()
 	area.Left, area.Top = float32(left), float32(top)
 	area.Right, area.Bottom = float32(right), float32(bottom)
@@ -312,6 +329,7 @@ func emberCovered(left, top, right, bottom C.double) {
 
 //export emberKeyboardCovers
 func emberKeyboardCovers(height C.double) {
+	app.demand.heard()
 	area := app.window.SafeArea()
 	area.Keyboard = float32(height)
 	app.window.SyncSafeArea(area)
@@ -322,36 +340,55 @@ func emberFrame() { must(app.frame()) }
 
 //export emberFocused
 func emberFocused(on C.int) {
+	app.demand.heard()
 	app.focused = on != 0
 	app.sync()
 }
 
 //export emberBack
-func emberBack() { app.last = time.Time{} }
+func emberBack() {
+	app.last = time.Time{}
+	app.demand.heard()
+}
 
 //export emberTouchDown
 func emberTouchDown(key C.uintptr_t, x, y C.double) {
+	app.demand.heard()
 	app.fingers.down(uintptr(key), geom.V2(float32(x), float32(y)))
 }
 
 //export emberTouchMove
 func emberTouchMove(key C.uintptr_t, x, y C.double) {
+	app.demand.heard()
 	app.fingers.move(uintptr(key), geom.V2(float32(x), float32(y)))
 }
 
 //export emberTouchUp
 func emberTouchUp(key C.uintptr_t, x, y C.double) {
+	app.demand.heard()
 	app.fingers.up(uintptr(key), geom.V2(float32(x), float32(y)))
 }
 
 //export emberTouchCancel
-func emberTouchCancel(key C.uintptr_t) { app.fingers.cancel(uintptr(key)) }
+func emberTouchCancel(key C.uintptr_t) {
+	app.demand.heard()
+	app.fingers.cancel(uintptr(key))
+}
 
 //export emberInsert
-func emberInsert(text *C.char) { app.typing.insert(C.GoString(text)) }
+func emberInsert(text *C.char) {
+	app.demand.heard()
+	app.typing.insert(C.GoString(text))
+}
 
 //export emberErase
-func emberErase() { app.typing.erase() }
+func emberErase() {
+	app.demand.heard()
+	app.typing.erase()
+}
 
 //export emberKey
-func emberKey(usage, down C.int) { app.typing.key(int(usage), down != 0) }
+func emberKey(usage, down C.int) {
+	app.demand.heard()
+	app.typing.key(int(usage), down != 0)
+}
