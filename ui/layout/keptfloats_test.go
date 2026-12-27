@@ -482,7 +482,8 @@ func describeTree(n *dom.Node, indent string) string {
 	out := indent + "block"
 	if st != nil {
 		out = fmt.Sprintf("%sdisplay=%v w=%v float=%v pos=%v top=%v clear=%v hidden=%v mt=%v mb=%v pt=%v h=%v",
-			indent, st.Display, st.Size.Width.Px, st.Float, st.Position, st.Inset.Top.Px, st.Clear, st.Overflow.Width == computed.Hidden,
+			indent, st.Display, st.Size.Width.Px, st.Float, st.Position, st.Inset.Top.Px, st.Clear,
+			st.Overflow.Width == computed.Hidden,
 			st.Margin.Top.Px, st.Margin.Bottom.Px, st.Padding.Top, st.Size.Height)
 	}
 	out += "\n"
