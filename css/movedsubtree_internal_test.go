@@ -42,6 +42,10 @@ func TestAnElementMovedUnderAnotherRestylesWhatItHolds(t *testing.T) {
 			m.compute()
 			m.to.Append(m.card)
 		}},
+		{"written over, then in", func(m movable) {
+			m.from.SetText("")
+			m.to.Append(m.card)
+		}},
 		{"in a new element", func(m movable) { m.to.Append(with(el(dom.Div, ""), m.card)) }},
 		{"back where it was, which changed meanwhile", func(m movable) {
 			m.from.Remove(m.card)
