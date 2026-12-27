@@ -256,6 +256,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	}
 	out := output{
 		size:             final,
+		reach:            res.reach,
 		firstBaseline:    res.firstBaseline,
 		lastBaseline:     res.lastBaseline,
 		collapsesThrough: !preventsCollapse && outerH == 0 && allCollapse,
@@ -599,8 +600,13 @@ func sizedContribution(it *blockItem, basisW float32) float32 {
 }
 
 type blockResult struct {
-	overflow      rect
-	height        float32
+	overflow rect
+	height   float32
+	// reach is the highest a child's layout read the floats from, by its margins alone
+	// and its own reach, from the block's top: above it, negative, where margins collapse
+	// through the top or a child's margin pulls it up. The floats are read from there
+	// (reachOf).
+	reach         float32
 	firstTop      marginSet
 	lastBottom    marginSet
 	firstBaseline float32
@@ -657,6 +663,10 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 	}
 	var overflow rect
 	committed := rInset.t
+	// reach is measured from where the block entered its context: its own blocks'
+	// margins move the context's place as they collapse through its top.
+	entered := ctx.y
+	reach := float32(0)
 	yForAbsolute := rInset.t
 	var firstTop, active marginSet
 	collapsingWithFirst := true
@@ -869,6 +879,9 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			if c != nil {
 				c.floatsFrom = nil
 			}
+			// laid out from where its own margin alone estimated it, a float clearing
+			// to below that raising it: the floats read from there
+			reach = fmin(reach, ctx.y-entered+estimated+lo.reach)
 			overflow = t.placeLineFloats(ctx, inLines, point{left, childY}, rInset, rBorder, rPadding, container,
 				overflow)
 			inLines = nil
@@ -915,6 +928,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		// where it was when lower. A float whose place still moves with these margins
 		// forces it.
 		hasClearance := false
+		reach = fmin(reach, ctx.y-entered+committed+active.collapseWithSet(topSet).resolve()+lo.reach)
 		if it.inSameBFC && some(clearThreshold) {
 			hypothetical := committed + active.collapseWithSet(topSet).resolve()
 			if ctx.hasAdjoining(it.clear) || hypothetical < clearThreshold {
@@ -1089,6 +1103,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 	res := blockResult{
 		overflow:      overflow,
 		height:        fmax(0, committed),
+		reach:         reach,
 		firstTop:      firstTop,
 		lastBottom:    lastBottom,
 		firstBaseline: firstBaseline,
