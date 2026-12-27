@@ -334,6 +334,30 @@ func phrases() []rule {
 	}
 }
 
+// oldElements are those pages still write that ember has no tag for. A marquee stands
+// still: its text wraps in its box.
+func oldElements() []rule {
+	return []rule{
+		given(selector.Tag("nobr"),
+			style.WhiteSpace(style.WhiteSpaceNoWrap),
+		),
+		given(selector.Tag("wbr").Before(),
+			style.Content(style.ContentOf(style.Text(zeroWidthSpace))),
+			style.WhiteSpace(style.WhiteSpaceNormal),
+		),
+		given(selector.Tag("marquee"),
+			style.Display(style.DisplayInlineBlock),
+			style.TextAlign(style.Initial),
+		),
+		given(selector.Tag("strike"),
+			textDecoration(computed.LineThrough, computed.DecorationSolid),
+		),
+	}
+}
+
+// zeroWidthSpace is the character a line may break at.
+const zeroWidthSpace = "\u200b"
+
 // groupsOfFields are a fieldset and its legend.
 func groupsOfFields() []rule {
 	return []rule{
