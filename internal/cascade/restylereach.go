@@ -231,9 +231,9 @@ func (r *restyler) names(changed []string) {
 }
 
 // namedBy reports whether n can be the subject of a selector reading what
-// changed on an element above it.
+// changed on an element above it, with the names it needs there above n.
 func (r *restyler) namedBy(n *dom.Node) bool {
-	return slices.ContainsFunc(r.named, func(s *subjects) bool { return s.holds(n) })
+	return slices.ContainsFunc(r.named, func(s *subjects) bool { return s.holds(n, r.m.anc) })
 }
 
 // deepFrom is the first of n's children whose subtree is restyled for a
@@ -280,7 +280,7 @@ func (r *restyler) movedFrom(n *dom.Node, first int) int {
 		if kids[i].IsText() {
 			continue
 		}
-		if slices.ContainsFunc(r.lastOn, func(s *subjects) bool { return s.holds(kids[i]) }) {
+		if slices.ContainsFunc(r.lastOn, func(s *subjects) bool { return s.holds(kids[i], nil) }) {
 			return i
 		}
 		return first

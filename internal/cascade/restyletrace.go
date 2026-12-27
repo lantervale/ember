@@ -126,7 +126,7 @@ func (r *restyler) traceReaders(changed []string) {
 						continue
 					}
 					one := &subjects{}
-					one.add(selectors.SubjectCompound(sel))
+					one.add(selectors.SubjectCompound(sel), nil)
 					found = append(found, tracedCause{sel.String(), r.countHeld(one)})
 				}
 			}
@@ -154,7 +154,7 @@ func readsAbove(sel selectors.Selector, k string) bool {
 func (r *restyler) countHeld(s *subjects) int {
 	count := 0
 	r.env.root.Walk(func(n *dom.Node) bool {
-		if !n.IsText() && s.holds(n) {
+		if !n.IsText() && s.holds(n, nil) {
 			count++
 		}
 		return true
