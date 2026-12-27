@@ -40,8 +40,8 @@ func baseLook() []rule {
 		),
 
 		// Plain controls take kit's accent rather than Chrome's blue: ranges and progress bars
-		// through accent-color, checked checkboxes and switches in it, a switch off in the
-		// buttons' colour, a progress bar's track in black.
+		// through accent-color, checked checkboxes and switches in it, a switch off and a progress
+		// bar's track in kit's dark.
 		typed(selector.Tag("input").Attr(selector.Attr("type").Equals("range")),
 			style.AccentColor(style.Var(AccentColor)),
 		).also(progress),
@@ -52,8 +52,8 @@ func baseLook() []rule {
 		),
 		typed(toggle,
 			style.Border(style.Px(0), style.BorderNone, style.CurrentColor),
-			style.BackgroundColor(style.Var(ButtonColor)),
-			style.Color(style.Var(LightTextColor)),
+			style.BackgroundColor(style.Hex("#3a332c")),
+			style.Color(style.Hex("#f4ede4")),
 		),
 		typed(toggle.Checked(),
 			style.BackgroundColor(style.Var(AccentColor)),
