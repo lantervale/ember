@@ -93,3 +93,32 @@ func TestAVariableThatFollowsAnotherTravelsWithIt(t *testing.T) {
 	assert.Contains(t, page.String(), `"name":"--test-export-mine","syntax":"*"`)
 	assert.Contains(t, page.String(), `"name":"--test-export-all","syntax":"\u003ccolor\u003e"`)
 }
+
+func TestWhatABaseStyleAsksOfTheParentTravelsAsAChild(t *testing.T) {
+	t.Parallel()
+	cell := style.New(
+		style.When(
+			style.Parent(style.Attribute("a", "b")),
+			style.When(
+				style.First,
+				style.Width(style.Px(1)),
+			),
+		),
+		style.When(
+			style.Parent(style.Parent(style.Hovered)),
+			style.Width(style.Px(2)),
+		),
+	)
+	doc := usual.Document()
+	doc.Body().Append(html.Div(ui.BaseStyle(cell)))
+
+	var page strings.Builder
+	require.NoError(t, export.Write(&page, doc))
+
+	_, rules, _ := strings.Cut(page.String(), "@layer ember-base-style {\n")
+	rules, _, _ = strings.Cut(rules, "\n}\n")
+	name := regexp.MustCompile(`\[data-ember-base="\w+"\]`)
+	want := `N:where(:first-child):where(*:where([a="b"]) > *) { width: 1px }
+N:where(*:where(*:where(:is(:hover, [data-ember-hover])) > *) > *) { width: 2px }`
+	assert.Equal(t, want, name.ReplaceAllString(rules, "N"))
+}
