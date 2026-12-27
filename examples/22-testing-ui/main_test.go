@@ -57,13 +57,16 @@ func TestAutomationFillsTheFormByID(t *testing.T) {
 	auto := automation.New(automation.Recording())
 	_, settings, _, frame := game(t, auto)
 
-	auto.Queue("settings/name", automation.ActType, "Rowan")
-	auto.Queue("settings/volume", automation.ActSet, 0.3)
-	auto.Queue("settings/music", automation.ActSet, false)
+	name := auto.Queue("settings/name", automation.ActType, "Rowan")
+	volume := auto.Queue("settings/volume", automation.ActSet, 0.3)
+	music := auto.Queue("settings/music", automation.ActSet, false)
 	frame()
-	auto.Queue("settings/save", automation.ActPress, nil)
+	save := auto.Queue("settings/save", automation.ActPress, nil)
 	for range 3 {
 		frame()
+	}
+	for _, done := range []<-chan automation.Result{name, volume, music, save} {
+		answered(t, done)
 	}
 
 	if *settings != (Settings{Name: "Rowan", Volume: 0.3, Music: false}) {
@@ -79,4 +82,19 @@ func TestAutomationFillsTheFormByID(t *testing.T) {
 		}
 	}
 	t.Fatalf("no settings/status among %v", elements)
+}
+
+// answered fails the test when an act was not applied: Queue's channel holds
+// the element once it was, and an error when the ID names nothing drawn.
+func answered(t *testing.T, done <-chan automation.Result) {
+	t.Helper()
+
+	select {
+	case result := <-done:
+		if result.Err != nil {
+			t.Fatalf("an act failed: %v", result.Err)
+		}
+	default:
+		t.Fatal("an act has no answer yet")
+	}
 }

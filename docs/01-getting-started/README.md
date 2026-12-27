@@ -4,6 +4,8 @@ ember is a Go game engine. A game is plain Go: entities are structs, systems are
 
 This page gets an example running, then shows how to ship a game and run it in the browser.
 
+**This guide shows ember's `main`.** The last release, v0.2.9, predates `ember/kit` (it is `ember/ui/kit` there) and `ember/html`, so the guide's code does not build against it. In a program of your own, take `main` with `go get github.com/lantervale/ember@main`; [A first screen](02-first-screen.md) begins there.
+
 ## What you need
 
 - **Go 1.27.0** or later.
