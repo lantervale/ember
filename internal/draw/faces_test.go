@@ -73,7 +73,7 @@ func TestAFaceKernedByGPOSDrawsItsPairsCloser(t *testing.T) {
 }
 
 // HarfBuzz stands an em of nothing for an ideographic space a face lacks, as for an em
-// space, and Chrome looks in no other face for it.
+// space. Chrome has it drawn by another of the machine's faces, whose line is taller.
 func TestAnIdeographicSpaceNoFaceHasIsAnEmOfNothing(t *testing.T) {
 	const size = 16
 	f := Regular.Size(size)
