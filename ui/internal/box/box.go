@@ -201,16 +201,15 @@ type Box struct {
 	// Discarded marks a box after the last line a line-clamp shows: laid
 	// out, never drawn.
 	Discarded bool
-	// Dim is how much the inline elements holding this block fade it, 1
-	// less the product of their opacities: Chrome fades a block in a
-	// faded span with the span.
-	Dim float32
+	// Cuts marks a block that cuts the inline elements holding it in parts. Its box is
+	// not in theirs, yet it fades with them, as Chrome fades it.
+	Cuts bool
 	// Stacked marks a block a positioned inline element cut round it holds: it stacks
 	// with that element, at its z-index StackZ (0 for auto), as Chrome paints it.
 	Stacked bool
 	StackZ  int
-	// Parts are the boxes that draw an inline element blocks cut in parts, this one
-	// only saying where the element is: nil for any other.
+	// Parts are the boxes that draw an inline element blocks cut in parts, and those of
+	// the blocks: this one only says where the element is. Nil for any other.
 	Parts []*Box
 	// Collapsed is the borders of a table that collapses them, which it
 	// draws over its cells: nil for any other box.

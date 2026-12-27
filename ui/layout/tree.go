@@ -1089,7 +1089,7 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 			if b := of[e]; b != nil && b.Parent == n.box && !moved[b] {
 				moved[b] = true
 				b.Pos = b.Pos.Add(movedAround(e.Parent(), n.box.Node, cb))
-				b.Dim = dimOf(e, n.box.Node)
+				b.Cuts = true
 				b.Stacked, b.StackZ = stackOf(e, n.box.Node)
 			}
 		}
@@ -1124,20 +1124,14 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 			}
 		}
 		c.box.Parent = n.box
-		c.box.Parts = c.parts
+		c.box.Parts = append(c.box.Parts[:0], c.parts...)
+		for _, e := range c.blocks {
+			if b := of[e]; b != nil {
+				c.box.Parts = append(c.box.Parts, b)
+			}
+		}
 		c.box.Pos, c.box.Size = geom.Vec2{X: r.X, Y: r.Y}, geom.Vec2{X: r.W, Y: r.H}
 	}
-}
-
-// dimOf is the Dim of e's box, its inline ancestors' up to upTo fading it.
-func dimOf(e, upTo *dom.Node) float32 {
-	shown := float32(1)
-	for p := e.Parent(); p != nil && p != upTo; p = p.Parent() {
-		if isInline(p) {
-			shown *= styleOf(p).Opacity
-		}
-	}
-	return 1 - shown
 }
 
 // stackOf is whether the nearest positioned inline element holding e below upTo stacks

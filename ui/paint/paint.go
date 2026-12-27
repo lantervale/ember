@@ -864,7 +864,7 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	}
 	whole, in := e, alpha
 	if b.Kind == box.Element {
-		alpha *= st.Opacity * (1 - b.Dim)
+		alpha *= st.Opacity * heldOpacity(b)
 	}
 	gap := p.stackGap(whole, p.s.Transform(), in, pseudo)
 	if alpha <= 0 && !p.probing {
@@ -1082,7 +1082,7 @@ func placedAlone(c *box.Box, st *computed.Computed) (placing, int) {
 		// A block a faded or positioned inline element holds stacks with it, as that
 		// element does.
 		return standsWhole, c.StackZ
-	case c.Dim > 0:
+	case heldOpacity(c) < 1:
 		return standsWhole, 0
 	case st.Position != computed.Static:
 		return standsInPlace, 0
@@ -1091,6 +1091,27 @@ func placedAlone(c *box.Box, st *computed.Computed) (placing, int) {
 	}
 
 	return standsInFlow, 0
+}
+
+// heldOpacity is the opacity a block takes from the inline elements it cuts, those
+// between it and the box it is drawn in: 1 for any other box.
+func heldOpacity(b *box.Box) float32 {
+	opacity := float32(1)
+	if !b.Cuts {
+		return opacity
+	}
+
+	holder := b.Parent
+	for holder != nil && holder.Node == nil {
+		holder = holder.Parent
+	}
+	for n := b.Node.Parent(); n != nil && (holder == nil || n != holder.Node); n = n.Parent() {
+		if st := dom.Data(n).Shown; st != nil && st.Display == computed.Inline {
+			opacity *= st.Opacity
+		}
+	}
+
+	return opacity
 }
 
 // sortChild puts ce, a box under b with style st, into the layer of own or
