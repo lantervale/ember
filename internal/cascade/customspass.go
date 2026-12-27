@@ -73,8 +73,10 @@ func (r *restyler) inheritedChange(a, b *computed.Computed) inheritance {
 		r.restyles.Why.Explicit++
 	case a.Text != b.Text && !a.Text.Equal(b.Text):
 		r.restyles.Why.Text++
-	case (a.CurrentColor^b.CurrentColor)&inheritedCurrent != 0 || r.explicitlyInheritedChanged(a, b):
+	case (a.CurrentColor^b.CurrentColor)&inheritedCurrent != 0:
 		r.restyles.Why.Color++
+	case r.explicitlyInheritedChanged(a, b):
+		r.restyles.Why.Longhand++
 	case a.OverflowPropagated != b.OverflowPropagated || !a.HighlightsEqual(b):
 		r.restyles.Why.Look++
 	case !a.Customs.Equal(b.Customs):
@@ -179,9 +181,9 @@ type Restyles struct {
 	Own, Deep, Inherited, Customs, Taken int
 	// Why counts the parents whose change had their whole subtree worked
 	// out: a sheet with inherit on a property ui can't read so (Explicit),
-	// their text properties (Text), their colour or an explicitly
-	// inherited property (Color), their overflow or highlights (Look).
-	Why struct{ Explicit, Text, Color, Look int }
+	// their text properties (Text), their colour (Color), a property some
+	// declaration inherits (Longhand), their overflow or highlights (Look).
+	Why struct{ Explicit, Text, Color, Longhand, Look int }
 }
 
 func (c *Restyles) count(own, deep, customs bool) {
