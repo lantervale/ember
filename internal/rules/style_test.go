@@ -65,18 +65,30 @@ func TestAStyleGivenAgainMovesLast(t *testing.T) {
 	assert.Equal(t, []any{"first", "second"}, declared(), "a Style keeps its own")
 }
 
+// defaultsOf are the declarations of n's default styles, whatever they ask.
+func defaultsOf(n *dom.Node) []*rules.Declaration {
+	var given []*rules.Declaration
+	rules.Defaults(n, func(s *rules.Style) {
+		for _, part := range s.StyleParts() {
+			given = append(given, part.Declarations...)
+		}
+	})
+
+	return given
+}
+
 func TestADefaultStyleGivenAgainMovesLast(t *testing.T) {
 	t.Parallel()
 	first, second := rules.NewStyle(colored("first")), rules.NewStyle(colored("second"))
 	n := dom.NewElement(dom.Div)
 
 	rules.AddDefault(n, first)
-	assert.Equal(t, []any{"first"}, wordsOf(rules.DefaultStyled(n)))
+	assert.Equal(t, []any{"first"}, wordsOf(defaultsOf(n)))
 	rules.AddDefault(n, second)
 	rules.AddDefault(n, first)
-	assert.Equal(t, []any{"second", "first"}, wordsOf(rules.DefaultStyled(n)))
+	assert.Equal(t, []any{"second", "first"}, wordsOf(defaultsOf(n)))
 
 	rules.SetStyled(n, colored("own"))
 	rules.Unstyle(n, "color")
-	assert.Equal(t, []any{"second", "first"}, wordsOf(rules.DefaultStyled(n)), "kept as the own come and go")
+	assert.Equal(t, []any{"second", "first"}, wordsOf(defaultsOf(n)), "kept as the own come and go")
 }
