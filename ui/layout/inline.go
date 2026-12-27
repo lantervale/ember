@@ -2869,9 +2869,12 @@ func (b *breaker) take(next pen, h hungUnit) {
 		b.cur.hang = next.end() - h.kept.end()
 	}
 
-	b.spaced = -1
+	b.spaced, b.cur.trail = -1, 0
 	if h.hung {
 		b.spaced = b.pending
+	}
+	if h.hung && b.c.endsHanging(b.pending) {
+		b.cur.trail = next.end() - h.kept.end()
 	}
 	b.pending = -1
 }

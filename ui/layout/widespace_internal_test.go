@@ -183,3 +183,16 @@ func TestKeptSpacesBeforeAHangingIdeographicSpaceHangWithIt(t *testing.T) {
 
 	assert.InDelta(t, 40, tr.Of[kept].Pos.X, 0.01)
 }
+
+// Chrome 158 counts the space, and so fails trailing-ideographic-space-001 and 026.
+func TestAnIdeographicSpaceBeforeALineBreakCountsInTheMaxContentWidth(t *testing.T) {
+	t.Parallel()
+	p := el(dom.P, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Size.Width = computed.Length{Kind: computed.MaxContent}
+	}, wideText("X X_"), el(dom.Br, func(*computed.Computed) {}), text("XX"))
+
+	tr := lay(el(dom.Div, block, p), 300)
+
+	assert.InDelta(t, 40, tr.Of[p].Size.X, 0.01)
+}

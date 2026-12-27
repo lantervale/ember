@@ -45,6 +45,16 @@ func (c *inlineContent) alwaysHangs(i int) bool {
 	return c.wideAt(i) && collapses(c.runs[c.pieces[i].run].st.WhiteSpace)
 }
 
+// endsHanging reports whether the last of the spaces from piece i on always hangs.
+func (c *inlineContent) endsHanging(i int) bool {
+	last := i
+	for last+1 < len(c.pieces) && c.pieces[last+1].kind == gap {
+		last++
+	}
+
+	return i >= 0 && c.alwaysHangs(last)
+}
+
 // drops reports whether p, a space, is one CSS drops at a line's start and end.
 func (c *inlineContent) drops(p piece) bool {
 	return !p.wide && !p.between && collapses(c.runs[p.run].st.WhiteSpace)

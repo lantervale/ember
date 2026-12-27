@@ -6,7 +6,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 52 |
+| [Text](#text) | 54 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
 | [Layout](#layout) | 50 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 16 |
@@ -39,6 +39,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | Missing | Today |
 |---|---|
 | `text-justify: inter-character` | justified text spreads its spaces alone, as under `inter-word` |
+| kept spaces (`pre-wrap`) after an ideographic space that collapsing text ends a line with, before a forced break | they hang only where they do not fit, and the ideographic space hangs apart from them; Chrome keeps the ideographic space's room where the kept ones do not reach the line's end (reftest hanging-whitespace-003) |
 | `text-align: justify` and `text-align-last: justify` on the line `line-clamp` ends | aligned from its start, or justified with the "…" in it; Chrome justifies the line as if it had no "…" |
 | `hyphenate-limit-chars` and `hyphenate-limit-lines` | computed, animated and read back; they hold no break back |
 | `white-space-trim` | computed, and set by `white-space`; no white space is trimmed by it |
