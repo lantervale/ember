@@ -23,4 +23,4 @@ A page's window pass is paid per pixel: the html and body backgrounds, the conte
 
 ## Consequences
 
-A batch of fills costs the GPU its fill and its blend, not the whole shader's reads and branches; what a full-window layer saves is measured on the M4 before this merges (#753). A batch holding a glyph, a shape, an image or a gradient keeps the whole shader, so a fill drawn between glyphs stays in their batch and pays as before.
+A batch of fills costs the GPU its fill and its blend, not the whole shader's reads and branches: on the M4 at 2560×1600 a full-window solid layer costs 0.29 ms instead of 0.55, and the Wikipedia article's window pass 2.48 ms instead of 3.23, its draws and binds the same (#1552). A batch holding a glyph, a shape, an image or a gradient keeps the whole shader, so a fill drawn between glyphs stays in their batch and pays as before.
