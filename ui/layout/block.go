@@ -902,6 +902,9 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			// laid out from where its own margin alone estimated it, a float clearing
 			// to below that raising it: the floats read from there
 			reach = fmin(reach, ctx.y-entered+estimated+lo.reach)
+			if in.clamp.hides && lo.clamped {
+				hideFloats(inLines, in.clamp.lines, run)
+			}
 			overflow = t.placeLineFloats(ctx, inLines, point{left, childY}, rInset, rBorder, rPadding, container,
 				overflow)
 			inLines = nil
@@ -1206,11 +1209,24 @@ type lineFloatItem struct {
 	margin rect
 	off    point
 	out    output
+	// hidden is set on one of a line past the last a line-clamp shows.
+	hidden bool
+}
+
+// hideFloats hides those of floats that stand on a line past the first shown.
+func hideFloats(floats []lineFloatItem, shown int, run runMode) {
+	for i := range floats {
+		f := &floats[i]
+		f.hidden = f.lf.line >= shown
+		if f.hidden && run == performLayout {
+			f.it.node.discarded = true
+		}
+	}
 }
 
 // placeLineFloats gives the floats the lines of the block at corner placed their places
 // in its parent, and places at its top those they did not, and returns the parent's
-// overflow with theirs.
+// overflow with that of the ones not hidden.
 func (t *tree) placeLineFloats(ctx *blockContext, floats []lineFloatItem, corner point,
 	rInset, rBorder, rPadding rect, container overflowContainer, overflow rect) rect {
 	for _, f := range floats {
@@ -1221,6 +1237,9 @@ func (t *tree) placeLineFloats(ctx *blockContext, floats []lineFloatItem, corner
 		f.lf.pending = false
 		loc := point{at.x + f.margin.l + f.off.x, at.y + f.margin.t + f.off.y}
 		f.it.final.location = loc
+		if f.hidden {
+			continue
+		}
 		contributionLoc := point{loc.x - rInset.l + rPadding.l, loc.y - rBorder.t}
 		overflow = overflow.union(overflowContribution(contributionLoc, f.out.size,
 			f.out.overflow.rect, f.it.border, f.it.overflow, f.it.node, container, negativeEdges(f.margin)))

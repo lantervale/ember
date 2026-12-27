@@ -124,6 +124,43 @@ func TestLineClampDiscardsTheFloatsAfterItsLastLine(t *testing.T) {
 	assert.True(t, tr.Of[after].Discarded)
 }
 
+func longFloat(st *computed.Computed) {
+	st.Display, st.Float = computed.Block, computed.FloatLeft
+	st.Size = computed.Size[computed.Length]{Width: computed.Px(10), Height: computed.Px(100)}
+}
+
+func TestLineClampDiscardsTheFloatsOfTheLinesPastItsLast(t *testing.T) {
+	for name, c := range map[string]struct {
+		keeps         bool
+		first, second string
+		discarded     bool
+	}{
+		"on a line past the last":               {false, "HH HH HH HH HH HH", "", true},
+		"on the last line":                      {false, "HH HH H", " HH HH HH", false},
+		"past the last of a -webkit-line-clamp": {true, "HH HH HH HH HH HH", "", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			float := el(dom.Div, longFloat)
+			d := el(dom.Div, clamped(2, c.keeps), text(c.first), float, text(c.second))
+			tr := lay(el(dom.Div, block, d), 200)
+			assert.Equal(t, c.discarded, tr.Of[float].Discarded)
+		})
+	}
+}
+
+func TestAFloatALineClampHidesMakesNothingTaller(t *testing.T) {
+	float := el(dom.Div, longFloat)
+	d := el(dom.Div, clamped(2, false), text("HH HH HH HH HH HH"), float)
+	scroller := el(dom.Div, func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
+	}, d)
+	tr := lay(el(dom.Div, block, scroller), 200)
+
+	assert.InDelta(t, 20, tr.Of[d].Size.Y, 0.01, "its two lines")
+	assert.InDelta(t, 20, tr.Of[scroller].Content.Y, 0.01, "there is nothing to scroll to")
+}
+
 func TestLineClampAutoShowsTheLinesItsHeightHolds(t *testing.T) {
 	auto := func(edit func(*computed.Computed)) func(*computed.Computed) {
 		return func(st *computed.Computed) {

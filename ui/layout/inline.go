@@ -3092,7 +3092,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 				continue
 			}
 			on := c.floatsOn(floats, l, after, ended)
-			if len(on) > 0 && c.besideLine(on[0], l, y, room, kept == 0) {
+			if len(on) > 0 && c.besideLine(on[0], l, y, room, kept) {
 				floats = floats[1:]
 				continue
 			}
@@ -3104,7 +3104,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 				top, _ := t.trims(c, []line{l})
 				y -= top
 			}
-			c.placeFloats(on, y)
+			c.placeFloats(on, y, kept)
 			floats = floats[len(on):]
 			bottom = y
 			y = c.clearedBelow(l, y)
@@ -3112,16 +3112,33 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 		}
 	}
 	// after the last line's content, as one after a br ending the lines: below it
-	c.placeFloats(floats, y)
+	c.placeFloats(floats, y, len(b.out))
 	c.clearedAfter = y - bottom
 	return c.reshaped(b.close())
 }
 
-// placeFloats places floats in c's flow at y.
-func (c *inlineContent) placeFloats(floats []*lineFloat, y float32) {
+// placeFloats places floats, which stand on line, in c's flow at y.
+func (c *inlineContent) placeFloats(floats []*lineFloat, y float32, line int) {
 	for _, f := range floats {
-		f.at, f.placed = c.flow.place(f.box, y, f.side, f.clearing, false), true
+		f.at = c.flow.place(f.box, y, f.side, f.clearing, false)
+		f.placed, f.line = true, line
 	}
+}
+
+// clampFloats has the block of c's lines reach no lower than the floats of its first
+// lines, so many, make it.
+func (c *inlineContent) clampFloats(lines int) {
+	if c.floatsFrom == nil || !c.pendingFloats() {
+		return
+	}
+
+	reach := c.floatsFrom.floatHeight
+	for _, f := range c.lineFloats {
+		if f.line < lines {
+			reach = fmax(reach, f.at.y+f.box.h)
+		}
+	}
+	c.flow.floatHeight = reach
 }
 
 // clearedBelow is where the line after l starts, l ending at y: below the floats a br
@@ -3175,15 +3192,16 @@ func (c *inlineContent) floatsOn(floats []*lineFloat, l line, after int, ended b
 	return floats[:n]
 }
 
-// besideLine places f on line l, at y in room wide, when it fits beside what stands
-// before it there, or nothing does, and reports whether it did: the line is then broken
-// again round it. A float that doesn't goes below the line, and the floats after it too.
-func (c *inlineContent) besideLine(f *lineFloat, l line, y, room float32, first bool) bool {
+// besideLine places f on l, the line numbered line, at y in room wide, when it fits
+// beside what stands before it there, or nothing does, and reports whether it did: the
+// line is then broken again round it. A float that doesn't goes below the line, and the floats after it too.
+func (c *inlineContent) besideLine(f *lineFloat, l line, y, room float32, line int) bool {
 	used := c.widthBefore(l, c.pieceOf(f.run))
 	if used > 0 && used+f.box.w > room+fitTolerance {
 		return false
 	}
-	f.at, f.placed, f.first = c.flow.place(f.box, y, f.side, f.clearing, false), true, first
+	f.at = c.flow.place(f.box, y, f.side, f.clearing, false)
+	f.placed, f.line, f.first = true, line, line == 0
 	return true
 }
 
@@ -3840,6 +3858,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 	shown := ls
 	if clamp > 0 && clamp < len(ls) {
 		shown = ls[:clamp]
+		c.clampFloats(clamp)
 	} else {
 		h += cleared
 	}
