@@ -27,6 +27,14 @@ func ReducedMotion() Condition { return conditions.Is(conditions.ReducedMotion, 
 // ForcedColors holds while the system gives every program its own few colours.
 func ForcedColors() Condition { return conditions.Is(conditions.ForcedColors, "active") }
 
+// CoarsePointer holds while the pointer is a finger on a screen, which hits a small target
+// badly.
+func CoarsePointer() Condition { return conditions.Is(conditions.Pointer, "coarse") }
+
+// CanHover holds where something can point without pressing, a mouse beside a touchscreen
+// included. A phone's page does not hold it.
+func CanHover() Condition { return conditions.Is(conditions.AnyHover, "hover") }
+
 // All holds while each of the given conditions does, always with none.
 func All(given ...Condition) Condition { return conditions.All(given...) }
 

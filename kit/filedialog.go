@@ -799,7 +799,7 @@ func (d *FileDialog) refill() {
 	if e := d.entryAt(d.doc.Selected(grid)); e != nil {
 		was = e.path
 	}
-	body := tableBody(grid)
+	body := partOf(grid, rowsName)
 	for _, r := range slices.Clone(body.Children()) {
 		body.Remove(r)
 	}

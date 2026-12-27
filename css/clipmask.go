@@ -72,8 +72,8 @@ func edgeOffsetText(l computed.Length, fromEnd bool) string {
 // maskPositionText is mask-position from its longhands: each layer's x
 // and y, the layers by commas; "" when they hold as many layers no more.
 func maskPositionText(v []string) string {
-	xs := strings.Split(v[0], ", ")
-	ys := strings.Split(v[1], ", ")
+	xs := splitTopLevel(v[0])
+	ys := splitTopLevel(v[1])
 	if len(xs) != len(ys) {
 		return ""
 	}

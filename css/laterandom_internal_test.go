@@ -123,7 +123,7 @@ func TestADrawnDimensionIsWrittenWithOneUnit(t *testing.T) {
 	t.Parallel()
 
 	for declaration, want := range map[string]string{
-		"width: round(random(fixed 0.5, 1px, 4px), 1px)": "round(2.5px, 1px)",
+		"width: round(random(fixed 0.5, 1px, 4px), 1px)": "3px",
 		"animation-delay: random(fixed 0.5, 1s, 4s)":     "2.5s",
 	} {
 		property, _, _ := strings.Cut(declaration, ":")

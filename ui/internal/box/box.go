@@ -146,6 +146,9 @@ type Box struct {
 	// an iframe, which draw in their own colours: opacity fades it as one
 	// picture.
 	Canvas bool
+	// Blends and Backdrops are set with Ink where the box, or one under
+	// it, mixes or filters its backdrop in a group above the box.
+	Blends, Backdrops bool
 	// Lines is a TextRun's text, laid out.
 	Lines []Fragment
 	// Picture is the address of the picture a Marker shows, its item's

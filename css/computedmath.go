@@ -23,6 +23,9 @@ func (x *readBack) mathValueText(name string, c Component) (string, bool) {
 		return "", false
 	}
 	d = d.Absolute(x.Units(&d))
+	if percent, whole := d.Percentage(); whole {
+		d = values.Pct(percent)
+	}
 	if anchored, _ := d.Anchors(); anchored || d.IsFlex() || arithmetic(d) {
 		return "", false
 	}
@@ -144,7 +147,7 @@ var (
 // computedMath reports a math function whose computed value is simplified.
 func computedMath(name string) bool {
 	switch strings.ToLower(name) {
-	case fnCalc, fnClamp:
+	case fnCalc, fnClamp, fnRound:
 		return true
 	}
 	_, ok := mathOps[strings.ToLower(name)]
@@ -173,12 +176,27 @@ func dimText(d Dim, unit string) string {
 		parts = append(parts, termText(t, unit))
 	}
 	joined := joinSum(parts)
-	wrapped := len(parts) > 1 || d.HasPercent() && d.Pct == 0 && len(terms) == 0
+	scaled := len(terms) == 1 && terms[0].Factor != 1
+	wrapped := len(parts) > 1 || scaled || d.HasPercent() && d.Pct == 0 && len(terms) == 0
 	if wrapped {
 		return "calc(" + joined + ")"
 	}
 
 	return joined
+}
+
+// calcValue writes a calculation kept for the layout as Chrome does; "" for one that
+// holds an anchor or a number made from a length, which is written as declared.
+func calcValue(c computed.Calc) string {
+	d, ok := values.OfCalc(c)
+	if !ok {
+		return ""
+	}
+	if percent, whole := d.Percentage(); whole {
+		d = values.Pct(percent)
+	}
+
+	return dimText(d, "px")
 }
 
 // argText writes d, the argument of a function, as dimText does but with
@@ -209,11 +227,18 @@ func termText(t values.Term, unit string) string {
 	return decimal(float32(t.Factor)) + " * " + text
 }
 
+// isNegatedFunction reports a part of a sum that is a function's name after a minus.
+func isNegatedFunction(part string) bool {
+	return len(part) > 1 && part[0] == '-' && 'a' <= part[1] && part[1] <= 'z'
+}
+
 // joinSum joins the parts of a sum, a negative part subtracted.
 func joinSum(parts []string) string {
 	var b strings.Builder
 	for i, p := range parts {
 		switch {
+		case i == 0 && isNegatedFunction(p):
+			b.WriteString("-1 * " + p[1:])
 		case i == 0:
 			b.WriteString(p)
 		case strings.HasPrefix(p, "-"):
@@ -238,6 +263,8 @@ func mathName(op computed.CalcOp) string {
 		return "round(down, "
 	case computed.CalcRoundToZero:
 		return "round(to-zero, "
+	case computed.CalcClamp:
+		return fnClamp + "("
 	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcMin,
 		computed.CalcMax,
 		computed.CalcMod, computed.CalcRem, computed.CalcAbs, computed.CalcSign, computed.CalcHypot, computed.CalcSin,

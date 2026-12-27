@@ -5,6 +5,7 @@ import (
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
@@ -219,9 +220,18 @@ func (d *Document) systemHighlight() paint.Highlight {
 func TouchOnly() DocumentOption { return func(d *Document) { d.touchOnly = true } }
 
 // TouchOnly reports whether the Document answers as on a device with no
-// mouse: as the program said, or its host in an iframe.
+// mouse: as the program said, or its host in an iframe, or its window on a
+// phone.
 func (d *Document) TouchOnly() bool {
-	return d.touchOnly || d.framed != nil && d.framed.host.TouchOnly()
+	switch {
+	case d.touchOnly:
+		return true
+	case d.framed != nil:
+		return d.framed.host.TouchOnly()
+	case d.owner.win != nil:
+		return inputfeed.Of(d.owner.win.Input()).TouchOnly()
+	}
+	return false
 }
 
 // SetTouchOnly changes the answer from the next layout.
@@ -281,4 +291,24 @@ func (d *Document) titleBarArea(size geom.Vec2) media.TitleBarArea {
 	}
 	z := d.Zoom()
 	return media.TitleBarArea{X: a.Left / z, Width: max(size.X-(a.Left+a.Right)/z, 0), Height: a.Height / z}
+}
+
+// safeArea is what env(safe-area-inset-*) reads: what the phone covers of the
+// Document's window, in the Document's points; nothing for a Document in an
+// iframe.
+func (d *Document) safeArea() media.SafeArea {
+	win := d.owner.win
+	if d.framed != nil || win == nil {
+		return media.SafeArea{}
+	}
+
+	area := win.SafeArea()
+	zoom := d.Zoom()
+
+	return media.SafeArea{
+		Top:    area.Top / zoom,
+		Right:  area.Right / zoom,
+		Bottom: area.Bottom / zoom,
+		Left:   area.Left / zoom,
+	}
 }

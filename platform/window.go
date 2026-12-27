@@ -205,6 +205,7 @@ type Window struct {
 	capture     string
 	closing     bool
 	titleBar    TitleBarArea
+	safe        SafeArea
 	dialogs     []*FileDialog
 	popUps      []*PopUp
 	// pointerLocked is whether the window holds the pointer, pointerLost
@@ -224,6 +225,14 @@ type Window struct {
 // title bar above the content.
 type TitleBarArea struct {
 	Left, Right, Height float32
+}
+
+// SafeArea is what a phone covers of a window, in points from each of its
+// edges: the notch, the round corners, the bar that brings the home screen.
+// The window draws there too, but what must be read or touched belongs
+// inside. All zero on a desktop.
+type SafeArea struct {
+	Left, Top, Right, Bottom float32
 }
 
 // Windowed is any entity that is a window.
@@ -311,6 +320,15 @@ func (w *Window) TitleBarArea() TitleBarArea { return w.titleBar }
 // SyncTitleBar records the title bar the system draws over the content.
 // Called by platform implementations, and by tests in their place.
 func (w *Window) SyncTitleBar(area TitleBarArea) { w.titleBar = area }
+
+// SafeArea is what of the window's edges to keep clear of what must be read
+// or touched. It changes as a phone is turned, so read it each frame. A
+// style sheet reads it as env(safe-area-inset-top) and the other three.
+func (w *Window) SafeArea() SafeArea { return w.safe }
+
+// SyncSafeArea records what the device covers of the window. Called by
+// platform implementations, and by tests in their place.
+func (w *Window) SyncSafeArea(area SafeArea) { w.safe = area }
 
 // StartDrag has the system move the window with the pointer until the
 // left button, down now, is released: call it for a press on the

@@ -1,6 +1,9 @@
 package automation
 
 import (
+	"errors"
+	"fmt"
+
 	"github.com/lantervale/ember/internal/slot"
 	"github.com/lantervale/ember/world"
 )
@@ -31,6 +34,31 @@ func New(opts ...Option) *Automation {
 func (a *Automation) Build(w *world.World) {
 	slot.Set(w, a.Registry)
 	w.AddSystems(&frameSystem{world: w, reg: a.Registry})
+}
+
+// Do acts on the element id as Queue does, and runs w's frames until it is
+// done: the element as it then is, or why it could not, such as a name that
+// is not drawn. It is for tests, where w has no window open.
+//
+//	if _, err := auto.Do(w, "settings/save", automation.ActPress, nil); err != nil {
+//		t.Fatal(err)
+//	}
+func (a *Automation) Do(w *world.World, id, kind string, value any) (Element, error) {
+	if !a.Recording() {
+		return Element{}, errors.New("automation: nothing is recorded: make it with automation.New(automation.Recording())")
+	}
+
+	done := a.Queue(id, kind, value)
+	for range actTimeout + 1 {
+		w.RunFrames(1)
+		select {
+		case result := <-done:
+			w.RunFrames(1)
+			return result.Element, result.Err
+		default:
+		}
+	}
+	return Element{}, fmt.Errorf("%w: %s: the World was not given this Automation, by ember.Automation", ErrNotFound, id)
 }
 
 // frameSystem publishes the UI of the frame that just ended, before the

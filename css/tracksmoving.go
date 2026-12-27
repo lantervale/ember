@@ -100,7 +100,8 @@ func trackText(t computed.Track) string {
 // trackSizeText is one size of a track, fit-content() always with its
 // limit, lengths and percentages as gridLengthText.
 func trackSizeText(l computed.Length) string {
-	if l.Kind == computed.FitContent {
+	calculated := l.Calc != (unique.Handle[computed.Calc]{})
+	if l.Kind == computed.FitContent && !calculated {
 		limit := gridLengthPercent(l.Px, l.Percent, l.IsPercent)
 		return kwFitContent + "(" + limit + ")"
 	}

@@ -32,12 +32,11 @@ func borderWidthText(i int) func(s *computed.Computed) string {
 func radiusText(corner func(s *computed.Computed) computed.Size[computed.Length]) func(s *computed.Computed) string {
 	return func(s *computed.Computed) string {
 		r := corner(s)
-		width := lengthValue(r.Width)
-		height := lengthValue(r.Height)
-		if width == height {
-			return width
+		if r.Width == r.Height {
+			return lengthValue(r.Width)
 		}
-		return width + " " + height
+
+		return lengthsValue(r.Width, r.Height)
 	}
 }
 

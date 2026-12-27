@@ -190,12 +190,36 @@ func TableGrid(table *ui.Node) *ui.Node {
 }
 
 // TableRows are table's rows, in the order they show.
-func TableRows(table *ui.Node) []*ui.Node { return tableBody(TableGrid(table)).Children() }
+func TableRows(table *ui.Node) []*ui.Node { return partOf(TableGrid(table), rowsName).Children() }
 
-// tableBody is what holds grid's rows, wherever its caption puts it.
-func tableBody(grid *ui.Node) *ui.Node {
+// AddRow puts rows at the end of table, their cells aligned as its
+// columns. A sorted table is not sorted again: call SortedBy after.
+func AddRow(table *ui.Node, rows ...*ui.Node) {
+	grid := TableGrid(table)
+	body := partOf(grid, rowsName)
+	body.Append(rows...)
+
+	titles := partOf(grid, titlesName).Children()[0]
+	align(titles.Children(), body.Children())
+}
+
+// RemoveRow takes row out of table, and its selection with it: no row is
+// selected then. A row that is not table's stays where it is.
+func RemoveRow(table, row *ui.Node) {
+	body := partOf(TableGrid(table), rowsName)
+	if row.Parent() != body {
+		return
+	}
+
+	row.RemoveAttr("aria-selected")
+	body.Remove(row)
+}
+
+// partOf is the part of grid of this name, its titles or its rows,
+// wherever its caption puts it.
+func partOf(grid *ui.Node, name string) *ui.Node {
 	for _, c := range grid.Children() {
-		if c.TagName() == rowsName {
+		if c.TagName() == name {
 			return c
 		}
 	}

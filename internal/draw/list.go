@@ -1393,13 +1393,14 @@ func (c *List) textScale() float32 {
 // to the point and each glyph's quad too, the glyph rasterized at the
 // phase of its exact position, so text keeps the font's advances. grid is
 // the window's: oversample cells a point of it, however c's transform
-// scales and moves the text (lineGrid), as Chrome quantizes a glyph's
-// position in device space, so a drawing moved by whole pixels is drawn
-// the same wherever it lands (decision 0286). A font drawn 1:1, k equal
+// scales and moves the text, or the line's own where the frame is turned
+// (lineGrid), as Chrome quantizes a glyph's position in device space, so
+// a drawing moved by whole pixels is drawn the same wherever it lands
+// (decision 0286). A font drawn 1:1, k equal
 // to grid, is never blurred; one a hair off is scaled onto the grid.
 func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col color.Color, pictures bool, s Style) {
 	px := oversample * grid
-	on := c.lineGrid(px)
+	on := c.lineGrid(px, p)
 	top := p.Y
 	if s.Baseline {
 		top -= f.ascent / k
@@ -1491,14 +1492,16 @@ func phased(at float64) (float64, int) {
 // upright frame moved and scaled, or one turned a quarter onto the page.
 // turned is the latter, a vertical line's, whose glyphs are rasterized at
 // a phase across the line too, as they are along it, so they stand where
-// a horizontal line's would. Any other frame keeps the grid on its
-// origin.
+// a horizontal line's would. Any other frame, turned by less than a
+// quarter, meets no pixel grid: its glyphs are quantized from the line's
+// own start, so a line drawn again elsewhere is the same line, moved
+// (decision 0297).
 type lineGrid struct {
 	along, across float64
 	turned        bool
 }
 
-func (c *List) lineGrid(px float32) lineGrid {
+func (c *List) lineGrid(px float32, start geom.Vec2) lineGrid {
 	t := c.Transform()
 	if t.X.Y == 0 && t.Y.X == 0 && t.X.X > 0 && t.Y.Y > 0 {
 		along := -float64(t.Origin.X) * float64(px/t.X.X)
@@ -1507,7 +1510,10 @@ func (c *List) lineGrid(px float32) lineGrid {
 		return lineGrid{along: along - math.Floor(along), across: across - math.Floor(across)}
 	}
 	if t.X.X != 0 || t.Y.Y != 0 || t.Y.X == 0 {
-		return lineGrid{}
+		along := float64(start.X * px)
+		across := float64(start.Y * px)
+
+		return lineGrid{along: along - math.Floor(along), across: across - math.Floor(across)}
 	}
 	perPoint := float64(px / t.Y.Len())
 	along := -sign(t.X.Y) * float64(t.Origin.Y) * perPoint

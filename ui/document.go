@@ -507,6 +507,9 @@ func (d *Document) layOutOnce(size geom.Vec2) {
 	if d.trans.SetTitleBarArea(d.titleBarArea(size)) {
 		dom.Data(d.html).Dirty |= dom.DirtyStyle
 	}
+	if d.trans.SetSafeArea(d.safeArea()) {
+		dom.Data(d.html).Dirty |= dom.DirtyStyle
+	}
 	d.style()
 	if d.choosePictures(media, false) {
 		d.style()
@@ -850,9 +853,10 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.drewKept = false
 	d.replay.dragged = false
 	d.window(c)
+	gliding := d.replay.glided
 	animating := d.tick(c)
-	if (animating || d.replay.animating) && d.tree != nil {
-		d.tree.Inked = false
+	if animating || d.replay.animating {
+		d.reink(gliding || d.replay.glided)
 	}
 	size := d.drawSize(c)
 	d.viewport = geom.Rect{W: size.X, H: size.Y}

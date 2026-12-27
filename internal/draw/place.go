@@ -108,18 +108,19 @@ func (c *List) splitAt(m Mark) int {
 }
 
 // moved is b with its clips moved by p's offset: the clip rectangle it
-// has, its rounded clip and the transforms to its masks.
+// has, its rounded clip and the transforms to its masks. A rounded clip
+// in its own space moves by its map there alone: its rect is in that
+// space, where the offset means nothing.
 func (p Placement) moved(b Batch) Batch {
 	if b.Clipped {
 		b.Clip.X += p.Offset.X
 		b.Clip.Y += p.Offset.Y
 	}
-	if b.Round.Rect.W > 0 {
-		b.Round.Rect.X += p.Offset.X
-		b.Round.Rect.Y += p.Offset.Y
-	}
 	if b.Round.Local() {
 		b.Round.ToLocal = moved(b.Round.ToLocal, p.Offset)
+	} else if b.Round.Rect.W > 0 {
+		b.Round.Rect.X += p.Offset.X
+		b.Round.Rect.Y += p.Offset.Y
 	}
 	if !b.Cut.IsZero() {
 		b.Cut.ToMask = moved(b.Cut.ToMask, p.Offset)

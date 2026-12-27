@@ -57,6 +57,12 @@ tasks:
       GOOS: {sh: 'echo ${GOOS:-$(go env GOOS)}'}
       GOARCH: {sh: 'echo ${GOARCH:-$(go env GOARCH)}'}
 
+  package:ios:
+    desc: 'Build a game as an iOS app into dist (needs a Mac with Xcode); PKG=<package> NAME=<name>, DEVICE=phone for a phone in place of the simulator'
+    cmds: ['sh internal/wgpu/scripts/package-ios.sh {{.PKG}} {{.NAME}} {{.DEVICE | default "simulator"}}']
+    requires:
+      vars: [PKG, NAME]
+
   golden:
     desc: Capture a few examples and the 3D ones, and compare them with their reference pictures (needs task wgpu and a GPU)
     cmds: [go test -tags gpu ./gpu -run Golden -count=1]

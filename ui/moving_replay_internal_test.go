@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/ui/internal/cull"
 	"github.com/lantervale/ember/ui/style"
 	"github.com/lantervale/ember/world"
 	"github.com/stretchr/testify/assert"
@@ -183,5 +184,68 @@ func TestAScriptAnimationPausedAndSoughtShowsWhereItWasSought(t *testing.T) {
 		wholeWorld.RunFrames(1)
 
 		assert.Equal(t, drawing(wholeWorld, wholeWin), drawing(w, win))
+	}
+}
+
+func TestAFrameWorksOutTheInkOfWhatMovesAlone(t *testing.T) {
+	defer cull.Set(cull.On, nil)() // a check would walk the box left unread
+	doc, _, w := pulsing(t, "")
+	unread := geom.Rect{X: -7, Y: -7, W: 7, H: 7}
+	still := doc.tree.Of[doc.Body().Children()[0]]
+	dot := doc.tree.Of[doc.Body().Children()[1]]
+	still.Ink, dot.Ink = unread, unread
+
+	w.Tick(1.0 / 60)
+
+	assert.NotEqual(t, unread, dot.Ink, "the dot pulses")
+	assert.Equal(t, unread, still.Ink, "the paragraph does not")
+}
+
+func TestTheInkOfWhatMovesIsTheWholeWalks(t *testing.T) {
+	defer cull.Set(cull.Check, func(what string) { t.Error(what) })()
+	for name, css := range map[string]string{
+		"a transform and an opacity": "",
+		"a ::before":                 generated,
+		"a shadow, once": `
+@keyframes glow {
+	from { box-shadow: none; }
+	to { box-shadow: 0 90px 4px 8px blue; }
+}
+.dot {
+	animation: glow .3s linear 1;
+}
+`,
+		"a filter in a page that mixes": `
+@keyframes blur {
+	from { filter: none; }
+	to { filter: blur(9px); }
+}
+.dot {
+	animation: blur .3s linear 1;
+}
+.dot::before {
+	content: 'x';
+	mix-blend-mode: multiply;
+}
+`,
+		"a colour what it holds inherits": `
+@keyframes ink {
+	from { color: red; }
+	to { color: blue; }
+}
+.dot {
+	animation: ink .3s linear 1;
+}
+.dot::before {
+	content: 'x';
+}
+`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, _, w := pulsing(t, css)
+			for range 40 {
+				w.Tick(1.0 / 60)
+			}
+		})
 	}
 }
