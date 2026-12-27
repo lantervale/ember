@@ -114,7 +114,7 @@ In an empty folder, with Go 1.27 and a C compiler:
 mkdir hello
 cd hello
 go mod init example.com/hello
-go get github.com/lantervale/ember@main
+GOPROXY=direct go get github.com/lantervale/ember@main
 ```
 
 Save this as `main.go`:
@@ -146,7 +146,7 @@ go run .
 
 <img src=".github/readme/hello.png" width="480" alt="A window titled hello showing Hello, ember">
 
-The guide shows ember's `main`: the last release, v0.2.9, predates `ember/kit` and `ember/html`, so take `main` with `@main` until a release holds them. [A first screen](docs/01-getting-started/02-first-screen.md) goes on from here with the kit and styles written in Go, a test and a picture.
+The guide shows ember's `main`: the last release, v0.2.9, predates `ember/kit` and `ember/html`, so take `main` with `@main` until a release holds them, with `GOPROXY=direct` (in PowerShell, `$env:GOPROXY = "direct"` first): Go's module proxy can lag `main` by an hour, and the guide then names things your copy does not have (`undefined: style.CenterChildren`). [A first screen](docs/01-getting-started/02-first-screen.md) goes on from here with the kit and styles written in Go, a test and a picture.
 
 ## ember without CSS
 

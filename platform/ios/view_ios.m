@@ -101,6 +101,51 @@ static EmberTyping *emberTyping;
 	emberLaidOut((void *)self.layer, size.width, size.height, scale);
 }
 
+// tellSettings gives the user's settings to the program: 1 light and 2 dark, 1 full
+// motion and 2 less, 1 plain contrast and 2 more, as platform numbers them, and the languages.
+- (void)tellSettings {
+	int appearance = 0;
+	switch (self.traitCollection.userInterfaceStyle) {
+	case UIUserInterfaceStyleLight:
+		appearance = 1;
+		break;
+	case UIUserInterfaceStyleDark:
+		appearance = 2;
+		break;
+	default:
+		break;
+	}
+	int motion = UIAccessibilityIsReduceMotionEnabled() ? 2 : 1;
+	int contrast = UIAccessibilityDarkerSystemColorsEnabled() ? 2 : 1;
+	NSString *languages = [[NSLocale preferredLanguages] componentsJoinedByString:@" "];
+
+	emberSettings(appearance, motion, contrast, (char *)languages.UTF8String);
+}
+
+- (void)settingsChanged:(NSNotification *)note {
+	[self tellSettings];
+}
+
+- (void)watchSettings {
+	NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+	for (NSNotificationName name in @[
+			 UIAccessibilityReduceMotionStatusDidChangeNotification,
+			 UIAccessibilityDarkerSystemColorsStatusDidChangeNotification,
+			 NSCurrentLocaleDidChangeNotification,
+		 ]) {
+		[center addObserver:self selector:@selector(settingsChanged:) name:name object:nil];
+	}
+}
+
+// iOS 17 has another way to hear of it, which iOS 16 lacks; this one works on both.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+- (void)traitCollectionDidChange:(UITraitCollection *)before {
+	[super traitCollectionDidChange:before];
+	[self tellSettings];
+}
+#pragma clang diagnostic pop
+
 - (void)safeAreaInsetsDidChange {
 	[super safeAreaInsetsDidChange];
 
@@ -168,6 +213,7 @@ static EmberTyping *emberTyping;
 											 selector:@selector(keyboardMoves:)
 												 name:UIKeyboardWillChangeFrameNotification
 											   object:nil];
+	[view watchSettings];
 	self.view = view;
 	[view release];
 }
@@ -190,6 +236,7 @@ static EmberTyping *emberTyping;
 	[controller release];
 	[self.window makeKeyAndVisible];
 	[emberTyping.superview becomeFirstResponder];
+	[(EmberView *)controller.view tellSettings];
 
 	self.link = [CADisplayLink displayLinkWithTarget:self selector:@selector(refreshed:)];
 	[self.link addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
