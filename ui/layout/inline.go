@@ -1280,8 +1280,10 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 		c.measure(fonts, r.st, &p)
 		c.pieces = append(c.pieces, p)
 	}
+	removed := removedBreaks(r.text, ws)
 	for at, ch := range collapsedBlanks(r.text, ws) {
-		if levels != nil && levels[n] != level {
+		turned := levels != nil && levels[n] != level
+		if turned {
 			emit(word)
 			level = levels[n]
 		}
@@ -1297,10 +1299,11 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			} else {
 				c.breakBeforeEdges(i, piece{kind: breakHere, run: i, level: level})
 			}
-		} else if n == 1 && c.splitsBefore(i, ch) {
-			c.breakBeforeEdges(i, piece{kind: emergency, run: i, level: level, start: true})
+		} else {
+			c.splitAt(i, n == 1, turned, ch, level)
 		}
 		switch {
+		case removed[at]:
 		case ch == '\n' || ch == '\t' || ch == lineSeparator || ch == paragraphSeparator:
 			emit(word)
 			afterSpace = c.control(fonts, r.st, i, n-1, ch, level)
@@ -1326,14 +1329,48 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 	return afterSpace
 }
 
+// splitWhereTurned lets a line break inside a word of run i cut where its bidi level
+// becomes level, before character next, as graphemes does between two others.
+func (c *inlineContent) splitWhereTurned(i int, next rune, level bidi.Level) {
+	st := c.runs[i].st
+	k := len(c.pieces) - 1
+	inWord := k >= 0 && c.pieces[k].kind == word && c.pieces[k].run == i
+	if !inWord || !wraps(st.WhiteSpace) || unicode.IsSpace(next) || unicode.Is(unicode.Cf, next) {
+		return
+	}
+
+	p := piece{kind: emergency, run: i, level: level}
+	last := c.pieces[k].text
+	switch {
+	case st.LineBreak == computed.LineBreakAnywhere,
+		st.WordBreak == computed.BreakAll && breaksAll(last, string(next), st.Strictness):
+		p.kind = breakHere
+	case !st.WrapsAnywhere():
+		return
+	}
+	c.pieces = append(c.pieces, p)
+}
+
 // softBreakAt reports whether a line breaks before character ch at byte at of run r's
-// text where it is no space: inside a word, when inWord, or after the word before the run.
+// text where it is no space: inside a word, when inWord, or right after a word.
 func (c *inlineContent) softBreakAt(soft map[int]bool, r *textRun, at int, ch rune, inWord bool) bool {
 	if ch == ' ' || ch == '\n' || string(ch) == zeroWidthSpace ||
 		!soft[at] && (at != 0 || !c.breaksAllBefore(collapsedBlanks(r.text, r.st.WhiteSpace))) {
 		return false
 	}
-	return inWord || at == 0 && c.wordBefore() >= 0
+	return inWord || c.wordBefore() >= 0
+}
+
+// splitAt adds the emergency break character ch of run i, of the bidi level, may stand
+// after where no line breaks before it: at the run's start (first), or where the text
+// turned to another direction.
+func (c *inlineContent) splitAt(i int, first, turned bool, ch rune, level bidi.Level) {
+	switch {
+	case first && c.splitsBefore(i, ch):
+		c.breakBeforeEdges(i, piece{kind: emergency, run: i, level: level, start: true})
+	case turned:
+		c.splitWhereTurned(i, ch, level)
+	}
 }
 
 // breakBeforeEdges adds break p, where run i's text starts, before the start edges of the
