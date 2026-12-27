@@ -35,7 +35,7 @@ func CollapsiblePanel(title string, open bool, args ...ui.Arg) *ui.Node {
 // Card is the old ember/ui's Pressable panel of class "kit-card": a button of class "panel card" on
 // the window colour, with a glow, that a click, Enter or Space presses (ui.Clicked).
 func Card(args ...ui.Arg) *ui.Node {
-	return newPress(append([]ui.Arg{ui.Class("kit-panel", "kit-card")}, args...)...)
+	return newPress(pressStyle, append([]ui.Arg{ui.Class("kit-panel", "kit-card")}, args...)...)
 }
 
 // HaloColor is what Glow is given: a colour, or a variable that holds one, such as
