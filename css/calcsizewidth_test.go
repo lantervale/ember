@@ -11,8 +11,8 @@ import (
 
 func TestAWidthTakesCalcSize(t *testing.T) {
 	for _, declaration := range []string{
-		"width: calc-size(auto, size * 2)",
-		"width: calc-size(fit-content, size + 20px)",
+		"width: calc-size(auto, 2 * size)",
+		"width: calc-size(fit-content, 20px + size)",
 		"width: calc-size(any, 10px)",
 	} {
 		decls, warns := css.ParseInline(declaration, css.Browser())

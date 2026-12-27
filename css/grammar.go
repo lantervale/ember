@@ -408,8 +408,8 @@ var checks = map[string]check{
 	"height":     single(either(anchorSizeLP, words("auto"), boxSizes, calcSizeTerm)),
 	"min-width":  single(either(anchorSizeLP, words("auto"), boxSizes, calcSizeTerm)),
 	"min-height": single(either(anchorSizeLP, words("auto"), boxSizes, calcSizeTerm)),
-	"max-width":  single(either(anchorSizeLP, words("none"), boxSizes, calcSizeTerm)),
-	"max-height": single(either(anchorSizeLP, words("none"), boxSizes, calcSizeTerm)),
+	"max-width":  single(either(anchorSizeLP, words("none"), boxSizes, mostCalcSizeTerm)),
+	"max-height": single(either(anchorSizeLP, words("none"), boxSizes, mostCalcSizeTerm)),
 
 	"margin-top":     single(either(marginLP, words("auto"))),
 	"margin-right":   single(either(marginLP, words("auto"))),

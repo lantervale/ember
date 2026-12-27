@@ -45,7 +45,7 @@ func Specified(property string, value []Component) string {
 // holding var(), which is read only once substituted.
 func SpecifiedOf(d Declaration) string {
 	value := writtenValue(&d)
-	if strings.HasPrefix(d.Name(), "--") || hasVar(value) && !onlyRandom(value) {
+	if strings.HasPrefix(d.Name(), "--") || hasVar(value) && !onlyPlaced(value) {
 		return asWritten(trimSpace(value))
 	}
 
