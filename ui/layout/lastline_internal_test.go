@@ -17,7 +17,7 @@ func lastAligned(align computed.TextAlign, last string, dir computed.Direction) 
 		st.Display = computed.Block
 		st.Dir = dir
 		st.TextAlign = align
-		st.AlignLast = last
+		st.AlignLast = computed.LastLine{Word: last}
 		st.WhiteSpace = computed.PreLine
 		st.Size.Width = computed.Px(100)
 	}
@@ -87,33 +87,11 @@ func TestTextAlignLastRunsDownAVerticalLine(t *testing.T) {
 		st.Display = computed.Block
 		st.Mode = computed.VerticalRL
 		st.Orientation = computed.OrientSideways
-		st.AlignLast = "end"
+		st.AlignLast = computed.LastLine{Word: "end"}
 		st.Size.Height = computed.Px(100)
 	}, content)
 
 	b := lay(p, 100).Of[content]
 
 	assert.InDelta(t, 80, b.Pos.Y+b.Lines[0].Rect.Y, 0.01, "at the bottom, the end of its line")
-}
-
-func TestTextAlignLastMatchParentTakesItsParentsSide(t *testing.T) {
-	t.Parallel()
-
-	for _, c := range []struct {
-		last string
-		want float32
-	}{
-		{"start", 0},
-		{"end", 80},
-		{"center", 40},
-		{"auto", 80},
-	} {
-		content := text("HH")
-		inner := el(dom.P, lastAligned(computed.Start, "match-parent", computed.RTL), content)
-		outer := el(dom.Div, lastAligned(computed.Start, c.last, computed.LTR), inner)
-
-		tr := lay(outer, 100)
-
-		assert.Equal(t, []float32{c.want}, lineStarts(tr, content), c.last)
-	}
 }

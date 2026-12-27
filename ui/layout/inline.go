@@ -3945,7 +3945,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		lh, lb := t.lineBox(c, l)
 		was := c.useFirst(l.first)
 		y += l.push
-		off, perGap := c.align(n, l, li == len(ls)-1, l.avail-l.width)
+		off, perGap := c.align(n.st, l, li == len(ls)-1, l.avail-l.width)
 		start := inset.l + l.x + off
 		shown, order := c.ordered(l)
 		if gathers {
@@ -4238,7 +4238,7 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 			l.x += dx
 			y += dy
 		}
-		off, perGap := c.align(n, l, li == len(ls)-1, l.avail-l.width)
+		off, perGap := c.align(n.st, l, li == len(ls)-1, l.avail-l.width)
 		x := inset.l + l.x + off
 		if c.direction(n.st) == computed.RTL {
 			// what hangs at the line's end shows past it, on the left
@@ -4264,7 +4264,7 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 			for _, p := range pieces {
 				w.step(p, 0)
 			}
-			off, perGap = c.align(n, l, true, l.avail-w.end())
+			off, perGap = c.align(n.st, l, true, l.avail-w.end())
 			x = inset.l + l.x + off
 		case ellipsis && l.width > l.avail && len(c.runs) > 0:
 			pieces, x = t.ellipsizeLine(n, c, pieces, x, inset.l+l.x, l.avail)
@@ -4791,15 +4791,15 @@ func (p *piece) right() int32 {
 
 // align is where line l starts in free room and how much each of its spaces grows: justify
 // spreads the room over the spaces of every line but the last and those a newline ends.
-func (c *inlineContent) align(n *node, l line, last bool, free float32) (float32, float32) {
-	dir := c.direction(n.st)
+func (c *inlineContent) align(st *computed.Computed, l line, last bool, free float32) (float32, float32) {
+	dir := c.direction(st)
 	if free < 0 && dir == computed.RTL {
 		// a line too long for its box is start aligned, and overflows its end
 		return free, 0
 	}
-	side := n.st.TextAlign
+	side := st.TextAlign
 	if last || l.forced {
-		side = lastLineAlign(n)
+		side = lastLineAlign(st)
 	}
 	if side != computed.Justify {
 		return alignOffset(side.Resolve(dir), free), 0

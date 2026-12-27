@@ -326,7 +326,7 @@ func (t *tree) rubyColumnStyle(ruby *computed.Computed) *computed.Computed {
 	s.Display = computed.InlineBlock
 	*s.Text = *ruby.Text
 	s.TextAlign = computed.Center
-	s.AlignLast = lastLineAuto
+	s.AlignLast = computed.LastLine{}
 
 	if t.rubyColumns == nil {
 		t.rubyColumns = map[*computed.Computed]*computed.Computed{}
@@ -455,7 +455,7 @@ func annotate(n *node) {
 func annotationStyle(st *computed.Computed) *computed.Computed {
 	c := st.Clone()
 	c.TextAlign = computed.Center
-	c.AlignLast = lastLineAuto
+	c.AlignLast = computed.LastLine{}
 	c.LineHeight = computed.LineHeight{Normal: true}
 
 	return c

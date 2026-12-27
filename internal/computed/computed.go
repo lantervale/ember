@@ -1523,10 +1523,9 @@ type Text struct {
 	SizeAdjust      FontSizeAdjust
 	Color           color.Color
 	TextAlign       TextAlign
-	// AlignLast is text-align-last and Justify text-justify, each its
-	// computed keyword; nothing lays text-justify out yet.
-	AlignLast string
-	Justify   string
+	AlignLast       LastLine
+	// Justify is text-justify, its computed keyword; nothing lays it out yet.
+	Justify string
 	// Interactivity is interactivity, its computed keyword, "" for auto;
 	// nothing makes an inert subtree of it yet.
 	Interactivity string
