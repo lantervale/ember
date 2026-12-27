@@ -10,7 +10,7 @@ html.Menu(
 )
 ```
 
-A list of commands, laid out as a [`ul`](43-ul.md): discs, circles in another list, squares two lists deep. It is not a menu that opens: that is `role="menu"`, or kit's menu.
+A list of commands, laid out as a [`ul`](43-ul.md): discs, circles in another list, squares two lists deep. It is not a menu that opens: that is `role="menu"`, or kit's menu. In a page read with [`ui.BrowserSheets()`](../01-document.md#browser-sheets) a role does nothing by itself, so a `role="menu"` is shown.
 
 | Default CSS | |
 |---|---|

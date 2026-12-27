@@ -273,7 +273,8 @@ type piece struct {
 	// wide marks an ideographic space a line may break after, and between a collapsible
 	// space with one before it and one after it (widespace.go).
 	wide, between bool
-	// still marks a kept space hanging at its line's end, which justify does not widen.
+	// still marks a space justify does not widen: a kept one hanging at its line's end,
+	// or one of text-justify: none.
 	still bool
 	// hyphen is a soft hyphen's width at a line's end; shows marks the one that ends
 	// the line it is shown in.
@@ -1277,6 +1278,7 @@ func (c *inlineContent) addText(fonts box.Fonts, p piece) {
 	}
 
 	c.measure(fonts, st, &p)
+	p.still = p.kind == gap && st.Justify == computed.JustifyNone
 	c.pieces = append(c.pieces, p)
 }
 
@@ -2450,7 +2452,7 @@ func (c *inlineContent) endsLine(i int) bool {
 		return true
 	}
 
-	return c.owner.st.TextAlign == computed.Justify && c.hangs(i)
+	return c.justifies() && c.hangs(i)
 }
 
 // keptAtEnd is the kept space i as the end of its line shows it: text, which nothing
@@ -4859,11 +4861,15 @@ func (c *inlineContent) align(st *computed.Computed, l line, last bool, free flo
 		// a line too long for its box is start aligned, and overflows its end
 		return free, 0
 	}
-	start := alignOffset(computed.Start.Resolve(dir), free)
-	if a := st.TextAlign; a != computed.Justify {
-		return alignOffset(a.Resolve(dir), free), 0
+	side := st.TextAlign
+	if last || l.forced {
+		side = lastLineAlign(st)
 	}
-	if last || l.forced || free <= 0 {
+	if side != computed.Justify {
+		return alignOffset(side.Resolve(dir), free), 0
+	}
+	start := alignOffset(computed.Start.Resolve(dir), free)
+	if free <= 0 {
 		return start, 0
 	}
 	gaps := 0

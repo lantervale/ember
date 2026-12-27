@@ -106,12 +106,36 @@ type chunk struct {
 }
 
 // standing is what the drawing round a stacking context's box takes of the
-// box: whether it starts a context and its z-index, which place it, and
+// box: whether it starts a context and its z-index, which place it,
 // whether it, or what it holds, mixes, filters its backdrop or holds a
-// canvas, which makes a box round it a picture.
+// canvas, which makes a box round it a picture, and what its clip property
+// cuts it to, a clip made outside the box.
 type standing struct {
 	context, blends, backdrops, canvas bool
 	z                                  int
+	cut                                clipCut
+}
+
+// clipCut is what a box's clip property cuts it to, from its own corner, and
+// the box's transform, which turns the cut with it: zero for no clip.
+type clipCut struct {
+	set  bool
+	rect geom.Rect
+	xf   geom.Transform2D
+}
+
+func cutOf(b *box.Box) clipCut {
+	st := shown(b)
+	if !clipCuts(b, st) {
+		return clipCut{}
+	}
+
+	c := clipCut{set: true, rect: st.Clip.In(b.Size.X, b.Size.Y)}
+	if st.Transformed() {
+		c.xf = st.TransformAt(geom.Vec2{}, b.Size)
+	}
+
+	return c
 }
 
 func standingOf(b *box.Box) standing {
@@ -121,6 +145,7 @@ func standingOf(b *box.Box) standing {
 		backdrops: b.Backdrops,
 		canvas:    b.Canvas,
 		z:         zOf(b),
+		cut:       cutOf(b),
 	}
 }
 

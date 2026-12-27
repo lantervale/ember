@@ -1111,7 +1111,7 @@ func (p *painter) placedClip(c *box.Box, st *computed.Computed, inner *clip) *cl
 // cutByClip is inner cut to c's clip property, for an absolutely or fixed
 // positioned box with one, in the space of its own transform (decision 0246).
 func (p *painter) cutByClip(c *box.Box, st *computed.Computed, at geom.Vec2, inner *clip) *clip {
-	if c.Kind != box.Element || !st.Clip.Set || st.Position != computed.Absolute && st.Position != computed.FixedPosition {
+	if !clipCuts(c, st) {
 		return inner
 	}
 	r := st.Clip.In(c.Size.X, c.Size.Y)
@@ -1121,6 +1121,14 @@ func (p *painter) cutByClip(c *box.Box, st *computed.Computed, at geom.Vec2, inn
 		xf = xf.Mul(st.TransformAt(at, c.Size))
 	}
 	return p.newClip(clip{rect: r, xf: xf, parent: inner, by: c, cssClip: true})
+}
+
+// clipCuts reports a box of style st its clip property cuts: an absolutely
+// or fixed positioned element with one.
+func clipCuts(b *box.Box, st *computed.Computed) bool {
+	positioned := st.Position == computed.Absolute || st.Position == computed.FixedPosition
+
+	return b.Kind == box.Element && st.Clip.Set && positioned
 }
 
 // reachable is what of b's children, placed from origin, can show inside
