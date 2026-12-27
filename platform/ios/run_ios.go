@@ -20,6 +20,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/audiodevice"
+	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/wgpu"
 	"github.com/lantervale/ember/internal/wm"
 	"github.com/lantervale/ember/platform"
@@ -43,6 +44,9 @@ type runner struct {
 	sound   *audiodevice.Output
 	window  *platform.Window
 	fingers *fingers
+	typing  *typing
+	// writing is whether the screen's keyboard shows, for a text field with the caret.
+	writing bool
 	shot    shot
 
 	device  *wgpu.Device
@@ -79,6 +83,7 @@ func (r *runner) run() error {
 	}
 	in := r.window.Input()
 	r.fingers = newFingers(in)
+	r.typing = newTyping(in)
 	r.window.Attach(screen{in: in})
 	r.shot = shotFromEnv()
 
@@ -141,6 +146,7 @@ func (r *runner) frame() error {
 
 	r.world.Tick(r.elapsed())
 	r.fingers.frameSeen()
+	r.showKeyboard()
 	if r.world.ShouldQuit() {
 		r.quit()
 	}
@@ -155,6 +161,21 @@ func (r *runner) frame() error {
 	r.world.EndFrame()
 
 	return err
+}
+
+// showKeyboard has the screen's keyboard follow the text field that has the caret.
+func (r *runner) showKeyboard() {
+	_, writing := inputfeed.Of(r.window.Input()).TextCaret()
+	if writing == r.writing {
+		return
+	}
+
+	r.writing = writing
+	shown := C.int(0)
+	if writing {
+		shown = 1
+	}
+	C.ember_keyboard(shown)
 }
 
 // elapsed is the time since the frame before: none for the first one and the first back
@@ -307,3 +328,12 @@ func emberTouchUp(key C.uintptr_t, x, y C.double) {
 
 //export emberTouchCancel
 func emberTouchCancel(key C.uintptr_t) { app.fingers.cancel(uintptr(key)) }
+
+//export emberInsert
+func emberInsert(text *C.char) { app.typing.insert(C.GoString(text)) }
+
+//export emberErase
+func emberErase() { app.typing.erase() }
+
+//export emberKey
+func emberKey(usage, down C.int) { app.typing.key(int(usage), down != 0) }
