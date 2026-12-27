@@ -37,6 +37,8 @@ type varsKey struct {
 type varsEntry struct {
 	decls   []*rules.Declaration
 	customs computed.Customs
+	// reads are the custom properties the values read (Computed.Reads).
+	reads []string
 }
 
 // varsCap is how many entries the cache holds before it starts over.
@@ -87,11 +89,11 @@ func sameDecls(a, b []*rules.Declaration) bool {
 }
 
 // store keeps customs as what decls give under key's inherited ones.
-func (c *varsCache) store(key varsKey, decls []*rules.Declaration, customs computed.Customs) {
+func (c *varsCache) store(key varsKey, decls []*rules.Declaration, customs computed.Customs, reads []string) {
 	if c.count >= varsCap {
 		c.clear()
 	}
-	e := &varsEntry{decls: append([]*rules.Declaration(nil), decls...), customs: customs}
+	e := &varsEntry{decls: append([]*rules.Declaration(nil), decls...), customs: customs, reads: reads}
 
 	c.entries[key] = append(c.entries[key], e)
 	c.count++
@@ -143,11 +145,11 @@ func (x *ctx) sharedVars(decls []*rules.Declaration) (*varsEntry, bool) {
 	return e, e != nil
 }
 
-// keepVars keeps the customs x worked out for decls, unless a value read
-// the element itself (perNode).
-func (x *ctx) keepVars(decls []*rules.Declaration, perNodeBefore bool, customs computed.Customs) {
+// keepVars keeps the customs x worked out for decls, and the names their
+// values read, unless a value read the element itself (perNode).
+func (x *ctx) keepVars(decls []*rules.Declaration, perNodeBefore bool, customs computed.Customs, reads []string) {
 	if !x.varsKeyed || x.perNode && !perNodeBefore {
 		return
 	}
-	x.varsCache.store(x.varsKey, decls, customs)
+	x.varsCache.store(x.varsKey, decls, customs, reads)
 }

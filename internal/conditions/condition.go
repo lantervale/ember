@@ -178,6 +178,14 @@ func (c *Condition) readsViewport() bool {
 	return slices.ContainsFunc(c.kids, func(k Condition) bool { return k.readsViewport() })
 }
 
+func (c *Condition) readsStyle() bool {
+	if c.op == opProperty || c.op == opCompare {
+		return true
+	}
+
+	return slices.ContainsFunc(c.kids, func(k Condition) bool { return k.readsStyle() })
+}
+
 func (c *Condition) readsScroll() bool {
 	if c.op == opScroll {
 		return true

@@ -1,6 +1,8 @@
 package cascade
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
@@ -23,6 +25,7 @@ func (x *ctx) customs(casc cascaded) {
 	x.font.SizeCycle, x.font.LineCycle = false, false
 	if shared, ok := x.sharedVars(decls); ok {
 		x.c.Customs = shared.customs
+		x.reads = append(x.reads, shared.reads...)
 	} else if len(decls) > 0 {
 		x.ownVars(casc, decls)
 	}
@@ -177,13 +180,13 @@ func (f FontReads) inCycle(name string) bool {
 // ownVars works out the custom properties decls set on the element over the
 // inherited ones, kept for the elements alike (keepVars).
 func (x *ctx) ownVars(casc cascaded, decls []*rules.Declaration) {
-	perNodeBefore := x.perNode
+	perNodeBefore, from := x.perNode, len(x.reads)
 	if left := x.setVariables(casc, decls); len(left) > 0 {
 		customs, font := CustomsWorkerPlug.Declared(x, left, x.fontDeclared(casc), x.c.Customs)
 		x.font = x.font.with(font)
 		x.c.Customs = customs
 	}
-	x.keepVars(decls, perNodeBefore, x.c.Customs)
+	x.keepVars(decls, perNodeBefore, x.c.Customs, slices.Clone(x.reads[from:]))
 }
 
 // fontDeclared are the element's font-size and line-height, for the cycles a
