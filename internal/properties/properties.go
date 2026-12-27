@@ -126,7 +126,7 @@ var Known = map[string]Property{
 	computed.PropFeatures:           {Inherited: true, Initial: "normal"},
 	computed.PropKerning:            {Inherited: true, Initial: "auto"},
 	computed.PropOpticalSizing:      {Inherited: true, Initial: "auto"},
-	"word-spacing":                  {Inherited: true, Initial: "normal"},
+	"word-spacing":                  {Inherited: true, Initial: "0"},
 	"border-spacing":                {Inherited: true, Initial: "0"},
 	"border-collapse":               {Inherited: true, Initial: "separate"},
 	"caption-side":                  {Inherited: true, Initial: "top"},
