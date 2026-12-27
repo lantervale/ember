@@ -90,6 +90,23 @@ var (
 	fieldWidth = style.Custom("field-width", style.Auto)
 )
 
+// The colours of the menu. Those that say what they follow are that colour until one is
+// set.
+//
+//nolint:gochecknoglobals // as the palette
+var (
+	// MenuColor is a menu's background, --menu-color.
+	MenuColor = style.Custom("menu-color", style.RGB(52, 48, 44))
+
+	// MenuItemHoverColor is a menu item under the pointer, --menu-item-hover-color. It
+	// follows HoverColor.
+	MenuItemHoverColor = style.CustomFrom("menu-item-hover-color", HoverColor)
+
+	// MenuItemHoverTextColor is its text, --menu-item-hover-text-color. It follows
+	// AccentColor.
+	MenuItemHoverTextColor = style.CustomFrom("menu-item-hover-text-color", AccentColor)
+)
+
 // innerRing is a ring width pixels wide inside a box, in the colour it is given.
 func innerRing(width float64) func(style.AnyColor) []style.Shadow {
 	return func(colour style.AnyColor) []style.Shadow {
