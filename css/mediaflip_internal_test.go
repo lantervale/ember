@@ -3,6 +3,7 @@ package css
 import (
 	"testing"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
 
@@ -46,9 +47,22 @@ func mediaChange(t *testing.T, srcs []string, from, to Media) (int, int) {
 			t.Errorf("%s#%s: the media change computes another style than a page under the new media from the start",
 				got[i].TagName(), got[i].ID())
 		}
+		if !pseudoStyle(dom.Data(got[i]).Before).Equal(pseudoStyle(dom.Data(want[i]).Before)) {
+			t.Errorf("%s#%s::before: the media change computes another style than a page under the new media",
+				got[i].TagName(), got[i].ID())
+		}
 	}
 
 	return restyled, len(want)
+}
+
+// pseudoStyle is the style of a pseudo-element's node, nil for none.
+func pseudoStyle(n *dom.Node) *computed.Computed {
+	if n == nil {
+		return nil
+	}
+
+	return dom.Data(n).Style
 }
 
 const (
@@ -83,6 +97,31 @@ func TestAMediaFlipRestylesWhatTheFlippedRulesCanMatch(t *testing.T) {
 		{"a @container rule, by its selectors", []string{base, `.box { container-type: inline-size }`,
 			narrow + `@container (min-width: 10px) { .note { margin: 2px } }` + closes}, 2},
 		{"a @scope rule, by its selectors", []string{base, narrow + `@scope (.box) { p { margin: 2px } }` + closes}, 2},
+		{"a custom property of the root nobody reads", []string{base, narrow + `:root { --gap: 3px }` + closes}, 1},
+		{"a custom property of the root, its reader", []string{base, `.note { margin: var(--gap, 1px) }`,
+			narrow + `:root { --gap: 3px }` + closes}, 2},
+		{"a custom property of the root, its readers alike", []string{base, `.item { margin: var(--gap, 1px) }`,
+			narrow + `:root { --gap: 3px }` + closes}, 41},
+		{"a custom property of the root, read through another", []string{base, `.section { --g2: var(--gap, 1px) }`,
+			`.item { margin: var(--g2) }`, narrow + `:root { --gap: 3px }` + closes}, 51},
+		{"a custom property of the root, read in a fallback", []string{base, `.note { margin: var(--none, var(--gap, 1px)) }`,
+			narrow + `:root { --gap: 3px }` + closes}, 2},
+		{"a custom property of the root, read by a pseudo-element", []string{base,
+			`.note::before { content: "x"; margin: var(--gap, 1px) }`, narrow + `:root { --gap: 3px }` + closes}, 1},
+		{"a registered property of the root, its reader", []string{base,
+			`@property --gap { syntax: "<length>"; inherits: true; initial-value: 0px }`,
+			`.note { margin: var(--gap) }`, narrow + `:root { --gap: 3px }` + closes}, 2},
+		{"a custom property of the root, read by an element with transitions", []string{base,
+			`.note { transition: color 1s; margin: var(--gap, 1px) }`, narrow + `:root { --gap: 3px }` + closes}, 2},
+		{"a custom property of the root, read by a ::selection", []string{base,
+			`.note::selection { background: var(--tint, red) }`, narrow + `:root { --tint: blue }` + closes}, 2},
+		{"a custom property of the root, read by every ::selection", []string{base,
+			`::selection { background: var(--tint, red) }`, narrow + `:root { --tint: blue }` + closes}, 74},
+		{"a custom property of the root, read by a parent's ::selection", []string{base,
+			`.grid::selection { background: var(--tint, red) }`, narrow + `:root { --tint: blue }` + closes}, 9},
+		{"a custom property of the root, read by a scrollbar part", []string{base,
+			`.box { overflow: auto } .box::-webkit-scrollbar-thumb { border-width: var(--gap, 1px) }`,
+			narrow + `:root { --gap: 3px }` + closes}, 2},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			restyled, all := mediaChange(t, c.sheets, smallScreen(), wideScreen())

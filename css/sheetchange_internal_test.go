@@ -128,6 +128,8 @@ func TestASheetChangeRestylesWhatItsRulesCanMatch(t *testing.T) {
 		{"a @container rule, by its selectors", []string{base, `.box { container-type: inline-size }`},
 			[]string{base, `.box { container-type: inline-size }`, `@container (min-width: 10px) { .note { margin: 2px } }`}, 1},
 		{"a @scope rule, by its selectors", []string{base}, []string{base, `@scope (.box) { p { margin: 2px } }`}, 1},
+		{"a custom property of the root, its reader", []string{base, `.note { margin: var(--gap, 1px) }`},
+			[]string{base, `.note { margin: var(--gap, 1px) }`, `:root { --gap: 3px }`}, 2},
 		{"a :has(), by its subject", []string{base}, []string{base, `.section:has(.on) { color: red }`}, 18},
 		{"a :has() above a tag subject", []string{base}, []string{base, `.section:has(.on) li { margin: 2px }`}, 12 * 7},
 		{"a layer, the first", []string{base}, []string{base, `@layer a { .box { color: red } }`}, 2},

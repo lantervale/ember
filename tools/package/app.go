@@ -51,8 +51,6 @@ func identifier(name string) string {
 // check says what macOS would refuse of a.
 func (a app) check() error {
 	switch {
-	case a.name == "." || a.name == "" || strings.ContainsAny(a.name, `/\:`):
-		return fmt.Errorf("%q is no name for an app: give one with -name", a.name)
 	case !identifiers.MatchString(a.id):
 		return fmt.Errorf("%q is no identifier: give one such as com.example.notes with -id", a.id)
 	case !versions.MatchString(a.version):
@@ -63,34 +61,42 @@ func (a app) check() error {
 	return nil
 }
 
-// make builds the program and writes the app under into, in place of the one before it. The
-// app is made beside it first, so a program that does not build leaves the last one whole.
+// make builds the program and writes the app under into, in place of the one before it.
 func (a app) make(ctx context.Context, into string) (string, error) {
 	folder := filepath.Join(into, a.name+"-"+systemOfApps+"-"+a.arch)
-	if err := os.MkdirAll(folder, 0o755); err != nil { //nolint:gosec // an app is read by everyone
-		return "", err
-	}
 	// Remove takes an empty folder alone: one nothing was made in.
-	defer func() { _ = os.Remove(folder) }() //nolint:gosec // the folder the user names
-
-	draft, err := os.MkdirTemp(folder, "making-*")
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = os.RemoveAll(draft) }() //nolint:gosec // the folder made above
-
-	bundle := filepath.Join(draft, a.name+".app")
-	err = a.fill(ctx, bundle)
-	if err != nil {
-		return "", err
-	}
+	defer func() { _ = os.Remove(folder) }()
 
 	made := filepath.Join(folder, a.name+".app")
-	err = os.RemoveAll(made) //nolint:gosec // the app made before, in the folder the user names
-	if err != nil {
-		return "", err
+
+	return made, replace(made, func(draft string) error { return a.fill(ctx, draft) })
+}
+
+// replace has fill write a folder, then puts it at made in place of the one before it. The
+// new one is made beside it first, so a program that does not build leaves the last one
+// whole.
+func replace(made string, fill func(draft string) error) error {
+	beside := filepath.Dir(made)
+	if err := os.MkdirAll(beside, 0o755); err != nil {
+		return err
 	}
-	return made, os.Rename(bundle, made) //nolint:gosec // as above
+	making, err := os.MkdirTemp(beside, "making-*")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(making) }()
+
+	draft := filepath.Join(making, filepath.Base(made))
+	err = fill(draft)
+	if err != nil {
+		return err
+	}
+
+	err = os.RemoveAll(made)
+	if err != nil {
+		return err
+	}
+	return os.Rename(draft, made)
 }
 
 // fill writes the app's parts in bundle, then signs them.
@@ -124,7 +130,7 @@ func (a app) build(ctx context.Context, executable string) error {
 	if err != nil {
 		return err
 	}
-	build := exec.CommandContext( //nolint:gosec // the program its author asks to build
+	build := exec.CommandContext(
 		ctx,
 		"go",
 		"build",
@@ -174,7 +180,7 @@ func withFlag(name, flag string) string {
 }
 
 func copyFile(to, from string) error {
-	data, err := os.ReadFile(from) //nolint:gosec // the library, where wgpulib says it is
+	data, err := os.ReadFile(from)
 	if err != nil {
 		return err
 	}
@@ -182,10 +188,10 @@ func copyFile(to, from string) error {
 }
 
 func writeFile(to string, data []byte) error {
-	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil { //nolint:gosec // an app is read by everyone
+	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(to, data, 0o644) //nolint:gosec // an app is read by everyone
+	return os.WriteFile(to, data, 0o644) //nolint:gosec // what is made is read by everyone
 }
 
 func writeLicences(folder string) error {
@@ -253,7 +259,7 @@ func (a app) writeProperties(to string) error {
 // sign signs what is at path for this machine, without which an Apple silicon Mac opens no
 // program.
 func sign(ctx context.Context, path string) error {
-	return quietly(exec.CommandContext(ctx, "codesign", "--force", "--sign", "-", path)) //nolint:gosec // a file it made
+	return quietly(exec.CommandContext(ctx, "codesign", "--force", "--sign", "-", path))
 }
 
 // quietly runs c, whose words are told only if it fails.
