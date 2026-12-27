@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -44,7 +45,8 @@ func TestAProgramIsMadeAPageForTheBrowserOnAnySystem(t *testing.T) {
 	shown, err := os.ReadFile(filepath.Join(made, "index.html"))
 	require.NoError(t, err)
 	assert.Contains(t, string(shown), "<title>Salt &amp; Sea</title>")
-	assert.Contains(t, out.String(), fmt.Sprintf("python3 -m http.server -d %q", made))
+	command := regexp.QuoteMeta(fmt.Sprintf("python3 -m http.server -d %q ", made))
+	assert.Regexp(t, command+`(80\d\d)\nthen open http://localhost:80\d\d\n$`, out.String())
 }
 
 func TestAProgramThatDoesNotBuildLeavesTheLastPage(t *testing.T) {

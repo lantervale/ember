@@ -4,7 +4,7 @@ ember is a Go game engine. A game is plain Go: entities are structs, systems are
 
 This page gets an example running, then shows how to ship a game and run it in the browser.
 
-**This guide shows ember's `main`.** The last release, v0.2.9, predates `ember/kit` (it is `ember/ui/kit` there) and `ember/html`, so the guide's code does not build against it. In a program of your own, take `main` with `go get github.com/lantervale/ember@main`; [A first screen](02-first-screen.md) begins there.
+**This guide shows ember's `main`.** The last release, v0.2.9, predates `ember/kit` (it is `ember/ui/kit` there) and `ember/html`, so the guide's code does not build against it. In a program of your own, take `main` with `GOPROXY=direct go get github.com/lantervale/ember@main`, until a release holds them: Go's module proxy can lag `main` by an hour, and an older copy fails on a name the guide uses (`undefined: style.CenterChildren`), where `GOPROXY=direct` asks the repository itself; [A first screen](02-first-screen.md) begins there.
 
 ## What you need
 
@@ -51,10 +51,10 @@ With `-web`, the same command makes a page for the browser, on any system:
 
 ```sh
 go run github.com/lantervale/ember/tools/package -web
-python3 -m http.server -d dist/<name>-web
+python3 -m http.server -d dist/<name>-web 8000
 ```
 
-Open <http://localhost:8000> to try it, then put the folder on any web server that serves https, one that compresses what it sends if you can: the first screen is 32 MB, 8 compressed. [Run in the browser](#run-in-the-browser) says what the browser needs.
+Open <http://localhost:8000> to try it (the command prints this line with a port that is free), then put the folder on any web server that serves https, one that compresses what it sends if you can: the first screen is 32 MB, 8 compressed. [Run in the browser](#run-in-the-browser) says what the browser needs.
 
 In ember's own clone, `task package` builds a game into `dist/` with its WebGPU library beside it, for the three systems:
 

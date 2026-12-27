@@ -78,11 +78,12 @@ func runWeb(ctx context.Context, out io.Writer, o order) error {
 		return err
 	}
 
+	port := freePort(ctx)
 	_, err = fmt.Fprintf(out, `%s is ready: %s
 Put the folder on a web server, over https. To try it here:
-	python3 -m http.server -d %q
-then open http://localhost:8000
-`, p.name, made, made)
+	python3 -m http.server -d %q %d
+then open http://localhost:%d
+`, p.name, made, made, port, port)
 	return err
 }
 

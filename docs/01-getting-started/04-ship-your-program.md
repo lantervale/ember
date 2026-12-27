@@ -62,9 +62,11 @@ go run github.com/lantervale/ember/tools/package -web
 building hello for the browser…
 hello is ready: dist/hello-web
 Put the folder on a web server, over https. To try it here:
-	python3 -m http.server -d "dist/hello-web"
+	python3 -m http.server -d "dist/hello-web" 8000
 then open http://localhost:8000
 ```
+
+The port is the first from 8000 on that nothing on your machine answers. Give Python one yourself if you start it later: it starts on a taken port with no error, and the browser then shows the other program.
 
 `dist/<name>-web` holds `index.html` with the program's name as its title, `main.wasm` (the program built for WebAssembly), `fs.js`, and `wasm_exec.js` from your own Go, so the two always agree. For the README's Hello, `main.wasm` is 11 MB, and 3 MB compressed with `gzip`; the page can read a `.wasm.gz`, but the command does not write one, so put the folder on a server that compresses what it sends. A browser gives WebGPU only to a page served over https or from localhost ([Run in the browser](README.md#run-in-the-browser)). `-id`, `-version` and `-arch` are an app's: with `-web` they are refused.
 
