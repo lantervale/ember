@@ -208,7 +208,7 @@ var mediaCases = []struct {
 	{"(min-width: 40lh)", true}, {"(min-width: 50lh)", false}, {"(min-width: 50ic)", true},
 	{"(min-width: 50.1ic)", false}, {"(max-width: calc(10rex + 700px))", false}, {"(width < 120rch)", true},
 	{"(min-width: calc(50ex + 10vw))", true},
-	// ui knows no screen: the device is the viewport, as in a headless Chrome.
+	// The screen is the viewport, as in a headless Chrome.
 	{"(device-width: 800px)", true}, {"(min-device-width: 100px)", true}, {"(max-device-width: 480px)", false},
 }
 
@@ -227,6 +227,11 @@ func TestAMediaQueryFollowsTheViewport(t *testing.T) {
 		{"(min-width: 50vh)", Media{Width: 300, Height: 700}, false},
 		{"(min-width: 50vmin)", Media{Width: 300, Height: 700}, true},
 		{"(max-width: 50vmax)", Media{Width: 300, Height: 700}, true},
+		{"(device-width: 1200px)", Media{Width: 300, Height: 700, ScreenWidth: 1200, ScreenHeight: 800}, true},
+		{"(max-device-height: 799px)", Media{Width: 300, Height: 700, ScreenWidth: 1200, ScreenHeight: 800}, false},
+		{"(device-aspect-ratio: 3/2)", Media{Width: 300, Height: 700, ScreenWidth: 1200, ScreenHeight: 800}, true},
+		{"(width: 300px)", Media{Width: 300, Height: 700, ScreenWidth: 1200, ScreenHeight: 800}, true},
+		{"(device-aspect-ratio: 3/7)", Media{Width: 300, Height: 700}, true},
 		{"(min-resolution: 2dppx)", Media{Width: 300, Height: 700, Resolution: 2}, true},
 		{"(min-resolution: 192dpi)", Media{Width: 300, Height: 700, Resolution: 1.5}, false},
 		{"(resolution >= 50dpcm)", Media{Width: 300, Height: 700, Resolution: 2}, true},
