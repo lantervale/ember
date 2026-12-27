@@ -46,7 +46,7 @@ func TestALabelInsideWhatItNamesClicksItOnce(t *testing.T) {
 	inButton := html.Label(ui.For("send"), ui.Text("Send"))
 	button := html.Button(ui.ID("send"), inButton)
 	inBlock := html.Label(ui.For("card"), ui.Text("Card"))
-	block := html.Div(ui.ID("card"), ui.TabIndex(0), inBlock)
+	block := html.Div(ui.ID("card"), ui.TabIndex(0), ui.OnClick(func() {}), inBlock)
 	l := liveDoc(t, button, block)
 
 	l.clickAt(inButton)

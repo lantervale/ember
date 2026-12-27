@@ -11,7 +11,7 @@ A screen works with the keyboard and a pad as well as the mouse: one element has
 | Tab, Shift-Tab | moves to the next or previous focusable element, in `tabindex` order, once something has the focus |
 | the arrows | moves the focus to the nearest element that way |
 | the pad's cross or stick | the same as the arrows |
-| Enter, Space, the pad's South | presses the focused element |
+| Enter, Space, the pad's South | presses the focused element, when it is one that presses: a `tabindex` alone [does not](12-behaviours.md) |
 | Escape, the pad's East | closes a menu or a modal dialog, else sends `BackPressed` |
 | a click | focuses quietly, without the outline |
 | Cmd/Ctrl+C, Cmd/Ctrl+A, Shift and a moving key | copies, selects all and extends the [selected text](04-events.md#selected-text), while no field has the focus and there is text to select; otherwise they are the game's |

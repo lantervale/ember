@@ -494,8 +494,9 @@ func focusable(n *Node) (int, bool) {
 func isLink(n *Node) bool { return n.Tag() == dom.A && has(n, "href") }
 
 // pressable reports an element without a control that still clicks: one
-// with a tabindex, or a link.
-func pressable(n *Node) bool { return has(n, "tabindex") || isLink(n) }
+// with a tabindex that hears clicks, or a link. A tabindex alone gives the
+// focus and nothing else, as in a browser.
+func pressable(n *Node) bool { return isLink(n) || has(n, "tabindex") && hears(n, EventClick) }
 
 // candidate is an element that takes the focus, with its own tabindex.
 type candidate struct {
@@ -890,7 +891,7 @@ func chain(n *Node) []*Node {
 }
 
 // activates reports whether a click on n does something of its own: a
-// control (not a details or a dialog), a summary, a label, a tabindex, a
+// control (not a details or a dialog), a summary, a label, a pressable, a
 // menu item, a grid row, a sort header or an option.
 func (d *Document) activates(n *Node) bool {
 	switch {
@@ -903,7 +904,7 @@ func (d *Document) activates(n *Node) bool {
 }
 
 // target is the element a click on chain activates: the innermost with
-// behaviour, a summary, a label or a tabindex.
+// behaviour, a summary, a label or a pressable.
 func (d *Document) target(c []*Node) *Node {
 	for _, n := range c {
 		if d.activates(n) {
