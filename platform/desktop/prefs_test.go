@@ -42,10 +42,10 @@ func TestTheDriverGivesEveryPreferencesWhatItLastRead(t *testing.T) {
 		ForcedColors: platform.ForcedColorsActive, Highlight: blue, Languages: []string{"en-GB", "fr"},
 	}}
 	w.AddView(&d.preferences)
-	d.tellPreferences()
+	d.system.Tell(d.preferences.All())
 	late := platform.NewPreferences()
 	w.AddEntities(late)
-	d.tellPreferences()
+	d.system.Tell(d.preferences.All())
 	for _, p := range []*platform.Preferences{early, late} {
 		if p.Appearance() != platform.AppearanceLight || p.Motion() != platform.MotionReduced ||
 			p.Contrast() != platform.ContrastMore || p.ForcedColors() != platform.ForcedColorsActive ||
