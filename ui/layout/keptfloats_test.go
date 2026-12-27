@@ -167,6 +167,76 @@ var insetTrees = treeFamily{name: "inset", build: func(seed int64) (*dom.Node, [
 	return root, *all, step
 }}
 
+// pinnedTrees are the rich trees with boxes pinned by an inset: an absolute element with
+// top, bottom, left or right set, placed by its containing block wherever its parent stands,
+// and a relative one moved by an inset (#1594, #1607).
+//
+//nolint:gochecknoglobals // a test's table
+var pinnedTrees = treeFamily{name: "pinned", build: func(seed int64) (*dom.Node, []*dom.Node, func() float32) {
+	rng := rand.New(rand.NewSource(seed + 9000000))
+	style := func(st *computed.Computed) {
+		st.Display = computed.Block
+		m := func() computed.Length { return computed.Px(float32(rng.Intn(9)*8 - 32)) }
+		st.Margin.Top, st.Margin.Bottom = m(), m()
+		st.Padding.Top, st.Size.Height, st.Size.Width = computed.Px(0), computed.Length{}, computed.Length{}
+		st.Overflow = computed.Size[computed.Overflow]{}
+		st.Inset = computed.Sides[computed.Length]{}
+		if rng.Intn(4) == 0 {
+			st.Padding.Top = computed.Px(float32(rng.Intn(4)))
+		}
+		if rng.Intn(8) == 0 {
+			st.Size.Height = computed.Px(float32(rng.Intn(3) * 10))
+		}
+		st.Float, st.Position, st.Clear = computed.FloatNone, computed.Static, computed.ClearNone
+		switch rng.Intn(14) {
+		case 0:
+			st.Float = computed.FloatLeft
+			st.Size.Width = computed.Px(50)
+		case 1:
+			st.Position = computed.Absolute
+			st.Size.Width, st.Size.Height = computed.Px(30), computed.Px(10)
+			inset := computed.Px(float32(rng.Intn(5) * 20))
+			switch rng.Intn(4) {
+			case 0:
+				st.Inset.Top = inset
+			case 1:
+				st.Inset.Bottom = inset
+			case 2:
+				st.Inset.Left = inset
+			case 3:
+				st.Inset.Right = inset
+			}
+		case 2:
+			st.Position = computed.Relative
+			st.Inset.Top = computed.Px(float32(rng.Intn(9)*20 - 80))
+		case 3:
+			st.Clear = computed.ClearBoth
+		case 4:
+			st.Float = computed.FloatRight
+			st.Size.Width = computed.Px(70)
+		case 5:
+			st.Clear = computed.ClearLeft
+		case 6:
+			st.Clear = computed.ClearRight
+		case 7:
+			st.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
+		case 8:
+			st.Position = computed.Relative
+		}
+	}
+	root, all, change := growing(rng, style)
+	width := float32(200)
+	step := func() float32 {
+		if rng.Intn(4) == 0 {
+			width = float32(120 + 40*rng.Intn(5))
+		}
+		change(*all)
+		return width
+	}
+
+	return root, *all, step
+}}
+
 // growing builds the tree of a family from rng, each element styled by style, and
 // gives a change on one of the elements given: the first family changes those built,
 // the second every element there is, appended ones too.
@@ -281,6 +351,12 @@ func TestAKeptLayoutHoldsAmongInsets(t *testing.T) {
 	}
 }
 
+func TestAKeptLayoutHoldsAmongPinnedBoxes(t *testing.T) {
+	for seed := range int64(trees()) {
+		keptMatchesFresh(t, pinnedTrees, seed)
+	}
+}
+
 // TestTheTreesThatCaughtAKeptLayoutOut are the seeds of #1505 reduced to a cause each,
 // kept where the first trees of a run would not reach them.
 func TestTheTreesThatCaughtAKeptLayoutOut(t *testing.T) {
@@ -331,6 +407,8 @@ func TestShrinkAKeptLayoutTree(t *testing.T) {
 		f = richTrees
 	case insetTrees.name:
 		f = insetTrees
+	case pinnedTrees.name:
+		f = pinnedTrees
 	}
 	n, err := strconv.ParseInt(seed, 10, 64)
 	require.NoError(t, err)
