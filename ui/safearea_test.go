@@ -44,3 +44,26 @@ func TestAPageKeepsOutOfWhatThePhoneCovers(t *testing.T) {
 	w.RunFrames(2)
 	assert.InDelta(t, 29.5, page.Box().X, 0.01, "in the page's points")
 }
+
+func TestAPageStandsOnTheKeyboard(t *testing.T) {
+	win := platform.NewWindow(platform.Size(400, 800))
+	win.SyncSafeArea(platform.SafeArea{Bottom: 34})
+	doc := usual.Document(css.CSS(`
+		#bar {
+			position: fixed;
+			height: 40px;
+			bottom: max(env(safe-area-inset-bottom), env(keyboard-inset-height));
+		}
+	`))
+	bar := html.Div(ui.ID("bar"))
+	doc.Body().Append(bar)
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+
+	w.RunFrames(2)
+	assert.InDelta(t, 800-34-40, bar.Box().Y, 0.01, "on the home bar")
+
+	win.SyncSafeArea(platform.SafeArea{Bottom: 34, Keyboard: 336})
+	w.RunFrames(2)
+	assert.InDelta(t, 800-336-40, bar.Box().Y, 0.01, "on the keyboard, which holds the home bar's height")
+}

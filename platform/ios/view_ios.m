@@ -108,6 +108,22 @@ static EmberTyping *emberTyping;
 	emberCovered(covered.left, covered.top, covered.right, covered.bottom);
 }
 
+// The keyboard covers the view from its top to the view's bottom. One that floats, or is
+// split, as an iPad's can be, covers no edge and counts for none.
+- (void)keyboardMoves:(NSNotification *)note {
+	CGRect onScreen = [note.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
+	id<UICoordinateSpace> screen = self.window.screen.coordinateSpace;
+	if (screen == nil) {
+		return;
+	}
+
+	CGRect keyboard = [self convertRect:onScreen fromCoordinateSpace:screen];
+	CGFloat bottom = CGRectGetMaxY(self.bounds);
+	BOOL covers = CGRectGetMaxY(keyboard) > bottom - 1 && CGRectGetMinY(keyboard) < bottom;
+
+	emberKeyboardCovers(covers ? bottom - CGRectGetMinY(keyboard) : 0);
+}
+
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
 	for (UITouch *touch in touches) {
 		CGPoint at = [touch locationInView:self];
@@ -148,6 +164,10 @@ static EmberTyping *emberTyping;
 	view.opaque = YES;
 	emberTyping = [[EmberTyping alloc] initWithFrame:CGRectZero];
 	[view addSubview:emberTyping];
+	[[NSNotificationCenter defaultCenter] addObserver:view
+											 selector:@selector(keyboardMoves:)
+												 name:UIKeyboardWillChangeFrameNotification
+											   object:nil];
 	self.view = view;
 	[view release];
 }

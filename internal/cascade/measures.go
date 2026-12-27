@@ -50,7 +50,7 @@ type measures struct {
 	// whether one was read since the tree was last styled whole.
 	titleBar     conditions.TitleBarArea
 	titleBarRead bool
-	// safe is the env(safe-area-inset-*) values, and safeRead whether one
+	// safe is the env(safe-area-inset-*) values and the keyboard's height, and safeRead whether one
 	// was read since the tree was last styled whole.
 	safe     conditions.SafeArea
 	safeRead bool
@@ -87,7 +87,8 @@ func (m *measures) readViewport(n *dom.Node) {
 }
 
 // zeroEnv are the environment variables Chrome defines as 0px on a
-// desktop: no virtual keyboard.
+// desktop, with no keyboard on the screen, and ember everywhere: of that
+// keyboard it knows the height alone.
 //
 //nolint:gochecknoglobals // a read-only table
 var zeroEnv = map[string]bool{
@@ -96,7 +97,6 @@ var zeroEnv = map[string]bool{
 	"keyboard-inset-bottom": true,
 	"keyboard-inset-left":   true,
 	"keyboard-inset-width":  true,
-	"keyboard-inset-height": true,
 }
 
 // variable is the value of env(name) in pixels, false when it is undefined:
@@ -105,7 +105,7 @@ func (m *measures) variable(name string) (float32, bool) {
 	if zeroEnv[name] {
 		return 0, true
 	}
-	if strings.HasPrefix(name, "safe-area-inset-") {
+	if name == keyboardHeight || strings.HasPrefix(name, "safe-area-inset-") {
 		return m.safeInset(name)
 	}
 	at, ok := strings.CutPrefix(name, "titlebar-area-")
@@ -131,7 +131,11 @@ func (m *measures) variable(name string) (float32, bool) {
 	return 0, false
 }
 
-// safeInset is the value of env(name), one of safe-area-inset-*: 0px outside a phone.
+// keyboardHeight is the environment variable for the height of a phone's keyboard.
+const keyboardHeight = "keyboard-inset-height"
+
+// safeInset is the value of env(name), one of safe-area-inset-* or keyboardHeight: 0px
+// outside a phone.
 func (m *measures) safeInset(name string) (float32, bool) {
 	var area conditions.SafeArea
 	if m != nil {
@@ -148,6 +152,8 @@ func (m *measures) safeInset(name string) (float32, bool) {
 		return area.Bottom, true
 	case "safe-area-inset-left":
 		return area.Left, true
+	case keyboardHeight:
+		return area.Keyboard, true
 	}
 
 	return 0, false
