@@ -17,7 +17,7 @@ func flatRotation(axis [3]float32, deg float32) geom.Transform2D {
 	}
 	x, y, z = x/length, y/length, z/length
 
-	turn := float64(deg) * math.Pi / 180
+	turn := Radians(float64(deg))
 	sin, cos := math.Sincos(turn)
 	rest := 1 - cos
 

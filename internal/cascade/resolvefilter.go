@@ -1,8 +1,6 @@
 package cascade
 
 import (
-	"math"
-
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -58,5 +56,5 @@ func (x *ctx) resolveFilter(s values.Filter) computed.Filter {
 
 // resolveAngle is an angle in degrees on the element, its math worked out.
 func (x *ctx) resolveAngle(d values.Dim) float64 {
-	return float64(computed.Finite(d.Absolute(x.Units(&d)).Resolve(0), math.MaxFloat32))
+	return float64(computed.Finite(d.Absolute(x.Units(&d)).Resolve(0), computed.MaxAngle))
 }

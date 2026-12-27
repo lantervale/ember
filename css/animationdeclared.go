@@ -50,6 +50,26 @@ func iterationsDeclared(counts []float32) string {
 	return strings.Join(texts, ", ")
 }
 
+var _ = writes(computed.PropAnimationCount, iterationsComputed, always)
+
+// iterationsComputed is animation-iteration-count as getComputedStyle writes it.
+func iterationsComputed(s *computed.Computed) string {
+	if s.AnimationLists == nil {
+		return ""
+	}
+
+	counts := s.AnimationLists.Iterations
+	texts := make([]string, len(counts))
+	for i, count := range counts {
+		texts[i] = kwInfinite
+		if !math.IsInf(float64(count), 1) {
+			texts[i] = cssNum(float64(count))
+		}
+	}
+
+	return strings.Join(texts, ", ")
+}
+
 func iterationsText(count float64) string {
 	switch {
 	case math.IsInf(count, 1):

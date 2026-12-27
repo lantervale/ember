@@ -83,6 +83,13 @@ func (r reader) condition(cs []Component) (bool, bool) {
 	if len(cs) == 1 && isWord(cs[0], "else") {
 		return true, true
 	}
+
+	return joinedTests(cs, r.test)
+}
+
+// joinedTests answers cs, what test answers joined by and, or or not, false where it
+// can't be read. Each part is asked, for the custom properties it reads.
+func joinedTests(cs []Component, test func(Component) (bool, bool)) (bool, bool) {
 	if len(cs) == 0 {
 		return false, false
 	}
@@ -90,10 +97,10 @@ func (r reader) condition(cs []Component) (bool, bool) {
 		if len(cs) != 2 {
 			return false, false
 		}
-		v, ok := r.test(cs[1])
+		v, ok := test(cs[1])
 		return !v, ok
 	}
-	result, ok := r.test(cs[0])
+	result, ok := test(cs[0])
 	joined := ""
 	for i := 1; ok && i < len(cs); i += 2 {
 		if i+1 >= len(cs) || !isWord(cs[i], "and", "or") || joined != "" && !isWord(cs[i], joined) {
@@ -101,7 +108,7 @@ func (r reader) condition(cs []Component) (bool, bool) {
 		}
 		joined = strings.ToLower(cs[i].Text)
 		var next bool
-		next, ok = r.test(cs[i+1])
+		next, ok = test(cs[i+1])
 		if joined == kwAnd {
 			result = result && next
 		} else {
@@ -121,7 +128,7 @@ func (r reader) test(c Component) (bool, bool) {
 	}
 	switch strings.ToLower(c.Text) {
 	case fnStyle:
-		return r.styleQuery(c.Args)
+		return r.styleCondition(c.Args)
 	case "media":
 		p := mediaParser{warn: func(Pos, string, ...any) {}}
 		q := c.Args
@@ -144,6 +151,25 @@ func (r reader) test(c Component) (bool, bool) {
 func feature(cs []Component) bool {
 	return len(cs) > 1 && (cs[1].Kind == Colon || cs[1].Kind == Delim && strings.ContainsAny(cs[1].Text, "<>=")) ||
 		len(cs) > 2 && cs[0].Kind != Ident
+}
+
+// styleCondition answers what style() holds on the element: one query, or several in
+// parentheses joined by and, or or not. What is neither is false, not an error.
+func (r reader) styleCondition(args []Component) (bool, bool) {
+	parts := items(args)
+	if len(parts) == 0 || parts[0].Kind != LParen && !isWord(parts[0], "not") {
+		return r.styleQuery(args)
+	}
+
+	holds, read := joinedTests(parts, func(c Component) (bool, bool) {
+		if c.Kind != LParen {
+			return false, false
+		}
+
+		return r.styleCondition(c.Args)
+	})
+
+	return holds && read, true
 }
 
 // styleQuery answers style(--name: value) on the element: whether its

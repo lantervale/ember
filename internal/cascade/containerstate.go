@@ -63,6 +63,7 @@ func (m *measures) UnitsAt(a *dom.Node) *values.Units {
 	w, h := m.viewport()
 	u.Rel[values.UnitVw], u.Rel[values.UnitVh] = float64(w)/100, float64(h)/100
 	u.Rel[values.UnitVmin], u.Rel[values.UnitVmax] = float64(min(w, h))/100, float64(max(w, h))/100
+	u.Rel[values.UnitVi], u.Rel[values.UnitVb] = u.Rel[values.UnitVw], u.Rel[values.UnitVh]
 	for unit := values.UnitCqw; unit < values.RelUnits; unit++ {
 		u.Rel[unit] = float64(m.containerUnit(a, false, unit)) / 100
 	}

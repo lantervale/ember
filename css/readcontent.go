@@ -44,7 +44,7 @@ func readContentPart(c Component) values.ContentPart {
 		return said(computed.ContentItem{Kind: computed.ContentString, Text: c.Text})
 	case c.Kind == Ident:
 		return said(computed.ContentItem{Kind: quoteWords[strings.ToLower(c.Text)]})
-	case c.Kind == URL || strings.EqualFold(c.Text, "url") || isCrossFade(c):
+	case c.Kind == URL || strings.EqualFold(c.Text, "url") || isCrossFade(c) || isImageSet(c):
 		picture, _ := readSourceAsWritten([]Component{c})
 		return values.ContentPart{Kind: values.ContentPicture, Picture: picture}
 	case strings.EqualFold(c.Text, "attr"):

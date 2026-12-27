@@ -102,6 +102,8 @@ style.Rule(
 
 A finger scrolls what is under it, and throws it ([Touch](../08-input/06-touch.md#a-finger-on-a-page)).
 
+[ember on a phone](../03-windows/08-on-a-phone.md) says what is proven and what is not.
+
 ## Run in the browser
 
 The guide's windowed examples also run in the page, built for WebAssembly and drawn with WebGPU. When a page can't run them, it shows the screenshot and says why.

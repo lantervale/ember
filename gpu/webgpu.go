@@ -54,9 +54,11 @@ type webgpu2D struct {
 	// targets are the textures passes draw into, by the texture their
 	// pictures show, kept while their window draws them.
 	targets map[*render.Texture]*passTarget
-	// stamp is room for the stamp of the pass being drawn (passStamp).
-	stamp   passStamp
-	effects map[*render.Effect]*webgpuEffect
+	// stamp is room for the stamp of the pass being drawn (passStamp), and drawings
+	// counts the passes drawn, over every target.
+	stamp    passStamp
+	drawings uint64
+	effects  map[*render.Effect]*webgpuEffect
 	// scene draws the 3D view of a window that has one.
 	scene *scene3D
 	// timers time each window's passes while F3 or EMBER_STATS asks.
@@ -120,7 +122,7 @@ type passTarget struct {
 	win        *platform.Window
 	used       bool
 	// drawn is the stamp of what gpu holds, when held is set, and result
-	// counts the times the pass was drawn: what reads it stamps that.
+	// is which of the renderer's drawings drew it: what reads it stamps that.
 	drawn  passStamp
 	held   bool
 	result uint64
@@ -935,7 +937,8 @@ func (r *webgpu2D) drawPasses(
 		}
 		pass.End()
 		r.affect(e, held, p, timers)
-		held.hold(&r.stamp, stamped)
+		r.drawings++
+		held.hold(&r.stamp, stamped, r.drawings)
 		if r.stats != nil {
 			r.stats.Passes2D++
 		}

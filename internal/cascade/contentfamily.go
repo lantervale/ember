@@ -1,8 +1,6 @@
 package cascade
 
 import (
-	"math"
-
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/values"
 )
@@ -50,9 +48,9 @@ func (x *ctx) resolveContentPart(part values.ContentPart) (computed.ContentItem,
 
 		return computed.ContentItem{Kind: computed.ContentString, Text: text}, true
 	case values.ContentPicture:
-		address := x.sourceAddress(part.Picture)
+		address, density := x.sourceAddress(part.Picture)
 
-		return computed.ContentItem{Kind: computed.ContentImage, Text: address}, true
+		return computed.ContentItem{Kind: computed.ContentImage, Text: address, Density: density}, true
 	case values.ContentSaid:
 	}
 
@@ -82,7 +80,7 @@ func (x *ctx) resolveCounters(s []values.Counter) []computed.Counter {
 	for i, counter := range s {
 		value := counter.Value
 		if counter.Maths != nil {
-			value = int(math.Floor(float64(x.resolveNumber(*counter.Maths)) + 0.5))
+			value = computed.Whole(float64(x.resolveNumber(*counter.Maths)))
 		}
 		counters[i] = computed.Counter{Name: counter.Name, Value: value}
 	}

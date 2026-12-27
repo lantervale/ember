@@ -37,6 +37,8 @@ func imageTextOf(el cascade.ImageElement, s values.Image) string {
 		return fadesTextOf(el, s.Fades)
 	case values.ImageFunction:
 		return imageFunctionTextOf(el, s.Function)
+	case values.ImageSet:
+		return imageSetTextOf(el, s.Choices)
 	}
 
 	return ""
@@ -370,4 +372,25 @@ func imageFunctionTextOf(el cascade.ImageElement, fn *values.ImageFn) string {
 	}
 
 	return fnImage + "(" + strings.Join(parts, ", ") + ")"
+}
+
+// imageSetTextOf is an image-set()'s text: each picture, its resolution in
+// dppx, then its type() where it has one, whether or not that is read.
+func imageSetTextOf(el cascade.ImageElement, choices []values.ImageChoice) string {
+	parts := make([]string, len(choices))
+	for i, choice := range choices {
+		picture := imageTextOf(el, choice.Picture)
+		density := cssNum(choice.Density(el)) + unitDppx
+		parts[i] = picture + " " + density
+		if choice.Typed {
+			parts[i] += " " + mediaTypeText(choice.Type)
+		}
+	}
+
+	return fnImageSet + "(" + strings.Join(parts, ", ") + ")"
+}
+
+// mediaTypeText is type() of an image-set()'s picture.
+func mediaTypeText(media string) string {
+	return fnType + "(" + cssQuoted(media) + ")"
 }

@@ -10,7 +10,8 @@ import (
 const kwClosestCorner = "closest-corner"
 
 // readImage reads one layer of an image longhand with nothing of the
-// element: none, a url(), a gradient, a cross-fade() or an image(), its
+// element: none, a url(), a gradient, a cross-fade(), an image() or an
+// image-set(), its
 // light-dark() and system colours resolved in the light scheme, as the
 // token path rewrote a coloured longhand's value before it was set
 // (inScheme), and read once more in the dark scheme where that makes it
@@ -60,6 +61,9 @@ func readImageAsWritten(v []Component) (values.Image, bool) {
 	case isImageFunction(first):
 		s.Kind = values.ImageFunction
 		s.Function = readImageFunction(first)
+	case isImageSet(first):
+		s.Kind = values.ImageSet
+		s.Choices = readImageSet(first)
 	case urlTerm(first) == nil:
 		s.Kind = values.ImageAddress
 		s.Address = addressOf(first)
