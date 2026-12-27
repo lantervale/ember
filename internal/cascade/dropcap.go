@@ -46,7 +46,9 @@ func (r *restyler) dropCap(st, block *computed.Computed, letter string) {
 			o = computed.OrientSideways
 		}
 		if ink, ok := r.env.ink(st.Font, letter, o); ok {
-			*side.across = computed.Px(own.Cap + ink.Below)
+			if o == computed.OrientSideways {
+				*side.across = computed.Px(own.Cap + ink.Below)
+			}
 			*side.along = computed.Px(ink.Length)
 			st.TextIndent = computed.Px(-ink.Start)
 		}
