@@ -10,7 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
-	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
@@ -50,6 +49,14 @@ func rowOf(cell *style.Style, cells int) *ui.Node {
 	return row
 }
 
+// shownBackground is the background n is drawn with after a layout, where
+// css.ComputedValue would work it out anew.
+func shownBackground(doc *ui.Document, n *ui.Node) string {
+	doc.Layout(geom.V2(640, 400))
+
+	return dom.Data(n).Style.Background.Hex()
+}
+
 func TestACellAsksTheRowItIsDirectlyIn(t *testing.T) {
 	t.Parallel()
 	inner := rowOf(cellStyle, 1)
@@ -60,13 +67,13 @@ func TestACellAsksTheRowItIsDirectlyIn(t *testing.T) {
 	doc.Body().Append(outer)
 
 	outer.SetAttr("aria-selected", "true")
-	assert.Equal(t, goldShown, backgroundOf(t, doc, outerCell))
-	assert.Equal(t, blueShown, backgroundOf(t, doc, innerCell), "its own row is not selected")
+	assert.Equal(t, goldShown, shownBackground(doc, outerCell))
+	assert.Equal(t, blueShown, shownBackground(doc, innerCell), "its own row is not selected")
 
 	inner.SetAttr("aria-selected", "true")
 	outer.RemoveAttr("aria-selected")
-	assert.Equal(t, blueShown, backgroundOf(t, doc, outerCell))
-	assert.Equal(t, goldShown, backgroundOf(t, doc, innerCell))
+	assert.Equal(t, blueShown, shownBackground(doc, outerCell))
+	assert.Equal(t, goldShown, shownBackground(doc, innerCell))
 }
 
 func TestAHoveredRowTurnsItsCells(t *testing.T) {
@@ -87,10 +94,32 @@ func TestAHoveredRowTurnsItsCells(t *testing.T) {
 		row.SetState(dom.Hover, step.hovered)
 
 		for _, cell := range row.Children() {
-			assert.Equal(t, step.want, backgroundOf(t, doc, cell))
+			assert.Equal(t, step.want, shownBackground(doc, cell))
 		}
-		assert.Equal(t, blueShown, backgroundOf(t, doc, other.Children()[0]), "of the other row")
+		assert.Equal(t, blueShown, shownBackground(doc, other.Children()[0]), "of the other row")
 	}
+}
+
+// A change of variables alone has the elements under it keep the rules they matched: not
+// those that ask the element it is on.
+func TestARowThatSetsAVariableTooTurnsItsCells(t *testing.T) {
+	t.Parallel()
+	setting := style.New(
+		style.When(
+			style.Hovered,
+			style.Set(keyColor, keyRed),
+		),
+	)
+	row := rowOf(cellStyle, 1)
+	ui.BaseStyle(setting).Apply(row)
+	one := row.Children()[0]
+	doc := usual.Document()
+	doc.Body().Append(row)
+	doc.Layout(geom.V2(640, 400))
+
+	row.SetState(dom.Hover, true)
+
+	assert.Equal(t, greyShown, shownBackground(doc, one))
 }
 
 func TestAStyleAsksWhereItsParentStands(t *testing.T) {
@@ -108,13 +137,13 @@ func TestAStyleAsksWhereItsParentStands(t *testing.T) {
 	third := rows.Children()[2].Children()[0]
 	doc := usual.Document()
 	doc.Body().Append(rows)
-	assert.Equal(t, greyShown, backgroundOf(t, doc, second))
-	assert.Equal(t, blueShown, backgroundOf(t, doc, third))
+	assert.Equal(t, greyShown, shownBackground(doc, second))
+	assert.Equal(t, blueShown, shownBackground(doc, third))
 
 	rows.Remove(first)
 
-	assert.Equal(t, blueShown, backgroundOf(t, doc, second), "in the first row now")
-	assert.Equal(t, greyShown, backgroundOf(t, doc, third), "in the second")
+	assert.Equal(t, blueShown, shownBackground(doc, second), "in the first row now")
+	assert.Equal(t, greyShown, shownBackground(doc, third), "in the second")
 }
 
 func TestAStyleAsksTwoLevelsUp(t *testing.T) {
@@ -134,13 +163,13 @@ func TestAStyleAsksTwoLevelsUp(t *testing.T) {
 
 	for range 2 {
 		panel.SetAttr("aria-selected", "true")
-		assert.Equal(t, goldShown, backgroundOf(t, doc, mark))
+		assert.Equal(t, goldShown, shownBackground(doc, mark))
 		panel.SetAttr("aria-selected", "false")
-		assert.Equal(t, blueShown, backgroundOf(t, doc, mark))
+		assert.Equal(t, blueShown, shownBackground(doc, mark))
 	}
 
 	head.SetAttr("aria-selected", "true")
-	assert.Equal(t, blueShown, backgroundOf(t, doc, mark), "one level up only")
+	assert.Equal(t, blueShown, shownBackground(doc, mark), "one level up only")
 }
 
 func TestACellMovedAsksItsNewRow(t *testing.T) {
@@ -150,13 +179,13 @@ func TestACellMovedAsksItsNewRow(t *testing.T) {
 	cell := row.Children()[0]
 	doc := usual.Document()
 	doc.Body().Append(row, selected)
-	assert.Equal(t, blueShown, backgroundOf(t, doc, cell))
+	assert.Equal(t, blueShown, shownBackground(doc, cell))
 
 	selected.Append(cell)
-	assert.Equal(t, goldShown, backgroundOf(t, doc, cell))
+	assert.Equal(t, goldShown, shownBackground(doc, cell))
 
 	selected.RemoveAttr("aria-selected")
-	assert.Equal(t, blueShown, backgroundOf(t, doc, cell))
+	assert.Equal(t, blueShown, shownBackground(doc, cell))
 }
 
 // What the cells do not ask about costs them nothing.
@@ -277,11 +306,7 @@ func TestARandomPageAskingParentsRestylesAsAFreshPage(t *testing.T) {
 		steps  = 25
 	)
 	styles := asking()
-	look := func(doc *ui.Document, n *ui.Node) string {
-		background, _ := css.ComputedValue(doc, n, "background-color")
-
-		return fmt.Sprint(background, n.Box())
-	}
+	look := func(n *ui.Node) string { return fmt.Sprint(dom.Data(n).Style.Background, n.Box()) }
 	for seed := range uint64(rounds) {
 		r := rand.New(rand.NewPCG(seed, 1652))
 		root := html.Div(ui.Attr("title", ""), ui.BaseStyle(styles[0]))
@@ -301,7 +326,7 @@ func TestARandomPageAskingParentsRestylesAsAFreshPage(t *testing.T) {
 
 			want := boxesIn(like)
 			for i, box := range boxesIn(root) {
-				require.Equal(t, look(fresh, want[i]), look(doc, box), "seed %d, box %d: %s", seed, i, strings.Join(log, "; "))
+				require.Equal(t, look(want[i]), look(box), "seed %d, box %d: %s", seed, i, strings.Join(log, "; "))
 			}
 		}
 	}
