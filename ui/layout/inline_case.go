@@ -128,6 +128,16 @@ func Shown(text *dom.Node, st *computed.Computed, tr func(message string) string
 	return shownText(Translated(text, tr), st, text.Parent(), &inWord)
 }
 
+// ShownCharacters is how many characters start, the start of a text node's text, is shown
+// as in style st: more than it holds where text-transform shows one as several, an "ß" in
+// upper case as "SS".
+func ShownCharacters(text *dom.Node, start string, st *computed.Computed) int {
+	inWord := false
+	shown := shownText(start, st, text.Parent(), &inWord)
+
+	return utf8.RuneCountInString(shown)
+}
+
 // collapseRuns is text with each run of spaces, tabs and newlines one
 // space.
 func collapseRuns(text string) string {
