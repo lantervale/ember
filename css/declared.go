@@ -541,10 +541,8 @@ func specifiedComponent(name string, c Component) string {
 		if fn == fnColorLayers {
 			args = withoutNormalMode(args)
 		}
-		if fn == fnImage {
-			if written, ok := specifiedImageFunction(c); ok {
-				return written
-			}
+		if written, ok := specifiedPicture(name, c); ok {
+			return written
 		}
 		return fn + "(" + specified(name, args) + ")"
 	case EOF, AtKeyword, BadString, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma, LBracket,
@@ -552,6 +550,19 @@ func specifiedComponent(name string, c Component) string {
 		// as written
 	}
 	return c.String()
+}
+
+// specifiedPicture is c, image() or image-set(), as its specified value writes it: false
+// where c is neither, or holds what waits for the element.
+func specifiedPicture(name string, c Component) (string, bool) {
+	if isImageSet(c) {
+		return specifiedImageSet(name, c), true
+	}
+	if isFn(c, fnImage) {
+		return specifiedImageFunction(c)
+	}
+
+	return "", false
 }
 
 // identCase is the identifier text of the property name in the case its

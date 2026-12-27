@@ -23,6 +23,10 @@ func TestAStyleQueryComparesValues(t *testing.T) {
 		{"--x + 1 >= --y", false}, {"calc(--x + 1) >= --y", false}, {"calc(var(--x) + 1) >= --y", true},
 		{"1 < --x < 5", true}, {"1 < --x > 5", false},
 		{"--x = initial", false},
+		{"not (--none)", true}, {"not (--x: 3)", false}, {"(--x: 3) and (--len: 11px)", true},
+		{"(--x: 3) and (--y: 4)", false}, {"(--x: 4) or (--y)", true}, {"(--x) and (--y) and (--none)", false},
+		{"(--x: 3) and ((not (--y: 3)) or (--pct > 3%))", true}, {"(--x > 2) and (not (--none))", true},
+		{"(--x) and (--y) or (--t)", false}, {"not --none", false}, {"((--x: 3))", true},
 		{"--none > 1", false}, {"color: green", false}, {"--x!", false},
 	}
 	var decls string
@@ -38,6 +42,28 @@ func TestAStyleQueryComparesValues(t *testing.T) {
 			want = "yes"
 		}
 		assert.Equal(t, want, customTextOf(styleOf(d), fmt.Sprintf("--q%02d", i)), "style(%s)", c.query)
+	}
+}
+
+func TestAStyleQueryCountsTheSiblings(t *testing.T) {
+	sheets := []*Sheet{sheet(t, `p {
+  --len: calc(10px * sibling-index());
+  --second: if(style(sibling-index() = 2): yes; else: no);
+  --even: if(style(mod(sibling-index(), 2) = 0): yes; else: no);
+  --own: if(style(--len = calc(10px * sibling-index())): yes; else: no);
+  --three: if(style(sibling-count() = 3): yes; else: no);
+}`)}
+	kids := []*dom.Node{el(dom.P, ""), el(dom.P, ""), el(dom.P, "")}
+	Compute(page(with(el(dom.Div, ""), kids...)), sheets)
+
+	for i, want := range []map[string]string{
+		{"--second": "no", "--even": "no", "--own": "yes", "--three": "yes"},
+		{"--second": "yes", "--even": "yes", "--own": "yes", "--three": "yes"},
+		{"--second": "no", "--even": "no", "--own": "yes", "--three": "yes"},
+	} {
+		for name, answer := range want {
+			assert.Equal(t, answer, customTextOf(styleOf(kids[i]), name), "%s of child %d", name, i+1)
+		}
 	}
 }
 

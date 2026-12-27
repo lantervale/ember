@@ -8,7 +8,7 @@ import (
 
 // phone makes the settings the whole screen of a device without a mouse,
 // clear of its notch and its home bar: nothing there drags a window by a
-// title bar.
+// title bar. The status line stays over them once a press raises them.
 func phone() style.Stylesheet {
 	onPhone := media.All(
 		media.CoarsePointer(),
@@ -41,6 +41,7 @@ func phone() style.Stylesheet {
 		selector.ID("status"),
 		style.Left(besides(style.SafeLeft(), 20)),
 		style.Bottom(besides(style.SafeBottom(), 12)),
+		style.ZIndex(10),
 	)
 
 	return style.Sheet(

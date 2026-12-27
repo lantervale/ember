@@ -124,9 +124,12 @@ func AutoSizes(n *Node) bool {
 	return len(s) >= 4 && strings.EqualFold(s[:4], "auto") && (len(s) == 4 || s[4] == ',')
 }
 
-// Density is the device pixels a point of the picture n shows: what
-// Choose gave it, else 1.
+// Density is the device pixels a point of the picture n shows: its content
+// property's where that replaces it, else what Choose gave it, else 1.
 func Density(n *Node) float32 {
+	if _, ok := ContentPicture(n); ok {
+		return n.pipe.Style.Content.Items[0].Scale()
+	}
 	if n.pipe.choosing && n.pipe.density > 0 {
 		return n.pipe.density
 	}

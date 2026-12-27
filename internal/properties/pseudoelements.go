@@ -75,7 +75,7 @@ var (
 		computed.PropBackgroundPositionY,
 		computed.PropBackgroundAttachment, computed.PropBackgroundOrigin,
 		computed.PropBackgroundClip, computed.PropBackgroundBlend,
-		"text-justify", "text-underline-position", "text-decoration-skip-ink"}, fontProps, animationProps)
+		"text-justify", "text-underline-position", "text-decoration-skip-ink", "ruby-position"}, fontProps, animationProps)
 	firstLetterProps = append([]string{"float", computed.PropInitialLetter, "margin-top", "margin-right", "margin-bottom",
 		"margin-left",
 		"padding-top", "padding-right", "padding-bottom", "padding-left", "border-top-width", "border-right-width",

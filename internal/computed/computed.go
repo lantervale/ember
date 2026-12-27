@@ -1557,8 +1557,10 @@ type Text struct {
 	ListName  string
 	// ListImage is list-style-image: the address of the picture a list
 	// item's marker shows in place of its list-style-type, "" for none;
-	// ListGradient the gradient it shows in its place.
+	// ListGradient the gradient it shows in its place. ListDensity is how many
+	// of the picture's pixels make one point, 0 for 1.
 	ListImage    string
+	ListDensity  float32
 	ListGradient *Gradient
 	// ListInside is list-style-position: inside, the marker the first
 	// inline box of the item's first line.
@@ -1870,9 +1872,26 @@ type Image struct {
 	// Fallback is the colour an image() shows while its picture is not
 	// there, as a gradient of that one colour; nil for none.
 	Fallback *Gradient
+	// Density is how many pixels of the picture make one point, an
+	// image-set()'s resolution; 0 stands for 1.
+	Density float32
 	// Text is the source as getComputedStyle writes it, "" where no
 	// cascade wrote it.
 	Text string
+}
+
+// Scale is how many pixels of the picture make one point (Density).
+func (i *Image) Scale() float32 { return densityOr1(i.Density) }
+
+// ListScale is how many pixels of list-style-image's picture make one point.
+func (t *Text) ListScale() float32 { return densityOr1(t.ListDensity) }
+
+func densityOr1(density float32) float32 {
+	if density <= 0 {
+		return 1
+	}
+
+	return density
 }
 
 // Solid is a picture of one colour: a linear gradient from c to c, drawn
