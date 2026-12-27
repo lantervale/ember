@@ -48,7 +48,7 @@ var blockifiedWords = blockifiedTable()
 func blockifiedTable() map[string]blockifiedWord {
 	words := map[string]blockifiedWord{
 		kwInline:          {computed.Block, kwBlock},
-		"inline-block":    {computed.Block, kwBlock},
+		kwInlineBlock:     {computed.Block, kwBlock},
 		kwInlineFlex:      {computed.FlexDisplay, kwFlex},
 		"inline-grid":     {computed.GridDisplay, computed.ShortGrid},
 		kwInlineTable:     {computed.Block, kwTable},
@@ -94,6 +94,46 @@ func topLayerFixed(out map[string]cascadedValue) {
 			out["position"] = cascadedValue{text: "absolute"}
 		}
 	}
+}
+
+// markerDisplayFixed writes the display of a ::marker, which no rule sets and
+// which is not its list item's: inline for a marker inside, inline-block for
+// one outside, as Chrome's.
+func markerDisplayFixed(out map[string]cascadedValue, c *computed.Computed) {
+	if _, asked := out[computed.PropDisplay]; !asked {
+		return
+	}
+	display := kwInlineBlock
+	if c.ListInside {
+		display = kwInline
+	}
+
+	out[computed.PropDisplay] = cascadedValue{text: display}
+}
+
+// firstLineFixed writes the display of a ::first-line, inline whatever its
+// rule declares: display does not apply to it.
+func firstLineFixed(out map[string]cascadedValue) {
+	if _, asked := out[computed.PropDisplay]; !asked {
+		return
+	}
+
+	out[computed.PropDisplay] = cascadedValue{text: kwInline}
+}
+
+// firstLetterFixed writes the display of a ::first-letter, whose rule may float
+// it and declares no display that applies: block where floated, by the float its
+// own rule declares (floated, empty for none), inline otherwise.
+func firstLetterFixed(out map[string]cascadedValue, floated string) {
+	if _, asked := out[computed.PropDisplay]; !asked {
+		return
+	}
+	display := kwInline
+	if floated != "" && floated != kwNone {
+		display = kwBlock
+	}
+
+	out[computed.PropDisplay] = cascadedValue{text: display}
 }
 
 // markerFixed are the values a ::marker computes to whatever its list
