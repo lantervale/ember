@@ -850,9 +850,10 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.drewKept = false
 	d.replay.dragged = false
 	d.window(c)
+	gliding := d.replay.glided
 	animating := d.tick(c)
-	if (animating || d.replay.animating) && d.tree != nil {
-		d.tree.Inked = false
+	if animating || d.replay.animating {
+		d.reink(gliding || d.replay.glided)
 	}
 	size := d.drawSize(c)
 	d.viewport = geom.Rect{W: size.X, H: size.Y}

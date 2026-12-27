@@ -178,7 +178,7 @@ func (d *Document) quietNow(c *twod.Canvas, animating bool) bool {
 // inked is d's tree for a paint or a hit test, its boxes' ink to work out
 // again (box.Tree.Inked) when css styled an element since it last was:
 // shadows, outlines and transforms change it and ask for no layout. A
-// transition moving them does too (Draw). It is marked with no top layer
+// transition moving them does too (reink). It is marked with no top layer
 // while no modal dialog nor popover is open, nor one leaving the top
 // layer, so paint walks it for none.
 func (d *Document) inked() *box.Tree {
@@ -192,6 +192,33 @@ func (d *Document) inked() *box.Tree {
 		d.tree.NoTopLayer = len(d.modals) == 0 && len(d.openPopovers) == 0 && !d.stillLeavingTop()
 	}
 	return d.tree
+}
+
+// reink has the ink of what transitions and animations move in this frame,
+// or moved in the last one, worked out again where the tree stands: that of
+// those elements alone, or of the whole page while a scroll glides.
+func (d *Document) reink(gliding bool) {
+	if d.tree == nil {
+		return
+	}
+	if gliding {
+		d.tree.Inked = false
+		return
+	}
+
+	var moved []*box.Box
+	add := func(n *Node) {
+		if b := d.tree.Of[n]; b != nil {
+			moved = append(moved, b)
+		}
+	}
+	for _, n := range d.replay.moving {
+		add(n)
+	}
+	for n := range d.trans.Moving() {
+		add(n)
+	}
+	paint.Reink(d.tree, moved)
 }
 
 // options are the paint options of d's frames but the clock's, kept for
