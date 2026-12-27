@@ -37,9 +37,9 @@ func TestSpacesAZeroWidthSpaceKeepsApartMatchChrome(t *testing.T) {
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
-// TestTabsOfTextThatDoesNotWrapMatchChrome holds each width a tab under white-space: pre
-// may wrap at to Chrome's, spaces round it or not.
-func TestTabsOfTextThatDoesNotWrapMatchChrome(t *testing.T) {
+// TestSpacesOfTextThatDoesNotWrapMatchChrome holds each width a tab or a space under
+// white-space: pre may wrap at to Chrome's, spaces round it or not.
+func TestSpacesOfTextThatDoesNotWrapMatchChrome(t *testing.T) {
 	const kept = "white-space: pre; tab-size: 40px; background: #ddd"
 	for name, texts := range map[string][3]string{
 		"spaces round it":     {"ab ", "\t", " cd"},
@@ -47,6 +47,8 @@ func TestTabsOfTextThatDoesNotWrapMatchChrome(t *testing.T) {
 		"words in its text":   {"ab ", "c\td", " ef"},
 		"two in a row":        {"ab ", "\t\t", " cd"},
 		"kept spaces with it": {"ab ", "  \t", " cd"},
+		"kept spaces, a word": {"ab ", "  c", " de"},
+		"kept spaces alone":   {"ab", "   ", "cd"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			d := page(squeezed(func(width string) *ui.Node {
