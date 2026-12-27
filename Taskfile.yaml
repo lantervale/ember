@@ -35,7 +35,7 @@ tasks:
       - hugo --gc --minify --panicOnWarning
 
   wgpu:
-    desc: Fetch the wgpu-native library the renderer loads (into internal/wgpu/lib, ignored by git); GOOS/GOARCH pick another platform's
+    desc: Fetch the wgpu-native library the renderer loads (into internal/wgpu/lib, ignored by git); GOOS/GOARCH pick another platform's, GOOS=iossimulator the iOS simulator's
     cmds: ['sh internal/wgpu/scripts/fetch.sh {{.GOOS}} {{.GOARCH}}']
     vars:
       GOOS: {sh: 'echo ${GOOS:-$(go env GOOS)}'}
