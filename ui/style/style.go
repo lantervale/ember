@@ -80,22 +80,20 @@ func (p Place) condition() rules.Condition {
 	return rules.Condition{}
 }
 
-type attribute struct{ is selectors.Selector }
+type attribute struct{ name, value string }
 
-func (a attribute) condition() rules.Condition { return matching(a.is) }
+func (a attribute) condition() rules.Condition {
+	asked := selectors.Attr(a.name).Equals(a.value)
+
+	return matching(selectors.Any().Attr(asked))
+}
 
 // Attribute is an element whose attribute name has the value.
 func Attribute(name, value string) Condition {
-	asked := selectors.Attr(name).Equals(value)
-
-	return attribute{is: selectors.Any().Attr(asked)}
-}
-
-// NoAttribute is an element without the attribute name.
-func NoAttribute(name string) Condition {
-	having := selectors.Any().Attr(selectors.Attr(name))
-
-	return attribute{is: selectors.Any().Not(having)}
+	return attribute{
+		name:  name,
+		value: value,
+	}
 }
 
 func matching(s selectors.Selector) rules.Condition {

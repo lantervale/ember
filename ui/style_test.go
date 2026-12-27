@@ -272,30 +272,20 @@ func TestAStyleAsksForAttributesAndPlaces(t *testing.T) {
 			),
 		),
 	)
-	closed := style.New(
-		style.When(
-			style.NoAttribute("open"),
-			style.BackgroundColor(keyRed),
-		),
-	)
 	rows := html.Div()
 	for range 3 {
 		rows.Append(html.Div(ui.BaseStyle(row)))
 	}
-	menu := html.Div(ui.Styled(closed))
 	doc := usual.Document()
-	doc.Body().Append(rows, menu)
+	doc.Body().Append(rows)
 	kids := rows.Children()
 
 	assert.Equal(t, blueShown, backgroundOf(t, doc, kids[0]))
 	assert.Equal(t, greyShown, backgroundOf(t, doc, kids[1]))
 	assert.Equal(t, blueShown, backgroundOf(t, doc, kids[2]))
-	assert.Equal(t, redShown, backgroundOf(t, doc, menu))
 
 	kids[1].SetAttr("aria-selected", "true")
-	menu.SetAttr("open", "")
 	assert.Equal(t, goldShown, backgroundOf(t, doc, kids[1]))
-	assert.NotEqual(t, redShown, backgroundOf(t, doc, menu))
 
 	first, second, third := kids[0], kids[1], kids[2]
 	second.RemoveAttr("aria-selected")
