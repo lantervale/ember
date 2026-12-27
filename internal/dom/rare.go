@@ -35,7 +35,8 @@ type rare struct {
 
 // belowPart is of a parent that the styles of its children ask or read.
 type belowPart struct {
-	asked any
+	asked     any
+	inherited any
 }
 
 // barsPart is of a scroll container whose bars are styled, or that remembers its size.
@@ -177,6 +178,22 @@ func (p *Pipeline) AskedBelow() any {
 func (p *Pipeline) SetAskedBelow(kept any) {
 	if p.keepsBelow(kept != nil) {
 		p.rare.below.asked = kept
+	}
+}
+
+// InheritedBelow is what the node's children read off it by an inherit of their own, kept
+// by package cascade.
+func (p *Pipeline) InheritedBelow() any {
+	if p.rare == nil || p.rare.below == nil {
+		return nil
+	}
+
+	return p.rare.below.inherited
+}
+
+func (p *Pipeline) SetInheritedBelow(kept any) {
+	if p.keepsBelow(kept != nil) {
+		p.rare.below.inherited = kept
 	}
 }
 
