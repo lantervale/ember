@@ -17,6 +17,7 @@ import "C"
 import (
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -316,6 +317,19 @@ func (ad *Adapter) RequestDevice() (*Device, error) {
 	}
 	d := C.WGPUDevice(w.object)
 	return &Device{h: d, q: C.e_wgpuDeviceGetQueue(d), inst: ad.inst, timestamps: timestamps}, nil
+}
+
+// UniformLimit is the most bytes of a uniform buffer a bind group may bind, 0 when the device
+// does not say.
+func (d *Device) UniformLimit() int {
+	var a arena
+	defer a.free()
+	limits := alloc[C.WGPULimits](&a)
+	if C.e_wgpuDeviceGetLimits(d.h, limits) != C.WGPUStatus_Success {
+		return 0
+	}
+
+	return int(min(uint64(limits.maxUniformBufferBindingSize), math.MaxInt32))
 }
 
 // TakeError is the last error no error scope caught, nil for none, and

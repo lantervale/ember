@@ -11,6 +11,8 @@ hp := kit.Label("Health: 100")
 bio := kit.Label(text, kit.Wrap())
 ```
 
+A label is inline, as a `span` is: two in a `html.Div` run on in one line. `kit.Column` puts them one under the other, `kit.Row` side by side with a gap.
+
 | Option | Default | |
 |---|---|---|
 | `kit.Wrap()` | one line | wraps in its box, breaking long words |

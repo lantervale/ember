@@ -297,12 +297,21 @@ func (d *Document) record(c *twod.Canvas) {
 	if !r.Recording() {
 		return
 	}
+	d.listed = map[*Node]string{}
 	d.eachSeen(func(n *Node, leaf string, rec recorded) {
 		within(c, n, func() {
 			if n == d.focused() {
 				c.SetFocused(true)
 			}
-			c.Record(leaf, rec.role, rec.label, rec.value, rec.enabled, d.toWindow(n.Box()), pointerActs(n, rec.acts)...)
+			d.listed[n] = c.Record(
+				leaf,
+				rec.role,
+				rec.label,
+				rec.value,
+				rec.enabled,
+				d.toWindow(n.Box()),
+				pointerActs(n, rec.acts)...,
+			)
 			c.SetFocused(false)
 		})
 	})
@@ -350,32 +359,69 @@ type namedNode struct {
 	id   string
 }
 
-// named are the elements automation can name: those it sees, the second of one name as
-// "name#2", as the registry records them; then the others, which do not show.
+// named are the elements automation can name: each that was listed the frame before under
+// the name it was listed by, one that shows since then under the first free name of its
+// path, and one that does not show under its path, unless an element is listed there.
 func (d *Document) named(c *twod.Canvas) []namedNode {
-	var all []namedNode
-	seen := map[*Node]bool{}
-	times := map[string]int{}
+	taken := d.takenNames(c)
+	names := map[*Node]string{}
 	d.eachSeen(func(n *Node, leaf string, _ recorded) {
-		id := pathOf(c, n, leaf)
-		times[id]++
-		if times[id] > 1 {
-			id = fmt.Sprintf("%s#%d", id, times[id])
+		id := d.listed[n]
+		if id == "" {
+			id = freeName(pathOf(c, n, leaf), taken)
+			taken[id] = true
 		}
-		seen[n] = true
-		all = append(all, namedNode{n, id})
+		names[n] = id
 	})
 
+	var all []namedNode
 	d.html.Walk(func(n *Node) bool {
 		if n.IsText() {
 			return false
 		}
-		if leaf := d.leaf(n); leaf != "" && !seen[n] {
-			all = append(all, namedNode{n, pathOf(c, n, leaf)})
+		if id := names[n]; id != "" {
+			all = append(all, namedNode{n, id})
+			return true
+		}
+
+		leaf := d.leaf(n)
+		if leaf == "" {
+			return true
+		}
+		if id := pathOf(c, n, leaf); !taken[id] {
+			all = append(all, namedNode{n, id})
 		}
 		return true
 	})
 	return all
+}
+
+// takenNames are the names listed the frame before, by any Document, but those of the
+// elements d has no more.
+func (d *Document) takenNames(c *twod.Canvas) map[string]bool {
+	taken := map[string]bool{}
+	_, elements := slot.Get[automation.Registry](c.World()).Snapshot("", "")
+	for _, e := range elements {
+		taken[e.ID] = true
+	}
+
+	for n, id := range d.listed {
+		if !d.inDocument(n) {
+			delete(taken, id)
+		}
+	}
+
+	return taken
+}
+
+// freeName is path, or path numbered from 2 as the registry does, the first not taken.
+func freeName(path string, taken map[string]bool) string {
+	id := path
+	for n := 2; taken[id]; n++ {
+		id = fmt.Sprintf("%s#%d", path, n)
+	}
+
+	return id
 }
 
 // pathOf is the automation path of n, whose own name is leaf.

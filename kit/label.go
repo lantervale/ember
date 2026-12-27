@@ -5,7 +5,8 @@ import (
 )
 
 // Label is a line of text, the old ember/ui's Label: a text of class "kit-label",
-// kept on one line. Looks change it: Wrap wraps it in its box, Truncate
+// kept on one line. It is inline, as a span is: two side by side run on in one line,
+// and Column stacks them. Looks change it: Wrap wraps it in its box, Truncate
 // cuts it there with an ellipsis, Center and Right align it, and Caps,
 // FormLabel, AlertTitle and AlertMessage are the old ember/ui's text styles.
 func Label(text string, args ...ui.Arg) *ui.Node {

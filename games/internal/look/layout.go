@@ -29,9 +29,7 @@ func stageRules() []style.Ruleset {
 
 	centred := style.Rule(
 		selector.Tag("body"),
-		style.Display(style.DisplayFlex),
-		style.AlignItems(style.AlignCenter),
-		style.JustifyContent(style.AlignCenter),
+		style.CenterChildren(),
 		style.Background(style.NoImage),
 	)
 
@@ -59,9 +57,7 @@ func stageRules() []style.Ruleset {
 	title := style.Rule(
 		selector.Class("title"),
 		style.Height(style.Px(64)),
-		style.Display(style.DisplayFlex),
-		style.AlignItems(style.AlignCenter),
-		style.JustifyContent(style.AlignCenter),
+		style.CenterChildren(),
 	)
 
 	return []style.Ruleset{

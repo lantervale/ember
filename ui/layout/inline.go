@@ -1985,13 +1985,13 @@ func (t *tree) contentWidths(c *inlineContent, parent size) (float32, float32) {
 	defer c.useFirst(was)
 	t.sizeAtomics(c, maxContentSpace, parent)
 	for _, l := range c.measured() {
-		maxW = max(maxW, l.x+l.width)
+		maxW = max(maxW, l.x+l.width+l.trail)
 	}
 	t.sizeAtomics(c, minContentSpace, parent)
 	c.compress()
 	if !c.anyWraps() {
 		for _, l := range c.measured() {
-			minW = max(minW, l.x+l.width)
+			minW = max(minW, l.x+l.width+l.trail)
 		}
 		return minW, maxW
 	}
@@ -2007,6 +2007,12 @@ func (c *inlineContent) minContent() float32 {
 	for i, p := range c.pieces {
 		if p.kind != edge && p.kind != atomic {
 			bare = false
+		}
+		if c.held(i) {
+			cur.step(p, 0)
+			minW = max(minW, cur.end())
+			cur = c.pen(0)
+			continue
 		}
 		switch p.kind {
 		case word, marker:
@@ -2032,12 +2038,11 @@ func (c *inlineContent) minContent() float32 {
 			cur = c.pen(0)
 		case gap:
 			switch {
-			case c.held(i):
-				cur.step(p, 0)
-				minW = max(minW, cur.end())
-				cur = c.pen(0)
 			case !c.wrapsAt(i):
 				cur.step(p, 0)
+				if !collapses(c.runs[p.run].st.WhiteSpace) {
+					minW = max(minW, cur.end())
+				}
 			case !collapses(c.runs[p.run].st.WhiteSpace):
 				cur = c.pen(0)
 			case c.edgeAt(i+1, false):
@@ -2051,13 +2056,7 @@ func (c *inlineContent) minContent() float32 {
 				minW = max(minW, cur.end()+p.hyphen)
 				cur = c.pen(0)
 			}
-		case tab:
-			if c.held(i) {
-				cur.step(p, 0)
-				minW = max(minW, cur.end())
-			}
-			cur = c.pen(0)
-		case breakHere, newline, anchor:
+		case tab, breakHere, newline, anchor:
 			cur = c.pen(0)
 		}
 	}
@@ -2102,6 +2101,10 @@ type line struct {
 	// hang is how far the kept spaces hanging at the line's end, before the edges hung
 	// after them, reach past its width.
 	hang float32
+	// trail is the room of the kept spaces that hang at the end of a line nothing wraps:
+	// the content's max-content width counts them, as CSS Text has them hang only where
+	// they do not fit.
+	trail float32
 	// start is how the line starts, which sets the trim of an opening bracket starting
 	// it, and closed is set when its last closing bracket is trimmed to fit
 	// (text-spacing-trim).
@@ -2373,6 +2376,17 @@ func (c *inlineContent) hangs(i int) bool {
 	ws := c.runs[p.run].st.WhiteSpace
 
 	return !collapses(ws) && wraps(ws)
+}
+
+// allHang reports whether every piece from from to end hangs (hangs).
+func (c *inlineContent) allHang(from, end int) bool {
+	for i := from; i < end; i++ {
+		if !c.hangs(i) {
+			return false
+		}
+	}
+
+	return true
 }
 
 // endsLine reports whether piece i, with nothing but such pieces after it on its line, is
@@ -2675,9 +2689,9 @@ func (b *breaker) one(i int, width float32) (int, bool) {
 		if hung {
 			h = b.hang(i, end, lead, next, width)
 		}
-		if !b.blank && !h.hung && !h.fits && b.wrapsBefore(i) && !b.ligatureOpens() &&
-			b.endsBefore(i, end, next, width) {
+		if b.mayEnd(i, h) && b.endsBefore(i, end, next, width) {
 			b.hangSpaces()
+			b.takeSpaces(i)
 			b.finish(i)
 			return i, true
 		}
@@ -2725,6 +2739,44 @@ func (b *breaker) hang(i, end int, lead leadWord, next pen, width float32) hungU
 	}
 
 	return hungUnit{kept: kept, hung: true, hangs: hangs}
+}
+
+// mayEnd reports whether the open line may end before the unit at i, which hangs as h
+// says: once it holds content, or the kept spaces it starts with.
+func (b *breaker) mayEnd(i int, h hungUnit) bool {
+	if h.hung || h.fits || b.blank && !b.opensOnKept() {
+		return false
+	}
+
+	return b.wrapsBefore(i) && !b.ligatureOpens()
+}
+
+// opensOnKept reports whether the line holds nothing yet but spaces its text keeps and
+// hangs: they stand on a line of their own where what follows does not fit after them.
+func (b *breaker) opensOnKept() bool {
+	return b.blank && b.pending >= 0 && b.c.hangs(b.pending)
+}
+
+// takeSpaces puts the kept spaces before piece end on the open line, hanging, where it
+// holds nothing else.
+func (b *breaker) takeSpaces(end int) {
+	if !b.opensOnKept() {
+		return
+	}
+
+	b.cur.hang = b.pendingRoom(end)
+	b.cur.to, b.pending = end, -1
+	b.empty, b.blank = false, false
+}
+
+// pendingRoom is how wide the pieces pending before piece end are.
+func (b *breaker) pendingRoom(end int) float32 {
+	at := b.kept
+	for _, p := range b.c.pieces[b.pending:end] {
+		at.step(p, 0)
+	}
+
+	return at.end() - b.kept.end()
 }
 
 // take moves the open line past a unit that stands on it as h says, next the pen past it.
@@ -2898,6 +2950,11 @@ func (b *breaker) close() []line {
 func (b *breaker) keepPreserved(end int) {
 	c := b.c
 	if b.pending < 0 {
+		return
+	}
+	if c.allHang(b.pending, end) {
+		b.cur.trail = b.pendingRoom(end)
+		b.takeSpaces(end)
 		return
 	}
 	for _, p := range c.pieces[b.pending:end] {

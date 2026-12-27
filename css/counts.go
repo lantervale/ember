@@ -30,6 +30,21 @@ func wholeOf(c Component) (int, bool) {
 	return int(held), true
 }
 
+// makesNoNumber reports whether c is a math function whose result is not a number, as
+// calc(0 / 0) is.
+func makesNoNumber(c Component) bool {
+	if c.Kind != Function {
+		return false
+	}
+	number, err := parseDim(c)
+	if err != nil {
+		return false
+	}
+	value, _ := number.Constant()
+
+	return math.IsNaN(value)
+}
+
 // countOf is the integer from 1 c is: one written below 1 is none, one a math function
 // makes is held at 1.
 func countOf(c Component) (int, bool) {

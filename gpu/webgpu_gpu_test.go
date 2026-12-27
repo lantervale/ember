@@ -47,6 +47,10 @@ func TestTheUIShaderCompilesAndEveryBlendMakesAPipeline(t *testing.T) {
 	if err != nil || len(r.pipelines) != 12 {
 		t.Fatal("a batch of gradients asking nothing else draws with the ramp shader's pipeline")
 	}
+	_, err = r.pipeline(draw.Alpha, target2D{format: wgpu.RGBA8Unorm}, solidShading, false)
+	if err != nil || len(r.pipelines) != 13 {
+		t.Fatal("a batch of plain colours asking nothing else draws with the solid shader's pipeline")
+	}
 }
 
 func TestAnEffectsModuleCompilesWithEveryKindOfUniform(t *testing.T) {

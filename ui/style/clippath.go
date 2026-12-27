@@ -28,7 +28,8 @@ func InsetShape(top, right, bottom, left Size) ClipShape {
 }
 
 // CircleShape is the circle of that radius, its centre x along the width and y along the
-// height of the box.
+// height of the box. The largest circle in the middle of a square box, whatever its size,
+// is CircleShape(Percent(50), Centered, Centered).
 func CircleShape(radius Size, x, y AxisPlace) ClipShape {
 	shape := centredShape(computed.ShapeCircle, x, y)
 	shape.Radius[0] = radiusOf(radius)

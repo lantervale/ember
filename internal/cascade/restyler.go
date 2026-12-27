@@ -85,6 +85,7 @@ type restyler struct {
 	// pass must not skip.
 	recustom      *customsChange
 	reclones      map[recloneKey]*computed.Computed
+	movedPairs    map[movedKey]movedEntry
 	stylesQueried bool
 	// partReads are the custom properties the parts of the element being
 	// worked out read (part), the element's own once it is done.
@@ -220,6 +221,7 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 	r.visit(root, nil, 0, stale, stale)
 	r.dropAncestors()
 	clear(r.reclones)
+	clear(r.movedPairs)
 	r.recount = r.recount || stale
 	r.count(root)
 	r.firsts(root)

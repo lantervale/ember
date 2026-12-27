@@ -11,9 +11,7 @@ import (
 func clip() look {
 	page := style.Rule(
 		selector.Tag("body"),
-		style.Display(style.DisplayFlex),
-		style.AlignItems(style.AlignCenter),
-		style.JustifyContent(style.AlignCenter),
+		style.CenterChildren(),
 	)
 
 	avatar := style.Rule(
@@ -26,9 +24,9 @@ func clip() look {
 			style.Stop(style.Hex("#8a3b5e")),
 		)),
 		style.ClipPath(style.CircleShape(
-			style.Px(70),
-			style.FromStart(style.Px(80)),
-			style.FromStart(style.Px(80)),
+			style.Percent(50),
+			style.Centered,
+			style.Centered,
 		)),
 	)
 

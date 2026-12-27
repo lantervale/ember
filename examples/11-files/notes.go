@@ -21,9 +21,7 @@ func page() style.Stylesheet {
 
 	centred := style.Rule(
 		selector.Tag("body"),
-		style.Display(style.DisplayFlex),
-		style.AlignItems(style.AlignCenter),
-		style.JustifyContent(style.AlignCenter),
+		style.CenterChildren(),
 	)
 
 	panel := style.Rule(

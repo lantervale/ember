@@ -78,8 +78,18 @@ func lit(t *testing.T, extra ...twod.Entity) *image.RGBA {
 // litDebug is lit with debug, if any, setting the window's debug view up.
 func litDebug(t *testing.T, debug func(w *world.World, win *platform.Window), extra ...twod.Entity) *image.RGBA {
 	t.Helper()
+	return litBy(t, &webgpu2D{}, debug, extra...)
+}
+
+// litBy is litDebug drawn by r, which it readies.
+func litBy(
+	t *testing.T,
+	r *webgpu2D,
+	debug func(w *world.World, win *platform.Window),
+	extra ...twod.Entity,
+) *image.RGBA {
+	t.Helper()
 	d := device(t)
-	r := &webgpu2D{}
 	if err := r.init(d); err != nil {
 		t.Fatal(err)
 	}

@@ -228,7 +228,7 @@ func TestAGlassPanelBlursWhatIsBehindIt(t *testing.T) {
 func TestAnAvatarIsCutToACircle(t *testing.T) {
 	s := show(t, "clip", 480, false)
 
-	s.expect(s.doc.ByID("avatar"), "clip-path", "circle(70px at 80px 80px)")
+	s.expect(s.doc.ByID("avatar"), "clip-path", "circle(50% at 50% 50%)")
 }
 
 func TestABadgeIsAsWideAsItsWord(t *testing.T) {

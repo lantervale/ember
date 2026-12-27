@@ -829,16 +829,8 @@ func timingFunction(c Component) error {
 		}
 		return nil
 	case fnSteps:
-		if len(args) < 1 || len(args) > 2 || len(args[0]) != 1 {
-			return fmt.Errorf("steps() takes a positive integer")
-		}
-		if !counts(args[0][0]) {
-			return fmt.Errorf("steps() takes a positive integer")
-		}
-		if len(args) == 2 &&
-			(len(args[1]) != 1 ||
-				!isWord(args[1][0], kwJumpStart, kwJumpEnd, kwJumpNone, kwJumpBoth, kwStart, kwEnd)) {
-			return fmt.Errorf("bad steps() position")
+		if _, err := stepsOf(args); err != nil {
+			return err
 		}
 		return nil
 	}

@@ -26,6 +26,8 @@ extern void (*p_wgpuAdapterRelease)(WGPUAdapter adapter);
 static inline void e_wgpuAdapterRelease(WGPUAdapter adapter) { p_wgpuAdapterRelease(adapter); }
 extern WGPUQueue (*p_wgpuDeviceGetQueue)(WGPUDevice device);
 static inline WGPUQueue e_wgpuDeviceGetQueue(WGPUDevice device) { return p_wgpuDeviceGetQueue(device); }
+extern WGPUStatus (*p_wgpuDeviceGetLimits)(WGPUDevice device, WGPULimits * limits);
+static inline WGPUStatus e_wgpuDeviceGetLimits(WGPUDevice device, WGPULimits * limits) { return p_wgpuDeviceGetLimits(device, limits); }
 extern WGPU_NULLABLE WGPUBuffer (*p_wgpuDeviceCreateBuffer)(WGPUDevice device, WGPUBufferDescriptor const * descriptor);
 static inline WGPU_NULLABLE WGPUBuffer e_wgpuDeviceCreateBuffer(WGPUDevice device, WGPUBufferDescriptor const * descriptor) { return p_wgpuDeviceCreateBuffer(device, descriptor); }
 extern WGPUTexture (*p_wgpuDeviceCreateTexture)(WGPUDevice device, WGPUTextureDescriptor const * descriptor);
