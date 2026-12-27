@@ -209,6 +209,22 @@ func TestAFieldsSelectionMovesWithinIt(t *testing.T) {
 	assert.Equal(t, "two one three", l.doc.Value(area), "dropped on itself, nothing moves")
 }
 
+func TestATextDragTheSystemTakesDropsNothing(t *testing.T) {
+	ui.SetPlatform(t, textedit.Others)
+	p := html.P(ui.Text("The quick brown fox"))
+	area := html.Textarea(ui.Text("one two"))
+	l := selectableDoc(t, dragSheet, p, area)
+	l.selectQuick(p)
+	l.dragFrom(l.at(t, p, 6), 0, l.at(t, p, 8), l.fieldAt(t, area, 2))
+	require.NotNil(t, l.doc.TextDragImage())
+
+	l.cancel()
+
+	assert.Nil(t, l.doc.TextDragImage())
+	assert.Equal(t, "one two", l.doc.Value(area))
+	assert.Equal(t, "quick", l.doc.Selection().Text)
+}
+
 func TestEscapeCancelsATextDrag(t *testing.T) {
 	ui.SetPlatform(t, textedit.Others)
 	p := html.P(ui.Text("The quick brown fox"))

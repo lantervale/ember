@@ -45,6 +45,7 @@ const (
 	EventPointerDown
 	EventPointerMove
 	EventPointerUp
+	EventPointerCancel
 )
 
 // Event is what a callback is told: the event's type and element, and
@@ -72,7 +73,7 @@ type Event struct {
 	Pad     input.GamepadButton
 	// At is a window's top-left once moved (Move), or the pointer's place
 	// in the Document's points (Context, PointerDown, PointerMove,
-	// PointerUp); Size is a window's size once resized (Resize), and Folded
+	// PointerUp, PointerCancel); Size is a window's size once resized (Resize), and Folded
 	// whether it folded (Fold).
 	At     geom.Vec2
 	Size   geom.Vec2
@@ -120,7 +121,7 @@ func (e Event) PreventDefault() {
 // 0142). Every other event stays on its element.
 func bubbles(t EventType) bool {
 	return t == EventBack || t == EventKey || t == EventContext || t == EventSelectionChange ||
-		t == EventRightDragSelect || t >= EventPointerDown && t <= EventPointerUp
+		t == EventRightDragSelect || t >= EventPointerDown && t <= EventPointerCancel
 }
 
 // OnClick runs fn after each Clicked on the element.
@@ -208,6 +209,13 @@ func OnPointerMove[F Handler](fn F) Arg { return on(EventPointerMove, fn) }
 // pointer, on that element wherever the pointer is.
 func OnPointerUp[F Handler](fn F) Arg { return on(EventPointerUp, fn) }
 
+// OnPointerCancel runs fn when the system takes for itself a press over the
+// element or one inside it, innermost first, as pointercancel: iOS does
+// when another app opens over it. It comes in place of OnPointerUp, and
+// nothing is clicked or dropped; while an element holds the pointer, on that
+// element.
+func OnPointerCancel[F Handler](fn F) Arg { return on(EventPointerCancel, fn) }
+
 // OnMove runs fn after each WindowMoved of the window.
 func OnMove[F Handler](fn F) Arg { return on(EventMove, fn) }
 
@@ -254,6 +262,16 @@ type handler struct {
 type handlers struct {
 	list []handler
 	next int
+}
+
+// hears reports whether n has a handler of its own for t.
+func hears(n *Node, t EventType) bool {
+	hs := handlersOf(n, false)
+	if hs == nil {
+		return false
+	}
+
+	return slices.ContainsFunc(hs.list, func(h handler) bool { return h.t == t })
 }
 
 func handlersOf(n *Node, create bool) *handlers {
@@ -428,6 +446,8 @@ func pointerEventOf(raw any) (Event, bool) {
 		return Event{Type: EventPointerMove, Node: e.Node, At: e.At}, true
 	case PointerReleased:
 		return Event{Type: EventPointerUp, Node: e.Node, At: e.At, Button: e.Button}, true
+	case PointerCanceled:
+		return Event{Type: EventPointerCancel, Node: e.Node, At: e.At}, true
 	}
 	return Event{}, false
 }

@@ -72,7 +72,12 @@ type restyler struct {
 	// hasStates are the states the :has() read, and empty is set when
 	// some selector reads :empty, whose change on an element restyles it.
 	anchors, hasBeside, empty bool
-	hasStates, hasAwayStates  dom.State
+	// looked are the elements already looked at for a :has() that a child
+	// added or removed turned (flag), while the pass flags them, and
+	// resheeted is set when the sheets are not those of the pass before.
+	looked                   map[lookedAt]bool
+	resheeted                bool
+	hasStates, hasAwayStates dom.State
 	// computed counts the elements whose style was worked out, and
 	// recustomed those that took their old one with other custom
 	// properties (customspass.go).
@@ -200,11 +205,18 @@ func (r *restyler) readSheets() {
 }
 
 func (r *restyler) run(root *dom.Node, stale bool) {
-	selectors.BeginPass()
-	defer selectors.EndPass()
+	end := selectors.BeginRestyle()
+	defer end()
 	defer r.dropAncestors()
 
 	r.readSheets()
+	if r.resheeted {
+		r.forgetAnswers(root)
+		r.resheeted = false
+	}
+	if r.anchors {
+		selectors.KeepAnswers(root)
+	}
 	if r.env == nil {
 		r.env = &measures{}
 	}
@@ -215,7 +227,7 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 		clear(r.env.viewportReaders)
 		r.env.viewportUnplaced = false
 	} else if r.anchors && dom.Data(root).Style != nil {
-		r.anchor(root)
+		r.flagTurned(root)
 	}
 	r.walkAncestors(root)
 	r.visit(root, nil, 0, stale, stale)
@@ -304,6 +316,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	tree := dirty&dom.DirtyTree != 0
 	r.recountFor(tree, data.Changed)
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
+	data.Settle(kidsChanged)
 	// A container Requery found resized restyles what it holds.
 	requeried := r.env.requery[n]
 	if requeried {

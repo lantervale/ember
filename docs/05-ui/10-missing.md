@@ -38,7 +38,8 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 
 | Missing | Today |
 |---|---|
-| `text-align-last` and `text-justify` | computed and read back; a paragraph's last line aligns by `text-align`, and justified text spreads its spaces alone |
+| `text-justify: inter-character` | justified text spreads its spaces alone, as under `inter-word` |
+| `text-align: justify` and `text-align-last: justify` on the line `line-clamp` ends | aligned from its start, or justified with the "…" in it; Chrome justifies the line as if it had no "…" |
 | `hyphenate-limit-chars` and `hyphenate-limit-lines` | computed, animated and read back; they hold no break back |
 | `white-space-trim` | computed, and set by `white-space`; no white space is trimmed by it |
 | `text-transform: full-width` at the edges of a line, `full-size-kana` in some faces and `math-auto` under MathML | the space left after collapsing a run turns ideographic, but one at a line's start or end stays where Chrome drops it; reftests full-size-kana-005 to 007 and 009, fullwidth-003 and math-auto-003 still differ from Chrome |
@@ -406,8 +407,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | the arrows and Space with nothing focused on a Document without `ScrollingViewport()` | left to the game, where Chrome scrolls ([decision 0169](../99-decisions/0169-the-users-scrolls-glide-on-chromes-curves-and-two-axis-snaps-land-where-both-areas-show.md)) |
 | `overscroll-behavior` on a touch's scroll, `overscroll-behavior: none`'s bounce | ui scrolls by no touch and bounces nothing: `contain` and `none` stop the chain alike |
 | `scroll-state(scrollable: …)` asked of the root, for the viewport's scroll | answers none: ui answers it for scroll containers only |
-| a snap area under a `transform` | snapped to where layout put it, where Chrome snaps to the box as transformed |
-| a snap container laid out again | stays at its offset, where Chrome snaps again to its focused area, else to its `:target` one, where the new layout put it |
+| a snap area under a `transform` that columns cut | snapped to with each of its parts turned on itself, as CSS Fragmentation has it, where Chrome snaps to it turned as if no column cut it |
 | the snap events `scrollsnapchanging` and `scrollsnapchange` (CSS Scroll Snap 2) | not fired, and `onscrollsnapchanging` not an attribute of an element |
 | a positioned box in an `opacity` group (a stacking context that is not its containing block) inside a scroller | drawn over the scroller's bars, where Chrome draws the bars over it |
 | an atomic inline in a scroller, moved out of reach or of no size | holds the scrollable overflow open by what it shows alone, where Chrome counts it where the flow put it, its end margin and the scroller's end padding past it, as ui does for a block |
@@ -435,7 +435,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a header merged with the title bar on Windows and Linux | `platform.OwnTitleBar()` keeps the system's title bar there, and `app-region: drag` does nothing |
 | `env(titlebar-area-*)` in an `iframe`, and the overlay's `geometrychange` | undefined in a framed Document; a change restyles, with no event |
 | `env(viewport-segment-*)` and its indices, `env(preferred-text-scale)`, `safe-area-max-inset-*` | not defined: a fallback is taken, none with indices |
-| the pointer's events for a pen or a finger, `pointerId`, `pointercancel`, `pointerover`/`out`, and `preventDefault` on a press | the mouse's buttons only, and a press always goes on to focus, click and select |
+| the pointer's events for a pen or a finger, `pointerId`, `pointerover`/`out`, and `preventDefault` on a press | the mouse's buttons only, and a press always goes on to focus, click and select |
 | a key's repeats told apart, and `keyup` | `OnKey` hears repeats as presses in a text field, and no release |
 | the title tooltip's own delay and look per system | Chrome's on Windows and Linux everywhere (half a second, 10 and 15 points from the pointer); macOS's native tip shows later |
 | a `role="menu"` shown without an opener closing on a choice | stays open: its item's callback removes `open` |

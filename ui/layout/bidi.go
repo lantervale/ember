@@ -276,7 +276,8 @@ func (c *inlineContent) nextLevel(i int) (bidi.Level, bool) {
 
 // visual is a line's pieces as shown in the order they stand from the left, and the
 // place of each in pieces: its spaces at its end at the paragraph's level (L1), then
-// reordered by level (L2). Without reordering, pieces themselves.
+// reordered by level (L2), each at the level it is shown at. Without reordering, pieces
+// themselves.
 func (c *inlineContent) visual(pieces []piece) ([]piece, []int) {
 	if !c.reorders {
 		return pieces, nil
@@ -286,17 +287,21 @@ func (c *inlineContent) visual(pieces []piece) ([]piece, []int) {
 		return pieces, nil
 	}
 	levels := make([]bidi.Level, len(pieces))
+	leveled := true
 	for i := range pieces {
 		levels[i] = c.levelOn(pieces, i, hanging)
+		leveled = leveled && levels[i] == pieces[i].level
 	}
 	order := bidi.Reorder(levels)
-	if inOrder(order) {
+	if leveled && inOrder(order) {
 		return pieces, order
 	}
 	out := make([]piece, len(pieces))
 	for i, k := range order {
 		out[i] = pieces[k]
+		out[i].level = levels[k]
 	}
+
 	return out, order
 }
 

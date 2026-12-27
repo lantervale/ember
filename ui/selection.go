@@ -234,7 +234,8 @@ type runMap struct {
 }
 
 // fragMap is one fragment: offs[j] is the place in the node's text of
-// its character j, the last entry of its end, and xs, measured when
+// its character j, the last entry of its end, the "…" of a cut line
+// holding none of it, and xs, measured when
 // first asked, how far each stands from the fragment's start.
 type fragMap struct {
 	offs []int32
@@ -260,6 +261,10 @@ func (d *Document) mapOf(n *Node) *runMap {
 	}
 	m := &runMap{src: []rune(layout.Shown(n, b.Style, d.tr())), frags: make([]fragMap, len(b.Lines))}
 	for k, f := range b.Lines {
+		if f.Ellipsis {
+			m.frags[k].offs = []int32{f.Start, f.Start}
+			continue
+		}
 		offs := make([]int32, 0, len(f.Text)+1)
 		i := int(f.Start)
 		for _, r := range f.Text {
@@ -510,7 +515,7 @@ func (d *Document) runPieces(n, t *Node, shift int, b *box.Box, at geom.Vec2, ea
 	}
 	m := b.Style.Mode
 	for k, f := range b.Lines {
-		if f.Text == "" {
+		if f.Text == "" || f.Ellipsis {
 			continue
 		}
 		r := geom.Rect{X: pl.at.X + f.Rect.X, Y: pl.at.Y + f.Rect.Y, W: f.Rect.W, H: f.Rect.H}
@@ -1020,7 +1025,8 @@ func (d *Document) letterOf(n *Node) (letter, bool) {
 // the line and its glyphs, and where the selection goes on past the
 // fragment's end, on to the next fragment of the line, or a space wide
 // past the line's end, as Chrome draws a selected line break: tail is that
-// much past a fragment. on is whether the selection goes on past n.
+// much past a fragment. on is whether the selection goes on past n. The
+// "…" of a cut line is never selected, as in Chrome.
 func (d *Document) partsOf(n *Node, b *box.Box, from, to int, on bool, tail tailOf) []paint.Selected {
 	whole := from == 0 && to == math.MaxInt
 	var m *runMap
@@ -1035,6 +1041,9 @@ func (d *Document) partsOf(n *Node, b *box.Box, from, to int, on bool, tail tail
 	for k, f := range b.Lines {
 		if k > 0 && keeps {
 			out = append(out, d.emptyLines(n, b, k, from, to)...)
+		}
+		if f.Ellipsis {
+			continue
 		}
 		x0, x1, goesOn := float32(0), f.Rect.W, true
 		if mode.Vertical() {
@@ -1212,6 +1221,9 @@ type copier struct {
 	out        strings.Builder
 	// began and done are set once the walk met the start and the end.
 	began, done bool
+	// cut is whether an ellipsis stands for some of the text node being written, or for
+	// all of it.
+	cut bool
 	// space is a white space layout collapsed away, written before the
 	// next text of the line.
 	space bool
@@ -1337,8 +1349,11 @@ func (c *copier) text(n *Node) {
 		return
 	}
 	m := c.d.mapOf(n)
+	l, hasLetter := c.d.letterOf(n)
+	whole := len(b.Lines) == 0 && !hasLetter
+	c.cut = whole || slices.ContainsFunc(b.Lines, func(f box.Fragment) bool { return f.Ellipsis })
 	at := 0
-	if l, ok := c.d.letterOf(n); ok {
+	if hasLetter {
 		c.dropped(m.src, from, min(l.lead, to), b.Style.WhiteSpace, false)
 		if a, z := max(from, l.lead), min(to, l.end); z > a {
 			if c.space && c.last != 0 && !isBlank(c.last) {
@@ -1349,6 +1364,9 @@ func (c *copier) text(n *Node) {
 		at = l.end
 	}
 	for k, f := range b.Lines {
+		if f.Ellipsis {
+			continue
+		}
 		offs := m.frags[k].offs
 		c.dropped(m.src, max(at, from), min(int(offs[0]), to), b.Style.WhiteSpace, k > 0)
 		if j0, j1 := lower(offs, from), lower(offs, to); j1 > j0 {
@@ -1382,13 +1400,13 @@ func (c *copier) putFrom(text []rune, a, z int) {
 // dropped is the part from to to of a node's text that no fragment
 // holds: a line break where white-space keeps them, the space of a soft
 // wrap, which Chrome writes, else a space that waits for the text after
-// it.
+// it. Where the text is cut, what its "…" stands for is written too.
 func (c *copier) dropped(src []rune, from, to int, ws computed.WhiteSpace, wrap bool) {
 	if from >= to {
 		return
 	}
 	keeps := ws.KeepsBreaks()
-	for _, r := range src[from:to] {
+	for i, r := range src[from:to] {
 		switch {
 		case r == '\n' && keeps:
 			c.put('\n')
@@ -1400,6 +1418,11 @@ func (c *copier) dropped(src []rune, from, to int, ws computed.WhiteSpace, wrap 
 			}
 		case isBlank(r):
 			c.space = c.last != 0 && c.last != '\n'
+		case c.cut && r != zeroWidthSpace && r != '\u00ad':
+			if c.space && c.last != 0 && !isBlank(c.last) {
+				c.put(' ')
+			}
+			c.putFrom(src, from+i, from+i+1)
 		}
 	}
 }
