@@ -40,6 +40,33 @@ func (g *registry) InheritedCustoms(parent computed.Customs, root bool) computed
 	return g.keepCopy(parent, edit.Customs())
 }
 
+// AdoptCopies takes the copies an earlier registry made, from, where its
+// resets are g's: the elements under one parent go on sharing one map
+// across a change of the sheets.
+func (g *registry) AdoptCopies(from any) {
+	earlier, ok := from.(*registry)
+	if !ok || !sameResets(g.reset, earlier.reset) {
+		return
+	}
+	g.copies = earlier.copies
+}
+
+// sameResets reports whether a and b reset the same properties to the
+// same values.
+func sameResets(a, b []*registration) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		same := a[i].name == b[i].name && a[i].initial == b[i].initial && a[i].unset == b[i].unset
+		if !same {
+			return false
+		}
+	}
+
+	return true
+}
+
 // copiesCap is how many parents' copies the registry keeps before it
 // starts over.
 const copiesCap = 4096
