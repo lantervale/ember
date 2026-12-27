@@ -12,6 +12,7 @@ import (
 type rare struct {
 	hasAnswers           any
 	askedBelow           any
+	inheritedBelow       any
 	carried              []*Node
 	styledDir            string
 	topLayer             uint64
@@ -103,6 +104,22 @@ func (p *Pipeline) AskedBelow() any {
 func (p *Pipeline) SetAskedBelow(kept any) {
 	if p.keeps(kept != nil) {
 		p.rare.askedBelow = kept
+	}
+}
+
+// InheritedBelow is what the node's children read off it by an inherit of their own, kept
+// by package cascade.
+func (p *Pipeline) InheritedBelow() any {
+	if p.rare == nil {
+		return nil
+	}
+
+	return p.rare.inheritedBelow
+}
+
+func (p *Pipeline) SetInheritedBelow(kept any) {
+	if p.keeps(kept != nil) {
+		p.rare.inheritedBelow = kept
 	}
 }
 
