@@ -399,3 +399,98 @@ func TestABlockReachingAboveItsTopSeesTheFloatsThere(t *testing.T) {
 	assert.Equal(t, float32(-10), above.segments[0].bottom, "measured from the block's top")
 	assert.False(t, below.same(above))
 }
+
+// TestASizeFromTheCacheMovesTheContextAsItsLayoutDid: a block whose layout moved its
+// formatting context's place, by a clearance or a margin collapsing through it, moves
+// it as far when its size comes from the cache: here an absolutely positioned block
+// measured again after a block in it is restyled, its clearing child's place depending
+// on where the one before left the context. engine-core's single-restyle seed
+// 7,029,735 on #1505.
+func TestASizeFromTheCacheMovesTheContextAsItsLayoutDid(t *testing.T) {
+	plain := func(st *computed.Computed) { st.Display = computed.Block }
+	floating := func(st *computed.Computed) {
+		plain(st)
+		st.Float = computed.FloatLeft
+		st.Size.Width = computed.Px(50)
+	}
+	clearing := func(side computed.Clear, top float32) func(*computed.Computed) {
+		return func(st *computed.Computed) {
+			plain(st)
+			st.Clear = side
+			st.Margin.Top = computed.Px(top)
+		}
+	}
+	margined := func(st *computed.Computed) {
+		plain(st)
+		st.Margin.Top = computed.Px(8)
+	}
+	positioned := func(st *computed.Computed) {
+		plain(st)
+		st.Position = computed.Absolute
+	}
+	holder := el(dom.Div, plain, el(dom.Div, floating))
+	root := el(dom.Div, block,
+		el(dom.Div, positioned,
+			holder,
+			el(dom.Div, plain, el(dom.Div, clearing(computed.ClearBoth, 0), el(dom.Div, margined))),
+			el(dom.Div, clearing(computed.ClearLeft, -32), text("words")),
+		),
+	)
+
+	var r Retained
+	layKept(&r, root, 200)
+	restyle(holder, plain)
+	kept := drawn(layKept(&r, root, 200))
+	fresh := drawn(lay(root, 200))
+
+	assert.Equal(t, fresh, kept)
+}
+
+// TestAReachCountsTheContextsMoveBeforeTheChild: a child's layout reaches from where
+// its own margin estimated it, measured from where the block entered its context, not
+// from where the margins collapsing through the children before moved it to. A float
+// ending between the two is seen or not by that. engine-core's single-restyle seed
+// 7,009,465 on #1505.
+func TestAReachCountsTheContextsMoveBeforeTheChild(t *testing.T) {
+	margins := func(top, bottom float32) func(*computed.Computed) {
+		return func(st *computed.Computed) {
+			st.Display = computed.Block
+			st.Margin.Top = computed.Px(top)
+			st.Margin.Bottom = computed.Px(bottom)
+		}
+	}
+	floating := func(st *computed.Computed) {
+		margins(32, 16)(st)
+		st.Float = computed.FloatLeft
+		st.Size.Width = computed.Px(50)
+	}
+	clearing := func(st *computed.Computed) {
+		margins(0, 0)(st)
+		st.Clear = computed.ClearLeft
+	}
+	prose := "some words of prose to wrap over lines"
+	target := el(dom.Div, margins(0, 0), text(prose))
+	root := el(dom.Div, block,
+		el(dom.Div, floating, text(prose)),
+		el(dom.Div, margins(16, -16), text(prose)),
+		el(dom.Div, margins(32, 0), text(prose)),
+		el(dom.Div, margins(24, 0),
+			el(dom.Div, margins(24, 0),
+				target,
+				el(dom.Div, margins(16, 0)),
+				el(dom.Div, margins(0, 0),
+					el(dom.Div, margins(-32, -24), text("words")),
+					el(dom.Div, clearing),
+				),
+			),
+		),
+	)
+
+	var r Retained
+	layKept(&r, root, 200)
+	restyle(target, margins(16, -24))
+	kept := drawn(layKept(&r, root, 200))
+	fresh := drawn(lay(root, 200))
+
+	assert.Equal(t, fresh, kept)
+}
