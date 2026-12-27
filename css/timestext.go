@@ -88,7 +88,7 @@ func easingText(e computed.Easing) string {
 func stepsText(e computed.Easing) string {
 	count := strconv.Itoa(e.Steps)
 	switch e.Jump {
-	case computed.Start:
+	case computed.StartWord:
 		return fnSteps + "(" + count + ", " + kwStart + ")"
 	case computed.JumpStart:
 		return fnSteps + "(" + count + ", " + kwJumpStart + ")"

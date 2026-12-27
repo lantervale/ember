@@ -54,7 +54,7 @@ var namedEasings = map[string]computed.Easing{
 	kwEaseIn:    {Kind: computed.EaseIn},
 	kwEaseOut:   {Kind: computed.EaseOut},
 	kwEaseInOut: {Kind: computed.EaseInOut},
-	kwStepStart: {Kind: computed.Stepped, Steps: 1, Jump: computed.Start},
+	kwStepStart: {Kind: computed.Stepped, Steps: 1, Jump: computed.StartWord},
 	kwStepEnd:   {Kind: computed.Stepped, Steps: 1, Jump: computed.JumpEnd},
 }
 
@@ -62,7 +62,7 @@ var namedEasings = map[string]computed.Easing{
 //
 //nolint:gochecknoglobals // lookup table
 var stepJumps = map[string]computed.StepJump{
-	kwStart:     computed.Start,
+	kwStart:     computed.StartWord,
 	kwJumpStart: computed.JumpStart,
 	kwEnd:       computed.JumpEnd,
 	kwJumpEnd:   computed.JumpEnd,
@@ -130,9 +130,8 @@ func stepsOf(args [][]Component) (computed.Easing, error) {
 	if jump != computed.JumpNone {
 		return stepped, nil
 	}
-	number, _ := knownNumber(written)
 	isMath := written.Kind == Function
-	if count < 2 && !isMath || math.IsNaN(number) {
+	if count < 2 && !isMath || makesNoNumber(written) {
 		return computed.Easing{}, errors.New("steps() with jump-none takes an integer from 2")
 	}
 	stepped.Steps = max(count, 2)

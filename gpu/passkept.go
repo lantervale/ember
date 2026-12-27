@@ -108,18 +108,29 @@ func (r *webgpu2D) stampBatch(b *draw.Batch, into *passStamp) bool {
 	if b.Lit {
 		return false
 	}
-	read := []*render.Texture{b.Mask, b.Cut.Mask}
-	read = append(read, b.Images[:b.ImageCount]...)
-	for _, tex := range read {
-		if tex == nil {
-			continue
-		}
-		version, ok := r.inputVersion(tex)
-		if !ok {
+	if !r.stampInput(b.Mask, into) || !r.stampInput(b.Cut.Mask, into) {
+		return false
+	}
+	for _, tex := range b.Images[:b.ImageCount] {
+		if !r.stampInput(tex, into) {
 			return false
 		}
-		into.inputs = append(into.inputs, inputStamp{texture: tex, version: version})
 	}
+
+	return true
+}
+
+// stampInput adds tex, a texture a batch reads, to into at its version, and
+// reports whether it can be stamped; no texture is nothing to add.
+func (r *webgpu2D) stampInput(tex *render.Texture, into *passStamp) bool {
+	if tex == nil {
+		return true
+	}
+	version, ok := r.inputVersion(tex)
+	if !ok {
+		return false
+	}
+	into.inputs = append(into.inputs, inputStamp{texture: tex, version: version})
 
 	return true
 }
