@@ -5,6 +5,15 @@ import (
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
+// keepLaid keeps the lines the owner's layout has broken round floats, and lets go of
+// those of the layout before.
+func (c *inlineContent) keepLaid() {
+	c.laid = nil
+	if c.flow != nil {
+		c.laid, c.laidAt = c.broken, c.brokenAt
+	}
+}
+
 // flowAmong has the lines of n take the room the floats of ctx leave them, at the width
 // the block has, and reports whether there are such floats.
 func (c *inlineContent) flowAmong(ctx *blockContext, n *node, width float32, inset rect) bool {
@@ -136,6 +145,9 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 		})
 	}
 	measured, first, last, lines := t.measureContent(n, known, avail, basis, clamp.lines)
+	if c := n.inline; c != nil && in.run == performLayout {
+		c.keepLaid()
+	}
 	if !n.replaced {
 		measured = size{max(measured.w, n.natural.w), max(measured.h, n.natural.h)}
 	}

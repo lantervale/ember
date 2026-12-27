@@ -82,6 +82,10 @@ type inlineContent struct {
 	flow              *blockContext
 	flowTop, flowLeft float32
 	flowed            bool
+	// laid are the lines the owner's layout broke round floats at laidAt. They stay as the
+	// owner is measured after it, away from the floats.
+	laid   []line
+	laidAt float32
 	// byFirst and byEnd are the spans in the order cut opens and closes them, nextFirst
 	// and nextEnd the next of each as its runs advance (orderSpans).
 	byFirst, byEnd     []int
@@ -705,6 +709,7 @@ func (t *tree) lineBreak(c *inlineContent, parent *box.Box, e *dom.Node, st *com
 // edge pieces around its runs.
 func (c *inlineContent) cut(fonts box.Fonts) {
 	c.pieces, c.broken, c.unbroken = slices.Grow(c.pieces[:0], c.piecesAbout()), nil, nil
+	c.laid = nil
 	c.fonts, c.ties = fonts, nil
 	c.space = advance(fonts, c.owner.st, " ")
 	afterSpace := true
@@ -3316,6 +3321,16 @@ func (c *inlineContent) lines(width float32) []line {
 	return out
 }
 
+// shownLines are the lines the owner shows in a content box width wide: those its layout
+// broke round floats, whatever it was measured at since, or lines.
+func (c *inlineContent) shownLines(width float32) []line {
+	if c.laid != nil && c.laidAt-width < 0.01 && width-c.laidAt < 0.01 {
+		return c.laid
+	}
+
+	return c.lines(width)
+}
+
 // refits reports lines broken at brokenAt that break the same at width: none of them
 // wrapped, every one fits the room width leaves it, and nothing of their break but that
 // room read the width (no first-line styles, no balancing, no percentage indent, no
@@ -4039,7 +4054,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 	c := n.inline
 	content := s.w - inset.horizontal()
 	t.sizeAtomics(c, def(content), size{content, none})
-	ls := c.lines(content)
+	ls := c.shownLines(content)
 	y := t.textTop(n, ls, inset.t, s.h-inset.vertical())
 	// the spans' parts on the lines place the out-of-flow boxes they hold (containingSpan)
 	gathers := len(c.oofs) > 0 || c.placesCut || c.atomicsHandUp()
@@ -4353,7 +4368,7 @@ func (t *tree) writeLines(n *node, c *inlineContent, inset rect, content float32
 	c.back = nil
 	c.lineBoxes = c.lineBoxes[:0]
 	c.clampTo(n.clamp.shown)
-	ls := c.lines(content)
+	ls := c.shownLines(content)
 	y := t.textTop(n, ls, inset.t, f.size.h-inset.vertical()-f.scrollbar.h)
 	for li, l := range ls {
 		lh, lb := t.lineBox(c, l)
