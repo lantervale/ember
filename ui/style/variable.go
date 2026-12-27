@@ -156,6 +156,13 @@ func Set[T VariableValue](v *Variable[T], value T) Declaration {
 	})
 }
 
+// SetFrom gives v the value source has on the elements of its rule, for them and
+// everything below: a selected row that hands its cells a colour the program may set.
+// Variables set from one another in a circle on one element keep what they are above it.
+func SetFrom[T VariableValue](v, source *Variable[T]) Declaration {
+	return rules.NewSetFrom(v.of, source.of)
+}
+
 func reading[T VariableValue](v *rules.Variable) *Late[T] {
 	first, _ := v.First().Value.(T)
 	settle := func(el Element) (Value[T], bool) {
