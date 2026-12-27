@@ -34,6 +34,16 @@ func TestTextWrapBalanceBreaksAsChrome(t *testing.T) {
 			html.P(css.Style("width: 120px; text-wrap: balance"), ui.Text("Lanterns everywhere glowing")),
 			html.P(css.Style("width: 100px; text-wrap: balance"), ui.Text("Supercalifragilistic expialidocious")),
 		),
+		"a word too long for the balanced width": page(
+			html.P(css.Style("width: 150px; text-wrap: balance; overflow-wrap: break-word"),
+				ui.Text("Supercalifragilistic days")),
+			html.P(css.Style("width: 90px; text-wrap: balance; overflow-wrap: break-word"),
+				ui.Text("Supercalifragilistic "+shortText)),
+		),
+		"under a first line": styled(".led::first-line { word-spacing: 12px }",
+			html.P(ui.Class("led"), css.Style("width: 260px; text-wrap: balance"), ui.Text(middleText)),
+			html.P(ui.Class("led"), css.Style("width: 200px; text-wrap: balance"), ui.Text(shortText)),
+		),
 		"too long to balance": page(
 			html.P(css.Style("width: 120px; text-wrap: balance"), ui.Text(longText)),
 			html.P(css.Style("width: 220px; text-wrap: balance"), ui.Text(longText+" "+longText)),
