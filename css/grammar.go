@@ -411,6 +411,7 @@ var checks = map[string]check{
 	"max-width":  single(either(anchorSizeLP, words("none"), boxSizes, mostCalcSizeTerm)),
 	"max-height": single(either(anchorSizeLP, words("none"), boxSizes, mostCalcSizeTerm)),
 
+	"margin-trim":    checkMarginTrim,
 	"margin-top":     single(either(marginLP, words("auto"))),
 	"margin-right":   single(either(marginLP, words("auto"))),
 	"margin-bottom":  single(either(marginLP, words("auto"))),

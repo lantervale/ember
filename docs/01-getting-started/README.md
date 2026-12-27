@@ -51,10 +51,10 @@ With `-web`, the same command makes a page for the browser, on any system:
 
 ```sh
 go run github.com/lantervale/ember/tools/package -web
-python3 -m http.server -d dist/<name>-web
+python3 -m http.server -d dist/<name>-web 8000
 ```
 
-Open <http://localhost:8000> to try it, then put the folder on any web server that serves https, one that compresses what it sends if you can: the first screen is 32 MB, 8 compressed. [Run in the browser](#run-in-the-browser) says what the browser needs.
+Open <http://localhost:8000> to try it (the command prints this line with a port that is free), then put the folder on any web server that serves https, one that compresses what it sends if you can: the first screen is 32 MB, 8 compressed. [Run in the browser](#run-in-the-browser) says what the browser needs.
 
 In ember's own clone, `task package` builds a game into `dist/` with its WebGPU library beside it, for the three systems:
 

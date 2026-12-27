@@ -288,6 +288,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0313 | [On a phone a program is one view, and the first finger its pointer](0313-on-a-phone-a-program-is-one-view-and-the-first-finger-its-pointer.md) | core |
 | 0314 | [A picture drawn again unchanged keeps its texture](0314-a-picture-drawn-again-unchanged-keeps-its-texture.md) | rendering |
 | 0315 | [A batch of plain colours runs a solid shader](0315-a-batch-of-plain-colours-runs-a-solid-shader.md) | rendering |
+| 0316 | [Selectors are filed by what their subject asks](0316-selectors-are-filed-by-what-their-subject-asks.md) | core |
 
 ## Writing one
 
