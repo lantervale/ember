@@ -4,7 +4,6 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/values"
@@ -91,20 +90,6 @@ func (l *learnedVariables) takes(v *rules.Variable) bool {
 func (l *learnedVariables) learnSheets(sheets []*rules.Sheet) {
 	for _, s := range sheets {
 		l.learn(s.Variables())
-	}
-}
-
-// learnStyled learns the variables the typed style of n names.
-func (r *restyler) learnStyled(n *dom.Node) {
-	if r.env.variables == nil {
-		return
-	}
-
-	before, after := rules.Styled(n)
-	for _, typed := range [][]*rules.Declaration{before, after} {
-		for _, d := range typed {
-			r.env.variables.learn(d.Variables())
-		}
 	}
 }
 

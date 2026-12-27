@@ -19,7 +19,7 @@ import (
 // Chrome is given the halo with var() where its colour stands, and settles it by itself.
 func TestAGlowInAVariablesColourIsChromes(t *testing.T) {
 	for name, c := range map[string]struct {
-		screen  []style.Setting
+		screen  []style.Given
 		ember   string
 		chromes string
 	}{
@@ -28,12 +28,12 @@ func TestAGlowInAVariablesColourIsChromes(t *testing.T) {
 			chromes: "rgb(255, 206, 118) 0px 0px 12px 4px",
 		},
 		"set above": {
-			screen:  []style.Setting{style.Set(kit.AccentColor, style.Hex("#8cc7f2"))},
+			screen:  []style.Given{style.Set(kit.AccentColor, style.Hex("#8cc7f2"))},
 			ember:   "#8cc7f2 0px 0px 12px 4px",
 			chromes: "rgb(140, 199, 242) 0px 0px 12px 4px",
 		},
 		"the colour of the text": {
-			screen: []style.Setting{
+			screen: []style.Given{
 				style.Color(style.RGB(1, 2, 3)),
 				style.Set(kit.AccentColor, style.CurrentColor),
 			},

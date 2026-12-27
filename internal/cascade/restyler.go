@@ -657,26 +657,6 @@ func (r *restyler) inlineOf(n *dom.Node) []rules.Declaration {
 	return decls
 }
 
-// warnRefused warns of the typed declarations of n whose property does not take
-// their value, which the cascade leaves out (appendOwn).
-func (r *restyler) warnRefused(n *dom.Node) {
-	before, after := rules.Styled(n)
-	for _, typed := range [][]*rules.Declaration{before, after} {
-		for together := range keptTogether(typed) {
-			d := refusedOf(together)
-			if d == nil {
-				continue
-			}
-
-			r.warns = append(r.warns, rules.Warning{
-				File: describe(n) + " style",
-				Pos:  d.Pos(),
-				Msg:  refusal(d),
-			})
-		}
-	}
-}
-
 // hintsOf adds to list the declarations of n's presentational attributes
 // (hints), made once for each value when the restyler keeps them, as the
 // style attributes are.

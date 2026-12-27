@@ -1,0 +1,164 @@
+package cascade
+
+import (
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
+)
+
+// takenStyle is a rules.Style as the cascade applies it, made once for all its elements:
+// its declarations without those whose property does not take their value, refused.
+type takenStyle struct {
+	parts   []rules.Conditional
+	refused []*rules.Declaration
+}
+
+func takenOf(s *rules.Style) *takenStyle {
+	taken, _ := s.Index(takeStyle).(*takenStyle)
+
+	return taken
+}
+
+func takeStyle(s *rules.Style) any {
+	taken := &takenStyle{}
+	for _, part := range s.StyleParts() {
+		kept, refused := takenAmong(part.Declarations)
+		taken.refused = append(taken.refused, refused...)
+		taken.parts = append(taken.parts, rules.Conditional{
+			State:        part.State,
+			Declarations: kept,
+		})
+	}
+
+	return taken
+}
+
+// takenAmong is typed without the declarations their property does not take, and the
+// first of each it leaves out.
+func takenAmong(typed []*rules.Declaration) ([]*rules.Declaration, []*rules.Declaration) {
+	var kept, refused []*rules.Declaration
+	for together := range keptTogether(typed) {
+		if d := refusedOf(together); d != nil {
+			refused = append(refused, d)
+			continue
+		}
+		kept = append(kept, together...)
+	}
+
+	return kept, refused
+}
+
+// appendOwn adds to list the declarations n alone is given that hold for its states, in
+// the order they were written: those of its style attribute (text) among the typed ones
+// (rules.Pieces), without any whose property does not take its value.
+func appendOwn(list []*rules.Declaration, n *dom.Node, text []rules.Declaration) []*rules.Declaration {
+	before, after := rules.Pieces(n)
+
+	list = appendPieces(list, before, n.State())
+	for i := range text {
+		list = append(list, &text[i])
+	}
+
+	return appendPieces(list, after, n.State())
+}
+
+func appendPieces(list []*rules.Declaration, pieces []rules.Piece, state dom.State) []*rules.Declaration {
+	for _, p := range pieces {
+		if p.Style == nil {
+			list = appendTaken(list, p.Plain)
+			continue
+		}
+		for _, part := range takenOf(p.Style).parts {
+			if state.Has(part.State) {
+				list = append(list, part.Declarations...)
+			}
+		}
+	}
+
+	return list
+}
+
+// appendTaken adds to list the typed declarations their property takes.
+func appendTaken(list, typed []*rules.Declaration) []*rules.Declaration {
+	for together := range keptTogether(typed) {
+		if refusedOf(together) == nil {
+			list = append(list, together...)
+		}
+	}
+
+	return list
+}
+
+// appendDefaults adds to list the declarations of n's default styles that hold for its
+// states, the later winning.
+func appendDefaults(list []*rules.Declaration, n *dom.Node) []*rules.Declaration {
+	rules.Defaults(n, func(s *rules.Style) {
+		for _, part := range takenOf(s).parts {
+			if n.State().Has(part.State) {
+				list = append(list, part.Declarations...)
+			}
+		}
+	})
+
+	return list
+}
+
+// defaultStyles adds n's default styles to the matched: over every rule of the default
+// look and under all that is the author's, the important declarations as the others.
+func (m *matcher) defaultStyles(n *dom.Node) {
+	from := len(m.decls)
+	m.decls = appendDefaults(m.decls, n)
+	m.group(from, applied{level: agentNormal, Inline: true})
+}
+
+// warnRefused warns of the typed declarations of n whose property does not take
+// their value, which the cascade leaves out (appendOwn).
+func (r *restyler) warnRefused(n *dom.Node) {
+	before, after := rules.Pieces(n)
+	for _, pieces := range [][]rules.Piece{before, after} {
+		for _, p := range pieces {
+			if p.Style != nil {
+				r.warnOf(n, takenOf(p.Style).refused)
+				continue
+			}
+			for together := range keptTogether(p.Plain) {
+				if d := refusedOf(together); d != nil {
+					r.warnOf(n, []*rules.Declaration{d})
+				}
+			}
+		}
+	}
+
+	rules.Defaults(n, func(s *rules.Style) { r.warnOf(n, takenOf(s).refused) })
+}
+
+func (r *restyler) warnOf(n *dom.Node, refused []*rules.Declaration) {
+	for _, d := range refused {
+		r.warns = append(r.warns, rules.Warning{
+			File: describe(n) + " style",
+			Pos:  d.Pos(),
+			Msg:  refusal(d),
+		})
+	}
+}
+
+// learnStyled learns the variables the typed style of n names.
+func (r *restyler) learnStyled(n *dom.Node) {
+	if r.env.variables == nil {
+		return
+	}
+
+	before, after := rules.Pieces(n)
+	for _, pieces := range [][]rules.Piece{before, after} {
+		for _, p := range pieces {
+			if p.Style != nil {
+				r.env.variables.learn(p.Style.Variables())
+				continue
+			}
+			for _, d := range p.Plain {
+				r.env.variables.learn(d.Variables())
+			}
+		}
+	}
+
+	rules.Defaults(n, func(s *rules.Style) { r.env.variables.learn(s.Variables()) })
+}
