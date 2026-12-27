@@ -106,8 +106,8 @@ func AddDefault(n *dom.Node, s *Style) {
 		return
 	}
 
-	defaults := slices.DeleteFunc(slices.Clone(kept.defaults), func(had *Style) bool { return had == s })
-	kept.defaults = append(defaults, s)
+	others := slices.DeleteFunc(slices.Clone(kept.defaults), func(had *Style) bool { return had == s })
+	kept.defaults = slices.Concat(others, []*Style{s})
 	keep(n, kept, int(dom.Data(n).BeforeText))
 }
 

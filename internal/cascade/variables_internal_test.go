@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/selector"
@@ -79,4 +80,37 @@ func TestElementsGivenTheSameValueShareTheirVariables(t *testing.T) {
 	assert.Same(t, styleOf(a).Customs.Identity(), styleOf(b).Customs.Identity())
 	assert.InDelta(t, 10, styleOf(small).Size.Width.Px, 0.01)
 	assert.InDelta(t, 30, styleOf(large).Size.Width.Px, 0.01)
+}
+
+// A program without the language sets one variable from another too, a circle included.
+//
+//nolint:paralleltest // swaps the plugs
+func TestAVariableIsSetFromAnotherWithoutTheLanguage(t *testing.T) {
+	withoutLanguage(t)
+	source := style.Custom("test-from-source", style.Px(4))
+	one := style.Custom("test-from-one", style.Px(6))
+	two := style.Custom("test-from-two", style.Px(8))
+	given := el(dom.Div, "", "given")
+	circle := el(dom.Div, "", "circle")
+	root := page(with(el(dom.Div, "", "above"), given, circle))
+
+	compute(t, root,
+		style.Rule(selector.Class("above"), style.Set(source, style.Px(12)), style.Set(two, style.Px(14))),
+		style.Rule(selector.Class("given"), style.SetFrom(one, source), style.Width(style.Var(one))),
+		style.Rule(
+			selector.Class("circle"),
+			style.SetFrom(one, two),
+			style.SetFrom(two, one),
+			style.Width(style.Var(one)),
+			style.Height(style.Var(two)),
+		),
+	)
+
+	if w := styleOf(given).Size.Width; w != computed.Px(12) {
+		t.Errorf("the width set from the source is %v, want 12px", w)
+	}
+	size := styleOf(circle).Size
+	if size.Width != computed.Px(6) || size.Height != computed.Px(14) {
+		t.Errorf("in a circle the sizes are %v and %v, want the first 6px and the inherited 14px", size.Width, size.Height)
+	}
 }

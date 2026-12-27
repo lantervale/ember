@@ -6,9 +6,10 @@ import (
 	"github.com/lantervale/ember/internal/selectors"
 )
 
-// Style is settings that many elements take as one, with what changes while they
-// are hovered, pressed and so on (When). Make it once, in a variable of your package, and give it to as many elements as
-// you want (ui.Styled): they share it, and it costs each of them next to nothing.
+// Style is settings that many elements take as one, with what changes while they are
+// hovered, pressed and so on (When). Make it once, in a variable of your package, and give
+// it to as many elements as you want (ui.Styled): they share it, and it costs each of them
+// next to nothing.
 type Style = rules.Style
 
 // Part is what New takes: a Setting, what holds When, or another Style, which this one

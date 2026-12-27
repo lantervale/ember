@@ -149,6 +149,7 @@ func (x *ctx) setVariables(casc cascaded, decls []*rules.Declaration) []*rules.D
 	}
 
 	var left []*rules.Declaration
+	var from map[string]*rules.Declaration
 	size := casc.longhands[properties.Index[computed.PropFontSize]]
 	own := x.c.Customs.Edit(len(decls))
 	for _, d := range decls {
@@ -161,6 +162,18 @@ func (x *ctx) setVariables(casc cascaded, decls []*rules.Declaration) []*rules.D
 		}
 
 		left = withoutName(left, d.Name())
+		delete(from, d.Name())
+		if d.SetFrom() != nil {
+			own.Unset(d.Name())
+			if custom, inherited := x.c.Customs.Get(d.Name()); inherited {
+				own.Set(d.Name(), custom)
+			}
+			if from == nil {
+				from = map[string]*rules.Declaration{}
+			}
+			from[d.Name()] = d
+			continue
+		}
 		value := givenValue(d)
 		inFont := x.readsFont(value)
 		if inFont && names(size, d.Name()) {
@@ -175,7 +188,7 @@ func (x *ctx) setVariables(casc cascaded, decls []*rules.Declaration) []*rules.D
 	}
 	x.c.Customs = own.Customs()
 
-	return left
+	return x.setFrom(from, left)
 }
 
 // withoutName is decls without those of the custom property name, which one after them
@@ -184,8 +197,8 @@ func withoutName(decls []*rules.Declaration, name string) []*rules.Declaration {
 	return slices.DeleteFunc(decls, func(d *rules.Declaration) bool { return d.Name() == name })
 }
 
-// setsVariable reports whether d gives a variable a value of Go.
-func setsVariable(d *rules.Declaration) bool { return givenValue(d) != nil }
+// setsVariable reports whether d gives a variable a value of Go, or another variable's.
+func setsVariable(d *rules.Declaration) bool { return givenValue(d) != nil || d.SetFrom() != nil }
 
 // givenValue is the value of Go d gives a variable, nil for any other declaration.
 func givenValue(d *rules.Declaration) *computed.Settled {

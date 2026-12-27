@@ -13,18 +13,24 @@ const (
 )
 
 // urlSpecified writes the url() c of the property name as Chrome writes
-// its specified value: its address, then each modifier, its param()s as
-// paramSpecified writes them.
+// its specified value: its address, then each modifier in the order of
+// modifiersInOrder, its param()s as paramSpecified writes them.
 func urlSpecified(name string, c Component) string {
-	parts := items(c.Args)
-	words := make([]string, len(parts))
-	for i, part := range parts {
-		if isParam(part) {
-			words[i] = paramSpecified(name, part)
+	args := items(c.Args)
+	address := args[:min(1, len(args))]
+	modifiers := modifiersInOrder(c)
+	words := make([]string, 0, 1+len(modifiers))
+	for _, part := range address {
+		words = append(words, specifiedComponent(name, part))
+	}
+	for _, modifier := range modifiers {
+		if isParam(modifier) {
+			words = append(words, paramSpecified(name, modifier))
 			continue
 		}
-		words[i] = specifiedComponent(name, part)
+		words = append(words, modifierText(modifier))
 	}
+
 	return fnURL + "(" + strings.Join(words, " ") + ")"
 }
 
