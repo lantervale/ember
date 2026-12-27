@@ -617,10 +617,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 				continue
 			}
 		}
-		clear(m.best)
-		if len(m.tried) > 0 {
-			clear(m.tried)
-		}
+		m.nextSheet()
 		var off []bool
 		if m.off != nil {
 			off = m.off[si]
@@ -808,6 +805,15 @@ func (m *matcher) try(s *rules.Sheet, es []entry, e *dom.Node, off []bool) {
 			m.best[en.rule] = rank
 		}
 		m.native = m.native || r.Look() == rules.NativeLook || selectors.OfNativeLook(sel)
+	}
+}
+
+// nextSheet forgets what the matcher kept of the sheet before: the best
+// rank of each rule, and the split selectors tried for the element.
+func (m *matcher) nextSheet() {
+	clear(m.best)
+	if len(m.tried) > 0 {
+		clear(m.tried)
 	}
 }
 
