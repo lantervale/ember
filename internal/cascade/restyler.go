@@ -338,9 +338,6 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	return below || data.Dirty&dom.DirtyLayout != 0
 }
 
-// deepUnder is deep, or true where a node without a parent, the root, went from the
-// style old to now and its units (rem, rlh, rex and the like) with it. The cache of
-// styles, whose keys say nothing of the root, is emptied then.
 // containerMoved reports whether the element became, or stopped being, a
 // container some @container rule can name: by its type, its names or its
 // scroll state. What it holds is restyled then, as under a container
@@ -356,6 +353,9 @@ func containerMoved(old, now *computed.Computed) bool {
 	return !slices.Equal(old.ContainerNames, now.ContainerNames)
 }
 
+// deepUnder is deep, or true where a node without a parent, the root, went from the
+// style old to now and its units (rem, rlh, rex and the like) with it. The cache of
+// styles, whose keys say nothing of the root, is emptied then.
 func (r *restyler) deepUnder(parent, old, now *computed.Computed, deep bool) bool {
 	if parent != nil || old == nil || old == now {
 		return deep
