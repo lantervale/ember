@@ -65,9 +65,12 @@ func TestChangedNamesThePackagesWithChromeTestsADiffTouches(t *testing.T) {
 			files: []string{"ui/layout/testdata/a.html", "ui/layout/testdata/gen/main.go"},
 			want:  []string{"./ui/layout"},
 		},
-		"a page":                        {[]string{"ui/internal/pages/m0/main.go"}, []string{"./ui"}},
-		"the pages' own package":        {[]string{"ui/internal/pages/look.go"}, []string{"./ui"}},
-		"a file taken out":              {[]string{"ui/layout/gone.go", "ui/layout/gone/gone.go"}, []string{"./ui", "./ui/layout"}},
+		"a page":                 {[]string{"ui/internal/pages/m0/main.go"}, []string{"./ui"}},
+		"the pages' own package": {[]string{"ui/internal/pages/look.go"}, []string{"./ui"}},
+		"a file taken out": {
+			files: []string{"ui/layout/gone.go", "ui/layout/gone/gone.go"},
+			want:  []string{"./ui", "./ui/layout"},
+		},
 		"a page of the guide beside it": {[]string{"ui/layout/README.md"}, nil},
 	}
 
