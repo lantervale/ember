@@ -8,8 +8,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/lantervale/ember/internal/wgpulib"
 )
 
 func TestALibraryAlreadyThereIsNotFetchedAgain(t *testing.T) {
@@ -17,7 +15,7 @@ func TestALibraryAlreadyThereIsNotFetchedAgain(t *testing.T) {
 	require.NoError(t, os.WriteFile(file, []byte("the library"), 0o600))
 	var out bytes.Buffer
 
-	err := fetch(t.Context(), &out, wgpulib.Release{Version: "v1"}, file)
+	err := fetch(t.Context(), &out, release{Version: "v1"}, file)
 
 	require.NoError(t, err)
 	assert.Equal(t, "wgpu-native v1 is already there: "+file+"\n", out.String())
@@ -26,8 +24,8 @@ func TestALibraryAlreadyThereIsNotFetchedAgain(t *testing.T) {
 func TestAFetchThatFailsSaysWhy(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "lib")
 
-	err := fetch(t.Context(), &bytes.Buffer{}, wgpulib.Release{Version: "v1"}, file)
+	err := fetch(t.Context(), &bytes.Buffer{}, release{Version: "v1"}, file)
 
-	require.ErrorIs(t, err, wgpulib.ErrNoBuild)
+	require.ErrorIs(t, err, errNoBuild)
 	assert.NoFileExists(t, file)
 }
