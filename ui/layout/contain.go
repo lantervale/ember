@@ -58,7 +58,7 @@ func (n *node) remembered() (geom.Vec2, bool) {
 	}
 	data := dom.Data(node)
 
-	return data.Remembered, data.Remembers
+	return data.Remembered(), data.Remembers()
 }
 
 // remember lists n's box for a rendering to keep its content box as its
@@ -76,7 +76,7 @@ func (t *tree) remember(n *node) {
 	}
 	auto := st.ContainIntrinsic.Width.Auto || st.ContainIntrinsic.Height.Auto
 	if !auto {
-		dom.Data(node).Remembers = false
+		dom.Data(node).SetRemembers(false)
 		return
 	}
 	t.out.Remembering = append(t.out.Remembering, n.box)

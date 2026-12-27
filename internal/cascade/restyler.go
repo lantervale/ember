@@ -306,7 +306,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		inherits, passed = r.restyle(n, data, parent, rem, r.byCustomsAlone(force, deep, own))
 		deep = r.deepUnder(parent, old, data.Style, deep)
 		recontained = containerMoved(old, data.Style)
-		data.StyledDir = selectors.AutoDirection(n)
+		data.SetStyledDir(selectors.AutoDirection(n))
 	}
 	data.StyledState = n.State()
 	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree | dom.DirtyState
@@ -407,8 +407,8 @@ func (r *restyler) unstyled(n *dom.Node, data *dom.Pipeline, moved dom.State) bo
 // direction from the text below it than when it was styled: what :dir()
 // answers in its subtree changed.
 func dirMoved(n *dom.Node, data *dom.Pipeline) bool {
-	return data.StyledDir != "" && data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) != 0 &&
-		selectors.AutoDirection(n) != data.StyledDir
+	return data.StyledDir() != "" && data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) != 0 &&
+		selectors.AutoDirection(n) != data.StyledDir()
 }
 
 // recountFor has the counters read again when a tree change (tree) of

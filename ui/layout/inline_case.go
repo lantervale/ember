@@ -27,11 +27,20 @@ func Translated(text *dom.Node, tr func(message string) string) string {
 	if owner != nil && owner.Generated() {
 		return text.Text()
 	}
-	if owner != nil && dom.Data(owner).Shadow == text && !dom.Data(owner).Placeholder && owner.Behaviour() != dom.Choice &&
-		owner.Tag() != dom.Optgroup {
+	if owner != nil && isValue(text, owner) {
 		return text.Text()
 	}
 	return TranslatedAt(owner, text.Text(), tr)
+}
+
+// isValue reports whether text is what the edit field owner holds.
+func isValue(text, owner *dom.Node) bool {
+	data := dom.Data(owner)
+	if data.Shadow() != text || data.Placeholder() {
+		return false
+	}
+
+	return owner.Behaviour() != dom.Choice && owner.Tag() != dom.Optgroup
 }
 
 // TranslatedAt is s, a text shown in element e, as tr says it, or as it is when tr is

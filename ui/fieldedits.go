@@ -22,7 +22,7 @@ const (
 // Copy… The menu holding the focus, a click on the item would edit nothing
 // otherwise; its shortcut edits the field without it.
 func Edits(e FieldEdit) Arg {
-	return option(func(n *Node) { dom.Data(n).Edit = int(e) })
+	return option(func(n *Node) { dom.Data(n).SetEdit(int(e)) })
 }
 
 // keepMenuField keeps the text field the focus leaves for a menu, and
@@ -40,7 +40,7 @@ func (d *Document) keepMenuField(before, after *Node) {
 // editField makes the edit of the chosen item n to field, the text field
 // the focus left for the menus, which takes the focus back.
 func (d *Document) editField(n, field *Node) {
-	edit := FieldEdit(dom.Data(n).Edit)
+	edit := FieldEdit(dom.Data(n).Edit())
 	if edit == 0 || field == nil {
 		return
 	}

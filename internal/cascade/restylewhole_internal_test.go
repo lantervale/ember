@@ -85,7 +85,7 @@ func TestRestyleWholeKeepsStyles(t *testing.T) {
 		if !a.Style.Equal(b.Style) {
 			t.Errorf("%s: style differs from the one matched without the filter", nameOf(n))
 		}
-		if !a.Marker.Equal(b.Marker) {
+		if !a.Marker().Equal(b.Marker()) {
 			t.Errorf("%s: ::marker differs", nameOf(n))
 		}
 		for _, g := range [][2]*dom.Node{{a.Before, b.Before}, {a.After, b.After}} {

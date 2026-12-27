@@ -12,7 +12,7 @@ import (
 // They have the rank of the attribute; read them, never write them.
 func Styled(n *dom.Node) ([]*Declaration, []*Declaration) {
 	list := styledList(n)
-	at := dom.Data(n).BeforeText
+	at := dom.Data(n).BeforeText()
 
 	return list[:at], list[at:]
 }
@@ -50,7 +50,7 @@ func Unstyle(n *dom.Node, name string) {
 }
 
 func styledList(n *dom.Node) []*Declaration {
-	list, _ := dom.Data(n).Styled.([]*Declaration)
+	list, _ := dom.Data(n).Styled().([]*Declaration)
 
 	return list
 }

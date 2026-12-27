@@ -23,7 +23,7 @@ func TestInsetAndOutsetBordersAndADialogsBackdrop(t *testing.T) {
 	if bd := backdropOf(d); bd == nil || bd.Background != color.RGBA(0, 0, 0, 0.5) {
 		t.Errorf("backdrop: %+v", bd)
 	}
-	if dom.Data(in).Backdrop != nil {
+	if dom.Data(in).Backdrop() != nil {
 		t.Error("only an element of the top layer has a backdrop")
 	}
 }

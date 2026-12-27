@@ -45,7 +45,7 @@ func TestSetNoWrapTurnsWrappingOffAndOnAgain(t *testing.T) {
 	s := show(t, area)
 	lines := func() int {
 		s.frames(1)
-		shown := dom.Data(area).Shadow
+		shown := dom.Data(area).Shadow()
 		require.NotNil(t, shown, "the area shows its text")
 
 		return len(s.doc.TextRects(shown, 0, len(shown.Text())))
