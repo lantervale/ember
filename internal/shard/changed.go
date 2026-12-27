@@ -12,6 +12,12 @@ import (
 // their own.
 const pages = "ui/internal/pages/"
 
+const (
+	// engine is the folder of what ui is built on: the cascade, the values, the drawing.
+	engine = "internal/"
+	layout = "ui/layout"
+)
+
 // chromeTag finds the chrome tag in a test file's build constraint.
 var chromeTag = regexp.MustCompile(`(?m)^//go:build .*\bchrome\b`)
 
@@ -28,32 +34,46 @@ func Changed(module fs.FS, files, roots []string) []string {
 			continue
 		}
 
-		folder, found := checkedBy(module, file)
-		if !found || !under(folder, roots) || !plainPath.MatchString(folder) {
-			continue
+		for _, folder := range checkedBy(module, file) {
+			if under(folder, roots) && plainPath.MatchString(folder) {
+				packages = append(packages, "./"+folder)
+			}
 		}
-		packages = append(packages, "./"+folder)
 	}
 	slices.Sort(packages)
 
 	return slices.Compact(packages)
 }
 
-// checkedBy is the package whose Chrome tests check file: the nearest folder above it that
-// has some, so ui's pixel pages check ui/paint. A page is ui's, which draws it.
-func checkedBy(module fs.FS, file string) (string, bool) {
+// checkedBy is the packages whose Chrome tests check file: the nearest folder above it that
+// has some, so ui's pixel pages check ui/paint. A page is ui's, which draws it. The layout's
+// code is ui's too, whose pages it lays out, and the engine is the layout's, ui's and css's.
+func checkedBy(module fs.FS, file string) []string {
 	if page, isPage := strings.CutPrefix(file, pages); isPage && strings.Contains(page, "/") {
-		return "ui", true
+		return []string{"ui"}
+	}
+	if strings.HasPrefix(file, engine) {
+		return []string{"css", "ui", layout}
+	}
+	if isLayoutCode(file) {
+		return []string{"ui", layout}
 	}
 
 	for folder := path.Dir(file); folder != "."; folder = path.Dir(folder) {
 		fixture := slices.Contains(strings.Split(folder, "/"), "testdata")
 		if !fixture && hasChromeTests(module, folder) {
-			return folder, true
+			return []string{folder}
 		}
 	}
 
-	return "", false
+	return nil
+}
+
+func isLayoutCode(file string) bool {
+	return strings.HasPrefix(file, layout+"/") &&
+		strings.HasSuffix(file, ".go") &&
+		!strings.HasSuffix(file, "_test.go") &&
+		!strings.Contains(file, "/testdata/")
 }
 
 func under(folder string, roots []string) bool {
