@@ -19,7 +19,7 @@ row := kit.TableRow("walls.tsj", "24 KB", "Tileset")
 |---|---|---|
 | `kit.Sortable()` | not sortable | a press on the title sorts by its column, then reversed, with an arrow |
 | `kit.ColumnWidth(70)` | an equal share | the column at least 70 points |
-| `kit.ColumnAlign(kit.Right())` | left | the title and its cells aligned: `kit.Right()` or `kit.Center()` |
+| `kit.ColumnAlign("right")` | left | the title and its cells aligned: `"right"` or `"center"` |
 | `kit.NoHeader()` on the table | titles shown | no titles |
 
 ```go
