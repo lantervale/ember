@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"math/rand"
 	"os"
+	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -15,13 +17,20 @@ import (
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
-// randomTree builds a tree of blocks with random margins, floats, positions and clears
-// from seed, as engine-core's probe on #774 did, and gives a step that makes the next
-// random change to it: a restyle, a text of another length, a subtree appended, a float
-// or a positioned element made plain.
-func randomTree(seed int64) (*dom.Node, func()) {
+// A family of random trees: a tree of blocks from a seed, every element of it, and a
+// step that makes the next random change and gives the width to lay out at.
+type treeFamily struct {
+	name  string
+	build func(seed int64) (root *dom.Node, all []*dom.Node, step func() float32)
+}
+
+// plainTrees are engine-core's probe on #774: small margins, left floats, positioned
+// elements and clears, laid out 200 wide. A change is a restyle, a text of another
+// length, a subtree appended, a float or a positioned element made plain.
+//
+//nolint:gochecknoglobals // a test's table
+var plainTrees = treeFamily{name: "plain", build: func(seed int64) (*dom.Node, []*dom.Node, func() float32) {
 	rng := rand.New(rand.NewSource(seed))
-	var all []*dom.Node
 	style := func(st *computed.Computed) {
 		st.Display = computed.Block
 		m := func() computed.Length { return computed.Px(float32(rng.Intn(5)*5 - 5)) }
@@ -39,6 +48,75 @@ func randomTree(seed int64) (*dom.Node, func()) {
 			st.Clear = computed.ClearBoth
 		}
 	}
+	root, all, change := growing(rng, style)
+	built := slices.Clone(*all)
+	step := func() float32 {
+		change(built)
+		return 200
+	}
+
+	return root, built, step
+}}
+
+// richTrees are engine-core's second probe: margins to 32 each way, a little padding,
+// fixed heights, right floats, one-sided clears and overflow: hidden, the width changing
+// now and then. A change may fall on an element appended before.
+//
+//nolint:gochecknoglobals // a test's table
+var richTrees = treeFamily{name: "rich", build: func(seed int64) (*dom.Node, []*dom.Node, func() float32) {
+	rng := rand.New(rand.NewSource(seed + 900000))
+	style := func(st *computed.Computed) {
+		st.Display = computed.Block
+		m := func() computed.Length { return computed.Px(float32(rng.Intn(9)*8 - 32)) }
+		st.Margin.Top, st.Margin.Bottom = m(), m()
+		st.Padding.Top, st.Size.Height, st.Size.Width = computed.Px(0), computed.Length{}, computed.Length{}
+		st.Overflow = computed.Size[computed.Overflow]{}
+		if rng.Intn(4) == 0 {
+			st.Padding.Top = computed.Px(float32(rng.Intn(4)))
+		}
+		if rng.Intn(8) == 0 {
+			st.Size.Height = computed.Px(float32(rng.Intn(3) * 10))
+		}
+		st.Float, st.Position, st.Clear = computed.FloatNone, computed.Static, computed.ClearNone
+		switch rng.Intn(14) {
+		case 0:
+			st.Float = computed.FloatLeft
+			st.Size.Width = computed.Px(50)
+		case 1:
+			st.Position = computed.Absolute
+		case 2:
+			st.Position = computed.Relative
+		case 3:
+			st.Clear = computed.ClearBoth
+		case 4:
+			st.Float = computed.FloatRight
+			st.Size.Width = computed.Px(70)
+		case 5:
+			st.Clear = computed.ClearLeft
+		case 6:
+			st.Clear = computed.ClearRight
+		case 7:
+			st.Overflow = computed.Size[computed.Overflow]{Width: computed.Hidden, Height: computed.Hidden}
+		}
+	}
+	root, all, change := growing(rng, style)
+	width := float32(200)
+	step := func() float32 {
+		if rng.Intn(4) == 0 {
+			width = float32(120 + 40*rng.Intn(5))
+		}
+		change(*all)
+		return width
+	}
+
+	return root, *all, step
+}}
+
+// growing builds the tree of a family from rng, each element styled by style, and
+// gives a change on one of the elements given: the first family changes those built,
+// the second every element there is, appended ones too.
+func growing(rng *rand.Rand, style func(*computed.Computed)) (*dom.Node, *[]*dom.Node, func([]*dom.Node)) {
+	all := &[]*dom.Node{}
 	var build func(d int) *dom.Node
 	build = func(d int) *dom.Node {
 		var kids []*dom.Node
@@ -52,13 +130,12 @@ func randomTree(seed int64) (*dom.Node, func()) {
 			}
 		}
 		n := el(dom.Div, style, kids...)
-		all = append(all, n)
+		*all = append(*all, n)
 		return n
 	}
 	root := el(dom.Div, block, build(2), build(3), build(2))
-	built := len(all)
-	step := func() {
-		n := all[rng.Intn(built)]
+	change := func(among []*dom.Node) {
+		n := among[rng.Intn(len(among))]
 		switch rng.Intn(4) {
 		case 0:
 			restyle(n, style)
@@ -72,7 +149,8 @@ func randomTree(seed int64) (*dom.Node, func()) {
 			restyle(n, func(st *computed.Computed) { st.Float = computed.FloatNone; st.Position = computed.Static })
 		}
 	}
-	return root, step
+
+	return root, all, change
 }
 
 // drawn is where every box and line of tr is drawn, one a line.
@@ -98,57 +176,167 @@ func drawn(tr *box.Tree) string {
 	return out
 }
 
-// keptMatchesFresh lays seed's tree out kept through steps changes, each against a
-// fresh layout of the same tree.
-func keptMatchesFresh(t *testing.T, seed int64, steps int) {
+// keptMatchesFresh lays seed's tree of the family out kept through steps changes, each
+// against a fresh layout of the same tree.
+func keptMatchesFresh(t *testing.T, family treeFamily, seed int64, steps int) {
 	t.Helper()
-	root, step := randomTree(seed)
+	root, _, step := family.build(seed)
 	var r Retained
 	layKept(&r, root, 200)
 	for s := range steps {
-		step()
-		kept, fresh := drawn(layKept(&r, root, 200)), drawn(lay(root, 200))
+		width := step()
+		kept, fresh := drawn(layKept(&r, root, width)), drawn(lay(root, width))
 		if kept != fresh {
-			t.Fatalf("seed %d, step %d: the kept layout is not the fresh one\nkept:\n%s\nfresh:\n%s", seed, s, kept, fresh)
+			t.Fatalf("%s tree %d, step %d: the kept layout is not the fresh one; "+
+				"EMBER_LAYOUT_SHRINK=%s:%d cuts it down\nkept:\n%s\nfresh:\n%s",
+				family.name, seed, s, family.name, seed, kept, fresh)
 		}
 	}
 }
 
-// TestAKeptLayoutHoldsAmongRandomFloats is engine-core's probe (#1505): random
-// block trees with floats, eight random changes each, kept against fresh. 400 trees
-// a run; EMBER_LAYOUT_TREES raises it, 3,000 took 90 s on a Mac Studio.
-func TestAKeptLayoutHoldsAmongRandomFloats(t *testing.T) {
-	trees := 400
+// trees is how many trees of a family a run lays out: 400, or EMBER_LAYOUT_TREES.
+func trees() int {
 	if v, err := strconv.Atoi(os.Getenv("EMBER_LAYOUT_TREES")); err == nil && v > 0 {
-		trees = v
+		return v
 	}
-	for seed := range int64(trees) {
-		keptMatchesFresh(t, seed, 8)
+
+	return 400
+}
+
+// TestAKeptLayoutHoldsAmongRandomFloats is engine-core's probe (#1505): random trees of
+// blocks with floats, eight random changes each, kept against fresh. 20,000 of each
+// family took three minutes on a Mac Studio, 0 differing.
+func TestAKeptLayoutHoldsAmongRandomFloats(t *testing.T) {
+	for seed := range int64(trees()) {
+		keptMatchesFresh(t, plainTrees, seed, 8)
+	}
+}
+
+func TestAKeptLayoutHoldsAmongRicherTrees(t *testing.T) {
+	for seed := range int64(trees()) {
+		keptMatchesFresh(t, richTrees, seed, 8)
 	}
 }
 
 // TestTheTreesThatCaughtAKeptLayoutOut are the seeds of #1505 reduced to a cause each,
-// kept where the probe's first trees would not reach them.
+// kept where the first trees of a run would not reach them.
 func TestTheTreesThatCaughtAKeptLayoutOut(t *testing.T) {
 	for _, c := range []struct {
-		seed int64
-		what string
+		family treeFamily
+		seed   int64
+		what   string
 	}{
-		{28, "a block from the cache before a cleared one: the context's move it made must be replayed"},
-		{45, "a size measured beside two floats, reused beside one: the size cache keys on the floats seen"},
-		{88, "a float ending at a block's top is among the floats it sees, as its lines go round it"},
-		{1845, "a float still moving with the margins forces clearance from its bottom, above the block too"},
-		{3958, "a block whose margins collapse through its top reads floats from above its top"},
-		{7117, "a float ending exactly at a block's top is one its cleared child reads, not none"},
-		{74, "an element appended inside an absolutely positioned child that holds floats"},
-		{103, "a restyle under floats"},
-		{121, "a restyle under floats"},
+		{plainTrees, 28, "a block from the cache before a cleared one: the context's move it made must be replayed"},
+		{plainTrees, 45, "a size measured beside two floats, reused beside one: the size cache keys on the floats seen"},
+		{plainTrees, 88, "a float ending at a block's top is among the floats it sees, as its lines go round it"},
+		{plainTrees, 1845, "a float still moving with the margins forces clearance from its bottom, above the block too"},
+		{plainTrees, 3958, "a block whose margins collapse through its top reads floats from above its top"},
+		{plainTrees, 366, "the floats seen are those as the block enters its context, not as its layout left it"},
+		{plainTrees, 7117, "a float ending exactly at a block's top is one its cleared child reads, not none"},
+		{richTrees, 3957, "an overflow: hidden child finds its slot among the floats from where its margins put it"},
+		{richTrees, 18219, "a child's own reach counts in its parent's"},
+		{richTrees, 7504, "a child is laid out from its own margin's estimate, a clear bottom below that raising it"},
+		{richTrees, 14137, "a float whose margins leave it less than nothing tall is a band of nothing"},
+		{richTrees, 41369, "floats inside a float, one less than nothing tall"},
 	} {
-		t.Run(fmt.Sprint("seed ", c.seed), func(t *testing.T) {
+		t.Run(fmt.Sprint(c.family.name, " ", c.seed), func(t *testing.T) {
 			t.Log(c.what)
-			keptMatchesFresh(t, c.seed, 8)
+			keptMatchesFresh(t, c.family, c.seed, 8)
 		})
 	}
+}
+
+// TestShrinkAKeptLayoutTree cuts the tree EMBER_LAYOUT_SHRINK names (family:seed) down
+// to the least that still lays out kept other than fresh, and prints it with the change
+// that tells them apart: for the next cause.
+func TestShrinkAKeptLayoutTree(t *testing.T) {
+	family, seed, ok := strings.Cut(os.Getenv("EMBER_LAYOUT_SHRINK"), ":")
+	if !ok {
+		t.Skip("EMBER_LAYOUT_SHRINK=plain:28 shrinks a tree")
+	}
+	f := plainTrees
+	if family == richTrees.name {
+		f = richTrees
+	}
+	n, err := strconv.ParseInt(seed, 10, 64)
+	require.NoError(t, err)
+	upto := firstDifferingStep(f, n, nil)
+	require.GreaterOrEqual(t, upto, 0, "the tree lays out kept as fresh through eight changes")
+
+	var removed []int
+	for shrunk := true; shrunk; {
+		shrunk = false
+		_, all, _ := f.build(n)
+		for i := range all {
+			if slices.Contains(removed, i) {
+				continue
+			}
+			fewer := append(slices.Clone(removed), i)
+			if firstDifferingStep(f, n, fewer) == upto {
+				removed, shrunk = fewer, true
+			}
+		}
+	}
+
+	root, all, step := f.build(n)
+	prune(all, removed)
+	report := "tree:\n" + describeTree(root, "")
+	var r Retained
+	layKept(&r, root, 200)
+	for s := 0; s <= upto; s++ {
+		width := step()
+		kept, fresh := drawn(layKept(&r, root, width)), drawn(lay(root, width))
+		if s == upto {
+			report += fmt.Sprintf("after step %d, %v wide, the tree is:\n%skept:\n%sfresh:\n%s",
+				s, width, describeTree(root, ""), kept, fresh)
+		}
+	}
+	t.Log(report)
+}
+
+// firstDifferingStep is the first of eight changes after which seed's tree of f, the
+// elements removed taken out, lays out kept other than fresh; -1 for none. A change
+// that falls on an element removed ends it.
+func firstDifferingStep(f treeFamily, seed int64, removed []int) int {
+	root, all, step := f.build(seed)
+	prune(all, removed)
+	var r Retained
+	layKept(&r, root, 200)
+	for s := range 8 {
+		width := step()
+		if drawn(layKept(&r, root, width)) != drawn(lay(root, width)) {
+			return s
+		}
+	}
+
+	return -1
+}
+
+func prune(all []*dom.Node, removed []int) {
+	for _, i := range removed {
+		if n := all[i]; n.Parent() != nil {
+			n.Parent().Remove(n)
+		}
+	}
+}
+
+func describeTree(n *dom.Node, indent string) string {
+	if n.IsText() {
+		return indent + "text " + n.Text() + "\n"
+	}
+	st := dom.Data(n).Style
+	out := indent + "block"
+	if st != nil {
+		out = fmt.Sprintf("%sfloat=%v pos=%v clear=%v hidden=%v mt=%v mb=%v pt=%v h=%v",
+			indent, st.Float, st.Position, st.Clear, st.Overflow.Width == computed.Hidden,
+			st.Margin.Top.Px, st.Margin.Bottom.Px, st.Padding.Top.Px, st.Size.Height.Px)
+	}
+	out += "\n"
+	for _, k := range n.Children() {
+		out += describeTree(k, indent+"  ")
+	}
+
+	return out
 }
 
 func TestAFloatThatComesAndGoesLeavesAKeptLayoutFresh(t *testing.T) {
