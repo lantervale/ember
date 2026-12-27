@@ -458,11 +458,11 @@ func (f *installedFace) read(without ...uint32) ([]byte, error) {
 	return ttf, nil
 }
 
-// readFile is read: a file of a font alone mapped, a font of a
+// readFile is read: a file of a font alone as fileBytes has it, a font of a
 // collection, or one without some tables, put together.
 func (f *installedFace) readFile(without ...uint32) ([]byte, error) {
 	if !f.collection && len(without) == 0 {
-		return mapFile(f.path)
+		return fileBytes(f.path)
 	}
 	file, err := os.Open(f.path)
 	if err != nil {

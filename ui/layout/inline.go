@@ -2055,6 +2055,12 @@ func (c *inlineContent) minContent() float32 {
 			cur = c.pen(0)
 			continue
 		}
+		if c.solid(i) {
+			loose = 0
+			cur.step(p, 0)
+			minW = max(minW, cur.end())
+			continue
+		}
 		switch p.kind {
 		case word, marker:
 			cur.step(p, 0)
@@ -2285,9 +2291,9 @@ func (c *inlineContent) unitEnd(i int) int {
 		return c.endsAfter(i + 1)
 	}
 	end := i + 1
-	if k := c.pieces[i].kind; k == word || k == edge || k == marker || k == anchor {
+	if k := c.pieces[i].kind; k == word || k == edge || k == marker || k == anchor || c.solid(i) {
 		hyphen := false
-		for end < len(c.pieces) && (glued(c.pieces[end].kind) || c.held(end) && !c.anywhere(end)) {
+		for end < len(c.pieces) && (glued(c.pieces[end].kind) || c.solid(end) || c.held(end) && !c.anywhere(end)) {
 			if after, ok := c.rubyEnd(end); ok {
 				end = after
 				continue
@@ -2338,6 +2344,19 @@ func (c *inlineContent) endsAfter(i int) int {
 	}
 
 	return i
+}
+
+// solid reports whether piece i is a space or a tab of text that keeps its spaces and does
+// not wrap (white-space: pre): it does not hang, but takes its room as a word does, in one
+// unit with what it touches.
+func (c *inlineContent) solid(i int) bool {
+	p := c.pieces[i]
+	if p.kind != gap && p.kind != tab {
+		return false
+	}
+	ws := c.runs[p.run].st.WhiteSpace
+
+	return !collapses(ws) && !wraps(ws)
 }
 
 // held reports whether piece i is a space or a tab of text under white-space:
@@ -2968,6 +2987,9 @@ func (b *breaker) wrapsBefore(i int) bool {
 	if b.pending >= 0 {
 		return b.c.wrapsAt(b.pending)
 	}
+	if b.c.solid(i) {
+		return false
+	}
 	if b.spaced >= 0 {
 		return b.c.wrapsAt(b.spaced) || b.c.wrapsAt(i)
 	}
@@ -2985,7 +3007,7 @@ func (b *breaker) wrapsBefore(i int) bool {
 // break at.
 func (b *breaker) between(i int) bool {
 	p := b.c.pieces[i]
-	if b.c.held(i) {
+	if b.c.held(i) || b.c.solid(i) {
 		return false
 	}
 	switch p.kind {
@@ -3051,32 +3073,17 @@ func (b *breaker) close() []line {
 }
 
 // keepPreserved puts the spaces pending before piece end, a newline or the content's
-// end, on the open line where they neither collapse nor wrap (white-space: pre), as
-// Chrome's line holds them, a line of its own after a forced break.
+// end, on the open line where they all hang.
 func (b *breaker) keepPreserved(end int) {
-	c := b.c
 	if b.pending < 0 {
 		return
 	}
-	if hung := c.endOfWide(b.pending, end); c.allHang(b.pending, hung) {
+
+	hung := b.c.endOfWide(b.pending, end)
+	if b.c.allHang(b.pending, hung) {
 		b.cur.trail = b.pendingRoom(hung)
 		b.takeSpaces(hung)
-		return
 	}
-	for _, p := range c.pieces[b.pending:end] {
-		if p.kind != gap && p.kind != tab {
-			return
-		}
-		if ws := c.runs[p.run].st.WhiteSpace; collapses(ws) || wraps(ws) {
-			return
-		}
-	}
-	for _, p := range c.pieces[b.pending:end] {
-		b.at.step(p, 0)
-	}
-	b.kept = b.at
-	b.cur.to, b.pending = end, -1
-	b.empty, b.blank = false, false
 }
 
 // trails reports an open line after a forced break that holds only span edges of no
