@@ -534,7 +534,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 		if it.cut != nil {
 			it.cut.parts = append(it.cut.parts, b)
 		} else {
-			t.place(it.element, b)
+			t.placeNodeless(it.element, b)
 			inside = t.boxed(c.owner, it.element)
 		}
 		first, inner := len(c.runs), len(c.spans)
