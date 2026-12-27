@@ -526,7 +526,7 @@ func textWrapLanguages() map[string]languageProp {
 			"break-spaces",
 		).prop(),
 		computed.PropTextWrapMode: reads(one(readWrapMode)).inWords("wrap", "nowrap").prop(),
-		"text-wrap-style": keywords(map[string]computed.WrapStyle{
+		propTextWrapStyle: keywords(map[string]computed.WrapStyle{
 			"auto":    computed.WrapAuto,
 			"balance": computed.WrapBalance,
 			"pretty":  computed.WrapPretty,
