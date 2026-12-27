@@ -1272,7 +1272,12 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 		c.measure(fonts, r.st, &p)
 		c.pieces = append(c.pieces, p)
 	}
+	removed := removedBreaks(r.text, ws)
 	for at, ch := range collapsedBlanks(r.text, ws) {
+		if removed[at] {
+			n++
+			continue
+		}
 		if levels != nil && levels[n] != level {
 			emit(word)
 			level = levels[n]
