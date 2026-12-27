@@ -7,7 +7,7 @@ import (
 )
 
 var (
-	_ = writes(computed.PropTextAlignLast, func(s *computed.Computed) string { return s.AlignLast }, always)
+	_ = writes(computed.PropTextAlignLast, func(s *computed.Computed) string { return s.AlignLast.Word }, always)
 	_ = writes(computed.PropTextJustify, func(s *computed.Computed) string { return s.Justify }, always)
 )
 

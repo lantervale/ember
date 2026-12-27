@@ -14,6 +14,40 @@ func clean(nodes ...*Node) {
 	}
 }
 
+func TestAppendOfAnAncestorSaysWhichAndWhere(t *testing.T) {
+	outer, middle, inner := NewElement(Section), NewElement(Div), NewElement(Span)
+	outer.Append(middle)
+	middle.Append(inner)
+
+	assert.PanicsWithValue(t, "ui: Append to a span: node 2 of 2 is a section that holds it", func() {
+		inner.Append(NewText("a"), outer)
+	})
+	assert.Nil(t, outer.Parent())
+	assert.Same(t, middle, inner.Parent())
+}
+
+func TestAppendOfANodeToItselfPanics(t *testing.T) {
+	alone := NewElement(Div)
+
+	assert.PanicsWithValue(t, "ui: Append to a div: node 1 of 1 is that div itself", func() {
+		alone.Append(alone)
+	})
+	assert.Nil(t, alone.Parent())
+	assert.Empty(t, alone.Children())
+}
+
+func TestAppendOfATableToItsOwnRowLeavesTheTreeAsItWas(t *testing.T) {
+	table, row := NewElement(Table), NewElement(Tr)
+	table.Append(row)
+	body := row.Parent()
+
+	assert.PanicsWithValue(t, "ui: Append to a tr: node 1 of 1 is a table that holds it", func() {
+		row.Append(table)
+	})
+	assert.Same(t, body, row.Parent())
+	assert.Same(t, table, body.Parent())
+}
+
 func TestAppendReparentsAndMarksTheAncestors(t *testing.T) {
 	a, b, c := NewElement(Div), NewElement(Section), NewElement(Span)
 	a.Append(b)
