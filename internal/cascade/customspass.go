@@ -29,6 +29,9 @@ const (
 // element for them; now the elements reading them.
 type customsChange struct {
 	was, now computed.Customs
+	// from is the identity of what the children started from under was:
+	// was itself, or the registry's copy of it with a property reset.
+	from *computed.Identity
 	// names are those whose value differs between the two, worked out
 	// when first asked.
 	names map[string]bool
@@ -97,7 +100,7 @@ func (r *restyler) passed(old, next *computed.Computed, change inheritance) *cus
 		return nil
 	}
 
-	return &customsChange{was: old.Customs, now: next.Customs}
+	return &customsChange{was: old.Customs, now: next.Customs, from: r.inheritedOf(old).Identity()}
 }
 
 // byCustomsAlone reports whether an element forced by its parent, not
@@ -134,10 +137,15 @@ func (r *restyler) passingDown(passed *customsChange, deep, kidsChanged, slotted
 // under one parent, take one style.
 func (r *restyler) recustomed(old, parent *computed.Computed) *computed.Computed {
 	change := r.recustom
-	if change == nil || old == nil || old.Customs.Identity() != change.was.Identity() {
+	if change == nil || old == nil {
+		return nil
+	}
+	if id := old.Customs.Identity(); id != change.was.Identity() && id != change.from {
+		r.restyles.Missed.Map++
 		return nil
 	}
 	if change.changed(old.Reads) {
+		r.restyles.Missed.Reads++
 		return nil
 	}
 	key := recloneKey{old: old, parent: parent.Customs.Identity()}
@@ -184,6 +192,9 @@ type Restyles struct {
 	// their text properties (Text), their colour (Color), a property some
 	// declaration inherits (Longhand), their overflow or highlights (Look).
 	Why struct{ Explicit, Text, Color, Longhand, Look int }
+	// Missed counts the elements the pass could not take: their map was
+	// not their parent's (Map), their values read a name moved (Reads).
+	Missed struct{ Map, Reads int }
 }
 
 func (c *Restyles) count(own, deep, customs bool) {

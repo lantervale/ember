@@ -7,10 +7,14 @@ import "github.com/lantervale/ember/internal/computed"
 // parent's, the registered ones that don't inherit at their initial
 // values and untainted, or, for the root, every registered one's initial
 // value. The parent's own are given back as they are, so the elements
-// under one parent share them.
+// under one parent share them; where one is reset, they share the one
+// copy made for that parent.
 func (g *registry) InheritedCustoms(parent computed.Customs, root bool) computed.Customs {
 	if root {
 		return g.initials
+	}
+	if kept, ok := g.copies[parent.Identity()]; ok {
+		return kept
 	}
 	var edit computed.Editing
 	copied := false
@@ -33,5 +37,19 @@ func (g *registry) InheritedCustoms(parent computed.Customs, root bool) computed
 		return parent
 	}
 
-	return edit.Customs()
+	return g.keepCopy(parent, edit.Customs())
+}
+
+// copiesCap is how many parents' copies the registry keeps before it
+// starts over.
+const copiesCap = 4096
+
+// keepCopy keeps made as what the elements under parent start from.
+func (g *registry) keepCopy(parent, made computed.Customs) computed.Customs {
+	if g.copies == nil || len(g.copies) >= copiesCap {
+		g.copies = map[*computed.Identity]computed.Customs{}
+	}
+	g.copies[parent.Identity()] = made
+
+	return made
 }

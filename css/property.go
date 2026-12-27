@@ -46,6 +46,10 @@ type registry struct {
 	reset     []*registration
 	initials  computed.Customs
 	functions map[string]*customFunction
+	// copies are the custom properties the elements under a parent of
+	// each identity start from, where a registered property is reset:
+	// made once, so those elements share one map (InheritedCustoms).
+	copies map[*computed.Identity]computed.Customs
 	// refused are the registrations left out for a variable of Go, by name.
 	refused map[string]rules.Warning
 }
