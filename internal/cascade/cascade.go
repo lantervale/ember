@@ -77,6 +77,14 @@ func (b *buckets) add(sel selectors.Selector, e entry) {
 	}
 }
 
+// The attributes an element holds apart from the rest: by a field, not in
+// its list.
+const (
+	attrID    = "id"
+	attrClass = "class"
+	attrStyle = "style"
+)
+
 // bucketAttribute is the name of c's first attribute selector, empty when
 // c has none or when the first is id, class or style, which an element
 // holds apart from its attributes.
@@ -86,7 +94,7 @@ func bucketAttribute(c *selectors.Compound) string {
 		return ""
 	}
 	switch name := attrs[0].Name(); name {
-	case "id", "class", "style":
+	case attrID, attrClass, attrStyle:
 		return ""
 	default:
 		return name
@@ -1037,7 +1045,7 @@ func (s *subjects) add(c *selectors.Compound) {
 		s.ids = addTo(s.ids, c.Attributes()[0].Value())
 	case len(c.Attributes()) > 0 && namesClass(c.Attributes()[0]):
 		s.classes = addTo(s.classes, c.Attributes()[0].Value())
-	case len(c.Attributes()) > 0 && c.Attributes()[0].Name() != "class" && c.Attributes()[0].Name() != "id":
+	case len(c.Attributes()) > 0 && c.Attributes()[0].Name() != attrClass && c.Attributes()[0].Name() != attrID:
 		s.attrs = addTo(s.attrs, c.Attributes()[0].Name())
 	case s.addAlternatives(c):
 	default:
@@ -1048,13 +1056,13 @@ func (s *subjects) add(c *selectors.Compound) {
 // namesID reports whether a is [id=value] as written: the element of that
 // id, as #value names it.
 func namesID(a selectors.Attribute) bool {
-	return a.Name() == "id" && a.Comparison() == selectors.Equals && a.Case() != selectors.CaseInsensitive
+	return a.Name() == attrID && a.Comparison() == selectors.Equals && a.Case() != selectors.CaseInsensitive
 }
 
 // namesClass reports whether a is [class~=value] as written: the elements
 // of that class, as .value names them.
 func namesClass(a selectors.Attribute) bool {
-	return a.Name() == "class" && a.Comparison() == selectors.Word && a.Case() != selectors.CaseInsensitive
+	return a.Name() == attrClass && a.Comparison() == selectors.Word && a.Case() != selectors.CaseInsensitive
 }
 
 // addAlternatives has s hold what the subjects of an :is() or a :where()
