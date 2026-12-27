@@ -727,6 +727,9 @@ var textSpacings = interp[computed.Spacing]{
 		return computed.Spacing{Px: lerpf(a.Px, b.Px, t), Percent: lerpf(a.Percent, b.Percent, t)}, true
 	},
 	equal: same[computed.Spacing],
+	add: func(a, b computed.Spacing, _ bool) (computed.Spacing, bool) {
+		return computed.Spacing{Px: a.Px + b.Px, Percent: a.Percent + b.Percent}, true
+	},
 }
 
 // spacings is border-spacing.
