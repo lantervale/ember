@@ -51,7 +51,7 @@ func leftover(n *dom.Node, hidden bool) string {
 			return n.TagName() + "#" + n.ID() + " has a ::before or an ::after"
 		case data.Dirty != 0 || len(data.Changed) != 0 || data.StyledState != n.State():
 			return fmt.Sprintf("%s#%s has changes left: %v %v", n.TagName(), n.ID(), data.Dirty, data.Changed)
-		case data.HasAnswers() != nil:
+		case data.HasAnswers() != nil || data.AskedBelow() != nil:
 			return n.TagName() + "#" + n.ID() + " has answers left"
 		}
 	}

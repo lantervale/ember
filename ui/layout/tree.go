@@ -649,6 +649,17 @@ func (t *tree) place(k *dom.Node, b *box.Box) {
 	t.out.Written = append(t.out.Written, k)
 }
 
+// placeNodeless places e's box b where e has no node: an inline element, or display:
+// contents. The node it had as a block goes, with all it held: no other retires it, the
+// children of the element above being the same.
+func (t *tree) placeNodeless(e *dom.Node, b *box.Box) {
+	t.place(e, b)
+
+	if old := t.nodes[e]; old != nil {
+		t.gone = append(t.gone, old)
+	}
+}
+
 // keyed is a key of the tree's Of with the box a node wrote for it.
 type keyed struct {
 	key *dom.Node
@@ -1060,7 +1071,7 @@ func (t *tree) lift(owner *node, items []item) []item {
 			continue
 		}
 		b := &box.Box{Kind: box.Element, Node: it.element, Style: styleOf(it.element)}
-		t.place(it.element, b)
+		t.placeNodeless(it.element, b)
 		cut := &cutInline{box: b}
 		owner.cuts = append(owner.cuts, cut)
 		owner.contents = append(owner.contents, keyed{it.element, b})
@@ -1256,7 +1267,7 @@ func (t *tree) flatten(items []item, owner *node, c *dom.Node) []item {
 	}
 
 	b := &box.Box{Kind: box.Element, Node: c, Style: styleOf(c)}
-	t.place(c, b)
+	t.placeNodeless(c, b)
 	owner.contents = append(owner.contents, keyed{c, b})
 
 	return append(items, t.boxed(owner, c)...)

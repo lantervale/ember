@@ -332,7 +332,8 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	kidsDeep := deep || tree && r.readAbove(data.Changed) || kidsChanged && r.movesAll(n) || requeried || recontained
 	deepFrom := r.deepFrom(n, data, kidsChanged && !kidsDeep)
 	slotted := reopened(n, moved, tree, data.Changed)
-	kidsForce := inherits || kidsDeep || kidsChanged || slotted || hid
+	turned := stylesAnew(n, hid)
+	kidsForce := inherits || kidsDeep || kidsChanged || slotted || turned
 	named := len(r.named)
 	if tree && !kidsDeep {
 		r.names(data.Changed)
@@ -346,7 +347,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	if !kidsForce && dirty&dom.DirtyDescendant == 0 && !force && len(r.reach) == 0 && len(r.named) == 0 {
 		return data.Dirty&dom.DirtyLayout != 0
 	}
-	below := r.passingDown(passed, kidsDeep, kidsChanged, slotted, func() bool {
+	below := r.passingDown(passed, kidsDeep, kidsChanged, slotted || turned, func() bool {
 		return r.children(n, data.Style, rem, changed, kidsForce, kidsDeep, deepFrom)
 	})
 	r.reach = r.reach[:reach]

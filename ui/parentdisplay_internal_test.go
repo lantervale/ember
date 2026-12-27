@@ -35,6 +35,7 @@ func heldBy(class string) (*Document, *Node) {
 		Div(Class("float"), Text("float")),
 		Div(Class("cell"), Text("cell")),
 		Div(Class("contents"), Span(Text("under contents"))),
+		Div(Class("contents"), Div(Class("contents"), element(dom.A, Text("a link "), Div(Text("of a block"))))),
 		Div(Class("ruby"), Text("ruby")),
 	)
 	d.Body().Append(holder)
@@ -98,5 +99,6 @@ func TestADisplayThatChangesNoChildsRestylesNone(t *testing.T) {
 	holder.RemoveClass("block")
 	holder.AddClass("flex")
 	d.Layout(geom.V2(400, 300))
-	assert.Equal(t, len(holder.Children())-1, d.trans.Restyles().Inherited, "its element children, and none under them")
+	children, underContents := len(holder.Children())-1, 3
+	assert.Equal(t, children+underContents, d.trans.Restyles().Inherited, "its items, and none under them")
 }

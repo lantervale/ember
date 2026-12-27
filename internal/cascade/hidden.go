@@ -15,10 +15,15 @@ func hidesBelow(st *computed.Computed) bool { return st != nil && st.Display == 
 func (r *restyler) hide(n *dom.Node, data *dom.Pipeline, settled bool) {
 	if !settled {
 		r.unstyleBelow(n)
+		data.SetAskedBelow(nil)
 	}
 	data.Changed = data.Changed[:0]
 	data.Dirty &^= dom.DirtyDescendant
 }
+
+// stylesAnew reports whether what n holds is to be styled again whatever changed in it: n
+// hid it until now (hid), or answers otherwise to what its children asked of it.
+func stylesAnew(n *dom.Node, hid bool) bool { return hid || turnedBelow(n) }
 
 // unstyleBelow takes from all that n draws its style, and the notes of its changes: once n
 // shows again it is styled as if it were new. What has none already is passed over.
@@ -58,6 +63,7 @@ func (r *restyler) forget(n *dom.Node, data *dom.Pipeline) {
 	data.SetMarkerText("")
 	data.SetHasMarkerText(false)
 	data.SetHasAnswers(nil)
+	data.SetAskedBelow(nil)
 	data.SetStyledDir("")
 	data.SetBarsShown(nil)
 	data.SetBarsOwn(nil)
@@ -154,6 +160,7 @@ func (t *Transitions) placing(n *dom.Node, ask func()) {
 		t.aside.lending = false
 		for _, k := range path {
 			dom.Data(k).Style = nil
+			dom.Data(k).SetAskedBelow(nil)
 		}
 	}()
 	for i := len(path) - 1; i >= 0; i-- {

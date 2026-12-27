@@ -14,7 +14,12 @@ type TabPage struct {
 // Tab is a page shown when the tab reading title is chosen; args go on
 // the tab, such as an Icon before the title.
 func Tab(title string, page *ui.Node, args ...ui.Arg) TabPage {
-	tab := newPress(append([]ui.Arg{ui.Class("kit-choice-item"), ui.Attr("role", "tab"), ui.Text(title)}, args...)...)
+	own := []ui.Arg{
+		ui.Class("kit-choice-item"),
+		ui.Attr("role", "tab"),
+		ui.Text(title),
+	}
+	tab := newPress(pressStyle, append(own, args...)...)
 	return TabPage{tab: tab, page: page, title: title}
 }
 
