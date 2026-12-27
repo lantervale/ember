@@ -49,14 +49,14 @@ func Optgroup(label string, args ...Arg) *Node {
 
 func Canvas(draw func(c *twod.Canvas), args ...Arg) *Node {
 	n := element(dom.Canvas, args...)
-	dom.Data(n).Canvas = &control.Canvas{Draw: draw}
+	dom.Data(n).SetCanvas(&control.Canvas{Draw: draw})
 
 	return n
 }
 
 func Iframe(child *Document, args ...Arg) *Node {
 	n := element(dom.Iframe, args...)
-	dom.Data(n).Frame = child
+	dom.Data(n).SetFrame(child)
 
 	return n
 }

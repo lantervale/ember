@@ -72,15 +72,15 @@ func TestAClassicBarInADarkSchemeIsDrawnInChromesDarkColours(t *testing.T) {
 
 func TestAClassicThumbUnderThePointerOrPressedIsDrawnDarker(t *testing.T) {
 	b := gutteredBox(false)
-	dom.Data(b.Node).BarHover = computed.BarThumb
+	dom.Data(b.Node).SetBarHover(computed.BarThumb)
 
 	r := paintOne(b)
 
 	assert.Len(t, opsIn(r, "round", lightBars.active), 1, "the vertical thumb, which the pointer is on")
 	assert.Len(t, opsIn(r, "round", lightBars.thumb), 1, "the horizontal one at rest")
 
-	dom.Data(b.Node).BarHover = computed.NoBarPart
-	dom.Data(b.Node).BarPressed = computed.BarThumb | computed.BarHorizontal
+	dom.Data(b.Node).SetBarHover(computed.NoBarPart)
+	dom.Data(b.Node).SetBarPressed(computed.BarThumb | computed.BarHorizontal)
 	r = paintOne(b)
 	thumbs := opsIn(r, "round", lightBars.active)
 	require.Len(t, thumbs, 1)

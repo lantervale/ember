@@ -474,7 +474,6 @@ func (n *node) fitGutter(out output) bool {
 	g := n.ownGutter()
 	port := out.size.sub(n.borders().sum()).sub(size{g.x, g.y})
 	r := out.overflow.rect
-	const slack = 0.01
 	changed := false
 	fit := func(auto bool, room *float32, bar float32, overflows bool) {
 		switch {
@@ -488,8 +487,8 @@ func (n *node) fitGutter(out output) bool {
 		}
 	}
 	auto := st.Overflow.Height == computed.OverflowAuto && !st.GutterStable
-	fit(auto, &n.gutter.w, st.ScrollbarWidth, r.b-r.t > port.h+slack)
-	fit(st.Overflow.Width == computed.OverflowAuto, &n.gutter.h, st.ScrollbarHeight, r.r-r.l > port.w+slack)
+	fit(auto, &n.gutter.w, st.ScrollbarWidth, box.Overflows(r.b-r.t, port.h))
+	fit(st.Overflow.Width == computed.OverflowAuto, &n.gutter.h, st.ScrollbarHeight, box.Overflows(r.r-r.l, port.w))
 	return changed
 }
 

@@ -331,16 +331,17 @@ var inheritedAttrs = map[string]bool{
 // indexHas notes in x what the :has() pseudo-classes of sel, a selector of
 // the rule ri, read, and what its other pseudo-classes read away from the
 // element they are on. A :has() above the subject turns what sel's subject
-// can be under its element, as a class read above does (indexAbove); one
-// before it, the elements after.
-func (x *index) indexHas(sel selectors.Selector, ri int) {
+// can be under its element, as a class read above does (indexAbove), needs
+// being the names sel needs above its subject; one before it, the elements
+// after.
+func (x *index) indexHas(sel selectors.Selector, needs []uint32, ri int) {
 	subject := selectors.SubjectCompound(sel)
 	selectors.HasReads(sel, func(on []*selectors.Compound, rels []selectors.Selector, away, beside bool) {
 		switch {
 		case away && beside:
 			x.beside[":has"], x.siblings = true, true
 		case away:
-			x.subjectsOf(":has").add(subject)
+			x.subjectsOf(":has").add(subject, needs)
 		}
 		for _, r := range rels {
 			h := hasRead{on: on, asked: rels, beside: r.Combinators()[0].Sibling(), rule: ri}
@@ -432,10 +433,10 @@ func newIndex(s *rules.Sheet) any {
 	for ri, r := range s.Rules {
 		for si, sel := range r.Selectors() {
 			e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}
-			x.indexAbove(sel)
+			x.indexAbove(sel, e.anc)
 			x.places |= selectors.PlacesAbove(sel)
-			selectors.LastAbove(sel, x.lastOn.add)
-			x.indexHas(sel, ri)
+			selectors.LastAbove(sel, func(c *selectors.Compound) { x.lastOn.add(c, nil) })
+			x.indexHas(sel, e.anc, ri)
 			if selectors.HasSiblings(sel) {
 				x.siblings = true
 				selectors.BesideKeys(sel, func(k string) { x.beside[k] = true })
@@ -892,6 +893,8 @@ type cascaded struct {
 	// flow is the element's writing-mode and direction: its logical
 	// declarations stand for the physical longhands they give.
 	flow properties.Flow
+	// selection is what the rules of the element's ::selection declare.
+	selection []*rules.Declaration
 }
 
 // cascade puts each longhand's winner at its place in order, under a
@@ -1075,16 +1078,16 @@ func LayerRanks(sheets []*rules.Sheet) [][]int32 {
 }
 
 // indexAbove notes in x the classes, ids and attributes sel reads above
-// its subject, with what its subject can be; those read as a string,
-// with what any element can be.
-func (x *index) indexAbove(sel selectors.Selector) {
+// its subject, with what its subject can be and the names it needs above
+// it; those read as a string, with what any element can be.
+func (x *index) indexAbove(sel selectors.Selector, needs []uint32) {
 	subject := selectors.SubjectCompound(sel)
 	selectors.AboveKeys(sel, func(k string) {
 		if k == dom.ClassChanged || k == dom.IDChanged {
 			x.above[k] = true
 			return
 		}
-		x.subjectsOf(k).add(subject)
+		x.subjectsOf(k).add(subject, needs)
 	})
 }
 
@@ -1100,131 +1103,10 @@ func (x *index) subjectsOf(k string) *subjects {
 	return s
 }
 
-// subjects are what the subjects of some selectors can be: any element,
-// or one of those ids, classes and types. An element none of them names
-// matches none of the selectors.
-type subjects struct {
-	any                 bool
-	ids, classes, attrs map[string]bool
-	tags                map[dom.Tag]bool
-	names               map[string]bool
-}
-
-// add has s hold what c can be: one of its ids, else one of its classes,
-// else its type, else an element with its first attribute (an id or a
-// class the attribute names whole standing for that id or class), else
-// what the subjects of an :is() or a :where() of it can each be; any
-// element when it names none of those, or stands for the rule round it
-// (&).
-func (s *subjects) add(c *selectors.Compound) {
-	switch {
-	case s.any:
-	case selectors.Nests(c):
-		s.any = true
-	case len(c.IDs()) > 0:
-		s.ids = addTo(s.ids, c.IDs()[0])
-	case len(c.Classes()) > 0:
-		s.classes = addTo(s.classes, c.Classes()[0])
-	case selectors.TagOf(c) == dom.Unknown:
-		s.names = addTo(s.names, c.Type())
-	case selectors.TagOf(c) != dom.TextTag:
-		if s.tags == nil {
-			s.tags = make(map[dom.Tag]bool)
-		}
-		s.tags[selectors.TagOf(c)] = true
-	case len(c.Attributes()) > 0 && namesID(c.Attributes()[0]):
-		s.ids = addTo(s.ids, c.Attributes()[0].Value())
-	case len(c.Attributes()) > 0 && namesClass(c.Attributes()[0]):
-		s.classes = addTo(s.classes, c.Attributes()[0].Value())
-	case len(c.Attributes()) > 0 && c.Attributes()[0].Name() != attrClass && c.Attributes()[0].Name() != attrID:
-		s.attrs = addTo(s.attrs, c.Attributes()[0].Name())
-	case s.addAlternatives(c):
-	default:
-		s.any = true
-	}
-}
-
-// namesID reports whether a is [id=value] as written: the element of that
-// id, as #value names it.
-func namesID(a selectors.Attribute) bool {
-	return a.Name() == attrID && a.Comparison() == selectors.Equals && a.Case() != selectors.CaseInsensitive
-}
-
-// namesClass reports whether a is [class~=value] as written: the elements
-// of that class, as .value names them.
-func namesClass(a selectors.Attribute) bool {
-	return a.Name() == attrClass && a.Comparison() == selectors.Word && a.Case() != selectors.CaseInsensitive
-}
-
-// addAlternatives has s hold what the subjects of an :is() or a :where()
-// of c can be, when each of them names something, and reports whether
-// one did.
-func (s *subjects) addAlternatives(c *selectors.Compound) bool {
-	for i := range selectors.PseudoClasses(c) {
-		p := &selectors.PseudoClasses(c)[i]
-		if p.Kind() != selectors.KindIs && p.Kind() != selectors.KindWhere {
-			continue
-		}
-		alternatives := &subjects{}
-		for _, sel := range p.Selectors() {
-			alternatives.add(selectors.SubjectCompound(sel))
-		}
-		if alternatives.any {
-			continue
-		}
-		s.merge(alternatives)
-		return true
-	}
-	return false
-}
-
-// merge has s hold what o holds too.
-func (s *subjects) merge(o *subjects) {
-	for k := range o.ids {
-		s.ids = addTo(s.ids, k)
-	}
-	for k := range o.classes {
-		s.classes = addTo(s.classes, k)
-	}
-	for k := range o.attrs {
-		s.attrs = addTo(s.attrs, k)
-	}
-	for k := range o.names {
-		s.names = addTo(s.names, k)
-	}
-	for k := range o.tags {
-		if s.tags == nil {
-			s.tags = make(map[dom.Tag]bool)
-		}
-		s.tags[k] = true
-	}
-}
-
 func addTo(set map[string]bool, k string) map[string]bool {
 	if set == nil {
 		set = map[string]bool{}
 	}
 	set[k] = true
 	return set
-}
-
-// some reports whether s holds anything: an element can be one of the subjects.
-func (s *subjects) some() bool {
-	return s.any || len(s.ids) > 0 || len(s.classes) > 0 || len(s.attrs) > 0 || len(s.tags) > 0 || len(s.names) > 0
-}
-
-// holds reports whether e can be one of the subjects.
-func (s *subjects) holds(e *dom.Node) bool {
-	if s.any || s.ids[e.ID()] || s.tags[e.Tag()] {
-		return true
-	}
-	if e.Tag() == dom.Unknown && s.names[e.TagName()] {
-		return true
-	}
-	for name := range s.attrs {
-		if _, ok := e.Attr(name); ok {
-			return true
-		}
-	}
-	return slices.ContainsFunc(e.Classes(), func(c string) bool { return s.classes[c] })
 }

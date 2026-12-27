@@ -32,5 +32,5 @@ func TestADocumentWithoutPseudoElementRulesLooksForNone(t *testing.T) {
 	for _, pseudo := range []string{"before", "after", "marker", "selection"} {
 		assert.False(t, r.may(p, pseudo), "only a q is in a bucket of ::before")
 	}
-	assert.False(t, dom.Data(root).Counts, "nothing counts in a tree without list numbers, counters or quotes")
+	assert.False(t, dom.Data(root).Counts(), "nothing counts in a tree without list numbers, counters or quotes")
 }

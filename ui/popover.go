@@ -67,7 +67,7 @@ func (d *Document) ShowPopover(n, source *Node) {
 		d.openPopovers = map[*Node]*popover{}
 	}
 	d.openPopovers[n] = &popover{kind: kind, source: source}
-	dom.Data(n).TopLayer = control.NextLayer()
+	dom.Data(n).SetTopLayer(control.NextLayer())
 	n.SetState(dom.PopoverOpen, true)
 	d.events = append(d.events, Toggled{n})
 }
@@ -194,7 +194,7 @@ func (d *Document) OpenPopovers() []*Node {
 		out = append(out, n)
 	}
 	slices.SortFunc(out, func(a, b *Node) int {
-		return cmp.Compare(dom.Data(a).TopLayer, dom.Data(b).TopLayer)
+		return cmp.Compare(dom.Data(a).TopLayer(), dom.Data(b).TopLayer())
 	})
 	return out
 }

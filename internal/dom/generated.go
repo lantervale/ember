@@ -52,7 +52,7 @@ func Origin(n *Node) *Node {
 // node, its children, its ::after node. The backdrop, of an element in the
 // top layer, is laid out against the viewport and painted under n.
 func (n *Node) Flow() []*Node {
-	backdrop, before, after := n.pipe.Backdrop, n.pipe.Before, n.pipe.After
+	backdrop, before, after := n.pipe.Backdrop(), n.pipe.Before, n.pipe.After
 	children := ShownChildren(n)
 	if backdrop == nil && before == nil && after == nil {
 		return children
@@ -73,7 +73,7 @@ func (n *Node) Flow() []*Node {
 
 // SameFlow reports whether flow is n's Flow.
 func (n *Node) SameFlow(flow []*Node) bool {
-	backdrop, before, after := n.pipe.Backdrop, n.pipe.Before, n.pipe.After
+	backdrop, before, after := n.pipe.Backdrop(), n.pipe.Before, n.pipe.After
 	if backdrop != nil {
 		if len(flow) == 0 || flow[0] != backdrop {
 			return false

@@ -414,11 +414,11 @@ func corpus(t *testing.T) []*computed.Computed {
 	var visit func(n *dom.Node) bool
 	visit = func(n *dom.Node) bool {
 		data := dom.Data(n)
-		add(data.Style, data.Shown, data.Marker)
+		add(data.Style, data.Shown, data.Marker())
 		if data.Style != nil {
 			add(data.Style.Viewport)
 		}
-		for _, g := range []*dom.Node{data.Before, data.After, data.Shadow} {
+		for _, g := range []*dom.Node{data.Before, data.After, data.Shadow()} {
 			if g != nil {
 				g.Walk(visit)
 			}

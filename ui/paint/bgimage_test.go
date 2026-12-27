@@ -130,7 +130,8 @@ func TestAPlaceholderTakesItsPlaceholderColour(t *testing.T) {
 	run := text(2, 0, "Name", b.Style)
 	run.Node = shadow
 	b.Append(run)
-	dom.Data(b.Node).Shadow, dom.Data(b.Node).Placeholder = shadow, true
+	dom.Data(b.Node).SetShadow(shadow)
+	dom.Data(b.Node).SetPlaceholder(true)
 	grey := color.Hex("#757575")
 	b.Style.PlaceholderColor, b.Style.HasPlaceholder = grey, true
 	assert.Equal(t, grey, paintOne(b).of("text")[0].Color)

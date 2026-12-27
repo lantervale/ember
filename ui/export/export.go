@@ -248,7 +248,7 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 			write("data-ember-"+p.name, "")
 		}
 	}
-	if s := dom.Data(n).Scroll; s.X != 0 || s.Y != 0 {
+	if s := dom.Data(n).Scroll(); s.X != 0 || s.Y != 0 {
 		write("data-ember-scroll", fmt.Sprintf("%g %g", s.X, s.Y))
 	}
 	if sel := d.Selection(); !sel.Empty() {

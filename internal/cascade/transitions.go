@@ -1061,7 +1061,7 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 // theirs, its ::marker's among them.
 func (t *Transitions) carry(n *dom.Node, c color.Color) {
 	kids := n.Flow()
-	if g := dom.Data(n).MarkerNode; g != nil {
+	if g := dom.Data(n).MarkerNode(); g != nil {
 		kids = append(slices.Clip(kids), g)
 	}
 	for _, k := range kids {

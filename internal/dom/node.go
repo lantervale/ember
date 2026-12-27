@@ -365,13 +365,13 @@ func (n *Node) RemoveAttr(name string) {
 // declarations (SetStyled) written before it on a property both give, even
 // when the text is the one it had.
 func (n *Node) setStyle(css string) {
-	overTyped := n.pipe.BeforeText < n.pipe.StyledCount
+	overTyped := n.pipe.BeforeText() < n.pipe.StyledCount()
 	if n.style == css && !overTyped {
 		return
 	}
 
 	n.style = css
-	n.pipe.BeforeText = n.pipe.StyledCount
+	n.pipe.SetStyled(n.pipe.Styled(), n.pipe.StyledCount(), n.pipe.StyledCount())
 	n.mark(DirtyStyle)
 }
 
@@ -379,9 +379,7 @@ func (n *Node) setStyle(css string) {
 // attribute's text, which was written after the first beforeText of them; nil
 // for none. Package rules makes them and reads them back.
 func (n *Node) SetStyled(declarations any, count, beforeText int) {
-	n.pipe.Styled = declarations
-	n.pipe.StyledCount = int32(count)     //nolint:gosec // one a property at most
-	n.pipe.BeforeText = int32(beforeText) //nolint:gosec // at most count
+	n.pipe.SetStyled(declarations, int32(count), int32(beforeText)) //nolint:gosec // one a property at most
 	n.mark(DirtyStyle)
 }
 
@@ -515,8 +513,8 @@ func (n *Node) settle() {
 // :lang() reads where no lang attribute names one (HTTP's
 // Content-Language); css restyles what reads it.
 func SetLanguage(root *Node, lang string) {
-	if root.pipe.Language != lang {
-		root.pipe.Language = lang
+	if root.pipe.Language() != lang {
+		root.pipe.SetLanguage(lang)
 		root.changed("[lang")
 		root.mark(DirtyStyle | DirtyTree)
 	}
@@ -549,10 +547,10 @@ func (n *Node) changed(keys ...string) {
 // Forget drops n's last remembered size, and lays n out again where it
 // had one, which may have sized it.
 func (n *Node) Forget() {
-	if !n.pipe.Remembers {
+	if !n.pipe.Remembers() {
 		return
 	}
-	n.pipe.Remembers = false
+	n.pipe.SetRemembers(false)
 	n.mark(DirtyLayout)
 }
 
@@ -573,7 +571,9 @@ func (n *Node) mark(d Dirty) {
 		changes.Add(1)
 	}
 	n.pipe.Dirty |= d
-	n.pipe.picture = ""
+	if n.pipe.rare != nil {
+		n.pipe.rare.picture = ""
+	}
 	for p := n.parent; p != nil; p = p.parent {
 		p.pipe.Dirty |= DirtyDescendant
 	}
@@ -582,18 +582,18 @@ func (n *Node) mark(d Dirty) {
 // SetShadow sets the text n shows in place of its children, its parent n
 // but not among n's children; placeholder marks a placeholder's.
 func (n *Node) SetShadow(text string, placeholder bool) {
-	s := n.pipe.Shadow
+	s := n.pipe.Shadow()
 	if s == nil {
 		s = NewText(text)
 		s.parent = n
-		n.pipe.Shadow = s
+		n.pipe.SetShadow(s)
 		n.mark(DirtyLayout)
 	} else if s.text != text {
 		s.text = text
 		n.mark(DirtyLayout)
 	}
-	if n.pipe.Placeholder != placeholder {
-		n.pipe.Placeholder = placeholder
+	if n.pipe.Placeholder() != placeholder {
+		n.pipe.SetPlaceholder(placeholder)
 		n.mark(DirtyLayout)
 	}
 }

@@ -10,12 +10,23 @@ import (
 	"github.com/lantervale/ember/ui/internal/cull"
 )
 
-// inked works t's boxes' Ink and Loose out unless they stand (Inked).
+// inked works t's boxes' Ink and Loose out unless they stand (Inked): after
+// a layout that kept the others, those of the boxes it wrote alone.
 func inked(t *box.Tree) {
-	if !t.Inked {
+	if t.Inked {
+		return
+	}
+	kept := t.InkKept
+	if kept {
+		boundWritten(t.Root)
+	} else {
 		bound(t.Root)
-		t.Grouped = t.Root.Blends || t.Root.Backdrops
-		t.Inked = true
+	}
+	t.Grouped = t.Root.Blends || t.Root.Backdrops
+	t.Inked, t.InkKept = true, true
+
+	if kept && cull.Now() == cull.Check {
+		checkInk(t)
 	}
 }
 
@@ -26,15 +37,16 @@ const fewMoved = 32
 // Reink works the ink of moved out again, with that of the boxes under and
 // above them, in a tree whose other boxes' ink stands: a frame in which one
 // element of a long page moves walks that element's boxes, not the page. A
-// tree whose ink does not stand is left to the next paint or hit test.
+// tree none of whose ink stands is left to the next paint or hit test.
 func Reink(t *box.Tree, moved []*box.Box) {
-	if t == nil || t.Root == nil || !t.Inked {
+	if t == nil || t.Root == nil || !t.InkKept {
 		return
 	}
 	if len(moved) > fewMoved {
-		t.Inked = false
+		t.DropInk()
 		return
 	}
+	inked(t)
 	for _, b := range moved {
 		reinkBox(b)
 		for _, part := range b.Parts {
@@ -110,6 +122,18 @@ func bound(b *box.Box) {
 	settle(b)
 }
 
+// boundWritten is bound for the boxes under b, and b, a layout wrote since
+// their ink was worked out.
+func boundWritten(b *box.Box) {
+	if b.Settled {
+		return
+	}
+	for _, c := range b.Children {
+		boundWritten(c)
+	}
+	settle(b)
+}
+
 // settle sets the Ink and Loose of b from those its children have: b's own
 // ink, every rectangle paint culls a part of it by, and
 // its children's where b's overflow doesn't cut them on both axes, in
@@ -150,6 +174,7 @@ func settle(b *box.Box) {
 		r = intersect(r, s.bounds)
 	}
 	b.Ink, b.Loose, b.Group, b.Canvas = r, loose, false, canvas
+	b.Settled = true
 	b.Blends, b.Backdrops = blends, backdrops
 	b.Rise = riseOf(b, st)
 	if b.Kind != box.Element {
