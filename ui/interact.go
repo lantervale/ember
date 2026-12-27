@@ -229,6 +229,17 @@ func (d *Document) focused() *Node { return d.focus.Key() }
 // Focused reports whether n holds its window's focus.
 func (d *Document) Focused(n *Node) bool { return n != nil && d.focused() == n }
 
+// FocusedElement is the element of d that Focused reports, nil for none
+// and for one that left d.
+func (d *Document) FocusedElement() *Node {
+	n := d.focused()
+	if n == nil || !d.inDocument(n) {
+		return nil
+	}
+
+	return n
+}
+
 // Focus gives n the focus, shown as when reached by Tab. One that can't
 // take it yet, such as an element shown this frame and not laid out, gets
 // it at the first layout where it can, unless another Focus came first or
