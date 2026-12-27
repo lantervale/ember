@@ -106,7 +106,7 @@ func TestAnIdeographicSpaceIsHeldUnderBreakSpaces(t *testing.T) {
 
 func TestAnIdeographicSpaceInTheContentSizes(t *testing.T) {
 	t.Parallel()
-	sizes := func(ws computed.WhiteSpace, content string) [2]float32 {
+	sizes := func(ws computed.WhiteSpace, content string) size {
 		var out [2]float32
 		for i, kind := range []computed.LengthKind{computed.MinContent, computed.MaxContent} {
 			p := el(dom.P, func(st *computed.Computed) {
@@ -117,21 +117,22 @@ func TestAnIdeographicSpaceInTheContentSizes(t *testing.T) {
 			out[i] = tr.Of[p].Size.X
 		}
 
-		return out
+		return size{out[0], out[1]}
 	}
 
-	for content, want := range map[string]map[computed.WhiteSpace][2]float32{
-		"X_":   {computed.Normal: {20, 20}, computed.PreWrap: {20, 20}, computed.BreakSpaces: {20, 20}, computed.NoWrapSpace: {20, 20}},
-		"_X":   {computed.Normal: {10, 20}, computed.PreWrap: {10, 20}, computed.BreakSpaces: {10, 20}, computed.NoWrapSpace: {20, 20}},
-		"X_X":  {computed.Normal: {20, 30}, computed.PreWrap: {20, 30}, computed.BreakSpaces: {20, 30}, computed.NoWrapSpace: {30, 30}},
-		"X__X": {computed.Normal: {30, 40}, computed.PreWrap: {30, 40}, computed.BreakSpaces: {20, 40}, computed.NoWrapSpace: {40, 40}},
-		"X_ ":  {computed.Normal: {20, 20}, computed.PreWrap: {20, 30}, computed.BreakSpaces: {20, 30}, computed.NoWrapSpace: {20, 20}},
-		"X _X": {computed.Normal: {10, 40}, computed.PreWrap: {10, 40}, computed.BreakSpaces: {20, 40}, computed.NoWrapSpace: {40, 40}},
-		"_":    {computed.Normal: {10, 10}, computed.PreWrap: {10, 10}, computed.BreakSpaces: {10, 10}, computed.NoWrapSpace: {10, 10}},
+	for content, want := range map[string]struct{ normal, preWrap, breakSpaces, noWrap size }{
+		"X_":   {normal: size{20, 20}, preWrap: size{20, 20}, breakSpaces: size{20, 20}, noWrap: size{20, 20}},
+		"_X":   {normal: size{10, 20}, preWrap: size{10, 20}, breakSpaces: size{10, 20}, noWrap: size{20, 20}},
+		"X_X":  {normal: size{20, 30}, preWrap: size{20, 30}, breakSpaces: size{20, 30}, noWrap: size{30, 30}},
+		"X__X": {normal: size{30, 40}, preWrap: size{30, 40}, breakSpaces: size{20, 40}, noWrap: size{40, 40}},
+		"X_ ":  {normal: size{20, 20}, preWrap: size{20, 30}, breakSpaces: size{20, 30}, noWrap: size{20, 20}},
+		"X _X": {normal: size{10, 40}, preWrap: size{10, 40}, breakSpaces: size{20, 40}, noWrap: size{40, 40}},
+		"_":    {normal: size{10, 10}, preWrap: size{10, 10}, breakSpaces: size{10, 10}, noWrap: size{10, 10}},
 	} {
-		for ws, size := range want {
-			assert.Equal(t, size, sizes(ws, content), "%q under %v", content, ws)
-		}
+		assert.Equal(t, want.normal, sizes(computed.Normal, content), "%q, normal", content)
+		assert.Equal(t, want.preWrap, sizes(computed.PreWrap, content), "%q, pre-wrap", content)
+		assert.Equal(t, want.breakSpaces, sizes(computed.BreakSpaces, content), "%q, break-spaces", content)
+		assert.Equal(t, want.noWrap, sizes(computed.NoWrapSpace, content), "%q, nowrap", content)
 	}
 }
 

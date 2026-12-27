@@ -1279,6 +1279,10 @@ func (c *inlineContent) addText(fonts box.Fonts, p piece) {
 
 	c.measure(fonts, st, &p)
 	p.still = p.kind == gap && st.Justify == computed.JustifyNone
+	if p.kind == gap && p.text == ideographicSpace {
+		c.joinWide()
+		p.wide = true
+	}
 	c.pieces = append(c.pieces, p)
 }
 
@@ -1299,7 +1303,6 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			return
 		}
 		read := piece{kind: kind, run: i, text: b.String(), at: from, level: level}
-		read.wide = kind == gap && read.text == ideographicSpace
 		b.Reset()
 		c.addText(fonts, read)
 	}
@@ -1315,14 +1318,12 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			from = n
 		}
 		n++
-		if c.softBreakAt(soft, r, at, ch, b.Len() > 0) {
-			if b.Len() > 0 {
+		if inWord := b.Len() > 0; c.softBreakAt(soft, r, at, ch, inWord) {
+			if inWord {
 				emit(word)
 				from = n - 1
-				c.pieces = append(c.pieces, piece{kind: breakHere, run: i, level: level})
-			} else {
-				c.breakBeforeEdges(i, piece{kind: breakHere, run: i, level: level})
 			}
+			c.breakBetween(i, inWord, level)
 		} else {
 			c.splitAt(i, n == 1, turned, ch, level)
 		}
@@ -1332,24 +1333,16 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			emit(word)
 			c.splitBeforeSpace(i, ch, level)
 			afterSpace = c.control(fonts, r.st, i, n-1, ch, level)
-		case ch == ' ':
+		case ch == ' ' || string(ch) == ideographicSpace && breaksAfterWide(shown, soft, at):
 			emit(word)
-			if collapses(ws) && afterSpace {
+			if ch == ' ' && collapses(ws) && afterSpace {
 				continue
 			}
 			c.splitBeforeSpace(i, ch, level)
 			from = n - 1
-			b.WriteRune(' ')
-			emit(gap)
-			afterSpace = true
-		case string(ch) == ideographicSpace && breaksAfterWide(shown, soft, at):
-			emit(word)
-			c.splitBeforeSpace(i, ch, level)
-			c.joinWide()
-			from = n - 1
 			b.WriteRune(ch)
 			emit(gap)
-			afterSpace = false
+			afterSpace = ch == ' '
 		case string(ch) == zeroWidthSpace || ch == softHyphenChar && r.st.Hyphens != computed.HyphensNone:
 			emit(word)
 			// a space after it follows no space: the spaces round it never collapse
@@ -1361,6 +1354,18 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 	}
 	emit(word)
 	return afterSpace
+}
+
+// breakBetween lets a line break in run i's text where it goes on, inWord, or where it
+// starts, before the start edges it opens.
+func (c *inlineContent) breakBetween(i int, inWord bool, level bidi.Level) {
+	p := piece{kind: breakHere, run: i, level: level}
+	if inWord {
+		c.pieces = append(c.pieces, p)
+		return
+	}
+
+	c.breakBeforeEdges(i, p)
 }
 
 // splitWhereTurned lets a line break inside a word of run i cut where its bidi level
@@ -2066,28 +2071,9 @@ func (c *inlineContent) minContent() float32 {
 			}
 			cur = c.pen(0)
 		case gap:
-			switch {
-			case !c.wrapsAt(i):
-				loose = c.looseAfter(&cur, p, loose)
-				if !c.drops(p) {
-					minW = max(minW, cur.end())
-				}
-			case p.wide:
-				// it stays with the word before it, and the next begins after it
-				cur.step(p, 0)
-				minW = max(minW, cur.end())
-				hung = c.edgeAt(i+1, false)
-				if !hung && !c.wideAt(i+1) {
-					cur = c.pen(0)
-				}
-			case !c.drops(p):
-				cur = c.pen(0)
-			case c.edgeAt(i+1, false):
-				// the span's end stays with the word before the space
-				hung = true
-			default:
-				cur = c.pen(0)
-			}
+			var held float32
+			held, loose, hung = c.stepSpace(&cur, i, loose, hung)
+			minW = max(minW, held)
 		case softHyphen:
 			if c.wrapsAt(i) {
 				minW = max(minW, cur.end()+p.hyphen)
@@ -2098,6 +2084,39 @@ func (c *inlineContent) minContent() float32 {
 		}
 	}
 	return minW
+}
+
+// stepSpace steps walk over the space i, or starts it again where a line may break there.
+// It returns how wide the line must be to hold what the space does not leave, the room
+// loose at the line's end after it, and whether a span's end hangs after the space,
+// hung before it.
+func (c *inlineContent) stepSpace(walk *pen, i int, loose float32, hung bool) (float32, float32, bool) {
+	p := c.pieces[i]
+	if !c.wrapsAt(i) {
+		loose = c.looseAfter(walk, p, loose)
+		if c.drops(p) {
+			return 0, loose, hung
+		}
+		return walk.end(), loose, hung
+	}
+
+	closes := c.edgeAt(i+1, false)
+	if p.wide {
+		// it stays with the word before it, and the next begins after it
+		walk.step(p, 0)
+		held := walk.end()
+		if !closes && !c.wideAt(i+1) {
+			*walk = c.pen(0)
+		}
+		return held, loose, closes
+	}
+	if closes && c.drops(p) {
+		// the span's end stays with the word before the space
+		return 0, loose, true
+	}
+	*walk = c.pen(0)
+
+	return 0, loose, hung
 }
 
 // looseAfter steps walk over p, a space the line may not break at, and returns the room
