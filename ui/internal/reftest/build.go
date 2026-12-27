@@ -230,4 +230,9 @@ var elements = map[string]func(...ui.Arg) *ui.Node{
 	"del":  emberhtml.Del, "ins": emberhtml.Ins, "dfn": emberhtml.Dfn, "bdi": emberhtml.Bdi, "bdo": emberhtml.Bdo,
 	"data":    emberhtml.Data,
 	"picture": emberhtml.Picture, "source": emberhtml.Source, "col": emberhtml.Col, "colgroup": emberhtml.Colgroup,
+	"ruby": emberhtml.Ruby,
+	"rb":   emberhtml.Rb,
+	"rt":   emberhtml.Rt,
+	"rtc":  emberhtml.Rtc,
+	"rp":   emberhtml.Rp,
 }
