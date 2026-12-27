@@ -473,6 +473,7 @@ func (r reader) rewriteMath(v []Component, prop string, at *int) {
 	for i := range v {
 		c := &v[i]
 		if c.Kind != Function {
+			c.Args = r.rewritten(c.Args, prop, at)
 			continue
 		}
 		switch {
@@ -488,18 +489,26 @@ func (r reader) rewriteMath(v []Component, prop string, at *int) {
 			*at++
 			c.Args = r.randomKey(c.Args, prop, *at)
 		}
-		if len(c.Args) > 0 {
-			args := make([]Component, len(c.Args))
-			copy(args, c.Args)
-			c.Args = args
-			r.rewriteMath(c.Args, prop, at)
-		}
+		c.Args = r.rewritten(c.Args, prop, at)
 		if isFn(*c, fnRandom) {
 			if v, ok := r.randomLiteral(*c, r.wrapNumbers); ok {
 				*c = v
 			}
 		}
 	}
+}
+
+// rewritten is a copy of args, a function's or a parenthesis's, their maths replaced
+// (rewriteMath).
+func (r reader) rewritten(args []Component, prop string, at *int) []Component {
+	if len(args) == 0 {
+		return args
+	}
+
+	out := slices.Clone(args)
+	r.rewriteMath(out, prop, at)
+
+	return out
 }
 
 // randomKey gives random()'s arguments a fixed number in place of its
