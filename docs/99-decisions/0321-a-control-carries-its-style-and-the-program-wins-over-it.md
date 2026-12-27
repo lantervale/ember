@@ -1,6 +1,6 @@
 # 0321. A control carries its style, and the program wins over it
 
-- Status: Proposed, until Merlin has seen the button, the table row and the menu written with it (ember#1652). The names may change.
+- Status: Accepted once Merlin has seen the button, the table row and the menu written with it (ember#1652), a draft until then. The names may change.
 - Date: 2026-12-27
 - Area: api
 - Owner: user
