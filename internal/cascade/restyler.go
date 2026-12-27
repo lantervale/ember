@@ -249,7 +249,8 @@ func countsOn(key string) bool {
 // DirtyDescendant: a change paint alone shows leaves layout clean. force
 // restyles n; deep restyles its whole subtree, as a change of an id, a
 // class or an attribute some selector reads above its subject asks (one
-// no selector reads there restyles n alone). Children added or removed
+// no selector reads there restyles n alone), or the root's font does, which
+// rem reads past an element with a font of its own. Children added or removed
 // restyle the children only. A state that moved restyles, of the elements
 // under n, those the selectors reading it on n can match (reach).
 func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool) bool {
@@ -267,7 +268,9 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	}
 	inherits := false
 	if force || deep || r.unstyled(n, data, moved) {
+		old := data.Style
 		inherits = r.restyle(n, data, parent, rem)
+		deep = r.deepUnder(parent, old, data.Style, deep)
 		data.StyledDir = selectors.AutoDirection(n)
 	}
 	data.StyledState = n.State()
@@ -310,6 +313,23 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		data.Dirty &^= dom.DirtyDescendant
 	}
 	return below || data.Dirty&dom.DirtyLayout != 0
+}
+
+// deepUnder is deep, or true where a node without a parent, the root, went from the
+// style old to now and its units (rem, rlh, rex and the like) with it. The cache of
+// styles, whose keys say nothing of the root, is emptied then.
+func (r *restyler) deepUnder(parent, old, now *computed.Computed, deep bool) bool {
+	if parent != nil || old == nil || old == now {
+		return deep
+	}
+	if old.LineHeight == now.LineHeight && old.Font.Equal(now.Font) {
+		return deep
+	}
+	if r.cache != nil {
+		r.cache.clear()
+	}
+
+	return true
 }
 
 // reopened reports whether n is a details opened or closed, by its state
