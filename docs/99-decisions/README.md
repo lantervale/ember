@@ -285,6 +285,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0310 | [An element is drawn as the gauge it is where its appearance is auto](0310-an-element-is-drawn-as-the-gauge-it-is-where-its-appearance-is-auto.md) | api |
 | 0311 | [Text being composed is the input's until it ends](0311-text-being-composed-is-the-inputs-until-it-ends.md) | api |
 | 0312 | [A pointer out of the window is over nothing](0312-a-pointer-out-of-the-window-is-over-nothing.md) | api |
+| 0313 | [On a phone a program is one view, and the first finger its pointer](0313-on-a-phone-a-program-is-one-view-and-the-first-finger-its-pointer.md) | core |
 
 ## Writing one
 

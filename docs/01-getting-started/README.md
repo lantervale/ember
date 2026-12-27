@@ -60,6 +60,21 @@ A game looks for wgpu-native in this order:
 
 Run a game with `EMBER_STATS=1` to see what it drew with: when it quits, it prints a line such as `graphics: WebGPU (wgpu-native 29.0.0.0, Metal)` and the graphics card.
 
+## Run on an iPhone
+
+A program made with ember builds as an iOS app, on a Mac with Xcode. Its `main` stays the same ([decision 0313](../99-decisions/0313-on-a-phone-a-program-is-one-view-and-the-first-finger-its-pointer.md)).
+
+`task package:ios PKG=./examples/17-controls NAME=controls` makes the app for the simulator, in `dist/controls-ios-simulator`. With a simulator started from Xcode:
+
+```sh
+xcrun simctl install booted dist/controls-ios-simulator/controls.app
+xcrun simctl launch --console booted dev.ember.controls
+```
+
+`DEVICE=phone` makes it for a phone, which takes only an app signed with an Apple account: `SIGN_AS` names the certificate, `PROFILE` the provisioning profile's file.
+
+The window fills the screen, whatever size the program asks for. A finger is the pointer and its left button, and every finger is one of the [touches](../08-input/06-touch.md). A finger does not scroll a page yet.
+
 ## Run in the browser
 
 The guide's windowed examples also run in the page, built for WebAssembly and drawn with WebGPU. When a page can't run them, it shows the screenshot and says why.
