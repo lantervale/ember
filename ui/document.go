@@ -927,7 +927,7 @@ func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
 	}
 	d.replay.frame = paint.Frame{Time: d.clock, Live: live, Keep: d.tree.Of[d.focused()],
 		Selection: d.selectionPaint(), Inactive: d.medium().Inactive, Highlight: d.highlight,
-		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.trans.Running, Translating: d.translating,
+		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.moves, Translating: d.translating,
 		Ahead: k.ahead, Composed: true}
 	d.zoomed(c, func() { paint.Paint(c, d.inked(), d.frameOptions()...) })
 	d.keep(c, m)

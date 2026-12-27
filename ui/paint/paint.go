@@ -9,6 +9,7 @@
 package paint
 
 import (
+	"iter"
 	"math"
 	"slices"
 	"sort"
@@ -1093,22 +1094,36 @@ func placedAlone(c *box.Box, st *computed.Computed) (placing, int) {
 	return standsInFlow, 0
 }
 
-// heldOpacity is the opacity a block takes from the inline elements it cuts, those
-// between it and the box it is drawn in: 1 for any other box.
+// HeldIn are the inline elements the block b cuts: those between it and the box it is drawn
+// in. None for any other box.
+func HeldIn(b *box.Box) iter.Seq[*dom.Node] {
+	return func(yield func(*dom.Node) bool) {
+		if !b.Cuts {
+			return
+		}
+
+		drawnIn := b.Parent
+		for drawnIn != nil && drawnIn.Node == nil {
+			drawnIn = drawnIn.Parent
+		}
+		for n := b.Node.Parent(); n != nil && (drawnIn == nil || n != drawnIn.Node); n = n.Parent() {
+			st := dom.Data(n).Shown
+			if st != nil && st.Display == computed.Inline && !yield(n) {
+				return
+			}
+		}
+	}
+}
+
+// heldOpacity is the opacity a block takes from the inline elements it cuts: 1 for any
+// other box.
 func heldOpacity(b *box.Box) float32 {
 	opacity := float32(1)
 	if !b.Cuts {
 		return opacity
 	}
-
-	holder := b.Parent
-	for holder != nil && holder.Node == nil {
-		holder = holder.Parent
-	}
-	for n := b.Node.Parent(); n != nil && (holder == nil || n != holder.Node); n = n.Parent() {
-		if st := dom.Data(n).Shown; st != nil && st.Display == computed.Inline {
-			opacity *= st.Opacity
-		}
+	for n := range HeldIn(b) {
+		opacity *= dom.Data(n).Shown.Opacity
 	}
 
 	return opacity
