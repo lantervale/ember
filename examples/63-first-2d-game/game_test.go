@@ -58,8 +58,6 @@ func TestAPadWalksAndPauses(t *testing.T) {
 	in.ConnectGamepad(0, "Pad")
 	in.SetGamepadStick(0, input.LeftStick, geom.V2(1, 0))
 	g.world.RunFrames(10)
-	at := g.hero.Position()
-
 	press := func(b input.GamepadButton) {
 		in.SetGamepadButton(0, b, true)
 		g.world.RunFrames(1)
@@ -70,7 +68,7 @@ func TestAPadWalksAndPauses(t *testing.T) {
 	if !g.paused() {
 		t.Fatal("Start does not pause")
 	}
-	at = g.hero.Position()
+	at := g.hero.Position()
 	g.world.RunFrames(30)
 	if g.hero.Position() != at {
 		t.Fatal("he walks while the game is paused")

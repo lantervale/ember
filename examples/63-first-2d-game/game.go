@@ -60,9 +60,11 @@ func newGame() (*game, error) {
 			floor.Add(layer.TileMap())
 			g.space.AddSolid(tiles.Of(layer.TileMap()))
 		case twod.TiledObjects:
-			if err := g.spawn(level, layer.Objects(), things); err != nil {
+			if err = g.spawn(level, layer.Objects(), things); err != nil {
 				return nil, err
 			}
+		case twod.TiledImage, twod.TiledGroup, twod.TiledMask:
+			continue
 		}
 	}
 
