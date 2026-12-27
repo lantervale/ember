@@ -273,10 +273,17 @@ func NewDocument(opts ...DocumentOption) *Document {
 // own sheet says what it gets wrong, and a width is the border box's.
 // It reads every sheet of the Document, wherever it stands among the
 // options.
+//
+// A role then gives an element no behaviour and no look: a role="menu" is
+// shown and no key moves in it, as in a browser, where the page's scripts
+// work it. What an element does by its tag stays, and automation still
+// says the role.
 func BrowserSheets() DocumentOption {
 	return func(d *Document) {
 		d.browserSheets = true
 		d.trans.BrowserSheets()
+		d.trans.StartFrom(browserBoxes())
+		dom.Data(d.html).SilentRoles = true
 	}
 }
 

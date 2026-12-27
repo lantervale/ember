@@ -4,6 +4,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
 )
 
@@ -16,12 +17,30 @@ import (
 // its opener's aria-expanded follows. Choosing an item that opens nothing
 // emits Clicked for it and closes every menu.
 
+// roleOf is the role that gives n a behaviour, "" for none. In a Document read as a
+// browser's no role gives one.
 func roleOf(n *Node) string {
 	if n == nil || n.IsText() {
 		return ""
 	}
-	r, _ := n.Attr("role")
-	return r
+
+	role, _ := n.Attr("role")
+	if role == "" || rolesAreSilent(n) {
+		return ""
+	}
+
+	return role
+}
+
+// rolesAreSilent reports whether the roles of n's Document give no behaviour.
+func rolesAreSilent(n *Node) bool {
+	for p := n; p != nil; p = p.Parent() {
+		if data := dom.Data(p); data.Root {
+			return data.SilentRoles
+		}
+	}
+
+	return false
 }
 
 // isMenuItem reports whether n is a menu item of any kind.
@@ -40,8 +59,13 @@ func opensMenu(n *Node) bool {
 	if isMenuItem(n) {
 		return true
 	}
-	p, _ := n.Attr("aria-haspopup")
-	return p == roleMenu || p == attrTrue
+
+	popup, _ := n.Attr("aria-haspopup")
+	if popup != roleMenu && popup != attrTrue {
+		return false
+	}
+
+	return !rolesAreSilent(n)
 }
 
 // submenu is the menu n opens, nil for none.

@@ -49,7 +49,7 @@ func (d *Document) leaf(n *Node) string {
 	if alt, ok := n.Attr("alt"); ok && pictures(n) && alt != "" {
 		return alt
 	}
-	if isGridRow(n) {
+	if d.saidRow(n) {
 		return firstCellText(n, written)
 	}
 	label := d.labelOf(n, written)
@@ -131,8 +131,42 @@ func pressOnly() []string     { return []string{automation.ActPress} }
 func pressOrSelect() []string { return []string{automation.ActPress, automation.ActSelect} }
 func pressOrSet() []string    { return []string{automation.ActPress, automation.ActSet} }
 
-//nolint:gocyclo,cyclop,funlen // one branch per kind of element automation records
+// recorded is what automation says of n, by its role also where roles give no
+// behaviour.
 func (d *Document) recorded(n *Node) recorded {
+	if !d.browserSheets {
+		return d.recordedAs(n)
+	}
+
+	var said recorded
+	d.withRoles(func() { said = d.recordedAs(n) })
+	if d.machine(n) == nil {
+		said.acts = slices.DeleteFunc(said.acts, func(act string) bool { return act == automation.ActSelect })
+	}
+
+	return said
+}
+
+// saidRow reports whether automation says n is a grid's body row.
+func (d *Document) saidRow(n *Node) bool {
+	var row bool
+	d.withRoles(func() { row = isGridRow(n) })
+
+	return row
+}
+
+// withRoles runs read with the roles of a Document read as a browser's telling what
+// its elements are.
+func (d *Document) withRoles(read func()) {
+	root := dom.Data(d.html)
+	silent := root.SilentRoles
+	root.SilentRoles = false
+	read()
+	root.SilentRoles = silent
+}
+
+//nolint:gocyclo,cyclop,funlen // one branch per kind of element automation records
+func (d *Document) recordedAs(n *Node) recorded {
 	if n.IsText() {
 		return recorded{}
 	}
