@@ -1280,6 +1280,7 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 		c.measure(fonts, r.st, &p)
 		c.pieces = append(c.pieces, p)
 	}
+	removed := removedBreaks(r.text, ws)
 	for at, ch := range collapsedBlanks(r.text, ws) {
 		turned := levels != nil && levels[n] != level
 		if turned {
@@ -1302,6 +1303,7 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			c.splitAt(i, n == 1, turned, ch, level)
 		}
 		switch {
+		case removed[at]:
 		case ch == '\n' || ch == '\t' || ch == lineSeparator || ch == paragraphSeparator:
 			emit(word)
 			afterSpace = c.control(fonts, r.st, i, n-1, ch, level)
