@@ -68,7 +68,7 @@ func TestBalanceBisectsUnderAFirstLine(t *testing.T) {
 	spaced := dom.Data(p).Style.Clone()
 	spaced.OwnText()
 	spaced.WordSpacing = computed.Spacing{Px: 20}
-	dom.Data(p).FirstLine = spaced
+	dom.Data(p).SetFirstLine(spaced)
 
 	tr := lay(el(dom.Div, block, p), 300)
 
