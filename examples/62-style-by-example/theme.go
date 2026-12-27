@@ -16,9 +16,7 @@ var accent = style.Custom("accent", style.Hex("#3b6ea5")) //nolint:gochecknoglob
 func theme() look {
 	page := style.Rule(
 		selector.Tag("body"),
-		style.Display(style.DisplayFlex),
-		style.AlignItems(style.AlignCenter),
-		style.JustifyContent(style.AlignCenter),
+		style.CenterChildren(),
 		style.Gap(style.Px(16)),
 	)
 

@@ -13,9 +13,7 @@ import (
 func dark() look {
 	page := style.Rule(
 		selector.Tag("body"),
-		style.Display(style.DisplayFlex),
-		style.AlignItems(style.AlignCenter),
-		style.JustifyContent(style.AlignCenter),
+		style.CenterChildren(),
 		style.BackgroundColor(style.Hex("#f4efe6")),
 		style.Color(style.Hex("#2a2f3a")),
 	)

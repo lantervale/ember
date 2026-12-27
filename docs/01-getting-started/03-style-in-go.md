@@ -12,7 +12,7 @@ Each look is a function that returns a `look`: a sheet written with `style.Sheet
 
 ## 1. A centred column
 
-Things stacked one under the other, in the middle of the window: a flex box in a column, `AlignItems` across and `JustifyContent` along, with a `Gap` between.
+Things stacked one under the other, in the middle of the window: `CenterChildren` puts them in the middle, `FlexDirection` makes them a column, and a `Gap` stands between. Without the direction they stand side by side.
 
 ![A centred column](style/column.png "ember · column")
 
