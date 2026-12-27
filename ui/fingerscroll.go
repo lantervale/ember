@@ -73,7 +73,7 @@ func (d *Document) fingerPointer(in *input.State, at geom.Vec2, hit *box.Box) bo
 		d.pressed = nil
 	}
 	if f.moved {
-		d.scrollByFinger(f, hit)
+		d.scrollByFinger(f)
 	}
 	if down {
 		return true
@@ -131,38 +131,49 @@ func overflows(b *box.Box) bool {
 	return bars.Clamp(geom.V2(math.MaxFloat32, math.MaxFloat32)) != bars.Start
 }
 
-// follow notes where the finger is, and forgets where it was before throwLook.
+// follow notes where the finger is, and forgets where it was before throwLook but for the
+// last place: after a slow frame, it is all that tells the finger's speed.
 func (f *fingerPress) follow(now float32) {
 	f.trail = append(f.trail, fingerPlace{at: f.at, time: now})
-	f.trail = slices.DeleteFunc(f.trail, func(p fingerPlace) bool { return now-p.time > throwLook })
+	for len(f.trail) > 2 && now-f.trail[1].time > throwLook {
+		f.trail = f.trail[1:]
+	}
 }
 
-// speed is how fast the finger went over its trail, in points a second.
-func (f *fingerPress) speed() geom.Vec2 {
+// speed is how fast the finger went over its trail, in points a second: none for one that
+// rested before it lifts at now.
+func (f *fingerPress) speed(now float32) geom.Vec2 {
 	if len(f.trail) < 2 {
 		return geom.Vec2{}
 	}
-
 	first, last := f.trail[0], f.trail[len(f.trail)-1]
+	if now-last.time > throwLook {
+		return geom.Vec2{}
+	}
 
 	return last.at.Sub(first.at).Scale(1 / (last.time - first.time))
 }
 
-// scrollByFinger moves what f scrolls under it: the innermost container under hit that can
-// go the finger's way, chosen once and kept until it lifts.
-func (d *Document) scrollByFinger(f *fingerPress, hit *box.Box) {
+// scrollByFinger moves what f scrolls under it: the innermost container where it came
+// down that can go the finger's way, chosen once and kept until it lifts. What of its way
+// told it from a tap scrolls nothing.
+func (d *Document) scrollByFinger(f *fingerPress) {
+	step := f.step
 	if f.scrolls == nil {
-		if b := scrolledTowards(hit, f.at.Sub(f.from)); b != nil {
-			f.scrolls = b.Node
+		way := f.at.Sub(f.from)
+		b := scrolledTowards(d.boxAt(f.from), way)
+		if b == nil {
+			return
 		}
-		return
+		f.scrolls = b.Node
+		step = way.Scale(1 - fingerSlop/way.Len())
 	}
 
 	b := d.scroller(f.scrolls)
 	if b == nil {
 		return
 	}
-	d.wheelTurned(b, f.step.Scale(-1), true)
+	d.wheelTurned(b, step.Scale(-1), true)
 }
 
 // scrolledTowards is the innermost container round hit that a finger gone by way can
@@ -195,7 +206,7 @@ func (d *Document) throw(f *fingerPress) {
 	b := d.scroller(f.scrolls)
 	s := d.scrollerOf(f.scrolls)
 	s.wheeling = false
-	speed := f.speed().Scale(-1)
+	speed := f.speed(d.clock).Scale(-1)
 	bars := paint.BarsOf(b, origin(b))
 	if d.instantScrolls() || abs32(longest(speed)) <= throwEnd {
 		d.glideTo(b, s, b.Scroll, bars.Clamp(d.snap(b, b.Scroll, b.Scroll, snapEnd)), true)

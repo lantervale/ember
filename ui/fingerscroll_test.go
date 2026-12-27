@@ -72,15 +72,15 @@ func TestAFingerScrollsWhatIsUnderIt(t *testing.T) {
 	assert.InDelta(t, 0, s.scrolled(), 0.01, "it may still be a tap")
 
 	finger.move(geom.V2(0, -5), 6)
-	assert.InDelta(t, 25, s.scrolled(), 0.01, "the list follows the finger from where it began to scroll")
+	assert.InDelta(t, 30, s.scrolled(), 0.01, "the list follows the finger from where it was no tap any more")
 
 	finger.move(geom.V2(0, 5), 3)
-	assert.InDelta(t, 10, s.scrolled(), 0.01, "and back")
+	assert.InDelta(t, 15, s.scrolled(), 0.01, "and back")
 
 	finger.move(geom.Vec2{}, 10)
 	finger.up()
 	s.w.RunFrames(30)
-	assert.InDelta(t, 10, s.scrolled(), 0.01, "a finger that rested before it lifted throws nothing")
+	assert.InDelta(t, 15, s.scrolled(), 0.01, "a finger that rested before it lifted throws nothing")
 	assert.Zero(t, clicks, "a scroll is no click")
 }
 
