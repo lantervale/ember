@@ -70,7 +70,7 @@ func (in *inspection) found(n *dom.Node) []Found {
 	}
 	for si, s := range in.t.all {
 		x := &indexed(s).buckets
-		clear(m.best)
+		m.nextSheet()
 		var off []bool
 		if m.off != nil {
 			off = m.off[si]

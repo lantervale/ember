@@ -82,6 +82,18 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 		Env:   map[string]string{CaptureMouse: "240,150@0;wheel:6@10"},
 		Frame: 60,
 	},
+	{
+		Out:   "01-getting-started/first-2d-game.png",
+		Run:   "./examples/63-first-2d-game",
+		Env:   map[string]string{CaptureKeys: "right:5-45;down:46-70"},
+		Frame: 90,
+	},
+	{
+		Out:   "01-getting-started/first-2d-game-pause.png",
+		Run:   "./examples/63-first-2d-game",
+		Env:   map[string]string{CaptureKeys: "right:5-20;escape:25-28"},
+		Frame: 40,
+	},
 	{Out: "03-windows/files.png", Run: "./examples/11-files"},
 	{Out: "03-windows/map.png", Run: "./examples/10-multi-window", Window: 2},
 	{Out: "03-windows/scene.png", Run: "./examples/10-multi-window"},
