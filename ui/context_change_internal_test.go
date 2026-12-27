@@ -75,6 +75,61 @@ func TestAChangeOfWhatAContextIsToThePageShowsAsAWholePaint(t *testing.T) {
 	mix-blend-mode: normal;
 }
 `,
+		"a clip starts": `
+.dot {
+	z-index: 1;
+}
+.dot.on {
+	clip: rect(0, 15px, 15px, 0);
+}
+`,
+		"a clip ends": `
+.dot {
+	z-index: 1;
+	clip: rect(0, 15px, 15px, 0);
+}
+.dot.on {
+	clip: auto;
+}
+`,
+		"another clip": `
+.dot {
+	z-index: 1;
+	clip: rect(0, 40px, 40px, 0);
+}
+.dot.on {
+	clip: rect(0, 15px, 15px, 0);
+}
+`,
+		"a clip to the edges of a box that grows": `
+.dot {
+	z-index: 1;
+	clip: rect(auto, auto, auto, 5px);
+}
+.dot.on {
+	width: 60px;
+	height: 60px;
+}
+`,
+		"a clip on a box that turns": `
+.dot {
+	z-index: 1;
+	transform: rotate(10deg);
+	clip: rect(0, 15px, 15px, 0);
+}
+.dot.on {
+	transform: rotate(40deg);
+}
+`,
+		"a clip on a box that moves": `
+.dot {
+	z-index: 1;
+	clip: rect(0, 15px, 15px, 0);
+}
+.dot.on {
+	left: 60px;
+}
+`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			defer kept.Set(kept.Check, func(what string) { t.Error(what[:min(len(what), 120)]) })()
@@ -110,6 +165,38 @@ func TestAnAnimationThatEndsOrPassesNoContextShowsAsAWholePaint(t *testing.T) {
 .dot {
 	position: static;
 	animation: fade .3s linear 1;
+}
+`,
+		"a clip closes": `
+@keyframes close {
+	from { clip: rect(0, 40px, 40px, 0); }
+	to { clip: rect(0, 5px, 5px, 0); }
+}
+.dot {
+	z-index: 1;
+	animation: close .3s linear 1;
+}
+`,
+		"a clipped box turns": `
+@keyframes turn {
+	from { transform: rotate(0deg); }
+	to { transform: rotate(90deg); }
+}
+.dot {
+	z-index: 1;
+	clip: rect(0, 15px, 15px, 0);
+	animation: turn .3s linear 1;
+}
+`,
+		"a clipped box slides": `
+@keyframes slide {
+	from { transform: translateX(0); }
+	to { transform: translateX(90px); }
+}
+.dot {
+	z-index: 1;
+	clip: rect(0, 15px, 15px, 0);
+	animation: slide .3s linear 1;
 }
 `,
 		"an opacity stays at 1 for a while": `
