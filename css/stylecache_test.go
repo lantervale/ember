@@ -367,28 +367,22 @@ func TestARestyleKeepsThePseudoElementsOfUnchangedElements(t *testing.T) {
 	}
 }
 
-// A ::selection or ::-webkit-scrollbar rule keeps out of the cache the
-// elements it matches, not every element its bucket may name: one such
-// rule with a universal subject under a class leaves the rest of the
-// page sharing.
-func TestASelectionRuleKeepsOutOnlyTheElementsItMatches(t *testing.T) {
+// A ::-webkit-scrollbar rule keeps out of the cache the elements it
+// matches, not every element its bucket may name: one such rule with a
+// universal subject under a class leaves the rest of the page sharing.
+func TestAScrollbarRuleKeepsOutOnlyTheElementsItMatches(t *testing.T) {
 	item := func() *dom.Node { return with(el(dom.Li, "", "item"), dom.NewText("x")) }
 	plain := with(el(dom.Ul, "", "list"), item(), item(), item())
-	code := with(el(dom.Ul, "", "list", "code"), item(), item())
 	scroller := with(el(dom.Ul, "", "list", "scroller"), item(), item())
 	root, tr := cachedPage(t, `
 .item {
 	margin: 1px;
 }
 
-.code ::selection {
-	background-color: #f00;
-}
-
 .scroller ::-webkit-scrollbar {
 	width: 4px;
 }
-`, plain, code, scroller)
+`, plain, scroller)
 	_ = root
 
 	items := withClass(plain, "item")
@@ -397,19 +391,96 @@ func TestASelectionRuleKeepsOutOnlyTheElementsItMatches(t *testing.T) {
 			t.Errorf("%s under no such rule holds a style of its own", nameOf(li))
 		}
 	}
-	coded := withClass(code, "item")
-	if styleOf(coded[0]) == styleOf(coded[1]) || !styleOf(coded[0]).HasSelection {
-		t.Errorf("the items the ::selection rule matches: shared %v, selection %v",
-			styleOf(coded[0]) == styleOf(coded[1]), styleOf(coded[0]).HasSelection)
-	}
 	scrolled := withClass(scroller, "item")
 	if styleOf(scrolled[0]) == styleOf(scrolled[1]) {
 		t.Error("the items the scrollbar rule matches share a style")
 	}
-	// the two plain items after the first, and the three lists' second
-	// and third list hold the first's style: the lists differ by class
+	// the two plain items after the first, and the second list holds the first's style: the lists differ by class
 	// but not by declarations.
 	if tr.Cached() < 2 {
 		t.Errorf("%d answered from the cache, want the plain items at least", tr.Cached())
 	}
+}
+
+// Elements whose ::selection the same rules style hold one style, and no
+// other holds it.
+func TestElementsSelectedAlikeHoldOneStyle(t *testing.T) {
+	item := func(classes ...string) *dom.Node {
+		return with(el(dom.Li, "", append(classes, "item")...), dom.NewText("x"))
+	}
+	red, redToo := item("red"), item("red")
+	plain, plainToo := item(), item()
+	blueLast, redLast := item("red", "blue"), item("red", "late")
+	_, tr := cachedPage(t, `
+.item::selection {
+	color: #0f0;
+}
+
+.late::selection {
+	background-color: #00f;
+}
+
+.red::selection {
+	background-color: #f00;
+}
+
+.blue::selection {
+	background-color: #00f;
+}
+`, with(el(dom.Ul, ""), red, redToo, plain, plainToo, blueLast, redLast))
+
+	assert.Same(t, styleOf(red), styleOf(redToo))
+	assert.Same(t, styleOf(plain), styleOf(plainToo))
+	assert.Positive(t, tr.Cached())
+	assert.Equal(t, hex("#f00"), styleOf(red).SelectionColor)
+	assert.False(t, styleOf(plain).HasSelection, "its rule gives no background")
+	assert.Equal(t, hex("#0f0"), styleOf(plain).SelectionText)
+	assert.Equal(t, hex("#00f"), styleOf(blueLast).SelectionColor)
+	assert.Equal(t, hex("#f00"), styleOf(redLast).SelectionColor, "the same two colours, the other last")
+}
+
+func TestASelectionReadingItsElementIsItsOwn(t *testing.T) {
+	for name, value := range map[string]string{
+		"an attribute":     "attr(data-wide px)",
+		"its place":        "calc(1px * sibling-index())",
+		"a viewport unit":  "1vw",
+		"a container unit": "1cqw",
+	} {
+		t.Run(name, func(t *testing.T) {
+			first, second := el(dom.Li, ""), el(dom.Li, "")
+			first.SetAttr("data-wide", "1")
+			second.SetAttr("data-wide", "2")
+			sheets := []*Sheet{sheet(t, "li::selection { -webkit-text-stroke-width: "+value+" }")}
+			root := page(with(el(dom.Ul, ""), first, second))
+			tr := browserTransitions()
+			tr.Compute(root, sheets)
+
+			assert.NotSame(t, styleOf(first), styleOf(second))
+			assert.True(t, styleOf(first).HasSelectionStroke)
+			sameAsFresh(t, root, sheets)
+		})
+	}
+}
+
+// A change that has a ::selection rule match an element, or no more, takes
+// it from the style it shared.
+func TestAnElementLeavesTheStyleItsSelectionShared(t *testing.T) {
+	first, second := el(dom.Li, "", "red"), el(dom.Li, "", "red")
+	sheets := []*Sheet{sheet(t, ".red::selection { background-color: #f00 } .on ::selection { color: #0f0 }")}
+	list := with(el(dom.Ul, ""), first, second)
+	root := page(list)
+	tr := browserTransitions()
+	tr.Compute(root, sheets)
+	assert.Same(t, styleOf(first), styleOf(second))
+
+	second.RemoveClass("red")
+	tr.Compute(root, sheets)
+	assert.True(t, styleOf(first).HasSelection)
+	assert.False(t, styleOf(second).HasSelection)
+	sameAsFresh(t, root, sheets)
+
+	list.AddClass("on")
+	tr.Compute(root, sheets)
+	assert.Equal(t, hex("#0f0"), styleOf(second).SelectionText)
+	sameAsFresh(t, root, sheets)
 }

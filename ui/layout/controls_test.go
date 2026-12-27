@@ -32,7 +32,7 @@ func control(tag dom.Tag, shown string, edit func(*computed.Computed), children 
 	shadow := dom.NewText(shown)
 	ss := dom.Data(n).Style.Clone()
 	dom.Data(shadow).Style = ss
-	dom.Data(n).Shadow = shadow
+	dom.Data(n).SetShadow(shadow)
 	return n, shadow
 }
 

@@ -114,7 +114,7 @@ func (p *painter) layer(b *box.Box) uint64 {
 	if d, ok := p.machine(b.Node).(*control.Dialog); ok && d.Modal {
 		return d.Layer
 	}
-	return dom.Data(b.Node).TopLayer
+	return dom.Data(b.Node).TopLayer()
 }
 
 func content(e entry) geom.Rect {
@@ -461,10 +461,10 @@ func accentInk(st *computed.Computed, alpha float32) color.Color {
 // styles in its own, as its transitions show it, else its item's.
 func markerShown(b *box.Box) *computed.Computed {
 	n := b.Node
-	if n == nil || dom.Data(n).Marker == nil || b.Style != dom.Data(n).Marker {
+	if n == nil || dom.Data(n).Marker() == nil || b.Style != dom.Data(n).Marker() {
 		return shown(b)
 	}
-	if g := dom.Data(n).MarkerNode; g != nil && dom.Data(g).Shown != nil {
+	if g := dom.Data(n).MarkerNode(); g != nil && dom.Data(g).Shown != nil {
 		return dom.Data(g).Shown
 	}
 	return b.Style

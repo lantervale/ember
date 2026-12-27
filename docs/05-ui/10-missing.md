@@ -6,7 +6,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 52 |
+| [Text](#text) | 53 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
 | [Layout](#layout) | 50 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 16 |
@@ -39,6 +39,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | Missing | Today |
 |---|---|
 | `text-justify: inter-character` | justified text spreads its spaces alone, as under `inter-word` |
+| kept spaces (`pre-wrap`) after an ideographic space that collapsing text ends a line with, before a forced break | they hang only where they do not fit, and the ideographic space hangs apart from them; Chrome keeps the ideographic space's room where the kept ones do not reach the line's end (reftest hanging-whitespace-003) |
 | `text-align: justify` and `text-align-last: justify` on the line `line-clamp` ends | aligned from its start, or justified with the "…" in it; Chrome justifies the line as if it had no "…" |
 | `hyphenate-limit-chars` and `hyphenate-limit-lines` | computed, animated and read back; they hold no break back |
 | `white-space-trim` | computed, and set by `white-space`; no white space is trimmed by it |
@@ -46,7 +47,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | `word-break: break-all` after a letter carrying two combining marks | a break after the marked letter, where Chrome keeps it with the next ([decision 0178](../99-decisions/0178-spaces-break-spaces-keeps-are-units-of-a-line-and-break-all-reads-letters-as-ideographs.md)) |
 | `hyphens: auto` | read, and words break at their soft hyphens alone, as `manual`: Chrome on macOS hyphenates through the system's dictionaries, which no pattern file ui could embed reproduces ([decision 0177](../99-decisions/0177-lines-are-chosen-again-after-the-greedy-ones-and-calc-size-is-a-keyword-scaled.md)) |
 | a space after a tab under `white-space: break-spaces` that ends past the line by less than a layout unit | goes to the next line, where Chrome keeps it at the end of its own |
-| `text-wrap: balance` and `pretty` in a block whose lines go round floats, under a `::first-line` or a `line-clamp` | broken greedily, as `auto`, where Chrome scores them too (round floats it scores lines whose room is a float's alone) |
+| `text-wrap: balance` and `pretty` in a block whose lines go round floats or under a `line-clamp` | broken greedily, as `auto`, where Chrome scores them too (round floats it scores lines whose room is a float's alone) |
 | `text-spacing-trim` and `text-autospace` in an open select's list | spaced as the select's text, not compared: Chrome on macOS shows it as a native menu no screenshot takes ([decision 0211](../99-decisions/0211-a-faces-chws-spaces-its-pairs-and-vertical-text-trims-by-vhal.md)) |
 | a closing bracket a line would overflow by, in an element of its own or before the text of another element | drawn whole and the line broken before its word, where Chrome 158 trims it to fit and breaks after it (measured in Chrome 158 alone; 158 also trims one at the content's end, which ui does, [decision 0187](../99-decisions/0187-han-punctuation-is-trimmed-by-halt-and-autospace-is-room-after-a-character.md)) |
 | a face with `chws` and a pair of punctuation in two faces or two sizes | spaced by Chrome's rules and `halt`, where Chrome shapes each face's run apart; no machine face here has `chws` (Hiragino, PingFang UI), so the face's own spacing is compared in a stand-in alone ([decision 0211](../99-decisions/0211-a-faces-chws-spaces-its-pairs-and-vertical-text-trims-by-vhal.md)) |

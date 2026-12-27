@@ -12,6 +12,6 @@ import (
 
 func main() {
 	d := pages.TallPage()
-	dom.Data(d.HTML()).Scroll = geom.V2(0, 1e6)
+	dom.Data(d.HTML()).SetScroll(geom.V2(0, 1e6))
 	pages.Run(d, 320, 260)
 }

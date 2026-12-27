@@ -40,8 +40,8 @@ func gives(n *Node, name string) bool { return has(n, name) && !namesAreSilent(n
 // no behaviour.
 func namesAreSilent(n *Node) bool {
 	for p := n; p != nil; p = p.Parent() {
-		if data := dom.Data(p); data.Root {
-			return data.SilentNames
+		if data := dom.Data(p); data.Root() {
+			return data.SilentNames()
 		}
 	}
 

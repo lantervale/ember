@@ -60,7 +60,7 @@ func TestUnstyleTakesOffOneProperty(t *testing.T) {
 	assert.Equal(t, map[string]any{"top": 20}, styledOf(n))
 
 	rules.Unstyle(n, "top")
-	assert.Nil(t, dom.Data(n).Styled)
+	assert.Nil(t, dom.Data(n).Styled())
 
 	dom.Data(n).Dirty = 0
 	rules.Unstyle(n, "top")

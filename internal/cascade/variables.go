@@ -4,7 +4,6 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/values"
@@ -27,21 +26,27 @@ type learnedVariables struct {
 	waiting []rules.Warning
 }
 
-// learn adds the variables of given whose names are free. One of another kind than
+// learn adds the variables of given, and those they follow, whose names are free. One of another kind than
 // the holder of its name is left out, with a warning.
 func (l *learnedVariables) learn(given []*rules.Variable) {
-	for _, v := range given {
-		held, taken := l.byName[v.Name()]
-		switch {
-		case !taken:
-			l.add(v)
-		case held.Kind() != v.Kind():
-			l.warn(v.Name(), rules.Warning{
-				File: "variable",
-				Msg: v.Name() + " is declared twice in Go, as a " + held.Kind().String() + " and as a " +
-					v.Kind().String() + ": the first keeps the name",
-			})
+	for _, named := range given {
+		for v := range named.Chain() {
+			l.learnOne(v)
 		}
+	}
+}
+
+func (l *learnedVariables) learnOne(v *rules.Variable) {
+	held, taken := l.byName[v.Name()]
+	switch {
+	case !taken:
+		l.add(v)
+	case held.Kind() != v.Kind():
+		l.warn(v.Name(), rules.Warning{
+			File: "variable",
+			Msg: v.Name() + " is declared twice in Go, as a " + held.Kind().String() + " and as a " +
+				v.Kind().String() + ": the first keeps the name",
+		})
 	}
 }
 
@@ -94,20 +99,6 @@ func (l *learnedVariables) learnSheets(sheets []*rules.Sheet) {
 	}
 }
 
-// learnStyled learns the variables the typed style of n names.
-func (r *restyler) learnStyled(n *dom.Node) {
-	if r.env.variables == nil {
-		return
-	}
-
-	before, after := rules.Styled(n)
-	for _, typed := range [][]*rules.Declaration{before, after} {
-		for _, d := range typed {
-			r.env.variables.learn(d.Variables())
-		}
-	}
-}
-
 // register is the registry the sheets, the variables learned and what the scripts
 // defined make, a warning waiting for each registration a variable wins over.
 func (t *Transitions) register() RegisteredProperties {
@@ -141,7 +132,9 @@ func (t *Transitions) registerLearned() bool {
 	}
 
 	t.rekey = true
-	t.wholes = append(t.wholes, WholeProperty)
+	if !t.stale {
+		t.wholes = append(t.wholes, WholeProperty)
+	}
 	t.cache.open(t.all, true)
 	t.vars.clear()
 
@@ -210,7 +203,15 @@ func names(d *rules.Declaration, name string) bool {
 		return false
 	}
 
-	return slices.ContainsFunc(d.Variables(), func(v *rules.Variable) bool { return v.Name() == name })
+	for _, read := range d.Variables() {
+		for v := range read.Chain() {
+			if v.Name() == name {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // measured reports whether value is in a unit an element gives.

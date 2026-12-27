@@ -2999,7 +2999,7 @@ func placeholder(run *box.Box) bool {
 	for a := run.Parent; a != nil; a = a.Parent {
 		if a.Kind == box.Element && a.Node != nil {
 			d := dom.Data(a.Node)
-			return d.Placeholder && d.Shadow == run.Node
+			return d.Placeholder() && d.Shadow() == run.Node
 		}
 	}
 	return false

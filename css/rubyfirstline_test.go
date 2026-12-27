@@ -25,7 +25,7 @@ ruby::first-line, rt::first-line { letter-spacing: 9px; }
 	Compute(page(block), []*Sheet{s})
 
 	for name, node := range map[string]*dom.Node{"ruby": ruby, "annotation": annotation} {
-		line := dom.Data(node).FirstLine
+		line := dom.Data(node).FirstLine()
 		if assert.NotNil(t, line, name) {
 			assert.Equal(t, float32(3), line.LetterSpacing.Px, name)
 			assert.Equal(t, computed.RubyUnder, line.RubyPosition, name)
@@ -43,5 +43,5 @@ func TestAnAnnotationsOwnFirstLineIsNone(t *testing.T) {
 
 	Compute(page(ruby), []*Sheet{s})
 
-	assert.Nil(t, dom.Data(annotation).FirstLine)
+	assert.Nil(t, dom.Data(annotation).FirstLine())
 }

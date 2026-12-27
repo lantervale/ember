@@ -33,7 +33,8 @@ func TestABreakEndsItsLineOnTheLineEndSide(t *testing.T) {
 func TestARightToLeftItemsMarkerStandsOnItsRight(t *testing.T) {
 	a := el(dom.Li, rtl(listItem(computed.ListDisc)), text("HH"))
 	b := el(dom.Li, rtl(listItem(computed.ListDisc)), text("HH"))
-	dom.Data(b).MarkerText, dom.Data(b).HasMarkerText = "12. ", true
+	dom.Data(b).SetMarkerText("12. ")
+	dom.Data(b).SetHasMarkerText(true)
 	tr := lay(el(dom.Div, width(100), el(dom.Ol, rtl(func(st *computed.Computed) {
 		st.Display = computed.Block
 		st.Padding.Right = computed.Px(40)

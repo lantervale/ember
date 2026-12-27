@@ -16,8 +16,9 @@ type Found struct {
 	Sheet *rules.Sheet
 	Rule  int
 	Hint  bool
-	// Agent is set for a rule of a sheet at the default's rank.
-	Agent bool
+	// Agent is set for a rule of a sheet at the default's rank, and BaseStyle for a
+	// declaration of a base style of the element.
+	Agent, BaseStyle bool
 }
 
 // inspection is the cascade of one element, worked out again off the
@@ -65,6 +66,9 @@ func (in *inspection) found(n *dom.Node) []Found {
 		order++
 	}
 	m := &in.m
+	for _, d := range appendBaseStyles(nil, n) {
+		add(Found{applied: applied{Decl: d, level: agentNormal, Inline: true}, BaseStyle: true, Rule: -1})
+	}
 	for _, hint := range m.hints {
 		add(Found{applied: applied{Decl: hint, level: authorNormal, layer: hintLayer}, Hint: true, Rule: -1})
 	}
@@ -275,6 +279,8 @@ func (t *Transitions) Declared(n *dom.Node) ([]*rules.Declaration, []*rules.Decl
 	for _, f := range t.inspect(n).found(n) {
 		switch {
 		case f.Hint:
+		case f.BaseStyle:
+			rules = append(rules, f.Decl)
 		case f.Inline:
 			inline = append(inline, f.Decl)
 		default:

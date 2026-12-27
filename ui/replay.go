@@ -185,7 +185,7 @@ func (d *Document) inked() *box.Tree {
 	if n := d.trans.Restyled(); n != d.replay.restyled {
 		d.replay.restyled = n
 		if d.tree != nil {
-			d.tree.Inked = false
+			d.tree.DropInk()
 		}
 	}
 	if d.tree != nil {
@@ -202,7 +202,7 @@ func (d *Document) reink(gliding bool) {
 		return
 	}
 	if gliding {
-		d.tree.Inked = false
+		d.tree.DropInk()
 		return
 	}
 
