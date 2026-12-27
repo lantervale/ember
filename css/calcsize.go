@@ -3,6 +3,7 @@ package css
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -60,6 +61,42 @@ func calcSizeWritten(c Component) (string, bool) {
 	}
 
 	return "calc-size(" + from + ", " + calcText(simplifyCalc(size), true) + ")", true
+}
+
+// calcSizeComputed writes c, a calc-size(), as its computed value serializes: as its
+// specified value with its lengths in px on the element; false where calcSizeWritten is.
+func (x *readBack) calcSizeComputed(c Component) (string, bool) {
+	if !isCalcSize(c) {
+		return "", false
+	}
+	c.Args = x.inPixels(c.Args)
+
+	return calcSizeWritten(c)
+}
+
+// inPixels is v with each length in it, its functions' included, in px on the element.
+func (x *readBack) inPixels(v []Component) []Component {
+	out := slices.Clone(v)
+	for i, c := range out {
+		out[i].Args = x.inPixels(c.Args)
+		if c.Kind != Dimension {
+			continue
+		}
+
+		d, err := parseDim(c)
+		if err != nil || d.Type() != typeLength {
+			continue
+		}
+		px := d.Absolute(x.Units(&d)).Px
+		out[i].Token = Token{
+			Kind: Dimension,
+			Text: decimal(float32(px)),
+			Num:  px,
+			Unit: "px",
+		}
+	}
+
+	return out
 }
 
 // specifiedBasis writes a calc-size()'s basis: a word, another calc-size(), or a

@@ -14,7 +14,7 @@ func TestAMovingMinOrMaxSizeIsWrittenAsItsCalcSize(t *testing.T) {
 	s.MaxSize.Height = computed.Length{Kind: computed.Stretch, Sized: true, Scale: -0.3}
 	s.MinSize.Height = computed.Px(12)
 
-	assert.Equal(t, "calc-size(auto, -6px + size * 1.3)", movingText["min-width"](s))
-	assert.Equal(t, "calc-size(stretch, 0px + size * -0.3)", movingText["max-height"](s))
+	assert.Equal(t, "calc-size(auto, -6px + (1.3 * size))", movingText["min-width"](s))
+	assert.Equal(t, "calc-size(stretch, 0px + (-0.3 * size))", movingText["max-height"](s))
 	assert.Equal(t, "12px", movingText["min-height"](s))
 }

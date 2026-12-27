@@ -17,7 +17,7 @@ func minMaxSizeText(get func(*computed.Computed) *computed.Length) func(*compute
 			return ""
 		}
 		basis := lengthValue(computed.Length{Kind: l.Kind})
-		calculation := decimal(l.Px) + "px + size * " + decimal(l.Scale)
+		calculation := decimal(l.Px) + "px + (" + decimal(l.Scale) + " * size)"
 
 		return "calc-size(" + basis + ", " + calculation + ")"
 	}
