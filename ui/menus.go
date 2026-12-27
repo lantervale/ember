@@ -25,18 +25,23 @@ func roleOf(n *Node) string {
 	}
 
 	role, _ := n.Attr("role")
-	if role == "" || rolesAreSilent(n) {
+	if role == "" || namesAreSilent(n) {
 		return ""
 	}
 
 	return role
 }
 
-// rolesAreSilent reports whether the roles of n's Document give no behaviour.
-func rolesAreSilent(n *Node) bool {
+// gives reports whether n has the data- attribute name and gets its behaviour. In a
+// Document read as a browser's none gives one: the name is the page's own.
+func gives(n *Node, name string) bool { return has(n, name) && !namesAreSilent(n) }
+
+// namesAreSilent reports whether the roles and the data- attributes of n's Document give
+// no behaviour.
+func namesAreSilent(n *Node) bool {
 	for p := n; p != nil; p = p.Parent() {
 		if data := dom.Data(p); data.Root {
-			return data.SilentRoles
+			return data.SilentNames
 		}
 	}
 
@@ -65,7 +70,7 @@ func opensMenu(n *Node) bool {
 		return false
 	}
 
-	return !rolesAreSilent(n)
+	return !namesAreSilent(n)
 }
 
 // submenu is the menu n opens, nil for none.
