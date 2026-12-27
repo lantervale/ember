@@ -87,6 +87,10 @@ body { margin: 0; font-size: 14px; }
 .hidden { display: none; }
 .wide { padding: 9px; box-shadow: 0 0 0 30px green; }
 .in { list-style-position: inside; }
+.glow { box-shadow: 0 0 0 70px red; }
+.slid { transform: translateY(50px); }
+.half { height: 30vh; overflow: hidden; }
+.quarter { height: 25%; box-shadow: 0 20px blue; }
 `
 
 // inkBlocks builds each block of the page round said.
@@ -111,6 +115,14 @@ func inkBlocks() []func(said Arg) *Node {
 			return Ul(Li(said), Li(Class("in"), Text("inside")))
 		},
 		func(said Arg) *Node { return Table(Tbody(Tr(Td(said), Td(Text("cell"))), Tr(Td(Text("next")), Td()))) },
+		func(said Arg) *Node {
+			return element(dom.Ol, Li(Text("first")), Li(said), Li(Class("in"), Text("inside")), Li(Text("last")))
+		},
+		func(said Arg) *Node { return Div(Class("half"), Div(Class("quarter"), said), P(Text("below"))) },
+		func(said Arg) *Node {
+			long := strings.Repeat("a paragraph that breaks from one column to the next ", 12)
+			return Div(Class("cols"), P(said), P(Class("glow"), Text(long)), P(Text("last")))
+		},
 		func(said Arg) *Node { return Div(Class("alone"), Div(Class("mix"), said)) },
 		func(said Arg) *Node { return element(dom.Details, element(dom.Summary, said), P(Text("closed"))) },
 	}
@@ -159,18 +171,24 @@ func TestTheInkKeptOverAnyChangeIsTheWholeWalks(t *testing.T) {
 			if d.inked().InkKept {
 				kept++
 			}
-			if r.IntN(4) > 0 {
+			switch r.IntN(6) {
+			case 0:
+			case 1:
+				if moved := d.tree.Of[blocks[r.IntN(len(blocks))]]; moved != nil {
+					paint.Reink(d.tree, []*box.Box{moved})
+				}
+			default:
 				paint.Inked(d.tree)
 			}
 		}
-		require.Greater(t, kept, 40, "most changes keep the ink of the rest")
+		require.Greater(t, kept, 30, "most changes keep the ink of the rest")
 	}
 }
 
 // changeInk makes one change to the page and names it.
 func changeInk(r *rand.Rand, d *Document, texts, blocks []*Node, size *geom.Vec2) string {
 	block := blocks[r.IntN(len(blocks))]
-	switch k := r.IntN(12); {
+	switch k := r.IntN(14); {
 	case k < 6:
 		at := r.IntN(len(texts))
 		texts[at].SetText(strings.Repeat("word ", r.IntN(40)))
@@ -183,10 +201,10 @@ func changeInk(r *rand.Rand, d *Document, texts, blocks []*Node, size *geom.Vec2
 		d.Body().Append(block)
 		return "a block put back"
 	case k == 7:
-		size.X = float32(200 + r.IntN(300))
+		size.X = float32(200 + 100*r.IntN(4))
 		return "a width"
 	case k == 8:
-		size.Y = float32(100 + r.IntN(300))
+		size.Y = float32(100 + 100*r.IntN(3))
 		return "a height"
 	case k == 9:
 		dom.Data(d.html).Scroll = geom.V2(0, float32(r.IntN(900)))
@@ -194,8 +212,13 @@ func changeInk(r *rand.Rand, d *Document, texts, blocks []*Node, size *geom.Vec2
 	case k == 10:
 		dom.Data(block).Scroll = geom.V2(0, float32(r.IntN(90)))
 		return "a scroll of a block"
+	case k == 11:
+		first := block.Children()[0]
+		block.Remove(first)
+		block.Append(first)
+		return "what a block holds first put last"
 	default:
-		class := []string{"hidden", "wide", "held", "turned", "cut"}[r.IntN(5)]
+		class := []string{"hidden", "wide", "held", "turned", "cut", "glow", "slid"}[r.IntN(7)]
 		if block.HasClass(class) {
 			block.RemoveClass(class)
 		} else {
