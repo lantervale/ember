@@ -53,6 +53,7 @@ func TestAFunctionWithAPreludeInOrderIsARule(t *testing.T) {
 		"--foo(--x: --bar(,))", "--foo(--x <length>: --bar(,))", "--foo(--x: {})", "--foo(--x <number>: sibling-index())",
 		"--foo(--x <length>#)", "--foo(--x <length>+)", "--foo(--x <transform-function>#)",
 		"--foo(--x) returns type(*)", "--foo(--x) returns <length>+", "--foo(--x) returns type(foo | bar)",
+		`--foo(--x I\ dent) returns type(I\ dent)`,
 	} {
 		t.Run(prelude, func(t *testing.T) {
 			t.Parallel()
@@ -65,6 +66,16 @@ func TestAFunctionWithAPreludeInOrderIsARule(t *testing.T) {
 			assert.Len(t, definitionsOf(rules[0]).functions, 1)
 		})
 	}
+}
+
+func TestAWordOfATypeKeepsItsEscapes(t *testing.T) {
+	t.Parallel()
+
+	read, err := parseSyntax(`I\ dent | <length>`)
+	require.NoError(t, err)
+
+	assert.Equal(t, "I dent", read.parts[0].keyword)
+	assert.Equal(t, `I\ dent | <length>`, read.String())
 }
 
 // The calls of WPT's dashed-function-parsing.html and
