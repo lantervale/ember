@@ -11,6 +11,7 @@ import (
 // what it is. A node without this part reads as zero, and a zero set on it makes none.
 type rare struct {
 	hasAnswers           any
+	carried              []*Node
 	styledDir            string
 	topLayer             uint64
 	scroll               geom.Vec2
@@ -85,6 +86,21 @@ func (p *Pipeline) HasAnswers() any {
 func (p *Pipeline) SetHasAnswers(kept any) {
 	if p.keeps(kept != nil) {
 		p.rare.hasAnswers = kept
+	}
+}
+
+// Carried is what the engine draws of its own over the node (Carry).
+func (p *Pipeline) Carried() []*Node {
+	if p.rare == nil {
+		return nil
+	}
+
+	return p.rare.carried
+}
+
+func (p *Pipeline) SetCarried(nodes []*Node) {
+	if p.keeps(len(nodes) > 0) {
+		p.rare.carried = nodes
 	}
 }
 

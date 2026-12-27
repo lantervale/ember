@@ -71,6 +71,8 @@ func some(t *testing.T, kind reflect.Type) reflect.Value {
 		value.SetUint(7)
 	case reflect.Pointer:
 		value.Set(reflect.New(kind.Elem()))
+	case reflect.Slice:
+		value.Set(reflect.MakeSlice(kind, 1, 1))
 	case reflect.Struct:
 		first := value.Field(0)
 		if first.CanFloat() {
@@ -128,7 +130,7 @@ func TestReadingAndSettingZeroesAllocatesNothing(t *testing.T) {
 		_, _ = Chosen(n)
 		_ = ChosenSource(n)
 		_ = Density(n)
-		_ = n.Flow()
+		_ = Carried(n)
 		Unchoose(n)
 		n.Forget()
 	})

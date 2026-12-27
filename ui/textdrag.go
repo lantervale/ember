@@ -274,14 +274,14 @@ func (d *Document) showGhost() {
 	}
 	styleAt(b, g.from.X-g.grab.X, g.from.Y-g.grab.Y)
 	g.ghost = b
-	d.html.Append(b)
+	dom.Carry(d.html, b)
 }
 
 // endTextDrag ends the drag, its ghost gone.
 func (d *Document) endTextDrag() {
 	g := &d.textDrag
-	if b := g.ghost; b != nil && b.Parent() != nil {
-		b.Parent().Remove(b)
+	if b := g.ghost; b != nil {
+		dom.Drop(b)
 	}
 	*g = textDrag{}
 }

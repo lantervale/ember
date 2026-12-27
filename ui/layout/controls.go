@@ -83,7 +83,7 @@ func (t *tree) buildSelectParts(n *node) {
 
 	var flow []item
 	if d.Before != nil {
-		flow = append(flow, t.flatten(n, []*dom.Node{d.Before})...)
+		flow = append(flow, t.flatten(n, only(d.Before))...)
 	}
 
 	st := computed.Initial()
@@ -98,7 +98,7 @@ func (t *tree) buildSelectParts(n *node) {
 	flow = append(flow, item{part: label})
 
 	if d.After != nil {
-		flow = append(flow, t.flatten(n, []*dom.Node{d.After})...)
+		flow = append(flow, t.flatten(n, only(d.After))...)
 	}
 	t.buildItems(n, t.lift(n, flow))
 }
