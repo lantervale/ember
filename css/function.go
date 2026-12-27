@@ -138,10 +138,10 @@ func functionParam(cs []Component) (funcParam, error) {
 // a whole syntax in type().
 func typeOf(cs []Component) (syntax, error) {
 	if len(cs) == 1 && cs[0].Kind == Function && strings.EqualFold(cs[0].Text, "type") {
-		return parseSyntax(join(cs[0].Args))
+		return parseSyntax(syntaxText(cs[0].Args))
 	}
 
-	syn, err := parseSyntax(join(cs))
+	syn, err := parseSyntax(syntaxText(cs))
 	if err != nil {
 		return syntax{}, err
 	}
