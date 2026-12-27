@@ -61,3 +61,14 @@ func TestAnElementOfAnotherNameIsInlineAndTakesTheRulesOfItsName(t *testing.T) {
 	assert.Equal(t, "inline", display)
 	assert.Equal(t, "#008000", color)
 }
+
+func TestASheetInItsOwnLinksAddressIsRead(t *testing.T) {
+	d := laidOut(t, `<!DOCTYPE html>
+<link rel="stylesheet" href="data:text/css,p{color:%23008000}">
+<p id="p">text</p>`)
+
+	p := d.ByID("p")
+	require.NotNil(t, p)
+	color, _ := css.ComputedValue(d, p, "color")
+	assert.Equal(t, "#008000", color)
+}
