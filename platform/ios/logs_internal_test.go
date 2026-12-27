@@ -61,3 +61,12 @@ func write(t *testing.T, folder, name, text string) {
 		t.Fatal(err)
 	}
 }
+
+func TestWhoStartsTheAppChoosesWhereItsLogsGo(t *testing.T) {
+	chosen := t.TempDir()
+	t.Setenv("EMBER_CRASH_DIR", chosen)
+
+	if folder := logsFolder(); folder != chosen {
+		t.Fatalf("the logs go in %s, want %s", folder, chosen)
+	}
+}
