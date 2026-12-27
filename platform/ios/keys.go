@@ -15,7 +15,7 @@ type typing struct {
 }
 
 func newTyping(in *input.State) *typing {
-	return &typing{in: in, held: map[input.Key]int{}}
+	return &typing{in: in, held: make(map[input.Key]int)}
 }
 
 // key is a key of a plugged-in keyboard, by its USB HID usage, going down or up.
