@@ -10532,13 +10532,11 @@ css/css-inline/initial-letter/initial-letter-float-001.html ref
 css/css-inline/initial-letter/initial-letter-layout-text-decoration-underline.html ref
 css/css-inline/initial-letter/initial-letter-raise-initial-slr.html ref
 css/css-inline/initial-letter/initial-letter-raise-initial-srl.html ref
-css/css-inline/initial-letter/initial-letter-raise-initial.html ref
 css/css-inline/initial-letter/initial-letter-raised-sunken-caps-raise.html ref
 css/css-inline/initial-letter/initial-letter-raised-sunken-caps-sunken.html ref
 css/css-inline/initial-letter/initial-letter-short-para-initial-letter-wraps.html ref
 css/css-inline/initial-letter/initial-letter-sunk-initial-slr.html ref
 css/css-inline/initial-letter/initial-letter-sunk-initial-srl.html ref
-css/css-inline/initial-letter/initial-letter-sunk-initial.html ref
 css/css-inline/initial-letter/initial-letter-with-first-line.html ref
 css/css-inline/inline-block-baseline-with-block-in-inline.html ref
 css/css-inline/inline-block-last-baseline-skips-non-contributing-block-in-inline.html ref

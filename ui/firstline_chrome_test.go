@@ -107,10 +107,12 @@ p { margin: 0 0 12px; }
 
 // A letter whose ink goes under its baseline, a round one by its
 // overshoot, a Q, a J or a p by its tail, ends the lines beside it where
-// Chrome's does.
+// Chrome's does. The width leaves 2 pt after the last word of each of these
+// lines: Chrome on Linux has a wider letter (TestInitialLettersMatchChrome),
+// which would push out a word that only just fits.
 func TestInitialLettersReachingUnderTheirBaselineMatchChrome(t *testing.T) {
 	d := usual.Document(css.CSS(`
-body { margin: 8px; font-size: 16px; width: 360px; }
+body { margin: 8px; font-size: 16px; width: 350px; }
 p { margin: 0 0 12px; }
 p::first-letter { initial-letter: 3; }
 .tight { line-height: 16px; }
@@ -134,14 +136,16 @@ p::first-letter { initial-letter: 3; }
 
 // In vertical-rl and vertical-lr a letter's ink is centered on its capitals: a p or a Q
 // ends the lines beside it about where a D does, an x sooner. In the sideways modes they
-// end as in horizontal lines.
+// end as in horizontal lines. The line height keeps the end of each letter over half a
+// point from a line's edge, and the height leaves 3 pt after the last word beside it:
+// Chrome on Linux rounds the ink to whole pixels.
 func TestVerticalInitialLettersEndTheLinesBesideThemWhereChromesDo(t *testing.T) {
 	for _, mode := range []string{"vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr"} {
 		t.Run(mode, func(t *testing.T) {
 			for _, size := range []string{"2", "3", "4"} {
 				d := usual.Document(css.CSS(`
 body { margin: 8px; font-size: 16px; }
-p { margin: 0 20px 0 0; height: 300px; float: left; writing-mode: ` + mode + `; }
+p { margin: 0 20px 0 0; height: 294px; float: left; line-height: 30px; writing-mode: ` + mode + `; }
 p::first-letter { initial-letter: ` + size + `; }
 `))
 				for _, opening := range []string{"Down ", "Queens ", "Jumping ", "pages ", "yes ", "xylem "} {
