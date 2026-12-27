@@ -206,6 +206,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `hyphens` and `hyphenate-character` (a soft hyphen takes no room and shows nothing, but where its line breaks, which then ends in the hyphen; `none` breaks at none)
 - `text-box`
 - `text-box-trim` and `text-box-edge` ([below](#trimming-the-text-box))
+- `margin-trim` ([below](#trimming-the-margins-at-a-blocks-edges))
 - `tab-size`
 - `text-overflow`
 - `line-clamp` and `-webkit-line-clamp` ([below](#clamping-lines))
@@ -650,6 +651,16 @@ A card's text cut after a few lines, its last ending in an ellipsis, is the web'
 h1, h2, figcaption { text-wrap: balance; }
 p { text-wrap: pretty; }
 ```
+
+### Trimming the margins at a block's edges
+
+`margin-trim` drops the margins of a block's children that meet its own top or bottom, so the first and the last need no rule of their own.
+
+- `block-start` trims the top, `block-end` the bottom, `block` both. The inline edges are refused, as in Chrome.
+- It holds past the block's own padding, and reaches a margin deeper down where it would collapse with the child's.
+- Empty blocks at the end lose both margins, and stand where the last block with a height ends.
+- In columns, only what stands first and last in the whole box is trimmed.
+- Floats, and the items of a flex or grid container, keep their margins.
 
 ### Trimming the text box
 

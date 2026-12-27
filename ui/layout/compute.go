@@ -72,6 +72,9 @@ type input struct {
 	probe bool
 	// clamp is what a line clamp asks of a block in its flow.
 	clamp clampIn
+	// trimEnd is set where the block's end meets an edge that trims the margins ending
+	// there (margin-trim).
+	trimEnd bool
 }
 
 // clampIn is what a line clamp asks of a block in the flow of the box clamping its lines:
