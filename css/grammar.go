@@ -695,7 +695,7 @@ var checks = map[string]check{
 	"accent-color":                    single(either(words("auto"), colorTerm)),
 	"caret-color":                     single(either(words("auto"), colorTerm)),
 	"object-fit":                      single(words(kwFill, "contain", "cover", "none", "scale-down")),
-	"object-position":                 checkPosition,
+	propObjectPosition:                checkPlace,
 	"object-view-box":                 checkObjectViewBox,
 	"box-shadow":                      checkBoxShadow,
 	computed.PropOutlineWidth:         single(borderWidth),
@@ -1487,6 +1487,16 @@ func checkPosition(v []Component) error {
 	return err
 }
 
+// checkPlace checks CSS's <position>: a <bg-position> but for three values, which only
+// the layers of a background and of a mask take.
+func checkPlace(v []Component) error {
+	if len(v) == 3 {
+		return errThreeValues
+	}
+
+	return checkPosition(v)
+}
+
 // parsePosition reads CSS's <bg-position>: one or two values (keywords or lengths), or
 // three or four as edges with offsets ("right 6px center", "left 10% bottom 2px").
 func parsePosition(v []Component) (position, error) {
@@ -1542,11 +1552,12 @@ func (p *position) set(axis byte, kw Component, off *Component) error {
 
 // pair reads a two-value position, each a keyword or an offset.
 func (p *position) pair(a, b Component) error {
-	if isYEdge(a) || isXEdge(b) {
+	areWords := isEdge(a) && isEdge(b)
+	if areWords && (isYEdge(a) || isXEdge(b)) {
 		a, b = b, a
 	}
 	if isYEdge(a) || isXEdge(b) {
-		return fmt.Errorf("bad background-position")
+		return fmt.Errorf("a position goes across, then down")
 	}
 	for i, c := range []Component{a, b} {
 		axis := byte('x' + i)
