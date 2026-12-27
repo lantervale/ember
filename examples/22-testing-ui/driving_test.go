@@ -70,11 +70,11 @@ func TestAColourIsReadBackInHexadecimal(t *testing.T) {
 	doc, _, _ := shown(card, plain)
 
 	blue, _ := css.ComputedValue(doc, card, "background-color")
-	clear, _ := css.ComputedValue(doc, plain, "background-color")
+	unset, _ := css.ComputedValue(doc, plain, "background-color")
 	shade, _ := css.ComputedValue(doc, card, "color")
 
 	assert.Equal(t, "#3b6ea5", blue)
-	assert.Equal(t, "#00000000", clear)
+	assert.Equal(t, "#00000000", unset)
 	assert.Equal(t, "#ffffff80", shade)
 }
 
