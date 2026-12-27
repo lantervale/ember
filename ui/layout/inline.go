@@ -1349,7 +1349,7 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft []map[in
 			from = n - 1
 			b.WriteRune(ch)
 			emit(gap)
-			afterSpace = ch == ' '
+			afterSpace = ch == ' ' && collapses(ws)
 		case string(ch) == zeroWidthSpace || ch == softHyphenChar && r.st.Hyphens != computed.HyphensNone:
 			emit(word)
 			// a space after it follows no space: the spaces round it never collapse
