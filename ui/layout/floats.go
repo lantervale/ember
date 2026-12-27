@@ -147,9 +147,11 @@ func (s segment) floatInsets() [2]float32 {
 }
 
 // place puts a float's margin box in the context, at or below minY, and returns its
-// top-left corner.
+// top-left corner. Margins that leave the box less than nothing wide or tall make it
+// nothing, as Chrome's exclusion does: a band cannot end above its top.
 func (c *floatContext) place(box size, minY float32, cbInsets [2]float32, side floatSide,
 	clearing computed.Clear) point {
+	box = size{fmax(box.w, 0), fmax(box.h, 0)}
 	c.has = true
 	c.placed++
 	p := c.placeInner(box, minY, cbInsets, side, clearing)
