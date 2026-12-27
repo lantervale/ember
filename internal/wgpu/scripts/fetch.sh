@@ -1,7 +1,9 @@
 #!/bin/sh
 # Fetches the wgpu-native library matching the vendored header into
 # internal/wgpu/lib/<os>-<arch>/, which git ignores. A game run from the
-# source tree loads it from there.
+# source tree loads it from there. The iOS simulator's library is its own
+# build, for GOOS=ios all the same: "iossimulator" as the os fetches it,
+# into iossimulator-<arch>/.
 #
 #	internal/wgpu/scripts/fetch.sh [goos goarch]
 #
@@ -19,6 +21,9 @@ case "$goos-$goarch" in
 	linux-arm64) asset=linux-aarch64; lib=libwgpu_native.so ;;
 	windows-amd64) asset=windows-x86_64-gnu; lib=wgpu_native.dll ;;
 	windows-arm64) asset=windows-aarch64-msvc; lib=wgpu_native.dll ;;
+	ios-arm64) asset=ios-aarch64; lib=libwgpu_native.dylib ;;
+	iossimulator-arm64) asset=ios-aarch64-simulator; lib=libwgpu_native.dylib ;;
+	iossimulator-amd64) asset=ios-x86_64-simulator; lib=libwgpu_native.dylib ;;
 	*) echo "fetch: no wgpu-native build for $goos-$goarch" >&2; exit 1 ;;
 esac
 releases=${EMBER_WGPU_RELEASES:-https://github.com/gfx-rs/wgpu-native/releases/download}
