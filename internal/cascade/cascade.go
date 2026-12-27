@@ -46,35 +46,86 @@ func FlatBuckets() func() {
 
 func (b *buckets) add(sel selectors.Selector, e entry) {
 	last := selectors.SubjectCompound(sel)
-	switch {
-	case flatBuckets:
+	if flatBuckets {
 		b.any = append(b.any, e)
-	case len(last.IDs()) > 0:
+		return
+	}
+	if b.file(last, e) {
+		return
+	}
+	if alternatives := alternativesOf(last); alternatives != nil {
+		e.split = true
+		for _, a := range alternatives {
+			b.file(selectors.SubjectCompound(a), e)
+		}
+		return
+	}
+	b.any = append(b.any, e)
+}
+
+// file puts e in the bucket c's own key names, its first id, class or
+// type, :root or its first attribute, and reports it did: false for a
+// compound of no key, which every element must try.
+func (b *buckets) file(c *selectors.Compound, e entry) bool {
+	switch {
+	case len(c.IDs()) > 0:
 		if b.byID == nil {
 			b.byID = map[string][]entry{}
 		}
-		b.byID[last.IDs()[0]] = append(b.byID[last.IDs()[0]], e)
-	case len(last.Classes()) > 0:
+		b.byID[c.IDs()[0]] = append(b.byID[c.IDs()[0]], e)
+	case len(c.Classes()) > 0:
 		if b.byClass == nil {
 			b.byClass = map[string][]entry{}
 		}
-		b.byClass[last.Classes()[0]] = append(b.byClass[last.Classes()[0]], e)
-	case selectors.TagOf(last) != dom.TextTag:
+		b.byClass[c.Classes()[0]] = append(b.byClass[c.Classes()[0]], e)
+	case selectors.TagOf(c) != dom.TextTag:
 		if b.byTag == nil {
 			b.byTag = make(map[dom.Tag][]entry)
 		}
-		b.byTag[selectors.TagOf(last)] = append(b.byTag[selectors.TagOf(last)], e)
-	case asksRoot(last):
+		b.byTag[selectors.TagOf(c)] = append(b.byTag[selectors.TagOf(c)], e)
+	case asksRoot(c):
 		b.root = append(b.root, e)
-	case bucketAttribute(last) != "":
+	case bucketAttribute(c) != "":
 		if b.byAttr == nil {
 			b.byAttr = map[string][]entry{}
 		}
-		name := bucketAttribute(last)
+		name := bucketAttribute(c)
 		b.byAttr[name] = append(b.byAttr[name], e)
 	default:
-		b.any = append(b.any, e)
+		return false
 	}
+
+	return true
+}
+
+// alternativesOf are the selectors of the first :is() or :where() of c,
+// a subject of no key of its own, when each of them has one at its
+// subject: the selector is then filed under each, an element matching
+// it meeting it in one of the buckets it tries. Nil when some
+// alternative has no key, or nests the parent's selector.
+func alternativesOf(c *selectors.Compound) []selectors.Selector {
+	for _, p := range selectors.PseudoClasses(c) {
+		if p.Kind() != selectors.KindIs && p.Kind() != selectors.KindWhere {
+			continue
+		}
+		alternatives := p.Selectors()
+		for _, a := range alternatives {
+			subject := selectors.SubjectCompound(a)
+			if selectors.Nests(subject) || !keyed(subject) {
+				return nil
+			}
+		}
+
+		return alternatives
+	}
+
+	return nil
+}
+
+// keyed reports whether c has a key of its own, one file puts it under.
+func keyed(c *selectors.Compound) bool {
+	return len(c.IDs()) > 0 || len(c.Classes()) > 0 || selectors.TagOf(c) != dom.TextTag ||
+		asksRoot(c) || bucketAttribute(c) != ""
 }
 
 // The attributes an element holds apart from the rest: by a field, not in
@@ -354,6 +405,9 @@ type entry struct {
 	// anc are the names the selector requires of its subject's
 	// ancestors (ancestorHashes).
 	anc []uint32
+	// split is set on the copies of a selector filed under each
+	// alternative of its subject's :is(): an element tries it once.
+	split bool
 }
 
 // indexed is what the cascade finds the rules of s by, made once.
@@ -495,8 +549,10 @@ type matcher struct {
 	// the default's rank: the user agent's, then those given (AddDefault).
 	defaults int
 	best     map[int]ranked
-	rules    []int
-	out      []applied
+	// tried are the split selectors tried for the element in the sheet.
+	tried map[[2]int]bool
+	rules []int
+	out   []applied
 	// groups are the matched declarations by what they share, decls those of all the
 	// groups in a row.
 	groups []group
@@ -561,7 +617,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 				continue
 			}
 		}
-		clear(m.best)
+		m.nextSheet()
 		var off []bool
 		if m.off != nil {
 			off = m.off[si]
@@ -724,6 +780,9 @@ func (m *matcher) try(s *rules.Sheet, es []entry, e *dom.Node, off []bool) {
 		if off != nil && off[en.rule] || filtered && len(en.anc) > 0 && !m.anc.mayHave(en.anc) {
 			continue
 		}
+		if en.split && m.triedBefore(en) {
+			continue
+		}
 		r := &s.Rules[en.rule]
 		sel := r.Selectors()[en.sel]
 		if !m.active(sel, r.Look()) {
@@ -747,6 +806,30 @@ func (m *matcher) try(s *rules.Sheet, es []entry, e *dom.Node, off []bool) {
 		}
 		m.native = m.native || r.Look() == rules.NativeLook || selectors.OfNativeLook(sel)
 	}
+}
+
+// nextSheet forgets what the matcher kept of the sheet before: the best
+// rank of each rule, and the split selectors tried for the element.
+func (m *matcher) nextSheet() {
+	clear(m.best)
+	if len(m.tried) > 0 {
+		clear(m.tried)
+	}
+}
+
+// triedBefore reports whether en, a selector filed under several buckets,
+// was tried for the element already, and notes it otherwise.
+func (m *matcher) triedBefore(en *entry) bool {
+	key := [2]int{en.rule, en.sel}
+	if m.tried[key] {
+		return true
+	}
+	if m.tried == nil {
+		m.tried = map[[2]int]bool{}
+	}
+	m.tried[key] = true
+
+	return false
 }
 
 // active reports whether sel, of a rule that holds in look, holds as the
