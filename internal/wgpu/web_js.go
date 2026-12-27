@@ -169,6 +169,11 @@ func (ad *Adapter) RequestDevice() (*Device, error) {
 	return d, nil
 }
 
+// UniformLimit is the most bytes of a uniform buffer a bind group may bind.
+func (d *Device) UniformLimit() int {
+	return d.v.Get("limits").Get("maxUniformBufferBindingSize").Int()
+}
+
 // TakeError is the last error no error scope caught, or the device's loss,
 // nil for none, and clears the error (the loss stays: a lost device stays
 // lost).

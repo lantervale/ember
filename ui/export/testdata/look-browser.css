@@ -63,6 +63,10 @@ q::before { content: open-quote; }
 q::after { content: close-quote; }
 big { font-size: larger; }
 center { text-align: -webkit-center; }
+nobr { white-space-collapse: collapse; text-wrap-mode: nowrap; white-space-trim: none; }
+wbr::before { content: "​"; white-space-collapse: collapse; text-wrap-mode: wrap; white-space-trim: none; }
+marquee { display: inline-block; text-align: initial; }
+strike { text-decoration-line: line-through; text-decoration-style: solid; text-decoration-color: currentcolor; text-decoration-thickness: auto; }
 fieldset { margin-inline-start: 2px; margin-inline-end: 2px; padding-block-start: 0.35em; padding-block-end: 0.625em; padding-inline-start: 0.75em; padding-inline-end: 0.75em; border-top-width: 2px; border-right-width: 2px; border-bottom-width: 2px; border-left-width: 2px; border-top-style: groove; border-right-style: groove; border-bottom-style: groove; border-left-style: groove; border-top-color: threedface; border-right-color: threedface; border-bottom-color: threedface; border-left-color: threedface; border-image-source: none; border-image-slice: initial; border-image-width: initial; border-image-outset: initial; border-image-repeat: initial; min-width: min-content; }
 fieldset { display: flow-root; }
 fieldset > legend { width: fit-content; }

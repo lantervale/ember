@@ -24,7 +24,7 @@ func TestAnEasingWrittenFromItsValueReadsAsTheSame(t *testing.T) {
 		"steps(4, end)":                     "steps(4)",
 		"steps(4, jump-end)":                "steps(4)",
 		"Steps(4, START)":                   "steps(4, start)",
-		"steps(4, jump-start)":              "steps(4, start)",
+		"steps(4, jump-start)":              "steps(4, jump-start)",
 		"steps(4, jump-none)":               "steps(4, jump-none)",
 		"steps(4, jump-both)":               "steps(4, jump-both)",
 		"cubic-bezier(0.25, 0.1, 0.25, 1)":  "cubic-bezier(0.25, 0.1, 0.25, 1)",
@@ -60,6 +60,8 @@ func TestATextThatIsNotOneEasingIsEase(t *testing.T) {
 		"steps()",
 		"steps(0)",
 		"steps(2, middle)",
+		"steps(1, jump-none)",
+		"steps(calc(0 / 0), jump-none)",
 	} {
 		assert.Equal(t, computed.Easing{}, easingOf(text), text)
 	}

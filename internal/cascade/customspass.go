@@ -33,20 +33,53 @@ type customsChange struct {
 	// was itself, or the registry's copy of it with a property reset.
 	from *computed.Identity
 	// names are those whose value differs between the two, worked out
-	// when first asked.
+	// when first asked (moved).
 	names map[string]bool
-	named bool
 }
 
-// changed reports whether one of reads, sorted, names a custom property
+// moved reports whether one of reads, sorted, names a custom property
 // the change moved.
-func (c *customsChange) changed(reads []string) bool {
-	if !c.named {
-		c.named = true
-		c.names = movedNames(c.was, c.now)
+func (r *restyler) moved(c *customsChange, reads []string) bool {
+	if len(reads) == 0 {
+		return false
+	}
+	if c.names == nil {
+		c.names = r.movedOf(c.was, c.now)
 	}
 
 	return slices.ContainsFunc(reads, func(name string) bool { return c.names[name] })
+}
+
+// movedKey tells two Customs apart by identity, for the names moved
+// between them this run (moved).
+type movedKey struct {
+	was, now *computed.Identity
+}
+
+// movedEntry holds the two Customs with their names, so that neither is
+// freed, and its identity reused, while the entry stands.
+type movedEntry struct {
+	was, now computed.Customs
+	names    map[string]bool
+}
+
+// movedOf is movedNames of was and now, worked out once a run for the two:
+// a page of design tokens has hundreds of names, and every parent whose
+// values a flip moved passes its children a change of the same two maps,
+// which the children with none of their own share by identity.
+func (r *restyler) movedOf(was, now computed.Customs) map[string]bool {
+	key := movedKey{was: was.Identity(), now: now.Identity()}
+	if entry, ok := r.movedPairs[key]; ok {
+		return entry.names
+	}
+	names := movedNames(was, now)
+	r.restyles.Walks++
+	if r.movedPairs == nil {
+		r.movedPairs = map[movedKey]movedEntry{}
+	}
+	r.movedPairs[key] = movedEntry{was: was, now: now, names: names}
+
+	return names
 }
 
 // movedNames are the custom properties whose value or taint differs
@@ -99,6 +132,14 @@ func (r *restyler) passed(old, next *computed.Computed, change inheritance) *cus
 	if change != inheritsCustoms || old == nil || r.stylesQueried {
 		return nil
 	}
+	if shared := r.recustom; shared != nil && shared.was.Identity() == old.Customs.Identity() &&
+		shared.now.Identity() == next.Customs.Identity() {
+		// The element's maps are its parent's, before and after: its
+		// children's change is the one it was passed.
+		r.restyles.Shared++
+		return shared
+	}
+	r.restyles.Changes++
 
 	return &customsChange{was: old.Customs, now: next.Customs, from: r.inheritedOf(old).Identity()}
 }
@@ -144,7 +185,7 @@ func (r *restyler) recustomed(old, parent *computed.Computed) *computed.Computed
 		r.restyles.Missed.Map++
 		return nil
 	}
-	if change.changed(old.Reads) {
+	if r.moved(change, old.Reads) {
 		r.restyles.Missed.Reads++
 		return nil
 	}
@@ -195,6 +236,11 @@ type Restyles struct {
 	// Missed counts the elements the pass could not take: their map was
 	// not their parent's (Map), their values read a name moved (Reads).
 	Missed struct{ Map, Reads int }
+	// Changes counts the changes of custom properties made for the
+	// parents, Shared those passed on as they were to the children whose
+	// maps are the parent's, and Walks the pairs of maps compared for the
+	// names moved (movedOf).
+	Changes, Shared, Walks int
 }
 
 func (c *Restyles) count(own, deep, customs bool) {
