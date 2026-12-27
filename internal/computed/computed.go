@@ -286,6 +286,15 @@ func Ensure(c *Computed) *Computed {
 //nolint:gochecknoglobals // the one zero style Zero copies
 var zero = Blank()
 
+func unlimitedHyphenation() Hyphenation {
+	auto := HyphenLimit{Auto: true}
+
+	return Hyphenation{
+		Chars: HyphenChars{Limits: [3]HyphenLimit{auto, auto, auto}, Count: 1},
+		Lines: HyphenLines{NoLimit: true},
+	}
+}
+
 // Initial is CSS's initial values, with ui's box-sizing: border-box.
 func Initial() *Computed {
 	c := Blank()
@@ -311,8 +320,9 @@ func Initial() *Computed {
 			Color:      color.Color{A: 1},
 			TextAlign:  Start,
 			Orphans:    2, Widows: 2,
-			TabSize: TabSize{Spaces: 8},
-			Visible: true,
+			TabSize:     TabSize{Spaces: 8},
+			Visible:     true,
+			Hyphenation: unlimitedHyphenation(),
 		},
 		Look: &Look{
 			Opacity: 1, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
@@ -1332,15 +1342,11 @@ type HyphenLines struct {
 	NoLimit bool
 }
 
-// Hyphenation is how words break with hyphens: hyphens, and
-// hyphenate-character as getComputedStyle writes it, then the limits of
-// hyphenate-limit-chars and hyphenate-limit-lines. Nothing hyphenates
-// yet.
+// Hyphenation is the limits of hyphenate-limit-chars and
+// hyphenate-limit-lines. Nothing hyphenates yet.
 type Hyphenation struct {
-	Hyphens   string
-	Character string
-	Chars     HyphenChars
-	Lines     HyphenLines
+	Chars HyphenChars
+	Lines HyphenLines
 }
 
 // FontMetric is the measure of a font font-size-adjust keeps in
