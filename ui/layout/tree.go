@@ -809,6 +809,7 @@ func (t *tree) buildItems(n *node, items []item) {
 			inFlow = true
 		} else {
 			emptyParts(run, len(n.kids))
+			n.takePlaced(anon)
 		}
 		run = nil
 	}
@@ -955,6 +956,16 @@ func (n *node) liftFloats(anon *node) {
 		n.anonymous = true
 	}
 	anon.kids = kept
+}
+
+// takePlaced moves to n what stands out of the flow in anon, an anonymous block of no line
+// that n does not keep.
+func (n *node) takePlaced(anon *node) {
+	for _, k := range anon.kids {
+		k.parent = n
+		n.kids = append(n.kids, k)
+	}
+	anon.kids = nil
 }
 
 // raisedRoom is an empty block of anon's style h tall beside it: the room a
