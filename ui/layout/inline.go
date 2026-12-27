@@ -120,6 +120,8 @@ type inlineContent struct {
 	// height is the owner's content height its atomic inlines' percentages are of, none
 	// where it depends on the content.
 	height float32
+	// widest is the content width the owner's max-width allows, none without one.
+	widest float32
 	// space is the advance of a space in the owner's font.
 	space float32
 	// lineBoxes are the tops and bottoms of the lines last placed or written.
@@ -1323,12 +1325,14 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 		case removed[at]:
 		case ch == '\n' || ch == '\t' || ch == lineSeparator || ch == paragraphSeparator:
 			emit(word)
+			c.splitBeforeSpace(i, ch, level)
 			afterSpace = c.control(fonts, r.st, i, n-1, ch, level)
 		case ch == ' ':
 			emit(word)
 			if collapses(ws) && afterSpace {
 				continue
 			}
+			c.splitBeforeSpace(i, ch, level)
 			from = n - 1
 			b.WriteRune(' ')
 			emit(gap)
@@ -3762,9 +3766,24 @@ func asciiText(s string) bool {
 	return true
 }
 
+// lineRoom is how wide the lines are broken in avail, for content minW to maxW wide. sized
+// tells the box has a width of its own; one that takes its content's is no narrower than
+// minW, nor are its lines, unless its max-width is.
+func (c *inlineContent) lineRoom(avail, minW, maxW float32, sized bool) float32 {
+	if !sized {
+		return max(min(avail, maxW), fmin(minW, c.widest))
+	}
+	if c.hangsOnParent() {
+		return avail
+	}
+
+	return min(avail, maxW)
+}
+
 // measure is the inline content's size and baselines, Taffy's measure function for text.
 // Lines break at the available width; content wider than that (a word that breaks only
-// with overflow-wrap, or not at all) widens the size it reports, not the lines.
+// with overflow-wrap, or not at all) widens the size it reports; lineRoom says whether it
+// widens the lines too.
 func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, clamp int) (size, float32, float32,
 	int) {
 	minW, maxW := t.contentWidths(c, parent)
@@ -3777,10 +3796,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 		case maxContent:
 			lineW = maxW
 		case definite:
-			lineW = min(avail.w.v, maxW)
-			if some(parent.w) && c.hangsOnParent() {
-				lineW = avail.w.v
-			}
+			lineW = c.lineRoom(avail.w.v, minW, maxW, some(parent.w))
 		}
 		w = max(lineW, minW)
 	}

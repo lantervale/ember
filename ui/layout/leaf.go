@@ -114,6 +114,8 @@ func (t *tree) leaf(n *node, in input, ctx *blockContext) output {
 	}
 	if c := n.inline; c != nil {
 		c.height = none
+		// a flex item's own maximum is not among the sizes it is measured with
+		c.widest = resolveMaxSize(st, in.parent).mAdd(adj).w - inset.horizontal()
 		if some(nodeSize.h) {
 			c.height = max(mClamp(nodeSize.h, minSize.h, maxSize.h)-inset.vertical(), 0)
 		} else if n.box.Kind == box.AnonymousBlock {

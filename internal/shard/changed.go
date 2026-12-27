@@ -12,6 +12,22 @@ import (
 // their own.
 const pages = "ui/internal/pages/"
 
+// looks are the folders of internal/ that decide how a page looks, which ui's Chrome tests
+// check and none of their own does. What another folder changes waits for the nightly
+// (Merlin, 27 December 2026, #1614).
+//
+//nolint:gochecknoglobals // a list, never changed
+var looks = []string{
+	"internal/cascade",
+	"internal/computed",
+	"internal/conditions",
+	"internal/draw",
+	"internal/properties",
+	"internal/selectors",
+	"internal/shape",
+	"internal/values",
+}
+
 // chromeTag finds the chrome tag in a test file's build constraint.
 var chromeTag = regexp.MustCompile(`(?m)^//go:build .*\bchrome\b`)
 
@@ -28,32 +44,36 @@ func Changed(module fs.FS, files, roots []string) []string {
 			continue
 		}
 
-		folder, found := checkedBy(module, file)
-		if !found || !under(folder, roots) || !plainPath.MatchString(folder) {
-			continue
+		for _, folder := range checkedBy(module, file) {
+			if under(folder, roots) && plainPath.MatchString(folder) {
+				packages = append(packages, "./"+folder)
+			}
 		}
-		packages = append(packages, "./"+folder)
 	}
 	slices.Sort(packages)
 
 	return slices.Compact(packages)
 }
 
-// checkedBy is the package whose Chrome tests check file: the nearest folder above it that
-// has some, so ui's pixel pages check ui/paint. A page is ui's, which draws it.
-func checkedBy(module fs.FS, file string) (string, bool) {
+// checkedBy is the packages whose Chrome tests check file: the nearest folder above it that
+// has some, so ui's pixel pages check ui/paint. A page is ui's, which draws it. What decides
+// how a page looks is css's, ui's and its layout's.
+func checkedBy(module fs.FS, file string) []string {
 	if page, isPage := strings.CutPrefix(file, pages); isPage && strings.Contains(page, "/") {
-		return "ui", true
+		return []string{"ui"}
+	}
+	if under(file, looks) {
+		return []string{"css", "ui", "ui/layout"}
 	}
 
 	for folder := path.Dir(file); folder != "."; folder = path.Dir(folder) {
 		fixture := slices.Contains(strings.Split(folder, "/"), "testdata")
 		if !fixture && hasChromeTests(module, folder) {
-			return folder, true
+			return []string{folder}
 		}
 	}
 
-	return "", false
+	return nil
 }
 
 func under(folder string, roots []string) bool {
