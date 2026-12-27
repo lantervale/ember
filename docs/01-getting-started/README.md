@@ -102,6 +102,10 @@ style.Rule(
 
 A finger scrolls what is under it, and throws it ([Touch](../08-input/06-touch.md#a-finger-on-a-page)).
 
+The phone's keyboard comes up while a text field has the caret, and goes with it. It covers the bottom of the window: a program is not told how much of it yet, so keep a field in the upper half. Text an input method composes, Japanese for one, comes once it is finished.
+
+The workflow "iOS" (`.github/workflows/ios.yml`), started by hand on GitHub, runs `17-controls` in a simulator and works it as a finger does; its pictures are the run's artifact.
+
 [ember on a phone](../03-windows/08-on-a-phone.md) says what is proven and what is not.
 
 ## Run in the browser
