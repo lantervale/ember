@@ -9,6 +9,7 @@ import (
 
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -82,4 +83,17 @@ func TestATipHasNoPlaceAmongSiblings(t *testing.T) {
 	l.frames(2)
 
 	assert.Equal(t, "6px", shownValue(l, tip, "padding-left"), "it stands alone")
+}
+
+func TestATipsGeneratedBoxCountsAndQuotes(t *testing.T) {
+	row, link, _ := titledRow()
+	l := liveDoc(t, row)
+	css.AddSheet(l.doc, `
+		.ember-title-tip { counter-increment: tips }
+		.ember-title-tip::before { content: counter(tips) open-quote }`)
+	l.rest(link.Box().Center(), 40)
+	tip := l.doc.TitleTip()
+	require.NotNil(t, tip)
+
+	assert.Equal(t, "1“", dom.Data(tip).Before.Text())
 }
