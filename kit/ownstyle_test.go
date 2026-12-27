@@ -178,3 +178,17 @@ func TestTheRowsOfAFooterHaveNoStripes(t *testing.T) {
 
 	assert.Equal(t, "#00000000", value)
 }
+
+func TestTheCellsOfASelectedRowTakeTheProgramsColour(t *testing.T) {
+	row := kit.TableRow("walls")
+	table := kit.Table([]*ui.Node{kit.TableColumn("Name")}, []*ui.Node{row})
+	blue := style.Set(kit.RowSelectedColor, style.RGB(0, 0, 255))
+	d := usual.Document(kit.Theme())
+	d.Body().Append(html.Div(ui.Styled(blue), table))
+	d.SetSelected(kit.TableGrid(table), 0)
+	d.Layout(geom.V2(300, 300))
+
+	value, _ := css.ComputedValue(d, kit.CellOf(row, 0), "background-color")
+
+	assert.Equal(t, "#0000ff", value)
+}

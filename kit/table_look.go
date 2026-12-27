@@ -103,7 +103,7 @@ var (
 			style.Attribute("aria-selected", "true"),
 			style.Color(style.Var(RowSelectedTextColor)),
 			style.Set(cellCorner, style.Px(4)),
-			style.Set(cellColor, style.Hex("#e0a040")),
+			style.SetFrom(cellColor, RowSelectedColor),
 		),
 		style.When(
 			style.Attribute("aria-disabled", "true"),
