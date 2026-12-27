@@ -23,8 +23,8 @@ row := kit.TableRow("walls.tsj", "24 KB", "Tileset")
 | `kit.NoHeader()` on the table | titles shown | no titles |
 
 ```go
-d.Selected(kit.TableGrid(files))        // the selected row, -1 for none
-d.SetSelected(kit.TableGrid(files), 3)  // no event
+d.Selected(files)                       // the selected row, -1 for none
+d.SetSelected(files, 3)                 // no event
 kit.SortedBy(d, files, 1, true)         // by Size, descending, no event
 kit.SortValue(row, 1, "24")             // sorts by 24, not "24 KB"
 kit.SetDimmed(row, true)                // greyed, never selected
