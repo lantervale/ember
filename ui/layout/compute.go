@@ -4,6 +4,7 @@ import (
 	"math"
 	"slices"
 
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
 )
@@ -509,7 +510,19 @@ func (t *tree) hidden(n *node) output {
 	for _, c := range n.kids {
 		t.computeChild(c, in)
 	}
+	if n.inline != nil {
+		for _, s := range n.inline.spans {
+			emptied(s.box)
+		}
+	}
 	return sizeOutput(size{})
+}
+
+// emptied takes the box of an inline element its size and its place: no line writes them
+// while it is hidden, and that of an element blocks cut goes round those of its parts.
+func emptied(b *box.Box) {
+	b.Pos, b.Size, b.Sticky = geom.Vec2{}, geom.Vec2{}, geom.Vec2{}
+	b.Unsettle()
 }
 
 // root lays out the root node in the viewport, Taffy's compute_root_layout.
