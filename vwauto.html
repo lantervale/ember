@@ -1,0 +1,27 @@
+<!DOCTYPE html><body><textarea id=t>ab</textarea><input id=i><pre id=out></pre><script>
+const say = s => out.textContent += s + "\n";
+const st = getComputedStyle(t);
+say("textarea radius " + st.borderRadius + " border " + st.border + " appearance " + st.appearance + " padding " + st.padding);
+say("input radius " + getComputedStyle(i).borderRadius);
+const cases = {
+ "visible, short": ["", 10, 10], "visible, tall": ["", 10, 500], "auto, short": ["auto", 10, 10],
+ "auto, tall": ["auto", 10, 500], "auto, wide": ["auto", 500, 10], "auto, both": ["auto", 500, 500],
+ "scroll, short": ["scroll", 10, 10], "scroll, both": ["scroll", 500, 500],
+ "hidden, tall": ["hidden", 10, 500], "clip, tall": ["clip", 10, 500],
+ "scroll in y, short": ["hidden scroll", 10, 10], "scroll in x, short": ["scroll hidden", 10, 10], "auto in x, scroll in y": ["auto scroll", 10, 10],
+ "stable gutter, auto, short": ["auto; scrollbar-gutter: stable", 10, 10],
+ "stable gutter, hidden": ["hidden; scrollbar-gutter: stable", 10, 10],
+ "both edges, scroll": ["scroll; scrollbar-gutter: stable both-edges", 10, 10],
+ "thin, scroll": ["scroll; scrollbar-width: thin", 10, 10], "no bar, scroll": ["scroll; scrollbar-width: none", 10, 10],
+ "BODY scroll": ["BODY scroll", 10, 10], "BODY scroll in y": ["BODY hidden scroll", 10, 10], "BODY auto tall": ["BODY auto", 10, 500]
+};
+for (const [name, [over, w, h]] of Object.entries(cases)) {
+  const f = document.createElement("iframe");
+  f.style.cssText = "width:200px;height:100px;border:0"; document.body.append(f);
+  const d = f.contentDocument, body = over.startsWith("BODY ");
+  const rule = over && (body ? "body" : "html") + "{overflow:" + over.replace("BODY ", "") + "}";
+  d.open(); d.write("<!DOCTYPE html><style>*{margin:0}" + rule + "#a{width:100vw;height:100vh;position:absolute}#k{width:" + w + "px;height:" + h + "px}@media (min-width:200px){#k{color:red}}</style><div id=a></div><div id=k></div>"); d.close();
+  const g = f.contentWindow.getComputedStyle(d.getElementById("a"));
+  say(name + " | 100vw " + g.width + " 100vh " + g.height + " | client " + d.documentElement.clientWidth + "x" + d.documentElement.clientHeight + " | media 200 " + (f.contentWindow.getComputedStyle(d.getElementById("k")).color == "rgb(255, 0, 0)"));
+}
+</script></body>

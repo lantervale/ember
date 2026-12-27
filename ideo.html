@@ -1,0 +1,20 @@
+<!DOCTYPE html><style>@font-face{font-family:A;src:url(ahem.ttf)} *{margin:0} .c{font:20px/1 A,Ahem;position:relative} i{font-style:normal}</style><body><pre id=out></pre><script>
+const say = s => out.textContent += s + "\n", S = "\u3000";
+document.fonts.load("20px A").then(() => {
+const wss = ["normal","pre-line","pre-wrap","break-spaces","nowrap","pre"];
+const mk = (css, html) => { const d = document.createElement("div"); d.className = "c"; d.style.cssText = css; d.innerHTML = html; document.body.append(d); return d; };
+const rects = d => { const b = d.getBoundingClientRect(); const w = document.createTreeWalker(d, 4), r = []; let n; while (n = w.nextNode()) for (let k = 0; k < n.length; k++) { const g = document.createRange(); g.setStart(n, k); g.setEnd(n, k + 1); const q = g.getClientRects(); const last = q[q.length - 1]; r.push(n.data[k].replace(S, "_").replace(" ", "~").replace("\n", "$") + (last ? (last.left - b.left).toFixed(0) + "," + (last.top - b.top).toFixed(0) + "w" + last.width.toFixed(0) : "-")); } return r.join(" "); };
+for (const ws of wss) {
+  for (const t of ["X"+S, S+"X", "X"+S+"X", "X"+S+S+"X", "X"+S+" ", "X "+S+"X", S]) {
+    const mx = mk("white-space:"+ws+";width:max-content", t), mn = mk("white-space:"+ws+";width:min-content", t);
+    say("size " + ws + " [" + t.replaceAll(S, "_").replaceAll(" ", "~") + "] max " + mx.getBoundingClientRect().width + " min " + mn.getBoundingClientRect().width + " h " + mn.getBoundingClientRect().height);
+  }
+  for (const [w, al, t] of [[50,"left","XX"+S+"XX"],[40,"left","XX"+S+"XX"],[40,"left","XX"+S+S+S+"XX"],[40,"left","XX"+S+" "+S+"XX"],[40,"left","XX "+S+"XX"],[60,"left","XX"+S+"XX"],[50,"right","XX"+S+"XX"],[60,"right","XX"+S+"XX"],[60,"right","XX"+S],[100,"right","XX"+S],[100,"center","XX"+S],[100,"right","XX"+S+"\nXX"+S],[100,"right","XX"+S+"<br>X"],[40,"left",S+S+"XX"],[40,"left",S+S+S+"XX"],[60,"left","XXX<i>"+S+"</i><i>X</i>"],[60,"left","XXX"+S+"<i>X</i>"],[60,"left","XX<b>"+S+"</b>"+S+"X"],[90,"justify","X"+S+"X X XX"],[90,"justify","X X"+S+" XX XX"],[100,"left","XX"+S+"XX;letter-spacing:4px"],[100,"left","XX"+S+"XX;word-spacing:4px"]]) {
+    const [txt, more] = t.split(";");
+    say("line " + ws + " " + w + " " + al + " " + (more || "") + " | " + rects(mk("white-space:"+ws+";width:"+w+"px;text-align:"+al+";"+(more||""), txt)));
+  }
+}
+for (const more of ["overflow-wrap:anywhere","overflow-wrap:break-word","word-break:break-all","line-break:anywhere","word-break:keep-all"]) for (const ws of ["normal","pre-wrap","break-spaces"]) for (const [w,t] of [[40,"XX"+S+"XX"],[40,"XXX"+S+"X"],[40,"XX"+S+S+S+"X"],[60,"X"+S+"X"+S]]) say(more + " " + ws + " " + w + " | " + rects(mk("white-space:"+ws+";width:"+w+"px;"+more, t)));
+say("DONE");
+});
+</script></body>
