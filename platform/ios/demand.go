@@ -40,3 +40,15 @@ func (d *demand) due(now time.Time, waiting bool) bool {
 
 	return true
 }
+
+// untilWoken is how long to wait for a frame that no time was asked for.
+const untilWoken = -time.Second
+
+// wait is how long until the frame asked for a later time, untilWoken without one.
+func (d *demand) wait(now time.Time) time.Duration {
+	if d.at.IsZero() {
+		return untilWoken
+	}
+
+	return max(d.at.Sub(now), 0)
+}

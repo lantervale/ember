@@ -18,12 +18,16 @@ import (
 // else its type, else :root, so an element only tries selectors that can
 // match it (decision 0316).
 type buckets struct {
-	byID, byClass map[string][]entry
+	// byID, byClass and byAttr are keyed by dom.NameHash of the id, the
+	// class and the attribute's name, as the elements carry them: two
+	// names sharing a hash share a bucket, and the selector tells them
+	// apart.
+	byID, byClass map[uint32][]entry
 	byTag         map[dom.Tag][]entry
 	// byAttr holds, by the name of its first attribute, a selector whose
 	// subject has no id, class or type: an element tries those of the
 	// attributes it has.
-	byAttr map[string][]entry
+	byAttr map[uint32][]entry
 	// root holds the selectors of the root element alone, any those every
 	// element must try.
 	root, any []entry
@@ -70,14 +74,16 @@ func (b *buckets) file(c *selectors.Compound, e entry) bool {
 	switch {
 	case len(c.IDs()) > 0:
 		if b.byID == nil {
-			b.byID = map[string][]entry{}
+			b.byID = map[uint32][]entry{}
 		}
-		b.byID[c.IDs()[0]] = append(b.byID[c.IDs()[0]], e)
+		key := dom.NameHash('i', c.IDs()[0])
+		b.byID[key] = append(b.byID[key], e)
 	case len(c.Classes()) > 0:
 		if b.byClass == nil {
-			b.byClass = map[string][]entry{}
+			b.byClass = map[uint32][]entry{}
 		}
-		b.byClass[c.Classes()[0]] = append(b.byClass[c.Classes()[0]], e)
+		key := dom.NameHash('c', c.Classes()[0])
+		b.byClass[key] = append(b.byClass[key], e)
 	case selectors.TagOf(c) != dom.TextTag:
 		if b.byTag == nil {
 			b.byTag = make(map[dom.Tag][]entry)
@@ -87,10 +93,10 @@ func (b *buckets) file(c *selectors.Compound, e entry) bool {
 		b.root = append(b.root, e)
 	case bucketAttribute(c) != "":
 		if b.byAttr == nil {
-			b.byAttr = map[string][]entry{}
+			b.byAttr = map[uint32][]entry{}
 		}
-		name := bucketAttribute(c)
-		b.byAttr[name] = append(b.byAttr[name], e)
+		key := dom.NameHash('a', bucketAttribute(c))
+		b.byAttr[key] = append(b.byAttr[key], e)
 	default:
 		return false
 	}
@@ -172,19 +178,19 @@ func (b *buckets) may(e *dom.Node) bool {
 	if e.Parent() == nil && len(b.root) > 0 {
 		return true
 	}
-	if id := e.ID(); id != "" && len(b.byID[id]) > 0 {
+	if e.ID() != "" && len(b.byID[e.IDHash()]) > 0 {
 		return true
 	}
 	if len(b.byClass) > 0 {
-		for _, c := range e.Classes() {
+		for _, c := range e.ClassHashes() {
 			if len(b.byClass[c]) > 0 {
 				return true
 			}
 		}
 	}
 	if len(b.byAttr) > 0 {
-		for _, a := range e.Attrs() {
-			if len(b.byAttr[a.Name]) > 0 {
+		for _, a := range e.AttrHashes() {
+			if len(b.byAttr[a]) > 0 {
 				return true
 			}
 		}
@@ -750,11 +756,11 @@ func appendTaken(list, typed []*rules.Declaration) []*rules.Declaration {
 // match: those of its id, its classes, its tag, the root's where it is the
 // root, and every element's.
 func (m *matcher) tryBuckets(s *rules.Sheet, x *buckets, e *dom.Node, off []bool) {
-	if id := e.ID(); id != "" {
-		m.try(s, x.byID[id], e, off)
+	if e.ID() != "" {
+		m.try(s, x.byID[e.IDHash()], e, off)
 	}
 	if len(x.byClass) > 0 {
-		for _, c := range e.Classes() {
+		for _, c := range e.ClassHashes() {
 			m.try(s, x.byClass[c], e, off)
 		}
 	}
@@ -763,8 +769,8 @@ func (m *matcher) tryBuckets(s *rules.Sheet, x *buckets, e *dom.Node, off []bool
 		m.try(s, x.root, e, off)
 	}
 	if len(x.byAttr) > 0 {
-		for _, a := range e.Attrs() {
-			m.try(s, x.byAttr[a.Name], e, off)
+		for _, a := range e.AttrHashes() {
+			m.try(s, x.byAttr[a], e, off)
 		}
 	}
 	m.try(s, x.any, e, off)

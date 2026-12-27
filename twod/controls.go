@@ -4,6 +4,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/inputfeed"
 )
 
 // press tracks a mouse press on r: clicked on the release over it, held
@@ -19,7 +20,8 @@ func (u *Canvas) press(r geom.Rect, key uint64) (bool, bool, bool) {
 		if u.in.Pressed(input.MouseLeft) {
 			u.active = key
 		}
-		if u.active == key && u.in.Released(input.MouseLeft) {
+		released := u.in.Released(input.MouseLeft) && !inputfeed.Of(u.in).PressCancelled()
+		if u.active == key && released {
 			clicked = true
 		}
 	}
