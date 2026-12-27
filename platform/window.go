@@ -233,6 +233,10 @@ type TitleBarArea struct {
 // inside. All zero on a desktop.
 type SafeArea struct {
 	Left, Top, Right, Bottom float32
+	// Keyboard is the height of the keyboard on the screen, from the window's
+	// bottom edge, the home bar's included: 0 while it is put away. It is no
+	// part of Bottom, which stays as it is under it.
+	Keyboard float32
 }
 
 // Windowed is any entity that is a window.
@@ -323,7 +327,8 @@ func (w *Window) SyncTitleBar(area TitleBarArea) { w.titleBar = area }
 
 // SafeArea is what of the window's edges to keep clear of what must be read
 // or touched. It changes as a phone is turned, so read it each frame. A
-// style sheet reads it as env(safe-area-inset-top) and the other three.
+// style sheet reads it as env(safe-area-inset-top) and the other three, and
+// the keyboard's height as env(keyboard-inset-height).
 func (w *Window) SafeArea() SafeArea { return w.safe }
 
 // SyncSafeArea records what the device covers of the window. Called by

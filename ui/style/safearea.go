@@ -31,3 +31,9 @@ func covered(name string) *Late[Size] {
 
 	return rules.LateOver(nil, settle)
 }
+
+// KeyboardHeight is the height of the keyboard on a phone's screen, from the window's
+// bottom edge: 0 while it is put away, and on a desktop. It is env(keyboard-inset-height)
+// of a sheet. It holds the home bar's height too, so what stands clear of both takes the
+// larger of it and SafeBottom, not their sum.
+func KeyboardHeight() *Late[Size] { return covered("keyboard-inset-height") }

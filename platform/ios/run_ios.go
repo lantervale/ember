@@ -304,12 +304,17 @@ func emberLaidOut(layer unsafe.Pointer, width, height, scale C.double) {
 
 //export emberCovered
 func emberCovered(left, top, right, bottom C.double) {
-	app.window.SyncSafeArea(platform.SafeArea{
-		Left:   float32(left),
-		Top:    float32(top),
-		Right:  float32(right),
-		Bottom: float32(bottom),
-	})
+	area := app.window.SafeArea()
+	area.Left, area.Top = float32(left), float32(top)
+	area.Right, area.Bottom = float32(right), float32(bottom)
+	app.window.SyncSafeArea(area)
+}
+
+//export emberKeyboardCovers
+func emberKeyboardCovers(height C.double) {
+	area := app.window.SafeArea()
+	area.Keyboard = float32(height)
+	app.window.SyncSafeArea(area)
 }
 
 //export emberFrame

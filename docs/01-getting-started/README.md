@@ -94,7 +94,7 @@ style.Rule(
 
 A finger scrolls what is under it, and throws it ([Touch](../08-input/06-touch.md#a-finger-on-a-page)).
 
-The phone's keyboard comes up while a text field has the caret, and goes with it. It covers the bottom of the window: a program is not told how much of it yet, so keep a field in the upper half. Text an input method composes, Japanese for one, comes once it is finished.
+The phone's keyboard comes up while a text field has the caret, and goes with it. It covers the bottom of the window: `style.KeyboardHeight()` in Go and `env(keyboard-inset-height)` in CSS are how much. It holds the home bar's height too, so what stands at the bottom takes the larger of it and `style.SafeBottom()`. Text an input method composes, Japanese for one, comes once it is finished.
 
 The errors ember prints are kept in `errors.log`, and a crash in `crash.log`, both in the app's `Library/Application Support`. On a simulator, `xcrun simctl get_app_container booted dev.ember.controls data` says where that is.
 
