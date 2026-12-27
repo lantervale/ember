@@ -12,11 +12,21 @@ import (
 // their own.
 const pages = "ui/internal/pages/"
 
-const (
-	// engine is the folder of what ui is built on: the cascade, the values, the drawing.
-	engine = "internal/"
-	layout = "ui/layout"
-)
+// looks are the folders of internal/ that decide how a page looks, which ui's Chrome tests
+// check and none of their own does. What another folder changes waits for the nightly
+// (Merlin, 27 December 2026, #1614).
+//
+//nolint:gochecknoglobals // a list, never changed
+var looks = []string{
+	"internal/cascade",
+	"internal/computed",
+	"internal/conditions",
+	"internal/draw",
+	"internal/properties",
+	"internal/selectors",
+	"internal/shape",
+	"internal/values",
+}
 
 // chromeTag finds the chrome tag in a test file's build constraint.
 var chromeTag = regexp.MustCompile(`(?m)^//go:build .*\bchrome\b`)
@@ -46,17 +56,14 @@ func Changed(module fs.FS, files, roots []string) []string {
 }
 
 // checkedBy is the packages whose Chrome tests check file: the nearest folder above it that
-// has some, so ui's pixel pages check ui/paint. A page is ui's, which draws it. The layout's
-// code is ui's too, whose pages it lays out, and the engine is the layout's, ui's and css's.
+// has some, so ui's pixel pages check ui/paint. A page is ui's, which draws it. What decides
+// how a page looks is css's, ui's and its layout's.
 func checkedBy(module fs.FS, file string) []string {
 	if page, isPage := strings.CutPrefix(file, pages); isPage && strings.Contains(page, "/") {
 		return []string{"ui"}
 	}
-	if strings.HasPrefix(file, engine) {
-		return []string{"css", "ui", layout}
-	}
-	if isLayoutCode(file) {
-		return []string{"ui", layout}
+	if under(file, looks) {
+		return []string{"css", "ui", "ui/layout"}
 	}
 
 	for folder := path.Dir(file); folder != "."; folder = path.Dir(folder) {
@@ -67,13 +74,6 @@ func checkedBy(module fs.FS, file string) []string {
 	}
 
 	return nil
-}
-
-func isLayoutCode(file string) bool {
-	return strings.HasPrefix(file, layout+"/") &&
-		strings.HasSuffix(file, ".go") &&
-		!strings.HasSuffix(file, "_test.go") &&
-		!strings.Contains(file, "/testdata/")
 }
 
 func under(folder string, roots []string) bool {

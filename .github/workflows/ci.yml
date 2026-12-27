@@ -163,9 +163,10 @@ jobs:
           echo "Chrome tests of: ${packages:-no package}" >> "$GITHUB_STEP_SUMMARY"
 
   # Their Chrome tests, on two Linux shards (Merlin, 26 December 2026,
-  # #1424); a change in the engine under them, internal/, runs those of ui,
-  # ui/layout and css (#1614). What another package's change breaks in them,
-  # and the other systems, wait for the nightly's shards below.
+  # #1424); a change in what decides how a page looks, eight folders of
+  # internal/, runs those of ui, ui/layout and css (#1614). What another
+  # package's change breaks in them, and the other systems, wait for the
+  # nightly's shards below.
   chrome-changed:
     name: chrome, changed packages ${{ matrix.shard }}/${{ matrix.shards }}
     needs: changed
