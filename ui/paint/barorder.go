@@ -151,10 +151,30 @@ func (p *painter) lastHeld(s *box.Box) (*box.Box, int) {
 	return w.last, w.z
 }
 
+// heldWalk looks for the last box a scroller holds, from the last one back,
+// so that the first found at the highest z-index is it.
 type heldWalk struct {
 	p    *painter
 	last *box.Box
 	z    int
+}
+
+// done reports whether no box of a Rise of at most rise can come after the
+// one found. A whole walk trusts no Rise.
+func (w *heldWalk) done(rise int) bool {
+	if w.p.whole {
+		return false
+	}
+
+	return rise == 0 || w.last != nil && w.z+1 >= rise
+}
+
+func (w *heldWalk) found(b *box.Box, z int) {
+	if z < 0 || w.last != nil && z <= w.z {
+		return
+	}
+
+	w.last, w.z = b, z
 }
 
 // containing says whether a box on the way down from a scroller, itself
@@ -186,32 +206,43 @@ func (c containing) places(st *computed.Computed) bool {
 // under takes the boxes b holds, as collect sorts them; past says they lie
 // after a line-clamp's last line, where only positioned ones are drawn.
 func (w *heldWalk) under(b *box.Box, around containing, past bool) {
-	if !slices.ContainsFunc(b.Children, mayStack) || skipsContents(b) {
+	if skipsContents(b) {
 		return
 	}
 
-	for _, c := range b.Children {
-		st := shown(c)
-		how, z := w.p.placingOf(c, st, b)
-		if how == standsNowhere {
-			continue
+	for _, c := range slices.Backward(b.Children) {
+		if w.done(b.HeldRise) {
+			return
 		}
-		if how == standsThrough {
-			w.under(c, around, past || c.Discarded)
-			continue
+		if !w.done(c.Rise) {
+			w.take(c, b, around, past)
 		}
-		if !around.places(st) {
-			continue
-		}
+	}
+}
 
-		hoisted := how == standsWhole || how == standsInPlace
-		drawn := !c.Discarded && (!past || st.Position != computed.Static)
-		if hoisted && drawn && z >= w.z {
-			w.last, w.z = c, z
-		}
-		if how != standsWhole || c.Discarded {
-			w.under(c, around.in(st), past || c.Discarded)
-		}
+// take takes c, a child of b, after the boxes c holds, which come later.
+func (w *heldWalk) take(c, b *box.Box, around containing, past bool) {
+	st := shown(c)
+	how, z := w.p.placingOf(c, st, b)
+	if how == standsNowhere {
+		return
+	}
+	if how == standsThrough {
+		w.under(c, around, past || c.Discarded)
+		return
+	}
+	if !around.places(st) {
+		return
+	}
+
+	if how != standsWhole || c.Discarded {
+		w.under(c, around.in(st), past || c.Discarded)
+	}
+
+	hoisted := how == standsWhole || how == standsInPlace
+	drawn := !c.Discarded && (!past || st.Position != computed.Static)
+	if hoisted && drawn {
+		w.found(c, z)
 	}
 }
 
@@ -220,10 +251,6 @@ func barred(b *box.Box) bool {
 	st := shown(b)
 	return scrolls(st) || st.Resizable()
 }
-
-// mayStack reports a box that is or holds an element: a line of text is
-// neither, and most of a long list's boxes are such lines.
-func mayStack(b *box.Box) bool { return b.Kind == box.Element || len(b.Children) > 0 }
 
 // coversContent reports a scroller whose bars or resizer lie over what it
 // scrolls. Bars in a gutter are drawn with their box's own pass, as

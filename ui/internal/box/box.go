@@ -150,6 +150,12 @@ type Box struct {
 	// Blends and Backdrops are set with Ink where the box, or one under
 	// it, mixes or filters its backdrop in a group above the box.
 	Blends, Backdrops bool
+	// Rise and HeldRise are set with Ink. Rise is how high the box, or one
+	// under it, may stack in the stacking context round it: one more than
+	// the highest z-index, zero where all of it paints with the flow or
+	// under it. HeldRise is that of the boxes under it alone. Paint finds
+	// by them where a scroller's bars go without a walk of what it scrolls.
+	Rise, HeldRise int
 	// Lines is a TextRun's text, laid out.
 	Lines []Fragment
 	// Picture is the address of the picture a Marker shows, its item's

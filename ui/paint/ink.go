@@ -52,6 +52,7 @@ func Reink(t *box.Tree, moved []*box.Box) {
 type inkOfBox struct {
 	ink                                     geom.Rect
 	loose, group, canvas, blends, backdrops bool
+	rise, heldRise                          int
 }
 
 // checkInk reports the first box whose ink the whole walk works out
@@ -80,6 +81,8 @@ func inkNow(b *box.Box) inkOfBox {
 		canvas:    b.Canvas,
 		blends:    b.Blends,
 		backdrops: b.Backdrops,
+		rise:      b.Rise,
+		heldRise:  b.HeldRise,
 	}
 }
 
@@ -110,6 +113,7 @@ func bound(b *box.Box) {
 func settle(b *box.Box) {
 	var blends, backdrops bool
 	st := shown(b)
+	b.HeldRise = 0
 	r, loose := ownInk(b, st), looseItself(b, st)
 	cuts := st.Overflow.Width != computed.Visible && st.Overflow.Height != computed.Visible &&
 		(b.Kind == box.Element || b.Kind == box.Viewport) && !paintsCells(st)
@@ -120,6 +124,7 @@ func settle(b *box.Box) {
 	for _, c := range b.Children {
 		blends, backdrops = blends || c.Blends, backdrops || c.Backdrops
 		canvas = canvas || c.Canvas
+		b.HeldRise = max(b.HeldRise, c.Rise)
 		child := geom.Rect{X: c.Ink.X + c.Pos.X - b.Scroll.X, Y: c.Ink.Y + c.Pos.Y - b.Scroll.Y, W: c.Ink.W, H: c.Ink.H}
 		switch {
 		case c.Loose:
@@ -138,6 +143,7 @@ func settle(b *box.Box) {
 	}
 	b.Ink, b.Loose, b.Group, b.Canvas = r, loose, false, canvas
 	b.Blends, b.Backdrops = blends, backdrops
+	b.Rise = riseOf(b, st)
 	if b.Kind != box.Element {
 		return
 	}
@@ -146,6 +152,27 @@ func settle(b *box.Box) {
 	}
 	b.Blends = blends && !isolates(st) || st.BlendMode != computed.BlendNormal
 	b.Backdrops = backdrops && !backdropRoot(st) || len(st.BackdropFilters) > 0
+}
+
+// riseOf is b's Rise, its HeldRise worked out. What a stacking context holds
+// stacks inside it, unless a line-clamp hides the context itself.
+func riseOf(b *box.Box, st *computed.Computed) int {
+	if b.Kind != box.Element {
+		return b.HeldRise
+	}
+
+	how, z := placedAlone(b, st)
+	hoisted := how == standsWhole || how == standsInPlace
+
+	own := 0
+	if hoisted && z >= 0 {
+		own = z + 1
+	}
+	if how == standsWhole && !b.Discarded {
+		return own
+	}
+
+	return max(own, b.HeldRise)
 }
 
 // ownInk is what b itself draws and is hit at, in its own space: an

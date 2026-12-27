@@ -1062,6 +1062,15 @@ func (p *painter) placingOf(c *box.Box, st *computed.Computed, b *box.Box) (plac
 	case b.Kind == box.Viewport && c.Kind == box.Element:
 		// the root element makes the root stacking context, under its viewport
 		return standsWhole, 0
+	}
+
+	return placedAlone(c, st)
+}
+
+// placedAlone is placingOf by c and its style alone, whatever the top layer
+// and the box over it.
+func placedAlone(c *box.Box, st *computed.Computed) (placing, int) {
+	switch {
 	case c.Kind != box.Element:
 		return standsThrough, 0
 	case startsContext(st):

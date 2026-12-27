@@ -198,6 +198,8 @@ func TestAFixedBoxUnderAScrollersClipPropertyLeavesItsBarsAlone(t *testing.T) {
 		s.Clip.Set = true
 	}, el(0, 0, 50, 50, seeThrough(red)), fixed)
 
+	bound(b)
+
 	last, _ := new(painter).lastHeld(b)
 	assert.Equal(t, b.Children[0], last, "its clip property cuts the fixed box, which it does not scroll")
 }
@@ -219,4 +221,56 @@ func TestALineClampLeavesTheBarsOfWhatItDraws(t *testing.T) {
 		s.Position = computed.Relative
 	}))
 	assert.Equal(t, "red", drawOrder(paintOne(clamped(held))), "a static one is not, only the box it scrolls")
+}
+
+func TestAScrollerFindsTheLastBoxItHoldsAsAWalkOfAllOfThemDoes(t *testing.T) {
+	inContext := above(blue, 1)
+	for name, c := range map[string]struct {
+		rows     []*box.Box
+		heldRise int
+	}{
+		"plain rows": {
+			[]*box.Box{el(0, 0, 50, 50, bg(red)), el(0, 0, 50, 50, bg(red))}, 0,
+		},
+		"one under the flow": {
+			[]*box.Box{el(0, 0, 50, 50, above(red, -1))}, 0,
+		},
+		"two at the highest z-index": {
+			[]*box.Box{el(0, 0, 50, 50, above(red, 2)), el(0, 0, 50, 50, above(green, 2)), el(0, 0, 50, 50, relative)}, 3,
+		},
+		"one deep in a plain row": {
+			[]*box.Box{el(0, 0, 50, 50, nil, el(0, 0, 50, 50, nil, el(0, 0, 50, 50, seeThrough(red))))}, 1,
+		},
+		"one higher in a context of its own": {
+			[]*box.Box{el(0, 0, 50, 50, inContext, el(0, 0, 50, 50, above(red, 9))), el(0, 0, 50, 50, relative)}, 2,
+		},
+		"one in a positioned row": {
+			[]*box.Box{el(0, 0, 50, 50, relative, el(0, 0, 50, 50, relative))}, 1,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := overlaid(200, relative, c.rows...)
+			bound(b)
+			assert.Equal(t, c.heldRise, b.HeldRise)
+
+			last, z := new(painter).lastHeld(b)
+			whole, wholeZ := (&painter{whole: true}).lastHeld(b)
+			assert.Same(t, whole, last)
+			assert.Equal(t, wholeZ, z)
+		})
+	}
+}
+
+func TestARowThatFadesHasItsListsBarsFindIt(t *testing.T) {
+	row := el(0, 0, 50, 50, bg(red))
+	list := overlaid(200, relative, row)
+	page := tree(el(0, 0, 400, 400, nil, list, el(0, 0, 50, 50, above(green, 0))))
+	inked(page)
+	assert.Zero(t, list.HeldRise)
+
+	row.Style.Opacity = 0.5
+	Reink(page, []*box.Box{row})
+
+	last, _ := new(painter).lastHeld(list)
+	assert.Same(t, row, last)
 }
