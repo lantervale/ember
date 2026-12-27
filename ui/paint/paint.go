@@ -324,6 +324,8 @@ type painter struct {
 	clip  *clip
 	held  int
 	floor *clip
+	// barOrder orders the scrollbars of the stacking context painted now.
+	barOrder *barOrder
 	// pictures is how many pictures paint has begun and not ended, paged
 	// whether one of them is the whole page's.
 	pictures int
@@ -698,6 +700,9 @@ type entry struct {
 	// an inline table, flex or grid: in the flow, painted whole with its
 	// line's text, as if it made a stacking context.
 	atomic bool
+	// bars is the order of the scrollbars of the context a box painted in
+	// its place belongs to, kept for when it is drawn again alone.
+	bars *barOrder
 }
 
 // layers are a stacking context's descendants in paint order.
@@ -705,6 +710,9 @@ type layers struct {
 	negative, flow, floats, positioned, positive []entry
 	// scrollers have their bars drawn once everything else is.
 	scrollers []entry
+	// barred are the boxes in the context whose bars or resizer lie over
+	// what they scroll, wherever their own pass draws them.
+	barred []*box.Box
 }
 
 // spareLayers keeps layers between frames, so a frame's are made once.
@@ -728,6 +736,8 @@ func (l *layers) free() {
 		clear(*s)
 		*s = (*s)[:0]
 	}
+	clear(l.barred)
+	l.barred = l.barred[:0]
 	spareLayers.Put(l)
 }
 
@@ -849,6 +859,9 @@ func (p *painter) shaped(e entry, st *computed.Computed) (entry, bool) {
 
 func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	b, st := e.b, shown(e.b)
+	if pseudo && e.bars == nil {
+		e.bars = p.barOrder
+	}
 	whole, in := e, alpha
 	if b.Kind == box.Element {
 		alpha *= st.Opacity * (1 - b.Dim)
@@ -891,23 +904,50 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	} else {
 		p.collect(e, l, l)
 	}
-	for _, c := range sortZ(l.negative) {
-		p.context(c, alpha)
-	}
-	p.inFlow(e, l, alpha)
-	for _, c := range l.positioned {
-		p.stack(c, alpha, c.pseudo)
-	}
-	for _, c := range sortZ(l.positive) {
-		p.context(c, alpha)
-	}
-	p.scrollbars(l.scrollers, alpha)
+	sortZ(l.negative)
+	sortZ(l.positive)
+	p.content(e, l, alpha, pseudo)
 	p.endFilters(filters, e.clip)
 	p.endMask(mask, e, st)
 	p.endGroup(group, e.clip)
 	p.use(around)
 	p.s.SetTransform(saved)
 	p.endStackGap(gap)
+}
+
+// content draws what e holds, collected in l, and the bars over it.
+func (p *painter) content(e entry, l *layers, alpha float32, pseudo bool) {
+	order := p.barOrder
+	p.barOrder = e.bars
+	if !pseudo {
+		p.barOrder = p.barOrderOf(e.b, l)
+	}
+	bars := p.takeBars(l.scrollers, alpha)
+
+	for _, c := range l.negative {
+		p.context(c, alpha)
+	}
+	p.inFlow(e, l, alpha)
+
+	if !pseudo {
+		p.barsAfter(beforeAll)
+	}
+
+	for i, c := range l.positioned {
+		p.stack(c, alpha, c.pseudo)
+		p.barsAfter(i)
+	}
+	for i, c := range l.positive {
+		p.context(c, alpha)
+		p.barsAfter(len(l.positioned) + i)
+	}
+
+	p.scrollbars(bars, alpha)
+
+	if !pseudo && p.barOrder != nil {
+		p.barOrder.drawn = true
+	}
+	p.barOrder = order
 }
 
 // scrollbars paints the bars of the scrollers in view.
@@ -947,8 +987,11 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		}
 		round, rr := clipRound(b, e.at)
 		inner = p.newClip(clip{rect: r, round: round, radii: rr, xf: p.s.Transform(), parent: e.clip, by: b})
-		if st := shown(b); scrolls(st) || st.Resizable() {
+		if barred(b) {
 			own.scrollers = append(own.scrollers, e)
+			if coversContent(b) {
+				outer.barred = append(outer.barred, b)
+			}
 		}
 	}
 	if skipsContents(b) {
@@ -991,43 +1034,86 @@ func skipsContents(b *box.Box) bool {
 	return st != nil && st.ContentVisibility == computed.ContentHidden && st.Display != computed.Inline
 }
 
+// placing is how a box paints among those of the context it stands in.
+type placing uint8
+
+const (
+	// standsNowhere is a box of the top layer or a backdrop, painted by page.
+	standsNowhere placing = iota
+	// standsThrough is a box of no element: its own drawing in the flow,
+	// what it holds as if its parent held it.
+	standsThrough
+	// standsWhole is a stacking context, or a box painted as one: with all it
+	// holds, at its z-index.
+	standsWhole
+	// standsInPlace is a positioned box of z-index auto: its flow in its place,
+	// the positioned boxes and contexts it holds in the context round it.
+	standsInPlace
+	standsFloating
+	standsInFlow
+)
+
+// placingOf is how c, a box under b with style st, paints, and the
+// z-index it stacks at.
+func (p *painter) placingOf(c *box.Box, st *computed.Computed, b *box.Box) (placing, int) {
+	switch {
+	case isBackdrop(c), p.topLayer(c):
+		return standsNowhere, 0
+	case b.Kind == box.Viewport && c.Kind == box.Element:
+		// the root element makes the root stacking context, under its viewport
+		return standsWhole, 0
+	}
+
+	return placedAlone(c, st)
+}
+
+// placedAlone is placingOf by c and its style alone, whatever the top layer
+// and the box over it.
+func placedAlone(c *box.Box, st *computed.Computed) (placing, int) {
+	switch {
+	case c.Kind != box.Element:
+		return standsThrough, 0
+	case startsContext(st):
+		if st.ZAuto {
+			return standsWhole, 0
+		}
+		return standsWhole, st.ZIndex
+	case c.Stacked:
+		// A block a faded or positioned inline element holds stacks with it, as that
+		// element does.
+		return standsWhole, c.StackZ
+	case c.Dim > 0:
+		return standsWhole, 0
+	case st.Position != computed.Static:
+		return standsInPlace, 0
+	case st.Float != computed.FloatNone:
+		return standsFloating, 0
+	}
+
+	return standsInFlow, 0
+}
+
 // sortChild puts ce, a box under b with style st, into the layer of own or
 // outer it paints in, then collects what it holds; items says b lays out
 // flex or grid items.
 func (p *painter) sortChild(ce entry, st *computed.Computed, b *box.Box, items bool, own, outer *layers) {
-	c := ce.b
-	switch {
-	case isBackdrop(c), p.topLayer(c):
-		// painted in the top layer, by page
-	case b.Kind == box.Viewport && c.Kind == box.Element:
-		// the root element makes the root stacking context, under its viewport
-		outer.positioned = append(outer.positioned, ce)
-	case c.Kind != box.Element:
+	how, z := p.placingOf(ce.b, st, b)
+	switch how {
+	case standsNowhere:
+	case standsThrough:
 		own.flow = append(own.flow, ce)
 		p.collect(ce, own, outer)
-	case c.Stacked && !startsContext(st) && c.StackZ < 0:
-		outer.negative = append(outer.negative, ce)
-	case c.Stacked && !startsContext(st) && c.StackZ > 0:
-		outer.positive = append(outer.positive, ce)
-	case (c.Dim > 0 || c.Stacked) && !startsContext(st):
-		// A block a faded or positioned inline element holds stacks with it, as that
-		// element does.
-		outer.positioned = append(outer.positioned, ce)
-	case startsContext(st) && st.ZIndex < 0 && !st.ZAuto:
-		outer.negative = append(outer.negative, ce)
-	case startsContext(st) && st.ZIndex > 0 && !st.ZAuto:
-		outer.positive = append(outer.positive, ce)
-	case startsContext(st):
-		outer.positioned = append(outer.positioned, ce)
-	case st.Position != computed.Static:
+	case standsWhole:
+		outer.stackAt(ce, z)
+	case standsInPlace:
 		ce.pseudo = true
 		outer.positioned = append(outer.positioned, ce)
 		p.hoist(ce, outer)
-	case st.Float != computed.FloatNone:
+	case standsFloating:
 		ce.pseudo = true
 		own.floats = append(own.floats, ce)
 		p.hoist(ce, outer)
-	default:
+	case standsInFlow:
 		ce.atomic = items || atomicInline(st)
 		own.flow = append(own.flow, ce)
 		if ce.atomic {
@@ -1035,6 +1121,18 @@ func (p *painter) sortChild(ce entry, st *computed.Computed, b *box.Box, items b
 		} else {
 			p.collect(ce, own, outer)
 		}
+	}
+}
+
+// stackAt puts e in the layer of its z-index.
+func (l *layers) stackAt(e entry, z int) {
+	switch {
+	case z < 0:
+		l.negative = append(l.negative, e)
+	case z > 0:
+		l.positive = append(l.positive, e)
+	default:
+		l.positioned = append(l.positioned, e)
 	}
 }
 
@@ -1078,6 +1176,7 @@ func (p *painter) collectPositioned(e entry, outer *layers) {
 	keep(&outer.negative, held.negative)
 	keep(&outer.positioned, held.positioned)
 	keep(&outer.positive, held.positive)
+	outer.barred = append(outer.barred, held.barred...)
 }
 
 // placedClip is the clip of c, a child of the box inner is the clip in: inner, less,
@@ -1204,9 +1303,8 @@ func zOf(b *box.Box) int {
 	return shown(b).ZIndex
 }
 
-func sortZ(es []entry) []entry {
+func sortZ(es []entry) {
 	slices.SortStableFunc(es, func(a, b entry) int { return zOf(a.b) - zOf(b.b) })
-	return es
 }
 
 // use puts c's chain on the surface, popping what is not in it.
