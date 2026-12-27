@@ -18,6 +18,7 @@ import (
 // they give (ui.Defaults), each with why.
 var looksGivenElsewhere = map[string]string{ //nolint:gochecknoglobals // the guarded list
 	"internal/usual/usual.go":   "makes the Documents of the tests",
+	"ui/toldwarnings_test.go":   "tests what a Document of no look prints",
 	"ui/usual_internal_test.go": "makes those of the tests inside ui",
 	"kit/filedialog.go":         "the sets are in the style of its window",
 	"tools/tileset/tool.go":     "the sets are in the style its windows share",
