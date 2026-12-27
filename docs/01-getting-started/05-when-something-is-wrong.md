@@ -14,9 +14,9 @@ ui: ShowModal of a kit-press: only an html.Dialog, or an element given ui.Modal(
 
 - **`selector.Class(".card")`**: a selector written in Go takes the name alone, without CSS's mark. `ID("#card")` and `Tag("<div>")` are the same fault. Without the warning the rule matches nothing and the page is only wrong.
 - **A Document with no look** draws every element as a line of text. Give it `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())`, or `ui.Defaults()` with no set to say that is meant ([A first screen](02-first-screen.md)).
-- **`ShowModal` of a `kit-press`**, the element a `kit.Button` is, opens nothing: only an `html.Dialog`, or an element given `ui.Modal()`, opens. The line names the element's tag, and the same words come for an element that is in no page.
+- **`ShowModal` of a `kit-press`**, the element a `kit.Button` is, opens nothing: only an `html.Dialog`, or an element given `ui.Modal()`, opens. The line names the element's tag. An element that is in no page has words of its own: `ui: ShowModal of a kit-press that is in no page: append it first, to doc.Body() for one`.
 
-A Document prints twenty, then one line that names `doc.Warnings()`. A test reads them itself: `doc.Warnings()` is a list of strings.
+A Document prints twenty, then one line that names `doc.Warnings()`. A test reads them itself: `doc.Warnings()` is a list of errors.
 
 ## The graphics library is missing
 
