@@ -109,6 +109,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 | `conic-gradient([from <angle>] [at <position>], <colour> [<angle or %> [<angle or %>]], …)` | stops at angles or percentages of a turn, two positions a hard stop: a cooldown sweep is `conic-gradient(transparent 0 70%, rgba(0,0,0,.72) 70% 100%)` |
 | | all three blend in encoded sRGB as Chrome's and are cut to the box, rounded or not |
 | `repeating-linear-gradient()`, `repeating-radial-gradient()`, `repeating-conic-gradient()` | the same, their stops repeated along the line past the last and before the first; the seam between a period's last colour and the next's first is a hard edge, as Chrome's; stops all at one place fill with the last one's colour, as Chrome does (the specification says their mean) |
+| `image-set(<image or "address"> [<resolution>] [type("image/…")], …)` | wherever an image goes: of the pictures of a type the program reads, the one of the least resolution that covers the screen's, else of the greatest; `x`, `dppx`, `dpi`, `dpcm` or math, `1x` where none is written. A picture of `2x` is drawn at half its pixels, and only the picture chosen is fetched. `-webkit-image-set()` is read as it |
 
 ## Properties
 

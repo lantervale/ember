@@ -183,8 +183,16 @@ var imageTexts = []struct{ value, light, dark string }{
 	{`image("a.png", red)`, `image(url("a.png"), #ff0000)`, `image(url("a.png"), #ff0000)`},
 	{`image(ltr "a.png")`, `image(ltr url("a.png"))`, `image(ltr url("a.png"))`},
 	{"image(red)", "image(#ff0000)", "image(#ff0000)"},
-	{"image-set(url(a.png) 1x, url(b.png) 2x)", "none", "none"},
-	{`image-set("a.png" 1x, "b.png" 2x type("image/png"))`, "none", "none"},
+	{
+		"image-set(url(a.png) 1x, url(b.png) 2x)",
+		`image-set(url("a.png") 1dppx, url("b.png") 2dppx)`,
+		`image-set(url("a.png") 1dppx, url("b.png") 2dppx)`,
+	},
+	{
+		`image-set("a.png" 1x, "b.png" 2x type("image/png"))`,
+		`image-set(url("a.png") 1dppx, url("b.png") 2dppx type("image/png"))`,
+		`image-set(url("a.png") 1dppx, url("b.png") 2dppx type("image/png"))`,
+	},
 	{
 		"linear-gradient(red var(--p), blue)",
 		"linear-gradient(#ff0000 20%, #0000ff)",

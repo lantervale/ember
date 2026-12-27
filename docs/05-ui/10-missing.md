@@ -245,6 +245,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `currentcolor` in a gradient, a `cross-fade()` or an `image()` that a child takes by `inherit` | the parent's colour, drawn and written in the child's `getComputedStyle` text, where Chrome gives the child its own colour |
 | a gradient as `mask-border-source` | its first word taken for the picture's address, joined to the sheet's; read back as written |
 | a gradient in a `cross-fade()` anywhere but a background | left out of the picture composed on the CPU (a border image, a mask, `content`, a list marker), with a warning; a background draws it on the GPU |
+| a gradient in an `image-set()` in `content`, `mask-border-source` | read back as written, and no picture shown |
 | a background `cross-fade()`'s sum where two half shares meet | a level low (254 for 255): each picture is drawn into the GPU's 8-bit group before the sum, where Chrome rounds the sum whole |
 | a `cross-fade()` of pictures of shapes of unlike sizes, composed | each is drawn at the composite's size and summed, its edges a few levels off a single picture drawn with both, where Chrome's one pass matches it |
 | `image()`'s `ltr` and `rtl` tags | read and written back, the picture never mirrored for `rtl` |

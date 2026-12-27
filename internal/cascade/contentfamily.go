@@ -50,9 +50,9 @@ func (x *ctx) resolveContentPart(part values.ContentPart) (computed.ContentItem,
 
 		return computed.ContentItem{Kind: computed.ContentString, Text: text}, true
 	case values.ContentPicture:
-		address := x.sourceAddress(part.Picture)
+		address, density := x.sourceAddress(part.Picture)
 
-		return computed.ContentItem{Kind: computed.ContentImage, Text: address}, true
+		return computed.ContentItem{Kind: computed.ContentImage, Text: address, Density: density}, true
 	case values.ContentSaid:
 	}
 

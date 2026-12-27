@@ -66,6 +66,15 @@ func TestABackgroundImageDrawsAtItsOwnSizeAtTheTopLeft(t *testing.T) {
 	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 10, H: 6}, imgs[0].Rect, "never stretched over the box")
 }
 
+func TestABackgroundImageOfTwoPixelsAPointDrawsAtHalfItsPixels(t *testing.T) {
+	r := pictures(withImage(120, 24, func(_ *computed.Computed, l *computed.BackgroundLayer) {
+		l.Image.Density = 2
+	}))
+	imgs := r.of("image")
+	require.Len(t, imgs, 1)
+	assert.Equal(t, geom.Rect{X: 10, Y: 10, W: 5, H: 3}, imgs[0].Rect, "an image-set()'s 2x picture")
+}
+
 func TestABackgroundImageIsPlacedFromTheRightAndCentred(t *testing.T) {
 	r := pictures(withImage(120, 24, func(_ *computed.Computed, l *computed.BackgroundLayer) {
 		l.Position = computed.BackgroundPosition{X: computed.Px(6), Y: computed.Percent(50), FromRight: true}
