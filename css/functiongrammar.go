@@ -3,6 +3,7 @@ package css
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/lantervale/ember/internal/cascade"
@@ -13,21 +14,52 @@ func isCall(c Component) bool {
 	return c.Kind == Function && strings.HasPrefix(c.Text, "--") && len(c.Text) > 2
 }
 
-// checkCalls checks the calls of custom functions in v, wherever they stand: a value
-// with a malformed one is dropped as it is read, whether the function exists or not.
-func checkCalls(v []Component) error {
+// checkSubstituted checks the functions of v that the element replaces, wherever they
+// stand: a value with a malformed one is dropped as it is read, whether what the function
+// names exists or not.
+func checkSubstituted(v []Component) error {
 	for _, c := range v {
-		if isCall(c) {
-			if err := checkArguments(c.Args); err != nil {
-				return fmt.Errorf("%s(): %w", c.Text, err)
-			}
+		var err error
+		switch {
+		case isCall(c):
+			err = checkArguments(c.Args)
+		case isReference(c):
+			err = checkReference(c.Args)
 		}
-		if err := checkCalls(c.Args); err != nil {
+		if err != nil {
+			return fmt.Errorf("%s(): %w", c.Text, err)
+		}
+
+		if err = checkSubstituted(c.Args); err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+// isReference reports whether c reads a custom property, the environment or an attribute.
+func isReference(c Component) bool {
+	return c.Kind == Function && (isFn(c, "var") || isFn(c, "env") || isFn(c, "attr"))
+}
+
+// checkReference checks what var(), env() or attr() is given: what it names, then after a
+// comma what stands for it, which may be empty and may hold commas. What it names is any
+// value, worked out on the element: one that is no name leaves the fallback there.
+func checkReference(args []Component) error {
+	named, fallback := args, []Component(nil)
+	if comma := slices.IndexFunc(args, isComma); comma >= 0 {
+		named, fallback = args[:comma], args[comma+1:]
+	}
+
+	if err := checkWhole(trim(named)); err != nil {
+		return err
+	}
+	if len(trim(fallback)) == 0 {
+		return nil
+	}
+
+	return checkAnyValue(fallback)
 }
 
 // checkArguments checks what a call is given: nothing, or values between commas.
@@ -48,19 +80,48 @@ func checkArguments(args []Component) error {
 // checkArgument checks one argument: a value, or one in { }, which may hold commas. A
 // value may not begin as a declaration does, a form kept for arguments by name.
 func checkArgument(argument []Component) error {
-	if len(argument) == 1 && argument[0].Kind == LBrace {
-		return checkAnyValue(trim(argument[0].Args))
-	}
-	for _, c := range argument {
-		if c.Kind == LBrace {
-			return errors.New("an argument with { } in it is in them whole")
-		}
-	}
 	if beginsDeclaration(argument) {
 		return errors.New("an argument has no name")
 	}
 
-	return checkAnyValue(argument)
+	return checkWhole(argument)
+}
+
+// checkWhole checks v as a value of any type that is in { } whole, or has none.
+func checkWhole(v []Component) error {
+	if len(v) == 1 && v[0].Kind == LBrace {
+		return checkAnyValue(trim(v[0].Args))
+	}
+	if slices.ContainsFunc(v, isBlock) {
+		return errors.New("an argument with { } in it is in them whole")
+	}
+
+	return checkAnyValue(v)
+}
+
+func isBlock(c Component) bool { return c.Kind == LBrace }
+
+// checkUnsettled checks the value of a declaration of name that only the element can
+// check: one of a custom property, which may be empty, or one the element replaces a part
+// of, which is in { } whole or has none.
+func checkUnsettled(name string, v []Component) error {
+	if err := checkSubstituted(v); err != nil {
+		return err
+	}
+
+	custom := strings.HasPrefix(name, "--")
+	switch {
+	case name == "--":
+		return errors.New("a custom property has a name after its --")
+	case custom && len(v) == 0:
+		return nil
+	case custom:
+		return checkAnyValue(v)
+	case hasVar(v):
+		return checkWhole(v)
+	default:
+		return nil
+	}
 }
 
 // beginsDeclaration reports whether v begins with a custom property's name and a colon.
@@ -83,7 +144,7 @@ func checkBodyValue(v []Component) error {
 		return err
 	}
 
-	return checkCalls(v)
+	return checkSubstituted(v)
 }
 
 // checkAnyValue checks v as a value of any type, CSS Syntax's <declaration-value>: some
