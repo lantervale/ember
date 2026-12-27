@@ -68,8 +68,11 @@ func shorthandStyle(t *testing.T, declarations string) *computed.Computed {
 	parent.Append(styled)
 
 	Compute(page(parent), sheets)
+	style := styleOf(styled).Clone()
+	// the names the late values read are theirs alone
+	style.Reads = nil
 
-	return styleOf(styled).Clone()
+	return style
 }
 
 func TestTheLonghandsOfASideReadAlike(t *testing.T) {

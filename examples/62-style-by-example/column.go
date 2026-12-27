@@ -12,10 +12,8 @@ import (
 func column() look {
 	stack := style.Rule(
 		selector.Class("stack"),
-		style.Display(style.DisplayFlex),
+		style.CenterChildren(),
 		style.FlexDirection(style.FlexColumn),
-		style.AlignItems(style.AlignCenter),
-		style.JustifyContent(style.AlignCenter),
 		style.Gap(style.Px(12)),
 		style.Height(style.Percent(100)),
 	)

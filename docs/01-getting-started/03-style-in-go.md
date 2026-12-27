@@ -12,7 +12,7 @@ Each look is a function that returns a `look`: a sheet written with `style.Sheet
 
 ## 1. A centred column
 
-Things stacked one under the other, in the middle of the window: a flex box in a column, `AlignItems` across and `JustifyContent` along, with a `Gap` between.
+Things stacked one under the other, in the middle of the window: `CenterChildren` puts them in the middle, `FlexDirection` makes them a column, and a `Gap` stands between. Without the direction they stand side by side.
 
 ![A centred column](style/column.png "ember · column")
 
@@ -108,7 +108,7 @@ A line kept to one line and ended with an ellipsis: no wrapping, a box that cuts
 
 ## 13. A picture cut to a circle
 
-`ClipPath` with a `CircleShape`: its radius and its centre along the width and the height, from the box's start. What falls outside is neither drawn nor hit.
+`ClipPath` with a `CircleShape`: its radius, here half the box's size, and its centre along the width and the height. What falls outside is neither drawn nor hit.
 
 ![A picture cut to a circle](style/clip.png "ember · clip")
 

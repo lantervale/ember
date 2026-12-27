@@ -12,9 +12,7 @@ import (
 func card() look {
 	page := style.Rule(
 		selector.Tag("body"),
-		style.Display(style.DisplayFlex),
-		style.AlignItems(style.AlignCenter),
-		style.JustifyContent(style.AlignCenter),
+		style.CenterChildren(),
 	)
 
 	raised := style.Rule(

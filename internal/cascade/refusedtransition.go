@@ -4,6 +4,7 @@ import (
 	"iter"
 	"math"
 	"slices"
+	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
@@ -84,6 +85,29 @@ func refusedTargets(names []string) bool {
 	}
 
 	return slices.ContainsFunc(names, func(name string) bool { return !properties.Moves(name) })
+}
+
+// meantTargets asks whether each name of d that no property has, d being a
+// transition-property, was meant to be the one nearest to it; "" for any other d, and where
+// no name is near.
+func meantTargets(d *rules.Declaration) string {
+	specified, _ := d.Specified()
+	names, listed := specified.([]string)
+	if !listed || d.Name() != computed.PropTransitionProperty {
+		return ""
+	}
+
+	var asked strings.Builder
+	for _, name := range names {
+		if properties.Moves(name) {
+			continue
+		}
+		if meant := properties.Nearest(name); meant != "" {
+			asked.WriteString("; " + name + ": did you mean " + meant + "?")
+		}
+	}
+
+	return asked.String()
 }
 
 // refusedTransition reports whether the property, a longhand of transition or animation,

@@ -289,7 +289,8 @@ func (s *State) SetMouse(p geom.Vec2) { s.liveMouse, s.liveOutside = p, false }
 // SetPointerInside says whether the pointer is in the window, Mouse staying where it was.
 func (s *State) SetPointerInside(on bool) { s.liveOutside = !on }
 
-// AddWheel turns the wheel by d notches, seen next frame.
+// AddWheel turns the wheel by d notches, seen next frame: Y above 0 scrolls down, X above
+// 0 to the right.
 func (s *State) AddWheel(d geom.Vec2) {
 	s.pendingWheel = s.pendingWheel.Add(d)
 	s.pendingTurns |= notched

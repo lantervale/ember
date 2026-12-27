@@ -200,5 +200,7 @@ func (r *restyler) part(n *dom.Node, el *computed.Computed, rem float32, name st
 	c := computed.Starting(initial, el)
 	x := &ctx{c: c, parent: el, em: el.Font.Size, rem: rem, env: r.env, overlay: r.overlay, node: n, self: true}
 	x.cascaded(casc, false)
+	r.partReads = append(r.partReads, x.reads...)
+	c.Reads = x.readNames()
 	return c
 }

@@ -144,10 +144,11 @@ func (r *Registry) Take(id string) *Act {
 }
 
 // Record adds an element drawn this frame. Duplicate IDs within a frame get
-// a "#n" suffix so every element stays addressable.
-func (r *Registry) Record(e Element) {
+// a "#n" suffix so every element stays addressable. It returns the ID the element has with
+// it, the one that Take gives its acts by; "" while nothing is recorded.
+func (r *Registry) Record(e Element) string {
 	if !r.Recording() {
-		return
+		return ""
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -163,6 +164,8 @@ func (r *Registry) Record(e Element) {
 		delete(r.taken, e.ID)
 		a.done <- Result{Element: e}
 	}
+
+	return e.ID
 }
 
 // Queue schedules an act for an element and returns a channel receiving

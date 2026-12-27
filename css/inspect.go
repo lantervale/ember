@@ -48,7 +48,7 @@ var blockifiedWords = blockifiedTable()
 func blockifiedTable() map[string]blockifiedWord {
 	words := map[string]blockifiedWord{
 		kwInline:          {computed.Block, kwBlock},
-		"inline-block":    {computed.Block, kwBlock},
+		kwInlineBlock:     {computed.Block, kwBlock},
 		kwInlineFlex:      {computed.FlexDisplay, kwFlex},
 		"inline-grid":     {computed.GridDisplay, computed.ShortGrid},
 		kwInlineTable:     {computed.Block, kwTable},
@@ -94,6 +94,46 @@ func topLayerFixed(out map[string]cascadedValue) {
 			out["position"] = cascadedValue{text: "absolute"}
 		}
 	}
+}
+
+// markerDisplayFixed writes the display of a ::marker, which no rule sets and
+// which is not its list item's: inline for a marker inside, inline-block for
+// one outside, as Chrome's.
+func markerDisplayFixed(out map[string]cascadedValue, c *computed.Computed) {
+	if _, asked := out[computed.PropDisplay]; !asked {
+		return
+	}
+	display := kwInlineBlock
+	if c.ListInside {
+		display = kwInline
+	}
+
+	out[computed.PropDisplay] = cascadedValue{text: display}
+}
+
+// firstLineFixed writes the display of a ::first-line, inline whatever its
+// rule declares: display does not apply to it.
+func firstLineFixed(out map[string]cascadedValue) {
+	if _, asked := out[computed.PropDisplay]; !asked {
+		return
+	}
+
+	out[computed.PropDisplay] = cascadedValue{text: kwInline}
+}
+
+// firstLetterFixed writes the display of a ::first-letter, whose rule may float
+// it and declares no display that applies: block where floated, by the float its
+// own rule declares (floated, empty for none), inline otherwise.
+func firstLetterFixed(out map[string]cascadedValue, floated string) {
+	if _, asked := out[computed.PropDisplay]; !asked {
+		return
+	}
+	display := kwInline
+	if floated != "" && floated != kwNone {
+		display = kwBlock
+	}
+
+	out[computed.PropDisplay] = cascadedValue{text: display}
 }
 
 // markerFixed are the values a ::marker computes to whatever its list
@@ -142,6 +182,8 @@ func valuesOf(
 		case percentRandom(v) && !colored[name]:
 			// a random() left for a percentage, as Chrome keeps it
 			out[name] = cascadedValue{text: x.randomComputedText(v), declared: true}
+		case len(v) == 1 && isCalcSize(v[0]) && (!writtenFromStyle[name] || !calcSizeMultipliesOut(v[0])):
+			out[name] = cascadedValue{text: x.computedText(name, v), declared: true}
 		case writtenFromStyle[name] && colored[name]:
 			inItsScheme := inScheme(v, c.Dark)
 			out[name] = cascadedValue{text: x.fromStyle(name, inItsScheme, nil), declared: true}
@@ -415,7 +457,13 @@ func (x *readBack) computedText(name string, v []Component) string {
 		return x.writtenWidths(name, v)
 	}
 	if len(v) == 1 {
+		if text, ok := unspacedText(name, v[0]); ok {
+			return text
+		}
 		if text, ok := x.mathValueText(name, v[0]); ok {
+			return text
+		}
+		if text, ok := x.calcSizeComputed(v[0]); ok {
 			return text
 		}
 	}
@@ -587,4 +635,24 @@ func (x *readBack) written(v []Component) string {
 // digits.
 func pixels(px float64) string {
 	return heldText(px, "px")
+}
+
+// unspacedText is c, a letter-spacing or a word-spacing that adds nothing, as Chrome's
+// computed value has it: normal between letters, 0px between words, whichever its author
+// wrote; false for any other value.
+func unspacedText(name string, c Component) (string, bool) {
+	unset := isWord(c, kwNormal)
+	nothing := (c.Kind == Number || c.Kind == Dimension) && c.Num == 0
+	if !unset && !nothing {
+		return "", false
+	}
+
+	switch name {
+	case cssLetterSpacing:
+		return kwNormal, true
+	case cssWordSpacing:
+		return zeroPx, true
+	}
+
+	return "", false
 }
