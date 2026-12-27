@@ -4,6 +4,7 @@ package box
 
 import (
 	"iter"
+	"math"
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
@@ -279,20 +280,29 @@ func (b *Box) HeldIn() iter.Seq[*dom.Node] {
 }
 
 // Overflows reports whether content of a length is more than a scrollport of
-// length port shows, for a bar: by more than 1/64 px, which layout may round
-// the content up by.
+// length port shows, for it to scroll and have a bar: longer once both are
+// rounded to whole pixels, halves up, as measured in Chrome 158.
 func Overflows(content, port float32) bool {
-	const rounding = 1.0 / 64
-
-	return content > port+rounding
+	return wholePixels(content) > wholePixels(port)
 }
 
+func wholePixels(length float32) float64 { return math.Floor(float64(length) + 0.5) }
+
 // ClampScroll is off kept within what a scrollport of size port scrolls
-// over content of size content starting at start, a box's ScrollStart.
+// over content of size content starting at start, a box's ScrollStart: not
+// at all along an axis its content does not overflow.
 func ClampScroll(off, start, content, port geom.Vec2) geom.Vec2 {
+	room := geom.Vec2{}
+	if Overflows(content.X, port.X) {
+		room.X = max(content.X-port.X, 0)
+	}
+	if Overflows(content.Y, port.Y) {
+		room.Y = max(content.Y-port.Y, 0)
+	}
+
 	return geom.Vec2{
-		X: min(max(off.X, start.X), start.X+max(content.X-port.X, 0)),
-		Y: min(max(off.Y, start.Y), start.Y+max(content.Y-port.Y, 0)),
+		X: min(max(off.X, start.X), start.X+room.X),
+		Y: min(max(off.Y, start.Y), start.Y+room.Y),
 	}
 }
 

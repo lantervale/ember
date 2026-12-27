@@ -36,7 +36,18 @@ func newBox(args ...ui.Arg) *ui.Node { return ui.Element(boxName, args...) }
 func newText(args ...ui.Arg) *ui.Node { return ui.Element(textName, args...) }
 
 // newPress is a kit-press, a box in a line that does what a button does.
-func newPress(args ...ui.Arg) *ui.Node { return doing(pressName, ui.Press(), args) }
+func newPress(args ...ui.Arg) *ui.Node {
+	press := ui.Element(
+		pressName,
+		ui.Press(),
+		ui.BaseStyle(pressStyle),
+	)
+	for _, arg := range args {
+		arg.Apply(press)
+	}
+
+	return press
+}
 
 // newLine is a kit-line, a box in a line that holds a line of text to edit.
 func newLine(args ...ui.Arg) *ui.Node { return doing(lineName, ui.EditLine(), args) }

@@ -18,6 +18,18 @@ func elementsLook() []rule {
 	)
 }
 
+// pressStyle is what a kit-press is before the style of its control, which builds on it. The
+// theme says how it is laid out: a style cannot ask whether an element is hidden.
+//
+//nolint:gochecknoglobals // made once, shared by every kit-press
+var pressStyle = style.New(
+	style.TextIndent(style.Px(0)),
+	style.BoxSizing(style.BorderBox),
+	style.AlignContent(style.AlignCenter),
+	style.TextAlign(style.TextAlignCenter),
+	style.Cursor(style.CursorDefault),
+)
+
 // plainElementsLook lays out what holds others, and what is pressed.
 func plainElementsLook() []rule {
 	return []rule{
@@ -37,18 +49,11 @@ func plainElementsLook() []rule {
 			shown(checkName),
 			shown(choiceName),
 		),
-		typed(named(pressName),
+		typed(named(lineName),
 			style.TextIndent(style.Px(0)),
 		).also(
-			named(lineName),
 			named(areaName),
 			named(choiceName),
-		),
-		typed(named(pressName),
-			style.BoxSizing(style.BorderBox),
-			style.AlignContent(style.AlignCenter),
-			style.TextAlign(style.TextAlignCenter),
-			style.Cursor(style.CursorDefault),
 		),
 	}
 }

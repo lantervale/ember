@@ -11162,6 +11162,7 @@ css/css-overflow/line-clamp/line-clamp-auto-008.html ref
 css/css-overflow/line-clamp/line-clamp-auto-010.html ref
 css/css-overflow/line-clamp/line-clamp-auto-012.html ref
 css/css-overflow/line-clamp/line-clamp-auto-013.html ref
+css/css-overflow/line-clamp/line-clamp-auto-015.html ref
 css/css-overflow/line-clamp/line-clamp-auto-016.html ref
 css/css-overflow/line-clamp/line-clamp-auto-017.html ref
 css/css-overflow/line-clamp/line-clamp-auto-018.html ref
@@ -11217,6 +11218,7 @@ css/css-overflow/line-clamp/line-clamp-with-abspos-013.html ref
 css/css-overflow/line-clamp/line-clamp-with-abspos-014.html ref
 css/css-overflow/line-clamp/line-clamp-with-abspos-016.html ref
 css/css-overflow/line-clamp/line-clamp-with-abspos-023.html ref
+css/css-overflow/line-clamp/line-clamp-with-abspos-025.html ref
 css/css-overflow/line-clamp/line-clamp-with-abspos-026.html ref
 css/css-overflow/line-clamp/line-clamp-with-block-in-inline-001.html ref
 css/css-overflow/line-clamp/line-clamp-with-fixed-pos-001.html ref
@@ -11233,7 +11235,9 @@ css/css-overflow/line-clamp/line-clamp-with-fixed-pos-013.html ref
 css/css-overflow/line-clamp/line-clamp-with-fixed-pos-014.html ref
 css/css-overflow/line-clamp/line-clamp-with-floats-001.html ref
 css/css-overflow/line-clamp/line-clamp-with-floats-002.html ref
+css/css-overflow/line-clamp/line-clamp-with-floats-003.html ref
 css/css-overflow/line-clamp/line-clamp-with-floats-004.html ref
+css/css-overflow/line-clamp/line-clamp-with-floats-015.html ref
 css/css-overflow/line-clamp/line-clamp-with-text-overflow-string-001.html ref
 css/css-overflow/line-clamp/line-clamp-with-text-overflow-string-002.html ref
 css/css-overflow/line-clamp/webkit-line-clamp-001.html ref
