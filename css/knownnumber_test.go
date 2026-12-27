@@ -25,7 +25,8 @@ func TestAMathFunctionIsANumberWhereAPropertyTakesOne(t *testing.T) {
 }
 
 func TestAnIterationCountIsAMathFunctionToo(t *testing.T) {
-	sheet, warnings := css.Parse("t.css", "p { animation: spin 1s calc(1 + 2), fade 1s calc(1 / 3), turn 1s infinite, grow 1s }")
+	animations := "spin 1s calc(1 + 2), fade 1s calc(1 / 3), turn 1s infinite, grow 1s"
+	sheet, warnings := css.Parse("t.css", "p { animation: "+animations+" }")
 
 	assert.Empty(t, warnings)
 	assert.Equal(t, "3, 0.333333, infinite, 1", computedUnder(sheet, "animation-iteration-count"))
