@@ -1129,7 +1129,7 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 			}
 		}
 		c.box.Parent = n.box
-		c.box.Parts = c.parts
+		c.box.Parts = &box.Parts{Boxes: c.parts}
 		c.box.Unsettle()
 		c.box.Pos, c.box.Size = geom.Vec2{X: r.X, Y: r.Y}, geom.Vec2{X: r.W, Y: r.H}
 	}

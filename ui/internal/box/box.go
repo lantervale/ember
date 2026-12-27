@@ -159,7 +159,7 @@ type Box struct {
 	// the highest z-index, zero where all of it paints with the flow or
 	// under it. HeldRise is that of the boxes under it alone. Paint finds
 	// by them where a scroller's bars go without a walk of what it scrolls.
-	Rise, HeldRise int
+	Rise, HeldRise uint32
 	// Lines is a TextRun's text, laid out.
 	Lines []Fragment
 	// Picture is the address of the picture a Marker shows, its item's
@@ -213,9 +213,9 @@ type Box struct {
 	// with that element, at its z-index StackZ (0 for auto), as Chrome paints it.
 	Stacked bool
 	StackZ  int
-	// Parts are the boxes that draw an inline element blocks cut in parts, this one
-	// only saying where the element is: nil for any other.
-	Parts []*Box
+	// Parts are those of an inline element blocks cut, this box only saying where the
+	// element is: nil for any other.
+	Parts *Parts
 	// Collapsed is the borders of a table that collapses them, which it
 	// draws over its cells: nil for any other box.
 	Collapsed []Edge
@@ -248,6 +248,12 @@ type Columns struct {
 type ColumnRow struct {
 	Count       int
 	Top, Height float32
+}
+
+// Parts are the boxes that draw an inline element blocks cut in parts, behind one pointer
+// as few boxes have any.
+type Parts struct {
+	Boxes []*Box
 }
 
 // Overflows reports whether content of a length is more than a scrollport of
