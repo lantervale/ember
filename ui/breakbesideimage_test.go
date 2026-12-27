@@ -46,7 +46,8 @@ func heightInLine(content ...ui.Arg) float32 {
 	return at.H
 }
 
-// The heights are Chrome 158's.
+// The heights are Chrome 158's, but for the forced break and the zero-width space, which
+// were not measured there.
 func TestALineBreaksBetweenTwoElementsWhereTheOneThatHoldsBothOrEachWraps(t *testing.T) {
 	t.Parallel()
 
