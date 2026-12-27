@@ -79,7 +79,16 @@ func TestWhatIsPlacedByAnInlineABlockCutsStandsAsInChrome(t *testing.T) {
 		n := d.ByID(id)
 		title, _ := n.Attr("title")
 		got := n.Box()
-		assert.InDeltaSlice(t, want[i][:], []float32{got.X, got.Y, got.W, got.H}, 0.5, "%s: Chrome %v, ember %v", title, want[i], got)
+		assert.InDeltaSlice(
+			t,
+			want[i][:],
+			[]float32{got.X, got.Y, got.W, got.H},
+			0.5,
+			"%s: Chrome %v, ember %v",
+			title,
+			want[i],
+			got,
+		)
 		assert.NotNil(t, dom.Data(n).Placed, title)
 	}
 }
