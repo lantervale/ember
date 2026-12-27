@@ -146,7 +146,7 @@ func FontStretch[V FontStretchValue](value V) Declaration {
 }
 
 // TextOverflowKind is what TextOverflow takes: how a cut line of text ends. It is
-// made by name: TextClip, TextEllipsis.
+// made by name: TextOverflowClip, TextOverflowEllipsis.
 type TextOverflowKind struct {
 	ellipsis bool
 }
@@ -155,8 +155,8 @@ type TextOverflowKind struct {
 //
 //nolint:gochecknoglobals // constants of a struct type
 var (
-	TextClip     = TextOverflowKind{}
-	TextEllipsis = TextOverflowKind{ellipsis: true}
+	TextOverflowClip     = TextOverflowKind{}
+	TextOverflowEllipsis = TextOverflowKind{ellipsis: true}
 )
 
 // TextOverflowValue is what TextOverflow is given: a TextOverflowKind, a keyword of

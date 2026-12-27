@@ -230,7 +230,7 @@ func foldRules() []style.Ruleset {
 		style.MinWidth(style.Px(0)),
 		style.Overflow(style.OverflowHidden),
 		style.WhiteSpace(style.WhiteSpaceNoWrap),
-		style.TextOverflow(style.TextEllipsis),
+		style.TextOverflow(style.TextOverflowEllipsis),
 		style.FontSize(style.Px(13)),
 		style.Color(style.Hex(quiet)),
 	)

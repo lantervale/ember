@@ -182,7 +182,7 @@ func fileDialogDetailsLook() []rule {
 			style.FontSize(style.Px(14)),
 			style.WhiteSpace(style.WhiteSpaceNoWrap),
 			style.Overflow(style.OverflowHidden),
-			style.TextOverflow(style.TextEllipsis),
+			style.TextOverflow(style.TextOverflowEllipsis),
 		),
 		typed(selector.Class("kit-file-hint"),
 			style.Color(style.Var(MutedColor)),

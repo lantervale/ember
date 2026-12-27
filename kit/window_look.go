@@ -70,7 +70,7 @@ func windowBoxLook() []rule {
 			style.FontSize(style.Px(14)),
 			style.WhiteSpace(style.WhiteSpaceNoWrap),
 			style.Overflow(style.OverflowHidden),
-			style.TextOverflow(style.TextEllipsis),
+			style.TextOverflow(style.TextOverflowEllipsis),
 		),
 		typed(lights,
 			style.Position(style.PositionAbsolute),

@@ -21,7 +21,7 @@ func labelLook() []rule {
 			style.Display(style.DisplayBlock),
 			style.MinWidth(style.Px(0)),
 			style.Overflow(style.OverflowHidden),
-			style.TextOverflow(style.TextEllipsis),
+			style.TextOverflow(style.TextOverflowEllipsis),
 		),
 		typed(label.Class("kit-center"),
 			style.Display(style.DisplayBlock),

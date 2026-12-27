@@ -62,8 +62,8 @@ func TestALateColourOrSizeWrittenInGoIsSettledOnTheElement(t *testing.T) {
 			style.BorderCollapse(style.BorderCollapsed),
 		},
 		"text-overflow": {
-			style.TextOverflow(settledTo(style.TextEllipsis)),
-			style.TextOverflow(style.TextEllipsis),
+			style.TextOverflow(settledTo(style.TextOverflowEllipsis)),
+			style.TextOverflow(style.TextOverflowEllipsis),
 		},
 		"caret-color": {style.CaretColor(settledTo(red)), style.CaretColor(red)},
 		"opacity":     {style.Opacity(settledTo(faint)), style.Opacity(0.5)},

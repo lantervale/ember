@@ -16,7 +16,7 @@ func truncate() look {
 		style.Padding(style.Px(12)),
 		style.WhiteSpace(style.WhiteSpaceNoWrap),
 		style.Overflow(style.OverflowHidden),
-		style.TextOverflow(style.TextEllipsis),
+		style.TextOverflow(style.TextOverflowEllipsis),
 	)
 
 	return look{

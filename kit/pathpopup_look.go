@@ -47,7 +47,7 @@ func pathPopUpLook() []rule {
 			style.MaxWidth(style.Px(300)),
 			style.Overflow(style.OverflowHidden),
 			style.WhiteSpace(style.WhiteSpaceNoWrap),
-			style.TextOverflow(style.TextEllipsis),
+			style.TextOverflow(style.TextOverflowEllipsis),
 		),
 		typed(selector.Class("kit-path-name"),
 			style.FontWeight(style.WeightBold),

@@ -76,7 +76,7 @@ A row that runs on to the next line when the window is too narrow for it: `FlexW
 
 ## 9. Text that truncates
 
-A line kept to one line and ended with an ellipsis: no wrapping, a box that cuts what overflows, and `TextEllipsis` for how the cut ends. The second line, with no such rule, runs on.
+A line kept to one line and ended with an ellipsis: no wrapping, a box that cuts what overflows, and `TextOverflowEllipsis` for how the cut ends. The second line, with no such rule, runs on.
 
 ![Text that truncates](style/truncate.png "ember · truncate")
 
