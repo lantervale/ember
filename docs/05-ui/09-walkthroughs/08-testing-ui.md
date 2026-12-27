@@ -18,8 +18,6 @@ A settings form that saves when Save is clicked, and the tests that fill it in. 
 
 The second test asks automation instead. `automation.Recording()` records the Document each frame, and `Queue` hands an element an act: `ActType` types into a field, `ActSet` sets a slider or a check, `ActPress` presses a button. `Snapshot` lists what was drawn, each element with its ID, role, label and value.
 
-`Queue` also returns a channel, which receives the element once the act was applied, or an error: an ID that names nothing drawn waits 30 frames, then answers `automation.ErrNotFound`. A test reads it, as `answered` does, so a wrong ID fails where it was written and not three assertions later.
-
 [main_test.go](../../../examples/22-testing-ui/main_test.go)
 
 The IDs and acts are those of [Automation](../06-automation.md).
