@@ -4,6 +4,8 @@ ember is a Go game engine. A game is plain Go: entities are structs, systems are
 
 This page gets an example running, then shows how to ship a game and run it in the browser.
 
+**This guide shows ember's `main`.** The last release, v0.2.9, predates `ember/kit` (it is `ember/ui/kit` there) and `ember/html`, so the guide's code does not build against it. In a program of your own, take `main` with `go get github.com/lantervale/ember@main`; [A first screen](02-first-screen.md) begins there.
+
 ## What you need
 
 - **Go 1.27.0** or later.
@@ -12,7 +14,7 @@ This page gets an example running, then shows how to ship a game and run it in t
   - macOS: Metal.
   - Windows: Direct3D 12, Vulkan, or else OpenGL.
   - Linux: Vulkan, or OpenGL ES where there's no Vulkan driver. Either way, install the Vulkan loader (`libvulkan1`).
-- **The WebGPU library**, wgpu-native, which ember opens when it starts. `task wgpu` fetches it for `go run`; a built game ships it beside its executable.
+- **The WebGPU library**, wgpu-native, which ember opens when it starts. `go run github.com/lantervale/ember/tools/wgpu` fetches it once for every program you write, and `task wgpu` does it for ember's own examples; a built game ships it beside its executable.
 
 A server needs neither the compiler nor the library: the packages it uses are pure Go and build with `CGO_ENABLED=0`.
 
@@ -58,7 +60,8 @@ A game looks for wgpu-native in this order:
 1. the path in `EMBER_WGPU_LIB`;
 2. beside its executable;
 3. in a macOS app's `Contents/Frameworks`, in an iOS app's `Frameworks`;
-4. in the source tree, where `task wgpu` put it (not for a build made with `-trimpath`).
+4. in the source tree, where `task wgpu` put it (not for a build made with `-trimpath`);
+5. in your own caches, where `go run github.com/lantervale/ember/tools/wgpu` put it, a folder for each version.
 
 Run a game with `EMBER_STATS=1` to see what it drew with: when it quits, it prints a line such as `graphics: WebGPU (wgpu-native 29.0.0.0, Metal)` and the graphics card.
 

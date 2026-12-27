@@ -19,18 +19,27 @@ row := kit.TableRow("walls.tsj", "24 KB", "Tileset")
 |---|---|---|
 | `kit.Sortable()` | not sortable | a press on the title sorts by its column, then reversed, with an arrow |
 | `kit.ColumnWidth(70)` | an equal share | the column at least 70 points |
-| `kit.ColumnAlign(kit.Right())` | left | the title and its cells aligned: `kit.Right()` or `kit.Center()` |
+| `kit.ColumnAlign("right")` | left | the title and its cells aligned: `"right"` or `"center"` |
 | `kit.NoHeader()` on the table | titles shown | no titles |
 
 ```go
-d.Selected(kit.TableGrid(files))        // the selected row, -1 for none
-d.SetSelected(kit.TableGrid(files), 3)  // no event
+d.Selected(files)                       // the selected row, -1 for none
+d.SetSelected(files, 3)                 // no event
 kit.SortedBy(d, files, 1, true)         // by Size, descending, no event
 kit.SortValue(row, 1, "24")             // sorts by 24, not "24 KB"
 kit.SetDimmed(row, true)                // greyed, never selected
 kit.CellOf(row, 0)
 kit.TableRows(files)                    // in the order they show
 ```
+
+A table changes while it shows:
+
+```go
+kit.AddRow(files, kit.TableRow("doors.tsj", "3 KB", "Tileset"))
+kit.RemoveRow(files, row)
+```
+
+`AddRow` puts its rows at the end and aligns their cells as the columns. A sorted table is not sorted again: call `kit.SortedBy` after. The selection stays on its row; removing that row leaves none selected.
 
 | Event | When |
 |---|---|

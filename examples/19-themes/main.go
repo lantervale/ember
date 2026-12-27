@@ -44,7 +44,7 @@ func dialogPage() *ui.Document {
 			html.Controls(),
 		),
 		kit.Theme(),
-		css.CSS(emberLook),
+		ui.Styles(emberLook()),
 		css.Stylesheet(files, "frost.css"),
 		css.Stylesheet(files, "wood.css"),
 		css.CSS(page),

@@ -37,6 +37,8 @@ const (
 	CalcDiv
 	CalcMin
 	CalcMax
+	// CalcClamp is clamp(): its least, its value and its most.
+	CalcClamp
 	CalcRoundNearest
 	CalcRoundUp
 	CalcRoundDown
@@ -86,6 +88,34 @@ func NewCalc(steps []CalcStep) Calc {
 		}
 	}
 	return Calc{code: string(b)}
+}
+
+// Steps are the steps c was made of.
+func (c *Calc) Steps() []CalcStep {
+	var steps []CalcStep
+	code := c.code
+	for len(code) > 0 {
+		s := CalcStep{Op: CalcOp(code[0])}
+		operands := []byte(code[1:s.Op.head()])
+		code = code[s.Op.head():]
+
+		switch s.Op { //nolint:exhaustive // every other step holds how many it takes
+		case CalcPush:
+			s.Px = math.Float64frombits(binary.LittleEndian.Uint64(operands))
+			s.Percent = math.Float64frombits(binary.LittleEndian.Uint64(operands[8:]))
+		case CalcScale:
+			s.Px = math.Float64frombits(binary.LittleEndian.Uint64(operands))
+		default:
+			s.N = int(binary.LittleEndian.Uint32(operands))
+		}
+		if s.Op.anchored() {
+			s.Anchor, code = readAnchor(code)
+		}
+
+		steps = append(steps, s)
+	}
+
+	return steps
 }
 
 // SumCalcs is the sum of each of parts times its factor, as one Calc.
@@ -245,6 +275,9 @@ func (op CalcOp) Apply(args []float64) float64 {
 			return f(a)
 		}
 		return a
+	}
+	if op == CalcClamp {
+		return max(a, min(args[1], args[2]))
 	}
 	if f, ok := calcFolds[op]; ok {
 		for _, b := range args[1:] {

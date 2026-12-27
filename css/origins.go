@@ -15,7 +15,7 @@ var (
 // when it is not zero.
 func transformOriginText(s *computed.Computed) string {
 	text := originText(s.TransformOrigin)
-	if s.TransformOriginZ == 0 {
+	if s.TransformOriginZ == 0 || text == "" {
 		return text
 	}
 	return text + " " + decimal(s.TransformOriginZ) + "px"
@@ -24,7 +24,7 @@ func transformOriginText(s *computed.Computed) string {
 func perspectiveOriginText(s *computed.Computed) string { return originText(s.PerspectiveOrigin) }
 
 func originText(o computed.Size[computed.Length]) string {
-	return lengthValue(o.Width) + " " + lengthValue(o.Height)
+	return lengthsValue(o.Width, o.Height)
 }
 
 // perspectiveText is perspective: none, or its distance in pixels.

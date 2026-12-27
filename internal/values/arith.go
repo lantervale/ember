@@ -292,12 +292,10 @@ func (d Dim) Simplified() Dim {
 			d.Pct += t.factor * only.Pct
 			d.addValue(t.factor * only.Value())
 			d.pct = d.pct || only.pct
-			kept = append(kept, only.terms...)
-			continue
-		}
-		if percents, pure := percentArgs(t); pure && (t.op == computed.CalcMin || t.op == computed.CalcMax) {
-			d.Pct += t.factor * t.op.Apply(percents)
-			d.pct = true
+			for _, inner := range only.terms {
+				inner.factor *= t.factor
+				kept = append(kept, inner)
+			}
 			continue
 		}
 		vals, known := knownArgs(t)
@@ -311,6 +309,33 @@ func (d Dim) Simplified() Dim {
 	d.terms = kept
 
 	return d
+}
+
+// Percentage is d worked out as one percentage, false where it holds anything else at
+// any depth. Chrome works min(10%, 20%) or abs(10%) out alone, and leaves it beside a
+// length.
+func (d Dim) Percentage() (float64, bool) {
+	if !d.pct || d.Value() != 0 {
+		return 0, false
+	}
+
+	sum := d.Pct
+	for _, t := range d.terms {
+		if !keepsLength(t.op) {
+			return 0, false
+		}
+		percents := make([]float64, len(t.args))
+		for i, arg := range t.args {
+			percent, whole := arg.Percentage()
+			if !whole {
+				return 0, false
+			}
+			percents[i] = percent
+		}
+		sum += t.factor * t.op.Apply(percents)
+	}
+
+	return sum, true
 }
 
 // knownArgs are the values of a function's arguments, known when none
@@ -327,28 +352,13 @@ func knownArgs(t term) ([]float64, bool) {
 	return vals, true
 }
 
-// percentArgs are the percentages of a function's arguments, pure when
-// every argument is a percentage and nothing else, as Chrome works
-// min(10%, 20%) out to 10%: the least or the most of percentages of one
-// thing is known, where abs(10%) or sign(10%) waits for the thing.
-func percentArgs(t term) ([]float64, bool) {
-	percents := make([]float64, len(t.args))
-	for i, a := range t.args {
-		if len(a.terms) > 0 || a.Pct == 0 || a.Value() != 0 {
-			return nil, false
-		}
-		percents[i] = a.Pct
-	}
-
-	return percents, true
-}
-
 // foldable reports a function worked out on its arguments' values as they
 // are: not the trigonometric ones, which read their angle in radians, nor
 // an anchor.
 func foldable(op computed.CalcOp) bool {
 	switch op {
-	case computed.CalcMin, computed.CalcMax, computed.CalcHypot, computed.CalcAbs, computed.CalcSign, computed.CalcMod,
+	case computed.CalcMin, computed.CalcMax, computed.CalcClamp, computed.CalcHypot, computed.CalcAbs, computed.CalcSign,
+		computed.CalcMod,
 		computed.CalcRem,
 		computed.CalcRoundNearest, computed.CalcRoundUp, computed.CalcRoundDown, computed.CalcRoundToZero, computed.CalcPow,
 		computed.CalcSqrt, computed.CalcExp, computed.CalcLog:

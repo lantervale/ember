@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-gl/glfw/v3.3/glfw"
 	"github.com/lantervale/ember/internal/wgpu"
+	"github.com/lantervale/ember/internal/wgpulib"
 )
 
 // attach gives n its WebGPU surface, and with the first window, the
@@ -17,10 +18,7 @@ func (d *driver) attach(n *native) error {
 	if d.inst == nil {
 		inst, err := wgpu.NewInstance()
 		if err != nil {
-			return fmt.Errorf(
-				"ember couldn't load its graphics library, which ships beside the game. Reinstalling the game puts it back.\n\n%w",
-				err,
-			)
+			return noLibrary(err)
 		}
 		d.inst = inst
 	}
@@ -53,6 +51,25 @@ func (d *driver) attach(n *native) error {
 		}
 	}
 	return nil
+}
+
+// noLibrary is err, why the graphics library did not open, after what to do about it: a program
+// being written and a game given to a player each find their line.
+func noLibrary(err error) error {
+	if !errors.Is(err, wgpu.ErrNoLibrary) {
+		return fmt.Errorf(
+			"ember couldn't open its graphics library, wgpu-native. Installing the game again replaces it.\n\n%w",
+			err,
+		)
+	}
+	return fmt.Errorf(
+		"ember found no graphics library, wgpu-native, to draw with.\n\n"+
+			"If you are writing this program, fetch it once, from the program's folder:\n\n"+
+			"\t%s\n\n"+
+			"If the program was given to you, the library ships beside it: installing it again puts it back.\n\n%w",
+		wgpulib.Command,
+		err,
+	)
 }
 
 // acquire takes n's texture for this frame, configuring its surface for

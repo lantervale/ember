@@ -90,7 +90,7 @@ If the window can't open, or a panic escapes a frame, ember writes a `crash.log`
 Two failures get a reason written for players:
 
 - no graphics adapter WebGPU can draw with: "Ember found no graphics adapter to draw with", naming what it tried, with advice on drivers, Remote Desktop and virtual machines;
-- no WebGPU library: "ember couldn't load its graphics library, which ships beside the game. Reinstalling the game puts it back."
+- no WebGPU library: "ember found no graphics library, wgpu-native, to draw with", then the command that fetches it for a program being written, and for a game given to a player, that installing it again puts it back.
 
 ### Where it goes
 
