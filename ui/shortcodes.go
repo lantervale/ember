@@ -123,15 +123,15 @@ func (d *Document) suggest(n *Node, t *control.Text) {
 		k--
 	}
 	starts := k > 0 && runes[k-1] == ':' && (k == 1 || !emojinames.NameRune(runes[k-2]) && runes[k-2] != ':')
+	st := dom.Data(n).Style
 	switch name := string(runes[k:caret]); {
-	case !starts || caret-k < 2:
+	case !starts || caret-k < 2 || st == nil:
 		sg.matches, sg.closed = nil, ""
 	case name == sg.closed:
 		sg.matches = nil
 	default:
 		sg.closed = ""
-		font := dom.Data(n).Style.Font
-		draws := func(e emojinames.Entry) bool { return d.fonts.Draws(font, e.Emoji) }
+		draws := func(e emojinames.Entry) bool { return d.fonts.Draws(st.Font, e.Emoji) }
 		matches := emojinames.Matching(name, maxSuggestions, draws)
 		if sg.start != k-1 || len(sg.matches) == 0 {
 			sg.picked = 0

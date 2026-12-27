@@ -121,6 +121,8 @@ type restyler struct {
 	// again, when set, is told of every element worked out, its style
 	// changed or not.
 	again func(n *dom.Node)
+	// hid is told of an element that loses its style, under one that hides what it holds.
+	hid func(n *dom.Node)
 	// over, when set, is what an element's animations set on its style;
 	// keyframe, when set, are a keyframe's declarations to compute over
 	// the cascade, under its !important declarations.
@@ -285,7 +287,8 @@ func countsOn(key string) bool {
 // no selector reads there restyles n alone), or the root's font does, which
 // rem reads past an element with a font of its own. Children added or removed
 // restyle the children only. A state that moved restyles, of the elements
-// under n, those the selectors reading it on n can match (reach).
+// under n, those the selectors reading it on n can match (reach). Where n shows
+// nothing of what it holds, nothing under it has a style (unstyleBelow).
 func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool) bool {
 	data := dom.Data(n)
 	if n.IsText() {
@@ -295,6 +298,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		return data.Dirty&dom.DirtyLayout != 0
 	}
 	dirty := data.Dirty
+	hid := hidesBelow(data.Style)
 	moved := movedStates(n)
 	if dirMoved(n, data) {
 		force, deep = true, true
@@ -320,10 +324,19 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
 	data.Settle(kidsChanged)
 	requeried := r.requeried(n)
+	if hidesBelow(data.Style) {
+		data.Changed = data.Changed[:0]
+		if !hid || dirty&(dom.DirtyDescendant|dom.DirtyTree) != 0 {
+			r.unstyleBelow(n)
+		}
+		data.Dirty &^= dom.DirtyDescendant
+
+		return data.Dirty&dom.DirtyLayout != 0
+	}
 	kidsDeep := deep || tree && r.readAbove(data.Changed) || kidsChanged && r.movesAll(n) || requeried || recontained
 	deepFrom := r.deepFrom(n, data, kidsChanged && !kidsDeep)
 	slotted := reopened(n, moved, tree, data.Changed)
-	kidsForce := inherits || kidsDeep || kidsChanged || slotted
+	kidsForce := inherits || kidsDeep || kidsChanged || slotted || hid
 	named := len(r.named)
 	if tree && !kidsDeep {
 		r.names(data.Changed)

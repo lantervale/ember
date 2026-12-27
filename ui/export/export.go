@@ -454,7 +454,7 @@ func inline(d *ui.Document, src string, resolve func(string) string) string {
 // as paint draws it.
 func switchThumb(d *ui.Document, n *dom.Node) string {
 	st := dom.Data(n).Style
-	if !dom.DrawnAsCheck(n, st) {
+	if st == nil || !dom.DrawnAsCheck(n, st) {
 		return ""
 	}
 	if _, ok := n.Attr("switch"); !ok {

@@ -64,10 +64,12 @@ func TestAChildsDisplayFollowsItsParents(t *testing.T) {
 			})
 			for i, n := range got {
 				at := was + " to " + now + ": " + n.Text()
-				if n.IsText() {
+				style, wanted := dom.Data(n).Style, dom.Data(want[i]).Style
+				if n.IsText() || wanted == nil {
+					assert.Equal(t, wanted == nil, style == nil, at)
+
 					continue
 				}
-				style, wanted := dom.Data(n).Style, dom.Data(want[i]).Style
 				assert.Equal(t, wanted.Display, style.Display, at)
 				assert.Equal(t, wanted.Float, style.Float, at)
 				assert.Equal(t, wanted.TablePart, style.TablePart, at)

@@ -250,6 +250,9 @@ func (t *Transitions) animate() bool {
 			delete(t.anims, n)
 			continue
 		}
+		if dom.Data(n).Style == nil {
+			continue
+		}
 		hidden := hiddenNode(n)
 		if t.animated(n, displayIndex) {
 			// What its own animations make of its display hides nothing.
@@ -459,7 +462,18 @@ func (t *Transitions) probe(n *dom.Node, decls []rules.Declaration) *computed.Co
 
 // probeIn is probe with the rules off sets off left out.
 func (t *Transitions) probeIn(n *dom.Node, decls []rules.Declaration, off [][]bool) *computed.Computed {
-	t.km.off, t.kpm.off, t.km.ranks, t.kpm.ranks, t.km.env, t.kpm.env = off, off, t.ranks, t.ranks, &t.env, &t.env
+	return t.probeWith(n, decls, off, &t.env)
+}
+
+// probeWith is probeIn measured against env, which keeps the notes of what is read.
+func (t *Transitions) probeWith(
+	n *dom.Node,
+	decls []rules.Declaration,
+	off [][]bool,
+	env *measures,
+) *computed.Computed {
+	t.km.defaults, t.kpm.defaults = t.defaultCount, t.defaultCount
+	t.km.off, t.kpm.off, t.km.ranks, t.kpm.ranks, t.km.env, t.kpm.env = off, off, t.ranks, t.ranks, env, env
 	r := restyler{
 		sheets:   t.all,
 		hintings: t.hintings,
@@ -469,7 +483,7 @@ func (t *Transitions) probeIn(n *dom.Node, decls []rules.Declaration, off [][]bo
 		overlay:  t.overlay,
 		viewport: t.viewport,
 		browser:  t.browser,
-		env:      &t.env,
+		env:      env,
 		keyframe: decls,
 	}
 	if p := n.Pseudo(); p != dom.NoPseudo {

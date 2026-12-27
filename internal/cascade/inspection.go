@@ -29,9 +29,24 @@ type inspection struct {
 	inline []rules.Declaration
 }
 
-// ready reports whether n is an element the last Compute styled.
+// ready reports whether n is an element the last Compute styled, or left without a style
+// under one that hides it.
 func (t *Transitions) ready(n *dom.Node) bool {
-	return n != nil && !n.IsText() && !n.Generated() && t.all != nil && dom.Data(n).Style != nil
+	if n == nil || n.IsText() || n.Generated() || t.all == nil {
+		return false
+	}
+
+	return dom.Data(n).Style != nil || t.hidingAbove(n) != nil
+}
+
+// measuresOf is what the style of n is measured against: a copy of its own for an answer
+// on the side, whose notes nothing reads.
+func (t *Transitions) measuresOf(n *dom.Node) *measures {
+	if _, onTheSide := t.aside.styles[n]; onTheSide {
+		return &t.aside.env
+	}
+
+	return &t.env
 }
 
 func (t *Transitions) inspect(n *dom.Node) *inspection {
@@ -39,7 +54,7 @@ func (t *Transitions) inspect(n *dom.Node) *inspection {
 		defaults: t.defaultCount,
 		off:      t.off,
 		ranks:    t.ranks,
-		env:      &t.env,
+		env:      t.measuresOf(n),
 		best:     map[int]ranked{},
 	}}
 	if src := n.Style(); src != "" {
@@ -171,7 +186,7 @@ func (t *Transitions) inspectElement(n *dom.Node) *InspectedElement {
 	}
 	set := &InspectedElement{c: dom.Data(n).Style.Clone(), casc: casc, above: above}
 	x := &set.x
-	*x = ctx{c: set.c, parent: parent, em: parent.Font.Size, rem: dom.Data(root).Style.Font.Size, env: &t.env,
+	*x = ctx{c: set.c, parent: parent, em: parent.Font.Size, rem: dom.Data(root).Style.Font.Size, env: in.m.env,
 		root: root == n, node: n, flow: casc.flow}
 	x.customs(casc)
 	if over := shownCustoms(x.c, dom.Data(n).Shown); len(over) > 0 {
@@ -221,7 +236,7 @@ func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *InspectedElemen
 	}
 	rem := dom.Data(root).Style.Font.Size
 
-	of := &ctx{c: parent, em: parent.Font.Size, rem: rem, env: &t.env, sized: true, lined: true}
+	of := &ctx{c: parent, em: parent.Font.Size, rem: rem, env: in.m.env, sized: true, lined: true}
 	boxed := pseudo == "before" || pseudo == "after"
 	base := parent
 	if boxed {
@@ -241,7 +256,7 @@ func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *InspectedElemen
 		// The box is blockified as an element's would be, which the pipeline does
 		// for it in finish; one that makes no box is read as if it did, as
 		// getComputedStyle does.
-		box := ctx{c: own, parent: parent, env: &t.env, node: n, self: true}
+		box := ctx{c: own, parent: parent, env: in.m.env, node: n, self: true}
 		box.display(false)
 	}
 	set := &InspectedElement{c: own.Clone(), above: StyledElement{t: t, n: n}}
@@ -252,7 +267,7 @@ func (t *Transitions) inspectPseudo(n *dom.Node, pseudo string) *InspectedElemen
 		parent: parent,
 		em:     parent.Font.Size,
 		rem:    rem,
-		env:    &t.env,
+		env:    in.m.env,
 		node:   n,
 		flow:   set.casc.flow,
 	}
@@ -275,8 +290,11 @@ func (t *Transitions) Declared(n *dom.Node) ([]*rules.Declaration, []*rules.Decl
 	if !t.ready(n) {
 		return nil, nil
 	}
+	var found []Found
+	t.placing(n, func() { found = t.inspect(n).found(n) })
+
 	var rules, inline []*rules.Declaration
-	for _, f := range t.inspect(n).found(n) {
+	for _, f := range found {
 		switch {
 		case f.Hint:
 		case f.BaseStyle:
