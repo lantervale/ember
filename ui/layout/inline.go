@@ -1256,6 +1256,19 @@ func (c *inlineContent) first() bool {
 	return true
 }
 
+// addText adds p, a word or a space of a run's text, measured: a word whose text breaks
+// between any two graphemes as the pieces they are.
+func (c *inlineContent) addText(fonts box.Fonts, p piece) {
+	st := c.runs[p.run].st
+	if p.kind == word && wraps(st.WhiteSpace) && splitsWords(st) {
+		c.graphemes(fonts, st, p.run, p.text, p.at, p.level)
+		return
+	}
+
+	c.measure(fonts, st, &p)
+	c.pieces = append(c.pieces, p)
+}
+
 // cutRun cuts run i's text into pieces, afterSpace saying whether a collapsible space
 // came last before it, and reports the same after it. levels are its characters' bidi
 // levels, nil for none: a word is cut where they change, its parts glued.
@@ -1272,15 +1285,9 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 		if b.Len() == 0 && kind == word {
 			return
 		}
-		s := b.String()
+		read := piece{kind: kind, run: i, text: b.String(), at: from, level: level}
 		b.Reset()
-		if kind == word && wraps(ws) && splitsWords(r.st) {
-			c.graphemes(fonts, r.st, i, s, from, level)
-			return
-		}
-		p := piece{kind: kind, run: i, text: s, at: from, level: level}
-		c.measure(fonts, r.st, &p)
-		c.pieces = append(c.pieces, p)
+		c.addText(fonts, read)
 	}
 	removed := removedBreaks(r.text, ws)
 	for at, ch := range collapsedBlanks(r.text, ws) {
