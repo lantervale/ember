@@ -192,6 +192,7 @@ func (t *Text) equal(o *Text) bool {
 		t.ListStyle == o.ListStyle &&
 		t.ListName == o.ListName &&
 		t.ListImage == o.ListImage &&
+		t.ListDensity == o.ListDensity &&
 		t.ListGradient.equal(o.ListGradient) &&
 		t.ListInside == o.ListInside &&
 		t.BorderSpacing == o.BorderSpacing &&
@@ -385,7 +386,7 @@ func (l *Look) highlightsEqual(o *Look) bool {
 
 func (i *Image) equal(o *Image) bool {
 	sameSource := i.Source == o.Source && i.Text == o.Text
-	return sameSource && i.Slice == o.Slice && i.Fill == o.Fill && i.Gradient.equal(o.Gradient) &&
+	return sameSource && i.Density == o.Density && i.Slice == o.Slice && i.Fill == o.Fill && i.Gradient.equal(o.Gradient) &&
 		i.Fallback.equal(o.Fallback) && sameSliceFunc(i.Fades, o.Fades, (*Fade).equal)
 }
 

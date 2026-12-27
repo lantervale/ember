@@ -1552,7 +1552,7 @@ func (t *tree) markerOf(n *node) (markerContent, bool) {
 			return m, true
 		case n.st.ListImage != "" && t.images != nil:
 			if s, ok := t.images.ImageSize(n.st.ListImage); ok && s.X > 0 && s.Y > 0 {
-				m.picture, m.source = s, n.st.ListImage
+				m.picture, m.source = s.Scale(1/n.st.ListScale()), n.st.ListImage
 				return m, true
 			}
 		}

@@ -235,10 +235,11 @@ func atPosition(v []Component) error {
 	return checkPosition(v[1:])
 }
 
-// imageTerm is a url(), a gradient or a cross-fade().
+// imageTerm is a url(), a gradient, a cross-fade(), an image() or an
+// image-set().
 //
 //nolint:gochecknoglobals // a grammar term, built once
-var imageTerm = either(urlTerm, gradientTerm, crossFadeTerm, imageFunctionTerm)
+var imageTerm = either(urlTerm, gradientTerm, crossFadeTerm, imageFunctionTerm, imageSetTerm)
 
 // direction checks a gradient's direction: an angle, or "to" with a side
 // or a corner.

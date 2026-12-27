@@ -62,7 +62,7 @@ func cursorImageTerm(c Component) error {
 	switch {
 	case urlTerm(c) == nil:
 		return nil
-	case c.Kind == Function && strings.EqualFold(c.Text, "image-set"):
+	case isImageSet(c):
 		return checkCursorImageSet(c)
 	case c.Kind == Function && strings.EqualFold(c.Text, "light-dark"):
 		light, dark, ok := lightDark(c.Args)
@@ -77,23 +77,18 @@ func cursorImageTerm(c Component) error {
 	return fmt.Errorf("a cursor's image is a url() or an image-set(), found %q", c.String())
 }
 
-// checkCursorImageSet validates an image-set() of a cursor: each item a
-// url() or a string, then its resolution or type(), or neither.
+// checkCursorImageSet validates an image-set() of a cursor, whose pictures
+// are each a url() or a string.
 func checkCursorImageSet(c Component) error {
-	for _, item := range splitOn(items(c.Args), func(c Component) bool { return c.Kind == Comma }) {
-		if len(item) == 0 || len(item) > 3 {
-			return fmt.Errorf("an image-set() item is an image and its resolution, found %q", join(item))
-		}
-		if item[0].Kind != String && urlTerm(item[0]) != nil {
-			return fmt.Errorf("an image-set() of a cursor holds urls, found %q", item[0].String())
-		}
-		for _, option := range item[1:] {
-			resolution := option.Kind == Dimension
-			typed := option.Kind == Function && strings.EqualFold(option.Text, "type")
-			if !resolution && !typed {
-				return fmt.Errorf("an image-set() item's option is a resolution or a type(), found %q", option.String())
-			}
+	parts, err := imageSetParts(c)
+	if err != nil {
+		return err
+	}
+	for _, part := range parts {
+		if part.picture.Kind != String && urlTerm(part.picture) != nil {
+			return fmt.Errorf("an image-set() of a cursor holds urls, found %q", part.picture.String())
 		}
 	}
+
 	return nil
 }

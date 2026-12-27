@@ -82,6 +82,10 @@ func checkContent(v []Component) error {
 			if err := crossFadeTerm(c); err != nil {
 				return err
 			}
+		case isImageSet(c):
+			if err := imageSetTerm(c); err != nil {
+				return err
+			}
 		case c.Kind == URL || c.Kind == Function && strings.EqualFold(c.Text, "url"):
 			if err := urlTerm(c); err != nil {
 				return err

@@ -16,7 +16,7 @@ func (p *painter) crossFade(view, area geom.Rect, radius radii, l *computed.Back
 	alpha float32) {
 	fades := l.Image.Fades
 	shares := computed.Shares(fades)
-	natural := p.fadedNatural(fades, shares, st)
+	natural := scaled(p.fadedNatural(fades, shares, st), l.Image.Scale())
 	draw := func(i int) {
 		p.fadeLayer(view, area, radius, l, st, fades[i], alpha*shares[i], natural)
 	}

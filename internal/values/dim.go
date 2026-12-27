@@ -31,31 +31,37 @@ type Dim struct {
 }
 
 // Type is the type of a value as CSS Values 4 types math: the powers of
-// its length, angle, time and percentage, all 0 for a number, or a flex
-// value. A percentage added to a length or an angle takes its type.
-// Times are in seconds, in Num.
+// its length, angle, time, resolution and percentage, all 0 for a number,
+// or a flex value. A percentage added to a length or an angle takes its
+// type. Times are in seconds and resolutions in dppx, in Num.
 type Type struct {
-	length, angle, time, percent int8
-	flex                         bool
+	length, angle, time, resolution, percent int8
+	flex                                     bool
 }
 
 // The types a Dim may end as.
 //
 //nolint:gochecknoglobals // the types, fixed
 var (
-	Number  = Type{}
-	Length  = Type{length: 1}
-	Angle   = Type{angle: 1}
-	Time    = Type{time: 1}
-	Percent = Type{percent: 1}
-	Flex    = Type{flex: true}
+	Number     = Type{}
+	Length     = Type{length: 1}
+	Angle      = Type{angle: 1}
+	Time       = Type{time: 1}
+	Resolution = Type{resolution: 1}
+	Percent    = Type{percent: 1}
+	Flex       = Type{flex: true}
 )
 
 // Times is the type of a product of t and o, or of a quotient for sign
 // -1.
 func (t Type) Times(o Type, sign int8) Type {
-	return Type{length: t.length + sign*o.length, angle: t.angle + sign*o.angle, time: t.time + sign*o.time,
-		percent: t.percent + sign*o.percent}
+	return Type{
+		length:     t.length + sign*o.length,
+		angle:      t.angle + sign*o.angle,
+		time:       t.time + sign*o.time,
+		resolution: t.resolution + sign*o.resolution,
+		percent:    t.percent + sign*o.percent,
+	}
 }
 
 // Unify is the type of a sum of t and o, false when they can't be added.
@@ -84,6 +90,8 @@ func (t Type) String() string {
 		return "an angle"
 	case Time:
 		return "a time"
+	case Resolution:
+		return "a resolution"
 	case Percent:
 		return "a percentage"
 	case Flex:
@@ -229,6 +237,9 @@ func Degrees(deg float64) Dim { return Dim{Deg: deg, typ: Angle} }
 
 // Seconds is a time of s seconds.
 func Seconds(s float64) Dim { return Dim{Num: s, typ: Time} }
+
+// Resolutions is a resolution of dppx device pixels a CSS pixel.
+func Resolutions(dppx float64) Dim { return Dim{Num: dppx, typ: Resolution} }
 
 // Ems is a length of n em.
 func Ems(n float64) Dim { return Dim{Em: n, typ: Length} }

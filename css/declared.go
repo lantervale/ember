@@ -543,6 +543,11 @@ func specifiedComponent(name string, c Component) string {
 				return written
 			}
 		}
+		if isImageSet(c) {
+			if written, ok := specifiedImageSet(name, c); ok {
+				return written
+			}
+		}
 		return fn + "(" + specified(name, args) + ")"
 	case EOF, AtKeyword, BadString, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma, LBracket,
 		RBracket, LParen, RParen, LBrace, RBrace:
