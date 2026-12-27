@@ -12880,6 +12880,7 @@ css/css-text/white-space/line-edge-white-space-collapse-002.html ref
 css/css-text/white-space/lone-cr-001.tentative.html ref
 css/css-text/white-space/object-replacement-1.html ref
 css/css-text/white-space/object-replacement-2.html ref
+css/css-text/white-space/pre-float-001.html ref
 css/css-text/white-space/pre-line-051.html ref
 css/css-text/white-space/pre-line-052.html ref
 css/css-text/white-space/pre-wrap-001.html ref
