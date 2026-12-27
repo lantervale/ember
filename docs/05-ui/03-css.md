@@ -561,6 +561,15 @@ A background has as many layers as `background-image` has pictures, comma-separa
 
 - It takes `inset()` (with `round` and its corners' radii, a slash before the vertical ones), `xywh()` and `rect()` (computed as the `inset()` they leave), `circle()` and `ellipse()` (lengths, percentages, `closest-side`, `farthest-side`, and `at` a position of one, two or four values), `polygon()`, `path()` and `shape()` (each after an optional `nonzero` or `evenodd`; `shape()`'s commands `move`, `line`, `hline`, `vline`, `curve`, `smooth`, `arc` and `close`, `to` a position or `by` an offset, in lengths and percentages of the box), placed in `border-box` (the default), `padding-box`, `content-box` or `margin-box` (`fill-box` is the content box, `stroke-box` and `view-box` the border box).
 - A box alone cuts to that box with its rounded corners.
+- In Go, `style.Filter` and `style.BackdropFilter` take their functions in turn, and `style.ClipPath` one shape:
+
+```go
+style.Filter(style.Grayscale(1), style.Brightness(0.8))
+style.BackdropFilter(style.Blur(style.Px(6)))
+style.ClipPath(style.InsetShape(style.Percent(30), style.Px(0), style.Px(0), style.Px(0)))
+```
+
+  A sheet drops, with a warning as CSS's, what CSS has no text for: a negative blur, amount or radius, a percentage in a blur or a shadow, a polygon with no corner. `Filter` and `BackdropFilter` take no keyword and no late value; `ClipPath` takes both.
 - Its shape is drawn once into a mask the GPU cuts by, and the pointer is tested against the outline itself, as Chrome does: on a rectangle's left and top edges and not its right and bottom ones, on any other outline.
 - Two shapes of a kind in the same box transition and animate between each other (a polygon with as many points and the same fill rule; two `path()`s or two `shape()`s of the same commands, value by value); any other pair flips, as Chrome does.
 
