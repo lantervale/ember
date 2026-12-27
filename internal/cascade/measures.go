@@ -21,7 +21,7 @@ type measures struct {
 	// ink is where a text's glyphs draw along its line in a font, of a
 	// text-orientation: from past the pen's start, length long; ok false
 	// for none.
-	ink           func(f computed.Font, text string, o computed.TextOrientation) (start, length float32, ok bool)
+	ink           func(f computed.Font, text string, o computed.TextOrientation) (computed.Ink, bool)
 	width, height float32
 	root          *dom.Node
 	// used are the relative units read since the tree was last styled whole.
