@@ -27,6 +27,9 @@ const boxesInLine = `
   height: 10px;
   vertical-align: bottom;
 }
+.wide {
+  width: 80px;
+}
 .normal {
   white-space: normal;
 }`
@@ -72,6 +75,10 @@ func TestALineBreaksBetweenTwoElementsWhereTheOneThatHoldsBothOrEachWraps(t *tes
 		},
 		"each is in one that wraps, in one that does not": {
 			content: []ui.Arg{html.Span(nowrap, html.Span(normal, image()), html.Span(normal, ui.Text("word")))},
+			height:  20,
+		},
+		"an image wider than the line, before a forced break": {
+			content: []ui.Arg{html.Span(ui.Class("box wide")), html.Br(), html.Span(ui.Class("box wide"))},
 			height:  20,
 		},
 	} {

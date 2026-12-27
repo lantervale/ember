@@ -44,17 +44,17 @@ func (c *inlineContent) splitStyle(i int) *computed.Computed {
 
 // runsRound is the run of the last word or atomic inline of the line from piece from
 // before piece i, and the run of the first from i on; false where the two are one run,
-// or one is missing.
+// or one is missing, as before a forced break.
 func (c *inlineContent) runsRound(from, i int) (int, int, bool) {
 	before := i - 1
 	for before >= from && !c.showsAt(before) {
 		before--
 	}
 	after := i
-	for after < len(c.pieces) && !c.showsAt(after) {
+	for after < len(c.pieces) && !c.showsAt(after) && c.pieces[after].kind != newline {
 		after++
 	}
-	if before < from || after == len(c.pieces) {
+	if before < from || after == len(c.pieces) || c.pieces[after].kind == newline {
 		return 0, 0, false
 	}
 	first, second := c.pieces[before].run, c.pieces[after].run
