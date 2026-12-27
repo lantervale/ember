@@ -137,3 +137,17 @@ func TestSimplifiedChineseFallsBackAsInChrome(t *testing.T) {
 		})
 	}
 }
+
+// TestTheSmallFormsFallBackAsInChrome compares the punctuation the Korean faces have only
+// in part: Songti SC stands behind them in serif. In sans-serif Chrome draws it in PingFang
+// SC, which ember cannot, and in Japanese its serif is Mincho, whose lines are taller.
+func TestTheSmallFormsFallBackAsInChrome(t *testing.T) {
+	needs(t, "AppleMyungjo", "Songti SC")
+	const forms = "﹪﹐﹖﹠"
+	d := fallbackPage(t, "serif", map[string]string{
+		"ko":      forms,
+		"zh-Hans": forms,
+	})
+	r := uichrome.Match(t, d, geom.V2(400, 600))
+	t.Logf("%d boxes, max delta %.3f", r.Boxes, r.MaxDelta)
+}

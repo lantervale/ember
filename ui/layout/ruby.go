@@ -390,7 +390,8 @@ func (t *tree) stackedRuby(st *computed.Computed, items []*blockItem) bool {
 // base's line. The column reaches from the higher of the base's top and
 // the annotation's em box's top down to the lower of their bottoms, so
 // the line grows by what the annotation's em box stands past it, its
-// font's line gap left to overflow; its last baseline is its base's. Any
+// font's line gap left to overflow; its last baseline is its base's. The
+// annotation's margins, borders and padding stand round its em box. Any
 // other block's is res.
 func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockResult) blockResult {
 	if !t.stackedRuby(st, items) {
@@ -400,24 +401,36 @@ func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockRes
 	base := items[1]
 	f := ann.node.st.Font
 
+	above, below := annotationEdges(ann)
+
 	baseline := base.final.location.y + base.baseline
-	annBaseline := baseline - t.emAscent(st.Font) - t.emDescent(f)
+	annBaseline := baseline - t.emAscent(st.Font) - below - t.emDescent(f)
 	if rubyPosition(st, ann.node) == computed.RubyUnder {
-		annBaseline = baseline + t.emDescent(st.Font) + t.emAscent(f)
+		annBaseline = baseline + t.emDescent(st.Font) + above + t.emAscent(f)
 	}
-	annTop := annBaseline - t.emAscent(f)
+	annTop := annBaseline - t.emAscent(f) - above
 	top := min(annTop, base.final.location.y)
 
 	ann.final.location.y = annBaseline - ann.baseline - top
 	base.final.location.y -= top
 
-	annBottom := annBaseline - top + t.emDescent(f)
+	annBottom := annBaseline - top + t.emDescent(f) + below
 	baseBottom := base.final.location.y + base.final.size.h
 	res.height = max(annBottom, baseBottom)
 	res.firstBaseline = ann.final.location.y + ann.baseline
 	res.lastBaseline = base.final.location.y + base.baseline
 
 	return res
+}
+
+// annotationEdges is the room the margin, border and padding of the annotation ann,
+// laid out, take above its text and below it.
+func annotationEdges(ann *blockItem) (float32, float32) {
+	l := ann.final
+	above := l.margin.t + l.border.t + l.padding.t
+	below := l.margin.b + l.border.b + l.padding.b
+
+	return above, below
 }
 
 // annotate lays the annotation n out as one: in annotationStyle, and so

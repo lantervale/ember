@@ -67,6 +67,9 @@ func textWrapProps() map[string]engineProp {
 		computed.PropBoxTrim: describedKeyword(
 			func(c *computed.Computed) *computed.TextBoxTrim { return &c.TextBoxTrim },
 		).engine(),
+		"margin-trim": describedKeyword(
+			func(c *computed.Computed) *computed.MarginTrim { return &c.MarginTrim },
+		).engine(),
 		computed.PropBoxEdge: describedPlain(
 			func(c *computed.Computed) *computed.TextBoxEdge { return &c.TextBoxEdge },
 			flips[computed.TextBoxEdge](),
