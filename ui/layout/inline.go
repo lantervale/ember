@@ -3171,7 +3171,7 @@ func (t *tree) flowLines(c *inlineContent, width float32) []line {
 	// after the last line's content, as one after a br ending the lines: below it
 	c.placeFloats(floats, y)
 	c.clearedAfter = y - bottom
-	return c.reshaped(b.close())
+	return c.reshaped(t.styledBeside(c, width, b.close()))
 }
 
 // placeFloats places floats in c's flow at y.
