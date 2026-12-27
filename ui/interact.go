@@ -135,6 +135,8 @@ type interaction struct {
 	// rightPressed the element the right button went down on (decision 0062).
 	drag         *dragState
 	rightPressed *Node
+	// finger is a finger down in what scrolls, nil for none.
+	finger *fingerPress
 	// controlClick is a left press with Control on macOS, a right one.
 	controlClick bool
 	// capture is the element holding the pointer, and releasing set once
@@ -939,18 +941,18 @@ func (d *Document) pointer(c *twod.Canvas, in *input.State) {
 		d.leftHeld(at)
 	}
 	if in.Released(input.MouseLeft) {
-		d.leftRelease(open, pick)
+		d.leftRelease(in, open, pick)
 	}
 }
 
 // pointerTaken reports the pointer taken before the elements get it: by
 // a press that moves the system's window, a drag of an element, a
-// window of the Document's own, the wheel over a number field, or the
-// scrollbars.
+// window of the Document's own, the wheel over a number field, the
+// scrollbars, or a finger that may scroll.
 func (d *Document) pointerTaken(c *twod.Canvas, in *input.State, at geom.Vec2, hit *box.Box) bool {
 	return d.appRegionPress(c, in) || d.dragPointer(c, in, at) || d.textDragPointer(in, at) ||
 		d.windowPointer(in, at) || d.wheelNumber(in) ||
-		d.scrollPointer(c, in, hit)
+		d.scrollPointer(c, in, hit) || d.fingerPointer(in, at, hit)
 }
 
 // heldSelection extends the selection a press began while the button is
@@ -1097,8 +1099,9 @@ func (d *Document) leftPress(in *input.State, at geom.Vec2, open *control.Select
 }
 
 // leftRelease ends a press: a range drag, a press that opened something,
-// else a click on what was pressed if the pointer is still over it.
-func (d *Document) leftRelease(open *control.Select, pick paint.Pick) {
+// else a click on what was pressed if the pointer is still over it, and in the
+// window: the system takes a finger back by taking the pointer out first.
+func (d *Document) leftRelease(in *input.State, open *control.Select, pick paint.Pick) {
 	d.endDragScroll()
 	if held, r := d.dragged(); r != nil {
 		d.fire(held, r.Release())
@@ -1112,7 +1115,7 @@ func (d *Document) leftRelease(open *control.Select, pick paint.Pick) {
 		d.pressed = nil
 		return
 	}
-	if t := d.target(d.pressed); t != nil && contains(d.hovered, t) {
+	if t := d.target(d.pressed); t != nil && in.PointerInside() && contains(d.hovered, t) {
 		d.pointerClick = t
 		d.click(t)
 		d.pointerClick = nil
