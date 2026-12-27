@@ -79,14 +79,21 @@ func TestAHasWhoseAnswerStaysRestylesNothing(t *testing.T) {
 func TestARandomPageUnderHasRestylesAsAFreshPageHas(t *testing.T) {
 	t.Parallel()
 
+	restylesAsFresh(t, randomHasSelector)
+}
+
+// restylesAsFresh changes random pages one step at a time under rules of random selectors
+// and compares each, once restyled, with a page of its shape styled for the first time.
+func restylesAsFresh(t *testing.T, selector func(r *rand.Rand) string) {
+	t.Helper()
 	const (
 		rounds = 400
 		steps  = 12
 	)
 	turned, still := 0, 0
 	for seed := range uint64(rounds) {
-		srcs := randomHasSheets(rand.New(rand.NewPCG(seed, 3)))
-		sheets := parsedHas(t, srcs)
+		srcs := twoSheetsOf(rand.New(rand.NewPCG(seed, 3)), selector)
+		sheets := parsedSheets(t, srcs)
 		root := randomPage(rand.New(rand.NewPCG(seed, 5)))
 		tr := NewTransitions()
 		tr.Compute(root, sheets)
@@ -100,14 +107,14 @@ func TestARandomPageUnderHasRestylesAsAFreshPageHas(t *testing.T) {
 				log = append(log, said)
 			}
 			if r.IntN(6) == 0 {
-				srcs[1] = randomHasSheets(r)[1]
-				sheets = []*Sheet{sheets[0], parsedHas(t, srcs)[1]}
+				srcs[1] = twoSheetsOf(r, selector)[1]
+				sheets = []*Sheet{sheets[0], parsedSheets(t, srcs)[1]}
 				log = append(log, "another second sheet")
 			}
 
 			restyled := restyledBy(tr, root, sheets, func() {})
 			fresh := likeOf(root)
-			NewTransitions().Compute(fresh, parsedHas(t, srcs))
+			NewTransitions().Compute(fresh, parsedSheets(t, srcs))
 			if unlike := unlikeIn(root, fresh); unlike != "" {
 				t.Fatalf("seed %d: %s is styled otherwise than on a fresh page\n%s\n%s",
 					seed, unlike, strings.Join(srcs, "\n"), strings.Join(log, "\n"))
@@ -124,7 +131,7 @@ func TestARandomPageUnderHasRestylesAsAFreshPageHas(t *testing.T) {
 	}
 }
 
-func parsedHas(t *testing.T, srcs []string) []*Sheet {
+func parsedSheets(t *testing.T, srcs []string) []*Sheet {
 	t.Helper()
 	out := make([]*Sheet, 0, len(srcs))
 	for _, src := range srcs {
@@ -205,13 +212,13 @@ func randomChange(r *rand.Rand, root *dom.Node, away []*dom.Node) (string, []*do
 	}
 }
 
-// randomHasSheets are two sheets of rules whose selectors all hold a :has().
-func randomHasSheets(r *rand.Rand) []string {
+// twoSheetsOf are two sheets of rules of random selectors.
+func twoSheetsOf(r *rand.Rand, selector func(r *rand.Rand) string) []string {
 	srcs := make([]string, 0, 2)
 	for range 2 {
 		var src strings.Builder
 		for range 1 + r.IntN(3) {
-			fmt.Fprintf(&src, "%s { %s: %dpx }\n", randomHasSelector(r),
+			fmt.Fprintf(&src, "%s { %s: %dpx }\n", selector(r),
 				[]string{"margin-top", "padding-left", "text-indent"}[r.IntN(3)], 1+r.IntN(9))
 		}
 		srcs = append(srcs, src.String())

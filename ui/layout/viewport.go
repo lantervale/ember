@@ -142,7 +142,6 @@ func fitViewport(st *computed.Computed, auto *size, content, port size) bool {
 	if st.ScrollbarWidth == 0 {
 		return false
 	}
-	const slack = 0.01
 	changed := false
 	fit := func(is bool, room *float32, bar float32, overflows bool) {
 		if want := overflows && is; want != (*room != 0) {
@@ -153,8 +152,8 @@ func fitViewport(st *computed.Computed, auto *size, content, port size) bool {
 			changed = true
 		}
 	}
-	fit(st.Overflow.Height == computed.OverflowAuto, &auto.w, st.ScrollbarWidth, content.h > port.h+slack)
-	fit(st.Overflow.Width == computed.OverflowAuto, &auto.h, st.ScrollbarHeight, content.w > port.w+slack)
+	fit(st.Overflow.Height == computed.OverflowAuto, &auto.w, st.ScrollbarWidth, box.Overflows(content.h, port.h))
+	fit(st.Overflow.Width == computed.OverflowAuto, &auto.h, st.ScrollbarHeight, box.Overflows(content.w, port.w))
 	return changed
 }
 
