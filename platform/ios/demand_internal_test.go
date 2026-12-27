@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/platform"
 )
@@ -61,4 +62,17 @@ func TestAPageDrawsForWhatElseWaits(t *testing.T) {
 	_, d := onDemand()
 
 	assert.True(t, d.due(time.Now(), true))
+}
+
+func TestAWindowAtRestWaitsForTheTimeAFrameWasAskedFor(t *testing.T) {
+	win, d := onDemand()
+	now := time.Now()
+	require.False(t, d.due(now, false))
+	assert.Equal(t, untilWoken, d.wait(now), "nothing was asked for")
+
+	win.RequestFrameAt(now.Add(time.Second))
+	require.False(t, d.due(now, false))
+
+	assert.Equal(t, time.Second, d.wait(now))
+	assert.Equal(t, time.Duration(0), d.wait(now.Add(2*time.Second)), "a time that is past is now")
 }
