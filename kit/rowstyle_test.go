@@ -19,11 +19,16 @@ import (
 )
 
 // selectedTable is a table of rows, the first selected, laid out in the page of a program
-// that gives it options.
+// that gives it options, in a box given above, if any.
 func selectedTable(rows []*ui.Node, above ui.Arg, options ...ui.DocumentOption) *ui.Document {
 	table := kit.Table([]*ui.Node{kit.TableColumn("Name"), kit.TableColumn("Size")}, rows)
+	page := html.Div(table)
+	if above != nil {
+		above.Apply(page)
+	}
+
 	d := usual.Document(append([]ui.DocumentOption{kit.Theme()}, options...)...)
-	d.Body().Append(html.Div(above, table))
+	d.Body().Append(page)
 	d.SetSelected(kit.TableGrid(table), 0)
 	d.Layout(geom.V2(400, 400))
 
