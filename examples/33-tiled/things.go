@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/lantervale/ember/collide"
-	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/twod"
 )
 
@@ -17,7 +16,7 @@ func spawn(things *twod.Layer, level *twod.Tiled, objects []twod.TiledObject) (*
 		switch o.Type {
 		case "start":
 			var err error
-			if hero, err = newHero(geom.V2(o.Rect.X, o.Rect.Y)); err != nil {
+			if hero, err = newHero(level.RectOf(o).Center()); err != nil {
 				return nil, err
 			}
 			things.Add(hero)
