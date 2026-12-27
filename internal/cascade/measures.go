@@ -233,16 +233,17 @@ func alwaysShown(root *computed.Computed) computed.Size[float32] {
 	if view == nil {
 		return computed.Size[float32]{}
 	}
-	if root.ViewportBars != nil {
-		view = root.ViewportBars.On(view)
+	width, height := view.ScrollbarWidth, view.ScrollbarHeight
+	if styled := root.ViewportBars; styled != nil {
+		width, height = styled.Width, styled.Height
 	}
 
 	var room computed.Size[float32]
 	if view.Overflow.Height == computed.Scroll {
-		room.Width = view.ScrollbarWidth
+		room.Width = width
 	}
 	if view.Overflow.Width == computed.Scroll {
-		room.Height = view.ScrollbarHeight
+		room.Height = height
 	}
 
 	return room
