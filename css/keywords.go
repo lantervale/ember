@@ -85,6 +85,10 @@ const (
 	kwFixed         = "fixed"
 	kwKey           = "key"
 	kwMarker        = computed.WordMarker
+	kwBefore        = "before"
+	kwAfter         = "after"
+	kwFirstLine     = "first-line"
+	kwInlineBlock   = "inline-block"
 	kwBackdrop      = computed.WordBackdrop
 	kwScroll        = computed.WordScroll
 	kwCollapse      = computed.WordCollapse

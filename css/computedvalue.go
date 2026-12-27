@@ -141,13 +141,19 @@ func (ins Inspector) pseudoCascaded(pseudo string, names []string) map[string]ca
 	on := set.Read()
 	out, inherited := valuesOf(on, set, names)
 	inherit(set, inherited, out)
-	blockifiedFixed(out, on.Style())
+	if pseudo == kwBefore || pseudo == kwAfter {
+		blockifiedFixed(out, on.Style())
+	}
 	if pseudo == kwMarker {
+		markerDisplayFixed(out, on.Style())
 		for name, text := range markerFixed {
 			if _, asked := out[name]; asked {
 				out[name] = cascadedValue{text: text}
 			}
 		}
+	}
+	if pseudo == kwFirstLine {
+		firstLineFixed(out)
 	}
 	if pseudo == kwBackdrop {
 		topLayerFixed(out)
