@@ -28,6 +28,7 @@ var (
 	mode    atomic.Int32
 	differ  atomic.Pointer[func(what string)]
 	holding atomic.Bool
+	held    atomic.Int64
 )
 
 //nolint:gochecknoinits // the environment's switch, read once
@@ -75,9 +76,13 @@ func Differ(what string) {
 func Hold(check func()) {
 	holding.Store(true)
 	defer holding.Store(false)
+	held.Add(1)
 
 	check()
 }
+
+// Held is how many checks have run: a test's proof that a frame was held.
+func Held() int { return int(held.Load()) }
 
 // Holding reports whether a check is painting.
 func Holding() bool { return holding.Load() }
