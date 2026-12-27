@@ -736,11 +736,10 @@ func (t *tree) flexBaseSizes(c *flexConstants, avail spaces, items []*flexItem) 
 			}
 			return it.replacedMain(d, measured)
 		}()
-		sizedBy := basisStyle
-		if basisStyle.Kind == computed.Auto && !basisStyle.Sized {
-			sizedBy = d.mainLength(it.sizeStyle)
+		if basisStyle.Kind == computed.Auto {
+			it.flexBasis = sizedLength(d.mainLength(it.sizeStyle), it.flexBasis, adjMain, percentMain)
 		}
-		it.flexBasis = sizedLength(sizedBy, it.flexBasis, adjMain, percentMain)
+		it.flexBasis = sizedLength(basisStyle, it.flexBasis, adjMain, percentMain)
 		pbMain := d.mainSum(it.padding) + d.mainSum(it.border)
 		it.flexBasis = fmax(it.flexBasis, pbMain)
 		it.innerFlexBasis = it.flexBasis - pbMain
