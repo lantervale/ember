@@ -313,7 +313,11 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 			})
 		} else if len(it.oof) > 0 && it.final != nil {
 			waiting := translateCandidates(it.oof, it.final.location)
-			t.containInCuts(n, it.node, waiting, point{rInset.l, rInset.t}, outerW-rInset.horizontal())
+			t.containInCuts(n, it.node, waiting, geom.Rect{
+				X: rInset.l,
+				Y: rInset.t,
+				W: outerW - rInset.horizontal(),
+			})
 			candidates = append(candidates, waiting...)
 		}
 	}

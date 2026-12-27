@@ -92,7 +92,7 @@ type inlineContent struct {
 	lineFloats []*lineFloat
 	floatsFrom *floatsFrom
 	// placesCut has placeText gather where the lines hold the spans blocks cut, for their
-	// container's layout to ask (cutCorners).
+	// container's layout to ask (cutEnds).
 	placesCut bool
 	// unindented is set where the first line is not its block container's: an anonymous
 	// block after other content.
@@ -4052,7 +4052,7 @@ func (c *inlineContent) positionedArea(k int, cb size) (oofArea, bool) {
 		if sp.st.Position == computed.Static {
 			continue
 		}
-		start, end, ok := c.cornersOf(k)
+		first, last, ok := c.endsOf(k)
 		if !ok || sp.cut != nil {
 			return oofArea{}, false
 		}
@@ -4061,8 +4061,8 @@ func (c *inlineContent) positionedArea(k int, cb size) (oofArea, bool) {
 			moved = moved.Add(inlineOffset(c.spans[j].st, cb))
 		}
 		area := oofArea{
-			size:   size{max(end.x-start.x, 0), max(end.y-start.y, 0)},
-			offset: point{start.x + moved.X, start.y + moved.Y},
+			size:   size{max(last.X+last.W-first.X, 0), max(last.Y+last.H-first.Y, 0)},
+			offset: point{first.X + moved.X, first.Y + moved.Y},
 		}
 
 		return area, true
@@ -4071,27 +4071,23 @@ func (c *inlineContent) positionedArea(k int, cb size) (oofArea, bool) {
 	return oofArea{}, false
 }
 
-// cornersOf is where span k's first fragment starts and its last one ends, inside its
-// borders, false where it is on no line.
-func (c *inlineContent) cornersOf(k int) (point, point, bool) {
+// endsOf is span k's first fragment and its last one, inside its borders at their start
+// and at their end, false where it is on no line.
+func (c *inlineContent) endsOf(k int) (geom.Rect, geom.Rect, bool) {
 	frags := c.parts.lines[k]
 	if len(frags) == 0 {
-		return point{}, point{}, false
+		return geom.Rect{}, geom.Rect{}, false
 	}
 	sp := c.spans[k]
 	mode := frameOf(c.owner)
 	first := c.acrossLine(frags[0].r, mode)
 	last := c.acrossLine(frags[len(frags)-1].r, mode)
-	start := point{
-		x: first.X + sp.border.l,
-		y: first.Y + sp.border.t,
-	}
-	end := point{
-		x: last.X + last.W - sp.border.r,
-		y: last.Y + last.H - sp.border.b,
-	}
+	first.X += sp.border.l
+	first.Y += sp.border.t
+	last.W -= sp.border.r
+	last.H -= sp.border.b
 
-	return start, end, true
+	return first, last, true
 }
 
 // writeText writes the fragments of the laid-out text into the box tree.

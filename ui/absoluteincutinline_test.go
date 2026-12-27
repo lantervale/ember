@@ -13,6 +13,9 @@ import (
 )
 
 const cutHolder = heldAbsolutes + `
+div {
+  box-sizing: content-box;
+}
 .above {
   height: 50px;
 }
@@ -81,16 +84,108 @@ func TestAnAbsoluteBoxInAPartOfACutInlineGoesToTheWholeInline(t *testing.T) {
 	assert.InDelta(t, 50, at.Y, 4)
 }
 
-func TestTheEndOfACutInlineIsItsLastLines(t *testing.T) {
+// cutRow is a row 300 wide holding an inline element that a block cuts, with a box at the
+// element's start corner and one at its end corner, and where Chrome 158 has them.
+type cutRow struct {
+	name       string
+	block      string
+	holder     string
+	first      bool
+	after      string
+	start, end geom.Vec2
+}
+
+const margined = "width: 100px; margin: 7px 11px 13px 17px"
+
+// cornersIn is where row has its two boxes, from the row's corner.
+func cornersIn(row cutRow, dir string) (geom.Vec2, geom.Vec2) {
+	start := html.Div(ui.Class("placed"))
+	end := html.Div(ui.Class("end"))
+	kids := []ui.Arg{ui.Class("holder"), css.Style(row.holder)}
+	if !row.first {
+		kids = append(kids, ui.Text("x"))
+	}
+	kids = append(kids, html.Div(css.Style(row.block), ui.Text("y"), start, end))
+	if row.after != "" {
+		kids = append(kids, ui.Text(row.after))
+	}
+
+	line := []ui.Arg{ui.Attr("dir", dir), css.Style("width: 300px; border: 1px solid transparent")}
+	if !row.first {
+		line = append(line, html.Span(ui.Class("before")))
+	}
+	line = append(line, html.Span(kids...))
+
+	d := usual.Document(css.CSS(cutHolder))
+	d.Body().Append(html.Div(line...))
+	d.Layout(geom.V2(400, 300))
+	from, _ := d.BoxOf(start)
+	to, _ := d.BoxOf(end)
+
+	return geom.V2(from.X-1, from.Y-1), geom.V2(to.X-1, to.Y-1)
+}
+
+func TestABlockIsALineOfItsOwnInTheInlineItCuts(t *testing.T) {
 	t.Parallel()
-	first := html.Div(ui.Class("end"))
-	last := html.Div(ui.Class("end"))
+	const textTop = 4
 
-	at := placedInCut(first, ui.Class("holder"), html.Div(ui.Text("y"), first), ui.Text("z"))
-	alone := placedInCut(last, ui.Class("holder"), html.Div(ui.Text("y"), last))
+	for dir, rows := range map[string][]cutRow{
+		"ltr": {
+			{name: "of a width", block: "width: 100px", start: geom.V2(40, textTop), end: geom.V2(290, 30)},
+			{name: "with side margins", block: "margin: 0 11px 0 17px", start: geom.V2(40, textTop), end: geom.V2(290, 30)},
+			{name: "with a width and margins", block: margined, start: geom.V2(40, textTop), end: geom.V2(290, 37)},
+			{name: "centred", block: "width: 100px; margin: 0 auto", start: geom.V2(40, textTop), end: geom.V2(290, 30)},
+			{name: "with a bottom margin", block: "margin-bottom: 13px", start: geom.V2(40, textTop), end: geom.V2(290, 30)},
+			{name: "with a top margin", block: "margin-top: 7px", start: geom.V2(40, textTop), end: geom.V2(290, 37)},
+			{name: "wider than the row", block: "width: 350px", start: geom.V2(40, textTop), end: geom.V2(290, 30)},
+			{
+				name:  "with a padding and a border",
+				block: "width: 100px; padding: 3px; border: 2px solid",
+				start: geom.V2(40, textTop), end: geom.V2(290, 40),
+			},
+			{name: "alone", block: margined, first: true, end: geom.V2(290, 17)},
+			{name: "before text", block: margined, first: true, after: "zz", end: geom.V2(0, 45)},
+			{
+				name: "in an inline that is moved", block: margined, holder: "left: 7px; top: 3px",
+				start: geom.V2(47, textTop+3), end: geom.V2(297, 40),
+			},
+		},
+		"rtl": {
+			{name: "of a width", block: "width: 100px", start: geom.V2(0, textTop), end: geom.V2(250, 30)},
+			{name: "with side margins", block: "margin: 0 11px 0 17px", start: geom.V2(0, textTop), end: geom.V2(250, 30)},
+			{name: "with a width and margins", block: margined, start: geom.V2(0, textTop), end: geom.V2(250, 37)},
+			{name: "centred", block: "width: 100px; margin: 0 auto", start: geom.V2(0, textTop), end: geom.V2(250, 30)},
+			{name: "wider than the row", block: "width: 350px", start: geom.V2(0, textTop), end: geom.V2(250, 30)},
+			{name: "alone", block: margined, first: true, end: geom.V2(290, 17)},
+			{name: "before text", block: margined, first: true, after: "zz", start: geom.V2(290, 0), end: geom.V2(290, 45)},
+		},
+	} {
+		for _, row := range rows {
+			start, end := cornersIn(row, dir)
 
-	assert.Greater(t, at.Y+at.H, float32(50+20+20), "on the line after the block")
-	assert.InDelta(t, 50+20+20, alone.Y+alone.H, 4, "under the block where no line follows it")
+			name := dir + ", " + row.name
+			assert.InDelta(t, row.start.X, start.X, 1.5, name)
+			assert.InDelta(t, row.start.Y, start.Y, 1.5, name)
+			assert.InDelta(t, row.end.X, end.X, 1.5, name)
+			assert.InDelta(t, row.end.Y, end.Y, 1.5, name)
+		}
+	}
+}
+
+func TestACutInlineThatEndsBeforeTextEndsOnTheTextsLine(t *testing.T) {
+	t.Parallel()
+	end := html.Div(ui.Class("end"))
+	d := usual.Document(css.CSS(cutHolder))
+	d.Body().Append(html.Div(
+		html.Span(ui.Class("holder"), ui.Text("x"), html.Div(ui.Text("y"), end)),
+		ui.Text("after"),
+	))
+	d.Layout(geom.V2(400, 300))
+
+	at, _ := d.BoxOf(end)
+
+	assert.InDelta(t, -10, at.X, 0.01, "it ends where the text after it starts, at the left edge")
+	assert.InDelta(t, 45, at.Y, 1.5, "on that text's line")
 }
 
 func TestAnAbsoluteBoxWithoutInsetsMovesWithTheInlineItsBlockCuts(t *testing.T) {

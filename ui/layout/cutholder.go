@@ -11,8 +11,8 @@ import (
 
 // containInCuts gives the absolute boxes that n's child kid hands up, waiting, the
 // containing block of the nearest positioned inline element round each that n's blocks
-// cut, where there is one. n's content starts at start and is width wide.
-func (t *tree) containInCuts(n, kid *node, waiting []oofCandidate, start point, width float32) {
+// cut, where there is one. content is where n's content starts, as wide as it is.
+func (t *tree) containInCuts(n, kid *node, waiting []oofCandidate, content geom.Rect) {
 	if len(n.cuts) == 0 {
 		return
 	}
@@ -25,14 +25,14 @@ func (t *tree) containInCuts(n, kid *node, waiting []oofCandidate, start point, 
 		if cut == nil {
 			continue
 		}
-		area, ok := t.cutArea(n, cut, start)
+		area, ok := t.cutArea(n, cut, content)
 		if !ok {
 			continue
 		}
 
 		if kid.inline != nil && kid.box.Kind == box.AnonymousBlock {
 			// what a block holds moves with the block, once it is written (placeCuts)
-			moved := movedAround(cut.box.Node, n.box.Node, size{width, none})
+			moved := movedAround(cut.box.Node, n.box.Node, size{content.W, none})
 			area.offset = point{area.offset.x + moved.X, area.offset.y + moved.Y}
 		}
 		c.area = &area
@@ -53,58 +53,78 @@ func (n *node) positionedCut(e *dom.Node) *cutInline {
 	return nil
 }
 
-// cutArea is the containing block cut makes in n, whose content starts at start: from
-// where its first part starts to where its last one ends; false where it has no part.
-func (t *tree) cutArea(n *node, cut *cutInline, start point) (oofArea, bool) {
-	var from, to point
+// cutArea is the containing block cut makes in n, of content content: from where its first
+// line starts to where its last one ends, false where it has no part. A block that cuts it
+// is a line of its own, as wide as n's content whatever the block's width, from the
+// block's margin down to its bottom border, as Chrome has it.
+func (t *tree) cutArea(n *node, cut *cutInline, content geom.Rect) (oofArea, bool) {
+	var first, last geom.Rect
 	found := false
-	reach := func(first, last point) {
+	reach := func(from, to geom.Rect) {
 		if !found {
-			from, found = first, true
+			first, found = from, true
 		}
-		to = last
+		last = to
 	}
-	under := start
+	under := content
 	for i, k := range n.kids {
 		if slices.Contains(cut.empty, i) {
 			reach(under, under)
 		}
-		if first, last, ok := t.cutCorners(k, cut); ok {
-			reach(first, last)
+		if from, to, ok := t.cutEnds(k, cut); ok {
+			reach(from, to)
 		}
 		if inFlow(k) && k.st.Display != computed.DisplayNone {
-			under.y = k.unrounded.location.y + k.unrounded.size.h
+			under.Y = k.unrounded.location.y + k.unrounded.size.h
 		}
 	}
 	if slices.Contains(cut.empty, len(n.kids)) {
 		reach(under, under)
 	}
 
-	return oofArea{
-		size:   size{max(to.x-from.x, 0), max(to.y-from.y, 0)},
-		offset: from,
-	}, found
+	return areaBetween(first, last, n.st.Dir), found
 }
 
-// cutCorners is where the part of cut on the lines of k, laid out, starts and ends in k's
-// container, false where k holds none.
-func (t *tree) cutCorners(k *node, cut *cutInline) (point, point, bool) {
+// areaBetween is the containing block from the start of an inline element's line first to
+// the end of its line last, in a container of direction dir.
+func areaBetween(first, last geom.Rect, dir computed.Direction) oofArea {
+	area := oofArea{
+		size:   size{h: max(last.Y+last.H-first.Y, 0)},
+		offset: point{first.X, first.Y},
+	}
+	if dir == computed.RTL {
+		right := first.X + first.W
+		area.size.w = max(right-last.X, 0)
+		area.offset.x = right - area.size.w
+
+		return area
+	}
+	area.size.w = max(last.X+last.W-first.X, 0)
+
+	return area
+}
+
+// cutEnds is the first and the last line of cut's part on the lines of k, laid out, in k's
+// container; false where k holds none.
+func (t *tree) cutEnds(k *node, cut *cutInline) (geom.Rect, geom.Rect, bool) {
 	c := k.inline
 	if c == nil {
-		return point{}, point{}, false
+		return geom.Rect{}, geom.Rect{}, false
 	}
 	span := slices.IndexFunc(c.spans, func(s *inlineSpan) bool { return s.cut == cut })
 	if span < 0 {
-		return point{}, point{}, false
+		return geom.Rect{}, geom.Rect{}, false
 	}
 
 	c.placesCut = true
 	t.placeText(k, k.unrounded.size, rect{})
 	c.placesCut = false
-	start, end, ok := c.cornersOf(span)
+	first, last, ok := c.endsOf(span)
 	at := k.unrounded.location
+	first.X, first.Y = first.X+at.x, first.Y+at.y
+	last.X, last.Y = last.X+at.x, last.Y+at.y
 
-	return point{at.x + start.x, at.y + start.y}, point{at.x + end.x, at.y + end.y}, ok
+	return first, last, ok
 }
 
 // movedAround is how far position: relative moves e and the inline elements round it, up
