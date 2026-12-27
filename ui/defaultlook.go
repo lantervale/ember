@@ -14,14 +14,21 @@ import (
 // ownBoxes is the look of the boxes ui draws itself, which every Document has.
 //
 //nolint:gochecknoglobals // built once and shared by every Document
-var ownBoxes = sync.OnceValue(func() *rules.Sheet {
-	sheet, warnings := cascade.SheetOfRuns("user-agent.css", agent.Own())
+var ownBoxes = sync.OnceValue(func() *rules.Sheet { return ownSheet(agent.Own()) })
+
+// browserBoxes is ownBoxes for a Document read as a browser's.
+//
+//nolint:gochecknoglobals // built once and shared by every such Document
+var browserBoxes = sync.OnceValue(func() *rules.Sheet { return ownSheet(agent.BrowserOwn()) })
+
+func ownSheet(runs []rules.Run) *rules.Sheet {
+	sheet, warnings := cascade.SheetOfRuns("user-agent.css", runs)
 	if len(warnings) > 0 {
 		panic(fmt.Sprint("ui: the look of its own boxes: ", warnings))
 	}
 
 	return sheet
-})
+}
 
 // errNoLook is the warning of a Document whose program says nothing of its look.
 var errNoLook = errors.New("ui: a Document with no look: every element is a line of text, those hidden too; " +

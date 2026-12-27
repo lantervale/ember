@@ -25,7 +25,8 @@ import (
 // stays at least its own height inside the window; with data-resizable, its
 // right and bottom edges resize it, within its min-width and min-height. A
 // zoomed window does neither. A press in a window shown not modal raises it
-// over the others by its z-index.
+// over the others by its z-index. In a Document read as a browser's no bar is
+// one (gives), so no dialog is a window.
 
 // grip is the room along a window's right and bottom edges that resizes it.
 const grip = 6
@@ -52,7 +53,7 @@ type windowDrag struct {
 
 func barOf(w *Node) *Node {
 	for _, c := range w.Children() {
-		if has(c, "data-window-bar") {
+		if gives(c, "data-window-bar") {
 			return c
 		}
 	}

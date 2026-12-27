@@ -868,6 +868,8 @@ type cascaded struct {
 	// flow is the element's writing-mode and direction: its logical
 	// declarations stand for the physical longhands they give.
 	flow properties.Flow
+	// selection is what the rules of the element's ::selection declare.
+	selection []*rules.Declaration
 }
 
 // cascade puts each longhand's winner at its place in order, under a

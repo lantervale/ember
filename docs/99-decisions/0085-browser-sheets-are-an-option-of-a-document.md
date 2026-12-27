@@ -17,6 +17,8 @@ ui reads a CSS subset and warns of the rest (decision 0049), which is right for 
 - `box-sizing` starts as `content-box`, by a second user-agent sheet (`css.BrowserDefault`) holding the controls Chrome sizes by their border.
 - Vendor prefixes are one table per vendor in `ui/css/vendors.go` (`-webkit-`, `-moz-`, `-ms-`, `-o-`, `-khtml-`), each saying what happens to its properties, values, selectors, at-rules and media features: read as the plain name, dropped without a warning, or left with its warning. The rule is Chrome's: what Chrome reads as a plain name ui reads as that name, in its place in the cascade; what Chrome drops ui drops in silence; what Chrome reads and ui can't keeps its warning. The guide prints the tables, and a test keeps the two equal.
 - The `-webkit-` lists are checked against the Chrome the suite runs (`TestChromeReadsWebkitPropertiesAsTheTable` and its neighbours), so a new Chrome that changes an alias fails a test.
+- A `role` gives an element no behaviour and no look under the option (light#461): a browser's roles only tell what an element is, and the page's scripts work it. ui asks it in one place, `roleOf`; automation still says the role.
+- The `data-` attributes ui knows give an element no behaviour either (#1660): a page may use the same names for itself. ui asks for them in one place, `gives`.
 - The explorer passes the option and no longer rewrites a sheet.
 
 ## Alternatives
