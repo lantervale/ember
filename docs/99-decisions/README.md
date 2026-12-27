@@ -291,6 +291,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0316 | [Selectors are filed by what their subject asks](0316-selectors-are-filed-by-what-their-subject-asks.md) | core |
 | 0318 | [Selector buckets are keyed by name hashes](0318-selector-buckets-are-keyed-by-name-hashes.md) | core |
 | 0319 | [A :has() restyles when its answer turns](0319-a-has-restyles-when-its-answer-turns.md) | core |
+| 0320 | [A name read above restyles where the others are](0320-a-name-read-above-asks-for-the-others.md) | core |
 
 ## Writing one
 
