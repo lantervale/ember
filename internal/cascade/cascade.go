@@ -257,9 +257,11 @@ type index struct {
 // hasRead is a :has() of a rule: an element having what on names may
 // match it or stop matching after a change below it, or after it when
 // beside, of one of the states or the classes, ids and attributes it
-// reads (keys, as dom.Pipeline.Changed).
+// reads (keys, as dom.Pipeline.Changed). asked are all the selectors of
+// the :has(), which it answers for together.
 type hasRead struct {
 	on     []*selectors.Compound
+	asked  []selectors.Selector
 	beside bool
 	rule   int
 	states dom.State
@@ -341,7 +343,7 @@ func (x *index) indexHas(sel selectors.Selector, ri int) {
 			x.subjectsOf(":has").add(subject)
 		}
 		for _, r := range rels {
-			h := hasRead{on: on, beside: r.Combinators()[0].Sibling(), rule: ri}
+			h := hasRead{on: on, asked: rels, beside: r.Combinators()[0].Sibling(), rule: ri}
 			selectors.Walk(r, func(c *selectors.Compound) {
 				selectors.Keys(*c, func(k string) {
 					x.hasKeys[k] = true

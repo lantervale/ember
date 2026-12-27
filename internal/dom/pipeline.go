@@ -54,6 +54,9 @@ type Pipeline struct {
 	childrenStyled uint16
 	// left is where an element was styled, once it is taken out from there.
 	left *place
+	// HasAnswers is what each :has() asked of the node answered when the styles that
+	// read it were worked out, kept by package selectors.
+	HasAnswers any
 	// StyledState is the node's state when css last styled it.
 	StyledState State
 	// StyledDir is, for an element of dir="auto" or a bdi, the direction
