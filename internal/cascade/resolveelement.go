@@ -400,3 +400,16 @@ func sidedWord[T any](x *ctx, word string, m map[string]T, left, right T) T {
 	}
 	return m[word]
 }
+
+// resolveLastLine is text-align-last on the element: match-parent takes
+// what its parent's lines go by.
+func (x *ctx) resolveLastLine(word string) computed.LastLine {
+	if word != computed.MatchParent {
+		return computed.LastLine{Word: word}
+	}
+
+	return computed.LastLine{
+		Word:    word,
+		Parents: x.parent.AlignLast.MatchedIn(x.parent.Dir),
+	}
+}

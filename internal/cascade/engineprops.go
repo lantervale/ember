@@ -393,9 +393,10 @@ var engineProps = func() map[string]engineProp {
 			func(c *computed.Computed) *computed.TextTransform { return &c.TextTransform },
 			flips[computed.TextTransform](),
 		).engine(),
-		computed.PropTextAlignLast: describedPlain(
-			func(c *computed.Computed) *string { return &c.AlignLast },
-			flips[string](),
+		computed.PropTextAlignLast: describedOn(
+			func(c *computed.Computed) *computed.LastLine { return &c.AlignLast },
+			(*ctx).resolveLastLine,
+			flips[computed.LastLine](),
 		).engine(),
 		computed.PropTextJustify: describedPlain(
 			func(c *computed.Computed) *string { return &c.Justify },
