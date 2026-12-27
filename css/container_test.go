@@ -283,6 +283,7 @@ func TestARequeryRestylesWhatTheMovedRulesKey(t *testing.T) {
 			kids = append(kids, kid)
 		}
 		root := page(with(box, kids...))
+		root.AddClass("page")
 		return root, box, kids
 	}
 	const base = `#box { container-type: inline-size; }`
@@ -293,6 +294,8 @@ func TestARequeryRestylesWhatTheMovedRulesKey(t *testing.T) {
 	}{
 		{"a class, the two of it", `@container (width > 300px) { .wide { color: #f00; } }`, 3},
 		{"no key, everything under the container", `@container (width > 300px) { * { color: #f00; } }`, 11},
+		{"a class above the container, every p under it", `@container (width > 300px) { :root.page p { color: #f00; } }`, 11},
+		{"a class above the container, a class subject", `@container (width > 300px) { .page .wide { color: #f00; } }`, 3},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			root, box, kids := build()

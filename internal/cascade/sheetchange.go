@@ -125,6 +125,17 @@ func (r *reach) keyed(sel selectors.Selector) bool {
 	return false
 }
 
+// keyedBySubject keys sel in r by its subject alone and reports whether
+// it could: for a walk that starts below the root, where a compound
+// above or before the subject may stand outside the walk.
+func (r *reach) keyedBySubject(sel selectors.Selector) bool {
+	if sel.PseudoElement() == "slotted" || sel.PseudoElement() == "part" ||
+		slices.ContainsFunc(sel.Compounds(), func(c selectors.Compound) bool { return selectors.Nests(&c) }) {
+		return false
+	}
+	return r.subject.add(subjectOf(sel))
+}
+
 // sheetsReach is what changing the sheets from old to now can restyle,
 // one reach a sheet added or removed; false when the change reaches the
 // whole page: a sheet's own reach, or the sheets both keep in another

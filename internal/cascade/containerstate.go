@@ -221,8 +221,9 @@ func (t *Transitions) movedRules(before, after *conditions.Subject) []*condition
 }
 
 // movedReach is what the rules under the @container rules moved can
-// restyle, keyed by their selectors as a sheet added is; false when one
-// has no key.
+// restyle, keyed by their subjects alone: the walk starts at the
+// container, so a key above it or before it would never be met. False
+// when a subject has no key.
 func (t *Transitions) movedReach(moved []*conditions.ContainerRule) (reach, bool) {
 	var r reach
 	for _, s := range t.all {
@@ -232,7 +233,7 @@ func (t *Transitions) movedReach(moved []*conditions.ContainerRule) (reach, bool
 				continue
 			}
 			for _, sel := range rule.Selectors() {
-				if !r.keyed(sel) {
+				if !r.keyedBySubject(sel) {
 					return reach{}, false
 				}
 			}
