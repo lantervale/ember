@@ -107,11 +107,14 @@ func TestASheetDropsATransitionItCannotRunWhole(t *testing.T) {
 	notANumber, infinite := math.NaN(), math.Inf(1)
 
 	for said, parts := range map[string][]style.TransitionPart{
-		"transition-property does not take opacity, colour": {second("opacity"), second("colour")},
-		"transition-property does not take Opacity":         {second("Opacity")},
-		"transition-property does not take opacity, none":   {second("opacity"), second("none")},
-		"transition-duration does not take -1s":             {{Duration: -1}},
-		"transition-duration does not take calc(NaN * 1s)":  {{Duration: float32(notANumber)}},
+		"transition-property does not take opacity, colour; colour: did you mean color?": {
+			second("opacity"),
+			second("colour"),
+		},
+		"transition-property does not take Opacity; Opacity: did you mean opacity?": {second("Opacity")},
+		"transition-property does not take opacity, none":                           {second("opacity"), second("none")},
+		"transition-duration does not take -1s":                                     {{Duration: -1}},
+		"transition-duration does not take calc(NaN * 1s)":                          {{Duration: float32(notANumber)}},
 		"transition-duration does not take calc(infinity * 1s)": {
 			{Duration: float32(infinite)},
 		},
@@ -227,7 +230,7 @@ func TestAnElementsTransitionItCannotRunMovesNothing(t *testing.T) {
 	assert.Empty(t, doc.TransitionsOf(box))
 	assert.Equal(t, []error{rules.Warning{
 		File: "<div> style",
-		Msg:  "transition-property does not take colour, opacity",
+		Msg:  "transition-property does not take colour, opacity; colour: did you mean color?",
 	}}, doc.Warnings())
 }
 

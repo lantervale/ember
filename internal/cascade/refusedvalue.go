@@ -193,7 +193,7 @@ func refusal(d *rules.Declaration) string {
 		value = "the value it is given"
 	}
 
-	return d.Name() + " does not take " + value
+	return d.Name() + " does not take " + value + meantTargets(d)
 }
 
 // refuses reports whether d's property does not take its value. The language that read
