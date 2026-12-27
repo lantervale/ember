@@ -59,7 +59,26 @@ func TestTheMacFallbackSendsKanaWithoutALanguageWhereThePlatformDoes(t *testing.
 		inJapanese := on(tagKana, false, localeJa, classSans)
 		assert.Equal(t, "Hiragino Kaku Gothic ProN", inJapanese[0].name, "a language keeps its faces")
 		assert.Equal(t, "Hiragino Mincho ProN", on(tagKana, false, localeJa, classSerif)[0].name)
+		assert.Equal(t, "Hiragino Sans GB", lastOf(on(tagKana, true, localeJa, classSans)), "for what they lack")
+		assert.Equal(t, "Hiragino Sans GB", lastOf(on(tagKana, true, localeKo, classSans)))
+		assert.Equal(t, "Songti SC", lastOf(on(tagKana, true, localeJa, classSerif)))
+		assert.Equal(t, "Songti SC", lastOf(on(tagKana, true, localeKo, classSerif)))
 		inChinese := on(tagKana, false, localeZhHant, classSans)
 		assert.Equal(t, "Hiragino Sans", inChinese[0].name, "kana in a Chinese page")
+	}
+}
+
+func lastOf(families []preferredFamily) string {
+	return families[len(families)-1].name
+}
+
+func TestTheSmallAndVerticalFormsAreSharedPunctuation(t *testing.T) {
+	t.Parallel()
+
+	for _, r := range "︐︕︰﹅﹐﹖﹙﹪﹫％" {
+		assert.True(t, cjkCommon(r), "%c", r)
+	}
+	for _, r := range "%(,\uFE0F\uFE20\uFE70" {
+		assert.False(t, cjkCommon(r), "%U", r)
 	}
 }
