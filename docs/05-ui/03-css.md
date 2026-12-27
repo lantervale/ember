@@ -644,7 +644,8 @@ A card's text cut after a few lines, its last ending in an ellipsis, is the web'
 
 - `balance` breaks the block's first paragraph so, when it has up to six lines and at least three places to break, else narrows the width the whole block breaks at, to within a pixel, as far as it keeps as many lines, when it holds no forced break; its lines are still aligned in the block's width.
 - `pretty` breaks so the last four lines of each paragraph whose last line is a single word under a third of the line, or whose two lines before the last end in hyphens.
-- Both keep the lines as they were where the new ones would be more or fewer, where a word is too wide for its line, and in a block under a `line-clamp`, a `::first-line`, or whose lines go round floats.
+- Both keep the lines as they were where the new ones would be more or fewer, where a word is too wide for its line, cut or not, and in a block under a `line-clamp` or whose lines go round floats.
+- Under a `::first-line`, `balance` only narrows the width, and `pretty` keeps the lines as they were.
 - `text-wrap: nowrap` is `white-space`'s `nowrap`; `stable` breaks as `auto`.
 - Vertical lines balance, wrap pretty and break at soft hyphens the same way.
 
@@ -773,7 +774,7 @@ A logical property is a physical one, chosen by the element's `writing-mode` and
 - `text-overflow: ellipsis` cuts a line at its left, a select holds its arrow on its left, and a field's text and caret stand from its right.
 - Logical properties in `@keyframes` and `transition-property` move the side the element's direction gives them. ui's sheet gives `dir` its direction and a `bdo` and the block elements their `unicode-bidi`, as Chrome's.
 
-Each line is ordered by the Unicode Bidirectional Algorithm: Hebrew and Arabic letters are shown right to left among others, numbers and brackets take their place as UAX #9 says, every character with a mirrored glyph (brackets, `<`, `≤`, `«`…) drawn as it, and an inline element's `unicode-bidi` (`embed`, `isolate`, `bidi-override`, `isolate-override`, `plaintext`) opens and closes its part of the text as the bidi controls would; a block of `unicode-bidi: plaintext` takes its direction from its text. An inline element's margin, border and padding stay on the side its own direction gives them. Text is not shaped: Arabic shows each letter in its own form.
+Each line is ordered by the Unicode Bidirectional Algorithm: Hebrew and Arabic letters are shown right to left among others, numbers and brackets take their place as UAX #9 says, every character with a mirrored glyph (brackets, `<`, `≤`, `«`…) drawn as it, and an inline element's `unicode-bidi` (`embed`, `isolate`, `bidi-override`, `isolate-override`, `plaintext`) opens and closes its part of the text as the bidi controls would; a block of `unicode-bidi: plaintext` takes its direction from its text, each paragraph its own, so a line after a forced break may start on the other side. An inline element's margin, border and padding stay on the side its own direction gives them. Text is not shaped: Arabic shows each letter in its own form.
 
 ```css
 .chat { direction: rtl; }

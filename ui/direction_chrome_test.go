@@ -112,6 +112,20 @@ var rtlCases = map[string]func() []*ui.Node{
 				html.Span(ui.Text("two")), ui.Text(" "), html.Span(ui.Text("three"))),
 		)
 	},
+	"paragraphs of a plaintext block, each in its own direction": func() []*ui.Node {
+		// the mark that opens a paragraph makes it right to left, in the face of the rest
+		const content = "Left first\n\u200fthen right, on lines that wrap\nand left again"
+		var out []*ui.Node
+		for _, align := range []string{"start", "end", "center", "justify"} {
+			style := css.Style("width: 140px; unicode-bidi: plaintext; white-space: pre-line; text-align: " + align)
+			out = append(out,
+				html.P(style, html.Span(ui.Text(content))),
+				html.P(style, html.Span(ui.Text("\u200fRight")), html.Br(), html.Span(ui.Text("left"))),
+			)
+		}
+
+		return out
+	},
 	"flex and grid from the right": func() []*ui.Node {
 		item := func(style string) *ui.Node { return html.Div(css.Style("height: 10px; " + style)) }
 		rtl := ui.Attr("dir", "rtl")

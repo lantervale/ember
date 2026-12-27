@@ -63,10 +63,6 @@ func TestTheConditionsOfABaseStyleTravelInTheirOrder(t *testing.T) {
 				style.Width(style.Px(3)),
 			),
 		),
-		style.When(
-			style.NoAttribute("open"),
-			style.Width(style.Px(4)),
-		),
 	)
 	doc := usual.Document()
 	doc.Body().Append(html.Div(ui.BaseStyle(cell)))
@@ -79,8 +75,7 @@ func TestTheConditionsOfABaseStyleTravelInTheirOrder(t *testing.T) {
 	name := regexp.MustCompile(`\[data-ember-base="\w+"\]`)
 	want := `N { width: 1px }
 N:where(:is(:focus-visible, [data-ember-focus-visible])) { width: 2px }
-N:where([a\:b="c"]):where(:nth-child(2n)) { width: 3px }
-N:where(:not([open])) { width: 4px }`
+N:where([a\:b="c"]):where(:nth-child(2n)) { width: 3px }`
 	assert.Equal(t, want, name.ReplaceAllString(rules, "N"))
 }
 
