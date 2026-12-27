@@ -32,8 +32,10 @@ func TestAListItemsMarkerStandsOutsideItBesideItsFirstLine(t *testing.T) {
 	c := el(dom.Li, listItem(computed.ListCounter), el(dom.P, block, text("HH")))
 	none := el(dom.Li, listItem(computed.ListNone), text("HH"))
 	ol := el(dom.Ol, list, a, b, c, none)
-	dom.Data(b).MarkerText, dom.Data(c).MarkerText = "8. ", "9. "
-	dom.Data(b).HasMarkerText, dom.Data(c).HasMarkerText = true, true
+	dom.Data(b).SetMarkerText("8. ")
+	dom.Data(c).SetMarkerText("9. ")
+	dom.Data(b).SetHasMarkerText(true)
+	dom.Data(c).SetHasMarkerText(true)
 	tr := lay(el(dom.Div, width(100), ol), 200)
 
 	assert.Equal(t, geom.Rect{X: 40, W: 60, H: 10}, tr.Of[a].Rect(), "the marker takes no room in the item")
@@ -60,7 +62,8 @@ func TestAnEmptyListItemTakesTheLineOfItsMarker(t *testing.T) {
 	a := el(dom.Li, listItem(computed.ListCounter))
 	b := el(dom.Li, listItem(computed.ListDisc))
 	none := el(dom.Li, listItem(computed.ListNone))
-	dom.Data(a).MarkerText, dom.Data(a).HasMarkerText = "1. ", true
+	dom.Data(a).SetMarkerText("1. ")
+	dom.Data(a).SetHasMarkerText(true)
 	tr := lay(el(dom.Div, width(100), el(dom.Ol, list, a, b, none)), 200)
 
 	assert.Equal(t, geom.Rect{X: 40, W: 60, H: 10}, tr.Of[a].Rect(), "one line, as Chrome's")

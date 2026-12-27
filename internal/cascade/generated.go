@@ -16,16 +16,18 @@ import (
 func (r *restyler) generate(n *dom.Node, data *dom.Pipeline, rem float32) {
 	r.inCache, r.stored = false, nil
 	r.backdrop(n, data, rem)
-	if !r.before && !r.after && !r.marker && data.Before == nil && data.After == nil && data.Marker == nil &&
-		!data.HasMarkerText {
+	if !r.before && !r.after && !r.marker && data.Before == nil && data.After == nil && data.Marker() == nil &&
+		!data.HasMarkerText() {
 		return
 	}
 	baseSelect := n.Tag() == dom.Select && data.Style.Appearance == computed.AppearanceBaseSelect
 	shows := data.Style.Display != computed.DisplayNone && (generates(n) || baseSelect)
 	before := r.pseudoBox(r.before && shows, n, data.Style, rem, "before")
-	r.keep(n, data, &data.Before, dom.Before, before)
+	data.Before = r.nodeOf(n, data, data.Before, dom.Before, before)
+	r.restyleNode(data, data.Before, before)
 	after := r.pseudoBox(r.after && shows, n, data.Style, rem, "after")
-	r.keep(n, data, &data.After, dom.After, after)
+	data.After = r.nodeOf(n, data, data.After, dom.After, after)
+	r.restyleNode(data, data.After, after)
 	r.markerOf(n, data, data, rem, computed.WordMarker)
 	if g := data.Before; g != nil {
 		r.markerOf(n, dom.Data(g), data, rem, selectors.BeforeMarker)
@@ -67,14 +69,15 @@ func generates(n *dom.Node) bool {
 // backdrop shows: a box of its own under n, whatever n's display.
 func (r *restyler) backdrop(n *dom.Node, data *dom.Pipeline, rem float32) {
 	top := inTopLayer(n)
-	if !top && data.Backdrop == nil {
+	if !top && data.Backdrop() == nil {
 		return
 	}
 	var st *computed.Computed
 	if top && data.Style.Display != computed.DisplayNone {
 		st = r.backdropStyle(n, data.Style, rem)
 	}
-	r.keep(n, data, &data.Backdrop, dom.Backdrop, st)
+	data.SetBackdrop(r.nodeOf(n, data, data.Backdrop(), dom.Backdrop, st))
+	r.restyleNode(data, data.Backdrop(), st)
 }
 
 // backdropStyle is the style of n's ::backdrop, nil when it is display:
@@ -87,7 +90,7 @@ func (r *restyler) backdropStyle(n *dom.Node, parent *computed.Computed, rem flo
 	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, overlay: r.overlay,
 		node: n, self: true})
 	defer r.dropCtx()
-	g := dom.Data(n).Backdrop
+	g := dom.Data(n).Backdrop()
 	if g != nil && r.over != nil {
 		x.over = r.over(g)
 	}
@@ -174,24 +177,35 @@ func (r *restyler) generated(n *dom.Node, parent *computed.Computed, rem float32
 	return c
 }
 
-// keep gives the pseudo-element p of n the style st in the node *slot,
-// made when there was none and dropped when st is nil.
-func (r *restyler) keep(n *dom.Node, data *dom.Pipeline, slot **dom.Node, p dom.Pseudo, st *computed.Computed) {
-	g := *slot
+// nodeOf is the node of the pseudo-element p of n, whose data is data: kept, or a new one
+// where it had none, and nil once st, its style, is.
+func (r *restyler) nodeOf(
+	n *dom.Node,
+	data *dom.Pipeline,
+	kept *dom.Node,
+	p dom.Pseudo,
+	st *computed.Computed,
+) *dom.Node {
+	if (kept == nil) == (st == nil) {
+		return kept
+	}
+
+	data.Dirty |= dom.DirtyLayout
+	r.recount = true
 	if st == nil {
-		if g != nil {
-			*slot = nil
-			data.Dirty |= dom.DirtyLayout
-			r.recount = true
-		}
+		return nil
+	}
+
+	return dom.NewGenerated(n, p)
+}
+
+// restyleNode gives g, the node of a pseudo-element of the element whose data is data, the
+// style st; both are nil where the element has none.
+func (r *restyler) restyleNode(data *dom.Pipeline, g *dom.Node, st *computed.Computed) {
+	if g == nil {
 		return
 	}
-	if g == nil {
-		g = dom.NewGenerated(n, p)
-		*slot = g
-		data.Dirty |= dom.DirtyLayout
-		r.recount = true
-	}
+
 	gd := dom.Data(g)
 	old := gd.Style
 	changed := old == nil || !old.Equal(st)
@@ -243,15 +257,15 @@ func (r *restyler) markerOf(n *dom.Node, data, origin *dom.Pipeline, rem float32
 	if name == computed.WordMarker {
 		st = r.markerTransit(n, data, st)
 	}
-	if !data.Marker.Equal(st) {
-		data.Marker = st
+	if !data.Marker().Equal(st) {
+		data.SetMarker(st)
 		data.Dirty |= dom.DirtyLayout
 		origin.Dirty |= dom.DirtyLayout
 		r.recount = true
 	} else {
-		st = data.Marker
+		st = data.Marker()
 	}
-	if made != nil && made != st && (data.MarkerNode == nil || dom.Data(data.MarkerNode).Style != made) {
+	if made != nil && made != st && (data.MarkerNode() == nil || dom.Data(data.MarkerNode()).Style != made) {
 		// Not kept, the one kept being equal: nothing holds it.
 		r.spare = made
 	}
@@ -269,8 +283,9 @@ func (r *restyler) markerOf(n *dom.Node, data, origin *dom.Pipeline, rem float32
 		r.counts = true
 		return
 	}
-	if data.MarkerText != text || data.HasMarkerText != has {
-		data.MarkerText, data.HasMarkerText = text, has
+	if data.MarkerText() != text || data.HasMarkerText() != has {
+		data.SetMarkerText(text)
+		data.SetHasMarkerText(has)
 		data.Dirty |= dom.DirtyLayout
 		origin.Dirty |= dom.DirtyLayout
 	}
@@ -282,13 +297,13 @@ func (r *restyler) markerOf(n *dom.Node, data, origin *dom.Pipeline, rem float32
 // Shown.
 func (r *restyler) markerTransit(n *dom.Node, data *dom.Pipeline, st *computed.Computed) *computed.Computed {
 	if st == nil {
-		data.MarkerNode = nil
+		data.SetMarkerNode(nil)
 		return nil
 	}
-	g := data.MarkerNode
+	g := data.MarkerNode()
 	if g == nil {
 		g = dom.NewGenerated(n, dom.Marker)
-		data.MarkerNode = g
+		data.SetMarkerNode(g)
 	}
 	gd := dom.Data(g)
 	old := gd.Style

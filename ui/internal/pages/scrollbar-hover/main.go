@@ -38,6 +38,6 @@ func main() {
 	d := usual.Document(css.Stylesheet(fstest.MapFS{"page.css": {Data: []byte(sheet)}}, "page.css"))
 	s := html.Div(ui.Class("s"), html.Div())
 	d.Body().Append(s)
-	dom.Data(s).Scroll = geom.V2(100, 0)
+	dom.Data(s).SetScroll(geom.V2(100, 0))
 	pages.Run(d, 200, 140)
 }

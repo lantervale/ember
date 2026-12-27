@@ -357,7 +357,7 @@ func TestAScrolledBoxScrollsTheSameInChrome(t *testing.T) {
 	d := usual.Document()
 	sc := html.Div(embercss.Style("height: 50px; overflow: auto"), html.Div(embercss.Style("height: 500px")))
 	d.Body().Append(sc)
-	dom.Data(sc).Scroll = geom.V2(0, 137.5)
+	dom.Data(sc).SetScroll(geom.V2(0, 137.5))
 	got := written(t, d)
 	assert.Contains(t, got, `data-ember-scroll="0 137.5"`)
 	assert.Contains(t, got, "e.scrollTop = y")
@@ -366,7 +366,7 @@ func TestAScrolledBoxScrollsTheSameInChrome(t *testing.T) {
 func TestAScrollingViewportIsWrittenForChromeToScroll(t *testing.T) {
 	d := usual.Document(ui.ScrollingViewport())
 	d.Body().Append(html.Div(embercss.Style("height: 5000px")))
-	dom.Data(d.HTML()).Scroll = geom.V2(0, 420)
+	dom.Data(d.HTML()).SetScroll(geom.V2(0, 420))
 	got := written(t, d)
 	assert.Contains(t, got, `<html data-ember-scroll="0 420" `+ScrollingViewport+`>`)
 	assert.NotContains(t, got, "html::-webkit-scrollbar", "the page shows its bar")

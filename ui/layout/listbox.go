@@ -24,7 +24,7 @@ func (t *tree) buildOptgroup(n *node) {
 	e := n.box.Node
 	st := t.labelStyle(n.st)
 	part := &node{box: &box.Box{Kind: box.ControlPart, Style: st}, st: st, parent: n, fresh: true}
-	if shadow := dom.Data(e).Shadow; shadow != nil {
+	if shadow := dom.Data(e).Shadow(); shadow != nil {
 		text := Translated(shadow, t.translate)
 		run := st.Clone()
 		run.WhiteSpace = computed.Pre

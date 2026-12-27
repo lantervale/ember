@@ -40,8 +40,8 @@ func TestBoxesPlacedFromAboveAScrollerMatchChrome(t *testing.T) {
 				),
 				html.Div(css.Style("height: 400px")))
 			d.Body().Append(html.Div(ui.ID("wrap"), list), html.Div(css.Style("height: 1200px")))
-			dom.Data(d.HTML()).Scroll = geom.V2(0, c.page)
-			dom.Data(list).Scroll = geom.V2(0, c.list)
+			dom.Data(d.HTML()).SetScroll(geom.V2(0, c.page))
+			dom.Data(list).SetScroll(geom.V2(0, c.list))
 			r := uichrome.Match(t, d, geom.V2(640, 400))
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})

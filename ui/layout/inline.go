@@ -567,7 +567,7 @@ func droppedSpace(text *dom.Node) bool {
 // ::first-line styles it.
 func firstLineOf(owner *node) *computed.Computed {
 	if ruby := rubyOfBase(owner); ruby != nil {
-		return dom.Data(ruby).FirstLine
+		return dom.Data(ruby).FirstLine()
 	}
 	e := owner.box.Node
 	if e == nil && owner.parent != nil {
@@ -576,7 +576,7 @@ func firstLineOf(owner *node) *computed.Computed {
 	if e == nil || e.IsText() {
 		return nil
 	}
-	return dom.Data(e).FirstLine
+	return dom.Data(e).FirstLine()
 }
 
 // lineBack is the node of the box behind the first line of owner's block, nil for none.
@@ -588,7 +588,7 @@ func lineBack(owner *node) *dom.Node {
 	if e == nil || e.IsText() {
 		return nil
 	}
-	return dom.Data(e).LineBack
+	return dom.Data(e).LineBack()
 }
 
 // lineStyle is the style on the first line of what e holds, of style st: the block's
@@ -600,7 +600,7 @@ func (c *inlineContent) lineStyle(e *dom.Node, st *computed.Computed) *computed.
 	if b := c.owner.box.Node; e == b || b == nil && c.owner.parent != nil && e == c.owner.parent.box.Node {
 		return c.line
 	}
-	if s := dom.Data(e).FirstLine; s != nil {
+	if s := dom.Data(e).FirstLine(); s != nil {
 		return s
 	}
 	return st
@@ -608,8 +608,8 @@ func (c *inlineContent) lineStyle(e *dom.Node, st *computed.Computed) *computed.
 
 // letterNode is the ::first-letter node that takes text's first letter, nil for none.
 func letterNode(text *dom.Node) *dom.Node {
-	g := dom.Data(text).Letter
-	if g == nil || dom.Data(g).Style == nil || dom.Data(g).Letter != text {
+	g := dom.Data(text).Letter()
+	if g == nil || dom.Data(g).Style == nil || dom.Data(g).Letter() != text {
 		return nil
 	}
 	return g
@@ -622,7 +622,7 @@ func letterOf(text *dom.Node, shown string) (*dom.Node, int) {
 	if g == nil {
 		return nil, 0
 	}
-	end := dom.Data(text).LetterEnd
+	end := dom.Data(text).LetterEnd()
 	if kids := g.Children(); end > len(shown) || len(kids) != 1 || !strings.HasSuffix(shown[:end], kids[0].Text()) {
 		return nil, 0
 	}
@@ -917,7 +917,7 @@ func languageOf(n *dom.Node) string {
 			return v
 		}
 		if p.Parent() == nil {
-			return dom.Data(p).Language
+			return dom.Data(p).Language()
 		}
 	}
 	return ""
@@ -3649,10 +3649,10 @@ func (t *tree) outsidePictureTop(c *inlineContent) float32 {
 func (c *inlineContent) listMarker() *computed.Computed {
 	n := c.owner.box.Node
 	if n == nil || !c.owner.st.ListItem || n.Tag() == dom.Summary || c.owner.st.ListStyle == computed.ListNone &&
-		!dom.Data(n).HasMarkerText {
+		!dom.Data(n).HasMarkerText() {
 		return nil
 	}
-	return dom.Data(n).Marker
+	return dom.Data(n).Marker()
 }
 
 // styleAt is the style of span k, the owner's for -1.

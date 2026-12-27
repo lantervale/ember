@@ -418,10 +418,10 @@ func TestAPlaceholderDrawsInItsColourAt54Percent(t *testing.T) {
 	run := text(2, 0, "Name", b.Style)
 	run.Node = shadow
 	b.Append(run)
-	dom.Data(b.Node).Shadow = shadow
+	dom.Data(b.Node).SetShadow(shadow)
 
 	assert.Equal(t, black, paintOne(b).of("text")[0].Color, "a value draws in the colour")
-	dom.Data(b.Node).Placeholder = true
+	dom.Data(b.Node).SetPlaceholder(true)
 	c := paintOne(b).of("text")[0].Color
 	assert.Equal(t, float32(0), c.R)
 	assert.InDelta(t, 0.54, c.A, 1e-6, "Chrome's ::placeholder")

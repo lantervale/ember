@@ -56,12 +56,17 @@ return [s.color, s.fontSize, s.cursor, at.tagName.toLowerCase(), r.left, r.top +
 	item.AddClass("on")
 	w.RunFrames(1)
 	data := dom.Data(item)
-	g := data.MarkerNode
+	g := data.MarkerNode()
 	if g == nil {
 		t.Fatal("no ::marker node")
 	}
-	got := []string{rgb(dom.Data(g).Shown.Color), fmt.Sprintf("%gpx", data.Marker.Font.Size), string(data.Marker.Cursor),
-		at.Tag().String()}
+	marker := data.Marker()
+	got := []string{
+		rgb(dom.Data(g).Shown.Color),
+		fmt.Sprintf("%gpx", marker.Font.Size),
+		string(marker.Cursor),
+		at.Tag().String(),
+	}
 	for i, name := range []string{"color", "font-size", "cursor", "element over the bullet"} {
 		if !same(name, got[i], fmt.Sprint(want[i])) {
 			t.Errorf("%s: ui %q, Chrome %q", name, got[i], want[i])
@@ -105,7 +110,7 @@ return lis.map(li => getComputedStyle(li, "::marker").color);`)
 	}
 	w.RunFrames(1)
 	for i, li := range items {
-		g := dom.Data(li).MarkerNode
+		g := dom.Data(li).MarkerNode()
 		if g == nil {
 			t.Fatalf("%d: no ::marker node", i)
 		}
