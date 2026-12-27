@@ -368,3 +368,36 @@ func (d *drags) selections(from, to geom.Vec2) ([]int, []int) {
 
 	return []int{start, end}, chromes
 }
+
+// TestACaretOnABlankLineIsWhereChromesIs presses on each line of a text area that starts with
+// blank ones, and compares where the caret goes and where it is drawn.
+func TestACaretOnABlankLineIsWhereChromesIs(t *testing.T) {
+	const line = 20
+
+	for name, text := range map[string]string{
+		"blank lines alone":      "\n\n\n",
+		"blank lines, then text": "\n\nab\n\ncd",
+	} {
+		t.Run(name, func(t *testing.T) {
+			d := draggedIn(t, html.Textarea(
+				ui.ID("k"),
+				css.Style("caret-color: #ff0000; color: transparent; outline: none"),
+				ui.Text(text),
+			))
+			// a page's textarea drops the line break it starts with
+			d.page.Eval(fmt.Sprintf(`document.getElementById("k").value = %q, 1`, text), nil)
+
+			for i := range strings.Count(text, "\n") + 1 {
+				at := geom.V2(105, float32(100+i*line+line/2))
+				ours, chromes := d.selections(at, at)
+				assert.Equal(t, chromes, ours, "a press on line %d", i)
+
+				d.page.Eval(fmt.Sprintf(`document.getElementById("k").setSelectionRange(%d, %d), 1`, ours[0], ours[0]), nil)
+				top, bottom := inkedRows(t, d.page.Shot(), caretInk)
+				caret := ui.FieldCaretRect(d.doc, d.field)
+				assert.InDelta(t, top, caret.Y, 1, "the caret on line %d", i)
+				assert.InDelta(t, bottom, caret.Y+caret.H, 1, "the caret on line %d", i)
+			}
+		})
+	}
+}

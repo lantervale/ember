@@ -7,7 +7,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | Section | Gaps |
 |---|---|
 | [Text](#text) | 52 |
-| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 22 |
+| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 23 |
 | [Layout](#layout) | 50 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 16 |
 | [Styles](#styles) | 110 |
@@ -111,6 +111,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 | text shown while an input method composes it (Japanese, Chinese, Korean, an accent made with a dead key), on Windows, Linux and the browser | a field shows it, underlined as Chrome's, on macOS, which tells it; the others do not yet, so only the finished text arrives ([ember#914](https://github.com/lantervale/ember/issues/914)) |
 | a field's value and `Edited` while text is composed | the value without that text, and one `Edited` once it ends, where Chrome's value holds it and `input` fires at each change ([decision 0311](../99-decisions/0311-text-being-composed-is-the-inputs-until-it-ends.md)) |
 | a space typed while finding a select's option, and typing in an open select's list | the space passed over (it opens a dropdown, turns a listbox's option on or off), the open list's highlight moved as a closed select's choice; not compared: Chrome on macOS shows the list as a native menu, and its rule for a space amid type-ahead was not measured ([decision 0206](../99-decisions/0206-a-selects-type-ahead-and-a-listboxs-autoscroll-follow-chromes.md)) |
+| the caret, the selection and a press in an `input` or a `textarea` whose `writing-mode` is vertical | placed as in horizontal lines, away from the text drawn down the field |
 | an empty listbox's rows | as tall as ui's line of the font and a point, a point more than Chrome's for Arial at 13.33px |
 | a control's 13.33px Arial under `ui.BrowserSheets()` (a bare `select` dropdown's or a text field's height, a bold select's text) | drawn and measured in Go, ember shipping no Arial and `ui.SystemFonts()` not waited for: Go's normal line is 16 points where Chrome's Arial's is 15, so a bare dropdown or a text field is a point taller than Chrome's, and Go Bold's "Wand" 36.3 points wide where Arial Bold's is 35.8; the listbox geometry test sets its dropdowns' height and names its bold option "Staff" to step round it |
 | an open select's `optgroup` labels and indented options | drawn bold and behind four spaces in ui's own list; not compared: Chrome on macOS shows the list as a native menu no screenshot takes |

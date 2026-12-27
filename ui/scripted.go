@@ -35,12 +35,29 @@ func (a *ScriptAnimation) Remove() {
 
 // RunningTransition is a transition of an element's longhand as scripts
 // list it: its times in seconds.
-type RunningTransition = cascade.RunningTransition
+type RunningTransition struct {
+	Property string
+	Elapsed  float32
+	Delay    float32
+	Duration float32
+}
 
 // TransitionsOf are n's transitions not yet over, by their longhand's
 // name, as getAnimations() lists them.
 func (d *Document) TransitionsOf(n *Node) []RunningTransition {
-	return d.trans.TransitionsOf(n)
+	running := d.trans.TransitionsOf(n)
+
+	out := make([]RunningTransition, 0, len(running))
+	for _, r := range running {
+		out = append(out, RunningTransition{
+			Property: r.Property,
+			Elapsed:  r.Elapsed,
+			Delay:    r.Delay,
+			Duration: r.Duration,
+		})
+	}
+
+	return out
 }
 
 // SeekTransition puts n's transition of property at elapsed seconds from

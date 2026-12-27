@@ -44,7 +44,7 @@ jobs:
           - os: ubuntu-latest
             gpu: lavapipe
             golden-share: "0.05"
-            run: xvfb-run -a
+            run: xvfb-run -a -s "-screen 0 1280x1024x24 -noreset"
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -178,7 +178,7 @@ jobs:
         include:
           - os: ubuntu-latest
             gpu: lavapipe
-            run: xvfb-run -a
+            run: xvfb-run -a -s "-screen 0 1280x1024x24 -noreset"
             chromes: "2"
             shards: 2
     runs-on: ${{ matrix.os }}
@@ -292,7 +292,7 @@ jobs:
         include:
           - os: ubuntu-latest
             gpu: lavapipe
-            run: xvfb-run -a
+            run: xvfb-run -a -s "-screen 0 1280x1024x24 -noreset"
             chromes: "2"
             shards: 5
           - os: windows-latest

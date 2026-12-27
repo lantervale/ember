@@ -1,6 +1,7 @@
 package draw //nolint:testpackage // white-box: reaches draw's unexported state
 
 import (
+	"image"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -40,4 +41,29 @@ func TestAFontOfAnOrdinarySizeKeepsItsAtlasAndItsGlyphsReady(t *testing.T) {
 	f := Regular.Size(16)
 	assert.Equal(t, nextPow2(16*(f.cell+2)), f.Atlas.Rect.Dx())
 	assert.True(t, f.ascii[int('a')*phases].ready, "its ASCII is rasterized when it is made")
+}
+
+func TestATallGlyphKeepsItsPlaceOnceItsRowIsFull(t *testing.T) {
+	font := mustFace("own", MonoTTF()).Size(16)
+	const side = 6
+	tall := font.cell + 5
+
+	var placed []image.Rectangle
+	for i := range 3 * font.Atlas.Rect.Dx() / side {
+		height := side
+		if i%20 == 0 {
+			height = tall
+		}
+
+		at, room := font.place(side, height)
+		if !room {
+			t.Fatalf("no room for glyph %d", i)
+		}
+		for _, other := range placed {
+			if at.Overlaps(other) {
+				t.Fatalf("glyph %d at %v is over the one at %v", i, at, other)
+			}
+		}
+		placed = append(placed, at)
+	}
 }
