@@ -5,9 +5,12 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/ui/internal/box"
 )
 
 // longPage is n paragraphs of prose in a block, each wrapping over a few lines at
@@ -51,4 +54,62 @@ func BenchmarkAOneParagraphChangeOnALongPage(b *testing.B) {
 		paras[1000].Children()[0].SetText(fmt.Sprintf("rewritten %d times, a paragraph with words to wrap over lines", i))
 		layKept(&r, page, 300)
 	}
+}
+
+func TestABlockPlacedBesideAFloatForgetsItsSteps(t *testing.T) {
+	f := el(dom.Div, float(computed.FloatNone, 60, 40))
+	p := el(dom.P, block, text("one two three four five six seven eight nine ten eleven"))
+	q := el(dom.P, block, text("one two three four five six seven eight nine ten eleven"))
+	root := el(dom.Div, block, f, el(dom.Div, block, p, q))
+	var r Retained
+	for i, side := range []computed.Float{computed.FloatNone, computed.FloatLeft, computed.FloatNone} {
+		restyle(f, func(st *computed.Computed) { st.Float = side })
+		kept := boxes(layKept(&r, root, 200))
+		assert.Equal(t, boxes(lay(root, 200)), kept, "step %d", i)
+	}
+}
+
+// stretchedBy gives a block a height of share times the room its container leaves, a
+// calc-size(stretch, size * share).
+func stretchedBy(share float32) func(*computed.Computed) {
+	return func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Size.Height = computed.Length{Kind: computed.Stretch, Sized: true, Scale: share}
+	}
+}
+
+func TestAChildKeptFromBeforeStillChangesWithItsCalcSize(t *testing.T) {
+	q := el(dom.Div, stretchedBy(0.5))
+	tallBox := func(st *computed.Computed) {
+		st.Display = computed.Block
+		st.Size.Height = computed.Px(300)
+	}
+	root := el(dom.Div, tallBox, el(dom.P, block, text("a line")), q)
+	var r Retained
+	kept := layKept(&r, root, 200)
+	require.Equal(t, boxes(lay(root, 200)), boxes(kept))
+	h0 := boxOf(kept, q).Size.Y
+
+	restyle(q, stretchedBy(0.25))
+	kept = layKept(&r, root, 200)
+
+	assert.Equal(t, boxes(lay(root, 200)), boxes(kept), "as a fresh layout")
+	assert.InDelta(t, 150, h0, 0.01)
+	assert.InDelta(t, 75, boxOf(kept, q).Size.Y, 0.01, "the share changed under the kept layout")
+}
+
+// boxOf is n's box in tr.
+func boxOf(tr *box.Tree, n *dom.Node) *box.Box {
+	var found *box.Box
+	var walk func(b *box.Box)
+	walk = func(b *box.Box) {
+		if b.Node == n {
+			found = b
+		}
+		for _, c := range b.Children {
+			walk(c)
+		}
+	}
+	walk(tr.Root)
+	return found
 }

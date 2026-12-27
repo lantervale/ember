@@ -1226,7 +1226,13 @@ func (t *tree) placeLineFloats(ctx *blockContext, floats []lineFloatItem, corner
 // block records them: a kept layout laid out for good, without a clamp or a float in its
 // formatting context; nil otherwise.
 func (t *tree) stepsOf(n *node, run runMode, clamp clampIn, ctx *blockContext, f blockFrame, count int) *blockSteps {
-	if t.keep == nil || n == nil || run != performLayout || clamp.lines != 0 || ctx.hasFloats() {
+	if t.keep == nil || n == nil || run != performLayout {
+		return nil
+	}
+	if clamp.lines != 0 || ctx.hasFloats() {
+		// laid out beside a float, or clamped: the steps taken before would place
+		// its children where they stood without, once the float is gone
+		n.steps = nil
 		return nil
 	}
 	if n.steps == nil {
