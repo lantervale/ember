@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/selectors"
 )
 
 // Style is settings many elements take as one, those of its conditions on each element
@@ -19,11 +20,41 @@ type Style struct {
 	indexed any
 }
 
-// Conditional is the declarations a Style gives an element that is in State, 0 for
-// whatever its states.
+// Conditional is the declarations a Style gives an element that is all its Condition asks.
 type Conditional struct {
-	State        dom.State
+	Condition    Condition
 	Declarations []*Declaration
+}
+
+// Condition is what an element itself is asked for: to be in State, and to match each
+// selector of Is, which reads nothing but the element and its place among its siblings.
+// A change of either has the element styled again without a rule to ask for it. The zero
+// value holds on every element.
+type Condition struct {
+	State dom.State
+	Is    []selectors.Selector
+}
+
+// Holds reports whether n is what c asks.
+func (c Condition) Holds(n *dom.Node) bool {
+	if !n.State().Has(c.State) {
+		return false
+	}
+	for _, s := range c.Is {
+		if !s.Matches(n) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// and is c and other together.
+func (c Condition) and(other Condition) Condition {
+	return Condition{
+		State: c.State | other.State,
+		Is:    slices.Concat(c.Is, other.Is),
+	}
 }
 
 // Part is what a Style is made of: a Setting, what holds While, or another Style.
@@ -40,12 +71,12 @@ type Conditionals []Conditional
 // StyleParts are c.
 func (c Conditionals) StyleParts() []Conditional { return c }
 
-// While is parts holding on an element in state alone, over what they ask themselves.
-func While(state dom.State, parts ...Part) Conditionals {
+// While is parts holding where condition does, over what they ask themselves.
+func While(condition Condition, parts ...Part) Conditionals {
 	var held Conditionals
 	for _, part := range parts {
 		for _, c := range part.StyleParts() {
-			c.State |= state
+			c.Condition = condition.and(c.Condition)
 			held = append(held, c)
 		}
 	}
@@ -66,22 +97,27 @@ func NewStyle(parts ...Part) *Style {
 	return s
 }
 
-// add puts c after the parts of s, in the last one where both ask the same.
+// add puts c after the parts of s, in the last one where both ask nothing.
 func (s *Style) add(c Conditional) {
 	for _, d := range c.Declarations {
 		s.variables = append(s.variables, d.Variables()...)
 	}
 
 	last := len(s.parts) - 1
-	if last < 0 || s.parts[last].State != c.State {
-		s.parts = append(s.parts, Conditional{
-			State:        c.State,
-			Declarations: slices.Clone(c.Declarations),
-		})
+	if last >= 0 && s.parts[last].always() && c.always() {
+		s.parts[last].Declarations = append(s.parts[last].Declarations, c.Declarations...)
 
 		return
 	}
-	s.parts[last].Declarations = append(s.parts[last].Declarations, c.Declarations...)
+	s.parts = append(s.parts, Conditional{
+		Condition:    c.Condition,
+		Declarations: slices.Clone(c.Declarations),
+	})
+}
+
+// always reports whether c asks nothing of the element.
+func (c Conditional) always() bool {
+	return c.Condition.State == 0 && len(c.Condition.Is) == 0
 }
 
 // StyleParts are the declarations of s with what they ask of the element.
@@ -98,11 +134,11 @@ func (s *Style) Index(build func(s *Style) any) any {
 	return s.indexed
 }
 
-// holding are the declarations of s that hold on an element in state.
-func (s *Style) holding(state dom.State) []*Declaration {
+// holding are the declarations of s that hold on n.
+func (s *Style) holding(n *dom.Node) []*Declaration {
 	var held []*Declaration
 	for _, part := range s.parts {
-		if state.Has(part.State) {
+		if part.Condition.Holds(n) {
 			held = append(held, part.Declarations...)
 		}
 	}

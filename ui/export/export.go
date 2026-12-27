@@ -131,6 +131,7 @@ func sheets(b *strings.Builder, d *ui.Document) error {
 	}
 	b.WriteString("@layer ember-user-agent {\n" + states(inline(d, renamed(look, names), nil)) + "}\n")
 	b.WriteString(truncateStart)
+	defaultStyles(b, d)
 	for _, s := range d.Sheets() {
 		b.WriteString(states(inline(d, renamed(css.SheetText(s), names), s.URL)))
 	}
@@ -247,6 +248,9 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 		if n.State().Has(p.state) {
 			write("data-ember-"+p.name, "")
 		}
+	}
+	if text := defaultStyleText(d, n); text != "" {
+		write(defaultAttribute, defaultName(text))
 	}
 	if s := dom.Data(n).Scroll; s.X != 0 || s.Y != 0 {
 		write("data-ember-scroll", fmt.Sprintf("%g %g", s.X, s.Y))
@@ -1024,10 +1028,12 @@ func variables(d *ui.Document) []css.PropertyDefinition {
 	var defs []css.PropertyDefinition
 	known := map[string]bool{}
 	learn := func(named []*rules.Variable) {
-		for _, v := range named {
-			if !known[v.Name()] {
-				known[v.Name()] = true
-				defs = append(defs, css.VariableDefinition(v))
+		for _, read := range named {
+			for v := range read.Chain() {
+				if !known[v.Name()] {
+					known[v.Name()] = true
+					defs = append(defs, css.VariableDefinition(v))
+				}
 			}
 		}
 	}
@@ -1036,7 +1042,7 @@ func variables(d *ui.Document) []css.PropertyDefinition {
 	}
 	for n := range withDescendants(d.HTML()) {
 		before, after := rules.Styled(n)
-		for _, declaration := range slices.Concat(before, after) {
+		for _, declaration := range slices.Concat(before, after, rules.DefaultStyled(n)) {
 			learn(declaration.Variables())
 		}
 	}

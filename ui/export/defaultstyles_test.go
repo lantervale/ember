@@ -1,0 +1,63 @@
+package export_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/export"
+	"github.com/lantervale/ember/ui/style"
+)
+
+// The page holds a control's default style once for all alike, as they look now, between
+// the default look and the program's sheets.
+func TestDefaultStylesTravelBetweenTheDefaultLookAndTheSheets(t *testing.T) {
+	t.Parallel()
+	button := style.New(
+		style.Width(style.Px(41)),
+		style.When(
+			style.Hovered,
+			style.Width(style.Px(43)),
+		),
+	)
+	hovered := html.Button(ui.DefaultStyle(button))
+	doc := usual.Document(css.CSS(".mine { width: 47px }"))
+	doc.Body().Append(html.Button(ui.DefaultStyle(button)), html.Button(ui.DefaultStyle(button)), hovered)
+	hovered.SetState(dom.Hover, true)
+
+	var page strings.Builder
+	require.NoError(t, export.Write(&page, doc))
+	written := page.String()
+
+	assert.Equal(t, 1, strings.Count(written, "{ width: 41px }"))
+	assert.Equal(t, 1, strings.Count(written, "{ width: 41px; width: 43px }"))
+	assert.Equal(t, 3, strings.Count(written, "<button data-ember-default=")+
+		strings.Count(written, `<button data-ember-hover="" data-ember-default=`))
+	look := strings.Index(written, "@layer ember-user-agent")
+	defaults := strings.Index(written, "@layer ember-default-style")
+	sheet := strings.Index(written, ".mine")
+	assert.Less(t, look, defaults)
+	assert.Less(t, defaults, sheet)
+}
+
+func TestAVariableThatFollowsAnotherTravelsWithIt(t *testing.T) {
+	t.Parallel()
+	all := style.Custom("test-export-all", style.Hex("#0000ff"))
+	mine := style.CustomFrom("test-export-mine", all)
+	doc := usual.Document()
+	doc.Body().Append(html.Div(ui.Styled(style.Color(style.Var(mine)))))
+
+	var page strings.Builder
+	require.NoError(t, export.Write(&page, doc))
+
+	assert.Contains(t, page.String(), "color: var(--test-export-mine, var(--test-export-all))")
+	assert.Contains(t, page.String(), `"name":"--test-export-mine","syntax":"*"`)
+	assert.Contains(t, page.String(), `"name":"--test-export-all","syntax":"\u003ccolor\u003e"`)
+}

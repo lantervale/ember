@@ -24,7 +24,7 @@ func takeStyle(s *rules.Style) any {
 		kept, refused := takenAmong(part.Declarations)
 		taken.refused = append(taken.refused, refused...)
 		taken.parts = append(taken.parts, rules.Conditional{
-			State:        part.State,
+			Condition:    part.Condition,
 			Declarations: kept,
 		})
 	}
@@ -47,28 +47,28 @@ func takenAmong(typed []*rules.Declaration) ([]*rules.Declaration, []*rules.Decl
 	return kept, refused
 }
 
-// appendOwn adds to list the declarations n alone is given that hold for its states, in
+// appendOwn adds to list the declarations n alone is given that hold, in
 // the order they were written: those of its style attribute (text) among the typed ones
 // (rules.Pieces), without any whose property does not take its value.
 func appendOwn(list []*rules.Declaration, n *dom.Node, text []rules.Declaration) []*rules.Declaration {
 	before, after := rules.Pieces(n)
 
-	list = appendPieces(list, before, n.State())
+	list = appendPieces(list, before, n)
 	for i := range text {
 		list = append(list, &text[i])
 	}
 
-	return appendPieces(list, after, n.State())
+	return appendPieces(list, after, n)
 }
 
-func appendPieces(list []*rules.Declaration, pieces []rules.Piece, state dom.State) []*rules.Declaration {
+func appendPieces(list []*rules.Declaration, pieces []rules.Piece, n *dom.Node) []*rules.Declaration {
 	for _, p := range pieces {
 		if p.Style == nil {
 			list = appendTaken(list, p.Plain)
 			continue
 		}
 		for _, part := range takenOf(p.Style).parts {
-			if state.Has(part.State) {
+			if part.Condition.Holds(n) {
 				list = append(list, part.Declarations...)
 			}
 		}
@@ -88,12 +88,12 @@ func appendTaken(list, typed []*rules.Declaration) []*rules.Declaration {
 	return list
 }
 
-// appendDefaults adds to list the declarations of n's default styles that hold for its
-// states, the later winning.
+// appendDefaults adds to list the declarations of n's default styles that hold, the
+// later winning.
 func appendDefaults(list []*rules.Declaration, n *dom.Node) []*rules.Declaration {
 	rules.Defaults(n, func(s *rules.Style) {
 		for _, part := range takenOf(s).parts {
-			if n.State().Has(part.State) {
+			if part.Condition.Holds(n) {
 				list = append(list, part.Declarations...)
 			}
 		}

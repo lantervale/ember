@@ -58,18 +58,18 @@ func Pieces(n *dom.Node) ([]Piece, []Piece) {
 	return kept.pieces[:at], kept.pieces[at:]
 }
 
-// Styled is the declarations of n's Pieces that hold for its states now.
+// Styled is the declarations of n's Pieces that hold now.
 func Styled(n *dom.Node) ([]*Declaration, []*Declaration) {
 	before, after := Pieces(n)
 
-	return holding(before, n.State()), holding(after, n.State())
+	return holding(before, n), holding(after, n)
 }
 
-func holding(pieces []Piece, state dom.State) []*Declaration {
+func holding(pieces []Piece, n *dom.Node) []*Declaration {
 	var held []*Declaration
 	for _, p := range pieces {
 		if p.Style != nil {
-			held = append(held, p.Style.holding(state)...)
+			held = append(held, p.Style.holding(n)...)
 			continue
 		}
 		held = append(held, p.Plain...)
@@ -91,10 +91,10 @@ func Defaults(n *dom.Node, yield func(s *Style)) {
 	}
 }
 
-// DefaultStyled is the declarations of n's default styles that hold for its states now.
+// DefaultStyled is the declarations of n's default styles that hold now.
 func DefaultStyled(n *dom.Node) []*Declaration {
 	var held []*Declaration
-	Defaults(n, func(s *Style) { held = append(held, s.holding(n.State())...) })
+	Defaults(n, func(s *Style) { held = append(held, s.holding(n)...) })
 
 	return held
 }

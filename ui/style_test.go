@@ -252,6 +252,85 @@ func TestAValueItsPropertyRefusesIsLeftOutOfAStyleWithAWarning(t *testing.T) {
 	assert.Contains(t, fmt.Sprint(doc.Warnings()), "width")
 }
 
+func TestAStyleAsksForAttributesAndPlaces(t *testing.T) {
+	t.Parallel()
+	row := style.New(
+		style.BackgroundColor(keyBlue),
+		style.When(
+			style.Even,
+			style.BackgroundColor(keyGrey),
+		),
+		style.When(
+			style.Attribute("aria-selected", "true"),
+			style.BackgroundColor(keyGold),
+		),
+		style.When(
+			style.First,
+			style.When(
+				style.Last,
+				style.BackgroundColor(keyRed),
+			),
+		),
+	)
+	closed := style.New(
+		style.When(
+			style.NoAttribute("open"),
+			style.BackgroundColor(keyRed),
+		),
+	)
+	rows := html.Div()
+	for range 3 {
+		rows.Append(html.Div(ui.DefaultStyle(row)))
+	}
+	menu := html.Div(ui.Styled(closed))
+	doc := usual.Document()
+	doc.Body().Append(rows, menu)
+	kids := rows.Children()
+
+	assert.Equal(t, blueShown, backgroundOf(t, doc, kids[0]))
+	assert.Equal(t, greyShown, backgroundOf(t, doc, kids[1]))
+	assert.Equal(t, blueShown, backgroundOf(t, doc, kids[2]))
+	assert.Equal(t, redShown, backgroundOf(t, doc, menu))
+
+	kids[1].SetAttr("aria-selected", "true")
+	menu.SetAttr("open", "")
+	assert.Equal(t, goldShown, backgroundOf(t, doc, kids[1]))
+	assert.NotEqual(t, redShown, backgroundOf(t, doc, menu))
+
+	first, second, third := kids[0], kids[1], kids[2]
+	second.RemoveAttr("aria-selected")
+	rows.Remove(first)
+	assert.Equal(t, blueShown, backgroundOf(t, doc, second), "first now")
+	assert.Equal(t, greyShown, backgroundOf(t, doc, third), "second now")
+
+	rows.Remove(second)
+	assert.Equal(t, redShown, backgroundOf(t, doc, third), "alone, the first and the last")
+}
+
+// A part reads what the control it is in says of itself, by a variable the control's own
+// states set, and so does the control.
+func TestAVariableSetInAStateReachesTheControlAndItsParts(t *testing.T) {
+	t.Parallel()
+	button := style.New(
+		style.BackgroundColor(style.Var(keyColor)),
+		style.When(
+			style.Hovered,
+			style.Set(keyColor, keyGold),
+		),
+	)
+	part := html.Span(ui.DefaultStyle(style.New(style.BackgroundColor(style.Var(keyColor)))))
+	n := html.Button(ui.DefaultStyle(button), part)
+	doc := usual.Document()
+	doc.Body().Append(n)
+
+	assert.Equal(t, blueShown, backgroundOf(t, doc, part))
+	n.SetState(dom.Hover, true)
+	assert.Equal(t, goldShown, backgroundOf(t, doc, n))
+	assert.Equal(t, goldShown, backgroundOf(t, doc, part))
+	n.SetState(dom.Hover, false)
+	assert.Equal(t, blueShown, backgroundOf(t, doc, part))
+}
+
 func TestTheRulesOfAnElementNameItsDefaultStyle(t *testing.T) {
 	t.Parallel()
 	n := key(ui.Styled(style.Height(style.Px(20))))
