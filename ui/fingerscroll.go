@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/ease"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
 	"github.com/lantervale/ember/ui/paint"
@@ -83,7 +84,7 @@ func (d *Document) fingerPointer(in *input.State, at geom.Vec2, hit *box.Box) bo
 		d.throw(f)
 		return true
 	}
-	if !f.stopped && in.PointerInside() {
+	if !f.stopped && !inputfeed.Of(in).PressCancelled() {
 		d.tap(in, at)
 	}
 

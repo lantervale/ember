@@ -90,6 +90,7 @@ func TestACancelledTouchClicksNothing(t *testing.T) {
 
 	assert.False(t, in.Down(input.MouseLeft))
 	assert.False(t, in.PointerInside())
+	assert.True(t, inputfeed.Of(in).PressCancelled())
 	assert.Equal(t, input.TouchLifted, in.Touches()[0].Phase)
 }
 
