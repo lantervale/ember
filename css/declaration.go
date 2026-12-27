@@ -122,10 +122,6 @@ func typedValueText(d *Declaration) string {
 		return overVariable(d, named[0])
 	}
 
-	if source := d.SetFrom(); source != nil {
-		return readingText(source.Reading())
-	}
-
 	specified, read := d.Specified()
 	if !read {
 		return ""
