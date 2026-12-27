@@ -312,7 +312,13 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 				y:        staticFromAlignment(align(self), blockArea),
 			})
 		} else if len(it.oof) > 0 && it.final != nil {
-			candidates = append(candidates, translateCandidates(it.oof, it.final.location)...)
+			waiting := translateCandidates(it.oof, it.final.location)
+			t.containInCuts(n, it.node, waiting, geom.Rect{
+				X: rInset.l,
+				Y: rInset.t,
+				W: outerW - rInset.horizontal(),
+			})
+			candidates = append(candidates, waiting...)
 		}
 	}
 	areaInset := rBorder.add(gutter)

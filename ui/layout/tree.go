@@ -1083,21 +1083,12 @@ func (t *tree) lift(owner *node, items []item) []item {
 // offset alone moves them, as Chrome's.
 func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 	cb := size{n.final.size.w - n.final.padding.horizontal() - n.final.border.horizontal(), none}
-	movedBy := func(e, upTo *dom.Node) geom.Vec2 {
-		var o geom.Vec2
-		for p := e.Parent(); p != nil && p != upTo && p != n.box.Node; p = p.Parent() {
-			if isInline(p) {
-				o = o.Add(inlineOffset(styleOf(p), cb))
-			}
-		}
-		return o
-	}
 	moved := map[*box.Box]bool{}
 	for _, c := range n.cuts {
 		for _, e := range c.blocks {
 			if b := of[e]; b != nil && b.Parent == n.box && !moved[b] {
 				moved[b] = true
-				b.Pos = b.Pos.Add(movedBy(e, nil))
+				b.Pos = b.Pos.Add(movedAround(e.Parent(), n.box.Node, cb))
 				b.Dim = dimOf(e, n.box.Node)
 				b.Stacked, b.StackZ = stackOf(e, n.box.Node)
 			}
@@ -1127,7 +1118,7 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 		}
 		for _, e := range c.blocks {
 			if b := of[e]; b != nil && b.Parent == n.box {
-				at := b.Pos.Sub(movedBy(e, c.box.Node))
+				at := b.Pos.Sub(movedAround(e.Parent(), c.box.Node, cb))
 				r = unionRect(r, geom.Rect{X: at.X, Y: at.Y, W: b.Size.X, H: b.Size.Y}, found)
 				found = true
 			}
