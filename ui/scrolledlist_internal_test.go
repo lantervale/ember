@@ -21,7 +21,7 @@ func TestAScrollerThatLeftIsLetGoThoughNothingAsksForTheList(t *testing.T) {
 	d.Body().Remove(list)
 	d.stepScrolls()
 	assert.Empty(t, d.moved)
-	assert.False(t, dom.Data(list).Moved)
+	assert.False(t, dom.Data(list).Moved())
 
 	d.Body().Append(list)
 	d.Layout(geom.V2(400, 300))

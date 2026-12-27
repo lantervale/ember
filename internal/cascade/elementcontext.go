@@ -90,7 +90,7 @@ func setLanguage(c *computed.Computed, n *dom.Node, parent *computed.Computed, r
 	if v, ok := n.Attr("lang"); ok {
 		lang = v
 	} else if root {
-		lang = dom.Data(n).Language
+		lang = dom.Data(n).Language()
 	}
 	if lang == c.Font.Lang {
 		return
@@ -389,6 +389,8 @@ func (x *ctx) pseudoFrom(m *matcher, n *dom.Node, sheets []*rules.Sheet, name st
 	ps.TextShadows = followColor(ps.TextShadows, ps.Color)
 	// what the pseudo-element read, the element read (Computed.Reads)
 	x.reads = append(x.reads, px.reads...)
+	// and its own value is the element's own
+	x.perNode = x.perNode || px.perNode || ps.Resizable()
 	ps.Reads = px.readNames()
 	return ps, true
 }

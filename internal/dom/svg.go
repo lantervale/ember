@@ -12,13 +12,13 @@ import (
 )
 
 // Markup is what an svg element holds: the SVG inside it, as text.
-func (n *Node) Markup() string { return n.pipe.Markup }
+func (n *Node) Markup() string { return n.pipe.Markup() }
 
 // SetMarkup gives an svg element other SVG to hold, drawn from the next
 // frame.
 func (n *Node) SetMarkup(markup string) {
-	if n.pipe.Markup != markup {
-		n.pipe.Markup = markup
+	if n.pipe.Markup() != markup {
+		n.pipe.SetMarkup(markup)
 		n.mark(DirtyLayout)
 	}
 }
@@ -33,20 +33,24 @@ func Picture(n *Node) (string, bool) {
 		return src, true
 	}
 	if n.tag != Svg {
-		if n.pipe.choosing {
-			return n.pipe.chosen, n.pipe.chosen != ""
+		if url, chose := Chosen(n); chose {
+			return url, url != ""
 		}
 		return n.Attr("src")
 	}
-	p := &n.pipe
 	ink := color.Black
-	if p.Style != nil {
-		ink = p.Style.Color
+	if n.pipe.Style != nil {
+		ink = n.pipe.Style.Color
 	}
-	if p.picture == "" || p.pictured != ink {
-		p.picture, p.pictured = "data:image/svg+xml,"+url.PathEscape(n.svg(ink)), ink
+
+	n.pipe.keeps(true)
+	kept := n.pipe.rare
+	if kept.picture == "" || kept.pictured != ink {
+		kept.picture = "data:image/svg+xml," + url.PathEscape(n.svg(ink))
+		kept.pictured = ink
 	}
-	return p.picture, true
+
+	return kept.picture, true
 }
 
 // ContentPicture is the picture an element's content property replaces
@@ -72,36 +76,45 @@ func ContentPicture(n *Node) (string, bool) {
 // and styled again when the source does, whose width and height may
 // hint its size (DimensionSource). It reports whether the source did.
 func Choose(n *Node, url string, density float32, source *Node) bool {
-	p := &n.pipe
-	if !p.choosing || p.chosen != url || p.density != density {
-		p.chosen, p.density, p.choosing = url, density, true
+	n.pipe.keeps(true)
+	kept := n.pipe.rare
+	if !kept.choosing || kept.chosen != url || kept.density != density {
+		kept.chosen, kept.density, kept.choosing = url, density, true
 		n.mark(DirtyLayout)
 	}
-	if p.source == source {
+	if kept.source == source {
 		return false
 	}
-	p.source = source
+
+	kept.source = source
 	n.mark(DirtyStyle | DirtyLayout)
 	return true
 }
 
 // Unchoose has n show its src again.
 func Unchoose(n *Node) {
-	if n.pipe.choosing {
-		n.pipe.chosen, n.pipe.density, n.pipe.choosing, n.pipe.source = "", 0, false, nil
+	if _, chose := Chosen(n); chose {
+		kept := n.pipe.rare
+		kept.chosen, kept.density, kept.choosing, kept.source = "", 0, false, nil
 		n.mark(DirtyStyle | DirtyLayout)
 	}
 }
 
 // ChosenSource is the source element the img n chose its picture by,
 // nil when none.
-func ChosenSource(n *Node) *Node { return n.pipe.source }
+func ChosenSource(n *Node) *Node {
+	if n.pipe.rare == nil {
+		return nil
+	}
+
+	return n.pipe.rare.source
+}
 
 // DimensionSource is the element whose width and height attributes size
 // the img n, as Chrome's: the source element it chose its picture by
 // when that has either, else n.
 func DimensionSource(n *Node) *Node {
-	if s := n.pipe.source; s != nil {
+	if s := ChosenSource(n); s != nil {
 		if _, ok := s.Attr("width"); ok {
 			return s
 		}
@@ -114,7 +127,13 @@ func DimensionSource(n *Node) *Node {
 
 // Chosen is the picture Choose last gave n, false while it shows its
 // src.
-func Chosen(n *Node) (string, bool) { return n.pipe.chosen, n.pipe.choosing }
+func Chosen(n *Node) (string, bool) {
+	if n.pipe.rare == nil {
+		return "", false
+	}
+
+	return n.pipe.rare.chosen, n.pipe.rare.choosing
+}
 
 // AutoSizes reports whether the sizes of the img n start with auto,
 // which has it sized as Chrome's sheet sizes it, with
@@ -130,8 +149,8 @@ func Density(n *Node) float32 {
 	if _, ok := ContentPicture(n); ok {
 		return n.pipe.Style.Content.Items[0].Scale()
 	}
-	if n.pipe.choosing && n.pipe.density > 0 {
-		return n.pipe.density
+	if _, chose := Chosen(n); chose && n.pipe.rare.density > 0 {
+		return n.pipe.rare.density
 	}
 	return 1
 }
@@ -155,6 +174,6 @@ func (n *Node) svg(ink color.Color) string {
 	if n.style != "" {
 		b.WriteString(` style="` + html.EscapeString(n.style) + `"`)
 	}
-	b.WriteString(">" + n.pipe.Markup + "</svg>")
+	b.WriteString(">" + n.pipe.Markup() + "</svg>")
 	return b.String()
 }

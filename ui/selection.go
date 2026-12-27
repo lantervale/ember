@@ -205,7 +205,7 @@ func (d *Document) textRuns() []*Node {
 	}
 	d.html.Walk(func(n *Node) bool {
 		if n.IsText() {
-			if b := d.tree.Of[n]; b != nil && b.Kind == box.TextRun && (len(b.Lines) > 0 || dom.Data(n).Letter != nil) {
+			if b := d.tree.Of[n]; b != nil && b.Kind == box.TextRun && (len(b.Lines) > 0 || dom.Data(n).Letter() != nil) {
 				s.runs = append(s.runs, n)
 			}
 			return false
@@ -1003,20 +1003,20 @@ type letter struct {
 // shows apart from n's run: a selection of n's text takes it too.
 func (d *Document) letterOf(n *Node) (letter, bool) {
 	data := dom.Data(n)
-	g := data.Letter
-	if g == nil || dom.Data(g).Letter != n || len(g.Children()) != 1 {
+	g := data.Letter()
+	if g == nil || dom.Data(g).Letter() != n || len(g.Children()) != 1 {
 		return letter{}, false
 	}
 	shown := d.shown(n)
-	if data.LetterEnd > len(shown) {
+	if data.LetterEnd() > len(shown) {
 		return letter{}, false
 	}
 	t := g.Children()[0]
 	b := d.tree.Of[t]
-	if b == nil || b.Kind != box.TextRun || len(b.Lines) == 0 || !strings.HasSuffix(shown[:data.LetterEnd], t.Text()) {
+	if b == nil || b.Kind != box.TextRun || len(b.Lines) == 0 || !strings.HasSuffix(shown[:data.LetterEnd()], t.Text()) {
 		return letter{}, false
 	}
-	end := utf8.RuneCountInString(shown[:data.LetterEnd])
+	end := utf8.RuneCountInString(shown[:data.LetterEnd()])
 	return letter{text: t, run: b, lead: end - utf8.RuneCountInString(t.Text()), end: end}, true
 }
 

@@ -70,7 +70,7 @@ func (d *Document) choosePictures(m conditions.Media, laid bool) bool {
 			at.Resolution = dppx
 		}
 		c.dppx[n] = at.Resolution
-		if lazy(n) && !dom.Data(n).Near {
+		if lazy(n) && !dom.Data(n).Near() {
 			if !laid {
 				dom.Choose(n, "", 0, nil)
 			}
@@ -108,14 +108,14 @@ const nearAcross, nearAlong = 625, 1250
 func (d *Document) nearing(size geom.Vec2) bool {
 	near := false
 	for _, n := range d.choices.imgs {
-		if !lazy(n) || dom.Data(n).Near {
+		if !lazy(n) || dom.Data(n).Near() {
 			continue
 		}
 		b, _ := dom.Data(n).Placed.(*box.Box)
 		if b == nil || !reaches(b, size) {
 			continue
 		}
-		dom.Data(n).Near = true
+		dom.Data(n).SetNear(true)
 		dom.Choose(n, "", 0, nil)
 		dom.Data(n).Dirty |= dom.DirtyLayout
 		d.choices.stale, near = true, true

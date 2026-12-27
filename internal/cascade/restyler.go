@@ -44,6 +44,8 @@ type restyler struct {
 	env *measures
 	// m matches and cascades elements, pm their pseudo-elements.
 	m, pm *matcher
+	// selecting is the list selectionRules gives.
+	selecting []*rules.Declaration
 	// treeStates are the states some selector reads above its subject,
 	// and besideStates those read before a sibling combinator: only a
 	// change of those restyles an element's descendants, or the elements
@@ -306,7 +308,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		inherits, passed = r.restyle(n, data, parent, rem, r.byCustomsAlone(force, deep, own))
 		deep = r.deepUnder(parent, old, data.Style, deep)
 		recontained = containerMoved(old, data.Style)
-		data.StyledDir = selectors.AutoDirection(n)
+		data.SetStyledDir(selectors.AutoDirection(n))
 	}
 	data.StyledState = n.State()
 	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree | dom.DirtyState
@@ -317,11 +319,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	r.recountFor(tree, data.Changed)
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
 	data.Settle(kidsChanged)
-	// A container Requery found resized restyles what it holds.
-	requeried := r.env.requery[n]
-	if requeried {
-		delete(r.env.requery, n)
-	}
+	requeried := r.requeried(n)
 	kidsDeep := deep || tree && r.readAbove(data.Changed) || kidsChanged && r.movesAll(n) || requeried || recontained
 	deepFrom := r.deepFrom(n, data, kidsChanged && !kidsDeep)
 	slotted := reopened(n, moved, tree, data.Changed)
@@ -330,6 +328,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	if tree && !kidsDeep {
 		r.names(data.Changed)
 	}
+	changed := data.Changed
 	data.Changed = data.Changed[:0]
 	reach := len(r.reach)
 	if moved&r.treeStates != 0 {
@@ -339,7 +338,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		return data.Dirty&dom.DirtyLayout != 0
 	}
 	below := r.passingDown(passed, kidsDeep, kidsChanged, slotted, func() bool {
-		return r.children(n, data.Style, rem, kidsForce, kidsDeep, deepFrom)
+		return r.children(n, data.Style, rem, changed, kidsForce, kidsDeep, deepFrom)
 	})
 	r.reach = r.reach[:reach]
 	r.named = r.named[:named]
@@ -407,8 +406,19 @@ func (r *restyler) unstyled(n *dom.Node, data *dom.Pipeline, moved dom.State) bo
 // direction from the text below it than when it was styled: what :dir()
 // answers in its subtree changed.
 func dirMoved(n *dom.Node, data *dom.Pipeline) bool {
-	return data.StyledDir != "" && data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) != 0 &&
-		selectors.AutoDirection(n) != data.StyledDir
+	return data.StyledDir() != "" && data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) != 0 &&
+		selectors.AutoDirection(n) != data.StyledDir()
+}
+
+// requeried reports, once, whether n is a container Requery found resized, which
+// restyles what it holds.
+func (r *restyler) requeried(n *dom.Node) bool {
+	found := r.env.requery[n]
+	if found {
+		delete(r.env.requery, n)
+	}
+
+	return found
 }
 
 // recountFor has the counters read again when a tree change (tree) of
@@ -424,9 +434,20 @@ func (r *restyler) recountFor(tree bool, changed []string) {
 // combinator reads on one restyles those after it: all of them and
 // their subtrees for an id, a class or an attribute, those in reach for
 // a state.
-func (r *restyler) children(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool, deepFrom int) bool {
+//
+// changed is what changed on n (dom.Pipeline.Changed): a name n has just lost
+// counts as above them, so that what it styled is styled again.
+func (r *restyler) children(
+	n *dom.Node,
+	parent *computed.Computed,
+	rem float32,
+	changed []string,
+	force, deep bool,
+	deepFrom int,
+) bool {
 	if a := r.m.anc; a != nil {
 		a.push(n)
+		a.addChanged(changed)
 		defer a.pop()
 	}
 	below := false
@@ -604,6 +625,7 @@ func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) 
 		x.over = r.over(n)
 	}
 	r.transitOf(x, n)
+	casc.selection = r.selectionRules(n)
 	if s, ok := r.cached(x, n, casc, inline); ok {
 		r.spare = c
 		r.counting(s)

@@ -80,7 +80,7 @@ div { margin-left: 40px; }
 	assert.Equal(t, "0. ", marker(a, false), "a pseudo-element counts no list item: 0, upper-roman's fallback's")
 	assert.Equal(t, "M> ", marker(b, false))
 	assert.Equal(t, "* ", marker(c, true))
-	assert.Equal(t, color.Hex("#00f"), dom.Data(dom.Data(c).After).Marker.Color)
+	assert.Equal(t, color.Hex("#00f"), dom.Data(dom.Data(c).After).Marker().Color)
 	assert.Empty(t, marker(e, false), "a bullet")
 	assert.Empty(t, d.Warnings())
 }

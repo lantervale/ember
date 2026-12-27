@@ -237,7 +237,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 		initialFont: initialFont,
 	}
 	d.html.Append(d.body)
-	dom.Data(d.html).Root = true
+	dom.Data(d.html).SetRoot(true)
 	d.keepMeasuredText()
 	d.fonts.AddCaches(d.cacheList)
 	d.cacheList.Add(pageAtlases{d})
@@ -285,7 +285,7 @@ func BrowserSheets() DocumentOption {
 		d.browserSheets = true
 		d.trans.BrowserSheets()
 		d.trans.StartFrom(browserBoxes())
-		dom.Data(d.html).SilentNames = true
+		dom.Data(d.html).SetSilentNames(true)
 	}
 }
 
@@ -592,7 +592,7 @@ func (d *Document) lay(size geom.Vec2) {
 				d.tips = dropNode(d.tips, n)
 			}
 		}
-		if dom.Data(n).Follow != nil && !slices.Contains(d.followers, n) {
+		if dom.Data(n).Follow() != nil && !slices.Contains(d.followers, n) {
 			d.followers = append(d.followers, n)
 		}
 	}
@@ -705,14 +705,14 @@ func (d *Document) style() {
 		d.warn(w)
 	}
 	for _, n := range d.controls {
-		if sh := dom.Data(n).Shadow; sh != nil {
+		if sh := dom.Data(n).Shadow(); sh != nil {
 			dom.Data(sh).Style = dom.Data(n).Style
 		}
 		if !dom.ListBox(n) {
 			continue
 		}
 		for _, g := range n.Children() {
-			if sh := dom.Data(g).Shadow; sh != nil && g.Tag() == dom.Optgroup {
+			if sh := dom.Data(g).Shadow(); sh != nil && g.Tag() == dom.Optgroup {
 				dom.Data(sh).Style = dom.Data(g).Style
 			}
 		}
