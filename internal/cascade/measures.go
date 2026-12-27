@@ -50,6 +50,10 @@ type measures struct {
 	// whether one was read since the tree was last styled whole.
 	titleBar     conditions.TitleBarArea
 	titleBarRead bool
+	// safe is the env(safe-area-inset-*) values, and safeRead whether one
+	// was read since the tree was last styled whole.
+	safe     conditions.SafeArea
+	safeRead bool
 	// props are the registered custom properties and the custom
 	// functions, and media what if()'s media() queries are answered for.
 	props RegisteredProperties
@@ -80,13 +84,15 @@ func (m *measures) readViewport(n *dom.Node) {
 }
 
 // zeroEnv are the environment variables Chrome defines as 0px on a
-// desktop: no notch and no virtual keyboard.
+// desktop: no virtual keyboard.
 //
 //nolint:gochecknoglobals // a read-only table
 var zeroEnv = map[string]bool{
-	"safe-area-inset-top": true, "safe-area-inset-right": true, "safe-area-inset-bottom": true,
-	"safe-area-inset-left": true, "keyboard-inset-top": true, "keyboard-inset-right": true,
-	"keyboard-inset-bottom": true, "keyboard-inset-left": true, "keyboard-inset-width": true,
+	"keyboard-inset-top":    true,
+	"keyboard-inset-right":  true,
+	"keyboard-inset-bottom": true,
+	"keyboard-inset-left":   true,
+	"keyboard-inset-width":  true,
 	"keyboard-inset-height": true,
 }
 
@@ -95,6 +101,9 @@ var zeroEnv = map[string]bool{
 func (m *measures) variable(name string) (float32, bool) {
 	if zeroEnv[name] {
 		return 0, true
+	}
+	if strings.HasPrefix(name, "safe-area-inset-") {
+		return m.safeInset(name)
 	}
 	at, ok := strings.CutPrefix(name, "titlebar-area-")
 	if !ok || m == nil {
@@ -114,6 +123,28 @@ func (m *measures) variable(name string) (float32, bool) {
 		return a.Width, true
 	case computed.PropHeight:
 		return a.Height, true
+	}
+
+	return 0, false
+}
+
+// safeInset is the value of env(name), one of safe-area-inset-*: 0px outside a phone.
+func (m *measures) safeInset(name string) (float32, bool) {
+	var area conditions.SafeArea
+	if m != nil {
+		m.safeRead = true
+		area = m.safe
+	}
+
+	switch name {
+	case "safe-area-inset-top":
+		return area.Top, true
+	case "safe-area-inset-right":
+		return area.Right, true
+	case "safe-area-inset-bottom":
+		return area.Bottom, true
+	case "safe-area-inset-left":
+		return area.Left, true
 	}
 
 	return 0, false

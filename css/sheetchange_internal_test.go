@@ -20,8 +20,11 @@ func sheetPage(n int) *dom.Node {
 		if i == 2 {
 			classes = append(classes, "grid", "on")
 		}
-		kids = append(kids, with(el(dom.Div, "s"+strconv.Itoa(i), classes...),
-			with(el(dom.H2, ""), dom.NewText("heading")), list))
+		section := el(dom.Div, "s"+strconv.Itoa(i), classes...)
+		if i == 2 {
+			section.SetAttr("data-state", "on")
+		}
+		kids = append(kids, with(section, with(el(dom.H2, ""), dom.NewText("heading")), list))
 	}
 	kids = append(kids, with(el(dom.Aside, "side", "box"), with(el(dom.P, "", "note"), dom.NewText("aside"))))
 	return page(kids...)
@@ -117,6 +120,23 @@ func TestASheetChangeRestylesWhatItsRulesCanMatch(t *testing.T) {
 		{"a sheet removed", []string{base, `.box { color: red }`}, []string{base}, 2},
 		{"keyframes an element names", []string{base, `.note { animation: k 1s }`},
 			[]string{base, `.note { animation: k 1s }`, `@keyframes k { to { opacity: 0 } }`}, 1},
+		{":root, its own box", []string{base}, []string{base, `:root { margin: 2px }`}, 1},
+		{"an attribute, by its name", []string{base}, []string{base, `[data-state="off"] { margin: 2px }`}, 1},
+		{"an attribute the element keeps apart", []string{base}, []string{base, `[id="s3"] { margin: 5px }`}, 13},
+		{"an :is() of classes", []string{base}, []string{base, `:is(.box, .note) { margin: 2px }`}, 2},
+		{"a :where() above a tag subject", []string{base}, []string{base, `:where(.grid, .box) li { margin: 2px }`}, 9},
+		{"a @container rule, by its selectors", []string{base, `.box { container-type: inline-size }`},
+			[]string{base, `.box { container-type: inline-size }`, `@container (min-width: 10px) { .note { margin: 2px } }`}, 1},
+		{"a @scope rule, by its selectors", []string{base}, []string{base, `@scope (.box) { p { margin: 2px } }`}, 1},
+		{"a :has(), by its subject", []string{base}, []string{base, `.section:has(.on) { color: red }`}, 18},
+		{"a :has() above a tag subject", []string{base}, []string{base, `.section:has(.on) li { margin: 2px }`}, 12 * 7},
+		{"a layer, the first", []string{base}, []string{base, `@layer a { .box { color: red } }`}, 2},
+		{"a layer named after those there", []string{base, `@layer a { .box { color: red } }`},
+			[]string{base, `@layer a { .box { color: red } }`, `@layer b { .note { margin: 2px } }`}, 1},
+		{"a layer there, named again", []string{base, `@layer a { .box { color: red } }`},
+			[]string{base, `@layer a { .box { color: red } }`, `@layer a { .note { margin: 2px } }`}, 1},
+		{"a layered sheet removed", []string{base, `@layer a { .box { color: red } }`, `@layer b { .note { margin: 2px } }`},
+			[]string{base, `@layer a { .box { color: red } }`}, 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			restyled, all := sheetChange(t, c.before, c.after)
@@ -128,23 +148,29 @@ func TestASheetChangeRestylesWhatItsRulesCanMatch(t *testing.T) {
 }
 
 // What a sheet's rules reach beyond their keys restyles the whole page,
-// as before: the cascade's order (@layer, a sheet moved), @import, fonts,
-// registered properties, :has(), ::slotted() and ::part(), and a
-// selector with no key at all.
+// as before: the cascade's order (a layer named before those there, a
+// sheet moved), @import, fonts, registered properties, ::slotted() and
+// ::part(), and a selector with no key at all, alone or among what an
+// :is() holds.
 func TestASheetChangeBeyondItsKeysRestylesTheWholePage(t *testing.T) {
 	other := `.note { color: green }`
 	for _, c := range []struct {
 		name          string
 		before, after []string
 	}{
-		{"a layer", []string{base}, []string{base, `@layer a { .box { color: red } }`}},
+		{"a layer named before those there",
+			[]string{base, `@layer a { .box { color: red } }`, `@layer b { .note { margin: 2px } }`},
+			[]string{base, `@layer b, a;`, `@layer a { .box { color: red } }`, `@layer b { .note { margin: 2px } }`}},
+		{"a layer removed that ordered those there", []string{base, `@layer b, a;`, `@layer a { .box { color: red } }`,
+			`@layer b { .note { margin: 2px } }`},
+			[]string{base, `@layer a { .box { color: red } }`, `@layer b { .note { margin: 2px } }`}},
 		{"a font", []string{base}, []string{base, `@font-face { font-family: x; src: url(x.woff) } .box { color: red }`}},
 		{"a registered property", []string{base},
 			[]string{base, `@property --w { syntax: "<length>"; inherits: false; initial-value: 0px }`}},
-		{"a :has()", []string{base}, []string{base, `.section:has(.on) { color: red }`}},
 		{"no key", []string{base}, []string{base, `* { margin: 1px }`}},
 		{"a pseudo-element alone", []string{base}, []string{base, `::before { content: "a" }`}},
-		{":root", []string{base}, []string{base, `:root { --x: 1px }`}},
+		{"an :is() holding no key", []string{base}, []string{base, `:is(.box, *) { margin: 1px }`}},
+		{"a @scope rule on :scope", []string{base}, []string{base, `@scope (.box) { :scope { margin: 1px } }`}},
 		{"sheets reordered", []string{base, other}, []string{other, base}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

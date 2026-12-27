@@ -73,7 +73,9 @@ type Document struct {
 	sheets   []*rules.Sheet
 	resheet  bool
 	warns    []error
-	warned   map[string]bool
+	// warnsSaid is how many of them the running program printed.
+	warnsSaid int
+	warned    map[string]bool
 	// files are the stylesheets' file systems, where their images are;
 	// images the textures decoded from them.
 	files  []fs.FS
@@ -325,6 +327,11 @@ func (d *Document) ScrollingViewport() bool { return d.scrollingViewport }
 // Warnings.
 func sheetFile(fsys fs.FS, name string) DocumentOption {
 	return later(func(d *Document) {
+		if fsys == nil {
+			d.warns = append(d.warns, fmt.Errorf("css: %s: the file system given is nil", name))
+			return
+		}
+
 		data, err := fs.ReadFile(fsys, name)
 		if err != nil {
 			d.warns = append(d.warns, fmt.Errorf("css: %w", err))
@@ -425,8 +432,10 @@ func (d *Document) Sheets() []*rules.Sheet {
 	return d.sheets
 }
 
-// Warnings is what the stylesheets and style attributes got wrong, and
-// files that could not be read.
+// Warnings is what the stylesheets and style attributes got wrong, files
+// that could not be read, and calls that could do nothing. A program that
+// runs prints them too, the first twenty, unless the Document reads its
+// sheets as a browser does (BrowserSheets).
 func (d *Document) Warnings() []error { return d.warns }
 
 // HTML is the root element.
@@ -505,6 +514,9 @@ func (d *Document) layOutOnce(size geom.Vec2) {
 		dom.Data(d.html).Dirty |= dom.DirtyStyle
 	}
 	if d.trans.SetTitleBarArea(d.titleBarArea(size)) {
+		dom.Data(d.html).Dirty |= dom.DirtyStyle
+	}
+	if d.trans.SetSafeArea(d.safeArea()) {
 		dom.Data(d.html).Dirty |= dom.DirtyStyle
 	}
 	d.style()
@@ -826,6 +838,7 @@ func (d *Document) Draw(c *twod.Canvas) {
 	})
 	d.fitPictures()
 	d.remember()
+	d.sayWarnings()
 	if d.drewKept {
 		d.keptWhole(c)
 	}
@@ -850,9 +863,10 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.drewKept = false
 	d.replay.dragged = false
 	d.window(c)
+	gliding := d.replay.glided
 	animating := d.tick(c)
-	if (animating || d.replay.animating) && d.tree != nil {
-		d.tree.Inked = false
+	if animating || d.replay.animating {
+		d.reink(gliding || d.replay.glided)
 	}
 	size := d.drawSize(c)
 	d.viewport = geom.Rect{W: size.X, H: size.Y}

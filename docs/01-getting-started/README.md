@@ -4,6 +4,8 @@ ember is a Go game engine. A game is plain Go: entities are structs, systems are
 
 This page gets an example running, then shows how to ship a game and run it in the browser.
 
+**This guide shows ember's `main`.** The last release, v0.2.9, predates `ember/kit` (it is `ember/ui/kit` there) and `ember/html`, so the guide's code does not build against it. In a program of your own, take `main` with `go get github.com/lantervale/ember@main`; [A first screen](02-first-screen.md) begins there.
+
 ## What you need
 
 - **Go 1.27.0** or later.
@@ -12,7 +14,7 @@ This page gets an example running, then shows how to ship a game and run it in t
   - macOS: Metal.
   - Windows: Direct3D 12, Vulkan, or else OpenGL.
   - Linux: Vulkan, or OpenGL ES where there's no Vulkan driver. Either way, install the Vulkan loader (`libvulkan1`).
-- **The WebGPU library**, wgpu-native, which ember opens when it starts. `task wgpu` fetches it for `go run`; a built game ships it beside its executable.
+- **The WebGPU library**, wgpu-native, which ember opens when it starts. `go run github.com/lantervale/ember/tools/wgpu` fetches it once for every program you write, and `task wgpu` does it for ember's own examples; a built game ships it beside its executable.
 
 A server needs neither the compiler nor the library: the packages it uses are pure Go and build with `CGO_ENABLED=0`.
 
@@ -37,7 +39,15 @@ To write a program of your own with a screen in it, [A first screen](02-first-sc
 
 ## Ship a game
 
-`task package` builds a game into `dist/` with its WebGPU library beside it:
+On a Mac, in the folder of a program of your own, one command makes it an app to give to others:
+
+```sh
+go run github.com/lantervale/ember/tools/package
+```
+
+It writes `dist/<name>-darwin-<arch>/<name>.app`, which holds the program and the WebGPU library, runs on macOS 11 and later, and opens with a double click. `-name`, `-id com.example.notes` and `-version 1.2` say what it is called, `-arch amd64` makes it for an Intel Mac, and a folder at the end names a main package elsewhere, `./cmd/notes`. It makes macOS apps only.
+
+In ember's own clone, `task package` builds a game into `dist/` with its WebGPU library beside it, for the three systems:
 
 ```sh
 task package PKG=./examples/23-sprites NAME=sprites
@@ -57,10 +67,40 @@ A game looks for wgpu-native in this order:
 
 1. the path in `EMBER_WGPU_LIB`;
 2. beside its executable;
-3. in a macOS app's `Contents/Frameworks`;
-4. in the source tree, where `task wgpu` put it (not for a build made with `-trimpath`).
+3. in a macOS app's `Contents/Frameworks`, in an iOS app's `Frameworks`;
+4. in the source tree, where `task wgpu` put it (not for a build made with `-trimpath`);
+5. in your own caches, where `go run github.com/lantervale/ember/tools/wgpu` put it, a folder for each version.
 
 Run a game with `EMBER_STATS=1` to see what it drew with: when it quits, it prints a line such as `graphics: WebGPU (wgpu-native 29.0.0.0, Metal)` and the graphics card.
+
+## Run on an iPhone
+
+A program made with ember builds as an iOS app, on a Mac with Xcode. Its `main` stays the same ([decision 0313](../99-decisions/0313-on-a-phone-a-program-is-one-view-and-the-first-finger-its-pointer.md)).
+
+`task package:ios PKG=./examples/17-controls NAME=controls` makes the app for the simulator, in `dist/controls-ios-simulator`. With a simulator started from Xcode:
+
+```sh
+xcrun simctl install booted dist/controls-ios-simulator/controls.app
+xcrun simctl launch --console booted dev.ember.controls
+```
+
+`DEVICE=phone` makes it for a phone, which takes only an app signed with an Apple account: `SIGN_AS` names the certificate, `PROFILE` the provisioning profile's file.
+
+The window fills the screen, whatever size the program asks for. A finger is the pointer and its left button, and every finger is one of the [touches](../08-input/06-touch.md).
+
+A phone has no title bar, and its notch and home bar cover a part of the window. A program asks whether there is a mouse, and keeps clear of what is covered:
+
+```go
+style.Rule(
+	selector.ID("menu"),
+	style.PaddingTop(style.SafeTop()),
+	style.PaddingBottom(style.SafeBottom()),
+).When(media.Not(media.CanHover()))
+```
+
+`17-controls` fills a phone's screen that way ([phone.go](../../examples/17-controls/phone.go)). In CSS, these are `@media (any-hover: none)` and `env(safe-area-inset-top)`.
+
+A finger scrolls what is under it, and throws it ([Touch](../08-input/06-touch.md#a-finger-on-a-page)).
 
 ## Run in the browser
 

@@ -93,7 +93,7 @@ style.Rule(
 ).When(media.MaxWidth(880))
 ```
 
-The conditions are `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight` (in points), `Dark`, `ReducedMotion` and `ForcedColors`, joined by `media.All`, `media.Any` and `media.Not`. A condition adds nothing to a rule's weight, so a rule that must win over another at the same weight comes after it.
+The conditions are `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight` (in points), `Dark`, `ReducedMotion`, `ForcedColors`, `CoarsePointer` (a finger) and `CanHover` (a mouse is there), joined by `media.All`, `media.Any` and `media.Not`. A condition adds nothing to a rule's weight, so a rule that must win over another at the same weight comes after it.
 
 ### What no file system holds
 
@@ -187,7 +187,7 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 |---|---|
 | `doc.Body()`, `doc.HTML()` | where the game's elements go; the root |
 | `doc.ByID(id)` | the first element with that `id` in tree order, or nil, as `getElementById` |
-| `doc.Warnings()` | what the stylesheets and style attributes got wrong |
+| `doc.Warnings()` | what the stylesheets and style attributes got wrong, and calls that could do nothing; a program that runs prints each once, the first twenty (not under `ui.BrowserSheets()`), a test reads them here |
 | `doc.Layout(size)` | lays it out now, as each frame does; for tests |
 | `doc.Measure(size)` | lays it out now for sizes read between two frames: the fonts, pictures and imported sheets that have arrived wait for the next frame, so two measures agree ([decision 0306](../99-decisions/0306-a-measure-between-two-frames-takes-in-nothing-that-arrived.md)) |
 
@@ -226,7 +226,7 @@ A Document works each frame only for what changed since the last one. `doc.Costs
 - **Layout** runs again only where something changed, and a word measured before is not shaped again ([fonts](#while-it-loads-and-when-it-fails), [decision 0289](../99-decisions/0289-layout-runs-only-where-something-changed.md)). A stylesheet is parsed once, wherever its text arrives, and kept for every Document ([CSS](03-css.md#where-styles-come-from), [decision 0288](../99-decisions/0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md)).
 - **A still Document** asks for no frame at all in a window given `platform.FramesOnDemand()` ([A window](../03-windows/01-a-window.md)).
 
-Keeping the drawing on the GPU, so that a replay uploads nothing and a scroll or a hover draws only what it changed, is [decision 0286](../99-decisions/0286-paint-keeps-what-it-drew-in-chunks-the-gpu-holds.md), being built after [its plan](../design/kept-paint.md): today a replay uploads the frame's drawing again, and a scroll or a hover paints the whole page.
+Keeping the drawing on the GPU, so that a replay uploads nothing and a scroll or a hover draws only what it changed, is [decision 0286](../99-decisions/0286-paint-keeps-what-it-drew-in-chunks-the-gpu-holds.md), built after [its plan](../design/kept-paint.md): a replay draws the frame by reference from buffers the GPU keeps, a scroll places the chunk painted ahead, and a change draws again the chunks that own it, the rest replayed round them.
 
 ## Pictures that aren't files
 

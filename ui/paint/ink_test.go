@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
+	"github.com/lantervale/ember/ui/internal/cull"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -275,4 +276,43 @@ func TestAScrolledBoxThatDoesNotCutHoldsItsChildrenWhereTheScrollDrawsThem(t *te
 	bound(scrolled)
 
 	assert.Equal(t, geom.Rect{W: 100, H: 50}, scrolled.Ink, "the child is drawn 20 points down, inside it")
+}
+
+func TestTheInkOfABoxThatMovedIsWorkedOutWithWhatHoldsItAlone(t *testing.T) {
+	defer cull.Set(cull.On, nil)() // a check would walk the box left unread
+	unread := geom.Rect{X: -7, Y: -7, W: 7, H: 7}
+	mover := el(0, 0, 50, 20, bg(red))
+	row := el(0, 100, 100, 20, nil, mover)
+	beside := el(0, 200, 100, 20, nil, el(0, 0, 10, 10, nil))
+	root := el(0, 0, 400, 300, nil, row, beside)
+	tr := tree(root)
+	Inked(tr)
+	beside.Children[0].Ink = unread
+
+	mover.Style.Shadows = []computed.Shadow{{Y: 60, Color: blue}}
+	Reink(tr, []*box.Box{mover})
+	reach := geom.Rect{X: -60, Y: -60, W: 170, H: 140}
+	assert.Equal(t, reach, mover.Ink)
+	assert.Equal(t, reach, row.Ink, "what holds it, up to the root")
+	assert.Equal(t, unread, beside.Children[0].Ink, "the box beside it is not walked")
+	assert.True(t, tr.Inked)
+
+	mover.Style.BlendMode = computed.BlendMultiply
+	Reink(tr, []*box.Box{mover})
+	assert.True(t, tr.Grouped, "a box that starts to mix makes the page a group")
+	mover.Style.BlendMode = computed.BlendNormal
+	Reink(tr, []*box.Box{mover})
+	assert.False(t, tr.Grouped)
+}
+
+func TestTheInkOfATreeThatDoesNotStandIsLeftToThePaint(t *testing.T) {
+	mover := el(0, 0, 50, 20, nil)
+	tr := tree(el(0, 0, 400, 300, nil, mover))
+	Reink(tr, []*box.Box{mover})
+	assert.False(t, tr.Inked, "never worked out")
+	assert.Zero(t, mover.Ink)
+
+	Inked(tr)
+	Reink(tr, make([]*box.Box, fewMoved+1))
+	assert.False(t, tr.Inked, "so many moved that the next walk takes the page once")
 }

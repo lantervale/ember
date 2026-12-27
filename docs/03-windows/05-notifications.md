@@ -37,7 +37,7 @@ A capture or a hidden run shows none either. Every feature by system is in [What
 
 ### On macOS
 
-Run by `go run`, the program says `NotifyUnavailable` and runs on; `task package` makes the bundle:
+Run by `go run`, the program says `NotifyUnavailable` and runs on; `task package` makes the bundle (`go run github.com/lantervale/ember/tools/package` in a program of your own):
 
 ```bash
 task package PKG=./examples/13-notifications NAME=notifications

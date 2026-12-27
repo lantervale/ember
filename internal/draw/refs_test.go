@@ -1,6 +1,7 @@
 package draw //nolint:testpackage // white-box: reaches draw's unexported state
 
 import (
+	"math"
 	"testing"
 
 	"github.com/lantervale/ember/color"
@@ -243,5 +244,71 @@ func TestSameDrawingInsideCutsWhatReachesPastTheRect(t *testing.T) {
 	c.Rect(geom.Rect{X: -300, Y: -100, W: 800, H: 400}, color.White)
 
 	what, same := c.SameDrawingInside(a, b, c.Mark(), 0, geom.Rect{W: 100, H: 100})
+	assert.True(t, same, what)
+}
+
+func TestSameDrawingHoldsAShapesMeasuresWithinTheTolerance(t *testing.T) {
+	var c List
+	a := c.Mark()
+	c.Border(geom.Rect{X: 10, Y: 10, W: 100, H: 20}, 4, 2, color.White)
+	b := c.Mark()
+	c.Border(geom.Rect{X: 10, Y: 10, W: 100, H: 20.00001}, 4, 2, color.White)
+
+	_, same := c.SameDrawing(a, b, c.Mark(), 0)
+	assert.False(t, same, "a hair taller, exact")
+	what, same := c.SameDrawing(a, b, c.Mark(), 1.0/256)
+	assert.True(t, same, what)
+}
+
+func TestSameDrawingHoldsAPicturesTexelsExactWithinATolerance(t *testing.T) {
+	img := picture()
+	var c List
+	a := c.Mark()
+	c.Image(geom.Rect{W: 8, H: 8}, img, geom.Rect{W: 1, H: 1}, color.White)
+	b := c.Mark()
+	c.Image(geom.Rect{W: 8, H: 8}, img, geom.Rect{W: 1, H: 1.001}, color.White)
+
+	_, same := c.SameDrawing(a, b, c.Mark(), 1.0/256)
+	assert.False(t, same, "the texels read are not a measure in pixels")
+}
+
+func TestSameDrawingHoldsAClipsSizeWithinTheTolerance(t *testing.T) {
+	var c List
+	a := c.Mark()
+	c.PushClip(geom.Rect{W: 400, H: 148})
+	c.Rect(geom.Rect{W: 10, H: 10}, color.White)
+	c.PopClip()
+	b := c.Mark()
+	c.PushClip(geom.Rect{W: 400, H: 148.0001})
+	c.Rect(geom.Rect{W: 10, H: 10}, color.White)
+	c.PopClip()
+
+	_, same := c.SameDrawing(a, b, c.Mark(), 0)
+	assert.False(t, same, "a hair taller, exact")
+	what, same := c.SameDrawing(a, b, c.Mark(), 1.0/256)
+	assert.True(t, same, what)
+}
+
+func TestSameDrawingHoldsATurnedClipDescribedFromAnotherSpace(t *testing.T) {
+	// one clip under a turn, drawn from two spaces 37 points apart: a
+	// whole paint after a scroll describes a placed frame's clip so
+	sin, cos := float32(math.Sin(20*math.Pi/180)), float32(math.Cos(20*math.Pi/180))
+	turn := geom.Transform2D{X: geom.V2(cos, sin), Y: geom.V2(-sin, cos), Origin: geom.V2(50, 60)}
+	apart := geom.V2(0, 37)
+	from := func(c *List, by geom.Vec2) {
+		xf := turn
+		xf.Origin = xf.Origin.Add(turn.BasisXform(by))
+		c.SetTransform(xf)
+		c.PushClip(geom.Rect{X: 0 - by.X, Y: 80 - by.Y, W: 165, H: 100})
+		c.Rect(geom.Rect{X: 10 - by.X, Y: 90 - by.Y, W: 50, H: 50}, color.White)
+		c.PopClip()
+	}
+	var c List
+	a := c.Mark()
+	from(&c, geom.Vec2{})
+	b := c.Mark()
+	from(&c, apart)
+
+	what, same := c.SameDrawing(a, b, c.Mark(), 1.0/256)
 	assert.True(t, same, what)
 }

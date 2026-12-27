@@ -221,6 +221,19 @@ func TestARichCopyReachesAClipboardThatTakesHTML(t *testing.T) {
 	}
 }
 
+func TestAWindowSaysWhatThePhoneCovers(t *testing.T) {
+	w := NewWindow()
+	if w.SafeArea() != (SafeArea{}) {
+		t.Fatal("nothing is covered by default")
+	}
+
+	area := SafeArea{Top: 59, Bottom: 34}
+	w.SyncSafeArea(area)
+	if w.SafeArea() != area {
+		t.Fatalf("covered: %v, want the platform's %v", w.SafeArea(), area)
+	}
+}
+
 func TestAWindowWithItsOwnTitleBarSaysWhatToKeepClear(t *testing.T) {
 	if w := NewWindow(); w.OwnTitleBar() || w.TitleBarArea() != (TitleBarArea{}) {
 		t.Fatal("the system's title bar, and nothing to keep clear, by default")

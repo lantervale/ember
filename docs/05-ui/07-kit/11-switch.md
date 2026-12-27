@@ -16,9 +16,8 @@ music := kit.Switch("Music", ui.Checked(true))
 | `ui.Disabled()` | enabled | text greyed out, takes no press |
 
 ```go
-track := kit.SwitchTrack(music)
-on := d.Checked(track)
-d.SetChecked(track, false)
+on := d.Checked(music)
+d.SetChecked(music, false)
 ```
 
 | Event | When |

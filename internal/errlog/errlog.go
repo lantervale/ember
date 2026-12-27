@@ -48,6 +48,19 @@ func Print(line string) {
 	_ = log.f.Sync() // best effort: the log never stops the game
 }
 
+// Warn prints line to stderr while To has a file: while a program runs, not
+// in a test, which reads its warnings itself. It is what a developer should
+// know, no error of the run, so the logs do not keep it.
+func Warn(line string) {
+	log.Lock()
+	running := log.path != ""
+	log.Unlock()
+
+	if running {
+		fmt.Fprintln(os.Stderr, line)
+	}
+}
+
 // Lines are the last lines printed, oldest first.
 func Lines() []string {
 	log.Lock()

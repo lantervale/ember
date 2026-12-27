@@ -5,7 +5,8 @@
 // work too: the volume slider has focus from the start, Tab and the arrows
 // or the pad's cross move it, Enter, Space or south presses, and Escape or
 // east closes the settings, which Enter opens again. Their title bar drags
-// them anywhere in the window, and their edges resize them.
+// them anywhere in the window, and their edges resize them. On a phone they
+// are the whole screen.
 //
 //	go run ./examples/17-controls
 package main
@@ -89,7 +90,7 @@ func newSettings() *settings {
 			html.Controls(),
 		),
 		kit.Theme(),
-		ui.Styles(page()),
+		ui.Styles(page(), phone()),
 	)
 
 	s := &settings{doc: doc}

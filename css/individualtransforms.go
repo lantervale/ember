@@ -20,15 +20,13 @@ func translateText(s *computed.Computed) string {
 	if !t.Set {
 		return kwNone
 	}
-	x := lengthValue(t.X)
-	y := lengthValue(t.Y)
 	switch {
 	case t.Z != 0:
-		return x + " " + y + " " + decimal(t.Z) + "px"
+		return lengthsValue(t.X, t.Y, computed.Px(t.Z))
 	case t.Y == computed.Px(0):
-		return x
+		return lengthValue(t.X)
 	}
-	return x + " " + y
+	return lengthsValue(t.X, t.Y)
 }
 
 // rotateText is rotate as getComputedStyle writes it: an axis along x, y

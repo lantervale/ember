@@ -850,7 +850,8 @@ func (t *tree) blockChildren(n *node, run runMode, items []*blockItem, outerW, p
 		}
 		known := it.size
 		if it.sizeStyle.Height.Kind == computed.Stretch && some(percentH) {
-			known.h = fmax(percentH-nonAuto.vertical(), 0)
+			stretchH := fmax(percentH-nonAuto.vertical(), 0)
+			known.h = sizedLength(it.sizeStyle.Height, stretchH, boxSizingAdjustment(it.node.st, it.pbSum).h, percentH)
 		}
 		basisW := or(or(known.w, keywordW), stretchW)
 		widthAdj := boxSizingAdjustment(it.node.st, it.pbSum)

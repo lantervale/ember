@@ -6,7 +6,7 @@ ember reads the fingers on a trackpad: where each one is, and when it lands, mov
 
 ## Try it first
 
-1. Use a Mac with a trackpad. Touch works on macOS only for now.
+1. Use a Mac with a trackpad. A phone has touches too, on its screen ([below](#a-finger-on-a-page)); Windows and Linux have none yet.
 2. Run the example from the `ember` folder:
 
    ```sh
@@ -26,7 +26,7 @@ A trackpad touch is **not** a point in the window. Its `At` runs from 0 to 1 acr
 `in.Touches()` lists the fingers down this frame. Each `input.Touch` has:
 
 - `ID`: the same number for one finger, from the moment it lands until it lifts.
-- `Source`: `input.Trackpad`.
+- `Source`: `input.Trackpad`, or `input.Touchscreen` on a phone, whose `At` is in window points.
 - `At`: where it is, 0 to 1 on the pad.
 - `Phase`: `input.TouchBegan` on the frame it lands, `TouchMoving` while it moves, `TouchResting` while it stays still, and `TouchLifted` on the one frame it leaves. The example prints them as `began`, `moving`, `resting` and `lifted`.
 
@@ -37,6 +37,15 @@ The World also gets events: `input.TouchStarted`, `input.TouchMoved` and `input.
 [fingers.go](../../examples/56-touch/fingers.go)
 
 [main.go](../../examples/56-touch/main.go)
+
+## A finger on a page
+
+On a phone, the first finger down is also the pointer and its left button, so a page made for a mouse works by touch. Where something scrolls, the finger does more:
+
+- Once it moves more than 10 points, it scrolls the innermost box that can go its way, and nothing is clicked.
+- Let go while it moves, the box goes on and slows down, as on iOS, and stops at its end or where it snaps. The next finger stops it, and clicks nothing.
+- A finger that lifts in its place clicks: a button, a field or a list opens then, not when it is pressed.
+- A slider, an element marked `ui.Draggable()` and one that takes the pointer with `doc.SetPointerCapture` keep the finger.
 
 ## Testing
 
@@ -51,7 +60,7 @@ The next frame sees them.
 ## What isn't supported
 
 - **Windows and Linux.** There are no touches there yet; `Touches()` stays empty.
-- **Touchscreens.** `input.Touchscreen` exists, with `At` in window points, but nothing produces those touches yet.
+- **A desktop's touchscreen.** Only an iPhone's or an iPad's gives `input.Touchscreen` touches.
 
 ## Try it
 
