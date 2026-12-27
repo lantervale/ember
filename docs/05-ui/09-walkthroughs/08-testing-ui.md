@@ -16,7 +16,7 @@ A settings form that saves when Save is clicked, and the tests that fill it in. 
 
 `game` builds the same form in a window that is never shown, and `RunFrames(1)` runs one frame of it. Input set on the window between frames, `SetMouse`, `SetMouseButton` and `AddText`, arrives with the next frame, as a real event would, so a click is three frames: the pointer over the control, the button down, the button up. `doc.ByID` and `doc.BoxOf` say where a control is.
 
-The second test asks automation instead. `automation.Recording()` records the Document each frame, and `Queue` hands an element an act: `ActType` types into a field, `ActSet` sets a slider or a check, `ActPress` presses a button. `Snapshot` lists what was drawn, each element with its ID, role, label and value.
+The second test asks automation instead. `automation.Recording()` records the Document each frame, and `auto.Do(w, id, act, value)` acts on an element and runs the frames it takes: `ActType` types into a field, `ActSet` sets a slider or a check, `ActPress` presses a button. It returns the element as it then is, or an error that lists the names that are there when none has that ID, so read it. `Snapshot` lists what was drawn, each element with its ID, role, label and value.
 
 [main_test.go](../../../examples/22-testing-ui/main_test.go)
 

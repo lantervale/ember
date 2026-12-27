@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -290,14 +291,27 @@ func without(n *Node, text func(*Node) string) func(*Node) string {
 	}
 }
 
-// record publishes every element automation sees: not those without a
-// box, display: none and what is under them, nor display: contents
-// itself, whose children are seen.
+// record publishes every element automation sees.
 func (d *Document) record(c *twod.Canvas) {
 	r := slot.Get[automation.Registry](c.World())
 	if !r.Recording() {
 		return
 	}
+	d.eachSeen(func(n *Node, leaf string, rec recorded) {
+		within(c, n, func() {
+			if n == d.focused() {
+				c.SetFocused(true)
+			}
+			c.Record(leaf, rec.role, rec.label, rec.value, rec.enabled, d.toWindow(n.Box()), pointerActs(n, rec.acts)...)
+			c.SetFocused(false)
+		})
+	})
+}
+
+// eachSeen gives f every element automation sees, in tree order, with its name and what is
+// recorded of it: not those without a box, display: none and what is under them, nor
+// display: contents itself, whose children are seen.
+func (d *Document) eachSeen(f func(n *Node, leaf string, rec recorded)) {
 	d.html.Walk(func(n *Node) bool {
 		if n.IsText() {
 			return false
@@ -310,39 +324,65 @@ func (d *Document) record(c *twod.Canvas) {
 		}
 		rec := d.recorded(n)
 		if leaf := d.leaf(n); rec.role != "" && leaf != "" {
-			within(c, n, func() {
-				if n == d.focused() {
-					c.SetFocused(true)
-				}
-				c.Record(leaf, rec.role, rec.label, rec.value, rec.enabled, d.toWindow(n.Box()), pointerActs(n, rec.acts)...)
-				c.SetFocused(false)
-			})
+			f(n, leaf, rec)
 		}
 		return true
 	})
 }
 
-// acts does what automation clients asked of the elements this frame.
+// acts does what automation clients asked of the elements this frame: of those that show, by
+// the names the last frame recorded them under, then of the others.
 func (d *Document) acts(c *twod.Canvas) {
 	r := slot.Get[automation.Registry](c.World())
 	if !r.Recording() {
 		return
 	}
+	for _, e := range d.named(c) {
+		if act := r.Take(e.id); act != nil {
+			d.act(e.node, act, func(id string) *Node { return d.byPath(c, id) })
+		}
+	}
+}
+
+// namedNode is an element under its automation name.
+type namedNode struct {
+	node *Node
+	id   string
+}
+
+// named are the elements automation can name: those it sees, the second of one name as
+// "name#2", as the registry records them; then the others, which do not show.
+func (d *Document) named(c *twod.Canvas) []namedNode {
+	var all []namedNode
+	seen := map[*Node]bool{}
+	times := map[string]int{}
+	d.eachSeen(func(n *Node, leaf string, _ recorded) {
+		id := pathOf(c, n, leaf)
+		times[id]++
+		if times[id] > 1 {
+			id = fmt.Sprintf("%s#%d", id, times[id])
+		}
+		seen[n] = true
+		all = append(all, namedNode{n, id})
+	})
+
 	d.html.Walk(func(n *Node) bool {
 		if n.IsText() {
 			return false
 		}
-		leaf := d.leaf(n)
-		if leaf == "" {
-			return true
-		}
-		var act *automation.Act
-		within(c, n, func() { act = r.Take(c.ID(leaf)) })
-		if act != nil {
-			d.act(n, act, func(id string) *Node { return d.byPath(c, id) })
+		if leaf := d.leaf(n); leaf != "" && !seen[n] {
+			all = append(all, namedNode{n, pathOf(c, n, leaf)})
 		}
 		return true
 	})
+	return all
+}
+
+// pathOf is the automation path of n, whose own name is leaf.
+func pathOf(c *twod.Canvas, n *Node, leaf string) string {
+	var id string
+	within(c, n, func() { id = c.ID(leaf) })
+	return id
 }
 
 // pointerActs are acts with drag for a Draggable element and context for
@@ -359,21 +399,12 @@ func pointerActs(n *Node, acts []string) []string {
 
 // byPath is the element whose automation path is id, nil for none.
 func (d *Document) byPath(c *twod.Canvas, id string) *Node {
-	var found *Node
-	d.html.Walk(func(n *Node) bool {
-		if n.IsText() || found != nil {
-			return false
+	for _, e := range d.named(c) {
+		if e.id == id {
+			return e.node
 		}
-		if leaf := d.leaf(n); leaf != "" {
-			within(c, n, func() {
-				if c.ID(leaf) == id {
-					found = n
-				}
-			})
-		}
-		return found == nil
-	})
-	return found
+	}
+	return nil
 }
 
 func (d *Document) act(n *Node, a *automation.Act, byPath func(string) *Node) {
