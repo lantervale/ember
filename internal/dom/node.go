@@ -439,6 +439,7 @@ func (n *Node) Append(children ...*Node) {
 		}
 		c.parent = n
 		n.children = append(n.children, c)
+		c.enters(n)
 		c.mark(DirtyStyle)
 	}
 	n.changed(Children)
@@ -470,6 +471,7 @@ func (n *Node) Remove(c *Node) {
 	if i := slices.Index(n.children, c); i >= 0 {
 		n.moved(i)
 		n.children = slices.Delete(n.children, i, i+1)
+		c.leaves(n)
 		c.parent, c.pipe.Placed = nil, nil
 		n.changed(Children)
 		n.mark(DirtyTree | DirtyLayout)

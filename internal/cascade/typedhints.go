@@ -178,12 +178,13 @@ func tableOf(n *dom.Node) *dom.Node {
 	return nil
 }
 
-// handedDown are the other attributes that restyle what is inside: valign, which a
-// row hands its cells, and lang, whose language picks how lines break and where
-// they are underlined.
+// handedDown are the other changes that restyle what is inside: valign, which a
+// row hands its cells, lang, whose language picks how lines break and where
+// they are underlined, and the element put in another place.
 //
 //nolint:gochecknoglobals // lookup table
 var handedDown = map[string]bool{
+	dom.Moved:             true,
 	"[valign":             true,
 	selectors.LangChanged: true,
 }
