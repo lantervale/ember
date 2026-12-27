@@ -1274,10 +1274,6 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 	}
 	removed := removedBreaks(r.text, ws)
 	for at, ch := range collapsedBlanks(r.text, ws) {
-		if removed[at] {
-			n++
-			continue
-		}
 		if levels != nil && levels[n] != level {
 			emit(word)
 			level = levels[n]
@@ -1296,6 +1292,7 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft map[int]
 			}
 		}
 		switch {
+		case removed[at]:
 		case ch == '\n' || ch == '\t' || ch == lineSeparator || ch == paragraphSeparator:
 			emit(word)
 			afterSpace = c.control(fonts, r.st, i, n-1, ch, level)
