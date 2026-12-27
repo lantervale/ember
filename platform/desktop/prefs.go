@@ -26,7 +26,7 @@ func (d *driver) syncPreferences() {
 	if systemChanged(d.focusGained()) {
 		d.system = systemPreferences()
 	}
-	d.tellPreferences()
+	d.system.Tell(d.preferences.All())
 }
 
 // focusGained reports whether one of the program's windows has the focus
@@ -39,17 +39,4 @@ func (d *driver) focusGained() bool {
 	gained := focused && !d.focused
 	d.focused = focused
 	return gained
-}
-
-func (d *driver) tellPreferences() {
-	s := d.system
-	for e := range d.preferences.All() {
-		p := e.GetPreferences()
-		p.SyncAppearance(s.Appearance)
-		p.SyncMotion(s.Motion)
-		p.SyncContrast(s.Contrast)
-		p.SyncForcedColors(s.ForcedColors)
-		p.SyncHighlight(s.Highlight)
-		p.SyncLanguages(s.Languages...)
-	}
 }
