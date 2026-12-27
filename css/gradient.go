@@ -232,7 +232,7 @@ func atPosition(v []Component) error {
 	if !isWord(v[0], "at") || len(v) < 2 {
 		return fmt.Errorf("expected at and a position")
 	}
-	return checkPosition(v[1:])
+	return checkPlace(v[1:])
 }
 
 // imageTerm is a url(), a gradient or a cross-fade().
