@@ -373,20 +373,53 @@ func measured(v Vertex) bool {
 // place does under a scale, the rest the same.
 func (b Batch) within(o Batch, tol float32) bool {
 	near := closeRect(b.Clip, o.Clip, tol) &&
-		closeRect(b.Round.Rect, o.Round.Rect, tol) &&
-		closeTo(b.Round.ToLocal.Origin, o.Round.ToLocal.Origin, tol) &&
+		sameRound(b.Round, o.Round, tol) &&
 		closeTo(b.Cut.ToMask.Origin, o.Cut.ToMask.Origin, tol) &&
 		closeTo(b.ToBackdrop.Origin, o.ToBackdrop.Origin, tol)
 	if !near {
 		return false
 	}
 	b.Clip = o.Clip
-	b.Round.Rect = o.Round.Rect
-	b.Round.ToLocal.Origin = o.Round.ToLocal.Origin
+	b.Round = o.Round
 	b.Cut.ToMask.Origin = o.Cut.ToMask.Origin
 	b.ToBackdrop.Origin = o.ToBackdrop.Origin
 
 	return b == o
+}
+
+// sameRound reports whether a and b cut the same rounded rect, at most
+// tol apart on the surface. One in its own space is held by its corners
+// there: a placed frame and a whole paint describe one clip from spaces
+// apart by the scroll between them.
+func sameRound(a, b Rounded, tol float32) bool {
+	if a.Radii != b.Radii || a.Local() != b.Local() {
+		return false
+	}
+	if !a.Local() {
+		return closeRect(a.Rect, b.Rect, tol)
+	}
+	if math.Abs(float64(a.Scale-b.Scale)) > float64(tol) {
+		return false
+	}
+	fromA, fromB := a.ToLocal.Inverse(), b.ToLocal.Inverse()
+	ofA, ofB := cornersOf(a.Rect), cornersOf(b.Rect)
+	for i := range ofA {
+		if !closeTo(fromA.Xform(ofA[i]), fromB.Xform(ofB[i]), tol) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// cornersOf is r's four corners, from the top left round.
+func cornersOf(r geom.Rect) [4]geom.Vec2 {
+	return [4]geom.Vec2{
+		geom.V2(r.X, r.Y),
+		geom.V2(r.X+r.W, r.Y),
+		geom.V2(r.X+r.W, r.Y+r.H),
+		geom.V2(r.X, r.Y+r.H),
+	}
 }
 
 // closeRect reports whether a and b are at most tol apart in place and

@@ -1,6 +1,7 @@
 package draw //nolint:testpackage // white-box: reaches draw's unexported state
 
 import (
+	"math"
 	"testing"
 
 	"github.com/lantervale/ember/color"
@@ -284,6 +285,30 @@ func TestSameDrawingHoldsAClipsSizeWithinTheTolerance(t *testing.T) {
 
 	_, same := c.SameDrawing(a, b, c.Mark(), 0)
 	assert.False(t, same, "a hair taller, exact")
+	what, same := c.SameDrawing(a, b, c.Mark(), 1.0/256)
+	assert.True(t, same, what)
+}
+
+func TestSameDrawingHoldsATurnedClipDescribedFromAnotherSpace(t *testing.T) {
+	// one clip under a turn, drawn from two spaces 37 points apart: a
+	// whole paint after a scroll describes a placed frame's clip so
+	sin, cos := float32(math.Sin(20*math.Pi/180)), float32(math.Cos(20*math.Pi/180))
+	turn := geom.Transform2D{X: geom.V2(cos, sin), Y: geom.V2(-sin, cos), Origin: geom.V2(50, 60)}
+	apart := geom.V2(0, 37)
+	from := func(c *List, by geom.Vec2) {
+		xf := turn
+		xf.Origin = xf.Origin.Add(turn.BasisXform(by))
+		c.SetTransform(xf)
+		c.PushClip(geom.Rect{X: 0 - by.X, Y: 80 - by.Y, W: 165, H: 100})
+		c.Rect(geom.Rect{X: 10 - by.X, Y: 90 - by.Y, W: 50, H: 50}, color.White)
+		c.PopClip()
+	}
+	var c List
+	a := c.Mark()
+	from(&c, geom.Vec2{})
+	b := c.Mark()
+	from(&c, apart)
+
 	what, same := c.SameDrawing(a, b, c.Mark(), 1.0/256)
 	assert.True(t, same, what)
 }
