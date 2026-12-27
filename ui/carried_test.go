@@ -75,3 +75,11 @@ func TestATipThatHidesIsNoLongerDrawn(t *testing.T) {
 	assert.Nil(t, l.doc.TitleTip())
 	assert.Nil(t, tip.Parent())
 }
+
+func TestATipHasNoPlaceAmongSiblings(t *testing.T) {
+	l, tip := titled(t)
+	css.AddSheet(l.doc, ".ember-title-tip { padding-left: calc(sibling-index() * 5px + sibling-count() * 1px) }")
+	l.frames(2)
+
+	assert.Equal(t, "6px", shownValue(l, tip, "padding-left"), "it stands alone")
+}
