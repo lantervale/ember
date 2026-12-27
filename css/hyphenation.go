@@ -13,12 +13,18 @@ const (
 )
 
 var (
-	_ = writes(computed.PropHyphens, func(s *computed.Computed) string { return s.Hyphenation.Hyphens }, always)
-	_ = writes(computed.PropHyphenateCharacter, func(s *computed.Computed) string { return s.Hyphenation.Character },
-		always)
+	_ = writes(computed.PropHyphens, hyphensText, always)
+	_ = writes(computed.PropHyphenateCharacter, hyphenCharacterText, always)
 	_ = writes(computed.PropHyphenateChars, hyphenCharsText, always)
 	_ = writes(computed.PropHyphenateLines, hyphenLinesText, always)
 )
+
+//nolint:gochecknoglobals // a lookup table
+var hyphensNames = map[computed.Hyphens]string{
+	computed.HyphensManual: "manual",
+	computed.HyphensNone:   kwNone,
+	computed.HyphensAuto:   kwAuto,
+}
 
 var errHyphenChars = errors.New("expected one to three of auto or an integer of 1 or more")
 
@@ -49,6 +55,18 @@ func checkHyphenateChars(v []Component) error {
 	}
 
 	return nil
+}
+
+func hyphensText(s *computed.Computed) string { return hyphensNames[s.Hyphens] }
+
+// hyphenCharacterText is hyphenate-character as getComputedStyle writes it:
+// the string chosen, or auto.
+func hyphenCharacterText(s *computed.Computed) string {
+	if !s.HyphenChosen {
+		return kwAuto
+	}
+
+	return cssString(s.HyphenChar)
 }
 
 // hyphenCharsText is hyphenate-limit-chars as getComputedStyle writes
