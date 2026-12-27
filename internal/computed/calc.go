@@ -10,6 +10,33 @@ import (
 // Chrome lays out.
 const MaxLength = 1 << 25
 
+// MaxAngle is the angle in degrees an infinite calc() stands for: Chrome's, a whole
+// number of turns.
+const MaxAngle = 2867080569122160
+
+// Whole is v as an integer: rounded, halves up, and held in 32 bits as Chrome holds
+// one, NaN 0.
+func Whole(v float64) int {
+	if math.IsNaN(v) {
+		return 0
+	}
+
+	rounded := math.Floor(v + 0.5)
+
+	return int(min(max(rounded, math.MinInt32), math.MaxInt32))
+}
+
+// Radians is an angle of degrees in radians, MaxAngle no turn at all, which the
+// precision of a float would make another.
+func Radians(degrees float64) float64 {
+	greatest := float32(MaxAngle)
+	if math.Abs(degrees) >= float64(greatest) {
+		return 0
+	}
+
+	return degrees * math.Pi / 180
+}
+
 // Calc is a length-percentage with math functions over percentages in it,
 // as the steps that work it out on a stack, encoded in a string so that
 // one value is one Handle and lengths compare as their fields.
