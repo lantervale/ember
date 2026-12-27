@@ -93,7 +93,7 @@ style.Rule(
 ).When(media.MaxWidth(880))
 ```
 
-The conditions are `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight` (in points), `Dark`, `ReducedMotion` and `ForcedColors`, joined by `media.All`, `media.Any` and `media.Not`. A condition adds nothing to a rule's weight, so a rule that must win over another at the same weight comes after it.
+The conditions are `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight` (in points), `Dark`, `ReducedMotion`, `ForcedColors`, `CoarsePointer` (a finger) and `CanHover` (a mouse is there), joined by `media.All`, `media.Any` and `media.Not`. A condition adds nothing to a rule's weight, so a rule that must win over another at the same weight comes after it.
 
 ### What no file system holds
 
