@@ -68,14 +68,9 @@ func newGame() (*game, error) {
 		}
 	}
 
-	tileWidth, tileHeight := level.TilePixels()
-	edges := geom.Rect{
-		W: float32(level.Columns()*tileWidth) * level.Scale(),
-		H: float32(level.Rows()*tileHeight) * level.Scale(),
-	}
 	eye := twod.NewCamera(
 		twod.Follow(g.hero),
-		twod.Bounds(edges),
+		twod.Bounds(level.Bounds()),
 		light.Ambient(color.RGB(0.08, 0.09, 0.16)),
 		light.OccludersFrom(g.space),
 	)
@@ -94,7 +89,7 @@ func (g *game) spawn(level *twod.Tiled, objects []twod.TiledObject, things *twod
 	for _, o := range objects {
 		switch o.Type {
 		case "start":
-			hero, err := newHero(geom.V2(o.Rect.X, o.Rect.Y).Scale(level.Scale()))
+			hero, err := newHero(level.RectOf(o).Center())
 			if err != nil {
 				return err
 			}

@@ -16,6 +16,8 @@ GOPROXY=direct go get github.com/lantervale/ember@main
 go run github.com/lantervale/ember/tools/wgpu
 ```
 
+In PowerShell, set `$env:GOPROXY = "direct"` first, and then `go get github.com/lantervale/ember@main`.
+
 The game is the example `63-first-2d-game`: copy its Go files and its `data` folder into yours, and `go run .` runs it. The files are the rest of this page, one by one.
 
 ## The art is made for it
@@ -41,11 +43,11 @@ An action is what the player means, whatever button says it. `input.Bind` gives 
 `newGame` does everything, in the order of the pieces below.
 
 - **A sprite.** `twod.LoadTexture` reads `hero.png`, `twod.Strip` cuts its frames, and `twod.NewSprite` with `Animate` walks through them: `Play("walk")` while he moves, `Stop()` when he does not ([Sprites](../06-2d/01-sprites.md), [Sprite sheets](../06-2d/02-sprite-sheets.md)).
-- **A level from Tiled.** `twod.LoadTiled` reads `level.tmj`; `twod.PixelScale(2)` draws it twice as large, so a 16-pixel tile is 32 points. A level has layers: a tile layer becomes a `TileMap` in a layer of the window, and an object layer gives the places things start at, here a `start` and the `coin`s. **An object's `Rect` is in the map's pixels, not the level's points**: with `PixelScale(2)` the hero is put at `o.Rect` times `level.Scale()`, and a sprite made with `level.Sprite(o)` is already scaled. A game that forgets the scale looks right at half the way, inside the level, and only a test shows it ([Tiled maps](../06-2d/11-tiled.md)).
-- **Walls.** `collide.NewSpace()` holds what stops what: `AddSolid(tiles.Of(layer.TileMap()))` makes the walls of the tile layer solid, and the hero gets a `collide.NewBody(collide.Box(16, 16))`. Then `Move` walks the hero by a step and stops him at a wall. **`AddSystems(collide.NewTracker(space))` is what makes the walls stop him**: without the tracker the space does not know his body, he walks through every wall, and nothing says so ([Collision](../06-2d/09-collision.md)).
+- **A level from Tiled.** `twod.LoadTiled` reads `level.tmj`; `twod.PixelScale(2)` draws it twice as large, so a 16-pixel tile is 32 points. A level has layers: a tile layer becomes a `TileMap` in a layer of the window, and an object layer gives the places things start at, here a `start` and the `coin`s. **An object's `Rect` is in the map's pixels, not the level's points**, so the game asks `level.RectOf(o)`, the object's box in points, and puts the hero at its `Center()`; a sprite made with `level.Sprite(o)` is already scaled. A game that read `o.Rect` straight would look right at half the way, inside the level, and only a test would show it ([Tiled maps](../06-2d/11-tiled.md)).
+- **Walls.** `collide.NewSpace()` holds what stops what: `AddSolid(tiles.Of(layer.TileMap()))` makes the walls of the tile layer solid, and the hero gets a `collide.NewBody(collide.Box(16, 16))`. Then `Move` walks the hero by a step and stops him at a wall. **`AddSystems(collide.NewTracker(space))` is what makes the walls stop him**: without the tracker the space does not know his body and he walks through every wall. `Move` says so once in the log: `collide: Move goes through walls: the space does not know the bodies. Add its tracker to the World: AddSystems(collide.NewTracker(space))` ([Collision](../06-2d/09-collision.md)).
 - **A light.** The two layers are `light.Lit()`, the camera has `light.Ambient` for the dark and `light.OccludersFrom(space)` so the walls cast shadows, and the hero carries a `light.NewPoint` ([Lit layers and ambient](../06-2d/19-lights/01-lit-layers.md), [Shadows](../06-2d/19-lights/03-shadows.md)).
-- **A camera.** `twod.Follow(hero)` keeps him in view and `twod.Bounds(edges)` keeps the view inside the level, whose edges the game works out from the number of tiles, their size and the scale ([A 2D camera](../06-2d/05-a-2d-camera.md)). Without a camera the level is drawn from its corner.
-- **A sound.** The game imports `audio/wav` for its decoder: without that import, `audio.Load` answers `audio: data/coin.wav: audio: unknown format`, which does not say an import is missing. `audio.NewMixer()` is added to the World beside the window, and `mixer.Play(clip)` plays the coin's sound when one is taken. **Without the mixer in the World there is no sound, and no error**: `Play` returns a voice as usual ([Play a sound](../09-audio/01-play-a-sound.md)).
+- **A camera.** `twod.Follow(hero)` keeps him in view and `twod.Bounds(level.Bounds())` keeps the view inside the level, whose edges in points the level gives ([A 2D camera](../06-2d/05-a-2d-camera.md)). Without a camera the level is drawn from its corner.
+- **A sound.** The game imports `audio/wav` for its decoder: without that import, `audio.Load` fails, and says which one to add: `audio: unknown format: import its decoder, _ "github.com/lantervale/ember/audio/wav"`. `audio.NewMixer()` is added to the World beside the window, and `mixer.Play(clip)` plays the coin's sound when one is taken. **Without the mixer in the World there is no sound**: `Play` returns a voice as usual, and a sound played a second or more after the first logs once, `audio: no sound: the mixer is in no World. Add it beside the window: AddEntities(mixer)` ([Play a sound](../09-audio/01-play-a-sound.md)).
 
 ## A pause menu from the kit
 
@@ -70,7 +72,7 @@ go run github.com/lantervale/ember/tools/package
 go run github.com/lantervale/ember/tools/package -web
 ```
 
-The first makes a macOS app of it and the second a page for the browser, with no option, and both play as the window does ([Ship your program](04-ship-your-program.md)). In the browser, quitting shows "The game has ended" and "Play again". To try the page, serve its folder: if `http://localhost:8000` answers with another program's page, that program holds the port, and `python3 -m http.server 8123 -d dist/lantern-web` serves it on another one.
+The first makes a macOS app of it and the second a page for the browser, with no option, and both play as the window does ([Ship your program](04-ship-your-program.md)). In the browser, quitting shows "The game has ended" and "Play again". `-web` prints the command that serves the page, with the first port from 8000 up that nothing on your machine answers.
 
 ## Try it
 
