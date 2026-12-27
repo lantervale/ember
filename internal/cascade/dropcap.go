@@ -9,8 +9,8 @@ import (
 // Chrome does in its block of style block: a float at the line's start
 // whose capitals reach from the cap height of the first line to the
 // baseline of the size-th, its own baseline on that of the sink-th line,
-// its content box from its capitals' height down to its baseline, or to
-// the bottom of its ink where the letter reaches lower (decision 0317).
+// its content box from its capitals' height down to where its ink has it
+// end (capEnd).
 // It reads the fonts' capitals, so a font landing styles it again.
 func (r *restyler) dropCap(st, block *computed.Computed, letter string) {
 	r.env.used |= 1 << values.UnitCap
@@ -46,7 +46,7 @@ func (r *restyler) dropCap(st, block *computed.Computed, letter string) {
 			o = computed.OrientSideways
 		}
 		if ink, ok := r.env.ink(st.Font, letter, o); ok {
-			*side.across = computed.Px(own.Cap + ink.Below)
+			*side.across = computed.Px(capEnd(own.Cap, ink, o))
 			*side.along = computed.Px(ink.Length)
 			st.TextIndent = computed.Px(-ink.Start)
 		}
@@ -55,6 +55,20 @@ func (r *restyler) dropCap(st, block *computed.Computed, letter string) {
 	st.InitialLetter.Raise = max(il.Size-float32(il.Sink), 0) * lh
 	top := firstBaseline + float32(il.Sink-1)*lh - own.Cap
 	*side.margin = computed.Px(top - side.padding.Px - *side.border)
+}
+
+// capEnd is how far under the top of its capitals, capital tall, the box of a drop cap of
+// ink ink ends in text-orientation o (decision 0317): at its baseline, or at the bottom of
+// its ink where the letter reaches lower. Turned in a vertical line of mixed text, the ink
+// is centered on the capitals, and the box ends where it does.
+func capEnd(capital float32, ink computed.Ink, o computed.TextOrientation) float32 {
+	turned := o == computed.OrientMixed && ink.Above > 0
+	if !turned {
+		return capital + ink.Below
+	}
+	tall := ink.Above + ink.Below
+
+	return (capital + tall) / 2
 }
 
 // startSide is where a box has its size across its lines and along them,

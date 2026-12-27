@@ -12,6 +12,7 @@ Decision [0165](0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-a
 ## Decision
 
 - The float runs from the cap height of the first line down to the letter's baseline, or to the bottom of its glyphs' ink where that is lower.
+- In `vertical-rl` and `vertical-lr`, where Latin text is turned on its side, the ink is centred on the capitals' height and the float ends where it does. A p ends about where a D does, and an x sooner. Chrome 158 was measured on twelve letters at three sizes, and this gives its 36 answers within a pixel ([the table](https://github.com/lantervale/ember/pull/1640#issuecomment-8122361461)).
 - Its baseline stays on the sink line's.
 - A letter standing upright in a vertical line keeps the capitals' box.
 
@@ -22,4 +23,4 @@ Decision [0165](0165-a-filter-element-runs-on-the-gpu-over-an-elements-picture-a
 
 ## Consequences
 
-The box depends on the letter as well as on the font: a Q or a p with a tail can shorten one more line than a D.
+The box depends on the letter as well as on the font: a Q or a p with a tail can shorten one more line than a D, and the same p none in a vertical paragraph.

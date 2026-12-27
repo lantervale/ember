@@ -132,6 +132,35 @@ p::first-letter { initial-letter: 3; }
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
+// In vertical-rl and vertical-lr a letter's ink is centered on its capitals: a p or a Q
+// ends the lines beside it about where a D does, an x sooner. In the sideways modes they
+// end as in horizontal lines.
+func TestVerticalInitialLettersEndTheLinesBesideThemWhereChromesDo(t *testing.T) {
+	for _, mode := range []string{"vertical-rl", "vertical-lr", "sideways-rl", "sideways-lr"} {
+		t.Run(mode, func(t *testing.T) {
+			for _, size := range []string{"2", "3", "4"} {
+				d := usual.Document(css.CSS(`
+body { margin: 8px; font-size: 16px; }
+p { margin: 0 20px 0 0; height: 300px; float: left; writing-mode: ` + mode + `; }
+p::first-letter { initial-letter: ` + size + `; }
+`))
+				for _, opening := range []string{"Down ", "Queens ", "Jumping ", "pages ", "yes ", "xylem "} {
+					args := []ui.Arg{ui.Text(opening)}
+					args = append(args, words(prose+" "+prose)...)
+					d.Body().Append(html.P(args...))
+				}
+				within := float32(uichrome.Tolerance)
+				if runtime.GOOS != "darwin" {
+					within = 2
+				}
+
+				r := uichrome.MatchWithin(t, d, geom.V2(2600, 400), within)
+				t.Logf("size %s: %d boxes, max delta %.3f pt", size, r.Boxes, r.MaxDelta)
+			}
+		})
+	}
+}
+
 // A drop cap of a fractional size sinks its size rounded down and rises
 // over the first line by the rest, pushing the lines down, as Chrome 158.
 func TestFractionalInitialLettersMatchChrome(t *testing.T) {

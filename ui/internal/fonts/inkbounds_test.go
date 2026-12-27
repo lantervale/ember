@@ -52,7 +52,9 @@ func TestUprightInkRunsDownItsRoom(t *testing.T) {
 	assert.InDelta(t, m.Ascent+m.Descent+one.Length, two.Length, 0.01, "the second one a room down")
 	tailed, _ := s.Ink(f, "p", computed.OrientUpright)
 	assert.Zero(t, tailed.Below, "an upright letter stands on no baseline of its line")
+	assert.Zero(t, tailed.Above)
 	turned, _ := s.Ink(f, "D", computed.OrientMixed)
+	assert.InDelta(t, m.CapHeight, turned.Above, 0.5, "a turned capital reaches its height over its baseline")
 	across, _ := s.Ink(f, "D", computed.OrientSideways)
 	assert.InDelta(t, across.Length, turned.Length, 1e-6, "a Latin letter of mixed lines is turned")
 }
