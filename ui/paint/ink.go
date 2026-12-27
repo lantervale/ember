@@ -2,6 +2,7 @@ package paint
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
@@ -49,8 +50,14 @@ func Reink(t *box.Tree, moved []*box.Box) {
 	inked(t)
 	for _, b := range moved {
 		reinkBox(b)
-		for _, part := range b.Parts {
+		if b.Parts == nil {
+			continue
+		}
+		for _, part := range b.Parts.Boxes {
 			reinkBox(part)
+		}
+		for _, block := range b.Parts.Blocks {
+			reinkBox(block)
 		}
 	}
 	t.Grouped = t.Root.Blends || t.Root.Backdrops
@@ -72,7 +79,7 @@ func reinkBox(b *box.Box) {
 type inkOfBox struct {
 	ink                                     geom.Rect
 	loose, group, canvas, blends, backdrops bool
-	rise, heldRise                          int
+	rise, heldRise                          uint32
 }
 
 // checkInk reports the first box whose ink the whole walk works out
@@ -151,8 +158,10 @@ func settle(b *box.Box) {
 		(b.Kind == box.Element || b.Kind == box.Viewport) && !paintsCells(st)
 	canvas := b.Kind == box.Element && b.Node != nil && (b.Node.Tag() == dom.Canvas || b.Node.Tag() == dom.Iframe)
 	// a clip widened by overflow-clip-margin shows its children up to it
-	margin, widened := clipRect(b, geom.Vec2{})
-	widened = cuts && widened && st.ClipMargin != (computed.ClipMargin{})
+	margin, widened := geom.Rect{}, false
+	if cuts && st.ClipMargin != (computed.ClipMargin{}) {
+		margin, widened = clipRect(b, geom.Vec2{})
+	}
 	for _, c := range b.Children {
 		blends, backdrops = blends || c.Blends, backdrops || c.Backdrops
 		canvas = canvas || c.Canvas
@@ -189,7 +198,7 @@ func settle(b *box.Box) {
 
 // riseOf is b's Rise, its HeldRise worked out. What a stacking context holds
 // stacks inside it, unless a line-clamp hides the context itself.
-func riseOf(b *box.Box, st *computed.Computed) int {
+func riseOf(b *box.Box, st *computed.Computed) uint32 {
 	if b.Kind != box.Element {
 		return b.HeldRise
 	}
@@ -197,15 +206,20 @@ func riseOf(b *box.Box, st *computed.Computed) int {
 	how, z := placedAlone(b, st)
 	hoisted := how == standsWhole || how == standsInPlace
 
-	own := 0
+	own := uint32(0)
 	if hoisted && z >= 0 {
-		own = z + 1
+		own = riseAt(z)
 	}
 	if how == standsWhole && !b.Discarded {
 		return own
 	}
 
 	return max(own, b.HeldRise)
+}
+
+// riseAt is the Rise of a box at z-index z, zero or more.
+func riseAt(z int) uint32 {
+	return uint32(min(z, math.MaxInt32)) + 1 //nolint:gosec // bounded: a z-index has 32 bits
 }
 
 // ownInk is what b itself draws and is hit at, in its own space: an

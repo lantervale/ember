@@ -161,12 +161,12 @@ type heldWalk struct {
 
 // done reports whether no box of a Rise of at most rise can come after the
 // one found. A whole walk trusts no Rise.
-func (w *heldWalk) done(rise int) bool {
+func (w *heldWalk) done(rise uint32) bool {
 	if w.p.whole {
 		return false
 	}
 
-	return rise == 0 || w.last != nil && w.z+1 >= rise
+	return rise == 0 || w.last != nil && riseAt(w.z) >= rise
 }
 
 func (w *heldWalk) found(b *box.Box, z int) {

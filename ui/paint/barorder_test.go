@@ -227,7 +227,7 @@ func TestAScrollerFindsTheLastBoxItHoldsAsAWalkOfAllOfThemDoes(t *testing.T) {
 	inContext := above(blue, 1)
 	for name, c := range map[string]struct {
 		rows     []*box.Box
-		heldRise int
+		heldRise uint32
 	}{
 		"plain rows": {
 			[]*box.Box{el(0, 0, 50, 50, bg(red)), el(0, 0, 50, 50, bg(red))}, 0,

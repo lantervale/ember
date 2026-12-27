@@ -4,7 +4,6 @@ import (
 	"iter"
 
 	"github.com/lantervale/ember/ui/internal/box"
-	"github.com/lantervale/ember/ui/paint"
 )
 
 // moving are the elements whose shown values move in this frame, and the blocks that cut
@@ -22,11 +21,11 @@ func (d *Document) moving() iter.Seq[*Node] {
 // eachBlockIn calls yield with the blocks that cut n, until it answers false.
 func (d *Document) eachBlockIn(n *Node, yield func(*Node) bool) bool {
 	b := d.boxOf(n)
-	if b == nil {
+	if b == nil || b.Parts == nil {
 		return true
 	}
-	for _, part := range b.Parts {
-		if part.Cuts && !yield(part.Node) {
+	for _, block := range b.Parts.Blocks {
+		if !yield(block.Node) {
 			return false
 		}
 	}
@@ -43,7 +42,7 @@ func (d *Document) moves(n *Node) bool {
 	if b == nil {
 		return false
 	}
-	for holder := range paint.HeldIn(b) {
+	for holder := range b.HeldIn() {
 		if d.trans.Running(holder) {
 			return true
 		}

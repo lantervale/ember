@@ -3,6 +3,8 @@
 package box
 
 import (
+	"iter"
+
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
@@ -159,7 +161,7 @@ type Box struct {
 	// the highest z-index, zero where all of it paints with the flow or
 	// under it. HeldRise is that of the boxes under it alone. Paint finds
 	// by them where a scroller's bars go without a walk of what it scrolls.
-	Rise, HeldRise int
+	Rise, HeldRise uint32
 	// Lines is a TextRun's text, laid out.
 	Lines []Fragment
 	// Picture is the address of the picture a Marker shows, its item's
@@ -212,9 +214,9 @@ type Box struct {
 	// with that element, at its z-index StackZ (0 for auto), as Chrome paints it.
 	Stacked bool
 	StackZ  int
-	// Parts are the boxes that draw an inline element blocks cut in parts, and those of
-	// the blocks: this one only says where the element is. Nil for any other.
-	Parts []*Box
+	// Parts are those of an inline element blocks cut, this box only saying where the
+	// element is: nil for any other.
+	Parts *Parts
 	// Collapsed is the borders of a table that collapses them, which it
 	// draws over its cells: nil for any other box.
 	Collapsed []Edge
@@ -247,6 +249,33 @@ type Columns struct {
 type ColumnRow struct {
 	Count       int
 	Top, Height float32
+}
+
+// Parts are the boxes that draw an inline element blocks cut in parts, behind one pointer
+// as few boxes have any, and Blocks those of the blocks.
+type Parts struct {
+	Boxes, Blocks []*Box
+}
+
+// HeldIn are the inline elements the block b cuts: those between it and the box it is drawn
+// in. None for any other box.
+func (b *Box) HeldIn() iter.Seq[*dom.Node] {
+	return func(yield func(*dom.Node) bool) {
+		if !b.Cuts {
+			return
+		}
+
+		drawnIn := b.Parent
+		for drawnIn != nil && drawnIn.Node == nil {
+			drawnIn = drawnIn.Parent
+		}
+		for n := b.Node.Parent(); n != nil && (drawnIn == nil || n != drawnIn.Node); n = n.Parent() {
+			st := dom.Data(n).Shown
+			if st != nil && st.Display == computed.Inline && !yield(n) {
+				return
+			}
+		}
+	}
 }
 
 // Overflows reports whether content of a length is more than a scrollport of

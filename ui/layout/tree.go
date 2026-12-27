@@ -1129,12 +1129,13 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 			}
 		}
 		c.box.Parent = n.box
-		c.box.Parts = append(c.box.Parts[:0], c.parts...)
+		parts := &box.Parts{Boxes: c.parts}
 		for _, e := range c.blocks {
 			if b := of[e]; b != nil {
-				c.box.Parts = append(c.box.Parts, b)
+				parts.Blocks = append(parts.Blocks, b)
 			}
 		}
+		c.box.Parts = parts
 		c.box.Unsettle()
 		c.box.Pos, c.box.Size = geom.Vec2{X: r.X, Y: r.Y}, geom.Vec2{X: r.W, Y: r.H}
 	}
