@@ -3,6 +3,7 @@ package css
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -397,7 +398,7 @@ func (x *readBack) computedText(name string, v []Component) string {
 			return text
 		}
 	}
-	return x.written(zeroAsLength(name, v))
+	return x.written(zeroAsLength(name, inItsCase(name, v)))
 }
 
 // attrStrings is content's value v with each attr() of a name alone,
@@ -528,6 +529,19 @@ func (x *readBack) resolvedWidth(name string, c Component) Component {
 	px := max(d.Absolute(x.Units(&d)).Px, 0)
 
 	return Component{Token: Token{Kind: Dimension, Text: decimal(float32(px)), Num: px, Unit: "px"}}
+}
+
+// inItsCase is v, a value of the property name, with each word in the case it computes
+// to: a keyword's lower one, a name's own.
+func inItsCase(name string, v []Component) []Component {
+	cased := slices.Clone(v)
+	for i, c := range cased {
+		if c.Kind == Ident {
+			cased[i].Text = identCase(name, c.Text)
+		}
+	}
+
+	return cased
 }
 
 // written is v as CSS, its lengths in px.
