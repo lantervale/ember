@@ -55,7 +55,7 @@ func main() {
 		s := html.Div(ui.Class("s", c), html.Div())
 		d.Body().Append(s)
 		if at, ok := scrolled[c]; ok {
-			dom.Data(s).Scroll = at
+			dom.Data(s).SetScroll(at)
 		}
 	}
 	pages.Run(d, 480, 230)

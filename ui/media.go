@@ -245,7 +245,8 @@ var initialFont = computed.Font{Family: []string{"sans-serif"}, Size: 16, Weight
 
 // medium is what the Document answers the media features that aren't
 // its viewport's with. The pointer is its window's, the outermost
-// Document's, and so is whether that window is inactive.
+// Document's, and so are the screen, its viewport, and whether that
+// window is inactive.
 func (d *Document) medium() conditions.Media {
 	top := d
 	for top.framed != nil {
@@ -254,6 +255,9 @@ func (d *Document) medium() conditions.Media {
 	m := conditions.Media{Dark: d.ColorScheme() == platform.AppearanceDark, ReducedMotion: d.ReducedMotion(),
 		ForcedColors: d.ForcedColors(), Touch: top.touch, TouchOnly: d.TouchOnly(), Font: d.fontUnits(d.initialFont),
 		Inactive: top.inactive}
+	if d.framed != nil {
+		m.ScreenWidth, m.ScreenHeight = top.laidAt.X, top.laidAt.Y
+	}
 	if c := d.Contrast(); c != ContrastNoPreference {
 		m.Contrast = c.String()
 	}

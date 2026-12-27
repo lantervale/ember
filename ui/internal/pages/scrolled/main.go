@@ -35,6 +35,6 @@ func main() {
 	for i := range 40 {
 		d.Body().Append(html.Div(ui.Class("row", "below"), ui.Text(fmt.Sprintf("below %d", i))))
 	}
-	dom.Data(sc).Scroll = geom.V2(0, 1337)
+	dom.Data(sc).SetScroll(geom.V2(0, 1337))
 	pages.Run(d, 300, 320)
 }

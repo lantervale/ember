@@ -159,10 +159,10 @@ func (d *Document) saidRow(n *Node) bool {
 // its elements are.
 func (d *Document) withRoles(read func()) {
 	root := dom.Data(d.html)
-	silent := root.SilentNames
-	root.SilentNames = false
+	silent := root.SilentNames()
+	root.SetSilentNames(false)
 	read()
-	root.SilentNames = silent
+	root.SetSilentNames(silent)
 }
 
 //nolint:gocyclo,cyclop,funlen // one branch per kind of element automation records
@@ -201,7 +201,7 @@ func (d *Document) recordedAs(n *Node) recorded {
 	switch m := d.machine(n).(type) {
 	case *control.Button:
 		label := visibleText(n, d.shown)
-		if sh := dom.Data(n).Shadow; sh != nil {
+		if sh := dom.Data(n).Shadow(); sh != nil {
 			label = d.shown(sh)
 		}
 		return recorded{automation.RoleButton, ariaLabelOr(n, label), nil, enabled, pressOnly()}
@@ -534,7 +534,7 @@ func (d *Document) act(n *Node, a *automation.Act, byPath func(string) *Node) {
 func (d *Document) recordedSelect(n *Node, m *control.Select, enabled bool) recorded {
 	label, _ := n.Attr("placeholder")
 	label = layout.TranslatedAt(n, label, d.tr())
-	if sh := dom.Data(n).Shadow; sh != nil && !m.ListBox {
+	if sh := dom.Data(n).Shadow(); sh != nil && !m.ListBox {
 		label = d.shown(sh)
 	}
 	if m.ListBox {

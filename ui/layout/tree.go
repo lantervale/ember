@@ -1573,15 +1573,15 @@ func (t *tree) markerOf(n *node) (markerContent, bool) {
 	}
 	data := dom.Data(e)
 	m := markerContent{st: n.st}
-	if data.Marker != nil {
-		m.st = data.Marker
+	if data.Marker() != nil {
+		m.st = data.Marker()
 	}
 	m.ascent = float32(math.Round(float64(t.fonts.Metrics(m.st.Font).Ascent)))
-	if data.HasMarkerText {
+	if data.HasMarkerText() {
 		inWord := false
-		m.text = shownText(data.MarkerText, m.st, nil, &inWord)
+		m.text = shownText(data.MarkerText(), m.st, nil, &inWord)
 	}
-	if data.Marker == nil || data.Marker.Content.Kind == computed.ContentNormal {
+	if data.Marker() == nil || data.Marker().Content.Kind == computed.ContentNormal {
 		switch {
 		case n.st.ListGradient != nil:
 			// a picture of no size of its own: Chrome's is half the font's ascent square
@@ -1598,7 +1598,7 @@ func (t *tree) markerOf(n *node) (markerContent, bool) {
 	switch {
 	case m.text != "":
 		return m, true
-	case data.HasMarkerText:
+	case data.HasMarkerText():
 		return m, false
 	case m.st.ListStyle == computed.ListDisc || m.st.ListStyle == computed.ListCircle ||
 		m.st.ListStyle == computed.ListSquare:

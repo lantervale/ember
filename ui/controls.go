@@ -68,7 +68,7 @@ func newMachine(n *Node) any {
 	case dom.Iframe:
 		return &control.Canvas{Draw: frameDraw(n), Live: true}
 	case dom.Canvas:
-		if m, ok := dom.Data(n).Canvas.(*control.Canvas); ok {
+		if m, ok := dom.Data(n).Canvas().(*control.Canvas); ok {
 			return m
 		}
 		return &control.Canvas{}

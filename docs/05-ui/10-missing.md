@@ -6,8 +6,8 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 52 |
-| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 23 |
+| [Text](#text) | 53 |
+| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
 | [Layout](#layout) | 50 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 16 |
 | [Styles](#styles) | 110 |
@@ -39,6 +39,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | Missing | Today |
 |---|---|
 | `text-justify: inter-character` | justified text spreads its spaces alone, as under `inter-word` |
+| kept spaces (`pre-wrap`) after an ideographic space that collapsing text ends a line with, before a forced break | they hang only where they do not fit, and the ideographic space hangs apart from them; Chrome keeps the ideographic space's room where the kept ones do not reach the line's end (reftest hanging-whitespace-003) |
 | `text-align: justify` and `text-align-last: justify` on the line `line-clamp` ends | aligned from its start, or justified with the "…" in it; Chrome justifies the line as if it had no "…" |
 | `hyphenate-limit-chars` and `hyphenate-limit-lines` | computed, animated and read back; they hold no break back |
 | `white-space-trim` | computed, and set by `white-space`; no white space is trimmed by it |
@@ -126,6 +127,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 | a part's `:focus`, `:focus-visible` and `:focus-within`, an author's `!important` `width` on a progress's value, a thumb hovered where it overhangs its range's box | the rule dropped with a warning, the value's width its fraction, and the thumb hovered only within the range's box, where Chrome reads the pseudo-classes and matches nothing, takes the width, and hovers the thumb wherever it is drawn |
 | a meter of its own look whose parts a sheet styles | ui's flat bar in the parts' `background-color`s, where Chrome draws its rounded native bar in them |
 | `currentcolor` in `scrollbar-color` | that colour transparent, where Chrome takes the element's `color` |
+| `scrollbar-gutter: stable` on the root | the page keeps no gutter and `vw` counts it in, where Chrome keeps one and leaves it out of `vw` |
 | a scrollbar button without `display: block` | no button, as Chrome on macOS, where Chrome on Linux and Windows shows a back button at the start and a forward one at the end |
 | `scrollbar-color`'s bars at rest, their track, and Chrome's classic system bars | ui draws its overlay thumbs in the first colour whether or not the box scrolls, and no track, where Chrome on macOS shows its overlay bars only while the box scrolls, its track on hover, and Chrome on Linux and Windows (whose overlay bars the comparisons turn on) its classic bars in a gutter |
 | a block `::before` or `::after` in a checkbox or a radio | centred in the box with its other content, where Chrome starts it at the top |

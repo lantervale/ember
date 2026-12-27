@@ -49,8 +49,8 @@ func AutoDirection(e *dom.Node) string {
 // dir), a field's that of its value; "" without one.
 func textDirection(e *dom.Node) string {
 	if showsValue(e) {
-		if data := dom.Data(e); data.Shadow != nil && !data.Placeholder && textualField(e) {
-			return strongDirection(data.Shadow.Text())
+		if data := dom.Data(e); data.Shadow() != nil && !data.Placeholder() && textualField(e) {
+			return strongDirection(data.Shadow().Text())
 		}
 		return ""
 	}

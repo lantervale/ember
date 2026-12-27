@@ -86,7 +86,7 @@ func BenchmarkScrolling(b *testing.B) {
 	y := float32(0)
 	for range b.N {
 		y = float32(int(y+37) % 20000)
-		dom.Data(sc).Scroll = geom.V2(0, y)
+		dom.Data(sc).SetScroll(geom.V2(0, y))
 		d.Layout(viewport())
 	}
 }

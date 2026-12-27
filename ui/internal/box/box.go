@@ -241,6 +241,15 @@ type ColumnRow struct {
 	Top, Height float32
 }
 
+// Overflows reports whether content of a length is more than a scrollport of
+// length port shows, for a bar: by more than 1/64 px, which layout may round
+// the content up by.
+func Overflows(content, port float32) bool {
+	const rounding = 1.0 / 64
+
+	return content > port+rounding
+}
+
 // ClampScroll is off kept within what a scrollport of size port scrolls
 // over content of size content starting at start, a box's ScrollStart.
 func ClampScroll(off, start, content, port geom.Vec2) geom.Vec2 {

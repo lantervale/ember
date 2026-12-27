@@ -207,10 +207,10 @@ func changeInk(r *rand.Rand, d *Document, texts, blocks []*Node, size *geom.Vec2
 		size.Y = float32(100 + 100*r.IntN(3))
 		return "a height"
 	case k == 9:
-		dom.Data(d.html).Scroll = geom.V2(0, float32(r.IntN(900)))
+		dom.Data(d.html).SetScroll(geom.V2(0, float32(r.IntN(900))))
 		return "a scroll of the page"
 	case k == 10:
-		dom.Data(block).Scroll = geom.V2(0, float32(r.IntN(90)))
+		dom.Data(block).SetScroll(geom.V2(0, float32(r.IntN(90))))
 		return "a scroll of a block"
 	case k == 11:
 		first := block.Children()[0]

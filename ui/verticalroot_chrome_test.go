@@ -44,7 +44,7 @@ func verticalRootDoc(x float32, sheet string, opts ...ui.DocumentOption) *ui.Doc
 	for i := range 40 {
 		d.Body().Append(html.Div(ui.Class("row"), ui.Text(fmt.Sprint("row ", i))))
 	}
-	dom.Data(d.HTML()).Scroll = geom.V2(x, 0)
+	dom.Data(d.HTML()).SetScroll(geom.V2(x, 0))
 	return d
 }
 

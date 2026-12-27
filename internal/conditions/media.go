@@ -5,12 +5,15 @@ package conditions
 
 // Media is what @media rules are answered for: the viewport's size in
 // CSS pixels and the device pixels per CSS pixel, 1 when 0, what the
-// user prefers and points with, and the initial font. ui knows no
-// screen, so the device-* features are the viewport's, and it is a
-// colour screen.
+// user prefers and points with, and the initial font. It is a colour
+// screen.
 type Media struct {
 	Width, Height float32
-	Resolution    float32
+	// ScreenWidth and ScreenHeight answer the device-* features: the
+	// viewport of the outermost Document, for one in an iframe; the
+	// viewport's own when 0.
+	ScreenWidth, ScreenHeight float32
+	Resolution                float32
 	// ReducedMotion answers prefers-reduced-motion: reduce, Dark
 	// prefers-color-scheme: dark, and ForcedColors forced-colors: active.
 	ReducedMotion bool
@@ -40,6 +43,15 @@ func (m Media) dppx() float64 {
 	}
 
 	return float64(m.Resolution)
+}
+
+// screen is m with the screen as its viewport.
+func (m Media) screen() Media {
+	if m.ScreenWidth > 0 && m.ScreenHeight > 0 {
+		m.Width, m.Height = m.ScreenWidth, m.ScreenHeight
+	}
+
+	return m
 }
 
 func (m Media) reduced() bool { return m.ReducedMotion }
