@@ -62,7 +62,7 @@ func (f *fingers) up(key uintptr, at geom.Vec2) {
 	f.lift(key, id)
 }
 
-// cancel lifts a finger the system took for itself, a swipe to another app: the pointer's
+// cancel lifts a finger the system took for itself, for another app opened over it: the pointer's
 // press is cancelled, so nothing is clicked.
 func (f *fingers) cancel(key uintptr) {
 	id, known := f.ids[key]
