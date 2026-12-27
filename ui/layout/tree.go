@@ -343,8 +343,10 @@ type node struct {
 	// lead is how far the line a ruby column stands on starts before it, its
 	// content's tab stops measured from there; tabbed marks a column whose
 	// base holds a tab.
-	lead    float32
-	tabbed  bool
+	lead   float32
+	tabbed bool
+	// column is set on the column of a ruby's pair.
+	column  *rubyColumn
 	control controlKind
 	role    tableRole
 	// slider marks a range laid out as Chrome's: a row of its ::before, its
