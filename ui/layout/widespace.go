@@ -39,6 +39,12 @@ func (c *inlineContent) wideAt(i int) bool {
 	return i >= 0 && i < len(c.pieces) && c.pieces[i].wide
 }
 
+// alwaysHangs reports whether piece i is an ideographic space that hangs at a line's end
+// even where it fits, and with it the spaces before it: one of text whose spaces collapse.
+func (c *inlineContent) alwaysHangs(i int) bool {
+	return c.wideAt(i) && collapses(c.runs[c.pieces[i].run].st.WhiteSpace)
+}
+
 // drops reports whether p, a space, is one CSS drops at a line's start and end.
 func (c *inlineContent) drops(p piece) bool {
 	return !p.wide && !p.between && collapses(c.runs[p.run].st.WhiteSpace)

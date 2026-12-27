@@ -2784,7 +2784,8 @@ type hungUnit struct {
 
 // hang is how the unit [i, end), measured to next with the spaces pending before it and
 // hung after them, stands on the open line: the spaces a sheet keeps take their room
-// where the unit fits in width after them, and hang where it does not.
+// where the unit fits in width after them, and hang where it does not, or beside a space
+// that hangs whatever the room (alwaysHangs).
 func (b *breaker) hang(i, end int, lead leadWord, next pen, width float32) hungUnit {
 	c := b.c
 	hangs := c.hangs(b.pending)
@@ -2792,7 +2793,7 @@ func (b *breaker) hang(i, end int, lead leadWord, next pen, width float32) hungU
 	for k := i; k < end; k++ {
 		kept.step(lead.of(c.pieces, k), 0)
 	}
-	if hangs && !b.endsBefore(i, end, next, width) {
+	if hangs && !c.alwaysHangs(i-1) && !c.alwaysHangs(end) && !b.endsBefore(i, end, next, width) {
 		return hungUnit{kept: next, ending: kept, fits: true}
 	}
 

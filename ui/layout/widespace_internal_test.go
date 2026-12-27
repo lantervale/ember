@@ -169,3 +169,16 @@ func TestNoLineBreaksBetweenAnIdeographicSpaceAndAClosingBracket(t *testing.T) {
 
 	assert.Equal(t, []string{"XX", "Y_」"}, wideLines(30, "XX Y_」"))
 }
+
+func TestKeptSpacesBeforeAHangingIdeographicSpaceHangWithIt(t *testing.T) {
+	t.Parallel()
+	kept := el(dom.Span, under(computed.PreWrap), text("X  "))
+	p := el(dom.P, func(st *computed.Computed) {
+		width(50)(st)
+		st.TextAlign = computed.Right
+	}, kept, wideText("_"), el(dom.Br, func(*computed.Computed) {}), text("X"))
+
+	tr := lay(el(dom.Div, block, p), 300)
+
+	assert.InDelta(t, 40, tr.Of[kept].Pos.X, 0.01)
+}
