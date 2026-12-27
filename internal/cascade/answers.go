@@ -1,6 +1,8 @@
 package cascade
 
 import (
+	"slices"
+
 	"strconv"
 	"strings"
 
@@ -47,11 +49,26 @@ type Answers interface {
 func (x *ctx) Alone() { x.late.unshared = true }
 
 func (x *ctx) SettledCustom(name string) (computed.Custom, bool) {
+	x.reads = append(x.reads, name)
+
 	return x.c.Customs.Get(name)
 }
 
 func (x *ctx) ParentCustom(name string) (computed.Custom, bool) {
+	x.reads = append(x.reads, name)
+
 	return x.parent.Customs.Get(name)
+}
+
+// readNames are the custom properties the element's values read, sorted
+// once each, nil for none.
+func (x *ctx) readNames() []string {
+	if len(x.reads) == 0 {
+		return nil
+	}
+	slices.Sort(x.reads)
+
+	return slices.Clone(slices.Compact(x.reads))
 }
 
 func (x *ctx) IsRoot() bool { return x.root }

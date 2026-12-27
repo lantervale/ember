@@ -1,6 +1,8 @@
 package cascade
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/rules"
 )
@@ -22,11 +24,13 @@ type subKey struct {
 }
 
 // LateEntry is a late value settled on an element: the specified value, or
-// the keyword of the cascade, or neither where it was invalid.
+// the keyword of the cascade, or neither where it was invalid; and Reads
+// the custom properties settling it asked for.
 type LateEntry struct {
 	Specified any
 	Keyword   rules.Keyword
 	Ok        bool
+	Reads     []string
 }
 
 // subCap is how many entries the cache holds before it starts over.
@@ -80,11 +84,13 @@ func (x *ctx) settled(
 	key, keyed := x.subKeyOf(d)
 	if keyed {
 		if kept, found := x.varsCache.subs.find(key); found {
+			x.reads = append(x.reads, kept.Reads...)
 			return kept, true
 		}
 	}
 
 	x.late = lateAsks{}
+	from := len(x.reads)
 	specified, keyword, ok := settle(x, late)
 	if len(d.Variables()) > 0 && refusesValue(d.Name(), specified) {
 		ok = false
@@ -92,7 +98,11 @@ func (x *ctx) settled(
 	shared := keyed && !x.late.unshared
 	x.late = lateAsks{}
 
-	settled := LateEntry{Specified: specified, Keyword: keyword, Ok: ok}
+	var reads []string
+	if len(x.reads) > from {
+		reads = slices.Clone(x.reads[from:])
+	}
+	settled := LateEntry{Specified: specified, Keyword: keyword, Ok: ok, Reads: reads}
 	if shared {
 		x.varsCache.subs.store(key, settled)
 	}

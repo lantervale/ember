@@ -103,6 +103,9 @@ var compared = map[string]func(s *computed.Computed) string{
 		if l := s.LetterSpacing; l.Percent != 0 && l.Px == 0 {
 			return num(l.Percent) + "%"
 		}
+		if s.LetterSpacing.Px == 0 {
+			return "normal"
+		}
 		return px(s.LetterSpacing.Px)
 	},
 	"word-spacing": func(s *computed.Computed) string {
@@ -273,9 +276,6 @@ func same(prop, ours, chrome string) bool {
 		}
 		r, err := strconv.ParseFloat(ours, 64)
 		return err == nil && h != 0 && math.Abs(r-w/h) < 1e-4
-	}
-	if prop == "letter-spacing" && ours == "0px" && chrome == "normal" {
-		return true
 	}
 	if sameNumbers(ours, chrome) {
 		return true
