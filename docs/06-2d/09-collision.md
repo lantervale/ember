@@ -35,7 +35,9 @@ For `Find` and `Route`, the cell of any solid tile is blocked whole, so their pa
 
 It lists only the solids that touch the area asked, a flipped tile's shape spilling past its cell included, into a slice the space keeps, so a move among tile maps allocates nothing. A solid of the game's own does the same with `AppendSolidIn(dst, area)`, a `collide.SolidAppender`.
 
-The plate is an invisible sprite with a body that is a `Trigger`: it stops nothing, but tells when something enters it. `collide.NewTracker` is the system that notices those entries every frame.
+The plate is an invisible sprite with a body that is a `Trigger`: it stops nothing, but tells when something enters it.
+
+`collide.NewTracker(space)` is the system that tells the space which bodies the World holds. Every game that calls `space.Move` adds it, with `AddSystems(collide.NewTracker(space))`: without it, nothing stops the hero, and the first move logs the line to add. It also notices what enters the plate, at each fixed step.
 
 [main.go](../../examples/31-collision/main.go)
 

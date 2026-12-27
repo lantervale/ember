@@ -2077,7 +2077,7 @@ func (c *inlineContent) anyWraps() bool {
 			return true
 		}
 	}
-	return false
+	return c.wrapsBetweenRuns()
 }
 
 // line is the pieces [from, to) on one line, without its trailing spaces; forced is set when
@@ -2863,13 +2863,20 @@ func (b *breaker) endsBefore(i, end int, next pen, width float32) bool {
 }
 
 // wrapsBefore reports whether the line may end before piece i: by the white-space of the
-// space pending before it, whose text the break is in, and by the piece's own after none.
+// space pending before it, whose text the break is in, and after none by the piece's own,
+// or between two runs as wrapsBetween says.
 func (b *breaker) wrapsBefore(i int) bool {
 	if b.pending >= 0 {
 		return b.c.wrapsAt(b.pending)
 	}
-	if b.spaced >= 0 && b.c.wrapsAt(b.spaced) {
+	if b.spaced >= 0 {
+		return b.c.wrapsAt(b.spaced) || b.c.wrapsAt(i)
+	}
+	if b.c.followsWrappingMark(b.cur.from, i) {
 		return true
+	}
+	if before, after, ok := b.c.runsRound(b.cur.from, i); ok {
+		return b.c.wrapsBetween(before, after)
 	}
 	return b.c.wrapsAt(i)
 }

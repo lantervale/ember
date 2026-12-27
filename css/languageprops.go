@@ -548,6 +548,7 @@ func textWrapLanguages() map[string]languageProp {
 			"trim-end":   computed.TrimEnd,
 			"trim-both":  computed.TrimBoth,
 		}).prop(),
+		"margin-trim":        plainly(readMarginTrim).writtenAs(marginTrimDeclared).prop(),
 		computed.PropBoxEdge: plainly(readTextBoxEdge).writtenAs(boxEdgeDeclared).prop(),
 		"text-spacing-trim": keywords(map[string]computed.SpacingTrim{
 			"normal":      computed.SpacingTrimNormal,

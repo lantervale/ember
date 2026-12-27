@@ -4,8 +4,9 @@ This guide teaches ember by example. Each page walks through one complete progra
 
 Read the sections in order: each one builds on the ones before.
 
-1. [Getting started](01-getting-started/README.md): install, run an example, ship a game.
+1. [Getting started](01-getting-started/README.md): install, run an example, begin a program of your own, ship it.
    - [Hello cube](01-getting-started/01-hello-cube.md)
+   - A program of your own, from an empty folder: [A first screen](01-getting-started/02-first-screen.md), [Style in Go by example](01-getting-started/03-style-in-go.md), [Ship your program](01-getting-started/04-ship-your-program.md), [When something is wrong](01-getting-started/05-when-something-is-wrong.md)
 2. [The World](02-world/README.md): entities, systems and the frame loop.
    - [Entities and systems](02-world/01-entities-and-systems.md)
    - [Resources](02-world/02-resources.md)
@@ -18,6 +19,7 @@ Read the sections in order: each one builds on the ones before.
    - [A window](03-windows/01-a-window.md)
    - [Multiple windows](03-windows/02-multiple-windows.md)
    - [Dialogs and files](03-windows/03-dialogs-and-files.md)
+   - [ember on a phone](03-windows/08-on-a-phone.md): what is proven on iOS and what is not
 4. [UI](05-ui/README.md): HTML elements styled with CSS.
    - Reference: [Document](05-ui/01-document.md), [Elements](05-ui/02-elements/README.md), [CSS](05-ui/03-css.md), [Events](05-ui/04-events.md), [Focus and keys](05-ui/05-focus-and-keys.md), [Automation](05-ui/06-automation.md)
    - [Kit](05-ui/07-kit/README.md), [Matches Chrome](05-ui/08-chrome.md), [What is missing](05-ui/10-missing.md)

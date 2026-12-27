@@ -162,6 +162,7 @@ var Known = map[string]Property{
 	computed.PropHyphenateCharacter: {Inherited: true, Initial: "auto"},
 	computed.PropHyphenateChars:     {Inherited: true, Initial: "auto"},
 	computed.PropHyphenateLines:     {Inherited: true, Initial: "no-limit"},
+	"margin-trim":                   {Initial: "none"},
 	"text-box-trim":                 {Initial: "none"},
 	"text-box-edge":                 {Inherited: true, Initial: "auto"},
 	"text-spacing-trim":             {Inherited: true, Initial: "normal"},

@@ -254,7 +254,7 @@ type tree struct {
 	unpadded map[*computed.Computed]*computed.Computed
 	// flowStyles are the styles multi-column containers lay their content out with, by
 	// their own.
-	flowStyles map[*computed.Computed]*computed.Computed
+	flowStyles map[flowKey]*computed.Computed
 	// breakStyles are the styles of the line breaks br elements hold, by their own.
 	breakStyles map[*computed.Computed]*computed.Computed
 	// regutter are the elements whose scrollbar gutter changed in this

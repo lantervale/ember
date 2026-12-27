@@ -46,7 +46,12 @@ To reach layers inside groups:
 
 ## Scale and tilesets
 
-The cells are 32 points while the tiles are 16 pixels, so object positions are already in screen points.
+An object's fields are in the map's pixels, as Tiled saves them. Two methods give points, whatever the scale:
+
+| Method | Gives |
+|---|---|
+| `level.RectOf(o)` | an object's box, from its top-left corner; `level.RectOf(o).Center()` is where a point stands |
+| `level.Bounds()` | the whole level, for a camera: `twod.Bounds(level.Bounds())` |
 
 A map drawn smaller than its screen loads with `twod.PixelScale(n)`: each map pixel takes n points, a cell is the map's tile size times n, and `level.Scale()` returns n. Given beside `twod.CellSize`, the later of the two wins.
 
@@ -99,6 +104,7 @@ Nothing in the file is dropped without a word ([0068](../99-decisions/0068-a-til
 | size in cells | `Columns()`, `Rows()` |
 | cell size in pixels | `TilePixels()` |
 | points a map pixel draws at | `Scale()` |
+| bounds in points | `Bounds()` |
 | background colour | `Background()` |
 | parallax origin | `ParallaxOrigin()` |
 
@@ -151,7 +157,7 @@ The example adds a body to each pillar it returns.
 | `Rotation` | Tiled's, in radians, clockwise. |
 | `Opacity` | 0 to 1. |
 | `Visible` | False for an object hidden in Tiled, which is listed all the same. |
-| `Rect` | Tiled's x, y, width and height. |
+| `Rect` | Tiled's x, y, width and height, in the map's pixels. A tile object's y is its bottom unless its tileset says otherwise. `level.RectOf(o)` is its box in points. |
 | `Shape` | What was drawn: `twod.TiledRectangle` (also tile objects), `TiledEllipse`, `TiledPoint`, `TiledPolygon`, `TiledPolyline` or `TiledText`. |
 | `Points` | A polygon's or polyline's points, in the map's pixels, the object's position included. |
 | `Tile` | A tile object's tile; nil for any other object. |

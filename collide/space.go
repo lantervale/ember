@@ -1,6 +1,7 @@
 package collide
 
 import (
+	"log"
 	"math"
 	"slices"
 
@@ -52,6 +53,10 @@ type Space struct {
 	found     []*Body
 	obstacles []obstacle
 	rects     []geom.Rect
+	// tracked is set once a World has the space's Tracker, warned once
+	// a move has said it has none.
+	tracked bool
+	warned  bool
 }
 
 // cellRange is the grid cells a rectangle covers, from x0, y0 to x1, y1.
@@ -185,11 +190,13 @@ func touches(a, b geom.Rect) bool {
 // Move moves owner's body by delta, stopping at solid bodies and solids
 // and sliding along them, and moves owner to where it ends. It returns the
 // distance travelled, what stopped it, and the triggers it overlaps at the
-// end. An owner without a body moves freely.
+// end. An owner without a body moves freely, and so does one whose body no
+// Tracker has given the space: the first such move is logged.
 func (s *Space) Move(owner Owner, delta geom.Vec2) (geom.Vec2, []Hit) {
 	b := s.BodyOf(owner)
 	start := owner.Position()
 	if b == nil {
+		s.sayUntracked(owner)
 		owner.SetPosition(start.Add(delta))
 		return delta, nil
 	}
@@ -207,6 +214,32 @@ func (s *Space) Move(owner Owner, delta geom.Vec2) (geom.Vec2, []Hit) {
 		}
 	}
 	return at.Sub(start), hits
+}
+
+// sayUntracked logs, once, that owner's body stops at nothing for want of
+// a Tracker.
+func (s *Space) sayUntracked(owner Owner) {
+	if s.tracked || s.warned || !hasBody(owner) {
+		return
+	}
+	s.warned = true
+
+	log.Print(
+		"collide: Move goes through walls: the space does not know the bodies. " +
+			"Add its tracker to the World: AddSystems(collide.NewTracker(space))",
+	)
+}
+
+func hasBody(owner Owner) bool {
+	parent, ok := owner.(interface{ Children() []world.BasicFace })
+	if !ok {
+		return false
+	}
+
+	return slices.ContainsFunc(parent.Children(), func(child world.BasicFace) bool {
+		_, isBody := child.(bodied)
+		return isBody
+	})
 }
 
 // slide moves b from at by delta, stopping at what is solid to it and

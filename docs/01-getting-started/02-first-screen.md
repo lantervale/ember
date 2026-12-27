@@ -14,8 +14,10 @@ You need what [Getting started](README.md#what-you-need) lists: Go, a C compiler
 mkdir hello
 cd hello
 go mod init example.com/hello
-go get github.com/lantervale/ember@main
+GOPROXY=direct go get github.com/lantervale/ember@main
 ```
+
+`GOPROXY=direct` asks the repository for its latest `main`, where Go's module proxy can answer with a commit an hour old and the compiler then fails on a name this guide uses (`undefined: style.CenterChildren`). Once a release holds what the guide shows, a plain `go get github.com/lantervale/ember@latest` is enough.
 
 Save the program below as `main.go` and run `go mod tidy`. The program loads wgpu-native, the WebGPU library, when it starts: one command fetches it, once, into your own caches, where every program run with `go run` or `go build` finds it:
 

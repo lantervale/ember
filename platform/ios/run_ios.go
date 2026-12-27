@@ -21,6 +21,7 @@ import (
 	"github.com/lantervale/ember/internal/audiodevice"
 	"github.com/lantervale/ember/internal/errlog"
 	"github.com/lantervale/ember/internal/inputfeed"
+	"github.com/lantervale/ember/internal/sysprefs"
 	"github.com/lantervale/ember/internal/wgpu"
 	"github.com/lantervale/ember/internal/wm"
 	"github.com/lantervale/ember/platform"
@@ -36,6 +37,7 @@ type Plugin struct{}
 func (Plugin) Build(w *world.World) {
 	r := &runner{world: w, sound: audiodevice.New()}
 	w.AddView(r.sound)
+	w.AddView(&r.preferences)
 	w.SetRunner(func(*world.World) error { return r.run() })
 }
 
@@ -46,6 +48,9 @@ type runner struct {
 	fingers *fingers
 	typing  *typing
 	demand  *demand
+	// preferences are the World's, kept as system has them.
+	preferences world.Group[platform.Preferred]
+	system      sysprefs.System
 	// writing is whether the screen's keyboard shows, for a text field with the caret.
 	writing bool
 	shot    shot
@@ -152,6 +157,7 @@ func (r *runner) frame() error {
 		r.sound.Start()
 	}
 
+	r.tellSettings()
 	r.world.Tick(r.elapsed())
 	r.fingers.frameSeen()
 	r.showKeyboard()
@@ -177,6 +183,16 @@ func (r *runner) due() bool {
 	waiting := changed || r.world.EventsWaiting()
 
 	return r.demand.due(time.Now(), waiting) || r.shot.path != ""
+}
+
+// tellSettings gives the World the user's settings. A capture says nothing of them, so that
+// it plays the same on any device.
+func (r *runner) tellSettings() {
+	if r.shot.path != "" {
+		return
+	}
+
+	r.system.Tell(r.preferences.All())
 }
 
 // showKeyboard has the screen's keyboard follow the text field that has the caret.
@@ -325,6 +341,12 @@ func emberCovered(left, top, right, bottom C.double) {
 	area.Left, area.Top = float32(left), float32(top)
 	area.Right, area.Bottom = float32(right), float32(bottom)
 	app.window.SyncSafeArea(area)
+}
+
+//export emberSettings
+func emberSettings(appearance, motion, contrast C.int, languages *C.char) {
+	app.demand.heard()
+	app.system = settings(int(appearance), int(motion), int(contrast), C.GoString(languages))
 }
 
 //export emberKeyboardCovers
