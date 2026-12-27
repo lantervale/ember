@@ -1523,10 +1523,9 @@ type Text struct {
 	SizeAdjust      FontSizeAdjust
 	Color           color.Color
 	TextAlign       TextAlign
-	// AlignLast is text-align-last and Justify text-justify, each its
-	// computed keyword; nothing lays them out yet.
-	AlignLast string
-	Justify   string
+	AlignLast       LastLine
+	// Justify is text-justify, its computed keyword; JustifyNone alone is laid out.
+	Justify string
 	// Interactivity is interactivity, its computed keyword, "" for auto;
 	// nothing makes an inert subtree of it yet.
 	Interactivity string
@@ -1763,6 +1762,9 @@ func (t *Text) WrapsAnywhere() bool { return t.BreakWord || t.WordBreak == WordB
 // MinAnywhere reports whether those breaks also count in min-content
 // widths: overflow-wrap: anywhere, word-break: break-word.
 func (t *Text) MinAnywhere() bool { return t.BreakAnywhere || t.WordBreak == WordBreakBreakWord }
+
+// JustifyNone is the text-justify under which no space of the text grows.
+const JustifyNone = "none"
 
 // RuleBreak is where a gap rule is cut (CSS Gaps): normal, none or
 // intersection.
