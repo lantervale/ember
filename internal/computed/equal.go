@@ -25,7 +25,8 @@ func (s *Computed) Equal(o *Computed) bool {
 		(s.Look == o.Look || s.Look.equal(o.Look)) &&
 		s.ColorInherited == o.ColorInherited &&
 		s.CurrentColor == o.CurrentColor &&
-		s.Customs.Equal(o.Customs)
+		s.Customs.Equal(o.Customs) &&
+		sameSlice(s.Reads, o.Reads)
 }
 
 //nolint:cyclop,gocyclo // one comparison a field
@@ -365,6 +366,13 @@ func (l *Rare) shapesEqual(o *Rare) bool {
 		l.OffsetRotate == o.OffsetRotate &&
 		l.Clip == o.Clip &&
 		l.ObjectViewBox == o.ObjectViewBox
+}
+
+// HighlightsEqual reports whether s and o colour their text's selection
+// and placeholder alike: what an element's children take from it
+// through their ::selection.
+func (s *Computed) HighlightsEqual(o *Computed) bool {
+	return s.Look == o.Look || s.highlightsEqual(o.Look)
 }
 
 // highlightsEqual compares the ::placeholder and ::selection fields.

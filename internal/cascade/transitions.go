@@ -44,6 +44,7 @@ type Transitions struct {
 	// computed counts the elements restyled, for tests.
 	computed   int
 	recustomed int
+	restyles   Restyles
 	// stylesQueried is set when a container rule reads style (customspass.go).
 	stylesQueried bool
 	// cache answers an element like one restyled before (stylecache.go),
@@ -428,6 +429,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		return nil
 	}
 	t.SetSheets(sheets)
+	t.restyles = Restyles{}
 	t.m.defaults, t.pm.defaults = t.defaultCount, t.defaultCount
 	t.m.off, t.pm.off, t.m.ranks, t.pm.ranks, t.m.env, t.pm.env = t.off, t.off, t.ranks, t.ranks, &t.env, &t.env
 	if t.changed == nil {
@@ -471,6 +473,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		t.wholes = append(t.wholes, t.cause())
 	}
 	r.run(root, t.stale)
+	t.restyles = r.restyles
 	t.stale = false
 	if t.registerLearned() {
 		r.run(root, true)
@@ -573,6 +576,10 @@ func (t *Transitions) WholeRestyles() []string {
 // Restyled is how many elements Compute has worked the style of out so
 // far: what a change cost, for tests and tools.
 func (t *Transitions) Restyled() int { return t.computed }
+
+// Restyles is why the elements the last Compute worked out were: for
+// tools reading what a change cost.
+func (t *Transitions) Restyles() Restyles { return t.restyles }
 
 // Recustomed is how many elements took their old style with the custom
 // properties their parent passed down, worked out again for nothing else

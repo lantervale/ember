@@ -156,6 +156,7 @@ func (r *restyler) generated(n *dom.Node, parent *computed.Computed, rem float32
 		return s
 	}
 	x.cascaded(casc, false)
+	c.Reads = x.readNames()
 	if r.browser && casc.longhands[properties.Index["box-sizing"]] == nil {
 		// The browser sheet's * rule, which sizes elements by their content,
 		// matches no pseudo-element: CSS's initial value does it here.

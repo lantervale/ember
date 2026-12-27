@@ -203,6 +203,7 @@ func (s *Computed) Start(initial, parent *Computed) {
 	s.ColorInherited = initial.ColorInherited
 	s.CurrentColor = initial.CurrentColor
 	s.Customs = initial.Customs
+	s.Reads = nil
 }
 
 // Starting is a style of initial's values whose text group is parent's

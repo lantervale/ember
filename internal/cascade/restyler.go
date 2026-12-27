@@ -84,8 +84,13 @@ type restyler struct {
 	// stylesQueried is set when a container rule reads style, which the
 	// pass must not skip.
 	recustom      *customsChange
-	reclones      map[*computed.Computed]*computed.Computed
+	reclones      map[recloneKey]*computed.Computed
 	stylesQueried bool
+	// partReads are the custom properties the parts of the element being
+	// worked out read (part), the element's own once it is done.
+	partReads []string
+	// restyles counts why the elements were visited (Transitions.Restyles).
+	restyles Restyles
 	// la and lb are scratch styles for comparing what layout or
 	// inheritance reads of two.
 	la, lb *computed.Computed
@@ -277,6 +282,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	inherits := false
 	var passed *customsChange
 	if own := r.unstyled(n, data, moved); force || deep || own {
+		r.restyles.count(own, deep, r.recustom != nil)
 		inherits, passed = r.restyle(n, data, parent, rem, r.byCustomsAlone(force, deep, own))
 		data.StyledDir = selectors.AutoDirection(n)
 	}
@@ -557,6 +563,8 @@ func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) 
 	r.scrollbars(c, n, rem, x.toViewport, parent)
 	r.controlParts(c, n, rem)
 	r.counting(c)
+	x.reads = append(x.reads, r.partReads...)
+	r.partReads = r.partReads[:0]
 	c.Reads = x.readNames()
 	r.remember(x, casc, c)
 	return c

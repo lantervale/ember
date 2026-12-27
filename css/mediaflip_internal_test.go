@@ -113,6 +113,15 @@ func TestAMediaFlipRestylesWhatTheFlippedRulesCanMatch(t *testing.T) {
 			`.note { margin: var(--gap) }`, narrow + `:root { --gap: 3px }` + closes}, 2},
 		{"a custom property of the root, read by an element with transitions", []string{base,
 			`.note { transition: color 1s; margin: var(--gap, 1px) }`, narrow + `:root { --gap: 3px }` + closes}, 2},
+		{"a custom property of the root, read by a ::selection", []string{base,
+			`.note::selection { background: var(--tint, red) }`, narrow + `:root { --tint: blue }` + closes}, 2},
+		{"a custom property of the root, read by every ::selection", []string{base,
+			`::selection { background: var(--tint, red) }`, narrow + `:root { --tint: blue }` + closes}, 74},
+		{"a custom property of the root, read by a parent's ::selection", []string{base,
+			`.grid::selection { background: var(--tint, red) }`, narrow + `:root { --tint: blue }` + closes}, 9},
+		{"a custom property of the root, read by a scrollbar part", []string{base,
+			`.box { overflow: auto } .box::-webkit-scrollbar-thumb { border-width: var(--gap, 1px) }`,
+			narrow + `:root { --gap: 3px }` + closes}, 2},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			restyled, all := mediaChange(t, c.sheets, smallScreen(), wideScreen())

@@ -52,6 +52,9 @@ func paintOnly(path string) bool {
 	if i := strings.IndexAny(field, "[ "); i >= 0 {
 		field = field[:i]
 	}
+	if strings.HasPrefix(path, "Computed.Reads") {
+		return true // the restyler's own, read by neither
+	}
 	if parts[1] == "Look" {
 		return !layoutLook[field]
 	}

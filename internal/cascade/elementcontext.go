@@ -387,6 +387,9 @@ func (x *ctx) pseudoFrom(m *matcher, n *dom.Node, sheets []*rules.Sheet, name st
 	usedBorders(ps)
 	ps.FollowColor(ps.Color)
 	ps.TextShadows = followColor(ps.TextShadows, ps.Color)
+	// what the pseudo-element read, the element read (Computed.Reads)
+	x.reads = append(x.reads, px.reads...)
+	ps.Reads = px.readNames()
 	return ps, true
 }
 

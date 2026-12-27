@@ -68,23 +68,22 @@ func movedNames(was, now computed.Customs) map[string]bool {
 // inheritedChange is what changed, of what an element's children take
 // from it, from a to b.
 func (r *restyler) inheritedChange(a, b *computed.Computed) inheritance {
-	if explicitInherit(r.sheets) {
-		return inheritsAll
-	}
-	if a.Text != b.Text && !a.Text.Equal(b.Text) {
-		return inheritsAll
-	}
-	if (a.CurrentColor^b.CurrentColor)&inheritedCurrent != 0 || r.explicitlyInheritedChanged(a, b) {
-		return inheritsAll
-	}
-	if a.OverflowPropagated != b.OverflowPropagated {
-		return inheritsAll
-	}
-	if !a.Customs.Equal(b.Customs) {
+	switch {
+	case explicitInherit(r.sheets):
+		r.restyles.Why.Explicit++
+	case a.Text != b.Text && !a.Text.Equal(b.Text):
+		r.restyles.Why.Text++
+	case (a.CurrentColor^b.CurrentColor)&inheritedCurrent != 0 || r.explicitlyInheritedChanged(a, b):
+		r.restyles.Why.Color++
+	case a.OverflowPropagated != b.OverflowPropagated || !a.HighlightsEqual(b):
+		r.restyles.Why.Look++
+	case !a.Customs.Equal(b.Customs):
 		return inheritsCustoms
+	default:
+		return inheritsSame
 	}
 
-	return inheritsSame
+	return inheritsAll
 }
 
 // passed is what an element restyled from old to next passes its
@@ -127,7 +126,10 @@ func (r *restyler) passingDown(passed *customsChange, deep, kidsChanged, slotted
 // properties alone (recustom) that old can take as it stands: the
 // element set none of its own, as its map is its parent's old one, and
 // its values read none of the names changed. nil where it must be worked
-// out again. The elements alike, of one old style, take one style.
+// out again. The custom properties taken are what the element would
+// start from (inheritedOf): its parent's, but for a registered property
+// that does not inherit, reset. The elements alike, of one old style
+// under one parent, take one style.
 func (r *restyler) recustomed(old, parent *computed.Computed) *computed.Computed {
 	change := r.recustom
 	if change == nil || old == nil || old.Customs.Identity() != change.was.Identity() {
@@ -136,16 +138,63 @@ func (r *restyler) recustomed(old, parent *computed.Computed) *computed.Computed
 	if change.changed(old.Reads) {
 		return nil
 	}
-	if taken := r.reclones[old]; taken != nil {
+	key := recloneKey{old: old, parent: parent.Customs.Identity()}
+	if taken := r.reclones[key]; taken != nil {
 		return taken
 	}
-	taken := old.WithCustoms(parent.Customs)
+	taken := old.WithCustoms(r.inheritedOf(parent))
 	if r.reclones == nil {
-		r.reclones = map[*computed.Computed]*computed.Computed{}
+		r.reclones = map[recloneKey]*computed.Computed{}
 	}
-	r.reclones[old] = taken
+	r.reclones[key] = taken
 
 	return taken
+}
+
+// recloneKey names a style taken for the pass: the old style it stands
+// for, under a parent of these custom properties.
+type recloneKey struct {
+	old    *computed.Computed
+	parent *computed.Identity
+}
+
+// inheritedOf is the custom properties an element under parent starts
+// from (ctx.customs): the parent's, those registered as not inheriting
+// at their initial value.
+func (r *restyler) inheritedOf(parent *computed.Computed) computed.Customs {
+	if r.env.props == nil {
+		return parent.Customs
+	}
+
+	return r.env.props.InheritedCustoms(parent.Customs, false)
+}
+
+// Restyles counts, for one Compute, why the elements were worked out:
+// for themselves (a change of theirs, a selector reaching them), for a
+// deep restyle above them, for an inherited change of their parent's,
+// or for a change of custom properties alone, those that took their
+// old style (Taken) and those worked out since they read a name moved
+// or set one (Customs).
+type Restyles struct {
+	Own, Deep, Inherited, Customs, Taken int
+	// Why counts the parents whose change had their whole subtree worked
+	// out: a sheet with inherit on a property ui can't read so (Explicit),
+	// their text properties (Text), their colour or an explicitly
+	// inherited property (Color), their overflow or highlights (Look).
+	Why struct{ Explicit, Text, Color, Look int }
+}
+
+func (c *Restyles) count(own, deep, customs bool) {
+	switch {
+	case own:
+		c.Own++
+	case deep:
+		c.Deep++
+	case customs:
+		c.Customs++
+	default:
+		c.Inherited++
+	}
 }
 
 // retook has n take the style taken (recustomed) as a restyle would have
@@ -154,6 +203,8 @@ func (r *restyler) recustomed(old, parent *computed.Computed) *computed.Computed
 // properties too.
 func (r *restyler) retook(n *dom.Node, data *dom.Pipeline, taken *computed.Computed, rem float32) {
 	*r.retaken++
+	r.restyles.Customs--
+	r.restyles.Taken++
 	old := data.Style
 	data.Style = taken
 	if taken.ContainerType != computed.ContainerNormal || taken.ContainerScrollState {
