@@ -2269,6 +2269,16 @@ func (l line) pen(unit, x float32) pen {
 	return p
 }
 
+// tallLines are ls but a last one without height, which counts for no line: it has no
+// baseline, and columns, line-clamp and text-box-trim pass it by.
+func tallLines(ls []line) []line {
+	if last := len(ls) - 1; last >= 0 && ls[last].phantom {
+		return ls[:last]
+	}
+
+	return ls
+}
+
 // pen is a pen at x walking the content, its tab stops measured from the
 // line it stands on (lead).
 func (c *inlineContent) pen(x float32) pen {
@@ -3127,11 +3137,17 @@ func (b *breaker) breakInside(i, end int, width float32) (int, bool) {
 func (b *breaker) close() []line {
 	b.keepPreserved(len(b.c.pieces))
 	trails := b.trails()
-	if !b.empty && !trails || len(b.out) == 0 && b.cur.to > b.cur.from {
+	switch {
+	case b.holdsAnchorsAlone():
+		// What is out of the flow after a forced break stands under the lines, as in Chrome,
+		// and takes no line.
+		b.cur.phantom = true
+		b.out = append(b.out, b.cur)
+	case !b.empty && !trails || len(b.out) == 0 && b.cur.to > b.cur.from:
 		b.cur.width = b.kept.end()
 		b.cur.width, b.cur.closed = b.c.lineEnd(b.cur, false)
 		b.out = append(b.out, b.cur)
-	} else if trails && b.opensSpan() {
+	case trails && b.opensSpan():
 		// An inline element whole after the break stands on a line of its own, as
 		// Chrome's, a line of no height.
 		b.cur.phantom = true
@@ -3169,6 +3185,27 @@ func (b *breaker) trails() bool {
 		}
 	}
 	return true
+}
+
+// holdsAnchorsAlone reports an open line, after another, of nothing but the anchors of
+// elements out of the flow.
+func (b *breaker) holdsAnchorsAlone() bool {
+	if len(b.out) == 0 {
+		return false
+	}
+
+	held := false
+	for _, p := range b.c.pieces[b.cur.from:b.cur.to] {
+		switch p.kind {
+		case anchor:
+			held = true
+		case breakHere, emergency:
+		case word, gap, atomic, marker, newline, edge, tab, softHyphen:
+			return false
+		}
+	}
+
+	return held
 }
 
 // opensSpan reports an open line holding the start of a span.
@@ -3986,6 +4023,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 		}
 		ls = c.lines(lineW)
 	}
+	ls = tallLines(ls)
 	for i, l := range ls {
 		if clamp > 0 && i == clamp {
 			break
@@ -4022,6 +4060,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 // and the room above and below the text-box-edge its first line's and its last line's
 // root inline boxes keep: off the top of the first line and the bottom of the last.
 func (t *tree) trims(c *inlineContent, ls []line) (float32, float32) {
+	ls = tallLines(ls)
 	if c == nil || len(ls) == 0 {
 		return 0, 0
 	}
