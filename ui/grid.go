@@ -368,7 +368,7 @@ func (d *Document) revealRow(grid, row *Node) {
 		}
 		return !n.IsText()
 	})
-	for i, s := range scrollContainers(b.Parent) {
+	for i, s := range scrollContainersRound(b) {
 		bars := paint.BarsOf(s, origin(s))
 		r, v := b.Rect(), portOf(s, bars)
 		if i == 0 {

@@ -200,6 +200,7 @@ type Window struct {
 	size        geom.Vec2
 	framebuffer geom.Vec2
 	position    geom.Vec2
+	screen      geom.Vec2
 	focused     bool
 	minimized   bool
 	capture     string
@@ -505,6 +506,24 @@ func (w *Window) CurrentPosition() geom.Vec2 {
 
 // SyncPosition records where the backend placed the window.
 func (w *Window) SyncPosition(p geom.Vec2) { w.position = p }
+
+// ScreenSize is the size of the screen the window is on, in the points of Size: the one
+// under its centre. It changes as the window goes to another screen. Zero where none is
+// known: on a phone, in a test, or while the system lists none, as when they all sleep. In
+// a hidden run (EMBER_HIDDEN) it is 1920 by 1080 on every computer, so that what is drawn
+// there never depends on the computer's screens.
+func (w *Window) ScreenSize() geom.Vec2 { return w.screen }
+
+// SyncScreenSize records the size of the screen the window is on, and asks for a frame when
+// it changed. Called by platform implementations, and by tests in their place.
+func (w *Window) SyncScreenSize(size geom.Vec2) {
+	if size == w.screen {
+		return
+	}
+
+	w.screen = size
+	w.RequestFrame()
+}
 
 // Size is the window size in logical points (what the mouse reports).
 // Add makes children of the window, and returns it: entities that show in
