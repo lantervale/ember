@@ -38,7 +38,7 @@ func TestAppendOfANodeToItselfPanics(t *testing.T) {
 
 func TestAppendOfATableToItsOwnRowLeavesTheTreeAsItWas(t *testing.T) {
 	table, row := NewElement(Table), NewElement(Tr)
-	table.Append(row)
+	row.Apply(table)
 	body := row.Parent()
 
 	assert.PanicsWithValue(t, "ui: Append to a tr: node 1 of 1 is a table that holds it", func() {
@@ -144,10 +144,27 @@ func TestAShadowIsOutsideTheChildren(t *testing.T) {
 	assert.Same(t, s, Data(n).Shadow())
 }
 
-func TestRowsGivenToATableGoInATbody(t *testing.T) {
+func TestAppendPutsARowAndAColExactlyThere(t *testing.T) {
+	table, row, col := NewElement(Table), NewElement(Tr), NewElement(Col)
+
+	table.Append(col, row)
+
+	assert.Equal(t, []*Node{col, row}, table.Children())
+}
+
+func TestANilNodeAmongOptionsIsRefusedByName(t *testing.T) {
+	var none *Node
+
+	assert.PanicsWithValue(t, "ui: Append to a table: node 1 of 1 is nil", func() {
+		none.Apply(NewElement(Table))
+	})
+}
+
+func TestRowsWrittenInATableGoInATbody(t *testing.T) {
 	table, head, a, b := NewElement(Table), NewElement(Thead), NewElement(Tr), NewElement(Tr)
-	table.Append(head, a)
-	table.Append(b)
+	head.Apply(table)
+	a.Apply(table)
+	b.Apply(table)
 	require.Len(t, table.Children(), 2)
 	body := table.Children()[1]
 	assert.Equal(t, Tbody, body.Tag())
@@ -192,10 +209,11 @@ func TestSettingAnElementsTextToWhatItHoldsChangesNothing(t *testing.T) {
 	assert.NotZero(t, Data(root).Dirty&DirtyDescendant)
 }
 
-func TestColsGivenToATableGoInAColgroup(t *testing.T) {
+func TestColsWrittenInATableGoInAColgroup(t *testing.T) {
 	table := NewElement(Table)
 	a, b := NewElement(Col), NewElement(Col)
-	table.Append(a, b)
+	a.Apply(table)
+	b.Apply(table)
 	require.Len(t, table.Children(), 1)
 	group := table.Children()[0]
 	assert.Equal(t, Colgroup, group.Tag())
