@@ -7,6 +7,8 @@ doc := kit.NewDocument()
 doc.Body().Append(kit.Button("Save", kit.Primary()))
 ```
 
+A Document is shown by adding it to a window, `win.Add(doc)`: [A first screen](../../01-getting-started/02-first-screen.md) is a whole program that does it, and each snippet of this page goes in one the same way.
+
 - A component takes `ui.Arg`s like any element, and kit's own options are `Arg`s too: `kit.Button("Save", kit.Primary(), ui.ID("save"))`.
 - `kit.Alert`, `kit.Form`, `kit.Menu`, `kit.Tabs` and `kit.Sidebar` take their content, and no `ui.Arg`: `ui.OnClose(…)` given to `kit.Alert` does not compile. Listen with `ui.On` on what they return, once it is built: `ui.On(ask, ui.EventClose, func(ev ui.Event) { … ev.Value … })`.
 - Everything the kit builds is an element of its own, `kit-box`, `kit-press`, `kit-line` for a field, `kit-tick` for a check, `kit-table-row`…, not a `div`, a `button`, an `input` or a `tr`. `kit.Theme()` lays them out, and [behaviours](../12-behaviours.md) make them work. Restyle one by its class: a rule for `button` leaves `kit.Button` as it is, and a rule for `.kit-button` reaches it. [An exported page](../08-chrome.md) writes each control under the HTML tag that does the same.
@@ -27,7 +29,7 @@ frost := style.Rule(
 doc := kit.NewDocument(
 	ui.Styles(style.Sheet("frost", frost)),
 )
-doc.Body().Append(kit.Panel(ui.Class("frost"), kit.Button("Save")))
+doc.Body().Append(kit.Panel(ui.Class("frost"), kit.Padding(16), kit.Button("Save")))
 ```
 
 | Go | In a sheet | What it draws |
