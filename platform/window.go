@@ -508,8 +508,10 @@ func (w *Window) CurrentPosition() geom.Vec2 {
 func (w *Window) SyncPosition(p geom.Vec2) { w.position = p }
 
 // ScreenSize is the size of the screen the window is on, in the points of Size: the one
-// under its centre. It changes as the window goes to another screen. Zero where the
-// platform says none.
+// under its centre. It changes as the window goes to another screen. Zero where none is
+// known: on a phone, in a test, or while the system lists none, as when they all sleep. In
+// a hidden run (EMBER_HIDDEN) it is 1920 by 1080 on every computer, so that what is drawn
+// there never depends on the computer's screens.
 func (w *Window) ScreenSize() geom.Vec2 { return w.screen }
 
 // SyncScreenSize records the size of the screen the window is on, and asks for a frame when

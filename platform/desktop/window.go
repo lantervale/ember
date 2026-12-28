@@ -104,9 +104,21 @@ func (n *native) monitor() *glfw.Monitor {
 	return glfw.GetPrimaryMonitor()
 }
 
-// syncScreen tells the window the size of the screen it is on, none on a computer without
-// one.
+// hiddenScreen is the screen of a hidden run, the same on every computer: its windows draw
+// offscreen, and the system lists no screen while they all sleep.
+//
+//nolint:gochecknoglobals // a constant
+var hiddenScreen = geom.V2(1920, 1080)
+
+// syncScreen tells the window the size of the screen it is on, nothing where the system
+// lists none.
 func (n *native) syncScreen() {
+	if n.driver.hidden {
+		n.window.SyncScreenSize(hiddenScreen)
+
+		return
+	}
+
 	m := n.monitor()
 	if m == nil {
 		return
@@ -115,7 +127,6 @@ func (n *native) syncScreen() {
 	if mode == nil {
 		return
 	}
-
 	n.window.SyncScreenSize(geom.V2(float32(mode.Width), float32(mode.Height)))
 }
 

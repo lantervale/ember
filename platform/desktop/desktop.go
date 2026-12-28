@@ -55,7 +55,8 @@
 //	                        resize the primary window through those sizes (points)
 //	                        at those frames, in straight lines; a GIF puts smaller
 //	                        frames on a dark desk as large as the largest
-//	EMBER_HIDDEN=1          create invisible windows, and play no sound; a
+//	EMBER_HIDDEN=1          create invisible windows, on a screen of 1920 by
+//	                        1080, and play no sound; a
 //	                        window keeps the size it asks for, larger than
 //	                        the screen too (unless maximized or fullscreen)
 //	EMBER_SCALE=2           in a hidden run, pixels per point the windows draw
