@@ -120,3 +120,83 @@ func TestSpaceScrollsPastALinkOfAPage(t *testing.T) {
 	press(input.KeySpace)
 	require.Equal(t, 2, clicks, "a program's link is pressed as its buttons")
 }
+
+func TestTheArrowsMoveARangeOfAPageAlongItsTrack(t *testing.T) {
+	const vertical = "writing-mode: vertical-lr"
+	for name, c := range map[string]struct {
+		style                 string
+		up, down, left, right string
+	}{
+		"left to right":              {up: "51", down: "49", left: "49", right: "51"},
+		"right to left":              {style: "direction: rtl", up: "51", down: "49", left: "51", right: "49"},
+		"from top to bottom":         {style: vertical, up: "49", down: "51", left: "49", right: "51"},
+		"from the bottom to the top": {style: vertical + "; direction: rtl", up: "51", down: "49", left: "49", right: "51"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for _, arrow := range []struct {
+				key  input.Key
+				want string
+			}{
+				{input.KeyUp, c.up},
+				{input.KeyDown, c.down},
+				{input.KeyLeft, c.left},
+				{input.KeyRight, c.right},
+			} {
+				slider := html.Input(ui.Attr("type", "range"), css.Style(c.style))
+				d, press := focusedIn(true, slider)
+				press(arrow.key)
+				assert.Equal(t, arrow.want, d.Value(slider), "key %v, as Chrome's", arrow.key)
+			}
+		})
+	}
+}
+
+func TestUpAndDownLeaveARangeOfAProgramAlone(t *testing.T) {
+	slider := html.Input(ui.Attr("type", "range"))
+	d, press := focusedIn(false, slider)
+
+	press(input.KeyUp)
+
+	assert.Equal(t, "50", d.Value(slider))
+}
+
+func TestARangeOfAnyStepHoldsAnyValue(t *testing.T) {
+	slider := html.Input(
+		ui.Attr("type", "range"),
+		ui.Attr("max", "1"),
+		ui.Attr("step", "Any"),
+		ui.Attr("value", "0.3"),
+	)
+	d, press := focusedIn(true, slider)
+	assert.Equal(t, "0.3", d.Value(slider))
+
+	press(input.KeyRight)
+	assert.Equal(t, "0.31", d.Value(slider), "a hundredth of the range")
+
+	press(input.KeyPageUp)
+	assert.Equal(t, "0.41", d.Value(slider), "a tenth of it")
+}
+
+func TestEachStepOfANumberOfAPageIsAChange(t *testing.T) {
+	for page, want := range map[bool][]int{true: {1, 2, 2}, false: {0, 0, 1}} {
+		changes := 0
+		number := html.Input(
+			ui.Attr("type", "number"),
+			ui.Attr("value", "5"),
+			ui.OnChange(func() { changes++ }),
+		)
+		other := html.Button(ui.Text("other"))
+		d, press := focusedIn(page, number, other)
+
+		var heard []int
+		for range 2 {
+			press(input.KeyUp)
+			heard = append(heard, changes)
+		}
+		press(input.KeyTab)
+		heard = append(heard, changes)
+
+		require.True(t, d.Focused(other))
+		assert.Equal(t, want, heard, "in a browser's page: %v", page)
+	}
+}

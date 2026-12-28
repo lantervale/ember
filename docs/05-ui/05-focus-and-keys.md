@@ -22,11 +22,13 @@ With `ui.BrowserSheets()` and `ui.ScrollingViewport()`, a Document is a browser'
 
 The same holds for such a page in an iframe, where a scroll it has no more room for goes on to the page round it. A program that shows one in a pane is left by Tab, or by the pad. A pane without `ui.BrowserSheets()` lets the arrows walk out of it.
 
-Three more keys do there what they do in a browser:
+More keys do there what they do in a browser:
 
 - Enter on a check, a radio or a range submits its form, as in a text field. Space is what checks.
 - Space on a link scrolls the page. Enter is what follows it.
 - Escape in a text field leaves the focus where it is.
+- Up and Down move a range as Right and Left do. Written from right to left, its Left is more and its Right less.
+- Each step of a number field by an arrow or the wheel sends `ui.Changed` at once, not as the focus leaves.
 
 ## Giving and reading the focus
 

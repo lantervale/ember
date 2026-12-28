@@ -1,6 +1,9 @@
 package control
 
-import "math"
+import (
+	"math"
+	"strconv"
+)
 
 // Range is an input of type range: a value in [Min, Max] on Step from
 // Min (0 for any value), stepped by Left and Right, set by Home, End and
@@ -47,7 +50,20 @@ func (r *Range) Do(i Intent) Events {
 		v -= page
 	case None, Activate, Back, Up, Down: // Handles lets only the steps through
 	}
-	return r.SetValue(v)
+	return r.SetValue(decimal(v))
+}
+
+// decimal is v without what adding steps to it left past its fifteenth
+// digit, so 0.31 + 0.1 is 0.41 where no step rounds it.
+func decimal(v float64) float64 {
+	const digits = 15
+	written := strconv.FormatFloat(v, 'g', digits, 64)
+	clean, err := strconv.ParseFloat(written, 64)
+	if err != nil {
+		return v
+	}
+
+	return clean
 }
 
 // step is how far an arrow moves: Step, or a hundredth of the range for

@@ -1773,6 +1773,10 @@ func (d *Document) pageKey(f inputfeed.Feed, n *Node, m any, i control.Intent, k
 		return true
 	}
 
+	if slides(n) {
+		i = d.rangeArrow(n, i)
+	}
+
 	overLink := isLink(n) && k == input.KeySpace // Enter is what follows a link
 	if !overLink && d.intent(n, m, i) {
 		return true
