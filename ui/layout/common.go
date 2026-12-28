@@ -20,13 +20,19 @@ type alignment struct {
 // and right its start or end where the line's left or right does. A container of nil is
 // the initial containing block.
 func sided(k computed.Align, item, container *node, a axis) computed.Align {
-	pos, rest := k.Position(), k&(computed.AlignSafe|computed.AlignUnsafe)
-	if pos != computed.AlignStart && pos != computed.AlignEnd {
-		return k.Position() | rest
-	}
 	outer := gridFrame{mode: computed.HorizontalTB}
 	if container != nil {
 		outer = frameOfGrid(container)
+	}
+
+	return sidedIn(k, item, outer, a)
+}
+
+// sidedIn is sided in a container of the frame outer.
+func sidedIn(k computed.Align, item *node, outer gridFrame, a axis) computed.Align {
+	pos, rest := k.Position(), k&(computed.AlignSafe|computed.AlignUnsafe)
+	if pos != computed.AlignStart && pos != computed.AlignEnd {
+		return k.Position() | rest
 	}
 	flip := false
 	switch {

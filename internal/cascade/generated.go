@@ -257,11 +257,13 @@ func (r *restyler) markerOf(n *dom.Node, data, origin *dom.Pipeline, rem float32
 	if name == computed.WordMarker {
 		st = r.markerTransit(n, data, st)
 	}
-	if !data.Marker().Equal(st) {
+	if was := data.Marker(); !was.Equal(st) {
 		data.SetMarker(st)
-		data.Dirty |= dom.DirtyLayout
-		origin.Dirty |= dom.DirtyLayout
-		r.recount = true
+		if was == nil || st == nil || r.layoutChanged(was, st) {
+			data.Dirty |= dom.DirtyLayout
+			origin.Dirty |= dom.DirtyLayout
+			r.recount = true
+		}
 	} else {
 		st = data.Marker()
 	}

@@ -294,14 +294,43 @@ const (
 
 // piece is a word, a space, a zero-width break opportunity, a forced break, an atomic
 // inline, inside run, or a span's edge (span is its index in spans, and run a run beside it).
+//
+// A page has one for every word: its fields go from the largest to the smallest, which leaves
+// no holes between them.
 type piece struct {
-	kind  pieceKind
-	run   int
-	text  string
+	run  int
+	text string
+	span int
+	// han is what text-spacing-trim and text-autospace do to a word, in its
+	// width; nil for nothing.
+	han *hanSpacing
+	// room are the places in the text where a justified line takes room beside an ideograph,
+	// by byte; of a box, 0 is the place before it and 1 the one after (spread.go).
+	room []int
+
 	width float32
-	span  int
 	// at is where a word's or a gap's text starts in its run's, in characters.
-	at    int32
+	at int32
+	// stop is a tab's distance between tab stops, none under tab-size: 0, and least
+	// the room it takes at the least.
+	stop, least float32
+	// hyphen is a soft hyphen's width at a line's end; shows, below, marks the one that ends
+	// the line it is shown in.
+	hyphen float32
+	// whole numbers the text Chrome shapes as one (shapingRuns) that the piece is in,
+	// 0 where it cuts it.
+	whole int32
+	// cutStart is what a word's width gains shaped again without the text before it,
+	// where a line starts at it (cuts). cutLater, below, says cutStart is to
+	// be measured when a line starts at the piece, from shaped, its width amid its
+	// neighbours before spacing; unmeasured says the cut left the piece to joinRuns.
+	// split numbers the word cut into graphemes the piece is of, in splits, 0 for none:
+	// what the piece gains at the ends of a line that breaks in it is measured there.
+	cutStart float32
+	shaped   float32
+	split    int32
+
+	kind  pieceKind
 	start bool
 	// level is its bidi embedding level: odd ones are shown right to left.
 	level bidi.Level
@@ -309,9 +338,6 @@ type piece struct {
 	// and closes marks a newline that ends one.
 	base   bidi.Level
 	closes bool
-	// stop is a tab's distance between tab stops, none under tab-size: 0, and least
-	// the room it takes at the least.
-	stop, least float32
 	// unspaced marks a gap whose first space starts the content's text, and so takes no
 	// word-spacing.
 	unspaced bool
@@ -322,27 +348,9 @@ type piece struct {
 	// or one of text-justify: none. bound marks a no-break space that it does widen, a
 	// word of its own among those it holds together (nobreakspace.go).
 	still, bound bool
-	// hyphen is a soft hyphen's width at a line's end; shows marks the one that ends
-	// the line it is shown in.
-	hyphen float32
-	shows  bool
-	// han is what text-spacing-trim and text-autospace do to a word, in its
-	// width; nil for nothing.
-	han *hanSpacing
-	// whole numbers the text Chrome shapes as one (shapingRuns) that the piece is in,
-	// 0 where it cuts it.
-	whole int32
-	// cutStart is what a word's width gains shaped again without the text before it,
-	// where a line starts at it (cuts). cutLater says cutStart is to
-	// be measured when a line starts at the piece, from shaped, its width amid its
-	// neighbours before spacing; unmeasured says the cut left the piece to joinRuns.
-	// split numbers the word cut into graphemes the piece is of, in splits, 0 for none:
-	// what the piece gains at the ends of a line that breaks in it is measured there.
-	cutStart   float32
-	shaped     float32
-	cutLater   bool
-	unmeasured bool
-	split      int32
+	shows        bool
+	cutLater     bool
+	unmeasured   bool
 	// ellipsis marks the "…" of a cut line, a word of no text: at is where it is cut.
 	ellipsis bool
 	// amid says joinRuns measured the piece amid its neighbours, and its cutStart with it.
@@ -351,9 +359,6 @@ type piece struct {
 	// of its run after it: no line breaks after it on a line the word starts
 	// (ligatureOpens).
 	ligated bool
-	// room are the places in the text where a justified line takes room beside an ideograph,
-	// by byte; of a box, 0 is the place before it and 1 the one after (spread.go).
-	room []int
 }
 
 const (
@@ -4333,12 +4338,14 @@ func (c *inlineContent) standAt(p piece, l line, at point, start, lh, left, cont
 	o.byRight = c.standsByRight(k, p.level)
 }
 
-// staticFor is where k, o's box, stands by its self-alignment: at the point its line has got
-// to across, and in the height of the line down. As in Chrome its sides are those of a
-// left-to-right container, whatever the line's: left is the start.
-func (o *inlineOOF) staticFor(k *node) (staticPosition, staticPosition) {
-	across := align(sided(k.st.JustifySelf, k, nil, horizontal))
-	down := align(sided(k.st.AlignSelf, k, nil, vertical))
+// staticFor is where k, o's box, stands by its self-alignment among the lines of owner: at
+// the point its line has got to along it, and in the height of the line across. As in Chrome
+// its sides are those of a left-to-right container of owner's writing mode, whatever the
+// direction of the lines: left is the start.
+func (o *inlineOOF) staticFor(k, owner *node) (staticPosition, staticPosition) {
+	lines := gridFrame{mode: frameOfGrid(owner).mode}
+	across := align(sidedIn(k.st.JustifySelf, k, lines, horizontal))
+	down := align(sidedIn(k.st.AlignSelf, k, lines, vertical))
 	x := staticFromAlignment(across, span{o.static.x, o.static.x})
 	y := staticFromAlignment(down, span{o.static.y, o.static.y + o.tall})
 	if o.byRight {

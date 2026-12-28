@@ -135,7 +135,7 @@ func fillMoves() anim {
 		kind: interpolated,
 		lerp: func(dst, a, b *computed.Computed, t float32) bool {
 			dst.TextFill = lerpColor(a.Fill(), b.Fill(), t)
-			dst.TextFilled = true
+			dst.TextFilled = a.TextFilled || b.TextFilled
 
 			return true
 		},
