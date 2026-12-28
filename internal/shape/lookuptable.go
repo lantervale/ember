@@ -94,7 +94,17 @@ func (t appleLookup) each(glyphs int, fn func(g, value uint16)) {
 	switch d.u16(0) {
 	case eachGlyph:
 		reach(0, len(d)/2)
-	case segmentValue, segmentValues:
+	case segmentValue:
+		size, n := t.units()
+		for i := range n {
+			at := lookupHeader + size*i
+			first, last, value := int(d.u16(at+2)), int(d.u16(at)), d.u16(at+4)
+			for g := max(first, next); g <= min(last, glyphs-1); g++ {
+				fn(uint16(g), value) //nolint:gosec // a font has at most 65,535 glyphs
+				next = g + 1
+			}
+		}
+	case segmentValues:
 		size, n := t.units()
 		for i := range n {
 			at := lookupHeader + size*i

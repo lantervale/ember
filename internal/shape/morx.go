@@ -48,7 +48,7 @@ type morxTable struct {
 type morxChain struct {
 	defaults  uint32
 	features  []morxFeature
-	subtables []morxSubtable
+	subtables []*morxSubtable
 }
 
 // morxFeature is what a setting of a feature does to its chain's flags.
@@ -61,6 +61,11 @@ type morxSubtable struct {
 	coverage uint32
 	flags    uint32
 	body     data
+	// starts are the glyphs it may do something at, and machine what a ligature one is,
+	// both read when a plan first takes the subtable (read).
+	starts  glyphSet
+	machine morxMachine
+	ready   bool
 }
 
 // readMorx reads the chains of table, nil for none or one that lies about its lengths.
@@ -103,7 +108,7 @@ func readMorx(table, feat data, glyphs int) *morxTable {
 			if n < subtableHeader || from+n > length {
 				return nil
 			}
-			c.subtables = append(c.subtables, morxSubtable{
+			c.subtables = append(c.subtables, &morxSubtable{
 				coverage: t.u32(from + 4),
 				flags:    t.u32(from + 8),
 				body:     t[from+subtableHeader : from+n],
@@ -206,9 +211,9 @@ func (c *morxChain) flags(settings []appleSetting) uint32 {
 
 // plan is the subtables a horizontal run with features has applied, in order. False says
 // that one is of a kind not read here.
-func (m *morxTable) plan(features []Feature) ([]morxSubtable, bool) {
+func (m *morxTable) plan(features []Feature) ([]*morxSubtable, bool) {
 	settings := m.settings(features)
-	var out []morxSubtable
+	var out []*morxSubtable
 	for i := range m.chains {
 		c := &m.chains[i]
 		flags := c.flags(settings)
@@ -226,30 +231,57 @@ func (m *morxTable) plan(features []Feature) ([]morxSubtable, bool) {
 	return out, true
 }
 
-// starts adds to set the glyphs s may do something at.
-func (s *morxSubtable) starts(set *glyphSet, glyphs int) {
+// read has s ready to be applied to a font of glyphs. Nearly no word has a glyph that begins
+// a ligature: its machine is entered at one of starts alone.
+func (s *morxSubtable) read(glyphs int) {
+	if s.ready {
+		return
+	}
+	s.ready = true
+
 	if s.coverage&morxKind == morxSwap {
-		appleLookup(s.body).each(glyphs, func(g, _ uint16) { set.add(g) })
+		appleLookup(s.body).each(glyphs, func(g, _ uint16) { s.starts.add(g) })
 		return
 	}
 
-	m := newMorxMachine(s.body)
-	begins := make([]bool, min(m.classes, maxClasses))
+	s.machine = newMorxMachine(s.body)
+	m := &s.machine
+	if !m.whole() {
+		return
+	}
+	begins := make([]bool, m.classes)
 	for class := range begins {
 		e := m.entry(startOfText, class)
 		begins[class] = e.state != startOfText || e.flags&(setComponent|performAction) != 0
 	}
+	m.known = make([]uint16, glyphs)
+	for g := range m.known {
+		m.known[g] = outOfBounds
+	}
 	appleLookup(m.classOf).each(glyphs, func(g, class uint16) {
-		if int(class) < len(begins) && begins[class] {
-			set.add(g)
+		if int(class) >= m.classes {
+			return
+		}
+		m.known[g] = class
+		if begins[class] {
+			s.starts.add(g)
 		}
 	})
 }
 
-// substituteApple applies the subtables of the run's plan.
+// substituteApple applies the subtables of the run's plan, each where the run has a glyph it
+// may begin at.
 func (b *buffer) substituteApple() {
+	if !b.holds(b.plan.first) {
+		return
+	}
+
 	turned := false
 	for _, s := range b.plan.morx {
+		if !b.holds(s.starts) {
+			continue
+		}
+
 		backwards := s.coverage&morxBackwards != 0
 		if s.coverage&morxLogical == 0 {
 			backwards = backwards != b.plan.backwards
@@ -260,26 +292,46 @@ func (b *buffer) substituteApple() {
 		}
 
 		if s.coverage&morxKind == morxSwap {
-			b.swapApple(appleLookup(s.body))
+			b.swapApple(s)
 			continue
 		}
-		b.ligateApple(s.body)
+		b.ligateApple(s)
 	}
 	if turned {
 		slices.Reverse(b.glyphs)
 	}
 }
 
-func (b *buffer) swapApple(swaps appleLookup) {
+// holds reports whether the run has a glyph of set.
+func (b *buffer) holds(set glyphSet) bool {
 	for i := range b.glyphs {
-		if to, ok := swaps.of(b.glyphs[i].ID); ok {
+		if set.has(b.glyphs[i].ID) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func (b *buffer) swapApple(s *morxSubtable) {
+	for i := range b.glyphs {
+		id := b.glyphs[i].ID
+		if !s.starts.has(id) {
+			continue
+		}
+		if to, ok := appleLookup(s.body).of(id); ok {
 			b.glyphs[i].ID = to
+			b.deleted = b.deleted || to == deletedGlyph
 		}
 	}
 }
 
 // dropDeleted takes the deleted glyphs out of the run.
 func (b *buffer) dropDeleted() {
+	if !b.deleted {
+		return
+	}
+	b.deleted = false
 	b.drop(func(g *Glyph) bool { return g.ID == deletedGlyph })
 }
 

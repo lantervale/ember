@@ -77,7 +77,7 @@ type Plan struct {
 	arabic []planned
 	// morx are the subtables of the font's morx table applied in place of gsub, and
 	// apple whether it is the table's turn, also where none of them is on.
-	morx  []morxSubtable
+	morx  []*morxSubtable
 	apple bool
 	// first are the glyphs one of its lookups may start at.
 	first glyphSet
@@ -182,8 +182,9 @@ func (f *Font) PlanAt(script Tag, features string, vf *varfont.Font, at varfont.
 	for _, l := range p.lookups() {
 		p.first.union(l.lk.first)
 	}
-	for i := range p.morx {
-		p.morx[i].starts(&p.first, f.morx.glyphs)
+	for _, s := range p.morx {
+		s.read(f.morx.glyphs)
+		p.first.union(s.starts)
 	}
 	p.backwards = p.rtl
 	f.plans[key] = p

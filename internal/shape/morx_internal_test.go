@@ -111,6 +111,10 @@ func shapedByMorx(t *testing.T, table, feat data, features string) ([]uint16, bo
 
 	p := &Plan{font: f, masks: map[Tag]uint32{}}
 	p.takeMorx(ParseFeatures(features))
+	for _, s := range p.morx {
+		s.read(f.morx.glyphs)
+		p.first.union(s.starts)
+	}
 	b := &buffer{f: f, plan: p, limit: 64}
 	for i, id := range []uint16{glyphF, glyphI, glyphOne, glyphF, glyphF, glyphI} {
 		b.glyphs = append(b.glyphs, Glyph{ID: id, Cluster: int32(i)})
@@ -160,8 +164,9 @@ func TestAMorxPlanStartsWhereItsSubtablesDo(t *testing.T) {
 	require.True(t, whole)
 
 	var starts glyphSet
-	for i := range subtables {
-		subtables[i].starts(&starts, m.glyphs)
+	for _, s := range subtables {
+		s.read(m.glyphs)
+		starts.union(s.starts)
 	}
 
 	assert.True(t, starts.has(glyphF), "a ligature begins with it")

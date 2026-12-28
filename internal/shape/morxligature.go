@@ -35,8 +35,10 @@ const (
 const maxComponents = 64
 
 type morxMachine struct {
-	classes                              int
-	classOf                              data
+	classes int
+	classOf data
+	// known are the classes of the font's glyphs, by their number.
+	known                                []uint16
 	states, entries, actions, parts, ids data
 }
 
@@ -63,12 +65,11 @@ func (m *morxMachine) class(g uint16) int {
 	if g == deletedGlyph {
 		return deletedClass
 	}
-	class, known := appleLookup(m.classOf).of(g)
-	if !known || int(class) >= m.classes {
+	if int(g) >= len(m.known) {
 		return outOfBounds
 	}
 
-	return int(class)
+	return int(m.known[g])
 }
 
 func (m *morxMachine) entry(state, class int) morxEntry {
@@ -82,20 +83,31 @@ func (m *morxMachine) entry(state, class int) morxEntry {
 	}
 }
 
-// ligateApple runs the machine t is over the run. The glyphs a ligature takes in stay in
-// their places, deleted, for the subtables after it to see, as in HarfBuzz.
-func (b *buffer) ligateApple(t data) {
-	m := newMorxMachine(t)
+// whole reports whether m has the classes every machine has, and no more than a font may.
+func (m *morxMachine) whole() bool {
 	const predefinedClasses = 4
-	if m.classes < predefinedClasses || m.classes > maxClasses {
-		return
-	}
+
+	return m.classes >= predefinedClasses && m.classes <= maxClasses
+}
+
+// ligateApple runs the machine of s over the run. The glyphs a ligature takes in stay in
+// their places, deleted, for the subtables after it to see, as in HarfBuzz.
+func (b *buffer) ligateApple(s *morxSubtable) {
+	m := &s.machine
 
 	var stack ligatureStack
 	state := startOfText
 	// a machine that never moves on is moved on
 	patience := b.limit
 	for i := 0; ; {
+		if state == startOfText {
+			for i < len(b.glyphs) && !s.starts.has(b.glyphs[i].ID) {
+				i++
+			}
+			if i == len(b.glyphs) {
+				return
+			}
+		}
 		class := endOfText
 		if i < len(b.glyphs) {
 			class = m.class(b.glyphs[i].ID)
@@ -105,7 +117,7 @@ func (b *buffer) ligateApple(t data) {
 			stack.push(i)
 		}
 		if e.flags&performAction != 0 && i < len(b.glyphs) {
-			b.actApple(&m, int(e.action), &stack)
+			b.actApple(m, int(e.action), &stack)
 		}
 		state = e.state
 		if i == len(b.glyphs) {
@@ -163,9 +175,11 @@ func (b *buffer) actApple(m *morxMachine, action int, stack *ligatureStack) {
 				return
 			}
 			b.glyphs[at].ID = id
+			b.deleted = b.deleted || id == deletedGlyph
 			end := stack.top()
 			for ; stack.n-1 > cursor; stack.n-- {
 				b.glyphs[stack.top()].ID = deletedGlyph
+				b.deleted = true
 			}
 			b.mergeClusters(at, end+1)
 		}

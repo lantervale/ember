@@ -279,6 +279,8 @@ type buffer struct {
 	// whether it is GPOS's, and cur the glyph it applies at.
 	autoZWJ, autoZWNJ, perSyllable, positions bool
 	cur                                       int
+	// deleted is set while the run holds a glyph a morx table deleted.
+	deleted bool
 	// ligs is the last ligature made.
 	ligs uint8
 	rtl  bool
