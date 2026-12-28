@@ -48,12 +48,6 @@ var holders = func() map[int]holder {
 	return byPlace
 }()
 
-// between reports whether the value at e between those of from and to is not none: it is that of
-// to alone at the end.
-func (h holder) between(from, to *computed.Computed, e float32) bool {
-	return h.set(to) || h.set(from) && e < 1
-}
-
 // holds is what an's tracks have its element do now, at p between their keyframes, in effect when
 // it shows one.
 func (an *animation) holds(p float32, inEffect bool) computed.WillChangeEffects {
@@ -76,8 +70,9 @@ func (an *animation) holds(p float32, inEffect bool) computed.WillChangeEffects 
 		if !inEffect {
 			continue
 		}
-		from, to, e := tr.at(p)
-		if h.between(from.s, to.s, e) {
+		// A value on its way to none, or from it, is one still at the end, as in Chrome.
+		from, to, _ := tr.at(p)
+		if h.set(from.s) || h.set(to.s) {
 			does |= h.does
 		}
 	}

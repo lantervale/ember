@@ -48,7 +48,7 @@ func holder() *ui.Node {
 
 // An animation of a transform has its element hold fixed and absolute boxes until it ends,
 // whatever its value, and one of a filter while the value it shows is a filter. The answers
-// are Chrome 158's.
+// are Chrome 158's, but for a rotate from none to none that is filled, which holds them there.
 func TestAnAnimatedElementHoldsFixedBoxesAsInChrome(t *testing.T) {
 	type ends struct{ from, to bool }
 	states := []struct{ name, timing string }{
@@ -62,13 +62,13 @@ func TestAnAnimatedElementHoldsFixedBoxesAsInChrome(t *testing.T) {
 		{from: true, to: true}:   {true, true, true, false, true},
 		{from: false, to: false}: {true, true, true, false, false},
 		{from: false, to: true}:  {true, true, true, false, true},
-		{from: true, to: false}:  {true, true, true, false, false},
+		{from: true, to: false}:  {true, true, true, false, true},
 	}
 	shows := map[ends][5]bool{
 		{from: true, to: true}:   {false, true, true, false, true},
 		{from: false, to: false}: {false, false, false, false, false},
 		{from: false, to: true}:  {false, true, true, false, true},
-		{from: true, to: false}:  {false, true, true, false, false},
+		{from: true, to: false}:  {false, true, true, false, true},
 	}
 
 	for property, c := range map[string]struct {
