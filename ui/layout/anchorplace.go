@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/ui/internal/box"
 )
 
 // placedStyle is one position option of an element its anchors placed:
@@ -41,6 +42,7 @@ func (t *tree) layoutOOFBox(c oofCandidate, area size, offset point,
 	containerOverflow computed.Size[computed.Overflow], gridOwner *node) oofBoxLayout {
 	n := c.node
 	e := n.box.Node
+	n.option = nil
 	if t.anchors == nil || e == nil || !anchorUser(n.st) {
 		lb, _ := t.placeOOFBox(c, area, offset, containerOverflow, gridOwner, nil)
 		return lb
@@ -75,6 +77,7 @@ func (t *tree) layoutOOFBox(c oofCandidate, area size, offset point,
 	try := func(i int) (oofBoxLayout, bool) {
 		p := placed[i]
 		n.st = p.st
+		n.option = optionTaken(options[i], p.st, i, frame)
 		n.cache.clear()
 		return t.placeOOFBox(c, p.area, p.offset, containerOverflow, gridOwner, &p)
 	}
@@ -91,6 +94,20 @@ func (t *tree) layoutOOFBox(c oofCandidate, area size, offset point,
 	vis := base.Anchoring.Visibility
 	n.discarded = vis&computed.NoOverflow != 0 && !fits || vis&computed.AnchorsVisible != 0 && env != nil && env.hidden
 	return lb
+}
+
+// optionTaken is the position option number i, given as a style and placed as another; nil
+// in a frame turned from the page's, whose sides are not the page's.
+func optionTaken(given, placed *computed.Computed, i int, frame computed.WritingMode) *box.PositionOption {
+	if frame.Vertical() {
+		return nil
+	}
+
+	return &box.PositionOption{
+		Given:    given,
+		Placed:   placed,
+		Fallback: i > 0,
+	}
 }
 
 func cmpDesc(a, b float32) int {

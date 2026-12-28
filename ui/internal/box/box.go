@@ -208,6 +208,8 @@ type Box struct {
 	// Discarded marks a box after the last line a line-clamp shows: laid
 	// out, never drawn.
 	Discarded bool
+	// Option is the position option an element placed by its anchors took, nil for others.
+	Option *PositionOption
 	// Held marks a box an inline element holds and does not draw: a block that cuts the
 	// element, an absolute box, a float. It is drawn in the box round the element, and
 	// fades with the element all the same (HeldIn).
