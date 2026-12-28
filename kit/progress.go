@@ -18,6 +18,7 @@ func Progress(value float64, args ...ui.Arg) *ui.Node {
 	bar := ui.Element(barName,
 		ui.ShowProgress(),
 		ui.Class("kit-progress-bar"),
+		ui.BaseStyle(progressBarStyle),
 	)
 	for _, arg := range args {
 		arg.Apply(bar)
@@ -31,12 +32,23 @@ func Progress(value float64, args ...ui.Arg) *ui.Node {
 	}
 	bar.SetAttr("value", format(value-lo))
 	bar.SetAttr("max", format(hi-lo))
-	p := newBox(ui.Class("kit-progress"), ui.Attr("data-min", format(lo)), bar)
+	p := newBox(
+		ui.Class("kit-progress"),
+		ui.BaseStyle(progressStyle),
+		ui.Attr("data-min", format(lo)),
+		bar,
+	)
 	if _, hidden := bar.Attr("data-hide-value"); hidden {
 		bar.RemoveAttr("data-hide-value")
 		return p
 	}
-	p.Append(newText(ui.Class("kit-progress-value"), ui.Text(percent(t))))
+	shown := newText(
+		ui.Class("kit-progress-value"),
+		ui.BaseStyle(progressValueStyle),
+		ui.Text(percent(t)),
+	)
+	p.Append(shown)
+
 	return p
 }
 
