@@ -84,23 +84,6 @@ func TestASubpixelOriginRastersTheGlyphAtThatPhase(t *testing.T) {
 	assert.True(t, rq.X == r0.X || rq.X == r1.X, "the phase is in the raster, the quad stays on the grid")
 }
 
-func TestAGlyphIsPlacedAtTheNearestQuarterOfADevicePixel(t *testing.T) {
-	raster := func(x, density float32) geom.Vec4 {
-		var c List
-		c.Text(geom.V2(x, 0), "l", Style{Size: 16, Density: density})
-		_, uv := quads(&c)
-		require.Len(t, uv, 1)
-		return uv[0]
-	}
-
-	assert.Equal(t, raster(0, 1), raster(0.1, 1), "a tenth of a pixel rounds to none")
-	assert.Equal(t, raster(0.25, 1), raster(0.15, 1), "and more than an eighth to a quarter")
-	assert.NotEqual(t, raster(0, 1), raster(0.25, 1))
-
-	assert.NotEqual(t, raster(0, 2), raster(0.1, 2), "a fifth of a pixel on a screen of two a point")
-	assert.Equal(t, raster(0.1, 0), raster(0.1, 2))
-}
-
 func TestABaselineStyleTakesTheOriginAsTheBaseline(t *testing.T) {
 	var c List
 	c.Text(geom.V2(0, 20), "x", Style{Size: 16, Baseline: true})

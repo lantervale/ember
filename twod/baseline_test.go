@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/platform"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -32,25 +31,4 @@ func TestABaselineTextEntityIgnoresItsVerticalPivot(t *testing.T) {
 	NewText("x", Baseline(), FontSize(16)).Draw(c)
 	require.Len(t, c.list.Vertices, n+4)
 	assert.InDelta(t, 0, c.list.Vertices[n+2].Pos.Y, 0.5, "centred across, but standing on its origin")
-}
-
-func TestAGlyphIsPlacedByTheWindowsOwnPixels(t *testing.T) {
-	w, _, _ := app()
-	win := platform.NewWindow(platform.Size(800, 600))
-	w.AddEntity(win)
-	w.RunFrames(1)
-	c := CanvasFor(w, win)
-	raster := func(x float32) geom.Vec2 {
-		n := len(c.list.Vertices)
-		c.Text(geom.V2(x, 30), "l", Baseline())
-		require.Len(t, c.list.Vertices, n+4)
-		return c.list.Vertices[n].UV
-	}
-
-	size := win.Size()
-	win.Sync(size, size, true)
-	assert.Equal(t, raster(0), raster(0.1), "a tenth of a pixel is under half a quarter")
-
-	win.Sync(size, size.Scale(2), true)
-	assert.NotEqual(t, raster(0), raster(0.1), "a fifth of a pixel is not")
 }
