@@ -78,7 +78,7 @@ var each = []string{ //nolint:gochecknoglobals // a test's table
 }
 
 func keyedControls() []keyedControl {
-	return slices.Concat(pressedControls(), chosenControls(), typedControls(), tallControls())
+	return slices.Concat(pressedControls(), chosenControls(), typedControls(), formControls(), tallControls())
 }
 
 // alone is a page of one control.
@@ -216,6 +216,29 @@ func typedControls() []keyedControl {
 	}
 }
 
+// formControls stand in a form, before the button that submits it or before a text field alone.
+func formControls() []keyedControl {
+	field := func() []*ui.Node { return []*ui.Node{html.Input(ui.ID("beside"))} }
+	button := func() []*ui.Node { return []*ui.Node{html.Button(ui.ID("send"), ui.Text("send"))} }
+	var out []keyedControl
+	for _, kind := range []string{"text", "checkbox", "radio", "range"} {
+		inForm := func(more func() []*ui.Node) func() []*ui.Node {
+			return alone(func() *ui.Node {
+				form := html.Form(ui.ID("form"), typed(kind))
+				form.Append(more()...)
+
+				return form
+			})
+		}
+		out = append(out,
+			keyedControl{name: "form with a button, " + kind, page: inForm(button), start: "x", keys: []string{"Enter"}},
+			keyedControl{name: "form of two fields, " + kind, page: inForm(field), start: "x", keys: []string{"Enter"}},
+		)
+	}
+
+	return out
+}
+
 // tallControls stand at the top of a page 3,000 points tall.
 func tallControls() []keyedControl {
 	keys := []string{"ArrowDown", "ArrowDown ArrowUp", "ArrowRight", "Space", "PageDown", "End"}
@@ -329,6 +352,10 @@ func (k *keyedChrome) walk(c keyedControl, keys string) string {
 			const heard = e.target.id + " " + kind;
 			events[heard] = (events[heard] || 0) + 1;
 		}, true);
+		document.addEventListener("submit", e => {
+			e.preventDefault();
+			events["form submit"] = (events["form submit"] || 0) + 1;
+		});
 		document.getElementById(%q).focus();
 		1`, c.start), nil)
 
@@ -445,6 +472,8 @@ func (k *keyedEmber) hear(n *ui.Node) {
 		ui.On(n, event, func() { k.events[n.ID()+" "+kind]++ })
 	}
 	switch n.TagName() {
+	case "form":
+		ui.OnSubmit(func() { k.events["form submit"]++ }).Apply(n)
 	case "button", "a", "summary", "kit-press":
 		if _, item := n.Attr("aria-checked"); !item {
 			ui.On(n, ui.EventClick, func() { k.events[n.ID()+" click"]++ })
@@ -535,15 +564,11 @@ var stillDiffers = map[string]string{ //nolint:gochecknoglobals // a test's tabl
 	"checkbox, ArrowLeft: kit":                  "chosen: the arrows of a program move the focus",
 	"checkbox, ArrowRight: kit":                 "chosen: the arrows of a program move the focus",
 	"checkbox, Enter: kit":                      "C1",
-	"checkbox, Enter: page":                     "A3",
-	"link, Space: page":                         "A4",
 	"list box, PageUp: page":                    "A9",
 	"number field, Tab 1: page":                 "B1",
 	"number field, Tab ArrowDown: page":         "A8",
 	"number field, Tab ArrowUp: page":           "A8",
-	"number field, Tab Escape: page":            "A2",
 	"radios, none chosen, Tab Enter: kit":       "C1",
-	"radios, none chosen, Tab Enter: page":      "A3",
 	"range of any step, ArrowLeft: page":        "A7",
 	"range of any step, PageDown: page":         "A7",
 	"range, ArrowDown: kit":                     "C2",
@@ -555,12 +580,10 @@ var stillDiffers = map[string]string{ //nolint:gochecknoglobals // a test's tabl
 	"switch, ArrowLeft: kit":                    "chosen: the arrows of a program move the focus",
 	"switch, ArrowRight: kit":                   "chosen: the arrows of a program move the focus",
 	"switch, Enter: kit":                        "C1",
-	"switch, Enter: page":                       "A3",
-	"tall page, link, Space: page":              "A4",
 	"tall page, range, ArrowDown ArrowUp: page": "A5",
 	"tall page, range, ArrowDown: page":         "A5",
-	"text area, Tab Escape: kit":                "A10 and A2",
-	"text area, Tab Escape: page":               "A10 and A2",
+	"text area, Tab Escape: kit":                "A10; chosen: Escape leaves a field of a program",
+	"text area, Tab Escape: page":               "A10",
 	"text area, Tab Tab: kit":                   "A10",
 	"text area, Tab Tab: page":                  "A10",
 	"text area, Tab b Tab Shift+Tab: kit":       "A10",
@@ -571,8 +594,8 @@ var stillDiffers = map[string]string{ //nolint:gochecknoglobals // a test's tabl
 	"text area, Tab: page":                      "A10",
 	"text field, Tab Enter: kit":                "B1",
 	"text field, Tab Enter: page":               "B1",
-	"text field, Tab Escape: kit":               "B1 and A2",
-	"text field, Tab Escape: page":              "B1 and A2",
+	"text field, Tab Escape: kit":               "B1; chosen: Escape leaves a field of a program",
+	"text field, Tab Escape: page":              "B1",
 	"text field, Tab Tab Shift+Tab: kit":        "B1",
 	"text field, Tab Tab Shift+Tab: page":       "B1",
 	"text field, Tab Tab: kit":                  "B1",
