@@ -60,7 +60,7 @@ A table is one Tab stop. With the keyboard or a pad:
 | Down on a title | goes back to the rows, the selection as it was |
 | Tab, Shift-Tab on a title | leave for what follows the table, or go back to its rows |
 
-Where a `ui.OnKey` listens on the table or on what holds it, the letters are the program's, and select nothing.
+Where a `ui.OnKey` listens on the table or on what holds it, the letters are the program's, and select nothing. A program that reads the keyboard itself (`win.Input()`) still gets every letter, and the list moves too while it has the focus.
 
 ### Scrolled
 
