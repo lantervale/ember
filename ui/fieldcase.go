@@ -2,7 +2,6 @@ package ui
 
 import (
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/rivo/uniseg"
@@ -37,22 +36,15 @@ func (m *caseMap) valueAt(j int) int {
 	return m.toValue[min(max(j, 0), len(m.toValue)-1)]
 }
 
-// fieldCase is text as tt draws it in an edit field, cluster by cluster,
-// and the map between them; nil when nothing changes.
-func fieldCase(text string, tt computed.TextTransform) (string, *caseMap) {
+// fieldCase is text in the language lang as tt draws it in an edit field, cluster by
+// cluster, and the map between them; nil when nothing changes.
+func fieldCase(text, lang string, tt computed.TextTransform) (string, *caseMap) {
 	if tt == (computed.TextTransform{}) || text == "" {
 		return text, nil
 	}
-	var upper, lower, title cases.Caser
-	switch tt.Case {
-	case computed.Uppercase:
-		upper = cases.Upper(language.Und)
-	case computed.Lowercase:
-		lower = cases.Lower(language.Und)
-	case computed.Capitalize:
-		title = cases.Title(language.Und, cases.NoLower)
-	case computed.NoTransform, computed.MathAuto:
-	}
+	upper := layout.Uppercase(lang)
+	lower := layout.Lowercase(lang)
+	title := cases.Title(language.Und, cases.NoLower)
 	var b strings.Builder
 	m := &caseMap{toDrawn: []int{0}, toValue: []int{0}}
 	v, d := 0, 0
@@ -85,11 +77,11 @@ func fieldCase(text string, tt computed.TextTransform) (string, *caseMap) {
 			shown := g
 			switch tt.Case {
 			case computed.Uppercase:
-				shown = upper.String(g)
+				shown = upper(g, tail+rest)
 			case computed.Lowercase:
-				shown = lower.String(g)
+				shown = lower(g)
 			case computed.Capitalize:
-				if first && unicode.IsLetter(r) {
+				if first && layout.TakesTitle(r) {
 					shown = title.String(g)
 				}
 			case computed.NoTransform, computed.MathAuto:

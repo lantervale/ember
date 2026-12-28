@@ -12,23 +12,33 @@ import (
 )
 
 func TestACaseMapTiesEachValuePositionToItsDrawnOne(t *testing.T) {
-	shown, m := fieldCase("straße", computed.TextTransform{Case: computed.Uppercase})
+	shown, m := fieldCase("straße", "", computed.TextTransform{Case: computed.Uppercase})
 	assert.Equal(t, "STRASSE", shown)
 	assert.Equal(t, []int{0, 1, 2, 3, 4, 6, 7}, m.toDrawn, "after ß is after SS")
 	assert.Equal(t, 4, m.valueAt(4), "before SS is before ß")
 	assert.Equal(t, 5, m.valueAt(6))
 	assert.Equal(t, 6, m.valueAt(7))
 
-	shown, m = fieldCase("éte ok", computed.TextTransform{Case: computed.Uppercase})
+	shown, m = fieldCase("éte ok", "", computed.TextTransform{Case: computed.Uppercase})
 	assert.Equal(t, "ÉTE OK", shown, "a combining mark keeps its letter")
 	assert.Nil(t, nil, m)
 
-	shown, _ = fieldCase("hello wORLD o'neil", computed.TextTransform{Case: computed.Capitalize})
+	shown, _ = fieldCase("hello wORLD o'neil", "", computed.TextTransform{Case: computed.Capitalize})
 	assert.Equal(t, "Hello WORLD O'neil", shown, "capitalize titles each word's first letter only")
 
-	shown, m = fieldCase("abc", computed.TextTransform{Case: computed.NoTransform})
+	shown, m = fieldCase("abc", "", computed.TextTransform{Case: computed.NoTransform})
 	assert.Equal(t, "abc", shown)
 	assert.Nil(t, m)
+}
+
+func TestAFieldChangesCaseInItsLanguage(t *testing.T) {
+	upper := computed.TextTransform{Case: computed.Uppercase}
+
+	shown, _ := fieldCase("istanbul", "tr", upper)
+	assert.Equal(t, "İSTANBUL", shown)
+
+	shown, _ = fieldCase("ήσουν ή", "el", upper)
+	assert.Equal(t, "ΗΣΟΥΝ Ή", shown, "a letter knows the word it is in")
 }
 
 func TestAnUppercaseFieldDrawsCasedTextAndKeepsTheValueAsTyped(t *testing.T) {
