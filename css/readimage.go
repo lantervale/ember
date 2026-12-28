@@ -64,6 +64,9 @@ func readImageAsWritten(v []Component) (values.Image, bool) {
 	case isImageSet(first):
 		s.Kind = values.ImageSet
 		s.Choices = readImageSet(first)
+	case isFilterImage(first):
+		s.Kind = values.ImageFiltered
+		s.Filtered = readFilterImage(first)
 	case urlTerm(first) == nil:
 		s.Kind = values.ImageAddress
 		s.Address = addressOf(first)

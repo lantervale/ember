@@ -118,7 +118,8 @@ func listStyleImageProp() engineProp {
 			return listImage{}
 		case values.ImageGradient:
 			return listImage{gradient: x.resolveGradient(chosen.Gradient)}
-		case values.ImageAddress, values.ImageFade, values.ImageFunction, values.ImageColour, values.ImageSet:
+		case values.ImageAddress, values.ImageFade, values.ImageFunction, values.ImageColour, values.ImageSet,
+			values.ImageFiltered:
 		}
 		address, density := x.sourceAddress(s)
 
@@ -150,7 +151,7 @@ func (x *ctx) sourceAddress(s values.Image) (string, float32) {
 		return x.imageFunctionAddress(s.Function), density
 	case values.ImageNone:
 		return "", 0
-	case values.ImageAddress, values.ImageGradient, values.ImageColour, values.ImageSet:
+	case values.ImageAddress, values.ImageGradient, values.ImageColour, values.ImageSet, values.ImageFiltered:
 	}
 
 	return x.pictureAddress(s.Address, s.Request), density

@@ -23,11 +23,13 @@ const (
 	ImageColour
 	// ImageSet is an image-set().
 	ImageSet
+	// ImageFiltered is a filter().
+	ImageFiltered
 )
 
 // Image is an image read with nothing of the element: none, a url() by
 // its address as written, a gradient, a cross-fade(), an image(), an
-// image-set(), or, as a picture of a cross-fade(), a colour. The zero value is none. It is the
+// image-set(), a filter(), or, as a picture of a cross-fade(), a colour. The zero value is none. It is the
 // type at the seam between the language and a picture given from Go, as
 // ColourValue is for a colour.
 type Image struct {
@@ -43,6 +45,7 @@ type Image struct {
 	Fades    []Fade
 	Function *ImageFn
 	Choices  []ImageChoice
+	Filtered *FilteredImage
 	Colour   ColourValue
 	// Dark is the image read in the dark scheme, where light-dark() or a
 	// system colour makes it another; nil where the scheme changes nothing.
@@ -131,6 +134,13 @@ func (c ImageChoice) Density(el ElementUnits) float64 {
 	}
 
 	return min(max(dppx, 0), math.MaxFloat64)
+}
+
+// FilteredImage is filter() read: its picture and the filters it is shown
+// through.
+type FilteredImage struct {
+	Picture Image
+	Filters []Filter
 }
 
 // Interpolation is a gradient's colour interpolation method: its space,
