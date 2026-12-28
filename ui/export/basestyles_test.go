@@ -79,6 +79,31 @@ N:where([a\:b="c"]):where(:nth-child(2n)) { width: 3px }`
 	assert.Equal(t, want, name.ReplaceAllString(rules, "N"))
 }
 
+// A state the export does not know would be left out, and its part hold always.
+func TestEveryStateABaseStyleAsksTravels(t *testing.T) {
+	t.Parallel()
+	for state, asked := range map[style.State]string{
+		style.Hovered:    ":is(:hover, [data-ember-hover])",
+		style.Pressed:    ":is(:active, [data-ember-active])",
+		style.FocusShown: ":is(:focus-visible, [data-ember-focus-visible])",
+		style.Focused:    ":is(:focus, [data-ember-focus])",
+		style.Disabled:   ":is(:disabled, [data-ember-disabled])",
+		style.Checked:    ":checked",
+	} {
+		t.Run(asked, func(t *testing.T) {
+			t.Parallel()
+			asking := style.New(style.When(state, style.Width(style.Px(2))))
+			doc := usual.Document()
+			doc.Body().Append(html.Div(ui.BaseStyle(asking)))
+
+			var page strings.Builder
+			require.NoError(t, export.Write(&page, doc))
+
+			assert.Contains(t, page.String(), "]:where("+asked+") { width: 2px }")
+		})
+	}
+}
+
 func TestAVariableThatFollowsAnotherTravelsWithIt(t *testing.T) {
 	t.Parallel()
 	all := style.Custom("test-export-all", style.Hex("#0000ff"))

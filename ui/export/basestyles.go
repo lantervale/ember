@@ -47,6 +47,10 @@ func conditionText(c rules.Condition) string {
 			fmt.Fprintf(&b, ":where(%s)", states(":"+p.name))
 		}
 	}
+	if c.State.Has(dom.Checked) {
+		// what is checked is written as Chrome's own control, checked as it is
+		b.WriteString(":where(:checked)")
+	}
 	for _, s := range c.Is {
 		fmt.Fprintf(&b, ":where(%s)", s)
 	}
