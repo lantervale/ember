@@ -156,20 +156,6 @@ func (s *InspectedElement) Declaration(name string) *rules.Declaration {
 // for a root.
 func (s *InspectedElement) InheritsFrom() StyledElement { return s.above }
 
-// TakesCurrentColour reports whether the longhand name, which it inherits, is currentcolor on
-// the element it inherits from: it is its own colour then, whatever that element's is.
-func (s *InspectedElement) TakesCurrentColour(name string) bool {
-	shown := dom.Data(s.above.n).Shown
-	if shown == nil {
-		return false
-	}
-	if name == "-webkit-text-fill-color" {
-		return !shown.TextFilled
-	}
-
-	return shown.CurrentColor&longhands[properties.Index[name]].prop.anim.current != 0
-}
-
 // OwnInitial is the initial style its document gave itself, nil where it keeps the
 // engine's.
 func (s *InspectedElement) OwnInitial() *computed.Computed { return s.x.env.ownInitial() }

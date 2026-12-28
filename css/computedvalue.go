@@ -187,11 +187,45 @@ func inherit(set *cascade.InspectedElement, names []string, out map[string]casca
 		from := inspect(above).cascaded(names)
 		for _, name := range names {
 			out[name] = from[name]
-			if set.TakesCurrentColour(name) {
+			if hasCurrentColour(above, name) {
 				out[name] = cascadedValue{text: elementColour(set.Read().Style())}
 			}
 		}
 	}
+}
+
+// currentColours are the longhands of one colour, each with the mark of a style that has it
+// as currentcolor.
+//
+//nolint:gochecknoglobals,goconst // lookup table
+var currentColours = map[string]computed.CurrentColorFields{
+	"background-color":           computed.BackgroundCurrent,
+	"border-top-color":           computed.BorderTopCurrent,
+	"border-right-color":         computed.BorderRightCurrent,
+	"border-bottom-color":        computed.BorderBottomCurrent,
+	"border-left-color":          computed.BorderLeftCurrent,
+	"outline-color":              computed.OutlineCurrent,
+	"text-decoration-color":      computed.DecorationCurrent,
+	"-webkit-text-stroke-color":  computed.StrokeCurrent,
+	"caret-color":                computed.CaretCurrent,
+	"accent-color":               computed.AccentCurrent,
+	computed.PropColumnRuleColor: computed.ColumnRuleCurrent,
+	computed.PropRowRuleColor:    computed.RowRuleCurrent,
+	computed.PropEmphasisColor:   computed.EmphasisCurrent,
+}
+
+// hasCurrentColour reports whether the element shows the longhand name as currentcolor. One
+// that inherits it has its own colour there, whatever the element's is.
+func hasCurrentColour(element cascade.StyledElement, name string) bool {
+	style := element.Style()
+	if shown, moves := element.MovingStyle(name); moves {
+		style = shown
+	}
+	if name == "-webkit-text-fill-color" { //nolint:goconst // the property alone
+		return !style.TextFilled
+	}
+
+	return style.CurrentColor&currentColours[name] != 0
 }
 
 // moved writes into out the value of each of names a transition or an
