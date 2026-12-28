@@ -950,7 +950,7 @@ func (t *tree) floatAmong(n *node, run []item, it item, inFlow bool) []item {
 	k := t.build(it.element, n)
 	k.inLines = nil
 	n.kids = append(n.kids, k)
-	n.floatsAhead = n.floatsAhead || len(run) > 0
+	n.floatsAhead = n.floatsAhead || !onlyCollapsibleSpace(run)
 
 	return run
 }
