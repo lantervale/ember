@@ -884,10 +884,6 @@ func (t *tree) buildItems(n *node, items []item) {
 			continue
 		}
 		st := styleOf(it.element)
-		if !inFlexOrGrid && st.Display == computed.DisplayNone {
-			n.kids = append(n.kids, t.build(it.element, n))
-			continue
-		}
 		if !inFlexOrGrid && it.cut == nil && partOf(it.element) != computed.NoTablePart {
 			parts, next := tableParts(items, i)
 			flush()
@@ -896,7 +892,7 @@ func (t *tree) buildItems(n *node, items []item) {
 			i = next - 1
 			continue
 		}
-		if !inFlexOrGrid && st.Float != computed.FloatNone && st.Display != computed.DisplayNone {
+		if !inFlexOrGrid && (st.Float != computed.FloatNone || st.Display == computed.DisplayNone) {
 			run = t.floatAmong(n, run, it, inFlow)
 			continue
 		}
@@ -937,8 +933,14 @@ func (n *node) noteFloats() {
 // floatAmong takes the float it among n's inline content, of which run stands before it:
 // before the content, the text going on round it, when run holds no line yet, else in run,
 // placed among its lines. As in Chrome, what run has out of the flow stands before the float
-// once n holds content in the flow, and on the line round it at n's start.
+// once n holds content in the flow, and on the line round it at n's start. An element that
+// shows no box stands before the content too, whose lines go on as if it were not there.
 func (t *tree) floatAmong(n *node, run []item, it item, inFlow bool) []item {
+	if styleOf(it.element).Display == computed.DisplayNone {
+		n.kids = append(n.kids, t.build(it.element, n))
+
+		return run
+	}
 	if !holdsNoLine(run) {
 		return append(run, it)
 	}
