@@ -443,6 +443,8 @@ type node struct {
 	// discarded is set when the node follows the last line a line-clamp shows.
 	clamp     clampOut
 	discarded bool
+	// cutsFloats is set on a box whose line-clamp has hidden lines (box.Box.CutsFloats).
+	cutsFloats bool
 	// option is the position option an element placed by its anchors took, nil for others.
 	option *box.PositionOption
 }
@@ -1591,6 +1593,7 @@ func (t *tree) writeBox(n *node, parent *node, placed bool) {
 	b.Cut = n.cut
 	b.Shuffled = n.shuffled()
 	b.Discarded = n.discarded
+	b.CutsFloats = n.cutsFloats
 	b.Option = n.option
 	b.Grid = n.gridTracks()
 	if n.frag != nil || n.columns != nil || b.Broken || b.Columns != nil {

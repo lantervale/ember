@@ -622,7 +622,7 @@ func spans(k *node) bool {
 // positions any box.
 func wrapsSpanner(k *node) bool {
 	st := k.st
-	if st.Display != computed.Block || k.role != roleNone || k.context() != contextBlock || blockEstablishesBFC(st) ||
+	if st.Display != computed.Block || k.role != roleNone || k.context() != contextBlock || st.KeepsFloats() ||
 		st.Position != computed.Static || st.Float != computed.FloatNone || st.ColumnSpanAll {
 		return false
 	}
@@ -1544,7 +1544,7 @@ func (w *unitWalk) apart(k *node, over float32) bool {
 
 // letsFloatsOut reports a box in the flow with floats what follows it may have to clear.
 func letsFloatsOut(k *node) bool {
-	if k.context() != contextBlock && k.context() != contextLeaf || blockEstablishesBFC(k.st) {
+	if k.context() != contextBlock && k.context() != contextLeaf || k.st.KeepsFloats() {
 		return false
 	}
 
