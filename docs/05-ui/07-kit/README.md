@@ -15,7 +15,7 @@ doc.Body().Append(kit.Button("Save", kit.Primary()))
 
 ## Colours and text size
 
-The kit draws from 13 variables. Give one another value with `style.Set`, on a class, on one element (`ui.Styled`) or on the whole page, and every component below follows:
+The kit draws from variables. These 13 are the shared ones; a control that has colours of its own, such as the button, a table's rows or the menu, lists them on its page. Give one another value with `style.Set`, on a class, on one element (`ui.Styled`) or on the whole page, and every component below follows:
 
 ```go
 frost := style.Rule(
