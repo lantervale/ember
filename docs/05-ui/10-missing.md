@@ -7,7 +7,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | Section | Gaps |
 |---|---|
 | [Text](#text) | 61 |
-| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
+| [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 25 |
 | [Layout](#layout) | 59 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 21 |
 | [Styles](#styles) | 114 |
@@ -101,7 +101,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | Arabic in a Windows-1256 face (old faces whose glyphs are in that code page's order) | drawn letter by letter, where HarfBuzz joins it by its tables for that code page; a face of presentation forms joins as Chrome's ([decision 0225](../99-decisions/0225-letter-spacing-leaves-cursive-scripts-unspaced-and-old-arabic-faces-join.md)) |
 | a mark a face without GPOS places by its combining class | placed by its glyph's box from `xMin`, where HarfBuzz takes the left side bearing of `hmtx`: the same in a face whose two agree, as faces' do |
 | an emoji followed by VS15 or VS16 | VS16 draws the emoji set's picture and VS15 the face's glyph ([decision 0171](../99-decisions/0171-thai-hangul-and-hebrew-are-shaped-as-harfbuzz-and-a-run-between-the-text-round-it.md)); not compared, as Chrome takes its emoji from the system's colour font |
-| a face whose only layout tables are Apple's `morx` and `kerx` | drawn without `morx`'s substitutions (ligatures, contextual forms, the joining of Geeza Pro and the Mac's other Arabic faces) and `kerx`'s kerning, where Chrome's HarfBuzz reads them. About 150 of the Mac's faces have no GSUB or GPOS, among them Helvetica, Helvetica Neue, Times, Courier, Menlo, Geneva, Palatino, Optima, Baskerville, Didot and Zapfino; two thirds of them have the old `kern` too, which ember reads in Microsoft's version and in Apple's, so their kerning is Chrome's but for the few that have `kerx` (Helvetica Neue's bolder faces, the Indic MN faces). Reading `morx`'s four state machines and `kerx`'s formats is a shaper of its own, and only the machine's faces (`ui.SystemFonts()`) have these tables |
+| a face of the Mac's with Apple's `morx` and `kerx` tables | shaped by `morx` in place of GSUB, as in Chrome, where all it turns on are ligatures and swaps of one glyph (Times, Helvetica, Palatino, Didot, Courier, Menlo). A run that turns on one of its other three kinds, or is of a script with a shaper of its own, is shaped without the table: Baskerville and Geneva lose their ligatures, Geeza Pro and the Mac's other Arabic faces the joining of their letters, Thonburi its Thai marks, and Khmer, Lao, Myanmar and Malayalam faces their forms. An upright run of a vertical line is shaped without it too, where Chrome takes it in a face without GSUB. `kerx` is not read: Helvetica Light and the Indic MN faces are not kerned by it. The old `kern` is read in Microsoft's version and in Apple's |
 | a pre-base matra after a letter of another element | takes `init` as at a word's start |
 | an inline element split by bidi reordering, one part of it empty (its text inside a ligature, `ab ل<span>ا cd</span>`) | its box spans from the empty part, across the text between, where Chrome's leaves the empty part out |
 | `letter-spacing` on the Arabic comma, tatweel and the other characters of no script whose script extensions are a cursive script's, in a run of another script (`ab،cd`), or on a digit or full stop that starts an element after Arabic text further than its word | spaced, where Chrome shapes them in a run of their own script and leaves them unspaced ([decision 0225](../99-decisions/0225-letter-spacing-leaves-cursive-scripts-unspaced-and-old-arabic-faces-join.md)) |
@@ -116,6 +116,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 
 | Missing | Today |
 |---|---|
+| the natural width of an `input` and a `textarea` on Linux | as Chrome on macOS gives it, 152 and 162 points in 14 px Go, where Chrome on Linux makes them 181 and 186 |
 | the pickers of `input` types `color`, `date`, `datetime-local`, `month`, `time` and `week`, and a `file` input's chooser | a plain one-line text field, as an unknown type is |
 | text shown while an input method composes it (Japanese, Chinese, Korean, an accent made with a dead key), on Windows, Linux and the browser | a field shows it, underlined as Chrome's, on macOS, which tells it; the others do not yet, so only the finished text arrives ([ember#914](https://github.com/lantervale/ember/issues/914)) |
 | a field's value and `Edited` while text is composed | the value without that text, and one `Edited` once it ends, where Chrome's value holds it and `input` fires at each change ([decision 0311](../99-decisions/0311-text-being-composed-is-the-inputs-until-it-ends.md)) |
@@ -132,6 +133,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 | Missing | Today |
 |---|---|
 | a part's `:focus`, `:focus-visible` and `:focus-within`, an author's `!important` `width` on a progress's value, a thumb hovered where it overhangs its range's box | the rule dropped with a warning, the value's width its fraction, and the thumb hovered only within the range's box, where Chrome reads the pseudo-classes and matches nothing, takes the width, and hovers the thumb wherever it is drawn |
+| a progress or a meter of its own look given a border or a background | keeps ui's own bar, where Chrome drops its native one and draws the parts of its sheet |
 | a meter of its own look whose parts a sheet styles | ui's flat bar in the parts' `background-color`s, where Chrome draws its rounded native bar in them |
 | `currentcolor` in `scrollbar-color` | that colour transparent, where Chrome takes the element's `color` |
 | `scrollbar-gutter: stable` on the root | the page keeps no gutter and `vw` counts it in, where Chrome keeps one and leaves it out of `vw` |

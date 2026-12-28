@@ -6,14 +6,18 @@ import (
 )
 
 // kernPairs are the pairs of glyphs an old kern table kerns horizontally,
-// by left and right glyph, and how much room each adds between the two, in
-// font units.
+// in the order of their keys, and how much room each adds between the two,
+// in font units.
 type kernPairs []kernPair
 
 type kernPair struct {
-	left, right uint16
-	value       int32
+	key   uint32
+	value int32
 }
+
+// kernKey is the key of the pair of left and right: their order is by the
+// left glyph, then the right one.
+func kernKey(left, right uint16) uint32 { return uint32(left)<<16 | uint32(right) }
 
 // readKern reads the format 0 subtables of a kern table that kern along
 // the line: of Microsoft's version 0 and of Apple's version 1.0 (Times on
@@ -102,10 +106,7 @@ func (pairs kernPairs) merged() kernPairs {
 	return merged
 }
 
-// compare orders pairs by their left glyph, then their right one.
-func (p kernPair) compare(other kernPair) int {
-	return cmp.Or(cmp.Compare(p.left, other.left), cmp.Compare(p.right, other.right))
-}
+func (p kernPair) compare(other kernPair) int { return cmp.Compare(p.key, other.key) }
 
 // add is pairs with those of the format 0 subtable body, after its header. A pair the
 // subtable gives twice (Trebuchet MS Bold) counts once, as HarfBuzz, which searches it.
@@ -119,7 +120,7 @@ func (pairs kernPairs) add(body data) kernPairs {
 	for i := range n {
 		at := 8 + 6*i
 		value := int32(int16(body.u16(at + 4))) //nolint:gosec // a signed 16-bit field
-		subtable = append(subtable, kernPair{left: body.u16(at), right: body.u16(at + 2), value: value})
+		subtable = append(subtable, kernPair{key: kernKey(body.u16(at), body.u16(at+2)), value: value})
 	}
 
 	slices.SortStableFunc(subtable, kernPair.compare)
@@ -132,12 +133,21 @@ func (pairs kernPairs) add(body data) kernPairs {
 
 // of is the room pairs add between left and right, 0 for no pair.
 func (pairs kernPairs) of(left, right uint16) int32 {
-	i, found := slices.BinarySearchFunc(pairs, kernPair{left: left, right: right}, kernPair.compare)
-	if !found {
+	key := kernKey(left, right)
+	from, to := 0, len(pairs)
+	for from < to {
+		middle := (from + to) / 2
+		if pairs[middle].key < key {
+			from = middle + 1
+		} else {
+			to = middle
+		}
+	}
+	if from == len(pairs) || pairs[from].key != key {
 		return 0
 	}
 
-	return pairs[i].value
+	return pairs[from].value
 }
 
 // kernByTable kerns the run by its font's old kern table, as HarfBuzz

@@ -52,7 +52,7 @@ func ratioGrows(st *computed.Computed, ratio float32) bool {
 // standsBesideFloats reports a block-level box the floats never overlap though it is no
 // block container: a replaced element, a control, a table.
 func standsBesideFloats(n *node) bool {
-	return n.replaced || n.control != noControl || n.role == roleTable
+	return n.replaced || n.control != noControl || n.formControl() || n.role == roleTable
 }
 
 // block lays out a block container whose children are blocks, Taffy's compute_block_layout.
@@ -871,7 +871,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		nonStretch := justify != computed.AlignNormal && justify != computed.AlignStretch
 		widthStyle := it.sizeStyle.Width
 		shrinks := nonStretch || it.node.role == roleTable || it.node.replaced || it.node.st.Table || it.node.across ||
-			it.node.ranged()
+			it.node.formControl()
 		if shrinks && widthStyle.Kind == computed.Auto {
 			widthStyle = computed.Length{Kind: computed.FitContent, Sized: widthStyle.Sized}
 		}

@@ -296,6 +296,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0321 | [A control carries its style, and the program wins over it](0321-a-control-carries-its-style-and-the-program-wins-over-it.md) | api |
 | 0322 | [One tree, in package dom, for apps and for web pages](0322-one-tree-in-package-dom.md) | api |
 | 0323 | [A fetcher of pictures or fonts is handed the request modifiers](0323-a-fetcher-of-pictures-or-fonts-is-handed-the-request-modifiers.md) | api |
+| 0324 | [A control the page frames drops its own frame](0324-a-control-the-page-frames-drops-its-own-frame.md) | api |
 
 ## Writing one
 
