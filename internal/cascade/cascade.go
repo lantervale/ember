@@ -206,11 +206,8 @@ type index struct {
 	hinting *hinting
 	// pseudos are the selectors of each pseudo-element its rules name.
 	pseudos map[string]*buckets
-	// inherited are the longhands that aren't inherited and that some
-	// declaration sets to inherit, itself or through its shorthand;
-	// inherits is set when a name it can't read so is (all).
-	inherited []string
-	inherits  bool
+	// inheriting are those its declarations set to inherit.
+	inheriting inheritedNames
 	// above are the classes, ids and attributes read above an element
 	// whose change restyles everything under it, keyed as
 	// dom.Pipeline.Changed: those @scope and :has() read, and the class or
@@ -462,35 +459,11 @@ func newIndex(s *rules.Sheet) any {
 		}
 		x.indexScope(&r.Rule, ri)
 		for _, d := range r.Declarations() {
-			p, ok := properties.Known[d.Name()]
-			if ok && p.Inherited || !d.MayInherit() {
-				continue
-			}
-			x.inheritFrom(d.Name())
+			x.inheriting.learn(d.Name(), d.MayInherit())
 		}
 	}
 
 	return x
-}
-
-// inheritFrom notes that a declaration sets name to inherit: the
-// longhands of a shorthand, each that isn't inherited; nothing for a
-// custom property, which always is; anything for a name none of those.
-func (x *index) inheritFrom(name string) {
-	_, long := engineProps[name]
-	switch {
-	case strings.HasPrefix(name, "--"):
-	case long:
-		if !properties.Known[name].Inherited && !slices.Contains(x.inherited, name) {
-			x.inherited = append(x.inherited, name)
-		}
-	case properties.Shorthands[name] != nil:
-		for _, long := range properties.Shorthands[name] {
-			x.inheritFrom(long)
-		}
-	default:
-		x.inherits = true
-	}
 }
 
 // level is a declaration's place in the cascade by origin and importance.
@@ -618,6 +591,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 	m.self, m.native = pseudo != "", false
 	if pseudo == "" {
 		m.baseStyles(e)
+		rememberInherited(e, m.decls)
 		m.grouped(m.hints, applied{level: authorNormal, layer: math.MaxInt32})
 	}
 	for si, s := range sheets {
@@ -649,6 +623,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 	}
 	if pseudo == "" {
 		m.own = appendOwn(m.own[:0], e, inline)
+		rememberInherited(e, m.own)
 		m.ownByLevel(m.own, applied{Inline: true})
 	}
 	slices.SortFunc(m.groups, func(a, b group) int {

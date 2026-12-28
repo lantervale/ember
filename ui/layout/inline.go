@@ -83,7 +83,8 @@ type inlineContent struct {
 	flowTop, flowLeft float32
 	flowed            bool
 	// laid are the lines the owner's layout broke round floats at laidAt. They stay as the
-	// owner is measured after it, away from the floats.
+	// owner is measured after it, away from the floats: flowAmong lets go of broken, the
+	// same memory, before other lines are written over it.
 	laid   []line
 	laidAt float32
 	// byFirst and byEnd are the spans in the order cut opens and closes them, nextFirst
@@ -695,7 +696,7 @@ func (t *tree) lineBreak(c *inlineContent, parent *box.Box, e *dom.Node, st *com
 		t.breakStyles[st] = kept
 	}
 	b := &box.Box{Kind: box.Element, Node: e, Style: st}
-	t.place(e, b)
+	t.placeNodeless(e, b)
 	first := len(c.runs)
 	c.runs = append(c.runs,
 		&textRun{box: &box.Box{Kind: box.TextRun, Style: kept}, parent: b, st: kept, lineSt: kept, span: -1, text: "\n",
@@ -1354,7 +1355,7 @@ func (c *inlineContent) cutRun(fonts box.Fonts, i int, r *textRun, soft []map[in
 			from = n - 1
 			b.WriteRune(ch)
 			emit(gap)
-			afterSpace = ch == ' '
+			afterSpace = ch == ' ' && collapses(ws)
 		case string(ch) == zeroWidthSpace || ch == softHyphenChar && r.st.Hyphens != computed.HyphensNone:
 			emit(word)
 			// a space after it follows no space: the spaces round it never collapse

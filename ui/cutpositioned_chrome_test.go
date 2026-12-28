@@ -27,7 +27,7 @@ const cutSheet = `
 	.fixed { position: fixed; width: 30px; height: 10px; }
 	.inline { display: inline-block; }
 	.placed { left: 7px; top: 3px; }
-	.near { position: relative; }
+	.near { position: relative; left: 10px; top: 4px; }
 `
 
 // TestWhatIsPlacedByAnInlineABlockCutsStandsAsInChrome holds positioned elements before,

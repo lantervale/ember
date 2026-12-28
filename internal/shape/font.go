@@ -60,11 +60,18 @@ type Font struct {
 	// presentation forms of cmap when first asked.
 	arabic *[7]*lookup
 
-	// mu guards the plans and the lookups read, and the buffer.
+	// mu guards the plans and the lookups read, and all below.
 	mu    sync.Mutex
 	plans map[planKey]*Plan
 	buf   sfnt.Buffer
+	// shaping is the run being shaped, and normalized the glyphs normalize makes of it:
+	// both used again for the next run, so nothing outside ShapeIn may hold them.
+	shaping    buffer
+	normalized []Glyph
 }
+
+// maxNormalized is the longest list of glyphs kept for the next run.
+const maxNormalized = 1024
 
 // layout is a GSUB or GPOS table.
 type layout struct {

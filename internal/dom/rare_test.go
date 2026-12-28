@@ -20,6 +20,26 @@ func TestANodeTakesNoMoreThanItsSize(t *testing.T) {
 	assert.Equal(t, uintptr(352), unsafe.Sizeof(Node{}))
 }
 
+// TestTheRarePartTakesNoMoreThanItsSize holds what an element pays for a typed style, or for
+// the answers of a :has(): Go gives 128 for it. A field another kind of element uses goes in
+// a part of its own.
+func TestTheRarePartTakesNoMoreThanItsSize(t *testing.T) {
+	assert.Equal(t, uintptr(120), unsafe.Sizeof(rare{}))
+}
+
+func TestATypedStyleAloneMakesNoOtherPart(t *testing.T) {
+	data := Data(NewElement(Div))
+	data.SetStyled("kept", 1, 0)
+	alone := *data.rare
+
+	for _, a := range accessors(t, data) {
+		if a.name != "Styled" {
+			a.set.Call([]reflect.Value{reflect.Zero(a.set.Type().In(0))})
+			assert.Equal(t, alone, *data.rare, "Set%s of a zero", a.name)
+		}
+	}
+}
+
 // accessor is a field of rare by the methods of Pipeline that read and set it.
 type accessor struct {
 	name      string

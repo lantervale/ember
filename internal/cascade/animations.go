@@ -459,6 +459,7 @@ func (t *Transitions) probe(n *dom.Node, decls []rules.Declaration) *computed.Co
 
 // probeIn is probe with the rules off sets off left out.
 func (t *Transitions) probeIn(n *dom.Node, decls []rules.Declaration, off [][]bool) *computed.Computed {
+	t.km.defaults, t.kpm.defaults = t.defaultCount, t.defaultCount
 	t.km.off, t.kpm.off, t.km.ranks, t.kpm.ranks, t.km.env, t.kpm.env = off, off, t.ranks, t.ranks, &t.env, &t.env
 	r := restyler{
 		sheets:   t.all,
