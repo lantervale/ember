@@ -101,9 +101,13 @@ func Table(columns, rows []*ui.Node, args ...ui.Arg) *ui.Node {
 		body.SetAttr(spansDown, "")
 	}
 	body.Append(rows...)
-	grid := playing(gridName, "grid", nil)
+	grid := playing(gridName, "grid", []ui.Arg{ui.BaseStyle(tableGridStyle)})
 	var foot *ui.Node
-	div := []ui.Arg{ui.Class("kit-table"), grid}
+	div := []ui.Arg{
+		ui.Class("kit-table"),
+		ui.BaseStyle(tableStyle),
+		grid,
+	}
 	for _, a := range args {
 		switch n, _ := a.(*ui.Node); {
 		case n != nil && n.TagName() == "caption":
