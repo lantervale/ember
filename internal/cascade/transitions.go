@@ -114,6 +114,10 @@ type Transitions struct {
 	// told are what the transitions did since TransitionEvents.
 	told  []TransitionEvent
 	rekey bool
+	// settling is set while settle restyles what the animations set.
+	settling bool
+	// rounds is how many times settle restyled in the last Compute.
+	rounds int
 	// resheeted is set when the sheets are not those Compute last restyled by.
 	resheeted bool
 	// km and kpm match the elements whose keyframes are worked out,
@@ -489,8 +493,8 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	r.run(root, t.stale || learned)
 	t.restyles = r.restyles
 	t.stale = false
-	if (len(t.anims) > 0 || t.rekey) && t.animate() {
-		r.run(root, false)
+	if len(t.anims) > 0 || t.rekey {
+		t.settle(func() { r.run(root, false) })
 	}
 	t.refresh()
 

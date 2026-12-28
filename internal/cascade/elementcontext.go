@@ -29,9 +29,11 @@ type ctx struct {
 	// inherited are the custom properties the element starts from, and
 	// reads the names of those its values asked for (Computed.Reads).
 	inherited computed.Customs
-	reads     []string
-	trans     values.Transitions
-	anims     values.Animations
+	// shown, when set, are the custom properties it has, already worked out.
+	shown *computed.Customs
+	reads []string
+	trans values.Transitions
+	anims values.Animations
 	// over is what the element's animations set on its style; transit is
 	// the restyler's, for moving, which runs transitions when transits is
 	// set.
