@@ -10,11 +10,12 @@ import (
 // containedAxes are the axes n's size containment frees from its content:
 // both for contain: size, a size container or content-visibility: hidden,
 // the width for inline-size.
-// Containment skips non-atomic inline boxes, tables and their parts.
+// Containment skips non-atomic inline boxes, tables and their parts, and a ruby's annotations.
 func (n *node) containedAxes() bools {
 	st := n.st
 	switch {
-	case st.Display == computed.Inline && !n.replaced, st.Table, st.TablePart != computed.NoTablePart:
+	case st.Display == computed.Inline && !n.replaced, st.Table, st.TablePart != computed.NoTablePart,
+		st.Ruby == computed.RubyText:
 		return bools{}
 	case st.ContainerType == computed.ContainerSize, st.Contain&computed.ContainSize != 0,
 		st.ContentVisibility == computed.ContentHidden:
