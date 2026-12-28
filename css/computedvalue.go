@@ -109,6 +109,7 @@ func (ins Inspector) cascaded(names []string) map[string]cascadedValue {
 	inherit(set, inherited, out)
 	inlinifiedFixed(out, on.Style())
 	blockifiedFixed(out, on.Style())
+	scrollingFixed(on, set, out)
 	ins.moved(names, out)
 	if set.InTopLayer() {
 		topLayerFixed(out)
@@ -209,11 +210,8 @@ func (ins Inspector) movingValue(name string) (string, bool) {
 	if !moves {
 		return "", false
 	}
-	write := movingText[name]
-	if write == nil {
-		write = func(c *computed.Computed) string { return writtenMoving(name, c) }
-	}
-	text := write(shown)
+	text := textOf(name, shown)
+
 	return text, text != ""
 }
 
