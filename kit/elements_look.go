@@ -63,7 +63,8 @@ func plainElementsLook() []rule {
 	}
 }
 
-// controlElementsLook is what a control starts from: a choice its text on one line, a dialog its place over the page, hidden while it is closed.
+// controlElementsLook is what a control starts from: a choice its text on one line, a
+// dialog its place over the page, hidden while it is closed.
 func controlElementsLook() []rule {
 	open := selector.Any().Attr(selector.Attr("open"))
 
