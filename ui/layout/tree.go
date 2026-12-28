@@ -1123,14 +1123,15 @@ func (t *tree) lift(owner *node, items []item) []item {
 func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 	cb := size{n.final.size.w - n.final.padding.horizontal() - n.final.border.horizontal(), none}
 	moved := map[*box.Box]bool{}
+	holder := n.nearestElement()
 	for _, c := range n.cuts {
 		for _, e := range c.blocks {
 			if b := of[e]; b != nil && b.Parent == n.box && !moved[b] {
 				moved[b] = true
 				b.Unsettle()
-				b.Pos = b.Pos.Add(movedAround(dom.DrawnIn(e), n.box.Node, cb))
+				b.Pos = b.Pos.Add(movedAround(dom.DrawnIn(e), holder, cb))
 				b.Cuts = true
-				b.Stacked, b.StackZ = stackOf(e, n.box.Node)
+				b.Stacked, b.StackZ = stackOf(e, holder)
 			}
 		}
 	}
