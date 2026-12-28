@@ -1,4 +1,4 @@
-// Command styles writes the computed style of every part of the kit, with every option and in
+// Command kitstyles writes the computed style of every part of the kit, with every option and in
 // every container, one element a line, for kitdiff to compare with another commit's: the
 // part, its container, the option and the element's place in the part, then its properties,
 // all between tabs.
@@ -21,6 +21,10 @@ import (
 	"github.com/lantervale/ember/ui/internal/pages"
 )
 
+// alone is the container of nothing round the part, where the options are tried two at a time
+// as well.
+const alone = "nothing"
+
 func main() {
 	out := bufio.NewWriter(os.Stdout)
 	for _, part := range slices.Sorted(maps.Keys(parts())) {
@@ -39,14 +43,13 @@ func write(out *bufio.Writer, part, container string) {
 	build, around := parts()[part], containers()[container]
 	made := map[string]*ui.Node{}
 	all := options()
+	if container == alone {
+		maps.Copy(all, together())
+	}
 	names := slices.Sorted(maps.Keys(all))
 	for _, name := range names {
 		asked := all[name]
-		var args []ui.Arg
-		if asked.args != nil {
-			args = asked.args()
-		}
-		n := build(args...)
+		n := build(asked.given()...)
 		page.Body().Append(around(n))
 		if asked.states != 0 {
 			pages.Pin(page, n, asked.states)

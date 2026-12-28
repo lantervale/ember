@@ -1,6 +1,8 @@
 package main
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
@@ -54,15 +56,53 @@ func looks() map[string]func() ui.Arg {
 }
 
 func attributes() map[string]string {
+	const yes = "true"
+
 	return map[string]string{
 		"disabled":       "",
 		"readonly":       "",
 		"hidden":         "",
-		"aria-disabled":  "true",
-		"aria-selected":  "true",
-		"aria-checked":   "true",
+		"aria-disabled":  yes,
+		"aria-selected":  yes,
+		"aria-checked":   yes,
 		"data-zoomed":    "",
 		"data-placed":    "",
 		"data-minimised": "",
 	}
+}
+
+// together are the states and the options that act as one, two at a time: a window zoomed and
+// minimised, a tooltip on what is disabled.
+func together() map[string]option {
+	all := options()
+	acting := []string{"hovered", "pressed", "focused", "Tooltip", "Checked", "Compact", "Segmented", "Fill"}
+	for name := range attributes() {
+		acting = append(acting, "["+name+"]")
+	}
+	slices.Sort(acting)
+
+	pairs := map[string]option{}
+	for i, first := range acting {
+		for _, second := range acting[i+1:] {
+			pairs[first+" and "+second] = both(all[first], all[second])
+		}
+	}
+
+	return pairs
+}
+
+func both(first, second option) option {
+	return option{
+		args:   func() []ui.Arg { return append(first.given(), second.given()...) },
+		states: first.states | second.states,
+	}
+}
+
+// given is the args of the option, none for a state alone.
+func (o option) given() []ui.Arg {
+	if o.args == nil {
+		return nil
+	}
+
+	return o.args()
 }

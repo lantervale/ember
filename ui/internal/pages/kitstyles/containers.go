@@ -9,7 +9,7 @@ import (
 // containers are what a program puts a part in, each round the part it is given.
 func containers() map[string]func(n *ui.Node) *ui.Node {
 	return map[string]func(n *ui.Node) *ui.Node{
-		"nothing":        func(n *ui.Node) *ui.Node { return html.Div(n) },
+		alone:            func(n *ui.Node) *ui.Node { return html.Div(n) },
 		"Row":            func(n *ui.Node) *ui.Node { return kit.Row(n) },
 		"Column":         func(n *ui.Node) *ui.Node { return kit.Column(n) },
 		"Toolbar":        func(n *ui.Node) *ui.Node { return kit.Toolbar(n) },

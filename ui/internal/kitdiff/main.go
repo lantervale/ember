@@ -1,5 +1,5 @@
 // Command kitdiff computes the style of every part of the kit, with every option and in every
-// container (its folder styles), at a base revision and in the working tree, and reports each
+// container (the page kitstyles), at a base revision and in the working tree, and reports each
 // property that changed. emberdiff compares pictures of parts that stand alone; this one
 // finds what two parts do to each other.
 //
@@ -18,7 +18,7 @@ import (
 )
 
 // stylesFolder is the program that writes the styles, in the module.
-const stylesFolder = "ui/internal/kitdiff/styles"
+const stylesFolder = "ui/internal/pages/kitstyles"
 
 func main() { os.Exit(compare()) }
 
