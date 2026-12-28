@@ -574,9 +574,10 @@ func (d *Document) lay(size geom.Vec2) {
 		d.landFonts()
 	}
 	for _, n := range d.tree.Dropped {
-		if d.inDocument(n) {
+		if d.inDocument(n) || detached(n) {
 			dom.Data(n).Placed = nil
-		} else if d.PopoverOpen(n) {
+		}
+		if !d.inDocument(n) && d.PopoverOpen(n) {
 			d.HidePopover(n)
 		}
 		d.tips, d.followers = dropNode(d.tips, n), dropNode(d.followers, n)
@@ -762,8 +763,10 @@ func (d *Document) collectAll() {
 		return !n.IsText()
 	})
 
-	clear(d.controls[len(d.controls):cap(d.controls)])
-	clear(d.forms[len(d.forms):cap(d.forms)])
+	forgetPast(d.controls)
+	forgetPast(d.forms)
+	forgetPast(d.choices.imgs)
+	forgetPast(d.prioritized)
 	d.forgetGone()
 }
 

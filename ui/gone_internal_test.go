@@ -83,17 +83,89 @@ func TestAPageDoesNotKeepTheFieldsItDrops(t *testing.T) {
 			}
 			runtime.GC()
 
-			held := 0
-			for _, field := range gone {
-				if field.Value() != nil {
-					held++
-				}
-			}
-
-			assert.LessOrEqual(t, held, last)
+			assert.LessOrEqual(t, stillHeld(gone), last)
 			runtime.KeepAlive(d)
 		})
 	}
+}
+
+// A page of fields dropped at once is let go of too, once the page changes again: one that
+// stayed would hold all it was dropped with, as it knows its parent.
+func TestAPageDoesNotKeepFieldsDroppedTogether(t *testing.T) {
+	const dropped = 20
+	for name := range fieldsUsed() {
+		t.Run(name, func(t *testing.T) {
+			d := usualDocument()
+			d.Body().Append(Div(Text("it stays")))
+			win := platform.NewWindow(platform.Size(400, 300))
+			win.Add(d)
+			app := ember.New().AddEntities(win)
+
+			gone := dropTogether(d, name, dropped, app)
+			for range 2 {
+				d.Body().Append(Div(Text("more")))
+				app.RunFrames(2)
+			}
+			runtime.GC()
+
+			assert.Zero(t, stillHeld(gone))
+			runtime.KeepAlive(d)
+		})
+	}
+}
+
+func stillHeld(gone []weak.Pointer[Node]) int {
+	held := 0
+	for _, field := range gone {
+		if field.Value() != nil {
+			held++
+		}
+	}
+
+	return held
+}
+
+//go:noinline
+func dropTogether(d *Document, name string, count int, app *world.World) []weak.Pointer[Node] {
+	var gone []weak.Pointer[Node]
+	list := Div()
+	for range count {
+		field := fieldsUsed()[name].made
+		list.Append(field)
+		gone = append(gone, weak.Make(field))
+	}
+	d.Body().Append(list)
+	app.RunFrames(3)
+	for _, field := range list.Children() {
+		fieldsUsed()[name].use(d, field)
+	}
+	app.RunFrames(2)
+	d.Body().Remove(list)
+
+	return gone
+}
+
+func TestAModalDialogThatLeavesThePageHoldsItNoLonger(t *testing.T) {
+	size := geom.V2(400, 300)
+	first, second := usualDocument(), usualDocument()
+	dialog, button := element(dom.Dialog, Text("Quit?")), element(dom.Button, Text("under it"))
+	first.Body().Append(button, dialog)
+	first.ShowModal(dialog)
+	first.Layout(size)
+	require.Equal(t, 0, first.scopeOf(button))
+	require.Len(t, first.modals, 1)
+
+	first.Body().Remove(dialog)
+	first.Layout(size)
+	assert.Empty(t, first.modals, "the page answers again")
+
+	second.Body().Append(dialog)
+	second.Layout(size)
+	assert.True(t, second.Open(dialog))
+	assert.Empty(t, second.modals)
+	shown, ok := second.machine(dialog).(*control.Dialog)
+	require.True(t, ok)
+	assert.False(t, shown.Modal, "open there, and not modal")
 }
 
 //go:noinline

@@ -754,7 +754,11 @@ func (t *tree) sweep() {
 	if keep == nil {
 		return
 	}
-	defer func() { keep.replaced, keep.gone = t.replaced[:0], t.gone[:0] }()
+	defer func() {
+		clear(t.replaced)
+		clear(t.gone)
+		keep.replaced, keep.gone = t.replaced[:0], t.gone[:0]
+	}()
 	for _, k := range t.replaced {
 		if t.out.Of[k.key] == k.box {
 			t.drop(k.key)

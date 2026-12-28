@@ -510,8 +510,13 @@ type candidate struct {
 func (d *Document) retarget() {
 	if d.restructure || !d.targeted {
 		d.candidates, d.shows, d.shortcutItems = d.candidates[:0], d.shows[:0], d.shortcutItems[:0]
-		d.radios = d.radios[:0]
+		d.radios, d.group = d.radios[:0], d.group[:0]
 		dom.WalkShown(d.html, d.found)
+		forgetPast(d.candidates)
+		forgetPast(d.shows)
+		forgetPast(d.shortcutItems)
+		forgetPast(d.radios)
+		forgetPast(d.group)
 		d.restructure = false
 	}
 	for _, n := range d.shows {
@@ -539,7 +544,7 @@ func (d *Document) retarget() {
 		}
 		targets = append(targets, control.Target[*Node]{Key: n, TabIndex: i, Scope: d.scopeOf(n)})
 	}
-	clear(targets[len(targets):cap(targets)])
+	forgetPast(targets)
 	d.targets[d.flip] = targets
 	d.focus.SetTargets(targets)
 	d.autofocus(targets)
@@ -681,6 +686,7 @@ func (d *Document) interact(c *twod.Canvas) bool {
 			d.dispatch(w, e)
 		}
 	}
+	clear(d.events)
 	d.events = d.events[:0]
 	if d.releasing {
 		d.capture, d.releasing = nil, false
@@ -2051,6 +2057,8 @@ func (d *Document) states() {
 	for _, n := range d.within {
 		add(n)
 	}
+	forgetPast(d.within)
+	forgetPast(d.stated)
 	d.pin()
 }
 
