@@ -43,7 +43,9 @@ func TestAnEmptyInlineOfPositionRelativePlacesWhatItHolds(t *testing.T) {
 		{"in a block of its own", func(span *ui.Node) []*ui.Node { return []*ui.Node{block(), html.Div(span), block()} }},
 		{"in another inline", func(span *ui.Node) []*ui.Node { return []*ui.Node{html.B(span), block()} }},
 	}
-	styles := []string{"top: 0; left: 0", "bottom: 0; right: 0", "top: 100%; left: 100%", "left: 5px", "", "inset: 0; width: auto"}
+	styles := []string{
+		"top: 0; left: 0", "bottom: 0; right: 0", "top: 100%; left: 100%", "left: 5px", "", "inset: 0; width: auto",
+	}
 	spans := []string{"", "left: 7px; top: 3px", "padding: 0 4px", "position: static"}
 
 	d := usual.Document(css.CSS(sheet))
