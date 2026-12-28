@@ -245,8 +245,8 @@ var initialFont = computed.Font{Family: []string{"sans-serif"}, Size: 16, Weight
 
 // medium is what the Document answers the media features that aren't
 // its viewport's with. The pointer is its window's, the outermost
-// Document's, and so are the screen, its viewport, and whether that
-// window is inactive.
+// Document's, and so are the screen it is on, and whether that window is
+// inactive. Where no screen is known, an iframe answers that window for it.
 func (d *Document) medium() conditions.Media {
 	top := d
 	for top.framed != nil {
@@ -255,13 +255,24 @@ func (d *Document) medium() conditions.Media {
 	m := conditions.Media{Dark: d.ColorScheme() == platform.AppearanceDark, ReducedMotion: d.ReducedMotion(),
 		ForcedColors: d.ForcedColors(), Touch: top.touch, TouchOnly: d.TouchOnly(), Font: d.fontUnits(d.initialFont),
 		Inactive: top.inactive}
-	if d.framed != nil {
-		m.ScreenWidth, m.ScreenHeight = top.laidAt.X, top.laidAt.Y
+	screen := top.screen()
+	if screen == (geom.Vec2{}) && d.framed != nil {
+		screen = top.laidAt
 	}
+	m.ScreenWidth, m.ScreenHeight = screen.X, screen.Y
 	if c := d.Contrast(); c != ContrastNoPreference {
 		m.Contrast = c.String()
 	}
 	return m
+}
+
+// screen is the size of the screen d's window is on, zero for none known.
+func (d *Document) screen() geom.Vec2 {
+	if d.owner.win == nil {
+		return geom.Vec2{}
+	}
+
+	return d.owner.win.ScreenSize()
 }
 
 // notePointer records whether the pointer last used is a finger on the
