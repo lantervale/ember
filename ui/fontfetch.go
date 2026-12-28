@@ -25,7 +25,9 @@ import (
 // is written there or, for a sheet that says where it came from (From),
 // in full, when no file system of the Document holds it. sheet is the
 // address of the sheet whose rule names the font, "" when it says none:
-// what a request for it gives as its referrer.
+// what a request for it gives as its referrer. modifiers is how the src
+// asks for the request to be made, zero for one that says nothing of it:
+// ember checks none of them, as with an ImageFetcher.
 //
 // It is called on the frame, in the middle of a layout, and must not
 // wait: no network, no disk, no lock a fetch keeps while it runs. It
@@ -34,7 +36,7 @@ import (
 // most once and a few fonts at a time, so fetch may take as long as it
 // needs and must be safe to run beside others. With bytes held, fetch is
 // not called; with neither, the font is one that failed.
-type FontFetcher func(url, sheet string) (held []byte, fetch func() ([]byte, error))
+type FontFetcher func(url, sheet string, modifiers RequestModifiers) (held []byte, fetch func() ([]byte, error))
 
 // FetchFonts has fetch get the fonts of the @font-face rules whose
 // files the Document's file systems don't hold: those of a sheet given
@@ -306,7 +308,7 @@ func fontRanges(ranges []fontfaces.Range) []fonts.Range {
 func (p *pageFonts) file(f fontfaces.Face, sources []fontfaces.Source) *fonts.File {
 	var key strings.Builder
 	for _, s := range sources {
-		key.WriteString(s.URL + "\x00" + s.Local + "\x00")
+		key.WriteString(computed.RequestAddress(s.URL, s.Modifiers) + "\x00" + s.Local + "\x00")
 	}
 	if file, ok := p.files[key.String()]; ok {
 		return file
@@ -382,16 +384,16 @@ func (d *Document) fontSources(file *fonts.File) []fontSource {
 		case inline:
 			out = append(out, fontSource{name: "data:…", get: func() ([]byte, error) { return data, nil }})
 		case p.fetch != nil:
-			out = append(out, fetcherSource(p.fetch, s.URL, p.asked[file].From))
+			out = append(out, fetcherSource(p.fetch, s, p.asked[file].From))
 		}
 	}
 	return out
 }
 
-// fetcherSource is what fetch answers for the font at url, named by the
+// fetcherSource is what fetch answers for the font of s, named by the
 // sheet at sheet.
-func fetcherSource(fetch FontFetcher, url, sheet string) fontSource {
-	held, get := fetch(unfragmented(url), sheet)
+func fetcherSource(fetch FontFetcher, s fontfaces.Source, sheet string) fontSource {
+	held, get := fetch(unfragmented(s.URL), sheet, s.Modifiers)
 	switch {
 	case held != nil:
 		get = func() ([]byte, error) { return held, nil }
@@ -399,7 +401,7 @@ func fetcherSource(fetch FontFetcher, url, sheet string) fontSource {
 		get = func() ([]byte, error) { return nil, errNothingGiven }
 	}
 
-	return fontSource{name: url, get: get, held: held != nil}
+	return fontSource{name: s.URL, get: get, held: held != nil}
 }
 
 var (

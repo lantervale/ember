@@ -103,7 +103,7 @@ func TestTextIsMeasuredAgainInAFaceASheetAddsLast(t *testing.T) {
 	size := geom.V2(600, 200)
 
 	files := map[string][]byte{"mono.ttf": gomono.TTF, "wide.ttf": goregular.TTF}
-	held := func(url, _ string) ([]byte, func() ([]byte, error)) { return files[url], nil }
+	held := func(url, _ string, _ ui.RequestModifiers) ([]byte, func() ([]byte, error)) { return files[url], nil }
 
 	for _, c := range []struct{ name, before string }{
 		{"a face the Document had before", mono},
