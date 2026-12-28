@@ -295,6 +295,7 @@ The choices that shape ember, one short file each: what was decided, what else w
 | 0320 | [A name read above restyles where the others are](0320-a-name-read-above-asks-for-the-others.md) | core |
 | 0321 | [A control carries its style, and the program wins over it](0321-a-control-carries-its-style-and-the-program-wins-over-it.md) | api |
 | 0322 | [One tree, in package dom, for apps and for web pages](0322-one-tree-in-package-dom.md) | api |
+| 0323 | [A picture fetcher is handed the request modifiers](0323-a-picture-fetcher-is-handed-the-request-modifiers.md) | api |
 
 ## Writing one
 

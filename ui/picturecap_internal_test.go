@@ -58,7 +58,7 @@ func declaredGIF(w, h uint16) []byte {
 }
 
 func servedOnly(data []byte) ImageFetcher {
-	return func(string) ([]byte, error) { return data, nil }
+	return func(string, RequestModifiers) ([]byte, error) { return data, nil }
 }
 
 func TestAPictureDeclaringMorePixelsThanTheCapIsRefusedUndecoded(t *testing.T) {
