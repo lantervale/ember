@@ -457,19 +457,17 @@ func accentInk(st *computed.Computed, alpha float32) color.Color {
 	return fade(st.AccentColor, alpha)
 }
 
-// MarkerShown is the style the marker box b draws in: a ::marker a rule styles in its own as
-// it stands, moving with its transitions, else its item's. The one b was laid out in may
-// be older, as a change of its colour lays nothing out. A summary's marker is drawn in the summary's.
-func MarkerShown(b *box.Box) *computed.Computed {
-	n := b.Node
-	if n == nil || n.Tag() == dom.Summary || dom.Data(n).Marker() == nil {
-		return shown(b)
-	}
-	if g := dom.Data(n).MarkerNode(); g != nil && dom.Data(g).Shown != nil {
-		return dom.Data(g).Shown
+// markerShown is the style the marker box b draws in: a ::marker a rule styles in its own as
+// it stands, else its item's. The one b was laid out in may be older, as a change of
+// its colour lays nothing out. A summary's marker is drawn in the summary's.
+func markerShown(b *box.Box) *computed.Computed {
+	if b.Node != nil && b.Node.Tag() != dom.Summary {
+		if own := dom.MarkerShown(b.Node); own != nil {
+			return own
+		}
 	}
 
-	return dom.Data(n).Marker()
+	return shown(b)
 }
 
 // probeMarker has the marker take the pointer as its item's, with its own cursor, over
@@ -490,7 +488,7 @@ func (p *painter) probeMarker(e entry, st *computed.Computed) {
 // top is 0.670em above the baseline, from the marker's start, pointing
 // right while closed and down while open, in the summary's colour.
 func (p *painter) marker(e entry, alpha float32) {
-	st := MarkerShown(e.b)
+	st := markerShown(e.b)
 	if p.probing {
 		p.probeMarker(e, st)
 		return
