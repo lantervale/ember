@@ -82,7 +82,7 @@ func (r *restyler) tries(x *ctx, c *computed.Computed, casc cascaded, root bool)
 		if !turned {
 			continue
 		}
-		y.cascaded(cascaded{longhands: long, custom: casc.custom, flow: casc.flow}, root)
+		y.cascaded(cascaded{longhands: long, custom: casc.custom, flow: casc.flow, list: casc.list}, root)
 		t.Anchoring.Tries = nil
 		out = append(out, t)
 	}

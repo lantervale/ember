@@ -161,8 +161,7 @@ func valuesOf(
 	out := make(map[string]cascadedValue, len(names))
 	var inherited []string
 	for _, name := range names {
-		d := set.Declaration(name)
-		v, kw := x.declaredValue(name, d)
+		d, v, kw := x.declaredValue(name, set.Declaration(name))
 		switch {
 		case kw == kwInherit, kw == kwUnset && properties.Known[name].Inherited:
 			inherited = append(inherited, name)
@@ -212,25 +211,29 @@ func valuesOf(
 
 // declaredValue is the value d gives the longhand name, as ctx.apply
 // reads it, or the global keyword that stands in its place: unset for
-// no declaration and for a value that cannot be read.
-func (x *readBack) declaredValue(name string, d *Declaration) ([]Component, string) {
+// no declaration and for a value that cannot be read. It comes with the
+// declaration it is of: d, or the one left under a d that rolls back.
+func (x *readBack) declaredValue(name string, d *Declaration) (*Declaration, []Component, string) {
 	if d == nil {
-		return nil, kwUnset
+		return nil, nil, kwUnset
 	}
 	v, ok := x.valueOf(name, d)
 	if !ok || len(items(v)) == 0 {
-		return nil, kwUnset
+		return d, nil, kwUnset
 	}
 	v = items(v)
+	if keyword := settledKeyword(v); keyword.RollsBack() {
+		return x.declaredValue(name, x.LeftUnder(name, d, keyword))
+	}
 	if kw := globalKeyword(v); kw != "" {
-		return nil, kw
+		return d, nil, kw
 	}
 	if sourceOf(d).substituted() {
 		if chk := checks[name]; chk != nil && chk(v) != nil {
-			return nil, kwUnset
+			return d, nil, kwUnset
 		}
 	}
-	return v, ""
+	return d, v, ""
 }
 
 // elementColour is the colour of the element whose style s is, in
