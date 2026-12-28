@@ -110,6 +110,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 | | all three blend in encoded sRGB as Chrome's and are cut to the box, rounded or not |
 | `repeating-linear-gradient()`, `repeating-radial-gradient()`, `repeating-conic-gradient()` | the same, their stops repeated along the line past the last and before the first; the seam between a period's last colour and the next's first is a hard edge, as Chrome's; stops all at one place fill with the last one's colour, as Chrome does (the specification says their mean) |
 | `image-set(<image or "address"> [<resolution>] [type("image/…")], …)` | wherever an image goes: of the pictures of a type the program reads, the one of the least resolution that covers the screen's, else of the greatest; `x`, `dppx`, `dpi`, `dpcm` or math, `1x` where none is written. A picture of `2x` is drawn at half its pixels, and only the picture chosen is fetched. `-webkit-image-set()` is read as it |
+| `filter(<image or "address">, <filter functions>)` | in `background-image` and `background` alone: the picture shown through the functions of the `filter` property but `url()`, as `filter(url(hero.png), grayscale(1))`, the element and its other backgrounds left as they are. The filters work on the picture at the size it is drawn, their lengths unscaled, and what they draw past it is cut. The specification has it; Chrome doesn't |
 
 ## Properties
 
@@ -199,7 +200,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `direction` and `unicode-bidi` ([below](#right-to-left))
 - `writing-mode`
 - `text-orientation` and `text-combine-upright` ([below](#writing-modes))
-- `text-transform` (in text fields too: drawn cased, the value kept as typed, the caret and selection following what's drawn)
+- `text-transform`, by the rules of the text's language (its `lang`) for Turkish, Azeri, Lithuanian and Greek: `istanbul` in Turkish is `İSTANBUL`, and Greek capitals drop their accents (in text fields too: drawn cased, the value kept as typed, the caret and selection following what's drawn)
 - small capitals (in text fields, a select's list and a broken picture's alt text too)
 - `white-space` (a tab it keeps goes to the next stop, `tab-size` spaces of the font apart or a length, measured from the line's start before its indent; under `pre` spaces and tabs do not hang: they wrap as a word does where they do not fit; and a carriage return takes no room and breaks no line; under `break-spaces` the spaces and tabs take room at a line's end too, a line may break after any of them but not before the first after a word, unless `overflow-wrap` or `word-break: break-word` lets words break and it does not fit, and `justify` widens those between words alone, [decision 0178](../99-decisions/0178-spaces-break-spaces-keeps-are-units-of-a-line-and-break-all-reads-letters-as-ideographs.md)) and its longhands `white-space-collapse` (`collapse`, `preserve`, `preserve-breaks`, `break-spaces`) and `text-wrap-mode` (`wrap`, `nowrap`)
 - An ideographic space (U+3000) never collapses. A line may break after it, and at a line's end it hangs, with the spaces between it and another; `break-spaces` has it take room there, and `pre` keeps it on its line. It counts in a box's `max-content` width, and `justify` widens it, as in Chrome.
@@ -1103,7 +1104,7 @@ An `@media` rule applies, its `@property` and `@function` rules too, while its q
 | `all`, `screen` | hold; `print` and any other type never do |
 | `width`, `height`, `aspect-ratio`, `resolution`, each with `min-` and `max-` | the viewport and the window's pixel ratio; lengths in `px`, `em` and `rem` (16px), the other absolute units too, the viewport's (`vw`, `vh`, `vmin`, `vmax`, and their `s`, `l` and `d` forms), the initial font's (`ex`, `ch`, `cap`, `ic`, `lh` and their root ones, measured in the Document's initial family at 16px), and a `calc()`, `min()`, `max()` or `clamp()` of them, as `(max-width: calc(1120px - 1px))` or `(min-width: calc(50vh + 100px))`; ranges as `(width >= 600px)` and `(400px <= width < 900px)` |
 | `orientation` | `portrait` when the viewport is as high as wide or higher |
-| `device-width`, `device-height`, `device-aspect-ratio` | the viewport's; in an iframe, that of the outermost Document |
+| `device-width`, `device-height`, `device-aspect-ratio` | the screen the window is on, as `win.ScreenSize()` has it; where none is known, the viewport of the outermost Document |
 | `hover`, `pointer` | `hover` and `fine`: a mouse; `none` and `coarse` while the pointer last used is a finger on a touchscreen, until the mouse moves (a trackpad's fingers are the mouse's) |
 | `any-hover`, `any-pointer` | `hover` and `fine`, and `coarse` too after a finger on a touchscreen; `none` and `coarse` alone on a Document with `ui.TouchOnly()` |
 | `prefers-color-scheme` | `light`; [the program's or the system's](#the-users-preferences) |

@@ -39,6 +39,8 @@ func imageTextOf(el cascade.ImageElement, s values.Image) string {
 		return imageFunctionTextOf(el, s.Function)
 	case values.ImageSet:
 		return imageSetTextOf(el, s.Choices)
+	case values.ImageFiltered:
+		return filterImageTextOf(el, s.Filtered)
 	}
 
 	return ""
@@ -388,6 +390,18 @@ func imageSetTextOf(el cascade.ImageElement, choices []values.ImageChoice) strin
 	}
 
 	return fnImageSet + "(" + strings.Join(parts, ", ") + ")"
+}
+
+// filterImageTextOf is a filter()'s text: its picture, then its filters as
+// the filter property computes them.
+func filterImageTextOf(el cascade.ImageElement, filtered *values.FilteredImage) string {
+	if filtered == nil {
+		return ""
+	}
+	picture := imageTextOf(el, filtered.Picture)
+	filters := filtersText(el.Filters(filtered.Filters))
+
+	return fnFilter + "(" + picture + ", " + filters + ")"
 }
 
 // mediaTypeText is type() of an image-set()'s picture.
