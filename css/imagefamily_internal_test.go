@@ -17,7 +17,7 @@ func imageLayers(t *testing.T, value string) [][]Component {
 	t.Helper()
 	decls, _ := ParseInline("background-image: "+value, Browser())
 	require.Len(t, decls, 1, value)
-	v := items(sourceOf(&decls[0]).value)
+	v := items(sourceOf(&decls[0]).value())
 
 	return splitOn(v, func(c Component) bool { return c.Kind == Comma })
 }

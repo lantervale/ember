@@ -75,6 +75,21 @@ func TestAFileDialogListsAFolderFoldersFirst(t *testing.T) {
 		[]string{kit.CellOf(row, 0).Text(), kit.CellOf(row, 1).Text(), kit.CellOf(row, 2).Text(), kit.CellOf(row, 3).Text()})
 }
 
+func TestTheRowsOfAFileDialogAreStripedAndHovered(t *testing.T) {
+	const none = "#00000000"
+	s, fd := dialog(t)
+	fd.Open("pictures")
+	s.frames(2)
+	rows := kit.TableRows(fd.Table())
+	assert.Equal(t, none, computed(s, rows[0], "background-color"))
+	assert.NotEqual(t, none, computed(s, rows[1], "background-color"), "every second row")
+
+	s.in.SetMouse(rows[0].Box().Center())
+	s.frames(2)
+
+	assert.NotEqual(t, none, computed(s, rows[0], "background-color"), "under the pointer")
+}
+
 func TestAFolderOpensInPlaceAndBackReturns(t *testing.T) {
 	s, fd := dialog(t)
 	fd.Open("pictures")

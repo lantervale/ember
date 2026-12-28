@@ -73,7 +73,7 @@ func (t *tree) gatherRuby(c *inlineContent, parent *box.Box, e *dom.Node, st *co
 		Node:  e,
 		Style: st,
 	}
-	t.place(e, b)
+	t.placeNodeless(e, b)
 	first := len(c.runs)
 	inner := len(c.spans)
 

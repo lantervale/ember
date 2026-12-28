@@ -148,6 +148,9 @@ func (d *Document) closed(n *Node, m *control.Dialog) {
 // scopeOf is the modal scope n is in: the place, from 1, of the innermost
 // open modal dialog holding it, 0 for the page.
 func (d *Document) scopeOf(n *Node) int {
+	if len(d.modals) == 0 {
+		return 0
+	}
 	for p := n; p != nil; p = p.Parent() {
 		if !opens(p) {
 			continue

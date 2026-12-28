@@ -18,7 +18,8 @@ import (
 // sheet of them again. It is for a sheet whose rules are added and
 // removed one at a time, as a page's scripts do.
 func ParseRules(name, src string, opts ...ParseOption) ([]*Sheet, []Warning) {
-	p := parser{file: name, toks: Tokenize(src)}
+	src = preprocess(src) // the names of the sheets are parts of the text they keep
+	p := parser{file: name, src: src, toks: Tokenize(src)}
 	for _, o := range opts {
 		o(&p)
 	}
@@ -33,7 +34,7 @@ func ParseRules(name, src string, opts ...ParseOption) ([]*Sheet, []Warning) {
 			p.warnf(Pos{Line: 1, Col: 1}, "the sheet's address %q is no address: %v", p.from, err)
 		}
 	}
-	at := cursor{src: preprocess(src), pos: Pos{Line: 1, Col: 1}}
+	at := cursor{src: src, pos: Pos{Line: 1, Col: 1}}
 	var parts []*Sheet
 	for {
 		for k := p.peek().Kind; k == Whitespace || k == CDO || k == CDC; k = p.peek().Kind {

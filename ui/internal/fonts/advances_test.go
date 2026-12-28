@@ -1,6 +1,7 @@
 package fonts //nolint:testpackage // tests unexported internals
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -41,9 +42,11 @@ func TestTheAdvancesKeptLeaveWhenAFaceArrives(t *testing.T) {
 }
 
 func TestTheAdvancesKeptAreBoundedTheOlderHalfLeavingFirst(t *testing.T) {
-	var a advances
-	a.limit = 2 * (measureCost + 1) * 2
-	key := func(text string) advanceKey { return advanceKey{text: text} }
+	key := func(letter string) advanceKey { return advanceKey{text: strings.Repeat(letter, largestBlock)} }
+	var two measures
+	two.keep(key("a").pack(nil), measured{})
+	two.keep(key("b").pack(nil), measured{})
+	a := advances{limit: 2 * two.bytes()}
 
 	a.put(key("a"), measured{width: 1})
 	a.put(key("b"), measured{width: 2})

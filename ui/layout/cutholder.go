@@ -6,13 +6,13 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
-	"github.com/lantervale/ember/ui/internal/box"
 )
 
-// containInCuts gives the absolute boxes that n's child kid hands up, waiting, the
-// containing block of the nearest positioned inline element round each that n's blocks
-// cut, where there is one. content is where n's content starts, as wide as it is.
-func (t *tree) containInCuts(n, kid *node, waiting []oofCandidate, content geom.Rect) {
+// containInCuts gives the absolute boxes waiting in n the containing block of the nearest
+// positioned inline element round each that n's blocks cut, where there is one: moves says
+// they move as position: relative moves that element. content is where n's content starts,
+// as wide as it is.
+func (t *tree) containInCuts(n *node, moves bool, waiting []oofCandidate, content geom.Rect) {
 	if len(n.cuts) == 0 {
 		return
 	}
@@ -30,13 +30,22 @@ func (t *tree) containInCuts(n, kid *node, waiting []oofCandidate, content geom.
 			continue
 		}
 
-		if kid.inline != nil && kid.box.Kind == box.AnonymousBlock {
-			// what a block holds moves with the block, once it is written (placeCuts)
-			moved := movedAround(cut.box.Node, n.box.Node, size{content.W, none})
+		if moves {
+			moved := movedAround(cut.box.Node, n.nearestElement(), size{content.W, none})
 			area.offset = point{area.offset.x + moved.X, area.offset.y + moved.Y}
 		}
 		c.area = &area
 	}
+}
+
+// movedInCuts is how far position: relative moves k, a child of n out of the flow, with the
+// inline elements round it that n's blocks cut; n's content is width wide.
+func (n *node) movedInCuts(k *node, width float32) geom.Vec2 {
+	if len(n.cuts) == 0 {
+		return geom.Vec2{}
+	}
+
+	return movedAround(dom.DrawnIn(k.box.Node), n.nearestElement(), size{width, none})
 }
 
 // positionedCut is the nearest positioned inline element round e that n's blocks cut, nil
@@ -125,6 +134,18 @@ func (t *tree) cutEnds(k *node, cut *cutInline) (geom.Rect, geom.Rect, bool) {
 	last.X, last.Y = last.X+at.x, last.Y+at.y
 
 	return first, last, ok
+}
+
+// nearestElement is n's element, or for an anonymous box that of the nearest box round it
+// that has one: what is above it is round n as a whole, not round what n holds.
+func (n *node) nearestElement() *dom.Node {
+	for b := n; b != nil; b = b.parent {
+		if b.box.Node != nil {
+			return b.box.Node
+		}
+	}
+
+	return nil
 }
 
 // movedAround is how far position: relative moves e and the inline elements round it, up

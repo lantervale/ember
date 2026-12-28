@@ -48,9 +48,9 @@ func TestEachDeclarationHasASourceOfItsOwn(t *testing.T) {
 	first := s.next()
 	second := s.next()
 
-	first.vals = []Component{{Kind: Ident, Text: "red"}}
+	first.tokens = []Component{{Kind: Ident, Text: "red"}}
 
 	assert.NotSame(t, first, second)
-	assert.Empty(t, second.vals, "the second is blank")
-	assert.Len(t, first.vals, 1)
+	assert.Empty(t, second.tokens, "the second is blank")
+	assert.Len(t, first.tokens, 1)
 }
