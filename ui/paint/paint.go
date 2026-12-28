@@ -476,7 +476,12 @@ func paintOn(s Surface, t *box.Tree, opts []Option, whole bool) int {
 	}
 	p.start(t.Root)
 	on, grouped := p.s.(Pictures)
-	if grouped = grouped && t.Grouped; grouped {
+	near := p.readers(t.Root)
+	if near == readersAhead {
+		// a scroll that moved this drawing would bring in one that has nothing to read
+		p.drewFixed()
+	}
+	if grouped = grouped && near == readersShow; grouped {
 		// the page is one picture, never one to place: said in each paint, or the next
 		// would draw a screen ahead for nothing
 		p.drewFixed()
