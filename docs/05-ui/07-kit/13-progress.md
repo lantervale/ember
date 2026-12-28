@@ -22,6 +22,8 @@ kit.SetProgress(xp, 420) // in its own units: 84%, the percentage with it
 
 `kit.ProgressBar(loading)` is its bar, whose `value` and `max` a sheet can read.
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`, which among the options goes on the bar. The empty part is drawn from `kit.TrackColor`, the fill from `kit.AccentColor`, the percentage from `kit.LightTextColor`.
+
 | CSS | |
 |---|---|
 | `.kit-progress` | the box: 200×20 |
