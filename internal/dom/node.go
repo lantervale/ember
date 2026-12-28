@@ -358,7 +358,7 @@ func movedBy(children ...*Node) Dirty {
 	return DirtyTree | DirtyLayout
 }
 
-func isDrawn(n *Node) bool { return !Undrawn(n) }
+func isDrawn(n *Node) bool { return !n.isAside() && !Undrawn(n) }
 
 // InsertBefore puts node in n just before one of n's children, taking it from any parent
 // it had. It goes exactly there: a row given to a table so gets no tbody.

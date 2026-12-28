@@ -188,7 +188,10 @@ func TestAScriptAddedLaysNothingOutAgain(t *testing.T) {
 	d.Body().Append(Div(Text("words")))
 	d.Layout(geom.V2(400, 300))
 
-	d.Body().Append(Element("script", Text("run()")))
+	d.Body().Append(
+		dom.NewOfKind(dom.KindComment, "", "what it runs"),
+		Element("script", Text("run()")),
+	)
 
 	assert.Zero(t, dom.Data(d.Body()).Dirty&dom.DirtyLayout)
 }
