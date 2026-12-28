@@ -14,11 +14,12 @@ import (
 )
 
 // changedPageSeeds are the pages of the first 60 that differed from a fresh one in
-// v0.2.10, and 131, the last of the first 400 to (#1702).
+// v0.2.10, and those of the first 400 that did after (#1702).
 //
 //nolint:gochecknoglobals // a table of the test
 var changedPageSeeds = []uint64{
-	0, 1, 3, 4, 5, 9, 14, 16, 18, 21, 28, 36, 37, 38, 40, 43, 44, 45, 48, 49, 54, 58, 59, 131,
+	0, 1, 3, 4, 5, 9, 14, 16, 18, 21, 28, 36, 37, 38, 40, 43, 44, 45, 48, 49, 54, 58, 59,
+	93, 131, 365,
 }
 
 const changedPageSheet = `
