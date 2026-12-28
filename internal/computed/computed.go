@@ -681,6 +681,18 @@ func (b *Box) Clamp() (int, bool) {
 	return 0, false
 }
 
+// KeepsFloats reports a box that holds the floats in it to itself, by its style alone: it
+// starts a block formatting context, in CSS's words.
+func (c *Computed) KeepsFloats() bool {
+	held := func(o Overflow) bool {
+		return o == Hidden || o == Scroll || o == OverflowAuto
+	}
+	scrolls := held(c.Overflow.Width) || held(c.Overflow.Height)
+
+	return scrolls || c.AlignContent != AlignNormal || c.FlowRoot || c.Table || c.Multicol() ||
+		c.ContainerType != ContainerNormal || c.LineClamp > 0 || c.ClampAuto
+}
+
 // ContainerType is container-type: whether an element is a query
 // container for its size, and on which axes. A size container's size
 // doesn't depend on its content on those axes.
