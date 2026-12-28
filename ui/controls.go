@@ -124,10 +124,7 @@ func newNumber(n *Node, value string) *control.Number {
 	num := control.NewNumber(value)
 	num.Min = number(n, "min", math.NaN())
 	num.Max = number(n, "max", math.NaN())
-	num.Step = number(n, "step", 1)
-	if anyStep(n) {
-		num.Step = 0
-	}
+	num.Step = stepOf(n)
 	num.SetReadOnly(has(n, "readonly"))
 
 	return num
@@ -140,17 +137,28 @@ func anyStep(n *Node) bool {
 	return strings.EqualFold(step, "any")
 }
 
+// stepOf is the step n's attributes set, 0 for any value: 1 where they say none above zero, as in
+// HTML.
+func stepOf(n *Node) float64 {
+	if anyStep(n) {
+		return 0
+	}
+	if step := number(n, "step", 1); step > 0 {
+		return step
+	}
+
+	return 1
+}
+
 // newRange is the range n's attributes set, in its middle without a value.
 func newRange(n *Node, disabled bool) *control.Range {
 	r := &control.Range{
 		Min:      number(n, "min", 0),
 		Max:      number(n, "max", 100),
-		Step:     number(n, "step", 1),
+		Step:     stepOf(n),
 		Disabled: disabled,
 	}
-	if anyStep(n) {
-		r.Step = 0
-	}
+	r.Max = max(r.Max, r.Min)
 
 	middle := r.Min + (r.Max-r.Min)/2
 	r.SetValue(number(n, "value", middle))

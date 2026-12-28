@@ -131,6 +131,10 @@ func TestTheArrowsMoveARangeOfAPageAlongItsTrack(t *testing.T) {
 		"right to left":              {style: "direction: rtl", up: "51", down: "49", left: "51", right: "49"},
 		"from top to bottom":         {style: vertical, up: "49", down: "51", left: "49", right: "51"},
 		"from the bottom to the top": {style: vertical + "; direction: rtl", up: "51", down: "49", left: "49", right: "51"},
+		"sideways":                   {style: "writing-mode: sideways-lr", up: "51", down: "49", left: "51", right: "49"},
+		"sideways, right to left": {
+			style: "writing-mode: sideways-lr; direction: rtl", up: "49", down: "51", left: "51", right: "49",
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			for _, arrow := range []struct {
@@ -175,6 +179,36 @@ func TestARangeOfAnyStepHoldsAnyValue(t *testing.T) {
 
 	press(input.KeyPageUp)
 	assert.Equal(t, "0.41", d.Value(slider), "a tenth of it")
+}
+
+func TestTheBoundsAndStepsThatSayNothingAreHTMLs(t *testing.T) {
+	for _, c := range []struct {
+		name, kind, low, high, step, value string
+		key                                input.Key
+		want                               string
+	}{
+		{"a range of step 0", "range", "0", "10", "0", "4.4", input.KeyRight, "5"},
+		{"a range whose min is over its max", "range", "10", "0", "1", "5", input.KeyRight, "10"},
+		{"a number of any step", "number", "0", "1000", "any", "333.333", input.KeyUp, "334.333"},
+		{"a number of any step, down", "number", "0", "1000", "any", "0.3", input.KeyDown, "0"},
+		{"a number with no step left", "number", "0", "5", "2", "5", input.KeyUp, "5"},
+		{"a number under its min", "number", "0.5", "2", "any", "", input.KeyUp, "0.5"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			field := html.Input(
+				ui.Attr("type", c.kind),
+				ui.Attr("min", c.low),
+				ui.Attr("max", c.high),
+				ui.Attr("step", c.step),
+				ui.Attr("value", c.value),
+			)
+			d, press := focusedIn(true, field)
+
+			press(c.key)
+
+			assert.Equal(t, c.want, d.Value(field), "as Chrome's")
+		})
+	}
 }
 
 func TestEachStepOfANumberOfAPageIsAChange(t *testing.T) {

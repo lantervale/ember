@@ -227,7 +227,8 @@ func (n *Number) Settle() {
 }
 
 // Do steps the number by Up and Down: to the next step that way, or by a
-// step when already on one. An empty or unreadable input counts as 0.
+// step when already on one, and by 1 with a Step of 0. An empty or
+// unreadable input counts as 0, and one with no step left that way stays.
 func (n *Number) Do(i Intent) Events {
 	if i != Up && i != Down {
 		return n.Text.Do(i)
@@ -235,36 +236,51 @@ func (n *Number) Do(i Intent) Events {
 	if n.Editor.ReadOnly {
 		return 0
 	}
-	v, _ := n.Number()
-	step := n.Step
-	if step <= 0 {
-		step = 1
+
+	from, reads := n.Number()
+	to := n.next(from, i == Up)
+	if reads && (i == Up && to <= from || i == Down && to >= from) {
+		return 0
 	}
+	s := strconv.FormatFloat(to, 'f', -1, 64)
+	if s == n.Value() {
+		return 0
+	}
+
+	committed := n.committed
+	n.SetValue(s)
+	n.committed = committed
+
+	return Input
+}
+
+// next is the number a step from v, up or down, within Min and Max.
+func (n *Number) next(v float64, up bool) float64 {
+	if up && v < n.Min {
+		return n.Min
+	}
+
+	way := 1.0
+	if !up {
+		way = -1
+	}
+	if n.Step <= 0 {
+		return snap(decimal(v+way), n.Min, n.Max, 0)
+	}
+
 	base := n.Min
 	if math.IsNaN(base) {
 		base = 0
 	}
-	k := (v - base) / step
-	switch {
-	case math.Abs(k-math.Round(k)) < 1e-9:
-		k = math.Round(k)
-		if i == Up {
-			k++
-		} else {
-			k--
-		}
-	case i == Up:
-		k = math.Ceil(k)
+	steps := (v - base) / n.Step
+	switch whole := math.Round(steps); {
+	case math.Abs(steps-whole) < 1e-9:
+		steps = whole + way
+	case up:
+		steps = math.Ceil(steps)
 	default:
-		k = math.Floor(k)
+		steps = math.Floor(steps)
 	}
-	v = snap(base+k*step, n.Min, n.Max, step)
-	s := strconv.FormatFloat(v, 'f', -1, 64)
-	if s == n.Value() {
-		return 0
-	}
-	committed := n.committed
-	n.SetValue(s)
-	n.committed = committed
-	return Input
+
+	return snap(base+steps*n.Step, n.Min, n.Max, n.Step)
 }
