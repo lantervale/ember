@@ -17,6 +17,8 @@ log := kit.Scroll(short, lines...)
 | `kit.VerticalBar(kit.BarNever)` | `kit.BarAuto` | no bar; the wheel and keys still scroll, and both axes' bars hide |
 | `kit.HorizontalBar(…)` | `kit.BarAuto` | the same across |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`.
+
 | CSS | |
 |---|---|
 | `.kit-scroll` | clips and scrolls its content; may shrink below it in a row or column |
