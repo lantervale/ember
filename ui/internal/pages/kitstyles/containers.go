@@ -17,7 +17,7 @@ func containers() map[string]func(n *ui.Node) *ui.Node {
 		"Scroll":         func(n *ui.Node) *ui.Node { return kit.Scroll(n) },
 		"Window":         func(n *ui.Node) *ui.Node { return kit.Window("title", n) },
 		"compact Window": func(n *ui.Node) *ui.Node { return kit.Window("title", n, kit.Compact()) },
-		"Tooltip":        func(n *ui.Node) *ui.Node { return kit.Label("held", kit.Tooltip(n)) },
+		"a tip":          func(n *ui.Node) *ui.Node { return kit.Label("held", kit.Tooltip(n)) },
 		"Field":          func(n *ui.Node) *ui.Node { return kit.Form(kit.Field("label", n)) },
 		"fixed Field": func(n *ui.Node) *ui.Node {
 			form := kit.Form(kit.Field("label", n))
