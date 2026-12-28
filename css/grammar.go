@@ -400,7 +400,7 @@ var checks = map[string]check{
 	"position-try-fallbacks":            checkTryFallbacks,
 	"position-visibility":               checkPositionVisibility,
 	"display": single(words("block", "inline", "inline-block", "flex", "inline-flex", "grid", "inline-grid", "none",
-		"contents", "list-item", "flow-root", "table", "inline-table", "table-row", "table-cell", "table-row-group",
+		kwContents, "list-item", "flow-root", "table", "inline-table", "table-row", "table-cell", "table-row-group",
 		"table-header-group", "table-footer-group", "table-column", "table-column-group", "table-caption",
 		"-webkit-box", "-webkit-inline-box", "ruby", "ruby-text")),
 	"box-sizing": single(words("content-box", "border-box")),
