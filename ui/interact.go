@@ -2362,7 +2362,7 @@ func (d *Document) reveal(n *Node, start bool) {
 	}
 	var moves []move
 	m := b.Style.Snap.Margin
-	for _, s := range scrollContainers(b.Parent) {
+	for _, s := range scrollContainersRound(b) {
 		bars := paint.BarsOf(s, origin(s))
 		r, v := b.Rect(), portOf(s, bars)
 		r = geom.Rect{X: r.X - m.Left.At(0), Y: r.Y - m.Top.At(0), W: r.W + m.Left.At(0) + m.Right.At(0),
@@ -2408,22 +2408,6 @@ func nearest(a, al, v, vl float32) float32 {
 		return a + al - (v + vl)
 	}
 	return 0
-}
-
-// scrollContainers are the scroll containers holding b, b included,
-// innermost first.
-func scrollContainers(b *box.Box) []*box.Box {
-	var out []*box.Box
-	for ; b != nil; b = b.Parent {
-		if b.Kind != box.Element && b.Kind != box.Viewport || b.Node == nil || b.Style == nil {
-			continue
-		}
-		o := b.Style.Overflow
-		if scrolls(o.Width) || scrolls(o.Height) {
-			out = append(out, b)
-		}
-	}
-	return out
 }
 
 func scrolls(o computed.Overflow) bool { return o == computed.Scroll || o == computed.OverflowAuto }
