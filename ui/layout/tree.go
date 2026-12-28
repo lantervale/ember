@@ -429,6 +429,8 @@ type node struct {
 	// holdsFloats is set when a float is among its kids or under one of them: laid out
 	// in its parent's formatting context, it places floats there each time.
 	holdsFloats bool
+	// floatsAhead is box.Box.FloatsAhead.
+	floatsAhead bool
 	// inLines is the float's place among the lines of the content it is in, nil for a
 	// float before any.
 	inLines *lineFloat
@@ -889,7 +891,7 @@ func (t *tree) buildItems(n *node, items []item) {
 			continue
 		}
 		if !inFlexOrGrid && st.Float != computed.FloatNone && st.Display != computed.DisplayNone {
-			run = t.floatAmong(n, run, it)
+			run = t.floatAmong(n, run, it, inFlow)
 			continue
 		}
 		if !inFlexOrGrid && placedAmong(st) ||
@@ -928,23 +930,28 @@ func (n *node) noteFloats() {
 
 // floatAmong takes the float it among n's inline content, of which run stands before it:
 // before the content, the text going on round it, when run holds no line yet, else in run,
-// placed among its lines. What run has out of the flow stands before the float, as it is
-// drawn before it.
-func (t *tree) floatAmong(n *node, run []item, it item) []item {
+// placed among its lines. As in Chrome, what run has out of the flow stands before the float
+// once n holds content in the flow, and on the line round it at n's start.
+func (t *tree) floatAmong(n *node, run []item, it item, inFlow bool) []item {
 	if !holdsNoLine(run) {
 		return append(run, it)
 	}
-	run = slices.DeleteFunc(run, func(before item) bool {
-		if before.element == nil {
-			return false
-		}
-		n.kids = append(n.kids, t.build(before.element, n))
+	if inFlow {
+		run = slices.DeleteFunc(run, func(before item) bool {
+			if before.element == nil {
+				return false
+			}
+			n.kids = append(n.kids, t.build(before.element, n))
 
-		return true
-	})
+			return true
+		})
+	}
+
 	k := t.build(it.element, n)
 	k.inLines = nil
 	n.kids = append(n.kids, k)
+	n.floatsAhead = n.floatsAhead || len(run) > 0
+
 	return run
 }
 
@@ -1018,7 +1025,7 @@ func (n *node) liftFloats(anon *node) {
 			n.kids = append(n.kids, raisedRoom(anon, h))
 		}
 		n.kids = append(n.kids, k)
-		n.anonymous = true
+		n.anonymous, n.floatsAhead = true, true
 	}
 	anon.kids = kept
 }
@@ -1554,6 +1561,7 @@ func (t *tree) writeBox(n *node, parent *node, placed bool) {
 	b.Scrollbar = endBars(b.Style, f.scrollbar)
 	b.Wrap = box.Edges{Top: n.captionRoom[0], Bottom: n.captionRoom[1]}
 	b.Cut = n.cut
+	b.FloatsAhead = n.floatsAhead
 	b.Discarded = n.discarded
 	b.Option = n.option
 	b.Grid = n.gridTracks()

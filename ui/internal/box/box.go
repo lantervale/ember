@@ -218,6 +218,10 @@ type Box struct {
 	// with that element, at its z-index StackZ (0 for auto), as Chrome paints it.
 	Stacked bool
 	StackZ  int
+	// FloatsAhead marks a box whose floats stand among its children ahead of lines that hold
+	// what the document has before them, as the lines go round them. They are drawn where the
+	// document has them.
+	FloatsAhead bool
 	// Parts are those of an inline element blocks cut, this box only saying where the
 	// element is: nil for any other.
 	Parts *Parts

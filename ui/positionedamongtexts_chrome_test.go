@@ -44,6 +44,7 @@ func TestAPositionedElementAmongTextsBreaksNoLine(t *testing.T) {
 		"text br out block", "text br in block", "br out block", "br in block", "br br out", "text br out", "text br in",
 		"text br out text block", "text br in text block", "block text br out", "br out br block", "out br block",
 		"block out left block",
+		"in left text block", "out left text block", "in out left in text block",
 		"text block in left text", "block out in left text", "block in left block", "text in block in text",
 		"text out text out text block", "span text block", "text span block",
 	}
