@@ -75,6 +75,17 @@ func cropRect(pass *draw.Pass, margin float32) (geom.Rect, bool) {
 	return geom.Rect{X: float32(x0) / kx, Y: float32(y0) / ky, W: float32(x1-x0) / kx, H: float32(y1-y0) / ky}, true
 }
 
+// offSurface reports whether what was drawn in pass, and margin points
+// around, is all off its surface.
+func offSurface(pass *draw.Pass, margin float32) bool {
+	e, drawn := pass.List.Extent()
+	if !drawn {
+		return false
+	}
+
+	return e.X-margin >= pass.Screen.X || e.Y-margin >= pass.Screen.Y || e.X+e.W+margin <= 0 || e.Y+e.H+margin <= 0
+}
+
 // cropStep is what a cropped pass's size is rounded up to, in pixels.
 const cropStep = 32
 
