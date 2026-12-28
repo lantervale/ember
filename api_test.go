@@ -31,7 +31,7 @@ func TestThePublicAPIIsWritten(t *testing.T) {
 
 func whatChangedInTheAPI(added, removed []string) string {
 	var report strings.Builder
-	report.WriteString("the public names changed and api.txt did not: run `go run ./tools/api` and commit it\n")
+	report.WriteString("run `go run ./tools/api` and commit api.txt: the public names changed, and api.txt, which lists them, did not\n")
 	report.WriteString(changedLines("added", added))
 	report.WriteString(changedLines("removed", removed))
 
@@ -62,7 +62,7 @@ func TestWhatChangedInTheAPINamesTheCommandAndTheLines(t *testing.T) {
 
 	report := whatChangedInTheAPI([]string{"ui: func New()"}, []string{"ui: func Old()"})
 
-	require.Contains(t, report, "go run ./tools/api")
+	require.True(t, strings.HasPrefix(report, "run `go run ./tools/api`"))
 	require.Contains(t, report, "added (1):\n  ui: func New()")
 	require.Contains(t, report, "removed (1):\n  ui: func Old()")
 }
