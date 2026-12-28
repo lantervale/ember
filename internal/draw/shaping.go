@@ -94,6 +94,9 @@ func (f *Font) plan(face int, script shape.Tag, features string) *shape.Plan {
 // which it is shaped as one with.
 type round struct{ before, after, lead, trail string }
 
+// joins reports whether s is of a script whose letters join.
+func joins(s string) bool { return shape.Cursive(shape.Script(s)) }
+
 // items calls fn with what s is drawn as, shaped with features after
 // each face's own: each run of clusters one face draws shaped together,
 // a picture or a character no face has breaking the run. Text right to

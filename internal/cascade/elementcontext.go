@@ -231,6 +231,7 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 		for i := range longhands {
 			x.applyLeading(i, casc, root, over)
 		}
+		x.does(over)
 		return
 	}
 	x.c.CurrentColor = x.c.CurrentColor&^inheritedCurrent | x.parent.CurrentColor&inheritedCurrent
@@ -253,6 +254,14 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 			}
 			o.apply(x.c)
 		}
+	}
+	x.does(over)
+}
+
+// does has the element do what over says besides its longhands.
+func (x *ctx) does(over []override) {
+	for _, o := range over {
+		x.c.WillChange.Does |= o.does
 	}
 }
 
