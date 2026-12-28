@@ -107,7 +107,6 @@ func wideInOn() Arg {
 }
 
 // smallTable is a table with a caption and two bodies, its cells holding what held makes.
-// Its caption holds a text alone: an absolute element there does not show (#1752).
 func smallTable(held func() *Node) *Node {
 	part := func(tag dom.Tag, inside ...Arg) *Node {
 		made := element(tag, inside...)
@@ -121,7 +120,7 @@ func smallTable(held func() *Node) *Node {
 
 	return part(
 		dom.Table,
-		part(dom.Caption, element(dom.Span, Text("a table"), wideInOn())),
+		part(dom.Caption, held()),
 		part(dom.Tbody, row(), row()),
 		part(dom.Tbody, row()),
 	)
@@ -141,8 +140,6 @@ func partsOf(table *Node) []*Node {
 	return parts
 }
 
-// isTablePart reports what the random pages only hide and show: a part that takes another
-// display leaves cells of an old width, whatever hides (#1702).
 func isTablePart(n *Node) bool {
 	switch n.Tag() { //nolint:exhaustive // the parts smallTable makes
 	case dom.Table, dom.Caption, dom.Tbody, dom.Tr, dom.Td:
@@ -217,9 +214,7 @@ func TestAPageWhosePartsHideAndShowIsLaidOutAsAFreshOne(t *testing.T) {
 		for step := range 40 {
 			for range 1 + r.IntN(3) {
 				turned := all[r.IntN(len(all))]
-				if class := classes[r.IntN(len(classes))]; class == "gone" || !isTablePart(turned) {
-					turn(turned, class)
-				}
+				turn(turned, classes[r.IntN(len(classes))])
 				if r.IntN(2) == 0 {
 					turned = all[r.IntN(len(all))]
 				}
