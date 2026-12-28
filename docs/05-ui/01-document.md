@@ -244,6 +244,11 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 |---|---|
 | `doc.Body()`, `doc.HTML()` | where the game's elements go; the root |
 | `doc.ByID(id)` | the first element with that `id` in tree order, or nil, as `getElementById` |
+| `n.ByID(id)` | the same, among what the node `n` holds |
+| `for d := range n.Descendants()` | all that `n` holds, at any depth, in the order of the page: elements and texts, which `d.IsText()` tells apart. The one it stands at may be taken out |
+| `n.Children()` | its children, in a slice of your own |
+| `n.Append(nodes...)`, `n.InsertBefore(node, child)` | add at the end, or just before one of its children; a node that is elsewhere moves. `InsertBefore` puts it exactly there, where `Append` gives a row of a table its `tbody` |
+| `n.Remove(child)` | takes a child out |
 | `doc.Warnings()` | what the stylesheets and style attributes got wrong, and calls that could do nothing; a program that runs prints each once, the first twenty (not under `ui.BrowserSheets()`), a test reads them here |
 | `doc.Layout(size)` | lays it out now, as each frame does; for tests |
 | `doc.Measure(size)` | lays it out now for sizes read between two frames: the fonts, pictures and imported sheets that have arrived wait for the next frame, so two measures agree ([decision 0306](../99-decisions/0306-a-measure-between-two-frames-takes-in-nothing-that-arrived.md)) |

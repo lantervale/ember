@@ -431,15 +431,8 @@ func (n *Node) SetState(f State, on bool) {
 func (n *Node) Append(children ...*Node) {
 	n.moved(int(n.count))
 	for i, c := range children {
-		if c == nil {
-			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is nil", n.TagName(), i+1, len(children)))
-		}
-		if c == n {
-			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is that %[1]s itself", n.TagName(), i+1, len(children)))
-		}
-		if n.isIn(c) {
-			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is a %s that holds it",
-				n.TagName(), i+1, len(children), c.TagName()))
+		if why := n.refuses(c); why != "" {
+			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is %s", n.TagName(), i+1, len(children), why))
 		}
 		if wrap, ok := impliedIn(n.tag, c.tag); ok {
 			body := LastChild(n)
@@ -460,6 +453,52 @@ func (n *Node) Append(children ...*Node) {
 	n.changed(Children)
 	n.mark(DirtyTree | DirtyLayout)
 	n.settle()
+}
+
+// InsertBefore puts child in n just before one of n's children, taking it from any parent
+// it had. It goes exactly there: a row given to a table so gets no tbody.
+//
+// It panics when child is nil, n itself or a node that holds n, and when before is nil or
+// no child of n. To add at the end, use Append.
+func (n *Node) InsertBefore(child, before *Node) {
+	if why := n.refuses(child); why != "" {
+		panic(fmt.Sprintf("ui: InsertBefore in a %s: the node is %s", n.TagName(), why))
+	}
+	if before == nil {
+		panic(fmt.Sprintf("ui: InsertBefore in a %s: the node to insert before is nil", n.TagName()))
+	}
+	if before.parent != n || !IsChild(before) {
+		panic(fmt.Sprintf("ui: InsertBefore in a %s: a %s is to go before a %s that is none of its children",
+			n.TagName(), child.TagName(), before.TagName()))
+	}
+	if child == before || child.next == before {
+		return
+	}
+
+	if child.parent != nil {
+		child.parent.Remove(child)
+	}
+	n.moved(before.place())
+	n.linkBefore(child, before)
+	child.enters(n)
+	child.mark(DirtyStyle)
+	n.changed(Children)
+	n.mark(DirtyTree | DirtyLayout)
+	n.settle()
+}
+
+// refuses says why n cannot hold c, "" when it can.
+func (n *Node) refuses(c *Node) string {
+	switch {
+	case c == nil:
+		return "nil"
+	case c == n:
+		return "that " + n.TagName() + " itself"
+	case n.isIn(c):
+		return "a " + c.TagName() + " that holds it"
+	}
+
+	return ""
 }
 
 // isIn reports whether n is below above, at any depth.

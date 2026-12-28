@@ -122,6 +122,57 @@ func (n *Node) linkLast(c *Node) {
 	n.first.before = c
 }
 
+// linkBefore makes c the child of n just before next.
+func (n *Node) linkBefore(c, next *Node) {
+	c.parent = n
+	n.count++
+	c.next, c.before = next, next.before
+	if n.first == next {
+		n.first = c
+	} else {
+		next.before.next = c
+	}
+	next.before = c
+}
+
+// Descendants goes through all that n holds, at any depth, in the order of the page: each
+// child, then what it holds. The node it stands at may be taken out meanwhile, and what
+// that one holds is then passed over.
+func (n *Node) Descendants() iter.Seq[*Node] {
+	return func(yield func(*Node) bool) {
+		n.descend(yield)
+	}
+}
+
+func (n *Node) descend(yield func(*Node) bool) bool {
+	for c := range ChildrenOf(n) {
+		if !yield(c) {
+			return false
+		}
+		if c.parent == n && !c.descend(yield) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// ByID is the first element that n holds, at any depth, with that id, nil for none, and
+// for an empty id.
+func (n *Node) ByID(id string) *Node {
+	if id == "" {
+		return nil
+	}
+
+	for d := range n.Descendants() {
+		if d.ID() == id {
+			return d
+		}
+	}
+
+	return nil
+}
+
 // unlink takes the child c out of n's children, and its box from it.
 func (n *Node) unlink(c *Node) {
 	next := c.next
