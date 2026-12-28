@@ -191,6 +191,7 @@ func (p *parser) fontSources(v []Component) []fontfaces.Source {
 			s.Local = familyName(items(first.Args))
 		case urlTerm(first) == nil:
 			s.URL = p.origin.Resolve(addressOf(first))
+			s.Modifiers = requestOf(first)
 		}
 		if s.URL == "" && s.Local == "" {
 			continue
