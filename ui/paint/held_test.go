@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
@@ -58,4 +59,35 @@ func heldIn(t *testing.T, holder, held func(st *computed.Computed)) *box.Box {
 	b.Parent = &box.Box{Kind: box.Element, Node: page, Style: computed.Initial()}
 
 	return b
+}
+
+// A masked inline element masks the blocks it holds too, each over its own box, and an
+// element masked in it is masked twice.
+func TestAMaskReachesTheBlocksAnInlineElementHolds(t *testing.T) {
+	masked := func(st *computed.Computed) {
+		st.OwnRare().MaskImages = []computed.Image{{Gradient: computed.Solid(red)}}
+	}
+	plain := func(*computed.Computed) {}
+	for name, c := range map[string]struct {
+		holder, held func(st *computed.Computed)
+		pictures     int
+	}{
+		"neither masked":  {holder: plain, held: plain, pictures: 0},
+		"the holder":      {holder: masked, held: plain, pictures: 2},
+		"the block alone": {holder: plain, held: masked, pictures: 2},
+		"both":            {holder: masked, held: masked, pictures: 4},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newPicturing()
+			b := heldIn(t, c.holder, func(st *computed.Computed) {
+				st.Background = red
+				c.held(st)
+			})
+			b.Parent.Children, b.Parent.Size = []*box.Box{b}, geom.V2(100, 100)
+
+			Paint(r, tree(b.Parent))
+
+			assert.Len(t, opsOf(r.ops, "begin"), c.pictures, "a picture of what is masked and one of its mask, for each")
+		})
+	}
 }

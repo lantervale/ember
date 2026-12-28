@@ -10816,6 +10816,7 @@ css/css-masking/mask-image/mask-image-6.html ref
 css/css-masking/mask-image/mask-image-backdrop-filter-with-border-radius.html ref
 css/css-masking/mask-image/mask-image-clip-exclude.html ref
 css/css-masking/mask-image/mask-image-data-url-image.html ref
+css/css-masking/mask-image/mask-image-ib-split.html ref
 css/css-masking/mask-image/mask-image-inline-sliced-1.html ref
 css/css-masking/mask-image/mask-image-svg-child-will-change.html ref
 css/css-masking/mask-image/mask-image-svg-loading-error.html ref
