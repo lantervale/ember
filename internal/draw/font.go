@@ -358,10 +358,12 @@ type glyph struct {
 
 // phases is how many horizontal positions within an atlas pixel a glyph
 // is rasterized at, so text keeps its exact advances yet each glyph is
-// drawn 1:1 on whole pixels. A glyph turned onto a vertical line is
-// rasterized at as many positions across it too: a phase is the one
-// along, plus phases times the one across (phaseOf).
-const phases = 4
+// drawn 1:1 on whole pixels. With the atlas oversampled, they are the
+// quarters of a screen's pixel, where Chrome draws a glyph too. A glyph
+// turned onto a vertical line is rasterized at as many positions across
+// it too: a phase is the one along, plus phases times the one across
+// (phaseOf).
+const phases = 4 / oversample
 
 // phaseOf is the phase of a raster along and across its line, each in
 // 1/phases of an atlas pixel.

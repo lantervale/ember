@@ -1980,7 +1980,6 @@ css/CSS2/linebox/inline-formatting-context-012.xht ref chrome
 css/CSS2/linebox/inline-formatting-context-013.xht ref chrome
 css/CSS2/linebox/inline-formatting-context-015.xht ref chrome
 css/CSS2/linebox/inline-formatting-context-022.xht chrome
-css/CSS2/linebox/inline-formatting-context-023.xht ref chrome
 css/CSS2/linebox/leading-001.xht ref chrome
 css/CSS2/linebox/line-box-height-002.xht ref chrome
 css/CSS2/linebox/line-height-002.xht ref chrome
@@ -8980,7 +8979,6 @@ css/css-fonts/font-face-stretch-auto-variable.html ref
 css/css-fonts/font-face-stretch-default-variable.html ref
 css/css-fonts/font-face-style-auto-static.html ref
 css/css-fonts/font-face-unicode-range-2.html ref
-css/css-fonts/font-face-unicode-range-nbsp.html ref
 css/css-fonts/font-face-weight-auto-static.html ref
 css/css-fonts/font-face-weight-auto-variable.html ref
 css/css-fonts/font-face-weight-default-variable.html ref
@@ -9072,14 +9070,17 @@ css/css-fonts/font-synthesis-04.html ref
 css/css-fonts/font-synthesis-05.html ref
 css/css-fonts/font-synthesis-07.html ref
 css/css-fonts/font-synthesis-08.html ref
+css/css-fonts/font-synthesis-position-001.html ref
 css/css-fonts/font-synthesis-small-caps-first-letter.html ref
 css/css-fonts/font-synthesis-small-caps-first-line.html ref
 css/css-fonts/font-synthesis-small-caps-not-applied.html ref
 css/css-fonts/font-synthesis-small-caps.html ref
 css/css-fonts/font-synthesis-style-binary.html ref
+css/css-fonts/font-synthesis-style-first-letter.html ref
 css/css-fonts/font-synthesis-style-first-line.html ref
 css/css-fonts/font-synthesis-style.html ref
 css/css-fonts/font-synthesis-weight-binary.html ref
+css/css-fonts/font-synthesis-weight-first-letter.html ref
 css/css-fonts/font-synthesis-weight-first-line.html ref
 css/css-fonts/font-synthesis-weight.html ref
 css/css-fonts/font-variant-emoji-2.html ref
@@ -9110,6 +9111,7 @@ css/css-fonts/rex-in-monospace.html ref
 css/css-fonts/ric-in-monospace.html ref
 css/css-fonts/rlh-in-monospace.html ref
 css/css-fonts/rtl-glyph-extents.html ref
+css/css-fonts/size-adjust-01.html ref
 css/css-fonts/size-adjust-text-decoration.tentative.html ref
 css/css-fonts/size-adjust.tentative.html ref
 css/css-fonts/small-caps-letter-spacing-001.html ref
@@ -12099,6 +12101,7 @@ css/css-text-decor/text-underline-position-horizontal2.html ref
 css/css-text/bidi/bidi-lines-001.html ref
 css/css-text/bidi/bidi-plaintext-001.html ref
 css/css-text/bidi/bidi-tab-001.html ref
+css/css-text/bidi/empty-span-001.html ref
 css/css-text/boundary-shaping/boundary-shaping-001.html ref
 css/css-text/boundary-shaping/boundary-shaping-002.html ref
 css/css-text/boundary-shaping/boundary-shaping-003.html ref
@@ -12116,6 +12119,9 @@ css/css-text/hyphens/hyphens-auto-control.html ref
 css/css-text/hyphens/hyphens-auto-min-content.html ref
 css/css-text/hyphens/hyphens-manual-010.html ref
 css/css-text/hyphens/hyphens-manual-013.html ref
+css/css-text/hyphens/hyphens-manual-inline-010.html ref
+css/css-text/hyphens/hyphens-manual-inline-011.html ref
+css/css-text/hyphens/hyphens-manual-inline-012.html ref
 css/css-text/hyphens/hyphens-none-011.html ref
 css/css-text/hyphens/hyphens-none-012.html ref
 css/css-text/hyphens/hyphens-none-013.html ref
@@ -12464,6 +12470,7 @@ css/css-text/overflow-wrap/overflow-wrap-anywhere-009.html ref
 css/css-text/overflow-wrap/overflow-wrap-anywhere-010.html ref
 css/css-text/overflow-wrap/overflow-wrap-anywhere-011.html ref
 css/css-text/overflow-wrap/overflow-wrap-anywhere-fit-content-001.html ref
+css/css-text/overflow-wrap/overflow-wrap-anywhere-span-001.html ref
 css/css-text/overflow-wrap/overflow-wrap-break-word-001.html ref
 css/css-text/overflow-wrap/overflow-wrap-break-word-002.html ref
 css/css-text/overflow-wrap/overflow-wrap-break-word-003.html ref
@@ -12473,6 +12480,7 @@ css/css-text/overflow-wrap/overflow-wrap-break-word-008.html ref
 css/css-text/overflow-wrap/overflow-wrap-break-word-009.html ref
 css/css-text/overflow-wrap/overflow-wrap-break-word-010.html ref
 css/css-text/overflow-wrap/overflow-wrap-break-word-fit-content-001.html ref
+css/css-text/overflow-wrap/overflow-wrap-break-word-span-001.html ref
 css/css-text/overflow-wrap/overflow-wrap-cluster-001.html ref
 css/css-text/overflow-wrap/overflow-wrap-cluster-002.html ref
 css/css-text/overflow-wrap/overflow-wrap-min-content-size-001.html ref
@@ -12517,7 +12525,6 @@ css/css-text/shaping/shaping-023.html ref
 css/css-text/shaping/shaping-024.html ref
 css/css-text/shaping/shaping-arabic-diacritics-001.html ref
 css/css-text/shaping/shaping-arabic-diacritics-002.html ref
-css/css-text/shaping/shaping_lig-000.html ref
 css/css-text/shaping/shaping_lig-001.html ref
 css/css-text/tab-size/tab-size-inheritance-001.html ref
 css/css-text/tab-size/tab-size-inline-001.html ref
@@ -12613,6 +12620,7 @@ css/css-text/text-autospace/text-autospace-elements-005b.html ref
 css/css-text/text-autospace/text-autospace-first-line-001.html ref
 css/css-text/text-autospace/text-autospace-mixed-001.html ref
 css/css-text/text-autospace/text-autospace-no-001.html ref
+css/css-text/text-autospace/text-autospace-supplementary-ideograph.html ref
 css/css-text/text-autospace/text-autospace-vertical-combine-001.html ref
 css/css-text/text-autospace/text-autospace-vertical-upright-001.html ref
 css/css-text/text-autospace/text-autospace-vs-001.html ref
@@ -13033,6 +13041,9 @@ css/css-text/white-space/white-space-letter-spacing-001.html ref
 css/css-text/white-space/white-space-normal-011.html ref
 css/css-text/white-space/white-space-nowrap-011.html ref
 css/css-text/white-space/white-space-pre-011.html ref
+css/css-text/white-space/white-space-pre-031.html ref
+css/css-text/white-space/white-space-pre-032.html ref
+css/css-text/white-space/white-space-pre-035.html ref
 css/css-text/white-space/white-space-pre-051.html ref
 css/css-text/white-space/white-space-pre-052.html ref
 css/css-text/white-space/white-space-pre-wrap-justify-001.html ref
@@ -14198,24 +14209,26 @@ css/css-writing-modes/baseline-inline-non-replaced-004.xht ref
 css/css-writing-modes/baseline-inline-non-replaced-005.xht ref
 css/css-writing-modes/baseline-inline-replaced-002.xht ref
 css/css-writing-modes/baseline-inline-replaced-003.xht ref
+css/css-writing-modes/bidi-embed-006.html ref
 css/css-writing-modes/bidi-embed-007.html ref
 css/css-writing-modes/bidi-embed-010.html ref
 css/css-writing-modes/bidi-isolate-006.html ref
 css/css-writing-modes/bidi-isolate-007.html ref
 css/css-writing-modes/bidi-isolate-010.html ref
+css/css-writing-modes/bidi-isolate-override-006.html ref
 css/css-writing-modes/bidi-isolate-override-007.html ref
 css/css-writing-modes/bidi-isolate-override-010.html ref
+css/css-writing-modes/bidi-normal-006.html ref
 css/css-writing-modes/bidi-normal-007.html ref
 css/css-writing-modes/bidi-normal-010.html ref
 css/css-writing-modes/bidi-override-008.html ref
-css/css-writing-modes/bidi-plaintext-001.html ref
-css/css-writing-modes/bidi-plaintext-002.html ref
 css/css-writing-modes/bidi-plaintext-006.html ref
 css/css-writing-modes/bidi-plaintext-007.html ref
 css/css-writing-modes/bidi-plaintext-010.html ref
 css/css-writing-modes/bidi-plaintext-br-001.html ref
 css/css-writing-modes/bidi-plaintext-br-002.html ref
 css/css-writing-modes/bidi-table-001.html ref
+css/css-writing-modes/bidi-unset-006.html ref
 css/css-writing-modes/bidi-unset-007.html ref
 css/css-writing-modes/bidi-unset-010.html ref
 css/css-writing-modes/block-flow-direction-004.xht ref
@@ -14600,16 +14613,20 @@ css/css-writing-modes/sizing-orthog-htb-in-vlr-021.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vlr-022.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vlr-023.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vlr-024.xht ref
+css/css-writing-modes/sizing-orthog-htb-in-vrl-003.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-006.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-007.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-008.xht ref
+css/css-writing-modes/sizing-orthog-htb-in-vrl-009.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-010.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-011.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-012.xht ref
+css/css-writing-modes/sizing-orthog-htb-in-vrl-015.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-016.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-018.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-019.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-020.xht ref
+css/css-writing-modes/sizing-orthog-htb-in-vrl-021.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-022.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-023.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-024.xht ref
