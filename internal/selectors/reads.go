@@ -253,6 +253,8 @@ func (p *PseudoClass) AttributesRead() []string {
 	switch p.kind {
 	case KindLang:
 		return []string{LangChanged}
+	case KindLink:
+		return []string{"[href"}
 	case KindReadOnly, KindReadWrite:
 		return []string{"[readonly", "[disabled", "[type", "[contenteditable"}
 	case KindIndeterminate:
@@ -265,7 +267,7 @@ func (p *PseudoClass) AttributesRead() []string {
 		return []string{"[multiple", "[size"}
 	case KindHeading:
 		return []string{HeadingOffsetChanged, HeadingResetChanged}
-	case KindState, KindFirstChild, KindLastChild, KindRoot, KindNot, KindNthChild, KindLink, KindShadow,
+	case KindState, KindFirstChild, KindLastChild, KindRoot, KindNot, KindNthChild, KindShadow,
 		KindVisited, KindIs, KindWhere, KindEnabled, KindOnlyChild, KindNthLastChild, KindFirstOfType,
 		KindLastOfType, KindOnlyOfType, KindNthOfType, KindNthLastOfType, KindHas, KindScope:
 	}
