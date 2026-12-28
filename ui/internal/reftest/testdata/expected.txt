@@ -9520,7 +9520,7 @@ css/css-grid/grid-definition/grid-repeat-integer-005.html ref chrome
 css/css-grid/grid-definition/grid-support-named-grid-lines-002.html ref chrome
 css/css-grid/grid-definition/grid-support-named-grid-lines-003.html ref chrome
 css/css-grid/grid-definition/grid-template-columns-fit-content-001.html ref
-css/css-grid/grid-flex-spanning-items-001.html ref
+css/css-grid/grid-flex-spanning-items-001.html chrome
 css/css-grid/grid-flexible-track-fractional-flex-factor.html ref chrome
 css/css-grid/grid-flexible-track-free-space-distribution.html ref chrome
 css/css-grid/grid-in-table-cell-with-img.html ref
