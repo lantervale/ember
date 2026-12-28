@@ -4466,6 +4466,7 @@ func (t *tree) attachInline(n *node, c *inlineContent, runRects []geom.Rect, ori
 		for len(opens) > 0 && c.spans[opens[0]].first == i {
 			k := opens[0]
 			opens = opens[1:]
+			c.spans[k].box.Shuffled = n.shuffled()
 			add(c.spans[k].parent, c.spans[k].box)
 		}
 	}
@@ -5153,6 +5154,11 @@ func (c *inlineContent) align(st *computed.Computed, l line, last bool, free flo
 			// they stand on the left of the text
 			before = kept
 		}
+	}
+	if rubyLines(c.owner) {
+		off, perGap := c.alignRuby(st, l, dir, free)
+
+		return before + off, perGap
 	}
 	if side != computed.Justify {
 		return before + alignOffset(side.Resolve(dir), free, c.unit), 0

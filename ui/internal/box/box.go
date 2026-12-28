@@ -218,6 +218,11 @@ type Box struct {
 	// with that element, at its z-index StackZ (0 for auto), as Chrome paints it.
 	Stacked bool
 	StackZ  int
+	// Shuffled marks a box whose children may stand in another order than the document has
+	// them: floats ahead of the lines round them; the texts and inline elements of its lines,
+	// then what is out of the flow among them, then the inline-blocks. Those that share a
+	// layer are drawn in the order of the document.
+	Shuffled bool
 	// Parts are those of an inline element blocks cut, this box only saying where the
 	// element is: nil for any other.
 	Parts *Parts

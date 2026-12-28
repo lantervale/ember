@@ -16,9 +16,13 @@ func lastLineAlign(st *computed.Computed) computed.TextAlign {
 	return st.TextAlign
 }
 
-// justifies reports whether any line of the block is justified.
+// justifies reports whether any line of the block takes room at its places: a justified one,
+// or that of a ruby's base or annotation.
 func (c *inlineContent) justifies() bool {
 	st := c.owner.st
+	if rubyLines(c.owner) && (st.RubyAlign == computed.RubySpaceAround || st.RubyAlign == computed.RubySpaceBetween) {
+		return true
+	}
 
 	return st.TextAlign == computed.Justify || lastLineAlign(st) == computed.Justify
 }

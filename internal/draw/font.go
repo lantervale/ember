@@ -399,7 +399,7 @@ type Font struct {
 	sources []*opentype.Font
 	// layouts are each source's layout tables, memos the plan each
 	// shaped with last, and shapedRuns the runs shaped so far, by plan
-	// and glyphs, shapedCount of them; pending, run and ids are scratch
+	// and key (shape.AppendKey), shapedCount of them; pending, run and key are scratch
 	// for a text being shaped.
 	layouts []*shape.Font
 	memos   []planMemo
@@ -411,7 +411,7 @@ type Font struct {
 	starts      []int
 	line        []item
 	run         []shape.Glyph
-	ids         []byte
+	key         []byte
 	// only are the characters each source draws, and blank those drawn
 	// as nothing when no source has them (Face.Only, Face.Blank).
 	only          [][]Range

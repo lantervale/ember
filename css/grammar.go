@@ -601,6 +601,7 @@ var checks = map[string]check{
 	"text-wrap-mode":                single(words("wrap", "nowrap")),
 	propTextWrapStyle:               single(words("auto", "balance", "pretty", "stable")),
 	computed.PropHyphens:            single(words("manual", "none", "auto")),
+	computed.PropRubyAlign:          single(words("space-around", "space-between", kwCenter, kwStart)),
 	computed.PropRubyPosition:       single(words("over", "under")),
 	computed.PropHyphenateCharacter: single(either(words("auto"), quoted)),
 	computed.PropHyphenateChars:     checkHyphenateChars,

@@ -1009,6 +1009,7 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		run = append(run[:len(run):len(run)], extra)
 	}
 	see := p.sight(inner)
+	from := outer.marks()
 	items := b.Kind == box.Element && holdsItems(shown(b))
 	for _, c := range run {
 		at := origin.Add(c.Pos).Add(stickySnap(c, p.scale))
@@ -1026,6 +1027,9 @@ func (p *painter) collect(e entry, own, outer *layers) {
 			continue
 		}
 		p.sortChild(ce, st, b, items, own, outer)
+	}
+	if b.Shuffled {
+		outer.inDocumentOrder(b, from)
 	}
 }
 

@@ -208,6 +208,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 - `text-align: justify` shares a line's room out at its spaces and beside ideographs, kana, their punctuation, emoji and boxes in the line, once between two of them, and not in Hangul, as in Chrome. `text-justify: inter-word` keeps it to the spaces, `none` shares none.
 - An ideographic space (U+3000) never collapses. A line may break after it, and at a line's end it hangs, with the spaces between it and another; `break-spaces` has it take room there, and `pre` keeps it on its line. It counts in a box's `max-content` width, and `justify` widens it, as in Chrome.
 - `text-wrap` and `text-wrap-style` ([below](#balanced-and-pretty-lines))
+- `ruby-align` (`space-around`, `space-between`, `center`, `start`): how a ruby's base or annotation stands in a column wider than it. The two `space-` values share the room out at the places `text-align: justify` takes, beside ideographs and at spaces, and centre a text that has none. Under `space-around`, the initial value, an annotation keeps at most its font size at each end, a base in a block of `text-align: justify` starts flush, and an `rt` whose `text-align` is neither `start` nor `justify` keeps to it, as in Chrome.
 - `hyphens` and `hyphenate-character` (a soft hyphen takes no room and shows nothing, but where its line breaks, which then ends in the hyphen; `none` breaks at none)
 - `text-box`
 - `text-box-trim` and `text-box-edge` ([below](#trimming-the-text-box))
