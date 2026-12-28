@@ -888,7 +888,14 @@ func (t *tree) buildItems(n *node, items []item) {
 			i = next - 1
 			continue
 		}
+		if !inFlexOrGrid && outOfFlow(st.Position) && st.Display != computed.DisplayNone {
+			run = append(run, it)
+			continue
+		}
 		if !inFlexOrGrid && st.Float != computed.FloatNone && st.Display != computed.DisplayNone {
+			if len(run) > 0 && holdsNoLine(run) {
+				flush()
+			}
 			run = t.floatAmong(n, run, it)
 			continue
 		}
@@ -1045,6 +1052,19 @@ func onlyCollapsibleSpace(run []item) bool {
 			return false
 		}
 	}
+	return true
+}
+
+// holdsNoLine reports a run of white space that collapses away and of elements out of the
+// flow: they stand among the blocks, as no line holds them.
+func holdsNoLine(run []item) bool {
+	for _, it := range run {
+		placed := it.element != nil && it.cut == nil && outOfFlow(styleOf(it.element).Position)
+		if !placed && !onlyCollapsibleSpace([]item{it}) {
+			return false
+		}
+	}
+
 	return true
 }
 
