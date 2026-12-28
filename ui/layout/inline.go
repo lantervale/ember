@@ -5029,7 +5029,7 @@ func (c *inlineContent) align(st *computed.Computed, l line, last bool, free flo
 		}
 	}
 	if side != computed.Justify {
-		return before + alignOffset(side.Resolve(dir), free), 0
+		return before + alignOffset(side.Resolve(dir), free, c.unit), 0
 	}
 
 	gaps := 0
@@ -5039,7 +5039,7 @@ func (c *inlineContent) align(st *computed.Computed, l line, last bool, free flo
 		}
 	}
 	if gaps == 0 || free <= 0 {
-		return before + alignOffset(computed.Start.Resolve(dir), free), 0
+		return before + alignOffset(computed.Start.Resolve(dir), free, c.unit), 0
 	}
 
 	return before, free / float32(gaps)
@@ -5119,7 +5119,8 @@ func (t *tree) fitSuffix(st *computed.Computed, text string, room float32) (stri
 	return text[starts[lo]:], width(lo)
 }
 
-func alignOffset(a computed.TextAlign, free float32) float32 {
+// alignOffset is how far into its free room a line starts.
+func alignOffset(a computed.TextAlign, free, unit float32) float32 {
 	if free <= 0 {
 		return 0
 	}
@@ -5127,7 +5128,7 @@ func alignOffset(a computed.TextAlign, free float32) float32 {
 	case computed.Right, computed.End, computed.BlockRight:
 		return free
 	case computed.Center, computed.BlockCenter:
-		return free / 2
+		return halfOf(free, unit)
 	case computed.Start, computed.Left, computed.Justify, computed.BlockLeft:
 	}
 	return 0

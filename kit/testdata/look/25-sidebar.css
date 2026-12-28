@@ -1,11 +1,5 @@
-/* Sidebar: 13px places under muted capital titles, hovered faintly, the chosen one a brown band. */
-.kit-sidebar { display: flex; flex-direction: column; min-width: 140px; padding: 6px; overflow: auto; color: var(--light-text); font-size: 13px; text-shadow: none; }
-.kit-sidebar:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
-.kit-sidebar.kit-places { background-color: var(--window-color); background-image: linear-gradient(rgba(0, 0, 0, 0.115), rgba(0, 0, 0, 0.115)); }
-.kit-sidebar-section { display: flex; flex-direction: column; }
-.kit-sidebar-title { padding: 8px 8px 6px; color: var(--muted-color); font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
-.kit-sidebar-section:not(:first-child) > .kit-sidebar-title { padding-top: 14px; }
-.kit-sidebar-item { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 5px; white-space: nowrap; cursor: pointer; }
-.kit-sidebar-item:hover { background-color: var(--row-hover-color); }
-.kit-sidebar-item[aria-selected="true"] { background-color: var(--selected-color); color: var(--selected-text-color); }
-.kit-sidebar-item[aria-disabled="true"] { color: var(--muted-color); }
+/* Sidebar: its layout, and the file dialog's shade. The rest is its own style. */
+:where(.kit-sidebar:not([hidden])),
+:where(.kit-sidebar-section:not([hidden])),
+:where(.kit-sidebar-item:not([hidden])) { display: flex; }
+:where(.kit-sidebar.kit-places) { background-color: var(--window-color); background-image: linear-gradient(rgba(0, 0, 0, 0.115), rgba(0, 0, 0, 0.115)); }

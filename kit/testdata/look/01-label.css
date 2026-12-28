@@ -1,12 +1,15 @@
-.kit-label { white-space: nowrap; }
-.kit-label.kit-wrap { display: block; white-space: normal; overflow-wrap: anywhere; }
-.kit-label.kit-truncate { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.kit-label.kit-center { display: block; text-align: center; }
-.kit-label.kit-right { display: block; text-align: right; }
+:where(.kit-label.kit-wrap:not([hidden])),
+:where(.kit-label.kit-truncate:not([hidden])),
+:where(.kit-label.kit-center:not([hidden])),
+:where(.kit-label.kit-right:not([hidden])) { display: block; }
+:where(.kit-label.kit-wrap) { white-space: normal; overflow-wrap: anywhere; }
+:where(.kit-label.kit-truncate) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:where(.kit-label.kit-center) { text-align: center; }
+:where(.kit-label.kit-right) { text-align: right; }
 
-.kit-bold { font-weight: bold; }
-.kit-italic { font-style: italic; }
-.kit-caps { font-size: 11px; color: var(--muted-color); text-transform: uppercase; }
-.kit-form-label { font-size: 13px; color: var(--muted-color); }
-.kit-alert-title { font-size: 16px; font-weight: bold; color: var(--light-text); }
-.kit-alert-message { font-size: 13px; color: var(--muted-color); }
+:where(.kit-bold) { font-weight: bold; }
+:where(.kit-italic) { font-style: italic; }
+:where(.kit-caps) { font-size: 11px; color: var(--muted-color); text-transform: uppercase; }
+:where(.kit-form-label) { font-size: 13px; color: var(--muted-color); }
+:where(.kit-alert-title) { font-size: 16px; font-weight: bold; color: var(--light-text); }
+:where(.kit-alert-message) { font-size: 13px; color: var(--muted-color); }

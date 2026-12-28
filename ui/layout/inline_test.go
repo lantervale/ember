@@ -183,6 +183,18 @@ func TestTextAlign(t *testing.T) {
 	}
 }
 
+func TestACentredLineStartsOnAWholeLayoutUnit(t *testing.T) {
+	const unit = float32(1) / 64
+
+	p := el(dom.P, func(st *computed.Computed) {
+		width(50 + 3*unit)(st)
+		st.TextAlign = computed.Center
+	}, text("HH"))
+	tr := lay(el(dom.Div, block, p), 200)
+
+	assert.InDelta(t, 15+unit, tr.Of[p].Children[0].Pos.X, 0, "half of 30 and 3 units, cut to the unit")
+}
+
 func TestSpanCoversItsText(t *testing.T) {
 	span := el(dom.Span, nil, text("HHH"))
 	p := el(dom.P, width(200), text("HH "), span)

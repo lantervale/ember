@@ -455,13 +455,13 @@ func (it *blockItem) justified(st *computed.Computed) computed.Align {
 // whose content is width wide: where an inline element that left the flow stands among
 // blocks. text-align places it in the room the floats leave, and text-indent moves it in,
 // unless it hangs, which leaves a first line alone.
-func emptyLineStart(ctx *blockContext, st *computed.Computed, y, width float32) float32 {
+func emptyLineStart(ctx *blockContext, st *computed.Computed, y, width, unit float32) float32 {
 	left, room, _ := ctx.lineSlot(y, 0)
 	side := st.TextAlign
 	if side == computed.Justify {
 		side = computed.Start
 	}
-	start := left + alignOffset(side.Resolve(st.Dir), room)
+	start := left + alignOffset(side.Resolve(st.Dir), room, unit)
 
 	indent := float32(0)
 	if st.TextIndent.Kind == computed.Fixed && !st.IndentHanging {
@@ -756,7 +756,7 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 		if outOfFlow(it.position) {
 			it.staticPosition = point{rInset.l, yForAbsolute}
 			if it.node.st.StaticInline {
-				it.staticPosition.x = emptyLineStart(ctx, st, yForAbsolute, innerW)
+				it.staticPosition.x = emptyLineStart(ctx, st, yForAbsolute, innerW, unitsPerPoint(t.fonts))
 			}
 			continue
 		}
