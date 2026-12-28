@@ -37,11 +37,13 @@ type Image struct {
 	// the computed text writes it, cross-origin() before integrity() before
 	// referrer-policy(), the rest as written.
 	Modifiers []string
-	Gradient  *Gradient
-	Fades     []Fade
-	Function  *ImageFn
-	Choices   []ImageChoice
-	Colour    ColourValue
+	// Request is those of Modifiers that shape the request.
+	Request  computed.RequestModifiers
+	Gradient *Gradient
+	Fades    []Fade
+	Function *ImageFn
+	Choices  []ImageChoice
+	Colour   ColourValue
 	// Dark is the image read in the dark scheme, where light-dark() or a
 	// system colour makes it another; nil where the scheme changes nothing.
 	Dark *Image
@@ -103,6 +105,7 @@ type ImageFn struct {
 	Tag       string
 	Address   string
 	Modifiers []string
+	Request   computed.RequestModifiers
 	Colour    ColourValue
 	HasSrc    bool
 	HasFill   bool

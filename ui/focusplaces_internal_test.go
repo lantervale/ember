@@ -146,6 +146,47 @@ func turn(n *Node, class string) {
 	n.AddClass(class)
 }
 
+// What takes the focus is asked its kind once, and again when an attribute changes it.
+func TestATargetChangesItsKindWithItsAttributes(t *testing.T) {
+	size := geom.V2(400, 300)
+	first, second := Div(Attr("tabindex", "0"), Text("one")), Div(Attr("tabindex", "0"), Text("two"))
+	list := Div(first, second)
+	d := usualDocument(sheetText(focusSheet))
+	d.Body().Append(list)
+	order := func() []int {
+		d.Layout(size)
+		d.retarget()
+		order := []int{}
+		for _, target := range d.targets[d.flip] {
+			order = append(order, target.TabIndex)
+		}
+
+		return order
+	}
+	require.Equal(t, []int{0, 0}, order())
+
+	list.SetAttr("role", "tablist")
+	first.SetAttr("role", "tab")
+	second.SetAttr("role", "tab")
+	second.SetAttr("aria-selected", "true")
+	assert.Equal(t, []int{-1, 0}, order(), "the tab selected alone")
+
+	list.SetAttr("role", "radiogroup")
+	first.SetAttr("role", "radio")
+	first.SetAttr("aria-checked", "true")
+	second.SetAttr("role", "radio")
+	assert.Equal(t, []int{0, -1}, order(), "the radio checked alone")
+
+	first.RemoveAttr("role")
+	second.RemoveAttr("role")
+	assert.Equal(t, []int{0, 0}, order())
+	require.Nil(t, d.focused())
+
+	second.SetAttr("autofocus", "")
+	order()
+	assert.Same(t, second, d.focused())
+}
+
 func BenchmarkTheFocusOnAPageOfManyLinks(b *testing.B) {
 	d := usualDocument(sheetText(focusSheet))
 	for i := range 3000 {

@@ -96,6 +96,14 @@ func TestAScrollersBarsComeAfterTheLastBoxItScrolls(t *testing.T) {
 			[]*box.Box{overlaid(200, relative, el(0, 0, 50, 50, seeThrough(red))), el(0, 0, 50, 50, above(green, 1))},
 			"red, bar, green",
 		},
+		"a positioned box after one that holds none": {
+			[]*box.Box{overlaid(200, nil, el(0, 0, 50, 50, bg(red))), el(0, 0, 50, 50, absolute(green))},
+			"red, bar, green",
+		},
+		"a box with a z-index after one that holds none": {
+			[]*box.Box{overlaid(200, nil, el(0, 0, 50, 50, bg(red))), el(0, 0, 50, 50, above(green, 1))},
+			"red, bar, green",
+		},
 		"an absolute box it does not scroll": {
 			[]*box.Box{overlaid(200, nil, el(0, 0, 50, 50, seeThrough(red)), el(0, 0, 50, 50, absolute(green)))},
 			"red, bar, green",

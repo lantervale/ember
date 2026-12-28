@@ -260,7 +260,7 @@ func TestALazyPictureIsAskedForNearTheViewportAsChromes(t *testing.T) {
 
 	var mu sync.Mutex
 	var asked []string
-	d := build(ui.FetchImages(func(url string) ([]byte, error) {
+	d := build(ui.FetchImages(func(url string, _ ui.RequestModifiers) ([]byte, error) {
 		mu.Lock()
 		defer mu.Unlock()
 		asked = append(asked, url)
@@ -330,7 +330,7 @@ func TestAnImgChoosesAgainWhenChromesDoes(t *testing.T) {
 	assert.Equal(t, "x1.png", want[1]["x"], "Chrome keeps its choice when the density alone changes")
 	assert.Equal(t, "x2.png", want[3]["x"], "and chooses again when the viewport resizes")
 
-	d := build(ui.FetchImages(func(url string) ([]byte, error) { return files[url], nil }))
+	d := build(ui.FetchImages(func(url string, _ ui.RequestModifiers) ([]byte, error) { return files[url], nil }))
 	for i, step := range steps {
 		fonts.Of(d).SetScale(step.scale)
 		d.SetColorScheme(platform.AppearanceLight)
@@ -382,7 +382,7 @@ func TestAPictureOfHighFetchPriorityIsAskedForFirstAsChromes(t *testing.T) {
 	release := make(chan struct{})
 	var mu sync.Mutex
 	var got []string
-	d := build(ui.FetchImages(func(url string) ([]byte, error) {
+	d := build(ui.FetchImages(func(url string, _ ui.RequestModifiers) ([]byte, error) {
 		mu.Lock()
 		got = append(got, url)
 		mu.Unlock()

@@ -25,11 +25,11 @@ Clone the repository, fetch the WebGPU library once, and run an example from the
 ```sh
 git clone https://github.com/lantervale/ember
 cd ember
-task wgpu
+go run ./tools/wgpu
 go run ./examples/01-hello-cube
 ```
 
-`task wgpu` puts the library in the source tree, where `go run` finds it.
+`go run ./tools/wgpu` puts the library in your own caches, where every program run with `go run` finds it, on any system. `task wgpu` puts it in the source tree instead, and needs [Task](https://taskfile.dev) (`brew install go-task`), which ember's own commands, `task package` among them, use too.
 
 Each page shows its example's source as it is in `examples`, included when the site is built, so the code you read is the code you run.
 
