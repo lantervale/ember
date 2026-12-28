@@ -40,6 +40,21 @@ func (s *sizer) minimum(it *gridItem, tracks []gridTrack) float32 {
 	return s.t.minimumContributionCached(it, s.axis, tracks, area, s.inner) + it.marginSums(avail.w).get(s.axis)
 }
 
+// smallest is what the item asks the auto minimum of its tracks for: its minimum contribution,
+// also where the grid is measured for its content, as in Chrome, so that a grid is as narrow
+// as its items may be. Where the spec's text has the limited min-content contribution there,
+// Chrome has it for the rows alone, and not for the flexible ones: a grid is as low as what
+// its rows hold is high.
+func (s *sizer) smallest(it *gridItem, tracks []gridTrack, flexible bool, avail space) float32 {
+	minimum := s.minimum(it, tracks)
+	if avail.kind == definite || s.axis == horizontal || flexible {
+		return minimum
+	}
+	limit := it.spannedLimit(s.axis, tracks, s.inner.get(s.axis), definiteLimit)
+
+	return fmax(mMin(s.minContent(it, tracks), limit), minimum)
+}
+
 func alignmentGutterAdjustment(a alignment, inner float32, estimate trackEstimate, tracks []gridTrack) float32 {
 	if len(tracks) <= 1 {
 		return 0
@@ -348,15 +363,7 @@ func (t *tree) resolveIntrinsicTrackSizes(a axis, tracks, other []gridTrack, ite
 				case tr.min.Kind == computed.MaxContent:
 					newBase = fmax(tr.baseSize, s.maxContent(it, tracks))
 				case behavesAsAuto(tr.min, innerA):
-					var v float32
-					if availGrid.kind != definite {
-						minimum := s.minimum(it, tracks)
-						minContent := s.minContent(it, tracks)
-						v = fmax(mMin(minContent, definiteLimit(tr.max, innerA)), minimum)
-					} else {
-						v = s.minimum(it, tracks)
-					}
-					newBase = fmax(tr.baseSize, v)
+					newBase = fmax(tr.baseSize, s.smallest(it, tracks, isFlex, availGrid))
 				}
 				tracks[ti].baseSize = newBase
 				tr = &tracks[ti]
@@ -404,30 +411,7 @@ func (t *tree) resolveIntrinsicTrackSizes(a axis, tracks, other []gridTrack, ite
 			if !it.crossesIntrinsic(a) {
 				continue
 			}
-			var space float32
-			if availGrid.kind != definite {
-				minimum := s.minimum(it, tracks)
-				minContent := s.minContent(it, tracks)
-				limit := it.spannedLimit(a, tracks, innerA, definiteLimit)
-				limited := fmax(mMin(minContent, limit), minimum)
-				if isFlex {
-					from, to := it.trackRange(a)
-					spanned := tracks[from:to]
-					inflexible := float32(0)
-					for i := range spanned {
-						if !spanned[i].isFlexible() {
-							inflexible += spanned[i].baseSize
-						}
-					}
-					scale := fmin(crossedFlexFactorSum(spanned), 1)
-					excess := fmax(limited-inflexible, 0)
-					space = fmax(minimum, inflexible+excess*scale)
-				} else {
-					space = limited
-				}
-			} else {
-				space = s.minimum(it, tracks)
-			}
+			space := s.smallest(it, tracks, isFlex, availGrid)
 			from, to := it.trackRange(a)
 			if space > 0 {
 				if scrollable(it) {
