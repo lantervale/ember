@@ -140,7 +140,7 @@ func checkColorScheme(v []Component) error {
 	names, only := 0, 0
 	for i, c := range v {
 		switch {
-		case c.Kind != Ident || isWord(c, "normal", kwNone, "inherit", "initial", "unset", "revert", "default"):
+		case c.Kind != Ident || isWord(c, "normal", kwNone) || cssWide(c.Text):
 			return fmt.Errorf("color-scheme takes normal, or scheme names and only, not %q", c.String())
 		case isWord(c, "only"):
 			if only > 0 || i != 0 && i != len(v)-1 {
