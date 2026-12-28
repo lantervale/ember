@@ -133,8 +133,8 @@ func (p *painter) slab(part livePart) {
 // context is, under the state a replay of it begins in: e's own clips.
 func (p *painter) slabGap(e entry, alpha float32, pseudo bool, band slabBand) int {
 	p.use(e.clip)
-	part := livePart{kind: liveSlab, e: e, xf: p.s.Transform(), alpha: alpha, pseudo: pseudo, band: band}
-	at := p.live.add(chunk{from: p.mark(), part: part})
+	part := livePart{kind: liveSlab, e: e, xf: p.unshifted(p.s.Transform()), alpha: alpha, pseudo: pseudo, band: band}
+	at := p.live.add(chunk{from: p.mark(), part: part, moved: p.shift})
 	p.live.open = append(p.live.open, at)
 	p.live.scale = p.scale
 
@@ -148,7 +148,7 @@ func (p *painter) endSlabGap(at int) {
 	k := &l.nodes[at]
 	k.to = p.mark()
 	k.chunk = true
-	k.part.e.clip = l.keep(k.part.e.clip)
+	k.part.e.clip = l.keep(k.part.e.clip, p.shift)
 	l.noteFrame(p)
 }
 

@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/ui/internal/kept"
 	"github.com/lantervale/ember/world"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -306,4 +307,57 @@ func TestAHoverInALongPlainFlowDrawsAgainItsSlabAlone(t *testing.T) {
 	assert.NotEmpty(t, front.Vertices, "the slab drawn")
 	assert.Less(t, len(front.Vertices), whole/2, "a band of 256 of a paint three screens of 200 tall")
 	assert.Equal(t, whole, len(front.Flat().Vertices), "the frame shows what a whole paint would")
+}
+
+// TestTheSlabsOfATurnedBoxScrollWithThePage has the flow in slabs under the transform of its
+// own box, in the page and in a dialog of the top layer.
+func TestTheSlabsOfATurnedBoxScrollWithThePage(t *testing.T) {
+	for name, modal := range map[string]bool{"in the page": false, "in a dialog": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Cleanup(kept.Set(kept.Check, func(what string) { t.Error("a kept frame is not a whole one: " + what) }))
+			doc := usualDocument(ScrollingViewport(), sheetText(`
+				body { margin: 0; }
+				p { margin: 0; height: 50px; }
+				.turned { width: 200px; margin: 0; transform: scale(1.2) translateY(30px); background: #ddd; }
+				dialog { position: absolute; top: 0; }
+				a:hover { color: red; }
+			`))
+			var link *Node
+			held := make([]Arg, 0, 20)
+			for i := range 20 {
+				a := A(Text("a link"))
+				if i == 5 {
+					link = a
+				}
+				held = append(held, P(Text("paragraph "), a))
+			}
+			turned := Div(held...)
+			if modal {
+				turned = Dialog(held...)
+			}
+			turned.AddClass("turned")
+			doc.Body().Append(turned)
+			for range 30 {
+				doc.Body().Append(P(Text("after")))
+			}
+			if modal {
+				doc.ShowModal(turned)
+			}
+			win := platform.NewWindow(platform.Size(300, 260))
+			win.Add(doc)
+			w := ember.New().AddEntities(win)
+			away := geom.V2(295, 255)
+			win.Input().SetMouse(away)
+			w.RunFrames(3)
+
+			for _, y := range []float32{60, 110, 90} {
+				ScrollTo(doc, doc.HTML(), geom.V2(0, y))
+				w.RunFrames(2)
+				hoverOver(win, link)
+				w.RunFrames(2)
+				win.Input().SetMouse(away)
+				w.RunFrames(2)
+			}
+		})
+	}
 }
