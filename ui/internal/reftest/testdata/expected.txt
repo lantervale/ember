@@ -7764,6 +7764,8 @@ css/css-contain/contain-paint-size-002.html ref
 css/css-contain/contain-paint-stacking-context-001b.html ref
 css/css-contain/contain-paint-table-001.html ref
 css/css-contain/contain-size-001.html ref
+css/css-contain/contain-size-004.html ref
+css/css-contain/contain-size-005.html ref
 css/css-contain/contain-size-006.html ref
 css/css-contain/contain-size-007.html ref
 css/css-contain/contain-size-008.html ref
@@ -11506,10 +11508,12 @@ css/css-rhythm/definite-height-same-as-step-unit.html ref
 css/css-ruby/empty-ruby-text-container-abs.html ref
 css/css-ruby/empty-ruby-text-container.html ref
 css/css-ruby/interlinear-block-margin-box.html ref
+css/css-ruby/pseudo-first-line.html ref
+css/css-ruby/rt-text-indent-001.html ref
 css/css-ruby/ruby-bidi-001.html ref
 css/css-ruby/ruby-bidi-003.html ref
 css/css-ruby/ruby-intra-level-whitespace-001.html ref
-css/css-ruby/ruby-justification-002.html ref
+css/css-ruby/ruby-justification-001.html ref
 css/css-ruby/ruby-line-break-suppression-004.html ref
 css/css-ruby/ruby-line-break-suppression-005.html ref
 css/css-ruby/ruby-no-transform.html ref
