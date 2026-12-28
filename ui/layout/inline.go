@@ -4702,10 +4702,8 @@ func (t *tree) writeRuns(c *inlineContent, pieces []piece, at geom.Rect, lb, ind
 		if !rtl {
 			frag.Spacing = roomSpacing(fragmentSpacing(pieces[first:i]), frag.Text, pieces[first:i], perGap)
 		}
-		for _, p := range pieces[first:i] {
-			if p.shows {
-				frag.Hyphen = hyphenText(t.fonts, c.runs[run].st)
-			}
+		if slices.ContainsFunc(pieces[first:i], func(p piece) bool { return p.shows }) {
+			frag.Hyphen = hyphenText(t.fonts, st)
 		}
 		//nolint:gosec // a text node's length
 		if before, after := c.around(run, from, from+int32(utf8.RuneCountInString(text))); !frag.Ellipsis &&
@@ -4830,7 +4828,7 @@ func (t *tree) ellipsizeClamped(n *node, c *inlineContent, l line, pieces []piec
 	}
 
 	end := x + c.widthOf(pieces, perGap)
-	pieces = t.ellipsizeStart(c, pieces, l.avail, perGap, n.clamp.hides)
+	pieces = t.ellipsizeStart(c, pieces, l.avail, perGap, false, n.clamp.hides)
 
 	return pieces, end - c.widthOf(pieces, perGap)
 }
@@ -4852,7 +4850,7 @@ func (t *tree) ellipsizeLine(n *node, c *inlineContent, pieces []piece, x, left,
 	if !n.st.EllipsisStart && n.st.Dir != computed.RTL {
 		return t.ellipsize(c, pieces, content, 0, false), x
 	}
-	pieces = t.ellipsizeStart(c, pieces, content, 0, n.st.EllipsisStart)
+	pieces = t.ellipsizeStart(c, pieces, content, 0, n.st.EllipsisStart, false)
 
 	return pieces, left + content - c.widthOf(pieces, 0)
 }
@@ -5065,30 +5063,33 @@ func (t *tree) spanPart(c *inlineContent, sp *inlineSpan, k int, pieces []piece,
 }
 
 // ellipsize drops the line's right end until it, its gaps widened by perGap, and an ellipsis
-// fit in width. The first character or box of the line stays, however wide. The ellipsis comes
-// after whatever then ends the line. A space or a line break that ended the whole line is
-// dropped, and a space the cut leaves at the end when trim says so: CSS drops it at the end
-// of a line-clamp's, while Chrome keeps it, as it does under the other two.
-func (t *tree) ellipsize(c *inlineContent, pieces []piece, width, perGap float32, trim bool) []piece {
+// fit in width. The ellipsis comes after whatever then ends the line. A space or a line break
+// that ended the whole line is dropped.
+//
+// Chrome keeps the first character or box of the line, however wide, and a space the cut leaves
+// at the end. CSS keeps neither under line-clamp, which byCSS says the line is of.
+func (t *tree) ellipsize(c *inlineContent, pieces []piece, width, perGap float32, byCSS bool) []piece {
 	room := t.roomBeside(c, width)
 	out := make([]piece, 0, len(pieces)+1)
 	used := float32(0)
 	cut := false
 	for i, p := range pieces {
-		if w := p.roomIn(perGap); used+w <= room {
+		if w := p.roomIn(perGap); w == 0 || used+w <= room {
 			out = append(out, p)
 			used += w
 			continue
 		}
+		starts := !byCSS && !slices.ContainsFunc(out, takesPlace)
 		if p.kind == word {
-			first := !slices.ContainsFunc(out, showsPiece)
-			if left := t.leftOf(c.runs[p.run].st, p, room-used); left.text != "" {
+			left := t.leftOf(c.runs[p.run].st, p, room-used)
+			if left.text == "" && starts {
+				left = t.leftmost(c.runs[p.run].st, p)
+			}
+			if left.text != "" {
 				out = append(out, left)
-			} else if first {
-				out = append(out, t.leftmost(c.runs[p.run].st, p))
 			}
 		}
-		if p.kind == atomic && !slices.ContainsFunc(out, showsPiece) {
+		if p.kind == atomic && starts {
 			out = append(out, p)
 			i++
 		}
@@ -5096,7 +5097,8 @@ func (t *tree) ellipsize(c *inlineContent, pieces []piece, width, perGap float32
 		cut = true
 		break
 	}
-	for (trim || !cut) && len(out) > 0 && blankPiece(out[len(out)-1]) {
+	trim := byCSS || !cut || used > room-hair
+	for trim && len(out) > 0 && blankPiece(out[len(out)-1]) {
 		out = out[:len(out)-1]
 	}
 
@@ -5111,38 +5113,39 @@ func (t *tree) ellipsize(c *inlineContent, pieces []piece, width, perGap float32
 	return append(out, t.ellipsisOf(c, run, at))
 }
 
-// ellipsizeStart drops the line's left end until an ellipsis and the rest fit in width, the
-// ellipsis before whatever then starts the line. A space or a line break that starts the whole
-// line is dropped, and one left there by the cut when trim says so, as truncate-start's
-// isolated text has none there. The line then ends at the box's end, as Chrome's right-to-left
-// cut leaves its room before the ellipsis.
-func (t *tree) ellipsizeStart(c *inlineContent, pieces []piece, width, perGap float32, trim bool) []piece {
+// ellipsizeStart is ellipsize from the other side: it drops the line's left end, and the
+// ellipsis comes before whatever then starts the line. trim says a space the cut leaves there is
+// dropped, as truncate-start's isolated text has none there, and under byCSS. The line then ends
+// at the box's end, as Chrome's right-to-left cut leaves its room before the ellipsis.
+func (t *tree) ellipsizeStart(c *inlineContent, pieces []piece, width, perGap float32, trim, byCSS bool) []piece {
 	room := t.roomBeside(c, width)
 	used := float32(0)
 	i := len(pieces)
 	var out []piece
 	for ; i > 0; i-- {
 		p := pieces[i-1]
-		if w := p.roomIn(perGap); used+w <= room {
+		if w := p.roomIn(perGap); w == 0 || used+w <= room {
 			used += w
 			continue
 		}
+		starts := !byCSS && !slices.ContainsFunc(pieces[i:], takesPlace)
 		if p.kind == word {
-			first := !slices.ContainsFunc(pieces[i:], showsPiece)
-			if right := t.rightOf(c.runs[p.run].st, p, room-used); right.text != "" {
+			right := t.rightOf(c.runs[p.run].st, p, room-used)
+			if right.text == "" && starts {
+				right = t.rightmost(c.runs[p.run].st, p)
+			}
+			if right.text != "" {
 				out = append(out, right)
-			} else if first {
-				out = append(out, t.rightmost(c.runs[p.run].st, p))
 			}
 		}
-		if p.kind == atomic && !slices.ContainsFunc(pieces[i:], showsPiece) {
+		if p.kind == atomic && starts {
 			i--
 		}
 		discardAtomics(c, pieces[:i], true)
 		break
 	}
 	out = append(out, pieces[i:]...)
-	trim = trim || i == 0
+	trim = trim || byCSS || i == 0 || used > room-hair
 	for trim && len(out) > 0 && blankPiece(out[0]) {
 		out = out[1:]
 	}
@@ -5158,6 +5161,10 @@ func (t *tree) ellipsizeStart(c *inlineContent, pieces []piece, width, perGap fl
 	return append([]piece{t.ellipsisOf(c, run, at)}, out...)
 }
 
+// hair is the room a space needs to spare before an ellipsis: fonts round a letter's width by
+// less, and a space that only just fits is dropped on one machine and kept on another.
+const hair = float32(1) / 64
+
 // roomIn is the room p takes in a line whose gaps are widened by perGap.
 func (p *piece) roomIn(perGap float32) float32 {
 	if p.widens() {
@@ -5167,8 +5174,9 @@ func (p *piece) roomIn(perGap float32) float32 {
 	return p.width
 }
 
-// showsPiece reports a piece that shows something of its own: a word or a box.
-func showsPiece(p piece) bool { return p.kind == word || p.kind == atomic }
+// takesPlace reports a piece that is a line's first character or box: a word, a kept space or
+// a box.
+func takesPlace(p piece) bool { return p.kind == word || p.kind == gap || p.kind == atomic }
 
 // blankPiece reports a space or a line break, which show nothing.
 func blankPiece(p piece) bool { return p.kind == gap || p.kind == newline }

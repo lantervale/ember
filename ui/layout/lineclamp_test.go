@@ -139,20 +139,55 @@ func TestTheFirstCharacterOfAClampedLineStaysHoweverNarrow(t *testing.T) {
 	assert.Equal(t, []string{"H", "…"}, textsOf(el(dom.Div, block, d), d)[:2])
 }
 
-func TestTheSpaceACutLeavesBeforeAnEllipsis(t *testing.T) {
-	// 60 wide, the ellipsis and five characters: "HHHH", the space, and none of the word after
-	const said = "HHHH HHHHHHHH"
-	webkit := el(dom.Div, func(st *computed.Computed) {
-		clamped(1, true)(st)
-		st.WhiteSpace = computed.NoWrapSpace
-	}, text(said), el(dom.Br, nil), text("H"))
-	standard := el(dom.Div, func(st *computed.Computed) {
+func TestTheEllipsisOfALineClampTakesThePlaceOfItsFirstCharacter(t *testing.T) {
+	d := el(dom.Div, func(st *computed.Computed) {
 		clamped(1, false)(st)
-		st.WhiteSpace = computed.NoWrapSpace
-	}, text(said), el(dom.Br, nil), text("H"))
+		width(5)(st)
+	}, text("HH HH"))
 
-	assert.Equal(t, []string{"HHHH ", "…"}, textsOf(el(dom.Div, block, webkit), webkit)[:2], "as Chrome keeps it")
-	assert.Equal(t, []string{"HHHH", "…"}, textsOf(el(dom.Div, block, standard), standard), "as CSS drops it")
+	assert.Equal(t, []string{"…"}, textsOf(el(dom.Div, block, d), d), "as CSS has it")
+}
+
+func TestTheFirstCharacterOfACutLineStaysInAnInlineElement(t *testing.T) {
+	d := el(dom.Div, func(st *computed.Computed) {
+		block(st)
+		width(5)(st)
+		st.Ellipsis = true
+		st.Overflow.Width = computed.Hidden
+	}, el(dom.Span, nil, text("HH")))
+
+	tr := lay(el(dom.Div, block, d), 200)
+	at, ok := ellipsisAt(tr.Of[d])
+
+	require.True(t, ok)
+	assert.InDelta(t, 10, at.X, 0.01, "after the first character, which its edge does not stop")
+}
+
+func TestTheSpaceACutLeavesBeforeAnEllipsis(t *testing.T) {
+	for name, c := range map[string]struct {
+		keeps bool
+		wide  float32
+		want  string
+	}{
+		"as Chrome keeps it":             {true, 62, "HHHH "},
+		"with no room to spare":          {true, 60, "HHHH"},
+		"under line-clamp, as CSS drops": {false, 62, "HHHH"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			d := el(dom.Div, func(st *computed.Computed) {
+				clamped(1, c.keeps)(st)
+				width(c.wide)(st)
+				st.WhiteSpace = computed.NoWrapSpace
+			}, text("HHHH HHHHHHHH"), el(dom.Br, nil), text("H"))
+
+			assert.Equal(t, []string{c.want, "…"}, textsOf(el(dom.Div, block, d), d)[:2])
+		})
+	}
+}
+
+func threeTall(st *computed.Computed) {
+	block(st)
+	st.Size.Height = computed.Px(3)
 }
 
 func TestAClampByHeightAfterAnEmptyBlockEndsInNoEllipsis(t *testing.T) {
@@ -162,7 +197,7 @@ func TestAClampByHeightAfterAnEmptyBlockEndsInNoEllipsis(t *testing.T) {
 		ellipsis bool
 	}{
 		"by height":               {clampedByHeight, block, false},
-		"by height, a block of 3": {clampedByHeight, func(st *computed.Computed) { block(st); st.Size.Height = computed.Px(3) }, true},
+		"by height, a block of 3": {clampedByHeight, threeTall, true},
 		"by lines":                {clamped(2, false), block, true},
 	} {
 		t.Run(name, func(t *testing.T) {
