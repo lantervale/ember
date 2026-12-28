@@ -77,7 +77,7 @@ func TestAFrameCountsThePicturesThatArrivedInIt(t *testing.T) {
 	var file bytes.Buffer
 	require.NoError(t, png.Encode(&file, image.NewNRGBA(image.Rect(0, 0, 4, 4))))
 	win := platform.NewWindow(platform.Size(400, 300))
-	doc := usual.Document(ui.FetchImages(func(string) ([]byte, error) { return file.Bytes(), nil }))
+	doc := usual.Document(ui.FetchImages(func(string, ui.RequestModifiers) ([]byte, error) { return file.Bytes(), nil }))
 	doc.Body().Append(html.Img(ui.Attr("src", "dot.png")))
 	win.Add(doc)
 	w := ember.New().AddEntities(win)

@@ -84,7 +84,7 @@ func (p *Page) Document(root string, fetches *Fetches) *ui.Document {
 	}
 	page := p.Address()
 	opts = append(opts,
-		ui.FetchImages(func(ref string) ([]byte, error) { return fetches.fetch(root, page, ref) }),
+		ui.FetchImages(func(ref string, _ ui.RequestModifiers) ([]byte, error) { return fetches.fetch(root, page, ref) }),
 		ui.FetchFonts(usual.NoneHeld(func(ref, sheet string) ([]byte, error) {
 			return fetches.fetch(root, or(sheet, page), ref)
 		})),

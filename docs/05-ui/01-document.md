@@ -306,8 +306,9 @@ doc.Body().Append(html.Div(ui.ID("banner")), html.Img(ui.Attr("src", "today.png"
 
 | | |
 |---|---|
-| `ui.ImageFetcher` | `func(url string) ([]byte, error)`: the picture's bytes for the name as it is written in the sheet or the `src` |
-| `web.Images(base)` (package `ui/web`) | a fetcher over HTTP: an `http` or `https` address as it is, anything else from `base`, as a browser resolves an `img`'s `src` from its page. It resolves a sheet's `url()` from `base` too, not from the sheet's own address, so a sheet that lives elsewhere names its pictures in full. A picture over `web.MaxBytes` (8 MB) or slower than `web.Timeout` (15 s) is an error. Whatever the fetcher, a picture declaring more than 16384 pixels a side or 32 megapixels is refused with a warning before it is decoded |
+| `ui.ImageFetcher` | `func(url string, modifiers ui.RequestModifiers) ([]byte, error)`: the picture's bytes for the name as it is written in the sheet or the `src` |
+| `ui.RequestModifiers` | what a `url()` says of its request after the address: `CrossOrigin` for `cross-origin()`, `ReferrerPolicy` for `referrer-policy()`, `Integrity` for `integrity()`. All zero for a `url()` that says nothing, and for an `img`. ember checks none of them: a browser's fetcher heeds them, a game's may pass over them. One address with two sets of modifiers is asked for twice, and kept as two pictures |
+| `web.Images(base)` (package `ui/web`) | a fetcher over HTTP: an `http` or `https` address as it is, anything else from `base`, as a browser resolves an `img`'s `src` from its page. It resolves a sheet's `url()` from `base` too, not from the sheet's own address, so a sheet that lives elsewhere names its pictures in full. It passes over the modifiers, so an `integrity()` is not checked. A picture over `web.MaxBytes` (8 MB) or slower than `web.Timeout` (15 s) is an error. Whatever the fetcher, a picture declaring more than 16384 pixels a side or 32 megapixels is refused with a warning before it is decoded |
 
 The fetcher is any function, so a game can read from its own cache or a save folder the same way. The page above has one that holds its two pictures back, a second and two, so they land while you watch:
 
