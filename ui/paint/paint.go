@@ -477,7 +477,9 @@ func paintOn(s Surface, t *box.Tree, opts []Option, whole bool) int {
 	p.start(t.Root)
 	on, grouped := p.s.(Pictures)
 	if grouped = grouped && t.Grouped; grouped {
-		p.inPicture(p.viewport)
+		// the page is one picture, never one to place: said in each paint, or the next
+		// would draw a screen ahead for nothing
+		p.drewFixed()
 		on.BeginPicture()
 		p.pictures++
 		p.paged = true
