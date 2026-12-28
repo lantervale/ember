@@ -140,7 +140,7 @@ func cutOf(b *box.Box) clipCut {
 
 func standingOf(b *box.Box) standing {
 	return standing{
-		context:   startsContext(shown(b)) || heldOpacity(b) < 1,
+		context:   startsContext(shown(b)) || heldApart(b),
 		blends:    b.Blends,
 		backdrops: b.Backdrops,
 		canvas:    b.Canvas,

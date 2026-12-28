@@ -892,6 +892,7 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	group := p.beginGroup(e, st, &alpha)
 	var mask *masking
 	var filters *filtering
+	endHeld := p.beginHeldMasks(e, around, group, &alpha)
 	if b.Kind == box.Element {
 		mask = p.beginMask(e, st, around, group, &alpha)
 		p.showBackdrop(group, e, st)
@@ -912,6 +913,7 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	p.content(e, l, alpha, pseudo)
 	p.endFilters(filters, e.clip)
 	p.endMask(mask, e, st)
+	endHeld()
 	p.endGroup(group, e.clip)
 	p.use(around)
 	p.s.SetTransform(saved)
@@ -1077,8 +1079,8 @@ func placedAlone(c *box.Box, st *computed.Computed) (placing, int) {
 	switch {
 	case c.Kind != box.Element:
 		return standsThrough, 0
-	case heldOpacity(c) < 1:
-		// it stacks inside the faint element, a stacking context
+	case heldApart(c):
+		// it stacks inside the faint or masked element, a stacking context
 		return standsWhole, zOf(c)
 	case startsContext(st):
 		if st.ZAuto {
@@ -1322,19 +1324,34 @@ func zOf(b *box.Box) int {
 	switch {
 	case b.Stacked && !startsContext(shown(b)):
 		return b.StackZ
-	case heldOpacity(b) < 1:
-		return faintZ(b)
+	case heldApart(b):
+		return heldZ(b)
 	}
 
 	return shown(b).ZIndex
 }
 
-// faintZ is the z-index of the outermost faint inline element holding b: b stacks inside
-// it, whatever its own.
-func faintZ(b *box.Box) int {
+// setsApart reports whether an inline element of style st is shown as one with the blocks it
+// holds: a faint or a masked one.
+func setsApart(st *computed.Computed) bool { return st.Opacity < 1 || st.Masked() }
+
+// heldApart reports whether an inline element that sets apart what it holds holds b.
+func heldApart(b *box.Box) bool {
+	for n := range b.HeldIn() {
+		if setsApart(dom.Data(n).Shown) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// heldZ is the z-index of the outermost inline element holding b that sets it apart: b
+// stacks inside it, whatever its own.
+func heldZ(b *box.Box) int {
 	z := 0
 	for n := range b.HeldIn() {
-		if st := dom.Data(n).Shown; st.Opacity < 1 {
+		if st := dom.Data(n).Shown; setsApart(st) {
 			z = stackedAt(st)
 		}
 	}
