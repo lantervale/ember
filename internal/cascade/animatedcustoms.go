@@ -191,11 +191,11 @@ func (t *Transitions) initialOverride(name string) override {
 	return override{index: -1, custom: name, value: initial.Value, unset: !set}
 }
 
-// standOnBase has the implicit keyframes of over, on an element whose animations set
-// a custom property, take the element's value as it is without them, as in Chrome:
-// the style under them reads the animated one. One over another animation of the same
-// longhand still takes what that gives.
-func standOnBase(over []override) {
+// standOnBase has the implicit keyframes of over and paints, on an element whose
+// animations set a custom property or its font, take the element's value as it is without
+// them, as in Chrome: the style under them reads the animated one. One over another
+// animation of the same longhand still takes what that gives.
+func standOnBase(over []override, paints []paintValue) {
 	for i := range over {
 		o := &over[i]
 		if o.custom != "" {
@@ -204,13 +204,24 @@ func standOnBase(over []override) {
 		under := slices.ContainsFunc(over[:i], func(q override) bool {
 			return q.custom == "" && q.index == o.index
 		})
-		if under {
-			continue
+		if !under {
+			o.comp.standOnBase()
 		}
-		for j := range o.comp {
-			if o.comp[j] == implicit {
-				o.comp[j] = end(computed.ComposeReplace)
-			}
+	}
+	for i := range paints {
+		p := &paints[i]
+		under := slices.ContainsFunc(paints[:i], func(q paintValue) bool { return q.index == p.index })
+		if !under {
+			p.comp.standOnBase()
+		}
+	}
+}
+
+// standOnBase has an implicit keyframe be one that gives the value it was worked out with.
+func (c *composite) standOnBase() {
+	for i := range c {
+		if c[i] == implicit {
+			c[i] = end(computed.ComposeReplace)
 		}
 	}
 }
