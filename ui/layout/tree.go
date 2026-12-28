@@ -1134,7 +1134,6 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 				moved[b] = true
 				b.Unsettle()
 				b.Pos = b.Pos.Add(movedAround(dom.DrawnIn(e), holder, cb))
-				b.Cuts = true
 				b.Stacked, b.StackZ = stackOf(e, holder)
 			}
 		}
@@ -1169,13 +1168,7 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 			}
 		}
 		c.box.Parent = n.box
-		parts := &box.Parts{Boxes: c.parts}
-		for _, e := range c.blocks {
-			if b := of[e]; b != nil {
-				parts.Blocks = append(parts.Blocks, b)
-			}
-		}
-		c.box.Parts = parts
+		c.box.Parts = &box.Parts{Boxes: c.parts}
 		c.box.Unsettle()
 		c.box.Pos, c.box.Size = geom.Vec2{X: r.X, Y: r.Y}, geom.Vec2{X: r.W, Y: r.H}
 	}
@@ -1200,6 +1193,30 @@ func inFlowBlock(e *dom.Node) bool {
 	st := styleOf(e)
 	return st.Display != computed.DisplayNone && !outOfFlow(st.Position) && st.Float == computed.FloatNone &&
 		elementBlockLevel(e)
+}
+
+// markHeld notes on n's box whether an inline element holds it (box.Box.Held).
+func (n *node) markHeld() {
+	held := n.box.Kind == box.Element && inInline(n.box.Node)
+	if held == n.box.Held {
+		return
+	}
+
+	n.box.Held = held
+	n.box.Unsettle()
+}
+
+// inInline reports an element drawn in an inline one, through those of no box between them.
+func inInline(e *dom.Node) bool {
+	if e == nil {
+		return false
+	}
+	in := dom.DrawnIn(e)
+	for in != nil && styleOf(in).Display == computed.Contents {
+		in = dom.DrawnIn(in)
+	}
+
+	return in != nil && isInline(in)
 }
 
 // isInline reports an element whose box is an inline one, its content in its
@@ -1447,6 +1464,7 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 			b.Append(c.box)
 		}
 		t.writeIn(c, n, true)
+		c.markHeld()
 	}
 	t.atomsIntoSpans(n)
 	t.listMarker(n)
