@@ -211,13 +211,35 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 	b.WriteByte('>')
 }
 
-// undrawn writes the script n as one that selectors match and no browser runs or fetches: of
-// two attributes of a name a parser keeps the first, and text/plain is no script.
+// undrawn writes n, which is never drawn, as an element that selectors match and that does
+// nothing: no script runs, no sheet applies, nothing is fetched. Of two attributes of a name
+// a parser keeps the first, so what it does it by is written ahead, empty or harmless.
 func undrawn(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	name := n.TagName()
-	b.WriteString("<" + name + ` type="text/plain"`)
+	b.WriteString("<" + name + stilled[name])
 	attrs(b, d, n)
-	b.WriteString(">" + endsNoScript.Replace(n.Text()) + "</" + name + ">")
+	b.WriteByte('>')
+
+	switch name {
+	case "base", "link", "meta":
+		return
+	case "script", "style":
+		b.WriteString(endsNoScript.Replace(n.Text()))
+	case "title":
+		b.WriteString(escape(n.Text()))
+	}
+	b.WriteString("</" + name + ">")
+}
+
+// stilled are the attributes that keep an element never drawn from doing anything.
+//
+//nolint:gochecknoglobals // a table
+var stilled = map[string]string{
+	"base":   ` href="" target=""`,
+	"link":   ` rel=""`,
+	"meta":   ` http-equiv="" name=""`,
+	"script": ` type="text/plain"`,
+	"style":  ` type="text/plain"`,
 }
 
 // endsNoScript writes the text of a script without what a parser ends it by, or reads the

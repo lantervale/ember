@@ -16,3 +16,4 @@ input[type="button"], input[type="submit"], input[type="reset"], select { white-
 select:-ember-listbox, option { white-space: nowrap; }
 html { font-size: medium; }
 code, kbd, samp, pre { font-family: monospace; font-size: inherit; }
+base, head, link, meta, script, style, template, title { display: none; }

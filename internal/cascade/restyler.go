@@ -332,7 +332,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		return r.visitOther(n, data, parent)
 	}
 	dirty := r.dirtyOf(n, data)
-	hid := hidesBelow(data.Style)
+	hid := hidesBelow(n, data.Style)
 	moved := movedStates(n)
 	if dirMoved(n, data) {
 		force, deep = true, true
@@ -358,7 +358,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
 	data.Settle(kidsChanged)
 	requeried := r.requeried(n)
-	if hidesBelow(data.Style) {
+	if hidesBelow(n, data.Style) {
 		r.hide(n, data, hid && dirty&(dom.DirtyDescendant|dom.DirtyTree) == 0)
 
 		return data.Dirty&dom.DirtyLayout != 0

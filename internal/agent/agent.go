@@ -74,7 +74,6 @@ func groups() []group {
 		{forHTML, overlays()},
 		{forRoles, closedMenus()},
 		{forGames, focusRing()},
-		{forUI, neverDrawn()},
 		{forUI, drawnByUI()},
 	}
 }
@@ -84,6 +83,7 @@ func groups() []group {
 func browserGroups() []group {
 	return []group{
 		{forLight, browserLook()},
+		{forLight, neverDrawn()},
 	}
 }
 

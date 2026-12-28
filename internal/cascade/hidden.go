@@ -5,10 +5,12 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 )
 
-// hidesBelow reports whether an element of style st shows nothing of what it holds, which
-// then has no style (unstyleBelow). st has the element's animations and transitions of
+// hidesBelow reports whether the element n, of style st, shows nothing of what it holds,
+// which then has no style (unstyleBelow). st has the element's animations and transitions of
 // display in it.
-func hidesBelow(st *computed.Computed) bool { return st != nil && st.Display == computed.DisplayNone }
+func hidesBelow(n *dom.Node, st *computed.Computed) bool {
+	return st != nil && (st.Display == computed.DisplayNone || dom.Covers(n))
+}
 
 // hide settles n, whose style hides what it holds: that has no style, already so where
 // nothing in it changed since n was last styled (settled).
@@ -29,10 +31,12 @@ func stylesAnew(n *dom.Node, hid bool, dirty dom.Dirty, force bool) bool {
 
 // unstyleBelow takes from all that n draws its style, and the notes of its changes: once n
 // shows again it is styled as if it were new. What has none already is passed over. An
-// element never drawn may hold some that were, until they were moved into it.
+// element never drawn, or one that covers what it holds, may hold some that were drawn, until
+// they were moved into it.
 func (r *restyler) unstyleBelow(n *dom.Node) {
+	covers := dom.Covers(n)
 	for c := range dom.ChildrenOf(n) {
-		if dom.Undrawn(c) {
+		if covers || dom.Undrawn(c) {
 			r.unstyle(c)
 		}
 	}
@@ -141,7 +145,7 @@ func (t *Transitions) hidingAbove(n *dom.Node) *dom.Node {
 	undrawn := dom.Undrawn(n)
 	for p := n.Parent(); p != nil; p = p.Parent() {
 		if st := dom.Data(p).Style; st != nil {
-			if (undrawn || hidesBelow(st)) && t.attached(p) {
+			if (undrawn || hidesBelow(p, st)) && t.attached(p) {
 				return p
 			}
 

@@ -61,6 +61,8 @@ type Pipeline struct {
 	listed bool
 	// holds is set once the Document listed the node, or one below it (Hold).
 	holds bool
+	// undrawn is set on an element that is never drawn, whatever its style (Undrawn).
+	undrawn bool
 	// childrenStyled counts the times css restyled the node's children for one added or
 	// removed.
 	childrenStyled uint16

@@ -222,7 +222,7 @@ func (p *painter) marks(e entry, alpha float32) {
 	case dom.Canvas, dom.Iframe:
 		p.canvasElement(e, c)
 	case dom.TextTag, dom.HTML, dom.Body, dom.Div, dom.Section, dom.Header, dom.Footer, dom.Nav, dom.Main, dom.Aside,
-		dom.Unknown, dom.Script,
+		dom.Unknown,
 		dom.Article, dom.P, dom.H1, dom.H2, dom.H3, dom.H4, dom.Span, dom.Strong, dom.Em, dom.Code, dom.Label, dom.Button,
 		dom.Option, dom.Textarea, dom.Select,
 		dom.Details, dom.Summary, dom.Dialog, dom.Table, dom.Thead, dom.Tbody, dom.Tr, dom.Th, dom.Td,
