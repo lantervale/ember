@@ -24,8 +24,7 @@ import (
 // interaction is what the pointer, the keys and the focus are doing to a
 // Document.
 type interaction struct {
-	machines map[*Node]any
-	owner    owner
+	owner owner
 	// pendingFocus is the element a Focus asked for before it could take
 	// the focus, given it at the next retarget where it can.
 	pendingFocus *Node
@@ -66,8 +65,6 @@ type interaction struct {
 	// captured each frame.
 	armed       []int
 	restructure bool
-	// autofocused are the elements with autofocus that had their chance.
-	autofocused map[*Node]bool
 	targets     [2][]control.Target[*Node]
 	flip        int
 	focus       control.Focus[*Node]
@@ -185,8 +182,6 @@ type interaction struct {
 	// revealing is a grid row the game selected, scrolled into view once
 	// laid out.
 	revealing *Node
-	// sorts are the grids' own row orders (SortBy).
-	sorts map[*Node]func(a, b *Node, column int, descending bool) int
 	// lastPress is the grid row or listbox option clicked last, at
 	// lastPressAt on the clock, for a double click.
 	lastPress   *Node
@@ -544,6 +539,7 @@ func (d *Document) retarget() {
 		}
 		targets = append(targets, control.Target[*Node]{Key: n, TabIndex: i, Scope: d.scopeOf(n)})
 	}
+	clear(targets[len(targets):cap(targets)])
 	d.targets[d.flip] = targets
 	d.focus.SetTargets(targets)
 	d.autofocus(targets)
@@ -616,13 +612,10 @@ func (d *Document) found(n *Node) bool {
 func (d *Document) autofocus(targets []control.Target[*Node]) {
 	for _, t := range targets {
 		n := t.Key
-		if d.autofocused[n] || !has(n, "autofocus") {
+		if dom.Data(n).Autofocused() || !has(n, "autofocus") {
 			continue
 		}
-		if d.autofocused == nil {
-			d.autofocused = map[*Node]bool{}
-		}
-		d.autofocused[n] = true
+		dom.Data(n).SetAutofocused(true)
 		if d.focused() == nil {
 			d.focus.Set(n, true)
 		}
@@ -785,8 +778,7 @@ func (d *Document) fire(n *Node, e control.Events) {
 	if e.Has(control.Input) {
 		d.events = append(d.events, Edited{n})
 		d.typing = n
-		d.used(n, edited)
-		d.uses[n] &^= set
+		use(n, edited, set)
 		if v, _ := n.Attr("dir"); strings.EqualFold(v, "auto") {
 			dom.Invalidate(n, "[dir")
 		}
@@ -796,11 +788,11 @@ func (d *Document) fire(n *Node, e control.Events) {
 	}
 	if e.Has(control.Changed) {
 		d.events = append(d.events, Changed{n})
-		d.used(n, changed)
+		use(n, changed, 0)
 	}
 	if e.Has(control.Submitted) {
 		d.events = append(d.events, Submitted{n})
-		d.used(n, changed)
+		use(n, changed, 0)
 		if n.Tag() == dom.Input || editsLine(n) {
 			defer d.implicitSubmit(n)
 		}
@@ -1549,8 +1541,8 @@ func (d *Document) controlParts(at geom.Vec2) {
 // selectOpen reports whether a select shows its list, the only time the
 // pointer can be over one of its options.
 func (d *Document) selectOpen() bool {
-	for _, m := range d.machines {
-		if s, ok := m.(*control.Select); ok && s.Open {
+	for _, n := range d.controls {
+		if s, ok := dom.Data(n).Control().(*control.Select); ok && s.Open {
 			return true
 		}
 	}

@@ -27,6 +27,7 @@ type rare struct {
 	picture *picturePart
 	inner   *innerPart
 	over    *overPart
+	given   *givenPart
 
 	edit        int32
 	moved       bool
@@ -100,6 +101,19 @@ type innerPart struct {
 	counts, firsts bool
 }
 
+// givenPart is what an element was given since it was written, by a person or by the
+// program. It goes where the element goes: out of a page, back in, or into another.
+type givenPart struct {
+	// control holds what was typed, checked or picked.
+	control any
+	// uses is what was done to a field.
+	uses uint8
+	// focused is whether autofocus had its chance.
+	focused bool
+	// order is a grid's own order of its rows.
+	order any
+}
+
 // overPart is of what shows over the page.
 type overPart struct {
 	topLayer uint64
@@ -134,6 +148,10 @@ func (p *Pipeline) keepsPicture(some bool) bool {
 
 func (p *Pipeline) keepsInner(some bool) bool {
 	return p.keeps(some) && made(&p.rare.inner, some)
+}
+
+func (p *Pipeline) keepsGiven(some bool) bool {
+	return p.keeps(some) && made(&p.rare.given, some)
 }
 
 func (p *Pipeline) keepsOver(some bool) bool {
@@ -714,6 +732,63 @@ func (p *Pipeline) Canvas() any {
 func (p *Pipeline) SetCanvas(kept any) {
 	if p.keepsInner(kept != nil) {
 		p.rare.inner.canvas = kept
+	}
+}
+
+// Control is the control a field, a button or another element with a behaviour stands for,
+// kept by ui with what was typed, checked or picked in it.
+func (p *Pipeline) Control() any {
+	if p.rare == nil || p.rare.given == nil {
+		return nil
+	}
+
+	return p.rare.given.control
+}
+
+func (p *Pipeline) SetControl(kept any) {
+	if p.keepsGiven(kept != nil) {
+		p.rare.given.control = kept
+	}
+}
+
+// Uses is what was done to a field since it was made, as ui counts it.
+func (p *Pipeline) Uses() uint8 {
+	if p.rare == nil || p.rare.given == nil {
+		return 0
+	}
+
+	return p.rare.given.uses
+}
+
+func (p *Pipeline) SetUses(uses uint8) {
+	if p.keepsGiven(uses != 0) {
+		p.rare.given.uses = uses
+	}
+}
+
+// Autofocused is whether an element with autofocus had its one chance of the focus.
+func (p *Pipeline) Autofocused() bool {
+	return p.rare != nil && p.rare.given != nil && p.rare.given.focused
+}
+
+func (p *Pipeline) SetAutofocused(on bool) {
+	if p.keepsGiven(on) {
+		p.rare.given.focused = on
+	}
+}
+
+// Order is how a program has a grid order its rows, kept by ui; nil for the default.
+func (p *Pipeline) Order() any {
+	if p.rare == nil || p.rare.given == nil {
+		return nil
+	}
+
+	return p.rare.given.order
+}
+
+func (p *Pipeline) SetOrder(compare any) {
+	if p.keepsGiven(compare != nil) {
+		p.rare.given.order = compare
 	}
 }
 

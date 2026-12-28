@@ -166,6 +166,9 @@ func layoutOnce(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, an
 		}
 		t.gen = k.gen + 1
 		t.replaced, t.gone = k.replaced[:0], k.gone[:0]
+		// A page may have dropped the nodes of the last layout: their room is kept, not they.
+		clear(k.written)
+		clear(k.dropped)
 		t.out.Written, t.out.Dropped = k.written[:0], k.dropped[:0]
 		k.nodes, k.of, k.gen, k.unit = t.nodes, t.out.Of, t.gen, unitsPerPoint(fonts)
 		k.tree = t.out

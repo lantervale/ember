@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"golang.org/x/image/font/sfnt"
 
@@ -511,14 +512,16 @@ func (d *Document) settleFont(got landedFont) {
 	d.fonts.Loaded(got.file, got.ttf, got.font)
 }
 
-// remeasureFields drops what the text fields measured of their text:
-// it was measured with other faces.
+// faceCounts counts the sets of faces that text fields were measured in, over every
+// Document: a field may go from one to another.
+//
+//nolint:gochecknoglobals // a number no two Documents share
+var faceCounts atomic.Uint64
+
+// remeasureFields has the text fields measured again, those out of the page too once they
+// are back: they were measured with other faces.
 func (d *Document) remeasureFields() {
-	for _, m := range d.machines {
-		if t := textOf(m); t != nil {
-			t.Layout = nil
-		}
-	}
+	d.faceCount = faceCounts.Add(1)
 }
 
 // FontsLoading is how many of the Document's fonts are on their way:
