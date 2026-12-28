@@ -64,7 +64,7 @@ torch := ui.Element("torch-toggle", ui.Check(), ui.Checked(true), ui.OnChange(sa
 )
 ```
 
-A click, Space while it has the focus, the pad's South and automation's `press` each check or uncheck it, and send `ui.Edited` then `ui.Changed`. Automation's `set` takes true or false. It takes its place in the Tab order, and a `label` round it, or one whose `for` names it, checks it.
+A click, Space while it has the focus, the pad's South and automation's `press` each check or uncheck it, and send `ui.Edited` then `ui.Changed`. Automation's `set` takes true or false. It takes its place in the Tab order, and a `label` round it, or one whose `for` names it, checks it. Enter submits the form it is in, as in a text field.
 
 | Attribute | |
 |---|---|

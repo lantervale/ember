@@ -70,6 +70,11 @@ func windowOf(n *Node) *Node {
 	return nil
 }
 
+// isWindowLight reports a button of a window's bar that closes, folds or zooms it.
+func isWindowLight(n *Node) bool {
+	return n != nil && has(n, "data-window-action") && windowOf(n) != nil
+}
+
 // windowAction is a click on a window's light: close, minimise or zoom.
 func (d *Document) windowAction(n *Node) {
 	action, ok := n.Attr("data-window-action")
