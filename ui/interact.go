@@ -1745,29 +1745,11 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 			return n, true
 		}
 	}
-	if d.inBrowserPage() && k == input.KeyEnter && (checks(n) || slides(n) || d.isRadio(n)) {
-		// a browser's Enter checks nothing: it submits the form, as in a field
-		d.implicitSubmit(n)
-		return n, true
-	}
-	if d.inBrowserPage() && slides(n) {
-		i = d.rangeArrow(n, i)
-	}
-	follows := !d.inBrowserPage() || k != input.KeySpace || !isLink(n)
-	if follows && d.intent(n, m, i) {
-		return n, true
-	}
-	if d.scrollKey(n, i, k, d.inBrowserPage(), f.RawDown(int(input.KeyShift))) {
-		f.CaptureKeys(int(scrollingKey(i, k)))
-		return n, true
-	}
-	if i == control.Back {
-		d.events = append(d.events, BackPressed{Node: n})
-		return n, true
-	}
 	if k != input.KeyUnknown && d.inBrowserPage() {
-		// the arrows of a page scroll it, and never move the focus; a pad's still do
-		return n, false
+		return n, d.pageKey(f, n, m, i, k)
+	}
+	if d.intent(n, m, i) || d.scrollOrBack(f, n, i, k, false) {
+		return n, true
 	}
 	if dir := focusDir(i); dir != (geom.Vec2{}) {
 		if d.focusTowards(dir) {
@@ -1778,6 +1760,45 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 		return n, true
 	}
 	return n, false
+}
+
+// pageKey answers the key k, whose intent is i, for the focused n of a browser's page, whose
+// machine is m, and reports whether it was taken. A key its control leaves scrolls the page, and
+// never moves the focus: only a pad's does.
+func (d *Document) pageKey(f inputfeed.Feed, n *Node, m any, i control.Intent, k input.Key) bool {
+	enter := k == input.KeyEnter || k == input.KeyPadEnter
+	if enter && (checks(n) || slides(n) || d.isRadio(n)) {
+		// Space is what checks: Enter submits the form, as in a field
+		d.implicitSubmit(n)
+		return true
+	}
+
+	if slides(n) {
+		i = d.rangeArrow(n, i)
+	}
+
+	overLink := isLink(n) && k == input.KeySpace // Enter is what follows a link
+	if !overLink && d.intent(n, m, i) {
+		return true
+	}
+
+	return d.scrollOrBack(f, n, i, k, true)
+}
+
+// scrollOrBack answers a key or a pad's button that the control of the focused n left: it scrolls
+// what holds n, the arrows and Space too when free, and Back goes to the program. It reports
+// whether it was taken.
+func (d *Document) scrollOrBack(f inputfeed.Feed, n *Node, i control.Intent, k input.Key, free bool) bool {
+	if d.scrollKey(n, i, k, free, f.RawDown(int(input.KeyShift))) {
+		f.CaptureKeys(int(scrollingKey(i, k)))
+		return true
+	}
+	if i == control.Back {
+		d.events = append(d.events, BackPressed{Node: n})
+		return true
+	}
+
+	return false
 }
 
 // inBrowserPage reports whether the keys of d are a browser's: d is a page written for one
