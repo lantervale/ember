@@ -1830,13 +1830,13 @@ func (c *inlineContent) piecesAbout() int {
 
 // meet adds the pieces of what stands between two runs, from meeting next on up to run i:
 // the edges of spans and the anchors of elements out of the flow, in the document's order.
-// It gives the meeting after them.
+// It gives the meeting after them. Where there is no run, an edge is of run -1.
 func (c *inlineContent) meet(next, i int) int {
-	last := max(len(c.runs)-1, 0)
+	last := len(c.runs) - 1
 	for ; next < len(c.meetings) && c.meetings[next].run <= i; next++ {
 		m := c.meetings[next]
 		if m.kind == placedThere {
-			c.anchorAt(m.of, min(i, last))
+			c.anchorAt(m.of, max(min(i, last), 0))
 			continue
 		}
 

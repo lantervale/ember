@@ -27,3 +27,16 @@ func TestAPositionedElementStandsBetweenItsNeighbours(t *testing.T) {
 	assert.InDelta(t, rtl.Box().X+200, first.Box().X+first.Box().W, 0.01, "the first text starts at the right")
 	assert.InDelta(t, first.Box().X, second.Box().X+second.Box().W, 0.01, "the second goes on from it")
 }
+
+// TestAnElementOfNothingButAPositionedOneIsLaidOut has no text to wrap at, in a box so narrow
+// that a line breaks wherever it may.
+func TestAnElementOfNothingButAPositionedOneIsLaidOut(t *testing.T) {
+	placed := Span(Attr("style", "position: absolute; width: 5px; height: 5px"))
+	framed := Span(Attr("style", "padding: 0 7px"), Span(Attr("style", "padding: 0 7px")), placed)
+	line := Div(Attr("style", "width: 3px"), framed)
+	d := usualDocument()
+	d.Body().Append(line)
+
+	assert.NotPanics(t, func() { d.Layout(geom.V2(400, 300)) })
+	assert.InDelta(t, 28, framed.Box().W, 0.01)
+}
