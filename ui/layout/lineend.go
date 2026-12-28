@@ -1,17 +1,79 @@
 package layout
 
 import (
+	"math"
+	"slices"
+
 	"github.com/rivo/uniseg"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
-// endIsShaped reports whether Chrome shapes word k, the last of a line that breaks at the
+// endIsShaped reports whether Chrome shapes the last word of line l, which breaks at the
 // space after it, again without that space: where the block's alignment needs to know where
 // the line ends, or where shaping the line's start again (started) took all of the word.
-func (c *inlineContent) endIsShaped(k int, started bool) bool {
-	return needsLineEnd(c.owner.st) || started && uniseg.GraphemeClusterCount(c.pieces[k].text) == 1
+//
+// Chrome cuts a shaped text only between letters that no pair kerns. A word in which every
+// pair is kerned is taken whole by the line's start, and left as it is where it is all that
+// the line has of a text that ends after the space.
+func (c *inlineContent) endIsShaped(l line, started bool) bool {
+	needed := needsLineEnd(c.owner.st)
+	if !needed && !started {
+		return false
+	}
+	if c.endsText(l.to) && c.takenWhole(l) {
+		return false
+	}
+
+	return needed || c.kernedThroughout(l.to-1)
+}
+
+// takenWhole reports whether the last word of line l is all the line has of its run's text,
+// with no place in it to cut.
+func (c *inlineContent) takenWhole(l line) bool {
+	last := l.to - 1
+
+	return c.startsText(l, last) && c.kernedThroughout(last)
+}
+
+// endsText reports whether nothing of its run's text follows piece k.
+func (c *inlineContent) endsText(k int) bool {
+	for _, p := range c.pieces[k+1:] {
+		if p.kind == word || p.kind == gap {
+			return p.run != c.pieces[k].run
+		}
+	}
+
+	return true
+}
+
+// startsText reports whether no other word of its run's text stands before word k on line l.
+func (c *inlineContent) startsText(l line, k int) bool {
+	return !slices.ContainsFunc(c.pieces[l.from:k], func(p piece) bool {
+		return p.kind == word && p.run == c.pieces[k].run
+	})
+}
+
+// kernedThroughout reports whether each letter of word k is kerned with the next, or drawn
+// with it: a word of one letter is.
+func (c *inlineContent) kernedThroughout(k int) bool {
+	const hair = 1.0 / 1024
+	p := &c.pieces[k]
+	font := c.fontOf(p)
+
+	before, rest, _, state := uniseg.FirstGraphemeClusterInString(unshown(p.text), -1)
+	for rest != "" {
+		var letter string
+		letter, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
+		apart := c.fonts.Advance(font, before) + c.fonts.Advance(font, letter)
+		if math.Abs(float64(c.fonts.Advance(font, before+letter)-apart)) < hair {
+			return false
+		}
+		before = letter
+	}
+
+	return true
 }
 
 // needsLineEnd reports whether Chrome looks for the exact end of the lines of a block styled
@@ -35,10 +97,11 @@ func atLineEnd(side computed.TextAlign) bool {
 	return false
 }
 
-// spaceEndOf is what word k gains ending a line that breaks at the space after it, shaped
-// without that space, which stays its context. gained is what it gained starting the
-// line, 0 where it does not.
-func (c *inlineContent) spaceEndOf(k int, gained float32) float32 {
+// spaceEndOf is what the last word of line l gains, which breaks at the space after it, shaped
+// without that space, which stays its context, and without the text before it where the word
+// is taken whole. gained is what it gained starting the line, 0 where it does not.
+func (c *inlineContent) spaceEndOf(l line, gained float32) float32 {
+	k := l.to - 1
 	p := &c.pieces[k]
 	fonts, ok := c.fonts.(box.WholeFonts)
 	if !ok || !p.amid {
@@ -50,7 +113,7 @@ func (c *inlineContent) spaceEndOf(k int, gained float32) float32 {
 	}
 
 	lead, before := beside(c.pieces, k, -1, p.whole)
-	if gained != 0 {
+	if gained != 0 || c.takenWhole(l) {
 		lead, before = "", before+lead
 	}
 	alone := fonts.AdvanceAmid(c.fontOf(p), unshown(p.text), lead, "", before, trail+after)

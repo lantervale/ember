@@ -15,15 +15,21 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
+// kernedFont is a font that kerns T with the space on either side of it, and with another T.
+func kernedFont(t *testing.T) ui.DocumentOption {
+	t.Helper()
+	ttf, err := kerntest.Latin(map[string]int16{"T ": -300, " T": -300, "TT": -200})
+	require.NoError(t, err)
+
+	return ui.FontFace("Kerned", fstest.MapFS{"kerned.ttf": {Data: ttf}}, "kerned.ttf")
+}
+
 // wordsOfLines is how wide each of words is, a line each in a column too narrow for two, in
 // a font that kerns T with the space on either side of it, in a block of style.
 func wordsOfLines(t *testing.T, style, words string) []float32 {
 	t.Helper()
-	ttf, err := kerntest.Latin(map[string]int16{"T ": -300, " T": -300})
-	require.NoError(t, err)
-	files := fstest.MapFS{"kerned.ttf": {Data: ttf}}
 	doc := usual.Document(
-		ui.FontFace("Kerned", files, "kerned.ttf"),
+		kernedFont(t),
 		css.CSS(`p { font: 24px Kerned; width: 20px; `+style+` }`),
 	)
 	p := html.P(ui.Text(words))
@@ -78,4 +84,41 @@ func TestALinesLastWordIsNotGivenWhatItsFirstGains(t *testing.T) {
 	widths := wordsOfLines(t, twoWords, "nnnnn Tn nT nnnnn")
 
 	assert.InDelta(t, alone, widths[2], 0.02)
+}
+
+// Chrome shapes a line's start again up to the first place where no pair is kerned: a word in
+// which every pair is, is shaped again whole, without the space after it.
+func TestAWordKernedThroughoutLosesTheSpaceWhereItsLineStarts(t *testing.T) {
+	t.Parallel()
+	const left = "text-align: left"
+	whole := wordsOfLines(t, left, "TTT")[0]
+	parted := wordsOfLines(t, left, "TnT")[0]
+	halfAKern := float32(300.0 / 2048 * 24 / 2)
+
+	assert.InDelta(t, whole, wordsOfLines(t, left, "nn TTT nn")[1], 0.02)
+	assert.InDelta(t, parted-halfAKern, wordsOfLines(t, left, "nn TnT nn")[1], 0.02)
+}
+
+// Where the text ends after the space, Chrome keeps the end of such a word as it was, even
+// where the line's alignment asks for it.
+func TestAWordKernedThroughoutKeepsTheSpaceThatEndsItsText(t *testing.T) {
+	t.Parallel()
+	ends := func(word string) float32 {
+		doc := usual.Document(
+			kernedFont(t),
+			css.CSS(`p { font: 24px Kerned; width: 20px; text-align: right; } i { font-style: normal; }`),
+		)
+		p := html.P(ui.Text(word+" "), html.I(ui.Text("nn")))
+		doc.Body().Append(p)
+		doc.Layout(geom.V2(400, 600))
+		rects := doc.TextRects(p.Children()[0], 0, len(word))
+		require.Len(t, rects, 1)
+
+		return rects[0].W
+	}
+	const left = "text-align: left"
+	halfAKern := float32(300.0 / 2048 * 24 / 2)
+
+	assert.InDelta(t, wordsOfLines(t, left, "TT")[0]-halfAKern, ends("TT"), 0.02)
+	assert.InDelta(t, wordsOfLines(t, left, "nT")[0], ends("nT"), 0.02)
 }

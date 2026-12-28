@@ -2732,8 +2732,8 @@ func (c *inlineContent) cuts(l line) (int, float32, int, float32) {
 	switch after := c.pieces[l.to].kind; {
 	case after == emergency || after == breakHere:
 		last, end = k, c.cutEndOf(k)
-	case after == gap && c.endIsShaped(k, gained != 0):
-		last, end = k, c.spaceEndOf(k, gained)
+	case after == gap && c.endIsShaped(l, gained != 0):
+		last, end = k, c.spaceEndOf(l, gained)
 	}
 
 	return first, start, last, end
@@ -5334,7 +5334,7 @@ func (c *inlineContent) tailOf(l line) lineTail {
 	if k < l.from || l.to >= len(c.pieces) || c.pieces[l.to].kind != gap || c.pieces[k].whole == 0 {
 		return lineTail{}
 	}
-	if first, start, _, _ := c.cuts(l); c.endIsShaped(k, start != 0 && first == k) {
+	if first, start, _, _ := c.cuts(l); c.endIsShaped(l, start != 0 && first == k) {
 		return lineTail{}
 	}
 	if p := c.pieces[k]; p.kind == word {
