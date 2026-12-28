@@ -67,12 +67,9 @@ func (n *node) formControl() bool {
 	if n.box.Node == nil {
 		return false
 	}
-	switch n.box.Node.Tag() {
-	case dom.Input, dom.Textarea, dom.Select, dom.Button:
-		return true
-	default:
-		return n.ranged()
-	}
+	tag := n.box.Node.Tag()
+
+	return tag == dom.Input || tag == dom.Textarea || tag == dom.Select || tag == dom.Button || n.ranged()
 }
 
 // Chrome's range: its track's length, its own thumb's side.
