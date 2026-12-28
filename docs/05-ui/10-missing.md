@@ -40,6 +40,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 |---|---|
 | line breaks between the words of Thai, Lao, Khmer and Burmese, which are written without spaces ([ember#1630](https://github.com/lantervale/ember/issues/1630)) | such a text breaks at its spaces, a `<wbr>` or a zero-width space alone, and else runs past its box, where Chrome finds the words in ICU's dictionaries |
 | `word-break: auto-phrase` | not read: Chinese and Japanese break as under `normal`, where Chrome keeps the words of a Japanese phrase together |
+| the last word of a wrapped line, aligned at its start, in an inline element with a background, a border or an underline | keeps its kerning with the space the line breaks at, as other text of such a line does, where Chrome takes it off: a part of a pixel in Times |
 | `text-justify: inter-character` | laid out as `auto`: room at spaces and beside ideographs, none between Latin letters or in Hangul |
 | `text-align: justify` in a right-to-left paragraph that mixes Latin and ideographs, or holds circled numbers | its places for room are counted from the line's start, where Chrome counts them from its end: a line that ends on a letter shares its room out a little otherwise |
 | a no-break space at the start or the end of a justified line, in a right-to-left paragraph of Latin words | the one at the right edge stays as it is and the others grow, where Chrome shares the room out another way |

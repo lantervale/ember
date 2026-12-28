@@ -2729,7 +2729,8 @@ func (c *inlineContent) shown(l line) []piece {
 // cuts is line l's first word and what it gains, then its last and what it gains, shaped
 // again at the line's ends as Chrome reshapes them: the first word without the text
 // before it, where the line does not start the content, and the last without the rest of
-// its word, where the line breaks inside one.
+// its word, where the line breaks inside one, or without the space it breaks at
+// (endIsShaped).
 func (c *inlineContent) cuts(l line) (int, float32, int, float32) {
 	var first, last int
 	var start, end float32
@@ -2743,11 +2744,22 @@ func (c *inlineContent) cuts(l line) (int, float32, int, float32) {
 			}
 		}
 	}
-	if k := l.to - 1; k >= l.from && l.to < len(c.pieces) && c.pieces[k].kind == word {
-		if b := c.pieces[l.to].kind; b == emergency || b == breakHere {
-			last, end = k, c.cutEndOf(k)
-		}
+
+	k := l.to - 1
+	if k < l.from || l.to >= len(c.pieces) || c.pieces[k].kind != word {
+		return first, start, 0, 0
 	}
+	gained := float32(0)
+	if first == k {
+		gained = start
+	}
+	switch after := c.pieces[l.to].kind; {
+	case after == emergency || after == breakHere:
+		last, end = k, c.cutEndOf(k)
+	case after == gap && c.endIsShaped(k, gained != 0):
+		last, end = k, c.spaceEndOf(k, gained)
+	}
+
 	return first, start, last, end
 }
 
@@ -5385,10 +5397,13 @@ func (t lineTail) in(pieces []piece) bool {
 
 // tailOf is what line l's last text is drawn shaped with past the line's end: where the
 // line ends at a space, the text after it, as Chrome keeps the shaping of a line's end
-// there; nothing where it breaks inside a word, whose end Chrome shapes again.
+// there; nothing where Chrome shapes that end again, as it does inside a word (cuts).
 func (c *inlineContent) tailOf(l line) lineTail {
 	k := l.to - 1
 	if k < l.from || l.to >= len(c.pieces) || c.pieces[l.to].kind != gap || c.pieces[k].whole == 0 {
+		return lineTail{}
+	}
+	if first, start, _, _ := c.cuts(l); c.endIsShaped(k, start != 0 && first == k) {
 		return lineTail{}
 	}
 	if p := c.pieces[k]; p.kind == word {
