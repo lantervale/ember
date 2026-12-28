@@ -138,3 +138,18 @@ func TestWhatAsksAParentIsNotAlwaysThere(t *testing.T) {
 
 	assert.Equal(t, []any{"always"}, wordsOf(after))
 }
+
+// A kit gives each control it makes a base style: what a node keeps of the first is room in
+// its own rare part, and nothing made for the style.
+func TestTheFirstBaseStyleOfANodeMakesNothingOfItsOwn(t *testing.T) {
+	s := rules.NewStyle()
+	room := testing.AllocsPerRun(100, func() {
+		dom.SetStyled(dom.NewElement(dom.Div), s, 0, 0)
+	})
+
+	given := testing.AllocsPerRun(100, func() {
+		rules.AddBaseStyle(dom.NewElement(dom.Div), s)
+	})
+
+	assert.LessOrEqual(t, given, room)
+}

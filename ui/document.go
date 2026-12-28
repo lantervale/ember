@@ -128,6 +128,11 @@ type Document struct {
 	trans      *cascade.Transitions
 	// styledAt is changesNow as the styles were last worked out.
 	styledAt [2]uint64
+	// gone is set once an element may have left the page, whose keep is to be dropped
+	// (forgetGone).
+	gone bool
+	// listings counts the walks of the page that made its lists, for tests.
+	listings int
 	// restated is set once a control changed since, whose states the styles are worked
 	// out with (validate), though no node is marked for it.
 	restated bool
@@ -696,10 +701,14 @@ func (d *Document) style() {
 	defer func() { d.styledAt, d.restated = d.changesNow(), false }()
 	d.take()
 	d.pin()
-	if restructured(d.html) {
+	if d.relists(d.html) {
 		d.collectAll()
 	} else {
 		d.syncControls()
+	}
+	if d.gone {
+		d.gone = false
+		d.forgetGone()
 	}
 	if dom.Data(d.html).Dirty != 0 {
 		d.choices.stale = true
@@ -749,51 +758,36 @@ func (d *Document) noteImg(n *Node) {
 	}
 }
 
-// restructured reports whether n, or a node below, changed its children, an attribute or
-// its behaviour since css last ran: nothing else changes what collect lists. It looks
-// where the marks lead alone.
-func restructured(n *Node) bool {
-	dirty := dom.Data(n).Dirty
-	if dirty&dom.DirtyTree != 0 {
-		return true
-	}
-	if dirty&dom.DirtyDescendant == 0 {
-		return false
-	}
-	for marked := dom.MarkedOf(n); marked.More(); {
-		if restructured(marked.Child()) {
-			return true
-		}
-	}
-
-	return false
-}
-
 // collectAll lists the controls, forms and pictures of the tree anew.
 func (d *Document) collectAll() {
 	d.controls, d.forms = d.controls[:0], d.forms[:0]
 	d.choices.imgs = d.choices.imgs[:0]
 	d.prioritized = d.prioritized[:0]
 
+	d.restructure = true
+	d.listings++
 	d.html.Walk(func(n *Node) bool {
+		if n.IsText() {
+			return false
+		}
 		d.collect(n)
-		return !n.IsText()
+		if d.isListed(n) {
+			dom.Hold(n)
+		}
+
+		return true
 	})
 
 	forgetPast(d.controls)
 	forgetPast(d.forms)
 	forgetPast(d.choices.imgs)
 	forgetPast(d.prioritized)
-	d.forgetGone()
+	d.gone = true
 }
 
 // collect notes what the walk of a changed tree finds n to be, a control,
 // a form or a picture, and shows the state it is in.
 func (d *Document) collect(n *Node) {
-	if dom.Data(n).Dirty&dom.DirtyTree != 0 {
-		d.restructure = true
-	}
-
 	if m := d.machine(n); m != nil {
 		d.controls = append(d.controls, n)
 		d.followOpen(n, m)
