@@ -28,15 +28,24 @@ func TestAnElementThatIsMoreThanItsContentsHidesAsInChrome(t *testing.T) {
 	}
 	usualOnes := []dom.Tag{dom.Div, dom.Span, dom.Button, dom.Option, dom.Legend, dom.Fieldset, dom.Label}
 	var nodes []*ui.Node
-	var ids []string
 	for _, tag := range append(unusual, usualOnes...) {
 		n := dom.NewElement(tag)
-		n.SetID(n.TagName())
-		n.AddClass("contents")
 		if tag != dom.Br && tag != dom.Img && tag != dom.Input {
 			n.Append(dom.NewText("held"))
 		}
 		nodes = append(nodes, n)
+	}
+	for _, name := range []string{"video", "audio", "object", "embed", "wbr", "my-own"} {
+		n := dom.NewNamedElement(name)
+		if name != "embed" && name != "wbr" {
+			n.Append(dom.NewText("held"))
+		}
+		nodes = append(nodes, n)
+	}
+	var ids []string
+	for _, n := range nodes {
+		n.SetID(n.TagName())
+		n.AddClass("contents")
 		ids = append(ids, n.ID())
 		d.Body().Append(html.Div(n))
 	}

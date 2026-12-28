@@ -1,6 +1,8 @@
 package cascade
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -254,10 +256,17 @@ func showsMoreThanContents(n *dom.Node) bool {
 	switch n.Tag() { //nolint:exhaustive // the unusual elements, of all there are
 	case dom.Br, dom.Canvas, dom.Iframe, dom.Img, dom.Input, dom.Meter, dom.Progress, dom.Select, dom.Svg, dom.Textarea:
 		return true
+	case dom.Unknown:
+		return slices.Contains(unusualNames, n.TagName())
 	}
 
 	return false
 }
+
+// unusualNames are the unusual elements of CSS Display 3 a node knows by name alone.
+//
+//nolint:gochecknoglobals // a table
+var unusualNames = []string{"audio", "embed", "frame", "frameset", "object", "video", "wbr"}
 
 // inlinifies reports a box of style parent whose children are laid out
 // inline-level, as CSS Ruby inlinifies them: a ruby and its annotations.
