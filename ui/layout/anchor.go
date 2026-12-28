@@ -105,6 +105,9 @@ func (t *tree) anchorsFor(out *box.Tree, b *box.Box, idx *anchorIndex) *anchorsO
 	st := b.Style
 	cb := containingBox(b)
 	origin := cbOrigin(cb, st.Position)
+	if inline, block := inlinePlacer(out, b, cb); inline != nil {
+		cb, origin = inline, cbOrigin(block, st.Position)
+	}
 	implicit := t.implicitAnchor(out, b, cb, idx)
 	def := defaultAnchor(b, cb, implicit, idx)
 	at := func(a *box.Box) rect {
@@ -314,9 +317,25 @@ func inScope(a, b *box.Box, name string) bool {
 	return true
 }
 
+// inlinePlacer is the box of the positioned inline element that places b, an absolutely
+// positioned box no box nearer than cb claims, and the block whose lines hold that inline,
+// from which its place is measured; nil where cb itself places b.
+func inlinePlacer(out *box.Tree, b, cb *box.Box) (*box.Box, *box.Box) {
+	if b.Style.Position != computed.Absolute {
+		return nil, nil
+	}
+	for a := b; a != nil && a != cb; a = a.Parent {
+		if e := a.PositionedInline(); e != nil {
+			return out.Of[e], a.Parent
+		}
+	}
+
+	return nil, nil
+}
+
 // containingBox is the box b, absolutely or fixed positioned, is laid
 // out in: the nearest that claims it, the Viewport, or nil for the
-// initial containing block.
+// initial containing block. Inline elements are passed by (inlinePlacer).
 func containingBox(b *box.Box) *box.Box {
 	for a := b.Parent; a != nil; a = a.Parent {
 		if a.Kind == box.Viewport {
