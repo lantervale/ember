@@ -45,6 +45,7 @@ func TestPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/viewport-top", 320, 260, 0.0037},
 		{"./internal/pages/viewport-end", 320, 260, 0.0038},
 		{"./internal/pages/top-layer", 320, 240, 0.002},
+		{"./internal/pages/top-layer-blends", 400, 180, 0.0006},
 		{"./internal/pages/translated", 300, 200, 0.006},
 		{"./internal/pages/tooltip-placed", 320, 200, 0.005},
 		{"./internal/pages/details-closed", 240, 120, 0.006},

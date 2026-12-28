@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/ui/internal/box"
 )
 
 func mixed(m computed.BlendMode, edit func(s *computed.Computed)) func(s *computed.Computed) {
@@ -87,6 +88,32 @@ func TestABackdropURLFilterKeepsTheWholeBackdrop(t *testing.T) {
 			s.BackdropFilters = []computed.Filter{{Kind: computed.FilterURL, Ref: "#shift"}}
 		}))))
 	assert.NotContains(t, r.steps(), "crop", "a filter graph may read past the box")
+}
+
+// What the top layer holds mixes with the page, whatever its element is in: that one is no
+// group for it. What a top layer element holds still mixes in it alone.
+func TestATopLayerElementMixesWithThePageRoundItsHolders(t *testing.T) {
+	faint := func(s *computed.Computed) { s.Opacity = 0.5 }
+
+	popover := el(0, 0, 10, 10, mixed(computed.BlendPlusLighter, nil))
+	popover.Style.Overlay = computed.WordAuto
+	holder := el(0, 0, 50, 50, faint, popover)
+	tr := tree(el(0, 0, 100, 100, nil, holder))
+	inked(tr)
+	assert.False(t, holder.Group)
+	assert.True(t, tr.Grouped, "the page")
+
+	popover.Style.BlendMode = computed.BlendNormal
+	Reink(tr, []*box.Box{popover})
+	assert.False(t, tr.Grouped, "once it mixes no more")
+
+	inside := el(0, 0, 5, 5, mixed(computed.BlendDarken, nil))
+	popover = el(0, 0, 10, 10, faint, inside)
+	popover.Style.Overlay = computed.WordAuto
+	tr = tree(el(0, 0, 100, 100, nil, popover))
+	inked(tr)
+	assert.True(t, popover.Group)
+	assert.False(t, tr.Grouped)
 }
 
 func TestPaintGroupsFollowWhereTheyMixAndFilter(t *testing.T) {
