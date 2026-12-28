@@ -47,13 +47,15 @@ func (d *Document) rebuilds(why string, animating bool) bool {
 // nothing and asks for none.
 func (d *Document) changedBoxes(moved []*Node, animating bool) []*box.Box {
 	var boxes []*box.Box
-	add := func(n *Node) {
+	add := func(n *Node) bool {
 		if b := d.tree.Of[n]; b != nil {
 			boxes = append(boxes, b)
 		}
+
+		return true
 	}
 	for _, n := range d.changes.nodes {
-		add(n)
+		d.withHeld(n, add)
 	}
 	if d.changes.laid {
 		for _, n := range d.tree.Written {

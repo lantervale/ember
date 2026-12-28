@@ -181,9 +181,7 @@ A short word in a pill, as wide as the word: an inline block with `PaddingXY` an
 A sheet of CSS text sits beside the sheets in Go, given to the Document in the same list of options, and `css` is the package that reads it:
 
 ```go
-doc := ui.NewDocument(
-	ui.Defaults(html.Defaults(), kit.Base(), html.Controls()),
-	kit.Theme(),
+doc := kit.NewDocument(
 	ui.Styles(looks),
 	css.CSS(`.page { display: grid; grid-template-areas: "header header" "side main"; }`),
 )

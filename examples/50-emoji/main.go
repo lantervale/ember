@@ -14,7 +14,6 @@ import (
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/twod"
@@ -97,13 +96,7 @@ func page() style.Stylesheet {
 // colour pictures for its emoji, and a text input whose :shortcodes: turn
 // into emoji, which sends to the chat on Enter.
 func inputPage(pictures *twod.EmojiSet, chat *Chat) *ui.Document {
-	doc := ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	doc := kit.NewDocument(
 		ui.Styles(page()),
 		ui.Emoji(pictures),
 	)

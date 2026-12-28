@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
@@ -185,6 +186,51 @@ func TestACellMovedAsksItsNewRow(t *testing.T) {
 	assert.Equal(t, goldShown, shownBackground(doc, cell))
 
 	selected.RemoveAttr("aria-selected")
+	assert.Equal(t, blueShown, shownBackground(doc, cell))
+}
+
+func TestARowThatTurnsWhileItIsHiddenShowsTurned(t *testing.T) {
+	t.Parallel()
+	row := rowOf(cellStyle, 1)
+	table := html.Div(row)
+	cell := row.Children()[0]
+	doc := usual.Document()
+	doc.Body().Append(table)
+	assert.Equal(t, blueShown, shownBackground(doc, cell))
+
+	for _, selected := range []bool{true, false} {
+		table.SetAttr("hidden", "")
+		doc.Layout(geom.V2(640, 400))
+		row.SetAttr("aria-selected", fmt.Sprint(selected))
+		doc.Layout(geom.V2(640, 400))
+		table.RemoveAttr("hidden")
+
+		want := blueShown
+		if selected {
+			want = goldShown
+		}
+		assert.Equal(t, want, shownBackground(doc, cell), "selected %v", selected)
+	}
+}
+
+// A row asked about while it hides, as a menu measured while closed, answers its cells anew
+// once it shows, though it turned in the same frame.
+func TestARowAskedWhileItIsHiddenShowsAndTurnsAtOnce(t *testing.T) {
+	t.Parallel()
+	row := rowOf(cellStyle, 1)
+	cell := row.Children()[0]
+	doc := usual.Document()
+	doc.Body().Append(row)
+	row.SetAttr("hidden", "")
+	doc.Layout(geom.V2(640, 400))
+	_, known := css.ComputedValue(doc, cell, "background-color")
+	require.True(t, known)
+
+	row.SetAttr("aria-selected", "true")
+	row.RemoveAttr("hidden")
+	assert.Equal(t, goldShown, shownBackground(doc, cell))
+
+	row.RemoveAttr("aria-selected")
 	assert.Equal(t, blueShown, shownBackground(doc, cell))
 }
 

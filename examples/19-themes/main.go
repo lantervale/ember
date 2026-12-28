@@ -10,7 +10,6 @@ package main
 import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -37,13 +36,7 @@ func main() {
 // dialogPage is the Document: the kit's look, the three themes and the
 // page's sheet, the look's name and the dialog.
 func dialogPage() *ui.Document {
-	doc := ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	doc := kit.NewDocument(
 		ui.Styles(emberLook()),
 		css.Stylesheet(files, "frost.css"),
 		css.Stylesheet(files, "wood.css"),
