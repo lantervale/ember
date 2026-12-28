@@ -144,3 +144,19 @@ func TestWhatIsCarriedElsewhereIsStyledAgainWhole(t *testing.T) {
 	dom.Carry(two, tip)
 	assert.NotZero(t, data.Dirty&dom.DirtyTree)
 }
+
+func TestDrawnBeforeFollowsWhatIsDrawnInsideEachNode(t *testing.T) {
+	root, one, two, held := dom.NewElement(dom.Div), dom.NewElement(dom.P), dom.NewElement(dom.P), dom.NewText("held")
+	one.Append(held)
+	root.Append(one, two)
+	before, after := dom.NewGenerated(root, dom.Before), dom.NewGenerated(root, dom.After)
+	dom.Data(root).Before, dom.Data(root).After = before, after
+	order := []*dom.Node{root, before, one, held, two, after}
+
+	for i, a := range order {
+		for j, b := range order {
+			assert.Equal(t, i < j, dom.DrawnBefore(a, b), "%d and %d", i, j)
+		}
+	}
+	assert.False(t, dom.DrawnBefore(root, dom.NewElement(dom.Div)), "one of another tree")
+}

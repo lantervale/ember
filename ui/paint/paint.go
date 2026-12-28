@@ -1009,6 +1009,7 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		run = append(run[:len(run):len(run)], extra)
 	}
 	see := p.sight(inner)
+	var ahead []floatAhead
 	items := b.Kind == box.Element && holdsItems(shown(b))
 	for _, c := range run {
 		at := origin.Add(c.Pos).Add(stickySnap(c, p.scale))
@@ -1025,7 +1026,16 @@ func (p *painter) collect(e entry, own, outer *layers) {
 			p.collectPositioned(ce, outer)
 			continue
 		}
+		if b.FloatsAhead && st.Float != computed.FloatNone {
+			from := outer.marks()
+			p.sortChild(ce, st, b, items, own, outer)
+			ahead = append(ahead, floatAhead{float: c.Node, from: from, to: outer.marks()})
+			continue
+		}
 		p.sortChild(ce, st, b, items, own, outer)
+	}
+	for _, f := range slices.Backward(ahead) {
+		outer.putBack(f)
 	}
 }
 
