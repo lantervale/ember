@@ -6,7 +6,6 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
-	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
@@ -114,15 +113,17 @@ func (l *layers) zAt(i int) int {
 }
 
 // treeBefore reports whether a comes before b in tree order, as an
-// ancestor of b does, a float where the document has it.
+// ancestor of b does, those a Shuffled box holds in the order of the document.
 func treeBefore(a, b *box.Box) bool {
 	up, down := pathTo(a), pathTo(b)
 	for i := range min(len(up), len(down)) {
 		if up[i] == down[i] {
 			continue
 		}
-		if floatSwaps(up[i], down[i]) {
-			return dom.DrawnBefore(nodeOr(up[i], a), nodeOr(down[i], b))
+		if round := up[i].Parent; round.Shuffled {
+			if order := documentOrder(round, a, b); order != 0 {
+				return order < 0
+			}
 		}
 		for _, c := range up[i].Parent.Children {
 			if c == up[i] || c == down[i] {
@@ -211,7 +212,7 @@ func (w *heldWalk) under(b *box.Box, around containing, past bool) {
 	if skipsContents(b) {
 		return
 	}
-	if b.FloatsAhead {
+	if b.Shuffled {
 		w.across(b, around, past)
 		return
 	}
@@ -226,8 +227,8 @@ func (w *heldWalk) under(b *box.Box, around containing, past bool) {
 	}
 }
 
-// across is under for a box with floats ahead of their lines: the last box is not in the last
-// child, so each is walked by itself.
+// across is under for a Shuffled box: the last box need not be in the last child, so each is
+// walked by itself.
 func (w *heldWalk) across(b *box.Box, around containing, past bool) {
 	for _, c := range b.Children {
 		in := heldWalk{p: w.p}

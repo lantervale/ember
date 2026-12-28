@@ -129,17 +129,42 @@ func DrawnBefore(a, b *Node) bool {
 		if i == 0 {
 			return false
 		}
-		for c := range Drawn(above[i-1]) {
-			if c == x || c == y {
-				return c == x
-			}
-		}
 
-		return false
+		return drawnFirst(above[i-1], x, y)
 	}
 
 	return len(above) < len(below)
 }
+
+// drawnFirst reports whether x is drawn before y, both drawn in n.
+func drawnFirst(n, x, y *Node) bool {
+	if plainChild(x) && plainChild(y) {
+		// from both at once, as they are mostly close to one another among many
+		for p, q := x.next, y.next; p != nil || q != nil; {
+			if p == y || q == x {
+				return p == y
+			}
+			if p != nil {
+				p = p.next
+			}
+			if q != nil {
+				q = q.next
+			}
+		}
+	}
+
+	for c := range Drawn(n) {
+		if c == x || c == y {
+			return c == x
+		}
+	}
+
+	return false
+}
+
+// plainChild reports a child that is drawn where it stands among the others: none that is
+// generated, nor the summary a disclosure draws first.
+func plainChild(n *Node) bool { return n.gen == NoPseudo && n.Behaviour() != Discloser }
 
 // lineTo is n's ancestors from the root down, then n.
 func lineTo(n *Node) []*Node {

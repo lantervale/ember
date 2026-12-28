@@ -4466,6 +4466,7 @@ func (t *tree) attachInline(n *node, c *inlineContent, runRects []geom.Rect, ori
 		for len(opens) > 0 && c.spans[opens[0]].first == i {
 			k := opens[0]
 			opens = opens[1:]
+			c.spans[k].box.Shuffled = n.shuffled()
 			add(c.spans[k].parent, c.spans[k].box)
 		}
 	}
