@@ -1,6 +1,7 @@
 package paint
 
 import (
+	"cmp"
 	"slices"
 
 	"github.com/lantervale/ember/internal/computed"
@@ -34,9 +35,44 @@ func byDocument(b *box.Box, entries []entry) {
 	}
 }
 
-// documentOrder compares two boxes b holds by the elements they come to b in: 0 for two that
-// come in one, as that element says how they stand.
+// byOrder is items, those of a flex or grid container, sorted by their order.
+func byOrder(items []*box.Box) []*box.Box {
+	sorted := slices.Clone(items)
+	slices.SortStableFunc(sorted, func(x, y *box.Box) int { return cmp.Compare(orderOf(x), orderOf(y)) })
+
+	return sorted
+}
+
+// orderOf is the order of item, a child of a flex or grid container: 0 for one out of the
+// flow, which is no item.
+func orderOf(item *box.Box) int {
+	st := shown(item)
+	if st.Position == computed.Absolute || st.Position == computed.FixedPosition {
+		return 0
+	}
+
+	return st.Order
+}
+
+// itemOrder is the order of the item of b, a flex or grid container, that is held or holds
+// it.
+func itemOrder(b, held *box.Box) int {
+	for held.Parent != nil && held.Parent != b {
+		held = held.Parent
+	}
+
+	return orderOf(held)
+}
+
+// documentOrder compares two boxes b holds by the elements they come to b in, items by their
+// order first: 0 for two that come in one, as that element says how they stand.
 func documentOrder(b, x, y *box.Box) int {
+	if b.Kind == box.Element && holdsItems(shown(b)) {
+		if by := cmp.Compare(itemOrder(b, x), itemOrder(b, y)); by != 0 {
+			return by
+		}
+	}
+
 	in, other := cameIn(b, x), cameIn(b, y)
 	switch {
 	case in == other:
