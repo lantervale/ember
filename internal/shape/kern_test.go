@@ -54,6 +54,32 @@ func TestAKernTableOfEitherVersionKernsItsPairs(t *testing.T) {
 	}
 }
 
+func TestAPairWrittenTwiceInASubtableIsKernedOnce(t *testing.T) {
+	src, err := sfnt.Parse(goregular.TTF)
+	require.NoError(t, err)
+	text := run(t, src, "v.")
+	pair := kerntest.Pair{Left: text[0].ID, Right: text[1].ID, Value: -270}
+	twice := []kerntest.Pair{pair, pair}
+	once := []kerntest.Pair{pair}
+	latn := shape.MakeTag("latn")
+
+	for _, c := range []struct {
+		name  string
+		table []byte
+		want  int32
+	}{
+		{"version 0, twice in a subtable", kerntest.Microsoft(twice), -270},
+		{"version 1.0, twice in a subtable", kerntest.Apple(twice), -270},
+		{"version 0, in two subtables", kerntest.Microsoft(once, once), -540},
+		{"version 1.0, in two subtables", kerntest.Apple(once, once), -540},
+	} {
+		font := shape.Parse(src, kerntest.With(goregular.TTF, c.table))
+		got := font.Plan(latn, "").Shape(run(t, src, "v."))
+		require.Len(t, got, 2)
+		assert.Equal(t, c.want/2, got[1].XOffset, c.name)
+	}
+}
+
 func TestTheTimesOfAMacIsKernedAsHarfBuzzKernsIt(t *testing.T) {
 	const path = "/System/Library/Fonts/Times.ttc"
 	file, err := os.ReadFile(path)

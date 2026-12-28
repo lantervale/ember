@@ -85,7 +85,7 @@ func microsoftKern(t data) kernPairs {
 	return pairs
 }
 
-// merged is pairs in order, the values of a pair given several times added up.
+// merged is pairs in order, the values several subtables give a pair added up.
 func (pairs kernPairs) merged() kernPairs {
 	slices.SortFunc(pairs, kernPair.compare)
 
@@ -107,19 +107,27 @@ func (p kernPair) compare(other kernPair) int {
 	return cmp.Or(cmp.Compare(p.left, other.left), cmp.Compare(p.right, other.right))
 }
 
-// add is pairs with those of the format 0 subtable body, after its header.
+// add is pairs with those of the format 0 subtable body, after its header. A pair the
+// subtable gives twice (Trebuchet MS Bold) counts once, as HarfBuzz, which searches it.
 func (pairs kernPairs) add(body data) kernPairs {
 	if len(body) < 8 {
 		return pairs
 	}
+
 	n := min(int(body.u16(0)), (len(body)-8)/6)
+	subtable := make(kernPairs, 0, n)
 	for i := range n {
 		at := 8 + 6*i
 		value := int32(int16(body.u16(at + 4))) //nolint:gosec // a signed 16-bit field
-		pairs = append(pairs, kernPair{left: body.u16(at), right: body.u16(at + 2), value: value})
+		subtable = append(subtable, kernPair{left: body.u16(at), right: body.u16(at + 2), value: value})
 	}
 
-	return pairs
+	slices.SortStableFunc(subtable, kernPair.compare)
+	subtable = slices.CompactFunc(subtable, func(a, b kernPair) bool {
+		return a.compare(b) == 0
+	})
+
+	return append(pairs, subtable...)
 }
 
 // of is the room pairs add between left and right, 0 for no pair.

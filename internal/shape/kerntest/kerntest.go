@@ -33,32 +33,38 @@ func formatZero(pairs []Pair) []byte {
 	return out
 }
 
-// Microsoft is a kern table of version 0, its one horizontal
-// subtable of format 0.
-func Microsoft(pairs []Pair) []byte {
-	body := formatZero(pairs)
-
+// Microsoft is a kern table of version 0, each of its horizontal
+// subtables of format 0.
+func Microsoft(subtables ...[]Pair) []byte {
 	out := binary.BigEndian.AppendUint16(nil, 0)
-	out = binary.BigEndian.AppendUint16(out, 1)
-	out = binary.BigEndian.AppendUint16(out, 0)
-	out = binary.BigEndian.AppendUint16(out, uint16(6+len(body))) //nolint:gosec // a test's few pairs
-	out = binary.BigEndian.AppendUint16(out, 0x0001)
+	out = binary.BigEndian.AppendUint16(out, uint16(len(subtables))) //nolint:gosec // a test's few subtables
 
-	return append(out, body...)
+	for _, pairs := range subtables {
+		body := formatZero(pairs)
+		out = binary.BigEndian.AppendUint16(out, 0)
+		out = binary.BigEndian.AppendUint16(out, uint16(6+len(body))) //nolint:gosec // a test's few pairs
+		out = binary.BigEndian.AppendUint16(out, 0x0001)
+		out = append(out, body...)
+	}
+
+	return out
 }
 
 // Apple is a kern table of version 1.0, as Apple's fonts have it
-// (Times), its one horizontal subtable of format 0.
-func Apple(pairs []Pair) []byte {
-	body := formatZero(pairs)
-
+// (Times), each of its horizontal subtables of format 0.
+func Apple(subtables ...[]Pair) []byte {
 	out := binary.BigEndian.AppendUint32(nil, 0x00010000)
-	out = binary.BigEndian.AppendUint32(out, 1)
-	out = binary.BigEndian.AppendUint32(out, uint32(8+len(body))) //nolint:gosec // a test's few pairs
-	out = binary.BigEndian.AppendUint16(out, 0x0000)
-	out = binary.BigEndian.AppendUint16(out, 0)
+	out = binary.BigEndian.AppendUint32(out, uint32(len(subtables))) //nolint:gosec // a test's few subtables
 
-	return append(out, body...)
+	for _, pairs := range subtables {
+		body := formatZero(pairs)
+		out = binary.BigEndian.AppendUint32(out, uint32(8+len(body))) //nolint:gosec // a test's few pairs
+		out = binary.BigEndian.AppendUint16(out, 0x0000)
+		out = binary.BigEndian.AppendUint16(out, 0)
+		out = append(out, body...)
+	}
+
+	return out
 }
 
 // With is the font file ttf with table added as its kern table.
