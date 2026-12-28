@@ -40,7 +40,8 @@ type blockifiedWord struct {
 }
 
 // blockifiedWords are the displays the engine blockifies (CSS Display 3: the root,
-// a box out of the flow, a float, a flex or grid item, a legend), by their word.
+// a box out of the flow, a float, a flex or grid item, a legend), by their word, and
+// contents, none on an element that is more than its contents, such as a picture.
 //
 //nolint:gochecknoglobals // lookup table
 var blockifiedWords = blockifiedTable()
@@ -54,6 +55,7 @@ func blockifiedTable() map[string]blockifiedWord {
 		kwInlineTable:     {computed.Block, kwTable},
 		kwWebkitInlineBox: {computed.FlexDisplay, kwWebkitBox},
 		kwRuby:            {computed.Block, "block ruby"},
+		kwContents:        {computed.DisplayNone, kwNone},
 	}
 	for part := range tableParts {
 		words[part] = blockifiedWord{computed.Block, kwBlock}
@@ -64,8 +66,8 @@ func blockifiedTable() map[string]blockifiedWord {
 
 // blockifiedFixed writes the display of a box the engine blockified, c its style,
 // as it computes there: inline and inline-block as block, inline-flex as flex,
-// inline-grid as grid, inline-table as table, a table part as block. A table part
-// still one is left as declared.
+// inline-grid as grid, inline-table as table, a table part as block, contents as none
+// where the element shows nothing with it. A table part still one is left as declared.
 func blockifiedFixed(out map[string]cascadedValue, c *computed.Computed) {
 	v, asked := out[computed.PropDisplay]
 	if !asked {
@@ -85,7 +87,7 @@ func blockifiedFixed(out map[string]cascadedValue, c *computed.Computed) {
 // layer, or of a ::backdrop, as they compute there: display: contents as
 // block, a static, relative or sticky position as absolute.
 func topLayerFixed(out map[string]cascadedValue) {
-	if v, asked := out[computed.PropDisplay]; asked && v.text == "contents" {
+	if v, asked := out[computed.PropDisplay]; asked && v.text == kwContents {
 		out[computed.PropDisplay] = cascadedValue{text: kwBlock}
 	}
 	if v, asked := out["position"]; asked {

@@ -39,6 +39,7 @@ const (
 	kwStretch       = "stretch"
 	kwJustify       = "justify"
 	kwContent       = "content"
+	kwContents      = "contents"
 	kwAuto          = computed.WordAuto
 	kwMiddle        = "middle"
 	kwInherit       = "inherit"
