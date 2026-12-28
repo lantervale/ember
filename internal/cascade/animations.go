@@ -538,7 +538,12 @@ func (an *animation) add(name string, k key) {
 // probeFrame is n's style with a keyframe's decls over its cascade, under its !important
 // declarations, as an animation's are; its own style with none. With moving, it is over
 // the custom properties n shows, which its animations set, and with font over that font.
-func (t *Transitions) probeFrame(n *dom.Node, decls []*rules.Declaration, moving bool, font []override) *computed.Computed {
+func (t *Transitions) probeFrame(
+	n *dom.Node,
+	decls []*rules.Declaration,
+	moving bool,
+	font []override,
+) *computed.Computed {
 	p := probing{off: t.off, env: &t.env, vars: &t.vars, font: font}
 	if moving {
 		shown := dom.Data(n).Style.Customs

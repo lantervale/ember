@@ -85,6 +85,7 @@ func (f shownFont) under(group fontGroup) []override {
 		}
 
 		return slices.Delete(slices.Clone(f), end, end+1)
+	case ofRest, fontGroups:
 	}
 
 	return f
