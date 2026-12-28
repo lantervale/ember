@@ -884,6 +884,10 @@ func (t *tree) buildItems(n *node, items []item) {
 			continue
 		}
 		st := styleOf(it.element)
+		if !inFlexOrGrid && st.Display == computed.DisplayNone {
+			n.kids = append(n.kids, t.build(it.element, n))
+			continue
+		}
 		if !inFlexOrGrid && it.cut == nil && partOf(it.element) != computed.NoTablePart {
 			parts, next := tableParts(items, i)
 			flush()
