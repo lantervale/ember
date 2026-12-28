@@ -62,6 +62,10 @@ type restyler struct {
 	// change of what an element reads there (movesSiblings) or of its
 	// parent's children restyles the elements after it and their subtrees.
 	siblings bool
+	// counted is set when some selector counts an element's siblings by what they are
+	// (index.counted): a change of that on one is looked for before its parent's children
+	// are visited (recounted).
+	counted bool
 	// places are the reads of a child's place the selectors make above
 	// their subjects (index.places).
 	places selectors.Places
@@ -197,6 +201,7 @@ func (r *restyler) readSheets() {
 		r.firstLine = r.firstLine || x.pseudos["first-line"] != nil
 		r.firstLetter = r.firstLetter || x.pseudos["first-letter"] != nil
 		r.siblings = r.siblings || x.siblings
+		r.counted = r.counted || len(x.counted) > 0
 		r.places |= x.places
 		if x.lastOn.some() {
 			r.lastOn = append(r.lastOn, &x.lastOn)
@@ -483,7 +488,8 @@ func (r *restyler) recountFor(tree bool, changed []string) {
 // reports whether one or a node below needs layout. What a sibling
 // combinator reads on one restyles those after it: all of them and
 // their subtrees for an id, a class or an attribute, those in reach for
-// a state.
+// a state. What an :nth-child(… of S) counts by, on one, restyles those in reach
+// before it too (recounted).
 //
 // changed is what changed on n (dom.Pipeline.Changed): a name n has just lost
 // counts as above them, so that what it styled is styled again.
@@ -500,6 +506,10 @@ func (r *restyler) children(
 		a.addChanged(changed)
 		defer a.pop()
 	}
+	if r.counted {
+		r.recounted(n)
+	}
+
 	below := false
 	for _, c := range dom.Carried(n) {
 		if r.visit(c, parent, rem, force, deep) {
