@@ -17,6 +17,8 @@ Nodes after the text sit between it and the dot.
 | `kit.Status(bar)`, `kit.SetStatus(bar, "props.tsj · 42 tiles")` | its text |
 | `kit.Dot(bar)`, `kit.SetDot(bar, true)` | the dot: something is unsaved |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled` on the bar. Its text is drawn from `kit.MutedColor`, its dot from `kit.AccentColor`.
+
 | CSS | |
 |---|---|
 | `.kit-status-bar` | the line |

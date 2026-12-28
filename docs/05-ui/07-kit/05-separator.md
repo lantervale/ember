@@ -15,10 +15,12 @@ menu := kit.Column(open, save, kit.Separator(), quit)
 | `kit.Divider()` | inset 6 points at its ends | the line across, without inset |
 | `kit.Vertical()` | across | standing, one line of text tall, between a row's items |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. It is drawn from `kit.BorderColor`.
+
 | CSS | |
 |---|---|
 | `.kit-separator` | a 1-point line in the border colour, 4 points above and below |
-| `.kit-separator.kit-divider`, `.kit-separator.kit-vertical` | the two variants |
+| `.kit-divider`, `[aria-orientation="vertical"]` | what `kit.Divider()` and `kit.Vertical()` give it. The class written by hand changes nothing |
 
 Automation: not seen.
 

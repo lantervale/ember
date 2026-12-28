@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -50,4 +51,12 @@ func TestAStatusBarTakesArgs(t *testing.T) {
 	c := bar.Children()
 	assert.Equal(t, zoom, c[1])
 	assert.True(t, c[len(c)-1].HasClass("kit-status-dot"), "the dot stays last")
+}
+
+func TestAProgramAlwaysChangesAStatusBar(t *testing.T) {
+	bar := kit.StatusBar("ready", ui.Styled(style.Set(kit.MutedColor, style.RGB(0, 0, 255)), style.Gap(style.Px(20))))
+	s := show(t, bar)
+
+	assert.Equal(t, "#0000ff", computed(s, bar.Children()[0], "color"))
+	assert.Equal(t, "20px", computed(s, bar, "column-gap"))
 }

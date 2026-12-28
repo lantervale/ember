@@ -42,7 +42,6 @@ func looks() []componentLook {
 		{"01-label", labelLook()},
 		{"03-icons", iconLook()},
 		{"04-image", imageLook()},
-		{"05-separator", separatorLook()},
 		{"06-row-column", rowColumnLook()},
 		{"07-grid", gridLook()},
 		{"08-panel", panelLook()},
