@@ -184,7 +184,9 @@ func (t *Transitions) placing(n *dom.Node, ask func()) {
 func (t *Transitions) placeOne(n *dom.Node) {
 	st := t.aside.styles[n]
 	if st == nil {
-		st = t.probeWith(n, nil, t.off, &t.aside.env)
+		// Nothing kept: what is read here is noted aside, and an element shown
+		// later that found the values kept would not note it for the document.
+		st = t.probeWith(n, nil, t.off, &t.aside.env, nil)
 		t.aside.styles[n] = st
 	}
 	dom.Data(n).Style = st

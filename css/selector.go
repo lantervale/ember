@@ -484,9 +484,18 @@ func relativeText(sel Selector) string {
 
 // nthWritten is the function fn of :nth-child() or its kin as a selector
 // is written back: its name in lower case, its argument in the shortest
-// form of p's A and B.
+// form of p's A and B, and the selectors it counts by.
 func nthWritten(fn Component, p selectors.PseudoClass) Component {
-	argument := Component{Token: Token{Kind: Delim, Text: selectors.AnPlusB(p.Places())}}
+	text := selectors.AnPlusB(p.Places())
+	if len(p.Selectors()) > 0 {
+		among := make([]string, len(p.Selectors()))
+		for i, sel := range p.Selectors() {
+			among[i] = selectorWritten(sel)
+		}
+		text += " of " + strings.Join(among, ", ")
+	}
+
+	argument := Component{Token: Token{Kind: Delim, Text: text}}
 	fn.Text = asciiLower(fn.Text)
 	fn.Args = []Component{argument}
 	return fn
@@ -638,11 +647,9 @@ func compoundWithin(c selectors.Compound) bool {
 func pseudoFunction(t Component) (selectors.PseudoClass, int, *SelectorError) {
 	name := asciiLower(t.Text)
 	if kind, counts := nthKinds[name]; counts {
-		a, b, ok := anPlusB(t.Args)
-		if !ok {
-			return selectors.PseudoClass{}, 0, selErr(t, ":%s() takes odd, even or An+B", name)
-		}
-		return selectors.Nth(kind, a, b), 2, nil
+		p, err := nthFunction(t, kind)
+
+		return p, 2, err
 	}
 	switch name {
 	case "is":
@@ -688,6 +695,37 @@ func pseudoFunction(t Component) (selectors.PseudoClass, int, *SelectorError) {
 		}
 	}
 	return selectors.Holding(selectors.KindNot, sels), 2, nil
+}
+
+// nthFunction reads :nth-child(), or the one of its kin that kind is: An+B, and for the two that
+// count children the selectors after "of", which those counted match: a pseudo-element's counts
+// none, as in Chrome.
+func nthFunction(t Component, kind selectors.PseudoKind) (selectors.PseudoClass, *SelectorError) {
+	name := asciiLower(t.Text)
+	places, among := t.Args, []Component(nil)
+	of := slices.IndexFunc(t.Args, func(c Component) bool { return c.Kind == Ident && c.Text == "of" })
+	ofChildren := kind == selectors.KindNthChild || kind == selectors.KindNthLastChild
+	if of >= 0 && ofChildren {
+		places, among = t.Args[:of], t.Args[of+1:]
+	}
+
+	a, b, ok := anPlusB(places)
+	switch {
+	case !ok:
+		return selectors.PseudoClass{}, selErr(t, ":%s() takes odd, even or An+B", name)
+	case of < 0:
+		return selectors.Nth(kind, a, b), nil
+	case len(trim(among)) == 0:
+		return selectors.PseudoClass{}, selErr(t, "no selector after \"of\" in :%s()", name)
+	}
+
+	sels, err := parseSelectors(among)
+	if err != nil {
+		err.unmatched = false
+		return selectors.PseudoClass{}, err
+	}
+
+	return selectors.NthOf(kind, a, b, sels), nil
 }
 
 // relatives reads the relative selectors :has() was given, each from the
