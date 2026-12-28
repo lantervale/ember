@@ -4854,6 +4854,9 @@ func (c *inlineContent) placeMarker(r geom.Rect, lb float32) {
 // aligned, as Chrome's: the ellipsis of one flush with its end stands past the box.
 func (t *tree) ellipsizeClamped(n *node, c *inlineContent, l line, pieces []piece, x, perGap float32) ([]piece,
 	float32) {
+	if len(pieces) == 0 {
+		return t.ellipsisAlone(n, c, l, x)
+	}
 	if c.direction(n.st, l) != computed.RTL {
 		return t.ellipsize(c, pieces, l.avail, perGap, n.clamp.hides), x
 	}
@@ -4862,6 +4865,25 @@ func (t *tree) ellipsizeClamped(n *node, c *inlineContent, l line, pieces []piec
 	pieces = t.ellipsizeStart(c, pieces, l.avail, perGap, false, n.clamp.hides)
 
 	return pieces, end - c.widthOf(pieces, perGap)
+}
+
+// ellipsisAlone is the "…" of a blank line l at x, drawn with the text before it, or after it
+// where there is none.
+func (t *tree) ellipsisAlone(n *node, c *inlineContent, l line, x float32) ([]piece, float32) {
+	run, at := c.ellipsisRun(slices.Backward(c.pieces[:l.from]), (*piece).right)
+	if run < 0 {
+		run, at = c.ellipsisRun(slices.All(c.pieces[l.from:]), (*piece).left)
+	}
+	if run < 0 {
+		return nil, x
+	}
+
+	alone := t.ellipsisOf(c, run, at)
+	if c.direction(n.st, l) == computed.RTL {
+		x -= alone.width
+	}
+
+	return []piece{alone}, x
 }
 
 // widthOf is the room pieces take in a line, its gaps widened by perGap.
