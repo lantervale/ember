@@ -1643,7 +1643,7 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 		}
 		taken.all = true
 	}
-	if pressed(input.KeyTab) && (n != nil || d.framed != nil) {
+	if pressed(input.KeyTab) && (n != nil || d.framed != nil || d.browserPage()) {
 		taken.add(input.KeyTab)
 		if n != nil && isMenuItem(n) && roleOf(menuBoxOf(n)) == roleMenu {
 			d.closeAll(n, true)
@@ -1730,7 +1730,8 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 			d.events = append(d.events, bodyBack{})
 			return n, true
 		}
-		if d.scrollKey(d.pointed(), i, k, true, f.RawDown(int(input.KeyShift))) {
+		shift := f.RawDown(int(input.KeyShift))
+		if d.scrollKey(d.pointed(), i, k, true, shift) || d.browserPage() && d.scrollRound(i, k, shift) {
 			f.CaptureKeys(int(scrollingKey(i, k)))
 			return n, true
 		}
@@ -1998,7 +1999,7 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 			continue
 		}
 		if k == input.KeyTab {
-			d.tabHere(m.Shift)
+			d.tab(m.Shift)
 			return
 		}
 		if num, ok := d.machine(n).(*control.Number); ok && (k == input.KeyUp || k == input.KeyDown) {
