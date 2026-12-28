@@ -61,9 +61,17 @@ func ComputedValue(d *ui.Document, n *ui.Node, name string) (string, bool) {
 
 // ComputedValueBeforeLayout is ComputedValue as the cascade computes it, before layout
 // resolves it: a transform's functions with their percentages, an inset auto under
-// position-area, a margin's percentage, as Typed OM's computedStyleMap reads them.
+// position-area, a margin's percentage, as Typed OM's computedStyleMap reads them. Where
+// n's anchors placed it is part of its computed values all the same: an anchor() or an
+// anchor-size() is in pixels, and a fallback taken gives its insets, sizes and margins.
 func ComputedValueBeforeLayout(d *ui.Document, n *ui.Node, name string) (string, bool) {
-	element := door.Inside(d).Restyled(n)
+	inside := door.Inside(d)
+	element := inside.Restyled(n)
+	if length, placed := inside.OptionLength(n, name); placed {
+		if text := lengthValue(length); text != "" {
+			return text, true
+		}
+	}
 
 	return inspect(element).ComputedValue(name)
 }
