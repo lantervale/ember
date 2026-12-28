@@ -47,9 +47,9 @@ func (h *shapedRuns) Empty() {
 	h.hits, h.misses, h.drops = 0, 0, 0
 }
 
-// keep holds r, shaped by plan p for the glyphs ids: when the runs
-// are full they are dropped whole first.
-func (h *shapedRuns) keep(p *shape.Plan, ids string, r shapedRun) {
+// keep holds r, shaped by plan p for the run of key (shape.AppendKey):
+// when the runs are full they are dropped whole first.
+func (h *shapedRuns) keep(p *shape.Plan, key string, r shapedRun) {
 	if h.runs == nil || h.count >= maxShaped {
 		h.drops += uint64(h.count) //nolint:gosec // a count of what is held
 		h.runs, h.count, h.bytes = map[*shape.Plan]map[string]shapedRun{}, 0, 0
@@ -57,9 +57,9 @@ func (h *shapedRuns) keep(p *shape.Plan, ids string, r shapedRun) {
 	if h.runs[p] == nil {
 		h.runs[p] = map[string]shapedRun{}
 	}
-	h.runs[p][ids] = r
+	h.runs[p][key] = r
 	h.count++
-	h.bytes += shapedCost + len(ids) + 4*(len(r.advances)+len(r.starts))
+	h.bytes += shapedCost + len(key) + 4*(len(r.advances)+len(r.starts))
 }
 
 // smallCapitals are the features of small capitals drawn from both cases.
@@ -194,18 +194,15 @@ func (s *Set) unshaped(c *Face, run []shape.Glyph, at varfont.Coords, own part) 
 }
 
 // shapedRun is run shaped by p between ctx, kept for the next time the
-// same glyphs are.
+// same characters and glyphs are.
 func (s *Set) shapedRun(p *shape.Plan, run []shape.Glyph, ctx context) shapedRun {
-	ids := s.ids[:0]
-	for _, g := range run {
-		ids = append(ids, byte(g.ID>>8), byte(g.ID&0xff))
-	}
 	if !p.Joins() {
 		ctx = context{}
 	}
-	ids = append(append(append(append(ids, 0xff), ctx.before...), 0xff), ctx.after...)
-	s.ids = ids
-	r, ok := s.shapedRuns.runs[p][string(ids)]
+	key := shape.AppendKey(s.key[:0], run, ctx.before, ctx.after)
+	s.key = key
+
+	r, ok := s.shapedRuns.runs[p][string(key)]
 	if ok {
 		s.shapedRuns.hits++
 		return r
@@ -226,7 +223,7 @@ func (s *Set) shapedRun(p *shape.Plan, run []shape.Glyph, ctx context) shapedRun
 		}
 		r.starts = append(r.starts, int32(k))
 	}
-	s.shapedRuns.keep(p, string(ids), r)
+	s.shapedRuns.keep(p, string(key), r)
 	return r
 }
 

@@ -89,11 +89,11 @@ type Set struct {
 	// change (forget).
 	picked map[chainKey]*Face
 	buf    sfnt.Buffer
-	// shapedRuns are the widths of runs shaped so far; run and ids are
+	// shapedRuns are the widths of runs shaped so far; run and key are
 	// the glyphs of the run being measured.
 	shapedRuns shapedRuns
 	run        []shape.Glyph
-	ids        []byte
+	key        []byte
 	// scratch is the copy of the run ShapeIn works on, which the shaped runs' glyphs
 	// read nothing of once measured.
 	scratch []shape.Glyph

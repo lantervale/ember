@@ -196,3 +196,23 @@ func TestARunShapedAgainIsReadFromItsKeptGlyphsUntouched(t *testing.T) {
 	assert.InDelta(t, before, s.Advance(f, "office"), 1e-3, "the scratch of a later shaping leaves the kept run alone")
 	assert.NotEmpty(t, s.scratch, "the shaper worked on the set's own copy of the run")
 }
+
+// Signs a face lacks are all its glyph 0: a run of them was taken for one shaped before it.
+func TestRunsOfMissingSignsAreToldApart(t *testing.T) {
+	f := computed.Font{Family: []string{"Featured"}, Size: 20, Weight: 400}
+	const first, second = "漢字仮\u2069", "\u2069漢字仮"
+	carets := func(s *Set, text string) []float32 {
+		xs, _ := s.Carets(f, text, "", "", "", "")
+
+		return xs
+	}
+
+	for _, text := range []string{second, "漢字仮名"} {
+		fresh, _ := featured(t)
+		used, _ := featured(t)
+		carets(used, first)
+
+		assert.Equal(t, carets(fresh, text), carets(used, text), "the places in %q", text)
+		assert.InDelta(t, fresh.Advance(f, text), used.Advance(f, text), 0, "the width of %q", text)
+	}
+}
