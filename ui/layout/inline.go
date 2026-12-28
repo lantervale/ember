@@ -2395,9 +2395,10 @@ func pastEdge(st *computed.Computed, width float32) float32 {
 }
 
 func (c *inlineContent) wrapsAt(i int) bool {
-	if p := c.pieces[i]; p.run < 0 || p.kind == marker {
-		// the edges of the elements of lines holding no text, and the
-		// marker, which is in no run: an item of a marker alone has none
+	if p := c.pieces[i]; p.run < 0 || p.run >= len(c.runs) || p.kind == marker {
+		// the edges of the elements of lines holding no text, the place of an absolute box
+		// after the last text, and the marker, which is in no run: an item of a marker alone
+		// has none
 		return wraps(c.owner.st.WhiteSpace)
 	}
 	r := c.runs[c.pieces[i].run]
