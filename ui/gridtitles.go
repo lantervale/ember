@@ -3,17 +3,18 @@ package ui
 import (
 	"slices"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/control"
 )
 
-// sortHeaders are grid's titles that sort, in tree order.
+// sortHeaders are grid's titles that sort and show, in tree order.
 func sortHeaders(grid *Node) []*Node {
 	var out []*Node
 	grid.Walk(func(n *Node) bool {
 		if n.IsText() || n != grid && isGrid(n) {
 			return false
 		}
-		if isSortHeader(n) {
+		if isSortHeader(n) && hasWidth(n) {
 			out = append(out, n)
 		}
 
@@ -42,18 +43,38 @@ func (d *Document) focusTitles(grid *Node) bool {
 	return d.moveFocus(func() bool { return d.focus.Set(to, true) })
 }
 
+// mirrored is i in what runs from right to left: Left for Right, and Right for Left.
+func mirrored(i control.Intent) control.Intent {
+	if i == control.Left {
+		return control.Right
+	}
+	if i == control.Right {
+		return control.Left
+	}
+
+	return i
+}
+
 // titleIntent answers i for the focused title n of a grid, as WAI-ARIA's grid pattern: Left and
-// Right move along the titles that sort, Home and End to the first and the last, Down back to the
+// Right move along the titles that sort as they show, Home and End to the first and the last, Down back to the
 // rows, and an activation sorts by it.
 func (d *Document) titleIntent(n *Node, i control.Intent) bool {
-	titles := sortHeaders(gridOf(n))
+	grid := gridOf(n)
+	titles := sortHeaders(grid)
 	at := slices.Index(titles, n)
+	if at < 0 {
+		return false
+	}
+	if b := d.tree.Of[grid]; b != nil && b.Style != nil && b.Style.Dir == computed.RTL {
+		i = mirrored(i)
+	}
+
 	to := n
 	switch i {
 	case control.Activate:
 		return d.gridClick(n)
 	case control.Down:
-		to = gridOf(n)
+		to = grid
 	case control.Left:
 		to = titles[max(at-1, 0)]
 	case control.Right:

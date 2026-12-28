@@ -53,7 +53,7 @@ A table is one Tab stop. With the keyboard or a pad:
 |---|---|
 | Up, Down, Home, End | select a row |
 | Up from the first row | goes to the title the rows are sorted by, else the first `Sortable` one; without one, it stays |
-| Left, Right, Home, End on a title | move along the `Sortable` titles |
+| Left, Right, Home, End on a title | move along the `Sortable` titles that show, Left and Right as they stand in a table from right to left |
 | Enter, Space, the pad's South on a title | sort by it, then the other way |
 | Down on a title | goes back to the rows, the selection as it was |
 | Tab, Shift-Tab on a title | leave for what follows the table, or go back to its rows |
