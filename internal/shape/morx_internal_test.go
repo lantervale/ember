@@ -191,3 +191,28 @@ func TestADamagedMorxNeitherPanicsNorHangs(t *testing.T) {
 	}
 	assert.Greater(t, read, 5_000, "most are read")
 }
+
+// TestALookupAsksEachGlyphOnce counts the glyphs of a table whose 4,000 segments all hold
+// every glyph of the font.
+func TestALookupAsksEachGlyphOnce(t *testing.T) {
+	const segments, glyphs = 4000, 60_000
+	table := shorts(segmentValue, 6, segments, 0, 0, 0)
+	for range segments {
+		table = append(table, shorts(glyphs-1, 0, classF)...)
+	}
+
+	asked := 0
+	appleLookup(table).each(glyphs, func(_, class uint16) {
+		asked++
+		assert.EqualValues(t, classF, class)
+	})
+
+	assert.Equal(t, glyphs, asked)
+}
+
+func TestAMorxOfTooManySubtablesIsNotRead(t *testing.T) {
+	kinds := make([]int, maxSubtables)
+	table, feat := madeMorx(kinds...)
+
+	assert.Nil(t, readMorx(table, feat, 100))
+}

@@ -29,6 +29,10 @@ const (
 	morxLogical   = 0x10000000
 )
 
+// maxSubtables is more than any font has. Each may be asked of every glyph as a plan is
+// made, so a damaged font of many is not read.
+const maxSubtables = 512
+
 // deletedGlyph stands for a glyph a ligature took in, until the run is placed.
 const deletedGlyph = 0xFFFF
 
@@ -67,6 +71,7 @@ func readMorx(table, feat data, glyphs int) *morxTable {
 	}
 
 	m := &morxTable{kinds: feat, glyphs: glyphs}
+	count := 0
 	at := header
 	for range table.u32(4) {
 		length := int(table.u32(at + 4))
@@ -78,7 +83,8 @@ func readMorx(table, feat data, glyphs int) *morxTable {
 
 		c := morxChain{defaults: t.u32(0)}
 		features, subtables := int(t.u32(8)), int(t.u32(12))
-		if features > (length-chainHeader)/featureSize {
+		count += subtables
+		if features > (length-chainHeader)/featureSize || count > maxSubtables {
 			return nil
 		}
 		for i := range features {

@@ -76,21 +76,24 @@ func (t appleLookup) inSegment(g uint16) (uint16, bool) {
 	return d.has16(int(d.u16(at+4)) + 2*int(g-d.u16(at+2)))
 }
 
-// each calls fn with every glyph of a font of glyphs the table has a value for.
+// each calls fn with every glyph of a font of glyphs the table has a value for, each glyph
+// once: the entries go up in it, and one of a damaged font that goes back is passed over.
 func (t appleLookup) each(glyphs int, fn func(g, value uint16)) {
 	d := data(t)
+	next := 0
 	reach := func(first, last int) {
-		for g := first; g <= min(last, glyphs-1); g++ {
+		for g := max(first, next); g <= min(last, glyphs-1); g++ {
 			id := uint16(g) //nolint:gosec // a font has at most 65,535 glyphs
 			if v, ok := t.of(id); ok {
 				fn(id, v)
 			}
+			next = g + 1
 		}
 	}
 
 	switch d.u16(0) {
 	case eachGlyph:
-		reach(0, glyphs-1)
+		reach(0, len(d)/2)
 	case segmentValue, segmentValues:
 		size, n := t.units()
 		for i := range n {
@@ -104,9 +107,9 @@ func (t appleLookup) each(glyphs int, fn func(g, value uint16)) {
 			reach(g, g)
 		}
 	case trimmedArray:
-		reach(int(d.u16(2)), int(d.u16(2))+int(d.u16(4))-1)
+		reach(int(d.u16(2)), int(d.u16(2))+min(int(d.u16(4)), len(d))-1)
 	case trimmedSized:
-		reach(int(d.u16(4)), int(d.u16(4))+int(d.u16(6))-1)
+		reach(int(d.u16(4)), int(d.u16(4))+min(int(d.u16(6)), len(d))-1)
 	}
 }
 
