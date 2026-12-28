@@ -374,8 +374,8 @@ func (t *tree) stackedRuby(st *computed.Computed, items []*blockItem) bool {
 
 // stackRuby is res, the blocks of a ruby column laid out one after the
 // other, with the annotation moved onto its base as Chrome sets it: the
-// bottom of its em box on the top of its base's, or under ruby-position:
-// under its top on the bottom of its base's, which may stand inside the
+// bottom of its em box on the top of its base (baseReach), or under ruby-position:
+// under its top on the bottom of its base, which may stand inside the
 // base's line. The column reaches from the higher of the base's top and
 // the annotation's em box's top down to the lower of their bottoms, so
 // the line grows by what the annotation's em box stands past it, its
@@ -393,9 +393,10 @@ func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockRes
 	above, below := annotationEdges(ann)
 
 	baseline := base.final.location.y + base.baseline
-	annBaseline := baseline - t.emAscent(st.Font) - below - t.emDescent(f)
+	over, under := t.baseReach(base)
+	annBaseline := baseline - over - below - t.emDescent(f)
 	if st.RubyPosition == computed.RubyUnder {
-		annBaseline = baseline + t.emDescent(st.Font) + above + t.emAscent(f)
+		annBaseline = baseline + under + above + t.emAscent(f)
 	}
 	annTop := annBaseline - t.emAscent(f) - above
 	top := min(annTop, base.final.location.y)
@@ -410,6 +411,56 @@ func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockRes
 	res.lastBaseline = base.final.location.y + base.baseline
 
 	return res
+}
+
+// baseReach is how far the base of a ruby column, laid out, reaches over its baseline and
+// under it for its annotation, as in Chrome: to the em box of each of its texts, and to the
+// border box of each box in its line, or to the line itself where nothing in it has a size.
+// It never ends on the other side of the baseline.
+func (t *tree) baseReach(base *blockItem) (float32, float32) {
+	over, under := base.baseline, base.final.size.h-base.baseline
+	c := base.node.inline
+	if c == nil || len(c.broken) == 0 {
+		return over, under
+	}
+
+	first := c.broken[0]
+	t.lineBox(c, first) // it sets how far each run is shifted
+	sized := false
+	for _, p := range c.shown(first) {
+		up, down, ok := t.pieceReach(c, p)
+		if !ok {
+			continue
+		}
+		if !sized {
+			over, under = 0, 0
+			sized = true
+		}
+		over = max(over, up)
+		under = max(under, down)
+	}
+
+	return over, under
+}
+
+// pieceReach is how far the piece p of c reaches over the baseline of its line and under
+// it, false for one that shows no text and is no box with a size.
+func (t *tree) pieceReach(c *inlineContent, p piece) (float32, float32, bool) {
+	switch p.kind {
+	case word, gap, tab:
+		run := c.runs[p.run]
+
+		return t.emAscent(run.st.Font) - run.shift, t.emDescent(run.st.Font) + run.shift, true
+	case atomic:
+		run := c.runs[p.run]
+		a := run.atomic
+		over := a.baseline - run.shift
+
+		return over, a.height - over, a.height > 0
+	case edge, breakHere, emergency, softHyphen, marker, anchor, newline:
+	}
+
+	return 0, 0, false
 }
 
 // annotationEdges is the room the margin, border and padding of the annotation ann,
