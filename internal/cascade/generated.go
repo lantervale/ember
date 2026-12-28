@@ -374,23 +374,22 @@ func (r *restyler) fill(g *dom.Node, st *computed.Computed, counting func(comput
 			parts = append(parts, part{text: it.Text})
 		}
 	}
-	kids := g.Children()
-	same := len(kids) == len(parts)
-	for i := 0; same && i < len(kids); i++ {
-		src, _ := kids[i].Attr("src")
-		same = kids[i].IsText() != parts[i].image && (kids[i].IsText() && kids[i].Text() == parts[i].text ||
-			!kids[i].IsText() && src == parts[i].text && dom.Density(kids[i]) == parts[i].density)
+	same := dom.ChildCount(g) == len(parts)
+	for k, i := dom.FirstChild(g), 0; same && k != nil; k, i = dom.NextSibling(k), i+1 {
+		src, _ := k.Attr("src")
+		same = k.IsText() != parts[i].image && (k.IsText() && k.Text() == parts[i].text ||
+			!k.IsText() && src == parts[i].text && dom.Density(k) == parts[i].density)
 	}
 	gd := dom.Data(g)
 	if same {
-		for _, k := range kids {
+		for k := range dom.ChildrenOf(g) {
 			if k.IsText() {
 				dom.Data(k).Style, dom.Data(k).Shown = st, gd.Shown
 			}
 		}
 		return false
 	}
-	kids = make([]*dom.Node, len(parts))
+	kids := make([]*dom.Node, len(parts))
 	for i, p := range parts {
 		if !p.image {
 			kids[i] = dom.NewText(p.text)

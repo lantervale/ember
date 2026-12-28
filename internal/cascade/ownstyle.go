@@ -153,7 +153,8 @@ func (r *restyler) learnBelow(n *dom.Node, moved bool) {
 
 	data := dom.Data(n)
 	moved = moved || slices.Contains(data.Changed, dom.Moved)
-	unknown := moved || data.Style == nil
+	// One without a style and without a change is in a hidden part, and was read.
+	unknown := moved || data.Style == nil && data.Dirty != 0
 	if unknown || data.Dirty&dom.DirtyStyle != 0 {
 		r.learnStyled(n)
 	}

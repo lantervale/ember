@@ -193,9 +193,6 @@ func (c *cache) get(in input, floats floatsView) (output, bool) {
 
 // store keeps out as in's layout, among the floats in view that its content reached.
 func (c *cache) store(in input, out output, floats floatsView) {
-	if in.run == performHiddenLayout {
-		return
-	}
 	key := keyOf(in)
 	reach := reachOf(out)
 	seen := floats.at(reach)

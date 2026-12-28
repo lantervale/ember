@@ -59,7 +59,7 @@ func TestAFitContentHeightMeasuresAtTheClampedStretchWidth(t *testing.T) {
 	assert.Equal(t, float32(40+2*10), tr.Of[fixed].Size.Y)
 }
 
-func TestAnAbsoluteBoxInAHiddenSubtreeIsZero(t *testing.T) {
+func TestAnAbsoluteElementInAHiddenPartHasNoBox(t *testing.T) {
 	abs := el(dom.Span, func(st *computed.Computed) {
 		st.Display = computed.Block
 		st.Position = computed.Absolute
@@ -69,7 +69,8 @@ func TestAnAbsoluteBoxInAHiddenSubtreeIsZero(t *testing.T) {
 	hidden := el(dom.Div, func(st *computed.Computed) { st.Display = computed.DisplayNone }, el(dom.Div, block, glyph))
 	parent := el(dom.Div, block, hidden)
 	tr := lay(el(dom.Div, block, blockOf(30, nil), parent), 400)
-	assert.Equal(t, geom.Rect{}, tr.Of[abs].Rect(), "nothing shows under display: none")
+	assert.Nil(t, tr.Of[abs])
+	assert.Equal(t, geom.Rect{}, tr.Of[hidden].Rect())
 }
 
 func TestATextNodesBoxIsItsTextsOnTheLines(t *testing.T) {

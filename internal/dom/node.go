@@ -152,11 +152,11 @@ func (n *Node) Text() string {
 // Attr is an attribute's value, with id, class and style among them.
 func (n *Node) Attr(name string) (string, bool) {
 	switch name {
-	case "id":
+	case idAttr:
 		return n.id, n.id != ""
-	case "class":
+	case classAttr:
 		return strings.Join(n.classes, " "), len(n.classes) > 0
-	case "style":
+	case styleAttr:
 		return n.style, n.style != ""
 	}
 	for _, a := range n.attrs {
@@ -291,13 +291,20 @@ func (n *Node) SetID(id string) {
 	}
 }
 
+// The attributes kept in fields of their own.
+const (
+	idAttr    = "id"
+	classAttr = "class"
+	styleAttr = "style"
+)
+
 // SetAttr sets an attribute; id, class and style go to their own fields.
 func (n *Node) SetAttr(name, value string) {
 	switch name {
-	case "id":
+	case idAttr:
 		n.SetID(value)
 		return
-	case "class":
+	case classAttr:
 		now := strings.Fields(value)
 		for _, c := range n.classes {
 			if !slices.Contains(now, c) {
@@ -313,7 +320,7 @@ func (n *Node) SetAttr(name, value string) {
 		n.classHashes = classHashesOf(now)
 		n.mark(DirtyStyle | DirtyTree)
 		return
-	case "style":
+	case styleAttr:
 		n.setStyle(value)
 		return
 	}
@@ -344,7 +351,15 @@ func (n *Node) setAttr(name, value string, dirty Dirty) {
 	n.mark(dirty)
 }
 
+// RemoveAttr takes an attribute away. What a program gave the element typed stays when its
+// style attribute goes (SetStyled).
 func (n *Node) RemoveAttr(name string) {
+	switch name {
+	case idAttr, classAttr, styleAttr:
+		n.SetAttr(name, "")
+		return
+	}
+
 	i := slices.IndexFunc(n.attrs, func(a Attr) bool { return a.Name == name })
 	if i >= 0 {
 		n.attrs = slices.Delete(n.attrs, i, i+1)

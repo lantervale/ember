@@ -419,6 +419,9 @@ func compareShown(t *testing.T, d *ui.Document, props map[string]func(*computed.
 	for i, n := range got[skip:] {
 		i += skip
 		s := read(n)
+		if s == nil {
+			s = css.StyleOn(d, n)
+		}
 		for _, p := range names {
 			ours := props[p](s)
 			if !same(p, ours, want[i][p]) {
@@ -1267,7 +1270,7 @@ textarea::placeholder { color: rebeccapurple; }
 		t.Fatalf("ember has %d elements, Chrome %d", len(got), len(want))
 	}
 	for i, n := range got {
-		s := dom.Data(n).Style
+		s := css.StyleOn(d, n)
 		selection := ""
 		if s.HasSelection {
 			selection = rgb(s.SelectionColor)

@@ -244,11 +244,7 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 			write(name, v)
 		}
 	}
-	for _, p := range pseudo {
-		if n.State().Has(p.state) {
-			write("data-ember-"+p.name, "")
-		}
-	}
+	markStates(write, n)
 	if parts := baseParts(d, n); len(parts) > 0 {
 		write(baseAttribute, baseName(parts))
 	}
@@ -830,6 +826,19 @@ var pseudo = []struct { //nolint:gochecknoglobals // a read-only table
 	{"focus", dom.Focus}, {"target", dom.Target}, {"disabled", dom.Disabled}}
 
 var pseudoClasses = regexp.MustCompile(`:(hover|active|focus-visible|focus-within|focus|target|disabled)\b`)
+
+// markStates writes the attributes that say what n is in and Chrome can't be put in.
+func markStates(write func(name, value string), n *dom.Node) {
+	for _, p := range pseudo {
+		if n.State().Has(p.state) {
+			write("data-ember-"+p.name, "")
+		}
+	}
+	if n.State().Has(dom.Checked) && n.Behaviour() == dom.Check && writtenAs(n) != dom.Input {
+		// Chrome's :checked is of its own controls alone
+		write(checkedAttribute, "")
+	}
+}
 
 // states makes css's :hover, :active, :focus, :focus-visible,
 // :focus-within and :target also match the elements export marks as in

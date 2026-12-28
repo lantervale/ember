@@ -191,7 +191,7 @@ return [document.documentElement, document.body, ...document.body.querySelectorA
 	}
 	for i, n := range got {
 		for j, p := range props {
-			if ours := compared[p](dom.Data(n).Style); !same(p, ours, want[i][j]) {
+			if ours := compared[p](css.StyleOn(d, n)); !same(p, ours, want[i][j]) {
 				t.Errorf("%s %s: ember %q, Chrome %q", where(n), p, ours, want[i][j])
 			}
 		}
