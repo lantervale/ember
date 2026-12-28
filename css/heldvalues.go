@@ -87,7 +87,7 @@ var displayWords = map[computed.Display]string{
 	computed.FlexDisplay: kwFlex,
 	computed.InlineFlex:  kwInlineFlex,
 	computed.GridDisplay: computed.ShortGrid,
-	computed.InlineGrid:  "inline-grid",
+	computed.InlineGrid:  kwInlineGrid,
 	computed.DisplayNone: kwNone,
 	computed.Contents:    kwContents,
 }

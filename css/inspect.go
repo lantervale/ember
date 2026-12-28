@@ -51,11 +51,11 @@ func blockifiedTable() map[string]blockifiedWord {
 		kwInline:          {computed.Block, kwBlock},
 		kwInlineBlock:     {computed.Block, kwBlock},
 		kwInlineFlex:      {computed.FlexDisplay, kwFlex},
-		"inline-grid":     {computed.GridDisplay, computed.ShortGrid},
+		kwInlineGrid:      {computed.GridDisplay, computed.ShortGrid},
 		kwInlineTable:     {computed.Block, kwTable},
 		kwWebkitInlineBox: {computed.FlexDisplay, kwWebkitBox},
 		kwRuby:            {computed.Block, "block ruby"},
-		"ruby-text":       {computed.Block, kwBlock},
+		kwRubyText:        {computed.Block, kwBlock},
 		kwContents:        {computed.DisplayNone, kwNone},
 	}
 	for part := range tableParts {

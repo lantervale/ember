@@ -146,6 +146,8 @@ const anonymous = rules.AnonymousLayer
 // Display words the inspector writes back blockified (blockifiedWords).
 const (
 	kwInlineFlex      = "inline-flex"
+	kwInlineGrid      = "inline-grid"
+	kwRubyText        = "ruby-text"
 	kwInlineTable     = "inline-table"
 	kwWebkitBox       = "-webkit-box"
 	kwWebkitInlineBox = "-webkit-inline-box"
