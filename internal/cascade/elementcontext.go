@@ -263,7 +263,8 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 // does has the element do what over says besides its longhands.
 func (x *ctx) does(over []override) {
 	for _, o := range over {
-		x.c.WillChange.Does |= o.does
+		x.c.WillChange.Does |= o.does &^ computed.WillPaintApart
+		x.c.Stacks = x.c.Stacks || o.does&computed.WillPaintApart != 0
 	}
 }
 

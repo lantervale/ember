@@ -2200,6 +2200,9 @@ type Look struct {
 	// Isolate is isolation: isolate, the element such a group.
 	BlendMode BlendMode
 	Isolate   bool
+	// Stacks has the element paint as a stacking context while an animation of what would
+	// make it one runs or waits to, whatever its value, as Chrome does (WillPaintApart).
+	Stacks bool
 	// BackfaceHidden is backface-visibility: hidden, computed and never
 	// drawn: ember draws 3D transforms flattened.
 	BackfaceHidden bool

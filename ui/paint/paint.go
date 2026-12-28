@@ -1312,21 +1312,22 @@ func inkReach(st *computed.Computed) float32 {
 	return r
 }
 
-// startsContext reports whether a box paints as a stacking context: a
-// positioned one with a z-index, a fixed or sticky one whatever its
-// z-index, as Chrome's, or one less than opaque, transformed, clipped by
-// a clip-path, filtered, masked, mixed or isolated, or one whose will-change names one of these.
+// startsContext reports whether a box paints as a stacking context by its
+// style alone: a positioned one with a z-index, a fixed or sticky one
+// whatever its z-index, as Chrome's, or one less than opaque, clipped by a
+// clip-path, filtered, masked, mixed or isolated, or one whose will-change
+// names one of these, or that animates one.
 func startsContext(st *computed.Computed) bool {
 	return st.Position != computed.Static && !st.ZAuto || st.Position == computed.FixedPosition ||
-		st.Position == computed.Sticky || st.Opacity < 1 || st.Transformed() ||
+		st.Position == computed.Sticky || st.Opacity < 1 ||
 		!st.ClipPath.None() || len(st.Filters) > 0 || len(st.BackdropFilters) > 0 || st.Masked() ||
-		st.BlendMode != computed.BlendNormal || st.Isolate || st.StacksByWillChange()
+		st.BlendMode != computed.BlendNormal || st.Isolate || st.Stacks || st.StacksByWillChange()
 }
 
-// stacks is startsContext for b, of style st, which does by its z-index alone where it is an
-// item of a flex or grid container.
+// stacks is startsContext for b, of style st, which does so too by a transform, where one
+// applies to it, and by its z-index alone where it is an item of a flex or grid container.
 func stacks(b *box.Box, st *computed.Computed) bool {
-	return startsContext(st) || !st.ZAuto && isItem(b)
+	return startsContext(st) || st.Transformed() && b.Transformable() || !st.ZAuto && isItem(b)
 }
 
 // isItem reports a box a flex or grid container lays out.
