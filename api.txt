@@ -1034,6 +1034,56 @@ css: type Warning = rules.Warning
 css: type Warning field File string
 css: type Warning field Msg string
 css: type Warning field Pos Pos
+dom: func (*Node) AddClass(c string)
+dom: func (*Node) Append(children ...*Node)
+dom: func (*Node) Apply(parent *Node)
+dom: func (*Node) Attr(name string) (string, bool)
+dom: func (*Node) Attrs() []Attr
+dom: func (*Node) Behaviour() Behaviour
+dom: func (*Node) Box() geom.Rect
+dom: func (*Node) ByID(id string) *Node
+dom: func (*Node) Children() []*Node
+dom: func (*Node) Classes() []string
+dom: func (*Node) Descendants() iter.Seq[*Node]
+dom: func (*Node) ExactNames() bool
+dom: func (*Node) HasClass(c string) bool
+dom: func (*Node) ID() string
+dom: func (*Node) Index() int
+dom: func (*Node) InsertBefore(node, before *Node)
+dom: func (*Node) IsText() bool
+dom: func (*Node) Markup() string
+dom: func (*Node) Parent() *Node
+dom: func (*Node) Remove()
+dom: func (*Node) RemoveAttr(name string)
+dom: func (*Node) RemoveClass(c string)
+dom: func (*Node) SetAttr(name, value string)
+dom: func (*Node) SetExactNames(exact bool)
+dom: func (*Node) SetID(id string)
+dom: func (*Node) SetMarkup(markup string)
+dom: func (*Node) SetText(s string)
+dom: func (*Node) Style() string
+dom: func (*Node) Tag() Tag
+dom: func (*Node) TagName() string
+dom: func (*Node) Text() string
+dom: func (*Node) Walk(fn func(*Node) bool)
+dom: func (Attribute) Local() string
+dom: func AttrNS(n *Node, namespace, local string) (string, bool)
+dom: func AttributesOf(n *Node) iter.Seq[Attribute]
+dom: func FirstChild(n *Node) *Node
+dom: func LastChild(n *Node) *Node
+dom: func NamespaceOf(n *Node) string
+dom: func NewElementNS(namespace, name string) *Node
+dom: func NextSibling(n *Node) *Node
+dom: func PreviousSibling(n *Node) *Node
+dom: func RemoveAttrNS(n *Node, namespace, local string)
+dom: func ReplaceAttrNS(n *Node, namespace, name, value string)
+dom: func SetAttrNS(n *Node, namespace, name, value string)
+dom: type Attribute field Name string
+dom: type Attribute field Namespace string
+dom: type Attribute field Prefix string
+dom: type Attribute field Value string
+dom: type Attribute struct
+dom: type Node = dom.Node
 ease: func (*System) Priority() int
 ease: func (*System) Update(f world.Frame)
 ease: func (*Tween) Delay() float32

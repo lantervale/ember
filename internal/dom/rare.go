@@ -90,9 +90,11 @@ type picturePart struct {
 	near     bool
 }
 
-// innerPart is of an element that holds a drawing or a Document of its own, and of the root
-// of a Document.
+// innerPart is of an element that holds a drawing or a Document of its own, of the root of a
+// Document, and of an element with a namespace ember does not know, or an attribute with one.
 type innerPart struct {
+	namespace      string
+	namespaces     []string
 	canvas         any
 	frame          any
 	broken         error
@@ -626,6 +628,38 @@ func (p *Pipeline) Language() string {
 func (p *Pipeline) SetLanguage(text string) {
 	if p.keepsInner(text != "") {
 		p.rare.inner.language = text
+	}
+}
+
+// Namespace is the address of the element's namespace, where it is one ember does not know
+// (NamespaceOf).
+func (p *Pipeline) Namespace() string {
+	if p.rare == nil || p.rare.inner == nil {
+		return ""
+	}
+
+	return p.rare.inner.namespace
+}
+
+func (p *Pipeline) SetNamespace(address string) {
+	if p.keepsInner(address != "") {
+		p.rare.inner.namespace = address
+	}
+}
+
+// Namespaces are the addresses, each once, of the namespaces the element's attributes were
+// given that ember does not know. None leaves the list, whose places attributes keep.
+func (p *Pipeline) Namespaces() []string {
+	if p.rare == nil || p.rare.inner == nil {
+		return nil
+	}
+
+	return p.rare.inner.namespaces
+}
+
+func (p *Pipeline) SetNamespaces(addresses []string) {
+	if p.keepsInner(len(addresses) > 0) {
+		p.rare.inner.namespaces = addresses
 	}
 }
 
