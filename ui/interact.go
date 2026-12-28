@@ -1497,7 +1497,7 @@ func (d *Document) cssCursor(c *twod.Canvas, hit *box.Box) {
 func (d *Document) cursorAt(hit *box.Box) computed.Cursor {
 	for b := hit; b != nil; b = b.Parent {
 		if b.Kind == box.Marker && b.Style != nil {
-			return b.Style.Cursor
+			return paint.MarkerShown(b).Cursor
 		}
 		if b.Node != nil && !b.Node.IsText() {
 			break
