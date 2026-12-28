@@ -164,7 +164,7 @@ func (d *Document) showSuggestions(n *Node, sg *suggestions) {
 	}
 	if !same {
 		for _, o := range slices.Clone(opts) {
-			list.Remove(o)
+			o.Remove()
 		}
 		for _, m := range sg.matches {
 			emoji := element(dom.Span, Class("ember-suggestion-emoji"), Text(m.Emoji))

@@ -29,11 +29,11 @@ func TestAChangeReadTwoPseudoClassesDeepRestyles(t *testing.T) {
 		},
 		"the first place above": {
 			":is(:root span:not(:first-child), .none) .label",
-			func(p changedPage) { p.root.Remove(p.root.Children()[0]) },
+			func(p changedPage) { p.root.Children()[0].Remove() },
 		},
 		"the last place above": {
 			":is(:root span:not(:last-child), .none) .label",
-			func(p changedPage) { p.root.Remove(p.root.Children()[2]) },
+			func(p changedPage) { p.root.Children()[2].Remove() },
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

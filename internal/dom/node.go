@@ -266,15 +266,8 @@ func (n *Node) SetState(f State, on bool) {
 func (n *Node) Append(children ...*Node) {
 	n.moved(int(n.count))
 	for i, c := range children {
-		if c == nil {
-			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is nil", n.TagName(), i+1, len(children)))
-		}
-		if c == n {
-			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is that %[1]s itself", n.TagName(), i+1, len(children)))
-		}
-		if n.isIn(c) {
-			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is a %s that holds it",
-				n.TagName(), i+1, len(children), c.TagName()))
+		if why := n.refuses(c); why != "" {
+			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is %s", n.TagName(), i+1, len(children), why))
 		}
 		if wrap, ok := impliedIn(n.tag, c.tag); ok {
 			body := LastChild(n)
@@ -286,7 +279,7 @@ func (n *Node) Append(children ...*Node) {
 			continue
 		}
 		if c.parent != nil {
-			c.parent.Remove(c)
+			c.Remove()
 		}
 		n.linkLast(c)
 		c.enters(n)
@@ -295,6 +288,50 @@ func (n *Node) Append(children ...*Node) {
 	n.changed(Children)
 	n.mark(DirtyTree | DirtyLayout)
 	n.settle()
+}
+
+// InsertBefore puts node in n just before one of n's children, taking it from any parent
+// it had. It goes exactly there: a row given to a table so gets no tbody.
+//
+// It panics when node is nil, n itself or a node that holds n, and when before is nil or
+// no child of n. To add at the end, use Append.
+func (n *Node) InsertBefore(node, before *Node) {
+	if why := n.refuses(node); why != "" {
+		panic(fmt.Sprintf("ui: InsertBefore in a %s: the node is %s", n.TagName(), why))
+	}
+	if before == nil {
+		panic(fmt.Sprintf("ui: InsertBefore in a %s: the node to insert before is nil", n.TagName()))
+	}
+	if before.parent != n || !IsChild(before) {
+		panic(fmt.Sprintf("ui: InsertBefore in a %s: a %s is to go before a %s that is none of its children",
+			n.TagName(), node.TagName(), before.TagName()))
+	}
+	if node == before || node.next == before {
+		return
+	}
+
+	node.Remove()
+	n.moved(before.place())
+	n.linkBefore(node, before)
+	node.enters(n)
+	node.mark(DirtyStyle)
+	n.changed(Children)
+	n.mark(DirtyTree | DirtyLayout)
+	n.settle()
+}
+
+// refuses says why n cannot hold c, "" when it can.
+func (n *Node) refuses(c *Node) string {
+	switch {
+	case c == nil:
+		return "nil"
+	case c == n:
+		return "that " + n.TagName() + " itself"
+	case n.isIn(c):
+		return "a " + c.TagName() + " that holds it"
+	}
+
+	return ""
 }
 
 // isIn reports whether n is below above, at any depth.
@@ -320,18 +357,20 @@ func impliedIn(parent, child Tag) (Tag, bool) {
 	return 0, false
 }
 
-// Remove takes a child out.
-func (n *Node) Remove(c *Node) {
-	if c == nil || c.parent != n || !IsChild(c) {
+// Remove takes the node out of its parent, with all it holds; nothing for one that has no
+// parent. It can be put back, or in another page.
+func (n *Node) Remove() {
+	if !IsChild(n) {
 		return
 	}
 
-	n.moved(c.place())
-	c.leaves(n)
-	n.unlink(c)
-	n.changed(Children)
-	n.mark(DirtyTree | DirtyLayout)
-	n.settle()
+	parent := n.parent
+	parent.moved(n.place())
+	n.leaves(parent)
+	parent.unlink(n)
+	parent.changed(Children)
+	parent.mark(DirtyTree | DirtyLayout)
+	parent.settle()
 }
 
 // settle keeps Empty in n's state as its children have it, flagging n

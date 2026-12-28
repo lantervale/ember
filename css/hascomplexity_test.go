@@ -66,6 +66,6 @@ div, span { color: #808080 }
 	container.Append(div)
 	compute("a div of 25,000 spans", "#800080")
 
-	container.Remove(div)
+	div.Remove()
 	compute("the div removed", "#00f")
 }

@@ -38,6 +38,8 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 
 | Missing | Today |
 |---|---|
+| line breaks between the words of Thai, Lao, Khmer and Burmese, which are written without spaces ([ember#1630](https://github.com/lantervale/ember/issues/1630)) | such a text breaks at its spaces, a `<wbr>` or a zero-width space alone, and else runs past its box, where Chrome finds the words in ICU's dictionaries |
+| `word-break: auto-phrase` | not read: Chinese and Japanese break as under `normal`, where Chrome keeps the words of a Japanese phrase together |
 | `text-justify: inter-character` | justified text spreads its spaces alone, as under `inter-word` |
 | a no-break space at the start or the end of a justified line, in a right-to-left paragraph of Latin words | the one at the right edge stays as it is and the others grow, where Chrome shares the room out another way |
 | a tab kept in a justified line (`pre-wrap`) | as wide as its stop makes it, where Chrome spreads the room over it too |
@@ -232,6 +234,8 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
+| `will-change` and `transform-style` | not read. In Chrome `will-change: transform`, `filter` or `contain` and `transform-style: preserve-3d` make an element the containing block of its fixed and absolute boxes, as the property itself does |
+| a fixed or absolute box in a transformed table row or row group, or in an inline element with a `filter`, and an absolute one in a positioned table row | placed by the next element up that holds it, where Chrome places it by the row or the inline element |
 | `contain: layout` and `style`, and the layout and style containment `strict`, `content` and `content-visibility` bring | read and computed; style containment keeps the counters a subtree increments or sets inside it (a size container's too), the rest applied to nothing: no formatting context, containing block or stacking context of their own, quotes not kept in |
 | the stacking context and the containing block for positioned boxes that `contain: paint` makes | its clip alone, to the padding box |
 | `content-visibility: auto` | read, and skips nothing: every box is laid out and drawn, none size-contained for being far from the viewport |
@@ -254,6 +258,8 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a gradient in an `image-set()` in `content`, `mask-border-source` | read back as written, and no picture shown |
 | a background `cross-fade()`'s sum where two half shares meet | a level low (254 for 255): each picture is drawn into the GPU's 8-bit group before the sum, where Chrome rounds the sum whole |
 | a `cross-fade()` of pictures of shapes of unlike sizes, composed | each is drawn at the composite's size and summed, its edges a few levels off a single picture drawn with both, where Chrome's one pass matches it |
+| the `filter()` image function anywhere but a background (`mask-image`, `border-image`, `content`, a list marker, inside a `cross-fade()` or an `image-set()`), and a `url()` among its filters | refused, as Chrome refuses it everywhere |
+| a `blur()` or a `drop-shadow()` in a `filter()` background that repeats | goes over from one copy of the picture to the next, where the specification cuts it at each copy; the filters of colour alone are exact |
 | `image()`'s `ltr` and `rtl` tags | read and written back, the picture never mirrored for `rtl` |
 | `image()` with several pictures, `image("a.svg", "a.png", "a.gif")`, the first that loads shown | refused: one picture, with a colour or not |
 | the round dots of a dotted side over three device pixels wide; the squares of one one or three pixels wide | the dots a shade darker at their smoothed edge than Chrome's; the squares laid out as measured on sides two pixels wide, unchecked at the other widths |

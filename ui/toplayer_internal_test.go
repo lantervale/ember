@@ -50,7 +50,7 @@ func TestAPopoverRemovedAsItLeavesTheTopLayerLetsTheTreeGo(t *testing.T) {
 	d.Layout(size)
 	assert.False(t, d.inked().NoTopLayer, "held in the top layer by its transition")
 
-	d.Body().Remove(pop)
+	pop.Remove()
 	d.Layout(size)
 
 	assert.True(t, d.inked().NoTopLayer, "removed, it holds nothing")

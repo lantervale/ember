@@ -64,7 +64,7 @@ func TestARemovedNodesCallbacksNeverRun(t *testing.T) {
 	l.doc.Body().Append(other)
 	l.frames(2)
 	at := other.Box().Center()
-	l.doc.Body().Remove(other)
+	other.Remove()
 	in := l.win.Input()
 	in.SetMouse(at)
 	l.frames(1)

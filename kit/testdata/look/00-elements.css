@@ -15,32 +15,6 @@
   display: inline-block;
 }
 
-:where(kit-line),
-:where(kit-area),
-:where(kit-choice) {
-  text-indent: 0;
-}
-
-:where(kit-line) {
-  align-content: center;
-  overflow: clip;
-  white-space: nowrap;
-  cursor: text;
-}
-
-:where(kit-area) {
-  overflow: auto;
-  white-space: pre-wrap;
-  cursor: text;
-}
-
-:where(kit-choice) {
-  background-repeat: no-repeat;
-  align-content: center;
-  white-space: nowrap;
-  cursor: default;
-}
-
 :where(kit-dialog) {
   position: absolute;
   left: 0px;
@@ -61,10 +35,6 @@
 
 :where(kit-dialog)::backdrop {
   background-color: rgba(0, 0, 0, 0.1);
-}
-
-:where(kit-dialog:not([open])) {
-  display: none;
 }
 
 :where(kit-table-grid:not([hidden])) {
