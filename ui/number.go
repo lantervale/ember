@@ -28,7 +28,7 @@ func (d *Document) stepNumber(n *Node, num *control.Number, i control.Intent, sh
 	for range times {
 		d.fire(n, num.Do(i))
 	}
-	if d.inBrowserPage() {
+	if d.browserPage() {
 		d.fire(n, num.Blur())
 	}
 }

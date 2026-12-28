@@ -1745,7 +1745,7 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 			return n, true
 		}
 	}
-	if k != input.KeyUnknown && d.inBrowserPage() {
+	if k != input.KeyUnknown && d.browserPage() {
 		return n, d.pageKey(f, n, m, i, k)
 	}
 	if d.intent(n, m, i) || d.scrollOrBack(f, n, i, k, false) {
@@ -1786,10 +1786,11 @@ func (d *Document) pageKey(f inputfeed.Feed, n *Node, m any, i control.Intent, k
 }
 
 // scrollOrBack answers a key or a pad's button that the control of the focused n left: it scrolls
-// what holds n, the arrows and Space too when free, and Back goes to the program. It reports
-// whether it was taken.
+// what holds n, the arrows and Space too when free, as in a browser's page, and Back goes to the
+// program. It reports whether it was taken.
 func (d *Document) scrollOrBack(f inputfeed.Feed, n *Node, i control.Intent, k input.Key, free bool) bool {
-	if d.scrollKey(n, i, k, free, f.RawDown(int(input.KeyShift))) {
+	shift := f.RawDown(int(input.KeyShift))
+	if d.scrollKey(n, i, k, free, shift) || free && d.scrollRound(i, k, shift) {
 		f.CaptureKeys(int(scrollingKey(i, k)))
 		return true
 	}
@@ -1801,12 +1802,16 @@ func (d *Document) scrollOrBack(f inputfeed.Feed, n *Node, i control.Intent, k i
 	return false
 }
 
-// inBrowserPage reports whether the keys of d are a browser's: d is a page written for one
-// (BrowserSheets) whose viewport scrolls, and so is each Document it is framed in. A page framed
-// by a program's screen is a pane of it, which the arrows walk out of (decision 0141).
-func (d *Document) inBrowserPage() bool {
-	for page := d; page.browserSheets && page.scrollingViewport; page = page.framed.host {
-		if page.framed == nil {
+// browserPage reports whether the keys of d are a browser's: d is a page written for one
+// (BrowserSheets) whose viewport scrolls, whatever Document frames it, as a browser's own screen
+// does.
+func (d *Document) browserPage() bool { return d.browserSheets && d.scrollingViewport }
+
+// scrollRound scrolls a page that d, itself a browser's page, is framed in by the key k that
+// nothing of d took, as a browser hands a scroll on from a frame.
+func (d *Document) scrollRound(i control.Intent, k input.Key, shift bool) bool {
+	for f := d.framed; f != nil && f.host.browserPage(); f = f.host.framed {
+		if f.host.scrollKey(f.n, i, k, true, shift) {
 			return true
 		}
 	}
@@ -1983,7 +1988,7 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 	if f.RawPressed(int(input.KeyEscape)) && !prevented.has(input.KeyEscape) {
 		if t.Handles(control.Back) {
 			d.fire(n, t.Do(control.Back))
-		} else if !d.backFromTop() && !d.inBrowserPage() {
+		} else if !d.backFromTop() && !d.browserPage() {
 			d.moveFocus(func() bool { d.focus.Blur(); return true })
 		}
 		return
