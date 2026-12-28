@@ -766,9 +766,7 @@ func restyle(n *dom.Node) {
 		n = n.Parent()
 	}
 	dom.Data(n).Dirty |= dom.DirtyStyle
-	for p := n.Parent(); p != nil; p = p.Parent() {
-		dom.Data(p).Dirty |= dom.DirtyDescendant
-	}
+	dom.MarkAbove(n)
 }
 
 // hiddenNode reports whether n or an element above it is display: none.

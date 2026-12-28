@@ -760,7 +760,7 @@ func restructured(n *Node) bool {
 	if dirty&dom.DirtyDescendant == 0 {
 		return false
 	}
-	for child := range dom.ChildrenOf(n) {
+	for child := range dom.MarkedOf(n) {
 		if restructured(child) {
 			return true
 		}
@@ -1188,9 +1188,7 @@ func (d *Document) reanchored(size geom.Vec2) bool {
 			continue
 		}
 		dom.Data(e).Dirty |= dom.DirtyLayout
-		for p := e.Parent(); p != nil; p = p.Parent() {
-			dom.Data(p).Dirty |= dom.DirtyDescendant
-		}
+		dom.MarkAbove(e)
 	}
 	d.replay.repaint = true
 	d.lay(size)

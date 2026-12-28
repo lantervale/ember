@@ -63,7 +63,7 @@ func (x *index) indexCounted(sel selectors.Selector, ri int) {
 // changed on one of them. It is asked before any child is visited, as those before the one that
 // changed may be counted from the last.
 func (r *restyler) recounted(n *dom.Node) {
-	for c := range dom.ChildrenOf(n) {
+	for c := range dom.MarkedOf(n) {
 		if c.IsText() {
 			continue
 		}

@@ -117,9 +117,7 @@ func layoutIn(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, opts
 		}
 		for _, e := range again {
 			dom.Data(e).Dirty |= dom.DirtyLayout
-			for p := dom.DrawnIn(e); p != nil; p = dom.DrawnIn(p) {
-				dom.Data(p).Dirty |= dom.DirtyDescendant
-			}
+			dom.MarkAbove(e)
 		}
 	}
 	out.Anchored = out.Anchored[:0]
@@ -219,14 +217,15 @@ func layoutOnce(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, an
 func clean(n *dom.Node) {
 	d := dom.Data(n)
 	below := d.Dirty&dom.DirtyDescendant != 0
-	d.Dirty &^= dom.DirtyLayout | dom.DirtyDescendant
+	d.Dirty &^= dom.DirtyLayout
 	if below {
-		for c := range dom.ChildrenOf(n) {
+		for c := range dom.MarkedOf(n) {
 			clean(c)
 		}
 		for _, c := range dom.Carried(n) {
 			clean(c)
 		}
+		dom.ClearBelow(n)
 	}
 	if d.Before != nil {
 		clean(d.Before)

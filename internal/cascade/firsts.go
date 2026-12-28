@@ -198,9 +198,7 @@ func (r *restyler) dropFirsts(n *dom.Node) {
 // relayout lays n out again, and so its ancestors.
 func relayout(n *dom.Node) {
 	dom.Data(n).Dirty |= dom.DirtyLayout
-	for p := n.Parent(); p != nil; p = p.Parent() {
-		dom.Data(p).Dirty |= dom.DirtyDescendant
-	}
+	dom.MarkAbove(n)
 }
 
 // firstStyle is the style of n's pseudo-element name, inheriting from
