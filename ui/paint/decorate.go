@@ -2218,8 +2218,7 @@ func (r radii) grown(d float32) radii {
 	return r
 }
 
-// text paints a text run's fragments, each in its own style where it has one,
-// as those of a first line a ::first-line styles, else in the run's.
+// text paints a text run's fragments, each in its style (styleOf).
 func (p *painter) text(e entry, alpha float32) {
 	b, st := e.b, shown(e.b)
 	if b.Kind != box.TextRun || len(b.Lines) == 0 || p.culled(e, textInk(e, st)) || p.probing {
@@ -2242,30 +2241,44 @@ func (p *painter) horizontalText(e entry, alpha float32) {
 	if p.lineSelecting {
 		parts = p.lineParts
 	}
-	styled := func(f box.Fragment) bool { return f.Style != nil }
-	if !slices.ContainsFunc(b.Lines, styled) {
+	apart := func(f box.Fragment) bool { return f.Style != nil || f.Ellipsis }
+	if !slices.ContainsFunc(b.Lines, apart) {
 		p.textLines(e, st, parts, alpha)
 		return
 	}
 
 	for from := 0; from < len(b.Lines); {
-		own := b.Lines[from].Style
+		own := styleOf(b, &b.Lines[from])
 		to := from + 1
-		for to < len(b.Lines) && b.Lines[to].Style == own {
+		for to < len(b.Lines) && styleOf(b, &b.Lines[to]) == own {
 			to++
 		}
-		p.linesIn(e, from, to, parts, alpha)
+		p.linesIn(e, from, to, own, parts, alpha)
 		from = to
 	}
 }
 
-// linesIn paints the lines [from, to) of e's box, all of one style, parts of the box
-// selected.
-func (p *painter) linesIn(e entry, from, to int, parts []Selected, alpha float32) {
-	st := e.b.Lines[from].Style
-	if st == nil {
-		st = shown(e.b)
+// styleOf is the style f, a fragment of the text run b, is drawn in: that of its first line
+// where a ::first-line styles it, its block's for an ellipsis, whatever inline element the run
+// is in, else the run's.
+func styleOf(b *box.Box, f *box.Fragment) *computed.Computed {
+	if f.Style != nil {
+		return f.Style
 	}
+	if f.Ellipsis {
+		for a := b.Parent; a != nil; a = a.Parent {
+			if !inlineBox(a) {
+				return shown(a)
+			}
+		}
+	}
+
+	return shown(b)
+}
+
+// linesIn paints the lines [from, to) of e's box, all of style st, parts of the box
+// selected.
+func (p *painter) linesIn(e entry, from, to int, st *computed.Computed, parts []Selected, alpha float32) {
 	some := *e.b
 	some.Lines = e.b.Lines[from:to]
 	var in []Selected

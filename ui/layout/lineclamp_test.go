@@ -54,29 +54,24 @@ func TestALineClampCutsItsLastLineForTheEllipsis(t *testing.T) {
 		"six glyphs and the ellipsis are wider than 60; line-clamp draws nothing after its lines")
 }
 
-// ellipsisAt is where the "…" of a line in n stands, from n's corner, and its style; false
-// where no line has one.
-func ellipsisAt(n *box.Box) (geom.Rect, *computed.Computed, bool) {
+// ellipsisAt is where the "…" of a line in n stands, from n's corner; false where no line has
+// one.
+func ellipsisAt(n *box.Box) (geom.Rect, bool) {
 	for _, k := range n.Children {
+		r, ok := ellipsisAt(k)
 		for _, f := range k.Lines {
 			if f.Ellipsis {
-				r := f.Rect
-				r.X, r.Y = r.X+k.Pos.X, r.Y+k.Pos.Y
-				if f.Style != nil {
-					return r, f.Style, true
-				}
-
-				return r, k.Style, true
+				r, ok = f.Rect, true
 			}
 		}
-		if r, st, ok := ellipsisAt(k); ok {
+		if ok {
 			r.X, r.Y = r.X+k.Pos.X, r.Y+k.Pos.Y
 
-			return r, st, true
+			return r, true
 		}
 	}
 
-	return geom.Rect{}, nil, false
+	return geom.Rect{}, false
 }
 
 func TestTheEllipsisOfAClampComesAfterWhateverEndsItsLine(t *testing.T) {
@@ -113,7 +108,7 @@ func TestTheEllipsisOfAClampComesAfterWhateverEndsItsLine(t *testing.T) {
 				}
 			}, c.held...)
 
-			at, _, ok := ellipsisAt(lay(el(dom.Div, block, d), 200).Of[d])
+			at, ok := ellipsisAt(lay(el(dom.Div, block, d), 200).Of[d])
 
 			require.True(t, ok)
 			assert.InDelta(t, c.x, at.X, 0.01)
@@ -122,14 +117,17 @@ func TestTheEllipsisOfAClampComesAfterWhateverEndsItsLine(t *testing.T) {
 	}
 }
 
-func TestTheEllipsisOfAClampIsInTheStyleOfItsBlock(t *testing.T) {
-	bold := el(dom.B, func(st *computed.Computed) { st.Font.Size = 20 }, text("HH"))
-	d := el(dom.Div, clamped(1, true), bold, el(dom.Br, nil), text("H"))
+func TestTheEllipsisOfAClampIsAsWideAsItsBlocksFontHasIt(t *testing.T) {
+	big := func(st *computed.Computed) { st.Font.Size *= 2 }
+	widthIn := func(edit func(st *computed.Computed)) float32 {
+		d := el(dom.Div, clamped(1, true), el(dom.B, edit, text("H")), el(dom.Br, nil), text("H"))
+		at, ok := ellipsisAt(lay(el(dom.Div, block, d), 200).Of[d])
+		require.True(t, ok)
 
-	_, st, ok := ellipsisAt(lay(el(dom.Div, block, d), 200).Of[d])
+		return at.W
+	}
 
-	require.True(t, ok)
-	assert.InDelta(t, dom.Data(d).Style.Font.Size, st.Font.Size, 0.01)
+	assert.InDelta(t, widthIn(nil), widthIn(big), 0.01, "whatever the last word's")
 }
 
 func TestABoxCutFromAnEllipsizedLineIsNotDrawn(t *testing.T) {

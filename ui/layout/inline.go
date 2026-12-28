@@ -4714,9 +4714,13 @@ func (t *tree) writeRuns(c *inlineContent, pieces []piece, at geom.Rect, lb, ind
 		if c.firstOn {
 			frag.Style = c.runs[run].st
 		}
-		if own := c.rootStyle(); frag.Ellipsis && c.runs[run].span >= 0 {
-			frag.Style = own
+		if frag.Ellipsis {
+			// in the block's style, which paint asks the block for but on a first line
+			own := c.rootStyle()
 			frag.Baseline = y + lb + t.alphabetic(c, own)
+			if c.firstOn {
+				frag.Style = own
+			}
 		}
 		c.runs[run].box.Lines = append(c.runs[run].box.Lines, frag)
 		rects[run] = unionRect(rects[run], frag.Rect, seen[run])
