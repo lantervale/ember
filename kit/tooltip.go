@@ -16,7 +16,6 @@ type tooltip struct{ tip *ui.Node }
 
 func (t tooltip) Apply(n *ui.Node) {
 	n.AddClass("kit-has-tooltip")
-	ui.BaseStyle(tooltipHolderStyle).Apply(n)
 
 	t.tip.AddClass("kit-tooltip")
 	ui.BaseStyle(tooltipStyle).Apply(t.tip)

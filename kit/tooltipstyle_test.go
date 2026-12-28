@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
@@ -155,6 +156,39 @@ func styleOf(d *ui.Document, n *ui.Node) map[string]string {
 	}
 
 	return found
+}
+
+func TestTheRingOfWhatHasATooltip(t *testing.T) {
+	tip := func() ui.Arg { return kit.Tooltip(kit.Label("more about it")) }
+	menuItem := func(args ...ui.Arg) *ui.Node { return kit.MenuItem("one", args...) }
+	sidebar := func(args ...ui.Arg) *ui.Node {
+		made := kit.Sidebar(kit.SidebarSection("one", kit.SidebarItem("two")))
+		for _, arg := range args {
+			arg.Apply(made)
+		}
+
+		return made
+	}
+	for name, c := range map[string]struct {
+		n             *ui.Node
+		width, offset string
+	}{
+		"a button":    {kit.Button("one", tip()), "2px", "2px"},
+		"a menu item": {menuItem(tip()), "1px", "-1px"},
+		"a sidebar":   {sidebar(tip()), "2px", "-2px"},
+		"thumbnails":  {kit.Thumbnails(kit.Thumbnail("one", ""), tip()), "2px", "-2px"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := show(t, c.n)
+			s.key(input.KeyTab)
+			s.doc.Focus(c.n)
+			s.frames(2)
+
+			assert.Equal(t, "solid", computed(s, c.n, "outline-style"), "it has the focus from the keys")
+			assert.Equal(t, c.width, computed(s, c.n, "outline-width"))
+			assert.Equal(t, c.offset, computed(s, c.n, "outline-offset"))
+		})
+	}
 }
 
 func TestALabelsLookLeavesAControlItsColour(t *testing.T) {
