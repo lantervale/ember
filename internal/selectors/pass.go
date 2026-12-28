@@ -45,9 +45,7 @@ func BeginPass() {
 	defer pass.Unlock()
 
 	if pass.depth == 0 {
-		pass.answers = map[hasKey]bool{}
-		pass.places = map[*dom.Node]int{}
-		pass.counted = map[countKey]countedChildren{}
+		forget()
 	}
 	pass.depth++
 }
@@ -70,16 +68,15 @@ func EndPass() {
 var restyling sync.Mutex
 
 // BeginRestyle is BeginPass for a restyle, which starts with no answer: one under way
-// around it may be of another document, changed since. It returns what ends it.
+// around it may be of another document, changed since. It returns what ends it. A pass still
+// open then, begun before it or during it by another document, goes on with no answer too.
 func BeginRestyle() func() {
 	restyling.Lock()
 
 	pass.Lock()
 	defer pass.Unlock()
 
-	answers, places, counted := pass.answers, pass.places, pass.counted
-	pass.answers, pass.places = map[hasKey]bool{}, map[*dom.Node]int{}
-	pass.counted = map[countKey]countedChildren{}
+	forget()
 	pass.depth++
 
 	return func() {
@@ -88,13 +85,21 @@ func BeginRestyle() func() {
 		pass.Lock()
 		defer pass.Unlock()
 
-		pass.answers, pass.places, pass.restyled = answers, places, nil
-		pass.counted = counted
+		pass.restyled = nil
 		pass.depth--
 		if pass.depth == 0 {
 			pass.answers, pass.places, pass.counted = nil, nil, nil
+			return
 		}
+		forget()
 	}
+}
+
+// forget has the pass, which is locked, remember nothing yet.
+func forget() {
+	pass.answers = map[hasKey]bool{}
+	pass.places = map[*dom.Node]int{}
+	pass.counted = map[countKey]countedChildren{}
 }
 
 // fewSiblings is the family size up to which an element's place is

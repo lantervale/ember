@@ -88,7 +88,6 @@ func (t *Transitions) carryPaints(n *dom.Node, moving uint16) {
 		}
 		a.carried |= taken
 		t.build(k, a)
-		a.follows = !t.own(k, a)
 		t.carryPaints(k, t.paintsMoving(k, a))
 	}
 }

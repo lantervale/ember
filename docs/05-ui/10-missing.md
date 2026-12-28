@@ -10,7 +10,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
 | [Layout](#layout) | 59 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 21 |
-| [Styles](#styles) | 113 |
+| [Styles](#styles) | 114 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 17 |
@@ -164,6 +164,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a positioned box whose `top` puts it below a column break forced in its containing block | starts in the column the break starts, where Chrome counts the room the break leaves |
 | in columns, a block of no height holding a float they cut, and a float holding lines beside other lines | the block stays in the float's first column, where Chrome gives it a part in each; the float's lines and those beside it stay together, where Chrome cuts each by its own |
 | a `br` ending the last line a `-webkit-line-clamp` or `line-clamp` shows | no wider than before, where Chrome's is as wide as the ellipsis drawn in its place |
+| a clamped line, or one cut by `text-overflow: ellipsis`, in a block whose lines hold boxes and no text | no ellipsis, where Chrome draws one |
 | `line-clamp: auto` whose height holds no line | shows the first, where Chrome shows none and is no taller than its padding |
 | `line-clamp: auto` whose last line fits but the padding below it in its block doesn't | the blocks after the clamp laid out whole, where Chrome's keep the clamp it first tried, one line lower |
 | `-webkit-line-clamp` and `line-clamp` on one element | `line-clamp` wins whatever their order, where Chrome reads them as one property, the last declared winning |
@@ -348,6 +349,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a corner or a centre in `-webkit-linear-gradient()`, `-webkit-gradient()`, the prefixed repeating gradients | keep their warning under `ui.BrowserSheets()`: Chrome reads them and ui cannot |
 | a colour out of sRGB (`color(display-p3 1 0 0)`, a far `lab()`) | clipped to sRGB, as Chrome draws it on an sRGB display; ui draws no wider gamut |
 | a `line-height` adding a percentage to a `sign()` of one (`calc(20px * sign(50% - 49px) + 150%)`) | the sum, the percentage outside `sign()` of the font size, where Chrome computes `0px` |
+| `currentcolor` in a gradient, `color-mix()` or a relative colour, while the element's `color` fades | drawn in the colour before the fade until it ends, where Chrome follows it at each frame; read right by `getComputedStyle`, but not in a keyframe |
 | `currentColor` in `color-mix()` or a relative colour, inherited | worked out on the element that declares it, where Chrome keeps the function and works it out again on each child that inherits it |
 | `min()` and `max()` of percentages alone (`min(1%, 2%, 3%)`) read back by a page | worked out by light to one value before ui is asked, where Chrome keeps the function until the percentage is resolved, writes `min(1%)` as `calc(1%)` and `-0%` as `0%` |
 | `fill` and `stroke` on an element of the Document (`fill: Canvas` on a `div`) | not properties ui knows: dropped, where Chrome computes and inherits them; an `svg` picture reads its own |

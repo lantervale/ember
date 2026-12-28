@@ -162,25 +162,35 @@ type paintValue struct {
 	comp     composite
 }
 
-// on writes p's value into dst: the colours of the ends given as
-// currentColor are current, when set, the animated colour, as in Chrome.
+// on writes p's value into dst: what the ends give as currentColor is current,
+// when set, the colour the element shows, as in Chrome.
 func (p paintValue) on(dst *computed.Computed, current *color.Color) {
-	l := &longhands[p.index].prop
 	from, to := p.from, p.to
-	if f := l.anim.current; current != nil && f != 0 {
-		from, to = following(from, f, *current), following(to, f, *current)
+	if current != nil {
+		from, to = following(from, *current), following(to, *current)
 	}
-	l.composed(dst, from, to, p.e, p.comp)
+	longhands[p.index].prop.composed(dst, from, to, p.e, p.comp)
 }
 
-// following is s with c for its colour f, when that is currentColor.
-func following(s *computed.Computed, f computed.CurrentColorFields, c color.Color) *computed.Computed {
-	if s.CurrentColor&f == 0 {
+// following is s with c for what it has as currentColor, s itself where it has nothing.
+func following(s *computed.Computed, c color.Color) *computed.Computed {
+	if !hasCurrent(s) {
 		return s
 	}
 	o := s.Clone()
-	o.FollowColor(c)
+	followCurrent(o, c)
+
 	return o
+}
+
+// hasCurrent reports whether something of s is given as currentColor (followCurrent).
+func hasCurrent(s *computed.Computed) bool {
+	ofShadow := func(shadow computed.Shadow) bool { return shadow.CurrentColor }
+	ofFilter := func(filter computed.Filter) bool { return filter.Shadow.CurrentColor }
+
+	return s.CurrentColor != 0 ||
+		slices.ContainsFunc(s.Shadows, ofShadow) || slices.ContainsFunc(s.TextShadows, ofShadow) ||
+		slices.ContainsFunc(s.Filters, ofFilter) || slices.ContainsFunc(s.BackdropFilters, ofFilter)
 }
 
 // override is a value an animation or a transition gives Style: the

@@ -503,9 +503,9 @@ var engineProps = func() map[string]engineProp {
 			flips[computed.Cursor](),
 		).engine(),
 
-		"background-color": describedColor(
+		"background-color": describedCurrentColor(
+			computed.BackgroundCurrent,
 			func(c *computed.Computed) *color.Color { return &c.Background },
-			colors,
 		).engine().painted(),
 		"background-image": backgroundImageProp(),
 		"mask-image":       maskImageProp(),

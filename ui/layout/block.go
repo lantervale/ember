@@ -165,6 +165,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 
 	clamp := clampFor(n, in.clamp)
 	if clamp.lines == computed.ClampByHeight {
+		clamp.byHeight = true
 		clamp.lines = linesHeld(or(known.h, maxSize.h), func(lines int) (float32, int) {
 			trial := clamp
 			trial.lines = lines
@@ -910,7 +911,11 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 			trimEnd:         trimmed.end,
 		}
 		if left > 0 && it.inSameBFC {
-			in.clamp = clampIn{lines: left, more: clamp.more || i < lastInFlow, hides: clamp.hides, bare: clamp.bare}
+			in.clamp = clamp
+			in.clamp.lines, in.clamp.more = left, clamp.more || i < lastInFlow
+			if i < lastInFlow {
+				in.clamp.beforeEmpty = clamp.byHeight && emptyAfter(items[i+1:])
+			}
 		}
 		if run == performLayout {
 			it.node.discarded = clamp.hides && some(clampEnd)
@@ -1255,6 +1260,22 @@ type lineFloatItem struct {
 	out    output
 	// hidden is set on one of a line past the last a line-clamp shows.
 	hidden bool
+}
+
+// emptyAfter reports whether the first of items in the flow is a block of no height that
+// holds nothing in the flow.
+func emptyAfter(items []*blockItem) bool {
+	for _, it := range items {
+		if outOfFlow(it.position) || it.float != computed.FloatNone {
+			continue
+		}
+		inFlow := func(k *node) bool { return !outOfFlow(k.st.Position) }
+
+		return it.node.inline == nil && it.pbSum.h == 0 && !(it.size.h > 0) && !(it.minSize.h > 0) &&
+			!slices.ContainsFunc(it.node.kids, inFlow)
+	}
+
+	return false
 }
 
 // hideFloats hides those of floats that stand on a line past the first shown.

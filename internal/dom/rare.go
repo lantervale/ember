@@ -666,6 +666,20 @@ func (p *Pipeline) MarkerNode() *Node {
 	return p.rare.item.markerNode
 }
 
+// MarkerShown is the style n's ::marker shows, where a rule styles it: with its transitions,
+// nil where none does.
+func MarkerShown(n *Node) *computed.Computed {
+	own := n.pipe.Marker()
+	if own == nil {
+		return nil
+	}
+	if g := n.pipe.MarkerNode(); g != nil && g.pipe.Shown != nil {
+		return g.pipe.Shown
+	}
+
+	return own
+}
+
 func (p *Pipeline) SetMarker(st *computed.Computed) {
 	if p.keepsItem(st != nil) {
 		p.rare.item.marker = st
