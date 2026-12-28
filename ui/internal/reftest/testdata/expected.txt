@@ -12541,9 +12541,14 @@ css/css-text/shaping/reference/shaping-022-ref.html ref
 css/css-text/shaping/reference/shaping-023-ref.html ref
 css/css-text/shaping/reference/shaping-024-ref.html ref
 css/css-text/shaping/reference/shaping-025-ref.html ref
+css/css-text/shaping/shaping-000.html ref
 css/css-text/shaping/shaping-001.html ref
 css/css-text/shaping/shaping-002.html ref
 css/css-text/shaping/shaping-003.html ref
+css/css-text/shaping/shaping-004.html ref
+css/css-text/shaping/shaping-005.html ref
+css/css-text/shaping/shaping-006.html ref
+css/css-text/shaping/shaping-007.html ref
 css/css-text/shaping/shaping-008.html ref
 css/css-text/shaping/shaping-014.html ref
 css/css-text/shaping/shaping-016.html ref
@@ -12556,6 +12561,7 @@ css/css-text/shaping/shaping-023.html ref
 css/css-text/shaping/shaping-024.html ref
 css/css-text/shaping/shaping-arabic-diacritics-001.html ref
 css/css-text/shaping/shaping-arabic-diacritics-002.html ref
+css/css-text/shaping/shaping_lig-000.html ref
 css/css-text/shaping/shaping_lig-001.html ref
 css/css-text/tab-size/tab-size-inheritance-001.html ref
 css/css-text/tab-size/tab-size-inline-001.html ref
@@ -12663,6 +12669,7 @@ css/css-text/text-encoding/shaping-join-003.html ref
 css/css-text/text-encoding/shaping-no-join-001.html ref
 css/css-text/text-encoding/shaping-no-join-002.html ref
 css/css-text/text-encoding/shaping-tatweel-001.html ref
+css/css-text/text-encoding/shaping-tatweel-002.html ref
 css/css-text/text-encoding/shaping-tatweel-003.html ref
 css/css-text/text-indent/below-float.html ref
 css/css-text/text-indent/below-float2.html ref
