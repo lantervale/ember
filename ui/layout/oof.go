@@ -135,11 +135,12 @@ func (a *oofAxis) imcb() span {
 		r, weaker = span{0, a.cbSize - a.inset.end}, edgeStart
 	default:
 		sp := a.static
+		weaker = a.endEdge()
 		switch sp.align.keyword {
 		case edgeStart:
 			r = span{sp.area.start, a.cbSize}
 		case edgeEnd:
-			r = span{0, sp.area.end}
+			r, weaker = span{0, sp.area.end}, edgeStart
 		case edgeCenter:
 			center := (sp.area.start + sp.area.end) / 2
 			startDistance, endDistance := center, a.cbSize-center
@@ -149,7 +150,6 @@ func (a *oofAxis) imcb() span {
 				r = span{a.cbSize - 2*endDistance, a.cbSize}
 			}
 		}
-		weaker = a.endEdge()
 	}
 	if r.end < r.start {
 		if weaker == edgeStart {
