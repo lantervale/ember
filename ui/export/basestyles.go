@@ -15,6 +15,10 @@ import (
 // baseAttribute marks the elements of one base style (ui.BaseStyle).
 const baseAttribute = "data-ember-base"
 
+// checkedAttribute marks an element of HTML given ui.Check while it is checked, which is
+// not written as an input.
+const checkedAttribute = "data-ember-checked"
+
 // stated is what the base styles of an element declare while it is what asked says, a
 // selector that weighs nothing, "" for always.
 type stated struct {
@@ -48,8 +52,7 @@ func conditionText(c rules.Condition) string {
 		}
 	}
 	if c.State.Has(dom.Checked) {
-		// what is checked is written as Chrome's own control, checked as it is
-		b.WriteString(":where(:checked)")
+		b.WriteString(":where(:is(:checked, [" + checkedAttribute + "]))")
 	}
 	for _, s := range c.Is {
 		fmt.Fprintf(&b, ":where(%s)", s)
