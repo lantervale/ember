@@ -186,6 +186,8 @@ type interaction struct {
 	// lastPressAt on the clock, for a double click.
 	lastPress   *Node
 	lastPressAt float32
+	// letters are those typed in a grid or a listbox (typedPick).
+	letters letters
 	// held is a window dragged by its bar or an edge; raised is the window raised last,
 	// at raisedZ.
 	held    *windowDrag
@@ -1660,8 +1662,19 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 	if d.typedIn(n, f, in) {
 		return
 	}
+	d.keyIntents(f, n, m, pressed, &taken)
+}
+
+// keyIntents answers the keys and the pad's buttons pressed this frame for the focused n, whose
+// machine is m, and adds those it answered to taken.
+func (d *Document) keyIntents(f inputfeed.Feed, n *Node, m any, pressed func(input.Key) bool, taken *keySet) {
 	intents, from := pressedIntents(f, pressed)
 	for j, i := range intents {
+		if from[j] == input.KeySpace && d.spells(n) {
+			// a space of the name, and no press
+			taken.add(from[j])
+			continue
+		}
 		var took bool
 		if n, took = d.keyIntent(f, n, m, i, from[j]); took {
 			taken.add(from[j])
@@ -1670,13 +1683,17 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 }
 
 // typedIn hands the focused n what was typed: a select finds an option
-// by it. It reports a grid with a shortcut held, which leaves the keys.
+// by it, a grid a row and a listbox an option, unless an OnKey round it
+// hears the keys: the letters are then the program's. It reports a grid with a shortcut held, which leaves the keys.
 func (d *Document) typedIn(n *Node, f inputfeed.Feed, in *input.State) bool {
 	if n != nil && isGrid(n) && (f.RawDown(int(input.KeySuper)) || f.RawDown(int(input.KeyControl))) {
 		return true
 	}
 	if s, ok := d.machine(n).(*control.Select); ok && !d.commandHeld(f) {
 		d.selectType(n, s, in.Text())
+	}
+	if n != nil && (isGrid(n) || isListbox(n)) && !d.commandHeld(f) && !d.heardKeys(n) {
+		d.typedPick(n, in.Text())
 	}
 	return false
 }
