@@ -186,7 +186,7 @@ func (t *Transitions) placeOne(n *dom.Node) {
 	if st == nil {
 		// Nothing kept: what is read here is noted aside, and an element shown
 		// later that found the values kept would not note it for the document.
-		st = t.probeWith(n, nil, t.off, &t.aside.env, nil)
+		st = t.probeWith(n, nil, probing{off: t.off, env: &t.aside.env})
 		t.aside.styles[n] = st
 	}
 	dom.Data(n).Style = st

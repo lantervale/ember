@@ -82,6 +82,9 @@ func (m *measures) containerUnit(e *dom.Node, self bool, u values.RelUnit) float
 		}
 		return max(w, h)
 	}
+	if m != nil {
+		m.apartRead = true
+	}
 	axis, at := conditions.InlineAxis, 0
 	if u == values.UnitCqh {
 		axis, at = conditions.BlockAxis, 1
