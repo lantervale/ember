@@ -8,11 +8,14 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
+// inRow is the container of a Row.
+const inRow = "Row"
+
 // containers are what a program puts a part in, each round the part it is given.
 func containers() map[string]func(n *ui.Node) *ui.Node {
 	return map[string]func(n *ui.Node) *ui.Node{
 		alone:            func(n *ui.Node) *ui.Node { return html.Div(n) },
-		"Row":            func(n *ui.Node) *ui.Node { return kit.Row(n) },
+		inRow:            func(n *ui.Node) *ui.Node { return kit.Row(n) },
 		"Column":         func(n *ui.Node) *ui.Node { return kit.Column(n) },
 		"Toolbar":        func(n *ui.Node) *ui.Node { return kit.Toolbar(n) },
 		"Panel":          func(n *ui.Node) *ui.Node { return kit.Panel(n) },
@@ -52,5 +55,5 @@ func containers() map[string]func(n *ui.Node) *ui.Node {
 // forLooks reports a container the looks are tried in: they are many, and what a look does
 // is mostly its part's.
 func forLooks(container string) bool {
-	return slices.Contains([]string{alone, "Row", "Field", "a tip"}, container)
+	return slices.Contains([]string{alone, inRow, "Field", "a tip"}, container)
 }

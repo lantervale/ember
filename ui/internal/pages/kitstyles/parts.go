@@ -31,7 +31,15 @@ func holding(part builder) builder {
 
 func parts() map[string]builder {
 	all := map[string]builder{}
-	for _, some := range []map[string]builder{textParts(), containerParts(), controlParts(), listParts(), dialogParts(), menuParts()} {
+	kinds := []map[string]builder{
+		textParts(),
+		containerParts(),
+		controlParts(),
+		listParts(),
+		dialogParts(),
+		menuParts(),
+	}
+	for _, some := range kinds {
 		for name, part := range some {
 			all[name] = part
 		}
