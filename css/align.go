@@ -74,8 +74,9 @@ func (g alignGrammar) check(v []Component) error {
 	return fmt.Errorf("not an alignment: %q", spelled(v))
 }
 
-// alignOf is the alignment a value of a checked grammar computes to: first baseline is
-// baseline, and anchor-center drops its overflow position.
+// alignOf is the alignment a value of a checked grammar is used as: first baseline is
+// baseline. anchor-center keeps its overflow position, which Chrome heeds though the computed
+// value does not tell it (alignComputed).
 func alignOf(v []Component) computed.Align {
 	if side := legacySide(v); side != "" {
 		return alignWords4[side]
@@ -95,11 +96,8 @@ func alignOf(v []Component) computed.Align {
 		}
 		v = v[1:]
 	}
-	k := alignWords4[strings.ToLower(v[0].Text)]
-	if k == computed.AlignAnchorCenter {
-		return k
-	}
-	return k | overflow
+
+	return alignWords4[strings.ToLower(v[0].Text)] | overflow
 }
 
 // selfAlignOf is the alignment a self-alignment value computes to: self-start,
