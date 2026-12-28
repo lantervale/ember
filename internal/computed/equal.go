@@ -40,6 +40,8 @@ func (b *Box) equal(o *Box) bool {
 		b.BoxSizing == o.BoxSizing &&
 		b.Position == o.Position &&
 		b.StaticInline == o.StaticInline &&
+		b.HoldsItems == o.HoldsItems &&
+		b.HoldsRuby == o.HoldsRuby &&
 		b.Float == o.Float && b.InitialLetter == o.InitialLetter &&
 		b.Clear == o.Clear &&
 		b.WhiteSpaceTrim == o.WhiteSpaceTrim &&

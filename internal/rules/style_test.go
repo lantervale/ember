@@ -92,3 +92,49 @@ func TestABaseStyleGivenAgainMovesLast(t *testing.T) {
 	rules.Unstyle(n, "color")
 	assert.Equal(t, []any{"second", "first"}, wordsOf(baseStylesOf(n)), "kept as the own come and go")
 }
+
+func TestAnElementWithoutAParentIsNotWhatIsAskedOfOne(t *testing.T) {
+	t.Parallel()
+	inHovered := rules.OfParent(rules.Condition{State: dom.Hover})
+	child, parent := dom.NewElement(dom.Div), dom.NewElement(dom.Div)
+	child.SetState(dom.Hover, true)
+	assert.False(t, inHovered.Holds(child))
+
+	parent.Append(child)
+	assert.False(t, inHovered.Holds(child), "the parent is not hovered")
+
+	parent.SetState(dom.Hover, true)
+	assert.True(t, inHovered.Holds(child))
+	assert.False(t, inHovered.Holds(parent))
+}
+
+func TestTwoConditionsOfAParentAreTheSameByWhatTheyAsk(t *testing.T) {
+	t.Parallel()
+	asked := func(state dom.State, levels int) *rules.ParentCondition {
+		condition := rules.Condition{State: state}
+		for range levels {
+			condition = rules.OfParent(condition)
+		}
+
+		return condition.Parents[0]
+	}
+
+	assert.True(t, asked(dom.Hover, 1).Same(asked(dom.Hover, 1)))
+	assert.False(t, asked(dom.Hover, 1).Same(asked(dom.Active, 1)))
+	assert.False(t, asked(dom.Hover, 1).Same(asked(dom.Hover, 2)))
+}
+
+func TestWhatAsksAParentIsNotAlwaysThere(t *testing.T) {
+	t.Parallel()
+	inHovered := rules.OfParent(rules.Condition{State: dom.Hover})
+	s := rules.NewStyle(
+		colored("always"),
+		rules.While(inHovered, colored("in a hovered one")),
+	)
+	n := dom.NewElement(dom.Div)
+	rules.SetStyled(n, s)
+
+	_, after := rules.Styled(n)
+
+	assert.Equal(t, []any{"always"}, wordsOf(after))
+}

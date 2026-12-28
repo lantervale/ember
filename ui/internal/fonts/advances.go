@@ -7,13 +7,8 @@ import (
 
 // DefaultKeptMeasures is how much a Set's measured texts hold until
 // KeepMeasured says otherwise: a page the size of a long encyclopaedia
-// article measures some 125,000 distinct texts, about 16 MB of them,
-// which it holds whole.
+// article measures some 125,000 distinct texts, which it holds whole.
 const DefaultKeptMeasures = 16 << 20
-
-// measureCost is what an entry costs beyond its strings' bytes: its
-// key and value, and the map's room for them.
-const measureCost = 120
 
 // fontKey is what an advance depends on of its font: the chain's key
 // of its families and variations, the size, slant, caps and features.
@@ -40,7 +35,7 @@ type advanceKey struct {
 // the measure counted (Carets reads the count).
 type measured struct {
 	width   float32
-	counted int
+	counted int32
 }
 
 // advances are the texts measured lately in a Set: a word a page brings
@@ -49,10 +44,11 @@ type measured struct {
 // holds half the limit becomes the older, read from until the next turn
 // drops it. fonts numbers the fonts seen, so a key holds no font.
 type advances struct {
-	newer, older           map[advanceKey]measured
-	newerBytes, olderBytes int
-	fonts                  map[fontKey]uint32
-	limit                  int
+	newer, older measures
+	fonts        map[fontKey]uint32
+	limit        int
+	// packed is the key last asked for, as measures keeps it.
+	packed []byte
 	// hits and misses count the texts asked for that were held and were not, drops
 	// those that left, the older half at a turn or all when the faces changed (Stats).
 	hits, misses, drops uint64
@@ -74,14 +70,16 @@ func (a *advances) keyOf(f computed.Font, text, before, after string, own part) 
 }
 
 func (a *advances) get(k advanceKey) (measured, bool) {
-	if m, ok := a.newer[k]; ok {
+	a.packed = k.pack(a.packed[:0])
+	if m, ok := a.newer.texts[string(a.packed)]; ok {
 		a.hits++
 		return m, true
 	}
-	m, ok := a.older[k]
+
+	m, ok := a.older.texts[string(a.packed)]
 	if ok {
 		a.hits++
-		a.put(k, m)
+		a.keep(m)
 	} else {
 		a.misses++
 	}
@@ -90,6 +88,12 @@ func (a *advances) get(k advanceKey) (measured, bool) {
 }
 
 func (a *advances) put(k advanceKey, m measured) {
+	a.packed = k.pack(a.packed[:0])
+	a.keep(m)
+}
+
+// keep holds m for the key packed.
+func (a *advances) keep(m measured) {
 	limit := a.limit
 	if limit < 0 {
 		return
@@ -97,18 +101,11 @@ func (a *advances) put(k advanceKey, m measured) {
 	if limit == 0 {
 		limit = DefaultKeptMeasures
 	}
-	if a.newer == nil {
-		a.newer = map[advanceKey]measured{}
-	}
-	if _, kept := a.newer[k]; !kept {
-		a.newerBytes += measureCost + len(k.text) + len(k.lead) + len(k.trail) + len(k.before) + len(k.after)
-	}
-	a.newer[k] = m
 
-	if a.newerBytes >= limit/2 {
-		a.drops += uint64(len(a.older))
-		a.older, a.olderBytes = a.newer, a.newerBytes
-		a.newer, a.newerBytes = nil, 0
+	a.newer.keep(a.packed, m)
+	if a.newer.bytes() >= limit/2 {
+		a.drops += uint64(len(a.older.texts))
+		a.older, a.newer = a.newer, measures{}
 	}
 }
 
@@ -126,7 +123,7 @@ func (a *advances) setLimit(limit int) {
 // forget drops every advance kept: the faces that measure them changed.
 func (a *advances) forget() {
 	a.drops += uint64(a.kept()) //nolint:gosec // a count of what is held
-	a.newer, a.older, a.newerBytes, a.olderBytes = nil, nil, 0, 0
+	a.newer, a.older = measures{}, measures{}
 }
 
 // Stats is what the store holds and did (caches.Cache): the limit is the bytes it may
@@ -140,7 +137,7 @@ func (a *advances) Stats() caches.Stats {
 		limit = DefaultKeptMeasures
 	}
 
-	return caches.Stats{Name: "measured text", Entries: a.kept(), Bytes: a.newerBytes + a.olderBytes,
+	return caches.Stats{Name: "measured text", Entries: a.kept(), Bytes: a.newer.bytes() + a.older.bytes(),
 		Limit: limit, LimitBytes: true,
 		Hits: a.hits, Misses: a.misses, Drops: a.drops}
 }
@@ -148,12 +145,12 @@ func (a *advances) Stats() caches.Stats {
 // Empty drops every advance kept and starts the counts over: a text measured again is
 // shaped again, to the same width.
 func (a *advances) Empty() {
-	a.newer, a.older, a.newerBytes, a.olderBytes = nil, nil, 0, 0
+	a.newer, a.older = measures{}, measures{}
 	a.hits, a.misses, a.drops = 0, 0, 0
 }
 
 // kept is how many advances are held, in both halves.
-func (a *advances) kept() int { return len(a.newer) + len(a.older) }
+func (a *advances) kept() int { return len(a.newer.texts) + len(a.older.texts) }
 
 // KeepMeasured bounds the texts the Set keeps measured at limit bytes,
 // DefaultKeptMeasures until it is called; 0 keeps none. What is held

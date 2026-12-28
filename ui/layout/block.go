@@ -290,10 +290,16 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 		}
 	}
 	var candidates []oofCandidate
+	room := geom.Rect{
+		X: rInset.l,
+		Y: rInset.t,
+		W: outerW - rInset.horizontal(),
+	}
 	for _, it := range items {
 		if outOfFlow(it.position) {
-			inlineArea := span{rInset.l, outerW - rInset.r}
-			blockArea := span{it.staticPosition.y, it.staticPosition.y}
+			moved := n.movedInCuts(it.node, room.W)
+			inlineArea := span{rInset.l + moved.X, outerW - rInset.r + moved.X}
+			blockArea := span{it.staticPosition.y + moved.Y, it.staticPosition.y + moved.Y}
 			justify := it.justifySelf
 			if justify == computed.AlignAuto {
 				justify = st.JustifyItems
@@ -311,13 +317,12 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 				x:        startOf(staticFromAlignment(align(justify), inlineArea), st),
 				y:        staticFromAlignment(align(self), blockArea),
 			})
+			t.containInCuts(n, true, candidates[len(candidates)-1:], room)
 		} else if len(it.oof) > 0 && it.final != nil {
 			waiting := translateCandidates(it.oof, it.final.location)
-			t.containInCuts(n, it.node, waiting, geom.Rect{
-				X: rInset.l,
-				Y: rInset.t,
-				W: outerW - rInset.horizontal(),
-			})
+			// what a block holds moves with the block, once it is written (placeCuts)
+			onLines := it.node.inline != nil && it.node.box.Kind == box.AnonymousBlock
+			t.containInCuts(n, onLines, waiting, room)
 			candidates = append(candidates, waiting...)
 		}
 	}

@@ -207,10 +207,12 @@ func soleWord(v []Component) (Component, bool) {
 	return word, found
 }
 
-// namesInherit reports whether v names inherit, alone or beside a var() that
-// may leave it alone once substituted.
+// namesInherit reports whether v names inherit: alone, beside a var() that may leave it
+// alone once substituted, or as what a var() falls back to.
 func namesInherit(v []Component) bool {
-	return slices.ContainsFunc(v, func(c Component) bool { return isWord(c, kwInherit) })
+	return slices.ContainsFunc(v, func(c Component) bool {
+		return isWord(c, kwInherit) || namesInherit(c.Args)
+	})
 }
 
 // draft is a declaration while it is read: its name and its value change as

@@ -38,6 +38,35 @@ win.Add(doc)
 | `ui.BrowserSheets()` | every sheet and style attribute is read as a browser reads it ([below](#browser-sheets)) |
 | `ui.Emoji(set)` | colour emoji in text, from `twod.LoadEmoji` |
 
+### A style several elements share
+
+`style.New` is a style you make once and give to as many elements as you want, with what changes in each state:
+
+```go
+var cell = style.New(
+	style.Width(style.Px(80)),
+
+	style.When(
+		style.Hovered,
+		style.BackgroundColor(grey),
+	),
+	style.When(
+		style.Parent(style.Attribute("aria-selected", "true")),
+		style.BackgroundColor(gold),
+	),
+)
+
+row := html.Div(
+	html.Div(ui.Styled(cell)),
+	html.Div(ui.Styled(cell)),
+)
+```
+
+- **The last one written that holds wins**, so write first what always holds, then the states.
+- **`style.When` asks about the element itself**: `style.Hovered`, `style.Pressed`, `style.FocusShown`, `style.Disabled`, `style.First`, `style.Last`, `style.Even`, or `style.Attribute(name, value)`. One `When` in another asks for both.
+- **`style.Parent(condition)` asks the same of the element directly above**, and of no other: here the cells turn gold in a selected row. A table inside that row has rows of its own, and its cells ask those.
+- **`ui.BaseStyle(cell)` in place of `ui.Styled(cell)`** gives a control the look it is made with: all the program says wins over it ([decision 0321](../99-decisions/0321-a-control-carries-its-style-and-the-program-wins-over-it.md)).
+
 ### Defaults or styles
 
 `ui.Defaults` and `ui.Styles` both take sheets written in Go. They differ by what beats what:
