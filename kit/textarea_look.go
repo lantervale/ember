@@ -8,6 +8,7 @@ import (
 var textAreaStyle = style.New(
 	style.CaretColor(style.Var(AccentColor)),
 	fieldStyle,
+	darkBarsStyle,
 	style.Width(style.Px(240)),
 	style.MinWidth(style.Px(120)),
 	style.Height(style.Px(102)),

@@ -38,6 +38,9 @@ func (r *restyler) dropCap(st, block *computed.Computed, letter string) {
 	}
 	st.BoxSizing = computed.ContentBox
 	side := blockStart(st, block.Mode)
+	indent := letterIndent(st)
+	lead := lineStart(st, block)
+	*lead = lead.Plus(indent)
 	*side.across = computed.Px(own.Cap)
 	st.LineHeight = computed.LineHeight{Px: max(2*own.Cap-own.Ascent+own.Descent, 0)}
 	if r.env.ink != nil {
@@ -47,7 +50,6 @@ func (r *restyler) dropCap(st, block *computed.Computed, letter string) {
 		}
 		if ink, ok := r.env.ink(st.Font, letter, o); ok {
 			*side.across = computed.Px(capEnd(own.Cap, ink, o))
-			indent := letterIndent(st)
 			*side.along = computed.Px(max(ink.Length+indent.Px, 0))
 			st.TextIndent = indent.Plus(computed.Px(-ink.Start))
 		}
@@ -56,6 +58,22 @@ func (r *restyler) dropCap(st, block *computed.Computed, letter string) {
 	st.InitialLetter.Raise = max(il.Size-float32(il.Sink), 0) * lh
 	top := firstBaseline + float32(il.Sink-1)*lh - own.Cap
 	*side.margin = computed.Px(top - side.padding.Px - *side.border)
+}
+
+// lineStart is st's margin where the lines of its block start: a drop cap stands after the
+// block's text-indent, and the lines go round it there.
+func lineStart(st, block *computed.Computed) *computed.Length {
+	backwards := block.Dir == computed.RTL
+	switch {
+	case !block.Mode.Vertical() && backwards:
+		return &st.Margin.Right
+	case !block.Mode.Vertical():
+		return &st.Margin.Left
+	case backwards != (block.Mode == computed.SidewaysLR):
+		return &st.Margin.Bottom
+	}
+
+	return &st.Margin.Top
 }
 
 // letterIndent takes from st, a ::first-letter's style, the text-indent of its block, which it

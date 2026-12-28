@@ -126,6 +126,11 @@ type Document struct {
 	// pageSheets are the sheets its @import rules name (FetchSheets).
 	pageSheets pageSheets
 	trans      *cascade.Transitions
+	// styledAt is changesNow as the styles were last worked out.
+	styledAt [2]uint64
+	// restated is set once a control changed since, whose states the styles are worked
+	// out with (validate), though no node is marked for it.
+	restated bool
 	// look are the sets Defaults gave; lookGiven is set by Defaults, of no set too.
 	look      []style.Stylesheet
 	lookGiven bool
@@ -688,6 +693,7 @@ func dropNode(s []*Node, n *Node) []*Node {
 // changed, a Shadow text's from its element's.
 func (d *Document) style() {
 	defer d.styled(d.begin("style", ""))
+	defer func() { d.styledAt, d.restated = d.changesNow(), false }()
 	d.take()
 	d.pin()
 	if restructured(d.html) {
@@ -751,7 +757,16 @@ func restructured(n *Node) bool {
 	if dirty&dom.DirtyTree != 0 {
 		return true
 	}
-	return dirty&dom.DirtyDescendant != 0 && slices.ContainsFunc(n.Children(), restructured)
+	if dirty&dom.DirtyDescendant == 0 {
+		return false
+	}
+	for child := range dom.ChildrenOf(n) {
+		if restructured(child) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // collectAll lists the controls, forms and pictures of the tree anew.

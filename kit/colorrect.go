@@ -11,6 +11,7 @@ import (
 func ColorRect[V style.ColorValue](c V, args ...ui.Arg) *ui.Node {
 	rect := newBox(
 		ui.Class("kit-color-rect"),
+		ui.BaseStyle(colorRectStyle),
 		ui.Styled(style.BackgroundColor(c)),
 	)
 	for _, arg := range args {

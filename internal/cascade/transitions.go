@@ -114,6 +114,10 @@ type Transitions struct {
 	// told are what the transitions did since TransitionEvents.
 	told  []TransitionEvent
 	rekey bool
+	// settling is set while settle restyles what the animations set.
+	settling bool
+	// rounds is how many times settle restyled in the last Compute.
+	rounds int
 	// resheeted is set when the sheets are not those Compute last restyled by.
 	resheeted bool
 	// km and kpm match the elements whose keyframes are worked out,
@@ -137,10 +141,15 @@ type nodeAnim struct {
 	// follows is set while the element shows an ancestor's colour
 	// transition through inheritance, built once shown is.
 	follows, touched, built bool
+	// carried are the longhands that only paint and that it takes from above, where they
+	// move (carryPaints).
+	carried uint16
 	// after is the style its transitions on Style run to, while ending
 	// is set.
 	after  *computed.Computed
 	ending bool
+	// held is set while they have the element hold fixed boxes, which their end has it give back.
+	held bool
 	// customs are the transitions of custom properties, by name.
 	customs map[string]*run
 }
@@ -484,11 +493,14 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	}
 	r.learnBelow(root, false)
 	learned := t.registerLearned()
+	// What styles the whole page again, as the medium, a font that landed or
+	// the scale, may be read by any keyframe.
+	t.rekey = t.rekey || t.stale || learned
 	r.run(root, t.stale || learned)
 	t.restyles = r.restyles
 	t.stale = false
-	if (len(t.anims) > 0 || t.rekey) && t.animate() {
-		r.run(root, false)
+	if len(t.anims) > 0 || t.rekey {
+		t.settle(func() { r.run(root, false) })
 	}
 	t.refresh()
 
@@ -602,6 +614,9 @@ func (t *Transitions) Cached() int { return t.cache.hits }
 // cascades set up for elements are set up again.
 func (t *Transitions) touch() { t.changes++ }
 
+// Changes counts those changes: while it and dom.Changes stand still, so do the styles.
+func (t *Transitions) Changes() uint64 { return t.changes }
+
 // Step advances every transition and animation by dt seconds and writes
 // their painted values into Shown. One that moves what Style holds flags
 // its element DirtyStyle for the next Compute. It reports whether any
@@ -637,6 +652,9 @@ func (t *Transitions) Step(dt float32) bool {
 				restyle(n)
 			case r.over():
 				delete(a.runs, i)
+				if a.held {
+					restyle(n)
+				}
 			}
 		}
 		for _, r := range a.customs {
@@ -778,7 +796,8 @@ func (t *Transitions) transition(n *dom.Node, next *computed.Computed) []overrid
 	if a.ending = len(over) > 0; a.ending {
 		computed.Set(&a.after, next)
 	}
-	return over
+
+	return a.holding(over, next)
 }
 
 // replace puts nr in r's place as the transition of the longhand at
@@ -822,7 +841,8 @@ func (t *Transitions) vanishes(n *dom.Node, a *nodeAnim, next *computed.Computed
 // the custom properties next's transition list names, as their values
 // go from old's, or from where a running one shows them, to next's: a
 // registered property of a type that moves interpolates, any other
-// flips halfway, under allow-discrete only. It returns a, made when a
+// flips halfway, under allow-discrete only. One that runs goes on under
+// all too, which starts none here. It returns a, made when a
 // transition starts.
 func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *computed.Computed) *nodeAnim {
 	var names []string
@@ -833,7 +853,12 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 	}
 	if a != nil {
 		for name := range a.customs {
-			if !slices.Contains(names, name) {
+			if slices.Contains(names, name) {
+				continue
+			}
+			if _, named := transitionNamed(next.Transitions, name, properties.Flow{}); named {
+				names = append(names, name)
+			} else {
 				delete(a.customs, name)
 			}
 		}
@@ -915,15 +940,19 @@ func (t *Transitions) after(n *dom.Node) *computed.Computed {
 
 // retarget is the transition of the longhand at place i of longhands as
 // the style goes to next from shown, r running on it: keep when r runs
-// on, or none starts or stops; else the one that starts, nil when r stops.
+// on, or none starts or stops; else the one that starts, nil when r stops,
+// as it does once the list names its longhand no more, whatever its time.
 // to is next's copy the transitions that start end at, made by the first.
 func (t *Transitions) retarget(i int, r *run, shown, next *computed.Computed, to **computed.Computed) (*run, bool) {
 	l := &longhands[i]
 	an := &l.prop.anim
-	tr, ok := transitionFor(next.Transitions, l.name, properties.FlowOf(next))
+	tr, named := transitionNamed(next.Transitions, l.name, properties.FlowOf(next))
+	ok := named && tr.Duration+tr.Delay > 0
 	switch {
 	case r == nil && (!ok || an.kind == discrete && !tr.Discrete):
 		return nil, true
+	case r != nil && !named:
+		return nil, false
 	case r != nil && t.same(i, r.to, next):
 		return r, true
 	case !ok:
@@ -986,7 +1015,7 @@ func anyTransition(list []computed.Transition) bool {
 // transitions down to descendants whose colour is inherited.
 func (t *Transitions) refresh() {
 	for _, a := range t.nodes {
-		a.touched = false
+		a.touched, a.carried = false, 0
 	}
 	for n, a := range t.anims {
 		if len(a.paints) > 0 && t.nodes[n] == nil {
@@ -996,6 +1025,11 @@ func (t *Transitions) refresh() {
 	for n, a := range t.nodes {
 		if t.own(n, a) {
 			t.build(n, a)
+		}
+	}
+	for n, a := range t.nodes {
+		if t.own(n, a) {
+			t.carryPaints(n, t.paintsMoving(n, a))
 		}
 	}
 	for n, a := range t.nodes {
@@ -1031,6 +1065,14 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 	var paints []paintValue
 	if an := t.anims[n]; an != nil {
 		paints = an.paints
+	}
+	if a.carried != 0 {
+		above := dom.Data(dom.DrawnIn(n)).Shown
+		a.showCarried(above)
+		paints = slices.Clone(paints)
+		for i, p := range paints {
+			paints[i] = p.under(above, a.carried)
+		}
 	}
 	var current *color.Color
 	if t.ownColor(n, a) {
@@ -1149,14 +1191,22 @@ func (r *run) override(i int) override {
 
 func clamp01f(v float32) float32 { return min(max(v, 0), 1) }
 
-// transitionFor finds the transition the list gives property name: the
-// last entry naming it, a shorthand of it or all, a logical name the
-// physical one it stands for, on the right under rtl.
+// transitionFor finds the transition the list gives property name
+// (transitionNamed), false for one that takes no time too.
 func transitionFor(list []computed.Transition, name string, f properties.Flow) (computed.Transition, bool) {
-	for i := len(list) - 1; i >= 0; i-- {
-		p := properties.Physical(list[i].Property, f)
+	tr, named := transitionNamed(list, name, f)
+
+	return tr, named && tr.Duration+tr.Delay > 0
+}
+
+// transitionNamed finds the last entry of the list naming the property
+// name, a shorthand of it or all, a logical name the physical one it
+// stands for, on the right under rtl.
+func transitionNamed(list []computed.Transition, name string, f properties.Flow) (computed.Transition, bool) {
+	for _, tr := range slices.Backward(list) {
+		p := properties.Physical(tr.Property, f)
 		if p == name || p == computed.WordAll || slices.Contains(properties.Shorthands[p], name) {
-			return list[i], list[i].Duration+list[i].Delay > 0
+			return tr, true
 		}
 	}
 	return computed.Transition{}, false

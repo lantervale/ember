@@ -23,6 +23,7 @@ func Image(src string, args ...ui.Arg) *ui.Node {
 func TileImage(src string, args ...ui.Arg) *ui.Node {
 	tile := newBox(
 		ui.Class("kit-tile-image"),
+		ui.BaseStyle(tileImageStyle),
 		ui.Styled(style.BackgroundImage(style.Picture(src))),
 	)
 	for _, arg := range args {

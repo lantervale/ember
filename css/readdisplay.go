@@ -18,21 +18,21 @@ const kwTable = "table"
 var displays = map[string]computed.Display{
 	"inline": computed.Inline, "block": computed.Block, "inline-block": computed.InlineBlock,
 	"flex": computed.FlexDisplay, kwInlineFlex: computed.InlineFlex, "grid": computed.GridDisplay,
-	"inline-grid": computed.InlineGrid, "none": computed.DisplayNone, kwContents: computed.Contents,
+	kwInlineGrid: computed.InlineGrid, "none": computed.DisplayNone, kwContents: computed.Contents,
 	"list-item": computed.Block, "flow-root": computed.Block, kwTable: computed.Block,
 	kwInlineTable: computed.InlineBlock,
 	"table-row":   computed.Block, "table-cell": computed.Block, "table-row-group": computed.Block,
 	"table-header-group": computed.Block, "table-footer-group": computed.Block, "table-column": computed.Block,
 	"table-column-group": computed.Block, "table-caption": computed.Block,
 	kwWebkitBox: computed.FlexDisplay, kwWebkitInlineBox: computed.InlineFlex,
-	kwRuby:      computed.Inline,
-	"ruby-text": computed.Block,
+	kwRuby:     computed.Inline,
+	kwRubyText: computed.Block,
 }
 
 //nolint:gochecknoglobals // lookup table
 var rubyParts = map[string]computed.RubyPart{
-	kwRuby:      computed.RubyRoot,
-	"ruby-text": computed.RubyText,
+	kwRuby:     computed.RubyRoot,
+	kwRubyText: computed.RubyText,
 }
 
 //nolint:gochecknoglobals // lookup table

@@ -59,7 +59,7 @@ type inlineContent struct {
 	markerBaseline float32
 	// oofs are the out-of-flow elements inside the content, by their node.
 	oofs map[*node]*inlineOOF
-	// anchors are where in the runs each sits: before run i.
+	// anchors are they in the order of the document (meetings).
 	anchors []anchorAt
 	// unit is the layout unit, per point, that each run's text on a line rounds up to.
 	unit float32
@@ -90,10 +90,8 @@ type inlineContent struct {
 	// same memory, before other lines are written over it.
 	laid   []line
 	laidAt float32
-	// byFirst and byEnd are the spans in the order cut opens and closes them, nextFirst
-	// and nextEnd the next of each as its runs advance (orderSpans).
-	byFirst, byEnd     []int
-	nextFirst, nextEnd int
+	// meetings are what stands between the runs, in the order of the document.
+	meetings []meeting
 	// clearedAfter is how far below the last of those lines a br ending them clears the
 	// floats, which the owner's content holds, as Chrome's.
 	clearedAfter float32
@@ -107,6 +105,8 @@ type inlineContent struct {
 	// unindented is set where the first line is not its block container's: an anonymous
 	// block after other content.
 	unindented bool
+	// cap is the drop cap the lines go round, nil for none: it took the first line's indent.
+	cap *node
 	// reorders is set when the pieces' bidi levels may order a line otherwise than its
 	// text, base is the level of its first paragraph, and bases are those of all.
 	reorders bool
@@ -151,6 +151,8 @@ type inlineContent struct {
 // leafChildren reads it through oofOf.
 type inlineOOF struct {
 	static point
+	// tall is the height of its line: its static place reaches as far down.
+	tall float32
 	// byRight is set where it stands with its right edge there: a line set from the right
 	// has got to it from that side.
 	byRight bool
@@ -161,15 +163,37 @@ type inlineOOF struct {
 	span       int
 }
 
-// anchorAt is an out-of-flow element before run i, in the box parent: the owner's, top,
+// anchorAt is an out-of-flow element among the runs, in the box parent: the owner's, top,
 // or an inline element's.
 type anchorAt struct {
 	node *node
-	run  int
 	// level is its bidi level, set where the content reorders.
 	level  bidi.Level
 	parent *box.Box
 	top    bool
+}
+
+// meetingKind is what a meeting is: the start or the end of a span, or the place of an
+// element out of the flow.
+type meetingKind uint8
+
+const (
+	spanOpens meetingKind = iota
+	spanCloses
+	placedThere
+)
+
+// meeting is something of no text before run: of is its span, or its anchor.
+type meeting struct {
+	kind    meetingKind
+	of, run int
+}
+
+// begin notes the start of a span whose contents are gathered next, for hold.
+func (c *inlineContent) begin() int {
+	c.meetings = append(c.meetings, meeting{kind: spanOpens, run: len(c.runs)})
+
+	return len(c.meetings) - 1
 }
 
 // oofOf is k's place in c's lines when k is out of flow inside it, nil otherwise.
@@ -535,14 +559,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 			continue
 		}
 		if outOfFlow(st.Position) {
-			n := t.build(it.element, c.owner)
-			c.owner.kids = append(c.owner.kids, n)
-			if c.oofs == nil {
-				c.oofs = map[*node]*inlineOOF{}
-			}
-			c.oofs[n] = &inlineOOF{span: -1}
-			c.anchors = append(c.anchors, anchorAt{node: n, run: len(c.runs), parent: parent,
-				top: parent == c.owner.box})
+			t.gatherPlaced(c, parent, it.element)
 			continue
 		}
 		if it.element.Tag() == dom.Br {
@@ -568,7 +585,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 			t.placeNodeless(it.element, b)
 			inside = t.boxed(c.owner, it.element)
 		}
-		first, inner := len(c.runs), len(c.spans)
+		first, inner, begun := len(c.runs), len(c.spans), c.begin()
 		t.gather(c, b, inside)
 		mode := frameOf(c.owner)
 		s := &inlineSpan{box: b, parent: parent, st: t.turned(st, mode), first: first, end: len(c.runs), cut: it.cut,
@@ -577,7 +594,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 		for i := first; i < len(c.runs); i++ {
 			s.runs = append(s.runs, i)
 		}
-		c.hold(s, inner)
+		c.hold(s, inner, begun)
 	}
 }
 
@@ -667,6 +684,28 @@ func letterOf(text *dom.Node, shown string) (*dom.Node, int) {
 	return g, end
 }
 
+// gatherPlaced adds e, an element out of the flow in the box parent: its place is where the
+// lines get to.
+func (t *tree) gatherPlaced(c *inlineContent, parent *box.Box, e *dom.Node) {
+	n := t.build(e, c.owner)
+	c.owner.kids = append(c.owner.kids, n)
+	if c.oofs == nil {
+		c.oofs = map[*node]*inlineOOF{}
+	}
+	c.oofs[n] = &inlineOOF{span: -1}
+
+	c.meetings = append(c.meetings, meeting{
+		kind: placedThere,
+		of:   len(c.anchors),
+		run:  len(c.runs),
+	})
+	c.anchors = append(c.anchors, anchorAt{
+		node:   n,
+		parent: parent,
+		top:    parent == c.owner.box,
+	})
+}
+
 // gatherText adds the run of text node n, after the ::first-letter box taking its
 // first letter.
 func (t *tree) gatherText(c *inlineContent, parent *box.Box, n *dom.Node) {
@@ -691,10 +730,12 @@ func (t *tree) gatherText(c *inlineContent, parent *box.Box, n *dom.Node) {
 	c.runs = append(c.runs, r)
 }
 
-// hold adds span s, the spans gathered since inner and the runs in it that no span holds
-// yet being its own.
-func (c *inlineContent) hold(s *inlineSpan, inner int) {
+// hold adds span s, begun at that meeting, the spans gathered since inner and the runs in
+// it that no span holds yet being its own.
+func (c *inlineContent) hold(s *inlineSpan, inner, begun int) {
 	k := len(c.spans)
+	c.meetings[begun].of = k
+	c.meetings = append(c.meetings, meeting{kind: spanCloses, of: k, run: len(c.runs)})
 	s.up = -1
 	for _, in := range c.spans[inner:] {
 		if in.up < 0 {
@@ -723,12 +764,12 @@ func (t *tree) lineBreak(c *inlineContent, parent *box.Box, e *dom.Node, st *com
 	}
 	b := &box.Box{Kind: box.Element, Node: e, Style: st}
 	t.placeNodeless(e, b)
-	first := len(c.runs)
+	first, begun := len(c.runs), c.begin()
 	c.runs = append(c.runs,
 		&textRun{box: &box.Box{Kind: box.TextRun, Style: kept}, parent: b, st: kept, lineSt: kept, span: -1, text: "\n",
 			lineText: "\n"})
 	c.hold(&inlineSpan{box: b, parent: parent, st: st, lineSt: st, first: first, end: first + 1, runs: []int{first}},
-		len(c.spans))
+		len(c.spans), begun)
 }
 
 // cut splits the runs into pieces: whitespace collapsed as each run's white-space says,
@@ -751,10 +792,8 @@ func (c *inlineContent) cut(fonts box.Fonts) {
 	case c.marker != nil:
 		c.pieces = append(c.pieces, piece{kind: marker, width: markerWidth(fonts, c.owner.st)})
 	}
-	c.orderSpans()
+	next := c.meet(0, 0)
 	for i, r := range c.runs {
-		c.openSpans(i)
-		c.anchorsAt(i)
 		var lv []bidi.Level
 		if levels != nil {
 			lv = levels[i]
@@ -766,7 +805,7 @@ func (c *inlineContent) cut(fonts box.Fonts) {
 			}
 			c.pieces = append(c.pieces, p)
 			afterSpace = false
-			c.closeSpans(i)
+			next = c.meet(next, i+1)
 			continue
 		}
 		if r.st.Combine && r.st.Mode.Vertical() {
@@ -777,12 +816,10 @@ func (c *inlineContent) cut(fonts box.Fonts) {
 		} else {
 			afterSpace = c.cutRun(fonts, i, r, soft, afterSpace, lv)
 		}
-		c.closeSpans(i)
+		next = c.meet(next, i+1)
 	}
 	c.joinRuns(fonts)
 	c.spaceHan(fonts)
-	c.openSpans(len(c.runs))
-	c.anchorsAt(len(c.runs))
 	if c.reorders {
 		c.levelEdges()
 	}
@@ -1588,22 +1625,11 @@ func (c *inlineContent) control(fonts box.Fonts, st *computed.Computed, i int, a
 	return false
 }
 
-// anchorsAt adds the anchors of the out-of-flow elements before run i, and notes the
-// inline element each sits in.
-func (c *inlineContent) anchorsAt(i int) {
-	for k, a := range c.anchors {
-		if a.run != i {
-			continue
-		}
-		o := c.oofs[a.node]
-		o.span = -1
-		for si, sp := range c.spans {
-			if sp.box == a.parent {
-				o.span = si
-			}
-		}
-		c.pieces = append(c.pieces, piece{kind: anchor, run: min(i, max(len(c.runs)-1, 0)), span: k})
-	}
+// anchorAt adds the piece of anchor k, beside run, and notes the span that holds it.
+func (c *inlineContent) anchorAt(k, run int) {
+	o := c.oofs[c.anchors[k].node]
+	o.span = slices.IndexFunc(c.spans, func(s *inlineSpan) bool { return s.box == c.anchors[k].parent })
+	c.pieces = append(c.pieces, piece{kind: anchor, run: run, span: k})
 }
 
 // graphemes adds word s of run i, at bidi level level, as one piece per grapheme, each
@@ -1806,54 +1832,32 @@ func (c *inlineContent) piecesAbout() int {
 	return n
 }
 
-// orderSpans lists the spans as cut opens and closes them run by run: byFirst by the run
-// they begin at, outer spans first there (c.spans lists inner spans first), and byEnd by
-// the run after their last, inner spans first there. openSpans and closeSpans take them
-// in turn as the runs advance, so a cut costs the spans, not the spans by the runs.
-func (c *inlineContent) orderSpans() {
-	c.byFirst = slices.Grow(c.byFirst[:0], len(c.spans))[:len(c.spans)]
-	c.byEnd = slices.Grow(c.byEnd[:0], len(c.spans))[:len(c.spans)]
-	for k := range c.spans {
-		c.byFirst[k], c.byEnd[k] = len(c.spans)-1-k, k
-	}
-	slices.SortStableFunc(c.byFirst, func(a, b int) int { return cmp.Compare(c.spans[a].first, c.spans[b].first) })
-	slices.SortStableFunc(c.byEnd, func(a, b int) int { return cmp.Compare(c.spans[a].end, c.spans[b].end) })
-	c.nextFirst, c.nextEnd = 0, 0
-}
-
-// openSpans adds the start edges of the spans whose runs begin at run i, outer spans first
-// (c.spans lists inner spans first), and both edges of the empty ones there.
-func (c *inlineContent) openSpans(i int) {
-	run := min(i, len(c.runs)-1)
-	for c.nextFirst < len(c.byFirst) && c.spans[c.byFirst[c.nextFirst]].first <= i {
-		k := c.byFirst[c.nextFirst]
-		c.nextFirst++
-		s := c.spans[k]
-		if s.first != i {
+// meet adds the pieces of what stands between two runs, from meeting next on up to run i:
+// the edges of spans and the anchors of elements out of the flow, in the document's order.
+// It gives the meeting after them. Where there is no run, an edge is of run -1.
+func (c *inlineContent) meet(next, i int) int {
+	last := len(c.runs) - 1
+	for ; next < len(c.meetings) && c.meetings[next].run <= i; next++ {
+		m := c.meetings[next]
+		if m.kind == placedThere {
+			c.anchorAt(m.of, max(min(i, last), 0))
 			continue
 		}
-		s.open = len(c.pieces)
-		c.pieces = append(c.pieces, piece{kind: edge, run: run, span: k, start: true})
-		if s.end == i {
+
+		s := c.spans[m.of]
+		p := piece{kind: edge, run: min(i, last), span: m.of, start: m.kind == spanOpens}
+		if m.kind == spanOpens {
+			s.open = len(c.pieces)
+		} else {
 			s.close = len(c.pieces)
-			c.pieces = append(c.pieces, piece{kind: edge, run: run, span: k})
+			if s.first < s.end {
+				p.run = i - 1
+			}
 		}
+		c.pieces = append(c.pieces, p)
 	}
-}
 
-// closeSpans adds the end edges of the spans whose last run is i, inner spans first; the
-// empty spans are closed where they open.
-func (c *inlineContent) closeSpans(i int) {
-	for c.nextEnd < len(c.byEnd) && c.spans[c.byEnd[c.nextEnd]].end <= i+1 {
-		k := c.byEnd[c.nextEnd]
-		c.nextEnd++
-		s := c.spans[k]
-		if s.end != i+1 || s.first > i {
-			continue
-		}
-		s.close = len(c.pieces)
-		c.pieces = append(c.pieces, piece{kind: edge, run: i, span: k})
-	}
+	return next
 }
 
 // runOf is the run byte pos of the runs' text read as one falls in, the runs starting at
@@ -2364,10 +2368,30 @@ func (c *inlineContent) indent(width float32) float32 {
 	if c.unindented || c.owner.control != noControl || l.Kind != computed.Fixed {
 		return 0
 	}
+	if c.cap != nil {
+		return min(pastEdge(c.cap.st, width), 0)
+	}
 	if width >= unbounded {
 		return l.Px
 	}
 	return l.At(width)
+}
+
+// pastEdge is how far from the start of a line, width wide, a drop cap of style st ends: a
+// negative indent wider than it takes its end before the line's start, where no float keeps
+// the text from.
+func pastEdge(st *computed.Computed, width float32) float32 {
+	at := func(l computed.Length) float32 {
+		if width >= unbounded {
+			return l.Px
+		}
+
+		return l.At(width)
+	}
+	margins := at(st.Margin.Left) + at(st.Margin.Right)
+	paddings := at(st.Padding.Left) + at(st.Padding.Right)
+
+	return margins + st.Border.Left + at(st.Size.Width) + paddings + st.Border.Right
 }
 
 func (c *inlineContent) wrapsAt(i int) bool {
@@ -2441,13 +2465,21 @@ func (c *inlineContent) rubyEnd(i int) (int, bool) {
 	return end, true
 }
 
-// endsAfter is the first piece from i on that is not the end edge of an element.
+// endsAfter is the first piece from i on past the end edges of elements that stand there,
+// with the anchors of what they hold out of the flow last.
 func (c *inlineContent) endsAfter(i int) int {
-	for i < len(c.pieces) && c.edgeAt(i, false) {
-		i++
+	after := i
+	for ; i < len(c.pieces); i++ {
+		switch {
+		case c.edgeAt(i, false):
+			after = i + 1
+		case c.pieces[i].kind == anchor:
+		default:
+			return after
+		}
 	}
 
-	return i
+	return after
 }
 
 // solid reports whether piece i is a space or a tab of text that keeps its spaces and does
@@ -2705,7 +2737,8 @@ func (c *inlineContent) shown(l line) []piece {
 // cuts is line l's first word and what it gains, then its last and what it gains, shaped
 // again at the line's ends as Chrome reshapes them: the first word without the text
 // before it, where the line does not start the content, and the last without the rest of
-// its word, where the line breaks inside one.
+// its word, where the line breaks inside one, or without the space it breaks at
+// (endIsShaped).
 func (c *inlineContent) cuts(l line) (int, float32, int, float32) {
 	var first, last int
 	var start, end float32
@@ -2719,11 +2752,22 @@ func (c *inlineContent) cuts(l line) (int, float32, int, float32) {
 			}
 		}
 	}
-	if k := l.to - 1; k >= l.from && l.to < len(c.pieces) && c.pieces[k].kind == word {
-		if b := c.pieces[l.to].kind; b == emergency || b == breakHere {
-			last, end = k, c.cutEndOf(k)
-		}
+
+	k := l.to - 1
+	if k < l.from || l.to >= len(c.pieces) || c.pieces[k].kind != word {
+		return first, start, 0, 0
 	}
+	gained := float32(0)
+	if first == k {
+		gained = start
+	}
+	switch after := c.pieces[l.to].kind; {
+	case after == emergency || after == breakHere:
+		last, end = k, c.cutEndOf(k)
+	case after == gap && c.endIsShaped(k, gained != 0):
+		last, end = k, c.spaceEndOf(k, gained)
+	}
+
 	return first, start, last, end
 }
 
@@ -4212,9 +4256,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		for _, p := range shown {
 			x := at.step(p, perGap)
 			if p.kind == anchor {
-				k := c.anchors[p.span].node
-				c.oofs[k].static = c.staticOf(k, l, p.span, point{x, y}, start, lh, inset.l, content)
-				c.oofs[k].byRight = c.standsByRight(k, p.level)
+				c.standAt(p, l, point{x, y}, start, lh, inset.l, content)
 			}
 			if p.kind == atomic {
 				a := c.runs[p.run].atomic
@@ -4247,6 +4289,31 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		c.containingSpan(o, size{content, c.height})
 	}
 	c.containHandedUp(size{content, c.height})
+}
+
+// standAt notes the static place of the out-of-flow box p anchors at at on line l, which
+// starts at start and is lh tall, in content from left.
+func (c *inlineContent) standAt(p piece, l line, at point, start, lh, left, content float32) {
+	k := c.anchors[p.span].node
+	o := c.oofs[k]
+	o.static = c.staticOf(k, l, p.span, at, start, lh, left, content)
+	o.tall = lh
+	o.byRight = c.standsByRight(k, p.level)
+}
+
+// staticFor is where k, o's box, stands by its self-alignment: at the point its line has got
+// to across, and in the height of the line down. As in Chrome its sides are those of a
+// left-to-right container, whatever the line's: left is the start.
+func (o *inlineOOF) staticFor(k *node) (staticPosition, staticPosition) {
+	across := align(sided(k.st.JustifySelf, k, nil, horizontal))
+	down := align(sided(k.st.AlignSelf, k, nil, vertical))
+	x := staticFromAlignment(across, span{o.static.x, o.static.x})
+	y := staticFromAlignment(down, span{o.static.y, o.static.y + o.tall})
+	if o.byRight {
+		x.align.keyword, x.align.fallback = flipEdge(x.align.keyword), flipEdge(x.align.fallback)
+	}
+
+	return x, y
 }
 
 // standsByRight reports whether out-of-flow box k, of bidi level level on its line, stands
@@ -4340,10 +4407,8 @@ func (c *inlineContent) positionedArea(k int, cb size) (oofArea, bool) {
 		for j := k; j >= 0; j = c.spans[j].up {
 			moved = moved.Add(inlineOffset(c.spans[j].st, cb))
 		}
-		area := oofArea{
-			size:   size{max(last.X+last.W-first.X, 0), max(last.Y+last.H-first.Y, 0)},
-			offset: point{first.X + moved.X, first.Y + moved.Y},
-		}
+		area := areaBetween(first, last, c.owner.st.Dir)
+		area.offset = point{area.offset.x + moved.X, area.offset.y + moved.Y}
 
 		return area, true
 	}
@@ -4351,8 +4416,8 @@ func (c *inlineContent) positionedArea(k int, cb size) (oofArea, bool) {
 	return oofArea{}, false
 }
 
-// endsOf is span k's first fragment and its last one, inside its borders at their start
-// and at their end, false where it is on no line.
+// endsOf is what span k has on its first line and on its last one, inside its borders at
+// their start and at their end, false where it is on no line.
 func (c *inlineContent) endsOf(k int) (geom.Rect, geom.Rect, bool) {
 	frags := c.parts.lines[k]
 	if len(frags) == 0 {
@@ -4360,14 +4425,36 @@ func (c *inlineContent) endsOf(k int) (geom.Rect, geom.Rect, bool) {
 	}
 	sp := c.spans[k]
 	mode := frameOf(c.owner)
-	first := c.acrossLine(frags[0].r, mode)
-	last := c.acrossLine(frags[len(frags)-1].r, mode)
-	first.X += sp.border.l
+	first := c.acrossLine(onLine(frags, frags[0].line), mode)
+	last := c.acrossLine(onLine(frags, frags[len(frags)-1].line), mode)
 	first.Y += sp.border.t
-	last.W -= sp.border.r
 	last.H -= sp.border.b
+	if c.owner.st.Dir == computed.RTL {
+		first.W -= sp.border.r
+		last.X, last.W = last.X+sp.border.l, last.W-sp.border.l
+
+		return first, last, true
+	}
+	first.X, first.W = first.X+sp.border.l, first.W-sp.border.l
+	last.W -= sp.border.r
 
 	return first, last, true
+}
+
+// onLine is the box round the frags on line, which has several where its text runs both ways.
+// One without a width, as of a space dropped at the line's end, counts only when alone.
+func onLine(frags []spanLine, line int) geom.Rect {
+	var round geom.Rect
+	found := false
+	for _, f := range frags {
+		if f.line != line || found && f.r.W == 0 {
+			continue
+		}
+		round = unionRect(round, f.r, found && round.W > 0)
+		found = true
+	}
+
+	return round
 }
 
 // writeText writes the fragments of the laid-out text into the box tree.
@@ -4746,6 +4833,8 @@ func (t *tree) ellipsizeLine(n *node, c *inlineContent, pieces []piece, x, left,
 type spanLine struct {
 	r    geom.Rect
 	ends box.Ends
+	// line is where the line's pieces start, which tells it from the others.
+	line int
 }
 
 // spanParts is what a write gathers of each span, by its place among the content's
@@ -4940,7 +5029,7 @@ func (t *tree) spanPart(c *inlineContent, sp *inlineSpan, k int, pieces []piece,
 	p := &c.parts
 	p.rects[k] = unionRect(p.rects[k], r, p.seen[k])
 	p.seen[k] = true
-	p.lines[k] = append(p.lines[k], spanLine{r, ends})
+	p.lines[k] = append(p.lines[k], spanLine{r: r, ends: ends, line: l.from})
 	if hides {
 		p.hidden[k]++
 	}
@@ -5316,10 +5405,13 @@ func (t lineTail) in(pieces []piece) bool {
 
 // tailOf is what line l's last text is drawn shaped with past the line's end: where the
 // line ends at a space, the text after it, as Chrome keeps the shaping of a line's end
-// there; nothing where it breaks inside a word, whose end Chrome shapes again.
+// there; nothing where Chrome shapes that end again, as it does inside a word (cuts).
 func (c *inlineContent) tailOf(l line) lineTail {
 	k := l.to - 1
 	if k < l.from || l.to >= len(c.pieces) || c.pieces[l.to].kind != gap || c.pieces[k].whole == 0 {
+		return lineTail{}
+	}
+	if first, start, _, _ := c.cuts(l); c.endIsShaped(k, start != 0 && first == k) {
 		return lineTail{}
 	}
 	if p := c.pieces[k]; p.kind == word {

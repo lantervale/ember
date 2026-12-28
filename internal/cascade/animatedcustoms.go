@@ -1,0 +1,254 @@
+package cascade
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
+	"github.com/lantervale/ember/internal/rules"
+)
+
+// The custom properties an element's animations set are read as they stand at
+// each moment, by its declarations, its keyframes and its children, whatever
+// the animations' order, as in Chrome. One that is not registered never moves
+// between two values: it stands as the keyframe's own declaration, worked out
+// with the element's others, so a chain or a cycle is one as anywhere else. A
+// registered one has a value between two keyframes', which the others read.
+
+// settlePasses bounds how many times the keyframes are worked out again for one
+// Compute: an element's, then those reading what it set, then its children's.
+// One left out by it, under as many that each read their parent's, follows at the
+// next Compute.
+const settlePasses = 64
+
+// steadyTurns is how many turns an element's keyframes take to settle besides one
+// for each custom property they set: the first, those reading them, the font they
+// give, and what is measured in it.
+const steadyTurns = 4
+
+// settle works the animations out and restyles what they set, again while that
+// gave an element whose keyframes set or read a custom property another style.
+func (t *Transitions) settle(restyle func()) {
+	for _, a := range t.anims {
+		a.turns = 0
+	}
+	t.settling = true
+	defer func() { t.settling = false }()
+
+	for t.rounds = 0; t.rounds < settlePasses; {
+		if !t.animate() {
+			return
+		}
+		t.rounds++
+		restyle()
+		if !t.unsettled() {
+			return
+		}
+	}
+}
+
+// unsettled reports whether an element restyled since its keyframes were worked
+// out may have others now.
+func (t *Transitions) unsettled() bool {
+	for _, a := range t.anims {
+		if a.restyled && (a.varied || a.apart) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// styleAbove is the style n inherits from, nil for the root.
+func (t *Transitions) styleAbove(n *dom.Node) *computed.Computed {
+	if n == t.root {
+		return nil
+	}
+
+	return dom.Data(n.Parent()).Style
+}
+
+// turned counts that the keyframes of n, running, are worked out once more, and has
+// a be looped once that is more than their custom properties account for with the
+// parent as it was: a registered one in em that gives the font its size, two that
+// read each other. They take their initial value then, as in Chrome, where nothing
+// would stop them growing.
+func (t *Transitions) turned(n *dom.Node, a *nodeAnims, running []*animation) {
+	if under := t.styleAbove(n); under != a.under {
+		a.under, a.turns = under, 0
+	}
+	a.turns++
+
+	set := map[string]bool{}
+	for _, an := range running {
+		an.declares(func(d *rules.Declaration) bool {
+			if isCustom(d) {
+				set[d.Name()] = true
+			}
+
+			return false
+		})
+	}
+	a.looped = a.turns > len(set)+steadyTurns
+}
+
+func isCustom(d *rules.Declaration) bool { return strings.HasPrefix(d.Name(), "--") }
+
+// setsCustom reports whether a keyframe of an sets a custom property.
+func setsCustom(an *animation) bool { return an.declares(isCustom) }
+
+// readsLate reports whether a keyframe of an has a value only the element
+// settles, as one reading a custom property.
+func readsLate(an *animation) bool {
+	return an.declares(func(d *rules.Declaration) bool { return d.Late() != nil })
+}
+
+// declares reports whether a declaration of an's keyframes is one of which.
+func (an *animation) declares(which func(d *rules.Declaration) bool) bool {
+	frames := an.frames.Frames()
+	for i := range frames {
+		declared := frames[i].Declarations()
+		for j := range declared {
+			if which(&declared[j]) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
+func (t *Transitions) registered(name string) bool {
+	return t.env.props != nil && t.env.props.Registered(name)
+}
+
+// registeredOn is the style of n with the registered custom property d declares
+// worked out on it, the others as n shows them.
+func (t *Transitions) registeredOn(n *dom.Node, d *rules.Declaration) *computed.Computed {
+	on, parent := n, t.env.initialStyle()
+	pseudo := dom.PseudoOf(n) != dom.NoPseudo
+	if n != t.root {
+		parent = dom.Data(n.Parent()).Style
+	}
+	if pseudo {
+		on = n.Parent()
+	}
+
+	c := dom.Data(n).Style.Clone()
+	x := &ctx{
+		c:      c,
+		parent: parent,
+		em:     c.Font.Size,
+		rem:    t.rem(),
+		env:    &t.env,
+		root:   n == t.root,
+		sized:  true,
+		lined:  true,
+		node:   on,
+		self:   pseudo,
+		flow:   properties.FlowOf(c),
+	}
+	alone := cascaded{longhands: make([]*rules.Declaration, len(properties.Order))}
+	x.ownVars(alone, []*rules.Declaration{d})
+
+	return c
+}
+
+// stackCustom puts on over what an animation gives the custom property name, at e
+// between two of its keyframes, in place of what those before it gave. An implicit
+// keyframe gives the element's own. With looped, a registered one has its initial
+// value.
+func (t *Transitions) stackCustom(over []override, name string, from, to key, e float32, looped bool) []override {
+	over = slices.DeleteFunc(over, func(o override) bool { return o.custom == name })
+	if t.registered(name) {
+		given := t.customOverride(name, from.s, to.s, e)
+		if looped {
+			given = t.initialOverride(name)
+		}
+		given.yields = true
+
+		return append(over, given)
+	}
+
+	nearer := from
+	if e >= 0.5 {
+		nearer = to
+	}
+	if nearer.decl == nil {
+		return over
+	}
+
+	return append(over, override{index: -1, custom: name, decl: nearer.decl, yields: true})
+}
+
+// initialOverride gives the registered custom property name its initial value.
+func (t *Transitions) initialOverride(name string) override {
+	initials := t.env.props.InheritedCustoms(computed.Customs{}, true)
+	initial, set := initials.Get(name)
+
+	return override{index: -1, custom: name, value: initial.Value, unset: !set}
+}
+
+// standOnBase has the implicit keyframes of over, on an element whose animations set
+// a custom property, take the element's value as it is without them, as in Chrome:
+// the style under them reads the animated one. One over another animation of the same
+// longhand still takes what that gives.
+func standOnBase(over []override) {
+	for i := range over {
+		o := &over[i]
+		if o.custom != "" {
+			continue
+		}
+		under := slices.ContainsFunc(over[:i], func(q override) bool {
+			return q.custom == "" && q.index == o.index
+		})
+		if under {
+			continue
+		}
+		for j := range o.comp {
+			if o.comp[j] == implicit {
+				o.comp[j] = end(computed.ComposeReplace)
+			}
+		}
+	}
+}
+
+// standing is the declarations own of the element's custom properties with those its
+// animations stand on, and what they start from: the inherited ones, with those its
+// animations and transitions give a value, which it then declares no more. An
+// !important declaration stands over an animation.
+func (x *ctx) standing(own []*rules.Declaration) ([]*rules.Declaration, computed.Customs) {
+	decls := own
+	var edit computed.Editing
+	edited := false
+	for _, o := range x.over {
+		if o.custom == "" {
+			continue
+		}
+		named := func(d *rules.Declaration) bool { return d.Name() == o.custom }
+		important := func(d *rules.Declaration) bool { return named(d) && d.Important() }
+		if o.yields && slices.ContainsFunc(own, important) {
+			continue
+		}
+		decls = slices.DeleteFunc(slices.Clone(decls), named)
+		if o.decl != nil {
+			decls = append(decls, o.decl)
+			continue
+		}
+		if !edited {
+			edit, edited = x.inherited.Edit(1), true
+		}
+		if o.unset {
+			edit.Unset(o.custom)
+		} else {
+			edit.Set(o.custom, computed.Custom{Value: o.value, Tainted: o.tainted})
+		}
+	}
+	if !edited {
+		return decls, x.inherited
+	}
+
+	return decls, edit.Customs()
+}

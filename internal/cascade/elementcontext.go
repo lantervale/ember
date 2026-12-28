@@ -29,9 +29,11 @@ type ctx struct {
 	// inherited are the custom properties the element starts from, and
 	// reads the names of those its values asked for (Computed.Reads).
 	inherited computed.Customs
-	reads     []string
-	trans     values.Transitions
-	anims     values.Animations
+	// shown, when set, are the custom properties it has, already worked out.
+	shown *computed.Customs
+	reads []string
+	trans values.Transitions
+	anims values.Animations
 	// over is what the element's animations set on its style; transit is
 	// the restyler's, for moving, which runs transitions when transits is
 	// set.
@@ -231,6 +233,7 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 		for i := range longhands {
 			x.applyLeading(i, casc, root, over)
 		}
+		x.does(over)
 		return
 	}
 	x.c.CurrentColor = x.c.CurrentColor&^inheritedCurrent | x.parent.CurrentColor&inheritedCurrent
@@ -253,6 +256,14 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 			}
 			o.apply(x.c)
 		}
+	}
+	x.does(over)
+}
+
+// does has the element do what over says besides its longhands.
+func (x *ctx) does(over []override) {
+	for _, o := range over {
+		x.c.WillChange.Does |= o.does
 	}
 }
 
@@ -369,6 +380,7 @@ func (x *ctx) pseudoFrom(m *matcher, n *dom.Node, sheets []*rules.Sheet, name st
 	ps.Opacity, ps.Content, ps.Background = 1, computed.Content{}, color.Color{}
 	ps.TextDecoration, ps.CurrentColor = computed.TextDecoration{}, ps.CurrentColor|computed.DecorationCurrent
 	ps.ColorInherited = true
+	ps.PaintInherited = 0
 	px := &ctx{c: ps, parent: x.c, em: x.em, rem: x.rem, env: x.env, node: n, flow: casc.flow}
 	px.customs(casc)
 	for i := range longhands {

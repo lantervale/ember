@@ -24,6 +24,7 @@ func (s *Computed) Equal(o *Computed) bool {
 		(s.Text == o.Text || s.Text.equal(o.Text)) &&
 		(s.Look == o.Look || s.Look.equal(o.Look)) &&
 		s.ColorInherited == o.ColorInherited &&
+		s.PaintInherited == o.PaintInherited &&
 		s.CurrentColor == o.CurrentColor &&
 		s.Customs.Equal(o.Customs) &&
 		sameSlice(s.Reads, o.Reads)

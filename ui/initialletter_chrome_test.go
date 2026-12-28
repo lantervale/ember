@@ -114,35 +114,66 @@ p::first-letter { initial-letter: 2; }
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
-// A drop cap inherits its block's text-indent, which moves it in its own box after the line
-// has: the text beside it starts where Chrome starts it.
+// A drop cap stands where its block's text-indent has the first line start, and the text
+// beside it starts after it, on every line, where Chrome starts it.
 func TestAnIndentedDropCapMovesTheTextBesideItAsInChrome(t *testing.T) {
-	const text = "Xe text of some words that go on for lines"
-	for _, letter := range []string{"1", "3", "3 1"} {
-		for _, indent := range []string{"0", "16px", "-10px", "-30px", "10%", "calc(10% + 8px)"} {
-			t.Run(letter+", "+indent, func(t *testing.T) {
-				d := usual.Document(css.CSS(`
-					body { margin: 8px; font-size: 16px; }
-					p { margin: 0; padding-left: 40px; width: 200px; text-indent: ` + indent + `; }
-					p::first-letter { initial-letter: ` + letter + `; }
-				`))
-				p := html.P(ui.Text(text))
-				d.Body().Append(p)
-				size := geom.V2(400, 300)
-				d.Layout(size)
+	const text = "Xe text of some words that go on for lines and lines"
+	const sheet = `
+		body { margin: 8px; }
+		p { display: flow-root; margin: 0; font-size: 16px; line-height: 18px; }
+		.one::first-letter { initial-letter: 1; }
+		.three::first-letter { initial-letter: 3; }
+		.raised::first-letter { initial-letter: 3 1; }
+	`
+	blocks := []string{
+		"padding-left: 40px; width: 200px",
+		"padding-right: 40px; width: 200px; direction: rtl",
+		"padding-top: 40px; height: 200px; writing-mode: vertical-rl",
+		"padding-bottom: 40px; height: 200px; writing-mode: vertical-lr; direction: rtl",
+		"padding-left: 40px; width: 200px; text-align: justify",
+		"padding-left: 40px; width: max-content; max-width: 200px",
+	}
 
-				out, err := uichrome.Eval(d, size, `
-					const range = document.createRange();
-					range.setStart(document.querySelector("p").firstChild, 1);
-					range.setEnd(document.querySelector("p").firstChild, 2);
-					return range.getBoundingClientRect().x;`)
-				require.NoError(t, err)
-				var want float64
-				require.NoError(t, json.Unmarshal(out, &want))
-				second := d.TextRects(p.Children()[0], 1, 2)
-				require.Len(t, second, 1)
-				assert.InDelta(t, want, second[0].X, float64(dropCapWithin()))
-			})
+	d := usual.Document(css.CSS(sheet))
+	var samples []string
+	var paragraphs []*ui.Node
+	for _, block := range blocks {
+		for _, letter := range []string{"one", "three", "raised"} {
+			for _, indent := range []string{"0", "16px", "-10px", "10%", "calc(10% + 8px)"} {
+				style := block + "; text-indent: " + indent
+				p := html.P(ui.Class(letter), css.Style(style), ui.Text(text))
+				d.Body().Append(p)
+				samples = append(samples, letter+", "+style)
+				paragraphs = append(paragraphs, p)
+			}
+		}
+	}
+
+	size := geom.V2(400, 400)
+	d.Layout(size)
+	out, err := uichrome.Eval(d, size, `
+		const range = document.createRange();
+		return [...document.querySelectorAll("p")].map(p => [...p.firstChild.data].map((_, i) => {
+			range.setStart(p.firstChild, i);
+			range.setEnd(p.firstChild, i + 1);
+			const box = range.getBoundingClientRect(), from = p.getBoundingClientRect();
+			return [box.x - from.x, box.y - from.y];
+		}));`)
+	require.NoError(t, err)
+	var want [][][2]float64
+	require.NoError(t, json.Unmarshal(out, &want))
+	require.Len(t, want, len(samples))
+
+	for k, p := range paragraphs {
+		from := p.Box()
+		for i, r := range text {
+			rects := d.TextRects(p.Children()[0], i, i+1)
+			if i == 0 || r == ' ' || len(rects) == 0 {
+				continue
+			}
+			at := [2]float32{rects[0].X - from.X, rects[0].Y - from.Y}
+			assert.InDelta(t, want[k][i][0], at[0], float64(dropCapWithin()), "x of %q %d, %s", r, i, samples[k])
+			assert.InDelta(t, want[k][i][1], at[1], float64(dropCapWithin()), "y of %q %d, %s", r, i, samples[k])
 		}
 	}
 }

@@ -26,6 +26,7 @@ func TestWillChangeIsReadAsChromeReadsIt(t *testing.T) {
 		"all":                  "",
 		"none":                 "",
 		"inherit, top":         "",
+		"top, revert-rule":     "",
 		"transform transform":  "",
 		"transform,":           "",
 		"1px":                  "",

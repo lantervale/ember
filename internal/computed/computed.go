@@ -26,6 +26,9 @@ type Computed struct {
 	// unset, currentcolor or no declaration), so a parent's colour
 	// transition carries on to it.
 	ColorInherited bool
+	// PaintInherited are the longhands that only paint and that come from the parent by
+	// inherit, a bit each as the cascade numbers them: what moves there carries on to them.
+	PaintInherited uint16
 	// CurrentColor marks the colours that are currentColor, so they follow
 	// color, its transitions included.
 	CurrentColor CurrentColorFields
@@ -155,6 +158,7 @@ func (s *Computed) Assign(o *Computed) {
 		s.OwnRare()
 	}
 	s.ColorInherited = o.ColorInherited
+	s.PaintInherited = o.PaintInherited
 	s.CurrentColor = o.CurrentColor
 	s.Customs = o.Customs
 	s.Reads = o.Reads
@@ -201,6 +205,7 @@ func (s *Computed) Start(initial, parent *Computed) {
 	s.rare = nil
 	s.Text = parent.Text
 	s.ColorInherited = initial.ColorInherited
+	s.PaintInherited = 0
 	s.CurrentColor = initial.CurrentColor
 	s.Customs = initial.Customs
 	s.Reads = nil
@@ -487,8 +492,8 @@ type Box struct {
 	// inline-level before it left the flow: its static position is where
 	// it would stand on its line, not below it.
 	StaticInline bool
-	// HoldsItems and HoldsRuby are set on a display: contents box whose children are flex or
-	// grid items, or are in a ruby, as those of the box it stands in.
+	// HoldsItems is set on a display: contents box whose children are flex or grid items, as
+	// those of the box it stands in, and HoldsRuby on one, or an inline box, in a ruby.
 	HoldsItems, HoldsRuby bool
 	// Float and Clear are float and clear; a float applies to a box in the
 	// flow of a block container, not to a flex or grid item or a box
