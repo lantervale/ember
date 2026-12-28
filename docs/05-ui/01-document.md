@@ -384,6 +384,62 @@ doc := ui.NewDocument(
 | `doc.FontsLoading()` | how many fonts are on their way |
 | `doc.FontsReady(families, weight, italic, text)`, `doc.LoadFonts(…)` | whether that text waits for no font, and the same after asking for those it needs: what a browser's `document.fonts.check` and `load` answer |
 
+A font a program holds in memory is answered at once, as the first value, and nothing is fetched. A whole program, with the font embedded and the `@font-face` written in the sheet, that draws a label in it:
+
+```go
+package main
+
+import (
+	_ "embed"
+	"fmt"
+
+	"github.com/lantervale/ember"
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/kit"
+	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/ui"
+)
+
+//go:embed silkscreen.ttf
+var silkscreen []byte
+
+const sheet = `
+@font-face {
+	font-family: Silk;
+	src: url("silk.ttf") format("truetype");
+}
+
+.title {
+	font-family: Silk;
+	font-size: 28px;
+}
+`
+
+func fonts(url, _ string, _ ui.RequestModifiers) ([]byte, func() ([]byte, error)) {
+	if url == "silk.ttf" {
+		return silkscreen, nil
+	}
+
+	return nil, func() ([]byte, error) {
+		return nil, fmt.Errorf("no font %q", url)
+	}
+}
+
+func main() {
+	doc := kit.NewDocument(
+		css.CSS(sheet),
+		ui.FetchFonts(fonts),
+	)
+	doc.Body().Append(kit.Panel(kit.Padding(16), kit.Label("Hello, Silkscreen", ui.Class("title"))))
+
+	win := platform.NewWindow(platform.Title("fonts"), platform.Size(480, 120), platform.FixedSize())
+	win.Add(doc)
+	ember.New().AddEntities(win).MustRun()
+}
+```
+
+`fonts` is called on the frame, in the middle of a layout, so it must not wait: the bytes it holds come back at once, and anything slower is the second value, a function ember calls off the frame. A face is written as CSS text for now, so the program imports `css`. The Silkscreen file is `games/internal/look/adventure/silkscreen.ttf` of the repository, beside `main.go` as `silkscreen.ttf`.
+
 ### Which file, and when
 
 - The first entry of `src` that ui reads is taken: by its `format()` (`truetype`, `opentype`, `woff`, `woff2`, and their `-variations`), else by its extension. An `.eot`, an SVG font and a `tech(color-…)` are passed over. When one fails, the next is tried.
