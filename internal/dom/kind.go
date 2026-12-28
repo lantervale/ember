@@ -147,6 +147,7 @@ func ContentOf(n *Node) *Node {
 	content := n.pipe.Content()
 	if content == nil {
 		content = NewOfKind(KindFragment, "", "")
+		content.pipe.SetHangsOn(n)
 		n.pipe.SetContent(content)
 	}
 
