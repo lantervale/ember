@@ -1,6 +1,7 @@
 package css
 
 import (
+	"slices"
 	"strconv"
 	"testing"
 
@@ -87,7 +88,7 @@ func sheetChange(t *testing.T, before, after []string) (int, int) {
 			t.Errorf("%s#%s: the change computes another style than a page with its sheets from the start",
 				got[i].TagName(), got[i].ID())
 		}
-		if g, w := len(got[i].Flow()), len(want[i].Flow()); g != w {
+		if g, w := len(slices.Collect(dom.Drawn(got[i]))), len(slices.Collect(dom.Drawn(want[i]))); g != w {
 			t.Errorf("%s#%s: %d generated boxes, %d from the start", got[i].TagName(), got[i].ID(), g, w)
 		}
 	}
@@ -128,6 +129,17 @@ func TestASheetChangeRestylesWhatItsRulesCanMatch(t *testing.T) {
 		{"a @container rule, by its selectors", []string{base, `.box { container-type: inline-size }`},
 			[]string{base, `.box { container-type: inline-size }`, `@container (min-width: 10px) { .note { margin: 2px } }`}, 1},
 		{"a @scope rule, by its selectors", []string{base}, []string{base, `@scope (.box) { p { margin: 2px } }`}, 1},
+		{"a custom property of the root, its reader", []string{base, `.note { margin: var(--gap, 1px) }`},
+			[]string{base, `.note { margin: var(--gap, 1px) }`, `:root { --gap: 3px }`}, 2},
+		{"a :has(), by its subject", []string{base}, []string{base, `.section:has(.on) { color: red }`}, 18},
+		{"a :has() above a tag subject", []string{base}, []string{base, `.section:has(.on) li { margin: 2px }`}, 12 * 7},
+		{"a layer, the first", []string{base}, []string{base, `@layer a { .box { color: red } }`}, 2},
+		{"a layer named after those there", []string{base, `@layer a { .box { color: red } }`},
+			[]string{base, `@layer a { .box { color: red } }`, `@layer b { .note { margin: 2px } }`}, 1},
+		{"a layer there, named again", []string{base, `@layer a { .box { color: red } }`},
+			[]string{base, `@layer a { .box { color: red } }`, `@layer a { .note { margin: 2px } }`}, 1},
+		{"a layered sheet removed", []string{base, `@layer a { .box { color: red } }`, `@layer b { .note { margin: 2px } }`},
+			[]string{base, `@layer a { .box { color: red } }`}, 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			restyled, all := sheetChange(t, c.before, c.after)
@@ -139,20 +151,25 @@ func TestASheetChangeRestylesWhatItsRulesCanMatch(t *testing.T) {
 }
 
 // What a sheet's rules reach beyond their keys restyles the whole page,
-// as before: the cascade's order (@layer, a sheet moved), @import, fonts,
-// registered properties, :has(), ::slotted() and ::part(), and a
-// selector with no key at all, alone or among what an :is() holds.
+// as before: the cascade's order (a layer named before those there, a
+// sheet moved), @import, fonts, registered properties, ::slotted() and
+// ::part(), and a selector with no key at all, alone or among what an
+// :is() holds.
 func TestASheetChangeBeyondItsKeysRestylesTheWholePage(t *testing.T) {
 	other := `.note { color: green }`
 	for _, c := range []struct {
 		name          string
 		before, after []string
 	}{
-		{"a layer", []string{base}, []string{base, `@layer a { .box { color: red } }`}},
+		{"a layer named before those there",
+			[]string{base, `@layer a { .box { color: red } }`, `@layer b { .note { margin: 2px } }`},
+			[]string{base, `@layer b, a;`, `@layer a { .box { color: red } }`, `@layer b { .note { margin: 2px } }`}},
+		{"a layer removed that ordered those there", []string{base, `@layer b, a;`, `@layer a { .box { color: red } }`,
+			`@layer b { .note { margin: 2px } }`},
+			[]string{base, `@layer a { .box { color: red } }`, `@layer b { .note { margin: 2px } }`}},
 		{"a font", []string{base}, []string{base, `@font-face { font-family: x; src: url(x.woff) } .box { color: red }`}},
 		{"a registered property", []string{base},
 			[]string{base, `@property --w { syntax: "<length>"; inherits: false; initial-value: 0px }`}},
-		{"a :has()", []string{base}, []string{base, `.section:has(.on) { color: red }`}},
 		{"no key", []string{base}, []string{base, `* { margin: 1px }`}},
 		{"a pseudo-element alone", []string{base}, []string{base, `::before { content: "a" }`}},
 		{"an :is() holding no key", []string{base}, []string{base, `:is(.box, *) { margin: 1px }`}},

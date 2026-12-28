@@ -21,7 +21,7 @@ type measures struct {
 	// ink is where a text's glyphs draw along its line in a font, of a
 	// text-orientation: from past the pen's start, length long; ok false
 	// for none.
-	ink           func(f computed.Font, text string, o computed.TextOrientation) (start, length float32, ok bool)
+	ink           func(f computed.Font, text string, o computed.TextOrientation) (computed.Ink, bool)
 	width, height float32
 	root          *dom.Node
 	// used are the relative units read since the tree was last styled whole.
@@ -50,7 +50,7 @@ type measures struct {
 	// whether one was read since the tree was last styled whole.
 	titleBar     conditions.TitleBarArea
 	titleBarRead bool
-	// safe is the env(safe-area-inset-*) values, and safeRead whether one
+	// safe is the env(safe-area-inset-*) values and the keyboard's height, and safeRead whether one
 	// was read since the tree was last styled whole.
 	safe     conditions.SafeArea
 	safeRead bool
@@ -63,12 +63,18 @@ type measures struct {
 	// mediaRead is set once an if() or a custom function answered a
 	// media query since the tree was last styled whole.
 	mediaRead bool
+	// placeRead is set once a value asked an element's place among its
+	// siblings: resolve reads it round the keyframes it works out.
+	placeRead bool
 	// viewportReaders are the elements whose style read a unit of the
 	// viewport since the tree was last styled whole, restyled alone when
 	// it resizes; viewportUnplaced is set when one was read for no
 	// element, which restyles the whole tree.
 	viewportReaders  map[*dom.Node]bool
 	viewportUnplaced bool
+	// bars is the room of the viewport's bars the root always shows, which its units
+	// leave out.
+	bars computed.Size[float32]
 }
 
 // readViewport notes that the style of n read a unit of the viewport.
@@ -84,7 +90,8 @@ func (m *measures) readViewport(n *dom.Node) {
 }
 
 // zeroEnv are the environment variables Chrome defines as 0px on a
-// desktop: no virtual keyboard.
+// desktop, with no keyboard on the screen, and ember everywhere: of that
+// keyboard it knows the height alone.
 //
 //nolint:gochecknoglobals // a read-only table
 var zeroEnv = map[string]bool{
@@ -93,7 +100,6 @@ var zeroEnv = map[string]bool{
 	"keyboard-inset-bottom": true,
 	"keyboard-inset-left":   true,
 	"keyboard-inset-width":  true,
-	"keyboard-inset-height": true,
 }
 
 // variable is the value of env(name) in pixels, false when it is undefined:
@@ -102,7 +108,7 @@ func (m *measures) variable(name string) (float32, bool) {
 	if zeroEnv[name] {
 		return 0, true
 	}
-	if strings.HasPrefix(name, "safe-area-inset-") {
+	if name == keyboardHeight || strings.HasPrefix(name, "safe-area-inset-") {
 		return m.safeInset(name)
 	}
 	at, ok := strings.CutPrefix(name, "titlebar-area-")
@@ -128,7 +134,11 @@ func (m *measures) variable(name string) (float32, bool) {
 	return 0, false
 }
 
-// safeInset is the value of env(name), one of safe-area-inset-*: 0px outside a phone.
+// keyboardHeight is the environment variable for the height of a phone's keyboard.
+const keyboardHeight = "keyboard-inset-height"
+
+// safeInset is the value of env(name), one of safe-area-inset-* or keyboardHeight: 0px
+// outside a phone.
 func (m *measures) safeInset(name string) (float32, bool) {
 	var area conditions.SafeArea
 	if m != nil {
@@ -145,6 +155,8 @@ func (m *measures) safeInset(name string) (float32, bool) {
 		return area.Bottom, true
 	case "safe-area-inset-left":
 		return area.Left, true
+	case keyboardHeight:
+		return area.Keyboard, true
 	}
 
 	return 0, false
@@ -191,11 +203,50 @@ func (m *measures) layoutUnits(v float32) float32 {
 	return float32(units) / 64 / d
 }
 
-func (m *measures) viewport() (float32, float32) {
+// viewport is the size n reads the viewport's units of: without the bars the root always
+// shows, but the whole of it for the root itself, whose style says which it shows.
+func (m *measures) viewport(n *dom.Node) (float32, float32) {
 	if m == nil {
 		return 0, 0
 	}
-	return m.width, m.height
+	if n != nil && n == m.root {
+		return m.width, m.height
+	}
+
+	return max(m.width-m.bars.Width, 0), max(m.height-m.bars.Height, 0)
+}
+
+// showsBars takes the bars the root's style root always shows, and reports whether they
+// moved.
+func (m *measures) showsBars(root *computed.Computed) bool {
+	bars := alwaysShown(root)
+	moved := bars != m.bars
+	m.bars = bars
+
+	return moved
+}
+
+// alwaysShown is the room of the bars a viewport takes from the root's style root whether
+// its content overflows or not: those of overflow: scroll, none that lie over the content.
+func alwaysShown(root *computed.Computed) computed.Size[float32] {
+	view := root.Viewport
+	if view == nil {
+		return computed.Size[float32]{}
+	}
+	width, height := view.ScrollbarWidth, view.ScrollbarHeight
+	if styled := root.ViewportBars; styled != nil {
+		width, height = styled.Width, styled.Height
+	}
+
+	var room computed.Size[float32]
+	if view.Overflow.Height == computed.Scroll {
+		room.Width = width
+	}
+	if view.Overflow.Width == computed.Scroll {
+		room.Height = height
+	}
+
+	return room
 }
 
 func (m *measures) rootStyle() *computed.Computed {

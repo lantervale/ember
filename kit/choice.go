@@ -52,7 +52,13 @@ func Chosen(choice *ui.Node) int {
 // ChoiceItem is an item of a Choice holding content, a button of class
 // "kit-choice-item" and role radio taking args, such as ui.ID or a title.
 func ChoiceItem(content *ui.Node, args ...ui.Arg) *ui.Node {
-	return newPress(append([]ui.Arg{ui.Class("kit-choice-item"), ui.Attr("role", "radio"), content}, args...)...)
+	own := []ui.Arg{
+		ui.Class("kit-choice-item"),
+		ui.Attr("role", "radio"),
+		content,
+	}
+
+	return newPress(pressStyle, append(own, args...)...)
 }
 
 // SetChosen selects choice's item i, -1 for none, without an event.

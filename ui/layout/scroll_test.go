@@ -20,7 +20,7 @@ func scroller(scroll geom.Vec2) (*dom.Node, *dom.Node) {
 		st.Size = computed.Size[computed.Length]{Width: computed.Px(100), Height: computed.Px(100)}
 		st.Overflow = computed.Size[computed.Overflow]{Width: computed.OverflowAuto, Height: computed.OverflowAuto}
 	}, content)
-	dom.Data(box).Scroll = scroll
+	dom.Data(box).SetScroll(scroll)
 	return box, content
 }
 
@@ -32,7 +32,7 @@ func TestScrollIsClampedToTheOverflow(t *testing.T) {
 	} {
 		b, content := scroller(c.in)
 		tr := lay(el(dom.Div, block, b), 400)
-		assert.Equal(t, c.want, dom.Data(b).Scroll, "kept offset for %v", c.in)
+		assert.Equal(t, c.want, dom.Data(b).Scroll(), "kept offset for %v", c.in)
 		assert.Equal(t, c.want, tr.Of[b].Scroll, "box offset for %v", c.in)
 		assert.Equal(t, tr.Of[b].Rect().Y-c.want.Y, tr.Of[content].Rect().Y)
 	}
@@ -40,9 +40,9 @@ func TestScrollIsClampedToTheOverflow(t *testing.T) {
 
 func TestScrollOfANonScrollerIsZero(t *testing.T) {
 	b := el(dom.Div, block)
-	dom.Data(b).Scroll = geom.V2(10, 10)
+	dom.Data(b).SetScroll(geom.V2(10, 10))
 	tr := lay(el(dom.Div, block, b), 400)
-	assert.Equal(t, geom.Vec2{}, dom.Data(b).Scroll)
+	assert.Equal(t, geom.Vec2{}, dom.Data(b).Scroll())
 	assert.Equal(t, geom.Vec2{}, tr.Of[b].Scroll)
 }
 
@@ -113,6 +113,25 @@ func TestAClippedAxisDoesNotScroll(t *testing.T) {
 
 	tr := lay(el(dom.Div, block, b), 400)
 
-	assert.Equal(t, geom.V2(0, 60), dom.Data(b).Scroll, "kept offset")
+	assert.Equal(t, geom.V2(0, 60), dom.Data(b).Scroll(), "kept offset")
 	assert.Equal(t, geom.V2(0, 60), tr.Of[b].Scroll, "box offset")
+}
+
+func TestAnElementThatStopsScrollingLosesItsOffset(t *testing.T) {
+	b, _ := scroller(geom.V2(0, 60))
+	root := el(dom.Div, block, b)
+	var kept Retained
+	Layout(root, geom.V2(400, 300), ahemFonts{}, Retain(&kept))
+	assert.Equal(t, geom.V2(0, 60), dom.Data(b).Scroll())
+
+	data := dom.Data(b)
+	visible := data.Style.Clone()
+	visible.Overflow = computed.Size[computed.Overflow]{}
+	data.Style = visible
+	data.Dirty |= dom.DirtyLayout
+	dom.Data(root).Dirty |= dom.DirtyDescendant
+
+	tr := Layout(root, geom.V2(400, 300), ahemFonts{}, Retain(&kept))
+	assert.Equal(t, geom.Vec2{}, tr.Of[b].Scroll)
+	assert.Equal(t, geom.Vec2{}, data.Scroll())
 }

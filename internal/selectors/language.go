@@ -14,7 +14,7 @@ func Language(e *dom.Node) string {
 			return v
 		}
 		if p.Parent() == nil {
-			return dom.Data(p).Language
+			return dom.Data(p).Language()
 		}
 	}
 }

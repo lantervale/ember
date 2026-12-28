@@ -56,9 +56,9 @@ func TestTransformsHoldFixedAndAbsoluteBoxesAsChromes(t *testing.T) {
 					html.Div(ui.ID(id[1]), ui.Class("fixed")), html.Div(ui.ID(id[2]), ui.Class("abs")), list))
 			}
 			d.Body().Append(html.Div(ui.Class("tall")))
-			dom.Data(d.HTML()).Scroll = geom.V2(0, page)
+			dom.Data(d.HTML()).SetScroll(geom.V2(0, page))
 			for _, l := range lists {
-				dom.Data(l).Scroll = geom.V2(0, 25)
+				dom.Data(l).SetScroll(geom.V2(0, 25))
 			}
 			size := geom.V2(500, 300)
 			js, err := json.Marshal(all)

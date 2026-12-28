@@ -2,6 +2,7 @@ package css
 
 import (
 	"math"
+	"strconv"
 	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
@@ -23,6 +24,9 @@ func (x *readBack) mathValueText(name string, c Component) (string, bool) {
 		return "", false
 	}
 	d = d.Absolute(x.Units(&d))
+	if percent, whole := d.Percentage(); whole {
+		d = values.Pct(percent)
+	}
 	if anchored, _ := d.Anchors(); anchored || d.IsFlex() || arithmetic(d) {
 		return "", false
 	}
@@ -115,7 +119,7 @@ func numberText(name string, d Dim) (string, bool) {
 		}
 		v = min(max(v, 0), 1)
 	case wholeNumbered[name]:
-		v = math.Floor(v + 0.5)
+		return wholeText(name, computed.Whole(v)), true
 	}
 	if math.IsNaN(v) || math.IsInf(v, 0) {
 		return "", false
@@ -125,6 +129,16 @@ func numberText(name string, d Dim) (string, bool) {
 	}
 
 	return decimal(float32(v)), true
+}
+
+// wholeText is v, the integer the property name computes to: z-index's in full, any
+// other's with six digits, as Chrome writes them.
+func wholeText(name string, v int) string {
+	if name == computed.PropZIndex {
+		return strconv.Itoa(v)
+	}
+
+	return decimal(float32(v))
 }
 
 // unitRanged are the properties whose number is clamped to 0..1 as it
@@ -144,7 +158,7 @@ var (
 // computedMath reports a math function whose computed value is simplified.
 func computedMath(name string) bool {
 	switch strings.ToLower(name) {
-	case fnCalc, fnClamp:
+	case fnCalc, fnClamp, fnRound:
 		return true
 	}
 	_, ok := mathOps[strings.ToLower(name)]
@@ -159,7 +173,7 @@ func dimText(d Dim, unit string) string {
 	d = d.Simplified()
 	var parts []string
 	if d.HasPercent() && d.Pct != 0 {
-		parts = append(parts, decimal(float32(d.Pct))+"%")
+		parts = append(parts, heldText(d.Pct, "%"))
 	}
 	value := d.Value()
 	if value == 0 {
@@ -167,18 +181,47 @@ func dimText(d Dim, unit string) string {
 	}
 	terms := d.Terms()
 	if value != 0 || len(parts)+len(terms) == 0 {
-		parts = append(parts, decimal(float32(value))+unit)
+		parts = append(parts, heldText(value, unit))
 	}
 	for _, t := range terms {
 		parts = append(parts, termText(t, unit))
 	}
 	joined := joinSum(parts)
-	wrapped := len(parts) > 1 || d.HasPercent() && d.Pct == 0 && len(terms) == 0
+	scaled := len(terms) == 1 && terms[0].Factor != 1
+	wrapped := len(parts) > 1 || scaled || d.HasPercent() && d.Pct == 0 && len(terms) == 0
 	if wrapped {
 		return "calc(" + joined + ")"
 	}
 
 	return joined
+}
+
+// heldText is a value in unit as Chrome writes it computed: an infinity the greatest it
+// holds of that unit, NaN 0.
+func heldText(value float64, unit string) string {
+	greatest := math.MaxFloat32
+	switch unit {
+	case "px":
+		greatest = computed.MaxLength
+	case unitDeg:
+		greatest = computed.MaxAngle
+	}
+
+	return decimal(computed.Finite(value, greatest)) + unit
+}
+
+// calcValue writes a calculation kept for the layout as Chrome does; "" for one that
+// holds an anchor or a number made from a length, which is written as declared.
+func calcValue(c computed.Calc) string {
+	d, ok := values.OfCalc(c)
+	if !ok {
+		return ""
+	}
+	if percent, whole := d.Percentage(); whole {
+		d = values.Pct(percent)
+	}
+
+	return dimText(d, "px")
 }
 
 // argText writes d, the argument of a function, as dimText does but with
@@ -209,11 +252,18 @@ func termText(t values.Term, unit string) string {
 	return decimal(float32(t.Factor)) + " * " + text
 }
 
+// isNegatedFunction reports a part of a sum that is a function's name after a minus.
+func isNegatedFunction(part string) bool {
+	return len(part) > 1 && part[0] == '-' && 'a' <= part[1] && part[1] <= 'z'
+}
+
 // joinSum joins the parts of a sum, a negative part subtracted.
 func joinSum(parts []string) string {
 	var b strings.Builder
 	for i, p := range parts {
 		switch {
+		case i == 0 && isNegatedFunction(p):
+			b.WriteString("-1 * " + p[1:])
 		case i == 0:
 			b.WriteString(p)
 		case strings.HasPrefix(p, "-"):
@@ -238,6 +288,8 @@ func mathName(op computed.CalcOp) string {
 		return "round(down, "
 	case computed.CalcRoundToZero:
 		return "round(to-zero, "
+	case computed.CalcClamp:
+		return fnClamp + "("
 	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcMin,
 		computed.CalcMax,
 		computed.CalcMod, computed.CalcRem, computed.CalcAbs, computed.CalcSign, computed.CalcHypot, computed.CalcSin,

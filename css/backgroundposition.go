@@ -63,8 +63,8 @@ func layerAt(positions []computed.BackgroundPosition, i int) computed.Background
 // backgroundPositionText writes background-position from its longhands'
 // lists: each layer's x then y, as many layers as the longer list.
 func backgroundPositionText(values []string) string {
-	xs := strings.Split(values[0], ", ")
-	ys := strings.Split(values[1], ", ")
+	xs := splitTopLevel(values[0])
+	ys := splitTopLevel(values[1])
 	n := max(len(xs), len(ys))
 	return layersText(n, func(i int) string {
 		return xs[i%len(xs)] + " " + ys[i%len(ys)]
@@ -103,11 +103,14 @@ func backgroundSizeText(s *computed.Computed) string {
 // each axis an offset from its start, as background-position's layers.
 func objectPositionText(s *computed.Computed) string {
 	p := s.ObjectPosition
-	return axisText(p.X, p.FromRight) + " " + axisText(p.Y, p.FromBottom)
+	fromLeft := p.X.FromStart(p.FromRight)
+	fromTop := p.Y.FromStart(p.FromBottom)
+
+	return lengthsValue(fromLeft, fromTop)
 }
 
 var (
-	_ = writes("object-position", objectPositionText, always)
+	_ = writes(propObjectPosition, objectPositionText, always)
 	_ = writes(computed.PropBackgroundPositionX, backgroundPositionXText, always)
 	_ = writes(computed.PropBackgroundPositionY, backgroundPositionYText, always)
 	_ = writes(computed.PropBackgroundSize, backgroundSizeText, always)

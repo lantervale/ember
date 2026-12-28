@@ -51,7 +51,7 @@ Two things are a `button`'s alone:
 
 `:enabled` and `:optional` match it, as they do a `button`; `:required` never does.
 
-`ui.TabIndex(0)` also has any element take the focus and a click. It has none of the rest: no form, dialog or popover, no label, and no `disabled`: with that attribute it loses the focus and keeps the click ([a gap](10-missing.md#forms)).
+`ui.TabIndex(0)` has any element take the focus, and nothing else, as in a browser: its text is selected and a link round it is followed. With an `OnClick` of its own too, it presses: a click, Enter, Space, the pad's South or automation's press is a `Clicked`. It has none of the rest: no form, dialog or popover, no label, and no `disabled`: with that attribute it loses the focus and keeps the click ([a gap](10-missing.md#forms)).
 
 ## Check
 

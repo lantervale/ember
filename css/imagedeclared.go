@@ -18,7 +18,7 @@ func imageDeclared(s values.Image) string {
 		return "url(" + cssQuoted(s.Address) + ")"
 	case values.ImageGradient:
 		return gradientDeclared(s.Gradient)
-	case values.ImageFade, values.ImageFunction, values.ImageColour:
+	case values.ImageFade, values.ImageFunction, values.ImageColour, values.ImageSet:
 	}
 
 	return ""

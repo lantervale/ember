@@ -86,7 +86,7 @@ func BenchmarkScrolling(b *testing.B) {
 	y := float32(0)
 	for range b.N {
 		y = float32(int(y+37) % 20000)
-		dom.Data(sc).Scroll = geom.V2(0, y)
+		dom.Data(sc).SetScroll(geom.V2(0, y))
 		d.Layout(viewport())
 	}
 }
@@ -102,5 +102,20 @@ func BenchmarkStartup(b *testing.B) {
 				laidOutDocument(content)
 			}
 		})
+	}
+}
+
+// BenchmarkAThousandButtons measures building a page of buttons and its first layout: what
+// a button carries is paid for each.
+func BenchmarkAThousandButtons(b *testing.B) {
+	const count = 1000
+	b.ReportAllocs()
+	for range b.N {
+		buttons := make([]ui.Arg, count)
+		for i := range buttons {
+			buttons[i] = kit.Button("OK")
+		}
+
+		laidOutDocument(html.Div(buttons...))
 	}
 }

@@ -59,10 +59,11 @@ type counting struct {
 // for layout.
 func (r *restyler) count(root *dom.Node) {
 	data := dom.Data(root)
-	if r.counts && !data.Counts {
-		data.Counts, r.recount = true, true
+	if r.counts && !data.Counts() {
+		data.SetCounts(true)
+		r.recount = true
 	}
-	if !data.Counts || !r.recount {
+	if !data.Counts() || !r.recount {
 		return
 	}
 	c := counting{r: r}
@@ -89,13 +90,16 @@ func (c *counting) element(n *dom.Node, depth int) {
 	if g := data.Before; g != nil {
 		c.generated(n, g, depth+1)
 	}
-	for _, k := range dom.ShownChildren(n) {
+	for k := range dom.Shown(n) {
 		if !k.IsText() {
 			c.element(k, depth+1)
 		}
 	}
 	if g := data.After; g != nil {
 		c.generated(n, g, depth+1)
+	}
+	for _, k := range dom.Carried(n) {
+		c.element(k, depth+1)
 	}
 	c.leave(depth)
 	for len(c.lists) > 0 && c.lists[len(c.lists)-1].depth >= depth {
@@ -156,7 +160,7 @@ func (c *counting) leave(depth int) {
 // content's, or the marker string of its list-style-type.
 func (c *counting) item(n *dom.Node, data *dom.Pipeline, st *computed.Computed, ordinal int) {
 	text, has := "", false
-	switch m := data.Marker; {
+	switch m := data.Marker(); {
 	case m != nil && m.Content.Kind != computed.ContentNormal:
 		text, has = contentText(m.Content, c.text(m)), true
 	case st.ListStyle == computed.ListCounter:
@@ -164,11 +168,14 @@ func (c *counting) item(n *dom.Node, data *dom.Pipeline, st *computed.Computed, 
 	case st.ListStyle == computed.ListString:
 		text, has = st.ListName, true
 	}
-	if data.Ordinal == ordinal && data.Counted && data.MarkerText == text && data.HasMarkerText == has {
+	if data.Ordinal() == ordinal && data.Counted() && data.MarkerText() == text && data.HasMarkerText() == has {
 		return
 	}
-	shown := data.MarkerText != text || data.HasMarkerText != has
-	data.Ordinal, data.Counted, data.MarkerText, data.HasMarkerText = ordinal, true, text, has
+	shown := data.MarkerText() != text || data.HasMarkerText() != has
+	data.SetOrdinal(ordinal)
+	data.SetCounted(true)
+	data.SetMarkerText(text)
+	data.SetHasMarkerText(has)
 	if shown {
 		flagLayout(n)
 	}

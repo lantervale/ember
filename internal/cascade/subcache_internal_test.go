@@ -15,11 +15,12 @@ import (
 func TestASettledValueIsKeptUnlessTheElementItselfAnswered(t *testing.T) {
 	t.Parallel()
 	asks := map[string]struct {
-		ask  func(x *ctx)
-		kept bool
+		ask   func(x *ctx)
+		kept  bool
+		reads []string
 	}{
 		"nothing":           {ask: func(*ctx) {}, kept: true},
-		"a custom property": {ask: func(x *ctx) { x.Custom("--w") }, kept: true},
+		"a custom property": {ask: func(x *ctx) { x.Custom("--w") }, kept: true, reads: []string{"--w"}},
 		"its place":         {ask: func(x *ctx) { x.SiblingPlace() }},
 		"an attribute":      {ask: func(x *ctx) { x.Attribute("data-w") }},
 		"the environment":   {ask: func(x *ctx) { x.Environment("titlebar-area-width") }},
@@ -43,10 +44,10 @@ func TestASettledValueIsKeptUnlessTheElementItselfAnswered(t *testing.T) {
 			first, firstShared := sharingCustoms(cache, customs).settled(settle, declaration, nil)
 			second, secondShared := sharingCustoms(cache, customs).settled(settle, declaration, nil)
 
-			assert.Equal(t, LateEntry{Specified: 1, Ok: true}, first)
+			assert.Equal(t, LateEntry{Specified: 1, Ok: true, Reads: c.reads}, first)
 			assert.Equal(t, c.kept, firstShared)
 			assert.Equal(t, c.kept, secondShared)
-			assert.Equal(t, c.kept, first == second)
+			assert.Equal(t, c.kept, first.Specified == second.Specified && first.Ok == second.Ok)
 			assert.Equal(t, c.kept, len(cache.subs.entries) == 1)
 		})
 	}

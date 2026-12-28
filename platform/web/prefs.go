@@ -49,16 +49,7 @@ func (p *pagePrefs) sync(prefs *world.Group[platform.Preferred]) {
 	if p.changed {
 		p.changed, p.system = false, pageSystem()
 	}
-	s := p.system
-	for e := range prefs.All() {
-		pr := e.GetPreferences()
-		pr.SyncAppearance(s.Appearance)
-		pr.SyncMotion(s.Motion)
-		pr.SyncContrast(s.Contrast)
-		pr.SyncForcedColors(s.ForcedColors)
-		pr.SyncHighlight(s.Highlight)
-		pr.SyncLanguages(s.Languages...)
-	}
+	p.system.Tell(prefs.All())
 }
 
 // pageSystem is what the browser says: its media queries' answers, the

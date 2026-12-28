@@ -16,6 +16,13 @@ var mathConstants = map[string]float64{
 	"e": math.E, "pi": math.Pi, "infinity": math.Inf(1), "-infinity": math.Inf(-1), "nan": math.NaN(),
 }
 
+// isMathConstant reports whether c is one of mathConstants.
+func isMathConstant(c Component) bool {
+	_, is := mathConstants[strings.ToLower(c.Text)]
+
+	return c.Kind == Ident && is
+}
+
 // angleUnits are the angles in degrees.
 //
 //nolint:gochecknoglobals // lookup table
@@ -31,7 +38,7 @@ var roundings = map[string]computed.CalcOp{
 
 //nolint:gochecknoglobals // lookup table
 var mathOps = map[string]computed.CalcOp{
-	"min": computed.CalcMin, "max": computed.CalcMax, "hypot": computed.CalcHypot, "mod": computed.CalcMod,
+	fnMin: computed.CalcMin, fnMax: computed.CalcMax, "hypot": computed.CalcHypot, "mod": computed.CalcMod,
 	"rem": computed.CalcRem, "abs": computed.CalcAbs, "sign": computed.CalcSign, "sin": computed.CalcSin,
 	"cos": computed.CalcCos,
 	"tan": computed.CalcTan, "asin": computed.CalcAsin, "acos": computed.CalcAcos, "atan": computed.CalcAtan,
@@ -65,14 +72,14 @@ func parseMath(name string, args []Component) (Dim, error) {
 	switch {
 	case name == fnClamp:
 		return parseClamp(parts)
-	case name == "progress":
+	case name == fnProgress:
 		return parseProgress(parts)
 	case name == fnRandom:
 		return parseRandom(parts)
 	case name == kwRound:
 		op = computed.CalcRoundNearest
 		if len(parts) > 0 {
-			if p := trim(parts[0]); len(p) == 1 && p[0].Kind == Ident {
+			if p := trim(parts[0]); len(p) == 1 && p[0].Kind == Ident && !isMathConstant(p[0]) {
 				if op, ok = roundings[strings.ToLower(p[0].Text)]; !ok {
 					return Dim{}, fmt.Errorf("round() has no strategy %q", p[0].Text)
 				}
@@ -134,7 +141,7 @@ func typed(name string, op computed.CalcOp, typ dimType, ds []Dim) (Dim, error) 
 			return Dim{}, fmt.Errorf("%s() takes numbers, found %s", name, typ)
 		}
 	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcMin,
-		computed.CalcMax,
+		computed.CalcMax, computed.CalcClamp,
 		computed.CalcMod, computed.CalcRem, computed.CalcAbs, computed.CalcHypot,
 		computed.CalcAnchor, computed.CalcAnchorSize, computed.CalcRandom:
 	}
@@ -174,6 +181,9 @@ func parseClamp(parts [][]Component) (Dim, error) {
 		}
 	}
 	v := ds[1]
+	if !none[0] && !none[2] {
+		return values.Node(computed.CalcClamp, typ, ds[:]...), nil
+	}
 	if !none[2] {
 		v = values.Node(computed.CalcMin, typ, v, ds[2])
 	}
@@ -418,6 +428,8 @@ func mathArity(op computed.CalcOp) (int, int) {
 		return 1, 2
 	case computed.CalcMod, computed.CalcRem, computed.CalcAtan2, computed.CalcPow:
 		return 2, 2
+	case computed.CalcClamp:
+		return 3, 3
 	case computed.CalcPush, computed.CalcScale, computed.CalcSum, computed.CalcMul, computed.CalcDiv, computed.CalcAbs,
 		computed.CalcSign, computed.CalcSin, computed.CalcCos, computed.CalcTan, computed.CalcAsin, computed.CalcAcos,
 		computed.CalcAtan,

@@ -187,10 +187,10 @@ func (x *ctx) resolveWeight(s values.Weight) float32 {
 // up.
 func (x *ctx) resolveWhole(s values.Whole) int {
 	if s.Plain {
-		return int(s.Num)
+		return computed.Whole(math.Trunc(s.Num))
 	}
 
-	return int(math.Floor(float64(x.resolveNumber(s.Math)) + 0.5))
+	return computed.Whole(float64(x.resolveNumber(s.Math)))
 }
 
 // resolveAtLeastOne is an integer on the element, never below 1.
@@ -399,4 +399,17 @@ func sidedWord[T any](x *ctx, word string, m map[string]T, left, right T) T {
 		return right
 	}
 	return m[word]
+}
+
+// resolveLastLine is text-align-last on the element: match-parent takes
+// what its parent's lines go by.
+func (x *ctx) resolveLastLine(word string) computed.LastLine {
+	if word != computed.MatchParent {
+		return computed.LastLine{Word: word}
+	}
+
+	return computed.LastLine{
+		Word:    word,
+		Parents: x.parent.AlignLast.MatchedIn(x.parent.Dir),
+	}
 }

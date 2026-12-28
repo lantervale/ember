@@ -387,10 +387,13 @@ func fontFeatures(v []Component) ([]fontfaces.Feature, bool) {
 			case isWord(c, "on"):
 			case isWord(c, "off"):
 				f.Value = 0
-			case c.Kind == Number && c.Num >= 0 && c.Num == float64(int(c.Num)):
-				f.Value = int(c.Num)
 			default:
-				return nil, false
+				value, whole := wholeOf(c)
+				isBelow := c.Kind == Number && value < 0
+				if !whole || isBelow {
+					return nil, false
+				}
+				f.Value = value
 			}
 		}
 		out = append(out, f)

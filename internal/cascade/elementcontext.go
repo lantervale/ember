@@ -26,8 +26,10 @@ type ctx struct {
 	// line-height are known: until then the units of the font and lh read
 	// the parent's. root is set for the root, whose root units are its own.
 	sized, lined, root bool
-	// inherited are the custom properties the element starts from.
+	// inherited are the custom properties the element starts from, and
+	// reads the names of those its values asked for (Computed.Reads).
 	inherited computed.Customs
+	reads     []string
 	trans     values.Transitions
 	anims     values.Animations
 	// over is what the element's animations set on its style; transit is
@@ -88,7 +90,7 @@ func setLanguage(c *computed.Computed, n *dom.Node, parent *computed.Computed, r
 	if v, ok := n.Attr("lang"); ok {
 		lang = v
 	} else if root {
-		lang = dom.Data(n).Language
+		lang = dom.Data(n).Language()
 	}
 	if lang == c.Font.Lang {
 		return
@@ -143,7 +145,10 @@ func (x *ctx) cascaded(casc cascaded, root bool) {
 		over = x.transit(x.moving, next)
 	}
 	if len(over) > 0 {
+		// the names read stay read: the style is worked out again
+		reads := x.reads
 		*x = start
+		x.reads = reads
 		x.c.Assign(c)
 		// the style holds the element's own transitions' values: another
 		// element's, with the same declarations, starts from its own
@@ -382,6 +387,11 @@ func (x *ctx) pseudoFrom(m *matcher, n *dom.Node, sheets []*rules.Sheet, name st
 	usedBorders(ps)
 	ps.FollowColor(ps.Color)
 	ps.TextShadows = followColor(ps.TextShadows, ps.Color)
+	// what the pseudo-element read, the element read (Computed.Reads)
+	x.reads = append(x.reads, px.reads...)
+	// and its own value is the element's own
+	x.perNode = x.perNode || px.perNode || ps.Resizable()
+	ps.Reads = px.readNames()
 	return ps, true
 }
 

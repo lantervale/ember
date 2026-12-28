@@ -39,6 +39,18 @@ func Flex[G, S NumberValue, B SizeValue](grow G, shrink S, basis B) Group {
 	}
 }
 
+// CenterChildren puts what an element holds in its middle, across and down: a flex
+// container, its AlignItems and its JustifyContent AlignCenter. The children stand side by
+// side, or one under the other with FlexDirection(FlexColumn) beside it. To centre down the
+// window, the element has the window's height.
+func CenterChildren() Group {
+	return Group{
+		Display(DisplayFlex),
+		AlignItems(AlignCenter),
+		JustifyContent(AlignCenter),
+	}
+}
+
 func declareNumber(name string, value any) Declaration {
 	switch number := value.(type) {
 	case int:

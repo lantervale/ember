@@ -15,34 +15,159 @@ import (
 )
 
 // buckets hold selectors by their rightmost compound's id, else a class,
-// else its type, so an element only tries selectors that can match it.
+// else its type, else :root, so an element only tries selectors that can
+// match it (decision 0316).
 type buckets struct {
-	byID, byClass map[string][]entry
+	// byID, byClass and byAttr are keyed by dom.NameHash of the id, the
+	// class and the attribute's name, as the elements carry them: two
+	// names sharing a hash share a bucket, and the selector tells them
+	// apart.
+	byID, byClass map[uint32][]entry
 	byTag         map[dom.Tag][]entry
-	any           []entry
+	// byAttr holds, by the name of its first attribute, a selector whose
+	// subject has no id, class or type: an element tries those of the
+	// attributes it has.
+	byAttr map[uint32][]entry
+	// root holds the selectors of the root element alone, any those every
+	// element must try.
+	root, any []entry
+}
+
+// flatBuckets files every selector under any: the tests hold the buckets
+// to the flat list (FlatBuckets).
+//
+//nolint:gochecknoglobals // a test's switch
+var flatBuckets bool
+
+// FlatBuckets has every selector filed under the bucket every element
+// tries, so that a test may hold the buckets to it: the indexes made while
+// it is on stay flat. It returns what puts the buckets back.
+func FlatBuckets() func() {
+	flatBuckets = true
+
+	return func() { flatBuckets = false }
 }
 
 func (b *buckets) add(sel selectors.Selector, e entry) {
 	last := selectors.SubjectCompound(sel)
+	if flatBuckets {
+		b.any = append(b.any, e)
+		return
+	}
+	if b.file(last, e) {
+		return
+	}
+	if alternatives := alternativesOf(last); alternatives != nil {
+		e.split = true
+		for _, a := range alternatives {
+			b.file(selectors.SubjectCompound(a), e)
+		}
+		return
+	}
+	b.any = append(b.any, e)
+}
+
+// file puts e in the bucket c's own key names, its first id, class or
+// type, :root or its first attribute, and reports it did: false for a
+// compound of no key, which every element must try.
+func (b *buckets) file(c *selectors.Compound, e entry) bool {
 	switch {
-	case len(last.IDs()) > 0:
+	case len(c.IDs()) > 0:
 		if b.byID == nil {
-			b.byID = map[string][]entry{}
+			b.byID = map[uint32][]entry{}
 		}
-		b.byID[last.IDs()[0]] = append(b.byID[last.IDs()[0]], e)
-	case len(last.Classes()) > 0:
+		key := dom.NameHash('i', c.IDs()[0])
+		b.byID[key] = append(b.byID[key], e)
+	case len(c.Classes()) > 0:
 		if b.byClass == nil {
-			b.byClass = map[string][]entry{}
+			b.byClass = map[uint32][]entry{}
 		}
-		b.byClass[last.Classes()[0]] = append(b.byClass[last.Classes()[0]], e)
-	case selectors.TagOf(last) != dom.TextTag:
+		key := dom.NameHash('c', c.Classes()[0])
+		b.byClass[key] = append(b.byClass[key], e)
+	case selectors.TagOf(c) != dom.TextTag:
 		if b.byTag == nil {
 			b.byTag = make(map[dom.Tag][]entry)
 		}
-		b.byTag[selectors.TagOf(last)] = append(b.byTag[selectors.TagOf(last)], e)
+		b.byTag[selectors.TagOf(c)] = append(b.byTag[selectors.TagOf(c)], e)
+	case asksRoot(c):
+		b.root = append(b.root, e)
+	case bucketAttribute(c) != "":
+		if b.byAttr == nil {
+			b.byAttr = map[uint32][]entry{}
+		}
+		key := dom.NameHash('a', bucketAttribute(c))
+		b.byAttr[key] = append(b.byAttr[key], e)
 	default:
-		b.any = append(b.any, e)
+		return false
 	}
+
+	return true
+}
+
+// alternativesOf are the selectors of the first :is() or :where() of c,
+// a subject of no key of its own, when each of them has one at its
+// subject: the selector is then filed under each, an element matching
+// it meeting it in one of the buckets it tries. Nil when some
+// alternative has no key, or nests the parent's selector.
+func alternativesOf(c *selectors.Compound) []selectors.Selector {
+	for _, p := range selectors.PseudoClasses(c) {
+		if p.Kind() != selectors.KindIs && p.Kind() != selectors.KindWhere {
+			continue
+		}
+		alternatives := p.Selectors()
+		for _, a := range alternatives {
+			subject := selectors.SubjectCompound(a)
+			if selectors.Nests(subject) || !keyed(subject) {
+				return nil
+			}
+		}
+
+		return alternatives
+	}
+
+	return nil
+}
+
+// keyed reports whether c has a key of its own, one file puts it under.
+func keyed(c *selectors.Compound) bool {
+	return len(c.IDs()) > 0 || len(c.Classes()) > 0 || selectors.TagOf(c) != dom.TextTag ||
+		asksRoot(c) || bucketAttribute(c) != ""
+}
+
+// The attributes an element holds apart from the rest: by a field, not in
+// its list.
+const (
+	attrID    = "id"
+	attrClass = "class"
+	attrStyle = "style"
+)
+
+// bucketAttribute is the name of c's first attribute selector, empty when
+// c has none or when the first is id, class or style, which an element
+// holds apart from its attributes.
+func bucketAttribute(c *selectors.Compound) string {
+	attrs := selectors.Attributes(c)
+	if len(attrs) == 0 {
+		return ""
+	}
+	switch name := attrs[0].Name(); name {
+	case attrID, attrClass, attrStyle:
+		return ""
+	default:
+		return name
+	}
+}
+
+// asksRoot reports whether c holds :root, which the root element alone
+// matches.
+func asksRoot(c *selectors.Compound) bool {
+	for _, p := range selectors.PseudoClasses(c) {
+		if p.Kind() == selectors.KindRoot {
+			return true
+		}
+	}
+
+	return false
 }
 
 // may reports whether some selector of b can match e, by its bucket.
@@ -50,12 +175,22 @@ func (b *buckets) may(e *dom.Node) bool {
 	if len(b.any) > 0 || len(b.byTag[e.Tag()]) > 0 {
 		return true
 	}
-	if id := e.ID(); id != "" && len(b.byID[id]) > 0 {
+	if e.Parent() == nil && len(b.root) > 0 {
+		return true
+	}
+	if e.ID() != "" && len(b.byID[e.IDHash()]) > 0 {
 		return true
 	}
 	if len(b.byClass) > 0 {
-		for _, c := range e.Classes() {
+		for _, c := range e.ClassHashes() {
 			if len(b.byClass[c]) > 0 {
+				return true
+			}
+		}
+	}
+	if len(b.byAttr) > 0 {
+		for _, a := range e.AttrHashes() {
+			if len(b.byAttr[a]) > 0 {
 				return true
 			}
 		}
@@ -71,11 +206,8 @@ type index struct {
 	hinting *hinting
 	// pseudos are the selectors of each pseudo-element its rules name.
 	pseudos map[string]*buckets
-	// inherited are the longhands that aren't inherited and that some
-	// declaration sets to inherit, itself or through its shorthand;
-	// inherits is set when a name it can't read so is (all).
-	inherited []string
-	inherits  bool
+	// inheriting are those its declarations set to inherit.
+	inheriting inheritedNames
 	// above are the classes, ids and attributes read above an element
 	// whose change restyles everything under it, keyed as
 	// dom.Pipeline.Changed: those @scope and :has() read, and the class or
@@ -122,9 +254,11 @@ type index struct {
 // hasRead is a :has() of a rule: an element having what on names may
 // match it or stop matching after a change below it, or after it when
 // beside, of one of the states or the classes, ids and attributes it
-// reads (keys, as dom.Pipeline.Changed).
+// reads (keys, as dom.Pipeline.Changed). asked are all the selectors of
+// the :has(), which it answers for together.
 type hasRead struct {
 	on     []*selectors.Compound
+	asked  []selectors.Selector
 	beside bool
 	rule   int
 	states dom.State
@@ -194,19 +328,20 @@ var inheritedAttrs = map[string]bool{
 // indexHas notes in x what the :has() pseudo-classes of sel, a selector of
 // the rule ri, read, and what its other pseudo-classes read away from the
 // element they are on. A :has() above the subject turns what sel's subject
-// can be under its element, as a class read above does (indexAbove); one
-// before it, the elements after.
-func (x *index) indexHas(sel selectors.Selector, ri int) {
+// can be under its element, as a class read above does (indexAbove), needs
+// being the names sel needs above its subject; one before it, the elements
+// after.
+func (x *index) indexHas(sel selectors.Selector, needs []uint32, ri int) {
 	subject := selectors.SubjectCompound(sel)
 	selectors.HasReads(sel, func(on []*selectors.Compound, rels []selectors.Selector, away, beside bool) {
 		switch {
 		case away && beside:
 			x.beside[":has"], x.siblings = true, true
 		case away:
-			x.subjectsOf(":has").add(subject)
+			x.subjectsOf(":has").add(subject, needs)
 		}
 		for _, r := range rels {
-			h := hasRead{on: on, beside: r.Combinators()[0].Sibling(), rule: ri}
+			h := hasRead{on: on, asked: rels, beside: r.Combinators()[0].Sibling(), rule: ri}
 			selectors.Walk(r, func(c *selectors.Compound) {
 				selectors.Keys(*c, func(k string) {
 					x.hasKeys[k] = true
@@ -276,6 +411,9 @@ type entry struct {
 	// anc are the names the selector requires of its subject's
 	// ancestors (ancestorHashes).
 	anc []uint32
+	// split is set on the copies of a selector filed under each
+	// alternative of its subject's :is(): an element tries it once.
+	split bool
 }
 
 // indexed is what the cascade finds the rules of s by, made once.
@@ -292,10 +430,10 @@ func newIndex(s *rules.Sheet) any {
 	for ri, r := range s.Rules {
 		for si, sel := range r.Selectors() {
 			e := entry{rule: ri, sel: si, anc: ancestorHashes(sel)}
-			x.indexAbove(sel)
+			x.indexAbove(sel, e.anc)
 			x.places |= selectors.PlacesAbove(sel)
-			selectors.LastAbove(sel, x.lastOn.add)
-			x.indexHas(sel, ri)
+			selectors.LastAbove(sel, func(c *selectors.Compound) { x.lastOn.add(c, nil) })
+			x.indexHas(sel, e.anc, ri)
 			if selectors.HasSiblings(sel) {
 				x.siblings = true
 				selectors.BesideKeys(sel, func(k string) { x.beside[k] = true })
@@ -321,35 +459,11 @@ func newIndex(s *rules.Sheet) any {
 		}
 		x.indexScope(&r.Rule, ri)
 		for _, d := range r.Declarations() {
-			p, ok := properties.Known[d.Name()]
-			if ok && p.Inherited || !d.MayInherit() {
-				continue
-			}
-			x.inheritFrom(d.Name())
+			x.inheriting.learn(d.Name(), d.MayInherit())
 		}
 	}
 
 	return x
-}
-
-// inheritFrom notes that a declaration sets name to inherit: the
-// longhands of a shorthand, each that isn't inherited; nothing for a
-// custom property, which always is; anything for a name none of those.
-func (x *index) inheritFrom(name string) {
-	_, long := engineProps[name]
-	switch {
-	case strings.HasPrefix(name, "--"):
-	case long:
-		if !properties.Known[name].Inherited && !slices.Contains(x.inherited, name) {
-			x.inherited = append(x.inherited, name)
-		}
-	case properties.Shorthands[name] != nil:
-		for _, long := range properties.Shorthands[name] {
-			x.inheritFrom(long)
-		}
-	default:
-		x.inherits = true
-	}
 }
 
 // level is a declaration's place in the cascade by origin and importance.
@@ -417,8 +531,10 @@ type matcher struct {
 	// the default's rank: the user agent's, then those given (AddDefault).
 	defaults int
 	best     map[int]ranked
-	rules    []int
-	out      []applied
+	// tried are the split selectors tried for the element in the sheet.
+	tried map[[2]int]bool
+	rules []int
+	out   []applied
 	// groups are the matched declarations by what they share, decls those of all the
 	// groups in a row.
 	groups []group
@@ -474,6 +590,8 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 	m.out, m.groups, m.decls = m.out[:0], m.groups[:0], m.decls[:0]
 	m.self, m.native = pseudo != "", false
 	if pseudo == "" {
+		m.baseStyles(e)
+		rememberInherited(e, m.decls)
 		m.grouped(m.hints, applied{level: authorNormal, layer: math.MaxInt32})
 	}
 	for si, s := range sheets {
@@ -483,21 +601,12 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 				continue
 			}
 		}
-		clear(m.best)
+		m.nextSheet()
 		var off []bool
 		if m.off != nil {
 			off = m.off[si]
 		}
-		if id := e.ID(); id != "" {
-			m.try(s, x.byID[id], e, off)
-		}
-		if len(x.byClass) > 0 {
-			for _, c := range e.Classes() {
-				m.try(s, x.byClass[c], e, off)
-			}
-		}
-		m.try(s, x.byTag[e.Tag()], e, off)
-		m.try(s, x.any, e, off)
+		m.tryBuckets(s, x, e, off)
 		m.rules = m.rules[:0]
 		for r := range m.best {
 			m.rules = append(m.rules, r)
@@ -514,6 +623,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 	}
 	if pseudo == "" {
 		m.own = appendOwn(m.own[:0], e, inline)
+		rememberInherited(e, m.own)
 		m.ownByLevel(m.own, applied{Inline: true})
 	}
 	slices.SortFunc(m.groups, func(a, b group) int {
@@ -596,29 +706,28 @@ func (m *matcher) ownByLevel(decls []*rules.Declaration, rank applied) {
 	}
 }
 
-// appendOwn adds to list the declarations n alone is given, in the order they
-// were written: those of its style attribute (text) among the typed ones
-// (rules.Styled), without any whose property does not take its value.
-func appendOwn(list []*rules.Declaration, n *dom.Node, text []rules.Declaration) []*rules.Declaration {
-	before, after := rules.Styled(n)
-
-	list = appendTaken(list, before)
-	for i := range text {
-		list = append(list, &text[i])
+// tryBuckets tries on e the selectors of every bucket of x that e can
+// match: those of its id, its classes, its tag, the root's where it is the
+// root, and every element's.
+func (m *matcher) tryBuckets(s *rules.Sheet, x *buckets, e *dom.Node, off []bool) {
+	if e.ID() != "" {
+		m.try(s, x.byID[e.IDHash()], e, off)
 	}
-
-	return appendTaken(list, after)
-}
-
-// appendTaken adds to list the typed declarations their property takes.
-func appendTaken(list, typed []*rules.Declaration) []*rules.Declaration {
-	for together := range keptTogether(typed) {
-		if refusedOf(together) == nil {
-			list = append(list, together...)
+	if len(x.byClass) > 0 {
+		for _, c := range e.ClassHashes() {
+			m.try(s, x.byClass[c], e, off)
 		}
 	}
-
-	return list
+	m.try(s, x.byTag[e.Tag()], e, off)
+	if e.Parent() == nil {
+		m.try(s, x.root, e, off)
+	}
+	if len(x.byAttr) > 0 {
+		for _, a := range e.AttrHashes() {
+			m.try(s, x.byAttr[a], e, off)
+		}
+	}
+	m.try(s, x.any, e, off)
 }
 
 // try keeps, for each rule of s with a selector among es matching e, its
@@ -629,6 +738,9 @@ func (m *matcher) try(s *rules.Sheet, es []entry, e *dom.Node, off []bool) {
 	for i := range es {
 		en := &es[i]
 		if off != nil && off[en.rule] || filtered && len(en.anc) > 0 && !m.anc.mayHave(en.anc) {
+			continue
+		}
+		if en.split && m.triedBefore(en) {
 			continue
 		}
 		r := &s.Rules[en.rule]
@@ -654,6 +766,30 @@ func (m *matcher) try(s *rules.Sheet, es []entry, e *dom.Node, off []bool) {
 		}
 		m.native = m.native || r.Look() == rules.NativeLook || selectors.OfNativeLook(sel)
 	}
+}
+
+// nextSheet forgets what the matcher kept of the sheet before: the best
+// rank of each rule, and the split selectors tried for the element.
+func (m *matcher) nextSheet() {
+	clear(m.best)
+	if len(m.tried) > 0 {
+		clear(m.tried)
+	}
+}
+
+// triedBefore reports whether en, a selector filed under several buckets,
+// was tried for the element already, and notes it otherwise.
+func (m *matcher) triedBefore(en *entry) bool {
+	key := [2]int{en.rule, en.sel}
+	if m.tried[key] {
+		return true
+	}
+	if m.tried == nil {
+		m.tried = map[[2]int]bool{}
+	}
+	m.tried[key] = true
+
+	return false
 }
 
 // active reports whether sel, of a rule that holds in look, holds as the
@@ -708,6 +844,8 @@ type cascaded struct {
 	// flow is the element's writing-mode and direction: its logical
 	// declarations stand for the physical longhands they give.
 	flow properties.Flow
+	// selection is what the rules of the element's ::selection declare.
+	selection []*rules.Declaration
 }
 
 // cascade puts each longhand's winner at its place in order, under a
@@ -891,16 +1029,16 @@ func LayerRanks(sheets []*rules.Sheet) [][]int32 {
 }
 
 // indexAbove notes in x the classes, ids and attributes sel reads above
-// its subject, with what its subject can be; those read as a string,
-// with what any element can be.
-func (x *index) indexAbove(sel selectors.Selector) {
+// its subject, with what its subject can be and the names it needs above
+// it; those read as a string, with what any element can be.
+func (x *index) indexAbove(sel selectors.Selector, needs []uint32) {
 	subject := selectors.SubjectCompound(sel)
 	selectors.AboveKeys(sel, func(k string) {
 		if k == dom.ClassChanged || k == dom.IDChanged {
 			x.above[k] = true
 			return
 		}
-		x.subjectsOf(k).add(subject)
+		x.subjectsOf(k).add(subject, needs)
 	})
 }
 
@@ -916,131 +1054,10 @@ func (x *index) subjectsOf(k string) *subjects {
 	return s
 }
 
-// subjects are what the subjects of some selectors can be: any element,
-// or one of those ids, classes and types. An element none of them names
-// matches none of the selectors.
-type subjects struct {
-	any                 bool
-	ids, classes, attrs map[string]bool
-	tags                map[dom.Tag]bool
-	names               map[string]bool
-}
-
-// add has s hold what c can be: one of its ids, else one of its classes,
-// else its type, else an element with its first attribute (an id or a
-// class the attribute names whole standing for that id or class), else
-// what the subjects of an :is() or a :where() of it can each be; any
-// element when it names none of those, or stands for the rule round it
-// (&).
-func (s *subjects) add(c *selectors.Compound) {
-	switch {
-	case s.any:
-	case selectors.Nests(c):
-		s.any = true
-	case len(c.IDs()) > 0:
-		s.ids = addTo(s.ids, c.IDs()[0])
-	case len(c.Classes()) > 0:
-		s.classes = addTo(s.classes, c.Classes()[0])
-	case selectors.TagOf(c) == dom.Unknown:
-		s.names = addTo(s.names, c.Type())
-	case selectors.TagOf(c) != dom.TextTag:
-		if s.tags == nil {
-			s.tags = make(map[dom.Tag]bool)
-		}
-		s.tags[selectors.TagOf(c)] = true
-	case len(c.Attributes()) > 0 && namesID(c.Attributes()[0]):
-		s.ids = addTo(s.ids, c.Attributes()[0].Value())
-	case len(c.Attributes()) > 0 && namesClass(c.Attributes()[0]):
-		s.classes = addTo(s.classes, c.Attributes()[0].Value())
-	case len(c.Attributes()) > 0 && c.Attributes()[0].Name() != "class" && c.Attributes()[0].Name() != "id":
-		s.attrs = addTo(s.attrs, c.Attributes()[0].Name())
-	case s.addAlternatives(c):
-	default:
-		s.any = true
-	}
-}
-
-// namesID reports whether a is [id=value] as written: the element of that
-// id, as #value names it.
-func namesID(a selectors.Attribute) bool {
-	return a.Name() == "id" && a.Comparison() == selectors.Equals && a.Case() != selectors.CaseInsensitive
-}
-
-// namesClass reports whether a is [class~=value] as written: the elements
-// of that class, as .value names them.
-func namesClass(a selectors.Attribute) bool {
-	return a.Name() == "class" && a.Comparison() == selectors.Word && a.Case() != selectors.CaseInsensitive
-}
-
-// addAlternatives has s hold what the subjects of an :is() or a :where()
-// of c can be, when each of them names something, and reports whether
-// one did.
-func (s *subjects) addAlternatives(c *selectors.Compound) bool {
-	for i := range selectors.PseudoClasses(c) {
-		p := &selectors.PseudoClasses(c)[i]
-		if p.Kind() != selectors.KindIs && p.Kind() != selectors.KindWhere {
-			continue
-		}
-		alternatives := &subjects{}
-		for _, sel := range p.Selectors() {
-			alternatives.add(selectors.SubjectCompound(sel))
-		}
-		if alternatives.any {
-			continue
-		}
-		s.merge(alternatives)
-		return true
-	}
-	return false
-}
-
-// merge has s hold what o holds too.
-func (s *subjects) merge(o *subjects) {
-	for k := range o.ids {
-		s.ids = addTo(s.ids, k)
-	}
-	for k := range o.classes {
-		s.classes = addTo(s.classes, k)
-	}
-	for k := range o.attrs {
-		s.attrs = addTo(s.attrs, k)
-	}
-	for k := range o.names {
-		s.names = addTo(s.names, k)
-	}
-	for k := range o.tags {
-		if s.tags == nil {
-			s.tags = make(map[dom.Tag]bool)
-		}
-		s.tags[k] = true
-	}
-}
-
 func addTo(set map[string]bool, k string) map[string]bool {
 	if set == nil {
 		set = map[string]bool{}
 	}
 	set[k] = true
 	return set
-}
-
-// some reports whether s holds anything: an element can be one of the subjects.
-func (s *subjects) some() bool {
-	return s.any || len(s.ids) > 0 || len(s.classes) > 0 || len(s.attrs) > 0 || len(s.tags) > 0 || len(s.names) > 0
-}
-
-// holds reports whether e can be one of the subjects.
-func (s *subjects) holds(e *dom.Node) bool {
-	if s.any || s.ids[e.ID()] || s.tags[e.Tag()] {
-		return true
-	}
-	if e.Tag() == dom.Unknown && s.names[e.TagName()] {
-		return true
-	}
-	for name := range s.attrs {
-		if _, ok := e.Attr(name); ok {
-			return true
-		}
-	}
-	return slices.ContainsFunc(e.Classes(), func(c string) bool { return s.classes[c] })
 }

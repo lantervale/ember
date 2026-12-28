@@ -71,10 +71,8 @@ func (t *tree) collectLive(b *box.Box) {
 	from := len(t.out.Live)
 	_, past := scrolledPast(b)
 	moves := isSticky(b) || held(b) != nil || past
-	if scrollsItself(b) || moves {
-		refreshBox(b)
-	}
 	if scrollsItself(b) && b.Style != nil && isScrollContainer(b.Style) || moves {
+		refreshBox(b)
 		t.live(b)
 	}
 	for _, c := range b.Children {
@@ -171,7 +169,7 @@ func scrolledPast(b *box.Box) (geom.Vec2, bool) {
 func refreshBox(b *box.Box) {
 	if scrollsItself(b) {
 		b.Scroll = clampScroll(b)
-		dom.Data(b.Node).Scroll = b.Scroll
+		dom.Data(b.Node).SetScroll(b.Scroll)
 	}
 	moved, ok := geom.Vec2{}, false
 	if isSticky(b) {
@@ -205,7 +203,7 @@ func clampScroll(b *box.Box) geom.Vec2 {
 		return geom.Vec2{}
 	}
 	port := scrollport(b)
-	off := box.ClampScroll(dom.Data(b.Node).Scroll, b.ScrollStart, b.Content, geom.V2(port.W, port.H))
+	off := box.ClampScroll(dom.Data(b.Node).Scroll(), b.ScrollStart, b.Content, geom.V2(port.W, port.H))
 
 	return stilled(off, b.ScrollStart, b.Style)
 }

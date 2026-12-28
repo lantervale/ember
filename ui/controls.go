@@ -68,7 +68,7 @@ func newMachine(n *Node) any {
 	case dom.Iframe:
 		return &control.Canvas{Draw: frameDraw(n), Live: true}
 	case dom.Canvas:
-		if m, ok := dom.Data(n).Canvas.(*control.Canvas); ok {
+		if m, ok := dom.Data(n).Canvas().(*control.Canvas); ok {
 			return m
 		}
 		return &control.Canvas{}
@@ -299,8 +299,10 @@ func (d *Document) sync(n *Node, m any) {
 
 // Value is a control's value now: a text field's or textarea's text, the
 // selected option's value, a range's number, "on" for a checked checkbox,
-// a button's value attribute.
+// a button's value attribute. An element that holds one such control, as
+// a kit.Field, has its value.
 func (d *Document) Value(n *Node) string {
+	n = d.controlOf(n, d.holdsValue)
 	switch m := d.machine(n).(type) {
 	case *control.Button:
 		v, _ := n.Attr("value")
@@ -336,6 +338,7 @@ func (d *Document) Value(n *Node) string {
 // sets it at once, its caret at the end, as a console walking its history
 // on Up (decision 0142).
 func (d *Document) SetValue(n *Node, v string) {
+	n = d.controlOf(n, d.holdsValue)
 	switch m := d.machine(n).(type) {
 	case *control.Select:
 		var found []int
@@ -390,8 +393,10 @@ func (d *Document) SetSelectionRange(n *Node, from, to int) {
 	}
 }
 
-// Checked reports whether a checkbox or a radio is checked.
+// Checked reports whether a checkbox or a radio is checked, or the one
+// that n holds, as a kit.Switch does.
 func (d *Document) Checked(n *Node) bool {
+	n = d.controlOf(n, d.checks)
 	if isMenuItem(n) {
 		v, _ := n.Attr("aria-checked")
 		return v == attrTrue
@@ -404,8 +409,10 @@ func (d *Document) Checked(n *Node) bool {
 }
 
 // SetChecked checks or unchecks a checkbox, or a radio (checking one
-// unchecks the rest of its group), without events.
+// unchecks the rest of its group), without events: n, or the one it
+// holds.
 func (d *Document) SetChecked(n *Node, on bool) {
+	n = d.controlOf(n, d.checks)
 	if roleOf(n) == roleMenuItemRadio && on {
 		for _, o := range menuGroup(n) {
 			o.SetAttr("aria-checked", strconv.FormatBool(o == n))
@@ -433,8 +440,10 @@ func (d *Document) SetChecked(n *Node, on bool) {
 }
 
 // Selected is a select's chosen option, a tablist's selected tab, a
-// grid's selected row or a listbox's selected option, -1 for none.
+// grid's selected row or a listbox's selected option, -1 for none: n's,
+// or those of the one it holds, as a kit.Table its grid.
 func (d *Document) Selected(n *Node) int {
+	n = d.controlOf(n, d.selectsOne)
 	if s, ok := d.machine(n).(*control.Select); ok {
 		return s.Selected
 	}
@@ -452,8 +461,9 @@ func (d *Document) Selected(n *Node) int {
 
 // SetSelected chooses a select's option i, -1 for none, or selects a
 // tablist's tab i, a grid's row i (-1 for none) or a listbox's option
-// i, without events.
+// i, without events: n's, or those of the one it holds, as a kit.Table.
 func (d *Document) SetSelected(n *Node, i int) {
+	n = d.controlOf(n, d.selectsOne)
 	if s, ok := d.machine(n).(*control.Select); ok {
 		s.SetPicked(i)
 		d.sync(n, s)

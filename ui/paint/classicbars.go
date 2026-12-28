@@ -109,7 +109,7 @@ func activeThumbs(b *box.Box) (bool, bool) {
 		if horizontal {
 			thumb |= computed.BarHorizontal
 		}
-		return data.BarHover == thumb || data.BarPressed == thumb
+		return data.BarHover() == thumb || data.BarPressed() == thumb
 	}
 
 	return on(false), on(true)

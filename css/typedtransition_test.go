@@ -34,7 +34,8 @@ func transitions() map[string]style.Group {
 			style.TransitionPart{Property: "border-radius", Duration: 1, Easing: style.Easing{Kind: style.Linear}},
 			style.TransitionPart{Property: "--glow", Duration: 0.06},
 		),
-		"transition: margin-inline-start 2s cubic-bezier(0.1, -0.5, 0.2, 1.5), color 1s steps(3, start)": style.Transition(
+		"transition: margin-inline-start 2s cubic-bezier(0.1, -0.5, 0.2, 1.5)," +
+			" color 1s steps(3, jump-start)": style.Transition(
 			style.TransitionPart{
 				Property: "margin-inline-start",
 				Duration: 2,
@@ -107,11 +108,14 @@ func TestASheetDropsATransitionItCannotRunWhole(t *testing.T) {
 	notANumber, infinite := math.NaN(), math.Inf(1)
 
 	for said, parts := range map[string][]style.TransitionPart{
-		"transition-property does not take opacity, colour": {second("opacity"), second("colour")},
-		"transition-property does not take Opacity":         {second("Opacity")},
-		"transition-property does not take opacity, none":   {second("opacity"), second("none")},
-		"transition-duration does not take -1s":             {{Duration: -1}},
-		"transition-duration does not take calc(NaN * 1s)":  {{Duration: float32(notANumber)}},
+		"transition-property does not take opacity, colour; colour: did you mean color?": {
+			second("opacity"),
+			second("colour"),
+		},
+		"transition-property does not take Opacity; Opacity: did you mean opacity?": {second("Opacity")},
+		"transition-property does not take opacity, none":                           {second("opacity"), second("none")},
+		"transition-duration does not take -1s":                                     {{Duration: -1}},
+		"transition-duration does not take calc(NaN * 1s)":                          {{Duration: float32(notANumber)}},
 		"transition-duration does not take calc(infinity * 1s)": {
 			{Duration: float32(infinite)},
 		},
@@ -125,7 +129,8 @@ func TestASheetDropsATransitionItCannotRunWhole(t *testing.T) {
 		"transition-timing-function does not take cubic-bezier(0, infinity, 1, 1)": {
 			eased(style.Bezier(0, infinite, 1, 1)),
 		},
-		"transition-timing-function does not take steps(0)": {eased(style.Steps(0, style.JumpEnd))},
+		"transition-timing-function does not take steps(0)":            {eased(style.Steps(0, style.JumpEnd))},
+		"transition-timing-function does not take steps(1, jump-none)": {eased(style.Steps(1, style.JumpNone))},
 	} {
 		t.Run(said, func(t *testing.T) {
 			t.Parallel()
@@ -227,7 +232,7 @@ func TestAnElementsTransitionItCannotRunMovesNothing(t *testing.T) {
 	assert.Empty(t, doc.TransitionsOf(box))
 	assert.Equal(t, []error{rules.Warning{
 		File: "<div> style",
-		Msg:  "transition-property does not take colour, opacity",
+		Msg:  "transition-property does not take colour, opacity; colour: did you mean color?",
 	}}, doc.Warnings())
 }
 

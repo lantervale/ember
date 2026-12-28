@@ -75,7 +75,7 @@ func Write(w io.Writer, d *ui.Document, opts ...Option) error {
 		}
 		fmt.Fprintf(&b, "@font-face { font-family: %q; %s font-style: %s; "+
 			"src: url(data:font/ttf;base64,%s); }\n",
-			f.Family, f.Descriptors(), style, base64.StdEncoding.EncodeToString(f.TTF))
+			f.Family, f.Descriptors(), style, base64.StdEncoding.EncodeToString(f.Alone()))
 	}
 	set := fonts.Of(d)
 	for _, f := range set.Faces() {
@@ -131,6 +131,7 @@ func sheets(b *strings.Builder, d *ui.Document) error {
 	}
 	b.WriteString("@layer ember-user-agent {\n" + states(inline(d, renamed(look, names), nil)) + "}\n")
 	b.WriteString(truncateStart)
+	baseStyles(b, d)
 	for _, s := range d.Sheets() {
 		b.WriteString(states(inline(d, renamed(css.SheetText(s), names), s.URL)))
 	}
@@ -248,7 +249,10 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 			write("data-ember-"+p.name, "")
 		}
 	}
-	if s := dom.Data(n).Scroll; s.X != 0 || s.Y != 0 {
+	if parts := baseParts(d, n); len(parts) > 0 {
+		write(baseAttribute, baseName(parts))
+	}
+	if s := dom.Data(n).Scroll(); s.X != 0 || s.Y != 0 {
 		write("data-ember-scroll", fmt.Sprintf("%g %g", s.X, s.Y))
 	}
 	if sel := d.Selection(); !sel.Empty() {
@@ -525,6 +529,10 @@ func agentSheet(d *ui.Document) (string, error) {
 // defaultText is the default look d starts from, as CSS.
 func defaultText(d *ui.Document) (string, error) {
 	runs := agent.Own()
+	if d.BrowserSheets() {
+		runs = agent.BrowserOwn()
+	}
+
 	frames := &rules.Sheet{}
 	for _, sheet := range d.DefaultSheets() {
 		runs = append(runs, runsOf(sheet)...)
@@ -1024,10 +1032,12 @@ func variables(d *ui.Document) []css.PropertyDefinition {
 	var defs []css.PropertyDefinition
 	known := map[string]bool{}
 	learn := func(named []*rules.Variable) {
-		for _, v := range named {
-			if !known[v.Name()] {
-				known[v.Name()] = true
-				defs = append(defs, css.VariableDefinition(v))
+		for _, read := range named {
+			for v := range read.Chain() {
+				if !known[v.Name()] {
+					known[v.Name()] = true
+					defs = append(defs, css.VariableDefinition(v))
+				}
 			}
 		}
 	}
@@ -1039,6 +1049,7 @@ func variables(d *ui.Document) []css.PropertyDefinition {
 		for _, declaration := range slices.Concat(before, after) {
 			learn(declaration.Variables())
 		}
+		rules.BaseStyles(n, func(s *rules.Style) { learn(s.Variables()) })
 	}
 
 	return defs

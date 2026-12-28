@@ -16,10 +16,10 @@ type Media = conditions.Media
 var mediaFeatures = map[string]*conditions.Feature{
 	"width":                  conditions.Width,
 	"height":                 conditions.Height,
-	"device-width":           conditions.Width,
-	"device-height":          conditions.Height,
+	"device-width":           conditions.DeviceWidth,
+	"device-height":          conditions.DeviceHeight,
 	"aspect-ratio":           conditions.AspectRatio,
-	"device-aspect-ratio":    conditions.AspectRatio,
+	"device-aspect-ratio":    conditions.DeviceAspectRatio,
 	nameResolution:           conditions.Resolution,
 	"color":                  conditions.ColorBits,
 	"monochrome":             conditions.Monochrome,

@@ -32,6 +32,7 @@ type Tiled struct {
 	columns, rows  int
 	tileW, tileH   int
 	scale          float32
+	cell           geom.Vec2
 	isometric      bool
 	background     color.Color
 	parallaxOrigin geom.Vec2
@@ -58,10 +59,11 @@ type TiledObject struct {
 	ID         int
 	Name, Type string
 	// Rect is the object's x, y, width and height as Tiled saves them, in
-	// the map's pixels: a rectangle's or an ellipse's box from its top-left;
-	// a tile object's picture with y at its bottom, where it stands; a
-	// point's or a polygon's first point, sized 0. It is the box before
-	// Rotation turns it.
+	// the map's pixels, not in points (Tiled.RectOf gives its box there): a
+	// rectangle's or an ellipse's box from its top-left; a tile object's
+	// picture with y at its bottom, where it stands; a point's or a
+	// polygon's first point, sized 0. It is the box before Rotation turns
+	// it.
 	Rect geom.Rect
 	// Rotation is how far Tiled turns the object, in radians, clockwise
 	// about its x, y.
@@ -492,7 +494,10 @@ func LoadTiled(fsys fs.FS, name string, opts ...TileMapOption) (*Tiled, error) {
 	if err = t.loadTilesets(fsys, name, m, t.load); err != nil {
 		return nil, err
 	}
-	t.scale = scaleOf(m, opts)
+	t.cell, t.scale = cellPoints(m, opts), 1
+	if m.TileWidth > 0 {
+		t.scale = t.cell.X / float32(m.TileWidth)
+	}
 	if t.layers, err = t.layersOf(fsys, m.Layers, nil, firsts, m, opts); err != nil {
 		return nil, fmt.Errorf("twod: %s: %w", name, err)
 	}
@@ -616,12 +621,9 @@ func cellsOfScale(opts []TileMapOption, m tiledMap) []TileMapOption {
 	return out
 }
 
-// scaleOf is how many points a map pixel takes: the cell opts give, by
-// CellSize, over the map's, 1 without one.
-func scaleOf(m tiledMap, opts []TileMapOption) float32 {
-	if m.TileWidth <= 0 {
-		return 1
-	}
+// cellPoints is the size of a cell in points: the one opts give, by CellSize,
+// else the map's own, a point a pixel.
+func cellPoints(m tiledMap, opts []TileMapOption) geom.Vec2 {
 	var cell TileMap
 	cell.tileSize = geom.V2(float32(m.TileWidth), float32(m.TileHeight))
 	for _, o := range opts {
@@ -629,7 +631,7 @@ func scaleOf(m tiledMap, opts []TileMapOption) float32 {
 			size.tile(&cell)
 		}
 	}
-	return cell.tileSize.X / float32(m.TileWidth)
+	return cell.tileSize
 }
 
 // newTiled is what map m says of itself, its layers and tilesets yet to
@@ -1307,8 +1309,49 @@ func (t *Tiled) Rows() int { return t.rows }
 func (t *Tiled) TilePixels() (int, int) { return t.tileW, t.tileH }
 
 // Scale is how many points a map pixel takes, from the map's CellSize:
-// objects are in map pixels.
+// an object's own fields are in map pixels, RectOf's in points.
 func (t *Tiled) Scale() float32 { return t.scale }
+
+// Bounds is the rectangle the map's cells cover, in points, for a camera's
+// Bounds: from 0, 0 to its last column and row, an isometric map's round
+// its diamond. A layer's offset does not move it.
+func (t *Tiled) Bounds() geom.Rect {
+	columns, rows := float32(t.columns), float32(t.rows)
+	if t.isometric {
+		return geom.Rect{
+			X: -rows * t.cell.X / 2,
+			W: (columns + rows) * t.cell.X / 2,
+			H: (columns + rows) * t.cell.Y / 2,
+		}
+	}
+
+	return geom.Rect{
+		W: columns * t.cell.X,
+		H: rows * t.cell.Y,
+	}
+}
+
+// RectOf is the box of o in points, from its top-left corner, where o's
+// own Rect is in the map's pixels: a tile object's is the box its Sprite is
+// drawn in, a point's or a polygon's is its first point, sized 0, so its
+// Center is where it stands. It is the box before the object's Rotation
+// turns it. On an isometric map only a tile object's is where it is drawn:
+// Tiled saves the others along the map's own axes.
+func (t *Tiled) RectOf(o TiledObject) geom.Rect {
+	corner := geom.V2(o.Rect.X, o.Rect.Y)
+	if o.Tile != nil && o.Tile.Tileset != nil {
+		tileset := o.Tile.Tileset
+		x, y := tileset.anchor(t.isometric)
+		corner = corner.Add(tileset.offset).Sub(geom.V2(x*o.Rect.W, y*o.Rect.H))
+	}
+
+	return geom.Rect{
+		X: corner.X * t.scale,
+		Y: corner.Y * t.scale,
+		W: o.Rect.W * t.scale,
+		H: o.Rect.H * t.scale,
+	}
+}
 
 // Background is the map's background colour, for a game's clear colour;
 // clear when the map sets none.

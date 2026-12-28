@@ -1106,6 +1106,9 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 	if !custom && !p.keyRandoms(&d) {
 		return Declaration{}, false
 	}
+	if !custom && !p.checkSiblings(&d, foreign) {
+		return Declaration{}, false
+	}
 	late := custom || hasVar(d.value)
 	if !late {
 		if err := validate(d.name, d.value); err != nil {
@@ -1117,6 +1120,22 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 		p.warnOfUnmoved(&d)
 	}
 	return d.declaration(p.origin, late, p.sources.next()), true
+}
+
+// checkSiblings holds d, whose value waits for the element's place among its siblings
+// and for nothing the page says, to its property's grammar with a place of 1; false,
+// with a warning unless the value is foreign, where the property does not take it.
+func (p *parser) checkSiblings(d *draft, foreign bool) bool {
+	if !hasSiblingPlace(d.value) || !onlyPlaced(d.value) || hasRandom(d.value) {
+		return true
+	}
+
+	err := validate(d.name, firstSibling(d.value))
+	if err != nil && !foreign {
+		p.warnf(d.value[0].Pos, "%s: %v", d.name, err)
+	}
+
+	return err == nil
 }
 
 // keyRandoms checks the random()s of d, a declaration of a property,

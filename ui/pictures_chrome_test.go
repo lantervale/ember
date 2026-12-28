@@ -355,6 +355,11 @@ func TestAPictureOfHighFetchPriorityIsAskedForFirstAsChromes(t *testing.T) {
 	files := map[string][]byte{}
 	build := func(opts ...ui.DocumentOption) *ui.Document {
 		d := usual.Document(opts...)
+		// Chrome raises every picture it finds in view, and the order is then its own:
+		// these stay below it
+		below := html.Div(ui.Attr("style", "height: 20000px"))
+		d.Body().Append(below)
+
 		for i := range 22 {
 			name := fmt.Sprintf("p%d.png", i)
 			files[name] = b.Bytes()

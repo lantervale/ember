@@ -8,6 +8,8 @@ const (
 	behaviour      = "-behaviour"
 	element        = "-element"
 	tilesetTool    = "./tools/tileset"
+	styleExamples  = "./examples/62-style-by-example"
+	lookFlag       = "-look"
 	walls          = "{tmp}/crypt/tiled/walls.tsj"
 	tilesetFixture = "tools/tileset/testdata/crypt"
 	settings       = "{tmp}/settings"
@@ -28,6 +30,69 @@ var Shots = []Shot{ //nolint:gochecknoglobals // the guide's list of pictures
 			CaptureKeys: "enter:60-63",
 		},
 		Frame: 90,
+	},
+	{Out: "01-getting-started/style/column.png", Run: styleExamples, Args: []string{lookFlag, "column"}},
+	{Out: "01-getting-started/style/card.png", Run: styleExamples, Args: []string{lookFlag, "card"}},
+	{Out: "01-getting-started/style/grid.png", Run: styleExamples, Args: []string{lookFlag, "grid"}},
+	{Out: "01-getting-started/style/sidebar.png", Run: styleExamples, Args: []string{lookFlag, "sidebar"}},
+	{Out: "01-getting-started/style/wrap.png", Run: styleExamples, Args: []string{lookFlag, "wrap"}},
+	{Out: "01-getting-started/style/truncate.png", Run: styleExamples, Args: []string{lookFlag, "truncate"}},
+	{Out: "01-getting-started/style/overlay.png", Run: styleExamples, Args: []string{lookFlag, "overlay"}},
+	{Out: "01-getting-started/style/ratio.png", Run: styleExamples, Args: []string{lookFlag, "ratio"}},
+	{Out: "01-getting-started/style/clip.png", Run: styleExamples, Args: []string{lookFlag, "clip"}},
+	{Out: "01-getting-started/style/blur.png", Run: styleExamples, Args: []string{lookFlag, "blur"}},
+	{Out: "01-getting-started/style/gradient-text.png", Run: styleExamples, Args: []string{lookFlag, "gradient-text"}},
+	{Out: "01-getting-started/style/glow.png", Run: styleExamples, Args: []string{lookFlag, "glow"}},
+	{Out: "01-getting-started/style/badge.png", Run: styleExamples, Args: []string{lookFlag, "badge"}},
+	{Out: "01-getting-started/style/zebra.png", Run: styleExamples, Args: []string{lookFlag, "zebra"}},
+	{Out: "01-getting-started/style/theme.png", Run: styleExamples, Args: []string{lookFlag, "theme"}},
+	{
+		Out:  "01-getting-started/style/dark.png",
+		Run:  styleExamples,
+		Args: []string{lookFlag, "dark", "-dark"},
+	},
+	{
+		Out:  "01-getting-started/style/light.png",
+		Run:  styleExamples,
+		Args: []string{lookFlag, "dark"},
+	},
+	{
+		Out:  "01-getting-started/style/button.png",
+		Run:  styleExamples,
+		Args: []string{lookFlag, "button"},
+		Env:  map[string]string{CaptureMouse: "190,150@0"},
+	},
+	{
+		Out:   "01-getting-started/style/transition.png",
+		Run:   styleExamples,
+		Args:  []string{lookFlag, "transition"},
+		Env:   map[string]string{CaptureMouse: "240,150@0"},
+		Frame: 90,
+	},
+	{
+		Out:   "01-getting-started/style/pulse.png",
+		Run:   styleExamples,
+		Args:  []string{lookFlag, "pulse"},
+		Frame: 72,
+	},
+	{
+		Out:   "01-getting-started/style/sticky.png",
+		Run:   styleExamples,
+		Args:  []string{lookFlag, "sticky"},
+		Env:   map[string]string{CaptureMouse: "240,150@0;wheel:6@10"},
+		Frame: 60,
+	},
+	{
+		Out:   "01-getting-started/first-2d-game.png",
+		Run:   "./examples/63-first-2d-game",
+		Env:   map[string]string{CaptureKeys: "right:5-45;down:46-70"},
+		Frame: 90,
+	},
+	{
+		Out:   "01-getting-started/first-2d-game-pause.png",
+		Run:   "./examples/63-first-2d-game",
+		Env:   map[string]string{CaptureKeys: "right:5-20;escape:25-28"},
+		Frame: 40,
 	},
 	{Out: "03-windows/files.png", Run: "./examples/11-files"},
 	{Out: "03-windows/map.png", Run: "./examples/10-multi-window", Window: 2},

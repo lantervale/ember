@@ -32,6 +32,10 @@ type Computed struct {
 	// Customs are the custom properties (--name), their text and taint, set
 	// and inherited by css; shared by the elements alike.
 	Customs Customs
+	// Reads are the names of the custom properties its values read
+	// (var()), sorted, nil for none: what a change of the inherited ones
+	// it must be worked out again for.
+	Reads []string
 	// own is the allocation the style was made in, whose slots its
 	// groups fill when they are its own.
 	own *groups
@@ -117,6 +121,19 @@ func (s *Computed) Clone() *Computed {
 	return c
 }
 
+// WithCustoms is s with the custom properties customs and all else the
+// same, sharing s's groups, which neither writes again: the style of an
+// element whose parent passed down other custom properties, none of
+// which its values read.
+func (s *Computed) WithCustoms(customs Customs) *Computed {
+	c := new(Computed)
+	*c = *s
+	c.Customs = customs
+	c.own, c.rare, c.text, c.flex, c.grid = nil, nil, nil, nil, nil
+
+	return c
+}
+
 // Assign gives s the values of o, group by group, into groups of its
 // own: a group s shared is left as it was, and s's and o's groups stay
 // apart.
@@ -140,6 +157,7 @@ func (s *Computed) Assign(o *Computed) {
 	s.ColorInherited = o.ColorInherited
 	s.CurrentColor = o.CurrentColor
 	s.Customs = o.Customs
+	s.Reads = o.Reads
 }
 
 // OwnRare gives s a rare look of its own, a copy of the one it shared,
@@ -185,6 +203,7 @@ func (s *Computed) Start(initial, parent *Computed) {
 	s.ColorInherited = initial.ColorInherited
 	s.CurrentColor = initial.CurrentColor
 	s.Customs = initial.Customs
+	s.Reads = nil
 }
 
 // Starting is a style of initial's values whose text group is parent's
@@ -286,6 +305,15 @@ func Ensure(c *Computed) *Computed {
 //nolint:gochecknoglobals // the one zero style Zero copies
 var zero = Blank()
 
+func unlimitedHyphenation() Hyphenation {
+	auto := HyphenLimit{Auto: true}
+
+	return Hyphenation{
+		Chars: HyphenChars{Limits: [3]HyphenLimit{auto, auto, auto}, Count: 1},
+		Lines: HyphenLines{NoLimit: true},
+	}
+}
+
 // Initial is CSS's initial values, with ui's box-sizing: border-box.
 func Initial() *Computed {
 	c := Blank()
@@ -308,11 +336,13 @@ func Initial() *Computed {
 		Text: &Text{
 			Font:       Font{Family: []string{"sans-serif"}, Size: 16, Keyword: 4, Weight: 400, Stretch: 100},
 			LineHeight: LineHeight{Normal: true},
+			TextIndent: Px(0),
 			Color:      color.Color{A: 1},
 			TextAlign:  Start,
 			Orphans:    2, Widows: 2,
-			TabSize: TabSize{Spaces: 8},
-			Visible: true,
+			TabSize:     TabSize{Spaces: 8},
+			Visible:     true,
+			Hyphenation: unlimitedHyphenation(),
 		},
 		Look: &Look{
 			Opacity: 1, TransformOrigin: Size[Length]{Percent(50), Percent(50)},
@@ -457,6 +487,9 @@ type Box struct {
 	// inline-level before it left the flow: its static position is where
 	// it would stand on its line, not below it.
 	StaticInline bool
+	// HoldsItems and HoldsRuby are set on a display: contents box whose children are flex or
+	// grid items, or are in a ruby, as those of the box it stands in.
+	HoldsItems, HoldsRuby bool
 	// Float and Clear are float and clear; a float applies to a box in the
 	// flow of a block container, not to a flex or grid item or a box
 	// position takes out of the flow.
@@ -616,6 +649,8 @@ type Box struct {
 	EllipsisStart bool
 	// TextBoxTrim is text-box-trim.
 	TextBoxTrim TextBoxTrim
+	// MarginTrim is margin-trim.
+	MarginTrim MarginTrim
 }
 
 // ClampByHeight is the line count Clamp gives a box that shows as many lines
@@ -1287,6 +1322,20 @@ const (
 	TrimBoth
 )
 
+// MarginTrim is margin-trim: which edges of a block take the margins of its children
+// that meet them.
+type MarginTrim uint8
+
+const (
+	TrimMarginStart MarginTrim = 1 << iota
+	TrimMarginEnd
+
+	TrimMarginBlock = TrimMarginStart | TrimMarginEnd
+)
+
+// Has reports whether t trims at edge.
+func (t MarginTrim) Has(edge MarginTrim) bool { return t&edge != 0 }
+
 // TextEdge is an edge text-box-edge names.
 type TextEdge uint8
 
@@ -1332,15 +1381,11 @@ type HyphenLines struct {
 	NoLimit bool
 }
 
-// Hyphenation is how words break with hyphens: hyphens, and
-// hyphenate-character as getComputedStyle writes it, then the limits of
-// hyphenate-limit-chars and hyphenate-limit-lines. Nothing hyphenates
-// yet.
+// Hyphenation is the limits of hyphenate-limit-chars and
+// hyphenate-limit-lines. Nothing hyphenates yet.
 type Hyphenation struct {
-	Hyphens   string
-	Character string
-	Chars     HyphenChars
-	Lines     HyphenLines
+	Chars HyphenChars
+	Lines HyphenLines
 }
 
 // FontMetric is the measure of a font font-size-adjust keeps in
@@ -1481,10 +1526,9 @@ type Text struct {
 	SizeAdjust      FontSizeAdjust
 	Color           color.Color
 	TextAlign       TextAlign
-	// AlignLast is text-align-last and Justify text-justify, each its
-	// computed keyword; nothing lays them out yet.
-	AlignLast string
-	Justify   string
+	AlignLast       LastLine
+	// Justify is text-justify, its computed keyword; JustifyNone alone is laid out.
+	Justify string
 	// Interactivity is interactivity, its computed keyword, "" for auto;
 	// nothing makes an inert subtree of it yet.
 	Interactivity string
@@ -1550,8 +1594,10 @@ type Text struct {
 	ListName  string
 	// ListImage is list-style-image: the address of the picture a list
 	// item's marker shows in place of its list-style-type, "" for none;
-	// ListGradient the gradient it shows in its place.
+	// ListGradient the gradient it shows in its place. ListDensity is how many
+	// of the picture's pixels make one point, 0 for 1.
 	ListImage    string
+	ListDensity  float32
 	ListGradient *Gradient
 	// ListInside is list-style-position: inside, the marker the first
 	// inline box of the item's first line.
@@ -1720,6 +1766,9 @@ func (t *Text) WrapsAnywhere() bool { return t.BreakWord || t.WordBreak == WordB
 // widths: overflow-wrap: anywhere, word-break: break-word.
 func (t *Text) MinAnywhere() bool { return t.BreakAnywhere || t.WordBreak == WordBreakBreakWord }
 
+// JustifyNone is the text-justify under which no space of the text grows.
+const JustifyNone = "none"
+
 // RuleBreak is where a gap rule is cut (CSS Gaps): normal, none or
 // intersection.
 type RuleBreak uint8
@@ -1863,9 +1912,26 @@ type Image struct {
 	// Fallback is the colour an image() shows while its picture is not
 	// there, as a gradient of that one colour; nil for none.
 	Fallback *Gradient
+	// Density is how many pixels of the picture make one point, an
+	// image-set()'s resolution; 0 stands for 1.
+	Density float32
 	// Text is the source as getComputedStyle writes it, "" where no
 	// cascade wrote it.
 	Text string
+}
+
+// Scale is how many pixels of the picture make one point (Density).
+func (i *Image) Scale() float32 { return densityOr1(i.Density) }
+
+// ListScale is how many pixels of list-style-image's picture make one point.
+func (t *Text) ListScale() float32 { return densityOr1(t.ListDensity) }
+
+func densityOr1(density float32) float32 {
+	if density <= 0 {
+		return 1
+	}
+
+	return density
 }
 
 // Solid is a picture of one colour: a linear gradient from c to c, drawn

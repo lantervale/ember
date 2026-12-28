@@ -138,10 +138,10 @@ func functionParam(cs []Component) (funcParam, error) {
 // a whole syntax in type().
 func typeOf(cs []Component) (syntax, error) {
 	if len(cs) == 1 && cs[0].Kind == Function && strings.EqualFold(cs[0].Text, "type") {
-		return parseSyntax(join(cs[0].Args))
+		return parseSyntax(syntaxText(cs[0].Args))
 	}
 
-	syn, err := parseSyntax(join(cs))
+	syn, err := parseSyntax(syntaxText(cs))
 	if err != nil {
 		return syntax{}, err
 	}
@@ -412,7 +412,7 @@ func (r reader) readArguments(fr *frame, args [][]Component) bool {
 }
 
 // readDefaults works out the defaults fr's parameters are left, each in the
-// call itself, where it reads the other parameters but no local; false when
+// call itself, where it reads the parameters before it but no local; false when
 // one of them calls the function.
 func (r reader) readDefaults(fr *frame) bool {
 	entered := &functionEntry{fn: fr.fn}
@@ -547,10 +547,12 @@ func (r reader) frameOf(name string) int {
 
 // parameter is the value of name in the call at depth at, for its argument or
 // by default; nil for the guaranteed-invalid value, and where the function has
-// no such parameter.
+// no such parameter. The defaults are worked out in turn, so one still left is
+// asked for by its own default, a cycle, or by an earlier parameter's, for which
+// it has no value yet.
 func (r reader) parameter(at int, name string) []Component {
 	fr := r.frames[at]
-	if prm, left := fr.defaults[name]; left {
+	if prm, left := fr.defaults[name]; left && slices.Contains(fr.resolving, name) {
 		return r.defaultValue(at, prm)
 	}
 

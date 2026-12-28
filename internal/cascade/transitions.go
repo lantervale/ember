@@ -42,7 +42,11 @@ type Transitions struct {
 	watcher func(n *dom.Node)
 	m, pm   matcher
 	// computed counts the elements restyled, for tests.
-	computed int
+	computed   int
+	recustomed int
+	restyles   Restyles
+	// stylesQueried is set when a container rule reads style (customspass.go).
+	stylesQueried bool
 	// cache answers an element like one restyled before (stylecache.go),
 	// and inlines keeps the parsed style attributes.
 	cache   styleCache
@@ -108,6 +112,8 @@ type Transitions struct {
 	// told are what the transitions did since TransitionEvents.
 	told  []TransitionEvent
 	rekey bool
+	// resheeted is set when the sheets are not those Compute last restyled by.
+	resheeted bool
 	// km and kpm match the elements whose keyframes are worked out,
 	// probed counting them.
 	km, kpm matcher
@@ -321,7 +327,8 @@ func (t *Transitions) SetTitleBarArea(a conditions.TitleBarArea) bool {
 	return t.stale
 }
 
-// SetSafeArea gives env(safe-area-inset-*) what the phone covers, and reports
+// SetSafeArea gives env(safe-area-inset-*) and env(keyboard-inset-height) what
+// the phone and its keyboard cover, and reports
 // whether the next Compute restyles the tree: one that read them since it was
 // last styled whole, when the area changed.
 func (t *Transitions) SetSafeArea(a conditions.SafeArea) bool {
@@ -359,10 +366,10 @@ func (t *Transitions) SetInitialFamily(family []string) {
 
 // MeasureInk has a drop cap (initial-letter) ask ink where its glyphs
 // draw, as Chrome sizes the box round their ink; without it the box is
-// as long as the letters' advance.
-func (t *Transitions) MeasureInk(ink func(f computed.Font, text string, o computed.TextOrientation) (start,
-	length float32,
-	ok bool)) {
+// as long as the letters' advance, and ends at their baseline.
+func (t *Transitions) MeasureInk(
+	ink func(f computed.Font, text string, o computed.TextOrientation) (computed.Ink, bool),
+) {
 	t.touch()
 	t.env.ink = ink
 }
@@ -397,6 +404,7 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 		}
 	}
 	t.rekey = true
+	t.resheeted = t.all != nil
 	t.given = slices.Clone(sheets)
 	all := t.defaultSheets()
 	t.defaultCount = len(all)
@@ -405,6 +413,7 @@ func (t *Transitions) SetSheets(sheets []*rules.Sheet) {
 	t.hintings = hintingsOf(t.all)
 	t.styles, t.stylesOn = nil, counterStylesOn(t.all, t.media)
 	t.off, t.ranks, t.queries = mediaOff(t.all, t.media), LayerRanks(t.all), containerQueries(t.all)
+	t.stylesQueried = slices.ContainsFunc(t.queries, (*conditions.ContainerRule).ReadsStyle)
 	t.starts = startingRules(t.all)
 	t.startOff = rulesOff(t.all, t.media, true)
 	t.definedOn = RegistrarPlug.On(t.all, holdsFor(t.media))
@@ -424,6 +433,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		return nil
 	}
 	t.SetSheets(sheets)
+	t.restyles = Restyles{}
 	t.m.defaults, t.pm.defaults = t.defaultCount, t.defaultCount
 	t.m.off, t.pm.off, t.m.ranks, t.pm.ranks, t.m.env, t.pm.env = t.off, t.off, t.ranks, t.ranks, &t.env, &t.env
 	if t.changed == nil {
@@ -433,26 +443,31 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		t.styles = authorStyles(t.all, t.media)
 	}
 	r := restyler{
-		sheets:      t.all,
-		hintings:    t.hintings,
-		styles:      t.styles,
-		changed:     t.changed,
-		m:           &t.m,
-		pm:          &t.pm,
-		over:        t.overrides,
-		transit:     t.transition,
-		transits:    t.Running,
-		afterChange: t.after,
-		computed:    &t.computed,
-		overlay:     t.overlay,
-		viewport:    t.viewport,
-		browser:     t.browser,
-		shown:       t.shown,
-		env:         &t.env,
-		cache:       &t.cache,
-		inlines:     &t.inlines,
-		vars:        &t.vars,
+		sheets:        t.all,
+		hintings:      t.hintings,
+		styles:        t.styles,
+		changed:       t.changed,
+		again:         t.recounted,
+		m:             &t.m,
+		pm:            &t.pm,
+		over:          t.overrides,
+		transit:       t.transition,
+		transits:      t.Running,
+		afterChange:   t.after,
+		computed:      &t.computed,
+		retaken:       &t.recustomed,
+		stylesQueried: t.stylesQueried,
+		overlay:       t.overlay,
+		viewport:      t.viewport,
+		browser:       t.browser,
+		shown:         t.shown,
+		env:           &t.env,
+		cache:         &t.cache,
+		inlines:       &t.inlines,
+		vars:          &t.vars,
+		resheeted:     t.resheeted,
 	}
+	t.resheeted = false
 	if t.cache.open(t.all, t.stale) {
 		t.vars.clear()
 	}
@@ -464,11 +479,11 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	if t.stale {
 		t.wholes = append(t.wholes, t.cause())
 	}
-	r.run(root, t.stale)
+	r.learnBelow(root, false)
+	learned := t.registerLearned()
+	r.run(root, t.stale || learned)
+	t.restyles = r.restyles
 	t.stale = false
-	if t.registerLearned() {
-		r.run(root, true)
-	}
 	if (len(t.anims) > 0 || t.rekey) && t.animate() {
 		r.run(root, false)
 	}
@@ -567,6 +582,15 @@ func (t *Transitions) WholeRestyles() []string {
 // Restyled is how many elements Compute has worked the style of out so
 // far: what a change cost, for tests and tools.
 func (t *Transitions) Restyled() int { return t.computed }
+
+// Restyles is why the elements the last Compute worked out were: for
+// tools reading what a change cost.
+func (t *Transitions) Restyles() Restyles { return t.restyles }
+
+// Recustomed is how many elements took their old style with the custom
+// properties their parent passed down, worked out again for nothing else
+// (customspass.go).
+func (t *Transitions) Recustomed() int { return t.recustomed }
 
 // Cached is how many of them its cache answered (decision 0285).
 func (t *Transitions) Cached() int { return t.cache.hits }
@@ -1035,34 +1059,38 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 // carry shows c as the colour of n's children that inherit it, and of
 // theirs, its ::marker's among them.
 func (t *Transitions) carry(n *dom.Node, c color.Color) {
-	kids := n.Flow()
-	if g := dom.Data(n).MarkerNode; g != nil {
-		kids = append(slices.Clip(kids), g)
+	for k := range dom.Drawn(n) {
+		t.carryTo(k, c)
 	}
-	for _, k := range kids {
-		if k.IsText() {
-			continue
-		}
-		s := dom.Data(k).Style
-		if s == nil || !s.ColorInherited {
-			continue
-		}
-		a := t.nodes[k]
-		if a == nil {
-			a = &nodeAnim{runs: map[int]*run{}}
-			t.nodes[k] = a
-		}
-		if t.ownColor(k, a) {
-			continue
-		}
-		if !a.touched {
-			t.build(k, a)
-		}
-		a.follows = !t.own(k, a)
-		a.shown.Color = c
-		a.shown.FollowColor(c)
-		t.carry(k, c)
+	if g := dom.Data(n).MarkerNode(); g != nil {
+		t.carryTo(g, c)
 	}
+}
+
+// carryTo is carry for k, drawn in the element that shows c.
+func (t *Transitions) carryTo(k *dom.Node, c color.Color) {
+	if k.IsText() {
+		return
+	}
+	s := dom.Data(k).Style
+	if s == nil || !s.ColorInherited {
+		return
+	}
+	a := t.nodes[k]
+	if a == nil {
+		a = &nodeAnim{runs: map[int]*run{}}
+		t.nodes[k] = a
+	}
+	if t.ownColor(k, a) {
+		return
+	}
+	if !a.touched {
+		t.build(k, a)
+	}
+	a.follows = !t.own(k, a)
+	a.shown.Color = c
+	a.shown.FollowColor(c)
+	t.carry(k, c)
 }
 
 // setShown points n and its text nodes at s.

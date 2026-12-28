@@ -169,7 +169,7 @@ func TestAPasswordScrollsAlongItsBulletsAndAPlaceholderScrollsNothing(t *testing
 	}
 	w.RunFrames(2)
 	b = d.tree.Of[secret]
-	bullets := d.fonts.Advance(dom.Data(dom.Data(secret).Shadow).Style.Font, strings.Repeat("•", 20))
+	bullets := d.fonts.Advance(dom.Data(dom.Data(secret).Shadow()).Style.Font, strings.Repeat("•", 20))
 	assert.InDelta(t, bullets+1, b.Content.X-b.Padding.Horizontal(), 0.5, "the bullets' width, not the narrow letters'")
 	assert.True(t, caretShows(t, d, secret))
 }

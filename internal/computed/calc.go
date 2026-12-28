@@ -10,6 +10,33 @@ import (
 // Chrome lays out.
 const MaxLength = 1 << 25
 
+// MaxAngle is the angle in degrees an infinite calc() stands for: Chrome's, a whole
+// number of turns.
+const MaxAngle = 2867080569122160
+
+// Whole is v as an integer: rounded, halves up, and held in 32 bits as Chrome holds
+// one, NaN 0.
+func Whole(v float64) int {
+	if math.IsNaN(v) {
+		return 0
+	}
+
+	rounded := math.Floor(v + 0.5)
+
+	return int(min(max(rounded, math.MinInt32), math.MaxInt32))
+}
+
+// Radians is an angle of degrees in radians, MaxAngle no turn at all, which the
+// precision of a float would make another.
+func Radians(degrees float64) float64 {
+	greatest := float32(MaxAngle)
+	if math.Abs(degrees) >= float64(greatest) {
+		return 0
+	}
+
+	return degrees * math.Pi / 180
+}
+
 // Calc is a length-percentage with math functions over percentages in it,
 // as the steps that work it out on a stack, encoded in a string so that
 // one value is one Handle and lengths compare as their fields.
@@ -37,6 +64,8 @@ const (
 	CalcDiv
 	CalcMin
 	CalcMax
+	// CalcClamp is clamp(): its least, its value and its most.
+	CalcClamp
 	CalcRoundNearest
 	CalcRoundUp
 	CalcRoundDown
@@ -86,6 +115,34 @@ func NewCalc(steps []CalcStep) Calc {
 		}
 	}
 	return Calc{code: string(b)}
+}
+
+// Steps are the steps c was made of.
+func (c *Calc) Steps() []CalcStep {
+	var steps []CalcStep
+	code := c.code
+	for len(code) > 0 {
+		s := CalcStep{Op: CalcOp(code[0])}
+		operands := []byte(code[1:s.Op.head()])
+		code = code[s.Op.head():]
+
+		switch s.Op { //nolint:exhaustive // every other step holds how many it takes
+		case CalcPush:
+			s.Px = math.Float64frombits(binary.LittleEndian.Uint64(operands))
+			s.Percent = math.Float64frombits(binary.LittleEndian.Uint64(operands[8:]))
+		case CalcScale:
+			s.Px = math.Float64frombits(binary.LittleEndian.Uint64(operands))
+		default:
+			s.N = int(binary.LittleEndian.Uint32(operands))
+		}
+		if s.Op.anchored() {
+			s.Anchor, code = readAnchor(code)
+		}
+
+		steps = append(steps, s)
+	}
+
+	return steps
 }
 
 // SumCalcs is the sum of each of parts times its factor, as one Calc.
@@ -246,6 +303,9 @@ func (op CalcOp) Apply(args []float64) float64 {
 		}
 		return a
 	}
+	if op == CalcClamp {
+		return max(a, min(args[1], args[2]))
+	}
 	if f, ok := calcFolds[op]; ok {
 		for _, b := range args[1:] {
 			a = f(a, b)
@@ -273,7 +333,7 @@ var calcFolds = map[CalcOp]func(a, b float64) float64{
 	CalcDiv:   func(a, b float64) float64 { return a / b },
 	CalcMin:   func(a, b float64) float64 { return min(a, b) },
 	CalcMax:   func(a, b float64) float64 { return max(a, b) },
-	CalcHypot: math.Hypot,
+	CalcHypot: hypot,
 }
 
 //nolint:gochecknoglobals,exhaustive // what the ops of two arguments do to them
@@ -282,8 +342,42 @@ var calcBinary = map[CalcOp]func(a, b float64) float64{
 	CalcRoundUp:      func(a, b float64) float64 { return round(CalcRoundUp, a, b) },
 	CalcRoundDown:    func(a, b float64) float64 { return round(CalcRoundDown, a, b) },
 	CalcRoundToZero:  func(a, b float64) float64 { return round(CalcRoundToZero, a, b) },
-	CalcMod:          mod, CalcRem: math.Mod, CalcAtan2: math.Atan2, CalcPow: math.Pow,
-	CalcLog: func(a, b float64) float64 { return math.Log(a) / math.Log(b) },
+	CalcMod:          mod, CalcRem: math.Mod, CalcAtan2: math.Atan2, CalcPow: pow,
+	CalcLog: logarithm,
+}
+
+// hypot is the root of the sum of the squares of a and b, NaN where one is: IEEE 754
+// has it infinite beside an infinity.
+func hypot(a, b float64) float64 {
+	if math.IsNaN(a) || math.IsNaN(b) {
+		return math.NaN()
+	}
+
+	return math.Hypot(a, b)
+}
+
+// pow is a to the power b, NaN where one is, and for 1 or -1 to an infinite power:
+// IEEE 754 has those 1.
+func pow(a, b float64) float64 {
+	isUndecided := math.Abs(a) == 1 && math.IsInf(b, 0)
+	if math.IsNaN(a) || math.IsNaN(b) || isUndecided {
+		return math.NaN()
+	}
+
+	return math.Pow(a, b)
+}
+
+// logarithm is the logarithm of a in base b: NaN for a base no logarithm has, 1, 0 or
+// less, and a zero above 0 for a of 1, whatever the base.
+func logarithm(a, b float64) float64 {
+	if b <= 0 || b == 1 {
+		return math.NaN()
+	}
+	if a == 1 && !math.IsNaN(b) {
+		return 0
+	}
+
+	return math.Log(a) / math.Log(b)
 }
 
 func sign(a float64) float64 {

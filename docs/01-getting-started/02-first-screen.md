@@ -14,23 +14,20 @@ You need what [Getting started](README.md#what-you-need) lists: Go, a C compiler
 mkdir hello
 cd hello
 go mod init example.com/hello
-go get github.com/lantervale/ember@main
+GOPROXY=direct go get github.com/lantervale/ember@main
 ```
 
-The program loads wgpu-native, the WebGPU library, when it starts. ember's own script fetches it; run it from the module cache, and ask it to put the library in a folder of yours:
+`GOPROXY=direct` asks the repository for its latest `main`, where Go's module proxy can answer with a commit an hour old and the compiler then fails on a name this guide uses (`undefined: style.CenterChildren`). In PowerShell, set it first: `$env:GOPROXY = "direct"`, then `go get github.com/lantervale/ember@main`. Once a release holds what the guide shows, a plain `go get github.com/lantervale/ember@latest` is enough.
+
+Save the program below as `main.go` and run `go mod tidy`. The program loads wgpu-native, the WebGPU library, when it starts: one command fetches it, once, into your own caches, where every program run with `go run` or `go build` finds it:
 
 ```sh
-EMBER_WGPU_FETCH_INTO=$PWD/wgpu \
-  sh "$(go list -m -f '{{.Dir}}' github.com/lantervale/ember)/internal/wgpu/scripts/fetch.sh"
+go run github.com/lantervale/ember/tools/wgpu
 ```
 
-It writes `wgpu/<os>-<arch>/`, with `libwgpu_native.dylib` on macOS, `libwgpu_native.so` on Linux and `wgpu_native.dll` on Windows. Tell the program where it is, on macOS for instance (the other places a game looks are in [Where a game finds the library](README.md#where-a-game-finds-the-library)):
+It checks the archive's checksum, and says where the library is. Run again, it finds it there. A program started without the library says so and gives this command; the other places a game looks are in [Where a game finds the library](README.md#where-a-game-finds-the-library).
 
-```sh
-export EMBER_WGPU_LIB=$PWD/wgpu/darwin-arm64/libwgpu_native.dylib
-```
-
-Save the program below as `main.go`, run `go mod tidy`, and `go run .` opens the window.
+Then `go run .` opens the window.
 
 ## The first window
 

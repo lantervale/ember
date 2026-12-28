@@ -21,7 +21,7 @@ import (
 // the panic and its stack are a line of the error log; the Document
 // that panicked is let go of, and is not to be shown again. Without it
 // the panic goes on, as any other of the program's.
-func Guarded() Arg { return option(func(n *Node) { dom.Data(n).Guarded = true }) }
+func Guarded() Arg { return option(func(n *Node) { dom.Data(n).SetGuarded(true) }) }
 
 // FrameError is the panic of a Document in a guarded iframe, and the
 // stack where it was raised.
@@ -40,7 +40,7 @@ func (d *Document) FrameBroken(n *Node) error {
 	if n == nil || n.IsText() || n.Tag() != dom.Iframe {
 		return nil
 	}
-	return dom.Data(n).Broken
+	return dom.Data(n).Broken()
 }
 
 // Frame is the Document the iframe n shows, nil for none and for what
@@ -57,14 +57,14 @@ func (d *Document) SetFrame(n *Node, child *Document) {
 	if n == nil || n.IsText() || n.Tag() != dom.Iframe {
 		return
 	}
-	dom.Data(n).Broken = nil
+	dom.Data(n).SetBroken(nil)
 	if frameOf(n) == child {
 		return
 	}
 	if was := frameOf(n); was != nil {
 		was.unframe(n)
 	}
-	dom.Data(n).Frame = child
+	dom.Data(n).SetFrame(child)
 	d.replay.repaint = true
 }
 
@@ -93,7 +93,7 @@ func frameOf(n *Node) *Document {
 	if n == nil || n.IsText() || n.Tag() != dom.Iframe {
 		return nil
 	}
-	child, _ := dom.Data(n).Frame.(*Document)
+	child, _ := dom.Data(n).Frame().(*Document)
 	return child
 }
 
@@ -128,7 +128,7 @@ func frameDraw(n *Node) func(c *twod.Canvas) {
 		c.SetScope(append(slices.Clone(prev), path...))
 		switch {
 		case kept.Holding() && child.drawHeld(c):
-		case dom.Data(n).Guarded:
+		case dom.Data(n).Guarded():
 			guarded(c, n, child)
 		default:
 			child.Draw(c)
@@ -154,7 +154,8 @@ func guarded(c *twod.Canvas, n *Node, child *Document) {
 		child.unframe(n)
 	}()
 	child.framed = nil
-	dom.Data(n).Frame, dom.Data(n).Broken = nil, broken
+	dom.Data(n).SetFrame(nil)
+	dom.Data(n).SetBroken(broken)
 }
 
 // unframe lets go of the Document as the one n shows.
@@ -163,7 +164,7 @@ func (d *Document) unframe(n *Node) {
 		return
 	}
 	d.framed = nil
-	d.hovered, d.pressed = nil, nil
+	d.hovered, d.pressed, d.finger = nil, nil, nil
 	d.moveFocus(func() bool {
 		d.focus.Blur()
 		return true
@@ -201,7 +202,7 @@ func (d *Document) syncFrames() {
 			child.unframe(n)
 		}
 		if !placed && frameOf(n) == child && !inDocument(n) {
-			dom.Data(n).Frame = nil
+			dom.Data(n).SetFrame(nil)
 		}
 	}
 	clear(d.framedAt)
@@ -238,7 +239,7 @@ func inDocument(n *Node) bool {
 	for n.Parent() != nil {
 		n = n.Parent()
 	}
-	return n.Tag() == dom.HTML && dom.Data(n).Root
+	return n.Tag() == dom.HTML && dom.Data(n).Root()
 }
 
 // askedOf tells the Document around d, if any, that a Focus was given
@@ -289,7 +290,7 @@ func (d *Document) leaveFrame(dir geom.Vec2) {
 		return
 	}
 	host := f.host
-	if !host.moveFocus(func() bool { return host.focus.MoveFrom(f.n.Box(), dir) }) {
+	if !host.focusFrom(f.n.Box(), dir, false) {
 		host.leaveFrame(dir)
 		return
 	}
@@ -311,10 +312,7 @@ func (d *Document) enterFrame(dir geom.Vec2) {
 	d.focus.Set(n, false)
 	v := child.viewport
 	from := geom.Rect{X: v.X - dir.X*v.W, Y: v.Y - dir.Y*v.H, W: v.W, H: v.H}
-	if child.moveFocus(func() bool {
-		child.focus.Blur()
-		return child.focus.MoveFrom(from, dir)
-	}) {
+	if child.focusFrom(from, dir, true) {
 		child.framed.entered = true
 		child.enterFrame(dir)
 	}
@@ -337,7 +335,8 @@ func (d *Document) shielded() bool {
 	if f == nil {
 		return false
 	}
-	if len(d.pressed) > 0 || d.capture != nil || d.dragging != nil || d.drag != nil || d.held != nil || d.sel.held ||
+	if len(d.pressed) > 0 || d.finger != nil || d.capture != nil ||
+		d.dragging != nil || d.drag != nil || d.held != nil || d.sel.held ||
 		d.sel.rightArmed || d.selectOpen() {
 		return false
 	}

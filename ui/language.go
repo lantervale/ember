@@ -8,7 +8,7 @@ import "github.com/lantervale/ember/internal/dom"
 func Language(tag string) DocumentOption { return func(d *Document) { d.SetLanguage(tag) } }
 
 // Language is the Document's language, "" unless set.
-func (d *Document) Language() string { return dom.Data(d.html).Language }
+func (d *Document) Language() string { return dom.Data(d.html).Language() }
 
 // SetLanguage changes the Document's language; what reads it is styled
 // again at the next frame.

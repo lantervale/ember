@@ -3,6 +3,9 @@ package draw //nolint:testpackage // white-box: reaches draw's unexported state
 import (
 	"os"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAFaceDrawsOnlyTheCharactersOfItsRanges(t *testing.T) {
@@ -33,6 +36,22 @@ func TestACharacterOnItsWayDrawsAsNothing(t *testing.T) {
 	}
 }
 
+// Layout measures a character no face has as the face's own missing glyph, glyph 0: the
+// "?" standing for it takes that room, or the text after it would be drawn elsewhere
+// than layout has it.
+func TestACharacterNoFaceHasTakesTheRoomOfTheMissingGlyph(t *testing.T) {
+	const lacked = "二"
+	f := Regular.Size(16)
+	missing := f.advance(0, 0)
+	question := f.Measure("?").X
+	require.NotEqual(t, missing, question, "Go's missing glyph and its question mark differ")
+
+	assert.Equal(t, missing, f.Measure(lacked).X)
+	assert.Equal(t, missing+f.Measure("a").X, f.Measure(lacked+"a").X)
+	assert.Equal(t, 2*missing, f.Measure("\uFEDF\u200C\uFE8E").X, "where the face's layout shapes the run too")
+	assert.Equal(t, question, f.Measure("?").X, "a question mark written keeps its own")
+}
+
 func TestAFaceKernedByGPOSDrawsItsPairsCloser(t *testing.T) {
 	data, err := os.ReadFile("testdata/go-kerned.ttf")
 	if err != nil {
@@ -51,4 +70,16 @@ func TestAFaceKernedByGPOSDrawsItsPairsCloser(t *testing.T) {
 	if got, want := f.Measure("AV").X, a+v-200.0/2048*20; got < want-0.01 || got > want+0.01 {
 		t.Errorf("AV is %v wide, want %v: a pair GPOS does not hold must not hide the one it does", got, want)
 	}
+}
+
+// HarfBuzz stands an em of nothing for an ideographic space a face lacks, as for an em
+// space. Chrome has it drawn by another of the machine's faces, whose line is taller.
+func TestAnIdeographicSpaceNoFaceHasIsAnEmOfNothing(t *testing.T) {
+	const size = 16
+	f := Regular.Size(size)
+
+	g := f.glyph('\u3000')
+
+	assert.InDelta(t, size, g.advance, 0.001)
+	assert.True(t, g.rect.Empty(), "it draws %v", g.rect)
 }

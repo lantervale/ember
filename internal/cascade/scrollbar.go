@@ -23,12 +23,12 @@ const barGutter = 15
 func (r *restyler) scrollbars(c *computed.Computed, n *dom.Node, rem float32, viewport bool,
 	parent *computed.Computed) {
 	data := dom.Data(n)
-	own := data.BarsOwn
+	own := data.BarsOwn()
 	if c.ScrollbarWidth > 0 && !c.ScrollbarColored && !c.ScrollbarThin && r.may(n, selectors.Scrollbar) {
 		own = r.part(n, c, rem, selectors.Scrollbar, 0)
 	}
-	whole := r.restylesBars(data, c) || !own.Equal(data.BarsOwn)
-	data.BarsOwn = own
+	whole := r.restylesBars(data, c) || !own.Equal(data.BarsOwn())
+	data.SetBarsOwn(own)
 	if c.Resizable() {
 		c.Resizer = r.part(n, c, rem, selectors.Resizer, 0)
 		if !whole && data.Style != nil {
@@ -39,14 +39,16 @@ func (r *restyler) scrollbars(c *computed.Computed, n *dom.Node, rem float32, vi
 		r.viewportBars(c, n, rem, parent)
 	}
 	if c.ScrollbarWidth == 0 || c.ScrollbarColored || c.ScrollbarThin || !r.may(n, selectors.Scrollbar) {
-		data.BarsShown = nil
+		data.SetBarsShown(nil)
 		return
 	}
-	p := r.barParts(c, c, n, rem, data.BarHover, data.BarPressed)
+	p := r.barParts(c, c, n, rem, data.BarHover(), data.BarPressed())
 	if !whole {
-		p = data.BarsStale.Kept(data.BarsShown, p)
+		p = data.BarsStale().Kept(data.BarsShown(), p)
 	}
-	data.BarsShown, data.BarsStale, data.BarsInactive = p, computed.BarStale{}, r.env.inactive
+	data.SetBarsShown(p)
+	data.SetBarsStale(computed.BarStale{})
+	data.SetBarsInactive(r.env.inactive)
 	if p != nil {
 		c.Scrollbar, c.ScrollbarWidth, c.ScrollbarHeight = p.Parts, p.Width, p.Height
 		c.ScrollbarNone = p.Parts == nil
@@ -60,7 +62,7 @@ func (r *restyler) scrollbars(c *computed.Computed, n *dom.Node, rem float32, vi
 // caller's.
 func (r *restyler) restylesBars(data *dom.Pipeline, c *computed.Computed) bool {
 	old := data.Style
-	if old == nil || data.BarsShown == nil || data.BarsInactive != r.env.inactive {
+	if old == nil || data.BarsShown() == nil || data.BarsInactive() != r.env.inactive {
 		return true
 	}
 	was := old.Clone()
@@ -86,7 +88,7 @@ func (r *restyler) viewportBars(c *computed.Computed, n *dom.Node, rem float32, 
 		return
 	}
 	data := dom.Data(root)
-	c.ViewportBars = r.barParts(view, c, n, rem, data.BarHover, data.BarPressed)
+	c.ViewportBars = r.barParts(view, c, n, rem, data.BarHover(), data.BarPressed())
 }
 
 // barParts styles the bars of a scroller of style box from the rules for
@@ -200,5 +202,7 @@ func (r *restyler) part(n *dom.Node, el *computed.Computed, rem float32, name st
 	c := computed.Starting(initial, el)
 	x := &ctx{c: c, parent: el, em: el.Font.Size, rem: rem, env: r.env, overlay: r.overlay, node: n, self: true}
 	x.cascaded(casc, false)
+	r.partReads = append(r.partReads, x.reads...)
+	c.Reads = x.readNames()
 	return c
 }

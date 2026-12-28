@@ -33,10 +33,19 @@ type Feed interface {
 	// frame after a change reads no movement, whatever jump the pointer
 	// made as it was locked or given back.
 	SetPointerLocked(on bool)
+	// SetTouchOnly says that the device has a touchscreen and no mouse, a phone, for as
+	// long as the window lives. TouchOnly reports it.
+	SetTouchOnly()
+	TouchOnly() bool
 	// PointerGone reports whether the pointer is out of the window, over nothing in
 	// it. One that drags something out of the window is not gone until its button is
 	// let go.
 	PointerGone() bool
+	// CancelPress says that the system took the pointer for itself, as iOS does a finger
+	// for a swipe to another app: what it holds is let go of out of the window.
+	// PressCancelled reports it, for the frame that sees the buttons up.
+	CancelPress()
+	PressCancelled() bool
 	// SetTextCaret says that a text field has the keyboard, for the rest of
 	// this frame and all of the next, and where its caret is in window
 	// points: an input method puts its list of candidates there.

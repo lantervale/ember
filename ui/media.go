@@ -5,6 +5,7 @@ import (
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui/media"
 	"github.com/lantervale/ember/ui/paint"
@@ -219,9 +220,18 @@ func (d *Document) systemHighlight() paint.Highlight {
 func TouchOnly() DocumentOption { return func(d *Document) { d.touchOnly = true } }
 
 // TouchOnly reports whether the Document answers as on a device with no
-// mouse: as the program said, or its host in an iframe.
+// mouse: as the program said, or its host in an iframe, or its window on a
+// phone.
 func (d *Document) TouchOnly() bool {
-	return d.touchOnly || d.framed != nil && d.framed.host.TouchOnly()
+	switch {
+	case d.touchOnly:
+		return true
+	case d.framed != nil:
+		return d.framed.host.TouchOnly()
+	case d.owner.win != nil:
+		return inputfeed.Of(d.owner.win.Input()).TouchOnly()
+	}
+	return false
 }
 
 // SetTouchOnly changes the answer from the next layout.
@@ -235,7 +245,8 @@ var initialFont = computed.Font{Family: []string{"sans-serif"}, Size: 16, Weight
 
 // medium is what the Document answers the media features that aren't
 // its viewport's with. The pointer is its window's, the outermost
-// Document's, and so is whether that window is inactive.
+// Document's, and so are the screen, its viewport, and whether that
+// window is inactive.
 func (d *Document) medium() conditions.Media {
 	top := d
 	for top.framed != nil {
@@ -244,6 +255,9 @@ func (d *Document) medium() conditions.Media {
 	m := conditions.Media{Dark: d.ColorScheme() == platform.AppearanceDark, ReducedMotion: d.ReducedMotion(),
 		ForcedColors: d.ForcedColors(), Touch: top.touch, TouchOnly: d.TouchOnly(), Font: d.fontUnits(d.initialFont),
 		Inactive: top.inactive}
+	if d.framed != nil {
+		m.ScreenWidth, m.ScreenHeight = top.laidAt.X, top.laidAt.Y
+	}
 	if c := d.Contrast(); c != ContrastNoPreference {
 		m.Contrast = c.String()
 	}
@@ -283,7 +297,8 @@ func (d *Document) titleBarArea(size geom.Vec2) media.TitleBarArea {
 	return media.TitleBarArea{X: a.Left / z, Width: max(size.X-(a.Left+a.Right)/z, 0), Height: a.Height / z}
 }
 
-// safeArea is what env(safe-area-inset-*) reads: what the phone covers of the
+// safeArea is what env(safe-area-inset-*) and env(keyboard-inset-height)
+// read: what the phone and its keyboard cover of the
 // Document's window, in the Document's points; nothing for a Document in an
 // iframe.
 func (d *Document) safeArea() media.SafeArea {
@@ -300,5 +315,7 @@ func (d *Document) safeArea() media.SafeArea {
 		Right:  area.Right / zoom,
 		Bottom: area.Bottom / zoom,
 		Left:   area.Left / zoom,
+
+		Keyboard: area.Keyboard / zoom,
 	}
 }

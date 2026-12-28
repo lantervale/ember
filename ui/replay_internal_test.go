@@ -71,7 +71,7 @@ func TestContentScrolledUnderAStillPointerTakesTheHover(t *testing.T) {
 	d, win, frames := quietDoc(t, geom.V2(50, 50), sc)
 	require.True(t, rows[2].State().Has(dom.Hover))
 
-	dom.Data(sc).Scroll = geom.V2(0, 40)
+	dom.Data(sc).SetScroll(geom.V2(0, 40))
 	d.scrolled = true
 	frames(1)
 	assert.True(t, rows[4].State().Has(dom.Hover), "the row now under the pointer, that frame")
@@ -174,7 +174,7 @@ func TestArrowsReachWhatAScrollBroughtBeside(t *testing.T) {
 	d.Focus(from)
 	frames(2)
 
-	dom.Data(sc).Scroll = geom.V2(0, 220)
+	dom.Data(sc).SetScroll(geom.V2(0, 220))
 	d.scrolled = true
 	frames(2)
 	win.Input().SetKey(input.KeyRight, true)

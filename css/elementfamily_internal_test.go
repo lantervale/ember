@@ -30,7 +30,7 @@ func TestASpacingIsReadThenResolvedOnTheElement(t *testing.T) {
 func TestAnOffsetIsResolvedOnTheElement(t *testing.T) {
 	t.Parallel()
 
-	style := resolvedOn(t, cascade.Element{Root: 16}, "outline-offset: 2rem; object-position: right 10px bottom")
+	style := resolvedOn(t, cascade.Element{Root: 16}, "outline-offset: 2rem; object-position: right 10px top 100%")
 
 	assert.InDelta(t, 32, style.OutlineOffset, 0)
 	assert.True(t, style.ObjectPosition.FromRight)
@@ -70,11 +70,11 @@ func TestTheLonghandsOfTheElementReadOnceAtParse(t *testing.T) {
 			t.Helper()
 			assert.True(t, specifiedAs[values.TabSize](t, s).Spaces)
 		},
-		"object-position: right 10px bottom": func(t *testing.T, s any) {
+		"object-position: right 10px top 100%": func(t *testing.T, s any) {
 			t.Helper()
 			pos := specifiedAs[values.Position](t, s)
 			assert.True(t, pos.Right, "the offset is from the right")
-			assert.False(t, pos.Bottom, "bottom alone is the bottom edge, 100% from the top")
+			assert.False(t, pos.Bottom, "100% from the top is the bottom edge")
 			assert.InDelta(t, 10, pos.X.Px(), 0)
 			fromTop, _ := pos.Y.Percent()
 			assert.InDelta(t, 100, fromTop, 0)

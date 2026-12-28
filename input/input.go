@@ -60,9 +60,11 @@ type State struct {
 	pointerLocked, rebase          bool
 	outside, liveOutside           bool
 	pointerGone, prevPointerGone   bool
+	cancelling, cancelled          bool
 	keyboardCaptured, nextKeyboard bool
 	capturedKeys, nextKeys         [keyCount]bool
 	capturedPad, nextPadButtons    [gamepadButtonCount]bool
+	touchOnly                      bool
 	lastDevice                     Device
 }
 
@@ -288,7 +290,8 @@ func (s *State) SetMouse(p geom.Vec2) { s.liveMouse, s.liveOutside = p, false }
 // SetPointerInside says whether the pointer is in the window, Mouse staying where it was.
 func (s *State) SetPointerInside(on bool) { s.liveOutside = !on }
 
-// AddWheel turns the wheel by d notches, seen next frame.
+// AddWheel turns the wheel by d notches, seen next frame: Y above 0 scrolls down, X above
+// 0 to the right.
 func (s *State) AddWheel(d geom.Vec2) {
 	s.pendingWheel = s.pendingWheel.Add(d)
 	s.pendingTurns |= notched
@@ -343,6 +346,7 @@ func (f feed) BeginFrame() {
 		s.rebase = false
 	}
 	s.outside = s.liveOutside
+	s.noteCancel()
 	s.pointerCaptured, s.nextPointer = s.nextPointer, false
 	s.keyboardCaptured, s.nextKeyboard = s.nextKeyboard, false
 	s.capturedKeys, s.nextKeys = s.nextKeys, [keyCount]bool{}
@@ -377,6 +381,33 @@ func (f feed) pointerMoved() bool {
 }
 
 func (f feed) PointerGone() bool { return f.s.pointerGone }
+
+func (f feed) CancelPress() {
+	s := f.s
+	var none [mouseButtonCount]bool
+	s.cancelling = s.liveButtons != none
+
+	for b := range s.liveButtons {
+		s.SetMouseButton(MouseButton(b), false)
+	}
+	s.SetPointerInside(false)
+}
+
+func (f feed) PressCancelled() bool { return f.s.cancelled }
+
+// noteCancel has the frame that sees a cancelled press let go of tell so.
+func (s *State) noteCancel() {
+	var none [mouseButtonCount]bool
+	letGo := s.buttons == none && s.prevButtons != none
+
+	s.cancelled = s.cancelling && letGo
+	if s.cancelled {
+		s.cancelling = false
+	}
+}
+
+func (f feed) SetTouchOnly()   { f.s.touchOnly = true }
+func (f feed) TouchOnly() bool { return f.s.touchOnly }
 
 // leftAlone is whether the pointer is out of the window, and no button held or let go this
 // frame keeps it the window's.

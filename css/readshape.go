@@ -43,8 +43,8 @@ func restOf(ls ...specifiedLength) specifiedLength {
 // top-left, an offset from the right or the bottom turned round.
 func readPlace(v []Component) ([2]specifiedLength, error) {
 	var at [2]specifiedLength
-	if len(v) == 3 || len(v) == 0 {
-		return at, errors.New("a position takes one, two or four values")
+	if len(v) == 3 {
+		return at, errThreeValues
 	}
 	p, err := parsePosition(v)
 	if err != nil {

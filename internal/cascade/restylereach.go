@@ -3,6 +3,7 @@ package cascade
 import (
 	"slices"
 
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/internal/selectors"
@@ -41,18 +42,23 @@ func (r *restyler) reaches(n *dom.Node, moved dom.State, beside bool) {
 // :has() a change may turn: round an element whose class, id, attribute
 // or state some :has() reads changed, and round one whose children
 // changed (flagAround). An element never styled is left with what is
-// under it: it is styled whole, and its parent's children changed.
-func (r *restyler) anchor(n *dom.Node) {
+// under it: it is styled whole, and its parent's children changed. Not so in
+// a hidden part, under an element that shows no box: what has no style there
+// may be no newcomer, and turn a :has() above that part or before it. A part whose
+// children changed need not be looked into: flagAround asked every :has() round it.
+func (r *restyler) anchor(n *dom.Node, inHidden bool) {
 	data := dom.Data(n)
-	if data.Style == nil {
+	if data.Style == nil && !inHidden {
 		return
 	}
+	hidden := inHidden || data.Style.Display == computed.DisplayNone
 	tree := data.Dirty&dom.DirtyTree != 0
 	turn := turning{moved: movedStates(n)}
 	if tree {
 		turn.changed = data.Changed
 	}
-	if tree && slices.Contains(data.Changed, dom.Children) {
+	kids := tree && slices.Contains(data.Changed, dom.Children)
+	if kids {
 		r.flagAround(n, turning{kids: true})
 	}
 	if turn.moved&r.hasStates != 0 || slices.ContainsFunc(turn.changed, r.readInHas) {
@@ -66,9 +72,30 @@ func (r *restyler) anchor(n *dom.Node) {
 	}
 	for _, c := range n.Children() {
 		if !c.IsText() {
-			r.anchor(c)
+			r.anchor(c, hidden && !kids)
 		}
 	}
+}
+
+// flagTurned flags the elements under root whose :has() turned (anchor).
+func (r *restyler) flagTurned(root *dom.Node) {
+	r.looked = map[lookedAt]bool{}
+	r.anchor(root, false)
+	r.looked = nil
+}
+
+// forgetAnswers drops, under root, the answers to the :has() of the sheets that went.
+func (r *restyler) forgetAnswers(root *dom.Node) {
+	live := map[*selectors.Selector]bool{}
+	for _, s := range r.sheets {
+		for _, h := range indexed(s).has {
+			live[&h.asked[0]] = true
+		}
+	}
+	dom.WalkStyled(root, func(n *dom.Node) bool {
+		selectors.ForgetAnswers(n, live)
+		return true
+	})
 }
 
 // flagAround flags for their :has() the ancestors of e, and when some
@@ -102,8 +129,17 @@ func (r *restyler) flagAround(e *dom.Node, turn turning) {
 
 // flag has a restyled for its :has() when a has what one reading below
 // it (beside unset), or after it, is on, that what changed (turn) can
-// turn, in a rule no @media rule has off.
+// turn and did, in a rule no @media rule has off. Children added or
+// removed can turn any of them: an element looked at for that is not
+// looked at again in the pass.
 func (r *restyler) flag(a *dom.Node, beside bool, turn turning) {
+	looked := lookedAt{element: a, beside: beside}
+	if r.looked[looked] {
+		return
+	}
+	if turn.kids {
+		r.looked[looked] = true
+	}
 	for si, s := range r.sheets {
 		var off []bool
 		if r.m.off != nil {
@@ -112,12 +148,22 @@ func (r *restyler) flag(a *dom.Node, beside bool, turn turning) {
 		x := indexed(s)
 		for i := range x.has {
 			h := &x.has[i]
-			if h.beside == beside && (off == nil || !off[h.rule]) && h.turnedBy(turn) && h.names(a) {
+			if h.beside != beside || off != nil && off[h.rule] || !h.turnedBy(turn) || !h.names(a) {
+				continue
+			}
+			if selectors.Turned(h.asked, a) {
 				dom.Invalidate(a, ":has")
 				return
 			}
 		}
 	}
+}
+
+// lookedAt is an element flag has looked at for its :has() reading below it, or
+// after it (beside).
+type lookedAt struct {
+	element *dom.Node
+	beside  bool
 }
 
 // flagUnder flags for their :has() the elements under e's parent, the
@@ -191,9 +237,9 @@ func (r *restyler) names(changed []string) {
 }
 
 // namedBy reports whether n can be the subject of a selector reading what
-// changed on an element above it.
+// changed on an element above it, with the names it needs there above n.
 func (r *restyler) namedBy(n *dom.Node) bool {
-	return slices.ContainsFunc(r.named, func(s *subjects) bool { return s.holds(n) })
+	return slices.ContainsFunc(r.named, func(s *subjects) bool { return s.holds(n, r.m.anc) })
 }
 
 // deepFrom is the first of n's children whose subtree is restyled for a
@@ -240,7 +286,7 @@ func (r *restyler) movedFrom(n *dom.Node, first int) int {
 		if kids[i].IsText() {
 			continue
 		}
-		if slices.ContainsFunc(r.lastOn, func(s *subjects) bool { return s.holds(kids[i]) }) {
+		if slices.ContainsFunc(r.lastOn, func(s *subjects) bool { return s.holds(kids[i], nil) }) {
 			return i
 		}
 		return first

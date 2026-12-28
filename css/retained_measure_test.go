@@ -72,15 +72,15 @@ func measureRetained(tb testing.TB, root *dom.Node, sheets []*Sheet) retainedMea
 		m.elements++
 		data := dom.Data(n)
 		m.hold(data.Style, first)
-		for _, g := range []*dom.Node{data.Before, data.After, data.Backdrop} {
+		for _, g := range []*dom.Node{data.Before, data.After, data.Backdrop()} {
 			if g != nil {
 				m.pseudos++
 				m.hold(dom.Data(g).Style, first)
 			}
 		}
-		if data.Marker != nil {
+		if data.Marker() != nil {
 			m.pseudos++
-			m.hold(data.Marker, first)
+			m.hold(data.Marker(), first)
 		}
 		return true
 	})

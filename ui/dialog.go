@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"fmt"
+
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
 )
@@ -41,8 +43,15 @@ func CallerCloses() ModalOption { return ModalOption{callerCloses: true} }
 // east button with none, unless opts say CallerCloses.
 func (d *Document) ShowModal(n *Node, opts ...ModalOption) {
 	m, ok := d.machine(n).(*control.Dialog)
-	if !ok || m.Open && m.Modal {
+	if !ok {
+		d.warn(fmt.Errorf("ui: ShowModal of a %s: only an html.Dialog, or an element given ui.Modal(), opens", nameOf(n)))
 		return
+	}
+	if m.Open && m.Modal {
+		return
+	}
+	if !d.inDocument(n) {
+		d.warn(fmt.Errorf("ui: ShowModal of a %s that is in no page: append it first, to doc.Body() for one", nameOf(n)))
 	}
 	m.ShowModal()
 	m.CallerCloses = false
@@ -139,6 +148,9 @@ func (d *Document) closed(n *Node, m *control.Dialog) {
 // scopeOf is the modal scope n is in: the place, from 1, of the innermost
 // open modal dialog holding it, 0 for the page.
 func (d *Document) scopeOf(n *Node) int {
+	if len(d.modals) == 0 {
+		return 0
+	}
 	for p := n; p != nil; p = p.Parent() {
 		if !opens(p) {
 			continue

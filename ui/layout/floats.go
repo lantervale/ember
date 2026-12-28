@@ -448,13 +448,15 @@ func (c *blockContext) hasFloats() bool { return c.bfc.floats.has }
 // floatsSeen is what a block's layout can read of its formatting
 // context's floats from where it stands: the context's width and the
 // block's insets in it, the floats adjoining, how far below its top each
-// side's floats clear to (0 for none) and the segments reaching below
-// its top, measured from it. A block that places no float lays out the
-// same among the same.
+// side's floats clear to, where cleared is set (a float still moving with
+// the margins counts wherever it is, since clearing it is forced) and the
+// segments reaching below where its content starts, measured from its top.
+// A block that places no float lays out the same among the same.
 type floatsSeen struct {
 	width                 float32
 	insets, contentInsets [2]float32
 	adjoining             [2]bool
+	cleared               [2]bool
 	clears                [2]float32
 	segments              []seenSegment
 }
@@ -466,17 +468,24 @@ type seenSegment struct {
 	hasFloat    [2]bool
 }
 
-// seen is what a block laid out in c can read of the context's floats.
-func (c *blockContext) seen() *floatsSeen {
+// seenFrom is what a block laid out in c can read of the context's floats, its content
+// reaching up to reach below its top: above it when its margins collapse through its
+// top or it overflows there (reachOf). The floats are measured from the block's top.
+func (c *blockContext) seenFrom(reach float32) *floatsSeen {
 	f := c.bfc.floats
+	from := c.y + reach
 	s := &floatsSeen{width: f.width, insets: c.insets, contentInsets: c.contentInsets, adjoining: c.adjoining}
 	for side := range 2 {
-		if bottom := f.clearBottoms[side]; some(bottom) && bottom > c.y {
+		bottom := f.clearBottoms[side]
+		if some(bottom) && (bottom > from || c.adjoining[side]) {
+			s.cleared[side] = true
 			s.clears[side] = bottom - c.y
 		}
 	}
 	for _, seg := range f.segments {
-		if seg.bottom <= c.y {
+		// a band ending above its own top, a float whose margins leave it less than
+		// nothing tall, lies at its top: seen from there
+		if seg.bottom < from && seg.top < from {
 			continue
 		}
 		s.segments = append(s.segments, seenSegment{
@@ -496,7 +505,7 @@ func (s *floatsSeen) same(o *floatsSeen) bool {
 		return s == o
 	}
 	if s.width != o.width || s.insets != o.insets || s.contentInsets != o.contentInsets ||
-		s.adjoining != o.adjoining || s.clears != o.clears {
+		s.adjoining != o.adjoining || s.cleared != o.cleared || s.clears != o.clears {
 		return false
 	}
 
@@ -599,13 +608,15 @@ type lineFloat struct {
 	run int
 	// pending is set while its block's layout places it among the lines, with its margin
 	// box and the context the lines start from; at is then its margin box's corner from
-	// the lines' block, and first marks one on their first line.
+	// the lines' block, line the line it stands on, their number after them all, and
+	// first marks one on their first line.
 	pending  bool
 	box      size
 	side     floatSide
 	clearing computed.Clear
 	placed   bool
 	at       point
+	line     int
 	first    bool
 }
 

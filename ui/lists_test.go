@@ -80,7 +80,7 @@ div { margin-left: 40px; }
 	assert.Equal(t, "0. ", marker(a, false), "a pseudo-element counts no list item: 0, upper-roman's fallback's")
 	assert.Equal(t, "M> ", marker(b, false))
 	assert.Equal(t, "* ", marker(c, true))
-	assert.Equal(t, color.Hex("#00f"), dom.Data(dom.Data(c).After).Marker.Color)
+	assert.Equal(t, color.Hex("#00f"), dom.Data(dom.Data(c).After).Marker().Color)
 	assert.Empty(t, marker(e, false), "a bullet")
 	assert.Empty(t, d.Warnings())
 }
@@ -104,6 +104,27 @@ ul { list-style: square url(dot.png); }
 	text, _, _ = ui.MarkerText(d, own)
 	assert.Equal(t, "> ", text, "the ::marker's content stands in place of the picture")
 	assert.Len(t, d.Warnings(), 1, "the picture not found")
+}
+
+func TestThePictureOfAnImageSetIsSizedByItsResolution(t *testing.T) {
+	d := usual.Document(css.CSS(`
+ul { list-style-image: image-set("pic.png" 2x) }
+.pic { content: image-set("pic.png" 2x) }
+.gen { width: max-content }
+.gen::before { content: image-set("pic.png" 0.5x) }
+`), ui.Images(fstest.MapFS{"pic.png": {Data: pngOf(40, 20)}}))
+	item := html.Li(ui.Text("x"))
+	pic := html.Div(ui.Class("pic"))
+	gen := html.Div(ui.Class("gen"))
+	d.Body().Append(html.Ul(item), pic, gen)
+	d.Layout(geom.V2(400, 300))
+
+	_, left, ok := ui.MarkerText(d, item)
+	require.True(t, ok)
+	assert.Equal(t, float32(-27), left, "20 points wide, 7 before the item's content")
+	assert.Equal(t, geom.V2(20, 10), geom.V2(pic.Box().W, pic.Box().H))
+	assert.InDelta(t, 80, gen.Box().W, 0)
+	assert.Empty(t, d.Warnings())
 }
 
 func TestContentURLReplacesAnElementByItsPicture(t *testing.T) {

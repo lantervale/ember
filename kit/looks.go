@@ -1,6 +1,9 @@
 package kit
 
-import "github.com/lantervale/ember/ui"
+import (
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
+)
 
 // The looks below are kit's variants of its elements, given as args where
 // the element takes them. Each is a class with kit's prefix, kit-, so a
@@ -22,8 +25,19 @@ func Center() ui.Arg   { return ui.Class("kit-center") }
 func Right() ui.Arg    { return ui.Class("kit-right") }
 
 // Primary and Destructive are a Button's strong and dangerous looks.
-func Primary() ui.Arg     { return ui.Class("kit-primary") }
-func Destructive() ui.Arg { return ui.Class("kit-destructive") }
+func Primary() ui.Arg     { return variant{class: "kit-primary", style: primaryStyle} }
+func Destructive() ui.Arg { return variant{class: "kit-destructive", style: destructiveStyle} }
+
+// variant is a look of one control: its style, and the class it is known by.
+type variant struct {
+	class string
+	style *style.Style
+}
+
+func (v variant) Apply(n *ui.Node) {
+	n.AddClass(v.class)
+	ui.BaseStyle(v.style).Apply(n)
+}
 
 // Divider makes a Separator the plain line across forms and dialogs;
 // Vertical stands it up between a row's items.

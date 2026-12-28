@@ -38,6 +38,35 @@ win.Add(doc)
 | `ui.BrowserSheets()` | every sheet and style attribute is read as a browser reads it ([below](#browser-sheets)) |
 | `ui.Emoji(set)` | colour emoji in text, from `twod.LoadEmoji` |
 
+### A style several elements share
+
+`style.New` is a style you make once and give to as many elements as you want, with what changes in each state:
+
+```go
+var cell = style.New(
+	style.Width(style.Px(80)),
+
+	style.When(
+		style.Hovered,
+		style.BackgroundColor(grey),
+	),
+	style.When(
+		style.Parent(style.Attribute("aria-selected", "true")),
+		style.BackgroundColor(gold),
+	),
+)
+
+row := html.Div(
+	html.Div(ui.Styled(cell)),
+	html.Div(ui.Styled(cell)),
+)
+```
+
+- **The last one written that holds wins**, so write first what always holds, then the states.
+- **`style.When` asks about the element itself**: `style.Hovered`, `style.Pressed`, `style.FocusShown`, `style.Disabled`, `style.First`, `style.Last`, `style.Even`, or `style.Attribute(name, value)`. One `When` in another asks for both.
+- **`style.Parent(condition)` asks the same of the element directly above**, and of no other: here the cells turn gold in a selected row. A table inside that row has rows of its own, and its cells ask those.
+- **`ui.BaseStyle(cell)` in place of `ui.Styled(cell)`** gives a control the look it is made with: all the program says wins over it ([decision 0321](../99-decisions/0321-a-control-carries-its-style-and-the-program-wins-over-it.md)).
+
 ### Defaults or styles
 
 `ui.Defaults` and `ui.Styles` both take sheets written in Go. They differ by what beats what:
@@ -93,7 +122,7 @@ style.Rule(
 ).When(media.MaxWidth(880))
 ```
 
-The conditions are `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight` (in points), `Dark`, `ReducedMotion` and `ForcedColors`, joined by `media.All`, `media.Any` and `media.Not`. A condition adds nothing to a rule's weight, so a rule that must win over another at the same weight comes after it.
+The conditions are `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight` (in points), `Dark`, `ReducedMotion`, `ForcedColors`, `CoarsePointer` (a finger) and `CanHover` (a mouse is there), joined by `media.All`, `media.Any` and `media.Not`. A condition adds nothing to a rule's weight, so a rule that must win over another at the same weight comes after it.
 
 ### What no file system holds
 
@@ -122,7 +151,9 @@ The conditions are `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight` (in points),
 - another engine's prefixed names are dropped without a warning;
 - `@supports` is answered and `@layer` orders the cascade;
 - a width is its content's (`box-sizing: content-box`);
-- the page's text can be selected and copied (`user-select: auto`).
+- the page's text can be selected and copied (`user-select: auto`);
+- a `role` gives an element no behaviour and no look. A `role="menu"` is shown, a click on a `role="tab"` selects nothing and the arrows move in no `role="listbox"`: in a browser, that is the work of the page's scripts. An element keeps what its tag does, and [automation](06-automation.md) still records it by its role;
+- the `data-` attributes ui knows (`data-window-bar`, `data-window-action`, `data-resizable`, `data-shortcodes`) do nothing: in a page, such a name is the page's own.
 
 Without it, a game's sheet keeps its warnings ([CSS](03-css.md#browser-sheets), [decision 0085](../99-decisions/0085-browser-sheets-are-an-option-of-a-document.md)).
 
@@ -187,7 +218,7 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 |---|---|
 | `doc.Body()`, `doc.HTML()` | where the game's elements go; the root |
 | `doc.ByID(id)` | the first element with that `id` in tree order, or nil, as `getElementById` |
-| `doc.Warnings()` | what the stylesheets and style attributes got wrong |
+| `doc.Warnings()` | what the stylesheets and style attributes got wrong, and calls that could do nothing; a program that runs prints each once, the first twenty (not under `ui.BrowserSheets()`), a test reads them here |
 | `doc.Layout(size)` | lays it out now, as each frame does; for tests |
 | `doc.Measure(size)` | lays it out now for sizes read between two frames: the fonts, pictures and imported sheets that have arrived wait for the next frame, so two measures agree ([decision 0306](../99-decisions/0306-a-measure-between-two-frames-takes-in-nothing-that-arrived.md)) |
 
@@ -226,7 +257,7 @@ A Document works each frame only for what changed since the last one. `doc.Costs
 - **Layout** runs again only where something changed, and a word measured before is not shaped again ([fonts](#while-it-loads-and-when-it-fails), [decision 0289](../99-decisions/0289-layout-runs-only-where-something-changed.md)). A stylesheet is parsed once, wherever its text arrives, and kept for every Document ([CSS](03-css.md#where-styles-come-from), [decision 0288](../99-decisions/0288-a-stylesheet-is-parsed-once-where-its-text-arrives.md)).
 - **A still Document** asks for no frame at all in a window given `platform.FramesOnDemand()` ([A window](../03-windows/01-a-window.md)).
 
-Keeping the drawing on the GPU, so that a replay uploads nothing and a scroll or a hover draws only what it changed, is [decision 0286](../99-decisions/0286-paint-keeps-what-it-drew-in-chunks-the-gpu-holds.md), being built after [its plan](../design/kept-paint.md): today a replay uploads the frame's drawing again, and a scroll or a hover paints the whole page.
+Keeping the drawing on the GPU, so that a replay uploads nothing and a scroll or a hover draws only what it changed, is [decision 0286](../99-decisions/0286-paint-keeps-what-it-drew-in-chunks-the-gpu-holds.md), built after [its plan](../design/kept-paint.md): a replay draws the frame by reference from buffers the GPU keeps, a scroll places the chunk painted ahead, and a change draws again the chunks that own it, the rest replayed round them.
 
 ## Pictures that aren't files
 

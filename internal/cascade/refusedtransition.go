@@ -4,6 +4,7 @@ import (
 	"iter"
 	"math"
 	"slices"
+	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
@@ -86,6 +87,29 @@ func refusedTargets(names []string) bool {
 	return slices.ContainsFunc(names, func(name string) bool { return !properties.Moves(name) })
 }
 
+// meantTargets asks whether each name of d that no property has, d being a
+// transition-property, was meant to be the one nearest to it; "" for any other d, and where
+// no name is near.
+func meantTargets(d *rules.Declaration) string {
+	specified, _ := d.Specified()
+	names, listed := specified.([]string)
+	if !listed || d.Name() != computed.PropTransitionProperty {
+		return ""
+	}
+
+	var asked strings.Builder
+	for _, name := range names {
+		if properties.Moves(name) {
+			continue
+		}
+		if meant := properties.Nearest(name); meant != "" {
+			asked.WriteString("; " + name + ": did you mean " + meant + "?")
+		}
+	}
+
+	return asked.String()
+}
+
 // refusedTransition reports whether the property, a longhand of transition or animation,
 // does not take specified: durations with one that is no time from 0, a wait that is no
 // time, iterations under 0, easings with one that is no timing function, or a word CSS
@@ -125,11 +149,15 @@ func refusedNumbers(property string, numbers []float32) bool {
 	})
 }
 
-// refusedEasing reports whether easing is no timing function: steps under 1, or a curve
-// with a time outside 0 to 1 or a number that is none.
+// refusedEasing reports whether easing is no timing function: steps under 1, or under 2
+// with jump-none, or a curve with a time outside 0 to 1 or a number that is none.
 func refusedEasing(easing computed.Easing) bool {
 	switch easing.Kind {
 	case computed.Stepped:
+		if easing.Jump == computed.JumpNone {
+			return easing.Steps < 2
+		}
+
 		return easing.Steps < 1
 	case computed.CubicBezier:
 		return refusedCurve(easing.Curve)

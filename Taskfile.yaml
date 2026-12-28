@@ -57,6 +57,12 @@ tasks:
       GOOS: {sh: 'echo ${GOOS:-$(go env GOOS)}'}
       GOARCH: {sh: 'echo ${GOARCH:-$(go env GOARCH)}'}
 
+  package:ios:
+    desc: 'Build a game as an iOS app into dist (needs a Mac with Xcode); PKG=<package> NAME=<name>, DEVICE=phone for a phone in place of the simulator'
+    cmds: ['sh internal/wgpu/scripts/package-ios.sh {{.PKG}} {{.NAME}} {{.DEVICE | default "simulator"}}']
+    requires:
+      vars: [PKG, NAME]
+
   golden:
     desc: Capture a few examples and the 3D ones, and compare them with their reference pictures (needs task wgpu and a GPU)
     cmds: [go test -tags gpu ./gpu -run Golden -count=1]
@@ -68,8 +74,8 @@ tasks:
       - go test -p 2 ./...
 
   test:gpu:
-    desc: 'The GPU tests: the golden pictures and the wgpu binding (needs task wgpu; EMBER_WGPU_FALLBACK, EMBER_GPU_OPTIONAL and EMBER_GOLDEN_SHARE tune them for CI); 30 minutes at most, as a software adapter (WARP) draws the goldens slowly'
-    cmds: [go test -tags gpu -count=1 -timeout 30m ./gpu ./golden ./internal/wgpu]
+    desc: 'The GPU tests: the golden pictures, the wgpu binding and, on a Mac, an app packaged and opened (needs task wgpu; EMBER_WGPU_FALLBACK, EMBER_GPU_OPTIONAL and EMBER_GOLDEN_SHARE tune them for CI); 30 minutes at most, as a software adapter (WARP) draws the goldens slowly'
+    cmds: [go test -tags gpu -count=1 -timeout 30m ./gpu ./golden ./internal/wgpu ./tools/package]
 
   test:ember-diff:
     desc: "Capture every kit page, every UI kit example page and the tileset tool's start card in ember at BASE (default wip) and in the working tree, and list each picture that changed (needs task wgpu and a GPU). Chrome can't see a change both engines share, such as a class a rename missed; run it after a refactor meant to change nothing"
@@ -79,7 +85,7 @@ tasks:
       - go run ./ui/internal/emberdiff -base '{{.BASE}}'
 
   reftest:
-    desc: "The WPT reftests ui passes (ui/internal/reftest/testdata/expected.txt, marked ref), each drawn by ember beside its references and held to them (decision 0229; needs task wgpu, a GPU and a WPT checkout: EMBER_WPT, else light's, task wpt:setup in light); about two and a half minutes for its 14,370 tests on an M-series Mac, four on CI"
+    desc: "The WPT reftests ui passes (ui/internal/reftest/testdata/expected.txt, marked ref), each drawn by ember beside its references and held to them (decision 0229; needs task wgpu, a GPU and a WPT checkout: EMBER_WPT, else light's, task wpt:setup in light); about two and a half minutes for its 14,287 tests on an M-series Mac, four on CI"
     cmds: [go test -tags gpu -run ReftestsStillPass -count=1 -timeout 30m -v ./ui/internal/reftest]
 
   reftest:wpt:

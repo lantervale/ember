@@ -18,10 +18,10 @@ import (
 // ::first-letter with the letter its first text starts with.
 func (r *restyler) firsts(root *dom.Node) {
 	data := dom.Data(root)
-	if !r.firstLine && !r.firstLetter && !data.Firsts || data.Style == nil {
+	if !r.firstLine && !r.firstLetter && !data.Firsts() || data.Style == nil {
 		return
 	}
-	data.Firsts = r.firstLine || r.firstLetter
+	data.SetFirsts(r.firstLine || r.firstLetter)
 	over, transit, warns := r.over, r.transit, len(r.warns)
 	r.over, r.transit = nil, nil
 	defer func() { r.over, r.transit, r.warns = over, transit, r.warns[:warns] }()
@@ -65,7 +65,7 @@ func (r *restyler) firstsOf(n *dom.Node, line *computed.Computed, rem float32) {
 // first line it is. open is set while nothing of the line came before: a
 // block then starts it.
 func (r *restyler) lineContent(n, block *dom.Node, line *computed.Computed, rem float32, open *bool) {
-	for _, k := range n.Flow() {
+	for k := range dom.Drawn(n) {
 		if k.IsText() {
 			if strings.TrimLeft(k.Text(), " \t\n\r\f") != "" {
 				*open = false
@@ -93,6 +93,9 @@ func (r *restyler) lineContent(n, block *dom.Node, line *computed.Computed, rem 
 				*open = false
 			}
 			r.lineContent(k, block, in, rem, open)
+		case st.Ruby == computed.RubyText:
+			*open = false
+			r.annotationFirsts(k, block, line, rem)
 		default:
 			var first *computed.Computed
 			if *open {
@@ -102,6 +105,22 @@ func (r *restyler) lineContent(n, block *dom.Node, line *computed.Computed, rem 
 			r.firstsOf(k, first, rem)
 		}
 	}
+}
+
+// annotationFirsts keeps the first line's styles of k, a ruby's annotation on
+// block's first line, line being its ruby's there, nil elsewhere: its own
+// ::first-line is none of its business, as in Chrome.
+func (r *restyler) annotationFirsts(k, block *dom.Node, line *computed.Computed, rem float32) {
+	var in *computed.Computed
+	if line != nil {
+		in = r.underLine(k.Parent(), k, line, rem)
+	}
+	r.setLine(k, block, in)
+	r.backOf(k, dom.Data(k), nil)
+
+	open := false
+	r.lineContent(k, block, in, rem, &open)
+	r.letterOf(k, dom.Data(k), rem)
 }
 
 // underLine is the style of k, an inline element or a ::before or ::after
@@ -120,10 +139,10 @@ func (r *restyler) underLine(n, k *dom.Node, line *computed.Computed, rem float3
 // kept when equal, and lays block out again when it changed.
 func (r *restyler) setLine(k, block *dom.Node, line *computed.Computed) {
 	data := dom.Data(k)
-	if line == nil && data.FirstLine == nil || line != nil && data.FirstLine != nil && data.FirstLine.Equal(line) {
+	if line == nil && data.FirstLine() == nil || line != nil && data.FirstLine() != nil && data.FirstLine().Equal(line) {
 		return
 	}
-	data.FirstLine = line
+	data.SetFirstLine(line)
 	relayout(block)
 }
 
@@ -132,18 +151,18 @@ func (r *restyler) setLine(k, block *dom.Node, line *computed.Computed) {
 // Chrome draws nothing by there.
 func (r *restyler) backOf(n *dom.Node, data *dom.Pipeline, line *computed.Computed) {
 	if line == nil || line.Background.A <= 0 && len(line.BackgroundImages) == 0 && len(line.Shadows) == 0 {
-		if data.LineBack != nil {
-			data.LineBack = nil
+		if data.LineBack() != nil {
+			data.SetLineBack(nil)
 			relayout(n)
 		}
 		return
 	}
 	st := line.Clone()
 	st.Opacity = 1
-	g := data.LineBack
+	g := data.LineBack()
 	if g == nil {
 		g = dom.NewGenerated(n, dom.FirstLine)
-		data.LineBack = g
+		data.SetLineBack(g)
 		relayout(n)
 	}
 	if gd := dom.Data(g); gd.Style == nil || !gd.Style.Equal(st) {
@@ -154,21 +173,22 @@ func (r *restyler) backOf(n *dom.Node, data *dom.Pipeline, line *computed.Comput
 
 // dropFirsts forgets what n's subtree kept of first lines and letters.
 func (r *restyler) dropFirsts(n *dom.Node) {
-	n.Walk(func(k *dom.Node) bool {
+	dom.WalkStyled(n, func(k *dom.Node) bool {
 		if k.IsText() {
 			return false
 		}
 		data := dom.Data(k)
-		if data.FirstLine != nil || data.LineBack != nil {
-			data.FirstLine, data.LineBack = nil, nil
+		if data.FirstLine() != nil || data.LineBack() != nil {
+			data.SetFirstLine(nil)
+			data.SetLineBack(nil)
 			relayout(k)
 		}
-		if data.FirstLetter != nil {
+		if data.FirstLetter() != nil {
 			r.dropLetter(k, data)
 		}
 		for _, g := range []*dom.Node{data.Before, data.After} {
 			if g != nil {
-				dom.Data(g).FirstLine = nil
+				dom.Data(g).SetFirstLine(nil)
 			}
 		}
 		return true
@@ -206,21 +226,21 @@ func (r *restyler) letterOf(n *dom.Node, data *dom.Pipeline, rem float32) {
 	if r.firstLetter && r.may(n, "first-letter") {
 		text, end, _ = letterIn(n, r.textOf)
 	}
-	if text != nil && dom.Data(text).Letter != nil && dom.Data(text).Letter != data.FirstLetter {
+	if text != nil && dom.Data(text).Letter() != nil && dom.Data(text).Letter() != data.FirstLetter() {
 		// a block inside takes it with its own
 		text = nil
 	}
 	var st *computed.Computed
 	if text != nil {
 		in := text.Parent()
-		parent := dom.Data(in).FirstLine
+		parent := dom.Data(in).FirstLine()
 		if parent == nil {
 			parent = dom.Data(in).Style
 		}
 		st = r.firstStyle(n, parent, rem, "first-letter")
 	}
 	if st == nil {
-		if data.FirstLetter != nil {
+		if data.FirstLetter() != nil {
 			r.dropLetter(n, data)
 		}
 		return
@@ -232,10 +252,10 @@ func (r *restyler) letterOf(n *dom.Node, data *dom.Pipeline, rem float32) {
 	if st.InitialLetter.Size > 0 {
 		r.dropCap(st, data.Style, letter)
 	}
-	g := data.FirstLetter
+	g := data.FirstLetter()
 	if g == nil {
 		g = dom.NewGenerated(n, dom.FirstLetter)
-		data.FirstLetter = g
+		data.SetFirstLetter(g)
 		relayout(n)
 	}
 	gd := dom.Data(g)
@@ -250,12 +270,14 @@ func (r *restyler) letterOf(n *dom.Node, data *dom.Pipeline, rem float32) {
 	for _, k := range g.Children() {
 		dom.Data(k).Style, dom.Data(k).Shown = gd.Style, gd.Style
 	}
-	if old := gd.Letter; old != text || dom.Data(text).LetterEnd != end {
+	if old := gd.Letter(); old != text || dom.Data(text).LetterEnd() != end {
 		if old != nil && old != text {
-			dom.Data(old).Letter, dom.Data(old).LetterEnd = nil, 0
+			dom.Data(old).SetLetter(nil)
+			dom.Data(old).SetLetterEnd(0)
 		}
-		gd.Letter = text
-		dom.Data(text).Letter, dom.Data(text).LetterEnd = g, end
+		gd.SetLetter(text)
+		dom.Data(text).SetLetter(g)
+		dom.Data(text).SetLetterEnd(end)
 		relayout(n)
 		if p := text.Parent(); p != nil {
 			relayout(p)
@@ -265,14 +287,15 @@ func (r *restyler) letterOf(n *dom.Node, data *dom.Pipeline, rem float32) {
 
 // dropLetter takes n's ::first-letter away.
 func (r *restyler) dropLetter(n *dom.Node, data *dom.Pipeline) {
-	g := data.FirstLetter
-	if t := dom.Data(g).Letter; t != nil && dom.Data(t).Letter == g {
-		dom.Data(t).Letter, dom.Data(t).LetterEnd = nil, 0
+	g := data.FirstLetter()
+	if t := dom.Data(g).Letter(); t != nil && dom.Data(t).Letter() == g {
+		dom.Data(t).SetLetter(nil)
+		dom.Data(t).SetLetterEnd(0)
 		if p := t.Parent(); p != nil {
 			relayout(p)
 		}
 	}
-	data.FirstLetter = nil
+	data.SetFirstLetter(nil)
 	relayout(n)
 }
 
@@ -291,7 +314,7 @@ func (r *restyler) textOf(n *dom.Node) string {
 // control, an inline block or a br before any text has none taken. stop
 // is set once the search is over, found or not.
 func letterIn(n *dom.Node, textOf func(*dom.Node) string) (*dom.Node, int, bool) {
-	for _, k := range n.Flow() {
+	for k := range dom.Drawn(n) {
 		if k.IsText() {
 			s := textOf(k)
 			if strings.TrimLeft(s, " \t\n\r\f") == "" {

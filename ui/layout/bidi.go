@@ -105,7 +105,7 @@ func closing(st *computed.Computed) []rune {
 // of each character of its text as cut reads it, the one of an atom. nil when the
 // content needs no reordering.
 func (c *inlineContent) levels() [][]bidi.Level {
-	c.base = 0
+	c.base, c.bases = 0, c.bases[:0]
 	if !c.mixed() {
 		return nil
 	}
@@ -157,8 +157,8 @@ func (c *inlineContent) levels() [][]bidi.Level {
 }
 
 // paragraphLevels resolves the levels of text, a paragraph to each forced break or
-// paragraph separator, each opened by the owner's override, and sets the content's base
-// level, the first paragraph's.
+// paragraph separator, each opened by the owner's override, and sets their base
+// levels.
 func (c *inlineContent) paragraphLevels(text []rune) []bidi.Level {
 	levels := make([]bidi.Level, len(text))
 	base := baseLevel(c.owner.st)
@@ -179,6 +179,7 @@ func (c *inlineContent) paragraphLevels(text []rune) []bidi.Level {
 		if from == 0 {
 			c.base = p.Base()
 		}
+		c.bases = append(c.bases, p.Base())
 		for i := from; i < to; i++ {
 			levels[i] = p.Level(i - from + len(override))
 		}
@@ -209,6 +210,21 @@ func openersJoinTheirText(text []rune, levels []bidi.Level) {
 	}
 }
 
+// basePieces gives each piece the base level of its paragraph.
+func (c *inlineContent) basePieces() {
+	paragraph := 0
+	for i := range c.pieces {
+		p := &c.pieces[i]
+		p.base = c.base
+		if paragraph < len(c.bases) {
+			p.base = c.bases[paragraph]
+		}
+		if p.closes {
+			paragraph++
+		}
+	}
+}
+
 // levelEdges gives the pieces that hold no text of their own a level: a span's start
 // edge that of the first piece inside it, its end edge that of the last, so neither cuts
 // the text round them in two, the edges of one that isolates its content that of its
@@ -230,13 +246,14 @@ func (c *inlineContent) levelEdges() {
 		}
 		return 0, false
 	}
+	c.basePieces()
 	prev := c.base
 	for i := range c.pieces {
 		p := &c.pieces[i]
 		switch p.kind {
 		case word, gap, atomic, newline, tab, softHyphen:
 		case marker:
-			p.level = c.base
+			p.level = p.base
 		case edge:
 			p.level = prev
 			step := 1
@@ -276,7 +293,8 @@ func (c *inlineContent) nextLevel(i int) (bidi.Level, bool) {
 
 // visual is a line's pieces as shown in the order they stand from the left, and the
 // place of each in pieces: its spaces at its end at the paragraph's level (L1), then
-// reordered by level (L2). Without reordering, pieces themselves.
+// reordered by level (L2), each at the level it is shown at. Without reordering, pieces
+// themselves.
 func (c *inlineContent) visual(pieces []piece) ([]piece, []int) {
 	if !c.reorders {
 		return pieces, nil
@@ -286,17 +304,21 @@ func (c *inlineContent) visual(pieces []piece) ([]piece, []int) {
 		return pieces, nil
 	}
 	levels := make([]bidi.Level, len(pieces))
+	leveled := true
 	for i := range pieces {
 		levels[i] = c.levelOn(pieces, i, hanging)
+		leveled = leveled && levels[i] == pieces[i].level
 	}
 	order := bidi.Reorder(levels)
-	if inOrder(order) {
+	if leveled && inOrder(order) {
 		return pieces, order
 	}
 	out := make([]piece, len(pieces))
 	for i, k := range order {
 		out[i] = pieces[k]
+		out[i].level = levels[k]
 	}
+
 	return out, order
 }
 
@@ -341,7 +363,7 @@ func (c *inlineContent) levelOn(pieces []piece, i, hanging int) bidi.Level {
 	}
 	switch pieces[i].kind {
 	case gap, emergency, tab:
-		return c.base
+		return pieces[i].base
 	case word, atomic, newline, marker, softHyphen, breakHere, anchor, edge:
 	}
 

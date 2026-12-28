@@ -2,6 +2,7 @@ package cascade
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
@@ -130,6 +131,27 @@ func (k *keys) of(n *dom.Node) bool {
 	return false
 }
 
+// lost reports whether changed, the keys of what changed on an element
+// (dom.Pipeline.Changed), has one of k: the element may have had it.
+func (k *keys) lost(changed []string) bool {
+	return slices.ContainsFunc(changed, func(key string) bool {
+		if id, ok := strings.CutPrefix(key, "#"); ok {
+			return k.ids[id]
+		}
+		if class, ok := strings.CutPrefix(key, "."); ok {
+			return k.classes[class]
+		}
+		attribute, ok := strings.CutPrefix(key, "[")
+
+		return ok && k.attributes[attribute]
+	})
+}
+
+// some reports whether k holds a key.
+func (k *keys) some() bool {
+	return k.root || len(k.ids) > 0 || len(k.classes) > 0 || len(k.attributes) > 0 || len(k.tags) > 0
+}
+
 // reach is what a sheet added or removed can restyle: the elements its
 // rules' subjects key, the subtrees of those a compound above a subject
 // keys, the elements after those a compound before a sibling combinator
@@ -141,12 +163,13 @@ type reach struct {
 	full                  bool
 }
 
-// reachOf is s's reach.
+// reachOf is s's reach. A rule with a :has() keys as any: the element it
+// matches is its subject, tested when it is restyled. A sheet's layers
+// are the change's to weigh (layersKept).
 func reachOf(s *rules.Sheet) reach {
 	var r reach
-	if len(s.Layers) > 0 || s.Importing || len(s.Faces) > 0 || len(s.Palettes) > 0 ||
-		len(s.CounterStyles) > 0 || len(s.PositionTries) > 0 || s.Definitions != nil ||
-		len(indexed(s).has) > 0 {
+	if s.Importing || len(s.Faces) > 0 || len(s.Palettes) > 0 ||
+		len(s.CounterStyles) > 0 || len(s.PositionTries) > 0 || s.Definitions != nil {
 		return reach{full: true}
 	}
 	for _, k := range s.Keyframes {
@@ -206,10 +229,22 @@ func (r *reach) keyed(sel selectors.Selector) bool {
 	return false
 }
 
+// keyedBySubject keys sel in r by its subject alone and reports whether
+// it could: for a walk that starts below the root, where a compound
+// above or before the subject may stand outside the walk.
+func (r *reach) keyedBySubject(sel selectors.Selector) bool {
+	if sel.PseudoElement() == "slotted" || sel.PseudoElement() == "part" ||
+		slices.ContainsFunc(sel.Compounds(), func(c selectors.Compound) bool { return selectors.Nests(&c) }) {
+		return false
+	}
+	return r.subject.add(subjectOf(sel))
+}
+
 // sheetsReach is what changing the sheets from old to now can restyle,
 // one reach a sheet added or removed; false when the change reaches the
-// whole page: a sheet's own reach, or the sheets both keep in another
-// order, which moves the cascade of every rule they hold.
+// whole page: a sheet's own reach, the sheets both keep in another
+// order, or their cascade layers in another order, which moves the
+// cascade of every rule they hold.
 func sheetsReach(old, now []*rules.Sheet) ([]reach, bool) {
 	kept := func(of, in []*rules.Sheet) []*rules.Sheet {
 		var out []*rules.Sheet
@@ -220,7 +255,7 @@ func sheetsReach(old, now []*rules.Sheet) ([]reach, bool) {
 		}
 		return out
 	}
-	if !slices.Equal(kept(old, now), kept(now, old)) {
+	if !slices.Equal(kept(old, now), kept(now, old)) || !layersKept(old, now) {
 		return nil, false
 	}
 	var out []reach
@@ -235,6 +270,32 @@ func sheetsReach(old, now []*rules.Sheet) ([]reach, bool) {
 		out = append(out, r)
 	}
 	return out, true
+}
+
+// layersKept reports whether the sheets kept from old to now keep the
+// order of their cascade layers: a layer the sheets added or removed name
+// after theirs, or among them in the order they have, moves no rule of
+// theirs; one named before them does.
+func layersKept(old, now []*rules.Sheet) bool {
+	type ranked struct{ was, is int32 }
+	before, after := LayerRanks(old), LayerRanks(now)
+	var layers []ranked
+	for si, s := range old {
+		ni := slices.Index(now, s)
+		if ni < 0 {
+			continue
+		}
+		for li := range s.Layers {
+			layers = append(layers, ranked{was: before[si][li], is: after[ni][li]})
+		}
+	}
+	slices.SortFunc(layers, func(a, b ranked) int { return int(a.was - b.was) })
+	for i := 1; i < len(layers); i++ {
+		if layers[i-1].is > layers[i].is {
+			return false
+		}
+	}
+	return true
 }
 
 // flippedReach is what the rules a change of the media turned on or off
@@ -273,33 +334,43 @@ func offAt(off [][]bool, si, ri int) bool {
 }
 
 // invalidate flags for restyling the elements under root that reaches can
-// restyle.
+// restyle. What changed on an element since the last restyle counts too: a
+// sheet that went styled the page as it was, by a name lost since, or
+// after an element taken out since.
 func invalidate(root *dom.Node, reaches []reach) {
 	all := func(n *dom.Node) {
-		n.Walk(func(d *dom.Node) bool {
+		dom.WalkStyled(n, func(d *dom.Node) bool {
 			if !d.IsText() {
 				restyle(d)
 			}
 			return true
 		})
 	}
-	root.Walk(func(n *dom.Node) bool {
+	allOf := func(nodes []*dom.Node) {
+		for _, n := range nodes {
+			all(n)
+		}
+	}
+	dom.WalkStyled(root, func(n *dom.Node) bool {
 		if n.IsText() {
 			return true
 		}
+		data := dom.Data(n)
+		taken := slices.Contains(data.Changed, dom.Children)
 		for i := range reaches {
 			r := &reaches[i]
-			if r.subject.of(n) || runs(n, r.frames) {
+			if r.subject.of(n) || r.subject.lost(data.Changed) || runs(n, r.frames) {
 				restyle(n)
 			}
-			if r.under.of(n) {
+			if r.under.of(n) || r.under.lost(data.Changed) {
 				all(n)
 			}
-			if r.after.of(n) && n.Parent() != nil {
-				kids := n.Parent().Children()
-				for _, later := range kids[slices.Index(kids, n)+1:] {
-					all(later)
-				}
+			if at := n.Index(); at >= 0 && (r.after.of(n) || r.after.lost(data.Changed)) {
+				allOf(n.Parent().Children()[at+1:])
+			}
+			if taken && r.after.some() {
+				kids := n.Children()
+				allOf(kids[min(data.FirstMoved, len(kids)):])
 			}
 		}
 		return true

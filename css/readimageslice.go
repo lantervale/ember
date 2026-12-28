@@ -18,7 +18,8 @@ func readImageSlice(v []Component) (values.ImageSlice, bool) {
 			s.Fill = true
 			continue
 		}
-		n = append(n, computed.ImageSlice{V: float32(c.Num), Pct: c.Kind == Percentage})
+		side, _ := sliceSide(c)
+		n = append(n, side)
 	}
 	if len(n) == 0 || len(n) > 4 {
 		return values.ImageSlice{}, false
@@ -27,6 +28,16 @@ func readImageSlice(v []Component) (values.ImageSlice, bool) {
 	s.Sides = computed.Sides[computed.ImageSlice]{Top: n[pick[0]], Right: n[pick[1]], Bottom: n[pick[2]], Left: n[pick[3]]}
 
 	return s, true
+}
+
+// sliceSide is one side of a slice, a number or a percentage.
+func sliceSide(c Component) (computed.ImageSlice, bool) {
+	if pixels, ok := knownNumber(c); ok {
+		return computed.ImageSlice{V: float32(pixels)}, true
+	}
+	percent, ok := knownPercentage(c)
+
+	return computed.ImageSlice{V: float32(percent), Pct: true}, ok
 }
 
 // readSourceImage reads a coloured single-image longhand's value,

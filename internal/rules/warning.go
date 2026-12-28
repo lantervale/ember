@@ -17,5 +17,8 @@ func (w Warning) Error() string {
 	if file == "" {
 		file = "style"
 	}
+	if w.Pos == (Pos{}) {
+		return file + ": " + w.Msg
+	}
 	return fmt.Sprintf("%s:%d:%d: %s", file, w.Pos.Line, w.Pos.Col, w.Msg)
 }

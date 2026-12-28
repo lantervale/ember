@@ -8,7 +8,8 @@ import (
 
 // ratioParts are the ratio of an aspect-ratio and whether auto is in it:
 // auto, a ratio, or both in either order, a ratio being a number or two
-// numbers on either side of a slash, none of them negative.
+// numbers on either side of a slash, none of them negative, a math function
+// of numbers held at 0.
 func ratioParts(v []Component) (computed.Ratio, error) {
 	var r computed.Ratio
 	bad := fmt.Errorf("aspect-ratio takes auto, a ratio w / h, or both, found %q", join(v))
@@ -20,18 +21,33 @@ func ratioParts(v []Component) (computed.Ratio, error) {
 		v = v[:len(v)-1]
 	}
 
-	switch {
-	case len(v) == 0 && r.Auto:
+	if len(v) == 0 && r.Auto {
 		return computed.Ratio{}, nil
-	case len(v) == 1 && v[0].Kind == Number && v[0].Num >= 0:
-		r.W, r.H = float32(v[0].Num), 1
-	case len(v) == 3 && v[0].Kind == Number && isSlash(v[1]) && v[2].Kind == Number &&
-		v[0].Num >= 0 && v[2].Num >= 0:
-		r.W, r.H = float32(v[0].Num), float32(v[2].Num)
-	default:
+	}
+	width, height, ok := ratioSides(v)
+	if !ok {
 		return computed.Ratio{}, bad
 	}
+	r.W, r.H = float32(width), float32(height)
+
 	return r, nil
+}
+
+// ratioSides are the two numbers of a ratio, the second 1 where it is not written.
+func ratioSides(v []Component) (float64, float64, bool) {
+	switch {
+	case len(v) == 1:
+		width, ok := knownNumber(v[0])
+
+		return width, 1, ok
+	case len(v) == 3 && isSlash(v[1]):
+		width, okWidth := knownNumber(v[0])
+		height, okHeight := knownNumber(v[2])
+
+		return width, height, okWidth && okHeight
+	}
+
+	return 0, 0, false
 }
 
 func checkAspectRatio(v []Component) error {

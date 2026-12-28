@@ -76,29 +76,45 @@ const (
 // written in Taiwan, Hong Kong or Macao, or said to be Traditional, is
 // Traditional, other Chinese Simplified.
 func localeOf(lang string) locale {
-	if lang == "" {
-		return localeNone
-	}
-	tags := strings.Split(strings.ToLower(strings.ReplaceAll(lang, "_", "-")), "-")
-	switch tags[0] {
-	case "ja":
+	language, rest := cutTag(lang)
+	switch {
+	case strings.EqualFold(language, "ja"):
 		return localeJa
-	case "ko":
+	case strings.EqualFold(language, "ko"):
 		return localeKo
-	case "yue":
+	case strings.EqualFold(language, "yue"):
 		return localeZhHant
-	case "zh":
-		for _, t := range tags[1:] {
-			switch t {
-			case "hant", "tw", "hk", "mo":
-				return localeZhHant
-			case "hans", "cn", "sg":
-				return localeZhHans
-			}
-		}
-		return localeZhHans
+	case strings.EqualFold(language, "zh"):
+		return chineseLocale(rest)
 	}
 	return localeNone
+}
+
+// chineseLocale is the locale of Chinese as the parts of its tag after the language say:
+// the first of them that names a script or a place.
+func chineseLocale(parts string) locale {
+	for parts != "" {
+		var part string
+		part, parts = cutTag(parts)
+		named := func(tag string) bool { return strings.EqualFold(part, tag) }
+
+		switch {
+		case named("hant"), named("tw"), named("hk"), named("mo"):
+			return localeZhHant
+		case named("hans"), named("cn"), named("sg"):
+			return localeZhHans
+		}
+	}
+	return localeZhHans
+}
+
+// cutTag is the first part of a language tag, and the parts after it.
+func cutTag(tag string) (string, string) {
+	end := strings.IndexAny(tag, "-_")
+	if end < 0 {
+		return tag, ""
+	}
+	return tag[:end], tag[end+1:]
 }
 
 // fallbackClass is the kind of face the font list stands on, which Chrome's
@@ -383,12 +399,12 @@ func scriptOf(r rune) (shape.Tag, bool) {
 }
 
 // cjkCommon reports whether r is a character of no script that Chinese,
-// Japanese and Korean share: their punctuation, symbols and full-width
-// forms, and the kana's prolonged sound mark.
+// Japanese and Korean share: their punctuation, symbols, vertical, small
+// and full-width forms, and the kana's prolonged sound mark.
 func cjkCommon(r rune) bool {
 	switch {
-	case r >= 0x3000 && r <= 0x303F, r >= 0x3200 && r <= 0x33FF, r >= 0xFE30 && r <= 0xFE4F,
-		r >= 0xFF00 && r <= 0xFFEF, r == 0x30FB, r == 0x30FC:
+	case r >= 0x3000 && r <= 0x303F, r >= 0x3200 && r <= 0x33FF, r >= 0xFE10 && r <= 0xFE1F,
+		r >= 0xFE30 && r <= 0xFE6F, r >= 0xFF00 && r <= 0xFFEF, r == 0x30FB, r == 0x30FC:
 		return true
 	}
 	return false

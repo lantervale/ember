@@ -16,8 +16,9 @@ type Found struct {
 	Sheet *rules.Sheet
 	Rule  int
 	Hint  bool
-	// Agent is set for a rule of a sheet at the default's rank.
-	Agent bool
+	// Agent is set for a rule of a sheet at the default's rank, and BaseStyle for a
+	// declaration of a base style of the element.
+	Agent, BaseStyle bool
 }
 
 // inspection is the cascade of one element, worked out again off the
@@ -65,24 +66,20 @@ func (in *inspection) found(n *dom.Node) []Found {
 		order++
 	}
 	m := &in.m
+	for _, d := range appendBaseStyles(nil, n) {
+		add(Found{applied: applied{Decl: d, level: agentNormal, Inline: true}, BaseStyle: true, Rule: -1})
+	}
 	for _, hint := range m.hints {
 		add(Found{applied: applied{Decl: hint, level: authorNormal, layer: hintLayer}, Hint: true, Rule: -1})
 	}
 	for si, s := range in.t.all {
 		x := &indexed(s).buckets
-		clear(m.best)
+		m.nextSheet()
 		var off []bool
 		if m.off != nil {
 			off = m.off[si]
 		}
-		if id := n.ID(); id != "" {
-			m.try(s, x.byID[id], n, off)
-		}
-		for _, c := range n.Classes() {
-			m.try(s, x.byClass[c], n, off)
-		}
-		m.try(s, x.byTag[n.Tag()], n, off)
-		m.try(s, x.any, n, off)
+		m.tryBuckets(s, x, n, off)
 		for _, r := range slices.Sorted(maps.Keys(m.best)) {
 			var layer int32
 			if l := s.Rules[r].Layer; l > 0 && m.ranks != nil {
@@ -282,6 +279,8 @@ func (t *Transitions) Declared(n *dom.Node) ([]*rules.Declaration, []*rules.Decl
 	for _, f := range t.inspect(n).found(n) {
 		switch {
 		case f.Hint:
+		case f.BaseStyle:
+			rules = append(rules, f.Decl)
 		case f.Inline:
 			inline = append(inline, f.Decl)
 		default:

@@ -4,6 +4,7 @@ import (
 	"math"
 	"slices"
 
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
 )
@@ -72,6 +73,9 @@ type input struct {
 	probe bool
 	// clamp is what a line clamp asks of a block in its flow.
 	clamp clampIn
+	// trimEnd is set where the block's end meets an edge that trims the margins ending
+	// there (margin-trim).
+	trimEnd bool
 }
 
 // clampIn is what a line clamp asks of a block in the flow of the box clamping its lines:
@@ -256,6 +260,12 @@ type output struct {
 	// clamp fell in it: its height then ends below the clamp's line.
 	lines   int
 	clamped bool
+	// moved is how far down the block's own layout moved its place in its formatting
+	// context, its blocks' margins collapsed through its top: what follows it reads the
+	// context from there, a layout from the cache as much as one performed. reach is
+	// the highest a child's margins alone placed it, from the block's top (blockResult).
+	moved float32
+	reach float32
 }
 
 func sizeOutput(s size) output {
@@ -348,22 +358,27 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	}
 	// Among floats a layout is the context's as much as the node's: a node that places
 	// floats for what follows is laid out each time, one that reads them alone holds
-	// among the same floats, seen from where it stands.
+	// among the same floats, seen from where its content reaches.
 	places := ctx != nil && (n.holdsFloats || n.inline.pendingFloats())
-	var seen *floatsSeen
+	var floats floatsView
 	if ctx != nil && !places && ctx.hasFloats() {
-		seen = ctx.seen()
+		floats = floatsView{ctx: *ctx, among: true}
 	}
 	if !places {
-		if out, ok := n.cache.get(key, seen); ok {
+		if out, ok := n.cache.get(key, floats); ok {
+			if ctx != nil {
+				ctx.y += out.moved
+			}
 			return out
 		}
 	}
-	placed := 0
+	placed, entered := 0, float32(0)
 	if ctx != nil {
-		placed = ctx.bfc.floats.placed
+		placed, entered = ctx.bfc.floats.placed, ctx.y
 	}
+	laidOut := t.laidOut
 	if in.run == performLayout {
+		t.laidOut++
 		n.performed = t.gen
 		t.touch(n)
 		if done := t.timing(n); done != nil {
@@ -381,9 +396,16 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	}
 	if in.run == performLayout {
 		t.oofLayout(n, &out)
+	} else if t.laidOut != laidOut {
+		// measuring n has laid out boxes in it (an inline block, to know its baseline):
+		// they no longer stand as its last layout left them
+		n.cache.hasFinal = false
+	}
+	if ctx != nil {
+		out.moved = ctx.y - entered
 	}
 	if !places && (ctx == nil || ctx.bfc.floats.placed == placed) {
-		n.cache.store(key, out, seen)
+		n.cache.store(key, out, floats)
 	}
 	return out
 }
@@ -459,7 +481,6 @@ func (n *node) fitGutter(out output) bool {
 	g := n.ownGutter()
 	port := out.size.sub(n.borders().sum()).sub(size{g.x, g.y})
 	r := out.overflow.rect
-	const slack = 0.01
 	changed := false
 	fit := func(auto bool, room *float32, bar float32, overflows bool) {
 		switch {
@@ -473,8 +494,8 @@ func (n *node) fitGutter(out output) bool {
 		}
 	}
 	auto := st.Overflow.Height == computed.OverflowAuto && !st.GutterStable
-	fit(auto, &n.gutter.w, st.ScrollbarWidth, r.b-r.t > port.h+slack)
-	fit(st.Overflow.Width == computed.OverflowAuto, &n.gutter.h, st.ScrollbarHeight, r.r-r.l > port.w+slack)
+	fit(auto, &n.gutter.w, st.ScrollbarWidth, box.Overflows(r.b-r.t, port.h))
+	fit(st.Overflow.Width == computed.OverflowAuto, &n.gutter.h, st.ScrollbarHeight, box.Overflows(r.r-r.l, port.w))
 	return changed
 }
 
@@ -495,7 +516,19 @@ func (t *tree) hidden(n *node) output {
 	for _, c := range n.kids {
 		t.computeChild(c, in)
 	}
+	if n.inline != nil {
+		for _, s := range n.inline.spans {
+			emptied(s.box)
+		}
+	}
 	return sizeOutput(size{})
+}
+
+// emptied takes the box of an inline element its size and its place: no line writes them
+// while it is hidden, and that of an element blocks cut goes round those of its parts.
+func emptied(b *box.Box) {
+	b.Pos, b.Size, b.Sticky = geom.Vec2{}, geom.Vec2{}, geom.Vec2{}
+	b.Unsettle()
 }
 
 // root lays out the root node in the viewport, Taffy's compute_root_layout.

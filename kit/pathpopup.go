@@ -18,8 +18,12 @@ import (
 // file system's. Automation names it "path" (its data-name) and labels it
 // with the folders it shows.
 func PathPopUp(path string, args ...ui.Arg) *ui.Node {
-	p := newPress(ui.Class("kit-button", "kit-menu-button", "kit-path-pop-up"), ui.Attr("aria-haspopup", "menu"),
-		ui.Attr("data-name", "path"))
+	p := newPress(
+		buttonStyle,
+		ui.Class("kit-button", "kit-menu-button", "kit-path-pop-up"),
+		ui.Attr("aria-haspopup", "menu"),
+		ui.Attr("data-name", "path"),
+	)
 	for _, a := range args {
 		a.Apply(p)
 	}

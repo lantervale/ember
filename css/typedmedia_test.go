@@ -32,6 +32,8 @@ func mediaConditions() map[string]media.Condition {
 		"(prefers-color-scheme: dark)":                              dark,
 		"(prefers-reduced-motion: reduce)":                          media.ReducedMotion(),
 		"(forced-colors: active)":                                   media.ForcedColors(),
+		"(pointer: coarse)":                                         media.CoarsePointer(),
+		"(any-hover: hover)":                                        media.CanHover(),
 		"(max-width: 880px) and (prefers-color-scheme: dark)":       media.All(narrow, dark),
 		"(max-width: 880px) or (prefers-color-scheme: dark)":        media.Any(narrow, dark),
 		"not (prefers-color-scheme: dark)":                          media.Not(dark),

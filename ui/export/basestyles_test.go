@@ -1,0 +1,124 @@
+package export_test
+
+import (
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/usual"
+	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/export"
+	"github.com/lantervale/ember/ui/style"
+)
+
+// The page holds a control's base style once for all alike, its states with it, between the
+// default look and the program's sheets.
+func TestBaseStylesTravelBetweenTheDefaultLookAndTheSheets(t *testing.T) {
+	t.Parallel()
+	button := style.New(
+		style.Width(style.Px(41)),
+		style.When(
+			style.Hovered,
+			style.Width(style.Px(43)),
+		),
+	)
+	hovered := html.Button(ui.BaseStyle(button))
+	doc := usual.Document(css.CSS(".mine { width: 47px }"))
+	doc.Body().Append(html.Button(ui.BaseStyle(button)), html.Button(ui.BaseStyle(button)), hovered)
+	hovered.SetState(dom.Hover, true)
+
+	var page strings.Builder
+	require.NoError(t, export.Write(&page, doc))
+	written := page.String()
+
+	assert.Equal(t, 1, strings.Count(written, "{ width: 41px }"))
+	assert.Equal(t, 1, strings.Count(written, ":where(:is(:hover, [data-ember-hover])) { width: 43px }"))
+	assert.Equal(t, 3, strings.Count(written, "<button data-ember-base=")+
+		strings.Count(written, `<button data-ember-hover="" data-ember-base=`))
+	look := strings.Index(written, "@layer ember-user-agent")
+	defaults := strings.Index(written, "@layer ember-base-style")
+	sheet := strings.Index(written, ".mine")
+	assert.Less(t, look, defaults)
+	assert.Less(t, defaults, sheet)
+}
+
+func TestTheConditionsOfABaseStyleTravelInTheirOrder(t *testing.T) {
+	t.Parallel()
+	cell := style.New(
+		style.Width(style.Px(1)),
+		style.When(
+			style.FocusShown,
+			style.Width(style.Px(2)),
+		),
+		style.When(
+			style.Attribute("a:b", "c"),
+			style.When(
+				style.Even,
+				style.Width(style.Px(3)),
+			),
+		),
+	)
+	doc := usual.Document()
+	doc.Body().Append(html.Div(ui.BaseStyle(cell)))
+
+	var page strings.Builder
+	require.NoError(t, export.Write(&page, doc))
+
+	_, rules, _ := strings.Cut(page.String(), "@layer ember-base-style {\n")
+	rules, _, _ = strings.Cut(rules, "\n}\n")
+	name := regexp.MustCompile(`\[data-ember-base="\w+"\]`)
+	want := `N { width: 1px }
+N:where(:is(:focus-visible, [data-ember-focus-visible])) { width: 2px }
+N:where([a\:b="c"]):where(:nth-child(2n)) { width: 3px }`
+	assert.Equal(t, want, name.ReplaceAllString(rules, "N"))
+}
+
+func TestAVariableThatFollowsAnotherTravelsWithIt(t *testing.T) {
+	t.Parallel()
+	all := style.Custom("test-export-all", style.Hex("#0000ff"))
+	mine := style.CustomFrom("test-export-mine", all)
+	doc := usual.Document()
+	doc.Body().Append(html.Div(ui.Styled(style.Color(style.Var(mine)))))
+
+	var page strings.Builder
+	require.NoError(t, export.Write(&page, doc))
+
+	assert.Contains(t, page.String(), "color: var(--test-export-mine, var(--test-export-all))")
+	assert.Contains(t, page.String(), `"name":"--test-export-mine","syntax":"*"`)
+	assert.Contains(t, page.String(), `"name":"--test-export-all","syntax":"\u003ccolor\u003e"`)
+}
+
+func TestWhatABaseStyleAsksOfTheParentTravelsAsAChild(t *testing.T) {
+	t.Parallel()
+	cell := style.New(
+		style.When(
+			style.Parent(style.Attribute("a", "b")),
+			style.When(
+				style.First,
+				style.Width(style.Px(1)),
+			),
+		),
+		style.When(
+			style.Parent(style.Parent(style.Hovered)),
+			style.Width(style.Px(2)),
+		),
+	)
+	doc := usual.Document()
+	doc.Body().Append(html.Div(ui.BaseStyle(cell)))
+
+	var page strings.Builder
+	require.NoError(t, export.Write(&page, doc))
+
+	_, rules, _ := strings.Cut(page.String(), "@layer ember-base-style {\n")
+	rules, _, _ = strings.Cut(rules, "\n}\n")
+	name := regexp.MustCompile(`\[data-ember-base="\w+"\]`)
+	want := `N:where(:first-child):where(*:where([a="b"]) > *) { width: 1px }
+N:where(*:where(*:where(:is(:hover, [data-ember-hover])) > *) > *) { width: 2px }`
+	assert.Equal(t, want, name.ReplaceAllString(rules, "N"))
+}

@@ -29,6 +29,17 @@ func floorToUnit(v, unit float32) float32 {
 	return float32(math.Floor(float64(v*unit))) / unit
 }
 
+// roomToFit is how wide what stands on a line of width may be: width cut to the
+// layout unit and one unit more, Blink's AvailableWidthToFit, since each item is
+// rounded up.
+func roomToFit(width, unit float32) float32 {
+	if width >= unbounded {
+		return width
+	}
+
+	return floorToUnit(width, unit) + 1/unit
+}
+
 // pen walks a line's pieces as Chrome places them: one run's text on the line is one
 // item, whose width is its shaped width rounded up to the layout unit (ShapeResult's
 // SnappedWidth), so at each item's end the pen jumps to its snapped end; within it,
@@ -81,7 +92,7 @@ func (p *pen) step(q piece, perGap float32) float32 {
 	}
 	at := p.at()
 	p.raw += float64(q.width)
-	if q.kind == gap {
+	if q.kind == gap && !q.still {
 		p.extra += perGap
 	}
 	return at

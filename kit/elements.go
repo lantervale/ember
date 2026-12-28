@@ -2,6 +2,7 @@ package kit
 
 import (
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // The names of the kit's own elements, which a type selector matches.
@@ -35,8 +36,21 @@ func newBox(args ...ui.Arg) *ui.Node { return ui.Element(boxName, args...) }
 // newText is a kit-text, a run of a line.
 func newText(args ...ui.Arg) *ui.Node { return ui.Element(textName, args...) }
 
-// newPress is a kit-press, a box in a line that does what a button does.
-func newPress(args ...ui.Arg) *ui.Node { return doing(pressName, ui.Press(), args) }
+// newPress is a kit-press, a box in a line that does what a button does. Its look is the
+// whole style of its control, built on pressStyle: an element of one base style costs less
+// than one of two.
+func newPress(look *style.Style, args ...ui.Arg) *ui.Node {
+	press := ui.Element(
+		pressName,
+		ui.Press(),
+		ui.BaseStyle(look),
+	)
+	for _, arg := range args {
+		arg.Apply(press)
+	}
+
+	return press
+}
 
 // newLine is a kit-line, a box in a line that holds a line of text to edit.
 func newLine(args ...ui.Arg) *ui.Node { return doing(lineName, ui.EditLine(), args) }

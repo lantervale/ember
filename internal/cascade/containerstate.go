@@ -60,9 +60,10 @@ func (m *measures) UnitsAt(a *dom.Node) *values.Units {
 		u.Rel[at+values.UnitIc] = float64(in.Ic)
 		u.Rel[at+values.UnitLh] = float64(line)
 	}
-	w, h := m.viewport()
+	w, h := m.viewport(a)
 	u.Rel[values.UnitVw], u.Rel[values.UnitVh] = float64(w)/100, float64(h)/100
 	u.Rel[values.UnitVmin], u.Rel[values.UnitVmax] = float64(min(w, h))/100, float64(max(w, h))/100
+	u.Rel[values.UnitVi], u.Rel[values.UnitVb] = u.Rel[values.UnitVw], u.Rel[values.UnitVh]
 	for unit := values.UnitCqw; unit < values.RelUnits; unit++ {
 		u.Rel[unit] = float64(m.containerUnit(a, false, unit)) / 100
 	}
@@ -106,7 +107,7 @@ func (m *measures) containerUnit(e *dom.Node, self bool, u values.RelUnit) float
 		m.used |= 1 << values.UnitVw
 		m.readViewport(e)
 	}
-	w, h := m.viewport()
+	w, h := m.viewport(e)
 	return [2]float32{w, h}[at]
 }
 
@@ -139,11 +140,13 @@ func containerQueries(sheets []*rules.Sheet) []*conditions.ContainerRule {
 // size: an inline box, a table, no box at all), and reports whether that
 // changes the answer of some @container rule's condition or what a
 // container unit stands for under one: the caller then lays out again
-// after the next Compute, which restyles what those containers hold. A
-// container whose size changed nothing costs only its conditions.
+// after the next Compute, which restyles what the moved rules key under
+// those containers. A container whose size changed nothing costs only
+// its conditions.
 func (t *Transitions) Requery(size func(n *dom.Node) (w, h float32, ok bool)) bool {
 	env := &t.env
-	viewport := [2]float32{env.width, env.height}
+	var viewport [2]float32
+	viewport[0], viewport[1] = env.viewport(nil)
 	moved := viewport != t.queried && slices.ContainsFunc(t.queries, conditions.ReadsViewport)
 	t.queried = viewport
 	changed := false
@@ -175,23 +178,76 @@ func (t *Transitions) Requery(size func(n *dom.Node) (w, h float32, ok bool)) bo
 		} else {
 			delete(env.sizes, n)
 		}
-		if moved || env.read[n] || t.answersMoved(before, env.Subject(n)) {
-			restyle(n)
-			if env.requery == nil {
-				env.requery = map[*dom.Node]bool{}
-			}
-			env.requery[n] = true
+		if t.requery(n, before, moved || env.read[n]) {
 			changed = true
 		}
 	}
 	return changed
 }
 
-// answersMoved reports whether some condition of the sheets' @container
-// rules answers otherwise for a than for b.
-func (t *Transitions) answersMoved(a, b *conditions.Subject) bool {
-	return slices.ContainsFunc(t.queries, func(r *conditions.ContainerRule) bool {
-		return conditions.AnswersMoved(r, a, b)
+// requery has the next Compute restyle what the container n holds that
+// its answers moving from before can change, and reports whether they
+// moved: the elements the selectors of the rules under the moved
+// @container rules key, as a sheet added restyles what its rules key;
+// everything under n where deep is set (a unit of n was read, the
+// viewport moved) or such a selector has no key.
+func (t *Transitions) requery(n *dom.Node, before *conditions.Subject, deep bool) bool {
+	moved := t.movedRules(before, t.env.Subject(n))
+	if !deep && len(moved) == 0 {
+		return false
+	}
+
+	restyle(n)
+	if r, ok := t.movedReach(moved); !deep && ok {
+		invalidate(n, []reach{r})
+		return true
+	}
+	if t.env.requery == nil {
+		t.env.requery = map[*dom.Node]bool{}
+	}
+	t.env.requery[n] = true
+
+	return true
+}
+
+// movedRules are the sheets' @container rules a condition of which
+// answers otherwise for after than for before.
+func (t *Transitions) movedRules(before, after *conditions.Subject) []*conditions.ContainerRule {
+	var moved []*conditions.ContainerRule
+	for _, q := range t.queries {
+		if conditions.AnswersMoved(q, before, after) {
+			moved = append(moved, q)
+		}
+	}
+	return moved
+}
+
+// movedReach is what the rules under the @container rules moved can
+// restyle, keyed by their subjects alone: the walk starts at the
+// container, so a key above it or before it would never be met. False
+// when a subject has no key.
+func (t *Transitions) movedReach(moved []*conditions.ContainerRule) (reach, bool) {
+	var r reach
+	for _, s := range t.all {
+		for i := range s.Rules {
+			rule := &s.Rules[i]
+			if !under(rule, moved) {
+				continue
+			}
+			for _, sel := range rule.Selectors() {
+				if !r.keyedBySubject(sel) {
+					return reach{}, false
+				}
+			}
+		}
+	}
+	return r, true
+}
+
+// under reports whether rule stands in one of the @container rules moved.
+func under(rule *rules.SheetRule, moved []*conditions.ContainerRule) bool {
+	return slices.ContainsFunc(rule.Containers(), func(q *conditions.ContainerRule) bool {
+		return slices.Contains(moved, q)
 	})
 }
 
@@ -226,12 +282,7 @@ func (t *Transitions) RequeryScroll(state func(n *dom.Node) conditions.ScrollSta
 			env.scroll = map[*dom.Node]conditions.ScrollState{}
 		}
 		env.scroll[n] = now
-		if t.answersMoved(before, env.Subject(n)) {
-			restyle(n)
-			if env.requery == nil {
-				env.requery = map[*dom.Node]bool{}
-			}
-			env.requery[n] = true
+		if t.requery(n, before, false) {
 			changed = true
 		}
 	}

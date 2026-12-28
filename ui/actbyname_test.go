@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -80,4 +81,78 @@ func TestADragGoesToTheSecondTargetOfAName(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{"second"}, dropped)
+}
+
+// The Documents of a World share its names: the second Delete is the second of them all,
+// whichever Document holds it.
+func TestAnActReachesTheSecondOfANameInAnotherDocument(t *testing.T) {
+	var pressed []string
+	button := func(which string) *ui.Node {
+		return html.Button(ui.Text("Delete"), ui.OnClick(func() { pressed = append(pressed, which) }))
+	}
+	win := platform.NewWindow(platform.Size(400, 300))
+	for _, which := range []string{"first", "second"} {
+		doc := usual.Document()
+		doc.Body().Append(button(which))
+		win.Add(doc)
+	}
+	auto := automation.New(automation.Recording())
+	w := ember.New(ember.Automation(auto)).AddEntities(win)
+	w.RunFrames(2)
+
+	for _, id := range []string{"delete#2", "delete"} {
+		e, err := auto.Do(w, id, automation.ActPress, nil)
+
+		require.NoError(t, err)
+		assert.Equal(t, id, e.ID)
+	}
+
+	assert.Equal(t, []string{"second", "first"}, pressed)
+}
+
+func TestTwoActsQueuedOnOneNameBothGoToTheElementThatShows(t *testing.T) {
+	var pressed []string
+	button := func(which, look string) *ui.Node {
+		return html.Button(
+			ui.Text("Delete"),
+			css.Style(look),
+			ui.OnClick(func() { pressed = append(pressed, which) }),
+		)
+	}
+	auto, w := automated(t, button("hidden", "display: none"), button("shown", ""))
+
+	auto.Queue("delete", automation.ActPress, nil)
+	auto.Queue("delete", automation.ActPress, nil)
+	w.RunFrames(4)
+
+	assert.Equal(t, []string{"shown", "shown"}, pressed)
+}
+
+// rebuilt is a system that builds a screen anew each frame, as one drawn from a state is.
+type rebuilt struct {
+	build func()
+}
+
+func (r *rebuilt) Update(world.Frame)      { r.build() }
+func (r *rebuilt) Remove(world.Identifier) {}
+
+func TestAnActReachesTheSecondOfANameBuiltAnewEachFrame(t *testing.T) {
+	var pressed []string
+	button := func(which string) *ui.Node {
+		return html.Button(ui.Text("Delete"), ui.OnClick(func() { pressed = append(pressed, which) }))
+	}
+	screen := html.Div()
+	auto, w := automated(t, screen)
+	w.AddSystems(&rebuilt{build: func() {
+		for _, old := range slices.Clone(screen.Children()) {
+			screen.Remove(old)
+		}
+		screen.Append(button("first"), button("second"))
+	}})
+	w.RunFrames(2)
+
+	_, err := auto.Do(w, "delete#2", automation.ActPress, nil)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{"second"}, pressed)
 }

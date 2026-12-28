@@ -32,7 +32,11 @@ func (ins Inspector) Computed() []Property {
 	values := ins.cascaded(longhandNames)
 	out := make([]Property, 0, len(longhandNames))
 	for _, name := range longhandNames {
-		out = append(out, Property{Name: name, Value: values[name].text, Declared: values[name].declared})
+		out = append(out, Property{
+			Name:     name,
+			Value:    unsetColourText(name, values[name].text, ins.of.Style()),
+			Declared: values[name].declared,
+		})
 	}
 	customs := ins.of.Style().Customs
 	for _, name := range slices.Sorted(customs.Names()) {
@@ -79,7 +83,10 @@ func (ins Inspector) ComputedValue(name string) (string, bool) {
 	if _, ok := properties.Known[name]; !ok {
 		return "", false
 	}
-	return ins.cascaded([]string{name})[name].text, true
+
+	text := ins.cascaded([]string{name})[name].text
+
+	return unsetColourText(name, text, ins.of.Style()), true
 }
 
 type cascadedValue struct {
@@ -134,16 +141,30 @@ func (ins Inspector) pseudoCascaded(pseudo string, names []string) map[string]ca
 	on := set.Read()
 	out, inherited := valuesOf(on, set, names)
 	inherit(set, inherited, out)
-	blockifiedFixed(out, on.Style())
+	if pseudo == kwBefore || pseudo == kwAfter {
+		blockifiedFixed(out, on.Style())
+	}
 	if pseudo == kwMarker {
+		markerDisplayFixed(out, on.Style())
 		for name, text := range markerFixed {
 			if _, asked := out[name]; asked {
 				out[name] = cascadedValue{text: text}
 			}
 		}
 	}
+	if pseudo == kwFirstLine {
+		firstLineFixed(out)
+	}
+	if pseudo == kwFirstLetter {
+		floated, _ := valuesOf(on, set, []string{cssFloat})
+		firstLetterFixed(out, floated[cssFloat].text)
+	}
 	if pseudo == kwBackdrop {
 		topLayerFixed(out)
+	}
+	for name, value := range out {
+		value.text = unsetColourText(name, value.text, on.Style())
+		out[name] = value
 	}
 	return out
 }

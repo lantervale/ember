@@ -300,12 +300,14 @@ func columnGap(st *computed.Computed, avail float32) float32 {
 }
 
 // flowStyle is st for laying a multi-column container's content out as one column: the
-// same box, sized by the caller alone.
-func (t *tree) flowStyle(st *computed.Computed) *computed.Computed {
-	if f := t.flowStyles[st]; f != nil {
+// same box, sized by the caller alone, whose edges trim the margins as trim says.
+func (t *tree) flowStyle(st *computed.Computed, trim computed.MarginTrim) *computed.Computed {
+	key := flowKey{st: st, trim: trim}
+	if f := t.flowStyles[key]; f != nil {
 		return f
 	}
 	f := st.Clone()
+	f.MarginTrim = trim
 	f.ColumnCount, f.ColumnWidth = 0, computed.Length{}
 	f.Size = computed.Size[computed.Length]{}
 	f.MinSize = computed.Size[computed.Length]{}
@@ -313,17 +315,23 @@ func (t *tree) flowStyle(st *computed.Computed) *computed.Computed {
 		Height: computed.Length{Kind: computed.None}}
 	f.AspectRatio, f.AlignContent = computed.Ratio{}, computed.AlignNormal
 	if t.flowStyles == nil {
-		t.flowStyles = map[*computed.Computed]*computed.Computed{}
+		t.flowStyles = map[flowKey]*computed.Computed{}
 	}
-	t.flowStyles[st] = f
+	t.flowStyles[key] = f
 	return f
 }
 
+// flowKey names the style of a part of a multi-column container of style st.
+type flowKey struct {
+	st   *computed.Computed
+	trim computed.MarginTrim
+}
+
 // flow lays n's content out as one column in a border box of width w, or measures the
-// width it asks for in avail when w is none.
-func (t *tree) flow(n *node, in input, w float32, avail space) output {
+// width it asks for in avail when w is none. Its edges trim the margins as trim says.
+func (t *tree) flow(n *node, in input, w float32, avail space, trim computed.MarginTrim) output {
 	st := n.st
-	n.st = t.flowStyle(st)
+	n.st = t.flowStyle(st, trim)
 	defer func() { n.st = st }()
 	fin := input{
 		run:             performLayout,
@@ -394,7 +402,8 @@ func (t *tree) columns(n *node, in input) output {
 			w = content
 		}
 		undo := part.apply(t)
-		inner := t.flowOf(n, part.kids, in, w+inset.horizontal(), def(w))
+		trim := trimOfPart(st, parts, i)
+		inner := t.flowOf(n, part.kids, in, w+inset.horizontal(), def(w), trim)
 		off := flowY - inset.t
 		for _, k := range part.kids {
 			k.unrounded.location.y += off
@@ -726,11 +735,18 @@ func (w *partsWalk) span(k *node) {
 }
 
 // flowOf is flow with n holding kids alone.
-func (t *tree) flowOf(n *node, kids []*node, in input, w float32, avail space) output {
+func (t *tree) flowOf(
+	n *node,
+	kids []*node,
+	in input,
+	w float32,
+	avail space,
+	trim computed.MarginTrim,
+) output {
 	all := n.kids
 	n.kids = kids
 	defer func() { n.kids = all }()
-	return t.flow(n, in, w, avail)
+	return t.flow(n, in, w, avail, trim)
 }
 
 // flowUnitsOf is flowUnits with n holding kids alone.
@@ -822,7 +838,7 @@ func (t *tree) columnsWidth(n *node, in input, inset rect, parts []columnPart) f
 			continue
 		}
 		undo := p.apply(t)
-		column = max(column, t.flowOf(n, p.kids, in, none, measure).size.w-inset.horizontal())
+		column = max(column, t.flowOf(n, p.kids, in, none, measure, 0).size.w-inset.horizontal())
 		undo()
 	}
 	if st.ColumnWidth.Kind != computed.Auto {
@@ -831,7 +847,7 @@ func (t *tree) columnsWidth(n *node, in input, inset rect, parts []columnPart) f
 	count := float32(max(st.ColumnCount, 1))
 	w := count*column + (count-1)*columnGap(st, none) + inset.horizontal()
 	if len(spanners) > 0 {
-		w = max(w, t.flowOf(n, spanners, in, none, measure).size.w)
+		w = max(w, t.flowOf(n, spanners, in, none, measure, 0).size.w)
 	}
 	if avail.kind == definite {
 		w = fmin(w, fmax(avail.v, column+inset.horizontal()))

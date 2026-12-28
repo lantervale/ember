@@ -19,12 +19,12 @@ import (
 // declarations decide everything a cacheable element's style is made of.
 // An element whose style reads something else of its own (a lang,
 // attr(), container or viewport units, a running animation or
-// transition, the viewport's scrollbars, a ::selection or scrollbar
-// rule matching it…) is never cached (cacheable, perNode); a style attribute or presentational attributes count as
+// transition, the viewport's scrollbars, a scrollbar rule
+// matching it…) is never cached (cacheable, perNode); a style attribute or presentational attributes count as
 // declarations once parsed once per text (inlineOf, hintsOf), which
 // keeps their pointers stable. The cache lives in
-// Transitions, empties with its sheets, media and fonts (open), and lets
-// go of the entries a restyle did not use once it holds too many (sweep).
+// Transitions, empties with its sheets, media and fonts (open) and with the
+// root's font (deepUnder), and lets go of the entries a restyle did not use once it holds too many (sweep).
 type styleCache struct {
 	entries map[cacheKey][]*cacheEntry
 	count   int
@@ -47,11 +47,12 @@ type cacheKey struct {
 }
 
 type cacheEntry struct {
-	set    []setDecl
-	custom []*rules.Declaration
-	flow   properties.Flow
-	style  *computed.Computed
-	gen    int
+	set       []setDecl
+	custom    []*rules.Declaration
+	selection []*rules.Declaration
+	flow      properties.Flow
+	style     *computed.Computed
+	gen       int
 }
 
 // setDecl is a declaration of the cascade, by the longhand it sets.
@@ -83,6 +84,9 @@ func (c *styleCache) keyOf(parent *computed.Computed, tag dom.Tag, casc cascaded
 		}
 	}
 	for _, d := range casc.custom {
+		writeWord(&h, uint64(uintptr(unsafe.Pointer(d))))
+	}
+	for _, d := range casc.selection {
 		writeWord(&h, uint64(uintptr(unsafe.Pointer(d))))
 	}
 	writeWord(&h, uint64(casc.flow.Mode)<<1|boolWord(casc.flow.RTL))
@@ -127,13 +131,8 @@ func (c *styleCache) find(key cacheKey, casc cascaded) *cacheEntry {
 
 // holds reports whether e was stored for casc's declarations.
 func (e *cacheEntry) holds(casc cascaded) bool {
-	if e.flow != casc.flow || len(e.custom) != len(casc.custom) {
+	if e.flow != casc.flow || !sameDecls(e.custom, casc.custom) || !sameDecls(e.selection, casc.selection) {
 		return false
-	}
-	for i, d := range casc.custom {
-		if e.custom[i] != d {
-			return false
-		}
 	}
 	at := 0
 	for i, d := range casc.longhands {
@@ -166,6 +165,9 @@ func (c *styleCache) store(key cacheKey, casc cascaded, s *computed.Computed) *c
 	e := &cacheEntry{set: set, flow: casc.flow, style: s, gen: c.gen}
 	if len(casc.custom) > 0 {
 		e.custom = append([]*rules.Declaration(nil), casc.custom...)
+	}
+	if len(casc.selection) > 0 {
+		e.selection = slices.Clone(casc.selection)
 	}
 
 	c.entries[key] = append(c.entries[key], e)
@@ -243,7 +245,22 @@ func (r *restyler) cacheable(x *ctx, n *dom.Node, inline []rules.Declaration) bo
 	if closedSlot(n) || overlayOf(n) != "" || hasClass(n, "truncate-start") {
 		return false
 	}
-	return !r.pseudoRuleMatches(n, "selection") && !r.pseudoRuleMatches(n, selectors.Scrollbar)
+	return !r.pseudoRuleMatches(n, selectors.Scrollbar)
+}
+
+// selectionRules is what the rules of n's ::selection declare, the least important
+// first: part of what decides its style. The list lives until the next call.
+func (r *restyler) selectionRules(n *dom.Node) []*rules.Declaration {
+	if !r.may(n, "selection") {
+		return nil
+	}
+
+	r.selecting = r.selecting[:0]
+	for _, a := range r.pm.matchedFor(n, r.sheets, nil, "selection") {
+		r.selecting = append(r.selecting, a.Decl)
+	}
+
+	return r.selecting
 }
 
 // pseudoRuleMatches reports whether a rule of the pseudo-element name

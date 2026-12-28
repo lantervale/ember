@@ -101,6 +101,52 @@ type chunk struct {
 	// FillGap draws it again whole in its gap and keeps the drawing in a
 	// chunk in its place.
 	rebuild bool
+	// outside is what the drawing round a stacking context took of it.
+	outside standing
+}
+
+// standing is what the drawing round a stacking context's box takes of the
+// box: whether it starts a context and its z-index, which place it,
+// whether it, or what it holds, mixes, filters its backdrop or holds a
+// canvas, which makes a box round it a picture, and what its clip property
+// cuts it to, a clip made outside the box.
+type standing struct {
+	context, blends, backdrops, canvas bool
+	z                                  int
+	cut                                clipCut
+}
+
+// clipCut is what a box's clip property cuts it to, from its own corner, and
+// the box's transform, which turns the cut with it: zero for no clip.
+type clipCut struct {
+	set  bool
+	rect geom.Rect
+	xf   geom.Transform2D
+}
+
+func cutOf(b *box.Box) clipCut {
+	st := shown(b)
+	if !clipCuts(b, st) {
+		return clipCut{}
+	}
+
+	c := clipCut{set: true, rect: st.Clip.In(b.Size.X, b.Size.Y)}
+	if st.Transformed() {
+		c.xf = st.TransformAt(geom.Vec2{}, b.Size)
+	}
+
+	return c
+}
+
+func standingOf(b *box.Box) standing {
+	return standing{
+		context:   startsContext(shown(b)),
+		blends:    b.Blends,
+		backdrops: b.Backdrops,
+		canvas:    b.Canvas,
+		z:         zOf(b),
+		cut:       cutOf(b),
+	}
 }
 
 // liveFrame is what a stacking context drawn again in its gap takes of
@@ -168,12 +214,13 @@ func (l *LiveSet) Kept() bool { return !l.gapless && !l.pictured }
 // Apart reports whether the paint drew the stacking context of n as a
 // chunk of its own drawn again whole by Fill each frame, moving or
 // holding a live part in its picture: what n shows can move while a
-// replay of the rest shows.
+// replay of the rest shows. It is not apart once it stands otherwise in the
+// drawing round it.
 func (l *LiveSet) Apart(n *dom.Node) bool {
 	for i := 1; i < len(l.nodes); i++ {
 		k := &l.nodes[i]
 		if k.chunk && (k.moving || k.pictured) && k.part.kind == liveStack && k.part.e.b.Node == n {
-			return true
+			return k.outside == standingOf(k.part.e.b)
 		}
 	}
 	return false
@@ -379,6 +426,7 @@ func (p *painter) stackGap(e entry, xf geom.Transform2D, alpha float32, pseudo b
 		moving:      moving,
 		placeable:   placeable(e.b),
 		translating: translating,
+		outside:     standingOf(e.b),
 	})
 	p.live.open = append(p.live.open, at)
 
@@ -676,7 +724,7 @@ func (p *painter) placedMove(part livePart) geom.Vec2 {
 	}
 	at := At(part.e.b, p.scale)
 	was := part.xf.Xform(part.e.at)
-	now := outerNow(part, at.Sub(part.e.at), p.scale).Xform(at)
+	now := p.outerNow(part, at.Sub(part.e.at)).Xform(at)
 
 	return now.Sub(was)
 }
@@ -687,8 +735,14 @@ func (p *painter) placedMove(part livePart) geom.Vec2 {
 // transformed ancestor of its own tree taken back from where it stood at
 // the paint, moved as the box was, and put where it stands now. A turned
 // ancestor scrolled with the page turns about its new place, so the box
-// under it moves by the scroll alone.
-func outerNow(part livePart, moved geom.Vec2, scale float32) geom.Transform2D {
+// under it moves by the scroll alone. A box of the top layer, or a
+// ::backdrop, is painted under the base, free of its ancestors' transforms
+// (page), so none of them counts for it: one of scale(0) has no inverse
+// and would send it to the ancestor's origin.
+func (p *painter) outerNow(part livePart, moved geom.Vec2) geom.Transform2D {
+	if isBackdrop(part.e.b) || p.topLayer(part.e.b) {
+		return part.xf
+	}
 	was := geom.Identity2D()
 	now := geom.Identity2D()
 	for _, a := range ancestorsOf(part.e.b) {
@@ -696,9 +750,15 @@ func outerNow(part livePart, moved geom.Vec2, scale float32) geom.Transform2D {
 		if !a.Transformable() || !st.Transformed() {
 			continue
 		}
-		at := At(a, scale)
+		at := At(a, p.scale)
 		was = was.Mul(st.TransformAt(at.Sub(moved), a.Size))
 		now = now.Mul(st.TransformAt(at, a.Size))
+	}
+
+	if was == now {
+		// taken back and put again, it would be off by a rounding, and a clip met in it
+		// not known for one (view)
+		return part.xf
 	}
 
 	return part.xf.Mul(was.Inverse()).Mul(now)
@@ -773,7 +833,8 @@ func Composed() Option {
 // nearest stacking context of the tree round its box, for FillGap to draw
 // again whole in their gaps, and reports whether every box has one: a box
 // of the page itself, outside every chunk, has not, and the frame paints
-// whole.
+// whole. So it does when a chunk's box stands otherwise in the drawing round
+// it, which only a whole paint draws again. The tree's ink must stand.
 func (l *LiveSet) Rebuild(boxes []*box.Box) bool {
 	l.index()
 	for i := range l.nodes {
@@ -784,7 +845,11 @@ func (l *LiveSet) Rebuild(boxes []*box.Box) bool {
 		if !ok {
 			return false
 		}
-		l.nodes[owner].rebuild = true
+		k := &l.nodes[owner]
+		if k.outside != standingOf(k.part.e.b) {
+			return false
+		}
+		k.rebuild = true
 	}
 	return true
 }

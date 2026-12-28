@@ -32,6 +32,8 @@ type webgpu2D struct {
 	// ramps are the shader of a batch of gradients asking nothing else of
 	// the 2D shader (rampOnly), without and with the repeating kinds.
 	ramps [2]*wgpu.Shader
+	// solid is the shader of a batch of plain colours asking nothing else.
+	solid *wgpu.Shader
 	// wholeShaderOnly keeps every batch on the whole shader: a test holds
 	// the ramp shader's pixels to it.
 	wholeShaderOnly bool
@@ -54,7 +56,11 @@ type webgpu2D struct {
 	// targets are the textures passes draw into, by the texture their
 	// pictures show, kept while their window draws them.
 	targets map[*render.Texture]*passTarget
-	effects map[*render.Effect]*webgpuEffect
+	// stamp is room for the stamp of the pass being drawn (passStamp), and drawings
+	// counts the passes drawn, over every target.
+	stamp    passStamp
+	drawings uint64
+	effects  map[*render.Effect]*webgpuEffect
 	// scene draws the 3D view of a window that has one.
 	scene *scene3D
 	// timers time each window's passes while F3 or EMBER_STATS asks.
@@ -117,6 +123,11 @@ type passTarget struct {
 	gpu, spare *wgpu.Texture
 	win        *platform.Window
 	used       bool
+	// drawn is the stamp of what gpu holds, when held is set, and result
+	// is which of the renderer's drawings drew it: what reads it stamps that.
+	drawn  passStamp
+	held   bool
+	result uint64
 }
 
 func (t *passTarget) release() {
@@ -141,6 +152,7 @@ type pipelineKey struct {
 	shaded    bool
 	gradients bool
 	ramp      bool
+	solid     bool
 	repeating bool
 }
 
@@ -253,6 +265,17 @@ func (r *webgpu2D) init(d *wgpu.Device) error {
 // start, as before them; one with them the first time a batch holding a
 // repeating gradient asks, so a program drawing none pays nothing.
 func (r *webgpu2D) shader(shaded bool, s uiShading, repeating bool) (*wgpu.Shader, error) {
+	if s == solidShading {
+		if r.solid == nil {
+			solid, err := r.dev.CreateShader("ui solid", solidShader())
+			if err != nil {
+				return nil, err
+			}
+			r.solid = solid
+		}
+
+		return r.solid, nil
+	}
 	if s == rampShading {
 		if r.ramps[boolIndex(repeating)] == nil {
 			ramp, err := r.dev.CreateShader("ui ramp repeating", rampShader(true))
@@ -281,7 +304,8 @@ func (r *webgpu2D) shader(shaded bool, s uiShading, repeating bool) (*wgpu.Shade
 // knowing the repeating gradient kinds or not, made the first time.
 func (r *webgpu2D) pipeline(m draw.Blend, t target2D, s uiShading, repeating bool) (*wgpu.RenderPipeline, error) {
 	shaded := r.lights.shading
-	k := pipelineKey{m, t.format, max(t.samples, 1), t.depth, shaded, s == gradientShading, s == rampShading, repeating}
+	k := pipelineKey{m, t.format, max(t.samples, 1), t.depth, shaded, s == gradientShading, s == rampShading,
+		s == solidShading, repeating}
 	if p, ok := r.pipelines[k]; ok {
 		return p, nil
 	}
@@ -783,6 +807,7 @@ func (r *webgpu2D) count(w *world.World) {
 		r.frame = f
 		r.sweep()
 		r.stats.Draws2D, r.stats.Binds2D, r.stats.Vertices2D, r.stats.Passes2D, r.stats.Uploaded2D = 0, 0, 0, 0, 0
+		r.stats.PassesKept2D = 0
 	}
 }
 
@@ -905,7 +930,15 @@ func (r *webgpu2D) drawPasses(
 	timers *wgpu.Timers,
 ) {
 	for _, p := range passes {
-		t := r.targets[p.Target].gpu
+		held := r.targets[p.Target]
+		stamped := r.stampOf(p, &r.stamp)
+		if stamped && held.held && held.drawn.same(&r.stamp) {
+			if r.stats != nil {
+				r.stats.PassesKept2D++
+			}
+			continue
+		}
+		t := held.gpu
 		pass := e.BeginPass(t.View(), &wgpu.Color{}, timers.Span("pass "+p.Name))
 		if s, ok := at(p.List); ok {
 			r.record(
@@ -918,7 +951,9 @@ func (r *webgpu2D) drawPasses(
 			)
 		}
 		pass.End()
-		r.affect(e, r.targets[p.Target], p, timers)
+		r.affect(e, held, p, timers)
+		r.drawings++
+		held.hold(&r.stamp, stamped, r.drawings)
 		if r.stats != nil {
 			r.stats.Passes2D++
 		}

@@ -157,7 +157,7 @@ var (
 			return nil
 		}
 		if c.Kind == Function && strings.EqualFold(c.Text, "url") {
-			return checkURLParams(c)
+			return checkURLModifiers(c)
 		}
 		return fmt.Errorf("expected url(), found %q", c.String())
 	})
@@ -408,9 +408,10 @@ var checks = map[string]check{
 	"height":     single(either(anchorSizeLP, words("auto"), boxSizes, calcSizeTerm)),
 	"min-width":  single(either(anchorSizeLP, words("auto"), boxSizes, calcSizeTerm)),
 	"min-height": single(either(anchorSizeLP, words("auto"), boxSizes, calcSizeTerm)),
-	"max-width":  single(either(anchorSizeLP, words("none"), boxSizes, calcSizeTerm)),
-	"max-height": single(either(anchorSizeLP, words("none"), boxSizes, calcSizeTerm)),
+	"max-width":  single(either(anchorSizeLP, words("none"), boxSizes, mostCalcSizeTerm)),
+	"max-height": single(either(anchorSizeLP, words("none"), boxSizes, mostCalcSizeTerm)),
 
+	"margin-trim":    checkMarginTrim,
 	"margin-top":     single(either(marginLP, words("auto"))),
 	"margin-right":   single(either(marginLP, words("auto"))),
 	"margin-bottom":  single(either(marginLP, words("auto"))),
@@ -597,7 +598,7 @@ var checks = map[string]check{
 	"-webkit-text-stroke-color":     single(colorTerm),
 	"white-space-collapse":          single(words("collapse", "preserve", "preserve-breaks", "break-spaces")),
 	"text-wrap-mode":                single(words("wrap", "nowrap")),
-	"text-wrap-style":               single(words("auto", "balance", "pretty", "stable")),
+	propTextWrapStyle:               single(words("auto", "balance", "pretty", "stable")),
 	computed.PropHyphens:            single(words("manual", "none", "auto")),
 	computed.PropRubyPosition:       single(words("over", "under")),
 	computed.PropHyphenateCharacter: single(either(words("auto"), quoted)),
@@ -695,7 +696,7 @@ var checks = map[string]check{
 	"accent-color":                    single(either(words("auto"), colorTerm)),
 	"caret-color":                     single(either(words("auto"), colorTerm)),
 	"object-fit":                      single(words(kwFill, "contain", "cover", "none", "scale-down")),
-	"object-position":                 checkPosition,
+	propObjectPosition:                checkPlace,
 	"object-view-box":                 checkObjectViewBox,
 	"box-shadow":                      checkBoxShadow,
 	computed.PropOutlineWidth:         single(borderWidth),
@@ -797,7 +798,7 @@ func keyframesName(c Component) error {
 }
 
 func iterationCount(c Component) error {
-	if c.Kind == Number && c.Num >= 0 {
+	if _, ok := knownNumber(c); ok {
 		return nil
 	}
 	return fmt.Errorf("an iteration count is a number from 0 or infinite, found %q", c.String())
@@ -829,13 +830,8 @@ func timingFunction(c Component) error {
 		}
 		return nil
 	case fnSteps:
-		if len(args) < 1 || len(args) > 2 || len(args[0]) != 1 || integer(args[0][0]) != nil || args[0][0].Num < 1 {
-			return fmt.Errorf("steps() takes a positive integer")
-		}
-		if len(args) == 2 &&
-			(len(args[1]) != 1 ||
-				!isWord(args[1][0], kwJumpStart, kwJumpEnd, kwJumpNone, kwJumpBoth, kwStart, kwEnd)) {
-			return fmt.Errorf("bad steps() position")
+		if _, err := stepsOf(args); err != nil {
+			return err
 		}
 		return nil
 	}
@@ -851,7 +847,7 @@ func checkImageSlice(v []Component) error {
 			}
 			continue
 		}
-		if c.Kind != Number && c.Kind != Percentage || c.Num < 0 {
+		if _, ok := sliceSide(c); !ok {
 			return fmt.Errorf("border-image-slice takes numbers or percentages, found %q", c.String())
 		}
 		n++
@@ -1035,7 +1031,7 @@ func checkLineNameList(v []Component) error {
 		switch {
 		case isWord(args[0], "auto-fill"):
 			autos++
-		case integer(args[0]) != nil || args[0].Num < 1:
+		case !counts(args[0]):
 			return fmt.Errorf("a subgrid's repeat() counts a positive integer or auto-fill")
 		}
 		for _, n := range args[2:] {
@@ -1148,7 +1144,7 @@ func checkRepeat(c Component) error {
 	if len(args) < 3 || args[1].Kind != Comma {
 		return fmt.Errorf("repeat() takes a count, a comma and tracks")
 	}
-	if !isWord(args[0], "auto-fill", "auto-fit") && (integer(args[0]) != nil || args[0].Num < 1) {
+	if !isWord(args[0], "auto-fill", "auto-fit") && !counts(args[0]) {
 		return fmt.Errorf("repeat()'s count is a positive integer, auto-fill or auto-fit")
 	}
 	return trackList(args[2:], func(t Component) error {
@@ -1487,6 +1483,16 @@ func checkPosition(v []Component) error {
 	return err
 }
 
+// checkPlace checks CSS's <position>: a <bg-position> but for three values, which only
+// the layers of a background and of a mask take.
+func checkPlace(v []Component) error {
+	if len(v) == 3 {
+		return errThreeValues
+	}
+
+	return checkPosition(v)
+}
+
 // parsePosition reads CSS's <bg-position>: one or two values (keywords or lengths), or
 // three or four as edges with offsets ("right 6px center", "left 10% bottom 2px").
 func parsePosition(v []Component) (position, error) {
@@ -1542,11 +1548,12 @@ func (p *position) set(axis byte, kw Component, off *Component) error {
 
 // pair reads a two-value position, each a keyword or an offset.
 func (p *position) pair(a, b Component) error {
-	if isYEdge(a) || isXEdge(b) {
+	areWords := isEdge(a) && isEdge(b)
+	if areWords && (isYEdge(a) || isXEdge(b)) {
 		a, b = b, a
 	}
 	if isYEdge(a) || isXEdge(b) {
-		return fmt.Errorf("bad background-position")
+		return fmt.Errorf("a position goes across, then down")
 	}
 	for i, c := range []Component{a, b} {
 		axis := byte('x' + i)

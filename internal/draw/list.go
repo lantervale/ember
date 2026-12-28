@@ -191,6 +191,12 @@ type Batch struct {
 	// drawn by the shader knowing those kinds, where every other batch of
 	// gradients runs the plain one, lighter for every pixel.
 	Repeating bool
+	// Solid says every vertex of the batch is a plain colour (KindSolid),
+	// no glyph, shape, image or gradient among them: drawn unlit, with no
+	// clip, cut, mask or mix, it runs the solid shader, which writes the
+	// colour and nothing more, where the whole shader reads the light and
+	// the shape of every pixel.
+	Solid bool
 	// alone keeps the batch to itself: a pass's picture or a render
 	// texture, which the presenter must draw apart.
 	alone bool
@@ -222,6 +228,9 @@ type List struct {
 	// before a reference never takes what is drawn after it.
 	Refs   []Ref
 	sealed int
+	// version counts the times the List was emptied, so the GPU knows
+	// when a picture it drew of it is stale (decision 0314).
+	version uint64
 	// gradient is set while a gradient's quad is batched: it joins only a
 	// batch of gradients, and nothing else joins one, so the shader that
 	// reads ramps draws gradients alone.
@@ -486,7 +495,12 @@ func (c *List) Triangles(points []geom.Vec2, indices []int, col color.Color) {
 	c.batch(nil, len(c.Vertices)-first, len(indices))
 }
 
+// Version counts the times the List was emptied or cut back: two reads of
+// the same version saw the same drawing.
+func (c *List) Version() uint64 { return c.version }
+
 func (c *List) Reset(time float32) {
+	c.version++
 	c.Vertices, c.Indices, c.Batches, c.clips = c.Vertices[:0], c.Indices[:0], c.Batches[:0], c.clips[:0]
 	clear(c.Refs)
 	c.Refs, c.sealed = c.Refs[:0], 0
@@ -734,6 +748,7 @@ func (c *List) batchImage(atlas *Font, img *render.Texture, verts, n int) {
 		Gradient:  c.gradient,
 		Lit:       c.light != Unlit,
 		Repeating: c.repeating,
+		Solid:     atlas == nil && img == nil && c.solidLast(verts),
 		alone:     alone,
 	}
 	if img != nil {
@@ -771,6 +786,9 @@ func (c *List) joinLast(
 	if c.repeating {
 		b.Repeating = true
 	}
+	if b.Solid && (atlas != nil || img != nil || !c.solidLast(verts)) {
+		b.Solid = false
+	}
 	if img != nil && slot == b.ImageCount {
 		b.Images[slot] = img
 		b.ImageCount++
@@ -795,6 +813,17 @@ func (b *Batch) slot(img *render.Texture) int {
 		return b.ImageCount
 	}
 	return -1
+}
+
+// solidLast reports whether the last n vertices are all plain colours.
+func (c *List) solidLast(n int) bool {
+	for _, v := range c.Vertices[len(c.Vertices)-n:] {
+		if Kind(v.Shape.X) != KindSolid {
+			return false
+		}
+	}
+
+	return true
 }
 
 // mark puts slot in the last n vertices' Shape.X.

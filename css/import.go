@@ -200,6 +200,9 @@ func (p *parser) importRule(t Token) {
 		return
 	}
 	cs := trim(prelude)
+	if p.refusesImport(cs) {
+		return
+	}
 	ref, ok := importedSheet(cs)
 	if !ok {
 		p.warnf(t.Pos, "@import names no sheet")

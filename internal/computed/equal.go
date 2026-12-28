@@ -25,7 +25,8 @@ func (s *Computed) Equal(o *Computed) bool {
 		(s.Look == o.Look || s.Look.equal(o.Look)) &&
 		s.ColorInherited == o.ColorInherited &&
 		s.CurrentColor == o.CurrentColor &&
-		s.Customs.Equal(o.Customs)
+		s.Customs.Equal(o.Customs) &&
+		sameSlice(s.Reads, o.Reads)
 }
 
 //nolint:cyclop,gocyclo // one comparison a field
@@ -39,6 +40,8 @@ func (b *Box) equal(o *Box) bool {
 		b.BoxSizing == o.BoxSizing &&
 		b.Position == o.Position &&
 		b.StaticInline == o.StaticInline &&
+		b.HoldsItems == o.HoldsItems &&
+		b.HoldsRuby == o.HoldsRuby &&
 		b.Float == o.Float && b.InitialLetter == o.InitialLetter &&
 		b.Clear == o.Clear &&
 		b.WhiteSpaceTrim == o.WhiteSpaceTrim &&
@@ -106,7 +109,8 @@ func (b *Box) equal(o *Box) bool {
 		b.TableLayout == o.TableLayout &&
 		b.Ellipsis == o.Ellipsis &&
 		b.EllipsisStart == o.EllipsisStart &&
-		b.TextBoxTrim == o.TextBoxTrim
+		b.TextBoxTrim == o.TextBoxTrim &&
+		b.MarginTrim == o.MarginTrim
 }
 
 func (g *Grid) equal(o *Grid) bool {
@@ -192,6 +196,7 @@ func (t *Text) equal(o *Text) bool {
 		t.ListStyle == o.ListStyle &&
 		t.ListName == o.ListName &&
 		t.ListImage == o.ListImage &&
+		t.ListDensity == o.ListDensity &&
 		t.ListGradient.equal(o.ListGradient) &&
 		t.ListInside == o.ListInside &&
 		t.BorderSpacing == o.BorderSpacing &&
@@ -367,6 +372,13 @@ func (l *Rare) shapesEqual(o *Rare) bool {
 		l.ObjectViewBox == o.ObjectViewBox
 }
 
+// HighlightsEqual reports whether s and o colour their text's selection
+// and placeholder alike: what an element's children take from it
+// through their ::selection.
+func (s *Computed) HighlightsEqual(o *Computed) bool {
+	return s.Look == o.Look || s.highlightsEqual(o.Look)
+}
+
 // highlightsEqual compares the ::placeholder and ::selection fields.
 func (l *Look) highlightsEqual(o *Look) bool {
 	return l.PlaceholderColor == o.PlaceholderColor &&
@@ -385,7 +397,8 @@ func (l *Look) highlightsEqual(o *Look) bool {
 
 func (i *Image) equal(o *Image) bool {
 	sameSource := i.Source == o.Source && i.Text == o.Text
-	return sameSource && i.Slice == o.Slice && i.Fill == o.Fill && i.Gradient.equal(o.Gradient) &&
+	sameSize := i.Density == o.Density && i.Slice == o.Slice
+	return sameSource && sameSize && i.Fill == o.Fill && i.Gradient.equal(o.Gradient) &&
 		i.Fallback.equal(o.Fallback) && sameSliceFunc(i.Fades, o.Fades, (*Fade).equal)
 }
 

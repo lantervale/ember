@@ -426,3 +426,48 @@ func TestAVariableMovesInATransitionAndAnAnimation(t *testing.T) {
 		})
 	}
 }
+
+// A variable that follows another is that one wherever it is read, until something sets
+// it, in Go or in a sheet.
+func TestAVariableFollowsAnotherUntilItIsSet(t *testing.T) {
+	t.Parallel()
+	all := style.Custom("test-all-color", style.Hex("#0000ff"))
+	buttons := style.CustomFrom("test-button-color", all)
+	primary := style.CustomFrom("test-primary-color", buttons)
+
+	for name, c := range map[string]struct {
+		above []style.Given
+		sheet string
+		want  string
+	}{
+		"nothing set":      {want: "#0000ff"},
+		"the one followed": {above: []style.Given{style.Set(all, style.Hex("#ff0000"))}, want: "#ff0000"},
+		"the one between":  {above: []style.Given{style.Set(buttons, style.Hex("#ffd700"))}, want: "#ffd700"},
+		"both": {
+			above: []style.Given{
+				style.Set(primary, style.Hex("#808080")),
+				style.Set(all, style.Hex("#ff0000")),
+			},
+			want: "#808080",
+		},
+		"followed, a sheet's": {sheet: ".above { --test-all-color: #ff0000 }", want: "#ff0000"},
+		"itself, a sheet's":   {sheet: ".above { --test-primary-color: #808080 }", want: "#808080"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			reader := html.Div(ui.Styled(style.BackgroundColor(style.Var(primary))))
+			above := html.Div(ui.Class("above"), ui.Styled(c.above...), reader)
+			doc := usual.Document(css.CSS(c.sheet))
+			doc.Body().Append(above)
+			doc.Layout(geom.V2(640, 400))
+
+			got, _ := css.ComputedValue(doc, reader, "background-color")
+			assert.Equal(t, c.want, got)
+
+			ui.SetStyled(above, style.Set(primary, style.Hex("#123456")))
+			doc.Layout(geom.V2(640, 400))
+			got, _ = css.ComputedValue(doc, reader, "background-color")
+			assert.Equal(t, "#123456", got, "set while the page shows")
+		})
+	}
+}

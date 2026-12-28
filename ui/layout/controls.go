@@ -31,7 +31,7 @@ const emptyLine = "\u00a0"
 const textareaCaret = 1
 
 func controlOf(e *dom.Node) controlKind {
-	if dom.Data(e).Shadow == nil {
+	if dom.Data(e).Shadow() == nil {
 		return noControl
 	}
 	switch e.Behaviour() { //nolint:exhaustive // the others have no text of their own
@@ -70,7 +70,7 @@ func controlOf(e *dom.Node) controlKind {
 // buildControl gives an input, select or textarea its shadow text as its only inline
 // content: on one unwrapped line, except a textarea's, and never a select's options.
 func (t *tree) buildControl(n *node, kind controlKind) {
-	shadow := dom.Data(n.box.Node).Shadow
+	shadow := dom.Data(n.box.Node).Shadow()
 	n.control = kind
 	t.buildShadowText(n, shadow, kind)
 }
@@ -83,7 +83,7 @@ func (t *tree) buildSelectParts(n *node) {
 
 	var flow []item
 	if d.Before != nil {
-		flow = append(flow, t.flatten(n, []*dom.Node{d.Before})...)
+		flow = append(flow, t.flat(n, d.Before)...)
 	}
 
 	st := computed.Initial()
@@ -94,11 +94,11 @@ func (t *tree) buildSelectParts(n *node) {
 		parent: n,
 		fresh:  true,
 	}
-	t.buildShadowText(label, d.Shadow, selectControl)
+	t.buildShadowText(label, d.Shadow(), selectControl)
 	flow = append(flow, item{part: label})
 
 	if d.After != nil {
-		flow = append(flow, t.flatten(n, []*dom.Node{d.After})...)
+		flow = append(flow, t.flat(n, d.After)...)
 	}
 	t.buildItems(n, t.lift(n, flow))
 }
@@ -189,10 +189,10 @@ const caretWidth = 1
 // scrolls nothing.
 func (t *tree) inputText(n *node) float32 {
 	d := dom.Data(n.box.Node)
-	if d.Placeholder {
+	if d.Placeholder() {
 		return 0
 	}
-	st, text := styleOf(d.Shadow), Translated(d.Shadow, t.translate)
+	st, text := styleOf(d.Shadow()), Translated(d.Shadow(), t.translate)
 	w := t.fonts.Advance(st.Font, text) + caretWidth
 	for _, s := range LineSpacing(t.fonts, st, text) {
 		w += s.Space
@@ -390,7 +390,7 @@ func (t *tree) measureControl(n *node, known size) (size, float32, float32) {
 		for _, o := range dom.Options(e) {
 			w = max(w, t.fonts.Advance(st.Font, GroupIndent(o)+o.Text()))
 		}
-		if dom.Data(e).Placeholder && len(n.inline.runs) > 0 {
+		if dom.Data(e).Placeholder() && len(n.inline.runs) > 0 {
 			w = max(w, t.fonts.Advance(st.Font, n.inline.runs[0].text))
 		}
 		w = float32(math.Ceil(float64(w)))

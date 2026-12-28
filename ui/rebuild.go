@@ -17,7 +17,7 @@ import (
 func (d *Document) rebuilds(why string, animating bool) bool {
 	moved := d.replay.moving
 	d.replay.moving = d.replay.moving[:0]
-	for n := range d.trans.Moving() {
+	for n := range d.moving() {
 		d.replay.moving = append(d.replay.moving, n)
 	}
 	d.replay.rebuilt = false
@@ -31,11 +31,11 @@ func (d *Document) rebuilds(why string, animating bool) bool {
 		// elements show (a sought animation), a script's animation
 		return false
 	}
+	paint.Inked(d.inked())
 	if !d.replay.live.Rebuild(boxes) {
 		return false
 	}
 	d.replay.changed = false
-	paint.Inked(d.inked())
 	d.replay.rebuilt = true
 
 	return true

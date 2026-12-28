@@ -21,6 +21,6 @@ import (
 // is the program's to build.
 func Iframe(child *ui.Document, args ...ui.Arg) *ui.Node {
 	n := element(dom.Iframe, args)
-	dom.Data(n).Frame = child
+	dom.Data(n).SetFrame(child)
 	return n
 }

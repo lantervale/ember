@@ -44,6 +44,8 @@ type restyler struct {
 	env *measures
 	// m matches and cascades elements, pm their pseudo-elements.
 	m, pm *matcher
+	// selecting is the list selectionRules gives.
+	selecting []*rules.Declaration
 	// treeStates are the states some selector reads above its subject,
 	// and besideStates those read before a sibling combinator: only a
 	// change of those restyles an element's descendants, or the elements
@@ -72,9 +74,31 @@ type restyler struct {
 	// hasStates are the states the :has() read, and empty is set when
 	// some selector reads :empty, whose change on an element restyles it.
 	anchors, hasBeside, empty bool
-	hasStates, hasAwayStates  dom.State
-	// computed counts the elements whose style was worked out.
-	computed *int
+	// looked are the elements already looked at for a :has() that a child
+	// added or removed turned (flag), while the pass flags them, and
+	// resheeted is set when the sheets are not those of the pass before.
+	looked                   map[lookedAt]bool
+	resheeted                bool
+	hasStates, hasAwayStates dom.State
+	// computed counts the elements whose style was worked out, and
+	// recustomed those that took their old one with other custom
+	// properties (customspass.go).
+	computed, retaken *int
+	// recustom, while an element's children are visited, is the change
+	// of custom properties alone it passed them, nil for none or more;
+	// reclones are the styles taken for it this run, by the old style
+	// they stand for, so that the elements alike stay alike; and
+	// stylesQueried is set when a container rule reads style, which the
+	// pass must not skip.
+	recustom      *customsChange
+	reclones      map[recloneKey]*computed.Computed
+	movedPairs    map[movedKey]movedEntry
+	stylesQueried bool
+	// partReads are the custom properties the parts of the element being
+	// worked out read (part), the element's own once it is done.
+	partReads []string
+	// restyles counts why the elements were visited (Transitions.Restyles).
+	restyles Restyles
 	// la and lb are scratch styles for comparing what layout or
 	// inheritance reads of two.
 	la, lb *computed.Computed
@@ -94,6 +118,9 @@ type restyler struct {
 	// changed, when set, is told of every element whose style changed
 	// from an earlier one, and sets its Shown.
 	changed func(n *dom.Node, old, next *computed.Computed)
+	// again, when set, is told of every element worked out, its style
+	// changed or not.
+	again func(n *dom.Node)
 	// over, when set, is what an element's animations set on its style;
 	// keyframe, when set, are a keyframe's declarations to compute over
 	// the cascade, under its !important declarations.
@@ -180,11 +207,18 @@ func (r *restyler) readSheets() {
 }
 
 func (r *restyler) run(root *dom.Node, stale bool) {
-	selectors.BeginPass()
-	defer selectors.EndPass()
+	end := selectors.BeginRestyle()
+	defer end()
 	defer r.dropAncestors()
 
 	r.readSheets()
+	if r.resheeted {
+		r.forgetAnswers(root)
+		r.resheeted = false
+	}
+	if r.anchors {
+		selectors.KeepAnswers(root)
+	}
 	if r.env == nil {
 		r.env = &measures{}
 	}
@@ -195,11 +229,13 @@ func (r *restyler) run(root *dom.Node, stale bool) {
 		clear(r.env.viewportReaders)
 		r.env.viewportUnplaced = false
 	} else if r.anchors && dom.Data(root).Style != nil {
-		r.anchor(root)
+		r.flagTurned(root)
 	}
 	r.walkAncestors(root)
 	r.visit(root, nil, 0, stale, stale)
 	r.dropAncestors()
+	clear(r.reclones)
+	clear(r.movedPairs)
 	r.recount = r.recount || stale
 	r.count(root)
 	r.firsts(root)
@@ -246,14 +282,15 @@ func countsOn(key string) bool {
 // DirtyDescendant: a change paint alone shows leaves layout clean. force
 // restyles n; deep restyles its whole subtree, as a change of an id, a
 // class or an attribute some selector reads above its subject asks (one
-// no selector reads there restyles n alone). Children added or removed
+// no selector reads there restyles n alone), or the root's font does, which
+// rem reads past an element with a font of its own. Children added or removed
 // restyle the children only. A state that moved restyles, of the elements
 // under n, those the selectors reading it on n can match (reach).
 func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool) bool {
 	data := dom.Data(n)
 	if n.IsText() {
 		data.Style = parent
-		data.Shown = dom.Data(n.Parent()).Shown
+		data.Shown = dom.Data(dom.DrawnIn(n)).Shown
 		data.Dirty &^= dom.DirtyStyle | dom.DirtyTree
 		return data.Dirty&dom.DirtyLayout != 0
 	}
@@ -263,9 +300,15 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		force, deep = true, true
 	}
 	inherits := false
-	if force || deep || r.unstyled(n, data, moved) {
-		inherits = r.restyle(n, data, parent, rem)
-		data.StyledDir = selectors.AutoDirection(n)
+	recontained := false
+	var passed *customsChange
+	if own := r.unstyled(n, data, moved); force || deep || own {
+		r.restyles.count(own, deep, r.recustom != nil)
+		old := data.Style
+		inherits, passed = r.restyle(n, data, parent, rem, r.byCustomsAlone(force, deep, own))
+		deep = r.deepUnder(parent, old, data.Style, deep)
+		recontained = containerMoved(old, data.Style)
+		data.SetStyledDir(selectors.AutoDirection(n))
 	}
 	data.StyledState = n.State()
 	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree | dom.DirtyState
@@ -273,23 +316,20 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		rem = data.Style.Font.Size
 	}
 	tree := dirty&dom.DirtyTree != 0
-	if tree && slices.ContainsFunc(data.Changed, countsOn) {
-		r.recount = true
-	}
+	r.recountFor(tree, data.Changed)
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
-	// A container Requery found resized restyles what it holds.
-	requeried := r.env.requery[n]
-	if requeried {
-		delete(r.env.requery, n)
-	}
-	kidsDeep := deep || tree && r.readAbove(data.Changed) || kidsChanged && r.movesAll(n) || requeried
+	data.Settle(kidsChanged)
+	requeried := r.requeried(n)
+	kidsDeep := deep || tree && r.readAbove(data.Changed) || kidsChanged && r.movesAll(n) || requeried || recontained
 	deepFrom := r.deepFrom(n, data, kidsChanged && !kidsDeep)
 	slotted := reopened(n, moved, tree, data.Changed)
-	kidsForce := inherits || kidsDeep || kidsChanged || slotted
+	turned := turnedBelow(n)
+	kidsForce := inherits || kidsDeep || kidsChanged || slotted || turned
 	named := len(r.named)
 	if tree && !kidsDeep {
 		r.names(data.Changed)
 	}
+	changed := data.Changed
 	data.Changed = data.Changed[:0]
 	reach := len(r.reach)
 	if moved&r.treeStates != 0 {
@@ -298,7 +338,9 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	if !kidsForce && dirty&dom.DirtyDescendant == 0 && !force && len(r.reach) == 0 && len(r.named) == 0 {
 		return data.Dirty&dom.DirtyLayout != 0
 	}
-	below := r.children(n, data.Style, rem, kidsForce, kidsDeep, deepFrom)
+	below := r.passingDown(passed, kidsDeep, kidsChanged, slotted || turned, func() bool {
+		return r.children(n, data.Style, rem, changed, kidsForce, kidsDeep, deepFrom)
+	})
 	r.reach = r.reach[:reach]
 	r.named = r.named[:named]
 	if below {
@@ -307,6 +349,43 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		data.Dirty &^= dom.DirtyDescendant
 	}
 	return below || data.Dirty&dom.DirtyLayout != 0
+}
+
+// containerMoved reports whether the element became, or stopped being, a
+// container some @container rule can name: by its type, its names or its
+// scroll state. What it holds is restyled then, as under a container
+// whose answers moved: every @container rule may answer otherwise for it.
+func containerMoved(old, now *computed.Computed) bool {
+	if old == nil || old == now {
+		return false
+	}
+	if old.ContainerType != now.ContainerType || old.ContainerScrollState != now.ContainerScrollState {
+		return true
+	}
+
+	return !slices.Equal(old.ContainerNames, now.ContainerNames)
+}
+
+// deepUnder is deep, or true where a node without a parent, the root, went from the
+// style old to now and its units (rem, rlh, rex and the like) with it, or the viewport's,
+// by the bars it always shows. The cache of styles, whose keys say nothing of the root,
+// is emptied where its font moved; it holds no style that read the viewport's.
+func (r *restyler) deepUnder(parent, old, now *computed.Computed, deep bool) bool {
+	if parent != nil {
+		return deep
+	}
+	deep = r.env.showsBars(now) && old != nil || deep
+	if old == nil || old == now {
+		return deep
+	}
+	if old.LineHeight == now.LineHeight && old.Font.Equal(now.Font) {
+		return deep
+	}
+	if r.cache != nil {
+		r.cache.clear()
+	}
+
+	return true
 }
 
 // reopened reports whether n is a details opened or closed, by its state
@@ -328,21 +407,56 @@ func (r *restyler) unstyled(n *dom.Node, data *dom.Pipeline, moved dom.State) bo
 // direction from the text below it than when it was styled: what :dir()
 // answers in its subtree changed.
 func dirMoved(n *dom.Node, data *dom.Pipeline) bool {
-	return data.StyledDir != "" && data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) != 0 &&
-		selectors.AutoDirection(n) != data.StyledDir
+	return data.StyledDir() != "" && data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) != 0 &&
+		selectors.AutoDirection(n) != data.StyledDir()
 }
 
-// children visits n's children, whose parent's style is parent, and
+// requeried reports, once, whether n is a container Requery found resized, which
+// restyles what it holds.
+func (r *restyler) requeried(n *dom.Node) bool {
+	found := r.env.requery[n]
+	if found {
+		delete(r.env.requery, n)
+	}
+
+	return found
+}
+
+// recountFor has the counters read again when a tree change (tree) of
+// an element's changed names counts (countsOn).
+func (r *restyler) recountFor(tree bool, changed []string) {
+	if tree && slices.ContainsFunc(changed, countsOn) {
+		r.recount = true
+	}
+}
+
+// children visits n's children, and what it carries, whose parent's style is parent, and
 // reports whether one or a node below needs layout. What a sibling
 // combinator reads on one restyles those after it: all of them and
 // their subtrees for an id, a class or an attribute, those in reach for
 // a state.
-func (r *restyler) children(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool, deepFrom int) bool {
+//
+// changed is what changed on n (dom.Pipeline.Changed): a name n has just lost
+// counts as above them, so that what it styled is styled again.
+func (r *restyler) children(
+	n *dom.Node,
+	parent *computed.Computed,
+	rem float32,
+	changed []string,
+	force, deep bool,
+	deepFrom int,
+) bool {
 	if a := r.m.anc; a != nil {
 		a.push(n)
+		a.addChanged(changed)
 		defer a.pop()
 	}
 	below := false
+	for _, c := range dom.Carried(n) {
+		if r.visit(c, parent, rem, force, deep) {
+			below = true
+		}
+	}
 	for i, c := range n.Children() {
 		if i == deepFrom {
 			force, deep = true, true
@@ -363,10 +477,22 @@ func (r *restyler) children(n *dom.Node, parent *computed.Computed, rem float32,
 }
 
 // restyle computes n's style again, and reports whether what its
-// children inherit changed.
-func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Computed, rem float32) bool {
+// children inherit changed, and the change of custom properties alone
+// it passes them (customspass.go). With byCustoms, n is visited for its
+// parent's such change alone, and takes its old style when it can.
+func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Computed, rem float32,
+	byCustoms bool) (bool, *customsChange) {
+	if byCustoms {
+		if taken := r.recustomed(data.Style, parent); taken != nil {
+			r.retook(n, data, taken, rem)
+			return true, r.recustom
+		}
+	}
 	s := r.compute(n, parent, rem)
 	*r.computed++
+	if r.again != nil {
+		r.again(n)
+	}
 	if s.ContainerType != computed.ContainerNormal || s.ContainerScrollState {
 		r.env.contain(n)
 	}
@@ -379,7 +505,7 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 			r.spare = s
 		}
 		r.generate(n, data, rem)
-		return false
+		return false, nil
 	}
 	data.Style = s
 	if r.changed != nil {
@@ -387,13 +513,16 @@ func (r *restyler) restyle(n *dom.Node, data *dom.Pipeline, parent *computed.Com
 	} else {
 		data.Shown = s
 	}
-	inherits := old == nil || r.inheritedChanged(old, s) || old.OverflowPropagated != s.OverflowPropagated
+	change := inheritsAll
+	if old != nil {
+		change = r.inheritedChange(n, old, s)
+	}
 	if old == nil || r.layoutChanged(old, s) {
 		data.Dirty |= dom.DirtyLayout
 		r.recount = true
 	}
 	r.generate(n, data, rem)
-	return inherits
+	return change != inheritsSame, r.passed(old, s, change)
 }
 
 // layoutChanged reports whether a and b differ in what layout reads: not
@@ -406,30 +535,18 @@ func (r *restyler) layoutChanged(a, b *computed.Computed) bool {
 	return !a.LayoutEqual(b)
 }
 
-// inheritedChanged reports whether a and b differ in what an element's
-// children take from it: its inherited properties and custom properties,
-// the longhands some declaration inherits explicitly, or anything at all
-// where a shorthand does.
-func (r *restyler) inheritedChanged(a, b *computed.Computed) bool {
-	if explicitInherit(r.sheets) {
-		return true
-	}
-	if a.Text != b.Text && !a.Text.Equal(b.Text) {
-		return true
-	}
-	if (a.CurrentColor^b.CurrentColor)&inheritedCurrent != 0 || !a.Customs.Equal(b.Customs) {
-		return true
-	}
-	return r.explicitlyInheritedChanged(a, b)
+// inheritedChanged reports whether a and b, styles of n, differ in what its children take
+// from it (inheritedChange).
+func (r *restyler) inheritedChanged(n *dom.Node, a, b *computed.Computed) bool {
+	return r.inheritedChange(n, a, b) != inheritsSame
 }
 
-// explicitlyInheritedChanged reports whether a and b differ in a longhand
-// that isn't inherited and that some sheet sets to inherit, which a
-// child reads off its parent as if it were.
-func (r *restyler) explicitlyInheritedChanged(a, b *computed.Computed) bool {
+// explicitlyInheritedChanged reports whether a and b, styles of n, differ in a longhand
+// that isn't inherited and that some sheet, or a child of n for itself, sets to inherit.
+func (r *restyler) explicitlyInheritedChanged(n *dom.Node, a, b *computed.Computed) bool {
 	started := false
-	for _, s := range r.sheets {
-		for _, name := range indexed(s).inherited {
+	compare := func(longhands []string) {
+		for _, name := range longhands {
 			if !started {
 				computed.Reset(&r.la)
 				computed.Reset(&r.lb)
@@ -440,13 +557,25 @@ func (r *restyler) explicitlyInheritedChanged(a, b *computed.Computed) bool {
 			p.inherit(r.lb, b)
 		}
 	}
+
+	for _, s := range r.sheets {
+		compare(indexed(s).inheriting.longhands)
+	}
+	if below := inheritedBelow(n); below != nil {
+		compare(below.longhands)
+	}
+
 	return started && !r.la.Equal(r.lb)
 }
 
-// explicitInherit reports whether some declaration in sheets (the user
-// agent's first) sets a shorthand or a custom property to inherit.
-func explicitInherit(sheets []*rules.Sheet) bool {
-	return slices.ContainsFunc(sheets, func(s *rules.Sheet) bool { return indexed(s).inherits })
+// explicitInherit reports whether some declaration of a sheet, or of a child of n for
+// itself, sets to inherit what is neither a longhand nor a shorthand.
+func (r *restyler) explicitInherit(n *dom.Node) bool {
+	if below := inheritedBelow(n); below != nil && below.whole {
+		return true
+	}
+
+	return slices.ContainsFunc(r.sheets, func(s *rules.Sheet) bool { return indexed(s).inheriting.whole })
 }
 
 // blank is a style set to the initial values, its text group the
@@ -488,7 +617,6 @@ func (r *restyler) dropCtx() { r.depth-- }
 func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) *computed.Computed {
 	inline := r.inlineOf(n)
 	r.warnRefused(n)
-	r.learnStyled(n)
 	r.m.hints = r.hintsOf(r.m.hints[:0], n)
 	r.inCache, r.stored = false, nil
 	root := parent == nil
@@ -513,6 +641,7 @@ func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) 
 		x.over = r.over(n)
 	}
 	r.transitOf(x, n)
+	casc.selection = r.selectionRules(n)
 	if s, ok := r.cached(x, n, casc, inline); ok {
 		r.spare = c
 		r.counting(s)
@@ -535,6 +664,9 @@ func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) 
 	r.scrollbars(c, n, rem, x.toViewport, parent)
 	r.controlParts(c, n, rem)
 	r.counting(c)
+	x.reads = append(x.reads, r.partReads...)
+	r.partReads = r.partReads[:0]
+	c.Reads = x.readNames()
 	r.remember(x, casc, c)
 	return c
 }
@@ -578,26 +710,6 @@ func (r *restyler) inlineOf(n *dom.Node) []rules.Declaration {
 		r.warns = append(r.warns, w)
 	}
 	return decls
-}
-
-// warnRefused warns of the typed declarations of n whose property does not take
-// their value, which the cascade leaves out (appendOwn).
-func (r *restyler) warnRefused(n *dom.Node) {
-	before, after := rules.Styled(n)
-	for _, typed := range [][]*rules.Declaration{before, after} {
-		for together := range keptTogether(typed) {
-			d := refusedOf(together)
-			if d == nil {
-				continue
-			}
-
-			r.warns = append(r.warns, rules.Warning{
-				File: describe(n) + " style",
-				Pos:  d.Pos(),
-				Msg:  refusal(d),
-			})
-		}
-	}
 }
 
 // hintsOf adds to list the declarations of n's presentational attributes

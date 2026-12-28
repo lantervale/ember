@@ -65,6 +65,6 @@ func main() {
 		html.Div(ui.Class("frame"), html.Div(ui.Class("picture"))),
 		html.Div(ui.Class("outer"), html.Div(ui.Class("inner"), html.Div(ui.Class("fill")))),
 		html.Div(ui.Class("gradient")))
-	dom.Data(panel).Scroll = geom.V2(0, 101)
+	dom.Data(panel).SetScroll(geom.V2(0, 101))
 	pages.Run(d, 560, 330)
 }

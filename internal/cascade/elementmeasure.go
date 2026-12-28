@@ -42,15 +42,20 @@ func (x *ctx) Units(d *values.Dim) *values.Units {
 // unit is what one of u stands for on the element: a unit of the font in
 // the element's own, or its parent's while its font-size is being read
 // (lh its parent's line height while its line-height is), a root unit in
-// the root's, a viewport unit in the viewport.
+// the root's, a viewport unit in the viewport, along the element's own lines
+// for vi and across them for vb.
 func (x *ctx) unit(u values.RelUnit) float32 {
 	if u >= values.UnitCqw {
 		x.perNode = true
 		return x.env.containerUnit(x.node, x.self, u) / 100
 	}
 	if u >= values.UnitVw {
-		w, h := x.env.viewport()
-		return [...]float32{w, h, min(w, h), max(w, h)}[u-values.UnitVw] / 100
+		w, h := x.env.viewport(x.node)
+		inline, block := w, h
+		if x.flow.Mode.Vertical() {
+			inline, block = h, w
+		}
+		return [...]float32{w, h, min(w, h), max(w, h), inline, block}[u-values.UnitVw] / 100
 	}
 	st, sized, lined := x.c, x.sized, x.lined
 	if u >= values.UnitRex {
@@ -73,7 +78,7 @@ func (x *ctx) unit(u values.RelUnit) float32 {
 	case values.UnitIc:
 		return in.Ic
 	case values.UnitLh, values.UnitRex, values.UnitRch, values.UnitRcap, values.UnitRic, values.UnitRlh, values.UnitVw,
-		values.UnitVh, values.UnitVmin, values.UnitVmax, values.UnitCqw, values.UnitCqh,
+		values.UnitVh, values.UnitVmin, values.UnitVmax, values.UnitVi, values.UnitVb, values.UnitCqw, values.UnitCqh,
 		values.UnitCqmin, values.UnitCqmax, values.RelUnits:
 	}
 	switch lh := st.LineHeight; {

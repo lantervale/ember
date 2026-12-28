@@ -73,7 +73,11 @@ type Document struct {
 	sheets   []*rules.Sheet
 	resheet  bool
 	warns    []error
-	warned   map[string]bool
+	// warnsSaid is how many of them the running program printed.
+	warnsSaid int
+	// listed are the names automation listed elements by in the last frame.
+	listed map[*Node]string
+	warned map[string]bool
 	// files are the stylesheets' file systems, where their images are;
 	// images the textures decoded from them.
 	files  []fs.FS
@@ -233,7 +237,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 		initialFont: initialFont,
 	}
 	d.html.Append(d.body)
-	dom.Data(d.html).Root = true
+	dom.Data(d.html).SetRoot(true)
 	d.keepMeasuredText()
 	d.fonts.AddCaches(d.cacheList)
 	d.cacheList.Add(pageAtlases{d})
@@ -269,10 +273,19 @@ func NewDocument(opts ...DocumentOption) *Document {
 // own sheet says what it gets wrong, and a width is the border box's.
 // It reads every sheet of the Document, wherever it stands among the
 // options.
+//
+// A role then gives an element no behaviour and no look: a role="menu" is
+// shown and no key moves in it, as in a browser, where the page's scripts
+// work it. What an element does by its tag stays, and automation still
+// says the role. Nor do the data- attributes ui knows (data-window-bar,
+// data-window-action, data-resizable, data-shortcodes) do anything: in a
+// page, such a name is the page's own.
 func BrowserSheets() DocumentOption {
 	return func(d *Document) {
 		d.browserSheets = true
 		d.trans.BrowserSheets()
+		d.trans.StartFrom(browserBoxes())
+		dom.Data(d.html).SetSilentNames(true)
 	}
 }
 
@@ -325,6 +338,11 @@ func (d *Document) ScrollingViewport() bool { return d.scrollingViewport }
 // Warnings.
 func sheetFile(fsys fs.FS, name string) DocumentOption {
 	return later(func(d *Document) {
+		if fsys == nil {
+			d.warns = append(d.warns, fmt.Errorf("css: %s: the file system given is nil", name))
+			return
+		}
+
 		data, err := fs.ReadFile(fsys, name)
 		if err != nil {
 			d.warns = append(d.warns, fmt.Errorf("css: %w", err))
@@ -425,8 +443,10 @@ func (d *Document) Sheets() []*rules.Sheet {
 	return d.sheets
 }
 
-// Warnings is what the stylesheets and style attributes got wrong, and
-// files that could not be read.
+// Warnings is what the stylesheets and style attributes got wrong, files
+// that could not be read, and calls that could do nothing. A program that
+// runs prints them too, the first twenty, unless the Document reads its
+// sheets as a browser does (BrowserSheets).
 func (d *Document) Warnings() []error { return d.warns }
 
 // HTML is the root element.
@@ -572,7 +592,7 @@ func (d *Document) lay(size geom.Vec2) {
 				d.tips = dropNode(d.tips, n)
 			}
 		}
-		if dom.Data(n).Follow != nil && !slices.Contains(d.followers, n) {
+		if dom.Data(n).Follow() != nil && !slices.Contains(d.followers, n) {
 			d.followers = append(d.followers, n)
 		}
 	}
@@ -685,14 +705,14 @@ func (d *Document) style() {
 		d.warn(w)
 	}
 	for _, n := range d.controls {
-		if sh := dom.Data(n).Shadow; sh != nil {
+		if sh := dom.Data(n).Shadow(); sh != nil {
 			dom.Data(sh).Style = dom.Data(n).Style
 		}
 		if !dom.ListBox(n) {
 			continue
 		}
 		for _, g := range n.Children() {
-			if sh := dom.Data(g).Shadow; sh != nil && g.Tag() == dom.Optgroup {
+			if sh := dom.Data(g).Shadow(); sh != nil && g.Tag() == dom.Optgroup {
 				dom.Data(sh).Style = dom.Data(g).Style
 			}
 		}
@@ -768,6 +788,7 @@ func docOf(d any) *Document {
 func init() {
 	assets.Of = func(d any, url string) ([]byte, bool) { return docOf(d).imageBytes(url) }
 	assets.MediaType = mediaType
+	cascade.ReadsPictureType = readsType
 	fonts.Of = func(d any) *fonts.Set { return docOf(d).fonts }
 	assets.Styled = func(d any) { docOf(d).style() }
 	assets.Modal = func(doc any, n *dom.Node) (uint64, bool) {
@@ -819,16 +840,19 @@ func cutParts(n *dom.Node) []geom.Rect {
 // it: at the window's size, or at c.Size() when an element hosting the
 // document draws it in its own space.
 func (d *Document) Draw(c *twod.Canvas) {
-	d.scaled(c, func() {
-		d.draw(c)
-		if d.framed == nil {
-			d.drawLists(c)
-		} else {
-			d.showLists()
-		}
+	d.slid(c, func() {
+		d.scaled(c, func() {
+			d.draw(c)
+			if d.framed == nil {
+				d.drawLists(c)
+			} else {
+				d.showLists()
+			}
+		})
 	})
 	d.fitPictures()
 	d.remember()
+	d.sayWarnings()
 	if d.drewKept {
 		d.keptWhole(c)
 	}
@@ -853,9 +877,10 @@ func (d *Document) draw(c *twod.Canvas) {
 	d.drewKept = false
 	d.replay.dragged = false
 	d.window(c)
+	gliding := d.replay.glided
 	animating := d.tick(c)
-	if (animating || d.replay.animating) && d.tree != nil {
-		d.tree.Inked = false
+	if animating || d.replay.animating {
+		d.reink(gliding || d.replay.glided)
 	}
 	size := d.drawSize(c)
 	d.viewport = geom.Rect{W: size.X, H: size.Y}
@@ -902,7 +927,7 @@ func (d *Document) paintWhole(c *twod.Canvas, m twod.Mark, size geom.Vec2) {
 	}
 	d.replay.frame = paint.Frame{Time: d.clock, Live: live, Keep: d.tree.Of[d.focused()],
 		Selection: d.selectionPaint(), Inactive: d.medium().Inactive, Highlight: d.highlight,
-		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.trans.Running, Translating: d.translating,
+		Lists: d.listsFrame(), ListsApart: d.framed != nil, Moving: d.moves, Translating: d.translating,
 		Ahead: k.ahead, Composed: true}
 	d.zoomed(c, func() { paint.Paint(c, d.inked(), d.frameOptions()...) })
 	d.keep(c, m)
