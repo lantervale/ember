@@ -25,6 +25,9 @@ import (
 // laid out in lines.
 type inlineContent struct {
 	owner *node
+	// placing is set where the content shows nothing but holds, in a positioned inline
+	// element, a box that element places: its one line has no height.
+	placing bool
 	// field is the style of a one-line field's line where it is not its owner's: with a
 	// normal line-height (dropsLineHeight).
 	field *computed.Computed
@@ -148,6 +151,9 @@ type inlineContent struct {
 // leafChildren reads it through oofOf.
 type inlineOOF struct {
 	static point
+	// byRight is set where it stands with its right edge there: a line set from the right
+	// has got to it from that side.
+	byRight bool
 	// areaAt and areaSize are the containing block when positioned.
 	areaAt     point
 	areaSize   size
@@ -158,8 +164,10 @@ type inlineOOF struct {
 // anchorAt is an out-of-flow element before run i, in the box parent: the owner's, top,
 // or an inline element's.
 type anchorAt struct {
-	node   *node
-	run    int
+	node *node
+	run  int
+	// level is its bidi level, set where the content reorders.
+	level  bidi.Level
 	parent *box.Box
 	top    bool
 }
@@ -406,7 +414,8 @@ func (t *tree) inlineOf(owner *node, items []item, listItem *node) *inlineConten
 			visible = true
 		}
 	}
-	if !visible {
+	c.placing = !visible && c.placesFromSpan()
+	if !visible && !c.placing {
 		return nil
 	}
 	for _, r := range c.runs {
@@ -416,6 +425,19 @@ func (t *tree) inlineOf(owner *node, items []item, listItem *node) *inlineConten
 	}
 	c.cut(t.fonts)
 	return c
+}
+
+// placesFromSpan reports a box out of the flow gathered in a positioned inline element.
+func (c *inlineContent) placesFromSpan() bool {
+	for _, a := range c.anchors {
+		for b := a.parent; b != nil && b != c.owner.box; b = b.Parent {
+			if b.Style.Position != computed.Static {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // shows reports runs gathered that show something: an atomic inline or text that is not
@@ -3144,6 +3166,7 @@ func (b *breaker) close() []line {
 		b.cur.phantom = true
 		b.out = append(b.out, b.cur)
 	case !b.empty && !trails || len(b.out) == 0 && b.cur.to > b.cur.from:
+		b.cur.phantom = b.c.placing
 		b.cur.width = b.kept.end()
 		b.cur.width, b.cur.closed = b.c.lineEnd(b.cur, false)
 		b.out = append(b.out, b.cur)
@@ -4185,6 +4208,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 			if p.kind == anchor {
 				k := c.anchors[p.span].node
 				c.oofs[k].static = c.staticOf(k, l, p.span, point{x, y}, start, lh, inset.l, content)
+				c.oofs[k].byRight = c.standsByRight(k, p.level)
 			}
 			if p.kind == atomic {
 				a := c.runs[p.run].atomic
@@ -4196,9 +4220,9 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 					l.location.y = 2*y + lh - l.location.y - a.height - a.margin.b + a.margin.t
 				}
 				st := a.node.st
-				moved := inlineOffset(st, size{content, none})
+				moved := inlineOffset(st, size{content, c.height})
 				for k := c.runs[p.run].span; k >= 0; k = c.spans[k].up {
-					moved = moved.Add(inlineOffset(c.spans[k].st, size{content, none}))
+					moved = moved.Add(inlineOffset(c.spans[k].st, size{content, c.height}))
 				}
 				l.location = point{l.location.x + moved.X, l.location.y + moved.Y}
 				l.margin = a.margin
@@ -4214,9 +4238,20 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		y += lh
 	}
 	for _, o := range c.oofs {
-		c.containingSpan(o, size{content, none})
+		c.containingSpan(o, size{content, c.height})
 	}
-	c.containHandedUp(size{content, none})
+	c.containHandedUp(size{content, c.height})
+}
+
+// standsByRight reports whether out-of-flow box k, of bidi level level on its line, stands
+// with its right edge at its static place: an inline-level one where the text runs from
+// the right there, a block-level one where the lines do.
+func (c *inlineContent) standsByRight(k *node, level bidi.Level) bool {
+	if k.st.StaticInline {
+		return level%2 == 1
+	}
+
+	return c.owner.st.Dir == computed.RTL
 }
 
 // staticOf is the static place of out-of-flow box k anchored at at on line l, which
@@ -4364,7 +4399,7 @@ func (t *tree) writeText(n *node) {
 	}
 	t.sizeAtomics(c, def(content), size{content, none})
 	runRects := t.writeLines(n, c, inset, content)
-	cb := size{content, none}
+	cb := size{content, c.height}
 	if mode := frameOf(n); mode.Vertical() {
 		// the box's size, cut by columns the union of its parts
 		turnLines(c, size{n.box.Size.Y, n.box.Size.X}, mode, runRects)
