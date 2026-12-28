@@ -68,6 +68,9 @@ type measures struct {
 	// container or of the viewport. The animations read it round the keyframes
 	// they work out.
 	apartRead bool
+	// paintInherited are the longhands that only paint and that some element took from its
+	// parent by inherit, as Computed.PaintInherited has them.
+	paintInherited uint16
 	// viewportReaders are the elements whose style read a unit of the
 	// viewport since the tree was last styled whole, restyled alone when
 	// it resizes; viewportUnplaced is set when one was read for no
