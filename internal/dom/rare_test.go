@@ -24,7 +24,7 @@ func TestANodeTakesNoMoreThanItsSize(t *testing.T) {
 // the answers of a :has(): Go gives 128 for it. A field another kind of element uses goes in
 // a part of its own.
 func TestTheRarePartTakesNoMoreThanItsSize(t *testing.T) {
-	assert.Equal(t, uintptr(120), unsafe.Sizeof(rare{}))
+	assert.Equal(t, uintptr(128), unsafe.Sizeof(rare{}))
 }
 
 func TestATypedStyleAloneMakesNoOtherPart(t *testing.T) {
