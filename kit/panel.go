@@ -9,13 +9,22 @@ import (
 // border and rounded corners. Title gives it a title bar. Classes "kit-checked" (the old ember/ui's
 // toggled look) and "kit-glow" (its Glow) change it.
 func Panel(args ...ui.Arg) *ui.Node {
-	return newBox(append([]ui.Arg{ui.Class("kit-panel")}, args...)...)
+	own := []ui.Arg{
+		ui.Class("kit-panel"),
+		ui.BaseStyle(panelStyle),
+	}
+
+	return newBox(append(own, args...)...)
 }
 
 // Title is a panel's title bar, the old ember/ui's Title: a box of class "kit-panel-title". It goes
 // first, before the panel's children.
 func Title(text string) ui.Arg {
-	return newBox(ui.Class("kit-panel-title"), ui.Text(text))
+	return newBox(
+		ui.Class("kit-panel-title"),
+		ui.BaseStyle(panelTitleStyle),
+		ui.Text(text),
+	)
 }
 
 // CollapsiblePanel is the old ember/ui's Collapsible titled panel: a box of class "kit-panel"
@@ -23,19 +32,34 @@ func Title(text string) ui.Arg {
 // panel to its bar or opens it, emitting ui.Toggled for the panel; a click also emits
 // ui.Clicked for the bar.
 func CollapsiblePanel(title string, open bool, args ...ui.Arg) *ui.Node {
-	arrow := newText(ui.Class("kit-fold-arrow"))
-	bar := newFoldBar(ui.Class("kit-panel-title"), arrow, ui.Text(title))
-	head := []ui.Arg{ui.Class("kit-panel"), bar}
-	if open {
-		head = append(head, ui.Open())
+	arrow := newText(
+		ui.Class("kit-fold-arrow"),
+		ui.BaseStyle(foldArrowStyle),
+	)
+	bar := newFoldBar(
+		ui.Class("kit-panel-title"),
+		ui.BaseStyle(foldBarStyle),
+		arrow,
+		ui.Text(title),
+	)
+	own := []ui.Arg{
+		ui.Class("kit-panel"),
+		ui.BaseStyle(panelStyle),
+		bar,
 	}
-	return newFold(append(head, args...)...)
+	if open {
+		own = append(own, ui.Open())
+	}
+
+	return newFold(append(own, args...)...)
 }
 
 // Card is the old ember/ui's Pressable panel of class "kit-card": a button of class "panel card" on
 // the window colour, with a glow, that a click, Enter or Space presses (ui.Clicked).
 func Card(args ...ui.Arg) *ui.Node {
-	return newPress(pressStyle, append([]ui.Arg{ui.Class("kit-panel", "kit-card")}, args...)...)
+	own := []ui.Arg{ui.Class("kit-panel", "kit-card")}
+
+	return newPress(cardStyle, append(own, args...)...)
 }
 
 // HaloColor is what Glow is given: a colour, or a variable that holds one, such as

@@ -40,6 +40,8 @@ open := doc.Open(lights)
 | `ui.Toggled{Node}` | a collapsible panel folded or opened: a click on its bar, Enter or Space |
 | `ui.Clicked{Node}` | a card pressed: a click, Enter, Space, the pad's South or automation's press; also a collapsible panel's bar |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. A panel is drawn from `kit.PanelColor` and `kit.BorderColor`, its title bar from `kit.HoverColor` and `kit.AccentColor`, a card from `kit.WindowColor` and `kit.WindowEdgeColor`.
+
 | CSS | |
 |---|---|
 | `.kit-panel` | panel colour, border, 6-point corners |
