@@ -7,7 +7,12 @@ import "iter"
 // both ends are at hand. A node without children, and one that is nobody's child (one
 // carried or generated), has no link.
 
-// Children is n's children in order, in a slice of the caller's own.
+// Children is n's children in order, in a slice of the caller's own, made at each call. So
+// ask once for a loop over them, which may take them out as it goes:
+//
+//	for _, c := range n.Children() {
+//		n.Remove(c)
+//	}
 func (n *Node) Children() []*Node {
 	if n.first == nil {
 		return nil
@@ -22,7 +27,7 @@ func (n *Node) Children() []*Node {
 }
 
 // ChildrenOf goes through n's children in order. The one it stands at may be taken out of
-// n meanwhile.
+// n meanwhile, but not the one after it, which it goes to next.
 func ChildrenOf(n *Node) iter.Seq[*Node] {
 	return func(yield func(*Node) bool) {
 		for c := n.first; c != nil; {

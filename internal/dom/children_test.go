@@ -82,6 +82,20 @@ func TestAProgramMayChangeTheSliceOfTheChildren(t *testing.T) {
 	assert.Equal(t, []*dom.Node{first, second}, list.Children())
 }
 
+func TestANodeIsEmptiedByALoopOverItsChildren(t *testing.T) {
+	t.Parallel()
+	list := dom.NewElement(dom.Ul)
+	for range 5 {
+		list.Append(dom.NewElement(dom.Li))
+	}
+
+	for _, c := range list.Children() {
+		list.Remove(c)
+	}
+
+	assert.Empty(t, list.Children())
+}
+
 func TestAChildMayBeTakenOutWhileTheChildrenAreGoneThrough(t *testing.T) {
 	t.Parallel()
 	list := dom.NewElement(dom.Ul)
