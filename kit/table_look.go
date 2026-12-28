@@ -166,6 +166,10 @@ func tableTitlesLook() []rule {
 		typed(either.Where(descending),
 			style.BackgroundImage(style.Picture("images/sort-down.png")),
 		),
+		// The focus ring stands inside the title: the well would cut it off outside.
+		typed(either.Where(well.Descendant(title.FocusVisible())),
+			style.OutlineOffset(style.Px(-2)),
+		),
 		// The old ember/ui's 1px separators between the titles.
 		typed(either.Where(well.Descendant(title.Not(selector.Any().FirstChild()))),
 			style.BorderLeft(style.Px(1), style.BorderSolid, style.Var(WindowEdgeColor)),

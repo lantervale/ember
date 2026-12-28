@@ -117,8 +117,7 @@ func TestAGridSelectsARowAndActivatesIt(t *testing.T) {
 		l.key(input.KeyDown)
 		assert.Equal(t, 2, l.doc.Selected(grid))
 		l.key(input.KeyUp)
-		l.key(input.KeyUp)
-		assert.Equal(t, 1, l.doc.Selected(grid), "Up stops at the first row that can be selected")
+		assert.Equal(t, 1, l.doc.Selected(grid), "the first row that can be selected")
 		l.key(input.KeyEnd)
 		assert.Equal(t, 3, l.doc.Selected(grid))
 		assert.Equal(t, "false", attr(rows[1], "aria-selected"))
@@ -132,6 +131,107 @@ func TestAGridSelectsARowAndActivatesIt(t *testing.T) {
 		assert.Len(t, l.submits, 2, "a double click activates the row")
 
 		assert.Contains(t, l.roles(automation.RoleSelect), "walls.tsj")
+	})
+}
+
+func TestUpFromTheFirstRowReachesTheTitlesThatSort(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		grid, name, size, rows := files(of)
+		l := liveDoc(t, grid)
+		l.clickAt(rows[1])
+
+		l.key(input.KeyUp)
+		assert.True(t, l.doc.Focused(name), "the first title")
+		assert.Equal(t, 1, l.doc.Selected(grid), "the selection stays")
+
+		l.key(input.KeyRight)
+		l.key(input.KeyRight)
+		assert.True(t, l.doc.Focused(size), "Right stops at the last title")
+
+		l.key(input.KeyEnter)
+		assert.Equal(t, "ascending", attr(size, "aria-sort"))
+		l.key(input.KeySpace)
+		assert.Equal(t, "descending", attr(size, "aria-sort"))
+		assert.Equal(t, []*ui.Node{size, size}, l.clicks)
+		assert.Empty(t, l.submits, "a title activates no row")
+
+		l.key(input.KeyHome)
+		assert.True(t, l.doc.Focused(name))
+		l.key(input.KeyUp)
+		assert.True(t, l.doc.Focused(name), "nothing lies over the titles")
+
+		l.key(input.KeyDown)
+		assert.True(t, l.doc.Focused(grid))
+		l.key(input.KeyHome)
+		l.key(input.KeyUp)
+		assert.True(t, l.doc.Focused(size), "the title the rows are sorted by")
+	})
+}
+
+func TestATitleThatDoesNotShowIsPassedOver(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		grid, name, size, rows := files(of)
+		ui.Styled(style.Display(style.DisplayNone)).Apply(name)
+		l := liveDoc(t, grid)
+		l.clickAt(rows[1])
+
+		l.key(input.KeyUp)
+
+		assert.True(t, l.doc.Focused(size))
+	})
+}
+
+func TestLeftAndRightFollowTheTitlesOfATableFromRightToLeft(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		grid, name, size, rows := files(of)
+		grid.SetAttr("dir", "rtl")
+		l := liveDoc(t, grid)
+		l.clickAt(rows[1])
+		l.key(input.KeyUp)
+		assert.True(t, l.doc.Focused(name), "the first title, on the right")
+
+		l.key(input.KeyLeft)
+		assert.True(t, l.doc.Focused(size))
+		l.key(input.KeyRight)
+		assert.True(t, l.doc.Focused(name))
+	})
+}
+
+func TestTheTitlesOfAGridAreNoTabStopOfTheirOwn(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		grid, name, _, rows := files(of)
+		before, after := html.Button(ui.Text("before")), html.Button(ui.Text("after"))
+		l := liveDoc(t, before, grid, after)
+		l.doc.Focus(before)
+
+		l.key(input.KeyTab)
+		assert.True(t, l.doc.Focused(grid))
+		l.key(input.KeyTab)
+		assert.True(t, l.doc.Focused(after))
+
+		l.clickAt(rows[1])
+		l.key(input.KeyUp)
+		assert.True(t, l.doc.Focused(name))
+		l.key(input.KeyTab)
+		assert.True(t, l.doc.Focused(after), "Tab from a title goes past the grid")
+
+		l.clickAt(name)
+		assert.True(t, l.doc.Focused(grid), "a press leaves the focus on the grid")
+	})
+}
+
+func TestAGridWithNoTitleThatSortsKeepsUpToItsRows(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		grid, name, size, rows := files(of)
+		name.RemoveAttr("aria-sort")
+		size.RemoveAttr("aria-sort")
+		l := liveDoc(t, grid)
+		l.clickAt(rows[1])
+
+		l.key(input.KeyUp)
+
+		assert.True(t, l.doc.Focused(grid))
+		assert.Equal(t, 1, l.doc.Selected(grid))
 	})
 }
 
