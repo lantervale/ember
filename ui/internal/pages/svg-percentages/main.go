@@ -40,7 +40,6 @@ func main() {
 			svg(),
 			svg(width("120"), height("60"), ui.Attr("preserveAspectRatio", "none")),
 			svg(ui.Attr("viewBox", "0 0 40 20"), width("120"), height("60")),
-			svg(width("120"), height("60"), css.Style("height: auto")),
 		),
 		html.Div(ui.Class("row"),
 			html.Img(ui.Attr("src", "percent.svg"), css.Style("width: 150px; height: 50px")),
