@@ -218,7 +218,7 @@ func clean(n *dom.Node) {
 	below := d.Dirty&dom.DirtyDescendant != 0
 	d.Dirty &^= dom.DirtyLayout | dom.DirtyDescendant
 	if below {
-		for _, c := range n.Children() {
+		for c := range dom.ChildrenOf(n) {
 			clean(c)
 		}
 		for _, c := range dom.Carried(n) {
@@ -540,7 +540,7 @@ type rootStyles struct{ own, on *computed.Computed }
 
 // bodyOf is root's first body child, nil for none.
 func bodyOf(root *dom.Node) *dom.Node {
-	for _, c := range root.Children() {
+	for c := range dom.ChildrenOf(root) {
 		if !c.IsText() && c.Tag() == dom.Body {
 			return c
 		}

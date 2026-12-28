@@ -482,8 +482,10 @@ func (r *restyler) children(
 			below = true
 		}
 	}
-	for i, c := range n.Children() {
-		if i == deepFrom {
+	place := -1
+	for c := range dom.ChildrenOf(n) {
+		place++
+		if place == deepFrom {
 			force, deep = true, true
 		}
 		after := r.siblings && r.movesSiblings(c)

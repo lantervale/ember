@@ -54,7 +54,7 @@ func textDirection(e *dom.Node) string {
 		}
 		return ""
 	}
-	for _, c := range e.Children() {
+	for c := range dom.ChildrenOf(e) {
 		if c.IsText() {
 			if dir := strongDirection(c.Text()); dir != "" {
 				return dir

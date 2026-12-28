@@ -1,0 +1,127 @@
+package dom_test
+
+import (
+	"math/rand/v2"
+	"slices"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lantervale/ember/internal/dom"
+)
+
+// TestChildrenAreLinkedAsTheyWereChanged puts nodes in two parents, takes them out and
+// moves them from one to the other, against two plain slices.
+func TestChildrenAreLinkedAsTheyWereChanged(t *testing.T) {
+	t.Parallel()
+	for seed := range uint64(20) {
+		r := rand.New(rand.NewPCG(seed, 1656))
+		parents := [2]*dom.Node{dom.NewElement(dom.Div), dom.NewElement(dom.Div)}
+		want := [2][]*dom.Node{}
+		nodes := make([]*dom.Node, 12)
+		for i := range nodes {
+			nodes[i] = dom.NewElement(dom.Span)
+		}
+		for range 200 {
+			at, node := r.IntN(2), nodes[r.IntN(len(nodes))]
+			for i := range want {
+				want[i] = slices.DeleteFunc(want[i], func(n *dom.Node) bool { return n == node })
+			}
+			if r.IntN(3) == 0 {
+				if p := node.Parent(); p != nil {
+					p.Remove(node)
+				}
+			} else {
+				parents[at].Append(node)
+				want[at] = append(want[at], node)
+			}
+			for i, p := range parents {
+				requireLinked(t, p, want[i])
+			}
+		}
+	}
+}
+
+func requireLinked(t *testing.T, p *dom.Node, want []*dom.Node) {
+	t.Helper()
+	require.Equal(t, len(want), dom.ChildCount(p))
+	if len(want) == 0 {
+		require.Empty(t, p.Children())
+		require.Nil(t, dom.FirstChild(p))
+		require.Nil(t, dom.LastChild(p))
+
+		return
+	}
+
+	require.Equal(t, want, p.Children())
+	require.Equal(t, want, slices.Collect(dom.ChildrenOf(p)))
+	require.Same(t, want[0], dom.FirstChild(p))
+	require.Same(t, want[len(want)-1], dom.LastChild(p))
+	require.Nil(t, dom.PreviousSibling(want[0]))
+	require.Nil(t, dom.NextSibling(want[len(want)-1]))
+	for i, c := range want {
+		require.Same(t, p, c.Parent())
+		require.Equal(t, i, c.Index())
+		require.Same(t, c, dom.ChildAt(p, i))
+		if i > 0 {
+			require.Same(t, want[i-1], dom.PreviousSibling(c))
+			require.Same(t, c, dom.NextSibling(want[i-1]))
+		}
+	}
+	require.Nil(t, dom.ChildAt(p, len(want)))
+}
+
+func TestAProgramMayChangeTheSliceOfTheChildren(t *testing.T) {
+	t.Parallel()
+	list, first, second := dom.NewElement(dom.Ul), dom.NewElement(dom.Li), dom.NewElement(dom.Li)
+	list.Append(first, second)
+
+	slices.Reverse(list.Children())
+
+	assert.Equal(t, []*dom.Node{first, second}, list.Children())
+}
+
+func TestANodeIsEmptiedByALoopOverItsChildren(t *testing.T) {
+	t.Parallel()
+	list := dom.NewElement(dom.Ul)
+	for range 5 {
+		list.Append(dom.NewElement(dom.Li))
+	}
+
+	for _, c := range list.Children() {
+		list.Remove(c)
+	}
+
+	assert.Empty(t, list.Children())
+}
+
+func TestAChildMayBeTakenOutWhileTheChildrenAreGoneThrough(t *testing.T) {
+	t.Parallel()
+	list := dom.NewElement(dom.Ul)
+	for range 5 {
+		list.Append(dom.NewElement(dom.Li))
+	}
+
+	for c := range dom.ChildrenOf(list) {
+		list.Remove(c)
+	}
+
+	assert.Empty(t, list.Children())
+}
+
+func TestWhatANodeCarriesIsNoneOfItsChildren(t *testing.T) {
+	t.Parallel()
+	n, child, tip := dom.NewElement(dom.Div), dom.NewElement(dom.Div), dom.NewElement(dom.Div)
+	n.Append(child)
+
+	dom.Carry(n, tip)
+
+	assert.False(t, dom.IsChild(tip))
+	assert.Equal(t, -1, tip.Index())
+	assert.Nil(t, dom.NextSibling(tip))
+	assert.Nil(t, dom.PreviousSibling(tip))
+	assert.Nil(t, dom.NextSibling(child))
+	n.Remove(tip)
+	assert.Equal(t, []*dom.Node{tip}, dom.Carried(n), "Remove takes a child alone")
+}

@@ -195,7 +195,7 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 	if cut {
 		b.WriteString(`<bdi dir="ltr" data-ember-implied="">`)
 	}
-	for _, c := range n.Children() {
+	for c := range dom.ChildrenOf(n) {
 		node(b, p, d, c)
 	}
 	if cut {
@@ -882,7 +882,7 @@ const (
 // its offset in that node in UTF-16 units.
 func place(d *ui.Document, p ui.Position) string {
 	index, offset, text := 0, 0, false
-	for _, c := range p.Node.Parent().Children() {
+	for c := range dom.ChildrenOf(p.Node.Parent()) {
 		if !c.IsText() {
 			index, offset, text = index+1, 0, false
 			continue
@@ -1070,7 +1070,7 @@ func withDescendants(n *dom.Node) iter.Seq[*dom.Node] {
 		if !yield(n) {
 			return
 		}
-		for _, child := range n.Children() {
+		for child := range dom.ChildrenOf(n) {
 			for under := range withDescendants(child) {
 				if !yield(under) {
 					return

@@ -14,7 +14,7 @@ func rootBody(n *dom.Node) bool {
 	if n.Tag() != dom.Body || p == nil || p.Parent() != nil {
 		return false
 	}
-	for _, c := range p.Children() {
+	for c := range dom.ChildrenOf(p) {
 		if !c.IsText() && c.Tag() == dom.Body {
 			return c == n
 		}

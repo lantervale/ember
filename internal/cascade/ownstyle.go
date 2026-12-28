@@ -162,7 +162,7 @@ func (r *restyler) learnBelow(n *dom.Node, moved bool) {
 		return
 	}
 
-	for _, child := range n.Children() {
+	for child := range dom.ChildrenOf(n) {
 		r.learnBelow(child, moved)
 	}
 	for _, c := range dom.Carried(n) {

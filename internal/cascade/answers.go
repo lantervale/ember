@@ -108,11 +108,11 @@ func siblings(n *dom.Node) (int, int) {
 	for n != nil && n.Pseudo() != dom.NoPseudo {
 		n = n.Parent()
 	}
-	if n == nil || n.Index() < 0 {
+	if n == nil || !dom.IsChild(n) {
 		return 1, 1
 	}
 	index, count := 0, 0
-	for _, k := range n.Parent().Children() {
+	for k := range dom.ChildrenOf(n.Parent()) {
 		if k.IsText() || k.Pseudo() != dom.NoPseudo {
 			continue
 		}
