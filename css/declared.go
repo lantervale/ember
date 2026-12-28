@@ -531,28 +531,33 @@ func specifiedComponent(name string, c Component) string {
 		if fn == fnURL {
 			return urlSpecified(name, c)
 		}
-		args := c.Args
-		if fn == fnDropShadow && !hasVar(args) {
-			args = shadowOrdered(args)
-		}
-		if fn == fnAnchor || fn == fnAnchorSize {
-			args = nameFirst(args)
-		}
-		if fn == fnColorMix {
-			args = mixArgsWritten(args)
-		}
-		if fn == fnColorLayers {
-			args = withoutNormalMode(args)
-		}
 		if written, ok := specifiedPicture(name, c); ok {
 			return written
 		}
-		return fn + "(" + specified(name, args) + ")"
+		return fn + "(" + specified(name, argsOrdered(fn, c.Args)) + ")"
 	case EOF, AtKeyword, BadString, BadURL, Delim, Whitespace, CDO, CDC, Colon, Semicolon, Comma, LBracket,
 		RBracket, LParen, RParen, LBrace, RBrace:
 		// as written
 	}
 	return c.String()
+}
+
+// argsOrdered is args, those of the function fn, in the order Chrome serialises them.
+func argsOrdered(fn string, args []Component) []Component {
+	switch fn {
+	case fnDropShadow:
+		if !hasVar(args) {
+			return shadowOrdered(args)
+		}
+	case fnAnchor, fnAnchorSize:
+		return nameFirst(args)
+	case fnColorMix:
+		return mixArgsWritten(args)
+	case fnColorLayers:
+		return withoutNormalMode(args)
+	}
+
+	return args
 }
 
 // specifiedPicture is c, image() or image-set(), as its specified value writes it: false
