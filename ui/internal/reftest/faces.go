@@ -23,7 +23,7 @@ func faces() []ui.DocumentOption {
 	chromes := ui.Families{
 		Serif:     []string{"Times"},
 		SansSerif: []string{"Helvetica"},
-		Monospace: []string{"Courier"},
+		Monospace: []string{"Menlo"},
 		Initial:   []string{"Times"},
 	}
 
