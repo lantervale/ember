@@ -29,8 +29,10 @@ kit.SidebarItems(side)
 
 | Event | When |
 |---|---|
-| `ui.Changed{Node}` | an item chosen by a click or the arrows, `Node` the sidebar |
+| `ui.Changed{Node}` | an item chosen by a click or a key, `Node` the sidebar |
 | `ui.Submitted{Node}` | Enter, a double click or the pad's South on the chosen item |
+
+Page Up and Page Down choose the item a page away. A letter chooses the next one that starts with it, and letters typed within a second spell one name, unless a `ui.OnKey` listens on the sidebar or on what holds it: the letters are then the program's.
 
 What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. The item under the pointer is drawn from `kit.RowHoverColor`, the chosen one from `kit.SelectedColor` and `kit.SelectedTextColor`.
 
