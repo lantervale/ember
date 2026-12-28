@@ -30,9 +30,15 @@ func floorToUnit(v, unit float32) float32 {
 }
 
 // halfOf is half of the free room beside what is centred, cut to the layout unit
-// towards zero as Blink's LayoutUnit division.
+// towards zero as Blink's LayoutUnit division. A half within a hair of a whole unit
+// is that unit: Blink's rooms are whole units, a float32's a hair off them.
 func halfOf(free, unit float32) float32 {
-	return float32(math.Trunc(float64(free*unit)/2)) / unit
+	const hair = 1.0 / 64
+
+	units := float64(free*unit) / 2
+	whole := math.Trunc(units + math.Copysign(hair, units))
+
+	return float32(whole) / unit
 }
 
 // roomToFit is how wide what stands on a line of width may be: width cut to the
