@@ -47,14 +47,27 @@ func (r *restyler) dropCap(st, block *computed.Computed, letter string) {
 		}
 		if ink, ok := r.env.ink(st.Font, letter, o); ok {
 			*side.across = computed.Px(capEnd(own.Cap, ink, o))
-			*side.along = computed.Px(ink.Length)
-			st.TextIndent = computed.Px(-ink.Start)
+			indent := letterIndent(st)
+			*side.along = computed.Px(max(ink.Length+indent.Px, 0))
+			st.TextIndent = indent.Plus(computed.Px(-ink.Start))
 		}
 	}
 	firstBaseline := (lh-para.Ascent-para.Descent)/2 + para.Ascent
 	st.InitialLetter.Raise = max(il.Size-float32(il.Sink), 0) * lh
 	top := firstBaseline + float32(il.Sink-1)*lh - own.Cap
 	*side.margin = computed.Px(top - side.padding.Px - *side.border)
+}
+
+// letterIndent takes from st, a ::first-letter's style, the text-indent of its block, which it
+// inherits: it moves the letter in its own box once more, after the line, as in Chrome.
+func letterIndent(st *computed.Computed) computed.Length {
+	indent := st.TextIndent
+	if st.IndentHanging {
+		indent = computed.Px(0)
+	}
+	st.IndentHanging = false
+
+	return indent
 }
 
 // capEnd is how far under the top of its capitals, capital tall, the box of a drop cap of
