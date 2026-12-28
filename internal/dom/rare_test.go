@@ -152,7 +152,7 @@ func TestReadingAndSettingZeroesAllocatesNothing(t *testing.T) {
 		_ = Density(n)
 		_ = Carried(n)
 		Unchoose(n)
-		n.Forget()
+		Forget(n)
 	})
 
 	assert.Zero(t, allocated)

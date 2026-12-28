@@ -155,7 +155,7 @@ func (p *PseudoClass) namesOne(e *dom.Node) bool {
 func (p *PseudoClass) matches(e, scope *dom.Node) bool {
 	switch p.kind {
 	case KindState:
-		return e.State().Has(p.state)
+		return dom.StateOf(e).Has(p.state)
 	case KindFirstChild:
 		return edgeChild(e, 1)
 	case KindLastChild:
@@ -174,7 +174,7 @@ func (p *PseudoClass) matches(e, scope *dom.Node) bool {
 	case KindIs, KindWhere:
 		return matchesAny(p.sels, e, scope)
 	case KindEnabled:
-		return control(e) && !e.State().Has(dom.Disabled)
+		return control(e) && !dom.StateOf(e).Has(dom.Disabled)
 	case KindOnlyChild:
 		return edgeChild(e, 1) && edgeChild(e, -1)
 	case KindNthLastChild:
@@ -198,7 +198,7 @@ func (p *PseudoClass) matches(e, scope *dom.Node) bool {
 	case KindReadWrite:
 		return editable(e)
 	case KindIndeterminate:
-		return e.State().Has(dom.Indeterminate) || e.Behaviour() == dom.ShowsProgress && !hasAttr(e, "value")
+		return dom.StateOf(e).Has(dom.Indeterminate) || e.Behaviour() == dom.ShowsProgress && !hasAttr(e, "value")
 	case KindRequired:
 		return required(e)
 	case KindOptional:

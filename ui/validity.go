@@ -109,14 +109,14 @@ func (d *Document) validate() {
 				s |= dom.Default
 			}
 		}
-		n.SetState(formStates&^s, false)
-		n.SetState(s, true)
+		dom.SetState(n, formStates&^s, false)
+		dom.SetState(n, s, true)
 	}
 	for _, f := range d.forms {
-		f.SetState(dom.Valid, !d.invalid[f])
-		f.SetState(dom.Invalid, d.invalid[f])
+		dom.SetState(f, dom.Valid, !d.invalid[f])
+		dom.SetState(f, dom.Invalid, d.invalid[f])
 		if f.Tag() == dom.Fieldset {
-			f.SetState(dom.Disabled, disabledField(f))
+			dom.SetState(f, dom.Disabled, disabledField(f))
 		}
 	}
 }

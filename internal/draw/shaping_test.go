@@ -10,6 +10,7 @@ import (
 	"golang.org/x/image/font/sfnt"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/shape/kerntest"
 	"github.com/lantervale/ember/internal/varfont"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
 )
@@ -202,4 +203,21 @@ func TestTrackingLeavesACursiveScriptsLettersUnspaced(t *testing.T) {
 	}
 	assert.InDelta(t, f.measure("1", "", 0, round{}).X, f.measure("1", "", 10, round{before: "ب "}).X, 0.01,
 		"a digit after Arabic is of its run")
+}
+
+func TestLatinShownBackwardsIsKernedAsThePairsAreSeen(t *testing.T) {
+	ttf, err := kerntest.Latin(map[string]int16{"Te": -300})
+	require.NoError(t, err)
+	face, err := ParseFace("kerned", ttf)
+	require.NoError(t, err)
+
+	var seen, reversed List
+	seen.Text(geom.Vec2{}, "Te", Style{Face: face, Size: 24})
+	reversed.Text(geom.Vec2{}, "eT", Style{Face: face, Size: 24, RightToLeft: true})
+
+	want, _ := quads(&seen)
+	got, _ := quads(&reversed)
+	require.Len(t, want, 2)
+	require.Len(t, got, 2)
+	assert.InDelta(t, want[1].X-want[0].X, got[1].X-got[0].X, 1e-3, "T then e, whichever the text starts with")
 }

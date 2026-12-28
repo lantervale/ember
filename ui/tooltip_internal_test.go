@@ -34,7 +34,7 @@ func tipDoc(at string, tipClasses ...string) (*Document, *Node, *Node) {
 }
 
 func hoverTip(d *Document, anchor *Node, on bool) {
-	anchor.SetState(dom.Hover, on)
+	dom.SetState(anchor, dom.Hover, on)
 	d.Layout(tipView())
 }
 

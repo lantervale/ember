@@ -786,7 +786,7 @@ func (d *Document) collect(n *Node) {
 	}
 
 	if progresses(n) {
-		n.SetState(dom.Indeterminate, !has(n, "value"))
+		dom.SetState(n, dom.Indeterminate, !has(n, "value"))
 	}
 
 	if n.Tag() == dom.Form || n.Tag() == dom.Fieldset {

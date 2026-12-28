@@ -23,7 +23,7 @@ const rangeType = "range"
 // sized: its min-height, so its ::before and ::after can make it taller.
 func (r *restyler) controlParts(c *computed.Computed, n *dom.Node, rem float32) {
 	var p computed.ControlParts
-	st := n.State()
+	st := dom.StateOf(n)
 	in := func(hover, active dom.State) selectors.PartState {
 		var s selectors.PartState
 		if st.Has(hover) {

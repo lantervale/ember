@@ -187,4 +187,4 @@ func (d *Document) radioTabIndex(n *Node, group []*Node, i int) int {
 	return i
 }
 
-func radioState(n *Node, on bool) { n.SetState(dom.Checked, on) }
+func radioState(n *Node, on bool) { dom.SetState(n, dom.Checked, on) }

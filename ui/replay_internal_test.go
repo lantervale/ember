@@ -69,18 +69,18 @@ func TestContentScrolledUnderAStillPointerTakesTheHover(t *testing.T) {
 		sc.Append(r)
 	}
 	d, win, frames := quietDoc(t, geom.V2(50, 50), sc)
-	require.True(t, rows[2].State().Has(dom.Hover))
+	require.True(t, dom.StateOf(rows[2]).Has(dom.Hover))
 
 	dom.Data(sc).SetScroll(geom.V2(0, 40))
 	d.scrolled = true
 	frames(1)
-	assert.True(t, rows[4].State().Has(dom.Hover), "the row now under the pointer, that frame")
-	assert.False(t, rows[2].State().Has(dom.Hover))
+	assert.True(t, dom.StateOf(rows[4]).Has(dom.Hover), "the row now under the pointer, that frame")
+	assert.False(t, dom.StateOf(rows[2]).Has(dom.Hover))
 
 	frames(3)
 	win.Input().AddWheel(geom.V2(0, 1))
 	frames(14)
-	assert.False(t, rows[4].State().Has(dom.Hover), "a wheel turn moves it on too, as it glides")
+	assert.False(t, dom.StateOf(rows[4]).Has(dom.Hover), "a wheel turn moves it on too, as it glides")
 }
 
 func TestAHiddenButtonLeavesTheTabOrderTheNextFrame(t *testing.T) {
@@ -107,7 +107,7 @@ func TestAPinnedStateStillReplays(t *testing.T) {
 	w := ember.New().AddEntities(win)
 	win.Input().SetMouse(geom.V2(290, 190))
 	w.RunFrames(4)
-	assert.True(t, b.State().Has(dom.Hover|dom.FocusVisible))
+	assert.True(t, dom.StateOf(b).Has(dom.Hover|dom.FocusVisible))
 	assert.True(t, d.replay.replayedLast, "a pin held through states() leaves the tree clean")
 }
 
@@ -155,13 +155,13 @@ func TestHoverLeavesTheElementsItLeftAndTouchesNoOthers(t *testing.T) {
 	d, win, frames := quietDoc(t, geom.V2(290, 190), Div(a, b))
 	win.Input().SetMouse(a.Box().Center())
 	frames(2)
-	require.True(t, a.State().Has(dom.Hover))
-	assert.False(t, b.State().Has(dom.Hover))
+	require.True(t, dom.StateOf(a).Has(dom.Hover))
+	assert.False(t, dom.StateOf(b).Has(dom.Hover))
 
 	win.Input().SetMouse(b.Box().Center())
 	frames(2)
-	assert.False(t, a.State().Has(dom.Hover), "the element left loses its hover")
-	assert.True(t, b.State().Has(dom.Hover))
+	assert.False(t, dom.StateOf(a).Has(dom.Hover), "the element left loses its hover")
+	assert.True(t, dom.StateOf(b).Has(dom.Hover))
 	assert.LessOrEqual(t, len(d.stated), 8, "states() keeps only the chains, not the tree")
 }
 

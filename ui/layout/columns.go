@@ -1169,7 +1169,7 @@ func overlapped(units []flowUnit) []flowUnit {
 func (w *unitWalk) content(n *node, y float32, s size, inset rect) {
 	if c := n.inline; c != nil {
 		w.paras++
-		ls := c.shownLines(s.w - inset.horizontal())
+		ls := tallLines(c.shownLines(s.w - inset.horizontal()))
 		at := y + w.t.textTop(n, ls, inset.t, s.h-inset.vertical())
 		for i, l := range ls {
 			lh, lb := w.t.lineBox(c, l)

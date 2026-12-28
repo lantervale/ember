@@ -179,7 +179,7 @@ func TestReadWriteIsWhatTheUserCanEdit(t *testing.T) {
 	check, rng, color, hidden := input("check", "checkbox"), input("range", "range"), input("color", "color"),
 		input("hidden", "hidden")
 	area, areaOff := el(dom.Textarea, "area"), el(dom.Textarea, "areaOff")
-	areaOff.SetState(dom.Disabled, true)
+	dom.SetState(areaOff, dom.Disabled, true)
 	editIn, plainIn, stillIn := el(dom.Span, "editIn"), el(dom.Span, "plainIn"), el(dom.Span, "stillIn")
 	edit, plain := with(el(dom.Div, "edit"), editIn), with(el(dom.Div, "plain"), plainIn)
 	edit.SetAttr("contenteditable", "")
@@ -213,7 +213,7 @@ func TestReadWriteIsWhatTheUserCanEdit(t *testing.T) {
 func TestTargetAndFocusWithinAreStates(t *testing.T) {
 	n := el(dom.Div, "x")
 	page(n)
-	n.SetState(dom.Target|dom.FocusWithin, true)
+	dom.SetState(n, dom.Target|dom.FocusWithin, true)
 	if !mustSelector(t, "div:target:focus-within").Matches(n) {
 		t.Error("a node in Target and FocusWithin matches :target and :focus-within")
 	}
@@ -244,7 +244,7 @@ func TestAChangeHasReadsRestylesItsAnchor(t *testing.T) {
 			func(x tree) *dom.Node { return x.card }},
 		{"an attribute below", ".card:has([data-x]) { color: #f00 }", func(x tree) { x.deep.SetAttr("data-x", "1") },
 			func(x tree) *dom.Node { return x.card }},
-		{"a state below", ".card:has(:hover) { color: #f00 }", func(x tree) { x.deep.SetState(dom.Hover, true) },
+		{"a state below", ".card:has(:hover) { color: #f00 }", func(x tree) { dom.SetState(x.deep, dom.Hover, true) },
 			func(x tree) *dom.Node { return x.card }},
 		{"a child added", ".card:has(> b) { color: #f00 }", func(x tree) { x.card.Append(el(dom.B, "")) },
 			func(x tree) *dom.Node { return x.card }},
@@ -265,13 +265,13 @@ func TestAChangeHasReadsRestylesItsAnchor(t *testing.T) {
 		{"after the anchor", ".card:has(.on) ~ div span { color: #f00 }", func(x tree) { x.deep.AddClass("on") },
 			func(x tree) *dom.Node { return x.inner }},
 		{"inside :is()", ":is(.card:has(:checked), .none) p { color: #f00 }",
-			func(x tree) { x.img.SetState(dom.Checked, true) }, func(x tree) *dom.Node { return x.p }},
+			func(x tree) { dom.SetState(x.img, dom.Checked, true) }, func(x tree) *dom.Node { return x.p }},
 		{"a class above through :is()", ".card:has(:is(.dark img)) { color: #f00 }",
 			func(x tree) { x.root.Children()[0].AddClass("dark") }, func(x tree) *dom.Node { return x.card }},
 		{"a class above through :not()", ".card:not(:has(img:not(.light *))) { color: #f00 }",
 			func(x tree) { x.root.AddClass("light") }, func(x tree) *dom.Node { return x.card }},
 		{"a state above through :is()", ".card:has(:is(:hover > .card > img)) { color: #f00 }",
-			func(x tree) { x.root.Children()[0].SetState(dom.Hover, true) }, func(x tree) *dom.Node { return x.card }},
+			func(x tree) { dom.SetState(x.root.Children()[0], dom.Hover, true) }, func(x tree) *dom.Node { return x.card }},
 		{"a sibling before through :is()", "p:has(:is(.card ~ .on span)) { color: #f00 }",
 			func(x tree) { x.after.AddClass("on") }, func(tree) *dom.Node { return nil }},
 		{"a sibling's class through :is()", "div:has(:is(.on ~ div span)) { color: #f00 }",
@@ -329,7 +329,7 @@ func TestAChangeHasReadsRestylesOnlyItsAnchors(t *testing.T) {
 		tr.Compute(root, sheets)
 		for _, on := range []bool{true, false} {
 			was := tr.Restyled()
-			item.SetState(dom.Hover, on)
+			dom.SetState(item, dom.Hover, on)
 			tr.Compute(root, sheets)
 			if got := tr.Restyled() - was; got != c.want {
 				t.Errorf("%s, hover %v: %d elements restyled, want %d", c.name, on, got, c.want)
@@ -446,7 +446,7 @@ func BenchmarkRestyleHasBigPage(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		on = !on
-		item.SetState(dom.Hover, on)
+		dom.SetState(item, dom.Hover, on)
 		tr.Compute(root, sheets)
 		laidOut(root)
 	}
@@ -485,10 +485,10 @@ func TestAChangeHasReadsStylesAsWhole(t *testing.T) {
 		tr.Compute(root, sheets)
 		whole, wholeMenu := wide(rows)
 		for _, step := range []func(menu *dom.Node){
-			func(menu *dom.Node) { menu.Children()[rows/2].Children()[0].SetState(dom.Hover, true) },
+			func(menu *dom.Node) { dom.SetState(menu.Children()[rows/2].Children()[0], dom.Hover, true) },
 			func(menu *dom.Node) { menu.Children()[rows/3].Children()[0].AddClass("on") },
 			func(menu *dom.Node) { menu.Children()[rows/4].Append(el(dom.Span, "", "added")) },
-			func(menu *dom.Node) { menu.Children()[rows/2].Children()[0].SetState(dom.Hover, false) },
+			func(menu *dom.Node) { dom.SetState(menu.Children()[rows/2].Children()[0], dom.Hover, false) },
 			func(menu *dom.Node) { menu.Children()[rows/3].Children()[0].RemoveClass("on") },
 		} {
 			step(menu)

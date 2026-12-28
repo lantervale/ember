@@ -32,6 +32,8 @@ kit.SidebarItems(side)
 | `ui.Changed{Node}` | an item chosen by a click or the arrows, `Node` the sidebar |
 | `ui.Submitted{Node}` | Enter, a double click or the pad's South on the chosen item |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. The item under the pointer is drawn from `kit.RowHoverColor`, the chosen one from `kit.SelectedColor` and `kit.SelectedTextColor`.
+
 | CSS | |
 |---|---|
 | `.kit-sidebar` | the list, `:focus-visible`; `.kit-sidebar.kit-places` the file dialog's |

@@ -63,23 +63,28 @@ type pending struct {
 type planMemo struct {
 	script   shape.Tag
 	features string
-	plan     *shape.Plan
+	// backwards is whether its runs are shown from their last character.
+	backwards bool
+	plan      *shape.Plan
 }
 
 // plan is face's plan for runs in script with features after its own,
-// at the instance its look draws.
+// at the instance its look draws, for the direction f's text is shown in.
 func (f *Font) plan(face int, script shape.Tag, features string) *shape.Plan {
 	if f.memos == nil {
 		f.memos = make([]planMemo, len(f.layouts))
 	}
 	m := &f.memos[face]
-	if m.plan == nil || m.script != script || m.features != features {
+	if m.plan == nil || m.script != script || m.features != features || m.backwards != f.backwards {
 		spliced := shape.Splice(features, f.looks[face].Features)
 		p := f.layouts[face].Plan(script, spliced)
 		if v := f.looks[face].varied(); v != nil {
 			p = f.layouts[face].PlanAt(script, spliced, v.Font, v.Coords)
 		}
-		*m = planMemo{script, features, p}
+		if f.backwards {
+			p = p.Backwards()
+		}
+		*m = planMemo{script, features, f.backwards, p}
 	}
 	return m.plan
 }
@@ -101,6 +106,7 @@ func (f *Font) items(s, features string, rtl bool, ctx round, fn func(item)) {
 	if rtl {
 		line := f.line[:0]
 		ctx.lead, ctx.trail = mirrored(ctx.lead), mirrored(ctx.trail)
+		f.backwards = true
 		f.items(mirrored(s), features, false, ctx, func(it item) {
 			if !it.newline {
 				line = append(line, it)
@@ -112,6 +118,7 @@ func (f *Font) items(s, features string, rtl bool, ctx round, fn func(item)) {
 			line = line[:0]
 			fn(it)
 		})
+		f.backwards = false
 		for i := len(line) - 1; i >= 0; i-- {
 			fn(line[i])
 		}

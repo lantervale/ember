@@ -335,7 +335,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		recontained = containerMoved(old, data.Style)
 		data.SetStyledDir(selectors.AutoDirection(n))
 	}
-	data.StyledState = n.State()
+	data.StyledState = dom.StateOf(n)
 	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree | dom.DirtyState | dom.DirtyStyleText
 	if parent == nil {
 		rem = data.Style.Font.Size

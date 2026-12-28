@@ -228,13 +228,16 @@ func TestAReadbackHandsACopyBackAFewFramesLaterWithoutWaiting(t *testing.T) {
 	}
 }
 
+// The first read never polls the device, so no answer reaches it, however quick the GPU: a
+// software one has answered by the first look.
 func TestAReadBackThatGivesUpLeavesTheDeviceWhole(t *testing.T) {
 	d := device(t)
 	tex := d.CreateTexture(2048, 2048, RGBA8Unorm, UsageRenderAttachment|UsageCopySrc)
 	defer tex.Release()
 
 	t.Setenv(readTimeoutEnv, "1ns")
-	_, err := d.Read(tex)
+	unanswered := func() bool { return false }
+	_, err := d.readBy(tex, unanswered)
 	if err == nil || !strings.Contains(err.Error(), "the GPU gave no answer in 1ns") {
 		t.Fatalf("a read bounded by 1ns: %v, want the GPU gave no answer", err)
 	}

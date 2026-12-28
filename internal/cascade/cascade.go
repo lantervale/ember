@@ -178,7 +178,7 @@ func (b *buckets) may(e *dom.Node) bool {
 	if e.Parent() == nil && len(b.root) > 0 {
 		return true
 	}
-	if e.ID() != "" && len(b.byID[e.IDHash()]) > 0 {
+	if e.ID() != "" && len(b.byID[dom.IDHash(e)]) > 0 {
 		return true
 	}
 	if len(b.byClass) > 0 {
@@ -729,7 +729,7 @@ func (m *matcher) ownByLevel(decls []*rules.Declaration, rank applied) {
 // root, and every element's.
 func (m *matcher) tryBuckets(s *rules.Sheet, x *buckets, e *dom.Node, off []bool) {
 	if e.ID() != "" {
-		m.try(s, x.byID[e.IDHash()], e, off)
+		m.try(s, x.byID[dom.IDHash(e)], e, off)
 	}
 	if len(x.byClass) > 0 {
 		for _, c := range dom.ClassesOf(e) {

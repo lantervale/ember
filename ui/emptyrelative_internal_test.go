@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -45,4 +46,41 @@ func TestAnEmptyInlineOfPositionRelativeTakesNoRoom(t *testing.T) {
 	d.Layout(size)
 	assert.InDelta(t, -30, at(tip), 0)
 	assert.InDelta(t, -30, at(block), 0)
+}
+
+// TestAnEmptyInlineOfPositionRelativeIsNoLineToCount holds such an inline where lines are
+// counted or give a baseline, against the same without it.
+func TestAnEmptyInlineOfPositionRelativeIsNoLineToCount(t *testing.T) {
+	nothing := func() []Arg { return nil }
+	low := func() []Arg { return []Arg{Div(Attr("style", "height: 9px"))} }
+	text := func() []Arg { return []Arg{Div(Text("abc"))} }
+	for _, c := range []struct {
+		style string
+		held  func() []Arg
+	}{
+		{"display: inline-block; width: 40px; height: 20px", nothing},
+		{"display: inline-block; width: 40px", low},
+		{"display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden", text},
+	} {
+		place := func(first ...Arg) (float32, float32) {
+			block := Div(Attr("style", c.style))
+			for _, arg := range slices.Concat(first, c.held()) {
+				arg.Apply(block)
+			}
+			row := Div(Text("abc"), block, Text("def"))
+			d := usualDocument()
+			d.Body().Append(row)
+			d.Layout(geom.V2(400, 300))
+
+			return row.Box().H, block.Box().Y
+		}
+		tip := Div(Attr("style", "position: absolute"))
+		placing := Span(Attr("style", "position: relative"), tip)
+
+		height, at := place(placing)
+		wantHeight, wantAt := place()
+
+		assert.InDelta(t, wantHeight, height, 0.01, c.style)
+		assert.InDelta(t, wantAt, at, 0.01, c.style)
+	}
 }

@@ -145,7 +145,7 @@ func (b *buffer) placeAround(base, end int, adjust bool) {
 		return
 	}
 	baseBox.y += g[base].YOffset
-	baseBox.x = g[base].XOffset
+	baseBox.x = 0
 	if a, found := b.advance(g[base].ID); found {
 		baseBox.width = a
 	}
