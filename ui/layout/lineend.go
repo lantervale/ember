@@ -10,31 +10,53 @@ import (
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
-// endIsShaped reports whether Chrome shapes the last word of line l, which breaks at the
-// space after it, again without that space: where the block's alignment needs to know where
+// endWord is the word line l ends with, where the line breaks at the piece after it, or at
+// the space there and the edges of the elements that end with it: -1 for none, and for the
+// content's last line.
+func (c *inlineContent) endWord(l line) int {
+	k := l.to - 1
+	if k < l.from || l.to >= len(c.pieces) {
+		return -1
+	}
+	if c.pieces[k].kind == word {
+		return k
+	}
+
+	for k > l.from && c.pieces[k].kind == edge {
+		k--
+	}
+	space := c.pieces[k]
+	atSpace := space.kind == gap && collapses(c.runs[space.run].st.WhiteSpace)
+	if !atSpace || k == l.from || c.pieces[k-1].kind != word {
+		return -1
+	}
+
+	return k - 1
+}
+
+// endIsShaped reports whether Chrome shapes the last word of line l, the piece k, which
+// breaks at the space after it, again without that space: where the block's alignment needs to know where
 // the line ends, or where shaping the line's start again (started) took all of the word.
 //
 // Chrome cuts a shaped text only between letters that no pair kerns. A word in which every
 // pair is kerned is taken whole by the line's start, and left as it is where it is all that
 // the line has of a text that ends after the space.
-func (c *inlineContent) endIsShaped(l line, started bool) bool {
+func (c *inlineContent) endIsShaped(l line, k int, started bool) bool {
 	needed := needsLineEnd(c.owner.st)
 	if !needed && !started {
 		return false
 	}
-	if c.endsText(l.to) && c.takenWhole(l) {
+	if c.endsText(k+1) && c.takenWhole(l, k) {
 		return false
 	}
 
-	return needed || c.kernedThroughout(l.to-1)
+	return needed || c.kernedThroughout(k)
 }
 
-// takenWhole reports whether the last word of line l is all the line has of its run's text,
-// with no place in it to cut.
-func (c *inlineContent) takenWhole(l line) bool {
-	last := l.to - 1
-
-	return c.startsText(l, last) && c.kernedThroughout(last)
+// takenWhole reports whether word k is all that line l has of its run's text, with no place
+// in it to cut.
+func (c *inlineContent) takenWhole(l line, k int) bool {
+	return c.startsText(l, k) && c.kernedThroughout(k)
 }
 
 // endsText reports whether nothing of its run's text follows piece k.
@@ -48,10 +70,11 @@ func (c *inlineContent) endsText(k int) bool {
 	return true
 }
 
-// startsText reports whether no other word of its run's text stands before word k on line l.
+// startsText reports whether nothing of its run's text stands before word k on line l, no
+// space either.
 func (c *inlineContent) startsText(l line, k int) bool {
 	return !slices.ContainsFunc(c.pieces[l.from:k], func(p piece) bool {
-		return p.kind == word && p.run == c.pieces[k].run
+		return (p.kind == word || p.kind == gap) && p.run == c.pieces[k].run
 	})
 }
 
@@ -97,11 +120,10 @@ func atLineEnd(side computed.TextAlign) bool {
 	return false
 }
 
-// spaceEndOf is what the last word of line l gains, which breaks at the space after it, shaped
+// spaceEndOf is what word k, the last of line l, gains, which breaks at the space after it, shaped
 // without that space, which stays its context, and without the text before it where the word
 // is taken whole. gained is what it gained starting the line, 0 where it does not.
-func (c *inlineContent) spaceEndOf(l line, gained float32) float32 {
-	k := l.to - 1
+func (c *inlineContent) spaceEndOf(l line, k int, gained float32) float32 {
 	p := &c.pieces[k]
 	fonts, ok := c.fonts.(box.WholeFonts)
 	if !ok || !p.amid {
@@ -113,7 +135,7 @@ func (c *inlineContent) spaceEndOf(l line, gained float32) float32 {
 	}
 
 	lead, before := beside(c.pieces, k, -1, p.whole)
-	if gained != 0 || c.takenWhole(l) {
+	if gained != 0 || c.takenWhole(l, k) {
 		lead, before = "", before+lead
 	}
 	alone := fonts.AdvanceAmid(c.fontOf(p), unshown(p.text), lead, "", before, trail+after)

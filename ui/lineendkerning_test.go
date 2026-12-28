@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -100,25 +101,32 @@ func TestAWordKernedThroughoutLosesTheSpaceWhereItsLineStarts(t *testing.T) {
 }
 
 // Where the text ends after the space, Chrome keeps the end of such a word as it was, even
-// where the line's alignment asks for it.
+// where the line's alignment asks for it: but not where the text has a space before it too.
 func TestAWordKernedThroughoutKeepsTheSpaceThatEndsItsText(t *testing.T) {
 	t.Parallel()
-	ends := func(word string) float32 {
-		doc := usual.Document(
-			kernedFont(t),
-			css.CSS(`p { font: 24px Kerned; width: 20px; text-align: right; } i { font-style: normal; }`),
-		)
-		p := html.P(ui.Text(word+" "), html.I(ui.Text("nn")))
-		doc.Body().Append(p)
-		doc.Layout(geom.V2(400, 600))
-		rects := doc.TextRects(p.Children()[0], 0, len(word))
-		require.Len(t, rects, 1)
-
-		return rects[0].W
-	}
 	const left = "text-align: left"
 	halfAKern := float32(300.0 / 2048 * 24 / 2)
 
-	assert.InDelta(t, wordsOfLines(t, left, "TT")[0]-halfAKern, ends("TT"), 0.02)
-	assert.InDelta(t, wordsOfLines(t, left, "nT")[0], ends("nT"), 0.02)
+	assert.InDelta(t, wordsOfLines(t, left, "TT")[0]-halfAKern, endOfText(t, "TT "), 0.02)
+	assert.InDelta(t, wordsOfLines(t, left, "nT")[0], endOfText(t, "nT "), 0.02)
+	assert.InDelta(t, wordsOfLines(t, left, "TT")[0]-halfAKern, endOfText(t, " TT "), 0.02,
+		"without the space after it, and with the one before")
+}
+
+// endOfText is how wide the word of text is, which stands in an element between two others,
+// where the line breaks at the space after it.
+func endOfText(t *testing.T, text string) float32 {
+	t.Helper()
+	doc := usual.Document(
+		kernedFont(t),
+		css.CSS(`p { font: 24px Kerned; width: 80px; text-align: right; } i { font-style: normal; }`),
+	)
+	middle := html.I(ui.Text(text))
+	doc.Body().Append(html.P(ui.Text("n"), middle, ui.Text("nnnnn")))
+	doc.Layout(geom.V2(400, 600))
+	from := len(text) - len(strings.TrimLeft(text, " "))
+	rects := doc.TextRects(middle.Children()[0], from, len(text)-1)
+	require.Len(t, rects, 1)
+
+	return rects[0].W
 }
