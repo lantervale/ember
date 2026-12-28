@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/style"
 )
 
@@ -72,8 +73,8 @@ func TestAVariableHoldingAKeywordOfTheCascadeSettlesAsIt(t *testing.T) {
 		"inherit":      style.Inherit,
 		"initial":      style.Initial,
 		"unset":        style.Unset,
-		"revert":       style.Unset,
-		"revert-layer": style.Unset,
+		"revert":       rules.Revert,
+		"revert-layer": rules.RevertLayer,
 	}
 	for text, keyword := range keywords {
 		settled, ok := late.For(customs{"--w": text})
