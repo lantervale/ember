@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/gofont/goregular"
-	"golang.org/x/image/font/sfnt"
 
+	"github.com/lantervale/ember/internal/fontfile"
 	"github.com/lantervale/ember/internal/shape"
 )
 
@@ -27,7 +27,7 @@ func TestMarksAFaceDoesNotPlaceSitByTheirClassesAsHarfBuzzPutsThem(t *testing.T)
 	}
 	path := t.TempDir() + "/go.ttf"
 	require.NoError(t, os.WriteFile(path, goregular.TTF, 0o600))
-	src, err := sfnt.Parse(goregular.TTF)
+	src, err := fontfile.Parse(goregular.TTF)
 	require.NoError(t, err)
 	f := shape.Parse(src, goregular.TTF)
 	for _, text := range []string{
