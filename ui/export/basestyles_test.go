@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
@@ -88,7 +89,7 @@ func TestEveryStateABaseStyleAsksTravels(t *testing.T) {
 		style.FocusShown: ":is(:focus-visible, [data-ember-focus-visible])",
 		style.Focused:    ":is(:focus, [data-ember-focus])",
 		style.Disabled:   ":is(:disabled, [data-ember-disabled])",
-		style.Checked:    ":checked",
+		style.Checked:    ":is(:checked, [data-ember-checked])",
 	} {
 		t.Run(asked, func(t *testing.T) {
 			t.Parallel()
@@ -102,6 +103,21 @@ func TestEveryStateABaseStyleAsksTravels(t *testing.T) {
 			assert.Contains(t, page.String(), "]:where("+asked+") { width: 2px }")
 		})
 	}
+}
+
+func TestAnElementOfHTMLGivenACheckIsWrittenAsItIsNow(t *testing.T) {
+	t.Parallel()
+	on, off := html.Div(ui.Check()), html.Div(ui.Check(), ui.Checked(true))
+	doc := usual.Document()
+	doc.Body().Append(on, off, html.Input(ui.Type("checkbox"), ui.Checked(true)))
+	doc.SetChecked(on, true)
+	doc.SetChecked(off, false)
+	doc.Layout(geom.V2(200, 100))
+
+	var page strings.Builder
+	require.NoError(t, export.Write(&page, doc))
+
+	assert.Equal(t, 1, strings.Count(page.String(), "data-ember-checked"), "the first alone")
 }
 
 func TestAVariableThatFollowsAnotherTravelsWithIt(t *testing.T) {
