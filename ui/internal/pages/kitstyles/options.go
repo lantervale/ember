@@ -1,6 +1,7 @@
 package main
 
 import (
+	"maps"
 	"slices"
 
 	"github.com/lantervale/ember/internal/dom"
@@ -15,7 +16,21 @@ type option struct {
 	states dom.State
 }
 
-func options() map[string]option {
+// tried are the options of a part in container.
+func tried(container string) map[string]option {
+	all := states()
+	if forLooks(container) {
+		maps.Copy(all, asked())
+	}
+	if container == alone {
+		maps.Copy(all, together())
+	}
+
+	return all
+}
+
+// states are what a part is in, and the tooltip on it.
+func states() map[string]option {
 	all := map[string]option{
 		"":        {},
 		"hovered": {states: dom.Hover},
@@ -27,14 +42,21 @@ func options() map[string]option {
 			states: dom.Focus | dom.FocusVisible,
 		},
 	}
+	for name, value := range attributes() {
+		all["["+name+"]"] = option{args: func() []ui.Arg { return []ui.Arg{ui.Attr(name, value)} }}
+	}
+
+	return all
+}
+
+// asked are the looks a program asks for, by a function of the kit or by a class.
+func asked() map[string]option {
+	all := map[string]option{}
 	for name, look := range looks() {
 		all[name] = option{args: func() []ui.Arg { return []ui.Arg{look()} }}
 	}
 	for _, class := range []string{"kit-bold", "kit-italic", "kit-glow", "kit-card", "kit-view-toggle", "kit-places"} {
 		all["class "+class] = option{args: func() []ui.Arg { return []ui.Arg{ui.Class(class)} }}
-	}
-	for name, value := range attributes() {
-		all["["+name+"]"] = option{args: func() []ui.Arg { return []ui.Arg{ui.Attr(name, value)} }}
 	}
 
 	return all
@@ -51,7 +73,7 @@ func looks() map[string]func() ui.Arg {
 		"Segmented": kit.Segmented, "Checked": kit.Checked, "Compact": kit.Compact,
 		"Keep": kit.Keep, "KeepAspect": kit.KeepAspect, "KeepAspectCovered": kit.KeepAspectCovered,
 		"Divider": kit.Divider, "Vertical": kit.Vertical, "Primary": kit.Primary, "Destructive": kit.Destructive,
-		"NoWrap": kit.NoWrap, "Search": kit.Search,
+		"NoWrap": kit.NoWrap, "Search": kit.Search, "NoHeader": kit.NoHeader,
 	}
 }
 
@@ -74,7 +96,8 @@ func attributes() map[string]string {
 // together are the states and the options that act as one, two at a time: a window zoomed and
 // minimised, a tooltip on what is disabled.
 func together() map[string]option {
-	all := options()
+	all := states()
+	maps.Copy(all, asked())
 	acting := []string{"hovered", "pressed", "focused", "Tooltip", "Checked", "Compact", "Segmented", "Fill"}
 	for name := range attributes() {
 		acting = append(acting, "["+name+"]")

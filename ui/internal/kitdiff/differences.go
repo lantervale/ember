@@ -87,6 +87,7 @@ func (r *report) compare(old, fresh element) {
 		return
 	}
 
+	unchanged := true
 	for property, value := range fresh.properties {
 		before, known := old.properties[property]
 		if !known || before == value || sized[property] {
@@ -96,6 +97,16 @@ func (r *report) compare(old, fresh element) {
 			continue
 		}
 		r.add(either, change{property: property, was: before, is: value})
+		unchanged = false
+	}
+	if !unchanged {
+		return
+	}
+
+	for _, side := range []string{"width", "height"} {
+		if before, value := old.properties[side], fresh.properties[side]; before != value {
+			r.add(either, change{property: side, was: before, is: value})
+		}
 	}
 }
 
@@ -107,8 +118,8 @@ func (r *report) add(e element, c change) {
 	r.changes[c][e.container] = true
 }
 
-// sized are the properties layout answers for: they follow from the others, and from the
-// width of the letters.
+// sized are the properties layout answers for, which follow from the others. A width or a
+// height is a change where nothing else of its element is one.
 //
 //nolint:gochecknoglobals // lookup table
 var sized = map[string]bool{

@@ -1,6 +1,9 @@
 package main
 
 import (
+	"testing/fstest"
+
+	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 )
@@ -28,7 +31,7 @@ func holding(part builder) builder {
 
 func parts() map[string]builder {
 	all := map[string]builder{}
-	for _, some := range []map[string]builder{textParts(), containerParts(), controlParts(), listParts(), dialogParts()} {
+	for _, some := range []map[string]builder{textParts(), containerParts(), controlParts(), listParts(), dialogParts(), menuParts()} {
 		for name, part := range some {
 			all[name] = part
 		}
@@ -39,8 +42,11 @@ func parts() map[string]builder {
 
 func textParts() map[string]builder {
 	return map[string]builder{
-		"Label":     func(args ...ui.Arg) *ui.Node { return kit.Label("text", args...) },
-		"RichText":  func(args ...ui.Arg) *ui.Node { return kit.RichText("[b]text[/b]", args...) },
+		"Label":    func(args ...ui.Arg) *ui.Node { return kit.Label("text", args...) },
+		"RichText": func(args ...ui.Arg) *ui.Node { return kit.RichText("[b]text[/b]", args...) },
+		"icon": func(args ...ui.Arg) *ui.Node {
+			return given(html.Span(ui.Class("kit-icon"), ui.Text("i")), args)
+		},
 		"Image":     func(args ...ui.Arg) *ui.Node { return kit.Image("x.png", args...) },
 		"TileImage": func(args ...ui.Arg) *ui.Node { return kit.TileImage("x.png", args...) },
 		"Separator": kit.Separator,
@@ -66,6 +72,9 @@ func containerParts() map[string]builder {
 			return kit.NinePatch("x.png", 2, 2, 2, 2, args...)
 		}),
 		"CollapsiblePanel": func(args ...ui.Arg) *ui.Node { return kit.CollapsiblePanel("title", true, args...) },
+		"closed CollapsiblePanel": func(args ...ui.Arg) *ui.Node {
+			return kit.CollapsiblePanel("title", false, args...)
+		},
 		"Form": func(args ...ui.Arg) *ui.Node {
 			field := kit.Field("label", kit.TextInput("value"))
 
@@ -93,6 +102,9 @@ func controlParts() map[string]builder {
 		"PopUp":       func(args ...ui.Arg) *ui.Node { return kit.PopUp(0, []string{"item"}, args...) },
 		"PathPopUp":   func(args ...ui.Arg) *ui.Node { return kit.PathPopUp("/one/two", args...) },
 		"ChoiceItem":  func(args ...ui.Arg) *ui.Node { return kit.ChoiceItem(kit.Label("item"), args...) },
+		"ShortcodeField": func(args ...ui.Arg) *ui.Node {
+			return given(kit.ShortcodeField(kit.TextInput("text")), args)
+		},
 		"Choice": func(args ...ui.Arg) *ui.Node {
 			items := []*ui.Node{kit.Label("one"), kit.Label("two")}
 
@@ -105,7 +117,6 @@ func listParts() map[string]builder {
 	return map[string]builder{
 		"SidebarItem": func(args ...ui.Arg) *ui.Node { return kit.SidebarItem("item", args...) },
 		"Thumbnail":   func(args ...ui.Arg) *ui.Node { return kit.Thumbnail("name", "", args...) },
-		"MenuItem":    func(args ...ui.Arg) *ui.Node { return kit.MenuItem("item", args...) },
 		"StatusBar":   func(args ...ui.Arg) *ui.Node { return kit.StatusBar("text", args...) },
 		"Sidebar": func(args ...ui.Arg) *ui.Node {
 			section := kit.SidebarSection("title", kit.SidebarItem("item"))
@@ -117,17 +128,23 @@ func listParts() map[string]builder {
 
 			return kit.Thumbnails(append(cells, args...)...)
 		},
-		"Menu": func(args ...ui.Arg) *ui.Node {
-			menu := given(kit.Menu(kit.MenuItem("item")), args)
-			menu.SetAttr("open", "")
-
-			return menu
-		},
 		"Table": func(args ...ui.Arg) *ui.Node {
 			columns := []*ui.Node{kit.TableColumn("title")}
 			rows := []*ui.Node{kit.TableRow("cell")}
 
 			return kit.Table(columns, rows, args...)
+		},
+		"sorted Table": func(args ...ui.Arg) *ui.Node {
+			columns := []*ui.Node{
+				kit.TableColumn("up", ui.Attr("aria-sort", "ascending")),
+				kit.TableColumn("none", kit.Sortable()),
+			}
+			chosen := kit.TableRow("one", "two")
+			chosen.SetAttr("aria-selected", "true")
+			dimmed := kit.TableRow("three", "four")
+			dimmed.SetAttr("aria-disabled", "true")
+
+			return kit.Table(columns, []*ui.Node{chosen, dimmed}, args...)
 		},
 	}
 }
@@ -139,10 +156,46 @@ func dialogParts() map[string]builder {
 
 			return kit.Window("title", append(held, args...)...)
 		},
+		"unified Window": func(args ...ui.Arg) *ui.Node {
+			held := []ui.Arg{kit.UnifiedToolbar(), kit.Toolbar(kit.Button("tool")), kit.Label("body")}
+
+			return kit.Window("title", append(held, args...)...)
+		},
+		"FileDialog": func(args ...ui.Arg) *ui.Node {
+			files := fstest.MapFS{"folder/file.txt": {Data: []byte("text")}}
+			dialog := kit.NewFileDialog(ui.NewDocument(), files)
+
+			return given(dialog.Node(), args)
+		},
 		"Alert": func(args ...ui.Arg) *ui.Node {
 			alert := kit.Alert("title", "message", kit.Button("yes"), kit.Button("no", kit.Destructive()))
 
 			return given(alert, args)
 		},
 	}
+}
+
+func menuParts() map[string]builder {
+	return map[string]builder{
+		"MenuItem":      func(args ...ui.Arg) *ui.Node { return kit.MenuItem("item", args...) },
+		"CheckMenuItem": func(args ...ui.Arg) *ui.Node { return kit.CheckMenuItem("item", true, args...) },
+		"RadioMenuItem": func(args ...ui.Arg) *ui.Node { return kit.RadioMenuItem("item", false, args...) },
+		"Menu":          func(args ...ui.Arg) *ui.Node { return given(opened(kit.MenuItem("item")), args) },
+		"MenuButton": func(args ...ui.Arg) *ui.Node {
+			return kit.MenuButton("text", opened(kit.MenuItem("item")), args...)
+		},
+		"MenuBar": func(args ...ui.Arg) *ui.Node {
+			file := kit.MenuBarItem("File", opened(kit.CheckMenuItem("item", true), kit.Separator()))
+
+			return given(kit.MenuBar(file), args)
+		},
+	}
+}
+
+// opened is an open menu of items.
+func opened(items ...*ui.Node) *ui.Node {
+	menu := kit.Menu(items...)
+	menu.SetAttr("open", "")
+
+	return menu
 }

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
@@ -25,12 +27,18 @@ func containers() map[string]func(n *ui.Node) *ui.Node {
 
 			return form
 		},
-		"Choice": func(n *ui.Node) *ui.Node { return kit.Choice(0, []*ui.Node{n}, kit.Segmented()) },
-		"Menu": func(n *ui.Node) *ui.Node {
-			menu := kit.Menu(n)
-			menu.SetAttr("open", "")
+		"Choice":  func(n *ui.Node) *ui.Node { return kit.Choice(0, []*ui.Node{n}, kit.Segmented()) },
+		"Menu":    func(n *ui.Node) *ui.Node { return opened(n) },
+		"Card":    func(n *ui.Node) *ui.Node { return kit.Card(n) },
+		"Sidebar": func(n *ui.Node) *ui.Node { return kit.Sidebar(kit.SidebarSection("title", n)) },
+		"unified Window": func(n *ui.Node) *ui.Node {
+			return kit.Window("title", kit.UnifiedToolbar(), kit.Toolbar(n))
+		},
+		"Alert": func(n *ui.Node) *ui.Node {
+			alert := kit.Alert("title", "message", kit.Button("yes"))
+			alert.Append(n)
 
-			return menu
+			return alert
 		},
 		"TableCell": func(n *ui.Node) *ui.Node {
 			row := kit.TableRow("")
@@ -39,4 +47,10 @@ func containers() map[string]func(n *ui.Node) *ui.Node {
 			return kit.Table([]*ui.Node{kit.TableColumn("title")}, []*ui.Node{row})
 		},
 	}
+}
+
+// forLooks reports a container the looks are tried in: they are many, and what a look does
+// is mostly its part's.
+func forLooks(container string) bool {
+	return slices.Contains([]string{alone, "Row", "Field", "a tip"}, container)
 }

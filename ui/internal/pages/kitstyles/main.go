@@ -42,10 +42,7 @@ func write(out *bufio.Writer, part, container string) {
 	page := usual.Document(kit.Theme())
 	build, around := parts()[part], containers()[container]
 	made := map[string]*ui.Node{}
-	all := options()
-	if container == alone {
-		maps.Copy(all, together())
-	}
+	all := tried(container)
 	names := slices.Sorted(maps.Keys(all))
 	for _, name := range names {
 		asked := all[name]
@@ -65,7 +62,11 @@ func write(out *bufio.Writer, part, container string) {
 				return false
 			}
 			at++
-			fmt.Fprintf(out, "%s\t%s\t%s\t%d %s%s\n", part, container, name, at, n.TagName(), properties(page, n))
+			heading := fmt.Sprintf("%s\t%s\t%s\t%d %s", part, container, name, at, n.TagName())
+			fmt.Fprintln(out, heading+properties(page, n))
+			if pseudo := pseudoElement(page, n); pseudo != "" {
+				fmt.Fprintln(out, heading+pseudo)
+			}
 
 			return true
 		})
@@ -81,4 +82,27 @@ func properties(page *ui.Document, n *ui.Node) string {
 	}
 
 	return all.String()
+}
+
+// pseudoElement is what the kit styles of n besides itself: the text of an empty field, or
+// what is behind a modal dialog; empty for any other.
+func pseudoElement(page *ui.Document, n *ui.Node) string {
+	var pseudo string
+	var asked []string
+	switch n.TagName() {
+	case "kit-line", "kit-area":
+		pseudo, asked = "placeholder", []string{"color", "opacity"}
+	case "kit-dialog":
+		pseudo, asked = "backdrop", []string{"background-color"}
+	default:
+		return ""
+	}
+
+	line := "::" + pseudo
+	for _, property := range asked {
+		value, _ := css.ComputedPseudoValue(page, n, pseudo, property)
+		line += "\t" + property + ": " + value
+	}
+
+	return line
 }
