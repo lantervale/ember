@@ -104,6 +104,21 @@ func (n *native) monitor() *glfw.Monitor {
 	return glfw.GetPrimaryMonitor()
 }
 
+// syncScreen tells the window the size of the screen it is on, none on a computer without
+// one.
+func (n *native) syncScreen() {
+	m := n.monitor()
+	if m == nil {
+		return
+	}
+	mode := m.GetVideoMode()
+	if mode == nil {
+		return
+	}
+
+	n.window.SyncScreenSize(geom.V2(float32(mode.Width), float32(mode.Height)))
+}
+
 // owns reports whether n's content fills its title bar: a window that
 // asked for it, shown, on a system that does it.
 func (n *native) owns() bool { return ownsTitleBar && n.window.OwnTitleBar() && n.askedW == 0 }
