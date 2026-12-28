@@ -157,20 +157,28 @@ func (c *Compound) weight() Specificity {
 				sp[1]++
 			}
 		case KindNot, KindIs, KindHas:
-			var most Specificity
-			for _, s := range p.sels {
-				if most.Less(s.specificity) {
-					most = s.specificity
-				}
-			}
-			sp = sp.add(most)
-		case KindState, KindFirstChild, KindLastChild, KindRoot, KindNthChild, KindLink, KindVisited,
-			KindShadow,
-			KindEnabled, KindOnlyChild, KindNthLastChild, KindFirstOfType, KindLastOfType, KindOnlyOfType,
+			sp = sp.add(mostSpecific(p.sels))
+		case KindNthChild, KindNthLastChild:
+			sp[1]++
+			sp = sp.add(mostSpecific(p.sels))
+		case KindState, KindFirstChild, KindLastChild, KindRoot, KindLink, KindVisited, KindShadow,
+			KindEnabled, KindOnlyChild, KindFirstOfType, KindLastOfType, KindOnlyOfType,
 			KindNthOfType, KindNthLastOfType, KindLang, KindReadOnly, KindReadWrite, KindIndeterminate,
 			KindRequired, KindOptional, KindDir, KindListBox, KindHeading:
 			sp[1]++
 		}
 	}
 	return sp
+}
+
+// mostSpecific is the weight of the heaviest of sels, nothing for none.
+func mostSpecific(sels []Selector) Specificity {
+	var most Specificity
+	for _, s := range sels {
+		if most.Less(s.specificity) {
+			most = s.specificity
+		}
+	}
+
+	return most
 }

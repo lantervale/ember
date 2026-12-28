@@ -151,3 +151,24 @@ func TestTheSmallFormsFallBackAsInChrome(t *testing.T) {
 	r := uichrome.Match(t, d, geom.V2(400, 600))
 	t.Logf("%d boxes, max delta %.3f", r.Boxes, r.MaxDelta)
 }
+
+// TestTextBesideANamedSerifFamilyFallsBackAsInChrome compares texts in a serif family named
+// by itself: macOS draws what it lacks in serif faces, but where the language has a face.
+func TestTextBesideANamedSerifFamilyFallsBackAsInChrome(t *testing.T) {
+	needs(t, "Times", "Georgia", "Verdana", "AppleMyungjo", "Apple SD Gothic Neo", "Songti SC",
+		"Hiragino Kaku Gothic ProN")
+	for name, texts := range map[string]map[string]string{
+		"Korean":   {"": korean, "ko": korean, "ja": korean},
+		"Chinese":  {"": chinese},
+		"Japanese": {"": japanese, "ja": japanese},
+	} {
+		for _, family := range []string{"Times", "Georgia"} {
+			t.Run(name+" in "+family, func(t *testing.T) {
+				uichrome.Match(t, fallbackPage(t, family, texts), geom.V2(400, 600))
+			})
+		}
+	}
+	t.Run("Korean in Verdana", func(t *testing.T) {
+		uichrome.Match(t, fallbackPage(t, "Verdana", map[string]string{"": korean}), geom.V2(400, 600))
+	})
+}
