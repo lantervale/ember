@@ -3,6 +3,7 @@ package ui
 import (
 	"math"
 	"strconv"
+	"strings"
 
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
@@ -21,6 +22,9 @@ func (d *Document) machine(n *Node) any {
 	}
 
 	m := newMachine(n)
+	if t := textOf(m); t != nil && d.browserPage() {
+		t.Editor.Place(0, false) // a browser's caret starts before the text the page gives
+	}
 	data.SetControl(m)
 
 	return m
@@ -121,12 +125,19 @@ func newNumber(n *Node, value string) *control.Number {
 	num.Min = number(n, "min", math.NaN())
 	num.Max = number(n, "max", math.NaN())
 	num.Step = number(n, "step", 1)
-	if v, _ := n.Attr("step"); v == "any" {
+	if anyStep(n) {
 		num.Step = 0
 	}
 	num.SetReadOnly(has(n, "readonly"))
 
 	return num
+}
+
+// anyStep reports whether n holds any value between its bounds: a step of "any".
+func anyStep(n *Node) bool {
+	step, _ := n.Attr("step")
+
+	return strings.EqualFold(step, "any")
 }
 
 // newRange is the range n's attributes set, in its middle without a value.
@@ -136,6 +147,9 @@ func newRange(n *Node, disabled bool) *control.Range {
 		Max:      number(n, "max", 100),
 		Step:     number(n, "step", 1),
 		Disabled: disabled,
+	}
+	if anyStep(n) {
+		r.Step = 0
 	}
 
 	middle := r.Min + (r.Max-r.Min)/2

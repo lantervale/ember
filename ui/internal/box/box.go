@@ -156,6 +156,10 @@ type Box struct {
 	// Blends and Backdrops are set with Ink where the box, or one under
 	// it, mixes or filters its backdrop in a group above the box.
 	Blends, Backdrops bool
+	// TopReads is set with Ink where a box of the top layer under it mixes with or filters
+	// the page. That one is drawn over the page, free of all that holds it, so no element
+	// between them is its group.
+	TopReads bool
 	// Rise and HeldRise are set with Ink. Rise is how high the box, or one
 	// under it, may stack in the stacking context round it: one more than
 	// the highest z-index, zero where all of it paints with the flow or

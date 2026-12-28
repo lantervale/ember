@@ -113,10 +113,10 @@ func (p paintValue) under(above *computed.Computed, carried uint16) paintValue {
 		return p
 	}
 	if p.from.PaintInherited&bit != 0 {
-		p.from = above
+		p.from, p.ofFrom = above, nil
 	}
 	if p.to.PaintInherited&bit != 0 {
-		p.to = above
+		p.to, p.ofTo = above, nil
 	}
 
 	return p
