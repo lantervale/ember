@@ -47,8 +47,8 @@ func TestAStickyHeaderIsAChunkKeptByReferenceAndPlacedByItsMove(t *testing.T) {
 	var r twod.Recording
 	require.True(t, c.KeepAround(from, set.Gaps(), &r))
 	set.Keep(c)
-	assert.True(t, set.PlacesAll([]*box.Box{header}, geom.V2(0, 9)), "kept by reference")
-	assert.False(t, set.PlacesAll([]*box.Box{tr.Root.Children[0]}, geom.V2(0, 9)), "the root is no chunk")
+	assert.True(t, set.PlacesAll([]*box.Box{header}), "kept by reference")
+	assert.False(t, set.PlacesAll([]*box.Box{tr.Root.Children[0]}), "the root is no chunk")
 
 	header.Pos.Y += 50
 	c.Truncate(from)
@@ -88,7 +88,7 @@ func TestAFixedBoxIsAChunkKeptByReference(t *testing.T) {
 
 	require.Len(t, set.Gaps(), 1)
 	set.Keep(c)
-	assert.True(t, set.PlacesAll([]*box.Box{fixed}, geom.V2(0, 9)))
+	assert.True(t, set.PlacesAll([]*box.Box{fixed}))
 }
 
 func TestAStickyBoxMovedByAFractionalScrollIsDrawnOnThePixelTheScrollIs(t *testing.T) {

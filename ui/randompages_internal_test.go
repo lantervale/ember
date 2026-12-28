@@ -52,11 +52,13 @@ var randomStyles = []string{
 	"display: flex; gap: 6px", "display: inline-block; width: 90px", "float: left; width: 70px", "columns: 2",
 	"padding: 0 9px", "padding: 14px 3px", "border: 3px solid teal", "outline: 2px solid red", "margin: 10px -6px",
 	"box-shadow: 0 12px 6px gray", "text-shadow: 0 20px 0 gold", "line-height: 40px", "height: 0", "width: 5px",
+	"transition: transform 0.2s linear", "transition: all 0.1s linear",
 	"animation: slide 0.4s linear infinite alternate", "animation: fade 0.4s linear infinite alternate",
 	"background: linear-gradient(red, blue)", "color: crimson", "font-size: 21px",
 }
 
 var randomChanges = []string{
+	"transform: translate(12px, 5px)", "transform: rotate(9deg)",
 	"background: gold", "color: blue", "opacity: 0.4", "transform: translateY(9px)", "box-shadow: 0 9px 0 lime",
 	"outline: 3px solid blue", "height: 80px", "display: none", "position: relative; z-index: 3", "visibility: hidden",
 	"transition: background-color 0.1s; background-color: plum", "text-shadow: 0 -40px 0 lime",
