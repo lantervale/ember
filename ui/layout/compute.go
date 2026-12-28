@@ -503,6 +503,10 @@ func (t *tree) hidden(n *node) output {
 	n.cache.clear()
 	n.unrounded = placed{}
 	n.hoisted = nil
+	if n.row != nil {
+		// its cells lose their places, and are placed again when it shows
+		n.row.placed = false
+	}
 	t.touch(n)
 	in := input{
 		run:             performHiddenLayout,
