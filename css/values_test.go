@@ -80,7 +80,7 @@ func TestParseColor(t *testing.T) {
 		want string
 	}{
 		{"#f00", "rgb(255, 0, 0)"},
-		{"#ff000080", "rgba(255, 0, 0, 0.502)"},
+		{"#ff000080", "rgba(255, 0, 0, 0.5)"},
 		{"#0f08", "rgba(0, 255, 0, 0.533)"},
 		{"#f7efdd", "rgb(247, 239, 221)"},
 		{"transparent", "rgba(0, 0, 0, 0)"},

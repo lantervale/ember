@@ -48,11 +48,12 @@ func (r *restyler) reaches(n *dom.Node, moved dom.State, beside bool) {
 // children changed need not be looked into: flagAround asked every :has() round it.
 func (r *restyler) anchor(n *dom.Node, inHidden bool) {
 	data := dom.Data(n)
+	dirty := r.dirtyOf(n, data)
 	if data.Style == nil && !inHidden {
 		return
 	}
 	hidden := inHidden || data.Style.Display == computed.DisplayNone
-	tree := data.Dirty&dom.DirtyTree != 0
+	tree := dirty&dom.DirtyTree != 0
 	turn := turning{moved: movedStates(n)}
 	if tree {
 		turn.changed = data.Changed
@@ -67,7 +68,7 @@ func (r *restyler) anchor(n *dom.Node, inHidden bool) {
 	if turn.moved&r.hasAwayStates != 0 || slices.ContainsFunc(turn.changed, r.readAwayInHas) {
 		r.flagUnder(n, turn)
 	}
-	if data.Dirty&dom.DirtyDescendant == 0 {
+	if dirty&dom.DirtyDescendant == 0 {
 		return
 	}
 	for c := range dom.ChildrenOf(n) {
@@ -210,7 +211,7 @@ func (r *restyler) movesSiblings(c *dom.Node) bool {
 		return false
 	}
 	data := dom.Data(c)
-	if data.Dirty&dom.DirtyTree == 0 {
+	if r.dirtyOf(c, data)&dom.DirtyTree == 0 {
 		return false
 	}
 	for _, k := range data.Changed {

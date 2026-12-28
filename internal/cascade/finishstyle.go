@@ -84,6 +84,7 @@ func usedBorders(c *computed.Computed) {
 // finish applies what depends on several properties.
 func (x *ctx) finish(root bool) {
 	c := x.c
+	c.Root = root
 	x.snapWidths()
 	usedBorders(c)
 	ox, oy := c.Overflow.Width, c.Overflow.Height

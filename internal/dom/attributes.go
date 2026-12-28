@@ -36,6 +36,21 @@ const (
 	ClassChanged = "[class"
 )
 
+// StyleChanged is the key of Changed for the style attribute, which css notes itself, from
+// DirtyStyleText (NoteStyleText).
+const StyleChanged = "[style"
+
+// NoteStyleText notes in Changed that the text of n's style attribute changed, when it did,
+// for the selectors that read the attribute.
+func NoteStyleText(n *Node) {
+	if n.pipe.Dirty&DirtyStyleText == 0 {
+		return
+	}
+
+	n.changed(StyleChanged)
+	n.pipe.Dirty = n.pipe.Dirty&^DirtyStyleText | DirtyTree
+}
+
 // AttributesOf is every attribute of n as written, in the order they were set, id, class
 // and style among them. The slice is n's own.
 func AttributesOf(n *Node) []Attribute { return n.attrs }
@@ -166,7 +181,9 @@ func (n *Node) RemoveAttr(name string) {
 
 	was := n.attrs[i].Value
 	n.attrs = slices.Delete(n.attrs, i, i+1)
-	n.changed("[" + name)
+	if name != styleAttr {
+		n.changed("[" + name)
+	}
 	switch name {
 	case idAttr:
 		n.idHash = 0
@@ -179,7 +196,7 @@ func (n *Node) RemoveAttr(name string) {
 		n.classes = nil
 		n.mark(DirtyStyle | DirtyTree)
 	case styleAttr:
-		n.styleGivenLast()
+		n.styleGivenLast(DirtyStyle | DirtyStyleText)
 	default:
 		n.mark(DirtyStyle | DirtyTree | DirtyLayout)
 	}
@@ -264,16 +281,18 @@ func (n *Node) classesChanged(c string) {
 // when the text is the one it had.
 func (n *Node) setStyle(css string) {
 	overTyped := n.pipe.BeforeText() < n.pipe.StyledCount()
-	if !n.write(styleAttr, css) && !overTyped {
-		return
+	written := n.write(styleAttr, css)
+	switch {
+	case written:
+		n.styleGivenLast(DirtyStyle | DirtyStyleText)
+	case overTyped:
+		n.styleGivenLast(DirtyStyle)
 	}
-
-	n.styleGivenLast()
 }
 
 // styleGivenLast notes that the style attribute was written, or taken away, after the
-// typed declarations.
-func (n *Node) styleGivenLast() {
+// typed declarations, and marks n dirty for it.
+func (n *Node) styleGivenLast(dirty Dirty) {
 	n.pipe.SetStyled(n.pipe.Styled(), n.pipe.StyledCount(), n.pipe.StyledCount())
-	n.mark(DirtyStyle)
+	n.mark(dirty)
 }

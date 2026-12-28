@@ -146,18 +146,26 @@ func scrolledPast(b *box.Box) (geom.Vec2, bool) {
 		b.Style.Position != computed.Absolute && b.Style.Position != computed.FixedPosition {
 		return geom.Vec2{}, false
 	}
+	absolute := b.Style.Position == computed.Absolute
 	var by geom.Vec2
 	past := false
-	for a := b.Parent; a != nil && a.Parent != nil && a.Kind == box.Element; a = a.Parent {
-		st := a.Style
+	for a := b; a.Parent != nil && a.Parent.Parent != nil; a = a.Parent {
+		if absolute && a.InPositionedInline() {
+			break
+		}
+		round := a.Parent
+		if round.Kind != box.Element && round.Kind != box.AnonymousBlock {
+			break
+		}
+		st := round.Style
 		if st == nil {
 			continue
 		}
-		if st.HoldsFixed() || isFixed(a) || b.Style.Position == computed.Absolute && st.Position != computed.Static {
+		if st.HoldsFixed() || isFixed(round) || absolute && st.Position != computed.Static {
 			break
 		}
 		if isScrollContainer(st) {
-			by, past = by.Add(a.Scroll), true
+			by, past = by.Add(round.Scroll), true
 		}
 	}
 	return by, past
