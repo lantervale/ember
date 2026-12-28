@@ -3,6 +3,7 @@
 package ui_test
 
 import (
+	"encoding/json"
 	"runtime"
 	"testing"
 
@@ -111,4 +112,37 @@ p::first-letter { initial-letter: 2; }
 	landed(t, d, geom.V2(800, 300))
 	r := uichrome.MatchWithin(t, d, geom.V2(800, 300), dropCapWithin())
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
+}
+
+// A drop cap inherits its block's text-indent, which moves it in its own box after the line
+// has: the text beside it starts where Chrome starts it.
+func TestAnIndentedDropCapMovesTheTextBesideItAsInChrome(t *testing.T) {
+	const text = "Xe text of some words that go on for lines"
+	for _, letter := range []string{"1", "3", "3 1"} {
+		for _, indent := range []string{"0", "16px", "-10px", "-30px", "10%", "calc(10% + 8px)"} {
+			t.Run(letter+", "+indent, func(t *testing.T) {
+				d := usual.Document(css.CSS(`
+					body { margin: 8px; font-size: 16px; }
+					p { margin: 0; padding-left: 40px; width: 200px; text-indent: ` + indent + `; }
+					p::first-letter { initial-letter: ` + letter + `; }
+				`))
+				p := html.P(ui.Text(text))
+				d.Body().Append(p)
+				size := geom.V2(400, 300)
+				d.Layout(size)
+
+				out, err := uichrome.Eval(d, size, `
+					const range = document.createRange();
+					range.setStart(document.querySelector("p").firstChild, 1);
+					range.setEnd(document.querySelector("p").firstChild, 2);
+					return range.getBoundingClientRect().x;`)
+				require.NoError(t, err)
+				var want float64
+				require.NoError(t, json.Unmarshal(out, &want))
+				second := d.TextRects(p.Children()[0], 1, 2)
+				require.Len(t, second, 1)
+				assert.InDelta(t, want, second[0].X, float64(dropCapWithin()))
+			})
+		}
+	}
 }

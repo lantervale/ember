@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
+	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
@@ -81,4 +82,30 @@ func TestTheBoxesOfALineAreDrawnInTheOrderOfTheDocument(t *testing.T) {
 		held, _ := new(painter).lastHeld(list)
 		assert.Same(t, last[order[2]], held, want)
 	}
+}
+
+// Items are drawn by their order, then as the document has them; one out of the flow has none.
+func TestItemsAreDrawnByTheirOrder(t *testing.T) {
+	item := func(c color.Color, order int) *box.Box {
+		b := el(0, 0, 50, 50, above(c, 0))
+		b.Style.Position, b.Style.Order = computed.Relative, order
+		b.Node = dom.NewElement(dom.Div)
+		dom.Data(b.Node).Style, dom.Data(b.Node).Shown = b.Style, b.Style
+
+		return b
+	}
+	last, first, placed := item(red, 2), item(green, -1), item(blue, 9)
+	placed.Style.Position = computed.Absolute
+	list := overlaid(200, func(s *computed.Computed) {
+		s.Position = computed.Relative
+		s.Display = computed.FlexDisplay
+	}, last, first, placed)
+	list.Shuffled = true
+	list.Node = dom.NewElement(dom.Div)
+	list.Node.Append(last.Node, first.Node, placed.Node)
+	dom.Data(list.Node).Style, dom.Data(list.Node).Shown = list.Style, list.Style
+
+	assert.Equal(t, "green, blue, red, bar", drawOrder(paintOne(list)))
+	held, _ := new(painter).lastHeld(list)
+	assert.Same(t, last, held, "the bars of the list come after the item of the highest order")
 }
