@@ -1786,8 +1786,8 @@ func (d *Document) pageKey(f inputfeed.Feed, n *Node, m any, i control.Intent, k
 }
 
 // scrollOrBack answers a key or a pad's button that the control of the focused n left: it scrolls
-// what holds n, the arrows and Space too when free, as in a browser's page, and Back goes to the program. It reports
-// whether it was taken.
+// what holds n, the arrows and Space too when free, as in a browser's page, and Back goes to the
+// program. It reports whether it was taken.
 func (d *Document) scrollOrBack(f inputfeed.Feed, n *Node, i control.Intent, k input.Key, free bool) bool {
 	shift := f.RawDown(int(input.KeyShift))
 	if d.scrollKey(n, i, k, free, shift) || free && d.scrollRound(i, k, shift) {
