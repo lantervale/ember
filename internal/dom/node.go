@@ -92,7 +92,7 @@ func NewText(s string) *Node {
 func (n *Node) Tag() Tag     { return n.tag }
 func (n *Node) IsText() bool { return n.tag == TextTag }
 
-func (n *Node) State() State  { return n.state }
+func StateOf(n *Node) State   { return n.state }
 func (n *Node) Parent() *Node { return n.parent }
 
 // Box is the element's border box after the last layout, in the
@@ -239,13 +239,13 @@ func (n *Node) SetText(s string) {
 // SetStyled replaces the count declarations n is given typed, beside its style
 // attribute's text, which was written after the first beforeText of them; nil
 // for none. Package rules makes them and reads them back.
-func (n *Node) SetStyled(declarations any, count, beforeText int) {
+func SetStyled(n *Node, declarations any, count, beforeText int) {
 	n.pipe.SetStyled(declarations, int32(count), int32(beforeText)) //nolint:gosec // one a property at most
 	n.mark(DirtyStyle)
 }
 
 // SetState turns the pseudo-classes in f on or off.
-func (n *Node) SetState(f State, on bool) {
+func SetState(n *Node, f State, on bool) {
 	s := n.state &^ f
 	if on {
 		s |= f
@@ -424,7 +424,7 @@ func (n *Node) changed(keys ...string) {
 
 // Forget drops n's last remembered size, and lays n out again where it
 // had one, which may have sized it.
-func (n *Node) Forget() {
+func Forget(n *Node) {
 	if !n.pipe.Remembers() {
 		return
 	}
@@ -459,7 +459,7 @@ func (n *Node) mark(d Dirty) {
 
 // SetShadow sets the text n shows in place of its children, its parent n
 // but not among n's children; placeholder marks a placeholder's.
-func (n *Node) SetShadow(text string, placeholder bool) {
+func SetShadow(n *Node, text string, placeholder bool) {
 	s := n.pipe.Shadow()
 	if s == nil {
 		s = NewText(text)

@@ -59,7 +59,7 @@ func AttributesOf(n *Node) []Attribute { return n.attrs }
 func ClassesOf(n *Node) []Class { return n.classes }
 
 // IDHash is NameHash of n's id, 0 without one.
-func (n *Node) IDHash() uint32 { return n.idHash }
+func IDHash(n *Node) uint32 { return n.idHash }
 
 // Attrs are n's attributes but its id, class and style, which ID, Classes and Style give.
 func (n *Node) Attrs() []Attr {

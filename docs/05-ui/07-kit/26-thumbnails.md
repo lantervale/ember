@@ -25,6 +25,8 @@ levels := kit.Thumbnails(kit.Thumbnail("Crypt", "crypt.png"), kit.Thumbnail("San
 | `ui.Changed{Node}` | a click or an arrow selects a cell; Node is the Thumbnails |
 | `ui.Submitted{Node}` | a double click, Enter or the pad's South on a cell |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. The well is drawn from `kit.WellColor`, the edge of the selected cell from `kit.AccentColor`.
+
 | CSS | |
 |---|---|
 | `.kit-thumbnails` | the well, with `:focus-visible` |

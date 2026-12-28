@@ -233,12 +233,12 @@ func textOf(m any) *control.Text {
 // sync shows n's machine in its state, attributes and shadow text.
 func (d *Document) sync(n *Node, m any) {
 	disabled := disabledField(n)
-	n.SetState(dom.Disabled, disabled)
+	dom.SetState(n, dom.Disabled, disabled)
 	switch m := m.(type) {
 	case *control.Button:
 		m.Disabled = disabled
 		if n.Tag() == dom.Input {
-			n.SetShadow(buttonLabel(n), false)
+			dom.SetShadow(n, buttonLabel(n), false)
 		}
 	case *control.Range:
 		m.Disabled = disabled
@@ -246,20 +246,20 @@ func (d *Document) sync(n *Node, m any) {
 	switch m := m.(type) {
 	case *control.Checkbox:
 		m.Disabled = disabled
-		n.SetState(dom.Checked, m.Checked)
+		dom.SetState(n, dom.Checked, m.Checked)
 	case *control.Radio:
 		m.Disabled = disabled
 		radioState(n, m.Checked)
 	case *control.Dialog:
-		n.SetState(dom.Open, m.Open)
-		n.SetState(dom.Modal, m.Open && m.Modal)
+		dom.SetState(n, dom.Open, m.Open)
+		dom.SetState(n, dom.Modal, m.Open && m.Modal)
 		if m.Open {
 			n.SetAttr("open", "")
 		} else {
 			n.RemoveAttr("open")
 		}
 	case *control.Details:
-		n.SetState(dom.Open, m.Open)
+		dom.SetState(n, dom.Open, m.Open)
 		if m.Open {
 			n.SetAttr("open", "")
 		} else {
@@ -268,16 +268,16 @@ func (d *Document) sync(n *Node, m any) {
 	case *control.Select:
 		m.Disabled = disabled
 		m.SetListBox(dom.ListBox(n), has(n, "multiple"), dom.ListBoxRows(n))
-		n.SetState(dom.Open, m.Open)
+		dom.SetState(n, dom.Open, m.Open)
 		d.showOptions(n, m)
 		if m.ListBox {
 			break
 		}
 		if m.Selected >= 0 && m.Selected < len(m.Options) {
-			n.SetShadow(m.Options[m.Selected].Label, false)
+			dom.SetShadow(n, m.Options[m.Selected].Label, false)
 		} else {
 			p, _ := n.Attr("placeholder")
-			n.SetShadow(p, true)
+			dom.SetShadow(n, p, true)
 		}
 	}
 	if t := textOf(m); t != nil {
@@ -287,10 +287,10 @@ func (d *Document) sync(n *Node, m any) {
 		}
 		if t.Blank() {
 			p, _ := n.Attr("placeholder")
-			n.SetShadow(p, true)
+			dom.SetShadow(n, p, true)
 		} else {
 			shown, _ := d.shownText(n, t)
-			n.SetShadow(shown, false)
+			dom.SetShadow(n, shown, false)
 		}
 	}
 }
@@ -547,9 +547,9 @@ func (d *Document) showOptions(n *Node, m *control.Select) {
 			m.Options[option].Shown = say(c, d.shown)
 		}
 		groupOff := g != nil && has(g, "disabled")
-		c.SetState(dom.Checked, m.Picked(option))
-		c.SetState(dom.Default, has(c, "selected"))
-		c.SetState(dom.Disabled, has(c, "disabled") || groupOff)
+		dom.SetState(c, dom.Checked, m.Picked(option))
+		dom.SetState(c, dom.Default, has(c, "selected"))
+		dom.SetState(c, dom.Disabled, has(c, "disabled") || groupOff)
 		option++
 	})
 }
@@ -565,8 +565,8 @@ func (d *Document) showGroup(g *Node, m *control.Select, i int) {
 	if d.translator != nil {
 		m.Groups[i].Shown = layout.TranslatedAt(g, label, d.tr())
 	}
-	g.SetState(dom.Disabled, has(g, "disabled"))
+	dom.SetState(g, dom.Disabled, has(g, "disabled"))
 	if m.ListBox {
-		g.SetShadow(label, false)
+		dom.SetShadow(g, label, false)
 	}
 }

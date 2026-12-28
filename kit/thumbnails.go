@@ -12,20 +12,44 @@ import (
 // Enter or South activates it, emitting Submitted. SetDimmed shows a cell that can't be
 // selected.
 func Thumbnails(args ...ui.Arg) *ui.Node {
-	return newBox(append([]ui.Arg{ui.Class("kit-thumbnails"), ui.Attr("role", "listbox")}, args...)...)
+	own := []ui.Arg{
+		ui.Class("kit-thumbnails"),
+		ui.BaseStyle(thumbnailsStyle),
+		ui.Attr("role", "listbox"),
+	}
+
+	return newBox(append(own, args...)...)
 }
 
 // Thumbnail is a cell of Thumbnails: the picture src, an image of the Document's
 // stylesheets' files ("" for none), fitted above name.
 func Thumbnail(name, src string, args ...ui.Arg) *ui.Node {
-	head := []ui.Arg{ui.Class("kit-thumbnail"), ui.Attr("role", "option")}
-	if src != "" {
-		head = append(head, Image(src, ui.Class("kit-keep-aspect-centered", "kit-thumbnail-picture")))
-	} else {
-		head = append(head, newBox(ui.Class("kit-thumbnail-picture")))
+	label := newText(
+		ui.Class("kit-thumbnail-name"),
+		ui.BaseStyle(thumbnailNameStyle),
+		ui.Text(name),
+	)
+	own := []ui.Arg{
+		ui.Class("kit-thumbnail"),
+		ui.BaseStyle(thumbnailStyle),
+		ui.Attr("role", "option"),
+		thumbnailPicture(src),
+		label,
 	}
-	head = append(head, newText(ui.Class("kit-thumbnail-name"), ui.Text(name)))
-	return newBox(append(head, args...)...)
+
+	return newBox(append(own, args...)...)
+}
+
+func thumbnailPicture(src string) *ui.Node {
+	own := []ui.Arg{
+		ui.Class("kit-thumbnail-picture"),
+		ui.BaseStyle(thumbnailPictureStyle),
+	}
+	if src == "" {
+		return newBox(own...)
+	}
+
+	return Image(src, append(own, ui.Class("kit-keep-aspect-centered"))...)
 }
 
 // ThumbnailSize sizes Thumbnails' cells, the old ember/ui's ThumbnailSize: w by h points, the

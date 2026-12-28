@@ -25,7 +25,7 @@ func input(typ, class, inline string) *dom.Node {
 func TestAppearanceNoneTakesAControlsOwnLookOff(t *testing.T) {
 	box, bare := input("checkbox", "", ""), input("checkbox", "bare", "")
 	checked := input("checkbox", "bare", "")
-	checked.SetState(dom.Checked, true)
+	dom.SetState(checked, dom.Checked, true)
 	sized := input("checkbox", "", "appearance: none; width: 20px")
 	compat := input("checkbox", "", "appearance: checkbox")
 	div := el(dom.Div, "", "")
@@ -151,10 +151,10 @@ func TestAControlsPartsTakeTheirHoverAndActive(t *testing.T) {
 		}
 	}
 	rest, over, pressed := input("range", "none", ""), input("range", "none", ""), input("range", "none", "")
-	over.SetState(dom.ContainerHover|dom.TrackHover, true)
-	pressed.SetState(dom.PartHover|dom.PartActive, true)
+	dom.SetState(over, dom.ContainerHover|dom.TrackHover, true)
+	dom.SetState(pressed, dom.PartHover|dom.PartActive, true)
 	bar := el(dom.Progress, "", "")
-	bar.SetState(dom.PartHover, true)
+	dom.SetState(bar, dom.PartHover, true)
 	Compute(page(rest, over, pressed, bar), []*Sheet{sheet(t, `.none { appearance: none; }
 ::-webkit-slider-container { background-color: #100; }
 ::-webkit-slider-container:hover { background-color: #200; }

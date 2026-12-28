@@ -98,7 +98,7 @@ func TestAControlShowsItsStateBesideATextChange(t *testing.T) {
 	said.SetText("a text changed in the same frame")
 	d.Layout(size)
 
-	assert.True(t, box.State().Has(dom.Checked))
+	assert.True(t, dom.StateOf(box).Has(dom.Checked))
 }
 
 func TestTheControlsKeptOverAnyChangeAreTheWholeWalks(t *testing.T) {
@@ -123,10 +123,10 @@ func TestTheControlsKeptOverAnyChangeAreTheWholeWalks(t *testing.T) {
 			require.Equal(t, walked(d), listsOf(d), step)
 			d.html.Walk(func(n *Node) bool {
 				if progresses(n) {
-					require.Equal(t, !has(n, "value"), n.State().Has(dom.Indeterminate), step)
+					require.Equal(t, !has(n, "value"), dom.StateOf(n).Has(dom.Indeterminate), step)
 				}
 				if d.machine(n) != nil {
-					require.Equal(t, disabledField(n), n.State().Has(dom.Disabled), step)
+					require.Equal(t, disabledField(n), dom.StateOf(n).Has(dom.Disabled), step)
 				}
 				return true
 			})
@@ -198,7 +198,7 @@ func changeControls(r *rand.Rand, d *Document, texts, blocks []*Node) string {
 		}
 		return "attribute " + name
 	case 8:
-		n.SetState(dom.Hover, !n.State().Has(dom.Hover))
+		dom.SetState(n, dom.Hover, !dom.StateOf(n).Has(dom.Hover))
 		return "a state"
 	default:
 		if n.HasClass("off") {

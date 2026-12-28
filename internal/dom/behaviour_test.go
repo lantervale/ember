@@ -51,7 +51,7 @@ func TestAnInputsBehaviourIsItsTypes(t *testing.T) {
 
 func TestABehaviourGivenHoldsOverTheTags(t *testing.T) {
 	n := dom.NewNamedElement("x-card")
-	n.SetBehaviour(dom.Press)
+	dom.SetBehaviour(n, dom.Press)
 
 	assert.Equal(t, dom.Press, n.Behaviour())
 	assert.Equal(t, "press", n.Behaviour().String())

@@ -13,7 +13,7 @@ import (
 func BenchmarkARowOfATable(b *testing.B) {
 	const count = 1000
 	for name, change := range map[string]func(row *ui.Node, on bool){
-		"hovered": func(row *ui.Node, on bool) { row.SetState(dom.Hover, on) },
+		"hovered": func(row *ui.Node, on bool) { dom.SetState(row, dom.Hover, on) },
 		"selected": func(row *ui.Node, on bool) {
 			if on {
 				row.SetAttr("aria-selected", "true")

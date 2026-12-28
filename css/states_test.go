@@ -147,7 +147,7 @@ func TestAStateRestylesWhatItsSelectorsReach(t *testing.T) {
 			if off == c.want && c.want != "" {
 				t.Fatalf("%s is marked before the state", off)
 			}
-			ids[c.on].SetState(c.state, true)
+			dom.SetState(ids[c.on], c.state, true)
 			Compute(root, sheets)
 			if got := marked(ids); got != c.want {
 				t.Errorf("on: marked %q, want %q", got, c.want)
@@ -155,7 +155,7 @@ func TestAStateRestylesWhatItsSelectorsReach(t *testing.T) {
 			if bad := stale(root, sheets); len(bad) > 0 {
 				t.Errorf("on: stale styles on %v", bad)
 			}
-			ids[c.on].SetState(c.state, false)
+			dom.SetState(ids[c.on], c.state, false)
 			Compute(root, sheets)
 			if got := marked(ids); got != off {
 				t.Errorf("off: marked %q, want %q", got, off)
@@ -205,9 +205,9 @@ body:hover > :last-child { margin-top: 1px }
 	states := []dom.State{dom.Hover, dom.Focus, dom.FocusVisible, dom.Active, dom.Disabled, dom.Checked, dom.Open}
 	for id, n := range ids {
 		for _, s := range states {
-			n.SetState(s, true)
+			dom.SetState(n, s, true)
 			check(fmt.Sprint(id, " takes ", s))
-			n.SetState(s, false)
+			dom.SetState(n, s, false)
 			check(fmt.Sprint(id, " loses ", s))
 		}
 	}
@@ -215,7 +215,7 @@ body:hover > :last-child { margin-top: 1px }
 	// then another chain the next frame.
 	chain := func(n *dom.Node, on bool) {
 		for ; n != nil; n = n.Parent() {
-			n.SetState(dom.Hover, on)
+			dom.SetState(n, dom.Hover, on)
 		}
 	}
 	var was *dom.Node
@@ -223,8 +223,8 @@ body:hover > :last-child { margin-top: 1px }
 		chain(was, false)
 		chain(ids[id], true)
 		check("the pointer over " + id)
-		ids["box"].SetState(dom.Checked, id == "in" || id == "row")
-		ids["menu"].SetState(dom.Active, id == "label")
+		dom.SetState(ids["box"], dom.Checked, id == "in" || id == "row")
+		dom.SetState(ids["menu"], dom.Active, id == "label")
 		check("with a press, over " + id)
 		was = ids[id]
 	}
@@ -237,12 +237,12 @@ func TestAnInheritedPropertyOfAStateReachesTheDescendants(t *testing.T) {
 	sheets := []*Sheet{sheet(t, ".menu:hover { color: #f00; --gap: 4px } b { padding-left: var(--gap, 0) } "+
 		".other:hover .item { background-color: #00f }")}
 	Compute(root, sheets)
-	ids["menu"].SetState(dom.Hover, true)
+	dom.SetState(ids["menu"], dom.Hover, true)
 	Compute(root, sheets)
 	if styleOf(ids["deep"]).Color != hex("#f00") || styleOf(ids["deep"]).Padding.Left.Px != 4 {
 		t.Errorf("three levels down: color %v, padding %v", styleOf(ids["deep"]).Color, styleOf(ids["deep"]).Padding.Left)
 	}
-	ids["menu"].SetState(dom.Hover, false)
+	dom.SetState(ids["menu"], dom.Hover, false)
 	Compute(root, sheets)
 	if styleOf(ids["deep"]).Color == hex("#f00") || styleOf(ids["deep"]).Padding.Left.Px != 0 {
 		t.Error("and back when the pointer leaves")
@@ -255,7 +255,7 @@ func TestAStateStartsTheTransitionsOfWhatItReaches(t *testing.T) {
 		".menu:hover .item { background-color: #f00 }")}
 	tr := NewTransitions()
 	tr.Compute(root, sheets)
-	ids["menu"].SetState(dom.Hover, true)
+	dom.SetState(ids["menu"], dom.Hover, true)
 	tr.Compute(root, sheets)
 	if !tr.Running(ids["item"]) {
 		t.Fatal("the item under the hovered menu starts its transition")
@@ -277,7 +277,7 @@ func TestAStateReadUnderAMediaRuleFollowsIt(t *testing.T) {
 	tr.Compute(root, sheets)
 	hover := func(on bool) int {
 		was := tr.Restyled()
-		ids["menu"].SetState(dom.Hover, on)
+		dom.SetState(ids["menu"], dom.Hover, on)
 		tr.Compute(root, sheets)
 		return tr.Restyled() - was
 	}
@@ -307,7 +307,7 @@ func TestAnotherSheetsStatesAreRead(t *testing.T) {
 	tr.Compute(root, []*Sheet{plain})
 	reads := []*Sheet{plain, sheet(t, ".menu:hover .item, .menu:hover + p { background-color: #f00 }")}
 	tr.Compute(root, reads)
-	ids["menu"].SetState(dom.Hover, true)
+	dom.SetState(ids["menu"], dom.Hover, true)
 	tr.Compute(root, reads)
 	if marked(ids) != "item next" {
 		t.Errorf("a sheet added: marked %q", marked(ids))
@@ -317,7 +317,7 @@ func TestAnotherSheetsStatesAreRead(t *testing.T) {
 		t.Errorf("the sheet gone, the menu still hovered: marked %q", marked(ids))
 	}
 	was := tr.Restyled()
-	ids["menu"].SetState(dom.Hover, false)
+	dom.SetState(ids["menu"], dom.Hover, false)
 	tr.Compute(root, []*Sheet{plain})
 	if tr.Restyled()-was != 1 {
 		t.Errorf("no sheet reads the state above now: %d restyled, want the menu alone", tr.Restyled()-was)
@@ -349,7 +349,7 @@ func TestAStateRestylesOnlyWhatReadsIt(t *testing.T) {
 		tr.Compute(root, sheets)
 		for _, on := range []bool{true, false} {
 			was := tr.Restyled()
-			menu.SetState(dom.Hover, on)
+			dom.SetState(menu, dom.Hover, on)
 			tr.Compute(root, sheets)
 			if got := tr.Restyled() - was; got != c.want {
 				t.Errorf("%s, hover %v: %d elements restyled, want %d", c.name, on, got, c.want)
@@ -372,7 +372,7 @@ li:hover ul { display: block }
 	for _, on := range []bool{true, false} {
 		was := tr.Restyled()
 		for n := leaf; n != nil; n = n.Parent() {
-			n.SetState(dom.Hover, on)
+			dom.SetState(n, dom.Hover, on)
 		}
 		tr.Compute(root, sheets)
 		if got := tr.Restyled() - was; got != 5 {
@@ -387,12 +387,12 @@ func TestAClosedDetailsStillHidesItsContentWhenItsStateMoves(t *testing.T) {
 	if styleOf(ids["body"]).Display != computed.DisplayNone {
 		t.Fatal("closed: its content shows")
 	}
-	ids["more"].SetState(dom.Open, true)
+	dom.SetState(ids["more"], dom.Open, true)
 	Compute(root, nil)
 	if styleOf(ids["body"]).Display == computed.DisplayNone || styleOf(ids["sum"]).Display == computed.DisplayNone {
 		t.Error("open: its content is hidden")
 	}
-	ids["more"].SetState(dom.Open, false)
+	dom.SetState(ids["more"], dom.Open, false)
 	Compute(root, nil)
 	if styleOf(ids["body"]).Display != computed.DisplayNone {
 		t.Error("closed again: its content shows")

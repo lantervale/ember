@@ -813,7 +813,7 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 		if whole && c.amid(fonts, k) {
 			lead, before := beside(c.pieces, k, -1, p.whole)
 			trail, after := beside(c.pieces, k, 1, p.whole)
-			w := wf.AdvanceAmid(r.st.Font, text, lead, trail, before, after)
+			w := wf.AdvanceAmid(c.fontOf(p), text, lead, trail, before, after)
 			p.width = w + r.st.SpacingAfter(c.textBefore(k), text)
 			p.unmeasured = false
 			if p.unspaced {
@@ -826,7 +826,7 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 			continue
 		}
 		if p.unmeasured {
-			p.width = advance(fonts, r.st, text) + r.st.SpacingAfter(c.textBefore(k), text)
+			p.width = c.advanceOf(p, text) + r.st.SpacingAfter(c.textBefore(k), text)
 			p.unmeasured = false
 			if p.unspaced {
 				p.width -= r.st.WordGap()
@@ -847,10 +847,34 @@ func (c *inlineContent) joinRuns(fonts box.Fonts) {
 		// break-all is measured within it.
 		rs := []rune(r.text)
 		from, to := min(int(p.at), len(rs)), min(int(end), len(rs))
-		own := cf.AdvanceIn(r.st.Font, text, string(rs[max(0, from-contextRunes):from]),
+		own := cf.AdvanceIn(c.fontOf(p), text, string(rs[max(0, from-contextRunes):from]),
 			string(rs[to:min(len(rs), to+contextRunes)]))
-		p.width += cf.AdvanceIn(r.st.Font, text, before, after) - own
+		p.width += cf.AdvanceIn(c.fontOf(p), text, before, after) - own
 	}
+}
+
+// fontOf is the font piece p is measured in.
+func (c *inlineContent) fontOf(p *piece) computed.Font {
+	return shownFont(c.runs[p.run].st, p.level)
+}
+
+// shownFont is st's font for text at a bidi level, an odd one shown from
+// its last character to its first.
+func shownFont(st *computed.Computed, level bidi.Level) computed.Font {
+	font := st.Font
+	font.Backwards = level%2 == 1
+
+	return font
+}
+
+// advanceOf is advance for the text of piece p.
+func (c *inlineContent) advanceOf(p *piece, text string) float32 {
+	st := c.runs[p.run].st
+	if st.Stands() {
+		return advance(c.fonts, st, text)
+	}
+
+	return c.fonts.Advance(c.fontOf(p), text)
 }
 
 // markLigated marks space k, shaped between lead and trail, ligated where a ligature
@@ -869,8 +893,7 @@ func (c *inlineContent) markLigated(fonts box.Fonts, k int, lead, trail, before,
 	if next == len(c.pieces) || c.pieces[next].run != p.run {
 		return
 	}
-	font := c.runs[p.run].st.Font
-	if _, starts := cf.Carets(font, unshown(p.text), lead, trail, before, after); starts[0] {
+	if _, starts := cf.Carets(c.fontOf(p), unshown(p.text), lead, trail, before, after); starts[0] {
 		return
 	}
 	prev := k - 1
@@ -883,7 +906,7 @@ func (c *inlineContent) markLigated(fonts box.Fonts, k int, lead, trail, before,
 	w := c.pieces[prev]
 	wLead, wBefore := beside(c.pieces, prev, -1, w.whole)
 	wTrail, wAfter := beside(c.pieces, prev, 1, w.whole)
-	_, starts := cf.Carets(c.runs[w.run].st.Font, unshown(w.text), wLead, wTrail, wBefore, wAfter)
+	_, starts := cf.Carets(c.fontOf(&w), unshown(w.text), wLead, wTrail, wBefore, wAfter)
 	p.ligated = !slices.Contains(starts[1:len(starts)-1], true)
 }
 
@@ -930,6 +953,30 @@ func (c *inlineContent) shapingRuns() {
 			}
 		case newline, atomic, marker, tab:
 			open = false
+		}
+	}
+	c.leaveEndSpaces()
+}
+
+// leaveEndSpaces takes the spaces that collapse at the content's end and before a forced
+// break out of the text shaped as one: Chrome removes them before it shapes, so the word
+// they follow is not kerned with them.
+func (c *inlineContent) leaveEndSpaces() {
+	atEnd := true
+	for k := len(c.pieces) - 1; k >= 0; k-- {
+		p := &c.pieces[k]
+		switch p.kind {
+		case newline:
+			atEnd = true
+		case word, atomic, marker, tab:
+			atEnd = false
+		case gap:
+			if !atEnd || !collapses(c.runs[p.run].st.WhiteSpace) || p.wide {
+				atEnd = false
+				continue
+			}
+			p.whole = 0
+		case edge, breakHere, emergency, anchor, softHyphen:
 		}
 	}
 }
@@ -1565,7 +1612,7 @@ func (c *inlineContent) graphemes(fonts box.Fonts, st *computed.Computed, i int,
 	var starts []bool
 	cf, carets := fonts.(box.CaretFonts)
 	if carets = carets && !st.Stands() && unshown(s) == s; carets {
-		xs, starts = cf.Carets(st.Font, s, "", "", "", "")
+		xs, starts = cf.Carets(shownFont(st, level), s, "", "", "", "")
 	}
 	first := len(c.pieces)
 	spaced := spacedEnds(c.textBefore(first), s)
@@ -2244,6 +2291,16 @@ func (l line) pen(unit, x float32) pen {
 	return p
 }
 
+// tallLines are ls but a last one without height, which counts for no line: it has no
+// baseline, and columns, line-clamp and text-box-trim pass it by.
+func tallLines(ls []line) []line {
+	if last := len(ls) - 1; last >= 0 && ls[last].phantom {
+		return ls[:last]
+	}
+
+	return ls
+}
+
 // pen is a pen at x walking the content, its tab stops measured from the
 // line it stands on (lead).
 func (c *inlineContent) pen(x float32) pen {
@@ -2675,10 +2732,9 @@ func (c *inlineContent) cutStartOf(k int) float32 {
 		return p.cutStart
 	}
 	wf, _ := c.fonts.(box.WholeFonts)
-	r := c.runs[p.run]
 	lead, before := beside(c.pieces, k, -1, p.whole)
 	trail, after := beside(c.pieces, k, 1, p.whole)
-	p.cutStart = wf.AdvanceAmid(r.st.Font, unshown(p.text), "", trail, before+lead, after) - p.shaped
+	p.cutStart = wf.AdvanceAmid(c.fontOf(p), unshown(p.text), "", trail, before+lead, after) - p.shaped
 	p.cutLater = false
 
 	return p.cutStart
@@ -3103,12 +3159,18 @@ func (b *breaker) breakInside(i, end int, width float32) (int, bool) {
 func (b *breaker) close() []line {
 	b.keepPreserved(len(b.c.pieces))
 	trails := b.trails()
-	if !b.empty && !trails || len(b.out) == 0 && b.cur.to > b.cur.from {
+	switch {
+	case b.holdsAnchorsAlone():
+		// What is out of the flow after a forced break stands under the lines, as in Chrome,
+		// and takes no line.
+		b.cur.phantom = true
+		b.out = append(b.out, b.cur)
+	case !b.empty && !trails || len(b.out) == 0 && b.cur.to > b.cur.from:
 		b.cur.phantom = b.c.placing
 		b.cur.width = b.kept.end()
 		b.cur.width, b.cur.closed = b.c.lineEnd(b.cur, false)
 		b.out = append(b.out, b.cur)
-	} else if trails && b.opensSpan() {
+	case trails && b.opensSpan():
 		// An inline element whole after the break stands on a line of its own, as
 		// Chrome's, a line of no height.
 		b.cur.phantom = true
@@ -3146,6 +3208,27 @@ func (b *breaker) trails() bool {
 		}
 	}
 	return true
+}
+
+// holdsAnchorsAlone reports an open line, after another, of nothing but the anchors of
+// elements out of the flow.
+func (b *breaker) holdsAnchorsAlone() bool {
+	if len(b.out) == 0 {
+		return false
+	}
+
+	held := false
+	for _, p := range b.c.pieces[b.cur.from:b.cur.to] {
+		switch p.kind {
+		case anchor:
+			held = true
+		case breakHere, emergency:
+		case word, gap, atomic, marker, newline, edge, tab, softHyphen:
+			return false
+		}
+	}
+
+	return held
 }
 
 // opensSpan reports an open line holding the start of a span.
@@ -3963,6 +4046,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 		}
 		ls = c.lines(lineW)
 	}
+	ls = tallLines(ls)
 	for i, l := range ls {
 		if clamp > 0 && i == clamp {
 			break
@@ -3999,6 +4083,7 @@ func (t *tree) measure(c *inlineContent, known size, avail spaces, parent size, 
 // and the room above and below the text-box-edge its first line's and its last line's
 // root inline boxes keep: off the top of the first line and the bottom of the last.
 func (t *tree) trims(c *inlineContent, ls []line) (float32, float32) {
+	ls = tallLines(ls)
 	if c == nil || len(ls) == 0 {
 		return 0, 0
 	}
@@ -4135,9 +4220,9 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 					l.location.y = 2*y + lh - l.location.y - a.height - a.margin.b + a.margin.t
 				}
 				st := a.node.st
-				moved := inlineOffset(st, size{content, none})
+				moved := inlineOffset(st, size{content, c.height})
 				for k := c.runs[p.run].span; k >= 0; k = c.spans[k].up {
-					moved = moved.Add(inlineOffset(c.spans[k].st, size{content, none}))
+					moved = moved.Add(inlineOffset(c.spans[k].st, size{content, c.height}))
 				}
 				l.location = point{l.location.x + moved.X, l.location.y + moved.Y}
 				l.margin = a.margin
@@ -4153,9 +4238,9 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		y += lh
 	}
 	for _, o := range c.oofs {
-		c.containingSpan(o, size{content, none})
+		c.containingSpan(o, size{content, c.height})
 	}
-	c.containHandedUp(size{content, none})
+	c.containHandedUp(size{content, c.height})
 }
 
 // standsByRight reports whether out-of-flow box k, of bidi level level on its line, stands
@@ -4314,7 +4399,7 @@ func (t *tree) writeText(n *node) {
 	}
 	t.sizeAtomics(c, def(content), size{content, none})
 	runRects := t.writeLines(n, c, inset, content)
-	cb := size{content, none}
+	cb := size{content, c.height}
 	if mode := frameOf(n); mode.Vertical() {
 		// the box's size, cut by columns the union of its parts
 		turnLines(c, size{n.box.Size.Y, n.box.Size.X}, mode, runRects)
@@ -5064,7 +5149,7 @@ func (c *inlineContent) align(st *computed.Computed, l line, last bool, free flo
 		}
 	}
 	if side != computed.Justify {
-		return before + alignOffset(side.Resolve(dir), free), 0
+		return before + alignOffset(side.Resolve(dir), free, c.unit), 0
 	}
 
 	gaps := 0
@@ -5074,7 +5159,7 @@ func (c *inlineContent) align(st *computed.Computed, l line, last bool, free flo
 		}
 	}
 	if gaps == 0 || free <= 0 {
-		return before + alignOffset(computed.Start.Resolve(dir), free), 0
+		return before + alignOffset(computed.Start.Resolve(dir), free, c.unit), 0
 	}
 
 	return before, free / float32(gaps)
@@ -5154,7 +5239,8 @@ func (t *tree) fitSuffix(st *computed.Computed, text string, room float32) (stri
 	return text[starts[lo]:], width(lo)
 }
 
-func alignOffset(a computed.TextAlign, free float32) float32 {
+// alignOffset is how far into its free room a line starts.
+func alignOffset(a computed.TextAlign, free, unit float32) float32 {
 	if free <= 0 {
 		return 0
 	}
@@ -5162,7 +5248,7 @@ func alignOffset(a computed.TextAlign, free float32) float32 {
 	case computed.Right, computed.End, computed.BlockRight:
 		return free
 	case computed.Center, computed.BlockCenter:
-		return free / 2
+		return halfOf(free, unit)
 	case computed.Start, computed.Left, computed.Justify, computed.BlockLeft:
 	}
 	return 0

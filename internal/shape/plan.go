@@ -84,6 +84,11 @@ type Plan struct {
 	// feature in forms.
 	rtl, joins bool
 	forms      [len(formTags)]uint32
+	// backwards is whether the run is shown from its last character to its
+	// first: as its script is written, or as Backwards turned it. turned
+	// is the plan Backwards gives, made when first asked.
+	backwards bool
+	turned    *Plan
 	// mentioned are the glyphs its lookups take after the first, read
 	// when Mentions is first asked.
 	mentioned glyphSet
@@ -172,8 +177,30 @@ func (f *Font) PlanAt(script Tag, features string, vf *varfont.Font, at varfont.
 	for _, l := range p.lookups() {
 		p.first.union(l.lk.first)
 	}
+	p.backwards = p.rtl
 	f.plans[key] = p
 	return p
+}
+
+// Backwards is p for runs shown from their last character to their first,
+// as an unicode-bidi: bidi-override shows a script written left to right:
+// the pairs of an old kern table are read as they are seen, as HarfBuzz
+// reads them. It is p itself where that changes nothing.
+func (p *Plan) Backwards() *Plan {
+	if p.backwards || !p.KernTable() {
+		return p
+	}
+
+	p.font.mu.Lock()
+	defer p.font.mu.Unlock()
+
+	if p.turned == nil {
+		turned := *p
+		turned.backwards = true
+		p.turned = &turned
+	}
+
+	return p.turned
 }
 
 // lookups are all of p's lookups: GSUB's, the Arabic fallback's and

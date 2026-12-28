@@ -10,5 +10,11 @@ import (
 // cuts it there with an ellipsis, Center and Right align it, and Caps,
 // FormLabel, AlertTitle and AlertMessage are the old ember/ui's text styles.
 func Label(text string, args ...ui.Arg) *ui.Node {
-	return newText(append([]ui.Arg{ui.Class("kit-label"), ui.Text(text)}, args...)...)
+	own := []ui.Arg{
+		ui.Class("kit-label"),
+		ui.BaseStyle(labelStyle),
+		ui.Text(text),
+	}
+
+	return newText(append(own, args...)...)
 }
