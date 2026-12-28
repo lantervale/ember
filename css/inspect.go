@@ -177,10 +177,10 @@ func valuesOf(
 			out[name] = cascadedValue{text: elementColour(c)}
 		case kw != "":
 			out[name] = cascadedValue{text: initialTextOn(set.OwnInitial(), name)}
-		case name == computed.PropOutlineWidth:
-			// snapped to device pixels as a border's, a width under one to one
+		case name == computed.PropOutlineWidth || name == propOutlineOffset:
+			// snapped to device pixels as a border's width, one under one to one
 			x.placeRead(name, v)
-			out[name] = cascadedValue{text: pixels(float64(x.SnappedWidth(c.OutlineWidth))), declared: true}
+			out[name] = cascadedValue{text: pixels(float64(x.SnappedWidth(outlineLength(name, c)))), declared: true}
 		case name == computed.PropFlexWrap:
 			out[name] = cascadedValue{text: flexWrapText[flexWrapOf(v)], declared: true}
 		case name == computed.PropFlexLineCount:
@@ -581,6 +581,20 @@ func (x *readBack) writtenWidths(name string, v []Component) string {
 	return x.written(resolved)
 }
 
+// stillWidth is c, a width at rest, with 0 as a length, and one in px cut to a
+// whole point, a point at least.
+func stillWidth(c Component) Component {
+	switch {
+	case c.Kind == Number && c.Num == 0:
+		c.Token = Token{Kind: Dimension, Text: "0", Unit: "px"}
+	case c.Kind == Dimension && strings.EqualFold(c.Unit, "px"):
+		cut := computed.Snapped(1, float32(c.Num), true)
+		c.Token = Token{Kind: Dimension, Text: decimal(cut), Num: float64(cut), Unit: "px"}
+	}
+
+	return c
+}
+
 // resolvedWidth is c with a keyword or a calculation of lengths worked out
 // to its px, never under 0, itself or in its repeat().
 func (x *readBack) resolvedWidth(name string, c Component) Component {
@@ -591,7 +605,7 @@ func (x *readBack) resolvedWidth(name string, c Component) Component {
 		return c
 	}
 	if c.Kind != Function {
-		return c
+		return stillWidth(c)
 	}
 	if strings.EqualFold(c.Text, kwRepeat) {
 		c.Text = kwRepeat + "(" + x.writtenWidths(name, items(c.Args)) + ")"
