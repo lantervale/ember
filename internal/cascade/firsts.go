@@ -76,7 +76,7 @@ func (r *restyler) lineContent(n, block *dom.Node, line *computed.Computed, rem 
 		switch {
 		case st == nil || st.Display == computed.DisplayNone:
 			r.dropFirsts(k)
-		case st.Float != computed.FloatNone || st.Position == computed.Absolute || st.Position == computed.FixedPosition:
+		case leavesTheFlow(st):
 			r.firstsOf(k, nil, rem)
 		case k.Tag() != dom.Br && !laysOutText(k) || st.Display == computed.InlineBlock ||
 			st.Display == computed.InlineFlex || st.Display == computed.InlineGrid:
@@ -307,6 +307,16 @@ func (r *restyler) textOf(n *dom.Node) string {
 	return n.Text()
 }
 
+// leavesTheFlow reports whether the box of an element of style st is out of the lines round
+// it: floated, or placed on its own. One of display: contents has no box, whatever it says.
+func leavesTheFlow(st *computed.Computed) bool {
+	if st.Display == computed.Contents {
+		return false
+	}
+
+	return st.Float != computed.FloatNone || st.Position == computed.Absolute || st.Position == computed.FixedPosition
+}
+
 // letterIn finds the text node n's first letter is in, and where the
 // letter ends in what textOf says it shows, as Chrome looks for it: in
 // the first text of its flow, through inline elements, ::before and the
@@ -327,8 +337,7 @@ func letterIn(n *dom.Node, textOf func(*dom.Node) string) (*dom.Node, int, bool)
 		}
 		st := dom.Data(k).Style
 		switch {
-		case st == nil || st.Display == computed.DisplayNone || st.Float != computed.FloatNone ||
-			st.Position == computed.Absolute || st.Position == computed.FixedPosition:
+		case st == nil || st.Display == computed.DisplayNone || leavesTheFlow(st):
 			continue
 		case !laysOutText(k) || st.Display == computed.InlineBlock || st.Display == computed.InlineFlex ||
 			st.Display == computed.InlineGrid:

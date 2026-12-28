@@ -745,9 +745,12 @@ func modernColorFunction(fn string) bool {
 	return false
 }
 
+//nolint:gochecknoglobals // a fixed table
+var stringEscapes = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\a `)
+
 // cssString is s as a CSS string.
 func cssString(s string) string {
-	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "\n", `\a `).Replace(s) + `"`
+	return `"` + stringEscapes.Replace(s) + `"`
 }
 
 // OwnText is what an element alone declares as the text of one style attribute:

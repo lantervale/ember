@@ -290,7 +290,7 @@ func (d *Document) leaveFrame(dir geom.Vec2) {
 		return
 	}
 	host := f.host
-	if !host.moveFocus(func() bool { return host.focus.MoveFrom(f.n.Box(), dir) }) {
+	if !host.focusFrom(f.n.Box(), dir, false) {
 		host.leaveFrame(dir)
 		return
 	}
@@ -312,10 +312,7 @@ func (d *Document) enterFrame(dir geom.Vec2) {
 	d.focus.Set(n, false)
 	v := child.viewport
 	from := geom.Rect{X: v.X - dir.X*v.W, Y: v.Y - dir.Y*v.H, W: v.W, H: v.H}
-	if child.moveFocus(func() bool {
-		child.focus.Blur()
-		return child.focus.MoveFrom(from, dir)
-	}) {
+	if child.focusFrom(from, dir, true) {
 		child.framed.entered = true
 		child.enterFrame(dir)
 	}

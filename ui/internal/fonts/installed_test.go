@@ -301,3 +301,11 @@ func TestAnInstalledFaceIsReadOnceAProcessWhateverTheSetsDrawingWithIt(t *testin
 	}
 	assert.Equal(t, goregular.TTF, first.Faces()[0].TTF)
 }
+
+func TestAFontThatIsAFileOfItsOwnIsWrittenOutAsItIs(t *testing.T) {
+	for _, ttf := range [][]byte{goregular.TTF, gobold.TTF, []byte("this is no font")} {
+		alone := (&Face{TTF: ttf}).Alone()
+		require.Len(t, alone, len(ttf))
+		assert.Same(t, &ttf[0], &alone[0])
+	}
+}

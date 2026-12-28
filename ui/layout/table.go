@@ -72,6 +72,7 @@ func nodesIn(items []item) []*dom.Node {
 // loose gathers the children of a table part that are none of its own, for the
 // anonymous part CSS wraps them in (CSS 2 §17.2.1).
 type loose struct {
+	t   *tree
 	run []*dom.Node
 }
 
@@ -79,8 +80,11 @@ type loose struct {
 // else, or, whatever its white-space, a child of a table, a row group or a row, which
 // make no box of it as Chrome's.
 func (l *loose) add(c *dom.Node) {
-	if c.IsText() && isCollapsibleSpace(c.Text()) && (len(l.run) == 0 && droppedSpace(c) || inTableBox(c)) ||
-		!c.IsText() && !shown(c) {
+	if !c.IsText() && !shown(c) {
+		l.t.leave(c)
+		return
+	}
+	if c.IsText() && isCollapsibleSpace(c.Text()) && (len(l.run) == 0 && droppedSpace(c) || inTableBox(c)) {
 		return
 	}
 	l.run = append(l.run, c)
@@ -123,7 +127,7 @@ func (t *tree) buildTable(n *node, children []item) {
 	n.role = roleTable
 	var head, foot *node
 	var body, columns []*node
-	var rest loose
+	rest := loose{t: t}
 	wrap := func(run []*dom.Node) {
 		body = append(body, t.anonymousRow(n, run))
 		n.anonymous = true
@@ -192,7 +196,7 @@ func (t *tree) buildGroup(c *dom.Node, parent *node) *node {
 		return k
 	}
 	g := t.leafBox(c, parent, roleGroup)
-	var rest loose
+	rest := loose{t: t}
 	wrap := func(run []*dom.Node) {
 		g.kids = append(g.kids, t.anonymousRow(g, run))
 		g.anonymous = true
@@ -223,7 +227,7 @@ func (t *tree) buildRow(r *dom.Node, parent *node) *node {
 // buildCells gives the row rn its cells from children, those that are none wrapped in
 // anonymous cells.
 func (t *tree) buildCells(rn *node, children []*dom.Node) {
-	var rest loose
+	rest := loose{t: t}
 	wrap := func(run []*dom.Node) {
 		cn := t.anonymous(rn)
 		cn.cell = true
@@ -359,8 +363,10 @@ func (t *tree) captionHeights(n *node, w float32) (float32, float32) {
 }
 
 // placeCaptions lays the captions out at the table's width w: those above from its top,
-// those below from y, under the grid.
-func (t *tree) placeCaptions(n *node, w, y float32) {
+// those below from y, under the grid. It gives the boxes out of the flow in them that wait
+// for their containing block.
+func (t *tree) placeCaptions(n *node, w, y float32) []oofCandidate {
+	var waiting []oofCandidate
 	top := float32(0)
 	for _, c := range n.captions() {
 		m := edges(c.st.Margin, w)
@@ -378,8 +384,11 @@ func (t *tree) placeCaptions(n *node, w, y float32) {
 			border:   c.borders(),
 			margin:   m,
 		}
+		waiting = append(waiting, translateCandidates(out.oof, c.unrounded.location)...)
 		*at += out.size.h + m.vertical()
 	}
+
+	return waiting
 }
 
 // table lays out a table by CSS's automatic table layout, as Chrome does for the plain
@@ -511,7 +520,7 @@ func (t *tree) table(n *node, in input) output {
 		case roleNone, roleTable, roleCaption, roleColumn, roleColumnGroup:
 		}
 	}
-	t.placeCaptions(n, w, hgt-below)
+	candidates = append(candidates, t.placeCaptions(n, w, hgt-below)...)
 	n.captionRoom = [2]float32{above, below}
 	padded := rect{r: s.w - border.horizontal(), b: s.h - border.vertical()}
 	return output{
@@ -915,6 +924,13 @@ func gridSlots(n *node, rows []*node, spans func(r *node, ci int) (int, int)) ([
 //
 //nolint:funlen,gocognit,gocyclo,cyclop,nestif // Chrome's table layout with spans in one pass, as its doc walks it
 func (t *tree) spanned(n *node, in input, rows []*node) output {
+	for _, r := range rows {
+		if r.row != nil {
+			// the cells leave the places the row placed them at
+			r.row.placed = false
+		}
+	}
+
 	st := n.st
 	tracks := n.tracks()
 	padding := edges(st.Padding, in.parent.w)
@@ -1150,7 +1166,7 @@ func (t *tree) spanned(n *node, in input, rows []*node) output {
 		}
 		n.box.Collapsed = n.shared.edges(at(shownX, inset.l), rowY)
 	}
-	t.placeCaptions(n, w, hgt-below)
+	candidates = append(candidates, t.placeCaptions(n, w, hgt-below)...)
 	n.captionRoom = [2]float32{above, below}
 	padded := rect{r: s.w - border.horizontal(), b: s.h - border.vertical()}
 	first := none

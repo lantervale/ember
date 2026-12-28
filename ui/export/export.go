@@ -75,7 +75,7 @@ func Write(w io.Writer, d *ui.Document, opts ...Option) error {
 		}
 		fmt.Fprintf(&b, "@font-face { font-family: %q; %s font-style: %s; "+
 			"src: url(data:font/ttf;base64,%s); }\n",
-			f.Family, f.Descriptors(), style, base64.StdEncoding.EncodeToString(f.TTF))
+			f.Family, f.Descriptors(), style, base64.StdEncoding.EncodeToString(f.Alone()))
 	}
 	set := fonts.Of(d)
 	for _, f := range set.Faces() {

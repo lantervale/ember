@@ -267,6 +267,8 @@ type tree struct {
 	// regutter are the elements whose scrollbar gutter changed in this
 	// retained layout.
 	regutter []*dom.Node
+	// laidOut counts the nodes laid out, not measured.
+	laidOut int
 	// lookups, when set, counts the cache lookups of a layout, for tests.
 	lookups *int
 	// asciiFallback remembers, by style, whether ASCII text of it draws with a fallback
@@ -649,6 +651,33 @@ func (t *tree) place(k *dom.Node, b *box.Box) {
 	t.out.Written = append(t.out.Written, k)
 }
 
+// placeNodeless places e's box b where e has no node: an inline element, or display:
+// contents. The node it had as a block goes, with all it held: no other retires it, the
+// children of the element above being the same.
+func (t *tree) placeNodeless(e *dom.Node, b *box.Box) {
+	t.place(e, b)
+	t.leave(e)
+}
+
+// leftOut reports an element of display: none among a line's, which gets no box there, and
+// lets go of the node it had.
+func (t *tree) leftOut(e *dom.Node, st *computed.Computed) bool {
+	if st.Display != computed.DisplayNone {
+		return false
+	}
+	t.leave(e)
+
+	return true
+}
+
+// leave lets go of the node e had in the last layout, with all it held, where this one
+// builds none for it.
+func (t *tree) leave(e *dom.Node) {
+	if old := t.nodes[e]; old != nil {
+		t.gone = append(t.gone, old)
+	}
+}
+
 // keyed is a key of the tree's Of with the box a node wrote for it.
 type keyed struct {
 	key *dom.Node
@@ -668,6 +697,7 @@ func (t *tree) retire(old *node, kids bool) {
 			switch {
 			case k.box.Kind == box.AnonymousBlock:
 				t.retireInline(k)
+				t.replaced = append(t.replaced, k.contents...)
 				t.gone = append(t.gone, k.kids...)
 			case k.st.Float != computed.FloatNone:
 				// maybe a float from inside an inline element, no child of the element's
@@ -815,6 +845,7 @@ func (t *tree) buildItems(n *node, items []item) {
 			inFlow = true
 		} else {
 			emptyParts(run, len(n.kids))
+			n.takePlaced(anon)
 		}
 		run = nil
 	}
@@ -963,6 +994,16 @@ func (n *node) liftFloats(anon *node) {
 	anon.kids = kept
 }
 
+// takePlaced moves to n what stands out of the flow in anon, an anonymous block of no line
+// that n does not keep.
+func (n *node) takePlaced(anon *node) {
+	for _, k := range anon.kids {
+		k.parent = n
+		n.kids = append(n.kids, k)
+	}
+	anon.kids = nil
+}
+
 // raisedRoom is an empty block of anon's style h tall beside it: the room a
 // drop cap raised over its first line takes above the lines.
 func raisedRoom(anon *node, h float32) *node {
@@ -1049,7 +1090,7 @@ func (t *tree) lift(owner *node, items []item) []item {
 			continue
 		}
 		b := &box.Box{Kind: box.Element, Node: it.element, Style: styleOf(it.element)}
-		t.place(it.element, b)
+		t.placeNodeless(it.element, b)
 		cut := &cutInline{box: b}
 		owner.cuts = append(owner.cuts, cut)
 		owner.contents = append(owner.contents, keyed{it.element, b})
@@ -1257,7 +1298,7 @@ func (t *tree) flatten(items []item, owner *node, c *dom.Node) []item {
 	}
 
 	b := &box.Box{Kind: box.Element, Node: c, Style: styleOf(c)}
-	t.place(c, b)
+	t.placeNodeless(c, b)
 	owner.contents = append(owner.contents, keyed{c, b})
 
 	return append(items, t.boxed(owner, c)...)
@@ -1317,6 +1358,11 @@ func floatInside(e *dom.Node) bool {
 		}
 		st := styleOf(c)
 		switch {
+		case st.Display == computed.Contents:
+			// it has no box for a position or a float of its own
+			if floatInside(c) {
+				return true
+			}
 		case st.Display == computed.DisplayNone || outOfFlow(st.Position):
 		case st.Float != computed.FloatNone:
 			return true
@@ -1837,7 +1883,9 @@ func (t *tree) keepIn(n *node, cumulative point, hidden bool) {
 	n.final.scrollbar = n.barRoom(n.final.scrollbar)
 	n.absolute = at
 	if n.frag != nil {
+		// columns cut it in the last layout: its lines are written where they stand without
 		n.frag = nil
+		n.performed = t.gen
 	}
 	hidden = hidden || n.st.Display == computed.DisplayNone
 	if n.columns != nil && !hidden {

@@ -265,7 +265,7 @@ func (b *buffer) normalize() {
 	p := b.plan
 	shortCircuit := p.shaper < indicShaper
 	in := b.glyphs
-	out := make([]Glyph, 0, len(in))
+	out := slices.Grow(b.f.normalized[:0], len(in))
 	simple := true
 	for i := 0; i < len(in); {
 		end := i + 1
@@ -297,7 +297,10 @@ func (b *buffer) normalize() {
 	if len(out) != len(in) {
 		simple = false
 	}
-	b.glyphs = out
+	b.glyphs = append(b.glyphs[:0], out...)
+	if cap(out) <= maxNormalized {
+		b.f.normalized = out
+	}
 	if simple {
 		return
 	}

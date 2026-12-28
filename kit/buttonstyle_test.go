@@ -19,11 +19,11 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// A rule left in the theme would win over the control's own style without a word.
 // laysAPress is the one rule the theme keeps for a button, on purpose: a hidden one is left to
 // the rule that hides it.
 const laysAPress = ":where(kit-press:not([hidden]))"
 
+// A rule left in the theme would win over the control's own style without a word.
 func TestTheThemeOnlyLaysAButtonOut(t *testing.T) {
 	buttons := []*ui.Node{
 		kit.Button("Save"),

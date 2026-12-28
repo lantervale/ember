@@ -25,6 +25,8 @@ d.ShowModal(ask)
 |---|---|
 | `ui.Closed{Node, Value}` | a button answers it (its value), or Escape or the pad's East (`""`) |
 
+`kit.Alert` takes its buttons and no `ui.Arg`, so the answer is heard with `ui.On`: `ui.On(ask, ui.EventClose, func(ev ui.Event) { save = ev.Value == "Save" })`.
+
 | CSS | |
 |---|---|
 | `.kit-alert` | the box, hidden without `[open]` |
