@@ -2605,6 +2605,12 @@ func (c *inlineContent) shown(l line) []piece {
 			out[last-l.from].width += end
 		}
 	}
+	if at := c.boundAtEdge(l, out); at >= 0 {
+		p := out[at]
+		p.bound = false
+		set(at, p)
+	}
+
 	return out
 }
 

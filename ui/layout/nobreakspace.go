@@ -54,3 +54,32 @@ func markBound(pieces []piece) {
 		pieces[i].bound = pieces[i].kind == word && pieces[i].text == noBreakSpace
 	}
 }
+
+// boundAtEdge is the index among pieces, those line l shows, of the no-break space at the
+// line's right edge, where there is one: justify leaves it as it is, as Chrome does. It is
+// the last of the line, or the first where lines run from right to left. -1 for none.
+func (c *inlineContent) boundAtEdge(l line, pieces []piece) int {
+	if !c.justifies() {
+		return -1
+	}
+
+	rtl := c.direction(c.owner.st, l) == computed.RTL
+	for k := range pieces {
+		i := len(pieces) - 1 - k
+		if rtl {
+			i = k
+		}
+		switch pieces[i].kind {
+		case edge, anchor, breakHere, emergency, newline:
+			continue
+		case word, gap, atomic, marker, tab, softHyphen:
+		}
+		if pieces[i].bound {
+			return i
+		}
+
+		return -1
+	}
+
+	return -1
+}

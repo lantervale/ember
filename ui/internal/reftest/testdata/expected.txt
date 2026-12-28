@@ -13031,6 +13031,8 @@ css/css-text/white-space/white-space-pre-011.html ref
 css/css-text/white-space/white-space-pre-051.html ref
 css/css-text/white-space/white-space-pre-052.html ref
 css/css-text/white-space/white-space-pre-wrap-justify-001.html ref
+css/css-text/white-space/white-space-pre-wrap-justify-002.html ref
+css/css-text/white-space/white-space-pre-wrap-justify-003.html ref
 css/css-text/white-space/white-space-pre-wrap-justify-004.html ref
 css/css-text/white-space/white-space-pre-wrap-justify-005.html ref
 css/css-text/white-space/white-space-pre-wrap-trailing-spaces-001.html ref
