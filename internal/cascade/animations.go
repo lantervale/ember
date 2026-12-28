@@ -109,6 +109,8 @@ type key struct {
 	// decl is what the keyframe declares a custom property as, nil for an
 	// implicit one.
 	decl *rules.Declaration
+	// of is the keyframe s is of, nil for an implicit one.
+	of *frame
 }
 
 // end is how a keyframe's value combines with what is under it: as
@@ -157,6 +159,8 @@ type paintValue struct {
 	from, to *computed.Computed
 	e        float32
 	comp     composite
+	// ofFrom and ofTo are the keyframes the two are of (key.of).
+	ofFrom, ofTo *frame
 }
 
 // on writes p's value into dst: what the ends give as currentColor is current,
@@ -198,6 +202,8 @@ type override struct {
 	src, to *computed.Computed
 	t       float32
 	comp    composite
+	// ofSrc and ofTo are the keyframes src and to are of (key.of).
+	ofSrc, ofTo *frame
 	// custom names the custom property it sets instead, to value, or
 	// to the guaranteed-invalid value when unset; tainted when either
 	// end's value attr() made.
@@ -216,12 +222,14 @@ type override struct {
 }
 
 func (o override) apply(c *computed.Computed) {
-	p := &longhands[o.index].prop
+	p, bit := &longhands[o.index].prop, mixBits[o.index]
 	if o.to == nil {
 		p.inherit(c, o.src)
+		c.MixesCurrent = c.MixesCurrent&^bit | o.src.MixesCurrent&bit
 		return
 	}
 	p.composed(c, o.src, o.to, o.t, o.comp)
+	c.MixesCurrent = c.MixesCurrent&^bit | (o.src.MixesCurrent|o.to.MixesCurrent)&bit
 }
 
 // Events drains the animation events since the last call, in the order
@@ -484,11 +492,12 @@ func (t *Transitions) resolve(n *dom.Node, an *animation, moving bool) {
 		if len(decls) == 0 {
 			continue
 		}
+		of := &frame{decls: decls, moving: moving}
 		s := t.probeFrame(n, decls, moving)
 		for _, d := range decls {
 			for _, name := range properties.Longhands(d.Name()) {
 				name = properties.FlowOf(s).Place(name, d)
-				an.add(name, key{at: f.At(), easing: fe, s: s, op: op})
+				an.add(name, key{at: f.At(), easing: fe, s: s, op: op, of: of})
 			}
 		}
 	}
@@ -561,6 +570,12 @@ type probing struct {
 	// customs, when set, are the custom properties the element has, in place
 	// of those its rules declare.
 	customs *computed.Customs
+	// over is what stands on the style besides, nil for nothing.
+	over func(n *dom.Node) []override
+	// tint is the colour the element has in place of its own, nil for that, and shown has
+	// it inherit from what its parent shows.
+	tint  *color.Color
+	shown bool
 }
 
 // probeWith is probe, worked out by p.
@@ -582,10 +597,19 @@ func (t *Transitions) probeWith(n *dom.Node, decls []*rules.Declaration, p probi
 		inlines:  &t.inlines,
 		vars:     p.vars,
 		customs:  p.customs,
+		over:     p.over,
+		tint:     p.tint,
+	}
+	styleOf := func(above *dom.Node) *computed.Computed {
+		if p.shown {
+			return dom.Data(above).Shown
+		}
+
+		return dom.Data(above).Style
 	}
 	if pseudo := dom.PseudoOf(n); pseudo != dom.NoPseudo {
 		origin := n.Parent()
-		if s := r.generated(origin, dom.Data(origin).Style, t.rem(), pseudo.String()); s != nil {
+		if s := r.generated(origin, styleOf(origin), t.rem(), pseudo.String()); s != nil {
 			return s
 		}
 		return dom.Data(n).Style
@@ -593,7 +617,7 @@ func (t *Transitions) probeWith(n *dom.Node, decls []*rules.Declaration, p probi
 	if n == t.root {
 		return r.compute(n, nil, 0)
 	}
-	return r.compute(n, dom.Data(n.Parent()).Style, t.rem())
+	return r.compute(n, styleOf(n.Parent()), t.rem())
 }
 
 func (t *Transitions) rem() float32 { return dom.Data(t.root).Style.Font.Size }
@@ -624,11 +648,27 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 			}
 			comp := composite{from.op, to.op}
 			if longhands[tr.index].prop.anim.kind == painted {
-				a.paints = stack(a.paints, paintValue{index: tr.index, from: from.s, to: to.s, e: e, comp: comp},
+				a.paints = stack(a.paints, paintValue{
+					index:  tr.index,
+					from:   from.s,
+					to:     to.s,
+					e:      e,
+					comp:   comp,
+					ofFrom: from.of,
+					ofTo:   to.of,
+				},
 					func(q paintValue) bool { return q.index == tr.index })
 				continue
 			}
-			over = stack(over, override{index: tr.index, src: from.s, to: to.s, t: e, comp: comp},
+			over = stack(over, override{
+				index: tr.index,
+				src:   from.s,
+				to:    to.s,
+				t:     e,
+				comp:  comp,
+				ofSrc: from.of,
+				ofTo:  to.of,
+			},
 				func(q override) bool { return q.index == tr.index && q.custom == "" })
 		}
 	}

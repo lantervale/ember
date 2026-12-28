@@ -1094,8 +1094,11 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 		moving := a.shown.Color
 		current = &moving
 	}
+	t.mixAgain(n, a)
 	for _, p := range paints {
 		if p.index != colorIndex {
+			p.from = t.endIn(n, p.index, p.from, p.ofFrom, current)
+			p.to = t.endIn(n, p.index, p.to, p.ofTo, current)
 			p.on(a.shown, current)
 		}
 	}
@@ -1170,8 +1173,11 @@ func (t *Transitions) carryTo(k *dom.Node, c color.Color) {
 		return
 	}
 	s := dom.Data(k).Style
-	if s == nil || !s.ColorInherited {
+	if s == nil || !s.ColorInherited && s.MixesCurrent&mixesColour == 0 {
 		return
+	}
+	if !s.ColorInherited {
+		c = t.mixedIn(k, nil, nil).Color
 	}
 	a := t.nodes[k]
 	if a == nil {

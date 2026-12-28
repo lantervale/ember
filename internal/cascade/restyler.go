@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
 	"github.com/lantervale/ember/internal/counterstyles"
@@ -140,6 +141,8 @@ type restyler struct {
 	// customs, when set, are the custom properties of the element worked
 	// out, in place of those its rules declare.
 	customs *computed.Customs
+	// tint is the colour a probed element has in place of its own, nil for that.
+	tint *color.Color
 	// transit, when set, is told of the style worked out with its
 	// animations of every element that declares transitions or runs some
 	// (transits), and returns what its transitions set on it.
@@ -706,6 +709,7 @@ func (r *restyler) takeCtx(x ctx) *ctx {
 	kept := c.kept
 	*c = x
 	c.kept = kept
+	c.tint = r.tint
 	return c
 }
 

@@ -63,7 +63,7 @@ func (x *ctx) resolveColour(s values.ColourValue, cur color.Color) computedColou
 		return computedColour{c: cur, current: true}
 	}
 
-	env := values.Env{Cur: values.SRGBOf(cur), HasCur: true, Units: x, Dark: x.c.Dark}
+	env := values.Env{Cur: values.SRGBOf(cur), HasCur: true, Units: x, Dark: x.c.Dark, Asked: &x.asked}
 
 	return computedColour{c: s.Expr.Eval(env).Linear()}
 }
