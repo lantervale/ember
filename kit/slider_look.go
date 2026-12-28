@@ -20,7 +20,7 @@ func sliderLook() []rule {
 			style.Width(style.Px(160)),
 			style.Height(style.Px(20)),
 			style.Margin(style.Px(0)),
-			style.BackgroundColor(style.RGBA(0, 0, 0, 0.7)),
+			style.BackgroundColor(style.Var(TrackColor)),
 			style.Color(style.Var(BorderColor)),
 			style.AccentColor(style.Var(AccentColor)),
 		),

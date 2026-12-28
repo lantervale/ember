@@ -7,7 +7,7 @@
 .kit-choice-item:hover { background-color: var(--hover-color); }
 .kit-choice-item:active { background-color: var(--active-color); }
 .kit-choice-item[aria-checked="true"] { background-color: var(--hover-color); border: 2px solid var(--accent-color); padding: 2px 6px; color: var(--accent-color); }
-.kit-choice-item:disabled { background-color: transparent; color: var(--muted-color); border-color: rgba(173, 151, 115, 0.45); }
+.kit-choice-item:disabled { background-color: transparent; color: var(--muted-color); border-color: var(--disabled-border-color); }
 .kit-choice-item:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
 .kit-choice.kit-segmented { gap: 0; }
 .kit-choice.kit-segmented > .kit-choice-item { border-color: transparent; }

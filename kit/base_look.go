@@ -62,7 +62,7 @@ func baseLook() []rule {
 		typed(progress,
 			style.Border(style.Px(1), style.BorderSolid, style.Var(BorderColor)),
 			style.BorderRadius(style.Px(4)),
-			style.BackgroundColor(style.RGBA(0, 0, 0, 0.7)),
+			style.BackgroundColor(style.Var(TrackColor)),
 		),
 
 		typed(selector.Any().Selection(),
