@@ -50,6 +50,9 @@ type nodeAnims struct {
 	// placed is set when a keyframe read the element's place among its
 	// siblings, which moves without its style (recounted).
 	placed bool
+	// varied is set when a keyframe sets or reads a custom property: what
+	// it gives may change with the element's (settle).
+	varied bool
 }
 
 type animation struct {
@@ -95,6 +98,9 @@ type key struct {
 	easing ease.Func
 	s      *computed.Computed
 	op     end
+	// decl is what the keyframe declares a custom property as, nil for an
+	// implicit one.
+	decl *rules.Declaration
 }
 
 // end is how a keyframe's value combines with what is under it: as
@@ -181,6 +187,12 @@ type override struct {
 	value   any
 	unset   bool
 	tainted bool
+	// decl is a keyframe's declaration the custom property has in place of
+	// a value, worked out on the element with its others.
+	decl *rules.Declaration
+	// yields is set for what an animation gives a custom property, which an
+	// !important declaration of it wins over.
+	yields bool
 }
 
 func (o override) apply(c *computed.Computed) {
@@ -306,11 +318,11 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	a.list = next
 
 	t.env.placeRead = false
-	for _, an := range next {
-		t.resolve(n, an)
-	}
-	for _, an := range a.scripted {
-		t.resolve(n, an)
+	running := slices.Concat(next, a.scripted)
+	moving := slices.ContainsFunc(running, setsCustom)
+	a.varied = moving || slices.ContainsFunc(running, readsLate)
+	for _, an := range running {
+		t.resolve(n, an, moving)
 	}
 	a.placed = t.env.placeRead
 }
@@ -380,8 +392,9 @@ func (t *Transitions) keyframes(name string) *rules.Keyframes {
 // resolve works out an's tracks on n: each keyframe's declarations
 // computed over n's own style, as Chrome does, so var(), em and
 // currentColor in a keyframe are n's, and missing 0% and 100% keyframes
-// take n's own value.
-func (t *Transitions) resolve(n *dom.Node, an *animation) {
+// take n's own value. With moving, some animation of n sets a custom
+// property: the keyframes read those n shows (animatedcustoms.go).
+func (t *Transitions) resolve(n *dom.Node, an *animation, moving bool) {
 	base := t.probe(n, nil)
 	frames := slices.Clone(an.frames.Frames())
 	slices.SortStableFunc(frames, func(a, b rules.Keyframe) int {
@@ -398,7 +411,7 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 	for _, f := range frames {
 		// The rule's own declarations, not copies: what is kept for one
 		// (varsCache) is found again by its address.
-		var decls []*rules.Declaration
+		var decls, customs []*rules.Declaration
 		given := f.Declarations()
 		fe, op := defaultEasing, end(an.Composite)
 		for i := range given {
@@ -409,13 +422,24 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 			case computed.PropAnimationComposition:
 				op = end(keyframeComposite(d))
 			default:
+				if isCustom(d) {
+					customs = append(customs, d)
+					continue
+				}
 				decls = append(decls, d)
 			}
+		}
+		for _, d := range customs {
+			k := key{at: f.At(), easing: fe, op: op, decl: d}
+			if t.registered(d.Name()) {
+				k.s = t.registeredOn(n, d)
+			}
+			an.add(d.Name(), k)
 		}
 		if len(decls) == 0 {
 			continue
 		}
-		s := t.probe(n, decls)
+		s := t.probeFrame(n, decls, moving)
 		for _, d := range decls {
 			for _, name := range properties.Longhands(d.Name()) {
 				name = properties.FlowOf(s).Place(name, d)
@@ -464,21 +488,39 @@ func (t *Transitions) probe(n *dom.Node, decls []*rules.Declaration) *computed.C
 	return t.probeIn(n, decls, t.off)
 }
 
+// probeFrame is probe for a keyframe's declarations: with moving, over the
+// custom properties n shows, which its animations set.
+func (t *Transitions) probeFrame(n *dom.Node, decls []*rules.Declaration, moving bool) *computed.Computed {
+	if !moving {
+		return t.probe(n, decls)
+	}
+	shown := dom.Data(n).Style.Customs
+
+	return t.probeWith(n, decls, probing{off: t.off, env: &t.env, vars: &t.vars, customs: &shown})
+}
+
 // probeIn is probe with the rules off sets off left out. It takes the custom
 // properties the restyle of n kept, and keeps those it works out.
 func (t *Transitions) probeIn(n *dom.Node, decls []*rules.Declaration, off [][]bool) *computed.Computed {
-	return t.probeWith(n, decls, off, &t.env, &t.vars)
+	return t.probeWith(n, decls, probing{off: off, env: &t.env, vars: &t.vars})
 }
 
-// probeWith is probeIn measured against env, which keeps the notes of what is read,
-// and with the custom properties vars keeps; nil works them out each time.
-func (t *Transitions) probeWith(
-	n *dom.Node,
-	decls []*rules.Declaration,
-	off [][]bool,
-	env *measures,
-	vars *varsCache,
-) *computed.Computed {
+// probing is what a probe works a style out by.
+type probing struct {
+	// off are the rules left out.
+	off [][]bool
+	// env is what it measures against, and keeps the notes of what is read.
+	env *measures
+	// vars keeps the custom properties worked out; nil works them out each time.
+	vars *varsCache
+	// customs, when set, are the custom properties the element has, in place
+	// of those its rules declare.
+	customs *computed.Customs
+}
+
+// probeWith is probe, worked out by p.
+func (t *Transitions) probeWith(n *dom.Node, decls []*rules.Declaration, p probing) *computed.Computed {
+	off, env := p.off, p.env
 	t.km.defaults, t.kpm.defaults = t.defaultCount, t.defaultCount
 	t.km.off, t.kpm.off, t.km.ranks, t.kpm.ranks, t.km.env, t.kpm.env = off, off, t.ranks, t.ranks, env, env
 	r := restyler{
@@ -493,11 +535,12 @@ func (t *Transitions) probeWith(
 		env:      env,
 		keyframe: decls,
 		inlines:  &t.inlines,
-		vars:     vars,
+		vars:     p.vars,
+		customs:  p.customs,
 	}
-	if p := dom.PseudoOf(n); p != dom.NoPseudo {
+	if pseudo := dom.PseudoOf(n); pseudo != dom.NoPseudo {
 		origin := n.Parent()
-		if s := r.generated(origin, dom.Data(origin).Style, t.rem(), p.String()); s != nil {
+		if s := r.generated(origin, dom.Data(origin).Style, t.rem(), pseudo.String()); s != nil {
 			return s
 		}
 		return dom.Data(n).Style
@@ -529,8 +572,7 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 			tr := &an.tracks[i]
 			from, to, e := tr.at(p)
 			if tr.custom != "" {
-				over = stack(over, t.customOverride(tr.custom, from.s, to.s, e),
-					func(q override) bool { return q.custom == tr.custom })
+				over = t.stackCustom(over, tr.custom, from, to, e)
 				continue
 			}
 			comp := composite{from.op, to.op}
@@ -542,6 +584,9 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 			over = stack(over, override{index: tr.index, src: from.s, to: to.s, t: e, comp: comp},
 				func(q override) bool { return q.index == tr.index && q.custom == "" })
 		}
+	}
+	if slices.ContainsFunc(over, func(o override) bool { return o.custom != "" }) {
+		standOnBase(over)
 	}
 	if slices.Equal(over, a.over) {
 		return false

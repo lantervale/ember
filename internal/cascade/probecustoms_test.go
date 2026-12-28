@@ -202,8 +202,47 @@ func TestKeyframesReadTheRightCustomProperties(t *testing.T) {
 	animation: other 10s linear, reads 10s linear;
 }
 `,
-			// Chrome has 30 (ember#1867).
-			width: 10,
+			width: 30,
+		},
+		"two animations reading each other's": {
+			src: `
+@keyframes one {
+	from, to {
+		--u: var(--w);
+	}
+}
+
+@keyframes other {
+	from, to {
+		--w: var(--u);
+	}
+}
+
+.box {
+	--u: 10px;
+	--w: 20px;
+	width: var(--u, 5px);
+	animation: one 10s linear, other 10s linear;
+}
+`,
+			width: 5,
+		},
+		"the element's own reading one that an animation sets": {
+			src: `
+@keyframes sets {
+	from, to {
+		--u: 30px;
+	}
+}
+
+.box {
+	--u: 10px;
+	--w: var(--u);
+	width: var(--w);
+	animation: sets 10s linear;
+}
+`,
+			width: 30,
 		},
 		"an important one under a keyframe": {
 			src: `

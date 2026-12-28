@@ -131,6 +131,9 @@ type restyler struct {
 	// the cascade, under its !important declarations.
 	over     func(n *dom.Node) []override
 	keyframe []*rules.Declaration
+	// customs, when set, are the custom properties of the element worked
+	// out, in place of those its rules declare.
+	customs *computed.Customs
 	// transit, when set, is told of the style worked out with its
 	// animations of every element that declares transitions or runs some
 	// (transits), and returns what its transitions set on it.
@@ -679,7 +682,7 @@ func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) 
 	c := r.blank(parent)
 	setLanguage(c, n, parent, root)
 	x := r.takeCtx(ctx{c: c, parent: parent, em: parent.Font.Size, rem: rem, env: r.env, root: root,
-		overlay: r.overlay, toViewport: r.viewport && (root || rootBody(n)), node: n, varsCache: r.vars})
+		overlay: r.overlay, toViewport: r.viewport && (root || rootBody(n)), node: n, varsCache: r.vars, shown: r.customs})
 	defer r.dropCtx()
 	if r.m.native && !x.appearance(casc).Native() {
 		r.m.bare = true

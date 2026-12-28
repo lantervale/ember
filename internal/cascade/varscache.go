@@ -109,7 +109,7 @@ func (c *varsCache) clear() {
 // element are the same on every element setting them under the same
 // inherited ones: none is in a unit the element gives, no text one is
 // registered (its units may be), and
-// the element's animations set none.
+// its animations and transitions give none a value.
 func (x *ctx) sharable(decls []*rules.Declaration) bool {
 	if x.varsCache == nil || varsCacheOff {
 		return false
@@ -126,7 +126,7 @@ func (x *ctx) sharable(decls []*rules.Declaration) bool {
 		}
 	}
 	for _, o := range x.over {
-		if o.custom != "" {
+		if o.custom != "" && o.decl == nil {
 			return false
 		}
 	}

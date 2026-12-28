@@ -487,8 +487,8 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	r.run(root, t.stale || learned)
 	t.restyles = r.restyles
 	t.stale = false
-	if (len(t.anims) > 0 || t.rekey) && t.animate() {
-		r.run(root, false)
+	if len(t.anims) > 0 || t.rekey {
+		t.settle(func() { r.run(root, false) })
 	}
 	t.refresh()
 
