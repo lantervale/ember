@@ -6,7 +6,7 @@ import "github.com/lantervale/ember/internal/rules"
 // in place of what the parser read or settles of it: written as the else of an
 // if(), which the element's reader opens. It is what a typed value is held to.
 func readOnTheElement(d *Declaration) Declaration {
-	value := sourceOf(d).value
+	value := sourceOf(d).value()
 	answer := []Component{word("else"), {Token: Token{Kind: Colon, Text: ":"}}}
 	asked := draft{
 		name:  d.Name(),

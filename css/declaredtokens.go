@@ -28,18 +28,15 @@ func (x *readBack) valueOf(name string, d *Declaration) ([]Component, bool) {
 	}
 
 	key := x.LonghandOf(name, d)
-	src := sourceOf(d)
-	switch {
-	case src.longhands != nil:
-		return src.longhands[key], true
-	case d.Name() != key:
+	if d.Name() != key {
 		long := x.expandedOf(d)
 		return long[key], long != nil
-	case src.vals != nil:
-		return src.vals, true
-	default:
-		return x.substituted(name, d)
 	}
+	if src := sourceOf(d); !src.late {
+		return items(src.value()), true
+	}
+
+	return x.substituted(name, d)
 }
 
 // substituted is the value of d, whose own property is name or a shorthand of it,
@@ -48,7 +45,7 @@ func (x *readBack) valueOf(name string, d *Declaration) ([]Component, bool) {
 func (x *readBack) substituted(name string, d *Declaration) ([]Component, bool) {
 	r := readerOn(x.Answers)
 	r.inContent = name == kwContent
-	v, ok := r.substituteKeyed(d.WrittenName(), sourceOf(d).value)
+	v, ok := r.substituteKeyed(d.WrittenName(), sourceOf(d).tokens)
 	if !ok || urlTainted(v, false) {
 		return nil, false
 	}
@@ -64,7 +61,10 @@ func (x *readBack) expandedOf(d *Declaration) map[string][]Component {
 	}
 
 	var long map[string][]Component
-	v, ok := x.substituted(d.Name(), d)
+	v, ok := sourceOf(d).value(), true
+	if sourceOf(d).late {
+		v, ok = x.substituted(d.Name(), d)
+	}
 	if ok {
 		long, _ = expand(d.Name(), items(v))
 	}

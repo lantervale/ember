@@ -60,9 +60,16 @@ func SetFolder(p *ui.Node, path string) {
 		if i == 0 {
 			tick = "✓"
 		}
-		menu.Append(newBox(ui.Class("kit-menu-item"), ui.Attr("role", "menuitemradio"), ui.Attr("aria-checked", checked),
-			ui.Attr("aria-label", names[i]), ui.Attr("data-path", f),
-			newText(ui.Class("kit-menu-check"), ui.Text(tick)), newText(ui.Class("kit-menu-label"), ui.Text(names[i]))))
+		item := newMenuItem(
+			folderItemStyle,
+			"menuitemradio",
+			names[i],
+			ui.Attr("aria-checked", checked),
+			ui.Attr("data-path", f),
+			newMenuCheck(tick),
+			newMenuLabel(names[i]),
+		)
+		menu.Append(item)
 	}
 	p.SetAttr("data-path", path)
 	p.Append(

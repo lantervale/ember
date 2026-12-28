@@ -19,7 +19,7 @@ import (
 // removed one at a time, as a page's scripts do.
 func ParseRules(name, src string, opts ...ParseOption) ([]*Sheet, []Warning) {
 	src = preprocess(src) // the names of the sheets are parts of the text they keep
-	p := parser{file: name, toks: Tokenize(src)}
+	p := parser{file: name, src: src, toks: Tokenize(src)}
 	for _, o := range opts {
 		o(&p)
 	}

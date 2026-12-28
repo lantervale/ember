@@ -23,7 +23,9 @@ func (r *restyler) hide(n *dom.Node, data *dom.Pipeline, settled bool) {
 
 // stylesAnew reports whether what n holds is to be styled again whatever changed in it: n
 // hid it until now (hid), or answers otherwise to what its children asked of it.
-func stylesAnew(n *dom.Node, hid bool) bool { return hid || turnedBelow(n) }
+func stylesAnew(n *dom.Node, hid bool, dirty dom.Dirty, force bool) bool {
+	return hid || turnedBelow(n, dirty, force)
+}
 
 // unstyleBelow takes from all that n draws its style, and the notes of its changes: once n
 // shows again it is styled as if it were new. What has none already is passed over.

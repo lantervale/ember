@@ -15,6 +15,8 @@ d.Body().Append(inspector)
 d.Show(inspector)
 ```
 
+Appending a window draws nothing: it is closed until `d.Show(inspector)`, and no warning says so, as a closed window is a normal state.
+
 | Option | Default | |
 |---|---|---|
 | `kit.Toolbar(args…)` | none | a row above the body |

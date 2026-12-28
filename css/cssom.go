@@ -58,29 +58,30 @@ func SpecifiedOf(d Declaration) string {
 // only once it is substituted.
 func DeclaredLonghands(d Declaration) []Longhand {
 	long, ok := properties.Shorthands[d.Name()]
-	if !ok || hasVar(sourceOf(&d).value) {
+	if !ok || sourceOf(&d).substituted() {
 		return []Longhand{{Name: d.WrittenName(), Value: SpecifiedOf(d)}}
 	}
 
+	given := items(sourceOf(&d).value())
+	shares, _ := expand(d.Name(), given)
 	out := make([]Longhand, 0, len(long))
 	for _, physical := range long {
 		name := physical
 		if d.Flow() {
 			name = logicalNames[physical]
 		}
-		value := longhandValue(&d, name, physical)
+		value := longhandValue(&d, given, name, shares[physical])
 		out = append(out, Longhand{Name: name, Value: value})
 	}
 
 	return out
 }
 
-// longhandValue is what a script reads back from the longhand physical,
-// named name, of the shorthand d: a CSS-wide keyword given to the
-// shorthand as it was written, nothing from a system font (Chrome keeps
+// longhandValue is what a script reads back from the longhand name, whose
+// share of the shorthand d, given a value, is share: a CSS-wide keyword given
+// to the shorthand as it was written, nothing from a system font (Chrome keeps
 // `font: menu` whole), else the longhand's value.
-func longhandValue(d *Declaration, name, physical string) string {
-	given := items(sourceOf(d).value)
+func longhandValue(d *Declaration, given []Component, name string, share []Component) string {
 	if len(given) == 1 && given[0].Kind == Ident && cssWide(given[0].Text) {
 		return strings.ToLower(given[0].Text)
 	}
@@ -90,7 +91,7 @@ func longhandValue(d *Declaration, name, physical string) string {
 		}
 	}
 
-	return Specified(name, sourceOf(d).longhands[physical])
+	return Specified(name, share)
 }
 
 // ShorthandOf is the shorthand property written from its longhands'

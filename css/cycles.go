@@ -20,7 +20,7 @@ func (r reader) unitCycles(font cascade.FontDeclarations) {
 // readUnder resolves what d, the declaration the longhand name wins by, reads,
 // with name among the properties being resolved.
 func (r reader) readUnder(name string, d *Declaration) {
-	if d == nil || !hasVar(sourceOf(d).value) && len(d.Variables()) == 0 {
+	if d == nil || !sourceOf(d).substituted() && len(d.Variables()) == 0 {
 		return
 	}
 	r.stack = append(r.stack, name)
@@ -29,7 +29,7 @@ func (r reader) readUnder(name string, d *Declaration) {
 			r.lookup(v.Name())
 		}
 	}
-	r.substitute(sourceOf(d).value)
+	r.substitute(sourceOf(d).tokens)
 	r.stack = r.stack[:len(r.stack)-1]
 }
 

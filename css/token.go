@@ -67,12 +67,15 @@ type Pos = rules.Pos
 // Unit is a dimension's unit as written.
 type Token struct {
 	Kind  Kind
-	Text  string
-	Num   float64
 	Int   bool
-	Unit  string
 	HasID bool
-	Pos   Pos
+	// at is where it starts in the text Tokenize split, in bytes. A sheet is held in
+	// tokens of its own while it is read: their size is what they weigh.
+	at   uint32
+	Text string
+	Num  float64
+	Unit string
+	Pos  Pos
 }
 
 func (t Token) String() string {
@@ -194,9 +197,10 @@ func (z *tokenizer) next() Token {
 			}
 		}
 	}
-	pos := Pos{Line: z.line, Col: z.col}
+	pos, at := Pos{Line: z.line, Col: z.col}, z.i
 	tok := z.consume()
 	tok.Pos = pos
+	tok.at = uint32(at) //nolint:gosec // no text of four gigabytes is read
 	return tok
 }
 

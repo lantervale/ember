@@ -75,6 +75,25 @@ kit.CellOf(row, 2) // the cell in column 2, or the one spanning it
 
 A title or a cell spans with `colspan` and `rowspan`; a sort title past a spanning one sorts its own column, and a column's alignment follows them. A `html.Caption` or `html.Tfoot` among `kit.Table`'s arguments goes into the table: the caption over it, `kit.Below()` on the caption for under it, the footer under the rows, its cells aligned as their columns, spans included, and never selectable.
 
+## Its look
+
+What a program writes wins over the look of a row and of its cells: any rule of its sheets, any class, or `ui.Styled` on the row or the cell.
+
+To change the rows of a page or of a table, set the variables they are drawn from, there or on anything above:
+
+| Go | In a sheet | What it draws |
+|---|---|---|
+| `kit.RowStripeColor` | `--row-stripe-color` | every second row |
+| `kit.RowHoverColor` | `--row-hover-color` | the row under the pointer |
+| `kit.RowSelectedColor` | `--row-selected-color` | the selected row |
+| `kit.RowSelectedTextColor` | `--row-selected-text-color` | its text |
+| `kit.RowDimmedTextColor` | `--row-dimmed-text-color` | the text of a row `kit.SetDimmed` greys out |
+
+```go
+blue := style.Set(kit.RowSelectedColor, style.Hex("#2a4a7a"))
+files := kit.Table(columns, rows, ui.Styled(blue))
+```
+
 | CSS | |
 |---|---|
 | `.kit-table` | the scrolling box, `:focus-visible` on its `kit-table-grid` |
