@@ -16,7 +16,9 @@ type tooltip struct{ tip *ui.Node }
 
 func (t tooltip) Apply(n *ui.Node) {
 	n.AddClass("kit-has-tooltip")
+
 	t.tip.AddClass("kit-tooltip")
+	ui.BaseStyle(tooltipStyle).Apply(t.tip)
 	t.tip.SetAttr("data-overflow-ok", "")
 	t.tip.SetAttr("role", "tooltip")
 	n.Append(t.tip)

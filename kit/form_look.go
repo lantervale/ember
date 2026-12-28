@@ -5,44 +5,53 @@ import (
 	"github.com/lantervale/ember/ui/style"
 )
 
-// formLook draws muted labels right-aligned in the first column, fields stretched across the
-// second, 10px apart.
+// formStyle is a grid of labels in the first column and fields in the second, 10px apart.
+//
+//nolint:gochecknoglobals // made once, shared by every form
+var formStyle = style.New(
+	style.GridTemplateColumns(style.VarInto(labelWidth, formColumns)),
+	style.Gap(style.Px(10)),
+	style.AlignItems(style.AlignCenter),
+)
+
+// formLook lays a form and its rows out, and says what being in a form changes in a label,
+// a field and a separator, each of which has its own style: a label is right-aligned, a field
+// stretched across its column. These rules weigh nothing, so any rule of a program wins over
+// them, and a field with a width of its own keeps it.
 func formLook() []rule {
 	form := selector.Class("kit-form")
 	field := selector.Class("kit-form-field")
 	choice := selector.Class("kit-choice").Class("kit-form-field")
+	either := selector.Any()
 
 	return []rule{
-		typed(form,
+		typed(shownOf("kit-form"),
 			style.Display(style.DisplayGrid),
-			style.GridTemplateColumns(style.VarInto(labelWidth, formColumns)),
-			style.Gap(style.Px(10)),
-			style.AlignItems(style.AlignCenter),
 		),
-		typed(selector.Class("kit-form-row"),
+		typed(shownOf("kit-form-row"),
 			style.Display(style.DisplayContents),
 		),
-		typed(form.Descendant(selector.Class("kit-form-label")),
+		typed(either.Where(form.Descendant(selector.Class("kit-form-label"))),
 			style.TextAlign(style.TextAlignRight),
 		),
-		typed(form.Descendant(field),
+		typed(either.Where(form.Descendant(field)),
 			style.Width(style.Auto),
 			style.MinWidth(style.Px(0)),
 			style.JustifySelf(style.AlignStretch),
 		),
-		typed(form.Class("kit-fixed-fields").Descendant(field),
+		typed(either.Where(form.Class("kit-fixed-fields").Descendant(field)),
 			style.Width(style.Var(fieldWidth)),
 			style.JustifySelf(style.AlignStart),
 		),
-		typed(form.Child(selector.Class("kit-separator")),
-			style.GridColumn(style.Line(1), style.Line(-1)),
-			style.Margin(style.Px(0)),
-		),
-		typed(form.Descendant(choice),
+		typed(either.Where(form.Descendant(choice)),
 			style.JustifySelf(style.AlignStart),
 		),
-		typed(form.Descendant(choice.Class("kit-fill")),
+		typed(either.Where(form.Descendant(choice.Class("kit-fill"))),
 			style.JustifySelf(style.AlignStretch),
+		),
+		typed(either.Where(form.Child(selector.Class("kit-separator"))),
+			style.GridColumn(style.Line(1), style.Line(-1)),
+			style.Margin(style.Px(0)),
 		),
 	}
 }
