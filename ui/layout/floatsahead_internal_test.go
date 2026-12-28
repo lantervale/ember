@@ -35,7 +35,7 @@ func TestFloatsStandAheadOnlyOfWhatTheDocumentHasBeforeThem(t *testing.T) {
 
 			tr := lay(holder, 200)
 
-			assert.Equal(t, c.ahead, tr.Of[holder].FloatsAhead)
+			assert.Equal(t, c.ahead, tr.Of[holder].Shuffled)
 		})
 	}
 }

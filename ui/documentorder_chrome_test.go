@@ -4,6 +4,7 @@ package ui_test
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -19,9 +20,10 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// TestAFloatPaintsInTheOrderOfTheDocument puts floats and boxes that share a layer on the
-// same place, among texts and blocks, and asks which one is on top.
-func TestAFloatPaintsInTheOrderOfTheDocument(t *testing.T) {
+// TestBoxesOfALayerPaintInTheOrderOfTheDocument puts floats, inline elements, inline-blocks
+// and elements out of the flow that share a layer on the same place, among texts and blocks,
+// and asks which one is on top.
+func TestBoxesOfALayerPaintInTheOrderOfTheDocument(t *testing.T) {
 	const sheet = `
 		body { margin: 0; }
 		.holder { position: relative; width: 300px; height: 60px; display: flow-root; isolation: isolate; }
@@ -31,6 +33,9 @@ func TestAFloatPaintsInTheOrderOfTheDocument(t *testing.T) {
 		.float { float: left; }
 		.card { float: left; position: relative; }
 		.faint { float: left; opacity: 0.9; }
+		.label { position: relative; }
+		.pale { opacity: 0.9; display: inline-block; width: 100px; height: 40px; margin-right: -100px; }
+		.button { display: inline-block; width: 100px; height: 40px; margin-right: -100px; }
 		.under { position: absolute; top: 0; left: 0; z-index: -1; }
 		.over { position: absolute; top: 0; left: 0; z-index: 2; }
 		.high { float: left; position: relative; z-index: 2; }
@@ -45,6 +50,10 @@ func TestAFloatPaintsInTheOrderOfTheDocument(t *testing.T) {
 		"text out faint", "out text faint", "faint text out", "text faint out block",
 		"text moved card", "text card moved", "text out card out", "out text card block out",
 		"text out float", "text float out", "text span card", "text card span", "span card text", "card span text",
+		"out label", "label out", "text out label", "out text label", "out label block", "out text label out",
+		"out moved", "moved out", "text moved out", "text out moved", "out pale", "pale out", "text pale out",
+		"button out", "text button out", "out button", "out text button", "button out button", "button label",
+		"label button", "text button card", "card button text", "nest", "out nest", "nest out", "nest label",
 		"text over high", "text high over", "text under low", "text low under", "over text high out card",
 		"begun card", "begun text card", "ended card text", "ended text card", "begun ended text out card",
 		"out card out card", "text out card out card", "text out card text out card block",
@@ -60,6 +69,13 @@ func TestAFloatPaintsInTheOrderOfTheDocument(t *testing.T) {
 				holder.AddClass(kind)
 			case "text":
 				holder.Append(dom.NewText("some text "))
+			case "label":
+				holder.Append(html.Span(ui.Class("label"), ui.Text("label label")))
+			case "button":
+				holder.Append(html.Div(ui.Class("button"), html.Div(ui.Class("out", "in"))))
+			case "nest":
+				button := func() ui.Arg { return html.Div(ui.Class("button"), html.Div(ui.Class("out", "in"))) }
+				holder.Append(html.Span(ui.Text("a "), button(), html.Div(ui.Class("out", "in")), ui.Text(" b "), button()))
 			case "span":
 				holder.Append(html.Span(ui.Text("a "), html.Div(ui.Class("out", "in"))))
 			default:
@@ -72,8 +88,8 @@ func TestAFloatPaintsInTheOrderOfTheDocument(t *testing.T) {
 	size := geom.V2(500, 60*float32(len(orders)))
 	found, err := uichrome.Eval(d, size, `return [...document.querySelectorAll(".holder")].map(holder => {
 		const from = holder.getBoundingClientRect();
-		const all = [...holder.querySelectorAll("div")];
-		return [2, 60, 90].map(x => all.indexOf(document.elementFromPoint(from.x + x, from.y + 30)));
+		const all = [...holder.querySelectorAll("div, .label")];
+		return [2, 60, 90].flatMap(x => [8, 30].map(y => all.indexOf(document.elementFromPoint(from.x + x, from.y + y))));
 	});`)
 	require.NoError(t, err)
 	var want [][]int
@@ -84,7 +100,7 @@ func TestAFloatPaintsInTheOrderOfTheDocument(t *testing.T) {
 	for i, holder := range holders {
 		var all []*ui.Node
 		holder.Walk(func(n *ui.Node) bool {
-			if n != holder && !n.IsText() && n.Tag() == dom.Div {
+			if n != holder && !n.IsText() && (n.Tag() == dom.Div || n.HasClass("label")) {
 				all = append(all, n)
 			}
 
@@ -92,14 +108,11 @@ func TestAFloatPaintsInTheOrderOfTheDocument(t *testing.T) {
 		})
 		var got []int
 		for _, x := range []float32{2, 60, 90} {
-			from, on := holder.Box(), -1
-			at := d.ElementAt(geom.V2(from.X+x, from.Y+30))
-			for k, n := range all {
-				if n == at {
-					on = k
-				}
+			for _, y := range []float32{8, 30} {
+				from := holder.Box()
+				at := d.ElementAt(geom.V2(from.X+x, from.Y+y))
+				got = append(got, slices.Index(all, at))
 			}
-			got = append(got, on)
 		}
 		assert.Equal(t, want[i], got, orders[i])
 	}

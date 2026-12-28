@@ -429,7 +429,8 @@ type node struct {
 	// holdsFloats is set when a float is among its kids or under one of them: laid out
 	// in its parent's formatting context, it places floats there each time.
 	holdsFloats bool
-	// floatsAhead is box.Box.FloatsAhead.
+	// floatsAhead is set where a float stands among its kids ahead of lines that hold what
+	// the document has before it.
 	floatsAhead bool
 	// inLines is the float's place among the lines of the content it is in, nil for a
 	// float before any.
@@ -1519,6 +1520,11 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 	n.placeCuts(t.out.Of)
 }
 
+// shuffled is box.Box.Shuffled for n's box.
+func (n *node) shuffled() bool {
+	return n.floatsAhead || n.inline != nil && len(n.kids) > 0
+}
+
 // writeBox writes n's box from its final placement: its size and place in its parent's
 // box (placed), its edges, what it scrolls, its bars, tracks and columns. It leaves the
 // placement in the node's own frame, for what the node holds to be written in.
@@ -1564,7 +1570,7 @@ func (t *tree) writeBox(n *node, parent *node, placed bool) {
 	b.Scrollbar = endBars(b.Style, f.scrollbar)
 	b.Wrap = box.Edges{Top: n.captionRoom[0], Bottom: n.captionRoom[1]}
 	b.Cut = n.cut
-	b.FloatsAhead = n.floatsAhead
+	b.Shuffled = n.shuffled()
 	b.Discarded = n.discarded
 	b.Option = n.option
 	b.Grid = n.gridTracks()
