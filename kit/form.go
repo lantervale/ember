@@ -12,7 +12,10 @@ import (
 // their column unless SetFieldWidth gives them one width; a field with a
 // width of its own keeps it.
 func Form(rows ...*ui.Node) *ui.Node {
-	f := newBox(ui.Class("kit-form"))
+	f := newBox(
+		ui.Class("kit-form"),
+		ui.BaseStyle(formStyle),
+	)
 	f.Append(rows...)
 	return f
 }

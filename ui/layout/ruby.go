@@ -437,13 +437,10 @@ func annotate(n *node) {
 	}
 }
 
-// annotationStyle is st as an annotation is laid out in: its lines
-// centred over its base and as tall as its font, whatever its
-// line-height, as Chrome's.
+// annotationStyle is st as an annotation is laid out in: its lines as
+// tall as its font, whatever its line-height, as Chrome's.
 func annotationStyle(st *computed.Computed) *computed.Computed {
 	c := st.Clone()
-	c.TextAlign = computed.Center
-	c.AlignLast = computed.LastLine{}
 	c.LineHeight = computed.LineHeight{Normal: true}
 
 	return c

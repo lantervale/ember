@@ -1059,6 +1059,17 @@ const (
 	RubyUnder
 )
 
+// RubyAlign is ruby-align: how the text of a ruby's base or annotation stands
+// in a column wider than it.
+type RubyAlign uint8
+
+const (
+	RubySpaceAround RubyAlign = iota
+	RubySpaceBetween
+	RubyCenter
+	RubyStart
+)
+
 // RubyPart is the part of a ruby an element's display makes it.
 type RubyPart uint8
 
@@ -1534,7 +1545,7 @@ type Text struct {
 	Color           color.Color
 	TextAlign       TextAlign
 	AlignLast       LastLine
-	// Justify is text-justify, its computed keyword; JustifyNone alone is laid out.
+	// Justify is text-justify, its computed keyword; inter-character is laid out as auto.
 	Justify string
 	// Interactivity is interactivity, its computed keyword, "" for auto;
 	// nothing makes an inert subtree of it yet.
@@ -1654,6 +1665,8 @@ type Text struct {
 	// RubyPosition is ruby-position: a ruby's annotations over its bases
 	// or under them.
 	RubyPosition RubyPosition
+	// RubyAlign is ruby-align.
+	RubyAlign RubyAlign
 	// HyphenChar is hyphenate-character's string when HyphenChosen,
 	// else it is auto.
 	HyphenChar   string
@@ -1775,6 +1788,9 @@ func (t *Text) MinAnywhere() bool { return t.BreakAnywhere || t.WordBreak == Wor
 
 // JustifyNone is the text-justify under which no space of the text grows.
 const JustifyNone = "none"
+
+// JustifyInterWord is the text-justify under which its spaces alone grow.
+const JustifyInterWord = "inter-word"
 
 // RuleBreak is where a gap rule is cut (CSS Gaps): normal, none or
 // intersection.
