@@ -15,7 +15,7 @@ func movedStates(n *dom.Node) dom.State {
 	if data.Dirty&dom.DirtyState == 0 {
 		return 0
 	}
-	return n.State() ^ data.StyledState
+	return dom.StateOf(n) ^ data.StyledState
 }
 
 // reaches adds to r.reach the subjects of the selectors that read one of
@@ -323,7 +323,7 @@ func closedSlot(n *dom.Node) bool {
 	if p == nil || p.Behaviour() != dom.Disclosure {
 		return false
 	}
-	if _, open := p.Attr("open"); open || p.State().Has(dom.Open) {
+	if _, open := p.Attr("open"); open || dom.StateOf(p).Has(dom.Open) {
 		return false
 	}
 

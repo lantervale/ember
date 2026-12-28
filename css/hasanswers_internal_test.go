@@ -151,7 +151,7 @@ func likeOf(n *dom.Node) *dom.Node {
 		return dom.NewText(n.Text())
 	}
 	like := el(n.Tag(), n.ID(), n.Classes()...)
-	like.SetState(dom.Hover, n.State().Has(dom.Hover))
+	dom.SetState(like, dom.Hover, dom.StateOf(n).Has(dom.Hover))
 	for _, kid := range n.Children() {
 		like.Append(likeOf(kid))
 	}
@@ -190,8 +190,8 @@ func randomChange(r *rand.Rand, root *dom.Node, away []*dom.Node) (string, []*do
 		n.AddClass(class)
 		return n.ID() + " gets " + class, away
 	case kind == 3:
-		on := !n.State().Has(dom.Hover)
-		n.SetState(dom.Hover, on)
+		on := !dom.StateOf(n).Has(dom.Hover)
+		dom.SetState(n, dom.Hover, on)
 		return fmt.Sprintf("%s hovered %v", n.ID(), on), away
 	case kind == 4 && len(away) > 0:
 		back := away[len(away)-1]

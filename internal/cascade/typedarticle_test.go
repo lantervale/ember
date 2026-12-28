@@ -184,7 +184,7 @@ func TestTheTypedArticleIsStyled(t *testing.T) {
 	}
 	srgbNear(t, "a menu link, #36c", styleOf(link).Color, [4]float32{0x33 / 255.0, 0x66 / 255.0, 0xcc / 255.0, 1})
 
-	first.SetState(dom.Hover, true)
+	dom.SetState(first, dom.Hover, true)
 	root.AddClass("skin-night")
 	tr.Compute(root, []*rules.Sheet{typedArticleSheet(t)})
 

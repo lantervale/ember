@@ -35,7 +35,7 @@ func TestTheInspectorLeavesTheNativeLookOutOfAControlOfAppearanceNone(t *testing
 			d := usual.Document(css.CSS(c.sheet))
 			d.Body().Append(button)
 			d.Layout(geom.V2(200, 100))
-			button.SetState(dom.Hover, true)
+			dom.SetState(button, dom.Hover, true)
 			d.Layout(geom.V2(200, 100))
 
 			got, known := css.ComputedValue(d, button, "background-color")

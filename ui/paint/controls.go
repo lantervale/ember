@@ -103,7 +103,7 @@ func (p *painter) topLayer(b *box.Box) bool {
 	if b.Kind != box.Element || b.Node == nil {
 		return false
 	}
-	if b.Node.State().Has(dom.PopoverOpen) {
+	if dom.StateOf(b.Node).Has(dom.PopoverOpen) {
 		return true
 	}
 	st := shown(b)
@@ -155,7 +155,7 @@ func (p *painter) rangeControl(e entry, c geom.Rect, st *computed.Computed, alph
 
 	part := partRect(e, c)
 	c.X, c.W = part.X, part.W
-	p.rangeParts(c, st, n.State(), float32(p.rangeAt(n).Fraction()), alpha)
+	p.rangeParts(c, st, dom.StateOf(n), float32(p.rangeAt(n).Fraction()), alpha)
 }
 
 func (p *painter) marks(e entry, alpha float32) {
@@ -247,7 +247,7 @@ func (p *painter) marks(e entry, alpha float32) {
 // ink where the accent is auto or the control unchecked.
 func (p *painter) accented(e entry, st *computed.Computed, alpha float32, ink color.Color) color.Color {
 	n := e.b.Node
-	checked := n.State().Has(dom.Checked)
+	checked := dom.StateOf(n).Has(dom.Checked)
 	switch m := p.machine(n).(type) {
 	case *control.Checkbox:
 		checked = m.Checked || m.Indeterminate
@@ -258,7 +258,7 @@ func (p *painter) accented(e entry, st *computed.Computed, alpha float32, ink co
 		return ink
 	}
 	light := computed.LightCheck(st.AccentColor)
-	accent := fade(computed.AccentShade(st.AccentColor, n.State().Shade(dom.Hover, dom.Active), light), alpha)
+	accent := fade(computed.AccentShade(st.AccentColor, dom.StateOf(n).Shade(dom.Hover, dom.Active), light), alpha)
 	r := geom.Rect{X: e.at.X, Y: e.at.Y, W: e.b.Size.X, H: e.b.Size.Y}
 	if inputType(n) == "radio" {
 		p.s.Border(r, min(r.W, r.H)/2, st.Border.Top, accent)
@@ -325,7 +325,7 @@ const radioGap = 1.5
 // radio draws a checked radio's dot in its colour, filling the content box
 // but radioGap.
 func (p *painter) radio(n *dom.Node, c geom.Rect, ink color.Color) {
-	checked := n.State().Has(dom.Checked)
+	checked := dom.StateOf(n).Has(dom.Checked)
 	if m, ok := p.machine(n).(*control.Radio); ok {
 		checked = m.Checked
 	}
@@ -335,7 +335,7 @@ func (p *painter) radio(n *dom.Node, c geom.Rect, ink color.Color) {
 }
 
 func (p *painter) checkbox(n *dom.Node, c geom.Rect, ink color.Color) {
-	checked, mixed := n.State().Has(dom.Checked), false
+	checked, mixed := dom.StateOf(n).Has(dom.Checked), false
 	if m, ok := p.machine(n).(*control.Checkbox); ok {
 		checked, mixed = m.Checked, m.Indeterminate
 	}
@@ -399,7 +399,7 @@ func (p *painter) rangeMarks(n *dom.Node, c geom.Rect, st *computed.Computed, al
 	track, fill, thumb := ownRange(c, st, float32(p.rangeAt(n).Fraction()))
 	r := min(track.W, track.H) / 2
 	p.s.RoundRect(track, r, trackInk(st, alpha))
-	s := n.State()
+	s := dom.StateOf(n)
 	if fill.W > 0 && fill.H > 0 {
 		p.s.RoundRect(fill, r, shaded(accentInk(st, 1), s.Shade(dom.Hover, dom.Active), alpha))
 	}
@@ -566,7 +566,7 @@ var (
 
 // editing is a focused text field's machine, laid out, nil otherwise.
 func (p *painter) editing(b *box.Box) *control.Text {
-	if !marked(b) || !b.Node.State().Has(dom.Focus) {
+	if !marked(b) || !dom.StateOf(b.Node).Has(dom.Focus) {
 		return nil
 	}
 	var t *control.Text

@@ -560,7 +560,7 @@ func Match(t testing.TB, d *ui.Document, size geom.Vec2) Report {
 			if node == nil {
 				continue
 			}
-			name := path(n) + "::" + node.Pseudo().String()
+			name := path(n) + "::" + dom.PseudoOf(node).String()
 			w, ok := chromes[node]
 			if !ok {
 				t.Errorf("%s: ember has a box %v, Chrome none", name, node.Box())

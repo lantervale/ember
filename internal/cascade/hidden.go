@@ -50,7 +50,7 @@ func (r *restyler) unstyle(n *dom.Node) {
 		r.forget(n, data)
 	}
 	data.Style, data.Shown = nil, nil
-	data.StyledState = n.State()
+	data.StyledState = dom.StateOf(n)
 	data.Changed = data.Changed[:0]
 	data.Settle(false)
 	data.Dirty = 0

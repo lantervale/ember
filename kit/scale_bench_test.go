@@ -69,7 +69,7 @@ func BenchmarkScale(b *testing.B) {
 				on := false
 				for range b.N {
 					on = !on
-					mid.SetState(dom.Hover, on)
+					dom.SetState(mid, dom.Hover, on)
 					d.Layout(viewport())
 				}
 			})

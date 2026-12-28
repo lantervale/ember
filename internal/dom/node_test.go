@@ -67,12 +67,12 @@ func TestSettersMarkOnlyRealChanges(t *testing.T) {
 	n := NewElement(Div)
 	n.SetAttr("type", "text")
 	n.AddClass("a")
-	n.SetState(Hover, true)
+	SetState(n, Hover, true)
 	n.SetAttr("style", "")
 	clean(n)
 	n.SetAttr("type", "text")
 	n.AddClass("a")
-	n.SetState(Hover, true)
+	SetState(n, Hover, true)
 	n.SetAttr("style", "")
 	assert.Zero(t, Data(n).Dirty)
 }
@@ -129,7 +129,7 @@ func TestANamedElementIsOfTheUnknownTagAndCarriesItsName(t *testing.T) {
 func TestAShadowIsOutsideTheChildren(t *testing.T) {
 	n := NewElement(Input)
 	clean(n)
-	n.SetShadow("Heron", false)
+	SetShadow(n, "Heron", false)
 	s := Data(n).Shadow()
 	assert.Equal(t, "Heron", s.Text())
 	assert.Same(t, n, s.Parent())
@@ -137,9 +137,9 @@ func TestAShadowIsOutsideTheChildren(t *testing.T) {
 	assert.Equal(t, DirtyLayout, Data(n).Dirty)
 
 	clean(n)
-	n.SetShadow("Heron", false)
+	SetShadow(n, "Heron", false)
 	assert.Zero(t, Data(n).Dirty)
-	n.SetShadow("who", true)
+	SetShadow(n, "who", true)
 	assert.True(t, Data(n).Placeholder())
 	assert.Same(t, s, Data(n).Shadow())
 }
@@ -208,20 +208,20 @@ func TestColsGivenToATableGoInAColgroup(t *testing.T) {
 
 func TestAnElementKeepsWhetherItIsEmpty(t *testing.T) {
 	div, span := NewElement(Div), NewElement(Span)
-	assert.True(t, div.State().Has(Empty))
+	assert.True(t, StateOf(div).Has(Empty))
 	text := NewText("")
 	div.Append(text)
-	assert.True(t, div.State().Has(Empty), "empty text leaves it empty")
+	assert.True(t, StateOf(div).Has(Empty), "empty text leaves it empty")
 	clean(div)
 	text.SetText("x")
-	assert.False(t, div.State().Has(Empty))
+	assert.False(t, StateOf(div).Has(Empty))
 	assert.Equal(t, DirtyState|DirtyDescendant, Data(div).Dirty, "a state css reads, with no style of its own to redo")
 	text.Remove()
-	assert.True(t, div.State().Has(Empty))
+	assert.True(t, StateOf(div).Has(Empty))
 	div.Append(span)
-	assert.False(t, div.State().Has(Empty))
+	assert.False(t, StateOf(div).Has(Empty))
 	div.SetText("")
-	assert.True(t, div.State().Has(Empty))
+	assert.True(t, StateOf(div).Has(Empty))
 }
 
 func TestTheRootKeepsTheLanguageAndWhatCssMustRedo(t *testing.T) {
