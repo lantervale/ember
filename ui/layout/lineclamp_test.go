@@ -1,6 +1,7 @@
 package layout //nolint:testpackage // tests the layout tree and its unexported helpers
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -114,6 +115,36 @@ func TestTheEllipsisOfAClampComesAfterWhateverEndsItsLine(t *testing.T) {
 			assert.InDelta(t, c.x, at.X, 0.01)
 			assert.InDelta(t, 10, at.Y, 0.01, "on the second line")
 		})
+	}
+}
+
+// The last line shown is blank, as in a text that keeps its line breaks: it holds nothing at all,
+// where every other line has a piece at least.
+func TestAClampEndsOnABlankLine(t *testing.T) {
+	for name, c := range map[string]struct {
+		space computed.WhiteSpace
+		said  string
+		lines int
+	}{
+		"between two lines":              {computed.Pre, "HH\n\nHH", 2},
+		"before the first":               {computed.Pre, "\n\nHH", 1},
+		"wrapped":                        {computed.PreWrap, "HH\n\nHH", 2},
+		"after a line separator, normal": {computed.Normal, "\u2028HH", 1},
+	} {
+		for _, keeps := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s, -webkit-: %v", name, keeps), func(t *testing.T) {
+				d := el(dom.Div, func(st *computed.Computed) {
+					clamped(c.lines, keeps)(st)
+					st.WhiteSpace = c.space
+				}, text(c.said))
+
+				at, ok := ellipsisAt(lay(el(dom.Div, block, d), 200).Of[d])
+
+				require.True(t, ok)
+				assert.Zero(t, at.X, "alone on its line, as Chrome's")
+				assert.InDelta(t, 10*(c.lines-1), at.Y, 0.01)
+			})
+		}
 	}
 }
 

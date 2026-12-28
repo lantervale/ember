@@ -16,10 +16,11 @@ import (
 // frame either way.
 func (d *Document) rebuilds(why string, animating bool) bool {
 	moved := d.replay.moving
-	d.replay.moving = d.replay.moving[:0]
+	moving := d.replay.spared[:0]
 	for n := range d.moving() {
-		d.replay.moving = append(d.replay.moving, n)
+		moving = append(moving, n)
 	}
+	d.replay.moving, d.replay.spared = moving, moved
 	d.replay.rebuilt = false
 	only := why == repaintChanged && !d.replay.repaint || why == repaintTransition
 	if !only || !d.replay.recorded || kept.Now() == kept.Off || d.replay.glided || d.listOpen() {

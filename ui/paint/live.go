@@ -785,62 +785,43 @@ func (p *painter) placedMove(part livePart) geom.Vec2 {
 	}
 	at := At(part.e.b, p.scale)
 	was := part.xf.Xform(part.e.at)
-	now := p.outerNow(part, at.Sub(part.e.at)).Xform(at)
+	now := p.outerNow(part).Xform(at)
 
 	return now.Sub(was)
 }
 
-// outerNow is the transform part is drawn under now, for a context without
-// its box's own: the one it was painted under, part.xf (the base, a Document's
-// zoom, an iframe's turn, its ancestors' transforms), with each
-// transformed ancestor of its own tree taken back from where it stood at
-// the paint, moved as the box was, and put where it stands now. A turned
-// ancestor scrolled with the page turns about its new place, so the box
-// under it moves by the scroll alone. A box of the top layer, or a
-// ::backdrop, is painted under the base, free of its ancestors' transforms
-// (page), so none of them counts for it: one of scale(0) has no inverse
-// and would send it to the ancestor's origin. What an element draws inside
-// itself, an iframe's page, a caret, is under the element's own transform
-// too.
-func (p *painter) outerNow(part livePart, moved geom.Vec2) geom.Transform2D {
-	round := ancestorsOf(part.e.b)
-	if isBackdrop(part.e.b) || p.topLayer(part.e.b) {
-		round = nil
-	}
-	if part.kind != liveStack {
-		round = append(round, part.e.b)
+// outerNow is the transform part is drawn under now, for a context without its box's own:
+// the base, then that of each transformed box round it where the box stands now, as page
+// and context have them. Where none of them moved it is part.xf to the bit, so a clip met
+// in that one is known for one (view). What an element draws inside itself, an iframe's
+// page, a caret, is under the element's own transform too.
+func (p *painter) outerNow(part livePart) geom.Transform2D {
+	if part.kind == liveStack {
+		return p.roundNow(part.e.b)
 	}
 
-	was := geom.Identity2D()
-	now := geom.Identity2D()
-	for _, a := range round {
-		st := shown(a)
-		if !a.Transformable() || !st.Transformed() {
-			continue
-		}
-		at := At(a, p.scale)
-		was = was.Mul(st.TransformAt(at.Sub(moved), a.Size))
-		now = now.Mul(st.TransformAt(at, a.Size))
-	}
-
-	if was == now {
-		// taken back and put again, it would be off by a rounding, and a clip met in it
-		// not known for one (view)
-		return part.xf
-	}
-
-	return part.xf.Mul(was.Inverse()).Mul(now)
+	return p.insideNow(part.e.b)
 }
 
-// ancestorsOf is b's ancestors from the root down.
-func ancestorsOf(b *box.Box) []*box.Box {
-	var up []*box.Box
-	for a := b.Parent; a != nil; a = a.Parent {
-		up = append(up, a)
+// roundNow is the transform b is drawn under now, its own left out: the base for one of the
+// top layer and a ::backdrop, which page draws free of their ancestors' transforms.
+func (p *painter) roundNow(b *box.Box) geom.Transform2D {
+	if b.Parent == nil || isBackdrop(b) || p.topLayer(b) {
+		return p.base
 	}
-	slices.Reverse(up)
 
-	return up
+	return p.insideNow(b.Parent)
+}
+
+// insideNow is the transform what b holds is drawn under now.
+func (p *painter) insideNow(b *box.Box) geom.Transform2D {
+	round := p.roundNow(b)
+	st := shown(b)
+	if !b.Transformable() || !st.Transformed() {
+		return round
+	}
+
+	return round.Mul(st.TransformAt(At(b, p.scale), b.Size))
 }
 
 // Placed reports whether the last replay placed a chunk by reference: a

@@ -30,8 +30,9 @@ type replay struct {
 	// (decision 0286); rebuilt is whether this frame did so.
 	changed, rebuilt bool
 	// moving are the elements whose shown values moved in the last frame:
-	// the chunks holding them are drawn again once the move ends.
-	moving []*dom.Node
+	// the chunks holding them are drawn again once the move ends. spared is
+	// the list before it, whose room the next one takes.
+	moving, spared []*dom.Node
 	// invalidated is set by Invalidate until the next frame: a canvas drawn
 	// in its place, covered, then repaints the frame.
 	invalidated bool
@@ -151,8 +152,8 @@ func dragging(in *input.State) bool {
 	return in.Down(input.MouseLeft) || in.Down(input.MouseRight) || in.Down(input.MouseMiddle)
 }
 
-// movesApart reports whether what moved this frame is only what elements
-// show, each in a stacking context the last paint drew in a gap of its
+// movesApart reports whether what moved this frame, or in the last one and
+// stopped, is only what elements show, each in a stacking context the last paint drew in a gap of its
 // own, which a replay round them draws again: no scroll glided.
 func (d *Document) movesApart() bool {
 	if d.replay.glided {
@@ -163,6 +164,12 @@ func (d *Document) movesApart() bool {
 			return false
 		}
 	}
+	for _, n := range d.replay.moving {
+		if !d.replay.live.Apart(n) {
+			return false
+		}
+	}
+
 	return true
 }
 
