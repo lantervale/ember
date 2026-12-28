@@ -110,6 +110,9 @@ type chunk struct {
 	rebuild bool
 	// outside is what the drawing round a stacking context took of it.
 	outside standing
+	// across and down are set on a placeable one under a clip of its page bounded that way: as
+	// the page scrolls the clip moves with it, and the box does not.
+	across, down bool
 }
 
 // standing is what the drawing round a stacking context's box takes of the
@@ -482,6 +485,9 @@ func (p *painter) endStackGap(at stackAt) {
 		return
 	}
 	k.chunk = true
+	if k.placeable {
+		k.across, k.down = boundedClips(k.part.e.clip)
+	}
 	k.part.e.clip = l.keep(k.part.e.clip, p.shift)
 	k.part.e.cut = l.keep(k.part.e.cut, p.shift)
 	l.frame = liveFrame{keep: p.keep, sel: p.sel, inactive: p.inactive, system: p.system, canvas: p.canvas,
@@ -650,6 +656,21 @@ func (l *LiveSet) Keep(c *twod.Canvas) {
 	}
 }
 
+// boundedClips reports whether a clip of the chain c but the viewport's is bounded across,
+// and whether one is down.
+func boundedClips(c *clip) (bool, bool) {
+	across, down := false, false
+	for ; c != nil; c = c.parent {
+		if c.by != nil && c.by.Kind == box.Viewport {
+			continue
+		}
+		across = across || c.rect.W < unbounded
+		down = down || c.rect.H < unbounded
+	}
+
+	return across, down
+}
+
 // gapsOf is where k's kids lie in its drawing, in a scratch slice read
 // before the next call.
 func (l *LiveSet) gapsOf(k *chunk) []twod.Gap {
@@ -661,24 +682,24 @@ func (l *LiveSet) gapsOf(k *chunk) []twod.Gap {
 	return l.kidGaps
 }
 
-// PlacesAll reports whether each of boxes is a chunk kept by reference,
-// which a replay draws again placed by its move: a frame in which only
-// they and the viewport's scroll moved places everything, painting
-// nothing.
-func (l *LiveSet) PlacesAll(boxes []*box.Box) bool {
+// PlacesAll reports whether each of boxes, which moved in a page scrolled by
+// by, is a chunk kept by reference, which a replay draws again placed by its
+// move: a frame in which only they and the viewport's scroll moved places
+// everything, painting nothing. Not one under a clip that scrolls away over it.
+func (l *LiveSet) PlacesAll(boxes []*box.Box, by geom.Vec2) bool {
 	for _, b := range boxes {
-		if !l.places(b) {
+		if !l.places(b, by) {
 			return false
 		}
 	}
 	return true
 }
 
-func (l *LiveSet) places(b *box.Box) bool {
+func (l *LiveSet) places(b *box.Box, by geom.Vec2) bool {
 	for i := 1; i < len(l.nodes); i++ {
 		k := &l.nodes[i]
 		if k.kept && k.part.e.b == b {
-			return true
+			return !(k.across && by.X != 0 || k.down && by.Y != 0)
 		}
 	}
 	return false

@@ -2,6 +2,7 @@ package draw
 
 import (
 	"fmt"
+	"image"
 	"math"
 	"slices"
 
@@ -379,16 +380,34 @@ func (b Batch) within(o Batch, tol float32) bool {
 	near := closeRect(b.Clip, o.Clip, tol) &&
 		sameRound(b.Round, o.Round, tol) &&
 		closeTo(b.Cut.ToMask.Origin, o.Cut.ToMask.Origin, tol) &&
-		closeTo(b.ToBackdrop.Origin, o.ToBackdrop.Origin, tol)
+		closeTo(b.ToBackdrop.Origin, o.ToBackdrop.Origin, tol) &&
+		sameMask(b.Cut.Mask, o.Cut.Mask)
 	if !near {
 		return false
 	}
 	b.Clip = o.Clip
 	b.Round = o.Round
 	b.Cut.ToMask.Origin = o.Cut.ToMask.Origin
+	b.Cut.Mask = o.Cut.Mask
 	b.ToBackdrop.Origin = o.ToBackdrop.Origin
 
 	return b == o
+}
+
+// sameMask reports whether a and b cut the same: one mask, or two of the same pixels, each a
+// step apart at most, as one made again for another place on the surface rounds.
+func sameMask(a, b *render.Texture) bool {
+	if a == b {
+		return true
+	}
+	if a == nil || b == nil {
+		return false
+	}
+	p, ok := a.Image.(*image.RGBA)
+	q, too := b.Image.(*image.RGBA)
+	near := func(m, n uint8) bool { return max(m, n)-min(m, n) <= 1 }
+
+	return ok && too && p.Rect == q.Rect && slices.EqualFunc(p.Pix, q.Pix, near)
 }
 
 // sameRound reports whether a and b cut the same rounded rect, at most

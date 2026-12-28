@@ -1208,7 +1208,7 @@ func (d *Document) refresh(size geom.Vec2, media conditions.Media) {
 		return
 	}
 	places := viewportScrolled && !scrollerMoved && !d.listOpen()
-	if places && d.chunked() && d.replay.live.PlacesAll(shifted) {
+	if places && d.chunked() && d.replay.live.PlacesAll(shifted, d.snappedScroll().Sub(d.replay.chunk.at)) {
 		d.replay.scrolled = true
 	} else {
 		d.replay.repaint = true
