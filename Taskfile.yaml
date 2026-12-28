@@ -85,7 +85,7 @@ tasks:
       - go run ./ui/internal/emberdiff -base '{{.BASE}}'
 
   test:kit-diff:
-    desc: "Compute the style of every kit part, with every option and state, in every container, and the states two at a time, at BASE (default origin/main) and in the working tree, and list each property that changed, with the parts and the containers it changed in. Pictures show parts that stand alone; this shows what two parts do to each other. Run it on any change to the kit's rules or to a part's own style, and say its result in the pull request; six to ten minutes, no GPU"
+    desc: "Compute the style of every kit part, with every option and state, in every container, and the states two at a time, at BASE (default origin/main) and in the working tree, and list each property that changed, with the parts and the containers it changed in. Pictures show parts that stand alone; this shows what two parts do to each other. Run it on any change to the kit's rules or to a part's own style, and say its result in the pull request; eight to twelve minutes, no GPU"
     vars:
       BASE: '{{.BASE | default "origin/main"}}'
     cmds:
