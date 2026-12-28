@@ -91,10 +91,11 @@ func (e *Editor) Selected() string {
 	return string(e.text[from:to])
 }
 
-// SetText replaces the text without an undo step, keeping the caret and
-// selection inside it.
+// SetText replaces the text by a program's, without an undo step, keeping the caret and
+// selection inside it. It takes every character but the line breaks of a one-line text,
+// as a browser's field does.
 func (e *Editor) SetText(text string) {
-	e.text = []rune(e.clean(text))
+	e.text = []rune(e.withItsBreaks(text))
 	e.caret, e.anchor = e.fit(e.caret), e.fit(e.anchor)
 	e.typing = false
 }
@@ -116,7 +117,21 @@ func (e *Editor) Select(from, to int) {
 
 func (e *Editor) fit(i int) int { return min(max(i, 0), len(e.text)) }
 
-// clean is text as the editor takes it: control characters go, and so do
+// withItsBreaks is text with each line break written "\n", or with none unless multiline.
+func (e *Editor) withItsBreaks(text string) string {
+	if !strings.ContainsAny(text, "\r\n") {
+		return text
+	}
+
+	broken := "\n"
+	if !e.Multiline {
+		broken = ""
+	}
+
+	return strings.NewReplacer("\r\n", broken, "\r", broken, "\n", broken).Replace(text)
+}
+
+// clean is text typed or pasted as the editor takes it: control characters go, and so do
 // line breaks and tabs unless multiline, where a one-line input has a
 // space instead.
 func (e *Editor) clean(text string) string {

@@ -1,5 +1,5 @@
 /* Table: a dark rounded well, muted 11px titles, 13px rows striped faintly, the selected one an amber band. */
-.kit-table { overflow: auto; background-color: #1f1b18; border: 1px solid var(--window-edge); border-radius: 6px; color: var(--light-text); font-size: 13px; text-shadow: none; }
+.kit-table { overflow: auto; background-color: var(--well-color); border: 1px solid var(--window-edge); border-radius: 6px; color: var(--light-text); font-size: 13px; text-shadow: none; }
 .kit-table > kit-table-grid { width: 100%; border-spacing: 0; }
 .kit-table > kit-table-grid:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
 .kit-table.kit-no-header kit-table-titles { display: none; }
@@ -29,4 +29,4 @@
 /* The old ember/ui's 1px separators between the titles. */
 .kit-table :is(kit-table-title, th):not(:first-child) { border-left: 1px solid var(--window-edge); }
 /* The titles stay above the rows as they scroll, as the old ember/ui's do. */
-.kit-table kit-table-titles :is(kit-table-title, th) { position: sticky; top: 0; z-index: 1; background-color: #1f1b18; }
+.kit-table kit-table-titles :is(kit-table-title, th) { position: sticky; top: 0; z-index: 1; background-color: var(--well-color); }

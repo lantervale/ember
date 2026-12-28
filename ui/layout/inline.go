@@ -636,7 +636,7 @@ func letterOf(text *dom.Node, shown string) (*dom.Node, int) {
 		return nil, 0
 	}
 	end := dom.Data(text).LetterEnd()
-	if kids := g.Children(); end > len(shown) || len(kids) != 1 || !strings.HasSuffix(shown[:end], kids[0].Text()) {
+	if end > len(shown) || dom.ChildCount(g) != 1 || !strings.HasSuffix(shown[:end], dom.FirstChild(g).Text()) {
 		return nil, 0
 	}
 	return g, end

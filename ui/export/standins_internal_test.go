@@ -157,3 +157,13 @@ func TestAPageWithoutStandInsIsWrittenAsBefore(t *testing.T) {
 	assert.Contains(t, page, "\ninput { color: red; }")
 	assert.NotContains(t, page, nameMark)
 }
+
+func TestAModalShownAsAPopoverIsNotWrittenClosed(t *testing.T) {
+	d := usual.Document()
+	panel := ui.Element("x-panel", ui.Modal(), ui.Attr("popover", ""))
+	d.Body().Append(panel)
+	d.ShowPopover(panel, nil)
+	d.Layout(geom.V2(200, 100))
+
+	assert.NotContains(t, written(t, d), closedAttribute+`=""`)
+}

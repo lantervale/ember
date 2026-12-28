@@ -513,12 +513,15 @@ func (d *Document) paintImage(url string) *twod.Texture {
 // animate shows each animation's frame at the clock, and repaints where
 // one changed. An animation moves only while the last paint drew it,
 // as Chrome's only moves in view: drawn again within the play it left,
-// it shows the frame of the moment; past it, the next play begins.
+// it shows the frame of the moment; past it, the next play begins. The
+// window's Document says how they play (AnimatedPictures).
 func (d *Document) animate() {
+	play := d.outermost().picturePlay
+	d.playAs(play)
 	for url, p := range d.playing {
 		back := d.drawnPictures[url] && !p.shown
 		p.shown = d.drawnPictures[url]
-		if p.done || !p.shown || p.start < 0 {
+		if play == PlayNever || p.done || !p.shown || p.start < 0 {
 			continue
 		}
 		whole := p.pic.Whole().Seconds()
@@ -535,12 +538,10 @@ func (d *Document) animate() {
 			}
 		}
 		i := p.pic.Within(time.Duration(t * float64(time.Second)))
-		if plays := p.pic.Plays; plays > 0 && p.played >= plays {
+		if p.playedOut(play) {
 			p.done, i = true, p.pic.Len()-1
 		}
-		if i != p.frame {
-			p.frame, p.tex.Image = i, p.pic.Frame(i)
-			p.tex.Touch()
+		if p.show(i) {
 			d.replay.repaint = true
 		}
 	}

@@ -1,7 +1,6 @@
 package selectors
 
 import (
-	"slices"
 	"sync"
 
 	"github.com/lantervale/ember/internal/dom"
@@ -11,8 +10,8 @@ import (
 // still through it, answers: what has() answered for an anchor, as a
 // rule's :has() on an ancestor is asked once per subject under it,
 // 25,000 times for 25,000 spans; and an element's place among its
-// siblings, which a sibling combinator asks of each of them, found once
-// for them all. Outside a pass (a script's query between two changes)
+// siblings, which :nth-child() asks of each of them, found once for
+// them all. Outside a pass (a script's query between two changes)
 // the tree is asked afresh.
 //
 //nolint:gochecknoglobals // one restyle pass runs at a time
@@ -96,12 +95,16 @@ func BeginRestyle() func() {
 // looked for among its siblings each time, cheaper than remembering it.
 const fewSiblings = 8
 
-// placeOf is e's place among kids, its parent's children: during a pass,
-// once e's family is large, the places of them all are worked out at
-// once and remembered.
-func placeOf(kids []*dom.Node, e *dom.Node) int {
-	if len(kids) <= fewSiblings {
-		return slices.Index(kids, e)
+// childIndex is e's place among its parent's element children, from 1; 0 without a parent.
+// During a pass, once e's family is large, the places of them all are worked out at once
+// and remembered.
+func childIndex(e *dom.Node) int {
+	if !dom.IsChild(e) {
+		return 0
+	}
+	p := e.Parent()
+	if dom.ChildCount(p) <= fewSiblings {
+		return placeAmong(e, 1, false)
 	}
 
 	pass.Lock()
@@ -109,13 +112,17 @@ func placeOf(kids []*dom.Node, e *dom.Node) int {
 
 	if pass.depth == 0 {
 		pass.searched++
-		return slices.Index(kids, e)
+		return placeAmong(e, 1, false)
 	}
 	if place, known := pass.places[e]; known {
 		return place
 	}
-	for i, k := range kids {
-		pass.places[k] = i
+	place := 0
+	for c := range dom.ChildrenOf(p) {
+		if !c.IsText() {
+			place++
+			pass.places[c] = place
+		}
 	}
 	return pass.places[e]
 }
@@ -220,16 +227,14 @@ func has(rels []Selector, a *dom.Node) bool {
 		match := func(e *dom.Node) bool { return r.matchFrom(last, e, a, a.Parent()) }
 		if !r.combinators[0].Sibling() {
 			if last == 1 && r.combinators[0] == Child {
-				if slices.ContainsFunc(a.Children(), func(c *dom.Node) bool { return !c.IsText() && match(c) }) {
-					return true
+				for c := range dom.ChildrenOf(a) {
+					if !c.IsText() && match(c) {
+						return true
+					}
 				}
 			} else if below(a, match) {
 				return true
 			}
-			continue
-		}
-		p := a.Parent()
-		if p == nil {
 			continue
 		}
 		// The element after a that the relative selector's sibling
@@ -244,7 +249,7 @@ func has(rels []Selector, a *dom.Node) bool {
 		}
 		deep := k < len(r.combinators)
 		n := 0
-		for _, c := range p.Children()[placeOf(p.Children(), a)+1:] {
+		for c := dom.NextSibling(a); c != nil; c = dom.NextSibling(c) {
 			if c.IsText() {
 				continue
 			}

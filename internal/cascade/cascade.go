@@ -582,16 +582,20 @@ func (m *matcher) matched(e *dom.Node, sheets []*rules.Sheet, inline []rules.Dec
 }
 
 // matchedFor is matched for the element's pseudo-element pseudo ("" for the element
-// itself); a pseudo-element takes no inline declarations.
+// itself); a pseudo-element takes no inline declarations, but a placeholder those of the
+// styles e is given for it.
 func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.Declaration, pseudo string) []applied {
 	if m.best == nil {
 		m.best = map[int]ranked{}
 	}
 	m.out, m.groups, m.decls = m.out[:0], m.groups[:0], m.decls[:0]
 	m.self, m.native = pseudo != "", false
-	if pseudo == "" {
+	switch pseudo {
+	case rules.PlaceholderPart:
+		m.baseStyles(e, pseudo)
+	case "":
 		m.closedModal(e)
-		m.baseStyles(e)
+		m.baseStyles(e, "")
 		rememberInherited(e, m.decls)
 		m.grouped(m.hints, applied{level: authorNormal, layer: math.MaxInt32})
 	}
@@ -622,7 +626,11 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 			m.groupedByLevel(s.Rules[r].Declarations(), si < m.defaults, rank)
 		}
 	}
-	if pseudo == "" {
+	switch pseudo {
+	case rules.PlaceholderPart:
+		m.own = appendOwnOf(m.own[:0], e, pseudo)
+		m.ownByLevel(m.own, applied{Inline: true})
+	case "":
 		m.own = appendOwn(m.own[:0], e, inline)
 		rememberInherited(e, m.own)
 		m.ownByLevel(m.own, applied{Inline: true})

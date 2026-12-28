@@ -8,8 +8,10 @@ import (
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -193,6 +195,32 @@ func TestAClosedModalIsHiddenWhateverItsStyleSays(t *testing.T) {
 			l.doc.Close(n, "")
 			l.frames(1)
 			assert.Zero(t, n.Box(), "closed again")
+		})
+	}
+}
+
+// Shown as a popover it has no open attribute, and shows all the same: with a look that
+// asks whether a popover is shown, and with none.
+func TestAModalShownAsAPopoverShows(t *testing.T) {
+	for name, d := range map[string]*ui.Document{
+		"in the usual look": usual.Document(),
+		"in none":           ui.NewDocument(ui.Defaults()),
+	} {
+		t.Run(name, func(t *testing.T) {
+			n := ui.Element("x-panel", ui.Modal(), ui.Attr("popover", ""), ui.Text("Quit?"))
+			d.Body().Append(n)
+			shown := func() bool {
+				d.Layout(geom.V2(400, 300))
+
+				return n.Box() != geom.Rect{}
+			}
+			assert.False(t, shown())
+
+			d.ShowPopover(n, nil)
+			assert.True(t, shown())
+
+			d.HidePopover(n)
+			assert.False(t, shown())
 		})
 	}
 }

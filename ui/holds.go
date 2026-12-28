@@ -1,6 +1,9 @@
 package ui
 
-import "github.com/lantervale/ember/ui/control"
+import (
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/ui/control"
+)
 
 // controlOf is the control n stands for: n itself when it is one, else the only control of
 // that kind n holds, as a kit.Switch holds its check and a kit.Table its grid. With none, or
@@ -11,7 +14,7 @@ func (d *Document) controlOf(n *Node, kind func(*Node) bool) *Node {
 	}
 
 	var held []*Node
-	for _, c := range n.Children() {
+	for c := range dom.ChildrenOf(n) {
 		c.Walk(func(c *Node) bool {
 			if !kind(c) {
 				return len(held) < 2

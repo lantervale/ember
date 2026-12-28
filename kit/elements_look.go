@@ -30,6 +30,14 @@ var pressStyle = style.New(
 	style.Cursor(style.CursorDefault),
 )
 
+// tickStyle is what a kit-tick is before the style of its control, which builds on it.
+//
+//nolint:gochecknoglobals // made once, shared by every kit-tick
+var tickStyle = style.New(
+	style.Appearance(style.AppearanceAuto),
+	style.Cursor(style.CursorDefault),
+)
+
 // plainElementsLook lays out what holds others, and what is pressed.
 func plainElementsLook() []rule {
 	return []rule{
@@ -72,10 +80,6 @@ func controlElementsLook() []rule {
 			style.Overflow(style.OverflowAuto),
 			style.WhiteSpace(style.WhiteSpacePreWrap),
 			style.Cursor(style.CursorText),
-		),
-		typed(named(checkName),
-			style.Appearance(style.AppearanceAuto),
-			style.Cursor(style.CursorDefault),
 		),
 		typed(named(choiceName),
 			style.BackgroundRepeat(style.NoRepeat),

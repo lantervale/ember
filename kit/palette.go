@@ -82,6 +82,52 @@ var (
 	ButtonTextShadowColor = style.Custom("button-text-shadow-color", style.RGBA(0, 0, 0, 0.8))
 )
 
+// The colours several controls share, beside those above.
+//
+//nolint:gochecknoglobals // as the palette
+var (
+	// FieldColor is the background of a text input, a text area and a number field,
+	// --field-color.
+	FieldColor = style.Custom("field-color", style.RGBA(40, 33, 25, 0.95))
+
+	// FieldHoverBorderColor is their border under the pointer,
+	// --field-hover-border-color.
+	FieldHoverBorderColor = style.Custom("field-hover-border-color", style.Hex("#cdb58f"))
+
+	// DisabledBorderColor is the border of a field that is read-only or disabled, and of
+	// a disabled cell of a choice, --disabled-border-color.
+	DisabledBorderColor = style.Custom("disabled-border-color", style.RGBA(173, 151, 115, 0.45))
+
+	// TrackColor is the empty part of a slider and of a progress bar, --track-color.
+	TrackColor = style.Custom("track-color", style.RGBA(0, 0, 0, 0.7))
+
+	// SelectedColor is the selected tab, and the selected item of a sidebar,
+	// --selected-color.
+	SelectedColor = style.Custom("selected-color", style.Hex("#4a3826"))
+
+	// SelectedTextColor is the text of that item, --selected-text-color.
+	SelectedTextColor = style.Custom("selected-text-color", style.Hex("#fff"))
+
+	// ButtonSelectedColor is the chosen half of a switch made of buttons, as the list and
+	// the grid of a file dialog, --button-selected-color.
+	ButtonSelectedColor = style.Custom("button-selected-color", style.Hex("#4a423a"))
+
+	// WellColor is the box a table or a grid of thumbnails lies in, --well-color.
+	WellColor = style.Custom("well-color", style.Hex("#1f1b18"))
+)
+
+// The colours of a switch.
+//
+//nolint:gochecknoglobals // as the palette
+var (
+	// SwitchColor is the track of a switch that is off, --switch-color. On, it is
+	// AccentColor.
+	SwitchColor = style.Custom("switch-color", style.Hex("#3a332c"))
+
+	// SwitchKnobColor is its knob, --switch-knob-color.
+	SwitchKnobColor = style.Custom("switch-knob-color", style.Hex("#f4ede4"))
+)
+
 // The colours of a table's rows.
 //
 //nolint:gochecknoglobals // as the palette
