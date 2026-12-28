@@ -58,7 +58,7 @@ body { font: 20px Format; letter-spacing: 4px; }`))
 			}
 		}
 
-		return word.Box().W, letters
+		return doc.BorderBox(word).W, letters
 	}
 
 	plainWidth, plain := lettersOf("char")

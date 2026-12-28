@@ -81,7 +81,8 @@ func TestAClickOnCasedTextPutsTheCaretWhereItFallsInTheValue(t *testing.T) {
 	require.True(t, ok)
 	b := d.tree.Of[field]
 	after := l.xs[6] // "STRASS"
-	in.SetMouse(geom.V2(field.Box().X+b.ContentRect().X+after-b.Scroll.X, field.Box().Y+field.Box().H/2))
+	in.SetMouse(geom.V2(d.BorderBox(field).X+b.ContentRect().X+after-b.Scroll.X,
+		d.BorderBox(field).Y+d.BorderBox(field).H/2))
 	w.RunFrames(1)
 	in.SetMouseButton(input.MouseLeft, true)
 	w.RunFrames(1)

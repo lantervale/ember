@@ -124,7 +124,7 @@ func TestAPopoverScrollsNoListItIsIn(t *testing.T) {
 	c.doc.ShowPopover(c.menu, nil)
 	c.w.RunFrames(2)
 
-	c.in.SetMouse(c.menu.Box().Center())
+	c.in.SetMouse(c.doc.BorderBox(c.menu).Center())
 	c.w.RunFrames(1)
 	c.in.AddWheel(geom.V2(0, 1))
 	c.w.RunFrames(settle)

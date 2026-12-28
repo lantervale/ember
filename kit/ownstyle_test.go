@@ -114,13 +114,13 @@ func TestAFormsFieldsStretchAgainAfterAWidthOfTheirOwn(t *testing.T) {
 	field := kit.TextInput("Ayla")
 	form := kit.Form(kit.Field("Name", field))
 	s := show(t, form)
-	stretched := field.Box().W
+	stretched := s.doc.BorderBox(field).W
 
 	kit.SetFieldWidth(form, 120)
 	s.frames(1)
-	assert.Equal(t, float32(120), field.Box().W)
+	assert.Equal(t, float32(120), s.doc.BorderBox(field).W)
 
 	kit.SetFieldWidth(form, 0)
 	s.frames(1)
-	assert.Equal(t, stretched, field.Box().W)
+	assert.Equal(t, stretched, s.doc.BorderBox(field).W)
 }

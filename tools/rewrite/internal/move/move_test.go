@@ -406,3 +406,36 @@ func TestAMethodIsCalledOnWhatItTook(t *testing.T) {
 	assert.Equal(t, "uses/uses.go:33:59: Remove: a method used as a value", report.Left[0].String())
 	assert.Equal(t, []move.Change{{File: "uses/uses.go", References: 7}}, report.Changed)
 }
+
+func TestAMethodIsCalledOnWhatIsBesideIt(t *testing.T) {
+	root := fixtures(t)
+	dir := filepath.Join(root, "beside")
+	box := move.Rule{
+		Name:     "box",
+		From:     "github.com/lantervale/ember/ui",
+		OnBeside: map[string]string{"Node.Box": "Document.BorderBox"},
+	}
+	want := read(t, dir)
+	for name, source := range read(t, filepath.Join(root, "want", "beside")) {
+		want[name] = source
+	}
+
+	report, err := move.Run(dir, []move.Rule{box}, true)
+
+	require.NoError(t, err)
+	got := read(t, dir)
+	for name := range want {
+		assert.Equal(t, want[name], got[name], name)
+	}
+	var left []string
+	for _, l := range report.Left {
+		left = append(left, l.String())
+	}
+	assert.Equal(t, []string{
+		"uses/uses.go:33:13: Box: no Document is at hand",
+		"uses/uses.go:39:72: Box: more than one Document is at hand: one, other",
+		"uses/uses.go:41:44: Box: no Document is at hand",
+		"uses/uses.go:43:74: Box: a method used as a value",
+	}, left)
+	assert.Equal(t, []move.Change{{File: "uses/uses.go", References: 6}}, report.Changed)
+}

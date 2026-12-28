@@ -108,5 +108,5 @@ func TestASettingAPlaceholderDoesNotTakeIsRefusedWithAWarning(t *testing.T) {
 
 	require.Len(t, doc.Warnings(), 1)
 	assert.Contains(t, doc.Warnings()[0].Error(), "a placeholder does not take width")
-	assert.Greater(t, field.Box().W, float32(60), "the field's width is its own")
+	assert.Greater(t, doc.BorderBox(field).W, float32(60), "the field's width is its own")
 }

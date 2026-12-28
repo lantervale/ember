@@ -12,6 +12,7 @@ import (
 	embercss "github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -43,7 +44,7 @@ func inMine(opts ...ui.DocumentOption) (*ui.Document, *ui.Node) {
 func wordWidth(doc *ui.Document, word *ui.Node) float32 {
 	doc.Layout(geom.V2(800, 600))
 
-	return word.Box().W
+	return doc.BorderBox(word).W
 }
 
 func TestAFontGivenInGoDrawsAsAFontFace(t *testing.T) {
@@ -56,7 +57,7 @@ func TestAFontGivenInGoDrawsAsAFontFace(t *testing.T) {
 
 	require.NotEqual(t, wordWidth(none, unnamed), want)
 	assert.InDelta(t, want, wordWidth(inGo, gos), 0)
-	assert.Equal(t, texts.Box(), gos.Box(), "its line as high")
+	assert.Equal(t, dom.BorderBoxOf(texts), dom.BorderBoxOf(gos), "its line as high")
 	assert.Empty(t, inGo.Warnings())
 	assert.Len(t, inGo.StyleSheets(), 1, "a font is no sheet")
 }

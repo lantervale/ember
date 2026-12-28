@@ -20,6 +20,11 @@ func (m moves) resolve(check *checker) {
 			m.onArgument[method] = true
 		}
 	}
+	for from, to := range m.onBeside {
+		if method, ok := declaring(check, from); ok {
+			m.onBeside[method] = to
+		}
+	}
 }
 
 // call is a call of a method a rule moves.

@@ -62,15 +62,16 @@ func TestTheMacsOwnFacesBreakTheirLinesAsInChrome(t *testing.T) {
 
 	// the local() face comes off the frame
 	own := paragraphs[len(paragraphs)-1]
-	before := own.Box().H
-	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline) && own.Box().H == before; {
+	before := d.BorderBox(own).H
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) && d.BorderBox(own).H == before {
 		d.Layout(size)
 		time.Sleep(10 * time.Millisecond)
 	}
 
 	apart := map[string]int{}
 	for i, p := range paragraphs {
-		if got := p.Box().H / 44; got != want[i] {
+		if got := d.BorderBox(p).H / 44; got != want[i] {
 			apart[names[i]]++
 			assert.Equal(t, want[i], got, "lines with %s", names[i])
 		}

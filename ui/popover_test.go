@@ -26,19 +26,19 @@ func TestAPopovertargetButtonTogglesItsPopoverUnderIt(t *testing.T) {
 	open := html.Button(ui.Class("b"), css.Style("left: 100px; top: 40px"), ui.Attr("popovertarget", "menu"))
 	menu := html.Div(ui.ID("menu"), ui.Class("p"), ui.Attr("popover", ""), ui.Text("menu"))
 	l := popoverDoc(t, open, menu)
-	require.Zero(t, menu.Box().W, "hidden, it is not displayed")
+	require.Zero(t, l.doc.BorderBox(menu).W, "hidden, it is not displayed")
 
 	l.clickAt(open)
 	assert.True(t, l.doc.PopoverOpen(menu))
 	assert.True(t, dom.StateOf(menu).Has(dom.PopoverOpen), ":popover-open")
 	assert.Same(t, open, l.doc.PopoverSource(menu))
-	b := menu.Box()
+	b := l.doc.BorderBox(menu)
 	assert.InDelta(t, 90, b.X, 0.5, "centred under the button that showed it")
 	assert.InDelta(t, 64, b.Y, 0.5)
 
 	l.clickAt(open)
 	assert.False(t, l.doc.PopoverOpen(menu), "the button toggles it")
-	assert.Zero(t, menu.Box().W)
+	assert.Zero(t, l.doc.BorderBox(menu).W)
 }
 
 func TestPopovertargetactionShowsOrHides(t *testing.T) {

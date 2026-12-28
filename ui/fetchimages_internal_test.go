@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func picture(t testing.TB, w, h int) []byte {
@@ -50,11 +51,12 @@ func TestAPictureNoFileHoldsIsFetchedOffTheFrameAndShownOnceItLands(t *testing.T
 
 	d.Layout(geom.V2(200, 100))
 	assert.Empty(t, d.Warnings(), "a picture on its way is no warning")
-	assert.NotEqual(t, float32(30), door.Box().W, "it has no size before it lands")
+	assert.NotEqual(t, float32(30), d.BorderBox(door).W, "it has no size before it lands")
 
 	d.fetching.Wait()
 	d.Layout(geom.V2(200, 100))
-	assert.Equal(t, geom.V2(30, 20), geom.V2(door.Box().W, door.Box().H), "laid out again at the picture's size")
+	assert.Equal(t, geom.V2(30, 20), geom.V2(d.BorderBox(door).W, d.BorderBox(door).H),
+		"laid out again at the picture's size")
 	d.Layout(geom.V2(200, 100))
 	d.fetching.Wait()
 	assert.Equal(t, []string{"https://art.test/door.png"}, a.urls, "asked once, as written")
@@ -68,10 +70,10 @@ func TestAPictureOnItsWayTakesTheProportionsOfItsAttributes(t *testing.T) {
 	d.Body().Append(Div(styleText("width: 300px"), view))
 
 	d.Layout(geom.V2(400, 400))
-	assert.InDelta(t, 200.4, view.Box().H, 0.01, "the room the attributes give, as Chrome's sheet")
+	assert.InDelta(t, 200.4, d.BorderBox(view).H, 0.01, "the room the attributes give, as Chrome's sheet")
 	d.fetching.Wait()
 	d.Layout(geom.V2(400, 400))
-	assert.InDelta(t, 200.4, view.Box().H, 0.01, "and the picture, landed, keeps it")
+	assert.InDelta(t, 200.4, d.BorderBox(view).H, 0.01, "and the picture, landed, keeps it")
 }
 
 func TestABackgroundIsFetchedWhenItIsFirstPainted(t *testing.T) {
@@ -95,7 +97,7 @@ func TestAFileWinsOverTheFetcher(t *testing.T) {
 	d.Body().Append(bow)
 	d.Layout(geom.V2(200, 100))
 	d.fetching.Wait()
-	assert.Equal(t, float32(16), bow.Box().W)
+	assert.Equal(t, float32(16), d.BorderBox(bow).W)
 	assert.Empty(t, a.urls)
 }
 
@@ -150,10 +152,10 @@ func TestAListStyleImageIsLaidOutWhenItLands(t *testing.T) {
 	text := Span(Text("item"))
 	d.Body().Append(Ul(Li(text)))
 	d.Layout(geom.V2(200, 100))
-	assert.NotEqual(t, want.Box().X, text.Box().X, "a bullet stands in its place on its way")
+	assert.NotEqual(t, dom.BorderBoxOf(want).X, dom.BorderBoxOf(text).X, "a bullet stands in its place on its way")
 	d.fetching.Wait()
 	d.Layout(geom.V2(200, 100))
-	assert.Equal(t, want.Box().X, text.Box().X, "laid out again once it landed")
+	assert.Equal(t, dom.BorderBoxOf(want).X, dom.BorderBoxOf(text).X, "laid out again once it landed")
 	assert.Equal(t, []string{"https://art.test/dot.png"}, a.urls)
 }
 

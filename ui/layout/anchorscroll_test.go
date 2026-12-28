@@ -42,13 +42,14 @@ func TestBoxesFollowTheirScrolledAnchor(t *testing.T) {
 	above := el("p", "position-area: top")
 	fixed := el("p", "position: fixed; bottom: anchor(top); right: anchor(left)")
 	scrolled(geom.V2(40, 70), below, above, fixed)
-	assert.Equal(t, geom.Rect{X: 162, Y: 122, W: 50, H: 30}, below.Box())
-	assert.Equal(t, geom.Rect{X: 97, Y: 52, W: 50, H: 30}, above.Box())
-	assert.Equal(t, geom.Rect{X: 32, Y: 52, W: 50, H: 30}, fixed.Box())
+	assert.Equal(t, geom.Rect{X: 162, Y: 122, W: 50, H: 30}, dom.BorderBoxOf(below))
+	assert.Equal(t, geom.Rect{X: 97, Y: 52, W: 50, H: 30}, dom.BorderBoxOf(above))
+	assert.Equal(t, geom.Rect{X: 32, Y: 52, W: 50, H: 30}, dom.BorderBoxOf(fixed))
 
 	flips := el("p", "bottom: anchor(top); left: anchor(left); position-try-fallbacks: flip-block")
 	scrolled(geom.V2(0, 100), flips)
-	assert.Equal(t, geom.Rect{X: 122, Y: 92, W: 50, H: 30}, flips.Box(), "flipped below the anchor the scroll lifted")
+	assert.Equal(t, geom.Rect{X: 122, Y: 92, W: 50, H: 30}, dom.BorderBoxOf(flips),
+		"flipped below the anchor the scroll lifted")
 }
 
 func TestPositionVisibilityHidesTheBox(t *testing.T) {
@@ -98,7 +99,7 @@ func TestAnchorsFollowTheScrollTheDefaultAnchorShares(t *testing.T) {
 	}
 	size := geom.V2(800, 600)
 	at := func(n *ui.Node) geom.Vec2 {
-		b := n.Box()
+		b := dom.BorderBoxOf(n)
 		return geom.V2(b.X, b.Y)
 	}
 	scrolled := func(inner string, popups ...*ui.Node) {
@@ -155,5 +156,5 @@ func TestAScrollNeverGrowsTheOverflowItScrollsThrough(t *testing.T) {
 
 	after, _ := d.BoxesOf(sc)
 	assert.Equal(t, float32(310), after.Scrollable.Y, "the scroll height stays")
-	assert.Equal(t, float32(10), tall.Box().Y, "the box follows its anchor stuck to the top of the scroller")
+	assert.Equal(t, float32(10), d.BorderBox(tall).Y, "the box follows its anchor stuck to the top of the scroller")
 }

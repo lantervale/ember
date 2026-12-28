@@ -234,7 +234,7 @@ return [...document.querySelectorAll(".a, .b, .e, .f")].map(e => e.getBoundingCl
 	var got []float32
 	d.HTML().Walk(func(n *ui.Node) bool {
 		if n.HasClass("a") || n.HasClass("b") || n.HasClass("e") || n.HasClass("f") {
-			got = append(got, n.Box().X)
+			got = append(got, d.BorderBox(n).X)
 		}
 		return true
 	})

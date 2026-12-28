@@ -81,10 +81,10 @@ func TestAColourIsReadBackInHexadecimal(t *testing.T) {
 func TestLabelsRunOnInOneLineAndAColumnStacksThem(t *testing.T) {
 	first, second := kit.Label("one"), kit.Label("two")
 	above, below := kit.Label("one"), kit.Label("two")
-	shown(html.Div(first, second), kit.Column(above, below))
+	doc, _, _ := shown(html.Div(first, second), kit.Column(above, below))
 
-	assert.InDelta(t, first.Box().Y, second.Box().Y, 0.01)
-	assert.Greater(t, below.Box().Y, above.Box().Y)
+	assert.InDelta(t, doc.BorderBox(first).Y, doc.BorderBox(second).Y, 0.01)
+	assert.Greater(t, doc.BorderBox(below).Y, doc.BorderBox(above).Y)
 }
 
 // shown lays nodes out in a window that is never shown, over the kit's look.

@@ -72,7 +72,7 @@ func TestAPressOnAFirstLetterIsChromes(t *testing.T) {
 	var presses, drags []geom.Vec2
 	var pressed, dragged []caret
 	for _, p := range ps {
-		b := dom.Data(p).FirstLetter().Box()
+		b := l.doc.BorderBox(dom.Data(p).FirstLetter())
 		for x := b.X + 1; x < b.X+b.W+4; x += 3 {
 			at := geom.V2(x, b.Y+b.H/2)
 			l.doc.ClearSelection()

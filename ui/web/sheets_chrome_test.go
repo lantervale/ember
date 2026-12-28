@@ -139,8 +139,8 @@ func TestImportsCascadeAsChromes(t *testing.T) {
 		d.Layout(size)
 		require.Len(t, want.Boxes, len(els))
 		for i, n := range els {
-			assert.InDelta(t, want.Boxes[i][0], n.Box().W, uichrome.Tolerance, "%v #%s", size, ids[i])
-			assert.InDelta(t, want.Boxes[i][1], n.Box().Y, uichrome.Tolerance, "%v #%s", size, ids[i])
+			assert.InDelta(t, want.Boxes[i][0], d.BorderBox(n).W, uichrome.Tolerance, "%v #%s", size, ids[i])
+			assert.InDelta(t, want.Boxes[i][1], d.BorderBox(n).Y, uichrome.Tolerance, "%v #%s", size, ids[i])
 		}
 	}
 }

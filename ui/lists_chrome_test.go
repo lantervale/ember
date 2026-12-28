@@ -365,7 +365,7 @@ li { margin-bottom: 4px; }
 	d.Layout(size)
 	var points [][2]float32
 	for _, n := range items {
-		b := n.Box()
+		b := d.BorderBox(n)
 		from, to := b.X-50, b.X+2
 		if strings.Contains(n.Parent().ID(), "r") {
 			from, to = b.X+b.W-2, b.X+b.W+50
@@ -414,7 +414,7 @@ return e ? e.id : "";
 			var b geom.Rect
 			for _, n := range items {
 				if n.ID() == id {
-					b = n.Box()
+					b = d.BorderBox(n)
 				}
 			}
 			return p[0] >= b.X && p[0] < b.X+b.W && p[1] >= b.Y && p[1] < b.Y+b.H

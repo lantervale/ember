@@ -9,6 +9,7 @@ import (
 	"os"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/export"
 	"github.com/lantervale/ember/ui/internal/assets"
@@ -32,7 +33,7 @@ func snapshots(d *ui.Document, path string, w int) export.Option {
 		if b == nil {
 			return nil, false
 		}
-		r := n.Box()
+		r := dom.BorderBoxOf(n)
 		at := geom.Rect{X: r.X + b.Border.Left + b.Padding.Left, Y: r.Y + b.Border.Top + b.Padding.Top}
 		at.W = r.W - b.Border.Left - b.Border.Right - b.Padding.Left - b.Padding.Right
 		at.H = r.H - b.Border.Top - b.Border.Bottom - b.Padding.Top - b.Padding.Bottom

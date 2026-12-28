@@ -103,7 +103,7 @@ func (d *Document) showPanel(n *Node) {
 func (d *Document) tabArrow(n *Node, i control.Intent) bool {
 	var live []*Node
 	for _, t := range siblingTabs(n) {
-		if !has(t, "disabled") && t.Box().W > 0 || t == n {
+		if !has(t, "disabled") && dom.BorderBoxOf(t).W > 0 || t == n {
 			live = append(live, t)
 		}
 	}

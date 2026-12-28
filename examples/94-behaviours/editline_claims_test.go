@@ -163,10 +163,10 @@ func TestAnEditLineShowsItsValueNeverItsChildren(t *testing.T) {
 func TestAnEditLineLeftInlineIsTwentyCharactersWideOrItsSize(t *testing.T) {
 	plain := ui.Element("name-tag", ui.EditLine())
 	sized := ui.Element("name-tag", ui.EditLine(), ui.Attr("size", "40"))
-	stageOf(plain, sized)
+	s := stageOf(plain, sized)
 
-	assert.Greater(t, sized.Box().W, plain.Box().W)
-	assert.Greater(t, plain.Box().W, float32(0))
+	assert.Greater(t, s.doc.BorderBox(sized).W, s.doc.BorderBox(plain).W)
+	assert.Greater(t, s.doc.BorderBox(plain).W, float32(0))
 }
 
 func TestAnEditLineIsEnabledAndReadWrite(t *testing.T) {

@@ -165,7 +165,7 @@ func TestAHiddenButtonShowsNothing(t *testing.T) {
 	d.Body().Append(button)
 	d.Layout(geom.V2(300, 300))
 
-	assert.Zero(t, button.Box())
+	assert.Zero(t, d.BorderBox(button))
 }
 
 // The theme styles the kit's own controls: the program still has to choose what the elements

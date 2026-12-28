@@ -60,7 +60,7 @@ func TestAPressInsideTheSelectionDragsItsTextIntoAField(t *testing.T) {
 	require.NotNil(t, l.doc.TextDragImage(), "three points along one axis drag the text")
 	assert.Equal(t, "quick", l.doc.TextDragImage().Text())
 	l.moveTo(drop)
-	ghost := l.doc.TextDragImage().Box()
+	ghost := l.doc.BorderBox(l.doc.TextDragImage())
 	l.up()
 
 	assert.Equal(t, "one quicktwo", l.doc.Value(area), "copied in where the pointer was")
@@ -84,7 +84,7 @@ func TestTheImageOfADraggedTextTakesNoLineHeightOrCapitalsOfThePage(t *testing.T
 		image := l.doc.TextDragImage()
 		require.NotNil(t, image)
 
-		return geom.V2(image.Box().W, image.Box().H)
+		return geom.V2(l.doc.BorderBox(image).W, l.doc.BorderBox(image).H)
 	}
 
 	plain := sizeUnder("")

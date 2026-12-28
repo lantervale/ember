@@ -37,7 +37,7 @@ func TestWordSpacingFarBelowZeroDrawsAndSelectsWithoutANegativeBox(t *testing.T)
 	p := html.P(ui.Text("a b c"))
 	field := html.Input(ui.Attr("value", "a b c"))
 	l := selectableDoc(t, "p, input { word-spacing: -100px; } p { width: max-content; }", p, field)
-	assert.GreaterOrEqual(t, p.Box().W, float32(0))
+	assert.GreaterOrEqual(t, l.doc.BorderBox(p).W, float32(0))
 	l.doc.Select(ui.Position{Node: textOf(p), Offset: 0}, ui.Position{Node: textOf(p), Offset: 5})
 	l.frames(2)
 	for _, r := range l.doc.SelectionRects() {

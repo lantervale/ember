@@ -305,7 +305,7 @@ func (d *Document) leaveFrame(dir geom.Vec2) {
 		return
 	}
 	host := f.host
-	if !host.focusFrom(f.n.Box(), dir, false) {
+	if !host.focusFrom(dom.BorderBoxOf(f.n), dir, false) {
 		host.leaveFrame(dir)
 		return
 	}
