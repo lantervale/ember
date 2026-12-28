@@ -117,9 +117,7 @@ func layoutIn(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, opts
 		}
 		for _, e := range again {
 			dom.Data(e).Dirty |= dom.DirtyLayout
-			for p := dom.DrawnIn(e); p != nil; p = dom.DrawnIn(p) {
-				dom.Data(p).Dirty |= dom.DirtyDescendant
-			}
+			dom.MarkAbove(e)
 		}
 	}
 	out.Anchored = out.Anchored[:0]
@@ -219,14 +217,15 @@ func layoutOnce(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, an
 func clean(n *dom.Node) {
 	d := dom.Data(n)
 	below := d.Dirty&dom.DirtyDescendant != 0
-	d.Dirty &^= dom.DirtyLayout | dom.DirtyDescendant
+	d.Dirty &^= dom.DirtyLayout
 	if below {
-		for c := range dom.ChildrenOf(n) {
-			clean(c)
+		for marked := dom.MarkedOf(n); marked.More(); {
+			clean(marked.Child())
 		}
 		for _, c := range dom.Carried(n) {
 			clean(c)
 		}
+		dom.ClearBelow(n)
 	}
 	if d.Before != nil {
 		clean(d.Before)
@@ -443,6 +442,8 @@ type node struct {
 	// discarded is set when the node follows the last line a line-clamp shows.
 	clamp     clampOut
 	discarded bool
+	// cutsFloats is set on a box whose line-clamp has hidden lines (box.Box.CutsFloats).
+	cutsFloats bool
 	// option is the position option an element placed by its anchors took, nil for others.
 	option *box.PositionOption
 }
@@ -1591,6 +1592,7 @@ func (t *tree) writeBox(n *node, parent *node, placed bool) {
 	b.Cut = n.cut
 	b.Shuffled = n.shuffled()
 	b.Discarded = n.discarded
+	b.CutsFloats = n.cutsFloats
 	b.Option = n.option
 	b.Grid = n.gridTracks()
 	if n.frag != nil || n.columns != nil || b.Broken || b.Columns != nil {

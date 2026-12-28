@@ -56,3 +56,20 @@ func TestABadgeDoesNotPartAPictureFromTheEndOfItsLink(t *testing.T) {
 	assert.InDelta(t, 35, link.Box().W, 0.01)
 	assert.InDelta(t, picture.Box().X+25, badge.Box().X, 0.01)
 }
+
+// TestAFramedLinkGoesToTheNextLineWithItsPicture has a line that the start of the link still
+// fits in and its picture not.
+func TestAFramedLinkGoesToTheNextLineWithItsPicture(t *testing.T) {
+	word := Span(Text("aa"))
+	picture := Span(Attr("style", "display: inline-block; width: 25px; height: 12px"))
+	link := Span(Attr("style", "border: solid; border-width: 0 7px 0 3px"), picture)
+	line := Div(Attr("style", "width: 40px"), word, Text(" "), link)
+	d := usualDocument()
+	d.Body().Append(line)
+
+	d.Layout(geom.V2(400, 300))
+
+	assert.Greater(t, link.Box().Y, word.Box().Y, "below the word")
+	assert.InDelta(t, line.Box().X, link.Box().X, 0.01)
+	assert.InDelta(t, 35, link.Box().W, 0.01, "one box, both borders with the picture")
+}

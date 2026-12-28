@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/sfnt"
 
+	"github.com/lantervale/ember/internal/fontfile"
 	"github.com/lantervale/ember/internal/shape"
 )
 
@@ -92,12 +93,13 @@ func TestTheMachinesSyllabicFacesShapeAsHarfBuzzShapesThem(t *testing.T) {
 		if rerr != nil {
 			continue
 		}
-		src, perr := sfnt.Parse(file)
+		src, perr := fontfile.Parse(file)
 		if perr != nil {
 			c, cerr := sfnt.ParseCollection(file)
 			require.NoError(t, cerr)
-			src, perr = c.Font(face.index)
-			require.NoError(t, perr)
+			of, ferr := c.Font(face.index)
+			require.NoError(t, ferr)
+			src = &fontfile.Font{Font: of}
 		}
 		f := shape.ParseFont(src, file, face.index)
 		for _, text := range face.texts {

@@ -876,6 +876,9 @@ type cascaded struct {
 	flow properties.Flow
 	// selection is what the rules of the element's ::selection declare.
 	selection []*rules.Declaration
+	// list is all that was declared, the last the strongest: what a late value that
+	// turns out to be revert or revert-layer falls back on (ctx.LeftUnder).
+	list []applied
 }
 
 // cascade puts each longhand's winner at its place in order, under a
@@ -929,7 +932,7 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 	if customReverts {
 		m.rollCustomsBack(list)
 	}
-	return cascaded{longhands: m.long, custom: m.custom, flow: f}
+	return cascaded{longhands: m.long, custom: m.custom, flow: f, list: list}
 }
 
 // rollCustomsBack puts what is left under it in the place of each custom property that a
@@ -995,19 +998,23 @@ func directionIn(list []applied, dir computed.Direction) computed.Direction {
 }
 
 // rolledBack is the declaration of the longhand name that wins once
-// list[at], a revert or a revert-layer, is rolled back: the cascade of the
-// user agent's origin under a revert of the author's, of the layers
-// under its own for a revert-layer, nil when nothing is left, which
-// leaves the longhand unset.
+// list[at], a revert or a revert-layer, is rolled back (survives), nil when
+// nothing is left, which leaves the longhand unset.
 func rolledBack(list []applied, at int, name string) *rules.Declaration {
+	return rolledBackBy(list, at, name, list[at].Decl.Keyword())
+}
+
+// rolledBackBy is rolledBack for list[at] rolled back by keyword, which it may say
+// itself or come to through a variable.
+func rolledBackBy(list []applied, at int, name string, keyword rules.Keyword) *rules.Declaration {
 	a := list[at]
 	for k := at - 1; k >= 0; k-- {
 		b := list[k]
-		if !setsLonghand(b.Decl, name) || !survives(a, b) {
+		if !setsLonghand(b.Decl, name) || !survives(a, b, keyword) {
 			continue
 		}
-		if b.Decl.Keyword().RollsBack() {
-			a = b
+		if own := b.Decl.Keyword(); own.RollsBack() {
+			a, keyword = b, own
 			continue
 		}
 		return b.Decl
@@ -1015,12 +1022,26 @@ func rolledBack(list []applied, at int, name string) *rules.Declaration {
 	return nil
 }
 
-// survives reports whether b, ranked under a, is left by a's rollback.
-func survives(a, b applied) bool {
-	if a.Decl.Keyword() == rules.RevertLayer && b.level == a.level && (b.layer != a.layer || b.Inline != a.Inline) {
+// survives reports whether b, ranked under a, is left once keyword rolls a back: what
+// the user agent declares, and under a revert-layer the layers below a's.
+func survives(a, b applied, keyword rules.Keyword) bool {
+	byAuthor := a.level == authorNormal || a.level == authorImportant
+	if byAuthor && b.level == agentNormal {
 		return true
 	}
-	return (a.level == authorNormal || a.level == authorImportant) && b.level == agentNormal
+
+	return keyword == rules.RevertLayer && b.level != agentNormal && a.layeredOver(b)
+}
+
+// layeredOver reports whether a's layer wins over b's: the style attribute over all, then
+// the rules in no layer. What is !important turns the layers round, but not what a
+// revert-layer goes back to.
+func (a applied) layeredOver(b applied) bool {
+	if a.Inline != b.Inline {
+		return a.Inline
+	}
+
+	return a.layer < b.layer
 }
 
 func setsLonghand(d *rules.Declaration, name string) bool {

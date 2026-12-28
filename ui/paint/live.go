@@ -357,6 +357,7 @@ func (p *painter) record(part livePart, _ geom.Rect) bool {
 	}
 	part.xf = p.unshifted(p.s.Transform())
 	part.e.clip = p.live.keep(part.e.clip, p.shift)
+	part.e.cut = p.live.keep(part.e.cut, p.shift)
 	p.live.viewport, p.live.window = p.viewport, p.window
 	if part.kind == liveList && p.listsApart {
 		p.live.lists = append(p.live.lists, part)
@@ -473,6 +474,7 @@ func (p *painter) endStackGap(at stackAt) {
 	}
 	k.chunk = true
 	k.part.e.clip = l.keep(k.part.e.clip, p.shift)
+	k.part.e.cut = l.keep(k.part.e.cut, p.shift)
 	l.frame = liveFrame{keep: p.keep, sel: p.sel, inactive: p.inactive, system: p.system, canvas: p.canvas,
 		moving: p.moving, translating: p.translating}
 	l.viewport, l.window = p.viewport, p.window

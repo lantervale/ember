@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/conditions"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 // answered is an element that is no element: what a reader asks, answered from
@@ -33,6 +34,8 @@ func (a answered) ParentCustom(name string) (computed.Custom, bool) {
 }
 
 func (a answered) IsRoot() bool { return false }
+
+func (a answered) LeftUnder(string, *rules.Declaration, rules.Keyword) *rules.Declaration { return nil }
 
 func (a answered) Custom(name string) (any, bool) {
 	custom, set := a.SettledCustom(name)
