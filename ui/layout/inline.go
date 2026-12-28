@@ -151,6 +151,9 @@ type inlineContent struct {
 // leafChildren reads it through oofOf.
 type inlineOOF struct {
 	static point
+	// byRight is set where it stands with its right edge there: a line set from the right
+	// has got to it from that side.
+	byRight bool
 	// areaAt and areaSize are the containing block when positioned.
 	areaAt     point
 	areaSize   size
@@ -161,8 +164,10 @@ type inlineOOF struct {
 // anchorAt is an out-of-flow element before run i, in the box parent: the owner's, top,
 // or an inline element's.
 type anchorAt struct {
-	node   *node
-	run    int
+	node *node
+	run  int
+	// level is its bidi level, set where the content reorders.
+	level  bidi.Level
 	parent *box.Box
 	top    bool
 }
@@ -4203,6 +4208,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 			if p.kind == anchor {
 				k := c.anchors[p.span].node
 				c.oofs[k].static = c.staticOf(k, l, p.span, point{x, y}, start, lh, inset.l, content)
+				c.oofs[k].byRight = c.standsByRight(k, p.level)
 			}
 			if p.kind == atomic {
 				a := c.runs[p.run].atomic
@@ -4235,6 +4241,17 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		c.containingSpan(o, size{content, c.height})
 	}
 	c.containHandedUp(size{content, c.height})
+}
+
+// standsByRight reports whether out-of-flow box k, of bidi level level on its line, stands
+// with its right edge at its static place: an inline-level one where the text runs from
+// the right there, a block-level one where the lines do.
+func (c *inlineContent) standsByRight(k *node, level bidi.Level) bool {
+	if k.st.StaticInline {
+		return level%2 == 1
+	}
+
+	return c.owner.st.Dir == computed.RTL
 }
 
 // staticOf is the static place of out-of-flow box k anchored at at on line l, which

@@ -98,12 +98,12 @@ func closing(st *computed.Computed) []rune {
 	return nil
 }
 
-// levels resolves the content's bidi levels, the runs read as one text, atoms as
-// U+FFFC and each inline element's unicode-bidi as controls round its runs, a paragraph
-// to each forced break or paragraph separator, each opened by the override of an owner
-// of unicode-bidi bidi-override or isolate-override (CSS 2.1 §9.10): per run, the level
-// of each character of its text as cut reads it, the one of an atom. nil when the
-// content needs no reordering.
+// levels resolves the content's bidi levels, the runs read as one text, atoms and the
+// elements out of the flow as U+FFFC, as Chrome reads them, and each inline element's
+// unicode-bidi as controls round its runs, a paragraph to each forced break or paragraph
+// separator, each opened by the override of an owner of unicode-bidi bidi-override or
+// isolate-override (CSS 2.1 §9.10): per run, the level of each character of its text as
+// cut reads it, the one of an atom. nil when the content needs no reordering.
 func (c *inlineContent) levels() [][]bidi.Level {
 	c.base, c.bases = 0, c.bases[:0]
 	if !c.mixed() {
@@ -125,8 +125,18 @@ func (c *inlineContent) levels() [][]bidi.Level {
 			}
 		}
 	}
+	placed := make([]int, len(c.anchors))
+	place := func(i int) {
+		for k, a := range c.anchors {
+			if a.run == i {
+				placed[k] = len(text)
+				text = append(text, objectChar)
+			}
+		}
+	}
 	for i, r := range c.runs {
 		open(i)
+		place(i)
 		starts[i] = len(text)
 		if r.atomic != nil {
 			text = append(text, objectChar)
@@ -140,7 +150,11 @@ func (c *inlineContent) levels() [][]bidi.Level {
 		}
 	}
 	open(len(c.runs))
+	place(len(c.runs))
 	levels := c.paragraphLevels(text)
+	for k, at := range placed {
+		c.anchors[k].level = levels[at]
+	}
 	c.isolated = make(map[int]bidi.Level, len(initiators))
 	for k, at := range initiators {
 		c.isolated[k] = levels[at]
@@ -268,27 +282,12 @@ func (c *inlineContent) levelEdges() {
 				p.level = l
 			}
 		case anchor:
-			p.level = prev
-			if l, ok := c.nextLevel(i); ok {
-				p.level = l
-			}
+			p.level = c.anchors[p.span].level
 		case breakHere, emergency:
 			p.level = prev
 		}
 		prev = p.level
 	}
-}
-
-// nextLevel is the level of the first piece holding text after piece i.
-func (c *inlineContent) nextLevel(i int) (bidi.Level, bool) {
-	for _, p := range c.pieces[i+1:] {
-		switch p.kind {
-		case word, gap, atomic, newline, tab:
-			return p.level, true
-		case edge, breakHere, emergency, marker, anchor, softHyphen:
-		}
-	}
-	return 0, false
 }
 
 // visual is a line's pieces as shown in the order they stand from the left, and the
