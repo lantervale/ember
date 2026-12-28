@@ -1324,6 +1324,11 @@ func floatInside(e *dom.Node) bool {
 		}
 		st := styleOf(c)
 		switch {
+		case st.Display == computed.Contents:
+			// it has no box for a position or a float of its own
+			if floatInside(c) {
+				return true
+			}
 		case st.Display == computed.DisplayNone || outOfFlow(st.Position):
 		case st.Float != computed.FloatNone:
 			return true
