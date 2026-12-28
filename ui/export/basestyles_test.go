@@ -32,7 +32,7 @@ func TestBaseStylesTravelBetweenTheDefaultLookAndTheSheets(t *testing.T) {
 	hovered := html.Button(ui.BaseStyle(button))
 	doc := usual.Document(css.CSS(".mine { width: 47px }"))
 	doc.Body().Append(html.Button(ui.BaseStyle(button)), html.Button(ui.BaseStyle(button)), hovered)
-	hovered.SetState(dom.Hover, true)
+	dom.SetState(hovered, dom.Hover, true)
 
 	var page strings.Builder
 	require.NoError(t, export.Write(&page, doc))

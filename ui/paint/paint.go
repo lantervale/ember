@@ -1595,7 +1595,7 @@ func fade(c color.Color, alpha float32) color.Color { c.A *= alpha; return c }
 
 // isBackdrop reports whether b is the box of an element's ::backdrop.
 func isBackdrop(b *box.Box) bool {
-	return b.Node != nil && b.Node.Pseudo() == dom.Backdrop
+	return b.Node != nil && dom.PseudoOf(b.Node) == dom.Backdrop
 }
 
 // backdropOf is the entry of the ::backdrop box of e, an element of the

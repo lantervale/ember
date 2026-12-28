@@ -24,7 +24,7 @@ func Translate(tr func(message string) string) Option {
 // select's label are translated.
 func Translated(text *dom.Node, tr func(message string) string) string {
 	owner := dom.DrawnIn(text)
-	if owner != nil && owner.Generated() {
+	if owner != nil && dom.Generated(owner) {
 		return text.Text()
 	}
 	if owner != nil && isValue(text, owner) {

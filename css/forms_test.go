@@ -18,11 +18,11 @@ func TestTheStatesOfFieldsMatchTheirPseudoClasses(t *testing.T) {
 		if sel.Matches(field) {
 			t.Errorf("%s matches before the state", name)
 		}
-		field.SetState(st, true)
+		dom.SetState(field, st, true)
 		if !sel.Matches(field) {
 			t.Errorf("%s does not match in the state", name)
 		}
-		field.SetState(st, false)
+		dom.SetState(field, st, false)
 	}
 }
 

@@ -143,8 +143,8 @@ func TestTheArrowsSkipGroupLabelsAndADisabledGroupsOptions(t *testing.T) {
 func TestAnOptgroupAndADisabledOnesOptionsMatchDisabled(t *testing.T) {
 	g := newGrouped(t)
 	groups := []*Node{g.sel.Children()[1], g.sel.Children()[2]}
-	assert.False(t, groups[0].State().Has(dom.Disabled))
-	assert.True(t, groups[1].State().Has(dom.Disabled))
-	assert.True(t, groups[1].Children()[0].State().Has(dom.Disabled), "Skull")
-	assert.False(t, groups[0].Children()[0].State().Has(dom.Disabled))
+	assert.False(t, dom.StateOf(groups[0]).Has(dom.Disabled))
+	assert.True(t, dom.StateOf(groups[1]).Has(dom.Disabled))
+	assert.True(t, dom.StateOf(groups[1].Children()[0]).Has(dom.Disabled), "Skull")
+	assert.False(t, dom.StateOf(groups[0].Children()[0]).Has(dom.Disabled))
 }

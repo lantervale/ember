@@ -127,13 +127,13 @@ func TestTheCaretStandsInTheComposition(t *testing.T) {
 func TestThePlaceholderGivesWayToAComposition(t *testing.T) {
 	field := Input(Placeholder("Name"))
 	d, w, in := typed(t, field)
-	require.True(t, field.State().Has(dom.PlaceholderShown))
+	require.True(t, dom.StateOf(field).Has(dom.PlaceholderShown))
 
 	composes(w, in, kana())
 	w.RunFrames(1)
 
 	assert.Equal(t, "にほん", drawnText(field))
-	assert.False(t, field.State().Has(dom.PlaceholderShown))
+	assert.False(t, dom.StateOf(field).Has(dom.PlaceholderShown))
 	assert.Empty(t, d.Value(field))
 
 	composes(w, in, input.Composition{})

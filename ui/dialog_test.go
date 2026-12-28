@@ -211,7 +211,7 @@ func TestAModalWithoutControlsFocusesItselfAsChromeDoes(t *testing.T) {
 	l.doc.ShowModal(dlg)
 	l.frames(2)
 	assert.True(t, l.doc.Focused(dlg), "the dialog itself")
-	assert.True(t, dlg.State().Has(dom.FocusVisible), "shown, as Chrome rings it")
+	assert.True(t, dom.StateOf(dlg).Has(dom.FocusVisible), "shown, as Chrome rings it")
 	l.key(input.KeyTab)
 	assert.True(t, l.doc.Focused(dlg), "Tab finds nothing else in it")
 
@@ -283,7 +283,7 @@ func TestAModalShownAfterAClickFocusesItselfQuietly(t *testing.T) {
 	l.doc.ShowModal(dlg)
 	l.frames(2)
 	assert.True(t, l.doc.Focused(dlg), "the dialog itself, nothing focused before")
-	assert.True(t, dlg.State().Has(dom.FocusVisible), "rung, nothing focused before")
+	assert.True(t, dom.StateOf(dlg).Has(dom.FocusVisible), "rung, nothing focused before")
 
 	l.doc.Close(dlg, "")
 	l.frames(1)
@@ -291,7 +291,7 @@ func TestAModalShownAfterAClickFocusesItselfQuietly(t *testing.T) {
 	l.doc.ShowModal(dlg)
 	l.frames(2)
 	assert.True(t, l.doc.Focused(dlg), "the dialog itself, after a click")
-	assert.False(t, dlg.State().Has(dom.FocusVisible), "no ring after a click")
+	assert.False(t, dom.StateOf(dlg).Has(dom.FocusVisible), "no ring after a click")
 }
 
 // TestAModalsFirstControlIsRungWithNothingFocusedBefore shows a modal
@@ -307,5 +307,5 @@ func TestAModalsFirstControlIsRungWithNothingFocusedBefore(t *testing.T) {
 	l.frames(2)
 
 	assert.True(t, l.doc.Focused(ok), "its first control")
-	assert.True(t, ok.State().Has(dom.FocusVisible), "rung, nothing focused before")
+	assert.True(t, dom.StateOf(ok).Has(dom.FocusVisible), "rung, nothing focused before")
 }

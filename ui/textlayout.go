@@ -230,7 +230,7 @@ func (d *Document) layText() {
 		}
 		shown, cases := d.shownText(n, t)
 		if !t.Blank() {
-			n.SetShadow(shown, false)
+			dom.SetShadow(n, shown, false)
 		}
 		l := newLine([]rune(shown), s, d.fonts)
 		l.src, l.tt, l.cases, l.faceCount = slices.Clone(src), s.TextTransform, cases, d.faceCount
@@ -272,7 +272,7 @@ func (d *Document) layArea(n *Node, t *control.Text, st *computed.Computed) {
 	}
 	shown, cases := d.shownText(n, t)
 	if sh := dom.Data(n).Shadow(); !t.Blank() && sh != nil && sh.Text() != shown {
-		n.SetShadow(shown, false)
+		dom.SetShadow(n, shown, false)
 		return
 	}
 	a := newArea([]rune(shown), run, st, d.fonts, rows)

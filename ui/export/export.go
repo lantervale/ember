@@ -329,7 +329,7 @@ func focusedOnlyByEmber(n *dom.Node) bool {
 		return false
 	}
 
-	return !hasAttr(n, "tabindex") && !n.State().Has(dom.Disabled)
+	return !hasAttr(n, "tabindex") && !dom.StateOf(n).Has(dom.Disabled)
 }
 
 // popoverAttrs marks n when it is a popover the Document shows, and when
@@ -621,7 +621,7 @@ func accentLook(d *ui.Document, n *dom.Node) string {
 	if st == nil || st.AccentAuto || !st.Appearance.Native() || writtenAs(n) != dom.Input || !d.Checked(n) {
 		return ""
 	}
-	a := computed.AccentShade(st.AccentColor, n.State().Shade(dom.Hover, dom.Active),
+	a := computed.AccentShade(st.AccentColor, dom.StateOf(n).Shade(dom.Hover, dom.Active),
 		computed.LightCheck(st.AccentColor)).Hex()
 	switch strings.ToLower(typ) {
 	case checkboxType:
@@ -724,7 +724,7 @@ func rangeLook(n *dom.Node, st *computed.Computed, f, w, h float32, track, accen
 		fmt.Fprintf(&svg, `<rect x="%g" y="%g" width="%g" height="%g" rx="%g" %s/>`, x, y, w, h, th/2, svgFill(c))
 	}
 	rect(out, (across-th)/2, along, th, track)
-	light, s := computed.LightRange(accent), n.State()
+	light, s := computed.LightRange(accent), dom.StateOf(n)
 	if f > 0 {
 		rect(out+from, (across-th)/2, along*f, th, computed.AccentShade(accent, s.Shade(dom.Hover, dom.Active), light))
 	}
@@ -834,11 +834,11 @@ var pseudoClasses = regexp.MustCompile(`:(hover|active|focus-visible|focus-withi
 // markStates writes the attributes that say what n is in and Chrome can't be put in.
 func markStates(write func(name, value string), n *dom.Node) {
 	for _, p := range pseudo {
-		if n.State().Has(p.state) {
+		if dom.StateOf(n).Has(p.state) {
 			write("data-ember-"+p.name, "")
 		}
 	}
-	if n.State().Has(dom.Checked) && n.Behaviour() == dom.Check && writtenAs(n) != dom.Input {
+	if dom.StateOf(n).Has(dom.Checked) && n.Behaviour() == dom.Check && writtenAs(n) != dom.Input {
 		// Chrome's :checked is of its own controls alone
 		write(checkedAttribute, "")
 	}

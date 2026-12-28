@@ -127,7 +127,7 @@ func ShowProgress() Arg { return behaviour(dom.ShowsProgress) }
 func ShowPicture() Arg { return behaviour(dom.ShowsPicture) }
 
 func behaviour(b Behaviour) Arg {
-	return option(func(n *Node) { n.SetBehaviour(b) })
+	return option(func(n *Node) { dom.SetBehaviour(n, b) })
 }
 
 // presses reports whether n does what a button does.

@@ -21,7 +21,7 @@ func generatedNode(origin *dom.Node, p dom.Pseudo, edit func(*computed.Computed)
 	}
 	dom.Data(g).Style = st
 	if s != "" {
-		g.SetGenerated([]*dom.Node{text(s)})
+		dom.SetGenerated(g, []*dom.Node{text(s)})
 	}
 	return g
 }

@@ -62,9 +62,9 @@ func TestMatches(t *testing.T) {
 	a1 := el(dom.Span, "", "item")
 	a1.SetAttr("title", "tip")
 	a2 := el(dom.Span, "", "item", "on")
-	a2.SetState(dom.Hover, true)
+	dom.SetState(a2, dom.Hover, true)
 	a3 := el(dom.Span, "last")
-	a3.SetState(dom.Disabled, true)
+	dom.SetState(a3, dom.Disabled, true)
 	ul := with(el(dom.Div, ""),
 		with(el(dom.P, ""), dom.NewText("x "), a1, dom.NewText(" y")),
 		with(el(dom.P, ""), a2),

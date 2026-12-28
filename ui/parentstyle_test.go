@@ -92,7 +92,7 @@ func TestAHoveredRowTurnsItsCells(t *testing.T) {
 		{false, blueShown},
 		{true, greyShown},
 	} {
-		row.SetState(dom.Hover, step.hovered)
+		dom.SetState(row, dom.Hover, step.hovered)
 
 		for _, cell := range row.Children() {
 			assert.Equal(t, step.want, shownBackground(doc, cell))
@@ -118,7 +118,7 @@ func TestARowThatSetsAVariableTooTurnsItsCells(t *testing.T) {
 	doc.Body().Append(row)
 	doc.Layout(geom.V2(640, 400))
 
-	row.SetState(dom.Hover, true)
+	dom.SetState(row, dom.Hover, true)
 
 	assert.Equal(t, greyShown, shownBackground(doc, one))
 }
@@ -248,7 +248,7 @@ func TestARowRestylesItsCellsOnlyForWhatTheyAsk(t *testing.T) {
 	w, doc := inWorld(row)
 	w.RunFrames(1)
 
-	row.SetState(dom.Hover, true)
+	dom.SetState(row, dom.Hover, true)
 	w.RunFrames(1)
 	assert.Equal(t, 1, doc.Costs().Restyled, "the row alone")
 
@@ -287,7 +287,7 @@ func asking() []*style.Style {
 func boxLike(box *ui.Node, styles []*style.Style) *ui.Node {
 	title, _ := box.Attr("title")
 	like := html.Div(ui.Attr("title", title), ui.BaseStyle(styles[len(title)]))
-	like.SetState(dom.Hover, box.State().Has(dom.Hover))
+	dom.SetState(like, dom.Hover, dom.StateOf(box).Has(dom.Hover))
 	if selected, is := box.Attr("aria-selected"); is {
 		like.SetAttr("aria-selected", selected)
 	}
@@ -317,7 +317,7 @@ func changeOf(r *rand.Rand, root *ui.Node, styles []*style.Style) string {
 
 	switch r.IntN(5) {
 	case 0:
-		box.SetState(dom.Hover, !box.State().Has(dom.Hover))
+		dom.SetState(box, dom.Hover, !dom.StateOf(box).Has(dom.Hover))
 		return fmt.Sprintf("hover of %d", at)
 	case 1:
 		_, selected := box.Attr("aria-selected")
@@ -424,7 +424,7 @@ func BenchmarkAHoveredRow(b *testing.B) {
 			on := false
 			for b.Loop() {
 				on = !on
-				one.SetState(dom.Hover, on)
+				dom.SetState(one, dom.Hover, on)
 				doc.Layout(geom.V2(640, 400))
 			}
 		})

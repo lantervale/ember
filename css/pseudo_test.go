@@ -105,7 +105,7 @@ img::before { content: "never"; }
 	if before == nil || dom.Data(p).After != nil {
 		t.Fatalf("::before %v, ::after %v", before, dom.Data(p).After)
 	}
-	if before.Pseudo() != dom.Before || before.Parent() != p || dom.Origin(before) != p ||
+	if dom.PseudoOf(before) != dom.Before || before.Parent() != p || dom.Origin(before) != p ||
 		dom.Origin(before.Children()[0]) != p {
 		t.Error("the node is its element's, outside its children")
 	}

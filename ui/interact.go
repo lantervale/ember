@@ -282,11 +282,11 @@ func (d *Document) ScrollToStart(n *Node) { d.pendingReveal, d.revealStart = n, 
 // nothing, which ScrollToStart does.
 func (d *Document) SetTarget(n *Node) {
 	if d.fragment != nil {
-		d.fragment.SetState(dom.Target, false)
+		dom.SetState(d.fragment, dom.Target, false)
 	}
 	d.fragment = n
 	if n != nil {
-		n.SetState(dom.Target, true)
+		dom.SetState(n, dom.Target, true)
 	}
 }
 
@@ -2031,8 +2031,8 @@ func (d *Document) states() {
 	}
 	set := func(n *Node) {
 		held := d.pinned[n]
-		n.SetState(dom.Hover, contains(d.hovered, n) || held&dom.Hover != 0)
-		n.SetState(dom.Active, contains(d.pressed, n) || held&dom.Active != 0)
+		dom.SetState(n, dom.Hover, contains(d.hovered, n) || held&dom.Hover != 0)
+		dom.SetState(n, dom.Active, contains(d.pressed, n) || held&dom.Active != 0)
 		parts := held & (dom.PartHover | dom.PartActive)
 		if len(d.hovered) > 0 && d.hovered[0] == n {
 			parts |= d.overParts
@@ -2040,11 +2040,11 @@ func (d *Document) states() {
 		if len(d.pressed) > 0 && d.pressed[0] == n {
 			parts |= d.pressedParts
 		}
-		n.SetState((dom.PartHover|dom.PartActive)&^parts, false)
-		n.SetState(parts, true)
-		n.SetState(dom.Focus, n == focused && takes || held&dom.Focus != 0)
-		n.SetState(dom.FocusVisible, n == focused && takes && d.focus.Active() || held&dom.FocusVisible != 0)
-		n.SetState(dom.FocusWithin, contains(d.within, n) || held&dom.FocusWithin != 0)
+		dom.SetState(n, (dom.PartHover|dom.PartActive)&^parts, false)
+		dom.SetState(n, parts, true)
+		dom.SetState(n, dom.Focus, n == focused && takes || held&dom.Focus != 0)
+		dom.SetState(n, dom.FocusVisible, n == focused && takes && d.focus.Active() || held&dom.FocusVisible != 0)
+		dom.SetState(n, dom.FocusWithin, contains(d.within, n) || held&dom.FocusWithin != 0)
 	}
 	for _, n := range d.stated {
 		set(n)
@@ -2087,7 +2087,7 @@ func ancestry(to []*Node, n *Node) []*Node {
 // pin sets the pseudo-classes a test page pinned on its nodes.
 func (d *Document) pin() {
 	for n, s := range d.pinned {
-		n.SetState(s, true)
+		dom.SetState(n, s, true)
 	}
 }
 

@@ -105,7 +105,7 @@ func nodeKey(n *dom.Node) string {
 // siblings are the element's place among its parent's elements, from 1,
 // and how many they are; a pseudo-element's are its element's.
 func siblings(n *dom.Node) (int, int) {
-	for n != nil && n.Pseudo() != dom.NoPseudo {
+	for n != nil && dom.PseudoOf(n) != dom.NoPseudo {
 		n = n.Parent()
 	}
 	if n == nil || !dom.IsChild(n) {
@@ -113,7 +113,7 @@ func siblings(n *dom.Node) (int, int) {
 	}
 	index, count := 0, 0
 	for k := range dom.ChildrenOf(n.Parent()) {
-		if k.IsText() || k.Pseudo() != dom.NoPseudo {
+		if k.IsText() || dom.PseudoOf(k) != dom.NoPseudo {
 			continue
 		}
 		count++

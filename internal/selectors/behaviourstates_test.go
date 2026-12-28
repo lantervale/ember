@@ -14,7 +14,7 @@ import (
 // followed by its value.
 func given(tag dom.Tag, does dom.Behaviour, attributes ...string) *dom.Node {
 	n := dom.NewElement(tag)
-	n.SetBehaviour(does)
+	dom.SetBehaviour(n, does)
 	for i := 0; i < len(attributes); i += 2 {
 		n.SetAttr(attributes[i], attributes[i+1])
 	}
@@ -30,7 +30,7 @@ func TestAnOptionCanBeDisabledAndIsNoField(t *testing.T) {
 	every := selector.Any()
 	option := given(dom.Div, dom.Offered)
 	disabled := given(dom.Div, dom.Offered)
-	disabled.SetState(dom.Disabled, true)
+	dom.SetState(disabled, dom.Disabled, true)
 
 	assert.True(t, is(option, every.Enabled()))
 	assert.True(t, is(disabled, every.Disabled()))
@@ -63,7 +63,7 @@ func TestAnElementGivenAControlsBehaviourIsAField(t *testing.T) {
 			plain := given(dom.Div, does)
 			needed := given(dom.Div, does, "required", "")
 			disabled := given(dom.Div, does)
-			disabled.SetState(dom.Disabled, true)
+			dom.SetState(disabled, dom.Disabled, true)
 
 			assert.Equal(t, want.enabled, is(plain, every.Enabled()), "enabled")
 			assert.Equal(t, want.enabled, is(plain, every.Optional()), "optional")
@@ -169,7 +169,7 @@ func TestTextTypedInAnElementGivesItsDirection(t *testing.T) {
 	rightToLeft := selector.Any().Dir(selector.RTL)
 	typed := func(tag dom.Tag, does dom.Behaviour, attributes ...string) *dom.Node {
 		n := given(tag, does, append(attributes, "dir", "auto")...)
-		n.SetShadow("שלום", false)
+		dom.SetShadow(n, "שלום", false)
 
 		return n
 	}
