@@ -57,6 +57,20 @@ func readEmphasisStyle(v []Component) (values.EmphasisMarks, error) {
 	return marks, nil
 }
 
+// emphasisDeclared is a text-emphasis-style given in Go, as CSS writes it.
+func emphasisDeclared(e values.Emphasis) string {
+	switch {
+	case e.None:
+		return kwNone
+	case e.Quoted:
+		return e.Text
+	case e.Marks.Fill == "" || e.Marks.Shape == "":
+		return e.Marks.Fill + e.Marks.Shape
+	}
+
+	return e.Marks.Fill + " " + e.Marks.Shape
+}
+
 func checkEmphasisStyle(v []Component) error {
 	given := items(v)
 	if len(given) == 1 && (given[0].Kind == String || isWord(given[0], kwNone)) {

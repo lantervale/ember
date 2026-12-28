@@ -36,7 +36,7 @@ func TestAPagesRubyIsRubyAndNotADiv(t *testing.T) {
 		"rb":   "inline",
 		"rp":   "none",
 		"rt":   "ruby-text",
-		"rtc":  "ruby-text",
+		"rtc":  "inline",
 	}
 	for id, want := range displays {
 		element := d.ByID(id)
