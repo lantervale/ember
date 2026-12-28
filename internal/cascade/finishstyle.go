@@ -171,7 +171,7 @@ func (x *ctx) snapWidths() {
 	if c.RowRuleStyle != computed.BorderNone {
 		c.RowRuleWidth = x.env.snap(c.RowRuleWidth, true)
 	}
-	c.OutlineOffset = x.env.snap(c.OutlineOffset, false)
+	c.OutlineOffset = x.env.snap(c.OutlineOffset, true)
 	c.BorderSpacing = [2]float32{x.env.layoutUnits(c.BorderSpacing[0]), x.env.layoutUnits(c.BorderSpacing[1])}
 }
 

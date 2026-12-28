@@ -26,6 +26,9 @@ type Computed struct {
 	// unset, currentcolor or no declaration), so a parent's colour
 	// transition carries on to it.
 	ColorInherited bool
+	// PaintInherited are the longhands that only paint and that come from the parent by
+	// inherit, a bit each as the cascade numbers them: what moves there carries on to them.
+	PaintInherited uint16
 	// CurrentColor marks the colours that are currentColor, so they follow
 	// color, its transitions included.
 	CurrentColor CurrentColorFields
@@ -155,6 +158,7 @@ func (s *Computed) Assign(o *Computed) {
 		s.OwnRare()
 	}
 	s.ColorInherited = o.ColorInherited
+	s.PaintInherited = o.PaintInherited
 	s.CurrentColor = o.CurrentColor
 	s.Customs = o.Customs
 	s.Reads = o.Reads
@@ -201,6 +205,7 @@ func (s *Computed) Start(initial, parent *Computed) {
 	s.rare = nil
 	s.Text = parent.Text
 	s.ColorInherited = initial.ColorInherited
+	s.PaintInherited = 0
 	s.CurrentColor = initial.CurrentColor
 	s.Customs = initial.Customs
 	s.Reads = nil
@@ -679,6 +684,18 @@ func (b *Box) Clamp() (int, bool) {
 		return b.WebkitLineClamp, true
 	}
 	return 0, false
+}
+
+// KeepsFloats reports a box that holds the floats in it to itself, by its style alone: it
+// starts a block formatting context, in CSS's words.
+func (s *Computed) KeepsFloats() bool {
+	held := func(o Overflow) bool {
+		return o == Hidden || o == Scroll || o == OverflowAuto
+	}
+	scrolls := held(s.Overflow.Width) || held(s.Overflow.Height)
+
+	return scrolls || s.AlignContent != AlignNormal || s.FlowRoot || s.Table || s.Multicol() ||
+		s.ContainerType != ContainerNormal || s.LineClamp > 0 || s.ClampAuto
 }
 
 // ContainerType is container-type: whether an element is a query

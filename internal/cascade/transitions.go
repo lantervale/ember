@@ -120,6 +120,8 @@ type Transitions struct {
 	rounds int
 	// resheeted is set when the sheets are not those Compute last restyled by.
 	resheeted bool
+	// visited counts the nodes Compute has looked at.
+	visited int
 	// km and kpm match the elements whose keyframes are worked out,
 	// probed counting them.
 	km, kpm matcher
@@ -141,6 +143,9 @@ type nodeAnim struct {
 	// follows is set while the element shows an ancestor's colour
 	// transition through inheritance, built once shown is.
 	follows, touched, built bool
+	// carried are the longhands that only paint and that it takes from above, where they
+	// move (carryPaints).
+	carried uint16
 	// after is the style its transitions on Style run to, while ending
 	// is set.
 	after  *computed.Computed
@@ -499,6 +504,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	if len(t.anims) > 0 || t.rekey {
 		t.settle(func() { r.run(root, false) })
 	}
+	t.visited += r.visited
 	t.refresh()
 
 	unframed := t.unframed
@@ -603,6 +609,9 @@ func (t *Transitions) Restyles() Restyles { return t.restyles }
 // properties their parent passed down, worked out again for nothing else
 // (customspass.go).
 func (t *Transitions) Recustomed() int { return t.recustomed }
+
+// Visited counts the nodes Compute has looked at so far, restyled or not.
+func (t *Transitions) Visited() int { return t.visited }
 
 // Cached is how many of them its cache answered (decision 0285).
 func (t *Transitions) Cached() int { return t.cache.hits }
@@ -1012,7 +1021,7 @@ func anyTransition(list []computed.Transition) bool {
 // transitions down to descendants whose colour is inherited.
 func (t *Transitions) refresh() {
 	for _, a := range t.nodes {
-		a.touched = false
+		a.touched, a.carried = false, 0
 	}
 	for n, a := range t.anims {
 		if len(a.paints) > 0 && t.nodes[n] == nil {
@@ -1022,6 +1031,11 @@ func (t *Transitions) refresh() {
 	for n, a := range t.nodes {
 		if t.own(n, a) {
 			t.build(n, a)
+		}
+	}
+	for n, a := range t.nodes {
+		if t.own(n, a) {
+			t.carryPaints(n, t.paintsMoving(n, a))
 		}
 	}
 	for n, a := range t.nodes {
@@ -1057,6 +1071,14 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 	var paints []paintValue
 	if an := t.anims[n]; an != nil {
 		paints = an.paints
+	}
+	if a.carried != 0 {
+		above := dom.Data(dom.DrawnIn(n)).Shown
+		a.showCarried(above)
+		paints = slices.Clone(paints)
+		for i, p := range paints {
+			paints[i] = p.under(above, a.carried)
+		}
 	}
 	var current *color.Color
 	if t.ownColor(n, a) {

@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font/sfnt"
 
+	"github.com/lantervale/ember/internal/fontfile"
 	"github.com/lantervale/ember/internal/shape"
 )
 
@@ -23,18 +24,19 @@ type hbFace struct {
 }
 
 // loadFace reads the index-th face of path, false where the file is not.
-func loadFace(t *testing.T, path string, index int) (*sfnt.Font, *shape.Font, bool) {
+func loadFace(t *testing.T, path string, index int) (*fontfile.Font, *shape.Font, bool) {
 	t.Helper()
 	file, err := os.ReadFile(path)
 	if err != nil {
 		return nil, nil, false
 	}
-	src, err := sfnt.Parse(file)
+	src, err := fontfile.Parse(file)
 	if err != nil {
 		c, cerr := sfnt.ParseCollection(file)
 		require.NoError(t, cerr)
-		src, err = c.Font(index)
-		require.NoError(t, err)
+		of, ferr := c.Font(index)
+		require.NoError(t, ferr)
+		src = &fontfile.Font{Font: of}
 	}
 	return src, shape.ParseFont(src, file, index), true
 }

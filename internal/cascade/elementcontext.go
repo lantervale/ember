@@ -82,6 +82,8 @@ type ctx struct {
 	// flow is the cascade's: the writing-mode and direction the
 	// element's logical declarations are placed by.
 	flow properties.Flow
+	// list is all that the cascade declares on the element (cascaded.list).
+	list []applied
 }
 
 // setLanguage gives c the element's language: its lang attribute, the
@@ -381,6 +383,7 @@ func (x *ctx) pseudoFrom(m *matcher, n *dom.Node, sheets []*rules.Sheet, name st
 	ps.Opacity, ps.Content, ps.Background = 1, computed.Content{}, color.Color{}
 	ps.TextDecoration, ps.CurrentColor = computed.TextDecoration{}, ps.CurrentColor|computed.DecorationCurrent
 	ps.ColorInherited = true
+	ps.PaintInherited = 0
 	px := &ctx{c: ps, parent: x.c, em: x.em, rem: x.rem, env: x.env, node: n, flow: casc.flow}
 	px.customs(casc)
 	for i := range longhands {

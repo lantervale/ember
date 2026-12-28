@@ -226,9 +226,7 @@ func (c *counting) listOf(n *dom.Node, depth int) *list {
 // flagLayout flags n for layout after the tree was styled.
 func flagLayout(n *dom.Node) {
 	dom.Data(n).Dirty |= dom.DirtyLayout
-	for p := n.Parent(); p != nil; p = p.Parent() {
-		dom.Data(p).Dirty |= dom.DirtyDescendant
-	}
+	dom.MarkAbove(n)
 }
 
 // apply runs a box's counter properties, in CSS's order: resets, then

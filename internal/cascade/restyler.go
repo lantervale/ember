@@ -135,6 +135,8 @@ type restyler struct {
 	// the cascade, under its !important declarations.
 	over     func(n *dom.Node) []override
 	keyframe []*rules.Declaration
+	// visited counts the nodes looked at, restyled or not.
+	visited int
 	// customs, when set, are the custom properties of the element worked
 	// out, in place of those its rules declare.
 	customs *computed.Customs
@@ -322,6 +324,7 @@ func countsOn(key string) bool {
 // under n, those the selectors reading it on n can match (reach). Where n shows
 // nothing of what it holds, nothing under it has a style (unstyleBelow).
 func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool) bool {
+	r.visited++
 	data := dom.Data(n)
 	if n.IsText() {
 		return visitText(n, data, parent)
@@ -382,7 +385,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	r.reach = r.reach[:reach]
 	r.named = r.named[:named]
 
-	return laysOut(data, below)
+	return laysOut(n, data, below)
 }
 
 // visitText gives the text node n the style of what it stands in, parent, and reports
@@ -397,13 +400,13 @@ func visitText(n *dom.Node, data *dom.Pipeline, parent *computed.Computed) bool 
 
 // laysOut has the element of data keep whether something below it needs layout, and reports
 // whether that or itself does.
-func laysOut(data *dom.Pipeline, below bool) bool {
+func laysOut(n *dom.Node, data *dom.Pipeline, below bool) bool {
 	if !below {
-		data.Dirty &^= dom.DirtyDescendant
+		dom.ClearBelow(n)
 
 		return data.Dirty&dom.DirtyLayout != 0
 	}
-	data.Dirty |= dom.DirtyDescendant
+	dom.KeepBelow(n)
 
 	return true
 }
@@ -519,6 +522,16 @@ func (r *restyler) children(
 			below = true
 		}
 	}
+	if !force && !deep && deepFrom < 0 && r.markedAlone(n) {
+		for marked := dom.MarkedOf(n); marked.More(); {
+			if r.visit(marked.Child(), parent, rem, false, false) {
+				below = true
+			}
+		}
+
+		return below
+	}
+
 	place := -1
 	for c := range dom.ChildrenOf(n) {
 		place++
@@ -537,7 +550,27 @@ func (r *restyler) children(
 			r.reaches(c, beside, true)
 		}
 	}
+	// A child may have been restyled with no mark of its own, and be to lay out.
+	dom.WalkAll(n)
+
 	return below
+}
+
+// markedAlone reports whether the children of n that n lists as marked are all there is to
+// visit: nothing above has any other restyled, and no selector reads one of them from beside.
+// They are all asked before the first is visited, which forgets what changed on it.
+func (r *restyler) markedAlone(n *dom.Node) bool {
+	if !dom.ListsMarked(n) || len(r.reach) > 0 || len(r.named) > 0 {
+		return false
+	}
+	for marked := dom.MarkedOf(n); marked.More(); {
+		c := marked.Child()
+		if r.siblings && r.movesSiblings(c) || movedStates(c)&r.besideStates != 0 {
+			return false
+		}
+	}
+
+	return true
 }
 
 // restyle computes n's style again, and reports whether what its

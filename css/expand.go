@@ -8,6 +8,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/properties"
+	"github.com/lantervale/ember/internal/rules"
 )
 
 func word(s string) Component { return Component{Token: Token{Kind: Ident, Text: s}} }
@@ -59,9 +60,9 @@ var errAllValue = errors.New("all takes initial, inherit, unset, revert or rever
 func expand(name string, v []Component) (map[string][]Component, error) {
 	long, _ := properties.SetAtOnce(name)
 	out := make(map[string][]Component, len(long))
-	if k := globalKeyword(v); k != "" {
+	if keyword := settledKeyword(v); keyword != rules.NoKeyword {
 		for _, l := range long {
-			out[l] = []Component{word(k)}
+			out[l] = []Component{word(keyword.String())}
 		}
 		return out, nil
 	}

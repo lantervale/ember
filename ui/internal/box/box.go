@@ -208,6 +208,10 @@ type Box struct {
 	// Discarded marks a box after the last line a line-clamp shows: laid
 	// out, never drawn.
 	Discarded bool
+	// CutsFloats marks a box whose line-clamp has hidden lines: the floats of its
+	// flow are drawn down to the end of its content box, as Chrome cuts them. One
+	// that clamps by -webkit-line-clamp cuts none.
+	CutsFloats bool
 	// Option is the position option an element placed by its anchors took, nil for others.
 	Option *PositionOption
 	// Held marks a box an inline element holds and does not draw: a block that cuts the

@@ -166,9 +166,11 @@ func syntaxWord(s string) (string, bool) {
 	return toks[0].Text, true
 }
 
+// cssWide reports whether s is a word that stands for a value of every property, or default:
+// no name is one, whatever it names.
 func cssWide(s string) bool {
 	switch strings.ToLower(s) {
-	case kwInitial, kwInherit, kwUnset, kwRevert, kwRevertLayer, "default":
+	case kwInitial, kwInherit, kwUnset, kwRevert, kwRevertLayer, kwRevertRule, "default":
 		return true
 	}
 	return false

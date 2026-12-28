@@ -13,6 +13,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/fontfile"
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/internal/varfont"
 	"github.com/lantervale/ember/ui/internal/box"
@@ -31,7 +32,7 @@ type Range = draw.Range
 type File struct {
 	state fileState
 	ttf   []byte
-	font  *sfnt.Font
+	font  *fontfile.Font
 	// vf is the font's axes and variations, nil for a font that has
 	// none, or no TrueType outlines.
 	vf *varfont.Font
@@ -211,8 +212,8 @@ func (s *Set) Want(file *File) {
 
 // Parse reads a font file and checks it draws, off the frame: what
 // Loaded then takes.
-func Parse(ttf []byte) (*sfnt.Font, error) {
-	f, err := sfnt.Parse(ttf)
+func Parse(ttf []byte) (*fontfile.Font, error) {
+	f, err := fontfile.Parse(ttf)
 	if err != nil {
 		return nil, err
 	}
@@ -239,7 +240,7 @@ func Parse(ttf []byte) (*sfnt.Font, error) {
 
 // Loaded gives file its font, read by Parse: its faces measure and draw
 // from now on.
-func (s *Set) Loaded(file *File, ttf []byte, f *sfnt.Font) {
+func (s *Set) Loaded(file *File, ttf []byte, f *fontfile.Font) {
 	s.settle(file, fileLoaded)
 	file.ttf, file.font = ttf, f
 	if vf, err := varfont.Parse(ttf); err == nil && vf.Variable() {
