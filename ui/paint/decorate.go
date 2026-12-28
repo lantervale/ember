@@ -2218,8 +2218,8 @@ func (r radii) grown(d float32) radii {
 	return r
 }
 
-// text paints a text run's fragments: those of a first line a ::first-line
-// styles in its style, the others in the run's.
+// text paints a text run's fragments, each in its own style where it has one,
+// as those of a first line a ::first-line styles, else in the run's.
 func (p *painter) text(e entry, alpha float32) {
 	b, st := e.b, shown(e.b)
 	if b.Kind != box.TextRun || len(b.Lines) == 0 || p.culled(e, textInk(e, st)) || p.probing {
@@ -2242,32 +2242,43 @@ func (p *painter) horizontalText(e entry, alpha float32) {
 	if p.lineSelecting {
 		parts = p.lineParts
 	}
-	first := 0
-	for first < len(b.Lines) && b.Lines[first].Style != nil {
-		first++
-	}
-	if first == 0 {
+	styled := func(f box.Fragment) bool { return f.Style != nil }
+	if !slices.ContainsFunc(b.Lines, styled) {
 		p.textLines(e, st, parts, alpha)
 		return
 	}
-	head, rest := *b, *b
-	head.Lines, rest.Lines = b.Lines[:first], b.Lines[first:]
-	var headParts, restParts []Selected
+
+	for from := 0; from < len(b.Lines); {
+		own := b.Lines[from].Style
+		to := from + 1
+		for to < len(b.Lines) && b.Lines[to].Style == own {
+			to++
+		}
+		p.linesIn(e, from, to, parts, alpha)
+		from = to
+	}
+}
+
+// linesIn paints the lines [from, to) of e's box, all of one style, parts of the box
+// selected.
+func (p *painter) linesIn(e entry, from, to int, parts []Selected, alpha float32) {
+	st := e.b.Lines[from].Style
+	if st == nil {
+		st = shown(e.b)
+	}
+	some := *e.b
+	some.Lines = e.b.Lines[from:to]
+	var in []Selected
 	for _, s := range parts {
-		if s.Line < first {
-			headParts = append(headParts, s)
-		} else {
-			s.Line -= first
-			restParts = append(restParts, s)
+		if s.Line >= from && s.Line < to {
+			s.Line -= from
+			in = append(in, s)
 		}
 	}
+
 	at := e
-	at.b = &head
-	p.textLines(at, b.Lines[0].Style, headParts, alpha)
-	if len(rest.Lines) > 0 {
-		at.b = &rest
-		p.textLines(at, st, restParts, alpha)
-	}
+	at.b = &some
+	p.textLines(at, st, in, alpha)
 }
 
 // textLines paints the fragments of e's box in st, parts of them selected.
