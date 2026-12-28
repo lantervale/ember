@@ -167,8 +167,8 @@ func (d *Device) Read(t *Texture) (*image.RGBA, error) {
 	return d.readBy(t, d.pollOnce)
 }
 
-// readBy is Read, its wait polling the device by poll: the GPU's answer comes in a poll
-// alone.
+// readBy is Read, its wait polling the device by poll. The GPU's answer comes in a poll or in
+// a submit, and none is submitted while it waits.
 func (d *Device) readBy(t *Texture, poll func() bool) (*image.RGBA, error) {
 	row := (t.Width*4 + 255) &^ 255
 	size := row * t.Height

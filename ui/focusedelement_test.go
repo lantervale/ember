@@ -20,6 +20,6 @@ func TestADocumentSaysWhichOfItsElementsHasTheFocus(t *testing.T) {
 	l.doc.Focus(second)
 	assert.Same(t, second, l.doc.FocusedElement())
 
-	second.Parent().Remove(second)
+	second.Remove()
 	assert.Nil(t, l.doc.FocusedElement(), "what left the Document holds nothing of it")
 }

@@ -206,7 +206,7 @@ func TestADialogOutOfTheDocumentDoesNothing(t *testing.T) {
 	chosen := watch[kit.FileChosen](s)
 	fd.Open("pictures")
 	s.frames(2)
-	s.doc.Body().Remove(fd.Node())
+	fd.Node().Remove()
 	s.frames(1)
 	s.doc.Body().Append(fd.Node())
 	s.frames(2)

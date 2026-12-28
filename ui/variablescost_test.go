@@ -81,7 +81,7 @@ func TestTheVariablesOfAnElementFollowItToAnotherDocument(t *testing.T) {
 	to.Layout(geom.V2(640, 400))
 	require.InDelta(t, 12, box.Box().H, 0.01)
 
-	from.Body().Remove(held)
+	held.Remove()
 	to.Body().Append(held)
 	to.Layout(geom.V2(640, 400))
 

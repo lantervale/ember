@@ -32,7 +32,7 @@ func TestASiblingRemovedCountsAgainInValuesAndKeyframes(t *testing.T) {
 	assert.InDelta(t, 3, shown(target).Inset.Right.Px, 0)
 	assert.InDelta(t, 30, shown(dom.Data(target).Before).Inset.Top.Px, 0)
 
-	gone.Parent().Remove(gone)
+	gone.Remove()
 	tr.Compute(root, sheets)
 	assert.InDelta(t, 20, shown(target).Inset.Top.Px, 0, "its place in a keyframe")
 	assert.InDelta(t, 20, shown(target).Inset.Left.Px, 0, "their count in a keyframe")

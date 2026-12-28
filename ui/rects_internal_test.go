@@ -81,11 +81,11 @@ func TestAHiddenNodeLosesItsRect(t *testing.T) {
 }
 
 func TestARemovedNodeLosesItsBox(t *testing.T) {
-	d, list, items, outside := scrollingList(3)
+	d, _, items, outside := scrollingList(3)
 	d.Layout(geom.V2(300, 200))
 	require.Positive(t, items[1].Box().W)
 
-	list.Remove(items[1])
+	items[1].Remove()
 	outside.SetText("replaced")
 	d.Layout(geom.V2(300, 200))
 

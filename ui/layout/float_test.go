@@ -221,7 +221,7 @@ func TestAKeptLayoutWithFloatsMatchesAFreshOne(t *testing.T) {
 		"the float stops floating": func(f, _ *dom.Node) {
 			restyle(f, func(st *computed.Computed) { st.Float = computed.FloatNone })
 		},
-		"the float leaves": func(f, _ *dom.Node) { f.Parent().Remove(f) },
+		"the float leaves": func(f, _ *dom.Node) { f.Remove() },
 		"the text changes": func(_, p *dom.Node) { p.Children()[0].SetText("H H H H H H H H H H") },
 		"a float in the text": func(_, p *dom.Node) {
 			p.Append(el(dom.Span, float(computed.FloatRight, 10, 40)),

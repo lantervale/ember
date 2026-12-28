@@ -144,5 +144,11 @@ func names() []move.Rule {
 				"Thead", "Time", "Tr", "U", "Ul", "Var",
 			),
 		},
+		{
+			Name:       "remove",
+			About:      "a node is taken out by a call on it: parent.Remove(child) is child.Remove()",
+			From:       ember + "ui",
+			OnArgument: []string{"Node.Remove"},
+		},
 	}
 }

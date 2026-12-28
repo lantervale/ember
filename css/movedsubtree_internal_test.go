@@ -38,7 +38,7 @@ func TestAnElementMovedUnderAnotherRestylesWhatItHolds(t *testing.T) {
 	}{
 		{"at once", func(m movable) { m.to.Append(m.card) }},
 		{"out, then in", func(m movable) {
-			m.from.Remove(m.card)
+			m.card.Remove()
 			m.compute()
 			m.to.Append(m.card)
 		}},
@@ -48,7 +48,7 @@ func TestAnElementMovedUnderAnotherRestylesWhatItHolds(t *testing.T) {
 		}},
 		{"in a new element", func(m movable) { m.to.Append(with(el(dom.Div, ""), m.card)) }},
 		{"back where it was, which changed meanwhile", func(m movable) {
-			m.from.Remove(m.card)
+			m.card.Remove()
 			m.from.AddClass("dark")
 			m.compute()
 			m.from.Append(el(dom.Div, ""))
@@ -56,7 +56,7 @@ func TestAnElementMovedUnderAnotherRestylesWhatItHolds(t *testing.T) {
 		}},
 		{"inside what moves", func(m movable) {
 			text := m.card.Children()[0]
-			m.card.Remove(text)
+			text.Remove()
 			m.compute()
 			m.to.Append(m.card)
 			m.compute()

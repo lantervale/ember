@@ -262,12 +262,26 @@ func (p *calcParser) value() (Dim, error) {
 type Color = values.Color
 
 // rgbText writes c as the legacy rgb() the CSSOM serializes a colour
-// in: rgb() when opaque, rgba() with its alpha otherwise.
+// in: rgb() when opaque, rgba() with its alpha otherwise, of 8 bits as its channels.
 func rgbText(c Color) string {
-	if c.A >= 1 {
-		return fmt.Sprintf("rgb(%d, %d, %d)", eightBit(c.R), eightBit(c.G), eightBit(c.B))
+	red, green, blue, alpha := eightBit(c.R), eightBit(c.G), eightBit(c.B), eightBit(c.A)
+	if alpha >= 255 {
+		return fmt.Sprintf("rgb(%d, %d, %d)", red, green, blue)
 	}
-	return fmt.Sprintf("rgba(%d, %d, %d, %s)", eightBit(c.R), eightBit(c.G), eightBit(c.B), trimFloat(c.A))
+
+	return fmt.Sprintf("rgba(%d, %d, %d, %s)", red, green, blue, alphaText(alpha))
+}
+
+// alphaText writes an alpha of 8 bits as CSSOM does: with two decimals where they tell it
+// from the others, else with three.
+func alphaText(alpha int) string {
+	share := float64(max(alpha, 0)) / 255
+	short := math.Round(share*100) / 100
+	if eightBit(short) == alpha {
+		return trimFloat(short)
+	}
+
+	return trimFloat(share)
 }
 
 // eightBit is the channel v, 0 to 1, in 0 to 255, a half rounded up as

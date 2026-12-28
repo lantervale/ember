@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/ui/internal/box"
 )
 
 func wordSpaced(px float32, edits ...func(*computed.Computed)) func(*computed.Computed) {
@@ -176,6 +177,28 @@ func TestANumberedMarkerIsAsWideAsItsWordSpacedText(t *testing.T) {
 	m := markerOfBox(tr.Of[li])
 	require.NotNil(t, m)
 	assert.Equal(t, geom.Vec2{X: -35, Y: 0}, m.Pos, "three glyphs and the space's 5")
+}
+
+func TestAMarkersTextIsRoundedUpToTheLayoutUnit(t *testing.T) {
+	const spacing = 5.01
+	marked := func(inside bool) *box.Box {
+		style := func(st *computed.Computed) { st.ListInside = inside }
+		li := el(dom.Li, wordSpaced(spacing, listItem(computed.ListCounter), style), text("HH"))
+		dom.Data(li).SetMarkerText("1. ")
+		dom.Data(li).SetHasMarkerText(true)
+		tr := lay(el(dom.Div, width(100), el(dom.Ol, block, li)), 200)
+
+		return markerOfBox(tr.Of[li])
+	}
+	rounded := snapUp(30+spacing, 64)
+
+	outside := marked(false)
+	require.NotNil(t, outside)
+	assert.Equal(t, -rounded, outside.Pos.X, "it starts on the unit")
+
+	inside := marked(true)
+	require.NotNil(t, inside)
+	assert.Equal(t, rounded, inside.Size.X, "and so does what follows it")
 }
 
 func TestTextIndentIsNotWordSpaced(t *testing.T) {

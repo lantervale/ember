@@ -321,11 +321,11 @@ func TestAStyleAsksForAttributesAndPlaces(t *testing.T) {
 
 	first, second, third := kids[0], kids[1], kids[2]
 	second.RemoveAttr("aria-selected")
-	rows.Remove(first)
+	first.Remove()
 	assert.Equal(t, blueShown, backgroundOf(t, doc, second), "first now")
 	assert.Equal(t, greyShown, backgroundOf(t, doc, third), "second now")
 
-	rows.Remove(second)
+	second.Remove()
 	assert.Equal(t, redShown, backgroundOf(t, doc, third), "alone, the first and the last")
 }
 
