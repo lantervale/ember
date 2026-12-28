@@ -225,3 +225,41 @@ func TestAComposedPictureStaysThroughAFade(t *testing.T) {
 	assert.Equal(t, of.Style.BorderImage.Source, of.Shown.BorderImage.Source)
 	assert.NotEqual(t, of.Style.BackgroundImages, of.Shown.BackgroundImages)
 }
+
+// A colour that stands still for some frames, by its steps, a pause or keyframes alike, is in
+// the mix at each of them.
+func TestAMixHoldsAColourThatStandsStillInItsFade(t *testing.T) {
+	for _, fade := range []string{
+		"transition: color 0.5s steps(4)",
+		"animation: fades 0.5s steps(3)",
+		"animation: holds 0.5s linear",
+		"animation: fades 10s linear -1s paused",
+		"animation: fades 0.3s linear both",
+	} {
+		t.Run(fade, func(t *testing.T) {
+			mixed := html.P(ui.Class("mixed"))
+			taking := html.Div(ui.Class("taking"))
+			mixed.Append(taking)
+			page := html.Div(html.Div(ui.Class("up"), mixed))
+			l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
+				.up { color: rgb(0, 0, 0); }
+				.on .up { color: rgb(200, 100, 0); ` + fade + `; }
+				.mixed { background-color: rgb(from currentcolor r g b); }
+				.taking { background-color: inherit; }
+				@keyframes fades { from { color: rgb(0, 0, 90); } to { color: rgb(0, 200, 90); } }
+				@keyframes holds { 20%, 80% { color: rgb(0, 200, 90); } }
+			`)}, page)
+			l.frames(3)
+			page.AddClass("on")
+
+			for frame := range 40 {
+				l.frames(1)
+				for _, n := range []*ui.Node{mixed, taking} {
+					style := dom.Data(n).Shown
+					far := apart("", reflect.ValueOf(style.Color), reflect.ValueOf(style.Background))
+					assert.Empty(t, far, "frame %d", frame)
+				}
+			}
+		})
+	}
+}
