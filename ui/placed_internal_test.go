@@ -21,10 +21,10 @@ func TestEachLayoutPointsEveryNodeAtItsBox(t *testing.T) {
 	}{
 		{"a row moved", func() { list.Append(items[2]) }},
 		{"a row's text", func() { items[7].SetText("seventh") }},
-		{"a row removed", func() { list.Remove(removed) }},
+		{"a row removed", func() { removed.Remove() }},
 		{"the row back", func() { list.Append(removed) }},
 		{"a row hidden", func() { items[9].SetAttr("style", "display: none") }},
-		{"a row removed for good", func() { list.Remove(items[11]) }},
+		{"a row removed for good", func() { items[11].Remove() }},
 	} {
 		step.change()
 		d.Layout(geom.V2(300, 200))

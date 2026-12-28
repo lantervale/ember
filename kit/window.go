@@ -44,7 +44,7 @@ func Window(title string, args ...ui.Arg) *ui.Node {
 		toolbar.SetAttr("data-window-bar", "")
 		kids := slices.Clone(toolbar.Children())
 		for _, k := range kids {
-			toolbar.Remove(k)
+			k.Remove()
 		}
 		toolbar.Append(windowLights())
 		toolbar.Append(kids...)

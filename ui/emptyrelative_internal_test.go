@@ -41,7 +41,7 @@ func TestAnEmptyInlineOfPositionRelativeTakesNoRoom(t *testing.T) {
 	assert.InDelta(t, -30, at(tip), 0, "and with a text in the span")
 	assert.Positive(t, at(block)+30, "now it has a line")
 
-	placing.Remove(text)
+	text.Remove()
 	d.Layout(size)
 	assert.InDelta(t, -30, at(tip), 0)
 	assert.InDelta(t, -30, at(block), 0)

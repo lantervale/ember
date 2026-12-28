@@ -171,9 +171,9 @@ return [document.documentElement, document.body, ...document.body.querySelectorA
 		t.Fatalf("%v in %s", err, raw)
 	}
 	deep.AddClass("on")
-	card.Remove(img)
+	img.Remove()
 	card.Append(html.B())
-	p.Remove(p.Children()[0])
+	p.Children()[0].Remove()
 	items[3].AddClass("pick")
 	items[2].Children()[0].AddClass("pick")
 	items[1].SetAttr("data-x", "")
@@ -276,7 +276,7 @@ div, p, span, b { color: #000; }
 		before.AddClass("on")
 		d.SetTarget(wrap)
 		auto.Children()[0].SetText("שלום")
-		second.Remove(second.Children()[0])
+		second.Children()[0].Remove()
 		bdi.Children()[0].SetText("עברית")
 		w.RunFrames(2)
 	}

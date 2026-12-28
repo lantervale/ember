@@ -218,7 +218,7 @@ li::before { content: counters(item, ".") " " counters(list-item, "-", lower-alp
 	}
 
 	dom.Data(root).Dirty, dom.Data(c).Dirty = 0, 0
-	b.Parent().Remove(b)
+	b.Remove()
 	Compute(root, []*Sheet{s})
 	if got := generatedText(c, dom.Before); got != "2 b" {
 		t.Errorf("after an item before it left: %q", got)

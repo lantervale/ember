@@ -15,7 +15,11 @@ import (
 // Class "kit-segmented" joins the items as tabs. An item made by ChoiceItem
 // is used as it is, with its args, such as a name.
 func Choice(selected int, items []*ui.Node, args ...ui.Arg) *ui.Node {
-	c := newBox(ui.Class("kit-choice"), ui.Attr("role", "radiogroup"))
+	c := newBox(
+		ui.Class("kit-choice"),
+		ui.BaseStyle(choiceStyle),
+		ui.Attr("role", "radiogroup"),
+	)
 	for i, it := range items {
 		checked := strconv.FormatBool(i == selected)
 		if !it.HasClass("kit-choice-item") {
@@ -58,7 +62,7 @@ func ChoiceItem(content *ui.Node, args ...ui.Arg) *ui.Node {
 		content,
 	}
 
-	return newPress(pressStyle, append(own, args...)...)
+	return newPress(choiceItemStyle, append(own, args...)...)
 }
 
 // SetChosen selects choice's item i, -1 for none, without an event.

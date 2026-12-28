@@ -140,7 +140,7 @@ func dropTogether(d *Document, name string, count int, app *world.World) []weak.
 		fieldsUsed()[name].use(d, field)
 	}
 	app.RunFrames(2)
-	d.Body().Remove(list)
+	list.Remove()
 
 	return gone
 }
@@ -155,7 +155,7 @@ func TestAModalDialogThatLeavesThePageHoldsItNoLonger(t *testing.T) {
 	require.Equal(t, 0, first.scopeOf(button))
 	require.Len(t, first.modals, 1)
 
-	first.Body().Remove(dialog)
+	dialog.Remove()
 	first.Layout(size)
 	assert.Empty(t, first.modals, "the page answers again")
 
@@ -175,7 +175,7 @@ func useAndDrop(d *Document, name string, app *world.World) weak.Pointer[Node] {
 	app.RunFrames(2)
 	field.use(d, field.made)
 	app.RunFrames(2)
-	d.Body().Remove(field.made)
+	field.made.Remove()
 
 	return weak.Make(field.made)
 }
@@ -190,7 +190,7 @@ func TestAFieldKeepsWhatWasTypedOutOfThePageAndInAnother(t *testing.T) {
 	first.SetValue(field, "typed")
 	first.SetValue(check, "on")
 
-	first.Body().Remove(form)
+	form.Remove()
 	first.Layout(size)
 	first.Body().Append(form)
 	first.Layout(size)
@@ -214,7 +214,7 @@ func TestAFieldBackInThePageIsMeasuredInTheFacesOfNow(t *testing.T) {
 	before, ok := textOf(d.machine(field)).Layout.(*line)
 	require.True(t, ok)
 
-	d.Body().Remove(field)
+	field.Remove()
 	d.Layout(size)
 	d.remeasureFields()
 	d.Body().Append(field)

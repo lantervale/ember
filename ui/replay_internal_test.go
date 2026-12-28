@@ -237,7 +237,7 @@ div { font: 25px/1 Heavy; }`))
 	w.RunFrames(6)
 	require.Equal(t, 4, glyphQuads(draw.FrontFor(w, win)), "covered, the frame's text in the fallback family")
 
-	outer.Body().Remove(over)
+	over.Remove()
 	w.RunFrames(6)
 	assert.Equal(t, 4, glyphQuads(draw.FrontFor(w, win)), "uncovered and still, the same text once")
 

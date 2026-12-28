@@ -105,7 +105,7 @@ func TestEmptyIsAnElementWithNothingButEmptyText(t *testing.T) {
 			t.Errorf("#%s: :empty %v", n.ID(), got)
 		}
 	}
-	full.Remove(full.Children()[0])
+	full.Children()[0].Remove()
 	spaced.Children()[0].SetText("")
 	blank.Children()[0].SetText("x")
 	bare.SetText("")
@@ -250,15 +250,15 @@ func TestAChangeHasReadsRestylesItsAnchor(t *testing.T) {
 			func(x tree) *dom.Node { return x.card }},
 		{"a deep child added", ".card:has(b) { color: #f00 }", func(x tree) { x.deep.Append(el(dom.B, "")) },
 			func(x tree) *dom.Node { return x.card }},
-		{"a child gone", ".card:not(:has(img)) { color: #f00 }", func(x tree) { x.card.Remove(x.img) },
+		{"a child gone", ".card:not(:has(img)) { color: #f00 }", func(x tree) { x.img.Remove() },
 			func(x tree) *dom.Node { return x.card }},
-		{"emptied", ".card:has(p:empty) { color: #f00 }", func(x tree) { x.p.Remove(x.deep) },
+		{"emptied", ".card:has(p:empty) { color: #f00 }", func(x tree) { x.deep.Remove() },
 			func(x tree) *dom.Node { return x.card }},
 		{"a sibling after", ":has(+ .on) { color: #f00 }", func(x tree) { x.next.AddClass("on") },
 			func(x tree) *dom.Node { return x.card }},
 		{"below a sibling after", "div:has(~ div .on) { color: #f00 }", func(x tree) { x.inner.AddClass("on") },
 			func(x tree) *dom.Node { return x.card }},
-		{"a sibling's child gone", "p:has(+ div > span) { color: #f00 }", func(x tree) { x.after.Remove(x.inner) },
+		{"a sibling's child gone", "p:has(+ div > span) { color: #f00 }", func(x tree) { x.inner.Remove() },
 			func(tree) *dom.Node { return nil }},
 		{"under the anchor", ".card:has(.on) span { color: #f00 }", func(x tree) { x.img.AddClass("on") },
 			func(x tree) *dom.Node { return x.deep }},
@@ -388,7 +388,7 @@ func TestAutoDirFollowsTheTextBelow(t *testing.T) {
 	if styleOf(inner).Color == red {
 		t.Error("an element of its own dir keeps it")
 	}
-	span.Remove(word)
+	word.Remove()
 	span.Append(dom.NewText("hi"))
 	tr.Compute(root, sheets)
 	if styleOf(span).Color == red || styleOf(auto).Dir != computed.LTR {
@@ -410,7 +410,7 @@ func TestHasInvalidationKeepsUpWithManyChanges(t *testing.T) {
 		case 1:
 			row.AddClass("on")
 		case 2:
-			menu.Remove(row)
+			row.Remove()
 			menu.Append(row)
 		case 3:
 			row.Children()[0].RemoveClass("on")

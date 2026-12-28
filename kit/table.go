@@ -244,13 +244,13 @@ func RemoveRow(table, row *ui.Node) {
 
 	row.RemoveAttr("aria-selected")
 	if _, spanned := body.Attr(spansDown); !spanned {
-		body.Remove(row)
+		row.Remove()
 		return
 	}
 
 	columns := columnsOf(grid)
 	unalign(columns, body.Children())
-	body.Remove(row)
+	row.Remove()
 	align(columns, body.Children())
 }
 

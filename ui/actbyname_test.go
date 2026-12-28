@@ -145,7 +145,7 @@ func TestAnActReachesTheSecondOfANameBuiltAnewEachFrame(t *testing.T) {
 	auto, w := automated(t, screen)
 	w.AddSystems(&rebuilt{build: func() {
 		for _, old := range slices.Clone(screen.Children()) {
-			screen.Remove(old)
+			old.Remove()
 		}
 		screen.Append(button("first"), button("second"))
 	}})

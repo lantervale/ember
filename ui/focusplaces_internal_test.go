@@ -92,7 +92,7 @@ func TestAMoveTowardsASideGoesWhereEveryPlaceKnownWouldSendIt(t *testing.T) {
 			case k < 7:
 				turn(append(block.Children(), block)[r.IntN(4)], classes[r.IntN(len(classes))])
 			case k == 7:
-				d.Body().Remove(block)
+				block.Remove()
 				d.Body().Append(block)
 			case k == 8:
 				dom.Data(block).SetScroll(geom.V2(0, float32(r.IntN(40))))

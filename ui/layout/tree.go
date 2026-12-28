@@ -1770,7 +1770,15 @@ func (m markerContent) insideWidth(fonts box.Fonts) float32 {
 		side, _ := m.bulletRect()
 		return side + 2 - 1 + m.st.Font.Size
 	}
-	return fonts.Advance(m.st.Font, m.text) + m.st.Spacing(m.text)
+	return m.textWidth(fonts)
+}
+
+// textWidth is how wide the marker's text is, rounded up to the layout unit as any text
+// on a line is (pen).
+func (m markerContent) textWidth(fonts box.Fonts) float32 {
+	width := fonts.Advance(m.st.Font, m.text) + m.st.Spacing(m.text)
+
+	return snapUp(width, unitsPerPoint(fonts))
 }
 
 // place puts the marker's box b in the rectangle r its piece takes on a line, on
@@ -1848,7 +1856,7 @@ func (t *tree) listMarker(n *node) {
 		m.Area = t.markerArea(mark, m, baseline, -1, side+2, rtl)
 	default:
 		text := mark.text
-		w := t.fonts.Advance(mark.st.Font, text) + mark.st.Spacing(text)
+		w := mark.textWidth(t.fonts)
 		m.Pos = geom.Vec2{X: left - w, Y: lineRect.Y}
 		if rtl {
 			m.Pos.X, text = right, visualText(text, 1)

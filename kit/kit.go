@@ -50,8 +50,6 @@ func looks() []componentLook {
 		{"12-slider", sliderLook()},
 		{"14-textinput", textInputLook()},
 		{"14b-shortcodes", shortcodesLook()},
-		{"15-textarea", textAreaLook()},
-		{"16-number-field", numberFieldLook()},
 		{"17-choice", choiceLook()},
 		{"18-popup", popUpLook()},
 		{"19-path-pop-up", pathPopUpLook()},

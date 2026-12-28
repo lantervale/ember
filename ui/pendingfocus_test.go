@@ -36,7 +36,7 @@ func TestAPendingFocusIsDroppedWhenItsElementLeaves(t *testing.T) {
 	body := l.doc.Body()
 	body.Append(ok)
 	l.doc.Focus(ok)
-	body.Remove(ok)
+	ok.Remove()
 	l.frames(2)
 	body.Append(ok)
 	l.frames(2)

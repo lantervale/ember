@@ -14,9 +14,13 @@ import (
 // Each step, by key or wheel, emits ui.Edited, and ui.Changed comes
 // on Enter or when the focus leaves, as a range input's do.
 func NumberField(value float64, args ...ui.Arg) *ui.Node {
-	return newLine(
-		append([]ui.Arg{ui.Type("number"), ui.Class("kit-number-field"), ui.Value(format(value))}, args...)...,
-	)
+	own := []ui.Arg{
+		ui.Type("number"),
+		ui.Class("kit-number-field"),
+		ui.Value(format(value)),
+	}
+
+	return newLine(numberFieldStyle, append(own, args...)...)
 }
 
 // Range keeps a NumberField's, a Slider's or a Progress's value within lo

@@ -80,6 +80,9 @@ type restyler struct {
 	looked                   map[lookedAt]bool
 	resheeted                bool
 	hasStates, hasAwayStates dom.State
+	// styleText is set when some selector reads [style] on another element than its
+	// subject: only then is a style set on an element more than its own (noteStyleText).
+	styleText bool
 	// computed counts the elements whose style was worked out, and
 	// recustomed those that took their old one with other custom
 	// properties (customspass.go).
@@ -205,7 +208,28 @@ func (r *restyler) readSheets() {
 		r.hasStates |= x.hasStates
 		r.hasAwayStates |= x.hasAwayStates
 		r.empty = r.empty || x.empty
+		r.styleText = r.styleText || x.styleText
 	}
+}
+
+// dirtyOf is what n is dirty for, once a style attribute that changed on it is noted. It is
+// asked of every element beside a changed one, so it is small enough to be inlined.
+func (r *restyler) dirtyOf(n *dom.Node, data *dom.Pipeline) dom.Dirty {
+	if data.Dirty&dom.DirtyStyleText == 0 {
+		return data.Dirty
+	}
+
+	return r.noteStyleText(n)
+}
+
+// noteStyleText has a style attribute that changed on n count as any other attribute,
+// where some selector reads it, and gives what n is dirty for then.
+func (r *restyler) noteStyleText(n *dom.Node) dom.Dirty {
+	if r.styleText {
+		dom.NoteStyleText(n)
+	}
+
+	return dom.Data(n).Dirty
 }
 
 func (r *restyler) run(root *dom.Node, stale bool) {
@@ -294,7 +318,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	if n.IsText() {
 		return visitText(n, data, parent)
 	}
-	dirty := data.Dirty
+	dirty := r.dirtyOf(n, data)
 	hid := hidesBelow(data.Style)
 	moved := movedStates(n)
 	if dirMoved(n, data) {
@@ -312,7 +336,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		data.SetStyledDir(selectors.AutoDirection(n))
 	}
 	data.StyledState = n.State()
-	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree | dom.DirtyState
+	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree | dom.DirtyState | dom.DirtyStyleText
 	if parent == nil {
 		rem = data.Style.Font.Size
 	}
