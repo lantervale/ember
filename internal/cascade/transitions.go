@@ -490,6 +490,9 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	}
 	r.learnBelow(root, false)
 	learned := t.registerLearned()
+	// What styles the whole page again, as the medium, a font that landed or
+	// the scale, may be read by any keyframe.
+	t.rekey = t.rekey || t.stale || learned
 	r.run(root, t.stale || learned)
 	t.restyles = r.restyles
 	t.stale = false

@@ -48,7 +48,8 @@ type nodeAnims struct {
 	// under display: none.
 	restyled, hidden bool
 	// apart is set when a keyframe read what moves without the element's
-	// style: its place among its siblings, the size of a container (recounted).
+	// style: its place among its siblings, the size of a container, what its
+	// parent has of a longhand that is not inherited (recounted).
 	apart bool
 	// varied is set when a keyframe sets or reads a custom property: what
 	// it gives may change with the element's (settle).
@@ -334,14 +335,34 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	for _, an := range running {
 		t.resolve(n, an, moving && !a.looped)
 	}
-	a.apart = t.env.apartRead
+	inherits := inheritsInKeyframes(n, running)
+	a.apart = t.env.apartRead || inherits
+}
+
+// inheritsInKeyframes reports whether a keyframe of the animations running on n
+// inherits a longhand that is not inherited. The parent keeps which, and has n styled
+// again when it changes there.
+func inheritsInKeyframes(n *dom.Node, running []*animation) bool {
+	var inherits []*rules.Declaration
+	for _, an := range running {
+		an.declares(func(d *rules.Declaration) bool {
+			if d.MayInherit() && !properties.Known[d.Name()].Inherited {
+				inherits = append(inherits, d)
+			}
+
+			return false
+		})
+	}
+	rememberInherited(n, inherits)
+
+	return len(inherits) > 0
 }
 
 // recounted has the animations of n, worked out again, and of its
-// pseudo-elements matched again where a keyframe counts n's siblings or
-// measures in its container: its style may stay as it was when a sibling comes
-// or goes, or the container is resized. Neither happens while the animations
-// settle.
+// pseudo-elements matched again where a keyframe reads what is not in its
+// style, which may stay as it was when that changes: when a sibling comes or
+// goes, or the container is resized. Nothing of it changes while the
+// animations settle.
 func (t *Transitions) recounted(n *dom.Node) {
 	if len(t.anims) == 0 || t.settling {
 		return
