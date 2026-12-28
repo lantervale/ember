@@ -26,7 +26,7 @@ const (
 	// WillStack has it paint as a stacking context.
 	WillStack
 	// WillPaintApart is WillStack for an inline element too, by an animation alone: it is
-	// kept as Look.Stacks, which layout does not read.
+	// Look.Stacks on the shown style, and never on WillChange.
 	WillPaintApart
 )
 

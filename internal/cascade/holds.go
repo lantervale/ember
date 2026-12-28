@@ -9,7 +9,8 @@ import (
 // moves is written on the shown style alone, which layout does not read, so what it does there is
 // put on Style, as will-change does: when it starts and when it ends, not at each frame between.
 
-// So is what has it paint as a stacking context, for the longhands Chrome 158 does so for.
+// What has it paint as a stacking context, for the longhands Chrome 158 does so for, is read by
+// paint alone. That is on the shown style (nodeAnims.stacks), and restyles nothing.
 
 // holder is what a painted longhand has its element do while it moves.
 type holder struct {

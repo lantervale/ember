@@ -43,6 +43,9 @@ type nodeAnims struct {
 	// paints are the values they show through Shown, over sets on Style.
 	paints []paintValue
 	over   []override
+	// stacks is set while they have it paint as a stacking context: paint alone reads that,
+	// so it is on Shown (build).
+	stacks bool
 	// restyled is set when the element's style changed since its
 	// animations were matched to it, and hidden when they were matched
 	// under display: none.
@@ -625,8 +628,9 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 	if slices.ContainsFunc(over, func(o override) bool { return o.custom != "" }) {
 		standOnBase(over)
 	}
-	if does != 0 {
-		over = append(over, doing(does))
+	a.stacks = does&computed.WillPaintApart != 0
+	if held := does &^ computed.WillPaintApart; held != 0 {
+		over = append(over, doing(held))
 	}
 	if slices.Equal(over, a.over) {
 		return false
