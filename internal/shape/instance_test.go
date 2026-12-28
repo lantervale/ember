@@ -9,8 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/image/font/sfnt"
 
+	"github.com/lantervale/ember/internal/fontfile"
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/internal/varfont"
 	"github.com/lantervale/ember/internal/varfont/varfonttest"
@@ -19,7 +19,7 @@ import (
 // variable is a variable font's layout, its file read by sfnt and by
 // varfont.
 type variable struct {
-	src    *sfnt.Font
+	src    *fontfile.Font
 	vf     *varfont.Font
 	layout *shape.Font
 	ttf    []byte
@@ -27,7 +27,7 @@ type variable struct {
 
 func parseVariable(t *testing.T, ttf []byte) variable {
 	t.Helper()
-	src, err := sfnt.Parse(ttf)
+	src, err := fontfile.Parse(ttf)
 	require.NoError(t, err)
 	vf, err := varfont.Parse(ttf)
 	require.NoError(t, err)

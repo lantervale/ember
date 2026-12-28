@@ -15,6 +15,7 @@ import (
 
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/draw"
+	"github.com/lantervale/ember/internal/fontfile"
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/ui/internal/box"
 	"golang.org/x/image/font"
@@ -52,7 +53,7 @@ type Face struct {
 	Look Look
 	// TTF is the face's file, nil while it is on its way (web).
 	TTF  []byte
-	font *sfnt.Font
+	font *fontfile.Font
 	upem float32
 	// ascii is 1 once the face is known to draw every printable ASCII
 	// character, -1 once known not to.
@@ -147,7 +148,7 @@ func Builtin() *Set {
 
 // Add parses a font file into family.
 func (s *Set) Add(family string, weight int, italic bool, ttf []byte) error {
-	f, err := sfnt.Parse(ttf)
+	f, err := fontfile.Parse(ttf)
 	if err != nil {
 		return err
 	}

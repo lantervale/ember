@@ -13,6 +13,8 @@ import (
 	"sync"
 
 	"golang.org/x/image/font/sfnt"
+
+	"github.com/lantervale/ember/internal/fontfile"
 )
 
 // Kind is how a glyph is coloured.
@@ -31,7 +33,7 @@ const (
 
 // Font is a font file's colour glyphs.
 type Font struct {
-	outlines *sfnt.Font
+	outlines *fontfile.Font
 	upem     float32
 	// head's bounding box of every glyph, in font units, y up.
 	xMin, yMin, xMax, yMax int16
@@ -53,7 +55,7 @@ type palette struct {
 
 // Parse reads the colour tables of the font file ttf, whose outlines
 // sfnt read as outlines; nil when it has none.
-func Parse(ttf []byte, outlines *sfnt.Font) *Font {
+func Parse(ttf []byte, outlines *fontfile.Font) *Font {
 	tables := directory(ttf)
 	f := &Font{outlines: outlines, colr: tables["COLR"], sbix: tables["sbix"], cblc: tables["CBLC"],
 		cbdt: tables["CBDT"], svg: tables["SVG "]}
