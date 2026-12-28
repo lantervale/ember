@@ -683,14 +683,6 @@ func glyphed(n, glyph *ui.Node) *ui.Node {
 	return n
 }
 
-func folderGlyph() *ui.Node {
-	return newText(
-		ui.Class("kit-folder-glyph"),
-		newText(ui.Class("kit-folder-tab")),
-		newText(ui.Class("kit-folder-body")),
-	)
-}
-
 func fileGlyph() *ui.Node {
 	return newText(ui.Class("kit-file-glyph"), newText(), newText())
 }
