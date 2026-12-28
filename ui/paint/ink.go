@@ -143,9 +143,7 @@ func boundWritten(b *box.Box) {
 // its children's where b's overflow doesn't cut them on both axes, in
 // which case nothing under b shows outside it. A child of a box that
 // scrolls without cutting counts where the scroll draws it. A box with a loose child
-// is loose, so the walk reaches the child. It notes whether an element
-// under b mixes, or filters its backdrop, in a group above b (Blends,
-// Backdrops); b is a group (Group) when it is the one.
+// is loose, so the walk reaches the child.
 func settle(b *box.Box) {
 	var blends, backdrops bool
 	st := shown(b)
@@ -179,13 +177,21 @@ func settle(b *box.Box) {
 	if s, ok := clipShapeOf(b, geom.Vec2{}, st); ok {
 		r = intersect(r, s.bounds)
 	}
-	b.Ink, b.Loose, b.Group, b.Canvas = r, loose, false, canvas
+	b.Ink, b.Loose, b.Canvas = r, loose, canvas
 	b.Settled = true
-	b.Blends, b.Backdrops = blends, backdrops
 	b.Rise = riseOf(b, st)
+	settleGroup(b, st, blends, backdrops)
+}
+
+// settleGroup says whether b is the group that what it holds mixes in or filters the
+// backdrop of, and whether b, or what it holds, does so in a group above b. blends and
+// backdrops are what its children answer.
+func settleGroup(b *box.Box, st *computed.Computed, blends, backdrops bool) {
+	b.Group, b.Blends, b.Backdrops = false, blends, backdrops
 	if b.Kind != box.Element {
 		return
 	}
+
 	apart := keptApart(b, st)
 	isolated := apart || isolates(st)
 	root := apart || backdropRoot(st)
