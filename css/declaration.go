@@ -321,7 +321,7 @@ func scriptedValue(specified any) any {
 // lateOnce is the late value of the longhand or the shorthand d names; nil for a
 // custom property, and for a name that has no reader.
 func (d *draft) lateOnce() any {
-	if _, shorthand := properties.Shorthands[d.name]; shorthand {
+	if _, shorthand := properties.SetAtOnce(d.name); shorthand {
 		return lateShorthand(d.name, d.writtenName(), d.value)
 	}
 
