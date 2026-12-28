@@ -13,6 +13,8 @@ The smallest program that opens a window and draws: a spinning cube, each corner
 
 [main.go](../../examples/01-hello-cube/main.go)
 
+To run it, clone ember and fetch the WebGPU library once, as [Getting started](README.md#run-the-examples) shows, then `go run ./examples/01-hello-cube` from the clone.
+
 ## Try it
 
 [01-hello-cube](../../examples/01-hello-cube)
