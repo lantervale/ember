@@ -191,7 +191,7 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 		fmt.Fprintf(b, `<option value="" disabled selected hidden data-ember-implied="">%s</option>`,
 			html.EscapeString(layout.TranslatedAt(n, ph, tr(d))))
 	}
-	cut := slices.Contains(n.Classes(), "truncate-start")
+	cut := n.HasClass("truncate-start")
 	if cut {
 		b.WriteString(`<bdi dir="ltr" data-ember-implied="">`)
 	}
@@ -240,7 +240,7 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 		fmt.Fprintf(b, " %s=\"%s\"", name, escape(value))
 	}
 	for _, name := range []string{"id", "class"} {
-		if v, ok := n.Attr(name); ok {
+		if v, _ := n.Attr(name); v != "" {
 			write(name, v)
 		}
 	}

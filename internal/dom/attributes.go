@@ -1,0 +1,266 @@
+package dom
+
+import (
+	"slices"
+	"strings"
+)
+
+// Attr is one attribute, kept in the order it was set.
+type Attr struct{ Name, Value string }
+
+// Attribute is one attribute as written, id, class and style too, with NameHash of its
+// name, which the cascade files its selectors by.
+type Attribute struct {
+	Attr
+	Hash uint32
+}
+
+// Class is one class of an element, with NameHash of it.
+type Class struct {
+	Name string
+	Hash uint32
+}
+
+// The attributes a node reads more of than their text.
+const (
+	idAttr    = "id"
+	classAttr = "class"
+	styleAttr = "style"
+)
+
+// IDChanged and ClassChanged are what an id's or a class's change notes
+// in Changed besides its value, for the selectors that read the
+// attribute as a string ([id^=…], [class~=…]).
+const (
+	IDChanged    = "[id"
+	ClassChanged = "[class"
+)
+
+// AttributesOf is every attribute of n as written, in the order they were set, id, class
+// and style among them. The slice is n's own.
+func AttributesOf(n *Node) []Attribute { return n.attrs }
+
+// ClassesOf is n's classes, in a slice of n's own.
+func ClassesOf(n *Node) []Class { return n.classes }
+
+// IDHash is NameHash of n's id, 0 without one.
+func (n *Node) IDHash() uint32 { return n.idHash }
+
+// Attrs are n's attributes but its id, class and style, which ID, Classes and Style give.
+func (n *Node) Attrs() []Attr {
+	var attrs []Attr
+	for _, a := range n.attrs {
+		switch a.Name {
+		case idAttr, classAttr, styleAttr:
+		default:
+			attrs = append(attrs, a.Attr)
+		}
+	}
+
+	return attrs
+}
+
+// Attr is an attribute's value as written, with id, class and style among them.
+func (n *Node) Attr(name string) (string, bool) {
+	if i := n.attrAt(name); i >= 0 {
+		return n.attrs[i].Value, true
+	}
+
+	return "", false
+}
+
+func (n *Node) attrAt(name string) int {
+	for i := range n.attrs {
+		if n.attrs[i].Name == name {
+			return i
+		}
+	}
+
+	return -1
+}
+
+func (n *Node) ID() string {
+	id, _ := n.Attr(idAttr)
+
+	return id
+}
+
+func (n *Node) Style() string {
+	style, _ := n.Attr(styleAttr)
+
+	return style
+}
+
+// Classes is n's classes, in a slice of the caller's own.
+func (n *Node) Classes() []string {
+	if len(n.classes) == 0 {
+		return nil
+	}
+
+	names := make([]string, len(n.classes))
+	for i, c := range n.classes {
+		names[i] = c.Name
+	}
+
+	return names
+}
+
+func (n *Node) HasClass(c string) bool { return hasClass(n.classes, c) }
+
+func hasClass(classes []Class, name string) bool {
+	return slices.ContainsFunc(classes, func(c Class) bool { return c.Name == name })
+}
+
+// SetAttr sets an attribute, whose text Attr gives back as written.
+func (n *Node) SetAttr(name, value string) {
+	switch name {
+	case idAttr:
+		n.setID(value)
+	case classAttr:
+		n.setClasses(value)
+	case styleAttr:
+		n.setStyle(value)
+	default:
+		n.setAttr(name, value, DirtyStyle|DirtyTree|DirtyLayout)
+	}
+}
+
+// SetSelectorAttr sets on n an attribute that only selectors read, as the
+// Document's own data-input-device: n is styled again, and what reads it
+// below, and laid out only where a style then changed.
+func SetSelectorAttr(n *Node, name, value string) {
+	n.setAttr(name, value, DirtyStyle|DirtyTree)
+}
+
+func (n *Node) setAttr(name, value string, dirty Dirty) {
+	if n.write(name, value) {
+		n.changed("[" + name)
+		n.mark(dirty)
+	}
+}
+
+// write puts the attribute's text among n's, and reports whether that changed them.
+func (n *Node) write(name, value string) bool {
+	i := n.attrAt(name)
+	if i < 0 {
+		n.attrs = append(n.attrs, Attribute{Attr{name, value}, NameHash('a', name)})
+
+		return true
+	}
+	if n.attrs[i].Value == value {
+		return false
+	}
+
+	n.attrs[i].Value = value
+
+	return true
+}
+
+// RemoveAttr takes an attribute away. What a program gave the element typed stays when its
+// style attribute goes (SetStyled).
+func (n *Node) RemoveAttr(name string) {
+	i := n.attrAt(name)
+	if i < 0 {
+		return
+	}
+
+	switch name {
+	case idAttr:
+		n.setID("")
+	case classAttr:
+		n.setClasses("")
+	case styleAttr:
+		n.setStyle("")
+	default:
+		n.changed("[" + name)
+		n.mark(DirtyStyle | DirtyTree | DirtyLayout)
+	}
+	n.attrs = slices.Delete(n.attrs, i, i+1)
+}
+
+// SetID gives n an id, or takes the one it has away for "".
+func (n *Node) SetID(id string) {
+	if id == "" {
+		n.RemoveAttr(idAttr)
+
+		return
+	}
+
+	n.setID(id)
+}
+
+func (n *Node) setID(id string) {
+	was := n.ID()
+	if !n.write(idAttr, id) {
+		return
+	}
+
+	n.idHash = 0
+	if id != "" {
+		n.idHash = NameHash('i', id)
+	}
+	n.changed("#"+was, "#"+id, IDChanged)
+	n.mark(DirtyStyle | DirtyTree)
+}
+
+// setClasses writes the class attribute as text, and reads the classes in it.
+func (n *Node) setClasses(text string) {
+	if !n.write(classAttr, text) {
+		return
+	}
+
+	was := n.classes
+	n.classes = nil
+	for name := range strings.FieldsSeq(text) {
+		n.classes = append(n.classes, Class{name, NameHash('c', name)})
+		if !hasClass(was, name) {
+			n.changed("." + name)
+		}
+	}
+	for _, c := range was {
+		if !n.HasClass(c.Name) {
+			n.changed("." + c.Name)
+		}
+	}
+	n.changed(ClassChanged)
+	n.mark(DirtyStyle | DirtyTree)
+}
+
+func (n *Node) AddClass(c string) {
+	if n.HasClass(c) {
+		return
+	}
+
+	n.classes = append(n.classes, Class{c, NameHash('c', c)})
+	n.classesChanged(c)
+}
+
+func (n *Node) RemoveClass(c string) {
+	i := slices.IndexFunc(n.classes, func(had Class) bool { return had.Name == c })
+	if i < 0 {
+		return
+	}
+
+	n.classes = slices.Delete(n.classes, i, i+1)
+	n.classesChanged(c)
+}
+
+// classesChanged writes the class attribute as its classes are now, c added or taken away.
+func (n *Node) classesChanged(c string) {
+	n.write(classAttr, strings.Join(n.Classes(), " "))
+	n.changed("."+c, ClassChanged)
+	n.mark(DirtyStyle | DirtyTree)
+}
+
+// setStyle replaces the text of the style attribute, for SetAttr. It wins over the typed
+// declarations (SetStyled) written before it on a property both give, even
+// when the text is the one it had.
+func (n *Node) setStyle(css string) {
+	overTyped := n.pipe.BeforeText() < n.pipe.StyledCount()
+	if !n.write(styleAttr, css) && !overTyped {
+		return
+	}
+
+	n.pipe.SetStyled(n.pipe.Styled(), n.pipe.StyledCount(), n.pipe.StyledCount())
+	n.mark(DirtyStyle)
+}

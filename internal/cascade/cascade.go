@@ -143,8 +143,8 @@ const (
 )
 
 // bucketAttribute is the name of c's first attribute selector, empty when
-// c has none or when the first is id, class or style, which an element
-// holds apart from its attributes.
+// c has none or when the first is id, class or style, which too many
+// elements have for a bucket to narrow anything.
 func bucketAttribute(c *selectors.Compound) string {
 	attrs := selectors.Attributes(c)
 	if len(attrs) == 0 {
@@ -182,15 +182,15 @@ func (b *buckets) may(e *dom.Node) bool {
 		return true
 	}
 	if len(b.byClass) > 0 {
-		for _, c := range e.ClassHashes() {
-			if len(b.byClass[c]) > 0 {
+		for _, c := range dom.ClassesOf(e) {
+			if len(b.byClass[c.Hash]) > 0 {
 				return true
 			}
 		}
 	}
 	if len(b.byAttr) > 0 {
-		for _, a := range e.AttrHashes() {
-			if len(b.byAttr[a]) > 0 {
+		for _, a := range dom.AttributesOf(e) {
+			if len(b.byAttr[a.Hash]) > 0 {
 				return true
 			}
 		}
@@ -714,8 +714,8 @@ func (m *matcher) tryBuckets(s *rules.Sheet, x *buckets, e *dom.Node, off []bool
 		m.try(s, x.byID[e.IDHash()], e, off)
 	}
 	if len(x.byClass) > 0 {
-		for _, c := range e.ClassHashes() {
-			m.try(s, x.byClass[c], e, off)
+		for _, c := range dom.ClassesOf(e) {
+			m.try(s, x.byClass[c.Hash], e, off)
 		}
 	}
 	m.try(s, x.byTag[e.Tag()], e, off)
@@ -723,8 +723,8 @@ func (m *matcher) tryBuckets(s *rules.Sheet, x *buckets, e *dom.Node, off []bool
 		m.try(s, x.root, e, off)
 	}
 	if len(x.byAttr) > 0 {
-		for _, a := range e.AttrHashes() {
-			m.try(s, x.byAttr[a], e, off)
+		for _, a := range dom.AttributesOf(e) {
+			m.try(s, x.byAttr[a.Hash], e, off)
 		}
 	}
 	m.try(s, x.any, e, off)

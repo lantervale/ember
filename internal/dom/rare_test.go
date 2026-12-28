@@ -17,7 +17,7 @@ import (
 // use goes in rare; one that many use, or that every restyle or layout reads, is a reason
 // to change the figure.
 func TestANodeTakesNoMoreThanItsSize(t *testing.T) {
-	assert.Equal(t, uintptr(352), unsafe.Sizeof(Node{}))
+	assert.Equal(t, uintptr(240), unsafe.Sizeof(Node{}))
 }
 
 // TestTheRarePartTakesNoMoreThanItsSize holds what an element pays for a typed style, or for
