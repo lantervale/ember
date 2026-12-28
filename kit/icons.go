@@ -107,11 +107,14 @@ func (i *Icons) glyph(name string) string {
 // NewIcon is a text showing only the icon named name of set, the old ember/ui's
 // NewIcon; empty for a name the set lacks.
 func NewIcon(set *Icons, name string, args ...ui.Arg) *ui.Node {
-	n := newText(ui.Class("kit-icon", set.family), ui.Attr("data-icon", name), ui.Text(set.glyph(name)))
-	for _, a := range args {
-		a.Apply(n)
+	own := []ui.Arg{
+		ui.Class("kit-icon", set.family),
+		ui.BaseStyle(iconStyle),
+		ui.Attr("data-icon", name),
+		ui.Text(set.glyph(name)),
 	}
-	return n
+
+	return newText(append(own, args...)...)
 }
 
 // Icon puts the icon named name of set before an element's text, as
@@ -134,7 +137,13 @@ func (a iconArg) Apply(n *ui.Node) {
 	for _, k := range kids {
 		k.Remove()
 	}
-	n.Append(NewIcon(a.set, a.name, ui.Class("kit-before")))
+	icon := NewIcon(
+		a.set,
+		a.name,
+		ui.Class("kit-before"),
+		ui.BaseStyle(iconBeforeStyle),
+	)
+	n.Append(icon)
 	n.Append(kids...)
 }
 
