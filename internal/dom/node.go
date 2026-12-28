@@ -254,6 +254,9 @@ func (n *Node) Walk(fn func(*Node) bool) {
 // text node; an element holding only a text node has that node's text set,
 // so the same string again changes nothing.
 func (n *Node) SetText(s string) {
+	if n.is == aDoctype {
+		return
+	}
 	if n.saysItsOwn() {
 		if n.text != s {
 			flips := (n.text == "") != (s == "")
@@ -373,6 +376,8 @@ func (n *Node) refuses(c *Node) string {
 		return "that " + n.TagName() + " itself"
 	case n.isIn(c):
 		return "a " + c.TagName() + " that holds it"
+	case n.isAside():
+		return "a " + c.TagName() + ", which it cannot hold"
 	case c.is == aDocument || c.is == aFragment:
 		return "a " + c.TagName() + ", which is in no other node"
 	}

@@ -1034,6 +1034,14 @@ css: type Warning = rules.Warning
 css: type Warning field File string
 css: type Warning field Msg string
 css: type Warning field Pos Pos
+dom: const KindCDATA
+dom: const KindComment
+dom: const KindDoctype
+dom: const KindDocument
+dom: const KindElement
+dom: const KindFragment
+dom: const KindInstruction
+dom: const KindText
 dom: func (*Node) AddClass(c string)
 dom: func (*Node) Append(children ...*Node)
 dom: func (*Node) Apply(parent *Node)
@@ -1069,10 +1077,13 @@ dom: func (*Node) Walk(fn func(*Node) bool)
 dom: func (Attribute) Local() string
 dom: func AttrNS(n *Node, namespace, local string) (string, bool)
 dom: func AttributesOf(n *Node) iter.Seq[Attribute]
+dom: func ContentOf(n *Node) *Node
 dom: func FirstChild(n *Node) *Node
+dom: func KindOf(n *Node) Kind
 dom: func LastChild(n *Node) *Node
 dom: func NamespaceOf(n *Node) string
 dom: func NewElementNS(namespace, name string) *Node
+dom: func NewOfKind(kind Kind, name, text string) *Node
 dom: func NextSibling(n *Node) *Node
 dom: func PreviousSibling(n *Node) *Node
 dom: func RemoveAttrNS(n *Node, namespace, local string)
@@ -1083,6 +1094,7 @@ dom: type Attribute field Namespace string
 dom: type Attribute field Prefix string
 dom: type Attribute field Value string
 dom: type Attribute struct
+dom: type Kind = dom.Kind
 dom: type Node = dom.Node
 ease: func (*System) Priority() int
 ease: func (*System) Update(f world.Frame)

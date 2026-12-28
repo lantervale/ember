@@ -22,8 +22,10 @@ var forApps = []string{"Node"} //nolint:gochecknoglobals // the guarded list
 
 // forPages are the names a reader of web pages needs.
 var forPages = []string{ //nolint:gochecknoglobals // the guarded list
-	"AttrNS", "Attribute", "Attribute.Local", "AttributesOf",
-	"FirstChild", "LastChild", "NamespaceOf", "NewElementNS", "NextSibling", "PreviousSibling",
+	"AttrNS", "Attribute", "Attribute.Local", "AttributesOf", "ContentOf", "FirstChild",
+	"Kind", "KindCDATA", "KindComment", "KindDoctype", "KindDocument", "KindElement", "KindFragment",
+	"KindInstruction", "KindOf", "KindText",
+	"LastChild", "NamespaceOf", "NewElementNS", "NewOfKind", "NextSibling", "PreviousSibling",
 	"RemoveAttrNS", "ReplaceAttrNS", "SetAttrNS",
 }
 
@@ -64,6 +66,11 @@ func documented(t *testing.T) map[string]string {
 	require.NoError(t, err)
 
 	comments := map[string]string{}
+	for _, group := range pkg.Consts {
+		for _, name := range group.Names {
+			comments[name] = group.Doc
+		}
+	}
 	functions := slices.Clone(pkg.Funcs)
 	for _, kind := range pkg.Types {
 		comments[kind.Name] = kind.Doc
