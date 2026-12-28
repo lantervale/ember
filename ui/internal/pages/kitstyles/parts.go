@@ -4,6 +4,7 @@ import (
 	"testing/fstest"
 
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 )
@@ -171,7 +172,7 @@ func dialogParts() map[string]builder {
 		},
 		"FileDialog": func(args ...ui.Arg) *ui.Node {
 			files := fstest.MapFS{"folder/file.txt": {Data: []byte("text")}}
-			dialog := kit.NewFileDialog(ui.NewDocument(), files)
+			dialog := kit.NewFileDialog(usual.Document(), files)
 
 			return given(dialog.Node(), args)
 		},
