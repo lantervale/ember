@@ -363,8 +363,10 @@ func (t *tree) captionHeights(n *node, w float32) (float32, float32) {
 }
 
 // placeCaptions lays the captions out at the table's width w: those above from its top,
-// those below from y, under the grid.
-func (t *tree) placeCaptions(n *node, w, y float32) {
+// those below from y, under the grid. It gives the boxes out of the flow in them that wait
+// for their containing block.
+func (t *tree) placeCaptions(n *node, w, y float32) []oofCandidate {
+	var waiting []oofCandidate
 	top := float32(0)
 	for _, c := range n.captions() {
 		m := edges(c.st.Margin, w)
@@ -382,8 +384,11 @@ func (t *tree) placeCaptions(n *node, w, y float32) {
 			border:   c.borders(),
 			margin:   m,
 		}
+		waiting = append(waiting, translateCandidates(out.oof, c.unrounded.location)...)
 		*at += out.size.h + m.vertical()
 	}
+
+	return waiting
 }
 
 // table lays out a table by CSS's automatic table layout, as Chrome does for the plain
@@ -515,7 +520,7 @@ func (t *tree) table(n *node, in input) output {
 		case roleNone, roleTable, roleCaption, roleColumn, roleColumnGroup:
 		}
 	}
-	t.placeCaptions(n, w, hgt-below)
+	candidates = append(candidates, t.placeCaptions(n, w, hgt-below)...)
 	n.captionRoom = [2]float32{above, below}
 	padded := rect{r: s.w - border.horizontal(), b: s.h - border.vertical()}
 	return output{
@@ -919,6 +924,13 @@ func gridSlots(n *node, rows []*node, spans func(r *node, ci int) (int, int)) ([
 //
 //nolint:funlen,gocognit,gocyclo,cyclop,nestif // Chrome's table layout with spans in one pass, as its doc walks it
 func (t *tree) spanned(n *node, in input, rows []*node) output {
+	for _, r := range rows {
+		if r.row != nil {
+			// the cells leave the places the row placed them at
+			r.row.placed = false
+		}
+	}
+
 	st := n.st
 	tracks := n.tracks()
 	padding := edges(st.Padding, in.parent.w)
@@ -1154,7 +1166,7 @@ func (t *tree) spanned(n *node, in input, rows []*node) output {
 		}
 		n.box.Collapsed = n.shared.edges(at(shownX, inset.l), rowY)
 	}
-	t.placeCaptions(n, w, hgt-below)
+	candidates = append(candidates, t.placeCaptions(n, w, hgt-below)...)
 	n.captionRoom = [2]float32{above, below}
 	padded := rect{r: s.w - border.horizontal(), b: s.h - border.vertical()}
 	first := none

@@ -9,15 +9,17 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
 
 // changedPageSeeds are the pages of the first 60 that differed from a fresh one in
-// v0.2.10, and 131, the last of the first 400 to (#1702).
+// v0.2.10, and those of the first 400 that did after (#1702).
 //
 //nolint:gochecknoglobals // a table of the test
 var changedPageSeeds = []uint64{
-	0, 1, 3, 4, 5, 9, 14, 16, 18, 21, 28, 36, 37, 38, 40, 43, 44, 45, 48, 49, 54, 58, 59, 131,
+	0, 1, 3, 4, 5, 9, 14, 16, 18, 21, 28, 36, 37, 38, 40, 43, 44, 45, 48, 49, 54, 58, 59,
+	93, 131, 365,
 }
 
 const changedPageSheet = `
@@ -125,7 +127,7 @@ func TestAChangedPageIsLaidOutAsAFreshOne(t *testing.T) {
 				fresh.Layout(size)
 
 				at := fmt.Sprintf("EMBER_CHANGED_PAGES=%d:1 shows it, step %d, after%s", seed, step, changed)
-				samePlaces(t, again, root, at)
+				samePlaces(t, fresh, again, kept, root, at)
 			}
 		})
 	}
@@ -148,26 +150,79 @@ func madeAgain(n *Node) *Node {
 	return again
 }
 
-// samePlaces asks that got and all it holds stand where want and what it holds do.
-func samePlaces(t *testing.T, want, got *Node, at string) {
+// samePlaces asks that got, in the page kept, and all it holds stand where want and what it
+// holds do in the page fresh, the lines of their texts too.
+func samePlaces(t *testing.T, fresh *Document, want *Node, kept *Document, got *Node, at string) {
 	t.Helper()
 	if got.IsText() {
+		sameLines(t, linesOf(fresh, want), linesOf(kept, got), at)
+
 		return
 	}
 
-	wanted, is := want.Box(), got.Box()
+	sameRect(t, want.Box(), got.Box(), fmt.Sprintf("%s: %s %v", at, got.TagName(), got.Classes()))
+	for i, c := range got.Children() {
+		samePlaces(t, fresh, want.Children()[i], kept, c, at)
+	}
+}
+
+// shownLine is a line of a text on the page.
+type shownLine struct {
+	text  string
+	place geom.Rect
+}
+
+// linesOf are the lines of the text n as d shows them, none for a hidden one.
+func linesOf(d *Document, n *Node) []shownLine {
+	b := d.tree.Of[n]
+	if b == nil || underNone(n) {
+		return nil
+	}
+
+	in := b.Rect()
+	var lines []shownLine
+	for _, l := range b.Lines {
+		place := l.Rect
+		place.X += in.X
+		place.Y += in.Y
+		lines = append(lines, shownLine{
+			text:  l.Text,
+			place: place,
+		})
+	}
+
+	return lines
+}
+
+// underNone reports a node in an element of display: none.
+func underNone(n *Node) bool {
+	for p := n.Parent(); p != nil; p = p.Parent() {
+		if dom.Data(p).Style.Display == computed.DisplayNone {
+			return true
+		}
+	}
+
+	return false
+}
+
+func sameLines(t *testing.T, want, got []shownLine, at string) {
+	t.Helper()
+	require.Len(t, got, len(want), "%s: the lines of a text, %v for %v", at, got, want)
+	for i, line := range got {
+		require.Equal(t, want[i].text, line.text, at)
+		sameRect(t, want[i].place, line.place, fmt.Sprintf("%s: the line %q", at, line.text))
+	}
+}
+
+// sameRect asks that got is want, but for rounding.
+func sameRect(t *testing.T, want, got geom.Rect, at string) {
+	t.Helper()
 	const rounding = 0.01
 	require.InDeltaSlice(
 		t,
-		[]float32{wanted.X, wanted.Y, wanted.W, wanted.H},
-		[]float32{is.X, is.Y, is.W, is.H},
+		[]float32{want.X, want.Y, want.W, want.H},
+		[]float32{got.X, got.Y, got.W, got.H},
 		rounding,
-		"%s: %s %v",
 		at,
-		got.TagName(),
-		got.Classes(),
 	)
-	for i, c := range got.Children() {
-		samePlaces(t, want.Children()[i], c, at)
-	}
 }

@@ -399,8 +399,12 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	if ctx != nil {
 		out.moved = ctx.y - entered
 	}
-	if !places && (ctx == nil || ctx.bfc.floats.placed == placed) {
+	switch {
+	case !places && (ctx == nil || ctx.bfc.floats.placed == placed):
 		n.cache.store(key, out, floats)
+	case in.run == performLayout:
+		// what n holds stands as this layout left it, no longer as the one kept did
+		n.cache.hasFinal = false
 	}
 	return out
 }
