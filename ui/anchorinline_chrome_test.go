@@ -42,6 +42,14 @@ func TestATipInAPositionedInlineStandsAtItsAnchor(t *testing.T) {
 			span := html.Span(ui.Class(placing), ui.Text("aa "), anchor(), ui.Text(" "), tip)
 			return html.Div(ui.Class("list"), html.Div(ui.Text("x "), span, ui.Text(" y")), tall())
 		}},
+		{"in a block in the inline", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text("aa "), html.Div(ui.Text("x "), anchor(), tip), ui.Text(" bb"))
+			return html.Div(ui.Class("list"), html.Div(ui.Text("x "), span), tall())
+		}},
+		{"in a block, the tip outside it", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), html.Div(ui.Text("x "), anchor()), ui.Text("aa "), tip)
+			return html.Div(ui.Class("list"), html.Div(span), tall())
+		}},
 		{"in the paragraph before", func(placing string, tip *ui.Node) *ui.Node {
 			span := html.Span(ui.Class(placing), ui.Text("aa "), tip)
 			return html.Div(ui.Class("list"), html.Div(ui.Text("x "), anchor()), html.Div(ui.Text("x "), span), tall())
@@ -64,6 +72,7 @@ func TestATipInAPositionedInlineStandsAtItsAnchor(t *testing.T) {
 		"position-anchor: --a; top: anchor(bottom); left: anchor(right)",
 		"position-anchor: --a; position-area: bottom right",
 		"position-anchor: --a; position-area: top left",
+		"width: anchor-size(--a width); top: anchor(--a bottom)",
 	}
 
 	d := usual.Document(css.CSS(sheet))
@@ -89,7 +98,7 @@ func TestATipInAPositionedInlineStandsAtItsAnchor(t *testing.T) {
 		const pages = [...document.querySelectorAll(".page")];
 		const places = () => pages.map(page => {
 			const from = page.getBoundingClientRect(), at = page.querySelector(".tip").getBoundingClientRect();
-			return [at.x - from.x, at.y - from.y].map(Math.round);
+			return [at.x - from.x, at.y - from.y, at.width].map(Math.round);
 		});
 		const before = places();
 		document.querySelectorAll(".list").forEach(list => { list.scrollTop = 30; });
@@ -104,7 +113,8 @@ func TestATipInAPositionedInlineStandsAtItsAnchor(t *testing.T) {
 		d.Layout(size)
 		for i, tip := range placed {
 			from, at := pages[i].Box(), tip.Box()
-			got[i] = append(got[i], math.Round(float64(at.X-from.X)), math.Round(float64(at.Y-from.Y)))
+			got[i] = append(got[i], math.Round(float64(at.X-from.X)), math.Round(float64(at.Y-from.Y)),
+				math.Round(float64(at.W)))
 		}
 	}
 	place()
