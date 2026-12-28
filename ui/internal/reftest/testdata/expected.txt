@@ -12599,6 +12599,7 @@ css/css-text/text-align/text-align-justify-003.html ref
 css/css-text/text-align/text-align-justify-004.html ref
 css/css-text/text-align/text-align-justify-005.html ref
 css/css-text/text-align/text-align-justify-006.html ref
+css/css-text/text-align/text-align-justify-bidi-control.html ref
 css/css-text/text-align/text-align-justify-block-in-inline.html ref
 css/css-text/text-align/text-align-justify-last-center.html ref
 css/css-text/text-align/text-align-justify-last-default.html ref
@@ -12612,6 +12613,7 @@ css/css-text/text-align/text-align-last-015.html ref
 css/css-text/text-align/text-align-last-center.html ref
 css/css-text/text-align/text-align-last-end.html ref
 css/css-text/text-align/text-align-last-justify-block-in-inline.html ref
+css/css-text/text-align/text-align-last-justify-br.html ref
 css/css-text/text-align/text-align-last-justify-rtl.html ref
 css/css-text/text-align/text-align-last-justify.html ref
 css/css-text/text-align/text-align-last-simple.html ref
