@@ -6,14 +6,14 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 57 |
+| [Text](#text) | 59 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
-| [Layout](#layout) | 53 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 16 |
-| [Styles](#styles) | 109 |
+| [Layout](#layout) | 56 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 21 |
+| [Styles](#styles) | 112 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
-| [Pictures](#pictures) | 14 |
+| [Pictures](#pictures) | 17 |
 | [SVG pictures](#svg-pictures) | 16 |
 | [Not checked](#not-checked) | parts built and tested in ember, not yet against Chrome |
 
@@ -234,7 +234,8 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
-| `will-change` and `transform-style` | not read. In Chrome `will-change: transform`, `filter` or `contain` and `transform-style: preserve-3d` make an element the containing block of its fixed and absolute boxes, as the property itself does |
+| `transform-style` | not read. In Chrome `preserve-3d` makes an element the containing block of its fixed and absolute boxes, and has it stack on its own |
+| `will-change` on a table row or on an inline element | a row holds no fixed or absolute box, and an inline element none either; an inline element that names `opacity` or `filter` does not stack on its own, where Chrome's does |
 | a fixed or absolute box in a transformed table row or row group, or in an inline element with a `filter`, and an absolute one in a positioned table row | placed by the next element up that holds it, where Chrome places it by the row or the inline element |
 | `contain: layout` and `style`, and the layout and style containment `strict`, `content` and `content-visibility` bring | read and computed; style containment keeps the counters a subtree increments or sets inside it (a size container's too), the rest applied to nothing: no formatting context, containing block or stacking context of their own, quotes not kept in |
 | the stacking context and the containing block for positioned boxes that `contain: paint` makes | its clip alone, to the padding box |

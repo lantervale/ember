@@ -83,6 +83,7 @@ func (b *Box) equal(o *Box) bool {
 		b.BreakBefore == o.BreakBefore &&
 		b.BreakAfter == o.BreakAfter &&
 		b.ContainerType == o.ContainerType &&
+		b.WillChange.Does == o.WillChange.Does && sameSlice(b.WillChange.Names, o.WillChange.Names) &&
 		b.Contain == o.Contain &&
 		b.ClipMargin == o.ClipMargin &&
 		b.ContentVisibility == o.ContentVisibility &&

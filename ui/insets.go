@@ -125,7 +125,7 @@ func (d *Document) containingBlock(n *Node, st *computed.Computed) *Node {
 		if ps.HoldsFixed() {
 			return p
 		}
-		if st.Position == computed.Absolute && ps.Position != computed.Static {
+		if st.Position == computed.Absolute && ps.HoldsAbsolute() {
 			return p
 		}
 	}

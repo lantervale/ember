@@ -26,7 +26,9 @@ func TestTheRootHoldsAFixedBoxUnlessItOnlyFiltersIt(t *testing.T) {
 		"contain: paint":             true,
 		"perspective: none":          false,
 		"perspective: 100px":         true,
-		"translate: 0px":             true,
+		"will-change: transform":     true, "will-change: contain": true, "will-change: filter": false,
+		"will-change: position": false,
+		"translate: 0px":        true,
 	} {
 		t.Run(style, func(t *testing.T) {
 			doc := usual.Document(ui.ScrollingViewport(), css.CSS(`
