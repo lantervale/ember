@@ -48,7 +48,8 @@ func (p *painter) cutByClamp(ce *entry, st *computed.Computed, b *box.Box, cut *
 		// placed out of the flow: neither cut nor in it
 	case st.Float != computed.FloatNone:
 		own := *cut
-		own.parent, own.by = ce.clip, ce.b
+		// cut may be of an earlier paint, before a scroll
+		own.parent, own.by, own.xf = ce.clip, ce.b, p.shifted(cut)
 		ce.clip = p.newClip(own)
 	case !st.KeepsFloats() && !atomicInline(st) && !holdsItems(st) && st.Mode == shown(b).Mode:
 		ce.cut = cut

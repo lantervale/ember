@@ -97,3 +97,60 @@ func TestAClampStillCutsAFloatOfABlockDrawnAgainAlone(t *testing.T) {
 	hover(link.Box().Center(), true)
 	hover(away, false)
 }
+
+// A float in a stacking context of a clamped box, which a hover draws again alone after a
+// scroll, is cut where the box is now.
+func TestAClampsCutMovesWithAContextDrawnAgain(t *testing.T) {
+	checked(t)
+	doc := usualDocument(ScrollingViewport(), sheetText(`
+body {
+	margin: 0;
+}
+p {
+	margin: 0;
+	height: 60px;
+}
+.clamp {
+	line-clamp: 2;
+	width: 120px;
+}
+.context {
+	position: relative;
+	z-index: 0;
+}
+.float {
+	float: left;
+	width: 30px;
+	height: 150px;
+	background-color: red;
+}
+a:hover {
+	color: green;
+}
+`))
+	link := A(Text("a link"))
+	words := Text("some words that take more than two lines when it is narrow and go on")
+	context := Div(
+		Class("context"),
+		Div(Class("float"), link),
+		words,
+	)
+	doc.Body().Append(
+		P(Text("before")),
+		P(Text("before")),
+		Div(Class("clamp"), context),
+	)
+	for range 20 {
+		doc.Body().Append(P(Text("after")))
+	}
+	win := platform.NewWindow(platform.Size(300, 260))
+	win.Add(doc)
+	w := ember.New().AddEntities(win)
+	win.Input().SetMouse(geom.V2(290, 250))
+	w.RunFrames(3)
+
+	ScrollTo(doc, doc.HTML(), geom.V2(0, 60))
+	w.RunFrames(2)
+	hoverOver(win, link)
+	w.RunFrames(2)
+}
