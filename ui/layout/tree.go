@@ -659,6 +659,17 @@ func (t *tree) placeNodeless(e *dom.Node, b *box.Box) {
 	t.leave(e)
 }
 
+// leftOut reports an element of display: none among a line's, which gets no box there, and
+// lets go of the node it had.
+func (t *tree) leftOut(e *dom.Node, st *computed.Computed) bool {
+	if st.Display != computed.DisplayNone {
+		return false
+	}
+	t.leave(e)
+
+	return true
+}
+
 // leave lets go of the node e had in the last layout, with all it held, where this one
 // builds none for it.
 func (t *tree) leave(e *dom.Node) {

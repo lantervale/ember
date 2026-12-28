@@ -14,14 +14,14 @@ import (
 // table makes no box for a hidden part, so none of the old ones may stay.
 func TestALinkInATablePartThatHidesTakesNoFocus(t *testing.T) {
 	size := geom.V2(400, 300)
-	for _, part := range []dom.Tag{dom.Td, dom.Tr, dom.Tbody, dom.Caption, dom.Table} {
+	for _, part := range []string{"td", "tr", "tbody", "caption", "table"} {
 		link := element(dom.A, Attr("href", "#"), Text("go"))
 		cell := element(dom.Td, Div(link))
 		row := element(dom.Tr, cell, element(dom.Td, Text("beside")))
 		body := element(dom.Tbody, row, element(dom.Tr, element(dom.Td, Text("below"))))
 		caption := element(dom.Caption, Text("a table"))
 		table := element(dom.Table, caption, body)
-		if part == dom.Caption {
+		if part == "caption" {
 			cell.Remove(cell.Children()[0])
 			caption.Append(Div(link))
 		}
@@ -32,12 +32,12 @@ func TestALinkInATablePartThatHidesTakesNoFocus(t *testing.T) {
 		require.Len(t, d.targets[d.flip], 1, part)
 		place := link.Box()
 
-		hides := map[dom.Tag]*Node{
-			dom.Td:      cell,
-			dom.Tr:      row,
-			dom.Tbody:   body,
-			dom.Caption: caption,
-			dom.Table:   table,
+		hides := map[string]*Node{
+			"td":      cell,
+			"tr":      row,
+			"tbody":   body,
+			"caption": caption,
+			"table":   table,
 		}[part]
 		hides.AddClass("none")
 		d.Layout(size)
