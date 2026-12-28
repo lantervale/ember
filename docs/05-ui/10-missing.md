@@ -8,9 +8,9 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 |---|---|
 | [Text](#text) | 59 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
-| [Layout](#layout) | 56 |
+| [Layout](#layout) | 54 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 21 |
-| [Styles](#styles) | 112 |
+| [Styles](#styles) | 113 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
 | [Pictures](#pictures) | 17 |
@@ -215,14 +215,12 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `display: block ruby`, and a ruby blockified as a float, out of the flow or a flex or grid item | laid out as a block of its content, its annotations among its lines, where Chrome lays its bases and annotations out as an inline ruby's inside a block |
 | an annotation wider than its base beside text (`ruby-overhang`) | its column as wide as it, where Chrome lets it overhang the text on either side by up to half its font size |
 | an annotation on a block's first line, or after a line whose leading would hold it | the line grows by what the annotation stands above it ([decision 0282](../99-decisions/0282-a-ruby-is-a-line-of-columns-each-an-annotation-on-its-base.md)), where Chrome lets it reach into the margin above the block and into the line before's leading |
-| an `rb`'s box, an `rtc`'s box | the `rb` as wide as its text, the `rtc` as wide as its column, where Chrome stretches the `rb` across its column (`ruby-align: space-around`) and shrinks the `rtc` to its text |
-| `ruby-align`, `ruby-merge`, `ruby-overhang` | not properties ui knows: a base and its annotation are each centred in their column |
+| an `rb`'s box | as wide as its text, where Chrome stretches it across its column (`ruby-align: space-around`) |
+| `ruby-align`, `ruby-overhang` | not properties ui knows: a base and its annotation are each centred in their column, where Chrome shares the room out between ideographs and at the spaces |
 | `text-align: justify` and `text-align-last` round a ruby | a column is one unit of its line, none of its space shared out, where Chrome spreads its bases |
-| `display: ruby-base`, `ruby-base-container`, `ruby-text-container` | invalid, as in Chrome; an `rb` is the content it holds, an `rtc` an annotation |
-| an `rt` outside any ruby | laid out as a block, where Chrome wraps it in an anonymous ruby |
+| `display: ruby-base`, `ruby-base-container`, `ruby-text-container` | invalid, as in Chrome; an `rb` and an `rtc` are the content they hold |
+| an element of `display: ruby-text` outside any ruby | laid out as a block, where Chrome's is inline |
 | a float in a ruby's annotation (`css-ruby/ruby-float-handling-001`) | laid out as an annotation's content, as in Chrome, which fails the test too |
-| an `rtc` holding nothing but a float, before an `rt` (`css-ruby/empty-ruby-text-container-float`) | an annotation of its own, as in Chrome, which fails the test too |
-| an `rt` in an element of `display: ruby-base-container` (`css-ruby/improperly-contained-annotation-001`) | the element is base content and the `rt` an annotation, as in Chrome, which fails the test too |
 
 ### Old pages
 
@@ -436,6 +434,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a custom function's typed result or parameter holding a unit of the font, called in `font-size` (`font-size: --f(2em)`) | computed against the parent's font, no cycle looked for; unchecked against Chrome |
 | `@container` inside `@function` | dropped with a warning |
 | `inherit(--name)`, the function | not substituted, as in Chrome 158, which has not got it either |
+| `all` in `@position-try`, and one whose variable holds more than a keyword (`all: var(--w)` of `7px`) | dropped with a warning, and `unset`; Chrome takes the first, and gives each property the text of the second |
 | `revert-layer` or `revert-rule` as the `result` of a custom function | `revert-layer` is `unset`, as in a `var()`; `revert-rule` is kept as written in a custom property |
 | `ident()` (`ident("my" var(--part))`), and an identifier it builds naming the custom property of a `var()` | not substituted: a custom property keeps the function as written, the `var()` and `attr()` inside it worked out, and another property's declaration holding it is dropped, so an earlier one applies, where Chrome builds one identifier and makes a value it cannot take invalid at computed-value time |
 | container queries nested more than eight containers deep, each answer moving the next | answered as far as the eighth in one layout, the rest the next frame |
