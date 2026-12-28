@@ -40,3 +40,19 @@ func TestAnElementOfNothingButAPositionedOneIsLaidOut(t *testing.T) {
 	assert.NotPanics(t, func() { d.Layout(geom.V2(400, 300)) })
 	assert.InDelta(t, 28, framed.Box().W, 0.01)
 }
+
+// TestABadgeDoesNotPartAPictureFromTheEndOfItsLink has a line that the picture still fits in
+// and the end of its framed link not: the end stays with the picture all the same.
+func TestABadgeDoesNotPartAPictureFromTheEndOfItsLink(t *testing.T) {
+	picture := Span(Attr("style", "display: inline-block; width: 25px; height: 12px"))
+	badge := Span(Attr("style", "position: absolute; width: 5px; height: 5px"))
+	link := Span(Attr("style", "border: solid; border-width: 0 7px 0 3px"), picture, badge)
+	line := Div(Attr("style", "width: 30px"), link, Text("aa"))
+	d := usualDocument()
+	d.Body().Append(line)
+
+	d.Layout(geom.V2(400, 300))
+
+	assert.InDelta(t, 35, link.Box().W, 0.01)
+	assert.InDelta(t, picture.Box().X+25, badge.Box().X, 0.01)
+}

@@ -2441,13 +2441,21 @@ func (c *inlineContent) rubyEnd(i int) (int, bool) {
 	return end, true
 }
 
-// endsAfter is the first piece from i on that is not the end edge of an element.
+// endsAfter is the first piece from i on past the end edges of elements that stand there,
+// with the anchors of what they hold out of the flow last.
 func (c *inlineContent) endsAfter(i int) int {
-	for i < len(c.pieces) && c.edgeAt(i, false) {
-		i++
+	after := i
+	for ; i < len(c.pieces); i++ {
+		switch {
+		case c.edgeAt(i, false):
+			after = i + 1
+		case c.pieces[i].kind == anchor:
+		default:
+			return after
+		}
 	}
 
-	return i
+	return after
 }
 
 // solid reports whether piece i is a space or a tab of text that keeps its spaces and does
