@@ -31,7 +31,8 @@ func TestThePublicAPIIsWritten(t *testing.T) {
 
 func whatChangedInTheAPI(added, removed []string) string {
 	var report strings.Builder
-	report.WriteString("run `go run ./tools/api` and commit api.txt: the public names changed, and api.txt, which lists them, did not\n")
+	report.WriteString("run `go run ./tools/api` and commit api.txt: ")
+	report.WriteString("the public names changed, and api.txt, which lists them, did not\n")
 	report.WriteString(changedLines("added", added))
 	report.WriteString(changedLines("removed", removed))
 

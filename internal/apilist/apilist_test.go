@@ -162,3 +162,61 @@ func TestAListIsReadBackAsItWasWritten(t *testing.T) {
 	assert.Equal(t, "a: func One()\nb: const Max\n", text)
 	assert.Equal(t, lines, back)
 }
+
+func TestAnAliasOfAnInternalTypeHoldsItsMembersUnderThePublicName(t *testing.T) {
+	root := module(t, map[string]string{
+		"go.mod": "module example.com/m\n",
+		"ui/ui.go": `package ui
+
+import "example.com/m/internal/dom"
+
+type Node = dom.Node
+
+type Rule = dom.Declaration
+
+type Plain = dom.Plain
+`,
+		"internal/dom/node.go": `package dom
+
+type Node struct {
+	Name string
+	next *Node
+	Box
+}
+
+func (n *Node) Append(children ...*Node) *Node { return n }
+
+func (n *Node) hidden() {}
+
+func (n Node) Text() string { return "" }
+`,
+		"internal/dom/declaration.go": `package dom
+
+type Declaration interface {
+	Value() string
+	secret()
+}
+
+type Plain int
+
+func (p Plain) Double() Plain { return p * 2 }
+
+type Other struct{ Skipped int }
+`,
+	})
+
+	got, err := apilist.Lines(root)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{
+		"ui: func (*Node) Append(children ...*Node) *Node",
+		"ui: func (Node) Text() string",
+		"ui: func (Plain) Double() Plain",
+		"ui: type Node = dom.Node",
+		"ui: type Node embeds Box",
+		"ui: type Node field Name string",
+		"ui: type Plain = dom.Plain",
+		"ui: type Rule = dom.Declaration",
+		"ui: type Rule method Value() string",
+	}, got)
+}

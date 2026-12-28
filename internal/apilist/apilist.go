@@ -10,9 +10,11 @@ import (
 	"go/printer"
 	"go/token"
 	"io/fs"
+	"os"
 	"path"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -22,6 +24,7 @@ import (
 // system.
 func Lines(root string) ([]string, error) {
 	seen := map[string]bool{}
+	reader := newReader(root)
 
 	err := filepath.WalkDir(root, func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -34,7 +37,7 @@ func Lines(root string) ([]string, error) {
 			return nil
 		}
 
-		lines, err := fileLines(root, name)
+		lines, err := reader.fileLines(name)
 		for _, line := range lines {
 			seen[line] = true
 		}
@@ -80,21 +83,25 @@ func Parse(text string) []string {
 // Changed are the lines found that the written list lacks, and the lines it has that
 // were not found, each sorted.
 func Changed(written, found []string) ([]string, []string) {
-	var added, removed []string
-	for _, line := range found {
-		if !slices.Contains(written, line) {
-			added = append(added, line)
-		}
-	}
-	for _, line := range written {
-		if !slices.Contains(found, line) {
-			removed = append(removed, line)
-		}
-	}
-	slices.Sort(added)
-	slices.Sort(removed)
+	return missingFrom(written, found), missingFrom(found, written)
+}
 
-	return added, removed
+// missingFrom are the lines of have that list lacks, sorted.
+func missingFrom(list, have []string) []string {
+	held := make(map[string]bool, len(list))
+	for _, line := range list {
+		held[line] = true
+	}
+
+	var missing []string
+	for _, line := range have {
+		if !held[line] {
+			missing = append(missing, line)
+		}
+	}
+	slices.Sort(missing)
+
+	return missing
 }
 
 func skipFolder(root, name string) error {
@@ -111,9 +118,48 @@ func skipFolder(root, name string) error {
 	return nil
 }
 
-func fileLines(root, name string) ([]string, error) {
-	files := token.NewFileSet()
-	file, err := parser.ParseFile(files, name, nil, parser.SkipObjectResolution)
+// reader reads the files of a module, and the internal packages that its aliases name.
+type reader struct {
+	root     string
+	module   string
+	files    *token.FileSet
+	internal map[string]*internalPackage
+}
+
+// internalPackage holds the declarations of an internal package that an alias of a
+// public package names.
+type internalPackage struct {
+	types   map[string]*ast.TypeSpec
+	methods map[string][]*ast.FuncDecl
+}
+
+func newReader(root string) *reader {
+	return &reader{
+		root:     root,
+		module:   modulePath(root),
+		files:    token.NewFileSet(),
+		internal: map[string]*internalPackage{},
+	}
+}
+
+// modulePath is the module's name in its go.mod, empty with none.
+func modulePath(root string) string {
+	text, err := os.ReadFile(filepath.Join(root, "go.mod"))
+	if err != nil {
+		return ""
+	}
+
+	for line := range strings.SplitSeq(string(text), "\n") {
+		if name, found := strings.CutPrefix(line, "module "); found {
+			return strings.TrimSpace(name)
+		}
+	}
+
+	return ""
+}
+
+func (r *reader) fileLines(name string) ([]string, error) {
+	file, err := parser.ParseFile(r.files, name, nil, parser.SkipObjectResolution)
 	if err != nil {
 		return nil, err
 	}
@@ -121,7 +167,7 @@ func fileLines(root, name string) ([]string, error) {
 		return nil, nil
 	}
 
-	folder, err := filepath.Rel(root, filepath.Dir(name))
+	folder, err := filepath.Rel(r.root, filepath.Dir(name))
 	if err != nil {
 		return nil, err
 	}
@@ -134,9 +180,9 @@ func fileLines(root, name string) ([]string, error) {
 	for _, decl := range file.Decls {
 		switch decl := decl.(type) {
 		case *ast.FuncDecl:
-			lines = append(lines, funcLines(files, decl)...)
+			lines = append(lines, funcLines(r.files, decl)...)
 		case *ast.GenDecl:
-			lines = append(lines, genLines(files, decl)...)
+			lines = append(lines, r.genLines(file, decl)...)
 		}
 	}
 
@@ -178,18 +224,173 @@ func withoutTypeParams(signature *ast.FuncType) *ast.FuncType {
 	return &plain
 }
 
-func genLines(files *token.FileSet, decl *ast.GenDecl) []string {
+func (r *reader) genLines(file *ast.File, decl *ast.GenDecl) []string {
 	var lines []string
 	for _, spec := range decl.Specs {
 		switch spec := spec.(type) {
 		case *ast.ValueSpec:
-			lines = append(lines, valueLines(files, decl.Tok, spec)...)
+			lines = append(lines, valueLines(r.files, decl.Tok, spec)...)
 		case *ast.TypeSpec:
-			lines = append(lines, typeLines(files, spec)...)
+			lines = append(lines, typeLines(r.files, spec)...)
+			lines = append(lines, r.aliasLines(file, spec)...)
 		}
 	}
 
 	return lines
+}
+
+// aliasLines are the members of the internal type that an exported alias names, under
+// the alias's own name: a program reaches them there, and nowhere else.
+func (r *reader) aliasLines(file *ast.File, spec *ast.TypeSpec) []string {
+	if !spec.Assign.IsValid() || !spec.Name.IsExported() {
+		return nil
+	}
+
+	selector, ok := spec.Type.(*ast.SelectorExpr)
+	if !ok {
+		return nil
+	}
+	local, ok := selector.X.(*ast.Ident)
+	if !ok {
+		return nil
+	}
+
+	inner := r.internalPackageNamed(file, local.Name)
+	if inner == nil {
+		return nil
+	}
+
+	var lines []string
+	owner := spec.Name.Name
+	if target, found := inner.types[selector.Sel.Name]; found {
+		switch kind := target.Type.(type) {
+		case *ast.StructType:
+			lines = append(lines, fieldLines(r.files, owner, kind.Fields)...)
+		case *ast.InterfaceType:
+			lines = append(lines, methodLines(r.files, owner, kind.Methods)...)
+		}
+	}
+	for _, method := range inner.methods[selector.Sel.Name] {
+		lines = append(lines, aliasMethodLine(r.files, owner, method))
+	}
+
+	return lines
+}
+
+// aliasMethodLine is a method of an internal type written with the alias's name.
+func aliasMethodLine(files *token.FileSet, owner string, method *ast.FuncDecl) string {
+	receiver := method.Recv.List[0].Type
+	text := "func (" + receiverText(receiver, owner) + ") " + method.Name.Name +
+		strings.TrimPrefix(show(files, method.Type), "func")
+
+	return text
+}
+
+// receiverText is a receiver's type with the name of the alias in place of the
+// internal type's.
+func receiverText(receiver ast.Expr, owner string) string {
+	if star, pointer := receiver.(*ast.StarExpr); pointer {
+		return "*" + receiverText(star.X, owner)
+	}
+
+	return owner
+}
+
+// internalPackageNamed is the internal package a file imports as local, nil for a
+// package that a program may import itself or one outside the module.
+func (r *reader) internalPackageNamed(file *ast.File, local string) *internalPackage {
+	for _, spec := range file.Imports {
+		imported, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			continue
+		}
+		if importedAs(spec, imported) != local {
+			continue
+		}
+
+		inside, found := strings.CutPrefix(imported, r.module+"/")
+		if !found || r.module == "" || !slices.Contains(strings.Split(inside, "/"), "internal") {
+			return nil
+		}
+
+		return r.internalPackageAt(filepath.Join(r.root, filepath.FromSlash(inside)))
+	}
+
+	return nil
+}
+
+func importedAs(spec *ast.ImportSpec, imported string) string {
+	if spec.Name != nil {
+		return spec.Name.Name
+	}
+
+	return path.Base(imported)
+}
+
+// internalPackageAt reads the declarations of the package in a folder, once.
+func (r *reader) internalPackageAt(folder string) *internalPackage {
+	if held, found := r.internal[folder]; found {
+		return held
+	}
+
+	read := &internalPackage{
+		types:   map[string]*ast.TypeSpec{},
+		methods: map[string][]*ast.FuncDecl{},
+	}
+	r.internal[folder] = read
+
+	entries, err := os.ReadDir(folder)
+	if err != nil {
+		return read
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+
+		file, parsed := parser.ParseFile(r.files, filepath.Join(folder, name), nil, parser.SkipObjectResolution)
+		if parsed != nil {
+			continue
+		}
+		read.add(file)
+	}
+
+	return read
+}
+
+func (p *internalPackage) add(file *ast.File) {
+	for _, decl := range file.Decls {
+		switch decl := decl.(type) {
+		case *ast.GenDecl:
+			for _, spec := range decl.Specs {
+				if spec, ok := spec.(*ast.TypeSpec); ok {
+					p.types[spec.Name.Name] = spec
+				}
+			}
+		case *ast.FuncDecl:
+			if decl.Recv != nil && decl.Name.IsExported() {
+				owner := receiverName(decl.Recv.List[0].Type)
+				p.methods[owner] = append(p.methods[owner], decl)
+			}
+		}
+	}
+}
+
+// receiverName is the name of the type a method belongs to.
+func receiverName(receiver ast.Expr) string {
+	switch receiver := receiver.(type) {
+	case *ast.StarExpr:
+		return receiverName(receiver.X)
+	case *ast.IndexExpr:
+		return receiverName(receiver.X)
+	case *ast.IndexListExpr:
+		return receiverName(receiver.X)
+	case *ast.Ident:
+		return receiver.Name
+	}
+
+	return ""
 }
 
 func valueLines(files *token.FileSet, kind token.Token, spec *ast.ValueSpec) []string {

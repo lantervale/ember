@@ -688,16 +688,157 @@ css: const Semicolon
 css: const String
 css: const URL
 css: const Whitespace
+css: func (*Declaration) Flow() bool
+css: func (*Declaration) Important() bool
+css: func (*Declaration) Keyword() Keyword
+css: func (*Declaration) Late() any
+css: func (*Declaration) MayInherit() bool
+css: func (*Declaration) Name() string
+css: func (*Declaration) Origin() *Origin
+css: func (*Declaration) Pos() Pos
+css: func (*Declaration) Source() any
+css: func (*Declaration) Specified() (any, bool)
+css: func (*Declaration) SpecifiedFor(name string) (any, bool)
+css: func (*Declaration) Variables() []*Variable
+css: func (*Declaration) WrittenName() string
 css: func (*SelectorError) Error() string
+css: func (*Sheet) Browser() bool
+css: func (*Sheet) FontFaces() []fontfaces.Face
+css: func (*Sheet) FontPaletteValues() []fontfaces.Palette
+css: func (*Sheet) From() string
+css: func (*Sheet) Index(build func(s *Sheet) any) any
+css: func (*Sheet) Split() []*Sheet
+css: func (*Sheet) URL(ref string) string
+css: func (*Sheet) Variables() []*Variable
+css: func (*Sheet) Weight() int
 css: func (Component) String() string
+css: func (Declaration) Own() Piece
+css: func (Declaration) Settings() []Declaration
+css: func (Declaration) StyleParts() []Conditional
+css: func (Dim) Absolute(u *Units) Dim
+css: func (Dim) Add(o Dim, sign float64) (Dim, bool)
+css: func (Dim) Anchors() (bool, bool)
+css: func (Dim) As(typ Type) Dim
+css: func (Dim) Bind(names map[string]float64) Dim
+css: func (Dim) Constant() (float64, bool)
+css: func (Dim) ConstantPct() (float64, bool)
+css: func (Dim) Deferred() bool
+css: func (Dim) Finite() bool
+css: func (Dim) HasPercent() bool
+css: func (Dim) HasTerms() bool
+css: func (Dim) IsAngle() bool
+css: func (Dim) IsFlex() bool
+css: func (Dim) IsNumber() bool
+css: func (Dim) Multiply(o Dim, divide bool) (Dim, bool)
+css: func (Dim) Percentage() (float64, bool)
+css: func (Dim) RelMask() uint32
+css: func (Dim) Resolve(basis float64) float64
+css: func (Dim) Scale(f float64) Dim
+css: func (Dim) Simplified() Dim
+css: func (Dim) Steps(steps []computed.CalcStep) []computed.CalcStep
+css: func (Dim) Terms() []Term
+css: func (Dim) Type() Type
+css: func (Dim) Value() float64
 css: func (Inspector) Computed() []Property
 css: func (Inspector) ComputedValue(name string) (string, bool)
 css: func (Inspector) Matched() []Match
 css: func (Inspector) PseudoValue(pseudo, name string) (string, bool)
 css: func (Kind) String() string
 css: func (MediaQueries) Hold(m Media) bool
+css: func (Selector) Active() Selector
+css: func (Selector) After() GeneratedBox
+css: func (Selector) Attr(a Attribute) Selector
+css: func (Selector) Backdrop() PseudoElement
+css: func (Selector) Before() GeneratedBox
+css: func (Selector) Checked() Selector
+css: func (Selector) Child(to Selector) Selector
+css: func (Selector) Class(name string) Selector
+css: func (Selector) Combinators() []Combinator
+css: func (Selector) Compounds() []Compound
+css: func (Selector) Default() Selector
+css: func (Selector) Descendant(to Selector) Selector
+css: func (Selector) Dir(direction computed.Direction) Selector
+css: func (Selector) Disabled() Selector
+css: func (Selector) Doubt() string
+css: func (Selector) Empty() Selector
+css: func (Selector) Enabled() Selector
+css: func (Selector) FirstChild() Selector
+css: func (Selector) FirstLetter() PseudoElement
+css: func (Selector) FirstLine() PseudoElement
+css: func (Selector) FirstOfType() Selector
+css: func (Selector) Focus() Selector
+css: func (Selector) FocusVisible() Selector
+css: func (Selector) FocusWithin() Selector
+css: func (Selector) Has(to Combinator, selectors ...Selector) Selector
+css: func (Selector) Heading(levels ...int) Selector
+css: func (Selector) Hover() Selector
+css: func (Selector) ID(name string) Selector
+css: func (Selector) InRange() Selector
+css: func (Selector) InactiveSelection() PseudoElement
+css: func (Selector) Indeterminate() Selector
+css: func (Selector) Invalid() Selector
+css: func (Selector) Is(selectors ...Selector) Selector
+css: func (Selector) Lang(tag string) Selector
+css: func (Selector) LastChild() Selector
+css: func (Selector) LastOfType() Selector
+css: func (Selector) Later(to Selector) Selector
+css: func (Selector) Link() Selector
+css: func (Selector) ListBox() Selector
+css: func (Selector) Marker() PseudoElement
+css: func (Selector) Matches(e *dom.Node) bool
+css: func (Selector) MatchesIn(e, root *dom.Node) bool
+css: func (Selector) MeterBar(in ...PointerState) PseudoElement
+css: func (Selector) MeterEvenLessGood(in ...PointerState) PseudoElement
+css: func (Selector) MeterInner(in ...PointerState) PseudoElement
+css: func (Selector) MeterOptimum(in ...PointerState) PseudoElement
+css: func (Selector) MeterSuboptimum(in ...PointerState) PseudoElement
+css: func (Selector) Modal() Selector
+css: func (Selector) Next(to Selector) Selector
+css: func (Selector) Not(selectors ...Selector) Selector
+css: func (Selector) NthChild(a, b int) Selector
+css: func (Selector) NthLastChild(a, b int) Selector
+css: func (Selector) NthLastOfType(a, b int) Selector
+css: func (Selector) NthOfType(a, b int) Selector
+css: func (Selector) OnlyChild() Selector
+css: func (Selector) OnlyOfType() Selector
+css: func (Selector) Open() Selector
+css: func (Selector) Optional() Selector
+css: func (Selector) OutOfRange() Selector
+css: func (Selector) Placeholder() PseudoElement
+css: func (Selector) PlaceholderShown() Selector
+css: func (Selector) PopoverOpen() Selector
+css: func (Selector) ProgressBar(in ...PointerState) PseudoElement
+css: func (Selector) ProgressInner(in ...PointerState) PseudoElement
+css: func (Selector) ProgressValue(in ...PointerState) PseudoElement
+css: func (Selector) PseudoElement() string
+css: func (Selector) ReadOnly() Selector
+css: func (Selector) ReadWrite() Selector
+css: func (Selector) Required() Selector
+css: func (Selector) Resizer(in ...BarState) PseudoElement
+css: func (Selector) Root() Selector
+css: func (Selector) Scope() Selector
+css: func (Selector) Scrollbar(in ...BarState) PseudoElement
+css: func (Selector) ScrollbarButton(in ...BarState) PseudoElement
+css: func (Selector) ScrollbarCorner(in ...BarState) PseudoElement
+css: func (Selector) ScrollbarThumb(in ...BarState) PseudoElement
+css: func (Selector) ScrollbarTrack(in ...BarState) PseudoElement
+css: func (Selector) ScrollbarTrackPiece(in ...BarState) PseudoElement
+css: func (Selector) Selection() PseudoElement
+css: func (Selector) SliderContainer(in ...PointerState) PseudoElement
+css: func (Selector) SliderThumb(in ...PointerState) PseudoElement
+css: func (Selector) SliderTrack(in ...PointerState) PseudoElement
+css: func (Selector) Specificity() Specificity
+css: func (Selector) String() string
+css: func (Selector) Target() Selector
+css: func (Selector) UserInvalid() Selector
+css: func (Selector) UserValid() Selector
+css: func (Selector) Valid() Selector
+css: func (Selector) Weight() int
+css: func (Selector) Where(selectors ...Selector) Selector
 css: func (Sizes) Width(m Media, auto float32) float32
+css: func (Specificity) Less(o Specificity) bool
 css: func (Token) String() string
+css: func (Warning) Error() string
 css: func AddPrepared(d *ui.Document, p *PreparedSheet) *ui.Sheet
 css: func AddSheet(d *ui.Document, text string, opts ...ui.SheetOption) *ui.Sheet
 css: func Animate(d *ui.Document, n *ui.Node, frames []ScriptKeyframe, timing ScriptTiming) *ui.ScriptAnimation
@@ -762,6 +903,10 @@ css: func TypedTiming(t ScriptTiming) rules.Timing
 css: func VariableDefinition(v *rules.Variable) PropertyDefinition
 css: func WithImports(s *Sheet, sheets []*Sheet) *Sheet
 css: type Color = values.Color
+css: type Color field A float64
+css: type Color field B float64
+css: type Color field G float64
+css: type Color field R float64
 css: type Component embeds Token
 css: type Component field Args []Component
 css: type Component field Tainted bool
@@ -773,6 +918,14 @@ css: type Declared field Percent bool
 css: type Declared field Value string
 css: type Declared struct
 css: type Dim = values.Dim
+css: type Dim field Deg float64
+css: type Dim field Em float64
+css: type Dim field Fr float64
+css: type Dim field Num float64
+css: type Dim field Pct float64
+css: type Dim field Px float64
+css: type Dim field Rel [RelUnits]float64
+css: type Dim field Rem float64
 css: type Import field Pos Pos
 css: type Import field URL string
 css: type Import struct
@@ -798,10 +951,25 @@ css: type MatchedDeclaration field Pos Pos
 css: type MatchedDeclaration field Value string
 css: type MatchedDeclaration struct
 css: type Media = conditions.Media
+css: type Media field Contrast string
+css: type Media field Dark bool
+css: type Media field Font FontUnits
+css: type Media field ForcedColors bool
+css: type Media field Height float32
+css: type Media field Inactive bool
+css: type Media field ReducedMotion bool
+css: type Media field Resolution float32
+css: type Media field ScreenHeight float32
+css: type Media field ScreenWidth float32
+css: type Media field Touch bool
+css: type Media field TouchOnly bool
+css: type Media field Width float32
 css: type MediaQueries struct
 css: type Origin uint8
 css: type ParseOption func(*parser)
 css: type Pos = rules.Pos
+css: type Pos field Col int
+css: type Pos field Line int
 css: type PreparedSheet = ui.PreparedSheet
 css: type Property field Declared bool
 css: type Property field Name string
@@ -830,6 +998,22 @@ css: type SelectorError field Msg string
 css: type SelectorError field Pos Pos
 css: type SelectorError struct
 css: type Sheet = rules.Sheet
+css: type Sheet field Address string
+css: type Sheet field AsBrowser bool
+css: type Sheet field CounterStyles []SheetCounterStyle
+css: type Sheet field Definitions any
+css: type Sheet field Faces []SheetFontFace
+css: type Sheet field Hints []Hint
+css: type Sheet field Importing bool
+css: type Sheet field Keyframes []SheetKeyframes
+css: type Sheet field Layers []string
+css: type Sheet field Media []*conditions.List
+css: type Sheet field Name string
+css: type Sheet field Origin *Origin
+css: type Sheet field Palettes []fontfaces.Palette
+css: type Sheet field PositionTries []PositionTry
+css: type Sheet field Rules []SheetRule
+css: type Sheet field Source any
 css: type SheetFetcher = ui.SheetFetcher
 css: type Sizes struct
 css: type Specificity = selectors.Specificity
@@ -842,7 +1026,14 @@ css: type Token field Text string
 css: type Token field Unit string
 css: type Token struct
 css: type Units = values.Units
+css: type Units field Em float64
+css: type Units field Random RandomSource
+css: type Units field Rel [RelUnits]float64
+css: type Units field Rem float64
 css: type Warning = rules.Warning
+css: type Warning field File string
+css: type Warning field Msg string
+css: type Warning field Pos Pos
 ease: func (*System) Priority() int
 ease: func (*System) Update(f world.Frame)
 ease: func (*Tween) Delay() float32
@@ -4401,12 +4592,47 @@ ui/export: func Head(markup string) Option
 ui/export: func Snapshots(of func(n *ui.Node) ([]byte, bool)) Option
 ui/export: func Write(w io.Writer, d *ui.Document, opts ...Option) error
 ui/export: type Option func(*page)
+ui/font: func (Palette) For(family string) bool
 ui/font: type Face = fontfaces.Face
+ui/font: type Face field Ascent float32
+ui/font: type Face field AutoStretch bool
+ui/font: type Face field AutoWeight bool
+ui/font: type Face field Descent float32
+ui/font: type Face field Display string
+ui/font: type Face field Family string
+ui/font: type Face field Features []Feature
+ui/font: type Face field From string
+ui/font: type Face field Italic bool
+ui/font: type Face field LineGap float32
+ui/font: type Face field Ranges []Range
+ui/font: type Face field SizeAdjust float32
+ui/font: type Face field Sources []Source
+ui/font: type Face field Src string
+ui/font: type Face field Stretch float32
+ui/font: type Face field StretchMax float32
+ui/font: type Face field Weight int
+ui/font: type Face field WeightMax int
 ui/font: type Feature = fontfaces.Feature
+ui/font: type Feature field Tag string
+ui/font: type Feature field Value int
 ui/font: type Palette = fontfaces.Palette
+ui/font: type Palette field Base int
+ui/font: type Palette field Dark bool
+ui/font: type Palette field Families []string
+ui/font: type Palette field Light bool
+ui/font: type Palette field Name string
+ui/font: type Palette field Overrides []PaletteOverride
 ui/font: type PaletteOverride = fontfaces.PaletteOverride
+ui/font: type PaletteOverride field Color values.Color
+ui/font: type PaletteOverride field Index int
 ui/font: type Range = fontfaces.Range
+ui/font: type Range field Hi rune
+ui/font: type Range field Lo rune
 ui/font: type Source = fontfaces.Source
+ui/font: type Source field Format string
+ui/font: type Source field Local string
+ui/font: type Source field Tech []string
+ui/font: type Source field URL string
 ui/layout: func (*Retained) Landed(landed func(url string) bool, images box.Images, fonts box.Fonts)
 ui/layout: func GroupIndent(o *dom.Node) string
 ui/layout: func Images(i box.Images) Option
@@ -4448,12 +4674,45 @@ ui/media: func Not(condition Condition) Condition
 ui/media: func ReducedMotion() Condition
 ui/media: type Condition = conditions.Condition
 ui/media: type FontUnits = conditions.FontUnits
+ui/media: type FontUnits field Ascent float32
+ui/media: type FontUnits field Cap float32
+ui/media: type FontUnits field Ch float32
+ui/media: type FontUnits field Descent float32
+ui/media: type FontUnits field Ex float32
+ui/media: type FontUnits field Ic float32
+ui/media: type FontUnits field Line float32
 ui/media: type Media = conditions.Media
+ui/media: type Media field Contrast string
+ui/media: type Media field Dark bool
+ui/media: type Media field Font FontUnits
+ui/media: type Media field ForcedColors bool
+ui/media: type Media field Height float32
+ui/media: type Media field Inactive bool
+ui/media: type Media field ReducedMotion bool
+ui/media: type Media field Resolution float32
+ui/media: type Media field ScreenHeight float32
+ui/media: type Media field ScreenWidth float32
+ui/media: type Media field Touch bool
+ui/media: type Media field TouchOnly bool
+ui/media: type Media field Width float32
 ui/media: type SafeArea = conditions.SafeArea
+ui/media: type SafeArea field Bottom float32
+ui/media: type SafeArea field Keyboard float32
+ui/media: type SafeArea field Left float32
+ui/media: type SafeArea field Right float32
+ui/media: type SafeArea field Top float32
 ui/media: type ScrollState = conditions.ScrollState
+ui/media: type ScrollState field Scrollable Sides
+ui/media: type ScrollState field Scrolled Sides
+ui/media: type ScrollState field Snapped SnapAxes
+ui/media: type ScrollState field Stuck Sides
 ui/media: type Sides = conditions.Sides
 ui/media: type SnapAxes = conditions.SnapAxes
 ui/media: type TitleBarArea = conditions.TitleBarArea
+ui/media: type TitleBarArea field Height float32
+ui/media: type TitleBarArea field Width float32
+ui/media: type TitleBarArea field X float32
+ui/media: type TitleBarArea field Y float32
 ui/paint: const BrokenIcon
 ui/paint: func (*LiveSet) Any() bool
 ui/paint: func (*LiveSet) Apart(n *dom.Node) bool
@@ -4636,6 +4895,124 @@ ui/selector: const RTL
 ui/selector: const Starts
 ui/selector: const Vertical
 ui/selector: const Word
+ui/selector: func (Attribute) Case() Case
+ui/selector: func (Attribute) CaseInsensitive() Attribute
+ui/selector: func (Attribute) CaseSensitive() Attribute
+ui/selector: func (Attribute) Comparison() Comparison
+ui/selector: func (Attribute) Contains(value string) Attribute
+ui/selector: func (Attribute) Dash(value string) Attribute
+ui/selector: func (Attribute) Ends(value string) Attribute
+ui/selector: func (Attribute) Equals(value string) Attribute
+ui/selector: func (Attribute) Matches(e *dom.Node) bool
+ui/selector: func (Attribute) Name() string
+ui/selector: func (Attribute) Starts(value string) Attribute
+ui/selector: func (Attribute) String() string
+ui/selector: func (Attribute) Value() string
+ui/selector: func (Attribute) Word(value string) Attribute
+ui/selector: func (Combinator) Sibling() bool
+ui/selector: func (Combinator) String() string
+ui/selector: func (Compound) Attributes() []Attribute
+ui/selector: func (Compound) Classes() []string
+ui/selector: func (Compound) IDs() []string
+ui/selector: func (Compound) String() string
+ui/selector: func (Compound) Type() string
+ui/selector: func (Compound) Written() string
+ui/selector: func (GeneratedBox) Marker() PseudoElement
+ui/selector: func (GeneratedBox) Specificity() Specificity
+ui/selector: func (GeneratedBox) String() string
+ui/selector: func (PseudoElement) Specificity() Specificity
+ui/selector: func (PseudoElement) String() string
+ui/selector: func (Selector) Active() Selector
+ui/selector: func (Selector) After() GeneratedBox
+ui/selector: func (Selector) Attr(a Attribute) Selector
+ui/selector: func (Selector) Backdrop() PseudoElement
+ui/selector: func (Selector) Before() GeneratedBox
+ui/selector: func (Selector) Checked() Selector
+ui/selector: func (Selector) Child(to Selector) Selector
+ui/selector: func (Selector) Class(name string) Selector
+ui/selector: func (Selector) Combinators() []Combinator
+ui/selector: func (Selector) Compounds() []Compound
+ui/selector: func (Selector) Default() Selector
+ui/selector: func (Selector) Descendant(to Selector) Selector
+ui/selector: func (Selector) Dir(direction computed.Direction) Selector
+ui/selector: func (Selector) Disabled() Selector
+ui/selector: func (Selector) Doubt() string
+ui/selector: func (Selector) Empty() Selector
+ui/selector: func (Selector) Enabled() Selector
+ui/selector: func (Selector) FirstChild() Selector
+ui/selector: func (Selector) FirstLetter() PseudoElement
+ui/selector: func (Selector) FirstLine() PseudoElement
+ui/selector: func (Selector) FirstOfType() Selector
+ui/selector: func (Selector) Focus() Selector
+ui/selector: func (Selector) FocusVisible() Selector
+ui/selector: func (Selector) FocusWithin() Selector
+ui/selector: func (Selector) Has(to Combinator, selectors ...Selector) Selector
+ui/selector: func (Selector) Heading(levels ...int) Selector
+ui/selector: func (Selector) Hover() Selector
+ui/selector: func (Selector) ID(name string) Selector
+ui/selector: func (Selector) InRange() Selector
+ui/selector: func (Selector) InactiveSelection() PseudoElement
+ui/selector: func (Selector) Indeterminate() Selector
+ui/selector: func (Selector) Invalid() Selector
+ui/selector: func (Selector) Is(selectors ...Selector) Selector
+ui/selector: func (Selector) Lang(tag string) Selector
+ui/selector: func (Selector) LastChild() Selector
+ui/selector: func (Selector) LastOfType() Selector
+ui/selector: func (Selector) Later(to Selector) Selector
+ui/selector: func (Selector) Link() Selector
+ui/selector: func (Selector) ListBox() Selector
+ui/selector: func (Selector) Marker() PseudoElement
+ui/selector: func (Selector) Matches(e *dom.Node) bool
+ui/selector: func (Selector) MatchesIn(e, root *dom.Node) bool
+ui/selector: func (Selector) MeterBar(in ...PointerState) PseudoElement
+ui/selector: func (Selector) MeterEvenLessGood(in ...PointerState) PseudoElement
+ui/selector: func (Selector) MeterInner(in ...PointerState) PseudoElement
+ui/selector: func (Selector) MeterOptimum(in ...PointerState) PseudoElement
+ui/selector: func (Selector) MeterSuboptimum(in ...PointerState) PseudoElement
+ui/selector: func (Selector) Modal() Selector
+ui/selector: func (Selector) Next(to Selector) Selector
+ui/selector: func (Selector) Not(selectors ...Selector) Selector
+ui/selector: func (Selector) NthChild(a, b int) Selector
+ui/selector: func (Selector) NthLastChild(a, b int) Selector
+ui/selector: func (Selector) NthLastOfType(a, b int) Selector
+ui/selector: func (Selector) NthOfType(a, b int) Selector
+ui/selector: func (Selector) OnlyChild() Selector
+ui/selector: func (Selector) OnlyOfType() Selector
+ui/selector: func (Selector) Open() Selector
+ui/selector: func (Selector) Optional() Selector
+ui/selector: func (Selector) OutOfRange() Selector
+ui/selector: func (Selector) Placeholder() PseudoElement
+ui/selector: func (Selector) PlaceholderShown() Selector
+ui/selector: func (Selector) PopoverOpen() Selector
+ui/selector: func (Selector) ProgressBar(in ...PointerState) PseudoElement
+ui/selector: func (Selector) ProgressInner(in ...PointerState) PseudoElement
+ui/selector: func (Selector) ProgressValue(in ...PointerState) PseudoElement
+ui/selector: func (Selector) PseudoElement() string
+ui/selector: func (Selector) ReadOnly() Selector
+ui/selector: func (Selector) ReadWrite() Selector
+ui/selector: func (Selector) Required() Selector
+ui/selector: func (Selector) Resizer(in ...BarState) PseudoElement
+ui/selector: func (Selector) Root() Selector
+ui/selector: func (Selector) Scope() Selector
+ui/selector: func (Selector) Scrollbar(in ...BarState) PseudoElement
+ui/selector: func (Selector) ScrollbarButton(in ...BarState) PseudoElement
+ui/selector: func (Selector) ScrollbarCorner(in ...BarState) PseudoElement
+ui/selector: func (Selector) ScrollbarThumb(in ...BarState) PseudoElement
+ui/selector: func (Selector) ScrollbarTrack(in ...BarState) PseudoElement
+ui/selector: func (Selector) ScrollbarTrackPiece(in ...BarState) PseudoElement
+ui/selector: func (Selector) Selection() PseudoElement
+ui/selector: func (Selector) SliderContainer(in ...PointerState) PseudoElement
+ui/selector: func (Selector) SliderThumb(in ...PointerState) PseudoElement
+ui/selector: func (Selector) SliderTrack(in ...PointerState) PseudoElement
+ui/selector: func (Selector) Specificity() Specificity
+ui/selector: func (Selector) String() string
+ui/selector: func (Selector) Target() Selector
+ui/selector: func (Selector) UserInvalid() Selector
+ui/selector: func (Selector) UserValid() Selector
+ui/selector: func (Selector) Valid() Selector
+ui/selector: func (Selector) Weight() int
+ui/selector: func (Selector) Where(selectors ...Selector) Selector
+ui/selector: func (Specificity) Less(o Specificity) bool
 ui/selector: func Any() Selector
 ui/selector: func Attr(name string) Attribute
 ui/selector: func Class(name string) Selector
@@ -4948,14 +5325,151 @@ ui/style: const WhiteSpacePreWrap
 ui/style: const WordBreakAll
 ui/style: const WordBreakKeepAll
 ui/style: const WordBreakNormal
+ui/style: func (*Declaration) Flow() bool
+ui/style: func (*Declaration) Important() bool
+ui/style: func (*Declaration) Keyword() Keyword
+ui/style: func (*Declaration) Late() any
+ui/style: func (*Declaration) MayInherit() bool
+ui/style: func (*Declaration) Name() string
+ui/style: func (*Declaration) Origin() *Origin
+ui/style: func (*Declaration) Pos() Pos
+ui/style: func (*Declaration) Source() any
+ui/style: func (*Declaration) Specified() (any, bool)
+ui/style: func (*Declaration) SpecifiedFor(name string) (any, bool)
+ui/style: func (*Declaration) Variables() []*Variable
+ui/style: func (*Declaration) WrittenName() string
+ui/style: func (*Ruleset) Condition() *conditions.Condition
+ui/style: func (*Ruleset) Containers() []*conditions.ContainerRule
+ui/style: func (*Ruleset) Declarations() []Declaration
+ui/style: func (*Ruleset) Look() Look
+ui/style: func (*Ruleset) Pos() Pos
+ui/style: func (*Ruleset) Scope() *Scope
+ui/style: func (*Ruleset) Selectors() []selectors.Selector
+ui/style: func (*Ruleset) Starting() bool
+ui/style: func (*Ruleset) Weight(sel selectors.Selector) selectors.Specificity
+ui/style: func (*Style) Index(build func(s *Style) any) any
+ui/style: func (*Style) Own() Piece
+ui/style: func (*Style) StyleParts() []Conditional
+ui/style: func (*Style) Variables() []*Variable
+ui/style: func (Alignment) Baseline() bool
+ui/style: func (Alignment) LineSide() bool
+ui/style: func (Alignment) OwnSide() bool
+ui/style: func (Alignment) Position() Align
+ui/style: func (Alignment) Safe() bool
+ui/style: func (Alignment) Unsafe() bool
+ui/style: func (Angle) Absolute(u *Units) Dim
+ui/style: func (Angle) Add(o Dim, sign float64) (Dim, bool)
+ui/style: func (Angle) Anchors() (bool, bool)
+ui/style: func (Angle) As(typ Type) Dim
+ui/style: func (Angle) Bind(names map[string]float64) Dim
+ui/style: func (Angle) Constant() (float64, bool)
+ui/style: func (Angle) ConstantPct() (float64, bool)
+ui/style: func (Angle) Deferred() bool
+ui/style: func (Angle) Finite() bool
+ui/style: func (Angle) HasPercent() bool
+ui/style: func (Angle) HasTerms() bool
+ui/style: func (Angle) IsAngle() bool
+ui/style: func (Angle) IsFlex() bool
+ui/style: func (Angle) IsNumber() bool
+ui/style: func (Angle) Multiply(o Dim, divide bool) (Dim, bool)
+ui/style: func (Angle) Percentage() (float64, bool)
+ui/style: func (Angle) RelMask() uint32
+ui/style: func (Angle) Resolve(basis float64) float64
+ui/style: func (Angle) Scale(f float64) Dim
+ui/style: func (Angle) Simplified() Dim
+ui/style: func (Angle) Steps(steps []computed.CalcStep) []computed.CalcStep
+ui/style: func (Angle) Terms() []Term
+ui/style: func (Angle) Type() Type
+ui/style: func (Angle) Value() float64
+ui/style: func (AppearanceKind) Native() bool
+ui/style: func (AppearanceKind) String() string
+ui/style: func (AreaWord) PairsWith(o AreaWord) bool
+ui/style: func (ColorSchemeSet) Dark(prefersDark bool) bool
 ui/style: func (ConicStart) At(x, y AxisPlace) ConicStart
 ui/style: func (ConicStart) In(space MixSpace) ConicStart
 ui/style: func (ConicStart) InHue(space MixSpace, hue HueWay) ConicStart
+ui/style: func (Declaration) Own() Piece
+ui/style: func (Declaration) Settings() []Declaration
+ui/style: func (Declaration) StyleParts() []Conditional
+ui/style: func (Dim) Absolute(u *Units) Dim
+ui/style: func (Dim) Add(o Dim, sign float64) (Dim, bool)
+ui/style: func (Dim) Anchors() (bool, bool)
+ui/style: func (Dim) As(typ Type) Dim
+ui/style: func (Dim) Bind(names map[string]float64) Dim
+ui/style: func (Dim) Constant() (float64, bool)
+ui/style: func (Dim) ConstantPct() (float64, bool)
+ui/style: func (Dim) Deferred() bool
+ui/style: func (Dim) Finite() bool
+ui/style: func (Dim) HasPercent() bool
+ui/style: func (Dim) HasTerms() bool
+ui/style: func (Dim) IsAngle() bool
+ui/style: func (Dim) IsFlex() bool
+ui/style: func (Dim) IsNumber() bool
+ui/style: func (Dim) Multiply(o Dim, divide bool) (Dim, bool)
+ui/style: func (Dim) Percentage() (float64, bool)
+ui/style: func (Dim) RelMask() uint32
+ui/style: func (Dim) Resolve(basis float64) float64
+ui/style: func (Dim) Scale(f float64) Dim
+ui/style: func (Dim) Simplified() Dim
+ui/style: func (Dim) Steps(steps []computed.CalcStep) []computed.CalcStep
+ui/style: func (Dim) Terms() []Term
+ui/style: func (Dim) Type() Type
+ui/style: func (Dim) Value() float64
+ui/style: func (DisplayKind) Parts() DisplayParts
+ui/style: func (Easing) Func() ease.Func
+ui/style: func (FlexWrapKind) Balance() bool
+ui/style: func (FlexWrapKind) Reverse() bool
 ui/style: func (GradientLine) In(space MixSpace) GradientLine
 ui/style: func (GradientLine) InHue(space MixSpace, hue HueWay) GradientLine
+ui/style: func (Group) Own() Piece
+ui/style: func (Group) Settings() []Declaration
+ui/style: func (Group) StyleParts() []Conditional
+ui/style: func (Keyframe) Composed(composite computed.Composite) ProgramKeyframe
+ui/style: func (Keyframe) Composite() (computed.Composite, bool)
+ui/style: func (Keyframe) Eased(easing computed.Easing) ProgramKeyframe
+ui/style: func (Keyframe) Easing() (computed.Easing, bool)
+ui/style: func (KeyframeSet) Name() string
+ui/style: func (Keyword) RollsBack() bool
+ui/style: func (Keyword) String() string
 ui/style: func (RadialShape) At(x, y AxisPlace) RadialShape
 ui/style: func (RadialShape) In(space MixSpace) RadialShape
 ui/style: func (RadialShape) InHue(space MixSpace, hue HueWay) RadialShape
+ui/style: func (Ratio) Value() float32
+ui/style: func (ResizeKind) Height() bool
+ui/style: func (ResizeKind) Physical(m WritingMode) Resize
+ui/style: func (ResizeKind) Width() bool
+ui/style: func (Ruleset) Also(subjects ...selectors.Subject) Rule
+ui/style: func (Ruleset) When(condition conditions.Condition) Rule
+ui/style: func (Ruleset) While(look Look) Rule
+ui/style: func (Ruleset) WithDeclarations(declarations []Declaration) Rule
+ui/style: func (Size) BelowZero() bool
+ui/style: func (Size) Dim() Dim
+ui/style: func (Size) Em() float64
+ui/style: func (Size) InPixels(em, rem float64) Size
+ui/style: func (Size) IsScripted() bool
+ui/style: func (Size) IsSummed() bool
+ui/style: func (Size) Keyword() bool
+ui/style: func (Size) Kind() computed.LengthKind
+ui/style: func (Size) Maths() *Dim
+ui/style: func (Size) Percent() (float64, bool)
+ui/style: func (Size) Plus(o Size) (Size, bool)
+ui/style: func (Size) Px() float64
+ui/style: func (Size) Rem() float64
+ui/style: func (Size) Scripted() Size
+ui/style: func (Size) Sized() *CalcSize
+ui/style: func (Size) Summed() Size
+ui/style: func (Stylesheet) Name() string
+ui/style: func (Stylesheet) Prepared(prepare func() any) any
+ui/style: func (Stylesheet) Rules() []Rule
+ui/style: func (Stylesheet) WithKeyframes(sets ...KeyframeSet) Stylesheet
+ui/style: func (TextAlignment) Resolve(d Direction) TextAlign
+ui/style: func (TextTransformKind) String() string
+ui/style: func (UnicodeBidiKind) Isolates() bool
+ui/style: func (UnicodeBidiKind) Overrides() bool
+ui/style: func (WhiteSpaceKind) Collapse() Collapse
+ui/style: func (WhiteSpaceKind) KeepsBreaks() bool
+ui/style: func (WhiteSpaceKind) KeepsSpaces() bool
+ui/style: func (WhiteSpaceKind) Wraps() bool
 ui/style: func AccentColor[V ColorValue](value V) Declaration
 ui/style: func AlignContent[V AlignmentValue](value V) Declaration
 ui/style: func AlignItems[V AlignmentValue](value V) Declaration
@@ -5280,6 +5794,14 @@ ui/style: type Alignment = computed.Align
 ui/style: type AlignmentValue embeds Alignment | Keyword | *Late[Alignment]
 ui/style: type AlignmentValue interface
 ui/style: type Angle = values.Dim
+ui/style: type Angle field Deg float64
+ui/style: type Angle field Em float64
+ui/style: type Angle field Fr float64
+ui/style: type Angle field Num float64
+ui/style: type Angle field Pct float64
+ui/style: type Angle field Px float64
+ui/style: type Angle field Rel [RelUnits]float64
+ui/style: type Angle field Rem float64
 ui/style: type AngleStop struct
 ui/style: type AnimationDirection = computed.AnimationDirection
 ui/style: type AnimationFill = computed.AnimationFill
@@ -5294,6 +5816,11 @@ ui/style: type AnimationPart field Keyframes KeyframeSet
 ui/style: type AnimationPart field Paused bool
 ui/style: type AnimationPart struct
 ui/style: type AnyColor = values.ColourValue
+ui/style: type AnyColor field Expr Expr
+ui/style: type AnyColor field Kind ColourKind
+ui/style: type AnyColor field Modern bool
+ui/style: type AnyColor field Name string
+ui/style: type AnyColor field Plain Colour
 ui/style: type AppRegionKind = computed.AppRegion
 ui/style: type AppRegionValue embeds AppRegionKind | Keyword | *Late[AppRegionKind]
 ui/style: type AppRegionValue interface
@@ -5301,9 +5828,15 @@ ui/style: type AppearanceKind = computed.Appearance
 ui/style: type AppearanceValue embeds AppearanceKind | Keyword | *Late[AppearanceKind]
 ui/style: type AppearanceValue interface
 ui/style: type AreaWord = values.AreaWord
+ui/style: type AreaWord field Axis AreaAxis
+ui/style: type AreaWord field Logical bool
+ui/style: type AreaWord field Self bool
+ui/style: type AreaWord field Span computed.AreaSpan
 ui/style: type AutoTracksValue embeds Track | []Track | Keyword | *Late[[]Track]
 ui/style: type AutoTracksValue interface
 ui/style: type AxisPlace = values.AxisPosition
+ui/style: type AxisPlace field FromEnd bool
+ui/style: type AxisPlace field Offset Size
 ui/style: type BackgroundAttachmentKind = computed.BackgroundAttachment
 ui/style: type BackgroundAttachmentValue embeds BackgroundAttachmentKind | []BackgroundAttachmentKind | Keyword | *Late[[]BackgroundAttachmentKind]
 ui/style: type BackgroundAttachmentValue interface
@@ -5313,6 +5846,8 @@ ui/style: type BackgroundBox struct
 ui/style: type BackgroundBoxValue embeds BackgroundBox | []BackgroundBox | Keyword | *Late[[]BackgroundBox]
 ui/style: type BackgroundBoxValue interface
 ui/style: type BackgroundRepeatKind = computed.BackgroundRepeat
+ui/style: type BackgroundRepeatKind field X Tiling
+ui/style: type BackgroundRepeatKind field Y Tiling
 ui/style: type BackgroundRepeatValue embeds BackgroundRepeatKind | []BackgroundRepeatKind | Keyword | *Late[[]BackgroundRepeatKind]
 ui/style: type BackgroundRepeatValue interface
 ui/style: type BackgroundValue embeds Image | Keyword
@@ -5325,17 +5860,30 @@ ui/style: type BorderImageRepeatKind = computed.ImageRepeat
 ui/style: type BorderImageRepeatValue embeds BorderImageRepeatKind | [2]BorderImageRepeatKind | Keyword | *Late[[2]BorderImageRepeatKind]
 ui/style: type BorderImageRepeatValue interface
 ui/style: type BorderImageSliceKind = values.ImageSlice
+ui/style: type BorderImageSliceKind field Fill bool
+ui/style: type BorderImageSliceKind field Sides computed.Sides[computed.ImageSlice]
 ui/style: type BorderImageSliceValue embeds SliceSide | BorderImageSliceKind | Keyword | *Late[BorderImageSliceKind]
 ui/style: type BorderImageSliceValue interface
 ui/style: type BorderImageWidthSide = values.ImageWidth
+ui/style: type BorderImageWidthSide field Auto bool
+ui/style: type BorderImageWidthSide field Length Size
+ui/style: type BorderImageWidthSide field Math *Dim
+ui/style: type BorderImageWidthSide field Pct bool
+ui/style: type BorderImageWidthSide field Times bool
+ui/style: type BorderImageWidthSide field Value float32
 ui/style: type BorderImageWidthValue embeds BorderImageWidthSide | [4]BorderImageWidthSide | Keyword | *Late[[4]BorderImageWidthSide]
 ui/style: type BorderImageWidthValue interface
 ui/style: type BorderStyleKind = values.BorderStyle
+ui/style: type BorderStyleKind field Hidden bool
+ui/style: type BorderStyleKind field Style computed.BorderStyle
 ui/style: type BorderStyleValue embeds BorderStyleKind | Keyword | *Late[BorderStyleKind]
 ui/style: type BorderStyleValue interface
 ui/style: type BorderWidthValue embeds Size | BorderWidthWord | Keyword | *Late[Size]
 ui/style: type BorderWidthValue interface
 ui/style: type BorderWidthWord = values.Width
+ui/style: type BorderWidthWord field Length Size
+ui/style: type BorderWidthWord field Named bool
+ui/style: type BorderWidthWord field Pixels float32
 ui/style: type BoxSizingKind = computed.BoxSizing
 ui/style: type BoxSizingValue embeds BoxSizingKind | Keyword | *Late[BoxSizingKind]
 ui/style: type BoxSizingValue interface
@@ -5351,28 +5899,66 @@ ui/style: type ClearValue interface
 ui/style: type ClipPathValue embeds ClipShape | Keyword | *Late[ClipShape]
 ui/style: type ClipPathValue interface
 ui/style: type ClipShape = values.Shape
+ui/style: type ClipShape field At [2]Size
+ui/style: type ClipShape field AtSet bool
+ui/style: type ClipShape field Box computed.ShapeBox
+ui/style: type ClipShape field Commands []Command
+ui/style: type ClipShape field EvenOdd bool
+ui/style: type ClipShape field Inset [4]Size
+ui/style: type ClipShape field Path string
+ui/style: type ClipShape field Points [][2]Size
+ui/style: type ClipShape field PolygonRound Size
+ui/style: type ClipShape field Radius [2]Radius
+ui/style: type ClipShape field Ref string
+ui/style: type ClipShape field Round [4][2]Size
+ui/style: type ClipShape field Shape computed.ShapeKind
+ui/style: type ClipShape field Start [2]Size
 ui/style: type ColorSchemeSet = computed.ColorScheme
 ui/style: type ColorSchemeValue embeds ColorSchemeSet | Keyword | *Late[ColorSchemeSet]
 ui/style: type ColorSchemeValue interface
 ui/style: type ColorStop = values.Stop
+ui/style: type ColorStop field At Size
+ui/style: type ColorStop field Colour ColourValue
+ui/style: type ColorStop field Hint bool
+ui/style: type ColorStop field Placed bool
+ui/style: type ColorStop field Turn *Dim
 ui/style: type ColorValue embeds AnyColor | Keyword | *Late[AnyColor]
 ui/style: type ColorValue interface
 ui/style: type ColumnCountNumber = values.Count
+ui/style: type ColumnCountNumber field Auto bool
+ui/style: type ColumnCountNumber field Whole Whole
 ui/style: type ColumnCountValue embeds int | ColumnCountNumber | Keyword | *Late[ColumnCountNumber]
 ui/style: type ColumnCountValue interface
 ui/style: type Composite = computed.Composite
 ui/style: type Condition interface
 ui/style: type ConicStart struct
 ui/style: type ContentKind = values.Content
+ui/style: type ContentKind field Kind computed.ContentKind
+ui/style: type ContentKind field Parts []ContentPart
 ui/style: type ContentPart = values.ContentPart
+ui/style: type ContentPart field Attribute string
+ui/style: type ContentPart field Kind ContentPartKind
+ui/style: type ContentPart field Picture Image
+ui/style: type ContentPart field Said computed.ContentItem
 ui/style: type ContentValue embeds ContentKind | Keyword | *Late[ContentKind]
 ui/style: type ContentValue interface
 ui/style: type Counter = values.Counter
+ui/style: type Counter field Maths *Dim
+ui/style: type Counter field Name string
+ui/style: type Counter field Value int
 ui/style: type CursorShape = computed.Cursor
 ui/style: type CursorValue embeds CursorShape | Keyword | *Late[CursorShape]
 ui/style: type CursorValue interface
 ui/style: type Declaration = rules.Declaration
 ui/style: type Dim = values.Dim
+ui/style: type Dim field Deg float64
+ui/style: type Dim field Em float64
+ui/style: type Dim field Fr float64
+ui/style: type Dim field Num float64
+ui/style: type Dim field Pct float64
+ui/style: type Dim field Px float64
+ui/style: type Dim field Rel [RelUnits]float64
+ui/style: type Dim field Rem float64
 ui/style: type DirectionKind = computed.Direction
 ui/style: type DirectionValue embeds DirectionKind | Keyword | *Late[DirectionKind]
 ui/style: type DirectionValue interface
@@ -5380,9 +5966,23 @@ ui/style: type DisplayKind = values.Display
 ui/style: type DisplayValue embeds DisplayKind | Keyword | *Late[DisplayKind]
 ui/style: type DisplayValue interface
 ui/style: type Easing = computed.Easing
+ui/style: type Easing field Curve [4]float64
+ui/style: type Easing field Jump StepJump
+ui/style: type Easing field Kind EasingKind
+ui/style: type Easing field Steps int
 ui/style: type EasingKind = computed.EasingKind
 ui/style: type Element = rules.Element
+ui/style: type Element method Attribute(name string) (string, bool)
+ui/style: type Element method Custom(name string) (any, bool)
+ui/style: type Element method Environment(name string) (any, bool)
+ui/style: type Element method SiblingPlace() (index, count int)
 ui/style: type FilterFunction = values.Filter
+ui/style: type FilterFunction field Amount Dim
+ui/style: type FilterFunction field Given bool
+ui/style: type FilterFunction field Kind computed.FilterKind
+ui/style: type FilterFunction field Length Size
+ui/style: type FilterFunction field Ref string
+ui/style: type FilterFunction field Shadow Shadow
 ui/style: type Fit = computed.ObjectFit
 ui/style: type FlexDirectionKind = computed.FlexDirection
 ui/style: type FlexDirectionValue embeds FlexDirectionKind | Keyword | *Late[FlexDirectionKind]
@@ -5401,13 +6001,26 @@ ui/style: type FontKerningValue interface
 ui/style: type FontSizeValue embeds Size | FontSizeWord | Keyword | *Late[Size]
 ui/style: type FontSizeValue interface
 ui/style: type FontSizeWord = values.FontSize
+ui/style: type FontSizeWord field AbsoluteUnit bool
+ui/style: type FontSizeWord field Keyword int8
+ui/style: type FontSizeWord field Kind FontSizeKind
+ui/style: type FontSizeWord field Length Size
 ui/style: type FontSmoothingKind = values.Smoothing
+ui/style: type FontSmoothingKind field Exact bool
+ui/style: type FontSmoothingKind field Pixel bool
+ui/style: type FontSmoothingKind field Subpixel bool
 ui/style: type FontSmoothingValue embeds FontSmoothingKind | Keyword | *Late[FontSmoothingKind]
 ui/style: type FontSmoothingValue interface
 ui/style: type FontStretchKind = values.Stretch
+ui/style: type FontStretchKind field Kind StretchKind
+ui/style: type FontStretchKind field Math Dim
+ui/style: type FontStretchKind field Percent float32
 ui/style: type FontStretchValue embeds FontStretchKind | Keyword | *Late[FontStretchKind]
 ui/style: type FontStretchValue interface
 ui/style: type FontStyleKind = values.FontStyle
+ui/style: type FontStyleKind field Angle *Dim
+ui/style: type FontStyleKind field Italic bool
+ui/style: type FontStyleKind field Oblique bool
 ui/style: type FontStyleValue embeds FontStyleKind | Keyword | *Late[FontStyleKind]
 ui/style: type FontStyleValue interface
 ui/style: type FontValue embeds Keyword
@@ -5440,16 +6053,33 @@ ui/style: type FontVariantPositionValue interface
 ui/style: type FontVariantValue embeds FontVariantKind | Keyword | *Late[FontVariantKind]
 ui/style: type FontVariantValue interface
 ui/style: type FontWeightKind = values.Weight
+ui/style: type FontWeightKind field Kind WeightKind
+ui/style: type FontWeightKind field Math Dim
+ui/style: type FontWeightKind field Number float32
 ui/style: type FontWeightValue embeds FontWeightKind | Keyword | *Late[FontWeightKind]
 ui/style: type FontWeightValue interface
 ui/style: type Given = rules.Given
+ui/style: type Given method Own() Piece
 ui/style: type GradientLine struct
 ui/style: type GridLine = values.GridLine
+ui/style: type GridLine field N Whole
+ui/style: type GridLine field Name string
+ui/style: type GridLine field Numbered bool
+ui/style: type GridLine field Span bool
 ui/style: type GridLineValue embeds GridLine | Keyword | *Late[GridLine]
 ui/style: type GridLineValue interface
 ui/style: type Group = rules.Group
 ui/style: type HueWay int
 ui/style: type Image = values.Image
+ui/style: type Image field Address string
+ui/style: type Image field Choices []ImageChoice
+ui/style: type Image field Colour ColourValue
+ui/style: type Image field Dark *Image
+ui/style: type Image field Fades []Fade
+ui/style: type Image field Function *ImageFn
+ui/style: type Image field Gradient *Gradient
+ui/style: type Image field Kind ImageKind
+ui/style: type Image field Modifiers []string
 ui/style: type ImageRenderingKind = computed.ImageRendering
 ui/style: type ImageRenderingValue embeds ImageRenderingKind | Keyword | *Late[ImageRenderingKind]
 ui/style: type ImageRenderingValue interface
@@ -5461,19 +6091,30 @@ ui/style: type IsolationKind struct
 ui/style: type IsolationValue embeds IsolationKind | Keyword | *Late[IsolationKind]
 ui/style: type IsolationValue interface
 ui/style: type Keyframe = rules.ProgramKeyframe
+ui/style: type Keyframe field Declarations []Declaration
+ui/style: type Keyframe field Offset float32
 ui/style: type KeyframeSet = rules.KeyframeSet
 ui/style: type Keyword = rules.Keyword
 ui/style: type Late[Specified any] = rules.Late[Specified]
 ui/style: type LayerPlace struct
 ui/style: type LayerSize = values.LayerSize
+ui/style: type LayerSize field Height Size
+ui/style: type LayerSize field Scale computed.BackgroundScale
+ui/style: type LayerSize field Width Size
 ui/style: type LayerSizeValue embeds LayerSize | []LayerSize | Keyword | *Late[[]LayerSize]
 ui/style: type LayerSizeValue interface
 ui/style: type LayerValue embeds BackgroundRepeatKind | LayerSize | BackgroundBox | BackgroundAttachmentKind | BlendKind
 ui/style: type LayerValue interface
 ui/style: type LineHeightKind = values.LineHeight
+ui/style: type LineHeightKind field Factor float32
+ui/style: type LineHeightKind field Kind LineHeightKind
+ui/style: type LineHeightKind field Length Size
+ui/style: type LineHeightKind field Math Dim
 ui/style: type LineHeightValue embeds LineHeightKind | Keyword | *Late[LineHeightKind]
 ui/style: type LineHeightValue interface
 ui/style: type ListStyle = values.ListStyleType
+ui/style: type ListStyle field Name string
+ui/style: type ListStyle field Style computed.ListStyle
 ui/style: type ListStylePositionKind struct
 ui/style: type ListStylePositionValue embeds ListStylePositionKind | Keyword | *Late[ListStylePositionKind]
 ui/style: type ListStylePositionValue interface
@@ -5488,6 +6129,9 @@ ui/style: type NumberValue interface
 ui/style: type ObjectFitValue embeds Fit | Keyword | *Late[Fit]
 ui/style: type ObjectFitValue interface
 ui/style: type OrderPlace = values.Whole
+ui/style: type OrderPlace field Math Dim
+ui/style: type OrderPlace field Num float64
+ui/style: type OrderPlace field Plain bool
 ui/style: type OrderValue embeds int | Keyword | *Late[OrderPlace]
 ui/style: type OrderValue interface
 ui/style: type OutlineStyleKind = computed.BorderStyle
@@ -5497,9 +6141,12 @@ ui/style: type OverflowKind = computed.Overflow
 ui/style: type OverflowValue embeds OverflowKind | Keyword | *Late[OverflowKind]
 ui/style: type OverflowValue interface
 ui/style: type OverflowWrapKind = values.OverflowWrap
+ui/style: type OverflowWrapKind field Anywhere bool
+ui/style: type OverflowWrapKind field BreakWord bool
 ui/style: type OverflowWrapValue embeds OverflowWrapKind | Keyword | *Late[OverflowWrapKind]
 ui/style: type OverflowWrapValue interface
 ui/style: type Part = rules.Part
+ui/style: type Part method StyleParts() []Conditional
 ui/style: type Place uint8
 ui/style: type PointerEventsKind struct
 ui/style: type PointerEventsValue embeds PointerEventsKind | Keyword | *Late[PointerEventsKind]
@@ -5510,6 +6157,9 @@ ui/style: type PositionValue interface
 ui/style: type RadialExtent = computed.RadialSize
 ui/style: type RadialShape struct
 ui/style: type Ratio = computed.Ratio
+ui/style: type Ratio field Auto bool
+ui/style: type Ratio field H float32
+ui/style: type Ratio field W float32
 ui/style: type RatioValue embeds Ratio | Keyword | *Late[Ratio]
 ui/style: type RatioValue interface
 ui/style: type ResizeKind = computed.Resize
@@ -5518,15 +6168,29 @@ ui/style: type ResizeValue interface
 ui/style: type RotateValue embeds Rotation | Keyword | *Late[Rotation]
 ui/style: type RotateValue interface
 ui/style: type Rotation = values.Rotation
+ui/style: type Rotation field Axis [3]float32
+ui/style: type Rotation field Deg Dim
+ui/style: type Rotation field None bool
 ui/style: type Ruleset = rules.Rule
 ui/style: type SRGB = values.Color
+ui/style: type SRGB field A float64
+ui/style: type SRGB field B float64
+ui/style: type SRGB field G float64
+ui/style: type SRGB field R float64
 ui/style: type ScaleValue embeds Scaling | Keyword | *Late[Scaling]
 ui/style: type ScaleValue interface
 ui/style: type Scaling = values.Scaling
+ui/style: type Scaling field None bool
+ui/style: type Scaling field Nums []Dim
 ui/style: type ScrollbarKind = values.ScrollbarWidth
+ui/style: type ScrollbarKind field None bool
+ui/style: type ScrollbarKind field Thin bool
 ui/style: type ScrollbarValue embeds ScrollbarKind | Keyword | *Late[ScrollbarKind]
 ui/style: type ScrollbarValue interface
 ui/style: type Setting = rules.Setting
+ui/style: type Setting embeds Given
+ui/style: type Setting embeds Part
+ui/style: type Setting method Settings() []Declaration
 ui/style: type Shadow field Blur Size
 ui/style: type Shadow field Color AnyColor
 ui/style: type Shadow field Inset bool
@@ -5541,6 +6205,8 @@ ui/style: type Size = values.Size
 ui/style: type SizeValue embeds Size | Keyword | *Late[Size]
 ui/style: type SizeValue interface
 ui/style: type SliceSide = computed.ImageSlice
+ui/style: type SliceSide field Pct bool
+ui/style: type SliceSide field V float32
 ui/style: type State dom.State
 ui/style: type StepJump = computed.StepJump
 ui/style: type Style = rules.Style
@@ -5557,22 +6223,46 @@ ui/style: type TextDecorationStyleValue interface
 ui/style: type TextDecorationThicknessValue embeds Size | TextDecorationThicknessWord | Keyword | *Late[Size]
 ui/style: type TextDecorationThicknessValue interface
 ui/style: type TextDecorationThicknessWord = values.Thickness
+ui/style: type TextDecorationThicknessWord field FromFont bool
+ui/style: type TextDecorationThicknessWord field Length Size
 ui/style: type TextIndentKind = values.Indent
+ui/style: type TextIndentKind field EachLine bool
+ui/style: type TextIndentKind field Hanging bool
+ui/style: type TextIndentKind field Length Size
 ui/style: type TextIndentValue embeds Size | TextIndentKind | Keyword | *Late[Size] | *Late[TextIndentKind]
 ui/style: type TextIndentValue interface
 ui/style: type TextOverflowKind struct
 ui/style: type TextOverflowValue embeds TextOverflowKind | Keyword | *Late[TextOverflowKind]
 ui/style: type TextOverflowValue interface
 ui/style: type TextTransformKind = computed.TextTransform
+ui/style: type TextTransformKind field Case TextCase
+ui/style: type TextTransformKind field FullSizeKana bool
+ui/style: type TextTransformKind field FullWidth bool
 ui/style: type TextTransformValue embeds TextTransformKind | Keyword | *Late[TextTransformKind]
 ui/style: type TextTransformValue interface
 ui/style: type Tiling = computed.Tiling
 ui/style: type Timing = rules.Timing
+ui/style: type Timing field Composite computed.Composite
+ui/style: type Timing field Delay float32
+ui/style: type Timing field Direction computed.AnimationDirection
+ui/style: type Timing field Duration float32
+ui/style: type Timing field Easing computed.Easing
+ui/style: type Timing field Fill computed.AnimationFill
+ui/style: type Timing field Iterations float32
 ui/style: type Track = values.Track
+ui/style: type Track field Max Size
+ui/style: type Track field Min Size
 ui/style: type TrackList = values.Template
+ui/style: type TrackList field Lines []computed.TrackRepeat
+ui/style: type TrackList field Subgrid bool
+ui/style: type TrackList field Tracks []TrackRepeat
 ui/style: type TrackListValue embeds TrackList | Keyword | *Late[TrackList]
 ui/style: type TrackListValue interface
 ui/style: type TransformFunction = values.TransformOp
+ui/style: type TransformFunction field Args []Dim
+ui/style: type TransformFunction field Name string
+ui/style: type TransformFunction field None bool
+ui/style: type TransformFunction field Raw []float32
 ui/style: type TransformValue embeds TransformFunction | []TransformFunction | Keyword | *Late[[]TransformFunction]
 ui/style: type TransformValue interface
 ui/style: type TransitionPart field Duration float32
@@ -5582,10 +6272,16 @@ ui/style: type TransitionPart struct
 ui/style: type TranslateValue embeds Translation | Keyword | *Late[Translation]
 ui/style: type TranslateValue interface
 ui/style: type Translation = values.Translation
+ui/style: type Translation field Lengths []Size
+ui/style: type Translation field None bool
 ui/style: type UnicodeBidiKind = computed.UnicodeBidi
 ui/style: type UnicodeBidiValue embeds UnicodeBidiKind | Keyword | *Late[UnicodeBidiKind]
 ui/style: type UnicodeBidiValue interface
 ui/style: type Units = values.Units
+ui/style: type Units field Em float64
+ui/style: type Units field Random RandomSource
+ui/style: type Units field Rel [RelUnits]float64
+ui/style: type Units field Rem float64
 ui/style: type UserSelectKind = computed.UserSelect
 ui/style: type UserSelectValue embeds UserSelectKind | Keyword | *Late[UserSelectKind]
 ui/style: type UserSelectValue interface
@@ -5594,9 +6290,13 @@ ui/style: type VariableValue embeds AnyColor | Size
 ui/style: type VariableValue interface
 ui/style: type Variable[T VariableValue] struct
 ui/style: type VerticalPlace = values.Vertical
+ui/style: type VerticalPlace field Align computed.VerticalAlign
+ui/style: type VerticalPlace field Shift Size
 ui/style: type VerticalValue embeds VerticalPlace | Keyword | *Late[VerticalPlace]
 ui/style: type VerticalValue interface
 ui/style: type VisibilityKind = values.Visibility
+ui/style: type VisibilityKind field Collapse bool
+ui/style: type VisibilityKind field Visible bool
 ui/style: type VisibilityValue embeds VisibilityKind | Keyword | *Late[VisibilityKind]
 ui/style: type VisibilityValue interface
 ui/style: type WhiteSpaceKind = computed.WhiteSpace
@@ -5606,6 +6306,8 @@ ui/style: type WordBreakKind = computed.WordBreak
 ui/style: type WordBreakValue embeds WordBreakKind | Keyword | *Late[WordBreakKind]
 ui/style: type WordBreakValue interface
 ui/style: type ZIndexPlace = values.ZIndex
+ui/style: type ZIndexPlace field Auto bool
+ui/style: type ZIndexPlace field N Whole
 ui/style: type ZIndexValue embeds int | ZIndexPlace | Keyword | *Late[ZIndexPlace]
 ui/style: type ZIndexValue interface
 ui/style: var AreaBlockEnd
@@ -6012,6 +6714,47 @@ ui: func (*Document) WheelScroll() float32
 ui: func (*Document) WrittenOffset(n *Node, shown int) int
 ui: func (*Document) Zoom() float32
 ui: func (*FrameError) Error() string
+ui: func (*Node) AddClass(c string)
+ui: func (*Node) Append(children ...*Node)
+ui: func (*Node) Apply(parent *Node)
+ui: func (*Node) Attr(name string) (string, bool)
+ui: func (*Node) AttrHashes() []uint32
+ui: func (*Node) Attrs() []Attr
+ui: func (*Node) Behaviour() Behaviour
+ui: func (*Node) Box() geom.Rect
+ui: func (*Node) Children() []*Node
+ui: func (*Node) ClassHashes() []uint32
+ui: func (*Node) Classes() []string
+ui: func (*Node) ExactNames() bool
+ui: func (*Node) Forget()
+ui: func (*Node) Generated() bool
+ui: func (*Node) HasClass(c string) bool
+ui: func (*Node) ID() string
+ui: func (*Node) IDHash() uint32
+ui: func (*Node) Index() int
+ui: func (*Node) IsText() bool
+ui: func (*Node) Markup() string
+ui: func (*Node) Parent() *Node
+ui: func (*Node) Pseudo() Pseudo
+ui: func (*Node) Remove(c *Node)
+ui: func (*Node) RemoveAttr(name string)
+ui: func (*Node) RemoveClass(c string)
+ui: func (*Node) SetAttr(name, value string)
+ui: func (*Node) SetBehaviour(b Behaviour)
+ui: func (*Node) SetExactNames(exact bool)
+ui: func (*Node) SetGenerated(children []*Node)
+ui: func (*Node) SetID(id string)
+ui: func (*Node) SetMarkup(markup string)
+ui: func (*Node) SetShadow(text string, placeholder bool)
+ui: func (*Node) SetState(f State, on bool)
+ui: func (*Node) SetStyled(declarations any, count, beforeText int)
+ui: func (*Node) SetText(s string)
+ui: func (*Node) State() State
+ui: func (*Node) Style() string
+ui: func (*Node) Tag() Tag
+ui: func (*Node) TagName() string
+ui: func (*Node) Text() string
+ui: func (*Node) Walk(fn func(*Node) bool)
 ui: func (*PreparedSheet) Text() string
 ui: func (*ScriptAnimation) Remove()
 ui: func (*ScriptAnimation) Seek(local float64, on bool)
@@ -6022,6 +6765,8 @@ ui: func (*Sheet) Remove()
 ui: func (*Sheet) Rule(i int) string
 ui: func (*Sheet) Rules() []string
 ui: func (*Sheet) SetDisabled(disabled bool)
+ui: func (Behaviour) EditsText() bool
+ui: func (Behaviour) String() string
 ui: func (Contrast) String() string
 ui: func (Event) PreventDefault()
 ui: func (Event) StopPropagation()
