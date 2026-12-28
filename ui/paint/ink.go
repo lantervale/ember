@@ -23,13 +23,16 @@ func inked(t *box.Tree) {
 	} else {
 		bound(t.Root)
 	}
-	t.Grouped = t.Root.Blends || t.Root.Backdrops
+	t.Grouped = readsPage(t.Root)
 	t.Inked, t.InkKept = true, true
 
 	if kept && cull.Now() == cull.Check {
 		checkInk(t)
 	}
 }
+
+// readsPage reports whether something in the tree of root mixes with the page or filters it.
+func readsPage(root *box.Box) bool { return root.Blends || root.Backdrops || root.TopReads }
 
 // fewMoved is how many boxes Reink works out one by one. Each walks what
 // holds it: past some, the whole page once costs less.
@@ -57,7 +60,7 @@ func Reink(t *box.Tree, moved []*box.Box) {
 			reinkBox(part)
 		}
 	}
-	t.Grouped = t.Root.Blends || t.Root.Backdrops
+	t.Grouped = readsPage(t.Root)
 
 	if cull.Now() == cull.Check {
 		checkInk(t)
@@ -76,6 +79,7 @@ func reinkBox(b *box.Box) {
 type inkOfBox struct {
 	ink                                     geom.Rect
 	loose, group, canvas, blends, backdrops bool
+	topReads                                bool
 	rise, heldRise                          uint32
 }
 
@@ -105,6 +109,7 @@ func inkNow(b *box.Box) inkOfBox {
 		canvas:    b.Canvas,
 		blends:    b.Blends,
 		backdrops: b.Backdrops,
+		topReads:  b.TopReads,
 		rise:      b.Rise,
 		heldRise:  b.HeldRise,
 	}
@@ -147,7 +152,7 @@ func boundWritten(b *box.Box) {
 func settle(b *box.Box) {
 	var blends, backdrops bool
 	st := shown(b)
-	b.HeldRise = 0
+	b.HeldRise, b.TopReads = 0, false
 	r, loose := ownInk(b, st), looseItself(b, st)
 	cuts := st.Overflow.Width != computed.Visible && st.Overflow.Height != computed.Visible &&
 		(b.Kind == box.Element || b.Kind == box.Viewport) && !paintsCells(st)
@@ -158,7 +163,14 @@ func settle(b *box.Box) {
 		margin, widened = clipRect(b, geom.Vec2{})
 	}
 	for _, c := range b.Children {
-		blends, backdrops = blends || c.Blends, backdrops || c.Backdrops
+		b.TopReads = b.TopReads || c.TopReads
+		switch {
+		case !c.Blends && !c.Backdrops:
+		case c.Kind == box.Element && shown(c).InTopLayer():
+			b.TopReads = true
+		default:
+			blends, backdrops = blends || c.Blends, backdrops || c.Backdrops
+		}
 		canvas = canvas || c.Canvas
 		b.HeldRise = max(b.HeldRise, c.Rise)
 		child := geom.Rect{X: c.Ink.X + c.Pos.X - b.Scroll.X, Y: c.Ink.Y + c.Pos.Y - b.Scroll.Y, W: c.Ink.W, H: c.Ink.H}
