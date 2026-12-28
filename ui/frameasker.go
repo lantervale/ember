@@ -100,7 +100,7 @@ func (d *Document) scrollsSettling() bool {
 // playsPictures reports whether an animated picture the last paint drew
 // is playing.
 func (d *Document) playsPictures() bool {
-	if d.playedAs == PlayStill {
+	if d.playedAs == PlayNever {
 		return false
 	}
 

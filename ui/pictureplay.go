@@ -5,18 +5,19 @@ package ui
 type PicturePlay uint8
 
 const (
-	// PlayAlways plays a picture as many times as its file says, for ever
-	// when it says so.
-	PlayAlways PicturePlay = iota
+	// PlayNormally plays a picture as many times as its file says: one
+	// that says three times rests after the third, one that says for ever
+	// never rests.
+	PlayNormally PicturePlay = iota
 	// PlayOnce plays a picture's frames one time; it rests on the last.
 	PlayOnce
-	// PlayStill shows a picture's first frame and never moves it.
-	PlayStill
+	// PlayNever shows a picture's first frame and never moves it.
+	PlayNever
 )
 
 // AnimatedPictures has the Document play its animated pictures as play
 // says, wherever they show: elements, backgrounds, border images and
-// masks. PlayAlways, the default, plays them as Chrome does. A picture
+// masks. PlayNormally, the default, plays them as Chrome does. A picture
 // that rests asks the window for no frame. As InstantScrolls, it is the
 // reader's setting, so the Document in the window rules those it shows in
 // its iframes.
@@ -29,7 +30,7 @@ func AnimatedPictures(play PicturePlay) DocumentOption {
 func (d *Document) AnimatedPictures() PicturePlay { return d.picturePlay }
 
 // SetAnimatedPictures changes it from the next frame, for the pictures
-// already shown too: PlayStill puts them back to their first frame,
+// already shown too: PlayNever puts them back to their first frame,
 // PlayOnce rests those that have played once, and a picture that rested
 // plays again where play lets it.
 func (d *Document) SetAnimatedPictures(play PicturePlay) {
@@ -49,7 +50,7 @@ func (d *Document) playAs(play PicturePlay) {
 		return
 	}
 
-	fromStart := play == PlayStill || d.playedAs == PlayStill
+	fromStart := play == PlayNever || d.playedAs == PlayNever
 	for _, p := range d.playing {
 		if fromStart {
 			p.rewind()

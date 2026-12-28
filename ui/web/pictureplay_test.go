@@ -35,7 +35,7 @@ func playedOut(file []byte, play ui.PicturePlay) bool {
 	return asked
 }
 
-func TestAGIFAndAWebPThatLoopRestOnceTheDocumentHasThemPlayOnceOrStill(t *testing.T) {
+func TestAGIFAndAWebPThatLoopRestOnceTheDocumentHasThemPlayOnceOrNever(t *testing.T) {
 	looping := map[string][]byte{}
 	files := animatedGIFs(t)
 	maps.Copy(files, animatedWebPs())
@@ -51,9 +51,9 @@ func TestAGIFAndAWebPThatLoopRestOnceTheDocumentHasThemPlayOnceOrStill(t *testin
 
 	for name, data := range looping {
 		t.Run(name, func(t *testing.T) {
-			assert.True(t, playedOut(data, ui.PlayAlways), "it loops")
+			assert.True(t, playedOut(data, ui.PlayNormally), "it loops")
 			assert.False(t, playedOut(data, ui.PlayOnce))
-			assert.False(t, playedOut(data, ui.PlayStill))
+			assert.False(t, playedOut(data, ui.PlayNever))
 		})
 	}
 }

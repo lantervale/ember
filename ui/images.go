@@ -521,7 +521,7 @@ func (d *Document) animate() {
 	for url, p := range d.playing {
 		back := d.drawnPictures[url] && !p.shown
 		p.shown = d.drawnPictures[url]
-		if play == PlayStill || p.done || !p.shown || p.start < 0 {
+		if play == PlayNever || p.done || !p.shown || p.start < 0 {
 			continue
 		}
 		whole := p.pic.Whole().Seconds()

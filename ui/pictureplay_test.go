@@ -69,9 +69,9 @@ func TestAnAnimatedPicturePlaysAsTheDocumentSaysWhereverItShows(t *testing.T) {
 		play ui.PicturePlay
 		want []int
 	}{
-		{"always", ui.PlayAlways, []int{0, 1, 2, 0, 1, 2}},
+		{"normally", ui.PlayNormally, []int{0, 1, 2, 0, 1, 2}},
 		{"once", ui.PlayOnce, []int{0, 1, 2}},
-		{"still", ui.PlayStill, []int{0}},
+		{"never", ui.PlayNever, []int{0}},
 	}
 	for place, show := range reelPlaces() {
 		for _, c := range plays {
@@ -91,13 +91,13 @@ func TestAPictureAsksForFramesOnlyWhileItPlays(t *testing.T) {
 	now, _ := o.frame()
 	require.True(t, now, "it plays")
 
-	o.doc.SetAnimatedPictures(ui.PlayStill)
+	o.doc.SetAnimatedPictures(ui.PlayNever)
 	now, _ = o.win.TakeFrameRequest()
 	assert.True(t, now, "the frame that shows the change")
 	o.frame()
 	assertAtRest(t, o)
 
-	o.doc.SetAnimatedPictures(ui.PlayStill)
+	o.doc.SetAnimatedPictures(ui.PlayNever)
 	now, _ = o.win.TakeFrameRequest()
 	assert.False(t, now, "nothing changed")
 }
@@ -112,7 +112,7 @@ func TestAChangeOfPlayTakesEffectAtOnceOnThePicturesShown(t *testing.T) {
 
 	o.w.RunFrames(8)
 	require.Equal(t, 1, shown())
-	change(ui.PlayStill)
+	change(ui.PlayNever)
 	assert.Equal(t, 0, shown(), "still shows the first frame")
 
 	o.w.RunFrames(20)
@@ -121,12 +121,12 @@ func TestAChangeOfPlayTakesEffectAtOnceOnThePicturesShown(t *testing.T) {
 	assertAtRest(t, o)
 
 	o.w.RunFrames(60)
-	change(ui.PlayAlways)
+	change(ui.PlayNormally)
 	assert.Equal(t, []int{0, 1, 2}, framesShown(o, o.doc, 40), "the second of its two plays")
 	assertAtRest(t, o)
 
-	change(ui.PlayStill)
-	change(ui.PlayAlways)
+	change(ui.PlayNever)
+	change(ui.PlayNormally)
 	o.w.RunFrames(20)
 	require.Equal(t, 0, shown(), "in its second play")
 	change(ui.PlayOnce)
@@ -135,12 +135,12 @@ func TestAChangeOfPlayTakesEffectAtOnceOnThePicturesShown(t *testing.T) {
 }
 
 func TestThePlayOfTheOutermostDocumentHoldsInItsIframes(t *testing.T) {
-	child := usual.Document(reelFiles(), ui.AnimatedPictures(ui.PlayStill))
+	child := usual.Document(reelFiles(), ui.AnimatedPictures(ui.PlayNever))
 	child.Body().Append(html.Img(ui.Attr("src", reel)))
 	o := newOnDemand(t, nil, html.Iframe(child))
 	assert.Equal(t, []int{0, 1, 2}, framesShown(o, child, 13), "the page's play, not the frame's own")
 
-	o.doc.SetAnimatedPictures(ui.PlayStill)
+	o.doc.SetAnimatedPictures(ui.PlayNever)
 	assert.Equal(t, []int{2, 0}, framesShown(o, child, 1), "at once")
 	assert.Equal(t, []int{0}, framesShown(o, child, 30))
 	assertAtRest(t, o)

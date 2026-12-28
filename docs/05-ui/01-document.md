@@ -209,12 +209,12 @@ By default, the wheel, the keys and a click on a scrollbar's track glide, as Chr
 
 | `play` | What a picture does |
 |---|---|
-| `ui.PlayAlways` | plays as many times as its file says, as in Chrome: the default |
+| `ui.PlayNormally` | plays as many times as its file says, as in Chrome: the default |
 | `ui.PlayOnce` | plays its frames one time and rests on the last |
-| `ui.PlayStill` | shows its first frame and never moves |
+| `ui.PlayNever` | shows its first frame and never moves |
 
 - A picture that rests asks for no frame, so a window that draws [on demand](../03-windows/01-a-window.md#frames-on-demand) rests with it.
-- `doc.SetAnimatedPictures(play)` changes it from the next frame, for the pictures already shown too. `PlayOnce` rests at once those that have played once. From `PlayStill`, a picture plays from its first frame.
+- `doc.SetAnimatedPictures(play)` changes it from the next frame, for the pictures already shown too. `PlayOnce` rests at once those that have played once. From `PlayNever`, a picture plays from its first frame.
 - The Document in the window rules those in its iframes.
 - CSS animations and transitions are not pictures: they move as before.
 
