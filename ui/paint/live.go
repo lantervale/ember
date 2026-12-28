@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/control"
 	"github.com/lantervale/ember/ui/internal/box"
@@ -722,7 +723,7 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 	move := p.placedMove(node.part)
 	c, ok := p.s.(*twod.Canvas)
 	if by, placed := p.translated(node); node.kept && ok && p.placing && placed {
-		if node.short && move.Add(by) != node.moved {
+		if node.short && move.Add(by) != node.moved || by != (geom.Vec2{}) && !p.uncut(node, by) {
 			p.rebuilt(set, k)
 			return
 		}
@@ -807,6 +808,45 @@ func (p *painter) insideNow(b *box.Box) geom.Transform2D {
 // translation added to float positions, which a check holds within a
 // tolerance.
 func (l *LiveSet) Placed() bool { return l.placed }
+
+// uncut reports whether all that k's box draws lies in the window and in every clip round
+// it, where it was drawn and moved from there by by. The recording holds those clips, which
+// would move with it: a track that slides behind the edges of its box would take them along.
+func (p *painter) uncut(k *chunk, by geom.Vec2) bool {
+	b := k.part.e.b
+	loose := func(c *box.Box) bool { return c.Loose }
+	if slices.ContainsFunc(b.Children, loose) {
+		// its own ink says nothing of what stands otherwise in it
+		return false
+	}
+
+	under := k.part.xf.Mul(k.part.local)
+	ink := geom.Rect{X: k.part.e.at.X + b.Ink.X, Y: k.part.e.at.Y + b.Ink.Y, W: b.Ink.W, H: b.Ink.H}
+	inside := func(ink, r geom.Rect) bool {
+		drawn := draw.Bounds(under, ink)
+		moved := geom.Rect{X: drawn.X + by.X, Y: drawn.Y + by.Y, W: drawn.W, H: drawn.H}
+
+		return within(drawn, r) && within(moved, r)
+	}
+
+	if !straight(p.base) || !inside(ink, draw.Bounds(p.base, p.viewport)) {
+		return false
+	}
+	for c := k.part.e.clip; c != nil; c = c.parent {
+		if c.shape != nil || c.radii != (radii{}) || !straight(c.xf) {
+			return false
+		}
+		if !inside(grow(ink, inkSlack), draw.Bounds(c.xf, c.rect)) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// straight reports whether a rectangle is one under xf too, its sides along the axes: its
+// bounds hold no more than itself.
+func straight(xf geom.Transform2D) bool { return xf.X.Y == 0 && xf.Y.X == 0 }
 
 // translated is how far, in the surface's pixels, the transform of k's
 // box moved its drawing since the paint, and whether that is all it
