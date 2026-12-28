@@ -9,7 +9,12 @@
 
 :where(.kit-bold) { font-weight: bold; }
 :where(.kit-italic) { font-style: italic; }
-:where(.kit-caps) { font-size: 11px; color: var(--muted-color); text-transform: uppercase; }
-:where(.kit-form-label) { font-size: 13px; color: var(--muted-color); }
-:where(.kit-alert-title) { font-size: 16px; font-weight: bold; color: var(--light-text); }
-:where(.kit-alert-message) { font-size: 13px; color: var(--muted-color); }
+:where(.kit-caps) { font-size: 11px; text-transform: uppercase; }
+:where(.kit-form-label) { font-size: 13px; }
+:where(.kit-alert-title) { font-size: 16px; font-weight: bold; }
+:where(.kit-alert-message) { font-size: 13px; }
+/* A control has a colour for each of its states, which these looks leave it. */
+:where(.kit-caps:not(kit-press, kit-line, kit-area, kit-tick, kit-choice, kit-range)),
+:where(.kit-form-label:not(kit-press, kit-line, kit-area, kit-tick, kit-choice, kit-range)),
+:where(.kit-alert-message:not(kit-press, kit-line, kit-area, kit-tick, kit-choice, kit-range)) { color: var(--muted-color); }
+:where(.kit-alert-title:not(kit-press, kit-line, kit-area, kit-tick, kit-choice, kit-range)) { color: var(--light-text); }

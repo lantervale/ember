@@ -25,7 +25,7 @@ func (p *PseudoClass) dropHas() bool {
 		return false
 	case KindIs, KindWhere:
 		p.sels = slices.DeleteFunc(p.sels, holdsHas)
-	case KindNot:
+	case KindNot, KindNthChild, KindNthLastChild:
 		return !slices.ContainsFunc(p.sels, holdsHas)
 	}
 

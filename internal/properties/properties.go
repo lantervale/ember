@@ -159,6 +159,7 @@ var Known = map[string]Property{
 	"text-wrap-mode":                {Inherited: true, Initial: "wrap"},
 	"text-wrap-style":               {Inherited: true, Initial: "auto"},
 	computed.PropHyphens:            {Inherited: true, Initial: "manual"},
+	computed.PropRubyAlign:          {Inherited: true, Initial: "space-around"},
 	computed.PropRubyPosition:       {Inherited: true, Initial: "over"},
 	computed.PropHyphenateCharacter: {Inherited: true, Initial: "auto"},
 	computed.PropHyphenateChars:     {Inherited: true, Initial: "auto"},

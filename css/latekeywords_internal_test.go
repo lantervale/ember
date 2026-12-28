@@ -62,6 +62,7 @@ var keywordLonghands = map[string][]string{
 	"row-rule-break":               {"normal", "none", "intersection"},
 	"row-rule-style":               {"none", "solid", "double"},
 	"row-rule-visibility-items":    {"normal", "all", "around"},
+	"ruby-align":                   {"space-around", "space-between", "center", "start"},
 	"ruby-position":                {"over", "under"},
 	"table-layout":                 {"auto", "fixed"},
 	"text-align":                   {"start", "center", "justify", "-webkit-center"},

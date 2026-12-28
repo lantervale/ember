@@ -121,6 +121,7 @@ const (
 	PropPositionTry             = "position-try"
 	PropRowRuleColor            = "row-rule-color"
 	PropRowRuleWidth            = "row-rule-width"
+	PropRubyAlign               = "ruby-align"
 	PropRubyPosition            = "ruby-position"
 	PropScrollBehavior          = "scroll-behavior"
 	PropShapeOutside            = "shape-outside"

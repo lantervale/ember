@@ -1,5 +1,4 @@
 .kit-color-rect { min-width: 0; }
-.kit-nine-patch { display: block; }
 .kit-image { object-fit: fill; }
 .kit-image.kit-keep { object-fit: none; object-position: left top; }
 .kit-image.kit-keep-centered { object-fit: none; }

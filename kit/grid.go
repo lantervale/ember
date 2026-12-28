@@ -14,6 +14,7 @@ func Grid(columns int, args ...ui.Arg) *ui.Node {
 
 	grid := newBox(
 		ui.Class("kit-grid"),
+		ui.BaseStyle(gridStyle),
 		ui.Styled(style.GridTemplateColumns(tracks)),
 	)
 	for _, arg := range args {

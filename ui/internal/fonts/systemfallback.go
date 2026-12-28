@@ -125,6 +125,9 @@ const (
 	classSans fallbackClass = iota
 	classSerif
 	classMono
+	// classNamedSerif is a serif family by its own name, as Times: macOS keeps to serif
+	// faces beside it where the language names no face of its own.
+	classNamedSerif
 )
 
 // SetSystemFallback has the set draw a character that no face of a font
@@ -195,9 +198,9 @@ func rangesOf(runes []rune) []Range {
 	return out
 }
 
-// contextOf is f's fallback context: its class is the generic family of
-// its list that comes before any family the set or the machine has,
-// sans-serif when none does.
+// contextOf is f's fallback context: its class is that of the first of its
+// list that is a generic family or one the set or the machine has, else
+// that of the initial family.
 func (s *Set) contextOf(f computed.Font) fallbackContext {
 	cx := fallbackContext{locale: localeOf(f.Lang), bold: f.Weight >= 600, italic: f.Italic}
 	for _, entry := range f.Family {
@@ -220,9 +223,11 @@ func (s *Set) contextOf(f computed.Font) fallbackContext {
 			continue
 		}
 		if s.has(name) || s.hasWeb(name) || s.installed != nil && s.installedFamily(name) != "" {
+			cx.class = classNamed(name)
 			return cx
 		}
 	}
+	cx.class = classNamed(s.initialFamily())
 	return cx
 }
 
