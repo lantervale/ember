@@ -83,7 +83,7 @@ func (d *Document) submenu(n *Node) *Node {
 			return m
 		}
 	}
-	for _, c := range n.Children() {
+	for c := range dom.ChildrenOf(n) {
 		if roleOf(c) == roleMenu {
 			return c
 		}
@@ -133,7 +133,7 @@ func menuItems(box *Node) []*Node {
 	var out []*Node
 	var walk func(n *Node)
 	walk = func(n *Node) {
-		for _, c := range n.Children() {
+		for c := range dom.ChildrenOf(n) {
 			if c.IsText() || isMenuBox(c) {
 				continue
 			}
@@ -159,7 +159,7 @@ func menuLabel(n *Node, text func(*Node) string) string {
 	var b strings.Builder
 	var walk func(n *Node)
 	walk = func(n *Node) {
-		for _, c := range n.Children() {
+		for c := range dom.ChildrenOf(n) {
 			switch {
 			case c.IsText():
 				b.WriteString(text(c))

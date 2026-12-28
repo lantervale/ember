@@ -711,7 +711,7 @@ func (d *Document) style() {
 		if !dom.ListBox(n) {
 			continue
 		}
-		for _, g := range n.Children() {
+		for g := range dom.ChildrenOf(n) {
 			if sh := dom.Data(g).Shadow(); sh != nil && g.Tag() == dom.Optgroup {
 				dom.Data(sh).Style = dom.Data(g).Style
 			}

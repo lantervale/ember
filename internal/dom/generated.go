@@ -50,11 +50,10 @@ func Origin(n *Node) *Node {
 // pictures of its content, without flagging anything: css flags what its
 // change asks for.
 func (n *Node) SetGenerated(children []*Node) {
-	for _, c := range n.children {
-		c.parent, c.pipe.Placed = nil, nil
+	for c := range ChildrenOf(n) {
+		n.unlink(c)
 	}
 	for _, c := range children {
-		c.parent = n
+		n.linkLast(c)
 	}
-	n.children = children
 }

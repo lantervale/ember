@@ -181,7 +181,7 @@ func mediaSources(n *Node) bool {
 	if p == nil || p.Tag() != dom.PictureElement {
 		return false
 	}
-	for _, s := range p.Children() {
+	for s := range dom.ChildrenOf(p) {
 		if _, ok := s.Attr("media"); ok && s.Tag() == dom.Source {
 			return true
 		}
@@ -221,7 +221,7 @@ func (d *Document) choice(n *Node, m conditions.Media, auto float32) (string, fl
 		dppx = float64(m.Resolution)
 	}
 	if p := n.Parent(); p != nil && p.Tag() == dom.PictureElement {
-		for _, s := range p.Children() {
+		for s := range dom.ChildrenOf(p) {
 			if s == n {
 				break
 			}

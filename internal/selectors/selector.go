@@ -176,12 +176,11 @@ func (s Selector) matchFrom(i int, e, scope, top *dom.Node) bool {
 		p := e.Parent()
 		return p != nil && s.matchFrom(i-1, p, scope, top)
 	case Next, Later:
-		before := ElementsBefore(e)
-		for j := len(before) - 1; j >= 0; j-- {
-			if before[j].IsText() {
+		for before := dom.PreviousSibling(e); before != nil; before = dom.PreviousSibling(before) {
+			if before.IsText() {
 				continue
 			}
-			if s.matchFrom(i-1, before[j], scope, top) {
+			if s.matchFrom(i-1, before, scope, top) {
 				return true
 			}
 			if s.combinators[i-1] == Next {
@@ -210,22 +209,12 @@ func matchesAny(sels []Selector, e, scope *dom.Node) bool {
 
 // below reports whether fn holds for an element under n.
 func below(n *dom.Node, fn func(*dom.Node) bool) bool {
-	for _, c := range n.Children() {
+	for c := range dom.ChildrenOf(n) {
 		if !c.IsText() && (fn(c) || below(c, fn)) {
 			return true
 		}
 	}
 	return false
-}
-
-// ElementsBefore are the children of e's parent before e.
-func ElementsBefore(e *dom.Node) []*dom.Node {
-	p := e.Parent()
-	if p == nil {
-		return nil
-	}
-	kids := p.Children()
-	return kids[:max(placeOf(kids, e), 0)]
 }
 
 // weight is the selector's specificity: its compounds', a pseudo-element's, and
