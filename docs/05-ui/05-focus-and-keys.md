@@ -8,7 +8,7 @@ A screen works with the keyboard and a pad as well as the mouse: one element has
 
 | Input | Does |
 |---|---|
-| Tab, Shift-Tab | moves to the next or previous focusable element, in `tabindex` order, once something has the focus |
+| Tab, Shift-Tab | moves to the next or previous focusable element, in `tabindex` order, once something has the focus. A field of one line it comes to has its text selected, so typing replaces it; a click, an arrow, a pad or `doc.Focus` selects nothing |
 | the arrows | moves the focus to the nearest element that way; in a page written for browsers, they [scroll it](#in-a-page-for-browsers) |
 | the pad's cross or stick | the same as the arrows |
 | Enter, Space, the pad's South | presses the focused element, when it is one that presses: a `tabindex` alone [does not](12-behaviours.md) |
@@ -27,6 +27,7 @@ More keys do there what they do in a browser:
 - Enter on a check, a radio or a range submits its form, as in a text field. Space is what checks.
 - Space on a link scrolls the page. Enter is what follows it.
 - Escape in a text field leaves the focus where it is.
+- A field nobody has touched has its caret before its text. In a program it is after it.
 - Up and Down move a range as Right and Left do. Written from right to left, its Left is more and its Right less.
 - Each step of a number field by an arrow or the wheel sends `ui.Changed` at once, not as the focus leaves.
 
