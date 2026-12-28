@@ -61,6 +61,9 @@ type Document struct {
 	// remembered are the elements a rendering gave a last remembered size.
 	remembered map[*dom.Node]struct{}
 	fonts      *fonts.Set
+	// faceCount is the number of the set of faces d measures its text fields in now
+	// (remeasureFields).
+	faceCount uint64
 	// cacheList lists the Document's caches (Caches).
 	cacheList *caches.Registry
 	faces     map[faceKey]*twod.Face
@@ -233,6 +236,7 @@ func NewDocument(opts ...DocumentOption) *Document {
 	d := &Document{
 		Item:        twod.Base(),
 		html:        dom.NewElement(dom.HTML),
+		faceCount:   faceCounts.Add(1),
 		body:        dom.NewElement(dom.Body),
 		fonts:       fonts.Builtin(),
 		cacheList:   &caches.Registry{},
@@ -575,9 +579,10 @@ func (d *Document) lay(size geom.Vec2) {
 		d.landFonts()
 	}
 	for _, n := range d.tree.Dropped {
-		if d.inDocument(n) {
+		if d.inDocument(n) || detached(n) {
 			dom.Data(n).Placed = nil
-		} else if d.PopoverOpen(n) {
+		}
+		if !d.inDocument(n) && d.PopoverOpen(n) {
 			d.HidePopover(n)
 		}
 		d.tips, d.followers = dropNode(d.tips, n), dropNode(d.followers, n)
@@ -762,6 +767,12 @@ func (d *Document) collectAll() {
 		d.collect(n)
 		return !n.IsText()
 	})
+
+	forgetPast(d.controls)
+	forgetPast(d.forms)
+	forgetPast(d.choices.imgs)
+	forgetPast(d.prioritized)
+	d.forgetGone()
 }
 
 // collect notes what the walk of a changed tree finds n to be, a control,
@@ -791,7 +802,7 @@ func (d *Document) collect(n *Node) {
 // syncControls syncs the controls the last walk of the tree found in it.
 func (d *Document) syncControls() {
 	for _, n := range d.controls {
-		m := d.machines[n]
+		m := dom.Data(n).Control()
 		d.followOpen(n, m)
 		d.sync(n, m)
 	}

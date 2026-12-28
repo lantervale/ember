@@ -25,8 +25,7 @@ func windowBoxLook() []rule {
 	light := selector.Class("kit-light")
 
 	return []rule{
-		// Centred in the game window until dragged; author rules outrank the user agent's, so a
-		// closed one is hidden here too.
+		// Centred in the game window until dragged.
 		typed(window,
 			style.Position(style.PositionFixed),
 			style.Inset(style.Px(0)),
@@ -46,9 +45,6 @@ func windowBoxLook() []rule {
 			}),
 			style.Color(style.Var(LightTextColor)),
 			style.TextShadow(style.NoShadow),
-		),
-		typed(window.Not(selector.Any().Attr(selector.Attr("open"))),
-			style.Display(style.DisplayNone),
 		),
 		// Once dragged, left and top in its style place it.
 		typed(window.Attr(selector.Attr("data-placed")),

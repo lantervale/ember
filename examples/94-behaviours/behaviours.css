@@ -221,10 +221,6 @@ body {
 	background-color: #2c2632;
 }
 
-.panel:not([open]) {
-	display: none;
-}
-
 .panel::backdrop {
 	background-color: rgba(0, 0, 0, 0.5);
 }

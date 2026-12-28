@@ -21,7 +21,7 @@ func usualDocument(opts ...DocumentOption) *Document {
 
 // noneHeld is a fetcher that holds no font and gets each with get.
 func noneHeld(get func(url, sheet string) ([]byte, error)) FontFetcher {
-	return func(url, sheet string) ([]byte, func() ([]byte, error)) {
+	return func(url, sheet string, _ RequestModifiers) ([]byte, func() ([]byte, error)) {
 		return nil, func() ([]byte, error) { return get(url, sheet) }
 	}
 }
