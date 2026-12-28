@@ -11,21 +11,13 @@ import (
 // type another package has.
 func (m moves) resolve(check *checker) {
 	for from, to := range m.symbols {
-		name, method, isMethod := strings.Cut(from.name, ".")
-		if !isMethod || check.all[from.path] == nil {
-			continue
+		if method, ok := declaring(check, from); ok {
+			m.symbols[method] = to
 		}
-		pkg, err := check.surface(from.path)
-		if err != nil {
-			continue
-		}
-		obj := pkg.Scope().Lookup(name)
-		if obj == nil {
-			continue
-		}
-		if named, ok := types.Unalias(obj.Type()).(*types.Named); ok {
-			at := named.Obj()
-			m.symbols[symbol{at.Pkg().Path(), at.Name() + "." + method}] = to
+	}
+	for from := range m.onArgument {
+		if method, ok := declaring(check, from); ok {
+			m.onArgument[method] = true
 		}
 	}
 }
@@ -71,19 +63,11 @@ func (s *sheet) calls() []call {
 
 // movedMethod is where the method sel names goes, false when it stays.
 func (s *sheet) movedMethod(sel *ast.SelectorExpr) (symbol, bool) {
-	f, ok := s.pkg.info.Uses[sel.Sel].(*types.Func)
+	method, ok := s.methodOf(sel)
 	if !ok {
 		return symbol{}, false
 	}
-	receiver := f.Signature().Recv()
-	if receiver == nil {
-		return symbol{}, false
-	}
-	named, ok := types.Unalias(elem(receiver.Type())).(*types.Named)
-	if !ok || named.Obj().Pkg() == nil {
-		return symbol{}, false
-	}
-	to, ok := s.moves.symbols[symbol{named.Obj().Pkg().Path(), named.Obj().Name() + "." + f.Name()}]
+	to, ok := s.moves.symbols[method]
 	if !ok {
 		return symbol{}, false
 	}

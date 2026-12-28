@@ -35,7 +35,7 @@ func PathPopUp(path string, args ...ui.Arg) *ui.Node {
 // root.
 func SetFolder(p *ui.Node, path string) {
 	for _, c := range slices.Clone(p.Children()) {
-		p.Remove(c)
+		c.Remove()
 	}
 	path = filepath.Clean(path)
 	root, named := p.Attr("data-root-name")

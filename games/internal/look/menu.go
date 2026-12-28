@@ -94,7 +94,7 @@ func (m *Menu) Open() bool {
 
 func (m *Menu) showBoard() {
 	for _, row := range m.ranks.Children() {
-		m.ranks.Remove(row)
+		row.Remove()
 	}
 	scores := m.hooks.Data().Scores
 	if len(scores) == 0 {

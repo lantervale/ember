@@ -473,7 +473,7 @@ func firstDifferingStep(f treeFamily, seed int64, removed []int) int {
 func prune(all []*dom.Node, removed []int) {
 	for _, i := range removed {
 		if n := all[i]; n.Parent() != nil {
-			n.Parent().Remove(n)
+			n.Remove()
 		}
 	}
 }

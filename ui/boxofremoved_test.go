@@ -21,7 +21,7 @@ func TestANodeOutOfTheDocumentHasNoBox(t *testing.T) {
 	doc.Body().Append(parent)
 	doc.Layout(geom.V2(800, 600))
 
-	doc.Body().Remove(parent)
+	parent.Remove()
 
 	_, laid := doc.BoxOf(target)
 	assert.False(t, laid)

@@ -381,3 +381,28 @@ func TestAMethodBecomesAFunctionOfItsReceiver(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, again.Changed)
 }
+
+func TestAMethodIsCalledOnWhatItTook(t *testing.T) {
+	root := fixtures(t)
+	dir := filepath.Join(root, "argument")
+	remove := move.Rule{
+		Name:       "remove",
+		From:       "github.com/lantervale/ember/ui",
+		OnArgument: []string{"Node.Remove"},
+	}
+	want := read(t, dir)
+	for name, source := range read(t, filepath.Join(root, "want", "argument")) {
+		want[name] = source
+	}
+
+	report, err := move.Run(dir, []move.Rule{remove}, true)
+
+	require.NoError(t, err)
+	got := read(t, dir)
+	for name := range want {
+		assert.Equal(t, want[name], got[name], name)
+	}
+	require.Len(t, report.Left, 1)
+	assert.Equal(t, "uses/uses.go:33:59: Remove: a method used as a value", report.Left[0].String())
+	assert.Equal(t, []move.Change{{File: "uses/uses.go", References: 7}}, report.Changed)
+}

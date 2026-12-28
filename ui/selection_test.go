@@ -349,7 +349,7 @@ func TestTheSelectionOutlivesARestyleAndGoesWithItsNodes(t *testing.T) {
 	assert.Equal(t, "quick brown fox\n\njumps", l.doc.Selection().Text, "the same text, laid out anew")
 	assert.NotEqual(t, before, l.doc.SelectionRects())
 
-	l.doc.Body().Remove(second)
+	second.Remove()
 	l.frames(2)
 	assert.True(t, l.doc.Selection().Empty(), "an end gone, the selection goes")
 	assert.Empty(t, l.doc.SelectionRects())

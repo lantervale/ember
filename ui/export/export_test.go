@@ -347,7 +347,7 @@ func TestAnElementDrawnAsAGaugeIsDrawnForChromeToo(t *testing.T) {
 	assert.Contains(t, ranged, `<rect x="7" y="7" width="25" height="6" rx="3" fill="#ff0000"`, "the fill to the value")
 	assert.Contains(t, ranged, `<circle cx="32" cy="10" r="7" fill="#ff0000"`, "the thumb")
 
-	d.Body().Remove(volume)
+	volume.Remove()
 	d.Body().Append(ui.Element("x-gauge", ui.ShowProgress(), ui.Value("30"), ui.Attr("max", "120")))
 	d.Layout(geom.V2(400, 300))
 	assert.Contains(t, svgOf(t, written(t, d)), `<rect x="0" y="0" width="25" height="20" fill="#ff0000"`)

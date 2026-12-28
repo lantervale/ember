@@ -37,7 +37,7 @@ func TestAPageLaidOutTwiceTellsOfEachNodeOnce(t *testing.T) {
 	}
 
 	for _, line := range lines[1:] {
-		box.Remove(line)
+		line.Remove()
 	}
 	second := layout.Layout(d.HTML(), size, fs, layout.Retain(&kept))
 	toldOnce(t, append(second.Written, second.Dropped...))
