@@ -245,7 +245,7 @@ func (r *restyler) cacheable(x *ctx, n *dom.Node, inline []rules.Declaration) bo
 	if tag := n.Tag(); tag == dom.Progress || tag == dom.Meter || tag == dom.Input {
 		return false
 	}
-	if closedSlot(n) || overlayOf(n) != "" || hasClass(n, "truncate-start") {
+	if closedSlot(n) || overlayOf(n) != "" || n.HasClass("truncate-start") {
 		return false
 	}
 	return !r.pseudoRuleMatches(n, selectors.Scrollbar)
@@ -276,15 +276,6 @@ func (r *restyler) pseudoRuleMatches(n *dom.Node, name string) bool {
 		return false
 	}
 	return len(r.pm.matchedFor(n, r.sheets, nil, name)) > 0
-}
-
-func hasClass(n *dom.Node, class string) bool {
-	for _, c := range n.Classes() {
-		if c == class {
-			return true
-		}
-	}
-	return false
 }
 
 // cached is the style the cache holds for n, cascaded to casc, once the

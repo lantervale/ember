@@ -177,5 +177,5 @@ func (s *subjects) holds(e *dom.Node, above *ancestors) bool {
 		}
 	}
 
-	return slices.ContainsFunc(e.Classes(), func(c string) bool { return s.classes[c].above(above) })
+	return slices.ContainsFunc(dom.ClassesOf(e), func(c dom.Class) bool { return s.classes[c.Name].above(above) })
 }

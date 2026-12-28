@@ -229,6 +229,16 @@ By default, the wheel, the keys and a click on a scrollbar's track glide, as Chr
 - The Document in the window rules those in its iframes.
 - CSS animations and transitions are not pictures: they move as before.
 
+A GIF of four frames and three buttons that set the three values while it shows, in a program of its own:
+
+[main.go](../../examples/64-animated-pictures/main.go)
+
+```
+go run ./examples/64-animated-pictures
+```
+
+[Once](../../examples/64-animated-pictures/main_test.go) is tested with no window: each button sets `doc.AnimatedPictures()`.
+
 ### Pictures at the size they are shown
 
 A picture of pixels is decoded down to the largest size the page draws it at, in device pixels, so a 4000×3000 photo shown at 400×300 holds 400×300 pixels on the GPU, not 48 MB ([decision 0280](../99-decisions/0280-a-picture-is-decoded-at-the-size-it-is-shown-at.md)).
@@ -310,6 +320,14 @@ doc.Body().Append(html.Div(ui.ID("banner")), html.Img(ui.Attr("src", "today.png"
 | `ui.RequestModifiers` | what a `url()` says of its request after the address: `CrossOrigin` for `cross-origin()`, `ReferrerPolicy` for `referrer-policy()`, `Integrity` for `integrity()`. All zero for a `url()` that says nothing, and for an `img`. ember checks none of them: a browser's fetcher heeds them, a game's may pass over them. One address with two sets of modifiers is asked for twice, and kept as two pictures |
 | `web.Images(base)` (package `ui/web`) | a fetcher over HTTP: an `http` or `https` address as it is, anything else from `base`, as a browser resolves an `img`'s `src` from its page. It resolves a sheet's `url()` from `base` too, not from the sheet's own address, so a sheet that lives elsewhere names its pictures in full. It passes over the modifiers, so an `integrity()` is not checked. A picture over `web.MaxBytes` (8 MB) or slower than `web.Timeout` (15 s) is an error. Whatever the fetcher, a picture declaring more than 16384 pixels a side or 32 megapixels is refused with a warning before it is decoded |
 
+A fetcher is any function that is given the address. This one holds two pictures and says what it was asked for; the third box names a picture it has not, which lands as a warning and leaves the box as it was. Beside the address it is given `modifiers`, how the `url()` of a CSS sheet asks for the picture (`cross-origin(anonymous)` is `modifiers.CrossOrigin == ui.CrossOriginAnonymous`): a program that fetches over a network heeds them, one that reads its own files may pass over them, and a `url()` written in Go, as here, says nothing of it.
+
+[main.go](../../examples/65-fetching-pictures/main.go)
+
+```
+go run ./examples/65-fetching-pictures
+```
+
 The fetcher is any function, so a game can read from its own cache or a save folder the same way. The page above has one that holds its two pictures back, a second and two, so they land while you watch:
 
 ```go
@@ -379,8 +397,8 @@ doc := ui.NewDocument(
 
 | | |
 |---|---|
-| `ui.FontFetcher` | `func(url, sheet string) (held []byte, fetch func() ([]byte, error))`: for the address its `src` names, in full when the sheet says where it came from (`ui.From`), the bytes the program holds in memory, which the layout that asked uses at once, or `nil` and the fetch that gets them, run off the frame. The fetcher itself is called on the frame and must not wait ([decision 0308](../99-decisions/0308-a-font-fetcher-hands-over-what-it-holds-or-its-fetch.md)). `sheet` is the sheet's address, what a request gives as its referrer |
-| `web.Fonts(base)` (package `ui/web`) | a fetcher over HTTP, as `web.Images`: a font over `web.MaxFontBytes` (16 MB) or slower than `web.Timeout` is an error |
+| `ui.FontFetcher` | `func(url, sheet string, modifiers ui.RequestModifiers) (held []byte, fetch func() ([]byte, error))`: for the address its `src` names, in full when the sheet says where it came from (`ui.From`), the bytes the program holds in memory, which the layout that asked uses at once, or `nil` and the fetch that gets them, run off the frame. The fetcher itself is called on the frame and must not wait ([decision 0308](../99-decisions/0308-a-font-fetcher-hands-over-what-it-holds-or-its-fetch.md)). `sheet` is the sheet's address, what a request gives as its referrer. `modifiers` is what the `url()` says of its request, as for a [picture](#pictures-that-arent-files): ember does not check an `integrity()`, the fetcher does |
+| `web.Fonts(base)` (package `ui/web`) | a fetcher over HTTP, as `web.Images`: a font over `web.MaxFontBytes` (16 MB) or slower than `web.Timeout` is an error. It passes over the modifiers too |
 | `doc.FontsLoading()` | how many fonts are on their way |
 | `doc.FontsReady(families, weight, italic, text)`, `doc.LoadFonts(…)` | whether that text waits for no font, and the same after asking for those it needs: what a browser's `document.fonts.check` and `load` answer |
 

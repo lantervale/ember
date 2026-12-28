@@ -10,8 +10,7 @@ package conditions
 type Media struct {
 	Width, Height float32
 	// ScreenWidth and ScreenHeight answer the device-* features: the
-	// viewport of the outermost Document, for one in an iframe; the
-	// viewport's own when 0.
+	// screen's; the viewport's own when 0.
 	ScreenWidth, ScreenHeight float32
 	Resolution                float32
 	// ReducedMotion answers prefers-reduced-motion: reduce, Dark

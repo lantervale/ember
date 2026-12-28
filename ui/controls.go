@@ -10,21 +10,19 @@ import (
 )
 
 // machine is n's control, made from its attributes the first time it is
-// needed; nil for an element without behaviour.
+// needed and kept on the node; nil for an element without behaviour.
 func (d *Document) machine(n *Node) any {
 	if n == nil || n.IsText() {
 		return nil
 	}
-	if m, ok := d.machines[n]; ok {
+	data := dom.Data(n)
+	if m := data.Control(); m != nil {
 		return m
 	}
+
 	m := newMachine(n)
-	if m != nil {
-		if d.machines == nil {
-			d.machines = map[*Node]any{}
-		}
-		d.machines[n] = m
-	}
+	data.SetControl(m)
+
 	return m
 }
 
@@ -365,8 +363,7 @@ func (d *Document) SetValue(n *Node, v string) {
 			}
 			d.dropComposed(t)
 			t.SetValue(v)
-			d.used(n, set)
-			d.uses[n] &^= edited
+			use(n, set, edited)
 		}
 	}
 	d.sync(n, d.machine(n))

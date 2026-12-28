@@ -52,11 +52,11 @@ func (a *ancestors) push(n *dom.Node) {
 	a.nodes = append(a.nodes, a.top)
 	a.top = n
 	a.add(dom.NameHash('t', n.TagName()))
-	if id := n.ID(); id != "" {
-		a.add(dom.NameHash('i', id))
+	if n.ID() != "" {
+		a.add(n.IDHash())
 	}
-	for _, c := range n.Classes() {
-		a.add(dom.NameHash('c', c))
+	for _, c := range dom.ClassesOf(n) {
+		a.add(c.Hash)
 	}
 }
 
