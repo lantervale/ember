@@ -2753,19 +2753,19 @@ func (c *inlineContent) cuts(l line) (int, float32, int, float32) {
 		}
 	}
 
-	k := l.to - 1
-	if k < l.from || l.to >= len(c.pieces) || c.pieces[k].kind != word {
+	k := c.endWord(l)
+	if k < 0 {
 		return first, start, 0, 0
 	}
 	gained := float32(0)
 	if first == k {
 		gained = start
 	}
-	switch after := c.pieces[l.to].kind; {
+	switch after := c.pieces[k+1].kind; {
 	case after == emergency || after == breakHere:
 		last, end = k, c.cutEndOf(k)
-	case after == gap && c.endIsShaped(k, gained != 0):
-		last, end = k, c.spaceEndOf(k, gained)
+	case after == gap && c.endIsShaped(l, k, gained != 0):
+		last, end = k, c.spaceEndOf(l, k, gained)
 	}
 
 	return first, start, last, end
@@ -5407,11 +5407,11 @@ func (t lineTail) in(pieces []piece) bool {
 // line ends at a space, the text after it, as Chrome keeps the shaping of a line's end
 // there; nothing where Chrome shapes that end again, as it does inside a word (cuts).
 func (c *inlineContent) tailOf(l line) lineTail {
-	k := l.to - 1
-	if k < l.from || l.to >= len(c.pieces) || c.pieces[l.to].kind != gap || c.pieces[k].whole == 0 {
+	k := c.endWord(l)
+	if k < 0 || c.pieces[k+1].kind != gap || c.pieces[k].whole == 0 {
 		return lineTail{}
 	}
-	if first, start, _, _ := c.cuts(l); c.endIsShaped(k, start != 0 && first == k) {
+	if first, start, _, _ := c.cuts(l); c.endIsShaped(l, k, start != 0 && first == k) {
 		return lineTail{}
 	}
 	if p := c.pieces[k]; p.kind == word {
