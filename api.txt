@@ -4654,6 +4654,7 @@ ui/layout: func ImplicitAnchors(f func(*dom.Node) *dom.Node) Option
 ui/layout: func Layout(root *dom.Node, viewport geom.Vec2, fonts box.Fonts, opts ...Option) *box.Tree
 ui/layout: func LineHeight(m box.Metrics, st *computed.Computed, px float32) (float32, float32)
 ui/layout: func LineSpacing(fonts box.Fonts, st *computed.Computed, text string) []box.Spacing
+ui/layout: func Lowercase(lang string) func(text string) string
 ui/layout: func MapCharacters(text string, tt computed.TextTransform) string
 ui/layout: func PixelsPerPoint(fonts box.Fonts) float32
 ui/layout: func RangeNatural(st *computed.Computed) geom.Vec2
@@ -4662,10 +4663,12 @@ ui/layout: func Retain(r *Retained) Option
 ui/layout: func Settle(t *box.Tree) (bool, bool, []*box.Box)
 ui/layout: func Shown(text *dom.Node, st *computed.Computed, tr func(message string) string) string
 ui/layout: func ShownCharacters(text *dom.Node, start string, st *computed.Computed) int
+ui/layout: func TakesTitle(r rune) bool
 ui/layout: func Timed(timed func(e *dom.Node) func()) Option
 ui/layout: func Translate(tr func(message string) string) Option
 ui/layout: func Translated(text *dom.Node, tr func(message string) string) string
 ui/layout: func TranslatedAt(e *dom.Node, s string, tr func(message string) string) string
+ui/layout: func Uppercase(lang string) func(part, after string) string
 ui/layout: type Option func(*tree)
 ui/layout: type Retained struct
 ui/media: const SideBottom
@@ -6093,6 +6096,7 @@ ui/style: type Image field Choices []ImageChoice
 ui/style: type Image field Colour ColourValue
 ui/style: type Image field Dark *Image
 ui/style: type Image field Fades []Fade
+ui/style: type Image field Filtered *FilteredImage
 ui/style: type Image field Function *ImageFn
 ui/style: type Image field Gradient *Gradient
 ui/style: type Image field Kind ImageKind
@@ -6756,8 +6760,10 @@ ui: func (*Node) Attr(name string) (string, bool)
 ui: func (*Node) Attrs() []Attr
 ui: func (*Node) Behaviour() Behaviour
 ui: func (*Node) Box() geom.Rect
+ui: func (*Node) ByID(id string) *Node
 ui: func (*Node) Children() []*Node
 ui: func (*Node) Classes() []string
+ui: func (*Node) Descendants() iter.Seq[*Node]
 ui: func (*Node) ExactNames() bool
 ui: func (*Node) Forget()
 ui: func (*Node) Generated() bool
@@ -6765,11 +6771,12 @@ ui: func (*Node) HasClass(c string) bool
 ui: func (*Node) ID() string
 ui: func (*Node) IDHash() uint32
 ui: func (*Node) Index() int
+ui: func (*Node) InsertBefore(node, before *Node)
 ui: func (*Node) IsText() bool
 ui: func (*Node) Markup() string
 ui: func (*Node) Parent() *Node
 ui: func (*Node) Pseudo() Pseudo
-ui: func (*Node) Remove(c *Node)
+ui: func (*Node) Remove()
 ui: func (*Node) RemoveAttr(name string)
 ui: func (*Node) RemoveClass(c string)
 ui: func (*Node) SetAttr(name, value string)
