@@ -1,17 +1,17 @@
-.kit-row { display: flex; gap: 4px; }
-.kit-column { display: flex; flex-direction: column; gap: 4px; }
+/* Row and Column: their layout, and what the classes a program gives change. The rest is their own style. */
+:where(.kit-row:not([hidden])), :where(.kit-column:not([hidden])) { display: flex; }
 
-.kit-row > .kit-expand, .kit-column > .kit-expand { flex-grow: 1; }
-.kit-row > .kit-fill, .kit-column > .kit-fill { align-self: stretch; }
+:where(.kit-row > .kit-expand), :where(.kit-column > .kit-expand) { flex-grow: 1; }
+:where(.kit-row > .kit-fill), :where(.kit-column > .kit-fill) { align-self: stretch; }
 
-.kit-justify-start { justify-content: flex-start; }
-.kit-justify-center { justify-content: center; }
-.kit-justify-end { justify-content: flex-end; }
-.kit-justify-between { justify-content: space-between; }
-.kit-align-start { align-items: flex-start; }
-.kit-align-center { align-items: center; }
-.kit-align-end { align-items: flex-end; }
+:where(.kit-toolbar) { padding: 8px; gap: 8px; align-items: center; }
+:where(.kit-body) { padding: 16px; gap: 8px; }
+:where(.kit-footer) { padding: 12px; gap: 8px; align-items: center; }
 
-.kit-toolbar { padding: 8px; gap: 8px; align-items: center; }
-.kit-body { padding: 16px; gap: 8px; }
-.kit-footer { padding: 12px; gap: 8px; align-items: center; }
+:where(.kit-justify-start) { justify-content: flex-start; }
+:where(.kit-justify-center) { justify-content: center; }
+:where(.kit-justify-end) { justify-content: flex-end; }
+:where(.kit-justify-between) { justify-content: space-between; }
+:where(.kit-align-start) { align-items: flex-start; }
+:where(.kit-align-center) { align-items: center; }
+:where(.kit-align-end) { align-items: flex-end; }
