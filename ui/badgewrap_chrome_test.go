@@ -5,6 +5,7 @@ package ui_test
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -20,7 +21,7 @@ import (
 )
 
 // TestAPositionedElementDoesNotPartAnElementFromItsEnd puts one among pictures, texts and the
-// ends of framed elements, in lines that a frame of 10 points just fills or overflows.
+// edges of framed elements, in lines that hold one of them, two, or all.
 func TestAPositionedElementDoesNotPartAnElementFromItsEnd(t *testing.T) {
 	const sheet = `
 		body { margin: 0; }
@@ -31,17 +32,26 @@ func TestAPositionedElementDoesNotPartAnElementFromItsEnd(t *testing.T) {
 	`
 	orders := []string{
 		"aa framed picture badge / bb", "aa framed picture / badge bb", "aa framed badge picture / bb",
-		"aa framed picture badge badge / bb", "aa framed framed picture badge / badge / bb",
-		"aa framed framed picture / badge / bb", "aa framed picture badge / picture", "aa framed picture badge cc / bb",
-		"aa framed cc badge / bb", "framed picture badge / framed picture badge /",
-		"aa framed picture badge framed / / bb", "aa picture badge bb", "aa framed picture badge",
+		"aa framed picture badge badge / bb", "aa framed picture badge / picture", "aa framed cc badge / bb",
+		"framed picture badge / framed picture badge / framed picture badge /", "aa picture badge bb",
+		"aa framed picture badge", "aa framed framed picture / / bb", "aa bb framed picture cc / bb",
+	}
+	// in the narrow lines Chrome has these otherwise: an element that fits no line whole, and an
+	// end after a space in a full line
+	wide := []string{
+		"aa framed framed picture badge / badge / bb", "aa framed framed picture / badge / bb",
+		"aa framed picture badge framed / / bb", "aa framed picture badge cc / bb",
 	}
 
 	d := usual.Document(css.CSS(sheet))
 	var names []string
 	var pages []*ui.Node
-	for _, width := range []int{90, 100, 110, 130} {
-		for _, order := range orders {
+	for _, width := range []int{40, 60, 75, 90, 100, 110, 130} {
+		asked := orders
+		if width >= 90 {
+			asked = slices.Concat(orders, wide)
+		}
+		for _, order := range asked {
 			page := html.Div(ui.Class("page"), css.Style(fmt.Sprintf("width: %dpx", width)))
 			into := []*ui.Node{page}
 			for word := range strings.FieldsSeq(order) {
