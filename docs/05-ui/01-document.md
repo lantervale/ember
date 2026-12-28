@@ -415,6 +415,30 @@ doc := ui.NewDocument(
 | `doc.FontsLoading()` | how many fonts are on their way |
 | `doc.FontsReady(families, weight, italic, text)`, `doc.LoadFonts(…)` | whether that text waits for no font, and the same after asking for those it needs: what a browser's `document.fonts.check` and `load` answer |
 
+A font a program holds in memory needs no fetcher: `ui.FontFace(family, files, file)` gives it to the Document under a family name, in Go, and `style.FontFamily` names it. No CSS text and no import of `css`:
+
+[main.go](../../examples/66-font-in-go/main.go)
+
+```
+go run ./examples/66-font-in-go
+```
+
+A font the program does not hold, or one that a sheet's `@font-face` names, goes to `ui.FetchFonts`. Its function is called on the frame, in the middle of a layout, so it must not wait: the bytes it holds come back at once as the first value, and anything slower is the second, a function ember calls off the frame.
+
+```go
+func fonts(url, sheet string, modifiers ui.RequestModifiers) ([]byte, func() ([]byte, error)) {
+	if url == "silk.ttf" {
+		return silkscreen, nil
+	}
+
+	return nil, func() ([]byte, error) {
+		return nil, fmt.Errorf("no font %q", url)
+	}
+}
+```
+
+A face is written as CSS text for now, so a program that fetches fonts imports `css`.
+
 ### Which file, and when
 
 - The first entry of `src` that ui reads is taken: by its `format()` (`truetype`, `opentype`, `woff`, `woff2`, and their `-variations`), else by its extension. An `.eot`, an SVG font and a `tech(color-…)` are passed over. When one fails, the next is tried.

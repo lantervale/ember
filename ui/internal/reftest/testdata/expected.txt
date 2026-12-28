@@ -1759,7 +1759,6 @@ css/CSS2/fonts/shand-font-000.xht ref chrome
 css/CSS2/fonts/shand-font-001.xht ref chrome
 css/CSS2/fonts/shand-font-002.xht ref chrome
 css/CSS2/fonts/shand-font-003.xht ref chrome
-css/CSS2/generated-content/after-content-display-001.xht ref chrome
 css/CSS2/generated-content/after-content-display-002.xht ref chrome
 css/CSS2/generated-content/after-content-display-003.xht ref chrome
 css/CSS2/generated-content/after-content-display-005.xht ref chrome
@@ -1775,7 +1774,6 @@ css/CSS2/generated-content/after-content-display-014.xht ref chrome
 css/CSS2/generated-content/after-content-display-015.xht ref chrome
 css/CSS2/generated-content/after-content-display-016.xht ref chrome
 css/CSS2/generated-content/after-content-display-017.xht ref chrome
-css/CSS2/generated-content/after-content-display-018.xht ref chrome
 css/CSS2/generated-content/after-inheritable-001.xht ref chrome
 css/CSS2/generated-content/after-inheritable-002.xht ref chrome
 css/CSS2/generated-content/after-location-001.xht ref chrome
@@ -1980,7 +1978,6 @@ css/CSS2/linebox/inline-formatting-context-012.xht ref chrome
 css/CSS2/linebox/inline-formatting-context-013.xht ref chrome
 css/CSS2/linebox/inline-formatting-context-015.xht ref chrome
 css/CSS2/linebox/inline-formatting-context-022.xht chrome
-css/CSS2/linebox/inline-formatting-context-023.xht ref chrome
 css/CSS2/linebox/leading-001.xht ref chrome
 css/CSS2/linebox/line-box-height-002.xht ref chrome
 css/CSS2/linebox/line-height-002.xht ref chrome
@@ -4053,9 +4050,6 @@ css/CSS2/positioning/position-relative-016.xht ref chrome
 css/CSS2/positioning/position-relative-017.xht ref chrome
 css/CSS2/positioning/position-relative-018.xht ref chrome
 css/CSS2/positioning/position-relative-019.xht ref chrome
-css/CSS2/positioning/position-relative-027.xht ref chrome
-css/CSS2/positioning/position-relative-028.xht ref chrome
-css/CSS2/positioning/position-relative-029.xht ref chrome
 css/CSS2/positioning/position-relative-030.xht chrome
 css/CSS2/positioning/position-relative-031.xht chrome
 css/CSS2/positioning/position-relative-032.xht ref chrome
@@ -4224,8 +4218,6 @@ css/CSS2/sec5/class-001.xht ref chrome
 css/CSS2/sec5/class-002.xht ref chrome
 css/CSS2/sec5/descendant-selector-000.xht ref chrome
 css/CSS2/sec5/descendant-selector-001.xht ref chrome
-css/CSS2/sec5/first-child-000.xht ref chrome
-css/CSS2/sec5/first-child-001.xht ref chrome
 css/CSS2/sec5/first-line-000.xht ref chrome
 css/CSS2/sec5/grouping-000.xht ref chrome
 css/CSS2/sec5/grouping-001.xht ref chrome
@@ -4841,13 +4833,9 @@ css/CSS2/syntax/core-syntax-008.xht ref chrome
 css/CSS2/syntax/core-syntax-009.xht ref chrome
 css/CSS2/syntax/counters-001.xht ref chrome
 css/CSS2/syntax/counters-002.xht ref chrome
-css/CSS2/syntax/counters-003.xht ref chrome
 css/CSS2/syntax/counters-004.xht ref chrome
-css/CSS2/syntax/counters-005.xht ref
 css/CSS2/syntax/counters-006.xht ref chrome
-css/CSS2/syntax/counters-007.xht ref chrome
 css/CSS2/syntax/counters-008.xht ref chrome
-css/CSS2/syntax/counters-009.xht ref chrome
 css/CSS2/syntax/counters-010.xht chrome
 css/CSS2/syntax/declaration-001.xht ref chrome
 css/CSS2/syntax/declaration-002.xht ref chrome
@@ -4994,10 +4982,8 @@ css/CSS2/tables/border-spacing-095.html ref chrome
 css/CSS2/tables/border-spacing-applies-to-016.xht ref chrome
 css/CSS2/tables/border-spacing-percentage-001.xht ref chrome
 css/CSS2/tables/caption-position-001.xht ref chrome
-css/CSS2/tables/caption-side-applies-to-001.xht ref chrome
 css/CSS2/tables/caption-side-applies-to-002.xht ref chrome
 css/CSS2/tables/caption-side-applies-to-003.xht ref chrome
-css/CSS2/tables/caption-side-applies-to-005.xht ref chrome
 css/CSS2/tables/caption-side-applies-to-006.xht ref chrome
 css/CSS2/tables/caption-side-applies-to-007.xht ref chrome
 css/CSS2/tables/caption-side-applies-to-008.xht ref chrome
@@ -6277,7 +6263,6 @@ css/css-backgrounds/background-clip/clip-text-on-body-propagated-to-root.html re
 css/css-backgrounds/background-clip/clip-text-on-root.html ref
 css/css-backgrounds/background-clip/clip-text-out-of-flow-child.html ref
 css/css-backgrounds/background-clip/clip-text-relative-child.html ref
-css/css-backgrounds/background-clip/clip-text-scaled.html ref
 css/css-backgrounds/background-clip/clip-text-stacking-context-child-002.html ref
 css/css-backgrounds/background-clip/clip-text-stacking-context-child.html ref
 css/css-backgrounds/background-clip/clip-text-text-align.html ref
@@ -7941,13 +7926,19 @@ css/css-counter-styles/khmer/css3-counter-styles-163.html ref
 css/css-counter-styles/korean-hangul-formal/counter-korean-hangul-formal-extended-range.optional.html ref
 css/css-counter-styles/korean-hangul-formal/css3-counter-styles-052.html ref
 css/css-counter-styles/korean-hangul-formal/css3-counter-styles-053.html ref
+css/css-counter-styles/korean-hangul-formal/css3-counter-styles-054.html ref
+css/css-counter-styles/korean-hangul-formal/css3-counter-styles-055.html ref
 css/css-counter-styles/korean-hangul-formal/css3-counter-styles-056.html ref
 css/css-counter-styles/korean-hanja-formal/counter-korean-hanja-formal-extended-range.optional.html ref
 css/css-counter-styles/korean-hanja-formal/css3-counter-styles-062.html ref
 css/css-counter-styles/korean-hanja-formal/css3-counter-styles-063.html ref
+css/css-counter-styles/korean-hanja-formal/css3-counter-styles-064.html ref
+css/css-counter-styles/korean-hanja-formal/css3-counter-styles-065.html ref
 css/css-counter-styles/korean-hanja-formal/css3-counter-styles-066.html ref
 css/css-counter-styles/korean-hanja-informal/css3-counter-styles-057.html ref
 css/css-counter-styles/korean-hanja-informal/css3-counter-styles-058.html ref
+css/css-counter-styles/korean-hanja-informal/css3-counter-styles-059.html ref
+css/css-counter-styles/korean-hanja-informal/css3-counter-styles-060.html ref
 css/css-counter-styles/korean-hanja-informal/css3-counter-styles-061.html ref
 css/css-counter-styles/lao/css3-counter-styles-131.html ref
 css/css-counter-styles/lao/css3-counter-styles-132.html ref
@@ -7956,6 +7947,10 @@ css/css-counter-styles/lower-armenian/css3-counter-styles-111.html ref
 css/css-counter-styles/lower-armenian/css3-counter-styles-112.html ref
 css/css-counter-styles/lower-armenian/css3-counter-styles-114.html ref
 css/css-counter-styles/lower-armenian/css3-counter-styles-115.html ref
+css/css-counter-styles/lower-greek/css3-counter-styles-028.html ref
+css/css-counter-styles/lower-greek/css3-counter-styles-029.html ref
+css/css-counter-styles/lower-roman/css3-counter-styles-019.html ref
+css/css-counter-styles/lower-roman/css3-counter-styles-022.html ref
 css/css-counter-styles/malayalam/css3-counter-styles-134.html ref
 css/css-counter-styles/malayalam/css3-counter-styles-135.html ref
 css/css-counter-styles/malayalam/css3-counter-styles-136.html ref
@@ -8020,6 +8015,9 @@ css/css-counter-styles/upper-armenian/css3-counter-styles-107.html ref
 css/css-counter-styles/upper-armenian/css3-counter-styles-108.html ref
 css/css-counter-styles/upper-armenian/css3-counter-styles-109.html ref
 css/css-counter-styles/upper-armenian/css3-counter-styles-110.html ref
+css/css-counter-styles/upper-roman/css3-counter-styles-023.html ref
+css/css-counter-styles/upper-roman/css3-counter-styles-025.html ref
+css/css-counter-styles/upper-roman/css3-counter-styles-026.html ref
 css/css-display/display-contents-alignment-001.html ref
 css/css-display/display-contents-alignment-002.html ref
 css/css-display/display-contents-before-after-001.html ref
@@ -8980,7 +8978,6 @@ css/css-fonts/font-face-stretch-auto-variable.html ref
 css/css-fonts/font-face-stretch-default-variable.html ref
 css/css-fonts/font-face-style-auto-static.html ref
 css/css-fonts/font-face-unicode-range-2.html ref
-css/css-fonts/font-face-unicode-range-nbsp.html ref
 css/css-fonts/font-face-weight-auto-static.html ref
 css/css-fonts/font-face-weight-auto-variable.html ref
 css/css-fonts/font-face-weight-default-variable.html ref
@@ -9072,14 +9069,17 @@ css/css-fonts/font-synthesis-04.html ref
 css/css-fonts/font-synthesis-05.html ref
 css/css-fonts/font-synthesis-07.html ref
 css/css-fonts/font-synthesis-08.html ref
+css/css-fonts/font-synthesis-position-001.html ref
 css/css-fonts/font-synthesis-small-caps-first-letter.html ref
 css/css-fonts/font-synthesis-small-caps-first-line.html ref
 css/css-fonts/font-synthesis-small-caps-not-applied.html ref
 css/css-fonts/font-synthesis-small-caps.html ref
 css/css-fonts/font-synthesis-style-binary.html ref
+css/css-fonts/font-synthesis-style-first-letter.html ref
 css/css-fonts/font-synthesis-style-first-line.html ref
 css/css-fonts/font-synthesis-style.html ref
 css/css-fonts/font-synthesis-weight-binary.html ref
+css/css-fonts/font-synthesis-weight-first-letter.html ref
 css/css-fonts/font-synthesis-weight-first-line.html ref
 css/css-fonts/font-synthesis-weight.html ref
 css/css-fonts/font-variant-emoji-2.html ref
@@ -9110,6 +9110,7 @@ css/css-fonts/rex-in-monospace.html ref
 css/css-fonts/ric-in-monospace.html ref
 css/css-fonts/rlh-in-monospace.html ref
 css/css-fonts/rtl-glyph-extents.html ref
+css/css-fonts/size-adjust-01.html ref
 css/css-fonts/size-adjust-text-decoration.tentative.html ref
 css/css-fonts/size-adjust.tentative.html ref
 css/css-fonts/small-caps-letter-spacing-001.html ref
@@ -10587,7 +10588,6 @@ css/css-inline/text-box-trim/text-box-trim-scroll-container-002.html ref
 css/css-inline/text-box-trim/text-box-trim-scroll-container-003.html ref
 css/css-inline/text-box-trim/text-box-trim-tall-line-001.html ref
 css/css-inline/text-box-trim/text-box-trim-text-emphasis-001.html ref
-css/css-lists/content-property/marker-text-matches-circle.html ref
 css/css-lists/content-property/marker-text-matches-decimal-leading-zero.html ref
 css/css-lists/content-property/marker-text-matches-decimal.html ref
 css/css-lists/content-property/marker-text-matches-disc.html ref
@@ -11358,6 +11358,8 @@ css/css-overflow/text-overflow-ellipsis-001.html ref
 css/css-overflow/text-overflow-ellipsis-bidi-grapheme-001.html ref
 css/css-overflow/text-overflow-ellipsis-multiline-001.html ref
 css/css-overflow/text-overflow-ellipsis-rtl-001.html ref
+css/css-overflow/text-overflow-ellipsis-vertical-001.html ref
+css/css-overflow/text-overflow-ellipsis-vertical-rtl-001.html ref
 css/css-overflow/text-overflow-in-textarea.html ref
 css/css-overflow/text-overflow-string-in-textarea-field-sizing-content-fits.html ref
 css/css-overflow/text-overflow-string-in-textarea-not-inherited.html ref
@@ -11436,6 +11438,7 @@ css/css-pseudo/first-line-opacity-001-ref.html ref
 css/css-pseudo/first-line-replaced-001.html ref
 css/css-pseudo/first-line-with-before-after.html ref
 css/css-pseudo/first-line-with-inline-block-before.html ref
+css/css-pseudo/first-line-with-inline-block.html ref
 css/css-pseudo/first-line-with-out-of-flow-and-nested-div.html ref
 css/css-pseudo/first-line-with-out-of-flow-and-nested-span.html ref
 css/css-pseudo/first-line-with-out-of-flow.html ref
@@ -12099,6 +12102,7 @@ css/css-text-decor/text-underline-position-horizontal2.html ref
 css/css-text/bidi/bidi-lines-001.html ref
 css/css-text/bidi/bidi-plaintext-001.html ref
 css/css-text/bidi/bidi-tab-001.html ref
+css/css-text/bidi/empty-span-001.html ref
 css/css-text/boundary-shaping/boundary-shaping-001.html ref
 css/css-text/boundary-shaping/boundary-shaping-002.html ref
 css/css-text/boundary-shaping/boundary-shaping-003.html ref
@@ -12116,6 +12120,9 @@ css/css-text/hyphens/hyphens-auto-control.html ref
 css/css-text/hyphens/hyphens-auto-min-content.html ref
 css/css-text/hyphens/hyphens-manual-010.html ref
 css/css-text/hyphens/hyphens-manual-013.html ref
+css/css-text/hyphens/hyphens-manual-inline-010.html ref
+css/css-text/hyphens/hyphens-manual-inline-011.html ref
+css/css-text/hyphens/hyphens-manual-inline-012.html ref
 css/css-text/hyphens/hyphens-none-011.html ref
 css/css-text/hyphens/hyphens-none-012.html ref
 css/css-text/hyphens/hyphens-none-013.html ref
@@ -12464,6 +12471,7 @@ css/css-text/overflow-wrap/overflow-wrap-anywhere-009.html ref
 css/css-text/overflow-wrap/overflow-wrap-anywhere-010.html ref
 css/css-text/overflow-wrap/overflow-wrap-anywhere-011.html ref
 css/css-text/overflow-wrap/overflow-wrap-anywhere-fit-content-001.html ref
+css/css-text/overflow-wrap/overflow-wrap-anywhere-span-001.html ref
 css/css-text/overflow-wrap/overflow-wrap-break-word-001.html ref
 css/css-text/overflow-wrap/overflow-wrap-break-word-002.html ref
 css/css-text/overflow-wrap/overflow-wrap-break-word-003.html ref
@@ -12473,6 +12481,7 @@ css/css-text/overflow-wrap/overflow-wrap-break-word-008.html ref
 css/css-text/overflow-wrap/overflow-wrap-break-word-009.html ref
 css/css-text/overflow-wrap/overflow-wrap-break-word-010.html ref
 css/css-text/overflow-wrap/overflow-wrap-break-word-fit-content-001.html ref
+css/css-text/overflow-wrap/overflow-wrap-break-word-span-001.html ref
 css/css-text/overflow-wrap/overflow-wrap-cluster-001.html ref
 css/css-text/overflow-wrap/overflow-wrap-cluster-002.html ref
 css/css-text/overflow-wrap/overflow-wrap-min-content-size-001.html ref
@@ -12517,7 +12526,6 @@ css/css-text/shaping/shaping-023.html ref
 css/css-text/shaping/shaping-024.html ref
 css/css-text/shaping/shaping-arabic-diacritics-001.html ref
 css/css-text/shaping/shaping-arabic-diacritics-002.html ref
-css/css-text/shaping/shaping_lig-000.html ref
 css/css-text/shaping/shaping_lig-001.html ref
 css/css-text/tab-size/tab-size-inheritance-001.html ref
 css/css-text/tab-size/tab-size-inline-001.html ref
@@ -12613,6 +12621,7 @@ css/css-text/text-autospace/text-autospace-elements-005b.html ref
 css/css-text/text-autospace/text-autospace-first-line-001.html ref
 css/css-text/text-autospace/text-autospace-mixed-001.html ref
 css/css-text/text-autospace/text-autospace-no-001.html ref
+css/css-text/text-autospace/text-autospace-supplementary-ideograph.html ref
 css/css-text/text-autospace/text-autospace-vertical-combine-001.html ref
 css/css-text/text-autospace/text-autospace-vertical-upright-001.html ref
 css/css-text/text-autospace/text-autospace-vs-001.html ref
@@ -13037,6 +13046,9 @@ css/css-text/white-space/white-space-letter-spacing-001.html ref
 css/css-text/white-space/white-space-normal-011.html ref
 css/css-text/white-space/white-space-nowrap-011.html ref
 css/css-text/white-space/white-space-pre-011.html ref
+css/css-text/white-space/white-space-pre-031.html ref
+css/css-text/white-space/white-space-pre-032.html ref
+css/css-text/white-space/white-space-pre-035.html ref
 css/css-text/white-space/white-space-pre-051.html ref
 css/css-text/white-space/white-space-pre-052.html ref
 css/css-text/white-space/white-space-pre-wrap-justify-001.html ref
@@ -14204,24 +14216,26 @@ css/css-writing-modes/baseline-inline-non-replaced-004.xht ref
 css/css-writing-modes/baseline-inline-non-replaced-005.xht ref
 css/css-writing-modes/baseline-inline-replaced-002.xht ref
 css/css-writing-modes/baseline-inline-replaced-003.xht ref
+css/css-writing-modes/bidi-embed-006.html ref
 css/css-writing-modes/bidi-embed-007.html ref
 css/css-writing-modes/bidi-embed-010.html ref
 css/css-writing-modes/bidi-isolate-006.html ref
 css/css-writing-modes/bidi-isolate-007.html ref
 css/css-writing-modes/bidi-isolate-010.html ref
+css/css-writing-modes/bidi-isolate-override-006.html ref
 css/css-writing-modes/bidi-isolate-override-007.html ref
 css/css-writing-modes/bidi-isolate-override-010.html ref
+css/css-writing-modes/bidi-normal-006.html ref
 css/css-writing-modes/bidi-normal-007.html ref
 css/css-writing-modes/bidi-normal-010.html ref
 css/css-writing-modes/bidi-override-008.html ref
-css/css-writing-modes/bidi-plaintext-001.html ref
-css/css-writing-modes/bidi-plaintext-002.html ref
 css/css-writing-modes/bidi-plaintext-006.html ref
 css/css-writing-modes/bidi-plaintext-007.html ref
 css/css-writing-modes/bidi-plaintext-010.html ref
 css/css-writing-modes/bidi-plaintext-br-001.html ref
 css/css-writing-modes/bidi-plaintext-br-002.html ref
 css/css-writing-modes/bidi-table-001.html ref
+css/css-writing-modes/bidi-unset-006.html ref
 css/css-writing-modes/bidi-unset-007.html ref
 css/css-writing-modes/bidi-unset-010.html ref
 css/css-writing-modes/block-flow-direction-004.xht ref
@@ -14606,16 +14620,20 @@ css/css-writing-modes/sizing-orthog-htb-in-vlr-021.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vlr-022.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vlr-023.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vlr-024.xht ref
+css/css-writing-modes/sizing-orthog-htb-in-vrl-003.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-006.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-007.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-008.xht ref
+css/css-writing-modes/sizing-orthog-htb-in-vrl-009.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-010.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-011.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-012.xht ref
+css/css-writing-modes/sizing-orthog-htb-in-vrl-015.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-016.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-018.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-019.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-020.xht ref
+css/css-writing-modes/sizing-orthog-htb-in-vrl-021.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-022.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-023.xht ref
 css/css-writing-modes/sizing-orthog-htb-in-vrl-024.xht ref
@@ -14849,7 +14867,7 @@ css/filter-effects/backdrop-filter-box-shadow.html ref
 css/filter-effects/backdrop-filter-clip-rect.html ref
 css/filter-effects/backdrop-filter-clip-rounded-clip.html ref
 css/filter-effects/backdrop-filter-clipped.html ref
-css/filter-effects/backdrop-filter-edge-clipping.html ref
+css/filter-effects/backdrop-filter-edge-pixels.html ref
 css/filter-effects/backdrop-filter-fixed-clip.html ref
 css/filter-effects/backdrop-filter-image-size-filter-size-mismatch.html ref
 css/filter-effects/backdrop-filter-in-transform-clip-surface.html ref
@@ -14862,11 +14880,12 @@ css/filter-effects/backdrop-filter-nested-border-radius-clip.html ref
 css/filter-effects/backdrop-filter-on-transformed-layer.html ref
 css/filter-effects/backdrop-filter-opacity-rounded-clip.html ref
 css/filter-effects/backdrop-filter-over-earlier-backdrop-filter.html ref
-css/filter-effects/backdrop-filter-paint-order.html ref
 css/filter-effects/backdrop-filter-plus-filter-2.html ref
 css/filter-effects/backdrop-filter-plus-opacity.html ref
 css/filter-effects/backdrop-filter-svg-background-image-blur.html ref
 css/filter-effects/backdrop-filter-svg.html ref
+css/filter-effects/backdrop-filter-with-background-clip-content-box.html ref
+css/filter-effects/backdrop-filter-with-background-clip-padding-box.html ref
 css/filter-effects/backdrop-filter-with-mix-blend-mode-same-element.html ref
 css/filter-effects/backdrop-filter-zero-size.html ref
 css/filter-effects/backdrop-filters-blur-large.html ref
