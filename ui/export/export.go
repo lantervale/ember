@@ -246,6 +246,9 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 		}
 	}
 	markStates(write, n)
+	if dom.ClosedModal(n) {
+		write(closedAttribute, "")
+	}
 	if parts := baseParts(d, n); len(parts) > 0 {
 		write(baseAttribute, baseName(parts))
 	}
@@ -255,17 +258,7 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	if s := dom.Data(n).Scroll(); s.X != 0 || s.Y != 0 {
 		write("data-ember-scroll", fmt.Sprintf("%g %g", s.X, s.Y))
 	}
-	if sel := d.Selection(); !sel.Empty() {
-		if sel.Anchor.Node.Parent() == n {
-			write("data-ember-anchor", place(d, sel.Anchor))
-		}
-		if sel.Focus.Node.Parent() == n {
-			write("data-ember-focus", place(d, sel.Focus))
-		}
-	}
-	if from, to := d.SelectionRange(n); (from != to || from != 0) && (d.Focused(n) || hasAttr(n, "autofocus")) {
-		write("data-ember-field-selection", fmt.Sprintf("%d %d", from, to))
-	}
+	selectionMarks(d, n, write)
 	if style := liveStyle(d, n); style != "" {
 		write("style", inline(d, style, nil))
 	}
@@ -309,6 +302,22 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	}
 	if focusedOnlyByEmber(n) {
 		write("tabindex", "0")
+	}
+}
+
+// selectionMarks says which end of the page's selection is in n, and what is selected in n,
+// a field.
+func selectionMarks(d *ui.Document, n *dom.Node, write func(name, value string)) {
+	if sel := d.Selection(); !sel.Empty() {
+		if sel.Anchor.Node.Parent() == n {
+			write("data-ember-anchor", place(d, sel.Anchor))
+		}
+		if sel.Focus.Node.Parent() == n {
+			write("data-ember-focus", place(d, sel.Focus))
+		}
+	}
+	if from, to := d.SelectionRange(n); (from != to || from != 0) && (d.Focused(n) || hasAttr(n, "autofocus")) {
+		write("data-ember-field-selection", fmt.Sprintf("%d %d", from, to))
 	}
 }
 
@@ -594,12 +603,16 @@ const (
 	listBoxOn    = "[data-ember-listbox]"
 )
 
+// closedAttribute marks a closed modal, which ember hides whatever its style says.
+const closedAttribute = "data-ember-closed"
+
 // ownLook keeps Chrome from drawing its own controls, which the user
 // agent's rules of their look draw in ui's: a page's appearance is read
 // in ui's cascade, and a control of appearance: none is marked
 // data-ember-bare. Its style element can be taken out to read Chrome's
 // own appearance.
 const ownLook = "</style>\n<style data-ember-own-look>\n" +
+	"[" + closedAttribute + "] { display: none !important; }\n" +
 	"button, input, select, textarea, progress { appearance: none !important; }\n" + bareBars + "</style>\n<style>\n"
 
 // bare reports whether n is a control of appearance: none, which draws

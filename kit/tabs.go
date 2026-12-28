@@ -19,7 +19,7 @@ func Tab(title string, page *ui.Node, args ...ui.Arg) TabPage {
 		ui.Attr("role", "tab"),
 		ui.Text(title),
 	}
-	tab := newPress(pressStyle, append(own, args...)...)
+	tab := newPress(tabStyle, append(own, args...)...)
 	return TabPage{tab: tab, page: page, title: title}
 }
 
@@ -30,8 +30,21 @@ func Tab(title string, page *ui.Node, args ...ui.Arg) TabPage {
 // choose another, and a change emits ui.Changed for the bar. A page's
 // id is its tab's id, else its title's slug, followed by "-panel".
 func Tabs(tabs ...TabPage) *ui.Node {
-	bar := newBox(ui.Class("kit-choice", "kit-segmented", "kit-tab-bar"), ui.Attr("role", "tablist"))
-	t := newBox(ui.Class("kit-tabs"), newBox(ui.Class("kit-tab-bar-row"), bar))
+	bar := newBox(
+		ui.Class("kit-choice", "kit-segmented", "kit-tab-bar"),
+		ui.BaseStyle(choiceStyle),
+		ui.Attr("role", "tablist"),
+	)
+	row := newBox(
+		ui.Class("kit-tab-bar-row"),
+		ui.BaseStyle(tabBarRowStyle),
+		bar,
+	)
+	t := newBox(
+		ui.Class("kit-tabs"),
+		ui.BaseStyle(tabsStyle),
+		row,
+	)
 	for i, tp := range tabs {
 		id := tp.tab.ID()
 		if id == "" {

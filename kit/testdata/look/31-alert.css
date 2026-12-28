@@ -7,8 +7,6 @@
   box-shadow: 0 0 24px rgba(0, 0, 0, 0.5); color: var(--light-text);
   display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
 }
-/* Author rules outrank the user-agent's: a closed alert is hidden here too. */
-.kit-alert:not([open]) { display: none; }
 .kit-alert-icon {
   width: 40px; height: 40px; border-radius: 8px; background-color: var(--window-bar);
   color: var(--accent-color); font-size: 22px; line-height: 40px; text-align: center;

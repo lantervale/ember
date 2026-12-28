@@ -68,9 +68,9 @@ func EditText() Arg { return behaviour(dom.EditText) }
 // pointer nor the focus, or Show opens it beside the page. Escape, the
 // pad's east button, Document.Close or a button in it with
 // formmethod="dialog" closes it, a Closed each time. Its open attribute is
-// set while it is open, and :modal matches it while it is modal. It gives
-// the element no look: a closed one is hidden, and an open one placed, only
-// where its style says so.
+// set while it is open, and :modal matches it while it is modal. A closed
+// one is hidden, whatever its style says. It gives an open one no look: where
+// it stands is its style's to say.
 func Modal() Arg { return behaviour(dom.OpensModal) }
 
 // Choose has an element of any tag do what a select does: it takes the

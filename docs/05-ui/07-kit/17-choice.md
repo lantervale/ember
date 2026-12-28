@@ -26,6 +26,8 @@ d.SetChecked(layer.Children()[2], true)
 | `ui.Edited{Node}`, `ui.Changed{Node}` | another item selected: a click, Enter, Space or the pad's South on it, the arrows, or automation; `Node` is the item's button |
 | `ui.Clicked{Node}` | every press of an item, selected already or not |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. Its box is drawn from `kit.ButtonColor`, the item chosen from `kit.HoverColor` and `kit.AccentColor`.
+
 | CSS | |
 |---|---|
 | `.kit-choice` | the row of items |

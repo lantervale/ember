@@ -62,7 +62,21 @@ func (x *ctx) resolveImage(s values.Image) computed.Image {
 		img.Source = computed.FadeAddress(img.Fades)
 	case values.ImageFunction:
 		x.resolveImageFunction(s.Function, &img)
+	case values.ImageFiltered:
+		return x.resolveFiltered(s.Filtered)
 	}
+
+	return img
+}
+
+// resolveFiltered works filter() out: its picture's image, with the filters it
+// is shown through. A filter() whose arguments did not read is no image.
+func (x *ctx) resolveFiltered(filtered *values.FilteredImage) computed.Image {
+	if filtered == nil {
+		return computed.Image{}
+	}
+	img := x.resolveImage(filtered.Picture)
+	img.Filters = x.resolveFilters(filtered.Filters)
 
 	return img
 }
@@ -227,7 +241,7 @@ func (x *ctx) resolveFadePicture(s values.Image) computed.Fade {
 		return computed.Fade{Gradient: x.resolveGradient(s.Gradient)}
 	case values.ImageAddress:
 		return computed.Fade{Source: x.pictureAddress(s.Address, s.Request)}
-	case values.ImageNone, values.ImageFade, values.ImageColour, values.ImageSet:
+	case values.ImageNone, values.ImageFade, values.ImageColour, values.ImageSet, values.ImageFiltered:
 	}
 
 	return computed.Fade{Color: x.drawnColour(s.Colour), Colored: true}

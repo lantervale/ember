@@ -287,7 +287,7 @@ func (d *Document) shownText(n *Node, t *control.Text) (string, *caseMap) {
 	if t.Password() || st == nil {
 		return t.Shown(), nil
 	}
-	return fieldCase(t.Shown(), st.TextTransform)
+	return fieldCase(t.Shown(), st.Font.Lang, st.TextTransform)
 }
 
 func sameFont(a, b computed.Font) bool {

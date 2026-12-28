@@ -33,6 +33,8 @@ While it's focused, a field keeps what the player is typing; once it has changed
 | `ui.Changed{Node}` | Enter, or the focus leaving, after an edit |
 | `ui.Submitted{Node}` | Enter |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. Its background is drawn from `kit.FieldColor`, its text from `kit.LightTextColor`, its placeholder from `kit.MutedColor`; `style.Placeholder` in a style of the program's changes the placeholder alone.
+
 | CSS | |
 |---|---|
 | `.kit-text-input` | its look, with `::placeholder`, `:focus` and `:focus-visible` |
