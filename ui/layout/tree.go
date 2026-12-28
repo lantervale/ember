@@ -656,7 +656,12 @@ func (t *tree) place(k *dom.Node, b *box.Box) {
 // children of the element above being the same.
 func (t *tree) placeNodeless(e *dom.Node, b *box.Box) {
 	t.place(e, b)
+	t.leave(e)
+}
 
+// leave lets go of the node e had in the last layout, with all it held, where this one
+// builds none for it.
+func (t *tree) leave(e *dom.Node) {
 	if old := t.nodes[e]; old != nil {
 		t.gone = append(t.gone, old)
 	}
@@ -681,6 +686,7 @@ func (t *tree) retire(old *node, kids bool) {
 			switch {
 			case k.box.Kind == box.AnonymousBlock:
 				t.retireInline(k)
+				t.replaced = append(t.replaced, k.contents...)
 				t.gone = append(t.gone, k.kids...)
 			case k.st.Float != computed.FloatNone:
 				// maybe a float from inside an inline element, no child of the element's

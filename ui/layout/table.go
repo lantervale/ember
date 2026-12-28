@@ -72,6 +72,7 @@ func nodesIn(items []item) []*dom.Node {
 // loose gathers the children of a table part that are none of its own, for the
 // anonymous part CSS wraps them in (CSS 2 §17.2.1).
 type loose struct {
+	t   *tree
 	run []*dom.Node
 }
 
@@ -79,8 +80,11 @@ type loose struct {
 // else, or, whatever its white-space, a child of a table, a row group or a row, which
 // make no box of it as Chrome's.
 func (l *loose) add(c *dom.Node) {
-	if c.IsText() && isCollapsibleSpace(c.Text()) && (len(l.run) == 0 && droppedSpace(c) || inTableBox(c)) ||
-		!c.IsText() && !shown(c) {
+	if !c.IsText() && !shown(c) {
+		l.t.leave(c)
+		return
+	}
+	if c.IsText() && isCollapsibleSpace(c.Text()) && (len(l.run) == 0 && droppedSpace(c) || inTableBox(c)) {
 		return
 	}
 	l.run = append(l.run, c)
@@ -123,7 +127,7 @@ func (t *tree) buildTable(n *node, children []item) {
 	n.role = roleTable
 	var head, foot *node
 	var body, columns []*node
-	var rest loose
+	rest := loose{t: t}
 	wrap := func(run []*dom.Node) {
 		body = append(body, t.anonymousRow(n, run))
 		n.anonymous = true
@@ -192,7 +196,7 @@ func (t *tree) buildGroup(c *dom.Node, parent *node) *node {
 		return k
 	}
 	g := t.leafBox(c, parent, roleGroup)
-	var rest loose
+	rest := loose{t: t}
 	wrap := func(run []*dom.Node) {
 		g.kids = append(g.kids, t.anonymousRow(g, run))
 		g.anonymous = true
@@ -223,7 +227,7 @@ func (t *tree) buildRow(r *dom.Node, parent *node) *node {
 // buildCells gives the row rn its cells from children, those that are none wrapped in
 // anonymous cells.
 func (t *tree) buildCells(rn *node, children []*dom.Node) {
-	var rest loose
+	rest := loose{t: t}
 	wrap := func(run []*dom.Node) {
 		cn := t.anonymous(rn)
 		cn.cell = true

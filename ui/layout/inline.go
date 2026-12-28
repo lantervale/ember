@@ -489,6 +489,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 		}
 		st := styleOf(it.element)
 		if st.Display == computed.DisplayNone {
+			t.leave(it.element)
 			continue
 		}
 		if it.cut == nil && partOf(it.element) != computed.NoTablePart {
