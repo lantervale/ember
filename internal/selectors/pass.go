@@ -39,7 +39,11 @@ type hasKey struct {
 }
 
 // BeginPass opens a restyle pass, through which the tree's answers are
-// remembered; EndPass closes it and forgets them.
+// remembered; EndPass closes it and forgets them, once no other is open.
+// While another Document restyles, two passes one after the other share
+// that memory, so a tree changed between them is to be restyled in
+// between, as every read of a Document does: BeginRestyle waits its turn
+// and starts with none.
 func BeginPass() {
 	pass.Lock()
 	defer pass.Unlock()
