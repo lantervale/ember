@@ -29,6 +29,41 @@ func (x *ctx) decorations() []computed.Decoration {
 		Offset: c.UnderlineOffset, Position: c.UnderlinePosition, RightInVertical: c.Stands() && x.rightUnderlined()})
 }
 
+// ownDecorationColour gives the line s itself draws, the last of its decorations, the
+// colour s has for it now, in a copy when it is another.
+func ownDecorationColour(s *computed.Computed) {
+	last := len(s.Decorations) - 1
+	if s.TextDecoration.Line == 0 || last < 0 || s.Decorations[last].Color == s.TextDecoration.Color {
+		return
+	}
+	s.Decorations = slices.Clone(s.Decorations)
+	s.Decorations[last].Color = s.TextDecoration.Color
+}
+
+// drawsOtherwise reports whether a line that s draws for the boxes above it, the first of its
+// decorations, is of another colour than above shows it in.
+func drawsOtherwise(above, s *computed.Computed) bool {
+	if stopsDecorations(s) {
+		return false
+	}
+	for i := range min(len(above.Decorations), len(s.Decorations)) {
+		if s.Decorations[i].Color != above.Decorations[i].Color {
+			return true
+		}
+	}
+
+	return false
+}
+
+// decorationColoursOf gives the lines s draws for the boxes above it the colours above
+// shows them in, in a copy.
+func decorationColoursOf(above, s *computed.Computed) {
+	s.Decorations = slices.Clone(s.Decorations)
+	for i := range min(len(above.Decorations), len(s.Decorations)) {
+		s.Decorations[i].Color = above.Decorations[i].Color
+	}
+}
+
 // rightUnderlined reports whether the element's language is Japanese or
 // Korean, whose vertical lines Chrome underlines on their right.
 func (x *ctx) rightUnderlined() bool {
