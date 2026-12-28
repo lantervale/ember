@@ -78,6 +78,10 @@ func (in insideDocument) Resolved(n *dom.Node, property string) (string, bool) {
 	return in.d.resolvedByLayout(n, property)
 }
 
+func (in insideDocument) OptionLength(n *dom.Node, property string) (computed.Length, bool) {
+	return in.d.optionLength(n, property)
+}
+
 func (in insideDocument) ResolvedPseudo(n *dom.Node, pseudo, property string) (string, bool) {
 	return in.d.resolvedPseudo(n, pseudo, property)
 }

@@ -208,6 +208,8 @@ type Box struct {
 	// Discarded marks a box after the last line a line-clamp shows: laid
 	// out, never drawn.
 	Discarded bool
+	// Option is the position option an element placed by its anchors took, nil for others.
+	Option *PositionOption
 	// Cuts marks a block that cuts the inline elements holding it in parts. Its box is
 	// not in theirs, yet it fades with them, as Chrome fades it.
 	Cuts bool

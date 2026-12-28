@@ -437,6 +437,8 @@ type node struct {
 	// discarded is set when the node follows the last line a line-clamp shows.
 	clamp     clampOut
 	discarded bool
+	// option is the position option an element placed by its anchors took, nil for others.
+	option *box.PositionOption
 }
 
 // clampOut is what a line clamp leaves of a node's lines: how many it shows, 0 for all,
@@ -1495,6 +1497,7 @@ func (t *tree) writeBox(n *node, parent *node, placed bool) {
 	b.Wrap = box.Edges{Top: n.captionRoom[0], Bottom: n.captionRoom[1]}
 	b.Cut = n.cut
 	b.Discarded = n.discarded
+	b.Option = n.option
 	b.Grid = n.gridTracks()
 	if n.frag != nil || n.columns != nil || b.Broken || b.Columns != nil {
 		n.writeColumns()
