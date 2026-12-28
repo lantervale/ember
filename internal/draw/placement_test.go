@@ -84,29 +84,35 @@ func TestASubpixelOriginRastersTheGlyphAtThatPhase(t *testing.T) {
 	assert.True(t, rq.X == r0.X || rq.X == r1.X, "the phase is in the raster, the quad stays on the grid")
 }
 
-// Chrome 158 draws a text moved by a 64th of a pixel at a time the same but where a letter
-// passes an eighth, three eighths and so on: it stands at the nearest quarter.
-func TestAGlyphStandsAtTheNearestQuarterOfAPixelAsInChrome(t *testing.T) {
-	const steps = 64
-	drawn := func(step int) (geom.Rect, geom.Vec4) {
+// Chrome 158 draws a letter anew each time it passes the middle between two quarters of a
+// screen's pixel: moved by a 128th of a point at a time, a letter changes at these steps.
+func TestAGlyphStandsAtTheNearestQuarterOfAScreensPixelAsInChrome(t *testing.T) {
+	const steps = 128
+	drawn := func(step int, density float32) (geom.Rect, geom.Vec4) {
 		var c List
-		c.Text(geom.V2(10+float32(step)/steps, 20), "l", Style{Size: 16, Baseline: true})
+		at := geom.V2(10+float32(step)/steps, 20)
+		c.Text(at, "l", Style{Size: 16, Baseline: true, Density: density})
 		rects, uvs := quads(&c)
 
 		return rects[0], uvs[0]
 	}
 
-	var changes []int
-	rect, uv := drawn(0)
-	for step := 1; step <= steps; step++ {
-		nextRect, nextUV := drawn(step)
-		if nextRect != rect || nextUV != uv {
-			changes = append(changes, step)
+	for density, want := range map[float32][]int{
+		1: {16, 48, 80, 112},
+		2: {8, 24, 40, 56, 72, 88, 104, 120},
+	} {
+		var changes []int
+		rect, uv := drawn(0, density)
+		for step := 1; step <= steps; step++ {
+			nextRect, nextUV := drawn(step, density)
+			if nextRect != rect || nextUV != uv {
+				changes = append(changes, step)
+			}
+			rect, uv = nextRect, nextUV
 		}
-		rect, uv = nextRect, nextUV
-	}
 
-	assert.Equal(t, []int{8, 24, 40, 56}, changes)
+		assert.Equal(t, want, changes, "%v pixels a point", density)
+	}
 }
 
 func TestABaselineStyleTakesTheOriginAsTheBaseline(t *testing.T) {
@@ -238,10 +244,10 @@ func TestATurnedGlyphSitsOnTheDeviceGridAcrossItsLine(t *testing.T) {
 
 func TestATurnedGlyphIsRasterizedAtThePhaseAcrossItsLine(t *testing.T) {
 	left0, _, uv0 := turnedQuad(t, geom.V2(100, 20))
-	leftq, _, uvq := turnedQuad(t, geom.V2(100.25, 20))
+	leftq, _, uvq := turnedQuad(t, geom.V2(100.125, 20))
 	left1, _, uv1 := turnedQuad(t, geom.V2(100.5, 20))
 
-	assert.NotEqual(t, uv0, uvq, "half an atlas pixel across: its own raster")
+	assert.NotEqual(t, uv0, uvq, "a quarter of an atlas pixel across: its own raster")
 	assert.Equal(t, uv0, uv1, "a whole device pixel across: the same raster")
 	assert.InDelta(t, left0+0.5, left1, 1e-4, "moved by that pixel")
 	assert.True(t, leftq == left0 || leftq == left1, "the phase is in the raster, the quad stays on the grid")
