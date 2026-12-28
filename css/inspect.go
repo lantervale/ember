@@ -55,6 +55,7 @@ func blockifiedTable() map[string]blockifiedWord {
 		kwInlineTable:     {computed.Block, kwTable},
 		kwWebkitInlineBox: {computed.FlexDisplay, kwWebkitBox},
 		kwRuby:            {computed.Block, "block ruby"},
+		"ruby-text":       {computed.Block, kwBlock},
 		kwContents:        {computed.DisplayNone, kwNone},
 	}
 	for part := range tableParts {
@@ -67,7 +68,8 @@ func blockifiedTable() map[string]blockifiedWord {
 // blockifiedFixed writes the display of a box the engine blockified, c its style,
 // as it computes there: inline and inline-block as block, inline-flex as flex,
 // inline-grid as grid, inline-table as table, a table part as block, contents as none
-// where the element shows nothing with it. A table part still one is left as declared.
+// where the element shows nothing with it. A table part or a ruby's annotation still one
+// is left as declared.
 func blockifiedFixed(out map[string]cascadedValue, c *computed.Computed) {
 	v, asked := out[computed.PropDisplay]
 	if !asked {
@@ -78,6 +80,9 @@ func blockifiedFixed(out map[string]cascadedValue, c *computed.Computed) {
 		return
 	}
 	if _, part := tableParts[v.text]; part && c.TablePart != computed.NoTablePart {
+		return
+	}
+	if _, part := rubyParts[v.text]; part && c.Ruby == computed.RubyText {
 		return
 	}
 	out[computed.PropDisplay] = cascadedValue{text: to.word, declared: v.declared}

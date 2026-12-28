@@ -41,7 +41,7 @@ func ComputedStyle(d *ui.Document, n *ui.Node) []Property {
 }
 
 // ComputedValue is one property of ComputedStyle, false for a name that is no longhand
-// of the subset or custom property of n. position, visibility, opacity, the overflows and
+// of the subset or custom property of n. position, visibility, opacity, the overflows, most displays and
 // other keywords and numbers are read from the style n has; any other property costs the
 // cascade of n, and of its ancestors where it inherits.
 //
