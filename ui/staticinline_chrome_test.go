@@ -50,6 +50,8 @@ func TestAPositionedInlineAmongBlocksStandsWhereTheTextWouldStart(t *testing.T) 
 	for _, children := range []string{"block out", "out", "end block out", "float out block"} {
 		pages = append(pages,
 			page{"text-indent: 25px", "display: inline", children},
+			page{"text-indent: 25px hanging", "display: inline", children},
+			page{"text-indent: 25px each-line", "display: inline", children},
 			page{"text-indent: 25px; text-align: center", "display: inline", children},
 			page{"text-indent: 25px; direction: rtl", "display: inline", children},
 			page{"text-indent: 25px; direction: rtl; text-align: left", "display: inline", children},

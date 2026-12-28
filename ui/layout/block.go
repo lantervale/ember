@@ -453,7 +453,8 @@ func (it *blockItem) justified(st *computed.Computed) computed.Align {
 
 // emptyLineStart is where a line holding nothing would start at y in a block of style st
 // whose content is width wide: where an inline element that left the flow stands among
-// blocks. text-align places it in the room the floats leave, and text-indent moves it in.
+// blocks. text-align places it in the room the floats leave, and text-indent moves it in,
+// unless it hangs, which leaves a first line alone.
 func emptyLineStart(ctx *blockContext, st *computed.Computed, y, width float32) float32 {
 	left, room, _ := ctx.lineSlot(y, 0)
 	side := st.TextAlign
@@ -463,7 +464,7 @@ func emptyLineStart(ctx *blockContext, st *computed.Computed, y, width float32) 
 	start := left + alignOffset(side.Resolve(st.Dir), room)
 
 	indent := float32(0)
-	if st.TextIndent.Kind == computed.Fixed {
+	if st.TextIndent.Kind == computed.Fixed && !st.IndentHanging {
 		indent = st.TextIndent.At(width)
 	}
 	if st.Dir == computed.RTL {
