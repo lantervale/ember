@@ -151,6 +151,8 @@ type inlineContent struct {
 // leafChildren reads it through oofOf.
 type inlineOOF struct {
 	static point
+	// tall is the height of its line: its static place reaches as far down.
+	tall float32
 	// byRight is set where it stands with its right edge there: a line set from the right
 	// has got to it from that side.
 	byRight bool
@@ -4212,9 +4214,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		for _, p := range shown {
 			x := at.step(p, perGap)
 			if p.kind == anchor {
-				k := c.anchors[p.span].node
-				c.oofs[k].static = c.staticOf(k, l, p.span, point{x, y}, start, lh, inset.l, content)
-				c.oofs[k].byRight = c.standsByRight(k, p.level)
+				c.standAt(p, l, point{x, y}, start, lh, inset.l, content)
 			}
 			if p.kind == atomic {
 				a := c.runs[p.run].atomic
@@ -4247,6 +4247,31 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		c.containingSpan(o, size{content, c.height})
 	}
 	c.containHandedUp(size{content, c.height})
+}
+
+// standAt notes the static place of the out-of-flow box p anchors at at on line l, which
+// starts at start and is lh tall, in content from left.
+func (c *inlineContent) standAt(p piece, l line, at point, start, lh, left, content float32) {
+	k := c.anchors[p.span].node
+	o := c.oofs[k]
+	o.static = c.staticOf(k, l, p.span, at, start, lh, left, content)
+	o.tall = lh
+	o.byRight = c.standsByRight(k, p.level)
+}
+
+// staticFor is where k, o's box, stands by its self-alignment: at the point its line has got
+// to across, and in the height of the line down. As in Chrome its sides are those of a
+// left-to-right container, whatever the line's: left is the start.
+func (o *inlineOOF) staticFor(k *node) (staticPosition, staticPosition) {
+	across := align(sided(k.st.JustifySelf, k, nil, horizontal))
+	down := align(sided(k.st.AlignSelf, k, nil, vertical))
+	x := staticFromAlignment(across, span{o.static.x, o.static.x})
+	y := staticFromAlignment(down, span{o.static.y, o.static.y + o.tall})
+	if o.byRight {
+		x.align.keyword, x.align.fallback = flipEdge(x.align.keyword), flipEdge(x.align.fallback)
+	}
+
+	return x, y
 }
 
 // standsByRight reports whether out-of-flow box k, of bidi level level on its line, stands
