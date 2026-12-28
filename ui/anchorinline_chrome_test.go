@@ -50,6 +50,68 @@ func TestATipInAPositionedInlineStandsAtItsAnchor(t *testing.T) {
 			span := html.Span(ui.Class(placing), html.Div(ui.Text("x "), anchor()), ui.Text("aa "), tip)
 			return html.Div(ui.Class("list"), html.Div(span), tall())
 		}},
+		{"before the inline", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text("cc "), tip)
+			return html.Div(ui.Class("list"), html.Div(ui.Text("x "), anchor(), ui.Text(" "), span), tall())
+		}},
+		{"after the inline", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text("cc "), tip)
+			return html.Div(ui.Class("list"), html.Div(ui.Text("x "), span, ui.Text(" "), anchor()), tall())
+		}},
+		{"in an inline block beside the inline", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text("cc "), tip)
+			held := html.Div(css.Style("display: inline-block"), html.Div(ui.Text("i "), anchor()))
+			return html.Div(ui.Class("list"), html.Div(ui.Text("x "), held, ui.Text(" "), span), tall())
+		}},
+		{"an inline round the inline", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text("cc "), tip)
+			round := html.Span(ui.Class("anchor"), ui.Text("bb "), span)
+			return html.Div(ui.Class("list"), html.Div(ui.Text("x "), round), tall())
+		}},
+		{"in an inline beside the one round it", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text("cc "), tip)
+			list := html.Div(ui.Text("x "), html.Span(anchor()), ui.Text(" "), html.Span(ui.Text("d "), span))
+			return html.Div(ui.Class("list"), list, tall())
+		}},
+		{"in the lines round the inline's block", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text("cc "), tip)
+			return html.Div(ui.Class("list"), ui.Text("x "), anchor(), html.Div(span), tall())
+		}},
+		{"in a block beside the inline", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text("cc "), tip)
+			return html.Div(ui.Class("list"), html.Div(anchor()), ui.Text("x "), span, tall())
+		}},
+		{"in the lines before a block", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text("cc "), tip)
+			return html.Div(ui.Class("list"), ui.Text("x "), anchor(), html.Div(ui.Text("b")), span, tall())
+		}},
+		{"in a float beside the inline", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text("cc "), tip)
+			float := html.Div(css.Style("float: left"), anchor())
+			return html.Div(ui.Class("list"), html.Div(float, ui.Text("x "), span), tall())
+		}},
+		{"after the block that holds the tip", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text("cc "), html.Div(ui.Text("b "), tip), anchor())
+			return html.Div(ui.Class("list"), html.Div(ui.Text("x "), span), tall())
+		}},
+		{"before an inline a block cuts", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text("cc "), tip, html.Div(ui.Text("b")))
+			return html.Div(ui.Class("list"), html.Div(ui.Text("x "), anchor(), ui.Text(" "), span), tall())
+		}},
+		{"after an inline a block cuts", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text("cc "), tip, html.Div(ui.Text("b")), ui.Text("d "))
+			return html.Div(ui.Class("list"), html.Div(ui.Text("x "), span, anchor()), tall())
+		}},
+		{"in an absolute box beside the inline", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text("cc "), tip)
+			held := html.Div(css.Style("position: absolute"), anchor())
+			return html.Div(ui.Class("list", "positioned"), html.Div(held, ui.Text("x "), span), tall())
+		}},
+		{"in a float before a block", func(placing string, tip *ui.Node) *ui.Node {
+			span := html.Span(ui.Class(placing), ui.Text("cc "), tip)
+			float := html.Div(css.Style("float: left"), anchor())
+			return html.Div(ui.Class("list"), float, html.Div(ui.Text("b")), span, tall())
+		}},
 		{"in the paragraph before", func(placing string, tip *ui.Node) *ui.Node {
 			span := html.Span(ui.Class(placing), ui.Text("aa "), tip)
 			return html.Div(ui.Class("list"), html.Div(ui.Text("x "), anchor()), html.Div(ui.Text("x "), span), tall())

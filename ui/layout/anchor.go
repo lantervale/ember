@@ -318,14 +318,81 @@ func inScope(a, b *box.Box, name string) bool {
 	return true
 }
 
-// above is the box over x on the way up to cb: cb itself where it is an inline element that
-// holds x in a block, whose box stands in the box round that inline.
+// above is the box over x on the way up to cb. It is cb itself where cb is an inline element
+// that places boxes and x is in it, or stands in the lines that hold cb: Chrome takes an
+// anchor from all of those lines.
 func above(x, cb *box.Box) *box.Box {
-	if cb != nil && cb.Node != nil && x.HeldBetween(cb.Node) {
+	if cb == nil || cb.Node == nil || cb.Style == nil || cb.Style.Display != computed.Inline {
+		return x.Parent
+	}
+	// a block in cb cuts it into parts, each a box of its own
+	inPart := x.Parent != nil && x.Parent.Node == cb.Node
+	if inPart || x.HeldBetween(cb.Node) || sharesLines(x, cb) {
 		return cb
 	}
 
 	return x.Parent
+}
+
+// sharesLines reports whether x stands in the lines that hold inline, or floats among them:
+// no block stands between the two in their container.
+func sharesLines(x, inline *box.Box) bool {
+	container := elementRound(inline)
+	if x.Node == nil || container == nil || elementRound(x) != container {
+		return false
+	}
+	from, to := childOf(container.Node, x.Node), childOf(container.Node, inline.Node)
+	if from == nil || to == nil || outOfFlow(styleOf(from).Position) || breaksLines(from) {
+		return false
+	}
+
+	return noBlockBetween(from, to) || noBlockBetween(to, from)
+}
+
+// elementRound is the box of the nearest element that is no inline above b.
+func elementRound(b *box.Box) *box.Box {
+	round := b.Parent
+	for round != nil && (round.Node == nil || isInline(round.Node)) {
+		round = round.Parent
+	}
+
+	return round
+}
+
+// childOf is the child of container that is e or holds it, nil for none.
+func childOf(container, e *dom.Node) *dom.Node {
+	for e != nil && dom.DrawnIn(e) != container {
+		e = dom.DrawnIn(e)
+	}
+
+	return e
+}
+
+// noBlockBetween reports whether to comes after from, or is it, with no block between them.
+func noBlockBetween(from, to *dom.Node) bool {
+	for n := from; n != nil; n = dom.NextSibling(n) {
+		if n == to {
+			return true
+		}
+		if breaksLines(n) {
+			return false
+		}
+	}
+
+	return false
+}
+
+// breaksLines reports whether n is a block in the flow, which ends the lines before it.
+func breaksLines(n *dom.Node) bool {
+	if n.IsText() {
+		return false
+	}
+	st := styleOf(n)
+	if st.Display == computed.DisplayNone || st.Display == computed.Contents {
+		return false
+	}
+
+	return st.Float == computed.FloatNone && !outOfFlow(st.Position) && isBlockLevel(st)
 }
 
 // placedIn reports whether cb places x, an absolutely or fixed positioned box.

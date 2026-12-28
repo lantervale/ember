@@ -35,3 +35,24 @@ func TestAnAnchoredTipIsMeasuredFromTheInlineThatPlacesIt(t *testing.T) {
 	d.ScrollBy(list, geom.V2(0, 30))
 	under("once it has scrolled")
 }
+
+// TestATipInAnInlineTakesAnAnchorFromTheSameLines puts the anchor beside the inline element
+// that places the tip, and then a block between the two, which leaves the tip no anchor.
+func TestATipInAnInlineTakesAnAnchorFromTheSameLines(t *testing.T) {
+	anchor := Div(Attr("style", "display: inline-block; width: 27px; height: 5px; anchor-name: --a"))
+	between := Div(Text("b"))
+	tip := Div(Attr("style", "position: absolute; height: 5px; width: anchor-size(--a width)"))
+	placing := Span(Attr("style", "position: relative"), Text("cc "), tip)
+	row := Div(anchor, between, placing)
+	d := usualDocument()
+	d.Body().Append(row)
+	width := func() float32 {
+		d.Layout(geom.V2(400, 300))
+
+		return tip.Box().W
+	}
+
+	assert.Zero(t, width())
+	between.Remove()
+	assert.InDelta(t, 27, width(), 0.01)
+}
