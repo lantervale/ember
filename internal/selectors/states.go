@@ -81,7 +81,7 @@ func editable(e *dom.Node) bool {
 		typed := e.Behaviour() == dom.NoBehaviour && slices.Contains(dates, inputType(e))
 		return typed && usable(e)
 	}
-	for p := e; p != nil; p = p.Parent() {
+	for p := e; p != nil; p = dom.ParentOf(p) {
 		if v, ok := p.Attr("contenteditable"); ok {
 			switch ASCIILower(v) {
 			case "", "true", "plaintext-only":

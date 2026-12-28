@@ -288,7 +288,7 @@ func (r *restyler) walkAncestors(root *dom.Node) {
 	}
 	a := &ancestors{}
 	var above []*dom.Node
-	for p := root.Parent(); p != nil; p = p.Parent() {
+	for p := dom.ParentOf(root); p != nil; p = dom.ParentOf(p) {
 		above = append(above, p)
 	}
 	for i := len(above) - 1; i >= 0; i-- {
@@ -873,7 +873,7 @@ func (r *restyler) baseSelect(x *ctx, n *dom.Node, casc cascaded, inline []rules
 func (r *restyler) transitOf(x *ctx, n *dom.Node) {
 	if r.transit != nil {
 		x.transit, x.moving, x.transits = r.transit, n, r.transits(n)
-		if p := n.Parent(); p != nil && r.afterChange != nil {
+		if p := dom.ParentOf(n); p != nil && r.afterChange != nil {
 			x.afterParent = r.afterChange(p)
 		}
 	}

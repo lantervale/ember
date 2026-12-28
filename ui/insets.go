@@ -39,13 +39,13 @@ func (d *Document) resolvedInset(n *Node, name string) (string, bool) {
 	across := insets[(side+2)%4]
 	switch st.Position {
 	case computed.Relative:
-		ref := d.contentSize(n.Parent())
+		ref := d.contentSize(dom.ParentOf(n))
 		return relativeInset(own, across, along(ref, side)), true
 	case computed.Sticky:
 		if own.Kind == computed.Auto {
 			return "auto", true
 		}
-		ref := d.contentSize(n.Parent())
+		ref := d.contentSize(dom.ParentOf(n))
 		return pixelsOf(own.At(along(ref, side))), true
 	case computed.Absolute, computed.FixedPosition:
 		return d.placedInset(n, st, side, own, across), true
@@ -117,7 +117,7 @@ func (d *Document) placedInset(n *Node, st *computed.Computed, side int, own, ac
 // fixed positioned n: its nearest positioned ancestor, or one holding
 // fixed boxes for a fixed n; nil for the viewport.
 func (d *Document) containingBlock(n *Node, st *computed.Computed) *Node {
-	for p := n.Parent(); p != nil; p = p.Parent() {
+	for p := dom.ParentOf(n); p != nil; p = dom.ParentOf(p) {
 		ps := dom.Data(p).Style
 		if ps == nil || ps.Display == computed.Contents || d.tree.Of[p] == nil {
 			continue // one of display: contents has no box to hold another in

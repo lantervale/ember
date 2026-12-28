@@ -380,7 +380,7 @@ type filterGraphs interface {
 // holding one, read for an element of size points; nil for none.
 func (d *Document) svgFilter(id string, size geom.Vec2) *fx.Graph {
 	var g *fx.Graph
-	d.html.Walk(func(n *dom.Node) bool {
+	d.top().Walk(func(n *dom.Node) bool {
 		if g != nil || n.IsText() {
 			return false
 		}

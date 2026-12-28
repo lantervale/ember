@@ -299,7 +299,7 @@ func (t *Transitions) animate() bool {
 		hidden := hiddenNode(n)
 		if t.animated(n, displayIndex) {
 			// What its own animations make of its display hides nothing.
-			hidden = hiddenNode(n.Parent())
+			hidden = hiddenNode(dom.ParentOf(n))
 		}
 		if a.restyled || t.rekey || hidden != a.hidden {
 			t.matchAnimations(n, a, hidden)
@@ -606,7 +606,7 @@ func (t *Transitions) probeWith(n *dom.Node, decls []*rules.Declaration, p probi
 		return dom.Data(above).Style
 	}
 	if pseudo := dom.PseudoOf(n); pseudo != dom.NoPseudo {
-		origin := n.Parent()
+		origin := dom.ParentOf(n)
 		if s := r.generated(origin, styleOf(origin), t.rem(), pseudo.String()); s != nil {
 			return s
 		}
@@ -615,7 +615,7 @@ func (t *Transitions) probeWith(n *dom.Node, decls []*rules.Declaration, p probi
 	if n == t.root {
 		return r.compute(n, nil, 0)
 	}
-	return r.compute(n, styleOf(n.Parent()), t.rem())
+	return r.compute(n, styleOf(dom.ParentOf(n)), t.rem())
 }
 
 func (t *Transitions) rem() float32 { return dom.Data(t.root).Style.Font.Size }
@@ -835,7 +835,7 @@ func (an *animation) running() bool {
 // generated node's element, which styles it.
 func restyle(n *dom.Node) {
 	if dom.PseudoOf(n) != dom.NoPseudo {
-		n = n.Parent()
+		n = dom.ParentOf(n)
 	}
 	dom.Data(n).Dirty |= dom.DirtyStyle
 	dom.MarkAbove(n)
@@ -843,7 +843,7 @@ func restyle(n *dom.Node) {
 
 // hiddenNode reports whether n or an element above it is display: none.
 func hiddenNode(n *dom.Node) bool {
-	for ; n != nil; n = n.Parent() {
+	for ; n != nil; n = dom.ParentOf(n) {
 		if s := dom.Data(n).Style; s != nil && s.Display == computed.DisplayNone {
 			return true
 		}
@@ -855,7 +855,7 @@ func hiddenNode(n *dom.Node) bool {
 // while its element keeps it.
 func (t *Transitions) live(n *dom.Node) bool {
 	if p := dom.PseudoOf(n); p != dom.NoPseudo {
-		d := dom.Data(n.Parent())
+		d := dom.Data(dom.ParentOf(n))
 		if d.Before != n && d.After != n {
 			return false
 		}

@@ -16,7 +16,7 @@ const (
 // MarkAbove tells the ancestors of n that something below them changed, each which of
 // its children it stands under.
 func MarkAbove(n *Node) {
-	for c, p := n, n.parent; p != nil; c, p = p, p.parent {
+	for c, p := n, ParentOf(n); p != nil; c, p = p, ParentOf(p) {
 		p.markBelow(c)
 	}
 }

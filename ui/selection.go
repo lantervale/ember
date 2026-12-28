@@ -109,7 +109,7 @@ func (d *Document) Select(anchor, focus Position) {
 
 // SelectAll selects all the text of the Document that takes a selection,
 // as Cmd+A or Ctrl+A does, and reports whether there is any.
-func (d *Document) SelectAll() bool { return d.SelectContents(d.html) }
+func (d *Document) SelectAll() bool { return d.SelectContents(d.top()) }
 
 // SelectContents selects the text inside n that takes a selection, from
 // its first character to its last, and reports whether there is any.
@@ -152,7 +152,7 @@ func (d *Document) setSelection(anchor, focus Position) {
 	}
 	s.anchor, s.focus = anchor, focus
 	d.replay.repaint = true
-	d.events = append(d.events, SelectionChanged{Node: d.body})
+	d.events = append(d.events, SelectionChanged{Node: d.unfocused()})
 }
 
 // keepSelection drops a selection whose ends left the Document, and one
@@ -203,7 +203,7 @@ func (d *Document) textRuns() []*Node {
 	if d.tree == nil {
 		return nil
 	}
-	d.html.Walk(func(n *Node) bool {
+	d.top().Walk(func(n *Node) bool {
 		if n.IsText() {
 			if b := d.tree.Of[n]; b != nil && b.Kind == box.TextRun && (len(b.Lines) > 0 || dom.Data(n).Letter() != nil) {
 				s.runs = append(s.runs, n)
@@ -595,21 +595,21 @@ func treeBefore(a, b *Node) bool {
 	da, db := depth(a), depth(b)
 	x, y := a, b
 	for ; da > db; da-- {
-		x = x.Parent()
+		x = dom.ParentOf(x)
 	}
 	for ; db > da; db-- {
-		y = y.Parent()
+		y = dom.ParentOf(y)
 	}
 	if x == y {
 		return x == a
 	}
-	for x.Parent() != y.Parent() {
-		x, y = x.Parent(), y.Parent()
+	for dom.ParentOf(x) != dom.ParentOf(y) {
+		x, y = dom.ParentOf(x), dom.ParentOf(y)
 	}
-	if x.Parent() == nil {
+	if dom.ParentOf(x) == nil {
 		return false
 	}
-	for c := range dom.ChildrenOf(x.Parent()) {
+	for c := range dom.ChildrenOf(dom.ParentOf(x)) {
 		if c == x || c == y {
 			return c == x
 		}
@@ -619,14 +619,14 @@ func treeBefore(a, b *Node) bool {
 
 func depth(n *Node) int {
 	k := 0
-	for ; n != nil; n = n.Parent() {
+	for ; n != nil; n = dom.ParentOf(n) {
 		k++
 	}
 	return k
 }
 
 func nodeInside(n, e *Node) bool {
-	for ; n != nil; n = n.Parent() {
+	for ; n != nil; n = dom.ParentOf(n) {
 		if n == e {
 			return true
 		}
@@ -735,13 +735,13 @@ func (d *Document) joined(a, b *Node) bool {
 	if container(d.tree.Of[a]) != container(d.tree.Of[b]) || !selects(d.tree.Of[b].Style) {
 		return false
 	}
-	top := a.Parent()
-	for ; top != nil && !nodeInside(b, top); top = top.Parent() {
+	top := dom.ParentOf(a)
+	for ; top != nil && !nodeInside(b, top); top = dom.ParentOf(top) {
 		if !plainInline(top) {
 			return false
 		}
 	}
-	for e := b.Parent(); e != nil && e != top; e = e.Parent() {
+	for e := dom.ParentOf(b); e != nil && e != top; e = dom.ParentOf(e) {
 		if !plainInline(e) {
 			return false
 		}
@@ -802,9 +802,9 @@ func emptyInline(n *Node) bool {
 // blockAt is the text of the block p's text is in, as a triple click
 // takes it.
 func (d *Document) blockAt(p Position) (Position, Position) {
-	e := p.Node.Parent()
-	for e != nil && e.Parent() != nil && inlineLevel(e) {
-		e = e.Parent()
+	e := dom.ParentOf(p.Node)
+	for e != nil && dom.ParentOf(e) != nil && inlineLevel(e) {
+		e = dom.ParentOf(e)
 	}
 	if first, last, ok := d.textIn(e); ok {
 		return first, last
@@ -832,7 +832,7 @@ func inlineLevel(e *Node) bool {
 // flexItem reports a child of a flex or grid container, a block whatever
 // its display.
 func flexItem(e *Node) bool {
-	p := e.Parent()
+	p := dom.ParentOf(e)
 	if p == nil || dom.Data(p).Style == nil {
 		return false
 	}
@@ -864,7 +864,7 @@ func (d *Document) wholes(start, end Position) (Position, Position) {
 // run of such elements, nil for none.
 func allOf(n *Node) *Node {
 	var all *Node
-	for e := n.Parent(); e != nil; e = e.Parent() {
+	for e := dom.ParentOf(n); e != nil; e = dom.ParentOf(e) {
 		st := dom.Data(e).Style
 		if st == nil || st.UserSelect != computed.SelectAll {
 			break
@@ -1240,7 +1240,7 @@ func (d *Document) textBetween(start, end Position) string {
 		return ""
 	}
 	c := copier{d: d, start: start, end: end}
-	c.node(d.html)
+	c.node(d.top())
 	return c.out.String()
 }
 

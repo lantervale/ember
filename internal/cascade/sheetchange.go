@@ -117,7 +117,7 @@ func named(c selectors.Compound) bool {
 
 // of reports whether n has one of k.
 func (k *keys) of(n *dom.Node) bool {
-	if k.tags[n.Tag()] || n.ID() != "" && k.ids[n.ID()] || k.root && n.Parent() == nil {
+	if k.tags[n.Tag()] || n.ID() != "" && k.ids[n.ID()] || k.root && dom.ParentOf(n) == nil {
 		return true
 	}
 	if len(k.classes) > 0 && slices.ContainsFunc(dom.ClassesOf(n), func(c dom.Class) bool { return k.classes[c.Name] }) {

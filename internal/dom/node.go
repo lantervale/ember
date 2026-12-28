@@ -121,6 +121,17 @@ func (n *Node) IsText() bool { return n.tag == TextTag }
 func StateOf(n *Node) State   { return n.state }
 func (n *Node) Parent() *Node { return n.parent }
 
+// ParentOf is n's parent, nil for the top of a page: the engine takes no parent for the
+// root, and never meets the document or the fragment the root may be in.
+func ParentOf(n *Node) *Node {
+	p := n.parent
+	if p != nil && (p.is == aDocument || p.is == aFragment) {
+		return nil
+	}
+
+	return p
+}
+
 // Box is the element's border box after the last layout, in the
 // document's space, the rectangle Chrome's getBoundingClientRect gives:
 // none under a display: none element.

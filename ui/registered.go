@@ -11,7 +11,7 @@ func (d *Document) register(definition any, define func(defined any) (any, error
 		return err
 	}
 	d.registered = append(d.registered, definition)
-	dom.Data(d.html).Dirty |= dom.DirtyStyle
+	dom.Data(d.top()).Dirty |= dom.DirtyStyle
 
 	return nil
 }

@@ -3,6 +3,7 @@ package ui
 import (
 	"math"
 
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
 )
 
@@ -20,7 +21,7 @@ func isListbox(n *Node) bool { return roleOf(n) == "listbox" }
 
 // listboxOf is the listbox n is in, or is, nil for none.
 func listboxOf(n *Node) *Node {
-	for p := n; p != nil; p = p.Parent() {
+	for p := n; p != nil; p = dom.ParentOf(p) {
 		if isListbox(p) {
 			return p
 		}
@@ -29,7 +30,7 @@ func listboxOf(n *Node) *Node {
 }
 
 // isOption reports whether n is a listbox's option.
-func isOption(n *Node) bool { return roleOf(n) == roleOption && listboxOf(n.Parent()) != nil }
+func isOption(n *Node) bool { return roleOf(n) == roleOption && listboxOf(dom.ParentOf(n)) != nil }
 
 // listOptions are listbox's options, in tree order.
 func listOptions(listbox *Node) []*Node {
@@ -79,7 +80,7 @@ func (d *Document) listboxClick(n *Node) bool {
 	if !isOption(n) {
 		return false
 	}
-	lb := listboxOf(n.Parent())
+	lb := listboxOf(dom.ParentOf(n))
 	if selectOption(lb, n) {
 		d.fire(lb, control.Changed)
 	} else if n == d.lastPress && d.clock-d.lastPressAt <= doubleClick && !ariaDisabled(n) {

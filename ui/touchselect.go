@@ -137,7 +137,7 @@ func (d *Document) showHandles() {
 				Attr("data-side", side),
 				Attr("aria-hidden", "true"),
 			)
-			dom.Carry(d.html, ts.handles[i])
+			dom.Carry(d.top(), ts.handles[i])
 		}
 	}
 	ts.shownFor = [2]Position{d.sel.anchor, d.sel.focus}

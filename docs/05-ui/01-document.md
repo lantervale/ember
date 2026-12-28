@@ -162,6 +162,14 @@ The conditions are `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight` (in points),
 | `ui.InstantScrolls()` | off | the wheel, the keys and a click on a scrollbar's track scroll at once instead of gliding ([below](#wheel-and-glide)) |
 | `ui.RightDragSelects()` | off | a drag of the right button selects text, as the left button's does ([Events](04-events.md#selected-text), [decision 0109](../99-decisions/0109-a-right-drag-selects-text-only-where-a-document-asks.md)) |
 
+### A page that was read
+
+`ui.Page(document)` is for a program that reads web pages. The Document then shows the page under `document`, a document node the program made (`dom.NewOfKind`), and makes no `html` and `body` of its own ([decision 0322](../99-decisions/0322-one-tree-in-package-dom.md)):
+
+- `d.HTML()` and `d.Body()` are those of the page as it stands. When one is replaced, the next frame shows the new one, scrolled where the page was.
+- A page without one gives an empty element of no page: what is put in it is no part of the page. To know whether it has one, ask the document node.
+- Events go up to the document node, so a callback that must outlive a `body` goes there: `ui.OnKey(heard).Apply(document)`.
+
 ### Browser sheets
 
 `ui.BrowserSheets()` is for pages written for browsers. It applies to every sheet and style attribute of the Document, wherever it stands among the other options:

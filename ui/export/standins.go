@@ -66,7 +66,7 @@ func writtenAs(n *dom.Node) dom.Tag {
 func tableTag(n *dom.Node) dom.Tag {
 	table := n
 	for table != nil && partTag(table) != dom.Table {
-		table = table.Parent()
+		table = dom.ParentOf(table)
 	}
 	if table == nil || !wellFormed(table) {
 		return dom.Unknown

@@ -27,7 +27,7 @@ func (d *Document) resetField(n *Node) *Node {
 		}
 		return nil
 	}
-	if p := n.Parent(); p != nil {
+	if p := dom.ParentOf(n); p != nil {
 		for f := range dom.ChildrenOf(p) {
 			if !f.IsText() && textOf(d.machine(f)) != nil {
 				return f

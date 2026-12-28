@@ -62,7 +62,7 @@ func barOf(w *Node) *Node {
 
 // windowOf is the window n is in, or is, nil for none.
 func windowOf(n *Node) *Node {
-	for p := n; p != nil; p = p.Parent() {
+	for p := n; p != nil; p = dom.ParentOf(p) {
 		if opens(p) && barOf(p) != nil {
 			return p
 		}

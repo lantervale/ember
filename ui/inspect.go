@@ -30,7 +30,7 @@ func (d *Document) resolvedByLayout(n *Node, name string) (string, bool) {
 // inGrid reports whether n is laid out in its parent's grid: a grid container is a
 // subgrid only there.
 func (d *Document) inGrid(n *Node) bool {
-	parent := n.Parent()
+	parent := dom.ParentOf(n)
 	if parent == nil {
 		return false
 	}
@@ -123,7 +123,7 @@ func (d *Document) restyled() {
 	d.take()
 
 	const own = dom.DirtyStyle | dom.DirtyTree | dom.DirtyState | dom.DirtyStyleText
-	root := dom.Data(d.html).Dirty
+	root := dom.Data(d.top()).Dirty
 	below := root&dom.DirtyDescendant != 0 && d.styledAt != d.changesNow()
 	if root&own != 0 || below || d.restated {
 		d.style()

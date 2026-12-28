@@ -115,7 +115,7 @@ func (r *restyler) flagAround(e *dom.Node, turn turning) {
 			}
 		}
 	}
-	for x := e; x != nil; x = x.Parent() {
+	for x := e; x != nil; x = dom.ParentOf(x) {
 		if x != e {
 			r.flag(x, false, turn)
 		}
@@ -173,7 +173,7 @@ type lookedAt struct {
 // what changed on e (turn) above or before them.
 func (r *restyler) flagUnder(e *dom.Node, turn turning) {
 	top := e
-	if p := e.Parent(); p != nil {
+	if p := dom.ParentOf(e); p != nil {
 		top = p
 	}
 	top.Walk(func(a *dom.Node) bool {
@@ -320,7 +320,7 @@ func (r *restyler) readAbove(changed []string) bool {
 // closedSlot reports whether n is held by a closed details other than as
 // its first summary: Chrome shows none of that, whatever its display.
 func closedSlot(n *dom.Node) bool {
-	p := n.Parent()
+	p := dom.ParentOf(n)
 	if p == nil || p.Behaviour() != dom.Disclosure {
 		return false
 	}

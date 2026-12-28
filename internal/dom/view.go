@@ -53,7 +53,7 @@ func SameDrawn(n *Node, kept []*Node) bool {
 }
 
 // DrawnIn is the node n is drawn in, whose style it inherits; nil for the root.
-func DrawnIn(n *Node) *Node { return n.parent }
+func DrawnIn(n *Node) *Node { return ParentOf(n) }
 
 // Shown is n's children in the order they show: as written, but in a details, whose
 // summary stands first wherever it is written.

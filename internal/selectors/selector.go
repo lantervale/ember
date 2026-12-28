@@ -173,7 +173,7 @@ func (s Selector) matchFrom(i int, e, scope, top *dom.Node) bool {
 	}
 	switch s.combinators[i-1] {
 	case Child:
-		p := e.Parent()
+		p := dom.ParentOf(e)
 		return p != nil && s.matchFrom(i-1, p, scope, top)
 	case Next, Later:
 		for before := dom.PreviousSibling(e); before != nil; before = dom.PreviousSibling(before) {
@@ -190,7 +190,7 @@ func (s Selector) matchFrom(i int, e, scope, top *dom.Node) bool {
 		return false
 	case Descendant:
 	}
-	for p := e.Parent(); p != nil && p != top; p = p.Parent() {
+	for p := dom.ParentOf(e); p != nil && p != top; p = dom.ParentOf(p) {
 		if s.matchFrom(i-1, p, scope, top) {
 			return true
 		}

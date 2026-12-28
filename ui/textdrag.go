@@ -265,7 +265,7 @@ func (d *Document) showGhost() {
 	g := &d.textDrag
 	src := g.field
 	if src == nil {
-		src = g.place.Node.Parent()
+		src = dom.ParentOf(g.place.Node)
 	}
 	b := element(dom.Div, Class("ember-drag-image"), Attr("aria-hidden", "true"))
 	b.SetText(g.text)
@@ -274,7 +274,7 @@ func (d *Document) showGhost() {
 	}
 	styleAt(b, g.from.X-g.grab.X, g.from.Y-g.grab.Y)
 	g.ghost = b
-	dom.Carry(d.html, b)
+	dom.Carry(d.top(), b)
 }
 
 // endTextDrag ends the drag, its ghost gone.
