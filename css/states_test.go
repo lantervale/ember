@@ -55,6 +55,9 @@ func styles(root *dom.Node) map[*dom.Node]styled {
 			return true
 		}
 		d := dom.Data(n)
+		if d.Style == nil {
+			return true
+		}
 		s := styled{own: d.Style.Clone()}
 		if d.Before != nil {
 			s.before, s.has[0] = dom.Data(d.Before).Style.Clone(), true
@@ -85,11 +88,12 @@ func stale(root *dom.Node, sheets []*Sheet) []string {
 	return out
 }
 
-// marked are the ids of the elements with a red background, sorted.
+// marked are the ids of the elements with a red background, sorted. What stands in a
+// closed details has no style.
 func marked(ids map[string]*dom.Node) string {
 	var out []string
 	for id, n := range ids {
-		if styleOf(n).Background == hex("#f00") {
+		if st := styleOf(n); st != nil && st.Background == hex("#f00") {
 			out = append(out, id)
 		}
 	}
@@ -111,7 +115,7 @@ func TestAStateRestylesWhatItsSelectorsReach(t *testing.T) {
 		{"a sibling below", ".menu:hover .label + .row > .item { background-color: #f00 }", "menu", dom.Hover, "item"},
 		{"a sibling of a descendant", ".menu:hover .row ~ a { background-color: #f00 }", "menu", dom.Hover, "link"},
 		{":not()", ".item { background-color: #f00 } .menu:not(:hover) .item { background-color: #00f }",
-			"menu", dom.Hover, "in inner item tail"},
+			"menu", dom.Hover, "in item tail"},
 		{":is()", ":is(.menu:hover, .none) .item { background-color: #f00 }", "menu", dom.Hover, "item"},
 		{":where()", ":where(.menu:hover) > .label { background-color: #f00 }", "menu", dom.Hover, "label"},
 		{":is() of a complex selector", ".item:is(.menu:hover .row *) { background-color: #f00 }", "menu", dom.Hover, "item"},
@@ -132,7 +136,7 @@ func TestAStateRestylesWhatItsSelectorsReach(t *testing.T) {
 		{"checked", "input:checked ~ span { background-color: #f00 }", "box", dom.Checked, "tail"},
 		{"disabled", "input:disabled + .item { background-color: #f00 }", "box", dom.Disabled, "tail"},
 		{"enabled", ".item { background-color: #f00 } input:enabled + .item { background-color: #00f }",
-			"box", dom.Disabled, "in inner item oitem tail"},
+			"box", dom.Disabled, "in item oitem tail"},
 		{"an open details", "details:open .item { background-color: #f00 }", "more", dom.Open, "inner"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

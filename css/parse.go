@@ -30,6 +30,8 @@ type Component struct {
 	// Tainted marks a value attr() produced, or one read from it
 	// (taint.go).
 	Tainted bool
+	// end is where what stands after it starts, in the text its tokens are of.
+	end uint32
 }
 
 func (c Component) String() string {
@@ -124,7 +126,7 @@ func Load(fsys fs.FS, name string, opts ...ParseOption) (*Sheet, []Warning, erro
 // is dropped with a warning, as browsers drop it, and the rest is kept.
 func Parse(name, src string, opts ...ParseOption) (*Sheet, []Warning) {
 	src = preprocess(src) // the names of the sheet are parts of the text it keeps
-	p := parser{file: name, toks: Tokenize(src)}
+	p := parser{file: name, src: src, toks: Tokenize(src)}
 	for _, o := range opts {
 		o(&p)
 	}
@@ -149,7 +151,8 @@ func Parse(name, src string, opts ...ParseOption) (*Sheet, []Warning) {
 
 // ParseInline reads a style attribute's declarations.
 func ParseInline(src string, opts ...ParseOption) ([]Declaration, []Warning) {
-	p := parser{toks: Tokenize(src)}
+	src = preprocess(src)
+	p := parser{src: src, toks: Tokenize(src)}
 	for _, o := range opts {
 		o(&p)
 	}
@@ -163,7 +166,8 @@ type languageStyleReader struct{}
 func init() { cascade.StyleReaderPlug = languageStyleReader{} }
 
 func (languageStyleReader) Declared(text string, browser bool) ([]Declaration, []Warning) {
-	p := parser{toks: Tokenize(text), browser: browser}
+	text = preprocess(text)
+	p := parser{src: text, toks: Tokenize(text), browser: browser}
 
 	return p.inline()
 }
@@ -177,7 +181,10 @@ func (p *parser) inline() ([]Declaration, []Warning) {
 }
 
 type parser struct {
-	file  string
+	file string
+	// src is the text toks are of, as Tokenize split it; "" where no declaration is to
+	// keep its place in it.
+	src   string
 	toks  []Token
 	i     int
 	warns []Warning
@@ -997,6 +1004,14 @@ func (p *parser) skipAtRule() {
 }
 
 func (p *parser) component() Component {
+	c := p.componentOpen()
+	c.end = p.peek().at
+
+	return c
+}
+
+// componentOpen is component without its end.
+func (p *parser) componentOpen() Component {
 	t := p.next()
 	var closer Kind
 	switch t.Kind {
@@ -1082,8 +1097,12 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 		return Declaration{}, false
 	}
 	written, foreign := d.name, false
+	d.text = p.textOf(d.value)
 	if !p.vendorProperty(&d) {
 		return Declaration{}, false
+	}
+	if d.name != written {
+		d.text = "" // a vendor's property, whose words may have been read as plain ones
 	}
 	d.standPhysically()
 	if d.name == "page-break-inside" {
@@ -1121,6 +1140,24 @@ func (p *parser) declaration(part []Component) (Declaration, bool) {
 		p.warnOfUnmoved(&d)
 	}
 	return d.declaration(p.origin, late, p.sources.next()), true
+}
+
+// textOf is value as it stands in the text p reads, "" where the text does not say it:
+// one that holds a vendor's word, which is read as a plain one.
+func (p *parser) textOf(value []Component) string {
+	if p.src == "" || len(value) == 0 || vendorWord(value) {
+		return ""
+	}
+
+	return p.src[value[0].at:value[len(value)-1].end]
+}
+
+func vendorWord(value []Component) bool {
+	return slices.ContainsFunc(value, func(c Component) bool {
+		word := c.Kind == Ident || c.Kind == Function
+
+		return word && strings.HasPrefix(c.Text, "-") || vendorWord(c.Args)
+	})
 }
 
 // checkSiblings holds d, whose value waits for the element's place among its siblings

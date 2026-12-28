@@ -6787,6 +6787,7 @@ css/css-break/br-clear-all.html ref
 css/css-break/break-at-end-container-edge-000.html ref
 css/css-break/break-at-end-container-edge-001.html ref
 css/css-break/break-at-end-container-edge-002.html ref
+css/css-break/break-at-end-container-edge-003.html ref
 css/css-break/break-at-end-container-edge-004.html ref
 css/css-break/break-at-end-container-edge-005.html ref
 css/css-break/break-between-avoid-000.html ref
@@ -7114,6 +7115,8 @@ css/css-break/grid/subgrid/subgrid-item-fragmentation-005.html ref
 css/css-break/ink-overflow-002.html ref
 css/css-break/inline-with-float-001.html ref
 css/css-break/inline-with-float-002.html ref
+css/css-break/line-pushed-by-float-000.html ref
+css/css-break/line-pushed-by-float-001.html ref
 css/css-break/margin-after-overflowed-block.html ref
 css/css-break/margin-at-break-001.html ref
 css/css-break/margin-at-break-002.html ref
@@ -7257,6 +7260,7 @@ css/css-break/tall-float-pushed-to-next-fragmentainer-002.html ref
 css/css-break/tall-line-in-short-fragmentainer-000.html ref
 css/css-break/tall-line-in-short-fragmentainer-001.html ref
 css/css-break/tall-line-in-short-fragmentainer-002.html ref
+css/css-break/text-indent-and-wide-float.html ref
 css/css-break/trailing-child-margin-001.html ref
 css/css-break/trailing-child-margin-003.html ref
 css/css-break/transform-000.html ref
@@ -7281,6 +7285,7 @@ css/css-break/widows-orphans-016.html ref
 css/css-break/widows-orphans-017.html ref
 css/css-break/widows-orphans-018.html ref
 css/css-break/widows-orphans-019.html ref
+css/css-break/widows-orphans-020.html ref
 css/css-break/widows-orphans-022.html ref
 css/css-break/widows-orphans-023.html ref
 css/css-break/will-change-filter.html ref
@@ -13031,6 +13036,8 @@ css/css-text/white-space/white-space-pre-011.html ref
 css/css-text/white-space/white-space-pre-051.html ref
 css/css-text/white-space/white-space-pre-052.html ref
 css/css-text/white-space/white-space-pre-wrap-justify-001.html ref
+css/css-text/white-space/white-space-pre-wrap-justify-002.html ref
+css/css-text/white-space/white-space-pre-wrap-justify-003.html ref
 css/css-text/white-space/white-space-pre-wrap-justify-004.html ref
 css/css-text/white-space/white-space-pre-wrap-justify-005.html ref
 css/css-text/white-space/white-space-pre-wrap-trailing-spaces-001.html ref

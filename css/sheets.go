@@ -56,13 +56,14 @@ func FetchSheets(fetch SheetFetcher) ui.DocumentOption {
 	return door.FetchSheets(fetch)
 }
 
-// KeepParsedSheets sets how many bytes of read stylesheets are kept for the next
-// Document that asks for the same text.
+// KeepParsedSheets sets how many bytes the read stylesheets kept for the next Document that
+// asks for the same text may take in memory, ui.DefaultKeptSheets until it is called.
 func KeepParsedSheets(limit int) {
 	ui.KeepParsedSheets(limit)
 }
 
-// KeptSheets is how many read stylesheets are kept, and the bytes of their text.
+// KeptSheets is the limit KeepParsedSheets set, and about how many bytes the kept
+// stylesheets take now.
 func KeptSheets() (int, int) {
 	return ui.KeptSheets()
 }

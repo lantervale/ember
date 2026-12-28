@@ -3,7 +3,6 @@ package main
 import (
 	"github.com/lantervale/ember/camera"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/render"
@@ -56,13 +55,7 @@ func newLabel(text string) *ui.Document {
 		selector.Tag("body"),
 		style.Padding(style.Px(16)),
 	)
-	doc := ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	doc := kit.NewDocument(
 		ui.Styles(style.Sheet("page", padded)),
 	)
 	doc.Body().Append(kit.Label(text))

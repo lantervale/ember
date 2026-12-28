@@ -17,7 +17,7 @@ go mod init example.com/hello
 GOPROXY=direct go get github.com/lantervale/ember@main
 ```
 
-`GOPROXY=direct` asks the repository for its latest `main`, where Go's module proxy can answer with a commit an hour old and the compiler then fails on a name this guide uses (`undefined: style.CenterChildren`). In PowerShell, set it first: `$env:GOPROXY = "direct"`, then `go get github.com/lantervale/ember@main`. Once a release holds what the guide shows, a plain `go get github.com/lantervale/ember@latest` is enough.
+`GOPROXY=direct` asks the repository for its latest `main`, where Go's module proxy can answer with a commit an hour old and the compiler then fails on a name this guide uses (`undefined: ui.OnPointerCancel` is one). In PowerShell, set it first: `$env:GOPROXY = "direct"`, then `go get github.com/lantervale/ember@main`. The last release, v0.2.10, holds the kit and `html` but not all that `main` has added since; once a release holds what the guide shows, a plain `go get github.com/lantervale/ember@latest` is enough.
 
 Save the program below as `main.go` and run `go mod tidy`. The program loads wgpu-native, the WebGPU library, when it starts: one command fetches it, once, into your own caches, where every program run with `go run` or `go build` finds it:
 
@@ -35,7 +35,7 @@ Then `go run .` opens the window.
 
 ## The first screen
 
-A Document draws only what its program tells it to: `ui.Defaults` names the three sets that say what elements look like (the elements' own, the kit's, the controls'), and `kit.Theme()` gives the kit its colours. The kit's `Panel`, `Column`, `Row`, `Label`, `TextInput` and `Button` build the nodes, children as arguments, and `kit.Gap` and `kit.Padding` space them. A callback is given to the node with `ui.OnClick` or `ui.OnSubmit`; the field takes the focus at the start with `ui.Attr("autofocus", "")`, so a person can type at once.
+`kit.NewDocument` makes the Document with the look a program of the kit starts from: the three sets that say what elements look like (the elements' own, the kit's, the controls'), and the kit's colours. A Document made with `ui.NewDocument` draws only what its program tells it to, and the program names those sets itself with `ui.Defaults` ([The Document](../05-ui/01-document.md)). The kit's `Panel`, `Column`, `Row`, `Label`, `TextInput` and `Button` build the nodes, children as arguments, and `kit.Gap` and `kit.Padding` space them. A callback is given to the node with `ui.OnClick` or `ui.OnSubmit`; the field takes the focus at the start with `ui.Attr("autofocus", "")`, so a person can type at once.
 
 ## Style in Go
 

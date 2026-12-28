@@ -441,7 +441,7 @@ return out;`, &chromes)
 	d.Layout(geom.V2(800, 600))
 	nodes := append(d.Body().Children(), opt)
 	for i, n := range nodes {
-		s := dom.Data(n).Style
+		s := css.StyleOn(d, n)
 		lh := "normal"
 		if !s.LineHeight.Normal {
 			lh = compared["line-height"](s)

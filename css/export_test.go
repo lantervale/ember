@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/internal/counterstyles"
 	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
+	"github.com/lantervale/ember/ui"
 )
 
 // What the chrome suite (package css_test) asks Chrome about.
@@ -154,3 +155,8 @@ func DeclarationText(d *Declaration) string { return declarationText(d) }
 
 // EasingText is e in CSS.
 func EasingText(e computed.Easing) string { return easingText(e) }
+
+// StyleOn is the style of n, worked out where n stands in a hidden part, which keeps none.
+func StyleOn(d *ui.Document, n *ui.Node) *computed.Computed {
+	return door.Inside(d).Styled(n).Style()
+}

@@ -864,7 +864,10 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	}
 	whole, in := e, alpha
 	if b.Kind == box.Element {
-		alpha *= st.Opacity * heldOpacity(b)
+		alpha *= st.Opacity
+		if b.Held && !p.topLayer(b) {
+			alpha *= heldOpacity(b)
+		}
 	}
 	gap := p.stackGap(whole, p.s.Transform(), in, pseudo)
 	if alpha <= 0 && !p.probing {
@@ -1073,17 +1076,17 @@ func placedAlone(c *box.Box, st *computed.Computed) (placing, int) {
 	switch {
 	case c.Kind != box.Element:
 		return standsThrough, 0
+	case heldOpacity(c) < 1:
+		// it stacks inside the faint element, a stacking context
+		return standsWhole, zOf(c)
 	case startsContext(st):
 		if st.ZAuto {
 			return standsWhole, 0
 		}
 		return standsWhole, st.ZIndex
 	case c.Stacked:
-		// A block a faded or positioned inline element holds stacks with it, as that
-		// element does.
+		// A block a positioned inline element holds stacks with it, as that element does.
 		return standsWhole, c.StackZ
-	case heldOpacity(c) < 1:
-		return standsWhole, 0
 	case st.Position != computed.Static:
 		return standsInPlace, 0
 	case st.Float != computed.FloatNone:
@@ -1093,11 +1096,11 @@ func placedAlone(c *box.Box, st *computed.Computed) (placing, int) {
 	return standsInFlow, 0
 }
 
-// heldOpacity is the opacity a block takes from the inline elements it cuts: 1 for any
-// other box.
+// heldOpacity is the opacity b takes from the inline elements that hold it: 1 for a box
+// that is not Held.
 func heldOpacity(b *box.Box) float32 {
 	opacity := float32(1)
-	if !b.Cuts {
+	if !b.Held {
 		return opacity
 	}
 	for n := range b.HeldIn() {
@@ -1309,12 +1312,39 @@ func startsContext(st *computed.Computed) bool {
 		st.BlendMode != computed.BlendNormal || st.Isolate
 }
 
-// zOf is b's z-index, that of the inline element stacking it for a block one holds.
+// zOf is b's z-index, that of the inline element stacking it for a box one holds.
 func zOf(b *box.Box) int {
-	if b.Stacked && !startsContext(shown(b)) {
+	switch {
+	case b.Stacked && !startsContext(shown(b)):
 		return b.StackZ
+	case heldOpacity(b) < 1:
+		return faintZ(b)
 	}
+
 	return shown(b).ZIndex
+}
+
+// faintZ is the z-index of the outermost faint inline element holding b: b stacks inside
+// it, whatever its own.
+func faintZ(b *box.Box) int {
+	z := 0
+	for n := range b.HeldIn() {
+		if st := dom.Data(n).Shown; st.Opacity < 1 {
+			z = stackedAt(st)
+		}
+	}
+
+	return z
+}
+
+// stackedAt is the z-index an element of style st stacks at, zero for auto and for one
+// that is not positioned.
+func stackedAt(st *computed.Computed) int {
+	if st.Position == computed.Static || st.ZAuto {
+		return 0
+	}
+
+	return st.ZIndex
 }
 
 func sortZ(es []entry) {

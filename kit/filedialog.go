@@ -683,14 +683,6 @@ func glyphed(n, glyph *ui.Node) *ui.Node {
 	return n
 }
 
-func folderGlyph() *ui.Node {
-	return newText(
-		ui.Class("kit-folder-glyph"),
-		newText(ui.Class("kit-folder-tab")),
-		newText(ui.Class("kit-folder-body")),
-	)
-}
-
 func fileGlyph() *ui.Node {
 	return newText(ui.Class("kit-file-glyph"), newText(), newText())
 }
@@ -865,7 +857,7 @@ func (d *FileDialog) row(e *fileEntry) *ui.Node {
 	if e.dir {
 		size, glyph = "—", folderGlyph()
 	}
-	r := newRow(
+	r := newDataRow(
 		newCell(ui.Class("kit-file-name"), glyph, newText(ui.Text(path.Base(e.path)))),
 		newCell(ui.Text(d.date(e.mod))),
 		newCell(ui.Text(size)),

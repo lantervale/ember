@@ -18,7 +18,7 @@ const kwTable = "table"
 var displays = map[string]computed.Display{
 	"inline": computed.Inline, "block": computed.Block, "inline-block": computed.InlineBlock,
 	"flex": computed.FlexDisplay, kwInlineFlex: computed.InlineFlex, "grid": computed.GridDisplay,
-	"inline-grid": computed.InlineGrid, "none": computed.DisplayNone, "contents": computed.Contents,
+	"inline-grid": computed.InlineGrid, "none": computed.DisplayNone, kwContents: computed.Contents,
 	"list-item": computed.Block, "flow-root": computed.Block, kwTable: computed.Block,
 	kwInlineTable: computed.InlineBlock,
 	"table-row":   computed.Block, "table-cell": computed.Block, "table-row-group": computed.Block,
