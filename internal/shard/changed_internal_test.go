@@ -15,6 +15,7 @@ import (
 //nolint:gochecknoglobals // a list, never changed
 var others = []string{
 	"internal/agent",
+	"internal/apilist",
 	"internal/audiodevice",
 	"internal/blend",
 	"internal/chrome",
