@@ -892,7 +892,7 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 			continue
 		}
 		reverts = reverts || d.Keyword().RollsBack()
-		if long, ok := properties.Shorthands[d.Name()]; ok {
+		if long, ok := properties.SetAtOnce(d.Name()); ok {
 			for _, l := range long {
 				l = f.Place(l, d)
 				if pseudo == "" || properties.TakesProperty(pseudo, l) {
@@ -921,7 +921,7 @@ func (m *matcher) cascadeFor(list []applied, pseudo string, parent *computed.Com
 func writingModeIn(list []applied, mode computed.WritingMode) computed.WritingMode {
 	for i := len(list) - 1; i >= 0; i-- {
 		d := list[i].Decl
-		if d.Name() != computed.PropWritingMode {
+		if d.Name() != computed.PropWritingMode && d.Name() != properties.All {
 			continue
 		}
 		if d.Keyword() == rules.Initial {
@@ -986,6 +986,10 @@ func survives(a, b applied) bool {
 }
 
 func setsLonghand(d *rules.Declaration, name string) bool {
+	if d.Name() == properties.All {
+		return properties.SetByAll(name)
+	}
+
 	return d.Name() == name || slices.Contains(properties.Shorthands[d.Name()], name)
 }
 
