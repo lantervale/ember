@@ -10,12 +10,29 @@ import (
 // "kit-status-dot" while something is unsaved (SetDot). args go on the bar:
 // children, classes, an ID.
 func StatusBar(text string, args ...ui.Arg) *ui.Node {
-	b := newBox(ui.Class("kit-status-bar"), Label(text, ui.Class("kit-status", "kit-truncate")))
-	for _, a := range args {
-		a.Apply(b)
+	status := Label(
+		text,
+		ui.Class("kit-status"),
+		ui.BaseStyle(statusStyle),
+		Truncate(),
+	)
+	dot := newText(
+		ui.Class("kit-status-dot"),
+		ui.BaseStyle(statusDotStyle),
+		ui.Attr("hidden", ""),
+	)
+
+	bar := newBox(
+		ui.Class("kit-status-bar"),
+		ui.BaseStyle(statusBarStyle),
+		status,
+	)
+	for _, arg := range args {
+		arg.Apply(bar)
 	}
-	b.Append(newText(ui.Class("kit-status-dot"), ui.Attr("hidden", "")))
-	return b
+	bar.Append(dot)
+
+	return bar
 }
 
 // Status is the text bar reads.

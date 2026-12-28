@@ -94,7 +94,7 @@ func (r reader) lookup(name string) ([]Component, bool) {
 	}
 	r.resolving[name] = true
 	r.stack = append(r.stack, name)
-	v, ok := r.outOfCalls(name, sourceOf(d).value)
+	v, ok := r.outOfCalls(name, sourceOf(d).tokens)
 	registered := registryIn(r.on.Registered()).get(name)
 	if ok && registered != nil && len(r.stack) > 1 {
 		r.unitCycle(v)
@@ -173,7 +173,7 @@ func (r reader) ownValue(d *Declaration, v []Component) any {
 // kept on d, which every element matched by the rule reads.
 func customValue(d *Declaration, v []Component) any {
 	src := sourceOf(d)
-	asWritten := len(v) > 0 && len(src.value) == len(v) && &v[0] == &src.value[0]
+	asWritten := len(v) > 0 && len(src.tokens) == len(v) && &v[0] == &src.tokens[0]
 	if !asWritten {
 		return tokensText(v)
 	}

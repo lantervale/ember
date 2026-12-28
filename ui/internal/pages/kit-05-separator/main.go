@@ -36,13 +36,13 @@ func main() {
 		kit.Label("Save"), kit.Label("Save as…"), kit.Separator(), kit.Label("Quit")))
 	row("divider", html.Div(ui.Class("dialog"),
 		kit.Label("Delete this file?", ui.Class("kit-alert-title")),
-		kit.Separator(ui.Class("kit-divider")),
+		kit.Separator(kit.Divider()),
 		kit.Label("This can't be undone.", ui.Class("kit-alert-message"))))
 	row("vertical", html.Div(ui.Class("kit-toolbar"),
-		kit.Label("Cut"), kit.Label("Copy"), kit.Separator(ui.Class("kit-vertical")),
-		kit.Label("Paste"), kit.Separator(ui.Class("kit-vertical")), kit.Label("Undo")))
+		kit.Label("Cut"), kit.Label("Copy"), kit.Separator(kit.Vertical()),
+		kit.Label("Paste"), kit.Separator(kit.Vertical()), kit.Label("Undo")))
 	row("vertical divider", html.Div(ui.Class("kit-toolbar"),
-		kit.Label("Cut"), kit.Label("Copy"), kit.Separator(ui.Class("kit-vertical", "kit-divider")),
-		kit.Label("Paste"), kit.Separator(ui.Class("kit-vertical", "kit-divider")), kit.Label("Undo")))
+		kit.Label("Cut"), kit.Label("Copy"), kit.Separator(kit.Vertical(), kit.Divider()),
+		kit.Label("Paste"), kit.Separator(kit.Vertical(), kit.Divider()), kit.Label("Undo")))
 	pages.Run(d, 360, 370)
 }

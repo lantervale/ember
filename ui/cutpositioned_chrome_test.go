@@ -28,6 +28,9 @@ const cutSheet = `
 	.inline { display: inline-block; }
 	.placed { left: 7px; top: 3px; }
 	.near { position: relative; left: 10px; top: 4px; }
+	.table { display: table; }
+	.row { display: table-row; }
+	.cell { display: table-cell; }
 `
 
 // TestWhatIsPlacedByAnInlineABlockCutsStandsAsInChrome holds positioned elements before,
@@ -63,6 +66,51 @@ func TestWhatIsPlacedByAnInlineABlockCutsStandsAsInChrome(t *testing.T) {
 		}
 	}
 
+	standAsInChrome(t, d, ids)
+}
+
+// TestWhatACutInlineInATablePlacesStandsAsInChrome holds what an inline element that blocks
+// cut places in a table's cell, of an element or anonymous, in a relative inline element
+// that moves the whole table.
+func TestWhatACutInlineInATablePlacesStandsAsInChrome(t *testing.T) {
+	block := func() ui.Arg { return html.Div(ui.Class("block")) }
+	held := func(n *ui.Node) *ui.Node { return html.Span(ui.Text("a"), block(), n) }
+	near := func(n *ui.Node) *ui.Node { return html.Span(ui.Class("near"), n) }
+	of := func(class string, n *ui.Node) *ui.Node { return html.Div(ui.Class(class), n) }
+	cases := map[string]func(n *ui.Node) *ui.Node{
+		"loose in a row":         func(n *ui.Node) *ui.Node { return near(of("row", held(n))) },
+		"loose in a table":       func(n *ui.Node) *ui.Node { return near(of("table", held(n))) },
+		"in a cell":              func(n *ui.Node) *ui.Node { return near(of("cell", held(n))) },
+		"moved in a row too":     func(n *ui.Node) *ui.Node { return near(of("row", near(held(n)))) },
+		"moved in a row alone":   func(n *ui.Node) *ui.Node { return html.Span(of("row", near(held(n)))) },
+		"a row in no inline":     func(n *ui.Node) *ui.Node { return of("row", held(n)) },
+		"moved from further out": func(n *ui.Node) *ui.Node { return near(html.Div(of("row", held(n)))) },
+	}
+	kinds := map[string][]string{
+		"absolute":           {"out"},
+		"fixed":              {"fixed"},
+		"at a place it says": {"out", "placed"},
+		"a block":            {"block"},
+	}
+
+	d := usual.Document(css.CSS(cutSheet))
+	var ids []string
+	for name, page := range cases {
+		for kind, classes := range kinds {
+			n := html.Div(ui.Class(classes...))
+			id := fmt.Sprint("n", len(ids))
+			n.SetID(id)
+			n.SetAttr("title", name+", "+kind)
+			ids = append(ids, id)
+			d.Body().Append(html.Div(ui.Class("case"), page(n)))
+		}
+	}
+	standAsInChrome(t, d, ids)
+}
+
+// standAsInChrome holds the box of each element of d that ids names to Chrome's.
+func standAsInChrome(t *testing.T, d *ui.Document, ids []string) {
+	t.Helper()
 	size := geom.V2(400, 300)
 	js, err := json.Marshal(ids)
 	require.NoError(t, err)

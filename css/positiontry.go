@@ -149,7 +149,7 @@ func (x *readBack) turned(from, to string, d *Declaration, flip computed.Flip) *
 		MayInherit: namesInherit(vals),
 		Specified:  specified,
 		Read:       read,
-		Source:     &source{value: v, vals: vals},
+		Source:     &source{tokens: vals},
 	})
 
 	return &turned
