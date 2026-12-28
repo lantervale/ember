@@ -12689,7 +12689,11 @@ css/css-text/text-transform/text-transform-lowercase-101.xht ref
 css/css-text/text-transform/text-transform-lowercase-102.xht ref
 css/css-text/text-transform/text-transform-multiple-001.html ref
 css/css-text/text-transform/text-transform-none-001.xht ref
+css/css-text/text-transform/text-transform-tailoring-002.html ref
+css/css-text/text-transform/text-transform-tailoring-002a.html ref
+css/css-text/text-transform/text-transform-tailoring-003.html ref
 css/css-text/text-transform/text-transform-tailoring-004.html ref
+css/css-text/text-transform/text-transform-tailoring-005.html ref
 css/css-text/text-transform/text-transform-uppercase-101.xht ref
 css/css-text/text-transform/text-transform-upperlower-001.html ref
 css/css-text/text-transform/text-transform-upperlower-002.html ref
