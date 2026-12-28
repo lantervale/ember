@@ -14,6 +14,21 @@ func gridAlignContent(a computed.Align) alignment {
 	return align(a)
 }
 
+// fittingWidth is the width of the grid n, which has none of its own, in the room of in: its
+// full width where that fits, else the room, but no less than its smallest. Its flexible
+// columns share out a width that is settled, as in Chrome.
+func (t *tree) fittingWidth(n *node, in input) float32 {
+	probe := in
+	probe.run, probe.axis = computeSize, axisHorizontal
+
+	probe.avail.w = minContentSpace
+	smallest := t.grid(n, probe).size.w
+	probe.avail.w = maxContentSpace
+	full := t.grid(n, probe).size.w
+
+	return fmin(full, fmax(smallest, in.avail.w.v))
+}
+
 // grid lays out a grid container, CSS Grid §12, Taffy's compute_grid_layout.
 //
 //nolint:cyclop,funlen,gocognit,gocyclo,nestif // Taffy's compute_grid_layout, kept in its shape
@@ -88,6 +103,11 @@ func (t *tree) grid(n *node, in input) output {
 	basis := or(inner.w, 0)
 	gaps := [2]float32{usedGap(n, horizontal, basis), usedGap(n, vertical, basis)}
 	columns := p.tracks(n, horizontal, gaps[horizontal], in.parent.w)
+	if sub[horizontal] == nil && !some(outer.w) && in.avail.w.kind == definite &&
+		slices.ContainsFunc(columns, func(tr gridTrack) bool { return tr.isFlexible() }) {
+		in.known.w = t.fittingWidth(n, in)
+		return t.grid(n, in)
+	}
 	rows := p.tracks(n, vertical, gaps[vertical], in.parent.w)
 	colItems := t.sizingItems(n, items, horizontal, gaps, basis)
 	rowItems := t.sizingItems(n, items, vertical, gaps, basis)

@@ -32,7 +32,6 @@ func TestAGridIsAsSmallAsItsItemsMayBeAsInChrome(t *testing.T) {
 	// what ember still has otherwise, whatever the item (#1986)
 	otherwise := map[string][]string{
 		"columns, SIZE: max-content": {"fit-content(300px)"},
-		"columns, float: left":       {"1fr", "4fr 1fr", "0.5fr", "minmax(0, 1fr)", "1fr auto", "50px 1fr"},
 		"rows, SIZE: min-content":    {"0.5fr", "fit-content(300px)", "minmax(auto, 300px)"},
 		"rows, SIZE: max-content":    {"0.5fr", "fit-content(300px)", "minmax(auto, 300px)"},
 		"rows, float: left":          {"0.5fr", "fit-content(300px)", "minmax(auto, 300px)"},
@@ -43,12 +42,15 @@ func TestAGridIsAsSmallAsItsItemsMayBeAsInChrome(t *testing.T) {
 		{"rows", "height", "grid-template-rows", "grid-row: span 2"},
 	} {
 		words := strings.NewReplacer("SIZE", axis.size, "SPAN", axis.span)
-		for _, way := range []string{"SIZE: min-content", "SIZE: max-content", "float: left", "grid"} {
+		for _, way := range []string{
+			"SIZE: min-content", "SIZE: max-content", "SIZE: fit-content", "float: left", "position: absolute",
+			"display: inline-grid", "grid",
+		} {
 			name := axis.name + ", " + way
 			t.Run(name, func(t *testing.T) {
 				d := usual.Document(css.CSS(`
 					body { margin: 0; }
-					.room { width: 1000px; height: 1000px; overflow: hidden; }
+					.room { position: relative; width: 1000px; height: 1000px; overflow: hidden; }
 					.outer { display: grid; ` + axis.tracks + `: 1fr 5fr; }
 					.outer > .grid { ` + strings.TrimSuffix(axis.span, "span 2") + `2; }
 					.grid { display: grid; }
