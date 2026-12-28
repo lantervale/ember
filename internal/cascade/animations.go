@@ -51,7 +51,7 @@ type nodeAnims struct {
 	// style: its place among its siblings, the size of a container, what its
 	// parent has of a longhand that is not inherited (recounted).
 	apart bool
-	// varied is set when a keyframe sets or reads a custom property: what
+	// varied is set when a keyframe sets or reads a custom property, or moves the font: what
 	// it gives may change with the element's (settle).
 	varied bool
 	// under is the parent's style its keyframes were last worked out under, turns
@@ -330,10 +330,11 @@ func (t *Transitions) matchAnimations(n *dom.Node, a *nodeAnims, hidden bool) {
 	t.env.apartRead = false
 	running := slices.Concat(next, a.scripted)
 	moving := slices.ContainsFunc(running, setsCustom)
-	a.varied = moving || slices.ContainsFunc(running, readsLate)
+	font := shownFontOf(n, running)
+	a.varied = moving || len(font) > 0 || slices.ContainsFunc(running, readsLate)
 	t.turned(n, a, running)
 	for _, an := range running {
-		t.resolve(n, an, moving && !a.looped)
+		t.resolve(n, an, moving && !a.looped, font)
 	}
 	inherits := inheritsInKeyframes(n, running)
 	a.apart = t.env.apartRead || inherits
@@ -428,9 +429,10 @@ func (t *Transitions) keyframes(name string) *rules.Keyframes {
 // computed over n's own style, as Chrome does, so var(), em and
 // currentColor in a keyframe are n's, and missing 0% and 100% keyframes
 // take n's own value. With moving, some animation of n sets a custom
-// property: the keyframes read those n shows (animatedcustoms.go).
-func (t *Transitions) resolve(n *dom.Node, an *animation, moving bool) {
-	base := t.probe(n, nil)
+// property: the keyframes read those n shows (animatedcustoms.go). font is what they show
+// of n's font, which the units in them are of (keyframefont.go).
+func (t *Transitions) resolve(n *dom.Node, an *animation, moving bool, font shownFont) {
+	base := t.probeFrame(n, nil, false, nil)
 	frames := slices.Clone(an.frames.Frames())
 	slices.SortStableFunc(frames, func(a, b rules.Keyframe) int {
 		switch {
@@ -474,9 +476,12 @@ func (t *Transitions) resolve(n *dom.Node, an *animation, moving bool) {
 		if len(decls) == 0 {
 			continue
 		}
-		s := t.probeFrame(n, decls, moving)
+		styles := keyframeStyles{font: font, work: func(font []override) *computed.Computed {
+			return t.probeFrame(n, decls, moving, font)
+		}}
 		for _, d := range decls {
 			for _, name := range properties.Longhands(d.Name()) {
+				s := styles.of(name)
 				name = properties.FlowOf(s).Place(name, d)
 				an.add(name, key{at: f.At(), easing: fe, s: s, op: op})
 			}
@@ -517,24 +522,20 @@ func (an *animation) add(name string, k key) {
 	tr.keys = append(tr.keys, k)
 }
 
-// probe is n's style with decls over its cascade, under its !important
-// declarations, as an animation's are; its own style with none.
-func (t *Transitions) probe(n *dom.Node, decls []*rules.Declaration) *computed.Computed {
-	return t.probeIn(n, decls, t.off)
-}
-
-// probeFrame is probe for a keyframe's declarations: with moving, over the
-// custom properties n shows, which its animations set.
-func (t *Transitions) probeFrame(n *dom.Node, decls []*rules.Declaration, moving bool) *computed.Computed {
-	if !moving {
-		return t.probe(n, decls)
+// probeFrame is n's style with a keyframe's decls over its cascade, under its !important
+// declarations, as an animation's are; its own style with none. With moving, it is over
+// the custom properties n shows, which its animations set, and with font over that font.
+func (t *Transitions) probeFrame(n *dom.Node, decls []*rules.Declaration, moving bool, font []override) *computed.Computed {
+	p := probing{off: t.off, env: &t.env, vars: &t.vars, font: font}
+	if moving {
+		shown := dom.Data(n).Style.Customs
+		p.customs = &shown
 	}
-	shown := dom.Data(n).Style.Customs
 
-	return t.probeWith(n, decls, probing{off: t.off, env: &t.env, vars: &t.vars, customs: &shown})
+	return t.probeWith(n, decls, p)
 }
 
-// probeIn is probe with the rules off sets off left out. It takes the custom
+// probeIn is probeFrame with the rules off sets off left out. It takes the custom
 // properties the restyle of n kept, and keeps those it works out.
 func (t *Transitions) probeIn(n *dom.Node, decls []*rules.Declaration, off [][]bool) *computed.Computed {
 	return t.probeWith(n, decls, probing{off: off, env: &t.env, vars: &t.vars})
@@ -551,9 +552,12 @@ type probing struct {
 	// customs, when set, are the custom properties the element has, in place
 	// of those its rules declare.
 	customs *computed.Customs
+	// font are the font and line height the element has, in place of those its
+	// rules and decls declare.
+	font []override
 }
 
-// probeWith is probe, worked out by p.
+// probeWith is probeFrame, worked out by p.
 func (t *Transitions) probeWith(n *dom.Node, decls []*rules.Declaration, p probing) *computed.Computed {
 	off, env := p.off, p.env
 	t.km.defaults, t.kpm.defaults = t.defaultCount, t.defaultCount
@@ -572,6 +576,9 @@ func (t *Transitions) probeWith(n *dom.Node, decls []*rules.Declaration, p probi
 		inlines:  &t.inlines,
 		vars:     p.vars,
 		customs:  p.customs,
+	}
+	if len(p.font) > 0 {
+		r.over = func(*dom.Node) []override { return p.font }
 	}
 	if pseudo := dom.PseudoOf(n); pseudo != dom.NoPseudo {
 		origin := n.Parent()
@@ -622,8 +629,8 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 				func(q override) bool { return q.index == tr.index && q.custom == "" })
 		}
 	}
-	if slices.ContainsFunc(over, func(o override) bool { return o.custom != "" }) {
-		standOnBase(over)
+	if slices.ContainsFunc(over, override.movesUnits) {
+		standOnBase(over, a.paints)
 	}
 	if does != 0 {
 		over = append(over, doing(does))
