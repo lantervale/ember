@@ -119,11 +119,13 @@ func (t *tree) gatherRuby(c *inlineContent, parent *box.Box, e *dom.Node, st *co
 
 // rubyColumn is what the column of a pair of ruby is laid out by: its style on
 // most lines, own, and the one it has on a line that a ::first-line styles,
-// first, nil for none; onFirst says that it stands on that line.
+// first, nil for none; onFirst says that it stands on that line. round is the size of the
+// block its line is in, which its annotation's own offsets are shares of.
 type rubyColumn struct {
 	ruby       *dom.Node
 	own, first *computed.Computed
 	onFirst    bool
+	round      size
 }
 
 // rubyOfBase is the ruby whose base owner holds, in its column or in the
@@ -245,6 +247,24 @@ func (t *tree) rubyColumn(owner *node, e *dom.Node, ruby *computed.Computed, p r
 	n.tabbed = holdsTab(p.base)
 
 	return n
+}
+
+// standIn has the ruby column n stand on a line of a block of size round, and forgets how
+// it was laid out where that moves its annotation.
+func (n *node) standIn(round size) {
+	was := n.column.round
+	n.column.round = round
+
+	for _, k := range n.kids {
+		if k.st.Position != computed.Relative {
+			continue
+		}
+		before := insetOffset(k.st, was, n.st.Dir)
+		after := insetOffset(k.st, round, n.st.Dir)
+		if before != after {
+			n.cache.clear()
+		}
+	}
 }
 
 // holdsTab reports whether items hold a tab, in their text or their
@@ -382,7 +402,7 @@ type rubyBase struct {
 func (t *tree) rubyBaseOf(items []*blockItem) rubyBase {
 	if len(items) < 2 || !some(items[1].baseline) {
 		over, under := t.roundReach(items[0].node.parent)
-		at := items[0].final.location.y
+		at := items[0].final.location.y - relativeOffset(items[0], size{}).y
 
 		return rubyBase{top: at, baseline: at, over: over, under: under}
 	}
@@ -407,8 +427,8 @@ func (t *tree) rubyBaseOf(items []*blockItem) rubyBase {
 // the annotation's em box's top down to the lower of their bottoms, so
 // the line grows by what the annotation's em box stands past it, its
 // font's line gap left to overflow; its last baseline is its base's. The
-// annotation's margins, borders and padding stand round its em box. Any
-// other block's is res.
+// annotation's margins, borders and padding stand round its em box, and
+// position: relative moves it from there. Any other block's is res.
 func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockResult) blockResult {
 	if !t.stackedRuby(st, items) {
 		return res
@@ -426,7 +446,7 @@ func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockRes
 	annTop := annBaseline - t.emAscent(f) - above
 	top := min(annTop, base.top)
 
-	ann.final.location.y = annBaseline - ann.baseline - top
+	ann.final.location.y = annBaseline - ann.baseline - top + relativeOffset(ann, size{}).y
 	if len(items) == 2 {
 		items[1].final.location.y -= top
 	}
@@ -434,7 +454,7 @@ func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockRes
 	annBottom := annBaseline - top + t.emDescent(f) + below
 	baseBottom := base.top - top + base.height
 	res.height = max(annBottom, baseBottom)
-	res.firstBaseline = ann.final.location.y + ann.baseline
+	res.firstBaseline = annBaseline - top
 	res.lastBaseline = base.baseline - top
 
 	return res

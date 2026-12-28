@@ -552,6 +552,9 @@ func relativeOffset(it *blockItem, parent size) point {
 	dir := it.node.st.Dir
 	if p := it.node.parent; p != nil {
 		dir = p.st.Dir
+		if p.column != nil {
+			parent = p.column.round
+		}
 	}
 	return insetOffset(it.node.st, parent, dir)
 }

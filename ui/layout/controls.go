@@ -378,7 +378,7 @@ func (t *tree) measureControl(n *node, known size) (size, float32, float32) {
 		}
 		w = float32(math.Ceil(float64(avg*float32(intAttr(e, "size", 20))))) + (maxCharFactor-1)*avg
 	case textareaControl:
-		w = avg * float32(intAttr(e, "cols", 20))
+		w = float32(math.Ceil(float64(avg * float32(intAttr(e, "cols", 20)))))
 		if st.Overflow.Height != computed.Hidden && st.Overflow.Height != computed.Clip {
 			w += textareaCaret
 			if n.ownGutter().x == 0 {
