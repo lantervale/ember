@@ -115,7 +115,7 @@ func (pairs kernPairs) add(body data) kernPairs {
 	n := min(int(body.u16(0)), (len(body)-8)/6)
 	for i := range n {
 		at := 8 + 6*i
-		value := int32(int16(body.u16(at + 4)))
+		value := int32(int16(body.u16(at + 4))) //nolint:gosec // a signed 16-bit field
 		pairs = append(pairs, kernPair{left: body.u16(at), right: body.u16(at + 2), value: value})
 	}
 

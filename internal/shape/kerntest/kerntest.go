@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/binary"
+	"errors"
 	"slices"
 
 	"golang.org/x/image/font/gofont/goregular"
@@ -21,12 +22,12 @@ type Pair struct {
 
 // formatZero is a format 0 subtable's pairs, after its header.
 func formatZero(pairs []Pair) []byte {
-	out := binary.BigEndian.AppendUint16(nil, uint16(len(pairs)))
+	out := binary.BigEndian.AppendUint16(nil, uint16(len(pairs))) //nolint:gosec // a test's few pairs
 	out = append(out, make([]byte, 6)...)
 	for _, p := range pairs {
 		out = binary.BigEndian.AppendUint16(out, p.Left)
 		out = binary.BigEndian.AppendUint16(out, p.Right)
-		out = binary.BigEndian.AppendUint16(out, uint16(p.Value))
+		out = binary.BigEndian.AppendUint16(out, uint16(p.Value)) //nolint:gosec // a signed 16-bit field
 	}
 
 	return out
@@ -40,7 +41,7 @@ func Microsoft(pairs []Pair) []byte {
 	out := binary.BigEndian.AppendUint16(nil, 0)
 	out = binary.BigEndian.AppendUint16(out, 1)
 	out = binary.BigEndian.AppendUint16(out, 0)
-	out = binary.BigEndian.AppendUint16(out, uint16(6+len(body)))
+	out = binary.BigEndian.AppendUint16(out, uint16(6+len(body))) //nolint:gosec // a test's few pairs
 	out = binary.BigEndian.AppendUint16(out, 0x0001)
 
 	return append(out, body...)
@@ -53,7 +54,7 @@ func Apple(pairs []Pair) []byte {
 
 	out := binary.BigEndian.AppendUint32(nil, 0x00010000)
 	out = binary.BigEndian.AppendUint32(out, 1)
-	out = binary.BigEndian.AppendUint32(out, uint32(8+len(body)))
+	out = binary.BigEndian.AppendUint32(out, uint32(8+len(body))) //nolint:gosec // a test's few pairs
 	out = binary.BigEndian.AppendUint16(out, 0x0000)
 	out = binary.BigEndian.AppendUint16(out, 0)
 
@@ -73,8 +74,8 @@ func With(ttf, table []byte) []byte {
 	}
 
 	kern := binary.BigEndian.AppendUint32([]byte("kern"), 0)
-	kern = binary.BigEndian.AppendUint32(kern, uint32(len(padded)+record))
-	kern = binary.BigEndian.AppendUint32(kern, uint32(len(table)))
+	kern = binary.BigEndian.AppendUint32(kern, uint32(len(padded)+record)) //nolint:gosec // a font's length
+	kern = binary.BigEndian.AppendUint32(kern, uint32(len(table)))         //nolint:gosec // a table's length
 
 	records := [][]byte{kern}
 	for i := range count {
@@ -88,7 +89,7 @@ func With(ttf, table []byte) []byte {
 	})
 
 	out := slices.Clone(ttf[:header])
-	binary.BigEndian.PutUint16(out[4:], uint16(count+1))
+	binary.BigEndian.PutUint16(out[4:], uint16(count+1)) //nolint:gosec // a font's few tables
 	out = append(out, bytes.Join(records, nil)...)
 	out = append(out, padded[body:]...)
 
@@ -105,12 +106,9 @@ func Latin(pairs map[string]int16) ([]byte, error) {
 	var buf sfnt.Buffer
 	var table []Pair
 	for letters, value := range pairs {
-		left, err := src.GlyphIndex(&buf, rune(letters[0]))
-		if err != nil {
-			return nil, err
-		}
-		right, err := src.GlyphIndex(&buf, rune(letters[1]))
-		if err != nil {
+		left, leftErr := src.GlyphIndex(&buf, rune(letters[0]))
+		right, rightErr := src.GlyphIndex(&buf, rune(letters[1]))
+		if err = errors.Join(leftErr, rightErr); err != nil {
 			return nil, err
 		}
 

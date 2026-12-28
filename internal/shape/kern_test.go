@@ -18,8 +18,8 @@ func TestAKernTableOfEitherVersionKernsItsPairs(t *testing.T) {
 	require.NoError(t, err)
 	var buf sfnt.Buffer
 	glyph := func(r rune) uint16 {
-		g, err := src.GlyphIndex(&buf, r)
-		require.NoError(t, err)
+		g, glyphErr := src.GlyphIndex(&buf, r)
+		require.NoError(t, glyphErr)
 		return uint16(g)
 	}
 	pairs := []kerntest.Pair{
@@ -29,7 +29,12 @@ func TestAKernTableOfEitherVersionKernsItsPairs(t *testing.T) {
 	latn := shape.MakeTag("latn")
 	plain := shape.Parse(src, goregular.TTF).Plan(latn, "").Shape(run(t, src, "TeAVeT"))
 
-	for name, table := range map[string][]byte{"version 0": kerntest.Microsoft(pairs), "version 1.0": kerntest.Apple(pairs)} {
+	tables := map[string][]byte{
+		"version 0":   kerntest.Microsoft(pairs),
+		"version 1.0": kerntest.Apple(pairs),
+	}
+
+	for name, table := range tables {
 		p := shape.Parse(src, kerntest.With(goregular.TTF, table)).Plan(latn, "")
 		assert.True(t, p.KernTable(), "%s: the font kerns by its table", name)
 		got := p.Shape(run(t, src, "TeAVeT"))
