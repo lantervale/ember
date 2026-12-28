@@ -43,14 +43,14 @@ func Picture(n *Node) (string, bool) {
 		ink = n.pipe.Style.Color
 	}
 
-	n.pipe.keeps(true)
-	kept := n.pipe.rare
-	if kept.picture == "" || kept.pictured != ink {
-		kept.picture = "data:image/svg+xml," + url.PathEscape(n.svg(ink))
-		kept.pictured = ink
+	n.pipe.keepsPicture(true)
+	kept := n.pipe.rare.picture
+	if kept.url == "" || kept.ink != ink {
+		kept.url = "data:image/svg+xml," + url.PathEscape(n.svg(ink))
+		kept.ink = ink
 	}
 
-	return kept.picture, true
+	return kept.url, true
 }
 
 // ContentPicture is the picture an element's content property replaces
@@ -76,8 +76,8 @@ func ContentPicture(n *Node) (string, bool) {
 // and styled again when the source does, whose width and height may
 // hint its size (DimensionSource). It reports whether the source did.
 func Choose(n *Node, url string, density float32, source *Node) bool {
-	n.pipe.keeps(true)
-	kept := n.pipe.rare
+	n.pipe.keepsPicture(true)
+	kept := n.pipe.rare.picture
 	if !kept.choosing || kept.chosen != url || kept.density != density {
 		kept.chosen, kept.density, kept.choosing = url, density, true
 		n.mark(DirtyLayout)
@@ -94,7 +94,7 @@ func Choose(n *Node, url string, density float32, source *Node) bool {
 // Unchoose has n show its src again.
 func Unchoose(n *Node) {
 	if _, chose := Chosen(n); chose {
-		kept := n.pipe.rare
+		kept := n.pipe.rare.picture
 		kept.chosen, kept.density, kept.choosing, kept.source = "", 0, false, nil
 		n.mark(DirtyStyle | DirtyLayout)
 	}
@@ -103,11 +103,11 @@ func Unchoose(n *Node) {
 // ChosenSource is the source element the img n chose its picture by,
 // nil when none.
 func ChosenSource(n *Node) *Node {
-	if n.pipe.rare == nil {
+	if n.pipe.rare == nil || n.pipe.rare.picture == nil {
 		return nil
 	}
 
-	return n.pipe.rare.source
+	return n.pipe.rare.picture.source
 }
 
 // DimensionSource is the element whose width and height attributes size
@@ -128,11 +128,11 @@ func DimensionSource(n *Node) *Node {
 // Chosen is the picture Choose last gave n, false while it shows its
 // src.
 func Chosen(n *Node) (string, bool) {
-	if n.pipe.rare == nil {
+	if n.pipe.rare == nil || n.pipe.rare.picture == nil {
 		return "", false
 	}
 
-	return n.pipe.rare.chosen, n.pipe.rare.choosing
+	return n.pipe.rare.picture.chosen, n.pipe.rare.picture.choosing
 }
 
 // AutoSizes reports whether the sizes of the img n start with auto,
@@ -149,8 +149,8 @@ func Density(n *Node) float32 {
 	if _, ok := ContentPicture(n); ok {
 		return n.pipe.Style.Content.Items[0].Scale()
 	}
-	if _, chose := Chosen(n); chose && n.pipe.rare.density > 0 {
-		return n.pipe.rare.density
+	if _, chose := Chosen(n); chose && n.pipe.rare.picture.density > 0 {
+		return n.pipe.rare.picture.density
 	}
 	return 1
 }
