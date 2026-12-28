@@ -77,6 +77,22 @@ li::first-letter { font-size: 22px; }
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
+// capRoom is how far the words beside an initial letter may stand from Chrome's. On Linux
+// it rounds the letter's ink out to whole pixels, so its box is up to a pixel wider on each
+// side than ui's and macOS's. On Windows the ink spills by a ClearType subpixel, a third of
+// a pixel, on each side before that. Each first line of these tests keeps more room.
+func capRoom() float32 {
+	const subpixel = 1.0 / 3
+	switch runtime.GOOS {
+	case "darwin":
+		return uichrome.Tolerance
+	case "windows":
+		return 2 * (1 + subpixel)
+	}
+
+	return 2
+}
+
 func TestInitialLettersMatchChrome(t *testing.T) {
 	d := usual.Document(css.CSS(`
 body { margin: 8px; font-size: 16px; width: 360px; }
@@ -94,13 +110,7 @@ p { margin: 0 0 12px; }
 	for _, c := range []string{"i3", "i2", "raise", "up", "boxed", "tall", "large"} {
 		d.Body().Append(html.P(append([]ui.Arg{ui.Class(c), ui.Text("Down ")}, words(prose+" "+prose)...)...))
 	}
-	// Chrome on Linux and Windows rounds a letter's ink out to whole
-	// pixels, so its box is up to a pixel wider on each side than ui's
-	// and macOS's; each first line keeps more room than that.
-	within := float32(uichrome.Tolerance)
-	if runtime.GOOS != "darwin" {
-		within = 2
-	}
+	within := capRoom()
 	r := uichrome.MatchWithin(t, d, geom.V2(400, 1400), within)
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
@@ -125,10 +135,7 @@ p::first-letter { initial-letter: 3; }
 			d.Body().Append(html.P(args...))
 		}
 	}
-	within := float32(uichrome.Tolerance)
-	if runtime.GOOS != "darwin" {
-		within = 2
-	}
+	within := capRoom()
 
 	r := uichrome.MatchWithin(t, d, geom.V2(400, 2600), within)
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
@@ -153,10 +160,7 @@ p::first-letter { initial-letter: ` + size + `; }
 					args = append(args, words(prose+" "+prose)...)
 					d.Body().Append(html.P(args...))
 				}
-				within := float32(uichrome.Tolerance)
-				if runtime.GOOS != "darwin" {
-					within = 2
-				}
+				within := capRoom()
 
 				r := uichrome.MatchWithin(t, d, geom.V2(2600, 400), within)
 				t.Logf("size %s: %d boxes, max delta %.3f pt", size, r.Boxes, r.MaxDelta)
@@ -177,10 +181,7 @@ p { margin: 0 0 12px; }
 .x::first-letter { initial-letter: ` + size + `; }
 `))
 			d.Body().Append(html.P(append([]ui.Arg{ui.Class("x"), ui.Text("Down ")}, words(prose+" "+prose)...)...))
-			within := float32(uichrome.Tolerance)
-			if runtime.GOOS != "darwin" {
-				within = 2
-			}
+			within := capRoom()
 			r := uichrome.MatchWithin(t, d, geom.V2(400, 600), within)
 			t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 		})

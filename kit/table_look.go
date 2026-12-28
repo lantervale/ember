@@ -28,7 +28,7 @@ func tableBoxLook() []rule {
 	return []rule{
 		typed(well,
 			style.Overflow(style.OverflowAuto),
-			style.BackgroundColor(style.Hex("#1f1b18")),
+			style.BackgroundColor(style.Var(WellColor)),
 			style.Border(style.Px(1), style.BorderSolid, style.Var(WindowEdgeColor)),
 			style.BorderRadius(style.Px(6)),
 			style.Color(style.Var(LightTextColor)),
@@ -161,7 +161,7 @@ func tableTitlesLook() []rule {
 			style.Position(style.PositionSticky),
 			style.Top(style.Px(0)),
 			style.ZIndex(1),
-			style.BackgroundColor(style.Hex("#1f1b18")),
+			style.BackgroundColor(style.Var(WellColor)),
 		),
 	}
 }

@@ -2,7 +2,6 @@ package ui
 
 import (
 	"bytes"
-	"fmt"
 	"image"
 	"math"
 
@@ -234,7 +233,7 @@ func (d *Document) landResized(got resizedPicture) {
 // picture of a size but can't be decoded: a warning, and its boxes laid
 // out and painted again with none, as a broken picture.
 func (d *Document) pictureBroke(url string, err error) {
-	d.warn(fmt.Errorf("ui: image %s: %w", url, err))
+	d.warn(imageError(url, err))
 	delete(d.pictures, url)
 	d.images[url] = nil
 	d.composedNew = append(d.composedNew, url)

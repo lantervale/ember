@@ -8,6 +8,8 @@ import (
 // sidebarLook draws 13px places under muted capital titles, hovered faintly, the chosen one a
 // brown band.
 func sidebarLook() []rule {
+	// the places down a dialog are a shade darker than its window
+	placesShade := style.RGBA(0, 0, 0, 0.115)
 	sidebar := selector.Class("kit-sidebar")
 	section := selector.Class("kit-sidebar-section")
 	title := selector.Class("kit-sidebar-title")
@@ -29,7 +31,12 @@ func sidebarLook() []rule {
 			style.OutlineOffset(style.Px(-2)),
 		),
 		typed(sidebar.Class("kit-places"),
-			style.BackgroundColor(style.Hex("#221e1b")),
+			style.BackgroundColor(style.Var(WindowColor)),
+			style.BackgroundImage(style.LinearGradient(
+				style.ToBottom,
+				style.Stop(placesShade),
+				style.Stop(placesShade),
+			)),
 		),
 		typed(section,
 			style.Display(style.DisplayFlex),
@@ -58,11 +65,11 @@ func sidebarLook() []rule {
 			style.Cursor(style.CursorPointer),
 		),
 		typed(item.Hover(),
-			style.BackgroundColor(style.RGBA(255, 255, 255, 0.05)),
+			style.BackgroundColor(style.Var(RowHoverColor)),
 		),
 		typed(item.Attr(selector.Attr("aria-selected").Equals("true")),
-			style.BackgroundColor(style.Hex("#4a3826")),
-			style.Color(style.Hex("#fff")),
+			style.BackgroundColor(style.Var(SelectedColor)),
+			style.Color(style.Var(SelectedTextColor)),
 		),
 		typed(item.Attr(selector.Attr("aria-disabled").Equals("true")),
 			style.Color(style.Var(MutedColor)),

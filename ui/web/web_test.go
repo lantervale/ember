@@ -56,7 +56,7 @@ func TestImagesResolvesAReferenceFromItsBase(t *testing.T) {
 	srv, paths := art(t)
 	fetch := web.Images(srv.URL + "/pages/crypt.html")
 	for _, ref := range []string{"../art/door.png", "/art/door.png", srv.URL + "/art/door.png"} {
-		data, err := fetch(ref)
+		data, err := fetch(ref, ui.RequestModifiers{})
 		require.NoError(t, err, ref)
 		assert.NotEmpty(t, data, ref)
 	}
@@ -66,13 +66,13 @@ func TestImagesResolvesAReferenceFromItsBase(t *testing.T) {
 func TestImagesSaysWhyThereIsNoPicture(t *testing.T) {
 	srv, _ := art(t)
 	fetch := web.Images(srv.URL + "/")
-	_, err := fetch("art/gone.png")
+	_, err := fetch("art/gone.png", ui.RequestModifiers{})
 	assert.ErrorContains(t, err, "404")
-	_, err = fetch("art/huge.png")
+	_, err = fetch("art/huge.png", ui.RequestModifiers{})
 	assert.ErrorContains(t, err, "over")
-	_, err = fetch("file:///etc/passwd")
+	_, err = fetch("file:///etc/passwd", ui.RequestModifiers{})
 	assert.ErrorContains(t, err, "no http or https address")
-	_, err = web.Images("crypt/pages")("door.png")
+	_, err = web.Images("crypt/pages")("door.png", ui.RequestModifiers{})
 	assert.ErrorContains(t, err, "no http or https address")
 }
 
@@ -106,7 +106,7 @@ func TestAnSVGIsAskedForAndHandedOverAsItIs(t *testing.T) {
 		_, _ = w.Write([]byte(file))
 	}))
 	t.Cleanup(srv.Close)
-	data, err := web.Images(srv.URL)("star")
+	data, err := web.Images(srv.URL)("star", ui.RequestModifiers{})
 	require.NoError(t, err)
 	assert.Equal(t, file, string(data), "the bytes as served, for the format ui/svg registers")
 	assert.Contains(t, accept, "image/svg+xml")

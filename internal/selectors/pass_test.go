@@ -16,8 +16,8 @@ func TestASiblingsPlaceIsRememberedThroughAPass(t *testing.T) {
 	kids := parent.Children()
 	places := func(when string) {
 		for want, kid := range kids {
-			if got := placeOf(kids, kid); got != want {
-				t.Errorf("%s: the child %d is placed %d", when, want, got)
+			if got := childIndex(kid); got != want+1 {
+				t.Errorf("%s: the child %d is placed %d", when, want+1, got)
 			}
 		}
 	}

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform/menu"
@@ -94,13 +93,7 @@ func newNotes() *notes {
 
 // document is the window's page: bar's node, the note and the status.
 func (n *notes) document(bar *kit.ModelMenuBar) *ui.Document {
-	n.doc = ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	n.doc = kit.NewDocument(
 		ui.Styles(page()),
 	)
 	n.note = kit.TextArea(

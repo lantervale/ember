@@ -121,6 +121,8 @@ type restyler struct {
 	// again, when set, is told of every element worked out, its style
 	// changed or not.
 	again func(n *dom.Node)
+	// hid is told of an element that loses its style, under one that hides what it holds.
+	hid func(n *dom.Node)
 	// over, when set, is what an element's animations set on its style;
 	// keyframe, when set, are a keyframe's declarations to compute over
 	// the cascade, under its !important declarations.
@@ -285,16 +287,15 @@ func countsOn(key string) bool {
 // no selector reads there restyles n alone), or the root's font does, which
 // rem reads past an element with a font of its own. Children added or removed
 // restyle the children only. A state that moved restyles, of the elements
-// under n, those the selectors reading it on n can match (reach).
+// under n, those the selectors reading it on n can match (reach). Where n shows
+// nothing of what it holds, nothing under it has a style (unstyleBelow).
 func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool) bool {
 	data := dom.Data(n)
 	if n.IsText() {
-		data.Style = parent
-		data.Shown = dom.Data(dom.DrawnIn(n)).Shown
-		data.Dirty &^= dom.DirtyStyle | dom.DirtyTree
-		return data.Dirty&dom.DirtyLayout != 0
+		return visitText(n, data, parent)
 	}
 	dirty := data.Dirty
+	hid := hidesBelow(data.Style)
 	moved := movedStates(n)
 	if dirMoved(n, data) {
 		force, deep = true, true
@@ -320,10 +321,15 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	kidsChanged := tree && slices.Contains(data.Changed, dom.Children)
 	data.Settle(kidsChanged)
 	requeried := r.requeried(n)
+	if hidesBelow(data.Style) {
+		r.hide(n, data, hid && dirty&(dom.DirtyDescendant|dom.DirtyTree) == 0)
+
+		return data.Dirty&dom.DirtyLayout != 0
+	}
 	kidsDeep := deep || tree && r.readAbove(data.Changed) || kidsChanged && r.movesAll(n) || requeried || recontained
 	deepFrom := r.deepFrom(n, data, kidsChanged && !kidsDeep)
 	slotted := reopened(n, moved, tree, data.Changed)
-	turned := turnedBelow(n, dirty, force)
+	turned := stylesAnew(n, hid, dirty, force)
 	kidsForce := inherits || kidsDeep || kidsChanged || slotted || turned
 	named := len(r.named)
 	if tree && !kidsDeep {
@@ -343,12 +349,31 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	})
 	r.reach = r.reach[:reach]
 	r.named = r.named[:named]
-	if below {
-		data.Dirty |= dom.DirtyDescendant
-	} else {
+
+	return laysOut(data, below)
+}
+
+// visitText gives the text node n the style of what it stands in, parent, and reports
+// whether it needs layout.
+func visitText(n *dom.Node, data *dom.Pipeline, parent *computed.Computed) bool {
+	data.Style = parent
+	data.Shown = dom.Data(dom.DrawnIn(n)).Shown
+	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree
+
+	return data.Dirty&dom.DirtyLayout != 0
+}
+
+// laysOut has the element of data keep whether something below it needs layout, and reports
+// whether that or itself does.
+func laysOut(data *dom.Pipeline, below bool) bool {
+	if !below {
 		data.Dirty &^= dom.DirtyDescendant
+
+		return data.Dirty&dom.DirtyLayout != 0
 	}
-	return below || data.Dirty&dom.DirtyLayout != 0
+	data.Dirty |= dom.DirtyDescendant
+
+	return true
 }
 
 // containerMoved reports whether the element became, or stopped being, a
@@ -457,8 +482,10 @@ func (r *restyler) children(
 			below = true
 		}
 	}
-	for i, c := range n.Children() {
-		if i == deepFrom {
+	place := -1
+	for c := range dom.ChildrenOf(n) {
+		place++
+		if place == deepFrom {
 			force, deep = true, true
 		}
 		after := r.siblings && r.movesSiblings(c)
@@ -651,7 +678,7 @@ func (r *restyler) compute(n *dom.Node, parent *computed.Computed, rem float32) 
 	r.tries(x, c, casc, root)
 	byNode(c, n)
 	c.EllipsisStart = slices.Contains(n.Classes(), "truncate-start")
-	if _, shows := n.Attr("placeholder"); shows && r.may(n, "placeholder") {
+	if _, shows := n.Attr("placeholder"); shows && (r.may(n, "placeholder") || saysOf(n, rules.PlaceholderPart)) {
 		r.ps = computed.Ensure(r.ps)
 		if ph, ok := x.pseudo(r.pm, n, r.sheets, "placeholder", r.ps); ok {
 			c.PlaceholderColor, c.HasPlaceholder = fadeColor(ph.Color, ph.Opacity), true

@@ -52,7 +52,7 @@ type windowDrag struct {
 }
 
 func barOf(w *Node) *Node {
-	for _, c := range w.Children() {
+	for c := range dom.ChildrenOf(w) {
 		if gives(c, "data-window-bar") {
 			return c
 		}
@@ -240,6 +240,9 @@ func (d *Document) dragWindow(g *windowDrag, at geom.Vec2) {
 		}
 	case resizeRight, resizeBottom, resizeCorner:
 		st := dom.Data(g.win).Style
+		if st == nil {
+			break
+		}
 		var inset geom.Vec2
 		if st.BoxSizing != computed.BorderBox {
 			inset = geom.V2(b.Border.Horizontal()+b.Padding.Horizontal(), b.Border.Vertical()+b.Padding.Vertical())

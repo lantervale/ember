@@ -71,7 +71,7 @@ func eachShown(n *Node, yield func(*Node) bool) bool {
 	if summary != nil && !yield(summary) {
 		return false
 	}
-	for _, c := range n.children {
+	for c := range ChildrenOf(n) {
 		if c != summary && !yield(c) {
 			return false
 		}
@@ -97,7 +97,7 @@ func WalkStyled(n *Node, fn func(*Node) bool) {
 	if !fn(n) {
 		return
 	}
-	for _, c := range n.children {
+	for c := range ChildrenOf(n) {
 		WalkStyled(c, fn)
 	}
 	for _, c := range Carried(n) {
@@ -108,15 +108,14 @@ func WalkStyled(n *Node, fn func(*Node) bool) {
 // FirstDiscloser is the first child of the disclosure n that opens it, nil
 // for none.
 func FirstDiscloser(n *Node) *Node {
-	i := slices.IndexFunc(n.children, discloses)
-	if i < 0 {
-		return nil
+	for c := range ChildrenOf(n) {
+		if c.Behaviour() == Discloser {
+			return c
+		}
 	}
 
-	return n.children[i]
+	return nil
 }
-
-func discloses(n *Node) bool { return n.Behaviour() == Discloser }
 
 // Carry has n draw c over all it holds, though c is none of its children: what the engine
 // shows of its own on a page, as the box of a title. c inherits from n, and selectors match

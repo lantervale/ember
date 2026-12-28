@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/platform/menu"
@@ -63,13 +62,7 @@ func newForge() *Forge {
 		platform.AppIconMenu(menu.New("", strike)),
 	)
 
-	f.page = ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	f.page = kit.NewDocument(
 		ui.Styles(page()),
 	)
 	call := kit.Button("Call me", ui.ID("call"), ui.OnClick(f.Call))
