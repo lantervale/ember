@@ -187,7 +187,7 @@ func TestAPlaceholdersStyleTravels(t *testing.T) {
 	name := regexp.MustCompile(`"\w+"\]`)
 	var travelled []string
 	for line := range strings.Lines(page.String()) {
-		if strings.HasPrefix(line, "[data-ember-") {
+		if strings.HasPrefix(line, "[data-ember-") && strings.Contains(line, "::placeholder") {
 			travelled = append(travelled, strings.TrimSpace(name.ReplaceAllString(line, "N]")))
 		}
 	}

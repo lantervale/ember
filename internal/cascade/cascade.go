@@ -594,6 +594,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 	case rules.PlaceholderPart:
 		m.baseStyles(e, pseudo)
 	case "":
+		m.closedModal(e)
 		m.baseStyles(e, "")
 		rememberInherited(e, m.decls)
 		m.grouped(m.hints, applied{level: authorNormal, layer: math.MaxInt32})

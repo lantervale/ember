@@ -67,10 +67,8 @@ func plainElementsLook() []rule {
 }
 
 // controlElementsLook is what a control starts from: a field its text cursor on one line,
-// a tick its mark, a dialog its place over the page, hidden while it is closed.
+// a tick its mark, a dialog its place over the page.
 func controlElementsLook() []rule {
-	open := selector.Any().Attr(selector.Attr("open"))
-
 	return []rule{
 		typed(named(lineName),
 			style.AlignContent(style.AlignCenter),
@@ -107,9 +105,6 @@ func controlElementsLook() []rule {
 		),
 		typed(named(dialogName).Backdrop(),
 			style.BackgroundColor(style.RGBA(0, 0, 0, 0.1)),
-		),
-		typed(selector.Any().Where(selector.Tag(dialogName).Not(open)),
-			style.Display(style.DisplayNone),
 		),
 	}
 }
