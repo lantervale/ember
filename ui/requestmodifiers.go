@@ -2,7 +2,7 @@ package ui
 
 import "github.com/lantervale/ember/internal/computed"
 
-// RequestModifiers is how a url() asks for its file to be requested, beside its
+// RequestModifiers is how a url() asks for its picture or its font to be requested, beside its
 // address: cross-origin(), referrer-policy() and integrity(). The zero value is
 // a url() that says nothing of it.
 type RequestModifiers = computed.RequestModifiers

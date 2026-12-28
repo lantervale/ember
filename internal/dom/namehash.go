@@ -17,16 +17,3 @@ func NameHash(kind byte, name string) uint32 {
 
 	return h
 }
-
-// classHashesOf is NameHash of each class.
-func classHashesOf(classes []string) []uint32 {
-	if len(classes) == 0 {
-		return nil
-	}
-	hashes := make([]uint32, len(classes))
-	for i, c := range classes {
-		hashes[i] = NameHash('c', c)
-	}
-
-	return hashes
-}

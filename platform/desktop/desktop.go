@@ -55,7 +55,8 @@
 //	                        resize the primary window through those sizes (points)
 //	                        at those frames, in straight lines; a GIF puts smaller
 //	                        frames on a dark desk as large as the largest
-//	EMBER_HIDDEN=1          create invisible windows, and play no sound; a
+//	EMBER_HIDDEN=1          create invisible windows, on a screen of 1920 by
+//	                        1080, and play no sound; a
 //	                        window keeps the size it asks for, larger than
 //	                        the screen too (unless maximized or fullscreen)
 //	EMBER_SCALE=2           in a hidden run, pixels per point the windows draw
@@ -365,6 +366,7 @@ func (n *native) sync() {
 	}
 	fw, fh = framebuffer(ww, wh, fw, fh, n.pixels)
 	n.syncTitleBar()
+	n.syncScreen()
 	n.window.Sync(geom.V2(float32(ww), float32(wh)), geom.V2(float32(fw), float32(fh)), n.focused)
 }
 
@@ -1129,7 +1131,10 @@ func (d *driver) create(e platform.Windowed) (*native, error) {
 	n.sync()
 	px, py := h.GetPos()
 	win.SyncPosition(geom.V2(float32(px), float32(py)))
-	h.SetPosCallback(func(_ *glfw.Window, x, y int) { win.SyncPosition(geom.V2(float32(x), float32(y))) })
+	h.SetPosCallback(func(_ *glfw.Window, x, y int) {
+		win.SyncPosition(geom.V2(float32(x), float32(y)))
+		n.syncScreen()
+	})
 	h.SetSizeCallback(func(*glfw.Window, int, int) { d.resized(n) })
 	h.SetFramebufferSizeCallback(func(*glfw.Window, int, int) { d.resized(n) })
 	h.SetRefreshCallback(func(*glfw.Window) { d.refresh() })
