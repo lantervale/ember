@@ -15,7 +15,7 @@ doc.Body().Append(kit.Button("Save", kit.Primary()))
 
 ## Colours and text size
 
-The kit draws from 13 variables. Give one another value with `style.Set`, on a class, on one element (`ui.Styled`) or on the whole page, and every component below follows:
+The kit draws from variables; these are the ones its controls share. Give one another value with `style.Set`, on a class, on one element (`ui.Styled`) or on the whole page, and every component below follows:
 
 ```go
 frost := style.Rule(
@@ -44,8 +44,18 @@ doc.Body().Append(kit.Panel(ui.Class("frost"), kit.Button("Save")))
 | `kit.WindowEdgeColor` | `--window-edge` | a window's edge, and the thin lines of tables, dialogs and thumbnails |
 | `kit.ButtonColor` | `--button-color` | a button's background; its other colours are on [its page](09-button.md) |
 | `kit.DisabledColor` | `--disabled-color` | a disabled control's background |
+| `kit.DisabledBorderColor` | `--disabled-border-color` | the border of a field that is read-only or disabled, and of a disabled cell of a choice |
+| `kit.FieldColor` | `--field-color` | the background of a text input, a text area and a number field |
+| `kit.FieldHoverBorderColor` | `--field-hover-border-color` | their border under the pointer |
+| `kit.SelectedColor` | `--selected-color` | the selected tab, and the selected item of a sidebar |
+| `kit.SelectedTextColor` | `--selected-text-color` | the text of that item |
+| `kit.ButtonSelectedColor` | `--button-selected-color` | the chosen half of a switch made of buttons, as the file dialog's |
+| `kit.TrackColor` | `--track-color` | the empty part of a slider and of a progress bar |
+| `kit.WellColor` | `--well-color` | the box a table or a grid of thumbnails lies in |
 | `kit.FontSize` | `--font-size` | the size of the text |
 
+- **A few controls have colours of their own**, on their pages: the [button](09-button.md), the [switch](11-switch.md), a [table](24-table.md)'s rows and the [menu](28-menu.md).
+- **For a light look, set them all on the page's root.** Each stands for a dark one until it is set, so one left out stays dark. The pop-up's ▾ and the search field's glass are pictures, and stay pale.
 - **Set the text's size on the page's root,** `selector.Any().Root()`: on a class, `kit.FontSize` reaches only choices, menus and tooltips. `kit.LightTextColor` on a class reaches the components that draw their own text, such as buttons; a plain label keeps the root's.
 - **`style.AccentColor` is not `kit.AccentColor`:** the first sets the `accent-color` property, the second is a variable that holds a colour. `style.AccentColor(style.Var(kit.AccentColor))` gives the property the kit's colour. `BorderColor` and `FontSize` are in both packages too, and one taken for the other does not compile.
 

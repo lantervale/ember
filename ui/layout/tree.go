@@ -1907,14 +1907,15 @@ func (t *tree) keepIn(n *node, cumulative point) {
 	}
 	for _, c := range n.hoisted {
 		t.keepIn(c, n.absolute)
-		if !c.still {
-			t.strayUnder(n, c)
-		}
+		t.strayUnder(n, c)
 	}
 }
 
 // strayUnder marks what lies between n and c, a box n placed anew.
 func (t *tree) strayUnder(n, c *node) {
+	if c.still {
+		return
+	}
 	for b := c.box.Parent; b != nil && b != n.box; b = b.Parent {
 		if p := t.nodeOf(b); p != nil {
 			p.strayed = true
