@@ -290,13 +290,13 @@ func (n *Node) Append(children ...*Node) {
 	n.settle()
 }
 
-// InsertBefore puts child in n just before one of n's children, taking it from any parent
+// InsertBefore puts node in n just before one of n's children, taking it from any parent
 // it had. It goes exactly there: a row given to a table so gets no tbody.
 //
-// It panics when child is nil, n itself or a node that holds n, and when before is nil or
+// It panics when node is nil, n itself or a node that holds n, and when before is nil or
 // no child of n. To add at the end, use Append.
-func (n *Node) InsertBefore(child, before *Node) {
-	if why := n.refuses(child); why != "" {
+func (n *Node) InsertBefore(node, before *Node) {
+	if why := n.refuses(node); why != "" {
 		panic(fmt.Sprintf("ui: InsertBefore in a %s: the node is %s", n.TagName(), why))
 	}
 	if before == nil {
@@ -304,19 +304,17 @@ func (n *Node) InsertBefore(child, before *Node) {
 	}
 	if before.parent != n || !IsChild(before) {
 		panic(fmt.Sprintf("ui: InsertBefore in a %s: a %s is to go before a %s that is none of its children",
-			n.TagName(), child.TagName(), before.TagName()))
+			n.TagName(), node.TagName(), before.TagName()))
 	}
-	if child == before || child.next == before {
+	if node == before || node.next == before {
 		return
 	}
 
-	if child.parent != nil {
-		child.Remove()
-	}
+	node.Remove()
 	n.moved(before.place())
-	n.linkBefore(child, before)
-	child.enters(n)
-	child.mark(DirtyStyle)
+	n.linkBefore(node, before)
+	node.enters(n)
+	node.mark(DirtyStyle)
 	n.changed(Children)
 	n.mark(DirtyTree | DirtyLayout)
 	n.settle()
