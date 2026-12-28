@@ -532,6 +532,9 @@ func specifiedComponent(name string, c Component) string {
 			return urlSpecified(name, c)
 		}
 		args := c.Args
+		if fn == fnDropShadow && !hasVar(args) {
+			args = shadowOrdered(args)
+		}
 		if fn == fnAnchor || fn == fnAnchorSize {
 			args = nameFirst(args)
 		}
