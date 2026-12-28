@@ -33,6 +33,6 @@ func TestByIDFindsAnElementByItsID(t *testing.T) {
 	other := html.Button(ui.ID("other"))
 	d.Body().Append(other)
 	require.Same(t, other, d.ByID("other"), "an element appended later")
-	d.Body().Remove(other)
+	other.Remove()
 	assert.Nil(t, d.ByID("other"), "an element removed")
 }

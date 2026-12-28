@@ -215,6 +215,9 @@ func (r *run) ready(rules []Rule) error {
 	c := platforms()[0]
 	var missing []error
 	for _, rule := range rules {
+		if rule.To == "" {
+			continue
+		}
 		if _, inside := r.home(rule.From); inside && rule.wholeFolder() {
 			missing = append(missing, r.folderReady(rule))
 			continue

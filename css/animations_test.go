@@ -363,7 +363,7 @@ span, div { animation: f 1s linear } .gone { display: none }`)}
 
 func TestARemovedNodesAnimationStops(t *testing.T) {
 	tr, _, d, _ := animationPage(t, `@keyframes f { to { opacity: 0 } } div { animation: f 1s infinite }`)
-	d.Parent().Remove(d)
+	d.Remove()
 	if tr.Step(0.1) {
 		t.Error("a removed node's animation stops")
 	}

@@ -27,7 +27,7 @@ func TestASiblingsPlaceIsRememberedThroughAPass(t *testing.T) {
 	places("in a pass")
 	EndPass()
 
-	parent.Remove(kids[3])
+	kids[3].Remove()
 	kids = parent.Children()
 	places("after a change outside the pass")
 	if pass.places != nil {

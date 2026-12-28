@@ -61,7 +61,7 @@ func (b *ModelMenuBar) Update(world.Frame) {
 // build makes the bar's items anew from the model.
 func (b *ModelMenuBar) build() {
 	for _, old := range b.node.Children() {
-		b.node.Remove(old)
+		old.Remove()
 	}
 	for _, it := range menu.Bar(b.model) {
 		items := modelItems(it.Submenu().Items())
