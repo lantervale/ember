@@ -97,6 +97,38 @@ func TestAStyleHoldsInEachOfItsStates(t *testing.T) {
 	}
 }
 
+func TestAStyleAsksWhetherAnElementIsCheckedOrFocused(t *testing.T) {
+	t.Parallel()
+	box := style.New(
+		style.BackgroundColor(keyBlue),
+		style.When(
+			style.Checked,
+			style.BackgroundColor(keyGold),
+		),
+		style.When(
+			style.Focused,
+			style.BackgroundColor(keyRed),
+		),
+	)
+	n := html.Div(ui.Check(), ui.TabIndex(0), ui.BaseStyle(box))
+	l := liveDoc(t, n)
+	l.frames(1)
+	assert.Equal(t, blueShown, backgroundOf(t, l.doc, n))
+
+	l.doc.SetChecked(n, true)
+	l.frames(1)
+	assert.Equal(t, goldShown, backgroundOf(t, l.doc, n), "checked")
+
+	l.doc.Focus(n)
+	l.frames(1)
+	assert.Equal(t, redShown, backgroundOf(t, l.doc, n), "focused by the program")
+
+	l.doc.SetChecked(n, false)
+	l.doc.Blur()
+	l.frames(1)
+	assert.Equal(t, blueShown, backgroundOf(t, l.doc, n), "as it was")
+}
+
 func TestAWhenInAnotherAsksForBothStates(t *testing.T) {
 	t.Parallel()
 	both := style.New(
