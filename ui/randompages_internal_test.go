@@ -40,6 +40,7 @@ type randomPage struct {
 	framed bool
 }
 
+//nolint:gochecknoglobals // a table of the maker
 var randomStyles = []string{
 	"position: relative", "position: relative; z-index: 1", "position: relative; z-index: -1; top: 6px",
 	"position: absolute", "position: absolute; top: 5px; left: 30px; width: 40px; height: 25px",
@@ -57,6 +58,7 @@ var randomStyles = []string{
 	"background: linear-gradient(red, blue)", "color: crimson", "font-size: 21px",
 }
 
+//nolint:gochecknoglobals // a table of the maker
 var randomChanges = []string{
 	"transform: translate(12px, 5px)", "transform: rotate(9deg)",
 	"background: gold", "color: blue", "opacity: 0.4", "transform: translateY(9px)", "box-shadow: 0 9px 0 lime",
@@ -80,7 +82,8 @@ func newRandomPage(seed uint64) *randomPage {
 			b.styles = append(b.styles, "background: "+one([]string{"#fd8", "#8df", "rgb(0 200 0 / 0.4)"}))
 		}
 		if r.IntN(3) > 0 {
-			b.text = one([]string{"a word", "a few words more of it", "x", "a line that is long enough to take two of them in all"})
+			long := "a line that is long enough to take two of them in all"
+			b.text = one([]string{"a word", "a few words more of it", "x", long})
 		}
 		if depth < 4 {
 			for range r.IntN(4) {
@@ -104,18 +107,26 @@ func newRandomPage(seed uint64) *randomPage {
 	return p
 }
 
-// wrongFrame plays p, each frame held to a whole paint and to one that culls nothing, and
-// says what the first wrong one was, or the panic: empty for none.
-func (p *randomPage) wrongFrame() (wrong string) {
-	step := "the start"
-	say := func(what string) {
+// wrongFrame is what the first wrong frame of p was, or the panic: empty for none. Each is
+// held to a whole paint and to one that culls nothing.
+func (p *randomPage) wrongFrame() string {
+	wrong := ""
+	p.play(func(what string) {
 		if wrong == "" {
-			wrong = step + ": " + what[:min(len(what), 300)]
+			wrong = what
 		}
-	}
+	})
+
+	return wrong
+}
+
+// play plays p and tells report of each wrong frame, and of a panic, which ends it.
+func (p *randomPage) play(report func(what string)) {
+	step := "the start"
+	say := func(what string) { report(step + ": " + what[:min(len(what), 300)]) }
 	defer func() {
 		if e := recover(); e != nil {
-			wrong = step + ": panics: " + fmt.Sprint(e)
+			say(fmt.Sprint("panics: ", e))
 		}
 	}()
 	keptBack, cullBack := kept.Set(kept.Check, say), cull.Set(cull.Check, say)
@@ -147,7 +158,10 @@ func (p *randomPage) wrongFrame() (wrong string) {
 
 	shown := page
 	if p.framed {
-		shown = usualDocument(sheetText(`body { margin: 0; } iframe { display: block; border: 0; width: 300px; height: 240px; }`))
+		shown = usualDocument(sheetText(`
+			body { margin: 0; }
+			iframe { display: block; border: 0; width: 300px; height: 240px; }
+		`))
 		shown.Body().Append(Iframe(page))
 	}
 	win := platform.NewWindow(platform.Size(300, 240))
@@ -175,8 +189,6 @@ func (p *randomPage) wrongFrame() (wrong string) {
 		}
 		w.RunFrames(3)
 	}
-
-	return wrong
 }
 
 // shrunk is p less all that it is wrong without.
@@ -240,7 +252,8 @@ func (p *randomPage) String() string {
 	n := 0
 	var write func(b *randomBox, depth int)
 	write = func(b *randomBox, depth int) {
-		fmt.Fprintf(&out, "%s%d {%s} [%s] %q\n", strings.Repeat("  ", depth), n, strings.Join(b.styles, "; "), b.changed, b.text)
+		in, styles := strings.Repeat("  ", depth), strings.Join(b.styles, "; ")
+		fmt.Fprintf(&out, "%s%d {%s} [%s] %q\n", in, n, styles, b.changed, b.text)
 		n++
 		for _, k := range b.kids {
 			write(k, depth+1)

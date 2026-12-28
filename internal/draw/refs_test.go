@@ -1,6 +1,7 @@
 package draw //nolint:testpackage // white-box: reaches draw's unexported state
 
 import (
+	"image"
 	"math"
 	"testing"
 
@@ -311,4 +312,52 @@ func TestSameDrawingHoldsATurnedClipDescribedFromAnotherSpace(t *testing.T) {
 
 	what, same := c.SameDrawing(a, b, c.Mark(), 1.0/256)
 	assert.True(t, same, what)
+}
+
+func TestSameDrawingInsideLeavesOutWhatCoversNothing(t *testing.T) {
+	const within = 1.0 / 256
+	window := geom.Rect{W: 100, H: 100}
+	extra := map[string]struct {
+		at    geom.Rect
+		shows bool
+	}{
+		"ends at the edge":        {geom.Rect{X: 10, Y: -20, W: 10, H: 20}, false},
+		"reaches in by a point":   {geom.Rect{X: 10, Y: -20, W: 10, H: 21}, true},
+		"is past its own clip":    {geom.Rect{X: 60, Y: 10, W: 10, H: 10}, false},
+		"sticks out of its clip":  {geom.Rect{X: 45, Y: 10, W: 10, H: 10}, true},
+		"begins at the far edges": {geom.Rect{X: 10, Y: 100, W: 10, H: 10}, false},
+	}
+	for name, e := range extra {
+		t.Run(name, func(t *testing.T) {
+			var c List
+			a := c.Mark()
+			c.PushClip(geom.Rect{Y: -50, W: 50, H: 200})
+			c.Rect(geom.Rect{X: 5, Y: 5, W: 10, H: 10}, color.White)
+			c.Rect(e.at, color.White)
+			c.PopClip()
+			b := c.Mark()
+			c.PushClip(geom.Rect{Y: -50, W: 50, H: 200})
+			c.Rect(geom.Rect{X: 5, Y: 5, W: 10, H: 10}, color.White)
+			c.PopClip()
+
+			_, same := c.SameDrawingInside(a, b, c.Mark(), within, window)
+
+			assert.Equal(t, !e.shows, same)
+		})
+	}
+}
+
+func TestMasksAreTheSameByTheirPixels(t *testing.T) {
+	mask := func(alpha uint8) *render.Texture {
+		img := image.NewRGBA(image.Rect(0, 0, 2, 2))
+		img.Pix[3] = alpha
+
+		return &render.Texture{Image: img}
+	}
+
+	assert.True(t, sameMask(mask(200), mask(200)))
+	assert.True(t, sameMask(mask(200), mask(201)), "a step, as a mask made for another place rounds")
+	assert.False(t, sameMask(mask(200), mask(210)))
+	assert.False(t, sameMask(mask(200), nil))
+	assert.True(t, sameMask(nil, nil))
 }
