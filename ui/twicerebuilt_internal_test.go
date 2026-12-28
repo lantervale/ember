@@ -23,6 +23,9 @@ func TestAContextDrawnAgainTwiceAfterAScrollStaysInItsPlace(t *testing.T) {
 		.cut { overflow: hidden; border-radius: 8px; height: 40px; }
 		.turned { transform: rotate(4deg) translateX(9px); }
 		.sticky { position: sticky; top: 10px; }
+		.tall { height: 300px; }
+		.tall .sticky, .sticky.held { top: 150px; }
+		.tall a { display: block; height: 60px; }
 		.fixed { position: fixed; top: 80px; left: 20px; width: 200px; }
 		.list { overflow: auto; height: 120px; }
 		a:hover { color: red; }
@@ -31,19 +34,26 @@ func TestAContextDrawnAgainTwiceAfterAScrollStaysInItsPlace(t *testing.T) {
 		round []string // the elements round the link, the outermost first
 		inner bool     // the box that scrolls is the list
 	}{
-		"a card":                      {round: []string{"card"}},
-		"a card in a card":            {round: []string{"card", "inner"}},
-		"a clip in a card":            {round: []string{"card", "cut"}},
-		"a card in a clip":            {round: []string{"cut", "card"}},
-		"a card under a transform":    {round: []string{"turned", "card"}},
-		"a transform in a card":       {round: []string{"card", "turned"}},
-		"a clip and a card in a card": {round: []string{"card", "cut", "inner"}},
-		"a sticky box":                {round: []string{"card sticky"}},
-		"a card in a sticky box":      {round: []string{"card sticky", "inner"}},
-		"a fixed box":                 {round: []string{"card fixed"}},
-		"a card in a fixed box":       {round: []string{"card fixed", "inner"}},
-		"a card in a list":            {round: []string{"list", "card"}, inner: true},
-		"a list in a card":            {round: []string{"card", "list", "inner"}, inner: true},
+		"a card":                                 {round: []string{"card"}},
+		"a card in a card":                       {round: []string{"card", "inner"}},
+		"a clip in a card":                       {round: []string{"card", "cut"}},
+		"a card in a clip":                       {round: []string{"cut", "card"}},
+		"a card under a transform":               {round: []string{"turned", "card"}},
+		"a transform in a card":                  {round: []string{"card", "turned"}},
+		"a clip and a card in a card":            {round: []string{"card", "cut", "inner"}},
+		"a sticky box":                           {round: []string{"card sticky"}},
+		"a sticky box, turned with its holder":   {round: []string{"tall turned", "card sticky"}},
+		"a sticky box in two turned ones":        {round: []string{"tall turned", "tall turned", "card sticky"}},
+		"a card in a sticky box in a turned one": {round: []string{"tall turned", "card sticky", "inner"}},
+		"a turned card in a sticky box, turned":  {round: []string{"tall turned", "card sticky", "turned", "inner"}},
+		"a card in a turned box in a sticky one": {round: []string{"tall", "card sticky", "turned", "inner"}},
+		"a sticky box in a sticky one, turned":   {round: []string{"tall turned", "tall sticky", "turned", "card sticky"}},
+		"a sticky box that is held":              {round: []string{"card sticky held"}},
+		"a card in a sticky box":                 {round: []string{"card sticky", "inner"}},
+		"a fixed box":                            {round: []string{"card fixed"}},
+		"a card in a fixed box":                  {round: []string{"card fixed", "inner"}},
+		"a card in a list":                       {round: []string{"list", "card"}, inner: true},
+		"a list in a card":                       {round: []string{"card", "list", "inner"}, inner: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Cleanup(kept.Set(kept.Check, func(what string) { t.Error("a kept frame is not a whole one: " + what) }))

@@ -92,24 +92,25 @@ func (f shownFont) under(group fontGroup) []override {
 }
 
 // keyframeStyles are the styles the declarations of a keyframe work out, by the group of
-// the longhands read from each, worked out as they are asked for.
+// the longhands read from each, worked out as they are asked for, with the frame of each.
 type keyframeStyles struct {
 	font   shownFont
-	work   func(font []override) *computed.Computed
+	work   func(font []override) (*computed.Computed, *frame)
 	styles [fontGroups]*computed.Computed
+	frames [fontGroups]*frame
 }
 
-// of is the style to read the longhand name from.
-func (k *keyframeStyles) of(name string) *computed.Computed {
+// of is the style to read the longhand name from, and what it was worked out of.
+func (k *keyframeStyles) of(name string) (*computed.Computed, *frame) {
 	group := ofFont
 	if len(k.font) > 0 {
 		group = fontGroupOf(name)
 	}
 	if k.styles[group] == nil {
-		k.styles[group] = k.work(k.font.under(group))
+		k.styles[group], k.frames[group] = k.work(k.font.under(group))
 	}
 
-	return k.styles[group]
+	return k.styles[group], k.frames[group]
 }
 
 // movesUnits reports whether o sets what the values of other longhands are worked out by: a
