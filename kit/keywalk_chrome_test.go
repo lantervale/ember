@@ -426,7 +426,7 @@ func walkEmber(c keyedControl, nodes []*ui.Node, page bool, keys string) string 
 	k := &keyedEmber{doc: usual.Document(append(options, ui.InstantScrolls())...), events: map[string]int{}}
 	among(k.doc, nodes)
 	k.win = platform.NewWindow(platform.Size(640, 300))
-	k.win.Add(k.doc)
+	k.win.Add(shownAs(k.doc, page))
 	k.w = ember.New().AddEntities(k.win)
 	k.win.Input().SetMouse(geom.V2(630, 290))
 	k.w.RunFrames(3)
@@ -447,6 +447,21 @@ func walkEmber(c keyedControl, nodes []*ui.Node, page bool, keys string) string 
 	}
 
 	return strings.Join(out, "\n")
+}
+
+// shownAs is what a window shows of doc: itself, or a page in the screen of a browser, a program's
+// Document that frames it.
+func shownAs(doc *ui.Document, page bool) *ui.Document {
+	if !page {
+		return doc
+	}
+	const fill = "body { margin: 0 } iframe { display: block; width: 640px; height: 300px; border: none }"
+	screen := usual.Document(ui.InstantScrolls(), css.CSS(fill))
+	frame := html.Iframe(doc, ui.Guarded())
+	screen.Body().Append(frame)
+	screen.Focus(frame)
+
+	return screen
 }
 
 func (k *keyedEmber) hear(n *ui.Node) {
