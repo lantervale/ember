@@ -40,7 +40,7 @@ func TestALongPressSelectsTheWordAndItsHandlesExtendIt(t *testing.T) {
 	h := l.doc.SelectionHandles()
 	require.NotNil(t, h[0])
 	require.NotNil(t, h[1])
-	start, end := h[0].Box(), h[1].Box()
+	start, end := l.doc.BorderBox(h[0]), l.doc.BorderBox(h[1])
 	word := l.doc.SelectionRects()[0]
 	assert.InDelta(t, word.X, start.X+start.W, 0.5, "the start's handle points at the word's start")
 	assert.InDelta(t, word.X+word.W, end.X, 0.5)
@@ -51,7 +51,7 @@ func TestALongPressSelectsTheWordAndItsHandlesExtendIt(t *testing.T) {
 	assert.Equal(t, "quick brown", l.doc.Selection().Text, "the end's handle takes the end along")
 	assert.NotNil(t, l.doc.SelectionHandles()[1])
 
-	start = l.doc.SelectionHandles()[0].Box()
+	start = l.doc.BorderBox(l.doc.SelectionHandles()[0])
 	grab = geom.V2(start.X+start.W/2, start.Y+start.H/2)
 	l.touch(grab, 1, grab.Add(geom.V2(l.at(t, p, 0).X-(start.X+start.W), 0)))
 	assert.Equal(t, "The quick brown", l.doc.Selection().Text)

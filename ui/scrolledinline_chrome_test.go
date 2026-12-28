@@ -107,14 +107,14 @@ func TestAScrollerMovesTheAbsoluteBoxesPlacedInIt(t *testing.T) {
 	d.Layout(size)
 	got := make([][]float64, len(outs))
 	for i, placed := range outs {
-		got[i] = []float64{float64(placed.Box().X), float64(placed.Box().Y)}
+		got[i] = []float64{float64(d.BorderBox(placed).X), float64(d.BorderBox(placed).Y)}
 	}
 	for _, list := range lists {
 		d.ScrollBy(list, geom.V2(0, 30))
 	}
 	d.Layout(size)
 	for i, placed := range outs {
-		got[i] = append(got[i], float64(placed.Box().Y)-got[i][1])
+		got[i] = append(got[i], float64(d.BorderBox(placed).Y)-got[i][1])
 		for k := range got[i] {
 			got[i][k] = math.Round(got[i][k])
 		}

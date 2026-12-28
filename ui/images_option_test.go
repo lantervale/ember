@@ -30,8 +30,8 @@ func TestImagesGivesUrlsAndImgSourcesAFileSystemOfTheirOwn(t *testing.T) {
 	d.Body().Append(tile, icon)
 	d.Layout(geom.V2(200, 100))
 	assert.Empty(t, d.Warnings(), "both found in the images' file system")
-	assert.Equal(t, float32(16), icon.Box().W, "the img takes its picture's size")
-	assert.Equal(t, float32(12), icon.Box().H)
+	assert.Equal(t, float32(16), d.BorderBox(icon).W, "the img takes its picture's size")
+	assert.Equal(t, float32(12), d.BorderBox(icon).H)
 }
 
 func TestAnImageMissingFromEveryFileSystemIsAWarning(t *testing.T) {

@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
@@ -68,12 +69,12 @@ func TestAModalStaysInTheGamesWindowAndInItsMiddle(t *testing.T) {
 	window := kit.Window("Notes", kit.Label(long), kit.Label("one", css.Style("display: block; height: 900px")))
 
 	asModal(t, alert)
-	assert.Equal(t, float32(460), alert.Box().W, "an alert is no wider than its own limit")
-	assert.InDelta(t, 400, alert.Box().Center().X, 0.5)
-	assert.InDelta(t, 300, alert.Box().Center().Y, 0.5)
+	assert.Equal(t, float32(460), dom.BorderBoxOf(alert).W, "an alert is no wider than its own limit")
+	assert.InDelta(t, 400, dom.BorderBoxOf(alert).Center().X, 0.5)
+	assert.InDelta(t, 300, dom.BorderBoxOf(alert).Center().Y, 0.5)
 
 	asModal(t, window)
-	assert.Equal(t, geom.Rect{W: 800, H: 600}, window.Box(), "a window no larger than the game's")
+	assert.Equal(t, geom.Rect{W: 800, H: 600}, dom.BorderBoxOf(window), "a window no larger than the game's")
 }
 
 func TestAWindowLooksAsItsState(t *testing.T) {
@@ -97,7 +98,7 @@ func TestAWindowLooksAsItsState(t *testing.T) {
 	window.SetAttr("data-zoomed", "")
 	assert.Equal(t, "0px", value(bar, "border-top-left-radius"))
 	assert.Equal(t, "0px", value(window, "border-top-left-radius"))
-	assert.Equal(t, geom.Rect{W: 800, H: 600}, window.Box())
+	assert.Equal(t, geom.Rect{W: 800, H: 600}, d.BorderBox(window))
 }
 
 func TestAMinimisedWindowShowsItsBarAloneWhateverAProgramSays(t *testing.T) {
@@ -110,5 +111,5 @@ func TestAMinimisedWindowShowsItsBarAloneWhateverAProgramSays(t *testing.T) {
 	window.SetAttr("data-minimised", "")
 	d.Layout(geom.V2(800, 600))
 
-	assert.Zero(t, toolbar.Box().H)
+	assert.Zero(t, d.BorderBox(toolbar).H)
 }

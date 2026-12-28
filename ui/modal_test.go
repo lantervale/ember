@@ -54,14 +54,14 @@ func TestAModalHoldsTheFocusAndThePointerUntilEscape(t *testing.T) {
 		n := build(html.H2(ui.Text("Quit?")), stay, quit)
 		l := modalDoc(t, outside, n)
 		require.False(t, l.doc.Open(n))
-		require.Zero(t, n.Box().W, "closed")
+		require.Zero(t, l.doc.BorderBox(n).W, "closed")
 		l.doc.Focus(outside)
 		l.frames(1)
 
 		l.doc.ShowModal(n)
 		l.frames(2)
 		assert.True(t, l.doc.Open(n))
-		assert.Positive(t, n.Box().W)
+		assert.Positive(t, l.doc.BorderBox(n).W)
 		assert.True(t, l.doc.Focused(stay), "its first control")
 		assert.Equal(t, []string{"Quit?"}, l.roles(automation.RoleDialog), "named by its heading")
 
@@ -186,15 +186,15 @@ func TestAClosedModalIsHiddenWhateverItsStyleSays(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			l := liveDocWith(t, []ui.DocumentOption{shown}, n)
 			l.frames(1)
-			assert.Zero(t, n.Box(), "closed")
+			assert.Zero(t, l.doc.BorderBox(n), "closed")
 
 			l.doc.Show(n)
 			l.frames(1)
-			assert.NotZero(t, n.Box(), "open")
+			assert.NotZero(t, l.doc.BorderBox(n), "open")
 
 			l.doc.Close(n, "")
 			l.frames(1)
-			assert.Zero(t, n.Box(), "closed again")
+			assert.Zero(t, l.doc.BorderBox(n), "closed again")
 		})
 	}
 }
@@ -212,7 +212,7 @@ func TestAModalShownAsAPopoverShows(t *testing.T) {
 			shown := func() bool {
 				d.Layout(geom.V2(400, 300))
 
-				return n.Box() != geom.Rect{}
+				return d.BorderBox(n) != geom.Rect{}
 			}
 			assert.False(t, shown())
 
@@ -231,5 +231,5 @@ func TestAClosedDialogOfHTMLIsItsSheetsToHide(t *testing.T) {
 	l := liveDocWith(t, []ui.DocumentOption{css.CSS("dialog { display: block }")}, dialog)
 	l.frames(1)
 
-	assert.NotZero(t, dialog.Box())
+	assert.NotZero(t, l.doc.BorderBox(dialog))
 }

@@ -192,7 +192,7 @@ func TestACompositionEndsAsChromes(t *testing.T) {
 			c.chrome.Eval("field.blur(); 1", nil)
 		}},
 		{"a press in the field", 1, 1, func(c *composer) {
-			at := geom.V2(12, c.field.Box().Center().Y)
+			at := geom.V2(12, c.doc.BorderBox(c.field).Center().Y)
 			in := c.window.Input()
 			in.SetMouse(at)
 			c.world.RunFrames(1)

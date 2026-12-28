@@ -74,9 +74,9 @@ func TestMarginsCollapseThroughAScript(t *testing.T) {
 		plain.Layout(size)
 		scripted.Layout(size)
 
-		assert.Equal(t, plain.Body().Box(), scripted.Body().Box(), "%s, the body", shape)
+		assert.Equal(t, plain.BorderBox(plain.Body()), scripted.BorderBox(scripted.Body()), "%s, the body", shape)
 		for i := range want {
-			assert.Equal(t, want[i].Box(), got[i].Box(), "%s, element %d", shape, i)
+			assert.Equal(t, plain.BorderBox(want[i]), scripted.BorderBox(got[i]), "%s, element %d", shape, i)
 		}
 	}
 }

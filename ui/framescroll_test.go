@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -49,7 +50,7 @@ func newPageInPage(sheet string, textHeight float32) *pageInPage {
 
 // clickText clicks the words of the inner page, which leaves nothing focused in it.
 func (p *pageInPage) clickText() {
-	box := p.frame.Box()
+	box := dom.BorderBoxOf(p.frame)
 	p.in.SetMouse(geom.V2(box.X+100, box.Y+60))
 	p.w.RunFrames(1)
 	p.in.SetMouseButton(input.MouseLeft, true)

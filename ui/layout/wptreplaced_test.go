@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	_ "github.com/lantervale/ember/ui/svg"
@@ -39,5 +40,5 @@ func TestAMarginTakenOffLeavesTheLayoutOfAPageWithout(t *testing.T) {
 		css.SetStyle(item, "height: 100%; margin-bottom: "+m)
 		d.Layout(size)
 	}
-	assert.Equal(t, want.Box(), img.Box())
+	assert.Equal(t, dom.BorderBoxOf(want), dom.BorderBoxOf(img))
 }

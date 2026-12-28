@@ -68,6 +68,6 @@ func TestAnElementHoldsFixedAndAbsoluteBoxesAsInChrome(t *testing.T) {
 	d.Layout(size)
 
 	for i, s := range samples {
-		assert.InDelta(t, want[i], boxes[i].Box().X, uichrome.Tolerance, "%+v", s)
+		assert.InDelta(t, want[i], d.BorderBox(boxes[i]).X, uichrome.Tolerance, "%+v", s)
 	}
 }

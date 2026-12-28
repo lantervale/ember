@@ -87,7 +87,7 @@ func TestAPressOnVerticalLinesIsChromes(t *testing.T) {
 	var at []geom.Vec2
 	var got []verticalCaret
 	for _, p := range ps {
-		b := p.Box()
+		b := l.doc.BorderBox(p)
 		for x := b.X + 1; x < b.X+b.W; x += 5 {
 			for y := b.Y + 1; y < b.Y+b.H; y += 9 {
 				l.down(geom.V2(x, y))

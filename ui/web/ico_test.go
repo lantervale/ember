@@ -80,7 +80,7 @@ func TestADocumentShowsFetchedICOAndBMPPicturesByWhatTheyHold(t *testing.T) {
 	sized := func() bool {
 		d.Layout(geom.V2(400, 200))
 		for _, pic := range pics {
-			if pic.Box().W != 30 || pic.Box().H != 20 {
+			if d.BorderBox(pic).W != 30 || d.BorderBox(pic).H != 20 {
 				return false
 			}
 		}
@@ -101,8 +101,8 @@ func TestADocumentShowsICOAndBMPFilesOfItsOwn(t *testing.T) {
 	icon, door := html.Img(ui.Attr("src", "favicon.ico")), html.Img(ui.Attr("src", "door.bmp"))
 	d.Body().Append(icon, door)
 	d.Layout(geom.V2(400, 200))
-	assert.Equal(t, geom.V2(24, 18), geom.V2(icon.Box().W, icon.Box().H))
-	assert.Equal(t, geom.V2(12, 8), geom.V2(door.Box().W, door.Box().H))
+	assert.Equal(t, geom.V2(24, 18), geom.V2(d.BorderBox(icon).W, d.BorderBox(icon).H))
+	assert.Equal(t, geom.V2(12, 8), geom.V2(d.BorderBox(door).W, d.BorderBox(door).H))
 	assert.Empty(t, d.Warnings())
 }
 

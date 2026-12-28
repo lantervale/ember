@@ -223,7 +223,7 @@ func TestWhatLaysOutItsChildrenDoesSoWithATooltip(t *testing.T) {
 					s.frames(2)
 				}
 
-				return second.Box().Center().Sub(first.Box().Center()), made, s
+				return s.doc.BorderBox(second).Center().Sub(s.doc.BorderBox(first).Center()), made, s
 			}
 			plain, _, _ := between()
 			held, made, s := between(kit.Tooltip(kit.Label("more about it")))

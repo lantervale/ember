@@ -38,7 +38,7 @@ func TestARowOrAColumnCollapsedAfterALayoutGivesItsRoomBack(t *testing.T) {
 	doc.Body().Append(table)
 	size := func() geom.Vec2 {
 		doc.Layout(geom.V2(800, 600))
-		box := table.Box()
+		box := doc.BorderBox(table)
 
 		return geom.V2(box.W, box.H)
 	}

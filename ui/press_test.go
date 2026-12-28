@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -97,7 +98,7 @@ func TestPressIsStyledByItsStates(t *testing.T) {
 		assert.Equal(t, paintedBlue, l.colorOf(t, n))
 
 		in := l.win.Input()
-		in.SetMouse(n.Box().Center())
+		in.SetMouse(l.doc.BorderBox(n).Center())
 		l.frames(2)
 		assert.Equal(t, paintedGreen, l.colorOf(t, n))
 
@@ -177,7 +178,7 @@ func TestPressClosesItsDialogWithItsValueAndTogglesItsPopover(t *testing.T) {
 		assert.Equal(t, "save", l.doc.Value(save))
 
 		l.clickAt(open)
-		assert.Positive(t, more.Box().W)
+		assert.Positive(t, l.doc.BorderBox(more).W)
 
 		l.doc.ShowModal(dialog)
 		l.frames(2)
@@ -197,8 +198,8 @@ func TestPressGivesNoLook(t *testing.T) {
 	pressed := neutralPresser(ui.Text("Go"))
 	liveDoc(t, html.Div(plain), html.Div(pressed))
 
-	assert.Equal(t, plain.Box().W, pressed.Box().W)
-	assert.Equal(t, plain.Box().H, pressed.Box().H)
+	assert.Equal(t, dom.BorderBoxOf(plain).W, dom.BorderBoxOf(pressed).W)
+	assert.Equal(t, dom.BorderBoxOf(plain).H, dom.BorderBoxOf(pressed).H)
 }
 
 func TestPressGivenToAnElementShownPressesFromThen(t *testing.T) {

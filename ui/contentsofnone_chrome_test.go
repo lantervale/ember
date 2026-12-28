@@ -65,7 +65,7 @@ func TestAnElementThatIsMoreThanItsContentsHidesAsInChrome(t *testing.T) {
 	d.Layout(size)
 	for i, n := range nodes {
 		got, _ := css.ComputedValue(d, n, "display")
-		if n.Parent().Box().H > 0 {
+		if d.BorderBox(n.Parent()).H > 0 {
 			got += " shows"
 		} else {
 			got += " hides"

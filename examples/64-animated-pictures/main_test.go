@@ -46,7 +46,7 @@ func TestEachButtonSetsHowTheDocumentPlaysItsPictures(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.button, func(t *testing.T) {
-			centre := s.doc.ByID(c.button).Box().Center()
+			centre := s.doc.BorderBox(s.doc.ByID(c.button)).Center()
 			click(world, win.Input(), centre)
 
 			assert.Equal(t, c.want, s.doc.AnimatedPictures())

@@ -79,9 +79,9 @@ func TestRichTextWrapsAsALabel(t *testing.T) {
 	wrapped := kit.RichText(src, ui.Class("kit-wrap"))
 	d.Body().Append(html.Div(css.Style("width: 120px"), one), html.Div(css.Style("width: 120px"), wrapped))
 	d.Layout(geom.V2(400, 300))
-	assert.Greater(t, one.Box().W, float32(120), "one line, past its box")
-	assert.Equal(t, float32(120), wrapped.Box().W)
-	assert.Greater(t, wrapped.Box().H, 2*one.Box().H)
+	assert.Greater(t, d.BorderBox(one).W, float32(120), "one line, past its box")
+	assert.Equal(t, float32(120), d.BorderBox(wrapped).W)
+	assert.Greater(t, d.BorderBox(wrapped).H, 2*d.BorderBox(one).H)
 	var strong *dom.Node
 	wrapped.Walk(func(n *dom.Node) bool {
 		if n.HasClass("kit-bold") {

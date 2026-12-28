@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -87,8 +88,8 @@ func TestAFieldAskedForAllOfARowShrinksToItsRoom(t *testing.T) {
 
 			show(t, row)
 
-			assert.Less(t, wide.Box().W, float32(125))
-			assert.Less(t, other.Box().W, float32(beside+1))
+			assert.Less(t, dom.BorderBoxOf(wide).W, float32(125))
+			assert.Less(t, dom.BorderBoxOf(other).W, float32(beside+1))
 		})
 	}
 }

@@ -27,7 +27,7 @@ func TestAPositionedInlineAmongBlocksFollowsTextAlign(t *testing.T) {
 	place := func() geom.Vec2 {
 		d.Layout(geom.V2(400, 300))
 
-		return geom.V2(out.Box().X, out.Box().Y).Sub(geom.V2(holder.Box().X, holder.Box().Y))
+		return geom.V2(d.BorderBox(out).X, d.BorderBox(out).Y).Sub(geom.V2(d.BorderBox(holder).X, d.BorderBox(holder).Y))
 	}
 	assert.Equal(t, geom.V2(0, 20), place())
 

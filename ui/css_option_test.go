@@ -18,8 +18,8 @@ func TestASheetWrittenInTheCodeStylesTheDocument(t *testing.T) {
 	d := usual.Document(css.CSS(`#box { width: 120px; height: 30px; }`))
 	d.Body().Append(box)
 	d.Layout(geom.V2(300, 200))
-	assert.Equal(t, float32(120), box.Box().W)
-	assert.Equal(t, float32(30), box.Box().H)
+	assert.Equal(t, float32(120), d.BorderBox(box).W)
+	assert.Equal(t, float32(30), d.BorderBox(box).H)
 	assert.Empty(t, d.Warnings())
 }
 

@@ -75,17 +75,17 @@ func TestAnEditTextTakesRowsAndColsWhereItsStyleGivesNone(t *testing.T) {
 	small := ui.Element("a", ui.EditText())
 	tall := ui.Element("b", ui.EditText(), ui.Attr("rows", "6"))
 	wide := ui.Element("c", ui.EditText(), ui.Attr("cols", "60"))
-	stageOf(small, tall, wide)
+	s := stageOf(small, tall, wide)
 
-	assert.Greater(t, tall.Box().H, small.Box().H)
-	assert.Greater(t, wide.Box().W, small.Box().W)
+	assert.Greater(t, s.doc.BorderBox(tall).H, s.doc.BorderBox(small).H)
+	assert.Greater(t, s.doc.BorderBox(wide).W, s.doc.BorderBox(small).W)
 }
 
 func TestAnEditTextsTextNeverMakesItTaller(t *testing.T) {
 	page := logPage(ui.Value("one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten"))
-	stageOf(page)
+	s := stageOf(page)
 
-	assert.InDelta(t, 90, page.Box().H, 0.5)
+	assert.InDelta(t, 90, s.doc.BorderBox(page).H, 0.5)
 }
 
 func TestAnEditTextTakesMaxlengthReadonlyAndDisabledAsAnEditLineDoes(t *testing.T) {

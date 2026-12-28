@@ -91,10 +91,10 @@ func TestAClampStillCutsAFloatOfABlockDrawnAgainAlone(t *testing.T) {
 	w.RunFrames(4)
 	assert.Equal(t, 4, replaysRound(w)-round, "drawn again alone")
 
-	hover(link.Box().Center(), true)
+	hover(doc.BorderBox(link).Center(), true)
 	hover(away, false)
 	doc.SetScroll(page, geom.V2(0, 20))
-	hover(link.Box().Center(), true)
+	hover(doc.BorderBox(link).Center(), true)
 	hover(away, false)
 }
 

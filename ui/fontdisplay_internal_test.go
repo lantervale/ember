@@ -61,14 +61,14 @@ func TestAFaceInItsBlockPeriodDrawsItsTextInvisibleInItsRoom(t *testing.T) {
 	d, w, win, release := heldFont(t, "block")
 	until(w, 1)
 	assert.Zero(t, glyphQuads(draw.FrontFor(w, win)), "invisible for 3 s")
-	wide := d.ByID("text").Box().W
+	wide := d.BorderBox(d.ByID("text")).W
 	assert.Positive(t, wide, "laid out in the next family")
 	until(w, 3.1)
 	assert.Equal(t, 4, glyphQuads(draw.FrontFor(w, win)), "then in the next family")
-	assert.InDelta(t, wide, d.ByID("text").Box().W, 0.01)
+	assert.InDelta(t, wide, d.BorderBox(d.ByID("text")).W, 0.01)
 	land(t, d, w, release)
 	assert.Equal(t, 4, glyphQuads(draw.FrontFor(w, win)))
-	assert.NotEqual(t, wide, d.ByID("text").Box().W, "swapped in at last")
+	assert.NotEqual(t, wide, d.BorderBox(d.ByID("text")).W, "swapped in at last")
 }
 
 func TestFontDisplayPeriodsAreTimedOnTheWorldsRealTime(t *testing.T) {
@@ -90,9 +90,9 @@ func TestFontDisplayPeriodsAreTimedOnTheWorldsRealTime(t *testing.T) {
 		assert.Equal(t, k.hiddenAtOnce, glyphQuads(draw.FrontFor(w, win)) == 0, "%s at once", k.display)
 		until(w, k.hiddenUntil+0.05)
 		assert.Equal(t, 4, glyphQuads(draw.FrontFor(w, win)), "%s after its block period", k.display)
-		wide := d.ByID("text").Box().W
+		wide := d.BorderBox(d.ByID("text")).W
 		until(w, k.landAt)
 		land(t, d, w, release)
-		assert.Equal(t, k.swapped, d.ByID("text").Box().W != wide, "%s landing at %vs", k.display, k.landAt)
+		assert.Equal(t, k.swapped, d.BorderBox(d.ByID("text")).W != wide, "%s landing at %vs", k.display, k.landAt)
 	}
 }

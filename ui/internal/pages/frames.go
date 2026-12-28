@@ -40,7 +40,7 @@ func worldFrames(d *ui.Document, w, h int) WorldFrames {
 		f.Batches, f.Vertices = len(l.Batches), len(l.Vertices)
 	}
 	if b := first(d, func(n *ui.Node) bool { return n.Tag() == dom.Button }); b != nil {
-		over, away := b.Box().Center(), geom.V2(1, 1)
+		over, away := dom.BorderBoxOf(b).Center(), geom.V2(1, 1)
 		on := false
 		r := measure(func() {
 			on = !on

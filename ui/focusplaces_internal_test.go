@@ -27,7 +27,7 @@ const focusSheet = `
 func placedTargets(d *Document) []control.Target[*Node] {
 	var placed []control.Target[*Node]
 	for _, c := range d.candidates {
-		place := c.n.Box()
+		place := d.BorderBox(c.n)
 		if place.W <= 0 {
 			continue
 		}
@@ -63,7 +63,7 @@ func TestATextChangeAsksForNoPlaceOfWhatTakesTheFocus(t *testing.T) {
 	require.True(t, d.focus.Set(one, true))
 	require.True(t, d.focusTowards(geom.V2(0, 1)))
 	assert.Same(t, two, d.focused())
-	assert.Equal(t, two.Box(), targets[1].Rect)
+	assert.Equal(t, d.BorderBox(two), targets[1].Rect)
 }
 
 func TestAMoveTowardsASideGoesWhereEveryPlaceKnownWouldSendIt(t *testing.T) {
@@ -109,7 +109,7 @@ func TestAMoveTowardsASideGoesWhereEveryPlaceKnownWouldSendIt(t *testing.T) {
 			want := placedTargets(d)
 			got := append([]control.Target[*Node]{}, d.targets[d.flip]...)
 			for i := range got {
-				got[i].Rect = got[i].Key.Box()
+				got[i].Rect = d.BorderBox(got[i].Key)
 			}
 			require.Equal(t, len(want), len(got), at)
 			for i := range want {

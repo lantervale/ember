@@ -166,7 +166,7 @@ func TestAPageWithScriptsIsAsOneWithHiddenElementsInTheirPlace(t *testing.T) {
 
 			for i, n := range page.all {
 				at := fmt.Sprintf("seed %d, step %d, %s %d", seed, step, n.TagName(), i)
-				require.Equal(t, like.all[i].Box(), n.Box(), at)
+				require.Equal(t, dom.BorderBoxOf(like.all[i]), dom.BorderBoxOf(n), at)
 				if !page.neverDraws(n) {
 					continue
 				}

@@ -84,7 +84,7 @@ func TestADisabledChoiceTakesNoPressAndNoFocus(t *testing.T) {
 func TestAChoiceIsAsWideAsItsWidestOption(t *testing.T) {
 	short := ui.Element("a", ui.Choose(), html.Option(ui.Text("Ox")))
 	long := ui.Element("b", ui.Choose(), html.Option(ui.Text("Ox")), html.Option(ui.Text("A much longer option")))
-	stageOf(short, long)
+	s := stageOf(short, long)
 
-	assert.Greater(t, long.Box().W, short.Box().W)
+	assert.Greater(t, s.doc.BorderBox(long).W, s.doc.BorderBox(short).W)
 }

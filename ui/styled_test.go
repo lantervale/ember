@@ -34,7 +34,7 @@ func TestAnElementIsStyledWhereItIsMade(t *testing.T) {
 	left, _ := css.ComputedValue(doc, item, "padding-left")
 	top, _ := css.ComputedValue(doc, item, "padding-top")
 
-	assert.InDelta(t, 40, item.Box().W, 0.01, "over the sheet's")
+	assert.InDelta(t, 40, doc.BorderBox(item).W, 0.01, "over the sheet's")
 	assert.Equal(t, "3px", left)
 	assert.Equal(t, "5px", top)
 }
@@ -47,8 +47,8 @@ func TestAnElementIsStyledAgainWhileItShows(t *testing.T) {
 	ui.SetStyled(item, style.Width(style.Px(60)))
 	doc.Layout(geom.V2(640, 400))
 
-	assert.InDelta(t, 60, item.Box().W, 0.01)
-	assert.InDelta(t, 20, item.Box().H, 0.01, "a property not given again stays")
+	assert.InDelta(t, 60, doc.BorderBox(item).W, 0.01)
+	assert.InDelta(t, 20, doc.BorderBox(item).H, 0.01, "a property not given again stays")
 }
 
 // Both are the element's own style: on a property both give, the one written last wins.
@@ -104,7 +104,7 @@ func TestRevertLayerGivesAPropertyBackToTheSheets(t *testing.T) {
 	ui.SetStyled(item, style.Width(style.RevertLayer))
 	doc.Layout(geom.V2(640, 400))
 
-	assert.InDelta(t, 200, item.Box().W, 0.01)
+	assert.InDelta(t, 200, doc.BorderBox(item).W, 0.01)
 }
 
 func TestAValueItsPropertyRefusesIsAWarningAndChangesNothing(t *testing.T) {
@@ -119,8 +119,8 @@ func TestAValueItsPropertyRefusesIsAWarningAndChangesNothing(t *testing.T) {
 	ui.SetStyled(item, style.Height(style.Px(30)))
 	doc.Layout(geom.V2(500, 400))
 
-	assert.InDelta(t, 200, item.Box().W, 0.01, "the sheet's")
-	assert.InDelta(t, 30, item.Box().H, 0.01, "the others stand")
+	assert.InDelta(t, 200, doc.BorderBox(item).W, 0.01, "the sheet's")
+	assert.InDelta(t, 30, doc.BorderBox(item).H, 0.01, "the others stand")
 	require.Len(t, doc.Warnings(), 1, "told once")
 	assert.ErrorContains(t, doc.Warnings()[0], "<div#item> style")
 	assert.ErrorContains(t, doc.Warnings()[0], "width does not take -5px")
@@ -140,8 +140,8 @@ func TestAValueRefusedUnderTheTextOfTheAttributeChangesNothingEither(t *testing.
 
 	doc := styledPage(item)
 
-	assert.InDelta(t, 200, item.Box().W, 0.01, "the sheet's")
-	assert.InDelta(t, 20, item.Box().H, 0.01)
+	assert.InDelta(t, 200, doc.BorderBox(item).W, 0.01, "the sheet's")
+	assert.InDelta(t, 20, doc.BorderBox(item).H, 0.01)
 	assert.Len(t, doc.Warnings(), 1)
 }
 

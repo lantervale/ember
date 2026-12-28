@@ -80,7 +80,7 @@ func TestSelectorsCountScripts(t *testing.T) {
 
 	require.Len(t, want, len(asked))
 	for i, n := range asked {
-		at := n.Box()
+		at := d.BorderBox(n)
 		display, _ := css.ComputedValue(d, n, "display")
 		width, _ := css.ComputedValue(d, n, "width")
 		got := fmt.Sprint(at.X, " ", at.Y, " ", at.W, " ", at.H, " ", display, " ", width)

@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -33,12 +34,13 @@ func scrollingPanel(style string) (*ui.Document, *ui.Node) {
 func TestAShrinkToFitBoxTakesItsBodysNewScrollbarInAtOnce(t *testing.T) {
 	d, panel := scrollingPanel(shrinkToFit)
 	d.Layout(geom.V2(640, 360))
-	wide := panel.Box().W
+	wide := d.BorderBox(panel).W
 	css.SetStyle(panel, shrinkToFit+"; max-height: 120px")
 	d.Layout(geom.V2(640, 360))
-	assert.InDelta(t, wide+15, panel.Box().W, 0.01, "held short, it widens by its body's scrollbar in the same layout")
+	assert.InDelta(t, wide+15, d.BorderBox(panel).W, 0.01,
+		"held short, it widens by its body's scrollbar in the same layout")
 
 	f, fresh := scrollingPanel(shrinkToFit + "; max-height: 120px")
 	f.Layout(geom.V2(640, 360))
-	assert.Equal(t, fresh.Box().W, panel.Box().W, "as wide as one laid out short from the start")
+	assert.Equal(t, dom.BorderBoxOf(fresh).W, dom.BorderBoxOf(panel).W, "as wide as one laid out short from the start")
 }
