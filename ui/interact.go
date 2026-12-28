@@ -1999,7 +1999,7 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 			continue
 		}
 		if k == input.KeyTab {
-			d.tabHere(m.Shift)
+			d.tab(m.Shift)
 			return
 		}
 		if num, ok := d.machine(n).(*control.Number); ok && (k == input.KeyUp || k == input.KeyDown) {

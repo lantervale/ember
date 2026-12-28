@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/css"
@@ -119,4 +120,44 @@ func TestTabOnAPageJustOpenedFocusesItsFirstControl(t *testing.T) {
 	w.RunFrames(2)
 
 	assert.True(t, page.Focused(first), "as Chrome's; a program's Tab is its own until something has the focus")
+}
+
+func TestTabLeavesATextFieldOfAFrame(t *testing.T) {
+	for name, options := range map[string][]ui.DocumentOption{
+		"a browser's page":    {ui.BrowserSheets(), ui.ScrollingViewport()},
+		"a pane of a program": nil,
+	} {
+		t.Run(name, func(t *testing.T) {
+			field := html.Input()
+			inner := usual.Document(options...)
+			inner.Body().Append(field)
+			before, after := html.Button(ui.Text("before")), html.Button(ui.Text("after"))
+			screen := usual.Document()
+			screen.Body().Append(before, html.Iframe(inner), after)
+			win := platform.NewWindow(platform.Size(600, 300))
+			win.Add(screen)
+			w := ember.New().AddEntities(win)
+			w.RunFrames(3)
+			tab := func(back bool) {
+				win.Input().SetKey(input.KeyLeftShift, back)
+				win.Input().SetKey(input.KeyTab, true)
+				w.RunFrames(1)
+				win.Input().SetKey(input.KeyTab, false)
+				win.Input().SetKey(input.KeyLeftShift, false)
+				w.RunFrames(2)
+			}
+			screen.Focus(before)
+
+			tab(false)
+			require.True(t, inner.Focused(field))
+			tab(false)
+			assert.True(t, screen.Focused(after), "Tab goes on to what follows the frame")
+			assert.False(t, inner.Focused(field))
+
+			tab(true)
+			require.True(t, inner.Focused(field))
+			tab(true)
+			assert.True(t, screen.Focused(before), "Shift and Tab to what stands before it")
+		})
+	}
 }
