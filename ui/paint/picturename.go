@@ -57,14 +57,15 @@ func groupCause(mixes bool, alpha float32) string {
 }
 
 // mayPicture reports whether b may draw itself through pictures: a
-// filter, a backdrop filter, a mask, a blend, an opacity or a group.
+// filter, a backdrop filter, a mask, a blend, an opacity, a group, or the inline element that holds it.
 func mayPicture(b *box.Box, st *computed.Computed) bool {
 	return len(st.Filters) > 0 ||
 		len(st.BackdropFilters) > 0 ||
 		st.Masked() ||
 		st.BlendMode != computed.BlendNormal ||
 		st.Opacity < 1 ||
-		b.Group
+		b.Group ||
+		heldApart(b)
 }
 
 // label names b's element as a selector would: its tag, then its id, or

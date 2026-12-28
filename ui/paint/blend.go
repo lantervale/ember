@@ -24,6 +24,13 @@ func backdropRoot(st *computed.Computed) bool {
 		st.BlendMode != computed.BlendNormal || len(st.BackdropFilters) > 0
 }
 
+// keptApart reports whether b, of style st, is drawn apart from the page by the inline
+// element that holds it, a faint or a masked one: a blend mode or a backdrop filter, its own
+// or of what it holds, reads nothing outside. The top layer leaves that element.
+func keptApart(b *box.Box, st *computed.Computed) bool {
+	return heldApart(b) && !st.InTopLayer()
+}
+
 // grouping is an element drawn as a picture of its own, whole: shown at
 // alpha, mixed by mix with backdrop, what its group drew under it.
 type grouping struct {
@@ -52,8 +59,9 @@ func (p *painter) beginGroup(e entry, st *computed.Computed, alpha *float32) *gr
 	if !ok || p.probing || e.b.Kind != box.Element {
 		return nil
 	}
-	mixes := st.BlendMode != computed.BlendNormal && p.pictures > 0
-	filters := len(st.BackdropFilters) > 0 && p.pictures > 0
+	reads := p.pictures > 0 && !keptApart(e.b, st)
+	mixes := reads && st.BlendMode != computed.BlendNormal
+	filters := reads && len(st.BackdropFilters) > 0
 	whole := mixes || e.b.Group && len(st.Filters) == 0 ||
 		*alpha < 1 && (len(st.Filters) > 0 || e.b.Group || filters || e.b.Canvas)
 	if !whole && !filters {
