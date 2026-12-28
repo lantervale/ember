@@ -188,6 +188,7 @@ func (p *painter) endSlabGap(at int) {
 	k.to = p.mark()
 	k.chunk = true
 	k.part.e.clip = l.keep(k.part.e.clip, p.shift)
+	k.part.e.cut = l.keep(k.part.e.cut, p.shift)
 	l.noteFrame(p)
 }
 

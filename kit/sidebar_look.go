@@ -11,6 +11,7 @@ import (
 //nolint:gochecknoglobals // made once, shared by every sidebar
 var (
 	sidebarStyle = style.New(
+		darkBarsStyle,
 		style.FlexDirection(style.FlexColumn),
 		style.MinWidth(style.Px(140)),
 		style.Padding(style.Px(6)),

@@ -443,6 +443,8 @@ type node struct {
 	// discarded is set when the node follows the last line a line-clamp shows.
 	clamp     clampOut
 	discarded bool
+	// cutsFloats is set on a box whose line-clamp has hidden lines (box.Box.CutsFloats).
+	cutsFloats bool
 	// option is the position option an element placed by its anchors took, nil for others.
 	option *box.PositionOption
 }
@@ -860,7 +862,7 @@ func (t *tree) buildItems(n *node, items []item) {
 		marked = nil
 		n.liftFloats(anon)
 		if content != nil {
-			content.unindented = inFlow
+			content.unindented, content.cap = inFlow, n.dropCap()
 			anon.inline = content
 			n.kids = append(n.kids, anon)
 			n.anonymous = true
@@ -1029,6 +1031,20 @@ func (n *node) liftFloats(anon *node) {
 		n.anonymous, n.floatsAhead = true, true
 	}
 	anon.kids = kept
+}
+
+// dropCap is the drop cap that stands before n's lines, nil for none.
+func (n *node) dropCap() *node {
+	at := slices.IndexFunc(n.kids, func(k *node) bool {
+		letter := k.box.Node != nil && dom.Data(k.box.Node).Letter() != nil
+
+		return letter && k.st.Float != computed.FloatNone && k.st.InitialLetter.Size > 0
+	})
+	if at < 0 {
+		return nil
+	}
+
+	return n.kids[at]
 }
 
 // takePlaced moves to n what stands out of the flow in anon, an anonymous block of no line
@@ -1577,6 +1593,7 @@ func (t *tree) writeBox(n *node, parent *node, placed bool) {
 	b.Cut = n.cut
 	b.Shuffled = n.shuffled()
 	b.Discarded = n.discarded
+	b.CutsFloats = n.cutsFloats
 	b.Option = n.option
 	b.Grid = n.gridTracks()
 	if n.frag != nil || n.columns != nil || b.Broken || b.Columns != nil {

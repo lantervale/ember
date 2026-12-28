@@ -703,6 +703,8 @@ type entry struct {
 	// bars is the order of the scrollbars of the context a box painted in
 	// its place belongs to, kept for when it is drawn again alone.
 	bars *barOrder
+	// cut is where a line clamp ends the floats of the flow b is in, nil out of one.
+	cut *clip
 }
 
 // layers are a stacking context's descendants in paint order.
@@ -1098,6 +1100,7 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		run = append(run[:len(run):len(run)], extra)
 	}
 	see := p.sight(inner)
+	cut := p.clampCut(e, origin)
 	from := outer.marks()
 	items := b.Kind == box.Element && holdsItems(shown(b))
 	if items && b.Shuffled {
@@ -1113,6 +1116,9 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		ce := entry{b: c, at: at, clip: p.cutByClip(c, st, at, p.placedClip(c, st, inner))}
 		if st.TablePart == computed.TableCaption && shown(b).Table {
 			ce.clip = e.clip
+		}
+		if cut != nil {
+			p.cutByClamp(&ce, st, b, cut)
 		}
 		if c.Discarded {
 			p.collectPositioned(ce, outer)
@@ -1178,11 +1184,8 @@ func placedAlone(c *box.Box, st *computed.Computed) (placing, int) {
 	case heldApart(c):
 		// it stacks inside the faint or masked element, a stacking context
 		return standsWhole, zOf(c)
-	case startsContext(st):
-		if st.ZAuto {
-			return standsWhole, 0
-		}
-		return standsWhole, st.ZIndex
+	case stacks(c, st):
+		return standsWhole, zIndexOf(c, st)
 	case c.Stacked:
 		// A block a positioned inline element holds stacks with it, as that element does.
 		return standsWhole, c.StackZ
@@ -1415,16 +1418,37 @@ func startsContext(st *computed.Computed) bool {
 		st.BlendMode != computed.BlendNormal || st.Isolate || st.StacksByWillChange()
 }
 
+// stacks is startsContext for b, of style st, which does by its z-index alone where it is an
+// item of a flex or grid container.
+func stacks(b *box.Box, st *computed.Computed) bool {
+	return startsContext(st) || !st.ZAuto && isItem(b)
+}
+
+// isItem reports a box a flex or grid container lays out.
+func isItem(b *box.Box) bool {
+	return b.Parent != nil && b.Parent.Kind == box.Element && holdsItems(shown(b.Parent))
+}
+
+// zIndexOf is the z-index b, of style st, stacks at: 0 for auto, and for one that has neither
+// a position nor a container it is an item of, which it does not apply to.
+func zIndexOf(b *box.Box, st *computed.Computed) int {
+	if st.ZAuto || st.Position == computed.Static && !isItem(b) {
+		return 0
+	}
+
+	return st.ZIndex
+}
+
 // zOf is b's z-index, that of the inline element stacking it for a box one holds.
 func zOf(b *box.Box) int {
 	switch {
-	case b.Stacked && !startsContext(shown(b)):
+	case b.Stacked && !stacks(b, shown(b)):
 		return b.StackZ
 	case heldApart(b):
 		return heldZ(b)
 	}
 
-	return shown(b).ZIndex
+	return zIndexOf(b, shown(b))
 }
 
 // setsApart reports whether an inline element of style st is shown as one with the blocks it

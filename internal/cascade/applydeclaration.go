@@ -75,6 +75,7 @@ func (x *ctx) applyKeyword(l *longhand, keyword rules.Keyword) {
 	inherits := keyword == rules.Inherit || keyword == rules.Unset && l.inherited
 	if inherits {
 		x.inherit(l)
+		x.takesPaint(l)
 	} else {
 		x.reset(l)
 	}

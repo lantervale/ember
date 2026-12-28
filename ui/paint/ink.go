@@ -193,7 +193,7 @@ func settleGroup(b *box.Box, st *computed.Computed, blends, backdrops bool) {
 	}
 
 	apart := keptApart(b, st)
-	isolated := apart || isolates(st)
+	isolated := apart || isolates(b, st)
 	root := apart || backdropRoot(st)
 	b.Group = blends && isolated || backdrops && root
 	b.Blends = blends && !isolated || !apart && st.BlendMode != computed.BlendNormal

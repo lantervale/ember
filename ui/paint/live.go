@@ -148,7 +148,7 @@ func cutOf(b *box.Box) clipCut {
 
 func standingOf(b *box.Box) standing {
 	return standing{
-		context:   startsContext(shown(b)) || heldApart(b),
+		context:   stacks(b, shown(b)) || heldApart(b),
 		blends:    b.Blends,
 		backdrops: b.Backdrops,
 		canvas:    b.Canvas,
@@ -380,6 +380,7 @@ func (p *painter) record(part livePart, _ geom.Rect) bool {
 	}
 	part.xf = p.unshifted(p.s.Transform())
 	part.e.clip = p.live.keep(part.e.clip, p.shift)
+	part.e.cut = p.live.keep(part.e.cut, p.shift)
 	p.live.viewport, p.live.window = p.viewport, p.window
 	if part.kind == liveList && p.listsApart {
 		p.live.lists = append(p.live.lists, part)
@@ -496,6 +497,7 @@ func (p *painter) endStackGap(at stackAt) {
 	}
 	k.chunk = true
 	k.part.e.clip = l.keep(k.part.e.clip, p.shift)
+	k.part.e.cut = l.keep(k.part.e.cut, p.shift)
 	l.noteFrame(p)
 }
 
@@ -883,7 +885,7 @@ func (l *LiveSet) Chunks(f func(b *box.Box, moving bool)) {
 // part a paint draws apart, that a change inside can have drawn again
 // alone.
 func StartsContext(b *box.Box) bool {
-	return b.Kind == box.Element && b.Style != nil && startsContext(shown(b))
+	return b.Kind == box.Element && b.Style != nil && stacks(b, shown(b))
 }
 
 // Composed has every stacking context of the paint that is not a pseudo

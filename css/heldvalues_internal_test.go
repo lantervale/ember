@@ -10,16 +10,23 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/internal/cascade"
+	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
 
 // heldTexts are the values each longhand of heldValues is given.
 func heldTexts() map[string][]string {
 	return map[string][]string{
-		"backface-visibility":   {"visible", "hidden"},
-		"caption-side":          {"top", "bottom"},
-		"content-visibility":    {"visible", "auto", "hidden"},
-		"direction":             {"ltr", "rtl"},
+		"backface-visibility": {"visible", "hidden"},
+		"caption-side":        {"top", "bottom"},
+		"content-visibility":  {"visible", "auto", "hidden"},
+		"direction":           {"ltr", "rtl"},
+		"display": {
+			"none", "block", "inline", "inline-block", "flex", "inline-flex", "grid", "inline-grid", "contents",
+			"flow-root", "list-item", "table", "inline-table", "table-row", "table-cell", "table-row-group",
+			"table-header-group", "table-footer-group", "table-column", "table-column-group", "table-caption",
+			"-webkit-box", "-webkit-inline-box", "ruby", "ruby-text",
+		},
 		"flex-direction":        {"row", "row-reverse", "column", "column-reverse"},
 		"flex-wrap":             {"nowrap", "wrap", "wrap-reverse"},
 		"image-rendering":       {"auto", "pixelated"},
@@ -84,6 +91,10 @@ func bothWays(t *testing.T, tr *cascade.Transitions, n *dom.Node, name, where st
 	held, isHeld := heldValue(element, name)
 	given, _ := inspect(element).ComputedValue(name)
 
+	if name == computed.PropDisplay && !isHeld {
+		return
+	}
+
 	assert.True(t, isHeld, "%s: %s is not held", where, name)
 	assert.Equal(t, given, held, "%s: %s", where, name)
 }
@@ -125,6 +136,25 @@ func TestHeldValuesReadAsTheCascadeGivesThem(t *testing.T) {
 			}
 			bothWays(t, tr, root, name, value+" on the root")
 		}
+	}
+}
+
+// The display of a box that one word alone lays out is held.
+func TestAPlainDisplayIsHeld(t *testing.T) {
+	t.Parallel()
+	words := []string{
+		"none", "block", "inline", "inline-block", "flex", "inline-flex", "grid", "inline-grid", "contents",
+	}
+	for _, word := range words {
+		box := el(dom.Div, "")
+		box.SetAttr("style", "display: "+word)
+		tr := NewTransitions()
+		tr.Compute(page(box), []*Sheet{sheet(t, "")})
+
+		text, isHeld := heldValue(tr.Element(box), computed.PropDisplay)
+
+		assert.True(t, isHeld, word)
+		assert.Equal(t, word, text)
 	}
 }
 
