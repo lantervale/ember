@@ -183,11 +183,9 @@ func (w *heldWalk) found(b *box.Box, z int) {
 type containing struct{ absolute, fixed bool }
 
 func (c containing) in(st *computed.Computed) containing {
-	holds := st.HoldsFixed()
-
 	return containing{
-		absolute: c.absolute || holds || st.Position != computed.Static,
-		fixed:    c.fixed || holds,
+		absolute: c.absolute || st.HoldsAbsolute(),
+		fixed:    c.fixed || st.HoldsFixed(),
 	}
 }
 
