@@ -84,6 +84,13 @@ tasks:
     cmds:
       - go run ./ui/internal/emberdiff -base '{{.BASE}}'
 
+  test:kit-diff:
+    desc: "Compute the style of every kit part, with every option and state and in every container, at BASE (default origin/main) and in the working tree, and list each property that changed, with the parts and the containers it changed in. Pictures show parts that stand alone; this shows what two parts do to each other. Run it on any change of a kit part's look, and say its result in the pull request; five minutes, no GPU"
+    vars:
+      BASE: '{{.BASE | default "origin/main"}}'
+    cmds:
+      - go run ./ui/internal/kitdiff -base '{{.BASE}}'
+
   reftest:
     desc: "The WPT reftests ui passes (ui/internal/reftest/testdata/expected.txt, marked ref), each drawn by ember beside its references and held to them (decision 0229; needs task wgpu, a GPU and a WPT checkout: EMBER_WPT, else light's, task wpt:setup in light); about two and a half minutes for its 14,287 tests on an M-series Mac, four on CI"
     cmds: [go test -tags gpu -run ReftestsStillPass -count=1 -timeout 30m -v ./ui/internal/reftest]
