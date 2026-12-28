@@ -3,6 +3,7 @@
 package box
 
 import (
+	"iter"
 	"math"
 
 	"github.com/lantervale/ember/color"
@@ -207,10 +208,9 @@ type Box struct {
 	// Discarded marks a box after the last line a line-clamp shows: laid
 	// out, never drawn.
 	Discarded bool
-	// Dim is how much the inline elements holding this block fade it, 1
-	// less the product of their opacities: Chrome fades a block in a
-	// faded span with the span.
-	Dim float32
+	// Cuts marks a block that cuts the inline elements holding it in parts. Its box is
+	// not in theirs, yet it fades with them, as Chrome fades it.
+	Cuts bool
 	// Stacked marks a block a positioned inline element cut round it holds: it stacks
 	// with that element, at its z-index StackZ (0 for auto), as Chrome paints it.
 	Stacked bool
@@ -253,9 +253,30 @@ type ColumnRow struct {
 }
 
 // Parts are the boxes that draw an inline element blocks cut in parts, behind one pointer
-// as few boxes have any.
+// as few boxes have any, and Blocks those of the blocks.
 type Parts struct {
-	Boxes []*Box
+	Boxes, Blocks []*Box
+}
+
+// HeldIn are the inline elements the block b cuts: those between it and the box it is drawn
+// in. None for any other box.
+func (b *Box) HeldIn() iter.Seq[*dom.Node] {
+	return func(yield func(*dom.Node) bool) {
+		if !b.Cuts {
+			return
+		}
+
+		drawnIn := b.Parent
+		for drawnIn != nil && drawnIn.Node == nil {
+			drawnIn = drawnIn.Parent
+		}
+		for n := dom.DrawnIn(b.Node); n != nil && (drawnIn == nil || n != drawnIn.Node); n = dom.DrawnIn(n) {
+			st := dom.Data(n).Shown
+			if st != nil && st.Display == computed.Inline && !yield(n) {
+				return
+			}
+		}
+	}
 }
 
 // Overflows reports whether content of a length is more than a scrollport of

@@ -156,7 +156,7 @@ func (d *Document) movesApart() bool {
 	if d.replay.glided {
 		return false
 	}
-	for n := range d.trans.Moving() {
+	for n := range d.moving() {
 		if !d.replay.live.Apart(n) {
 			return false
 		}
@@ -215,7 +215,7 @@ func (d *Document) reink(gliding bool) {
 	for _, n := range d.replay.moving {
 		add(n)
 	}
-	for n := range d.trans.Moving() {
+	for n := range d.moving() {
 		add(n)
 	}
 	paint.Reink(d.tree, moved)

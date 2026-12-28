@@ -488,7 +488,7 @@ func (t *tree) gather(c *inlineContent, parent *box.Box, items []item) {
 			continue
 		}
 		st := styleOf(it.element)
-		if st.Display == computed.DisplayNone {
+		if t.leftOut(it.element, st) {
 			continue
 		}
 		if it.cut == nil && partOf(it.element) != computed.NoTablePart {
@@ -4932,35 +4932,98 @@ func (p *piece) right() int32 {
 	return p.at + characters(p.text)
 }
 
+// keptRoom is the room the spaces kept at the end of l, the last of its paragraph or one a
+// newline ends, take of free, whether they stand after its last element or in it: what
+// they fit in, hanging past it. They all hang where an ideographic space ends them, or
+// where the last of them, a run of spaces or of tabs, stands whole past the line's end,
+// as in Chrome.
+func (c *inlineContent) keptRoom(l line, free float32) float32 {
+	room := max(l.trail, l.hang)
+	if room == 0 || free <= 0 {
+		return 0
+	}
+
+	last := l.to
+	for last < len(c.pieces) && (c.pieces[last].kind == gap || c.pieces[last].kind == tab) {
+		last++
+	}
+	last--
+	for last > l.from && !c.spaceAt(last) {
+		last--
+	}
+	if c.alwaysHangs(last) {
+		return 0
+	}
+
+	if past := room - free; past > 0 && past >= c.runOfSpaces(l, last) {
+		return 0
+	}
+
+	return min(room, free)
+}
+
+// runOfSpaces is how wide the run of spaces, or of tabs, that piece last ends is on l.
+func (c *inlineContent) runOfSpaces(l line, last int) float32 {
+	first := last
+	for first > l.from && c.pieces[first-1].kind == c.pieces[last].kind && c.pieces[first-1].run == c.pieces[last].run {
+		first--
+	}
+
+	walk := c.penOn(l, 0)
+	start := float32(0)
+	for k := l.from; k <= last; k++ {
+		at := walk.step(c.pieces[k], 0)
+		if k == first {
+			start = at
+		}
+	}
+
+	return walk.end() - start
+}
+
+// spaceAt reports whether piece i is a space or a tab, but for one that collapses.
+func (c *inlineContent) spaceAt(i int) bool {
+	p := c.pieces[i]
+
+	return p.kind == tab || p.kind == gap && !c.drops(p)
+}
+
 // align is where line l starts in free room and how much each of its spaces grows: justify
 // spreads the room over the spaces of every line but the last and those a newline ends.
+// The spaces such a line keeps at its end take the room they fit in, and only hang past it.
 func (c *inlineContent) align(st *computed.Computed, l line, last bool, free float32) (float32, float32) {
 	dir := c.direction(st, l)
 	if free < 0 && dir == computed.RTL {
 		// a line too long for its box is start aligned, and overflows its end
 		return free, 0
 	}
+
 	side := st.TextAlign
+	before := float32(0)
 	if last || l.forced {
 		side = lastLineAlign(st)
+		kept := c.keptRoom(l, free)
+		free -= kept
+		if dir == computed.RTL {
+			// they stand on the left of the text
+			before = kept
+		}
 	}
 	if side != computed.Justify {
-		return alignOffset(side.Resolve(dir), free), 0
+		return before + alignOffset(side.Resolve(dir), free), 0
 	}
-	start := alignOffset(computed.Start.Resolve(dir), free)
-	if free <= 0 {
-		return start, 0
-	}
+
 	gaps := 0
 	for _, p := range c.shown(l) {
 		if p.kind == gap && !p.still {
 			gaps++
 		}
 	}
-	if gaps == 0 {
-		return start, 0
+	if gaps == 0 || free <= 0 {
+		return before + alignOffset(computed.Start.Resolve(dir), free), 0
 	}
-	return 0, free / float32(gaps)
+
+	return before, free / float32(gaps)
 }
 
 // direction is the direction line l of a block styled st is aligned in: the block's, or
