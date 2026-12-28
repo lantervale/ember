@@ -546,6 +546,8 @@ type Box struct {
 	// ScrollbarOverlay is a Document's overlay scrollbars on a box that
 	// shows bars: they take no gutter and draw over its content.
 	ScrollbarOverlay bool
+	// Root is set on the root element's box, where some properties act otherwise.
+	Root bool
 	// ViewportBars are the viewport's bars as the rules of this element,
 	// the root or body, style them; nil where none styles its
 	// ::-webkit-scrollbar.
@@ -2362,15 +2364,40 @@ func (s *Computed) Transformed() bool {
 	return len(s.Transform) > 0 || s.Translate.Set || s.Rotate.Set || s.Scale.Set
 }
 
-// HoldsFixed reports whether the element is the containing block of its
-// fixed descendants, and of its absolute ones even unpositioned: when it
-// is transformed, or filters itself or its backdrop.
 // InTopLayer reports whether the element is in the top layer, as the
 // browser's overlay: auto says: a modal dialog, an open popover, or the
 // ::backdrop of one.
 func (s *Computed) InTopLayer() bool { return s.Overlay == "auto" }
 
-func (s *Computed) HoldsFixed() bool { return s.Transformed() || s.Filtered() }
+// HoldsFixed reports whether the element is the containing block of its fixed descendants,
+// and of its absolute ones even unpositioned, as in Chrome: when it filters itself or its
+// backdrop, but for the root; and, inline elements aside, when it is transformed, gives its
+// children perspective, or contains its layout or its paint, which a table's rows do not.
+func (s *Computed) HoldsFixed() bool {
+	if s.Filtered() && !s.Root {
+		return true
+	}
+	if s.Display == Inline {
+		return false
+	}
+
+	return s.Transformed() || s.Perspective.Kind != Auto || s.containsPlaced()
+}
+
+// containsPlaced reports whether the element, which is not inline, contains its layout or its
+// paint.
+func (s *Computed) containsPlaced() bool {
+	if s.Ruby == RubyText {
+		return false
+	}
+	switch s.TablePart {
+	case TableRow, TableRowGroup, TableHeaderGroup, TableFooterGroup, TableColumn, TableColumnGroup:
+		return false
+	case NoTablePart, TableCell, TableCaption:
+	}
+
+	return s.Contain&(ContainLayout|ContainPaint) != 0 || s.ContentVisibility != ContentVisible
+}
 
 // TransformAt is the transform of a border box of size at at: translate,
 // rotate, scale, then transform's functions, about the transform origin.
