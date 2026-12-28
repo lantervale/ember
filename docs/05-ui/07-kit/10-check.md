@@ -24,6 +24,8 @@ d.SetChecked(grid, false)
 |---|---|
 | `ui.Edited{Node}`, `ui.Changed{Node}` | toggled: a click on the box or its text, Enter or Space while focused, the pad's South, or automation; `Node` is `kit.CheckBox(grid)` |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`, which among the options goes on the box. It is drawn from `kit.ButtonColor`, `kit.BorderColor`, `kit.LightTextColor` and, checked or under the pointer, `kit.AccentColor`.
+
 | CSS | |
 |---|---|
 | `.kit-check` | the label round box and text, with `:hover` and `.kit-disabled` |

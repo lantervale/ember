@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/keytrace"
 	"github.com/lantervale/ember/internal/slot"
@@ -266,7 +267,7 @@ func menuGroup(n *Node) []*Node {
 	var out []*Node
 	var walk func(m *Node)
 	walk = func(m *Node) {
-		for _, c := range m.Children() {
+		for c := range dom.ChildrenOf(m) {
 			switch {
 			case roleOf(c) == roleMenuItemRadio:
 				out = append(out, c)

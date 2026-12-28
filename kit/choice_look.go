@@ -48,7 +48,7 @@ func choiceLook() []rule {
 		typed(item.Disabled(),
 			style.BackgroundColor(style.Transparent),
 			style.Color(style.Var(MutedColor)),
-			style.BorderColor(style.RGBA(173, 151, 115, 0.45)),
+			style.BorderColor(style.Var(DisabledBorderColor)),
 		),
 		typed(item.FocusVisible(),
 			style.Outline(style.Px(2), style.OutlineSolid, style.Var(AccentColor)),

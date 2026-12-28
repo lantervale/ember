@@ -81,7 +81,7 @@ func (in *inspection) found(n *dom.Node) []Found {
 		order++
 	}
 	m := &in.m
-	for _, d := range appendBaseStyles(nil, n) {
+	for _, d := range appendBaseStyles(nil, n, "") {
 		add(Found{applied: applied{Decl: d, level: agentNormal, Inline: true}, BaseStyle: true, Rule: -1})
 	}
 	for _, hint := range m.hints {

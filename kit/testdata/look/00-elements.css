@@ -34,11 +34,6 @@
   cursor: text;
 }
 
-:where(kit-tick) {
-  appearance: auto;
-  cursor: default;
-}
-
 :where(kit-choice) {
   background-repeat: no-repeat;
   align-content: center;

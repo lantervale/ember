@@ -177,7 +177,9 @@ func TestDeletesGoByClusterWordAndLine(t *testing.T) {
 
 func TestTheClipboardRoundTrips(t *testing.T) {
 	c := &clip{}
-	e := textedit.New("one\ntwo 🔥")
+	c.text = "one\ntwo 🔥"
+	e := textedit.New("")
+	e.Do(textedit.Paste, false, nil, c)
 	do(e, textedit.SelectAll, false)
 	e.Do(textedit.Cut, false, nil, c)
 	if e.Text() != "" || c.text != "one two 🔥" {
@@ -193,6 +195,27 @@ func TestTheClipboardRoundTrips(t *testing.T) {
 	area.Do(textedit.Paste, false, nil, c)
 	if area.Text() != "a\nb\tc" {
 		t.Fatalf("an area keeps line breaks and tabs: %q", area.Text())
+	}
+}
+
+// What a browser's field keeps of a value set by a page, by Chrome 158.
+func TestAProgramsTextKeepsAllButTheBreaksOfOneLine(t *testing.T) {
+	const given = " a\x18b\r\nc\td\re\x7f\x00 "
+	if got, want := textedit.New(given).Text(), " a\x18bc\tde\x7f\x00 "; got != want {
+		t.Errorf("one line: %q, want %q", got, want)
+	}
+	if got, want := textedit.NewArea(given).Text(), " a\x18b\nc\td\ne\x7f\x00 "; got != want {
+		t.Errorf("an area: %q, want %q", got, want)
+	}
+}
+
+func TestTypingAndPastingDropControlCharacters(t *testing.T) {
+	const given = "a\x18b\x7fc\u0085d"
+	typed, pasted := textedit.New(""), textedit.NewArea("")
+	typed.Type(given)
+	pasted.Do(textedit.Paste, false, nil, &clip{text: given})
+	if typed.Text() != "abcd" || pasted.Text() != "abcd" {
+		t.Errorf("typed %q, pasted %q, want abcd", typed.Text(), pasted.Text())
 	}
 }
 
