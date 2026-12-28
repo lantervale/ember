@@ -121,3 +121,13 @@ func TestSegmentedItemsAreRingedOnlyWhenChosen(t *testing.T) {
 	assert.Equal(t, "#00000000", computed(s, two, "border-top-color"))
 	assert.Equal(t, "0px", computed(s, one.Parent(), "column-gap"))
 }
+
+func TestTheBarOfTabsIsCentredOverTheirPage(t *testing.T) {
+	tabs := kit.Tabs(kit.Tab("One", kit.Label("one")), kit.Tab("Two", kit.Label("two")))
+	show(t, tabs)
+
+	bar := kit.TabBar(tabs).Box()
+
+	assert.Less(t, bar.W, tabs.Box().W/2)
+	assert.InDelta(t, tabs.Box().Center().X, bar.Center().X, 0.5)
+}

@@ -16,7 +16,6 @@ var (
 	)
 
 	tabBarRowStyle = style.New(
-		style.Display(style.DisplayFlex),
 		style.JustifyContent(style.AlignCenter),
 	)
 
@@ -43,6 +42,8 @@ func tabsLook() []rule {
 	return []rule{
 		typed(shownOf("kit-tabs"),
 			style.Display(style.DisplayFlex),
+		).also(
+			shownOf("kit-tab-bar-row"),
 		),
 		typed(either.Where(toggle.Child(item)),
 			style.PaddingXY(style.Px(8), style.Px(4)),
