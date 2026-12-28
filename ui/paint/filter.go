@@ -100,6 +100,7 @@ func (p *painter) beginFilters(e entry, st *computed.Computed) *filtering {
 	}
 	unname := p.because("filter")
 	defer unname()
+	p.boxInPicture(e.b, e.at)
 	f := &filtering{on: on, filters: st.Filters, floor: p.floor, spread: p.spread}
 	if urlFilters(st.Filters) {
 		graphs, found := p.graphs(e, st)
