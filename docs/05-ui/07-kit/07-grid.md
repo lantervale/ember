@@ -17,6 +17,8 @@ props := kit.Grid(2, kit.Columns(style.TrackOf(style.MaxContent), style.Fr(1)), 
 | `kit.Gap(px)` | 4 | points between cells |
 | `kit.Padding(px)` | 0 | points inside the edge |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`.
+
 | CSS | |
 |---|---|
 | `.kit-grid` | a CSS grid, gap 4 |

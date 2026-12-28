@@ -15,20 +15,7 @@
   display: inline-block;
 }
 
-:where(kit-dialog) {
-  position: absolute;
-  left: 0px;
-  right: 0px;
-  margin: auto;
-  width: fit-content;
-  height: fit-content;
-}
-
-:where(kit-dialog):modal {
-  position: fixed;
-  top: 0px;
-  bottom: 0px;
-  max-width: 100%;
+:where(kit-dialog:modal) {
   max-height: 100%;
   overflow: auto;
 }
