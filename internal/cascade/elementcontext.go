@@ -82,6 +82,10 @@ type ctx struct {
 	// flow is the cascade's: the writing-mode and direction the
 	// element's logical declarations are placed by.
 	flow properties.Flow
+	// asked is set once the longhand being settled read the element's colour in an
+	// expression, and tint is the colour the element shows in place of its own, nil for that.
+	asked bool
+	tint  *tint
 	// list is all that the cascade declares on the element (cascaded.list).
 	list []applied
 }
@@ -239,6 +243,7 @@ func (x *ctx) longhands(casc cascaded, root bool, over []override) {
 		return
 	}
 	x.c.CurrentColor = x.c.CurrentColor&^inheritedCurrent | x.parent.CurrentColor&inheritedCurrent
+	x.c.MixesCurrent = x.parent.MixesCurrent & mixesInherited
 	for i := range properties.Leading {
 		x.applyLeading(i, casc, root, over)
 	}
@@ -288,6 +293,11 @@ func (x *ctx) applyLeading(i int, casc cascaded, root bool, over []override) {
 		}
 	}
 	switch l.name {
+	case computed.PropColor:
+		if x.tint != nil {
+			x.c.OwnText()
+			x.c.Color = x.tint.now
+		}
 	case computed.PropFontSize:
 		x.em, x.sized = x.c.Font.Size, true
 		if root {

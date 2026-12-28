@@ -67,6 +67,9 @@ func (x *ctx) apply(l *longhand, d *rules.Declaration) {
 	}
 	x.base = d.Origin()
 	x.place(l, d)
+	if x.asked || x.c.MixesCurrent != 0 {
+		x.noteMixed(l)
+	}
 }
 
 // applyKeyword computes l as keyword of the cascade says: the parent's value,
@@ -77,6 +80,7 @@ func (x *ctx) applyKeyword(l *longhand, keyword rules.Keyword) {
 	if inherits {
 		x.inherit(l)
 		x.takesPaint(l)
+		x.asked = !x.root && x.parent.MixesCurrent&mixBits[l.at] != 0
 	} else {
 		x.reset(l)
 	}

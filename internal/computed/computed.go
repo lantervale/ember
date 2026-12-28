@@ -29,6 +29,9 @@ type Computed struct {
 	// PaintInherited are the longhands that only paint and that come from the parent by
 	// inherit, a bit each as the cascade numbers them: what moves there carries on to them.
 	PaintInherited uint16
+	// MixesCurrent are the longhands that read the element's colour in an expression, as a
+	// color-mix() or a gradient of currentcolor, a bit each as the cascade numbers them.
+	MixesCurrent uint32
 	// CurrentColor marks the colours that are currentColor, so they follow
 	// color, its transitions included.
 	CurrentColor CurrentColorFields
@@ -159,6 +162,7 @@ func (s *Computed) Assign(o *Computed) {
 	}
 	s.ColorInherited = o.ColorInherited
 	s.PaintInherited = o.PaintInherited
+	s.MixesCurrent = o.MixesCurrent
 	s.CurrentColor = o.CurrentColor
 	s.Customs = o.Customs
 	s.Reads = o.Reads
@@ -206,6 +210,7 @@ func (s *Computed) Start(initial, parent *Computed) {
 	s.Text = parent.Text
 	s.ColorInherited = initial.ColorInherited
 	s.PaintInherited = 0
+	s.MixesCurrent = 0
 	s.CurrentColor = initial.CurrentColor
 	s.Customs = initial.Customs
 	s.Reads = nil
@@ -2611,6 +2616,12 @@ func (s *Computed) FollowColor(c color.Color) {
 		if s.CurrentColor&f.field != 0 && *f.p != c {
 			*f.p = c
 		}
+	}
+	if s.AccentAuto && s.AccentColor != c {
+		s.AccentColor = c
+	}
+	if s.CaretAuto && s.CaretColor != c {
+		s.CaretColor = c
 	}
 	if s.CurrentColor&DecorationCurrent != 0 && s.TextFilled {
 		// Chrome draws a decoration of currentColor in the glyphs' fill.

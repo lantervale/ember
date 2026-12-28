@@ -167,7 +167,9 @@ func (x *ctx) imageFunctionAddress(fn *values.ImageFn) string {
 	if fn.HasSrc {
 		return x.pictureAddress(fn.Address, fn.Request)
 	}
+	composed := x.composing()
 	fade := computed.Fade{Color: x.drawnColour(fn.Colour), Colored: true}
+	composed()
 
 	return computed.FadeAddress([]computed.Fade{fade})
 }

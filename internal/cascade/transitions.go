@@ -56,6 +56,8 @@ type Transitions struct {
 	// values (cascaded), and setUps keeps them, for as long as neither
 	// the tree nor what t holds changes (changes, touch).
 	inspected int
+	// mixed counts the styles worked out again for a colour that moves (mixedIn).
+	mixed int
 	// aside are the styles worked out for a program under an element that hides them.
 	aside    aside
 	setUps   map[*dom.Node]*InspectedElement
@@ -603,6 +605,10 @@ func (t *Transitions) WholeRestyles() []string {
 // far: what a change cost, for tests and tools.
 func (t *Transitions) Restyled() int { return t.computed }
 
+// Mixed is how many styles were worked out again so far because a colour that moves is read
+// in an expression, as a color-mix() of currentcolor: for tests and tools.
+func (t *Transitions) Mixed() int { return t.mixed }
+
 // Restyles is why the elements the last Compute worked out were: for
 // tools reading what a change cost.
 func (t *Transitions) Restyles() Restyles { return t.restyles }
@@ -1098,8 +1104,11 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 		moving := a.shown.Color
 		current = &moving
 	}
+	t.mixAgain(n, a)
 	for _, p := range paints {
 		if p.index != colorIndex {
+			p.from = t.endIn(n, p.index, p.from, p.ofFrom, current)
+			p.to = t.endIn(n, p.index, p.to, p.ofTo, current)
 			p.on(a.shown, current)
 		}
 	}
@@ -1182,8 +1191,11 @@ func (t *Transitions) carryTo(k *dom.Node, c color.Color) {
 		return
 	}
 	s := dom.Data(k).Style
-	if s == nil || !s.ColorInherited {
+	if s == nil || !s.ColorInherited && s.MixesCurrent&mixesColour == 0 {
 		return
+	}
+	if !s.ColorInherited {
+		c = t.mixedIn(k, nil, nil).Color
 	}
 	a := t.nodes[k]
 	if a == nil {
