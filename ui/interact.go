@@ -1748,13 +1748,18 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 	if d.intent(n, m, i) {
 		return n, true
 	}
-	if d.scrollKey(n, i, k, false, false) {
+	shift := f.RawDown(int(input.KeyShift))
+	if d.scrollKey(n, i, k, d.browserPage(), shift) || d.browserPage() && d.scrollRound(i, k, shift) {
 		f.CaptureKeys(int(scrollingKey(i, k)))
 		return n, true
 	}
 	if i == control.Back {
 		d.events = append(d.events, BackPressed{Node: n})
 		return n, true
+	}
+	if k != input.KeyUnknown && d.browserPage() {
+		// the arrows of a page scroll it, and never move the focus; a pad's still do
+		return n, false
 	}
 	if dir := focusDir(i); dir != (geom.Vec2{}) {
 		if d.focusTowards(dir) {
@@ -1765,6 +1770,23 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 		return n, true
 	}
 	return n, false
+}
+
+// browserPage reports whether the keys of d are a browser's: d is a page written for one
+// (BrowserSheets) whose viewport scrolls, whatever Document frames it, as a browser's own screen
+// does.
+func (d *Document) browserPage() bool { return d.browserSheets && d.scrollingViewport }
+
+// scrollRound scrolls a page that d, itself a browser's page, is framed in by the key k that
+// nothing of d took, as a browser hands a scroll on from a frame.
+func (d *Document) scrollRound(i control.Intent, k input.Key, shift bool) bool {
+	for f := d.framed; f != nil && f.host.browserPage(); f = f.host.framed {
+		if f.host.scrollKey(f.n, i, k, true, shift) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // keySet is the keys a frame took, all of them when a menu takes the typing.
@@ -2196,8 +2218,9 @@ func (d *Document) pressBars(held []*box.Box, at geom.Vec2) bool {
 // scrollKey scrolls the innermost container holding n, n included, that
 // can still move that way, as Chrome's keys: PageUp and PageDown by
 // seven eighths of its snapport (pageStep), Home and End to its start or
-// end and, with nothing focused in a Document whose viewport scrolls, a
-// page's, the arrows by 40 points and Space by a page, back with Shift.
+// end and, where they are free to and the viewport scrolls, a page's, the
+// arrows by 40 points and Space by a page, back with Shift: with nothing
+// focused, or in a browser's page.
 // The scroll glides from where a glide under way is going, unless the
 // user's scrolls are instant. n is the focused element, whose own
 // control left the key, or with nothing focused what is under the

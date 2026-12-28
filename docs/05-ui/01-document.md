@@ -172,6 +172,7 @@ The conditions are `MinWidth`, `MaxWidth`, `MinHeight`, `MaxHeight` (in points),
 - a width is its content's (`box-sizing: content-box`);
 - the page's text can be selected and copied (`user-select: auto`);
 - a `role` gives an element no behaviour and no look. A `role="menu"` is shown, a click on a `role="tab"` selects nothing and the arrows move in no `role="listbox"`: in a browser, that is the work of the page's scripts. An element keeps what its tag does, and [automation](06-automation.md) still records it by its role;
+- with `ui.ScrollingViewport()` too, the arrows and Space scroll the page and never move the focus ([Focus and keys](05-focus-and-keys.md#in-a-page-for-browsers));
 - the `data-` attributes ui knows (`data-window-bar`, `data-window-action`, `data-resizable`, `data-shortcodes`) do nothing: in a page, such a name is the page's own.
 
 Without it, a game's sheet keeps its warnings ([CSS](03-css.md#browser-sheets), [decision 0085](../99-decisions/0085-browser-sheets-are-an-option-of-a-document.md)).
