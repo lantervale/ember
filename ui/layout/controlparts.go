@@ -56,10 +56,23 @@ func controlPartOf(e *dom.Node) partKind {
 	return noPart
 }
 
-// ranged reports a range, which a block shrinks to its natural width as Chrome does a
-// form control.
+// ranged reports a range.
 func (n *node) ranged() bool {
 	return n.box.Node != nil && dom.DrawnAsRange(n.box.Node, n.box.Style)
+}
+
+// formControl reports an element HTML has as a form control, which a block shrinks to its
+// natural width, as Chrome: no other element that a behaviour makes a field.
+func (n *node) formControl() bool {
+	if n.box.Node == nil {
+		return false
+	}
+	switch n.box.Node.Tag() {
+	case dom.Input, dom.Textarea, dom.Select, dom.Button:
+		return true
+	default:
+		return n.ranged()
+	}
 }
 
 // Chrome's range: its track's length, its own thumb's side.
