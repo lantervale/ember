@@ -13,7 +13,8 @@ Merlin's ruling on #383: ruby tags with ruby layout, annotations over their base
 
 - `display: ruby` and `ruby-text` are read, as in Chrome; `ruby-base` and the containers are not. `ruby`, `rt` and `rtc` take Chrome's default style; an `rb` is the content it holds; an `rp` is hidden.
 - Amended 28 December 2026 (ember#1766): Chrome 158's own sheet makes an annotation of an `rt` that is the child of a `ruby`, and of nothing else. An `rtc`, and an `rt` in one or outside a ruby, are inline text of the size round them. `rtc` had been taken for an annotation.
-- A ruby is an inline box. Its children pair as Chrome's do: each annotation with the base content written since the one before. A pair is an anonymous inline-block column, its annotation's block over a block of its base, each centred; a base without an annotation stands on the line as any inline content.
+- A ruby is an inline box. Its children pair as Chrome's do: each annotation with the base content written since the one before. A pair is an anonymous inline-block column, its annotation's block over a block of its base, each placed by `ruby-align`; a base without an annotation stands on the line as any inline content.
+- Amended 28 December 2026 (ember#1844): `ruby-align` places a base and an annotation in their column. Both had been centred. A right-to-left base keeps the same room at both ends, where Chrome leaves it all on one side.
 - The annotation's em box stands on its base's em box, by the fonts' typographic ascent (`ruby-position: under` below it). The column reaches up to the annotation's em box, so the line grows by what the annotation stands above it, its line gap left to overflow, as Chrome measures it.
 - A line breaks before a ruby with its first column, or between its columns, never between its edge and a column.
 

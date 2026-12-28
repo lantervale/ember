@@ -8,7 +8,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 |---|---|
 | [Text](#text) | 60 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
-| [Layout](#layout) | 54 |
+| [Layout](#layout) | 56 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 21 |
 | [Styles](#styles) | 113 |
 | [Windows](#windows) | 7 |
@@ -41,7 +41,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | line breaks between the words of Thai, Lao, Khmer and Burmese, which are written without spaces ([ember#1630](https://github.com/lantervale/ember/issues/1630)) | such a text breaks at its spaces, a `<wbr>` or a zero-width space alone, and else runs past its box, where Chrome finds the words in ICU's dictionaries |
 | `word-break: auto-phrase` | not read: Chinese and Japanese break as under `normal`, where Chrome keeps the words of a Japanese phrase together |
 | `text-justify: inter-character` | laid out as `auto`: room at spaces and beside ideographs, none between Latin letters or in Hangul |
-| `text-align: justify` in a right-to-left paragraph that mixes Latin and ideographs | its places for room are counted from the line's start, where Chrome counts them from its end: a line that ends on a letter shares its room out a little otherwise |
+| `text-align: justify` in a right-to-left paragraph that mixes Latin and ideographs, or holds circled numbers | its places for room are counted from the line's start, where Chrome counts them from its end: a line that ends on a letter shares its room out a little otherwise |
 | a no-break space at the start or the end of a justified line, in a right-to-left paragraph of Latin words | the one at the right edge stays as it is and the others grow, where Chrome shares the room out another way |
 | a tab kept in a justified line (`pre-wrap`) | as wide as its stop makes it, where Chrome spreads the room over it too |
 | the box of an inline element that a line breaks inside, after a space `pre-wrap` keeps | it ends with the word, where Chrome's reaches over the space that hangs past the line |
@@ -216,8 +216,10 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `display: block ruby`, and a ruby blockified as a float, out of the flow or a flex or grid item | laid out as a block of its content, its annotations among its lines, where Chrome lays its bases and annotations out as an inline ruby's inside a block |
 | an annotation wider than its base beside text (`ruby-overhang`) | its column as wide as it, where Chrome lets it overhang the text on either side by up to half its font size |
 | an annotation on a block's first line, or after a line whose leading would hold it | the line grows by what the annotation stands above it ([decision 0282](../99-decisions/0282-a-ruby-is-a-line-of-columns-each-an-annotation-on-its-base.md)), where Chrome lets it reach into the margin above the block and into the line before's leading |
-| an `rb`'s box | as wide as its text, where Chrome stretches it across its column (`ruby-align: space-around`) |
-| `ruby-align`, `ruby-overhang` | not properties ui knows: a base and its annotation are each centred in their column, where Chrome shares the room out between ideographs and at the spaces |
+| an `rb`'s box | as wide as its text, where Chrome stretches it across its column |
+| `ruby-overhang` | not a property ui knows |
+| `ruby-align` in a right-to-left ruby | the room `space-around` and `center` leave at a base's ends is on both sides, where Chrome puts it all on the left |
+| a right-to-left ruby whose base ends on punctuation | the punctuation goes to the left of the base, where Chrome orders it with the annotation's text and leaves it on the right |
 | `text-align: justify` and `text-align-last` round a ruby | a column is one unit of its line, none of its space shared out, where Chrome spreads its bases |
 | `display: ruby-base`, `ruby-base-container`, `ruby-text-container` | invalid, as in Chrome; an `rb` and an `rtc` are the content they hold |
 | an element of `display: ruby-text` outside any ruby | laid out as a block, where Chrome's is inline |
