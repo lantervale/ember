@@ -2720,13 +2720,22 @@ func (c *inlineContent) cuts(l line) (int, float32, int, float32) {
 			}
 		}
 	}
-	if k := l.to - 1; k >= l.from && l.to < len(c.pieces) && c.pieces[k].kind == word {
-		if b := c.pieces[l.to].kind; b == emergency || b == breakHere {
-			last, end = k, c.cutEndOf(k)
-		} else if b == gap && c.endIsShaped(k, start != 0 && first == k) {
-			last, end = k, c.spaceEndOf(k, start)
-		}
+
+	k := l.to - 1
+	if k < l.from || l.to >= len(c.pieces) || c.pieces[k].kind != word {
+		return first, start, 0, 0
 	}
+	gained := float32(0)
+	if first == k {
+		gained = start
+	}
+	switch after := c.pieces[l.to].kind; {
+	case after == emergency || after == breakHere:
+		last, end = k, c.cutEndOf(k)
+	case after == gap && c.endIsShaped(k, gained != 0):
+		last, end = k, c.spaceEndOf(k, gained)
+	}
+
 	return first, start, last, end
 }
 

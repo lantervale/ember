@@ -68,3 +68,14 @@ func TestALineThatBreaksAtASpaceKernsItsEndByItsAlignment(t *testing.T) {
 		assert.InDeltaSlice(t, want, wordsOfLines(t, style, words), 0.02, style)
 	}
 }
+
+// Each end of a line is shaped again by itself: what its first word gains is not its last's.
+func TestALinesLastWordIsNotGivenWhatItsFirstGains(t *testing.T) {
+	t.Parallel()
+	const twoWords = "width: 80px; text-align: center"
+	alone := wordsOfLines(t, twoWords, "nT")[0]
+
+	widths := wordsOfLines(t, twoWords, "nnnnn Tn nT nnnnn")
+
+	assert.InDelta(t, alone, widths[2], 0.02)
+}

@@ -36,9 +36,9 @@ func atLineEnd(side computed.TextAlign) bool {
 }
 
 // spaceEndOf is what word k gains ending a line that breaks at the space after it, shaped
-// without that space, which stays its context. start is what it gained starting the line,
-// 0 where it does not.
-func (c *inlineContent) spaceEndOf(k int, start float32) float32 {
+// without that space, which stays its context. gained is what it gained starting the
+// line, 0 where it does not.
+func (c *inlineContent) spaceEndOf(k int, gained float32) float32 {
 	p := &c.pieces[k]
 	fonts, ok := c.fonts.(box.WholeFonts)
 	if !ok || !p.amid {
@@ -50,10 +50,10 @@ func (c *inlineContent) spaceEndOf(k int, start float32) float32 {
 	}
 
 	lead, before := beside(c.pieces, k, -1, p.whole)
-	if start != 0 {
+	if gained != 0 {
 		lead, before = "", before+lead
 	}
 	alone := fonts.AdvanceAmid(c.fontOf(p), unshown(p.text), lead, "", before, trail+after)
 
-	return alone - p.shaped - start
+	return alone - p.shaped - gained
 }
