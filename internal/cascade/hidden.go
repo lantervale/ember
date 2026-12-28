@@ -107,7 +107,7 @@ func (t *Transitions) hid(n *dom.Node) {
 		return
 	}
 	t.cancel(n, a.list)
-	a.list, a.paints, a.over = nil, nil, nil
+	a.list, a.paints, a.over, a.stacks = nil, nil, nil, false
 	if len(a.scripted) == 0 {
 		delete(t.anims, n)
 	}

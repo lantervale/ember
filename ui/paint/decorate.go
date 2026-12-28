@@ -379,7 +379,7 @@ func (p *painter) background(e entry, r, strip geom.Rect, edges box.Edges, radiu
 	if clipsText(st) {
 		text = p.textMask(e)
 	}
-	mixing := p.beginLayers(st)
+	mixing := p.beginLayers(r, st)
 	defer mixing.end()
 	if st.Background.A > 0 && !tracked(b) {
 		c := fade(st.Background, alpha)

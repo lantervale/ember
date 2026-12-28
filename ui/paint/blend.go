@@ -68,6 +68,7 @@ func (p *painter) beginGroup(e entry, st *computed.Computed, alpha *float32) *gr
 		return nil
 	}
 	g := &grouping{on: on, whole: whole, alpha: 1, floor: p.floor}
+	p.boxInPicture(e.b, e.at)
 	p.use(nil)
 	xf := p.s.Transform()
 	defer p.s.SetTransform(xf)
@@ -286,13 +287,14 @@ type layering struct {
 	xf geom.Transform2D
 }
 
-// beginLayers opens the picture st's background is drawn in when one of
-// its layers mixes; none, drawing straight, otherwise.
-func (p *painter) beginLayers(st *computed.Computed) *layering {
+// beginLayers opens the picture st's background, over area, is drawn in when
+// one of its layers mixes; none, drawing straight, otherwise.
+func (p *painter) beginLayers(area geom.Rect, st *computed.Computed) *layering {
 	on, ok := p.s.(Pictures)
 	if !ok || p.probing || !st.BackgroundBlended() {
 		return nil
 	}
+	p.inPicture(area)
 	l := &layering{on: on, p: p, xf: p.s.Transform()}
 	on.BeginPicture()
 	p.s.SetTransform(l.xf)
