@@ -72,13 +72,16 @@ func overlaps(a, b geom.Rect) bool {
 }
 
 // inkOf is what an element's decoration may cover: its border box grown
-// by its outer shadows' reach.
+// by its outer shadows' reach, and by how far its border image stands out.
 func inkOf(e entry, st *computed.Computed) geom.Rect {
 	r := geom.Rect{X: e.at.X, Y: e.at.Y, W: e.b.Size.X, H: e.b.Size.Y}
 	for _, f := range e.b.Fragments {
 		r = union(r, geom.Rect{X: e.at.X + f.X, Y: e.at.Y + f.Y, W: f.W, H: f.H})
 	}
-	return grow(r, shadowReach(st.Shadows))
+	out := outsets(st.BorderImageOutset, st.Border)
+	image := geom.Rect{X: r.X - out.Left, Y: r.Y - out.Top, W: r.W + out.Left + out.Right, H: r.H + out.Top + out.Bottom}
+
+	return union(grow(r, shadowReach(st.Shadows)), image)
 }
 
 // textInk is what a text run's lines may cover, glyphs overhanging their
