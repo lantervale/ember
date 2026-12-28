@@ -608,6 +608,9 @@ func (t *Transitions) Cached() int { return t.cache.hits }
 // cascades set up for elements are set up again.
 func (t *Transitions) touch() { t.changes++ }
 
+// Changes counts those changes: while it and dom.Changes stand still, so do the styles.
+func (t *Transitions) Changes() uint64 { return t.changes }
+
 // Step advances every transition and animation by dt seconds and writes
 // their painted values into Shown. One that moves what Style holds flags
 // its element DirtyStyle for the next Compute. It reports whether any

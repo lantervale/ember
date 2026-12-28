@@ -69,7 +69,7 @@ func (in insideDocument) Styled(n *dom.Node) cascade.StyledElement {
 }
 
 func (in insideDocument) Restyled(n *dom.Node) cascade.StyledElement {
-	in.d.restyleFor(n)
+	in.d.restyled()
 
 	return in.d.trans.Element(n)
 }

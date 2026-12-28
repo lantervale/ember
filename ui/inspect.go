@@ -114,17 +114,24 @@ func trackPixels(size float32) string {
 	return s + "px"
 }
 
-// restyleFor works the styles out again before the frame does when n,
-// or an element above it, which n inherits from, changed since they last
-// were.
-func (d *Document) restyleFor(n *Node) {
+// restyled works the styles out again before the frame does when anything of the
+// page changed since they last were: a selector may have an element follow one below
+// it or beside it. The changes counted since then are read first, as the page stays
+// marked until it is laid out, and a script may read many values before that.
+func (d *Document) restyled() {
 	d.take()
-	for a := n; a != nil; a = a.Parent() {
-		if dom.Data(a).Dirty&(dom.DirtyStyle|dom.DirtyTree|dom.DirtyState) != 0 {
-			d.style()
-			return
-		}
+
+	const own = dom.DirtyStyle | dom.DirtyTree | dom.DirtyState | dom.DirtyStyleText
+	root := dom.Data(d.html).Dirty
+	below := root&dom.DirtyDescendant != 0 && d.styledAt != d.changesNow()
+	if root&own != 0 || below {
+		d.style()
 	}
+}
+
+// changesNow counts the changes to the nodes and to what styles them.
+func (d *Document) changesNow() [2]uint64 {
+	return [2]uint64{dom.Changes(), d.trans.Changes()}
 }
 
 // Boxes are the four boxes of an element, each inside the one before,
