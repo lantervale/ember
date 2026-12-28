@@ -12,6 +12,7 @@ func Slider(value float64, args ...ui.Arg) *ui.Node {
 	slider := ui.Element(rangeName,
 		ui.Range(),
 		ui.Class("kit-slider"),
+		ui.BaseStyle(sliderStyle),
 		ui.Value(format(value)),
 	)
 	for _, arg := range args {

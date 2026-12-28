@@ -5162,8 +5162,7 @@ func (t *tree) fitSuffix(st *computed.Computed, text string, room float32) (stri
 	return text[starts[lo]:], width(lo)
 }
 
-// alignOffset is how far into its free room a line starts. The half of a centred line is
-// cut to the layout unit, as Blink's LayoutUnit division.
+// alignOffset is how far into its free room a line starts.
 func alignOffset(a computed.TextAlign, free, unit float32) float32 {
 	if free <= 0 {
 		return 0
@@ -5172,7 +5171,7 @@ func alignOffset(a computed.TextAlign, free, unit float32) float32 {
 	case computed.Right, computed.End, computed.BlockRight:
 		return free
 	case computed.Center, computed.BlockCenter:
-		return floorToUnit(free/2, unit)
+		return halfOf(free, unit)
 	case computed.Start, computed.Left, computed.Justify, computed.BlockLeft:
 	}
 	return 0
