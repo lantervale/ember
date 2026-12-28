@@ -31,7 +31,11 @@ func SetStyled(n *Node, given ...style.Given) {
 // the rest, so a class, a rule of any sheet and Styled each win over it, whatever their
 // weight. Of two on one element the later wins, property by property.
 func BaseStyle(s *style.Style) Arg {
-	return option(func(n *Node) {
-		rules.AddBaseStyle(n, s)
-	})
+	return baseStyle{style: s}
 }
+
+// baseStyle is BaseStyle's Arg, one pointer: a kit gives one to each control it makes, and a
+// function would be made for each.
+type baseStyle struct{ style *style.Style }
+
+func (b baseStyle) Apply(n *Node) { rules.AddBaseStyle(n, b.style) }
