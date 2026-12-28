@@ -79,7 +79,11 @@ func newTick(look *style.Style, args ...ui.Arg) *ui.Node {
 func newLabel(args ...ui.Arg) *ui.Node { return doing(labelName, ui.Labels(), args) }
 
 // newChoice is a kit-choice, a box in a line that offers the kit-options in it.
-func newChoice(args ...ui.Arg) *ui.Node { return doing(choiceName, ui.Choose(), args) }
+func newChoice(args ...ui.Arg) *ui.Node {
+	own := []ui.Arg{ui.BaseStyle(popUpStyle)}
+
+	return doing(choiceName, ui.Choose(), append(own, args...))
+}
 
 // newOffer is a kit-option, what a kit-choice offers.
 func newOffer(args ...ui.Arg) *ui.Node { return doing(offerName, ui.Option(), args) }
