@@ -47,7 +47,7 @@ func fieldsUsed() map[string]struct {
 		"a details":    {element(dom.Details, element(dom.Summary, Text("more"))), func(*Document, *Node) {}},
 		"a focused field": {
 			Input(Attr("autofocus", "")),
-			func(d *Document, n *Node) { d.autofocus([]control.Target[*Node]{{Key: n}}) },
+			func(d *Document, n *Node) { d.autofocus([]*Node{n}) },
 		},
 		"a grid": {
 			Div(Attr("role", "grid")),

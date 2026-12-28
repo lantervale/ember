@@ -493,10 +493,12 @@ func isLink(n *Node) bool { return n.Tag() == dom.A && has(n, "href") }
 // focus and nothing else, as in a browser.
 func pressable(n *Node) bool { return isLink(n) || has(n, "tabindex") && hears(n, EventClick) }
 
-// candidate is an element that takes the focus, with its own tabindex.
+// candidate is an element that takes the focus, with its own tabindex, and what it is by
+// its attributes, which is not asked again until they change: a page has thousands of links.
 type candidate struct {
-	n        *Node
-	tabIndex int
+	n                               *Node
+	tabIndex                        int
+	tab, radio, menuItem, autofocus bool
 }
 
 // retarget gives the focus its targets: what takes the focus and in what
@@ -528,26 +530,30 @@ func (d *Document) retarget() {
 	}
 	d.flip ^= 1
 	targets := d.targets[d.flip][:0]
+	var autofocused []*Node
 	for _, c := range d.candidates {
 		n, i := c.n, c.tabIndex
 		if !hasWidth(n) {
 			continue
 		}
-		if isTab(n) {
+		if c.tab {
 			i = d.tabTabIndex(n, i)
 		}
-		if d.isRadio(n) {
+		if c.radio {
 			i = d.radioTabIndex(n, d.walkedGroup(n), i)
 		}
-		if isMenuItem(n) {
+		if c.menuItem {
 			i = d.menuTabIndex(n)
+		}
+		if c.autofocus {
+			autofocused = append(autofocused, n)
 		}
 		targets = append(targets, control.Target[*Node]{Key: n, TabIndex: i, Scope: d.scopeOf(n)})
 	}
 	forgetPast(targets)
 	d.targets[d.flip] = targets
 	d.focus.SetTargets(targets)
-	d.autofocus(targets)
+	d.autofocus(autofocused)
 	d.focusPending()
 	d.targeted = true
 }
@@ -605,19 +611,25 @@ func (d *Document) found(n *Node) bool {
 		d.shows = append(d.shows, n)
 	}
 	if i, ok := focusable(n); ok {
-		d.candidates = append(d.candidates, candidate{n, i})
+		d.candidates = append(d.candidates, candidate{
+			n:         n,
+			tabIndex:  i,
+			tab:       isTab(n),
+			radio:     d.isRadio(n),
+			menuItem:  isMenuItem(n),
+			autofocus: has(n, "autofocus"),
+		})
 	}
 	return true
 }
 
-// autofocus gives the focus to the first target with autofocus, in tree
+// autofocus gives the focus to the first of targets, those with autofocus in tree
 // order, when nothing has it, as HTML does when a page loads. Each such
 // element gets that one chance, when it first becomes a target, so one
 // left by the player never takes the focus back.
-func (d *Document) autofocus(targets []control.Target[*Node]) {
-	for _, t := range targets {
-		n := t.Key
-		if dom.Data(n).Autofocused() || !has(n, "autofocus") {
+func (d *Document) autofocus(targets []*Node) {
+	for _, n := range targets {
+		if dom.Data(n).Autofocused() {
 			continue
 		}
 		dom.Data(n).SetAutofocused(true)
