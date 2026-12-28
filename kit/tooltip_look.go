@@ -44,8 +44,9 @@ func tooltipLook() []rule {
 		selector.Class("kit-menu"),
 		tip,
 	}
-	// what shows its focus by a ring inside its edge
+	// what keeps its own ring of the focus, on its edge or inside it
 	ringed := []selector.Selector{
+		selector.Class("kit-card"),
 		selector.Class("kit-menu-item"),
 		selector.Class("kit-sidebar"),
 		selector.Class("kit-thumbnails"),

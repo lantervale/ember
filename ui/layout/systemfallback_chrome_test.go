@@ -156,18 +156,23 @@ func TestTheSmallFormsFallBackAsInChrome(t *testing.T) {
 // by itself: macOS draws what it lacks in serif faces, but where the language has a face.
 func TestTextBesideANamedSerifFamilyFallsBackAsInChrome(t *testing.T) {
 	needs(t, "Times", "Georgia", "Verdana", "AppleMyungjo", "Apple SD Gothic Neo", "Songti SC",
-		"Hiragino Kaku Gothic ProN")
+		"Hiragino Kaku Gothic ProN", "Hiragino Mincho ProN", "Times New Roman")
 	for name, texts := range map[string]map[string]string{
-		"Korean":   {"": korean, "ko": korean, "ja": korean},
-		"Chinese":  {"": chinese},
-		"Japanese": {"": japanese, "ja": japanese},
+		"Korean":           {"": korean, "ko": korean, "ja": korean},
+		"Chinese":          {"": chinese},
+		"Japanese":         {"": japanese, "ja": japanese},
+		"Coptic and signs": {"": "ϢϣϤϥϦϧ ʘʤ ₠₡₢"},
 	} {
-		for _, family := range []string{"Times", "Georgia"} {
+		for _, family := range []string{"Times", "Georgia", "Georgia, serif"} {
 			t.Run(name+" in "+family, func(t *testing.T) {
 				uichrome.Match(t, fallbackPage(t, family, texts), geom.V2(400, 600))
 			})
 		}
 	}
+	t.Run("each in its language in Verdana, serif", func(t *testing.T) {
+		texts := map[string]string{"ko": korean, "ja": japanese, "zh-Hans": chinese}
+		uichrome.Match(t, fallbackPage(t, "Verdana, serif", texts), geom.V2(400, 600))
+	})
 	t.Run("Korean in Verdana", func(t *testing.T) {
 		uichrome.Match(t, fallbackPage(t, "Verdana", map[string]string{"": korean}), geom.V2(400, 600))
 	})

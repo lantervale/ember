@@ -1011,6 +1011,9 @@ func (p *painter) collect(e entry, own, outer *layers) {
 	see := p.sight(inner)
 	from := outer.marks()
 	items := b.Kind == box.Element && holdsItems(shown(b))
+	if items && b.Shuffled {
+		run = byOrder(run)
+	}
 	for _, c := range run {
 		at := origin.Add(c.Pos).Add(stickySnap(c, p.scale))
 		if see.misses(c, at) {

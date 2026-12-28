@@ -184,7 +184,7 @@ func TestABoldFontPicksTheBoldFaceAndASerifOneItsOwnList(t *testing.T) {
 	assert.Equal(t, classSerif, s.contextOf(serif).class)
 	named := goFont("")
 	named.Family = []string{"nope", "Go", "serif"}
-	assert.Equal(t, classSans, s.contextOf(named).class, "a family the set has comes first")
+	assert.Equal(t, classSansBeforeSerif, s.contextOf(named).class, "a family the set has comes first")
 }
 
 func TestAWebFontsChainFallsBackToTheMachine(t *testing.T) {

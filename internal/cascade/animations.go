@@ -200,6 +200,8 @@ type override struct {
 	// yields is set for what an animation gives a custom property, which an
 	// !important declaration of it wins over.
 	yields bool
+	// does is what it has the element do besides, as will-change, instead of a longhand (holds).
+	does computed.WillChangeEffects
 }
 
 func (o override) apply(c *computed.Computed) {
@@ -569,8 +571,10 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 	a.paints = a.paints[:0]
 	over := make([]override, 0, len(a.over))
 	all := slices.Concat(a.list, a.scripted)
+	var does computed.WillChangeEffects
 	for _, an := range all {
 		p, ok := an.progress()
+		does |= an.holds(p, ok)
 		if !an.scripted {
 			t.events = an.advance(n, t.events)
 		}
@@ -596,6 +600,9 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 	}
 	if slices.ContainsFunc(over, func(o override) bool { return o.custom != "" }) {
 		standOnBase(over)
+	}
+	if does != 0 {
+		over = append(over, doing(does))
 	}
 	if slices.Equal(over, a.over) {
 		return false

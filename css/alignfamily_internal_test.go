@@ -73,7 +73,7 @@ func TestEveryAlignmentLonghandIsStoredAndInherited(t *testing.T) {
 			stored: func(c *computed.Computed) computed.Align { return c.OwnFlex().AlignSelf },
 			forms: map[string]computed.Align{
 				"auto":               computed.AlignAuto,
-				"safe anchor-center": computed.AlignAnchorCenter,
+				"safe anchor-center": computed.AlignAnchorCenter | computed.AlignSafe,
 				"self-end":           computed.AlignEnd | computed.AlignOwnSide,
 				"center":             computed.AlignCenter,
 			},

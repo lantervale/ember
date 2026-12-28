@@ -17,7 +17,7 @@ func TestAlignmentValuesCarryTheirBaselineAndOverflowPosition(t *testing.T) {
 		{"first baseline", computed.AlignBaseline},
 		{"safe center", computed.AlignCenter | computed.AlignSafe},
 		{"unsafe flex-end", computed.AlignFlexEnd | computed.AlignUnsafe},
-		{"safe anchor-center", computed.AlignAnchorCenter},
+		{"safe anchor-center", computed.AlignAnchorCenter | computed.AlignSafe},
 		{"flow-start", computed.AlignFlexStart},
 		{"safe flow-end", computed.AlignFlexEnd | computed.AlignSafe},
 	}
