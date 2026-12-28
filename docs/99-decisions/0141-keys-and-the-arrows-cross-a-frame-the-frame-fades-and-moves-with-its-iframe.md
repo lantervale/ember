@@ -27,3 +27,9 @@ Decision 0103 left a framed Document an island for the keys: an Escape pressed i
 ## Consequences
 
 A screen answers Back and moves its focus the same whether a pane of it is framed or not, at the cost of one difference from Chrome's event model, which the guide states. A faded frame, like one covered, has its page painted each frame.
+
+## Changed on 2026-12-28: a browser's page keeps its arrows (ember#1964)
+
+A Document with `ui.BrowserSheets()` and `ui.ScrollingViewport()` is a browser's page, and keeps the keyboard's arrows whatever frames it: they scroll it, then the page round it, and never move the focus. Such a page in a pane of a program is left by Tab or by a pad. A framed Document without `ui.BrowserSheets()` is as above.
+
+The reason is light, which shows each page in an iframe of its own screen: there an arrow on a button threw the focus to the nearest one that way, thousands of points down, where a browser scrolls. An option by which the program says it is a browser would have told light's pane from another's, but no program is known to want the difference.

@@ -869,17 +869,24 @@ func (p *painter) uncut(k *chunk, by geom.Vec2) bool {
 		return within(drawn, r) && within(moved, r)
 	}
 
-	if !inside(ink, draw.Bounds(p.base, p.viewport)) {
+	if !straight(p.base) || !inside(ink, draw.Bounds(p.base, p.viewport)) {
 		return false
 	}
 	for c := k.part.e.clip; c != nil; c = c.parent {
-		if c.shape != nil || c.radii != (radii{}) || !inside(grow(ink, inkSlack), draw.Bounds(c.xf, c.rect)) {
+		if c.shape != nil || c.radii != (radii{}) || !straight(c.xf) {
+			return false
+		}
+		if !inside(grow(ink, inkSlack), draw.Bounds(c.xf, c.rect)) {
 			return false
 		}
 	}
 
 	return true
 }
+
+// straight reports whether a rectangle is one under xf too, its sides along the axes: its
+// bounds hold no more than itself.
+func straight(xf geom.Transform2D) bool { return xf.X.Y == 0 && xf.Y.X == 0 }
 
 // translated is how far, in the surface's pixels, the transform of k's
 // box moved its drawing since the paint, and whether that is all it

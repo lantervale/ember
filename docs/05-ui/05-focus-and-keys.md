@@ -9,12 +9,18 @@ A screen works with the keyboard and a pad as well as the mouse: one element has
 | Input | Does |
 |---|---|
 | Tab, Shift-Tab | moves to the next or previous focusable element, in `tabindex` order, once something has the focus |
-| the arrows | moves the focus to the nearest element that way |
+| the arrows | moves the focus to the nearest element that way; in a page written for browsers, they [scroll it](#in-a-page-for-browsers) |
 | the pad's cross or stick | the same as the arrows |
 | Enter, Space, the pad's South | presses the focused element, when it is one that presses: a `tabindex` alone [does not](12-behaviours.md) |
 | Escape, the pad's East | closes a menu or a modal dialog, else sends `BackPressed` |
 | a click | focuses quietly, without the outline |
 | Cmd/Ctrl+C, Cmd/Ctrl+A, Shift and a moving key | copies, selects all and extends the [selected text](04-events.md#selected-text), while no field has the focus and there is text to select; otherwise they are the game's |
+
+### In a page for browsers
+
+With `ui.BrowserSheets()` and `ui.ScrollingViewport()`, a Document is a browser's page, and the keys that no control takes scroll it, whatever has the focus: the arrows by 40 points, Space by a page, back with Shift. They never move the focus. A pad's cross and stick still do.
+
+The same holds for such a page in an iframe, where a scroll it has no more room for goes on to the page round it. A program that shows one in a pane is left by Tab, or by the pad. A pane without `ui.BrowserSheets()` lets the arrows walk out of it.
 
 ## Giving and reading the focus
 
