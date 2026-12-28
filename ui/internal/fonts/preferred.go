@@ -75,7 +75,7 @@ func preferredMacOn(
 }
 
 func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, kanaInPingFang bool) []preferredFamily {
-	serif := class == classSerif
+	serif := class == classSerif || class == classNamedSerif && !macNamesFace(script, loc)
 	switch {
 	case script == tagHani || script == tagKana || cjk:
 		kana := script == tagKana
@@ -101,6 +101,22 @@ func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, k
 		return families(w400700, "Kohinoor Devanagari")
 	}
 	return nil
+}
+
+// macNamesFace reports whether macOS has a face of its own for script in loc, which it takes
+// whatever family the text is in: Korean's for all, Japanese's but for Hangul, and Chinese's
+// for Han and the shared punctuation.
+func macNamesFace(script shape.Tag, loc locale) bool {
+	switch loc {
+	case localeKo:
+		return true
+	case localeJa:
+		return script != tagHang
+	case localeZhHans, localeZhHant:
+		return script != tagHang && script != tagKana
+	case localeNone:
+	}
+	return false
 }
 
 // macSerifCJK are macOS's serif faces for Han, kana and the shared
