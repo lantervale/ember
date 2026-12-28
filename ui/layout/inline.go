@@ -25,6 +25,9 @@ import (
 // laid out in lines.
 type inlineContent struct {
 	owner *node
+	// placing is set where the content shows nothing but holds, in a positioned inline
+	// element, a box that element places: its one line has no height.
+	placing bool
 	// field is the style of a one-line field's line where it is not its owner's: with a
 	// normal line-height (dropsLineHeight).
 	field *computed.Computed
@@ -406,7 +409,8 @@ func (t *tree) inlineOf(owner *node, items []item, listItem *node) *inlineConten
 			visible = true
 		}
 	}
-	if !visible {
+	c.placing = !visible && c.placesFromSpan()
+	if !visible && !c.placing {
 		return nil
 	}
 	for _, r := range c.runs {
@@ -416,6 +420,19 @@ func (t *tree) inlineOf(owner *node, items []item, listItem *node) *inlineConten
 	}
 	c.cut(t.fonts)
 	return c
+}
+
+// placesFromSpan reports a box out of the flow gathered in a positioned inline element.
+func (c *inlineContent) placesFromSpan() bool {
+	for _, a := range c.anchors {
+		for b := a.parent; b != nil && b != c.owner.box; b = b.Parent {
+			if b.Style.Position != computed.Static {
+				return true
+			}
+		}
+	}
+
+	return false
 }
 
 // shows reports runs gathered that show something: an atomic inline or text that is not
@@ -3082,6 +3099,7 @@ func (b *breaker) close() []line {
 	b.keepPreserved(len(b.c.pieces))
 	trails := b.trails()
 	if !b.empty && !trails || len(b.out) == 0 && b.cur.to > b.cur.from {
+		b.cur.phantom = b.c.placing
 		b.cur.width = b.kept.end()
 		b.cur.width, b.cur.closed = b.c.lineEnd(b.cur, false)
 		b.out = append(b.out, b.cur)

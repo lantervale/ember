@@ -861,7 +861,7 @@ func (t *tree) buildItems(n *node, items []item) {
 			anon.inline = content
 			n.kids = append(n.kids, anon)
 			n.anonymous = true
-			inFlow = true
+			inFlow = inFlow || !content.placing
 		} else {
 			emptyParts(run, len(n.kids))
 			n.takePlaced(anon)
