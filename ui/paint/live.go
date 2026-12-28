@@ -80,8 +80,12 @@ type LiveSet struct {
 // rest: a live part, or a stacking context.
 type chunk struct {
 	from, to twod.Mark
-	part     livePart
-	kids     []int
+	// part is what is drawn, where the paint had it, also once it is drawn
+	// again in a frame placed since: moved is the shift it was drawn under
+	// last (painter.shift), which its recording holds.
+	part  livePart
+	moved geom.Vec2
+	kids  []int
 	// parent is the chunk this one is a gap of, the frame's own at 0.
 	parent int
 	// moving is a stacking context whose shown values move, pictured one
@@ -351,8 +355,8 @@ func (p *painter) record(part livePart, _ geom.Rect) bool {
 	if p.live == nil {
 		return true
 	}
-	part.xf = p.s.Transform()
-	part.e.clip = p.live.keep(part.e.clip)
+	part.xf = p.unshifted(p.s.Transform())
+	part.e.clip = p.live.keep(part.e.clip, p.shift)
 	p.live.viewport, p.live.window = p.viewport, p.window
 	if part.kind == liveList && p.listsApart {
 		p.live.lists = append(p.live.lists, part)
@@ -362,7 +366,7 @@ func (p *painter) record(part livePart, _ geom.Rect) bool {
 		p.live.pictureHolds()
 		return true
 	}
-	p.live.leaf = p.live.add(chunk{from: p.mark(), part: part, chunk: true})
+	p.live.leaf = p.live.add(chunk{from: p.mark(), part: part, moved: p.shift, chunk: true})
 	return true
 }
 
@@ -415,7 +419,7 @@ func (p *painter) stackGap(e entry, xf geom.Transform2D, alpha float32, pseudo b
 	}
 	// under the state a replay of its chunk begins in: its own clips
 	p.use(e.clip)
-	part := livePart{kind: liveStack, e: e, xf: xf, alpha: alpha, pseudo: pseudo}
+	part := livePart{kind: liveStack, e: e, xf: p.unshifted(xf), alpha: alpha, pseudo: pseudo}
 	if st := shown(e.b); e.b.Transformable() && st.Transformed() {
 		part.local, part.transformed = st.TransformAt(e.at, e.b.Size), true
 	}
@@ -423,6 +427,7 @@ func (p *painter) stackGap(e entry, xf geom.Transform2D, alpha float32, pseudo b
 	at := p.live.add(chunk{
 		from:        p.mark(),
 		part:        part,
+		moved:       p.shift,
 		moving:      moving,
 		placeable:   placeable(e.b),
 		translating: translating,
@@ -467,26 +472,33 @@ func (p *painter) endStackGap(at stackAt) {
 		return
 	}
 	k.chunk = true
-	k.part.e.clip = l.keep(k.part.e.clip)
+	k.part.e.clip = l.keep(k.part.e.clip, p.shift)
 	l.frame = liveFrame{keep: p.keep, sel: p.sel, inactive: p.inactive, system: p.system, canvas: p.canvas,
 		moving: p.moving, translating: p.translating}
 	l.viewport, l.window = p.viewport, p.window
 }
 
-// keep is a copy of the clip chain c in l's slabs.
-func (l *LiveSet) keep(c *clip) *clip {
+// keep is a copy of the clip chain c in l's slabs, each where the paint would have it: one made
+// under shift, of a part drawn again, is moved back.
+func (l *LiveSet) keep(c *clip, shift geom.Vec2) *clip {
 	if c == nil {
 		return nil
 	}
-	parent := l.keep(c.parent)
+	parent := l.keep(c.parent, shift)
 	i, j := l.used/slab, l.used%slab
 	if i == len(l.slabs) {
 		l.slabs = append(l.slabs, make([]clip, slab))
 	}
 	l.used++
-	l.slabs[i][j] = *c
-	l.slabs[i][j].parent = parent
-	return &l.slabs[i][j]
+	kept := &l.slabs[i][j]
+	*kept = *c
+	kept.parent = parent
+	if kept.placed {
+		kept.xf.Origin = kept.xf.Origin.Sub(shift)
+		kept.placed = false
+	}
+
+	return kept
 }
 
 // painters keeps painters between paints, with their scratch room.
@@ -520,12 +532,24 @@ func FillGap(s Surface, set *LiveSet, i int, time float32, opts ...Option) {
 	s.SetTransform(saved)
 }
 
+// underShift is xf, a transform of the paint, moved by the shift of a part drawn again, and
+// unshifted the way back.
+func (p *painter) underShift(xf geom.Transform2D) geom.Transform2D {
+	xf.Origin = xf.Origin.Add(p.shift)
+
+	return xf
+}
+
+func (p *painter) unshifted(xf geom.Transform2D) geom.Transform2D {
+	xf.Origin = xf.Origin.Sub(p.shift)
+
+	return xf
+}
+
 // drawPart draws part as paint drew it, under its own clips and
 // transform.
 func (p *painter) drawPart(part livePart) {
-	xf := part.xf
-	xf.Origin = xf.Origin.Add(p.shift)
-	p.s.SetTransform(xf)
+	p.s.SetTransform(p.underShift(part.xf))
 	switch part.kind {
 	case liveCaret:
 		p.use(part.e.clip)
@@ -688,12 +712,12 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 	c, ok := p.s.(*twod.Canvas)
 	if by, placed := p.translated(node); node.kept && ok && p.placing && placed {
 		move = move.Add(by)
-		placing := twod.Placing{Offset: move, Clip: p.placedIn, Clipped: p.placedClipped}
+		placing := twod.Placing{Offset: move.Sub(node.moved), Clip: p.placedIn, Clipped: p.placedClipped}
 		set.placed = true
 		under := func() {
-			p.shift = geom.Vec2{}
+			p.shift = node.moved
 			p.use(nil)
-			c.SetTransform(node.part.xf)
+			c.SetTransform(p.underShift(node.part.xf))
 			p.use(node.part.e.clip)
 		}
 		under()
@@ -701,6 +725,7 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 			p.fillChunk(set, node.kids[gap])
 			under()
 		})
+		p.shift = geom.Vec2{}
 		if replayed {
 			return
 		}
@@ -908,7 +933,6 @@ func (p *painter) rebuilt(set *LiveSet, k int) {
 	fresh := kids[len(kids)-1]
 	set.nodes[parent].kids = slices.Insert(kids[:len(kids)-1], slot, fresh)
 	f := &set.nodes[fresh]
-	f.part.e.at = At(f.part.e.b, p.scale)
 	c, ok := p.s.(*twod.Canvas)
 	f.kept = ok && f.chunk && (!f.moving || f.translating) && c.KeepBetween(f.from, f.to, set.gapsOf(f), &f.rec)
 	clear(set.byBox)

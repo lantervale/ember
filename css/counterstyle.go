@@ -125,8 +125,7 @@ func styleName(s string) string {
 }
 
 func checkStyleName(v []Component) error {
-	if len(v) != 1 || v[0].Kind != Ident || isWord(v[0], kwNone, "initial", "inherit", "unset", "default", "revert",
-		"revert-layer") {
+	if len(v) != 1 || v[0].Kind != Ident || isWord(v[0], kwNone) || cssWide(v[0].Text) {
 		return fmt.Errorf("expected a counter style's name")
 	}
 	return nil
