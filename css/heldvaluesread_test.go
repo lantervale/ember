@@ -111,7 +111,7 @@ func TestReadingAHeldValueWorksOutNoCascade(t *testing.T) {
 	}
 
 	custom := allocatedBy("--own")
-	for _, name := range []string{"position", "overflow-x", "overflow-y", "visibility", "z-index", "opacity"} {
+	for _, name := range []string{"position", "overflow-x", "overflow-y", "visibility", "z-index", "opacity", "display"} {
 		assert.LessOrEqual(t, allocatedBy(name), custom+slack, name)
 	}
 	t.Logf("allocations: a custom property %v, position %v, min-width %v",

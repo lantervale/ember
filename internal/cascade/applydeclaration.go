@@ -9,44 +9,31 @@ import (
 )
 
 // customs sets the element's custom properties: the parent's, the
-// registered ones that don't inherit at their initial values, then its
-// own, each with its var() references substituted, and over them what
-// its animations and transitions set. A cycle or a missing reference
-// without fallback leaves an unregistered property unset; a registered
-// one computes as its syntax says.
+// registered ones that don't inherit at their initial values, then what
+// its animations and transitions set and its own, each with its var()
+// references substituted, so its own read those. A cycle or a missing
+// reference without fallback leaves an unregistered property unset; a
+// registered one computes as its syntax says.
 func (x *ctx) customs(casc cascaded) {
-	decls := casc.custom
+	if x.shown != nil {
+		x.c.Customs = *x.shown
+		return
+	}
+
 	x.inherited = x.parent.Customs
 	if x.env.props != nil {
 		x.inherited = x.env.props.InheritedCustoms(x.parent.Customs, x.root)
 	}
-	x.c.Customs = x.inherited
 	x.varsKeyed = false
 	x.font.SizeCycle, x.font.LineCycle = false, false
+
+	decls, start := x.standing(casc.custom)
+	x.c.Customs = start
 	if shared, ok := x.sharedVars(decls); ok {
 		x.c.Customs = shared.customs
 		x.reads = append(x.reads, shared.reads...)
 	} else if len(decls) > 0 {
 		x.ownVars(casc, decls)
-	}
-	var edit computed.Editing
-	edited := false
-	for _, o := range x.over {
-		if o.custom == "" {
-			continue
-		}
-		if !edited {
-			edited = true
-			edit = x.c.Customs.Edit(1)
-		}
-		if o.unset {
-			edit.Unset(o.custom)
-		} else {
-			edit.Set(o.custom, computed.Custom{Value: o.value, Tainted: o.tainted})
-		}
-	}
-	if edited {
-		x.c.Customs = edit.Customs()
 	}
 }
 

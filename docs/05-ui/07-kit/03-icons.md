@@ -28,6 +28,8 @@ save := kit.Button("Save", kit.Icon(set, "save"))
 | `kit.Icon(set, name)` | an icon before a label's, button's or panel's text |
 | `set.Has(name)`, `set.Family()` | whether the set has an icon, its font family |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`.
+
 | CSS | |
 |---|---|
 | `.kit-icon` | the glyph, upright and regular |

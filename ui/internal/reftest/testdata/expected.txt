@@ -10561,6 +10561,8 @@ css/css-inline/initial-letter/initial-letter-float-001-rtl.html ref
 css/css-inline/initial-letter/initial-letter-float-001-slr.html ref
 css/css-inline/initial-letter/initial-letter-float-001-srl.html ref
 css/css-inline/initial-letter/initial-letter-float-001.html ref
+css/css-inline/initial-letter/initial-letter-indentation-rtl.html ref
+css/css-inline/initial-letter/initial-letter-indentation.html ref
 css/css-inline/initial-letter/initial-letter-layout-text-decoration-underline.html ref
 css/css-inline/initial-letter/initial-letter-raise-initial-slr.html ref
 css/css-inline/initial-letter/initial-letter-raise-initial-srl.html ref
