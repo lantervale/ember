@@ -892,6 +892,7 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	group := p.beginGroup(e, st, &alpha)
 	var mask *masking
 	var filters *filtering
+	endHeld := p.beginHeldMasks(e, around, group, &alpha)
 	if b.Kind == box.Element {
 		mask = p.beginMask(e, st, around, group, &alpha)
 		p.showBackdrop(group, e, st)
@@ -912,6 +913,7 @@ func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	p.content(e, l, alpha, pseudo)
 	p.endFilters(filters, e.clip)
 	p.endMask(mask, e, st)
+	endHeld()
 	p.endGroup(group, e.clip)
 	p.use(around)
 	p.s.SetTransform(saved)
@@ -1077,8 +1079,8 @@ func placedAlone(c *box.Box, st *computed.Computed) (placing, int) {
 	switch {
 	case c.Kind != box.Element:
 		return standsThrough, 0
-	case heldOpacity(c) < 1:
-		// it stacks inside the faint element, a stacking context
+	case heldApart(c):
+		// it stacks inside the faint or masked element, a stacking context
 		return standsWhole, zOf(c)
 	case startsContext(st):
 		if st.ZAuto {
@@ -1211,7 +1213,7 @@ func (p *painter) placedClip(c *box.Box, st *computed.Computed, inner *clip) *cl
 		if absolute && below.InPositionedInline() {
 			break
 		}
-		if as := shown(a); as.HoldsFixed() || absolute && as.Position != computed.Static {
+		if as := shown(a); as.HoldsFixed() || absolute && as.HoldsAbsolute() {
 			break
 		}
 		for inner != nil && inner.by == a {
@@ -1309,12 +1311,12 @@ func inkReach(st *computed.Computed) float32 {
 // startsContext reports whether a box paints as a stacking context: a
 // positioned one with a z-index, a fixed or sticky one whatever its
 // z-index, as Chrome's, or one less than opaque, transformed, clipped by
-// a clip-path, filtered, masked, mixed or isolated.
+// a clip-path, filtered, masked, mixed or isolated, or one whose will-change names one of these.
 func startsContext(st *computed.Computed) bool {
 	return st.Position != computed.Static && !st.ZAuto || st.Position == computed.FixedPosition ||
 		st.Position == computed.Sticky || st.Opacity < 1 || st.Transformed() ||
 		!st.ClipPath.None() || len(st.Filters) > 0 || len(st.BackdropFilters) > 0 || st.Masked() ||
-		st.BlendMode != computed.BlendNormal || st.Isolate
+		st.BlendMode != computed.BlendNormal || st.Isolate || st.StacksByWillChange()
 }
 
 // zOf is b's z-index, that of the inline element stacking it for a box one holds.
@@ -1322,19 +1324,34 @@ func zOf(b *box.Box) int {
 	switch {
 	case b.Stacked && !startsContext(shown(b)):
 		return b.StackZ
-	case heldOpacity(b) < 1:
-		return faintZ(b)
+	case heldApart(b):
+		return heldZ(b)
 	}
 
 	return shown(b).ZIndex
 }
 
-// faintZ is the z-index of the outermost faint inline element holding b: b stacks inside
-// it, whatever its own.
-func faintZ(b *box.Box) int {
+// setsApart reports whether an inline element of style st is shown as one with the blocks it
+// holds: a faint or a masked one.
+func setsApart(st *computed.Computed) bool { return st.Opacity < 1 || st.Masked() }
+
+// heldApart reports whether an inline element that sets apart what it holds holds b.
+func heldApart(b *box.Box) bool {
+	for n := range b.HeldIn() {
+		if setsApart(dom.Data(n).Shown) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// heldZ is the z-index of the outermost inline element holding b that sets it apart: b
+// stacks inside it, whatever its own.
+func heldZ(b *box.Box) int {
 	z := 0
 	for n := range b.HeldIn() {
-		if st := dom.Data(n).Shown; st.Opacity < 1 {
+		if st := dom.Data(n).Shown; setsApart(st) {
 			z = stackedAt(st)
 		}
 	}
@@ -1599,7 +1616,7 @@ func fade(c color.Color, alpha float32) color.Color { c.A *= alpha; return c }
 
 // isBackdrop reports whether b is the box of an element's ::backdrop.
 func isBackdrop(b *box.Box) bool {
-	return b.Node != nil && b.Node.Pseudo() == dom.Backdrop
+	return b.Node != nil && dom.PseudoOf(b.Node) == dom.Backdrop
 }
 
 // backdropOf is the entry of the ::backdrop box of e, an element of the

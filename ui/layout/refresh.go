@@ -161,7 +161,7 @@ func scrolledPast(b *box.Box) (geom.Vec2, bool) {
 		if st == nil {
 			continue
 		}
-		if st.HoldsFixed() || isFixed(round) || absolute && st.Position != computed.Static {
+		if st.HoldsFixed() || isFixed(round) || absolute && st.HoldsAbsolute() {
 			break
 		}
 		if isScrollContainer(st) {

@@ -24,7 +24,7 @@ func (d *Document) remember() {
 			continue
 		}
 		if !d.holds(n) {
-			n.Forget()
+			dom.Forget(n)
 			delete(d.remembered, n)
 		}
 	}

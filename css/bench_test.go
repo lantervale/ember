@@ -59,7 +59,7 @@ func BenchmarkRestyleHover(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		on = !on
-		btn.SetState(dom.Hover, on)
+		dom.SetState(btn, dom.Hover, on)
 		tr.Compute(root, sheets)
 	}
 }
@@ -89,7 +89,7 @@ func BenchmarkRestyleHoverBigSubtree(b *testing.B) {
 	for b.Loop() {
 		on = !on
 		for n := menu; n != nil; n = n.Parent() {
-			n.SetState(dom.Hover, on)
+			dom.SetState(n, dom.Hover, on)
 		}
 		tr.Compute(root, sheets)
 	}
@@ -111,7 +111,7 @@ func BenchmarkRestyleHoverReached(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		on = !on
-		menu.SetState(dom.Hover, on)
+		dom.SetState(menu, dom.Hover, on)
 		tr.Compute(root, sheets)
 	}
 }

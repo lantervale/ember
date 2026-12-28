@@ -64,7 +64,7 @@ func TestAnAttributeTakenAwayLeavesNothingOfIt(t *testing.T) {
 	assert.Empty(t, written(n))
 	assert.Empty(t, n.ID())
 	assert.Empty(t, n.Classes())
-	assert.Zero(t, n.IDHash())
+	assert.Zero(t, dom.IDHash(n))
 }
 
 // Writing what is there already, or taking away what is not, has nothing styled again.

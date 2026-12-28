@@ -6,14 +6,14 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 57 |
+| [Text](#text) | 60 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 25 |
-| [Layout](#layout) | 53 |
-| [Backgrounds and borders](#backgrounds-and-borders) | 16 |
-| [Styles](#styles) | 109 |
+| [Layout](#layout) | 54 |
+| [Backgrounds and borders](#backgrounds-and-borders) | 21 |
+| [Styles](#styles) | 113 |
 | [Windows](#windows) | 7 |
 | [Frames](#frames) | 7 |
-| [Pictures](#pictures) | 14 |
+| [Pictures](#pictures) | 17 |
 | [SVG pictures](#svg-pictures) | 16 |
 | [Not checked](#not-checked) | parts built and tested in ember, not yet against Chrome |
 
@@ -40,7 +40,8 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 |---|---|
 | line breaks between the words of Thai, Lao, Khmer and Burmese, which are written without spaces ([ember#1630](https://github.com/lantervale/ember/issues/1630)) | such a text breaks at its spaces, a `<wbr>` or a zero-width space alone, and else runs past its box, where Chrome finds the words in ICU's dictionaries |
 | `word-break: auto-phrase` | not read: Chinese and Japanese break as under `normal`, where Chrome keeps the words of a Japanese phrase together |
-| `text-justify: inter-character` | justified text spreads its spaces alone, as under `inter-word` |
+| `text-justify: inter-character` | laid out as `auto`: room at spaces and beside ideographs, none between Latin letters or in Hangul |
+| `text-align: justify` in a right-to-left paragraph that mixes Latin and ideographs | its places for room are counted from the line's start, where Chrome counts them from its end: a line that ends on a letter shares its room out a little otherwise |
 | a no-break space at the start or the end of a justified line, in a right-to-left paragraph of Latin words | the one at the right edge stays as it is and the others grow, where Chrome shares the room out another way |
 | a tab kept in a justified line (`pre-wrap`) | as wide as its stop makes it, where Chrome spreads the room over it too |
 | the box of an inline element that a line breaks inside, after a space `pre-wrap` keeps | it ends with the word, where Chrome's reaches over the space that hangs past the line |
@@ -98,7 +99,7 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 | Arabic in a Windows-1256 face (old faces whose glyphs are in that code page's order) | drawn letter by letter, where HarfBuzz joins it by its tables for that code page; a face of presentation forms joins as Chrome's ([decision 0225](../99-decisions/0225-letter-spacing-leaves-cursive-scripts-unspaced-and-old-arabic-faces-join.md)) |
 | a mark a face without GPOS places by its combining class | placed by its glyph's box from `xMin`, where HarfBuzz takes the left side bearing of `hmtx`: the same in a face whose two agree, as faces' do |
 | an emoji followed by VS15 or VS16 | VS16 draws the emoji set's picture and VS15 the face's glyph ([decision 0171](../99-decisions/0171-thai-hangul-and-hebrew-are-shaped-as-harfbuzz-and-a-run-between-the-text-round-it.md)); not compared, as Chrome takes its emoji from the system's colour font |
-| a face whose only layout tables are Apple's `morx` and `kerx` | drawn without `morx`'s substitutions (ligatures, contextual forms, the joining of Geeza Pro and the Mac's other Arabic faces) and `kerx`'s kerning, where Chrome's HarfBuzz reads them. About 150 of the Mac's faces have no GSUB or GPOS, among them Helvetica, Helvetica Neue, Times, Courier, Menlo, Geneva, Palatino, Optima, Baskerville, Didot and Zapfino; two thirds of them have the old `kern` too, which ember reads, so their kerning is Chrome's but for the few that have `kerx` (Helvetica Neue's bolder faces, the Indic MN faces). Reading `morx`'s four state machines and `kerx`'s formats is a shaper of its own, and only the machine's faces (`ui.SystemFonts()`) have these tables |
+| a face whose only layout tables are Apple's `morx` and `kerx` | drawn without `morx`'s substitutions (ligatures, contextual forms, the joining of Geeza Pro and the Mac's other Arabic faces) and `kerx`'s kerning, where Chrome's HarfBuzz reads them. About 150 of the Mac's faces have no GSUB or GPOS, among them Helvetica, Helvetica Neue, Times, Courier, Menlo, Geneva, Palatino, Optima, Baskerville, Didot and Zapfino; two thirds of them have the old `kern` too, which ember reads in Microsoft's version and in Apple's, so their kerning is Chrome's but for the few that have `kerx` (Helvetica Neue's bolder faces, the Indic MN faces). Reading `morx`'s four state machines and `kerx`'s formats is a shaper of its own, and only the machine's faces (`ui.SystemFonts()`) have these tables |
 | a pre-base matra after a letter of another element | takes `init` as at a word's start |
 | an inline element split by bidi reordering, one part of it empty (its text inside a ligature, `ab ل<span>ا cd</span>`) | its box spans from the empty part, across the text between, where Chrome's leaves the empty part out |
 | `letter-spacing` on the Arabic comma, tatweel and the other characters of no script whose script extensions are a cursive script's, in a run of another script (`ab،cd`), or on a digit or full stop that starts an element after Arabic text further than its word | spaced, where Chrome shapes them in a run of their own script and leaves them unspaced ([decision 0225](../99-decisions/0225-letter-spacing-leaves-cursive-scripts-unspaced-and-old-arabic-faces-join.md)) |
@@ -216,14 +217,12 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | `display: block ruby`, and a ruby blockified as a float, out of the flow or a flex or grid item | laid out as a block of its content, its annotations among its lines, where Chrome lays its bases and annotations out as an inline ruby's inside a block |
 | an annotation wider than its base beside text (`ruby-overhang`) | its column as wide as it, where Chrome lets it overhang the text on either side by up to half its font size |
 | an annotation on a block's first line, or after a line whose leading would hold it | the line grows by what the annotation stands above it ([decision 0282](../99-decisions/0282-a-ruby-is-a-line-of-columns-each-an-annotation-on-its-base.md)), where Chrome lets it reach into the margin above the block and into the line before's leading |
-| an `rb`'s box, an `rtc`'s box | the `rb` as wide as its text, the `rtc` as wide as its column, where Chrome stretches the `rb` across its column (`ruby-align: space-around`) and shrinks the `rtc` to its text |
-| `ruby-align`, `ruby-merge`, `ruby-overhang` | not properties ui knows: a base and its annotation are each centred in their column |
+| an `rb`'s box | as wide as its text, where Chrome stretches it across its column (`ruby-align: space-around`) |
+| `ruby-align`, `ruby-overhang` | not properties ui knows: a base and its annotation are each centred in their column, where Chrome shares the room out between ideographs and at the spaces |
 | `text-align: justify` and `text-align-last` round a ruby | a column is one unit of its line, none of its space shared out, where Chrome spreads its bases |
-| `display: ruby-base`, `ruby-base-container`, `ruby-text-container` | invalid, as in Chrome; an `rb` is the content it holds, an `rtc` an annotation |
-| an `rt` outside any ruby | laid out as a block, where Chrome wraps it in an anonymous ruby |
+| `display: ruby-base`, `ruby-base-container`, `ruby-text-container` | invalid, as in Chrome; an `rb` and an `rtc` are the content they hold |
+| an element of `display: ruby-text` outside any ruby | laid out as a block, where Chrome's is inline |
 | a float in a ruby's annotation (`css-ruby/ruby-float-handling-001`) | laid out as an annotation's content, as in Chrome, which fails the test too |
-| an `rtc` holding nothing but a float, before an `rt` (`css-ruby/empty-ruby-text-container-float`) | an annotation of its own, as in Chrome, which fails the test too |
-| an `rt` in an element of `display: ruby-base-container` (`css-ruby/improperly-contained-annotation-001`) | the element is base content and the `rt` an annotation, as in Chrome, which fails the test too |
 
 ### Old pages
 
@@ -235,7 +234,8 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 
 | Missing | Today |
 |---|---|
-| `will-change` and `transform-style` | not read. In Chrome `will-change: transform`, `filter` or `contain` and `transform-style: preserve-3d` make an element the containing block of its fixed and absolute boxes, as the property itself does |
+| `transform-style` | not read. In Chrome `preserve-3d` makes an element the containing block of its fixed and absolute boxes, and has it stack on its own |
+| `will-change` on a table row or on an inline element | a row holds no fixed or absolute box, and an inline element none either; an inline element that names `opacity` or `filter` does not stack on its own, where Chrome's does |
 | a fixed or absolute box in a transformed table row or row group, or in an inline element with a `filter`, and an absolute one in a positioned table row | placed by the next element up that holds it, where Chrome places it by the row or the inline element |
 | `contain: layout` and `style`, and the layout and style containment `strict`, `content` and `content-visibility` bring | read and computed; style containment keeps the counters a subtree increments or sets inside it (a size container's too), the rest applied to nothing: no formatting context, containing block or stacking context of their own, quotes not kept in |
 | the stacking context and the containing block for positioned boxes that `contain: paint` makes | its clip alone, to the padding box |
@@ -436,6 +436,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a custom function's typed result or parameter holding a unit of the font, called in `font-size` (`font-size: --f(2em)`) | computed against the parent's font, no cycle looked for; unchecked against Chrome |
 | `@container` inside `@function` | dropped with a warning |
 | `inherit(--name)`, the function | not substituted, as in Chrome 158, which has not got it either |
+| `all` in `@position-try`, and one whose variable holds more than a keyword (`all: var(--w)` of `7px`) | dropped with a warning, and `unset`; Chrome takes the first, and gives each property the text of the second |
 | `revert-layer` or `revert-rule` as the `result` of a custom function | `revert-layer` is `unset`, as in a `var()`; `revert-rule` is kept as written in a custom property |
 | `ident()` (`ident("my" var(--part))`), and an identifier it builds naming the custom property of a `var()` | not substituted: a custom property keeps the function as written, the `var()` and `attr()` inside it worked out, and another property's declaration holding it is dropped, so an earlier one applies, where Chrome builds one identifier and makes a value it cannot take invalid at computed-value time |
 | container queries nested more than eight containers deep, each answer moving the next | answered as far as the eighth in one layout, the rest the next frame |

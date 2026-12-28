@@ -486,7 +486,7 @@ func (t *Transitions) probeWith(
 		env:      env,
 		keyframe: decls,
 	}
-	if p := n.Pseudo(); p != dom.NoPseudo {
+	if p := dom.PseudoOf(n); p != dom.NoPseudo {
 		origin := n.Parent()
 		if s := r.generated(origin, dom.Data(origin).Style, t.rem(), p.String()); s != nil {
 			return s
@@ -691,7 +691,7 @@ func (an *animation) running() bool {
 // restyle flags n DirtyStyle, and its ancestors DirtyDescendant; a
 // generated node's element, which styles it.
 func restyle(n *dom.Node) {
-	if n.Pseudo() != dom.NoPseudo {
+	if dom.PseudoOf(n) != dom.NoPseudo {
 		n = n.Parent()
 	}
 	dom.Data(n).Dirty |= dom.DirtyStyle
@@ -713,7 +713,7 @@ func hiddenNode(n *dom.Node) bool {
 // live reports whether n is in the tree under the root: a generated node
 // while its element keeps it.
 func (t *Transitions) live(n *dom.Node) bool {
-	if p := n.Pseudo(); p != dom.NoPseudo {
+	if p := dom.PseudoOf(n); p != dom.NoPseudo {
 		d := dom.Data(n.Parent())
 		if d.Before != n && d.After != n {
 			return false

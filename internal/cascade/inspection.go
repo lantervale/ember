@@ -32,7 +32,7 @@ type inspection struct {
 // ready reports whether n is an element the last Compute styled, or left without a style
 // under one that hides it.
 func (t *Transitions) ready(n *dom.Node) bool {
-	if n == nil || n.IsText() || n.Generated() || t.all == nil {
+	if n == nil || n.IsText() || dom.Generated(n) || t.all == nil {
 		return false
 	}
 

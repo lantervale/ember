@@ -1,9 +1,12 @@
 package paint
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/box"
 )
@@ -81,8 +84,42 @@ func (p *painter) maskBox(b *box.Box, r geom.Rect, edges box.Edges, radius radii
 // element masked as a silhouette, on a surface that draws no pictures or
 // in a scan, as masks change nothing hit.
 func (p *painter) beginMask(e entry, st *computed.Computed, around *clip, g *grouping, alpha *float32) *masking {
+	if silhouetted(e.b, st) {
+		return nil
+	}
+
+	return p.openMask(e, st, around, g, alpha)
+}
+
+// beginHeldMasks opens a picture for each masked inline element that holds e's box, the
+// outermost first, and gives what shows them through their masks: a mask reaches the blocks
+// in an inline element too, each masked over its own box. None for a box of the top layer.
+func (p *painter) beginHeldMasks(e entry, around *clip, g *grouping, alpha *float32) func() {
+	var holders []*computed.Computed
+	if e.b.Held && !p.topLayer(e.b) {
+		for n := range e.b.HeldIn() {
+			if st := dom.Data(n).Shown; st.Masked() {
+				holders = append(holders, st)
+			}
+		}
+	}
+
+	masks := make([]*masking, len(holders))
+	for i, st := range slices.Backward(holders) {
+		masks[i] = p.openMask(e, st, around, g, alpha)
+	}
+
+	return func() {
+		for i, st := range holders {
+			p.endMask(masks[i], e, st)
+		}
+	}
+}
+
+// openMask is beginMask for a mask of style st that is no silhouette.
+func (p *painter) openMask(e entry, st *computed.Computed, around *clip, g *grouping, alpha *float32) *masking {
 	on, ok := p.s.(Pictures)
-	if !ok || p.probing || !st.Masked() || silhouetted(e.b, st) {
+	if !ok || p.probing || !st.Masked() {
 		return nil
 	}
 	m := &masking{on: on, floor: p.floor, show: around, opacity: *alpha}

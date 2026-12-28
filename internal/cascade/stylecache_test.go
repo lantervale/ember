@@ -21,7 +21,7 @@ func TestTheCacheComputesTheSameStyles(t *testing.T) {
 			root.AddClass("skin-night")
 			tr.Compute(root, sheets)
 			if items := withClass(root, "menu-item"); len(items) > 0 {
-				items[0].SetState(dom.Hover, true)
+				dom.SetState(items[0], dom.Hover, true)
 			}
 		}
 

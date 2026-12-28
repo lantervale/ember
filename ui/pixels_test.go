@@ -102,6 +102,7 @@ func TestPagesLookLikeChrome(t *testing.T) {
 		{"./internal/pages/column-cuts-more", 560, 420, 0.0035},
 		{"./internal/pages/column-lanes-more", 560, 420, 0.0035},
 		{"./internal/pages/inline-opacity", 420, 290, 0.002},
+		{"./internal/pages/held-blend", 320, 220, 0.0005},
 		{"./internal/pages/table-collapse", 520, 240, 0.0022},
 		{"./internal/pages/generated", 640, 440, 0.0025},
 		{"./internal/pages/optgroups", 520, 100, 0.016},

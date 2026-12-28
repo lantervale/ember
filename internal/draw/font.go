@@ -401,8 +401,10 @@ type Font struct {
 	// shaped with last, and shapedRuns the runs shaped so far, by plan
 	// and glyphs, shapedCount of them; pending, run and ids are scratch
 	// for a text being shaped.
-	layouts     []*shape.Font
-	memos       []planMemo
+	layouts []*shape.Font
+	memos   []planMemo
+	// backwards is whether the text being shaped is shown right to left.
+	backwards   bool
 	shapedRuns  map[*shape.Plan]map[string][]shape.Glyph
 	shapedCount int
 	pending     []pending

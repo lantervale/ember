@@ -34,6 +34,7 @@ var languageProps = func() map[string]languageProp {
 		"vertical-align": reads(one(readVerticalAlign)).writtenAs(verticalAlignDeclared).prop(),
 		"clear":          reads(one(readSide[values.ClearSide])).writtenAs(sideDeclared[values.ClearSide]).prop(),
 		"container-type": reads(readContainerType).prop(),
+		propWillChange:   plainly(readWillChange).prop(),
 		"container-name": plainly(func(v []Component) []string {
 			if isWord(v[0], kwNone) {
 				return nil
@@ -318,7 +319,7 @@ var languageProps = func() map[string]languageProp {
 		"text-decoration-style":       keywords(decorationStyles).prop(),
 		"text-decoration-color":       colourLanguage(false).prop(),
 		computed.PropEmphasisColor:    colourLanguage(false).prop(),
-		computed.PropEmphasisStyle:    reads(readEmphasis).prop(),
+		computed.PropEmphasisStyle:    reads(readEmphasis).writtenAs(emphasisDeclared).prop(),
 		computed.PropEmphasisPosition: plainly(emphasisPositionOf).prop(),
 		"text-decoration-thickness":   reads(one(readThickness)).prop(),
 		"text-underline-offset":       lengthLanguage().prop(),

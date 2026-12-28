@@ -34,7 +34,7 @@ func TestTheBrowsersBackdropCoversTheViewport(t *testing.T) {
 func TestAnOpenPopoversBackdropIsClear(t *testing.T) {
 	d := el(dom.Dialog, "d")
 	d.SetAttr("popover", "")
-	d.SetState(dom.PopoverOpen, true)
+	dom.SetState(d, dom.PopoverOpen, true)
 	root := page(d)
 	Compute(root, nil)
 

@@ -30,7 +30,7 @@ func TestAPopovertargetButtonTogglesItsPopoverUnderIt(t *testing.T) {
 
 	l.clickAt(open)
 	assert.True(t, l.doc.PopoverOpen(menu))
-	assert.True(t, menu.State().Has(dom.PopoverOpen), ":popover-open")
+	assert.True(t, dom.StateOf(menu).Has(dom.PopoverOpen), ":popover-open")
 	assert.Same(t, open, l.doc.PopoverSource(menu))
 	b := menu.Box()
 	assert.InDelta(t, 90, b.X, 0.5, "centred under the button that showed it")

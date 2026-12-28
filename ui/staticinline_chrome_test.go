@@ -75,6 +75,7 @@ func TestAPositionedInlineAmongBlocksStandsWhereTheTextWouldStart(t *testing.T) 
 			"columns: 2; column-gap: 10px; text-align: center",
 			"writing-mode: vertical-rl; height: 50px; text-align: center",
 			"width: 20px; text-align: right",
+			"width: 100.015625px; text-align: center",
 			"overflow: auto; height: 30px; text-align: center",
 			"height: 100px; align-content: end; text-align: center",
 		} {

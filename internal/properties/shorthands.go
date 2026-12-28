@@ -1,6 +1,10 @@
 package properties
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
+)
 
 // Shorthands lists each shorthand's longhands, in the order CSS gives them.
 //
@@ -187,9 +191,45 @@ var Shorthands = map[string][]string{
 		"text-decoration-thickness"},
 }
 
+// All sets every property but direction, unicode-bidi and the custom ones, to a keyword of
+// the cascade alone. It is apart from Shorthands, whose others are written back from their
+// longhands and split a value between them.
+const All = "all"
+
+// SetByAll reports whether all sets the longhand name, which a custom property's is not.
+func SetByAll(name string) bool {
+	if strings.HasPrefix(name, "--") {
+		return false
+	}
+
+	return name != computed.PropDirection && name != "unicode-bidi" //nolint:goconst // the tables name it too
+}
+
+//nolint:gochecknoglobals // derived from the properties
+var longhandsOfAll = func() []string {
+	held := make([]string, 0, len(Order))
+	for _, name := range Order {
+		if SetByAll(name) {
+			held = append(held, name)
+		}
+	}
+
+	return held
+}()
+
+// SetAtOnce are the longhands of a shorthand, all among them; false for a longhand.
+func SetAtOnce(name string) ([]string, bool) {
+	if name == All {
+		return longhandsOfAll, true
+	}
+	long, ok := Shorthands[name]
+
+	return long, ok
+}
+
 // Longhands are the longhands name sets: a shorthand's, else name alone.
 func Longhands(name string) []string {
-	long, ok := Shorthands[name]
+	long, ok := SetAtOnce(name)
 	if ok {
 		return long
 	}

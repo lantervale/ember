@@ -41,7 +41,7 @@ func checkProperty(name string) string {
 	if _, ok := properties.Known[name]; ok {
 		return ""
 	}
-	if _, ok := properties.Shorthands[name]; ok {
+	if _, ok := properties.SetAtOnce(name); ok {
 		return ""
 	}
 	if why, ok := outside[name]; ok {

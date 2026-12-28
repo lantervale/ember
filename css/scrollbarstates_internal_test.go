@@ -110,7 +110,7 @@ func TestABoxsHoverRestylesItsPartsAsThePointerReachesThem(t *testing.T) {
 	sheets := []*Sheet{s}
 	root := page(n)
 	Compute(root, sheets)
-	n.SetState(dom.Hover, true)
+	dom.SetState(n, dom.Hover, true)
 	Compute(root, sheets)
 	p := styleOf(n).Scrollbar
 	if p.V.Thumb.Background != color.Hex("#111") || p.V.End.Background != color.Hex("#333") {

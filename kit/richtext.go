@@ -15,7 +15,10 @@ import (
 // stays as typed. It takes Label's classes (wrap, truncate, center,
 // right) and ExpandShortcodes; SetRich changes its text.
 func RichText(text string, args ...ui.Arg) *ui.Node {
-	n := newText(ui.Class("kit-label", "kit-rich-text"))
+	n := newText(
+		ui.Class("kit-label", "kit-rich-text"),
+		ui.BaseStyle(labelStyle),
+	)
 	appendBBCode(n, text)
 	for _, a := range args {
 		a.Apply(n)

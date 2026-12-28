@@ -117,7 +117,7 @@ func TestAMediaRuleTurnsAHoverReadAboveOnAndOff(t *testing.T) {
 	d.Body().Append(menu)
 	hover := func(on bool) {
 		for n := menu; n != nil; n = n.Parent() {
-			n.SetState(dom.Hover, on)
+			dom.SetState(n, dom.Hover, on)
 		}
 	}
 	d.Layout(geom.V2(400, 300))

@@ -1,6 +1,7 @@
 package css
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -39,7 +40,7 @@ func validate(name string, value []Component) error {
 	if globalKeyword(v) != "" {
 		return nil
 	}
-	if _, ok := properties.Shorthands[name]; ok {
+	if _, ok := properties.SetAtOnce(name); ok {
 		_, err := expand(name, v)
 		return err
 	}
@@ -49,18 +50,23 @@ func validate(name string, value []Component) error {
 	return nil
 }
 
+var errAllValue = errors.New("all takes initial, inherit, unset, revert or revert-layer alone")
+
 // expand splits a shorthand's value, given without whitespace, into its
 // longhands; a longhand the value leaves out gets its initial value.
 //
 //nolint:funlen,cyclop,gocyclo // one case a shorthand
 func expand(name string, v []Component) (map[string][]Component, error) {
-	long := properties.Shorthands[name]
+	long, _ := properties.SetAtOnce(name)
 	out := make(map[string][]Component, len(long))
 	if k := globalKeyword(v); k != "" {
 		for _, l := range long {
 			out[l] = []Component{word(k)}
 		}
 		return out, nil
+	}
+	if name == properties.All {
+		return nil, errAllValue
 	}
 	var err error
 	switch name {

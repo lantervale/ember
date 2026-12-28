@@ -1377,7 +1377,7 @@ func TestAFocusedElementRestylesItsDescendantsAsChrome(t *testing.T) {
 	then := func() {
 		d.HTML().Walk(func(n *dom.Node) bool {
 			if n.HasClass("lb") {
-				n.SetState(dom.Focus, true)
+				dom.SetState(n, dom.Focus, true)
 			}
 			return true
 		})

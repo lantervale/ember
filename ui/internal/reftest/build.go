@@ -70,6 +70,17 @@ func (f *Fetches) fetchSheet(root, from, ref string) ([]byte, error) {
 	return servedSheet(data, file), nil
 }
 
+// plainText is the family of a page that names none, and what initial gives back, one family
+// as in a browser.
+//
+//nolint:gochecknoglobals // a constant list
+var plainText = []string{"Go", "sans-serif"}
+
+// smoothedAlike keeps FontsSheet's smoothing where a page resets it with the rest, by all, as
+// its reference does not. It stands apart from the sheet, which the kept pictures of Chrome
+// are named by.
+const smoothedAlike = "* { -webkit-font-smoothing: antialiased !important; }"
+
 // Document builds p, read from the checkout at root, as a ui Document:
 // its sheets read as a browser's, scrolling as a browser's viewport with
 // its scrollbars over it, the WPT fonts under its own, and its pictures,
@@ -77,8 +88,10 @@ func (f *Fetches) fetchSheet(root, from, ref string) ([]byte, error) {
 func (p *Page) Document(root string, fetches *Fetches) *ui.Document {
 	opts := []ui.DocumentOption{
 		ui.BrowserSheets(), ui.ScrollingViewport(), ui.OverlayScrollbars(),
-		css.CSS(FontsSheet, ui.From(Base)),
+		ui.GenericFamilies(ui.Families{Initial: plainText}),
+		css.CSS(FontsSheet, ui.From(Base)), css.CSS(smoothedAlike),
 	}
+	opts = append(opts, faces()...)
 	for _, s := range p.Sheets {
 		opts = append(opts, css.CSS(s.Text, ui.From(s.From), ui.Encoding(s.Encoding)))
 	}

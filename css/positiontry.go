@@ -43,7 +43,7 @@ func (p *parser) positionTry(t Token) {
 		switch {
 		case d.Important():
 			p.warnf(d.Pos(), "!important in @position-try drops %s, as in Chrome", d.Name())
-		case !slices.ContainsFunc(properties.Longhands(d.Name()), func(l string) bool { return tryLonghands[l] }):
+		case !setByATry(d.Name()):
 			p.warnf(d.Pos(), "@position-try can't set %s", d.Name())
 		default:
 			kept = append(kept, d)
@@ -52,6 +52,14 @@ func (p *parser) positionTry(t Token) {
 
 	rule := rules.NewPositionTry(name[0].Text, kept)
 	p.sheet.PositionTries = append(p.sheet.PositionTries, rule)
+}
+
+// setByATry reports whether an @position-try may set the property name; ember takes no all
+// there.
+func setByATry(name string) bool {
+	places := func(longhand string) bool { return tryLonghands[longhand] }
+
+	return name != properties.All && slices.ContainsFunc(properties.Longhands(name), places)
 }
 
 // flipPairs are the longhands a try tactic swaps.

@@ -861,7 +861,7 @@ func (t *tree) buildItems(n *node, items []item) {
 			anon.inline = content
 			n.kids = append(n.kids, anon)
 			n.anonymous = true
-			inFlow = true
+			inFlow = inFlow || !content.placing
 		} else {
 			emptyParts(run, len(n.kids))
 			n.takePlaced(anon)
@@ -889,10 +889,10 @@ func (t *tree) buildItems(n *node, items []item) {
 			continue
 		}
 		if !inFlexOrGrid && st.Float != computed.FloatNone && st.Display != computed.DisplayNone {
-			run = t.floatAmong(n, run, it, inFlow)
+			run = t.floatAmong(n, run, it)
 			continue
 		}
-		if !inFlexOrGrid && placedAmong(st) ||
+		if !inFlexOrGrid && placedAmong(it.element) ||
 			(!inFlexOrGrid || n.st.WebkitBox || n.slider) && !elementBlockLevel(it.element) {
 			run = append(run, it)
 			continue
@@ -928,22 +928,20 @@ func (n *node) noteFloats() {
 
 // floatAmong takes the float it among n's inline content, of which run stands before it:
 // before the content, the text going on round it, when run holds no line yet, else in run,
-// placed among its lines. As in Chrome, what run has out of the flow stands before the float
-// once n holds content in the flow, and on the line round it at n's start.
-func (t *tree) floatAmong(n *node, run []item, it item, inFlow bool) []item {
+// placed among its lines. What run has out of the flow stands before the float, as it is
+// drawn before it.
+func (t *tree) floatAmong(n *node, run []item, it item) []item {
 	if !holdsNoLine(run) {
 		return append(run, it)
 	}
-	if inFlow {
-		run = slices.DeleteFunc(run, func(before item) bool {
-			if before.element == nil {
-				return false
-			}
-			n.kids = append(n.kids, t.build(before.element, n))
+	run = slices.DeleteFunc(run, func(before item) bool {
+		if before.element == nil {
+			return false
+		}
+		n.kids = append(n.kids, t.build(before.element, n))
 
-			return true
-		})
-	}
+		return true
+	})
 	k := t.build(it.element, n)
 	k.inLines = nil
 	n.kids = append(n.kids, k)
@@ -1060,17 +1058,20 @@ func onlyCollapsibleSpace(run []item) bool {
 	return true
 }
 
-// placedAmong reports an element of style st out of the flow: among inline content it
-// stands where its line has got to, whatever its display, and breaks none.
-func placedAmong(st *computed.Computed) bool {
-	return outOfFlow(st.Position) && st.Display != computed.DisplayNone
+// placedAmong reports an element e out of the flow: among inline content it stands where its
+// line has got to, whatever its display, and breaks none. A backdrop stands in no line, but
+// on the element it is of, where paint finds it.
+func placedAmong(e *dom.Node) bool {
+	st := styleOf(e)
+
+	return outOfFlow(st.Position) && st.Display != computed.DisplayNone && dom.PseudoOf(e) != dom.Backdrop
 }
 
 // holdsNoLine reports a run of white space that collapses away and of elements out of the
 // flow, which take no line by themselves.
 func holdsNoLine(run []item) bool {
 	for _, it := range run {
-		placed := it.element != nil && it.cut == nil && placedAmong(styleOf(it.element))
+		placed := it.element != nil && it.cut == nil && placedAmong(it.element)
 		if !placed && !onlyCollapsibleSpace([]item{it}) {
 			return false
 		}
@@ -1316,7 +1317,7 @@ func closed(e *dom.Node) bool {
 	}
 	_, open := e.Attr("open")
 
-	return !open && !e.State().Has(dom.Open)
+	return !open && !dom.StateOf(e).Has(dom.Open)
 }
 
 // drawn lists all that is drawn in e.
