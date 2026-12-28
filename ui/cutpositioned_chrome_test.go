@@ -126,7 +126,7 @@ func standAsInChrome(t *testing.T, d *ui.Document, ids []string) {
 	for i, id := range ids {
 		n := d.ByID(id)
 		title, _ := n.Attr("title")
-		got := n.Box()
+		got := d.BorderBox(n)
 		assert.InDeltaSlice(
 			t,
 			want[i][:],

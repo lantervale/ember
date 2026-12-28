@@ -91,7 +91,7 @@ input {
 			selected := ui.FieldSelectionRects(doc, field)
 			require.Len(t, selected, 1)
 
-			box := field.Box()
+			box := doc.BorderBox(field)
 			start := max(selected[0].Y, box.Y)
 			end := min(selected[0].Y+selected[0].H, box.Y+box.H)
 

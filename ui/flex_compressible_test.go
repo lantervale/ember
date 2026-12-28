@@ -76,6 +76,6 @@ input {
 	doc.Layout(geom.V2(800, 600))
 
 	for i, c := range cases {
-		assert.InDelta(t, c.want, inputs[i].Box().W, 0.01, "a %s input %s wide", c.kind, c.width)
+		assert.InDelta(t, c.want, doc.BorderBox(inputs[i]).W, 0.01, "a %s input %s wide", c.kind, c.width)
 	}
 }

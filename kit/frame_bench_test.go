@@ -65,7 +65,7 @@ func BenchmarkScaleFrame(b *testing.B) {
 			content, targets := kind.build(n)
 			f := frame(content)
 			b.Run(fmt.Sprintf("%s/%d/static", kind.name, n), func(b *testing.B) { f.run(b, nil) })
-			a, z := targets[0].Box().Center(), targets[1].Box().Center()
+			a, z := f.doc.BorderBox(targets[0]).Center(), f.doc.BorderBox(targets[1]).Center()
 			b.Run(fmt.Sprintf("%s/%d/hover", kind.name, n), func(b *testing.B) {
 				f.run(b, func(i int) {
 					at := a
@@ -85,7 +85,7 @@ func BenchmarkScrollingFrame(b *testing.B) {
 	content, _ := list(3000)
 	sc := kit.Scroll(css.Style("height: 400px"), content)
 	f := frame(sc)
-	f.win.Input().SetMouse(sc.Box().Center())
+	f.win.Input().SetMouse(f.doc.BorderBox(sc).Center())
 	f.w.RunFrames(1)
 	f.run(b, func(i int) {
 		d := float32(-1)

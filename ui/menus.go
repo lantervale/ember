@@ -138,7 +138,7 @@ func menuItems(box *Node) []*Node {
 				continue
 			}
 			if isMenuItem(c) {
-				if !menuDisabled(c) && c.Box().W > 0 {
+				if !menuDisabled(c) && dom.BorderBoxOf(c).W > 0 {
 					out = append(out, c)
 				}
 				continue

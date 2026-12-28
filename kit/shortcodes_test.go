@@ -55,11 +55,11 @@ func TestAShortcodeFieldSuggestsUnderItsInput(t *testing.T) {
 	}
 	s.frames(2)
 	require.Len(t, list.Children(), 2)
-	assert.GreaterOrEqual(t, list.Box().Y, in.Box().Y+in.Box().H, "under the input")
+	assert.GreaterOrEqual(t, s.doc.BorderBox(list).Y, s.doc.BorderBox(in).Y+s.doc.BorderBox(in).H, "under the input")
 	assert.Equal(t, automation.RoleSelect, s.element(t, "🔥 :fire:").Role)
 	s.key(input.KeyEnter)
 	assert.Equal(t, "hi 🔥", s.doc.Value(in))
-	assert.Zero(t, list.Box().H, "closed once chosen")
+	assert.Zero(t, s.doc.BorderBox(list).H, "closed once chosen")
 }
 
 func TestAShortcodeListsIDAndItsOptionsAreTheSameAtEveryBuild(t *testing.T) {
@@ -100,7 +100,7 @@ func TestAShortcodeListOpensAboveItsFieldAtTheWindowsFoot(t *testing.T) {
 			s.in.AddText(r)
 		}
 		s.frames(2)
-		l, f := list.Box(), in.Box()
+		l, f := s.doc.BorderBox(list), s.doc.BorderBox(in)
 		require.NotZero(t, l.H, "open at %s", c.top)
 		if c.above {
 			assert.LessOrEqual(t, l.Y+l.H, f.Y, "at the foot, above the field")

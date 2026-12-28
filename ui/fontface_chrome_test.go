@@ -127,7 +127,7 @@ span { display: inline-block; font: 40px Kerned, monospace; }
 	landed(t, d, size)
 	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
-	assert.Greater(t, d.ByID("unkerned").Box().W, d.ByID("kerned").Box().W)
+	assert.Greater(t, d.BorderBox(d.ByID("unkerned")).W, d.BorderBox(d.ByID("kerned")).W)
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }
 
@@ -150,7 +150,7 @@ span { display: inline-block; font: 20px Heavy, Packed, monospace; }`))
 	replaced := css.AddSheet(d, `@font-face { font-family: Replaced; src: url(heavy.ttf); }`)
 	size := geom.V2(600, 300)
 	landed(t, d, size)
-	wide := d.ByID("heavy").Box().W
+	wide := d.BorderBox(d.ByID("heavy")).W
 
 	heavy.Remove()
 	disabled.SetDisabled(true)
@@ -158,6 +158,6 @@ span { display: inline-block; font: 20px Heavy, Packed, monospace; }`))
 	landed(t, d, size)
 	r := uichrome.Match(t, d, size)
 	assert.Empty(t, d.Warnings())
-	assert.Less(t, d.ByID("heavy").Box().W, wide, "Packed, the next family, is lighter")
+	assert.Less(t, d.BorderBox(d.ByID("heavy")).W, wide, "Packed, the next family, is lighter")
 	t.Logf("%d boxes, max delta %.3f pt", r.Boxes, r.MaxDelta)
 }

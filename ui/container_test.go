@@ -24,11 +24,11 @@ body { margin: 0; }
 	card := html.Div(ui.Class("card"))
 	d.Body().Append(html.Div(ui.Class("side"), card))
 	d.Layout(geom.V2(800, 600))
-	assert.Equal(t, geom.Rect{W: 200, H: 20}, card.Box(), "400 wide: the first layout shows it")
+	assert.Equal(t, geom.Rect{W: 200, H: 20}, d.BorderBox(card), "400 wide: the first layout shows it")
 	d.Layout(geom.V2(500, 600))
-	assert.Equal(t, geom.Rect{W: 250, H: 10}, card.Box(), "250 wide: a resize answers again")
+	assert.Equal(t, geom.Rect{W: 250, H: 10}, d.BorderBox(card), "250 wide: a resize answers again")
 	d.Layout(geom.V2(700, 600))
-	assert.Equal(t, geom.Rect{W: 175, H: 20}, card.Box())
+	assert.Equal(t, geom.Rect{W: 175, H: 20}, d.BorderBox(card))
 	assert.Empty(t, d.Warnings())
 	matched := css.MatchedRules(d, card)
 	require.NotEmpty(t, matched)
@@ -47,9 +47,9 @@ body { margin: 0; }
 	outer := html.Div(ui.Class("c"), inner)
 	d.Body().Append(outer)
 	d.Layout(geom.V2(800, 600))
-	assert.InDelta(t, 400, outer.Box().W, 0.01)
-	assert.InDelta(t, 360, inner.Box().W, 0.01, "its container is over 300")
-	assert.InDelta(t, 7, leaf.Box().H, 0.01, "its container is 360, over 250")
+	assert.InDelta(t, 400, d.BorderBox(outer).W, 0.01)
+	assert.InDelta(t, 360, d.BorderBox(inner).W, 0.01, "its container is over 300")
+	assert.InDelta(t, 7, d.BorderBox(leaf).H, 0.01, "its container is 360, over 250")
 }
 
 func TestASizeContainersSizeIsNotItsContents(t *testing.T) {
@@ -70,12 +70,12 @@ p { margin: 20px 0; }
 	flow := html.Div(ui.Class("flow"), html.Div(ui.Class("fl")), html.P(ui.Text("x")))
 	d.Body().Append(html.Div(ib), size, abs, html.Div(mn), flow)
 	d.Layout(geom.V2(800, 600))
-	assert.InDelta(t, 10, ib.Box().W, 0.01, "an inline-size container shrinks to fit nothing")
-	assert.InDelta(t, 50, ib.Box().H, 0.01, "its lines wrap at every word")
-	assert.InDelta(t, 0, size.Box().H, 0.01, "a size container is as high as nothing")
-	assert.InDelta(t, 0, abs.Box().W, 0.01)
-	assert.InDelta(t, 50, mn.Box().W, 0.01, "within its min-width")
-	assert.InDelta(t, 60, flow.Box().H, 0.01, "a container holds its margins and its floats")
+	assert.InDelta(t, 10, d.BorderBox(ib).W, 0.01, "an inline-size container shrinks to fit nothing")
+	assert.InDelta(t, 50, d.BorderBox(ib).H, 0.01, "its lines wrap at every word")
+	assert.InDelta(t, 0, d.BorderBox(size).H, 0.01, "a size container is as high as nothing")
+	assert.InDelta(t, 0, d.BorderBox(abs).W, 0.01)
+	assert.InDelta(t, 50, d.BorderBox(mn).W, 0.01, "within its min-width")
+	assert.InDelta(t, 60, d.BorderBox(flow).H, 0.01, "a container holds its margins and its floats")
 }
 
 func TestARequeryLaysOutOnlyWhenAnAnswerMoves(t *testing.T) {

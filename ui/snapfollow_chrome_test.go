@@ -162,8 +162,8 @@ out.push([...was, ...at(el)]); document.activeElement.blur(); location.hash = 'n
 
 		m := areas[i][c.moved]
 		style, _ := m.Attr("style")
-		at := m.Box()
-		from := m.Parent().Box()
+		at := d.BorderBox(m)
+		from := d.BorderBox(m.Parent())
 		if m.Parent() == s {
 			from.X -= was.X
 			from.Y -= was.Y

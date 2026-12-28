@@ -8,6 +8,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
@@ -126,8 +127,8 @@ func TestTheBarOfTabsIsCentredOverTheirPage(t *testing.T) {
 	tabs := kit.Tabs(kit.Tab("One", kit.Label("one")), kit.Tab("Two", kit.Label("two")))
 	show(t, tabs)
 
-	bar := kit.TabBar(tabs).Box()
+	bar := dom.BorderBoxOf(kit.TabBar(tabs))
 
-	assert.Less(t, bar.W, tabs.Box().W/2)
-	assert.InDelta(t, tabs.Box().Center().X, bar.Center().X, 0.5)
+	assert.Less(t, bar.W, dom.BorderBoxOf(tabs).W/2)
+	assert.InDelta(t, dom.BorderBoxOf(tabs).Center().X, bar.Center().X, 0.5)
 }

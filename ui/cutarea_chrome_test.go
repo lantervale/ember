@@ -79,7 +79,7 @@ func TestAnInlineABlockCutsPlacesAsWideAsItReaches(t *testing.T) {
 
 			return true
 		})
-		from, at := page.Box(), tip.Box()
+		from, at := d.BorderBox(page), d.BorderBox(tip)
 		got := []float32{at.X - from.X, at.Y - from.Y, at.W, at.H}
 		assert.InDeltaSlice(t, want[i], got, 0.6, "%s: want %v, got %v", names[i], want[i], got)
 	}

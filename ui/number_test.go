@@ -67,7 +67,7 @@ func TestANumberSteps(t *testing.T) {
 		assert.Equal(t, "95", l.doc.Value(n))
 
 		in := l.win.Input()
-		in.SetMouse(n.Box().Center())
+		in.SetMouse(l.doc.BorderBox(n).Center())
 		l.frames(1)
 		in.AddWheel(geom.V2(0, -1))
 		l.frames(2)
@@ -132,11 +132,11 @@ func TestANumberOutOfItsBoundsIsOutOfRange(t *testing.T) {
 	onEachNumber(t, func(t *testing.T, build liner) {
 		n := build(ui.Attr("min", "0"), ui.Attr("max", "10"), ui.Value("5"))
 		l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, n)
-		assert.InDelta(t, 60, n.Box().W, 0.01)
+		assert.InDelta(t, 60, l.doc.BorderBox(n).W, 0.01)
 
 		l.doc.SetValue(n, "20")
 		l.frames(1)
-		assert.InDelta(t, 80, n.Box().W, 0.01)
+		assert.InDelta(t, 80, l.doc.BorderBox(n).W, 0.01)
 	})
 }
 

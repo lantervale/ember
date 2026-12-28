@@ -21,7 +21,7 @@ type Rule struct {
 	From, To string
 	// Names are the names moved, each with what it is called in To. A method
 	// is written Type.Method, and becomes a function given its receiver
-	// first. A rule without names, nor OnArgument, moves the folder.
+	// first. A rule without names, nor OnArgument or OnBeside, moves the folder.
 	Names map[string]string
 	// Common are the methods whose name others have too. In a page, which
 	// is read without types, one is only taken for the rule's when it is
@@ -31,6 +31,11 @@ type Rule struct {
 	// now called on it: parent.Remove(child) is child.Remove(). They stay in From, and the
 	// rule names no To.
 	OnArgument []string
+	// OnBeside are the methods, each written Type.Method, that are now one of another type
+	// of From, which takes what they were called on: n.Box() is doc.BorderBox(n), for the
+	// one Document that a variable, or a field of one, is where the call stands. They stay
+	// in From, and the rule names no To.
+	OnBeside map[string]string
 	// Merge is set for a folder that goes into a package that exists.
 	Merge *Merge
 }
@@ -88,6 +93,9 @@ type moves struct {
 	folders []Rule
 	// onArgument are the methods now called on what they took.
 	onArgument map[symbol]bool
+	// onBeside are the methods now called on what is beside them, each with the method of
+	// that type.
+	onBeside map[symbol]symbol
 	// left are the packages names leave.
 	left map[string]bool
 }
@@ -96,6 +104,7 @@ func movesOf(rules []Rule) moves {
 	all := moves{
 		symbols:    map[symbol]symbol{},
 		onArgument: map[symbol]bool{},
+		onBeside:   map[symbol]symbol{},
 		left:       map[string]bool{},
 	}
 	for _, r := range rules {
@@ -104,6 +113,9 @@ func movesOf(rules []Rule) moves {
 		}
 		for _, method := range r.OnArgument {
 			all.onArgument[symbol{r.From, method}] = true
+		}
+		for method, to := range r.OnBeside {
+			all.onBeside[symbol{r.From, method}] = symbol{r.From, to}
 		}
 		for from, to := range r.Names {
 			all.left[r.From] = true
@@ -153,7 +165,9 @@ func (m moves) method(name string) bool {
 	return false
 }
 
-func (r Rule) wholeFolder() bool { return len(r.Names) == 0 && len(r.OnArgument) == 0 }
+func (r Rule) wholeFolder() bool {
+	return len(r.Names) == 0 && len(r.OnArgument) == 0 && len(r.OnBeside) == 0
+}
 
 // folder is where the package at importPath goes with its folder, or the
 // folder it is under.

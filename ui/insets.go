@@ -139,7 +139,7 @@ func (d *Document) paddingBox(n *Node) geom.Rect {
 		return geom.Rect{W: d.viewport.W, H: d.viewport.H}
 	}
 	b := d.tree.Of[n]
-	r := n.Box()
+	r := dom.BorderBoxOf(n)
 	return geom.Rect{
 		X: r.X + b.Border.Left,
 		Y: r.Y + b.Border.Top,
@@ -163,7 +163,7 @@ func (d *Document) contentSize(n *Node) geom.Vec2 {
 // marginBox is n's margin box in layout's space.
 func (d *Document) marginBox(n *Node) geom.Rect {
 	b := d.tree.Of[n]
-	r := n.Box()
+	r := dom.BorderBoxOf(n)
 	return geom.Rect{
 		X: r.X - b.Margin.Left,
 		Y: r.Y - b.Margin.Top,

@@ -36,7 +36,7 @@ func TestAnInlineOnTwoLinesHasARectangleOnEach(t *testing.T) {
 	assert.Len(t, rects, 2)
 	assert.Greater(t, rects[0].X, rects[1].X, "the first follows the text before it")
 	assert.Greater(t, rects[1].Y, rects[0].Y)
-	assert.Equal(t, inline.Box(), between(rects))
+	assert.Equal(t, d.BorderBox(inline), between(rects))
 }
 
 func TestABlockCutByColumnsHasARectangleInEach(t *testing.T) {
@@ -61,8 +61,8 @@ func TestABoxInOnePieceHasItsBox(t *testing.T) {
 
 	d.Layout(geom.V2(400, 300))
 
-	assert.Equal(t, []geom.Rect{block.Box()}, d.BoxRects(block))
-	assert.Equal(t, []geom.Rect{inline.Box()}, d.BoxRects(inline))
+	assert.Equal(t, []geom.Rect{d.BorderBox(block)}, d.BoxRects(block))
+	assert.Equal(t, []geom.Rect{d.BorderBox(inline)}, d.BoxRects(inline))
 }
 
 func TestTheRectanglesFollowAScroll(t *testing.T) {
@@ -258,7 +258,7 @@ func TestAnElementEndsOnTheLineOfTheBoxItCloses(t *testing.T) {
 			rects := d.BoxRects(tt.inline)
 			assert.Len(t, rects, 1)
 			assert.Equal(t, tt.width, rects[0].W)
-			assert.Less(t, line.Box().H, float32(45), "no line is added for the end alone")
+			assert.Less(t, d.BorderBox(line).H, float32(45), "no line is added for the end alone")
 		})
 	}
 }

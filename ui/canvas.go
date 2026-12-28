@@ -2,6 +2,7 @@ package ui
 
 import (
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/control"
 )
 
@@ -26,6 +27,6 @@ func (d *Document) PointerOn(n *Node) (geom.Vec2, bool) {
 	if b == nil {
 		return geom.Vec2{}, false
 	}
-	r := n.Box()
+	r := dom.BorderBoxOf(n)
 	return d.pointerAt.Sub(geom.V2(r.X+b.Border.Left+b.Padding.Left, r.Y+b.Border.Top+b.Padding.Top)), true
 }

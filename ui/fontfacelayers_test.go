@@ -42,7 +42,7 @@ func widthIn(t *testing.T, sheet, appended string) float32 {
 	}, 5*time.Second, 5*time.Millisecond)
 	d.Layout(size)
 
-	return line.Box().W
+	return d.BorderBox(line).W
 }
 
 func TestAFontFaceOfAStrongerLayerWinsWhereverItStands(t *testing.T) {
@@ -124,6 +124,6 @@ func TestTextIsMeasuredAgainInAFaceASheetAddsLast(t *testing.T) {
 		d.LoadFonts([]string{"custom"}, 400, false, "i")
 		d.Layout(size)
 
-		assert.InDelta(t, widthIn(t, both, ""), line.Box().W, 0.01, c.name)
+		assert.InDelta(t, widthIn(t, both, ""), d.BorderBox(line).W, 0.01, c.name)
 	}
 }

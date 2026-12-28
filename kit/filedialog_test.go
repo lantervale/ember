@@ -15,6 +15,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -84,7 +85,7 @@ func TestTheRowsOfAFileDialogAreStripedAndHovered(t *testing.T) {
 	assert.Equal(t, none, computed(s, rows[0], "background-color"))
 	assert.NotEqual(t, none, computed(s, rows[1], "background-color"), "every second row")
 
-	s.in.SetMouse(rows[0].Box().Center())
+	s.in.SetMouse(s.doc.BorderBox(rows[0]).Center())
 	s.frames(2)
 
 	assert.NotEqual(t, none, computed(s, rows[0], "background-color"), "under the pointer")
@@ -421,7 +422,7 @@ func TestAnUnknownExtensionNamesItsFile(t *testing.T) {
 // clickIn clicks n in the window win.
 func clickIn(s *shown, win *platform.Window, n *ui.Node) {
 	in := win.Input()
-	in.SetMouse(n.Box().Center())
+	in.SetMouse(dom.BorderBoxOf(n).Center())
 	s.frames(1)
 	in.SetMouseButton(input.MouseLeft, true)
 	s.frames(1)
@@ -438,10 +439,10 @@ func TestOwnWindowShowsTheDialogInAWindowOfItsOwn(t *testing.T) {
 	require.NotNil(t, win)
 	assert.Same(t, s.w, world.Of(win))
 	assert.Equal(t, geom.V2(900, 600), win.Size())
-	assert.Equal(t, geom.Rect{W: 900, H: 600}, fd.Node().Box(), "the dialog fills it")
+	assert.Equal(t, geom.Rect{W: 900, H: 600}, dom.BorderBoxOf(fd.Node()), "the dialog fills it")
 	lights := fd.Node().Children()[0].Children()[0]
 	require.True(t, lights.HasClass("kit-window-lights"))
-	assert.Zero(t, lights.Box().W, "the OS window has the lights")
+	assert.Zero(t, s.doc.BorderBox(lights).W, "the OS window has the lights")
 	assert.Empty(t, s.doc.Body().Children(), "out of the game's page")
 }
 
@@ -529,7 +530,7 @@ func drawnInItsWindow(t *testing.T, act func(*shown, *kit.FileDialog), window ki
 		if n.IsText() {
 			return true
 		}
-		line := fmt.Sprint(n.TagName(), n.Box(), css.ComputedStyle(doc, n))
+		line := fmt.Sprint(n.TagName(), doc.BorderBox(n), css.ComputedStyle(doc, n))
 		drawn = append(drawn, line)
 
 		return true
@@ -584,7 +585,7 @@ func TestTurningOwnWindowOffBringsTheDialogBackToThePage(t *testing.T) {
 	assert.Nil(t, fd.Window())
 	assert.Contains(t, s.doc.Body().Children(), fd.Node(), "back in the game's page")
 	assert.True(t, s.doc.Open(fd.Node()))
-	assert.Greater(t, fd.Node().Box().W, float32(0), "and shown there")
+	assert.Greater(t, s.doc.BorderBox(fd.Node()).W, float32(0), "and shown there")
 	assert.Equal(t, []string{"cover.xyz", "song.ogg"}, names(fd))
 }
 
@@ -656,7 +657,7 @@ func TestTheViewToggleDrawsBothGlyphs(t *testing.T) {
 		})
 		if assert.NotNil(t, glyph, kind) {
 			for _, bar := range glyph.Children() {
-				assert.Positive(t, bar.Box().H, "%s's marks show", kind)
+				assert.Positive(t, s.doc.BorderBox(bar).H, "%s's marks show", kind)
 			}
 		}
 	}

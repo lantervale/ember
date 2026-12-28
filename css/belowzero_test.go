@@ -6,6 +6,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 )
@@ -143,11 +144,11 @@ func TestACalculationBelowZeroLaysOutAsZero(t *testing.T) {
 			_, box := belowZeroBox(c.rule)
 			firstLine := box.Children()[0]
 
-			if box.Box() != c.box {
-				t.Errorf("the box is %v, want %v", box.Box(), c.box)
+			if dom.BorderBoxOf(box) != c.box {
+				t.Errorf("the box is %v, want %v", dom.BorderBoxOf(box), c.box)
 			}
-			if firstLine.Box() != c.first {
-				t.Errorf("its first line is %v, want %v", firstLine.Box(), c.first)
+			if dom.BorderBoxOf(firstLine) != c.first {
+				t.Errorf("its first line is %v, want %v", dom.BorderBoxOf(firstLine), c.first)
 			}
 		})
 	}
@@ -158,7 +159,7 @@ func TestAGridColumnBelowZeroTakesNoWidth(t *testing.T) {
 		t.Run(column, func(t *testing.T) {
 			_, box := belowZeroBox("display: grid; grid-template-columns: " + column + " 1fr")
 
-			second := box.Children()[1].Box()
+			second := dom.BorderBoxOf(box.Children()[1])
 			if second.X != 0 || second.W != 400 {
 				t.Errorf("the second column starts at %v and is %v wide, want 0 and 400", second.X, second.W)
 			}
@@ -169,7 +170,7 @@ func TestAGridColumnBelowZeroTakesNoWidth(t *testing.T) {
 func TestAPaddingBelowZeroThroughAVariableLaysOutAsZero(t *testing.T) {
 	_, box := belowZeroBox("--gap: 10px; padding-left: calc(var(--gap) - 40px)")
 
-	first := box.Children()[0].Box()
+	first := dom.BorderBoxOf(box.Children()[0])
 	if first.X != 0 || first.W != 400 {
 		t.Errorf("the first line starts at %v and is %v wide, want 0 and 400", first.X, first.W)
 	}
@@ -194,7 +195,7 @@ func TestACalcSizeTakesALengthOffTheSizeOfItsContent(t *testing.T) {
 			doc.Body().Append(box)
 			doc.Layout(geom.V2(400, 300))
 
-			if got := box.Box().W; got != c.want {
+			if got := doc.BorderBox(box).W; got != c.want {
 				t.Errorf("the box is %v wide, want %v", got, c.want)
 			}
 		})

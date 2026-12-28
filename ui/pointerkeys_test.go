@@ -19,7 +19,7 @@ import (
 func (l *live) focusField(t *testing.T, field *ui.Node) {
 	t.Helper()
 	in := l.win.Input()
-	in.SetMouse(field.Box().Center())
+	in.SetMouse(l.doc.BorderBox(field).Center())
 	l.frames(1)
 	in.SetMouseButton(input.MouseLeft, true)
 	l.frames(1)
@@ -145,7 +145,7 @@ func TestAControlClickOnMacOSIsAContextClick(t *testing.T) {
 	var h heard
 	in := l.win.Input()
 	in.SetKey(input.KeyLeftControl, true)
-	where := button.Box().Center().Add(geom.V2(5, 3))
+	where := l.doc.BorderBox(button).Center().Add(geom.V2(5, 3))
 	h.press(l, input.MouseLeft, where)
 	h.release(l, input.MouseLeft)
 	in.SetKey(input.KeyLeftControl, false)
@@ -168,7 +168,7 @@ func TestARightClickCarriesWhereItWas(t *testing.T) {
 	button := html.Button(ui.Text("Slot"), css.Style("width: 80px; height: 40px"), ui.OnContextMenu(func() {}))
 	l := liveDoc(t, button)
 	var h heard
-	where := button.Box().Center().Add(geom.V2(-7, 2))
+	where := l.doc.BorderBox(button).Center().Add(geom.V2(-7, 2))
 	h.press(l, input.MouseRight, where)
 	h.release(l, input.MouseRight)
 	require.Len(t, h.contexts, 1)
@@ -202,7 +202,7 @@ func TestPointerCallbacksAndCaptureDragAnEdge(t *testing.T) {
 	var pr world.Reader[ui.PointerPressed]
 	var rr world.Reader[ui.PointerReleased]
 
-	from := edge.Box().Center()
+	from := doc.BorderBox(edge).Center()
 	far := geom.V2(500, 300)
 	in := l.win.Input()
 	in.SetMouse(from)

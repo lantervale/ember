@@ -100,7 +100,7 @@ return {widths: [...document.querySelectorAll("i")].map(e => e.getBoundingClient
 	var got []float32
 	d.HTML().Walk(func(n *ui.Node) bool {
 		if n.Tag().String() == "i" {
-			got = append(got, n.Box().W)
+			got = append(got, d.BorderBox(n).W)
 		}
 		return true
 	})
