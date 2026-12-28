@@ -404,8 +404,12 @@ func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
 	if ctx != nil {
 		out.moved = ctx.y - entered
 	}
-	if !places && (ctx == nil || ctx.bfc.floats.placed == placed) {
+	switch {
+	case !places && (ctx == nil || ctx.bfc.floats.placed == placed):
 		n.cache.store(key, out, floats)
+	case in.run == performLayout:
+		// what n holds stands as this layout left it, no longer as the one kept did
+		n.cache.hasFinal = false
 	}
 	return out
 }
@@ -503,6 +507,10 @@ func (t *tree) hidden(n *node) output {
 	n.cache.clear()
 	n.unrounded = placed{}
 	n.hoisted = nil
+	if n.row != nil {
+		// its cells lose their places, and are placed again when it shows
+		n.row.placed = false
+	}
 	t.touch(n)
 	in := input{
 		run:             performHiddenLayout,

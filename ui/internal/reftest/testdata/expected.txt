@@ -12877,6 +12877,7 @@ css/css-text/white-space/full-width-leading-spaces-003.html ref
 css/css-text/white-space/full-width-leading-spaces-005.html ref
 css/css-text/white-space/hanging-whitespace-001.tentative.html ref
 css/css-text/white-space/hanging-whitespace-002.tentative.html ref
+css/css-text/white-space/hanging-whitespace-003.tentative.html ref
 css/css-text/white-space/hanging-whitespace-004.html ref
 css/css-text/white-space/hanging-whitespace-005.html ref
 css/css-text/white-space/line-edge-white-space-collapse-001.html ref
@@ -13032,6 +13033,8 @@ css/css-text/white-space/white-space-pre-052.html ref
 css/css-text/white-space/white-space-pre-wrap-justify-001.html ref
 css/css-text/white-space/white-space-pre-wrap-justify-004.html ref
 css/css-text/white-space/white-space-pre-wrap-justify-005.html ref
+css/css-text/white-space/white-space-pre-wrap-trailing-spaces-001.html ref
+css/css-text/white-space/white-space-pre-wrap-trailing-spaces-002.html ref
 css/css-text/white-space/white-space-pre-wrap-trailing-spaces-003.html ref
 css/css-text/white-space/white-space-pre-wrap-trailing-spaces-004.html ref
 css/css-text/white-space/white-space-pre-wrap-trailing-spaces-005.html ref
