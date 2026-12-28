@@ -1110,14 +1110,22 @@ func (t *Transitions) build(n *dom.Node, a *nodeAnim) {
 }
 
 // carryDecorations has the elements in n draw its lines, those of shown, the style it
-// shows, in the colour they have now, whatever colour their own text is.
+// shows, in the colour they have now, whatever colour their own text is. One is compared
+// as this refresh has it: what it showed the frame before may be right and still let go.
 func (t *Transitions) carryDecorations(n *dom.Node, shown *computed.Computed) {
 	for k := range dom.Drawn(n) {
-		s := dom.Data(k).Shown
-		if k.IsText() || s == nil || !drawsOtherwise(shown, s) {
+		now := dom.Data(k).Style
+		if k.IsText() || now == nil {
 			continue
 		}
 		a := t.nodes[k]
+		if a != nil && a.touched {
+			now = a.shown
+		}
+		if !drawsOtherwise(shown, now) {
+			continue
+		}
+
 		if a == nil {
 			a = &nodeAnim{runs: map[int]*run{}}
 			t.nodes[k] = a
