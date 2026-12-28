@@ -10,12 +10,11 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"golang.org/x/image/font/sfnt"
-
 	"github.com/lantervale/ember/internal/cascade"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/draw"
 	"github.com/lantervale/ember/internal/fontfaces"
+	"github.com/lantervale/ember/internal/fontfile"
 	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/fonts"
@@ -102,7 +101,7 @@ type pageFonts struct {
 type landedFont struct {
 	file  *fonts.File
 	ttf   []byte
-	font  *sfnt.Font
+	font  *fontfile.Font
 	warns []error
 }
 
@@ -461,7 +460,7 @@ func (f *landedFont) read(s fontSource) bool {
 // error too.
 //
 //nolint:nonamedreturns // the deferred recover sets them
-func readFont(s fontSource) (ttf []byte, parsed *sfnt.Font, err error) {
+func readFont(s fontSource) (ttf []byte, parsed *fontfile.Font, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			ttf, parsed, err = nil, nil, fmt.Errorf("the font can't be read: %v", r)

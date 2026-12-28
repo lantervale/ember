@@ -25,6 +25,10 @@ type Answers interface {
 	SettledCustom(name string) (computed.Custom, bool)
 	// ParentCustom is the custom property name of the element's parent.
 	ParentCustom(name string) (computed.Custom, bool)
+	// LeftUnder is the declaration that gives the property name its value once d is
+	// rolled back by keyword, a revert or a revert-layer it came to on the element; nil
+	// for none.
+	LeftUnder(name string, d *rules.Declaration, keyword rules.Keyword) *rules.Declaration
 	// IsRoot reports whether the element is the root, whose root units are
 	// its own.
 	IsRoot() bool

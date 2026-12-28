@@ -148,6 +148,25 @@ func TestLineClampDiscardsTheFloatsOfTheLinesPastItsLast(t *testing.T) {
 	}
 }
 
+func TestOnlyALineClampThatHidesLinesCutsFloats(t *testing.T) {
+	for name, c := range map[string]struct {
+		keeps, cuts bool
+		said        string
+	}{
+		"lines past the last":                      {false, true, "HH HH HH HH HH HH"},
+		"no more lines than it shows":              {false, false, "H"},
+		"lines past a -webkit-line-clamp's, drawn": {true, false, "HH HH HH HH HH HH"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			d := el(dom.Div, clamped(2, c.keeps), el(dom.Div, longFloat), text(c.said))
+
+			tr := lay(el(dom.Div, block, d), 200)
+
+			assert.Equal(t, c.cuts, tr.Of[d].CutsFloats)
+		})
+	}
+}
+
 func TestAFloatALineClampHidesMakesNothingTaller(t *testing.T) {
 	float := el(dom.Div, longFloat)
 	d := el(dom.Div, clamped(2, false), text("HH HH HH HH HH HH"), float)
