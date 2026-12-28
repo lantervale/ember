@@ -46,6 +46,7 @@ type drawer struct {
 // writes a line for each to out: its kind (reftest.Drawn…), path and
 // detail, by tabs.
 func work(root string, in io.Reader, out io.Writer) {
+	go tick()
 	jobs := make(chan [2]string)
 	go func() {
 		s := bufio.NewScanner(in)
@@ -60,6 +61,15 @@ func work(root string, in io.Reader, out io.Writer) {
 		platform.Size(reftest.Width, reftest.Height), platform.FixedSize(), platform.Background(color.Hex("#ffffff")))}
 	ember.New().AddEntities(d.win).AddSystems(world.Func(world.Update, "reftest", d.step)).MustRun()
 	os.Exit(0)
+}
+
+// tick keeps a timer pending, which bounds a stall of Go's runtime to 0.1 s: a collection
+// that begins as the worker goes to read its next page can wait a minute for it
+// (golang/go#81759). It goes with Go 1.27.6, see ember#1455.
+func tick() {
+	for {
+		time.Sleep(100 * time.Millisecond)
+	}
 }
 
 func (d *drawer) reply(kind, detail string) {

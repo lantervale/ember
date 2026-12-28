@@ -24,6 +24,8 @@ path, ok := kit.FolderOf(item) // the folder of a chosen item
 |---|---|
 | `ui.Clicked{Node}` | a folder chosen from its menu, `Node` the item: `kit.FolderOf` reads its path |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. It is a [button](09-button.md), drawn from the same colours; the folders above the name and the ▾ are drawn from `kit.MutedColor`.
+
 | CSS | |
 |---|---|
 | `.kit-path-pop-up` | the button, at most 340 points wide |

@@ -1305,7 +1305,8 @@ func (c *copier) breaks(n *Node) bool {
 		return true
 	}
 	st := dom.Data(n).Style
-	if st.Float != computed.FloatNone || st.Position == computed.Absolute || st.Position == computed.FixedPosition {
+	if st == nil || st.Float != computed.FloatNone ||
+		st.Position == computed.Absolute || st.Position == computed.FixedPosition {
 		return false
 	}
 	return !inlineLevel(n)

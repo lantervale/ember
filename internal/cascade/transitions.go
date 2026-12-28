@@ -56,13 +56,15 @@ type Transitions struct {
 	// values (cascaded), and setUps keeps them, for as long as neither
 	// the tree nor what t holds changes (changes, touch).
 	inspected int
-	setUps    map[*dom.Node]*InspectedElement
-	setUpAt   [2]uint64
-	changes   uint64
-	overlay   bool
-	viewport  bool
-	browser   bool
-	shown     func(text *dom.Node) string
+	// aside are the styles worked out for a program under an element that hides them.
+	aside    aside
+	setUps   map[*dom.Node]*InspectedElement
+	setUpAt  [2]uint64
+	changes  uint64
+	overlay  bool
+	viewport bool
+	browser  bool
+	shown    func(text *dom.Node) string
 	// media is what @media rules are answered for, off the rules of each
 	// sheet they leave out, and ranks the sheets' cascade layers.
 	media conditions.Media
@@ -448,6 +450,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 		styles:        t.styles,
 		changed:       t.changed,
 		again:         t.recounted,
+		hid:           t.hid,
 		m:             &t.m,
 		pm:            &t.pm,
 		over:          t.overrides,
@@ -1093,11 +1096,11 @@ func (t *Transitions) carryTo(k *dom.Node, c color.Color) {
 	t.carry(k, c)
 }
 
-// setShown points n and its text nodes at s.
+// setShown points n and its text nodes at s, but for one n hides, which has no style.
 func setShown(n *dom.Node, s *computed.Computed) {
 	dom.Data(n).Shown = s
 	for _, k := range n.Children() {
-		if k.IsText() {
+		if k.IsText() && dom.Data(k).Style != nil {
 			dom.Data(k).Shown = s
 		}
 	}

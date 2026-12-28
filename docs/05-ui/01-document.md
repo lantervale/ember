@@ -5,6 +5,16 @@ A Document is one screen of UI: a tree of elements, the stylesheets that style i
 ![The settings panel, one Document in its window](settings.png "ember · settings")
 
 ```go
+doc := kit.NewDocument(
+	css.Stylesheet(files, "game.css"),
+)
+doc.Body().Append(panel)
+win.Add(doc)
+```
+
+`kit.NewDocument(options…)` is `ui.NewDocument` with the look a program of the kit starts from, and the program's own options after it:
+
+```go
 doc := ui.NewDocument(
 	ui.Defaults(
 		html.Defaults(),
@@ -14,13 +24,13 @@ doc := ui.NewDocument(
 	kit.Theme(),
 	css.Stylesheet(files, "game.css"),
 )
-doc.Body().Append(panel)
-win.Add(doc)
 ```
+
+A program that wants another look, or none, writes the second form and gives what it wants.
 
 ## Options
 
-`ui.NewDocument` takes options. Each is off, or empty, unless you pass it.
+`ui.NewDocument` takes options, and so does `kit.NewDocument`, after the look it gives. Each is off, or empty, unless you pass it.
 
 ### Styles and pictures
 
@@ -63,7 +73,7 @@ row := html.Div(
 ```
 
 - **The last one written that holds wins**, so write first what always holds, then the states.
-- **`style.When` asks about the element itself**: `style.Hovered`, `style.Pressed`, `style.FocusShown`, `style.Disabled`, `style.First`, `style.Last`, `style.Even`, or `style.Attribute(name, value)`. One `When` in another asks for both.
+- **`style.When` asks about the element itself**: `style.Hovered`, `style.Pressed`, `style.FocusShown`, `style.Focused`, `style.Checked`, `style.Disabled`, `style.First`, `style.Last`, `style.Even`, or `style.Attribute(name, value)`. One `When` in another asks for both.
 - **`style.Parent(condition)` asks the same of the element directly above**, and of no other: here the cells turn gold in a selected row. A table inside that row has rows of its own, and its cells ask those.
 - **`ui.BaseStyle(cell)` in place of `ui.Styled(cell)`** gives a control the look it is made with: all the program says wins over it ([decision 0321](../99-decisions/0321-a-control-carries-its-style-and-the-program-wins-over-it.md)).
 

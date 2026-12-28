@@ -34,8 +34,8 @@ func checkout(t *testing.T) string {
 
 // survey draws the tests only lists ("" for every test of the
 // directories EMBER_REFTEST_DIRS names by commas, else the default ones),
-// in ember's own faces or a Mac's (EMBER_REFTEST_FACES=mac), and decides them; the pictures go to EMBER_REFTEST_OUT, else a test
-// folder.
+// in ember's own faces or a Mac's (EMBER_REFTEST_FACES=mac), and decides
+// them; the pictures go to EMBER_REFTEST_OUT, else a test folder.
 func survey(t *testing.T, root, only string) ([]reftest.Result, *reftest.Renderer) {
 	t.Helper()
 	bin := filepath.Join(t.TempDir(), "run")

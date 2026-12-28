@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
@@ -77,6 +78,46 @@ func TestTheConditionsOfABaseStyleTravelInTheirOrder(t *testing.T) {
 N:where(:is(:focus-visible, [data-ember-focus-visible])) { width: 2px }
 N:where([a\:b="c"]):where(:nth-child(2n)) { width: 3px }`
 	assert.Equal(t, want, name.ReplaceAllString(rules, "N"))
+}
+
+// A state the export does not know would be left out, and its part hold always.
+func TestEveryStateABaseStyleAsksTravels(t *testing.T) {
+	t.Parallel()
+	for state, asked := range map[style.State]string{
+		style.Hovered:    ":is(:hover, [data-ember-hover])",
+		style.Pressed:    ":is(:active, [data-ember-active])",
+		style.FocusShown: ":is(:focus-visible, [data-ember-focus-visible])",
+		style.Focused:    ":is(:focus, [data-ember-focus])",
+		style.Disabled:   ":is(:disabled, [data-ember-disabled])",
+		style.Checked:    ":is(:checked, [data-ember-checked])",
+	} {
+		t.Run(asked, func(t *testing.T) {
+			t.Parallel()
+			asking := style.New(style.When(state, style.Width(style.Px(2))))
+			doc := usual.Document()
+			doc.Body().Append(html.Div(ui.BaseStyle(asking)))
+
+			var page strings.Builder
+			require.NoError(t, export.Write(&page, doc))
+
+			assert.Contains(t, page.String(), "]:where("+asked+") { width: 2px }")
+		})
+	}
+}
+
+func TestAnElementOfHTMLGivenACheckIsWrittenAsItIsNow(t *testing.T) {
+	t.Parallel()
+	on, off := html.Div(ui.Check()), html.Div(ui.Check(), ui.Checked(true))
+	doc := usual.Document()
+	doc.Body().Append(on, off, html.Input(ui.Type("checkbox"), ui.Checked(true)))
+	doc.SetChecked(on, true)
+	doc.SetChecked(off, false)
+	doc.Layout(geom.V2(200, 100))
+
+	var page strings.Builder
+	require.NoError(t, export.Write(&page, doc))
+
+	assert.Equal(t, 1, strings.Count(page.String(), "data-ember-checked"), "the first alone")
 }
 
 func TestAVariableThatFollowsAnotherTravelsWithIt(t *testing.T) {

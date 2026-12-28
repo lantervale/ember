@@ -286,8 +286,9 @@ type piece struct {
 	// space with one before it and one after it (widespace.go).
 	wide, between bool
 	// still marks a space justify does not widen: a kept one hanging at its line's end,
-	// or one of text-justify: none.
-	still bool
+	// or one of text-justify: none. bound marks a no-break space that it does widen, a
+	// word of its own among those it holds together (nobreakspace.go).
+	still, bound bool
 	// hyphen is a soft hyphen's width at a line's end; shows marks the one that ends
 	// the line it is shown in.
 	hyphen float32
@@ -1332,8 +1333,17 @@ func (c *inlineContent) first() bool {
 // between any two graphemes as the pieces they are.
 func (c *inlineContent) addText(fonts box.Fonts, p piece) {
 	st := c.runs[p.run].st
+	binds := p.kind == word && c.widensNoBreakSpaces(st) && strings.Contains(p.text, noBreakSpace)
 	if p.kind == word && wraps(st.WhiteSpace) && splitsWords(st) {
+		first := len(c.pieces)
 		c.graphemes(fonts, st, p.run, p.text, p.at, p.level)
+		if binds {
+			markBound(c.pieces[first:])
+		}
+		return
+	}
+	if binds {
+		c.addBound(fonts, st, p)
 		return
 	}
 
@@ -2642,6 +2652,12 @@ func (c *inlineContent) shown(l line) []piece {
 			out[last-l.from].width += end
 		}
 	}
+	if at := c.boundAtEdge(l, out); at >= 0 {
+		p := out[at]
+		p.bound = false
+		set(at, p)
+	}
+
 	return out
 }
 
@@ -4490,7 +4506,7 @@ func (t *tree) writeRuns(c *inlineContent, pieces []piece, at geom.Rect, lb, ind
 	for i := 0; i < len(pieces); {
 		run := pieces[i].run
 		if k := pieces[i].kind; k == atomic || k == edge || k == marker || k == anchor || k == tab || k == newline ||
-			k == gap && perGap > 0 {
+			(k == gap || pieces[i].bound) && perGap > 0 {
 			x := walk.step(pieces[i], perGap)
 			if k == marker {
 				c.placeMarker(geom.Rect{X: x, Y: y, W: pieces[i].width, H: lh}, lb)
@@ -4584,7 +4600,7 @@ func runText(walk *pen, pieces []piece, i int, perGap float32) (string, float32,
 	first, size, texts := i, 0, 0
 	for i < len(pieces) && pieces[i].run == run && pieces[i].level == level && isText(pieces[i].kind) &&
 		(i == first || !pieces[i].ellipsis && !pieces[first].ellipsis) &&
-		(pieces[i].kind != gap || perGap == 0) {
+		(!pieces[i].widens() || perGap == 0) {
 		at := walk.step(pieces[i], perGap)
 		if texts == 0 {
 			start = at
@@ -5056,17 +5072,17 @@ func (c *inlineContent) align(st *computed.Computed, l line, last bool, free flo
 		}
 	}
 	if side != computed.Justify {
-		return before + alignOffset(side.Resolve(dir), free), 0
+		return before + alignOffset(side.Resolve(dir), free, c.unit), 0
 	}
 
 	gaps := 0
 	for _, p := range c.shown(l) {
-		if p.kind == gap && !p.still {
+		if p.widens() {
 			gaps++
 		}
 	}
 	if gaps == 0 || free <= 0 {
-		return before + alignOffset(computed.Start.Resolve(dir), free), 0
+		return before + alignOffset(computed.Start.Resolve(dir), free, c.unit), 0
 	}
 
 	return before, free / float32(gaps)
@@ -5146,7 +5162,9 @@ func (t *tree) fitSuffix(st *computed.Computed, text string, room float32) (stri
 	return text[starts[lo]:], width(lo)
 }
 
-func alignOffset(a computed.TextAlign, free float32) float32 {
+// alignOffset is how far into its free room a line starts. The half of a centred line is
+// cut to the layout unit, as Blink's LayoutUnit division.
+func alignOffset(a computed.TextAlign, free, unit float32) float32 {
 	if free <= 0 {
 		return 0
 	}
@@ -5154,7 +5172,7 @@ func alignOffset(a computed.TextAlign, free float32) float32 {
 	case computed.Right, computed.End, computed.BlockRight:
 		return free
 	case computed.Center, computed.BlockCenter:
-		return free / 2
+		return floorToUnit(free/2, unit)
 	case computed.Start, computed.Left, computed.Justify, computed.BlockLeft:
 	}
 	return 0

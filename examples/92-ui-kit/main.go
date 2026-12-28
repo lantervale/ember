@@ -15,7 +15,6 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/examples/internal/lucide"
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -64,13 +63,7 @@ func page(build func(*gallery) *ui.Node) (*gallery, error) {
 	files := fstest.MapFS{"panel.png": {Data: panelPNG}}
 	pictures := newLate()
 	g := &gallery{
-		doc: ui.NewDocument(
-			ui.Defaults(
-				html.Defaults(),
-				kit.Base(),
-				html.Controls(),
-			),
-			kit.Theme(),
+		doc: kit.NewDocument(
 			icons.Sheet(),
 			ui.Styles(pageLook()),
 			ui.Images(files),

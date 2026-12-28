@@ -19,6 +19,7 @@ What an element looks like before any sheet (a heading is large, a paragraph has
 - **A browser's own rules are inside `html.Controls()`**, and apply only under `ui.BrowserSheets()`, after every set. A game that takes `html.Controls()` gets none of them.
 - **The Go font is in `html.Defaults()`**, and left out where the Document has a family of its own (`ui.GenericFamilies`).
 - **The rules are in `internal/agent`**, written with `ui/style`. The tests inside `ui` need the look and can't import `html`, which imports `ui`.
+- **`kit.NewDocument(options…)` gives a program of the kit the three sets and `kit.Theme()` in one call** (28 December 2026), the program's options after them. The kit imports `internal/agent` for it, in `kit/document.go` alone, the one named exception to "the kit is written with public names", and links no `html`. `ui.NewDocument` stays, for a Document with another look or none.
 
 ## Alternatives
 
