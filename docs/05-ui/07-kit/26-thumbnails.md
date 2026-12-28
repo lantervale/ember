@@ -25,7 +25,7 @@ levels := kit.Thumbnails(kit.Thumbnail("Crypt", "crypt.png"), kit.Thumbnail("San
 | `ui.Changed{Node}` | a click or a key selects a cell; Node is the Thumbnails |
 | `ui.Submitted{Node}` | a double click, Enter or the pad's South on a cell |
 
-Page Up and Page Down choose the cell a page away. A letter chooses the next one that starts with it, and letters typed within a second spell one name, unless a `ui.OnKey` listens on the thumbnails or on what holds it: the letters are then the program's. A program that reads the keyboard itself (`win.Input()`) still gets every letter, and the list moves too while it has the focus.
+Page Up and Page Down choose the cell a page away. A letter chooses the next one that starts with it, and letters typed within a second spell one name, spaces included, unless a `ui.OnKey` listens on the thumbnails or on what holds it: the letters are then the program's. A program that reads the keyboard itself (`win.Input()`) still gets every letter, and the list moves too while it has the focus.
 
 What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. The well is drawn from `kit.WellColor`, the edge of the selected cell from `kit.AccentColor`.
 

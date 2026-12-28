@@ -117,15 +117,23 @@ type letters struct {
 	at    float32
 }
 
-// typedPick picks what of list starts with the text typed: the letters typed within a second of
-// each other, or the next that starts with one typed again and again, any case.
-func (d *Document) typedPick(list *Node, text []rune) {
+// spells reports whether a name of list is being typed: a letter came less than a second ago.
+func (d *Document) spells(list *Node) bool {
 	const pause = 1
+
+	return list != nil && d.letters.list == list && d.clock-d.letters.at <= pause
+}
+
+// typedPick picks what of list starts with the text typed: the letters typed within a second of
+// each other, or the next that starts with one typed again and again, any case. A space is one of
+// them once a name is begun.
+func (d *Document) typedPick(list *Node, text []rune) {
 	for _, r := range text {
-		if unicode.IsSpace(r) || unicode.IsControl(r) {
+		begun := d.spells(list)
+		if unicode.IsControl(r) || unicode.IsSpace(r) && !begun {
 			continue
 		}
-		if d.letters.list != list || d.clock-d.letters.at > pause {
+		if !begun {
 			d.letters = letters{list: list}
 		}
 		d.letters.typed += string(unicode.ToLower(r))

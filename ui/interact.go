@@ -1662,8 +1662,19 @@ func (d *Document) keys(c *twod.Canvas, in *input.State) {
 	if d.typedIn(n, f, in) {
 		return
 	}
+	d.keyIntents(f, n, m, pressed, &taken)
+}
+
+// keyIntents answers the keys and the pad's buttons pressed this frame for the focused n, whose
+// machine is m, and adds those it answered to taken.
+func (d *Document) keyIntents(f inputfeed.Feed, n *Node, m any, pressed func(input.Key) bool, taken *keySet) {
 	intents, from := pressedIntents(f, pressed)
 	for j, i := range intents {
+		if from[j] == input.KeySpace && d.spells(n) {
+			// a space of the name, and no press
+			taken.add(from[j])
+			continue
+		}
 		var took bool
 		if n, took = d.keyIntent(f, n, m, i, from[j]); took {
 			taken.add(from[j])

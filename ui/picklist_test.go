@@ -110,6 +110,32 @@ func TestALetterFindsARowOfAGridAndAnOptionOfAListbox(t *testing.T) {
 	}
 }
 
+func TestASpaceBelongsToTheNameBeingSpelt(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		body := of.body()
+		for _, name := range []string{"ant", "big ant", "big cat"} {
+			body.Append(of.row(of.cell(ui.Text(name))))
+		}
+		grid := of.grid(body)
+		l := liveDoc(t, grid)
+		l.doc.Focus(grid)
+		space := func() {
+			l.win.Input().AddText(' ')
+			l.key(input.KeySpace)
+		}
+
+		l.typed("big")
+		space()
+		l.typed("c")
+		assert.Equal(t, 2, l.doc.Selected(grid))
+		assert.Empty(t, l.submits, "no row is activated by its name")
+
+		l.frames(120)
+		space()
+		assert.Len(t, l.submits, 1, "a space on its own activates")
+	})
+}
+
 func TestTheKeysPassOverARowThatDoesNotShow(t *testing.T) {
 	onEachGrid(t, func(t *testing.T, of gridParts) {
 		grid := rowsOf(of, 4)
