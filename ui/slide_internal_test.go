@@ -167,7 +167,7 @@ func TestWhatOnlyJustReachesOverAnEdgeIsCutByItAsItSlides(t *testing.T) {
 // with a border image that stands out by thirty.
 func TestABorderImageShowsWhereItsBoxIsOutOfTheWindow(t *testing.T) {
 	d := usualDocument(sheetText(`
-		div { position: absolute; top: -60px; left: 50px; width: 60px; height: 42px; border: 4px solid; }
+		div { position: absolute; top: -60px; left: 50px; width: 60px; height: 50px; border: 4px solid; }
 		div { border-image: linear-gradient(red, blue) 4 / 4px / 30px; }
 	`))
 	d.Body().Append(Div())
