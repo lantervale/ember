@@ -82,11 +82,20 @@ func featureSettings(features string) string {
 	return strings.Join(parts, ", ")
 }
 
+// Installed reports whether c is a font of the machine's: a family of it, or one a page
+// names by local().
+func (c *Face) Installed() bool { return c.file != nil || c.web != nil && c.web.Installed }
+
 // layout is c's layout tables, read once.
 func (c *Face) layout() *shape.Font {
-	if c.shaper == nil {
+	switch {
+	case c.shaper != nil:
+	case c.Installed():
+		c.shaper = shape.ParseInstalled(c.font, c.TTF, 0)
+	default:
 		c.shaper = shape.Parse(c.font, c.TTF)
 	}
+
 	return c.shaper
 }
 

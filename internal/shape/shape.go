@@ -199,11 +199,13 @@ func (p *Plan) ShapeIn(run []Glyph, before, after string) []Glyph {
 		g := &b.glyphs[i]
 		if a, ok := b.advance(g.ID); ok {
 			g.Advance = a
+		} else if g.ID == deletedGlyph {
+			g.Advance = 0
 		}
 		g.XOffset, g.YOffset, g.attach, g.cursive = 0, 0, 0, false
 	}
 	b.rtl = p.rtl
-	adjust := !p.positions && !p.rtl
+	adjust := !p.positions && !p.rtl && !p.apple
 	if p.shaper == myanmarShaper || p.shaper == useShaper {
 		b.zeroMarks(adjust)
 	}
@@ -217,6 +219,7 @@ func (p *Plan) ShapeIn(run []Glyph, before, after string) []Glyph {
 	case defaultShaper, arabicShaper, thaiShaper, hebrewShaper:
 		b.zeroMarks(adjust)
 	}
+	b.dropDeleted()
 	for i := range b.glyphs {
 		if g := &b.glyphs[i]; b.ignorable(g) {
 			g.Advance, g.XOffset, g.YOffset = 0, 0, 0
@@ -232,9 +235,18 @@ func (p *Plan) ShapeIn(run []Glyph, before, after string) []Glyph {
 }
 
 // substitute applies the plan's GSUB lookups stage by stage, each
-// stage's pause after its lookups.
+// stage's pause after its lookups, or the subtables of its morx.
 func (b *buffer) substitute() {
 	p := b.plan
+	if p.apple {
+		b.substituteApple()
+		if p.positions {
+			b.dropDeleted()
+		}
+
+		return
+	}
+
 	last := 0
 	for s := range p.pauses {
 		last = max(last, s)

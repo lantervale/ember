@@ -1122,7 +1122,7 @@ func (d *Document) face(f computed.Font) *twod.Face {
 		opts = append(opts, twod.Emoji(d.emoji))
 	}
 	tf := twod.Regular()
-	if df, err := draw.ParseFace(ff.Family, ff.TTF); err == nil {
+	if df, err := parseFace(ff); err == nil {
 		if wrapped, ok := draw.Wrap(df.Styled(d.colourLook(ff.Family, f.Palette))).(*twod.Face); ok {
 			tf = wrapped.With(opts...)
 		}

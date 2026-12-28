@@ -36,6 +36,8 @@ type File struct {
 	// vf is the font's axes and variations, nil for a font that has
 	// none, or no TrueType outlines.
 	vf *varfont.Font
+	// Installed is set for a font of the machine's, by a src's local().
+	Installed bool
 	// asked is the set's clock when text first needed the file, -1
 	// before the set had one.
 	asked float32
