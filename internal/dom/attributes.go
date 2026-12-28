@@ -164,18 +164,25 @@ func (n *Node) RemoveAttr(name string) {
 		return
 	}
 
+	was := n.attrs[i].Value
+	n.attrs = slices.Delete(n.attrs, i, i+1)
+	n.changed("[" + name)
 	switch name {
 	case idAttr:
-		n.setID("")
+		n.idHash = 0
+		n.changed("#" + was)
+		n.mark(DirtyStyle | DirtyTree)
 	case classAttr:
-		n.setClasses("")
+		for _, c := range n.classes {
+			n.changed("." + c.Name)
+		}
+		n.classes = nil
+		n.mark(DirtyStyle | DirtyTree)
 	case styleAttr:
-		n.setStyle("")
+		n.styleGivenLast()
 	default:
-		n.changed("[" + name)
 		n.mark(DirtyStyle | DirtyTree | DirtyLayout)
 	}
-	n.attrs = slices.Delete(n.attrs, i, i+1)
 }
 
 // SetID gives n an id, or takes the one it has away for "".
@@ -261,6 +268,12 @@ func (n *Node) setStyle(css string) {
 		return
 	}
 
+	n.styleGivenLast()
+}
+
+// styleGivenLast notes that the style attribute was written, or taken away, after the
+// typed declarations.
+func (n *Node) styleGivenLast() {
 	n.pipe.SetStyled(n.pipe.Styled(), n.pipe.StyledCount(), n.pipe.StyledCount())
 	n.mark(DirtyStyle)
 }

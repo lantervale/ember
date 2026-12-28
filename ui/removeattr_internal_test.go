@@ -1,11 +1,13 @@
 package ui
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestAnElementWithoutItsStyleClassOrIDIsStyledWithoutIt(t *testing.T) {
@@ -36,4 +38,39 @@ func TestAnElementWithoutItsStyleClassOrIDIsStyledWithoutIt(t *testing.T) {
 			assert.InDelta(t, box.Box().W, after.Box().W, 0.01, "the element after it is styled again too")
 		})
 	}
+}
+
+func TestAnEmptyAttributeTakenAwayLeavesNoRuleOn(t *testing.T) {
+	t.Parallel()
+	const sheet = "div[%s] { height: 30px } div[%[1]s] + p { height: 50px } p { margin: 0 }"
+	size := geom.V2(200, 100)
+	for _, name := range []string{"id", "class", "title"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			box, after := Div(), element(dom.P)
+			doc := usualDocument(sheetText(fmt.Sprintf(sheet, name)))
+			doc.Body().Append(box, after)
+			box.SetAttr(name, "")
+			doc.Layout(size)
+			assert.InDelta(t, 30, box.Box().H, 0.01, "an empty one is there")
+			assert.InDelta(t, 50, after.Box().H, 0.01)
+
+			box.RemoveAttr(name)
+			doc.Layout(size)
+
+			assert.Zero(t, box.Box().H)
+			assert.Zero(t, after.Box().H)
+		})
+	}
+
+	box := Div()
+	doc := usualDocument(sheetText("div[style] { height: 30px }"))
+	doc.Body().Append(box)
+	box.SetAttr("style", "")
+	doc.Layout(size)
+	assert.InDelta(t, 30, box.Box().H, 0.01)
+
+	box.RemoveAttr("style")
+	doc.Layout(size)
+	assert.Zero(t, box.Box().H)
 }
