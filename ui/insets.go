@@ -105,8 +105,8 @@ func (d *Document) placedInset(n *Node, st *computed.Computed, side int, own, ac
 func (d *Document) containingBlock(n *Node, st *computed.Computed) *Node {
 	for p := n.Parent(); p != nil; p = p.Parent() {
 		ps := dom.Data(p).Style
-		if ps == nil || d.tree.Of[p] == nil {
-			continue
+		if ps == nil || ps.Display == computed.Contents || d.tree.Of[p] == nil {
+			continue // one of display: contents has no box to hold another in
 		}
 		if ps.HoldsFixed() {
 			return p
