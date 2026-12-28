@@ -144,7 +144,7 @@ Callbacks go on the element: `ui.OnClick(fn)`, `OnInput`, `OnChange`, `OnSubmit`
 | `calc()` of lengths and percentages | `style.Sum(style.Percent(100), style.Px(-40))`; it panics on a keyword such as `style.Auto` |
 | classes | `n.AddClass(c)`, `n.RemoveClass(c)`, `n.HasClass(c)` |
 | hide, show | `n.SetAttr("hidden", "")`, `n.RemoveAttr("hidden")` |
-| add, remove | `n.Append(children...)`, `n.InsertBefore(node, child)`, `n.Remove(child)` |
+| add, remove | `n.Append(children...)`, `n.InsertBefore(node, before)`, `n.Remove(child)` |
 | find, walk | `n.ByID(id)`, `for d := range n.Descendants()` (elements and texts) |
 | dialogs | `doc.ShowModal(d)`, `doc.Show(d)`, `doc.Close(d, value)`, `doc.Open(d)`: a `kit.Alert` or `html.Dialog` appended to the body first; a modal ignores keys and pad buttons still held from before it opened, until they're released |
 | redraw a canvas | `doc.Invalidate(canvas)` |

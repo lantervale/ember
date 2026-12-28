@@ -189,20 +189,79 @@ func TestDescendantsAreInTheOrderOfThePage(t *testing.T) {
 
 	assert.Equal(t, []*dom.Node{list, one, text, two, last}, slices.Collect(page.Descendants()))
 
-	var seen []*dom.Node
-	for n := range page.Descendants() {
-		seen = append(seen, n)
-		if n == one {
-			list.Remove(one)
-		}
-	}
-	assert.Equal(t, []*dom.Node{list, one, two, last}, seen, "what one held is passed over")
-
 	for n := range page.Descendants() {
 		assert.Same(t, list, n)
 
 		break
 	}
+}
+
+// TestAWalkGoesOnWhateverTheProgramTakesOut has a program take nodes out as it stands at b,
+// of a page a, b(b1, b2), c, d.
+func TestAWalkGoesOnWhateverTheProgramTakesOut(t *testing.T) {
+	t.Parallel()
+	for name, tt := range map[string]struct {
+		takenOut []string
+		want     []string
+	}{
+		"nothing":                     {nil, []string{"a", "b", "b1", "b2", "c", "d"}},
+		"the node it stands at":       {[]string{"b"}, []string{"a", "b", "c", "d"}},
+		"the next one":                {[]string{"c"}, []string{"a", "b", "b1", "b2", "d"}},
+		"it and the next":             {[]string{"b", "c"}, []string{"a", "b", "d"}},
+		"it, both beside it":          {[]string{"a", "b", "c"}, []string{"a", "b", "d"}},
+		"the first of what it holds":  {[]string{"b1"}, []string{"a", "b", "b2", "c", "d"}},
+		"all but the last":            {[]string{"a", "b", "b1", "b2", "c"}, []string{"a", "b", "d"}},
+		"what holds them, with a, b…": {[]string{"list"}, []string{"a", "b"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			nodes := map[string]*dom.Node{}
+			made := func(id string, held ...*dom.Node) *dom.Node {
+				n := dom.NewElement(dom.Div)
+				n.SetID(id)
+				n.Append(held...)
+				nodes[id] = n
+
+				return n
+			}
+			list := made("list", made("a"), made("b", made("b1"), made("b2")), made("c"), made("d"))
+			page := dom.NewElement(dom.Main)
+			page.Append(list)
+
+			var seen []string
+			for n := range page.Descendants() {
+				if n == list {
+					continue
+				}
+				seen = append(seen, n.ID())
+				if n == nodes["b"] {
+					for _, id := range tt.takenOut {
+						out := nodes[id]
+						out.Parent().Remove(out)
+					}
+				}
+			}
+
+			assert.Equal(t, tt.want, seen)
+		})
+	}
+}
+
+func TestAWalkMayPutNodesInAndMoveThem(t *testing.T) {
+	t.Parallel()
+	page, first, second := dom.NewElement(dom.Main), dom.NewElement(dom.Div), dom.NewElement(dom.Div)
+	page.Append(first, second)
+
+	steps := 0
+	for n := range page.Descendants() {
+		steps++
+		page.Append(dom.NewElement(dom.P))
+		if n == first {
+			second.Append(first)
+		}
+	}
+
+	assert.Equal(t, 3, steps, "first, second, and first again where it went: never without end")
 }
 
 func TestByIDLooksInWhatANodeHolds(t *testing.T) {

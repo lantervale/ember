@@ -136,20 +136,26 @@ func (n *Node) linkBefore(c, next *Node) {
 }
 
 // Descendants goes through all that n holds, at any depth, in the order of the page: each
-// child, then what it holds. The node it stands at may be taken out meanwhile, and what
-// that one holds is then passed over.
+// child, then what it holds. The program may change the page as it goes: a node taken out
+// before its turn is passed over with all it holds, and one put in where the walk already
+// is may not be seen.
 func (n *Node) Descendants() iter.Seq[*Node] {
 	return func(yield func(*Node) bool) {
-		n.descend(yield)
+		n.descend(n, yield)
 	}
 }
 
-func (n *Node) descend(yield func(*Node) bool) bool {
-	for c := range ChildrenOf(n) {
+// descend goes through what n holds, for a walk of all that top holds. It keeps a list of
+// the children, so that whichever of them goes, those after it are still found.
+func (n *Node) descend(top *Node, yield func(*Node) bool) bool {
+	for _, c := range n.Children() {
+		if c.parent != n || !c.isIn(top) {
+			continue
+		}
 		if !yield(c) {
 			return false
 		}
-		if c.parent == n && !c.descend(yield) {
+		if c.parent == n && !c.descend(top, yield) {
 			return false
 		}
 	}
@@ -164,9 +170,12 @@ func (n *Node) ByID(id string) *Node {
 		return nil
 	}
 
-	for d := range n.Descendants() {
-		if d.ID() == id {
-			return d
+	for c := range ChildrenOf(n) {
+		if c.ID() == id {
+			return c
+		}
+		if found := c.ByID(id); found != nil {
+			return found
 		}
 	}
 
