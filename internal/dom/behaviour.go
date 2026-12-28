@@ -142,7 +142,7 @@ func SetBehaviour(n *Node, b Behaviour) {
 // closed: the engine hides it, where a page may show a closed dialog. One shown as a popover
 // is not closed.
 func ClosedModal(n *Node) bool {
-	if n.Behaviour() != OpensModal || n.Tag() == Dialog || n.State().Has(PopoverOpen) {
+	if n.Behaviour() != OpensModal || n.Tag() == Dialog || StateOf(n).Has(PopoverOpen) {
 		return false
 	}
 	_, open := n.Attr("open")
