@@ -11,9 +11,9 @@ import (
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
-// isolates reports whether an element of style st is the group its
+// isolates reports whether b, an element of style st, is the group its
 // descendants' blend modes mix within: a stacking context, or isolated.
-func isolates(st *computed.Computed) bool { return startsContext(st) || st.Isolate }
+func isolates(b *box.Box, st *computed.Computed) bool { return stacks(b, st) || st.Isolate }
 
 // backdropRoot reports whether an element of style st is where the
 // backdrop its descendants' backdrop filters read stops, as Chrome's
