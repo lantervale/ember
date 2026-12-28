@@ -2188,7 +2188,7 @@ func (t *tree) keepColumns(m *node) {
 		}
 	}
 	for _, c := range m.hoisted {
-		t.keepIn(c, m.absolute, false)
+		t.keepIn(c, m.absolute)
 		t.strayUnder(m, c)
 	}
 }
@@ -2197,7 +2197,7 @@ func (t *tree) keepColumns(m *node) {
 // the relative offsets above it, which add up to moved, cut by the columns cs.
 func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
 	if n.st.Display == computed.DisplayNone {
-		t.keepIn(n, n.parent.absolute, true)
+		t.keepIn(n, n.parent.absolute)
 		return
 	}
 	n.moved()
@@ -2257,7 +2257,7 @@ func (t *tree) keepFlow(n, m *node, cs *columnSet, flow, moved point) {
 	default:
 		for _, c := range n.kids {
 			if !outOfFlow(c.st.Position) || c.st.Display == computed.DisplayNone {
-				t.keepIn(c, n.absolute, false)
+				t.keepIn(c, n.absolute)
 			}
 		}
 	}
@@ -2345,7 +2345,7 @@ func (t *tree) keepPositioned(n, m *node, cs *columnSet, flow, moved point, cut 
 		if cut && c.st.Position == computed.Absolute {
 			t.keepFlow(c, m, cs, flow, moved)
 		} else {
-			t.keepIn(c, n.absolute, false)
+			t.keepIn(c, n.absolute)
 		}
 		t.strayUnder(n, c)
 	}

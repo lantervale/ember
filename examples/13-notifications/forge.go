@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -46,13 +45,7 @@ func forgePage(notes *platform.Notifier) (*ui.Document, *Forge) {
 		permission: kit.Label("Permission: unknown"),
 		clicked:    kit.Label("Nothing clicked yet"),
 	}
-	doc := ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	doc := kit.NewDocument(
 		ui.Styles(page()),
 	)
 	notify := kit.Button(

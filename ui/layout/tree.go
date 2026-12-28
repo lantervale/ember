@@ -549,13 +549,17 @@ func bodyOf(root *dom.Node) *dom.Node {
 }
 
 // build makes the node of an element and its subtree, nil for display: contents (whose
-// children the parent takes).
+// children the parent takes). One of display: none has a node and an empty box, and what it
+// holds has neither: it has no style.
 func (t *tree) build(e *dom.Node, parent *node) *node {
 	if n := t.kept(e, parent); n != nil {
 		t.adopt(n, parent)
 		return n
 	}
 	n := t.element(e, parent)
+	if n.box.Style.Display == computed.DisplayNone {
+		return n
+	}
 	if n.ranged() {
 		n.natural = rangeNatural(n.box.Style)
 	}
@@ -1130,7 +1134,6 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 				moved[b] = true
 				b.Unsettle()
 				b.Pos = b.Pos.Add(movedAround(dom.DrawnIn(e), holder, cb))
-				b.Cuts = true
 				b.Stacked, b.StackZ = stackOf(e, holder)
 			}
 		}
@@ -1165,13 +1168,7 @@ func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 			}
 		}
 		c.box.Parent = n.box
-		parts := &box.Parts{Boxes: c.parts}
-		for _, e := range c.blocks {
-			if b := of[e]; b != nil {
-				parts.Blocks = append(parts.Blocks, b)
-			}
-		}
-		c.box.Parts = parts
+		c.box.Parts = &box.Parts{Boxes: c.parts}
 		c.box.Unsettle()
 		c.box.Pos, c.box.Size = geom.Vec2{X: r.X, Y: r.Y}, geom.Vec2{X: r.W, Y: r.H}
 	}
@@ -1196,6 +1193,30 @@ func inFlowBlock(e *dom.Node) bool {
 	st := styleOf(e)
 	return st.Display != computed.DisplayNone && !outOfFlow(st.Position) && st.Float == computed.FloatNone &&
 		elementBlockLevel(e)
+}
+
+// markHeld notes on n's box whether an inline element holds it (box.Box.Held).
+func (n *node) markHeld() {
+	held := n.box.Kind == box.Element && inInline(n.box.Node)
+	if held == n.box.Held {
+		return
+	}
+
+	n.box.Held = held
+	n.box.Unsettle()
+}
+
+// inInline reports an element drawn in an inline one, through those of no box between them.
+func inInline(e *dom.Node) bool {
+	if e == nil {
+		return false
+	}
+	in := dom.DrawnIn(e)
+	for in != nil && styleOf(in).Display == computed.Contents {
+		in = dom.DrawnIn(in)
+	}
+
+	return in != nil && isInline(in)
 }
 
 // isInline reports an element whose box is an inline one, its content in its
@@ -1443,6 +1464,7 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 			b.Append(c.box)
 		}
 		t.writeIn(c, n, true)
+		c.markHeld()
 	}
 	t.atomsIntoSpans(n)
 	t.listMarker(n)
@@ -1842,7 +1864,7 @@ func firstLine(b *box.Box, at geom.Vec2) (box.Fragment, geom.Vec2, bool) {
 // keepLayout places every box without rounding. In a kept layout a node untouched by
 // this one, laid and placed as the last one left it, is still: its subtree stands as the
 // last placing left it, and the passes after leave it alone.
-func (t *tree) keepLayout(n *node) { t.keepIn(n, point{}, false) }
+func (t *tree) keepLayout(n *node) { t.keepIn(n, point{}) }
 
 // stillAt reports whether n, placed at at as laid u, is still in this layout, and
 // notes both for the next.
@@ -1860,9 +1882,7 @@ func (n *node) moved() {
 	n.at = point{none, none}
 }
 
-// keepIn is keepLayout under a display: none ancestor when hidden, where out-of-flow
-// boxes take their parent's place too, as no containing block places them.
-func (t *tree) keepIn(n *node, cumulative point, hidden bool) {
+func (t *tree) keepIn(n *node, cumulative point) {
 	u := n.laid()
 	at := point{cumulative.x + n.unrounded.location.x, cumulative.y + n.unrounded.location.y}
 	if t.stillAt(n, at, u) {
@@ -1876,18 +1896,17 @@ func (t *tree) keepIn(n *node, cumulative point, hidden bool) {
 		n.frag = nil
 		n.performed = t.gen
 	}
-	hidden = hidden || n.st.Display == computed.DisplayNone
-	if n.columns != nil && !hidden {
+	if n.columns != nil && n.st.Display != computed.DisplayNone {
 		t.keepColumns(n)
 		return
 	}
 	for _, c := range n.kids {
-		if hidden || !outOfFlow(c.st.Position) || c.st.Display == computed.DisplayNone {
-			t.keepIn(c, n.absolute, hidden)
+		if !outOfFlow(c.st.Position) || c.st.Display == computed.DisplayNone {
+			t.keepIn(c, n.absolute)
 		}
 	}
 	for _, c := range n.hoisted {
-		t.keepIn(c, n.absolute, hidden)
+		t.keepIn(c, n.absolute)
 		t.strayUnder(n, c)
 	}
 }

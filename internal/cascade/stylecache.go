@@ -43,7 +43,10 @@ type styleCache struct {
 type cacheKey struct {
 	parent *computed.Computed
 	tag    dom.Tag
-	hash   uint64
+	// unusual tells apart the elements known by name alone, of one tag, that
+	// display: contents hides (showsMoreThanContents).
+	unusual bool
+	hash    uint64
 }
 
 type cacheEntry struct {
@@ -294,6 +297,7 @@ func (r *restyler) cached(x *ctx, n *dom.Node, casc cascaded, inline []rules.Dec
 	}
 	x.cacheable = true
 	x.key = r.cache.keyOf(x.parent, n.Tag(), casc)
+	x.key.unusual = n.Tag() == dom.Unknown && showsMoreThanContents(n)
 	e := r.cache.find(x.key, casc)
 	if e == nil {
 		return nil, false

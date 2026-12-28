@@ -66,13 +66,7 @@ func TestTheRulesStayOnTheBoard(t *testing.T) {
 func TestTheArrowsMoveAndTheHUDCounts(t *testing.T) {
 	win := platform.NewWindow(platform.Size(640, 360))
 	game := &Game{}
-	hud := ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	hud := kit.NewDocument(
 		ui.Styles(page()),
 	)
 	play := &Play{game: game, in: win.Input(), moves: kit.Label("0", ui.ID("moves"))}
