@@ -19,7 +19,7 @@ type shelf struct {
 	calls   int
 }
 
-func (s *shelf) font(url, sheet string) ([]byte, func() ([]byte, error)) {
+func (s *shelf) font(url, sheet string, _ RequestModifiers) ([]byte, func() ([]byte, error)) {
 	s.calls++
 	fetch := func() ([]byte, error) { return s.fetches.fetch(url, sheet) }
 
@@ -121,7 +121,7 @@ func TestAHeldEntryWaitsForTheFetchOfTheOneBeforeIt(t *testing.T) {
 }
 
 func TestAFetcherThatGivesNeitherBytesNorAFetchIsAWarning(t *testing.T) {
-	d, word := worded(func(string, string) ([]byte, func() ([]byte, error)) { return nil, nil })
+	d, word := worded(func(string, string, RequestModifiers) ([]byte, func() ([]byte, error)) { return nil, nil })
 
 	landAll(d)
 
