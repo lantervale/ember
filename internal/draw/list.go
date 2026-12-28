@@ -242,9 +242,9 @@ type List struct {
 	SnapVertices bool
 	time         float32
 	clips        []clipState
-	// backwards are the glyphs of a right-to-left text being drawn: they are given from its
-	// left end, and drawn in its order, as the parts of a cut text are, so that letters that
-	// overlap blend alike.
+	// backwards are the glyphs of a right-to-left text of joined letters being drawn: they
+	// are given from its left end, and drawn in its order, as the parts of a cut text are,
+	// since letters that join overlap, and blend another way the other way round.
 	backwards []glyphQuad
 
 	transform   geom.Transform2D
@@ -1453,6 +1453,7 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 	}
 	x := p.X
 	shape := geom.Vec4{X: KindText}
+	inOrder := s.RightToLeft && joins(text)
 	backwards := c.backwards[:0]
 	f.items(text, s.Features, s.RightToLeft, s.round(), func(it item) {
 		if it.newline {
@@ -1504,7 +1505,7 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 					H: gp.size.Y / k,
 				},
 			}
-			if s.RightToLeft {
+			if inOrder {
 				backwards = append(backwards, quad)
 			} else {
 				c.quad(quad.rect, quad.uv, col, shape, f)

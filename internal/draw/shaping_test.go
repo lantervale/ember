@@ -219,12 +219,12 @@ func TestLatinShownBackwardsIsKernedAsThePairsAreSeen(t *testing.T) {
 	got, _ := quads(&reversed)
 	require.Len(t, want, 2)
 	require.Len(t, got, 2)
-	assert.InDelta(t, want[1].X-want[0].X, got[0].X-got[1].X, 1e-3, "T then e, whichever the text starts with")
+	assert.InDelta(t, want[1].X-want[0].X, got[1].X-got[0].X, 1e-3, "T then e, whichever the text starts with")
 }
 
-// Two letters that overlap blend another way when the other is drawn first: a text and the
-// parts of it cut in elements must draw them in one order.
-func TestARightToLeftTextIsDrawnInItsOrderAsItsPartsAre(t *testing.T) {
+// Two letters that join overlap, and blend another way when the other is drawn first: a text
+// and the parts of it cut in elements must draw them in one order.
+func TestJoinedLettersAreDrawnInTheTextsOrderAsItsPartsAre(t *testing.T) {
 	face := arabicFace(t)
 	style := Style{Face: face, Size: 24, RightToLeft: true}
 
