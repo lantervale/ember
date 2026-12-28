@@ -284,6 +284,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 
 | Missing | Today |
 |---|---|
+| a page that shows its own scripts (`script { display: block }`) | not drawn, where Chrome shows their code: `getComputedStyle` says `block`, the element has no box |
 | an `@import` inserted with `InsertRule` after other rules | followed, where Chrome refuses the insertion |
 | the charset a sheet is served with, through `web.Sheets` | not read: the sheet is decoded by its byte order mark, its `@charset` and the importing sheet's encoding alone ([decision 0230](../99-decisions/0230-a-sheet-is-decoded-as-css-syntax-decodes-bytes.md)) |
 | the rules nested in a style rule as objects of their own (a style rule's `cssRules`, `CSSNestedDeclarations`), an `@scope`'s | read and applied, but `Sheet.Rules`, `InsertRule` and `DeleteRule` reach the top-level rules only, each with all it holds |
