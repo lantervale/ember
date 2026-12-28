@@ -19,6 +19,7 @@ const sheet = `
 body { background-color: var(--window-color); padding: 16px; display: grid; grid-template-columns: max-content 150px;
   gap: 18px 16px; align-items: baseline; }
 .narrow { width: 130px; }
+.whole { grid-column: 1 / -1; justify-self: start; }
 .tall-tip { margin-bottom: 30px; }
 `
 
@@ -32,7 +33,11 @@ func main() {
 
 	row("menu item", kit.MenuItem("Open", kit.Shortcut("Meta+O"), tip()))
 	row("sidebar item", kit.SidebarItem("Maps", tip()))
-	row("thumbnail", kit.Thumbnail("crypt", "", tip()))
+
+	thumbnail := kit.Thumbnail("a thumbnail", "", tip())
+	d.Body().Append(html.Div(ui.Class("whole"), thumbnail))
+	pages.Pin(d, thumbnail, dom.Hover)
+
 	row("row", kit.Row(kit.Button("Undo"), kit.Button("Redo"), tip()))
 	row("choice", kit.Choice(0, []*ui.Node{kit.Label("Day"), kit.Label("Night")}, tip()))
 	row("wraps", kit.Label("Save", ui.Class("tall-tip"),
