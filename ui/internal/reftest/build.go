@@ -79,6 +79,7 @@ func (p *Page) Document(root string, fetches *Fetches) *ui.Document {
 		ui.BrowserSheets(), ui.ScrollingViewport(), ui.OverlayScrollbars(),
 		css.CSS(FontsSheet, ui.From(Base)),
 	}
+	opts = append(opts, faces()...)
 	for _, s := range p.Sheets {
 		opts = append(opts, css.CSS(s.Text, ui.From(s.From), ui.Encoding(s.Encoding)))
 	}
