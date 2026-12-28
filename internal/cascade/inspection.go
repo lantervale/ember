@@ -319,12 +319,12 @@ func shownOf(n *dom.Node) *computed.Computed {
 	return data.Style
 }
 
-// moving reports whether a transition or an animation of n moves the
-// longhand at place i of longhands.
+// moving reports whether a transition or an animation of n, or one it takes
+// the value of from above, moves the longhand at place i of longhands.
 func (t *Transitions) moving(n *dom.Node, i int) bool {
 	if t.animated(n, i) {
 		return true
 	}
 	a := t.nodes[n]
-	return a != nil && a.runs[i] != nil
+	return a != nil && (a.runs[i] != nil || a.carried&paintBits[i] != 0)
 }
