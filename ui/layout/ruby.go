@@ -338,18 +338,6 @@ func (t *tree) rubyColumnStyle(ruby *computed.Computed) *computed.Computed {
 	return s
 }
 
-// rubyPosition is the side of its base the annotation ann of a ruby
-// column of style st stands on: an rtc's own, else its ruby's, an rt's
-// own being none of its business, as Chrome's.
-func rubyPosition(st *computed.Computed, ann *node) computed.RubyPosition {
-	e := ann.box.Node
-	if e != nil && e.Tag() == dom.Rtc {
-		return ann.st.RubyPosition
-	}
-
-	return st.RubyPosition
-}
-
 // emAscent is how far above its baseline the em box of f stands: its
 // typographic ascender's share of the em, else its ascent's share of its
 // ascent and descent.
@@ -406,7 +394,7 @@ func (t *tree) stackRuby(st *computed.Computed, items []*blockItem, res blockRes
 
 	baseline := base.final.location.y + base.baseline
 	annBaseline := baseline - t.emAscent(st.Font) - below - t.emDescent(f)
-	if rubyPosition(st, ann.node) == computed.RubyUnder {
+	if st.RubyPosition == computed.RubyUnder {
 		annBaseline = baseline + t.emDescent(st.Font) + above + t.emAscent(f)
 	}
 	annTop := annBaseline - t.emAscent(f) - above

@@ -130,6 +130,11 @@ func textIndent(room style.Size) style.Declaration {
 	return said("text-indent", values.Indent{Length: room})
 }
 
+// noEmphasis is text without emphasis marks.
+func noEmphasis() style.Declaration {
+	return said(computed.PropEmphasisStyle, values.Emphasis{None: true})
+}
+
 func unselectable() style.Declaration {
 	return said("user-select", computed.SelectNone)
 }

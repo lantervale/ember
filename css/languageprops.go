@@ -319,7 +319,7 @@ var languageProps = func() map[string]languageProp {
 		"text-decoration-style":       keywords(decorationStyles).prop(),
 		"text-decoration-color":       colourLanguage(false).prop(),
 		computed.PropEmphasisColor:    colourLanguage(false).prop(),
-		computed.PropEmphasisStyle:    reads(readEmphasis).prop(),
+		computed.PropEmphasisStyle:    reads(readEmphasis).writtenAs(emphasisDeclared).prop(),
 		computed.PropEmphasisPosition: plainly(emphasisPositionOf).prop(),
 		"text-decoration-thickness":   reads(one(readThickness)).prop(),
 		"text-underline-offset":       lengthLanguage().prop(),

@@ -4,9 +4,12 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/ui/internal/box"
 )
 
 func rubyPart(part computed.RubyPart) func(*computed.Computed) {
@@ -154,4 +157,60 @@ func TestARubyOnTheFirstLineIsLaidOutInItsStyle(t *testing.T) {
 	assert.True(t, annotationBelow(columns[first]), "the first line's ruby-position: under")
 	assert.False(t, columns[second].column.onFirst)
 	assert.False(t, annotationBelow(columns[second]), "the second line's keeps its own")
+}
+
+func TestTheBaseOfARubyTakesTheFirstLinesStyle(t *testing.T) {
+	base := text("base")
+	ruby := el(dom.Ruby, rubyPart(computed.RubyRoot), base, el(dom.Rt, rubyPart(computed.RubyText), text("an")))
+	paragraph := el(dom.P, width(200), text("foo "), ruby)
+	red := color.Color{R: 1, A: 1}
+	for _, n := range []*dom.Node{paragraph, ruby} {
+		line := dom.Data(n).Style.Clone()
+		line.Color = red
+		dom.Data(n).SetFirstLine(line)
+	}
+
+	tr := lay(el(dom.Div, block, paragraph), 600)
+
+	fragment := fragmentOf(tr.Of[paragraph], "base")
+	require.NotNil(t, fragment)
+	require.NotNil(t, fragment.Style, "it stands on a line a ::first-line styles")
+	assert.Equal(t, red, fragment.Style.Color)
+}
+
+// fragmentOf is the first fragment of the text under b, nil for none.
+func fragmentOf(b *box.Box, text string) *box.Fragment {
+	for i := range b.Lines {
+		if b.Lines[i].Text == text {
+			return &b.Lines[i]
+		}
+	}
+	for _, child := range b.Children {
+		if found := fragmentOf(child, text); found != nil {
+			return found
+		}
+	}
+
+	return nil
+}
+
+func TestAnAnnotationIsAsWideAsItsTextWhateverContainsIt(t *testing.T) {
+	contained := map[string]func(*computed.Computed){
+		"size":               func(st *computed.Computed) { st.Contain = computed.ContainSize },
+		"inline-size":        func(st *computed.Computed) { st.Contain = computed.ContainInlineSize },
+		"a size container":   func(st *computed.Computed) { st.ContainerType = computed.ContainerSize },
+		"content-visibility": func(st *computed.Computed) { st.ContentVisibility = computed.ContentHidden },
+	}
+	for name, style := range contained {
+		t.Run(name, func(t *testing.T) {
+			annotation := el(dom.Rt, rubyPart(computed.RubyText), text("annot"))
+			style(dom.Data(annotation).Style)
+			ruby := el(dom.Ruby, rubyPart(computed.RubyRoot), text("b"), annotation)
+
+			tr := lay(el(dom.Div, block, el(dom.P, width(200), ruby)), 600)
+
+			assert.InDelta(t, 50, tr.Of[annotation].Size.X, 0)
+			assert.InDelta(t, 50, tr.Of[ruby].Size.X, 0, "and its column with it")
+		})
+	}
 }
