@@ -51,7 +51,7 @@ func (d *Document) transformed(n *Node) (*computed.Computed, geom.Vec2, bool) {
 	if shown == nil {
 		return nil, geom.Vec2{}, false
 	}
-	border := n.Box()
+	border := dom.BorderBoxOf(n)
 
 	return shown, geom.V2(border.W, border.H), true
 }
@@ -153,7 +153,7 @@ func (d *Document) BoxesOf(n *Node) (Boxes, bool) {
 		return Boxes{}, false
 	}
 	b := d.tree.Of[n]
-	border := n.Box()
+	border := dom.BorderBoxOf(n)
 	padding := geom.Rect{X: border.X + b.Border.Left, Y: border.Y + b.Border.Top,
 		W: border.W - b.Border.Horizontal(), H: border.H - b.Border.Vertical()}
 	margin := geom.Rect{X: border.X - b.Margin.Left, Y: border.Y - b.Margin.Top,

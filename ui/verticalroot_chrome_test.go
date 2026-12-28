@@ -238,7 +238,7 @@ const rects = () => rows.map(r => { const b = r.getBoundingClientRect(); return 
 				assert.InDelta(t, want[i].Scroll[0], got.X, 1, "%s: scrollX", what)
 				assert.InDelta(t, want[i].Scroll[1], got.Y, 1, "%s: scrollY", what)
 				for j, r := range rows {
-					b := r.Box()
+					b := doc.BorderBox(r)
 					assert.InDelta(t, want[i].Rows[j][0], b.X, 1, "%s: row %d's x", what, j)
 					assert.InDelta(t, want[i].Rows[j][1], b.Y, 1, "%s: row %d's y", what, j)
 				}

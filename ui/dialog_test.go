@@ -110,7 +110,7 @@ func (l *live) key(k input.Key) {
 
 func (l *live) clickAt(n *ui.Node) {
 	in := l.win.Input()
-	in.SetMouse(n.Box().Center())
+	in.SetMouse(l.doc.BorderBox(n).Center())
 	l.frames(1)
 	in.SetMouseButton(input.MouseLeft, true)
 	l.frames(1)
@@ -123,14 +123,14 @@ func TestAModalDialogTrapsTheFocusAndEscapeClosesIt(t *testing.T) {
 	ok, cancel := html.Button(ui.Text("OK")), html.Button(ui.Text("Cancel"))
 	dlg := html.Dialog(html.H2(ui.Text("Delete the tileset?")), ok, cancel)
 	l := liveDoc(t, outside, dlg)
-	require.Zero(t, dlg.Box().W, "closed: not displayed")
+	require.Zero(t, l.doc.BorderBox(dlg).W, "closed: not displayed")
 	l.doc.Focus(outside)
 	l.frames(1)
 
 	l.doc.ShowModal(dlg)
 	l.frames(2)
 	assert.True(t, l.doc.Open(dlg))
-	assert.Greater(t, dlg.Box().W, float32(0))
+	assert.Greater(t, l.doc.BorderBox(dlg).W, float32(0))
 	assert.True(t, l.doc.Focused(ok), "the focus goes to its first control")
 	assert.Equal(t, []string{"Delete the tileset?"}, l.roles(automation.RoleDialog), "named by its heading")
 	l.key(input.KeyTab)
@@ -149,7 +149,7 @@ func TestAModalDialogTrapsTheFocusAndEscapeClosesIt(t *testing.T) {
 	assert.Equal(t, "", l.closed[0].Value)
 	assert.True(t, l.doc.Focused(outside), "the focus goes back")
 	assert.Empty(t, l.roles(automation.RoleDialog))
-	assert.Zero(t, dlg.Box().W)
+	assert.Zero(t, l.doc.BorderBox(dlg).W)
 }
 
 func TestCloseGivesItsValueAndShowIsNotModal(t *testing.T) {
@@ -229,7 +229,8 @@ func TestAClickOnADialogsEmptyPartFocusesNothingNew(t *testing.T) {
 	l.doc.ShowModal(dlg)
 	l.frames(2)
 	require.True(t, l.doc.Focused(field))
-	l.win.Input().SetMouse(geom.V2(dlg.Box().X+dlg.Box().W-10, dlg.Box().Y+dlg.Box().H-10))
+	l.win.Input().SetMouse(geom.V2(l.doc.BorderBox(dlg).X+l.doc.BorderBox(dlg).W-10,
+		l.doc.BorderBox(dlg).Y+l.doc.BorderBox(dlg).H-10))
 	l.frames(1)
 	l.win.Input().SetMouseButton(input.MouseLeft, true)
 	l.frames(1)

@@ -17,14 +17,15 @@ func TestAZoomedDocumentLaysOutInAViewportThatMuchSmaller(t *testing.T) {
 	full := html.Div(css.Style("height: 10px"))
 	l := liveDocWith(t, []ui.DocumentOption{ui.Zoom(2)}, full)
 	assert.Equal(t, float32(2), l.doc.Zoom())
-	assert.Equal(t, float32(304), full.Box().W, "a 640pt window holds 320pt of page at zoom 2, less body's margins")
+	assert.Equal(t, float32(304), l.doc.BorderBox(full).W,
+		"a 640pt window holds 320pt of page at zoom 2, less body's margins")
 	r, ok := l.doc.BoxOf(full)
 	require.True(t, ok)
 	assert.Equal(t, float32(608), r.W, "BoxOf is in window points")
 
 	l.doc.SetZoom(1)
 	l.frames(2)
-	assert.Equal(t, float32(624), full.Box().W)
+	assert.Equal(t, float32(624), l.doc.BorderBox(full).W)
 }
 
 func TestAZoomedDocumentTakesClicksWhereItDrawsThem(t *testing.T) {

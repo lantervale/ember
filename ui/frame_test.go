@@ -16,6 +16,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/errlog"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
@@ -414,7 +415,7 @@ func TestAutomationIDsOfAnIframeAreUnderIt(t *testing.T) {
 		t.Fatalf("no element slot/first among %v", ids)
 	}
 	slot, _ := p.host.BoxOf(p.slot)
-	first := p.first.Box()
+	first := dom.BorderBoxOf(p.first)
 	if want := (geom.Rect{X: slot.X + first.X, Y: slot.Y + first.Y, W: first.W, H: first.H}); found.Bounds != want {
 		t.Fatalf("its bounds are %v, want %v in the window", found.Bounds, want)
 	}
@@ -618,10 +619,10 @@ func TestAnIframesBoxIsReplaced(t *testing.T) {
 			t.Errorf("%s: content box %v by %v, want %v by %v", c.name, r.W, r.H, c.w, c.h)
 		}
 	}
-	if r := plain.Box(); r.W != 304 || r.H != 154 {
+	if r := doc.BorderBox(plain); r.W != 304 || r.H != 154 {
 		t.Errorf("the border box is %v by %v, want 304 by 154", r.W, r.H)
 	}
-	if r := bare.Box(); r.W != 300 || r.H != 150 {
+	if r := doc.BorderBox(bare); r.W != 300 || r.H != 150 {
 		t.Errorf("frameborder 0 leaves a border: %v by %v", r.W, r.H)
 	}
 	if _, ok := doc.BoxOf(none); ok {

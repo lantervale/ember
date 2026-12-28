@@ -28,7 +28,7 @@ func TestASidebarChoosesAPlaceAcrossItsSections(t *testing.T) {
 	assert.Equal(t, 1, s.doc.Selected(side))
 	s.key(input.KeyDown)
 	assert.Equal(t, 2, s.doc.Selected(side), "down into Recent")
-	assert.Greater(t, walls.Box().Y, tilesets.Box().Y+tilesets.Box().H, "under its title")
+	assert.Greater(t, s.doc.BorderBox(walls).Y, s.doc.BorderBox(tilesets).Y+s.doc.BorderBox(tilesets).H, "under its title")
 
 	props := kit.SidebarItem("props.tsj")
 	kit.SetSection(side, "Recent", props, walls)

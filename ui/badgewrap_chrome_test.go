@@ -91,8 +91,8 @@ func TestAPositionedElementDoesNotPartAnElementFromItsEnd(t *testing.T) {
 		var got []float32
 		page.Walk(func(n *ui.Node) bool {
 			if n != page && !n.IsText() && (n.HasClass("framed") || n.HasClass("picture") || n.HasClass("badge")) {
-				at := n.Box()
-				got = append(got, at.X-page.Box().X, at.Y-page.Box().Y, at.W, at.H)
+				at := d.BorderBox(n)
+				got = append(got, at.X-d.BorderBox(page).X, at.Y-d.BorderBox(page).Y, at.W, at.H)
 			}
 
 			return true

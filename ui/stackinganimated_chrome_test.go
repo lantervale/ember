@@ -84,7 +84,7 @@ func TestAnAnimationStacksItsElementAsInChrome(t *testing.T) {
 	d.Layout(size)
 
 	for i, page := range pages {
-		at := page.Box()
+		at := d.BorderBox(page)
 		on := d.ElementAt(geom.V2(at.X+25, at.Y+15))
 		assert.Equal(t, want[i], on == tests[i], names[i])
 	}

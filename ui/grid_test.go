@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
@@ -368,7 +369,7 @@ func longGrid(of gridParts) (*ui.Node, *ui.Node, *ui.Node, []*ui.Node) {
 
 // shows reports whether row is wholly inside sc's view, below head.
 func shows(sc, head, row *ui.Node) bool {
-	v, h, r := sc.Box(), head.Box(), row.Box()
+	v, h, r := dom.BorderBoxOf(sc), dom.BorderBoxOf(head), dom.BorderBoxOf(row)
 	return r.Y >= h.Y+h.H-0.01 && r.Y+r.H <= v.Y+v.H+0.01
 }
 
@@ -380,7 +381,7 @@ func TestTheSelectionScrollsIntoViewBelowAStickyHeader(t *testing.T) {
 		l.key(input.KeyEnd)
 		require.Equal(t, 59, l.doc.Selected(grid))
 		assert.True(t, shows(sc, head, rows[59]), "End brings the last row into view")
-		assert.InDelta(t, sc.Box().Y, head.Box().Y, 0.01, "under the header stuck at the top")
+		assert.InDelta(t, l.doc.BorderBox(sc).Y, l.doc.BorderBox(head).Y, 0.01, "under the header stuck at the top")
 		l.key(input.KeyHome)
 		assert.True(t, shows(sc, head, rows[0]), "Home brings the first back, not under the header")
 

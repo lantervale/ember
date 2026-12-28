@@ -82,7 +82,7 @@ func TestAPictureIsDecodedAtTheSizeItIsShownAt(t *testing.T) {
 		require.True(t, ok)
 		assert.Equal(t, geom.V2(400, 300), size, "its natural size is the file's")
 		assert.Equal(t, geom.V2(400, 300), d.images["view.png"].Size())
-		assert.Equal(t, geom.V2(40, 30), geom.V2(view.Box().W, view.Box().H), "laid out by its natural ratio")
+		assert.Equal(t, geom.V2(40, 30), geom.V2(d.BorderBox(view).W, d.BorderBox(view).H), "laid out by its natural ratio")
 		assert.Empty(t, d.Warnings())
 	}
 }
@@ -157,7 +157,7 @@ func TestAFetchedPictureLandsAtTheSizeItIsShownAt(t *testing.T) {
 	w := shownInWindow(t, d, 1)
 
 	assert.Equal(t, image.Pt(40, 30), texturePixels(t, d, "https://art.test/view.png"))
-	assert.Equal(t, geom.V2(40, 30), geom.V2(view.Box().W, view.Box().H))
+	assert.Equal(t, geom.V2(40, 30), geom.V2(d.BorderBox(view).W, d.BorderBox(view).H))
 	assert.Equal(t, ImageReady, d.ImageState("https://art.test/view.png"))
 
 	view.SetAttr("style", "width: 200px")

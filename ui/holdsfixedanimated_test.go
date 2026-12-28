@@ -103,7 +103,7 @@ func TestAnAnimatedElementHoldsFixedBoxesAsInChrome(t *testing.T) {
 						doc.Layout(geom.V2(400, 300))
 						inside := box.Children()
 
-						return [2]bool{inside[0].Box().X > 100, inside[1].Box().X > 100}
+						return [2]bool{doc.BorderBox(inside[0]).X > 100, doc.BorderBox(inside[1]).X > 100}
 					}
 
 					assert.Equal(t, [2]bool{}, held(""), "before")
@@ -147,10 +147,10 @@ func TestAnElementGivesFixedBoxesBackOnceItsMoveEnds(t *testing.T) {
 
 			box.SetAttr("style", c.after)
 			l.frames(10)
-			assert.InDelta(t, 130, fixed.Box().X, 0.01, "while it runs")
+			assert.InDelta(t, 130, l.doc.BorderBox(fixed).X, 0.01, "while it runs")
 
 			l.frames(40)
-			assert.InDelta(t, 30, fixed.Box().X, 0.01, "once it ended")
+			assert.InDelta(t, 30, l.doc.BorderBox(fixed).X, 0.01, "once it ended")
 		})
 	}
 }

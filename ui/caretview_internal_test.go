@@ -114,7 +114,7 @@ func TestAClickPutsATextareasCaretOnTheLineUnderItAndADragPastItsEdgeScrolls(t *
 	note := Textarea(Attr("rows", "4"), Text(strings.Repeat("row\n", 12)+"last"))
 	d, w, in := typed(t, note)
 	hit(w, in, docEdge(false)...)
-	r := note.Box()
+	r := d.BorderBox(note)
 	m := textOf(d.machine(note))
 	line := func() int { return m.Layout.Line(m.Editor.Caret()) }
 	a, ok := m.Layout.(*area)

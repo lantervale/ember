@@ -19,13 +19,13 @@ func TestAnAlertIsAnsweredByItsButtonsOrEscape(t *testing.T) {
 	behind := kit.Button("Behind")
 	s := show(t, behind, a)
 	closed := watch[ui.Closed](s)
-	require.Zero(t, a.Box().W, "hidden until shown")
+	require.Zero(t, s.doc.BorderBox(a).W, "hidden until shown")
 
 	s.doc.ShowModal(a)
 	s.frames(2)
-	assert.Greater(t, a.Box().W, float32(380-1))
+	assert.Greater(t, s.doc.BorderBox(a).W, float32(380-1))
 	assert.True(t, s.doc.Focused(save), "the primary button takes the focus")
-	assert.Less(t, dont.Box().X, cancel.Box().X, "a destructive button stands on the left")
+	assert.Less(t, s.doc.BorderBox(dont).X, s.doc.BorderBox(cancel).X, "a destructive button stands on the left")
 	assert.Equal(t, automation.RoleDialog, s.element(t, "Save the tileset?").Role)
 
 	s.click(behind)
@@ -54,7 +54,7 @@ func TestADestructiveAlertFocusesItsSafeButtonAndIsNamedByItsTitle(t *testing.T)
 	s.doc.ShowModal(a)
 	s.frames(2)
 	assert.True(t, s.doc.Focused(keep), "without a primary, the first button that isn't destructive takes the focus")
-	assert.Less(t, replace.Box().X, keep.Box().X, "the destructive one stays on the left")
+	assert.Less(t, s.doc.BorderBox(replace).X, s.doc.BorderBox(keep).X, "the destructive one stays on the left")
 	assert.Equal(t, "replace-it", s.element(t, "Replace it?").ID)
 }
 

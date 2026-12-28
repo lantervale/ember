@@ -34,12 +34,12 @@ func TestAPositionedElementInColumnsMovesUnderBoxesThatStandStill(t *testing.T) 
 	}
 
 	kept, button, beside, out := page("boxed")
-	place, was := beside.Box(), out.Box()
+	place, was := kept.BorderBox(beside), kept.BorderBox(out)
 	button.AddClass("contents")
 	kept.Layout(size)
-	require.Equal(t, place, beside.Box(), "it stands still")
+	require.Equal(t, place, kept.BorderBox(beside), "it stands still")
 
 	_, _, _, want := page("contents")
-	require.NotEqual(t, was, want.Box())
-	assert.Equal(t, want.Box(), out.Box())
+	require.NotEqual(t, was, dom.BorderBoxOf(want))
+	assert.Equal(t, dom.BorderBoxOf(want), dom.BorderBoxOf(out))
 }

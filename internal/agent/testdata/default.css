@@ -133,29 +133,30 @@ button, input[type="button"], input[type="submit"], input[type="reset"] {
 }
 input[type="checkbox"], input[type="radio"] { border: 0; background-color: transparent; }
 /* A control's own look, while its appearance isn't none (:-ember-native); with none it is drawn from the rules
-   above, Chrome's for every control. */
+   above, Chrome's for every control. Its frame (:-ember-plain) goes too once the page sets its border or its
+   background. */
 button { padding: 1px 6px; text-align: center; }
-button:-ember-native {
+button:-ember-plain {
   border: 1px solid light-dark(#767676, #6b6b6b); border-radius: 3px; background-color: ButtonFace;
 }
-button:hover:-ember-native { background-color: light-dark(#e5e5e5, ButtonFace); }
-button:active:-ember-native { background-color: light-dark(#f5f5f5, ButtonFace); }
+button:hover:-ember-plain { background-color: light-dark(#e5e5e5, ButtonFace); }
+button:active:-ember-plain { background-color: light-dark(#f5f5f5, ButtonFace); }
 input, select, textarea { padding: 1px 2px; }
-input:-ember-native, select:-ember-native, textarea:-ember-native {
+input:-ember-plain, select:-ember-plain, textarea:-ember-plain {
   border: 1px solid light-dark(#767676, #858585); border-radius: 2px; background-color: Field;
 }
 input[type="button"], input[type="submit"], input[type="reset"] {
   padding: 1px 6px; text-align: center; cursor: default;
 }
-input[type="button"]:-ember-native, input[type="submit"]:-ember-native, input[type="reset"]:-ember-native {
+input[type="button"]:-ember-plain, input[type="submit"]:-ember-plain, input[type="reset"]:-ember-plain {
   border-color: light-dark(#767676, #6b6b6b); border-radius: 3px; background-color: ButtonFace;
 }
-input[type="button"]:hover:-ember-native, input[type="submit"]:hover:-ember-native,
-input[type="reset"]:hover:-ember-native {
+input[type="button"]:hover:-ember-plain, input[type="submit"]:hover:-ember-plain,
+input[type="reset"]:hover:-ember-plain {
   background-color: light-dark(#e5e5e5, ButtonFace);
 }
-input[type="button"]:active:-ember-native, input[type="submit"]:active:-ember-native,
-input[type="reset"]:active:-ember-native {
+input[type="button"]:active:-ember-plain, input[type="submit"]:active:-ember-plain,
+input[type="reset"]:active:-ember-plain {
   background-color: light-dark(#f5f5f5, ButtonFace);
 }
 ::placeholder { color: #757575; }

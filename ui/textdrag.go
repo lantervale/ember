@@ -129,8 +129,8 @@ func (d *Document) fieldCorner(n *Node, t *control.Text, from int, at geom.Vec2)
 		return at
 	}
 	c := b.ContentRect()
-	x := n.Box().X + c.X - b.Scroll.X + t.Layout.X(from)
-	y := n.Box().Y + c.Y
+	x := dom.BorderBoxOf(n).X + c.X - b.Scroll.X + t.Layout.X(from)
+	y := dom.BorderBoxOf(n).Y + c.Y
 	if a, ok := t.Layout.(*area); ok {
 		row := a.Row(a.Line(from))
 		y += row.Y - b.Scroll.Y

@@ -114,7 +114,7 @@ func TestJustifiedTextTakesRoomBesideSignsAsInChrome(t *testing.T) {
 	compared := 0
 	for i, s := range samples {
 		characters := []rune(s.text)
-		top := written[i].Box().Y
+		top := d.BorderBox(written[i]).Y
 		for k := range characters {
 			followsLetter := k > 0 && characters[k-1] < 0x2000 && characters[k-1] != ' ' && characters[k-1] != '\u00a0' ||
 				k > 0 && characters[k-1] >= 0xac00 && characters[k-1] < 0xd7a4

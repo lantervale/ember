@@ -28,8 +28,8 @@ legend::before { content: "+"; display: inline-block; width: 12px; height: 12px;
 
 	before, _, ok := ui.Generated(d, legend, false)
 	require.True(t, ok)
-	text := legend.Children()[0].Box()
+	text := d.BorderBox(legend.Children()[0])
 	assert.InDelta(t, before.Y, text.Y+text.H-before.H, 4, "on the text's line")
 	assert.InDelta(t, before.X+before.W, text.X, 0.01, "before the text")
-	assert.Equal(t, float32(20), legend.Box().H, "one line high")
+	assert.Equal(t, float32(20), d.BorderBox(legend).H, "one line high")
 }

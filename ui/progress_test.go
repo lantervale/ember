@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -161,7 +162,7 @@ func TestShowProgressReadsBackAndGivesNoLook(t *testing.T) {
 	bare := ui.Element("x-bare", ui.ShowProgress(), ui.Text("50%"))
 	word := html.Span(ui.Text("50%"))
 	liveDoc(t, html.Div(bare), html.Div(word))
-	assert.InDelta(t, word.Box().W, bare.Box().W, 0.01, "what is in it shows, and nothing else")
+	assert.InDelta(t, dom.BorderBoxOf(word).W, dom.BorderBoxOf(bare).W, 0.01, "what is in it shows, and nothing else")
 }
 
 func TestASheetSizesAProgresssFillByItsValue(t *testing.T) {
@@ -170,9 +171,9 @@ x-bar { --share: calc(attr(value type(<number>), 0) / attr(max type(<number>), 1
 	fill := html.Span(ui.Class("fill"))
 	n := neutralProgress(ui.Value("30"), ui.Attr("max", "120"), fill)
 	l := liveDocWith(t, []ui.DocumentOption{css.CSS(sheet)}, n)
-	assert.InDelta(t, 25, fill.Box().W, 0.01)
+	assert.InDelta(t, 25, l.doc.BorderBox(fill).W, 0.01)
 
 	n.SetAttr("value", "90")
 	l.frames(2)
-	assert.InDelta(t, 75, fill.Box().W, 0.01)
+	assert.InDelta(t, 75, l.doc.BorderBox(fill).W, 0.01)
 }

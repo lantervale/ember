@@ -150,5 +150,12 @@ func names() []move.Rule {
 			From:       ember + "ui",
 			OnArgument: []string{"Node.Remove"},
 		},
+		{
+			Name: "box",
+			About: "a page says where its nodes are: n.Box() is doc.BorderBox(n), for the one Document at hand; " +
+				"where another holds n, the box is empty",
+			From:     ember + "ui",
+			OnBeside: map[string]string{"Node.Box": "Document.BorderBox"},
+		},
 	}
 }

@@ -129,7 +129,7 @@ func holdsStaticPlaces(t *testing.T, sheet string, places staticPlaces) {
 	d.Layout(size)
 
 	for i, page := range pages {
-		from, at := page.Box(), tips[i].Box()
+		from, at := d.BorderBox(page), d.BorderBox(tips[i])
 		assert.InDeltaSlice(t, want[i], []float32{at.X - from.X, at.Y - from.Y}, 0.6, names[i])
 	}
 }

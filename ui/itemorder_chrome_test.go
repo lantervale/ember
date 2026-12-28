@@ -93,7 +93,7 @@ func TestItemsPaintInTheirOrder(t *testing.T) {
 
 			return true
 		})
-		at := page.Box()
+		at := d.BorderBox(page)
 		on := d.ElementAt(geom.V2(at.X+60, at.Y+30))
 		assert.Equal(t, want[i], slices.Index(all, on), names[i])
 	}

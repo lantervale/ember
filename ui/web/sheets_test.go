@@ -94,9 +94,9 @@ func TestADocumentImportsTheSheetsOfTheWeb(t *testing.T) {
 	size := geom.V2(400, 300)
 	require.Eventually(t, func() bool {
 		d.Layout(size)
-		return d.SheetsLoading() == 0 && box.Box().W == 120
+		return d.SheetsLoading() == 0 && d.BorderBox(box).W == 120
 	}, 5*time.Second, 5*time.Millisecond, "the imported sheets never landed")
-	assert.InDelta(t, 10, box.Box().H, 0.01)
+	assert.InDelta(t, 10, d.BorderBox(box).H, 0.01)
 	require.Len(t, d.Warnings(), 1)
 	assert.ErrorContains(t, d.Warnings()[0], "plain.css: web: the sheet is text/plain, not text/css")
 }

@@ -87,7 +87,7 @@ func TestAPositionedElementPartsTheTextsRoundIt(t *testing.T) {
 		var got []float32
 		page.Walk(func(n *ui.Node) bool {
 			if n != page && !n.IsText() && !n.HasClass("tip") {
-				got = append(got, n.Box().X-page.Box().X, n.Box().W)
+				got = append(got, d.BorderBox(n).X-d.BorderBox(page).X, d.BorderBox(n).W)
 			}
 
 			return true

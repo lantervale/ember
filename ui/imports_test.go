@@ -56,7 +56,7 @@ func settled(t *testing.T, d *ui.Document, n *ui.Node, size geom.Vec2) float32 {
 		return d.SheetsLoading() == 0
 	}, 5*time.Second, time.Millisecond)
 	d.Layout(size)
-	return n.Box().W
+	return d.BorderBox(n).W
 }
 
 func TestADocumentFollowsItsSheetsImports(t *testing.T) {
@@ -70,9 +70,9 @@ func TestADocumentFollowsItsSheetsImports(t *testing.T) {
 	d.Body().Append(box)
 	size := geom.V2(800, 600)
 	d.Layout(size)
-	assert.InDelta(t, 300, box.Box().W, 0.01, "the sheet shows before what it imports lands")
+	assert.InDelta(t, 300, d.BorderBox(box).W, 0.01, "the sheet shows before what it imports lands")
 	assert.InDelta(t, 300, settled(t, d, box, size), 0.01, "a rule after the import wins by order")
-	assert.InDelta(t, 20, box.Box().H, 0.01, "an imported rule wins by specificity")
+	assert.InDelta(t, 20, d.BorderBox(box).H, 0.01, "an imported rule wins by specificity")
 	assert.Equal(t, []string{"https://site.test/css/a.css", "https://site.test/css/parts/b.css"}, srv.asks())
 	assert.Equal(t, "https://site.test/css/a.css", srv.by["https://site.test/css/parts/b.css"],
 		"a request says the sheet that imports")
@@ -89,7 +89,7 @@ func TestAnImportsMediaFollowsTheViewport(t *testing.T) {
 	d.Body().Append(box)
 	assert.InDelta(t, 400, settled(t, d, box, geom.V2(800, 600)), 0.01)
 	d.Layout(geom.V2(600, 600))
-	assert.InDelta(t, 9, box.Box().W, 0.01, "out of its media the import's rules are not")
+	assert.InDelta(t, 9, d.BorderBox(box).W, 0.01, "out of its media the import's rules are not")
 	assert.Empty(t, d.Warnings())
 }
 
@@ -116,7 +116,7 @@ func TestACycleOfImportsIsStopped(t *testing.T) {
 		css.CSS(`@import url(a.css);`, ui.From("https://site.test/index.css")))
 	d.Body().Append(box)
 	assert.InDelta(t, 100, settled(t, d, box, geom.V2(800, 600)), 0.01)
-	assert.InDelta(t, 5, box.Box().H, 0.01)
+	assert.InDelta(t, 5, d.BorderBox(box).H, 0.01)
 	assert.ElementsMatch(t, []string{"https://site.test/a.css", "https://site.test/b.css"}, srv.asks())
 	assert.Len(t, d.Warnings(), 2)
 	for _, w := range d.Warnings() {
@@ -152,7 +152,7 @@ func TestWithoutAFetcherAnImportIsAWarning(t *testing.T) {
 	d := usual.Document(css.CSS(`@import url(a.css); .box { width: 100px; }`))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
-	assert.InDelta(t, 100, box.Box().W, 0.01)
+	assert.InDelta(t, 100, d.BorderBox(box).W, 0.01)
 	assert.Zero(t, d.SheetsLoading())
 	require.Len(t, d.Warnings(), 1)
 	assert.EqualError(t, d.Warnings()[0], `ui: @import a.css is not followed; fetch it with css.FetchSheets`)
@@ -175,9 +175,9 @@ func TestAnImportedSheetIsDecodedAsCSSSyntaxSays(t *testing.T) {
 	require.Eventually(t, func() bool { return settled(t, d, the, geom.V2(800, 600)) == 20 },
 		5*time.Second, time.Millisecond,
 		"the sheet it imports falls back to the importing sheet's encoding")
-	assert.InDelta(t, 10, cafe.Box().W, 0.01, "decoded in the encoding of the sheet that imports it")
-	assert.InDelta(t, 30, peace.Box().W, 0.01, "its own @charset first")
-	assert.InDelta(t, 40, bom.Box().W, 0.01, "a byte order mark before all")
+	assert.InDelta(t, 10, d.BorderBox(cafe).W, 0.01, "decoded in the encoding of the sheet that imports it")
+	assert.InDelta(t, 30, d.BorderBox(peace).W, 0.01, "its own @charset first")
+	assert.InDelta(t, 40, d.BorderBox(bom).W, 0.01, "a byte order mark before all")
 	assert.Empty(t, d.Warnings())
 }
 
@@ -187,7 +187,7 @@ func TestAStylesheetIsDecodedAsCSSSyntaxSays(t *testing.T) {
 	d := usual.Document(css.Stylesheet(files, "ui/screen.css"))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
-	assert.InDelta(t, 50, box.Box().W, 0.01, "its byte order mark is no part of its first rule")
+	assert.InDelta(t, 50, d.BorderBox(box).W, 0.01, "its byte order mark is no part of its first rule")
 }
 
 func TestAStylesheetImportsFromItsFileSystem(t *testing.T) {
@@ -200,8 +200,8 @@ func TestAStylesheetImportsFromItsFileSystem(t *testing.T) {
 	d := usual.Document(css.Stylesheet(files, "ui/screen.css"))
 	d.Body().Append(box)
 	d.Layout(geom.V2(800, 600))
-	assert.InDelta(t, 120, box.Box().W, 0.01, "read at once, beside the sheet that imports")
-	assert.InDelta(t, 10, box.Box().H, 0.01)
+	assert.InDelta(t, 120, d.BorderBox(box).W, 0.01, "read at once, beside the sheet that imports")
+	assert.InDelta(t, 10, d.BorderBox(box).H, 0.01)
 	assert.Empty(t, d.Warnings())
 }
 

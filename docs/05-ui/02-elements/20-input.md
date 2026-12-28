@@ -56,6 +56,8 @@ No spin buttons on `number`, no clear button on `search`: `kit.NumberField` and 
 
 A range's `background-color` paints its track and its `color` its idle thumb.
 
+Set a border or a background on a text field, and its corners are yours to set too ([styling a control](../03-css.md#controls-drawn-from-their-css)).
+
 | Event | When |
 |---|---|
 | `ui.Edited{Node}` | every keystroke in a text field, every step of a range, a checkbox toggled, a radio checked |

@@ -40,7 +40,7 @@ func TestAPressBeyondAFieldsLinesGoesToTheEndsOfItsTextButOnWindows(t *testing.T
 				l := selectableDoc(t, "", n)
 				press := func(y float32) int {
 					l.frames(60)
-					l.down(geom.V2(n.Box().X+40, n.Box().Y+y))
+					l.down(geom.V2(l.doc.BorderBox(n).X+40, l.doc.BorderBox(n).Y+y))
 					l.up()
 					caret, _ := l.doc.SelectionRange(n)
 
@@ -73,7 +73,7 @@ func TestAPressInACentredFieldFindsTheCharacterUnderIt(t *testing.T) {
 	l := selectableDoc(t, "", n)
 	press := func(x float32) int {
 		l.frames(60)
-		l.down(geom.V2(n.Box().X+x, n.Box().Y+10))
+		l.down(geom.V2(l.doc.BorderBox(n).X+x, l.doc.BorderBox(n).Y+10))
 		l.up()
 		caret, _ := l.doc.SelectionRange(n)
 

@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 )
@@ -29,10 +30,10 @@ func files() (*ui.Node, []*ui.Node) {
 func TestThumbnailsLayTheirCellsOutInLines(t *testing.T) {
 	g, cells := files()
 	show(t, g)
-	assert.Equal(t, float32(108), cells[0].Box().W, "118 a cell, 5 of margin each side")
-	assert.Equal(t, float32(102), cells[0].Box().H)
-	assert.Equal(t, cells[0].Box().Y, cells[2].Box().Y, "three to a line in 400 points")
-	assert.Greater(t, cells[3].Box().Y, cells[0].Box().Y)
+	assert.Equal(t, float32(108), dom.BorderBoxOf(cells[0]).W, "118 a cell, 5 of margin each side")
+	assert.Equal(t, float32(102), dom.BorderBoxOf(cells[0]).H)
+	assert.Equal(t, dom.BorderBoxOf(cells[0]).Y, dom.BorderBoxOf(cells[2]).Y, "three to a line in 400 points")
+	assert.Greater(t, dom.BorderBoxOf(cells[3]).Y, dom.BorderBoxOf(cells[0]).Y)
 }
 
 func TestThumbnailsSelectByClickAndActivateByADoubleClick(t *testing.T) {
@@ -66,6 +67,6 @@ func TestThumbnailsAreWalkedALineAtATime(t *testing.T) {
 func TestThumbnailSizeSetsTheCells(t *testing.T) {
 	g := kit.Thumbnails(kit.ThumbnailSize(80, 90), kit.Thumbnail("a", ""))
 	show(t, g)
-	assert.Equal(t, float32(70), g.Children()[0].Box().W)
-	assert.Equal(t, float32(80), g.Children()[0].Box().H)
+	assert.Equal(t, float32(70), dom.BorderBoxOf(g.Children()[0]).W)
+	assert.Equal(t, float32(80), dom.BorderBoxOf(g.Children()[0]).H)
 }

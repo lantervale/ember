@@ -60,14 +60,14 @@ func TestKeyframesFollowWhatTheyReadAsInChrome(t *testing.T) {
 			// An animation that has just started is matched once more at the next change.
 			parent.AddClass("settled")
 			doc.Layout(small)
-			assert.InDelta(t, c.was, box.Box().W, 0.01)
+			assert.InDelta(t, c.was, doc.BorderBox(box).W, 0.01)
 
 			if c.change != nil {
 				c.change(parent, box)
 			}
 			doc.Layout(c.to)
 
-			assert.InDelta(t, c.then, box.Box().W, 0.01)
+			assert.InDelta(t, c.then, doc.BorderBox(box).W, 0.01)
 		})
 	}
 }

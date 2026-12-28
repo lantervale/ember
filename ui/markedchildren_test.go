@@ -177,7 +177,7 @@ func TestPagesOfLongListsRestyleAsFreshOnes(t *testing.T) {
 				got, wanted := dom.Data(all[i]), dom.Data(want)
 				require.Equal(t, wanted.Style == nil, got.Style == nil, at)
 				require.True(t, wanted.Style == nil || wanted.Style.Equal(got.Style), at)
-				require.Equal(t, want.Box(), all[i].Box(), at)
+				require.Equal(t, dom.BorderBoxOf(want), dom.BorderBoxOf(all[i]), at)
 				if got.Style != nil {
 					require.Zero(t, got.Dirty, "%s is left marked", at)
 				}
@@ -274,7 +274,7 @@ func TestARowBesideAMarkedOneFollowsWhicheverWasMarkedFirst(t *testing.T) {
 		}
 		doc.Layout(geom.V2(400, 300))
 
-		assert.InDelta(t, 20, rows[11].Box().W, 0.01, "marked in the order %v", order)
-		assert.InDelta(t, 10, rows[31].Box().W, 0.01)
+		assert.InDelta(t, 20, doc.BorderBox(rows[11]).W, 0.01, "marked in the order %v", order)
+		assert.InDelta(t, 10, doc.BorderBox(rows[31]).W, 0.01)
 	}
 }

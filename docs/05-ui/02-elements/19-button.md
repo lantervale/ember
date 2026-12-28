@@ -19,6 +19,8 @@ html.Button(ui.Text("Delete"), ui.Disabled())
 | `button:hover`, `button:active` | `#e5e5e5`, `#f5f5f5` |
 | `button:disabled` | text, background and border at 30% |
 
+Set a border or a background on a button, and its corners are yours to set too ([styling a control](../03-css.md#controls-drawn-from-their-css)).
+
 | Event | When |
 |---|---|
 | `ui.Clicked{Node}` | a click, Enter or Space while focused, the pad's South, or automation's press |
