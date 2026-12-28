@@ -128,6 +128,9 @@ type Document struct {
 	trans      *cascade.Transitions
 	// styledAt is changesNow as the styles were last worked out.
 	styledAt [2]uint64
+	// restated is set once a control changed since, whose states the styles are worked
+	// out with (validate), though no node is marked for it.
+	restated bool
 	// look are the sets Defaults gave; lookGiven is set by Defaults, of no set too.
 	look      []style.Stylesheet
 	lookGiven bool
@@ -690,7 +693,7 @@ func dropNode(s []*Node, n *Node) []*Node {
 // changed, a Shadow text's from its element's.
 func (d *Document) style() {
 	defer d.styled(d.begin("style", ""))
-	defer func() { d.styledAt = d.changesNow() }()
+	defer func() { d.styledAt, d.restated = d.changesNow(), false }()
 	d.take()
 	d.pin()
 	if restructured(d.html) {
