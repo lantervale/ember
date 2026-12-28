@@ -61,3 +61,41 @@ func TestALineFadesWithTheTextItIsUnder(t *testing.T) {
 		assert.Same(t, dom.Data(n).Style, dom.Data(n).Shown, "nothing moves on it any more")
 	}
 }
+
+// A colour that stands still for some frames, by its steps, a pause or keyframes alike, is the
+// line's at each of them, under the elements in the text as under the text.
+func TestALineIsOfAColourThatStandsStillInItsFade(t *testing.T) {
+	for _, fade := range []string{
+		"transition: color 0.5s linear",
+		"transition: color 0.5s steps(4)",
+		"animation: fades 0.5s linear",
+		"animation: fades 0.5s steps(3)",
+		"animation: holds 0.5s linear",
+		"animation: fades 10s linear -1s paused",
+		"animation: fades 0.3s linear both",
+	} {
+		t.Run(fade, func(t *testing.T) {
+			deep := html.B(ui.Text("deep"))
+			red := html.Span(ui.Class("red"), deep)
+			link := html.Span(ui.Class("link"), ui.Text("link"), red)
+			page := html.Div(link)
+			l := liveDocWith(t, []ui.DocumentOption{css.CSS(`
+				.link { color: rgb(0, 0, 0); text-decoration: underline; }
+				.on .link { color: rgb(200, 100, 0); ` + fade + `; }
+				.red { color: rgb(200, 0, 0); }
+				@keyframes fades { from { color: rgb(0, 0, 90); } to { color: rgb(0, 200, 90); } }
+				@keyframes holds { 20%, 80% { color: rgb(0, 200, 90); } }
+			`)}, page)
+			l.frames(3)
+			page.AddClass("on")
+
+			for frame := range 40 {
+				l.frames(1)
+				text := dom.Data(link).Shown.Color
+				for _, n := range []*ui.Node{link, red, deep} {
+					assert.Equal(t, text, dom.Data(n).Shown.Decorations[0].Color, "frame %d", frame)
+				}
+			}
+		})
+	}
+}
