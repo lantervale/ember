@@ -14,23 +14,24 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 	"golang.org/x/image/font/sfnt"
 
+	"github.com/lantervale/ember/internal/fontfile"
 	"github.com/lantervale/ember/internal/shape"
 )
 
-func features(t *testing.T) (*sfnt.Font, []byte) { return testFont(t, "go-features.ttf") }
+func features(t *testing.T) (*fontfile.Font, []byte) { return testFont(t, "go-features.ttf") }
 
-func testFont(t *testing.T, name string) (*sfnt.Font, []byte) {
+func testFont(t *testing.T, name string) (*fontfile.Font, []byte) {
 	t.Helper()
 	ttf, err := os.ReadFile("testdata/" + name)
 	require.NoError(t, err)
-	f, err := sfnt.Parse(ttf)
+	f, err := fontfile.Parse(ttf)
 	require.NoError(t, err)
 	return f, ttf
 }
 
 // run is text's glyphs as the font's cmap has them, each of its rune's
 // cluster, a mark of its base's.
-func run(t *testing.T, f *sfnt.Font, text string) []shape.Glyph {
+func run(t *testing.T, f *fontfile.Font, text string) []shape.Glyph {
 	t.Helper()
 	var buf sfnt.Buffer
 	var out []shape.Glyph
@@ -96,7 +97,7 @@ func TestARunIsShapedAsHarfBuzzShapesIt(t *testing.T) {
 }
 
 func TestAFontWithoutLayoutTouchesNothing(t *testing.T) {
-	src, err := sfnt.Parse(goregular.TTF)
+	src, err := fontfile.Parse(goregular.TTF)
 	require.NoError(t, err)
 	p := shape.Parse(src, goregular.TTF).Plan(shape.MakeTag("latn"), "smcp,tnum")
 	glyphs := run(t, src, "office")
@@ -254,7 +255,7 @@ func TestTheMachinesRightToLeftFacesShapeAsHarfBuzzShapesThem(t *testing.T) {
 		if rerr != nil {
 			continue
 		}
-		src, perr := sfnt.Parse(ttf)
+		src, perr := fontfile.Parse(ttf)
 		require.NoError(t, perr)
 		f := shape.Parse(src, ttf)
 		for _, text := range texts {

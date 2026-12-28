@@ -40,11 +40,6 @@ type blockItem struct {
 	baseline float32
 }
 
-func blockEstablishesBFC(st *computed.Computed) bool {
-	return isScrollContainer(st) || st.AlignContent != computed.AlignNormal || st.FlowRoot || st.Table || st.Multicol() ||
-		st.ContainerType != computed.ContainerNormal || st.LineClamp > 0 || st.ClampAuto
-}
-
 // ratioGrows reports a block whose height its aspect-ratio gives, its
 // height and min-height auto, and which is no scroll container: the
 // ratio's height is definite for what it holds, and its content may grow
@@ -92,7 +87,7 @@ func (t *tree) block(n *node, in input, ctx *blockContext) output {
 	}
 	sub := in
 	sub.known = styled
-	if ctx == nil || blockEstablishesBFC(st) {
+	if ctx == nil || st.KeepsFloats() {
 		ctx = newRootContext()
 	}
 	return t.blockInner(n, sub, ctx)
@@ -129,7 +124,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 		percentBasis.h = mMax(sz.h, minSize.h)
 	}
 	contentBoxSize := percentBasis.mSub(inset.sum())
-	newBFC := blockEstablishesBFC(st)
+	newBFC := st.KeepsFloats()
 	oof := outOfFlow(st.Position)
 	adjoin := [2]bool{
 		in.collapsible[0] && !newBFC && !oof && padding.t == 0 && border.t == 0,
@@ -332,7 +327,10 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 	if paddedOverflow(st) {
 		res.overflow = res.overflow.union(rect{r: rPadding.r, b: rPadding.b})
 	}
-	if lines, _ := st.Clamp(); lines != 0 && res.clamped && !isScrollContainer(st) {
+	lines, keeps := st.Clamp()
+	clamps := lines != 0 && res.clamped
+	n.cutsFloats = clamps && !keeps
+	if clamps && !isScrollContainer(st) {
 		// nothing past the clamp is scrolled to in the boxes above, as in Chrome; a scroller
 		// that clamps its own lines still scrolls to them all
 		end := fmax(final.h, res.height) - rBorder.vertical() - gutter.vertical()
@@ -494,7 +492,7 @@ func (t *tree) blockItems(n *node, inner size) []*blockItem {
 		styledMin := ratioThrough(resolveMinSize(st, inner).mAdd(adj), ratio, through)
 		styledMax := ratioThrough(resolveMaxSize(st, inner).mAdd(adj), ratio, through)
 		same := st.Display == computed.Block && !outOfFlow(st.Position) && st.Float == computed.FloatNone &&
-			!blockEstablishesBFC(st) && !standsBesideFloats(k) && k.inner == nil
+			!st.KeepsFloats() && !standsBesideFloats(k) && k.inner == nil
 		stretchedMin := stretched(styledMin, st.MinSize, st, inner)
 		stretchedMax := stretched(styledMax, st.MaxSize, st, inner)
 		items = append(items, blockItem{

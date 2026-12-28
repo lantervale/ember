@@ -703,6 +703,8 @@ type entry struct {
 	// bars is the order of the scrollbars of the context a box painted in
 	// its place belongs to, kept for when it is drawn again alone.
 	bars *barOrder
+	// cut is where a line clamp ends the floats of the flow b is in, nil out of one.
+	cut *clip
 }
 
 // layers are a stacking context's descendants in paint order.
@@ -1009,6 +1011,7 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		run = append(run[:len(run):len(run)], extra)
 	}
 	see := p.sight(inner)
+	cut := p.clampCut(e, origin)
 	from := outer.marks()
 	items := b.Kind == box.Element && holdsItems(shown(b))
 	if items && b.Shuffled {
@@ -1024,6 +1027,9 @@ func (p *painter) collect(e entry, own, outer *layers) {
 		ce := entry{b: c, at: at, clip: p.cutByClip(c, st, at, p.placedClip(c, st, inner))}
 		if st.TablePart == computed.TableCaption && shown(b).Table {
 			ce.clip = e.clip
+		}
+		if cut != nil {
+			p.cutByClamp(&ce, st, b, cut)
 		}
 		if c.Discarded {
 			p.collectPositioned(ce, outer)

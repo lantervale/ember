@@ -2438,7 +2438,30 @@ func (c *inlineContent) unitEnd(i int) int {
 			}
 		}
 	}
+	if end < len(c.pieces) && c.pieces[end].kind == atomic {
+		return c.startsWith(i, end)
+	}
+
 	return end
+}
+
+// startsWith is where the unit starting at piece i ends that comes to the atomic box at: the
+// starts of the elements the box is first in go to its line with it, so the unit ends before
+// them, or is they and the box where it is nothing else.
+func (c *inlineContent) startsWith(i, at int) int {
+	first := at
+	for k := at - 1; k >= i; k-- {
+		if c.edgeAt(k, true) {
+			first = k
+		} else if c.pieces[k].kind != anchor {
+			break
+		}
+	}
+	if first == i {
+		return c.endsAfter(at + 1)
+	}
+
+	return first
 }
 
 // rubyEnd is where the unit the start edge of a ruby, piece i, begins
@@ -2466,21 +2489,29 @@ func (c *inlineContent) rubyEnd(i int) (int, bool) {
 	return end, true
 }
 
-// endsAfter is the first piece from i on past the end edges of elements that stand there,
-// with the anchors of what they hold out of the flow last.
+// endsAfter is the first piece from i on, right after an atomic box, that is none of these: the
+// end of an element, one that holds nothing, the anchor of one out of the flow. No line breaks
+// between the box and them.
 func (c *inlineContent) endsAfter(i int) int {
-	after := i
-	for ; i < len(c.pieces); i++ {
-		switch {
-		case c.edgeAt(i, false):
-			after = i + 1
-		case c.pieces[i].kind == anchor:
-		default:
-			return after
+	for i < len(c.pieces) {
+		if c.edgeAt(i, true) {
+			end := c.spans[c.pieces[i].span].close
+			if !c.holdsNothing(i+1, end) {
+				break
+			}
+			i = end
+		} else if !c.edgeAt(i, false) && c.pieces[i].kind != anchor {
+			break
 		}
+		i++
 	}
 
-	return after
+	return i
+}
+
+// holdsNothing reports whether the pieces [from, to) are but the edges of elements.
+func (c *inlineContent) holdsNothing(from, to int) bool {
+	return !slices.ContainsFunc(c.pieces[from:to], func(p piece) bool { return p.kind != edge })
 }
 
 // solid reports whether piece i is a space or a tab of text that keeps its spaces and does

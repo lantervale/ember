@@ -22,10 +22,10 @@ func nonNegativeLengthValue(l computed.Length) string {
 
 func columnWidthText(s *computed.Computed) string { return nonNegativeLengthValue(s.ColumnWidth) }
 
-// flexBasisText writes flex-basis's length; a keyword is written as
-// declared, content among them, which the style holds as max-content.
+// flexBasisText writes flex-basis's length or keyword, but max-content as
+// it is declared: the style holds content as max-content too.
 func flexBasisText(s *computed.Computed) string {
-	if s.Basis.Kind != computed.Fixed {
+	if s.Basis.Kind == computed.MaxContent {
 		return ""
 	}
 	return nonNegativeLengthValue(s.Basis)

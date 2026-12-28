@@ -9,12 +9,13 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 	"golang.org/x/image/font/sfnt"
 
+	"github.com/lantervale/ember/internal/fontfile"
 	"github.com/lantervale/ember/internal/shape"
 	"github.com/lantervale/ember/internal/shape/kerntest"
 )
 
 func TestAKernTableOfEitherVersionKernsItsPairs(t *testing.T) {
-	src, err := sfnt.Parse(goregular.TTF)
+	src, err := fontfile.Parse(goregular.TTF)
 	require.NoError(t, err)
 	var buf sfnt.Buffer
 	glyph := func(r rune) uint16 {
@@ -55,7 +56,7 @@ func TestAKernTableOfEitherVersionKernsItsPairs(t *testing.T) {
 }
 
 func TestAPairWrittenTwiceInASubtableIsKernedOnce(t *testing.T) {
-	src, err := sfnt.Parse(goregular.TTF)
+	src, err := fontfile.Parse(goregular.TTF)
 	require.NoError(t, err)
 	text := run(t, src, "v.")
 	pair := kerntest.Pair{Left: text[0].ID, Right: text[1].ID, Value: -270}
@@ -88,8 +89,9 @@ func TestTheTimesOfAMacIsKernedAsHarfBuzzKernsIt(t *testing.T) {
 	}
 	faces, err := sfnt.ParseCollection(file)
 	require.NoError(t, err)
-	src, err := faces.Font(0)
+	times, err := faces.Font(0)
 	require.NoError(t, err)
+	src := &fontfile.Font{Font: times}
 
 	forwards := shape.ParseFont(src, file, 0).Plan(shape.MakeTag("latn"), "")
 	backwards := forwards.Backwards()

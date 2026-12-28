@@ -14,11 +14,12 @@ import (
 	"github.com/lantervale/ember/internal/colourfont"
 	"github.com/lantervale/ember/internal/colourfont/colourtest"
 	"github.com/lantervale/ember/internal/colourfont/svgglyph"
+	"github.com/lantervale/ember/internal/fontfile"
 )
 
 func parse(t *testing.T, ttf []byte) *colourfont.Font {
 	t.Helper()
-	f, err := sfnt.Parse(ttf)
+	f, err := fontfile.Parse(ttf)
 	require.NoError(t, err)
 	cf := colourfont.Parse(ttf, f)
 	require.NotNil(t, cf)
@@ -138,7 +139,7 @@ func TestAnSbixGlyphShowsWithinItsOutlinesBounds(t *testing.T) {
 	cf := parse(t, colourtest.Sbix(true))
 	img, origin, ok := cf.Draw(colourtest.GlyphID('B'), colourfont.Request{PPEM: 100})
 	require.True(t, ok)
-	f, err := sfnt.Parse(goregular.TTF)
+	f, err := fontfile.Parse(goregular.TTF)
 	require.NoError(t, err)
 	var buf sfnt.Buffer
 	segs, err := f.LoadGlyph(&buf, sfnt.GlyphIndex(colourtest.GlyphID('B')), 100*64, nil)
@@ -197,7 +198,7 @@ func TestSVGGlyphsAreDrawnByTheSVGPackage(t *testing.T) {
 }
 
 func TestAFontWithoutColourGlyphsIsNone(t *testing.T) {
-	f, err := sfnt.Parse(goregular.TTF)
+	f, err := fontfile.Parse(goregular.TTF)
 	require.NoError(t, err)
 	assert.Nil(t, colourfont.Parse(goregular.TTF, f))
 	var none *colourfont.Font
@@ -208,7 +209,7 @@ func TestACutColourTableDrawsWithoutPanicking(t *testing.T) {
 	readingSVG(t)
 	for _, ttf := range [][]byte{colourtest.COLRv0(), colourtest.COLRv1(), colourtest.Sbix(true),
 		colourtest.CBDT(true), colourtest.SVG(true)} {
-		f, err := sfnt.Parse(ttf)
+		f, err := fontfile.Parse(ttf)
 		require.NoError(t, err)
 		tables := colourtest.Tables(ttf)
 		for _, tag := range []string{"COLR", "CPAL", "sbix", "CBLC", "CBDT", "SVG "} {
