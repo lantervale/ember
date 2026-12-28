@@ -90,13 +90,16 @@ ruby {
   text-indent: 0;
 }
 
+rt {
+  line-height: normal;
+  text-indent: 0;
+  text-emphasis-style: none;
+}
+
 ruby > rt {
   display: ruby-text;
   font-size: 50%;
-  line-height: normal;
   text-align: start;
-  text-indent: 0;
-  text-emphasis-style: none;
 }
 
 rp {
