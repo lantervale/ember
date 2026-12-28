@@ -53,6 +53,11 @@ A program that wants another look, or none, writes the second form and gives wha
 `style.New` is a style you make once and give to as many elements as you want, with what changes in each state:
 
 ```go
+var (
+	grey = style.Hex("#555566")
+	gold = style.Hex("#c9a227")
+)
+
 var cell = style.New(
 	style.Width(style.Px(80)),
 
@@ -66,16 +71,19 @@ var cell = style.New(
 	),
 )
 
-row := html.Div(
-	html.Div(ui.Styled(cell)),
-	html.Div(ui.Styled(cell)),
+selected := kit.Row(
+	ui.Attr("aria-selected", "true"),
+	html.Div(ui.Text("one"), ui.Styled(cell)),
+	html.Div(ui.Text("two"), ui.Styled(cell)),
 )
 ```
+
+Both cells of `selected` are gold, under the pointer too, as the gold is written last. In a row that is not selected, a cell turns grey under the pointer. A `html.Div` holding them would stack them, as a block does; `kit.Row` puts them side by side.
 
 - **The last one written that holds wins**, so write first what always holds, then the states.
 - **`style.When` asks about the element itself**: `style.Hovered`, `style.Pressed`, `style.FocusShown`, `style.Focused`, `style.Checked`, `style.Disabled`, `style.First`, `style.Last`, `style.Even`, or `style.Attribute(name, value)`. One `When` in another asks for both.
 - **`style.Parent(condition)` asks the same of the element directly above**, and of no other: here the cells turn gold in a selected row. A table inside that row has rows of its own, and its cells ask those.
-- **`style.Placeholder(…)` is for the text an empty field shows**, not for the field: its `style.Color` and its `style.Opacity`, which are all it takes. For a state, write it inside: `style.When(style.Focused, style.Placeholder(…))`.
+- **`style.Placeholder(…)` is for the text an empty field shows**, not for the field: its `style.Color` and its `style.Opacity`, which are all it takes. For a state, write it inside: `style.When(style.Focused, style.Placeholder(…))`. A field is given the text and the style where it is made: `kit.TextInput("", ui.Attr("placeholder", "Your name"), ui.Styled(field))`, with `field := style.New(style.Placeholder(style.Color(grey)))`.
 - **`ui.BaseStyle(cell)` in place of `ui.Styled(cell)`** gives a control the look it is made with: all the program says wins over it ([decision 0321](../99-decisions/0321-a-control-carries-its-style-and-the-program-wins-over-it.md)).
 
 ### Defaults or styles
@@ -229,6 +237,16 @@ By default, the wheel, the keys and a click on a scrollbar's track glide, as Chr
 - The Document in the window rules those in its iframes.
 - CSS animations and transitions are not pictures: they move as before.
 
+A GIF of four frames and three buttons that set the three values while it shows, in a program of its own:
+
+[main.go](../../examples/64-animated-pictures/main.go)
+
+```
+go run ./examples/64-animated-pictures
+```
+
+[Once](../../examples/64-animated-pictures/main_test.go) is tested with no window: each button sets `doc.AnimatedPictures()`.
+
 ### Pictures at the size they are shown
 
 A picture of pixels is decoded down to the largest size the page draws it at, in device pixels, so a 4000×3000 photo shown at 400×300 holds 400×300 pixels on the GPU, not 48 MB ([decision 0280](../99-decisions/0280-a-picture-is-decoded-at-the-size-it-is-shown-at.md)).
@@ -244,6 +262,11 @@ A picture of pixels is decoded down to the largest size the page draws it at, in
 |---|---|
 | `doc.Body()`, `doc.HTML()` | where the game's elements go; the root |
 | `doc.ByID(id)` | the first element with that `id` in tree order, or nil, as `getElementById` |
+| `n.ByID(id)` | the same, among what the node `n` holds |
+| `for d := range n.Descendants()` | all that `n` holds, at any depth, in the order of the page: elements and texts, which `d.IsText()` tells apart. The page may change as it goes: a node taken out before its turn is passed over |
+| `n.Children()` | its children, in a slice of your own |
+| `n.Append(nodes...)`, `n.InsertBefore(node, before)` | add at the end, or just before one of its children; a node that is elsewhere moves. `InsertBefore` puts it exactly there, where `Append` gives a row of a table its `tbody` |
+| `n.Remove(child)` | takes a child out |
 | `doc.Warnings()` | what the stylesheets and style attributes got wrong, and calls that could do nothing; a program that runs prints each once, the first twenty (not under `ui.BrowserSheets()`), a test reads them here |
 | `doc.Layout(size)` | lays it out now, as each frame does; for tests |
 | `doc.Measure(size)` | lays it out now for sizes read between two frames: the fonts, pictures and imported sheets that have arrived wait for the next frame, so two measures agree ([decision 0306](../99-decisions/0306-a-measure-between-two-frames-takes-in-nothing-that-arrived.md)) |
@@ -309,6 +332,14 @@ doc.Body().Append(html.Div(ui.ID("banner")), html.Img(ui.Attr("src", "today.png"
 | `ui.ImageFetcher` | `func(url string, modifiers ui.RequestModifiers) ([]byte, error)`: the picture's bytes for the name as it is written in the sheet or the `src` |
 | `ui.RequestModifiers` | what a `url()` says of its request after the address: `CrossOrigin` for `cross-origin()`, `ReferrerPolicy` for `referrer-policy()`, `Integrity` for `integrity()`. All zero for a `url()` that says nothing, and for an `img`. ember checks none of them: a browser's fetcher heeds them, a game's may pass over them. One address with two sets of modifiers is asked for twice, and kept as two pictures |
 | `web.Images(base)` (package `ui/web`) | a fetcher over HTTP: an `http` or `https` address as it is, anything else from `base`, as a browser resolves an `img`'s `src` from its page. It resolves a sheet's `url()` from `base` too, not from the sheet's own address, so a sheet that lives elsewhere names its pictures in full. It passes over the modifiers, so an `integrity()` is not checked. A picture over `web.MaxBytes` (8 MB) or slower than `web.Timeout` (15 s) is an error. Whatever the fetcher, a picture declaring more than 16384 pixels a side or 32 megapixels is refused with a warning before it is decoded |
+
+A fetcher is any function that is given the address. This one holds two pictures and says what it was asked for; the third box names a picture it has not, which lands as a warning and leaves the box as it was. Beside the address it is given `modifiers`, how the `url()` of a CSS sheet asks for the picture (`cross-origin(anonymous)` is `modifiers.CrossOrigin == ui.CrossOriginAnonymous`): a program that fetches over a network heeds them, one that reads its own files may pass over them, and a `url()` written in Go, as here, says nothing of it.
+
+[main.go](../../examples/65-fetching-pictures/main.go)
+
+```
+go run ./examples/65-fetching-pictures
+```
 
 The fetcher is any function, so a game can read from its own cache or a save folder the same way. The page above has one that holds its two pictures back, a second and two, so they land while you watch:
 
@@ -383,6 +414,30 @@ doc := ui.NewDocument(
 | `web.Fonts(base)` (package `ui/web`) | a fetcher over HTTP, as `web.Images`: a font over `web.MaxFontBytes` (16 MB) or slower than `web.Timeout` is an error. It passes over the modifiers too |
 | `doc.FontsLoading()` | how many fonts are on their way |
 | `doc.FontsReady(families, weight, italic, text)`, `doc.LoadFonts(…)` | whether that text waits for no font, and the same after asking for those it needs: what a browser's `document.fonts.check` and `load` answer |
+
+A font a program holds in memory needs no fetcher: `ui.FontFace(family, files, file)` gives it to the Document under a family name, in Go, and `style.FontFamily` names it. No CSS text and no import of `css`:
+
+[main.go](../../examples/66-font-in-go/main.go)
+
+```
+go run ./examples/66-font-in-go
+```
+
+A font the program does not hold, or one that a sheet's `@font-face` names, goes to `ui.FetchFonts`. Its function is called on the frame, in the middle of a layout, so it must not wait: the bytes it holds come back at once as the first value, and anything slower is the second, a function ember calls off the frame.
+
+```go
+func fonts(url, sheet string, modifiers ui.RequestModifiers) ([]byte, func() ([]byte, error)) {
+	if url == "silk.ttf" {
+		return silkscreen, nil
+	}
+
+	return nil, func() ([]byte, error) {
+		return nil, fmt.Errorf("no font %q", url)
+	}
+}
+```
+
+A face is written as CSS text for now, so a program that fetches fonts imports `css`.
 
 ### Which file, and when
 

@@ -651,7 +651,7 @@ var checks = map[string]check{
 	"list-style-position":           single(words("inside", "outside")),
 
 	"background-color":                single(colorTerm),
-	"background-image":                commaList(single(either(words("none"), imageTerm))),
+	"background-image":                commaList(single(either(words("none"), backgroundImageTerm))),
 	computed.PropBackgroundRepeat:     commaList(checkTiling),
 	computed.PropBackgroundAttachment: commaList(single(words("scroll", "fixed", "local"))),
 	computed.PropBackgroundOrigin:     commaList(single(backgroundBox)),

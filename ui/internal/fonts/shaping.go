@@ -163,12 +163,13 @@ func (s *Set) shaped(c *Face, script shape.Tag, f computed.Font, run []shape.Gly
 }
 
 // unshaped is the sum of the advances of the glyphs own has of run, in
-// c's units at instance at.
+// c's units at instance at. A default ignorable character takes no room, as in HarfBuzz,
+// even where the face has a glyph for it, as Menlo has for U+FEFF.
 func (s *Set) unshaped(c *Face, run []shape.Glyph, at varfont.Coords, own part) float32 {
 	if at != nil {
 		var w float32
 		for _, g := range run {
-			if own.has(int(g.Cluster)) {
+			if own.has(int(g.Cluster)) && !shape.DefaultIgnorable(g.Char) {
 				a := c.web.vf.Advance(g.ID, at)
 				w += a
 				s.tally(int(g.Cluster), a)
@@ -179,7 +180,7 @@ func (s *Set) unshaped(c *Face, run []shape.Glyph, at varfont.Coords, own part) 
 	ppem := fixed.I(int(c.upem))
 	var w int64
 	for _, g := range run {
-		if !own.has(int(g.Cluster)) {
+		if !own.has(int(g.Cluster)) || shape.DefaultIgnorable(g.Char) {
 			continue
 		}
 		a, err := c.font.GlyphAdvance(&s.buf, sfnt.GlyphIndex(g.ID), ppem, font.HintingNone)

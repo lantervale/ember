@@ -1303,6 +1303,10 @@ type Style struct {
 	// those every text has, HarfBuzz's way, comma separated ("smcp,-liga");
 	// a face's own go where a '|' stands, else first (shape.Splice).
 	Features string
+	// Density is the pixels a point of the window has, 0 where it is not
+	// known: a glyph is drawn at the nearest quarter of one of them, as
+	// Chrome draws it.
+	Density float32
 	// RightToLeft draws each line from its end: the text, in the order
 	// it is read, is shaped so and laid out from the right, its brackets
 	// turned round.
@@ -1429,6 +1433,7 @@ func (c *List) textScale() float32 {
 // to grid, is never blurred; one a hair off is scaled onto the grid.
 func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col color.Color, pictures bool, s Style) {
 	px := oversample * grid
+	step := s.phaseStep()
 	on := c.lineGrid(px, p)
 	top := p.Y
 	if s.Baseline {
@@ -1439,7 +1444,7 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 	across := 0
 	if on.turned {
 		var whole float64
-		whole, across = phased(baseline - on.across)
+		whole, across = phased(baseline-on.across, step)
 		y = float32(whole+on.across) / px
 	}
 	x := p.X
@@ -1464,7 +1469,7 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 			return
 		}
 		at := float64((x+it.offset.X/k)*px) - on.along
-		whole, phase := phased(at)
+		whole, phase := phased(at, step)
 		whole += on.along
 		if cg := f.colourItem(it, col); cg.tex != nil {
 			if pictures && s.Stroke == 0 {
@@ -1502,12 +1507,25 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 	})
 }
 
+// phaseStep is how many phases of the glyphs' grid a quarter of a pixel of
+// the window spans, the finest step Chrome places a glyph at: one on a
+// screen of two pixels a point or more, two on one of a single pixel.
+func (s Style) phaseStep() int {
+	if s.Density <= 0 {
+		return 1
+	}
+	step := int(math.Round(oversample / float64(s.Density)))
+
+	return min(max(step, 1), phases)
+}
+
 // phased is at, a position in pixels of the grid, as the pixel a glyph's
 // quad starts on and the phase within it its raster takes, in
-// 1/phases of a pixel.
-func phased(at float64) (float64, int) {
+// 1/phases of a pixel, a whole number of steps.
+func phased(at float64, step int) (float64, int) {
 	whole := math.Floor(at)
-	phase := int(roundGrid((at - whole) * phases))
+	steps := (at - whole) * phases / float64(step)
+	phase := int(roundGrid(steps)) * step
 	if phase == phases {
 		return whole + 1, 0
 	}

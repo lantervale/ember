@@ -2055,10 +2055,13 @@ func (c *inlineContent) compress() {
 	}
 }
 
-// hangsOnParent reports content holding an inline-level box whose width
-// is a percentage or a calc-size(): its max-content width, found with no
-// width to take a percentage of, is no width to lay its lines out in.
+// hangsOnParent reports content whose text-indent is a percentage, or holding an
+// inline-level box whose width is one or a calc-size(): its max-content width, found with
+// no width to take a percentage of, is no width to lay its lines out in.
 func (c *inlineContent) hangsOnParent() bool {
+	if hasPercent(c.owner.st.TextIndent) {
+		return true
+	}
 	for i := range c.pieces {
 		p := &c.pieces[i]
 		if p.kind != atomic {
@@ -2085,13 +2088,13 @@ func (t *tree) contentWidths(c *inlineContent, parent size) (float32, float32) {
 	defer c.useFirst(was)
 	t.sizeAtomics(c, maxContentSpace, parent)
 	for _, l := range c.measured() {
-		maxW = max(maxW, l.x+l.width+l.trail)
+		maxW = max(maxW, l.indent+l.width+l.trail)
 	}
 	t.sizeAtomics(c, minContentSpace, parent)
 	c.compress()
 	if !c.anyWraps() {
 		for _, l := range c.measured() {
-			minW = max(minW, l.x+l.width+l.trail)
+			minW = max(minW, l.indent+l.width+l.trail)
 		}
 		return minW, maxW
 	}

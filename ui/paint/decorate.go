@@ -749,6 +749,10 @@ const maxTiles = 4096
 func (p *painter) backgroundImage(view, area geom.Rect, radius radii, l *computed.BackgroundLayer,
 	st *computed.Computed,
 	alpha float32) {
+	if len(l.Image.Filters) > 0 {
+		p.filteredLayer(view, area, radius, l, st, alpha)
+		return
+	}
 	if len(l.Image.Fades) > 0 {
 		p.crossFade(view, area, radius, l, st, alpha)
 		return
@@ -791,21 +795,11 @@ func (p *painter) tiled(view, area geom.Rect, radius radii, l *computed.Backgrou
 	if area.W <= 0 || area.H <= 0 || view.W <= 0 || view.H <= 0 {
 		return
 	}
-	size := tileSize(l.Size, natural, geom.V2(area.W, area.H), p.snapScale())
-	if size.X <= 0 || size.Y <= 0 {
+	at, ok := p.placeTiles(l, natural, area)
+	if !ok {
 		return
 	}
-	rep := l.Repeat
-	size = roundTile(size, rep, l.Size, area)
-	pos := l.Position
-	first := geom.Rect{
-		X: place(pos.X, pos.FromRight, area.X, area.W, size.X),
-		Y: place(pos.Y, pos.FromBottom, area.Y, area.H, size.Y),
-		W: size.X, H: size.Y,
-	}
-	var gap geom.Vec2
-	gap.X, rep.X, first.X = spaceTiles(rep.X, area.X, area.W, first.X, size.X)
-	gap.Y, rep.Y, first.Y = spaceTiles(rep.Y, area.Y, area.H, first.Y, size.Y)
+	first, rep, gap := at.first, at.rep, at.gap
 	if g != nil && first == area && view == area {
 		p.gradient(area, radius, g, alpha)
 		return
@@ -846,6 +840,36 @@ func (p *painter) tiled(view, area geom.Rect, radius radii, l *computed.Backgrou
 			p.s.Image(tile, tex, texels(tex), tint)
 		}
 	})
+}
+
+// tilePlace is where a background's picture goes in its area: its first
+// copy, how it repeats from there and the room left between its copies.
+type tilePlace struct {
+	first geom.Rect
+	rep   computed.BackgroundRepeat
+	gap   geom.Vec2
+}
+
+// placeTiles places l's picture, which asks to be sized by natural, in
+// area; false when its size is nothing.
+func (p *painter) placeTiles(l *computed.BackgroundLayer, natural box.Intrinsic, area geom.Rect) (tilePlace, bool) {
+	size := tileSize(l.Size, natural, geom.V2(area.W, area.H), p.snapScale())
+	if size.X <= 0 || size.Y <= 0 {
+		return tilePlace{}, false
+	}
+
+	at := tilePlace{rep: l.Repeat}
+	size = roundTile(size, at.rep, l.Size, area)
+	pos := l.Position
+	at.first = geom.Rect{
+		X: place(pos.X, pos.FromRight, area.X, area.W, size.X),
+		Y: place(pos.Y, pos.FromBottom, area.Y, area.H, size.Y),
+		W: size.X, H: size.Y,
+	}
+	at.gap.X, at.rep.X, at.first.X = spaceTiles(at.rep.X, area.X, area.W, at.first.X, size.X)
+	at.gap.Y, at.rep.Y, at.first.Y = spaceTiles(at.rep.Y, area.Y, area.H, at.first.Y, size.Y)
+
+	return at, true
 }
 
 // repeated draws every copy of tex over grid in one draw: a copy of tex

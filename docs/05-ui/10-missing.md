@@ -254,6 +254,8 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | a gradient in an `image-set()` in `content`, `mask-border-source` | read back as written, and no picture shown |
 | a background `cross-fade()`'s sum where two half shares meet | a level low (254 for 255): each picture is drawn into the GPU's 8-bit group before the sum, where Chrome rounds the sum whole |
 | a `cross-fade()` of pictures of shapes of unlike sizes, composed | each is drawn at the composite's size and summed, its edges a few levels off a single picture drawn with both, where Chrome's one pass matches it |
+| the `filter()` image function anywhere but a background (`mask-image`, `border-image`, `content`, a list marker, inside a `cross-fade()` or an `image-set()`), and a `url()` among its filters | refused, as Chrome refuses it everywhere |
+| a `blur()` or a `drop-shadow()` in a `filter()` background that repeats | goes over from one copy of the picture to the next, where the specification cuts it at each copy; the filters of colour alone are exact |
 | `image()`'s `ltr` and `rtl` tags | read and written back, the picture never mirrored for `rtl` |
 | `image()` with several pictures, `image("a.svg", "a.png", "a.gif")`, the first that loads shown | refused: one picture, with a colour or not |
 | the round dots of a dotted side over three device pixels wide; the squares of one one or three pixels wide | the dots a shade darker at their smoothed edge than Chrome's; the squares laid out as measured on sides two pixels wide, unchecked at the other widths |
