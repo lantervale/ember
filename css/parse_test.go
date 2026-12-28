@@ -45,10 +45,10 @@ func TestParseRules(t *testing.T) {
 	if d := r.Declarations()[0]; !d.Important() || declarationText(&d) != "min-width: 0 !important" {
 		t.Errorf("important: %v", d)
 	}
-	if d := r.Declarations()[1]; d.Name() != "color" || !d.Important() || join(sourceOf(&d).value) != "var(--Ink)" {
+	if d := r.Declarations()[1]; d.Name() != "color" || !d.Important() || join(sourceOf(&d).value()) != "var(--Ink)" {
 		t.Errorf("color: %v", d)
 	}
-	if d := sheet.Rules[2].Declarations()[0]; d.Name() != "--Ink" || join(sourceOf(&d).value) != "#f7efdd" {
+	if d := sheet.Rules[2].Declarations()[0]; d.Name() != "--Ink" || join(sourceOf(&d).value()) != "#f7efdd" {
 		t.Errorf("custom: %v", d)
 	}
 }
