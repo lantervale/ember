@@ -331,6 +331,9 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	if n.IsText() {
 		return visitText(n, data, parent)
 	}
+	if dom.Undrawn(n) {
+		return passOver(n, data)
+	}
 	dirty := r.dirtyOf(n, data)
 	hid := hidesBelow(data.Style)
 	moved := movedStates(n)
@@ -398,6 +401,18 @@ func visitText(n *dom.Node, data *dom.Pipeline, parent *computed.Computed) bool 
 	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree
 
 	return data.Dirty&dom.DirtyLayout != 0
+}
+
+// passOver settles the element n, which is never drawn: what changed on it has been read by
+// the elements beside it, and there is nothing to style or to lay out.
+func passOver(n *dom.Node, data *dom.Pipeline) bool {
+	data.StyledState = dom.StateOf(n)
+	data.Changed = data.Changed[:0]
+	data.Settle(false)
+	data.Dirty = 0
+	dom.ClearBelow(n)
+
+	return false
 }
 
 // laysOut has the element of data keep whether something below it needs layout, and reports

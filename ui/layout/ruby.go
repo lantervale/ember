@@ -263,7 +263,7 @@ func holdsTab(items []item) bool {
 		case it.text != nil:
 			it.text.Walk(visit)
 		case it.element != nil:
-			it.element.Walk(visit)
+			dom.WalkShown(it.element, visit)
 		}
 	}
 

@@ -69,9 +69,17 @@ func (n *Node) SetExactNames(exact bool) {
 // NewNamedElement is an element of a tag ui has none for, as a page's
 // unknown or custom element: of tag Unknown, carrying name in lower
 // case, matched by a type selector of that name.
+//
+// One that is never drawn (Undrawn) is of its own tag.
 func NewNamedElement(name string) *Node {
+	name = strings.ToLower(name)
+	if name == tagNames[Script] {
+		return NewElement(Script)
+	}
+
 	n := NewElement(Unknown)
-	n.text = strings.ToLower(name)
+	n.text = name
+
 	return n
 }
 
@@ -286,10 +294,22 @@ func (n *Node) Append(children ...*Node) {
 		c.mark(DirtyStyle)
 	}
 	n.changed(Children)
-	n.mark(DirtyTree | DirtyLayout)
+	n.mark(movedBy(children...))
 	WalkAll(n)
 	n.settle()
 }
+
+// movedBy is what a node is dirty for once children came or went: nothing is laid out
+// again for those that are never drawn.
+func movedBy(children ...*Node) Dirty {
+	if len(children) > 0 && !slices.ContainsFunc(children, isDrawn) {
+		return DirtyTree
+	}
+
+	return DirtyTree | DirtyLayout
+}
+
+func isDrawn(n *Node) bool { return !Undrawn(n) }
 
 // InsertBefore puts node in n just before one of n's children, taking it from any parent
 // it had. It goes exactly there: a row given to a table so gets no tbody.
@@ -317,7 +337,7 @@ func (n *Node) InsertBefore(node, before *Node) {
 	node.enters(n)
 	node.mark(DirtyStyle)
 	n.changed(Children)
-	n.mark(DirtyTree | DirtyLayout)
+	n.mark(movedBy(node))
 	WalkAll(n)
 	n.settle()
 }
@@ -372,7 +392,7 @@ func (n *Node) Remove() {
 	WalkAll(parent)
 	parent.unlink(n)
 	parent.changed(Children)
-	parent.mark(DirtyTree | DirtyLayout)
+	parent.mark(movedBy(n))
 	parent.settle()
 }
 
