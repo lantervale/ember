@@ -116,6 +116,7 @@ Selects, fields, meters, scrollbars, lists and counters.
 
 | Missing | Today |
 |---|---|
+| the natural width of an `input` and a `textarea` on Linux | as Chrome on macOS gives it, 152 and 162 points in 14 px Go, where Chrome on Linux makes them 181 and 186 |
 | the pickers of `input` types `color`, `date`, `datetime-local`, `month`, `time` and `week`, and a `file` input's chooser | a plain one-line text field, as an unknown type is |
 | text shown while an input method composes it (Japanese, Chinese, Korean, an accent made with a dead key), on Windows, Linux and the browser | a field shows it, underlined as Chrome's, on macOS, which tells it; the others do not yet, so only the finished text arrives ([ember#914](https://github.com/lantervale/ember/issues/914)) |
 | a field's value and `Edited` while text is composed | the value without that text, and one `Edited` once it ends, where Chrome's value holds it and `input` fires at each change ([decision 0311](../99-decisions/0311-text-being-composed-is-the-inputs-until-it-ends.md)) |

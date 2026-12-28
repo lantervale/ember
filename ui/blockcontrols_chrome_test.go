@@ -3,6 +3,7 @@
 package ui_test
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/lantervale/ember/css"
@@ -13,15 +14,20 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// blockControls are HTML's form controls, each given style.
+// blockControls are HTML's form controls, each given style. The two a text is typed in are there on
+// macOS alone: elsewhere Chrome gives them another natural width, inline as in a block
+// (docs/05-ui/10-missing.md).
 func blockControls(style string) []*ui.Node {
-	return []*ui.Node{
-		html.Textarea(css.Style(style)),
-		html.Input(css.Style(style)),
+	controls := []*ui.Node{
 		html.Select(css.Style(style), html.Option(ui.Text("a"))),
 		html.Button(css.Style(style), ui.Text("a button")),
 		html.Input(css.Style(style), ui.Type("submit"), ui.Attr("value", "go")),
 	}
+	if runtime.GOOS != "darwin" {
+		return controls
+	}
+
+	return append(controls, html.Textarea(css.Style(style)), html.Input(css.Style(style)))
 }
 
 // TestABlockControlIsAsWideAsItsContentAsInChrome lays form controls out as blocks, each in a box
