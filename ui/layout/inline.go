@@ -4332,12 +4332,14 @@ func (c *inlineContent) standAt(p piece, l line, at point, start, lh, left, cont
 	o.byRight = c.standsByRight(k, p.level)
 }
 
-// staticFor is where k, o's box, stands by its self-alignment: at the point its line has got
-// to across, and in the height of the line down. As in Chrome its sides are those of a
-// left-to-right container, whatever the line's: left is the start.
-func (o *inlineOOF) staticFor(k *node) (staticPosition, staticPosition) {
-	across := align(sided(k.st.JustifySelf, k, nil, horizontal))
-	down := align(sided(k.st.AlignSelf, k, nil, vertical))
+// staticFor is where k, o's box, stands by its self-alignment among the lines of owner: at
+// the point its line has got to along it, and in the height of the line across. As in Chrome
+// its sides are those of a left-to-right container of owner's writing mode, whatever the
+// direction of the lines: left is the start.
+func (o *inlineOOF) staticFor(k, owner *node) (staticPosition, staticPosition) {
+	lines := gridFrame{mode: frameOfGrid(owner).mode}
+	across := align(sidedIn(k.st.JustifySelf, k, lines, horizontal))
+	down := align(sidedIn(k.st.AlignSelf, k, lines, vertical))
 	x := staticFromAlignment(across, span{o.static.x, o.static.x})
 	y := staticFromAlignment(down, span{o.static.y, o.static.y + o.tall})
 	if o.byRight {

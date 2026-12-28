@@ -258,7 +258,7 @@ func (t *tree) leafChildren(n *node, out *output, pb, border rect, gutter point)
 			inline:   true,
 		}
 		if o := n.inline.oofOf(k); o != nil {
-			c.x, c.y = o.staticFor(k)
+			c.x, c.y = o.staticFor(k, n)
 			if o.positioned && k.st.Position == computed.Absolute {
 				c.area = &oofArea{size: o.areaSize, offset: o.areaAt}
 			}
