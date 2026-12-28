@@ -611,6 +611,9 @@ func (t *Transitions) Cached() int { return t.cache.hits }
 // cascades set up for elements are set up again.
 func (t *Transitions) touch() { t.changes++ }
 
+// Changes counts those changes: while it and dom.Changes stand still, so do the styles.
+func (t *Transitions) Changes() uint64 { return t.changes }
+
 // Step advances every transition and animation by dt seconds and writes
 // their painted values into Shown. One that moves what Style holds flags
 // its element DirtyStyle for the next Compute. It reports whether any
@@ -835,7 +838,8 @@ func (t *Transitions) vanishes(n *dom.Node, a *nodeAnim, next *computed.Computed
 // the custom properties next's transition list names, as their values
 // go from old's, or from where a running one shows them, to next's: a
 // registered property of a type that moves interpolates, any other
-// flips halfway, under allow-discrete only. It returns a, made when a
+// flips halfway, under allow-discrete only. One that runs goes on under
+// all too, which starts none here. It returns a, made when a
 // transition starts.
 func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *computed.Computed) *nodeAnim {
 	var names []string
@@ -846,7 +850,12 @@ func (t *Transitions) customTransitions(n *dom.Node, a *nodeAnim, old, next *com
 	}
 	if a != nil {
 		for name := range a.customs {
-			if !slices.Contains(names, name) {
+			if slices.Contains(names, name) {
+				continue
+			}
+			if _, named := transitionNamed(next.Transitions, name, properties.Flow{}); named {
+				names = append(names, name)
+			} else {
 				delete(a.customs, name)
 			}
 		}
@@ -928,15 +937,19 @@ func (t *Transitions) after(n *dom.Node) *computed.Computed {
 
 // retarget is the transition of the longhand at place i of longhands as
 // the style goes to next from shown, r running on it: keep when r runs
-// on, or none starts or stops; else the one that starts, nil when r stops.
+// on, or none starts or stops; else the one that starts, nil when r stops,
+// as it does once the list names its longhand no more, whatever its time.
 // to is next's copy the transitions that start end at, made by the first.
 func (t *Transitions) retarget(i int, r *run, shown, next *computed.Computed, to **computed.Computed) (*run, bool) {
 	l := &longhands[i]
 	an := &l.prop.anim
-	tr, ok := transitionFor(next.Transitions, l.name, properties.FlowOf(next))
+	tr, named := transitionNamed(next.Transitions, l.name, properties.FlowOf(next))
+	ok := named && tr.Duration+tr.Delay > 0
 	switch {
 	case r == nil && (!ok || an.kind == discrete && !tr.Discrete):
 		return nil, true
+	case r != nil && !named:
+		return nil, false
 	case r != nil && t.same(i, r.to, next):
 		return r, true
 	case !ok:
@@ -1162,14 +1175,22 @@ func (r *run) override(i int) override {
 
 func clamp01f(v float32) float32 { return min(max(v, 0), 1) }
 
-// transitionFor finds the transition the list gives property name: the
-// last entry naming it, a shorthand of it or all, a logical name the
-// physical one it stands for, on the right under rtl.
+// transitionFor finds the transition the list gives property name
+// (transitionNamed), false for one that takes no time too.
 func transitionFor(list []computed.Transition, name string, f properties.Flow) (computed.Transition, bool) {
-	for i := len(list) - 1; i >= 0; i-- {
-		p := properties.Physical(list[i].Property, f)
+	tr, named := transitionNamed(list, name, f)
+
+	return tr, named && tr.Duration+tr.Delay > 0
+}
+
+// transitionNamed finds the last entry of the list naming the property
+// name, a shorthand of it or all, a logical name the physical one it
+// stands for, on the right under rtl.
+func transitionNamed(list []computed.Transition, name string, f properties.Flow) (computed.Transition, bool) {
+	for _, tr := range slices.Backward(list) {
+		p := properties.Physical(tr.Property, f)
 		if p == name || p == computed.WordAll || slices.Contains(properties.Shorthands[p], name) {
-			return list[i], list[i].Duration+list[i].Delay > 0
+			return tr, true
 		}
 	}
 	return computed.Transition{}, false

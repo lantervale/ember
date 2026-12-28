@@ -77,6 +77,7 @@ func TestADropCapsBoxReachesTheInkUnderItsBaseline(t *testing.T) {
 	assert.Equal(t, down.LineHeight, queens.LineHeight, "one place in the box")
 }
 
+// It stands after its paragraph's text-indent, a share of the paragraph for a percentage.
 // Its box holds the text-indent it inherits, a length and not a share of its own width, and
 // the letter starts after it, moved back by its bearing.
 func TestADropCapsBoxHoldsTheIndentOfItsParagraph(t *testing.T) {
@@ -93,6 +94,11 @@ func TestADropCapsBoxHoldsTheIndentOfItsParagraph(t *testing.T) {
 	tr.Compute(root, []*Sheet{sheet(t, `p::first-letter { initial-letter: 3; } .in { text-indent: 16px; }
 		.share { text-indent: 10%; } .hung { text-indent: 16px hanging; }`)})
 	letter := func(p *dom.Node) *computed.Computed { return dom.Data(dom.Data(p).FirstLetter()).Style }
+
+	assert.Zero(t, letter(plain).Margin.Left.Px)
+	assert.InDelta(t, 16, letter(indented).Margin.Left.Px, 1e-4)
+	assert.InDelta(t, 20, letter(shared).Margin.Left.At(200), 1e-4)
+	assert.Zero(t, letter(hung).Margin.Left.Px)
 
 	assert.Equal(t, computed.Px(30), letter(plain).Size.Width)
 	assert.Equal(t, computed.Px(-1), letter(plain).TextIndent)

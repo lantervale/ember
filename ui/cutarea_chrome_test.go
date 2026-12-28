@@ -39,7 +39,9 @@ func TestAnInlineABlockCutsPlacesAsWideAsItReaches(t *testing.T) {
 	d := usual.Document(css.CSS(sheet))
 	var names []string
 	var pages []*ui.Node
-	for _, line := range []struct{ dir, before string }{{"ltr", ""}, {"ltr", "xx "}, {"rtl", ""}} {
+	for _, line := range []struct{ dir, before string }{
+		{"ltr", ""}, {"ltr", "xx "}, {"rtl", ""}, {"rtl", "xx "},
+	} {
 		for _, order := range orders {
 			placing := html.Span(ui.Class("placing"))
 			for _, kind := range strings.Fields(order) {

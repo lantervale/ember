@@ -8,7 +8,12 @@ import (
 // Scroll is a box of class "kit-scroll" that clips its content and scrolls
 // it, with bars while it overflows. It may shrink below its content in a row or column.
 func Scroll(args ...ui.Arg) *ui.Node {
-	return newBox(append([]ui.Arg{ui.Class("kit-scroll")}, args...)...)
+	own := []ui.Arg{
+		ui.Class("kit-scroll"),
+		ui.BaseStyle(scrollStyle),
+	}
+
+	return newBox(append(own, args...)...)
 }
 
 // BarMode is when a scrollbar shows, the old ember/ui's.

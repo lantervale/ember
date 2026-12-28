@@ -222,6 +222,21 @@ func TestLatinShownBackwardsIsKernedAsThePairsAreSeen(t *testing.T) {
 	assert.InDelta(t, want[1].X-want[0].X, got[1].X-got[0].X, 1e-3, "T then e, whichever the text starts with")
 }
 
+// Two letters that join overlap, and blend another way when the other is drawn first: a text
+// and the parts of it cut in elements must draw them in one order.
+func TestJoinedLettersAreDrawnInTheTextsOrderAsItsPartsAre(t *testing.T) {
+	face := arabicFace(t)
+	style := Style{Face: face, Size: 24, RightToLeft: true}
+
+	var whole List
+	whole.Text(geom.Vec2{}, "ابت", style)
+
+	drawn, _ := quads(&whole)
+	require.Len(t, drawn, 3)
+	assert.Greater(t, drawn[0].X, drawn[1].X)
+	assert.Greater(t, drawn[1].X, drawn[2].X)
+}
+
 // The letters a face lacks are all its glyph 0: one it draws from its parts was drawn as another,
 // drawn before it.
 func TestLettersMadeOfPartsAreDrawnApart(t *testing.T) {
