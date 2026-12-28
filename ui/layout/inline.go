@@ -2019,9 +2019,7 @@ func (t *tree) sizeAtomics(c *inlineContent, avail space, parent size) {
 			known.w = sp.v
 		case keywordNone:
 		}
-		if a.node.column != nil {
-			a.node.standIn(parent)
-		}
+		a.node.standIn(parent)
 		a.width = t.atomicWidth(a.node, known, parent, inner)
 		out := t.performChildLayout(a.node, size{a.width, none}, parent,
 			spaces{def(a.width), maxContentSpace}, inherentSize)

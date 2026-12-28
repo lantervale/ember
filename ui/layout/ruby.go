@@ -249,9 +249,12 @@ func (t *tree) rubyColumn(owner *node, e *dom.Node, ruby *computed.Computed, p r
 	return n
 }
 
-// standIn has the ruby column n stand on a line of a block of size round, and forgets how
-// it was laid out where that moves its annotation.
+// standIn has n, where it is a ruby's column, stand on a line of a block of size round, and
+// forgets how it was laid out where that moves its annotation.
 func (n *node) standIn(round size) {
+	if n.column == nil {
+		return
+	}
 	was := n.column.round
 	n.column.round = round
 
