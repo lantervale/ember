@@ -299,12 +299,11 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 		if outOfFlow(it.position) {
 			moved := n.movedInCuts(it.node, room.W)
 			inlineArea := span{rInset.l + moved.X, outerW - rInset.r + moved.X}
-			blockArea := span{it.staticPosition.y + moved.Y, it.staticPosition.y + moved.Y}
-			justify := it.justifySelf
-			if justify == computed.AlignAuto {
-				justify = st.JustifyItems
+			across := staticFromAlignment(align(sided(it.justified(st), it.node, n, horizontal)), inlineArea)
+			if it.node.st.StaticInline {
+				across = staticFromStart(it.staticPosition.x + moved.X)
 			}
-			justify = sided(justify, it.node, n, horizontal)
+			blockArea := span{it.staticPosition.y + moved.Y, it.staticPosition.y + moved.Y}
 			self := it.alignSelf
 			if self == computed.AlignAuto {
 				self = computed.AlignNormal
@@ -314,7 +313,7 @@ func (t *tree) blockInner(n *node, in input, ctx *blockContext) output {
 				node:     it.node,
 				order:    it.order,
 				position: it.position,
-				x:        startOf(staticFromAlignment(align(justify), inlineArea), st),
+				x:        startOf(across, st),
 				y:        staticFromAlignment(align(self), blockArea),
 			})
 			t.containInCuts(n, true, candidates[len(candidates)-1:], room)
@@ -441,6 +440,37 @@ func staticFromAlignment(a alignment, area span) staticPosition {
 	}
 	return staticPosition{area: area,
 		align: staticAlign{keyword: edge(a.keyword), safe: a.safe, unsafe: a.unsafe, fallback: edge(fallback)}}
+}
+
+// justified is it's justify-self in a container of style st.
+func (it *blockItem) justified(st *computed.Computed) computed.Align {
+	if it.justifySelf == computed.AlignAuto {
+		return st.JustifyItems
+	}
+
+	return it.justifySelf
+}
+
+// emptyLineStart is where a line holding nothing would start at y in a block of style st
+// whose content is width wide: where an inline element that left the flow stands among
+// blocks. text-align places it in the room the floats leave, and text-indent moves it in.
+func emptyLineStart(ctx *blockContext, st *computed.Computed, y, width float32) float32 {
+	left, room, _ := ctx.lineSlot(y, 0)
+	side := st.TextAlign
+	if side == computed.Justify {
+		side = computed.Start
+	}
+	start := left + alignOffset(side.Resolve(st.Dir), room)
+
+	indent := float32(0)
+	if st.TextIndent.Kind == computed.Fixed {
+		indent = st.TextIndent.At(width)
+	}
+	if st.Dir == computed.RTL {
+		return start - indent
+	}
+
+	return start + indent
 }
 
 // blockItems are n's children as block items, in the room of the last call's.
@@ -724,6 +754,9 @@ func (t *tree) blockChildren(run runMode, items []*blockItem, outerW, percentH, 
 	for i, it := range items {
 		if outOfFlow(it.position) {
 			it.staticPosition = point{rInset.l, yForAbsolute}
+			if it.node.st.StaticInline {
+				it.staticPosition.x = emptyLineStart(ctx, st, yForAbsolute, innerW)
+			}
 			continue
 		}
 		cst := it.node.st
