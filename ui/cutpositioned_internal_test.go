@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 func TestAPositionedElementAfterTheLastBlockOfAnInlineHasAPlace(t *testing.T) {
@@ -72,7 +73,9 @@ func TestAnInlineElementRoundATableFadesItsCellsOnce(t *testing.T) {
 		d.Layout(geom.V2(400, 300))
 
 		placed := d.tree.Of[block]
-		assert.Zero(t, placed.Dim, name)
+		for around := range placed.HeldIn() {
+			assert.InDelta(t, 1, dom.Data(around).Style.Opacity, 0.001, name)
+		}
 		assert.False(t, placed.Stacked, name)
 	}
 }
