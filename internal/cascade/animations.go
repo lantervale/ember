@@ -181,6 +181,8 @@ type override struct {
 	value   any
 	unset   bool
 	tainted bool
+	// does is what it has the element do besides, as will-change, instead of a longhand (holds).
+	does computed.WillChangeEffects
 }
 
 func (o override) apply(c *computed.Computed) {
@@ -508,8 +510,10 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 	a.paints = a.paints[:0]
 	over := make([]override, 0, len(a.over))
 	all := slices.Concat(a.list, a.scripted)
+	var does computed.WillChangeEffects
 	for _, an := range all {
 		p, ok := an.progress()
+		does |= an.holds(p, ok)
 		if !an.scripted {
 			t.events = an.advance(n, t.events)
 		}
@@ -533,6 +537,9 @@ func (t *Transitions) update(n *dom.Node, a *nodeAnims) bool {
 			over = stack(over, override{index: tr.index, src: from.s, to: to.s, t: e, comp: comp},
 				func(q override) bool { return q.index == tr.index && q.custom == "" })
 		}
+	}
+	if does != 0 {
+		over = append(over, doing(does))
 	}
 	if slices.Equal(over, a.over) {
 		return false
