@@ -196,6 +196,7 @@ func TestFlaggedPagesLookLikeChrome(t *testing.T) {
 		feature string
 	}{
 		{"./internal/pages/line-clamp-past", 420, 360, 0.003, "CSSLineClamp"},
+		{"./internal/pages/line-clamp-floats", 720, 400, 0.003, "CSSLineClamp"},
 	} {
 		t.Run(c.pkg, func(t *testing.T) {
 			uichrome.WithinWith(t, c.pkg, c.w, c.h, c.mean, c.feature)
