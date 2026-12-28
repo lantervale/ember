@@ -396,14 +396,18 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 	defaultEasing := an.Easing.Func()
 	an.tracks = an.tracks[:0]
 	for _, f := range frames {
-		var decls []rules.Declaration
+		// The rule's own declarations, not copies: what is kept for one
+		// (varsCache) is found again by its address.
+		var decls []*rules.Declaration
+		given := f.Declarations()
 		fe, op := defaultEasing, end(an.Composite)
-		for _, d := range f.Declarations() {
+		for i := range given {
+			d := &given[i]
 			switch d.Name() {
 			case computed.PropAnimationTiming:
-				fe = keyframeEasing(&d).Func()
+				fe = keyframeEasing(d).Func()
 			case computed.PropAnimationComposition:
-				op = end(keyframeComposite(&d))
+				op = end(keyframeComposite(d))
 			default:
 				decls = append(decls, d)
 			}
@@ -414,7 +418,7 @@ func (t *Transitions) resolve(n *dom.Node, an *animation) {
 		s := t.probe(n, decls)
 		for _, d := range decls {
 			for _, name := range properties.Longhands(d.Name()) {
-				name = properties.FlowOf(s).Place(name, &d)
+				name = properties.FlowOf(s).Place(name, d)
 				an.add(name, key{at: f.At(), easing: fe, s: s, op: op})
 			}
 		}
@@ -456,21 +460,24 @@ func (an *animation) add(name string, k key) {
 
 // probe is n's style with decls over its cascade, under its !important
 // declarations, as an animation's are; its own style with none.
-func (t *Transitions) probe(n *dom.Node, decls []rules.Declaration) *computed.Computed {
+func (t *Transitions) probe(n *dom.Node, decls []*rules.Declaration) *computed.Computed {
 	return t.probeIn(n, decls, t.off)
 }
 
-// probeIn is probe with the rules off sets off left out.
-func (t *Transitions) probeIn(n *dom.Node, decls []rules.Declaration, off [][]bool) *computed.Computed {
-	return t.probeWith(n, decls, off, &t.env)
+// probeIn is probe with the rules off sets off left out. It takes the custom
+// properties the restyle of n kept, and keeps those it works out.
+func (t *Transitions) probeIn(n *dom.Node, decls []*rules.Declaration, off [][]bool) *computed.Computed {
+	return t.probeWith(n, decls, off, &t.env, &t.vars)
 }
 
-// probeWith is probeIn measured against env, which keeps the notes of what is read.
+// probeWith is probeIn measured against env, which keeps the notes of what is read,
+// and with the custom properties vars keeps; nil works them out each time.
 func (t *Transitions) probeWith(
 	n *dom.Node,
-	decls []rules.Declaration,
+	decls []*rules.Declaration,
 	off [][]bool,
 	env *measures,
+	vars *varsCache,
 ) *computed.Computed {
 	t.km.defaults, t.kpm.defaults = t.defaultCount, t.defaultCount
 	t.km.off, t.kpm.off, t.km.ranks, t.kpm.ranks, t.km.env, t.kpm.env = off, off, t.ranks, t.ranks, env, env
@@ -485,6 +492,8 @@ func (t *Transitions) probeWith(
 		browser:  t.browser,
 		env:      env,
 		keyframe: decls,
+		inlines:  &t.inlines,
+		vars:     vars,
 	}
 	if p := dom.PseudoOf(n); p != dom.NoPseudo {
 		origin := n.Parent()

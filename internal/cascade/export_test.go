@@ -1,5 +1,7 @@
 package cascade
 
+import "github.com/lantervale/ember/internal/dom"
+
 // What the benchmarks of cascade_test need of the engine, and no program: they read
 // sheets as text, so they cannot be in the package.
 
@@ -15,3 +17,15 @@ func (t *Transitions) SubstitutedValues() (int, int) {
 
 // SetCacheOff turns the style cache off or on.
 func SetCacheOff(off bool) { cacheOff = off }
+
+// SetMapSharingOff turns the sharing of the custom property maps off or on.
+func SetMapSharingOff(off bool) { varsCacheOff = off }
+
+// KeyframesAgain works the keyframes of n's animations out again, as a restyle of n
+// does.
+func (t *Transitions) KeyframesAgain(n *dom.Node) {
+	t.matchAnimations(n, t.anims[n], false)
+}
+
+// MapsKept is how many custom property maps are kept for the elements alike.
+func (t *Transitions) MapsKept() int { return t.vars.count }
