@@ -2,6 +2,9 @@ package ui_test
 
 import (
 	"fmt"
+	"math"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -55,10 +58,15 @@ func TestAMixOfCurrentColourFollowsAFade(t *testing.T) {
 		"#up { animation: FADE; } #n { D; animation: grows 1s -0.5s paused; }",
 		"#up { animation: FADE; } #n { color: color-mix(in srgb, currentcolor, red); D; }",
 	}
-	shown := func(declaration, way, from, to string) *computed.Computed {
-		sheet := strings.NewReplacer("D;", declaration+";", "FADE", "fades 1s linear -0.5s paused").Replace(way) + `
-			#up { color: rgb(9, 9, 9); }
-			@keyframes fades { from { color: ` + from + `; } to { color: ` + to + `; } }
+	const faded, unfaded = "rgb(50, 100, 30)", "rgb(9, 9, 9)"
+	shown := func(declaration, way, color, animation string) *computed.Computed {
+		where := "#up"
+		if strings.Contains(way, "#n { D; animation: FADE") || strings.Contains(way, "#n { animation: FADE") {
+			where = "#n"
+		}
+		sheet := where + " { color: " + color + "; }\n" +
+			strings.NewReplacer("D;", declaration+";", "FADE", animation).Replace(way) + `
+			@keyframes fades { from, to { color: ` + faded + `; } }
 			@keyframes kept { from, to { ` + declaration + `; } }
 			@keyframes grows { from { font-size: 10px; } to { font-size: 30px; } }
 		`
@@ -74,15 +82,67 @@ func TestAMixOfCurrentColourFollowsAFade(t *testing.T) {
 	for _, declaration := range mixedDeclarations {
 		for _, way := range ways {
 			t.Run(fmt.Sprint(declaration, " | ", way), func(t *testing.T) {
-				want := shown(declaration, way, "rgb(50, 100, 30)", "rgb(50, 100, 30)")
-				still := shown(declaration, way, "rgb(9, 9, 9)", "rgb(9, 9, 9)")
-				got := shown(declaration, way, "rgb(0, 0, 0)", "rgb(100, 200, 60)")
+				want := shown(declaration, way, faded, "none")
+				still := shown(declaration, way, unfaded, "none")
+				got := shown(declaration, way, unfaded, "fades 1s linear -0.5s paused")
 
-				require.False(t, want.Equal(still), "the colour is seen")
-				assert.Equal(t, *want.Look, *got.Look)
-				assert.Equal(t, *want.Text, *got.Text)
-				assert.True(t, want.Equal(got))
+				require.NotEmpty(t, apart("", reflect.ValueOf(want), reflect.ValueOf(still)), "the colour is seen")
+				assert.Empty(t, apart("", reflect.ValueOf(want), reflect.ValueOf(got)))
 			})
 		}
 	}
+}
+
+// unseen are the fields that say how a style was reached, the animations' own among them, and the lists of rule colours, of
+// which only the first is drawn, held apart.
+//
+//nolint:gochecknoglobals // the fields' names
+var unseen = []string{"Reads", "ColorInherited", "AnimationLists", "ColumnRuleColors", "RowRuleColors"}
+
+// apart is the first field two values differ in, a float by more than a colour's rounding,
+// "" for none, those unseen left out.
+func apart(at string, a, b reflect.Value) string {
+	switch a.Kind() {
+	case reflect.Pointer, reflect.Interface:
+		if a.IsNil() || b.IsNil() {
+			return differs(at, a.IsNil() == b.IsNil())
+		}
+
+		return apart(at, a.Elem(), b.Elem())
+	case reflect.Struct:
+		for i := range a.NumField() {
+			field := a.Type().Field(i)
+			if !field.IsExported() || slices.Contains(unseen, field.Name) {
+				continue
+			}
+			if found := apart(at+"."+field.Name, a.Field(i), b.Field(i)); found != "" {
+				return found
+			}
+		}
+
+		return ""
+	case reflect.Slice:
+		if a.Len() != b.Len() {
+			return differs(at, false)
+		}
+		for i := range a.Len() {
+			if found := apart(fmt.Sprint(at, "[", i, "]"), a.Index(i), b.Index(i)); found != "" {
+				return found
+			}
+		}
+
+		return ""
+	case reflect.Float32, reflect.Float64:
+		return differs(at, math.Abs(a.Float()-b.Float()) < 1e-5 || a.Float() == b.Float())
+	default:
+		return differs(at, reflect.DeepEqual(a.Interface(), b.Interface()))
+	}
+}
+
+func differs(at string, same bool) string {
+	if same {
+		return ""
+	}
+
+	return at
 }

@@ -2614,6 +2614,12 @@ func (s *Computed) FollowColor(c color.Color) {
 			*f.p = c
 		}
 	}
+	if s.AccentAuto && s.AccentColor != c {
+		s.AccentColor = c
+	}
+	if s.CaretAuto && s.CaretColor != c {
+		s.CaretColor = c
+	}
 	if s.CurrentColor&DecorationCurrent != 0 && s.TextFilled {
 		// Chrome draws a decoration of currentColor in the glyphs' fill.
 		s.TextDecoration.Color = s.TextFill

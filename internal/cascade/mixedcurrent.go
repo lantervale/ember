@@ -157,4 +157,6 @@ func (t *Transitions) mixAgain(n *dom.Node, a *nodeAnim) {
 			longhands[i].prop.inherit(a.shown, again)
 		}
 	}
+	// a line under the text is of its fill, which may be one of them
+	followCurrent(a.shown, a.shown.Color)
 }
