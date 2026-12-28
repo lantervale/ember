@@ -140,7 +140,7 @@ func cutOf(b *box.Box) clipCut {
 
 func standingOf(b *box.Box) standing {
 	return standing{
-		context:   startsContext(shown(b)) || heldApart(b),
+		context:   stacks(b, shown(b)) || heldApart(b),
 		blends:    b.Blends,
 		backdrops: b.Backdrops,
 		canvas:    b.Canvas,
@@ -816,7 +816,7 @@ func (l *LiveSet) Chunks(f func(b *box.Box, moving bool)) {
 // part a paint draws apart, that a change inside can have drawn again
 // alone.
 func StartsContext(b *box.Box) bool {
-	return b.Kind == box.Element && b.Style != nil && startsContext(shown(b))
+	return b.Kind == box.Element && b.Style != nil && stacks(b, shown(b))
 }
 
 // Composed has every stacking context of the paint that is not a pseudo

@@ -31,6 +31,8 @@ func TestItemsPaintInTheirOrder(t *testing.T) {
 		.relative { position: relative; }
 		.faint { opacity: 0.9; }
 		.high { z-index: 1; }
+		.low { z-index: -1; }
+		.top { z-index: 9; }
 		.out { position: absolute; top: 0; left: 0; width: 100px; height: 40px; }
 		.first { order: -1; }
 		.last { order: 2; }
@@ -40,7 +42,10 @@ func TestItemsPaintInTheirOrder(t *testing.T) {
 		"item last,item relative", "item faint last,item faint", "item relative high last,item relative high",
 		"item relative last,out", "out,item relative first", "out last,item relative",
 		"out last,out", "item relative,out first", "holding last,holding", "holding,out,holding first",
-		"holding last,item relative,holding", "item relative last,item relative,item relative last",
+		"holding last,item relative,holding", "item high last,item relative", "item high,item relative",
+		"item low,item", "item high,item relative high", "holding high,item relative high", "topped,item relative high",
+		"topped high,item relative high", "item faint high,item relative", "item faint low,item", "item high,out",
+		"topped low,item", "item relative last,item relative,item relative last",
 	}
 	displays := []string{"flex", "inline-flex", "grid", "inline-grid", "block"}
 
@@ -52,6 +57,10 @@ func TestItemsPaintInTheirOrder(t *testing.T) {
 			holder := html.Div(ui.Class("holder"), css.Style("display: "+display))
 			for class := range strings.SplitSeq(said, ",") {
 				item := html.Div()
+				if rest, ok := strings.CutPrefix(class, "topped"); ok {
+					class = "item" + rest
+					item.Append(html.Div(ui.Class("out", "top")))
+				}
 				if kind, rest, ok := strings.Cut(class, "holding"); ok {
 					class = kind + "item" + rest
 					item.Append(html.Div(ui.Class("out")))
