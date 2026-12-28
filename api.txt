@@ -1082,13 +1082,17 @@ dom: func FirstChild(n *Node) *Node
 dom: func KindOf(n *Node) Kind
 dom: func LastChild(n *Node) *Node
 dom: func NamespaceOf(n *Node) string
+dom: func NewElement(name string) *Node
 dom: func NewElementNS(namespace, name string) *Node
 dom: func NewOfKind(kind Kind, name, text string) *Node
+dom: func NewText(text string) *Node
 dom: func NextSibling(n *Node) *Node
 dom: func PreviousSibling(n *Node) *Node
+dom: func RefOf(n *Node) any
 dom: func RemoveAttrNS(n *Node, namespace, local string)
 dom: func ReplaceAttrNS(n *Node, namespace, name, value string)
 dom: func SetAttrNS(n *Node, namespace, name, value string)
+dom: func SetRef(n *Node, ref any)
 dom: type Attribute field Name string
 dom: type Attribute field Namespace string
 dom: type Attribute field Prefix string

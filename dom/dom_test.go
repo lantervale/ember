@@ -18,7 +18,7 @@ import (
 
 // forApps are the names an app's developer is shown first. Each other one says it is not for
 // them (decision 0322).
-var forApps = []string{"Node"} //nolint:gochecknoglobals // the guarded list
+var forApps = []string{"NewElement", "NewText", "Node"} //nolint:gochecknoglobals // the guarded list
 
 // forPages are the names a reader of web pages needs.
 var forPages = []string{ //nolint:gochecknoglobals // the guarded list
@@ -26,7 +26,7 @@ var forPages = []string{ //nolint:gochecknoglobals // the guarded list
 	"Kind", "KindCDATA", "KindComment", "KindDoctype", "KindDocument", "KindElement", "KindFragment",
 	"KindInstruction", "KindOf", "KindText",
 	"LastChild", "NamespaceOf", "NewElementNS", "NewOfKind", "NextSibling", "PreviousSibling",
-	"RemoveAttrNS", "ReplaceAttrNS", "SetAttrNS",
+	"RefOf", "RemoveAttrNS", "ReplaceAttrNS", "SetAttrNS", "SetRef",
 }
 
 func TestEachNameSaysWhomItIsFor(t *testing.T) {
@@ -84,6 +84,31 @@ func documented(t *testing.T) map[string]string {
 	}
 
 	return comments
+}
+
+func TestAnElementIsMadeByItsName(t *testing.T) {
+	div := dom.NewElement("div")
+	assert.Equal(t, dom.NewElementNS(htmlSpace, "div").Tag(), div.Tag())
+	assert.Equal(t, div.Tag(), dom.NewElement("DIV").Tag(), "in any case")
+
+	own := dom.NewElement("x-Card")
+	own.Append(dom.NewText("one"))
+	assert.Equal(t, "x-card", own.TagName())
+	assert.Equal(t, "one", own.Text())
+}
+
+func TestANodeKeepsWhatTheProgramGivesIt(t *testing.T) {
+	type record struct{ number int }
+	n := dom.NewElement("p")
+	assert.Nil(t, dom.RefOf(n))
+
+	mine := &record{number: 1}
+	dom.SetRef(n, mine)
+	dom.NewElement("div").Append(n)
+
+	assert.Same(t, mine, dom.RefOf(n))
+	dom.SetRef(n, nil)
+	assert.Nil(t, dom.RefOf(n))
 }
 
 func TestANodeKnowsItsNeighbours(t *testing.T) {

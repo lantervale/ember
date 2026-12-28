@@ -3,10 +3,35 @@
 // "For reading web pages:" (decision 0322).
 package dom
 
-import "github.com/lantervale/ember/internal/dom"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/internal/dom"
+)
 
 // Node is an element or a text of a page: ui.Node, under the tree's own name.
 type Node = dom.Node
+
+// NewElement is a new element of that name, as HTML writes it, in small letters: "div". One
+// HTML does not have is an element of its own, as in a browser.
+func NewElement(name string) *Node {
+	name = strings.ToLower(name)
+	if tag, known := dom.TagNamed(name); known {
+		return dom.NewElement(tag)
+	}
+
+	return dom.NewNamedElement(name)
+}
+
+// NewText is a new text.
+func NewText(text string) *Node { return dom.NewText(text) }
+
+// For reading web pages: RefOf is what the program keeps on n (SetRef), nil for nothing.
+func RefOf(n *Node) any { return dom.RefOf(n) }
+
+// For reading web pages: SetRef keeps a value of the program's own on n, any it likes. It goes
+// where n goes, and changes nothing of the page.
+func SetRef(n *Node, ref any) { dom.SetRef(n, ref) }
 
 // For reading web pages: FirstChild is the first node n holds, comments among them, nil for
 // none.
