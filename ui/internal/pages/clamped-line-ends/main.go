@@ -18,7 +18,9 @@ const sheet = `
 html { background-color: #fff; }
 body { margin: 0; font-size: 14px; line-height: 20px; color: #2b2722; }
 .at { position: absolute; width: 90px; }
-.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; background-color: #ddd6cc; }
+.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.clamp { overflow: hidden; background-color: #ddd6cc; }
+.narrow { width: 4px; }
 .cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background-color: #d5dde8; }
 .pre { white-space: pre; }
 .rtl { direction: rtl; }
@@ -74,6 +76,7 @@ func main() {
 		cut("", html.B(ui.Text("the lantern swings"))),
 		cut("rtl", html.B(ui.Text("the lantern swings"))),
 		cut("", ui.Text("the "), small(), small(), small(), ui.Text(after)),
+		cut("narrow", ui.Text("the lantern swings")),
 		cut("first", ui.Text("the "), html.B(ui.Text("lantern swings"))),
 	} {
 		d.Body().Append(html.Div(ui.Class("at"), placeOf(i), shown))

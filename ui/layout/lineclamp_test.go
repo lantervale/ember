@@ -130,6 +130,59 @@ func TestTheEllipsisOfAClampIsAsWideAsItsBlocksFontHasIt(t *testing.T) {
 	assert.InDelta(t, widthIn(nil), widthIn(big), 0.01, "whatever the last word's")
 }
 
+func TestTheFirstCharacterOfAClampedLineStaysHoweverNarrow(t *testing.T) {
+	d := el(dom.Div, func(st *computed.Computed) {
+		clamped(1, true)(st)
+		width(5)(st)
+	}, text("HH HH"))
+
+	assert.Equal(t, []string{"H", "…"}, textsOf(el(dom.Div, block, d), d)[:2])
+}
+
+func TestTheSpaceACutLeavesBeforeAnEllipsis(t *testing.T) {
+	// 60 wide, the ellipsis and five characters: "HHHH", the space, and none of the word after
+	const said = "HHHH HHHHHHHH"
+	webkit := el(dom.Div, func(st *computed.Computed) {
+		clamped(1, true)(st)
+		st.WhiteSpace = computed.NoWrapSpace
+	}, text(said), el(dom.Br, nil), text("H"))
+	standard := el(dom.Div, func(st *computed.Computed) {
+		clamped(1, false)(st)
+		st.WhiteSpace = computed.NoWrapSpace
+	}, text(said), el(dom.Br, nil), text("H"))
+
+	assert.Equal(t, []string{"HHHH ", "…"}, textsOf(el(dom.Div, block, webkit), webkit)[:2], "as Chrome keeps it")
+	assert.Equal(t, []string{"HHHH", "…"}, textsOf(el(dom.Div, block, standard), standard), "as CSS drops it")
+}
+
+func TestAClampByHeightAfterAnEmptyBlockEndsInNoEllipsis(t *testing.T) {
+	for name, c := range map[string]struct {
+		clamp    func(st *computed.Computed)
+		empty    func(st *computed.Computed)
+		ellipsis bool
+	}{
+		"by height":               {clampedByHeight, block, false},
+		"by height, a block of 3": {clampedByHeight, func(st *computed.Computed) { block(st); st.Size.Height = computed.Px(3) }, true},
+		"by lines":                {clamped(2, false), block, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			d := el(dom.Div, c.clamp, el(dom.P, block, text("H"), el(dom.Br, nil), text("H")), el(dom.Div, c.empty),
+				el(dom.P, block, text("H")))
+
+			_, ok := ellipsisAt(lay(el(dom.Div, block, d), 200).Of[d])
+
+			assert.Equal(t, c.ellipsis, ok)
+		})
+	}
+}
+
+// clampedByHeight clamps at the last line a height of 20, two lines, holds.
+func clampedByHeight(st *computed.Computed) {
+	st.Display, st.ClampAuto = computed.Block, true
+	width(60)(st)
+	st.MaxSize.Height = computed.Px(20)
+}
+
 func TestABoxCutFromAnEllipsizedLineIsNotDrawn(t *testing.T) {
 	small := func() *dom.Node {
 		return el(dom.Span, func(st *computed.Computed) {

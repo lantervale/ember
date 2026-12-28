@@ -4735,12 +4735,7 @@ func (t *tree) writeRuns(c *inlineContent, pieces []piece, at geom.Rect, lb, ind
 			frag.Style = c.runs[run].st
 		}
 		if frag.Ellipsis {
-			// in the block's style, which paint asks the block for but on a first line
-			own := c.rootStyle()
-			frag.Baseline = y + lb + t.alphabetic(c, own)
-			if c.firstOn {
-				frag.Style = own
-			}
+			t.styleEllipsis(c, &frag, y+lb)
 		}
 		c.runs[run].box.Lines = append(c.runs[run].box.Lines, frag)
 		rects[run] = unionRect(rects[run], frag.Rect, seen[run])
@@ -4792,6 +4787,16 @@ func runText(walk *pen, pieces []piece, i int, perGap float32) (string, float32,
 	return text.String(), start, from, rtl, i
 }
 
+// styleEllipsis has f, the "…" of a line of baseline lb, stand in the block's style, which
+// paint asks the block for but on a first line.
+func (t *tree) styleEllipsis(c *inlineContent, f *box.Fragment, lb float32) {
+	own := c.rootStyle()
+	f.Baseline = lb + t.alphabetic(c, own)
+	if c.firstOn {
+		f.Style = own
+	}
+}
+
 // besideCut reports whether pieces[first:end] stand beside the "…" of their line.
 func besideCut(pieces []piece, first, end int) bool {
 	before := first > 0 && pieces[first-1].ellipsis
@@ -4821,11 +4826,11 @@ func (c *inlineContent) placeMarker(r geom.Rect, lb float32) {
 func (t *tree) ellipsizeClamped(n *node, c *inlineContent, l line, pieces []piece, x, perGap float32) ([]piece,
 	float32) {
 	if c.direction(n.st, l) != computed.RTL {
-		return t.ellipsize(c, pieces, l.avail, perGap), x
+		return t.ellipsize(c, pieces, l.avail, perGap, n.clamp.hides), x
 	}
 
 	end := x + c.widthOf(pieces, perGap)
-	pieces = t.ellipsizeStart(c, pieces, l.avail, perGap, false)
+	pieces = t.ellipsizeStart(c, pieces, l.avail, perGap, n.clamp.hides)
 
 	return pieces, end - c.widthOf(pieces, perGap)
 }
@@ -4845,7 +4850,7 @@ func (c *inlineContent) widthOf(pieces []piece, perGap float32) float32 {
 // returns the pieces left and where they start.
 func (t *tree) ellipsizeLine(n *node, c *inlineContent, pieces []piece, x, left, content float32) ([]piece, float32) {
 	if !n.st.EllipsisStart && n.st.Dir != computed.RTL {
-		return t.ellipsize(c, pieces, content, 0), x
+		return t.ellipsize(c, pieces, content, 0, false), x
 	}
 	pieces = t.ellipsizeStart(c, pieces, content, 0, n.st.EllipsisStart)
 
@@ -5060,13 +5065,15 @@ func (t *tree) spanPart(c *inlineContent, sp *inlineSpan, k int, pieces []piece,
 }
 
 // ellipsize drops the line's right end until it, its gaps widened by perGap, and an ellipsis
-// fit in width. A box that starts the line stays, however wide. The ellipsis comes after
-// whatever then ends the line. A space or a line break that ended the whole line is dropped.
-func (t *tree) ellipsize(c *inlineContent, pieces []piece, width, perGap float32) []piece {
-	room := width - t.ellipsisWidth(c)
+// fit in width. The first character or box of the line stays, however wide. The ellipsis comes
+// after whatever then ends the line. A space or a line break that ended the whole line is
+// dropped, and a space the cut leaves at the end when trim says so: CSS drops it at the end
+// of a line-clamp's, while Chrome keeps it, as it does under the other two.
+func (t *tree) ellipsize(c *inlineContent, pieces []piece, width, perGap float32, trim bool) []piece {
+	room := t.roomBeside(c, width)
 	out := make([]piece, 0, len(pieces)+1)
 	used := float32(0)
-	whole := true
+	cut := false
 	for i, p := range pieces {
 		if w := p.roomIn(perGap); used+w <= room {
 			out = append(out, p)
@@ -5074,8 +5081,11 @@ func (t *tree) ellipsize(c *inlineContent, pieces []piece, width, perGap float32
 			continue
 		}
 		if p.kind == word {
+			first := !slices.ContainsFunc(out, showsPiece)
 			if left := t.leftOf(c.runs[p.run].st, p, room-used); left.text != "" {
 				out = append(out, left)
+			} else if first {
+				out = append(out, t.leftmost(c.runs[p.run].st, p))
 			}
 		}
 		if p.kind == atomic && !slices.ContainsFunc(out, showsPiece) {
@@ -5083,10 +5093,10 @@ func (t *tree) ellipsize(c *inlineContent, pieces []piece, width, perGap float32
 			i++
 		}
 		discardAtomics(c, pieces[i:], true)
-		whole = false
+		cut = true
 		break
 	}
-	for whole && len(out) > 0 && blankPiece(out[len(out)-1]) {
+	for (trim || !cut) && len(out) > 0 && blankPiece(out[len(out)-1]) {
 		out = out[:len(out)-1]
 	}
 
@@ -5107,7 +5117,7 @@ func (t *tree) ellipsize(c *inlineContent, pieces []piece, width, perGap float32
 // isolated text has none there. The line then ends at the box's end, as Chrome's right-to-left
 // cut leaves its room before the ellipsis.
 func (t *tree) ellipsizeStart(c *inlineContent, pieces []piece, width, perGap float32, trim bool) []piece {
-	room := width - t.ellipsisWidth(c)
+	room := t.roomBeside(c, width)
 	used := float32(0)
 	i := len(pieces)
 	var out []piece
@@ -5118,8 +5128,11 @@ func (t *tree) ellipsizeStart(c *inlineContent, pieces []piece, width, perGap fl
 			continue
 		}
 		if p.kind == word {
+			first := !slices.ContainsFunc(pieces[i:], showsPiece)
 			if right := t.rightOf(c.runs[p.run].st, p, room-used); right.text != "" {
 				out = append(out, right)
+			} else if first {
+				out = append(out, t.rightmost(c.runs[p.run].st, p))
 			}
 		}
 		if p.kind == atomic && !slices.ContainsFunc(pieces[i:], showsPiece) {
@@ -5204,6 +5217,16 @@ func (t *tree) ellipsisOf(c *inlineContent, run int, at int32) piece {
 	}
 }
 
+// roomBeside is what width leaves beside an ellipsis, in Chrome's sixty-fourths of a pixel:
+// the width rounded down, the ellipsis up. So text that fits exactly may lose a letter.
+func (t *tree) roomBeside(c *inlineContent, width float32) float32 {
+	const parts = 64
+	down := math.Floor(float64(width) * parts)
+	up := math.Ceil(float64(t.ellipsisWidth(c)) * parts)
+
+	return float32((down - up) / parts)
+}
+
 func (t *tree) ellipsisWidth(c *inlineContent) float32 {
 	return t.fonts.Advance(c.rootStyle().Font, "…")
 }
@@ -5223,6 +5246,28 @@ func (t *tree) rightOf(st *computed.Computed, p piece, room float32) piece {
 		return t.startOf(st, p, room)
 	}
 	return t.endOf(st, p, room)
+}
+
+// leftmost and rightmost are the first character of the word p from that side.
+func (t *tree) leftmost(st *computed.Computed, p piece) piece {
+	return t.oneCharacter(st, p, p.level%2 == 1)
+}
+
+func (t *tree) rightmost(st *computed.Computed, p piece) piece {
+	return t.oneCharacter(st, p, p.level%2 == 0)
+}
+
+// oneCharacter is the first character of the word p as it reads, or its last.
+func (t *tree) oneCharacter(st *computed.Computed, p piece, last bool) piece {
+	one, rest, _, state := uniseg.FirstGraphemeClusterInString(p.text, -1)
+	before := int32(0)
+	for last && rest != "" {
+		before += characters(one)
+		one, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
+	}
+	width := advance(t.fonts, st, one) + st.Spacing(one)
+
+	return piece{kind: word, run: p.run, text: one, width: width, at: p.at + before, level: p.level}
 }
 
 func (t *tree) startOf(st *computed.Computed, p piece, room float32) piece {
