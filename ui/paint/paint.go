@@ -708,6 +708,10 @@ type entry struct {
 // layers are a stacking context's descendants in paint order.
 type layers struct {
 	negative, flow, floats, positioned, positive []entry
+	// passes are the passes of each box of flow (entry.passes), once sorted, and in those
+	// of any, and passFloats where there are floats.
+	passes []uint8
+	in     uint8
 	// scrollers have their bars drawn over the flow, the root's over everything.
 	scrollers []entry
 	// barred are the boxes in the context whose bars or resizer lie over
@@ -732,13 +736,25 @@ func pooled[T any](pool *sync.Pool) *T {
 
 // free empties l, keeping its room, for the next stack.
 func (l *layers) free() {
+	l.empty()
+	spareLayers.Put(l)
+}
+
+// nothing is l emptied.
+func (l *layers) nothing() *layers {
+	l.empty()
+
+	return l
+}
+
+func (l *layers) empty() {
 	for _, s := range []*[]entry{&l.negative, &l.flow, &l.floats, &l.positioned, &l.positive, &l.scrollers} {
 		clear(*s)
 		*s = (*s)[:0]
 	}
 	clear(l.barred)
 	l.barred = l.barred[:0]
-	spareLayers.Put(l)
+	l.passes, l.in = l.passes[:0], 0
 }
 
 // context paints a box that starts a stacking context, and everything in
@@ -747,112 +763,164 @@ func (l *layers) free() {
 // positive ones, as Chrome does.
 func (p *painter) context(e entry, alpha float32) { p.stack(e, alpha, false) }
 
-// stack paints e and what stacks with it: everything in it when it is a
-// stacking context, or only its flow when pseudo, the rest having been
-// hoisted into the context around it.
-// inFlow paints e's in-flow children in their passes (flowPasses), or, a
-// long flow of a composed paint, in slabs: the passes once a band of the
-// boxes' tops, each a chunk of its own (slab.go), then e's outline over
-// them.
+// inFlow paints the flow of e that l holds: in slabs, each kept by reference, or whole.
 func (p *painter) inFlow(e entry, l *layers, alpha float32, pseudo bool) {
-	first, last, ok := p.slabbed(e, l)
-	if !ok {
-		p.flowPasses(e, l, alpha, true)
+	if !p.slabbed(e) {
+		p.paintFlow(e, l, alpha)
 		return
 	}
-	p.inSlabs(e, l, first, last, alpha, pseudo)
-	p.use(e.clip)
-	p.outline(e, alpha)
+
+	p.inSlabs(e, l, alpha, pseudo)
 }
 
-// flowPasses paints the in-flow children l holds of e in their passes:
-// their boxes, the borders tables collapse over them, then the floats,
-// each whole, then their text, markers and inline boxes in tree order, and
-// their inline-blocks, each whole, as CSS 2.1's appendix E paints a
-// line's content, then their control marks and their outlines, with e's
-// own among them when own: those of a slab leave e's own to inFlow.
-func (p *painter) flowPasses(e entry, l *layers, alpha float32, own bool) {
-	p.flowBoxes(e, l, alpha, own)
-	for _, c := range l.floats {
-		p.stack(c, alpha, true)
-	}
-	// A control laid out round its parts draws them under its generated
-	// content, as Chrome's shadow tree.
-	if own && marked(e.b) && parted(e.b) {
-		p.use(e.clip)
-		p.marks(e, alpha)
-	}
-	for _, c := range l.flow {
-		if marked(c.b) && parted(c.b) && !c.atomic {
-			p.use(c.clip)
-			p.marks(c, alpha)
+// flowPass is one of the passes a flow is painted in, in their order: its boxes, the borders
+// tables collapse over them, the floats, each whole, the marks of controls laid out round
+// their parts, which stand under their generated content as in Chrome's shadow tree, then the
+// text, markers and inline boxes in tree order, with the inline-blocks, each whole, as CSS
+// 2.1's appendix E paints a line's content, then the other control marks and the outlines.
+type flowPass uint8
+
+const (
+	passBoxes flowPass = iota
+	passCollapsed
+	passFloats
+	passParted
+	passLines
+	passMarks
+	passOutlines
+	flowPasses
+)
+
+// passes is the set of the passes c, a box of the flow, is painted in, a bit for each.
+func (c entry) passes() uint8 {
+	b, in := c.b, uint8(0)
+	take := func(pass flowPass, does bool) {
+		if does {
+			in |= 1 << pass
 		}
 	}
+	if c.atomic {
+		return 1 << passLines
+	}
+	// an anonymous table's too
+	take(passCollapsed, b.Collapsed != nil)
+	if b.Kind != box.Element {
+		take(passLines, b.Kind == box.TextRun || b.Kind == box.Marker)
+		return in
+	}
+
+	inline := inlineBox(b)
+	take(passBoxes, !inline)
+	take(passLines, inline || b.Node != nil && b.Node.Tag() == dom.Br)
+	if marked(b) {
+		aparted := parted(b)
+		take(passParted, aparted)
+		take(passMarks, !aparted)
+	}
+	take(passOutlines, outlined(b))
+
+	return in
+}
+
+// sortPasses works out the passes of l's flow, once for all of them.
+func (l *layers) sortPasses() {
+	l.passes, l.in = l.passes[:0], 0
+	if len(l.floats) > 0 {
+		l.in = 1 << passFloats
+	}
 	for _, c := range l.flow {
-		switch c.b.Kind {
-		case box.TextRun:
-			p.use(c.clip)
-			p.text(c, alpha)
-		case box.Marker:
-			p.use(c.clip)
-			p.marker(c, alpha)
-		case box.Element:
-			if c.atomic {
-				p.stack(c, alpha, true)
-				break
-			}
-			if inlineBox(c.b) {
-				p.use(c.clip)
-				p.decorate(c, alpha)
-			}
-			if p.sel != nil && c.b.Node != nil && c.b.Node.Tag() == dom.Br {
-				p.use(c.clip)
-				p.lineBreak(c, alpha)
-			}
-		case box.AnonymousBlock, box.Viewport, box.ControlPart:
+		in := c.passes()
+		l.passes = append(l.passes, in)
+		l.in |= in
+	}
+}
+
+// paintFlow paints the in-flow children l holds of e in their passes, e's own among them.
+func (p *painter) paintFlow(e entry, l *layers, alpha float32) {
+	l.sortPasses()
+	for pass := range flowPasses {
+		p.ownPass(pass, e, alpha)
+		p.flowPass(pass, l, alpha)
+	}
+}
+
+// ownPass paints what e itself draws among its flow in pass, before the flow does.
+func (p *painter) ownPass(pass flowPass, e entry, alpha float32) {
+	switch pass {
+	case passCollapsed:
+		if e.b.Collapsed != nil {
+			p.use(e.clip)
+			p.collapsedBorders(e, alpha)
 		}
-	}
-	if own && marked(e.b) && !parted(e.b) {
-		p.use(e.clip)
-		p.marks(e, alpha)
-	}
-	for _, c := range l.flow {
-		if marked(c.b) && !parted(c.b) && !c.atomic {
-			p.use(c.clip)
-			p.marks(c, alpha)
+	case passParted, passMarks:
+		if marked(e.b) && parted(e.b) == (pass == passParted) {
+			p.use(e.clip)
+			p.marks(e, alpha)
 		}
-	}
-	if own {
+	case passOutlines:
 		p.use(e.clip)
 		p.outline(e, alpha)
+	case passBoxes, passFloats, passLines, flowPasses:
 	}
-	for _, c := range l.flow {
-		if outlined(c.b) && !c.atomic {
-			p.use(c.clip)
-			p.outline(c, alpha)
+}
+
+// flowPass paints what l holds of a flow in pass, its passes sorted.
+func (p *painter) flowPass(pass flowPass, l *layers, alpha float32) {
+	if l.in&(1<<pass) == 0 {
+		return
+	}
+	if pass == passFloats {
+		for _, c := range l.floats {
+			p.stack(c, alpha, true)
+		}
+		return
+	}
+
+	for i, c := range l.flow {
+		if l.passes[i]&(1<<pass) != 0 {
+			p.inPass(pass, c, alpha)
 		}
 	}
 }
 
-// flowBoxes paints the boxes of e's flow, but inline boxes, painted with
-// their text, and those painted whole with their line, then the borders
-// tables collapse over them.
-func (p *painter) flowBoxes(e entry, l *layers, alpha float32, own bool) {
-	for _, c := range l.flow {
-		if c.b.Kind == box.Element && !c.atomic && !inlineBox(c.b) {
-			p.use(c.clip)
+// inPass paints c, a box of the flow, in pass, one of its own.
+func (p *painter) inPass(pass flowPass, c entry, alpha float32) {
+	if c.atomic {
+		p.stack(c, alpha, true)
+		return
+	}
+
+	p.use(c.clip)
+	switch pass {
+	case passBoxes:
+		p.decorate(c, alpha)
+	case passCollapsed:
+		p.collapsedBorders(c, alpha)
+	case passLines:
+		p.inLines(c, alpha)
+	case passParted, passMarks:
+		p.marks(c, alpha)
+	case passOutlines:
+		p.outline(c, alpha)
+	case passFloats, flowPasses:
+	}
+}
+
+// inLines paints c, a text, a marker or an inline box, on its lines.
+func (p *painter) inLines(c entry, alpha float32) {
+	switch c.b.Kind {
+	case box.TextRun:
+		p.text(c, alpha)
+	case box.Marker:
+		p.marker(c, alpha)
+	case box.Element:
+		if inlineBox(c.b) {
 			p.decorate(c, alpha)
 		}
-	}
-	if own && e.b.Collapsed != nil {
-		p.use(e.clip)
-		p.collapsedBorders(e, alpha)
-	}
-	for _, c := range l.flow {
-		if c.b.Collapsed != nil && !c.atomic {
-			p.use(c.clip)
-			p.collapsedBorders(c, alpha)
+		if p.sel != nil && c.b.Node != nil && c.b.Node.Tag() == dom.Br {
+			p.lineBreak(c, alpha)
 		}
+	case box.AnonymousBlock, box.Viewport, box.ControlPart:
 	}
 }
 
@@ -875,6 +943,9 @@ func (p *painter) shaped(e entry, st *computed.Computed) (entry, bool) {
 	return e, true
 }
 
+// stack paints e and what stacks with it: everything in it when it is a
+// stacking context, or only its flow when pseudo, the rest having been
+// hoisted into the context around it.
 func (p *painter) stack(e entry, alpha float32, pseudo bool) {
 	b, st := e.b, shown(e.b)
 	if pseudo && e.bars == nil {

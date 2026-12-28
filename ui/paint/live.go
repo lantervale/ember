@@ -184,20 +184,22 @@ const (
 	// liveBars are a scrolling viewport's scrollbars in a paint ahead:
 	// drawn again where the thumb moved, over the replays a scroll places.
 	liveBars
-	// liveSlab is a slab of a flow: the boxes of a stacking context's flow
-	// whose top lies in one band (slab.go), kept by reference.
+	// liveSlab is a slab of a flow: boxes of a stacking context's flow that
+	// follow one another down one band (slab.go), kept by reference.
 	liveSlab
 )
 
 // roomKey is what a kept chunk's room for its drawing is found again by from one paint to
-// the next: its box, and the band of a slab, as the slabs of one flow share its box.
+// the next: its box, and which slab a slab is, as those of one flow share its box.
 type roomKey struct {
 	b    *box.Box
 	kind liveKind
-	band slabBand
+	slab slabKey
 }
 
-func roomOf(part livePart) roomKey { return roomKey{b: part.e.b, kind: part.kind, band: part.band} }
+func roomOf(part livePart) roomKey {
+	return roomKey{b: part.e.b, kind: part.kind, slab: part.slab}
+}
 
 type livePart struct {
 	kind liveKind
@@ -216,8 +218,9 @@ type livePart struct {
 	// (TransformAt) when the paint drew it, transformed set.
 	local       geom.Transform2D
 	transformed bool
-	// band is the band of a slab.
-	band slabBand
+	// slab is which slab of its flow a slab is, reach what it takes of it.
+	slab  slabKey
+	reach reach
 }
 
 // ListsApart reports whether the paint left open lists out for

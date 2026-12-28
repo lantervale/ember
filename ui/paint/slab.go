@@ -1,59 +1,54 @@
 package paint
 
 import (
+	"iter"
 	"math"
 
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
-// slabHeight is the height, in points, of the bands a flow is cut into
-// (decision 0286): each band's boxes are a slab, a chunk kept by reference,
-// so a change inside a long flow draws again the slabs it lies in and the
-// rest is drawn by reference. A third of a screen or so: a hover draws a
-// few hundred boxes again, not a page's thousands.
+// slabHeight is how far down a flow a slab reaches, in points (decision
+// 0286): the boxes of a flow that follow one another within it are a slab,
+// a chunk kept by reference, so a change inside a long flow draws again the
+// slabs it lies in and the rest is drawn by reference. A third of a screen
+// or so: a hover draws a few hundred boxes again, not a page's thousands.
 const slabHeight = 256
 
-// slabBand is the band of a slab: the boxes of the flow whose top lies in
-// [lo, hi) down from that of the element the flow is of, floats among them,
-// are drawn in it. So a slab keeps its boxes when the page scrolls.
-type slabBand struct{ lo, hi float32 }
+// bandOf is the band of slabHeight that down, a way down a flow, is in.
+func bandOf(down float32) int { return int(math.Floor(float64(down / slabHeight))) }
 
-func bandAt(k int) slabBand {
-	return slabBand{lo: float32(k) * slabHeight, hi: float32(k+1) * slabHeight}
+// slabKey tells a slab from the others of its flow: the pass of the flow it
+// is of, and the band it started in. A flow's slabs in a pass are its boxes
+// in their order, cut where the flow has come to a band further down than
+// before; one further up stays with those it comes after. So the slabs drawn in
+// turn are the flow drawn whole, and a slab keeps its boxes when the page
+// scrolls, as the bands are of the flow's own top.
+type slabKey struct {
+	pass flowPass
+	band int
 }
 
-func bandOf(y float32) int { return int(math.Floor(float64(y / slabHeight))) }
+// reach is a way down a flow, from top to bottom: for a slab, from where
+// the first of its boxes starts to where the last does.
+type reach struct{ top, bottom float32 }
 
-func (b slabBand) holds(down float32) bool { return down >= b.lo && down < b.hi }
+// startsIn reports whether a box of a slab that reaches r can start in o,
+// what a box takes of the flow.
+func (r reach) startsIn(o reach) bool {
+	return o.top <= r.bottom && (r.top < o.bottom || r.top <= o.top)
+}
 
-// meets reports whether a box reaching from top to bottom can have a box
-// of the band under it.
-func (b slabBand) meets(top, bottom float32) bool { return b.lo <= bottom && top < b.hi }
-
-// slabbed reports whether e's flow is cut into slabs, and the first and
-// last bands its boxes' tops fall in: a composed paint outside every
-// picture and every moving context, of an element taller than a band
-// that draws no marks of its own and no collapsed borders over its flow.
-// The element's height decides, not the boxes in view, so that a paint
-// skipping the boxes out of view draws what shows in the order a paint
-// walking every box does.
-func (p *painter) slabbed(e entry, l *layers) (int, int, bool) {
+// slabbed reports whether e's flow is cut into slabs: a composed paint
+// outside every picture and every moving context, of an element taller than
+// a band that draws no marks of its own and no collapsed borders over its
+// flow.
+func (p *painter) slabbed(e entry) bool {
 	if p.live == nil || !p.live.composed || p.probing || p.pictures > 0 || p.live.moves() {
-		return 0, 0, false
-	}
-	if e.b.Kind != box.Element || e.b.Size.Y <= slabHeight || marked(e.b) || e.b.Collapsed != nil {
-		return 0, 0, false
-	}
-	first, last := math.MaxInt, math.MinInt
-	for _, held := range [][]entry{l.flow, l.floats} {
-		for _, c := range held {
-			band := bandOf(c.at.Y - e.at.Y)
-			first, last = min(first, band), max(last, band)
-		}
+		return false
 	}
 
-	return first, last, true
+	return e.b.Kind == box.Element && e.b.Size.Y > slabHeight && !marked(e.b) && e.b.Collapsed == nil
 }
 
 // moves reports whether a context begun and not ended is drawn again each
@@ -67,52 +62,91 @@ func (l *LiveSet) moves() bool {
 	return false
 }
 
-// inSlabs draws e's flow in slabs, the bands first to last in turn, each
-// its boxes in the flow's passes, in a chunk of its own; a band with no
-// box is no slab.
-func (p *painter) inSlabs(e entry, l *layers, first, last int, alpha float32, pseudo bool) {
-	for k := first; k <= last; k++ {
-		band := bandAt(k)
-		own := inBand(l, band, e.at.Y)
-		if len(own.flow)+len(own.floats) > 0 {
-			p.inSlab(e, own, band, alpha, pseudo)
+// inSlabs draws e's flow in slabs, pass by pass.
+func (p *painter) inSlabs(e entry, l *layers, alpha float32, pseudo bool) {
+	l.sortPasses()
+	for pass := range flowPasses {
+		p.ownPass(pass, e, alpha)
+		for key, own := range l.slabs(pass, e.at.Y) {
+			p.inSlab(livePart{kind: liveSlab, e: e, alpha: alpha, pseudo: pseudo, slab: key}, own)
 		}
-		own.free()
 	}
 }
 
-// inBand is the boxes and floats of l whose top lies in band, of a flow whose own top is at
-// top.
-func inBand(l *layers, band slabBand, top float32) *layers {
-	own := newLayers()
-	for _, c := range l.flow {
-		if band.holds(c.at.Y - top) {
-			own.flow = append(own.flow, c)
+// slabs are the slabs of a flow in pass, its passes sorted, in their order:
+// what each holds, till the next. top is where the flow's element starts.
+func (l *layers) slabs(pass flowPass, top float32) iter.Seq2[slabKey, *layers] {
+	return func(yield func(slabKey, *layers) bool) {
+		if l.in&(1<<pass) == 0 {
+			return
 		}
-	}
-	for _, c := range l.floats {
-		if band.holds(c.at.Y - top) {
-			own.floats = append(own.floats, c)
+		flow := l.flow
+		if pass == passFloats {
+			flow = l.floats
 		}
+
+		own := newLayers()
+		defer own.free()
+		key, down := slabKey{pass: pass}, math.MinInt
+		for i, c := range flow {
+			// by every box of the flow: one that leaves a pass moves no other to another slab
+			down = max(down, bandOf(c.at.Y-top))
+			if pass != passFloats && l.passes[i]&(1<<pass) == 0 {
+				continue
+			}
+			if own.in != 0 && down > key.band {
+				if !yield(key, own) {
+					return
+				}
+				own.empty()
+			}
+			key.band = down
+			own.hold(c, pass)
+		}
+		yield(key, own)
 	}
-	return own
 }
 
-// inSlab draws the slab of e's flow in band, own its boxes, in a chunk of
-// its own; drawn again whole in a frame watching no chunks, a plain part
-// of the frame.
-func (p *painter) inSlab(e entry, own *layers, band slabBand, alpha float32, pseudo bool) {
-	if p.live == nil {
-		p.flowPasses(e, own, alpha, false)
+// starts is the reach of the slab that l holds, of a flow that starts at top.
+func (l *layers) starts(top float32) reach {
+	r := reach{top: float32(math.Inf(1)), bottom: float32(math.Inf(-1))}
+	for _, held := range [][]entry{l.flow, l.floats} {
+		for _, c := range held {
+			down := c.at.Y - top
+			r = reach{top: min(r.top, down), bottom: max(r.bottom, down)}
+		}
+	}
+
+	return r
+}
+
+// hold adds c, a box of a flow or a float of it, to what l holds for pass.
+func (l *layers) hold(c entry, pass flowPass) {
+	l.in = 1 << pass
+	if pass == passFloats {
+		l.floats = append(l.floats, c)
 		return
 	}
-	at := p.slabGap(e, alpha, pseudo, band)
-	p.flowPasses(e, own, alpha, false)
+	l.flow = append(l.flow, c)
+	l.passes = append(l.passes, l.in)
+}
+
+// inSlab draws part, a slab that holds own, in a chunk of its own; drawn
+// again whole in a frame watching no chunks, a plain part of the frame.
+func (p *painter) inSlab(part livePart, own *layers) {
+	if p.live == nil {
+		p.flowPass(part.slab.pass, own, part.alpha)
+		return
+	}
+
+	part.reach = own.starts(part.e.at.Y)
+	at := p.slabGap(part)
+	p.flowPass(part.slab.pass, own, part.alpha)
 	p.endSlabGap(at)
 }
 
 // slab draws again the slab part is, as paint drew it: e's flow collected
-// again, its band's boxes drawn in a chunk of its own in part's place.
+// again, its boxes drawn in a chunk of its own in part's place.
 func (p *painter) slab(part livePart) {
 	e := part.e
 	l, hoisted := newLayers(), newLayers()
@@ -123,17 +157,22 @@ func (p *painter) slab(part livePart) {
 	} else {
 		p.collect(e, l, l)
 	}
-	own := inBand(l, part.band, e.at.Y)
-	defer own.free()
-
-	p.inSlab(e, own, part.band, part.alpha, part.pseudo)
+	l.sortPasses()
+	for key, own := range l.slabs(part.slab.pass, e.at.Y) {
+		if key == part.slab {
+			p.inSlab(part, own)
+			return
+		}
+	}
+	// nothing of it is left: the slab is there, and empty
+	p.inSlab(part, l.nothing())
 }
 
-// slabGap begins the chunk of a slab of e's flow, in alpha, pseudo as e's
-// context is, under the state a replay of it begins in: e's own clips.
-func (p *painter) slabGap(e entry, alpha float32, pseudo bool, band slabBand) int {
-	p.use(e.clip)
-	part := livePart{kind: liveSlab, e: e, xf: p.unshifted(p.s.Transform()), alpha: alpha, pseudo: pseudo, band: band}
+// slabGap begins the chunk of a slab, part, under the state a replay of it begins in: the
+// clips of the element its flow is of.
+func (p *painter) slabGap(part livePart) int {
+	p.use(part.e.clip)
+	part.xf = p.unshifted(p.s.Transform())
 	at := p.live.add(chunk{from: p.mark(), part: part, moved: p.shift})
 	p.live.open = append(p.live.open, at)
 	p.live.scale = p.scale
@@ -206,7 +245,7 @@ func (l *LiveSet) mark(b *box.Box) bool {
 	root, positioned := b, false
 	for a := b; a != nil; a = a.Parent {
 		if slabs, ok := l.slabsOf[a]; ok && a != b && !positioned {
-			return l.markSlabs(slabs, root)
+			return l.markSlabs(slabs, root, b)
 		}
 		if i, ok := l.byBox[a]; ok {
 			k := &l.nodes[i]
@@ -234,20 +273,30 @@ func (l *LiveSet) mark(b *box.Box) bool {
 }
 
 // markSlabs marks the slabs among slabs that root, drawn whole in one of
-// them with all it holds, reaches: those whose band meets root's border
-// box and ink.
-func (l *LiveSet) markSlabs(slabs []int, root *box.Box) bool {
+// them with all it holds, reaches: those with a box that starts in root's
+// border box or ink, in every pass. It reports false where
+// changed, the box of the change, is drawn in a pass no slab there is of, as
+// one that comes to an outline: only a whole paint makes it.
+func (l *LiveSet) markSlabs(slabs []int, root, changed *box.Box) bool {
 	if root.Loose {
 		return false
 	}
+
 	down := At(root, l.scale).Y - At(l.nodes[slabs[0]].part.e.b, l.scale).Y
-	top := down + min(0, root.Ink.Y)
-	bottom := down + max(root.Size.Y, root.Ink.Y+root.Ink.H)
+	own := reach{
+		top:    down + min(0, root.Ink.Y),
+		bottom: down + max(root.Size.Y, root.Ink.Y+root.Ink.H),
+	}
+	drawn := uint8(0)
 	for _, i := range slabs {
-		if l.nodes[i].part.band.meets(top, bottom) {
-			l.nodes[i].rebuild = true
+		if k := &l.nodes[i]; k.part.reach.startsIn(own) {
+			k.rebuild = true
+			drawn |= 1 << k.part.slab.pass
 		}
 	}
+	if root != changed || drawn == 0 || layerOf(root) == layerWhole {
+		return true
+	}
 
-	return true
+	return entry{b: root}.passes()&^drawn == 0
 }
