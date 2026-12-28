@@ -9,7 +9,7 @@ A screen is a `*ui.Document`: HTML elements built from Go, styled by a CSS subse
 | a Document | `ui.NewDocument(opts ...ui.DocumentOption) *ui.Document` |
 | ember's look (kit components need it) | `kit.Theme() ui.DocumentOption` |
 | the kit in other colours | `style.Set(kit.AccentColor, style.Hex("#8cc7f2"))` in a rule of `ui.Styles` or in `ui.Styled`: `kit.PanelColor`, `BorderColor`, `LightTextColor`, `MutedColor`, `AccentColor`, `HoverColor`, `ActiveColor`, `WindowColor`, `WindowBarColor`, `WindowEdgeColor`, `ButtonColor` (and `ButtonTextColor`, `ButtonHoverColor`, `ButtonHoverTextColor`, `ButtonActiveColor`, `ButtonActiveTextColor`, `ButtonTextShadowColor`), `DisabledColor`; `FontSize` and `LightTextColor` on the root. Variables, not `style.AccentColor`'s property |
-| what elements look like before any sheet | `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())`, in this order: what HTML says, what a game's screen wants, the look of bare controls. A Document has only those it is given (decision 0305): with none every element is an inline line of text, and `Warnings` says so. A test with a set of its own gives `html.Defaults()` first; `html.Controls()` without it panics |
+| what elements look like before any sheet | `kit.NewDocument(options…)` gives it; with `ui.NewDocument` it is `ui.Defaults(html.Defaults(), kit.Base(), html.Controls())`, in this order: what HTML says, what a game's screen wants, the look of bare controls. A Document has only those it is given (decision 0305): with none every element is an inline line of text, and `Warnings` says so. A test with a set of its own gives `html.Defaults()` first; `html.Controls()` without it panics |
 | the program's own look, in Go | `ui.Styles(sheets ...style.Stylesheet) ui.DocumentOption`: beats every set of `ui.Defaults` whatever the weight, stands with `css.CSS` and `css.Stylesheet` in the order given (decision 0307); each from `style.Sheet(name, style.Rule(subject, settings...), ...)` |
 | a sheet written in the code | `css.CSS(text string, opts ...ui.SheetOption) ui.DocumentOption`: an `@font-face` in it is a warning; `ui.From(address string) ui.SheetOption` for a sheet fetched from elsewhere, its `url()` fetched from that address |
 | a CSS file, with its fonts | `css.Stylesheet(fsys fs.FS, name string) ui.DocumentOption`: `@font-face` `src` files read from `fsys` |
@@ -42,7 +42,7 @@ Every element is `func(args ...ui.Arg) *ui.Node`: `html.Div`, `Section`, `Header
 | `ui.Text(s)` | a text child |
 | `css.Style(text)` | the style attribute; adds to what earlier args (`kit.Padding`) set |
 | `ui.Styled(style.Width(style.Px(120)), ...)` | the element's own style without CSS text; of it and the attribute, the last written wins |
-| `ui.Styled(button)`, with `var button = style.New(style.Width(…), style.When(style.Hovered, …), …)` | a style many elements share, made once in a package variable; the later wins, so the states come last. `style.When` takes `style.Hovered`, `Pressed`, `FocusShown`, `Disabled`, `First`, `Last`, `Even`, `style.Attribute(name, value)`, or `style.Parent(condition)`: the same asked of the element directly above |
+| `ui.Styled(button)`, with `var button = style.New(style.Width(…), style.When(style.Hovered, …), …)` | a style many elements share, made once in a package variable; the later wins, so the states come last. `style.When` takes `style.Hovered`, `Pressed`, `FocusShown`, `Focused`, `Checked`, `Disabled`, `First`, `Last`, `Even`, `style.Attribute(name, value)`, or `style.Parent(condition)`: the same asked of the element directly above |
 | `ui.BaseStyle(button)` | the same as the look a control is made with: any rule, class or `ui.Styled` of the program wins over it (decision 0321) |
 | `ui.Attr(name, value)`, `ui.Type(t)`, `ui.Value(v)`, `ui.Placeholder(s)`, `ui.For(id)` | attributes |
 | `ui.Checked(on)`, `ui.Open()`, `ui.Disabled()`, `ui.Selected()`, `ui.Draggable()`, `ui.TabIndex(i)` | flags |
@@ -202,7 +202,6 @@ import (
 	"github.com/lantervale/ember"
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/geom"
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/platform"
@@ -281,13 +280,7 @@ type HUD struct {
 }
 
 func newHUD(game *Lights) *HUD {
-	doc := ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	doc := kit.NewDocument(
 		ui.Styles(page()),
 	)
 

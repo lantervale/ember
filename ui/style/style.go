@@ -48,6 +48,11 @@ const (
 	// FocusShown is the element the keyboard is on, where that shows: after Tab or an
 	// arrow, not after a click on a button.
 	FocusShown = State(dom.FocusVisible)
+	// Focused is the element the keyboard is on, however it got there: a field after a
+	// click in it too.
+	Focused = State(dom.Focus)
+	// Checked is a check or a switch that is on, or the option of a group that is chosen.
+	Checked = State(dom.Checked)
 	// Disabled is a control that takes no input.
 	Disabled = State(dom.Disabled)
 )

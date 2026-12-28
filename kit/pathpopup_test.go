@@ -7,6 +7,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -86,4 +87,17 @@ func TestAPathPopUpKeepsItsIDAcrossFoldersAndItsLabelHasNoChevron(t *testing.T) 
 	s.frames(2)
 	e = s.element(t, "props — crypt › "+string(filepath.Separator))
 	assert.Equal(t, "path", e.ID)
+}
+
+func TestAPathPopUpIsAButtonAProgramChanges(t *testing.T) {
+	plain, blue := kit.PathPopUp("/assets/walls"), kit.PathPopUp("/assets/walls")
+	ui.SetStyled(blue, style.Set(kit.ButtonColor, style.RGB(0, 0, 255)), style.Gap(style.Px(20)))
+	button := kit.Button("Save")
+	underThePointer := kit.Row(kit.Label("Folder"))
+	s := show(t, underThePointer, plain, blue, button)
+
+	assert.Equal(t, computed(s, button, "background-color"), computed(s, plain, "background-color"))
+	assert.Equal(t, "#0000ff", computed(s, blue, "background-color"))
+	assert.Equal(t, "20px", computed(s, blue, "column-gap"))
+	assert.Equal(t, "6px", computed(s, plain, "column-gap"))
 }

@@ -12,7 +12,8 @@ import (
 // drag, a control writes as the text round it, and a ring shows the element the keyboard
 // is on. Theme is the kit's own look, above it.
 //
-// A program gives it with ui.Defaults, between the two sets of html:
+// NewDocument gives it, between the two sets of html. A program that makes its Document
+// with ui.NewDocument gives it with ui.Defaults:
 //
 //	ui.Defaults(html.Defaults(), kit.Base(), html.Controls())
 //

@@ -25,8 +25,11 @@ const (
 	// testPages are the pages styling is tested on, which no program needs.
 	testPages = "internal/testpages"
 	// door is how css reaches the inside of a Document (decision 0302).
-	door        = "internal/documents"
-	kitFolder   = "kit"
+	door      = "internal/documents"
+	kitFolder = "kit"
+	// kitDocument is the one file of the kit that imports an internal package: the rules
+	// of html, which kit.NewDocument gives a Document as a program writes them (decision 0305).
+	kitDocument = "kit/document.go"
 	sharedNames = "internal/properties"
 	// defaultRules are html's rules, written with ui/style as a program writes its own
 	// (decision 0305). They are in the engine's home for the tests inside ui, which html
@@ -322,6 +325,8 @@ func TestWhatTheKitGuardRefuses(t *testing.T) {
 		{"what stays in ui", "kit/a.go", "ui/internal/fonts", []string{"a.go: fonts"}},
 		{"a listed engine package", "kit/a.go", "internal/rules", []string{"a.go: rules"}},
 		{"a public package", "kit/a.go", "ui/style", nil},
+		{"html's rules from the kit's document", "kit/document.go", "internal/agent", nil},
+		{"html's rules from another file of the kit", "kit/a.go", "internal/agent", []string{"a.go: agent"}},
 		{"dom from ui", "ui/a.go", "internal/dom", nil},
 	}
 	for _, c := range cases {
@@ -402,6 +407,9 @@ func importsTheKitMayNot(f sourceFile) []string {
 
 	var past []string
 	for _, name := range internalImports(f) {
+		if f.path == kitDocument && name == "agent" {
+			continue
+		}
 		past = append(past, exception(f, name))
 	}
 

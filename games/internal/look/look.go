@@ -65,13 +65,7 @@ func HUD() *ui.Document {
 	if err != nil {
 		panic(err) // an embedded folder that is always there
 	}
-	return ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	return kit.NewDocument(
 		ui.Styles(layout()),
 		ui.Styles(adventure()),
 		ui.FontFace(silkscreen, pack, "silkscreen.ttf"),

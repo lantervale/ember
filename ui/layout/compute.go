@@ -4,7 +4,6 @@ import (
 	"math"
 	"slices"
 
-	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
 )
@@ -14,7 +13,6 @@ type runMode uint8
 const (
 	performLayout runMode = iota
 	computeSize
-	performHiddenLayout
 )
 
 type sizingMode uint8
@@ -343,9 +341,6 @@ func (t *tree) computeChild(n *node, in input) output { return t.computeChildIn(
 
 // computeChildIn is computeChild for a block laid out in its parent's formatting context.
 func (t *tree) computeChildIn(n *node, in input, ctx *blockContext) output {
-	if in.run == performHiddenLayout {
-		return t.hidden(n)
-	}
 	if n.inner != nil && !n.inside {
 		return t.turnedLayout(n, in)
 	}
@@ -503,6 +498,8 @@ func (n *node) fitGutter(out output) bool {
 	return changed
 }
 
+// hidden is the layout of an element of display: none, which has no size and, in this tree,
+// nothing under it (build).
 func (t *tree) hidden(n *node) output {
 	n.cache.clear()
 	n.unrounded = placed{}
@@ -512,31 +509,8 @@ func (t *tree) hidden(n *node) output {
 		n.row.placed = false
 	}
 	t.touch(n)
-	in := input{
-		run:             performHiddenLayout,
-		sizing:          inherentSize,
-		axis:            axisBoth,
-		known:           noSize,
-		knownIsDefinite: bools{true, true},
-		parent:          noSize,
-		avail:           maxContentSpaces,
-	}
-	for _, c := range n.kids {
-		t.computeChild(c, in)
-	}
-	if n.inline != nil {
-		for _, s := range n.inline.spans {
-			emptied(s.box)
-		}
-	}
-	return sizeOutput(size{})
-}
 
-// emptied takes the box of an inline element its size and its place: no line writes them
-// while it is hidden, and that of an element blocks cut goes round those of its parts.
-func emptied(b *box.Box) {
-	b.Pos, b.Size, b.Sticky = geom.Vec2{}, geom.Vec2{}, geom.Vec2{}
-	b.Unsettle()
+	return sizeOutput(size{})
 }
 
 // root lays out the root node in the viewport, Taffy's compute_root_layout.
@@ -664,10 +638,9 @@ func (t *tree) touch(n *node) {
 // round lays every box on whole points, Taffy's round_layout: edges are rounded where they
 // fall in the root's space, so neighbours never gap or overlap; a still node's subtree
 // stands as the last rounding left it (keepLayout).
-func (t *tree) roundLayout(n *node) { t.roundIn(n, point{}, false) }
+func (t *tree) roundLayout(n *node) { t.roundIn(n, point{}) }
 
-// roundIn is roundLayout under a display: none ancestor when hidden, as keepIn.
-func (t *tree) roundIn(n *node, cumulative point, hidden bool) {
+func (t *tree) roundIn(n *node, cumulative point) {
 	u := n.laid()
 	x, y := cumulative.x+u.location.x, cumulative.y+u.location.y
 	if t.stillAt(n, point{x, y}, u) {
@@ -687,14 +660,13 @@ func (t *tree) roundIn(n *node, cumulative point, hidden bool) {
 	}
 	n.final = l
 	n.absolute = point{round(x), round(y)}
-	hidden = hidden || n.st.Display == computed.DisplayNone
 	for _, c := range n.kids {
-		if hidden || !outOfFlow(c.st.Position) || c.st.Display == computed.DisplayNone {
-			t.roundIn(c, point{x, y}, hidden)
+		if !outOfFlow(c.st.Position) || c.st.Display == computed.DisplayNone {
+			t.roundIn(c, point{x, y})
 		}
 	}
 	for _, c := range n.hoisted {
-		t.roundIn(c, point{x, y}, hidden)
+		t.roundIn(c, point{x, y})
 	}
 }
 

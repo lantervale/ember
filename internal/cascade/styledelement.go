@@ -14,7 +14,8 @@ type StyledElement struct {
 }
 
 // Element is n as the last Compute styled it, the zero StyledElement for a text
-// node and for an element Compute has not styled.
+// node and for an element Compute has not styled. One that stands under an element that
+// hides it is as Compute would style it, worked out when it is asked.
 func (t *Transitions) Element(n *dom.Node) StyledElement {
 	if !t.ready(n) {
 		return StyledElement{}
@@ -27,7 +28,12 @@ func (t *Transitions) Element(n *dom.Node) StyledElement {
 func (e StyledElement) Styled() bool { return e.n != nil }
 
 // Style is the style its declarations give it.
-func (e StyledElement) Style() *computed.Computed { return dom.Data(e.n).Style }
+func (e StyledElement) Style() *computed.Computed {
+	var st *computed.Computed
+	e.t.placing(e.n, func() { st = dom.Data(e.n).Style })
+
+	return st
+}
 
 // Applying are the declarations that apply to it, least important first.
 func (e StyledElement) Applying() []Found {
@@ -35,15 +41,26 @@ func (e StyledElement) Applying() []Found {
 		return nil
 	}
 
-	return e.t.inspect(e.n).found(e.n)
+	var found []Found
+	e.t.placing(e.n, func() { found = e.t.inspect(e.n).found(e.n) })
+
+	return found
 }
 
 // Inspected is what reading its values starts from.
-func (e StyledElement) Inspected() *InspectedElement { return e.t.inspectElement(e.n) }
+func (e StyledElement) Inspected() *InspectedElement {
+	var inspected *InspectedElement
+	e.t.placing(e.n, func() { inspected = e.t.inspectElement(e.n) })
+
+	return inspected
+}
 
 // InspectedPseudo is inspected for its pseudo-element pseudo.
 func (e StyledElement) InspectedPseudo(pseudo string) *InspectedElement {
-	return e.t.inspectPseudo(e.n, pseudo)
+	var inspected *InspectedElement
+	e.t.placing(e.n, func() { inspected = e.t.inspectPseudo(e.n, pseudo) })
+
+	return inspected
 }
 
 // MovingStyle is the style it shows while a transition or an animation of it moves

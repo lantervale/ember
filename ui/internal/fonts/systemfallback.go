@@ -266,6 +266,8 @@ func (s *Set) systemGlyph(f computed.Font, r rune) (*Face, sfnt.GlyphIndex) {
 	return c, g
 }
 
+// assign has c draw r in cx. What is measured stays: r had no face yet, so no text kept
+// holds it but one measured while the coverage was read, which landCoverage forgets.
 func (s *Set) assign(cx fallbackContext, c *Face, r rune) {
 	if s.fallback.drawn == nil {
 		s.fallback.drawn = map[fallbackContext]*fallbackFaces{}
@@ -280,7 +282,6 @@ func (s *Set) assign(cx fallbackContext, c *Face, r rune) {
 	}
 	d.runes[c] = append(d.runes[c], r)
 	s.fallback.gen++
-	s.forget()
 }
 
 // choose is the face drawing r in cx, settled false while the coverage
