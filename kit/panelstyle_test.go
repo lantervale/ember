@@ -35,6 +35,10 @@ func TestAProgramAlwaysChangesAPanel(t *testing.T) {
 			style.Set(kit.PanelColor, blue),
 		},
 		"a card": {kit.Card, style.Set(kit.WindowColor, blue)},
+		"a panel that looks like a card": {
+			func(args ...ui.Arg) *ui.Node { return kit.Panel(append([]ui.Arg{ui.Class("kit-card")}, args...)...) },
+			style.Set(kit.WindowColor, blue),
+		},
 	}
 	for panel, p := range panels {
 		for name, c := range map[string]struct {

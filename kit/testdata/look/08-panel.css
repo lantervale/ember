@@ -1,4 +1,15 @@
-/* Panel: its layout, and the two looks a class gives one that is no card. The rest is its own style. */
+/* Panel: its layout, and the looks a class gives one. The rest is its own style. */
 :where(.kit-panel:not([hidden])) { display: block; }
-:where(.kit-panel:not(.kit-card).kit-checked) { background-color: var(--hover-color); border: 2px solid var(--accent-color); }
-:where(.kit-panel:not(.kit-card).kit-glow) { box-shadow: 0 0 12px 4px rgba(0, 0, 0, 0.45); }
+:where(.kit-panel.kit-checked) { background-color: var(--hover-color); border: 2px solid var(--accent-color); }
+:where(.kit-panel.kit-glow) { box-shadow: 0 0 12px 4px rgba(0, 0, 0, 0.45); }
+:where(.kit-panel.kit-card) {
+  padding: 20px 24px;
+  border: 1px solid var(--window-edge);
+  border-radius: 12px;
+  background-color: var(--window-color);
+  box-shadow: 0 0 12px 4px rgba(0, 0, 0, 0.4);
+  color: var(--light-text);
+  text-align: left;
+  cursor: pointer;
+}
+:where(.kit-panel.kit-card:focus-visible) { outline: 2px solid var(--accent-color); outline-offset: 0; }

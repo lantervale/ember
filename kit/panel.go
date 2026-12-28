@@ -59,7 +59,7 @@ func CollapsiblePanel(title string, open bool, args ...ui.Arg) *ui.Node {
 func Card(args ...ui.Arg) *ui.Node {
 	own := []ui.Arg{ui.Class("kit-panel", "kit-card")}
 
-	return newPress(cardStyle, append(own, args...)...)
+	return newPress(pressStyle, append(own, args...)...)
 }
 
 // HaloColor is what Glow is given: a colour, or a variable that holds one, such as
