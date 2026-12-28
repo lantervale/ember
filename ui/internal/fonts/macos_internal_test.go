@@ -117,6 +117,7 @@ func TestTheMacFallbackKeepsToSerifFacesBesideANamedSerifFamily(t *testing.T) {
 		{tagKana, false, localeNone, songti, pingFang, songti},
 		{tagKana, false, localeJa, kaku, mincho, mincho},
 		{tagKana, false, localeZhHans, songti, songti, songti},
+		{tagKana, false, localeZhHant, songti, songtiTC, songtiTC},
 		{0, true, localeNone, songti, pingFang, songti},
 		{0, true, localeZhHans, pingFang, songti, songti},
 	} {

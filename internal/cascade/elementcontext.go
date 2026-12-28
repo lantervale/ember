@@ -82,6 +82,8 @@ type ctx struct {
 	// flow is the cascade's: the writing-mode and direction the
 	// element's logical declarations are placed by.
 	flow properties.Flow
+	// list is all that the cascade declares on the element (cascaded.list).
+	list []applied
 }
 
 // setLanguage gives c the element's language: its lang attribute, the

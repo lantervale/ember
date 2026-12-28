@@ -16,6 +16,7 @@ import (
 	"golang.org/x/image/font/sfnt"
 	"golang.org/x/image/math/fixed"
 
+	"github.com/lantervale/ember/internal/fontfile"
 	"github.com/lantervale/ember/internal/varfont"
 )
 
@@ -41,7 +42,7 @@ func (t Tag) String() string {
 
 // Font is a font file's layout tables, with the plans made of them.
 type Font struct {
-	src          *sfnt.Font
+	src          *fontfile.Font
 	upem         int32
 	gsub, gpos   layout
 	glyphClasses data
@@ -112,11 +113,11 @@ func (l *layout) lists(t Tag) bool {
 
 // Parse reads the layout tables of ttf, src's file: what it lacks or
 // cannot read does nothing.
-func Parse(src *sfnt.Font, ttf []byte) *Font { return ParseFont(src, ttf, 0) }
+func Parse(src *fontfile.Font, ttf []byte) *Font { return ParseFont(src, ttf, 0) }
 
 // ParseFont is Parse for the index-th font of file, a collection, or
 // the font file itself.
-func ParseFont(src *sfnt.Font, file []byte, index int) *Font {
+func ParseFont(src *fontfile.Font, file []byte, index int) *Font {
 	f := &Font{src: src, upem: int32(src.UnitsPerEm()), plans: map[planKey]*Plan{}}
 	d := data(file)
 	at := 0

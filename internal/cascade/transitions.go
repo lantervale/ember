@@ -120,6 +120,8 @@ type Transitions struct {
 	rounds int
 	// resheeted is set when the sheets are not those Compute last restyled by.
 	resheeted bool
+	// visited counts the nodes Compute has looked at.
+	visited int
 	// km and kpm match the elements whose keyframes are worked out,
 	// probed counting them.
 	km, kpm matcher
@@ -504,6 +506,7 @@ func (t *Transitions) Compute(root *dom.Node, sheets []*rules.Sheet) []rules.War
 	if len(t.anims) > 0 || t.rekey {
 		t.settle(func() { r.run(root, false) })
 	}
+	t.visited += r.visited
 	t.refresh()
 
 	unframed := t.unframed
@@ -608,6 +611,9 @@ func (t *Transitions) Restyles() Restyles { return t.restyles }
 // properties their parent passed down, worked out again for nothing else
 // (customspass.go).
 func (t *Transitions) Recustomed() int { return t.recustomed }
+
+// Visited counts the nodes Compute has looked at so far, restyled or not.
+func (t *Transitions) Visited() int { return t.visited }
 
 // Cached is how many of them its cache answered (decision 0285).
 func (t *Transitions) Cached() int { return t.cache.hits }

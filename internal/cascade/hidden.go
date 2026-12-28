@@ -18,7 +18,7 @@ func (r *restyler) hide(n *dom.Node, data *dom.Pipeline, settled bool) {
 		forgetChildren(data)
 	}
 	data.Changed = data.Changed[:0]
-	data.Dirty &^= dom.DirtyDescendant
+	dom.ClearBelow(n)
 }
 
 // stylesAnew reports whether what n holds is to be styled again whatever changed in it: n
@@ -54,6 +54,7 @@ func (r *restyler) unstyle(n *dom.Node) {
 	data.Changed = data.Changed[:0]
 	data.Settle(false)
 	data.Dirty = 0
+	dom.ClearBelow(n)
 }
 
 // forget drops what styling the element n kept beside its style.

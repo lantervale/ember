@@ -79,6 +79,9 @@ func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, k
 	switch {
 	case script == tagHani || script == tagKana || cjk:
 		kana := script == tagKana
+		if class == classNamedSerif && serif {
+			loc = localeNone // the language has no say in a face it does not name
+		}
 		if serif {
 			return macSerifCJK(loc)
 		}

@@ -52,6 +52,8 @@ type Pipeline struct {
 	// before it kept theirs.
 	FirstMoved int
 	Dirty      Dirty
+	// listed is set while the parent lists the node as marked (marked.go).
+	listed bool
 	// childrenStyled counts the times css restyled the node's children for one added or
 	// removed.
 	childrenStyled uint16

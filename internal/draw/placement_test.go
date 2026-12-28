@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/fontfile"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/image/font"
@@ -34,9 +35,9 @@ func quads(c *List) ([]geom.Rect, []geom.Vec4) {
 // unrounded is the advance of r at px points as the font has it, with no
 // rounding: what layout measures with.
 func unrounded(t *testing.T, r rune, px float64) float32 {
-	f, err := opentype.Parse(goregular.TTF)
+	f, err := fontfile.Parse(goregular.TTF)
 	require.NoError(t, err)
-	face, err := opentype.NewFace(f, &opentype.FaceOptions{Size: px * 64, DPI: 72, Hinting: font.HintingNone})
+	face, err := opentype.NewFace(f.Font, &opentype.FaceOptions{Size: px * 64, DPI: 72, Hinting: font.HintingNone})
 	require.NoError(t, err)
 	adv, ok := face.GlyphAdvance(r)
 	require.True(t, ok)

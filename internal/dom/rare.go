@@ -34,10 +34,12 @@ type rare struct {
 	placeholder bool
 }
 
-// belowPart is of a parent that the styles of its children ask or read.
+// belowPart is of a parent that the styles of its children ask or read, and of one of many
+// children that lists those marked.
 type belowPart struct {
 	asked     any
 	inherited any
+	marked    []*Node
 }
 
 // barsPart is of a scroll container whose bars are styled, or that remembers its size.
