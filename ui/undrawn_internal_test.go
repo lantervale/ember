@@ -90,7 +90,7 @@ func (p *scriptedPage) one(name string) *Node {
 func (p *scriptedPage) step() {
 	n := p.all[p.r.IntN(len(p.all))]
 	classes := []string{"on", "on", "on", "gone", "row", "inline", "mark"}
-	switch p.r.IntN(6) {
+	switch p.r.IntN(8) {
 	case 0, 1:
 		turn(n, classes[p.r.IntN(len(classes))])
 	case 2:
@@ -101,7 +101,21 @@ func (p *scriptedPage) step() {
 		n.Remove()
 	case 5:
 		p.put(n)
+	case 6, 7:
+		p.move(n)
 	}
+}
+
+// move puts n at the end of another element, an undrawn one too, unless n holds that.
+func (p *scriptedPage) move(n *Node) {
+	to := p.all[p.r.IntN(len(p.all))]
+	for above := to; above != nil; above = above.Parent() {
+		if above == n {
+			return
+		}
+	}
+
+	to.Append(n)
 }
 
 // put places a new element beside n, or in it at the end.
@@ -115,6 +129,19 @@ func (p *scriptedPage) put(n *Node) {
 	if n.TagName() != p.undrawn {
 		n.Append(p.one(p.name()))
 	}
+}
+
+// neverDraws reports whether n is in the page and is an undrawn element, or in one.
+func (p *scriptedPage) neverDraws(n *Node) bool {
+	undrawn := false
+	for ; n != nil; n = n.Parent() {
+		undrawn = undrawn || n.TagName() == p.undrawn
+		if n == p.d.Body() {
+			return undrawn
+		}
+	}
+
+	return false
 }
 
 // copied is the text of the page, as select all and copy give it.
@@ -140,12 +167,13 @@ func TestAPageWithScriptsIsAsOneWithHiddenElementsInTheirPlace(t *testing.T) {
 			for i, n := range page.all {
 				at := fmt.Sprintf("seed %d, step %d, %s %d", seed, step, n.TagName(), i)
 				require.Equal(t, like.all[i].Box(), n.Box(), at)
-				if n.TagName() != page.undrawn {
+				if !page.neverDraws(n) {
 					continue
 				}
 				scripts++
 				data := dom.Data(n)
 				require.Nil(t, data.Style, at)
+				require.Zero(t, data.Dirty, at)
 				require.Nil(t, data.Placed, at)
 				require.Nil(t, page.d.tree.Of[n], at)
 			}

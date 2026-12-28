@@ -615,9 +615,9 @@ func TestAPageHoldsAGlowInAVariablesColour(t *testing.T) {
 
 func TestAScriptIsWrittenAsOneThatNeverRuns(t *testing.T) {
 	d := usual.Document()
-	d.Body().Append(ui.Element("script", ui.Class("ad"), ui.Attr("src", "ad.js"), ui.Text(`a < b; "</script>"`)))
+	d.Body().Append(ui.Element("script", ui.Class("ad"), ui.Attr("src", "ad.js"), ui.Text(`a < b; "<!--<script></script>"`)))
 
 	got := written(t, d)
 
-	assert.Contains(t, got, `<script type="text/plain" class="ad" src="ad.js">a < b; "<\/script>"</script>`)
+	assert.Contains(t, got, `<script type="text/plain" class="ad" src="ad.js">a < b; "<\!--<script><\/script>"</script>`)
 }

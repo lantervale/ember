@@ -332,7 +332,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 		return visitText(n, data, parent)
 	}
 	if dom.Undrawn(n) {
-		return passOver(n, data)
+		return r.passOver(n, data)
 	}
 	dirty := r.dirtyOf(n, data)
 	hid := hidesBelow(data.Style)
@@ -404,13 +404,14 @@ func visitText(n *dom.Node, data *dom.Pipeline, parent *computed.Computed) bool 
 }
 
 // passOver settles the element n, which is never drawn: what changed on it has been read by
-// the elements beside it, and there is nothing to style or to lay out.
-func passOver(n *dom.Node, data *dom.Pipeline) bool {
+// the elements beside it, and there is nothing to style or to lay out. What was moved into
+// it loses its style, as in a part that hides.
+func (r *restyler) passOver(n *dom.Node, data *dom.Pipeline) bool {
+	settled := data.Dirty&(dom.DirtyDescendant|dom.DirtyTree) == 0
 	data.StyledState = dom.StateOf(n)
-	data.Changed = data.Changed[:0]
 	data.Settle(false)
 	data.Dirty = 0
-	dom.ClearBelow(n)
+	r.hide(n, data, settled)
 
 	return false
 }

@@ -105,13 +105,13 @@ func (n *Node) Parent() *Node { return n.parent }
 
 // Box is the element's border box after the last layout, in the
 // document's space, the rectangle Chrome's getBoundingClientRect gives:
-// none under a display: none element.
+// none under a display: none element, nor in one that is never drawn.
 func (n *Node) Box() geom.Rect {
 	if n.pipe.Placed == nil {
 		return geom.Rect{}
 	}
 	for p := n; p != nil; p = p.parent {
-		if s := p.pipe.Style; s != nil && s.Display == computed.DisplayNone {
+		if s := p.pipe.Style; Undrawn(p) || s != nil && s.Display == computed.DisplayNone {
 			return geom.Rect{}
 		}
 	}

@@ -28,8 +28,14 @@ func stylesAnew(n *dom.Node, hid bool, dirty dom.Dirty, force bool) bool {
 }
 
 // unstyleBelow takes from all that n draws its style, and the notes of its changes: once n
-// shows again it is styled as if it were new. What has none already is passed over.
+// shows again it is styled as if it were new. What has none already is passed over. An
+// element never drawn may hold some that were, until they were moved into it.
 func (r *restyler) unstyleBelow(n *dom.Node) {
+	for c := range dom.ChildrenOf(n) {
+		if dom.Undrawn(c) {
+			r.unstyle(c)
+		}
+	}
 	for k := range dom.Drawn(n) {
 		r.unstyle(k)
 	}

@@ -217,8 +217,14 @@ func undrawn(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	name := n.TagName()
 	b.WriteString("<" + name + ` type="text/plain"`)
 	attrs(b, d, n)
-	b.WriteString(">" + strings.ReplaceAll(n.Text(), "</", `<\/`) + "</" + name + ">")
+	b.WriteString(">" + endsNoScript.Replace(n.Text()) + "</" + name + ">")
 }
+
+// endsNoScript writes the text of a script without what a parser ends it by, or reads the
+// rest of the page into it by: a comment opened, then a script.
+//
+//nolint:gochecknoglobals // a table
+var endsNoScript = strings.NewReplacer("</", `<\/`, "<!--", `<\!--`)
 
 // frame writes the Document the iframe n shows as its srcdoc, laid out
 // at n's content box when n has one.
