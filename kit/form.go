@@ -29,7 +29,7 @@ func Field(label string, field *ui.Node) *ui.Node {
 	field.AddClass("kit-form-field")
 	control := controlIn(field)
 	if control.ID() == "" {
-		control.SetID(automation.Slug(label))
+		control.SetAttr("id", automation.Slug(label))
 	}
 	text := newLabel(
 		ui.Class("kit-label", "kit-form-label"),
@@ -53,17 +53,16 @@ func holdsValue(n *ui.Node) bool {
 
 // controlIn is the first element from n down that holds a value, else n.
 func controlIn(n *ui.Node) *ui.Node {
-	found := n
-	n.Walk(func(c *ui.Node) bool {
-		if found != n {
-			return false
-		}
+	if holdsValue(n) {
+		return n
+	}
+	for c := range n.Descendants() {
 		if holdsValue(c) {
-			found = c
+			return c
 		}
-		return found == n
-	})
-	return found
+	}
+
+	return n
 }
 
 // FieldLabel is the label of field's row, nil when field isn't in a row.

@@ -61,7 +61,7 @@ func TestTwoNamesLostAtOnceUnstyleWhatTheyStyled(t *testing.T) {
 		"on two":         func(root, menu *dom.Node) { root.RemoveClass("a"); menu.RemoveClass("b") },
 		"a class and an id": func(root, menu *dom.Node) {
 			root.RemoveClass("a")
-			menu.SetID("")
+			menu.RemoveAttr("id")
 		},
 	} {
 		root, menu := wide(3)

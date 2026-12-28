@@ -36,13 +36,11 @@ func show(t *testing.T, name string, width int, dark bool) shown {
 
 func (s shown) all(class string) []*ui.Node {
 	var found []*ui.Node
-	s.doc.Body().Walk(func(n *ui.Node) bool {
+	for n := range s.doc.Body().Descendants() {
 		if !n.IsText() && n.HasClass(class) {
 			found = append(found, n)
 		}
-
-		return true
-	})
+	}
 
 	return found
 }

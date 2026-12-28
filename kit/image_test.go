@@ -23,7 +23,7 @@ func TestAColorRectFillsItsBox(t *testing.T) {
 	assert.Empty(t, d.Warnings())
 	assert.Equal(t, float32(40), d.BorderBox(r).W)
 	assert.Equal(t, float32(20), d.BorderBox(r).H, "stretched by its flex parent")
-	assert.Equal(t, []string{"kit-color-rect", "swatch"}, r.Classes())
+	assert.Equal(t, "kit-color-rect swatch", classOf(r))
 }
 
 func TestANinePatchKeepsItsMarginsAndHoldsItsChildrenInside(t *testing.T) {
@@ -65,5 +65,5 @@ func TestAnImageIsAsLargeAsItsPictureUnlessStretched(t *testing.T) {
 		"its picture's size")
 	assert.Equal(t, geom.Vec2{X: 60, Y: 30}, geom.Vec2{X: d.BorderBox(wide).W, Y: d.BorderBox(wide).H})
 	assert.Equal(t, float32(60), d.BorderBox(tile).W)
-	assert.Equal(t, []string{"kit-image", "wide", "kit-keep-aspect-centered"}, wide.Classes())
+	assert.Equal(t, "kit-image wide kit-keep-aspect-centered", classOf(wide))
 }

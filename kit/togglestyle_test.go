@@ -57,7 +57,7 @@ func TestADisabledCheckOrSwitchStaysGreyUnderThePointer(t *testing.T) {
 		kit.SwitchTrack(toggle): {"cursor", "default"},
 	} {
 		value, _ := css.ComputedValue(d, n, want[0])
-		assert.Equal(t, want[1], value, "%v", n.Classes())
+		assert.Equal(t, want[1], value, "%s", classOf(n))
 	}
 }
 

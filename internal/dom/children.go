@@ -85,14 +85,16 @@ func PreviousSibling(n *Node) *Node {
 // parent and is not.
 func IsChild(n *Node) bool { return n.before != nil }
 
-// Index is the node's place among its parent's children, -1 without one.
-func (n *Node) Index() int {
+// PlaceOf is the node's place among its parent's children, -1 without one.
+func PlaceOf(n *Node) int {
 	if !IsChild(n) {
 		return -1
 	}
 
 	return n.place()
 }
+
+func (n *Node) Index() int { return PlaceOf(n) }
 
 // place is n's place among its parent's children, counted from the nearer end.
 func (n *Node) place() int {

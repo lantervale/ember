@@ -80,7 +80,7 @@ func TestSetHintChangesAndAddsATextAndHintTextReadsIt(t *testing.T) {
 
 func TestAutomationReadsOnlyTheShownHint(t *testing.T) {
 	h := pickHint()
-	h.SetID("hint")
+	h.SetAttr("id", "hint")
 	s := show(t, h)
 	s.in.SetMouse(geom.V2(390, 290))
 	s.frames(2)

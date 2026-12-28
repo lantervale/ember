@@ -115,12 +115,11 @@ func TestAWindowsLightsKeepTheirColours(t *testing.T) {
 	w := kit.Window("Tiles")
 	s := show(t, w)
 	var lights []*ui.Node
-	w.Walk(func(n *ui.Node) bool {
+	for n := range w.Descendants() {
 		if n.HasClass("kit-light") {
 			lights = append(lights, n)
 		}
-		return true
-	})
+	}
 	require.Len(t, lights, 3)
 	for _, l := range lights {
 		action, _ := l.Attr("data-window-action")

@@ -83,12 +83,11 @@ func TestRichTextWrapsAsALabel(t *testing.T) {
 	assert.Equal(t, float32(120), d.BorderBox(wrapped).W)
 	assert.Greater(t, d.BorderBox(wrapped).H, 2*d.BorderBox(one).H)
 	var strong *dom.Node
-	wrapped.Walk(func(n *dom.Node) bool {
+	for n := range wrapped.Descendants() {
 		if n.HasClass("kit-bold") {
 			strong = n
 		}
-		return true
-	})
+	}
 	assert.NotNil(t, strong)
 	assert.Empty(t, d.Warnings())
 }
