@@ -460,14 +460,14 @@ func (s *Session) mouse(kind string, x, y float32, mods, buttons int) {
 	s.call("Input.dispatchMouseEvent", params, nil)
 }
 
+const enter = "Enter"
+
 // keyCodes are the named keys Key presses, by the DOM's key, with their
 // Windows virtual key codes and DOM codes, and for the keys that scroll a
 // page the editing command macOS's key bindings send Chrome with them,
 // which a key DevTools sends lacks (PageKey).
 //
 //nolint:gochecknoglobals // a fixed table
-const enter = "Enter"
-
 var keyCodes = map[string]struct {
 	vk        int
 	code, mac string
