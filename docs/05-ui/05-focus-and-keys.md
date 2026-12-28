@@ -18,7 +18,7 @@ A screen works with the keyboard and a pad as well as the mouse: one element has
 
 ### In a page for browsers
 
-With `ui.BrowserSheets()` and `ui.ScrollingViewport()`, a Document is a browser's page, and the keys that no control takes scroll it, whatever has the focus: the arrows by 40 points, Space by a page, back with Shift. They never move the focus. A pad's cross and stick still do.
+With `ui.BrowserSheets()` and `ui.ScrollingViewport()`, a Document is a browser's page, and the keys that no control takes scroll it, whatever has the focus: the arrows by 40 points, Space by a page, back with Shift. They never move the focus. A pad's cross and stick still do. Tab gives the focus to the first control of a page where nothing has it.
 
 The same holds for such a page in an iframe, where a scroll it has no more room for goes on to the page round it. A program that shows one in a pane is left by Tab, or by the pad. A pane without `ui.BrowserSheets()` lets the arrows walk out of it.
 
