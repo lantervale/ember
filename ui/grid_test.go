@@ -168,6 +168,35 @@ func TestUpFromTheFirstRowReachesTheTitlesThatSort(t *testing.T) {
 	})
 }
 
+func TestATitleThatDoesNotShowIsPassedOver(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		grid, name, size, rows := files(of)
+		ui.Styled(style.Display(style.DisplayNone)).Apply(name)
+		l := liveDoc(t, grid)
+		l.clickAt(rows[1])
+
+		l.key(input.KeyUp)
+
+		assert.True(t, l.doc.Focused(size))
+	})
+}
+
+func TestLeftAndRightFollowTheTitlesOfATableFromRightToLeft(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		grid, name, size, rows := files(of)
+		grid.SetAttr("dir", "rtl")
+		l := liveDoc(t, grid)
+		l.clickAt(rows[1])
+		l.key(input.KeyUp)
+		assert.True(t, l.doc.Focused(name), "the first title, on the right")
+
+		l.key(input.KeyLeft)
+		assert.True(t, l.doc.Focused(size))
+		l.key(input.KeyRight)
+		assert.True(t, l.doc.Focused(name))
+	})
+}
+
 func TestTheTitlesOfAGridAreNoTabStopOfTheirOwn(t *testing.T) {
 	onEachGrid(t, func(t *testing.T, of gridParts) {
 		grid, name, _, rows := files(of)
