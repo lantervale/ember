@@ -65,5 +65,5 @@ func places(st, below *computed.Computed) bool {
 		return true
 	}
 
-	return below.Position == computed.Absolute && st.Position != computed.Static
+	return below.Position == computed.Absolute && st.HoldsAbsolute()
 }

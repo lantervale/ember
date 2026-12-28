@@ -119,6 +119,7 @@ A colour attribute is read by HTML's legacy rules, as Chrome: a name, `#rgb`, el
 
 - `display` (block, inline, inline-block, flex, inline-flex, grid, flow-root, table, inline-table, table-row-group, table-header-group, table-footer-group, table-row, table-cell, table-column, table-column-group, table-caption, none, contents, and `-webkit-box` and `-webkit-inline-box`, [below](#clamping-lines))
 - `position` (static, relative, absolute, fixed, sticky)
+- `will-change`: names of properties by commas, or `auto`. As in Chrome it is more than a hint: an element that names `transform`, `perspective`, `filter`, `contain` and their like holds its fixed and absolute boxes, one that names `position` its absolute ones, and one that names any of these, `opacity`, `clip-path`, `mask`, `mix-blend-mode` or `isolation` stacks on its own, whatever the value of the property now
 - `float` (left, right, inline-start, inline-end, none)
 - `clear` (left, right, both, inline-start, inline-end, none)
 - `top` `right` `bottom` `left` `inset`

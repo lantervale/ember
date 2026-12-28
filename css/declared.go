@@ -642,7 +642,7 @@ func keepsCase(name string) bool {
 		strings.HasSuffix(name, "-anchor") {
 		return true
 	}
-	for _, p := range []string{"animation", "counter-", "container", "grid-"} {
+	for _, p := range []string{"animation", "counter-", "container", "grid-", propWillChange} {
 		if strings.HasPrefix(name, p) {
 			return true
 		}

@@ -44,6 +44,10 @@ var engineProps = func() map[string]engineProp {
 			flips[computed.Clear](),
 		).engine(),
 		"container-type": describedContainerType().engine(),
+		"will-change": describedPlain(
+			func(c *computed.Computed) *computed.WillChange { return &c.WillChange },
+			flips[computed.WillChange](),
+		).engine().still(),
 		"container-name": describedPlain(
 			func(c *computed.Computed) *[]string { return &c.ContainerNames },
 			flips[[]string](),
