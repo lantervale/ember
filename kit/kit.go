@@ -40,7 +40,6 @@ func looks() []componentLook {
 		{"00-elements", elementsLook()},
 		{"00-base", baseLook()},
 		{"01-label", labelLook()},
-		{"03-icons", iconLook()},
 		{"04-image", imageLook()},
 		{"06-row-column", rowColumnLook()},
 		{"07-grid", gridLook()},

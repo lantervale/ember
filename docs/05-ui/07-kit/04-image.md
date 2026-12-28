@@ -31,6 +31,8 @@ Changing it:
 portrait.SetAttr("src", "heron.png")
 ```
 
+What a program writes wins over the look of each: any rule of its sheets, any class, or `ui.Styled`.
+
 | CSS | |
 |---|---|
 | `.kit-image`, `.kit-image.kit-keep`… | `object-fit` and `object-position` of each mode |

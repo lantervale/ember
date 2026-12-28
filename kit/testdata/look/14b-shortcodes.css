@@ -1,12 +1,7 @@
-/* shortcode suggestions: a panel under the field, above it when there is no room below (data-side, set by ui), each emoji then its :name: muted, the picked one hovered. */
-.kit-shortcode-field { position: relative; display: inline-block; }
-.kit-suggestions {
-  position: absolute; top: calc(100% + 4px); left: 0; z-index: 200; display: flex; flex-direction: column; width: 240px;
-  padding: 4px; background-color: var(--panel-color); border: 1px solid var(--border-color); border-radius: 6px; text-shadow: none;
-}
-.kit-suggestions[hidden] { display: none; }
-.kit-suggestions[data-side="above"] { top: auto; bottom: calc(100% + 4px); }
-.ember-suggestion { display: flex; align-items: center; gap: 6px; height: calc(1em + 8px); padding: 0 6px; border-radius: 4px; white-space: nowrap; }
-.ember-suggestion[aria-selected="true"], .ember-suggestion:hover { background-color: var(--hover-color); }
-.ember-suggestion-emoji { color: #fff; }
-.ember-suggestion-name { color: var(--muted-color); }
+/* A shortcode field and its suggestions: their layout, and each suggestion, which ui makes: its emoji, then its :name: muted, the picked one hovered. */
+:where(.kit-shortcode-field:not([hidden])) { display: inline-block; }
+:where(.kit-suggestions:not([hidden])) { display: flex; }
+:where(.ember-suggestion) { display: flex; align-items: center; gap: 6px; height: calc(1em + 8px); padding: 0 6px; border-radius: 4px; white-space: nowrap; }
+:where(.ember-suggestion[aria-selected="true"]), :where(.ember-suggestion:hover) { background-color: var(--hover-color); }
+:where(.ember-suggestion-emoji) { color: #fff; }
+:where(.ember-suggestion-name) { color: var(--muted-color); }

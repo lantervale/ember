@@ -9,7 +9,8 @@ import (
 // heldValues are the longhands whose computed value an element's style holds
 // with nothing lost, a keyword or a number: ComputedValue writes them from there,
 // where any other costs the element's cascade worked out again. A length is not
-// one, nor a longhand whose style keeps less than Chrome writes, as display.
+// one, nor a longhand whose style keeps less than Chrome writes. display is one
+// whose style tells some of its words (displayText): the cascade gives the others.
 // TestHeldValuesReadAsTheCascadeGivesThem holds the two ways to each other for
 // each: a longhand comes in here once it passes there.
 //
@@ -18,6 +19,7 @@ var heldValues = map[string]bool{
 	"backface-visibility":   true,
 	"caption-side":          true,
 	"content-visibility":    true,
+	computed.PropDisplay:    true,
 	"direction":             true,
 	"flex-direction":        true,
 	computed.PropFlexWrap:   true,
@@ -59,6 +61,35 @@ func visibilityText(s *computed.Computed) string {
 	default:
 		return kwHidden
 	}
+}
+
+var _ = writes(computed.PropDisplay, displayText, whileMoving)
+
+// displayText is the word of a box that is what its style's Display says and no more,
+// "" for one that several words lay out alike: a table, a list item, a flow root, a ruby.
+func displayText(s *computed.Computed) string {
+	several := s.ListItem || s.FlowRoot || s.Table || s.WebkitBox ||
+		s.TablePart != computed.NoTablePart || s.Ruby != computed.NoRubyPart
+	if several {
+		return ""
+	}
+
+	return displayWords[s.Display]
+}
+
+// displayWords are the words of the displays laid out by one alone.
+//
+//nolint:gochecknoglobals // lookup table
+var displayWords = map[computed.Display]string{
+	computed.Inline:      kwInline,
+	computed.Block:       kwBlock,
+	computed.InlineBlock: kwInlineBlock,
+	computed.FlexDisplay: kwFlex,
+	computed.InlineFlex:  kwInlineFlex,
+	computed.GridDisplay: computed.ShortGrid,
+	computed.InlineGrid:  kwInlineGrid,
+	computed.DisplayNone: kwNone,
+	computed.Contents:    kwContents,
 }
 
 // heldValue is the value of the longhand name on element, restyled, as its style

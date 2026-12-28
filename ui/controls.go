@@ -232,6 +232,7 @@ func textOf(m any) *control.Text {
 
 // sync shows n's machine in its state, attributes and shadow text.
 func (d *Document) sync(n *Node, m any) {
+	d.restated = true
 	disabled := disabledField(n)
 	dom.SetState(n, dom.Disabled, disabled)
 	switch m := m.(type) {

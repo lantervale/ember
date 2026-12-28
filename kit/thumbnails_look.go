@@ -10,6 +10,7 @@ import (
 //nolint:gochecknoglobals // made once, shared by all thumbnails
 var (
 	thumbnailsStyle = style.New(
+		darkBarsStyle,
 		style.GridTemplateColumns(style.AutoFill(style.TrackOf(style.Px(118)))),
 		style.GridAutoRows(style.TrackOf(style.Px(112))),
 		style.Padding(style.Px(6)),
