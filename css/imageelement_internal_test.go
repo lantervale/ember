@@ -41,6 +41,8 @@ func (e pageElement) Length(s values.Size) computed.Length {
 	}
 }
 
+func (e pageElement) Filters([]values.Filter) []computed.Filter { return nil }
+
 func (e pageElement) CurrentColor() color.Color { return e.colour }
 
 func (e pageElement) Dark() bool { return e.dark }

@@ -36,10 +36,6 @@ func alertLook() []rule {
 			style.Gap(style.Px(8)),
 			style.TextAlign(style.TextAlignCenter),
 		),
-		// Author rules outrank the user-agent's: a closed alert is hidden here too.
-		typed(alert.Not(selector.Any().Attr(selector.Attr("open"))),
-			style.Display(style.DisplayNone),
-		),
 		typed(selector.Class("kit-alert-icon"),
 			style.Width(style.Px(40)),
 			style.Height(style.Px(40)),

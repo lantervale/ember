@@ -552,14 +552,17 @@ func specifiedComponent(name string, c Component) string {
 	return c.String()
 }
 
-// specifiedPicture is c, image() or image-set(), as its specified value writes it: false
-// where c is neither, or holds what waits for the element.
+// specifiedPicture is c, image(), image-set() or filter(), as its specified value writes it: false
+// where c is none of them, or holds what waits for the element.
 func specifiedPicture(name string, c Component) (string, bool) {
 	if isImageSet(c) {
 		return specifiedImageSet(name, c), true
 	}
 	if isFn(c, fnImage) {
 		return specifiedImageFunction(c)
+	}
+	if isFilterImage(c) {
+		return specifiedFilterImage(name, c), true
 	}
 
 	return "", false
