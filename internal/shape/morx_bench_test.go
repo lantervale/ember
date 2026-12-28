@@ -38,7 +38,7 @@ func BenchmarkShapeInTheMacsFonts(b *testing.B) {
 				for _, word := range words {
 					var run []Glyph
 					for i, r := range word {
-						run = append(run, Glyph{ID: f.nominal(r), Char: r, Cluster: int32(i)}) //nolint:gosec // a word
+						run = append(run, Glyph{ID: f.nominal(r), Char: r, Cluster: int32(i)})
 					}
 					runs = append(runs, run)
 				}
