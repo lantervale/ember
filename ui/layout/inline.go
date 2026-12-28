@@ -107,6 +107,8 @@ type inlineContent struct {
 	// unindented is set where the first line is not its block container's: an anonymous
 	// block after other content.
 	unindented bool
+	// cap is the drop cap the lines go round, nil for none: it took the first line's indent.
+	cap *node
 	// reorders is set when the pieces' bidi levels may order a line otherwise than its
 	// text, base is the level of its first paragraph, and bases are those of all.
 	reorders bool
@@ -2364,10 +2366,30 @@ func (c *inlineContent) indent(width float32) float32 {
 	if c.unindented || c.owner.control != noControl || l.Kind != computed.Fixed {
 		return 0
 	}
+	if c.cap != nil {
+		return min(pastEdge(c.cap.st, width), 0)
+	}
 	if width >= unbounded {
 		return l.Px
 	}
 	return l.At(width)
+}
+
+// pastEdge is how far from the start of a line, width wide, a drop cap of style st ends: a
+// negative indent wider than it takes its end before the line's start, where no float keeps
+// the text from.
+func pastEdge(st *computed.Computed, width float32) float32 {
+	at := func(l computed.Length) float32 {
+		if width >= unbounded {
+			return l.Px
+		}
+
+		return l.At(width)
+	}
+	margins := at(st.Margin.Left) + at(st.Margin.Right)
+	paddings := at(st.Padding.Left) + at(st.Padding.Right)
+
+	return margins + st.Border.Left + at(st.Size.Width) + paddings + st.Border.Right
 }
 
 func (c *inlineContent) wrapsAt(i int) bool {
