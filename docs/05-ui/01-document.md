@@ -78,12 +78,12 @@ selected := kit.Row(
 )
 ```
 
-Both cells of `selected` are gold, and each turns grey under the pointer. A `html.Div` holding them would stack them, as a block does; `kit.Row` puts them side by side.
+Both cells of `selected` are gold, under the pointer too, as the gold is written last. In a row that is not selected, a cell turns grey under the pointer. A `html.Div` holding them would stack them, as a block does; `kit.Row` puts them side by side.
 
 - **The last one written that holds wins**, so write first what always holds, then the states.
 - **`style.When` asks about the element itself**: `style.Hovered`, `style.Pressed`, `style.FocusShown`, `style.Focused`, `style.Checked`, `style.Disabled`, `style.First`, `style.Last`, `style.Even`, or `style.Attribute(name, value)`. One `When` in another asks for both.
 - **`style.Parent(condition)` asks the same of the element directly above**, and of no other: here the cells turn gold in a selected row. A table inside that row has rows of its own, and its cells ask those.
-- **`style.Placeholder(…)` is for the text an empty field shows**, not for the field: its `style.Color` and its `style.Opacity`, which are all it takes. For a state, write it inside: `style.When(style.Focused, style.Placeholder(…))`. A field is given the text and the style where it is made: `kit.TextInput("", ui.Attr("placeholder", "Your name"), ui.Styled(field))`, with `field := style.New(style.Placeholder(style.Color(dim)))`.
+- **`style.Placeholder(…)` is for the text an empty field shows**, not for the field: its `style.Color` and its `style.Opacity`, which are all it takes. For a state, write it inside: `style.When(style.Focused, style.Placeholder(…))`. A field is given the text and the style where it is made: `kit.TextInput("", ui.Attr("placeholder", "Your name"), ui.Styled(field))`, with `field := style.New(style.Placeholder(style.Color(grey)))`.
 - **`ui.BaseStyle(cell)` in place of `ui.Styled(cell)`** gives a control the look it is made with: all the program says wins over it ([decision 0321](../99-decisions/0321-a-control-carries-its-style-and-the-program-wins-over-it.md)).
 
 ### Defaults or styles
