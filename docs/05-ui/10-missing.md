@@ -6,7 +6,7 @@ Every table reads the same way: **Missing** is what a browser does, **Today** wh
 
 | Section | Gaps |
 |---|---|
-| [Text](#text) | 59 |
+| [Text](#text) | 60 |
 | [Controls, scrollbars and generated content](#controls-scrollbars-and-generated-content) | 24 |
 | [Layout](#layout) | 54 |
 | [Backgrounds and borders](#backgrounds-and-borders) | 21 |
@@ -40,7 +40,8 @@ Fonts and fallback faces in text, line breaking, shaping, decorations and select
 |---|---|
 | line breaks between the words of Thai, Lao, Khmer and Burmese, which are written without spaces ([ember#1630](https://github.com/lantervale/ember/issues/1630)) | such a text breaks at its spaces, a `<wbr>` or a zero-width space alone, and else runs past its box, where Chrome finds the words in ICU's dictionaries |
 | `word-break: auto-phrase` | not read: Chinese and Japanese break as under `normal`, where Chrome keeps the words of a Japanese phrase together |
-| `text-justify: inter-character` | justified text spreads its spaces alone, as under `inter-word` |
+| `text-justify: inter-character` | laid out as `auto`: room at spaces and beside ideographs, none between Latin letters or in Hangul |
+| `text-align: justify` in a right-to-left paragraph that mixes Latin and ideographs | its places for room are counted from the line's start, where Chrome counts them from its end: a line that ends on a letter shares its room out a little otherwise |
 | a no-break space at the start or the end of a justified line, in a right-to-left paragraph of Latin words | the one at the right edge stays as it is and the others grow, where Chrome shares the room out another way |
 | a tab kept in a justified line (`pre-wrap`) | as wide as its stop makes it, where Chrome spreads the room over it too |
 | the box of an inline element that a line breaks inside, after a space `pre-wrap` keeps | it ends with the word, where Chrome's reaches over the space that hangs past the line |

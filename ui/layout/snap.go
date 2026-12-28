@@ -86,15 +86,19 @@ func (p *pen) close() {
 	}
 }
 
-// step places q, a gap widened by perGap when justified, and returns where it starts.
+// step places q, a gap and the places in q widened by perGap when justified, and returns
+// where it starts.
 func (p *pen) step(q piece, perGap float32) float32 {
+	before := perGap * float32(q.roomBefore())
+	after := perGap*float32(len(q.room)) - before
 	if !isText(q.kind) {
 		p.close()
+		p.start += before
 		at := p.start
 		if q.kind == tab && q.stop > 0 {
 			p.start += tabAdvance(at-p.origin, q.stop, q.least)
 		} else if q.kind != newline {
-			p.start += q.width
+			p.start += q.width + after
 		}
 		return at
 	}
@@ -102,8 +106,10 @@ func (p *pen) step(q piece, perGap float32) float32 {
 		p.close()
 		p.run = q.run
 	}
+	p.extra += before
 	at := p.at()
 	p.raw += float64(q.width)
+	p.extra += after
 	if q.widens() {
 		p.extra += perGap
 	}

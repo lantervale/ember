@@ -892,7 +892,7 @@ func (t *tree) buildItems(n *node, items []item) {
 			run = t.floatAmong(n, run, it)
 			continue
 		}
-		if !inFlexOrGrid && placedAmong(st) ||
+		if !inFlexOrGrid && placedAmong(it.element) ||
 			(!inFlexOrGrid || n.st.WebkitBox || n.slider) && !elementBlockLevel(it.element) {
 			run = append(run, it)
 			continue
@@ -1058,17 +1058,20 @@ func onlyCollapsibleSpace(run []item) bool {
 	return true
 }
 
-// placedAmong reports an element of style st out of the flow: among inline content it
-// stands where its line has got to, whatever its display, and breaks none.
-func placedAmong(st *computed.Computed) bool {
-	return outOfFlow(st.Position) && st.Display != computed.DisplayNone
+// placedAmong reports an element e out of the flow: among inline content it stands where its
+// line has got to, whatever its display, and breaks none. A backdrop stands in no line, but
+// on the element it is of, where paint finds it.
+func placedAmong(e *dom.Node) bool {
+	st := styleOf(e)
+
+	return outOfFlow(st.Position) && st.Display != computed.DisplayNone && dom.PseudoOf(e) != dom.Backdrop
 }
 
 // holdsNoLine reports a run of white space that collapses away and of elements out of the
 // flow, which take no line by themselves.
 func holdsNoLine(run []item) bool {
 	for _, it := range run {
-		placed := it.element != nil && it.cut == nil && placedAmong(styleOf(it.element))
+		placed := it.element != nil && it.cut == nil && placedAmong(it.element)
 		if !placed && !onlyCollapsibleSpace([]item{it}) {
 			return false
 		}
