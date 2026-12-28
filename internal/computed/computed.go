@@ -683,14 +683,14 @@ func (b *Box) Clamp() (int, bool) {
 
 // KeepsFloats reports a box that holds the floats in it to itself, by its style alone: it
 // starts a block formatting context, in CSS's words.
-func (c *Computed) KeepsFloats() bool {
+func (s *Computed) KeepsFloats() bool {
 	held := func(o Overflow) bool {
 		return o == Hidden || o == Scroll || o == OverflowAuto
 	}
-	scrolls := held(c.Overflow.Width) || held(c.Overflow.Height)
+	scrolls := held(s.Overflow.Width) || held(s.Overflow.Height)
 
-	return scrolls || c.AlignContent != AlignNormal || c.FlowRoot || c.Table || c.Multicol() ||
-		c.ContainerType != ContainerNormal || c.LineClamp > 0 || c.ClampAuto
+	return scrolls || s.AlignContent != AlignNormal || s.FlowRoot || s.Table || s.Multicol() ||
+		s.ContainerType != ContainerNormal || s.LineClamp > 0 || s.ClampAuto
 }
 
 // ContainerType is container-type: whether an element is a query
