@@ -292,10 +292,7 @@ func countsOn(key string) bool {
 func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, force, deep bool) bool {
 	data := dom.Data(n)
 	if n.IsText() {
-		data.Style = parent
-		data.Shown = dom.Data(dom.DrawnIn(n)).Shown
-		data.Dirty &^= dom.DirtyStyle | dom.DirtyTree
-		return data.Dirty&dom.DirtyLayout != 0
+		return visitText(n, data, parent)
 	}
 	dirty := data.Dirty
 	hid := hidesBelow(data.Style)
@@ -354,6 +351,16 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	r.named = r.named[:named]
 
 	return laysOut(data, below)
+}
+
+// visitText gives the text node n the style of what it stands in, parent, and reports
+// whether it needs layout.
+func visitText(n *dom.Node, data *dom.Pipeline, parent *computed.Computed) bool {
+	data.Style = parent
+	data.Shown = dom.Data(dom.DrawnIn(n)).Shown
+	data.Dirty &^= dom.DirtyStyle | dom.DirtyTree
+
+	return data.Dirty&dom.DirtyLayout != 0
 }
 
 // laysOut has the element of data keep whether something below it needs layout, and reports
