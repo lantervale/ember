@@ -135,6 +135,7 @@ func sheets(b *strings.Builder, d *ui.Document) error {
 	for _, s := range d.Sheets() {
 		b.WriteString(states(inline(d, renamed(css.SheetText(s), names), s.URL)))
 	}
+	ownPartStyles(b, d)
 
 	return nil
 }
@@ -247,6 +248,9 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	markStates(write, n)
 	if parts := baseParts(d, n); len(parts) > 0 {
 		write(baseAttribute, baseName(parts))
+	}
+	if parts := ownParts(d, n); len(parts) > 0 {
+		write(ownPartsAttribute, baseName(parts))
 	}
 	if s := dom.Data(n).Scroll(); s.X != 0 || s.Y != 0 {
 		write("data-ember-scroll", fmt.Sprintf("%g %g", s.X, s.Y))

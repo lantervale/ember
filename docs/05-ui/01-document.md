@@ -75,6 +75,7 @@ row := html.Div(
 - **The last one written that holds wins**, so write first what always holds, then the states.
 - **`style.When` asks about the element itself**: `style.Hovered`, `style.Pressed`, `style.FocusShown`, `style.Focused`, `style.Checked`, `style.Disabled`, `style.First`, `style.Last`, `style.Even`, or `style.Attribute(name, value)`. One `When` in another asks for both.
 - **`style.Parent(condition)` asks the same of the element directly above**, and of no other: here the cells turn gold in a selected row. A table inside that row has rows of its own, and its cells ask those.
+- **`style.Placeholder(…)` is for the text an empty field shows**, not for the field: its `style.Color` and its `style.Opacity`, which are all it takes. For a state, write it inside: `style.When(style.Focused, style.Placeholder(…))`.
 - **`ui.BaseStyle(cell)` in place of `ui.Styled(cell)`** gives a control the look it is made with: all the program says wins over it ([decision 0321](../99-decisions/0321-a-control-carries-its-style-and-the-program-wins-over-it.md)).
 
 ### Defaults or styles
@@ -212,6 +213,21 @@ By default, the wheel, the keys and a click on a scrollbar's track glide, as Chr
 - The layout, the pointer, `@media` and automation's bounds stay in the window's points: the page lays out and takes clicks as it does at 1.
 - `doc.SetRenderScale(f)` changes it from the next frame. A value out of (0, 1] is 1, the default, which draws straight onto the window.
 - The Document in the window rules those in its iframes.
+
+### Animated pictures
+
+`ui.AnimatedPictures(play)` says how the Document plays its animated GIFs and WebPs, wherever they show: elements, backgrounds, border images and masks. It is a reader's setting, for speed or for less movement.
+
+| `play` | What a picture does |
+|---|---|
+| `ui.PlayNormally` | plays as many times as its file says, as in Chrome: the default |
+| `ui.PlayOnce` | plays its frames one time and rests on the last |
+| `ui.PlayNever` | shows its first frame and never moves |
+
+- A picture that rests asks for no frame, so a window that draws [on demand](../03-windows/01-a-window.md#frames-on-demand) rests with it.
+- `doc.SetAnimatedPictures(play)` changes it from the next frame, for the pictures already shown too. `PlayOnce` rests at once those that have played once. From `PlayNever`, a picture plays from its first frame.
+- The Document in the window rules those in its iframes.
+- CSS animations and transitions are not pictures: they move as before.
 
 ### Pictures at the size they are shown
 
