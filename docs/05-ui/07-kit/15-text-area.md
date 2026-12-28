@@ -31,6 +31,8 @@ d.SetValue(notes, "Find the crypt key.")
 | `ui.Changed{Node}` | the focus leaving after an edit |
 | `ui.Submitted{Node}` | Command+Enter on macOS, Control+Enter elsewhere |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. Its background is drawn from `kit.FieldColor`, its text from `kit.LightTextColor`, its placeholder from `kit.MutedColor`; `style.Placeholder` in a style of the program's changes the placeholder alone.
+
 | CSS | |
 |---|---|
 | `.kit-text-area` | its look, with `::placeholder`, `:focus` and `:focus-visible` |

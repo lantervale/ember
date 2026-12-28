@@ -166,13 +166,13 @@ func (n *Node) svg(ink color.Color) string {
 		strconv.FormatFloat(float64(ink.A), 'f', -1, 32) + `)"`)
 	for _, a := range n.attrs {
 		switch a.Name {
-		case "width", "height", "xmlns", "xmlns:xlink", "color":
+		case idAttr, classAttr, styleAttr, "width", "height", "xmlns", "xmlns:xlink", "color":
 			continue
 		}
 		b.WriteString(" " + a.Name + `="` + html.EscapeString(a.Value) + `"`)
 	}
-	if n.style != "" {
-		b.WriteString(` style="` + html.EscapeString(n.style) + `"`)
+	if style := n.Style(); style != "" {
+		b.WriteString(` style="` + html.EscapeString(style) + `"`)
 	}
 	b.WriteString(">" + n.pipe.Markup() + "</svg>")
 	return b.String()

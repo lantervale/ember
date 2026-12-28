@@ -113,11 +113,11 @@ func TestTheOpenAttributeIsSetWhileItIsOpen(t *testing.T) {
 	assert.False(t, open)
 }
 
-func TestAClosedModalShowsWhereItStandsUntilTheSheetHidesIt(t *testing.T) {
+func TestAClosedModalIsHidden(t *testing.T) {
 	panel, _, _ := quitPanel()
 	s := stageOf(panel)
 
 	display, _ := css.ComputedValue(s.doc, panel, "display")
 
-	assert.Equal(t, "inline", display, "closed, it shows where it stands: hiding it is the sheet's")
+	assert.Equal(t, "none", display)
 }

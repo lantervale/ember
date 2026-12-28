@@ -31,6 +31,8 @@ type line struct {
 	spacing spacing
 	tt      computed.TextTransform
 	cases   *caseMap
+	// faceCount is the Document's when xs was measured.
+	faceCount uint64
 }
 
 // spacing is the room a style adds after each character and after each
@@ -207,8 +209,8 @@ func abs(v float32) float32 {
 // layText gives each text field's machine the layout of what it shows,
 // for its caret, its selection and the clicks placing them.
 func (d *Document) layText() {
-	for n, m := range d.machines {
-		t := textOf(m)
+	for _, n := range d.controls {
+		t := textOf(dom.Data(n).Control())
 		if t == nil {
 			continue
 		}
@@ -221,7 +223,8 @@ func (d *Document) layText() {
 			d.layArea(n, t, s)
 			continue
 		}
-		if l, ok := t.Layout.(*line); ok && slices.Equal(l.src, src) && sameFont(l.font, s.Font) &&
+		if l, ok := t.Layout.(*line); ok && l.faceCount == d.faceCount &&
+			slices.Equal(l.src, src) && sameFont(l.font, s.Font) &&
 			l.spacing == spacingOf(s) && l.tt == s.TextTransform {
 			continue
 		}
@@ -230,7 +233,7 @@ func (d *Document) layText() {
 			n.SetShadow(shown, false)
 		}
 		l := newLine([]rune(shown), s, d.fonts)
-		l.src, l.tt, l.cases = slices.Clone(src), s.TextTransform, cases
+		l.src, l.tt, l.cases, l.faceCount = slices.Clone(src), s.TextTransform, cases, d.faceCount
 		t.Layout = l
 	}
 }
@@ -250,7 +253,8 @@ func (d *Document) layArea(n *Node, t *control.Text, st *computed.Computed) {
 	src := t.Drawn()
 	width := b.ContentRect().W
 	tt := st.TextTransform
-	if a, ok := t.Layout.(*area); ok && a.width == width && slices.Equal(a.src, src) && sameFont(a.font, f) &&
+	if a, ok := t.Layout.(*area); ok && a.faceCount == d.faceCount && a.width == width &&
+		slices.Equal(a.src, src) && sameFont(a.font, f) &&
 		a.spacing == spacingOf(st) && a.tt == tt {
 		return
 	}
@@ -272,7 +276,7 @@ func (d *Document) layArea(n *Node, t *control.Text, st *computed.Computed) {
 		return
 	}
 	a := newArea([]rune(shown), run, st, d.fonts, rows)
-	a.src, a.width, a.tt, a.cases = slices.Clone(src), width, tt, cases
+	a.src, a.width, a.tt, a.cases, a.faceCount = slices.Clone(src), width, tt, cases, d.faceCount
 	t.Layout = a
 }
 
@@ -283,7 +287,7 @@ func (d *Document) shownText(n *Node, t *control.Text) (string, *caseMap) {
 	if t.Password() || st == nil {
 		return t.Shown(), nil
 	}
-	return fieldCase(t.Shown(), st.TextTransform)
+	return fieldCase(t.Shown(), st.Font.Lang, st.TextTransform)
 }
 
 func sameFont(a, b computed.Font) bool {
@@ -458,6 +462,8 @@ type area struct {
 	width   float32
 	tt      computed.TextTransform
 	cases   *caseMap
+	// faceCount is the Document's when xs was measured.
+	faceCount uint64
 }
 
 func (a *area) Lines() int     { return len(a.starts) }

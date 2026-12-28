@@ -116,11 +116,11 @@ func (k *keptHints) keep(key hintKey, declared []rules.Declaration) {
 // readOn is what hint reads on carrier, false for nothing.
 func readOn(carrier *dom.Node, hint *rules.Hint) (hintKey, bool) {
 	key := hintKey{hint: hint}
-	for _, attribute := range carrier.Attrs() {
+	for _, attribute := range dom.AttributesOf(carrier) {
 		if key.count == len(key.written) || !slices.Contains(hint.Attributes, attribute.Name) {
 			continue
 		}
-		key.written[key.count] = rules.Attribute(attribute)
+		key.written[key.count] = rules.Attribute(attribute.Attr)
 		key.count++
 	}
 

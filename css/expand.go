@@ -709,7 +709,7 @@ func backgroundLayer(v []Component, out map[string][]Component) error {
 			i += n
 		case out["background-color"] == nil && colorTerm(c) == nil:
 			out["background-color"] = one
-		case out["background-image"] == nil && (isWord(c, kwNone) || imageTerm(c) == nil):
+		case out["background-image"] == nil && (isWord(c, kwNone) || backgroundImageTerm(c) == nil):
 			out["background-image"] = one
 		case out[computed.PropBackgroundRepeat] == nil && checkTiling(one) == nil:
 			out[computed.PropBackgroundRepeat] = one

@@ -29,6 +29,8 @@ d.SetValue(width, "48")
 | `ui.Changed{Node}` | Enter, or the focus leaving, after a change: the text taken within the range on a step, or the last value back when it isn't a number |
 | `ui.Submitted{Node}` | Enter |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. Its background is drawn from `kit.FieldColor`, its text from `kit.LightTextColor`, its placeholder from `kit.MutedColor`; `style.Placeholder` in a style of the program's changes the placeholder alone.
+
 | CSS | |
 |---|---|
 | `.kit-number-field` | its look, with `::placeholder`, `:focus` and `:focus-visible` |

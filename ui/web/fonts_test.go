@@ -44,7 +44,7 @@ func foundry(t *testing.T) (*httptest.Server, *sync.Map) {
 // got is what fetch gets for ref, which it holds nothing of.
 func got(t *testing.T, fetch ui.FontFetcher, ref string) ([]byte, error) {
 	t.Helper()
-	held, get := fetch(ref, "")
+	held, get := fetch(ref, "", ui.RequestModifiers{})
 	require.Nil(t, held)
 	require.NotNil(t, get)
 
@@ -82,7 +82,7 @@ func TestFontsSaysWhyThereIsNoFont(t *testing.T) {
 func TestFontsAsksForNothingUntilItsFetchRuns(t *testing.T) {
 	srv, asked := foundry(t)
 
-	web.Fonts(srv.URL+"/")("fonts/go-regular-latin.woff2", "")
+	web.Fonts(srv.URL+"/")("fonts/go-regular-latin.woff2", "", ui.RequestModifiers{})
 
 	_, sent := asked.Load("/fonts/go-regular-latin.woff2")
 	assert.False(t, sent, "a fetcher is called on the frame")

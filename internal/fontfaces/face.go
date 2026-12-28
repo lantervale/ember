@@ -2,6 +2,8 @@
 // without its text.
 package fontfaces
 
+import "github.com/lantervale/ember/internal/computed"
+
 // Face is an @font-face rule: a family's face for a weight, or the
 // weights from Weight to WeightMax a variable font covers, and a style,
 // drawing the characters of Ranges, all of them when it has none. Src
@@ -43,12 +45,14 @@ type Face struct {
 
 // Source is one entry of an @font-face's src list: a file at URL,
 // resolved from the sheet as its url()s are, or the installed font
-// Local names, with the format() and tech() the entry gives.
+// Local names, with the format() and tech() the entry gives, and how the
+// url() asks for its file.
 type Source struct {
-	URL    string
-	Local  string
-	Format string
-	Tech   []string
+	URL       string
+	Modifiers computed.RequestModifiers
+	Local     string
+	Format    string
+	Tech      []string
 }
 
 // Feature is an OpenType feature an @font-face turns on, off (0)

@@ -246,16 +246,12 @@ Escape or the pad's East while it is modal, `doc.Close(n, value)`, or a button i
 	margin: auto;
 }
 
-.panel:not([open]) {
-	display: none;
-}
-
 .panel::backdrop {
 	background-color: rgba(0, 0, 0, 0.5);
 }
 ```
 
-- **Hide it while it is closed**: `:not([open]) { display: none }` is a `dialog`'s own look. Without it, the element shows where it stands.
+- **A closed one is hidden**, whatever its style says, so a style that lays it out needs nothing more. A `dialog` of HTML is hidden by its own look, which a sheet can go over, as on a page.
 - Its place is yours too. `:modal` matches it while it is modal, and `::backdrop` dims the page: clear until your sheet gives it a colour.
 - Automation names it by its `aria-label` or its first heading.
 
