@@ -14,6 +14,8 @@ func TestAJustifiedLineTakesRoomAtItsSpacesAndBesideSigns(t *testing.T) {
 	for written, want := range map[string]int{
 		"ab": 0, "a b": 1, "ab cd ef": 2, "漢": 0, "漢字": 1, "漢a字": 2, "ab漢字cd": 3, "漢 字": 2, "漢\u00a0字": 2,
 		"漢、字。": 3, "カー": 1, "한국": 0, "漢字12": 2, "漢-字": 2, "漢…字": 2, "ｱｲ": 1, "漢👍字": 2,
+		"漢\u2066字": 1, "漢\u200b字": 1, "漢\u00ad字": 1, "漢\ufe0f字": 1, "漢\u0301字": 1, "か\u3099字": 1,
+		"👍\U0001f3fd字": 1, "👨\u200d👩字": 1, "漢a\u0301字": 2, "a\u2066漢": 1,
 		"a\u3000b": 2, "漢\u3000字": 2,
 	} {
 		assert.Equal(t, want, placesOf(t, text(written)), written)

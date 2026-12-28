@@ -5,6 +5,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/rivo/uniseg"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/ui/internal/box"
 )
@@ -66,12 +68,28 @@ func (s *spread) text(p, shown *piece, method string) {
 	}
 
 	betweenWords := method == computed.JustifyNone || method == computed.JustifyInterWord
-	for at, r := range shown.text {
-		if betweenWords || !unicode.Is(spreading, r) {
+	if betweenWords || !mayHide(shown.text) {
+		s.pass()
+
+		return
+	}
+
+	at, state := 0, -1
+	for rest := shown.text; rest != ""; {
+		var cluster string
+		cluster, rest, _, state = uniseg.FirstGraphemeClusterInString(rest, state)
+		first, _ := utf8.DecodeRuneInString(cluster)
+		end := at + len(cluster)
+
+		switch {
+		case unicode.Is(unicode.Cf, first):
+			// a bidi control and its like show nothing, and part no signs
+		case unicode.Is(spreading, first):
+			s.around(p, at, end)
+		default:
 			s.pass()
-			continue
 		}
-		s.around(p, at, at+utf8.RuneLen(r))
+		at = end
 	}
 }
 

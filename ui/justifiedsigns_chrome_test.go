@@ -70,6 +70,7 @@ func TestJustifiedTextTakesRoomBesideSignsAsInChrome(t *testing.T) {
 		"한국어漢字가운데한국어漢字가운데",
 		"漢字12仮名34漢字56仮名78漢字90",
 		"ab\u3000cd\u3000efgh漢字\u3000仮名\u3000kl\u3000mnop\u3000qr漢字",
+		"東\u2066京都東京\u2069都東京都か\u3099字か\u3099字漢\u0301字東京都東京",
 		"漢字\u00a0仮名\u00a0漢字仮名漢字仮名漢字",
 	}
 	styles := []string{
