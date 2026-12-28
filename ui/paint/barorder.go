@@ -6,6 +6,7 @@ import (
 
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui/internal/box"
 )
 
@@ -113,12 +114,15 @@ func (l *layers) zAt(i int) int {
 }
 
 // treeBefore reports whether a comes before b in tree order, as an
-// ancestor of b does.
+// ancestor of b does, a float where the document has it.
 func treeBefore(a, b *box.Box) bool {
 	up, down := pathTo(a), pathTo(b)
 	for i := range min(len(up), len(down)) {
 		if up[i] == down[i] {
 			continue
+		}
+		if floatSwaps(up[i], down[i]) {
+			return dom.DrawnBefore(nodeOr(up[i], a), nodeOr(down[i], b))
 		}
 		for _, c := range up[i].Parent.Children {
 			if c == up[i] || c == down[i] {
@@ -207,6 +211,10 @@ func (w *heldWalk) under(b *box.Box, around containing, past bool) {
 	if skipsContents(b) {
 		return
 	}
+	if b.FloatsAhead {
+		w.across(b, around, past)
+		return
+	}
 
 	for _, c := range slices.Backward(b.Children) {
 		if w.done(b.HeldRise) {
@@ -214,6 +222,21 @@ func (w *heldWalk) under(b *box.Box, around containing, past bool) {
 		}
 		if !w.done(c.Rise) {
 			w.take(c, b, around, past)
+		}
+	}
+}
+
+// across is under for a box with floats ahead of their lines: the last box is not in the last
+// child, so each is walked by itself.
+func (w *heldWalk) across(b *box.Box, around containing, past bool) {
+	for _, c := range b.Children {
+		in := heldWalk{p: w.p}
+		in.take(c, b, around, past)
+		if in.last == nil {
+			continue
+		}
+		if w.last == nil || paintOrder(in.last, in.z, w.last, w.z) > 0 {
+			w.last, w.z = in.last, in.z
 		}
 	}
 }
