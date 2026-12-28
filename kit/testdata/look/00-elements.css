@@ -68,10 +68,6 @@
   background-color: rgba(0, 0, 0, 0.1);
 }
 
-:where(kit-dialog:not([open])) {
-  display: none;
-}
-
 :where(kit-table-grid:not([hidden])) {
   display: table;
 }

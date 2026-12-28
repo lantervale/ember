@@ -11,6 +11,7 @@ import (
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // modalSheet gives the neutral element a dialog's place: hidden while
@@ -165,12 +166,42 @@ func TestTheInnerOfTwoModalsClosesFirst(t *testing.T) {
 	})
 }
 
-func TestModalReadsBackAndGivesNoLook(t *testing.T) {
+func TestModalReadsBack(t *testing.T) {
 	assert.Equal(t, html.Dialog().Behaviour(), neutralModal().Behaviour())
 	assert.Equal(t, "modal", neutralModal().Behaviour().String())
+}
 
-	plain := ui.Element("x-plain", ui.Text("Quit?"))
-	bare := ui.Element("x-bare", ui.Modal(), ui.Text("Quit?"))
-	liveDoc(t, html.Div(plain), html.Div(bare))
-	assert.Equal(t, plain.Box().W, bare.Box().W, "nothing hides it while it is closed")
+// A closed modal is the engine's to hide: no style shows it, and none is needed.
+func TestAClosedModalIsHiddenWhateverItsStyleSays(t *testing.T) {
+	shown := css.CSS(".shown { display: flex !important }")
+	typed := ui.Styled(style.Display(style.DisplayFlex))
+	for name, n := range map[string]*ui.Node{
+		"with no style":        ui.Element("x-panel", ui.Modal(), ui.Text("Quit?")),
+		"shown by a sheet":     ui.Element("x-panel", ui.Modal(), ui.Class("shown"), ui.Text("Quit?")),
+		"shown by its own":     ui.Element("x-panel", ui.Modal(), typed, ui.Text("Quit?")),
+		"on a div of HTML too": html.Div(ui.Modal(), ui.Text("Quit?")),
+	} {
+		t.Run(name, func(t *testing.T) {
+			l := liveDocWith(t, []ui.DocumentOption{shown}, n)
+			l.frames(1)
+			assert.Zero(t, n.Box(), "closed")
+
+			l.doc.Show(n)
+			l.frames(1)
+			assert.NotZero(t, n.Box(), "open")
+
+			l.doc.Close(n, "")
+			l.frames(1)
+			assert.Zero(t, n.Box(), "closed again")
+		})
+	}
+}
+
+// A page shows a closed dialog by its sheet, as in Chrome.
+func TestAClosedDialogOfHTMLIsItsSheetsToHide(t *testing.T) {
+	dialog := html.Dialog(ui.Text("Quit?"))
+	l := liveDocWith(t, []ui.DocumentOption{css.CSS("dialog { display: block }")}, dialog)
+	l.frames(1)
+
+	assert.NotZero(t, dialog.Box())
 }

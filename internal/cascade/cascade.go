@@ -590,6 +590,7 @@ func (m *matcher) matchedFor(e *dom.Node, sheets []*rules.Sheet, inline []rules.
 	m.out, m.groups, m.decls = m.out[:0], m.groups[:0], m.decls[:0]
 	m.self, m.native = pseudo != "", false
 	if pseudo == "" {
+		m.closedModal(e)
 		m.baseStyles(e)
 		rememberInherited(e, m.decls)
 		m.grouped(m.hints, applied{level: authorNormal, layer: math.MaxInt32})

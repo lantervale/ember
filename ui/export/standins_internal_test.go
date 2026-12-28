@@ -60,7 +60,7 @@ func TestAnElementGivenABehaviourIsWrittenUnderTheTagThatHasIt(t *testing.T) {
 		},
 		"a closed modal": {
 			built: ui.Element("x-panel", ui.Modal()),
-			want:  `<dialog data-ember-name="x-panel"></dialog>`,
+			want:  `<dialog data-ember-closed="" data-ember-name="x-panel"></dialog>`,
 		},
 		"a progress": {
 			built: ui.Element("x-bar", ui.ShowProgress(), ui.Value("0.5")),
