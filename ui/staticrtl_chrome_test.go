@@ -31,15 +31,18 @@ func TestAPositionedInlineStandsWhereItsTextHasGotToEitherWay(t *testing.T) {
 		.block { height: 20px; }
 	`
 	orders := []string{
-		"in latin", "latin in", "latin in latin", "in hebrew", "hebrew in", "hebrew in hebrew", "latin in hebrew",
-		"hebrew in latin", "in", "in latin block", "block latin in", "latin in latin block", "in latin in", "in in latin",
-		"span", "latin span", "span latin", "span hebrew", "out latin", "latin out latin", "number in", "in number", "atom in", "in atom",
+		"in latin", "latin in", "latin in latin", "in signs", "signs in", "signs in signs", "latin in signs",
+		"signs in latin", "in", "in latin block", "block latin in", "latin in latin block", "in latin in", "in in latin",
+		"span", "latin span", "span latin", "span signs", "out latin", "latin out latin", "out signs", "number in",
+		"in number", "atom in", "in atom",
 	}
 	styles := []string{
 		"direction: rtl", "direction: ltr", "direction: rtl; text-align: center", "direction: rtl; text-align: left",
 		"direction: rtl; text-indent: 20px", "direction: ltr; text-align: right", "direction: rtl; white-space: pre-wrap",
 	}
-	texts := map[string]string{"latin": "some text", "hebrew": "שלום עולם", "number": "123"}
+	// signs of the test's font, that the marks round them have run right to left
+	const mark = "\u200f"
+	texts := map[string]string{"latin": "some text", "signs": mark + "+++ +++" + mark, "number": "123"}
 
 	d := usual.Document(css.CSS(sheet))
 	var names []string
@@ -50,7 +53,7 @@ func TestAPositionedInlineStandsWhereItsTextHasGotToEitherWay(t *testing.T) {
 			var last *ui.Node
 			for _, kind := range strings.Fields(order) {
 				switch kind {
-				case "latin", "hebrew", "number":
+				case "latin", "signs", "number":
 					holder.Append(dom.NewText(texts[kind]))
 				case "atom":
 					holder.Append(html.Span(css.Style("display: inline-block; width: 50px; height: 10px")))
