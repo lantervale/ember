@@ -16,17 +16,23 @@ import (
 	"github.com/lantervale/ember/ui"
 )
 
-// focusedIn shows nodes with the first focused, in a browser's page or in a program, and is the
-// Document and what presses a key there.
+// focusedIn shows nodes with the first focused, in a program or in a page that a browser's screen,
+// itself a program, frames, and is their Document and what presses a key there.
 func focusedIn(page bool, nodes ...*ui.Node) (*ui.Document, func(k input.Key)) {
 	options := []ui.DocumentOption{ui.InstantScrolls(), css.CSS(".long { height: 3000px }")}
+	const fill = "body { margin: 0 } iframe { display: block; width: 400px; height: 300px; border: none }"
 	if page {
 		options = append(options, ui.BrowserSheets(), ui.ScrollingViewport())
 	}
 	d := usual.Document(options...)
 	d.Body().Append(nodes...)
+	shown := d
+	if page {
+		shown = usual.Document(ui.InstantScrolls(), css.CSS(fill))
+		shown.Body().Append(html.Iframe(d, ui.Guarded()))
+	}
 	win := platform.NewWindow(platform.Size(400, 300))
-	win.Add(d)
+	win.Add(shown)
 	w := ember.New().AddEntities(win)
 	win.Input().SetMouse(geom.V2(390, 290))
 	w.RunFrames(3)
