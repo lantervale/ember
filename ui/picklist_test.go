@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/style"
 )
 
 // scrolled holds list in a box 100 points tall that scrolls.
@@ -107,6 +108,23 @@ func TestALetterFindsARowOfAGridAndAnOptionOfAListbox(t *testing.T) {
 			assert.Empty(t, l.submits)
 		})
 	}
+}
+
+func TestTheKeysPassOverARowThatDoesNotShow(t *testing.T) {
+	onEachGrid(t, func(t *testing.T, of gridParts) {
+		grid := rowsOf(of, 4)
+		rows := grid.Children()[1].Children()
+		rows[1].Children()[0].Children()[0].SetText("zebra")
+		ui.Styled(style.Display(style.DisplayNone)).Apply(rows[1])
+		l := liveDoc(t, grid)
+		l.clickAt(rows[0])
+
+		l.key(input.KeyDown)
+		assert.Equal(t, 2, l.doc.Selected(grid))
+
+		l.typed("z")
+		assert.Equal(t, 2, l.doc.Selected(grid), "a letter finds none of a filtered table's")
+	})
 }
 
 func TestTheLettersInAListAreThoseOfAProgramThatHearsThem(t *testing.T) {

@@ -13,8 +13,8 @@ import (
 // A grid and a listbox are lists the player picks one of: the rows of a table, the options of a
 // sidebar. What is here is the same for both.
 
-// picks are what the player can pick of list, in tree order, and the place among them of the one
-// that is, -1 for none.
+// picks are what the player can pick of list, what shows and is not dimmed, in tree order, and the
+// place among them of the one that is, -1 for none.
 func picks(list *Node) ([]*Node, int) {
 	all := listOptions
 	if isGrid(list) {
@@ -24,7 +24,7 @@ func picks(list *Node) ([]*Node, int) {
 	var live []*Node
 	at := -1
 	for _, n := range all(list) {
-		if ariaDisabled(n) {
+		if ariaDisabled(n) || !hasWidth(n) {
 			continue
 		}
 		if ariaSelected(n) {
