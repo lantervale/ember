@@ -1522,6 +1522,11 @@ func (t *tree) writeIn(n *node, parent *node, placed bool) {
 
 // shuffled is box.Box.Shuffled for n's box.
 func (n *node) shuffled() bool {
+	if n.flexOrGrid() {
+		// the old box of -webkit-box paints its items as the document has them
+		return !n.st.WebkitBox && slices.ContainsFunc(n.kids, func(k *node) bool { return k.st.Order != 0 })
+	}
+
 	return n.floatsAhead || n.inline != nil && len(n.kids) > 0
 }
 

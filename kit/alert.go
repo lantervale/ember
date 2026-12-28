@@ -15,8 +15,14 @@ import (
 // unless ui.Value sets one), Escape an empty one. "kit-destructive" buttons
 // stand on the left, the others on the right.
 func Alert(title, message string, buttons ...*ui.Node) *ui.Node {
-	left := newBox(ui.Class("kit-alert-buttons-left"))
-	right := newBox(ui.Class("kit-alert-buttons-right"))
+	left := newBox(
+		ui.Class("kit-alert-buttons-left"),
+		ui.BaseStyle(alertSideStyle),
+	)
+	right := newBox(
+		ui.Class("kit-alert-buttons-right"),
+		ui.BaseStyle(alertSideStyle),
+	)
 	var first, primary *ui.Node
 	for _, b := range buttons {
 		b.SetAttr("formmethod", "dialog")
@@ -41,11 +47,36 @@ func Alert(title, message string, buttons ...*ui.Node) *ui.Node {
 	if primary != nil {
 		primary.SetAttr("autofocus", "")
 	}
-	return newDialog(ui.Class("kit-alert"), ui.Attr("aria-label", title),
-		newBox(ui.Class("kit-alert-icon"), ui.Text("!")),
-		newBox(ui.Class("kit-alert-title"), ui.Text(title)),
-		newBox(ui.Class("kit-alert-message"), ui.Text(message)),
-		newBox(ui.Class("kit-alert-buttons"), left, right),
+	icon := newBox(
+		ui.Class("kit-alert-icon"),
+		ui.BaseStyle(alertIconStyle),
+		ui.Text("!"),
+	)
+	heading := newBox(
+		ui.Class("kit-alert-title"),
+		ui.BaseStyle(alertTextStyle),
+		ui.Text(title),
+	)
+	explained := newBox(
+		ui.Class("kit-alert-message"),
+		ui.BaseStyle(alertTextStyle),
+		ui.Text(message),
+	)
+	answers := newBox(
+		ui.Class("kit-alert-buttons"),
+		ui.BaseStyle(alertButtonsStyle),
+		left,
+		right,
+	)
+
+	return newDialog(
+		ui.Class("kit-alert"),
+		ui.BaseStyle(alertStyle),
+		ui.Attr("aria-label", title),
+		icon,
+		heading,
+		explained,
+		answers,
 	)
 }
 

@@ -1,7 +1,7 @@
 /* Tooltip: what the element that has it becomes, and where the tip stands. The rest is the tip's own style. */
 :where(.kit-has-tooltip:not([hidden])) { display: inline-block; }
 :where(.kit-has-tooltip:not(.kit-window, .kit-alert, .kit-menu, .kit-tooltip)) { position: relative; }
-:where(.kit-has-tooltip:not(.kit-menu-item, .kit-sidebar, .kit-thumbnails):focus-visible) { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+:where(.kit-has-tooltip:not(.kit-card, .kit-menu-item, .kit-sidebar, .kit-thumbnails):focus-visible) { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 :where(.kit-has-tooltip.kit-row:not([hidden])),
 :where(.kit-has-tooltip.kit-column:not([hidden])),
 :where(.kit-has-tooltip.kit-choice:not([hidden])),
