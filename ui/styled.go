@@ -30,6 +30,9 @@ func SetStyled(n *Node, given ...style.Given) {
 // what a control of a kit looks like. It stands over the sets of Defaults and under all
 // the rest, so a class, a rule of any sheet and Styled each win over it, whatever their
 // weight. Of two on one element the later wins, property by property.
+//
+// It is a program's base and not a page's rule: a border or a background it gives a field, a
+// select or a button leaves the element its own frame (decision 0324).
 func BaseStyle(s *style.Style) Arg {
 	return option(func(n *Node) {
 		rules.AddBaseStyle(n, s)

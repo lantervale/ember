@@ -1,6 +1,6 @@
 # 0324. A control the page frames drops its own frame
 
-- Status: Accepted
+- Status: Accepted, the look for Merlin to confirm
 - Date: 2026-12-28
 - Area: api
 - Owner: user
