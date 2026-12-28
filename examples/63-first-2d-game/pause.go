@@ -1,7 +1,6 @@
 package main
 
 import (
-	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/selector"
@@ -22,9 +21,7 @@ func newPauseMenu(g *game) *pauseMenu {
 	centred := style.Rule(selector.Tag("body"), style.CenterChildren())
 
 	m := &pauseMenu{
-		doc: ui.NewDocument(
-			ui.Defaults(html.Defaults(), kit.Base(), html.Controls()),
-			kit.Theme(),
+		doc: kit.NewDocument(
 			ui.Styles(style.Sheet("pause", whole, centred)),
 		),
 	}

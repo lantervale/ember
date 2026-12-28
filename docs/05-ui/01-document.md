@@ -5,6 +5,16 @@ A Document is one screen of UI: a tree of elements, the stylesheets that style i
 ![The settings panel, one Document in its window](settings.png "ember · settings")
 
 ```go
+doc := kit.NewDocument(
+	css.Stylesheet(files, "game.css"),
+)
+doc.Body().Append(panel)
+win.Add(doc)
+```
+
+`kit.NewDocument(options…)` is `ui.NewDocument` with the look a program of the kit starts from, and the program's own options after it:
+
+```go
 doc := ui.NewDocument(
 	ui.Defaults(
 		html.Defaults(),
@@ -14,13 +24,13 @@ doc := ui.NewDocument(
 	kit.Theme(),
 	css.Stylesheet(files, "game.css"),
 )
-doc.Body().Append(panel)
-win.Add(doc)
 ```
+
+A program that wants another look, or none, writes the second form and gives what it wants.
 
 ## Options
 
-`ui.NewDocument` takes options. Each is off, or empty, unless you pass it.
+`ui.NewDocument` takes options, and so does `kit.NewDocument`, after the look it gives. Each is off, or empty, unless you pass it.
 
 ### Styles and pictures
 

@@ -1,16 +1,9 @@
 # Kit
 
-The kit (`ember/kit`) is ember's own components, so a screen needs no stylesheet of its own: buttons, fields, forms, tables, menus, windows and dialogs. Each component is a ui element with a `kit-…` class, or a small composite where HTML has none, and `kit.Theme()` styles them all.
+The kit (`ember/kit`) is ember's own components, so a screen needs no stylesheet of its own: buttons, fields, forms, tables, menus, windows and dialogs. Each component is a ui element with a `kit-…` class, or a small composite where HTML has none, and `kit.Theme()` styles them all. `kit.NewDocument(options…)` makes the Document that takes them: the look a program of the kit starts from, and the program's options after it.
 
 ```go
-doc := ui.NewDocument(
-	ui.Defaults(
-		html.Defaults(),
-		kit.Base(),
-		html.Controls(),
-	),
-	kit.Theme(),
-)
+doc := kit.NewDocument()
 doc.Body().Append(kit.Button("Save", kit.Primary()))
 ```
 
@@ -30,13 +23,7 @@ frost := style.Rule(
 	style.Set(kit.AccentColor, style.Hex("#8cc7f2")),
 )
 
-doc := ui.NewDocument(
-	ui.Defaults(
-		html.Defaults(),
-		kit.Base(),
-		html.Controls(),
-	),
-	kit.Theme(),
+doc := kit.NewDocument(
 	ui.Styles(style.Sheet("frost", frost)),
 )
 doc.Body().Append(kit.Panel(ui.Class("frost"), kit.Button("Save")))

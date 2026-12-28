@@ -61,13 +61,7 @@ func main() {
 // newMenu is the whole screen: a padded column of the title, the levels
 // between two spacers, and the footer.
 func newMenu() *ui.Document {
-	doc := ui.NewDocument(
-		ui.Defaults(
-			html.Defaults(),
-			kit.Base(),
-			html.Controls(),
-		),
-		kit.Theme(),
+	doc := kit.NewDocument(
 		ui.Styles(page()),
 	)
 	level := ui.Styled(
