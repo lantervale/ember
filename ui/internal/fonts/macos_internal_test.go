@@ -86,33 +86,50 @@ func TestTheSmallAndVerticalFormsAreSharedPunctuation(t *testing.T) {
 	}
 }
 
-// The faces are Chrome 158's on macOS 26, by the picture each draws.
+// The faces are Chrome 158's on macOS 26, by the picture each draws: beside Georgia alone,
+// beside Verdana before the generic serif, and beside Georgia before it.
 func TestTheMacFallbackKeepsToSerifFacesBesideANamedSerifFamily(t *testing.T) {
+	const (
+		myungjo  = "AppleMyungjo"
+		neo      = "Apple SD Gothic Neo"
+		songti   = "Songti SC"
+		songtiTC = "Songti TC"
+		pingFang = "PingFang SC"
+		kaku     = "Hiragino Kaku Gothic ProN"
+		mincho   = "Hiragino Mincho ProN"
+	)
 	on := preferredMacOn(true)
 	for _, c := range []struct {
-		script shape.Tag
-		cjk    bool
-		loc    locale
-		want   string
+		script                                    shape.Tag
+		cjk                                       bool
+		loc                                       locale
+		georgia, verdanaAndSerif, georgiaAndSerif string
 	}{
-		{tagHang, false, localeNone, "AppleMyungjo"},
-		{tagHang, false, localeJa, "AppleMyungjo"},
-		{tagHang, false, localeZhHans, "AppleMyungjo"},
-		{tagHang, false, localeKo, "Apple SD Gothic Neo"},
-		{tagHani, false, localeNone, "Songti SC"},
-		{tagHani, false, localeJa, "Hiragino Kaku Gothic ProN"},
-		{tagHani, false, localeKo, "Apple SD Gothic Neo"},
-		{tagHani, false, localeZhHans, "PingFang SC"},
-		{tagHani, false, localeZhHant, "PingFang TC"},
-		{tagKana, false, localeNone, "Songti SC"},
-		{tagKana, false, localeJa, "Hiragino Kaku Gothic ProN"},
-		{tagKana, false, localeZhHans, "Songti SC"},
-		{0, true, localeNone, "Songti SC"},
-		{0, true, localeZhHans, "PingFang SC"},
+		{tagHang, false, localeNone, myungjo, neo, myungjo},
+		{tagHang, false, localeJa, myungjo, neo, myungjo},
+		{tagHang, false, localeZhHans, myungjo, neo, myungjo},
+		{tagHang, false, localeKo, neo, myungjo, myungjo},
+		{tagHani, false, localeNone, songti, pingFang, songti},
+		{tagHani, false, localeJa, kaku, mincho, mincho},
+		{tagHani, false, localeKo, neo, myungjo, myungjo},
+		{tagHani, false, localeZhHans, pingFang, songti, songti},
+		{tagHani, false, localeZhHant, "PingFang TC", songtiTC, songtiTC},
+		{tagKana, false, localeNone, songti, pingFang, songti},
+		{tagKana, false, localeJa, kaku, mincho, mincho},
+		{tagKana, false, localeZhHans, songti, songti, songti},
+		{0, true, localeNone, songti, pingFang, songti},
+		{0, true, localeZhHans, pingFang, songti, songti},
 	} {
-		got := on(c.script, c.cjk, c.loc, classNamedSerif)
-		assert.Equal(t, c.want, got[0].name, "%+v", c)
+		first := func(class fallbackClass) string { return on(c.script, c.cjk, c.loc, class)[0].name }
+		assert.Equal(t, c.georgia, first(classNamedSerif), "Georgia, %+v", c)
+		assert.Equal(t, c.verdanaAndSerif, first(classSansBeforeSerif), "Verdana, serif, %+v", c)
+		assert.Equal(t, c.georgiaAndSerif, first(classNamedSerifBeforeSerif), "Georgia, serif, %+v", c)
 	}
+
+	coptic := shape.MakeTag("copt")
+	assert.Equal(t, "Times New Roman", on(coptic, false, localeNone, classNamedSerif)[0].name)
+	assert.Equal(t, "Times New Roman", on(0, false, localeNone, classSerif)[0].name, "a sign of no script")
+	assert.Empty(t, on(coptic, false, localeNone, classSans))
 }
 
 func TestAFontStandsOnTheFirstFamilyTheMachineHasElseTheInitialOne(t *testing.T) {
@@ -122,7 +139,10 @@ func TestAFontStandsOnTheFirstFamilyTheMachineHasElseTheInitialOne(t *testing.T)
 		return s.contextOf(computed.Font{Family: families, Size: 20, Weight: 400}).class
 	}
 
-	assert.Equal(t, classNamedSerif, in("nope", "Georgia", "sans-serif"))
+	assert.Equal(t, classNamedSerif, in("nope", "Georgia", "sans-serif", "serif"))
+	assert.Equal(t, classNamedSerifBeforeSerif, in("Georgia", "Go", "serif"))
+	assert.Equal(t, classSansBeforeSerif, in("Go", "Serif", "sans-serif"))
+	assert.Equal(t, classSans, in("Go", `"serif"`), "a family of that name")
 	assert.Equal(t, classSans, in("Go", "Georgia"))
 	assert.Equal(t, classSans, in("nope"), "the initial family is ember's own")
 

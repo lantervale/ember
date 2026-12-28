@@ -41,8 +41,9 @@ func ComputedStyle(d *ui.Document, n *ui.Node) []Property {
 }
 
 // ComputedValue is one property of ComputedStyle, false for a name that is no longhand
-// of the subset or custom property of n. A property that does not inherit costs the
-// cascade of n alone.
+// of the subset or custom property of n. position, visibility, opacity, the overflows and
+// other keywords and numbers are read from the style n has; any other property costs the
+// cascade of n, and of its ancestors where it inherits.
 //
 // grid-template-columns and grid-template-rows of a grid container laid out are its
 // tracks as the last layout sized them, implicit ones too, in px with the names its
@@ -52,6 +53,9 @@ func ComputedStyle(d *ui.Document, n *ui.Node) []Property {
 func ComputedValue(d *ui.Document, n *ui.Node, name string) (string, bool) {
 	inside := door.Inside(d)
 	element := inside.Restyled(n)
+	if value, held := heldValue(element, name); held {
+		return value, true
+	}
 	if value, resolved := resolvedValue(inside, n, name); resolved {
 		return value, true
 	}

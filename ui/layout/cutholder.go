@@ -81,6 +81,10 @@ func (t *tree) cutArea(n *node, cut *cutInline, content geom.Rect) (oofArea, boo
 			reach(under, under)
 		}
 		if from, to, ok := t.cutEnds(k, cut); ok {
+			if k.inline.placing {
+				// nothing but boxes out of the flow: an empty part
+				from, to = under, under
+			}
 			reach(from, to)
 		}
 		if inFlow(k) && k.st.Display != computed.DisplayNone {

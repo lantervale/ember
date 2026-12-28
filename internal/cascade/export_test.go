@@ -29,3 +29,6 @@ func (t *Transitions) KeyframesAgain(n *dom.Node) {
 
 // MapsKept is how many custom property maps are kept for the elements alike.
 func (t *Transitions) MapsKept() int { return t.vars.count }
+
+// Rounds is how many times the last Compute restyled what the animations set.
+func (t *Transitions) Rounds() int { return t.rounds }

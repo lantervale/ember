@@ -151,6 +151,8 @@ type inlineContent struct {
 // leafChildren reads it through oofOf.
 type inlineOOF struct {
 	static point
+	// tall is the height of its line: its static place reaches as far down.
+	tall float32
 	// byRight is set where it stands with its right edge there: a line set from the right
 	// has got to it from that side.
 	byRight bool
@@ -4212,9 +4214,7 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		for _, p := range shown {
 			x := at.step(p, perGap)
 			if p.kind == anchor {
-				k := c.anchors[p.span].node
-				c.oofs[k].static = c.staticOf(k, l, p.span, point{x, y}, start, lh, inset.l, content)
-				c.oofs[k].byRight = c.standsByRight(k, p.level)
+				c.standAt(p, l, point{x, y}, start, lh, inset.l, content)
 			}
 			if p.kind == atomic {
 				a := c.runs[p.run].atomic
@@ -4247,6 +4247,31 @@ func (t *tree) placeText(n *node, s size, inset rect) {
 		c.containingSpan(o, size{content, c.height})
 	}
 	c.containHandedUp(size{content, c.height})
+}
+
+// standAt notes the static place of the out-of-flow box p anchors at at on line l, which
+// starts at start and is lh tall, in content from left.
+func (c *inlineContent) standAt(p piece, l line, at point, start, lh, left, content float32) {
+	k := c.anchors[p.span].node
+	o := c.oofs[k]
+	o.static = c.staticOf(k, l, p.span, at, start, lh, left, content)
+	o.tall = lh
+	o.byRight = c.standsByRight(k, p.level)
+}
+
+// staticFor is where k, o's box, stands by its self-alignment: at the point its line has got
+// to across, and in the height of the line down. As in Chrome its sides are those of a
+// left-to-right container, whatever the line's: left is the start.
+func (o *inlineOOF) staticFor(k *node) (staticPosition, staticPosition) {
+	across := align(sided(k.st.JustifySelf, k, nil, horizontal))
+	down := align(sided(k.st.AlignSelf, k, nil, vertical))
+	x := staticFromAlignment(across, span{o.static.x, o.static.x})
+	y := staticFromAlignment(down, span{o.static.y, o.static.y + o.tall})
+	if o.byRight {
+		x.align.keyword, x.align.fallback = flipEdge(x.align.keyword), flipEdge(x.align.fallback)
+	}
+
+	return x, y
 }
 
 // standsByRight reports whether out-of-flow box k, of bidi level level on its line, stands
@@ -4340,10 +4365,8 @@ func (c *inlineContent) positionedArea(k int, cb size) (oofArea, bool) {
 		for j := k; j >= 0; j = c.spans[j].up {
 			moved = moved.Add(inlineOffset(c.spans[j].st, cb))
 		}
-		area := oofArea{
-			size:   size{max(last.X+last.W-first.X, 0), max(last.Y+last.H-first.Y, 0)},
-			offset: point{first.X + moved.X, first.Y + moved.Y},
-		}
+		area := areaBetween(first, last, c.owner.st.Dir)
+		area.offset = point{area.offset.x + moved.X, area.offset.y + moved.Y}
 
 		return area, true
 	}
@@ -4351,8 +4374,8 @@ func (c *inlineContent) positionedArea(k int, cb size) (oofArea, bool) {
 	return oofArea{}, false
 }
 
-// endsOf is span k's first fragment and its last one, inside its borders at their start
-// and at their end, false where it is on no line.
+// endsOf is what span k has on its first line and on its last one, inside its borders at
+// their start and at their end, false where it is on no line.
 func (c *inlineContent) endsOf(k int) (geom.Rect, geom.Rect, bool) {
 	frags := c.parts.lines[k]
 	if len(frags) == 0 {
@@ -4360,14 +4383,36 @@ func (c *inlineContent) endsOf(k int) (geom.Rect, geom.Rect, bool) {
 	}
 	sp := c.spans[k]
 	mode := frameOf(c.owner)
-	first := c.acrossLine(frags[0].r, mode)
-	last := c.acrossLine(frags[len(frags)-1].r, mode)
-	first.X += sp.border.l
+	first := c.acrossLine(onLine(frags, frags[0].line), mode)
+	last := c.acrossLine(onLine(frags, frags[len(frags)-1].line), mode)
 	first.Y += sp.border.t
-	last.W -= sp.border.r
 	last.H -= sp.border.b
+	if c.owner.st.Dir == computed.RTL {
+		first.W -= sp.border.r
+		last.X, last.W = last.X+sp.border.l, last.W-sp.border.l
+
+		return first, last, true
+	}
+	first.X, first.W = first.X+sp.border.l, first.W-sp.border.l
+	last.W -= sp.border.r
 
 	return first, last, true
+}
+
+// onLine is the box round the frags on line, which has several where its text runs both ways.
+// One without a width, as of a space dropped at the line's end, counts only when alone.
+func onLine(frags []spanLine, line int) geom.Rect {
+	var round geom.Rect
+	found := false
+	for _, f := range frags {
+		if f.line != line || found && f.r.W == 0 {
+			continue
+		}
+		round = unionRect(round, f.r, found && round.W > 0)
+		found = true
+	}
+
+	return round
 }
 
 // writeText writes the fragments of the laid-out text into the box tree.
@@ -4746,6 +4791,8 @@ func (t *tree) ellipsizeLine(n *node, c *inlineContent, pieces []piece, x, left,
 type spanLine struct {
 	r    geom.Rect
 	ends box.Ends
+	// line is where the line's pieces start, which tells it from the others.
+	line int
 }
 
 // spanParts is what a write gathers of each span, by its place among the content's
@@ -4940,7 +4987,7 @@ func (t *tree) spanPart(c *inlineContent, sp *inlineSpan, k int, pieces []piece,
 	p := &c.parts
 	p.rects[k] = unionRect(p.rects[k], r, p.seen[k])
 	p.seen[k] = true
-	p.lines[k] = append(p.lines[k], spanLine{r, ends})
+	p.lines[k] = append(p.lines[k], spanLine{r: r, ends: ends, line: l.from})
 	if hides {
 		p.hidden[k]++
 	}

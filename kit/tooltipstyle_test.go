@@ -174,6 +174,7 @@ func TestTheRingOfWhatHasATooltip(t *testing.T) {
 		width, offset string
 	}{
 		"a button":    {kit.Button("one", tip()), "2px", "2px"},
+		"a card":      {kit.Card(kit.Label("one"), tip()), "2px", "0px"},
 		"a menu item": {menuItem(tip()), "1px", "-1px"},
 		"a sidebar":   {sidebar(tip()), "2px", "-2px"},
 		"thumbnails":  {kit.Thumbnails(kit.Thumbnail("one", ""), tip()), "2px", "-2px"},

@@ -46,6 +46,8 @@ Appending a window draws nothing: it is closed until `d.Show(inspector)`, and no
 
 Each fires once, when the gesture ends; a press on the bar without moving fires nothing. Callbacks: `ui.OnMove`, `OnResize`, `OnFold`.
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. It is drawn from `kit.WindowColor`, `kit.WindowBarColor` and `kit.WindowEdgeColor`.
+
 | CSS | |
 |---|---|
 | `.kit-window` | the box, hidden without `[open]`, `[data-placed]` once placed, `[data-moved]` once dragged |

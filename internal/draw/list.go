@@ -242,6 +242,10 @@ type List struct {
 	SnapVertices bool
 	time         float32
 	clips        []clipState
+	// backwards are the glyphs of a right-to-left text of joined letters being drawn: they
+	// are given from its left end, and drawn in its order, as the parts of a cut text are,
+	// since letters that join overlap, and blend another way the other way round.
+	backwards []glyphQuad
 
 	transform   geom.Transform2D
 	transformed bool
@@ -1449,6 +1453,8 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 	}
 	x := p.X
 	shape := geom.Vec4{X: KindText}
+	inOrder := s.RightToLeft && joins(text)
+	backwards := c.backwards[:0]
 	f.items(text, s.Features, s.RightToLeft, s.round(), func(it item) {
 		if it.newline {
 			x = p.X
@@ -1490,21 +1496,33 @@ func (c *List) glyphs(f *Font, k, grid float32, p geom.Vec2, text string, col co
 			return
 		}
 		if gp := f.drawn(it, phaseOf(phase, across)); gp.size.X > 0 {
-			c.quad(
-				geom.Rect{
+			quad := glyphQuad{
+				uv: f.uv(gp),
+				rect: geom.Rect{
 					X: float32(whole)/px + gp.offset.X/k,
 					Y: y + (gp.offset.Y+it.offset.Y)/k,
 					W: gp.size.X / k,
 					H: gp.size.Y / k,
 				},
-				f.uv(gp),
-				col,
-				shape,
-				f,
-			)
+			}
+			if inOrder {
+				backwards = append(backwards, quad)
+			} else {
+				c.quad(quad.rect, quad.uv, col, shape, f)
+			}
 		}
 		x += it.advance/k + s.Tracking*float32(it.spaced)
 	})
+	for _, quad := range slices.Backward(backwards) {
+		c.quad(quad.rect, quad.uv, col, shape, f)
+	}
+	c.backwards = backwards[:0]
+}
+
+// glyphQuad is where a glyph is drawn, and its place in its font's atlas.
+type glyphQuad struct {
+	rect geom.Rect
+	uv   [4]float32
 }
 
 // phaseStep is how many phases of the glyphs' grid a quarter of a pixel of
