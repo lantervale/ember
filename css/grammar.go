@@ -349,7 +349,7 @@ func checkContainerName(v []Component) error {
 		return nil
 	}
 	for _, c := range v {
-		if c.Kind != Ident || isWord(c, kwNone, "and", "or", "not", "default") || globalKeyword([]Component{c}) != "" {
+		if c.Kind != Ident || isWord(c, kwNone, "and", "or", "not") || cssWide(c.Text) {
 			return fmt.Errorf("container-name takes none or names, found %q", c.String())
 		}
 	}
@@ -782,8 +782,7 @@ func checkTransitionProperty(v []Component) error {
 // transitionTarget is a name in transition-property: all, or any other, as in Chrome.
 // One no property has moves nothing.
 func transitionTarget(c Component) error {
-	isWhole := isWord(c, kwNone, "initial", "inherit", kwUnset, kwRevert, kwRevertLayer, "default")
-	if c.Kind == Ident && !isWhole {
+	if c.Kind == Ident && !isWord(c, kwNone) && !cssWide(c.Text) {
 		return nil
 	}
 
@@ -793,7 +792,7 @@ func transitionTarget(c Component) error {
 // keyframesName is an @keyframes name: an identifier other than none,
 // or a string.
 func keyframesName(c Component) error {
-	if c.Kind == String || c.Kind == Ident && !isWord(c, kwNone, "initial", "inherit", "unset", "default") {
+	if c.Kind == String || c.Kind == Ident && !isWord(c, kwNone) && !cssWide(c.Text) {
 		return nil
 	}
 	return fmt.Errorf("expected a keyframes name, found %q", c.String())
@@ -899,7 +898,7 @@ func checkGridLine(v []Component) error {
 
 // gridIdent reports a name a grid line or area may take.
 func gridIdent(c Component) bool {
-	return c.Kind == Ident && !isWord(c, "auto", "span", "inherit", "initial", kwUnset, "default")
+	return c.Kind == Ident && !isWord(c, "auto", "span") && !cssWide(c.Text)
 }
 
 func checkFontFamily(v []Component) error {

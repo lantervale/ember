@@ -64,9 +64,13 @@ type measures struct {
 	// media query since the tree was last styled whole.
 	mediaRead bool
 	// apartRead is set once a value asked what moves without the element's
-	// style: its place among its siblings, the size of a container. The
-	// animations read it round the keyframes they work out.
+	// style: its place among its siblings, an attribute, the size of a
+	// container or of the viewport. The animations read it round the keyframes
+	// they work out.
 	apartRead bool
+	// paintInherited are the longhands that only paint and that some element took from its
+	// parent by inherit, as Computed.PaintInherited has them.
+	paintInherited uint16
 	// viewportReaders are the elements whose style read a unit of the
 	// viewport since the tree was last styled whole, restyled alone when
 	// it resizes; viewportUnplaced is set when one was read for no
@@ -80,6 +84,7 @@ type measures struct {
 
 // readViewport notes that the style of n read a unit of the viewport.
 func (m *measures) readViewport(n *dom.Node) {
+	m.apartRead = true
 	if n == nil {
 		m.viewportUnplaced = true
 		return

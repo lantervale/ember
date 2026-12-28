@@ -88,6 +88,8 @@ chat := kit.ShortcodeField(kit.TextInput("", ui.Placeholder("Say something")))
 | Tab, Enter, South, a click | put the picked emoji in: `ui.Edited` |
 | Escape, East | close the list |
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. The list is drawn from `kit.PanelColor` and `kit.BorderColor`, the emoji picked in it from `kit.HoverColor`.
+
 | CSS | |
 |---|---|
 | `.kit-shortcode-field` | the span round field and list |

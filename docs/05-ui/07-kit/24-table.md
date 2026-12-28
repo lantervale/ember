@@ -94,6 +94,8 @@ blue := style.Set(kit.RowSelectedColor, style.Hex("#2a4a7a"))
 files := kit.Table(columns, rows, ui.Styled(blue))
 ```
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. That holds for its rows, its cells and its titles too. It is drawn from `kit.WellColor`, its rows from `kit.RowStripeColor`, `kit.RowHoverColor` and `kit.RowSelectedColor`.
+
 | CSS | |
 |---|---|
 | `.kit-table` | the scrolling box, `:focus-visible` on its `kit-table-grid` |
