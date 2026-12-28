@@ -52,11 +52,20 @@ func newPress(look *style.Style, args ...ui.Arg) *ui.Node {
 	return press
 }
 
-// newLine is a kit-line, a box in a line that holds a line of text to edit.
-func newLine(args ...ui.Arg) *ui.Node { return doing(lineName, ui.EditLine(), args) }
+// newLine is a kit-line, a box in a line that holds a line of text to edit. Its look is the
+// whole style of its control, built on lineStyle.
+func newLine(look *style.Style, args ...ui.Arg) *ui.Node {
+	own := []ui.Arg{ui.BaseStyle(look)}
+
+	return doing(lineName, ui.EditLine(), append(own, args...))
+}
 
 // newArea is a kit-area, a box in a line that holds text to edit.
-func newArea(args ...ui.Arg) *ui.Node { return doing(areaName, ui.EditText(), args) }
+func newArea(args ...ui.Arg) *ui.Node {
+	own := []ui.Arg{ui.BaseStyle(textAreaStyle)}
+
+	return doing(areaName, ui.EditText(), append(own, args...))
+}
 
 // newTick is a kit-tick, a box in a line that is checked and unchecked, its mark drawn by
 // the engine. Its look is the whole style of its control, built on tickStyle.
@@ -70,7 +79,11 @@ func newTick(look *style.Style, args ...ui.Arg) *ui.Node {
 func newLabel(args ...ui.Arg) *ui.Node { return doing(labelName, ui.Labels(), args) }
 
 // newChoice is a kit-choice, a box in a line that offers the kit-options in it.
-func newChoice(args ...ui.Arg) *ui.Node { return doing(choiceName, ui.Choose(), args) }
+func newChoice(args ...ui.Arg) *ui.Node {
+	own := []ui.Arg{ui.BaseStyle(popUpStyle)}
+
+	return doing(choiceName, ui.Choose(), append(own, args...))
+}
 
 // newOffer is a kit-option, what a kit-choice offers.
 func newOffer(args ...ui.Arg) *ui.Node { return doing(offerName, ui.Option(), args) }
