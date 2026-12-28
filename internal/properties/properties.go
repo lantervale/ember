@@ -99,6 +99,7 @@ var Known = map[string]Property{
 	"bottom": {Initial: "auto"}, "left": {Initial: "auto"},
 	computed.PropZIndex: {Initial: "auto"},
 	"container-type":    {Initial: "normal"}, "container-name": {Initial: "none"},
+	"will-change": {Initial: "auto"},
 	"anchor-name": {Initial: "none"}, "anchor-scope": {Initial: "none"}, "position-anchor": {Initial: "normal"},
 	"position-area": {Initial: "none"}, "position-try-fallbacks": {Initial: "none"},
 	"position-try-order": {Initial: "normal"}, "position-visibility": {Initial: "anchor-visible"},

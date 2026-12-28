@@ -34,6 +34,7 @@ var languageProps = func() map[string]languageProp {
 		"vertical-align": reads(one(readVerticalAlign)).writtenAs(verticalAlignDeclared).prop(),
 		"clear":          reads(one(readSide[values.ClearSide])).writtenAs(sideDeclared[values.ClearSide]).prop(),
 		"container-type": reads(readContainerType).prop(),
+		propWillChange:   plainly(readWillChange).prop(),
 		"container-name": plainly(func(v []Component) []string {
 			if isWord(v[0], kwNone) {
 				return nil

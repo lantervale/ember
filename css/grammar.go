@@ -387,6 +387,7 @@ func splitOn(v []Component, sep func(Component) bool) [][]Component {
 var checks = map[string]check{
 	"container-type":                    checkContainerType,
 	"container-name":                    checkContainerName,
+	propWillChange:                      checkWillChange,
 	"anchor-name":                       checkDashedList(false),
 	"anchor-scope":                      checkDashedList(true),
 	"position-anchor":                   checkPositionAnchor,

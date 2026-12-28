@@ -37,8 +37,7 @@ func (c claims) take(p computed.Position) bool {
 // lays out: the absolute ones when it is positioned, and the fixed ones
 // too when it holds them, as Chrome does.
 func containingBlockClaims(st *computed.Computed) claims {
-	holds := st.HoldsFixed()
-	return claims{absolute: st.Position != computed.Static || holds, fixed: holds}
+	return claims{absolute: st.HoldsAbsolute(), fixed: st.HoldsFixed()}
 }
 
 func alignInLine(container span, s float32, e staticEdge) float32 {
