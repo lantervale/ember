@@ -132,7 +132,7 @@ func showFollower(n *Node, on bool) {
 func (d *Document) containerOrigin(n *Node) geom.Vec2 {
 	for a := n.Parent(); a != nil; a = a.Parent() {
 		st := dom.Data(a).Style
-		if st == nil || st.Position == computed.Static {
+		if st == nil || st.Position == computed.Static || st.Display == computed.Contents {
 			continue
 		}
 		if b := d.tree.Of[a]; b != nil {

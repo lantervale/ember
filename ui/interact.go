@@ -504,13 +504,14 @@ type candidate struct {
 	tabIndex int
 }
 
-// retarget gives the focus its targets: what takes the focus, where and in
-// what order, and shows or hides the tab panels and reset buttons. Only a
+// retarget gives the focus its targets: what takes the focus and in what
+// order, and shows or hides the tab panels and reset buttons. Only a
 // change css or layout saw, or one interact made, can move them, so a
 // frame without one keeps the last. Which elements take the focus changes
 // only with the tree or an attribute, so the tree is walked for them only
-// then; otherwise the last walk's are placed again, with their tab
-// indexes, scopes and rects as they stand.
+// then; otherwise the last walk's are listed again, with their tab
+// indexes and scopes as they stand. Where each is, only a move towards a
+// side asks (placeTargets).
 func (d *Document) retarget() {
 	if d.restructure || !d.targeted {
 		d.candidates, d.shows, d.shortcutItems = d.candidates[:0], d.shows[:0], d.shortcutItems[:0]
@@ -529,7 +530,7 @@ func (d *Document) retarget() {
 	targets := d.targets[d.flip][:0]
 	for _, c := range d.candidates {
 		n, i := c.n, c.tabIndex
-		if n.Box().W <= 0 {
+		if !hasWidth(n) {
 			continue
 		}
 		if isTab(n) {
@@ -541,13 +542,50 @@ func (d *Document) retarget() {
 		if isMenuItem(n) {
 			i = d.menuTabIndex(n)
 		}
-		targets = append(targets, control.Target[*Node]{Key: n, Rect: n.Box(), TabIndex: i, Scope: d.scopeOf(n)})
+		targets = append(targets, control.Target[*Node]{Key: n, TabIndex: i, Scope: d.scopeOf(n)})
 	}
 	d.targets[d.flip] = targets
 	d.focus.SetTargets(targets)
 	d.autofocus(targets)
 	d.focusPending()
 	d.targeted = true
+}
+
+// hasWidth reports whether the last layout gave n a box with a width.
+func hasWidth(n *Node) bool {
+	b, placed := dom.Data(n).Placed.(*box.Box)
+
+	return placed && b != nil && b.Size.X > 0
+}
+
+// placeTargets says where each of the focus's targets is now.
+func (d *Document) placeTargets() {
+	targets := d.targets[d.flip]
+	for i := range targets {
+		targets[i].Rect = targets[i].Key.Box()
+	}
+}
+
+// focusTowards moves the focus to the nearest target towards dir.
+func (d *Document) focusTowards(dir geom.Vec2) bool {
+	return d.moveFocus(func() bool {
+		d.placeTargets()
+
+		return d.focus.Move(dir)
+	})
+}
+
+// focusFrom moves the focus to the target nearest from towards dir, off the one that
+// has it when it comes in from outside.
+func (d *Document) focusFrom(from geom.Rect, dir geom.Vec2, outside bool) bool {
+	return d.moveFocus(func() bool {
+		if outside {
+			d.focus.Blur()
+		}
+		d.placeTargets()
+
+		return d.focus.MoveFrom(from, dir)
+	})
 }
 
 // found keeps n, met on retarget's walk of the tree, in the lists it is
@@ -1697,7 +1735,7 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 		return n, true
 	}
 	if dir := focusDir(i); dir != (geom.Vec2{}) {
-		if d.moveFocus(func() bool { return d.focus.Move(dir) }) {
+		if d.focusTowards(dir) {
 			d.enterFrame(dir)
 		} else if d.focus.Active() {
 			d.leaveFrame(dir)

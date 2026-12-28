@@ -42,6 +42,8 @@ Every element is `func(args ...ui.Arg) *ui.Node`: `html.Div`, `Section`, `Header
 | `ui.Text(s)` | a text child |
 | `css.Style(text)` | the style attribute; adds to what earlier args (`kit.Padding`) set |
 | `ui.Styled(style.Width(style.Px(120)), ...)` | the element's own style without CSS text; of it and the attribute, the last written wins |
+| `ui.Styled(button)`, with `var button = style.New(style.Width(…), style.When(style.Hovered, …), …)` | a style many elements share, made once in a package variable; the later wins, so the states come last. `style.When` takes `style.Hovered`, `Pressed`, `FocusShown`, `Disabled`, `First`, `Last`, `Even`, `style.Attribute(name, value)`, or `style.Parent(condition)`: the same asked of the element directly above |
+| `ui.BaseStyle(button)` | the same as the look a control is made with: any rule, class or `ui.Styled` of the program wins over it (decision 0321) |
 | `ui.Attr(name, value)`, `ui.Type(t)`, `ui.Value(v)`, `ui.Placeholder(s)`, `ui.For(id)` | attributes |
 | `ui.Checked(on)`, `ui.Open()`, `ui.Disabled()`, `ui.Selected()`, `ui.Draggable()`, `ui.TabIndex(i)` | flags |
 | `ui.Attr("autofocus", "")` | the first focus |
@@ -124,7 +126,7 @@ Callbacks go on the element: `ui.OnClick(fn)`, `OnInput`, `OnChange`, `OnSubmit`
 | stop a Back or key going up | `e.StopPropagation()`; Back and keys bubble from the focused element to its ancestors, clicks don't |
 | from code that didn't build the element | World events `ui.Clicked`, `Changed`, `Edited`, `Submitted`, `Toggled`, `BackPressed`, `Closed` |
 
-- A click reaches the innermost element with behaviour: a control, an element given `ui.Press()`, `ui.Check()`, `ui.Range()`, `ui.EditLine()` or `ui.EditText()`, a canvas, a `label` (or an element given `ui.Labels()`), a `summary` or an element with a `tabindex`. A plain `div` needs `ui.TabIndex(0)` for its OnClick.
+- A click reaches the innermost element with behaviour: a control, an element given `ui.Press()`, `ui.Check()`, `ui.Range()`, `ui.EditLine()` or `ui.EditText()`, a canvas, a `label` (or an element given `ui.Labels()`), a `summary`, or an element with both a `tabindex` and an OnClick. A plain `div` needs `ui.TabIndex(0)` for its OnClick.
 - What a callback changes shows the next frame.
 - A menu of the screen's own on a right click: `ui.OnContextMenu` on the root (it bubbles; Control+click on macOS too), `e.At` for where (the Document's points), `doc.ElementAt(at) *ui.Node` for what is under a point (window points, as `BoxOf`; nil where no box takes the pointer).
 - A text field's selection: `doc.SelectionRange(n) (from, to int)`, `doc.SetSelectionRange(n, from, to)`, in characters of `doc.Value(n)`.

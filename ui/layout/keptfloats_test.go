@@ -409,6 +409,12 @@ func TestShrinkAKeptLayoutTree(t *testing.T) {
 		f = insetTrees
 	case pinnedTrees.name:
 		f = pinnedTrees
+	case inlineBlockTrees.name:
+		f = inlineBlockTrees
+	case containerTrees.name:
+		f = containerTrees
+	case tableTrees.name:
+		f = tableTrees
 	}
 	n, err := strconv.ParseInt(seed, 10, 64)
 	require.NoError(t, err)
@@ -479,8 +485,9 @@ func describeTree(n *dom.Node, indent string) string {
 	st := dom.Data(n).Style
 	out := indent + "block"
 	if st != nil {
-		out = fmt.Sprintf("%sfloat=%v pos=%v top=%v clear=%v hidden=%v mt=%v mb=%v pt=%v h=%v",
-			indent, st.Float, st.Position, st.Inset.Top.Px, st.Clear, st.Overflow.Width == computed.Hidden,
+		out = fmt.Sprintf("%sdisplay=%v w=%v float=%v pos=%v top=%v clear=%v hidden=%v mt=%v mb=%v pt=%v h=%v",
+			indent, st.Display, st.Size.Width.Px, st.Float, st.Position, st.Inset.Top.Px, st.Clear,
+			st.Overflow.Width == computed.Hidden,
 			st.Margin.Top.Px, st.Margin.Bottom.Px, st.Padding.Top, st.Size.Height)
 	}
 	out += "\n"

@@ -128,7 +128,7 @@ func (c *inlineContent) wrapsRound(i int) bool {
 func (c *inlineContent) showsAt(i int) bool {
 	kind := c.pieces[i].kind
 
-	return kind == word || kind == atomic
+	return kind == word || kind == atomic || c.solid(i)
 }
 
 // wrapsBetweenRuns reports whether a line may break beside an atomic inline.

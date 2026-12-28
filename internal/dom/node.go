@@ -571,8 +571,8 @@ func (n *Node) mark(d Dirty) {
 		changes.Add(1)
 	}
 	n.pipe.Dirty |= d
-	if n.pipe.rare != nil {
-		n.pipe.rare.picture = ""
+	if n.pipe.rare != nil && n.pipe.rare.picture != nil {
+		n.pipe.rare.picture.url = ""
 	}
 	for p := n.parent; p != nil; p = p.parent {
 		p.pipe.Dirty |= DirtyDescendant

@@ -6,71 +6,147 @@ import (
 	"github.com/lantervale/ember/internal/computed"
 )
 
-// rare is the part of a Pipeline that few nodes use: a scroll container, a field, a list
-// item, a picture. Pipeline has a method to read each field and one to set it, which say
-// what it is. A node without this part reads as zero, and a zero set on it makes none.
+// rare is the part of a Pipeline that few nodes use. Pipeline has a method to read each
+// field and one to set it, which say what it is. A node without this part reads as zero,
+// and a zero set on it makes none.
+//
+// It holds what an element of a page or of a kit often has alone: its typed style, what a
+// :has() asked of it, where it is scrolled, the text a field shows. The rest is in parts of
+// its own, made the same way, each what one kind of element uses together.
 type rare struct {
-	hasAnswers           any
-	carried              []*Node
-	styledDir            string
-	topLayer             uint64
-	scroll               geom.Vec2
-	moved                bool
-	remembered           geom.Vec2
-	remembers            bool
-	barHover, barPressed computed.BarPart
-	barsShown            *computed.StyledBars
-	barsStale            computed.BarStale
-	barsInactive         bool
-	barsOwn              *computed.Computed
-	shadow               *Node
-	placeholder          bool
-	backdrop             *Node
-	firstLine            *computed.Computed
-	lineBack             *Node
-	firstLetter, letter  *Node
-	letterEnd            int
-	ordinal              int
-	counted              bool
-	counts, firsts       bool
-	language             string
-	marker               *computed.Computed
-	markerText           string
-	hasMarkerText        bool
-	markerNode           *Node
-	markup               string
-	// picture is the address of the picture the markup makes in the colour pictured.
-	picture  string
-	pictured color.Color
+	styled                  any
+	styledCount, beforeText int32
+	hasAnswers              any
+	scroll                  geom.Vec2
+	shadow                  *Node
+
+	below   *belowPart
+	bars    *barsPart
+	item    *itemPart
+	lines   *linesPart
+	picture *picturePart
+	inner   *innerPart
+	over    *overPart
+
+	edit        int32
+	moved       bool
+	placeholder bool
+}
+
+// belowPart is of a parent that the styles of its children ask or read.
+type belowPart struct {
+	asked     any
+	inherited any
+}
+
+// barsPart is of a scroll container whose bars are styled, or that remembers its size.
+type barsPart struct {
+	hover, pressed computed.BarPart
+	inactive       bool
+	remembers      bool
+	stale          computed.BarStale
+	remembered     geom.Vec2
+	shown          *computed.StyledBars
+	own            *computed.Computed
+}
+
+// itemPart is of a list item.
+type itemPart struct {
+	marker        *computed.Computed
+	markerNode    *Node
+	markerText    string
+	ordinal       int
+	counted       bool
+	hasMarkerText bool
+}
+
+// linesPart is of a block whose first line or letter has a style of its own, and of an
+// element whose text gives its direction.
+type linesPart struct {
+	firstLine           *computed.Computed
+	lineBack            *Node
+	firstLetter, letter *Node
+	letterEnd           int
+	styledDir           string
+}
+
+// picturePart is of an svg and of an img.
+type picturePart struct {
+	markup string
+	// url is the address of the picture the markup makes in the colour ink.
+	url string
+	ink color.Color
 
 	// chosen is the picture an img shows in place of its src while
 	// choosing, of density device pixels a point, and source the source
 	// element it was chosen by, if any (Choose).
-	chosen                  string
-	density                 float32
-	choosing                bool
-	source                  *Node
-	near                    bool
-	canvas                  any
-	frame                   any
-	guarded                 bool
-	broken                  error
-	root                    bool
-	silentNames             bool
-	styled                  any
-	styledCount, beforeText int32
-	follow                  any
-	edit                    int
+	chosen   string
+	source   *Node
+	density  float32
+	choosing bool
+	near     bool
+}
+
+// innerPart is of an element that holds a drawing or a Document of its own, and of the root
+// of a Document.
+type innerPart struct {
+	canvas         any
+	frame          any
+	broken         error
+	language       string
+	guarded        bool
+	root           bool
+	silentNames    bool
+	counts, firsts bool
+}
+
+// overPart is of what shows over the page.
+type overPart struct {
+	topLayer uint64
+	backdrop *Node
+	carried  []*Node
+	follow   any
 }
 
 // keeps reports whether the rare part is there to write in, made first where the value to
 // write is some, one that is not zero.
-func (p *Pipeline) keeps(some bool) bool {
-	if p.rare == nil && some {
-		p.rare = &rare{}
+func (p *Pipeline) keeps(some bool) bool { return made(&p.rare, some) }
+
+func (p *Pipeline) keepsBelow(some bool) bool {
+	return p.keeps(some) && made(&p.rare.below, some)
+}
+
+func (p *Pipeline) keepsBars(some bool) bool {
+	return p.keeps(some) && made(&p.rare.bars, some)
+}
+
+func (p *Pipeline) keepsItem(some bool) bool {
+	return p.keeps(some) && made(&p.rare.item, some)
+}
+
+func (p *Pipeline) keepsLines(some bool) bool {
+	return p.keeps(some) && made(&p.rare.lines, some)
+}
+
+func (p *Pipeline) keepsPicture(some bool) bool {
+	return p.keeps(some) && made(&p.rare.picture, some)
+}
+
+func (p *Pipeline) keepsInner(some bool) bool {
+	return p.keeps(some) && made(&p.rare.inner, some)
+}
+
+func (p *Pipeline) keepsOver(some bool) bool {
+	return p.keeps(some) && made(&p.rare.over, some)
+}
+
+// made reports whether part is there, made first where some is set.
+func made[T any](part **T, some bool) bool {
+	if *part == nil && some {
+		*part = new(T)
 	}
 
-	return p.rare != nil
+	return *part != nil
 }
 
 // HasAnswers is what each :has() asked of the node answered when the styles that
@@ -89,50 +165,82 @@ func (p *Pipeline) SetHasAnswers(kept any) {
 	}
 }
 
-// Carried is what the engine draws of its own over the node (Carry).
-func (p *Pipeline) Carried() []*Node {
-	if p.rare == nil {
+// AskedBelow is what the styles of the node's children asked of it, with its answers, kept
+// by package cascade.
+func (p *Pipeline) AskedBelow() any {
+	if p.rare == nil || p.rare.below == nil {
 		return nil
 	}
 
-	return p.rare.carried
+	return p.rare.below.asked
+}
+
+func (p *Pipeline) SetAskedBelow(kept any) {
+	if p.keepsBelow(kept != nil) {
+		p.rare.below.asked = kept
+	}
+}
+
+// InheritedBelow is what the node's children read off it by an inherit of their own, kept
+// by package cascade.
+func (p *Pipeline) InheritedBelow() any {
+	if p.rare == nil || p.rare.below == nil {
+		return nil
+	}
+
+	return p.rare.below.inherited
+}
+
+func (p *Pipeline) SetInheritedBelow(kept any) {
+	if p.keepsBelow(kept != nil) {
+		p.rare.below.inherited = kept
+	}
+}
+
+// Carried is what the engine draws of its own over the node (Carry).
+func (p *Pipeline) Carried() []*Node {
+	if p.rare == nil || p.rare.over == nil {
+		return nil
+	}
+
+	return p.rare.over.carried
 }
 
 func (p *Pipeline) SetCarried(nodes []*Node) {
-	if p.keeps(len(nodes) > 0) {
-		p.rare.carried = nodes
+	if p.keepsOver(len(nodes) > 0) {
+		p.rare.over.carried = nodes
 	}
 }
 
 // StyledDir is, for an element of dir="auto" or a bdi, the direction
 // its text had when css last styled it, "" for another element.
 func (p *Pipeline) StyledDir() string {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.lines == nil {
 		return ""
 	}
 
-	return p.rare.styledDir
+	return p.rare.lines.styledDir
 }
 
 func (p *Pipeline) SetStyledDir(text string) {
-	if p.keeps(text != "") {
-		p.rare.styledDir = text
+	if p.keepsLines(text != "") {
+		p.rare.lines.styledDir = text
 	}
 }
 
 // TopLayer orders an open popover in the top layer, with the modal
 // dialogs: the one shown last is the highest; 0 when it is not in it.
 func (p *Pipeline) TopLayer() uint64 {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.over == nil {
 		return 0
 	}
 
-	return p.rare.topLayer
+	return p.rare.over.topLayer
 }
 
 func (p *Pipeline) SetTopLayer(order uint64) {
-	if p.keeps(order != 0) {
-		p.rare.topLayer = order
+	if p.keepsOver(order != 0) {
+		p.rare.over.topLayer = order
 	}
 }
 
@@ -172,30 +280,30 @@ func (p *Pipeline) SetMoved(on bool) {
 // contain-intrinsic-size: auto and its contents not skipped; Remembers
 // says it has one.
 func (p *Pipeline) Remembered() geom.Vec2 {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.bars == nil {
 		return geom.Vec2{}
 	}
 
-	return p.rare.remembered
+	return p.rare.bars.remembered
 }
 
 func (p *Pipeline) Remembers() bool {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.bars == nil {
 		return false
 	}
 
-	return p.rare.remembers
+	return p.rare.bars.remembers
 }
 
 func (p *Pipeline) SetRemembered(at geom.Vec2) {
-	if p.keeps(at != (geom.Vec2{})) {
-		p.rare.remembered = at
+	if p.keepsBars(at != (geom.Vec2{})) {
+		p.rare.bars.remembered = at
 	}
 }
 
 func (p *Pipeline) SetRemembers(on bool) {
-	if p.keeps(on) {
-		p.rare.remembers = on
+	if p.keepsBars(on) {
+		p.rare.bars.remembers = on
 	}
 }
 
@@ -203,30 +311,30 @@ func (p *Pipeline) SetRemembers(on bool) {
 // under the pointer and the one the left button holds, which its
 // styled parts' :hover and :active read: the viewport's on the root.
 func (p *Pipeline) BarHover() computed.BarPart {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.bars == nil {
 		return 0
 	}
 
-	return p.rare.barHover
+	return p.rare.bars.hover
 }
 
 func (p *Pipeline) BarPressed() computed.BarPart {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.bars == nil {
 		return 0
 	}
 
-	return p.rare.barPressed
+	return p.rare.bars.pressed
 }
 
 func (p *Pipeline) SetBarHover(part computed.BarPart) {
-	if p.keeps(part != 0) {
-		p.rare.barHover = part
+	if p.keepsBars(part != 0) {
+		p.rare.bars.hover = part
 	}
 }
 
 func (p *Pipeline) SetBarPressed(part computed.BarPart) {
-	if p.keeps(part != 0) {
-		p.rare.barPressed = part
+	if p.keepsBars(part != 0) {
+		p.rare.bars.pressed = part
 	}
 }
 
@@ -237,58 +345,58 @@ func (p *Pipeline) SetBarPressed(part computed.BarPart) {
 // parts only once the element's own style changes, that style of its
 // bars with it, or the window's focus.
 func (p *Pipeline) BarsShown() *computed.StyledBars {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.bars == nil {
 		return nil
 	}
 
-	return p.rare.barsShown
+	return p.rare.bars.shown
 }
 
 func (p *Pipeline) BarsStale() computed.BarStale {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.bars == nil {
 		return computed.BarStale{}
 	}
 
-	return p.rare.barsStale
+	return p.rare.bars.stale
 }
 
 func (p *Pipeline) BarsInactive() bool {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.bars == nil {
 		return false
 	}
 
-	return p.rare.barsInactive
+	return p.rare.bars.inactive
 }
 
 func (p *Pipeline) BarsOwn() *computed.Computed {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.bars == nil {
 		return nil
 	}
 
-	return p.rare.barsOwn
+	return p.rare.bars.own
 }
 
 func (p *Pipeline) SetBarsShown(bars *computed.StyledBars) {
-	if p.keeps(bars != nil) {
-		p.rare.barsShown = bars
+	if p.keepsBars(bars != nil) {
+		p.rare.bars.shown = bars
 	}
 }
 
 func (p *Pipeline) SetBarsStale(parts computed.BarStale) {
-	if p.keeps(parts != (computed.BarStale{})) {
-		p.rare.barsStale = parts
+	if p.keepsBars(parts != (computed.BarStale{})) {
+		p.rare.bars.stale = parts
 	}
 }
 
 func (p *Pipeline) SetBarsInactive(on bool) {
-	if p.keeps(on) {
-		p.rare.barsInactive = on
+	if p.keepsBars(on) {
+		p.rare.bars.inactive = on
 	}
 }
 
 func (p *Pipeline) SetBarsOwn(st *computed.Computed) {
-	if p.keeps(st != nil) {
-		p.rare.barsOwn = st
+	if p.keepsBars(st != nil) {
+		p.rare.bars.own = st
 	}
 }
 
@@ -328,16 +436,16 @@ func (p *Pipeline) SetPlaceholder(on bool) {
 // nil while the element is out of the top layer or its backdrop shows
 // nothing. css keeps it; export never writes it.
 func (p *Pipeline) Backdrop() *Node {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.over == nil {
 		return nil
 	}
 
-	return p.rare.backdrop
+	return p.rare.over.backdrop
 }
 
 func (p *Pipeline) SetBackdrop(n *Node) {
-	if p.keeps(n != nil) {
-		p.rare.backdrop = n
+	if p.keepsOver(n != nil) {
+		p.rare.over.backdrop = n
 	}
 }
 
@@ -348,32 +456,32 @@ func (p *Pipeline) SetBackdrop(n *Node) {
 // the first line's. A block whose first line is its parent's takes it
 // too. nil elsewhere; css keeps it.
 func (p *Pipeline) FirstLine() *computed.Computed {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.lines == nil {
 		return nil
 	}
 
-	return p.rare.firstLine
+	return p.rare.lines.firstLine
 }
 
 func (p *Pipeline) SetFirstLine(st *computed.Computed) {
-	if p.keeps(st != nil) {
-		p.rare.firstLine = st
+	if p.keepsLines(st != nil) {
+		p.rare.lines.firstLine = st
 	}
 }
 
 // LineBack is, on a block whose first line has a background, the node
 // of the box that paints it behind the line (NewGenerated).
 func (p *Pipeline) LineBack() *Node {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.lines == nil {
 		return nil
 	}
 
-	return p.rare.lineBack
+	return p.rare.lines.lineBack
 }
 
 func (p *Pipeline) SetLineBack(n *Node) {
-	if p.keeps(n != nil) {
-		p.rare.lineBack = n
+	if p.keepsLines(n != nil) {
+		p.rare.lines.lineBack = n
 	}
 }
 
@@ -383,74 +491,74 @@ func (p *Pipeline) SetLineBack(n *Node) {
 // where the letter, the punctuation round it and the spaces before it
 // end in the text, in bytes. The node holds a text node of the letter.
 func (p *Pipeline) FirstLetter() *Node {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.lines == nil {
 		return nil
 	}
 
-	return p.rare.firstLetter
+	return p.rare.lines.firstLetter
 }
 
 func (p *Pipeline) Letter() *Node {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.lines == nil {
 		return nil
 	}
 
-	return p.rare.letter
+	return p.rare.lines.letter
 }
 
 func (p *Pipeline) LetterEnd() int {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.lines == nil {
 		return 0
 	}
 
-	return p.rare.letterEnd
+	return p.rare.lines.letterEnd
 }
 
 func (p *Pipeline) SetFirstLetter(n *Node) {
-	if p.keeps(n != nil) {
-		p.rare.firstLetter = n
+	if p.keepsLines(n != nil) {
+		p.rare.lines.firstLetter = n
 	}
 }
 
 func (p *Pipeline) SetLetter(n *Node) {
-	if p.keeps(n != nil) {
-		p.rare.letter = n
+	if p.keepsLines(n != nil) {
+		p.rare.lines.letter = n
 	}
 }
 
 func (p *Pipeline) SetLetterEnd(value int) {
-	if p.keeps(value != 0) {
-		p.rare.letterEnd = value
+	if p.keepsLines(value != 0) {
+		p.rare.lines.letterEnd = value
 	}
 }
 
 // Ordinal is a list item's number, the value of the list-item counter
 // on it, and Counted that css worked it out.
 func (p *Pipeline) Ordinal() int {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.item == nil {
 		return 0
 	}
 
-	return p.rare.ordinal
+	return p.rare.item.ordinal
 }
 
 func (p *Pipeline) Counted() bool {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.item == nil {
 		return false
 	}
 
-	return p.rare.counted
+	return p.rare.item.counted
 }
 
 func (p *Pipeline) SetOrdinal(value int) {
-	if p.keeps(value != 0) {
-		p.rare.ordinal = value
+	if p.keepsItem(value != 0) {
+		p.rare.item.ordinal = value
 	}
 }
 
 func (p *Pipeline) SetCounted(on bool) {
-	if p.keeps(on) {
-		p.rare.counted = on
+	if p.keepsItem(on) {
+		p.rare.item.counted = on
 	}
 }
 
@@ -459,45 +567,45 @@ func (p *Pipeline) SetCounted(on bool) {
 // some sheet styles a ::first-line or a ::first-letter, or did: css
 // then keeps them through the tree.
 func (p *Pipeline) Counts() bool {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.inner == nil {
 		return false
 	}
 
-	return p.rare.counts
+	return p.rare.inner.counts
 }
 
 func (p *Pipeline) Firsts() bool {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.inner == nil {
 		return false
 	}
 
-	return p.rare.firsts
+	return p.rare.inner.firsts
 }
 
 func (p *Pipeline) SetCounts(on bool) {
-	if p.keeps(on) {
-		p.rare.counts = on
+	if p.keepsInner(on) {
+		p.rare.inner.counts = on
 	}
 }
 
 func (p *Pipeline) SetFirsts(on bool) {
-	if p.keeps(on) {
-		p.rare.firsts = on
+	if p.keepsInner(on) {
+		p.rare.inner.firsts = on
 	}
 }
 
 // Language is the root's: the Document's language (SetLanguage).
 func (p *Pipeline) Language() string {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.inner == nil {
 		return ""
 	}
 
-	return p.rare.language
+	return p.rare.inner.language
 }
 
 func (p *Pipeline) SetLanguage(text string) {
-	if p.keeps(text != "") {
-		p.rare.language = text
+	if p.keepsInner(text != "") {
+		p.rare.inner.language = text
 	}
 }
 
@@ -507,105 +615,105 @@ func (p *Pipeline) SetLanguage(text string) {
 // generated node does, its transitions kept by it and its Shown what
 // paint draws.
 func (p *Pipeline) Marker() *computed.Computed {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.item == nil {
 		return nil
 	}
 
-	return p.rare.marker
+	return p.rare.item.marker
 }
 
 func (p *Pipeline) MarkerText() string {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.item == nil {
 		return ""
 	}
 
-	return p.rare.markerText
+	return p.rare.item.markerText
 }
 
 func (p *Pipeline) HasMarkerText() bool {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.item == nil {
 		return false
 	}
 
-	return p.rare.hasMarkerText
+	return p.rare.item.hasMarkerText
 }
 
 func (p *Pipeline) MarkerNode() *Node {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.item == nil {
 		return nil
 	}
 
-	return p.rare.markerNode
+	return p.rare.item.markerNode
 }
 
 func (p *Pipeline) SetMarker(st *computed.Computed) {
-	if p.keeps(st != nil) {
-		p.rare.marker = st
+	if p.keepsItem(st != nil) {
+		p.rare.item.marker = st
 	}
 }
 
 func (p *Pipeline) SetMarkerText(text string) {
-	if p.keeps(text != "") {
-		p.rare.markerText = text
+	if p.keepsItem(text != "") {
+		p.rare.item.markerText = text
 	}
 }
 
 func (p *Pipeline) SetHasMarkerText(on bool) {
-	if p.keeps(on) {
-		p.rare.hasMarkerText = on
+	if p.keepsItem(on) {
+		p.rare.item.hasMarkerText = on
 	}
 }
 
 func (p *Pipeline) SetMarkerNode(n *Node) {
-	if p.keeps(n != nil) {
-		p.rare.markerNode = n
+	if p.keepsItem(n != nil) {
+		p.rare.item.markerNode = n
 	}
 }
 
 // Markup is what an svg element holds, as SVG.
 func (p *Pipeline) Markup() string {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.picture == nil {
 		return ""
 	}
 
-	return p.rare.markup
+	return p.rare.picture.markup
 }
 
 func (p *Pipeline) SetMarkup(text string) {
-	if p.keeps(text != "") {
-		p.rare.markup = text
+	if p.keepsPicture(text != "") {
+		p.rare.picture.markup = text
 	}
 }
 
 // Near is set on an img that loads lazily once it came near the
 // viewport: it shows its picture from then on.
 func (p *Pipeline) Near() bool {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.picture == nil {
 		return false
 	}
 
-	return p.rare.near
+	return p.rare.picture.near
 }
 
 func (p *Pipeline) SetNear(on bool) {
-	if p.keeps(on) {
-		p.rare.near = on
+	if p.keepsPicture(on) {
+		p.rare.picture.near = on
 	}
 }
 
 // Canvas is a canvas element's machine, made with it since it holds
 // the game's drawing, for the Document to take as the element's.
 func (p *Pipeline) Canvas() any {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.inner == nil {
 		return nil
 	}
 
-	return p.rare.canvas
+	return p.rare.inner.canvas
 }
 
 func (p *Pipeline) SetCanvas(kept any) {
-	if p.keeps(kept != nil) {
-		p.rare.canvas = kept
+	if p.keepsInner(kept != nil) {
+		p.rare.inner.canvas = kept
 	}
 }
 
@@ -613,60 +721,60 @@ func (p *Pipeline) SetCanvas(kept any) {
 // whether a panic of that Document stops at the iframe, and Broken
 // the one that did.
 func (p *Pipeline) Frame() any {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.inner == nil {
 		return nil
 	}
 
-	return p.rare.frame
+	return p.rare.inner.frame
 }
 
 func (p *Pipeline) Guarded() bool {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.inner == nil {
 		return false
 	}
 
-	return p.rare.guarded
+	return p.rare.inner.guarded
 }
 
 func (p *Pipeline) Broken() error {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.inner == nil {
 		return nil
 	}
 
-	return p.rare.broken
+	return p.rare.inner.broken
 }
 
 func (p *Pipeline) SetFrame(kept any) {
-	if p.keeps(kept != nil) {
-		p.rare.frame = kept
+	if p.keepsInner(kept != nil) {
+		p.rare.inner.frame = kept
 	}
 }
 
 func (p *Pipeline) SetGuarded(on bool) {
-	if p.keeps(on) {
-		p.rare.guarded = on
+	if p.keepsInner(on) {
+		p.rare.inner.guarded = on
 	}
 }
 
 func (p *Pipeline) SetBroken(err error) {
-	if p.keeps(err != nil) {
-		p.rare.broken = err
+	if p.keepsInner(err != nil) {
+		p.rare.inner.broken = err
 	}
 }
 
 // Root marks the html element of a Document, which an iframe moved
 // into keeps what it showed.
 func (p *Pipeline) Root() bool {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.inner == nil {
 		return false
 	}
 
-	return p.rare.root
+	return p.rare.inner.root
 }
 
 func (p *Pipeline) SetRoot(on bool) {
-	if p.keeps(on) {
-		p.rare.root = on
+	if p.keepsInner(on) {
+		p.rare.inner.root = on
 	}
 }
 
@@ -674,16 +782,16 @@ func (p *Pipeline) SetRoot(on bool) {
 // behaviour from their roles and data- attributes, a page's scripts
 // giving them theirs.
 func (p *Pipeline) SilentNames() bool {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.inner == nil {
 		return false
 	}
 
-	return p.rare.silentNames
+	return p.rare.inner.silentNames
 }
 
 func (p *Pipeline) SetSilentNames(on bool) {
-	if p.keeps(on) {
-		p.rare.silentNames = on
+	if p.keepsInner(on) {
+		p.rare.inner.silentNames = on
 	}
 }
 
@@ -726,16 +834,16 @@ func (p *Pipeline) SetStyled(declarations any, count, beforeText int32) {
 
 // Follow is the entity the node follows on screen, kept by ui.
 func (p *Pipeline) Follow() any {
-	if p.rare == nil {
+	if p.rare == nil || p.rare.over == nil {
 		return nil
 	}
 
-	return p.rare.follow
+	return p.rare.over.follow
 }
 
 func (p *Pipeline) SetFollow(kept any) {
-	if p.keeps(kept != nil) {
-		p.rare.follow = kept
+	if p.keepsOver(kept != nil) {
+		p.rare.over.follow = kept
 	}
 }
 
@@ -746,11 +854,11 @@ func (p *Pipeline) Edit() int {
 		return 0
 	}
 
-	return p.rare.edit
+	return int(p.rare.edit)
 }
 
 func (p *Pipeline) SetEdit(value int) {
 	if p.keeps(value != 0) {
-		p.rare.edit = value
+		p.rare.edit = int32(value) //nolint:gosec // one of the few edits of ui
 	}
 }
