@@ -1868,6 +1868,7 @@ kit: func MenuBarOf(model *menu.Menu) *ModelMenuBar
 kit: func MenuButton(text string, menu *ui.Node, args ...ui.Arg) *ui.Node
 kit: func MenuItem(text string, args ...ui.Arg) *ui.Node
 kit: func MouseHint(text string) ui.Arg
+kit: func NewDocument(options ...ui.DocumentOption) *ui.Document
 kit: func NewFileDialog(doc *ui.Document, fsys fs.FS, opts ...FileDialogOption) *FileDialog
 kit: func NewIcon(set *Icons, name string, args ...ui.Arg) *ui.Node
 kit: func NinePatch(src string, left, top, right, bottom float32, args ...ui.Arg) *ui.Node
@@ -1993,9 +1994,13 @@ kit: var ButtonActiveTextColor
 kit: var ButtonColor
 kit: var ButtonHoverColor
 kit: var ButtonHoverTextColor
+kit: var ButtonSelectedColor
 kit: var ButtonTextColor
 kit: var ButtonTextShadowColor
+kit: var DisabledBorderColor
 kit: var DisabledColor
+kit: var FieldColor
+kit: var FieldHoverBorderColor
 kit: var FontSize
 kit: var HoverColor
 kit: var LightTextColor
@@ -2009,6 +2014,12 @@ kit: var RowHoverColor
 kit: var RowSelectedColor
 kit: var RowSelectedTextColor
 kit: var RowStripeColor
+kit: var SelectedColor
+kit: var SelectedTextColor
+kit: var SwitchColor
+kit: var SwitchKnobColor
+kit: var TrackColor
+kit: var WellColor
 kit: var WindowBarColor
 kit: var WindowColor
 kit: var WindowEdgeColor
@@ -2609,6 +2620,7 @@ platform: func (*Window) Resizable() bool
 platform: func (*Window) Restore()
 platform: func (*Window) SafeArea() SafeArea
 platform: func (*Window) ScreenCursor() geom.Vec2
+platform: func (*Window) ScreenSize() geom.Vec2
 platform: func (*Window) SetAlwaysOnTop(on bool)
 platform: func (*Window) SetAspectRatio(width, height int)
 platform: func (*Window) SetBackground(c color.Color)
@@ -2632,6 +2644,7 @@ platform: func (*Window) Sync(size, framebuffer geom.Vec2, focused bool)
 platform: func (*Window) SyncFullscreen(on bool)
 platform: func (*Window) SyncPosition(p geom.Vec2)
 platform: func (*Window) SyncSafeArea(area SafeArea)
+platform: func (*Window) SyncScreenSize(size geom.Vec2)
 platform: func (*Window) SyncState(maximized, minimized bool)
 platform: func (*Window) SyncTitleBar(area TitleBarArea)
 platform: func (*Window) TakeAnswered() []*FileDialog
@@ -4631,6 +4644,7 @@ ui/font: type Range field Lo rune
 ui/font: type Source = fontfaces.Source
 ui/font: type Source field Format string
 ui/font: type Source field Local string
+ui/font: type Source field Modifiers computed.RequestModifiers
 ui/font: type Source field Tech []string
 ui/font: type Source field URL string
 ui/layout: func (*Retained) Landed(landed func(url string) bool, images box.Images, fonts box.Fonts)
@@ -5094,6 +5108,7 @@ ui/style: const BorderImageStretch
 ui/style: const BorderImageTile
 ui/style: const CaptionBottom
 ui/style: const CaptionTop
+ui/style: const Checked
 ui/style: const ClearBoth ClearSide
 ui/style: const ClearEnd ClearSide
 ui/style: const ClearLeft ClearSide
@@ -5182,6 +5197,7 @@ ui/style: const FloatNone FloatSide
 ui/style: const FloatRight FloatSide
 ui/style: const FloatStart FloatSide
 ui/style: const FocusShown
+ui/style: const Focused
 ui/style: const FontKerningAuto
 ui/style: const FontKerningNone
 ui/style: const FontKerningNormal
@@ -5688,6 +5704,7 @@ ui/style: func ParseColor(text string) (AnyColor, error)
 ui/style: func Percent(n float64) Size
 ui/style: func Picture(address string) Image
 ui/style: func PlaceOf(x, y AxisPlace) LayerPlace
+ui/style: func Placeholder(parts ...Part) Part
 ui/style: func PointAt(x, y Size) ShapePoint
 ui/style: func PointerEvents[V PointerEventsValue](value V) Declaration
 ui/style: func PolygonShape(corners ...ShapePoint) ClipShape
@@ -6080,6 +6097,7 @@ ui/style: type Image field Function *ImageFn
 ui/style: type Image field Gradient *Gradient
 ui/style: type Image field Kind ImageKind
 ui/style: type Image field Modifiers []string
+ui/style: type Image field Request computed.RequestModifiers
 ui/style: type ImageRenderingKind = computed.ImageRendering
 ui/style: type ImageRenderingValue embeds ImageRenderingKind | Keyword | *Late[ImageRenderingKind]
 ui/style: type ImageRenderingValue interface
@@ -6547,6 +6565,9 @@ ui: const ContrastCustom
 ui: const ContrastLess
 ui: const ContrastMore
 ui: const ContrastNoPreference Contrast
+ui: const CrossOriginAnonymous
+ui: const CrossOriginNone
+ui: const CrossOriginUseCredentials
 ui: const DefaultKeptMeasuredText
 ui: const DefaultKeptSheets
 ui: const EditCopy
@@ -6586,7 +6607,20 @@ ui: const ImageBroken
 ui: const ImageLoading
 ui: const ImageReady
 ui: const ImageUnasked ImageState
+ui: const PlayNever
+ui: const PlayNormally PicturePlay
+ui: const PlayOnce
+ui: const ReferrerPolicyNoReferrer
+ui: const ReferrerPolicyNoReferrerWhenDowngrade
+ui: const ReferrerPolicyNone
+ui: const ReferrerPolicyOrigin
+ui: const ReferrerPolicyOriginWhenCrossOrigin
+ui: const ReferrerPolicySameOrigin
+ui: const ReferrerPolicyStrictOrigin
+ui: const ReferrerPolicyStrictOriginWhenCrossOrigin
+ui: const ReferrerPolicyUnsafeURL
 ui: func (*Document) Animate(n *Node, frames []style.Keyframe, timing style.Timing) *ScriptAnimation
+ui: func (*Document) AnimatedPictures() PicturePlay
 ui: func (*Document) Blur()
 ui: func (*Document) Body() *Node
 ui: func (*Document) BoxOf(n *Node) (geom.Rect, bool)
@@ -6662,6 +6696,7 @@ ui: func (*Document) SelectionHTML() string
 ui: func (*Document) SelectionHandles() [2]*Node
 ui: func (*Document) SelectionRange(n *Node) (int, int)
 ui: func (*Document) SelectionRects() []geom.Rect
+ui: func (*Document) SetAnimatedPictures(play PicturePlay)
 ui: func (*Document) SetChecked(n *Node, on bool)
 ui: func (*Document) SetColorScheme(a platform.Appearance)
 ui: func (*Document) SetContrast(c Contrast)
@@ -6718,12 +6753,10 @@ ui: func (*Node) AddClass(c string)
 ui: func (*Node) Append(children ...*Node)
 ui: func (*Node) Apply(parent *Node)
 ui: func (*Node) Attr(name string) (string, bool)
-ui: func (*Node) AttrHashes() []uint32
 ui: func (*Node) Attrs() []Attr
 ui: func (*Node) Behaviour() Behaviour
 ui: func (*Node) Box() geom.Rect
 ui: func (*Node) Children() []*Node
-ui: func (*Node) ClassHashes() []uint32
 ui: func (*Node) Classes() []string
 ui: func (*Node) ExactNames() bool
 ui: func (*Node) Forget()
@@ -6771,6 +6804,7 @@ ui: func (Contrast) String() string
 ui: func (Event) PreventDefault()
 ui: func (Event) StopPropagation()
 ui: func (Selection) Empty() bool
+ui: func AnimatedPictures(play PicturePlay) DocumentOption
 ui: func AsBrowser() SheetOption
 ui: func Attr(name, value string) Arg
 ui: func BaseStyle(s *style.Style) Arg
@@ -6922,6 +6956,7 @@ ui: type Costs field Runs []Run
 ui: type Costs field Style time.Duration
 ui: type Costs field WholeRestyles []string
 ui: type Costs struct
+ui: type CrossOrigin = computed.CrossOrigin
 ui: type Document embeds twod.Item
 ui: type Document struct
 ui: type DocumentOption func(*Document)
@@ -6963,13 +6998,13 @@ ui: type Families field SansSerif []string
 ui: type Families field Serif []string
 ui: type Families struct
 ui: type FieldEdit int
-ui: type FontFetcher func(url, sheet string) (held []byte, fetch func() ([]byte, error))
+ui: type FontFetcher func(url, sheet string, modifiers RequestModifiers) (held []byte, fetch func() ([]byte, error))
 ui: type FrameError field Stack []byte
 ui: type FrameError field Value any
 ui: type FrameError struct
 ui: type Handler embeds func() | func(Event) | func(*world.World, Event)
 ui: type Handler interface
-ui: type ImageFetcher func(url string) ([]byte, error)
+ui: type ImageFetcher func(url string, modifiers RequestModifiers) ([]byte, error)
 ui: type ImageState int
 ui: type KeyPressed field Alt bool
 ui: type KeyPressed field Command bool
@@ -6983,6 +7018,7 @@ ui: type KeyPressed field Text string
 ui: type KeyPressed struct
 ui: type ModalOption struct
 ui: type Node = dom.Node
+ui: type PicturePlay uint8
 ui: type PointerCanceled field At geom.Vec2
 ui: type PointerCanceled field Node *Node
 ui: type PointerCanceled struct
@@ -7005,6 +7041,11 @@ ui: type Position field Node *Node
 ui: type Position field Offset int
 ui: type Position struct
 ui: type PreparedSheet struct
+ui: type ReferrerPolicy = computed.ReferrerPolicy
+ui: type RequestModifiers = computed.RequestModifiers
+ui: type RequestModifiers field CrossOrigin CrossOrigin
+ui: type RequestModifiers field Integrity string
+ui: type RequestModifiers field ReferrerPolicy ReferrerPolicy
 ui: type RightDragSelected field Node *Node
 ui: type RightDragSelected struct
 ui: type Run field Began time.Time
