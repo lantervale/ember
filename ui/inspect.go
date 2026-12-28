@@ -115,16 +115,17 @@ func trackPixels(size float32) string {
 }
 
 // restyled works the styles out again before the frame does when anything of the
-// page changed since they last were: a selector may have an element follow one below
-// it or beside it. The changes counted since then are read first, as the page stays
-// marked until it is laid out, and a script may read many values before that.
+// page changed since they last were, a control's value included: a selector may have
+// an element follow one below it or beside it. The changes counted since then are
+// read first, as the page stays marked until it is laid out, and a script may read
+// many values before that.
 func (d *Document) restyled() {
 	d.take()
 
 	const own = dom.DirtyStyle | dom.DirtyTree | dom.DirtyState | dom.DirtyStyleText
 	root := dom.Data(d.html).Dirty
 	below := root&dom.DirtyDescendant != 0 && d.styledAt != d.changesNow()
-	if root&own != 0 || below {
+	if root&own != 0 || below || d.restated {
 		d.style()
 	}
 }
