@@ -1290,7 +1290,9 @@ func (c *inlineContent) swapStyles() {
 // hasFirst reports whether the content's first line is its block's styled by a
 // ::first-line.
 func (c *inlineContent) hasFirst() bool {
-	return c.firstPieces != nil && !c.unindented && !c.pastFirst()
+	apart := c.unindented && rubyOfBase(c.owner) == nil // a base stands under its annotation, on the ruby's line
+
+	return c.firstPieces != nil && !apart && !c.pastFirst()
 }
 
 // rootStyle is the style of the line's own box: the owner's, or its first line's.

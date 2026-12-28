@@ -30,7 +30,8 @@ body {
 		rt,
 		rtc,
 	)
-	d.Body().Append(ruby)
+	loose := html.Rt(ui.Text("alone"))
+	d.Body().Append(ruby, loose)
 	d.Layout(geom.V2(300, 200))
 
 	for _, c := range []struct {
@@ -56,12 +57,32 @@ body {
 		{
 			n:    rtc,
 			name: "display",
-			want: "ruby-text",
+			want: "inline",
+		},
+		{
+			n:    rtc,
+			name: "font-size",
+			want: "20px",
+		},
+		{
+			n:    inner,
+			name: "display",
+			want: "inline",
 		},
 		{
 			n:    inner,
 			name: "font-size",
-			want: "10px",
+			want: "20px",
+		},
+		{
+			n:    loose,
+			name: "display",
+			want: "inline",
+		},
+		{
+			n:    rt,
+			name: "text-emphasis-style",
+			want: "none",
 		},
 		{
 			n:    rp,

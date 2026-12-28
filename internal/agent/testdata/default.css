@@ -87,17 +87,16 @@ mark { background-color: Mark; color: MarkText; }
 
 ruby {
   display: ruby;
+  text-indent: 0;
 }
 
-rt,
-rtc {
+ruby > rt {
   display: ruby-text;
   font-size: 50%;
   line-height: normal;
-}
-
-rtc > rt {
-  font-size: 100%;
+  text-align: start;
+  text-indent: 0;
+  text-emphasis-style: none;
 }
 
 rp {
