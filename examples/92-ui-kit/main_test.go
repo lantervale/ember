@@ -5,11 +5,11 @@ import (
 	"time"
 
 	"github.com/lantervale/ember"
-	"github.com/lantervale/ember/platform"
-	"github.com/lantervale/ember/world"
-
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/platform"
+	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/align"
+	"github.com/lantervale/ember/world"
 )
 
 func TestElementsLineUp(t *testing.T) {
@@ -31,7 +31,7 @@ func TestALatePictureWaitsForItsFrame(t *testing.T) {
 	l := newLate()
 	got := make(chan []byte)
 	go func() {
-		data, _ := l.fetch("wall.png")
+		data, _ := l.fetch("wall.png", ui.RequestModifiers{})
 		got <- data
 	}()
 	for range wallFrame - 1 {
@@ -46,7 +46,7 @@ func TestALatePictureWaitsForItsFrame(t *testing.T) {
 	if data := <-got; len(data) == 0 {
 		t.Fatal("the wall came empty")
 	}
-	if _, err := l.fetch("moon.png"); err == nil {
+	if _, err := l.fetch("moon.png", ui.RequestModifiers{}); err == nil {
 		t.Fatal("a picture the source lacks is no error")
 	}
 }

@@ -17,7 +17,7 @@ import (
 func (t *tree) viewportOf(root *dom.Node) *computed.Computed {
 	st := styleOf(root)
 	view, bars := st.Viewport, st.ViewportBars
-	for _, c := range root.Children() {
+	for c := range dom.ChildrenOf(root) {
 		if c.IsText() || c.Tag() != dom.Body {
 			continue
 		}

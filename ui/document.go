@@ -219,6 +219,11 @@ type Document struct {
 	initialFont computed.Font
 	// instant is whether the user's scrolls move at once (scrollmotion.go).
 	instant bool
+	// picturePlay is how the Document plays its animated pictures, and
+	// playedAs how the window's had them play at the last frame
+	// (pictureplay.go).
+	picturePlay PicturePlay
+	playedAs    PicturePlay
 }
 
 // DocumentOption configures a Document.
@@ -706,7 +711,7 @@ func (d *Document) style() {
 		if !dom.ListBox(n) {
 			continue
 		}
-		for _, g := range n.Children() {
+		for g := range dom.ChildrenOf(n) {
 			if sh := dom.Data(g).Shadow(); sh != nil && g.Tag() == dom.Optgroup {
 				dom.Data(sh).Style = dom.Data(g).Style
 			}

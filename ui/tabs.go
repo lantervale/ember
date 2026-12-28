@@ -1,6 +1,9 @@
 package ui
 
-import "github.com/lantervale/ember/ui/control"
+import (
+	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/ui/control"
+)
 
 // Tabs follow WAI-ARIA's tabs pattern: a role=tablist holds role=tab
 // elements, the one with aria-selected="true" selected, each naming its
@@ -27,7 +30,7 @@ func tablistOf(n *Node) *Node {
 // it left out.
 func tabsOf(list *Node) []*Node {
 	var out []*Node
-	for _, c := range list.Children() {
+	for c := range dom.ChildrenOf(list) {
 		c.Walk(func(n *Node) bool {
 			if n.IsText() || roleOf(n) == roleTablist {
 				return false

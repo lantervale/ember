@@ -68,6 +68,7 @@ func readImageAsWritten(v []Component) (values.Image, bool) {
 		s.Kind = values.ImageAddress
 		s.Address = addressOf(first)
 		s.Modifiers = modifiersOf(first)
+		s.Request = requestOf(first)
 	default:
 		kind, isGradient := gradientKind(first)
 		if !isGradient {
@@ -246,6 +247,7 @@ func readFadePicture(c Component) values.Image {
 		s.Kind = values.ImageAddress
 		s.Address = addressOf(c)
 		s.Modifiers = modifiersOf(c)
+		s.Request = requestOf(c)
 	default:
 		if kind, isGradient := gradientKind(c); isGradient {
 			s.Kind = values.ImageGradient
@@ -270,6 +272,7 @@ func readImageFunction(c Component) *values.ImageFn {
 	if fn.hasSrc {
 		out.Address = addressOf(*fn.src)
 		out.Modifiers = modifiersOf(*fn.src)
+		out.Request = requestOf(*fn.src)
 	}
 	if fn.hasFill {
 		out.Colour, _ = readColourValue(false)(*fn.colour)

@@ -126,3 +126,19 @@ func matching(s selectors.Selector) rules.Condition {
 func When(condition Condition, parts ...Part) Part {
 	return rules.While(condition.condition(), parts...)
 }
+
+// Placeholder is parts for the text an empty field shows (ui.Placeholder), in place of the
+// field itself: its Color and its Opacity, which are all it takes. When goes round it:
+//
+//	var field = style.New(
+//		style.Placeholder(
+//			style.Color(grey),
+//		),
+//		style.When(
+//			style.Focused,
+//			style.Placeholder(style.Color(black)),
+//		),
+//	)
+func Placeholder(parts ...Part) Part {
+	return rules.OfPart(rules.PlaceholderPart, parts...)
+}

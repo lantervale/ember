@@ -70,7 +70,7 @@ func (r *restyler) anchor(n *dom.Node, inHidden bool) {
 	if data.Dirty&dom.DirtyDescendant == 0 {
 		return
 	}
-	for _, c := range n.Children() {
+	for c := range dom.ChildrenOf(n) {
 		if !c.IsText() {
 			r.anchor(c, hidden && !kids)
 		}
@@ -106,7 +106,7 @@ func (r *restyler) flagAround(e *dom.Node, turn turning) {
 	if turn.kids {
 		r.flag(e, false, turn)
 		if r.hasBeside {
-			for _, c := range e.Children() {
+			for c := range dom.ChildrenOf(e) {
 				if !c.IsText() {
 					r.flag(c, true, turn)
 				}
@@ -118,7 +118,7 @@ func (r *restyler) flagAround(e *dom.Node, turn turning) {
 			r.flag(x, false, turn)
 		}
 		if r.hasBeside {
-			for _, b := range selectors.ElementsBefore(x) {
+			for b := dom.PreviousSibling(x); b != nil; b = dom.PreviousSibling(b) {
 				if !b.IsText() {
 					r.flag(b, true, turn)
 				}
@@ -264,7 +264,7 @@ func (r *restyler) movesAll(n *dom.Node) bool {
 		return false
 	}
 	elements := 0
-	for _, c := range n.Children() {
+	for c := range dom.ChildrenOf(n) {
 		if !c.IsText() {
 			elements++
 		}
@@ -281,16 +281,20 @@ func (r *restyler) movedFrom(n *dom.Node, first int) int {
 	if r.places&selectors.PlaceLast == 0 {
 		return first
 	}
-	kids := n.Children()
-	for i := min(first, len(kids)) - 1; i >= 0; i-- {
-		if kids[i].IsText() {
-			continue
-		}
-		if slices.ContainsFunc(r.lastOn, func(s *subjects) bool { return s.holds(kids[i], nil) }) {
-			return i
-		}
-		return first
+
+	place, before := first-1, dom.LastChild(n)
+	if moved := dom.ChildAt(n, first); moved != nil {
+		before = dom.PreviousSibling(moved)
+	} else {
+		place = dom.ChildCount(n) - 1
 	}
+	for before != nil && before.IsText() {
+		place, before = place-1, dom.PreviousSibling(before)
+	}
+	if before != nil && slices.ContainsFunc(r.lastOn, func(s *subjects) bool { return s.holds(before, nil) }) {
+		return place
+	}
+
 	return first
 }
 

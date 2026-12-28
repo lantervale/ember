@@ -135,6 +135,7 @@ func sheets(b *strings.Builder, d *ui.Document) error {
 	for _, s := range d.Sheets() {
 		b.WriteString(states(inline(d, renamed(css.SheetText(s), names), s.URL)))
 	}
+	ownPartStyles(b, d)
 
 	return nil
 }
@@ -195,7 +196,7 @@ func node(b *strings.Builder, p *page, d *ui.Document, n *dom.Node) {
 	if cut {
 		b.WriteString(`<bdi dir="ltr" data-ember-implied="">`)
 	}
-	for _, c := range n.Children() {
+	for c := range dom.ChildrenOf(n) {
 		node(b, p, d, c)
 	}
 	if cut {
@@ -247,6 +248,9 @@ func attrs(b *strings.Builder, d *ui.Document, n *dom.Node) {
 	markStates(write, n)
 	if parts := baseParts(d, n); len(parts) > 0 {
 		write(baseAttribute, baseName(parts))
+	}
+	if parts := ownParts(d, n); len(parts) > 0 {
+		write(ownPartsAttribute, baseName(parts))
 	}
 	if s := dom.Data(n).Scroll(); s.X != 0 || s.Y != 0 {
 		write("data-ember-scroll", fmt.Sprintf("%g %g", s.X, s.Y))
@@ -882,7 +886,7 @@ const (
 // its offset in that node in UTF-16 units.
 func place(d *ui.Document, p ui.Position) string {
 	index, offset, text := 0, 0, false
-	for _, c := range p.Node.Parent().Children() {
+	for c := range dom.ChildrenOf(p.Node.Parent()) {
 		if !c.IsText() {
 			index, offset, text = index+1, 0, false
 			continue
@@ -1070,7 +1074,7 @@ func withDescendants(n *dom.Node) iter.Seq[*dom.Node] {
 		if !yield(n) {
 			return
 		}
-		for _, child := range n.Children() {
+		for child := range dom.ChildrenOf(n) {
 			for under := range withDescendants(child) {
 				if !yield(under) {
 					return

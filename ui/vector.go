@@ -273,7 +273,7 @@ func (v *vector) land(at drawnAt, img *image.RGBA, err error) *raster {
 	delete(v.drawing, at)
 	if err != nil {
 		v.failed, v.rasters = true, nil
-		v.d.warn(fmt.Errorf("ui: image %s: %w", v.url, err))
+		v.d.warn(imageError(v.url, err))
 		return nil
 	}
 	if !v.room(at) {
@@ -332,7 +332,9 @@ func (f vectorFormat) undrawn(url string, pic VectorImage) error {
 	if len(not) == 0 {
 		return nil
 	}
-	return fmt.Errorf("ui: image %s: %s is not drawn: %s", url, f.mime, strings.Join(not, ", "))
+	undrawn := fmt.Errorf("%s is not drawn: %s", f.mime, strings.Join(not, ", "))
+
+	return imageError(url, undrawn)
 }
 
 // keepVector makes pic the picture url names.

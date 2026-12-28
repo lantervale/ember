@@ -22,8 +22,14 @@ type Style struct {
 	indexed any
 }
 
+// PlaceholderPart is the text an empty field shows, as Conditional.Of names it.
+const PlaceholderPart = "placeholder"
+
 // Conditional is the declarations a Style gives an element that is all its Condition asks.
 type Conditional struct {
+	// Of is the part of the element they are for, named as its pseudo-element is; "" for
+	// the element itself.
+	Of           string
 	Condition    Condition
 	Declarations []*Declaration
 }
@@ -140,6 +146,19 @@ func While(condition Condition, parts ...Part) Conditionals {
 	return held
 }
 
+// OfPart is parts for the part of an element that name says, over any they name.
+func OfPart(name string, parts ...Part) Conditionals {
+	var held Conditionals
+	for _, part := range parts {
+		for _, c := range part.StyleParts() {
+			c.Of = name
+			held = append(held, c)
+		}
+	}
+
+	return held
+}
+
 // NewStyle is the Style of parts: of two declarations of a property that both hold, the
 // later wins.
 func NewStyle(parts ...Part) *Style {
@@ -160,12 +179,13 @@ func (s *Style) add(c Conditional) {
 	}
 
 	last := len(s.parts) - 1
-	if last >= 0 && s.parts[last].always() && c.always() {
+	if last >= 0 && s.parts[last].Of == c.Of && s.parts[last].always() && c.always() {
 		s.parts[last].Declarations = append(s.parts[last].Declarations, c.Declarations...)
 
 		return
 	}
 	s.parts = append(s.parts, Conditional{
+		Of:           c.Of,
 		Condition:    c.Condition,
 		Declarations: slices.Clone(c.Declarations),
 	})
@@ -192,11 +212,11 @@ func (s *Style) Index(build func(s *Style) any) any {
 	return s.indexed
 }
 
-// holding are the declarations of s that hold on n.
+// holding are the declarations of s that hold on n itself, those of its parts left out.
 func (s *Style) holding(n *dom.Node) []*Declaration {
 	var held []*Declaration
 	for _, part := range s.parts {
-		if part.Condition.Holds(n) {
+		if part.Of == "" && part.Condition.Holds(n) {
 			held = append(held, part.Declarations...)
 		}
 	}

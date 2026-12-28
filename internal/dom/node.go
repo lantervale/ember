@@ -33,13 +33,16 @@ type Node struct {
 	// class and of each attribute's name, kept beside them for the
 	// cascade's buckets.
 	idHash      uint32
+	count       int32
 	classHashes []uint32
 	attrHashes  []uint32
 	style       string
 	state       State
 	parent      *Node
-	children    []*Node
-	pipe        Pipeline
+	// first, next and before link the children, and count is how many n has: see
+	// children.go.
+	first, next, before *Node
+	pipe                Pipeline
 	// gen is set on a generated node (NewGenerated).
 	gen Pseudo
 	// exactNames is set where the case of the element's attributes' names
@@ -109,7 +112,6 @@ func (n *Node) AttrHashes() []uint32  { return n.attrHashes }
 func (n *Node) Style() string         { return n.style }
 func (n *Node) State() State          { return n.state }
 func (n *Node) Parent() *Node         { return n.parent }
-func (n *Node) Children() []*Node     { return n.children }
 
 // Box is the element's border box after the last layout, in the
 // document's space, the rectangle Chrome's getBoundingClientRect gives:
@@ -165,14 +167,6 @@ func (n *Node) Attr(name string) (string, bool) {
 	return "", false
 }
 
-// Index is the node's place among its parent's children, -1 without one.
-func (n *Node) Index() int {
-	if n.parent == nil {
-		return -1
-	}
-	return slices.Index(n.parent.children, n)
-}
-
 // ListBox reports a select shown as a listbox, its options rows of the
 // page: one with multiple or a size above 1.
 func ListBox(n *Node) bool {
@@ -225,7 +219,7 @@ func WalkOptions(n *Node, fn func(o, group *Node)) {
 	var group *Node
 	var visit func(d *Node)
 	visit = func(d *Node) {
-		for _, c := range d.children {
+		for c := range ChildrenOf(d) {
 			switch {
 			case c.Behaviour() == Choice:
 			case c.Behaviour() == Offered:
@@ -249,7 +243,7 @@ func (n *Node) Walk(fn func(*Node) bool) {
 	if !fn(n) {
 		return
 	}
-	for _, c := range n.children {
+	for c := range ChildrenOf(n) {
 		c.Walk(fn)
 	}
 }
@@ -269,15 +263,14 @@ func (n *Node) SetText(s string) {
 		}
 		return
 	}
-	if len(n.children) == 1 && n.children[0].tag == TextTag {
-		n.children[0].SetText(s)
+	if n.count == 1 && n.first.tag == TextTag {
+		n.first.SetText(s)
 		return
 	}
-	for _, c := range n.children {
+	for c := range ChildrenOf(n) {
 		c.leaves(n)
-		c.parent, c.pipe.Placed = nil, nil
+		n.unlink(c)
 	}
-	n.children = nil
 	n.Append(NewText(s))
 }
 
@@ -436,7 +429,7 @@ func (n *Node) SetState(f State, on bool) {
 //
 // It panics when a child is nil, n itself or a node that holds n.
 func (n *Node) Append(children ...*Node) {
-	n.moved(len(n.children))
+	n.moved(int(n.count))
 	for i, c := range children {
 		if c == nil {
 			panic(fmt.Sprintf("ui: Append to a %s: node %d of %d is nil", n.TagName(), i+1, len(children)))
@@ -449,7 +442,7 @@ func (n *Node) Append(children ...*Node) {
 				n.TagName(), i+1, len(children), c.TagName()))
 		}
 		if wrap, ok := impliedIn(n.tag, c.tag); ok {
-			body := n.lastChild()
+			body := LastChild(n)
 			if body == nil || body.tag != wrap {
 				body = NewElement(wrap)
 				n.Append(body)
@@ -460,8 +453,7 @@ func (n *Node) Append(children ...*Node) {
 		if c.parent != nil {
 			c.parent.Remove(c)
 		}
-		c.parent = n
-		n.children = append(n.children, c)
+		n.linkLast(c)
 		c.enters(n)
 		c.mark(DirtyStyle)
 	}
@@ -493,31 +485,28 @@ func impliedIn(parent, child Tag) (Tag, bool) {
 	return 0, false
 }
 
-func (n *Node) lastChild() *Node {
-	if len(n.children) == 0 {
-		return nil
-	}
-	return n.children[len(n.children)-1]
-}
-
 // Remove takes a child out.
 func (n *Node) Remove(c *Node) {
-	if i := slices.Index(n.children, c); i >= 0 {
-		n.moved(i)
-		n.children = slices.Delete(n.children, i, i+1)
-		c.leaves(n)
-		c.parent, c.pipe.Placed = nil, nil
-		n.changed(Children)
-		n.mark(DirtyTree | DirtyLayout)
-		n.settle()
+	if c == nil || c.parent != n || !IsChild(c) {
+		return
 	}
+
+	n.moved(c.place())
+	c.leaves(n)
+	n.unlink(c)
+	n.changed(Children)
+	n.mark(DirtyTree | DirtyLayout)
+	n.settle()
 }
 
 // settle keeps Empty in n's state as its children have it, flagging n
 // DirtyState alone when that changes: its own style is redone only where
 // a selector reads :empty.
 func (n *Node) settle() {
-	empty := !slices.ContainsFunc(n.children, func(c *Node) bool { return c.tag != TextTag || c.text != "" })
+	empty := true
+	for c := n.first; c != nil && empty; c = c.next {
+		empty = c.tag == TextTag && c.text == ""
+	}
 	if empty != n.state.Has(Empty) {
 		n.state ^= Empty
 		n.mark(DirtyState)
