@@ -45,7 +45,7 @@ func TestWithoutSystemFontsAnInstalledFamilyIsNotLookedUp(t *testing.T) {
 	d.Layout(geom.V2(400, 200))
 	d.fonts.Await()
 	d.Layout(geom.V2(400, 200))
-	assert.Equal(t, words[1].Box().W, words[0].Box().W, "the default face draws both")
+	assert.Equal(t, d.BorderBox(words[1]).W, d.BorderBox(words[0]).W, "the default face draws both")
 	assert.Len(t, d.fonts.Faces(), len(fonts.Builtin().Faces()))
 	assert.Empty(t, d.Warnings())
 }
@@ -54,16 +54,16 @@ func TestAnInstalledFamilyDrawsOnceTheScanLands(t *testing.T) {
 	d, words := named(nil, "nope, 'go medium', sans-serif", "Go", "'Go Medium'; font-style: italic", "nope, sans-serif")
 	size := geom.V2(400, 200)
 	d.Layout(size)
-	before := words[0].Box().W
-	assert.Equal(t, words[1].Box().W, before, "the default face until the machine's fonts are known")
+	before := d.BorderBox(words[0]).W
+	assert.Equal(t, d.BorderBox(words[1]).W, before, "the default face until the machine's fonts are known")
 
 	d.fonts.Scan(fonts.ScanDirs(installed(t)))
 	d.fonts.Await()
 	d.Layout(size)
-	assert.NotEqual(t, before, words[0].Box().W, "laid out again in the installed face")
-	assert.Equal(t, before, words[1].Box().W)
-	assert.Equal(t, before, words[3].Box().W, "a family nobody has falls to the next name")
-	assert.NotEqual(t, words[0].Box().W, words[2].Box().W, "the italic is its own file")
+	assert.NotEqual(t, before, d.BorderBox(words[0]).W, "laid out again in the installed face")
+	assert.Equal(t, before, d.BorderBox(words[1]).W)
+	assert.Equal(t, before, d.BorderBox(words[3]).W, "a family nobody has falls to the next name")
+	assert.NotEqual(t, d.BorderBox(words[0]).W, d.BorderBox(words[2]).W, "the italic is its own file")
 	assert.Empty(t, d.Warnings())
 
 	medium := d.fonts.Face(dom.Data(words[0]).Style.Font)
@@ -92,7 +92,7 @@ func TestAnInstalledFontThatIsNoFontIsAWarning(t *testing.T) {
 	d.Layout(geom.V2(400, 200))
 	require.Len(t, d.Warnings(), 1)
 	assert.Contains(t, d.Warnings()[0].Error(), "Go-Medium.ttf")
-	assert.Equal(t, words[1].Box().W, words[0].Box().W)
+	assert.Equal(t, d.BorderBox(words[1]).W, d.BorderBox(words[0]).W)
 }
 
 func TestSystemFontsDrawWithAFontTheMachineHas(t *testing.T) {
@@ -108,9 +108,9 @@ func TestSystemFontsDrawWithAFontTheMachineHas(t *testing.T) {
 	d.fonts.Await()
 	d.Layout(geom.V2(600, 300))
 	assert.Empty(t, d.Warnings())
-	assert.NotEqual(t, words[1].Box().W, words[0].Box().W, "Georgia is not the default face")
-	assert.Greater(t, words[2].Box().W, words[0].Box().W, "the bold is wider")
-	assert.NotEqual(t, words[0].Box().W, words[3].Box().W)
+	assert.NotEqual(t, d.BorderBox(words[1]).W, d.BorderBox(words[0]).W, "Georgia is not the default face")
+	assert.Greater(t, d.BorderBox(words[2]).W, d.BorderBox(words[0]).W, "the bold is wider")
+	assert.NotEqual(t, d.BorderBox(words[0]).W, d.BorderBox(words[3]).W)
 	for i, weight := range map[int]int{0: 400, 2: 700, 3: 400} {
 		f := d.fonts.Face(dom.Data(words[i]).Style.Font)
 		assert.Equal(t, "Georgia", f.Family)

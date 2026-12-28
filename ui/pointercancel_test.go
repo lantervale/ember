@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/inputfeed"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
@@ -56,7 +57,7 @@ func TestACancelledPressIsHeardInPlaceOfItsRelease(t *testing.T) {
 	l := liveDoc(t, b)
 	var cancels world.Reader[ui.PointerCanceled]
 
-	l.press(b.Box().Center())
+	l.press(l.doc.BorderBox(b).Center())
 	l.cancel()
 	assert.Equal(t, []string{"down", "cancel"}, log)
 	assert.Equal(t, 1, cancels.Count(l.w))
@@ -74,7 +75,7 @@ func TestACancelGoesToTheElementThatHoldsThePointer(t *testing.T) {
 	)
 	l := liveDoc(t, edge)
 	doc = l.doc
-	l.press(edge.Box().Center())
+	l.press(doc.BorderBox(edge).Center())
 	doc.SetPointerCapture(edge)
 	far := geom.V2(400, 300)
 	l.win.Input().SetMouse(far)
@@ -104,8 +105,8 @@ func TestADragCancelledDropsNothing(t *testing.T) {
 		ui.OnDrop(func() { drops++ }),
 	)
 	l := liveDoc(t, card, slot)
-	l.press(card.Box().Center())
-	l.win.Input().SetMouse(slot.Box().Center())
+	l.press(l.doc.BorderBox(card).Center())
+	l.win.Input().SetMouse(l.doc.BorderBox(slot).Center())
 	l.frames(2)
 	assert.True(t, over(slot), "the drag is over the slot")
 
@@ -122,7 +123,7 @@ func TestAButtonLetsGoOfACancelledPress(t *testing.T) {
 	sheet := css.CSS(".p.p.p { color: #00f } .p.p.p:hover { color: #0f0 } .p.p.p:active { color: #f00 }")
 	b := kit.Button("Save", ui.Class("p"), ui.OnClick(func() { clicks++ }))
 	l := liveDocWith(t, []ui.DocumentOption{kit.Theme(), sheet}, b)
-	l.press(b.Box().Center())
+	l.press(l.doc.BorderBox(b).Center())
 	l.frames(1)
 	assert.Equal(t, paintedRed, l.colorOf(t, b))
 
@@ -136,7 +137,7 @@ func TestAButtonLetsGoOfACancelledPress(t *testing.T) {
 func TestASliderLetsGoOfACancelledPress(t *testing.T) {
 	r := html.Input(ui.Attr("type", "range"), ui.Value("50"))
 	l := liveDoc(t, r)
-	box := r.Box()
+	box := l.doc.BorderBox(r)
 	l.press(box.Center())
 	quarter := geom.V2(box.X+box.W/4, box.Center().Y)
 	l.win.Input().SetMouse(quarter)
@@ -154,7 +155,7 @@ func TestASliderLetsGoOfACancelledPress(t *testing.T) {
 func TestAScrollbarLetsGoOfACancelledPress(t *testing.T) {
 	list := tall()
 	l := liveDoc(t, list)
-	box := list.Box()
+	box := l.doc.BorderBox(list)
 	thumb := geom.V2(box.X+box.W-4, box.Y+6)
 	l.press(thumb)
 	l.win.Input().SetMouse(thumb.Add(geom.V2(0, 30)))
@@ -175,7 +176,7 @@ func TestARightPressCancelledOpensNoMenu(t *testing.T) {
 	b := html.Button(ui.Text("Save"), ui.OnContextMenu(func() { menus++ }))
 	l := liveDoc(t, b)
 	in := l.win.Input()
-	in.SetMouse(b.Box().Center())
+	in.SetMouse(l.doc.BorderBox(b).Center())
 	l.frames(1)
 	in.SetMouseButton(input.MouseRight, true)
 	l.frames(1)
@@ -197,8 +198,8 @@ func TestACancelledPressIsHeardInAnIframe(t *testing.T) {
 	l := liveDoc(t, frame)
 	l.frames(2)
 
-	origin := geom.V2(frame.Box().X, frame.Box().Y)
-	l.press(origin.Add(b.Box().Center()))
+	origin := geom.V2(dom.BorderBoxOf(frame).X, dom.BorderBoxOf(frame).Y)
+	l.press(origin.Add(child.BorderBox(b).Center()))
 	l.cancel()
 	l.frames(2)
 
@@ -211,7 +212,7 @@ func TestASelectOpenedByACancelledPressChoosesNothing(t *testing.T) {
 		html.Option(ui.Text("Large")),
 	)
 	l := liveDoc(t, list)
-	box := list.Box()
+	box := l.doc.BorderBox(list)
 	l.press(box.Center())
 	before := l.doc.Value(list)
 	large := geom.V2(box.Center().X, box.Y+box.H*2.5)

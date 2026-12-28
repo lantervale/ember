@@ -108,10 +108,9 @@ func (n *Node) IsText() bool { return n.tag == TextTag }
 func StateOf(n *Node) State   { return n.state }
 func (n *Node) Parent() *Node { return n.parent }
 
-// Box is the element's border box after the last layout, in the
-// document's space, the rectangle Chrome's getBoundingClientRect gives:
-// none under a display: none element.
-func (n *Node) Box() geom.Rect {
+// BorderBoxOf is n's border box after the last layout, in its Document's space, the
+// rectangle Chrome's getBoundingClientRect gives: none under a display: none element.
+func BorderBoxOf(n *Node) geom.Rect {
 	if n.pipe.Placed == nil {
 		return geom.Rect{}
 	}

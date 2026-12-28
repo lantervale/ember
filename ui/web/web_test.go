@@ -87,7 +87,7 @@ func TestADocumentShowsThePicturesOfTheWeb(t *testing.T) {
 	sized := func() bool {
 		d.Layout(geom.V2(400, 200))
 		for _, door := range doors {
-			if door.Box().W != 30 || door.Box().H != 20 {
+			if d.BorderBox(door).W != 30 || d.BorderBox(door).H != 20 {
 				return false
 			}
 		}

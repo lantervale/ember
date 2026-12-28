@@ -49,7 +49,7 @@ func TestAFloatInAnElementOfNoBoxStandsAsInChrome(t *testing.T) {
 
 	d.Layout(size)
 	for i, id := range ids {
-		got := d.ByID(id).Box()
+		got := d.BorderBox(d.ByID(id))
 		assert.InDeltaSlice(
 			t,
 			want[i][:],

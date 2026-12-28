@@ -237,7 +237,7 @@ func TestAStyleChangeThatNeedsNoLayoutMovesWhatIsCulled(t *testing.T) {
 	bothWays(t)
 	p := newCullPage(t, 1)
 	p.look(0)
-	up := p.late.Box().Y - 100
+	up := p.doc.BorderBox(p.late).Y - 100
 	require.Greater(t, up, float32(2000), "far below the viewport")
 	laid := ui.Placed(p.doc)
 
@@ -334,7 +334,7 @@ func TestCullingChangesNothingRandomPagesDrawOrHit(t *testing.T) {
 		for range 12 {
 			ui.ScrollTo(doc, doc.HTML(), geom.V2(0, r.Float32()*high))
 			for range min(3, len(scrollers)) {
-				if n := scrollers[r.IntN(len(scrollers))]; n.Box() != (geom.Rect{}) {
+				if n := scrollers[r.IntN(len(scrollers))]; doc.BorderBox(n) != (geom.Rect{}) {
 					ui.ScrollTo(doc, n, geom.V2(r.Float32()*200, r.Float32()*400))
 				}
 			}

@@ -36,8 +36,8 @@ func TestAlignContentPlacesTheTextOfABlock(t *testing.T) {
 			d.Body().Append(block, plain)
 			d.Layout(geom.V2(200, 300))
 
-			unaligned := bare.Box().Y - plain.Box().Y
-			assert.InDelta(t, tt.top, word.Box().Y-block.Box().Y-unaligned, 0.51)
+			unaligned := d.BorderBox(bare).Y - d.BorderBox(plain).Y
+			assert.InDelta(t, tt.top, d.BorderBox(word).Y-d.BorderBox(block).Y-unaligned, 0.51)
 		})
 	}
 }
@@ -58,8 +58,8 @@ func TestAlignContentPlacesTheTextOfColumnsOnce(t *testing.T) {
 			d.Body().Append(block, plain)
 			d.Layout(geom.V2(200, 300))
 
-			unaligned := bare.Box().Y - plain.Box().Y
-			assert.InDelta(t, top, word.Box().Y-block.Box().Y-unaligned, 0.51)
+			unaligned := d.BorderBox(bare).Y - d.BorderBox(plain).Y
+			assert.InDelta(t, top, d.BorderBox(word).Y-d.BorderBox(block).Y-unaligned, 0.51)
 		})
 	}
 }
@@ -81,8 +81,8 @@ func TestTextTallerThanItsBlockStartsAtItsTopUnlessUnsafe(t *testing.T) {
 			d.Body().Append(plain, block)
 			d.Layout(geom.V2(200, 300))
 
-			unaligned := bare.Box().Y - plain.Box().Y
-			assert.InDelta(t, top, word.Box().Y-block.Box().Y-unaligned, 0.51)
+			unaligned := d.BorderBox(bare).Y - d.BorderBox(plain).Y
+			assert.InDelta(t, top, d.BorderBox(word).Y-d.BorderBox(block).Y-unaligned, 0.51)
 		})
 	}
 }

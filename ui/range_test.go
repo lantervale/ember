@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -53,7 +54,7 @@ func onEachRanger(t *testing.T, check func(t *testing.T, build ranger)) {
 
 // alongOf is the point of n's box at the fractions x and y of its size.
 func alongOf(n *ui.Node, x, y float32) geom.Vec2 {
-	b := n.Box()
+	b := dom.BorderBoxOf(n)
 
 	return geom.V2(b.X+x*b.W, b.Y+y*b.H)
 }
@@ -235,8 +236,8 @@ func TestRangeReadsBackAndGivesNoLook(t *testing.T) {
 	plain := ui.Element("x-plain", ui.Text("Volume"))
 	ranged := ui.Element("x-range", ui.Range(), ui.Text("Volume"))
 	liveDoc(t, html.Div(plain), html.Div(ranged))
-	assert.Equal(t, plain.Box().W, ranged.Box().W)
-	assert.Equal(t, plain.Box().H, ranged.Box().H)
+	assert.Equal(t, dom.BorderBoxOf(plain).W, dom.BorderBoxOf(ranged).W)
+	assert.Equal(t, dom.BorderBoxOf(plain).H, dom.BorderBoxOf(ranged).H)
 }
 
 func TestARangesPathIsItsLabelsWhateverTextItShows(t *testing.T) {

@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -49,9 +50,13 @@ func newScroller(t *testing.T, opts ...ui.DocumentOption) *scroller {
 }
 
 // scrolled is how far the list's content has moved up.
-func (s *scroller) scrolled() float32 { return s.list.Box().Y - s.items[0].Box().Y }
+func (s *scroller) scrolled() float32 {
+	return s.doc.BorderBox(s.list).Y - s.doc.BorderBox(s.items[0]).Y
+}
 
-func (s *scroller) outerScrolled() float32 { return s.outer.Box().Y - s.list.Box().Y }
+func (s *scroller) outerScrolled() float32 {
+	return s.doc.BorderBox(s.outer).Y - s.doc.BorderBox(s.list).Y
+}
 
 // settle is enough frames for the longest of the user's glides, a
 // notch's 12, to end.
@@ -73,11 +78,11 @@ func (s *scroller) key(k input.Key) {
 
 func TestTheWheelScrollsTheScrollerUnderThePointer(t *testing.T) {
 	s := newScroller(t)
-	s.wheel(s.list.Box().Center(), geom.V2(0, 1))
+	s.wheel(s.doc.BorderBox(s.list).Center(), geom.V2(0, 1))
 	assert.Positive(t, s.scrolled(), "a notch down")
 	assert.Zero(t, s.outerScrolled(), "the inner one took it")
 	first := s.scrolled()
-	s.wheel(s.list.Box().Center(), geom.V2(0, -1))
+	s.wheel(s.doc.BorderBox(s.list).Center(), geom.V2(0, -1))
 	assert.InDelta(t, 0, s.scrolled(), 1e-3, "and back")
 	assert.Greater(t, first, float32(20), "three lines a notch, as the old ember/ui")
 }
@@ -85,30 +90,30 @@ func TestTheWheelScrollsTheScrollerUnderThePointer(t *testing.T) {
 func TestADocumentScalesWhatTheWheelScrolls(t *testing.T) {
 	plain := newScroller(t)
 	assert.InDelta(t, 1, plain.doc.WheelScroll(), 1e-6, "as the wheel says unless asked")
-	plain.wheel(plain.list.Box().Center(), geom.V2(0, 1))
+	plain.wheel(plain.doc.BorderBox(plain.list).Center(), geom.V2(0, 1))
 	notch := plain.scrolled()
 	s := newScroller(t, ui.WheelScroll(2))
-	s.wheel(s.list.Box().Center(), geom.V2(0, 1))
+	s.wheel(dom.BorderBoxOf(s.list).Center(), geom.V2(0, 1))
 	assert.InDelta(t, 2*notch, s.scrolled(), 1e-3, "twice as far")
 	s.doc.SetWheelScroll(0.5)
 	assert.InDelta(t, 0.5, s.doc.WheelScroll(), 1e-6)
-	s.wheel(s.list.Box().Center(), geom.V2(0, 1))
+	s.wheel(dom.BorderBoxOf(s.list).Center(), geom.V2(0, 1))
 	assert.InDelta(t, 2.5*notch, s.scrolled(), 1e-3, "then half a notch more")
 	s.doc.SetWheelScroll(0)
-	s.wheel(s.list.Box().Center(), geom.V2(0, 1))
+	s.wheel(dom.BorderBoxOf(s.list).Center(), geom.V2(0, 1))
 	assert.InDelta(t, 2.5*notch, s.scrolled(), 1e-3, "and not at all")
 	assert.Zero(t, s.outerScrolled())
 }
 
 func TestANegativeWheelFactorReversesTheWheel(t *testing.T) {
 	s := newScroller(t, ui.WheelScroll(-1))
-	s.wheel(s.list.Box().Center(), geom.V2(0, 1))
+	s.wheel(s.doc.BorderBox(s.list).Center(), geom.V2(0, 1))
 	assert.Zero(t, s.scrolled(), "a notch that scrolled down scrolls up, and the list is at its start")
 	assert.Zero(t, s.outerScrolled())
-	s.wheel(s.list.Box().Center(), geom.V2(0, -1))
+	s.wheel(s.doc.BorderBox(s.list).Center(), geom.V2(0, -1))
 	assert.Positive(t, s.scrolled(), "the other way scrolls down")
 	for range 20 {
-		s.wheel(s.list.Box().Center(), geom.V2(0, -1))
+		s.wheel(s.doc.BorderBox(s.list).Center(), geom.V2(0, -1))
 	}
 	assert.InDelta(t, 300, s.scrolled(), 1e-3, "the list at its end")
 	assert.Positive(t, s.outerScrolled(), "the outer box took the rest, the same way")
@@ -117,7 +122,7 @@ func TestANegativeWheelFactorReversesTheWheel(t *testing.T) {
 func TestAtItsEndTheWheelScrollsTheNextScrollerOut(t *testing.T) {
 	s := newScroller(t)
 	for range 20 {
-		s.wheel(s.list.Box().Center(), geom.V2(0, 1))
+		s.wheel(s.doc.BorderBox(s.list).Center(), geom.V2(0, 1))
 	}
 	assert.InDelta(t, 300, s.scrolled(), 1e-3, "the list at its end")
 	assert.Positive(t, s.outerScrolled(), "the outer box took the rest")
@@ -133,13 +138,13 @@ func TestShiftTurnsTheWheelSideways(t *testing.T) {
 	w := ember.New().AddEntities(win)
 	in := win.Input()
 	w.RunFrames(2)
-	in.SetMouse(box.Box().Center())
+	in.SetMouse(doc.BorderBox(box).Center())
 	in.SetKey(input.KeyLeftShift, true)
 	w.RunFrames(1)
 	in.AddWheel(geom.V2(0, 1))
 	w.RunFrames(settle)
 	in.SetKey(input.KeyLeftShift, false)
-	assert.Positive(t, box.Box().X-wide.Box().X)
+	assert.Positive(t, doc.BorderBox(box).X-doc.BorderBox(wide).X)
 }
 
 func TestARightToLeftScrollerScrollsLeftFromZero(t *testing.T) {
@@ -152,11 +157,11 @@ func TestARightToLeftScrollerScrollsLeftFromZero(t *testing.T) {
 	w := ember.New().AddEntities(win)
 	in := win.Input()
 	w.RunFrames(2)
-	start := wide.Box().X
+	start := doc.BorderBox(wide).X
 	assert.Equal(t, geom.Vec2{}, doc.Scroll(box), "at its right end")
-	assert.InDelta(t, box.Box().X+box.Box().W-600, start, 1e-3, "the content's right on the box's right")
+	assert.InDelta(t, doc.BorderBox(box).X+doc.BorderBox(box).W-600, start, 1e-3, "the content's right on the box's right")
 
-	in.SetMouse(box.Box().Center())
+	in.SetMouse(doc.BorderBox(box).Center())
 	in.SetKey(input.KeyLeftShift, true)
 	w.RunFrames(1)
 	in.AddWheel(geom.V2(0, 1))
@@ -166,7 +171,7 @@ func TestARightToLeftScrollerScrollsLeftFromZero(t *testing.T) {
 	w.RunFrames(settle)
 	in.SetKey(input.KeyLeftShift, false)
 	assert.Negative(t, doc.Scroll(box).X, "the wheel scrolls it left")
-	assert.InDelta(t, start-doc.Scroll(box).X, wide.Box().X, 1e-3)
+	assert.InDelta(t, start-doc.Scroll(box).X, doc.BorderBox(wide).X, 1e-3)
 
 	doc.SetScroll(box, geom.V2(-9999, 0))
 	assert.Equal(t, geom.V2(-400, 0), doc.Scroll(box), "kept within what scrolls, as Chrome's scrollLeft")
@@ -176,7 +181,7 @@ func TestARightToLeftScrollerScrollsLeftFromZero(t *testing.T) {
 
 func TestDraggingTheThumbScrollsAndClicksNothing(t *testing.T) {
 	s := newScroller(t)
-	l := s.list.Box()
+	l := s.doc.BorderBox(s.list)
 	grab := geom.V2(l.X+l.W-10+2+3, l.Y+4+5)
 	s.in.SetMouse(grab)
 	s.w.RunFrames(1)
@@ -199,16 +204,16 @@ func TestOverlayScrollbarsTakeNoRoomAndScrollAsClassicOnes(t *testing.T) {
 		row := html.Div(css.Style("height: 1px"))
 		s.list.Append(row)
 		s.w.RunFrames(2)
-		return row.Box().W
+		return dom.BorderBoxOf(row).W
 	}
 	assert.InDelta(t, 185, fill(classic), 0.01, "a classic bar keeps 15 points of the list")
 	assert.InDelta(t, 200, fill(s), 0.01, "an overlay one none")
 
-	s.wheel(s.list.Box().Center(), geom.V2(0, 1))
+	s.wheel(dom.BorderBoxOf(s.list).Center(), geom.V2(0, 1))
 	assert.Positive(t, s.scrolled(), "the wheel scrolls it")
-	s.wheel(s.list.Box().Center(), geom.V2(0, -1))
+	s.wheel(dom.BorderBoxOf(s.list).Center(), geom.V2(0, -1))
 
-	l := s.list.Box()
+	l := dom.BorderBoxOf(s.list)
 	grab := geom.V2(l.X+l.W-10+2+3, l.Y+4+5)
 	s.in.SetMouse(grab)
 	s.w.RunFrames(1)
@@ -225,7 +230,7 @@ func TestOverlayScrollbarsTakeNoRoomAndScrollAsClassicOnes(t *testing.T) {
 
 func TestAClickOnTheTrackPagesBySevenEighthsOfTheView(t *testing.T) {
 	s := newScroller(t)
-	l := s.list.Box()
+	l := s.doc.BorderBox(s.list)
 	s.in.SetMouse(geom.V2(l.X+l.W-10+2+3, l.Y+l.H-8))
 	s.w.RunFrames(1)
 	s.in.SetMouseButton(input.MouseLeft, true)
@@ -237,7 +242,7 @@ func TestAClickOnTheTrackPagesBySevenEighthsOfTheView(t *testing.T) {
 
 func TestAClickHeldOnTheTrackPagesOnUntilTheThumbReachesThePointer(t *testing.T) {
 	s := newScroller(t)
-	l := s.list.Box()
+	l := s.doc.BorderBox(s.list)
 	at := geom.V2(l.X+l.W-10+2+3, l.Y+l.H-30)
 	s.in.SetMouse(at)
 	s.w.RunFrames(1)
@@ -282,32 +287,32 @@ func TestFocusByKeyboardScrollsTheElementIntoViewByItsNearestEdge(t *testing.T) 
 	for range 3 {
 		s.key(input.KeyTab)
 	}
-	l, b := s.list.Box(), s.items[3].Box()
+	l, b := s.doc.BorderBox(s.list), s.doc.BorderBox(s.items[3])
 	assert.InDelta(t, l.Y+l.H, b.Y+b.H, 1e-3, "item 3 just shows at the bottom")
 	for range 3 {
 		s.key(input.KeyTab)
 	}
-	l, b = s.list.Box(), s.items[6].Box()
+	l, b = s.doc.BorderBox(s.list), s.doc.BorderBox(s.items[6])
 	assert.InDelta(t, l.Y+l.H, b.Y+b.H, 1e-3)
 	s.in.SetKey(input.KeyLeftShift, true)
 	for range 6 {
 		s.key(input.KeyTab)
 	}
 	s.in.SetKey(input.KeyLeftShift, false)
-	l, b = s.list.Box(), s.items[0].Box()
+	l, b = s.doc.BorderBox(s.list), s.doc.BorderBox(s.items[0])
 	assert.InDelta(t, l.Y, b.Y, 1e-3, "back up: item 0 at the top")
 }
 
 func TestWithNothingFocusedPageKeysScrollWhatIsUnderThePointer(t *testing.T) {
 	s := newScroller(t)
-	s.in.SetMouse(s.list.Box().Center())
+	s.in.SetMouse(s.doc.BorderBox(s.list).Center())
 	s.w.RunFrames(1)
 	s.key(input.KeyPageDown)
 	assert.InDelta(t, 87, s.scrolled(), 1e-3, "the list under the pointer")
 	s.key(input.KeyEnd)
 	assert.InDelta(t, 300, s.scrolled(), 1e-3)
 
-	o := s.outer.Box()
+	o := s.doc.BorderBox(s.outer)
 	s.in.SetMouse(geom.V2(o.X+o.W-20, o.Y+o.H-10))
 	s.w.RunFrames(1)
 	s.key(input.KeyPageDown)
@@ -326,7 +331,7 @@ func TestAFocusedScrollContainerPagesItself(t *testing.T) {
 
 func TestAPagingKeyIsTheGamesOnlyWhenNothingScrolled(t *testing.T) {
 	s := newScroller(t)
-	s.in.SetMouse(s.list.Box().Center())
+	s.in.SetMouse(s.doc.BorderBox(s.list).Center())
 	s.w.RunFrames(1)
 	s.in.SetKey(input.KeyPageDown, true)
 	s.w.RunFrames(1)
@@ -345,7 +350,7 @@ func TestAPagingKeyIsTheGamesOnlyWhenNothingScrolled(t *testing.T) {
 func TestADocumentSaysAndSetsWhereAScrollerIsScrolled(t *testing.T) {
 	s := newScroller(t)
 	assert.Equal(t, geom.Vec2{}, s.doc.Scroll(s.list))
-	s.wheel(s.list.Box().Center(), geom.V2(0, 1))
+	s.wheel(s.doc.BorderBox(s.list).Center(), geom.V2(0, 1))
 	assert.Equal(t, geom.V2(0, s.scrolled()), s.doc.Scroll(s.list), "what the wheel scrolled is read")
 	assert.Positive(t, s.scrolled())
 
@@ -391,7 +396,7 @@ func TestAScrollSetBeforeTheFirstLayoutIsKept(t *testing.T) {
 	win.Add(doc)
 	w := ember.New().AddEntities(win)
 	w.RunFrames(2)
-	assert.InDelta(t, 0, low.Box().Y, 1e-3)
+	assert.InDelta(t, 0, doc.BorderBox(low).Y, 1e-3)
 	doc.SetScroll(doc.HTML(), geom.V2(0, 1e6))
 	w.RunFrames(2)
 	assert.Equal(t, geom.V2(0, 1730), doc.Scroll(doc.HTML()), "and one past the end ends at it once laid out")
@@ -416,6 +421,6 @@ func TestAScriptScrollsNoBoxOfOverflowClip(t *testing.T) {
 
 	assert.Equal(t, geom.Vec2{}, doc.Scroll(row))
 	assert.Equal(t, geom.Vec2{}, doc.Scroll(column))
-	assert.InDelta(t, 0, first.Box().X, 1e-3, "the first child stays in view")
-	assert.InDelta(t, 100, second.Box().Y, 1e-3)
+	assert.InDelta(t, 0, doc.BorderBox(first).X, 1e-3, "the first child stays in view")
+	assert.InDelta(t, 100, doc.BorderBox(second).Y, 1e-3)
 }

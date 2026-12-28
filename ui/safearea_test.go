@@ -34,15 +34,15 @@ func TestAPageKeepsOutOfWhatThePhoneCovers(t *testing.T) {
 	w := ember.New().AddEntities(win)
 
 	w.RunFrames(2)
-	assert.Equal(t, geom.Rect{X: 1, Y: 59, W: 397, H: 100}, page.Box())
+	assert.Equal(t, geom.Rect{X: 1, Y: 59, W: 397, H: 100}, doc.BorderBox(page))
 
 	win.SyncSafeArea(platform.SafeArea{Left: 59, Right: 59, Bottom: 21})
 	w.RunFrames(2)
-	assert.Equal(t, geom.Rect{X: 59, W: 282, H: 100}, page.Box(), "the phone turned on its side")
+	assert.Equal(t, geom.Rect{X: 59, W: 282, H: 100}, doc.BorderBox(page), "the phone turned on its side")
 
 	doc.SetZoom(2)
 	w.RunFrames(2)
-	assert.InDelta(t, 29.5, page.Box().X, 0.01, "in the page's points")
+	assert.InDelta(t, 29.5, doc.BorderBox(page).X, 0.01, "in the page's points")
 }
 
 func TestAPageStandsOnTheKeyboard(t *testing.T) {
@@ -61,9 +61,9 @@ func TestAPageStandsOnTheKeyboard(t *testing.T) {
 	w := ember.New().AddEntities(win)
 
 	w.RunFrames(2)
-	assert.InDelta(t, 800-34-40, bar.Box().Y, 0.01, "on the home bar")
+	assert.InDelta(t, 800-34-40, doc.BorderBox(bar).Y, 0.01, "on the home bar")
 
 	win.SyncSafeArea(platform.SafeArea{Bottom: 34, Keyboard: 336})
 	w.RunFrames(2)
-	assert.InDelta(t, 800-336-40, bar.Box().Y, 0.01, "on the keyboard, which holds the home bar's height")
+	assert.InDelta(t, 800-336-40, doc.BorderBox(bar).Y, 0.01, "on the keyboard, which holds the home bar's height")
 }

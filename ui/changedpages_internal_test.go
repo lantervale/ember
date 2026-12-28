@@ -160,7 +160,7 @@ func samePlaces(t *testing.T, fresh *Document, want *Node, kept *Document, got *
 		return
 	}
 
-	sameRect(t, want.Box(), got.Box(), fmt.Sprintf("%s: %s %v", at, got.TagName(), got.Classes()))
+	sameRect(t, dom.BorderBoxOf(want), dom.BorderBoxOf(got), fmt.Sprintf("%s: %s %v", at, got.TagName(), got.Classes()))
 	for i, c := range got.Children() {
 		samePlaces(t, fresh, want.Children()[i], kept, c, at)
 	}

@@ -577,7 +577,7 @@ func hasWidth(n *Node) bool {
 func (d *Document) placeTargets() {
 	targets := d.targets[d.flip]
 	for i := range targets {
-		targets[i].Rect = targets[i].Key.Box()
+		targets[i].Rect = dom.BorderBoxOf(targets[i].Key)
 	}
 }
 
@@ -1557,7 +1557,7 @@ func (d *Document) along(n *Node, at geom.Vec2) float64 {
 	if b == nil {
 		return 0
 	}
-	r := n.Box()
+	r := dom.BorderBoxOf(n)
 	f := paint.RangeAlong(b, geom.V2(r.X, r.Y), at, paint.Controls(d.machine))
 	return min(max(f-d.grab, 0), 1)
 }
@@ -1571,7 +1571,7 @@ func (d *Document) controlParts(at geom.Vec2) {
 	}
 	n := d.hovered[0]
 	if b := d.tree.Of[n]; b != nil && b.Style != nil {
-		r := n.Box()
+		r := dom.BorderBoxOf(n)
 		d.overParts = paint.ControlPartsAt(b, geom.V2(r.X, r.Y), at, paint.Controls(d.machine))
 	}
 }

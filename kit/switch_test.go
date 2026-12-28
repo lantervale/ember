@@ -5,6 +5,7 @@ import (
 
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/stretchr/testify/assert"
@@ -25,7 +26,9 @@ func TestClickingASwitchOrItsTextFlipsIt(t *testing.T) {
 	track := kit.SwitchTrack(sw)
 	s.click(track)
 	assert.True(t, s.doc.Checked(track))
-	s.clickAt(sw.Box().Center().Add(sw.Box().Center().Sub(track.Box().Center()).Scale(0.5)))
+	middle := s.doc.BorderBox(sw).Center()
+	beside := middle.Sub(s.doc.BorderBox(track).Center())
+	s.clickAt(middle.Add(beside.Scale(0.5)))
 	assert.False(t, s.doc.Checked(track))
 	assert.Len(t, *changes, 2)
 	s.doc.Focus(track)
@@ -38,10 +41,10 @@ func TestASwitchIsEmberUIsTrack(t *testing.T) {
 	sw := kit.Switch("Music")
 	l := kit.Label("Music")
 	show(t, sw, l)
-	track := kit.SwitchTrack(sw).Box()
+	track := dom.BorderBoxOf(kit.SwitchTrack(sw))
 	assert.Equal(t, float32(34), track.W)
 	assert.Equal(t, float32(18), track.H)
-	assert.InDelta(t, 34+8+l.Box().W, sw.Box().W, 0.5)
+	assert.InDelta(t, 34+8+dom.BorderBoxOf(l).W, dom.BorderBoxOf(sw).W, 0.5)
 }
 
 func TestADisabledSwitchNeverFlips(t *testing.T) {

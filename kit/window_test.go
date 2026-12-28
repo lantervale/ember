@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 )
@@ -24,7 +25,8 @@ func TestAWindowHasItsBarThenToolbarBodyAndFooter(t *testing.T) {
 	assert.Same(t, tb, w.Children()[1])
 	assert.True(t, w.Children()[2].HasClass("kit-body"))
 	assert.Same(t, ft, w.Children()[3])
-	assert.Greater(t, text.Box().Y, bar.Box().Y+bar.Box().H, "the body under the bar and toolbar")
+	assert.Greater(t, s.doc.BorderBox(text).Y, s.doc.BorderBox(bar).Y+s.doc.BorderBox(bar).H,
+		"the body under the bar and toolbar")
 	assert.Equal(t, automation.RoleButton, s.element(t, "close").Role)
 	assert.Equal(t, automation.RoleButton, s.element(t, "zoom").Role)
 }
@@ -32,7 +34,7 @@ func TestAWindowHasItsBarThenToolbarBodyAndFooter(t *testing.T) {
 func TestAClosedWindowShowsNothing(t *testing.T) {
 	w := kit.Window("Inspector", kit.Label("Tile 12"))
 	show(t, w)
-	assert.Zero(t, w.Box().W)
+	assert.Zero(t, dom.BorderBoxOf(w).W)
 }
 
 func TestACompactWindowHasASmallerBar(t *testing.T) {
@@ -41,7 +43,7 @@ func TestACompactWindowHasASmallerBar(t *testing.T) {
 	s.doc.Show(full)
 	s.doc.Show(small)
 	s.frames(2)
-	assert.Less(t, small.Children()[0].Box().H, full.Children()[0].Box().H)
+	assert.Less(t, s.doc.BorderBox(small.Children()[0]).H, s.doc.BorderBox(full.Children()[0]).H)
 }
 
 func TestAKitWindowIsDraggedFromTheCentre(t *testing.T) {
@@ -49,8 +51,8 @@ func TestAKitWindowIsDraggedFromTheCentre(t *testing.T) {
 	s := show(t, w)
 	s.doc.Show(w)
 	s.frames(2)
-	before := w.Box()
-	bar := w.Children()[0].Box()
+	before := s.doc.BorderBox(w)
+	bar := s.doc.BorderBox(w.Children()[0])
 	s.in.SetMouse(geom.V2(bar.X+bar.W/2, bar.Y+bar.H/2))
 	s.frames(1)
 	s.in.SetMouseButton(input.MouseLeft, true)
@@ -59,9 +61,9 @@ func TestAKitWindowIsDraggedFromTheCentre(t *testing.T) {
 	s.frames(1)
 	s.in.SetMouseButton(input.MouseLeft, false)
 	s.frames(2)
-	assert.InDelta(t, before.X-30, w.Box().X, 0.01)
-	assert.InDelta(t, before.Y+20, w.Box().Y, 0.01)
-	assert.InDelta(t, before.W, w.Box().W, 0.01, "placed, it keeps its size")
+	assert.InDelta(t, before.X-30, s.doc.BorderBox(w).X, 0.01)
+	assert.InDelta(t, before.Y+20, s.doc.BorderBox(w).Y, 0.01)
+	assert.InDelta(t, before.W, s.doc.BorderBox(w).W, 0.01, "placed, it keeps its size")
 }
 
 func TestAKitWindowZoomedFillsTheWindowEvenMinimised(t *testing.T) {
@@ -71,8 +73,8 @@ func TestAKitWindowZoomedFillsTheWindowEvenMinimised(t *testing.T) {
 	s.frames(2)
 	zoom := w.Children()[0].Children()[0].Children()[2]
 	s.click(zoom)
-	assert.Equal(t, float32(400), w.Box().W)
-	assert.Equal(t, float32(300), w.Box().H)
+	assert.Equal(t, float32(400), s.doc.BorderBox(w).W)
+	assert.Equal(t, float32(300), s.doc.BorderBox(w).H)
 }
 
 func TestAUnifiedToolbarStandsForTheTitleBar(t *testing.T) {
@@ -84,17 +86,18 @@ func TestAUnifiedToolbarStandsForTheTitleBar(t *testing.T) {
 	tb := w.Children()[0]
 	assert.True(t, tb.HasClass("kit-toolbar"), "no title bar: the toolbar comes first")
 	assert.Equal(t, automation.RoleButton, s.element(t, "close").Role, "the lights are in the toolbar")
-	assert.Greater(t, back.Box().X, tb.Box().X+60, "after the lights")
-	before := w.Box()
-	s.in.SetMouse(geom.V2(tb.Box().X+tb.Box().W-10, tb.Box().Y+tb.Box().H/2))
+	assert.Greater(t, s.doc.BorderBox(back).X, s.doc.BorderBox(tb).X+60, "after the lights")
+	before := s.doc.BorderBox(w)
+	s.in.SetMouse(geom.V2(s.doc.BorderBox(tb).X+s.doc.BorderBox(tb).W-10, s.doc.BorderBox(tb).Y+s.doc.BorderBox(tb).H/2))
 	s.frames(1)
 	s.in.SetMouseButton(input.MouseLeft, true)
 	s.frames(1)
-	s.in.SetMouse(geom.V2(tb.Box().X+tb.Box().W-30, tb.Box().Y+tb.Box().H/2+15))
+	s.in.SetMouse(geom.V2(s.doc.BorderBox(tb).X+s.doc.BorderBox(tb).W-30,
+		s.doc.BorderBox(tb).Y+s.doc.BorderBox(tb).H/2+15))
 	s.frames(1)
 	s.in.SetMouseButton(input.MouseLeft, false)
 	s.frames(2)
-	assert.InDelta(t, before.X-20, w.Box().X, 0.01, "the toolbar drags the window")
+	assert.InDelta(t, before.X-20, s.doc.BorderBox(w).X, 0.01, "the toolbar drags the window")
 	clicks := watch[ui.Clicked](s)
 	s.click(back)
 	assert.Len(t, *clicks, 1, "its buttons still click")

@@ -19,7 +19,7 @@ func titled(t *testing.T) (*live, *ui.Node) {
 	t.Helper()
 	row, link, _ := titledRow()
 	l := liveDoc(t, row)
-	l.rest(link.Box().Center(), 40)
+	l.rest(l.doc.BorderBox(link).Center(), 40)
 	tip := l.doc.TitleTip()
 	require.NotNil(t, tip)
 
@@ -41,7 +41,7 @@ func TestATitlesTipIsNoneOfThePagesNodes(t *testing.T) {
 		assert.NotSame(t, tip, n)
 		return true
 	})
-	assert.Positive(t, tip.Box().W, "it is laid out all the same")
+	assert.Positive(t, l.doc.BorderBox(tip).W, "it is laid out all the same")
 }
 
 func TestATipThatShowsLeavesTheLastChildTheLast(t *testing.T) {
@@ -54,11 +54,11 @@ func TestATipThatShowsLeavesTheLastChildTheLast(t *testing.T) {
 
 func TestASheetAddedWhileATipShowsStylesIt(t *testing.T) {
 	l, tip := titled(t)
-	before := tip.Box()
+	before := l.doc.BorderBox(tip)
 	css.AddSheet(l.doc, ".ember-title-tip { padding: 20px; color: #0f0 }")
 	l.frames(2)
 
-	assert.Greater(t, tip.Box().H, before.H)
+	assert.Greater(t, l.doc.BorderBox(tip).H, before.H)
 	assert.Equal(t, "#0f0", shownValue(l, tip, "color"))
 }
 
@@ -92,7 +92,7 @@ func TestATipsGeneratedBoxCountsAndQuotes(t *testing.T) {
 	css.AddSheet(l.doc, `
 		.ember-title-tip { counter-increment: tips }
 		.ember-title-tip::before { content: counter(tips) open-quote }`)
-	l.rest(link.Box().Center(), 40)
+	l.rest(l.doc.BorderBox(link).Center(), 40)
 	tip := l.doc.TitleTip()
 	require.NotNil(t, tip)
 

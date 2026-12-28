@@ -24,8 +24,8 @@ func TestADisclosureShowsOnlyItsDiscloserWhileClosed(t *testing.T) {
 	s := stageOf(quest)
 
 	assert.False(t, s.doc.Open(quest))
-	assert.Greater(t, title.Box().W, float32(0))
-	assert.Zero(t, text.Box().W)
+	assert.Greater(t, s.doc.BorderBox(title).W, float32(0))
+	assert.Zero(t, s.doc.BorderBox(text).W)
 }
 
 func TestAClickOnTheDiscloserEnterAndSpaceOpenAndCloseIt(t *testing.T) {
@@ -34,7 +34,7 @@ func TestAClickOnTheDiscloserEnterAndSpaceOpenAndCloseIt(t *testing.T) {
 
 	s.click(title)
 	assert.True(t, s.doc.Open(quest), "a click")
-	assert.Greater(t, text.Box().W, float32(0))
+	assert.Greater(t, s.doc.BorderBox(text).W, float32(0))
 
 	s.key(input.KeyEnter)
 	assert.False(t, s.doc.Open(quest), "Enter with the focus")

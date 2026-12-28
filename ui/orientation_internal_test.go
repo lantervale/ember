@@ -55,7 +55,8 @@ func TestAPictureIsTurnedByItsExifOrientation(t *testing.T) {
 	w := ember.New().AddEntities(win)
 	w.RunFrames(2)
 
-	assert.Equal(t, geom.V2(30, 40), geom.V2(photo.Box().W, photo.Box().H), "laid out upright, its sides swapped")
+	assert.Equal(t, geom.V2(30, 40), geom.V2(d.BorderBox(photo).W, d.BorderBox(photo).H),
+		"laid out upright, its sides swapped")
 	tex := d.image("photo.png")
 	require.NotNil(t, tex)
 	assert.Equal(t, geom.V2(30, 40), tex.Size(), "drawn upright")
@@ -71,7 +72,7 @@ func TestAFetchedPictureIsTurnedByItsExifOrientation(t *testing.T) {
 	d.fetching.Wait()
 	d.Layout(geom.V2(200, 100))
 
-	assert.Equal(t, geom.V2(30, 40), geom.V2(photo.Box().W, photo.Box().H), "laid out upright once it lands")
+	assert.Equal(t, geom.V2(30, 40), geom.V2(d.BorderBox(photo).W, d.BorderBox(photo).H), "laid out upright once it lands")
 }
 
 func TestImageOrientationNoneShowsAPictureAsStored(t *testing.T) {
@@ -88,8 +89,9 @@ func TestImageOrientationNoneShowsAPictureAsStored(t *testing.T) {
 	w := ember.New().AddEntities(win)
 	w.RunFrames(2)
 
-	assert.Equal(t, geom.V2(30, 40), geom.V2(upright.Box().W, upright.Box().H), "from-image, the default")
-	assert.Equal(t, geom.V2(40, 30), geom.V2(stored.Box().W, stored.Box().H), "none: as its pixels are stored")
+	assert.Equal(t, geom.V2(30, 40), geom.V2(d.BorderBox(upright).W, d.BorderBox(upright).H), "from-image, the default")
+	assert.Equal(t, geom.V2(40, 30), geom.V2(d.BorderBox(stored).W, d.BorderBox(stored).H),
+		"none: as its pixels are stored")
 	assert.Equal(t, 6, d.ImageOrientation("photo.png"))
 	assert.Equal(t, 1, d.ImageOrientation("missing.png"))
 }

@@ -46,6 +46,6 @@ func TestAGridInAGridIsAsNarrowAsItsItemsMayBe(t *testing.T) {
 
 		d.Layout(geom.V2(1200, 800))
 
-		assert.InDelta(t, c.want, page.Box().W, 0.1, "%s | %s | %s", c.page, c.item, c.box)
+		assert.InDelta(t, c.want, d.BorderBox(page).W, 0.1, "%s | %s | %s", c.page, c.item, c.box)
 	}
 }

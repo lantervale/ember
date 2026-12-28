@@ -24,14 +24,14 @@ func TestACellLeavesTheWidthAnotherRowGaveIt(t *testing.T) {
 	`))
 	d.Body().Append(table)
 	d.Layout(size)
-	place, next := first.Box(), beside.Box()
+	place, next := d.BorderBox(first), d.BorderBox(beside)
 
 	other.AddClass("inline")
 	d.Layout(size)
-	require.Greater(t, first.Box().W, place.W, "the other row widens it")
+	require.Greater(t, d.BorderBox(first).W, place.W, "the other row widens it")
 
 	other.RemoveClass("inline")
 	d.Layout(size)
-	assert.Equal(t, place, first.Box())
-	assert.Equal(t, next, beside.Box())
+	assert.Equal(t, place, d.BorderBox(first))
+	assert.Equal(t, next, d.BorderBox(beside))
 }

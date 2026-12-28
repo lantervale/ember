@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/lantervale/ember/css"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
@@ -18,21 +19,22 @@ func TestAStatusBarReadsItsTextAndDotsUnsavedWork(t *testing.T) {
 	assert.Equal(t, "walls.tsj · 41 tiles · 3 shapes", kit.Status(bar))
 	assert.False(t, kit.Dot(bar))
 	text := bar.Children()[0]
-	assert.Greater(t, zoom.Box().X, text.Box().X, "added elements come after the text")
+	assert.Greater(t, s.doc.BorderBox(zoom).X, s.doc.BorderBox(text).X, "added elements come after the text")
 
 	kit.SetDot(bar, true)
 	kit.SetStatus(bar, "props.tsj · 42 tiles · edited")
 	s.frames(2)
 	assert.True(t, kit.Dot(bar))
 	dot := bar.Children()[2]
-	assert.Greater(t, dot.Box().W, float32(0), "the dot shows while something is unsaved")
-	assert.Greater(t, dot.Box().X, zoom.Box().X, "at the bar's right")
+	assert.Greater(t, s.doc.BorderBox(dot).W, float32(0), "the dot shows while something is unsaved")
+	assert.Greater(t, s.doc.BorderBox(dot).X, s.doc.BorderBox(zoom).X, "at the bar's right")
 	assert.Equal(t, "props.tsj · 42 tiles · edited", kit.Status(bar))
-	assert.InDelta(t, bar.Box().X+bar.Box().W, dot.Box().X+dot.Box().W+2, 0.01, "its margin box ends the bar")
+	assert.InDelta(t, s.doc.BorderBox(bar).X+s.doc.BorderBox(bar).W, s.doc.BorderBox(dot).X+s.doc.BorderBox(dot).W+2,
+		0.01, "its margin box ends the bar")
 
 	kit.SetDot(bar, false)
 	s.frames(2)
-	assert.Zero(t, bar.Children()[2].Box().W)
+	assert.Zero(t, s.doc.BorderBox(bar.Children()[2]).W)
 }
 
 func TestALongStatusIsCutAtItsEnd(t *testing.T) {
@@ -40,7 +42,8 @@ func TestALongStatusIsCutAtItsEnd(t *testing.T) {
 	css.SetStyle(bar, "width: 200px")
 	show(t, bar)
 	text := bar.Children()[0]
-	assert.LessOrEqual(t, text.Box().X+text.Box().W, bar.Box().X+bar.Box().W, "the text stays in the bar")
+	assert.LessOrEqual(t, dom.BorderBoxOf(text).X+dom.BorderBoxOf(text).W, dom.BorderBoxOf(bar).X+dom.BorderBoxOf(bar).W,
+		"the text stays in the bar")
 }
 
 func TestAStatusBarTakesArgs(t *testing.T) {

@@ -42,11 +42,11 @@ func TestWhatAnElementHoldsStandsInItsMiddle(t *testing.T) {
 	doc.Body().Append(column)
 	doc.Layout(geom.V2(640, 480))
 
-	middle := row.Box().Center()
-	assert.Equal(t, middle, left.Box().Center().Add(geom.V2(20, 0)))
-	assert.Equal(t, middle, right.Box().Center().Sub(geom.V2(20, 0)))
+	middle := doc.BorderBox(row).Center()
+	assert.Equal(t, middle, doc.BorderBox(left).Center().Add(geom.V2(20, 0)))
+	assert.Equal(t, middle, doc.BorderBox(right).Center().Sub(geom.V2(20, 0)))
 
-	middle = column.Box().Center()
-	assert.Equal(t, middle, above.Box().Center().Add(geom.V2(0, 10)))
-	assert.Equal(t, middle, below.Box().Center().Sub(geom.V2(0, 10)))
+	middle = doc.BorderBox(column).Center()
+	assert.Equal(t, middle, doc.BorderBox(above).Center().Add(geom.V2(0, 10)))
+	assert.Equal(t, middle, doc.BorderBox(below).Center().Sub(geom.V2(0, 10)))
 }

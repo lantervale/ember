@@ -12,6 +12,7 @@ import (
 	"github.com/lantervale/ember/css"
 	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/html"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/platform"
 	"github.com/lantervale/ember/ui"
@@ -47,7 +48,7 @@ func samples(t *testing.T, css string) fstest.MapFS {
 	return files
 }
 
-func size(n *ui.Node) geom.Vec2 { return geom.V2(n.Box().W, n.Box().H) }
+func size(n *ui.Node) geom.Vec2 { return geom.V2(dom.BorderBoxOf(n).W, dom.BorderBoxOf(n).H) }
 
 func TestAnSVGImgTakesTheSizeItsFileAsksFor(t *testing.T) {
 	d := usual.Document(css.Stylesheet(samples(t, ""), "page.css"))
@@ -84,7 +85,7 @@ func TestAViewBoxAloneTakesTheRoomOfAFlexRowAndOfAnAbsoluteBox(t *testing.T) {
 	d.Layout(geom.V2(800, 900))
 	assert.Equal(t, geom.V2(500, 250), size(alone), "the row's width")
 	assert.Equal(t, geom.V2(300, 150), size(pair[0]), "no narrower than the row, whatever the items beside")
-	assert.Equal(t, float32(300), pair[1].Box().X)
+	assert.Equal(t, float32(300), d.BorderBox(pair[1]).X)
 	assert.Equal(t, geom.V2(240, 120), size(free), "its containing block's width")
 	assert.Equal(t, geom.V2(200, 100), size(between), "between its insets")
 	assert.Equal(t, geom.V2(200, 100), size(high), "a picture of its own size keeps it between insets")

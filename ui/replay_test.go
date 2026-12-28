@@ -83,7 +83,7 @@ func TestAColourOnlyHoverRepaints(t *testing.T) {
 	b := html.Button(ui.Text("Save"))
 	p := replayPage(t, b)
 	before := p.vertices()
-	p.win.Input().SetMouse(b.Box().Center())
+	p.win.Input().SetMouse(p.doc.BorderBox(b).Center())
 	_, repaints := p.frames(2)
 	assert.NotZero(t, repaints)
 	assert.NotEqual(t, before, p.vertices(), "the hover's background shows")

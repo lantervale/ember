@@ -9,6 +9,7 @@ import (
 	"github.com/lantervale/ember/automation"
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/input"
+	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
 	"github.com/lantervale/ember/ui/style"
@@ -20,7 +21,8 @@ func TestATitledPanelPutsItsTitleAboveItsChildren(t *testing.T) {
 	show(t, p)
 	title := p.Children()[0]
 	assert.Equal(t, "Settings", title.Text())
-	assert.Equal(t, title.Box().Y+title.Box().H, body.Box().Y, "the children start under the bar")
+	assert.Equal(t, dom.BorderBoxOf(title).Y+dom.BorderBoxOf(title).H, dom.BorderBoxOf(body).Y,
+		"the children start under the bar")
 }
 
 func TestACollapsiblePanelFoldsToItsTitle(t *testing.T) {
@@ -29,14 +31,14 @@ func TestACollapsiblePanelFoldsToItsTitle(t *testing.T) {
 	s := show(t, p)
 	toggled := watch[ui.Toggled](s)
 	assert.Equal(t, automation.RoleButton, s.element(t, "Lights").Role, "its bar presses")
-	open := p.Box().H
+	open := s.doc.BorderBox(p).H
 	s.click(p.Children()[0])
 	assert.Len(t, *toggled, 1)
-	assert.Less(t, p.Box().H, open, "folded to its bar")
-	assert.Zero(t, body.Box().H, "its children are hidden")
+	assert.Less(t, s.doc.BorderBox(p).H, open, "folded to its bar")
+	assert.Zero(t, s.doc.BorderBox(body).H, "its children are hidden")
 	s.click(p.Children()[0])
 	assert.Len(t, *toggled, 2)
-	assert.Equal(t, open, p.Box().H)
+	assert.Equal(t, open, s.doc.BorderBox(p).H)
 }
 
 func TestACardIsPressedByThePointerAndByKeys(t *testing.T) {
@@ -57,8 +59,8 @@ func TestACardIsPaddedAsEmberUIs(t *testing.T) {
 	l := kit.Label("New game")
 	c := kit.Card(l)
 	show(t, c)
-	assert.InDelta(t, c.Box().X+24+1, l.Box().X, 0.5, "24 of padding inside a 1 px edge")
-	assert.InDelta(t, c.Box().Y+20+1, l.Box().Y, 0.5)
+	assert.InDelta(t, dom.BorderBoxOf(c).X+24+1, dom.BorderBoxOf(l).X, 0.5, "24 of padding inside a 1 px edge")
+	assert.InDelta(t, dom.BorderBoxOf(c).Y+20+1, dom.BorderBoxOf(l).Y, 0.5)
 }
 
 func TestGlowFollowsEmberUIsFalloff(t *testing.T) {
@@ -89,10 +91,10 @@ func TestACollapsiblePanelOpenedFromCodeStaysOpen(t *testing.T) {
 	s.doc.SetOpen(p, true)
 	s.frames(3)
 	assert.True(t, s.doc.Open(p))
-	assert.Equal(t, float32(40), body.Box().H, "its children shown, frames later")
+	assert.Equal(t, float32(40), s.doc.BorderBox(body).H, "its children shown, frames later")
 	assert.Empty(t, *toggled, "without events, as SetChecked")
 	s.doc.SetOpen(p, false)
 	s.frames(2)
 	assert.False(t, s.doc.Open(p))
-	assert.Zero(t, body.Box().H)
+	assert.Zero(t, s.doc.BorderBox(body).H)
 }

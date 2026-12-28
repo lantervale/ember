@@ -41,9 +41,9 @@ body { margin: 0; }
 
 	_, shown, _ := ui.Generated(d, item2, false)
 	assert.Equal(t, "0", shown, "the increment inside the container stays inside it")
-	assert.Equal(t, ref.Box().W, item2.Box().W, "one glyph wide")
-	assert.Equal(t, float32(200), item1.Box().W+item2.Box().W)
-	assert.Equal(t, item1.Box().W, container.Box().W)
+	assert.Equal(t, d.BorderBox(ref).W, d.BorderBox(item2).W, "one glyph wide")
+	assert.Equal(t, float32(200), d.BorderBox(item1).W+d.BorderBox(item2).W)
+	assert.Equal(t, d.BorderBox(item1).W, d.BorderBox(container).W)
 	green, _ := css.ComputedValue(d, ref, "background-color")
 	background, _ := css.ComputedValue(d, inner, "background-color")
 	assert.Equal(t, green, background, "the container is wider than 125px, so its query holds")

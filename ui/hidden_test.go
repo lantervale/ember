@@ -18,8 +18,8 @@ func TestTextKeptUnderANewlyHiddenElementIsNeitherRecordedHitNorPlaced(t *testin
 	panel := html.Div(ui.ID("panel"), inner)
 	l := liveDoc(t, panel)
 	text := press.Children()[0]
-	at := press.Box().Center()
-	require.NotZero(t, text.Box().W, "shown, the text is placed")
+	at := l.doc.BorderBox(press).Center()
+	require.NotZero(t, l.doc.BorderBox(text).W, "shown, the text is placed")
 
 	panel.SetAttr("style", "display: none")
 	l.frames(2)
@@ -39,5 +39,5 @@ func TestTextKeptUnderANewlyHiddenElementIsNeitherRecordedHitNorPlaced(t *testin
 	assert.Empty(t, l.clicks, "a click where it stood presses nothing")
 	_, ok := l.doc.BoxOf(text)
 	assert.False(t, ok, "BoxOf reports no box for the text")
-	assert.Equal(t, geom.Rect{}, text.Box(), "nor does its Box")
+	assert.Equal(t, geom.Rect{}, l.doc.BorderBox(text), "nor does its Box")
 }

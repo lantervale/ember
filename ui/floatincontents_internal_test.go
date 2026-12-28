@@ -19,5 +19,5 @@ func TestAFloatInAnAbsoluteElementOfNoBoxIsPlaced(t *testing.T) {
 	d.Body().Append(Div(Span(Div(Class("without"), float), Text("words"))))
 	d.Layout(geom.V2(400, 300))
 
-	assert.Equal(t, geom.Rect{X: 8, Y: 8, W: 30, H: 10}, float.Box())
+	assert.Equal(t, geom.Rect{X: 8, Y: 8, W: 30, H: 10}, d.BorderBox(float))
 }
