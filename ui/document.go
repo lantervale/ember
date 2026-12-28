@@ -219,6 +219,11 @@ type Document struct {
 	initialFont computed.Font
 	// instant is whether the user's scrolls move at once (scrollmotion.go).
 	instant bool
+	// picturePlay is how the Document plays its animated pictures, and
+	// playedAs how the window's had them play at the last frame
+	// (pictureplay.go).
+	picturePlay PicturePlay
+	playedAs    PicturePlay
 }
 
 // DocumentOption configures a Document.
