@@ -349,7 +349,7 @@ The cascade, animations, fonts, values, filters, clips and masks, forms, anchors
 | a corner or a centre in `-webkit-linear-gradient()`, `-webkit-gradient()`, the prefixed repeating gradients | keep their warning under `ui.BrowserSheets()`: Chrome reads them and ui cannot |
 | a colour out of sRGB (`color(display-p3 1 0 0)`, a far `lab()`) | clipped to sRGB, as Chrome draws it on an sRGB display; ui draws no wider gamut |
 | a `line-height` adding a percentage to a `sign()` of one (`calc(20px * sign(50% - 49px) + 150%)`) | the sum, the percentage outside `sign()` of the font size, where Chrome computes `0px` |
-| `currentcolor` in a gradient, `color-mix()` or a relative colour, while the element's `color` fades | drawn in the colour before the fade until it ends, where Chrome follows it at each frame; read right by `getComputedStyle`, but not in a keyframe |
+| `currentcolor` in a `cross-fade()`, or in an `image()` anywhere but a background, while the element's `color` fades | drawn in the colour before the fade until it ends, where Chrome follows it at each frame: the picture is composed once, by its address |
 | `currentColor` in `color-mix()` or a relative colour, inherited | worked out on the element that declares it, where Chrome keeps the function and works it out again on each child that inherits it |
 | `min()` and `max()` of percentages alone (`min(1%, 2%, 3%)`) read back by a page | worked out by light to one value before ui is asked, where Chrome keeps the function until the percentage is resolved, writes `min(1%)` as `calc(1%)` and `-0%` as `0%` |
 | `fill` and `stroke` on an element of the Document (`fill: Canvas` on a `div`) | not properties ui knows: dropped, where Chrome computes and inherits them; an `svg` picture reads its own |

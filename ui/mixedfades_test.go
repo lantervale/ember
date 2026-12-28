@@ -15,6 +15,7 @@ import (
 	"github.com/lantervale/ember/html"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/ui"
 )
 
@@ -93,16 +94,70 @@ func TestAMixOfCurrentColourFollowsAFade(t *testing.T) {
 	}
 }
 
-// unseen are the fields that say how a style was reached, the animations' own among them, and the lists of rule colours, of
-// which only the first is drawn, held apart.
+// Whatever property reads the element's colour in an expression, it follows: each that takes
+// one of these values, on an element whose colour comes from one that fades.
+func TestEveryMixOfCurrentColourFollowsAFade(t *testing.T) {
+	const mix = "color-mix(in srgb, currentcolor, blue)"
+	values := []string{
+		mix,
+		"linear-gradient(currentcolor, red)",
+		"image(currentcolor)",
+		"cross-fade(linear-gradient(currentcolor, red), linear-gradient(red, " + mix + "))",
+		"1px 1px 2px " + mix,
+		"drop-shadow(1px 1px " + mix + ")",
+		mix + " " + mix,
+	}
+	var said []string
+	for _, property := range properties.Order {
+		for _, value := range values {
+			said = append(said, property+": "+value)
+		}
+	}
+	shown := func(color, animation string) []*computed.Computed {
+		up := html.Div(ui.ID("up"))
+		for _, declaration := range said {
+			up.Append(html.P(ui.Attr("style", declaration)))
+		}
+		l := liveDocWith(t, []ui.DocumentOption{ui.BrowserSheets(), css.CSS(`
+			#up { color: ` + color + `; animation: ` + animation + `; }
+			@keyframes fades { from, to { color: rgb(50, 100, 30); } }
+		`)}, up)
+		l.frames(3)
+		var styles []*computed.Computed
+		for _, n := range up.Children() {
+			styles = append(styles, dom.Data(n).Shown)
+		}
+
+		return styles
+	}
+
+	want := shown("rgb(50, 100, 30)", "none")
+	plain := shown("rgb(9, 9, 9)", "none")
+	got := shown("rgb(9, 9, 9)", "fades 1s linear -0.5s paused")
+
+	seen := map[string]bool{}
+	for i, declaration := range said {
+		property, _, _ := strings.Cut(declaration, ":")
+		if want[i].MixesCurrent != 0 {
+			seen[property] = true
+			assert.NotEmpty(t, apart("", reflect.ValueOf(want[i]), reflect.ValueOf(plain[i])), declaration)
+		}
+		assert.Empty(t, apart("", reflect.ValueOf(want[i]), reflect.ValueOf(got[i])), declaration)
+	}
+	assert.Greater(t, len(seen), 20, "properties that mix")
+}
+
+// unseen are the fields that say how a style was reached, the animations' own among them;
+// the lists of rule colours, of which only the first is drawn, held apart; and the Fades of
+// a composed picture, which keeps the colour of before a fade, as its address says.
 //
 //nolint:gochecknoglobals // the fields' names
-var unseen = []string{"Reads", "ColorInherited", "AnimationLists", "ColumnRuleColors", "RowRuleColors"}
+var unseen = []string{"Reads", "ColorInherited", "AnimationLists", "ColumnRuleColors", "RowRuleColors", "Fades"}
 
 // apart is the first field two values differ in, a float by more than a colour's rounding,
 // "" for none, those unseen left out.
 func apart(at string, a, b reflect.Value) string {
-	switch a.Kind() {
+	switch a.Kind() { //nolint:exhaustive // the others compare whole
 	case reflect.Pointer, reflect.Interface:
 		if a.IsNil() || b.IsNil() {
 			return differs(at, a.IsNil() == b.IsNil())
@@ -134,6 +189,10 @@ func apart(at string, a, b reflect.Value) string {
 		return ""
 	case reflect.Float32, reflect.Float64:
 		return differs(at, math.Abs(a.Float()-b.Float()) < 1e-5 || a.Float() == b.Float())
+	case reflect.String:
+		composed := computed.IsFadeAddress(a.String()) && computed.IsFadeAddress(b.String())
+
+		return differs(at, composed || a.String() == b.String())
 	default:
 		return differs(at, reflect.DeepEqual(a.Interface(), b.Interface()))
 	}
@@ -145,4 +204,24 @@ func differs(at string, same bool) string {
 	}
 
 	return at
+}
+
+// The picture of a cross-fade() anywhere but a background is composed once, under an address
+// of its own: a fade does not have another composed at each frame.
+func TestAComposedPictureStaysThroughAFade(t *testing.T) {
+	n := html.P()
+	l := liveDocWith(t, []ui.DocumentOption{ui.BrowserSheets(), css.CSS(`
+		p {
+			border-image-source: image(currentcolor);
+			background: linear-gradient(currentcolor, red);
+			animation: fades 1s linear;
+		}
+		@keyframes fades { from { color: blue; } to { color: green; } }
+	`)}, n)
+	l.frames(10)
+
+	of := dom.Data(n)
+	assert.True(t, computed.IsFadeAddress(of.Style.BorderImage.Source))
+	assert.Equal(t, of.Style.BorderImage.Source, of.Shown.BorderImage.Source)
+	assert.NotEqual(t, of.Style.BackgroundImages, of.Shown.BackgroundImages)
 }

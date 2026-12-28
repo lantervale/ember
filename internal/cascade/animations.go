@@ -572,9 +572,9 @@ type probing struct {
 	customs *computed.Customs
 	// over is what stands on the style besides, nil for nothing.
 	over func(n *dom.Node) []override
-	// tint is the colour the element has in place of its own, nil for that, and shown has
+	// tint is the colour the element shows in place of its own, nil for that, and shown has
 	// it inherit from what its parent shows.
-	tint  *color.Color
+	tint  *tint
 	shown bool
 }
 

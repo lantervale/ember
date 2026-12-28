@@ -2,6 +2,7 @@ package cascade
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/lantervale/ember/color"
 	"github.com/lantervale/ember/internal/computed"
@@ -18,34 +19,35 @@ import (
 // mixing are the longhands that may read the element's colour in an expression. color's is
 // that of the parent.
 //
-//nolint:gochecknoglobals,goconst // the longhands' names
-var mixing = []string{
-	computed.PropColor,
-	"background-color",
-	"background-image",
-	"border-top-color",
-	"border-right-color",
-	"border-bottom-color",
-	"border-left-color",
-	"border-image-source",
-	"outline-color",
-	"text-decoration-color",
-	"-webkit-text-stroke-color",
-	"-webkit-text-fill-color",
-	"caret-color",
-	"accent-color",
-	computed.PropColumnRuleColor,
-	computed.PropRowRuleColor,
-	computed.PropEmphasisColor,
-	"list-style-image",
-	"mask-image",
-	"box-shadow",
-	"text-shadow",
-	"filter",
-	"backdrop-filter",
-	"scrollbar-color",
-	"content",
-}
+//nolint:gochecknoglobals // the longhands' names
+var mixing = strings.Fields(`
+	color
+	background-color
+	background-image
+	border-top-color
+	border-right-color
+	border-bottom-color
+	border-left-color
+	border-image-source
+	outline-color
+	text-decoration-color
+	-webkit-text-stroke-color
+	-webkit-text-fill-color
+	caret-color
+	accent-color
+	column-rule-color
+	row-rule-color
+	text-emphasis-color
+	list-style-image
+	mask-image
+	mask-border-source
+	box-shadow
+	text-shadow
+	filter
+	backdrop-filter
+	scrollbar-color
+	content
+`)
 
 // mixBits are the bits of the longhands of mixing in Computed.MixesCurrent, by their place in
 // longhands, zero for the others; mixesInherited those of the inherited ones, and
@@ -83,16 +85,36 @@ type frame struct {
 	moving bool
 }
 
+// tint is a colour an element shows, now, in place of the one its style has, own.
+type tint struct {
+	now, own color.Color
+}
+
+// composing has the pictures composed until the function it gives is called take the colour
+// of the element's own style. The table of composed pictures is the program's, and small: a
+// new one at each frame of a fade would push out those of other elements.
+func (x *ctx) composing() func() {
+	shown, asked := x.c.Color, x.asked
+	if x.tint != nil {
+		x.c.Color = x.tint.own
+	}
+
+	return func() { x.c.Color, x.asked = shown, asked }
+}
+
 // mixedIn is n's style with the declarations of f over its own, nil for none, worked out
 // where the element's colour is c, or its own by its parent's now for a nil c. What it
 // inherits is what its parent shows.
 func (t *Transitions) mixedIn(n *dom.Node, f *frame, c *color.Color) *computed.Computed {
+	t.mixed++
 	p := probing{
 		off:   t.off,
 		env:   &t.env,
 		vars:  &t.vars,
-		tint:  c,
 		shown: true,
+	}
+	if c != nil {
+		p.tint = &tint{now: *c, own: dom.Data(n).Style.Color}
 	}
 	if f != nil {
 		if f.moving {

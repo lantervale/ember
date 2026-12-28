@@ -14,7 +14,12 @@ func (x *ctx) Length(s values.Size) computed.Length { return x.resolveLength(s) 
 
 func (x *ctx) Filters(list []values.Filter) []computed.Filter { return x.resolveFilters(list) }
 
-func (x *ctx) CurrentColor() color.Color { return x.c.Color }
+// CurrentColor is asked for a colour of the image's text: the image is one that reads it.
+func (x *ctx) CurrentColor() color.Color {
+	x.asked = true
+
+	return x.c.Color
+}
 
 func (x *ctx) Dark() bool { return x.c.Dark }
 

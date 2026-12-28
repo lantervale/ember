@@ -56,6 +56,8 @@ type Transitions struct {
 	// values (cascaded), and setUps keeps them, for as long as neither
 	// the tree nor what t holds changes (changes, touch).
 	inspected int
+	// mixed counts the styles worked out again for a colour that moves (mixedIn).
+	mixed int
 	// aside are the styles worked out for a program under an element that hides them.
 	aside    aside
 	setUps   map[*dom.Node]*InspectedElement
@@ -602,6 +604,10 @@ func (t *Transitions) WholeRestyles() []string {
 // Restyled is how many elements Compute has worked the style of out so
 // far: what a change cost, for tests and tools.
 func (t *Transitions) Restyled() int { return t.computed }
+
+// Mixed is how many styles were worked out again so far because a colour that moves is read
+// in an expression, as a color-mix() of currentcolor: for tests and tools.
+func (t *Transitions) Mixed() int { return t.mixed }
 
 // Restyles is why the elements the last Compute worked out were: for
 // tools reading what a change cost.

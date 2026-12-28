@@ -213,6 +213,8 @@ func (x *ctx) resolveFades(fades []values.Fade) []computed.Fade {
 	if fades == nil {
 		return nil
 	}
+	composed := x.composing()
+	defer composed()
 	out := make([]computed.Fade, 0, len(fades))
 	for _, fade := range fades {
 		f := x.resolveFadePicture(fade.Picture)
