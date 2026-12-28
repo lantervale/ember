@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"math/rand/v2"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -105,6 +106,60 @@ func wideInOn() Arg {
 	))
 }
 
+// smallTable is a table with a caption and two bodies, its cells holding what held makes.
+// Its caption holds a text alone: an absolute element there does not show (#1752).
+func smallTable(held func() *Node) *Node {
+	part := func(tag dom.Tag, inside ...Arg) *Node {
+		made := element(tag, inside...)
+		wideInOn().Apply(made)
+
+		return made
+	}
+	row := func() *Node {
+		return part(dom.Tr, part(dom.Td, held()), part(dom.Td, Text("beside")))
+	}
+
+	return part(
+		dom.Table,
+		part(dom.Caption, element(dom.Span, Text("a table"), wideInOn())),
+		part(dom.Tbody, row(), row()),
+		part(dom.Tbody, row()),
+	)
+}
+
+// partsOf are the table and its parts: what its cells hold is known already.
+func partsOf(table *Node) []*Node {
+	var parts []*Node
+	table.Walk(func(n *Node) bool {
+		if isTablePart(n) {
+			parts = append(parts, n)
+		}
+
+		return true
+	})
+
+	return parts
+}
+
+// isTablePart reports what the random pages only hide and show: a part that takes another
+// display leaves cells of an old width, whatever hides (#1702).
+func isTablePart(n *Node) bool {
+	switch n.Tag() { //nolint:exhaustive // the parts smallTable makes
+	case dom.Table, dom.Caption, dom.Tbody, dom.Tr, dom.Td:
+		return true
+	}
+
+	return false
+}
+
+func turnOn(n *Node) {
+	if _, on := n.Attr("data-on"); on {
+		n.RemoveAttr("data-on")
+	} else {
+		n.SetAttr("data-on", "")
+	}
+}
+
 // alike is n as a new page would have it, with all under it.
 func alike(n *Node) *Node {
 	if n.IsText() {
@@ -148,6 +203,11 @@ func TestAPageWhosePartsHideAndShowIsLaidOutAsAFreshOne(t *testing.T) {
 			for range depth {
 				n.Append(grown(depth - 1))
 			}
+			if depth == 2 {
+				table := smallTable(func() *Node { return grown(1) })
+				all = append(all, partsOf(table)...)
+				n.Append(table)
+			}
 
 			return n
 		}
@@ -157,15 +217,17 @@ func TestAPageWhosePartsHideAndShowIsLaidOutAsAFreshOne(t *testing.T) {
 		for step := range 40 {
 			for range 1 + r.IntN(3) {
 				turned := all[r.IntN(len(all))]
-				turn(turned, classes[r.IntN(len(classes))])
+				if class := classes[r.IntN(len(classes))]; class == "gone" || !isTablePart(turned) {
+					turn(turned, class)
+				}
 				if r.IntN(2) == 0 {
 					turned = all[r.IntN(len(all))]
 				}
-				if _, on := turned.Attr("data-on"); on {
-					turned.RemoveAttr("data-on")
-				} else {
-					turned.SetAttr("data-on", "")
-				}
+				turnOn(turned)
+			}
+			if i := slices.IndexFunc(all, func(n *Node) bool { return n.HasClass("gone") }); i >= 0 && r.IntN(3) == 0 {
+				all[i].RemoveClass("gone")
+				turnOn(all[i])
 			}
 			d.Layout(size)
 			for _, n := range all {
