@@ -127,6 +127,7 @@ func (p *painter) openMask(e entry, st *computed.Computed, around *clip, g *grou
 		m.show = e.clip
 	}
 	*alpha = 1
+	p.boxInPicture(e.b, e.at)
 	p.use(nil)
 	unname := p.because("mask")
 	on.BeginPicture()

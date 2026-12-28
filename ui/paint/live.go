@@ -95,6 +95,9 @@ type chunk struct {
 	// again placed by its move. chunk is set once a context is one of the
 	// tree, not a context the paint only watched.
 	moving, pictured, placeable, chunk bool
+	// short is a chunk with a picture that reaches past the surface, whose texture has only
+	// what lay on it (inPicture): moved, it is drawn again.
+	short bool
 	// translating is a moving context whose shown values move by its
 	// transform alone (Frame.Translating): kept by reference and placed by
 	// the translation while that is all its transform changes by.
@@ -464,6 +467,12 @@ func (p *painter) endStackGap(at stackAt) {
 	if !k.moving && !k.pictured && !k.placeable && !composed {
 		parent.kids = parent.kids[:len(parent.kids)-1]
 		parent.kids = append(parent.kids, k.kids...)
+		if k.short {
+			parent.short = true
+			if len(l.open) == 1 {
+				p.drewFixed()
+			}
+		}
 		for _, kid := range k.kids {
 			l.nodes[kid].parent = k.parent
 		}
@@ -713,6 +722,10 @@ func (p *painter) fillChunk(set *LiveSet, k int) {
 	move := p.placedMove(node.part)
 	c, ok := p.s.(*twod.Canvas)
 	if by, placed := p.translated(node); node.kept && ok && p.placing && placed {
+		if node.short && move.Add(by) != node.moved {
+			p.rebuilt(set, k)
+			return
+		}
 		move = move.Add(by)
 		placing := twod.Placing{Offset: move.Sub(node.moved), Clip: p.placedIn, Clipped: p.placedClipped}
 		set.placed = true
