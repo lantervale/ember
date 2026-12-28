@@ -59,7 +59,7 @@ func (a *anchorsOf) equal(o *anchorsOf) bool {
 func anchorUser(st *computed.Computed) bool {
 	a := &st.Anchoring
 	if a.Area.Set || len(a.Tries) > 0 || a.Anchor == computed.AnchorNamed || a.Anchor == computed.AnchorAuto ||
-		st.AlignSelf == computed.AlignAnchorCenter || st.JustifySelf == computed.AlignAnchorCenter {
+		st.AlignSelf.Position() == computed.AlignAnchorCenter || st.JustifySelf.Position() == computed.AlignAnchorCenter {
 		return true
 	}
 	return slices.ContainsFunc(anchoredLengths(st), computed.Length.Anchored)

@@ -125,9 +125,14 @@ const (
 	classSans fallbackClass = iota
 	classSerif
 	classMono
-	// classNamedSerif is a serif family by its own name, as Times: macOS keeps to serif
-	// faces beside it where the language names no face of its own.
+	// classNamedSerif is a serif family by its own name, as Times, without the generic one
+	// behind it: macOS keeps to serif faces where the language names no face of its own.
 	classNamedSerif
+	// classNamedSerifBeforeSerif is one with the generic serif behind it: all are serif faces.
+	classNamedSerifBeforeSerif
+	// classSansBeforeSerif is a family that is no serif, the generic serif behind it: the
+	// faces a language names are serif ones, and the others not.
+	classSansBeforeSerif
 )
 
 // SetSystemFallback has the set draw a character that no face of a font
@@ -199,11 +204,11 @@ func rangesOf(runes []rune) []Range {
 }
 
 // contextOf is f's fallback context: its class is that of the first of its
-// list that is a generic family or one the set or the machine has, else
-// that of the initial family.
+// list that is a generic family or one the set or the machine has, with the
+// generic families behind that one, else that of the initial family.
 func (s *Set) contextOf(f computed.Font) fallbackContext {
 	cx := fallbackContext{locale: localeOf(f.Lang), bold: f.Weight >= 600, italic: f.Italic}
-	for _, entry := range f.Family {
+	for i, entry := range f.Family {
 		name, quoted := computed.FamilyName(entry)
 		generic := strings.ToLower(name)
 		if quoted {
@@ -223,11 +228,11 @@ func (s *Set) contextOf(f computed.Font) fallbackContext {
 			continue
 		}
 		if s.has(name) || s.hasWeb(name) || s.installed != nil && s.installedFamily(name) != "" {
-			cx.class = classNamed(name)
+			cx.class = classNamed(name, f.Family[i+1:])
 			return cx
 		}
 	}
-	cx.class = classNamed(s.initialFamily())
+	cx.class = classNamed(s.initialFamily(), nil)
 	return cx
 }
 
@@ -297,22 +302,23 @@ func (s *Set) assign(cx fallbackContext, c *Face, r rune) {
 func (s *Set) choose(r rune, cx fallbackContext) (*Face, bool) {
 	script, ok := scriptOf(r)
 	cjk := cjkCommon(r)
-	if ok || cjk {
-		for _, p := range preferred(script, cjk, cx.locale, cx.class) {
-			fam := s.installed.family(p.name)
-			if fam == nil {
-				continue
-			}
-			weight := p.regular
-			if cx.bold {
-				weight = p.bold
-			}
-			if weight == 0 {
-				weight = cx.weight()
-			}
-			if c := s.fallbackFace(fam, closestFace(fam.faces, weight, cx.italic), r); c != nil {
-				return c, true
-			}
+	if !ok {
+		script = 0
+	}
+	for _, p := range preferred(script, cjk, cx.locale, cx.class) {
+		fam := s.installed.family(p.name)
+		if fam == nil {
+			continue
+		}
+		weight := p.regular
+		if cx.bold {
+			weight = p.bold
+		}
+		if weight == 0 {
+			weight = cx.weight()
+		}
+		if c := s.fallbackFace(fam, closestFace(fam.faces, weight, cx.italic), r); c != nil {
+			return c, true
 		}
 	}
 	if !ok && !cjk {

@@ -75,7 +75,7 @@ func preferredMacOn(
 }
 
 func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, kanaInPingFang bool) []preferredFamily {
-	serif := class == classSerif || class == classNamedSerif && !macNamesFace(script, loc)
+	serif := macSerif(script, loc, class)
 	switch {
 	case script == tagHani || script == tagKana || cjk:
 		kana := script == tagKana
@@ -99,8 +99,24 @@ func preferredMac(script shape.Tag, cjk bool, loc locale, class fallbackClass, k
 		return families(w400700, "Thonburi")
 	case script == tagDeva:
 		return families(w400700, "Kohinoor Devanagari")
+	case serif:
+		return families(w400700, "Times New Roman")
 	}
 	return nil
+}
+
+// macSerif reports whether macOS draws script in loc in a serif face beside a font of class.
+func macSerif(script shape.Tag, loc locale, class fallbackClass) bool {
+	switch class {
+	case classSerif, classNamedSerifBeforeSerif:
+		return true
+	case classNamedSerif:
+		return !macNamesFace(script, loc)
+	case classSansBeforeSerif:
+		return loc == localeKo || loc != localeNone && script != tagHang
+	case classSans, classMono:
+	}
+	return false
 }
 
 // macNamesFace reports whether macOS has a face of its own for script in loc, which it takes
