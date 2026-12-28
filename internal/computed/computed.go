@@ -2371,25 +2371,29 @@ func (s *Computed) InTopLayer() bool { return s.Overlay == "auto" }
 
 // HoldsFixed reports whether the element is the containing block of its fixed descendants,
 // and of its absolute ones even unpositioned, as in Chrome: when it filters itself or its
-// backdrop, but for the root; and, inline elements aside, when it is transformed, gives its
-// children perspective, or contains its layout or its paint, which a table's rows do not.
+// backdrop, but for the root; and, inline elements and a ruby's annotations aside, when it is
+// transformed, gives its children perspective, or contains its layout or its paint, which a
+// table's rows do not.
 func (s *Computed) HoldsFixed() bool {
 	if s.Filtered() && !s.Root {
 		return true
 	}
-	if s.Display == Inline {
+	if s.Display == Inline || s.Ruby == RubyText {
 		return false
 	}
 
-	return s.Transformed() || s.Perspective.Kind != Auto || s.containsPlaced()
+	return s.Transformed() || s.givesPerspective() || s.containsPlaced()
 }
 
-// containsPlaced reports whether the element, which is not inline, contains its layout or its
-// paint.
+// givesPerspective reports a perspective other than none, which is Auto where nothing says
+// it and None where a sheet does.
+func (s *Computed) givesPerspective() bool {
+	return s.Perspective.Kind != Auto && s.Perspective.Kind != None
+}
+
+// containsPlaced reports whether the element, neither inline nor an annotation, contains its
+// layout or its paint.
 func (s *Computed) containsPlaced() bool {
-	if s.Ruby == RubyText {
-		return false
-	}
 	switch s.TablePart {
 	case TableRow, TableRowGroup, TableHeaderGroup, TableFooterGroup, TableColumn, TableColumnGroup:
 		return false

@@ -235,7 +235,7 @@ Columns, line clamps, flex, grid, vertical writing modes and line boxes.
 | Missing | Today |
 |---|---|
 | `will-change` and `transform-style` | not read. In Chrome `will-change: transform`, `filter` or `contain` and `transform-style: preserve-3d` make an element the containing block of its fixed and absolute boxes, as the property itself does |
-| a fixed or absolute box in a transformed table row or row group, or in an inline element with a `filter` | placed by the next element up that holds it, where Chrome places it by the row or the inline element |
+| a fixed or absolute box in a transformed table row or row group, or in an inline element with a `filter`, and an absolute one in a positioned table row | placed by the next element up that holds it, where Chrome places it by the row or the inline element |
 | `contain: layout` and `style`, and the layout and style containment `strict`, `content` and `content-visibility` bring | read and computed; style containment keeps the counters a subtree increments or sets inside it (a size container's too), the rest applied to nothing: no formatting context, containing block or stacking context of their own, quotes not kept in |
 | the stacking context and the containing block for positioned boxes that `contain: paint` makes | its clip alone, to the padding box |
 | `content-visibility: auto` | read, and skips nothing: every box is laid out and drawn, none size-contained for being far from the viewport |

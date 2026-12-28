@@ -24,6 +24,7 @@ func TestTheRootHoldsAFixedBoxUnlessItOnlyFiltersIt(t *testing.T) {
 		"backdrop-filter: blur(1px)": false,
 		"contain: layout":            true,
 		"contain: paint":             true,
+		"perspective: none":          false,
 		"perspective: 100px":         true,
 		"translate: 0px":             true,
 	} {

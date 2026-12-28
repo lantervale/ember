@@ -4,6 +4,7 @@ package ui_test
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -31,13 +32,16 @@ func TestAnElementHoldsFixedAndAbsoluteBoxesAsInChrome(t *testing.T) {
 	var samples []sample
 	for _, display := range []string{
 		"block", "inline", "inline-block", "flex", "grid", "table", "table-row-group", "table-row", "table-cell", "list-item",
+		"ruby-text",
 	} {
 		for _, style := range []string{
 			"color: red", "contain: layout", "contain: paint", "contain: strict", "contain: size", "contain: style",
 			"container-type: size", "content-visibility: auto", "perspective: 100px", "translate: 0px", "opacity: 0.5",
+			"contain: none", "content-visibility: visible", "perspective: none", "perspective: 0", "translate: none",
+			"transform: none", "filter: none",
 		} {
 			row := display == "table-row" || display == "table-row-group"
-			if row && (style == "perspective: 100px" || style == "translate: 0px") {
+			if row && slices.Contains([]string{"perspective: 100px", "perspective: 0", "translate: 0px"}, style) {
 				continue // Chrome's rows hold them so, ember's do not yet
 			}
 			for _, position := range []string{"fixed", "absolute"} {
