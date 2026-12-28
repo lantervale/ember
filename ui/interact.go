@@ -1761,7 +1761,7 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 		return n, false
 	}
 	if s := d.listBox(n); s != nil {
-		if k == input.KeyEnter || k == input.KeyPadEnter {
+		if isEnter(k) {
 			// not a listbox's: it goes on as a key of its own
 			return n, false
 		}
@@ -1771,6 +1771,9 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 	}
 	if k != input.KeyUnknown && d.browserPage() {
 		return n, d.pageKey(f, n, m, i, k)
+	}
+	if isEnter(k) && checks(n) && n.Tag() != dom.Input {
+		return n, d.submitsFrom(n)
 	}
 	if d.intent(n, m, i) || d.scrollOrBack(f, n, i, k, false) {
 		return n, true
@@ -1786,12 +1789,24 @@ func (d *Document) keyIntent(f inputfeed.Feed, n *Node, m any, i control.Intent,
 	return n, false
 }
 
+func isEnter(k input.Key) bool { return k == input.KeyEnter || k == input.KeyPadEnter }
+
+// submitsFrom is Enter on the check n of a program: Space is what ticks it, and Enter submits its
+// form, as in a field. It reports whether it has one; without, the key is the program's.
+func (d *Document) submitsFrom(n *Node) bool {
+	if formOwner(n) == nil {
+		return false
+	}
+	d.implicitSubmit(n)
+
+	return true
+}
+
 // pageKey answers the key k, whose intent is i, for the focused n of a browser's page, whose
 // machine is m, and reports whether it was taken. A key its control leaves scrolls the page, and
 // never moves the focus: only a pad's does.
 func (d *Document) pageKey(f inputfeed.Feed, n *Node, m any, i control.Intent, k input.Key) bool {
-	enter := k == input.KeyEnter || k == input.KeyPadEnter
-	if enter && (checks(n) || slides(n) || d.isRadio(n)) {
+	if isEnter(k) && (checks(n) || slides(n) || d.isRadio(n)) {
 		// Space is what checks: Enter submits the form, as in a field
 		d.implicitSubmit(n)
 		return true

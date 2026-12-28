@@ -64,7 +64,7 @@ torch := ui.Element("torch-toggle", ui.Check(), ui.Checked(true), ui.OnChange(sa
 )
 ```
 
-A click, Space while it has the focus, the pad's South and automation's `press` each check or uncheck it, and send `ui.Edited` then `ui.Changed`. Automation's `set` takes true or false. It takes its place in the Tab order, and a `label` round it, or one whose `for` names it, checks it.
+A click, Space while it has the focus, the pad's South and automation's `press` each check or uncheck it, and send `ui.Edited` then `ui.Changed`. Automation's `set` takes true or false. It takes its place in the Tab order, and a `label` round it, or one whose `for` names it, checks it. Enter submits the form it is in, as in a text field.
 
 | Attribute | |
 |---|---|
@@ -166,7 +166,7 @@ It holds one line of text the user edits, with a text `input`'s caret, selection
 
 - `overflow: hidden` cuts a line longer than its box and has it follow the caret. `cursor: text` shows the text pointer. Both are an `input`'s own look, so your sheet says them.
 - It shows its value, never its children: an icon or a clear button goes beside it.
-- Left inline, or as wide as its content, it is 20 characters wide, or its `size`, as an `input`. `display: block` fills its container.
+- Left inline, or as wide as its content, it is 20 characters wide, or its `size`, as an `input`. `display: block` fills its container, where an `input` stays as wide as it is inline.
 - `:required`, `:optional`, `:enabled`, `:read-only`, `:read-write` and `:dir()` match it as they match an `input`.
 
 ### A number

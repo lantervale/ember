@@ -22,7 +22,9 @@ d.SetChecked(music, false)
 
 | Event | When |
 |---|---|
-| `ui.Edited{Node}`, `ui.Changed{Node}` | flipped: a click on the track or its text, Enter or Space while focused, the pad's South, or automation; `Node` is `kit.SwitchTrack(music)` |
+| `ui.Edited{Node}`, `ui.Changed{Node}` | flipped: a click on the track or its text, Space while focused, the pad's South, or automation; `Node` is `kit.SwitchTrack(music)` |
+
+Enter submits the form it is in, as in a text field. Without a form, the key is the program's.
 
 What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`, which among the options goes on the track. To change the switches of a page or a panel, set the variables they are drawn from, there or on anything above:
 

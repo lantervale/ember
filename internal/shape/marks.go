@@ -531,19 +531,28 @@ func (b *buffer) mergeClusters(start, end int) {
 }
 
 // hideIgnorables draws default ignorable characters as the font's
-// space, or leaves them out, their clusters merged into their
-// neighbours', when it has none, as HarfBuzz hides them.
+// space, or leaves them out when it has none, as HarfBuzz hides them.
 func (b *buffer) hideIgnorables() {
 	space := b.f.nominal(' ')
+	if space == 0 {
+		b.drop(b.ignorable)
+		return
+	}
+
+	for i := range b.glyphs {
+		if g := &b.glyphs[i]; b.ignorable(g) {
+			g.ID = space
+		}
+	}
+}
+
+// drop takes out the glyphs which names, their clusters merged into
+// their neighbours', as HarfBuzz deletes glyphs.
+func (b *buffer) drop(which func(g *Glyph) bool) {
 	g := b.glyphs
 	out := g[:0]
 	for i := range g {
-		if !b.ignorable(&g[i]) {
-			out = append(out, g[i])
-			continue
-		}
-		if space != 0 {
-			g[i].ID = space
+		if !which(&g[i]) {
 			out = append(out, g[i])
 			continue
 		}

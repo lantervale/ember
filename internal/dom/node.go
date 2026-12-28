@@ -22,10 +22,9 @@ type Node struct {
 	behaviour Behaviour
 	// gen is set on a generated node (NewGenerated).
 	gen Pseudo
-	// exactNames is set where the case of the element's attributes' names
-	// counts (ExactNames).
-	exactNames bool
-	state      State
+	// space is the namespace of an element (namespace.go).
+	space elementSpace
+	state State
 	// idHash is NameHash of the id, for the cascade's buckets.
 	idHash uint32
 	count  int32
@@ -45,24 +44,38 @@ type Node struct {
 // NewElement is an element of tag with no attributes or children; an svg
 // keeps the case of its attributes' names (viewBox).
 func NewElement(tag Tag) *Node {
-	return &Node{tag: tag, state: Empty, pipe: Pipeline{Dirty: DirtyStyle}, exactNames: tag == Svg}
+	n := &Node{
+		tag:   tag,
+		state: Empty,
+		pipe:  Pipeline{Dirty: DirtyStyle},
+	}
+	if tag == Svg {
+		n.space = inSVG
+	}
+
+	return n
 }
 
 // ExactNames reports whether the case of the element's attributes' names
 // counts: attr() in a style looks for the name as written, where on an
 // HTML element it looks for the lowercase one. It does on an element that
-// is not HTML (svg by itself; MathML and the rest as the program says) and
-// on every element of an XML document.
-func (n *Node) ExactNames() bool { return n.exactNames }
+// is not HTML (NewElementNS) and on every element of an XML document, as
+// the program says (SetExactNames).
+func (n *Node) ExactNames() bool { return n.space != inHTML }
 
-// SetExactNames says whether the case of the element's attributes' names
-// counts (ExactNames); attr() may then answer otherwise, so the style is
-// marked.
+// SetExactNames says whether the case of the attributes' names of an element
+// of HTML counts (ExactNames); attr() may then answer otherwise, so the style
+// is marked. On an element that is not HTML it always does.
 func (n *Node) SetExactNames(exact bool) {
-	if n.exactNames == exact {
+	space := inHTML
+	if exact {
+		space = inXHTML
+	}
+	if n.space > inXHTML || n.space == space {
 		return
 	}
-	n.exactNames = exact
+
+	n.space = space
 	n.mark(DirtyStyle)
 }
 

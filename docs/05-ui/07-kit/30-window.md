@@ -29,7 +29,7 @@ Appending a window draws nothing: it is closed until `d.Show(inspector)`, and no
 
 | Reading and changing it | |
 |---|---|
-| `d.Show(w)`, `d.ShowModal(w)` | open it, over a live page or modal |
+| `d.Show(w)`, `d.ShowModal(w)` | open it, over a live page or modal; modal, it takes the focus on what has `autofocus`, else on its first field, else on its first control past the lights |
 | `d.Close(w, value)` | close it, emitting `ui.Closed` |
 | `d.Open(w)` | whether it is open |
 | `d.PlaceWindow(w, at)` | its top-left at `at`, in the Document's points, without events |

@@ -96,6 +96,11 @@ func nativeOf(cs []Component) ([]Component, bool) {
 	return withoutClass(cs, selectors.NativeClass)
 }
 
+// plainOf is cs without its :-ember-plain, and whether it had one.
+func plainOf(cs []Component) ([]Component, bool) {
+	return withoutClass(cs, selectors.PlainClass)
+}
+
 // baseSelectOf is cs without its :-ember-base-select, and whether it had one.
 func baseSelectOf(cs []Component) ([]Component, bool) {
 	return withoutClass(cs, selectors.BaseSelectClass)

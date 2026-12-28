@@ -2,6 +2,7 @@ package agent
 
 import (
 	"github.com/lantervale/ember/internal/computed"
+	"github.com/lantervale/ember/internal/rules"
 	"github.com/lantervale/ember/ui/selector"
 	"github.com/lantervale/ember/ui/style"
 )
@@ -60,8 +61,8 @@ func controlEdges() []rule {
 	}
 }
 
-// pressedLooks are a button's and a field's own look, while its appearance isn't
-// none.
+// pressedLooks are the frames of a button and of a field, their own while the page sets
+// neither their border nor their background.
 func pressedLooks() []rule {
 	button := selector.Tag("button")
 	field := selector.Tag("input")
@@ -77,13 +78,13 @@ func pressedLooks() []rule {
 			style.Border(style.Px(1), style.BorderSolid, lightDark(style.Hex("#767676"), style.Hex("#6b6b6b"))),
 			style.BorderRadius(style.Px(3)),
 			style.BackgroundColor(system("buttonface")),
-		).while(style.NativeLook),
+		).while(rules.PlainLook),
 		given(button.Hover(),
 			style.BackgroundColor(lightDark(style.Hex("#e5e5e5"), system("buttonface"))),
-		).while(style.NativeLook),
+		).while(rules.PlainLook),
 		given(button.Active(),
 			style.BackgroundColor(lightDark(style.Hex("#f5f5f5"), system("buttonface"))),
-		).while(style.NativeLook),
+		).while(rules.PlainLook),
 		givenEach(subjects(field, choice, area),
 			padding(style.Px(1), style.Px(2), style.Px(1)),
 		),
@@ -91,7 +92,7 @@ func pressedLooks() []rule {
 			style.Border(style.Px(1), style.BorderSolid, lightDark(style.Hex("#767676"), style.Hex("#858585"))),
 			style.BorderRadius(style.Px(2)),
 			style.BackgroundColor(system("field")),
-		).while(style.NativeLook),
+		).while(rules.PlainLook),
 		givenEach(subjects(inputOf("button"), inputOf("submit"), inputOf("reset")),
 			padding(style.Px(1), style.Px(6), style.Px(1)),
 			style.TextAlign(style.TextAlignCenter),
@@ -101,10 +102,10 @@ func pressedLooks() []rule {
 			style.BorderColor(lightDark(style.Hex("#767676"), style.Hex("#6b6b6b"))),
 			style.BorderRadius(style.Px(3)),
 			style.BackgroundColor(system("buttonface")),
-		).while(style.NativeLook),
+		).while(rules.PlainLook),
 		givenEach(subjects(inputOf("button").Hover(), inputOf("submit").Hover(), inputOf("reset").Hover()),
 			style.BackgroundColor(lightDark(style.Hex("#e5e5e5"), system("buttonface"))),
-		).while(style.NativeLook),
+		).while(rules.PlainLook),
 		givenEach(
 			subjects(
 				inputOf("button").Active(),
@@ -112,7 +113,7 @@ func pressedLooks() []rule {
 				inputOf("reset").Active(),
 			),
 			style.BackgroundColor(lightDark(style.Hex("#f5f5f5"), system("buttonface"))),
-		).while(style.NativeLook),
+		).while(rules.PlainLook),
 	}
 }
 
