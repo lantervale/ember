@@ -769,8 +769,8 @@ func (p *painter) placedMove(part livePart) geom.Vec2 {
 	return now.Sub(was)
 }
 
-// outerNow is the transform part's box is drawn under now, its own left
-// out: the one it was painted under, part.xf (the base, a Document's
+// outerNow is the transform part is drawn under now, for a context without
+// its box's own: the one it was painted under, part.xf (the base, a Document's
 // zoom, an iframe's turn, its ancestors' transforms), with each
 // transformed ancestor of its own tree taken back from where it stood at
 // the paint, moved as the box was, and put where it stands now. A turned
@@ -778,14 +778,21 @@ func (p *painter) placedMove(part livePart) geom.Vec2 {
 // under it moves by the scroll alone. A box of the top layer, or a
 // ::backdrop, is painted under the base, free of its ancestors' transforms
 // (page), so none of them counts for it: one of scale(0) has no inverse
-// and would send it to the ancestor's origin.
+// and would send it to the ancestor's origin. What an element draws inside
+// itself, an iframe's page, a caret, is under the element's own transform
+// too.
 func (p *painter) outerNow(part livePart, moved geom.Vec2) geom.Transform2D {
+	round := ancestorsOf(part.e.b)
 	if isBackdrop(part.e.b) || p.topLayer(part.e.b) {
-		return part.xf
+		round = nil
 	}
+	if part.kind != liveStack {
+		round = append(round, part.e.b)
+	}
+
 	was := geom.Identity2D()
 	now := geom.Identity2D()
-	for _, a := range ancestorsOf(part.e.b) {
+	for _, a := range round {
 		st := shown(a)
 		if !a.Transformable() || !st.Transformed() {
 			continue
