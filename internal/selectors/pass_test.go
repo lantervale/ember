@@ -76,3 +76,28 @@ func TestAnswersAreForgottenWhenTheLastPassEnds(t *testing.T) {
 		t.Error("the answer of a pass outlives it")
 	}
 }
+
+// A pass another document begins during a restyle, and that outlasts it, still remembers: the
+// restyle's end leaves it with no answer, and room for its own.
+func TestAPassOutlastsARestyleItBeganIn(t *testing.T) {
+	parent := dom.NewElement(dom.Div)
+	for range 12 {
+		parent.Append(dom.NewElement(dom.Span))
+	}
+	last := parent.Children()[11]
+
+	restyled := BeginRestyle()
+	BeginPass()
+	restyled()
+
+	if got := childIndex(last); got != 12 {
+		t.Errorf("the last child is placed %d", got)
+	}
+	if len(pass.places) != 12 {
+		t.Errorf("%d places are remembered", len(pass.places))
+	}
+	EndPass()
+	if pass.places != nil {
+		t.Error("the last pass to end forgets")
+	}
+}
