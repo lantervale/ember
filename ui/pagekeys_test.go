@@ -127,16 +127,19 @@ func TestTheArrowsMoveARangeOfAPageAlongItsTrack(t *testing.T) {
 		"from the bottom to the top": {style: vertical + "; direction: rtl", up: "51", down: "49", left: "49", right: "51"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			for k, want := range map[input.Key]string{
-				input.KeyUp:    c.up,
-				input.KeyDown:  c.down,
-				input.KeyLeft:  c.left,
-				input.KeyRight: c.right,
+			for _, arrow := range []struct {
+				key  input.Key
+				want string
+			}{
+				{input.KeyUp, c.up},
+				{input.KeyDown, c.down},
+				{input.KeyLeft, c.left},
+				{input.KeyRight, c.right},
 			} {
 				slider := html.Input(ui.Attr("type", "range"), css.Style(c.style))
 				d, press := focusedIn(true, slider)
-				press(k)
-				assert.Equal(t, want, d.Value(slider), "key %v, as Chrome's", k)
+				press(arrow.key)
+				assert.Equal(t, arrow.want, d.Value(slider), "key %v, as Chrome's", arrow.key)
 			}
 		})
 	}
