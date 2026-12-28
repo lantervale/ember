@@ -27,6 +27,8 @@ d.ShowModal(ask)
 
 `kit.Alert` takes its buttons and no `ui.Arg`, so the answer is heard with `ui.On`: `ui.On(ask, ui.EventClose, func(ev ui.Event) { save = ev.Value == "Save" })`.
 
+What a program writes wins over its look: any rule of its sheets, any class, or `ui.Styled`. It is drawn from `kit.WindowColor` and `kit.WindowEdgeColor`, its icon from `kit.WindowBarColor` and `kit.AccentColor`.
+
 | CSS | |
 |---|---|
 | `.kit-alert` | the box, hidden without `[open]` |

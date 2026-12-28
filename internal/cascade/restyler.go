@@ -134,7 +134,7 @@ type restyler struct {
 	// keyframe, when set, are a keyframe's declarations to compute over
 	// the cascade, under its !important declarations.
 	over     func(n *dom.Node) []override
-	keyframe []rules.Declaration
+	keyframe []*rules.Declaration
 	// transit, when set, is told of the style worked out with its
 	// animations of every element that declares transitions or runs some
 	// (transits), and returns what its transitions set on it.
@@ -843,8 +843,7 @@ func (r *restyler) transitOf(x *ctx, n *dom.Node) {
 // overKeyframe puts the keyframe's declarations in casc where no
 // !important one won, as animations stand in the cascade.
 func (r *restyler) overKeyframe(casc *cascaded) {
-	for i := range r.keyframe {
-		d := &r.keyframe[i]
+	for _, d := range r.keyframe {
 		if strings.HasPrefix(d.Name(), "--") {
 			if !slices.ContainsFunc(casc.custom,
 				func(c *rules.Declaration) bool { return c.Name() == d.Name() && c.Important() }) {

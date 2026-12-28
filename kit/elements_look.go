@@ -60,22 +60,10 @@ func plainElementsLook() []rule {
 	}
 }
 
-// controlElementsLook is what a control starts from: a dialog its place over the page.
+// controlElementsLook keeps a modal dialog in the window, and dims the page behind it.
 func controlElementsLook() []rule {
 	return []rule{
-		typed(named(dialogName),
-			style.Position(style.PositionAbsolute),
-			style.Left(style.Px(0)),
-			style.Right(style.Px(0)),
-			style.Margin(style.Auto),
-			style.Width(style.FitContent),
-			style.Height(style.FitContent),
-		),
-		typed(named(dialogName).Modal(),
-			style.Position(style.PositionFixed),
-			style.Top(style.Px(0)),
-			style.Bottom(style.Px(0)),
-			style.MaxWidth(style.Percent(100)),
+		typed(selector.Any().Where(selector.Tag(dialogName).Modal()),
 			style.MaxHeight(style.Percent(100)),
 			style.Overflow(style.OverflowAuto),
 		),
