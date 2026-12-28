@@ -9,15 +9,17 @@ import (
 	"github.com/lantervale/ember/internal/usual"
 	"github.com/lantervale/ember/kit"
 	"github.com/lantervale/ember/ui"
+	"github.com/lantervale/ember/ui/selector"
+	"github.com/lantervale/ember/ui/style"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestSeparatorsTakeEmberUIsSlots(t *testing.T) {
 	d := usual.Document(kit.Theme())
 	menu := kit.Separator()
-	divider := kit.Separator(ui.Class("kit-divider"))
+	divider := kit.Separator(kit.Divider())
 	col := html.Div(css.Style("width: 100px"), kit.Label("Open"), menu, kit.Label("Save"), divider)
-	vertical := kit.Separator(ui.Class("kit-vertical"))
+	vertical := kit.Separator(kit.Vertical())
 	row := html.Div(css.Style("display: flex; height: 30px"), kit.Label("Cut"), vertical, kit.Label("Paste"))
 	d.Body().Append(col, row)
 	d.Layout(geom.V2(200, 200))
@@ -30,4 +32,34 @@ func TestSeparatorsTakeEmberUIsSlots(t *testing.T) {
 	assert.Equal(t, float32(100), divider.Box().W, "a divider runs across")
 	assert.Equal(t, float32(1), vertical.Box().W)
 	assert.Equal(t, float32(15), vertical.Box().H, "a line of the theme's 15-point text tall")
+}
+
+func TestAVerticalDividerHasNoMarginWhicheverIsGivenFirst(t *testing.T) {
+	for name, options := range map[string][]ui.Arg{
+		"vertical first": {kit.Vertical(), kit.Divider()},
+		"divider first":  {kit.Divider(), kit.Vertical()},
+	} {
+		t.Run(name, func(t *testing.T) {
+			line := kit.Separator(options...)
+			s := show(t, kit.Row(kit.Label("Cut"), line, kit.Label("Paste")))
+
+			assert.Equal(t, "0px", computed(s, line, "margin-left"))
+			assert.Equal(t, "1px", computed(s, line, "width"))
+		})
+	}
+}
+
+func TestAProgramAlwaysChangesASeparator(t *testing.T) {
+	line := kit.Separator(ui.Class("mine"), kit.Divider())
+	paint := style.BackgroundColor(style.RGB(0, 0, 255))
+	mine := style.Sheet("mine", style.Rule(selector.Class("mine"), paint, style.Margin(style.Px(9))))
+	d := usual.Document(kit.Theme(), ui.Styles(mine))
+	d.Body().Append(line)
+	d.Layout(geom.V2(200, 200))
+
+	colour, _ := css.ComputedValue(d, line, "background-color")
+	margin, _ := css.ComputedValue(d, line, "margin-left")
+
+	assert.Equal(t, "#0000ff", colour)
+	assert.Equal(t, "9px", margin)
 }

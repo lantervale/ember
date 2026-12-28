@@ -262,9 +262,10 @@ func valueFor(t *testing.T, d *Declaration, name string) any {
 	}
 
 	require.NotNil(t, d.Source(), "%s of a rule in Go has no value", name)
-	written := sourceOf(d).vals
+	written := items(sourceOf(d).value())
 	if name != d.Name() {
-		written = items(sourceOf(d).longhands[name])
+		shares, _ := expand(d.Name(), written)
+		written = items(shares[name])
 	}
 	value, read = readLonghand(name, written)
 	if read {

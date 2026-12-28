@@ -11,10 +11,10 @@ import (
 func valueOf(t *testing.T, src string) Component {
 	t.Helper()
 	decls, warns := ParseInline("--v: " + src)
-	if len(warns) > 0 || len(decls) != 1 || len(sourceOf(&decls[0]).value) != 1 {
+	if len(warns) > 0 || len(decls) != 1 || len(sourceOf(&decls[0]).value()) != 1 {
 		t.Fatalf("%q: %v %v", src, decls, warns)
 	}
-	return sourceOf(&decls[0]).value[0]
+	return sourceOf(&decls[0]).value()[0]
 }
 
 // sum is the Dims added, as calc() reads a sum.

@@ -989,7 +989,10 @@ type flowUnit struct {
 	// lines, with the block's orphans and widows.
 	para, line, lines int
 	orphans, widows   int
-	lanes             []lane
+	// pushed marks its block's first line where a float pushed it down: columns start with
+	// it where it does not fit, but do not come back to it from a later line, as in Chrome.
+	pushed bool
+	lanes  []lane
 	// apart marks a box whose own height, its bottom's place, does not depend on where
 	// columns break its content, the one lane: what follows starts after the box, beside
 	// what is left of the content.
@@ -1166,14 +1169,32 @@ func overlapped(units []flowUnit) []flowUnit {
 func (w *unitWalk) content(n *node, y float32, s size, inset rect) {
 	if c := n.inline; c != nil {
 		w.paras++
-		ls := c.lines(s.w - inset.horizontal())
+		ls := c.shownLines(s.w - inset.horizontal())
 		at := y + w.t.textTop(n, ls, inset.t, s.h-inset.vertical())
 		for i, l := range ls {
 			lh, lb := w.t.lineBox(c, l)
+			if l.push > columnEpsilon {
+				// the room beside the float that pushed the line down is cut as the float is
+				w.emit(flowUnit{
+					top:    at,
+					bottom: at + l.push,
+					space:  true,
+				})
+			}
 			at += l.push
 			lead, tail := w.trims(c, lh, lb)
-			w.emit(flowUnit{top: at, bottom: at + lh, para: w.paras, line: i, lines: len(ls),
-				orphans: n.st.Orphans, widows: n.st.Widows, lead: lead, tail: tail})
+			w.emit(flowUnit{
+				top:     at,
+				bottom:  at + lh,
+				para:    w.paras,
+				line:    i,
+				lines:   len(ls),
+				orphans: n.st.Orphans,
+				widows:  n.st.Widows,
+				lead:    lead,
+				tail:    tail,
+				pushed:  i == 0 && l.push > columnEpsilon,
+			})
 			at += lh
 		}
 	} else {
@@ -1748,7 +1769,7 @@ func (f *filling) start(i int, y float32) {
 
 // offer keeps a break before unit i for a later one that has no room.
 func (f *filling) offer(i int) {
-	if i == f.first || f.units[i].top <= f.s+columnEpsilon {
+	if i == f.first || f.units[i].top <= f.s+columnEpsilon || f.units[i].pushed {
 		return
 	}
 	if a := appealOf(f.units, i, f.first); f.best < 0 || a >= f.bestAppeal {

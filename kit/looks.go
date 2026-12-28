@@ -41,8 +41,8 @@ func (v variant) Apply(n *ui.Node) {
 
 // Divider makes a Separator the plain line across forms and dialogs;
 // Vertical stands it up between a row's items.
-func Divider() ui.Arg  { return ui.Class("kit-divider") }
-func Vertical() ui.Arg { return ui.Class("kit-vertical") }
+func Divider() ui.Arg  { return variant{class: "kit-divider", style: dividerStyle} }
+func Vertical() ui.Arg { return ui.Attr("aria-orientation", "vertical") }
 
 // AlignStart, AlignCenter and AlignEnd place a Row's or Column's children
 // across it; JustifyStart, JustifyCenter, JustifyEnd and JustifyBetween

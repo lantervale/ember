@@ -27,6 +27,18 @@ actions := kit.MenuButton("Tile actions", kit.Menu(
 |---|---|
 | `ui.Clicked{Node}` | an item chosen by a click, Enter, Space, the pad's South or automation's press; Node is the item, and the menus close |
 
+## Its look
+
+What a program writes wins over the look of a menu, of its items and of their parts: any rule of its sheets, any class, or `ui.Styled`. A closed menu alone stays closed, whatever `display` a class gives it.
+
+To change the menus of a page, set the variables they are drawn from, there or on anything above:
+
+| Go | In a sheet | What it draws | Until it is set |
+|---|---|---|---|
+| `kit.MenuColor` | `--menu-color` | the box | a dark brown |
+| `kit.MenuItemHoverColor` | `--menu-item-hover-color` | the item under the pointer, or whose menu is open | `kit.HoverColor` |
+| `kit.MenuItemHoverTextColor` | `--menu-item-hover-text-color` | its text | `kit.AccentColor` |
+
 | CSS | |
 |---|---|
 | `.kit-menu` | the box, hidden without `[open]` |

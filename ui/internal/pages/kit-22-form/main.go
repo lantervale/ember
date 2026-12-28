@@ -23,7 +23,7 @@ func main() {
 	player := kit.Form(
 		kit.Field("Name", kit.TextInput("Ayla")),
 		kit.Field("Volume", kit.Slider(60, kit.Range(0, 100))),
-		kit.Separator(ui.Class("kit-divider")),
+		kit.Separator(kit.Divider()),
 		kit.Field("Music", kit.Check("On", ui.Checked(true))),
 	)
 	tile := kit.Form(

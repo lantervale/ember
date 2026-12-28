@@ -1,6 +1,8 @@
 package cascade
 
 import (
+	"slices"
+
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
 )
@@ -178,6 +180,9 @@ func (x *ctx) snapWidths() {
 func (x *ctx) display(root bool) {
 	c := x.c
 	x.webkitBox()
+	if c.Display == computed.Contents && x.node != nil && !x.self && showsMoreThanContents(x.node) {
+		c.Display = computed.DisplayNone
+	}
 	if !root && blockifies(x.parent) {
 		c.Display, c.TablePart = blockified(c.Display), computed.NoTablePart
 		c.Float = computed.FloatNone
@@ -243,6 +248,25 @@ func outOfRuby(part computed.RubyPart) computed.RubyPart {
 
 	return computed.NoRubyPart
 }
+
+// showsMoreThanContents reports an element that is no box round its contents: a picture, a
+// control that draws itself, a line break. With display: contents it shows nothing, as CSS
+// Display 3 has it for its unusual elements.
+func showsMoreThanContents(n *dom.Node) bool {
+	switch n.Tag() { //nolint:exhaustive // the unusual elements, of all there are
+	case dom.Br, dom.Canvas, dom.Iframe, dom.Img, dom.Input, dom.Meter, dom.Progress, dom.Select, dom.Svg, dom.Textarea:
+		return true
+	case dom.Unknown:
+		return slices.Contains(unusualNames, n.TagName())
+	}
+
+	return false
+}
+
+// unusualNames are the unusual elements of CSS Display 3 a node knows by name alone.
+//
+//nolint:gochecknoglobals // a table
+var unusualNames = []string{"audio", "embed", "frame", "frameset", "object", "video", "wbr"}
 
 // inlinifies reports a box of style parent whose children are laid out
 // inline-level, as CSS Ruby inlinifies them: a ruby and its annotations.

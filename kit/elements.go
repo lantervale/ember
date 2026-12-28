@@ -82,11 +82,22 @@ func newFold(args ...ui.Arg) *ui.Node { return doing(foldName, ui.Disclose(), ar
 
 func newFoldBar(args ...ui.Arg) *ui.Node { return doing(foldBarName, ui.Discloser(), args) }
 
-// newRow is a kit-table-row, whose cells are kit-table-cells, or kit-table-titles over the
-// columns.
+// newRow is a kit-table-row of no look: the row of the titles. One of cells is a newDataRow.
 func newRow(args ...ui.Arg) *ui.Node { return playing(rowName, "row", args) }
 
-func newCell(args ...ui.Arg) *ui.Node { return playing(cellName, "gridcell", args) }
+// newDataRow is a row under the titles, of kit-table-cells.
+func newDataRow(args ...ui.Arg) *ui.Node {
+	own := []ui.Arg{ui.BaseStyle(rowStyle)}
+
+	return newRow(append(own, args...)...)
+}
+
+// newCell is a cell of such a row.
+func newCell(args ...ui.Arg) *ui.Node {
+	own := []ui.Arg{ui.BaseStyle(cellStyle)}
+
+	return playing(cellName, "gridcell", append(own, args...))
+}
 
 func newTitle(args ...ui.Arg) *ui.Node { return playing(titleName, "columnheader", args) }
 

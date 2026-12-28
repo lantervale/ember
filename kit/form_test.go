@@ -15,7 +15,7 @@ func TestAFormLinesItsLabelsAndFieldsUp(t *testing.T) {
 	name, volume := kit.TextInput("Ayla"), kit.TextInput("0.6")
 	music := kit.Check("On")
 	sized := kit.TextInput("", css.Style("width: 90px"))
-	rule := kit.Separator(ui.Class("kit-divider"))
+	rule := kit.Separator(kit.Divider())
 	form := kit.Form(kit.Field("Name", name), kit.Field("Volume", volume), rule, kit.Field("Music", music),
 		kit.Field("Seed", sized))
 	css.SetStyle(form, "width: 320px")

@@ -129,18 +129,24 @@ func layoutIn(root *dom.Node, avail spaces, fonts box.Fonts, rounding bool, opts
 	if len(written)+len(dropped) == len(out.Written)+len(out.Dropped) {
 		return out
 	}
-	out.Written, out.Dropped = out.Written[:0], out.Dropped[:0]
-	for _, k := range written {
-		if _, ok := out.Of[k]; ok && !slices.Contains(out.Written, k) {
-			out.Written = append(out.Written, k)
-		}
-	}
-	for _, k := range dropped {
-		if _, ok := out.Of[k]; !ok && !slices.Contains(out.Dropped, k) {
-			out.Dropped = append(out.Dropped, k)
-		}
-	}
+	out.Written = appendOnce(out.Written[:0], written, func(k *dom.Node) bool { return out.Of[k] != nil })
+	out.Dropped = appendOnce(out.Dropped[:0], dropped, func(k *dom.Node) bool { return out.Of[k] == nil })
+
 	return out
+}
+
+// appendOnce appends to list each of nodes that counts, once.
+func appendOnce(list, nodes []*dom.Node, counts func(*dom.Node) bool) []*dom.Node {
+	seen := make(map[*dom.Node]struct{}, len(nodes))
+	for _, k := range nodes {
+		if _, again := seen[k]; again || !counts(k) {
+			continue
+		}
+		seen[k] = struct{}{}
+		list = append(list, k)
+	}
+
+	return list
 }
 
 // layoutOnce lays root out once, and lists the elements whose scrollbar
@@ -1117,14 +1123,15 @@ func (t *tree) lift(owner *node, items []item) []item {
 func (n *node) placeCuts(of map[*dom.Node]*box.Box) {
 	cb := size{n.final.size.w - n.final.padding.horizontal() - n.final.border.horizontal(), none}
 	moved := map[*box.Box]bool{}
+	holder := n.nearestElement()
 	for _, c := range n.cuts {
 		for _, e := range c.blocks {
 			if b := of[e]; b != nil && b.Parent == n.box && !moved[b] {
 				moved[b] = true
 				b.Unsettle()
-				b.Pos = b.Pos.Add(movedAround(dom.DrawnIn(e), n.box.Node, cb))
+				b.Pos = b.Pos.Add(movedAround(dom.DrawnIn(e), holder, cb))
 				b.Cuts = true
-				b.Stacked, b.StackZ = stackOf(e, n.box.Node)
+				b.Stacked, b.StackZ = stackOf(e, holder)
 			}
 		}
 	}

@@ -17,7 +17,7 @@ func alignValue(t *testing.T, declaration string) []Component {
 	require.Empty(t, warns, declaration)
 	require.Len(t, decls, 1, declaration)
 
-	return items(sourceOf(&decls[0]).value)
+	return items(sourceOf(&decls[0]).value())
 }
 
 func TestAnAlignmentIsReadWithNothingOfTheElement(t *testing.T) {

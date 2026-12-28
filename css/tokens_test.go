@@ -45,7 +45,7 @@ func TestThePageOfDesignTokensIsOne(t *testing.T) {
 				continue
 			}
 			all++
-			if hasVar(sourceOf(&d).value) {
+			if hasVar(sourceOf(&d).value()) {
 				late++
 			}
 		}

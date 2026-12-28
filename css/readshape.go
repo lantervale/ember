@@ -321,7 +321,7 @@ func readEllipse(s *values.Shape, args []Component, radii int) error {
 
 // readFillRule reads parts' leading nonzero or evenodd, if any, into s.
 func readFillRule(s *values.Shape, parts [][]Component) [][]Component {
-	if len(parts[0]) == 1 && isWord(parts[0][0], "nonzero", "evenodd") {
+	if len(parts) > 0 && len(parts[0]) == 1 && isWord(parts[0][0], "nonzero", "evenodd") {
 		s.EvenOdd = isWord(parts[0][0], "evenodd")
 		return parts[1:]
 	}

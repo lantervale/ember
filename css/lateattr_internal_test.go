@@ -64,7 +64,7 @@ func TestWhatAnAttributeGivesIsTainted(t *testing.T) {
 	t.Parallel()
 	d := declaration(t, "width: attr(data-w px)")
 
-	replaced, ok := replaceVariables(attributes{"data-w": "10"}, sourceOf(&d).value)
+	replaced, ok := replaceVariables(attributes{"data-w": "10"}, sourceOf(&d).value())
 	require.True(t, ok)
 	assert.True(t, anyTainted(replaced), "an address built from it would be refused")
 }

@@ -323,7 +323,7 @@ func (r *restyler) visit(n *dom.Node, parent *computed.Computed, rem float32, fo
 	kidsDeep := deep || tree && r.readAbove(data.Changed) || kidsChanged && r.movesAll(n) || requeried || recontained
 	deepFrom := r.deepFrom(n, data, kidsChanged && !kidsDeep)
 	slotted := reopened(n, moved, tree, data.Changed)
-	turned := turnedBelow(n)
+	turned := turnedBelow(n, dirty, force)
 	kidsForce := inherits || kidsDeep || kidsChanged || slotted || turned
 	named := len(r.named)
 	if tree && !kidsDeep {
