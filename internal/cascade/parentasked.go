@@ -69,8 +69,14 @@ func rememberAsked(parent *dom.Node, asked *rules.ParentCondition, holds bool) {
 }
 
 // turnedBelow reports whether n now answers otherwise to something its children asked,
-// and forgets the answers then, for its children to ask again.
-func turnedBelow(n *dom.Node) bool {
+// and forgets the answers then, for its children to ask again. It asks only an n marked
+// dirty for its state, its attributes or its place, or one that force has styled again: no
+// other can answer otherwise, and each frame goes by all the rows of a long table.
+func turnedBelow(n *dom.Node, dirty dom.Dirty, force bool) bool {
+	if !force && dirty&(dom.DirtyStyle|dom.DirtyTree|dom.DirtyState) == 0 {
+		return false
+	}
+
 	kept := askedBelowOf(n)
 	if kept == nil {
 		return false
