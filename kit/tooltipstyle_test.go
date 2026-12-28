@@ -1,6 +1,7 @@
 package kit_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -57,26 +58,103 @@ func TestATipTakesTheLooksOfItsLabel(t *testing.T) {
 	assert.Equal(t, "11px", computed(s, small, "font-size"))
 }
 
-func TestWhatHasATooltipKeepsItsLayout(t *testing.T) {
-	tip := func() ui.Arg { return kit.Tooltip(kit.Label("more about it")) }
+// A tooltip makes of its element a box of its own, that places the tip, and changes nothing
+// else of it.
+func TestATooltipChangesOnlyTheBoxOfItsElement(t *testing.T) {
+	const (
+		inlineBlock = "inline-block"
+		inlineFlex  = "inline-flex"
+		inlineGrid  = "inline-grid"
+		flex        = "flex"
+		grid        = "grid"
+	)
+	two := func(args []ui.Arg) []ui.Arg { return append([]ui.Arg{kit.Label("one"), kit.Button("two")}, args...) }
+	given := func(n *ui.Node, args []ui.Arg) *ui.Node {
+		for _, arg := range args {
+			arg.Apply(n)
+		}
+
+		return n
+	}
+	menu := func(args ...ui.Arg) *ui.Node {
+		made := given(kit.Menu(kit.MenuItem("one")), args)
+		made.SetAttr("open", "")
+
+		return made
+	}
 	for name, c := range map[string]struct {
-		n       *ui.Node
 		display string
+		build   func(args ...ui.Arg) *ui.Node
 	}{
-		"a label":        {kit.Label("one", tip()), "inline-block"},
-		"a button":       {kit.Button("one", tip()), "inline-block"},
-		"a sidebar item": {kit.SidebarItem("one", tip()), "flex"},
-		"a thumbnail":    {kit.Thumbnail("one", "", tip()), "flex"},
-		"a menu item":    {kit.MenuItem("one", tip()), "flex"},
-		"a hidden label": {kit.Label("one", tip(), ui.Attr("hidden", "")), "none"},
+		"a label":     {inlineBlock, func(args ...ui.Arg) *ui.Node { return kit.Label("one", args...) }},
+		"a button":    {inlineBlock, func(args ...ui.Arg) *ui.Node { return kit.Button("one", args...) }},
+		"a field":     {inlineBlock, func(args ...ui.Arg) *ui.Node { return given(kit.SearchField("one"), args) }},
+		"a pop-up":    {inlineBlock, func(args ...ui.Arg) *ui.Node { return kit.PopUp(0, []string{"one"}, args...) }},
+		"a panel":     {inlineBlock, func(args ...ui.Arg) *ui.Node { return kit.Panel(two(args)...) }},
+		"a card":      {inlineBlock, func(args ...ui.Arg) *ui.Node { return kit.Card(two(args)...) }},
+		"a fold":      {inlineBlock, func(args ...ui.Arg) *ui.Node { return kit.CollapsiblePanel("one", true, args...) }},
+		"a patch":     {inlineBlock, func(args ...ui.Arg) *ui.Node { return kit.NinePatch("x.png", 1, 1, 1, 1, two(args)...) }},
+		"a row":       {inlineFlex, func(args ...ui.Arg) *ui.Node { return kit.Row(two(args)...) }},
+		"a column":    {inlineFlex, func(args ...ui.Arg) *ui.Node { return kit.Column(two(args)...) }},
+		"a toolbar":   {inlineFlex, func(args ...ui.Arg) *ui.Node { return kit.Toolbar(two(args)...) }},
+		"a footer":    {inlineFlex, func(args ...ui.Arg) *ui.Node { return kit.Footer(two(args)...) }},
+		"a choice":    {inlineFlex, func(args ...ui.Arg) *ui.Node { return kit.Choice(0, []*ui.Node{kit.Label("one")}, args...) }},
+		"a path":      {inlineFlex, func(args ...ui.Arg) *ui.Node { return kit.PathPopUp("/one", args...) }},
+		"a grid":      {inlineGrid, func(args ...ui.Arg) *ui.Node { return kit.Grid(2, two(args)...) }},
+		"a form":      {grid, func(args ...ui.Arg) *ui.Node { return given(kit.Form(kit.Field("one", kit.Check("two"))), args) }},
+		"a place":     {flex, func(args ...ui.Arg) *ui.Node { return kit.SidebarItem("one", args...) }},
+		"a sidebar":   {flex, func(args ...ui.Arg) *ui.Node { return given(kit.Sidebar(kit.SidebarSection("one")), args) }},
+		"a cell":      {flex, func(args ...ui.Arg) *ui.Node { return kit.Thumbnail("one", "", args...) }},
+		"a menu item": {flex, func(args ...ui.Arg) *ui.Node { return kit.MenuItem("one", args...) }},
+		"a menu":      {flex, menu},
+		"a window":    {flex, func(args ...ui.Arg) *ui.Node { return kit.Window("one", two(args)...) }},
+		"an alert":    {flex, func(args ...ui.Arg) *ui.Node { return given(kit.Alert("one", "two"), args) }},
 	} {
 		t.Run(name, func(t *testing.T) {
-			s := show(t, c.n)
+			plain, held := c.build(), c.build(kit.Tooltip(kit.Label("more about it")))
+			d := usual.Document(kit.Theme())
+			d.Body().Append(html.Div(plain), html.Div(held))
+			for _, n := range []*ui.Node{plain, held} {
+				d.Show(n)
+			}
+			d.Layout(geom.V2(800, 600))
 
-			assert.Equal(t, c.display, computed(s, c.n, "display"))
-			assert.Equal(t, "relative", computed(s, c.n, "position"), "the tip stands by it")
+			before, after := styleOf(d, plain), styleOf(d, held)
+
+			assert.Equal(t, c.display, after["display"])
+			if before["position"] == "static" {
+				before["position"] = "relative"
+			}
+			before["display"] = after["display"]
+			assert.Equal(t, before, after)
 		})
 	}
+}
+
+// styleOf is every property of n's computed style that layout does not size.
+func styleOf(d *ui.Document, n *ui.Node) map[string]string {
+	sized := []string{
+		"width", "height", "inline-size", "block-size", "top", "right", "bottom", "left",
+		"transform-origin", "perspective-origin", "grid-template-columns", "grid-template-rows",
+	}
+	found := map[string]string{}
+	for _, property := range css.ComputedStyle(d, n) {
+		if !slices.Contains(sized, property.Name) {
+			found[property.Name] = property.Value
+		}
+	}
+
+	return found
+}
+
+func TestALabelsLookLeavesAControlItsColour(t *testing.T) {
+	plain, small := kit.Button("Save"), kit.Button("Save", kit.Caps())
+	label := kit.Label("Save", kit.Caps())
+	s := show(t, kit.Label("first"), plain, small, label)
+
+	assert.Equal(t, computed(s, plain, "color"), computed(s, small, "color"))
+	assert.Equal(t, "11px", computed(s, small, "font-size"))
+	assert.NotEqual(t, computed(s, plain, "color"), computed(s, label, "color"))
 }
 
 // What a row, a panel and a window do with a tooltip on them: their children stand as they do

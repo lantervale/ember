@@ -1,11 +1,11 @@
 /* Tooltip: where a tip stands. The rest is its own style, and its element's. */
 :where(.kit-has-tooltip:not([hidden])) { display: inline-block; }
+:where(.kit-has-tooltip:not(.kit-window, .kit-alert, .kit-menu, .kit-tooltip)) { position: relative; }
 :where(.kit-has-tooltip.kit-row:not([hidden])),
 :where(.kit-has-tooltip.kit-column:not([hidden])),
 :where(.kit-has-tooltip.kit-choice:not([hidden])),
 :where(.kit-has-tooltip.kit-path-pop-up:not([hidden])) { display: inline-flex; }
-:where(.kit-has-tooltip.kit-grid:not([hidden])),
-:where(.kit-has-tooltip.kit-form:not([hidden])) { display: inline-grid; }
+:where(.kit-has-tooltip.kit-grid:not([hidden])) { display: inline-grid; }
 /* A tip shows only while its element is hovered or focused from the keys, whatever display a game's own class gives it. */
 .kit-has-tooltip:not(:hover):not(:focus-visible) > .kit-tooltip { display: none; }
 :where(.kit-tooltip.kit-left) { left: auto; right: 100%; margin-left: 0; margin-right: 8px; }

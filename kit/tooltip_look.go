@@ -9,10 +9,7 @@ import (
 //
 //nolint:gochecknoglobals // made once, shared by every tooltip
 var (
-	// tooltipHolderStyle has the tip placed by its element.
 	tooltipHolderStyle = style.New(
-		style.Position(style.PositionRelative),
-
 		style.When(
 			style.FocusShown,
 			style.Outline(style.Px(2), style.OutlineSolid, style.Var(AccentColor)),
@@ -51,6 +48,13 @@ func tooltipLook() []rule {
 	tip := selector.Class("kit-tooltip")
 	at := func(side string) selector.Selector { return tip.Attr(selector.Attr("data-side").Equals(side)) }
 	either := selector.Any()
+	// what has a place of its own, by which the tip stands as well
+	placed := []selector.Selector{
+		selector.Class("kit-window"),
+		selector.Class("kit-alert"),
+		selector.Class("kit-menu"),
+		tip,
+	}
 	hidden := selector.Any().Attr(selector.Attr("hidden"))
 	laid := func(class string) selector.Subject { return either.Where(holder.Class(class).Not(hidden)) }
 
@@ -59,6 +63,9 @@ func tooltipLook() []rule {
 		// it. One that lays its children out does so still.
 		typed(shownOf("kit-has-tooltip"),
 			style.Display(style.DisplayInlineBlock),
+		),
+		typed(either.Where(holder.Not(placed...)),
+			style.Position(style.PositionRelative),
 		),
 		typed(laid("kit-row"),
 			style.Display(style.DisplayInlineFlex),
@@ -69,8 +76,6 @@ func tooltipLook() []rule {
 		),
 		typed(laid("kit-grid"),
 			style.Display(style.DisplayInlineGrid),
-		).also(
-			laid("kit-form"),
 		),
 		// A tip shows only while its element is hovered or focused from the keys, whatever display a
 		// game's own class gives it.
