@@ -56,6 +56,28 @@ func TestTabIndexOrdersPositiveFirstAndSkipsNegative(t *testing.T) {
 	assert.Equal(t, "skipped", f.Key(), "a disabled control never does")
 }
 
+func TestTabFromATargetOutOfTheOrderGoesToTheNearestInTheTree(t *testing.T) {
+	f := &control.Focus[string]{}
+	f.SetTargets([]control.Target[string]{
+		{Key: "a"}, {Key: "b"}, {Key: "title", TabIndex: -1}, {Key: "c"}, {Key: "last", TabIndex: -1},
+	})
+
+	f.Set("title", true)
+	assert.False(t, f.AtEdge(false))
+	f.Tab(false)
+	assert.Equal(t, "c", f.Key())
+
+	f.Set("title", true)
+	f.Tab(true)
+	assert.Equal(t, "b", f.Key())
+
+	f.Set("last", true)
+	assert.True(t, f.AtEdge(false), "nothing after it")
+	assert.False(t, f.AtEdge(true))
+	f.Tab(false)
+	assert.Equal(t, "a", f.Key(), "wraps")
+}
+
 func TestArrowsMoveToTheNearestByEdges(t *testing.T) {
 	f := &control.Focus[string]{}
 	f.SetTargets(grid())

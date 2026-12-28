@@ -468,7 +468,7 @@ func focusable(n *Node) (int, bool) {
 	if isTab(n) || isGrid(n) || isListbox(n) {
 		return 0, true
 	}
-	if opens(n) {
+	if opens(n) || isSortHeader(n) {
 		return -1, true
 	}
 	if isLink(n) {
@@ -482,6 +482,12 @@ func focusable(n *Node) (int, bool) {
 		return 0, false
 	}
 	return 0, true
+}
+
+// focusedByKeysAlone reports what never takes the focus from a press, which goes on to what holds
+// it: a dialog, and the title of a grid, unless the program gave it a tabindex.
+func focusedByKeysAlone(n *Node) bool {
+	return opens(n) || isSortHeader(n) && !has(n, "tabindex")
 }
 
 // isLink reports an a element with an href: one that takes the focus and
@@ -1145,7 +1151,7 @@ func (d *Document) leftPress(in *input.State, at geom.Vec2, open *control.Select
 	d.pressOpened = d.pressOpen(d.target(d.hovered))
 	var takes *Node
 	for _, h := range d.hovered {
-		if _, ok := focusable(h); ok && !opens(h) {
+		if _, ok := focusable(h); ok && !focusedByKeysAlone(h) {
 			takes = h
 			break
 		}
@@ -1900,6 +1906,9 @@ func (d *Document) intent(n *Node, m any, i control.Intent) bool {
 	}
 	if isGrid(n) {
 		return d.gridIntent(n, i)
+	}
+	if isSortHeader(n) {
+		return d.titleIntent(n, i)
 	}
 	if isListbox(n) {
 		return d.listboxIntent(n, i)

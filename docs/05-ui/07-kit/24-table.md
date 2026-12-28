@@ -47,6 +47,17 @@ kit.RemoveRow(files, row)
 | `ui.Submitted{Node}` | the selected row activated: Enter, Space, the pad's South, a double click |
 | `ui.Clicked{Node}` | a `Sortable` title pressed, `Node` the title |
 
+A table is one Tab stop. With the keyboard or a pad:
+
+| Key | |
+|---|---|
+| Up, Down, Home, End | select a row |
+| Up from the first row | goes to the title the rows are sorted by, else the first `Sortable` one; without one, it stays |
+| Left, Right, Home, End on a title | move along the `Sortable` titles |
+| Enter, Space, the pad's South on a title | sort by it, then the other way |
+| Down on a title | goes back to the rows, the selection as it was |
+| Tab, Shift-Tab on a title | leave for what follows the table, or go back to its rows |
+
 ### Scrolled
 
 ![A 60-row table scrolled part way, its titles stuck above row 25, selected](table-scrolled.png "ember · table-scrolled")
@@ -102,7 +113,7 @@ What a program writes wins over its look: any rule of its sheets, any class, or 
 | `.kit-table kit-table-title`, `.kit-table kit-table-cell` | titles and cells; the titles stick to the top while scrolling |
 | `.kit-right`, `.kit-center` | a column's alignment, on its title and cells |
 | `.kit-table kit-table-rows > kit-table-row` | rows: striped, `:hover`, `[aria-selected="true"]`, `[aria-disabled="true"]` |
-| `.kit-table [aria-sort]` | a sortable title, its arrow on `ascending` and `descending` |
+| `.kit-table [aria-sort]` | a sortable title, its arrow on `ascending` and `descending`, `:focus-visible` when the arrows reach it |
 | `.kit-table.kit-no-header` | titles hidden |
 | `.kit-table caption`, `.kit-table caption.kit-below` | the caption, 12 points, ruled off from the titles, or from the rows under them |
 | `.kit-table tfoot td` | footer cells, ruled off and muted |

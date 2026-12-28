@@ -18,7 +18,8 @@ import (
 // selected one with aria-selected="true", those with aria-disabled="true"
 // dimmed and skipped. A click or Up, Down, Home and End select a row,
 // emitting Changed for the grid; Enter, Space, the pad's south button or
-// a double click activate the selection, emitting Submitted for it. A
+// a double click activate the selection, emitting Submitted for it. Up
+// from the first row goes to the titles that sort (titleIntent). A
 // header cell, a th or a columnheader, with aria-sort sorts the rows by its column when pressed,
 // ascending then reversed: by each cell's data-sort, else its text, as
 // numbers when both read as one, else ignoring case. The press emits
@@ -203,6 +204,9 @@ func (d *Document) gridIntent(grid *Node, i control.Intent) bool {
 			}
 			live = append(live, r)
 		}
+	}
+	if i == control.Up && at <= 0 && d.focusTitles(grid) {
+		return true
 	}
 	if len(live) == 0 {
 		return i == control.Up || i == control.Down || i == control.Home || i == control.End
