@@ -12,7 +12,7 @@ import (
 // An icon placed by its box beside an empty padded element, as pages have them, in a box
 // narrower than that padding.
 func TestALineOfNoTextBreaksAfterAnAbsoluteBox(t *testing.T) {
-	absolute := func(st *computed.Computed) { st.Position = computed.Absolute }
+	placed := func(st *computed.Computed) { st.Position = computed.Absolute }
 	padded := func(st *computed.Computed) {
 		st.Padding.Left, st.Padding.Right = computed.Px(5), computed.Px(5)
 	}
@@ -21,7 +21,7 @@ func TestALineOfNoTextBreaksAfterAnAbsoluteBox(t *testing.T) {
 		width(5)(st)
 	}
 	span := el(dom.Span, padded)
-	d := el(dom.Div, narrow, el(dom.Span, absolute), span)
+	d := el(dom.Div, narrow, el(dom.Span, placed), span)
 
 	tr := lay(el(dom.Div, block, d), 200)
 
