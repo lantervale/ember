@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/lantervale/ember/internal/computed"
 )
 
 const picture = `"http://h/1x1.png"`
@@ -158,6 +160,9 @@ func TestAURLsModifiersLeaveItsAddressAlone(t *testing.T) {
 	plain, _ := imageUnder(t, "background-image", `url("a.png")`, "light")
 	modified, _ := imageUnder(t, "background-image", `url("a.png" cross-origin(anonymous))`, "light")
 	source := styleOf(plain).BackgroundImages[0].Source
+	address, modifiers := computed.RequestAt(styleOf(modified).BackgroundImages[0].Source)
+
 	assert.NotEmpty(t, source)
-	assert.Equal(t, source, styleOf(modified).BackgroundImages[0].Source)
+	assert.Equal(t, source, address)
+	assert.Equal(t, computed.RequestModifiers{CrossOrigin: computed.CrossOriginAnonymous}, modifiers)
 }

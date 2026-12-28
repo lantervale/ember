@@ -153,7 +153,7 @@ func (x *ctx) sourceAddress(s values.Image) (string, float32) {
 	case values.ImageAddress, values.ImageGradient, values.ImageColour, values.ImageSet:
 	}
 
-	return x.base.Resolve(s.Address), density
+	return x.pictureAddress(s.Address, s.Request), density
 }
 
 // imageFunctionAddress is image() as an address: its picture's, or, of a
@@ -164,7 +164,7 @@ func (x *ctx) imageFunctionAddress(fn *values.ImageFn) string {
 		return ""
 	}
 	if fn.HasSrc {
-		return x.base.Resolve(fn.Address)
+		return x.pictureAddress(fn.Address, fn.Request)
 	}
 	fade := computed.Fade{Color: x.drawnColour(fn.Colour), Colored: true}
 

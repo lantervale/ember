@@ -30,7 +30,7 @@ func newLate() *late {
 }
 
 // fetch runs off the frame, so it can wait as long as its picture takes.
-func (l *late) fetch(url string) ([]byte, error) {
+func (l *late) fetch(url string, _ ui.RequestModifiers) ([]byte, error) {
 	ready, ok := l.after[url]
 	if !ok {
 		return nil, fmt.Errorf("no picture %q", url)

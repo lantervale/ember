@@ -78,7 +78,7 @@ func visibleText(n *Node, text func(*Node) string) string {
 		return text(n)
 	}
 	var b strings.Builder
-	for _, c := range n.Children() {
+	for c := range dom.ChildrenOf(n) {
 		if !c.IsText() {
 			if r, _ := c.Attr("role"); r == "tooltip" || r == roleMenu {
 				continue
@@ -280,12 +280,12 @@ func (d *Document) recordedAs(n *Node) recorded {
 // textOnly reports whether n holds text and no element: a label a
 // data-name names, recorded as the old ember/ui records a named Label.
 func textOnly(n *Node) bool {
-	for _, c := range n.Children() {
+	for c := range dom.ChildrenOf(n) {
 		if !c.IsText() {
 			return false
 		}
 	}
-	return len(n.Children()) > 0
+	return dom.FirstChild(n) != nil
 }
 
 // labelOf is the text of the label for n, if any: one round it, as

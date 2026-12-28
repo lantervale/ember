@@ -79,7 +79,7 @@ func holdsTitles(row *Node) bool {
 	}
 
 	cells := 0
-	for _, cell := range row.Children() {
+	for cell := range dom.ChildrenOf(row) {
 		if cell.IsText() {
 			continue
 		}
@@ -279,7 +279,7 @@ func (d *Document) Sort(grid *Node, column int, descending bool) {
 // cell's place in its own row.
 func cellIndex(n *Node) int {
 	i := 0
-	for _, c := range n.Parent().Children() {
+	for c := range dom.ChildrenOf(n.Parent()) {
 		if c == n {
 			return i
 		}
@@ -304,7 +304,7 @@ func colspan(c *Node) int {
 // spanning it, else its text.
 func sortKey(row *Node, col int) string {
 	i := 0
-	for _, c := range row.Children() {
+	for c := range dom.ChildrenOf(row) {
 		if c.IsText() {
 			continue
 		}
@@ -340,7 +340,7 @@ func selectedRow(grid *Node) int {
 
 // firstCellText is how automation names a row: its first cell's text.
 func firstCellText(row *Node, text func(*Node) string) string {
-	for _, c := range row.Children() {
+	for c := range dom.ChildrenOf(row) {
 		if !c.IsText() {
 			return strings.TrimSpace(say(c, text))
 		}

@@ -1099,7 +1099,7 @@ func (t *Transitions) carryTo(k *dom.Node, c color.Color) {
 // setShown points n and its text nodes at s, but for one n hides, which has no style.
 func setShown(n *dom.Node, s *computed.Computed) {
 	dom.Data(n).Shown = s
-	for _, k := range n.Children() {
+	for k := range dom.ChildrenOf(n) {
 		if k.IsText() && dom.Data(k).Style != nil {
 			dom.Data(k).Shown = s
 		}

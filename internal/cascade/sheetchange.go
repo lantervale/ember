@@ -346,8 +346,8 @@ func invalidate(root *dom.Node, reaches []reach) {
 			return true
 		})
 	}
-	allOf := func(nodes []*dom.Node) {
-		for _, n := range nodes {
+	allFrom := func(first *dom.Node) {
+		for n := first; n != nil; n = dom.NextSibling(n) {
 			all(n)
 		}
 	}
@@ -365,12 +365,11 @@ func invalidate(root *dom.Node, reaches []reach) {
 			if r.under.of(n) || r.under.lost(data.Changed) {
 				all(n)
 			}
-			if at := n.Index(); at >= 0 && (r.after.of(n) || r.after.lost(data.Changed)) {
-				allOf(n.Parent().Children()[at+1:])
+			if r.after.of(n) || r.after.lost(data.Changed) {
+				allFrom(dom.NextSibling(n))
 			}
 			if taken && r.after.some() {
-				kids := n.Children()
-				allOf(kids[min(data.FirstMoved, len(kids)):])
+				allFrom(dom.ChildAt(n, data.FirstMoved))
 			}
 		}
 		return true

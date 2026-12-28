@@ -32,7 +32,7 @@ type asked struct {
 	pictures map[string][]byte
 }
 
-func (a *asked) fetch(url string) ([]byte, error) {
+func (a *asked) fetch(url string, _ RequestModifiers) ([]byte, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.urls = append(a.urls, url)
@@ -118,7 +118,7 @@ func TestFetchesRunAFewAtATime(t *testing.T) {
 	var mu sync.Mutex
 	running, most := 0, 0
 	release := make(chan struct{})
-	d := usualDocument(FetchImages(func(string) ([]byte, error) {
+	d := usualDocument(FetchImages(func(string, RequestModifiers) ([]byte, error) {
 		mu.Lock()
 		running++
 		most = max(most, running)
@@ -160,7 +160,11 @@ func TestAListStyleImageIsLaidOutWhenItLands(t *testing.T) {
 func TestImagesLoadingCountsThePicturesUntilTheyLand(t *testing.T) {
 	gate := make(chan struct{})
 	a := &asked{pictures: map[string][]byte{"a.png": picture(t, 4, 4), "b.png": picture(t, 4, 4)}}
-	d := usualDocument(FetchImages(func(url string) ([]byte, error) { <-gate; return a.fetch(url) }))
+	d := usualDocument(FetchImages(func(url string, modifiers RequestModifiers) ([]byte, error) {
+		<-gate
+
+		return a.fetch(url, modifiers)
+	}))
 	d.Body().Append(Img(Attr("src", "a.png")), Img(Attr("src", "b.png")))
 	assert.Zero(t, d.ImagesLoading(), "nothing asked for before a layout")
 
@@ -182,7 +186,11 @@ func TestImageStateFollowsAPictureFromItsAskToItsLanding(t *testing.T) {
 		"door.png": picture(t, 4, 4),
 		"junk.png": []byte("not a picture"),
 	}}
-	d := usualDocument(FetchImages(func(url string) ([]byte, error) { <-gate; return a.fetch(url) }))
+	d := usualDocument(FetchImages(func(url string, modifiers RequestModifiers) ([]byte, error) {
+		<-gate
+
+		return a.fetch(url, modifiers)
+	}))
 	d.Body().Append(
 		Img(Attr("src", "door.png")),
 		Img(Attr("src", "gone.png")),

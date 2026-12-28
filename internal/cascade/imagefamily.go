@@ -54,7 +54,7 @@ func (x *ctx) resolveImage(s values.Image) computed.Image {
 	switch s.Kind {
 	case values.ImageNone, values.ImageColour, values.ImageSet:
 	case values.ImageAddress:
-		img.Source = x.base.Resolve(s.Address)
+		img.Source = x.pictureAddress(s.Address, s.Request)
 	case values.ImageGradient:
 		img.Gradient = x.resolveGradient(s.Gradient)
 	case values.ImageFade:
@@ -65,6 +65,12 @@ func (x *ctx) resolveImage(s values.Image) computed.Image {
 	}
 
 	return img
+}
+
+// pictureAddress names the picture of a url(): its address joined to its
+// sheet's, with the modifiers it is requested with.
+func (x *ctx) pictureAddress(written string, request computed.RequestModifiers) string {
+	return computed.RequestAddress(x.base.Resolve(written), request)
 }
 
 // schemed is the reading of s for the element's scheme: the dark one where
@@ -85,7 +91,7 @@ func (x *ctx) resolveImageFunction(fn *values.ImageFn, img *computed.Image) {
 		return
 	}
 	if fn.HasSrc {
-		img.Source = x.base.Resolve(fn.Address)
+		img.Source = x.pictureAddress(fn.Address, fn.Request)
 	}
 	if !fn.HasFill {
 		return
@@ -220,7 +226,7 @@ func (x *ctx) resolveFadePicture(s values.Image) computed.Fade {
 	case values.ImageGradient:
 		return computed.Fade{Gradient: x.resolveGradient(s.Gradient)}
 	case values.ImageAddress:
-		return computed.Fade{Source: x.base.Resolve(s.Address)}
+		return computed.Fade{Source: x.pictureAddress(s.Address, s.Request)}
 	case values.ImageNone, values.ImageFade, values.ImageColour, values.ImageSet:
 	}
 

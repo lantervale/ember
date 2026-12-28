@@ -404,7 +404,7 @@ var fieldsetted = []dom.Tag{dom.Input, dom.Fieldset}
 
 // firstLegend is the fieldset f's first legend child.
 func firstLegend(f *Node) *Node {
-	for _, c := range f.Children() {
+	for c := range dom.ChildrenOf(f) {
 		if c.Tag() == dom.Legend {
 			return c
 		}

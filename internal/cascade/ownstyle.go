@@ -4,14 +4,16 @@ import (
 	"slices"
 
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/internal/properties"
 	"github.com/lantervale/ember/internal/rules"
 )
 
 // takenStyle is a rules.Style as the cascade applies it, made once for all its elements:
-// its declarations without those whose property does not take their value, refused.
+// its declarations without those whose property does not take their value, refused, and
+// those the part of the element they are for does not take, strays.
 type takenStyle struct {
-	parts   []rules.Conditional
-	refused []*rules.Declaration
+	parts           []rules.Conditional
+	refused, strays []*rules.Declaration
 }
 
 func takenOf(s *rules.Style) *takenStyle {
@@ -25,13 +27,52 @@ func takeStyle(s *rules.Style) any {
 	for _, part := range s.StyleParts() {
 		kept, refused := takenAmong(part.Declarations)
 		taken.refused = append(taken.refused, refused...)
+		if part.Of != "" {
+			strays := straysOf(part.Of, kept)
+			taken.strays = append(taken.strays, strays...)
+		}
 		taken.parts = append(taken.parts, rules.Conditional{
+			Of:           part.Of,
 			Condition:    part.Condition,
 			Declarations: kept,
 		})
 	}
 
 	return taken
+}
+
+// straysOf are the declarations among declared that the part of an element does not take.
+// The cascade passes over them (cascadeFor).
+func straysOf(part string, declared []*rules.Declaration) []*rules.Declaration {
+	var strays []*rules.Declaration
+	for _, d := range declared {
+		if !properties.TakesProperty(part, d.Name()) {
+			strays = append(strays, d)
+		}
+	}
+
+	return strays
+}
+
+// saysOf reports whether a style n is given, its own or a base style, has declarations for
+// the part of it.
+func saysOf(n *dom.Node, part string) bool {
+	says := false
+	look := func(s *rules.Style) {
+		says = says || slices.ContainsFunc(s.StyleParts(), func(c rules.Conditional) bool { return c.Of == part })
+	}
+
+	rules.BaseStyles(n, look)
+	before, after := rules.Pieces(n)
+	for _, pieces := range [2][]rules.Piece{before, after} {
+		for _, p := range pieces {
+			if p.Style != nil {
+				look(p.Style)
+			}
+		}
+	}
+
+	return says
 }
 
 // takenAmong is typed without the declarations their property does not take, and the
@@ -63,17 +104,39 @@ func appendOwn(list []*rules.Declaration, n *dom.Node, text []rules.Declaration)
 	return appendPieces(list, after, n)
 }
 
+// appendOwnOf adds to list the declarations n alone is given for the part of it that hold.
+func appendOwnOf(list []*rules.Declaration, n *dom.Node, part string) []*rules.Declaration {
+	before, after := rules.Pieces(n)
+	for _, pieces := range [2][]rules.Piece{before, after} {
+		for _, p := range pieces {
+			if p.Style != nil {
+				list = appendHolding(list, p.Style, n, part)
+			}
+		}
+	}
+
+	return list
+}
+
+// appendHolding adds to list the declarations of s for the part of n, "" for n itself, that
+// hold.
+func appendHolding(list []*rules.Declaration, s *rules.Style, n *dom.Node, part string) []*rules.Declaration {
+	for _, c := range takenOf(s).parts {
+		if c.Of == part && holdsOn(n, c.Condition) {
+			list = append(list, c.Declarations...)
+		}
+	}
+
+	return list
+}
+
 func appendPieces(list []*rules.Declaration, pieces []rules.Piece, n *dom.Node) []*rules.Declaration {
 	for _, p := range pieces {
 		if p.Style == nil {
 			list = appendTaken(list, p.Plain)
 			continue
 		}
-		for _, part := range takenOf(p.Style).parts {
-			if holdsOn(n, part.Condition) {
-				list = append(list, part.Declarations...)
-			}
-		}
+		list = appendHolding(list, p.Style, n, "")
 	}
 
 	return list
@@ -90,25 +153,19 @@ func appendTaken(list, typed []*rules.Declaration) []*rules.Declaration {
 	return list
 }
 
-// appendBaseStyles adds to list the declarations of n's base styles that hold, the
-// later winning.
-func appendBaseStyles(list []*rules.Declaration, n *dom.Node) []*rules.Declaration {
-	rules.BaseStyles(n, func(s *rules.Style) {
-		for _, part := range takenOf(s).parts {
-			if holdsOn(n, part.Condition) {
-				list = append(list, part.Declarations...)
-			}
-		}
-	})
+// appendBaseStyles adds to list the declarations of n's base styles for the part of it,
+// "" for n itself, that hold, the later winning.
+func appendBaseStyles(list []*rules.Declaration, n *dom.Node, part string) []*rules.Declaration {
+	rules.BaseStyles(n, func(s *rules.Style) { list = appendHolding(list, s, n, part) })
 
 	return list
 }
 
-// baseStyles adds n's base styles to the matched: over every rule of the default
+// baseStyles adds n's base styles to the matched, those for the part of it, "" for n: over every rule of the default
 // look and under all that is the author's, the important declarations as the others.
-func (m *matcher) baseStyles(n *dom.Node) {
+func (m *matcher) baseStyles(n *dom.Node, part string) {
 	from := len(m.decls)
-	m.decls = appendBaseStyles(m.decls, n)
+	m.decls = appendBaseStyles(m.decls, n, part)
 	m.group(from, applied{level: agentNormal, Inline: true})
 }
 
@@ -119,7 +176,7 @@ func (r *restyler) warnRefused(n *dom.Node) {
 	for _, pieces := range [][]rules.Piece{before, after} {
 		for _, p := range pieces {
 			if p.Style != nil {
-				r.warnOf(n, takenOf(p.Style).refused)
+				r.warnOfStyle(n, p.Style)
 				continue
 			}
 			for together := range keptTogether(p.Plain) {
@@ -130,7 +187,19 @@ func (r *restyler) warnRefused(n *dom.Node) {
 		}
 	}
 
-	rules.BaseStyles(n, func(s *rules.Style) { r.warnOf(n, takenOf(s).refused) })
+	rules.BaseStyles(n, func(s *rules.Style) { r.warnOfStyle(n, s) })
+}
+
+func (r *restyler) warnOfStyle(n *dom.Node, s *rules.Style) {
+	taken := takenOf(s)
+	r.warnOf(n, taken.refused)
+	for _, d := range taken.strays {
+		r.warns = append(r.warns, rules.Warning{
+			File: describe(n) + " style",
+			Pos:  d.Pos(),
+			Msg:  "a placeholder does not take " + d.Name() + ", only a color and an opacity",
+		})
+	}
 }
 
 func (r *restyler) warnOf(n *dom.Node, refused []*rules.Declaration) {
@@ -162,7 +231,7 @@ func (r *restyler) learnBelow(n *dom.Node, moved bool) {
 		return
 	}
 
-	for _, child := range n.Children() {
+	for child := range dom.ChildrenOf(n) {
 		r.learnBelow(child, moved)
 	}
 	for _, c := range dom.Carried(n) {
