@@ -4,7 +4,7 @@ ember is a Go game engine. A game is plain Go: entities are structs, systems are
 
 This page gets an example running, then shows how to ship a game and run it in the browser.
 
-**This guide shows ember's `main`.** The last release, v0.2.9, predates `ember/kit` (it is `ember/ui/kit` there) and `ember/html`, so the guide's code does not build against it. In a program of your own, take `main` with `GOPROXY=direct go get github.com/lantervale/ember@main`, until a release holds them: Go's module proxy can lag `main` by an hour, and an older copy fails on a name the guide uses (`undefined: style.CenterChildren`), where `GOPROXY=direct` asks the repository itself; [A first screen](02-first-screen.md) begins there.
+**This guide shows ember's `main`.** The last release, v0.2.10, holds `ember/kit` and `ember/html` but not what `main` has added since, so a name the guide uses may not be in it (`undefined: ui.OnPointerCancel` is one). In a program of your own, take `main` with `GOPROXY=direct go get github.com/lantervale/ember@main`: Go's module proxy can lag `main` by an hour, and an older copy fails on a name the guide uses, where `GOPROXY=direct` asks the repository itself; [A first screen](02-first-screen.md) begins there.
 
 ## What you need
 
