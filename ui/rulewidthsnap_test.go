@@ -42,12 +42,20 @@ func TestAMovingRuleWidthIsCutToWholePixels(t *testing.T) {
 
 func TestAStillRuleWidthIsAtLeastAPixel(t *testing.T) {
 	for declared, want := range map[string]string{
-		"0":               "0px",
-		"0, 2px":          "0px, 2px",
-		"repeat(auto, 0)": "repeat(auto, 0px)",
-		"0.4px":           "1px",
-		"7.5px":           "7px",
-		"1.6px, 0.4px":    "1px, 1px",
+		"0":                "0px",
+		"0, 2px":           "0px, 2px",
+		"repeat(auto, 0)":  "repeat(auto, 0px)",
+		"0.4px":            "1px",
+		"7.5px":            "7px",
+		"1.6px, 0.4px":     "1px, 1px",
+		"1.9999px":         "1px",
+		"0.1em":            "1px",
+		"0.05em":           "1px",
+		"2.2pt":            "2px",
+		"1.3vw":            "10px",
+		"calc(1em / 9)":    "1px",
+		"calc(2px * 0)":    "0px",
+		"repeat(2, 2.5pt)": "repeat(2, 3px)",
 	} {
 		box := html.Div(css.Style("row-rule-width: " + declared))
 		d := usual.Document()

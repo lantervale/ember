@@ -581,22 +581,16 @@ func (x *readBack) writtenWidths(name string, v []Component) string {
 	return x.written(resolved)
 }
 
-// stillWidth is c, a width at rest, with 0 as a length, and one in px cut to a
-// whole point, a point at least.
-func stillWidth(c Component) Component {
-	switch {
-	case c.Kind == Number && c.Num == 0:
-		c.Token = Token{Kind: Dimension, Text: "0", Unit: "px"}
-	case c.Kind == Dimension && strings.EqualFold(c.Unit, "px"):
-		cut := computed.Snapped(1, float32(c.Num), true)
-		c.Token = Token{Kind: Dimension, Text: decimal(cut), Num: float64(cut), Unit: "px"}
-	}
+// stillWidth is a width at rest of px pixels, cut to a whole point, a point at
+// least.
+func stillWidth(px float64) Component {
+	cut := computed.Snapped(1, float32(max(px, 0)), true)
 
-	return c
+	return Component{Token: Token{Kind: Dimension, Text: decimal(cut), Num: float64(cut), Unit: "px"}}
 }
 
-// resolvedWidth is c with a keyword or a calculation of lengths worked out
-// to its px, never under 0, itself or in its repeat().
+// resolvedWidth is c with a keyword, a length or a calculation of them worked
+// out to its px, itself or in its repeat().
 func (x *readBack) resolvedWidth(name string, c Component) Component {
 	if c.Kind == Ident {
 		if width, ok := keywordWidth(name, c.Text); ok {
@@ -604,10 +598,10 @@ func (x *readBack) resolvedWidth(name string, c Component) Component {
 		}
 		return c
 	}
-	if c.Kind != Function {
-		return stillWidth(c)
+	if c.Kind == Number && c.Num == 0 {
+		return stillWidth(0)
 	}
-	if strings.EqualFold(c.Text, kwRepeat) {
+	if c.Kind == Function && strings.EqualFold(c.Text, kwRepeat) {
 		c.Text = kwRepeat + "(" + x.writtenWidths(name, items(c.Args)) + ")"
 		c.Kind = Ident
 		return c
@@ -616,9 +610,8 @@ func (x *readBack) resolvedWidth(name string, c Component) Component {
 	if err != nil || d.Type() != typeLength || d.HasPercent() {
 		return c
 	}
-	px := max(d.Absolute(x.Units(&d)).Px, 0)
 
-	return Component{Token: Token{Kind: Dimension, Text: decimal(float32(px)), Num: px, Unit: "px"}}
+	return stillWidth(d.Absolute(x.Units(&d)).Px)
 }
 
 // inItsCase is v, a value of the property name, with each word in the case it computes
