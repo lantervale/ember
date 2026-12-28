@@ -1,6 +1,10 @@
 package properties
 
-import "github.com/lantervale/ember/internal/computed"
+import (
+	"strings"
+
+	"github.com/lantervale/ember/internal/computed"
+)
 
 // Shorthands lists each shorthand's longhands, in the order CSS gives them.
 //
@@ -192,8 +196,12 @@ var Shorthands = map[string][]string{
 // longhands and split a value between them.
 const All = "all"
 
-// SetByAll reports whether all sets the longhand name.
+// SetByAll reports whether all sets the longhand name, which a custom property's is not.
 func SetByAll(name string) bool {
+	if strings.HasPrefix(name, "--") {
+		return false
+	}
+
 	return name != computed.PropDirection && name != "unicode-bidi" //nolint:goconst // the tables name it too
 }
 

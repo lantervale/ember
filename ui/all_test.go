@@ -123,3 +123,50 @@ func TestAllTakesAKeywordAlone(t *testing.T) {
 	require.Len(t, d.Warnings(), 1)
 	require.ErrorContains(t, d.Warnings()[0], "initial, inherit, unset, revert or revert-layer")
 }
+
+// The values of Chrome 158, measured on 28 December 2026. all is no declaration of a custom
+// property, so one rolled back finds what stands under both.
+func TestACustomPropertyRollsBackToWhatStandsUnderIt(t *testing.T) {
+	const sheet = `
+		.box { --kept: parent; }
+		@layer low { .past-all, .past, .to-browser, .twice { --kept: low; } }
+		@layer high { .past-all { all: unset; } }
+		@layer top { .past-all, .past { --kept: revert-layer; } .to-browser { --kept: revert; } }
+		.reverted { --kept: one; }
+		.reverted.more { --kept: revert; }
+		.twice { --kept: one; }
+		.twice.more { --kept: revert-layer; }
+		.alone { --kept: revert-layer; }
+		.beaten { --kept: one !important; --kept: revert; }
+	`
+	d := usual.Document(ui.BrowserSheets(), css.CSS(sheet))
+	box := html.Div(ui.Class("box"))
+	d.Body().Append(box)
+	wants := map[string]string{
+		"past-all": "low", "past": "low", "to-browser": "parent", "reverted more": "parent", "twice more": "low",
+		"alone": "parent", "beaten": "one",
+	}
+	made := map[string]*ui.Node{}
+	for class := range wants {
+		made[class] = html.P(ui.Attr("class", class))
+		box.Append(made[class])
+	}
+	d.Layout(geom.V2(300, 300))
+
+	for class, want := range wants {
+		assert.Equal(t, []string{want}, valuesOn(d, made[class], "--kept"), class)
+	}
+}
+
+// Chrome passes over an all in a keyframe.
+func TestAKeyframeTakesNoAll(t *testing.T) {
+	d := usual.Document(css.CSS(`
+		@keyframes fade { from, to { all: initial; opacity: 0.5; } }
+		p { color: red; padding-left: 5px; animation: fade 10s paused; }
+	`))
+	element := html.P()
+	d.Body().Append(element)
+	d.Layout(geom.V2(300, 300))
+
+	assert.Equal(t, []string{"0.5", "#ff0000", "5px"}, valuesOn(d, element, "opacity", "color", "padding-left"))
+}

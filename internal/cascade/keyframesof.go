@@ -98,6 +98,9 @@ func Animates(name string) bool {
 	if strings.HasPrefix(name, "--") {
 		return true
 	}
+	if name == properties.All {
+		return false // Chrome passes it over
+	}
 
 	return slices.ContainsFunc(properties.Longhands(name), TakesPart)
 }
