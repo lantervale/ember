@@ -6,8 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lantervale/ember/geom"
 	"github.com/lantervale/ember/internal/computed"
 	"github.com/lantervale/ember/internal/dom"
+	"github.com/lantervale/ember/ui/internal/box"
 )
 
 func clamped(lines int, keeps bool) func(*computed.Computed) {
@@ -50,6 +52,100 @@ func TestALineClampCutsItsLastLineForTheEllipsis(t *testing.T) {
 	d := el(dom.Div, clamped(1, false), text("HHHHHH HH"))
 	assert.Equal(t, []string{"HHHHH", "…"}, textsOf(el(dom.Div, block, d), d),
 		"six glyphs and the ellipsis are wider than 60; line-clamp draws nothing after its lines")
+}
+
+// ellipsisAt is where the "…" of a line in n stands, from n's corner, and its style; false
+// where no line has one.
+func ellipsisAt(n *box.Box) (geom.Rect, *computed.Computed, bool) {
+	for _, k := range n.Children {
+		for _, f := range k.Lines {
+			if f.Ellipsis {
+				r := f.Rect
+				r.X, r.Y = r.X+k.Pos.X, r.Y+k.Pos.Y
+				if f.Style != nil {
+					return r, f.Style, true
+				}
+
+				return r, k.Style, true
+			}
+		}
+		if r, st, ok := ellipsisAt(k); ok {
+			r.X, r.Y = r.X+k.Pos.X, r.Y+k.Pos.Y
+
+			return r, st, true
+		}
+	}
+
+	return geom.Rect{}, nil, false
+}
+
+func TestTheEllipsisOfAClampComesAfterWhateverEndsItsLine(t *testing.T) {
+	br := func() *dom.Node { return el(dom.Br, nil) }
+	wide := func(w float32) *dom.Node {
+		return el(dom.Span, func(st *computed.Computed) {
+			st.Display = computed.InlineBlock
+			st.Size = computed.Size[computed.Length]{Width: computed.Px(w), Height: computed.Px(5)}
+		})
+	}
+	kept := func(st *computed.Computed) { st.WhiteSpace = computed.Pre }
+	right := func(st *computed.Computed) { st.TextAlign = computed.Right }
+	rtl := func(st *computed.Computed) { st.Dir = computed.RTL }
+
+	for name, c := range map[string]struct {
+		edit func(st *computed.Computed)
+		held []*dom.Node
+		x    float32
+	}{
+		"a line break":             {nil, []*dom.Node{text("H"), br(), text("HH"), br(), text("H")}, 20},
+		"a newline kept":           {kept, []*dom.Node{text("H\nHH\nH")}, 20},
+		"a space, a line break":    {nil, []*dom.Node{text("H"), br(), text("HH "), br(), text("H")}, 20},
+		"a box":                    {nil, []*dom.Node{text("H"), br(), wide(15), br(), text("H")}, 15},
+		"a box as wide as it":      {nil, []*dom.Node{text("H"), br(), wide(60), br(), text("H")}, 60},
+		"nothing":                  {nil, []*dom.Node{text("H"), br(), br(), text("H")}, 0},
+		"flush right, past it":     {right, []*dom.Node{text("H"), br(), text("HH"), br(), text("H")}, 60},
+		"right to left, before it": {rtl, []*dom.Node{text("H"), br(), text("HH"), br(), text("H")}, 30},
+	} {
+		t.Run(name, func(t *testing.T) {
+			d := el(dom.Div, func(st *computed.Computed) {
+				clamped(2, true)(st)
+				if c.edit != nil {
+					c.edit(st)
+				}
+			}, c.held...)
+
+			at, _, ok := ellipsisAt(lay(el(dom.Div, block, d), 200).Of[d])
+
+			require.True(t, ok)
+			assert.InDelta(t, c.x, at.X, 0.01)
+			assert.InDelta(t, 10, at.Y, 0.01, "on the second line")
+		})
+	}
+}
+
+func TestTheEllipsisOfAClampIsInTheStyleOfItsBlock(t *testing.T) {
+	bold := el(dom.B, func(st *computed.Computed) { st.Font.Size = 20 }, text("HH"))
+	d := el(dom.Div, clamped(1, true), bold, el(dom.Br, nil), text("H"))
+
+	_, st, ok := ellipsisAt(lay(el(dom.Div, block, d), 200).Of[d])
+
+	require.True(t, ok)
+	assert.InDelta(t, dom.Data(d).Style.Font.Size, st.Font.Size, 0.01)
+}
+
+func TestABoxCutFromAnEllipsizedLineIsNotDrawn(t *testing.T) {
+	small := func() *dom.Node {
+		return el(dom.Span, func(st *computed.Computed) {
+			st.Display = computed.InlineBlock
+			st.Size = computed.Size[computed.Length]{Width: computed.Px(20), Height: computed.Px(5)}
+		})
+	}
+	stays, goes := small(), small()
+	d := el(dom.Div, clamped(1, true), text("HH"), stays, goes, el(dom.Br, nil), text("H"))
+
+	tr := lay(el(dom.Div, block, d), 200)
+
+	assert.False(t, tr.Of[stays].Discarded)
+	assert.True(t, tr.Of[goes].Discarded)
 }
 
 func TestALineClampEndingWithItsTextHasNoEllipsis(t *testing.T) {
