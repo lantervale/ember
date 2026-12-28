@@ -164,6 +164,12 @@ func (e *Encoder) Submit() {
 // Read copies t back from the GPU, waiting for it, as an opaque RGBA
 // image, top row first: a capture of what was drawn.
 func (d *Device) Read(t *Texture) (*image.RGBA, error) {
+	return d.readBy(t, d.pollOnce)
+}
+
+// readBy is Read, its wait polling the device by poll: the GPU's answer comes in a poll
+// alone.
+func (d *Device) readBy(t *Texture, poll func() bool) (*image.RGBA, error) {
 	row := (t.Width*4 + 255) &^ 255
 	size := row * t.Height
 	// The wait outlives the buffer: releasing a buffer with its map pending
@@ -196,7 +202,7 @@ func (d *Device) Read(t *Texture) (*image.RGBA, error) {
 	C.ember_map_read(buf.h, C.size_t(size), w)
 	wait := readWait{
 		done:    func() bool { return w.done != 0 },
-		poll:    d.pollOnce,
+		poll:    poll,
 		said:    lastErrorText,
 		timeout: readTimeout(),
 		now:     time.Now,

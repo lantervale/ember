@@ -20,6 +20,8 @@ import (
 //nolint:gochecknoglobals // test data
 var inChrome = map[string]string{
 	"rgba(255, 255, 255, 0.025)": "rgba(255, 255, 255, 0.024)",
+	"linear-gradient(rgba(0, 0, 0, 0.115), rgba(0, 0, 0, 0.115))": "linear-gradient(" +
+		"rgba(0, 0, 0, 0.114), rgba(0, 0, 0, 0.114))",
 }
 
 // Chrome takes every value kit's look declares and writes it back the same.
