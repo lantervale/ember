@@ -168,10 +168,19 @@ func matched(cs []Component) []Component {
 	return out
 }
 
+// takeLooks is cs without the user agent's pseudo-classes of a control's look, which s
+// takes.
+func takeLooks(s *selectors.Complex, cs []Component) []Component {
+	cs, s.Native = nativeOf(cs)
+	cs, s.Plain = plainOf(cs)
+	cs, s.BaseSelect = baseSelectOf(cs)
+
+	return cs
+}
+
 func parseComplex(cs []Component) (Selector, *SelectorError) {
 	var s selectors.Complex
-	cs, s.Native = nativeOf(cs)
-	cs, s.BaseSelect = baseSelectOf(cs)
+	cs = takeLooks(&s, cs)
 	cs, s.PartTail = partTailOf(cs)
 	cs, s.Parts = partStatesOf(cs)
 	cs, s.Inactive = windowInactive(cs)

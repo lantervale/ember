@@ -60,6 +60,8 @@ func lookWritten(look rules.Look) string {
 	switch look {
 	case rules.NativeLook:
 		return ":" + selectors.NativeClass
+	case rules.PlainLook:
+		return ":" + selectors.PlainClass
 	case rules.BaseSelectLook:
 		return ":" + selectors.BaseSelectClass
 	case rules.AnyLook:

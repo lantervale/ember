@@ -66,6 +66,9 @@ type Selector struct {
 	// native is the user agent's :-ember-native: the rule draws a
 	// control's own look, and holds only while its appearance isn't none.
 	native bool
+	// plain is the user agent's :-ember-plain: the rule draws a control's
+	// frame, which holds while the page sets neither its border nor its background.
+	plain bool
 	// baseSelect is the user agent's :-ember-base-select: the rule holds
 	// only for a select of appearance base-select.
 	baseSelect bool
@@ -85,9 +88,9 @@ type Complex struct {
 	Parts PartState
 	// Inactive is a ::selection's :window-inactive.
 	Inactive bool
-	// Native and BaseSelect are the user agent's own pseudo-classes, NativeClass
-	// and BaseSelectClass.
-	Native, BaseSelect bool
+	// Native, Plain and BaseSelect are the user agent's own pseudo-classes, NativeClass,
+	// PlainClass and BaseSelectClass.
+	Native, Plain, BaseSelect bool
 }
 
 // NewSelector is the selector of the parts c.
@@ -101,6 +104,7 @@ func NewSelector(c Complex) Selector {
 		inactive:      c.Inactive,
 		part:          c.Parts,
 		native:        c.Native,
+		plain:         c.Plain,
 		baseSelect:    c.BaseSelect,
 	}
 	s.specificity = s.weight()
@@ -143,6 +147,10 @@ func PartStates(s Selector) PartState { return s.part }
 // OfNativeLook reports whether s holds only while its control draws its own
 // look.
 func OfNativeLook(s Selector) bool { return s.native }
+
+// OfPlainLook reports whether s holds only while its control draws its own look and
+// the page sets neither its border nor its background.
+func OfPlainLook(s Selector) bool { return s.plain }
 
 // OfBaseSelect reports whether s holds only for a select of appearance
 // base-select.
@@ -232,6 +240,9 @@ func (s *Selector) weight() Specificity {
 	}
 	sp[1] += bits.OnesCount16(uint16(s.part))
 	if s.native {
+		sp[1]++
+	}
+	if s.plain {
 		sp[1]++
 	}
 	if s.baseSelect {

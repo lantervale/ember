@@ -37,8 +37,8 @@ func TestAProgramsRuleBeatsTheLookWhateverItsWeight(t *testing.T) {
 				"border-left-width": "4px",
 				"border-left-color": "#b45a3c",
 				"background-color":  "#b45a3c",
-				// The rule says nothing of its corners.
-				"border-top-left-radius": "3px",
+				// A button the page gives a border or a background has no corners of its own.
+				"border-top-left-radius": "0px",
 			},
 		},
 		"an input's": {

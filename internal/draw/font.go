@@ -90,13 +90,28 @@ var (
 
 // ParseFace parses ttf, the bytes of a TrueType or OpenType font file
 // called name in errors.
-func ParseFace(name string, ttf []byte) (*Face, error) {
+func ParseFace(name string, ttf []byte) (*Face, error) { return parseFace(name, ttf, shape.Parse) }
+
+// ParseInstalledFace is ParseFace for a font of the machine's, shaped by its morx table too.
+func ParseInstalledFace(name string, ttf []byte) (*Face, error) {
+	return parseFace(name, ttf, func(f *fontfile.Font, ttf []byte) *shape.Font {
+		return shape.ParseInstalled(f, ttf, 0)
+	})
+}
+
+func parseFace(name string, ttf []byte, layout func(f *fontfile.Font, ttf []byte) *shape.Font) (*Face, error) {
 	f, err := fontfile.Parse(ttf)
 	if err != nil {
 		return nil, fmt.Errorf("twod: parse font %s: %w", name, err)
 	}
-	return &Face{name: name, font: f, layout: shape.Parse(f, ttf), colour: colourfont.Parse(ttf, f),
-		sizes: map[float32]*Font{}}, nil
+
+	return &Face{
+		name:   name,
+		font:   f,
+		layout: layout(f, ttf),
+		colour: colourfont.Parse(ttf, f),
+		sizes:  map[float32]*Font{},
+	}, nil
 }
 
 func mustFace(name string, ttf []byte) *Face {
