@@ -12,7 +12,7 @@ import (
 // The styles are worked out once for all the values read after a change, before the
 // frame lays out, and not at all while nothing changed.
 func TestTheStylesAreWorkedOutOnceForTheReadsAfterAChange(t *testing.T) {
-	d := NewDocument()
+	d := usualDocument()
 	first, second := dom.NewElement(dom.P), dom.NewElement(dom.P)
 	d.Body().Append(first, second)
 	d.Layout(geom.V2(400, 300))
