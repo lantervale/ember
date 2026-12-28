@@ -32,3 +32,26 @@ func TestAPositionedElementIsAlignedInItsLine(t *testing.T) {
 		assert.InDelta(t, want.Y, tip.Box().Y-line.Box().Y, 0.01, style)
 	}
 }
+
+// TestAnElementsOwnSidesInAVerticalLineAreTheLines aligns an element, first in a vertical line,
+// by its own start and end: they are the line's, turned round where its direction is another.
+func TestAnElementsOwnSidesInAVerticalLineAreTheLines(t *testing.T) {
+	for _, c := range []struct {
+		style string
+		want  float32
+	}{
+		{"justify-self: self-start", 0},
+		{"justify-self: self-end", -10},
+		{"justify-self: self-start; direction: rtl", -10},
+		{"justify-self: self-end; direction: rtl", 0},
+	} {
+		tip := Div(Attr("style", "position: absolute; width: 20px; height: 10px; "+c.style))
+		line := Div(Attr("style", "position: relative; writing-mode: vertical-rl"), tip, Text("text"))
+		d := usualDocument()
+		d.Body().Append(line)
+
+		d.Layout(geom.V2(400, 300))
+
+		assert.InDelta(t, c.want, tip.Box().Y-line.Box().Y, 0.01, c.style)
+	}
+}
