@@ -25,6 +25,10 @@ const (
 	// DirtyState: the node's pseudo-class state changed; its descendants
 	// may match other selectors when some combinator reads that state.
 	DirtyState
+	// DirtyStyleText: the text of the node's style attribute changed. It is apart from
+	// DirtyTree, as a page may set a style each frame and few selectors read [style]:
+	// css takes it for StyleChanged where one does.
+	DirtyStyleText
 )
 
 const (
@@ -36,7 +40,7 @@ const (
 )
 
 // Pipeline is what the stages keep per node. css writes Style and clears
-// DirtyStyle, DirtyTree and DirtyState; layout clears DirtyLayout and
+// DirtyStyle, DirtyTree, DirtyState and DirtyStyleText; layout clears DirtyLayout and
 // DirtyDescendant.
 type Pipeline struct {
 	// Changed names what changed with DirtyTree, until css next runs:

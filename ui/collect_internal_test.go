@@ -181,7 +181,7 @@ func changeControls(r *rand.Rand, d *Document, texts, blocks []*Node) string {
 		return fmt.Sprintf("text %d", at)
 	case 4:
 		if block.Parent() != nil {
-			d.Body().Remove(block)
+			block.Remove()
 			return "a block removed"
 		}
 		d.Body().Append(block)

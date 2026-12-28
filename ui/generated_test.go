@@ -196,7 +196,7 @@ func TestListsNumberThroughTheListItemCounter(t *testing.T) {
 	_, big, _ := ui.MarkerText(d, c)
 	assert.Less(t, big, small*2, "a ::marker's font sizes its box: three glyphs at 30px are wider than two lines of 16px")
 
-	list.Remove(a)
+	a.Remove()
 	d.Layout(geom.V2(400, 300))
 	assert.Equal(t, []string{"9. ", "10. ", "XI. "}, []string{text(b), text(c), text(roman)}, "value still sets the count")
 	b.RemoveAttr("value")

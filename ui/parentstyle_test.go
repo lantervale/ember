@@ -141,7 +141,7 @@ func TestAStyleAsksWhereItsParentStands(t *testing.T) {
 	assert.Equal(t, greyShown, shownBackground(doc, second))
 	assert.Equal(t, blueShown, shownBackground(doc, third))
 
-	rows.Remove(first)
+	first.Remove()
 
 	assert.Equal(t, blueShown, shownBackground(doc, second), "in the first row now")
 	assert.Equal(t, greyShown, shownBackground(doc, third), "in the second")
@@ -329,7 +329,7 @@ func changeOf(r *rand.Rand, root *ui.Node, styles []*style.Style) string {
 		return fmt.Sprintf("%d selected", at)
 	case 2:
 		if box != root {
-			box.Parent().Remove(box)
+			box.Remove()
 		}
 		return fmt.Sprintf("%d away", at)
 	case 3:

@@ -485,7 +485,7 @@ func TestAnIframeTakenOutLetsGoOfItsDocument(t *testing.T) {
 	field, _ := p.child.BoxOf(p.field)
 	p.click(p.inFrame(field.X+5, field.Y+5))
 	painted := ui.Painted(p.child)
-	p.host.Body().Remove(p.slot)
+	p.slot.Remove()
 	p.frames(3)
 	if p.host.FrameShown(p.slot) || ui.Framed(p.child) {
 		t.Fatal("the Document of an iframe taken out is still tied to it")
@@ -558,7 +558,7 @@ func TestAQuietIframeReplays(t *testing.T) {
 			ui.Painted(p.child)-child)
 	}
 	child = ui.Painted(p.child)
-	p.host.Body().Remove(p.cover)
+	p.cover.Remove()
 	p.frames(4)
 	host = ui.Painted(p.host)
 	p.frames(5)
@@ -676,14 +676,14 @@ func TestAnIframeTakenOutOfItsDocumentLetsGoOfTheOneItShowed(t *testing.T) {
 		name   string
 		remove func(p *framePage, around *ui.Node)
 	}{
-		{"the element", func(p *framePage, _ *ui.Node) { p.slot.Parent().Remove(p.slot) }},
-		{"an element around it", func(p *framePage, around *ui.Node) { p.host.Body().Remove(around) }},
+		{"the element", func(p *framePage, _ *ui.Node) { p.slot.Remove() }},
+		{"an element around it", func(_ *framePage, around *ui.Node) { around.Remove() }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			p := newFramePage(t)
 			around := html.Div(ui.ID("around"))
-			p.host.Body().Remove(p.host.ByID("long"))
-			p.host.Body().Remove(p.slot)
+			p.host.ByID("long").Remove()
+			p.slot.Remove()
 			around.Append(p.slot)
 			p.host.Body().Append(around)
 			p.frames(2)
@@ -714,14 +714,14 @@ func TestAnIframeTakenOutOfItsDocumentLetsGoOfTheOneItShowed(t *testing.T) {
 
 func TestAnIframePutBackKeepsItsDocumentOnlyWithinTheFrame(t *testing.T) {
 	p := newFramePage(t)
-	p.host.Body().Remove(p.host.ByID("long"))
-	p.host.Body().Remove(p.slot)
+	p.host.ByID("long").Remove()
+	p.slot.Remove()
 	p.host.Body().Append(p.slot)
 	p.frames(2)
 	if p.host.Frame(p.slot) != p.child || !p.host.FrameShown(p.slot) {
 		t.Fatal("an iframe moved within a frame lost its Document")
 	}
-	p.host.Body().Remove(p.slot)
+	p.slot.Remove()
 	p.frames(1)
 	p.host.Body().Append(p.slot)
 	p.frames(2)
@@ -747,7 +747,7 @@ func TestAnIframeMovedToAnotherDocumentShowsItsDocumentThere(t *testing.T) {
 				p.win.Add(other)
 			}
 			p.frames(2)
-			p.host.Body().Remove(p.slot)
+			p.slot.Remove()
 			other.Body().Append(p.slot)
 			p.frames(3)
 			if other.Frame(p.slot) != p.child || !other.FrameShown(p.slot) {
@@ -819,7 +819,7 @@ func TestAGuardedIframeOutlivesAPanicOfItsDocument(t *testing.T) {
 			p := newFramePage(t)
 			armed := false
 			ui.Guarded().Apply(p.slot)
-			p.host.Body().Remove(p.cover)
+			p.cover.Remove()
 			p.host.SetFrame(p.slot, c.build(p, &armed))
 			p.frames(3)
 			if !p.host.FrameShown(p.slot) || p.host.FrameBroken(p.slot) != nil {

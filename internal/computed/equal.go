@@ -66,6 +66,7 @@ func (b *Box) equal(o *Box) bool {
 		b.ScrollbarNone == o.ScrollbarNone &&
 		b.ScrollbarThin == o.ScrollbarThin &&
 		b.ScrollbarOverlay == o.ScrollbarOverlay &&
+		b.Root == o.Root &&
 		b.Viewport.Equal(o.Viewport) && b.ViewportBars.Equal(o.ViewportBars) &&
 		b.OverflowPropagated == o.OverflowPropagated &&
 		b.ZIndex == o.ZIndex &&

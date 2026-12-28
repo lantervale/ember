@@ -79,7 +79,7 @@ func TestAnAncestorRemovedOnTheWayIsSkipped(t *testing.T) {
 	inner := html.Div(b)
 	outer := html.Div(ui.OnBack(func() { got = append(got, "outer") }), inner)
 	l := liveDoc(t, outer)
-	ui.On(inner, ui.EventBack, func() { got = append(got, "inner"); l.doc.Body().Remove(outer) })
+	ui.On(inner, ui.EventBack, func() { got = append(got, "inner"); outer.Remove() })
 	ui.On(l.doc.Body(), ui.EventBack, func() { got = append(got, "body") })
 	l.doc.Focus(b)
 	l.frames(1)

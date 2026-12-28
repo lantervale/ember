@@ -513,9 +513,7 @@ func (d *FileDialog) openWindow(saving bool) {
 		}
 	}
 	own := ui.NewDocument(style...)
-	if p := d.node.Parent(); p != nil {
-		p.Remove(d.node)
-	}
+	d.node.Remove()
 	own.Body().Append(d.node)
 	own.SortBy(TableGrid(d.table), d.compare)
 	d.node.AddClass("kit-own")
@@ -531,9 +529,7 @@ func (d *FileDialog) goHome() {
 	if d.doc == d.home {
 		return
 	}
-	if p := d.node.Parent(); p != nil {
-		p.Remove(d.node)
-	}
+	d.node.Remove()
 	d.home.Body().Append(d.node)
 	d.node.RemoveClass("kit-own")
 	d.doc = d.home
@@ -676,7 +672,7 @@ func (d *FileDialog) fillSide() {
 func glyphed(n, glyph *ui.Node) *ui.Node {
 	kids := slices.Clone(n.Children())
 	for _, k := range kids {
-		n.Remove(k)
+		k.Remove()
 	}
 	n.Append(glyph)
 	n.Append(kids...)
@@ -793,7 +789,7 @@ func (d *FileDialog) refill() {
 	}
 	body := partOf(grid, rowsName)
 	for _, r := range slices.Clone(body.Children()) {
-		body.Remove(r)
+		r.Remove()
 	}
 	term := strings.ToLower(strings.TrimSpace(d.doc.Value(SearchInput(d.search))))
 	d.rows = map[*ui.Node]*fileEntry{}
@@ -917,7 +913,7 @@ func (d *FileDialog) entryAt(i int) *fileEntry {
 // fillGrid shows the table's rows, in its order, as thumbnails.
 func (d *FileDialog) fillGrid() {
 	for _, c := range slices.Clone(d.grid.Children()) {
-		d.grid.Remove(c)
+		c.Remove()
 	}
 	for _, r := range TableRows(d.table) {
 		e := d.rows[r]
@@ -962,7 +958,7 @@ func (d *FileDialog) selected(i int) {
 		d.doc.SetSelected(d.grid, i)
 	}
 	for _, c := range slices.Clone(d.info.Children()) {
-		d.info.Remove(c)
+		c.Remove()
 	}
 	e := d.entryAt(i)
 	setHidden(d.info, e == nil)
@@ -1066,7 +1062,7 @@ func (d *FileDialog) confirm(p string) {
 		"A file with that name already exists in "+d.folderLabel(path.Dir(p))+". Replacing it overwrites what it holds.",
 		Button("Keep"), Button("Replace", Destructive()))
 	ui.On(d.alert, ui.EventClose, func(w *world.World, e ui.Event) {
-		d.node.Remove(d.alert)
+		d.alert.Remove()
 		d.alert = nil
 		if e.Value == "Replace" {
 			d.choose(w, d.replacing)

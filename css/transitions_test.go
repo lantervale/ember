@@ -205,7 +205,7 @@ func TestRemovedNodesAreDropped(t *testing.T) {
 	tr, root, b, sheets := transitionPage(t, `button { opacity: 0; transition: opacity 1s } .on { opacity: 1 }`)
 	b.AddClass("on")
 	tr.Compute(root, sheets)
-	b.Parent().Remove(b)
+	b.Remove()
 	if tr.Step(0.1) {
 		t.Error("a removed node's transition stops")
 	}

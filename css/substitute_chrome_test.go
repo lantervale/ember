@@ -93,7 +93,7 @@ func TestSiblingFunctionsFollowTheTree(t *testing.T) {
 	}
 	d.Body().Append(list)
 	d.Layout(geom.V2(800, 600))
-	list.Remove(list.Children()[0])
+	list.Children()[0].Remove()
 	list.Append(html.Li(), html.Li())
 	props := map[string]func(*computed.Computed) string{"width": everything["width"], "height": everything["height"]}
 	matchChromeProps(t, d, props, 3)
