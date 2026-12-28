@@ -47,8 +47,8 @@ type interaction struct {
 	targeted, retargeting bool
 	// candidates are the elements that take the focus as the tree and its
 	// attributes stand, and shows the tabs and reset buttons that show or
-	// hide what they control: found again when restructure, set by css
-	// meeting a tree or attribute change. targets are the focus's targets,
+	// hide what they control: found again when restructure, set with the
+	// list of controls when a change may move them (relists). targets are the focus's targets,
 	// two in turn, so the focus reads the last while the next is made.
 	candidates []candidate
 	shows      []*Node
@@ -1492,12 +1492,24 @@ func (d *Document) cssCursor(c *twod.Canvas, hit *box.Box) {
 	}
 }
 
+// markerCursor is the cursor of the marker box b: its ::marker's as it stands, where a rule
+// styles that, else the one it was laid out with.
+func markerCursor(b *box.Box) computed.Cursor {
+	if b.Node != nil && b.Node.Tag() != dom.Summary {
+		if own := dom.MarkerShown(b.Node); own != nil {
+			return own.Cursor
+		}
+	}
+
+	return b.Style.Cursor
+}
+
 // cursorAt is the cursor property of what the pointer is over: the box
 // hit's ::marker, else the hovered element.
 func (d *Document) cursorAt(hit *box.Box) computed.Cursor {
 	for b := hit; b != nil; b = b.Parent {
 		if b.Kind == box.Marker && b.Style != nil {
-			return b.Style.Cursor
+			return markerCursor(b)
 		}
 		if b.Node != nil && !b.Node.IsText() {
 			break

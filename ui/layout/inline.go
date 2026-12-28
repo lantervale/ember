@@ -2437,7 +2437,30 @@ func (c *inlineContent) unitEnd(i int) int {
 			}
 		}
 	}
+	if end < len(c.pieces) && c.pieces[end].kind == atomic {
+		return c.startsWith(i, end)
+	}
+
 	return end
+}
+
+// startsWith is where the unit starting at piece i ends that comes to the atomic box at: the
+// starts of the elements the box is first in go to its line with it, so the unit ends before
+// them, or is they and the box where it is nothing else.
+func (c *inlineContent) startsWith(i, at int) int {
+	first := at
+	for k := at - 1; k >= i; k-- {
+		if c.edgeAt(k, true) {
+			first = k
+		} else if c.pieces[k].kind != anchor {
+			break
+		}
+	}
+	if first == i {
+		return c.endsAfter(at + 1)
+	}
+
+	return first
 }
 
 // rubyEnd is where the unit the start edge of a ruby, piece i, begins
@@ -2465,21 +2488,29 @@ func (c *inlineContent) rubyEnd(i int) (int, bool) {
 	return end, true
 }
 
-// endsAfter is the first piece from i on past the end edges of elements that stand there,
-// with the anchors of what they hold out of the flow last.
+// endsAfter is the first piece from i on, right after an atomic box, that is none of these: the
+// end of an element, one that holds nothing, the anchor of one out of the flow. No line breaks
+// between the box and them.
 func (c *inlineContent) endsAfter(i int) int {
-	after := i
-	for ; i < len(c.pieces); i++ {
-		switch {
-		case c.edgeAt(i, false):
-			after = i + 1
-		case c.pieces[i].kind == anchor:
-		default:
-			return after
+	for i < len(c.pieces) {
+		if c.edgeAt(i, true) {
+			end := c.spans[c.pieces[i].span].close
+			if !c.holdsNothing(i+1, end) {
+				break
+			}
+			i = end
+		} else if !c.edgeAt(i, false) && c.pieces[i].kind != anchor {
+			break
 		}
+		i++
 	}
 
-	return after
+	return i
+}
+
+// holdsNothing reports whether the pieces [from, to) are but the edges of elements.
+func (c *inlineContent) holdsNothing(from, to int) bool {
+	return !slices.ContainsFunc(c.pieces[from:to], func(p piece) bool { return p.kind != edge })
 }
 
 // solid reports whether piece i is a space or a tab of text that keeps its spaces and does
@@ -4301,12 +4332,14 @@ func (c *inlineContent) standAt(p piece, l line, at point, start, lh, left, cont
 	o.byRight = c.standsByRight(k, p.level)
 }
 
-// staticFor is where k, o's box, stands by its self-alignment: at the point its line has got
-// to across, and in the height of the line down. As in Chrome its sides are those of a
-// left-to-right container, whatever the line's: left is the start.
-func (o *inlineOOF) staticFor(k *node) (staticPosition, staticPosition) {
-	across := align(sided(k.st.JustifySelf, k, nil, horizontal))
-	down := align(sided(k.st.AlignSelf, k, nil, vertical))
+// staticFor is where k, o's box, stands by its self-alignment among the lines of owner: at
+// the point its line has got to along it, and in the height of the line across. As in Chrome
+// its sides are those of a left-to-right container of owner's writing mode, whatever the
+// direction of the lines: left is the start.
+func (o *inlineOOF) staticFor(k, owner *node) (staticPosition, staticPosition) {
+	lines := gridFrame{mode: frameOfGrid(owner).mode}
+	across := align(sidedIn(k.st.JustifySelf, k, lines, horizontal))
+	down := align(sidedIn(k.st.AlignSelf, k, lines, vertical))
 	x := staticFromAlignment(across, span{o.static.x, o.static.x})
 	y := staticFromAlignment(down, span{o.static.y, o.static.y + o.tall})
 	if o.byRight {
