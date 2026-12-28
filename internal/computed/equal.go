@@ -453,7 +453,9 @@ func sameSliceFunc[T any](a, b []T, equal func(a, b *T) bool) bool {
 // values grow a scroller's overflow, and their animations repaint. So is
 // image-orientation: none swaps a turned picture's sides,
 // object-view-box is a picture's natural size, and a range's goes with
-// its appearance. The groups are compared by pointer first.
+// its appearance. A filter and a perspective are paint's, but for the
+// fixed boxes they make the element hold. The groups are compared by
+// pointer first.
 func (s *Computed) LayoutEqual(o *Computed) bool {
 	if s == o {
 		return true
@@ -465,7 +467,7 @@ func (s *Computed) LayoutEqual(o *Computed) bool {
 		(s.Flex == o.Flex || *s.Flex == *o.Flex) &&
 		(s.Grid == o.Grid || s.Grid.equal(o.Grid)) &&
 		(s.Text == o.Text || s.Text.layoutEqual(o.Text)) &&
-		(s.Look == o.Look || s.Look.layoutEqual(o.Look))
+		(s.Look == o.Look || s.Look.layoutEqual(o.Look) && s.HoldsFixed() == o.HoldsFixed())
 }
 
 // layoutEqual is equal but for the fields paint alone reads.
