@@ -10,6 +10,7 @@ import (
 	"github.com/lantervale/ember/internal/dom"
 	"github.com/lantervale/ember/internal/errlog"
 	"github.com/lantervale/ember/internal/inputfeed"
+	"github.com/lantervale/ember/internal/textedit"
 	"github.com/lantervale/ember/twod"
 	"github.com/lantervale/ember/ui/internal/kept"
 	"github.com/lantervale/ember/ui/paint"
@@ -265,7 +266,7 @@ func (d *Document) tab(back bool) {
 		})
 		return
 	}
-	d.moveFocus(func() bool { return d.focus.Tab(back) })
+	d.tabHere(back)
 	n := d.focused()
 	child := frameOf(n)
 	if child == nil {
@@ -276,8 +277,20 @@ func (d *Document) tab(back bool) {
 		child.framed.entered = true
 		child.moveFocus(func() bool {
 			child.focus.Blur()
-			return child.focus.Tab(back)
+			return true
 		})
+		child.tabHere(back)
+	}
+}
+
+// tabHere moves the focus to the next element of d in tab order, the one before it when back. A
+// field of one line it comes to has its text selected, so that typing replaces it, as in a
+// browser and in the systems' own windows; a text area keeps its caret.
+func (d *Document) tabHere(back bool) {
+	d.moveFocus(func() bool { return d.focus.Tab(back) })
+
+	if t := textOf(d.machine(d.focused())); t != nil && !t.Multiline() {
+		t.Editor.Do(textedit.SelectAll, false, nil, nil)
 	}
 }
 

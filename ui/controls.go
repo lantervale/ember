@@ -22,6 +22,9 @@ func (d *Document) machine(n *Node) any {
 	}
 
 	m := newMachine(n)
+	if t := textOf(m); t != nil && d.inBrowserPage() {
+		t.Editor.Place(0, false) // a browser's caret starts before the text the page gives
+	}
 	data.SetControl(m)
 
 	return m
