@@ -326,6 +326,9 @@ type piece struct {
 	// of its run after it: no line breaks after it on a line the word starts
 	// (ligatureOpens).
 	ligated bool
+	// room are the places in the text where a justified line takes room beside an ideograph,
+	// by byte; of a box, 0 is the place before it and 1 the one after (spread.go).
+	room []int
 }
 
 const (
@@ -1375,6 +1378,7 @@ func (c *inlineContent) addText(fonts box.Fonts, p piece) {
 	p.still = p.kind == gap && st.Justify == computed.JustifyNone
 	if p.kind == gap && p.text == ideographicSpace {
 		c.joinWide()
+		p.still = p.still || st.Justify == computed.JustifyInterWord // it parts no words
 		p.wide = true
 	}
 	c.pieces = append(c.pieces, p)
@@ -4614,7 +4618,7 @@ func (t *tree) writeRuns(c *inlineContent, pieces []piece, at geom.Rect, lb, ind
 		}
 		frag.Start, frag.RTL, frag.Unspaced = from+c.runs[run].skip, rtl, unspaced
 		if !rtl {
-			frag.Spacing = fragmentSpacing(pieces[first:i])
+			frag.Spacing = roomSpacing(fragmentSpacing(pieces[first:i]), frag.Text, pieces[first:i], perGap)
 		}
 		for _, p := range pieces[first:i] {
 			if p.shows {
@@ -5129,8 +5133,8 @@ func (c *inlineContent) spaceAt(i int) bool {
 	return p.kind == tab || p.kind == gap && !c.drops(p)
 }
 
-// align is where line l starts in free room and how much each of its spaces grows: justify
-// spreads the room over the spaces of every line but the last and those a newline ends.
+// align is where line l starts in free room and how much each of its places takes: justify
+// spreads the room over the places (spreadOn) of every line but the last and those a newline ends.
 // The spaces such a line keeps at its end take the room they fit in, and only hang past it.
 func (c *inlineContent) align(st *computed.Computed, l line, last bool, free float32) (float32, float32) {
 	dir := c.direction(st, l)
@@ -5154,12 +5158,7 @@ func (c *inlineContent) align(st *computed.Computed, l line, last bool, free flo
 		return before + alignOffset(side.Resolve(dir), free, c.unit), 0
 	}
 
-	gaps := 0
-	for _, p := range c.shown(l) {
-		if p.widens() {
-			gaps++
-		}
-	}
+	gaps := c.spreadOn(l)
 	if gaps == 0 || free <= 0 {
 		return before + alignOffset(computed.Start.Resolve(dir), free, c.unit), 0
 	}

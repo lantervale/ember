@@ -1534,7 +1534,7 @@ type Text struct {
 	Color           color.Color
 	TextAlign       TextAlign
 	AlignLast       LastLine
-	// Justify is text-justify, its computed keyword; JustifyNone alone is laid out.
+	// Justify is text-justify, its computed keyword; inter-character is laid out as auto.
 	Justify string
 	// Interactivity is interactivity, its computed keyword, "" for auto;
 	// nothing makes an inert subtree of it yet.
@@ -1775,6 +1775,9 @@ func (t *Text) MinAnywhere() bool { return t.BreakAnywhere || t.WordBreak == Wor
 
 // JustifyNone is the text-justify under which no space of the text grows.
 const JustifyNone = "none"
+
+// JustifyInterWord is the text-justify under which its spaces alone grow.
+const JustifyInterWord = "inter-word"
 
 // RuleBreak is where a gap rule is cut (CSS Gaps): normal, none or
 // intersection.
