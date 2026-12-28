@@ -136,11 +136,14 @@ func (p part) covers(run []shape.Glyph) bool {
 
 // shaped is the advance of the glyphs own has of run, glyphs of c, in
 // c's units at instance at of a variable font (nil for its default):
-// shaped with the features, in script, when its layout does anything to
+// shaped with f's features, in script, when its layout does anything to
 // them, else the sum of their advances.
-func (s *Set) shaped(c *Face, script shape.Tag, features string, run []shape.Glyph, at varfont.Coords,
+func (s *Set) shaped(c *Face, script shape.Tag, f computed.Font, run []shape.Glyph, at varfont.Coords,
 	ctx context, own part) float32 {
-	p := c.plan(script, features, at)
+	p := c.plan(script, f.Features, at)
+	if f.Backwards {
+		p = p.Backwards()
+	}
 	if !p.Touches(run) {
 		return s.unshaped(c, run, at, own)
 	}

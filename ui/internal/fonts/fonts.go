@@ -596,10 +596,10 @@ func (s *Set) advance(f computed.Font, text, before, after string, own part) flo
 	var sys *Face
 	flush := func() {
 		if sys == nil {
-			w += s.shaped(c, script, f.Features, run, nil, around(text, run, before, after), own)
+			w += s.shaped(c, script, f, run, nil, around(text, run, before, after), own)
 			s.tallyRun(f.Size, c.upem)
 		} else if len(run) > 0 {
-			other += s.shaped(sys, script, f.Features, run, nil, around(text, run, before, after), own) * f.Size / sys.upem
+			other += s.shaped(sys, script, f, run, nil, around(text, run, before, after), own) * f.Size / sys.upem
 			s.tallyRun(f.Size, sys.upem)
 		}
 		run, sys = run[:0], nil

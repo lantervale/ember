@@ -18,6 +18,8 @@ type fontKey struct {
 	slant    computed.FontSlant
 	caps     computed.FontCaps
 	features string
+	// backwards is Font.Backwards.
+	backwards bool
 }
 
 // advanceKey is a text measured in a font (by its number among the
@@ -56,7 +58,14 @@ type advances struct {
 
 // keyOf numbers f among the fonts seen and keys text in it.
 func (a *advances) keyOf(f computed.Font, text, before, after string, own part) advanceKey {
-	fk := fontKey{chain: keyOf(f), size: f.Size, slant: f.Slant, caps: f.Caps, features: f.Features}
+	fk := fontKey{
+		chain:     keyOf(f),
+		size:      f.Size,
+		slant:     f.Slant,
+		caps:      f.Caps,
+		features:  f.Features,
+		backwards: f.Backwards,
+	}
 	id, ok := a.fonts[fk]
 	if !ok {
 		if a.fonts == nil {

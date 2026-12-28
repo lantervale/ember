@@ -983,6 +983,9 @@ type Font struct {
 	// description holds it: the lang attribute of the element or of the
 	// nearest above it that has one, else the Document's; "" for none.
 	Lang string
+	// Backwards is set by layout and painting where they measure text shown
+	// right to left, whose pairs an old kern table kerns as they are seen.
+	Backwards bool
 }
 
 // FontSlant is font-style's oblique: Oblique set for one, Angle its
