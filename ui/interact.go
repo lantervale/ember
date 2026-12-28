@@ -845,7 +845,7 @@ func (d *Document) left(n *Node) {
 	if t != nil {
 		d.keepComposed(n, t)
 	}
-	settle(d.machine(n))
+	d.settle(n)
 	if t != nil {
 		d.fire(n, t.Blur())
 	}
@@ -2037,7 +2037,7 @@ func (d *Document) edit(c *twod.Canvas, in *input.State, n *Node, t *control.Tex
 			continue
 		}
 		if a == textedit.Submit || a == textedit.Newline {
-			settle(d.machine(n))
+			d.settle(n)
 		}
 		d.fire(n, t.Key(a, extend, clip))
 	}

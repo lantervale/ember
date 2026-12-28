@@ -213,6 +213,14 @@ func typedControls() []keyedControl {
 			start: "before",
 			keys:  []string{"Tab ArrowDown", "Tab ArrowUp", "Tab Escape", "Tab 1"},
 		},
+		{
+			name: "number field out of its bounds",
+			page: alone(func() *ui.Node {
+				return typed("number", ui.Attr("min", "0"), ui.Attr("max", "5"), ui.Attr("step", "2"), ui.Attr("value", "3"))
+			}),
+			start: "x",
+			keys:  []string{"Tab", "1 Tab", "Enter"},
+		},
 	}
 }
 

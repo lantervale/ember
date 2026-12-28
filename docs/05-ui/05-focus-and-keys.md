@@ -30,6 +30,7 @@ More keys do there what they do in a browser:
 - A field nobody has touched has its caret before its text. In a program it is after it.
 - Up and Down move a range as Right and Left do. Written from right to left, its Left is more and its Right less.
 - Each step of a number field by an arrow or the wheel sends `ui.Changed` at once, not as the focus leaves.
+- A number out of its bounds, or off its steps, stays as it was typed when the focus leaves, `:invalid`. A program's field brings it within them.
 
 ## Giving and reading the focus
 

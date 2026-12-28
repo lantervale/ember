@@ -6,12 +6,15 @@ import (
 	"github.com/lantervale/ember/ui/control"
 )
 
-// settle readies a number input's commit, as the old ember/ui's NumberField
-// takes its text: kept within min and max on a step, and what doesn't
-// read as a number back to its value. Chrome keeps such text and reports
-// it invalid; a game's field holds a number.
-func settle(m any) {
-	if num, ok := m.(*control.Number); ok {
+// settle readies the commit of n, where it is a number input of a program, as the old ember/ui's
+// NumberField takes its text: kept within min and max on a step, and what doesn't read as a
+// number back to its value. A game's field holds a number; a browser's page keeps what was typed,
+// which is then :invalid and which its form refuses.
+func (d *Document) settle(n *Node) {
+	if d.browserPage() {
+		return
+	}
+	if num, ok := d.machine(n).(*control.Number); ok {
 		num.Settle()
 	}
 }

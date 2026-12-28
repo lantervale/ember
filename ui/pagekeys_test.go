@@ -211,6 +211,30 @@ func TestTheBoundsAndStepsThatSayNothingAreHTMLs(t *testing.T) {
 	}
 }
 
+func TestANumberOfAPageKeepsWhatWasTyped(t *testing.T) {
+	number := func(typed string) *ui.Node {
+		return html.Input(
+			ui.Attr("type", "number"),
+			ui.Attr("min", "0"),
+			ui.Attr("max", "5"),
+			ui.Attr("step", "2"),
+			ui.Attr("value", typed),
+		)
+	}
+	for _, typed := range []string{"9", "3", "-1"} {
+		field := number(typed)
+		page, press := focusedIn(true, field, html.Button(ui.Text("other")))
+		press(input.KeyTab)
+		assert.Equal(t, typed, page.Value(field), "its form refuses it")
+		assert.False(t, page.Valid(field))
+
+		field = number(typed)
+		program, press := focusedIn(false, field, html.Button(ui.Text("other")))
+		press(input.KeyTab)
+		assert.Contains(t, []string{"0", "2", "4"}, program.Value(field), "a program's holds a number within its bounds")
+	}
+}
+
 func TestEachStepOfANumberOfAPageIsAChange(t *testing.T) {
 	for page, want := range map[bool][]int{true: {1, 2, 2}, false: {0, 0, 1}} {
 		changes := 0
