@@ -129,7 +129,7 @@ func inputBehaviour(n *Node) Behaviour {
 }
 
 // SetBehaviour gives n a behaviour, in place of its tag's.
-func (n *Node) SetBehaviour(b Behaviour) {
+func SetBehaviour(n *Node, b Behaviour) {
 	if n.behaviour == b {
 		return
 	}

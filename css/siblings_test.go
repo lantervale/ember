@@ -106,7 +106,11 @@ input:not(:enabled) + p { color: #f00 }
 	}{
 		{"a class", func(first, _ *dom.Node) { first.AddClass("on") }, [4]bool{true, false, false, false}},
 		{"a state", func(first, _ *dom.Node) { dom.SetState(first, dom.Checked, true) }, [4]bool{false, false, true, false}},
-		{"disabled", func(first, _ *dom.Node) { dom.SetState(first, dom.Disabled, true) }, [4]bool{true, false, false, false}},
+		{
+			"disabled",
+			func(first, _ *dom.Node) { dom.SetState(first, dom.Disabled, true) },
+			[4]bool{true, false, false, false},
+		},
 		{"an attribute", func(first, _ *dom.Node) { first.SetAttr("data-x", "") }, [4]bool{false, true, false, false}},
 		{"a child gone", func(first, a *dom.Node) {
 			first.AddClass("on")

@@ -250,5 +250,9 @@ func TestAHiddenModalsDocumentLeavesTheFocusLookToThePage(t *testing.T) {
 	require.False(t, dom.StateOf(o.behind).Has(dom.Focus))
 	o.top.SetHidden(true)
 	o.frames(2)
-	assert.True(t, dom.StateOf(o.behind).Has(dom.Focus), "its owner hidden, the page takes the input and looks focused again")
+	assert.True(
+		t,
+		dom.StateOf(o.behind).Has(dom.Focus),
+		"its owner hidden, the page takes the input and looks focused again",
+	)
 }
