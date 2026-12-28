@@ -490,7 +490,7 @@ func (t *tree) minimumContribution(it *gridItem, a axis, tracks []gridTrack, are
 	case computed.Auto, computed.Fixed, computed.Fr, computed.None, computed.Stretch:
 	}
 	if v := resolveMinSize(st, area.or(size{})).withAspectRatio(ratio).mAdd(adj).get(a); some(v) {
-		return v
+		return fmax(v, pbSize.get(a))
 	}
 	if v := automaticMinSize(st.Overflow).get(a); some(v) {
 		return v
