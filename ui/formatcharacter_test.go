@@ -40,7 +40,7 @@ func formatFont(t *testing.T) []byte {
 
 func TestAFormatCharacterTheFontDrawsTakesNoRoomAndDrawsNothing(t *testing.T) {
 	font := formatFont(t)
-	fetch := ui.FetchFonts(func(_, _ string) ([]byte, func() ([]byte, error)) { return font, nil })
+	fetch := ui.FetchFonts(func(_, _ string, _ ui.RequestModifiers) ([]byte, func() ([]byte, error)) { return font, nil })
 	lettersOf := func(text string) (float32, []geom.Vec2) {
 		word := html.Span(ui.Text(text))
 		doc := usual.Document(fetch, css.CSS(`@font-face { font-family: Format; src: url(format.ttf); }
