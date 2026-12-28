@@ -70,3 +70,33 @@ func TestAPictureCutToMostOfItselfIsItself(t *testing.T) {
 	assert.Same(t, p.whole, p.cut, "a copy of most of it costs more than the effects it spares")
 	require.Len(t, draw.PassesFor(w, win), 1)
 }
+
+// rectPicture draws a rectangle at in a picture.
+type rectPicture struct {
+	Item
+	at    geom.Rect
+	shown *Picture
+}
+
+func (p *rectPicture) Draw(c *Canvas) {
+	c.BeginPicture()
+	c.Rect(p.at, color.White)
+	p.shown = c.EndPicture(0)
+	c.DrawPicture(p.shown)
+}
+
+func TestAPictureOfWhatIsOffItsSurfaceShowsNothing(t *testing.T) {
+	above := geom.Rect{X: 10, Y: -50, W: 40, H: 50}
+	below := geom.Rect{X: 10, Y: 5000, W: 40, H: 50}
+	left := geom.Rect{X: -90, Y: 10, W: 40, H: 50}
+	for _, at := range []geom.Rect{above, below, left} {
+		w, win, front := app()
+		p := &rectPicture{Item: Base(), at: at}
+		win.Add(Build(p, "off"))
+		w.RunFrames(1)
+
+		assert.Equal(t, geom.Rect{}, p.shown.Rect(), "%v", at)
+		assert.Empty(t, front.Unindexed())
+		assert.Empty(t, draw.PassesFor(w, win), "and costs no pass")
+	}
+}

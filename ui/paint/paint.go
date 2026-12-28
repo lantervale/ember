@@ -477,6 +477,9 @@ func paintOn(s Surface, t *box.Tree, opts []Option, whole bool) int {
 	p.start(t.Root)
 	on, grouped := p.s.(Pictures)
 	if grouped = grouped && t.Grouped; grouped {
+		// the page is one picture, never one to place: said in each paint, or the next
+		// would draw a screen ahead for nothing
+		p.drewFixed()
 		on.BeginPicture()
 		p.pictures++
 		p.paged = true
@@ -609,7 +612,7 @@ func (p *painter) canvasBackground(root *box.Box) {
 	}
 	p.canvas = src
 	st := shown(src)
-	mixing := p.beginLayers(st)
+	mixing := p.beginLayers(p.viewport, st)
 	defer mixing.end()
 	if st.Background.A > 0 {
 		p.s.Rect(p.viewport, st.Background)

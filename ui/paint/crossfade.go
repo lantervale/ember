@@ -28,6 +28,7 @@ func (p *painter) crossFade(view, area geom.Rect, radius radii, l *computed.Back
 		}
 		return
 	}
+	p.inPicture(view)
 	group := &layering{on: on, p: p, xf: p.s.Transform()}
 	on.BeginPicture()
 	p.s.SetTransform(group.xf)

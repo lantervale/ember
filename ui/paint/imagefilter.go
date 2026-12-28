@@ -43,6 +43,7 @@ func (p *painter) filteredLayer(view, area geom.Rect, radius radii, l *computed.
 		}
 	}
 
+	p.inPicture(grow(view, reach))
 	xf := p.s.Transform()
 	for range picturesFor(filters) {
 		on.BeginPicture()
