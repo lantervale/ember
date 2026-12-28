@@ -1,0 +1,32 @@
+package reftest
+
+import (
+	"os"
+
+	"github.com/lantervale/ember/ui"
+)
+
+// facesOf names the faces the pages are drawn in: "mac" for those of a
+// browser on macOS, ember's own otherwise.
+const facesOf = "EMBER_REFTEST_FACES"
+
+// faces are the options that draw a page in the faces EMBER_REFTEST_FACES
+// names: a Mac's installed fonts, the generic families and a page that
+// names none in Chrome's, as light draws them.
+func faces() []ui.DocumentOption {
+	if os.Getenv(facesOf) != "mac" {
+		return nil
+	}
+
+	chromes := ui.Families{
+		Serif:     []string{"Times"},
+		SansSerif: []string{"Helvetica"},
+		Monospace: []string{"Courier"},
+		Initial:   []string{"Times"},
+	}
+
+	return []ui.DocumentOption{
+		ui.SystemFonts(),
+		ui.GenericFamilies(chromes),
+	}
+}

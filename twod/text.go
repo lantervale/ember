@@ -284,6 +284,9 @@ func (t *Text) Draw(c *Canvas) {
 // shadow, and returns its size.
 func (t *Text) paint(c *Canvas, at geom.Vec2, line string) geom.Vec2 {
 	s := t.style()
+	if c.win != nil {
+		s.Density = c.win.ContentScale()
+	}
 	if t.shadow.A > 0 {
 		shade := s
 		shade.Color = t.shadow
