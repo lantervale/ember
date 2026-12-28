@@ -289,8 +289,10 @@ func (d *Document) tab(back bool) {
 func (d *Document) tabHere(back bool) {
 	d.moveFocus(func() bool { return d.focus.Tab(back) })
 
-	if t := textOf(d.machine(d.focused())); t != nil && !t.Multiline() {
+	n := d.focused()
+	if t := textOf(d.machine(n)); t != nil && !t.Multiline() {
 		t.Editor.Do(textedit.SelectAll, false, nil, nil)
+		d.caretSeen = caretStateOf(n, t) // a long value stays shown from its start
 	}
 }
 
