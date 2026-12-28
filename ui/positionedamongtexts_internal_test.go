@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/lantervale/ember/geom"
+	"github.com/lantervale/ember/internal/dom"
 )
 
 // TestAPositionedElementTakesNoLineFromTheTextsRoundIt takes an element between two texts
@@ -41,4 +42,64 @@ func TestAPositionedElementTakesNoLineFromTheTextsRoundIt(t *testing.T) {
 
 	between.RemoveClass("out")
 	assert.Equal(t, 3*line+20, height())
+}
+
+// TestAPositionedElementBeforeAFloatIsDrawnUnderIt holds a backdrop written before a float
+// that is positioned too: the later one is over it.
+func TestAPositionedElementBeforeAFloatIsDrawnUnderIt(t *testing.T) {
+	const sheet = `
+		.holder { position: relative; height: 200px; }
+		.backdrop { position: absolute; top: 0; left: 0; width: 100px; height: 100px; }
+		.card { position: relative; float: left; width: 100px; height: 50%; }
+	`
+	card := Div(Class("card"))
+	d := usualDocument(sheetText(sheet))
+	d.Body().Append(Div(Class("holder"), Div(Class("backdrop")), card, Text("text"), Div()))
+
+	d.Layout(geom.V2(400, 300))
+
+	assert.True(t, d.ElementAt(card.Box().Center()) == card, "the card is over the backdrop")
+}
+
+func TestAPositionedElementAfterTheLastBreakTakesNoLine(t *testing.T) {
+	out := Div(Attr("style", "position: absolute"))
+	broken := Div(Text("some text"), element(dom.Br), out)
+	plain := Div(Text("some text"))
+	d := usualDocument()
+	d.Body().Append(plain, broken)
+
+	d.Layout(geom.V2(400, 300))
+
+	assert.Equal(t, plain.Box().H, broken.Box().H)
+	assert.Equal(t, broken.Box().Y+broken.Box().H, out.Box().Y, "it stands under the text")
+}
+
+// TestAPositionedElementAfterTheLastBreakIsNoLineToCount holds such an element in what counts
+// lines or asks for their baseline, against the same without it.
+func TestAPositionedElementAfterTheLastBreakIsNoLineToCount(t *testing.T) {
+	for _, style := range []string{
+		"display: inline-block",
+		"display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden",
+		"text-box-trim: trim-both; text-box-edge: cap alphabetic",
+		"columns: 2; height: 60px; column-fill: auto; widows: 3; orphans: 1",
+	} {
+		page := func(held ...Arg) (*Node, *Node) {
+			lines := []Arg{Attr("style", style)}
+			for range 4 {
+				lines = append(lines, Text("line"), element(dom.Br))
+			}
+			block := Div(append(lines, held...)...)
+			beside := Span(Text("beside"))
+			d := usualDocument()
+			d.Body().Append(Div(beside, block))
+			d.Layout(geom.V2(400, 300))
+
+			return block, beside
+		}
+		block, beside := page(Div(Attr("style", "position: absolute")))
+		want, wantBeside := page()
+
+		assert.Equal(t, want.Box(), block.Box(), style)
+		assert.Equal(t, wantBeside.Box(), beside.Box(), style)
+	}
 }
